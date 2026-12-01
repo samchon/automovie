@@ -10,14 +10,10 @@ import type {
 
 import { AutoMovieEngineDefaultJointAxes } from "../../kinematics/AutoMovieEngineDefaultJointAxes";
 import { AutoMovieEngineHingedArmSwivel } from "../../kinematics/AutoMovieEngineHingedArmSwivel";
-import {
-  jointToQuaternionOnBasisKinematicsJointRotation,
-} from "../../kinematics/internal/jointToQuaternionOnBasisKinematicsJointRotation";
+import { AutoMovieEngineKinematicsJointRotation } from "../../kinematics/AutoMovieEngineKinematicsJointRotation";
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
-import {
-  prepareChainRigConstantsMotionPlanting,
-} from "./prepareChainRigConstantsMotionPlanting";
 import type { AutoMovieEngineMotionKinematics } from "../AutoMovieEngineMotionKinematics";
+import { AutoMovieEngineMotionPlanting } from "../AutoMovieEngineMotionPlanting";
 
 /*
  * Own lazy rig preparation for every target of one unchanged source chain. Axes
@@ -49,7 +45,8 @@ export function prepareChainFitRig(
   // The rig-only members: those the chain's constants carry when it was
   // placed from them, else this source's own.
   const constant: IAutoMoviePrepareChainRigConstants.IRig =
-    prepared?.rig ?? prepareChainRigConstantsMotionPlanting(props, prepared);
+    prepared?.rig ??
+    AutoMovieEngineMotionPlanting.prepareChainRigConstants(props, prepared);
   let held: IAutoMovieJointPose | undefined;
   for (const joint of props.pose.joints)
     if (joint.bone === props.chain.effector) held = joint;
@@ -64,7 +61,7 @@ export function prepareChainFitRig(
     prepared?.effectorBaseRotation ??
       constant.bone(props.chain.effector)?.rest.rotation ??
       AutoMovieEngineQuaternion.identity(),
-    jointToQuaternionOnBasisKinematicsJointRotation.run(
+    AutoMovieEngineKinematicsJointRotation.jointToQuaternionOnBasis(
       heldJoint,
       constant.basis(props.chain.effector, "jointToQuaternion axes"),
       props.restFrames?.[props.chain.effector],
@@ -141,7 +138,7 @@ function prepareReferences(
           joint === undefined
             ? null
             : AutoMovieEngineQuaternion.normalize(
-                jointToQuaternionOnBasisKinematicsJointRotation.run(
+                AutoMovieEngineKinematicsJointRotation.jointToQuaternionOnBasis(
                   joint,
                   rig.jointBasis(bone, "jointToQuaternion axes"),
                   props.restFrames?.[bone],

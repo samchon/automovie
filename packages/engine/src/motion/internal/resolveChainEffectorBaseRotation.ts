@@ -12,9 +12,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieEngineBoneIndex } from "../../kinematics/AutoMovieEngineBoneIndex";
-import {
-  jointToQuaternionKinematics,
-} from "../../kinematics/internal/jointToQuaternionKinematics";
+import { AutoMovieEngineKinematics } from "../../kinematics/AutoMovieEngineKinematics";
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 
 /*
@@ -112,7 +110,11 @@ export namespace resolveChainEffectorBaseRotation {
         )?.axes ?? props.jointAxes?.[props.chain.effector];
       const frame: IAutoMovieRestFrame | undefined =
         props.restFrames?.[props.chain.effector];
-      articulation = jointToQuaternionKinematics(joint, axes, frame);
+      articulation = AutoMovieEngineKinematics.jointToQuaternion(
+        joint,
+        axes,
+        frame,
+      );
     }
     return AutoMovieEngineQuaternion.multiply(
       AutoMovieEngineQuaternion.multiply(

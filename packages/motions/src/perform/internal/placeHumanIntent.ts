@@ -136,7 +136,7 @@ export function placeHumanIntent(
     entryTime: start,
     end: start + timing.duration,
     stops: [],
-    composed: motion,
+    composed: { motion, free: motion, inputs: [] },
   };
   if (over && previous !== undefined)
     HumanPerformanceOverlays.place(self, person, previous, segment);

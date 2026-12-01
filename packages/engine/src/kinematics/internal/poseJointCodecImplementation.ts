@@ -11,14 +11,7 @@ import type {
   IAutoMovieResolvedJointAngles,
 } from "@automovie/interface";
 
-import {
-  getConstraintKinematics,
-} from "../../rom/internal/getConstraintKinematics";
-import {
-  decomposeJointRotationKinematics,
-} from "./decomposeJointRotationKinematics";
-import { jointToQuaternionKinematics } from "./jointToQuaternionKinematics";
-import { skeletonJointAxesKinematics } from "./skeletonJointAxesKinematics";
+import { AutoMovieEngineKinematics } from "../AutoMovieEngineKinematics";
 
 /*
  * Shared pose/joint codec implementation used by the Kinematics owner.
@@ -69,7 +62,12 @@ function createPoseJointCodec(
   rig?: IAutoMoviePoseRig,
 ): IAutoMoviePoseJointCodec.ICodec {
   const axes: Partial<Record<AutoMovieHumanoidBone, IAutoMovieJointAxes>> =
-    rig === undefined ? {} : skeletonJointAxesKinematics(rig.skeleton, rig.jointAxes);
+    rig === undefined
+      ? {}
+      : AutoMovieEngineKinematics.skeletonJointAxes(
+          rig.skeleton,
+          rig.jointAxes,
+        );
   const declared: Map<AutoMovieHumanoidBone, IAutoMovieJointConstraint | null> =
     new Map();
   for (const bone of rig?.skeleton.bones ?? [])
@@ -79,7 +77,7 @@ function createPoseJointCodec(
       bone: AutoMovieHumanoidBone,
       angles: readonly [number, number, number],
     ): IAutoMovieQuaternion =>
-      jointToQuaternionKinematics(
+      AutoMovieEngineKinematics.jointToQuaternion(
         { flexion: angles[0], abduction: angles[1], twist: angles[2] },
         axes[bone],
         rig?.restFrames?.[bone],
@@ -88,25 +86,30 @@ function createPoseJointCodec(
       bone: AutoMovieHumanoidBone,
       rotation: IAutoMovieQuaternion,
     ): [number, number, number] => {
-      const a: IAutoMovieResolvedJointAngles = decomposeJointRotationKinematics(
-        rotation,
-        axes[bone],
-        rig?.restFrames?.[bone],
-        rig === undefined
-          ? undefined
-          : {
-              bone,
-              constraint: getConstraintKinematics(bone, declared.get(bone) ?? null),
-            },
-      );
+      const a: IAutoMovieResolvedJointAngles =
+        AutoMovieEngineKinematics.decomposeJointRotation(
+          rotation,
+          axes[bone],
+          rig?.restFrames?.[bone],
+          rig === undefined
+            ? undefined
+            : {
+                bone,
+                constraint: AutoMovieEngineKinematics.getConstraint(
+                  bone,
+                  declared.get(bone) ?? null,
+                ),
+              },
+        );
       return [a.flexion, a.abduction, a.twist];
     },
     ball: (bone: AutoMovieHumanoidBone): boolean => {
       if (rig === undefined) return true;
-      const c: IAutoMovieJointConstraint | null = getConstraintKinematics(
-        bone,
-        declared.get(bone) ?? null,
-      );
+      const c: IAutoMovieJointConstraint | null =
+        AutoMovieEngineKinematics.getConstraint(
+          bone,
+          declared.get(bone) ?? null,
+        );
       return (
         c === null ||
         (mobile(c.flexion) && mobile(c.abduction) && mobile(c.twist))

@@ -1,8 +1,8 @@
 import type { IAutoMovieQuaternion } from "@automovie/interface";
 
+import { AutoMovieEngineKinematicsJointRotation } from "../AutoMovieEngineKinematicsJointRotation";
 import type { IPreparedJointConvention } from "./IPreparedJointConvention";
 import { admitPreparedAngles } from "./admitPreparedAngles";
-import { jointToQuaternionOnBasisKinematicsJointRotation } from "./jointToQuaternionOnBasisKinematicsJointRotation";
 
 /*
  * Convert one joint's clinical coordinates on its admitted convention. All
@@ -15,7 +15,7 @@ export function admitPreparedJoint(
   twist: number | null,
 ): IAutoMovieQuaternion {
   admitPreparedAngles(convention, flexion, abduction, twist);
-  return jointToQuaternionOnBasisKinematicsJointRotation.run(
+  return AutoMovieEngineKinematicsJointRotation.jointToQuaternionOnBasis(
     { flexion, abduction, twist },
     convention.basis,
     convention.frame,

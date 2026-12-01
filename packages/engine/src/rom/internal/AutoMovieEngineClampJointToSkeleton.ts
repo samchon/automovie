@@ -11,13 +11,9 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieEngineHumanoidJointAxes } from "../../kinematics/AutoMovieEngineHumanoidJointAxes";
+import { AutoMovieEngineKinematics } from "../../kinematics/AutoMovieEngineKinematics";
 import { AutoMovieEngineSwingTwistRange } from "../../kinematics/AutoMovieEngineSwingTwistRange";
-import {
-  skeletonJointAxesKinematics,
-} from "../../kinematics/internal/skeletonJointAxesKinematics";
-import { clampJointRomKinematics } from "./clampJointRomKinematics";
 import { clampJointRomValues } from "./clampJointRomValues";
-import { getConstraintKinematics } from "./getConstraintKinematics";
 
 /*
  * Own one-joint skeleton ROM projection and its prepared clamps.
@@ -80,10 +76,11 @@ export namespace AutoMovieEngineClampJointToSkeleton {
       }
       let found: IPair | undefined = clamps.get(name);
       if (found === undefined) {
-        const constraint: IAutoMovieJointConstraint | null = getConstraintKinematics(
-          name,
-          bones.get(name)?.constraint ?? null,
-        );
+        const constraint: IAutoMovieJointConstraint | null =
+          AutoMovieEngineKinematics.getConstraint(
+            name,
+            bones.get(name)?.constraint ?? null,
+          );
         found = prepareConstraintPair(
           name,
           constraint,
@@ -94,7 +91,7 @@ export namespace AutoMovieEngineClampJointToSkeleton {
               constraint.swingTwist === null
             )
               return undefined;
-            axes ??= skeletonJointAxesKinematics(
+            axes ??= AutoMovieEngineKinematics.skeletonJointAxes(
               skeleton,
               AutoMovieEngineHumanoidJointAxes,
             );
@@ -162,10 +159,8 @@ export namespace AutoMovieEngineClampJointToSkeleton {
     const found: IAutoMovieBone | undefined = skeleton.bones.find(
       (b: IAutoMovieBone): boolean => b.bone === bone,
     );
-    const constraint: IAutoMovieJointConstraint | null = getConstraintKinematics(
-      bone,
-      found?.constraint ?? null,
-    );
+    const constraint: IAutoMovieJointConstraint | null =
+      AutoMovieEngineKinematics.getConstraint(bone, found?.constraint ?? null);
     return prepareConstraintClamp(
       bone,
       constraint,
@@ -213,10 +208,8 @@ export namespace AutoMovieEngineClampJointToSkeleton {
     found: IAutoMovieBone | undefined,
     readRig: () => IAutoMovieJointRotationFrame | undefined,
   ): (joint: IAutoMovieJointPose) => IAutoMovieJointPose {
-    const constraint: IAutoMovieJointConstraint | null = getConstraintKinematics(
-      bone,
-      found?.constraint ?? null,
-    );
+    const constraint: IAutoMovieJointConstraint | null =
+      AutoMovieEngineKinematics.getConstraint(bone, found?.constraint ?? null);
     return prepareConstraintClamp(bone, constraint, readRig);
   }
 
@@ -316,7 +309,7 @@ function prepareConstraintPair(
       : AutoMovieEngineSwingTwistRange.prepare(bone, source, constraint);
   return {
     joint: (joint: IAutoMovieJointPose): IAutoMovieJointPose =>
-      clampJointRomKinematics(joint, constraint, rig),
+      AutoMovieEngineKinematics.clampJointRom(joint, constraint, rig),
     values: (
       bone: AutoMovieHumanoidBone,
       flexion: number | null,

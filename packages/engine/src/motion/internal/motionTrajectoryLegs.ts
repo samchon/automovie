@@ -5,6 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
+import { AutoMovieEngineMotionTrajectory } from "../AutoMovieEngineMotionTrajectory";
 import { motionTrajectoryJerk } from "./motionTrajectoryJerk";
 import type { IMotionTrajectoryPath } from "./IMotionTrajectoryPath";
 import type { IMotionTrajectoryPathJoin } from "./IMotionTrajectoryPathJoin";
@@ -16,7 +17,6 @@ import { prepareMotionTrajectoryPath } from "./prepareMotionTrajectoryPath";
 import { readMotionTrajectoryCurvature } from "./readMotionTrajectoryCurvature";
 import { readMotionTrajectorySteepestRate } from "./readMotionTrajectorySteepestRate";
 import { refuseTrajectory } from "./refuseTrajectory";
-import { speedProfileMotionTrajectory } from "./speedProfileMotionTrajectory";
 
 /*
  * How a trajectory of legs is planned: its legs laid by `motionTrajectoryPath`, its
@@ -215,17 +215,18 @@ export namespace motionTrajectoryLegs {
         before = mark;
       });
     }
-    const profile: IAutoMovieSpeedProfile.IProfile = speedProfileMotionTrajectory({
-      start: at,
-      speed: startSpeed,
-      ...(trajectory.acceleration === undefined
-        ? {}
-        : { acceleration: trajectory.acceleration }),
-      ...(trajectory.deceleration === undefined
-        ? {}
-        : { deceleration: trajectory.deceleration }),
-      stretches,
-    });
+    const profile: IAutoMovieSpeedProfile.IProfile =
+      AutoMovieEngineMotionTrajectory.speedProfile({
+        start: at,
+        speed: startSpeed,
+        ...(trajectory.acceleration === undefined
+          ? {}
+          : { acceleration: trajectory.acceleration }),
+        ...(trajectory.deceleration === undefined
+          ? {}
+          : { deceleration: trajectory.deceleration }),
+        stretches,
+      });
 
     // The instants: the trajectory's ends, then its speed changes, stops and turns.
     const instants: IAutoMovieMotionTrajectory.IPlanInstant[] = [

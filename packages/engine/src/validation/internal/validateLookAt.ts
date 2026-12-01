@@ -7,9 +7,8 @@ import {
   IAutoMovieJointConstraint,
   IAutoMovieSkeleton,
 } from "@automovie/interface";
-import {
-  getConstraintKinematics,
-} from "../../rom/internal/getConstraintKinematics";
+
+import { AutoMovieEngineKinematics } from "../../kinematics/AutoMovieEngineKinematics";
 import type { AutoMovieLookAtRange } from "./AutoMovieLookAtRange";
 import { EYES } from "./EYES";
 import { negativeReach } from "./negativeReach";
@@ -57,10 +56,8 @@ export function validateLookAt(
       );
       continue;
     }
-    const constraint: IAutoMovieJointConstraint | null = getConstraintKinematics(
-      eye,
-      bone.constraint,
-    );
+    const constraint: IAutoMovieJointConstraint | null =
+      AutoMovieEngineKinematics.getConstraint(eye, bone.constraint);
     if (constraint === null) continue;
     const left: boolean = eye === "leftEye";
     const limits: Record<AutoMovieLookAtRange, number> = {

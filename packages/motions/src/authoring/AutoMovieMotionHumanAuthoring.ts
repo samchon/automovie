@@ -120,7 +120,9 @@ export namespace AutoMovieMotionHumanAuthoring {
       props.base,
       ...props.parts,
     ]);
-    const added: IAutoMovieMotionHumanPreparedPart = joinHumanParts(props.parts);
+    const added: IAutoMovieMotionHumanPreparedPart = joinHumanParts(
+      props.parts,
+    );
     const phased: readonly IAutoMovieMotionEvent[] = props.phases.events();
     const events: readonly IAutoMovieMotionEvent[] = [
       ...phased,
@@ -156,7 +158,7 @@ export namespace AutoMovieMotionHumanAuthoring {
     return {
       ...joined,
       duration: props.phases.duration,
-      tracks: orderHumanTracks(joined.tracks),
+      tracks: orderHumanTracks(joined.tracks, joined.inputs),
       events,
       contacts: [
         ...releaseHumanContacts(

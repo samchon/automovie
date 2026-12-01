@@ -42,11 +42,11 @@ function carried(
   posture: IAutoMovieMotionHumanPosture,
   side: IAutoMovieMotionHumanSegment.IHeld["side"],
 ): IAutoMovieMotionHumanPosture["joints"] {
-  return Object.fromEntries(
-    Object.entries(posture.joints).filter(([bone]): boolean =>
-      [`${side}Arm`, `${side}Hand`].includes(
-        motionHumanChannel(bone as AutoMovieHumanoidBone),
-      ),
-    ),
-  );
+  const joints: IAutoMovieMotionHumanPosture["joints"] = {};
+  for (const bone of Object.keys(posture.joints) as AutoMovieHumanoidBone[])
+    if (
+      [`${side}Arm`, `${side}Hand`].includes(motionHumanChannel(bone))
+    )
+      joints[bone] = posture.joints[bone]!;
+  return joints;
 }

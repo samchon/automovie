@@ -1,9 +1,7 @@
 import type { IAutoMovieMark, IAutoMovieMarkBalance, IAutoMovieVector3 } from "@automovie/interface";
 
 import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
-import {
-  resolveAutoMovieCenterOfMassKinematics,
-} from "./resolveAutoMovieCenterOfMassKinematics";
+import { AutoMovieEngineKinematics } from "../AutoMovieEngineKinematics";
 
 
 /*
@@ -40,10 +38,11 @@ export function markBalance(
   const hull: IAutoMovieVector3[] = AutoMovieEngineMath.convexHull2D(
     props.support,
   );
-  const margin: number = resolveAutoMovieCenterOfMassKinematics.margin(
-    props.centre,
-    props.support,
-  );
+  const margin: number =
+    AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassMargin(
+      props.centre,
+      props.support,
+    );
   const points: number[] = hull.flatMap(
     (point: IAutoMovieVector3): number[] => [point.x, point.y, point.z],
   );

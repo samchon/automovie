@@ -9,19 +9,10 @@ import type {
   IAutoMovieSwingTwistRange,
 } from "@automovie/interface";
 
+import { AutoMovieEngineKinematics } from "../../kinematics/AutoMovieEngineKinematics";
+import { AutoMovieEngineKinematicsJointRotation } from "../../kinematics/AutoMovieEngineKinematicsJointRotation";
 import { AutoMovieEngineSwingTwistRange } from "../../kinematics/AutoMovieEngineSwingTwistRange";
-import {
-  jointToQuaternionKinematics,
-} from "../../kinematics/internal/jointToQuaternionKinematics";
-import {
-  jointToQuaternionOnBasisKinematicsJointRotation,
-} from "../../kinematics/internal/jointToQuaternionOnBasisKinematicsJointRotation";
-import {
-  normalizeJointAxesKinematics,
-} from "../../kinematics/internal/normalizeJointAxesKinematics";
 import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
-import { abductionRangeKinematics } from "./abductionRangeKinematics";
-import { swingConeAngleKinematics } from "./swingConeAngleKinematics";
 
 /*
  * Own joint ROM scanning, overshoot scoring and prepared scan readers.
@@ -142,8 +133,11 @@ export namespace AutoMovieEngineJointRomScan {
       | undefined =
       range === undefined
         ? undefined
-        : jointToQuaternionOnBasisKinematicsJointRotation.prepare(
-            normalizeJointAxesKinematics(range.axes, "jointToQuaternion axes"),
+        : AutoMovieEngineKinematicsJointRotation.prepareJointToQuaternionOnBasis(
+            AutoMovieEngineKinematics.normalizeJointAxes(
+              range.axes,
+              "jointToQuaternion axes",
+            ),
             range.frame,
           );
     return (
@@ -229,7 +223,11 @@ export namespace AutoMovieEngineJointRomScan {
         total,
         rotation ??
           (compose === undefined
-            ? jointToQuaternionKinematics(joint, range.axes, range.frame)
+            ? AutoMovieEngineKinematics.jointToQuaternion(
+                joint,
+                range.axes,
+                range.frame,
+              )
             : compose(joint)),
         constraint.swingTwist,
         range,
@@ -242,7 +240,7 @@ export namespace AutoMovieEngineJointRomScan {
       // A hip's abduction ceiling rises with its flexion (`abductionRange`).
       const allowed: IAutoMovieAngleRange | null =
         axis === "abduction"
-          ? abductionRangeKinematics(constraint, joint.flexion)
+          ? AutoMovieEngineKinematics.abductionRange(constraint, joint.flexion)
           : constraint[axis];
       if (angle === null) continue;
       // 0 is only implicitly fine on an IMMOBILE axis (it is that axis's rest);
@@ -266,7 +264,7 @@ export namespace AutoMovieEngineJointRomScan {
     // identical twin `{flexion:150, abduction:0}` (the same quaternion) failed
     // (#1245).
     if (constraint.swingDeg !== undefined && constraint.swingDeg !== null) {
-      const swing: number = swingConeAngleKinematics(
+      const swing: number = AutoMovieEngineKinematics.swingConeAngle(
         joint.flexion ?? 0,
         joint.abduction ?? 0,
       );

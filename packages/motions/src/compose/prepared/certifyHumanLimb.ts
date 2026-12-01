@@ -4,7 +4,7 @@ import type {
   IAutoMovieMotionHumanPreparedPart,
 } from "@automovie/interface";
 
-import { readHumanBeneath } from "../../authoring/internal/readHumanBeneath";
+import { prepareHumanBeneath } from "../../authoring/internal/prepareHumanBeneath";
 import { assembleHumanPosture } from "../../posture/internal/assembleHumanPosture";
 import { HUMAN_KEY_FINEST } from "./HUMAN_KEY_FINEST";
 import type { IHumanClearance } from "./IHumanClearance";
@@ -39,12 +39,11 @@ export function certifyHumanLimb(
   ];
   const tracks: IAutoMovieMotionHumanPreparedPart["tracks"] =
     joinHumanParts(beneath).tracks;
+  const under: (seconds: number) => IAutoMovieMotionHumanPosture =
+    prepareHumanBeneath({ ...context, beneath });
   let seconds: number = props.from;
   while (seconds < props.to) {
-    const posture: IAutoMovieMotionHumanPosture = readHumanBeneath(
-      { ...context, beneath },
-      seconds,
-    );
+    const posture: IAutoMovieMotionHumanPosture = under(seconds);
     const rooms: readonly IHumanClearance[] = measureHumanClearance(
       context.body,
       assembleHumanPosture(context.body, posture).pose,

@@ -29,7 +29,7 @@ export function layPreparedAim(
   track: IAutoMovieMotionHumanPreparedAim,
 ): void {
   const target: IAutoMovieVector3 =
-    props.inputs[track.input]!.transform.position;
+    props.inputs[track.source!]!.transform.position;
   const share: number = readPreparedWeight(track, props.seconds);
   const last: AutoMovieHumanoidBone = track.bones[track.bones.length - 1]!;
   for (let i: number = 0; i < track.bones.length; ++i) {

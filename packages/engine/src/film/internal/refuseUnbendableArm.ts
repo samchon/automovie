@@ -3,9 +3,8 @@ import type {
   IAutoMovieEnginePerformShotGateContext,
 } from "@automovie/interface";
 import { IAutoMovieSkeleton } from "@automovie/interface";
-import {
-  armChainFaultKinematics,
-} from "../../kinematics/internal/armChainFaultKinematics";
+
+import { AutoMovieEngineKinematics } from "../../kinematics/AutoMovieEngineKinematics";
 import { describeInvalidValue } from "../../validation/internal/describeInvalidValue";
 
 /*
@@ -20,7 +19,8 @@ export function refuseUnbendableArm(
   for (const performer of performers) {
     const rig: IAutoMovieSkeleton | null = context.skeleton(performer);
     if (rig === null) continue;
-    const fault: IAutoMovieArmChainFault | null = armChainFaultKinematics(rig, side);
+    const fault: IAutoMovieArmChainFault | null =
+      AutoMovieEngineKinematics.armChainFault(rig, side);
     if (fault === null) continue;
     context.out.push(
       "type",

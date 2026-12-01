@@ -12,18 +12,9 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieEngineDefaultJointAxes } from "../../kinematics/AutoMovieEngineDefaultJointAxes";
-import {
-  normalizeJointAxesKinematics,
-} from "../../kinematics/internal/normalizeJointAxesKinematics";
-import {
-  skeletonJointAxesKinematics,
-} from "../../kinematics/internal/skeletonJointAxesKinematics";
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import { AutoMovieEngineKinematics } from "../../kinematics/AutoMovieEngineKinematics";
-import {
-  getConstraintKinematics,
-} from "../../rom/internal/getConstraintKinematics";
 import { AutoMovieEngineMotionJointProjection } from "../AutoMovieEngineMotionJointProjection";
 import { AutoMovieEngineMotionChainTwist } from "../AutoMovieEngineMotionChainTwist";
 import { resolveBoneMap } from "./resolveBoneMap";
@@ -66,7 +57,10 @@ export function orientChainEffector(
   const axes: Partial<Record<AutoMovieHumanoidBone, IAutoMovieJointAxes>> =
     prepared !== undefined && props.jointAxes !== undefined
       ? props.jointAxes
-      : skeletonJointAxesKinematics(props.skeleton, props.jointAxes);
+      : AutoMovieEngineKinematics.skeletonJointAxes(
+          props.skeleton,
+          props.jointAxes,
+        );
   const split: AutoMovieEngineMotionChainTwist.IResult =
     AutoMovieEngineMotionChainTwist.withProjection(
       props,
@@ -128,7 +122,7 @@ export function orientChainEffector(
   );
   const basis: IAutoMovieJointAxes =
     rig?.basis(props.chain.effector, "jointToQuaternion axes") ??
-    normalizeJointAxesKinematics(
+    AutoMovieEngineKinematics.normalizeJointAxes(
       axes[props.chain.effector] ?? AutoMovieEngineDefaultJointAxes,
       "jointToQuaternion axes",
     );
@@ -137,7 +131,7 @@ export function orientChainEffector(
     AutoMovieEngineMotionJointProjection.prepare({
       domain: {
         bone: props.chain.effector,
-        constraint: getConstraintKinematics(
+        constraint: AutoMovieEngineKinematics.getConstraint(
           props.chain.effector,
           effectorBone?.constraint ?? null,
         ),

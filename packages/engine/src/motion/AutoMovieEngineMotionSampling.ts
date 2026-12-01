@@ -1,48 +1,39 @@
 import {
+  AutoMovieArkitChannel,
   type AutoMovieEasing,
+  AutoMovieExpressionPreset,
+  AutoMovieHumanoidBone,
   type AutoMovieMotionSampleSide,
+  IAutoMovieBlendshapeChannel,
+  IAutoMovieExpression,
   type IAutoMovieInertializeOffset,
+  IAutoMovieJointPose,
+  IAutoMovieKeyframe,
   type IAutoMovieMinimumJerk,
-  type IAutoMovieMotion,
+  IAutoMovieMotion,
+  type IAutoMovieMotionFrameSample,
   type IAutoMovieMotionSample,
-  type IAutoMoviePose,
+  IAutoMoviePose,
   type IAutoMoviePoseJointCodec,
   type IAutoMoviePoseLayer,
   type IAutoMoviePoseRig,
   type IAutoMoviePoseState,
   type IAutoMovieQuaternion,
   type IAutoMovieRandom,
-  type IAutoMovieTransform,
-  type IAutoMovieVector3,
-  type IAutoMovieMotionFrameSample,
   type IAutoMovieRigidTransform,
+  IAutoMovieTransform,
+  type IAutoMovieVector3,
 } from "@automovie/interface";
 
-import {
-  blendPosesMotionSampling,
-} from "../perform/internal/blendPosesMotionSampling";
-import {
-  mergePosesMotionSampling,
-} from "../perform/internal/mergePosesMotionSampling";
-import {
-  cubicBezierEasingMotionSampling,
-} from "./internal/cubicBezierEasingMotionSampling";
-import {
-  inertializePoseMotionSampling,
-} from "./internal/inertializePoseMotionSampling";
-import {
-  minimumJerkMotionSampling,
-} from "./internal/minimumJerkMotionSampling";
-import {
-  prepareInertialTransformMotionSampling,
-} from "./internal/prepareInertialTransformMotionSampling";
-import {
-  sampleMotionMotionSampling,
-} from "./internal/sampleMotionMotionSampling";
-import {
-  samplePoseVelocityMotionSampling,
-} from "./internal/samplePoseVelocityMotionSampling";
 import { pendingKernel } from "../internal/pendingKernel";
+import { poseJointCodecImplementation } from "../kinematics/internal/poseJointCodecImplementation";
+import { AutoMovieEngineKeyframeSearch } from "../math/AutoMovieEngineKeyframeSearch";
+import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
+import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
+import { AutoMovieEngineTransform } from "../math/AutoMovieEngineTransform";
+import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
+import { normalizeClipTime } from "../math/internal/normalizeClipTime";
+import { AutoMovieEngineRomTolerance } from "../rom/AutoMovieEngineRomTolerance";
 import { carriedClockShare } from "./internal/carriedClockShare";
 import { SeededSmoothNoiseInternal } from "./internal/SeededSmoothNoiseInternal";
 
@@ -145,18 +136,47 @@ export namespace AutoMovieEngineMotionSampling {
   }
 
   /**
-   * Read the pose and its rates from a pure seconds-to-pose function, using a
-   * symmetric or one-sided second-order difference. The caller owns the input
-   * function, rig and optional same-rig codec.
+   * A pose and its rate of change at one instant, read from the pure function of
+   * time that produces it.
    *
+   * Read from both sides, the rate is the symmetric difference `(f(t + h) - f(t -
+   * h)) / 2h` of every clinical angle and of the root translation, and the root's
+   * angular velocity is the rotation vector of `q(t + h) q(t - h)^-1` over `2h`.
+   * A motion that only exists on one side of the instant (the action a cut ends,
+   * the action a cut begins) is read from that side alone, by the three-point
+   * difference `s (-3 f(t) + 4 f(t + s h) - f(t + 2 s h)) / 2h` with `s` the
+   * side's sign, the rotation vectors taken from `q(t)`: a symmetric difference
+   * would average the motion's rate with whatever its function returns across the
+   * instant. Differencing the source function, never emitted frames, keeps the
+   * estimate free of the frame grid: either difference is second order, its error
+   * `O(h^2)` times the third derivative. An angle absent from a sample counts as
+   * zero, its clinical neutral.
+   *
+   * Each joint's angular velocity (`spins`) is read the way the root's is, from
+   * the rotation vectors of its articulation at the same samples
+   * (AutoMovieEngineKinematics.poseJointCodec), never from the angle rates: at an angle chart's
+   * gimbal the angle rates of a smooth rotation are unbounded, while its angular
+   * velocity is not.
+   *
+   * A pose whose limbs are fitted to targets carries each fit's resolution into
+   * the difference, divided by `h`. With `continued`, the rate is read from the
+   * instant's own fits continued to its neighbours (each seeded with the
+   * instant's choice and refined to samplePoseVelocity.tolerance,
+   * `IAutoMovieSwivelNear`), the instant's sample included, while the pose
+   * returned is still `sample`'s: the difference then sees the motion, not the
+   * fits' resolution, and a fit whose best basin changes inside the step is read
+   * on the branch the instant is on.
    * @param sample The pose as a pure function of seconds.
    * @param seconds The instant.
-   * @param step The difference interval, seconds; 1 ms by default.
-   * @param side Which side to read; both by default.
-   * @param rig The rig used for joint angular rates.
-   * @param continued Optional function that continues the instant's fitted
-   *   pose.
-   * @param prepared Optional same-rig codec or lazy getter.
+   * @param step The difference interval `h`, seconds; 1 ms by default.
+   * @param side Which side of the instant the motion is read from: both by
+   * default.
+   * @param rig The rig the joints' angles are read through for `spins`; the
+   * default basis with rest-relative angles when omitted.
+   * @param continued The pose as a pure function of seconds with every fit
+   * continued from the instant's, the rate's samples; `sample` when omitted.
+   * @param prepared Optional same-rig codec or lazy getter, demanded only after
+   * the actual samples and joint-rate indexing.
    * @returns The pose at the instant and its velocity.
    */
   export function samplePoseVelocity(
@@ -170,33 +190,164 @@ export namespace AutoMovieEngineMotionSampling {
       | IAutoMoviePoseJointCodec.ICodec
       | (() => IAutoMoviePoseJointCodec.ICodec),
   ): IAutoMoviePoseState {
-    return samplePoseVelocityMotionSampling.sample(
-      sample,
-      seconds,
-      step,
-      side,
-      rig,
-      continued,
-      prepared,
+    if (step <= 0) throw new Error("A velocity step is positive");
+    const pose: IAutoMoviePose = sample(seconds);
+
+    // The rate's samples: the instant and two beside it, continued from the
+    // instant's fits when `continued` is given, and the weights of the difference
+    // `(near * f(a) + far * f(b) + here * f(t)) / 2h`.
+    const read: (seconds: number) => IAutoMoviePose = continued ?? sample;
+    const instant: IAutoMoviePose =
+      continued === undefined ? pose : continued(seconds);
+    const sign: number = side === "before" ? -1 : 1;
+    const a: IAutoMoviePose = read(seconds + sign * step);
+    const b: IAutoMoviePose = read(
+      side === "both" ? seconds - step : seconds + 2 * sign * step,
     );
+    const near: number = side === "both" ? 1 : 4 * sign;
+    const far: number = side === "both" ? -1 : -sign;
+    const here: number = side === "both" ? 0 : -3 * sign;
+    function rate(x: number, y: number, z: number): number {
+      return (near * x + far * y + here * z) / (2 * step);
+    }
+
+    const aa: Map<AutoMovieHumanoidBone, [number, number, number]> =
+      poseJointCodecImplementation.index(a);
+    const ba: Map<AutoMovieHumanoidBone, [number, number, number]> =
+      poseJointCodecImplementation.index(b);
+    const pa: Map<AutoMovieHumanoidBone, [number, number, number]> =
+      poseJointCodecImplementation.index(instant);
+    const joints: Map<AutoMovieHumanoidBone, [number, number, number]> =
+      new Map();
+    for (const bone of new Set([...aa.keys(), ...ba.keys(), ...pa.keys()])) {
+      const x: [number, number, number] = aa.get(bone) ?? [0, 0, 0];
+      const y: [number, number, number] = ba.get(bone) ?? [0, 0, 0];
+      const z: [number, number, number] = pa.get(bone) ?? [0, 0, 0];
+      joints.set(bone, [
+        rate(x[0], y[0], z[0]),
+        rate(x[1], y[1], z[1]),
+        rate(x[2], y[2], z[2]),
+      ]);
+    }
+
+    // Joint spins: the rotation vectors of each articulation at the two samples
+    // beside the instant, from the same origin sample as the root's below.
+    const codec: IAutoMoviePoseJointCodec.ICodec =
+      prepared === undefined
+        ? poseJointCodecImplementation.create(rig)
+        : typeof prepared === "function"
+          ? prepared()
+          : prepared;
+    const still: [number, number, number] = [0, 0, 0];
+    const spins: Map<AutoMovieHumanoidBone, IAutoMovieVector3> = new Map();
+    for (const bone of joints.keys()) {
+      const from: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+        codec.rotation(bone, (side === "both" ? ba : pa).get(bone) ?? still),
+      );
+      const x: IAutoMovieVector3 = spinFrom(
+        codec.rotation(bone, aa.get(bone) ?? still),
+        from,
+      );
+      const y: IAutoMovieVector3 = spinFrom(
+        codec.rotation(bone, ba.get(bone) ?? still),
+        from,
+      );
+      spins.set(bone, {
+        x: rate(x.x, y.x, 0),
+        y: rate(x.y, y.y, 0),
+        z: rate(x.z, y.z, 0),
+      });
+    }
+
+    const zero: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
+    const at: IAutoMovieVector3 = a.root?.translation ?? zero;
+    const bt: IAutoMovieVector3 = b.root?.translation ?? zero;
+    const pt: IAutoMovieVector3 = instant.root?.translation ?? zero;
+
+    // Rotation vectors are taken from the far sample when reading both sides,
+    // where the near one's is the whole turn, and from the instant otherwise.
+    const origin: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+      (side === "both" ? b : instant).root?.rotation ??
+        AutoMovieEngineQuaternion.identity(),
+    );
+    const ar: IAutoMovieVector3 = spinFrom(
+      a.root?.rotation ?? AutoMovieEngineQuaternion.identity(),
+      origin,
+    );
+    const br: IAutoMovieVector3 = spinFrom(
+      b.root?.rotation ?? AutoMovieEngineQuaternion.identity(),
+      origin,
+    );
+    return {
+      pose,
+      velocity: {
+        joints,
+        spins,
+        linear: {
+          x: rate(at.x, bt.x, pt.x),
+          y: rate(at.y, bt.y, pt.y),
+          z: rate(at.z, bt.z, pt.z),
+        },
+        angular: {
+          x: rate(ar.x, br.x, 0),
+          y: rate(ar.y, br.y, 0),
+          z: rate(ar.z, br.z, 0),
+        },
+      },
+    };
   }
 
   /**
-   * Return the continued-fit tolerance in degrees for a difference step and
-   * decay.
+   * The swivel tolerance, degrees, a continued fit is refined to for the
+   * `continued` samples of a velocity read at `step` that an inertialization of
+   * `duration` decays.
+   *
+   * A continued fit lies within its tolerance `τ` of its bracket's best
+   * (`IAutoMovieSwivelNear`), and a swivel turns its chain's root about one
+   * axis, so the joint's turn is off by at most `τ`. The three-point difference
+   * weighs its samples `(3, 4, 1) / 2h`, so one read's rate is off by at most
+   * `4 τ / h`, and the offset an inertialization decays is the difference of
+   * two reads, the source's and the target's, off by at most `8 τ / h`. An
+   * offset velocity error `δv` moves the decayed offset by at most `256 / 3125
+   * δv duration`, the peak of its quintic's signed lobe (`inertializeOffset`,
+   * linear in the velocity over a fixed duration). That is held to
+   * `AutoMovieEngineRomTolerance`, the resolution a solver need resolve a joint's angle to,
+   * so `τ = AutoMovieEngineRomTolerance h 3125 / (8 256 duration)`: 3.8e-5 degrees for a 1 ms
+   * step and a 0.4 s decay, where a fit's own resolution
+   * (`hingedArmSwivel.RESOLUTION`, 0.0062 degrees) bounds the displacement at
+   * 1.6 degrees.
+   * @param step The difference interval `h`, seconds; positive.
+   * @param duration The decay the read feeds, seconds; positive.
+   * @returns Degrees.
    */
   export function samplePoseVelocityTolerance(
     step: number,
     duration: number,
   ): number {
-    return samplePoseVelocityMotionSampling.tolerance(step, duration);
+    if (step <= 0 || duration <= 0)
+      throw new Error(
+        "A continued fit's tolerance needs a positive step and decay",
+      );
+    return (AutoMovieEngineRomTolerance * step * 3125) / (8 * 256 * duration);
   }
 
-  /** Read the shorter-arc rotation vector of a unit quaternion. */
+  /**
+   * The rotation vector (axis times angle in radians) of a unit quaternion,
+   * taking the shorter of the two equivalent rotations.
+   * @param q A unit quaternion.
+   * @returns Its rotation vector.
+   */
   export function samplePoseVelocityRotationVector(
     q: IAutoMovieQuaternion,
   ): IAutoMovieVector3 {
-    return samplePoseVelocityMotionSampling.rotationVector(q);
+    const sign: number = q.w < 0 ? -1 : 1;
+    const w: number = Math.min(1, sign * q.w);
+    const sine: number = Math.hypot(q.x, q.y, q.z);
+    if (sine < 1e-12)
+      return { x: 2 * sign * q.x, y: 2 * sign * q.y, z: 2 * sign * q.z };
+    const angle: number = 2 * Math.atan2(sine, w);
+    const k: number = (sign * angle) / sine;
+    return { x: q.x * k, y: q.y * k, z: q.z * k };
   }
 
   /**
@@ -210,7 +361,7 @@ export namespace AutoMovieEngineMotionSampling {
     motion: IAutoMovieMotion,
     seconds: number,
   ): IAutoMovieMotionSample {
-    return sampleMotionMotionSampling.sample(motion, seconds);
+    return readMotionAt(motion, seconds, motionSample, interpolateKeys);
   }
 
   /**
@@ -222,15 +373,17 @@ export namespace AutoMovieEngineMotionSampling {
     motion: IAutoMovieMotion,
     seconds: number,
   ): IAutoMoviePose {
-    return sampleMotionMotionSampling.pose(motion, seconds);
+    return readMotionAt(motion, seconds, poseAtKey, poseBetween);
   }
 
-  /** Sample the root of an admitted motion, borrowing endpoint transforms. */
+  /**
+   * Sample the root of an admitted motion, borrowing endpoint transforms.
+   */
   export function sampleRoot(
     motion: IAutoMovieMotion,
     seconds: number,
   ): IAutoMovieTransform | null {
-    return sampleMotionMotionSampling.root(motion, seconds);
+    return readMotionAt(motion, seconds, rootAtKey, rootBetween);
   }
 
   /**
@@ -247,7 +400,48 @@ export namespace AutoMovieEngineMotionSampling {
     control: readonly [number, number, number, number],
     t: number,
   ): number {
-    return cubicBezierEasingMotionSampling(control, t);
+    const [x1, y1, x2, y2]: readonly [number, number, number, number] = control;
+    const x: number = Math.min(1, Math.max(0, t));
+    function bez(a: number, b: number, s: number): number {
+      const c: number = 3 * a;
+      const d: number = 3 * (b - a) - c;
+      const e: number = 1 - c - d;
+      return ((e * s + d) * s + c) * s;
+    }
+    function dbez(a: number, b: number, s: number): number {
+      const c: number = 3 * a;
+      const d: number = 3 * (b - a) - c;
+      const e: number = 1 - c - d;
+      return (3 * e * s + 2 * d) * s + c;
+    }
+
+    let s: number = x;
+    for (let i: number = 0; i < 8; ++i) {
+      const dx: number = bez(x1, x2, s) - x;
+      if (Math.abs(dx) < 1e-5) break;
+      const slope: number = dbez(x1, x2, s);
+      if (Math.abs(slope) < 1e-6) break;
+      s -= dx / slope;
+    }
+    s = Math.min(1, Math.max(0, s));
+    // Newton stalls where x'(s) ≈ 0 (a legal steep curve like [1,0,0,1]); when
+    // the residual shows it did not converge, bisect on [0,1]: x(0)=0 and
+    // x(1)=1, so a root exists, and CSS-legal control x's keep x(s) monotone.
+    if (Math.abs(bez(x1, x2, s) - x) >= 1e-5) {
+      // The bracket is closed to the width 32 bisections leave
+      // (`bracketedCrossing`: false position on the cubic, then bisection for
+      // whatever width that leaves), and its middle taken as before.
+      const closed: ICubicBezierEasingClosed =
+        AutoMovieEngineMath.bracketedCrossing({
+          f: (at: number): number => bez(x1, x2, at) - x,
+          past: (excess: number): boolean => excess >= 0,
+          low: 0,
+          high: 1,
+          tolerance: 2 ** -BEZIER_HALVINGS,
+        });
+      s = (closed.low + closed.high) / 2;
+    }
+    return bez(y1, y2, s);
   }
 
   /**
@@ -274,7 +468,7 @@ export namespace AutoMovieEngineMotionSampling {
    * @returns The share `s`, its rate `ds` and its acceleration `dds`.
    */
   export function minimumJerk(u: number): IAutoMovieMinimumJerk.IProfile {
-    return minimumJerkMotionSampling.profile(u);
+    return evaluateMinimumJerk(u, "profile") as IAutoMovieMinimumJerk.IProfile;
   }
 
   /**
@@ -282,7 +476,7 @@ export namespace AutoMovieEngineMotionSampling {
    * profile record. A time outside [0,1] holds the corresponding endpoint.
    */
   export function minimumJerkShare(u: number): number {
-    return minimumJerkMotionSampling.share(u);
+    return evaluateMinimumJerk(u, "share") as number;
   }
 
   /**
@@ -297,7 +491,7 @@ export namespace AutoMovieEngineMotionSampling {
    * @returns The factor, between 1 and 10 on [0, 1].
    */
   export function minimumJerkRemainder(phase: number): number {
-    return minimumJerkMotionSampling.remainder(phase);
+    return 10 - 15 * phase + 6 * phase * phase;
   }
 
   /**
@@ -306,7 +500,7 @@ export namespace AutoMovieEngineMotionSampling {
    * return literal zero.
    */
   export function minimumJerkRate(u: number): number {
-    return minimumJerkMotionSampling.rate(u);
+    return evaluateMinimumJerk(u, "rate") as number;
   }
 
   /**
@@ -317,7 +511,24 @@ export namespace AutoMovieEngineMotionSampling {
    * and has no closed-form inverse.
    */
   export function minimumJerkTime(travel: number): number {
-    return minimumJerkMotionSampling.time(travel);
+    if (travel <= 0) return 0;
+    if (travel >= 1) return 1;
+    let low: number = 0;
+    let high: number = 1;
+    let u: number = travel;
+    for (let i: number = 0; i < 64; ++i) {
+      const miss: number =
+        AutoMovieEngineMotionSampling.minimumJerkShare(u) - travel;
+      if (miss === 0) return u;
+      if (miss < 0) low = u;
+      else high = u;
+      const slope: number = AutoMovieEngineMotionSampling.minimumJerkRate(u);
+      let next: number = slope > 0 ? u - miss / slope : NaN;
+      if (!(next > low && next < high)) next = (low + high) / 2;
+      if (Math.abs(next - u) <= 2 ** -48 || high - low <= 2 ** -48) return next;
+      u = next;
+    }
+    return u;
   }
 
   /**
@@ -439,13 +650,41 @@ export namespace AutoMovieEngineMotionSampling {
     duration: number,
     through: boolean = false,
   ): (elapsed: number, frame: IAutoMovieTransform) => IAutoMovieTransform {
-    return prepareInertialTransformMotionSampling(
-      source,
-      target,
-      step,
-      duration,
-      through,
+    const [earlier, from] = source;
+    const [to, later] = target;
+    const x: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      from.translation,
+      to.translation,
     );
+    const v: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+      AutoMovieEngineVector3.subtract(
+        AutoMovieEngineVector3.subtract(from.translation, earlier.translation),
+        AutoMovieEngineVector3.subtract(later.translation, to.translation),
+      ),
+      1 / step,
+    );
+    const rotation: (
+      elapsed: number,
+      rotation: IAutoMovieQuaternion,
+    ) => IAutoMovieQuaternion =
+      AutoMovieEngineMotionSampling.prepareInertialRotation(
+        [earlier.rotation, from.rotation],
+        [to.rotation, later.rotation],
+        step,
+        duration,
+        through,
+      );
+    return (
+      elapsed: number,
+      frame: IAutoMovieTransform,
+    ): IAutoMovieTransform => ({
+      translation: AutoMovieEngineVector3.add(
+        frame.translation,
+        prepareTransformDecay(x, v, duration, elapsed, through),
+      ),
+      rotation: rotation(elapsed, frame.rotation),
+      scale: { ...frame.scale },
+    });
   }
 
   /**
@@ -473,13 +712,43 @@ export namespace AutoMovieEngineMotionSampling {
     duration: number,
     through: boolean = false,
   ): (elapsed: number, rotation: IAutoMovieQuaternion) => IAutoMovieQuaternion {
-    return prepareInertialTransformMotionSampling.rotation(
-      source,
-      target,
-      step,
-      duration,
-      through,
+    if (step <= 0)
+      throw new RangeError("Inertialization needs a positive step");
+    if (duration <= 0)
+      throw new RangeError("Inertialization needs a positive duration");
+    const [earlier, from] = source;
+    const [to, later] = target;
+    const x: IAutoMovieVector3 = relativeRotationVector(to, from);
+    const v: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+      AutoMovieEngineVector3.subtract(
+        relativeRotationVector(earlier, from),
+        relativeRotationVector(to, later),
+      ),
+      1 / step,
     );
+    return (
+      elapsed: number,
+      rotation: IAutoMovieQuaternion,
+    ): IAutoMovieQuaternion => {
+      const turn: IAutoMovieVector3 = prepareTransformDecay(
+        x,
+        v,
+        duration,
+        elapsed,
+        through,
+      );
+      const angle: number = AutoMovieEngineVector3.length(turn);
+      const offset: IAutoMovieQuaternion =
+        angle < 1e-12
+          ? AutoMovieEngineQuaternion.identity()
+          : AutoMovieEngineQuaternion.fromAxisAngle(
+              AutoMovieEngineVector3.scale(turn, 1 / angle),
+              (angle * 180) / Math.PI,
+            );
+      return AutoMovieEngineQuaternion.normalize(
+        AutoMovieEngineQuaternion.multiply(offset, rotation),
+      );
+    };
   }
 
   /**
@@ -537,20 +806,191 @@ export namespace AutoMovieEngineMotionSampling {
     source: IAutoMoviePoseState,
     target: IAutoMoviePoseState,
     duration: number,
-    through?: boolean,
+    through: boolean = false,
     rig?: IAutoMoviePoseRig,
     prepared?:
       | IAutoMoviePoseJointCodec.ICodec
       | (() => IAutoMoviePoseJointCodec.ICodec),
   ): (elapsed: number, pose: IAutoMoviePose) => IAutoMoviePose {
-    return inertializePoseMotionSampling(
-      source,
-      target,
-      duration,
-      through,
-      rig,
-      prepared,
-    );
+    const codec: IAutoMoviePoseJointCodec.ICodec =
+      prepared === undefined
+        ? poseJointCodecImplementation.create(rig)
+        : typeof prepared === "function"
+          ? prepared()
+          : prepared;
+    const zero: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
+
+    const sa: Map<AutoMovieHumanoidBone, [number, number, number]> =
+      poseJointCodecImplementation.index(source.pose);
+    const ta: Map<AutoMovieHumanoidBone, [number, number, number]> =
+      poseJointCodecImplementation.index(target.pose);
+    const still: [number, number, number] = [0, 0, 0];
+    const offsets: Map<AutoMovieHumanoidBone, IInertializePoseOffsetsEntry> =
+      new Map();
+    // Angle offsets and their rates, for the joints that are not ball joints.
+    const hinged: Map<AutoMovieHumanoidBone, IInertializePoseHingedEntry> =
+      new Map();
+    for (const bone of new Set([...sa.keys(), ...ta.keys()])) {
+      const s: [number, number, number] = sa.get(bone) ?? still;
+      const t: [number, number, number] = ta.get(bone) ?? still;
+      if (!codec.ball(bone)) {
+        const rs: [number, number, number] =
+          source.velocity.joints.get(bone) ?? still;
+        const rt: [number, number, number] =
+          target.velocity.joints.get(bone) ?? still;
+        const x: [number, number, number] = [
+          s[0] - t[0],
+          s[1] - t[1],
+          s[2] - t[2],
+        ];
+        const v: [number, number, number] = [
+          rs[0] - rt[0],
+          rs[1] - rt[1],
+          rs[2] - rt[2],
+        ];
+        if (
+          x[0] !== 0 ||
+          x[1] !== 0 ||
+          x[2] !== 0 ||
+          v[0] !== 0 ||
+          v[1] !== 0 ||
+          v[2] !== 0
+        )
+          hinged.set(bone, { x, v });
+        continue;
+      }
+      const vs: IAutoMovieVector3 = source.velocity.spins.get(bone) ?? zero;
+      const vt: IAutoMovieVector3 = target.velocity.spins.get(bone) ?? zero;
+      const same: boolean = s[0] === t[0] && s[1] === t[1] && s[2] === t[2];
+      const x: IAutoMovieVector3 = same
+        ? zero
+        : AutoMovieEngineMotionSampling.samplePoseVelocityRotationVector(
+            AutoMovieEngineQuaternion.multiply(
+              codec.rotation(bone, s),
+              AutoMovieEngineQuaternion.inverse(codec.rotation(bone, t)),
+            ),
+          );
+      const v: IAutoMovieVector3 = {
+        x: vs.x - vt.x,
+        y: vs.y - vt.y,
+        z: vs.z - vt.z,
+      };
+      if (same && v.x === 0 && v.y === 0 && v.z === 0) continue;
+      offsets.set(bone, { x, v });
+    }
+    const st: IAutoMovieVector3 = source.pose.root?.translation ?? zero;
+    const tt: IAutoMovieVector3 = target.pose.root?.translation ?? zero;
+    const sr: IAutoMovieQuaternion =
+      source.pose.root?.rotation ?? AutoMovieEngineQuaternion.identity();
+    const tr: IAutoMovieQuaternion =
+      target.pose.root?.rotation ?? AutoMovieEngineQuaternion.identity();
+    const rotation0: IAutoMovieVector3 =
+      AutoMovieEngineMotionSampling.samplePoseVelocityRotationVector(
+        AutoMovieEngineQuaternion.multiply(
+          sr,
+          AutoMovieEngineQuaternion.inverse(tr),
+        ),
+      );
+    const spin0: IAutoMovieVector3 = {
+      x: source.velocity.angular.x - target.velocity.angular.x,
+      y: source.velocity.angular.y - target.velocity.angular.y,
+      z: source.velocity.angular.z - target.velocity.angular.z,
+    };
+    return (elapsed: number, pose: IAutoMoviePose): IAutoMoviePose => {
+      const now: Map<AutoMovieHumanoidBone, [number, number, number]> =
+        poseJointCodecImplementation.index(pose);
+      const joints: IAutoMovieJointPose[] = [];
+      for (const bone of new Set([
+        ...now.keys(),
+        ...offsets.keys(),
+        ...hinged.keys(),
+      ])) {
+        const base: [number, number, number] = now.get(bone) ?? still;
+        const h:
+          | { x: [number, number, number]; v: [number, number, number] }
+          | undefined = hinged.get(bone);
+        if (h !== undefined) {
+          joints.push({
+            bone,
+            flexion: hingedAngle(
+              base[0],
+              h.x[0],
+              h.v[0],
+              duration,
+              elapsed,
+              through,
+            ),
+            abduction: hingedAngle(
+              base[1],
+              h.x[1],
+              h.v[1],
+              duration,
+              elapsed,
+              through,
+            ),
+            twist: hingedAngle(
+              base[2],
+              h.x[2],
+              h.v[2],
+              duration,
+              elapsed,
+              through,
+            ),
+          });
+          continue;
+        }
+        const o: { x: IAutoMovieVector3; v: IAutoMovieVector3 } | undefined =
+          offsets.get(bone);
+        const offset: IAutoMovieQuaternion | null =
+          o === undefined
+            ? null
+            : decayedOffset(o.x, o.v, duration, elapsed, through);
+        const shown: [number, number, number] =
+          offset === null
+            ? base
+            : codec.angles(
+                bone,
+                AutoMovieEngineQuaternion.normalize(
+                  AutoMovieEngineQuaternion.multiply(
+                    offset,
+                    codec.rotation(bone, base),
+                  ),
+                ),
+              );
+        joints.push({
+          bone,
+          flexion: shown[0],
+          abduction: shown[1],
+          twist: shown[2],
+        });
+      }
+      const t: IAutoMovieVector3 = pose.root?.translation ?? zero;
+      const r: IAutoMovieQuaternion =
+        pose.root?.rotation ?? AutoMovieEngineQuaternion.identity();
+      const translation: IAutoMovieVector3 = { ...t };
+      for (const k of VECTOR_AXES)
+        translation[k] += AutoMovieEngineMotionSampling.inertializeOffset(
+          st[k] - tt[k],
+          source.velocity.linear[k] - target.velocity.linear[k],
+          duration,
+          elapsed,
+          through,
+        ).value;
+      const offset: IAutoMovieQuaternion =
+        decayedOffset(rotation0, spin0, duration, elapsed, through) ??
+        AutoMovieEngineQuaternion.identity();
+      return {
+        skeleton: pose.skeleton,
+        root: {
+          translation,
+          rotation: AutoMovieEngineQuaternion.normalize(
+            AutoMovieEngineQuaternion.multiply(offset, r),
+          ),
+          scale: pose.root?.scale ?? { x: 1, y: 1, z: 1 },
+        },
+        joints,
+      };
+    };
   }
 
   /**
@@ -639,7 +1079,66 @@ export namespace AutoMovieEngineMotionSampling {
    * clamp ROM.
    */
   export function blendPoses(layers: IAutoMoviePoseLayer[]): IAutoMoviePose {
-    return blendPosesMotionSampling(layers);
+    if (layers.length === 0) throw new Error("blend poses must not be empty");
+
+    const acc: Map<AutoMovieHumanoidBone, IAxisAccumulator> = new Map<
+      AutoMovieHumanoidBone,
+      IAxisAccumulator
+    >();
+    const order: AutoMovieHumanoidBone[] = [];
+    for (const layer of layers)
+      for (const joint of layer.pose.joints) {
+        let entry: IAxisAccumulator | undefined = acc.get(joint.bone);
+        if (entry === undefined) {
+          entry = { weight: [0, 0, 0], weighted: [0, 0, 0] };
+          acc.set(joint.bone, entry);
+          order.push(joint.bone);
+        }
+        JOINT_AXES.forEach(
+          (axis: "flexion" | "abduction" | "twist", i: number): void => {
+            const value: number | null = joint[axis];
+            if (value !== null) {
+              entry!.weight[i] += layer.weight;
+              entry!.weighted[i] += layer.weight * value;
+            }
+          },
+        );
+      }
+
+    const joints: IAutoMovieJointPose[] = order.map(
+      (
+        bone: AutoMovieHumanoidBone,
+      ): {
+        bone: AutoMovieHumanoidBone;
+        flexion: number | null;
+        abduction: number | null;
+        twist: number | null;
+      } => {
+        const entry: IAxisAccumulator = acc.get(bone)!;
+        function axisValue(i: number): number | null {
+          return entry.weight[i] > 0
+            ? entry.weighted[i] / entry.weight[i]
+            : null;
+        }
+        return {
+          bone,
+          flexion: axisValue(0),
+          abduction: axisValue(1),
+          twist: axisValue(2),
+        };
+      },
+    );
+
+    let root: IAutoMovieTransform | null = layers[0]!.pose.root;
+    const owning: IAutoMoviePoseLayer[] = layers.filter(
+      (layer: IAutoMoviePoseLayer): boolean => layer.ownsRoot === true,
+    );
+    if (owning.length > 0) root = owning[owning.length - 1]!.pose.root;
+    else
+      for (const layer of layers)
+        if (layer.pose.root !== null) root = layer.pose.root;
+
+    return { skeleton: layers[0]!.pose.skeleton, root, joints };
   }
 
   /**
@@ -649,7 +1148,22 @@ export namespace AutoMovieEngineMotionSampling {
    * joint/root objects are borrowed.
    */
   export function mergePoses(poses: IAutoMoviePose[]): IAutoMoviePose {
-    return mergePosesMotionSampling(poses);
+    if (poses.length === 0) throw new Error("merge poses must not be empty");
+
+    const joints: Map<AutoMovieHumanoidBone, IAutoMovieJointPose> = new Map<
+      AutoMovieHumanoidBone,
+      IAutoMovieJointPose
+    >();
+    let root: IAutoMovieTransform | null = poses[0]!.root;
+    for (const pose of poses) {
+      if (pose.root !== null) root = pose.root;
+      for (const joint of pose.joints) joints.set(joint.bone, joint);
+    }
+    return {
+      skeleton: poses[0]!.skeleton,
+      root,
+      joints: [...joints.values()],
+    };
   }
 
   /** A pose cut into a motion whose rate is unknown. */
@@ -728,4 +1242,424 @@ export namespace AutoMovieEngineMotionSampling {
       props,
     ]);
   }
+}
+
+/*
+ * Read a current articulation/root's rotation vector from the same inverse
+ * origin.
+ */
+function spinFrom(
+  rotation: IAutoMovieQuaternion,
+  from: IAutoMovieQuaternion,
+): IAutoMovieVector3 {
+  return AutoMovieEngineMotionSampling.samplePoseVelocityRotationVector(
+    AutoMovieEngineQuaternion.multiply(rotation, from),
+  );
+}
+
+const IDENTITY_TRANSFORM: IAutoMovieTransform =
+  AutoMovieEngineTransform.identity();
+
+/*
+ * Select the clamped or wrapped key or eased segment for the requested
+ * projection.
+ */
+function readMotionAt<T>(
+  motion: IAutoMovieMotion,
+  seconds: number,
+  endpoint: (motion: IAutoMovieMotion, key: IAutoMovieKeyframe) => T,
+  interior: (
+    motion: IAutoMovieMotion,
+    lo: IAutoMovieKeyframe,
+    hi: IAutoMovieKeyframe,
+    t: number,
+  ) => T,
+): T {
+  const frames: IAutoMovieKeyframe[] = motion.keyframes;
+  if (frames.length === 0)
+    throw new Error(`motion "${motion.id}" must have keyframes to sample`);
+
+  const time: number = normalizeClipTime(seconds, motion.duration, motion.loop);
+
+  if (time <= frames[0]!.time) return endpoint(motion, frames[0]!);
+  const last: IAutoMovieKeyframe = frames[frames.length - 1]!;
+  if (time >= last.time) return endpoint(motion, last);
+
+  // Precondition: the clip has strictly increasing keyframe times (the contract
+  // validateMotion enforces), so the binary search lands on a segment with a
+  // positive span, and its tie rule matches the old linear scan exactly.
+  const loIdx: number = AutoMovieEngineKeyframeSearch.segment(
+    frames.length,
+    (i: number): number => frames[i]!.time,
+    time,
+    "previous",
+  );
+  const lo: IAutoMovieKeyframe = frames[loIdx]!;
+  const hi: IAutoMovieKeyframe = frames[loIdx + 1]!;
+  const span: number = hi.time - lo.time;
+  const linearT: number = (time - lo.time) / span;
+  const t: number =
+    lo.easing === "cubicBezier" && lo.bezier !== null
+      ? AutoMovieEngineMotionSampling.cubicBezierEasing(lo.bezier, linearT)
+      : AutoMovieEngineMotionSampling.ease(lo.easing, linearT);
+
+  return interior(motion, lo, hi, t);
+}
+
+function poseAtKey(
+  motion: IAutoMovieMotion,
+  key: IAutoMovieKeyframe,
+): IAutoMoviePose {
+  return { ...key.pose, skeleton: motion.skeleton };
+}
+
+function poseBetween(
+  motion: IAutoMovieMotion,
+  lo: IAutoMovieKeyframe,
+  hi: IAutoMovieKeyframe,
+  t: number,
+): IAutoMoviePose {
+  return interpolatePose(motion.skeleton, lo.pose, hi.pose, t);
+}
+
+function rootAtKey(
+  _motion: IAutoMovieMotion,
+  key: IAutoMovieKeyframe,
+): IAutoMovieTransform | null {
+  return key.pose.root;
+}
+
+function rootBetween(
+  _motion: IAutoMovieMotion,
+  lo: IAutoMovieKeyframe,
+  hi: IAutoMovieKeyframe,
+  t: number,
+): IAutoMovieTransform | null {
+  return lerpTransform(lo.pose.root, hi.pose.root, t);
+}
+
+function interpolateKeys(
+  motion: IAutoMovieMotion,
+  lo: IAutoMovieKeyframe,
+  hi: IAutoMovieKeyframe,
+  t: number,
+): IAutoMovieMotionSample {
+  return {
+    pose: poseBetween(motion, lo, hi, t),
+    expression: interpolateExpression(lo.expression, hi.expression, t),
+  };
+}
+
+function motionSample(
+  motion: IAutoMovieMotion,
+  frame: IAutoMovieKeyframe,
+): IAutoMovieMotionSample {
+  return {
+    pose: poseAtKey(motion, frame),
+    expression: frame.expression,
+  };
+}
+
+function interpolatePose(
+  skeleton: string,
+  a: IAutoMoviePose,
+  b: IAutoMoviePose,
+  t: number,
+): IAutoMoviePose {
+  const aJoints: Map<AutoMovieHumanoidBone, IAutoMovieJointPose> = new Map(
+    a.joints.map(
+      (
+        j: IAutoMovieJointPose,
+      ): [AutoMovieHumanoidBone, IAutoMovieJointPose] => [j.bone, j],
+    ),
+  );
+  const bJoints: Map<AutoMovieHumanoidBone, IAutoMovieJointPose> = new Map(
+    b.joints.map(
+      (
+        j: IAutoMovieJointPose,
+      ): [AutoMovieHumanoidBone, IAutoMovieJointPose] => [j.bone, j],
+    ),
+  );
+  const bones: Set<AutoMovieHumanoidBone> = new Set<AutoMovieHumanoidBone>([
+    ...aJoints.keys(),
+    ...bJoints.keys(),
+  ]);
+
+  const joints: IAutoMovieJointPose[] = [];
+  for (const bone of bones) {
+    const ja: IAutoMovieJointPose | undefined = aJoints.get(bone);
+    const jb: IAutoMovieJointPose | undefined = bJoints.get(bone);
+    joints.push({
+      bone,
+      flexion: lerpAxis(ja?.flexion ?? null, jb?.flexion ?? null, t),
+      abduction: lerpAxis(ja?.abduction ?? null, jb?.abduction ?? null, t),
+      twist: lerpAxis(ja?.twist ?? null, jb?.twist ?? null, t),
+    });
+  }
+
+  return {
+    skeleton,
+    root: lerpTransform(a.root, b.root, t),
+    joints,
+  };
+}
+
+/*
+ * Interpolate one axis; `null` is treated as 0 but preserved when both sides
+ * are null.
+ */
+function lerpAxis(
+  a: number | null,
+  b: number | null,
+  t: number,
+): number | null {
+  if (a === null && b === null) return null;
+  return (a ?? 0) + ((b ?? 0) - (a ?? 0)) * t;
+}
+
+function lerpTransform(
+  a: IAutoMovieTransform | null,
+  b: IAutoMovieTransform | null,
+  t: number,
+): IAutoMovieTransform | null {
+  if (a === null && b === null) return null;
+  const ta: IAutoMovieTransform = a ?? IDENTITY_TRANSFORM;
+  const tb: IAutoMovieTransform = b ?? IDENTITY_TRANSFORM;
+  return {
+    translation: AutoMovieEngineVector3.lerp(ta.translation, tb.translation, t),
+    rotation: AutoMovieEngineQuaternion.slerp(ta.rotation, tb.rotation, t),
+    scale: AutoMovieEngineVector3.lerp(ta.scale, tb.scale, t),
+  };
+}
+
+function interpolateExpression(
+  a: IAutoMovieExpression | null,
+  b: IAutoMovieExpression | null,
+  t: number,
+): IAutoMovieExpression | null {
+  // `null` is the NEUTRAL side (intensity 0 of the authored preset), blended
+  // toward like a resting joint axis (`lerpAxis` null → 0) or a resting
+  // transform (`lerpTransform` null → identity), the same "unauthored side"
+  // convention this file uses everywhere else. An expression authored only at
+  // the far keyframe therefore RAMPS in from neutral instead of popping to full
+  // at the segment start, and one authored only at the near keyframe fades out
+  // to neutral (#1245-round-2 R2-8). Only when neither side is authored is there
+  // no expression to sample.
+  if (a === null && b === null) return null;
+  const ea: IAutoMovieExpression = a ?? neutralExpression(b!.preset);
+  const eb: IAutoMovieExpression = b ?? neutralExpression(a!.preset);
+  // Same preset → blend smoothly; differing presets → switch at the midpoint.
+  if (ea.preset !== eb.preset) return t < 0.5 ? ea : eb;
+  return {
+    preset: ea.preset,
+    intensity: ea.intensity + (eb.intensity - ea.intensity) * t,
+    blendshapes: blendChannels(ea, eb, t),
+  };
+}
+
+/*
+ * The rest expression of a preset: present but with zero intensity/channels.
+ */
+function neutralExpression(
+  preset: AutoMovieExpressionPreset,
+): IAutoMovieExpression {
+  return {
+    preset,
+    intensity: 0,
+    blendshapes: null,
+  };
+}
+
+function blendChannels(
+  a: IAutoMovieExpression,
+  b: IAutoMovieExpression,
+  t: number,
+): IAutoMovieBlendshapeChannel[] | null {
+  if (a.blendshapes === null && b.blendshapes === null) return null;
+  const weights: Map<AutoMovieArkitChannel, number> = new Map();
+  for (const c of a.blendshapes ?? [])
+    weights.set(c.channel, c.weight * (1 - t));
+  for (const c of b.blendshapes ?? [])
+    weights.set(c.channel, (weights.get(c.channel) ?? 0) + c.weight * t);
+  return [...weights].map(
+    ([channel, weight]: [
+      AutoMovieArkitChannel,
+      number,
+    ]): IAutoMovieBlendshapeChannel => ({ channel, weight }),
+  );
+}
+
+/*
+ * The bisections whose final bracket width the fallback closes to.
+ */
+const BEZIER_HALVINGS: number = 32;
+
+interface ICubicBezierEasingClosed {
+  low: number;
+  high: number;
+}
+
+/*
+ * Actual output demands selected only by this module's public reads.
+ */
+type MinimumJerkDemand = "profile" | "share" | "rate";
+
+type MinimumJerkReading = IAutoMovieMinimumJerk.IProfile | number;
+
+/*
+ * One admission/clipping/polynomial owner, evaluating only demanded fields.
+ */
+function evaluateMinimumJerk(
+  u: number,
+  demand: MinimumJerkDemand,
+): MinimumJerkReading {
+  if (u <= 0) return demand === "profile" ? { s: 0, ds: 0, dds: 0 } : 0;
+  if (u >= 1)
+    return demand === "profile"
+      ? { s: 1, ds: 0, dds: 0 }
+      : demand === "share"
+        ? 1
+        : 0;
+  const reflected: boolean = demand !== "rate" && u > 0.5;
+  const t: number = reflected ? 1 - u : u;
+  const t2: number = t * t;
+  if (demand === "rate") return 30 * t2 * (1 - 2 * u + t2);
+  const firstHalf: number = t2 * t * (10 - 15 * t + 6 * t2);
+  const s: number = reflected ? 1 - firstHalf : firstHalf;
+  if (demand === "share") return s;
+  const u2: number = reflected ? u * u : t2;
+  return {
+    s,
+    ds: 30 * u2 * (1 - 2 * u + u2),
+    dds: 60 * u * (1 - 3 * u + 2 * u2),
+  };
+}
+
+function relativeRotationVector(
+  from: IAutoMovieQuaternion,
+  to: IAutoMovieQuaternion,
+): IAutoMovieVector3 {
+  return AutoMovieEngineMotionSampling.samplePoseVelocityRotationVector(
+    AutoMovieEngineQuaternion.multiply(
+      to,
+      AutoMovieEngineQuaternion.inverse(from),
+    ),
+  );
+}
+
+function prepareTransformDecay(
+  x: IAutoMovieVector3,
+  v: IAutoMovieVector3,
+  duration: number,
+  elapsed: number,
+  through: boolean,
+): IAutoMovieVector3 {
+  return {
+    x: AutoMovieEngineMotionSampling.inertializeOffset(
+      x.x,
+      v.x,
+      duration,
+      elapsed,
+      through,
+    ).value,
+    y: AutoMovieEngineMotionSampling.inertializeOffset(
+      x.y,
+      v.y,
+      duration,
+      elapsed,
+      through,
+    ).value,
+    z: AutoMovieEngineMotionSampling.inertializeOffset(
+      x.z,
+      v.z,
+      duration,
+      elapsed,
+      through,
+    ).value,
+  };
+}
+
+/*
+ * World/rotation-vector components in their existing decay evaluation order.
+ */
+const VECTOR_AXES: readonly ["x", "y", "z"] = ["x", "y", "z"];
+
+/*
+ * Apply the same scalar hinge offset without creating a per-joint angle
+ * closure.
+ */
+function hingedAngle(
+  base: number,
+  x: number,
+  v: number,
+  duration: number,
+  elapsed: number,
+  through: boolean,
+): number {
+  return (
+    base +
+    AutoMovieEngineMotionSampling.inertializeOffset(
+      x,
+      v,
+      duration,
+      elapsed,
+      through,
+    ).value
+  );
+}
+
+/*
+ * The same decayed rotation-vector exponential, including the original
+ * near-zero branch.
+ */
+function decayedOffset(
+  x: IAutoMovieVector3,
+  v: IAutoMovieVector3,
+  duration: number,
+  elapsed: number,
+  through: boolean,
+): IAutoMovieQuaternion | null {
+  const turn: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
+  for (const k of VECTOR_AXES)
+    turn[k] = AutoMovieEngineMotionSampling.inertializeOffset(
+      x[k],
+      v[k],
+      duration,
+      elapsed,
+      through,
+    ).value;
+  const angle: number = Math.hypot(turn.x, turn.y, turn.z);
+  return angle < 1e-12
+    ? null
+    : AutoMovieEngineQuaternion.fromAxisAngle(
+        { x: turn.x / angle, y: turn.y / angle, z: turn.z / angle },
+        (angle * 180) / Math.PI,
+      );
+}
+
+interface IInertializePoseOffsetsEntry {
+  x: IAutoMovieVector3;
+  v: IAutoMovieVector3;
+}
+
+interface IInertializePoseHingedEntry {
+  x: [number, number, number];
+  v: [number, number, number];
+}
+
+const JOINT_AXES: readonly ["flexion", "abduction", "twist"] = [
+  "flexion",
+  "abduction",
+  "twist",
+] as const;
+
+interface IAxisAccumulator {
+  /*
+   * Summed weight of the layers that set each axis (non-null).
+   */
+  weight: [number, number, number];
+  /*
+   * Summed weight×value of those layers.
+   */
+  weighted: [number, number, number];
 }

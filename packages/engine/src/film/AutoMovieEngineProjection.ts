@@ -15,13 +15,12 @@ import type {
   IAutoMovieResolvedCamera,
   IAutoMovieResolvedBone,
 } from "@automovie/interface";
+
+import { AutoMovieEngineKinematics } from "../kinematics/AutoMovieEngineKinematics";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineMatrix4 } from "../math/AutoMovieEngineMatrix4";
 import { AutoMovieEngineDefaultKeypointBones } from "./AutoMovieEngineDefaultKeypointBones";
-import {
-  resolvePoseKinematics,
-} from "../kinematics/internal/resolvePoseKinematics";
 import { BOX_EDGES } from "./internal/BOX_EDGES";
 import { DEFAULT_ASPECT } from "./internal/DEFAULT_ASPECT";
 import type { INdcPoint } from "./internal/INdcPoint";
@@ -341,7 +340,7 @@ export namespace AutoMovieEngineProjection {
     const joints: readonly AutoMovieHumanoidBone[] =
       props.joints ?? AutoMovieEngineDefaultKeypointBones;
     const rigByBone: Map<AutoMovieHumanoidBone, IAutoMovieVector3> = new Map(
-      resolvePoseKinematics(
+      AutoMovieEngineKinematics.resolvePose(
         props.pose,
         props.skeleton,
         undefined,

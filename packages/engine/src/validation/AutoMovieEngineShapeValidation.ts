@@ -21,9 +21,6 @@ import type {
 import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
 import { appendMeshTopology } from "./internal/appendMeshTopology";
 import { AutoMovieEngineViolationCollector } from "./AutoMovieEngineViolationCollector";
-import {
-  indexSkeletonTopologyKinematics,
-} from "../kinematics/internal/indexSkeletonTopologyKinematics";
 import { closestSegmentDistanceSquared } from "../math/internal/closestSegmentDistanceSquared";
 import { AutoMovieEngineMotionSampling } from "../motion/AutoMovieEngineMotionSampling";
 import { admitMotionSampleRate } from "./internal/admitMotionSampleRate";
@@ -371,9 +368,8 @@ export namespace AutoMovieEngineShapeValidation {
     if (!admitMotionSampleRate(collector, path, sampleRate))
       return collector.toValidation();
 
-    const topology: IAutoMovieSkeletonTopology = indexSkeletonTopologyKinematics(
-      props.skeleton,
-    );
+    const topology: IAutoMovieSkeletonTopology =
+      AutoMovieEngineKinematics.indexSkeletonTopology(props.skeleton);
     const reachableBones: AutoMovieHumanoidBone[] = AutoMovieEngineKinematics.reachableBoneNames(
       props.skeleton,
       topology,

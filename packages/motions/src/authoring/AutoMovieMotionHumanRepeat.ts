@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   type AutoMovieEngineMotionKeyCurve,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
@@ -20,6 +21,7 @@ import type {
   IAutoMovieMotionHumanRepeatTrace,
   IAutoMovieMotionHumanVariation,
   IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -37,7 +39,7 @@ import { AutoMovieMotionHumanPose } from "./AutoMovieMotionHumanPose";
 import { AutoMovieMotionHumanTrace } from "./AutoMovieMotionHumanTrace";
 import { humanFrameScope } from "./internal/humanFrameScope";
 import { pendingAuthoringMember } from "./internal/pendingAuthoringMember";
-import { readHumanBeneath } from "./internal/readHumanBeneath";
+import { prepareHumanBeneath } from "./internal/prepareHumanBeneath";
 import { humanReachTrajectoryArm } from "../compose/internal/humanReachTrajectoryArm";
 import type { IHumanStrokeClock } from "../compose/internal/IHumanStrokeClock";
 import type { IHumanStrokeStroked } from "../compose/internal/IHumanStrokeStroked";
@@ -191,9 +193,7 @@ export namespace AutoMovieMotionHumanRepeat {
       });
     // A trace runs its closed path once per cycle, not out and back.
     if (props.stroke.type === "trace")
-      return (
-        props.count * humanStrokeTraceCycle(context, props.stroke, speed)
-      );
+      return props.count * humanStrokeTraceCycle(context, props.stroke, speed);
     return (
       (props.count * 2 * excursion(context, props.stroke, props.effector)) /
       speed
@@ -329,6 +329,8 @@ function arm<Instant extends string>(
               prepareHumanPathError(path, keys),
           }).slice(0, -1),
   );
+  const under: (seconds: number) => IAutoMovieMotionHumanPosture =
+    prepareHumanBeneath(context);
   return prepareHumanPart({
     tracks: [
       prepareHumanLimbTrack({
@@ -339,10 +341,7 @@ function arm<Instant extends string>(
         command: "AutoMovieMotionHumanRepeat.of",
         ...(context.work === undefined ? {} : { work: context.work }),
         keys: times.map((seconds: number): IHumanLimbKey => {
-          const beneath: IAutoMovieMotionHumanPosture = readHumanBeneath(
-            context,
-            seconds,
-          );
+          const beneath: IAutoMovieMotionHumanPosture = under(seconds);
           const goal: IAutoMovieHumanLimbGoal = stroked.hold.read(
             beneath,
             seconds,
@@ -352,8 +351,7 @@ function arm<Instant extends string>(
             time: seconds,
             goal: {
               ...goal,
-              rotation:
-                goal.rotation ?? held(context, beneath, side).rotation!,
+              rotation: goal.rotation ?? held(context, beneath, side).rotation!,
             },
             pose: AutoMovieMotionHumanPose.resolve(context, beneath),
           };
@@ -382,16 +380,17 @@ function held(
 ): IAutoMovieHumanLimbGoal {
   const goal: IAutoMovieHumanLimbGoal | undefined = posture.limbs[`${side}Arm`];
   if (goal !== undefined) return goal;
-  const bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
-    humanFrameScope.posed(
-      context.body,
-      posture,
-      new Set<AutoMovieHumanoidBone>([`${side}Hand`, `${side}LowerArm`]),
-    );
+  const bones: IAutoMovieResolvedBones = humanFrameScope.posed(
+    context.body,
+    posture,
+    [`${side}Hand`, `${side}LowerArm`],
+  );
+  const hand: IAutoMovieResolvedBone =
+    bones[AutoMovieEngineBoneIndex[`${side}Hand`]]!;
   return {
-    point: bones.get(`${side}Hand`)!.worldPosition,
-    rotation: bones.get(`${side}Hand`)!.worldRotation,
-    bend: bones.get(`${side}LowerArm`)!.worldPosition,
+    point: hand.worldPosition,
+    rotation: hand.worldRotation,
+    bend: bones[AutoMovieEngineBoneIndex[`${side}LowerArm`]]!.worldPosition,
   };
 }
 
@@ -433,7 +432,10 @@ function joint<Instant extends string>(
           bone,
           blend: "add",
           angles: seconds.map(
-            (time: number, k: number): AutoMovieEngineMotionKeyCurve.IVectorKey => {
+            (
+              time: number,
+              k: number,
+            ): AutoMovieEngineMotionKeyCurve.IVectorKey => {
               // Odd keys are turns, where the swing is the cycle's amplitude.
               const swing: number =
                 k % 2 === 1 ? clock.amplitudes[(k - 1) / 2]! : 0;
@@ -453,13 +455,12 @@ function joint<Instant extends string>(
     events:
       props.events === undefined
         ? []
-        : humanStrokeDecisive(stroke, clock)
-            .map(
-              (at: number, n: number): IAutoMovieMotionEvent => ({
-                name: `${props.events}${n + 1}`,
-                share: at / props.phases.duration,
-              }),
-            ),
+        : humanStrokeDecisive(stroke, clock).map(
+            (at: number, n: number): IAutoMovieMotionEvent => ({
+              name: `${props.events}${n + 1}`,
+              share: at / props.phases.duration,
+            }),
+          ),
     variations: clock.variations,
   });
 }
@@ -476,7 +477,8 @@ function excursion(
   effector: IAutoMovieMotionHumanRepeat.ILength["effector"],
 ): number {
   function at(target: IAutoMovieMotionFrameTarget): IAutoMovieVector3 {
-    return AutoMovieMotionHumanFrame.at(context, { target, seconds: 0 }).position;
+    return AutoMovieMotionHumanFrame.at(context, { target, seconds: 0 })
+      .position;
   }
   switch (stroke.type) {
     case "between":

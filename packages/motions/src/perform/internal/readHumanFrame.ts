@@ -5,20 +5,16 @@ import type {
   IAutoMovieJointPose,
   IAutoMovieMotionFrameSample,
   IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanComposed,
   IAutoMovieMotionHumanPosture,
-  IAutoMovieMotionHumanPrepared,
-  IAutoMovieMotionHumanPreparedInput,
-  IAutoMovieMotionHumanPreparedTrack,
   IAutoMovieMotionHumanSegment,
   IAutoMoviePose,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { AutoMovieMotionHumanEvaluator } from "../AutoMovieMotionHumanEvaluator";
 import { findEnteredHumanSegment } from "./findEnteredHumanSegment";
 import type { IHumanFrame } from "./IHumanFrame";
-import { readsOwnFrame } from "./readsOwnFrame";
 
 /*
  * A person at a film second: the composed motion of the last action entered,
@@ -30,6 +26,7 @@ export function readHumanFrame(
   seconds: number,
   channels?: readonly AutoMovieMotionHumanChannel[],
 ): IHumanFrame {
+  person.ready?.(seconds);
   const segment: IAutoMovieMotionHumanSegment | undefined =
     findEnteredHumanSegment(person.segments, seconds);
   const at: number =
@@ -37,7 +34,7 @@ export function readHumanFrame(
   const posture: IAutoMovieMotionHumanPosture =
     segment === undefined
       ? person.initial
-      : evaluate(person, segment, segment.composed, at, channels);
+      : evaluate(person, segment, at, channels);
   return {
     seconds: at,
     posture,
@@ -49,107 +46,66 @@ export namespace readHumanFrame {
   /* What a read takes of a person. */
   export type IPerson = Pick<
     IAutoMovieMotionHumanSegment.IPerson,
-    "performer" | "segments" | "initial"
+    "performer" | "segments" | "initial" | "ready"
   >;
 }
 
 /*
- * A motion at a film second. A live frame of the body itself is read on what
- * the tracks that read no such frame make of it, so it forms no cycle.
+ * A composed motion at a film second. A live frame of the body itself is read
+ * on what the tracks that read no such frame make of it, so it forms no cycle.
  */
 function evaluate(
   person: readHumanFrame.IPerson,
   segment: IAutoMovieMotionHumanSegment,
-  motion: IAutoMovieMotionHumanPrepared,
   seconds: number,
   channels: readonly AutoMovieMotionHumanChannel[] | undefined,
 ): IAutoMovieMotionHumanPosture {
   const body: IAutoMovieMotionHumanBody = person.performer.body;
-  const live: readonly IAutoMovieMotionHumanPreparedInput[] =
-    motion.inputs.filter(
-      (input: IAutoMovieMotionHumanPreparedInput): boolean =>
-        motion.tracks.some(
-          (track: IAutoMovieMotionHumanPreparedTrack): boolean =>
-            "input" in track &&
-            track.input === input.name &&
-            track.from <= seconds &&
-            seconds <= track.to,
-        ),
+  const composed: IAutoMovieMotionHumanComposed = segment.composed;
+  const local: number = seconds - segment.context.start;
+  const others: readonly (IAutoMovieMotionFrameSample | undefined)[] =
+    composed.inputs.map(
+      (
+        input: IAutoMovieMotionHumanComposed.IInput,
+      ): IAutoMovieMotionFrameSample | undefined =>
+        input.own || !live(input, seconds) ? undefined : input.sample(local),
     );
-  const own: readonly IAutoMovieMotionHumanPreparedInput[] = live.filter(
-    (input: IAutoMovieMotionHumanPreparedInput): boolean =>
-      readsOwnFrame(input.target, person.performer.subject),
-  );
-  function read(
-    input: IAutoMovieMotionHumanPreparedInput,
-    before?: (local: number) => IAutoMovieMotionHumanPosture,
-  ): [string, IAutoMovieMotionFrameSample] {
-    return [
-      input.name,
-      AutoMovieMotionHumanFrame.sample(segment.context, {
-        target: input.target,
-        seconds: seconds - segment.context.start,
-        ...(input.delay === undefined ? {} : { delay: input.delay }),
-        ...(before === undefined ? {} : { before }),
-      }),
-    ];
-  }
-  const others: Readonly<Record<string, IAutoMovieMotionFrameSample>> =
-    Object.fromEntries(
-      live
-        .filter(
-          (input: IAutoMovieMotionHumanPreparedInput): boolean =>
-            !own.includes(input),
-        )
-        .map(
-          (
-            input: IAutoMovieMotionHumanPreparedInput,
-          ): [string, IAutoMovieMotionFrameSample] => read(input),
-        ),
-    );
-  if (own.length === 0)
+  function before(at: number): IAutoMovieMotionHumanPosture {
     return AutoMovieMotionHumanEvaluator.sample({
-      motion,
+      motion: composed.free,
       body,
-      seconds,
-      inputs: others,
-      ...(channels === undefined ? {} : { channels }),
-    });
-  const free: IAutoMovieMotionHumanPrepared = {
-    ...motion,
-    tracks: motion.tracks.filter(
-      (track: IAutoMovieMotionHumanPreparedTrack): boolean =>
-        !("input" in track) ||
-        !own.some(
-          (input: IAutoMovieMotionHumanPreparedInput): boolean =>
-            input.name === track.input,
-        ),
-    ),
-  };
-  function before(local: number): IAutoMovieMotionHumanPosture {
-    return AutoMovieMotionHumanEvaluator.sample({
-      motion: free,
-      body,
-      seconds: segment.context.start + local,
+      seconds: segment.context.start + at,
       inputs: others,
     });
   }
   return AutoMovieMotionHumanEvaluator.sample({
-    motion,
+    motion: composed.motion,
     body,
     seconds,
-    inputs: {
-      ...others,
-      ...Object.fromEntries(
-        own.map(
-          (
-            input: IAutoMovieMotionHumanPreparedInput,
-          ): [string, IAutoMovieMotionFrameSample] => read(input, before),
-        ),
-      ),
-    },
+    inputs: composed.inputs.map(
+      (
+        input: IAutoMovieMotionHumanComposed.IInput,
+        i: number,
+      ): IAutoMovieMotionFrameSample | undefined =>
+        input.own && live(input, seconds)
+          ? input.sample(local, before)
+          : others[i],
+    ),
     ...(channels === undefined ? {} : { channels }),
   });
+}
+
+/*
+ * Whether a track reads an input at a film second.
+ */
+function live(
+  input: IAutoMovieMotionHumanComposed.IInput,
+  seconds: number,
+): boolean {
+  return input.spans.some(
+    ([from, to]: readonly [number, number]): boolean =>
+      from <= seconds && seconds <= to,
+  );
 }
 
 /*

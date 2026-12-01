@@ -22,12 +22,10 @@ import { AutoMovieEngineHumanoidRestFrame } from "../rom/AutoMovieEngineHumanoid
 import { AutoMovieEngineClinicalAngle } from "../rom/internal/AutoMovieEngineClinicalAngle";
 import { AutoMovieEngineRigAngle } from "../rom/internal/AutoMovieEngineRigAngle";
 import { AutoMovieEngineHumanoidJointAxes } from "./AutoMovieEngineHumanoidJointAxes";
+import { AutoMovieEngineKinematics } from "./AutoMovieEngineKinematics";
 import { AutoMovieEngineSwingTwistBasis } from "./AutoMovieEngineSwingTwistBasis";
 import { AutoMovieEngineSwingTwistRegion } from "./AutoMovieEngineSwingTwistRegion";
 import { placeSwingTwistChart } from "./internal/placeSwingTwistChart";
-import {
-  skeletonJointAxesKinematics,
-} from "./internal/skeletonJointAxesKinematics";
 
 /**
  * The range of a ball joint read by swing and twist: where the limb's long axis
@@ -76,7 +74,10 @@ export namespace AutoMovieEngineSwingTwistRange {
     const axes: Partial<Record<AutoMovieHumanoidBone, IAutoMovieJointAxes>> =
       skeleton === undefined
         ? AutoMovieEngineHumanoidJointAxes
-        : skeletonJointAxesKinematics(skeleton, AutoMovieEngineHumanoidJointAxes);
+        : AutoMovieEngineKinematics.skeletonJointAxes(
+            skeleton,
+            AutoMovieEngineHumanoidJointAxes,
+          );
     return fromAxes(bone, axes[bone]);
   }
 

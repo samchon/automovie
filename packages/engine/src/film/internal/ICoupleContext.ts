@@ -9,9 +9,8 @@ import type {
   IAutoMovieJointAxes,
   IAutoMovieRestFrame,
 } from "@automovie/interface";
-import {
-  prepareSkeletonPoseResolutionSkeletonPose,
-} from "../../kinematics/internal/prepareSkeletonPoseResolutionSkeletonPose";
+
+import { AutoMovieEngineSkeletonPose } from "../../kinematics/AutoMovieEngineSkeletonPose";
 import type { ParentPath } from "./ParentPath";
 
 /*
@@ -51,7 +50,7 @@ export interface ICoupleContext {
    * Optional genuine static-rig producer supplied after the owning shot's
    * admission.
    */
-  prepareRig?: typeof prepareSkeletonPoseResolutionSkeletonPose.run;
+  prepareRig?: typeof AutoMovieEngineSkeletonPose.prepareSkeletonPoseResolution;
 
   /*
    * The shot's length in seconds.

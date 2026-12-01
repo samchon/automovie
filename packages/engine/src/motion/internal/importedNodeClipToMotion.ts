@@ -20,19 +20,11 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieEngineHumanoidJointAxes } from "../../kinematics/AutoMovieEngineHumanoidJointAxes";
-import {
-  decomposeJointRotationKinematics,
-} from "../../kinematics/internal/decomposeJointRotationKinematics";
-import {
-  jointToQuaternionKinematics,
-} from "../../kinematics/internal/jointToQuaternionKinematics";
+import { AutoMovieEngineKinematics } from "../../kinematics/AutoMovieEngineKinematics";
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineTransform } from "../../math/AutoMovieEngineTransform";
 import { AutoMovieEngineHumanoidRestFrame } from "../../rom/AutoMovieEngineHumanoidRestFrame";
 import { AutoMovieEngineRomTolerance } from "../../rom/AutoMovieEngineRomTolerance";
-import {
-  getConstraintKinematics,
-} from "../../rom/internal/getConstraintKinematics";
 import { AutoMovieEngineText } from "../../text/AutoMovieEngineText";
 import { AutoMovieEngineMotionSampling } from "../AutoMovieEngineMotionSampling";
 import { selectMotionKnots } from "./selectMotionKnots";
@@ -226,18 +218,19 @@ export function importedNodeClipToMotion(
             AutoMovieEngineQuaternion.inverse(rest),
             quaternion,
           );
-        const angles: IAutoMovieResolvedJointAngles = decomposeJointRotationKinematics(
-          relative,
-          axes(entry.bone),
-          frame(entry.bone),
-          {
-            bone: entry.bone,
-            constraint: getConstraintKinematics(
-              entry.bone,
-              sourceBones.get(entry.bone)!.constraint,
-            ),
-          },
-        );
+        const angles: IAutoMovieResolvedJointAngles =
+          AutoMovieEngineKinematics.decomposeJointRotation(
+            relative,
+            axes(entry.bone),
+            frame(entry.bone),
+            {
+              bone: entry.bone,
+              constraint: AutoMovieEngineKinematics.getConstraint(
+                entry.bone,
+                sourceBones.get(entry.bone)!.constraint,
+              ),
+            },
+          );
         return { bone: entry.bone, ...angles };
       },
     );
@@ -324,7 +317,7 @@ export function importedNodeClipToMotion(
             const local: IAutoMovieQuaternion =
               AutoMovieEngineQuaternion.multiply(
                 rests[index]!,
-                jointToQuaternionKinematics(
+                AutoMovieEngineKinematics.jointToQuaternion(
                   joints.get(entry.bone)!,
                   axes(entry.bone),
                   frame(entry.bone),

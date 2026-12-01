@@ -9,20 +9,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import {
-  reachPoseKinematics,
-} from "../../kinematics/internal/reachPoseKinematics";
+import { AutoMovieEngineKinematics } from "../../kinematics/AutoMovieEngineKinematics";
+import { AutoMovieEngineMotionClip } from "../../motion/AutoMovieEngineMotionClip";
 import { actorPointInModelSpace } from "./actorPointInModelSpace";
-import {
-  createActorExtendClipMotionClip,
-} from "./createActorExtendClipMotionClip";
-import { createActorJabClipMotionClip } from "./createActorJabClipMotionClip";
-import {
-  createDynamicActorExtendClipMotionClip,
-} from "./createDynamicActorExtendClipMotionClip";
-import {
-  createDynamicActorJabClipMotionClip,
-} from "./createDynamicActorJabClipMotionClip";
 
 /*
  * Synthesize native point, strike and reach arm targets for one actor action.
@@ -59,10 +48,10 @@ export function synthesizeActorReach(props: IProps): IAutoMovieMotion | null {
     liveBone ||
     (props.actorFrameAt?.(props.actor, props.action.start) ?? null) !== null
   ) {
-    const bake: typeof createDynamicActorExtendClipMotionClip =
+    const bake: typeof AutoMovieEngineMotionClip.createDynamicActorExtendClip =
       props.kind === "strike"
-        ? createDynamicActorJabClipMotionClip
-        : createDynamicActorExtendClipMotionClip;
+        ? AutoMovieEngineMotionClip.createDynamicActorJabClip
+        : AutoMovieEngineMotionClip.createDynamicActorExtendClip;
     return bake({
       id: `${props.actor}:${props.kind}`,
       skeleton: ctx.skeleton,
@@ -82,7 +71,7 @@ export function synthesizeActorReach(props: IProps): IAutoMovieMotion | null {
               );
         return point === null
           ? null
-          : reachPoseKinematics(
+          : AutoMovieEngineKinematics.reachPose(
               ctx.rig!,
               props.kind === "reach" ? props.action.hand : "right",
               actorPointInModelSpace(
@@ -95,7 +84,7 @@ export function synthesizeActorReach(props: IProps): IAutoMovieMotion | null {
     });
   }
 
-  const pose: IAutoMoviePose | null = reachPoseKinematics(
+  const pose: IAutoMoviePose | null = AutoMovieEngineKinematics.reachPose(
     ctx.rig!,
     props.kind === "reach" ? props.action.hand : "right",
     actorPointInModelSpace(world, props.staticFrame),
@@ -104,8 +93,13 @@ export function synthesizeActorReach(props: IProps): IAutoMovieMotion | null {
   if (pose === null) return null;
 
   return props.kind === "strike"
-    ? createActorJabClipMotionClip(`${props.actor}:strike`, ctx.skeleton, pose, duration)
-    : createActorExtendClipMotionClip(
+    ? AutoMovieEngineMotionClip.createActorJabClip(
+        `${props.actor}:strike`,
+        ctx.skeleton,
+        pose,
+        duration,
+      )
+    : AutoMovieEngineMotionClip.createActorExtendClip(
         `${props.actor}:${props.kind}`,
         ctx.skeleton,
         pose,

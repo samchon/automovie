@@ -12,12 +12,12 @@ import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import { AutoMovieEngineBoneIndex } from "../AutoMovieEngineBoneIndex";
 import { AutoMovieEngineBoneNames } from "../AutoMovieEngineBoneNames";
 import { AutoMovieEngineDefaultJointAxes } from "../AutoMovieEngineDefaultJointAxes";
+import { AutoMovieEngineKinematics } from "../AutoMovieEngineKinematics";
 import type { IPreparedJointConvention } from "./IPreparedJointConvention";
 import type { IPreparedSkeletonRig } from "./IPreparedSkeletonRig";
 import { PoseResolutionSnapshot } from "./PoseResolutionSnapshot";
 import { composePoseFrames } from "./composePoseFrames";
 import { prepareJointConvention } from "./prepareJointConvention";
-import { skeletonJointAxesKinematics } from "./skeletonJointAxesKinematics";
 
 /*
  * Copy a skeleton's static forward-kinematics data once.
@@ -47,7 +47,7 @@ export function prepareSkeletonRig(
   const axes: Partial<Record<AutoMovieHumanoidBone, IAutoMovieJointAxes>> = {};
   const conventions: (IPreparedJointConvention | undefined)[] = [];
   for (const [bone, basis] of PoseResolutionSnapshot.entries(
-    skeletonJointAxesKinematics(skeleton, jointAxes),
+    AutoMovieEngineKinematics.skeletonJointAxes(skeleton, jointAxes),
   )) {
     const own: IAutoMovieJointAxes = PoseResolutionSnapshot.axes(basis);
     const frame: IAutoMovieRestFrame | undefined = restFrames?.[bone];

@@ -36,6 +36,8 @@ import type {
   IAutoMoviePerformedShotFailure,
   IAutoMovieFootfall,
 } from "@automovie/interface";
+
+import { AutoMovieEngineSkeletonPose } from "../kinematics/AutoMovieEngineSkeletonPose";
 import { AutoMovieEngineViolationCollector } from "../validation/AutoMovieEngineViolationCollector";
 import { AutoMovieEnginePopulationFormation } from "../populationRuntime/AutoMovieEnginePopulationFormation";
 import { AutoMovieEngineProductionValidation } from "../validation/AutoMovieEngineProductionValidation";
@@ -51,9 +53,6 @@ import { copyPolygonBodyCue } from "./internal/copyPolygonBodyCue";
 import { AutoMovieEngineFlame } from "./AutoMovieEngineFlame";
 import { admitPerformShotSurfaces } from "./internal/admitPerformShotSurfaces";
 import { gatePerformShotCompiledMotions } from "./internal/gatePerformShotCompiledMotions";
-import {
-  prepareSkeletonPoseResolutionSkeletonPose,
-} from "../kinematics/internal/prepareSkeletonPoseResolutionSkeletonPose";
 import { compilePerformShotPracticalLights } from "./internal/compilePerformShotPracticalLights";
 import { performShotFootfalls } from "./internal/performShotFootfalls";
 import { positionalTargetFault } from "../perform/internal/positionalTargetFault";
@@ -69,7 +68,6 @@ import { gatePerformShotFrameOverlaps } from "./internal/gatePerformShotFrameOve
 import { gatePerformShotRegionOverlaps } from "./internal/gatePerformShotRegionOverlaps";
 import { plantPerformShotStanceFeet } from "./internal/plantPerformShotStanceFeet";
 import { scenePlacements } from "./internal/scenePlacements";
-import { seconds } from "./internal/seconds";
 import { validateTargetIds } from "./internal/validateTargetIds";
 import { AutoMovieEngineCoupling } from "./AutoMovieEngineCoupling";
 import { AutoMovieEngineGate } from "./AutoMovieEngineGate";
@@ -351,17 +349,18 @@ export namespace AutoMovieEngineShot {
     if (out.items.length > 0) return failure();
 
     // 4. Admitted parent rigs can prepare only their demanded attachment ancestry.
-    const coupled: IAutoMovieCoupleObjects.IResult = AutoMovieEngineCoupling.coupleObjects({
-      attachments: plan.attachments,
-      mounts: staged.mounts,
-      scene: staged.scene,
-      motions,
-      skeleton,
-      jointAxes: props.jointAxes,
-      restFrames: props.restFrames,
-      prepareRig: prepareSkeletonPoseResolutionSkeletonPose.run,
-      duration: performance.duration,
-    });
+    const coupled: IAutoMovieCoupleObjects.IResult =
+      AutoMovieEngineCoupling.coupleObjects({
+        attachments: plan.attachments,
+        mounts: staged.mounts,
+        scene: staged.scene,
+        motions,
+        skeleton,
+        jointAxes: props.jointAxes,
+        restFrames: props.restFrames,
+        prepareRig: AutoMovieEngineSkeletonPose.prepareSkeletonPoseResolution,
+        duration: performance.duration,
+      });
     objectMotions.push(...coupled.clips);
     events.push(...coupled.events);
     out.items.push(...coupled.violations);

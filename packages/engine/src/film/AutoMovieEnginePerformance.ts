@@ -29,6 +29,7 @@ import type {
   IAutoMovieMaskedContent,
   IAutoMoviePlacement,
 } from "@automovie/interface";
+
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineGravity } from "../physics/AutoMovieEngineGravity";
@@ -36,23 +37,10 @@ import { AutoMovieEngineKinematics } from "../kinematics/AutoMovieEngineKinemati
 import { AutoMovieEngineText } from "../text/AutoMovieEngineText";
 import { resumeActorSynthesisRuntime } from "../perform/internal/resumeActorSynthesisRuntime";
 import { actorContextWorldFrame } from "../perform/internal/actorContextWorldFrame";
-import { gaitMotionMotionClip } from "../motion/internal/gaitMotionMotionClip";
 import { actorPointInModelSpace } from "../perform/internal/actorPointInModelSpace";
-import {
-  locomoteMotionMotionTrajectory,
-} from "../motion/internal/locomoteMotionMotionTrajectory";
 import { actorAimPoints } from "../perform/internal/actorAimPoints";
-import {
-  aimYawPitchKinematics,
-} from "../kinematics/internal/aimYawPitchKinematics";
 import { gazeChainJointsImplementation } from "../kinematics/internal/gazeChainJointsImplementation";
-import {
-  createDynamicActorPoseClipMotionClip,
-} from "../perform/internal/createDynamicActorPoseClipMotionClip";
 import { synthesizeActorReach } from "../perform/internal/synthesizeActorReach";
-import {
-  gestureMotionMotionClip,
-} from "../motion/internal/gestureMotionMotionClip";
 import { AutoMovieEngineAir } from "../physics/AutoMovieEngineAir";
 import { GAIT_SAMPLES } from "./internal/GAIT_SAMPLES";
 import type { IAutoMovieMaskedChannels } from "./internal/IAutoMovieMaskedChannels";
@@ -75,7 +63,6 @@ import { frame } from "./internal/frame";
 import { layerClips } from "./internal/layerClips";
 import { maskMotionToRegion } from "./internal/maskMotionToRegion";
 import { maskedAnything } from "./internal/maskedAnything";
-import { object } from "./internal/object";
 import { padRestLeadIn } from "./internal/padRestLeadIn";
 import { seconds } from "./internal/seconds";
 import { seedRestArticulation } from "./internal/seedRestArticulation";
@@ -116,11 +103,13 @@ export namespace AutoMovieEnginePerformance {
         previous,
       );
       const nodes: Map<string, IAutoMovieVector3> = live.nodes;
-      const known: IAutoMovieActorContext | undefined = live.contexts.get(actor);
+      const known: IAutoMovieActorContext | undefined =
+        live.contexts.get(actor);
       if (known === undefined) return null;
       // Hoisted function declarations below do not see the narrowing above.
       const ctx: IAutoMovieActorContext = known;
-      const staticFrame: IAutoMovieActorWorldFrame = actorContextWorldFrame(ctx);
+      const staticFrame: IAutoMovieActorWorldFrame =
+        actorContextWorldFrame(ctx);
       function frameAt(seconds: number): IAutoMovieActorWorldFrame {
         return actorFrameAt?.(actor, seconds) ?? staticFrame;
       }
@@ -141,7 +130,7 @@ export namespace AutoMovieEnginePerformance {
         const phase: number = ctx.gaitPhase ?? 0;
         const previousPeriod: number | undefined = ctx.gaitPeriod;
         const cycle: IAutoMovieMotion = seedRestArticulation(
-          gaitMotionMotionClip(
+          AutoMovieEngineMotionClip.gaitMotion(
             `${actor}:${action.gait}`,
             ctx.skeleton,
             gait,
@@ -167,16 +156,19 @@ export namespace AutoMovieEnginePerformance {
           staticFrame,
         );
         const displacement: IActionDisplacement =
-          AutoMovieEngineMotionTrajectory.classifyLocomoteGroundDisplacement(local);
+          AutoMovieEngineMotionTrajectory.classifyLocomoteGroundDisplacement(
+            local,
+          );
         if (displacement.alreadyThere)
           return fitDeclaredSpan(cycle, action.duration); // already there → step in place
 
         if (displacement.verticalOnly) return null;
 
         const travelSpeed: number =
-          ctx.speed * (displacement.travelDistance / displacement.groundDistance);
+          ctx.speed *
+          (displacement.travelDistance / displacement.groundDistance);
         return fitDeclaredSpan(
-          locomoteMotionMotionTrajectory(
+          AutoMovieEngineMotionTrajectory.locomoteMotion(
             `${actor}:${action.gait}:travel`,
             cycle,
             displacement.travelDistance,
@@ -201,7 +193,8 @@ export namespace AutoMovieEnginePerformance {
           nodes,
         );
 
-        const duration: number = action.duration === "auto" ? 1 : action.duration;
+        const duration: number =
+          action.duration === "auto" ? 1 : action.duration;
 
         function poseAt(time: number): IAutoMoviePose | null {
           const frame: IAutoMovieActorWorldFrame = frameAt(look.start + time);
@@ -219,11 +212,8 @@ export namespace AutoMovieEnginePerformance {
             look.start + time,
           );
           if (target === null) return null;
-          const { yawDeg, pitchDeg }: IAutoMovieYawPitch = aimYawPitchKinematics(
-            eye,
-            target,
-            frame.facingDeg,
-          );
+          const { yawDeg, pitchDeg }: IAutoMovieYawPitch =
+            AutoMovieEngineKinematics.aimYawPitch(eye, target, frame.facingDeg);
           return {
             skeleton: ctx.skeleton,
             root: null,
@@ -238,7 +228,7 @@ export namespace AutoMovieEnginePerformance {
           action.to.kind === "bone" ||
           (actorFrameAt?.(actor, action.start) ?? null) !== null
         )
-          return createDynamicActorPoseClipMotionClip({
+          return AutoMovieEngineMotionClip.createDynamicActorPoseClip({
             id: `${actor}:lookAt`,
             skeleton: ctx.skeleton,
             duration,
@@ -271,7 +261,8 @@ export namespace AutoMovieEnginePerformance {
             };
       }
       if (action.verb === "emote") {
-        const duration: number = action.duration === "auto" ? 1 : action.duration;
+        const duration: number =
+          action.duration === "auto" ? 1 : action.duration;
         const expression: IPresetExpression = {
           preset: action.preset,
           intensity: action.intensity,
@@ -295,7 +286,8 @@ export namespace AutoMovieEnginePerformance {
         };
       }
       if (action.verb === "gesture") {
-        const duration: number = action.duration === "auto" ? 1 : action.duration;
+        const duration: number =
+          action.duration === "auto" ? 1 : action.duration;
 
         if (action.kind === "point" && ctx.rig !== undefined) {
           return synthesizeActorReach({
@@ -327,7 +319,7 @@ export namespace AutoMovieEnginePerformance {
           });
         }
 
-        return gestureMotionMotionClip(
+        return AutoMovieEngineMotionClip.gestureMotion(
           `${actor}:${action.kind}`,
           ctx.skeleton,
           action.kind,

@@ -4,9 +4,8 @@ import type {
   IAutoMovieSkeletonTopology,
 } from "@automovie/interface";
 import { AutoMovieHumanoidBone, IAutoMovieVector3 } from "@automovie/interface";
-import {
-  resolvePoseKinematics,
-} from "../../kinematics/internal/resolvePoseKinematics";
+
+import { AutoMovieEngineKinematics } from "../../kinematics/AutoMovieEngineKinematics";
 import { AutoMovieEngineMotionSampling } from "../../motion/AutoMovieEngineMotionSampling";
 
 export function resolveMap(
@@ -15,7 +14,7 @@ export function resolveMap(
   topology: IAutoMovieSkeletonTopology,
 ): Map<AutoMovieHumanoidBone, IAutoMovieVector3> {
   return new Map(
-    resolvePoseKinematics(
+    AutoMovieEngineKinematics.resolvePose(
       AutoMovieEngineMotionSampling.samplePose(actor.motion, time),
       actor.skeleton,
       actor.jointAxes,

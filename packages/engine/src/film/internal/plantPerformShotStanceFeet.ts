@@ -18,16 +18,15 @@ import {
   IAutoMovieSkeleton,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import {
-  prepareSkeletonPoseResolutionSkeletonPose,
-} from "../../kinematics/internal/prepareSkeletonPoseResolutionSkeletonPose";
+
+import { AutoMovieEngineSkeletonPose } from "../../kinematics/AutoMovieEngineSkeletonPose";
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import { AutoMovieEngineMotionPlanting } from "../../motion";
 import { AutoMovieEngineMotionSampling } from "../../motion/AutoMovieEngineMotionSampling";
 import { STATIC_SUPPORT_HEIGHT_EPSILON } from "../../motion/constants/STATIC_SUPPORT_HEIGHT_EPSILON";
 import { sampleStanceTimes } from "../../motion/internal/sampleStanceTimes";
-import { spaceGroundSpace } from "../../space/internal/spaceGroundSpace";
+import { AutoMovieEngineSpace } from "../../space/AutoMovieEngineSpace";
 import { AutoMovieEngineText } from "../../text/AutoMovieEngineText";
 import { prepareStageSupport } from "../staging/internal/prepareStageSupport";
 import { checkScopedGaitContacts } from "./checkScopedGaitContacts";
@@ -87,7 +86,7 @@ export function plantPerformShotStanceFeet(
   const space: IAutoMovieStagedSetSuccess["scene"]["space"] | null =
     props.staged.scene.space ?? null;
   const worldGround: ((x: number, z: number) => number) | undefined =
-    space === null ? undefined : spaceGroundSpace(space);
+    space === null ? undefined : AutoMovieEngineSpace.spaceGround(space);
   const scopes: ReturnType<typeof prepareStageSupport> =
     admission === undefined ? new Map() : prepareStageSupport(props.staged);
   const actors: string[] = [
@@ -261,11 +260,12 @@ export function plantPerformShotStanceFeet(
         motion,
         jointAxes,
         restFrames,
-        poseResolution: prepareSkeletonPoseResolutionSkeletonPose.run(
-          rig,
-          jointAxes,
-          restFrames,
-        ),
+        poseResolution:
+          AutoMovieEngineSkeletonPose.prepareSkeletonPoseResolution(
+            rig,
+            jointAxes,
+            restFrames,
+          ),
         groundY: modelGround,
         support,
         openingPlants: (prior ?? []).map(

@@ -1,5 +1,6 @@
 import { IAutoMovieSpace, IAutoMovieVector3 } from "@automovie/interface";
-import { heightAtSpace } from "../../space/internal/heightAtSpace";
+
+import { AutoMovieEngineSpace } from "../../space/AutoMovieEngineSpace";
 import { FORMATION_GROUND_SINK_TOLERANCE_METRES } from "./FORMATION_GROUND_SINK_TOLERANCE_METRES";
 import type { IFormationCarry } from "./IFormationCarry";
 
@@ -27,7 +28,11 @@ export function formationGroundEscape(
   space: IAutoMovieSpace,
   place: IAutoMovieVector3,
 ): IFormationCarry | null {
-  const carried: number | null = heightAtSpace(space, place.x, place.z);
+  const carried: number | null = AutoMovieEngineSpace.heightAt(
+    space,
+    place.x,
+    place.z,
+  );
   if (carried === null) return { carried: null };
   return place.y < carried - FORMATION_GROUND_SINK_TOLERANCE_METRES
     ? { carried }

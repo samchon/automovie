@@ -169,7 +169,7 @@ function still(
         segment.entryTime > to ||
         (segment.start + segment.motion.duration < from &&
           segment.motion.inputs.length === 0 &&
-          humanMotionChannels(segment.composed).length === 0),
+          humanMotionChannels(segment.composed.motion).length === 0),
     ) && person.layers.length === 0
   );
 }
@@ -181,11 +181,13 @@ function limb(
   strike: IStriking,
   seconds: number,
 ): IAutoMovieMotionHumanPosture["joints"] {
-  return Object.fromEntries(
-    Object.entries(readHumanFrame(strike.person, seconds).posture.joints).filter(
-      ([bone]): boolean =>
-        motionHumanChannel(bone as AutoMovieHumanoidBone) ===
-        motionHumanChannel(strike.weapon.bone),
-    ),
-  );
+  const shown: IAutoMovieMotionHumanPosture["joints"] = readHumanFrame(
+    strike.person,
+    seconds,
+  ).posture.joints;
+  const joints: IAutoMovieMotionHumanPosture["joints"] = {};
+  for (const bone of Object.keys(shown) as AutoMovieHumanoidBone[])
+    if (motionHumanChannel(bone) === motionHumanChannel(strike.weapon.bone))
+      joints[bone] = shown[bone]!;
+  return joints;
 }

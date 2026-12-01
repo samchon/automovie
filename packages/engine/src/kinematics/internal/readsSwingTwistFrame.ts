@@ -5,8 +5,8 @@ import type {
   IAutoMovieRestFrame,
 } from "@automovie/interface";
 
-import { normalizeJointAxesKinematics } from "./normalizeJointAxesKinematics";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
+import { AutoMovieEngineKinematics } from "../AutoMovieEngineKinematics";
 
 /*
  * Whether a caller's basis and rest frame are a swing-twist range's own, so
@@ -27,7 +27,7 @@ export function readsSwingTwistFrame(
   frame: IAutoMovieRestFrame | undefined,
   joint: IAutoMovieJointRotationFrame,
 ): boolean {
-  const own: IAutoMovieJointAxes = normalizeJointAxesKinematics(
+  const own: IAutoMovieJointAxes = AutoMovieEngineKinematics.normalizeJointAxes(
     joint.axes,
     "swingTwistExcludedSwivels axes",
   );

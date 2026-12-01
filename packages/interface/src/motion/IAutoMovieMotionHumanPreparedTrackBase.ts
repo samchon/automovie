@@ -16,4 +16,10 @@ export interface IAutoMovieMotionHumanPreparedTrackBase {
    * whole action or layer over another, width 1; 1 when absent.
    */
   mask?: IAutoMovieMotionHumanPreparedCurve;
+
+  /**
+   * Its live input's place in the motion's list, taken as the tracks are
+   * ordered; none for a track that reads no input.
+   */
+  source?: number;
 }

@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieMotionHumanComposed,
   IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanPreparedInput,
   IAutoMovieMotionHumanPreparedPart,
@@ -6,6 +7,7 @@ import type {
   IAutoMovieMotionHumanSegment,
 } from "@automovie/interface";
 
+import { prepareHumanFrame } from "../../authoring/internal/prepareHumanFrame";
 import { joinHumanParts } from "../../compose/prepared/joinHumanParts";
 import { orderHumanTracks } from "../../compose/prepared/orderHumanTracks";
 import { prepareHumanPart } from "../../compose/prepared/prepareHumanPart";
@@ -14,6 +16,7 @@ import { HumanSegmentClock } from "./HumanSegmentClock";
 import { prepareHeldJoints } from "./prepareHeldJoints";
 import { prepareHumanCarry } from "./prepareHumanCarry";
 import { prepareHumanRamp } from "./prepareHumanRamp";
+import { readsOwnFrame } from "./readsOwnFrame";
 
 /*
  * A placed action as the one prepared motion its film span shows, on film
@@ -29,7 +32,7 @@ import { prepareHumanRamp } from "./prepareHumanRamp";
 export function composeHumanSegment(
   person: composeHumanSegment.IPerson,
   segment: IAutoMovieMotionHumanSegment,
-): IAutoMovieMotionHumanPrepared {
+): IAutoMovieMotionHumanComposed {
   const until: number =
     person.segments.find(
       (other: IAutoMovieMotionHumanSegment): boolean =>
@@ -64,10 +67,48 @@ export function composeHumanSegment(
       ),
     }),
   ]);
-  return {
+  const motion: IAutoMovieMotionHumanPrepared = {
     ...joined,
     duration: until,
-    tracks: orderHumanTracks(joined.tracks),
+    interrupts: {},
+    tracks: orderHumanTracks(joined.tracks, joined.inputs),
+  };
+  const own: readonly boolean[] = joined.inputs.map(
+    (input: IAutoMovieMotionHumanPreparedInput): boolean =>
+      readsOwnFrame(input.target, person.performer.subject),
+  );
+  return {
+    motion,
+    free: {
+      ...motion,
+      tracks: motion.tracks.filter(
+        (track: IAutoMovieMotionHumanPreparedTrack): boolean =>
+          track.source === undefined || own[track.source] !== true,
+      ),
+    },
+    inputs: joined.inputs.map(
+      (
+        input: IAutoMovieMotionHumanPreparedInput,
+        i: number,
+      ): IAutoMovieMotionHumanComposed.IInput => ({
+        own: own[i]!,
+        spans: motion.tracks
+          .filter(
+            (track: IAutoMovieMotionHumanPreparedTrack): boolean =>
+              track.source === i,
+          )
+          .map(
+            (
+              track: IAutoMovieMotionHumanPreparedTrack,
+            ): readonly [number, number] => [track.from, track.to],
+          ),
+        sample: prepareHumanFrame(
+          segment.context,
+          input.target,
+          input.delay,
+        ).sample,
+      }),
+    ),
   };
 }
 
@@ -75,7 +116,7 @@ export namespace composeHumanSegment {
   /* What a composition reads of a person. */
   export type IPerson = Pick<
     IAutoMovieMotionHumanSegment.IPerson,
-    "segments" | "overlays" | "holds" | "layers"
+    "performer" | "segments" | "overlays" | "holds" | "layers"
   >;
 }
 

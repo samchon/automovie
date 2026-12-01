@@ -13,12 +13,7 @@ import type {
 
 import { AutoMovieEngineDefaultJointAxes } from "../../kinematics/AutoMovieEngineDefaultJointAxes";
 import { AutoMovieEngineHingedArmSwivel } from "../../kinematics/AutoMovieEngineHingedArmSwivel";
-import {
-  decomposeJointRotationOnBasisKinematicsJointRotation,
-} from "../../kinematics/internal/decomposeJointRotationOnBasisKinematicsJointRotation";
-import {
-  jointToQuaternionOnBasisKinematicsJointRotation,
-} from "../../kinematics/internal/jointToQuaternionOnBasisKinematicsJointRotation";
+import { AutoMovieEngineKinematicsJointRotation } from "../../kinematics/AutoMovieEngineKinematicsJointRotation";
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
@@ -105,18 +100,19 @@ export function continueHingedOrientation(
   );
   const lower: IAutoMovieJointPose = workspace.clamp({
     bone: props.chain.lower,
-    ...decomposeJointRotationOnBasisKinematicsJointRotation.run(
+    ...AutoMovieEngineKinematicsJointRotation.decomposeJointRotationOnBasis(
       harmonic.lower,
       lowerBasis,
       props.restFrames?.[props.chain.lower],
       prepared.lowerDomain,
     ),
   });
-  const lowerRotation: IAutoMovieQuaternion = jointToQuaternionOnBasisKinematicsJointRotation.run(
-    lower,
-    lowerBasis,
-    props.restFrames?.[props.chain.lower],
-  );
+  const lowerRotation: IAutoMovieQuaternion =
+    AutoMovieEngineKinematicsJointRotation.jointToQuaternionOnBasis(
+      lower,
+      lowerBasis,
+      props.restFrames?.[props.chain.lower],
+    );
   const left: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
     workspace.rig.effectorRestInverse(),
     AutoMovieEngineQuaternion.multiply(
@@ -169,7 +165,7 @@ export function continueHingedOrientation(
     > = poseAt(swivel);
     const upper: IAutoMovieJointPose = workspace.clamp({
       bone: props.chain.upper,
-      ...decomposeJointRotationOnBasisKinematicsJointRotation.run(
+      ...AutoMovieEngineKinematicsJointRotation.decomposeJointRotationOnBasis(
         raw.upper,
         upperBasis,
         props.restFrames?.[props.chain.upper],

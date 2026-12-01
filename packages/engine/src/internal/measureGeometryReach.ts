@@ -11,12 +11,7 @@ import {
 } from "@automovie/interface";
 
 import { AutoMovieEngineHumanoidJointAxes } from "../kinematics/AutoMovieEngineHumanoidJointAxes";
-import {
-  reachPoseKinematics,
-} from "../kinematics/internal/reachPoseKinematics";
-import {
-  resolvePoseKinematics,
-} from "../kinematics/internal/resolvePoseKinematics";
+import { AutoMovieEngineKinematics } from "../kinematics/AutoMovieEngineKinematics";
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineTransform } from "../math/AutoMovieEngineTransform";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
@@ -143,7 +138,7 @@ function measureArmReach(
     side === "left" ? "leftLowerArm" : "rightLowerArm";
   const handName: "leftHand" | "rightHand" =
     side === "left" ? "leftHand" : "rightHand";
-  const rest: IAutoMovieResolvedBone[] = resolvePoseKinematics(
+  const rest: IAutoMovieResolvedBone[] = AutoMovieEngineKinematics.resolvePose(
     { skeleton: skeleton.id, root: null, joints: [] },
     skeleton,
     AutoMovieEngineHumanoidJointAxes,
@@ -170,7 +165,11 @@ function measureArmReach(
     AutoMovieEngineVector3.subtract(target, upper.worldPosition),
   );
   const gap: number = Math.max(0, targetDistance - upperLength - lowerLength);
-  const pose: IAutoMoviePose | null = reachPoseKinematics(skeleton, side, target);
+  const pose: IAutoMoviePose | null = AutoMovieEngineKinematics.reachPose(
+    skeleton,
+    side,
+    target,
+  );
   return {
     gap,
     reachable: gap <= 1e-6,

@@ -15,16 +15,7 @@ import type {
 import { AutoMovieEngineDefaultJointAxes } from "../kinematics/AutoMovieEngineDefaultJointAxes";
 import { AutoMovieEngineKinematics } from "../kinematics/AutoMovieEngineKinematics";
 import { AutoMovieEngineKinematicsJointRotation } from "../kinematics/AutoMovieEngineKinematicsJointRotation";
-import {
-  normalizeJointAxesKinematics,
-} from "../kinematics/internal/normalizeJointAxesKinematics";
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
-import {
-  indexSkeletonTopologyKinematics,
-} from "../kinematics/internal/indexSkeletonTopologyKinematics";
-import {
-  resolvePoseKinematics,
-} from "../kinematics/internal/resolvePoseKinematics";
 import { resolveChainEffectorBaseRotation } from "./internal/resolveChainEffectorBaseRotation";
 import { resolvePreparedChainFrames } from "./internal/resolvePreparedChainFrames";
 import { AutoMovieEngineMotionDistalTwist } from "./AutoMovieEngineMotionDistalTwist";
@@ -160,12 +151,13 @@ function splitPose(
   // its lower and effector bones by their index there.
   const bones: readonly IAutoMovieResolvedBone[] =
     prepared === undefined
-      ? resolvePoseKinematics(
+      ? AutoMovieEngineKinematics.resolvePose(
           pose,
           props.skeleton,
           axes,
           props.restFrames,
-          props.topology ?? indexSkeletonTopologyKinematics(props.skeleton),
+          props.topology ??
+            AutoMovieEngineKinematics.indexSkeletonTopology(props.skeleton),
         )
       : [];
   const lowerIndex: number = bones.findIndex(
@@ -203,7 +195,10 @@ function splitPose(
   }
   const lowerBasis: IAutoMovieJointAxes =
     rig?.basis(props.chain.lower, "splitDistalTwist axes") ??
-    normalizeJointAxesKinematics(lowerAxes, "splitDistalTwist axes");
+    AutoMovieEngineKinematics.normalizeJointAxes(
+      lowerAxes,
+      "splitDistalTwist axes",
+    );
   const lowerFrame: IAutoMovieRestFrame | undefined =
     props.restFrames?.[props.chain.lower];
   const composeLower: AutoMovieEngineKinematicsJointRotation.IComposer = AutoMovieEngineKinematicsJointRotation.prepareJointToQuaternionOnBasis(
@@ -230,54 +225,51 @@ function splitPose(
           bones[effectorIndex]!,
         )
       : (effectorBone?.rest.rotation ?? AutoMovieEngineQuaternion.identity()));
-  const options: AutoMovieEngineMotionDistalTwist.IProps =
-    {
-      joint: current,
-      effector: held,
-      above,
-      lowerBasis,
-      lowerFrame,
-      effectorRest: rest,
-      readArticulated: (): IAutoMovieQuaternion => articulated,
-      composeLower,
-      ...(rig !== undefined && prepared !== undefined && held === rig.held()
-        ? {
-            readHeldRotation: (): IAutoMovieQuaternion => rig.heldRotation(),
-            readHeldInverse: (): IAutoMovieQuaternion =>
-              rig.heldRotationInverse(),
-          }
-        : {}),
-      effectorRestInverse:
-        (prepared === undefined ? undefined : rig?.effectorRestInverse()) ??
-        AutoMovieEngineQuaternion.inverse(rest),
-      effectorBasis:
-        rig?.basis(props.chain.effector, "splitDistalTwist axes") ??
-        normalizeJointAxesKinematics(
-          axes[props.chain.effector] ?? AutoMovieEngineDefaultJointAxes,
-          "splitDistalTwist axes",
-        ),
-      effectorFrame: props.restFrames?.[props.chain.effector],
-      rotation,
-      skeleton: props.skeleton,
-      // A fit continued from a nearby pose's seed continues its twist.
-      ...(props.near?.twist === undefined
-        ? {}
-        : { reference: props.near.twist }),
-      ...(rig === undefined
-        ? {}
-        : {
-            clamps: {
-              lower: rig.clamp(props.chain.lower),
-              effector: rig.clamp(props.chain.effector),
-            },
-            projectEffector: rig.effectorProjection(),
-            projectEffectorWithQuaternion:
-              rig.effectorProjection().withQuaternion,
-            ...(prepared === undefined
-              ? {}
-              : { preparedEffector: rig.distalTwist() }),
-          }),
-    };
+  const options: AutoMovieEngineMotionDistalTwist.IProps = {
+    joint: current,
+    effector: held,
+    above,
+    lowerBasis,
+    lowerFrame,
+    effectorRest: rest,
+    readArticulated: (): IAutoMovieQuaternion => articulated,
+    composeLower,
+    ...(rig !== undefined && prepared !== undefined && held === rig.held()
+      ? {
+          readHeldRotation: (): IAutoMovieQuaternion => rig.heldRotation(),
+          readHeldInverse: (): IAutoMovieQuaternion =>
+            rig.heldRotationInverse(),
+        }
+      : {}),
+    effectorRestInverse:
+      (prepared === undefined ? undefined : rig?.effectorRestInverse()) ??
+      AutoMovieEngineQuaternion.inverse(rest),
+    effectorBasis:
+      rig?.basis(props.chain.effector, "splitDistalTwist axes") ??
+      AutoMovieEngineKinematics.normalizeJointAxes(
+        axes[props.chain.effector] ?? AutoMovieEngineDefaultJointAxes,
+        "splitDistalTwist axes",
+      ),
+    effectorFrame: props.restFrames?.[props.chain.effector],
+    rotation,
+    skeleton: props.skeleton,
+    // A fit continued from a nearby pose's seed continues its twist.
+    ...(props.near?.twist === undefined ? {} : { reference: props.near.twist }),
+    ...(rig === undefined
+      ? {}
+      : {
+          clamps: {
+            lower: rig.clamp(props.chain.lower),
+            effector: rig.clamp(props.chain.effector),
+          },
+          projectEffector: rig.effectorProjection(),
+          projectEffectorWithQuaternion:
+            rig.effectorProjection().withQuaternion,
+          ...(prepared === undefined
+            ? {}
+            : { preparedEffector: rig.distalTwist() }),
+        }),
+  };
   const solution: AutoMovieEngineMotionDistalTwist.IResult | undefined = paired
     ? AutoMovieEngineMotionDistalTwist.withProjection(options)
     : undefined;

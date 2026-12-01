@@ -14,9 +14,7 @@ import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
 import { AutoMovieEngineClinicalAngle } from "../rom/internal/AutoMovieEngineClinicalAngle";
 import { AutoMovieEngineRigAngle } from "../rom/internal/AutoMovieEngineRigAngle";
-import {
-  swingConeAngleKinematics,
-} from "../rom/internal/swingConeAngleKinematics";
+import { AutoMovieEngineKinematics } from "./AutoMovieEngineKinematics";
 import { AutoMovieEngineSwingTwistBasis } from "./AutoMovieEngineSwingTwistBasis";
 import { swingTwistReachBound } from "./internal/swingTwistReachBound";
 
@@ -582,7 +580,7 @@ function admits(
     a <= abduction.max &&
     (free ||
       typeof constraint.swingDeg !== "number" ||
-      swingConeAngleKinematics(f, a) <= constraint.swingDeg)
+      AutoMovieEngineKinematics.swingConeAngle(f, a) <= constraint.swingDeg)
   );
 }
 

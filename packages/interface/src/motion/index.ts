@@ -1081,6 +1081,7 @@ export type * from "./IAutoMovieMotionHumanBodyFitTypesBalanceParts";
 export type * from "./IAutoMovieMotionHumanBodyFitTypesLegacyBalanceParts";
 export type * from "./IAutoMovieMotionHumanCarryHumanPosture";
 export type * from "./IAutoMovieMotionHumanColliders";
+export type * from "./IAutoMovieMotionHumanComposed";
 export type * from "./IAutoMovieMotionHumanFitGoals";
 export type * from "./IAutoMovieMotionHumanFitGoalsCardinalAxis";
 export type * from "./IAutoMovieMotionHumanFitGoalsDirectionAxis";

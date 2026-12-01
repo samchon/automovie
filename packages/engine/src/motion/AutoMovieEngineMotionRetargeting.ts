@@ -1,23 +1,48 @@
 import type {
   IAutoMovieHumanoidRetargetProps,
   IAutoMovieHumanoidRetargetResult,
-  IAutoMovieMotion,
+  IAutoMovieHumanoidRigCharacterization,
+  IAutoMoviePlantChain,
+  IAutoMoviePose,
   IAutoMoviePreserveRetargetContacts,
+  IAutoMovieResolvedBone,
+  IAutoMovieRestFrame,
   IAutoMovieRetargetContactProps,
   IAutoMovieRetargetHandContact,
+  IAutoMovieSkeletonTopology,
+  IAutoMovieValidation,
+  IAutoMovieVector3,
   IAutoMovieViolationAppendRangeSink,
+  IAutoMovieViolationCollector,
 } from "@automovie/interface";
+import {
+  AutoMovieHumanoidBone,
+  IAutoMovieBone,
+  IAutoMovieConstraintViolation,
+  IAutoMovieJointAxes,
+  IAutoMovieKeyframe,
+  IAutoMovieProfileBinding,
+  IAutoMovieSkeleton,
+} from "@automovie/interface";
+import { IAutoMovieMotion } from "@automovie/interface";
 
 import { pendingKernel } from "../internal/pendingKernel";
+import { AutoMovieEngineHumanoidJointAxes } from "../kinematics/AutoMovieEngineHumanoidJointAxes";
+import { AutoMovieEngineKinematics } from "../kinematics/AutoMovieEngineKinematics";
+import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
+import { AutoMovieEngineHumanoidRestFrame } from "../rom/AutoMovieEngineHumanoidRestFrame";
+import { AutoMovieEngineSpace } from "../space/AutoMovieEngineSpace";
+import { AutoMovieEngineText } from "../text/AutoMovieEngineText";
+import { AutoMovieEngineMotionValidation } from "../validation/AutoMovieEngineMotionValidation";
+import { AutoMovieEngineValidation } from "../validation/AutoMovieEngineValidation";
+import { AutoMovieEngineViolationCollector } from "../validation/AutoMovieEngineViolationCollector";
+import { AutoMovieEngineHumanoidLegChains } from "./AutoMovieEngineHumanoidLegChains";
+import { AutoMovieEngineMotionPlanting } from "./AutoMovieEngineMotionPlanting";
 import type { IAutoMovieEngineMotionRetargetChains } from "./IAutoMovieEngineMotionRetargetChains";
 import type { IAutoMovieEnginePrepared } from "./IAutoMovieEnginePrepared";
 import type { IAutoMovieEngineRefusal } from "./IAutoMovieEngineRefusal";
-import {
-  preserveRetargetContactsMotionRetargeting,
-} from "./internal/preserveRetargetContactsMotionRetargeting";
-import {
-  retargetHumanoidMotionMotionRetargeting,
-} from "./internal/retargetHumanoidMotionMotionRetargeting";
+import { prepareChainFitWorkspace } from "./internal/prepareChainFitWorkspace";
+import { solveChainFit } from "./internal/solveChainFit";
 
 /** Public operations for Auto Movie Engine Motion Retargeting. */
 export namespace AutoMovieEngineMotionRetargeting {
@@ -31,7 +56,143 @@ export namespace AutoMovieEngineMotionRetargeting {
   export function preserveRetargetContacts(
     props: IAutoMoviePreserveRetargetContacts.IProps,
   ): IAutoMovieMotion {
-    return preserveRetargetContactsMotionRetargeting(props);
+    const contacts: IAutoMovieRetargetContactProps = props.contacts ?? {};
+    const groundAt: (x: number, z: number) => number =
+      AutoMovieEngineSpace.groundFunction(
+        contacts.groundY ?? props.sourceFloor,
+      );
+    const tolerance: number = contacts.tolerance ?? DEFAULT_CONTACT_TOLERANCE;
+
+    const sourceTopology: IAutoMovieSkeletonTopology =
+      AutoMovieEngineKinematics.indexSkeletonTopology(props.source);
+    const targetTopology: IAutoMovieSkeletonTopology =
+      AutoMovieEngineKinematics.indexSkeletonTopology(props.target);
+    const sourceBones: ReadonlySet<AutoMovieHumanoidBone> =
+      AutoMovieEngineKinematics.reachableBoneNames(
+        props.source,
+        sourceTopology,
+      );
+    const targetBones: ReadonlySet<AutoMovieHumanoidBone> =
+      AutoMovieEngineKinematics.reachableBoneNames(
+        props.target,
+        targetTopology,
+      );
+
+    // Only a chain both rigs actually resolve can carry a contact; a rig missing
+    // an arm (or a hand contact declared against bones it does not have) is
+    // skipped rather than half-solved.
+    const windows: IAutoMovieContactWindow[] = [
+      ...AutoMovieEngineHumanoidLegChains.map(
+        (chain: IAutoMoviePlantChain): IAutoMovieContactWindow => ({
+          chain,
+          window: null,
+        }),
+      ),
+      ...(contacts.hands ?? []).map(
+        (hand: IAutoMovieRetargetHandContact): IAutoMovieContactWindow => ({
+          chain: {
+            effector: hand.hand,
+            upper: hand.upper,
+            lower: hand.lower,
+          },
+          window: { start: hand.start, end: hand.end },
+        }),
+      ),
+    ].filter(({ chain }: IAutoMovieContactWindow): boolean =>
+      [sourceBones, targetBones].every(
+        (bones: ReadonlySet<AutoMovieHumanoidBone>): boolean =>
+          resolvableWindow(chain, bones),
+      ),
+    );
+    if (windows.length === 0) return props.retargeted;
+    const effectors: ReadonlySet<AutoMovieHumanoidBone> = new Set(
+      windows.map(
+        ({ chain }: IAutoMovieContactWindow): AutoMovieHumanoidBone =>
+          chain.effector,
+      ),
+    );
+
+    const frames: IAutoMovieKeyframe[] = props.retargeted.keyframes;
+    const sourceResolved: Map<AutoMovieHumanoidBone, IContactPoint>[] =
+      props.sourceMotion.keyframes.map(
+        (kf: IAutoMovieKeyframe): Map<AutoMovieHumanoidBone, IContactPoint> =>
+          resolveEffectors(
+            props.source,
+            kf.pose,
+            sourceTopology,
+            props.sourceJointAxes,
+            props.sourceRestFrames,
+            effectors,
+          ),
+      );
+
+    // Per-frame contact pins, already mapped into target space.
+    const pins: Array<Map<AutoMovieHumanoidBone, IAutoMovieVector3>> =
+      frames.map(
+        (): Map<AutoMovieHumanoidBone, IAutoMovieVector3> => new Map(),
+      );
+    const chains: Map<AutoMovieHumanoidBone, IAutoMoviePlantChain> = new Map();
+    for (const { chain, window } of windows) {
+      chains.set(chain.effector, chain);
+      const mask: boolean[] =
+        window === null
+          ? AutoMovieEngineMotionPlanting.contactMask({
+              effector: chain.effector,
+              resolved: sourceResolved,
+              groundAt,
+              tolerance,
+            })
+          : frames.map(
+              (kf: IAutoMovieKeyframe): boolean =>
+                kf.time >= window.start && kf.time <= window.end,
+            );
+      mask.forEach((inContact: boolean, index: number): void => {
+        if (inContact === false) return;
+        pins[index]!.set(
+          chain.effector,
+          AutoMovieEngineVector3.scale(
+            sourceResolved[index]!.get(chain.effector)!.worldPosition,
+            props.rootScale,
+          ),
+        );
+      });
+    }
+
+    const worst: Map<
+      AutoMovieHumanoidBone,
+      IPreserveRetargetContactsWorstEntry
+    > = new Map<AutoMovieHumanoidBone, { residual: number; index: number }>();
+    const keyframes: IAutoMovieKeyframe[] = [];
+    let referencePose: IAutoMoviePose | undefined;
+    frames.forEach((keyframe: IAutoMovieKeyframe, index: number): void => {
+      const corrected: IAutoMovieKeyframe = correctFrame({
+        keyframe,
+        index,
+        pins: pins[index]!,
+        chains,
+        skeleton: props.target,
+        topology: targetTopology,
+        jointAxes: props.targetJointAxes,
+        restFrames: props.targetRestFrames,
+        worst,
+        referencePose,
+      });
+      keyframes.push(corrected);
+      referencePose = corrected.pose;
+    });
+
+    const budget: number = tolerance * props.rootScale;
+    for (const [effector, entry] of worst)
+      if (entry.residual > budget)
+        props.collector.warn(
+          "physics",
+          `$input.motion.keyframes[${entry.index}].pose.joints["${effector}"]`,
+          `${effector} could not hold its retargeted contact: the target rig's proportions leave it ${roundContact(entry.residual)} from the mapped source contact, beyond the ${roundContact(budget)} contact budget (residual slide is implausible, not impossible, retune the rig proportions or the contact tolerance)`,
+          entry.residual,
+          entry.residual - budget,
+        );
+
+    return { ...props.retargeted, keyframes };
   }
 
   /**
@@ -46,7 +207,210 @@ export namespace AutoMovieEngineMotionRetargeting {
   export function retargetHumanoidMotion(
     props: IAutoMovieHumanoidRetargetProps,
   ): IAutoMovieHumanoidRetargetResult {
-    return retargetHumanoidMotionMotionRetargeting(props);
+    const collector: IAutoMovieViolationCollector =
+      new AutoMovieEngineViolationCollector();
+    const requiredBones: AutoMovieHumanoidBone[] = collectRequiredBones(props);
+
+    const sourceValidation: IAutoMovieValidation =
+      AutoMovieEngineMotionValidation.validateMotion({
+        motion: props.motion,
+        skeleton: props.source,
+      });
+    const sourceFindings: IAutoMovieConstraintViolation[] =
+      sourceValidation.success
+        ? (sourceValidation.warnings ?? [])
+        : sourceValidation.violations;
+    collector.items.push(
+      ...sourceFindings.map(
+        (
+          violation: IAutoMovieConstraintViolation,
+        ): IAutoMovieConstraintViolation => ({
+          ...violation,
+          path: violation.path.replace("$input", "$input.motion"),
+        }),
+      ),
+    );
+
+    const sourceAdmitted: boolean = validateSkeleton(
+      "source",
+      props.source,
+      requiredBones,
+      collector,
+    );
+    const targetAdmitted: boolean = validateSkeleton(
+      "target",
+      props.target,
+      requiredBones,
+      collector,
+    );
+    validateBinding(
+      "sourceBinding",
+      props.sourceBinding,
+      requiredBones,
+      collector,
+    );
+    validateBinding(
+      "targetBinding",
+      props.targetBinding,
+      requiredBones,
+      collector,
+    );
+    // Resolved once: the characterization, the contact pass's source FK, and the
+    // contact pass's target FK must all read the clip through the same tables,
+    // with each rig's declared bone axes over the host table.
+    const sourceJointAxes: Partial<
+      Record<AutoMovieHumanoidBone, IAutoMovieJointAxes>
+    > = AutoMovieEngineKinematics.skeletonJointAxes(
+      props.source,
+      props.sourceJointAxes ?? AutoMovieEngineHumanoidJointAxes,
+    );
+    const targetJointAxes: Partial<
+      Record<AutoMovieHumanoidBone, IAutoMovieJointAxes>
+    > = AutoMovieEngineKinematics.skeletonJointAxes(
+      props.target,
+      props.targetJointAxes ?? AutoMovieEngineHumanoidJointAxes,
+    );
+    validateAxes(
+      "sourceJointAxes",
+      props.sourceJointAxes ?? AutoMovieEngineHumanoidJointAxes,
+      collector,
+    );
+    validateAxes(
+      "targetJointAxes",
+      props.targetJointAxes ?? AutoMovieEngineHumanoidJointAxes,
+      collector,
+    );
+    AutoMovieEngineMotionRetargeting.validateRetargetContacts(
+      props.contacts,
+      props.motion.duration,
+      collector,
+    );
+
+    const sourceSpan: IRetargetHumanoidMotionSourceSpan | null = sourceAdmitted
+      ? restVerticalSpan(props.source)
+      : null;
+    const targetSpan: IRetargetHumanoidMotionTargetSpan | null = targetAdmitted
+      ? restVerticalSpan(props.target)
+      : null;
+    // A skeleton that was not admitted has no rest height to scale by.
+    const sourceHeight: number | null = sourceSpan?.height ?? null;
+    const targetHeight: number | null = targetSpan?.height ?? null;
+    if (sourceHeight === null || sourceHeight <= RETARGET_EPSILON)
+      collector.push(
+        "range",
+        "$input.source.scale",
+        "source skeleton rest height must be > 0 to derive root scale",
+        sourceHeight,
+      );
+    if (targetHeight === null || targetHeight <= RETARGET_EPSILON)
+      collector.push(
+        "range",
+        "$input.target.scale",
+        "target skeleton rest height must be > 0 to derive root scale",
+        targetHeight,
+      );
+
+    const rootScale: number =
+      props.rootScale ??
+      (sourceHeight !== null &&
+      targetHeight !== null &&
+      sourceHeight > RETARGET_EPSILON
+        ? targetHeight / sourceHeight
+        : 0);
+    if (rootScale <= 0)
+      collector.push(
+        "range",
+        "$input.rootScale",
+        "rootScale must be > 0",
+        props.rootScale ?? rootScale,
+      );
+
+    if (
+      collector.items.length > 0 ||
+      sourceHeight === null ||
+      targetHeight === null
+    )
+      return {
+        validation: collector.toValidation(),
+        motion: null,
+        characterization: null,
+      };
+
+    const sourceRestFrames: Partial<
+      Record<AutoMovieHumanoidBone, IAutoMovieRestFrame>
+    > = props.sourceRestFrames ?? AutoMovieEngineHumanoidRestFrame;
+    const targetRestFrames: Partial<
+      Record<AutoMovieHumanoidBone, IAutoMovieRestFrame>
+    > = props.targetRestFrames ?? AutoMovieEngineHumanoidRestFrame;
+
+    const source: IAutoMovieHumanoidRigCharacterization = characterizeRig({
+      skeleton: props.source,
+      binding: props.sourceBinding,
+      height: sourceHeight,
+      jointAxes: sourceJointAxes,
+      restFrames: sourceRestFrames,
+    });
+    const target: IAutoMovieHumanoidRigCharacterization = characterizeRig({
+      skeleton: props.target,
+      binding: props.targetBinding,
+      height: targetHeight,
+      jointAxes: targetJointAxes,
+      restFrames: targetRestFrames,
+    });
+    const scaled: IAutoMovieMotion = retargetMotion(
+      props.motion,
+      props.target.id,
+      rootScale,
+      props.id,
+    );
+
+    const contactsEnabled: boolean = props.contacts?.enabled ?? true;
+    const motion: IAutoMovieMotion = contactsEnabled
+      ? AutoMovieEngineMotionRetargeting.preserveRetargetContacts({
+          source: props.source,
+          target: props.target,
+          sourceMotion: props.motion,
+          retargeted: scaled,
+          rootScale,
+          sourceFloor: sourceSpan!.floor,
+          sourceJointAxes,
+          sourceRestFrames,
+          targetJointAxes,
+          targetRestFrames,
+          contacts: props.contacts,
+          collector,
+        })
+      : scaled;
+
+    const targetValidation: IAutoMovieValidation =
+      AutoMovieEngineMotionValidation.validateMotion({
+        motion,
+        skeleton: props.target,
+      });
+    if (!targetValidation.success) {
+      collector.items.push(...targetValidation.violations);
+      return {
+        validation: collector.toValidation(),
+        motion: null,
+        characterization: null,
+      };
+    }
+
+    return {
+      validation: collector.toValidation(),
+      motion,
+      characterization: {
+        source,
+        target,
+        rootScale,
+        facing: "preserve-authored",
+        romPolicy: "target-override-then-default-humanoid",
+        contactPolicy: contactsEnabled
+          ? "pin-source-contacts"
+          : "carry-joint-angles",
+        requiredBones,
+      },
+    };
   }
 
   /**
@@ -120,4 +484,415 @@ export namespace AutoMovieEngineMotionRetargeting {
       props,
     ]);
   }
+}
+
+/*
+ * Only the actual FK position is observed by contact classification/correction.
+ */
+type IContactPoint = Pick<IAutoMovieResolvedBone, "worldPosition">;
+
+/*
+ * Contact tolerance above the source ground counted as a planted contact.
+ */
+const DEFAULT_CONTACT_TOLERANCE: number = 0.02;
+
+/*
+ * Target model-unit drift at or below this absolute threshold skips another
+ * fit. Binary64 scaling and FK need not commute exactly, so this is a numerical
+ * no-op policy rather than a zero-residual or scale-relative error proof.
+ */
+const NOOP_EPSILON: number = 1e-9;
+
+/*
+ * A chain plus the frames on which its contact must be preserved.
+ */
+interface IAutoMovieContactWindow {
+  chain: IAutoMoviePlantChain;
+
+  /*
+   * `null` detects stance against the ground; a span declares it.
+   */
+  window: IAutoMovieContactWindow.IWindow | null;
+}
+
+/*
+ * Named shapes of `IAutoMovieContactWindow`.
+ */
+namespace IAutoMovieContactWindow {
+  /*
+   * A declared contact span, source seconds.
+   */
+  export interface IWindow {
+    start: number;
+    end: number;
+  }
+}
+
+/*
+ * Every bone of the chain resolves on the rig's FK walk.
+ */
+function resolvableWindow(
+  chain: IAutoMoviePlantChain,
+  bones: ReadonlySet<AutoMovieHumanoidBone>,
+): boolean {
+  return [chain.effector, chain.upper, chain.lower].every(
+    (bone: AutoMovieHumanoidBone): boolean => bones.has(bone),
+  );
+}
+
+/*
+ * Re-solve one keyframe's pinned limbs and record each effector's worst
+ * residual. A limb already on its pin, or one whose chain is geometrically
+ * degenerate, is left exactly as authored.
+ */
+function correctFrame(props: ICorrectFrameProps): IAutoMovieKeyframe {
+  if (props.pins.size === 0) return props.keyframe;
+
+  const demanded: ReadonlySet<AutoMovieHumanoidBone> = new Set(
+    props.pins.keys(),
+  );
+
+  let pose: IAutoMoviePose = props.keyframe.pose;
+  let resolved: Map<AutoMovieHumanoidBone, IContactPoint> = readFrameEffectors(
+    props,
+    pose,
+    demanded,
+  );
+  for (const [effector, target] of props.pins) {
+    const current: IAutoMovieVector3 = resolved.get(effector)!.worldPosition;
+    if (AutoMovieEngineVector3.distance(current, target) <= NOOP_EPSILON)
+      continue;
+    const chain: IAutoMoviePlantChain = props.chains.get(effector)!;
+    const fitted: IAutoMoviePose = solveChainFit(
+      prepareChainFitWorkspace(
+        {
+          skeleton: props.skeleton,
+          pose,
+          chain,
+          topology: props.topology,
+          jointAxes: props.jointAxes,
+          restFrames: props.restFrames,
+          referencePose: props.referencePose,
+        },
+        undefined,
+      ),
+      target,
+    ).pose;
+    if (fitted === pose) continue;
+    pose = fitted;
+    resolved = readFrameEffectors(props, pose, demanded);
+  }
+
+  for (const [effector, target] of props.pins) {
+    const residual: number = AutoMovieEngineVector3.distance(
+      resolved.get(effector)!.worldPosition,
+      target,
+    );
+    const prior: ICorrectFramePrior | undefined = props.worst.get(effector);
+    if (prior === undefined || residual > prior.residual)
+      props.worst.set(effector, { residual, index: props.index });
+  }
+
+  return pose === props.keyframe.pose
+    ? props.keyframe
+    : { ...props.keyframe, pose };
+}
+
+/*
+ * Read the same current frame inputs at actual FK sites without a per-frame
+ * resolver closure.
+ */
+function readFrameEffectors(
+  props: ICorrectFrameProps,
+  pose: IAutoMoviePose,
+  requested: ReadonlySet<AutoMovieHumanoidBone>,
+): Map<AutoMovieHumanoidBone, IContactPoint> {
+  return resolveEffectors(
+    props.skeleton,
+    pose,
+    props.topology,
+    props.jointAxes,
+    props.restFrames,
+    requested,
+  );
+}
+
+/*
+ * Preserve complete raw admission, retaining only the owned positions this
+ * contact pass reads.
+ */
+function resolveEffectors(
+  skeleton: IAutoMovieSkeleton,
+  pose: IAutoMoviePose,
+  topology: IAutoMovieSkeletonTopology,
+  axes: Partial<Record<AutoMovieHumanoidBone, IAutoMovieJointAxes>>,
+  frames: Partial<Record<AutoMovieHumanoidBone, IAutoMovieRestFrame>>,
+  requested: ReadonlySet<AutoMovieHumanoidBone>,
+): Map<AutoMovieHumanoidBone, IContactPoint> {
+  const map: Map<AutoMovieHumanoidBone, IContactPoint> = new Map();
+  for (const bone of AutoMovieEngineKinematics.resolvePose(
+    pose,
+    skeleton,
+    axes,
+    frames,
+    topology,
+  ))
+    if (requested.has(bone.bone))
+      map.set(bone.bone, { worldPosition: bone.worldPosition });
+  return map;
+}
+
+/*
+ * Six-decimal rounding so a warning message stays readable and stable.
+ */
+function roundContact(value: number): number {
+  return Math.round(value * 1e6) / 1e6;
+}
+
+interface IPreserveRetargetContactsWorstEntry {
+  residual: number;
+  index: number;
+}
+
+interface ICorrectFramePropsWorstEntry {
+  residual: number;
+  index: number;
+}
+
+interface ICorrectFramePrior {
+  residual: number;
+  index: number;
+}
+
+interface ICorrectFrameProps {
+  keyframe: IAutoMovieKeyframe;
+  index: number;
+  pins: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieVector3>;
+  chains: ReadonlyMap<AutoMovieHumanoidBone, IAutoMoviePlantChain>;
+
+  /*
+   * Rig whose unchanged topology and ROM constrain correction.
+   */
+  skeleton: IAutoMovieSkeleton;
+  topology: IAutoMovieSkeletonTopology;
+  jointAxes: Partial<Record<AutoMovieHumanoidBone, IAutoMovieJointAxes>>;
+  restFrames: Partial<Record<AutoMovieHumanoidBone, IAutoMovieRestFrame>>;
+  worst: Map<AutoMovieHumanoidBone, ICorrectFramePropsWorstEntry>;
+  referencePose?: IAutoMoviePose;
+}
+
+const RETARGET_EPSILON: number = 1e-6;
+
+function collectRequiredBones(
+  props: IAutoMovieHumanoidRetargetProps,
+): AutoMovieHumanoidBone[] {
+  const bones: Set<AutoMovieHumanoidBone> = new Set(["hips"]);
+  for (const kf of props.motion.keyframes)
+    for (const joint of kf.pose.joints) bones.add(joint.bone);
+  for (const bone of props.requiredBones ?? []) bones.add(bone);
+  return [...bones].sort(AutoMovieEngineText.compareCodeUnits);
+}
+
+function validateSkeleton(
+  label: string,
+  skeleton: IAutoMovieSkeleton,
+  requiredBones: readonly AutoMovieHumanoidBone[],
+  collector: IAutoMovieViolationCollector,
+): boolean {
+  const previousFindings: number = collector.items.length;
+  const path: string = `$input.${label}`;
+  const byBone: Map<AutoMovieHumanoidBone, number> = new Map();
+
+  skeleton.bones.forEach((bone: IAutoMovieBone, i: number): void => {
+    const bonePath: string = `${path}.bones[${i}]`;
+    if (byBone.has(bone.bone))
+      collector.push(
+        "type",
+        `${bonePath}.bone`,
+        `bone "${bone.bone}" appears more than once in the ${label} skeleton`,
+        bone.bone,
+      );
+    byBone.set(bone.bone, i);
+    if (bone.axes !== undefined)
+      for (const issue of AutoMovieEngineKinematics.validateJointAxesBasis(
+        bone.axes,
+        `${bonePath}.axes`,
+      ))
+        collector.push("range", issue.path, issue.expected, issue.value);
+    AutoMovieEngineValidation.validateTransformScalars({
+      transform: bone.rest,
+      path: `${bonePath}.rest`,
+      label: `${label} bone rest transform`,
+      collector,
+    });
+  });
+
+  for (const bone of skeleton.bones)
+    if (bone.parent !== null && !byBone.has(bone.parent))
+      collector.push(
+        "type",
+        `${path}.bones[${byBone.get(bone.bone)!}].parent`,
+        `parent bone "${bone.parent}" must be present in the ${label} skeleton`,
+        bone.parent,
+      );
+
+  for (const bone of requiredBones)
+    if (!byBone.has(bone))
+      collector.push(
+        "type",
+        `${path}.bones["${bone}"]`,
+        `required bone "${bone}" is missing from the ${label} skeleton`,
+        bone,
+      );
+  return collector.items.length === previousFindings;
+}
+
+function validateBinding(
+  label: "sourceBinding" | "targetBinding",
+  binding: IAutoMovieProfileBinding | undefined,
+  requiredBones: readonly AutoMovieHumanoidBone[],
+  collector: IAutoMovieViolationCollector,
+): void {
+  if (binding === undefined) return;
+  for (const bone of requiredBones) {
+    const mapped: string | undefined = binding.boneMap[bone];
+    if (mapped === undefined)
+      collector.push(
+        "type",
+        `$input.${label}.boneMap.${bone}`,
+        `binding must map required humanoid bone "${bone}" to a concrete node id`,
+        mapped,
+      );
+  }
+}
+
+function validateAxes(
+  label: "sourceJointAxes" | "targetJointAxes",
+  axes: Partial<Record<AutoMovieHumanoidBone, IAutoMovieJointAxes>>,
+  collector: IAutoMovieViolationCollector,
+): void {
+  for (const [bone, table] of Object.entries(axes) as [
+    AutoMovieHumanoidBone,
+    IAutoMovieJointAxes,
+  ][])
+    for (const issue of AutoMovieEngineKinematics.validateJointAxesBasis(
+      table,
+      `$input.${label}.${bone}`,
+    ))
+      collector.push("range", issue.path, issue.expected, issue.value);
+}
+
+/*
+ * The rig's rest-pose vertical extent: `height` drives the root-motion scale,
+ * `floor` is the world Y its lowest bone sits at, the ground plane the contact
+ * pass judges stance against, so a rig authored with its feet above the origin
+ * is still detected as standing on something.
+ */
+function restVerticalSpan(
+  skeleton: IAutoMovieSkeleton,
+): IRestVerticalSpanResult {
+  const resolved: IAutoMovieResolvedBone[] =
+    AutoMovieEngineKinematics.resolvePose(
+      { skeleton: skeleton.id, root: null, joints: [] },
+      skeleton,
+    );
+  if (resolved.length === 0) return { floor: 0, height: 0 };
+  let minY: number = Infinity;
+  let maxY: number = -Infinity;
+  for (const bone of resolved) {
+    minY = Math.min(minY, bone.worldPosition.y);
+    maxY = Math.max(maxY, bone.worldPosition.y);
+  }
+  return { floor: minY, height: maxY - minY };
+}
+
+function characterizeRig(
+  props: ICharacterizeRigProps,
+): IAutoMovieHumanoidRigCharacterization {
+  const slots: Set<AutoMovieHumanoidBone> = new Set(
+    props.skeleton.bones.map(
+      (bone: IAutoMovieBone): AutoMovieHumanoidBone => bone.bone,
+    ),
+  );
+  const boneMap: Partial<Record<AutoMovieHumanoidBone, string>> = {};
+  const jointAxes: Partial<Record<AutoMovieHumanoidBone, IAutoMovieJointAxes>> =
+    {};
+  const restFrames: Partial<
+    Record<AutoMovieHumanoidBone, IAutoMovieRestFrame>
+  > = {};
+
+  for (const slot of slots) {
+    boneMap[slot] = props.binding?.boneMap[slot] ?? slot;
+    if (props.jointAxes[slot] !== undefined)
+      jointAxes[slot] = props.jointAxes[slot];
+    if (props.restFrames[slot] !== undefined)
+      restFrames[slot] = props.restFrames[slot];
+  }
+
+  return {
+    skeleton: props.skeleton.id,
+    boneMap,
+    height: props.height,
+    jointAxes,
+    restFrames,
+  };
+}
+
+function retargetMotion(
+  motion: IAutoMovieMotion,
+  targetSkeleton: string,
+  rootScale: number,
+  id: string | undefined,
+): IAutoMovieMotion {
+  return {
+    ...motion,
+    id: id ?? `${motion.id}:to:${targetSkeleton}`,
+    skeleton: targetSkeleton,
+    keyframes: motion.keyframes.map(
+      (kf: IAutoMovieKeyframe): IAutoMovieKeyframe => ({
+        ...kf,
+        pose: {
+          ...kf.pose,
+          skeleton: targetSkeleton,
+          root:
+            kf.pose.root === null
+              ? null
+              : {
+                  ...kf.pose.root,
+                  translation: {
+                    x: kf.pose.root.translation.x * rootScale,
+                    y: kf.pose.root.translation.y * rootScale,
+                    z: kf.pose.root.translation.z * rootScale,
+                  },
+                },
+        },
+      }),
+    ),
+  };
+}
+
+interface IRetargetHumanoidMotionSourceSpan {
+  floor: number;
+  height: number;
+}
+
+interface IRetargetHumanoidMotionTargetSpan {
+  floor: number;
+  height: number;
+}
+
+interface IRestVerticalSpanResult {
+  floor: number;
+  height: number;
+}
+
+interface ICharacterizeRigProps {
+  /*
+   * Rig whose unchanged topology and ROM constrain correction.
+   */
+  skeleton: IAutoMovieSkeleton;
+  binding: IAutoMovieProfileBinding | undefined;
+  height: number;
+  jointAxes: Partial<Record<AutoMovieHumanoidBone, IAutoMovieJointAxes>>;
+  restFrames: Partial<Record<AutoMovieHumanoidBone, IAutoMovieRestFrame>>;
 }

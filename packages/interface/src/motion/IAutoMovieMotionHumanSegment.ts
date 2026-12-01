@@ -3,6 +3,7 @@ import type { AutoMovieHumanoidBone } from "../skeleton/AutoMovieHumanoidBone";
 import type { AutoMovieMotionHumanActionKey } from "./AutoMovieMotionHumanActionKey";
 import type { AutoMovieMotionHumanChannelClaim } from "./AutoMovieMotionHumanChannelClaim";
 import type { IAutoMovieMotionHumanActionContext } from "./IAutoMovieMotionHumanActionContext";
+import type { IAutoMovieMotionHumanComposed } from "./IAutoMovieMotionHumanComposed";
 import type { IAutoMovieMotionHumanGraspUse } from "./IAutoMovieMotionHumanGraspUse";
 import type { IAutoMovieMotionHumanInterruptRow } from "./IAutoMovieMotionHumanInterruptRow";
 import type { IAutoMovieMotionHumanLayer } from "./IAutoMovieMotionHumanLayer";
@@ -58,10 +59,10 @@ export interface IAutoMovieMotionHumanSegment {
   stops: readonly IAutoMovieMotionHumanSegment.IStop[];
 
   /**
-   * The one motion its film span shows, on film seconds: its own tracks with
-   * its transition, carries, overlays, layers and stops composed as tracks.
+   * What its film span shows, on film seconds: its own tracks with its
+   * transition, carries, overlays, layers and stops composed as one motion's.
    */
-  composed: IAutoMovieMotionHumanPrepared;
+  composed: IAutoMovieMotionHumanComposed;
 }
 
 /** Operation-local contracts supporting IAutoMovieMotionHumanSegment. */

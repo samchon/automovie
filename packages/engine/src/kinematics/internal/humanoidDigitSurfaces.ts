@@ -10,7 +10,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
-import { humanoidDigitBonesKinematics } from "./humanoidDigitBonesKinematics";
+import { AutoMovieEngineKinematics } from "../AutoMovieEngineKinematics";
 
 /*
  * The tip and the pad of every digit of both hands, as bone-local frames on
@@ -49,7 +49,9 @@ export function humanoidDigitSurfaces(
     ["right", "Right"],
   ] as const) {
     for (const digit of DIGITS) {
-      const [, before, distal] = humanoidDigitBonesKinematics(`${side}${digit}`);
+      const [, before, distal] = AutoMovieEngineKinematics.humanoidDigitBones(
+        `${side}${digit}`,
+      );
       const joint: IAutoMovieVector3 = rays.at(distal).worldPosition;
       const along: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
         joint,

@@ -9,7 +9,7 @@ import type {
 
 import { assembleHumanPosture } from "../../posture/internal/assembleHumanPosture";
 import { humanLimbBeneath } from "./humanLimbBeneath";
-import { readHumanBeneath } from "./readHumanBeneath";
+import { prepareHumanBeneath } from "./prepareHumanBeneath";
 
 /*
  * The posture beneath at one key second with the feet it stands on as planted
@@ -20,18 +20,14 @@ export function readHumanStance(
   context: IAutoMovieMotionHumanActionContext,
   seconds: number,
 ): IAutoMovieMotionHumanPosture {
-  const posture: IAutoMovieMotionHumanPosture = readHumanBeneath(
-    context,
-    seconds,
-  );
+  const posture: IAutoMovieMotionHumanPosture =
+    prepareHumanBeneath(context)(seconds);
   const bones: IAutoMovieSkeletonPoseResolution.IReading =
     context.body.poseResolution.read(
       assembleHumanPosture(context.body, posture).pose,
     );
   function goal(side: AutoMovieHumanSide): IAutoMovieHumanLimbGoal {
-    const foot: IAutoMovieResolvedBone = bones.bone(
-      bones.index(`${side}Foot`),
-    );
+    const foot: IAutoMovieResolvedBone = bones.bone(bones.index(`${side}Foot`));
     return {
       point: foot.worldPosition,
       bend: bones.bone(bones.index(`${side}LowerLeg`)).worldPosition,

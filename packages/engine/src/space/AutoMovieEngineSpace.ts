@@ -1,9 +1,4 @@
 import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
-import { heightAtSpace } from "./internal/heightAtSpace";
-import { isWalkableSpace } from "./internal/isWalkableSpace";
-import { spaceGroundSpace } from "./internal/spaceGroundSpace";
-import { supportContactsForSpace } from "./internal/supportContactsForSpace";
-import { surfaceAtSpace } from "./internal/surfaceAtSpace";
 import { readSurfaceGround } from "./internal/readSurfaceGround";
 
 import {
@@ -11,8 +6,8 @@ import {
   type IAutoMovieFootprint,
   type IAutoMovieFootprintInteriorPoint,
   type IAutoMovieFootprintRing,
-  type IAutoMovieSurface,
-  type IAutoMovieVector3,
+  IAutoMovieSurface,
+  IAutoMovieVector3,
   type IAutoMovieAffordanceSupportContacts,
   type IAutoMovieSpace,
   type IAutoMoviePreparedSpace,
@@ -216,14 +211,40 @@ export namespace AutoMovieEngineSpace {
     return typeof ground === "number" ? (): number => ground : ground;
   }
 
-  /** Read the topmost walkable surface height, or null over absent or no-go tops. */
-  export function heightAt(space: IAutoMovieSpace, x: number, z: number, prepared?: IAutoMoviePreparedSpace): number | null {
-    return heightAtSpace(space, x, z, prepared);
+  /**
+   * Read the topmost walkable surface height, or null over absent or no-go tops.
+   */
+  export function heightAt(
+    space: IAutoMovieSpace,
+    x: number,
+    z: number,
+    prepared: IAutoMoviePreparedSpace = AutoMovieEngineSpace.prepareSpace(
+      space,
+    ),
+  ): number | null {
+    const surface: IAutoMovieSurface | null = AutoMovieEngineSpace.surfaceAt(
+      space,
+      x,
+      z,
+      prepared,
+    );
+    if (surface === null) return null;
+    if (!space.walkable.includes(surface.id)) return null;
+    return readSurfaceGround(surface, x, z);
   }
 
-  /** Answer whether the canonical walking-height query returns a height. */
-  export function isWalkable(space: IAutoMovieSpace, x: number, z: number, prepared?: IAutoMoviePreparedSpace): boolean {
-    return isWalkableSpace(space, x, z, prepared);
+  /**
+   * Answer whether the canonical walking-height query returns a height.
+   */
+  export function isWalkable(
+    space: IAutoMovieSpace,
+    x: number,
+    z: number,
+    prepared: IAutoMoviePreparedSpace = AutoMovieEngineSpace.prepareSpace(
+      space,
+    ),
+  ): boolean {
+    return AutoMovieEngineSpace.heightAt(space, x, z, prepared) !== null;
   }
 
   /** Prepare every authored surface's rings and areas for repeated space queries. */
@@ -253,19 +274,69 @@ export namespace AutoMovieEngineSpace {
     return footprintContains(prepared.footprint, x, z);
   }
 
-  /** Prepare a space once and expose its walking height as a ground callback. */
-  export function spaceGround(space: IAutoMovieSpace, fallback?: number): ((x: number, z: number) => number) {
-    return spaceGroundSpace(space, fallback);
+  /**
+   * Prepare a space once and expose its walking height as a ground callback.
+   */
+  export function spaceGround(
+    space: IAutoMovieSpace,
+    fallback: number = 0,
+  ): (x: number, z: number) => number {
+    const prepared: IAutoMoviePreparedSpace =
+      AutoMovieEngineSpace.prepareSpace(space);
+    return (x: number, z: number): number =>
+      AutoMovieEngineSpace.heightAt(space, x, z, prepared) ?? fallback;
   }
 
-  /** Project supplied footprint points onto the topmost authored support surface. */
-  export function supportContactsFor(space: IAutoMovieSpace, footprint: readonly IAutoMovieVector3[]): IAutoMovieVector3[] {
-    return supportContactsForSpace(space, footprint);
+  /**
+   * Project supplied footprint points onto the topmost authored support surface.
+   */
+  export function supportContactsFor(
+    space: IAutoMovieSpace,
+    footprint: readonly IAutoMovieVector3[],
+  ): IAutoMovieVector3[] {
+    const contacts: IAutoMovieVector3[] = [];
+    const prepared: IAutoMoviePreparedSpace =
+      AutoMovieEngineSpace.prepareSpace(space);
+    for (const point of footprint) {
+      const surface: IAutoMovieSurface | null = AutoMovieEngineSpace.surfaceAt(
+        space,
+        point.x,
+        point.z,
+        prepared,
+      );
+      if (surface === null) continue;
+      contacts.push({
+        x: point.x,
+        y: readSurfaceGround(surface, point.x, point.z),
+        z: point.z,
+      });
+    }
+    return contacts;
   }
 
-  /** Select the topmost surface at an XZ query, including non-walkable surfaces. */
-  export function surfaceAt(space: IAutoMovieSpace, x: number, z: number, prepared?: IAutoMoviePreparedSpace): IAutoMovieSurface | null {
-    return surfaceAtSpace(space, x, z, prepared);
+  /**
+   * Select the topmost surface at an XZ query, including non-walkable surfaces.
+   */
+  export function surfaceAt(
+    space: IAutoMovieSpace,
+    x: number,
+    z: number,
+    prepared: IAutoMoviePreparedSpace = AutoMovieEngineSpace.prepareSpace(
+      space,
+    ),
+  ): IAutoMovieSurface | null {
+    let best: IAutoMovieSurface | null = null;
+    let bestHeight: number = -Infinity;
+    for (const entry of prepared.surfaces) {
+      if (!AutoMovieEngineSpace.preparedSurfaceContains(entry, x, z)) continue;
+      const surface: IAutoMovieSurface = entry.surface;
+      const height: number = readSurfaceGround(surface, x, z);
+      if (height > bestHeight) {
+        best = surface;
+        bestHeight = height;
+      }
+    }
+    return best;
   }
 
   /** Query a surface's actual outer-and-hole footprint in the horizontal plane. */

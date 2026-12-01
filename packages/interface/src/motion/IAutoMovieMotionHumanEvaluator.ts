@@ -24,8 +24,11 @@ export namespace IAutoMovieMotionHumanEvaluator {
     /** The posture the tracks lie over; the rest pose at the origin when absent. */
     beneath?: IAutoMovieMotionHumanPosture;
 
-    /** Each live input's frame at this second, by name. */
-    inputs: Readonly<Record<string, IAutoMovieMotionFrameSample>>;
+    /**
+     * Each of the motion's inputs' frames at this second, in their order; one
+     * no track reads then may be left out.
+     */
+    inputs: readonly (IAutoMovieMotionFrameSample | undefined)[];
 
     /** Told of each solve, fit or search, for a test; none is ever made. */
     work?: (work: IAutoMovieMotionHumanWork) => void;

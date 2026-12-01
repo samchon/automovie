@@ -16,9 +16,6 @@ import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import { AutoMovieEngineClinicalAngle } from "../rom/internal/AutoMovieEngineClinicalAngle";
 import { AutoMovieEngineRigAngle } from "../rom/internal/AutoMovieEngineRigAngle";
-import {
-  getConstraintKinematics,
-} from "../rom/internal/getConstraintKinematics";
 import { AutoMovieEngineMotionJointProjection } from "./AutoMovieEngineMotionJointProjection";
 import type { IAutoMovieEngineMotionJointProjectionPairReader } from "./IAutoMovieEngineMotionJointProjectionPairReader";
 import type { IAutoMovieEngineMotionJointProjectionReader } from "./IAutoMovieEngineMotionJointProjectionReader";
@@ -321,7 +318,7 @@ function solveProjection(
       ? AutoMovieEngineMotionJointProjection.prepare({
           domain: {
             bone: props.effector.bone,
-            constraint: getConstraintKinematics(
+            constraint: AutoMovieEngineKinematics.getConstraint(
               props.effector.bone,
               props.skeleton.bones.find(
                 (record: IAutoMovieBone): boolean =>

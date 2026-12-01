@@ -1,4 +1,5 @@
 import {
+  AutoMovieHumanoidBone,
   type IAutoMovieBoneBuffer,
   type IAutoMovieCompileSweepFeature,
   type IAutoMovieCompileSweepFeatureOutput,
@@ -11,8 +12,9 @@ import {
   type IAutoMovieLocateSurfaceVertices,
   type IAutoMovieLocateSweepPoint,
   type IAutoMovieMapSurfaceTier,
-  type IAutoMovieMesh,
+  IAutoMovieMesh,
   type IAutoMovieMeshSweep,
+  type IAutoMovieMeshTarget,
   type IAutoMovieOrientSweep,
   type IAutoMovieParameterizeSweepSection,
   type IAutoMoviePlanSurfaceRigPatches,
@@ -21,6 +23,10 @@ import {
   type IAutoMoviePoseSweep,
   type IAutoMoviePrepareSurfaceConstruction,
   type IAutoMoviePreserveSweepVolume,
+  type IAutoMovieProfilePoint,
+  IAutoMovieQuaternion,
+  type IAutoMovieRegionRing,
+  type IAutoMovieRegionTriangulation,
   type IAutoMovieResolvedBone,
   type IAutoMovieRigSurfaceBridge,
   type IAutoMovieRigSurfaceCurve,
@@ -39,41 +45,37 @@ import {
   type IAutoMovieSurfaceLayout,
   type IAutoMovieSurfaceLocation,
   type IAutoMovieSurfaceNetwork,
+  type IAutoMovieSurfacePoint,
   type IAutoMovieSurfaceRegistry,
   type IAutoMovieSurfaceRig,
+  type IAutoMovieSurfaceSample,
   type IAutoMovieSweep,
+  type IAutoMovieSweepBinding,
+  type IAutoMovieSweepFrame,
   type IAutoMovieSweepOrientation,
   type IAutoMovieSweepPath,
   type IAutoMovieSweepRig,
   type IAutoMovieSweepSection,
+  type IAutoMovieSweepSectionPolygon,
   type IAutoMovieSweepSectionRadial,
   type IAutoMovieSweepSpine,
   type IAutoMovieSweepSurface,
   type IAutoMovieSweepTransport,
-  type IAutoMovieSurfaceSample,
-  type AutoMovieHumanoidBone,
-  type IAutoMovieVector3,
-  type IAutoMovieSweepFrame,
-  type IAutoMovieSurfacePoint,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
-import { compileSweepSweep } from "./sweep/internal/compileSweepSweep";
-import { meshSweepSweep } from "./sweep/internal/meshSweepSweep";
-import {
-  poseSurfaceNetworkSweep,
-} from "./sweep/internal/poseSurfaceNetworkSweep";
-import { poseSweepSweep } from "./sweep/internal/poseSweepSweep";
-import {
-  rigSurfaceNetworkSweep,
-} from "./sweep/internal/rigSurfaceNetworkSweep";
-import { rigSweepSweep } from "./sweep/internal/rigSweepSweep";
-import {
-  sampleSurfaceNetworkSweep,
-} from "./sweep/internal/sampleSurfaceNetworkSweep";
+import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
+import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
+import { AutoMovieEngineGeometry } from "./AutoMovieEngineGeometry";
+import { AutoMovieEnginePlanarArea } from "./AutoMovieEnginePlanarArea";
 import { AutoMovieEngineSpline } from "./AutoMovieEngineSpline";
 import { AutoMovieEngineSweepRotation } from "./AutoMovieEngineSweepRotation";
 import { AutoMovieEngineMonotone } from "./AutoMovieEngineMonotone";
+import { canonicalRegion } from "./planar-region/internal/canonicalRegion";
+import { trianglesOf } from "./planar-region/internal/trianglesOf";
+import { checkBindingNames } from "./sweep/internal/checkBindingNames";
+import { createBoneMotion } from "./sweep/internal/createBoneMotion";
 import { readSurfaceFaceCoordinates } from "./sweep/internal/readSurfaceFaceCoordinates";
 
 /*
@@ -993,7 +995,7 @@ export namespace AutoMovieEngineSweep {
   export function sampleSurfaceNetwork(
     props: IAutoMovieSampleSurfaceNetwork.IProps,
   ): IAutoMovieSurfaceCage {
-    return sampleSurfaceNetworkSweep(props);
+    return AutoMovieEngineSweep.rigSurfaceNetwork(props).cage;
   }
 
   /**
@@ -1365,7 +1367,295 @@ export namespace AutoMovieEngineSweep {
    *   or not finite.
    */
   export function compileSweep(sweep: IAutoMovieSweep): IAutoMovieSweepSurface {
-    return compileSweepSweep(sweep);
+    const transport: IAutoMovieSweepTransport =
+      AutoMovieEngineSweep.loadSweepSpine(sweep.spine, true);
+    const path: IAutoMovieSweepPath =
+      AutoMovieEngineSweep.pathSweepTransport(transport);
+    const stations: IAutoMovieSweep.IStation[] = sweep.stations;
+    if (stations.length === 0)
+      throw new Error("sweep needs at least one station");
+    stations.forEach((s: IAutoMovieSweep.IStation, k: number): void => {
+      if (s.at < 0 || s.at > 1)
+        throw new Error(
+          `sweep station ${k} must lie on the spine, at from 0 to 1`,
+        );
+      if (k > 0 && s.at <= stations[k - 1]!.at)
+        throw new Error(`sweep station ${k} does not follow station ${k - 1}`);
+    });
+    const knots: number[] = stations.map(
+      (s: IAutoMovieSweep.IStation): number => s.at,
+    );
+    const byParameter: boolean = sweep.correspondence === "parameter";
+    const holes: number = stations[0]!.holes?.length ?? 0;
+    stations.forEach((s: IAutoMovieSweep.IStation, k: number): void => {
+      if ((s.holes?.length ?? 0) !== holes)
+        throw new Error(
+          `sweep station ${k} must declare the same ${holes} holes as station 0`,
+        );
+    });
+    if (!byParameter && holes > 0)
+      throw new Error("sweep holes need parameter correspondence");
+    if (
+      byParameter &&
+      ((sweep.guides?.length ?? 0) > 0 || (sweep.features?.length ?? 0) > 0)
+    )
+      throw new Error(
+        "sweep guides and features need direction correspondence",
+      );
+    const loops: ICompiledLoop[] = byParameter
+      ? Array.from(
+          { length: 1 + holes },
+          (_: unknown, l: number): ICompiledLoop =>
+            compileLoop(
+              stations.map(
+                (s: IAutoMovieSweep.IStation): IAutoMovieSweepSection =>
+                  l === 0 ? s.section : s.holes![l - 1]!,
+              ),
+              knots,
+              l,
+            ),
+        )
+      : [];
+    const radii: number[][] = byParameter
+      ? []
+      : stations.map((s: IAutoMovieSweep.IStation): number[] =>
+          AutoMovieEngineSweep.sampleSweepSection({
+            section: s.section,
+            count: GUIDE_DIRECTIONS,
+          }),
+        );
+    const profiles: Array<(u: number) => number> = byParameter
+      ? []
+      : Array.from(
+          { length: GUIDE_DIRECTIONS },
+          (_: unknown, d: number): ((u: number) => number) =>
+            AutoMovieEngineSweep.interpolateSpline({
+              knots,
+              values: radii.map((r: number[]): number => r[d]!),
+            }),
+        );
+    const guides: IAutoMovieCompileSweepGuideOutput[] = (sweep.guides ?? [])
+      .map(AutoMovieEngineSweep.compileSweepGuide)
+      .sort(
+        (
+          a: IAutoMovieCompileSweepGuideOutput,
+          b: IAutoMovieCompileSweepGuideOutput,
+        ): number => a.angle - b.angle,
+      );
+    guides.forEach((g: IAutoMovieCompileSweepGuideOutput, k: number): void => {
+      if (k > 0 && g.angle === guides[k - 1]!.angle)
+        throw new Error("sweep guides must have distinct directions");
+    });
+    const scale: ((u: number) => number) | null =
+      sweep.scale === undefined
+        ? null
+        : AutoMovieEngineSweep.compileSweepProfile(sweep.scale, "sweep scale");
+    (sweep.features ?? []).forEach(AutoMovieEngineSweep.checkSweepFeature);
+    const featureRadius: number =
+      (sweep.features?.length ?? 0) === 0
+        ? 0
+        : radii.reduce(
+            (sum: number, row: number[]): number =>
+              row.reduce(
+                (total: number, radius: number): number => total + radius,
+                sum,
+              ),
+            0,
+          ) / Math.max(1, radii.length * GUIDE_DIRECTIONS);
+    const features: IAutoMovieCompileSweepFeatureOutput[] = (
+      sweep.features ?? []
+    ).map(
+      (f: IAutoMovieSweep.IFeature): IAutoMovieCompileSweepFeatureOutput =>
+        AutoMovieEngineSweep.compileSweepFeature(f, {
+          length: path.length,
+          // the sweep's mean station radius, which spaces a feature's knots in metres
+          radius: featureRadius,
+        }),
+    );
+
+    const cache: Map<number, Float64Array> = new Map();
+    function row(input: number): Float64Array {
+      const u: number = Math.min(1, Math.max(0, input));
+      const cached: Float64Array | undefined = cache.get(u);
+      if (cached !== undefined) return cached;
+      const base: Float64Array = new Float64Array(GUIDE_DIRECTIONS);
+      for (let d: number = 0; d < GUIDE_DIRECTIONS; ++d)
+        base[d] = profiles[d]!(u);
+      const out: Float64Array =
+        guides.length === 0 ? base : guide(base, guides, u);
+      if (cache.size >= GUIDE_ROW_LIMIT) cache.clear();
+      cache.set(u, out);
+      return out;
+    }
+    function guided(u: number, angle: number): number {
+      const r: Float64Array = row(u);
+      const x: number =
+        ((((angle / (2 * Math.PI)) % 1) + 1) % 1) * GUIDE_DIRECTIONS;
+      const d: number = Math.floor(x) % GUIDE_DIRECTIONS;
+      const t: number = x - Math.floor(x);
+      const value: number =
+        r[d]! * (1 - t) + r[(d + 1) % GUIDE_DIRECTIONS]! * t;
+      if (value <= 0)
+        throw new Error(`sweep profile is not positive at u ${u}`);
+      return value;
+    }
+    function directional(u: number, v: number): number {
+      const angle: number = 2 * Math.PI * v;
+      const own: number = guided(u, angle);
+      let r: number = own;
+      for (const feature of features)
+        r += feature.displacement(u, angle, own, path.length, guided);
+      if (r <= 0)
+        throw new Error(`featured sweep is not positive at u ${u}, v ${v}`);
+      return r;
+    }
+    function scaleAt(input: number): number {
+      return scale === null ? 1 : scale(Math.min(1, Math.max(0, input)));
+    }
+    // the loop point before the scale profile
+    function shaped(
+      input: number,
+      v: number,
+      loop: number = 0,
+    ): IAutoMovieSweepSection.IPoint {
+      const u: number = Math.min(1, Math.max(0, input));
+      if (!byParameter) {
+        if (loop !== 0) throw new Error("a sweep by direction has one loop");
+        const r: number = directional(u, v);
+        const angle: number = 2 * Math.PI * v;
+        return { x: r * Math.cos(angle), y: r * Math.sin(angle) };
+      }
+      const compiled: ICompiledLoop | undefined = loops[loop];
+      if (compiled === undefined) throw new Error(`sweep has no loop ${loop}`);
+      const point: IAutoMovieSweepSection.IPoint = compiled.point(u, v);
+      return point;
+    }
+    function section(
+      input: number,
+      v: number,
+      loop: number = 0,
+    ): IAutoMovieSweepSection.IPoint {
+      const p: IAutoMovieSweepSection.IPoint = shaped(input, v, loop);
+      const k: number = scaleAt(input);
+      const x: number = p.x * k;
+      const y: number = p.y * k;
+      // A finite scale and section point can overflow their product.
+      if (
+        AutoMovieEngineMath.overflowsBinary64(x) ||
+        AutoMovieEngineMath.overflowsBinary64(y)
+      )
+        throw new Error("scaled sweep section overflows");
+      const length: number = Math.hypot(x, y);
+      if (
+        (length === 0 && (p.x !== 0 || p.y !== 0)) ||
+        AutoMovieEngineMath.overflowsBinary64(length)
+      )
+        throw new Error("scaled sweep section radius vanishes or overflows");
+      return { x, y };
+    }
+    function profile(input: number, v: number): number {
+      const u: number = Math.min(1, Math.max(0, input));
+      if (!byParameter) return directional(u, v);
+      const p: IAutoMovieSweepSection.IPoint = shaped(u, v, 0);
+      const value: number = Math.hypot(p.x, p.y);
+      return value;
+    }
+    function radius(u: number, v: number): number {
+      const shape: number = profile(u, v);
+      const value: number = scaleAt(u) * shape;
+      // A finite scale and profile can overflow their product.
+      if (
+        value < 0 ||
+        (shape > 0 && value === 0) ||
+        AutoMovieEngineMath.overflowsBinary64(value)
+      )
+        throw new Error("scaled sweep radius is not positive or overflows");
+      return value;
+    }
+
+    // each station's plane, turned relative to the carried frame by the orientation kernel
+    const orientation: IAutoMovieSweepOrientation =
+      AutoMovieEngineSweep.orientSweep({
+        transport,
+        knots: Float64Array.from(knots),
+        fixed: sweep.orientation === "fixed",
+      });
+    stations.forEach((s: IAutoMovieSweep.IStation, k: number): void => {
+      if (s.rotation === undefined) return;
+      const q: IAutoMovieQuaternion = s.rotation;
+      if (Math.hypot(q.x, q.y, q.z, q.w) === 0)
+        throw new Error("sweep station rotation must be a non-zero quaternion");
+      orientation.given[k] = 1;
+      orientation.rotations.set([q.x, q.y, q.z, q.w], 4 * k);
+    });
+    orientation.update();
+    const scratch: Float64Array = new Float64Array(12);
+    function vector(at: number): IAutoMovieVector3 {
+      return {
+        x: scratch[at]!,
+        y: scratch[at + 1]!,
+        z: scratch[at + 2]!,
+      };
+    }
+    function frame(u: number): IAutoMovieSweepFrame {
+      orientation.frame(u, scratch, 0);
+      return {
+        origin: vector(0),
+        x: vector(3),
+        y: vector(6),
+        normal: vector(9),
+      };
+    }
+    function point(u: number, v: number, loop: number = 0): IAutoMovieVector3 {
+      const f: IAutoMovieSweepFrame = frame(u);
+      const p: IAutoMovieSweepSection.IPoint = section(u, v, loop);
+      return AutoMovieEngineVector3.add(
+        f.origin,
+        AutoMovieEngineVector3.add(
+          AutoMovieEngineVector3.scale(f.x, p.x),
+          AutoMovieEngineVector3.scale(f.y, p.y),
+        ),
+      );
+    }
+    function along(u: number, v: number, loop: number = 0): IAutoMovieVector3 {
+      const a: number = Math.max(0, u - GUIDE_STEP);
+      const b: number = Math.min(1, u + GUIDE_STEP);
+      return AutoMovieEngineVector3.scale(
+        AutoMovieEngineVector3.subtract(point(b, v, loop), point(a, v, loop)),
+        1 / (b - a),
+      );
+    }
+    function normal(u: number, v: number, loop: number = 0): IAutoMovieVector3 {
+      const around: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+        point(u, v + GUIDE_STEP, loop),
+        point(u, v - GUIDE_STEP, loop),
+      );
+      return AutoMovieEngineVector3.normalize(
+        AutoMovieEngineVector3.cross(around, along(u, v, loop)),
+      );
+    }
+    return {
+      sweep,
+      path,
+      step: GUIDE_STEP,
+      loops: byParameter ? loops.length : 1,
+      feature: (index: number, t: number): ICompileSweepFeatureResult => {
+        const feature: IAutoMovieCompileSweepFeatureOutput | undefined =
+          features[index];
+        if (feature === undefined)
+          throw new Error(`sweep has no feature ${index}`);
+        return feature.point(t);
+      },
+      radius,
+      profile,
+      scale: scaleAt,
+      shape: shaped,
+      section,
+      frame,
+      point,
+      normal,
+      along,
+    };
   }
 
   /**
@@ -2919,7 +3209,125 @@ export namespace AutoMovieEngineSweep {
    *   other way from the first.
    */
   export function meshSweep(props: IAutoMovieMeshSweep.IProps): IAutoMovieMesh {
-    return meshSweepSweep(props);
+    const surface: IAutoMovieSweepSurface = AutoMovieEngineSweep.compileSweep(
+      props.sweep,
+    );
+    const spine: IAutoMovieVector3[] = props.sweep.spine.points;
+    const rows: number[] =
+      props.rows !== undefined
+        ? [...props.rows]
+        : spine.map((_: IAutoMovieVector3, k: number): number =>
+            k === 0 ? 0 : k === spine.length - 1 ? 1 : chordShare(spine, k),
+          );
+    if (rows.length < 2 || rows[0] !== 0 || rows[rows.length - 1] !== 1)
+      throw new Error(
+        "sweep mesh rows must run from 0 to 1 with at least two rings",
+      );
+    rows.forEach((u: number, k: number): void => {
+      if (k > 0 && u <= rows[k - 1]!)
+        throw new Error(`sweep mesh row ${k} must follow row ${k - 1}`);
+    });
+    const columns: number = props.columns ?? RING_COLUMNS;
+    if (columns < 3)
+      throw new Error("sweep mesh columns must be an integer of at least 3");
+    // parameters of each loop's ring points: a polygon's corners under parameter correspondence, even otherwise
+    const parameters: number[][] = Array.from(
+      { length: surface.loops },
+      (_: unknown, l: number): number[] => {
+        const first: IAutoMovieSweep.IStation = props.sweep.stations[0]!;
+        const section: IAutoMovieSweepSection =
+          l === 0 ? first.section : first.holes![l - 1]!;
+        const n: number =
+          props.sweep.correspondence === "parameter" &&
+          section.type === "polygon"
+            ? section.points.length
+            : columns;
+        return Array.from(
+          { length: n },
+          (__: unknown, k: number): number => k / n,
+        );
+      },
+    );
+    const length: number = surface.path.length;
+    const rings: IRing[] = rows.map((u: number, r: number): IRing => {
+      const loops: IAutoMovieProfilePoint[][] = parameters.map(
+        (ts: number[], l: number): IAutoMovieProfilePoint[] =>
+          ts.map(
+            (t: number): IAutoMovieProfilePoint => surface.section(u, t, l),
+          ),
+      );
+      const plan: Omit<IAutoMovieRegionTriangulation, "triangles"> =
+        canonicalRegion(loops[0]!, loops.slice(1), `sweep mesh ring ${r}`);
+      const frame: IAutoMovieSweepFrame = surface.frame(u);
+      return {
+        frame,
+        along: u * length,
+        winding: loops.map((loop: IAutoMovieProfilePoint[]): number =>
+          Math.sign(AutoMovieEnginePlanarArea.measure(loop)),
+        ),
+        plan,
+        points: plan.points.map(
+          (p: IAutoMovieProfilePoint): IAutoMovieVector3 =>
+            AutoMovieEngineVector3.add(
+              frame.origin,
+              AutoMovieEngineVector3.add(
+                AutoMovieEngineVector3.scale(frame.x, p.x),
+                AutoMovieEngineVector3.scale(frame.y, p.y),
+              ),
+            ),
+        ),
+      };
+    });
+    rings.forEach((ring: IRing, r: number): void => {
+      ring.winding.forEach((w: number, l: number): void => {
+        if (w !== rings[0]!.winding[l])
+          throw new Error(
+            `sweep mesh ring ${r} loop ${l} winds the other way from ring 0`,
+          );
+      });
+    });
+
+    const walls: IAutoMovieMesh =
+      (props.shading ?? "flat") === "flat"
+        ? flatWalls(rings)
+        : smoothWalls(rings);
+    if (!(props.caps ?? true)) return walls;
+    const target: IAutoMovieMeshTarget = {
+      positions: walls.positions,
+      normals: walls.normals!,
+      uvs: walls.uvs!,
+      indices: walls.indices!,
+    };
+    const ends: ReadonlyArray<readonly [1 | -1, IRing]> = [
+      [-1, rings[0]!],
+      [1, rings[rings.length - 1]!],
+    ];
+    for (const [outward, ring] of ends) {
+      const triangles: number[] = trianglesOf(
+        ring.plan.points,
+        ring.plan.rings,
+      );
+      const base: number = target.positions.length / 3;
+      ring.points.forEach((p: IAutoMovieVector3, k: number): void => {
+        target.positions.push(p.x, p.y, p.z);
+        target.normals.push(
+          ring.frame.normal.x * outward,
+          ring.frame.normal.y * outward,
+          ring.frame.normal.z * outward,
+        );
+        target.uvs.push(
+          ring.plan.points[k]!.x,
+          ring.plan.points[k]!.y * outward,
+        );
+      });
+      for (let k: number = 0; k < triangles.length; k += 3)
+        target.indices.push(
+          base + triangles[k]!,
+          base + triangles[k + (outward === 1 ? 1 : 2)]!,
+          base + triangles[k + (outward === 1 ? 2 : 1)]!,
+        );
+    }
+    return { ...target, skin: null };
   }
 
   /**
@@ -3315,7 +3723,135 @@ export namespace AutoMovieEngineSweep {
   export function poseSurfaceNetwork(
     props: IAutoMoviePoseSurfaceNetwork.IProps,
   ): IAutoMovieSurfaceNetwork {
-    return poseSurfaceNetworkSweep(props);
+    const { network, bindings } = props;
+    const motion = createBoneMotion({
+      rest: props.rest,
+      posed: props.posed,
+    });
+    checkBindingNames(Object.keys(network.sweeps), bindings.sweeps, "sweep");
+    checkBindingNames(Object.keys(network.nodes ?? {}), bindings.nodes, "node");
+    checkBindingNames(
+      Object.keys(network.curves ?? {}),
+      bindings.curves,
+      "curve",
+    );
+    checkBindingNames(
+      (network.rings ?? []).map(
+        (r: IAutoMovieSurfaceNetwork.IRing): string => r.name,
+      ),
+      bindings.rings,
+      "ring",
+    );
+    const sweeps: Record<string, IAutoMovieSweep> = Object.fromEntries(
+      Object.entries(network.sweeps).map(
+        ([name, sweep]: [string, IAutoMovieSweep]): [
+          string,
+          IAutoMovieSweep,
+        ] => {
+          const binding: IAutoMovieSweepBinding | undefined =
+            bindings.sweeps?.[name];
+          return [
+            name,
+            binding === undefined
+              ? sweep
+              : AutoMovieEngineSweep.poseSweep({
+                  sweep,
+                  binding,
+                  rest: props.rest,
+                  posed: props.posed,
+                  preserveVolume: props.preserveVolume,
+                }),
+          ];
+        },
+      ),
+    );
+    const nodes: Record<string, IAutoMovieSurfaceNetwork.INode> | undefined =
+      network.nodes === undefined
+        ? undefined
+        : Object.fromEntries(
+            Object.entries(network.nodes).map(
+              ([name, n]: [string, IAutoMovieSurfaceNetwork.INode]): [
+                string,
+                IAutoMovieSurfaceNetwork.INode,
+              ] => {
+                const bone: AutoMovieHumanoidBone | undefined =
+                  bindings.nodes?.[name];
+                return [
+                  name,
+                  n.type === "point" && bone !== undefined
+                    ? { ...n, position: motion(bone).apply(n.position) }
+                    : n,
+                ];
+              },
+            ),
+          );
+    const curves: Record<string, IAutoMovieSurfaceNetwork.ICurve> | undefined =
+      network.curves === undefined
+        ? undefined
+        : Object.fromEntries(
+            Object.entries(network.curves).map(
+              ([name, c]: [string, IAutoMovieSurfaceNetwork.ICurve]): [
+                string,
+                IAutoMovieSurfaceNetwork.ICurve,
+              ] => {
+                const bone: AutoMovieHumanoidBone | undefined =
+                  bindings.curves?.[name];
+                if (bone === undefined) return [name, c];
+                const m = motion(bone);
+                return [
+                  name,
+                  {
+                    ...c,
+                    ...(c.through === undefined
+                      ? {}
+                      : {
+                          through: c.through.map((p: IAutoMovieVector3) =>
+                            m.apply(p),
+                          ),
+                        }),
+                    ...(c.direction === undefined
+                      ? {}
+                      : {
+                          direction: AutoMovieEngineQuaternion.rotateVector(
+                            m.rotation,
+                            c.direction,
+                          ),
+                        }),
+                    ...(c.normal === undefined
+                      ? {}
+                      : {
+                          normal: AutoMovieEngineQuaternion.rotateVector(
+                            m.rotation,
+                            c.normal,
+                          ),
+                        }),
+                  },
+                ];
+              },
+            ),
+          );
+    const rings: IAutoMovieSurfaceNetwork.IRing[] | undefined =
+      network.rings?.map(
+        (
+          ring: IAutoMovieSurfaceNetwork.IRing,
+        ): IAutoMovieSurfaceNetwork.IRing => {
+          const bone: AutoMovieHumanoidBone | undefined =
+            bindings.rings?.[ring.name];
+          if (bone === undefined || ring.positions === undefined) return ring;
+          const m = motion(bone);
+          return {
+            ...ring,
+            positions: ring.positions.map((p: IAutoMovieVector3) => m.apply(p)),
+          };
+        },
+      );
+    return {
+      ...network,
+      sweeps,
+      ...(nodes === undefined ? {} : { nodes }),
+      ...(curves === undefined ? {} : { curves }),
+      ...(rings === undefined ? {} : { rings }),
+    };
   }
 
   /**
@@ -3360,7 +3896,133 @@ export namespace AutoMovieEngineSweep {
   export function poseSweep(
     props: IAutoMoviePoseSweep.IProps,
   ): IAutoMovieSweep {
-    return poseSweepSweep(props);
+    const { sweep, binding }: typeof props = props;
+    if (binding.points.length !== sweep.spine.points.length)
+      throw new Error("sweep binding needs one bone per spine point");
+    if (binding.stations.length !== sweep.stations.length)
+      throw new Error("sweep binding needs one bone or joint per station");
+    const motion: (bone: AutoMovieHumanoidBone) => IPoseSweepMotionResult =
+      createBoneMotion({
+        rest: props.rest,
+        posed: props.posed,
+      });
+    // declared end tangents turn with the bones of the first and last points
+    function turnTangents(
+      t: NonNullable<IAutoMovieSweepSpine["tangents"]>,
+    ): NonNullable<IAutoMovieSweepSpine["tangents"]> {
+      return {
+        ...(t.start === undefined
+          ? {}
+          : {
+              start: AutoMovieEngineQuaternion.rotateVector(
+                motion(binding.points[0]!).rotation,
+                t.start,
+              ),
+            }),
+        ...(t.end === undefined
+          ? {}
+          : {
+              end: AutoMovieEngineQuaternion.rotateVector(
+                motion(binding.points[binding.points.length - 1]!).rotation,
+                t.end,
+              ),
+            }),
+      };
+    }
+    const rest: IAutoMovieSweepSurface =
+      AutoMovieEngineSweep.compileSweep(sweep);
+    const stations: IAutoMovieSweep.IStation[] = sweep.stations.map(
+      (
+        station: IAutoMovieSweep.IStation,
+        k: number,
+      ): IAutoMovieSweep.IStation => {
+        const f: IAutoMovieSweepFrame = rest.frame(station.at);
+        const plane: IAutoMovieQuaternion =
+          AutoMovieEngineMath.quaternionFromBasis(f.x, f.y, f.normal);
+        const turned: IAutoMovieQuaternion[] = binding.stations[k]!.map(
+          (bone: AutoMovieHumanoidBone): IAutoMovieQuaternion =>
+            AutoMovieEngineQuaternion.normalize(
+              AutoMovieEngineQuaternion.multiply(motion(bone).rotation, plane),
+            ),
+        );
+        return {
+          ...station,
+          rotation:
+            turned.length === 1
+              ? turned[0]!
+              : AutoMovieEngineQuaternion.slerp(turned[0]!, turned[1]!, 0.5),
+        };
+      },
+    );
+    const posed: IAutoMovieSweep = {
+      ...sweep,
+      spine: {
+        points: sweep.spine.points.map(
+          (p: IAutoMovieVector3, k: number): IAutoMovieVector3 =>
+            motion(binding.points[k]!).apply(p),
+        ),
+        normal: AutoMovieEngineQuaternion.rotateVector(
+          motion(binding.points[0]!).rotation,
+          sweep.spine.normal,
+        ),
+        ...(sweep.spine.tangents === undefined
+          ? {}
+          : { tangents: turnTangents(sweep.spine.tangents) }),
+      },
+      stations,
+    };
+    const joints: boolean[] = binding.stations.map(
+      (
+        b:
+          | [AutoMovieHumanoidBone, AutoMovieHumanoidBone]
+          | [AutoMovieHumanoidBone],
+      ): boolean => b.length === 2,
+    );
+    if (
+      !(props.preserveVolume ?? false) ||
+      !joints.some((j: boolean): boolean => j)
+    )
+      return posed;
+    const target: number = AutoMovieEngineSweep.measureSweepVolume(rest);
+    const previous: ((u: number) => number) | null =
+      sweep.scale === undefined
+        ? null
+        : AutoMovieEngineSweep.interpolateSpline({
+            knots: sweep.scale.map((k: IAutoMovieSweep.IKnot): number => k.at),
+            values: sweep.scale.map(
+              (k: IAutoMovieSweep.IKnot): number => k.value,
+            ),
+          });
+    const knots: number[] = [
+      ...new Set([
+        0,
+        1,
+        ...sweep.stations.map((s: IAutoMovieSweep.IStation): number => s.at),
+        ...(sweep.scale ?? []).map((k: IAutoMovieSweep.IKnot): number => k.at),
+      ]),
+    ].sort((a: number, b: number): number => a - b);
+    const jointAt: Set<number> = new Set(
+      sweep.stations
+        .filter((_: IAutoMovieSweep.IStation, k: number): boolean => joints[k]!)
+        .map((s: IAutoMovieSweep.IStation): number => s.at),
+    );
+    function scaled(factor: number): IAutoMovieSweep {
+      return {
+        ...posed,
+        scale: knots.map(
+          (at: number): IAutoMovieSweep.IKnot => ({
+            at,
+            value: (previous?.(at) ?? 1) * (jointAt.has(at) ? factor : 1),
+          }),
+        ),
+      };
+    }
+    function volume(factor: number): number {
+      return AutoMovieEngineSweep.measureSweepVolume(
+        AutoMovieEngineSweep.compileSweep(scaled(factor)),
+      );
+    }
+    return scaled(AutoMovieEngineSweep.settleSweepVolume(target, volume));
   }
 
   /**
@@ -3950,7 +4612,429 @@ export namespace AutoMovieEngineSweep {
   export function rigSurfaceNetwork(
     props: IAutoMovieRigSurfaceNetwork.IProps,
   ): IAutoMovieSurfaceRig {
-    return rigSurfaceNetworkSweep(props);
+    const { network, tier }: typeof props = props;
+    const bindings: NonNullable<typeof props.bindings> = props.bindings ?? {};
+    checkBindingNames(Object.keys(network.sweeps), bindings.sweeps, "sweep");
+    checkBindingNames(Object.keys(network.nodes ?? {}), bindings.nodes, "node");
+    checkBindingNames(
+      Object.keys(network.curves ?? {}),
+      bindings.curves,
+      "curve",
+    );
+    checkBindingNames(
+      (network.rings ?? []).map(
+        (r: IAutoMovieSurfaceNetwork.IRing): string => r.name,
+      ),
+      bindings.rings,
+      "ring",
+    );
+    const bound: boolean = [
+      bindings.sweeps,
+      bindings.nodes,
+      bindings.curves,
+      bindings.rings,
+    ].some((r: object | undefined): boolean => Object.keys(r ?? {}).length > 0);
+    if (bound && props.rest === undefined)
+      throw new Error("a rig with bindings needs the rest bones");
+    const bones: IAutoMovieBoneBuffer | null =
+      props.rest === undefined
+        ? null
+        : AutoMovieEngineSweep.bufferBones(props.rest);
+    function boneOf(bone: AutoMovieHumanoidBone | undefined): number {
+      return bone === undefined || bones === null ? -1 : bones.index(bone);
+    }
+
+    const sweeps: Map<string, IAutoMovieSweepRig> = new Map();
+    function sweepRig(name: string): IAutoMovieSweepRig {
+      let r: IAutoMovieSweepRig | undefined = sweeps.get(name);
+      if (r === undefined) {
+        const sweep: IAutoMovieSurfaceNetwork["sweeps"][string] | undefined =
+          network.sweeps[name];
+        if (sweep === undefined)
+          throw new Error(`network names unknown sweep ${name}`);
+        const b: IAutoMovieSweepBinding | undefined = bindings.sweeps?.[name];
+        r = AutoMovieEngineSweep.rigSweep({
+          sweep,
+          ...(b === undefined
+            ? {}
+            : {
+                binding: {
+                  points: b.points.map((bone: AutoMovieHumanoidBone): number =>
+                    boneOf(bone),
+                  ),
+                  stations: b.stations.map(
+                    (s: AutoMovieHumanoidBone[]): number[] =>
+                      s.map((bone: AutoMovieHumanoidBone): number =>
+                        boneOf(bone),
+                      ),
+                  ),
+                },
+              }),
+          preserveVolume: props.preserveVolume ?? false,
+        });
+        sweeps.set(name, r);
+      }
+      return r;
+    }
+    function count(
+      counts: IAutoMovieSurfaceNetwork.ICounts,
+      what: string,
+    ): number {
+      const n: number = counts[tier];
+      if (n < 1)
+        throw new Error(
+          `${what} needs a positive integer count at tier ${tier}`,
+        );
+      return n;
+    }
+    const SCALE: number = 10 ** KEY_DIGITS;
+    function round(x: number): number {
+      return Math.round(x * SCALE);
+    }
+    // v is read modulo one turn after rounding, so v near 0 and near 1 name the same point
+    function sweepKey(name: string, u: number, v: number): string {
+      return `s|${name}|${round(Math.min(1, Math.max(0, u)))}|${((round(v) % SCALE) + SCALE) % SCALE}`;
+    }
+    function rest3(p: IAutoMovieVector3): Float64Array {
+      return Float64Array.from([p.x, p.y, p.z]);
+    }
+    // a point that rides a bone, or stays where it is without one
+    function riding(
+      p: IAutoMovieVector3,
+      bone: number,
+    ): (out: Float64Array, at: number) => void {
+      const rest: Float64Array = rest3(p);
+      return (out: Float64Array, at: number): void => {
+        if (bone >= 0) bones!.apply(bone, rest, 0, out, at);
+        else for (let c: number = 0; c < 3; ++c) out[at + c] = rest[c]!;
+      };
+    }
+    const nodes: Map<string, IAutoMovieSurfacePoint & { key: string }> =
+      new Map();
+    function node(name: string): IAutoMovieSurfacePoint & { key: string } {
+      let found: (IAutoMovieSurfacePoint & { key: string }) | undefined =
+        nodes.get(name);
+      if (found !== undefined) return found;
+      const n: IAutoMovieSurfaceNetwork.INode | undefined =
+        network.nodes?.[name];
+      if (n === undefined)
+        throw new Error(`network names unknown node ${name}`);
+      if (n.type === "point")
+        found = {
+          key: `n|${name}`,
+          write: riding(n.position, boneOf(bindings.nodes?.[name])),
+          probe: null,
+        };
+      else {
+        const rig: IAutoMovieSweepRig = sweepRig(n.sweep);
+        const point: IAutoMovieSurfacePoint & { key: string } = {
+          key: sweepKey(n.sweep, n.u, n.v),
+          write: (): void => {
+            throw new Error(
+              "a geometric node was read before registry finalization",
+            );
+          },
+          probe: null,
+        };
+        registry.bindSweep(
+          point.key,
+          (resolved: IAutoMovieSurfaceRegistry.ISweep | null): void => {
+            point.write = resolved?.write ?? rig.sample(n.u, n.v, [0, 0, 0, 0]);
+            point.probe = {
+              rig,
+              slot: rig.probe(
+                resolved?.u ?? n.u,
+                resolved?.v ?? n.v,
+                resolved?.cell,
+              ),
+            };
+          },
+        );
+        found = point;
+      }
+      nodes.set(name, found);
+      return found;
+    }
+    const curves: Map<string, IAutoMovieSurfaceCurveRig> = new Map();
+    function curveRig(
+      name: string,
+      curve: IAutoMovieSurfaceNetwork.ICurve,
+    ): IAutoMovieSurfaceCurveRig {
+      let r: IAutoMovieSurfaceCurveRig | undefined = curves.get(name);
+      if (r === undefined) {
+        r = AutoMovieEngineSweep.rigSurfaceCurve({
+          name,
+          curve,
+          from: node(curve.from),
+          to: node(curve.to),
+          bone: boneOf(bindings.curves?.[name]),
+          bones,
+        });
+        curves.set(name, r);
+      }
+      return r;
+    }
+
+    const registry: IAutoMovieSurfaceRegistry =
+      AutoMovieEngineSweep.registerSurfaceVertices(sweepRig);
+    const { writers, existing }: IAutoMovieSurfaceRegistry = registry;
+    function sample(
+      edge: IAutoMovieSurfaceNetwork.IEdge,
+      what: string,
+    ): IAutoMovieSurfaceSample[] {
+      if (edge.type === "sweep") {
+        const n: number = count(edge.segments, what);
+        const rig: IAutoMovieSweepRig = sweepRig(edge.sweep);
+        return Array.from(
+          { length: n + 1 },
+          (_: unknown, i: number): IAutoMovieSurfaceSample => {
+            const u: number =
+              i === n
+                ? edge.to.u
+                : edge.from.u + ((edge.to.u - edge.from.u) * i) / n;
+            const v: number =
+              i === n
+                ? edge.to.v
+                : edge.from.v + ((edge.to.v - edge.from.v) * i) / n;
+            const [ub, ua]: [number, number] =
+              AutoMovieEngineSweep.reachSurfaceCell(
+                (edge.to.u - edge.from.u) / n,
+                i === 0,
+                i === n,
+              );
+            const [vb, va]: [number, number] =
+              AutoMovieEngineSweep.reachSurfaceCell(
+                (edge.to.v - edge.from.v) / n,
+                i === 0,
+                i === n,
+              );
+            return {
+              key: sweepKey(edge.sweep, u, v),
+              writer: (): ((out: Float64Array, at: number) => void) =>
+                rig.sample(u, v, [0, 0, 0, 0]),
+              point: { sweep: edge.sweep, u, v, cell: [ub, ua, vb, va] },
+              sweep: { rig, u, v },
+              curve: null,
+            };
+          },
+        );
+      }
+      const curve: IAutoMovieSurfaceNetwork.ICurve | undefined =
+        network.curves?.[edge.curve];
+      if (curve === undefined)
+        throw new Error(`${what} names unknown curve ${edge.curve}`);
+      if (curve.from === curve.to)
+        throw new Error(`curve ${edge.curve} must join two different nodes`);
+      const n: number = count(curve.segments, `curve ${edge.curve}`);
+      const rig: IAutoMovieSurfaceCurveRig = curveRig(edge.curve, curve);
+      const reverse: boolean = edge.reverse ?? false;
+      return Array.from(
+        { length: n + 1 },
+        (_: unknown, i: number): IAutoMovieSurfaceSample => {
+          const t: number = reverse ? (n - i) / n : i / n;
+          const end: string | null =
+            t === 0 ? curve.from : t === 1 ? curve.to : null;
+          const at: IAutoMovieSurfaceNetwork.INode | null =
+            end === null ? null : network.nodes![end]!;
+          return {
+            key: end !== null ? node(end).key : `c|${edge.curve}|${round(t)}`,
+            writer: (): ((out: Float64Array, offset: number) => void) =>
+              end !== null
+                ? node(end).write
+                : (out: Float64Array, offset: number): void =>
+                    rig.point(t, out, offset),
+            point:
+              at !== null && at.type === "sweep"
+                ? {
+                    sweep: at.sweep,
+                    u: at.u,
+                    v: at.v,
+                    cell: [Infinity, Infinity, Infinity, Infinity],
+                  }
+                : null,
+            sweep: null,
+            curve: { rig, t },
+          };
+        },
+      );
+    }
+    function loop(
+      edges: IAutoMovieSurfaceNetwork.IEdge[],
+      what: string,
+    ): IAutoMovieSurfaceSample[] {
+      if (edges.length === 0)
+        throw new Error(`${what} needs at least one edge`);
+      const out: IAutoMovieSurfaceSample[] = [];
+      edges.forEach((edge: IAutoMovieSurfaceNetwork.IEdge, k: number): void => {
+        const points: IAutoMovieSurfaceSample[] = sample(edge, what);
+        if (k > 0 && points[0]!.key !== out[out.length - 1]!.key)
+          throw new Error(
+            `${what} edge ${k} does not start where edge ${k - 1} ends`,
+          );
+        out.push(...(k > 0 ? points.slice(1) : points));
+      });
+      if (out[out.length - 1]!.key !== out[0]!.key)
+        throw new Error(`${what} does not close`);
+      out.pop();
+      return out;
+    }
+
+    const { layout, blend }: IAutoMoviePlanSurfaceRigPatchesOutput =
+      AutoMovieEngineSweep.planSurfaceRigPatches({
+        network,
+        registry,
+        sweepRig,
+        count,
+        sweepKey,
+        sample,
+        loop,
+      });
+    const faces: number[][] = layout.faces;
+    const vertices: number = registry.count();
+
+    const pinned: boolean[] = new Array<boolean>(vertices).fill(false);
+    const pins: Array<(targets: Float64Array) => void> = [];
+    const rings: Record<string, number[]> = {};
+    for (const ring of network.rings ?? []) {
+      if (ring.name in rings) throw new Error(`ring name ${ring.name} repeats`);
+      const members: number[] = loop(ring.edges, `ring ${ring.name}`).map(
+        (s: IAutoMovieSurfaceSample): number =>
+          existing(s.key, `ring ${ring.name}`),
+      );
+      if (ring.positions !== undefined) {
+        if (ring.positions.length !== members.length)
+          throw new Error(
+            `ring ${ring.name} has ${members.length} vertices but ${ring.positions.length} positions`,
+          );
+        const bone: number = boneOf(bindings.rings?.[ring.name]);
+        members.forEach((v: number, k: number): void => {
+          const p: IAutoMovieVector3 = ring.positions![k]!;
+          const write: (out: Float64Array, at: number) => void = riding(
+            p,
+            bone,
+          );
+          pins.push((targets: Float64Array): void => write(targets, 3 * v));
+          pinned[v] = true;
+        });
+      }
+      rings[ring.name] = members;
+    }
+    const inspect: () => IAutoMovieSurfaceConstruction[] =
+      AutoMovieEngineSweep.prepareSurfaceConstruction({
+        network,
+        sweepRig,
+        curveRig,
+        samples: props.construction,
+      });
+    registry.finalize();
+    for (const rig of sweeps.values()) rig.seal();
+
+    const fit: boolean = props.fit ?? true;
+    const stencil: IAutoMovieSubdivisionStencil | null = fit
+      ? AutoMovieEngineSweep.stencilSubdivisionLimit(faces, vertices)
+      : null;
+    // blend vertices are controls of their own construction, not samples of a surface to pass through
+    const free: Uint8Array = Uint8Array.from(
+      { length: vertices },
+      (_: unknown, i: number): number => (pinned[i] || blend.has(i) ? 0 : 1),
+    );
+    const targets: Float64Array = new Float64Array(3 * vertices);
+    const scratch: Float64Array = new Float64Array(3 * vertices);
+    function evaluate(posed: readonly IAutoMovieResolvedBone[] | null): void {
+      if (bones !== null) {
+        if (posed === null) bones.reset();
+        else bones.update(posed);
+      }
+      for (const rig of sweeps.values())
+        rig.pose(posed === null ? null : bones);
+      for (const curve of curves.values()) curve.update();
+      for (const write of writers) write(targets);
+      for (const pin of pins) pin(targets);
+    }
+    function place(positions: Float64Array): number {
+      if (stencil === null) {
+        positions.set(targets);
+        return 0;
+      }
+      return AutoMovieEngineSweep.solveSubdivisionLimit({
+        stencil,
+        targets,
+        free,
+        positions,
+        scratch,
+      });
+    }
+
+    const restPositions: Float64Array = new Float64Array(3 * vertices);
+    AutoMovieEngineSweep.holdSurfaceGirths({
+      network,
+      rings,
+      faces,
+      vertices,
+      sweepRig,
+      rest: (positions: Float64Array): void => {
+        evaluate(null);
+        place(positions);
+      },
+      positions: restPositions,
+    });
+    evaluate(null);
+    const residual: number = place(restPositions);
+    if (stencil !== null) {
+      let extent: number = 0;
+      for (let axis: number = 0; axis < 3; ++axis) {
+        let low: number = Infinity;
+        let high: number = -Infinity;
+        for (let i: number = axis; i < targets.length; i += 3) {
+          low = Math.min(low, targets[i]!);
+          high = Math.max(high, targets[i]!);
+        }
+        extent = Math.max(extent, high - low);
+      }
+      if (residual > FIT_LIMIT * extent)
+        throw new Error(`limit fit did not converge, residual ${residual}`);
+    }
+    const cage: IAutoMovieSurfaceCage = {
+      tier,
+      cage: {
+        positions: Array.from(restPositions),
+        faces,
+        uvs: layout.uvs,
+        uvFaces: layout.uvFaces,
+      },
+      targets: Array.from(targets),
+      pinned,
+      limitTargetMask: Array.from(
+        free,
+        (value: number): boolean => fit && value === 1,
+      ),
+      corners: layout.corners,
+      patches: layout.grids,
+      rings,
+      residual,
+    };
+    return {
+      cage,
+      construction: inspect(),
+      bones: bones?.bones ?? [],
+      pose: (
+        posed: readonly IAutoMovieResolvedBone[],
+        positions: Float64Array,
+        out?: Float64Array,
+      ): number => {
+        if (positions.length !== 3 * vertices)
+          throw new Error(
+            `a posed cage needs ${3 * vertices} position numbers, not ${positions.length}`,
+          );
+        if (out !== undefined && out.length !== 3 * vertices)
+          throw new Error(
+            `a posed cage needs ${3 * vertices} target numbers, not ${out.length}`,
+          );
+        evaluate(bones === null ? null : posed);
+        if (out !== undefined) out.set(targets);
+        return place(positions);
+      },
+    };
   }
 
   /**
@@ -3993,7 +5077,398 @@ export namespace AutoMovieEngineSweep {
   export function rigSweep(
     props: IAutoMovieRigSweep.IProps,
   ): IAutoMovieSweepRig {
-    return rigSweepSweep(props);
+    const { sweep, binding }: typeof props = props;
+    const surface: IAutoMovieSweepSurface =
+      AutoMovieEngineSweep.compileSweep(sweep);
+    if (binding !== undefined) {
+      if (binding.points.length !== sweep.spine.points.length)
+        throw new Error("sweep binding needs one bone per spine point");
+      if (binding.stations.length !== sweep.stations.length)
+        throw new Error("sweep binding needs one bone or joint per station");
+    }
+    const frameAt: Map<number, number> = new Map();
+    const scaleAt: Map<number, number> = new Map();
+    const frameU: number[] = [];
+    const scaleU: number[] = [];
+    // Four writers share one fixed cell per probe; their frame/scale slots are deduplicated with all other samples.
+    const probeWriters: IProbe[] = [];
+    let sealed: boolean = false;
+    function open(): void {
+      if (sealed)
+        throw new Error("a sweep rig takes no slot after it is sealed");
+    }
+    function slot(
+      at: Map<number, number>,
+      list: number[],
+      input: number,
+    ): number {
+      open();
+      const u: number = Math.min(1, Math.max(0, input));
+      let s: number | undefined = at.get(u);
+      if (s === undefined) {
+        s = list.length;
+        list.push(u);
+        at.set(u, s);
+      }
+      return s;
+    }
+    function frame(u: number): number {
+      return slot(frameAt, frameU, u);
+    }
+    function scale(u: number): number {
+      return slot(scaleAt, scaleU, u);
+    }
+    function probe(
+      u: number,
+      v: number,
+      cell: readonly [number, number, number, number] = [0, 0, 0, 0],
+    ): number {
+      open();
+      if (!cell.every((value: number): boolean => value >= 0))
+        throw new Error("a sweep probe cell must be nonnegative");
+      const step: number = surface.step;
+      const a: number = Math.max(0, u - step);
+      const b: number = Math.min(1, u + step);
+      const slot: number = probeWriters.length;
+      probeWriters.push({
+        points: [
+          sample(u, v + step, cell),
+          sample(u, v - step, cell),
+          sample(a, v, cell),
+          sample(b, v, cell),
+        ],
+        span: b - a,
+      });
+      return slot;
+    }
+
+    function sample(
+      u: number,
+      v: number,
+      cell: readonly [number, number, number, number],
+    ): (out: Float64Array, at: number) => void {
+      const f: number = 12 * frame(u);
+      if (sweep.correspondence === "parameter")
+        return AutoMovieEngineSweep.sampleParameterSweep({
+          surface,
+          u,
+          v,
+          cell,
+          frame: f,
+          scale,
+          readScale: (slot: number): number =>
+            (probeScales ?? rig.scales)[probeScaleOffset + slot]!,
+          frames: (): Float64Array => rig.frames,
+        });
+      const slots: number[] = [];
+      const xs: number[] = [];
+      const ys: number[] = [];
+      if (cell.every((d: number): boolean => d === 0)) {
+        const p: IAutoMovieSweepSection.IPoint = surface.shape(u, v);
+        slots.push(scale(u));
+        xs.push(p.x);
+        ys.push(p.y);
+      } else {
+        // the trapezoid rule over the cell from half the spacing below to half the spacing above, each axis
+        function tent(below: number, above: number): number[][] {
+          const total: number = below + above;
+          return total === 0
+            ? [[0, 1]]
+            : [
+                [-below / 2, below / (2 * total)],
+                [0, 0.5],
+                [above / 2, above / (2 * total)],
+              ];
+        }
+        const angle: number = 2 * Math.PI * v;
+        for (const [du, wu] of tent(cell[0], cell[1])) {
+          const at: number = Math.min(1, Math.max(0, u + du!));
+          let r: number = 0;
+          let positive: boolean = false;
+          for (const [dv, wv] of tent(cell[2], cell[3])) {
+            const value: number = surface.profile(at, v + dv!);
+            positive ||= wu! > 0 && wv! > 0 && value > 0;
+            r += wu! * wv! * value;
+          }
+          if (
+            r < 0 ||
+            (positive && r === 0) ||
+            AutoMovieEngineMath.overflowsBinary64(r)
+          )
+            throw new Error("averaged sweep radius is not representable");
+          slots.push(scale(at));
+          xs.push(r * Math.cos(angle));
+          ys.push(r * Math.sin(angle));
+        }
+      }
+      const terms: number = slots.length;
+      const slot: Int32Array = Int32Array.from(slots);
+      const x: Float64Array = Float64Array.from(xs);
+      const y: Float64Array = Float64Array.from(ys);
+      const positive: boolean =
+        xs.some((value: number): boolean => value !== 0) ||
+        ys.some((value: number): boolean => value !== 0);
+      return (out: Float64Array, at: number): void => {
+        let px: number = 0;
+        let py: number = 0;
+        for (let k: number = 0; k < terms; ++k) {
+          const s: number = (probeScales ?? rig.scales)[
+            probeScaleOffset + slot[k]!
+          ]!;
+          const tx: number = s * x[k]!;
+          const ty: number = s * y[k]!;
+          px += tx;
+          py += ty;
+          // Finite scales and section points can overflow their products.
+          if ([tx, ty, px, py].some(AutoMovieEngineMath.overflowsBinary64))
+            throw new Error("scaled sweep sample is not representable");
+        }
+        if (positive && px === 0 && py === 0)
+          throw new Error("scaled sweep sample is not representable");
+        for (let c: number = 0; c < 3; ++c) {
+          const across: number = rig.frames[f + 3 + c]! * px;
+          const normal: number = rig.frames[f + 6 + c]! * py;
+          const value: number = rig.frames[f + c]! + (across + normal);
+          if (
+            [across, normal, across + normal, value].some(
+              AutoMovieEngineMath.overflowsBinary64,
+            )
+          )
+            throw new Error("scaled sweep sample is not representable");
+          out[at + c] = value;
+        }
+      };
+    }
+    const rig: IAutoMovieSweepRig = {
+      surface,
+      frame,
+      scale,
+      probe,
+      sample,
+      seal: (): void => undefined,
+      girth: (): void => undefined,
+      frames: new Float64Array(0),
+      scales: new Float64Array(0),
+      probes: new Float64Array(0),
+      pose: (): void => undefined,
+    };
+    let restFrames: Float64Array = new Float64Array(0);
+    // the girth factor of each scale slot, 1 until a network sets it
+    let girth: Float64Array = new Float64Array(0);
+    let restScales: Float64Array = new Float64Array(0);
+    let girthWork: Float64Array = new Float64Array(0);
+    let probeWork: Float64Array = new Float64Array(0);
+    // Dynamic probe writers read this private staged view, without publishing scales.
+    let probeScales: Float64Array | null = null;
+    let probeScaleOffset: number = 0;
+    const scratch: Float64Array = new Float64Array(12);
+    function probeAll(
+      scales: Float64Array = rig.scales,
+      offset: number = 0,
+      out: Float64Array = rig.probes,
+    ): void {
+      const previous: Float64Array | null = probeScales;
+      const previousOffset: number = probeScaleOffset;
+      probeScales = scales;
+      probeScaleOffset = offset;
+      try {
+        for (let p: number = 0; p < probeWriters.length; ++p) {
+          const definition: IProbe = probeWriters[p]!;
+          const span: number = definition.span;
+          for (let k: number = 0; k < 4; ++k)
+            definition.points[k]!(scratch, 3 * k);
+          // around: the v difference; along: the u difference over its span
+          const rx: number = scratch[0]! - scratch[3]!;
+          const ry: number = scratch[1]! - scratch[4]!;
+          const rz: number = scratch[2]! - scratch[5]!;
+          const ax: number = (scratch[9]! - scratch[6]!) / span;
+          const ay: number = (scratch[10]! - scratch[7]!) / span;
+          const az: number = (scratch[11]! - scratch[8]!) / span;
+          const nx: number = ry * az - rz * ay;
+          const ny: number = rz * ax - rx * az;
+          const nz: number = rx * ay - ry * ax;
+          const size: number = Math.hypot(nx, ny, nz);
+          if (size <= 0 || AutoMovieEngineMath.overflowsBinary64(size))
+            throw new Error("sweep probe is not representable");
+          const o: number = 6 * p;
+          out[o] = nx / size;
+          out[o + 1] = ny / size;
+          out[o + 2] = nz / size;
+          out[o + 3] = ax;
+          out[o + 4] = ay;
+          out[o + 5] = az;
+        }
+      } finally {
+        probeScales = previous;
+        probeScaleOffset = previousOffset;
+      }
+    }
+    function writeFrame(
+      f: IAutoMovieSweepFrame,
+      out: Float64Array,
+      at: number,
+    ): void {
+      [f.origin, f.x, f.y, f.normal].forEach(
+        (v: IAutoMovieVector3, k: number): void => {
+          out[at + 3 * k] = v.x;
+          out[at + 3 * k + 1] = v.y;
+          out[at + 3 * k + 2] = v.z;
+        },
+      );
+    }
+    rig.seal = (): void => {
+      open();
+      sealed = true;
+      rig.frames = new Float64Array(12 * frameU.length);
+      rig.scales = Float64Array.from(scaleU, (u: number): number =>
+        surface.scale(u),
+      );
+      rig.probes = new Float64Array(6 * probeWriters.length);
+      frameU.forEach((u: number, s: number): void =>
+        writeFrame(surface.frame(u), rig.frames, 12 * s),
+      );
+      restFrames = rig.frames.slice();
+      restScales = rig.scales.slice();
+      girth = new Float64Array(scaleU.length).fill(1);
+      girthWork = new Float64Array(2 * scaleU.length);
+      probeWork = new Float64Array(rig.probes.length);
+      probeAll();
+      if (binding === undefined) return;
+      rig.pose = bind(binding);
+    };
+    rig.girth = (factor: (u: number) => number): void => {
+      if (!sealed)
+        throw new Error(
+          "a sweep rig takes a girth factor only after it is sealed",
+        );
+      for (let k: number = 0; k < scaleU.length; ++k) {
+        const g: number = factor(scaleU[k]!);
+        if (g <= 0)
+          throw new Error(`girth factor at u ${scaleU[k]} is not positive`);
+        const value: number = surface.scale(scaleU[k]!) * g;
+        if (value <= 0 || AutoMovieEngineMath.overflowsBinary64(value))
+          throw new Error("girth scale is not positive or overflows");
+        girthWork[k] = g;
+        girthWork[scaleU.length + k] = value;
+      }
+      probeAll(girthWork, scaleU.length, probeWork);
+      for (let k: number = 0; k < scaleU.length; ++k) {
+        girth[k] = girthWork[k]!;
+        restScales[k] = girthWork[scaleU.length + k]!;
+      }
+      rig.scales.set(restScales);
+      rig.probes.set(probeWork);
+    };
+    // the posed sweep: spine, orientation and, with joint stations, volume
+    function bind(
+      bones: IRigSweepBindBones,
+    ): (motion: IAutoMovieBoneBuffer | null) => void {
+      const n: number = sweep.spine.points.length;
+      const s: number = sweep.stations.length;
+      const transport: IAutoMovieSweepTransport =
+        AutoMovieEngineSweep.transportSweepSpine(n, true);
+      const knots: Float64Array = Float64Array.from(
+        sweep.stations,
+        (st: IAutoMovieSweep.IStation): number => st.at,
+      );
+      const orientation: IAutoMovieSweepOrientation =
+        AutoMovieEngineSweep.orientSweep({
+          transport,
+          knots,
+          fixed: sweep.orientation === "fixed",
+        });
+      orientation.given.fill(1);
+      const rest: Float64Array = Float64Array.from(
+        sweep.spine.points.flatMap((p: IAutoMovieVector3): number[] => [
+          p.x,
+          p.y,
+          p.z,
+        ]),
+      );
+      const ends: Float64Array = new Float64Array(9);
+      ends.set(
+        [sweep.spine.normal.x, sweep.spine.normal.y, sweep.spine.normal.z],
+        0,
+      );
+      const start: IAutoMovieVector3 | undefined = sweep.spine.tangents?.start;
+      const end: IAutoMovieVector3 | undefined = sweep.spine.tangents?.end;
+      if (start !== undefined) ends.set([start.x, start.y, start.z], 3);
+      if (end !== undefined) ends.set([end.x, end.y, end.z], 6);
+      const planes: Float64Array = new Float64Array(4 * s);
+      sweep.stations.forEach(
+        (st: IAutoMovieSweep.IStation, k: number): void => {
+          const f: IAutoMovieSweepFrame = surface.frame(st.at);
+          const q: IAutoMovieQuaternion =
+            AutoMovieEngineMath.quaternionFromBasis(f.x, f.y, f.normal);
+          planes.set([q.x, q.y, q.z, q.w], 4 * k);
+        },
+      );
+      const turned: Float64Array = new Float64Array(8);
+      const joints: boolean[] = bones.stations.map(
+        (b: number[]): boolean => b.length === 2,
+      );
+      const volume: (() => void) | null =
+        props.preserveVolume && joints.some((j: boolean): boolean => j)
+          ? AutoMovieEngineSweep.preserveSweepVolume({
+              surface,
+              orientation,
+              joints,
+              scaleU,
+              girth,
+              scales: rig.scales,
+              writeFrame,
+            })
+          : null;
+      return (motion: IAutoMovieBoneBuffer | null): void => {
+        if (motion === null) {
+          rig.frames.set(restFrames);
+          rig.scales.set(restScales);
+          probeAll();
+          return;
+        }
+        for (let k: number = 0; k < n; ++k)
+          motion.apply(bones.points[k]!, rest, 3 * k, transport.points, 3 * k);
+        const first: number = bones.points[0]!;
+        const last: number = bones.points[n - 1]!;
+        motion.turn(first, ends, 0, transport.normal, 0);
+        motion.turn(first, ends, 3, transport.start, 0);
+        motion.turn(last, ends, 6, transport.end, 0);
+        transport.update();
+        for (let k: number = 0; k < s; ++k) {
+          const pair: number[] = bones.stations[k]!;
+          for (let j: number = 0; j < pair.length; ++j) {
+            AutoMovieEngineSweepRotation.multiply(
+              motion.rotations,
+              4 * pair[j]!,
+              planes,
+              4 * k,
+              turned,
+              4 * j,
+            );
+            AutoMovieEngineSweepRotation.normalize(turned, 4 * j);
+          }
+          if (pair.length === 2)
+            AutoMovieEngineSweepRotation.slerp(
+              turned,
+              0,
+              turned,
+              4,
+              0.5,
+              orientation.rotations,
+              4 * k,
+            );
+          else
+            for (let a: number = 0; a < 4; ++a)
+              orientation.rotations[4 * k + a] = turned[a]!;
+        }
+        orientation.update();
+        for (let f: number = 0; f < frameU.length; ++f)
+          orientation.frame(frameU[f]!, rig.frames, 12 * f);
+        if (volume !== null) volume();
+        probeAll();
+      };
+    }
+    return rig;
   }
 
   /**
@@ -4898,4 +6373,308 @@ interface ISolveSubdivisionLimitNext {
 interface ISolveSubdivisionLimitSwap {
   [index: number]: number;
   length: number;
+}
+
+/*
+ * Directions each section is sampled in; the radius between two is linear in
+ * angle.
+ */
+const GUIDE_DIRECTIONS: number = 512;
+
+/*
+ * Cached rows of guided radii before the cache is cleared.
+ */
+const GUIDE_ROW_LIMIT: number = 8192;
+
+/*
+ * Parameter step of the central differences for normals and derivatives.
+ */
+const GUIDE_STEP: number = 1e-4;
+
+/*
+ * Samples of a smooth section under parameter correspondence; a polygon is
+ * sampled at its corners.
+ */
+const PARAMETER_SAMPLES: number = 512;
+
+/*
+ * Compile one loop of a sweep by parameter: each station's curve sampled at the
+ * same parameters, each sample's coordinates interpolated along the spine by
+ * the spline, linear between samples.
+ */
+function compileLoop(
+  sections: IAutoMovieSweepSection[],
+  knots: number[],
+  loop: number,
+): ICompiledLoop {
+  const polygon: boolean = sections[0]!.type === "polygon";
+  const count: number = polygon
+    ? (sections[0] as IAutoMovieSweepSectionPolygon).points.length
+    : PARAMETER_SAMPLES;
+  const samples: IAutoMovieSweepSection.IPoint[][] = sections.map(
+    (
+      section: IAutoMovieSweepSection,
+      k: number,
+    ): IAutoMovieSweepSection.IPoint[] => {
+      if (section.type === "radial")
+        throw new Error("radial sections need direction correspondence");
+      if (
+        (section.type === "polygon") !== polygon ||
+        (polygon &&
+          (section as IAutoMovieSweepSectionPolygon).points.length !== count)
+      )
+        throw new Error(
+          `sweep station ${k} loop ${loop} must be a polygon of ${count} corners like station 0, or a curve like it`,
+        );
+      const curve: IAutoMovieParameterizeSweepSection.IResult =
+        AutoMovieEngineSweep.parameterizeSweepSection(section);
+      return Array.from(
+        { length: count },
+        (_: unknown, j: number): IAutoMovieSweepSection.IPoint =>
+          curve.point(j / count),
+      );
+    },
+  );
+  function axis(key: "x" | "y"): Array<(u: number) => number> {
+    return Array.from(
+      { length: count },
+      (_: unknown, j: number): ((u: number) => number) =>
+        AutoMovieEngineSweep.interpolateSpline({
+          knots,
+          values: samples.map(
+            (s: IAutoMovieSweepSection.IPoint[]): number => s[j]![key],
+          ),
+        }),
+    );
+  }
+  const xs: Array<(u: number) => number> = axis("x");
+  const ys: Array<(u: number) => number> = axis("y");
+  return {
+    point: (u: number, v: number): IAutoMovieSweepSection.IPoint => {
+      const x: number = (v - Math.floor(v)) * count;
+      const j: number = Math.min(count - 1, Math.floor(x));
+      const t: number = x - j;
+      const a: IAutoMovieSweepSection.IPoint = { x: xs[j]!(u), y: ys[j]!(u) };
+      if (t === 0) return a;
+      const l: number = (j + 1) % count;
+      return { x: a.x + (xs[l]!(u) - a.x) * t, y: a.y + (ys[l]!(u) - a.y) * t };
+    },
+  };
+}
+
+/*
+ * Correct a row of section radii by the guides, the Gordon surface's guide term
+ * less its tensor term.
+ *
+ * The row is the profile interpolant at `u`. At each guide's direction the
+ * guide interpolant gives the guide's radius and the tensor interpolant gives
+ * the row's own radius there, so the correction is their difference at the
+ * guide directions, interpolated round the turn by the periodic spline scheme
+ * over the guide directions.
+ */
+function guide(
+  base: Float64Array,
+  guides: IAutoMovieCompileSweepGuideOutput[],
+  u: number,
+): Float64Array {
+  const n: number = base.length;
+  function at(angle: number): number {
+    const x: number = (angle / (2 * Math.PI)) * n;
+    const d: number = Math.floor(x) % n;
+    const t: number = x - Math.floor(x);
+    return base[d]! * (1 - t) + base[(d + 1) % n]! * t;
+  }
+  const correction: (angle: number) => number =
+    AutoMovieEngineSweep.interpolateSpline({
+      knots: guides.map(
+        (g: IAutoMovieCompileSweepGuideOutput): number => g.angle,
+      ),
+      values: guides.map(
+        (g: IAutoMovieCompileSweepGuideOutput): number =>
+          g.radius(u) - at(g.angle),
+      ),
+      period: 2 * Math.PI,
+    });
+  const out: Float64Array = new Float64Array(n);
+  for (let d: number = 0; d < n; ++d) {
+    out[d] = base[d]! + correction((2 * Math.PI * d) / n);
+    if (out[d]! <= 0)
+      throw new Error(
+        `sweep guides make the section's radius vanish at u = ${u}`,
+      );
+  }
+  return out;
+}
+
+/*
+ * One loop of a sweep by parameter: its point at any spine and loop parameter.
+ */
+interface ICompiledLoop {
+  point: (u: number, v: number) => IAutoMovieSweepSection.IPoint;
+}
+
+interface ICompileSweepFeatureResult {
+  u: number;
+  v: number;
+}
+
+/*
+ * Points per loop of a curved section when the caller gives no count.
+ */
+const RING_COLUMNS: number = 32;
+
+/*
+ * Chord-length share of spine point `k`.
+ */
+function chordShare(points: IAutoMovieVector3[], k: number): number {
+  let before: number = 0;
+  let total: number = 0;
+  for (let i: number = 1; i < points.length; ++i) {
+    const d: number = AutoMovieEngineVector3.length(
+      AutoMovieEngineVector3.subtract(points[i]!, points[i - 1]!),
+    );
+    total += d;
+    if (i <= k) before += d;
+  }
+  return before / total;
+}
+
+/*
+ * Walls whose triangles own their corners and plane normals.
+ */
+function flatWalls(rings: IRing[]): IAutoMovieMesh {
+  const target: IAutoMovieMeshTarget =
+    AutoMovieEngineGeometry.emptyMeshTarget();
+  for (const span of rings[0]!.plan.rings)
+    for (let leg: number = 0; leg + 1 < rings.length; ++leg) {
+      const near: IRing = rings[leg]!;
+      const far: IRing = rings[leg + 1]!;
+      let nearAround: number = 0;
+      let farAround: number = 0;
+      for (let step: number = 0; step < span.count; ++step) {
+        const head: number = span.start + step;
+        const tail: number = span.start + ((step + 1) % span.count);
+        const nearLength: number = ringGap(near, head, tail);
+        const farLength: number = ringGap(far, head, tail);
+        const corners: ReadonlyArray<
+          readonly [IAutoMovieVector3, number, number]
+        > = [
+          [far.points[head]!, farAround, far.along],
+          [near.points[head]!, nearAround, near.along],
+          [near.points[tail]!, nearAround + nearLength, near.along],
+          [far.points[tail]!, farAround + farLength, far.along],
+        ];
+        AutoMovieEngineGeometry.pushFlatTriangle(target, [
+          corners[0]!,
+          corners[1]!,
+          corners[2]!,
+        ]);
+        AutoMovieEngineGeometry.pushFlatTriangle(target, [
+          corners[0]!,
+          corners[2]!,
+          corners[3]!,
+        ]);
+        nearAround += nearLength;
+        farAround += farLength;
+      }
+    }
+  return { ...target, skin: null };
+}
+
+/*
+ * Walls sharing each ring point, with a repeated seam point per ring and loop.
+ */
+function smoothWalls(rings: IRing[]): IAutoMovieMesh {
+  const positions: number[] = [];
+  const uvs: number[] = [];
+  const indices: number[] = [];
+  const groups: number[][] = [];
+  for (const span of rings[0]!.plan.rings as IAutoMovieRegionRing[]) {
+    const first: number = positions.length / 3;
+    const width: number = span.count + 1;
+    rings.forEach((ring: IRing): void => {
+      let around: number = 0;
+      for (let step: number = 0; step <= span.count; ++step) {
+        const index: number = span.start + (step % span.count);
+        const p: IAutoMovieVector3 = ring.points[index]!;
+        positions.push(p.x, p.y, p.z);
+        uvs.push(around, ring.along);
+        if (step < span.count)
+          around += ringGap(
+            ring,
+            index,
+            span.start + ((step + 1) % span.count),
+          );
+      }
+      const row: number = positions.length / 3 - width;
+      groups.push([row, row + span.count]);
+    });
+    for (let leg: number = 0; leg + 1 < rings.length; ++leg)
+      for (let step: number = 0; step < span.count; ++step) {
+        const nearHead: number = first + leg * width + step;
+        const farHead: number = nearHead + width;
+        indices.push(
+          farHead,
+          nearHead,
+          nearHead + 1,
+          farHead,
+          nearHead + 1,
+          farHead + 1,
+        );
+      }
+  }
+  return AutoMovieEngineGeometry.meshOf(positions, indices, uvs, groups);
+}
+
+/*
+ * Distance between two points of a ring in its section plane.
+ */
+function ringGap(ring: IRing, a: number, b: number): number {
+  return Math.hypot(
+    ring.plan.points[b]!.x - ring.plan.points[a]!.x,
+    ring.plan.points[b]!.y - ring.plan.points[a]!.y,
+  );
+}
+
+/*
+ * One ring of the mesh: its plane, its distance along the spine, and its
+ * canonical layout in the plane and in space.
+ */
+interface IRing {
+  frame: IAutoMovieSweepFrame;
+  along: number;
+  winding: number[];
+  plan: Omit<IAutoMovieRegionTriangulation, "triangles">;
+  points: IAutoMovieVector3[];
+}
+
+interface IPoseSweepMotionResult {
+  rotation: IAutoMovieQuaternion;
+  apply: (point: IAutoMovieVector3) => IAutoMovieVector3;
+}
+
+/*
+ * Decimal places domain parameters are rounded to when they name a shared
+ * vertex.
+ */
+const KEY_DIGITS: number = 9;
+
+/*
+ * Fit residual above which the rest cage is refused, relative to the cage's
+ * extent.
+ */
+const FIT_LIMIT: number = 1e-6;
+
+/*
+ * One fixed-footprint differential probe; writers own only precompiled sampling
+ * terms.
+ */
+interface IProbe {
+  points: Array<(out: Float64Array, at: number) => void>;
+  span: number;
+}
+
+interface IRigSweepBindBones {
+  points: number[];
+  stations: number[][];
 }

@@ -3,7 +3,7 @@ import type {
   IAutoMovieSkeletonPoseResolution,
 } from "@automovie/interface";
 
-import { readHumanBeneath } from "../../authoring/internal/readHumanBeneath";
+import { prepareHumanBeneath } from "../../authoring/internal/prepareHumanBeneath";
 import { assembleHumanPosture } from "../../posture/internal/assembleHumanPosture";
 
 /*
@@ -14,6 +14,7 @@ export function placeHumanBeneath(
   seconds: number,
 ): IAutoMovieSkeletonPoseResolution.IReading {
   return context.body.poseResolution.read(
-    assembleHumanPosture(context.body, readHumanBeneath(context, seconds)).pose,
+    assembleHumanPosture(context.body, prepareHumanBeneath(context)(seconds))
+      .pose,
   );
 }

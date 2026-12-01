@@ -8,7 +8,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
-import { readHumanBeneath } from "../../authoring/internal/readHumanBeneath";
+import { prepareHumanBeneath } from "../../authoring/internal/prepareHumanBeneath";
 import { assembleHumanPosture } from "../../posture/internal/assembleHumanPosture";
 import type { IHumanBeneathLimbKey } from "./IHumanBeneathLimbKey";
 import type { IHumanBeneathLimbKeys } from "./IHumanBeneathLimbKeys";
@@ -26,7 +26,7 @@ export function fitHumanBeneathKey(
 ): IHumanLimbKey {
   const pose: IAutoMoviePose = assembleHumanPosture(
     context.body,
-    readHumanBeneath(context, key.time),
+    prepareHumanBeneath(context)(key.time),
   ).pose;
   const bones: IAutoMovieSkeletonPoseResolution.IReading =
     context.body.poseResolution.read(pose);

@@ -49,10 +49,11 @@ import {
   IAutoMovieBuiltElement,
   AutoMovieWetGrade,
 } from "@automovie/interface";
+
 import { AutoMovieEngineProp } from "../film/AutoMovieEngineProp";
+import { AutoMovieEngineSweep } from "../geometry/AutoMovieEngineSweep";
 import { AutoMovieEngineServiceEpsilon } from "./AutoMovieEngineServiceEpsilon";
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
-import { meshSweepSweep } from "../geometry/sweep/internal/meshSweepSweep";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import { wastePortsOf, WASTE_MEDIUM } from "./internal/wastePortsOf";
 import { requireSystem } from "./internal/requireSystem";
@@ -829,9 +830,12 @@ export namespace AutoMovieEngineService {
             name: null,
             geometry: {
               type: "mesh",
-              mesh: meshSweepSweep({
+              mesh: AutoMovieEngineSweep.meshSweep({
                 sweep: {
-                  spine: { points: segment.route, normal: across(segment.route) },
+                  spine: {
+                    points: segment.route,
+                    normal: across(segment.route),
+                  },
                   stations: [
                     {
                       at: 0,

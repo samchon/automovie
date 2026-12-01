@@ -10,9 +10,8 @@ import type {
   IAutoMovieJointPose,
   IAutoMovieKeyframe,
 } from "@automovie/interface";
-import {
-  bodyRegionBonesKinematics,
-} from "../../perform/internal/bodyRegionBonesKinematics";
+
+import { AutoMovieEngineKinematics } from "../../kinematics/AutoMovieEngineKinematics";
 import { AutoMovieEngineText } from "../../text/AutoMovieEngineText";
 import type { IAutoMovieMaskedChannels } from "./IAutoMovieMaskedChannels";
 import type { IMaskedKeyframe } from "./IMaskedKeyframe";
@@ -22,7 +21,9 @@ export function maskMotionToRegion(
   region: AutoMovieBodyRegion,
   keepRoot: boolean,
 ): IAutoMovieMaskedChannels & { motion: IAutoMovieMotion } {
-  const bones: AutoMovieHumanoidBone[] = [...bodyRegionBonesKinematics(region)];
+  const bones: AutoMovieHumanoidBone[] = [
+    ...AutoMovieEngineKinematics.bodyRegionBones(region),
+  ];
   // Expression is FACE content: joints are made disjoint by the bone filter
   // below, but a synthesizer authoring an expression on a non-face clip (a
   // grimace on a fullBody stagger) used to ride through and overlap an emote

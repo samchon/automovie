@@ -7,9 +7,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import {
-  twoBoneChainArticulationKinematicsChains,
-} from "../../kinematics/internal/twoBoneChainArticulationKinematicsChains";
+import { AutoMovieEngineKinematicsChains } from "../../kinematics/AutoMovieEngineKinematicsChains";
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import { AutoMovieEnginePhysics } from "../AutoMovieEnginePhysics";
@@ -125,7 +123,7 @@ export function seedPhysicalChainTarget(
     ? { ...input.targets[tip]!.rotation }
     : undefined;
   const solution: IAutoMovieTwoBoneArticulation | null =
-    twoBoneChainArticulationKinematicsChains.run({
+    AutoMovieEngineKinematicsChains.twoBoneChainArticulation({
       upper: { worldPosition: point(first), worldRotation: originalUpper },
       lower: { worldPosition: point(middle), worldRotation: originalLower },
       end: tipPoint,

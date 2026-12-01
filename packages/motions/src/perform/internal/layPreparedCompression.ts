@@ -34,7 +34,7 @@ export function layPreparedCompression(
               AutoMovieEngineVector3.subtract(
                 AutoMovieEngineRigidTransform.localPoint(
                   placePreparedBone(props.body, posture, track.bone),
-                  props.inputs[track.input]!.transform.position,
+                  props.inputs[track.source!]!.transform.position,
                 ),
                 track.point,
               ),
@@ -44,6 +44,5 @@ export function layPreparedCompression(
         );
   const beneath: number = posture.compression ?? 0;
   posture.compression =
-    beneath +
-    (pressed - beneath) * readPreparedWeight(track, props.seconds);
+    beneath + (pressed - beneath) * readPreparedWeight(track, props.seconds);
 }

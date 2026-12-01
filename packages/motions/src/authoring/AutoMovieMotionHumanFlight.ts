@@ -1,4 +1,7 @@
-import { AutoMovieEngineGravity, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineGravity,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type { AutoMovieEngineMotionKeyCurve } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanActionContext,
@@ -18,7 +21,7 @@ import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal"
 import { humanPostureHeading } from "../posture/internal/humanPostureHeading";
 import { AutoMovieMotionHumanFrame } from "./AutoMovieMotionHumanFrame";
 import { pendingAuthoringMember } from "./internal/pendingAuthoringMember";
-import { readHumanBeneath } from "./internal/readHumanBeneath";
+import { prepareHumanBeneath } from "./internal/prepareHumanBeneath";
 
 /**
  * Moves the body through the air under gravity alone: a jump's rise and
@@ -75,7 +78,8 @@ export namespace AutoMovieMotionHumanFlight {
         kind: "parameter",
         axis: "apex",
         value: props.apex ?? null,
-        reason: "a flight between two points is fixed by its apex or by its time, and exactly one must be given",
+        reason:
+          "a flight between two points is fixed by its apex or by its time, and exactly one must be given",
         fix: "give either apex or seconds",
       });
     const from: IAutoMovieVector3 = AutoMovieMotionHumanFrame.at(context, {
@@ -176,10 +180,12 @@ export namespace AutoMovieMotionHumanFlight {
     // The root at take-off and the take-off velocity, fixed once from the
     // body beneath: the velocity as given, or the projectile's from the root
     // there to where that body holds it at the arc's end.
-    const origin: IAutoMovieVector3 = readHumanBeneath(context, from).root;
+    const beneath: (seconds: number) => IAutoMovieMotionHumanPosture =
+      prepareHumanBeneath(context);
+    const origin: IAutoMovieVector3 = beneath(from).root;
     const v: IAutoMovieVector3 = props.velocity ?? projected();
     function projected(): IAutoMovieVector3 {
-      const end: IAutoMovieVector3 = readHumanBeneath(context, to).root;
+      const end: IAutoMovieVector3 = beneath(to).root;
       const span: number = to - from;
       return {
         x: (end.x - origin.x) / span,
@@ -205,8 +211,7 @@ export namespace AutoMovieMotionHumanFlight {
       const flying: IAutoMovieVector3 = AutoMovieMotionHumanFrame.at(context, {
         target: props.takeoff ?? { type: "root" },
         seconds: from,
-        before: (seconds: number): IAutoMovieMotionHumanPosture =>
-          readHumanBeneath(context, seconds),
+        before: beneath,
       }).position;
       const height: number = AutoMovieMotionHumanFrame.at(context, {
         target: props.land,
@@ -246,23 +251,31 @@ export namespace AutoMovieMotionHumanFlight {
           from,
           to,
           position: times.map(
-            (time: number, i: number): AutoMovieEngineMotionKeyCurve.IVectorKey => ({
+            (
+              time: number,
+              i: number,
+            ): AutoMovieEngineMotionKeyCurve.IVectorKey => ({
               type: kinds[i]!,
               time,
               value: flown(time).position,
             }),
           ),
           rotation: times.map(
-            (time: number, i: number): AutoMovieEngineMotionKeyCurve.IRotationKey => ({
+            (
+              time: number,
+              i: number,
+            ): AutoMovieEngineMotionKeyCurve.IRotationKey => ({
               type: kinds[i]!,
               time,
-              value: humanPostureHeading(readHumanBeneath(context, time)),
+              value: humanPostureHeading(beneath(time)),
             }),
           ),
         }),
       ],
       events:
-        props.land === undefined ? [] : [{ name: "land", share: to / duration }],
+        props.land === undefined
+          ? []
+          : [{ name: "land", share: to / duration }],
       flights: props.momentum === undefined ? 0 : 1,
     });
   }
@@ -299,10 +312,10 @@ export namespace AutoMovieMotionHumanFlight {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanFlight.IBed,
   ): IAutoMovieMotionHumanFlight.IBounced {
-    return pendingAuthoringMember(
-      "AutoMovieMotionHumanFlight.bounced",
-      [context, props],
-    );
+    return pendingAuthoringMember("AutoMovieMotionHumanFlight.bounced", [
+      context,
+      props,
+    ]);
   }
 
   /**
@@ -338,10 +351,10 @@ export namespace AutoMovieMotionHumanFlight {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanFlight.IBounce<Instant>,
   ): IAutoMovieMotionHumanPreparedPart {
-    return pendingAuthoringMember(
-      "AutoMovieMotionHumanFlight.bounce",
-      [context, props],
-    );
+    return pendingAuthoringMember("AutoMovieMotionHumanFlight.bounce", [
+      context,
+      props,
+    ]);
   }
 
   /**
@@ -373,10 +386,10 @@ export namespace AutoMovieMotionHumanFlight {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanFlight.IPendulum,
   ): IAutoMovieMotionHumanFlight.ISwung {
-    return pendingAuthoringMember(
-      "AutoMovieMotionHumanFlight.swung",
-      [context, props],
-    );
+    return pendingAuthoringMember("AutoMovieMotionHumanFlight.swung", [
+      context,
+      props,
+    ]);
   }
 
   /**
@@ -412,10 +425,10 @@ export namespace AutoMovieMotionHumanFlight {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanFlight.ISwing<Instant>,
   ): IAutoMovieMotionHumanPreparedPart {
-    return pendingAuthoringMember(
-      "AutoMovieMotionHumanFlight.swing",
-      [context, props],
-    );
+    return pendingAuthoringMember("AutoMovieMotionHumanFlight.swing", [
+      context,
+      props,
+    ]);
   }
 
   /**
@@ -455,10 +468,10 @@ export namespace AutoMovieMotionHumanFlight {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanFlight.IArrest<Instant>,
   ): IAutoMovieMotionHumanPreparedPart {
-    return pendingAuthoringMember(
-      "AutoMovieMotionHumanFlight.arrest",
-      [context, props],
-    );
+    return pendingAuthoringMember("AutoMovieMotionHumanFlight.arrest", [
+      context,
+      props,
+    ]);
   }
 
   /**
@@ -495,10 +508,10 @@ export namespace AutoMovieMotionHumanFlight {
     props: IAutoMovieMotionHumanFlight.ITakeoff<Instant>,
   ): IAutoMovieMotionHumanPreparedPart {
     // Calls AutoMovieEngineMotionAirborneTakeoff.solve and AutoMovieEngineMotionKeyChannels.prepare.
-    return pendingAuthoringMember(
-      "AutoMovieMotionHumanFlight.takeoff",
-      [context, props],
-    );
+    return pendingAuthoringMember("AutoMovieMotionHumanFlight.takeoff", [
+      context,
+      props,
+    ]);
   }
 
   /**
@@ -531,10 +544,10 @@ export namespace AutoMovieMotionHumanFlight {
     props: IAutoMovieMotionHumanFlight.ILand<Instant>,
   ): IAutoMovieMotionHumanPreparedPart {
     // Calls AutoMovieEngineMotionOscillator and AutoMovieEngineMotionKeyChannels.prepare.
-    return pendingAuthoringMember(
-      "AutoMovieMotionHumanFlight.land",
-      [context, props],
-    );
+    return pendingAuthoringMember("AutoMovieMotionHumanFlight.land", [
+      context,
+      props,
+    ]);
   }
 
   /**
@@ -574,10 +587,10 @@ export namespace AutoMovieMotionHumanFlight {
     props: IAutoMovieMotionHumanFlight.IRotate<Instant>,
   ): IAutoMovieMotionHumanPreparedPart {
     // Calls AutoMovieEngineMotionAirborneTakeoff.solve and AutoMovieEngineMotionAirborneRotation.integrate.
-    return pendingAuthoringMember(
-      "AutoMovieMotionHumanFlight.rotate",
-      [context, props],
-    );
+    return pendingAuthoringMember("AutoMovieMotionHumanFlight.rotate", [
+      context,
+      props,
+    ]);
   }
 
   /**
@@ -599,10 +612,10 @@ export namespace AutoMovieMotionHumanFlight {
     props: IAutoMovieMotionHumanFlight.IMeasureRotate,
   ): IAutoMovieMotionHumanFlight.IRotateMeasure {
     // Calls AutoMovieEngineMotionAirborneTakeoff.solve.
-    return pendingAuthoringMember(
-      "AutoMovieMotionHumanFlight.measureRotate",
-      [context, props],
-    );
+    return pendingAuthoringMember("AutoMovieMotionHumanFlight.measureRotate", [
+      context,
+      props,
+    ]);
   }
 
   /**
@@ -640,10 +653,10 @@ export namespace AutoMovieMotionHumanFlight {
     props: IAutoMovieMotionHumanFlight.IFall<Instant>,
   ): IAutoMovieMotionHumanPreparedPart {
     // Calls AutoMovieEngineMotionBallistic.dragCoast.
-    return pendingAuthoringMember(
-      "AutoMovieMotionHumanFlight.fall",
-      [context, props],
-    );
+    return pendingAuthoringMember("AutoMovieMotionHumanFlight.fall", [
+      context,
+      props,
+    ]);
   }
 
   /**
@@ -665,10 +678,10 @@ export namespace AutoMovieMotionHumanFlight {
     props: IAutoMovieMotionHumanFlight.IMeasureFall,
   ): IAutoMovieMotionHumanFlight.IFallMeasure {
     // Calls AutoMovieEngineMotionBallistic.dragCoast.
-    return pendingAuthoringMember(
-      "AutoMovieMotionHumanFlight.measureFall",
-      [context, props],
-    );
+    return pendingAuthoringMember("AutoMovieMotionHumanFlight.measureFall", [
+      context,
+      props,
+    ]);
   }
 
   /**
@@ -689,10 +702,10 @@ export namespace AutoMovieMotionHumanFlight {
     props: IAutoMovieMotionHumanFlight.IMeasureTether,
   ): IAutoMovieMotionHumanFlight.ITetherMeasure {
     // Calls AutoMovieEngineMotionOscillator.peak.
-    return pendingAuthoringMember(
-      "AutoMovieMotionHumanFlight.measureTether",
-      [context, props],
-    );
+    return pendingAuthoringMember("AutoMovieMotionHumanFlight.measureTether", [
+      context,
+      props,
+    ]);
   }
 
   /**

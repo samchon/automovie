@@ -14,11 +14,9 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieEngineHingedArmSwivel } from "../../kinematics/AutoMovieEngineHingedArmSwivel";
+import { AutoMovieEngineKinematicsJointRotation } from "../../kinematics/AutoMovieEngineKinematicsJointRotation";
 import { AutoMovieEngineSwivelArcs } from "../../kinematics/AutoMovieEngineSwivelArcs";
 import { AutoMovieEngineSwivelJointReadings } from "../../kinematics/AutoMovieEngineSwivelJointReadings";
-import {
-  decomposeJointRotationOnBasisKinematicsJointRotation,
-} from "../../kinematics/internal/decomposeJointRotationOnBasisKinematicsJointRotation";
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import { AutoMovieEngineRomTolerance } from "../../rom/AutoMovieEngineRomTolerance";
@@ -192,7 +190,7 @@ export function fitHingedClosedRoots(
     );
     if (scored === null || scored.overshoot !== 0) return;
     const read: IAutoMovieResolvedJointAngles =
-      decomposeJointRotationOnBasisKinematicsJointRotation.run(
+      AutoMovieEngineKinematicsJointRotation.decomposeJointRotationOnBasis(
         local(scored.above, at.lower),
         basis,
         frame,

@@ -9,10 +9,8 @@ import type {
   IAutoMovieResolvedBone,
 } from "@automovie/interface";
 
+import { AutoMovieEngineKinematics } from "../kinematics/AutoMovieEngineKinematics";
 import { AutoMovieEngineMatrix4 } from "../math/AutoMovieEngineMatrix4";
-import {
-  resolvePoseKinematics,
-} from "../kinematics/internal/resolvePoseKinematics";
 import { AutoMovieEngineGeometry } from "../geometry/AutoMovieEngineGeometry";
 
 /** Reads the motion repertoire and rest-frame geometry of an admitted model. */
@@ -78,7 +76,7 @@ export namespace AutoMovieEngineModel {
               part.transform.scale,
             );
       if (part.attachedBone !== null && model.skeleton !== null)
-        bones ??= resolvePoseKinematics(
+        bones ??= AutoMovieEngineKinematics.resolvePose(
           { skeleton: model.skeleton.id, root: null, joints: [] },
           model.skeleton,
         );

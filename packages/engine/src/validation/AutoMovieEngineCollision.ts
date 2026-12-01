@@ -19,11 +19,9 @@ import type {
   IAutoMovieContactReceipt,
 } from "@automovie/interface";
 
+import { AutoMovieEngineKinematics } from "../kinematics/AutoMovieEngineKinematics";
 import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
 import { AutoMovieEngineViolationCollector } from "./AutoMovieEngineViolationCollector";
-import {
-  indexSkeletonTopologyKinematics,
-} from "../kinematics/internal/indexSkeletonTopologyKinematics";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import { AutoMovieEngineMotionSampling } from "../motion/AutoMovieEngineMotionSampling";
 import { AutoMovieEngineText } from "../text/AutoMovieEngineText";
@@ -96,12 +94,10 @@ export namespace AutoMovieEngineCollision {
     // crashes outright, #1056), and `NaN < minimum` is false, so an unguarded
     // run would drop the overlap in silence. These are structural errors, not
     // physics warnings: return before sampling.
-    const topologyA: IAutoMovieSkeletonTopology = indexSkeletonTopologyKinematics(
-      props.a.skeleton,
-    );
-    const topologyB: IAutoMovieSkeletonTopology = indexSkeletonTopologyKinematics(
-      props.b.skeleton,
-    );
+    const topologyA: IAutoMovieSkeletonTopology =
+      AutoMovieEngineKinematics.indexSkeletonTopology(props.a.skeleton);
+    const topologyB: IAutoMovieSkeletonTopology =
+      AutoMovieEngineKinematics.indexSkeletonTopology(props.b.skeleton);
     const capsulesValid: boolean = [
       validateActorCapsules(props.a, `${path}.a`, topologyA, collector),
       validateActorCapsules(props.b, `${path}.b`, topologyB, collector),

@@ -9,18 +9,11 @@ import type {
   IAutoMovieSkeletonPoseResolution,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import {
-  jointToQuaternionOnBasisKinematicsJointRotation,
-} from "../../kinematics/internal/jointToQuaternionOnBasisKinematicsJointRotation";
-import {
-  prepareSkeletonPoseResolutionSkeletonPose,
-} from "../../kinematics/internal/prepareSkeletonPoseResolutionSkeletonPose";
-import {
-  skeletonJointAxesKinematics,
-} from "../../kinematics/internal/skeletonJointAxesKinematics";
-import {
-  twoBoneChainArticulationKinematicsChains,
-} from "../../kinematics/internal/twoBoneChainArticulationKinematicsChains";
+
+import { AutoMovieEngineKinematics } from "../../kinematics/AutoMovieEngineKinematics";
+import { AutoMovieEngineKinematicsChains } from "../../kinematics/AutoMovieEngineKinematicsChains";
+import { AutoMovieEngineKinematicsJointRotation } from "../../kinematics/AutoMovieEngineKinematicsJointRotation";
+import { AutoMovieEngineSkeletonPose } from "../../kinematics/AutoMovieEngineSkeletonPose";
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { prepareChainFitRig } from "./prepareChainFitRig";
 import { resolveBoneMap } from "./resolveBoneMap";
@@ -68,7 +61,10 @@ export function prepareChainFit(
     jointAxes:
       fixed?.props.jointAxes ??
       poseResolution?.jointAxes ??
-      skeletonJointAxesKinematics(source.skeleton, source.jointAxes),
+      AutoMovieEngineKinematics.skeletonJointAxes(
+        source.skeleton,
+        source.jointAxes,
+      ),
   };
   // A caller that holds the rig's chain constants and the pose's frame of
   // the chain root's parent places the chain itself (`placeChainPlant`);
@@ -82,7 +78,8 @@ export function prepareChainFit(
   let reading: prepareChainFit.IReading | undefined;
   let referenceLower: IAutoMovieResolvedBone | undefined;
   let articulation:
-    | twoBoneChainArticulationKinematicsChains.IPrepared | null
+    | AutoMovieEngineKinematicsChains.ITwoBonePrepared
+    | null
     | undefined;
   let authoredContinuity: number | undefined;
   let retainedJoints: readonly IAutoMovieJointPose[] | undefined;
@@ -98,7 +95,7 @@ export function prepareChainFit(
         if (sourceAdmitted || reading !== undefined) return;
         if (
           poseResolution === undefined ||
-          !prepareSkeletonPoseResolutionSkeletonPose.admitSource(
+          !AutoMovieEngineSkeletonPose.admitPreparedSkeletonPoseSource(
             poseResolution,
             props.pose,
           )
@@ -108,16 +105,18 @@ export function prepareChainFit(
       }),
     articulation:
       fixed?.articulation ??
-      ((): twoBoneChainArticulationKinematicsChains.IPrepared | null => {
+      ((): AutoMovieEngineKinematicsChains.ITwoBonePrepared | null => {
         if (articulation === undefined)
           articulation =
             prepared === null
               ? null
-              : twoBoneChainArticulationKinematicsChains.prepare({
-                  upper: prepared.upper,
-                  lower: prepared.lower,
-                  end: prepared.end,
-                });
+              : AutoMovieEngineKinematicsChains.prepareTwoBoneChainArticulation(
+                  {
+                    upper: prepared.upper,
+                    lower: prepared.lower,
+                    end: prepared.end,
+                  },
+                );
         return articulation;
       }),
     pose:
@@ -144,7 +143,7 @@ export function prepareChainFit(
       let reference: IAutoMovieQuaternion | undefined = prior.get(bone);
       if (reference === undefined) {
         reference = AutoMovieEngineQuaternion.normalize(
-          jointToQuaternionOnBasisKinematicsJointRotation.run(
+          AutoMovieEngineKinematicsJointRotation.jointToQuaternionOnBasis(
             workspace.read().referenceAngles.get(bone) ?? {
               bone,
               flexion: null,
@@ -170,7 +169,7 @@ export function prepareChainFit(
       function distance(bone: AutoMovieHumanoidBone): number {
         return workspace.continuity(
           bone,
-          jointToQuaternionOnBasisKinematicsJointRotation.run(
+          AutoMovieEngineKinematicsJointRotation.jointToQuaternionOnBasis(
             angles.get(bone) ?? {
               bone,
               flexion: null,
@@ -201,8 +200,7 @@ export function prepareChainFit(
         AutoMovieHumanoidBone,
         IAutoMovieJointPose
       > = known?.authoredAngles ?? indexJoints(props.pose.joints);
-      const referencePose: IAutoMoviePose =
-        props.referencePose ?? props.pose;
+      const referencePose: IAutoMoviePose = props.referencePose ?? props.pose;
       reading = {
         authored:
           known?.authored ?? bones!.get(props.chain.effector)!.worldPosition,
@@ -323,7 +321,7 @@ export namespace prepareChainFit {
      * Fixed source triangle geometry, read only at the first original analytic
      * solve; each target owns its own reach geometry.
      */
-    articulation(): twoBoneChainArticulationKinematicsChains.IPrepared | null;
+    articulation(): AutoMovieEngineKinematicsChains.ITwoBonePrepared | null;
 
     /*
      * Fresh pose and joint array with the fixed source's ordered non-bend

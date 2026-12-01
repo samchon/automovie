@@ -1,9 +1,7 @@
 import type { IAutoMovieSwivelArcs } from "@automovie/interface";
 
 import type { AutoMovieEngineDistalTwistSwivelRange } from "../AutoMovieEngineDistalTwistSwivelRange";
-import {
-  distalEndSwivelNearestKinematics,
-} from "./distalEndSwivelNearestKinematics";
+import { AutoMovieEngineKinematics } from "../AutoMovieEngineKinematics";
 
 /*
  * The arc of swivels around a given one over which a chain whose mid segment
@@ -61,7 +59,8 @@ export function distalEndSwivelAdmitted(
   // the admitted one nearest it within the resolution.
   let around: number = swivel;
   if (!admitted(swivel)) {
-    const nearest: number | null = distalEndSwivelNearestKinematics(arcs, range, swivel);
+    const nearest: number | null =
+      AutoMovieEngineKinematics.distalEndSwivelNearest(arcs, range, swivel);
     if (nearest === null || !admitted(nearest)) return null;
     const turn: number = nearest - swivel;
     const offset: number = turn - 360 * Math.round(turn / 360);

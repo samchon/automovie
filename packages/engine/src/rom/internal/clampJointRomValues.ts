@@ -9,16 +9,9 @@ import type {
   IAutoMovieSwingTwistRange,
 } from "@automovie/interface";
 
+import { AutoMovieEngineKinematics } from "../../kinematics/AutoMovieEngineKinematics";
 import { AutoMovieEngineSwingTwistRange } from "../../kinematics/AutoMovieEngineSwingTwistRange";
-import {
-  decomposeJointRotationKinematics,
-} from "../../kinematics/internal/decomposeJointRotationKinematics";
-import {
-  jointToQuaternionKinematics,
-} from "../../kinematics/internal/jointToQuaternionKinematics";
 import { AutoMovieEngineJointRomScan } from "./AutoMovieEngineJointRomScan";
-import { abductionRangeKinematics } from "./abductionRangeKinematics";
-import { swingConeBlendKinematics } from "./swingConeBlendKinematics";
 
 /*
  * Project one joint, given as its bone and its three clinical angles, into its
@@ -63,7 +56,7 @@ export function clampJointRomValues(
       twist,
       input,
     );
-    const q: IAutoMovieQuaternion = jointToQuaternionKinematics(
+    const q: IAutoMovieQuaternion = AutoMovieEngineKinematics.jointToQuaternion(
       sanitized,
       range.axes,
       range.frame,
@@ -80,12 +73,13 @@ export function clampJointRomValues(
       return sanitized;
     const projected: IAutoMovieQuaternion =
       AutoMovieEngineSwingTwistRange.project(q, constraint, range, reading);
-    const read: IAutoMovieResolvedJointAngles = decomposeJointRotationKinematics(
-      projected,
-      range.axes,
-      range.frame,
-      { bone, constraint },
-    );
+    const read: IAutoMovieResolvedJointAngles =
+      AutoMovieEngineKinematics.decomposeJointRotation(
+        projected,
+        range.axes,
+        range.frame,
+        { bone, constraint },
+      );
     return {
       bone,
       flexion: read.flexion,
@@ -95,7 +89,10 @@ export function clampJointRomValues(
   }
   const f: number | null = clampAxis(flexion, constraint.flexion);
   // A hip's abduction ceiling rises with its flexion (`abductionRange`).
-  const a: number | null = clampAxis(abduction, abductionRangeKinematics(constraint, f));
+  const a: number | null = clampAxis(
+    abduction,
+    AutoMovieEngineKinematics.abductionRange(constraint, f),
+  );
   const t: number | null = clampAxis(twist, constraint.twist);
   // Ball-joint swing cone: pull a corner pose back onto the cone. The cone is a
   // COUPLING between the two axes, not a per-axis check, so a resting (`null`)
@@ -112,7 +109,7 @@ export function clampJointRomValues(
     const anchorF: number = f === null ? 0 : nearestNeutral(constraint.flexion);
     const anchorA: number =
       a === null ? 0 : nearestNeutral(constraint.abduction);
-    const blend: number = swingConeBlendKinematics(
+    const blend: number = AutoMovieEngineKinematics.swingConeBlend(
       fv,
       av,
       anchorF,

@@ -14,9 +14,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieEngineHumanoidJointAxes } from "../kinematics/AutoMovieEngineHumanoidJointAxes";
-import {
-  resolvePoseKinematics,
-} from "../kinematics/internal/resolvePoseKinematics";
+import { AutoMovieEngineKinematics } from "../kinematics/AutoMovieEngineKinematics";
 import { AutoMovieEngineTransform } from "../math/AutoMovieEngineTransform";
 import { AutoMovieEngineMotionSampling } from "../motion/AutoMovieEngineMotionSampling";
 import { AutoMovieEngineBeat } from "../film/AutoMovieEngineBeat";
@@ -85,14 +83,15 @@ function resolveSelector(
     throw new Error(
       `Actor "${selector.actor}" has no skeleton, so bone "${selector.bone}" cannot resolve.`,
     );
-  const [bone]: IAutoMovieResolvedBone[] = resolvePoseKinematics(
-    spatial.pose,
-    actor.model.skeleton,
-    AutoMovieEngineHumanoidJointAxes,
-    undefined,
-    undefined,
-    [selector.bone],
-  );
+  const [bone]: IAutoMovieResolvedBone[] =
+    AutoMovieEngineKinematics.resolvePose(
+      spatial.pose,
+      actor.model.skeleton,
+      AutoMovieEngineHumanoidJointAxes,
+      undefined,
+      undefined,
+      [selector.bone],
+    );
   if (bone === undefined)
     throw new Error(
       `Actor "${selector.actor}" has no resolved bone "${selector.bone}". Correct the selector or rig.`,

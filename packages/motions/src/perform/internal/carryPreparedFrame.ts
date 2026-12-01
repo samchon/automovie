@@ -9,13 +9,13 @@ import type {
  */
 export function carryPreparedFrame(
   props: IAutoMovieMotionHumanEvaluator.ISample,
-  input: string | undefined,
+  source: number | undefined,
   frame: IAutoMovieRigidTransform,
 ): IAutoMovieRigidTransform {
-  return input === undefined
+  return source === undefined
     ? frame
     : AutoMovieEngineRigidTransform.compose(
-        props.inputs[input]!.transform,
+        props.inputs[source]!.transform,
         frame,
       );
 }

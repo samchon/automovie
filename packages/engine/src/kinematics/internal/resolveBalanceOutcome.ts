@@ -6,9 +6,7 @@ import type {
 import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import { AutoMovieEngineGravity } from "../../physics/AutoMovieEngineGravity";
-import {
-  resolveAutoMovieCenterOfMassKinematics,
-} from "./resolveAutoMovieCenterOfMassKinematics";
+import { AutoMovieEngineKinematics } from "../AutoMovieEngineKinematics";
 
 /*
  * What an impulse does to a standing body's balance (#3429): it absorbs it
@@ -71,7 +69,11 @@ export function resolveBalanceOutcome(
   if (props.support.length === 0)
     throw new Error("The balance outcome needs a support point");
   const gravity: number = props.gravity ?? AutoMovieEngineGravity.STANDARD;
-  const w0: number = resolveAutoMovieCenterOfMassKinematics.frequency(length, gravity);
+  const w0: number =
+    AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassFrequency(
+      length,
+      gravity,
+    );
   const velocity: IAutoMovieVector3 = AutoMovieEngineVector3.add(
     props.velocity,
     AutoMovieEngineVector3.scale(props.impulse, 1 / mass),
@@ -81,7 +83,7 @@ export function resolveBalanceOutcome(
     props.impulse,
   );
   const extrapolated: IAutoMovieVector3 =
-    resolveAutoMovieCenterOfMassKinematics.extrapolate(
+    AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassExtrapolate(
       props.centre,
       velocity,
       length,
@@ -114,12 +116,13 @@ export function resolveBalanceOutcome(
   const first: number = props.first ?? step;
 
   // The bounds along the push: leaving the base, and leaving every capture.
-  const before: IAutoMovieVector3 = resolveAutoMovieCenterOfMassKinematics.extrapolate(
-    props.centre,
-    props.velocity,
-    length,
-    gravity,
-  );
+  const before: IAutoMovieVector3 =
+    AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassExtrapolate(
+      props.centre,
+      props.velocity,
+      length,
+      gravity,
+    );
   const lead: number = AutoMovieEngineVector3.dot(
     AutoMovieEngineVector3.horizontal(
       AutoMovieEngineVector3.subtract(before, props.centre),
@@ -149,7 +152,12 @@ export function resolveBalanceOutcome(
     extrapolated,
     bounds,
   };
-  if (resolveAutoMovieCenterOfMassKinematics.margin(extrapolated, hull) > 0)
+  if (
+    AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassMargin(
+      extrapolated,
+      hull,
+    ) > 0
+  )
     return { ...base, outcome: "absorb", steps: [] };
 
   // Steps along the capture point's lead from the centre, from the base's
@@ -215,7 +223,10 @@ function exit(
   direction: IAutoMovieVector3,
 ): number {
   if (hull.length < 3 || !AutoMovieEngineMath.pointInHull(point, hull))
-    return resolveAutoMovieCenterOfMassKinematics.margin(point, hull);
+    return AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassMargin(
+      point,
+      hull,
+    );
   let best: number = Number.POSITIVE_INFINITY;
   for (let i: number = 0; i < hull.length; i++) {
     const a: IAutoMovieVector3 = hull[i]!;

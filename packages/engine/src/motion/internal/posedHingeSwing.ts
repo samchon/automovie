@@ -8,15 +8,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import {
-  jointToQuaternionKinematics,
-} from "../../kinematics/internal/jointToQuaternionKinematics";
-import {
-  jointToQuaternionOnBasisKinematicsJointRotation,
-} from "../../kinematics/internal/jointToQuaternionOnBasisKinematicsJointRotation";
-import {
-  normalizeJointAxesKinematics,
-} from "../../kinematics/internal/normalizeJointAxesKinematics";
+import { AutoMovieEngineKinematics } from "../../kinematics/AutoMovieEngineKinematics";
+import { AutoMovieEngineKinematicsJointRotation } from "../../kinematics/AutoMovieEngineKinematicsJointRotation";
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 
@@ -59,7 +52,7 @@ export function posedHingeSwing(
   const lowerJoint: IAutoMovieJointPose = posed(props.chain.lower);
   const above: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
     prepared.upper.worldRotation,
-    jointToQuaternionKinematics(
+    AutoMovieEngineKinematics.jointToQuaternion(
       upperJoint,
       props.jointAxes?.[props.chain.upper],
       props.restFrames?.[props.chain.upper],
@@ -79,10 +72,14 @@ export function posedHingeSwing(
    */
   function lowerRotation(flexion: number): IAutoMovieQuaternion {
     const joint: IAutoMovieJointPose = { ...lowerJoint, flexion };
-    composeLower ??= jointToQuaternionOnBasisKinematicsJointRotation.prepare(
-      normalizeJointAxesKinematics(axes, "jointToQuaternion axes"),
-      props.restFrames?.[props.chain.lower],
-    );
+    composeLower ??=
+      AutoMovieEngineKinematicsJointRotation.prepareJointToQuaternionOnBasis(
+        AutoMovieEngineKinematics.normalizeJointAxes(
+          axes,
+          "jointToQuaternion axes",
+        ),
+        props.restFrames?.[props.chain.lower],
+      );
     return composeLower(joint);
   }
   function end(flexion: number): IAutoMovieVector3 {

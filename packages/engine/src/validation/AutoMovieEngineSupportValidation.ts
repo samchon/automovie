@@ -24,9 +24,6 @@ import type {
 
 import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
 import { AutoMovieEngineViolationCollector } from "./AutoMovieEngineViolationCollector";
-import {
-  indexSkeletonTopologyKinematics,
-} from "../kinematics/internal/indexSkeletonTopologyKinematics";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import { AutoMovieEngineMotionSampling } from "../motion/AutoMovieEngineMotionSampling";
 import { AutoMovieEngineGravity } from "../physics/AutoMovieEngineGravity";
@@ -258,9 +255,8 @@ export namespace AutoMovieEngineSupportValidation {
         (bone: IAutoMovieBone): AutoMovieHumanoidBone => bone.bone,
       ),
     );
-    const topology: IAutoMovieSkeletonTopology = indexSkeletonTopologyKinematics(
-      props.skeleton,
-    );
+    const topology: IAutoMovieSkeletonTopology =
+      AutoMovieEngineKinematics.indexSkeletonTopology(props.skeleton);
     const reachableBones: AutoMovieHumanoidBone[] = AutoMovieEngineKinematics.reachableBoneNames(
       props.skeleton,
       topology,
@@ -436,9 +432,8 @@ export namespace AutoMovieEngineSupportValidation {
     const groundAt: (x: number, z: number) => number = AutoMovieEngineSpace.groundFunction(
       props.groundY ?? 0,
     );
-    const topology: IAutoMovieSkeletonTopology = indexSkeletonTopologyKinematics(
-      props.skeleton,
-    );
+    const topology: IAutoMovieSkeletonTopology =
+      AutoMovieEngineKinematics.indexSkeletonTopology(props.skeleton);
 
     // Capsule endpoints are gated up front, exactly like the self-intersection
     // and body-collision validators: a detached or missing endpoint is an error,
@@ -567,9 +562,8 @@ export namespace AutoMovieEngineSupportValidation {
         (bone: IAutoMovieBone): AutoMovieHumanoidBone => bone.bone,
       ),
     );
-    const topology: IAutoMovieSkeletonTopology = indexSkeletonTopologyKinematics(
-      props.skeleton,
-    );
+    const topology: IAutoMovieSkeletonTopology =
+      AutoMovieEngineKinematics.indexSkeletonTopology(props.skeleton);
     const reachableBones: AutoMovieHumanoidBone[] = AutoMovieEngineKinematics.reachableBoneNames(
       props.skeleton,
       topology,
