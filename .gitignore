@@ -7,7 +7,6 @@
 .codex/
 
 node_modules/
-packages/cli/README.md
 packages/motions/media/
 packages/human/media/
 packages/archetypes/media/

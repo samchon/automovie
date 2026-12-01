@@ -12,8 +12,6 @@ Read a production's configuration the way its tool does, so a rename or customiz
 
 Give each command a topic folder with its private code under `internal/`. Keep `AutoMovieCliCommand.readArguments`, its JSDoc and the [CLI reference](../../website/src/content/reference/cli.mdx) in sync. `run` returns 0 or 1, and the executable sets `process.exitCode`.
 
-Edit the root `README.md`; packaging copies it into this package.
-
 ## Verify
 
 Run `pnpm automovie <command>` from the root. Select `test_cli_<case>` cases under [testing](../../.agents/skills/development/testing.md#tests), using `pnpm test --include <names...>` for cases that resolve paths from their source files. For installer changes, verify [scaffold distribution](../../.agents/skills/development/testing.md#scaffold-distribution).
