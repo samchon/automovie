@@ -1304,13 +1304,13 @@ function degrees(
   angles: IAutoMovieMotionHumanPose.Angles,
   variations: IAutoMovieMotionHumanVariation.IUse[],
 ): IAutoMovieMotionHumanJoints.Angles {
-  const read = (angle: IAutoMovieMotionHumanPose.Angle): number => {
+  function read(angle: IAutoMovieMotionHumanPose.Angle): number {
     if (typeof angle === "number") return angle;
     const quantified: IAutoMovieMotionHumanVariation.IQuantified =
       AutoMovieMotionHumanVariation.quantity(context, { range: angle });
     variations.push(quantified.use);
     return quantified.value;
-  };
+  }
   const result: Partial<
     Record<AutoMovieHumanoidBone, readonly [number, number, number]>
   > = {};
@@ -1481,13 +1481,12 @@ function admitRanges(
           curve(t1) - curve.rate(t1 - (t1 - t0) * 1e-9) * third,
           curve(t1),
         ];
-        const within: (q: readonly number[]) => boolean = (
-          q: readonly number[],
-        ): boolean =>
-          q.every(
+        function within(q: readonly number[]): boolean {
+          return q.every(
             (v: number): boolean =>
               v >= range.min - RANGE_TOLERANCE && v <= range.max + RANGE_TOLERANCE,
           );
+        }
         if (within(p)) continue;
         // de Casteljau at the middle.
         const m01: number = (p[0]! + p[1]!) / 2;

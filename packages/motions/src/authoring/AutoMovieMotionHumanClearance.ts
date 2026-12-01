@@ -608,8 +608,8 @@ function restore(
       };
     // The direction that opens the gap fastest: the distance's gradient under
     // a rigid shift of the part, by central differences.
-    const shifted = (axis: IAutoMovieVector3, sign: number): number =>
-      least(
+    function shifted(axis: IAutoMovieVector3, sign: number): number {
+      return least(
         worst!.segments.map(
           (placed: IAutoMovieMotionHumanColliders.IPlaced): IAutoMovieMotionHumanColliders.IPlaced => ({
             ...placed,
@@ -624,6 +624,7 @@ function restore(
         ),
         worst!.against,
       );
+    }
     const gradient: IAutoMovieVector3 = {
       x: shifted(X, 1) - shifted(X, -1),
       y: shifted(Y, 1) - shifted(Y, -1),

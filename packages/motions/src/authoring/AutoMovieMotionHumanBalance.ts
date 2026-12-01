@@ -697,8 +697,9 @@ function forces(
   seconds: number,
   before: (seconds: number) => IAutoMovieMotionHumanPosture,
 ): IApplied[] {
-  const at = (target: IAutoMovieMotionFrameTarget): IAutoMovieVector3 =>
-    AutoMovieMotionHumanFrame.at(context, { target, seconds, before }).position;
+  function at(target: IAutoMovieMotionFrameTarget): IAutoMovieVector3 {
+    return AutoMovieMotionHumanFrame.at(context, { target, seconds, before }).position;
+  }
   if (force.type === "force")
     return [{ force: force.newtons, at: at(force.at) }];
   if (force.type === "weight") {

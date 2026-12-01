@@ -1108,10 +1108,9 @@ export namespace AutoMovieMotionHumanStep {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanStep.IClimb<Instant>,
   ): IAutoMovieMotionHumanAuthoring.IPart {
-    const read = (
-      key: IAutoMovieMotionHumanDefault.Key,
-    ): IAutoMovieMotionHumanDefault.INumbered =>
-      AutoMovieMotionHumanDefaults.number(context, { key });
+    function read(key: IAutoMovieMotionHumanDefault.Key): IAutoMovieMotionHumanDefault.INumbered {
+      return AutoMovieMotionHumanDefaults.number(context, { key });
+    }
     const clearance: IAutoMovieMotionHumanDefault.INumbered =
       read("stairs.clearance");
     const edge: IAutoMovieMotionHumanDefault.INumbered = read("stairs.edge");

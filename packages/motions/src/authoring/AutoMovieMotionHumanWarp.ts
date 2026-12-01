@@ -115,9 +115,9 @@ export namespace AutoMovieMotionHumanWarp {
     const mask: IAutoMovieMotionWarp.IMask | undefined = admitted(props.mask);
     const mode: IAutoMovieMotionWarp.Mode = props.mode ?? "displace";
     const rate: number = mask?.rotationRate ?? 1;
-    const path: (seconds: number) => IAutoMovieVector3 = (
-      seconds: number,
-    ): IAutoMovieVector3 => rootAt(context, seconds).position;
+    function path(seconds: number): IAutoMovieVector3 {
+      return rootAt(context, seconds).position;
+    }
     const landed: IAutoMovieVector3 = path(at);
     const landing: IAutoMovieRigidTransform = AutoMovieMotionHumanFrame.at(
       context,
@@ -199,8 +199,9 @@ export namespace AutoMovieMotionHumanWarp {
     const roots: IAutoMovieRigidTransform[] = times.map(
       (seconds: number): IAutoMovieRigidTransform => rootAt(context, seconds),
     );
-    const type: (i: number) => "stop" | "pass" = (i: number): "stop" | "pass" =>
-      i === times.length - 1 ? "stop" : "pass";
+    function type(i: number): "stop" | "pass" {
+      return i === times.length - 1 ? "stop" : "pass";
+    }
     const pinned: readonly AutoMovieHumanLimb[] = pins(beneath, from, end);
     const limbs: IAutoMovieMotionHumanPreparedLimb[] = beneath
       .flatMap(

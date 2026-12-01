@@ -496,19 +496,22 @@ function read(
       reason: "the prop's reader tracks no flights",
       fix: "intercept the prop inside a performance that places its launches",
     });
-  const film: (seconds: number) => number = (seconds: number): number =>
-    context.start + seconds;
+  function film(seconds: number): number {
+    return context.start + seconds;
+  }
   const lo: number = Math.min(props.from, props.at ?? props.from);
   const hi: number = Math.max(props.to, props.at ?? props.to);
   const launch: IAutoMovieMotionPropLaunch = launched(context, props);
-  const owns: (seconds: number) => boolean = (seconds: number): boolean =>
-    launchAt(film(seconds)) === launch;
+  function owns(seconds: number): boolean {
+    return launchAt(film(seconds)) === launch;
+  }
   // The flight's span inside [lo, hi]: the first grid second the launch owns
   // the prop and the first after it that it no longer does, each boundary
   // closed by bisection on the reader's custody.
   const count: number = Math.ceil((hi - lo) / STEP);
-  const grid: (i: number) => number = (i: number): number =>
-    Math.min(hi, lo + i * STEP);
+  function grid(i: number): number {
+    return Math.min(hi, lo + i * STEP);
+  }
   let first: number = -1;
   for (let i: number = 0; i <= count && first < 0; ++i)
     if (owns(grid(i))) first = i;
@@ -665,8 +668,9 @@ function earliest(
   const candidates: ICandidate[] = [];
   if (lo <= hi)
     for (const hand of arms) {
-      const holds: (seconds: number) => boolean = (seconds: number): boolean =>
-        meets(hand, seconds);
+      function holds(seconds: number): boolean {
+        return meets(hand, seconds);
+      }
       const count: number = Math.ceil((hi - lo) / STEP);
       let previous: number = lo;
       for (let i: number = 0; i <= count; ++i) {

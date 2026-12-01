@@ -1599,9 +1599,7 @@ export namespace AutoMovieMotionHumanCustody {
         fix: "give the launcher's launch speed in metres per second",
       });
     const reader: IAutoMovieMotionHumanPropReader = context.prop(props.prop);
-    const local = (
-      axis: "from" | "to",
-    ): IAutoMovieVector3 => {
+    function local(axis: "from" | "to"): IAutoMovieVector3 {
       const point: IAutoMovieMotionHumanProp["points"][string] | undefined =
         reader.prop.points[props[axis]];
       if (point === undefined)
@@ -1617,7 +1615,7 @@ export namespace AutoMovieMotionHumanCustody {
           fix: "name points the loosed prop declares",
         });
       return point.point;
-    };
+    }
     const along: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
       AutoMovieEngineVector3.subtract(local("to"), local("from")),
     );

@@ -213,10 +213,7 @@ export namespace AutoMovieMotionHumanFrame {
     const frame: IAutoMovieMotionHumanFrame.IFloor = floor(props.center, heading);
     const places: IAutoMovieRigidTransform[] = [];
     // A place at a local offset, facing by its bearing from the centre.
-    const put: (local: IAutoMovieVector3, bearing: number) => void = (
-      local: IAutoMovieVector3,
-      bearing: number,
-    ): void => {
+    function put(local: IAutoMovieVector3, bearing: number): void {
       const yaw: number =
         facing === "heading"
           ? heading
@@ -227,7 +224,7 @@ export namespace AutoMovieMotionHumanFrame {
         position: frame.point(local),
         rotation: humanFrameTurn(yaw),
       });
-    };
+    }
     if (round) {
       const span: number = props.shape === "circle" ? 360 : (props.span ?? 180);
       const gaps: number =
@@ -1526,9 +1523,7 @@ function behindHeadTurn(
     head.worldRotation,
     { x: 1, y: 0, z: 0 },
   );
-  const turn: (hand: AutoMovieHumanSide) => number = (
-    hand: AutoMovieHumanSide,
-  ): number => {
+  function turn(hand: AutoMovieHumanSide): number {
     const extent: (direction: IAutoMovieVector3) => number = handReach(
       body,
       posture,
@@ -1542,7 +1537,7 @@ function behindHeadTurn(
       hand === "left" ? -1 : 1,
     );
     // How far a hand laid at a turn reaches past the midline, metres.
-    const past: (angle: number) => number = (angle: number): number => {
+    function past(angle: number): number {
       const ray: IBehindHeadRay = behindHeadRay(
         region.point,
         region.normal,
@@ -1579,7 +1574,7 @@ function behindHeadTurn(
           AutoMovieEngineVector3.scale(inward, -1),
         )
       );
-    };
+    }
     let lo: number = 0;
     let hi: number = Math.PI / 2;
     if (past(lo) <= 0) return lo;
@@ -1589,7 +1584,7 @@ function behindHeadTurn(
       else hi = mid;
     }
     return hi;
-  };
+  }
   return turn(side);
 }
 /*

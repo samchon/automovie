@@ -418,13 +418,11 @@ export namespace AutoMovieMotionHumanGrip {
     // `PlanningScene::processAttachedCollisionObjectMsg`: `ADD` moves the
     // object onto the link by `RobotState::attachBody`, `REMOVE` returns it
     // to the world at its pose then).
-    const moves = (
-      stage: IAutoMovieMotionHumanReach.IStage<Instant>,
-    ): boolean => {
+    function moves(stage: IAutoMovieMotionHumanReach.IStage<Instant>): boolean {
       const effector: IAutoMovieMotionHumanEffector | undefined =
         stage.type === "goal" ? stage.goal.effector : stage.effector;
       return effector?.type === "held" && effector.prop === prop;
-    };
+    }
     const uses: IAutoMovieMotionHumanDefault.IUse[] = [];
     const peak: number = defaulted(context, "grip.preshapePeak", uses);
     const grasp: IGrasp =
@@ -1846,7 +1844,7 @@ function laid(
   const flat: boolean =
     place.target.type === "wear" && place.target.offset === undefined;
   // The laid site's +Y, into the surface, in the closed hand's frame.
-  const normal = (): IAutoMovieVector3 => {
+  function normal(): IAutoMovieVector3 {
     const point: IAutoMovieRigidTransform = AutoMovieMotionHumanFrame.at(
       context,
       {
@@ -1861,7 +1859,7 @@ function laid(
       AutoMovieEngineQuaternion.inverse(grasp.hand!),
       AutoMovieEngineQuaternion.rotateVector(point.rotation, UP),
     );
-  };
+  }
   return {
     effector: {
       type: "held",

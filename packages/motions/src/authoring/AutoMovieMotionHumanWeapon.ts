@@ -144,18 +144,19 @@ export namespace AutoMovieMotionHumanWeapon {
     // kept for another.
     let reader: IAutoMovieMotionHumanPrimitive.Reader | undefined;
     let record: object = {};
-    const trajectory: HumanWeaponTrajectory = (
+    function trajectory(
       seconds: number,
       channels?: Parameters<HumanWeaponTrajectory>[1],
       resolution?: Parameters<HumanWeaponTrajectory>[2],
       projection?: Parameters<HumanWeaponTrajectory>[3],
-    ): IAutoMovieMotionHumanPosture =>
-      reader!(
+    ): IAutoMovieMotionHumanPosture {
+      return reader!(
         Math.min(duration, Math.max(0, seconds - context.start)),
         channels,
         resolution,
         projection?.(),
       );
+    }
     function ends(
       seconds: number,
       near?: IAutoMovieMotionHumanResolveHumanPosture.INear,
@@ -569,8 +570,8 @@ export namespace AutoMovieMotionHumanWeapon {
       tolerance === undefined
         ? Infinity
         : Math.max(measured.slack, tolerance.value);
-    const follow = (peak: number): number =>
-      Math.min(
+    function follow(peak: number): number {
+      return Math.min(
         (Math.min(
           (at - from) / (2 * contact),
           (1.875 * travel) / (peak * covered),
@@ -580,8 +581,10 @@ export namespace AutoMovieMotionHumanWeapon {
           1.875,
         room,
       );
-    const unit = (peak: number): number =>
-      (1.875 * follow(peak)) / (peak * (1 - covered));
+    }
+    function unit(peak: number): number {
+      return (1.875 * follow(peak)) / (peak * (1 - covered));
+    }
     if (!(at + (1 - contact) * unit(nominal) < to))
       throw new AutoMovieMotionHumanRefusal({
         kind: "parameter",

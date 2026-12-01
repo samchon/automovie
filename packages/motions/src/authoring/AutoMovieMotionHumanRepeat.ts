@@ -445,8 +445,9 @@ function excursion(
   >,
   effector: IAutoMovieMotionHumanRepeat.ILength["effector"],
 ): number {
-  const at = (target: IAutoMovieMotionFrameTarget): IAutoMovieVector3 =>
-    AutoMovieMotionHumanFrame.at(context, { target, seconds: 0 }).position;
+  function at(target: IAutoMovieMotionFrameTarget): IAutoMovieVector3 {
+    return AutoMovieMotionHumanFrame.at(context, { target, seconds: 0 }).position;
+  }
   switch (stroke.type) {
     case "between":
       return AutoMovieEngineVector3.distance(
