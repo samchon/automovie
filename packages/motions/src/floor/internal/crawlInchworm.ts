@@ -107,7 +107,10 @@ export namespace crawlInchworm {
   ): IAutoMovieMotionHumanActionPlan {
     const body: IAutoMovieMotionHumanBody = context.body;
     const m = body.measure;
-    const cycles: number = AutoMovieMotionHumanRefusal.Bound.whole("count", context.params.count ?? 3);
+    const cycles: number = AutoMovieMotionHumanRefusal.Bound.whole(
+      "count",
+      context.params.count ?? 3,
+    );
     const modifiers: IAutoMovieMotionManner.IModifiers = motionManner(
       context,
       context.params.manner,
@@ -272,11 +275,10 @@ export namespace crawlInchworm {
       ...context,
       params: { stances },
     });
-    const shares: Map<string, number> = new Map();
-    for (const event of planned.events)
-      if (!shares.has(event.name)) shares.set(event.name, event.share);
     function share(name: string): number {
-      const found: number | undefined = shares.get(name);
+      const found: number | undefined = planned.events.find(
+        (event): boolean => event.name === name,
+      )?.share;
       if (found === undefined)
         throw new Error(`The inchworm support plan has no event ${name}`);
       return found;
@@ -319,16 +321,12 @@ export namespace crawlInchworm {
     stances: IAutoMovieMotionHumanSupport.IStance[];
     steps: IPlanStepsItem2[];
   };
-
-
-
 }
 
 /*
  * The record of `IPlanB`'s site.
  */
 type IPlanB = { share: number };
-
 
 /*
  * The record of `IPlanItemResult`'s site.
