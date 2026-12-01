@@ -1,7 +1,6 @@
 import type { IAutoMovieMotionHumanTipHat } from "./IAutoMovieMotionHumanTipHat";
 import type { IAutoMovieMotionHumanWardrobe } from "./IAutoMovieMotionHumanWardrobe";
-import type { IAutoMovieMotionHumanButton } from "./IAutoMovieMotionHumanButton";
-import type { IAutoMovieMotionHumanZip } from "./IAutoMovieMotionHumanZip";
+import type { IAutoMovieMotionHumanFasten } from "./IAutoMovieMotionHumanFasten";
 import type { IAutoMovieMotionHumanDress } from "./IAutoMovieMotionHumanDress";
 
 /**
@@ -19,10 +18,10 @@ export interface IAutoMovieMotionHumanLexiconUpperDressParams {
   tipHat: IAutoMovieMotionHumanTipHat;
 
   /** Move a garment button through its opening. */
-  button: IAutoMovieMotionHumanButton;
+  button: IAutoMovieMotionHumanFasten;
 
   /** Draw a zipper slider along its track. */
-  zip: IAutoMovieMotionHumanZip;
+  zip: IAutoMovieMotionHumanFasten;
 
   /**
    * Dress oneself with a staged garment: a jacket on, a sleeve, the zip or

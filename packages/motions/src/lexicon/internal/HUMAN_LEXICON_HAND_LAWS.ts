@@ -9,7 +9,6 @@ import { wardrobe } from "../../dressing/internal/wardrobe";
 import { headTilt } from "../../everyday/internal/headTilt";
 import { swipeTouchscreen } from "../../everyday/internal/swipeTouchscreen";
 import { ropeSkip } from "../../exercise/internal/ropeSkip";
-import { button } from "../../handling/internal/button";
 import { drawFromCarrier } from "../../handling/internal/drawFromCarrier";
 import { guitarChord } from "../../handling/internal/guitarChord";
 import { guitarNote } from "../../handling/internal/guitarNote";
@@ -383,7 +382,6 @@ export const HUMAN_LEXICON_HAND_LAWS: Pick<
     dressHat: HumanDressRows.dressHat,
     dressGlasses: HumanDressRows.dressGlasses,
     tipHat,
-    button,
     wardrobe,
   },
   upperTool: {
