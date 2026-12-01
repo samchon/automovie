@@ -68,4 +68,19 @@ export namespace AutoMovieCliProductionPageTypes {
     /** The dependency scanner's entry. */
     optimizeDeps: DependencyScan;
   }
+
+  /** How Vite bundles the CommonJS modules a page imports. */
+  export interface CommonjsOptions {
+    /** Wrap every CommonJS module, so a require cycle initializes lazily. */
+    strictRequires: true;
+  }
+
+  /** Bundling options every AutoMovie page build takes. */
+  export interface BuildOptions {
+    /** The JavaScript the bundle is written for. */
+    target: "es2022";
+
+    /** The CommonJS handling the published SDK needs. */
+    commonjsOptions: CommonjsOptions;
+  }
 }

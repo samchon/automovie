@@ -2,6 +2,7 @@ import * as path from "node:path";
 import { promisify } from "node:util";
 
 import { planModulePageViteConfig } from "../../production/internal/planModulePageViteConfig";
+import { planPageBuildOptions } from "../../production/internal/planPageBuildOptions";
 import { writeProductionModulePage } from "../../production/internal/writeProductionModulePage";
 import type { AutoMovieCliPage } from "../AutoMovieCliPage";
 import { findFreePortImplementation } from "./findFreePortImplementation";
@@ -18,8 +19,9 @@ import { findFreePortImplementation } from "./findFreePortImplementation";
  * configuration both page hosts share: the production's Vite config file when
  * it has one and its `public` folder as its public files, with the generated
  * page as the only input, so a subject loads the assets and plugins the
- * production's own page does. The build itself targets ES2022 and wraps every
- * CommonJS module (`strictRequires`), which the published SDK's require cycles
+ * production's own page does. The build takes `planPageBuildOptions`, the
+ * bundling `automovie build` also applies: target ES2022 and every CommonJS
+ * module wrapped (`strictRequires`), which the published SDK's require cycles
  * need; the production's config needs no AutoMovie setting. The preview
  * listens on 127.0.0.1 at a free port with `strictPort`, so it never moves to
  * another server's port.
@@ -55,10 +57,7 @@ export async function serveDrawPageImplementation(
       build: {
         outDir,
         emptyOutDir: true,
-        target: "es2022",
-        // The published CommonJS SDK packages have require cycles whose lazy
-        // initialization only forced wrapping preserves in a Rollup bundle.
-        commonjsOptions: { strictRequires: true },
+        ...planPageBuildOptions(),
         reportCompressedSize: false,
         chunkSizeWarningLimit: Number.MAX_SAFE_INTEGER,
         rollupOptions: { input: path.join(scratch, "index.html") },

@@ -52,7 +52,8 @@ export namespace AutoMovieCliCommand {
    * stage. Physics writes a prepared simulation archive. Motion-take saves,
    * opens or branches a motion take. Candidate records or summarizes delivery
    * reviews. Test runs the production's exported `test_` functions under
-   * `test/features/`.
+   * `test/features/`. Build bundles the production's page with its own Vite
+   * and the SDK's bundling options.
    *
    * The returned status is 0 for a successful dispatch and 1 for failed
    * captures, Inspector playback script errors, a blocked requested check

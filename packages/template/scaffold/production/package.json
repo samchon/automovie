@@ -12,7 +12,7 @@
     "evidence": "evidence",
     "test": "automovie test",
     "dev": "vite",
-    "build": "vite build",
+    "build": "automovie build",
     "render": "automovie render --module src/subjects.ts",
     "capture": "automovie capture --module src/subjects.ts",
     "check": "automovie check",

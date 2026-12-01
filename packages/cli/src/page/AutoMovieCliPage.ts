@@ -44,9 +44,11 @@ export namespace AutoMovieCliPage {
    * configuration both page hosts share: the production's Vite config file when
    * it has one and its `public` folder as its public files, with the generated
    * page as the only input, so a subject loads the assets and plugins the
-   * production's own page does. The build itself targets ES2022 and wraps
-   * every CommonJS module (`strictRequires`), which the published SDK's
-   * require cycles need; the production's config needs no AutoMovie setting.
+   * production's own page does. The build applies the bundling
+   * `automovie build` applies to the production's page: target ES2022 and
+   * every CommonJS module wrapped (`strictRequires`), which the published
+   * SDK's require cycles need; the production's config needs no AutoMovie
+   * setting.
    * The preview listens on 127.0.0.1 at a free port with `strictPort`, so it
    * never moves to another server's port.
    *

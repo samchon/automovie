@@ -6,12 +6,14 @@ import { randomUUID } from "node:crypto";
 import * as fs from "node:fs";
 import * as path from "node:path";
 
+import { AutoMovieCliBuild } from "../../build/AutoMovieCliBuild";
 import { AutoMovieCliCandidate } from "../../candidate/AutoMovieCliCandidate";
 import { AutoMovieCliCapture } from "../../capture/AutoMovieCliCapture";
 import { AutoMovieCliInspect } from "../../inspect/AutoMovieCliInspect";
 import { AutoMovieCliMotionTake } from "../../motionTake/AutoMovieCliMotionTake";
 import { AutoMovieCliPhysics } from "../../physics/AutoMovieCliPhysics";
 import { check } from "../../production/internal/check";
+import { loadProductionModule } from "../../production/internal/loadProductionModule";
 import { AutoMovieCliRender } from "../../render/AutoMovieCliRender";
 import { AutoMovieCliReview } from "../../review/AutoMovieCliReview";
 import { AutoMovieCliScaffold } from "../../scaffold/AutoMovieCliScaffold";
@@ -44,6 +46,8 @@ import { readCommandArguments } from "./readCommandArguments";
  *   reported a script error.
  * - `test` runs `AutoMovieCliTest.run` in the working directory as the
  *   production, resolving to 1 when a test failed.
+ * - `build` runs `AutoMovieCliBuild.build` with the working directory's own
+ *   Vite, resolving to 0 once the bundle is written.
  *
  * `create` and `add` take their files from `AutoMovieTemplateScaffold.create`
  * and refuse a non-empty target without `--force`. With it they replace only
@@ -119,6 +123,15 @@ export async function run(argv: readonly string[]): Promise<number> {
     }
     if (command.command === "test")
       return await AutoMovieCliTest.run(process.cwd(), command.args);
+    if (command.command === "build") {
+      // Vite's CommonJS entry warns once per load; the command loads it on purpose.
+      process.env.VITE_CJS_IGNORE_WARNING = "true";
+      return await AutoMovieCliBuild.build({
+        root: process.cwd(),
+        args: command.args,
+        vite: loadProductionModule(process.cwd(), "vite"),
+      });
+    }
     if (command.command === "motion-take") {
       console.log(
         await AutoMovieCliMotionTake.run({
@@ -189,6 +202,7 @@ Usage:
   automovie motion-take <save|open|branch> <source-module> <artifact> [output-seconds] [entry] [before|after]
   automovie candidate <open|present|request|complete|rate> [options]
   automovie test [--include <term...>] [--exclude <term...>]
+  automovie build
 
 Commands:
   create          A single production, or with --workspace a pnpm workspace
@@ -217,6 +231,9 @@ Commands:
   test            In a production, run the exported test_ functions of
                   test/features/**/test_*.ts; --include and --exclude select
                   files by basename substring.
+  build           In a production, bundle its page with its own Vite and
+                  vite.config.ts, adding the SDK's bundling options (ES2022,
+                  strictRequires). Needs vite in the production.
 
 Options:
   --workspace     Create a pnpm workspace root instead of a single production.

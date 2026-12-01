@@ -35,6 +35,7 @@ export function readCommandArguments(
   if (command === "physics") return { command: "physics", args: [...rest] };
   if (command === "candidate") return { command: "candidate", args: [...rest] };
   if (command === "test") return { command: "test", args: [...rest] };
+  if (command === "build") return { command: "build", args: [...rest] };
   if (command === "motion-take")
     return { command: "motion-take", args: [...rest] };
   throw new Error(

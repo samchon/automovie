@@ -14,8 +14,8 @@ import { throwsError } from "../internal/predicates";
  *    `--force` and `--name <name>` in any order.
  * 3. `add` splits `shorts/<name>` or `series/<name>` into its family and one
  *    directory segment, with optional single `--force` and `--name`.
- * 4. Production commands keep their option tokens in order. `capture`, `check`
- *    and `test` also accept an empty token list.
+ * 4. Production commands keep their option tokens in order. `capture`, `check`,
+ *    `test` and `build` also accept an empty token list.
  * 5. Unknown and removed commands (`start` and `sync` among them), unknown or
  *    repeated options, a missing `--name` value, missing, extra or blank
  *    directories, an unknown family, an unportable or padded segment, and a
@@ -59,6 +59,7 @@ export function test_cli_command_arguments(): void {
     candidate: IProductionRequest<"candidate">;
     "motion-take": IProductionRequest<"motion-take">;
     test: IProductionRequest<"test">;
+    build: IProductionRequest<"build">;
   }
 
   type Command = keyof IExpectedRequests;
@@ -208,6 +209,8 @@ export function test_cli_command_arguments(): void {
       read("motion-take", "save", "take.ts", "take.json", "0.5"),
       read("test", "--include", "walk", "--exclude=turn"),
       read("test"),
+      read("build"),
+      read("build", "--outDir", "out"),
     ],
     [
       { command: "physics", args: ["input.ts", "take.amphys"] },
@@ -215,6 +218,8 @@ export function test_cli_command_arguments(): void {
       { command: "motion-take", args: ["save", "take.ts", "take.json", "0.5"] },
       { command: "test", args: ["--include", "walk", "--exclude=turn"] },
       { command: "test", args: [] },
+      { command: "build", args: [] },
+      { command: "build", args: ["--outDir", "out"] },
     ],
   );
   // Each refusal names its correction: the one command, the one option, the

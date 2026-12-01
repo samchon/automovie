@@ -13,3 +13,4 @@ export * from "./IAutoMoviePhysicsCommand";
 export * from "./IAutoMovieMotionTakeCommand";
 export * from "./IAutoMovieCandidateCommand";
 export * from "./IAutoMovieTestCommand";
+export * from "./IAutoMovieBuildCommand";

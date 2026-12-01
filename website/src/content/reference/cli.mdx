@@ -4,7 +4,7 @@ title: CLI
 
 # CLI
 
-The `automovie` package provides the production command. `create` and `add` write the scaffold. `capture`, `inspect`, `render` and `review` draw, serve, export and record a production, and `test` runs its tests.
+The `automovie` package provides the production command. `create` and `add` write the scaffold. `capture`, `inspect`, `render` and `review` draw, serve, export and record a production, `test` runs its tests and `build` bundles its page.
 
 ```text
 npx automovie create <directory> [--workspace] [--name <name>] [--force]
@@ -15,6 +15,7 @@ automovie inspect --module <file> [--props <json>] [--port <n>] [<request>]
 automovie render --module <file> [--subject <name>] [--props <json>] [--out <dir>] [--backend software|gpu]
 automovie review --url <inspector address> --seconds <s> [--out <dir>]
 automovie test [--include <term...>] [--exclude <term...>]
+automovie build
 automovie physics <input-module.ts> <output.amphys> [maximum-bytes]
 automovie motion-take <save|open|branch> <source-module> <artifact> [output-seconds] [entry] [before|after]
 automovie candidate <open|present|request|complete|rate> [options]
@@ -53,6 +54,10 @@ automovie candidate <open|present|request|complete|rate> [options]
 `test` runs in a production. It runs every exported `test_` function in the `test_*.ts` files under `test/features/`, one at a time. Files run in path order and tests in name order. It prints `PASS` or `FAIL` with milliseconds for each test, then the totals.
 
 `--include` and `--exclude` select files by basename substring and may repeat. It exits 1 when a test fails or a file fails to import. It refuses an empty suite, an invalid or unmatched selection, and selected files that export no test function.
+
+## build
+
+`build` runs in a production and bundles its page with the production's own Vite, as `vite build` would: Vite reads the production's `vite.config.ts`, `index.html`, `public` folder and output folder. Over that configuration it sets only what the published SDK needs, the same options the capture draw page builds with: target ES2022 and every CommonJS module wrapped (`build.commonjsOptions.strictRequires`). The production's `vite.config.ts` needs no AutoMovie setting. `build` takes no arguments.
 
 ## Production utilities
 
@@ -125,7 +130,7 @@ A production's `package.json` wraps the commands:
 | `pnpm test` | `automovie test`: the `test_*` functions under `test/features` |
 | `pnpm run format` | Source formatting |
 | `pnpm run dev` | The inspector page on `127.0.0.1:5173` |
-| `pnpm run build` | A bundle of the inspector page |
+| `pnpm run build` | `automovie build`: a bundle of the inspector page |
 | `pnpm run capture` | `automovie capture --module src/subjects.ts` |
 | `pnpm run render` | `automovie render --module src/subjects.ts` |
 | `pnpm run review` | `automovie review` |

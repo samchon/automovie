@@ -20,6 +20,7 @@ interface IManifest {
   license?: string;
   dependencies?: Record<string, string>;
   devDependencies?: Record<string, string>;
+  scripts?: Record<string, string>;
 }
 
 const ROOT: string = repositoryRoot();
@@ -44,7 +45,8 @@ const ROOT: string = repositoryRoot();
  * 4. Rejected directory syntax throws. A name that resembles a replacement or
  *    another scaffold token is preserved in each layout's manifest.
  * 5. The project owns its configuration: the production's `vite.config.ts`
- *    imports only `vite`, no manifest carries AutoMovie's release version or a
+ *    imports only `vite`, both production layouts build their page with
+ *    `automovie build`, which owns the SDK's bundling options, no manifest carries AutoMovie's release version or a
  *    license, the workspace file names only the `automovie` and default
  *    catalogs and the build policy of the scaffold's own install-script
  *    packages, and `isInstruction` claims exactly the files a workspace member
@@ -235,6 +237,14 @@ export function test_template_create_scaffold(): void {
       (match: RegExpMatchArray): string => match[1]!,
     ),
     ["vite"],
+  );
+  TestValidator.equals(
+    "the page builds through automovie build",
+    [production, member].map(
+      (files: Record<string, string>): string | undefined =>
+        (JSON.parse(files["package.json"]!) as IManifest).scripts?.build,
+    ),
+    ["automovie build", "automovie build"],
   );
   TestValidator.equals(
     "no release version or license",
