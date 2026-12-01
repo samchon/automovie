@@ -13,7 +13,6 @@ import type {
 } from "@automovie/interface";
 
 import { guideHumanSharedCarry } from "./guideHumanSharedCarry";
-import { HumanPerformanceRead } from "./HumanPerformanceRead";
 import { HumanPropFlightFrame } from "./HumanPropFlightFrame";
 import { HumanPropHold } from "./HumanPropHold";
 import type { IHumanCustody } from "./IHumanCustody";
