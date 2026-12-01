@@ -64,7 +64,7 @@ export function prepareBendGoal(
           resolveHumanPosture(body, posture, undefined, {}, read, regionBones);
         bones = readRegion(resolved.pose, read());
       }
-      const skin: ReturnType<typeof AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace> =
+      const skin: IAutoMovieHumanoidSurfaces.IPlaceResult =
         AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(region, bones.get(region.bone)!);
       point = skin.point;
       normal = AutoMovieEngineVector3.scale(skin.normal, -1);

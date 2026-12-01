@@ -179,7 +179,7 @@ export namespace armPhrase {
     // The target where it is at the phrase's start, for one arm: a target
     // written for the right hand reads a self region of a side on the arm's
     // own side.
-    function aim(side: AutoMovieHumanSide): IPlanAimResult {
+    function aim(side: AutoMovieHumanSide): IPlanArmsAimed {
       return context.aim(
         p.mirror === true && p.target.kind === "self"
           ? { ...p.target, region: handToFaceMirrored(p.target.region, side) }
@@ -502,10 +502,6 @@ type IPlanArmsNamed = {
  */
 type IPlanArmsAimed = { point: IAutoMovieVector3; normal: IAutoMovieVector3 };
 
-/*
- * The record of `IPlanAimResult`'s site.
- */
-type IPlanAimResult = { point: IAutoMovieVector3; normal: IAutoMovieVector3 };
 
 /*
  * An oscillation's swing when none is given, a share of the arm's length to

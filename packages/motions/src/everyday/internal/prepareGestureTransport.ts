@@ -38,7 +38,7 @@ export function prepareGestureTransport(
       side: AutoMovieHumanSide,
     ) => IAutoMovieMotionHumanGestureStroke.IHand,
   ): number => {
-    const goals: IPrepareGestureTransportGoalsItem[] = sides.map(
+    const goals: IPrepareGestureTransportGoalsResult[] = sides.map(
       (side: AutoMovieHumanSide): IPrepareGestureTransportGoalsResult => ({
         side,
         hand: stroke(side),
@@ -75,14 +75,6 @@ export function prepareGestureTransport(
  * The record of `IPrepareGestureTransportGoalsResult`'s site.
  */
 type IPrepareGestureTransportGoalsResult = {
-  side: AutoMovieHumanSide;
-  hand: IAutoMovieMotionHumanGestureStroke.IHand;
-};
-
-/*
- * The record of `IPrepareGestureTransportGoalsItem`'s site.
- */
-type IPrepareGestureTransportGoalsItem = {
   side: AutoMovieHumanSide;
   hand: IAutoMovieMotionHumanGestureStroke.IHand;
 };

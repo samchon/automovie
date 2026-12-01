@@ -29,7 +29,7 @@ import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHuman
 import { AutoMovieMotionHumanVariation } from "../../authoring/AutoMovieMotionHumanVariation";
 import { humanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
 import { varyHumanVariationPlace } from "../../compose/internal/varyHumanVariationPlace";
-import { motionHumanChannel as HumanChannels } from "../../compose/internal/motionHumanChannel";
+import { motionHumanChannel } from "../../compose/internal/motionHumanChannel";
 import { motionHumanVariation } from "../../compose/internal/motionHumanVariation";
 import { motionManner } from "../../compose/internal/motionManner";
 import { HumanPhysics } from "../../law/internal/HumanPhysics";
@@ -456,7 +456,7 @@ export namespace gesture {
       gestureJoints.at(p.kind, 0, cycles, 1, 1),
     ) as AutoMovieHumanoidBone[];
     const claimed: Set<AutoMovieMotionHumanChannel> = new Set(
-      direct.map(HumanChannels),
+      direct.map(motionHumanChannel),
     );
     for (const side of sides) {
       claimed.add(`${side}Arm`);

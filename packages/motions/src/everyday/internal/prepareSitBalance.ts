@@ -56,7 +56,7 @@ export function prepareSitBalance(props: ISeatDescent): ISeatTrajectory {
   // The weight-over-the-feet trajectory is the balance option's
   // (`IAutoMovieMotionHumanBalance`); without it the seat socket goes
   // back on its own minimum-jerk progress and no centre of mass is read.
-  const clock: ReturnType<typeof motionClock> = motionClock(duration, [
+  const clock: IAutoMovieMotionClock = motionClock(duration, [
     { name: "commit", seconds: contact },
     { name: "seatContact", seconds: contact },
     { name: "seated", seconds: descent },

@@ -396,7 +396,7 @@ export namespace stepOverPath {
     /*
      * The actual placement and bearing state at an action second.
      */
-    footAt: (side: AutoMovieHumanSide, seconds: number) => IPlanFootAt;
+    footAt: (side: AutoMovieHumanSide, seconds: number) => IOfFootAtResult;
 
     /*
      * Required world height at a fitted socket, including the approach and
@@ -462,14 +462,6 @@ const RISE: number = 0.4;
  * The record of `IOfFootAtResult`'s site.
  */
 type IOfFootAtResult = {
-  placement: IAutoMovieMotionHumanFoot.IPlacement;
-  planted: boolean;
-};
-
-/*
- * The record of `IPlanFootAt`'s site.
- */
-type IPlanFootAt = {
   placement: IAutoMovieMotionHumanFoot.IPlacement;
   planted: boolean;
 };

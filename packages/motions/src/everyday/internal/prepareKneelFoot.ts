@@ -32,7 +32,7 @@ export function prepareKneelFoot(
   from: kneelKeys.IFoot,
   to: kneelKeys.IFoot,
   clearance: number,
-): (share: number, linear: number) => IPrepareKneelFootResult {
+): (share: number, linear: number) => IPrepareKneelFootResult2 {
   const moves: boolean = !kneelKeys.still(from, to);
   const place: (
     share: number,
@@ -144,15 +144,6 @@ export namespace prepareKneelFoot {
  * The record of `IPrepareKneelFootResult2`'s site.
  */
 type IPrepareKneelFootResult2 = {
-  placement: IAutoMovieMotionHumanFoot.IPlacement;
-  planted: boolean;
-  toes: number;
-};
-
-/*
- * The record of `IPrepareKneelFootResult`'s site.
- */
-type IPrepareKneelFootResult = {
   placement: IAutoMovieMotionHumanFoot.IPlacement;
   planted: boolean;
   toes: number;

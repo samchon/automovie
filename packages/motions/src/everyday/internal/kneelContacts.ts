@@ -29,7 +29,7 @@ import { prepareKneelFoot } from "./prepareKneelFoot";
 export function kneelContacts(
   context: Pick<IAutoMovieMotionHumanActionContext, "entry">,
   keys: readonly kneelKeys.IKey[],
-  phases: readonly IKneelContactsPhasesItem[],
+  phases: readonly IKneelContactsSpanPhase[],
   clock: IAutoMovieMotionClock,
   k: AutoMovieHumanSide,
 ): IAutoMovieMotionHumanContactWindow[] {
@@ -38,9 +38,9 @@ export function kneelContacts(
     part: IAutoMovieMotionHumanContactWindow["part"],
     kind: IAutoMovieMotionHumanContactWindow["kind"],
     support: IAutoMovieMotionHumanContactWindow.ISupport,
-    bears: (phase: ISpanBearsPhase) => boolean,
-    lands?: (phase: ISpanLandsPhase) => number,
-    leaves?: (phase: ISpanLeavesPhase) => number,
+    bears: (phase: IKneelContactsPhase4) => boolean,
+    lands?: (phase: IKneelContactsPhase4) => number,
+    leaves?: (phase: IKneelContactsPhase4) => number,
   ): void {
     let open: number | undefined;
     phases.forEach((phase: IKneelContactsSpanPhase, i: number): void => {
@@ -76,17 +76,17 @@ export function kneelContacts(
       `${side}Foot`,
       "plant",
       floor,
-      (phase: IKneelContactsPhase): boolean =>
+      (phase: IKneelContactsPhase4): boolean =>
         kneelKeys.still(
           keys[phase.from]!.feet[side],
           keys[phase.to]!.feet[side],
         ),
-      (phase: IKneelContactsPhase2): number =>
+      (phase: IKneelContactsPhase4): number =>
         prepareKneelFoot.arrival(
           keys[phase.from]!.feet[side],
           keys[phase.to]!.feet[side],
         ),
-      (phase: IKneelContactsPhase3): number =>
+      (phase: IKneelContactsPhase4): number =>
         prepareKneelFoot.departure(
           keys[phase.from]!.feet[side],
           keys[phase.to]!.feet[side],
@@ -109,42 +109,10 @@ export function kneelContacts(
  */
 type IKneelContactsPhase4 = { from: number; to: number };
 
-/*
- * The record of `IKneelContactsPhase3`'s site.
- */
-type IKneelContactsPhase3 = { from: number; to: number };
 
-/*
- * The record of `IKneelContactsPhase2`'s site.
- */
-type IKneelContactsPhase2 = { from: number; to: number };
 
-/*
- * The record of `IKneelContactsPhase`'s site.
- */
-type IKneelContactsPhase = { from: number; to: number };
 
 /*
  * The record of `IKneelContactsSpanPhase`'s site.
  */
 type IKneelContactsSpanPhase = { name: string; from: number; to: number };
-
-/*
- * The record of `ISpanLeavesPhase`'s site.
- */
-type ISpanLeavesPhase = { from: number; to: number };
-
-/*
- * The record of `ISpanLandsPhase`'s site.
- */
-type ISpanLandsPhase = { from: number; to: number };
-
-/*
- * The record of `ISpanBearsPhase`'s site.
- */
-type ISpanBearsPhase = { from: number; to: number };
-
-/*
- * The record of `IKneelContactsPhasesItem`'s site.
- */
-type IKneelContactsPhasesItem = { name: string; from: number; to: number };
