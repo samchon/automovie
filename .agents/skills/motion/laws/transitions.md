@@ -12,4 +12,4 @@ Keep active supports in their owners' frames across the cut until their actual r
 
 Add gaze, breathing and expression as pose layers. A layer preserves the action's timing, transitions and contact goals, and moves only free joints or trunk offsets the contact fits can absorb.
 
-A layer starts, ends and changes target from its current state, without a jump. Take its timing and amplitude from the study, and vary them by skill and seed within those bounds.
+At each start, end and target change, a layer continues from its pose and velocity at that second, without a jump. Take its timing and amplitude from the study, and vary them by skill and seed within those bounds.

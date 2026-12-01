@@ -10,15 +10,19 @@ A law implements no logic or algorithm of its own, such as a solver, search, bis
 
 ## Pose by time
 
-Prepare a law once from its bound inputs. In `prepare(input) → timeFn(t)`, preparation binds the inputs and plans the motion: its events, contacts and constraints. `timeFn(t)` evaluates only the requested channels at second `t`. Prepare again when a bound input changes.
+Divide every function that computes motion, its events, contacts or holds from a live input as `prepare(a) → prepare(b) → timeFn(t)`. Divide an inner function and one that prepares nothing too. A live input is the time or a value that varies with it, such as a phase, a moving support or a tracked partner. Every other input is fixed, and so is an element of fixed data that the time selects. Each field of an object is its own input.
 
-The law places keys only at its [events](#events-and-the-decisive-instant) and branch points. It passes each shared command its keys, goals and affected channels, and prepares an optional part only when it uses it. The command owns every solve, fit, search and blend within the authored window. [Unreal Motion Warping](https://dev.epicgames.com/documentation/unreal-engine/motion-warping-in-unreal-engine) and [Godot AnimationTree](https://docs.godotengine.org/en/stable/tutorials/animation/animation_tree.html) divide the work the same way.
+Each moment at which fixed inputs become known is one stage, and only live inputs enter the last. Before returning the next stage, a stage computes every value fixed by then that a later stage needs. It runs once per set of inputs.
 
-Carry the displayed predecessor state through dependent phases, cuts and layers.
+A law's preparation plans its events, contacts and constraints. The channels a consumer requests are a fixed input, and `timeFn(t)` evaluates only those.
 
-A sample depends on no hidden state, so repeated, shuffled and reverse-order reads at one second return one pose. It evaluates each requested channel from the prepared data and the channel's live inputs, such as a moving support or a tracked partner.
+The law places keys only at its [events](#events-and-the-decisive-instant) and branch points. It passes each shared command its keys, goals and affected channels, and prepares only the optional parts it uses. The command owns every solve, fit, search and blend within the authored window. [Unreal Motion Warping](https://dev.epicgames.com/documentation/unreal-engine/motion-warping-in-unreal-engine) and [Godot AnimationTree](https://docs.godotengine.org/en/stable/tutorials/animation/animation_tree.html) divide the work the same way.
 
-A channel's live inputs form no cycle. A performer reads another performer only through stages that precede its own. A goal never reads its target through the effector that holds it.
+Prepare each dependent phase, cut and layer from its predecessor's displayed state.
+
+A value passes from the call that computes it to its users only as an argument or a return value. A call writes only what it creates, and looks up no value to learn whether it is already computed. Repeated, shuffled and reverse-order reads at one second then return one pose.
+
+A channel's live inputs form no cycle. A performer reads another performer only through evaluation steps that precede its own. A goal never reads its target through the effector that holds it.
 
 A take plays in real time. Preparation plus sampling every frame costs at most the take's duration on one core, and one sample leaves most of its frame's time for rendering.
 

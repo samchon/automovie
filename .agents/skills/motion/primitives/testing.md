@@ -1,6 +1,6 @@
 # Testing
 
-Primitives carry every responsibility for motion's computation, and unit tests on their public behavior verify it. Test every public behavior of a primitive: its results, its physical limits and each refusal.
+Primitives carry every responsibility for motion's computation, and unit tests on their public behavior verify it. Test every public behavior of a primitive: its results, its physical limits and each refusal. Run its [structural checks](../laws/verification.md#checks-that-can-fail).
 
 ## Unit tests
 

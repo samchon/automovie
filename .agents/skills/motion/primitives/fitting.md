@@ -32,7 +32,7 @@ Fit supports, including hands on a held bar, before reaching limbs. Recheck prev
 
 Derive a support fit from the contact points, the rig's segment lengths and joint limits, and the outer surfaces that must clear.
 
-At grip closure, store inverse(hand) · object and keep that offset until release. For placement, derive the hand goal from the object's target pose and the stored offset. At each sample, read the held object's world pose from the holding hand's displayed pose and the stored offset.
+Prepare the offset inverse(hand) · object at grip closure, constant until release. For placement, derive the hand goal from the object's target pose and that offset. At each sample, read the held object's world pose from the holding hand's displayed pose and the offset.
 
 ## Searches
 

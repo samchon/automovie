@@ -1,6 +1,6 @@
 # Real-time evaluation
 
-A primitive meets the [pose-by-time contract](../laws/law-design.md#pose-by-time) and its real-time budget by computing only at keys and sampling prepared data between them.
+A primitive takes the [pose-by-time form](../laws/law-design.md#pose-by-time) and meets its real-time budget by computing only at keys and sampling prepared data between them.
 
 ## Tolerances
 
@@ -12,9 +12,9 @@ Run solvers, collision searches and fits only at keys, or not at all. Use a clos
 
 Fit each candidate's key poses before planning any path between them. Drop a candidate whose key pose fails, and refuse in preparation when no candidate remains.
 
-Run a physical solve or a diagnostic during preparation or sampling only over the interval and degrees of freedom that need it. Simulate only a response that kinematic motion cannot show.
+Run a physical solve only in preparation. Limit it and any diagnostic to the interval and degrees of freedom that need it. Simulate only a response that kinematic motion cannot show.
 
-Retain exact event states and any curve or solver trajectory needed between events.
+Preparation returns exact event states and any curve or solver trajectory needed between events.
 
 ## Curves between keys
 
@@ -48,7 +48,7 @@ Check the domain conditions the types cannot express before any solve, such as a
 
 ## Prepared reuse
 
-Reuse a prepared pose for a hold when the base, goals, contacts and collision conditions are fixed in its working frame. Reuse a prepared curve for a repeat when those conditions recur at the same phase. Verify pose, rates and contacts at each join.
+Prepare one pose for a hold whose base, goals, contacts and collision conditions are fixed in its working frame. Prepare one curve for repeats in which those conditions recur at the same phase. Verify pose, rates and contacts at each join.
 
 ## Sampling
 
@@ -56,4 +56,4 @@ Find the segment by binary search over the key times, and evaluate its prepared 
 
 At each sample, place a limb that has a goal by closed-form IK on the goal's live frame. Take its swivel and twist from their curves, so a held contact stays exact while the body moves.
 
-Keep invariant work in preparation. Reuse the evaluated pose where consumers need the same sample.
+The evaluator of a sample's pose passes it to every consumer of that sample.

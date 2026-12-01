@@ -12,7 +12,7 @@ Work from evidence and fix by cause.
 - Follow the [workflow](.agents/skills/development/workflow.md): research, develop, then test the whole scope.
 - Run full test suites only in CI.
 
-Compute each value where and when its consumer uses it. [Prepare motion once and sample by time](.agents/skills/motion/laws/law-design.md#pose-by-time). Prefer closed forms. Simulate only a response that kinematic motion cannot show, and only over its interval.
+Compute each value once, at the first stage that has all its inputs, and only for a consumer that uses it. [Prepare motion in stages and sample it by time](.agents/skills/motion/laws/law-design.md#pose-by-time). Prefer closed forms. Simulate only a response that kinematic motion cannot show, and only over its interval.
 
 Keep deliverables and the checkout clean.
 

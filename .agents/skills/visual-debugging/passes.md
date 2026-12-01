@@ -16,7 +16,7 @@ Verify a structural quantity's range and convention. Inspect optional fields onl
 
 ## Matched passes
 
-Draw passes from the same subjects, camera, time and evaluated state. Preserve motion state and restore the scene and renderer state after each pass.
+Draw passes from the same subjects, camera, time and evaluated state. Restore the scene and renderer state after each pass.
 
 An overlay shares its underlying pass's camera. Label marks drawn through surfaces.
 

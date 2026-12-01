@@ -10,7 +10,7 @@ Define an action's interaction through time-bounded effector goals.
 | Target | A region, socket, prop grip or surface, set point or aim point |
 | Approach and retreat | Direction and attitude in and out of the contact |
 | Window | When the goal holds, such as from grip to release |
-| Tracking | Freeze the target at window start or track it throughout |
+| Tracking | Take the target at window start or track it throughout |
 
 Measure distances from the body and target. Cite provisional values. Take key poses, timing and windows from primary studies. Specify joint angles only where goals leave them open.
 

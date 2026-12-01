@@ -1,6 +1,6 @@
 # Contacts and supports
 
-A contact can be a touch event or a constraint held over a window. [Verification](verification.md) sets how far it may slip or sink.
+A contact can be a touch event or a constraint held over a window.
 
 ## Windows and support frames
 

@@ -1,6 +1,6 @@
 # Modules
 
-Give each module explicit inputs, outputs and state ownership.
+Give each module explicit inputs and outputs.
 
 Pass the installed packages finite, in-range values, as their JSDoc states. They trust their declared types and refuse no `NaN` or out-of-range number.
 
@@ -12,7 +12,7 @@ Compose each person's performance from their prepared body, recorded proficiency
 
 Scenes, films and catalog cases compose capabilities and consequences. Keep calculations, constants, geometry, law imports and runtime selection with their owners. Use the same capabilities and parameter kinds in the catalog and the screenplay.
 
-Resolve one immutable schedule per film and evaluate each second from it. Derive every random stream from the film's one seed, because lint rejects `Math.random`. Start a continuation from the prior film's final state snapshots.
+Resolve one immutable schedule per film and sample it under [pose by time](../motion/laws/law-design.md#pose-by-time). Derive every random stream from the film's one seed, because lint rejects `Math.random`. Start a continuation from the prior film's final state snapshots.
 
 Write each module as an object shell over a functional core. Installed packages keep their own style.
 

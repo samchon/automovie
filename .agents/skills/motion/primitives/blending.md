@@ -15,7 +15,3 @@ Blend a joint with several rotation axes through its swing and twist or as a qua
 ## Changing target within an action
 
 When a reach target changes, add a minimum-jerk submovement from the old target to the new one (Flash and Hogan 1985; Flash and Henis 1991). Keep the ongoing path and the correction on the same clock. Then fit the summed goal within the action's reach and contact rules.
-
-## Layers
-
-Blend a layer from its current state when it starts, ends or changes target.
