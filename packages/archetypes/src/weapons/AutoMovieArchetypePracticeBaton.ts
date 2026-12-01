@@ -1,6 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { type AutoMovieArchetypeClub } from "./AutoMovieArchetypeClub";
-import { createPracticeBaton as createPracticeBatonImplementation } from "./internal/createPracticeBaton";
+import { createPracticeBaton } from "./internal/createPracticeBaton";
 
 /** Public operations for Auto Movie Archetype Practice Baton. */
 export namespace AutoMovieArchetypePracticeBaton {
@@ -26,7 +26,7 @@ export namespace AutoMovieArchetypePracticeBaton {
     AutoMovieArchetypePracticeBaton.Affordance,
     AutoMovieArchetypePracticeBaton.Dimension
   > {
-    return createPracticeBatonImplementation(params, seed);
+    return createPracticeBaton(params, seed);
   }
 
   /**

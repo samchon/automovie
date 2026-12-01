@@ -1,5 +1,5 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { createStageJacket as createStageJacketImplementation } from "./internal/createStageJacket";
+import { createStageJacket } from "./internal/createStageJacket";
 
 /** Public operations for Auto Movie Archetype Stage Jacket. */
 export namespace AutoMovieArchetypeStageJacket {
@@ -25,7 +25,7 @@ export namespace AutoMovieArchetypeStageJacket {
     AutoMovieArchetypeStageJacket.Affordance,
     AutoMovieArchetypeStageJacket.Dimension
   > {
-    return createStageJacketImplementation(params, seed);
+    return createStageJacket(params, seed);
   }
 
   /**

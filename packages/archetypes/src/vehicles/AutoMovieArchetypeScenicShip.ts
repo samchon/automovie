@@ -1,6 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { ScenicShipRecipe } from "./internal/ScenicShipRecipe";
-import { createScenicShip as createScenicShipImplementation } from "./internal/createScenicShip";
+import { createScenicShip } from "./internal/createScenicShip";
 
 /** Public operations for Auto Movie Archetype Scenic Ship. */
 export namespace AutoMovieArchetypeScenicShip {
@@ -32,7 +32,7 @@ export namespace AutoMovieArchetypeScenicShip {
     AutoMovieArchetypeScenicShip.Affordance,
     AutoMovieArchetypeScenicShip.Dimension
   > {
-    return createScenicShipImplementation(params, seed);
+    return createScenicShip(params, seed);
   }
 
   /**

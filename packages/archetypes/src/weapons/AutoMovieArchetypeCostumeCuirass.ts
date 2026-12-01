@@ -1,6 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { type AutoMovieArchetypeArmour } from "./AutoMovieArchetypeArmour";
-import { createCostumeCuirass as createCostumeCuirassImplementation } from "./internal/createCostumeCuirass";
+import { createCostumeCuirass } from "./internal/createCostumeCuirass";
 
 /** Public operations for Auto Movie Archetype Costume Cuirass. */
 export namespace AutoMovieArchetypeCostumeCuirass {
@@ -25,7 +25,7 @@ export namespace AutoMovieArchetypeCostumeCuirass {
     AutoMovieArchetypeCostumeCuirass.Affordance,
     AutoMovieArchetypeCostumeCuirass.Dimension
   > {
-    return createCostumeCuirassImplementation(params, seed);
+    return createCostumeCuirass(params, seed);
   }
 
   /**

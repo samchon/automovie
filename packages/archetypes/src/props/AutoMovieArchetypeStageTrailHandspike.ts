@@ -1,6 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { type LongImplementDraw } from "./internal/LongImplementDraw";
-import { createStageTrailHandspike as createStageTrailHandspikeImplementation } from "./internal/createStageTrailHandspike";
+import { createStageTrailHandspike } from "./internal/createStageTrailHandspike";
 
 /** Public operations for Auto Movie Archetype Stage Trail Handspike. */
 export namespace AutoMovieArchetypeStageTrailHandspike {
@@ -22,7 +22,7 @@ export namespace AutoMovieArchetypeStageTrailHandspike {
     AutoMovieArchetypeStageTrailHandspike.Affordance,
     AutoMovieArchetypeStageTrailHandspike.Dimension
   > {
-    return createStageTrailHandspikeImplementation(params, seed);
+    return createStageTrailHandspike(params, seed);
   }
 
   /**

@@ -1,6 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { type HandToolDraw } from "./internal/HandToolDraw";
-import { createStagePrimingWire as createStagePrimingWireImplementation } from "./internal/createStagePrimingWire";
+import { createStagePrimingWire } from "./internal/createStagePrimingWire";
 
 /** Public operations for Auto Movie Archetype Stage Priming Wire. */
 export namespace AutoMovieArchetypeStagePrimingWire {
@@ -22,7 +22,7 @@ export namespace AutoMovieArchetypeStagePrimingWire {
     AutoMovieArchetypeStagePrimingWire.Affordance,
     AutoMovieArchetypeStagePrimingWire.Dimension
   > {
-    return createStagePrimingWireImplementation(params, seed);
+    return createStagePrimingWire(params, seed);
   }
 
   /**

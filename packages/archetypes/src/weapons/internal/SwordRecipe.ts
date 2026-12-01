@@ -2,7 +2,7 @@ import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetyp
 import type { AutoMovieArchetypeSword } from "../AutoMovieArchetypeSword";
 import { SWORD_BANDS } from "../constants/SWORD_BANDS";
 import { SWORD_MODELS } from "../constants/SWORD_MODELS";
-import { createSwordShapes as parts } from "./createSwordShapes";
+import { createSwordShapes } from "./createSwordShapes";
 
 /*
  * The recipe values AutoMovieArchetypeSword publishes. Its builders read them here, so
@@ -10,13 +10,13 @@ import { createSwordShapes as parts } from "./createSwordShapes";
  */
 export namespace SwordRecipe {
   /* The moved constant {@link createSwordShapes.KINDS}. */
-  export const KINDS: typeof parts.KINDS = parts.KINDS;
+  export const KINDS: typeof createSwordShapes.KINDS = createSwordShapes.KINDS;
 
   /* The moved constant {@link createSwordShapes.NAMES}. */
-  export const NAMES: typeof parts.NAMES = parts.NAMES;
+  export const NAMES: typeof createSwordShapes.NAMES = createSwordShapes.NAMES;
 
   /* The moved constant {@link createSwordShapes.SHAPES}. */
-  export const SHAPES: typeof parts.SHAPES = parts.SHAPES;
+  export const SHAPES: typeof createSwordShapes.SHAPES = createSwordShapes.SHAPES;
 
   /* How many boxes a blade is laid as. */
   export const SEGMENTS: number = 6;

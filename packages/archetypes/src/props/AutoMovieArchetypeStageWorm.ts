@@ -1,6 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { type LongImplementDraw } from "./internal/LongImplementDraw";
-import { createStageWorm as createStageWormImplementation } from "./internal/createStageWorm";
+import { createStageWorm } from "./internal/createStageWorm";
 
 /** Public operations for Auto Movie Archetype Stage Worm. */
 export namespace AutoMovieArchetypeStageWorm {
@@ -25,7 +25,7 @@ export namespace AutoMovieArchetypeStageWorm {
     AutoMovieArchetypeStageWorm.Affordance,
     AutoMovieArchetypeStageWorm.Dimension
   > {
-    return createStageWormImplementation(params, seed);
+    return createStageWorm(params, seed);
   }
 
   /**

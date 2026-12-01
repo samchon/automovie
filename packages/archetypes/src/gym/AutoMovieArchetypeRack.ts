@@ -2,7 +2,7 @@ import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { RackRecipe } from "./internal/RackRecipe";
-import { createRack as createRackImplementation } from "./internal/createRack";
+import { createRack } from "./internal/createRack";
 
 /** Public operations for Auto Movie Archetype Rack. */
 export namespace AutoMovieArchetypeRack {
@@ -27,7 +27,7 @@ export namespace AutoMovieArchetypeRack {
     AutoMovieArchetypeRack.Affordance,
     AutoMovieArchetypeRack.Dimension
   > {
-    return createRackImplementation(params, seed);
+    return createRack(params, seed);
   }
 
   /** The kinds of rack: `squat`, a squat rack of two uprights with bar hooks. */

@@ -1,6 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { type AutoMovieArchetypeGoal } from "./AutoMovieArchetypeGoal";
-import { createBasketballHoop as createBasketballHoopImplementation } from "./internal/createBasketballHoop";
+import { createBasketballHoop } from "./internal/createBasketballHoop";
 
 /** Public operations for Auto Movie Archetype Basketball Hoop. */
 export namespace AutoMovieArchetypeBasketballHoop {
@@ -25,7 +25,7 @@ export namespace AutoMovieArchetypeBasketballHoop {
     AutoMovieArchetypeBasketballHoop.Affordance,
     AutoMovieArchetypeBasketballHoop.Dimension
   > {
-    return createBasketballHoopImplementation(params, seed);
+    return createBasketballHoop(params, seed);
   }
 
   /**

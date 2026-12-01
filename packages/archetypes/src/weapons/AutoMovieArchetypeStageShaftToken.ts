@@ -1,7 +1,7 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeProjectile } from "./AutoMovieArchetypeProjectile";
 import { StageShaftTokenRecipe } from "./internal/StageShaftTokenRecipe";
-import { createStageShaftToken as createStageShaftTokenImplementation } from "./internal/createStageShaftToken";
+import { createStageShaftToken } from "./internal/createStageShaftToken";
 
 /** Public operations for Auto Movie Archetype Stage Shaft Token. */
 export namespace AutoMovieArchetypeStageShaftToken {
@@ -26,7 +26,7 @@ export namespace AutoMovieArchetypeStageShaftToken {
     AutoMovieArchetypeStageShaftToken.Affordance,
     AutoMovieArchetypeStageShaftToken.Dimension
   > {
-    return createStageShaftTokenImplementation(params, seed);
+    return createStageShaftToken(params, seed);
   }
 
   /**

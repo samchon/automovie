@@ -1,6 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { type LongImplementDraw } from "./internal/LongImplementDraw";
-import { createStageSling as createStageSlingImplementation } from "./internal/createStageSling";
+import { createStageSling } from "./internal/createStageSling";
 
 /** Public operations for Auto Movie Archetype Stage Sling. */
 export namespace AutoMovieArchetypeStageSling {
@@ -25,7 +25,7 @@ export namespace AutoMovieArchetypeStageSling {
     AutoMovieArchetypeStageSling.Affordance,
     AutoMovieArchetypeStageSling.Dimension
   > {
-    return createStageSlingImplementation(params, seed);
+    return createStageSling(params, seed);
   }
 
   /**

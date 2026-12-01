@@ -2,7 +2,7 @@ import { type AutoMovieEngineRigidCarrierSample } from "@automovie/engine";
 import { type AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { type AutoMovieArchetypeCart } from "./AutoMovieArchetypeCart";
 import { type AutoMovieArchetypeRide } from "../core/AutoMovieArchetypeRide";
-import { prepareTowedCartDriver as prepareTowedCartDriverImplementation } from "./internal/prepareTowedCartDriver";
+import { prepareTowedCartDriver } from "./internal/prepareTowedCartDriver";
 
 /** Public operations for Auto Movie Archetype Towed Cart Driver. */
 export namespace AutoMovieArchetypeTowedCartDriver {
@@ -16,6 +16,6 @@ export namespace AutoMovieArchetypeTowedCartDriver {
     AutoMovieArchetypeCart.Affordance,
     AutoMovieArchetypeCart.Dimension
   >): AutoMovieEngineRigidCarrierSample.IBinding {
-    return prepareTowedCartDriverImplementation(cart, ride);
+    return prepareTowedCartDriver(cart, ride);
   }
 }

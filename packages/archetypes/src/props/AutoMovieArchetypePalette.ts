@@ -1,6 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { PaletteRecipe } from "./internal/PaletteRecipe";
-import { createPalette as createPaletteImplementation } from "./internal/createPalette";
+import { createPalette } from "./internal/createPalette";
 
 /** Public operations for Auto Movie Archetype Palette. */
 export namespace AutoMovieArchetypePalette {
@@ -25,7 +25,7 @@ export namespace AutoMovieArchetypePalette {
     AutoMovieArchetypePalette.Affordance,
     AutoMovieArchetypePalette.Dimension
   > {
-    return createPaletteImplementation(params);
+    return createPalette(params);
   }
 
   /**

@@ -1,6 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeLongGun } from "./AutoMovieArchetypeLongGun";
-import { createStageBayonet as createStageBayonetImplementation } from "./internal/createStageBayonet";
+import { createStageBayonet } from "./internal/createStageBayonet";
 
 /** Public operations for Auto Movie Archetype Stage Bayonet. */
 export namespace AutoMovieArchetypeStageBayonet {
@@ -26,7 +26,7 @@ export namespace AutoMovieArchetypeStageBayonet {
     AutoMovieArchetypeStageBayonet.Affordance,
     AutoMovieArchetypeStageBayonet.Dimension
   > {
-    return createStageBayonetImplementation(params);
+    return createStageBayonet(params);
   }
 
   /**

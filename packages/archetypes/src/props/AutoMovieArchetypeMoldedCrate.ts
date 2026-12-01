@@ -1,5 +1,5 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { createMoldedCrate as createMoldedCrateImplementation } from "./internal/createMoldedCrate";
+import { createMoldedCrate } from "./internal/createMoldedCrate";
 import { type createScenicContainer } from "./internal/createScenicContainer";
 
 /**
@@ -27,7 +27,7 @@ export namespace AutoMovieArchetypeMoldedCrate {
     AutoMovieArchetypeMoldedCrate.Affordance,
     AutoMovieArchetypeMoldedCrate.Dimension
   > {
-    return createMoldedCrateImplementation(params, seed);
+    return createMoldedCrate(params, seed);
   }
 
   /**

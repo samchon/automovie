@@ -1,5 +1,5 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { createWashingMachine as createWashingMachineImplementation } from "./internal/createWashingMachine";
+import { createWashingMachine } from "./internal/createWashingMachine";
 
 /** Public operations for Auto Movie Archetype Washing Machine. */
 export namespace AutoMovieArchetypeWashingMachine {
@@ -27,7 +27,7 @@ export namespace AutoMovieArchetypeWashingMachine {
     AutoMovieArchetypeWashingMachine.Affordance,
     AutoMovieArchetypeWashingMachine.Dimension
   > {
-    return createWashingMachineImplementation(params, seed);
+    return createWashingMachine(params, seed);
   }
 
   /**

@@ -1,6 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { type LongImplementDraw } from "./internal/LongImplementDraw";
-import { createMop as createMopImplementation } from "./internal/createMop";
+import { createMop } from "./internal/createMop";
 
 /** Public operations for Auto Movie Archetype Mop. */
 export namespace AutoMovieArchetypeMop {
@@ -26,7 +26,7 @@ export namespace AutoMovieArchetypeMop {
     AutoMovieArchetypeMop.Affordance,
     AutoMovieArchetypeMop.Dimension
   > {
-    return createMopImplementation(params, seed);
+    return createMop(params, seed);
   }
 
   /**

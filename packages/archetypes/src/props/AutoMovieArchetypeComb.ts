@@ -1,6 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { type GroomingPropDraw } from "./internal/GroomingPropDraw";
-import { createComb as createCombImplementation } from "./internal/createComb";
+import { createComb } from "./internal/createComb";
 
 /**
  * Constructs a pocket comb with a sideways spine grip and downward working
@@ -30,7 +30,7 @@ export namespace AutoMovieArchetypeComb {
     AutoMovieArchetypeComb.Affordance,
     AutoMovieArchetypeComb.Dimension
   > {
-    return createCombImplementation(params, seed);
+    return createComb(params, seed);
   }
 
   /** Lateral `grip` along the spine and downward `face` along the teeth. */

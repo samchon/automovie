@@ -1,5 +1,5 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { createHobble as createHobbleImplementation } from "./fittings/createHobble";
+import { createHobble } from "./fittings/createHobble";
 
 /** Public operations for Auto Movie Archetype Hobble. */
 export namespace AutoMovieArchetypeHobble {
@@ -26,7 +26,7 @@ export namespace AutoMovieArchetypeHobble {
     cannon: number,
     params: AutoMovieArchetypeHobble.IParams,
   ): AutoMovieArchetype<never, never> {
-    return createHobbleImplementation(cannon, params);
+    return createHobble(cannon, params);
   }
 
   /** The strap's length between the cuffs and the model's scene id. */

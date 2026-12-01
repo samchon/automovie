@@ -6,7 +6,7 @@ import { AutoMovieArchetypeRemote } from "./AutoMovieArchetypeRemote";
 import { AutoMovieArchetypeTablet } from "./AutoMovieArchetypeTablet";
 import { DeviceRecipe } from "./internal/DeviceRecipe";
 import { HandheldDevice } from "./internal/HandheldDevice";
-import { createDevice as createDeviceImplementation } from "./internal/createDevice";
+import { createDevice } from "./internal/createDevice";
 
 /** Replays saved handheld device recipes through their named producers. */
 export namespace AutoMovieArchetypeDevice {
@@ -30,7 +30,7 @@ export namespace AutoMovieArchetypeDevice {
     AutoMovieArchetypeDevice.Affordance,
     AutoMovieArchetypeDevice.Dimension
   > {
-    return createDeviceImplementation(params, seed);
+    return createDevice(params, seed);
   }
 
   /**

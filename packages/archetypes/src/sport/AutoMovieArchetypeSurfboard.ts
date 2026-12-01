@@ -2,7 +2,7 @@ import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { SurfboardRecipe } from "./internal/SurfboardRecipe";
-import { createSurfboard as createSurfboardImplementation } from "./internal/createSurfboard";
+import { createSurfboard } from "./internal/createSurfboard";
 
 /** Public operations for Auto Movie Archetype Surfboard. */
 export namespace AutoMovieArchetypeSurfboard {
@@ -32,7 +32,7 @@ export namespace AutoMovieArchetypeSurfboard {
     AutoMovieArchetypeSurfboard.Affordance,
     AutoMovieArchetypeSurfboard.Dimension
   > {
-    return createSurfboardImplementation(params, seed);
+    return createSurfboard(params, seed);
   }
 
   /**

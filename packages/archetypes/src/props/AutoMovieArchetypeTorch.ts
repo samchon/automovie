@@ -1,7 +1,7 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import { TorchRecipe } from "./internal/TorchRecipe";
-import { createTorch as createTorchImplementation } from "./internal/createTorch";
+import { createTorch } from "./internal/createTorch";
 
 /**
  * Constructs a handheld electric flashlight with lens and momentary switch
@@ -29,7 +29,7 @@ export namespace AutoMovieArchetypeTorch {
     AutoMovieArchetypeTorch.Affordance,
     AutoMovieArchetypeTorch.Dimension
   > {
-    return createTorchImplementation(params, seed);
+    return createTorch(params, seed);
   }
 
   /** Shared head diameter for both models, 0.057 metres. */

@@ -9,7 +9,7 @@ import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { SiegeArm } from "./internal/SiegeArm";
 import { SiegeEngineRecipe } from "./internal/SiegeEngineRecipe";
-import { createSiegeEngine as createSiegeEngineImplementation } from "./internal/createSiegeEngine";
+import { createSiegeEngine } from "./internal/createSiegeEngine";
 
 /** Public operations for Auto Movie Archetype Siege Engine. */
 export namespace AutoMovieArchetypeSiegeEngine {
@@ -52,7 +52,7 @@ export namespace AutoMovieArchetypeSiegeEngine {
     AutoMovieArchetypeSiegeEngine.Affordance,
     AutoMovieArchetypeSiegeEngine.Dimension
   > {
-    return createSiegeEngineImplementation(params, seed);
+    return createSiegeEngine(params, seed);
   }
 
   /**

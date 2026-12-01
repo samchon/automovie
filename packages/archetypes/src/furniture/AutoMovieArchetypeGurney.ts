@@ -1,6 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { type AutoMovieArchetypeBed } from "./AutoMovieArchetypeBed";
-import { createGurney as createGurneyImplementation } from "./internal/createGurney";
+import { createGurney } from "./internal/createGurney";
 
 /** Constructs a caster stretcher with a mattress and long-edge seat frames. */
 export namespace AutoMovieArchetypeGurney {
@@ -21,7 +21,7 @@ export namespace AutoMovieArchetypeGurney {
     AutoMovieArchetypeGurney.Affordance,
     AutoMovieArchetypeGurney.Dimension
   > {
-    return createGurneyImplementation(params, seed);
+    return createGurney(params, seed);
   }
 
   /**

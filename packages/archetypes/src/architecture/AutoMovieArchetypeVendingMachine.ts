@@ -1,6 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { type AutoMovieArchetypeMachine } from "./AutoMovieArchetypeMachine";
-import { createVendingMachine as createVendingMachineImplementation } from "./internal/createVendingMachine";
+import { createVendingMachine } from "./internal/createVendingMachine";
 
 /** Public operations for Auto Movie Archetype Vending Machine. */
 export namespace AutoMovieArchetypeVendingMachine {
@@ -26,7 +26,7 @@ export namespace AutoMovieArchetypeVendingMachine {
     AutoMovieArchetypeVendingMachine.Affordance,
     AutoMovieArchetypeVendingMachine.Dimension
   > {
-    return createVendingMachineImplementation(params, seed);
+    return createVendingMachine(params, seed);
   }
 
   /**

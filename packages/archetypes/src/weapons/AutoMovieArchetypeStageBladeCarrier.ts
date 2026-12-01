@@ -1,7 +1,7 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeHolster } from "./AutoMovieArchetypeHolster";
 import { StageBladeCarrierRecipe } from "./internal/StageBladeCarrierRecipe";
-import { createStageBladeCarrier as createStageBladeCarrierImplementation } from "./internal/createStageBladeCarrier";
+import { createStageBladeCarrier } from "./internal/createStageBladeCarrier";
 
 /** Public operations for Auto Movie Archetype Stage Blade Carrier. */
 export namespace AutoMovieArchetypeStageBladeCarrier {
@@ -27,7 +27,7 @@ export namespace AutoMovieArchetypeStageBladeCarrier {
     AutoMovieArchetypeStageBladeCarrier.Affordance,
     AutoMovieArchetypeStageBladeCarrier.Dimension
   > {
-    return createStageBladeCarrierImplementation(params, seed);
+    return createStageBladeCarrier(params, seed);
   }
 
   /**

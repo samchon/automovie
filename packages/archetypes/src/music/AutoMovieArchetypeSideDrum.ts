@@ -1,6 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { type AutoMovieArchetypeInstrument } from "./AutoMovieArchetypeInstrument";
-import { createSideDrum as createSideDrumImplementation } from "./internal/createSideDrum";
+import { createSideDrum } from "./internal/createSideDrum";
 
 /** Public operations for Auto Movie Archetype Side Drum. */
 export namespace AutoMovieArchetypeSideDrum {
@@ -25,7 +25,7 @@ export namespace AutoMovieArchetypeSideDrum {
     AutoMovieArchetypeSideDrum.Affordance,
     AutoMovieArchetypeSideDrum.Dimension
   > {
-    return createSideDrumImplementation(params, seed);
+    return createSideDrum(params, seed);
   }
 
   /**

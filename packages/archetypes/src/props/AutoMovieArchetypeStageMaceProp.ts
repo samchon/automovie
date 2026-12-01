@@ -1,6 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { type AutoMovieArchetypeStageWeaponProp } from "./AutoMovieArchetypeStageWeaponProp";
-import { createStageMaceProp as createStageMacePropImplementation } from "./internal/createStageMaceProp";
+import { createStageMaceProp } from "./internal/createStageMaceProp";
 
 /** Public operations for Auto Movie Archetype Stage Mace Prop. */
 export namespace AutoMovieArchetypeStageMaceProp {
@@ -25,7 +25,7 @@ export namespace AutoMovieArchetypeStageMaceProp {
     AutoMovieArchetypeStageMaceProp.Affordance,
     AutoMovieArchetypeStageMaceProp.Dimension
   > {
-    return createStageMacePropImplementation(params, seed);
+    return createStageMaceProp(params, seed);
   }
 
   /**

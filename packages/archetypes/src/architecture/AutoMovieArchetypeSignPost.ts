@@ -1,5 +1,5 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { createSignPost as createSignPostImplementation } from "./internal/createSignPost";
+import { createSignPost } from "./internal/createSignPost";
 
 /** Public operations for Auto Movie Archetype Sign Post. */
 export namespace AutoMovieArchetypeSignPost {
@@ -29,7 +29,7 @@ export namespace AutoMovieArchetypeSignPost {
     AutoMovieArchetypeSignPost.Affordance,
     AutoMovieArchetypeSignPost.Dimension
   > {
-    return createSignPostImplementation(params, seed);
+    return createSignPost(params, seed);
   }
 
   /**

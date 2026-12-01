@@ -2,7 +2,7 @@ import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { type AutoMovieArchetypeQuadrupedBody } from "./AutoMovieArchetypeQuadrupedBody";
 import { AutoMovieArchetypeQuadrupedEquipment } from "./AutoMovieArchetypeQuadrupedEquipment";
 import { CamelCohorts } from "./camel/CamelCohorts";
-import { createCamel as createCamelImplementation } from "./camel/createCamel";
+import { createCamel } from "./camel/createCamel";
 import { CamelRecipe } from "./internal/CamelRecipe";
 import { createCohortQuadruped } from "./quadruped/createCohortQuadruped";
 
@@ -27,7 +27,7 @@ export namespace AutoMovieArchetypeCamel {
     createCohortQuadruped.Affordance,
     AutoMovieArchetypeQuadrupedBody.Dimension
   > {
-    return createCamelImplementation(params, seed);
+    return createCamel(params, seed);
   }
 
   /**

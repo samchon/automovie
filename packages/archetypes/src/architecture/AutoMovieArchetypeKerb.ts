@@ -2,7 +2,7 @@ import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { KerbRecipe } from "./internal/KerbRecipe";
-import { createKerb as createKerbImplementation } from "./internal/createKerb";
+import { createKerb } from "./internal/createKerb";
 
 /** Public operations for Auto Movie Archetype Kerb. */
 export namespace AutoMovieArchetypeKerb {
@@ -68,7 +68,7 @@ export namespace AutoMovieArchetypeKerb {
     AutoMovieArchetypeKerb.Affordance,
     AutoMovieArchetypeKerb.Dimension
   > {
-    return createKerbImplementation(params, seed);
+    return createKerb(params, seed);
   }
 
   /** Every kind, for a caller that reads one at run time. */

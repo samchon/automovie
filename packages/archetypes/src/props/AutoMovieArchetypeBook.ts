@@ -1,6 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { type StationeryDraw } from "./internal/StationeryDraw";
-import { createBook as createBookImplementation } from "./internal/createBook";
+import { createBook } from "./internal/createBook";
 
 /** Constructs a closed book with independently moving cover and leaf. */
 export namespace AutoMovieArchetypeBook {
@@ -28,7 +28,7 @@ export namespace AutoMovieArchetypeBook {
     AutoMovieArchetypeBook.Affordance,
     AutoMovieArchetypeBook.Dimension
   > {
-    return createBookImplementation(params, seed);
+    return createBook(params, seed);
   }
 
   /**

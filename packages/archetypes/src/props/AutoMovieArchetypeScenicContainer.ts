@@ -5,7 +5,7 @@ import type { AutoMovieArchetypeCargoPod } from "./AutoMovieArchetypeCargoPod";
 import type { AutoMovieArchetypeMoldedCrate } from "./AutoMovieArchetypeMoldedCrate";
 import type { AutoMovieArchetypePlankCoffer } from "./AutoMovieArchetypePlankCoffer";
 import type { AutoMovieArchetypeScenicBasket } from "./AutoMovieArchetypeScenicBasket";
-import { createScenicContainer as implementation } from "./internal/createScenicContainer";
+import { createScenicContainer } from "./internal/createScenicContainer";
 
 /**
  * Replays the saved scenic container shapes and their supported placement
@@ -32,7 +32,7 @@ export namespace AutoMovieArchetypeScenicContainer {
     AutoMovieArchetypeScenicContainer.Affordance,
     AutoMovieArchetypeScenicContainer.Dimension
   > {
-    return implementation(params, seed);
+    return createScenicContainer(params, seed);
   }
 
   /** The current named factory signatures associated with saved selectors. */
@@ -53,7 +53,7 @@ export namespace AutoMovieArchetypeScenicContainer {
    * The named factory lookup used for authoring and gallery previews, including
    * the mounted cargo pod.
    */
-  export const PRODUCERS: Readonly<IProducers> = implementation.PRODUCERS;
+  export const PRODUCERS: Readonly<IProducers> = createScenicContainer.PRODUCERS;
 
   /**
    * The kinds, from ancient to fictional future:
@@ -72,7 +72,7 @@ export namespace AutoMovieArchetypeScenicContainer {
     | "cargoPod";
 
   /** The five accepted saved selectors in gallery order. */
-  export const KINDS: readonly Kind[] = implementation.KINDS;
+  export const KINDS: readonly Kind[] = createScenicContainer.KINDS;
 
   /**
    * Supported `top` on a lid or cap, or supported `inside` at the floor of an
@@ -89,7 +89,7 @@ export namespace AutoMovieArchetypeScenicContainer {
   /** Physical units shared by every scenic container recipe. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = implementation.UNITS;
+  > = createScenicContainer.UNITS;
 
   /**
    * Saved shape, optional scene ID and applicable finite dimensions in the
@@ -105,5 +105,5 @@ export namespace AutoMovieArchetypeScenicContainer {
   /** Illustrative sizing and mass ranges indexed by saved shape. */
   export const BANDS: Readonly<
     Record<Kind, Readonly<Record<Dimension, IAutoMovieArchetypeBand>>>
-  > = implementation.BANDS;
+  > = createScenicContainer.BANDS;
 }

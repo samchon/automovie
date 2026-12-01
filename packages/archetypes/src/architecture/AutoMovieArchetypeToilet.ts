@@ -1,5 +1,5 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { createToilet as createToiletImplementation } from "./internal/createToilet";
+import { createToilet } from "./internal/createToilet";
 
 /** Public operations for Auto Movie Archetype Toilet. */
 export namespace AutoMovieArchetypeToilet {
@@ -24,7 +24,7 @@ export namespace AutoMovieArchetypeToilet {
     AutoMovieArchetypeToilet.Affordance,
     AutoMovieArchetypeToilet.Dimension
   > {
-    return createToiletImplementation(params, seed);
+    return createToilet(params, seed);
   }
 
   /**

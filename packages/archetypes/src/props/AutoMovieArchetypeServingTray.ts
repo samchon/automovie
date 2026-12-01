@@ -1,6 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { type AutoMovieArchetypeTray } from "./AutoMovieArchetypeTray";
-import { createServingTray as createServingTrayImplementation } from "./internal/createServingTray";
+import { createServingTray } from "./internal/createServingTray";
 
 /** Public operations for Auto Movie Archetype Serving Tray. */
 export namespace AutoMovieArchetypeServingTray {
@@ -23,7 +23,7 @@ export namespace AutoMovieArchetypeServingTray {
     AutoMovieArchetypeServingTray.Affordance,
     AutoMovieArchetypeServingTray.Dimension
   > {
-    return createServingTrayImplementation(params, seed);
+    return createServingTray(params, seed);
   }
 
   /**

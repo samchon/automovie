@@ -1,7 +1,7 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { type AutoMovieArchetypeQuadrupedBody } from "./AutoMovieArchetypeQuadrupedBody";
 import { DeerCohorts } from "./deer/DeerCohorts";
-import { createDeer as createDeerImplementation } from "./deer/createDeer";
+import { createDeer } from "./deer/createDeer";
 import { DeerRecipe } from "./internal/DeerRecipe";
 import { createCohortQuadruped } from "./quadruped/createCohortQuadruped";
 
@@ -36,7 +36,7 @@ export namespace AutoMovieArchetypeDeer {
     createCohortQuadruped.Affordance,
     AutoMovieArchetypeQuadrupedBody.Dimension
   > {
-    return createDeerImplementation(params, seed);
+    return createDeer(params, seed);
   }
 
   /**

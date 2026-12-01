@@ -1,5 +1,5 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { createPotteryWheel as createPotteryWheelImplementation } from "./internal/createPotteryWheel";
+import { createPotteryWheel } from "./internal/createPotteryWheel";
 
 /** Public operations for Auto Movie Archetype Pottery Wheel. */
 export namespace AutoMovieArchetypePotteryWheel {
@@ -25,7 +25,7 @@ export namespace AutoMovieArchetypePotteryWheel {
     AutoMovieArchetypePotteryWheel.Affordance,
     AutoMovieArchetypePotteryWheel.Dimension
   > {
-    return createPotteryWheelImplementation(params);
+    return createPotteryWheel(params);
   }
 
   /**

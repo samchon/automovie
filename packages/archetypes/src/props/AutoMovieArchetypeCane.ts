@@ -1,6 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { type AutoMovieArchetypeMobilityAid } from "./AutoMovieArchetypeMobilityAid";
-import { createCane as createCaneImplementation } from "./internal/createCane";
+import { createCane } from "./internal/createCane";
 
 /** Public operations for Auto Movie Archetype Cane. */
 export namespace AutoMovieArchetypeCane {
@@ -23,7 +23,7 @@ export namespace AutoMovieArchetypeCane {
     AutoMovieArchetypeCane.Affordance,
     AutoMovieArchetypeCane.Dimension
   > {
-    return createCaneImplementation(params, seed);
+    return createCane(params, seed);
   }
 
   /**

@@ -2,7 +2,7 @@ import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypePaper } from "./AutoMovieArchetypePaper";
 import { StationeryDraw } from "./internal/StationeryDraw";
 import { StationeryRecipe } from "./internal/StationeryRecipe";
-import { createStationery as createStationeryImplementation } from "./internal/createStationery";
+import { createStationery } from "./internal/createStationery";
 
 /** Replays saved stationery recipes through their named producers. */
 export namespace AutoMovieArchetypeStationery {
@@ -25,7 +25,7 @@ export namespace AutoMovieArchetypeStationery {
     AutoMovieArchetypeStationery.Affordance,
     AutoMovieArchetypeStationery.Dimension
   > {
-    return createStationeryImplementation(params, seed);
+    return createStationery(params, seed);
   }
 
   /**

@@ -1,6 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { type LongImplementDraw } from "./internal/LongImplementDraw";
-import { createStageSpongeRammer as createStageSpongeRammerImplementation } from "./internal/createStageSpongeRammer";
+import { createStageSpongeRammer } from "./internal/createStageSpongeRammer";
 
 /** Public operations for Auto Movie Archetype Stage Sponge Rammer. */
 export namespace AutoMovieArchetypeStageSpongeRammer {
@@ -25,7 +25,7 @@ export namespace AutoMovieArchetypeStageSpongeRammer {
     AutoMovieArchetypeStageSpongeRammer.Affordance,
     AutoMovieArchetypeStageSpongeRammer.Dimension
   > {
-    return createStageSpongeRammerImplementation(params, seed);
+    return createStageSpongeRammer(params, seed);
   }
 
   /**

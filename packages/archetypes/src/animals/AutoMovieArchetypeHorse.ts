@@ -3,7 +3,7 @@ import type { AutoMovieArchetypeEquine } from "./AutoMovieArchetypeEquine";
 import type { AutoMovieArchetypeQuadrupedBody } from "./AutoMovieArchetypeQuadrupedBody";
 import { HORSE_BANDS } from "./equine/HORSE_BANDS";
 import { HorseRecipe } from "./horse/HorseRecipe";
-import { createHorse as createHorseImplementation } from "./horse/createHorse";
+import { createHorse } from "./horse/createHorse";
 import { type QuadrupedProportions } from "./quadruped/QuadrupedProportions";
 
 /** Public operations for Auto Movie Archetype Horse. */
@@ -76,7 +76,7 @@ export namespace AutoMovieArchetypeHorse {
     AutoMovieArchetypeEquine.Affordance,
     AutoMovieArchetypeEquine.Dimension
   > {
-    return createHorseImplementation(params, seed);
+    return createHorse(params, seed);
   }
 
   /**

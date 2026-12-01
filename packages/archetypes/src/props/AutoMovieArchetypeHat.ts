@@ -1,6 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { type WornPropDraw } from "./internal/WornPropDraw";
-import { createHat as createHatImplementation } from "./internal/createHat";
+import { createHat } from "./internal/createHat";
 
 /** Constructs a circular-brim hat with a crown socket. */
 export namespace AutoMovieArchetypeHat {
@@ -27,7 +27,7 @@ export namespace AutoMovieArchetypeHat {
     AutoMovieArchetypeHat.Affordance,
     AutoMovieArchetypeHat.Dimension
   > {
-    return createHatImplementation(params, seed);
+    return createHat(params, seed);
   }
 
   /** Right-side brim `hold` and downward crown `wear` socket. */

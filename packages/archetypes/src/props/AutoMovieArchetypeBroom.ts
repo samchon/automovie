@@ -1,6 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { type LongImplementDraw } from "./internal/LongImplementDraw";
-import { createBroom as createBroomImplementation } from "./internal/createBroom";
+import { createBroom } from "./internal/createBroom";
 
 /** Public operations for Auto Movie Archetype Broom. */
 export namespace AutoMovieArchetypeBroom {
@@ -25,7 +25,7 @@ export namespace AutoMovieArchetypeBroom {
     AutoMovieArchetypeBroom.Affordance,
     AutoMovieArchetypeBroom.Dimension
   > {
-    return createBroomImplementation(params, seed);
+    return createBroom(params, seed);
   }
 
   /**

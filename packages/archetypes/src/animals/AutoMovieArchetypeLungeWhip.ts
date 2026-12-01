@@ -1,5 +1,5 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { createLungeWhip as createLungeWhipImplementation } from "./fittings/createLungeWhip";
+import { createLungeWhip } from "./fittings/createLungeWhip";
 
 /** Public operations for Auto Movie Archetype Lunge Whip. */
 export namespace AutoMovieArchetypeLungeWhip {
@@ -19,7 +19,7 @@ export namespace AutoMovieArchetypeLungeWhip {
   export function create(
     params?: AutoMovieArchetypeLungeWhip.IParams,
   ): AutoMovieArchetype<AutoMovieArchetypeLungeWhip.Affordance, never> {
-    return createLungeWhipImplementation(params);
+    return createLungeWhip(params);
   }
 
   /** The contacts: `grip`, the handle a hand closes on. */

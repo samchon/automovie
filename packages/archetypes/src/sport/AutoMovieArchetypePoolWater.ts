@@ -2,7 +2,7 @@ import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { PoolWaterRecipe } from "./internal/PoolWaterRecipe";
-import { createPoolWater as createPoolWaterImplementation } from "./internal/createPoolWater";
+import { createPoolWater } from "./internal/createPoolWater";
 
 /** Public operations for Auto Movie Archetype Pool Water. */
 export namespace AutoMovieArchetypePoolWater {
@@ -23,7 +23,7 @@ export namespace AutoMovieArchetypePoolWater {
     params?: AutoMovieArchetypePoolWater.IParams,
     seed?: number,
   ): AutoMovieArchetype<"water", AutoMovieArchetypePoolWater.Dimension, null> {
-    return createPoolWaterImplementation(params, seed);
+    return createPoolWater(params, seed);
   }
 
   /** The separate width and length axes of the rectangle. */

@@ -1,5 +1,5 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { createSandbag as createSandbagImplementation } from "./internal/createSandbag";
+import { createSandbag } from "./internal/createSandbag";
 
 /** Public operations for Auto Movie Archetype Sandbag. */
 export namespace AutoMovieArchetypeSandbag {
@@ -24,7 +24,7 @@ export namespace AutoMovieArchetypeSandbag {
     AutoMovieArchetypeSandbag.Affordance,
     AutoMovieArchetypeSandbag.Dimension
   > {
-    return createSandbagImplementation(params, seed);
+    return createSandbag(params, seed);
   }
 
   /**

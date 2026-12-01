@@ -1,6 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { type AutoMovieArchetypeInstrument } from "./AutoMovieArchetypeInstrument";
-import { createViolin as createViolinImplementation } from "./internal/createViolin";
+import { createViolin } from "./internal/createViolin";
 
 /** Public operations for Auto Movie Archetype Violin. */
 export namespace AutoMovieArchetypeViolin {
@@ -26,7 +26,7 @@ export namespace AutoMovieArchetypeViolin {
     AutoMovieArchetypeViolin.Affordance,
     AutoMovieArchetypeViolin.Dimension
   > {
-    return createViolinImplementation(params, seed);
+    return createViolin(params, seed);
   }
 
   /**

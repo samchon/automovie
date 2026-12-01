@@ -5,14 +5,14 @@ import {
   type IAutoMoviePropSpec,
 } from "@automovie/interface";
 
-import { createBedroomKit as createBedroomKitImplementation } from "./furnishings/createBedroomKit";
-import { createCafeKit as createCafeKitImplementation } from "./furnishings/createCafeKit";
-import { createFurnishedRoom as createFurnishedRoomImplementation } from "./furnishings/createFurnishedRoom";
-import { createGymKit as createGymKitImplementation } from "./furnishings/createGymKit";
-import { createKitchenKit as createKitchenKitImplementation } from "./furnishings/createKitchenKit";
-import { createLivingRoomKit as createLivingRoomKitImplementation } from "./furnishings/createLivingRoomKit";
-import { createOfficeKit as createOfficeKitImplementation } from "./furnishings/createOfficeKit";
-import { createEnvironmentProp as createEnvironmentPropImplementation } from "./furnishings/internal/createEnvironmentProp";
+import { createBedroomKit } from "./furnishings/createBedroomKit";
+import { createCafeKit } from "./furnishings/createCafeKit";
+import { createFurnishedRoom } from "./furnishings/createFurnishedRoom";
+import { createGymKit } from "./furnishings/createGymKit";
+import { createKitchenKit } from "./furnishings/createKitchenKit";
+import { createLivingRoomKit } from "./furnishings/createLivingRoomKit";
+import { createOfficeKit } from "./furnishings/createOfficeKit";
+import { createEnvironmentProp } from "./furnishings/internal/createEnvironmentProp";
 
 /** Public operations for Auto Movie Environment Furnishing. */
 export namespace AutoMovieArchetypeEnvironmentFurnishing {
@@ -115,7 +115,7 @@ export namespace AutoMovieArchetypeEnvironmentFurnishing {
         Partial<Pick<IAutoMoviePropSpec, "articulation">>
     >,
   ): IAutoMovieEnvironmentModule {
-    return createEnvironmentPropImplementation(props);
+    return createEnvironmentProp(props);
   }
 
   /**
@@ -135,7 +135,7 @@ export namespace AutoMovieArchetypeEnvironmentFurnishing {
    * @throws When the room cannot accommodate the tables and clear approaches.
    */
   export function cafeKit(params: ICafeKitParams): IAutoMovieEnvironmentModule {
-    return createCafeKitImplementation(params);
+    return createCafeKit(params);
   }
 
   /**
@@ -162,7 +162,7 @@ export namespace AutoMovieArchetypeEnvironmentFurnishing {
   export function officeKit(
     params: IOfficeKitParams,
   ): IAutoMovieEnvironmentModule {
-    return createOfficeKitImplementation(params);
+    return createOfficeKit(params);
   }
 
   /**
@@ -190,7 +190,7 @@ export namespace AutoMovieArchetypeEnvironmentFurnishing {
   export function bedroomKit(
     params: IBedroomKitParams,
   ): IAutoMovieEnvironmentModule {
-    return createBedroomKitImplementation(
+    return createBedroomKit(
       params,
       AUTO_MOVIE_ENVIRONMENT_FURNISHING_BEDROOM_CHEST_GAP,
     );
@@ -219,7 +219,7 @@ export namespace AutoMovieArchetypeEnvironmentFurnishing {
   export function furnishedRoom(
     params: IFurnishedRoomParams,
   ): IAutoMovieEnvironmentModule {
-    return createFurnishedRoomImplementation(params);
+    return createFurnishedRoom(params);
   }
 
   /**
@@ -237,7 +237,7 @@ export namespace AutoMovieArchetypeEnvironmentFurnishing {
    * @throws When the requested stations or their clearances do not fit.
    */
   export function gymKit(params: IGymKitParams): IAutoMovieEnvironmentModule {
-    return createGymKitImplementation(params);
+    return createGymKit(params);
   }
 
   /**
@@ -262,7 +262,7 @@ export namespace AutoMovieArchetypeEnvironmentFurnishing {
   export function kitchenKit(
     params: IKitchenKitParams,
   ): IAutoMovieEnvironmentModule {
-    return createKitchenKitImplementation(params);
+    return createKitchenKit(params);
   }
 
   /**
@@ -288,7 +288,7 @@ export namespace AutoMovieArchetypeEnvironmentFurnishing {
   export function livingRoomKit(
     params: ILivingRoomKitParams,
   ): IAutoMovieEnvironmentModule {
-    return createLivingRoomKitImplementation(
+    return createLivingRoomKit(
       params,
       AUTO_MOVIE_ENVIRONMENT_FURNISHING_LIVING_ROOM_TABLE_GAP,
     );

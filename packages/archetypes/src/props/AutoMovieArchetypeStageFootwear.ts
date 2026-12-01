@@ -1,6 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { StageFootwearRecipe } from "./internal/StageFootwearRecipe";
-import { createStageFootwear as createStageFootwearImplementation } from "./internal/createStageFootwear";
+import { createStageFootwear } from "./internal/createStageFootwear";
 
 /** Public operations for Auto Movie Archetype Stage Footwear. */
 export namespace AutoMovieArchetypeStageFootwear {
@@ -25,7 +25,7 @@ export namespace AutoMovieArchetypeStageFootwear {
     AutoMovieArchetypeStageFootwear.Affordance,
     AutoMovieArchetypeStageFootwear.Dimension
   > {
-    return createStageFootwearImplementation(params, seed);
+    return createStageFootwear(params, seed);
   }
 
   /** The fixed profile identifiers. */

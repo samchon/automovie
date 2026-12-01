@@ -1,6 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { JerseyBarrierRecipe } from "./internal/JerseyBarrierRecipe";
-import { createJerseyBarrier as createJerseyBarrierImplementation } from "./internal/createJerseyBarrier";
+import { createJerseyBarrier } from "./internal/createJerseyBarrier";
 
 /** Public operations for Auto Movie Archetype Jersey Barrier. */
 export namespace AutoMovieArchetypeJerseyBarrier {
@@ -26,7 +26,7 @@ export namespace AutoMovieArchetypeJerseyBarrier {
     AutoMovieArchetypeJerseyBarrier.Affordance,
     AutoMovieArchetypeJerseyBarrier.Dimension
   > {
-    return createJerseyBarrierImplementation(params, seed);
+    return createJerseyBarrier(params, seed);
   }
 
   /**

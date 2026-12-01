@@ -1,6 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { type AutoMovieArchetypeStageBladeProp } from "./AutoMovieArchetypeStageBladeProp";
-import { createStageTwoHandedSwordProp as createStageTwoHandedSwordPropImplementation } from "./internal/createStageTwoHandedSwordProp";
+import { createStageTwoHandedSwordProp } from "./internal/createStageTwoHandedSwordProp";
 
 /** Public operations for Auto Movie Archetype Stage Two Handed Sword Prop. */
 export namespace AutoMovieArchetypeStageTwoHandedSwordProp {
@@ -24,7 +24,7 @@ export namespace AutoMovieArchetypeStageTwoHandedSwordProp {
     AutoMovieArchetypeStageTwoHandedSwordProp.Affordance,
     AutoMovieArchetypeStageTwoHandedSwordProp.Dimension
   > {
-    return createStageTwoHandedSwordPropImplementation(params, seed);
+    return createStageTwoHandedSwordProp(params, seed);
   }
 
   /**

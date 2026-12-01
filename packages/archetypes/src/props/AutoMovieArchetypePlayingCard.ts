@@ -1,6 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { TabletopStack } from "./internal/TabletopStack";
-import { createPlayingCard as createPlayingCardImplementation } from "./internal/createPlayingCard";
+import { createPlayingCard } from "./internal/createPlayingCard";
 
 /** Constructs a flat red playing-card proxy with centered stacking sockets. */
 export namespace AutoMovieArchetypePlayingCard {
@@ -19,7 +19,7 @@ export namespace AutoMovieArchetypePlayingCard {
     AutoMovieArchetypePlayingCard.Affordance,
     AutoMovieArchetypePlayingCard.Dimension
   > {
-    return createPlayingCardImplementation(params);
+    return createPlayingCard(params);
   }
 
   /**

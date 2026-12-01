@@ -1,6 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { type WornPropDraw } from "./internal/WornPropDraw";
-import { createSpectacles as createSpectaclesImplementation } from "./internal/createSpectacles";
+import { createSpectacles } from "./internal/createSpectacles";
 
 /** Constructs spectacles with a front bridge pinch and rear nose socket. */
 export namespace AutoMovieArchetypeSpectacles {
@@ -28,7 +28,7 @@ export namespace AutoMovieArchetypeSpectacles {
     AutoMovieArchetypeSpectacles.Affordance,
     AutoMovieArchetypeSpectacles.Dimension
   > {
-    return createSpectaclesImplementation(params, seed);
+    return createSpectacles(params, seed);
   }
 
   /** Forward bridge `hold` and rearward nose `wear` socket. */

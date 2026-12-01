@@ -1,5 +1,5 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { createMicrowave as createMicrowaveImplementation } from "./internal/createMicrowave";
+import { createMicrowave } from "./internal/createMicrowave";
 
 /** Public operations for Auto Movie Archetype Microwave. */
 export namespace AutoMovieArchetypeMicrowave {
@@ -25,7 +25,7 @@ export namespace AutoMovieArchetypeMicrowave {
     AutoMovieArchetypeMicrowave.Affordance,
     AutoMovieArchetypeMicrowave.Dimension
   > {
-    return createMicrowaveImplementation(params, seed);
+    return createMicrowave(params, seed);
   }
 
   /**

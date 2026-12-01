@@ -1,5 +1,5 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { createStageCasing as createStageCasingImplementation } from "./internal/createStageCasing";
+import { createStageCasing } from "./internal/createStageCasing";
 
 /** Public operations for Auto Movie Archetype Stage Casing. */
 export namespace AutoMovieArchetypeStageCasing {
@@ -20,7 +20,7 @@ export namespace AutoMovieArchetypeStageCasing {
     AutoMovieArchetypeStageCasing.Affordance,
     AutoMovieArchetypeStageCasing.Dimension
   > {
-    return createStageCasingImplementation(params);
+    return createStageCasing(params);
   }
 
   /**

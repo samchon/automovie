@@ -1,6 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBoat } from "./AutoMovieArchetypeBoat";
-import { createRowboat as createRowboatImplementation } from "./internal/createRowboat";
+import { createRowboat } from "./internal/createRowboat";
 
 /** Public operations for Auto Movie Archetype Rowboat. */
 export namespace AutoMovieArchetypeRowboat {
@@ -25,7 +25,7 @@ export namespace AutoMovieArchetypeRowboat {
     AutoMovieArchetypeRowboat.Affordance,
     AutoMovieArchetypeRowboat.Dimension
   > {
-    return createRowboatImplementation(params, seed);
+    return createRowboat(params, seed);
   }
 
   /**

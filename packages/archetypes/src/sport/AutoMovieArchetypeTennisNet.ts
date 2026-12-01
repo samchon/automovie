@@ -1,6 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { type AutoMovieArchetypeGoal } from "./AutoMovieArchetypeGoal";
-import { createTennisNet as createTennisNetImplementation } from "./internal/createTennisNet";
+import { createTennisNet } from "./internal/createTennisNet";
 
 /** Public operations for Auto Movie Archetype Tennis Net. */
 export namespace AutoMovieArchetypeTennisNet {
@@ -25,7 +25,7 @@ export namespace AutoMovieArchetypeTennisNet {
     AutoMovieArchetypeTennisNet.Affordance,
     AutoMovieArchetypeTennisNet.Dimension
   > {
-    return createTennisNetImplementation(params, seed);
+    return createTennisNet(params, seed);
   }
 
   /**

@@ -2,7 +2,7 @@ import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { WeaponRackRecipe } from "./internal/WeaponRackRecipe";
-import { createWeaponRack as createWeaponRackImplementation } from "./internal/createWeaponRack";
+import { createWeaponRack } from "./internal/createWeaponRack";
 
 /** Public operations for Auto Movie Archetype Weapon Rack. */
 export namespace AutoMovieArchetypeWeaponRack {
@@ -32,7 +32,7 @@ export namespace AutoMovieArchetypeWeaponRack {
     AutoMovieArchetypeWeaponRack.Affordance,
     AutoMovieArchetypeWeaponRack.Dimension
   > {
-    return createWeaponRackImplementation(params, seed);
+    return createWeaponRack(params, seed);
   }
 
   /**

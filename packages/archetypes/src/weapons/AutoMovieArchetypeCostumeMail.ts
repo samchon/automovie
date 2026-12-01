@@ -1,6 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { type AutoMovieArchetypeArmour } from "./AutoMovieArchetypeArmour";
-import { createCostumeMail as createCostumeMailImplementation } from "./internal/createCostumeMail";
+import { createCostumeMail } from "./internal/createCostumeMail";
 
 /** Public operations for Auto Movie Archetype Costume Mail. */
 export namespace AutoMovieArchetypeCostumeMail {
@@ -25,7 +25,7 @@ export namespace AutoMovieArchetypeCostumeMail {
     AutoMovieArchetypeCostumeMail.Affordance,
     AutoMovieArchetypeCostumeMail.Dimension
   > {
-    return createCostumeMailImplementation(params, seed);
+    return createCostumeMail(params, seed);
   }
 
   /**

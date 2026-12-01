@@ -2,7 +2,7 @@ import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { ExerciseMatRecipe } from "./internal/ExerciseMatRecipe";
-import { createExerciseMat as createExerciseMatImplementation } from "./internal/createExerciseMat";
+import { createExerciseMat } from "./internal/createExerciseMat";
 
 /** Public operations for Auto Movie Archetype Exercise Mat. */
 export namespace AutoMovieArchetypeExerciseMat {
@@ -88,7 +88,7 @@ export namespace AutoMovieArchetypeExerciseMat {
     AutoMovieArchetypeExerciseMat.Affordance,
     AutoMovieArchetypeExerciseMat.Dimension
   > {
-    return createExerciseMatImplementation(params, seed);
+    return createExerciseMat(params, seed);
   }
 
   /** Every kind, for a caller that reads one at run time. */

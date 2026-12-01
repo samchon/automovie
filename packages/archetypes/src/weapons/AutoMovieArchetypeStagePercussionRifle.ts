@@ -1,6 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { StagePeriodGunConstruction } from "./internal/StagePeriodGunConstruction";
-import { createStagePercussionRifle as createStagePercussionRifleImplementation } from "./internal/createStagePercussionRifle";
+import { createStagePercussionRifle } from "./internal/createStagePercussionRifle";
 
 /** Public operations for Auto Movie Archetype Stage Percussion Rifle. */
 export namespace AutoMovieArchetypeStagePercussionRifle {
@@ -21,7 +21,7 @@ export namespace AutoMovieArchetypeStagePercussionRifle {
     AutoMovieArchetypeStagePercussionRifle.Affordance,
     AutoMovieArchetypeStagePercussionRifle.Dimension
   > {
-    return createStagePercussionRifleImplementation(params);
+    return createStagePercussionRifle(params);
   }
 
   /** The lock's contacts: the nipple a cap sits on and the hammer's spur. */

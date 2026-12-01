@@ -1,6 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { type HandToolDraw } from "./internal/HandToolDraw";
-import { createLadle as createLadleImplementation } from "./internal/createLadle";
+import { createLadle } from "./internal/createLadle";
 
 /** Constructs a steel ladle proxy with a pinch grip and a rounded bowl contact. */
 export namespace AutoMovieArchetypeLadle {
@@ -27,7 +27,7 @@ export namespace AutoMovieArchetypeLadle {
     AutoMovieArchetypeLadle.Affordance,
     AutoMovieArchetypeLadle.Dimension
   > {
-    return createLadleImplementation(params, seed);
+    return createLadle(params, seed);
   }
 
   /** Precision handle `grip` and positive-Z bowl `face`. */

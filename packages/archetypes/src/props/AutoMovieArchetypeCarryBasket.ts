@@ -1,6 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { type AutoMovieArchetypeTray } from "./AutoMovieArchetypeTray";
-import { createCarryBasket as createCarryBasketImplementation } from "./internal/createCarryBasket";
+import { createCarryBasket } from "./internal/createCarryBasket";
 
 /**
  * Constructs a RISATORP basket proxy with an inner floor and a raised carrying
@@ -28,7 +28,7 @@ export namespace AutoMovieArchetypeCarryBasket {
     AutoMovieArchetypeCarryBasket.Affordance,
     AutoMovieArchetypeCarryBasket.Dimension
   > {
-    return createCarryBasketImplementation(params, seed);
+    return createCarryBasket(params, seed);
   }
 
   /**

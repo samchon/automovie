@@ -2,8 +2,8 @@ import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import { SWORD_BANDS } from "./constants/SWORD_BANDS";
 import { SwordRecipe } from "./internal/SwordRecipe";
-import { createSword as createSwordImplementation } from "./internal/createSword";
-import { createSwordShapes as parts } from "./internal/createSwordShapes";
+import { createSword } from "./internal/createSword";
+import { createSwordShapes } from "./internal/createSwordShapes";
 
 /** Public operations for Auto Movie Archetype Sword. */
 export namespace AutoMovieArchetypeSword {
@@ -42,30 +42,30 @@ export namespace AutoMovieArchetypeSword {
     AutoMovieArchetypeSword.Affordance,
     AutoMovieArchetypeSword.Dimension
   > {
-    return createSwordImplementation(params, seed);
+    return createSword(params, seed);
   }
 
   /**
    * The kind of blade: `longsword`, `armingSword`, `sabre`, `katana`, `rapier`,
    * `dagger` or `knife`, a fighting knife.
    */
-  export type Kind = parts.Kind;
+  export type Kind = createSwordShapes.Kind;
   /** Every kind, for a caller that reads one at run time. */
-  export const KINDS: typeof parts.KINDS = SwordRecipe.KINDS;
+  export const KINDS: typeof createSwordShapes.KINDS = SwordRecipe.KINDS;
   /** Each kind's readable name, such as `arming sword`. */
-  export const NAMES: typeof parts.NAMES = SwordRecipe.NAMES;
+  export const NAMES: typeof createSwordShapes.NAMES = SwordRecipe.NAMES;
   /**
    * What a kind of blade is beyond its drawn dimensions: its hands, edges,
    * curve, guard, pommel and hilt mass split.
    */
-  export type IShape = parts.IShape;
+  export type IShape = createSwordShapes.IShape;
   /**
    * Each kind's shape. The hands and edges define the kinds; every other number
    * is an estimate that no source gives, except that a katana's curve stands
    * for a sori of about 18 mm and a sabre's for the 1796 pattern's pronounced
    * curve.
    */
-  export const SHAPES: typeof parts.SHAPES = SwordRecipe.SHAPES;
+  export const SHAPES: typeof createSwordShapes.SHAPES = SwordRecipe.SHAPES;
 
   /** How many boxes a blade is laid as. */
   export const SEGMENTS: number = SwordRecipe.SEGMENTS;

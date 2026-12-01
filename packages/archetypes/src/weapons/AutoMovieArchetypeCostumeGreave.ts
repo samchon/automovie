@@ -1,6 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { type AutoMovieArchetypeArmour } from "./AutoMovieArchetypeArmour";
-import { createCostumeGreave as createCostumeGreaveImplementation } from "./internal/createCostumeGreave";
+import { createCostumeGreave } from "./internal/createCostumeGreave";
 
 /** Public operations for Auto Movie Archetype Costume Greave. */
 export namespace AutoMovieArchetypeCostumeGreave {
@@ -24,7 +24,7 @@ export namespace AutoMovieArchetypeCostumeGreave {
     AutoMovieArchetypeCostumeGreave.Affordance,
     AutoMovieArchetypeCostumeGreave.Dimension
   > {
-    return createCostumeGreaveImplementation(params, seed);
+    return createCostumeGreave(params, seed);
   }
 
   /**

@@ -3,7 +3,7 @@ import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { WheelchairRecipe } from "./internal/WheelchairRecipe";
-import { createWheelchair as createWheelchairImplementation } from "./internal/createWheelchair";
+import { createWheelchair } from "./internal/createWheelchair";
 
 /** Public operations for Auto Movie Archetype Wheelchair. */
 export namespace AutoMovieArchetypeWheelchair {
@@ -40,7 +40,7 @@ export namespace AutoMovieArchetypeWheelchair {
     AutoMovieArchetypeWheelchair.Affordance,
     AutoMovieArchetypeWheelchair.Dimension
   > {
-    return createWheelchairImplementation(params, seed);
+    return createWheelchair(params, seed);
   }
 
   /**

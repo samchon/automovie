@@ -1,6 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { PuttingGreenRecipe } from "./internal/PuttingGreenRecipe";
-import { createPuttingGreen as createPuttingGreenImplementation } from "./internal/createPuttingGreen";
+import { createPuttingGreen } from "./internal/createPuttingGreen";
 
 /** Public operations for Auto Movie Archetype Putting Green. */
 export namespace AutoMovieArchetypePuttingGreen {
@@ -22,7 +22,7 @@ export namespace AutoMovieArchetypePuttingGreen {
     params?: AutoMovieArchetypePuttingGreen.IParams,
     seed?: number,
   ): AutoMovieArchetype<AutoMovieArchetypePuttingGreen.Affordance, "side"> {
-    return createPuttingGreenImplementation(params, seed);
+    return createPuttingGreen(params, seed);
   }
 
   /** `green`, the putting surface at Y = 0; `cup`, the hole's centre on it. */

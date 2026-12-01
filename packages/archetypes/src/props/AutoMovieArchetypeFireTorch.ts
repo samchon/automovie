@@ -1,6 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { type AutoMovieArchetypeLight } from "./AutoMovieArchetypeLight";
-import { createFireTorch as createFireTorchImplementation } from "./internal/createFireTorch";
+import { createFireTorch } from "./internal/createFireTorch";
 
 /** Constructs a period scene torch with a shaft hold and an upward tip socket. */
 export namespace AutoMovieArchetypeFireTorch {
@@ -24,7 +24,7 @@ export namespace AutoMovieArchetypeFireTorch {
     AutoMovieArchetypeFireTorch.Affordance,
     AutoMovieArchetypeFireTorch.Dimension
   > {
-    return createFireTorchImplementation(params, seed);
+    return createFireTorch(params, seed);
   }
 
   /**

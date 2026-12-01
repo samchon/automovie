@@ -1,6 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { type AutoMovieArchetypeArmour } from "./AutoMovieArchetypeArmour";
-import { createCostumeVambrace as createCostumeVambraceImplementation } from "./internal/createCostumeVambrace";
+import { createCostumeVambrace } from "./internal/createCostumeVambrace";
 
 /** Public operations for Auto Movie Archetype Costume Vambrace. */
 export namespace AutoMovieArchetypeCostumeVambrace {
@@ -24,7 +24,7 @@ export namespace AutoMovieArchetypeCostumeVambrace {
     AutoMovieArchetypeCostumeVambrace.Affordance,
     AutoMovieArchetypeCostumeVambrace.Dimension
   > {
-    return createCostumeVambraceImplementation(params, seed);
+    return createCostumeVambrace(params, seed);
   }
 
   /**

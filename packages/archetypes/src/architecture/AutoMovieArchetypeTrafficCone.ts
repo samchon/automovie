@@ -1,5 +1,5 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { createTrafficCone as createTrafficConeImplementation } from "./internal/createTrafficCone";
+import { createTrafficCone } from "./internal/createTrafficCone";
 
 /** Public operations for Auto Movie Archetype Traffic Cone. */
 export namespace AutoMovieArchetypeTrafficCone {
@@ -23,7 +23,7 @@ export namespace AutoMovieArchetypeTrafficCone {
     AutoMovieArchetypeTrafficCone.Affordance,
     AutoMovieArchetypeTrafficCone.Dimension
   > {
-    return createTrafficConeImplementation(params, seed);
+    return createTrafficCone(params, seed);
   }
 
   /**

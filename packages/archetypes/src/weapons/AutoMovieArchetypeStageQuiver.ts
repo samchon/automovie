@@ -1,6 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { type AutoMovieArchetypeHolster } from "./AutoMovieArchetypeHolster";
-import { createStageQuiver as createStageQuiverImplementation } from "./internal/createStageQuiver";
+import { createStageQuiver } from "./internal/createStageQuiver";
 
 /** Public operations for Auto Movie Archetype Stage Quiver. */
 export namespace AutoMovieArchetypeStageQuiver {
@@ -25,7 +25,7 @@ export namespace AutoMovieArchetypeStageQuiver {
     AutoMovieArchetypeStageQuiver.Affordance,
     AutoMovieArchetypeStageQuiver.Dimension
   > {
-    return createStageQuiverImplementation(params, seed);
+    return createStageQuiver(params, seed);
   }
 
   /**

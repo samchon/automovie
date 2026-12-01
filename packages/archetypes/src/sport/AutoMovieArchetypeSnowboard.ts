@@ -1,5 +1,5 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { createSnowboard as createSnowboardImplementation } from "./internal/createSnowboard";
+import { createSnowboard } from "./internal/createSnowboard";
 
 /** Public operations for Auto Movie Archetype Snowboard. */
 export namespace AutoMovieArchetypeSnowboard {
@@ -18,7 +18,7 @@ export namespace AutoMovieArchetypeSnowboard {
     params?: AutoMovieArchetypeSnowboard.IParams,
     seed?: number,
   ): AutoMovieArchetype<AutoMovieArchetypeSnowboard.Affordance, "mass"> {
-    return createSnowboardImplementation(params, seed);
+    return createSnowboard(params, seed);
   }
 
   /**

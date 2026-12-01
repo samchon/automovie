@@ -2,7 +2,7 @@ import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { TableRecipe } from "./internal/TableRecipe";
-import { createTable as createTableImplementation } from "./internal/createTable";
+import { createTable } from "./internal/createTable";
 
 /** Creates tables and counters with named work surfaces and edges. */
 export namespace AutoMovieArchetypeTable {
@@ -35,7 +35,7 @@ export namespace AutoMovieArchetypeTable {
     AutoMovieArchetypeTable.Affordance,
     AutoMovieArchetypeTable.Dimension
   > {
-    return createTableImplementation(params, seed);
+    return createTable(params, seed);
   }
 
   /**

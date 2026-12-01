@@ -2,7 +2,7 @@ import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { TightropeRecipe } from "./internal/TightropeRecipe";
-import { createTightrope as createTightropeImplementation } from "./internal/createTightrope";
+import { createTightrope } from "./internal/createTightrope";
 
 /** Public operations for Auto Movie Archetype Tightrope. */
 export namespace AutoMovieArchetypeTightrope {
@@ -27,7 +27,7 @@ export namespace AutoMovieArchetypeTightrope {
     AutoMovieArchetypeTightrope.Affordance,
     AutoMovieArchetypeTightrope.Dimension
   > {
-    return createTightropeImplementation(params, seed);
+    return createTightrope(params, seed);
   }
 
   /** A post's radius, metres. An estimate, not read at a source. */

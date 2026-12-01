@@ -1,5 +1,5 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { createPlankCoffer as createPlankCofferImplementation } from "./internal/createPlankCoffer";
+import { createPlankCoffer } from "./internal/createPlankCoffer";
 import { type createScenicContainer } from "./internal/createScenicContainer";
 
 /** Constructs a closed plank coffer with a full rectangular support on its lid. */
@@ -23,7 +23,7 @@ export namespace AutoMovieArchetypePlankCoffer {
     AutoMovieArchetypePlankCoffer.Affordance,
     AutoMovieArchetypePlankCoffer.Dimension
   > {
-    return createPlankCofferImplementation(params, seed);
+    return createPlankCoffer(params, seed);
   }
 
   /**

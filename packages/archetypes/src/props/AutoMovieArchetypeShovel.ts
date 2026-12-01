@@ -1,6 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { type LongImplementDraw } from "./internal/LongImplementDraw";
-import { createShovel as createShovelImplementation } from "./internal/createShovel";
+import { createShovel } from "./internal/createShovel";
 
 /** Public operations for Auto Movie Archetype Shovel. */
 export namespace AutoMovieArchetypeShovel {
@@ -25,7 +25,7 @@ export namespace AutoMovieArchetypeShovel {
     AutoMovieArchetypeShovel.Affordance,
     AutoMovieArchetypeShovel.Dimension
   > {
-    return createShovelImplementation(params, seed);
+    return createShovel(params, seed);
   }
 
   /**

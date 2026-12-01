@@ -1,5 +1,5 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { createHalter as createHalterImplementation } from "./fittings/createHalter";
+import { createHalter } from "./fittings/createHalter";
 
 /** Public operations for Auto Movie Archetype Halter. */
 export namespace AutoMovieArchetypeHalter {
@@ -27,7 +27,7 @@ export namespace AutoMovieArchetypeHalter {
     head: AutoMovieArchetypeHalter.IHead,
     params?: AutoMovieArchetypeHalter.IParams,
   ): AutoMovieArchetype<AutoMovieArchetypeHalter.Affordance, never> {
-    return createHalterImplementation(head, params);
+    return createHalter(head, params);
   }
 
   /**

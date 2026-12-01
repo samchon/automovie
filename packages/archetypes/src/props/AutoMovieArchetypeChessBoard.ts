@@ -1,5 +1,5 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { createChessBoard as createChessBoardImplementation } from "./internal/createChessBoard";
+import { createChessBoard } from "./internal/createChessBoard";
 
 /** Constructs a wooden chessboard with a printable top and named square sockets. */
 export namespace AutoMovieArchetypeChessBoard {
@@ -20,7 +20,7 @@ export namespace AutoMovieArchetypeChessBoard {
     AutoMovieArchetypeChessBoard.Affordance,
     AutoMovieArchetypeChessBoard.Dimension
   > {
-    return createChessBoardImplementation(params);
+    return createChessBoard(params);
   }
 
   /** Column coordinate `a` through `h` in order of increasing model X. */

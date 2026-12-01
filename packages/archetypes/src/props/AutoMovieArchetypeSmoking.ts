@@ -1,7 +1,7 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { SmokingPropDraw } from "./internal/SmokingPropDraw";
 import { SmokingRecipe } from "./internal/SmokingRecipe";
-import { createSmoking as createSmokingImplementation } from "./internal/createSmoking";
+import { createSmoking } from "./internal/createSmoking";
 
 /** Public operations for Auto Movie Archetype Smoking. */
 export namespace AutoMovieArchetypeSmoking {
@@ -23,7 +23,7 @@ export namespace AutoMovieArchetypeSmoking {
     AutoMovieArchetypeSmoking.Affordance,
     AutoMovieArchetypeSmoking.Dimension
   > {
-    return createSmokingImplementation(params, seed);
+    return createSmoking(params, seed);
   }
 
   /**

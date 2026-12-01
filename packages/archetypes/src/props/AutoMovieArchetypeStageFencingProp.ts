@@ -2,7 +2,7 @@ import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { type AutoMovieArchetypeStageBladeProp } from "./AutoMovieArchetypeStageBladeProp";
 import { StageBladeConstruction } from "./internal/StageBladeConstruction";
 import { StageFencingPropRecipe } from "./internal/StageFencingPropRecipe";
-import { createStageFencingProp as createStageFencingPropImplementation } from "./internal/createStageFencingProp";
+import { createStageFencingProp } from "./internal/createStageFencingProp";
 
 /** Public operations for Auto Movie Archetype Stage Fencing Prop. */
 export namespace AutoMovieArchetypeStageFencingProp {
@@ -29,7 +29,7 @@ export namespace AutoMovieArchetypeStageFencingProp {
     AutoMovieArchetypeStageFencingProp.Affordance,
     AutoMovieArchetypeStageFencingProp.Dimension
   > {
-    return createStageFencingPropImplementation(params, seed);
+    return createStageFencingProp(params, seed);
   }
 
   /**

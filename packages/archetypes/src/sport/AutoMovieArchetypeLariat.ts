@@ -5,7 +5,7 @@ import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { LariatRecipe } from "./internal/LariatRecipe";
-import { createLariat as createLariatImplementation } from "./internal/createLariat";
+import { createLariat } from "./internal/createLariat";
 
 /** Public operations for Auto Movie Archetype Lariat. */
 export namespace AutoMovieArchetypeLariat {
@@ -77,7 +77,7 @@ export namespace AutoMovieArchetypeLariat {
     AutoMovieArchetypeLariat.Affordance,
     AutoMovieArchetypeLariat.Dimension
   > {
-    return createLariatImplementation(params, seed);
+    return createLariat(params, seed);
   }
 
   /** Rods a circle of rope is drawn with. */

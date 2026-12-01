@@ -2,7 +2,7 @@ import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { ClimbingRopeRecipe } from "./internal/ClimbingRopeRecipe";
-import { createClimbingRope as createClimbingRopeImplementation } from "./internal/createClimbingRope";
+import { createClimbingRope } from "./internal/createClimbingRope";
 
 /** Public operations for Auto Movie Archetype Climbing Rope. */
 export namespace AutoMovieArchetypeClimbingRope {
@@ -30,7 +30,7 @@ export namespace AutoMovieArchetypeClimbingRope {
     AutoMovieArchetypeClimbingRope.Affordance,
     AutoMovieArchetypeClimbingRope.Dimension
   > {
-    return createClimbingRopeImplementation(params, seed);
+    return createClimbingRope(params, seed);
   }
 
   /**

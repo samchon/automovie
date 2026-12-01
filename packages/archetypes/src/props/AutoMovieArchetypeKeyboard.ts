@@ -3,7 +3,7 @@ import { AutoMovieArchetypeDesktopKeyboard } from "./AutoMovieArchetypeDesktopKe
 import { AutoMovieArchetypeLaptop } from "./AutoMovieArchetypeLaptop";
 import { KeyboardHardware } from "./internal/KeyboardHardware";
 import { KeyboardRecipe } from "./internal/KeyboardRecipe";
-import { createKeyboard as createKeyboardImplementation } from "./internal/createKeyboard";
+import { createKeyboard } from "./internal/createKeyboard";
 
 /** Public operations for Auto Movie Archetype Keyboard. */
 export namespace AutoMovieArchetypeKeyboard {
@@ -23,7 +23,7 @@ export namespace AutoMovieArchetypeKeyboard {
     AutoMovieArchetypeKeyboard.Affordance,
     AutoMovieArchetypeKeyboard.Dimension
   > {
-    return createKeyboardImplementation(params, seed);
+    return createKeyboard(params, seed);
   }
 
   /**

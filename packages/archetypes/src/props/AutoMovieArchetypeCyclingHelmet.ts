@@ -1,6 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { type WornPropDraw } from "./internal/WornPropDraw";
-import { createCyclingHelmet as createCyclingHelmetImplementation } from "./internal/createCyclingHelmet";
+import { createCyclingHelmet } from "./internal/createCyclingHelmet";
 
 /** Constructs a cycling helmet with side holds and a crown seat. */
 export namespace AutoMovieArchetypeCyclingHelmet {
@@ -25,7 +25,7 @@ export namespace AutoMovieArchetypeCyclingHelmet {
     params?: IParams,
     seed?: number,
   ): AutoMovieArchetype<Affordance, Dimension> {
-    return createCyclingHelmetImplementation(params, seed);
+    return createCyclingHelmet(params, seed);
   }
 
   /** The optional scene ID and any fixed shell dimension or mass. */

@@ -1,6 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { type HandToolDraw } from "./internal/HandToolDraw";
-import { createScrewdriver as createScrewdriverImplementation } from "./internal/createScrewdriver";
+import { createScrewdriver } from "./internal/createScrewdriver";
 
 /** Constructs an axial screwdriver with a round handle and shank tip. */
 export namespace AutoMovieArchetypeScrewdriver {
@@ -27,7 +27,7 @@ export namespace AutoMovieArchetypeScrewdriver {
     AutoMovieArchetypeScrewdriver.Affordance,
     AutoMovieArchetypeScrewdriver.Dimension
   > {
-    return createScrewdriverImplementation(params, seed);
+    return createScrewdriver(params, seed);
   }
 
   /** Round power `grip` and axial `face` at the positive-Y shank tip. */

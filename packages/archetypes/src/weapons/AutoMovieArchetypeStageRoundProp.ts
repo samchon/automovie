@@ -1,6 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { type AutoMovieArchetypeProjectile } from "./AutoMovieArchetypeProjectile";
-import { createStageRoundProp as createStageRoundPropImplementation } from "./internal/createStageRoundProp";
+import { createStageRoundProp } from "./internal/createStageRoundProp";
 
 /** Public operations for Auto Movie Archetype Stage Round Prop. */
 export namespace AutoMovieArchetypeStageRoundProp {
@@ -25,7 +25,7 @@ export namespace AutoMovieArchetypeStageRoundProp {
     AutoMovieArchetypeStageRoundProp.Affordance,
     AutoMovieArchetypeStageRoundProp.Dimension
   > {
-    return createStageRoundPropImplementation(params, seed);
+    return createStageRoundProp(params, seed);
   }
 
   /**

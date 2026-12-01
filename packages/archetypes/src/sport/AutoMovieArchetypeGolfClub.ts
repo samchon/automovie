@@ -2,7 +2,7 @@ import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { GolfClubRecipe } from "./internal/GolfClubRecipe";
-import { createGolfClub as createGolfClubImplementation } from "./internal/createGolfClub";
+import { createGolfClub } from "./internal/createGolfClub";
 
 /** Public operations for Auto Movie Archetype Golf Club. */
 export namespace AutoMovieArchetypeGolfClub {
@@ -75,7 +75,7 @@ export namespace AutoMovieArchetypeGolfClub {
     AutoMovieArchetypeGolfClub.Affordance,
     AutoMovieArchetypeGolfClub.Dimension
   > {
-    return createGolfClubImplementation(params, seed);
+    return createGolfClub(params, seed);
   }
 
   /** Every kind, for a caller that reads one at run time. */

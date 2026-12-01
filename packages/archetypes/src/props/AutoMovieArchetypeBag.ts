@@ -2,7 +2,7 @@ import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { BagRecipe } from "./internal/BagRecipe";
-import { createBag as createBagImplementation } from "./internal/createBag";
+import { createBag } from "./internal/createBag";
 
 /** Public operations for Auto Movie Archetype Bag. */
 export namespace AutoMovieArchetypeBag {
@@ -37,7 +37,7 @@ export namespace AutoMovieArchetypeBag {
     AutoMovieArchetypeBag.Affordance,
     AutoMovieArchetypeBag.Dimension
   > {
-    return createBagImplementation(params, seed);
+    return createBag(params, seed);
   }
 
   /**

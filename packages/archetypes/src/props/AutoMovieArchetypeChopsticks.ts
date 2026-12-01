@@ -1,5 +1,5 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { createChopsticks as createChopsticksImplementation } from "./internal/createChopsticks";
+import { createChopsticks } from "./internal/createChopsticks";
 
 /** Constructs a fixed lower chopstick and one hinged upper chopstick. */
 export namespace AutoMovieArchetypeChopsticks {
@@ -19,7 +19,7 @@ export namespace AutoMovieArchetypeChopsticks {
     AutoMovieArchetypeChopsticks.Affordance,
     AutoMovieArchetypeChopsticks.Dimension
   > {
-    return createChopsticksImplementation(params);
+    return createChopsticks(params);
   }
 
   /** Fixed `grip`, upper-stick `pinch` hinge and fixed `tips` contact socket. */

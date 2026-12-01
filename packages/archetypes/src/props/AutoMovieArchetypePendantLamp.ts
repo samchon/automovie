@@ -1,6 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { type AutoMovieArchetypeLight } from "./AutoMovieArchetypeLight";
-import { createPendantLamp as createPendantLampImplementation } from "./internal/createPendantLamp";
+import { createPendantLamp } from "./internal/createPendantLamp";
 
 /** Constructs a suspended lamp with a ceiling hook and downward shade socket. */
 export namespace AutoMovieArchetypePendantLamp {
@@ -24,7 +24,7 @@ export namespace AutoMovieArchetypePendantLamp {
     AutoMovieArchetypePendantLamp.Affordance,
     AutoMovieArchetypePendantLamp.Dimension
   > {
-    return createPendantLampImplementation(params, seed);
+    return createPendantLamp(params, seed);
   }
 
   /** Cord drop, shade height and shade diameter in metres. Mass is in kilograms. */

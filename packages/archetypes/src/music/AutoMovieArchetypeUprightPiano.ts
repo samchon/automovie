@@ -1,6 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { type AutoMovieArchetypeInstrument } from "./AutoMovieArchetypeInstrument";
-import { createUprightPiano as createUprightPianoImplementation } from "./internal/createUprightPiano";
+import { createUprightPiano } from "./internal/createUprightPiano";
 
 /** Public operations for Auto Movie Archetype Upright Piano. */
 export namespace AutoMovieArchetypeUprightPiano {
@@ -26,7 +26,7 @@ export namespace AutoMovieArchetypeUprightPiano {
     AutoMovieArchetypeUprightPiano.Affordance,
     AutoMovieArchetypeUprightPiano.Dimension
   > {
-    return createUprightPianoImplementation(params, seed);
+    return createUprightPiano(params, seed);
   }
 
   /**

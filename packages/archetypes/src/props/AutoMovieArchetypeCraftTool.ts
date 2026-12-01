@@ -1,6 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { CraftToolRecipe } from "./internal/CraftToolRecipe";
-import { createCraftTool as createCraftToolImplementation } from "./internal/createCraftTool";
+import { createCraftTool } from "./internal/createCraftTool";
 
 /** Public operations for Auto Movie Archetype Craft Tool. */
 export namespace AutoMovieArchetypeCraftTool {
@@ -26,7 +26,7 @@ export namespace AutoMovieArchetypeCraftTool {
     AutoMovieArchetypeCraftTool.Affordance,
     AutoMovieArchetypeCraftTool.Dimension
   > {
-    return createCraftToolImplementation(params);
+    return createCraftTool(params);
   }
 
   /**

@@ -1,6 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { ChessPieceRecipe } from "./internal/ChessPieceRecipe";
-import { createChessPiece as createChessPieceImplementation } from "./internal/createChessPiece";
+import { createChessPiece } from "./internal/createChessPiece";
 
 /** Constructs an upright chess piece with a base socket and precision pinch. */
 export namespace AutoMovieArchetypeChessPiece {
@@ -22,7 +22,7 @@ export namespace AutoMovieArchetypeChessPiece {
     AutoMovieArchetypeChessPiece.Affordance,
     AutoMovieArchetypeChessPiece.Dimension
   > {
-    return createChessPieceImplementation(params);
+    return createChessPiece(params);
   }
 
   /**

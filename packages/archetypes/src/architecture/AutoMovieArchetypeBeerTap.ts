@@ -2,7 +2,7 @@ import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { BeerTapRecipe } from "./internal/BeerTapRecipe";
-import { createBeerTap as createBeerTapImplementation } from "./internal/createBeerTap";
+import { createBeerTap } from "./internal/createBeerTap";
 
 /** Public operations for Auto Movie Archetype Beer Tap. */
 export namespace AutoMovieArchetypeBeerTap {
@@ -33,7 +33,7 @@ export namespace AutoMovieArchetypeBeerTap {
     AutoMovieArchetypeBeerTap.Affordance,
     AutoMovieArchetypeBeerTap.Dimension
   > {
-    return createBeerTapImplementation(params, seed);
+    return createBeerTap(params, seed);
   }
 
   /**

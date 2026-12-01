@@ -1,6 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { type AutoMovieArchetypeArmour } from "./AutoMovieArchetypeArmour";
-import { createCostumeGauntlet as createCostumeGauntletImplementation } from "./internal/createCostumeGauntlet";
+import { createCostumeGauntlet } from "./internal/createCostumeGauntlet";
 
 /** Public operations for Auto Movie Archetype Costume Gauntlet. */
 export namespace AutoMovieArchetypeCostumeGauntlet {
@@ -25,7 +25,7 @@ export namespace AutoMovieArchetypeCostumeGauntlet {
     AutoMovieArchetypeCostumeGauntlet.Affordance,
     AutoMovieArchetypeCostumeGauntlet.Dimension
   > {
-    return createCostumeGauntletImplementation(params, seed);
+    return createCostumeGauntlet(params, seed);
   }
 
   /**

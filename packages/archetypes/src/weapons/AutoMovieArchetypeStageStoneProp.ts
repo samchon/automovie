@@ -1,6 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { type AutoMovieArchetypeProjectile } from "./AutoMovieArchetypeProjectile";
-import { createStageStoneProp as createStageStonePropImplementation } from "./internal/createStageStoneProp";
+import { createStageStoneProp } from "./internal/createStageStoneProp";
 
 /** Public operations for Auto Movie Archetype Stage Stone Prop. */
 export namespace AutoMovieArchetypeStageStoneProp {
@@ -25,7 +25,7 @@ export namespace AutoMovieArchetypeStageStoneProp {
     AutoMovieArchetypeStageStoneProp.Affordance,
     AutoMovieArchetypeStageStoneProp.Dimension
   > {
-    return createStageStonePropImplementation(params, seed);
+    return createStageStoneProp(params, seed);
   }
 
   /**

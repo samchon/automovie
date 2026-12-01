@@ -1,7 +1,7 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { type AutoMovieArchetypeArmour } from "./AutoMovieArchetypeArmour";
 import { CostumeHelmetRecipe } from "./internal/CostumeHelmetRecipe";
-import { createCostumeHelmet as createCostumeHelmetImplementation } from "./internal/createCostumeHelmet";
+import { createCostumeHelmet } from "./internal/createCostumeHelmet";
 
 /** Public operations for Auto Movie Archetype Costume Helmet. */
 export namespace AutoMovieArchetypeCostumeHelmet {
@@ -26,7 +26,7 @@ export namespace AutoMovieArchetypeCostumeHelmet {
     AutoMovieArchetypeCostumeHelmet.Affordance,
     AutoMovieArchetypeCostumeHelmet.Dimension
   > {
-    return createCostumeHelmetImplementation(params, seed);
+    return createCostumeHelmet(params, seed);
   }
 
   /**

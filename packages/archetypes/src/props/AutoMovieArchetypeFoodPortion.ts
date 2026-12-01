@@ -1,6 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { FoodPortionRecipe } from "./internal/FoodPortionRecipe";
-import { createFoodPortion as createFoodPortionImplementation } from "./internal/createFoodPortion";
+import { createFoodPortion } from "./internal/createFoodPortion";
 
 /** Public operations for Auto Movie Archetype Food Portion. */
 export namespace AutoMovieArchetypeFoodPortion {
@@ -24,7 +24,7 @@ export namespace AutoMovieArchetypeFoodPortion {
     AutoMovieArchetypeFoodPortion.Affordance,
     AutoMovieArchetypeFoodPortion.Dimension
   > {
-    return createFoodPortionImplementation(params);
+    return createFoodPortion(params);
   }
 
   /**

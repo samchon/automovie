@@ -1,5 +1,5 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { createShower as createShowerImplementation } from "./internal/createShower";
+import { createShower } from "./internal/createShower";
 
 /** Public operations for Auto Movie Archetype Shower. */
 export namespace AutoMovieArchetypeShower {
@@ -25,7 +25,7 @@ export namespace AutoMovieArchetypeShower {
     AutoMovieArchetypeShower.Affordance,
     AutoMovieArchetypeShower.Dimension
   > {
-    return createShowerImplementation(params, seed);
+    return createShower(params, seed);
   }
 
   /**

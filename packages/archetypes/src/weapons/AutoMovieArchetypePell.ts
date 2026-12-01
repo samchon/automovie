@@ -2,7 +2,7 @@ import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { PellRecipe } from "./internal/PellRecipe";
-import { createPell as createPellImplementation } from "./internal/createPell";
+import { createPell } from "./internal/createPell";
 
 /** Public operations for Auto Movie Archetype Pell. */
 export namespace AutoMovieArchetypePell {
@@ -27,7 +27,7 @@ export namespace AutoMovieArchetypePell {
     AutoMovieArchetypePell.Affordance,
     AutoMovieArchetypePell.Dimension
   > {
-    return createPellImplementation(params, seed);
+    return createPell(params, seed);
   }
 
   /**

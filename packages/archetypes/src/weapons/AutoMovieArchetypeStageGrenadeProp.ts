@@ -1,6 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeProjectile } from "./AutoMovieArchetypeProjectile";
-import { createStageGrenadeProp as createStageGrenadePropImplementation } from "./internal/createStageGrenadeProp";
+import { createStageGrenadeProp } from "./internal/createStageGrenadeProp";
 
 /** Public operations for Auto Movie Archetype Stage Grenade Prop. */
 export namespace AutoMovieArchetypeStageGrenadeProp {
@@ -25,7 +25,7 @@ export namespace AutoMovieArchetypeStageGrenadeProp {
     AutoMovieArchetypeStageGrenadeProp.Affordance,
     AutoMovieArchetypeStageGrenadeProp.Dimension
   > {
-    return createStageGrenadePropImplementation(params, seed);
+    return createStageGrenadeProp(params, seed);
   }
 
   /**

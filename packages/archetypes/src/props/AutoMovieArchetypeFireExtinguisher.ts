@@ -1,5 +1,5 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { createFireExtinguisher as createFireExtinguisherImplementation } from "./internal/createFireExtinguisher";
+import { createFireExtinguisher } from "./internal/createFireExtinguisher";
 
 /** Public operations for Auto Movie Archetype Fire Extinguisher. */
 export namespace AutoMovieArchetypeFireExtinguisher {
@@ -24,7 +24,7 @@ export namespace AutoMovieArchetypeFireExtinguisher {
     AutoMovieArchetypeFireExtinguisher.Affordance,
     AutoMovieArchetypeFireExtinguisher.Dimension
   > {
-    return createFireExtinguisherImplementation(params);
+    return createFireExtinguisher(params);
   }
 
   /**

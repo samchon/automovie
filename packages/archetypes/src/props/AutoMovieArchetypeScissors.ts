@@ -1,5 +1,5 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { createScissors as createScissorsImplementation } from "./internal/createScissors";
+import { createScissors } from "./internal/createScissors";
 
 /** Public operations for Auto Movie Archetype Scissors. */
 export namespace AutoMovieArchetypeScissors {
@@ -23,7 +23,7 @@ export namespace AutoMovieArchetypeScissors {
     AutoMovieArchetypeScissors.Affordance,
     AutoMovieArchetypeScissors.Dimension
   > {
-    return createScissorsImplementation(params);
+    return createScissors(params);
   }
 
   /**

@@ -1,6 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { type AutoMovieArchetypeBed } from "./AutoMovieArchetypeBed";
-import { createCrib as createCribImplementation } from "./internal/createCrib";
+import { createCrib } from "./internal/createCrib";
 
 /** Constructs an enclosed crib with a mattress surface and graspable side rails. */
 export namespace AutoMovieArchetypeCrib {
@@ -21,7 +21,7 @@ export namespace AutoMovieArchetypeCrib {
     AutoMovieArchetypeCrib.Affordance,
     AutoMovieArchetypeCrib.Dimension
   > {
-    return createCribImplementation(params, seed);
+    return createCrib(params, seed);
   }
 
   /**

@@ -2,7 +2,7 @@ import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { PoloMalletRecipe } from "./internal/PoloMalletRecipe";
-import { createPoloMallet as createPoloMalletImplementation } from "./internal/createPoloMallet";
+import { createPoloMallet } from "./internal/createPoloMallet";
 
 /** Public operations for Auto Movie Archetype Polo Mallet. */
 export namespace AutoMovieArchetypePoloMallet {
@@ -65,7 +65,7 @@ export namespace AutoMovieArchetypePoloMallet {
     AutoMovieArchetypePoloMallet.Affordance,
     AutoMovieArchetypePoloMallet.Dimension
   > {
-    return createPoloMalletImplementation(params, seed);
+    return createPoloMallet(params, seed);
   }
 
   /** The cane shaft's diameter, metres: an estimate. */

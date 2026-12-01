@@ -1,7 +1,7 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { type AutoMovieArchetypeGoal } from "./AutoMovieArchetypeGoal";
 import { FieldGoalRecipe } from "./internal/FieldGoalRecipe";
-import { createFieldGoal as createFieldGoalImplementation } from "./internal/createFieldGoal";
+import { createFieldGoal } from "./internal/createFieldGoal";
 
 /** Public operations for Auto Movie Archetype Field Goal. */
 export namespace AutoMovieArchetypeFieldGoal {
@@ -26,7 +26,7 @@ export namespace AutoMovieArchetypeFieldGoal {
     AutoMovieArchetypeFieldGoal.Affordance,
     AutoMovieArchetypeFieldGoal.Dimension
   > {
-    return createFieldGoalImplementation(params, seed);
+    return createFieldGoal(params, seed);
   }
 
   /**

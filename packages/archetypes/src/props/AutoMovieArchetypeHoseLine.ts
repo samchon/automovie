@@ -1,5 +1,5 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { createHoseLine as createHoseLineImplementation } from "./internal/createHoseLine";
+import { createHoseLine } from "./internal/createHoseLine";
 
 /** Public operations for Auto Movie Archetype Hose Line. */
 export namespace AutoMovieArchetypeHoseLine {
@@ -24,7 +24,7 @@ export namespace AutoMovieArchetypeHoseLine {
     AutoMovieArchetypeHoseLine.Affordance,
     AutoMovieArchetypeHoseLine.Dimension
   > {
-    return createHoseLineImplementation(params);
+    return createHoseLine(params);
   }
 
   /**

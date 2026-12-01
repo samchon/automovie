@@ -2,7 +2,7 @@ import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { DumbbellRecipe } from "./internal/DumbbellRecipe";
-import { createDumbbell as createDumbbellImplementation } from "./internal/createDumbbell";
+import { createDumbbell } from "./internal/createDumbbell";
 
 /** Public operations for Auto Movie Archetype Dumbbell. */
 export namespace AutoMovieArchetypeDumbbell {
@@ -27,7 +27,7 @@ export namespace AutoMovieArchetypeDumbbell {
     AutoMovieArchetypeDumbbell.Affordance,
     AutoMovieArchetypeDumbbell.Dimension
   > {
-    return createDumbbellImplementation(params, seed);
+    return createDumbbell(params, seed);
   }
 
   /**

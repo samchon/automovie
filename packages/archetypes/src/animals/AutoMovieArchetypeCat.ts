@@ -1,6 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { type AutoMovieArchetypeQuadrupedBody } from "./AutoMovieArchetypeQuadrupedBody";
-import { createCat as createCatImplementation } from "./cat/createCat";
+import { createCat } from "./cat/createCat";
 import { type createCohortQuadruped } from "./quadruped/createCohortQuadruped";
 
 /** Public operations for Auto Movie Archetype Cat. */
@@ -25,7 +25,7 @@ export namespace AutoMovieArchetypeCat {
     createCohortQuadruped.Affordance,
     AutoMovieArchetypeQuadrupedBody.Dimension
   > {
-    return createCatImplementation(params, seed);
+    return createCat(params, seed);
   }
 
   /** Optional independently authored instance data. */

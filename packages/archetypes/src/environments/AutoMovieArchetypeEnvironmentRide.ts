@@ -1,7 +1,7 @@
 import { type IAutoMovieModel, type IAutoMovieTrackPath, type IAutoMovieEnvironmentModule, type IAutoMovieTrackedRide } from "@automovie/interface";
-import { createCoasterCar as createCoasterCarImplementation } from "./rides/internal/createCoasterCar";
-import { createTrackedPath as createTrackedPathImplementation } from "./rides/internal/createTrackedPath";
-import { createTrackedRide as createTrackedRideImplementation } from "./rides/internal/createTrackedRide";
+import { createCoasterCar } from "./rides/internal/createCoasterCar";
+import { createTrackedPath } from "./rides/internal/createTrackedPath";
+import { createTrackedRide } from "./rides/internal/createTrackedRide";
 
 /** Public operations for Auto Movie Environment Ride. */
 export namespace AutoMovieArchetypeEnvironmentRide {
@@ -17,7 +17,7 @@ export namespace AutoMovieArchetypeEnvironmentRide {
    * @returns A generated model with seat and boarding affordances.
    */
   export function coasterCar(id?: string): IAutoMovieModel {
-    return createCoasterCarImplementation(id);
+    return createCoasterCar(id);
   }
 
   /**
@@ -29,7 +29,7 @@ export namespace AutoMovieArchetypeEnvironmentRide {
    *   the sampled frame cannot represent.
    */
   export function trackedPath(input: IAutoMovieTrackPath.IInput): IAutoMovieTrackPath.IPrepared {
-    return createTrackedPathImplementation(input);
+    return createTrackedPath(input);
   }
 
   /**
@@ -54,6 +54,6 @@ export namespace AutoMovieArchetypeEnvironmentRide {
    *   if a threshold is not level and side-aligned in its placed stop frame.
    */
   export function trackedRide(input: IAutoMovieTrackedRide): IAutoMovieEnvironmentModule {
-    return createTrackedRideImplementation(input);
+    return createTrackedRide(input);
   }
 }

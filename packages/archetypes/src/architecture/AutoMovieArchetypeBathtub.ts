@@ -1,5 +1,5 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { createBathtub as createBathtubImplementation } from "./internal/createBathtub";
+import { createBathtub } from "./internal/createBathtub";
 
 /** Public operations for Auto Movie Archetype Bathtub. */
 export namespace AutoMovieArchetypeBathtub {
@@ -24,7 +24,7 @@ export namespace AutoMovieArchetypeBathtub {
     AutoMovieArchetypeBathtub.Affordance,
     AutoMovieArchetypeBathtub.Dimension
   > {
-    return createBathtubImplementation(params, seed);
+    return createBathtub(params, seed);
   }
 
   /**

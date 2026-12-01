@@ -1,6 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { type AutoMovieArchetypeObstacle } from "./AutoMovieArchetypeObstacle";
-import { createCrosstie as createCrosstieImplementation } from "./internal/createCrosstie";
+import { createCrosstie } from "./internal/createCrosstie";
 
 /** Public operations for Auto Movie Archetype Crosstie. */
 export namespace AutoMovieArchetypeCrosstie {
@@ -25,7 +25,7 @@ export namespace AutoMovieArchetypeCrosstie {
     AutoMovieArchetypeCrosstie.Affordance,
     AutoMovieArchetypeCrosstie.Dimension
   > {
-    return createCrosstieImplementation(params, seed);
+    return createCrosstie(params, seed);
   }
   /**
    * The affordance ids:

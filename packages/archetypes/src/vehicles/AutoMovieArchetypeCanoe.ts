@@ -1,6 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBoat } from "./AutoMovieArchetypeBoat";
-import { createCanoe as createCanoeImplementation } from "./internal/createCanoe";
+import { createCanoe } from "./internal/createCanoe";
 
 /** Public operations for Auto Movie Archetype Canoe. */
 export namespace AutoMovieArchetypeCanoe {
@@ -26,7 +26,7 @@ export namespace AutoMovieArchetypeCanoe {
     AutoMovieArchetypeCanoe.Affordance,
     AutoMovieArchetypeCanoe.Dimension
   > {
-    return createCanoeImplementation(params, seed);
+    return createCanoe(params, seed);
   }
 
   /**

@@ -1,6 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { type AutoMovieArchetypeProjectile } from "./AutoMovieArchetypeProjectile";
-import { createStageBallProp as createStageBallPropImplementation } from "./internal/createStageBallProp";
+import { createStageBallProp } from "./internal/createStageBallProp";
 
 /** Public operations for Auto Movie Archetype Stage Ball Prop. */
 export namespace AutoMovieArchetypeStageBallProp {
@@ -25,7 +25,7 @@ export namespace AutoMovieArchetypeStageBallProp {
     AutoMovieArchetypeStageBallProp.Affordance,
     AutoMovieArchetypeStageBallProp.Dimension
   > {
-    return createStageBallPropImplementation(params, seed);
+    return createStageBallProp(params, seed);
   }
 
   /**

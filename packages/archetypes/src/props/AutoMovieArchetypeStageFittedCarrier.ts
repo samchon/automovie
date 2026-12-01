@@ -1,6 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeStageTwoHandedSwordProp } from "./AutoMovieArchetypeStageTwoHandedSwordProp";
-import { createStageFittedCarrier as createStageFittedCarrierImplementation } from "./internal/createStageFittedCarrier";
+import { createStageFittedCarrier } from "./internal/createStageFittedCarrier";
 
 /** Public operations for Auto Movie Archetype Stage Fitted Carrier. */
 export namespace AutoMovieArchetypeStageFittedCarrier {
@@ -23,7 +23,7 @@ export namespace AutoMovieArchetypeStageFittedCarrier {
     AutoMovieArchetypeStageFittedCarrier.Affordance,
     AutoMovieArchetypeStageFittedCarrier.Dimension
   > {
-    return createStageFittedCarrierImplementation(params);
+    return createStageFittedCarrier(params);
   }
 
   /**

@@ -2,7 +2,7 @@ import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { HandgunRecipe } from "./internal/HandgunRecipe";
-import { createHandgun as createHandgunImplementation } from "./internal/createHandgun";
+import { createHandgun } from "./internal/createHandgun";
 
 /** Public operations for Auto Movie Archetype Handgun. */
 export namespace AutoMovieArchetypeHandgun {
@@ -36,7 +36,7 @@ export namespace AutoMovieArchetypeHandgun {
     AutoMovieArchetypeHandgun.Affordance,
     AutoMovieArchetypeHandgun.Dimension
   > {
-    return createHandgunImplementation(params, seed);
+    return createHandgun(params, seed);
   }
 
   /**

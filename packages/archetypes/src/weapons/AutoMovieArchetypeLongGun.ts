@@ -2,7 +2,7 @@ import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { LongGunRecipe } from "./internal/LongGunRecipe";
-import { createLongGun as createLongGunImplementation } from "./internal/createLongGun";
+import { createLongGun } from "./internal/createLongGun";
 
 /** Public operations for Auto Movie Archetype Long Gun. */
 export namespace AutoMovieArchetypeLongGun {
@@ -36,7 +36,7 @@ export namespace AutoMovieArchetypeLongGun {
     AutoMovieArchetypeLongGun.Affordance,
     AutoMovieArchetypeLongGun.Dimension
   > {
-    return createLongGunImplementation(params, seed);
+    return createLongGun(params, seed);
   }
 
   /**

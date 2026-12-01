@@ -1,5 +1,5 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { createIceSkate as createIceSkateImplementation } from "./internal/createIceSkate";
+import { createIceSkate } from "./internal/createIceSkate";
 
 /** Public operations for Auto Movie Archetype Ice Skate. */
 export namespace AutoMovieArchetypeIceSkate {
@@ -17,7 +17,7 @@ export namespace AutoMovieArchetypeIceSkate {
     params?: AutoMovieArchetypeIceSkate.IParams,
     seed?: number,
   ): AutoMovieArchetype<AutoMovieArchetypeIceSkate.Affordance, "mass"> {
-    return createIceSkateImplementation(params, seed);
+    return createIceSkate(params, seed);
   }
 
   /**

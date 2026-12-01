@@ -1,7 +1,7 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { type AutoMovieArchetypeLight } from "./AutoMovieArchetypeLight";
 import { StandingLampRecipe } from "./internal/StandingLampRecipe";
-import { createStandingLamp as createStandingLampImplementation } from "./internal/createStandingLamp";
+import { createStandingLamp } from "./internal/createStandingLamp";
 
 /** Constructs a freestanding table or floor lamp with a socket inside its shade. */
 export namespace AutoMovieArchetypeStandingLamp {
@@ -26,7 +26,7 @@ export namespace AutoMovieArchetypeStandingLamp {
     AutoMovieArchetypeStandingLamp.Affordance,
     AutoMovieArchetypeStandingLamp.Dimension
   > {
-    return createStandingLampImplementation(params, seed);
+    return createStandingLamp(params, seed);
   }
 
   /**

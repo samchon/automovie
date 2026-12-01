@@ -1,6 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { type GroomingPropDraw } from "./internal/GroomingPropDraw";
-import { createToothbrush as createToothbrushImplementation } from "./internal/createToothbrush";
+import { createToothbrush } from "./internal/createToothbrush";
 
 /** Constructs a toothbrush with an upward bristle contact and a handle grip. */
 export namespace AutoMovieArchetypeToothbrush {
@@ -24,7 +24,7 @@ export namespace AutoMovieArchetypeToothbrush {
     AutoMovieArchetypeToothbrush.Affordance,
     AutoMovieArchetypeToothbrush.Dimension
   > {
-    return createToothbrushImplementation(params, seed);
+    return createToothbrush(params, seed);
   }
 
   /** Power `grip` at the handle midpoint and upward `face` on the bristle head. */

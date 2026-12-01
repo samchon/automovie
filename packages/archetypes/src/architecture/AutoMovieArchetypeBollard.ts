@@ -1,5 +1,5 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { createBollard as createBollardImplementation } from "./internal/createBollard";
+import { createBollard } from "./internal/createBollard";
 
 /** Public operations for Auto Movie Archetype Bollard. */
 export namespace AutoMovieArchetypeBollard {
@@ -24,7 +24,7 @@ export namespace AutoMovieArchetypeBollard {
     AutoMovieArchetypeBollard.Affordance,
     AutoMovieArchetypeBollard.Dimension
   > {
-    return createBollardImplementation(params, seed);
+    return createBollard(params, seed);
   }
 
   /**

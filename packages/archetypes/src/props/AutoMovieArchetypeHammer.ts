@@ -1,6 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { type HandToolDraw } from "./internal/HandToolDraw";
-import { createHammer as createHammerImplementation } from "./internal/createHammer";
+import { createHammer } from "./internal/createHammer";
 
 /** Constructs an upright hammer with a butt grip and transverse face. */
 export namespace AutoMovieArchetypeHammer {
@@ -27,7 +27,7 @@ export namespace AutoMovieArchetypeHammer {
     AutoMovieArchetypeHammer.Affordance,
     AutoMovieArchetypeHammer.Dimension
   > {
-    return createHammerImplementation(params, seed);
+    return createHammer(params, seed);
   }
 
   /** Power `grip` near the shaft butt and positive-Z head `face`. */

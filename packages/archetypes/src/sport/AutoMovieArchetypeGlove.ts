@@ -2,7 +2,7 @@ import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { GloveRecipe } from "./internal/GloveRecipe";
-import { createGlove as createGloveImplementation } from "./internal/createGlove";
+import { createGlove } from "./internal/createGlove";
 
 /** Public operations for Auto Movie Archetype Glove. */
 export namespace AutoMovieArchetypeGlove {
@@ -67,7 +67,7 @@ export namespace AutoMovieArchetypeGlove {
     AutoMovieArchetypeGlove.Affordance,
     AutoMovieArchetypeGlove.Dimension
   > {
-    return createGloveImplementation(params, seed);
+    return createGlove(params, seed);
   }
 
   /** Every kind, for a caller that reads one at run time. */

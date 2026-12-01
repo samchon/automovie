@@ -1,6 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { type AutoMovieArchetypeHolster } from "./AutoMovieArchetypeHolster";
-import { createStageHolster as createStageHolsterImplementation } from "./internal/createStageHolster";
+import { createStageHolster } from "./internal/createStageHolster";
 
 /** Public operations for Auto Movie Archetype Stage Holster. */
 export namespace AutoMovieArchetypeStageHolster {
@@ -25,7 +25,7 @@ export namespace AutoMovieArchetypeStageHolster {
     AutoMovieArchetypeStageHolster.Affordance,
     AutoMovieArchetypeStageHolster.Dimension
   > {
-    return createStageHolsterImplementation(params, seed);
+    return createStageHolster(params, seed);
   }
 
   /**

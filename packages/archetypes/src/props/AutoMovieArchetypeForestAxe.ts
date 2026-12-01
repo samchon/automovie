@@ -1,6 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { type LongImplementDraw } from "./internal/LongImplementDraw";
-import { createForestAxe as createForestAxeImplementation } from "./internal/createForestAxe";
+import { createForestAxe } from "./internal/createForestAxe";
 
 /** Public operations for Auto Movie Archetype Forest Axe. */
 export namespace AutoMovieArchetypeForestAxe {
@@ -25,7 +25,7 @@ export namespace AutoMovieArchetypeForestAxe {
     AutoMovieArchetypeForestAxe.Affordance,
     AutoMovieArchetypeForestAxe.Dimension
   > {
-    return createForestAxeImplementation(params, seed);
+    return createForestAxe(params, seed);
   }
 
   /**

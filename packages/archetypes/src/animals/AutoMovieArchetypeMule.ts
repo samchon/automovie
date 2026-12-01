@@ -2,7 +2,7 @@ import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { AutoMovieArchetypeEquine } from "./AutoMovieArchetypeEquine";
 import { MuleRecipe } from "./internal/MuleRecipe";
-import { createMule as createMuleImplementation } from "./mule/createMule";
+import { createMule } from "./mule/createMule";
 
 /** Public operations for Auto Movie Archetype Mule. */
 export namespace AutoMovieArchetypeMule {
@@ -38,7 +38,7 @@ export namespace AutoMovieArchetypeMule {
     AutoMovieArchetypeEquine.Affordance,
     AutoMovieArchetypeEquine.Dimension
   > {
-    return createMuleImplementation(params, seed);
+    return createMule(params, seed);
   }
 
   /** The producer's name. */

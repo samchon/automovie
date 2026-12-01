@@ -1,6 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { TabletopStack } from "./internal/TabletopStack";
-import { createBanknote as createBanknoteImplementation } from "./internal/createBanknote";
+import { createBanknote } from "./internal/createBanknote";
 
 /** Public operations for Auto Movie Archetype Banknote. */
 export namespace AutoMovieArchetypeBanknote {
@@ -21,7 +21,7 @@ export namespace AutoMovieArchetypeBanknote {
     AutoMovieArchetypeBanknote.Affordance,
     AutoMovieArchetypeBanknote.Dimension
   > {
-    return createBanknoteImplementation(params);
+    return createBanknote(params);
   }
 
   /**

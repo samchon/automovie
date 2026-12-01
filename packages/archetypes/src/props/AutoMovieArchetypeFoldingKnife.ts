@@ -1,5 +1,5 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { createFoldingKnife as createFoldingKnifeImplementation } from "./internal/createFoldingKnife";
+import { createFoldingKnife } from "./internal/createFoldingKnife";
 
 /** Public operations for Auto Movie Archetype Folding Knife. */
 export namespace AutoMovieArchetypeFoldingKnife {
@@ -24,7 +24,7 @@ export namespace AutoMovieArchetypeFoldingKnife {
     AutoMovieArchetypeFoldingKnife.Affordance,
     AutoMovieArchetypeFoldingKnife.Dimension
   > {
-    return createFoldingKnifeImplementation(params);
+    return createFoldingKnife(params);
   }
 
   /**

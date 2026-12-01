@@ -1,6 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { type GroomingPropDraw } from "./internal/GroomingPropDraw";
-import { createLipstick as createLipstickImplementation } from "./internal/createLipstick";
+import { createLipstick } from "./internal/createLipstick";
 
 /** Constructs an exposed lipstick tip and a precision grip on its case. */
 export namespace AutoMovieArchetypeLipstick {
@@ -24,7 +24,7 @@ export namespace AutoMovieArchetypeLipstick {
     AutoMovieArchetypeLipstick.Affordance,
     AutoMovieArchetypeLipstick.Dimension
   > {
-    return createLipstickImplementation(params, seed);
+    return createLipstick(params, seed);
   }
 
   /**

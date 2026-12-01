@@ -1,6 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { type HandToolDraw } from "./internal/HandToolDraw";
-import { createSpoon as createSpoonImplementation } from "./internal/createSpoon";
+import { createSpoon } from "./internal/createSpoon";
 
 /** Constructs a steel spoon with a precision grip and outward bowl contact. */
 export namespace AutoMovieArchetypeSpoon {
@@ -27,7 +27,7 @@ export namespace AutoMovieArchetypeSpoon {
     AutoMovieArchetypeSpoon.Affordance,
     AutoMovieArchetypeSpoon.Dimension
   > {
-    return createSpoonImplementation(params, seed);
+    return createSpoon(params, seed);
   }
 
   /** Precision `grip` facing `-Z` and `face` on the bowl's `+Z` side. */

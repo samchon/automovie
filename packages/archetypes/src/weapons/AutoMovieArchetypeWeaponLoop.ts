@@ -2,7 +2,7 @@ import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { WeaponLoopRecipe } from "./internal/WeaponLoopRecipe";
-import { createWeaponLoop as createWeaponLoopImplementation } from "./internal/createWeaponLoop";
+import { createWeaponLoop } from "./internal/createWeaponLoop";
 
 /** Public operations for Auto Movie Archetype Weapon Loop. */
 export namespace AutoMovieArchetypeWeaponLoop {
@@ -33,7 +33,7 @@ export namespace AutoMovieArchetypeWeaponLoop {
     AutoMovieArchetypeWeaponLoop.Affordance,
     AutoMovieArchetypeWeaponLoop.Dimension
   > {
-    return createWeaponLoopImplementation(params, seed);
+    return createWeaponLoop(params, seed);
   }
 
   /**

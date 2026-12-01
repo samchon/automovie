@@ -1,6 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { type HandToolDraw } from "./internal/HandToolDraw";
-import { createHandSaw as createHandSawImplementation } from "./internal/createHandSaw";
+import { createHandSaw } from "./internal/createHandSaw";
 
 /** Constructs a hand-saw proxy with a heel grip and a full-length tooth edge. */
 export namespace AutoMovieArchetypeHandSaw {
@@ -28,7 +28,7 @@ export namespace AutoMovieArchetypeHandSaw {
     AutoMovieArchetypeHandSaw.Affordance,
     AutoMovieArchetypeHandSaw.Dimension
   > {
-    return createHandSawImplementation(params, seed);
+    return createHandSaw(params, seed);
   }
 
   /** Power `grip` across the heel and positive-Z tooth ledge as `face`. */

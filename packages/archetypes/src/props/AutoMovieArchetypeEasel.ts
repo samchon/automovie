@@ -1,5 +1,5 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { createEasel as createEaselImplementation } from "./internal/createEasel";
+import { createEasel } from "./internal/createEasel";
 
 /** Public operations for Auto Movie Archetype Easel. */
 export namespace AutoMovieArchetypeEasel {
@@ -20,7 +20,7 @@ export namespace AutoMovieArchetypeEasel {
     AutoMovieArchetypeEasel.Affordance,
     AutoMovieArchetypeEasel.Dimension
   > {
-    return createEaselImplementation(params);
+    return createEasel(params);
   }
 
   /**

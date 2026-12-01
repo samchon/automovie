@@ -1,5 +1,5 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { createRange as createRangeImplementation } from "./internal/createRange";
+import { createRange } from "./internal/createRange";
 
 /** Public operations for Auto Movie Archetype Range. */
 export namespace AutoMovieArchetypeRange {
@@ -24,7 +24,7 @@ export namespace AutoMovieArchetypeRange {
     AutoMovieArchetypeRange.Affordance,
     AutoMovieArchetypeRange.Dimension
   > {
-    return createRangeImplementation(params, seed);
+    return createRange(params, seed);
   }
 
   /**

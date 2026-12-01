@@ -1,6 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { type AutoMovieArchetypeStageWeaponProp } from "./AutoMovieArchetypeStageWeaponProp";
-import { createStageHammerProp as createStageHammerPropImplementation } from "./internal/createStageHammerProp";
+import { createStageHammerProp } from "./internal/createStageHammerProp";
 
 /** Public operations for Auto Movie Archetype Stage Hammer Prop. */
 export namespace AutoMovieArchetypeStageHammerProp {
@@ -25,7 +25,7 @@ export namespace AutoMovieArchetypeStageHammerProp {
     AutoMovieArchetypeStageHammerProp.Affordance,
     AutoMovieArchetypeStageHammerProp.Dimension
   > {
-    return createStageHammerPropImplementation(params, seed);
+    return createStageHammerProp(params, seed);
   }
 
   /**

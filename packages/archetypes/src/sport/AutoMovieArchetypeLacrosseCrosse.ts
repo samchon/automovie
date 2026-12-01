@@ -1,6 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { type AutoMovieArchetypeStick } from "./AutoMovieArchetypeStick";
-import { createLacrosseCrosse as createLacrosseCrosseImplementation } from "./internal/createLacrosseCrosse";
+import { createLacrosseCrosse } from "./internal/createLacrosseCrosse";
 
 /** Public operations for Auto Movie Archetype Lacrosse Crosse. */
 export namespace AutoMovieArchetypeLacrosseCrosse {
@@ -25,7 +25,7 @@ export namespace AutoMovieArchetypeLacrosseCrosse {
     AutoMovieArchetypeLacrosseCrosse.Affordance,
     AutoMovieArchetypeLacrosseCrosse.Dimension
   > {
-    return createLacrosseCrosseImplementation(params, seed);
+    return createLacrosseCrosse(params, seed);
   }
 
   /**

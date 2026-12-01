@@ -1,6 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { RopeStanchionsRecipe } from "./internal/RopeStanchionsRecipe";
-import { createRopeStanchions as createRopeStanchionsImplementation } from "./internal/createRopeStanchions";
+import { createRopeStanchions } from "./internal/createRopeStanchions";
 
 /** Public operations for Auto Movie Archetype Rope Stanchions. */
 export namespace AutoMovieArchetypeRopeStanchions {
@@ -26,7 +26,7 @@ export namespace AutoMovieArchetypeRopeStanchions {
     AutoMovieArchetypeRopeStanchions.Affordance,
     AutoMovieArchetypeRopeStanchions.Dimension
   > {
-    return createRopeStanchionsImplementation(params, seed);
+    return createRopeStanchions(params, seed);
   }
 
   /**

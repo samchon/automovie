@@ -3,7 +3,7 @@ import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSes
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { DRINKWARE_BANDS } from "./constants/DRINKWARE_BANDS";
 import { DrinkwareRecipe } from "./internal/DrinkwareRecipe";
-import { createDrinkware as createDrinkwareImplementation } from "./internal/createDrinkware";
+import { createDrinkware } from "./internal/createDrinkware";
 
 /** Creates drinking vessels with named grip, rim and opening affordances. */
 export namespace AutoMovieArchetypeDrinkware {
@@ -36,7 +36,7 @@ export namespace AutoMovieArchetypeDrinkware {
     AutoMovieArchetypeDrinkware.Affordance,
     AutoMovieArchetypeDrinkware.Dimension
   > {
-    return createDrinkwareImplementation(params, seed);
+    return createDrinkware(params, seed);
   }
 
   /**

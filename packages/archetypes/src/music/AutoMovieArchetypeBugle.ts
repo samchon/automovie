@@ -1,6 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { type AutoMovieArchetypeInstrument } from "./AutoMovieArchetypeInstrument";
-import { createBugle as createBugleImplementation } from "./internal/createBugle";
+import { createBugle } from "./internal/createBugle";
 
 /** Public operations for Auto Movie Archetype Bugle. */
 export namespace AutoMovieArchetypeBugle {
@@ -25,7 +25,7 @@ export namespace AutoMovieArchetypeBugle {
     AutoMovieArchetypeBugle.Affordance,
     AutoMovieArchetypeBugle.Dimension
   > {
-    return createBugleImplementation(params, seed);
+    return createBugle(params, seed);
   }
 
   /**

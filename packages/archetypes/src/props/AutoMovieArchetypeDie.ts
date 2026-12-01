@@ -1,6 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { TabletopStack } from "./internal/TabletopStack";
-import { createDie as createDieImplementation } from "./internal/createDie";
+import { createDie } from "./internal/createDie";
 
 /** Constructs a plain plastic die cube with upper pinch and stacking sockets. */
 export namespace AutoMovieArchetypeDie {
@@ -19,7 +19,7 @@ export namespace AutoMovieArchetypeDie {
     AutoMovieArchetypeDie.Affordance,
     AutoMovieArchetypeDie.Dimension
   > {
-    return createDieImplementation(params);
+    return createDie(params);
   }
 
   /**

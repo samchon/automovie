@@ -5,7 +5,7 @@ import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { AutoMovieArchetypeQuadrupedBody } from "./AutoMovieArchetypeQuadrupedBody";
 import { AutoMovieArchetypeQuadrupedLead } from "./AutoMovieArchetypeQuadrupedLead";
 import { DogRecipe } from "./dog/DogRecipe";
-import { createDog as createDogImplementation } from "./dog/createDog";
+import { createDog } from "./dog/createDog";
 import { type DogCohort } from "./dog/typings/DogCohort";
 
 /** Creates Husky stock bodies from Pet, Show and Sled cohort measurements. */
@@ -33,7 +33,7 @@ export namespace AutoMovieArchetypeDog {
     AutoMovieArchetypeDog.Affordance,
     AutoMovieArchetypeQuadrupedBody.Dimension
   > {
-    return createDogImplementation(params, seed);
+    return createDog(params, seed);
   }
 
   /** Available contact `lead`, a rein grasp on the shaft of the fitted lead. */

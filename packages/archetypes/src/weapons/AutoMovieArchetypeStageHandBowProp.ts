@@ -1,7 +1,7 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBow } from "./AutoMovieArchetypeBow";
 import { StageHandBowPropRecipe } from "./internal/StageHandBowPropRecipe";
-import { createStageHandBowProp as createStageHandBowPropImplementation } from "./internal/createStageHandBowProp";
+import { createStageHandBowProp } from "./internal/createStageHandBowProp";
 
 /** Public operations for Auto Movie Archetype Stage Hand Bow Prop. */
 export namespace AutoMovieArchetypeStageHandBowProp {
@@ -26,7 +26,7 @@ export namespace AutoMovieArchetypeStageHandBowProp {
     AutoMovieArchetypeStageHandBowProp.Affordance,
     AutoMovieArchetypeStageHandBowProp.Dimension
   > {
-    return createStageHandBowPropImplementation(params, seed);
+    return createStageHandBowProp(params, seed);
   }
 
   /**

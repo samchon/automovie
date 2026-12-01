@@ -1,6 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { type GroomingPropDraw } from "./internal/GroomingPropDraw";
-import { createTissue as createTissueImplementation } from "./internal/createTissue";
+import { createTissue } from "./internal/createTissue";
 
 /** Constructs a flat tissue with a centred pinch and upward wiping surface. */
 export namespace AutoMovieArchetypeTissue {
@@ -27,7 +27,7 @@ export namespace AutoMovieArchetypeTissue {
     AutoMovieArchetypeTissue.Affordance,
     AutoMovieArchetypeTissue.Dimension
   > {
-    return createTissueImplementation(params, seed);
+    return createTissue(params, seed);
   }
 
   /** Centred precision `grip` through the thickness and upward wiping `face`. */

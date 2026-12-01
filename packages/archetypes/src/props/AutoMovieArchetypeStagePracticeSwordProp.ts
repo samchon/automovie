@@ -2,7 +2,7 @@ import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { type AutoMovieArchetypeStageBladeProp } from "./AutoMovieArchetypeStageBladeProp";
 import { StageBladeConstruction } from "./internal/StageBladeConstruction";
 import { StagePracticeSwordPropRecipe } from "./internal/StagePracticeSwordPropRecipe";
-import { createStagePracticeSwordProp as createStagePracticeSwordPropImplementation } from "./internal/createStagePracticeSwordProp";
+import { createStagePracticeSwordProp } from "./internal/createStagePracticeSwordProp";
 
 /** Public operations for Auto Movie Archetype Stage Practice Sword Prop. */
 export namespace AutoMovieArchetypeStagePracticeSwordProp {
@@ -27,7 +27,7 @@ export namespace AutoMovieArchetypeStagePracticeSwordProp {
     AutoMovieArchetypeStagePracticeSwordProp.Affordance,
     AutoMovieArchetypeStagePracticeSwordProp.Dimension
   > {
-    return createStagePracticeSwordPropImplementation(params, seed);
+    return createStagePracticeSwordProp(params, seed);
   }
 
   /**

@@ -1,6 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { type HandToolDraw } from "./internal/HandToolDraw";
-import { createFork as createForkImplementation } from "./internal/createFork";
+import { createFork } from "./internal/createFork";
 
 /** Constructs a steel fork with a precision grip and axial tines contact. */
 export namespace AutoMovieArchetypeFork {
@@ -26,7 +26,7 @@ export namespace AutoMovieArchetypeFork {
     AutoMovieArchetypeFork.Affordance,
     AutoMovieArchetypeFork.Dimension
   > {
-    return createForkImplementation(params, seed);
+    return createFork(params, seed);
   }
 
   /** Precision `grip` near the tines and axial `face` at their positive-Y tip. */

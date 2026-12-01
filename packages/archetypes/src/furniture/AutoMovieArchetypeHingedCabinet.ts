@@ -1,7 +1,7 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { type AutoMovieArchetypeStorage } from "./AutoMovieArchetypeStorage";
 import { HingedCabinetRecipe } from "./internal/HingedCabinetRecipe";
-import { createHingedCabinet as createHingedCabinetImplementation } from "./internal/createHingedCabinet";
+import { createHingedCabinet } from "./internal/createHingedCabinet";
 
 /** Constructs wardrobes with movable leaves and lockers with resting hinges. */
 export namespace AutoMovieArchetypeHingedCabinet {
@@ -34,7 +34,7 @@ export namespace AutoMovieArchetypeHingedCabinet {
     AutoMovieArchetypeHingedCabinet.Affordance,
     AutoMovieArchetypeHingedCabinet.Dimension
   > {
-    return createHingedCabinetImplementation(params, seed);
+    return createHingedCabinet(params, seed);
   }
 
   /**

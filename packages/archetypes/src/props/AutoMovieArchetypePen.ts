@@ -1,6 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { type StationeryDraw } from "./internal/StationeryDraw";
-import { createPen as createPenImplementation } from "./internal/createPen";
+import { createPen } from "./internal/createPen";
 
 /** Constructs a pen with a precision grasp and an axial tip. */
 export namespace AutoMovieArchetypePen {
@@ -25,7 +25,7 @@ export namespace AutoMovieArchetypePen {
     AutoMovieArchetypePen.Affordance,
     AutoMovieArchetypePen.Dimension
   > {
-    return createPenImplementation(params, seed);
+    return createPen(params, seed);
   }
 
   /** Precision `grip` on the barrel and axial `face` at the `+Z` writing tip. */

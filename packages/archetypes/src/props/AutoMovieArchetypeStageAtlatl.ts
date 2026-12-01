@@ -1,6 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { type LongImplementDraw } from "./internal/LongImplementDraw";
-import { createStageAtlatl as createStageAtlatlImplementation } from "./internal/createStageAtlatl";
+import { createStageAtlatl } from "./internal/createStageAtlatl";
 
 /** Public operations for Auto Movie Archetype Stage Atlatl. */
 export namespace AutoMovieArchetypeStageAtlatl {
@@ -25,7 +25,7 @@ export namespace AutoMovieArchetypeStageAtlatl {
     AutoMovieArchetypeStageAtlatl.Affordance,
     AutoMovieArchetypeStageAtlatl.Dimension
   > {
-    return createStageAtlatlImplementation(params, seed);
+    return createStageAtlatl(params, seed);
   }
 
   /**

@@ -1,5 +1,5 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { createAtm as createAtmImplementation } from "./internal/createAtm";
+import { createAtm } from "./internal/createAtm";
 
 /** Public operations for Auto Movie Archetype Atm. */
 export namespace AutoMovieArchetypeAtm {
@@ -27,7 +27,7 @@ export namespace AutoMovieArchetypeAtm {
     AutoMovieArchetypeAtm.Affordance,
     AutoMovieArchetypeAtm.Dimension
   > {
-    return createAtmImplementation(params, seed);
+    return createAtm(params, seed);
   }
 
   /**

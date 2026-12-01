@@ -1,5 +1,5 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { createFireHydrant as createFireHydrantImplementation } from "./internal/createFireHydrant";
+import { createFireHydrant } from "./internal/createFireHydrant";
 
 /** Public operations for Auto Movie Archetype Fire Hydrant. */
 export namespace AutoMovieArchetypeFireHydrant {
@@ -25,7 +25,7 @@ export namespace AutoMovieArchetypeFireHydrant {
     AutoMovieArchetypeFireHydrant.Affordance,
     AutoMovieArchetypeFireHydrant.Dimension
   > {
-    return createFireHydrantImplementation(params, seed);
+    return createFireHydrant(params, seed);
   }
 
   /**

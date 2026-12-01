@@ -1,6 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { type WornPropDraw } from "./internal/WornPropDraw";
-import { createWatch as createWatchImplementation } from "./internal/createWatch";
+import { createWatch } from "./internal/createWatch";
 
 /** Constructs a wristwatch laid flat with an upward readable dial. */
 export namespace AutoMovieArchetypeWatch {
@@ -27,7 +27,7 @@ export namespace AutoMovieArchetypeWatch {
     AutoMovieArchetypeWatch.Affordance,
     AutoMovieArchetypeWatch.Dimension
   > {
-    return createWatchImplementation(params, seed);
+    return createWatch(params, seed);
   }
 
   /**

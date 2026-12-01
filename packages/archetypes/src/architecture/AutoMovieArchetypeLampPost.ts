@@ -1,5 +1,5 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { createLampPost as createLampPostImplementation } from "./internal/createLampPost";
+import { createLampPost } from "./internal/createLampPost";
 
 /** Public operations for Auto Movie Archetype Lamp Post. */
 export namespace AutoMovieArchetypeLampPost {
@@ -23,7 +23,7 @@ export namespace AutoMovieArchetypeLampPost {
     AutoMovieArchetypeLampPost.Affordance,
     AutoMovieArchetypeLampPost.Dimension
   > {
-    return createLampPostImplementation(params, seed);
+    return createLampPost(params, seed);
   }
 
   /**

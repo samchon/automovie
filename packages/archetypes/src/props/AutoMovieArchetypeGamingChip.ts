@@ -1,6 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { TabletopStack } from "./internal/TabletopStack";
-import { createGamingChip as createGamingChipImplementation } from "./internal/createGamingChip";
+import { createGamingChip } from "./internal/createGamingChip";
 
 /** Constructs a flat plastic gaming chip with centered stacking sockets. */
 export namespace AutoMovieArchetypeGamingChip {
@@ -19,7 +19,7 @@ export namespace AutoMovieArchetypeGamingChip {
     AutoMovieArchetypeGamingChip.Affordance,
     AutoMovieArchetypeGamingChip.Dimension
   > {
-    return createGamingChipImplementation(params);
+    return createGamingChip(params);
   }
 
   /**

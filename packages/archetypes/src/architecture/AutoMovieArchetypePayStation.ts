@@ -1,5 +1,5 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { createPayStation as createPayStationImplementation } from "./internal/createPayStation";
+import { createPayStation } from "./internal/createPayStation";
 
 /** Public operations for Auto Movie Archetype Pay Station. */
 export namespace AutoMovieArchetypePayStation {
@@ -25,7 +25,7 @@ export namespace AutoMovieArchetypePayStation {
     AutoMovieArchetypePayStation.Affordance,
     AutoMovieArchetypePayStation.Dimension
   > {
-    return createPayStationImplementation(params, seed);
+    return createPayStation(params, seed);
   }
 
   /**

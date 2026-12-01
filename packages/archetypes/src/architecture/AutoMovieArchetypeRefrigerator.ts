@@ -1,5 +1,5 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { createRefrigerator as createRefrigeratorImplementation } from "./internal/createRefrigerator";
+import { createRefrigerator } from "./internal/createRefrigerator";
 
 /** Public operations for Auto Movie Archetype Refrigerator. */
 export namespace AutoMovieArchetypeRefrigerator {
@@ -24,7 +24,7 @@ export namespace AutoMovieArchetypeRefrigerator {
     AutoMovieArchetypeRefrigerator.Affordance,
     AutoMovieArchetypeRefrigerator.Dimension
   > {
-    return createRefrigeratorImplementation(params, seed);
+    return createRefrigerator(params, seed);
   }
 
   /**

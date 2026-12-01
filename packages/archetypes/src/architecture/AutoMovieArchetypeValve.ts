@@ -2,7 +2,7 @@ import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { ValveRecipe } from "./internal/ValveRecipe";
-import { createValve as createValveImplementation } from "./internal/createValve";
+import { createValve } from "./internal/createValve";
 
 /** Public operations for Auto Movie Archetype Valve. */
 export namespace AutoMovieArchetypeValve {
@@ -35,7 +35,7 @@ export namespace AutoMovieArchetypeValve {
     AutoMovieArchetypeValve.Affordance,
     AutoMovieArchetypeValve.Dimension
   > {
-    return createValveImplementation(params, seed);
+    return createValve(params, seed);
   }
 
   /**

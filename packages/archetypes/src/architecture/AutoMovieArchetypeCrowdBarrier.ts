@@ -1,6 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { CrowdBarrierRecipe } from "./internal/CrowdBarrierRecipe";
-import { createCrowdBarrier as createCrowdBarrierImplementation } from "./internal/createCrowdBarrier";
+import { createCrowdBarrier } from "./internal/createCrowdBarrier";
 
 /** Public operations for Auto Movie Archetype Crowd Barrier. */
 export namespace AutoMovieArchetypeCrowdBarrier {
@@ -24,7 +24,7 @@ export namespace AutoMovieArchetypeCrowdBarrier {
     AutoMovieArchetypeCrowdBarrier.Affordance,
     AutoMovieArchetypeCrowdBarrier.Dimension
   > {
-    return createCrowdBarrierImplementation(params, seed);
+    return createCrowdBarrier(params, seed);
   }
 
   /**

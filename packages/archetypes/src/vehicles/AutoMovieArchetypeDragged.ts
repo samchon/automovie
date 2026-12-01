@@ -1,7 +1,7 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import { DraggedRecipe } from "./internal/DraggedRecipe";
-import { createDragged as createDraggedImplementation } from "./internal/createDragged";
+import { createDragged } from "./internal/createDragged";
 
 /** Public operations for Auto Movie Archetype Dragged. */
 export namespace AutoMovieArchetypeDragged {
@@ -32,7 +32,7 @@ export namespace AutoMovieArchetypeDragged {
     AutoMovieArchetypeDragged.Affordance,
     AutoMovieArchetypeDragged.Dimension
   > {
-    return createDraggedImplementation(params);
+    return createDragged(params);
   }
 
   /**

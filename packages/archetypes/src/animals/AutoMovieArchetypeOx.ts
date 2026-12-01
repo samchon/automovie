@@ -2,7 +2,7 @@ import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { type AutoMovieArchetypeQuadrupedBody } from "./AutoMovieArchetypeQuadrupedBody";
 import { AutoMovieArchetypeQuadrupedEquipment } from "./AutoMovieArchetypeQuadrupedEquipment";
 import { OxRecipe } from "./internal/OxRecipe";
-import { createOx as createOxImplementation } from "./ox/createOx";
+import { createOx } from "./ox/createOx";
 import { createCohortQuadruped } from "./quadruped/createCohortQuadruped";
 
 /** Public operations for Auto Movie Archetype Ox. */
@@ -28,7 +28,7 @@ export namespace AutoMovieArchetypeOx {
     createCohortQuadruped.Affordance,
     AutoMovieArchetypeQuadrupedBody.Dimension
   > {
-    return createOxImplementation(params, seed);
+    return createOx(params, seed);
   }
 
   /**

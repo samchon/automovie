@@ -1,6 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { StagePeriodGunConstruction } from "./internal/StagePeriodGunConstruction";
-import { createStageMatchlock as createStageMatchlockImplementation } from "./internal/createStageMatchlock";
+import { createStageMatchlock } from "./internal/createStageMatchlock";
 
 /** Public operations for Auto Movie Archetype Stage Matchlock. */
 export namespace AutoMovieArchetypeStageMatchlock {
@@ -23,7 +23,7 @@ export namespace AutoMovieArchetypeStageMatchlock {
     AutoMovieArchetypeStageMatchlock.Affordance,
     AutoMovieArchetypeStageMatchlock.Dimension
   > {
-    return createStageMatchlockImplementation(params);
+    return createStageMatchlock(params);
   }
 
   /**

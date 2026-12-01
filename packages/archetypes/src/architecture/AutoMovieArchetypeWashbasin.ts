@@ -1,5 +1,5 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { createWashbasin as createWashbasinImplementation } from "./internal/createWashbasin";
+import { createWashbasin } from "./internal/createWashbasin";
 
 /** Public operations for Auto Movie Archetype Washbasin. */
 export namespace AutoMovieArchetypeWashbasin {
@@ -23,7 +23,7 @@ export namespace AutoMovieArchetypeWashbasin {
     AutoMovieArchetypeWashbasin.Affordance,
     AutoMovieArchetypeWashbasin.Dimension
   > {
-    return createWashbasinImplementation(params, seed);
+    return createWashbasin(params, seed);
   }
 
   /**

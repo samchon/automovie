@@ -2,7 +2,7 @@ import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { AutoMovieArchetypeEquine } from "./AutoMovieArchetypeEquine";
 import { PonyRecipe } from "./internal/PonyRecipe";
-import { createPony as createPonyImplementation } from "./pony/createPony";
+import { createPony } from "./pony/createPony";
 
 /** Public operations for Auto Movie Archetype Pony. */
 export namespace AutoMovieArchetypePony {
@@ -43,7 +43,7 @@ export namespace AutoMovieArchetypePony {
     AutoMovieArchetypeEquine.Affordance,
     AutoMovieArchetypeEquine.Dimension
   > {
-    return createPonyImplementation(params, seed);
+    return createPony(params, seed);
   }
 
   /** The producer's name. */

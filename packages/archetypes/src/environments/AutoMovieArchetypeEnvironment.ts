@@ -11,12 +11,12 @@ import type { AutoMovieArchetypeDoor } from "../architecture/AutoMovieArchetypeD
 import type { AutoMovieArchetypeElevator } from "../architecture/AutoMovieArchetypeElevator";
 import type { IAutoMovieArchetypeEnvironmentBuildingFootprint } from "./IAutoMovieArchetypeEnvironmentBuildingFootprint";
 import type { IAutoMovieArchetypeEnvironmentBuildingPoint } from "./IAutoMovieArchetypeEnvironmentBuildingPoint";
-import { createBuilding as createBuildingImplementation } from "./buildings/createBuilding";
-import { createPassage as createPassageImplementation } from "./buildings/createPassage";
-import { createEnvironment as createEnvironmentImplementation } from "./internal/createEnvironment";
-import { environmentModel as environmentModelImplementation } from "./internal/environmentModel";
-import { createLift as createLiftImplementation } from "./lifts/createLift";
-import { createTerrain as createTerrainImplementation } from "./terrain/internal/createTerrain";
+import { createBuilding } from "./buildings/createBuilding";
+import { createPassage } from "./buildings/createPassage";
+import { createEnvironment } from "./internal/createEnvironment";
+import { environmentModel } from "./internal/environmentModel";
+import { createLift } from "./lifts/createLift";
+import { createTerrain } from "./terrain/internal/createTerrain";
 
 /** Public operations for Auto Movie Environment. */
 export namespace AutoMovieArchetypeEnvironment {
@@ -477,7 +477,7 @@ export namespace AutoMovieArchetypeEnvironment {
   export function create(
     recipe: IAutoMovieEnvironmentRecipe,
   ): IAutoMovieEnvironment {
-    return createEnvironmentImplementation(recipe);
+    return createEnvironment(recipe);
   }
 
   /**
@@ -494,7 +494,7 @@ export namespace AutoMovieArchetypeEnvironment {
    *   placements.
    */
   export function building(props: IBuildingProps): IAutoMovieEnvironmentModule {
-    return createBuildingImplementation(props);
+    return createBuilding(props);
   }
 
   /**
@@ -519,7 +519,7 @@ export namespace AutoMovieArchetypeEnvironment {
    *   are not aligned.
    */
   export function lift(input: ILiftProps): ILiftDefinition {
-    return createLiftImplementation(input);
+    return createLift(input);
   }
 
   /**
@@ -538,7 +538,7 @@ export namespace AutoMovieArchetypeEnvironment {
    *   fitted opening or invalid flight dimensions.
    */
   export function passage(props: IPassageProps): IAutoMovieEnvironmentModule {
-    return createPassageImplementation(props);
+    return createPassage(props);
   }
 
   /**
@@ -552,7 +552,7 @@ export namespace AutoMovieArchetypeEnvironment {
   export function model(
     input: IAutoMovieEnvironmentModel,
   ): IAutoMovieEnvironmentModule {
-    return environmentModelImplementation(input);
+    return environmentModel(input);
   }
 
   /**
@@ -573,7 +573,7 @@ export namespace AutoMovieArchetypeEnvironment {
   export function terrain(
     recipe: IAutoMovieTerrainRecipe,
   ): IAutoMovieEnvironmentModule {
-    return createTerrainImplementation(recipe);
+    return createTerrain(recipe);
   }
 
   /** Inputs specific to the building producer. */
