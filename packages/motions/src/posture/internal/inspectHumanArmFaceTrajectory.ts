@@ -154,19 +154,19 @@ export function inspectHumanArmFaceTrajectory(props: IFaceTrajectory): IInspecti
         continue;
       const time = a + (b - a) / 2;
       if (a >= time || time >= b) {
-        uncertain ??= { time: a };
+        uncertain = uncertain ?? { time: a };
         continue;
       }
       const metres = error(time);
       if (metres > tolerance) {
         if (targetSpeed * Math.min(time - from, to - time) > resolution)
           misses.push(time);
-        else uncertain ??= { time, metres };
+        else uncertain = uncertain ?? { time, metres };
         break;
       }
       // An undecided span as short as the rig can resolve cannot certify.
       if (travel <= resolution) {
-        uncertain ??= { time };
+        uncertain = uncertain ?? { time };
         continue;
       }
       pending.push(

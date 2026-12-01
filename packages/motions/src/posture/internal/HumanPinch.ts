@@ -111,7 +111,7 @@ export namespace HumanPinch {
       "Index",
     );
     const digitBones: readonly AutoMovieHumanoidBone[] = [
-      ...HumanGrip.bones(side, "Thumb"),
+      ...humanGripBones(side, "Thumb"),
       ...indexBones,
     ];
     for (const bone of Object.keys(closed) as AutoMovieHumanoidBone[])

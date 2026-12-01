@@ -1,6 +1,9 @@
 import { HumanArmPathSimplify } from "./HumanArmPathSimplify";
-import { HumanMersenneTwister } from "./HumanMersenneTwister";
 import { HumanRandomSeeds } from "./HumanRandomSeeds";
+import type { IHumanMersenneTwisterState } from "./IHumanMersenneTwisterState";
+import { humanMersenneTwisterUniformReal } from "./humanMersenneTwisterUniformReal";
+import { humanMersenneTwisterCreate } from "./HumanMersenneTwister";
+import { humanMersenneTwisterUniform01 } from "./HumanMersenneTwister";
 
 /*
  * A valid path between two configurations of a time-indexed joint space:
@@ -136,9 +139,9 @@ export namespace HumanArmConnect {
     const seeds: HumanRandomSeeds.IState = HumanRandomSeeds.create(
       HumanRandomSeeds.DEFAULT_SEED,
     );
-    const simplifying: HumanMersenneTwister.IState = HumanMersenneTwister.create(HumanRandomSeeds.next(seeds));
-    const repairing: HumanMersenneTwister.IState = HumanMersenneTwister.create(HumanRandomSeeds.next(seeds));
-    const sampling: HumanMersenneTwister.IState = HumanMersenneTwister.create(HumanRandomSeeds.next(seeds));
+    const simplifying: IHumanMersenneTwisterState = humanMersenneTwisterCreate(HumanRandomSeeds.next(seeds));
+    const repairing: IHumanMersenneTwisterState = humanMersenneTwisterCreate(HumanRandomSeeds.next(seeds));
+    const sampling: IHumanMersenneTwisterState = humanMersenneTwisterCreate(HumanRandomSeeds.next(seeds));
     const ptc: HumanArmPathSimplify.ITermination = { calls: 0, max: ITERATIONS };
     if (!query.valid(query.goal)) return null;
     const repaired: boolean = !query.valid(query.start);
@@ -268,27 +271,6 @@ export namespace HumanArmConnect {
         ),
         Math.ceil(Math.abs(a[dims]! - b[dims]!) / (LONGEST_VALID * span)),
       );
-    // Each reading of a state the planner keeps (a motion's end, a tree's
-    // state, a state `valid` read), with the state as it was read: a state
-    // changed in place since is read again.
-    const readings: WeakMap<readonly number[], IReading> = new WeakMap();
-    const known = (q: readonly number[]): IReading | undefined => {
-      const kept: IReading | undefined = readings.get(q);
-      return kept !== undefined &&
-        kept.state.every((v: number, i: number): boolean => v === q[i])
-        ? kept
-        : undefined;
-    };
-    const read = (
-      q: readonly number[],
-      reading: NonNullable<IQuery["reading"]>,
-    ): Cover | null => {
-      const kept: IReading | undefined = known(q);
-      if (kept !== undefined) return kept.cover;
-      const cover: Cover | null = reading(q);
-      readings.set(q, { state: [...q], cover });
-      return cover;
-    };
     const reading: IQuery["reading"] = query.reading;
     const checkMotion: Motion = (
       a: readonly number[],
@@ -313,7 +295,7 @@ export namespace HumanArmConnect {
       // nearest states read on either side of it: a midpoint either of them
       // certifies by its margin (conservative advancement) is valid unread,
       // and the motion is valid exactly where every state is.
-      const end: Cover | null = read(b, reading);
+      const end: Cover | null = reading(b);
       if (end === null) return false;
       const nd: number = segments(a, b);
       if (nd < 2) return true;
@@ -321,7 +303,7 @@ export namespace HumanArmConnect {
         {
           first: 1,
           second: nd - 1,
-          before: known(a)?.cover ?? undefined,
+          before: reading(a) ?? undefined,
           from: 0,
           after: end,
           to: nd,
@@ -367,24 +349,24 @@ export namespace HumanArmConnect {
       valid:
         reading === undefined
           ? query.valid
-          : (q: readonly number[]): boolean => read(q, reading) !== null,
+          : (q: readonly number[]): boolean => reading(q) !== null,
       // `sampleUniform` within the space's own bounds: a disc's pair
       // uniformly within the disc (r = R sqrt(u), theta = 2 pi v), every other
       // coordinate within its range, then the time.
-      sample: (rng: HumanMersenneTwister.IState): number[] => {
+      sample: (rng: IHumanMersenneTwisterState): number[] => {
         const q: number[] = new Array<number>(dims + 1).fill(0);
         for (let i: number = 0; i < dims; ++i) {
           const disc: IDisc | undefined = owner[i];
           if (disc === undefined)
-            q[i] = HumanMersenneTwister.uniformReal(rng, query.low[i]!, query.high[i]!);
+            q[i] = humanMersenneTwisterUniformReal(rng, query.low[i]!, query.high[i]!);
           else if (disc.x === i) {
-            const r: number = disc.radius * Math.sqrt(HumanMersenneTwister.uniform01(rng));
-            const theta: number = 2 * Math.PI * HumanMersenneTwister.uniform01(rng);
+            const r: number = disc.radius * Math.sqrt(humanMersenneTwisterUniform01(rng));
+            const theta: number = 2 * Math.PI * humanMersenneTwisterUniform01(rng);
             q[disc.x] = r * Math.cos(theta);
             q[disc.y] = r * Math.sin(theta);
           }
         }
-        q[dims] = HumanMersenneTwister.uniformReal(rng, time[0], time[1]);
+        q[dims] = humanMersenneTwisterUniformReal(rng, time[0], time[1]);
         return q;
       },
       range: RANGE,
@@ -488,7 +470,7 @@ export namespace HumanArmConnect {
    * (`getVariableRandomPositionsNearBy`), keeps it in the state, and stops at
    * the first valid state; the time is kept.
    */
-  function repair(query: IQuery, rng: HumanMersenneTwister.IState): number[] | null {
+  function repair(query: IQuery, rng: IHumanMersenneTwisterState): number[] | null {
     const dims: number = query.low.length;
     // Each coordinate's disc, read once when the space is prepared.
     const owner: (IDisc | undefined)[] = new Array<IDisc | undefined>(dims);
@@ -500,7 +482,7 @@ export namespace HumanArmConnect {
     for (let c: number = 0; c < ATTEMPTS; ++c)
       for (let i: number = 0; i < dims; ++i) {
         const reach: number = JIGGLE * (query.high[i]! - query.low[i]!);
-        state[i] = HumanMersenneTwister.uniformReal(
+        state[i] = humanMersenneTwisterUniformReal(
           rng,
           Math.max(query.low[i]!, query.start[i]! - reach),
           Math.min(query.high[i]!, query.start[i]! + reach),
@@ -516,7 +498,7 @@ export namespace HumanArmConnect {
     /*
      * A uniform sample (`CompoundStateSampler::sampleUniform`).
      */
-    sample: (rng: HumanMersenneTwister.IState) => number[];
+    sample: (rng: IHumanMersenneTwisterState) => number[];
 
     /*
      * Whether a state is valid (`StateValidityChecker::isValid`).
@@ -545,20 +527,6 @@ export namespace HumanArmConnect {
     velocities: number[];
   }
 
-  /*
-   * A state's reading and the state as it was read.
-   */
-  interface IReading {
-    /*
-     * The state's coordinates when read.
-     */
-    state: number[];
-
-    /*
-     * Its reading: null where invalid.
-     */
-    cover: Cover | null;
-  }
 
   /*
    * An interval of a motion's states still to check, by index, and the
