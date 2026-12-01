@@ -5,8 +5,6 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMoviePoseResolution,
 } from "@automovie/interface";
-
-import { StrikingBody } from "../../striking/internal/StrikingBody";
 import { humanFootSockets } from "../../posture/internal/humanFootSockets";
 import type { AutoMovieHumanoidBone, IAutoMovieResolvedBone } from "@automovie/interface";
 

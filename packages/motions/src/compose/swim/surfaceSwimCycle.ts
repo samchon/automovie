@@ -171,7 +171,7 @@ export function planSurfaceSwimCycle(
     ? AutoMovieEngineQuaternion.rotateVector(proneHeading!, hipsRest!)
     : undefined;
   const turn:
-    | (angleDeg: number) => IAutoMovieQuaternion
+    | ((angleDeg: number) => IAutoMovieQuaternion)
     | undefined = prone
     ? AutoMovieEngineQuaternion.prepareAxisAngle(
         AutoMovieEngineQuaternion.rotateVector(proneHeading!, {
