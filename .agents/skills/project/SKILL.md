@@ -34,8 +34,6 @@ Inspect the commissioned artifact and report unverified stages.
 
 Author and verify a production's performance kinematically, against the engine's supported constraints. Simulate only a response the screenplay decides and kinematic motion cannot show.
 
-A production records its adopted decisions in its own `PROJECT.md` and its creative instructions in `docs/instructions`.
-
 ### Authorable capability
 
 Put authorable types in `interface` as closed unions and parameters. Add a new kind of object or motion as an additive axis of the owning contract and package.
