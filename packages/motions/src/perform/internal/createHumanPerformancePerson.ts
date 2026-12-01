@@ -17,6 +17,7 @@ import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture"
 import { HumanSkill } from "../../skill/internal/HumanSkill";
 import { HumanPerformanceAim } from "./HumanPerformanceAim";
 import { HumanPerformanceRead } from "./HumanPerformanceRead";
+import { prepareInitialHoldingArm } from "./prepareInitialHoldingArm";
 import { prepareInitialPropHolds } from "./prepareInitialPropHolds";
 
 /*
@@ -52,11 +53,12 @@ export function createHumanPerformancePerson(
     performer.yaw,
   );
   // A holding arm starts in the carrying posture so the prop rides ahead of
-  // the body instead of inside the thigh: the upper arm hangs as the stance's
-  // relaxed arm does (`stand.relaxed`, the body's least shoulder abduction
-  // that hangs the arm clear of the trunk and thighs), the elbow is flexed by
-  // the `carry.elbow` default and the forearm comes ahead. An upper arm
-  // hanging straight down instead lays the flexed forearm into the trunk.
+  // the body instead of inside the thigh: the elbow is flexed by the
+  // `carry.elbow` default and the forearm comes ahead, the upper arm abducted
+  // from the stance's relaxed arm (`stand.relaxed`) as far as that forearm
+  // and the hand need to stand clear of the body
+  // (`prepareInitialHoldingArm`). The relaxed abduction alone clears a
+  // hanging arm's digits, and laid the flexed forearm across the waist.
   // No occurrence overrides a default before the first action.
   const carry: IAutoMovieMotionHumanDefault.Value =
     AutoMovieMotionHumanDefaults.ENTRIES["carry.elbow"].value;
@@ -72,6 +74,11 @@ export function createHumanPerformancePerson(
               (
                 h: prepareInitialPropHolds.IHeld,
               ): IAutoMovieMotionHumanPosture["joints"] => ({
+                [`${h.side}UpperArm`]: prepareInitialHoldingArm(
+                  performer.body,
+                  h.side,
+                  elbow,
+                ),
                 [`${h.side}LowerArm`]: [elbow, 0, 0],
                 [`${h.side}Hand`]: [0, 0, 0],
                 ...h.fingers,
