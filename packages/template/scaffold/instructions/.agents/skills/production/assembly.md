@@ -16,6 +16,15 @@ For a new host or changed export, decode a shot through a join before scaling. C
 
 After [segment review](../motion/segment-review.md), render the whole hint or direct 3D film with the render command. For generated film, assemble accepted finished takes. [Composite](../video/finishing.md#compositing) clean renders.
 
+Declare the render audit's checks on the film production, or the render report lists support, grip, custody and continuity as unsupported and blocks nothing. Return them from `inspectionChecks` with `AutoMovieRenderInspection.selectPlacedChecks` from `@automovie/render`:
+
+- `supports` for each planted support of a staged person;
+- `grips` for each held prop;
+- `custody` for each prop that changes hands;
+- `continuity` for the tracks that run through the film's cut.
+
+Mark each check `required: true`. A required check that fails, or that the render cannot observe, blocks the render.
+
 For a render you may need to resume, pass `--checkpoint-dir` with `--checkpoint-identity`. The identity is the SHA-256 of a manifest of the exact source, dependencies, props, assets and browser installation. Keep that manifest with the render report. Use a new folder after changing an input or render host.
 
 Include only commissioned [sound](../audio/film-sound.md) and [captions](captions.md). The render command encodes picture and the film's soundtrack. Use a supporting documented assembly command or approved tool for additional streams. [Measure](../review/delivery-review.md#measurement-and-comparison) the assembled file against the [profile](project-context.md#the-delivery-profile).
