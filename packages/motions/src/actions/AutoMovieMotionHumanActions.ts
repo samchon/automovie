@@ -58,7 +58,6 @@ import { punch } from "../striking/internal/punch";
 import { step } from "../striking/internal/step";
 import { useTool } from "../tasks/internal/useTool";
 import { wipe } from "../tasks/internal/wipe";
-import { climbStairs } from "../terrain/internal/climbStairs";
 import { catchObject } from "../throwing/internal/catchObject";
 import { release } from "../throwing/internal/release";
 import { stageCatch } from "../throwing/internal/stageCatch";
@@ -119,7 +118,6 @@ export const AutoMovieMotionHumanActions: Readonly<
   handToFace,
   crouch,
   kneel,
-  climbStairs,
   throwObject: throwObject,
   catchObject,
   stageCatch,

@@ -9,3 +9,4 @@ export * from "./authoring";
 export * from "./grammar";
 export * from "./legged";
 export * from "./entity";
+export * from "./terrain";
