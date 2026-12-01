@@ -2,11 +2,12 @@ import {
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
-import type { AutoMovieHumanSide, IAutoMovieMotionHumanArmTarget, IAutoMovieMotionHumanEvaluation, IAutoMovieMotionHumanHand, IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanPrimitive, IAutoMovieVector3 } from "@automovie/interface";
+import type { AutoMovieHumanSide, IAutoMovieMotionHumanArmTarget, IAutoMovieMotionHumanEvaluation, IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanPrimitive, IAutoMovieVector3 } from "@automovie/interface";
 
-import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { humanArmTargetGoal, humanArmTargetPoint } from "./AutoMovieMotionHumanArmTarget";
-import { prepareHumanHandFingerWriter } from "./AutoMovieMotionHumanHand";
+import { humanHandFingers } from "./AutoMovieMotionHumanHand";
+import { humanFramePoint } from "../../posture/internal/HumanFrame";
+import { humanFrameTurn } from "../../posture/internal/HumanFrame";
 
 /*
  * An arm moved between an origin and a target by a weight, and the three
@@ -22,8 +23,6 @@ import { prepareHumanHandFingerWriter } from "./AutoMovieMotionHumanHand";
  */
 export function humanArmMoveMove(props: Move): IAutoMovieMotionHumanPrimitive {
   const limb: "leftArm" | "rightArm" = `${props.side}Arm`;
-  const fingers: (shape: IAutoMovieMotionHumanHand.Shape) => FingerWriter =
-    prepareMoveFingers(props.side, props.fixedShape);
   function write(
     posture: IAutoMovieMotionHumanPosture,
     seconds: number,
@@ -55,7 +54,7 @@ export function humanArmMoveMove(props: Move): IAutoMovieMotionHumanPrimitive {
             ),
             rotation: AutoMovieEngineQuaternion.slerp(
               AutoMovieEngineQuaternion.multiply(
-                HumanFrame.turn(posture.yaw),
+                humanFrameTurn(posture.yaw),
                 props.origin.rotation,
               ),
               target.rotation,
@@ -64,14 +63,16 @@ export function humanArmMoveMove(props: Move): IAutoMovieMotionHumanPrimitive {
           };
     const joints: IAutoMovieMotionHumanPosture["joints"] = {
       ...posture.joints,
+      ...humanHandFingers(
+        props.side,
+        target.shape,
+        target.curl ?? 0,
+        props.shaped === undefined
+          ? s
+          : Math.min(1, Math.max(0, props.shaped(seconds))),
+        posture.joints,
+      ),
     };
-    fingers(target.shape)(
-      joints,
-      target.curl ?? 0,
-      props.shaped === undefined
-        ? s
-        : Math.min(1, Math.max(0, props.shaped(seconds))),
-    );
     return {
       ...posture,
       joints,
@@ -130,7 +131,7 @@ function bowed(
     );
   }
   const outward: IAutoMovieVector3 = across(
-    HumanFrame.point(
+    humanFramePoint(
       { origin: { x: 0, y: 0, z: 0 }, yaw: posture.yaw },
       { x: side === "left" ? 1 : -1, y: 0, z: 0 },
     ),
@@ -149,23 +150,9 @@ function bowed(
 }
 
 /*
- * The original finger interpolation in an owned joint record.
- */
-type FingerWriter = (
-  joints: IAutoMovieMotionHumanPosture["joints"],
-  curl: number,
-  weight: number,
-) => void;
-
-/*
- * A move may name a form known to the law during preparation.
+ * A move whose fingers may be shaped on a clock of their own.
  */
 type Move = IAutoMovieMotionHumanArmTarget.IMove & {
-  /*
-   * The expected fixed form, when the target owns one.
-   */
-  fixedShape?: IAutoMovieMotionHumanHand.Shape;
-
   /*
    * The fingers' own weight, from the relaxed cascade to the target's shape,
    * when the hand is shaped on another clock than it is carried: a catch's
@@ -174,28 +161,3 @@ type Move = IAutoMovieMotionHumanArmTarget.IMove & {
    */
   shaped?: (seconds: number) => number;
 };
-
-/*
- * Prepare the law's one fixed form or the named forms of a varying target.
- */
-function prepareMoveFingers(
-  side: AutoMovieHumanSide,
-  fixed: IAutoMovieMotionHumanHand.Shape | undefined,
-): (shape: IAutoMovieMotionHumanHand.Shape) => FingerWriter {
-  const prepare: typeof prepareHumanHandFingerWriter =
-    prepareHumanHandFingerWriter;
-  if (fixed !== undefined) {
-    const writer: FingerWriter = prepare(side, fixed);
-    return (shape: IAutoMovieMotionHumanHand.Shape): FingerWriter =>
-      shape === fixed ? writer : prepare(side, shape);
-  }
-  const writers: Record<IAutoMovieMotionHumanHand.Shape, FingerWriter> = {
-    relaxed: prepare(side, "relaxed"),
-    flat: prepare(side, "flat"),
-    point: prepare(side, "point"),
-    fist: prepare(side, "fist"),
-    bridge: prepare(side, "bridge"),
-  };
-  return (shape: IAutoMovieMotionHumanHand.Shape): FingerWriter =>
-    writers[shape];
-}

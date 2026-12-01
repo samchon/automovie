@@ -45,7 +45,6 @@ import { prepareHumanTrunkRegion } from "../../compose/internal/HumanTrunk";
 import type { humanTrunkRegion } from "../../compose/internal/HumanTrunk";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanSegmentPose } from "../../perform/internal/HumanSegmentPose";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { poseBones } from "../../posture/internal/poseBones";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
@@ -63,6 +62,7 @@ import {
   humanPalmOnSphereResolutionOf,
 } from "../../compose/internal/HumanPalmOnSphere";
 import { humanTimingAimed } from "../../compose/internal/motionHumanTiming";
+import { humanFramePoint } from "../../posture/internal/HumanFrame";
 
 /*
  * Catching an object thrown by another action: the hands meet it where its path
@@ -503,7 +503,7 @@ export namespace catchObject {
           ),
         ),
         AutoMovieEngineVector3.scale(
-          HumanFrame.point(
+          humanFramePoint(
             { origin: { x: 0, y: 0, z: 0 }, yaw: posture.yaw },
             { x: 1, y: 0, z: 0 },
           ),
@@ -514,7 +514,7 @@ export namespace catchObject {
 
     // Each palm on the object's surface: from the sides with two hands, from
     // behind with one.
-    const left: IAutoMovieVector3 = HumanFrame.point(
+    const left: IAutoMovieVector3 = humanFramePoint(
       { origin: { x: 0, y: 0, z: 0 }, yaw: frame.yaw },
       { x: 1, y: 0, z: 0 },
     );
@@ -833,7 +833,6 @@ export namespace catchObject {
       // arm and fingers stay its own. Palms fitted to a sphere are flat by
       // `prepare` (Lacquaniti and Maioli 1989), before the arm meets the ball.
       return humanArmMoveMove({
-        fixedShape: shape,
         ...(spherical
           ? {
               shaped: (seconds: number): number =>

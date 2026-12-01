@@ -303,7 +303,6 @@ function planStroke(
     });
   }
   const arm: IAutoMovieMotionHumanPrimitive = humanArmMoveMove({
-    fixedShape: "relaxed",
     body,
     side: "right",
     from: 0,

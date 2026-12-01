@@ -15,18 +15,19 @@ import type {
 } from "@automovie/interface";
 
 import { humanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
-import { prepareHumanHandFingers } from "../../compose/internal/AutoMovieMotionHumanHand";
+import { humanHandFingers } from "../../compose/internal/AutoMovieMotionHumanHand";
 import { humanLegArc, humanLegGoal } from "../../compose/internal/AutoMovieMotionHumanLeg";
 import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
 import { motionHumanElbowPlace } from "../../compose/internal/motionHumanElbowPlace";
 import { ExerciseKey } from "../../exercise/internal/ExerciseKey";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { HumanMaterialContact } from "../../posture/internal/HumanMaterialContact";
 import { AquaticEdge } from "./AquaticEdge";
 import { AquaticPosture } from "./AquaticPosture";
 import { prepareHumanFootSole } from "../../posture/internal/prepareHumanFootSole";
 import { alignHumanHandSurface } from "../../posture/internal/alignHumanHandSurface";
+import type { IHumanMaterialContactFace } from "../../posture/internal/IHumanMaterialContactFace";
+import type { IHumanMaterialContactSite } from "../../posture/internal/IHumanMaterialContactSite";
 
 /*
  * Climb out over a pool's edge unaided, as a swimmer does at a deck a forearm
@@ -48,7 +49,7 @@ export namespace AquaticEdgeExit {
     const { body, entry } = context;
     const edge: AquaticEdge.IEdge = AquaticEdge(context);
     const { id, lip, out } = edge;
-    const deck: HumanMaterialContact.ISite | undefined = AquaticEdge.deck(
+    const deck: IHumanMaterialContactSite | undefined = AquaticEdge.deck(
       context,
       edge,
     );
@@ -219,10 +220,10 @@ export namespace AquaticEdgeExit {
       AquaticPosture.markers(body, ["leftFoot", "rightFoot"]);
     const nominal: ReturnType<typeof feet> = feet(upright);
     if (deck !== undefined) {
-      const opening: HumanMaterialContact.IFace = deck.at(
+      const opening: IHumanMaterialContactFace = deck.at(
         context.start + PLACE * DURATION,
       );
-      const end: HumanMaterialContact.IFace = deck.at(context.start + DURATION);
+      const end: IHumanMaterialContactFace = deck.at(context.start + DURATION);
 
       for (const side of HumanHand.SIDES) {
         const goal: IAutoMovieHumanLimbGoal = (side === "left" ? left : right)(
@@ -425,11 +426,6 @@ export namespace AquaticEdgeExit {
         end: LET_GO * DURATION,
       },
     });
-    const leftFingers = prepareHumanHandFingers("left", "flat");
-    const rightFingers = prepareHumanHandFingers(
-      "right",
-      "flat",
-    );
     return {
       ...trajectory,
       posture: (...args): IAutoMovieMotionHumanPosture => {
@@ -442,9 +438,9 @@ export namespace AquaticEdgeExit {
         );
         const joints = { ...posture.joints };
         if (channels === undefined || channels.includes("leftHand"))
-          Object.assign(joints, leftFingers(0, weight));
+          Object.assign(joints, humanHandFingers("left", "flat", 0, weight));
         if (channels === undefined || channels.includes("rightHand"))
-          Object.assign(joints, rightFingers(0, weight));
+          Object.assign(joints, humanHandFingers("right", "flat", 0, weight));
         return { ...posture, joints };
       },
     };

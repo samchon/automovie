@@ -10,47 +10,37 @@ import type {
 import { HumanHandShape } from "../../posture/internal/HumanHandShape";
 
 /*
- * Prepare one side's fixed named finger shape for varying curl and weight.
- * Parameter side: The hand whose named fifteen-joint shapes are read.
- * Parameter shape: The unchanged working shape at weight one.
- * Returns: Fresh clinical finger triples for each actual curl in degrees and
- * weight in [0,1]; weight admission remains with the caller.
+ * A hand's finger and thumb angles on their way from the flexion a posture
+ * holds for them (a palm the entry laid flat on a thigh, a grip an earlier
+ * action closed), or from the relaxed cascade where it holds none, to a shape.
+ * Parameter side: The hand.
+ * Parameter shape: The shape at weight 1.
+ * Parameter curl: Extra flexion of the fingers over the shape, degrees.
+ * Parameter weight: How far to the shape, in [0, 1].
+ * Parameter held: The joints the hand is shaped over.
+ * Returns: Angles for every finger and thumb segment of that hand.
  */
-export function prepareHumanHandFingers(
+export function humanHandFingers(
   side: AutoMovieHumanSide,
   shape: IAutoMovieMotionHumanHand.Shape,
-): (curl: number, weight: number) => IAutoMovieMotionHumanPosture["joints"] {
-  const fixed: readonly IFinger[] = entries(side, shape);
-  return (
-    curl: number,
-    weight: number,
-  ): IAutoMovieMotionHumanPosture["joints"] => shaped(fixed, curl, weight);
-}
-
-/*
- * Prepare the same fixed finger interpolation for an owned output joint map.
- * Parameter side: The fixed moving hand.
- * Parameter shape: The fixed named working shape.
- * Returns: A writer of fifteen fresh triples into its caller-owned joint
- * record at the actual curl degrees and weight; unrelated keys remain
- * untouched and weight admission stays with the caller.
- */
-export function prepareHumanHandFingerWriter(
-  side: AutoMovieHumanSide,
-  shape: IAutoMovieMotionHumanHand.Shape,
-): (
-  joints: IAutoMovieMotionHumanPosture["joints"],
   curl: number,
   weight: number,
-) => void {
-  const fixed: readonly IFinger[] = entries(side, shape);
-  return (
-    joints: IAutoMovieMotionHumanPosture["joints"],
-    curl: number,
-    weight: number,
-  ): void => {
-    written(fixed, joints, curl, weight);
-  };
+  held: IAutoMovieMotionHumanPosture["joints"] = {},
+): IAutoMovieMotionHumanPosture["joints"] {
+  return Object.fromEntries(
+    entries(side, shape).map(
+      (finger: IFinger): [string, [number, number, number]] => [
+        finger.bone,
+        interpolated(
+          finger.asked,
+          held[finger.bone]?.[0] ?? finger.relaxed,
+          finger.curls,
+          curl,
+          weight,
+        ),
+      ],
+    ),
+  );
 }
 /*
  * A hand shaped by a weight.
@@ -60,16 +50,6 @@ export function prepareHumanHandFingerWriter(
 export function humanHandShape(
   props: IAutoMovieMotionHumanHand.IShape,
 ): IAutoMovieMotionHumanPrimitive {
-  // Compiled here, so a shape the hand owner refuses is refused when the
-  // primitive is made.
-  const write: (
-  joints: IAutoMovieMotionHumanPosture["joints"],
-  curl: number,
-  weight: number,
-) => void = prepareHumanHandFingerWriter(
-    props.side,
-    props.shape,
-  );
   return {
     channels: [`${props.side}Hand`],
     reads: [`${props.side}Hand`],
@@ -79,13 +59,20 @@ export function humanHandShape(
       posture: IAutoMovieMotionHumanPosture,
       seconds: number,
     ): IAutoMovieMotionHumanPosture => {
-      const out: IAutoMovieMotionHumanPosture = {
-        ...posture,
-        joints: { ...posture.joints },
-      };
       const weight: number = Math.min(1, Math.max(0, props.weight(seconds)));
-      write(out.joints, props.curl ?? 0, weight);
-      return out;
+      return {
+        ...posture,
+        joints: {
+          ...posture.joints,
+          ...humanHandFingers(
+            props.side,
+            props.shape,
+            props.curl ?? 0,
+            weight,
+            posture.joints,
+          ),
+        },
+      };
     },
   };
 }
@@ -154,45 +141,6 @@ function entries(
       curls: !bone.includes("Thumb"),
     }),
   );
-}
-
-/*
- * The original curl-then-subtract interpolation shared by cold and prepared
- * reads.
- */
-function shaped(
-  fixed: readonly IFinger[],
-  curl: number,
-  weight: number,
-): IAutoMovieMotionHumanPosture["joints"] {
-  const out: IAutoMovieMotionHumanPosture["joints"] = {};
-  written(fixed, out, curl, weight);
-  return out;
-}
-
-/*
- * Populate one owned output record with fresh triples: each segment from the
- * flexion the record already holds for it, the posture the hand is shaped over
- * (a palm the entry laid flat on a thigh, a grip an earlier action closed), to
- * the asked shape; from the relaxed cascade where the record holds none. A hand
- * shaped from a fixed cascade instead dropped the fingers a seated body had
- * laid flat on its thigh into the thigh at the action's first and last
- * instants.
- */
-function written(
-  fixed: readonly IFinger[],
-  joints: IAutoMovieMotionHumanPosture["joints"],
-  curl: number,
-  weight: number,
-): void {
-  for (const entry of fixed)
-    joints[entry.bone] = interpolated(
-      entry.asked,
-      joints[entry.bone]?.[0] ?? entry.relaxed,
-      entry.curls,
-      curl,
-      weight,
-    );
 }
 
 /*

@@ -13,10 +13,10 @@ import type {
 
 import { humanArmMoveMove } from "../../compose/internal/AutoMovieMotionHumanArmMove";
 import { humanArmTargetOrigin } from "../../compose/internal/AutoMovieMotionHumanArmTarget";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { humanFramePoint } from "../../posture/internal/HumanFrame";
 
 /*
  * The balance arm's primitive.
@@ -44,7 +44,6 @@ export function throwObjectBalance(
     side === "left" ? "leftHand" : "rightHand";
   return [
     humanArmMoveMove({
-      fixedShape: "relaxed",
       body,
       side,
       from: 0,
@@ -73,7 +72,7 @@ export function throwObjectBalance(
           undefined,
           new Set<AutoMovieHumanoidBone>([shoulderBone]),
         ).get(shoulderBone)!.worldPosition;
-        const point: IAutoMovieVector3 = HumanFrame.point(
+        const point: IAutoMovieVector3 = humanFramePoint(
           { origin: shoulder, yaw: posture.yaw },
           {
             x: out * throwObjectBalance.REACH * arm,
@@ -81,7 +80,7 @@ export function throwObjectBalance(
             z: throwObjectBalance.AHEAD * arm,
           },
         );
-        const outward: IAutoMovieVector3 = HumanFrame.point(
+        const outward: IAutoMovieVector3 = humanFramePoint(
           { origin: { x: 0, y: 0, z: 0 }, yaw: posture.yaw },
           { x: out, y: 0, z: 0 },
         );
@@ -96,7 +95,7 @@ export function throwObjectBalance(
           // The elbow halfway out, a little below and behind the line.
           bend: AutoMovieEngineVector3.add(
             AutoMovieEngineVector3.lerp(shoulder, point, 0.5),
-            HumanFrame.point(
+            humanFramePoint(
               { origin: { x: 0, y: 0, z: 0 }, yaw: posture.yaw },
               { x: 0, y: -0.15 * arm, z: -0.15 * arm },
             ),

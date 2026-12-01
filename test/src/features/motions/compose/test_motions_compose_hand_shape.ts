@@ -6,7 +6,7 @@ import type {
 import {
   motionClock
 } from "../../../../../packages/motions/src/compose/internal/motionClock";
-import { humanHandFingers, humanHandForm, humanHandShape, prepareHumanHandFingers } from "../../../../../packages/motions/src/compose/internal/AutoMovieMotionHumanHand";
+import { humanHandFingers, humanHandForm, humanHandShape } from "../../../../../packages/motions/src/compose/internal/AutoMovieMotionHumanHand";
 import { TestValidator } from "@nestia/e2e";
 
 import { nclose } from "../../internal/nclose";
@@ -77,7 +77,7 @@ export function test_motions_compose_hand_shape(): void {
     nclose(half.leftIndexProximal![0], r + (index + 10 - r) / 2, 1e-12) &&
       nclose(half.leftThumbProximal![0], rt + (thumb - rt) / 2, 1e-12) &&
       nclose(
-        prepareHumanHandFingers("left", "fist")(10, 0.5)
+        humanHandFingers("left", "fist", 10, 0.5)
           .leftIndexProximal![0],
         half.leftIndexProximal![0],
         0,

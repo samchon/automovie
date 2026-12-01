@@ -30,7 +30,6 @@ import { motionHumanTiming } from "../../compose/internal/motionHumanTiming";
 import { motionManner } from "../../compose/internal/motionManner";
 import { humanGripFingers } from "../internal/HumanGrip";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { placeHumanHandSurface } from "../../posture/internal/placeHumanHandSurface";
 import { poseBones } from "../../posture/internal/poseBones";
@@ -48,6 +47,7 @@ import { ToolCycleData } from "./ToolCycleData";
 import { toolWorkPhase } from "./toolWorkPhase";
 import { humanHeldGrip, humanHeldHold, humanHeldPoint } from "../internal/motionHumanHeld";
 import { prepareHumanHandAlignment } from "../../posture/internal/alignHumanHandSurface";
+import { humanFramePoint } from "../../posture/internal/HumanFrame";
 
 /* Prepare a held tool's measured reach, recurring work and return once. */
 export function motionHumanToolCycles(
@@ -72,7 +72,7 @@ export function motionHumanToolCycles(
   );
   const yaw: number = context.entry.posture.yaw;
   function axes(v: IAutoMovieVector3): IAutoMovieVector3 {
-    return HumanFrame.point({ origin: { x: 0, y: 0, z: 0 }, yaw }, v);
+    return humanFramePoint({ origin: { x: 0, y: 0, z: 0 }, yaw }, v);
   }
   const forward: IAutoMovieVector3 = axes({ x: 0, y: 0, z: 1 });
   const left: IAutoMovieVector3 = axes({ x: 1, y: 0, z: 0 });
@@ -325,7 +325,6 @@ export function motionHumanToolCycles(
       contact: "contact1",
       primitives: [
         humanArmMoveMove({
-          fixedShape: "relaxed",
           body,
           side,
           from: 0,
