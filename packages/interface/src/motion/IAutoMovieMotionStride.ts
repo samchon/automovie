@@ -16,7 +16,7 @@ import type { IAutoMovieMotionGround } from "./IAutoMovieMotionGround";
  * stride, such as across a change of gait or at a square halt. Either way the
  * plant is the neutral point of Raibert's foot placement (Raibert 1986): where
  * the limb's mount is at the middle of the stance, so the leg sweeps
- * symmetrically under it.
+ * symmetrically under it, moved only where the leg's `range` does not hold it.
  */
 export namespace IAutoMovieMotionStride {
   /** One limb's stride to plan. */
@@ -55,6 +55,12 @@ export namespace IAutoMovieMotionStride {
 
     /** The ground the foot is planted on; level at `y = 0` when absent. */
     ground?: IAutoMovieMotionGround;
+
+    /**
+     * The box the leg reaches the foot within, to keep each stance's foot
+     * inside; unbounded when absent.
+     */
+    range?: IAutoMovieMotionStride.IRange;
 
     /** The first film second the plan covers. */
     from: number;
@@ -96,11 +102,34 @@ export namespace IAutoMovieMotionStride {
     /** The ground the foot is planted on; level at `y = 0` when absent. */
     ground?: IAutoMovieMotionGround;
 
+    /**
+     * The box the leg reaches the foot within, to keep each stance's foot
+     * inside; unbounded when absent.
+     */
+    range?: IAutoMovieMotionStride.IRange;
+
     /** The first film second the plan covers. */
     from: number;
 
     /** The last film second the plan covers; not before `from`. */
     to: number;
+  }
+
+  /**
+   * The foot's range of motion in the carrier's frame: a box about its nominal
+   * stance, as towr's `KinematicModel` declares one for each foot (ethz-adrl/towr
+   * d6c6787, `towr/include/towr/models/kinematic_model.h`). Heights are ignored:
+   * the plant lies on the ground.
+   */
+  export interface IRange {
+    /** The box's centre in the carrier's frame, metres. */
+    nominal: IAutoMovieVector3;
+
+    /**
+     * The farthest the foot may lie from the centre along each axis of the
+     * carrier's frame, metres; nonnegative.
+     */
+    deviation: IAutoMovieVector3;
   }
 
   /** A stance's window of film seconds. */
@@ -135,7 +164,8 @@ export namespace IAutoMovieMotionStride {
     /**
      * The plant, world metres: the mount's plan position at the stance's middle
      * second, on the ground. A stance that never ends takes the middle of its
-     * part inside the planned window.
+     * part inside the planned window. A `range` moves it along the carrier's
+     * frame by the least that keeps the foot in the box.
      */
     position: IAutoMovieVector3;
 

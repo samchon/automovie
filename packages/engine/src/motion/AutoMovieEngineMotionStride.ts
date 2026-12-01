@@ -7,6 +7,8 @@ import type {
   IAutoMovieWorldGroundSample,
 } from "@automovie/interface";
 
+import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
+import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import { AutoMovieEngineMotionSampling } from "./AutoMovieEngineMotionSampling";
 import { spatialFrame } from "./internal/spatial/spatialFrame";
 
@@ -55,6 +57,13 @@ export namespace AutoMovieEngineMotionStride {
    * v_d)` is a feedback correction of a hopping controller and is zero for a
    * kinematic plan, so it is omitted. The plant lies on the ground's height
    * under it and faces the carrier's heading at the same second.
+   *
+   * With `range`, the plant moves along the carrier's frame by the least that
+   * keeps the foot inside the leg's box through the stance: towr's
+   * range-of-motion constraint (ethz-adrl/towr d6c6787,
+   * `towr/src/range_of_motion_constraint.cc`) at the 0.08 s nodes
+   * `towr/src/parameters.cc` sets. A stance that sweeps farther than the box
+   * has no such plant and keeps the neutral point.
    *
    * Between plants the foot moves horizontally on the minimum-jerk quintic
    * (Flash and Hogan 1985), so it lifts off and lands with zero horizontal
@@ -108,7 +117,7 @@ export namespace AutoMovieEngineMotionStride {
     const end: number = props.cycle.turns(props.to) - touchdown;
     const last: number =
       end - Math.floor(end) > duty ? Math.floor(end) + 1 : Math.floor(end);
-    const stances: IAutoMovieMotionStride.IStance[] = [];
+    const stances: IIndexed[] = [];
     for (let index: number = first; index <= last; ++index) {
       const start: number = props.cycle.when(index + touchdown);
       // A stopped cycle never reaches this touchdown, so no later stance
@@ -116,9 +125,9 @@ export namespace AutoMovieEngineMotionStride {
       // `from`, so it is always reached.
       if (start === Infinity) break;
       const lift: number = props.cycle.when(index + touchdown + duty);
-      stances.push(stance(props, ground, index, start, lift));
+      stances.push({ index, start, end: lift });
     }
-    return assemble(props, stances);
+    return assemble(props, ground, stances);
   }
 
   /**
@@ -130,7 +139,7 @@ export namespace AutoMovieEngineMotionStride {
    * Each window's plant is Raibert's neutral point, the mount's position at the
    * window's middle second on the ground, facing the carrier's heading then; a
    * window that never ends takes the middle of its part inside the planned
-   * window. Between windows the foot swings as in `plan`: minimum-jerk in plan
+   * window. A `range` moves the plant as in `plan`. Between windows the foot swings as in `plan`: minimum-jerk in plan
    * and height, plus `lift × sin(π u)`. Before the first window the foot stands
    * on its first plant, and after the last it stays there.
    *
@@ -168,12 +177,12 @@ export namespace AutoMovieEngineMotionStride {
     const ground: IAutoMovieMotionGround = props.ground ?? LEVEL;
     return assemble(
       props,
+      ground,
       props.stances.map(
         (
           window: IAutoMovieMotionStride.IWindow,
           index: number,
-        ): IAutoMovieMotionStride.IStance =>
-          stance(props, ground, index, window.start, window.end),
+        ): IIndexed => ({ index, start: window.start, end: window.end }),
       ),
     );
   }
@@ -185,16 +194,36 @@ export namespace AutoMovieEngineMotionStride {
  */
 type IFrame = Pick<
   IAutoMovieMotionStride.IPlace,
-  "carrier" | "mount" | "lift" | "from" | "to"
+  "carrier" | "mount" | "lift" | "range" | "from" | "to"
 >;
 
 /*
- * The plan over its stances: reads clamp to the planned window.
+ * A stance's window with its index.
+ */
+interface IIndexed extends IAutoMovieMotionStride.IWindow {
+  index: number;
+}
+
+/*
+ * The plan over its windows, each planted once: reads clamp to the planned
+ * window.
  */
 function assemble(
   props: IFrame,
-  stances: IAutoMovieMotionStride.IStance[],
+  ground: IAutoMovieMotionGround,
+  windows: readonly IIndexed[],
 ): IAutoMovieMotionStride.ISuccess {
+  const stances: IAutoMovieMotionStride.IStance[] = windows.map(
+    (window: IIndexed): IAutoMovieMotionStride.IStance =>
+      stance(
+        props,
+        ground,
+        window,
+        props.range === undefined
+          ? props.mount
+          : ranged(props, props.range, window),
+      ),
+  );
   return {
     success: true,
     value: {
@@ -210,6 +239,73 @@ function assemble(
 }
 
 /*
+ * Seconds between the nodes the range holds the foot at: towr's
+ * `dt_constraint_range_of_motion_` (towr d6c6787, towr/src/parameters.cc).
+ */
+const NODE: number = 0.08;
+
+/*
+ * The carrier's point a window is planted under, moved into the leg's range of
+ * motion: at each node of the stance the foot in the carrier's frame lies
+ * within the deviation of the nominal (towr d6c6787,
+ * towr/src/range_of_motion_constraint.cc, BSD-3-Clause,
+ * `UpdateConstraintAtInstance` and `UpdateBoundsAtInstance`). towr solves these
+ * bounds with the body's motion in one nonlinear program. Here the body and the
+ * stance's times are given, so moving the mount moves the foot at every node by
+ * the same offset, each node bounds each axis of the offset alone, and the
+ * least offset is zero clamped to the bounds' intersection.
+ */
+function ranged(
+  props: IFrame,
+  range: IAutoMovieMotionStride.IRange,
+  window: IIndexed,
+): IAutoMovieVector3 {
+  const own: IAutoMovieMotionStride.IStance = stance(
+    props,
+    LEVEL,
+    window,
+    props.mount,
+  );
+  const finish: number =
+    own.end === Infinity ? Math.max(own.start, props.to) : own.end;
+  const nodes: number[] = [finish];
+  for (let t: number = own.start; t < finish; t += NODE) nodes.push(t);
+  const feet: IAutoMovieVector3[] = nodes.map(
+    (seconds: number): IAutoMovieVector3 => {
+      const carrier: IAutoMovieTransform = props.carrier(seconds);
+      return AutoMovieEngineQuaternion.rotateVector(
+        AutoMovieEngineQuaternion.inverse(carrier.rotation),
+        AutoMovieEngineVector3.subtract(own.position, carrier.translation),
+      );
+    },
+  );
+  return {
+    x: props.mount.x + offset(range, feet, "x"),
+    y: props.mount.y,
+    z: props.mount.z + offset(range, feet, "z"),
+  };
+}
+
+/*
+ * The least offset along an axis that brings every foot into the range, or none
+ * where the stance sweeps farther than the range.
+ */
+function offset(
+  range: IAutoMovieMotionStride.IRange,
+  feet: readonly IAutoMovieVector3[],
+  axis: "x" | "z",
+): number {
+  const nominal: number = range.nominal[axis];
+  const deviation: number = range.deviation[axis];
+  let low: number = -Infinity;
+  let high: number = Infinity;
+  for (const foot of feet) {
+    low = Math.max(low, nominal - deviation - foot[axis]);
+    high = Math.min(high, nominal + deviation - foot[axis]);
+  }
+  return low > high ? 0 : Math.min(Math.max(0, low), high);
+}
+/*
  * A level ground at y = 0.
  */
 const LEVEL: IAutoMovieMotionGround = { height: (): number => 0 };
@@ -220,35 +316,35 @@ const LEVEL: IAutoMovieMotionGround = { height: (): number => 0 };
 const DEGREE: number = Math.PI / 180;
 
 /*
- * Stance `index` from `start` to `end`: its plant at the stance's middle
- * second, or, for a stance that never ends, at the middle of its part inside
- * the planned window.
+ * A window's stance: its plant under the carrier's point `mount` at the
+ * window's middle second, or, for a stance that never ends, at the middle of
+ * its part inside the planned window.
  */
 function stance(
   props: IFrame,
   ground: IAutoMovieMotionGround,
-  index: number,
-  start: number,
-  end: number,
+  window: IIndexed,
+  mount: IAutoMovieVector3,
 ): IAutoMovieMotionStride.IStance {
+  const { index, start, end } = window;
   const middle: number =
     end === Infinity
       ? (start + Math.max(start, props.to)) / 2
       : (start + end) / 2;
   const carrier: IAutoMovieTransform = props.carrier(middle);
-  const mount: IAutoMovieVector3 = spatialFrame.point(carrier, props.mount);
+  const point: IAutoMovieVector3 = spatialFrame.point(carrier, mount);
   const support: IAutoMovieWorldGroundSample | undefined = ground.sample?.(
-    mount.x,
-    mount.z,
+    point.x,
+    point.z,
   );
   return {
     index,
     start,
     end,
     position: {
-      x: mount.x,
-      y: support?.height ?? ground.height(mount.x, mount.z),
-      z: mount.z,
+      x: point.x,
+      y: support?.height ?? ground.height(point.x, point.z),
+      z: point.z,
     },
     ...(support === undefined
       ? {}
