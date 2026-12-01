@@ -9,6 +9,12 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { pendingKernel } from "../internal/pendingKernel";
+import type { IAutoMovieEngineMotionChainAlong } from "./IAutoMovieEngineMotionChainAlong";
+import type { IAutoMovieEngineMotionChainCrack } from "./IAutoMovieEngineMotionChainCrack";
+import type { IAutoMovieEngineMotionChainWave } from "./IAutoMovieEngineMotionChainWave";
+import type { IAutoMovieEnginePrepared } from "./IAutoMovieEnginePrepared";
+import type { IAutoMovieEngineRefusal } from "./IAutoMovieEngineRefusal";
 import { AutoMovieEngineFilmTolerance } from "../constants/AutoMovieEngineFilmTolerance";
 import { AutoMovieEngineDefaultJointAxes } from "../kinematics/AutoMovieEngineDefaultJointAxes";
 import { AutoMovieEngineKinematics } from "../kinematics/AutoMovieEngineKinematics";
@@ -247,6 +253,59 @@ export namespace AutoMovieEngineMotionChain {
       ...free,
       turn: turnOff(reacher, free.rotations, props.rotation),
     };
+  }
+
+  /**
+   * Lays rigid links along a path so a body or a train follows its head
+   * (Godot 7c97c29, `scene/3d/spline_ik_3d.cpp`, MIT).
+   *
+   * @param props The links, the path, the head's distance and the twist.
+   * @returns The laid chain, or a refusal: `links` for none; `length` for one
+   *   not positive; `closed` for a chain longer than its closed path.
+   * @todo Not implemented: the call throws until its body lands.
+   */
+  export function alongCurve(
+    props: IAutoMovieEngineMotionChainAlong.IProps,
+  ):
+    | IAutoMovieEnginePrepared<IAutoMovieEngineMotionChainAlong.ILaid>
+    | IAutoMovieEngineRefusal<IAutoMovieEngineMotionChainAlong.RefusalKind> {
+    return pendingKernel("AutoMovieEngineMotionChain.alongCurve", [props]);
+  }
+
+  /**
+   * Drives a travelling wave along a chain (Sfakiotakis, Lane and Davies 1999;
+   * Hirose 1993, the serpenoid curve).
+   *
+   * @param wave The wave.
+   * @returns The wave by time, or a refusal: `links` for none; `wavelength`
+   *   not positive; `amplitude` that bends a link past its neighbour; `plane`
+   *   along the chain.
+   * @todo Not implemented: the call throws until its body lands.
+   */
+  export function wave(
+    wave: IAutoMovieEngineMotionChainWave,
+  ):
+    | IAutoMovieEnginePrepared<IAutoMovieEngineMotionChainWave.IPrepared>
+    | IAutoMovieEngineRefusal<IAutoMovieEngineMotionChainWave.RefusalKind> {
+    return pendingKernel("AutoMovieEngineMotionChain.wave", [wave]);
+  }
+
+  /**
+   * Runs a loop out a tapered cord to its cracking tip (Goriely and McMillen
+   * 2002, "Shape of a cracking whip", Phys. Rev. Lett. 88:244301; PyElastica
+   * 2626d91, MIT, simulates the same tapered rod).
+   *
+   * @param props The cord and its release.
+   * @returns The cord by time, or a refusal: `length`, `taper` or `radius` out
+   *   of range; `direction` along `side`.
+   * @todo Not implemented: the call throws until its body lands.
+   */
+  export function crack(
+    props: IAutoMovieEngineMotionChainCrack.IProps,
+  ):
+    | IAutoMovieEnginePrepared<IAutoMovieEngineMotionChainCrack.IPrepared>
+    | IAutoMovieEngineRefusal<IAutoMovieEngineMotionChainCrack.RefusalKind> {
+    return pendingKernel("AutoMovieEngineMotionChain.crack", [props]);
   }
 }
 
