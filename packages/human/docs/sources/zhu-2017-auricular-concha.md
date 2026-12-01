@@ -8,4 +8,4 @@ Zhu Z, Ji X, Gao Z, Hu G. "A Morphometric Study of Auricular Concha in the Popul
 
 ## Reading and use
 
-Abstract, methods, landmark definitions, coordinate frame and Table I were directly read, pp. 1451-1455. Later pages timed out. This supplies a candidate floor datum for the [campaign audit](../work/law-definition-audit.md), not a complete auricle law. Scaling its depth by ear length or using an ellipse between its landmarks would be additional modelling assumptions. No coefficient has been adopted.
+Abstract, methods, landmark definitions, coordinate frame and Table I were directly read, pp. 1451-1455. Later pages timed out. This supplies a candidate floor datum for the campaign audit, not a complete auricle law. Scaling its depth by ear length or using an ellipse between its landmarks would be additional modelling assumptions. No coefficient has been adopted.

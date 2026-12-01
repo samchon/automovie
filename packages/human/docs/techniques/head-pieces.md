@@ -17,7 +17,7 @@ BodyLaw.headInputs supplies the resolved head identity, stature, neck-course con
 | sa-sba, c-j and protrusion | Ear long-axis length, the upper attachment's transverse chord, and separate tragal stand. C-j is not maximum pra-pa breadth. The constructed c location still uses an interim attachment convention. |
 | Clinical Gn' and C | Legan/Burstone's constructed Gn' and neck/submental tangent intersection. The sagittal angle/segment ratio does not give a skin tangent or identify the public contour Gn. |
 
-The primary definitions and limits are recorded in [the law audit](../work/law-definition-audit.md), [ear pieces](ear-pieces.md), [FaceBase norms](../sources/weinberg-2016-3d-facial-norms.md) and [Shin's contour](../sources/shin-2025-upper-eyelid-contour.md).
+The primary definitions and limits are recorded in the law audit, [ear pieces](ear-pieces.md), [FaceBase norms](../sources/weinberg-2016-3d-facial-norms.md) and [Shin's contour](../sources/shin-2025-upper-eyelid-contour.md).
 
 ## Curve ownership
 
@@ -56,7 +56,7 @@ The nose's hidden root allowance now reads the identical source's actual forward
 
 InnerParts preserves the retained alar ratios' vertical n-prn span for the centre and upper/lower heights. The tilted long supports divide by the nasal unit direction's Y component to retain those vertical heights. Dome preserves its caller's profile exponent, including an elliptical shallow cap; a grazing limitation belongs to the engine join and cannot steepen the original source. The source question passes its independent ellipse equation and both alar ratio checks. On frozen f1 source 677498, individual guides, axes, rings and native-reference neighbours accept the lobule, both alae, both orbital cutters and philtrum under their declared input and modelling conventions. Alar height ratios are adopted priors, not additional public measurements; orbital footprints are cutters, not eyelid margins. Reduced reference opacity resolves the previously unreadable frontal philtrum, without changing its source.
 
-The actual prejoin nasal component lofts contain 205 curves, while all six nasal component ids are absent from the ordinary output. Their nested parent join can roll back the whole nasal subtree after a bounded seed, trace or blend failure. This publication boundary is distinct from source-form acceptance, anatomical contact, completed openings/lining or final skin. [The head log](../work/log-head.md) records the exact source, personally opened frames, numerical round and failing callees.
+The actual prejoin nasal component lofts contain 205 curves, while all six nasal component ids are absent from the ordinary output. Their nested parent join can roll back the whole nasal subtree after a bounded seed, trace or blend failure. This publication boundary is distinct from source-form acceptance, anatomical contact, completed openings/lining or final skin. The head log records the exact source, personally opened frames, numerical round and failing callees.
 
 ## Neck replacement boundary
 
@@ -72,7 +72,7 @@ NeckConstruction evaluates the actual composed mass's internal interval through 
 
 The replacement must distinguish the infrathyroid plane normal to the neck axis from the base course through back, side and front neck points. It must state axis, site, AP/aspect and forward-placement assumptions. A common scale can close a declared 3D base course against its tape, but that numerical closure does not locate the infrathyroid landmark or prove taut skin contact.
 
-The remaining trunk consumes an internal engine-evaluated interval of the actual mass. Its receiver preserves the frame/source and regular boundary jets; this is distinct from adopting the named nonplanar base course as the trunk boundary. Optional exterior and retired assembly readers remain separate debt. Source and trunk must share the actual generating definition; a completed mesh or sampled old ring is not an independent law. [The head log](../work/log-head.md) tracks this separately from declaration replay and viewer recovery.
+The remaining trunk consumes an internal engine-evaluated interval of the actual mass. Its receiver preserves the frame/source and regular boundary jets; this is distinct from adopting the named nonplanar base course as the trunk boundary. Optional exterior and retired assembly readers remain separate debt. Source and trunk must share the actual generating definition; a completed mesh or sampled old ring is not an independent law. The head log tracks this separately from declaration replay and viewer recovery.
 
 ## Verification
 

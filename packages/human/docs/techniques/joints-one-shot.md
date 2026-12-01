@@ -329,7 +329,7 @@ About three to four hours of fits, one at a time, before the batch's code can be
 
 ### Who fits what
 
-This batch owns how parts meet: each dividing surface, loop, end and join, each family's existence and course, and each family's root stretch proximal of its joint. One other work fits families at the same time: the form of every part of the body but the head, between its joints (the neck's surface, the trunk, the breast's mound law, the limbs' shafts, the palm, the digits' shafts and tip pads, the foot, the root height law; [Every part in one shot](parts-one-shot.md)). The interlock is per family; on the trunk it is per net:
+This batch owns how parts meet: each dividing surface, loop, end and join, each family's existence and course, and each family's root stretch proximal of its joint. One other work fits families at the same time: the form of every part of the body but the head, between its joints (the neck's surface, the trunk, the breast's mound law, the limbs' shafts, the palm, the digits' shafts and tip pads, the foot, the root height law; Every part in one shot). The interlock is per family; on the trunk it is per net:
 
 | Of the trunk | This batch | The trunk's work |
 | --- | --- | --- |

@@ -37,7 +37,7 @@ Concha length and breadth use Cho's distinct g-h and b-k reference means; depth 
 
 Inspect every emitted outline and axis, every available raw `top.<k>` ring, and selected neighbours over the native reference. A top camera does not establish that a top source was selected. Original section planes belong to their own source frame; an edge-on projection needs another camera. An observation count establishes coverage only. Input acceptance also needs a reason for every difference, absence or malformed curve.
 
-The f1 source decisions and exact matched ids are recorded in the [head log](../work/log-head.md). The current source question independently checks named sa-sba/c-j/scalp endpoints, declared heights, sampled signed guide/plane bounds and positive shared fork supports. Those checks do not prove continuous whole-source containment, clinical contact or a successful merge/diff.
+The f1 source decisions and exact matched ids are recorded in the head log. The current source question independently checks named sa-sba/c-j/scalp endpoints, declared heights, sampled signed guide/plane bounds and positive shared fork supports. Those checks do not prove continuous whole-source containment, clinical contact or a successful merge/diff.
 
 `head.parts:parts` reads the actual composed `placed.loft.chain` records through `HumanDebugChainLoft`, production `AutoMovieHumanBodyConstruction` and `AutoMovieHumanBodySurface`. Its section/axis/guide pass and matching surface passes are genuine prejoin observations. They establish neither ordinary publication after tree realization nor complete native cap fidelity.
 

@@ -48,7 +48,7 @@ Longitudinal offset of each joint centre from a palpable landmark, positive prox
 
 Table 1's abducted acromion-radiale is 235.9 / 244.8 mm. The Upper arm paragraph on p. 1229 explicitly gives estimated adducted lengths 324.1 / 331.8 mm. The former note's 322.7 / 330.5 came from adding Table 4's joint length and Table 2's offsets; those sums are not the paper's stated adducted length. Figure 1 also uses male elbow offset 15.6 mm where Table 2's AR row gives 14.3 mm. These values must not be silently combined as one consistent collinear chain or converted into a fitted correction.
 
-Campaign #3062 directly reopened rendered pp. 1225-1229, including Tables 1-4, Figure 1 and the Upper arm paragraph. An offset along a segment does not independently give a 3D shoulder location. The separate shoulder/length closure and current consumer limits are recorded in the [law audit](../work/law-definition-audit.md#arm-measurement-closure).
+Campaign #3062 directly reopened rendered pp. 1225-1229, including Tables 1-4, Figure 1 and the Upper arm paragraph. An offset along a segment does not independently give a 3D shoulder location. The separate shoulder/length closure and current consumer limits are recorded in the law audit.
 
 ## Limits
 
