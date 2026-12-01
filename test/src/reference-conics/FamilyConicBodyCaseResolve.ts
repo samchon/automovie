@@ -49,15 +49,14 @@ export namespace FamilyConicBodyCaseResolve {
    * What each site's depth and breadth become at the least and the greatest weight, over the average's: MakeHuman's weight targets
    * (`macrodetails`, young woman), read on its base mesh as the extents of the trunk's slab at the site and the mean reach of a limb's
    * skin about its bone. The skull, the nose, the neck, the wrist, the ankle, the hands, the feet and their digits move by under 1 %,
-   * the ankle's 3 % at the least weight excepted: they are not listed and hold. The forearm's least is over 1 there and is held at 1.
+   * the ankle's 3 % at the least weight excepted: they are not listed and hold. The breast was not read and holds. The forearm's least is over 1 there and is held at 1.
    */
   const TISSUE: Record<string, { least: [number, number]; greatest: [number, number] }> = {
     hipSkin: { least: [0.895, 0.93], greatest: [1.056, 1.043] },
     omphalionWall: { least: [0.963, 0.873], greatest: [1.125, 1.133] },
     underbustWall: { least: [0.96, 0.946], greatest: [1.107, 1.055] },
     bustWall: { least: [0.985, 0.925], greatest: [1.064, 1.054] },
-    breast: { least: [0.985, 0.925], greatest: [1.064, 1.054] },
-    arm: { least: [0.897, 0.897], greatest: [1.033, 1.033] },
+    arm: { least: [0.813, 0.813], greatest: [1.033, 1.033] },
     leg: { least: [0.881, 0.881], greatest: [1.106, 1.106] },
     upperArm: { least: [0.897, 0.897], greatest: [1.096, 1.096] },
     elbow: { least: [0.965, 0.965], greatest: [1.044, 1.044] },
@@ -99,7 +98,8 @@ export namespace FamilyConicBodyCaseResolve {
     } else if (row.kind === "tissue") {
       for (const group of [fields.wall, fields.roots, fields.arm, fields.leg, fields.extremities] as Record<string, { depth: number; breadth: number }>[])
         for (const [key, size] of Object.entries(group)) {
-          const [depth, breadth]: [number, number] = TISSUE[key]?.[row.ratio < 1 ? "least" : "greatest"] ?? [1, 1];
+          const weight: string = row.id.split("-")[1]!;
+          const [depth, breadth]: [number, number] = weight === "least" || weight === "greatest" ? (TISSUE[key]?.[weight] ?? [1, 1]) : [row.ratio, row.ratio];
           size.depth *= depth;
           size.breadth *= breadth;
         }

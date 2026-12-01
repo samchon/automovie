@@ -33,7 +33,7 @@ The interface's construction types are the vocabulary every proposal below is wr
 | Finger and toe rows | The hand and the foot close as domes; each digit is lofted back into its limb and `merge`d ([root merge](root-merge.md)) |
 | Thumb | As the fingers, its ray registered on the hand, which it lies along |
 | Crotch | A `split` of the trunk's bottom end along the median seam, one arch under the perineum |
-| Nose | Part of the face: a net of the trunk's family (`trunk.nose`), as MakeHuman's head carries its nose in the face's own grid, its nostrils hollows of the same net |
+| Nose | Part of the face: a net of the trunk's family (`trunk.nose`) cast from f1's reference; its nostrils are dents of the same net |
 | Eye | The lids' opening a `diff` cutter whose wall is their thickness, and the globe a sphere `merge`d into the bowl the cut leaves |
 | Ear | One loft of rings from the head over the rim to the concha, joined to the head by a `port` ([ear rings](ear-rings.md)) |
 | Breast | A `port` on the chest with a 1 mm rail and a fill at the fan point |

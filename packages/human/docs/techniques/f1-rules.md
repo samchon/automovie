@@ -39,9 +39,10 @@ Every rule and coefficient f1's construction reads, with its basis. The numbers 
 
 | Rule | Owner | Basis |
 | --- | --- | --- |
-| The nose and nostrils part of the face's own net | `trunk.nose` | Source: MakeHuman's head. Heights own |
-| The lids' opening a cut with a wall, and the globe merged into it | `AutoMovieHumanF1Eye` | Source: MakeHuman's lid ring and eyeball. Margin and globe own; shoulders and blend widths ESTIMATE |
-| The skull's centre moving to the vertex | `AutoMovieHumanF1Trunk.origin` | Own |
+| The nose and nostrils as a net of the face | `trunk.nose` | ESTIMATE: 1,904 heights cast from f1's reference. No open model's nose was read, and the nostrils are dents where a cut was refused |
+| The lids' opening a cut with a wall, and the globe merged into it | `AutoMovieHumanF1Eye` | ESTIMATE: set by hand beside the reference; the globe is smaller than the reference's so that its merge closes. MakeHuman's eyeball is a mesh apart |
+| The skull's centre moving to the vertex, and its cap | `AutoMovieHumanF1Trunk.origin` | ESTIMATE: searched on a grid against the reference |
+| The face's, jaw's, crown's, mouth's and forefoot's nets | f1's tables | ESTIMATE: heights cast from the reference by a tool that is not in the repository, with windows and smoothing chosen by view |
 | The nose's size | `AutoMovieHumanF1NativeCalibration.NOSE` | Own, from pronasale and the alar bases |
 
 `AutoMovieHumanF1EyeLaw`, `AutoMovieHumanF1LipsLaw`, `AutoMovieHumanF1NoseLaw` and `AutoMovieHumanF1FacePriors` are read by nothing in the figure. [The face's note](face-one-shot.md) records their sources.
@@ -51,7 +52,7 @@ Every rule and coefficient f1's construction reads, with its basis. The numbers 
 | Rule | Owner | Basis |
 | --- | --- | --- |
 | A fingertip's and a toe's dome over its reach | `AutoMovieHumanTipDome` | Own: fingers 1.36 to 1.78, thumb 1.09, toes 0.73 to 1.08 |
-| A fingernail's width, radius, length and thickness | `AutoMovieHumanF1Nails` | Source: Jung 2015, Bellinato 2023 |
+| A fingernail's width, radius, length and thickness | `AutoMovieHumanF1Nails` | Source: Jung 2015, Bellinato 2023, as means over their samples |
 | A plate's wrap round the digit | `AutoMovieHumanF1Nails` | Source: Ha 2024 |
 | A toenail's width and length | `AutoMovieHumanF1Nails` | Source: MakeHuman's `toenails` group |
 | The toes' plate thickness, the fold's depth and the lunula | `AutoMovieHumanF1Nails` | ESTIMATE |
@@ -63,7 +64,7 @@ Every rule and coefficient f1's construction reads, with its basis. The numbers 
 | --- | --- | --- |
 | A site's depth and breadth scale its sections about the skeleton | `AutoMovieHumanF1NativeLaw` | Derived |
 | Stations follow the bones | `AutoMovieHumanConicPose`, `AutoMovieHumanF1TrunkLength` | Derived |
-| How weight changes each site | `FamilyConicBodyCaseResolve` | Source: MakeHuman's weight targets. The skull, neck, hands and feet do not move |
+| How weight changes each site | `FamilyConicBodyCaseResolve` | Source: MakeHuman's weight targets. The skull, neck, hands and feet do not move; the breast was not read; the forearm's least, 1.017, is held at 1 |
 | The length cases' ratios | `FamilyConicBodyCases` | The native round's own, 0.9 and 1.1 |
 
 Calibration on other people and held-out validation belong to #3175 in #3205.

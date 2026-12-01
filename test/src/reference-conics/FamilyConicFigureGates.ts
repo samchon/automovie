@@ -45,10 +45,7 @@ namespace FamilyConicFigureGates {
   function probes(placed: IAutoMovieHumanF1.IAssembly, frames: IAutoMovieHumanF1Placement.IFrames): IProbe[] {
     const at = (name: string): V3 => P.frame(name, frames).origin as V3;
     const mid = (a: V3, b: V3): V3 => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2];
-    // The thorax's origin is the suprasternal notch, a point of the skin's own hollow, which a leaner chest leaves outside.
-    const notch = P.frame("thorax", frames);
-    const deep: V3 = [0, 1, 2].map((k: number): number => notch.origin[k]! - 40 * notch.axes[0][k]!) as unknown as V3;
-    const list: IProbe[] = INSIDE.map((name): IProbe => ({ name, point: name === "thorax" ? deep : at(name), inside: true }));
+    const list: IProbe[] = INSIDE.map((name): IProbe => ({ name, point: at(name), inside: true }));
     for (const [a, b, part] of DIGITS) {
       const ends: [V3, V3] = [at(a + "." + part), at(b + "." + part)];
       list.push({ name: a, point: ends[0], inside: true });

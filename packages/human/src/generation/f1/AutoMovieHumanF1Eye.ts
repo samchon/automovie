@@ -11,14 +11,17 @@ import { AutoMovieHumanF1Placement } from "../AutoMovieHumanF1Placement";
  * The lids are the head's own skin, which runs on over the opening. The
  * fissure is cut out of it, a lens of conics square to the eye's axis whose
  * wall is the lids' thickness, and closes in a bowl round the globe; the globe
- * is a sphere merged into that bowl. MakeHuman's head does the same with its
- * lid margin's ring, the wall it carries in to the conjunctiva, and the eyeball
- * inside.
+ * is a sphere merged into that bowl. The merge is this package's own: MakeHuman
+ * keeps its eyeball a mesh apart from the skin.
  *
  * Both courses run along the eye's axis; charts are `u` up and `v` lateral.
  */
 export namespace AutoMovieHumanF1Eye {
-  /** The globe's radius, mm: the reference's lids' inner margins stand 14.5 to 15.1 mm from its centre. */
+  /**
+   * The globe's radius, mm. ESTIMATE: the reference's eyeball is 15.1; at 15.05
+   * the merge's trace was lost beside the canthi, and 14.4 is a radius at which
+   * it closes.
+   */
   const RADIUS: number = 14.4;
 
   /** How far behind the globe's centre its course starts, mm. */
@@ -32,10 +35,8 @@ export namespace AutoMovieHumanF1Eye {
 
   /**
    * The fissure's cutter, 5 mm in front of the globe's centre at station 0.
-   * Its extremes are the reference's lid margin, read in the eye's frame: the
-   * outer edge at the stations it stands at (the upper lid's 11.5 mm, the
-   * lower's 8, the canthi's 1 to 2) and the inner edge, which the wall narrows
-   * to. The shoulders are an ESTIMATE, set on close views beside the
+   * Its extremes are set by hand near the reference's lid margin as read in
+   * the eye's frame, and adjusted until the globe's merge closed. The shoulders are an ESTIMATE, set on close views beside the
    * reference. One person's reading: provisional until other people's are read
    * (#3175).
    */
