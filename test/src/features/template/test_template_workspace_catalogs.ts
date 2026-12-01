@@ -18,6 +18,8 @@ import { repositoryRoot } from "../internal/repositoryRoot";
  *    of all catalogs unchanged.
  * 3. A repeated add preserves the file's bytes. Absent catalogs are filled and
  *    malformed settings fail.
+ * 4. A workspace that keeps its default catalog at the top level gains the
+ *    member's third-party entries there and no second default catalog.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Names catalog completion, dependency provenance, retained YAML aliases and policy, repeatability and malformed-input refusal.
  * @evidence contracts/development/testing.md#behavioral-verification Calls the public scaffold's workspace renderer with registry, catalog-link and override fixtures. Reads every catalog reference of a generated member, checks existing workspace data and comments, verifies byte preservation on a repeat call and asserts that malformed catalogs throw.
@@ -97,7 +99,9 @@ export function test_template_workspace_catalogs(): void {
     const settings = parse(result);
     for (const [name, reference] of Object.entries(dependencies))
       assert.ok(
-        settings.catalogs[reference.slice("catalog:".length)][name],
+        settings.catalogs[reference.slice("catalog:".length) || "default"][
+          name
+        ],
         name,
       );
     for (const name of ["archetypes", "motions"]) {
@@ -143,4 +147,12 @@ export function test_template_workspace_catalogs(): void {
     "catalogs: { automovie: false }",
   ])
     assert.throws(() => complete(source));
+
+  // 4. A top-level default catalog is completed in place.
+  const topLevel = parse(complete("catalog:\n  three: 0.1.0\n"));
+  assert.equal(topLevel.catalog.three, "0.1.0");
+  for (const [name, reference] of Object.entries(dependencies))
+    if (reference === "catalog:") assert.ok(topLevel.catalog[name], name);
+  assert.equal(topLevel.catalogs.default, undefined);
+  assert.ok(topLevel.catalogs.automovie["@automovie/engine"]);
 }

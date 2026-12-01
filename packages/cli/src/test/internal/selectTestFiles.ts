@@ -1,11 +1,18 @@
-/**
- * Select discovered test basenames with the repository runner's substring options.
- * Repeated --include and --exclude groups accept space-separated terms or one
- * equals-form term. Every term must match; invalid or empty selections throw.
- * This pure step receives filenames and imports no test module.
+/*
+ * Select discovered test file basenames by substring.
+ *
+ * Repeated `--include` and `--exclude` groups take space-separated terms or one
+ * equals-form term. A file is selected when it contains any include term (or
+ * there is none) and no exclude term. Every term must match some file. An
+ * option without a term, a term that starts with a hyphen, a positional token
+ * outside a group and an empty selection throw. The step receives names only
+ * and imports no test module.
+ *
+ * Moved from the production scaffold's `test/helpers/selectTestFiles.ts`, which
+ * every production used to carry, so the grammar is unchanged.
  */
 export function selectTestFiles(
-  argv: readonly string[],
+  args: readonly string[],
   names: readonly string[],
 ): Set<string> {
   const selection: { include: string[]; exclude: string[] } = {
@@ -15,13 +22,13 @@ export function selectTestFiles(
   let group: "include" | "exclude" | undefined;
   let count: number = 0;
 
-  /** Refuse an option occurrence that collected no terms. */
+  // Refuse an option occurrence that collected no terms.
   function finishGroup(): void {
     if (group !== undefined && count === 0)
       throw new Error(`--${group} requires at least one nonblank term.`);
   }
 
-  /** Preserve each supplied substring after checking the option grammar. */
+  // Keep each supplied substring after checking the option grammar.
   function append(key: "include" | "exclude", value: string): void {
     if (value.trim().length === 0 || value.startsWith("-"))
       throw new Error(
@@ -30,7 +37,7 @@ export function selectTestFiles(
     selection[key].push(value);
   }
 
-  for (const argument of argv) {
+  for (const argument of args) {
     if (argument.startsWith("-")) {
       finishGroup();
       const option: RegExpExecArray | null =

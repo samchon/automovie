@@ -74,24 +74,35 @@ export function renderWorkspace(
         path.dirname(path.resolve(workspace.directory, spec.slice(5))),
       );
 
+  // pnpm reads the default catalog from a top-level `catalog` or from
+  // `catalogs.default` and refuses both, so complete the one the file uses.
+  const topLevelDefault: boolean = root.has("catalog");
   let changed: boolean = false;
+  let catalogsIsolated: boolean = false;
   for (const [catalog, dependencies] of Object.entries(catalogs)) {
+    const keys: string[] =
+      catalog === "default" && topLevelDefault
+        ? ["catalog"]
+        : ["catalogs", catalog];
     const entries: Map<string, unknown> = mapping(
-      current.get(catalog),
-      `catalogs.${catalog}`,
+      keys.length === 1 ? root.get("catalog") : current.get(catalog),
+      keys.join("."),
     );
     const missing: [string, string][] = Object.entries(dependencies).filter(
       ([name]) => !entries.has(name),
     );
     if (missing.length === 0) continue;
-    if (!changed) isolateMapping(document, ["catalogs"], current);
-    isolateMapping(document, ["catalogs", catalog], entries);
+    if (keys.length === 2 && !catalogsIsolated) {
+      isolateMapping(document, ["catalogs"], current);
+      catalogsIsolated = true;
+    }
+    isolateMapping(document, keys, entries);
     for (const [name, range] of missing) {
       const link: string | undefined =
         catalog === "automovie" && !overrides.has(name)
           ? linkedSibling(workspace.directory, directories, name)
           : undefined;
-      document.setIn(["catalogs", catalog, name], link ?? range);
+      document.setIn([...keys, name], link ?? range);
     }
     changed = true;
   }

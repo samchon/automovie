@@ -12,3 +12,4 @@ export * from "./file";
 export * from "./candidate";
 export * from "./motionTake";
 export * from "./physics";
+export * from "./test";

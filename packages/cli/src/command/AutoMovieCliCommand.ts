@@ -51,13 +51,14 @@ export namespace AutoMovieCliCommand {
    * Use `--run` to execute selected checks and `--require` to require the named
    * stage. Physics writes a prepared simulation archive. Motion-take saves,
    * opens or branches a motion take. Candidate records or summarizes delivery
-   * reviews.
+   * reviews. Test runs the production's exported `test_` functions under
+   * `test/features/`.
    *
    * The returned status is 0 for a successful dispatch and 1 for failed
-   * captures, Inspector playback script errors, a blocked requested check stage
-   * or a caught command failure. A caught failure goes to standard error as a
-   * message and distinct cause messages. The executable uses the return value
-   * as `process.exitCode`.
+   * captures, Inspector playback script errors, a blocked requested check
+   * stage, a failed test or a caught command failure. A caught failure goes to
+   * standard error as a message and distinct cause messages. The executable
+   * uses the return value as `process.exitCode`.
    *
    * @param argv Full process vector starting with the executable and script.
    * @returns The command's exit status.

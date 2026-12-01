@@ -1,9 +1,0 @@
-{
-  "extends": "../tsconfig.json",
-  "compilerOptions": {
-    "lib": ["ESNext"],
-    "types": ["node"],
-    "noEmit": true
-  },
-  "include": ["index.ts", "features"]
-}

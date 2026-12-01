@@ -10,6 +10,7 @@ import type { IAutoMovieCheckCommand } from "./IAutoMovieCheckCommand";
 import type { IAutoMoviePhysicsCommand } from "./IAutoMoviePhysicsCommand";
 import type { IAutoMovieMotionTakeCommand } from "./IAutoMovieMotionTakeCommand";
 import type { IAutoMovieCandidateCommand } from "./IAutoMovieCandidateCommand";
+import type { IAutoMovieTestCommand } from "./IAutoMovieTestCommand";
 
 /**
  * Result of parsing the command name and its outer arguments. Narrow it by
@@ -31,4 +32,5 @@ export type AutoMovieCommand =
   | IAutoMovieCheckCommand
   | IAutoMoviePhysicsCommand
   | IAutoMovieMotionTakeCommand
-  | IAutoMovieCandidateCommand;
+  | IAutoMovieCandidateCommand
+  | IAutoMovieTestCommand;

@@ -29,9 +29,10 @@ import { transcludeMarkdownSection } from "./transcludeMarkdownSection";
  * `_gitignore` becomes `.gitignore`, because npm pack renames a packed
  * `.gitignore`. `{{name}}` becomes the admitted name and `{{skills}}` the path
  * of the skills the production reads. Line endings become LF. Every
- * `package.json` dependency is a `catalog:` reference: the `automovie` catalog
- * ranges this package's own version, and the others carry the ranges the build
- * read from the repository's `pnpm-workspace.yaml`.
+ * `package.json` dependency is a catalog reference: SDK packages use the
+ * `automovie` catalog, which ranges this package's own version, and
+ * third-party packages use pnpm's default catalog (`catalog:`), which carries
+ * the ranges the build read from the repository's `pnpm-workspace.yaml`.
  *
  * A standalone `## ${Continuing}` in scaffold skill Markdown inserts the same
  * path's root skill section from `generated/sections`. Instruction Markdown

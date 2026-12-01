@@ -15,6 +15,7 @@ import { check } from "../../production/internal/check";
 import { AutoMovieCliRender } from "../../render/AutoMovieCliRender";
 import { AutoMovieCliReview } from "../../review/AutoMovieCliReview";
 import { AutoMovieCliScaffold } from "../../scaffold/AutoMovieCliScaffold";
+import { AutoMovieCliTest } from "../../test/AutoMovieCliTest";
 import type { AutoMovieCommand } from "../AutoMovieCommand";
 import { readCommandArguments } from "./readCommandArguments";
 
@@ -41,6 +42,8 @@ import { readCommandArguments } from "./readCommandArguments";
  *   production, resolving to 0 once the video is written.
  * - `review` runs `AutoMovieCliReview.review`, resolving to 1 when the recorded page
  *   reported a script error.
+ * - `test` runs `AutoMovieCliTest.run` in the working directory as the
+ *   production, resolving to 1 when a test failed.
  *
  * `create` and `add` take their files from `AutoMovieTemplateScaffold.create`
  * and refuse a non-empty target without `--force`. With it they replace only
@@ -114,6 +117,8 @@ export async function run(argv: readonly string[]): Promise<number> {
       );
       return 0;
     }
+    if (command.command === "test")
+      return await AutoMovieCliTest.run(process.cwd(), command.args);
     if (command.command === "motion-take") {
       console.log(
         await AutoMovieCliMotionTake.run({
@@ -183,6 +188,7 @@ Usage:
   automovie physics <input-module.ts> <output.amphys> [maximum-bytes]
   automovie motion-take <save|open|branch> <source-module> <artifact> [output-seconds] [entry] [before|after]
   automovie candidate <open|present|request|complete|rate> [options]
+  automovie test [--include <term...>] [--exclude <term...>]
 
 Commands:
   create          A single production, or with --workspace a pnpm workspace
@@ -208,6 +214,9 @@ Commands:
   physics         Precompute a playback archive from a production input module.
   motion-take     Save, open or branch a source-bound motion take.
   candidate       Record or summarize a production's first delivery candidates.
+  test            In a production, run the exported test_ functions of
+                  test/features/**/test_*.ts; --include and --exclude select
+                  files by basename substring.
 
 Options:
   --workspace     Create a pnpm workspace root instead of a single production.

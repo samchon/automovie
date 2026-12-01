@@ -32,7 +32,8 @@ const ROOT: string = repositoryRoot();
  *
  * 1. Each kind names its `package.json` as requested, and every dependency
  *    resolves through the generated catalogs: `automovie` at the template's own
- *    version, every other catalog at the repository's range.
+ *    version, every third-party package in the default catalog at the
+ *    repository's range.
  * 2. Only `production` and `workspace` carry `AGENTS.md` and a
  *    `pnpm-workspace.yaml`, which lists packages only for `workspace`. Both
  *    omit source notes, preserve heading spacing, and transclude shared
@@ -43,7 +44,9 @@ const ROOT: string = repositoryRoot();
  *    another scaffold token is preserved in each layout's manifest.
  * 5. The project owns its configuration: the production's `vite.config.ts`
  *    imports only `vite`, no manifest carries AutoMovie's release version or a
- *    license, and `isInstruction` claims exactly the files a workspace member
+ *    license, the workspace file names only the `automovie` and default
+ *    catalogs and the build policy of the scaffold's own install-script
+ *    packages, and `isInstruction` claims exactly the files a workspace member
  *    lacks besides `pnpm-workspace.yaml`, the shipped instructions.
  *
  * @evidence contracts/development/testing.md#behavioral-verification Calls the public generator for every kind and checks the selected files, name, catalog ranges, installed guide and shared section. Leaking a citation, marker or dropping part of the section changes the expected output.
@@ -60,7 +63,7 @@ export function test_template_create_scaffold(): void {
         path.join(ROOT, "packages/template/package.json"),
         "utf8",
       ),
-    ) as IManifest
+    ) as { version: string }
   ).version;
   function create(
     kind: IAutoMovieTemplateScaffoldProps["kind"],
@@ -86,13 +89,19 @@ export function test_template_create_scaffold(): void {
       ...manifest.dependencies,
       ...manifest.devDependencies,
     })) {
-      const catalog: string = specifier.replace(/^catalog:/u, "");
+      const catalog: string =
+        specifier.replace(/^catalog:/u, "") || "default";
       TestValidator.equals(
         `${kind} ${dependency}`,
         catalogs[catalog]?.[dependency],
         catalog === "automovie"
           ? `^${version}`
-          : repository.catalogs[catalog]?.[dependency],
+          : Object.values(repository.catalogs)
+              .map(
+                (entries: Record<string, string>): string | undefined =>
+                  entries[dependency],
+              )
+              .find((range: string | undefined): boolean => range !== undefined),
       );
     }
   }
@@ -255,22 +264,34 @@ export function test_template_create_scaffold(): void {
       [undefined, undefined],
     ],
   );
+  const settings: IWorkspaceYaml & { allowBuilds: Record<string, boolean> } =
+    parse(production["pnpm-workspace.yaml"]!) as IWorkspaceYaml & {
+      allowBuilds: Record<string, boolean>;
+    };
+  TestValidator.equals(
+    "catalog names",
+    Object.keys(settings.catalogs),
+    ["automovie", "default"],
+  );
+  // esbuild and ffmpeg-static are the scaffold's only packages with install
+  // scripts; the repository's policy for its own tools stays out.
+  TestValidator.equals("build policy", settings.allowBuilds, {
+    esbuild: true,
+    "ffmpeg-static": true,
+  });
   for (const [kind, files] of [
     ["production", production],
     ["workspace", workspace],
   ] as const)
     TestValidator.equals(
       `${kind} instructions are the files a member lacks`,
-      Object.keys(files)
-        .filter((relative: string): boolean =>
-          AutoMovieTemplateScaffold.isInstruction(relative),
-        )
-        .sort(),
-      Object.keys(files)
-        .filter(
-          (relative: string): boolean =>
-            !(relative in member) && relative !== "pnpm-workspace.yaml",
-        )
-        .sort(),
+      // Both sides keep the map's own key order.
+      Object.keys(files).filter((relative: string): boolean =>
+        AutoMovieTemplateScaffold.isInstruction(relative),
+      ),
+      Object.keys(files).filter(
+        (relative: string): boolean =>
+          !(relative in member) && relative !== "pnpm-workspace.yaml",
+      ),
     );
 }
