@@ -824,20 +824,43 @@ export namespace AutoMovieMotionHumanStep {
   }
 
   /**
-   * Travel in a locomotion mode, with its starts, stops, turns, pivots and reversals.
+   * Travel in a locomotion mode, with its starts, stops, turns, pivots and
+   * reversals.
    *
-   * Modeled on Motion-Matching `57b7250`, `controller.cpp`: desired velocity and strafe facing.
+   * Read the seconds from `measureLocomote`. Use it for turning in place,
+   * strafing, backpedalling, a crouched or prone advance, hopping and skipping.
+   * For a walk or run to a frame use `AutoMovieMotionHumanBase.travel`; for
+   * footfalls on chosen marks use `AutoMovieMotionHumanBase.footwork`.
+   *
+   * Each landing foot stays planted until it leaves. A path point behind the body
+   * reverses it. The chest keeps `facing` while the feet follow the path. Wind,
+   * water and slopes lean the body; water, loose ground and a load slow it.
+   *
+   * Result: the base over the phases; a plant per foot between its landings;
+   * events `leftHeelStrike1`, `rightHeelStrike1` and on, the markers
+   * `AutoMovieMotionHumanCut.phase` matches. It ends `standing`, or `lying` when
+   * `prone`. It reports no defaults. Skill scales the pace; a seed varies the
+   * steps.
+   *
+   * Modeled on Motion-Matching `57b7250`, `controller.cpp`: desired velocity and
+   * strafe facing. Source: Froude scaling (Alexander 1984); load and pace (Pandolf
+   * et al. 1977).
    *
    * @param context The occurrence's context.
-   * @param props The inputs.
-   * @returns The result.
+   * @param props The phases, mode, path, facing, medium, load and window.
+   * @returns The prepared part.
+   * @throws {AutoMovieMotionHumanRefusal} `base` on `base` when entered off the
+   *   feet, or not prone for `prone`: stand or lie first; `parameter` on `speed`
+   *   beyond the mode's, with the feasible range: change it or the mode; `reach`
+   *   on `ground` where no foothold fits a step: choose another path; `parameter`
+   *   on `to` shorter than the travel, with the earliest second: end it later.
    * @todo Not implemented: the call throws until its body lands.
    */
   export function locomote<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanStep.ILocomote<Instant>,
   ): IAutoMovieMotionHumanPreparedPart {
-    // Calls AutoMovieEngineMotionStride, AutoMovieEngineMotionGroundFit, AutoMovieEngineMotionHydrodynamics, and the engine's spring-mass hop, footholds and wind field.
+    // Calls AutoMovieEngineMotionStride, AutoMovieEngineMotionGroundFit, AutoMovieEngineMotionHydrodynamics, AutoMovieEngineMotionHop.prepare, AutoMovieEngineMotionFoothold.find and AutoMovieEngineWind.force.
     return pendingAuthoringMember(
       "AutoMovieMotionHumanStep.locomote",
       [context, props],
@@ -845,20 +868,25 @@ export namespace AutoMovieMotionHumanStep {
   }
 
   /**
-   * Read a locomotion's seconds and footfalls.
+   * Read a locomotion's seconds and footfalls for this body.
+   *
+   * Use it to time the phases `locomote` takes, or to place other acts on its
+   * footfalls. The inputs are `locomote`'s own. Skill scales the pace; a seed
+   * varies the steps.
    *
    * Modeled on towr `d6c6787`, `parameters.h`: phase durations.
    *
    * @param context The occurrence's context.
-   * @param props The inputs.
-   * @returns The result.
+   * @param props The mode, path, speed, medium and load.
+   * @returns The measure, or why it cannot be taken: `parameter` on `speed`, or
+   *   `reach` on `ground` where no foothold fits a step.
    * @todo Not implemented: the call throws until its body lands.
    */
   export function measureLocomote(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanStep.IMeasureLocomote,
   ): IAutoMovieMotionHumanStep.ILocomoteMeasure {
-    // Calls AutoMovieEngineMotionStride and the engine's footholds.
+    // Calls AutoMovieEngineMotionStride and AutoMovieEngineMotionFoothold.find.
     return pendingAuthoringMember(
       "AutoMovieMotionHumanStep.measureLocomote",
       [context, props],
@@ -866,13 +894,30 @@ export namespace AutoMovieMotionHumanStep {
   }
 
   /**
-   * Step onto or between moving supports, each foot planted in its support's frame.
+   * Step onto a moving support, off one, or from one to another.
    *
-   * Modeled on JoltPhysics `7f019b7`, `Jolt/Physics/Character/CharacterBase.h`: ground velocity.
+   * Use it to board a boat, a cart, a train or a moving walkway. Both supports may
+   * move. To stay on a carrier afterwards use `AutoMovieMotionHumanBase.ride`; for
+   * steps on fixed ground use `locomote`.
+   *
+   * The leading foot lands on its frame at `at` with that frame's velocity, the
+   * weight moves over it, and the trailing foot lands at `to`. Each foot then
+   * stays planted in its support's frame.
+   *
+   * Result: every channel over the phases; a plant per foot in its support's
+   * frame; a grip window per hand; events `lead` and `boarded`. It ends
+   * `standing`. It reports no defaults. Skill and seed change nothing.
+   *
+   * Modeled on JoltPhysics `7f019b7`, `Jolt/Physics/Character/CharacterBase.h`:
+   * ground velocity.
    *
    * @param context The occurrence's context.
-   * @param props The inputs.
-   * @returns The result.
+   * @param props The phases, landings, leading foot, instants and grips.
+   * @returns The prepared part.
+   * @throws {AutoMovieMotionHumanRefusal} `reach` on `onto` beyond a step at `at`,
+   *   with the distance: board nearer; `parameter` on `at` when the instants do
+   *   not increase: order them; `affordance` on `hands` for a site the prop lacks:
+   *   name a grip.
    * @todo Not implemented: the call throws until its body lands.
    */
   export function board<Instant extends string>(
