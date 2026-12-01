@@ -34,7 +34,7 @@ When a template needs a capability that no primitive provides, the capability la
 
 ## Template checks
 
-A template test imports only the packages' public entries and the helpers in `test/src/features/internal/`. It asserts no solver property, such as IK accuracy, swivel, curve shape, collision math or convergence; that test belongs to the primitive.
+A template test imports only the packages' public entries and the helpers in `test/src/features/internal/`. It asserts no solver property, such as IK accuracy, swivel, curve shape, collision math, release physics or convergence; that test belongs to the primitive.
 
 Check each template on these points under [motion verification](laws/verification.md):
 

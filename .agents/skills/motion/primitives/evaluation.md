@@ -22,7 +22,7 @@ Between keys, sample a closed form or a prepared curve. A channel's curve passes
 
 A [stop key](../laws/effector-goals.md#keys-in-time) has a zero tangent, so a segment between two stops is the minimum-jerk quintic (Flash and Hogan 1985). A key with a declared velocity, such as a contact made at speed, keeps that velocity as its tangent. Any other key takes the modified Akima tangent, as Godot's `makima_tangent` does. `AutoMovieEngineMotionKeyCurve` prepares these curves. Use no spline that matches acceleration across keys, since it overshoots between unevenly spaced keys.
 
-Bound a joint channel between keys without sampling it. Write each segment in Bernstein form: when every coefficient lies within the joint's range, so does the whole segment. Drake's `AddPositionBounds` uses this convex hull property of its B-spline control points.
+Bound a joint channel between keys without sampling it. Write each segment in Bernstein form: when every coefficient lies within the joint's range, so does the whole segment. The test is sufficient but not necessary, so subdivide a failing segment once before refusing it. Drake's `AddPositionBounds` uses this convex hull property of its B-spline control points (`kinematic_trajectory_optimization.cc:647-690`).
 
 Certify a segment between two keys clear without reading frames. It is clear when the bound on each part's travel over it stays below the clearance read at its start. This is conservative advancement, as in `fcl` (`tbv_motion_bound_visitor-inl.h`). Where the bound fails, add a key there.
 
