@@ -48,8 +48,10 @@ export function respondXpbdArticulation(
   const kept: AutoMovieEngineXpbdArticulation.IForest =
     solveXpbdArticulation.forest(joints);
 
-  // Each tree a contact touches, prepared once for the pass.
+  // Each tree a contact touches, prepared once for the pass, and the touched
+  // tree of each body, by its handle.
   const touched: ITouched[] = [];
+  const owners: (number | undefined)[] = [];
   for (const contact of contacts)
     for (const body of [contact.a.body, contact.b.body]) {
       const node: AutoMovieEngineXpbdArticulation.INode | undefined =
@@ -57,40 +59,31 @@ export function respondXpbdArticulation(
       if (node === undefined || !body.dynamic) continue;
       const top: AutoMovieEngineXpbdArticulation.INode =
         AutoMovieEngineXpbdArticulation.root(node);
-      if (touched.some((tree: ITouched): boolean => tree.top === top)) continue;
-      touched.push({ top, prepared: prepare(top) });
+      if (owners[top.body.handle] !== undefined) continue;
+      const prepared: IPrepared | null = prepare(top);
+      owners[top.body.handle] = touched.length;
+      for (const { body: member } of prepared?.tree.states ?? [])
+        owners[member.handle] = touched.length;
+      touched.push({ prepared });
     }
   return {
     has: (body: AutoMovieEngineXpbdBody): boolean =>
       body.dynamic &&
-      touched.some((tree: ITouched): boolean => holds(tree, body)),
+      owners[body.handle] !== undefined &&
+      touched[owners[body.handle]!]!.prepared !== null,
     respond: (
       impulses: readonly AutoMovieEngineXpbdWorld.IPointImpulse[],
     ): AutoMovieEngineXpbdWorld.IPointResponse | null =>
-      respond(touched, impulses),
+      respond(touched, owners, impulses),
   };
 }
 
 /*
- * A tree a contact touches, by its root, and its preparation: null once it
- * cannot be factored.
+ * A tree a contact touches, by its preparation: null once it cannot be
+ * factored.
  */
 interface ITouched {
-  top: AutoMovieEngineXpbdArticulation.INode;
   prepared: IPrepared | null;
-}
-
-/*
- * Whether a body is one of a tree's, while the tree is factored.
- */
-function holds(tree: ITouched, body: AutoMovieEngineXpbdBody): boolean {
-  return (
-    tree.prepared !== null &&
-    tree.prepared.tree.states.some(
-      (state: AutoMovieEngineXpbdArticulation.IState): boolean =>
-        state.body === body,
-    )
-  );
 }
 
 /*
@@ -185,25 +178,23 @@ function prepare(top: AutoMovieEngineXpbdArticulation.INode): IPrepared | null {
  */
 function respond(
   touched: readonly ITouched[],
+  owners: readonly (number | undefined)[],
   impulses: readonly AutoMovieEngineXpbdWorld.IPointImpulse[],
 ): AutoMovieEngineXpbdWorld.IPointResponse | null {
   // Each impulse's tree; a body no prepared tree holds has none.
   const trees: number[] = [];
   const ready: IPrepared[] = [];
   for (const impulse of impulses) {
-    const at: number = touched.findIndex((tree: ITouched): boolean =>
-      holds(tree, impulse.body),
-    );
-    if (at < 0) return null;
+    const at: number | undefined = owners[impulse.body.handle];
+    if (at === undefined) return null;
+    const tree: IPrepared | null = touched[at]!.prepared;
+    if (tree === null) return null;
     trees.push(at);
-    ready.push(touched[at]!.prepared!);
+    ready.push(tree);
   }
   const states: number[] = impulses.map(
     (impulse: AutoMovieEngineXpbdWorld.IPointImpulse, i: number): number =>
-      ready[i]!.tree.states.findIndex(
-        (state: AutoMovieEngineXpbdArticulation.IState): boolean =>
-          state.body === impulse.body,
-      ),
+      ready[i]!.tree.places[impulse.body.handle]!,
   );
   // Each touched tree's move, in the trees' order.
   const moves: (IMove | undefined)[] = touched.map((): undefined => undefined);

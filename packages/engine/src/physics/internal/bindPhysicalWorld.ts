@@ -56,6 +56,7 @@ export function bindPhysicalWorld(
     segments: [],
     joints: [],
     colliders: [],
+    owners: [],
     surfaces: [],
     released: input.bodies.map((): boolean => false),
     contactReleased: [],
@@ -180,6 +181,7 @@ export function bindPhysicalWorld(
           shape: shape.id,
           material: shape.material,
         };
+        bound.owners[collider.handle] = bound.segments.length - 1;
         bound.surfaces[collider.handle] = {
           body: body.id,
           compliance:
@@ -226,6 +228,7 @@ export function bindPhysicalWorld(
                 material.restitution,
                 false,
               );
+          bound.owners[inner.handle] = bound.segments.length - 1;
           bound.colliders[inner.handle] = {
             body: body.id,
             bone: segment.bone,
@@ -384,6 +387,7 @@ export function bindPhysicalWorld(
     shape: "plane",
     material: "floor",
   };
+  bound.owners[floor.handle] = -1;
   bound.surfaces[floor.handle] = {
     body: "floor",
     compliance: 0,

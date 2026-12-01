@@ -108,9 +108,8 @@ function physicalShapePairDistance(
       0.5,
     );
     const around: number = AutoMovieEngineVector3.distance(middle, bounds.max);
-    let distance:
-      | ReturnType<typeof physicalShapeQueryImplementation.prepare>
-      | undefined;
+    const distance: ReturnType<typeof physicalShapeQueryImplementation.prepare> =
+      physicalShapeQueryImplementation.prepare(otherPose, otherSolid);
     for (const [a, b] of frame.segments) {
       const from: IAutoMovieVector3 = world(a);
       const to: IAutoMovieVector3 = a === b ? from : world(b);
@@ -121,10 +120,7 @@ function physicalShapePairDistance(
           bound * bound
       )
         continue;
-      distance ??= physicalShapeQueryImplementation.prepare(
-        otherPose,
-        otherSolid,
-      );
+
       least = Math.min(least, distance(from, to) - frame.radius);
     }
   }

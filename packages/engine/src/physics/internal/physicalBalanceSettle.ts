@@ -31,7 +31,8 @@ export function physicalBalanceSettleImplementation(
   };
   if (state.rootOffset)
     for (const limb of sense.limbs)
-      goals[limb.bone] ??= AutoMovieEngineVector3.add(
+      if (goals[limb.bone] === undefined)
+        goals[limb.bone] = AutoMovieEngineVector3.add(
         sense.authored(limb.bone),
         state.offsets[limb.bone] ?? { x: 0, y: 0, z: 0 },
       );

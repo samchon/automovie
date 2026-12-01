@@ -91,6 +91,11 @@ export namespace solveXpbdJointTree {
      * Its child body.
      */
     child: AutoMovieEngineXpbdBody;
+
+    /*
+     * The place of the joint into its parent body; -1 at the tree's root.
+     */
+    above: number;
   }
 
   /*
@@ -131,18 +136,31 @@ export namespace solveXpbdJointTree {
 }
 
 /*
+ * A node waiting in the walk, with the place of the joint into it.
+ */
+interface IWaiting {
+  node: AutoMovieEngineXpbdArticulation.INode;
+  above: number;
+}
+
+/*
  * The tree's joints, parents before children.
  */
 function visit(
   top: AutoMovieEngineXpbdArticulation.INode,
 ): solveXpbdJointTree.IVisit[] {
   const out: solveXpbdJointTree.IVisit[] = [];
-  const stack: AutoMovieEngineXpbdArticulation.INode[] = [top];
+  const stack: IWaiting[] = [{ node: top, above: -1 }];
   while (stack.length !== 0) {
-    const node: AutoMovieEngineXpbdArticulation.INode = stack.pop()!;
+    const { node, above }: IWaiting = stack.pop()!;
     for (const next of node.children) {
-      out.push({ joint: next.edge!, parent: node.body, child: next.body });
-      stack.push(next);
+      stack.push({ node: next, above: out.length });
+      out.push({
+        joint: next.edge!,
+        parent: node.body,
+        child: next.body,
+        above,
+      });
     }
   }
   return out;
@@ -301,13 +319,13 @@ function solve(
     });
     return index;
   }
+  // Each joint's child body's node, in the joints' order.
+  const children: number[] = [];
   if (top.body.dynamic) bodyNode(top.body, -1);
   order.forEach((v: solveXpbdJointTree.IVisit, j: number): void => {
     const r: solveXpbdJointTree.IJointRows = rows[j]!;
-    const found: number = nodes.findIndex(
-      (node: INode): boolean => node.body === v.parent,
-    );
-    const up: number | undefined = found < 0 ? undefined : found;
+    const up: number | undefined =
+      v.above >= 0 ? children[v.above] : top.body.dynamic ? 0 : undefined;
     const index: number = nodes.length;
     nodes.push({
       matrix: r.right.map((): number[] => r.right.map((): number => 0)),
@@ -319,6 +337,7 @@ function solve(
     // The child body hangs from the joint: H_{child, joint} = J_c^T.
     const child: number = bodyNode(v.child, index);
     nodes[child]!.coupling = transpose(r.child);
+    children.push(child);
   });
 
   // Leaves first: every node after its parent, so the reverse eliminates

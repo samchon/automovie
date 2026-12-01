@@ -105,10 +105,7 @@ export namespace solveXpbdArticulation {
     apply(
       tree,
       solveXpbdArticulationResponse.propagate(tree, factored, false, {
-        state: tree.states.findIndex(
-          (state: AutoMovieEngineXpbdArticulation.IState): boolean =>
-            state.body === body,
-        ),
+        state: tree.places[body.handle]!,
         impulse: AutoMovieEngineXpbdArticulation.spatialImpulse(
           AutoMovieEngineVector3.subtract(point, tree.origin),
           impulse,
@@ -213,13 +210,16 @@ export namespace solveXpbdArticulation {
       free: top.body.dynamic,
       states: [state(top.body, origin)],
       edges: [],
+      places: [],
     };
+    tree.places[top.body.handle] = 0;
     const stack: IVisit[] = [{ node: top, state: 0 }];
     while (stack.length !== 0) {
       const visit: IVisit = stack.pop()!;
       for (const next of visit.node.children) {
         const child: number = tree.states.length;
         tree.states.push(state(next.body, origin));
+        tree.places[next.body.handle] = child;
         tree.edges.push({
           parent: visit.state,
           child,

@@ -92,22 +92,13 @@ export namespace settlePhysicalBodies {
   ): void {
     const { input, bound }: IContext = context;
     if (!bound.settled.some((held) => held !== undefined)) return;
-    rouse(
-      context,
-      input.bodies
-        .filter(
-          (
-            body: IAutoMoviePhysicalSimulationInput.IBody,
-            at: number,
-          ): boolean =>
-            bound.settled[at] !== undefined &&
-            (!passive(context, body, step, seconds) ||
-              (substep === 1 && struck(input, body.id, step))),
-        )
-        .map(
-          (body: IAutoMoviePhysicalSimulationInput.IBody): string => body.id,
-        ),
-    );
+    for (const [at, body] of input.bodies.entries())
+      if (
+        bound.settled[at] !== undefined &&
+        (!passive(context, body, step, seconds) ||
+          (substep === 1 && struck(input, body.id, step)))
+      )
+        rouse(bound, at);
   }
 
   /*
@@ -126,41 +117,28 @@ export namespace settlePhysicalBodies {
     if (!bound.settled.some((held) => held !== undefined)) return;
     const scene: IBox[] = boxes(context);
     const touching: [number, number][] = pairs(scene);
-    const woken: string[] = [];
-    function moving(owner: string | null): boolean {
-      return (
-        owner === null ||
-        bound.settled[bound.ids.indexOf(owner)] === undefined ||
-        woken.includes(owner)
-      );
-    }
-    function asleep(owner: string | null): owner is string {
-      return (
-        owner !== null &&
-        bound.settled[bound.ids.indexOf(owner)] !== undefined &&
-        !woken.includes(owner)
-      );
-    }
+    const asleep: boolean[] = bound.settled.map(
+      (held): boolean => held !== undefined,
+    );
+    const woken: boolean[] = asleep.map((): boolean => false);
     for (let changed: boolean = true; changed; ) {
       changed = false;
       for (const [i, j] of touching) {
-        const a: string | null = scene[i]!.owner;
-        const b: string | null = scene[j]!.owner;
+        const a: number = scene[i]!.owner;
+        const b: number = scene[j]!.owner;
         if (a === b) continue;
         for (const [sleeper, mover] of [
           [a, b],
           [b, a],
         ] as const)
-          if (asleep(sleeper) && moving(mover)) {
-            woken.push(sleeper);
+          if (asleep[sleeper] === true && asleep[mover] !== true) {
+            asleep[sleeper] = false;
+            woken[sleeper] = true;
             changed = true;
           }
       }
     }
-    rouse(
-      context,
-      bound.ids.filter((id: string): boolean => woken.includes(id)),
-    );
+    for (const [at, wakes] of woken.entries()) if (wakes) rouse(bound, at);
   }
 
   /*
@@ -182,8 +160,7 @@ export namespace settlePhysicalBodies {
     const { input, bound }: IContext = context;
     const scene: IBox[] = boxes(context).filter(
       (entry: IBox): boolean =>
-        entry.owner === null ||
-        bound.settled[bound.ids.indexOf(entry.owner)] === undefined,
+        entry.owner < 0 || bound.settled[entry.owner] === undefined,
     );
 
     // Union-find over the colliders: one body's colliders, and any two whose
@@ -201,12 +178,12 @@ export namespace settlePhysicalBodies {
       const b: number = root(j);
       if (a !== b) parent[Math.max(a, b)] = Math.min(a, b);
     }
-    for (const [index, entry] of scene.entries())
-      if (entry.owner !== null) {
-        const first: number = scene.findIndex(
-          (candidate: IBox): boolean => candidate.owner === entry.owner,
-        );
-        if (first < index) join(first, index);
+    const firsts: (number | undefined)[] = [];
+    for (const [index, { owner }] of scene.entries())
+      if (owner >= 0) {
+        const first: number | undefined = firsts[owner];
+        if (first === undefined) firsts[owner] = index;
+        else join(first, index);
       }
     for (const [i, j] of pairs(scene)) join(i, j);
 
@@ -217,14 +194,13 @@ export namespace settlePhysicalBodies {
       ): boolean =>
         bound.settled[index] === undefined &&
         passive(context, body, step, seconds) &&
-        quiet(context, body, scene),
+        quiet(context, index, scene),
     );
     const island: (number | undefined)[] = [];
     const still: (boolean | undefined)[] = [];
     for (const [index, entry] of scene.entries()) {
       const name: number = root(index);
-      const owner: number =
-        entry.owner === null ? -1 : bound.ids.indexOf(entry.owner);
+      const { owner }: IBox = entry;
       if (owner >= 0) island[owner] = name;
       still[name] = (still[name] ?? true) && quietness[owner] === true;
     }
@@ -334,41 +310,37 @@ export namespace settlePhysicalBodies {
   }
 
   /*
-   * One collider's world bounds, its rigid body and the scene body owning it,
-   * null when the binding names none.
+   * One collider's world bounds, its rigid body and the index of the scene body
+   * owning it, -1 when the binding names none.
    */
   interface IBox {
-    owner: string | null;
+    owner: number;
     rigid: AutoMovieEngineXpbdBody;
     box: IAutoMoviePhysicalShapeBounds.IResult;
   }
 
   /*
-   * Return settled bodies to the solver at their held poses, at rest. The
+   * Return a settled body to the solver at its held pose, at rest. The
    * previous pose follows the held one, so the substep's velocity derivation
    * reads no motion, and the inverse inertia is frozen as prediction freezes a
    * dynamic body's, which matters when the body wakes after prediction.
    */
-  function rouse(context: IContext, ids: readonly string[]): void {
-    const { bound }: IContext = context;
-    for (const id of ids) {
-      const at: number = bound.ids.indexOf(id);
-      const held: Readonly<Record<string, IAutoMoviePhysicalSegmentState>> =
-        bound.settled[at]!;
-      for (const [segment, rigid] of bound.segments[at]!.entries()) {
-        const state: IAutoMoviePhysicalSegmentState =
-          held[bound.bones[at]![segment]!]!;
-        rigid.place(state.position, state.rotation);
-        rigid.previousCenter = { ...rigid.center };
-        rigid.previousOrientation = { ...rigid.orientation };
-        rigid.setLinvel(ZERO);
-        rigid.setAngvel(ZERO);
-        rigid.setDynamic(true);
-        rigid.freezeInverseInertia();
-      }
-      bound.settled[at] = undefined;
-      bound.still[at] = 0;
+  function rouse(bound: IAutoMovieEnginePhysicalBinding, at: number): void {
+    const held: Readonly<Record<string, IAutoMoviePhysicalSegmentState>> =
+      bound.settled[at]!;
+    for (const [segment, rigid] of bound.segments[at]!.entries()) {
+      const state: IAutoMoviePhysicalSegmentState =
+        held[bound.bones[at]![segment]!]!;
+      rigid.place(state.position, state.rotation);
+      rigid.previousCenter = { ...rigid.center };
+      rigid.previousOrientation = { ...rigid.orientation };
+      rigid.setLinvel(ZERO);
+      rigid.setAngvel(ZERO);
+      rigid.setDynamic(true);
+      rigid.freezeInverseInertia();
     }
+    bound.settled[at] = undefined;
+    bound.still[at] = 0;
   }
 
   /*
@@ -378,9 +350,8 @@ export namespace settlePhysicalBodies {
   function boxes(context: IContext): IBox[] {
     const out: IBox[] = [];
     for (const collider of context.world.colliders) {
-      const owner: string | null =
-        context.bound.colliders[collider.handle]?.body ?? null;
-      if (owner === "floor") continue;
+      if (context.bound.colliders[collider.handle]?.body === "floor") continue;
+      const owner: number = context.bound.owners[collider.handle] ?? -1;
       out.push({ owner, rigid: collider.body, box: collider.bounds() });
     }
     return out;
@@ -443,12 +414,12 @@ export namespace settlePhysicalBodies {
    */
   function quiet(
     context: IContext,
-    body: IAutoMoviePhysicalSimulationInput.IBody,
+    at: number,
     scene: readonly IBox[],
   ): boolean {
     const { input, bound }: IContext = context;
     const limit: number = input.contactTolerance! * input.rate;
-    for (const rigid of bound.segments[bound.ids.indexOf(body.id)]!) {
+    for (const rigid of bound.segments[at]!) {
       const centre: IAutoMovieVector3 = rigid.worldCom();
       let reach: number = 0;
       for (const entry of scene) {

@@ -290,37 +290,27 @@ export namespace solveXpbdArticulationTask {
     h: number,
     stance: readonly AutoMovieEngineXpbdBody[],
   ): IActuator[] {
-    function into(state: number): number {
-      return tree.edges.findIndex(
-        (edge: AutoMovieEngineXpbdArticulation.IEdge): boolean =>
-          edge.child === state,
-      );
-    }
-    const edges: number[] = [];
     const starts: number[] = [
       ...set.rows.map((row: IRow): number => row.state),
       ...stance
-        .map((body: AutoMovieEngineXpbdBody): number =>
-          tree.states.findIndex(
-            (state: AutoMovieEngineXpbdArticulation.IState): boolean =>
-              state.body === body,
-          ),
+        .map(
+          (body: AutoMovieEngineXpbdBody): number =>
+            tree.places[body.handle] ?? -1,
         )
         .filter((state: number): boolean => state >= 0),
     ];
-    for (const start of starts) {
-      let state: number = start;
-      let edge: number = into(state);
-      while (edge >= 0 && !edges.includes(edge)) {
-        edges.push(edge);
-        state = tree.edges[edge]!.parent;
-        edge = into(state);
-      }
-    }
-    return [...edges]
-      .sort((a: number, b: number): number => a - b)
-      .flatMap((edge: number): IActuator[] =>
-        tree.edges[edge]!.axes.flatMap(
+    // The joint into a body stands one place before it.
+    const carried: boolean[] = tree.edges.map((): boolean => false);
+    for (const start of starts)
+      for (
+        let edge: number = start - 1;
+        edge >= 0 && carried[edge] !== true;
+        edge = tree.edges[edge]!.parent - 1
+      )
+        carried[edge] = true;
+    return tree.edges.flatMap(
+      ({ axes }: AutoMovieEngineXpbdArticulation.IEdge, edge: number): IActuator[] =>
+        carried[edge] !== true ? [] : axes.flatMap(
           (
             axis: AutoMovieEngineXpbdArticulation.IAxis,
             index: number,

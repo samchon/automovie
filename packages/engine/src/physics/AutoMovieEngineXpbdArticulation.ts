@@ -51,8 +51,14 @@ export namespace AutoMovieEngineXpbdArticulation {
     /** The tree's bodies, the root first. */
     states: IState[];
 
-    /** The tree's joints, each after its parent's. */
+    /**
+     * The tree's joints, each after its parent's: the joint at a place carries
+     * the body at the next one.
+     */
     edges: IEdge[];
+
+    /** Each body's place in `states`, by its handle. */
+    places: (number | undefined)[];
   }
 
   /** One body of a tree. */

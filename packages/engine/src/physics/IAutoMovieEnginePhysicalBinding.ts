@@ -57,6 +57,12 @@ export interface IAutoMovieEnginePhysicalBinding {
    */
   surfaces: IAutoMovieSolvePhysicalCompliantContacts.ISurface[];
 
+  /**
+   * The index of the scene body that owns each collider, by the collider's
+   * handle; -1 for the floor.
+   */
+  owners: number[];
+
   /** Each body's persistent motor forces were already cleared on withdrawal. */
   released: boolean[];
 

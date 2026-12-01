@@ -62,36 +62,27 @@ export function posedHingeSwing(
     prepared.upper.worldPosition,
     AutoMovieEngineQuaternion.rotateVector(above, prepared.lowerOffset),
   );
-  let prefix: IAutoMovieQuaternion | undefined;
-  let composeLower:
-    | (( joint: Pick<IAutoMovieJointPose, AutoMovieClinicalAxis>, ) => IAutoMovieQuaternion)
-    | undefined;
-
-  /*
-   * Admit the lower basis at its first original end reading, not before it.
-   */
-  function lowerRotation(flexion: number): IAutoMovieQuaternion {
-    const joint: IAutoMovieJointPose = { ...lowerJoint, flexion };
-    composeLower ??=
-      AutoMovieEngineKinematicsJointRotation.prepareJointToQuaternionOnBasis(
-        AutoMovieEngineKinematics.normalizeJointAxes(
-          axes,
-          "jointToQuaternion axes",
-        ),
-        props.restFrames?.[props.chain.lower],
-      );
-    return composeLower(joint);
-  }
+  const prefix: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+    above,
+    prepared.lowerRotation,
+  );
+  const composeLower: (
+    joint: Pick<IAutoMovieJointPose, AutoMovieClinicalAxis>,
+  ) => IAutoMovieQuaternion =
+    AutoMovieEngineKinematicsJointRotation.prepareJointToQuaternionOnBasis(
+      AutoMovieEngineKinematics.normalizeJointAxes(
+        axes,
+        "jointToQuaternion axes",
+      ),
+      props.restFrames?.[props.chain.lower],
+    );
   function end(flexion: number): IAutoMovieVector3 {
     return AutoMovieEngineVector3.add(
       mid,
       AutoMovieEngineQuaternion.rotateVector(
         AutoMovieEngineQuaternion.multiply(
-          (prefix ??= AutoMovieEngineQuaternion.multiply(
-            above,
-            prepared.lowerRotation,
-          )),
-          lowerRotation(flexion),
+          prefix,
+          composeLower({ ...lowerJoint, flexion }),
         ),
         prepared.effectorOffset,
       ),

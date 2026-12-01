@@ -90,7 +90,8 @@ export function physicalShapePenetration(
   // Jolt's EPAConvexHullBuilder keeps reusable horizon and triangle storage.
   // Alternate the face lists while keeping this solver's existing order.
   let next: IFace[] = [];
-  let horizon: Uint16Array | undefined;
+  // Three edges per face can be pending until opposite edges cancel.
+  const horizon: Uint16Array = new Uint16Array(6 * MAXIMUM_FACES);
   let nearest: IFace | null = null;
   while (faces.length > 0) {
     nearest = faces[0]!;
@@ -106,8 +107,7 @@ export function physicalShapePenetration(
     )
       break;
     const index: number = vertices.push(v) - 1;
-    // Three edges per face can be pending until opposite edges cancel.
-    horizon ??= new Uint16Array(6 * MAXIMUM_FACES);
+
     let edgeCount: number = 0;
     let faceCount: number = 0;
     for (const f of faces) {
