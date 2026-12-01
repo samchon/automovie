@@ -1,6 +1,9 @@
 import {
+  AutoMovieEngineKinematics,
   AutoMovieEngineMotionFrame,
+  AutoMovieEnginePhysics,
   AutoMovieEngineQuaternion,
+  AutoMovieEngineRomTolerance,
   AutoMovieEngineSweepRotation,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
@@ -26,6 +29,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieMotionHumanAuditSkin } from "../audit/internal/AutoMovieMotionHumanAuditSkin";
+import { readHumanBone } from "../body/internal/readHumanBone";
 import { AutoMovieMotionHumanTarget } from "../compose/internal/AutoMovieMotionHumanTarget";
 import { stand } from "../compose/locomotion/stand";
 import { HumanTrunk } from "../everyday/internal/HumanTrunk";
@@ -41,9 +46,9 @@ import { humanFrameScope } from "./internal/humanFrameScope";
 /**
  * Reads the frames an action is directed at, by what carries them, at a second
  * of the action: the world, an entity's root, a site or a rig link of any
- * entity, an offset from another frame, another frame's reflection in a
- * mirror, a default place in the performer's proportions, the surface under a
- * point, a prop a hand holds, or a point of a prop a body wears.
+ * entity, an offset from another frame, another frame's reflection in a mirror,
+ * a default place in the performer's proportions, the surface under a point, a
+ * prop a hand holds, or a point of a prop a body wears.
  *
  * A frame target is a reference, so a frame read at a later second has moved
  * with what it names. The acting performer's own body is read on its posture so
@@ -62,8 +67,8 @@ import { humanFrameScope } from "./internal/humanFrameScope";
  * frame directly only to derive a value from it, such as a distance or a
  * height.
  *
- * The example reads where a mug's handle is half a second into the action,
- * and a point 10 cm above it.
+ * The example reads where a mug's handle is half a second into the action, and
+ * a point 10 cm above it.
  *
  * @example
  *   const handle = AutoMovieMotionHumanFrame.at(context, {
@@ -87,15 +92,15 @@ export namespace AutoMovieMotionHumanFrame {
   /**
    * A frame target's world frame at a second of the action.
    *
-   * Use it wherever a command aims at, lands on or holds to something: a
-   * goal's target, a warp's landing, a look's point. For the frame's motion
-   * as well (a give riding a moving body, a release's velocity), use
-   * `sample`; for a goal held in another moving frame, `relative`. The
-   * second is seconds since the action's start; `delay` reads another
-   * performer that many seconds earlier (a reaction time), the acting
-   * performer never. Skill and seed change nothing here. The frames follow
-   * the engine's rigid-transform composition (`AutoMovieEngineMotionFrame`);
-   * a reflection is the Householder reflection made proper.
+   * Use it wherever a command aims at, lands on or holds to something: a goal's
+   * target, a warp's landing, a look's point. For the frame's motion as well (a
+   * give riding a moving body, a release's velocity), use `sample`; for a goal
+   * held in another moving frame, `relative`. The second is seconds since the
+   * action's start; `delay` reads another performer that many seconds earlier
+   * (a reaction time), the acting performer never. Skill and seed change
+   * nothing here. The frames follow the engine's rigid-transform composition
+   * (`AutoMovieEngineMotionFrame`); a reflection is the Householder reflection
+   * made proper.
    *
    * @param context The action's context.
    * @param props The target, the second, the reader of the posture so far and
@@ -103,10 +108,10 @@ export namespace AutoMovieMotionHumanFrame {
    * @returns The frame, world metres.
    * @throws {AutoMovieMotionHumanRefusal} `affordance` (axis `target.prop`) for
    *   a held prop no hand of the performer holds at its entry, `parameter`
-   *   (axis `target.side`) for a place on the body (`carry`, `hang`,
-   *   `clasp`, `behindHead`, `chinOnFists`, `aboveKnee`) with no side and
-   *   (axis `target.limb`) for a leg at any of them but `hang`, `participant`
-   *   (axis `target.prop`) for a worn prop nobody wears at the second, and
+   *   (axis `target.side`) for a place on the body (`carry`, `hang`, `clasp`,
+   *   `behindHead`, `chinOnFists`, `aboveKnee`) with no side and (axis
+   *   `target.limb`) for a leg at any of them but `hang`, `participant` (axis
+   *   `target.prop`) for a worn prop nobody wears at the second, and
    *   `affordance` (axis `target.site`) for a worn prop's site it lacks.
    * @throws {Error} When the target names an entity, a link or a site the
    *   performance does not have.
@@ -131,10 +136,10 @@ export namespace AutoMovieMotionHumanFrame {
    * The derivatives are the carrier's own closed form for the acting
    * performer's root over a carrier that states one, and central differences of
    * the frame at the engine's plan step otherwise
-   * (`AutoMovieEngineMotionFrame.sample`), whose error is second order in
-   * that step. Use it for a command that moves with its frame (a give, a warp
-   * to a moving target, a ride's lean, a grip released at speed); for the
-   * frame alone, `at` is cheaper. Skill and seed change nothing here.
+   * (`AutoMovieEngineMotionFrame.sample`), whose error is second order in that
+   * step. Use it for a command that moves with its frame (a give, a warp to a
+   * moving target, a ride's lean, a grip released at speed); for the frame
+   * alone, `at` is cheaper. Skill and seed change nothing here.
    *
    * @param context The action's context.
    * @param props The target, the second, the reader of the posture so far and
@@ -150,7 +155,12 @@ export namespace AutoMovieMotionHumanFrame {
   ): IAutoMovieMotionFrameSample {
     return AutoMovieEngineMotionFrame.sample(
       scoped(context, props.before, props.delay),
-      entity(context, props.target, context.start + props.seconds, props.before),
+      entity(
+        context,
+        props.target,
+        context.start + props.seconds,
+        props.before,
+      ),
       context.start + props.seconds,
     );
   }
@@ -162,8 +172,8 @@ export namespace AutoMovieMotionHumanFrame {
    *
    * Use it to state a goal in another frame; for a moving frame's rate, use
    * `sample`, and for a fixed offset from a frame, an `offset` target read by
-   * `at`. Both targets are read at the same second on the same posture so
-   * far. Skill and seed change nothing here.
+   * `at`. Both targets are read at the same second on the same posture so far.
+   * Skill and seed change nothing here.
    *
    * @param context The action's context.
    * @param props The target, the frame it is expressed in, the second and the
@@ -204,29 +214,28 @@ export namespace AutoMovieMotionHumanFrame {
    * Where a ray first meets a body's skin at a second of the action, as a
    * frame: its origin the hit point, its +Y the skin's outward normal there,
    * its +Z the ray's direction made square to that normal (the way a hand
-   * arriving along the ray would lie), and +X completing a right-handed
-   * frame.
+   * arriving along the ray would lie), and +X completing a right-handed frame.
    *
-   * Use it to lay a hand, a cheek or a held thing on a body's surface where
-   * no named region sits: a palm resting on the trunk beside the navel, a
-   * hand flat on a partner's back. For a named region, use a `site` target;
-   * for a point along a limb, a `segment` target. The ray reads the acting
-   * performer's own posture so far, or another performer as `at` reads them
-   * (a reaction `delay` earlier; a modifier sees their stages before its
-   * own). `links` limits it to those links' colliders, so a hand reaching
-   * the trunk does not stop on an arm in the way. The colliders are the
-   * body's own profile shapes, met by sphere tracing on their signed
-   * distance (`HumanColliders.cast`), to a hundredth of a millimetre. Skill
-   * and seed change nothing here.
+   * Use it to lay a hand, a cheek or a held thing on a body's surface where no
+   * named region sits: a palm resting on the trunk beside the navel, a hand
+   * flat on a partner's back. For a named region, use a `site` target; for a
+   * point along a limb, a `segment` target. The ray reads the acting
+   * performer's own posture so far, or another performer as `at` reads them (a
+   * reaction `delay` earlier; a modifier sees their stages before its own).
+   * `links` limits it to those links' colliders, so a hand reaching the trunk
+   * does not stop on an arm in the way. The colliders are the body's own
+   * profile shapes, met by sphere tracing on their signed distance
+   * (`HumanColliders.cast`), to a hundredth of a millimetre. Skill and seed
+   * change nothing here.
    *
    * @param context The action's context.
    * @param props The performer, the ray, its length (`distance`, 1 m when
    *   absent), the links, the second, the posture so far and the delay.
    * @returns The frame, world metres.
-   * @throws {AutoMovieMotionHumanRefusal} `parameter` (axis `direction`) for
-   *   a zero direction or (axis `distance`) a length that is not positive,
-   *   and `reach` (axis `direction`) when the ray passes the body within its
-   *   length (fix: aim the ray at the body from outside it, or lengthen it).
+   * @throws {AutoMovieMotionHumanRefusal} `parameter` (axis `direction`) for a
+   *   zero direction or (axis `distance`) a length that is not positive, and
+   *   `reach` (axis `direction`) when the ray passes the body within its length
+   *   (fix: aim the ray at the body from outside it, or lengthen it).
    * @throws {Error} When the entity is no performer of the action.
    */
   export function hit(
@@ -266,7 +275,10 @@ export namespace AutoMovieMotionHumanFrame {
       square(props.direction, y),
       square({ x: 0, y: 0, z: 1 }, y),
       square({ x: 1, y: 0, z: 0 }, y),
-    ].find((v: IAutoMovieVector3): boolean => AutoMovieEngineVector3.length(v) > 1e-9)!;
+    ].find(
+      (v: IAutoMovieVector3): boolean =>
+        AutoMovieEngineVector3.length(v) > 1e-9,
+    )!;
     return framed(found.point, y, AutoMovieEngineVector3.normalize(across));
   }
 
@@ -278,9 +290,9 @@ export namespace AutoMovieMotionHumanFrame {
    * root, and a world point a world frame there: in world axes, or yawed to the
    * performer's entry heading with `facing` `entry`.
    *
-   * Use it only to carry a screenplay's target (`IAutoMovieMotionTarget`)
-   * into the commands; a law writing its own target names the frame target
-   * directly. Skill and seed change nothing here.
+   * Use it only to carry a screenplay's target (`IAutoMovieMotionTarget`) into
+   * the commands; a law writing its own target names the frame target directly.
+   * Skill and seed change nothing here.
    *
    * @param context The action's context, whose entry heading `entry` reads.
    * @param props The legacy target and the facing.
@@ -674,8 +686,9 @@ function limbPlace(
   // from the hand's inner side, lies beside the thigh's outer surface (the
   // hip joint's half width plus the thigh's radius), reached from the
   // shoulder's half width over the arm's length; shoulders wider than that
-  // hang it plumb. A carrying arm's forearm is ahead of the thigh and needs
-  // none.
+  // hang it plumb. A carrying arm is abducted by the least that keeps its
+  // forearm clear of the trunk (`carryAbduction`): hung plumb, its bent
+  // forearm runs through the waist.
   const m: IAutoMovieMotionHumanActionContext["body"]["measure"] =
     context.body.measure;
   const out: number =
@@ -687,7 +700,9 @@ function limbPlace(
       ? (Math.asin(Math.min(1, Math.max(0, out) / (m.upperArm + m.forearm))) *
           180) /
         Math.PI
-      : 0;
+      : limb === "arm"
+        ? carryAbduction(context.body, side, flexion)
+        : 0;
   const joints: IAutoMovieMotionHumanPosture["joints"] =
     limb === "arm"
       ? {
@@ -712,6 +727,93 @@ function limbPlace(
 }
 
 /*
+ * The least shoulder abduction that keeps a carrying arm's forearm clear of
+ * the trunk, degrees: the arm hung with its elbow flexed by the carry's angle
+ * on the body's quiet stance (`stand`), its forearm's colliders at least the
+ * skin the tangle audit allows (`AutoMovieMotionHumanAuditSkin.BUILT`) from
+ * every collider of the trunk, so a carry place never leaves the forearm in
+ * the waist. Found once per body, side and angle by bisection between none
+ * and the shoulder's range, until the bracket is no wider than the
+ * resolution to which a solver resolves a joint's angle
+ * (`AutoMovieEngineRomTolerance`), as the stand owner finds the relaxed arm's
+ * abduction (`standRelaxed.solve`); a forearm that clears at none keeps none.
+ * Parameter body: The body.
+ * Parameter side: The arm.
+ * Parameter flexion: The carry's elbow flexion, degrees.
+ * Returns: Degrees.
+ */
+function carryAbduction(
+  body: IAutoMovieMotionHumanBody,
+  side: AutoMovieHumanSide,
+  flexion: number,
+): number {
+  let solved: Map<string, number> | undefined = CARRYING.get(body);
+  if (solved === undefined) CARRYING.set(body, (solved = new Map()));
+  const key: string = `${side}:${flexion}`;
+  const known: number | undefined = solved.get(key);
+  if (known !== undefined) return known;
+  const posture: IAutoMovieMotionHumanPosture = stand.posture(
+    body,
+    { x: 0, y: 0, z: 0 },
+    0,
+  );
+  const limbs: IAutoMovieMotionHumanPosture.LimbGoals = { ...posture.limbs };
+  delete limbs[`${side}Arm`];
+  const forearm: AutoMovieHumanoidBone = `${side}LowerArm`;
+  // Whether the forearm sinks within the skin of the trunk at an abduction.
+  function sinks(abduction: number): boolean {
+    const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
+      body,
+      resolveHumanPosture(body, {
+        ...posture,
+        limbs,
+        joints: {
+          ...posture.joints,
+          [`${side}UpperArm`]: [0, abduction, 0],
+          [forearm]: [flexion, 0, 0],
+          [`${side}Hand`]: [0, 0, 0],
+        },
+      }),
+    );
+    const placed: IAutoMovieMotionHumanColliders.IPlaced[] =
+      HumanColliders.placed(body, bones);
+    for (const arm of placed)
+      if (arm.bone === forearm)
+        for (const trunk of placed)
+          if (TRUNK.has(trunk.bone))
+            for (const a of arm.shapes)
+              for (const b of trunk.shapes)
+                if (
+                  AutoMovieEnginePhysics.physicalShapePairDistance(
+                    arm.pose,
+                    a,
+                    trunk.pose,
+                    b,
+                  ) < AutoMovieMotionHumanAuditSkin.BUILT
+                )
+                  return true;
+    return false;
+  }
+  const range: number =
+    AutoMovieEngineKinematics.getConstraint(
+      `${side}UpperArm`,
+      readHumanBone(body, `${side}UpperArm`)?.constraint ?? null,
+    )?.abduction?.max ?? 90;
+  let lo: number = 0;
+  let hi: number = 0;
+  if (sinks(0)) {
+    hi = range;
+    while (hi - lo > AutoMovieEngineRomTolerance) {
+      const mid: number = (lo + hi) / 2;
+      if (sinks(mid)) lo = mid;
+      else hi = mid;
+    }
+  }
+  solved.set(key, hi);
+  return hi;
+}
+
+/*
  * A flat clasp before the body on the posture so far, the right hand over the
  * left: the left hand's dorsum, halfway down from the sternum to the waist and
  * the forearm and half a hand ahead of the sternum less half the chest's depth
@@ -726,11 +828,12 @@ function clasp(
   film: number,
 ): IAutoMovieRigidTransform {
   const m = context.body.measure;
-  const sternum: IAutoMovieRigidTransform = AutoMovieEngineMotionFrame.transform(
-    humanFrameScope(context, () => posture),
-    { type: "site", site: "sternum" },
-    film,
-  );
+  const sternum: IAutoMovieRigidTransform =
+    AutoMovieEngineMotionFrame.transform(
+      humanFrameScope(context, () => posture),
+      { type: "site", site: "sternum" },
+      film,
+    );
   const outward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
     sternum.rotation,
     { x: 0, y: 1, z: 0 },
@@ -824,7 +927,9 @@ function behindHead(
     links: ["head"],
   });
   if (found === undefined)
-    throw new Error("The body's head has no colliders behind it to lay a palm on");
+    throw new Error(
+      "The body's head has no colliders behind it to lay a palm on",
+    );
   const y: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(found.normal);
   return framed(found.point, y, behindHeadFingers(head.rotation, y, side));
 }
@@ -850,7 +955,10 @@ function behindHeadRay(
   turn: number,
 ): IBehindHeadRay {
   const lateral: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-    square(AutoMovieEngineVector3.scale(across, side === "left" ? 1 : -1), outward),
+    square(
+      AutoMovieEngineVector3.scale(across, side === "left" ? 1 : -1),
+      outward,
+    ),
   );
   const away: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
     AutoMovieEngineVector3.scale(outward, Math.cos(turn)),
@@ -934,8 +1042,10 @@ function behindHeadTurn(
       { x: 0, y: 0, z: 0 },
       0,
     );
-    const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
-      poseBones(body, resolveHumanPosture(body, posture));
+    const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
+      body,
+      resolveHumanPosture(body, posture),
+    );
     const region: ReturnType<typeof HumanTrunk.region> = HumanTrunk.region(
       body,
       posture,
@@ -1144,6 +1254,26 @@ function framed(
  * any head.
  */
 const OUTSIDE: number = 0.5;
+
+/*
+ * Each body's carrying arms' abductions, by side and elbow flexion.
+ */
+const CARRYING: WeakMap<
+  IAutoMovieMotionHumanBody,
+  Map<string, number>
+> = new WeakMap();
+
+/*
+ * The trunk's bones, which a carrying forearm keeps clear of.
+ */
+const TRUNK: ReadonlySet<AutoMovieHumanoidBone> =
+  new Set<AutoMovieHumanoidBone>([
+    "hips",
+    "spine",
+    "chest",
+    "upperChest",
+    "neck",
+  ]);
 
 /*
  * How far up a palm behind the head points its fingers, against one unit

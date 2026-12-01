@@ -186,10 +186,11 @@ export namespace IAutoMovieMotionFrameTarget {
      * action, or a place on the performer's own body, read on its posture so
      * far at the second, so it rides the body (a clasp held through a walk).
      *
-     * - `carry`: the grip socket of a hand whose upper arm hangs at the side
-     *   with the elbow flexed by the defaults key `carry.elbow`, the forearm
-     *   ahead. A held prop is carried there by naming its handle site as the
-     *   effector.
+     * - `carry`: the grip socket of a hand whose upper arm hangs at the side,
+     *   abducted just enough that the forearm clears the trunk by the skin the
+     *   tangle audit allows, with the elbow flexed by the defaults key
+     *   `carry.elbow`, the forearm ahead. A held prop is carried there by naming
+     *   its handle site as the effector.
      * - `hang`: the grip socket of an arm hanging straight from its shoulder
      *   (a loaded arm), abducted just enough that the closed hand (half the
      *   hand's breadth deep) clears the thigh's outer surface, or, for a leg, the sole socket of a foot hanging below
