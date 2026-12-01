@@ -1,6 +1,6 @@
 # Real-time evaluation
 
-A primitive takes the [pose-by-time form](../laws/law-design.md#pose-by-time) and meets its real-time budget by computing only at keys and sampling prepared data between them.
+A primitive meets the [pose-by-time contract](../laws/law-design.md#pose-by-time). It meets its real-time budget by computing only at keys and sampling prepared data between them.
 
 ## Tolerances
 
@@ -12,9 +12,9 @@ Run solvers, collision searches and fits only at keys, or not at all. Use a clos
 
 Fit each candidate's key poses before planning any path between them. Drop a candidate whose key pose fails, and refuse in preparation when no candidate remains.
 
-Run a physical solve only in preparation. Limit it and any diagnostic to the interval and degrees of freedom that need it. Simulate only a response that kinematic motion cannot show.
+Run a physical solve or a diagnostic during preparation or sampling only over the interval and degrees of freedom that need it. Solve during sampling only what depends on a live input other than the time. Simulate only a response that kinematic motion cannot show.
 
-Preparation returns exact event states and any curve or solver trajectory needed between events.
+The prepared data holds exact event states and any curve or solver trajectory needed between events.
 
 ## Curves between keys
 
@@ -56,4 +56,4 @@ Find the segment by binary search over the key times, and evaluate its prepared 
 
 At each sample, place a limb that has a goal by closed-form IK on the goal's live frame. Take its swivel and twist from their curves, so a held contact stays exact while the body moves.
 
-The evaluator of a sample's pose passes it to every consumer of that sample.
+Evaluate a sample's pose once and pass it to every consumer of that sample.

@@ -1,6 +1,6 @@
 # Modules
 
-Give each module explicit inputs and outputs.
+Give each module explicit inputs and outputs, and any state outside motion an explicit owner.
 
 Pass the installed packages finite, in-range values, as their JSDoc states. They trust their declared types and refuse no `NaN` or out-of-range number.
 

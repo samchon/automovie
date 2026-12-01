@@ -16,6 +16,6 @@ Does the operation do only the work its result needs, with clear ownership and b
 
 Explain the division of work and the dominant cost across calls. Justify full traversals and rebuilding. Base speed claims on comparable measurements.
 
-The owner prepares common inputs once, in a call of their own. Every preparing or reading call passes its result on only as an argument or return value, and writes no hidden state.
+The owner prepares common inputs once, in a call that returns before the first read. Each read uses its inputs and that call's result. Neither call writes hidden state, such as a cache.
 
-When the operation keeps input data, handles or tasks, give the bound and identify what acquires and releases them through completion, failure, cancellation or transfer.
+When the operation keeps data, handles or tasks, give the bound and identify what acquires and releases them through completion, failure, cancellation or transfer.

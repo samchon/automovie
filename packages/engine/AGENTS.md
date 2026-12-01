@@ -4,7 +4,7 @@
 
 ## Code
 
-Parameterize a motion kernel by entity links, effectors and other typed data, never by an action. Divide it into stages, with only live inputs in the last. Check [the motion exports](src/motion/index.ts) before porting a kernel, and extend the existing algorithm owner. Port each kernel from a paper or open source, and invent none. [Pose by time](../../.agents/skills/motion/laws/law-design.md#pose-by-time) · [Algorithms](../../.agents/skills/development/convention.md#algorithms)
+Parameterize a motion kernel by entity links, effectors and other typed data, never by an action. Divide every function that computes motion into stages, with only live inputs in the last. Check [the motion exports](src/motion/index.ts) before porting a kernel, and extend the existing algorithm owner. Port each kernel from a paper or open source, and invent none. [Pose by time](../../.agents/skills/motion/laws/law-design.md#pose-by-time) · [Algorithms](../../.agents/skills/development/convention.md#algorithms)
 
 Put a public operation in `src/<topic>/AutoMovieEngine<Name>.ts`, its private code under that topic's `internal/`, and its export in the topic barrel. [Public SDK](../../.agents/skills/development/convention.md#public-sdk) · [Evidence](../../.agents/skills/contracts/SKILL.md)
 

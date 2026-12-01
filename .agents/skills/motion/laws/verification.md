@@ -35,7 +35,7 @@ Take every bound from the requirement or its study, never widening one until a c
 
 Cover statures, proportions, partners and props with independent expectations and relations such as symmetry or body scaling. Check branch boundaries, cuts within declared windows and moving tracked targets.
 
-In tests, verify evaluation by its structure rather than a timed workload: each stage runs once, `timeFn(t)` is pure, and no sample recomputes prepared work. Give each stage fixed inputs whose getters count reads, and assert that sampling reads none. Compare sequential, repeated and out-of-order samples at the same times, also interleaved between readers of one preparation.
+In tests, verify evaluation by its structure rather than a timed workload: each preparation runs once, `timeFn(t)` is pure, and no sample recomputes prepared work. Give each preparing stage fixed inputs whose getters count reads, and assert that sampling reads none. Compare sequential, repeated and out-of-order samples at the same times, also interleaved between readers of one preparation.
 
 ## Changes that move a plan
 

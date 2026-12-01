@@ -1,6 +1,6 @@
 # Contacts and supports
 
-A contact can be a touch event or a constraint held over a window.
+A contact can be a touch event or a constraint held over a window. The bounds of motion verification set how far it may slip or sink.
 
 ## Windows and support frames
 

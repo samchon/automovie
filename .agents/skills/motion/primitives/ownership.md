@@ -11,7 +11,7 @@ Put each solver, search, fit and optimization in one of these owners. [Package b
 
 ## Missing capabilities
 
-When a template needs a capability the primitives lack, land it first at its owner under [public SDK](../../development/convention.md#public-sdk), interface first. Divide that interface under [pose by time](../laws/law-design.md#pose-by-time). Give it tests and its stated cost per preparation and per sample.
+When a template needs a capability the primitives lack, land it first at its owner under [public SDK](../../development/convention.md#public-sdk), interface first. Give it tests and its stated cost per preparation and per sample. Divide its interface under [pose by time](../laws/law-design.md#pose-by-time).
 
 Document it under [comments](../../development/convention.md#comments). Check from the installed entry points that the SDK runs motions, composes them and authors new ones through the public API alone.
 

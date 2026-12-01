@@ -20,6 +20,6 @@ Give each part or group one generating definition, including its dimensions, fra
 
 Map logical parts to source controls, generating subdomains and charts without duplicating geometry. Use one binding and material coordinate field across sewn boundaries. Touching parts may keep separate sheets.
 
-Propagate edits through dependencies. Regenerate affected bindings on shape or chart edits, and inverse binds on joint or rest-frame edits. Keep unaffected bone identities on repartition.
+Propagate each edit to everything that depends on it and to nothing else. Regenerate affected bindings on shape or chart edits, and inverse binds on joint or rest-frame edits. Keep unaffected bone identities on repartition.
 
 Explain non-obvious calculation premises in comments under the project's development and [writing](../prompting/documentation.md) rules.
