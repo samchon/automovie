@@ -30,7 +30,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanPinch } from "../../posture/internal/HumanPinch";
+import { solveHumanPinch } from "../../posture/internal/solveHumanPinch";
 import { HumanArmTrajectoryTerms } from "../../posture/internal/HumanArmTrajectoryTerms";
 import { HumanColliderPlacement } from "../../posture/internal/HumanColliderPlacement";
 import { HUMAN_DIGIT_COUPLING } from "../../posture/internal/HUMAN_DIGIT_COUPLING";
@@ -65,7 +65,7 @@ import { alignHumanHandSurface } from "../../posture/internal/alignHumanHandSurf
  *
  * The pinch is pad to pad (Napier 1956, J. Bone Joint Surg. 38-B:902, the
  * precision grip; Cutkosky 1989, IEEE Trans. Robot. Autom. 5:269): each pad is
- * fitted onto its face across the pinch's axis (`HumanPinch.pinch`),
+ * fitted onto its face across the pinch's axis (`solveHumanPinch`),
  * and the box is then placed on the distal capsules as they were reached: its
  * faces on the two planes tangent to both capsules, whose normal is the one
  * direction square to both capsule axes, centred between the capsules, then
@@ -530,7 +530,7 @@ function opposedPads(
 ): IPinch | undefined {
   const width: number = 2 * selected.halfExtents.x;
   const seed: IAutoMovieMotionHumanHand.IPinched =
-    HumanPinch.pinch(body, {
+    solveHumanPinch(body, {
       side,
       item: { type: "width", width },
     });
