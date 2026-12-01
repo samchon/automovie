@@ -2,7 +2,6 @@ import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetyp
 import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import type { AutoMovieArchetypeCart } from "../AutoMovieArchetypeCart";
 import { CART_BANDS } from "../constants/CART_BANDS";
-import { createCartParts } from "./createCartParts";
 
 /*
  * The recipe values AutoMovieArchetypeCart publishes. Its builders read them here, so
@@ -42,15 +41,6 @@ export namespace CartRecipe {
     wagon: { rests: "steel", ground: "stone" },
     carriage: {},
   };
-
-  /* The moved constant {@link createCartParts.LIMBER}. */
-  export const LIMBER: typeof createCartParts.LIMBER = createCartParts.LIMBER;
-
-  /* The moved constant {@link createCartParts.WAGON}. */
-  export const WAGON: typeof createCartParts.WAGON = createCartParts.WAGON;
-
-  /* The moved constant {@link createCartParts.CARRIAGE}. */
-  export const CARRIAGE: typeof createCartParts.CARRIAGE = createCartParts.CARRIAGE;
 
   /* Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<

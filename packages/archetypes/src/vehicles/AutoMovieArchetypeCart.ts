@@ -22,7 +22,9 @@ import { CartFit } from "./internal/CartFit";
 import { CartRecipe } from "./internal/CartRecipe";
 import { cartTowed } from "./internal/cartTowed";
 import type { ICartRest } from "./internal/ICartRest";
-import { createCartParts } from "./internal/createCartParts";
+import type { ICartCarriage } from "./internal/ICartCarriage";
+import type { ICartLimber } from "./internal/ICartLimber";
+import type { ICartWagon } from "./internal/ICartWagon";
 import { towingAxle } from "../core/internal/towingAxle";
 import { EquineHarness } from "../animals/equine/EquineHarness";
 import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
@@ -312,14 +314,35 @@ export namespace AutoMovieArchetypeCart {
    * A limber's frame, measured and derived from The Ordnance Manual (1861), pp.
    * 74 and 77.
    */
-  export const LIMBER: typeof createCartParts.LIMBER = CartRecipe.LIMBER;
+  export const LIMBER: Readonly<ICartLimber> = {
+    rear: (28.5 - 11.88) * AutoMovieArchetypeUnits.INCH,
+    chest: {
+      length: 40 * AutoMovieArchetypeUnits.INCH,
+      width: 18 * AutoMovieArchetypeUnits.INCH,
+      depth: 14.75 * AutoMovieArchetypeUnits.INCH,
+    },
+    board: 0.025,
+    pintle: 28.5 * AutoMovieArchetypeUnits.INCH,
+  };
   /**
    * A wagon's places beyond its dimension bands, from the Army's specification
    * where it gives them.
    */
-  export const WAGON: typeof createCartParts.WAGON = CartRecipe.WAGON;
+  export const WAGON: Readonly<ICartWagon> = {
+    drop: 24 * AutoMovieArchetypeUnits.INCH,
+    bed: 0.15,
+    lock: 35,
+  };
   /** A carriage's places that no museum record gives, each an estimate. */
-  export const CARRIAGE: typeof createCartParts.CARRIAGE = CartRecipe.CARRIAGE;
+  export const CARRIAGE: Readonly<ICartCarriage> = {
+    hubs: 0.25,
+    floor: 0.55,
+    seat: 0.4,
+    box: 1.6,
+    door: { width: 0.6, height: 1.2, swing: 90 },
+    pole: 2.8,
+    lock: 40,
+  };
 
   /**
    * The affordance ids; a kind lacks the ids of the parts it does not have:
