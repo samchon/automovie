@@ -311,7 +311,7 @@ export namespace AutoMovieHumanF1NativeBuild {
     function trunkFeature(net: IAutoMovieLoftRelief): AutoMovieVector2Tuple {
       if (headNets.includes(net.name))
         return ratio(fields.wall.headSkin, zero.wall.headSkin);
-      if (net.name.startsWith("trunk.crotch") || net.name === "trunk.low")
+      if (net.name.startsWith("trunk.crotch") || net.name === "trunk.fork" || net.name === "trunk.low")
         return ratio(fields.wall.hipSkin, zero.wall.hipSkin);
       if (net.name === "trunk.collar")
         return ratio(fields.wall.neckSkin, zero.wall.neckSkin);

@@ -40,4 +40,4 @@ A toe's sections are carried by the foot's breadth and length as its first joint
 
 f1 realizes with no diagnostics at the neutral and at the reference pose, and no edge of a hand or a foot folds by 60 degrees or more. Read the folds on the bound skin as well as on the built one: the thumb's bind turned the first web inside out on a hand that was built without a fold.
 
-The crotch is a split. HM08 draws the same arrangement: the pubis runs on between the thighs to the gluteal cleft as a strip, and each leg's ring leaves the trunk's lower edge and one side of that strip. The split's seam is the strip's middle line. A pale facet about 4 mm long beside the front fork shows only from below.
+The crotch is a split. HM08 draws the same arrangement: the pubis runs on between the thighs to the gluteal cleft as a strip, and each leg's ring leaves the trunk's lower edge and one side of that strip. The split's seam is the strip's middle line. Its front fork stands on the reference's midline (`trunk.fork`). Fourteen millimetres farther forward, the two bands left it in a pale facet each.

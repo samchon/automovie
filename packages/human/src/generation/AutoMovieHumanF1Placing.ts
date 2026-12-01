@@ -622,6 +622,8 @@ export namespace AutoMovieHumanF1Placing {
     "trunk.up": { frame: "pelvis", local: [1, 0, 0] },
     "trunk.low.axis": { frame: "pelvis", local: [1, 0, 0] },
     "trunk.low.turn": { frame: "pelvis", local: [0, 0, 1] },
+    "trunk.fork.axis": { frame: "pelvis", local: [1, 0, 0] },
+    "trunk.fork.turn": { frame: "pelvis", local: [0, 0, 1] },
     "trunk.crotch.axis": { frame: "pelvis", local: [-0.4085, 0, -0.9128] },
     "trunk.crotch.turn": { frame: "pelvis", local: [0.9128, 0, -0.4085] },
     "trunk.crotch.twin.axis": { frame: "pelvis", local: [-0.4085, 0, 0.9128] },
@@ -770,6 +772,10 @@ export namespace AutoMovieHumanF1Placing {
     "auricle.radius.turn": {
       frame: "ear",
       local: [-0.1402802148254791, -0.988725234944697, 0.05238197315938678],
+    },
+    "auricle.pole.axis": {
+      frame: "ear",
+      local: [0.09408687512067143, 0.03935402691973933, 0.9947858666543405],
     },
     "auricle.height.axis": {
       frame: "ear",

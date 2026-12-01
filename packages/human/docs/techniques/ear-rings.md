@@ -14,7 +14,7 @@ Under the lobule's front end the pocket behind it is as deep as the ear and clos
 
 ## Lofting them
 
-A station is a ring, not a depth. The course is a short straight line along the axis, and two relief nets carry the rest: one along the radius and one along the axis. The rings' own conics need only follow the outline. Keep their shoulders near a circle's. A shoulder fitted to zero is a corner, and the net over it cannot hide it.
+A station is a ring, not a depth. The course is a short straight line along the axis, and relief nets carry the rest: one along the radius, one along the axis and a finer one along the axis beside the pole. The rings' own conics need only follow the outline. Keep their shoulders near a circle's. A shoulder fitted to zero is a corner, and the net over it cannot hide it.
 
 A net vanishes at the pole. Keep the course short, 12 mm here, so the axial net has little to lose there, and give the last rings to the last 2 mm of the radius.
 
@@ -22,4 +22,4 @@ Read the first ring's heights on the head's own loft instead of the reference. T
 
 ## State
 
-The two nets stand 0.02 mm from the cut curves on average. No edge of the auricle or its band folds by more than 61 degrees, where the pieces it replaced had 132 edges of 60 degrees or more on one ear. The pole shows as a dimple about a millimetre wide on the concha's floor.
+The nets stand 0.02 mm from the cut curves on average. No edge of the auricle or its band folds by more than 61 degrees, where the pieces it replaced had 132 edges of 60 degrees or more on one ear. The pole shows as a soft spot a millimetre wide on the concha's floor.

@@ -614,22 +614,21 @@ export namespace AutoMovieHumanF1 {
    * in a corner, and their triangles folded through each other there (178
    * degrees), a slit seen from the front.
    *
-   * The forks are the trunk's end ring on the median line, 808 mm high, 53.08
-   * mm forward and 17.73 mm back; the chord between them is 70.81 mm. Each knot
-   * is `[along, depth]` in metres: the distance from the front fork and how far
-   * the seam lies under the ring. The seam leaves both forks down the trunk's
-   * own slope, 31 degrees in front, and three knots carry that slope through
-   * one arch 6 mm deep. Six knots read off the reference's midline, whose ring
-   * level the loft does not reach at its end, held it at 0 to 3 mm beside that
-   * slope and drew the gap between the thighs as a box with two steps. The
-   * bands turn round each fork over 1.2 rad of their clock: over 0.6 they drew a
-   * pointed facet from each fork down the inside of each thigh.
+   * The forks are the trunk's end ring on the median line, 808 mm high, 39 mm
+   * forward and 17.7 mm back. Each knot is `[along, depth]` in metres: the
+   * distance from the front fork and how far the seam lies under the ring. Three
+   * knots carry one arch 4.5 mm deep, as the reference's midline stands (its
+   * lowest point 804 mm high, 14 mm forward). `trunk.fork` brings the ring's
+   * front to the reference's: without it the fork stood 14 mm farther forward
+   * and the bands left it in two pale facets. The bands turn round each fork
+   * over 1.2 rad of their clock: over 0.6 they drew a pointed facet from each
+   * fork down the inside of each thigh.
    */
   const CROTCH: IAutoMovieHumanF1.ICrotchProfile = {
     knots: [
-      { alongM: 0.018, depthM: 0.0045 },
-      { alongM: 0.0355, depthM: 0.006 },
-      { alongM: 0.053, depthM: 0.0045 },
+      { alongM: 0.013, depthM: 0.0035 },
+      { alongM: 0.0265, depthM: 0.0045 },
+      { alongM: 0.041, depthM: 0.0035 },
     ],
     corner: 1.2,
   };
