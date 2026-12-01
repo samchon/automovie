@@ -107,7 +107,10 @@ export function driveTwoWheel<Link extends string>(
       seconds: number,
     ): IAutoMovieMotionPose<Link> => {
       const degrees: number = lean(state);
-      const base: IAutoMovieRigidTransform = vehicleRide.rigid(state.placement);
+      const base: IAutoMovieRigidTransform = {
+        position: state.placement.translation,
+        rotation: state.placement.rotation,
+      };
       const root: IAutoMovieRigidTransform = {
         position: base.position,
         rotation: AutoMovieEngineQuaternion.normalize(

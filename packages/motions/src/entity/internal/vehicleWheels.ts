@@ -60,7 +60,8 @@ export namespace vehicleWheels {
     rear: number,
     trajectory: IAutoMovieMotionTrajectory.IPlan,
   ): IPrepared<Link> {
-    const frames: ReadonlyMap<Link, IAutoMovieTransform> = rest(entity);
+    const frames: ReadonlyMap<Link, IAutoMovieTransform> =
+      AutoMovieEngineKinematics.prepareArticulatedRig(entity.rig).read();
     const rolls: Map<Link, vehicleRoll.IPrepared> = new Map();
     const covered: Map<Link, vehicleRoll.IPrepared> = new Map();
     const joints: Map<Link, IAutoMovieJoint> = new Map(
@@ -70,9 +71,8 @@ export namespace vehicleWheels {
         ): [Link, IAutoMovieJoint] => [bone.bone, bone.joint],
       ),
     );
-    let grid: vehicleRoll.IPreparedGrid | undefined;
+    const grid: vehicleRoll.IPreparedGrid = vehicleRoll.prepareGrid(trajectory);
     for (const wheel of wheels) {
-      grid ??= vehicleRoll.prepareGrid(trajectory);
       const centre: IAutoMovieVector3 = frames.get(wheel.spin)!.translation;
       const along: (state: vehicleRoll.ISample) => number = (
         state: vehicleRoll.ISample,
@@ -114,16 +114,6 @@ export namespace vehicleWheels {
         },
       ),
     };
-  }
-
-  /*
-   * Each link's rest frame in the root's frame: the rig read with every joint
-   * at zero and the root at the identity.
-   */
-  export function rest<Link extends string>(
-    entity: IAutoMovieEntity<Link>,
-  ): ReadonlyMap<Link, IAutoMovieTransform> {
-    return AutoMovieEngineKinematics.prepareArticulatedRig(entity.rig).read();
   }
 
   /*

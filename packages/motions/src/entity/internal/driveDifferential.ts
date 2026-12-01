@@ -32,7 +32,10 @@ export function driveDifferential<Link extends string>(
       state: IAutoMovieMotionTrajectory.IState,
       seconds: number,
     ): IAutoMovieMotionPose<Link> => ({
-      root: vehicleRide.rigid(state.placement),
+      root: {
+        position: state.placement.translation,
+        rotation: state.placement.rotation,
+      },
       links: {},
       travels: wheels.spins(seconds),
     }),

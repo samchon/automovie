@@ -13,8 +13,6 @@ import type {
   IAutoMovieMotionSuspension,
   IAutoMovieMotionTrajectory,
   IAutoMovieMotionVehicleDriveFailure,
-  IAutoMovieRigidTransform,
-  IAutoMovieTransform,
   IAutoMovieVector3,
   IAutoMovieVehicle,
 } from "@automovie/interface";
@@ -40,13 +38,11 @@ export namespace vehicleRide {
     settles: boolean;
   }
 
-  /* A body fitted on a surface at each second. */
-  export interface IFitted {
-    at(
-      state: IAutoMovieMotionTrajectory.IState,
-      seconds: number,
-    ): IAutoMovieMotionGroundFit.IFit;
-  }
+  /* A body fitted on a surface at a trajectory state and film second. */
+  export type Fitted = (
+    state: IAutoMovieMotionTrajectory.IState,
+    seconds: number,
+  ) => IAutoMovieMotionGroundFit.IFit;
 
   /*
    * Fit a body's support points on its surface; refuse points no plane
@@ -56,7 +52,7 @@ export namespace vehicleRide {
     surface: (seconds: number) => IAutoMovieMotionGround,
     trajectory: IAutoMovieMotionTrajectory.IPlan,
     contacts: readonly IAutoMovieVector3[],
-  ): IFitted | IAutoMovieMotionVehicleDriveFailure {
+  ): Fitted | IAutoMovieMotionVehicleDriveFailure {
     function at(
       state: IAutoMovieMotionTrajectory.IState,
       seconds: number,
@@ -82,18 +78,16 @@ export namespace vehicleRide {
       };
     // The probe admitted the points, and a fit depends on nothing else that
     // can fail, so every later read succeeds.
-    return {
-      at: (
-        state: IAutoMovieMotionTrajectory.IState,
-        seconds: number,
-      ): IAutoMovieMotionGroundFit.IFit =>
-        (
-          at(
-            state,
-            seconds,
-          ) as IAutoMovieMotionGroundFit.ISuccess<IAutoMovieMotionGroundFit.IFit>
-        ).value,
-    };
+    return (
+      state: IAutoMovieMotionTrajectory.IState,
+      seconds: number,
+    ): IAutoMovieMotionGroundFit.IFit =>
+      (
+        at(
+          state,
+          seconds,
+        ) as IAutoMovieMotionGroundFit.ISuccess<IAutoMovieMotionGroundFit.IFit>
+      ).value;
   }
 
   /*
@@ -162,7 +156,10 @@ export namespace vehicleRide {
     const left: IAutoMovieVector3 = { x: travel.z, y: 0, z: -travel.x };
     const turn: number = state.speed * state.speed * state.curvature;
     return {
-      transform: rigid(state.placement),
+      transform: {
+        position: state.placement.translation,
+        rotation: state.placement.rotation,
+      },
       velocity: {
         x: state.speed * travel.x,
         y: 0,
@@ -174,37 +171,6 @@ export namespace vehicleRide {
         y: 0,
         z: state.acceleration * travel.z + turn * left.z,
       },
-    };
-  }
-
-  /* A trajectory placement as a rigid transform. */
-  export function rigid(
-    placement: IAutoMovieTransform,
-  ): IAutoMovieRigidTransform {
-    return {
-      position: { ...placement.translation },
-      rotation: { ...placement.rotation },
-    };
-  }
-
-  /* A frame offset in a placement's own frame. */
-  export function compose(
-    base: IAutoMovieRigidTransform,
-    offset: IAutoMovieTransform,
-  ): IAutoMovieRigidTransform {
-    const moved: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-      base.rotation,
-      offset.translation,
-    );
-    return {
-      position: {
-        x: base.position.x + moved.x,
-        y: base.position.y + moved.y,
-        z: base.position.z + moved.z,
-      },
-      rotation: AutoMovieEngineQuaternion.normalize(
-        AutoMovieEngineQuaternion.multiply(base.rotation, offset.rotation),
-      ),
     };
   }
 

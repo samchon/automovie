@@ -1,6 +1,7 @@
 import {
   AutoMovieEngineGravity,
   AutoMovieEngineMotionVehicle,
+  AutoMovieEngineRigidTransform,
 } from "@automovie/engine";
 import type {
   IAutoMovieMotionGroundFit,
@@ -62,7 +63,7 @@ export function driveAckermann<Link extends string>(
       ),
   );
   const fit:
-    | vehicleRide.IFitted
+    | vehicleRide.Fitted
     | IAutoMovieMotionVehicleDriveFailure
     | null =
     props.surface === undefined
@@ -94,17 +95,25 @@ export function driveAckermann<Link extends string>(
       seconds: number,
     ): IAutoMovieMotionPose<Link> => {
       // The chassis and struts use the same support fit at this second.
-      const supported: IAutoMovieMotionGroundFit.IFit | undefined = fit?.at(
+      const supported: IAutoMovieMotionGroundFit.IFit | undefined = fit?.(
         state,
         seconds,
       );
-      const base: IAutoMovieRigidTransform = vehicleRide.rigid(
-        supported?.placement ?? state.placement,
-      );
+      const placement: IAutoMovieTransform =
+        supported?.placement ?? state.placement;
+      const base: IAutoMovieRigidTransform = {
+        position: placement.translation,
+        rotation: placement.rotation,
+      };
+      const offset: IAutoMovieTransform | undefined =
+        sprung?.sample(seconds).offset;
       const root: IAutoMovieRigidTransform =
-        sprung === null
+        offset === undefined
           ? base
-          : vehicleRide.compose(base, sprung.sample(seconds).offset);
+          : AutoMovieEngineRigidTransform.compose(base, {
+              position: offset.translation,
+              rotation: offset.rotation,
+            });
       const travels: Partial<Record<Link, number>> = wheels.spins(seconds);
       // The lock admitted every bend, so the geometry admits every state.
       const steer: IAutoMovieMotionVehicle.ISteer = (

@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineKinematics,
   AutoMovieEngineMotionFrame,
   AutoMovieEngineMotionTrajectory,
   AutoMovieEngineQuaternion,
@@ -267,9 +268,8 @@ export namespace AutoMovieMotionVehicle {
     }
 
     // The wheels' lateral offsets from their axle's centre, in the root's frame.
-    const frames: ReadonlyMap<Link, IAutoMovieTransform> = vehicleWheels.rest(
-      props.entity,
-    );
+    const frames: ReadonlyMap<Link, IAutoMovieTransform> =
+      AutoMovieEngineKinematics.prepareArticulatedRig(props.entity.rig).read();
     const rear: readonly IWheelOffset<Link>[] = sheet.wheels.map(
       (wheel: IAutoMovieVehicle.IWheel<Link>): IWheelOffset<Link> => ({
         wheel,

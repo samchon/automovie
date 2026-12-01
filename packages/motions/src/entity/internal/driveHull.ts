@@ -3,6 +3,7 @@ import type {
   IAutoMovieMotionTrajectory,
   IAutoMovieMotionVehicleDrive,
   IAutoMovieMotionVehicleDriveFailure,
+  IAutoMovieTransform,
   IAutoMovieVehicleHull,
 } from "@automovie/interface";
 
@@ -18,7 +19,7 @@ export function driveHull<Link extends string>(
   vehicle: IAutoMovieVehicleHull<Link>,
 ): vehicleRide.IRide<Link> | IAutoMovieMotionVehicleDriveFailure {
   const trajectory: IAutoMovieMotionTrajectory.IPlan = props.trajectory;
-  const fit: vehicleRide.IFitted | IAutoMovieMotionVehicleDriveFailure | null =
+  const fit: vehicleRide.Fitted | IAutoMovieMotionVehicleDriveFailure | null =
     props.surface === undefined
       ? null
       : vehicleRide.fitted(props.surface, trajectory, vehicle.samples);
@@ -31,13 +32,15 @@ export function driveHull<Link extends string>(
     pose: (
       state: IAutoMovieMotionTrajectory.IState,
       seconds: number,
-    ): IAutoMovieMotionPose<Link> => ({
-      root: vehicleRide.rigid(
-        fit === null ? state.placement : fit.at(state, seconds).placement,
-      ),
-      links: {},
-      travels: oars === null ? {} : oars.travels(state),
-    }),
+    ): IAutoMovieMotionPose<Link> => {
+      const placement: IAutoMovieTransform =
+        fit === null ? state.placement : fit(state, seconds).placement;
+      return {
+        root: { position: placement.translation, rotation: placement.rotation },
+        links: {},
+        travels: oars === null ? {} : oars.travels(state),
+      };
+    },
     cycles: oars === null ? [] : [oars.cycle],
     instants: oars === null ? [] : oars.instants,
     analytic: fit === null,
