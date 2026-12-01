@@ -8,6 +8,7 @@ import type {
   IAutoMovieMotionHumanPreparedLimb,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
+  IAutoMovieSkeletonPoseResolution,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -24,13 +25,9 @@ export function prepareHumanLegTrack(
   context: IAutoMovieMotionHumanActionContext,
   props: IHumanLegKeys,
 ): IAutoMovieMotionHumanPreparedLimb {
-  const hips: IAutoMovieResolvedBone = context.body.poseResolution
-    .resolveMap(
-      context.entry.pose,
-      undefined,
-      new Set<AutoMovieHumanoidBone>(["hips"]),
-    )
-    .get("hips")!;
+  const bones: IAutoMovieSkeletonPoseResolution.IReading =
+    context.body.poseResolution.read(context.entry.pose);
+  const hips: IAutoMovieResolvedBone = bones.bone(bones.index("hips"));
   const entered: IPreparedLimbGoal = readPreparedLimb(
     context.body,
     `${props.side}Leg`,

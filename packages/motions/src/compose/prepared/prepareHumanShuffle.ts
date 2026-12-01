@@ -327,15 +327,18 @@ export function prepareHumanShuffle<Instant extends string>(
   // The root follows the mean of the two ankles' displacement and turns with
   // the stance, keyed wherever a foot is.
   const times: readonly number[] = [
-    ...new Set<number>([
-      lift,
-      ...legs.flatMap(
-        (leg: IAutoMovieMotionHumanPreparedLimb): readonly number[] =>
-          leg.position.times,
-      ),
-      lift + count * span,
-    ]),
-  ].sort((a: number, b: number): number => a - b);
+    lift,
+    ...legs.flatMap(
+      (leg: IAutoMovieMotionHumanPreparedLimb): readonly number[] =>
+        leg.position.times,
+    ),
+    lift + count * span,
+  ]
+    .sort((a: number, b: number): number => a - b)
+    .filter(
+      (time: number, i: number, all: readonly number[]): boolean =>
+        i === 0 || time > all[i - 1]!,
+    );
   function carried(seconds: number): IAutoMovieVector3 {
     return legs.reduce(
       (

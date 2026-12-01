@@ -19,11 +19,11 @@ import type {
   IAutoMovieMotionHumanPreparedLimb,
   IAutoMovieMotionHumanPreparedRoot,
   IAutoMovieMotionHumanPreparedTrack,
-  IAutoMoviePlantChain,
   IAutoMoviePose,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
   IAutoMovieRigidTransform,
+  IAutoMovieSkeletonPoseResolution,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -75,17 +75,18 @@ export function evaluatePreparedTracks(
     ): IAutoMovieMotionHumanPosture => lay(props, posture, track),
     { ...beneath, limbs: {} },
   );
-  const parents: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
-    limbs.length === 0
-      ? new Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone>()
-      : placed(props.body, stood, PARENTS);
+  if (limbs.length === 0) return stood;
+  const bones: IAutoMovieSkeletonPoseResolution.IReading = placed(
+    props.body,
+    stood,
+  );
   return limbs.reduce(
     (
       posture: IAutoMovieMotionHumanPosture,
       track: IAutoMovieMotionHumanPreparedTrack,
     ): IAutoMovieMotionHumanPosture =>
       track.type === "limb"
-        ? close(props, posture, parents, track)
+        ? close(props, posture, bones, track)
         : lay(props, posture, track),
     stood,
   );
@@ -104,15 +105,6 @@ function lay(
   if (track.type === "aim") return aim(props, posture, track);
   return posture;
 }
-
-/*
- * The bones the four limbs hang from.
- */
-const PARENTS: ReadonlySet<AutoMovieHumanoidBone> = new Set([
-  "hips",
-  "leftShoulder",
-  "rightShoulder",
-]);
 
 /*
  * Whether a read of some channels needs a track: the root and the trunk carry
@@ -254,13 +246,13 @@ function turn(
 function close(
   props: IAutoMovieMotionHumanEvaluator.ISample,
   posture: IAutoMovieMotionHumanPosture,
-  parents: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
+  bones: IAutoMovieSkeletonPoseResolution.IReading,
   track: IAutoMovieMotionHumanPreparedLimb,
 ): IAutoMovieMotionHumanPosture {
-  const chain: IAutoMoviePlantChain = props.body.chains[track.limb]!.chain;
-  const parent: IAutoMovieResolvedBone = parents.get(
-    props.body.bones.get(chain.upper)!.parent!,
-  )!;
+  const parent: IAutoMovieRigidTransform = frameOf(
+    bones,
+    props.body.chains[track.limb]!.parent!,
+  );
   const local: IAutoMovieRigidTransform = {
     position: readPreparedVector(track.position, props.seconds),
     rotation: readPreparedRotation(track.rotation, props.seconds),
@@ -269,13 +261,13 @@ function close(
     track.on === undefined
       ? carried(props, track.input, local)
       : AutoMovieEngineRigidTransform.compose(
-          frameOf(props.body, posture, track.on),
+          frameOf(placed(props.body, posture), track.on),
           local,
         );
   const closed: IPreparedLimbJoints = closePreparedLimb(
     props.body,
     track.limb,
-    { position: parent.worldPosition, rotation: parent.worldRotation },
+    parent,
     {
       position: goal.position,
       rotation: goal.rotation,
@@ -334,24 +326,26 @@ function aim(
     bone: AutoMovieHumanoidBone,
     i: number,
   ): IAutoMovieMotionHumanPosture => {
-    const frames: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
-      placed(props.body, next, new Set([bone, last]));
-    const end: IAutoMovieResolvedBone = frames.get(last)!;
+    const bones: IAutoMovieSkeletonPoseResolution.IReading = placed(
+      props.body,
+      next,
+    );
+    const end: IAutoMovieRigidTransform = frameOf(bones, last);
     const toward: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
       target,
-      end.worldPosition,
+      end.position,
     );
     const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.slerp(
       AutoMovieEngineQuaternion.identity(),
       AutoMovieEngineKinematics.aimRotation(
-        AutoMovieEngineQuaternion.rotateVector(end.worldRotation, track.axis),
+        AutoMovieEngineQuaternion.rotateVector(end.rotation, track.axis),
         toward,
       ),
       share * track.weights[i]!,
     );
     // The bone's own rotation J turns to J W^-1 R W, so its world rotation W
     // becomes R W.
-    const world: IAutoMovieQuaternion = frames.get(bone)!.worldRotation;
+    const world: IAutoMovieQuaternion = frameOf(bones, bone).rotation;
     const [flexion, abduction, twist] = anglesOf(next, bone);
     const own: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
       props.body.poseResolution.joint({ bone, flexion, abduction, twist }),
@@ -427,29 +421,23 @@ function write(
 }
 
 /*
- * One bone's frame in the posture written so far.
+ * One bone's frame in a placed posture.
  */
 function frameOf(
-  body: IAutoMovieMotionHumanBody,
-  posture: IAutoMovieMotionHumanPosture,
+  bones: IAutoMovieSkeletonPoseResolution.IReading,
   bone: AutoMovieHumanoidBone,
 ): IAutoMovieRigidTransform {
-  const frame: IAutoMovieResolvedBone = placed(
-    body,
-    posture,
-    new Set([bone]),
-  ).get(bone)!;
+  const frame: IAutoMovieResolvedBone = bones.bone(bones.index(bone));
   return { position: frame.worldPosition, rotation: frame.worldRotation };
 }
 
 /*
- * The frames of some bones in the posture written so far.
+ * The bones of the posture written so far, placed once and read by index.
  */
 function placed(
   body: IAutoMovieMotionHumanBody,
   posture: IAutoMovieMotionHumanPosture,
-  bones: ReadonlySet<AutoMovieHumanoidBone>,
-): ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone> {
+): IAutoMovieSkeletonPoseResolution.IReading {
   const joints: IAutoMovieJointPose[] = (
     Object.keys(posture.joints) as AutoMovieHumanoidBone[]
   ).map((bone: AutoMovieHumanoidBone): IAutoMovieJointPose => {
@@ -464,5 +452,5 @@ function placed(
     ),
     joints,
   };
-  return body.poseResolution.resolveMap(pose, undefined, bones);
+  return body.poseResolution.read(pose);
 }

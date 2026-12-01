@@ -9,25 +9,17 @@ import type {
  * them (ozz-animation 744eb9d, `include/ozz/animation/runtime/blending_job.h`).
  *
  * Inputs are shared by name: parts that read one input name the same frame,
- * which is kept once; two different frames under one name are a caller's
- * fault and throw, since a track would read the wrong one. The body ends on
- * the last part's `ends`.
+ * which is kept once (`admitHumanParts` refuses two frames under one name). The
+ * body ends on the last part's `ends`.
  */
 export function joinHumanParts(
   parts: readonly IAutoMovieMotionHumanPreparedPart[],
 ): IAutoMovieMotionHumanPreparedPart {
-  const inputs: Map<string, IAutoMovieMotionHumanPreparedInput> = new Map();
-  for (const part of parts)
-    for (const input of part.inputs) {
-      const kept: IAutoMovieMotionHumanPreparedInput | undefined = inputs.get(
-        input.name,
-      );
-      if (kept === undefined) inputs.set(input.name, input);
-      else if (JSON.stringify(kept) !== JSON.stringify(input))
-        throw new Error(
-          `joined parts name input "${input.name}" for two frames; fix: give each frame its own name`,
-        );
-    }
+  const inputs: readonly IAutoMovieMotionHumanPreparedInput[] = parts.flatMap(
+    (
+      part: IAutoMovieMotionHumanPreparedPart,
+    ): readonly IAutoMovieMotionHumanPreparedInput[] => part.inputs,
+  );
   const ends: IAutoMovieMotionHumanPreparedPart["ends"] = parts.reduce(
     (
       last: IAutoMovieMotionHumanPreparedPart["ends"],
@@ -40,7 +32,13 @@ export function joinHumanParts(
       (part: IAutoMovieMotionHumanPreparedPart): IAutoMovieMotionHumanPreparedPart["tracks"] =>
         part.tracks,
     ),
-    inputs: [...inputs.values()],
+    inputs: inputs.filter(
+      (input: IAutoMovieMotionHumanPreparedInput, i: number): boolean =>
+        inputs.findIndex(
+          (first: IAutoMovieMotionHumanPreparedInput): boolean =>
+            first.name === input.name,
+        ) === i,
+    ),
     events: parts.flatMap(
       (part: IAutoMovieMotionHumanPreparedPart): IAutoMovieMotionHumanPreparedPart["events"] =>
         part.events,

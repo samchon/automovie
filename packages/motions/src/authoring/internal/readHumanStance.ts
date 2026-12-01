@@ -1,10 +1,10 @@
 import type {
   AutoMovieHumanSide,
-  AutoMovieHumanoidBone,
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPosture,
   IAutoMovieResolvedBone,
+  IAutoMovieSkeletonPoseResolution,
 } from "@automovie/interface";
 
 import { assembleHumanPosture } from "../../posture/internal/assembleHumanPosture";
@@ -24,17 +24,17 @@ export function readHumanStance(
     context,
     seconds,
   );
-  const bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
-    context.body.poseResolution.resolveMap(
+  const bones: IAutoMovieSkeletonPoseResolution.IReading =
+    context.body.poseResolution.read(
       assembleHumanPosture(context.body, posture).pose,
-      undefined,
-      FEET,
     );
   function goal(side: AutoMovieHumanSide): IAutoMovieHumanLimbGoal {
-    const foot: IAutoMovieResolvedBone = bones.get(`${side}Foot`)!;
+    const foot: IAutoMovieResolvedBone = bones.bone(
+      bones.index(`${side}Foot`),
+    );
     return {
       point: foot.worldPosition,
-      bend: bones.get(`${side}LowerLeg`)!.worldPosition,
+      bend: bones.bone(bones.index(`${side}LowerLeg`)).worldPosition,
       rotation: foot.worldRotation,
       planted: true,
     };
@@ -53,13 +53,3 @@ export function readHumanStance(
     },
   };
 }
-
-/*
- * The knees and the feet.
- */
-const FEET: ReadonlySet<AutoMovieHumanoidBone> = new Set([
-  "leftLowerLeg",
-  "leftFoot",
-  "rightLowerLeg",
-  "rightFoot",
-]);

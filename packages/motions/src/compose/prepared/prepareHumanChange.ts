@@ -37,17 +37,18 @@ export function prepareHumanChange(
   from: number,
   to: number,
 ): IAutoMovieMotionHumanPreparedTrack[] {
-  const bones: ReadonlySet<AutoMovieHumanoidBone> = new Set(
-    keys.flatMap(
-      (key: IHumanChangeKey): AutoMovieHumanoidBone[] =>
-        Object.keys(key.changed.joints) as AutoMovieHumanoidBone[],
-    ),
+  const bones: readonly AutoMovieHumanoidBone[] = keys.flatMap(
+    (key: IHumanChangeKey): AutoMovieHumanoidBone[] =>
+      Object.keys(key.changed.joints) as AutoMovieHumanoidBone[],
   );
   return [
     ...root(keys, from, to),
-    ...[...bones].flatMap(
-      (bone: AutoMovieHumanoidBone): IAutoMovieMotionHumanPreparedTrack[] =>
-        joint(keys, bone, from, to),
+    ...bones.flatMap(
+      (
+        bone: AutoMovieHumanoidBone,
+        i: number,
+      ): IAutoMovieMotionHumanPreparedTrack[] =>
+        bones.indexOf(bone) === i ? joint(keys, bone, from, to) : [],
     ),
     ...SIDES.flatMap(
       (side: AutoMovieHumanSide): IAutoMovieMotionHumanPreparedTrack[] =>
