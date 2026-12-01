@@ -10,6 +10,7 @@ import type {
   IAutoMoviePhysicalShapeBounds,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieRigidTransform,
   IAutoMovieSkeleton,
   IAutoMovieVector3,
@@ -17,8 +18,10 @@ import type {
 
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
+import { AutoMovieEngineBoneIndex } from "./AutoMovieEngineBoneIndex";
 import { AutoMovieEngineKinematics } from "./AutoMovieEngineKinematics";
 import { AutoMovieHumanoidNeutralBounds } from "./internal/AutoMovieHumanoidNeutralBounds";
+import { indexResolvedBones } from "./internal/indexResolvedBones";
 import { AutoMovieEnginePhysics } from "../physics/AutoMovieEnginePhysics";
 
 /**
@@ -39,48 +42,50 @@ export namespace AutoMovieEngineHumanoidSurfaceRays {
     profile: IAutoMoviePhysicalProfile,
     neutral?: AutoMovieEngineKinematics.IPreparedHumanoidNeutralBounds,
   ): ITools {
-    const segments: Map<string, IAutoMoviePhysicalSegment> = new Map();
+    const segments: ISegmentReading[] = [];
     for (const part of profile.segments)
-      if (!segments.has(part.bone)) segments.set(part.bone, part);
-    const extents: Map<
-      IAutoMoviePhysicalSegment,
-      IAutoMoviePhysicalShapeBounds.IResult
-    > = new Map();
-    const exits: Map<IAutoMoviePhysicalSegment, IShapeReading[]> = new Map();
-    for (const s of segments.values()) {
-      extents.set(s, AutoMovieHumanoidNeutralBounds.read(profile, s, neutral));
-      exits.set(
-        s,
-        s.shapes.map(
-          (shape: IAutoMoviePhysicalShape): IShapeReading => ({
-            shape,
-            exit: prepareExit(s.neutral, shape),
-            normal: AutoMovieEnginePhysics.physicalShapeNormalPrepare(s.neutral, shape),
-          }),
-        ),
-      );
-    }
-    const rest: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = new Map();
-    for (const resolved of AutoMovieEngineKinematics.resolvePose(
-      { skeleton: skeleton.id, root: null, joints: [] },
-      skeleton,
-    ))
-      rest.set(resolved.bone, resolved);
+      if (
+        !segments.some(
+          (read: ISegmentReading): boolean => read.segment.bone === part.bone,
+        )
+      )
+        segments.push({
+          segment: part,
+          bounds: AutoMovieHumanoidNeutralBounds.read(profile, part, neutral),
+          shapes: part.shapes.map(
+            (shape: IAutoMoviePhysicalShape): IShapeReading => ({
+              shape,
+              exit: prepareExit(part.neutral, shape),
+              normal: AutoMovieEnginePhysics.physicalShapeNormalPrepare(
+                part.neutral,
+                shape,
+              ),
+            }),
+          ),
+        });
+    const rest: IAutoMovieResolvedBones = indexResolvedBones(
+      AutoMovieEngineKinematics.resolvePose(
+        { skeleton: skeleton.id, root: null, joints: [] },
+        skeleton,
+      ),
+    );
     function at(bone: AutoMovieHumanoidBone): IAutoMovieResolvedBone {
-      const r: IAutoMovieResolvedBone | undefined = rest.get(bone);
+      const r: IAutoMovieResolvedBone | undefined =
+        rest[AutoMovieEngineBoneIndex[bone]];
       if (r === undefined)
         throw new Error(`Surfaces need the rig bone ${bone}`);
       return r;
     }
-    function segment(bone: AutoMovieHumanoidBone): IAutoMoviePhysicalSegment {
-      const s: IAutoMoviePhysicalSegment | undefined = segments.get(bone);
+    function segment(bone: AutoMovieHumanoidBone): ISegmentReading {
+      const s: ISegmentReading | undefined = segments.find(
+        (read: ISegmentReading): boolean => read.segment.bone === bone,
+      );
       if (s === undefined)
         throw new Error(`Surfaces need the profile segment ${bone}`);
       return s;
     }
     function bounds(bone: AutoMovieHumanoidBone): IBounds {
-      const s: IAutoMoviePhysicalSegment = segment(bone);
-      const known: IAutoMoviePhysicalShapeBounds.IResult = extents.get(s)!;
+      const known: IAutoMoviePhysicalShapeBounds.IResult = segment(bone).bounds;
       return { min: { ...known.min }, max: { ...known.max } };
     }
     function local(
@@ -175,15 +180,13 @@ export namespace AutoMovieEngineHumanoidSurfaceRays {
       readNormal: boolean,
     ): IAutoMovieVector3 | IAutoMovieHumanoidSurfaceRays.ISurfacePoint {
       const d: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(direction);
-      const s: IAutoMoviePhysicalSegment = segment(bone);
-      const readings: IShapeReading[] = exits.get(s)!;
       let far: number = -Infinity;
       let left: IShapeReading | undefined;
-      for (let i: number = 0; i < s.shapes.length; i++) {
-        const t: number = readings[i]!.exit(origin, d);
+      for (const reading of segment(bone).shapes) {
+        const t: number = reading.exit(origin, d);
         if (t > far) {
           far = t;
-          left = readings[i]!;
+          left = reading;
         }
       }
       if (far <= -Infinity || left === undefined)
@@ -255,6 +258,18 @@ export namespace AutoMovieEngineHumanoidSurfaceRays {
      * The collider's surface normal reader.
      */
     normal: INormal;
+  }
+
+  /** A bone's first profile segment with its rest readings. */
+  export interface ISegmentReading {
+    /** The segment, borrowed from the unchanged profile. */
+    segment: IAutoMoviePhysicalSegment;
+
+    /** Its neutral world-axis bounds. */
+    bounds: IAutoMoviePhysicalShapeBounds.IResult;
+
+    /** Its colliders' readers, in shape order. */
+    shapes: IShapeReading[];
   }
 
   /** The six actual rest observations consumed by anatomical surface owners. */

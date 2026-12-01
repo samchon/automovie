@@ -1,13 +1,14 @@
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieBodyMomentum,
   IAutoMovieCombinePhysicalMassProperties,
   IAutoMovieResolveCenterOfMass,
   IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { AutoMovieEnginePhysicalInertiaTensor } from "../../physics/AutoMovieEnginePhysicalInertiaTensor";
+import { AutoMovieEngineBoneIndex } from "../AutoMovieEngineBoneIndex";
 import type { AutoMovieEngineKinematicsTypes } from "../AutoMovieEngineKinematicsTypes";
 import type { AutoMovieEngineKinematics } from "../AutoMovieEngineKinematics";
 
@@ -39,11 +40,11 @@ import type { AutoMovieEngineKinematics } from "../AutoMovieEngineKinematics";
 export function resolveMomentumRates(
   model: IAutoMovieResolveCenterOfMass.IModel,
   posed: AutoMovieEngineKinematics.IPosedBody,
-  bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
-  rates: ReadonlyMap<
-    AutoMovieHumanoidBone,
-    AutoMovieEngineKinematicsTypes.IAutoMovieEngineKinematicsBoneRate
-  >,
+  bones: IAutoMovieResolvedBones,
+  rates: readonly (
+    | AutoMovieEngineKinematicsTypes.IAutoMovieEngineKinematicsBoneRate
+    | undefined
+  )[],
 ): IAutoMovieBodyMomentum {
   if (model.mass <= 0)
     throw new Error("Instantaneous momentum needs positive total mass");
@@ -60,10 +61,11 @@ export function resolveMomentumRates(
   for (let i: number = 0; i < model.segments.length; i++) {
     const segment: IAutoMovieResolveCenterOfMass.ISegment = model.segments[i]!;
     const part: IAutoMovieCombinePhysicalMassProperties.IPart = posed.parts[i]!;
-    const bone: IAutoMovieResolvedBone | undefined = bones.get(segment.bone);
+    const index: number = AutoMovieEngineBoneIndex[segment.bone];
+    const bone: IAutoMovieResolvedBone | undefined = bones[index];
     const rate:
       | AutoMovieEngineKinematicsTypes.IAutoMovieEngineKinematicsBoneRate
-      | undefined = rates.get(segment.bone);
+      | undefined = rates[index];
     if (bone === undefined || rate === undefined)
       throw new Error(
         `Instantaneous momentum needs the posed bone and rate ${segment.bone}`,

@@ -19,13 +19,7 @@ export namespace AutoMovieHumanoidNeutralBounds {
   export function prepare(
     profile: IAutoMoviePhysicalProfile,
   ): AutoMovieEngineKinematics.IPreparedHumanoidNeutralBounds {
-    const bounds: Map<
-      IAutoMoviePhysicalSegment,
-      AutoMovieEngineKinematics.IHumanoidNeutralBounds
-    > = new Map();
-    for (const segment of profile.segments)
-      bounds.set(segment, calculate(segment));
-    return { profile, bounds };
+    return { profile, bounds: profile.segments.map(calculate) };
   }
 
   /*
@@ -38,7 +32,9 @@ export namespace AutoMovieHumanoidNeutralBounds {
   ): AutoMovieEngineKinematics.IHumanoidNeutralBounds {
     if (handle === undefined) return calculate(segment);
     const bounds: AutoMovieEngineKinematics.IHumanoidNeutralBounds | undefined =
-      handle.profile === profile ? handle.bounds.get(segment) : undefined;
+      handle.profile === profile
+        ? handle.bounds[profile.segments.indexOf(segment)]
+        : undefined;
     if (bounds === undefined)
       throw new Error(
         "Neutral bounds need their live unchanged profile and segment",
@@ -53,7 +49,7 @@ export namespace AutoMovieHumanoidNeutralBounds {
   export function release(
     handle: AutoMovieEngineKinematics.IPreparedHumanoidNeutralBounds,
   ): void {
-    handle.bounds.clear();
+    handle.bounds.length = 0;
   }
 }
 

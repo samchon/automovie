@@ -143,6 +143,7 @@ import { hingedSwivelPole } from "./internal/hingedSwivelPole";
 import { hingedSwivelSwept } from "./internal/hingedSwivelSwept";
 import { humanoidDigitSurfaces } from "./internal/humanoidDigitSurfaces";
 import { humanoidSurfaceExtents } from "./internal/humanoidSurfaceExtents";
+import { indexResolvedBones } from "./internal/indexResolvedBones";
 import { markBalance } from "./internal/markBalance";
 import { markRomOvershoot } from "./internal/markRomOvershoot";
 import { poseJointCodecImplementation } from "./internal/poseJointCodecImplementation";
@@ -4553,26 +4554,17 @@ export namespace AutoMovieEngineKinematics {
     profile: IAutoMoviePhysicalProfile,
     neutral?: IPreparedHumanoidNeutralBounds,
   ): IAutoMovieBodyMeasure {
-    const segments: Map<string, IAutoMoviePhysicalSegment> = new Map();
-    for (const part of profile.segments)
-      if (!segments.has(part.bone)) segments.set(part.bone, part);
-    const extents: Map<
-      IAutoMoviePhysicalSegment,
-      IAutoMoviePhysicalShapeBounds.IResult
-    > = new Map();
-    const rest: Map<AutoMovieHumanoidBone, IAutoMovieVector3> = new Map();
-    for (const bone of skeleton.bones as IAutoMovieBone[])
-      rest.set(
-        bone.bone,
-        AutoMovieEngineVector3.add(
-          bone.parent === null
-            ? AutoMovieEngineVector3.create(0, 0, 0)
-            : rest.get(bone.parent)!,
-          bone.rest.translation,
-        ),
+    const rest: (IAutoMovieVector3 | undefined)[] = [];
+    for (const bone of skeleton.bones)
+      rest[AutoMovieEngineBoneIndex[bone.bone]] = AutoMovieEngineVector3.add(
+        bone.parent === null
+          ? AutoMovieEngineVector3.create(0, 0, 0)
+          : rest[AutoMovieEngineBoneIndex[bone.parent]]!,
+        bone.rest.translation,
       );
     function at(bone: AutoMovieHumanoidBone): IAutoMovieVector3 {
-      const p: IAutoMovieVector3 | undefined = rest.get(bone);
+      const p: IAutoMovieVector3 | undefined =
+        rest[AutoMovieEngineBoneIndex[bone]];
       if (p === undefined) throw new Error(`The humanoid lacks ${bone}`);
       return p;
     }
@@ -4589,27 +4581,30 @@ export namespace AutoMovieEngineKinematics {
         AutoMovieEngineVector3.subtract(at(a), at(b)),
       );
     }
+    function find(
+      name: AutoMovieHumanoidBone,
+    ): IAutoMoviePhysicalSegment | undefined {
+      return profile.segments.find(
+        (part: IAutoMoviePhysicalSegment): boolean => part.bone === name,
+      );
+    }
     function segment(name: AutoMovieHumanoidBone): IAutoMoviePhysicalSegment {
-      const s: IAutoMoviePhysicalSegment | undefined = segments.get(name);
+      const s: IAutoMoviePhysicalSegment | undefined = find(name);
       if (s === undefined)
         throw new Error(`The humanoid profile lacks ${name}`);
       return s;
     }
-    function segmentBounds(
-      s: IAutoMoviePhysicalSegment,
-    ): IAutoMoviePhysicalShapeBounds.IResult {
-      const known: IAutoMoviePhysicalShapeBounds.IResult | undefined =
-        extents.get(s);
-      if (known !== undefined) return known;
-      const out: IAutoMoviePhysicalShapeBounds.IResult =
-        AutoMovieHumanoidNeutralBounds.read(profile, s, neutral);
-      extents.set(s, out);
-      return out;
-    }
+    const extents: readonly IAutoMoviePhysicalShapeBounds.IResult[] =
+      profile.segments.map(
+        (
+          part: IAutoMoviePhysicalSegment,
+        ): IAutoMoviePhysicalShapeBounds.IResult =>
+          AutoMovieHumanoidNeutralBounds.read(profile, part, neutral),
+      );
     function bounds(
       name: AutoMovieHumanoidBone,
     ): IAutoMoviePhysicalShapeBounds.IResult {
-      return segmentBounds(segment(name));
+      return extents[profile.segments.indexOf(segment(name))]!;
     }
     function radius(name: AutoMovieHumanoidBone): number {
       return Math.max(
@@ -4647,8 +4642,7 @@ export namespace AutoMovieEngineKinematics {
       );
     }
     let top: number = -Infinity;
-    for (const part of profile.segments)
-      top = Math.max(top, segmentBounds(part).max.y);
+    for (const extent of extents) top = Math.max(top, extent.max.y);
     const head: IMeasureHumanoidBodyRunHead = bounds("head");
     const chest: IMeasureHumanoidBodyRunChest = bounds("chest");
     function hand(side: "left" | "right"): number {
@@ -4686,23 +4680,14 @@ export namespace AutoMovieEngineKinematics {
       }
       return far;
     }
-    // Length, heel and breadth read the same foot/toe union; keep its numeric
-    // bounds once rather than rebuilding that fixed union for every measure.
-    const feet: Map<"left" | "right", IAutoMoviePhysicalShapeBounds.IResult> =
-      new Map();
+    // Length, heel and breadth read the same foot/toe union.
     function foot(
       side: "left" | "right",
     ): IAutoMoviePhysicalShapeBounds.IResult {
-      const known: IAutoMoviePhysicalShapeBounds.IResult | undefined =
-        feet.get(side);
-      if (known !== undefined) return known;
       const rear: IMeasureHumanoidBodyRunRear = bounds(bone(side, "Foot"));
-      if (!segments.has(bone(side, "Toes"))) {
-        feet.set(side, rear);
-        return rear;
-      }
+      if (find(bone(side, "Toes")) === undefined) return rear;
       const toes: IMeasureHumanoidBodyRunToes = bounds(bone(side, "Toes"));
-      const extent: IAutoMoviePhysicalShapeBounds.IResult = {
+      return {
         min: {
           x: Math.min(rear.min.x, toes.min.x),
           y: Math.min(rear.min.y, toes.min.y),
@@ -4714,8 +4699,6 @@ export namespace AutoMovieEngineKinematics {
           z: Math.max(rear.max.z, toes.max.z),
         },
       };
-      feet.set(side, extent);
-      return extent;
     }
     // A foot is narrowest square to its own long axis, across the metatarsal
     // heads, whatever toe-out its rest gives it; the body's lateral axis would
@@ -4726,9 +4709,9 @@ export namespace AutoMovieEngineKinematics {
     function breadth(side: "left" | "right"): number {
       const parts: IAutoMoviePhysicalSegment[] = [
         segment(bone(side, "Foot")),
-        ...(segments.has(bone(side, "Toes"))
-          ? [segment(bone(side, "Toes"))]
-          : []),
+        ...(find(bone(side, "Toes")) === undefined
+          ? []
+          : [segment(bone(side, "Toes"))]),
       ];
       const points: IAutoMovieVector3[] = parts.flatMap(
         (part: IAutoMoviePhysicalSegment): IAutoMovieVector3[] =>
@@ -5502,9 +5485,10 @@ export namespace AutoMovieEngineKinematics {
     readonly profile: IAutoMoviePhysicalProfile;
 
     /**
-     * One six-coordinate result per actual segment object; empty after release.
+     * One six-coordinate result at each segment's place in the profile; empty
+     * after release.
      */
-    readonly bounds: Map<IAutoMoviePhysicalSegment, IHumanoidNeutralBounds>;
+    readonly bounds: IHumanoidNeutralBounds[];
   }
 
   /**
@@ -5540,10 +5524,16 @@ export namespace AutoMovieEngineKinematics {
   export function prepareAutoMovieMassModelBones(
     prepared: AutoMovieEngineKinematics.IPreparedMassModel,
   ): readonly AutoMovieHumanoidBone[] {
-    const names: Set<AutoMovieHumanoidBone> = new Set();
-    for (const segment of PreparedMassModel.read(prepared).model.segments)
-      names.add(segment.bone);
-    return names;
+    return PreparedMassModel.read(prepared)
+      .model.segments.map(
+        (
+          segment: IAutoMovieResolveCenterOfMass.ISegment,
+        ): AutoMovieHumanoidBone => segment.bone,
+      )
+      .filter(
+        (bone: AutoMovieHumanoidBone, at: number, all): boolean =>
+          all.indexOf(bone) === at,
+      );
   }
   /**
    * Read fresh rigid parts and their ordered mass-weighted centre in the
@@ -5817,7 +5807,8 @@ export namespace AutoMovieEngineKinematics {
     return AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassMean(
       model,
       (s: IAutoMovieResolveCenterOfMass.ISegment): IAutoMovieVector3 => {
-        const bone: IAutoMovieResolvedBone | undefined = bones.get(s.bone);
+        const bone: IAutoMovieResolvedBone | undefined =
+          bones[AutoMovieEngineBoneIndex[s.bone]];
         if (bone === undefined)
           throw new Error(`The centre of mass needs the posed bone ${s.bone}`);
         return AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassPoint(
@@ -7751,10 +7742,11 @@ class PreparedMassModel
  * The posed bone a segment rides on; a missing bone throws.
  */
 function posedSegmentBone(
-  bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
+  bones: IAutoMovieResolvedBones,
   segment: IAutoMovieResolveCenterOfMass.ISegment,
 ): IAutoMovieResolvedBone {
-  const bone: IAutoMovieResolvedBone | undefined = bones.get(segment.bone);
+  const bone: IAutoMovieResolvedBone | undefined =
+    bones[AutoMovieEngineBoneIndex[segment.bone]];
   if (bone === undefined)
     throw new Error(`The momentum needs the posed bone ${segment.bone}`);
   return bone;
@@ -7800,16 +7792,14 @@ function massModelFromRest(
   profile: IAutoMoviePhysicalProfile,
   frames: readonly IAutoMovieResolvedBone[],
 ): IAutoMovieResolveCenterOfMass.IModel {
-  const rest: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = new Map();
-  for (const frame of frames) rest.set(frame.bone, frame);
+  const rest: IAutoMovieResolvedBones = indexResolvedBones(frames);
   const segments: IAutoMovieResolveCenterOfMass.ISegment[] =
     profile.segments.map(
       (
         s: IAutoMoviePhysicalSegment,
       ): IAutoMovieResolveCenterOfMass.ISegment => {
-        const bone: IAutoMovieResolvedBone | undefined = rest.get(
-          s.bone as AutoMovieHumanoidBone,
-        );
+        const bone: IAutoMovieResolvedBone | undefined =
+          rest[AutoMovieEngineBoneIndex[s.bone as AutoMovieHumanoidBone]];
         if (bone === undefined)
           throw new Error(`The mass model needs the rig bone ${s.bone}`);
         const origin: IAutoMovieVector3 = s.neutral.position;
@@ -7863,9 +7853,10 @@ function massModelFromRest(
  */
 function poseMomentumPart(
   segment: IAutoMovieResolveCenterOfMass.ISegment,
-  bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
+  bones: IAutoMovieResolvedBones,
 ): IAutoMovieCombinePhysicalMassProperties.IPart {
-  const bone: IAutoMovieResolvedBone | undefined = bones.get(segment.bone);
+  const bone: IAutoMovieResolvedBone | undefined =
+    bones[AutoMovieEngineBoneIndex[segment.bone]];
   if (bone === undefined)
     throw new Error(`The momentum needs the posed bone ${segment.bone}`);
   return {
