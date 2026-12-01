@@ -82,10 +82,6 @@ namespace FamilyConicCount {
     ARMPIT_SINK_MM: ["shape", "the band's sink behind the armpit"],
     RAIL_MM: ["shape", "band rails of the arm, the leg and the breast"],
     BREAST_CHEST_MM: ["shape", "the breast port's loop on the chest, 8 values"],
-    NOSE_RAILS_MM: ["shape", "the nose band's rail per clock, 32 values"],
-    NOSE_MARGIN_MM: ["shape", "the nose loop's margin"],
-    NOSE_SUBNASAL_MM: ["shape", "the nose loop's margin under the nose"],
-    NOSE_PROFILES: ["shape", "the nose band's profiles per clock"],
     DIGIT_LAYER_MM: ["tessellation", "layer spacing of a digit"],
     DIGIT_TURN: [
       "tessellation",
@@ -115,10 +111,6 @@ namespace FamilyConicCount {
       "tessellation",
       "the rows by which a net stored at a coarser grid still cuts its family's layers",
     ],
-    NOSE_PHASE: [
-      "tessellation",
-      "largest phase step of the nose, its finest net's column before that net was stored coarser",
-    ],
     FOLD: [
       "tessellation",
       "layer refinement by sagitta and turn, with its crease windows",
@@ -128,17 +120,6 @@ namespace FamilyConicCount {
     SHOULDER_COLUMNS: ["tessellation", "columns of each shoulder's band"],
     BREAST_LAYER_MM: ["tessellation", "layer spacing of the breast"],
     BREAST_PITCH_MM: ["tessellation", "phase pitch of the breast"],
-    NOSE_COLUMNS: ["tessellation", "columns of the nose's band"],
-    NOSTRIL_RIM_MM: [
-      "shape",
-      "how far the nostril's cutter is drawn in, and its blend width",
-    ],
-    NOSTRIL_LAYER_MM: ["tessellation", "layer spacing of the nostril's cutter"],
-    NOSTRIL_MOUTH_MM: [
-      "shape",
-      "how far the nostril's cutter is carried past its mouth",
-    ],
-    NOSTRIL_SPREAD_MM: ["shape", "how far the cutter spreads past its mouth"],
     AXILLA_LAYER_MM: ["tessellation", "layer spacing of the armpit's cutter"],
     AXILLA_SEED: ["search", "where the armpit's cut is seeded"],
     BREAST_FAN_FILL_MM: [
@@ -200,16 +181,13 @@ namespace FamilyConicCount {
     { family: "antihelix", conic: 65, heights: 0 },
     { family: "concha", conic: 39, heights: 0 },
     { family: "breast", conic: 105, heights: 0 },
-    { family: "nose", conic: 105, heights: 0 },
-    { family: "nostril", conic: 39, heights: 0 },
   ];
 
-  /** The part a family is counted under: the ear's and the nose's pieces together, the fingers and the toes each as one part. */
+  /** The part a family is counted under: the ear's pieces together, the fingers and the toes each as one part. */
   function partOf(name: string): string {
     if (name.startsWith("finger.")) return "fingers";
     if (name.startsWith("toe.")) return "toes";
     if (["plate", "helix", "antihelix", "concha", "auricle"].includes(name)) return "ear";
-    if (name === "nostril") return "nose";
     if (name === "axilla") return "armpit";
     return name;
   }
