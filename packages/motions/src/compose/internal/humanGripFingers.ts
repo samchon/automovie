@@ -5,26 +5,26 @@ import type {
   IAutoMoviePose,
 } from "@automovie/interface";
 
-import { humanGripBones } from "./humanGripBones";
+import { prepareHumanGripBones } from "./humanGripBones";
 
 /*
  * A hand's current digit angles in a pose.
- * Parameter pose: The pose.
  * Parameter side: The hand.
- * Returns: Clinical degrees of every digit bone the pose sets.
+ * Returns: The reader of the clinical degrees of every digit bone a pose sets.
  */
-export function humanGripFingers(
-  pose: IAutoMoviePose,
+export function prepareHumanGripFingers(
   side: AutoMovieHumanSide,
-): IAutoMovieMotionHumanPosture["joints"] {
-  const out: IAutoMovieMotionHumanPosture["joints"] = {};
+): (pose: IAutoMoviePose) => IAutoMovieMotionHumanPosture["joints"] {
+  const bonesOf: ReturnType<typeof prepareHumanGripBones> =
+    prepareHumanGripBones(side);
   const digits: string[] = (
     ["Index", "Middle", "Ring", "Little", "Thumb"] as const
-  ).flatMap((d: IAutoMovieMotionHumanGrip.Digit): string[] =>
-    humanGripBones(side, d),
-  );
-  for (const j of pose.joints)
-    if (digits.includes(j.bone))
-      out[j.bone] = [j.flexion ?? 0, j.abduction ?? 0, j.twist ?? 0];
-  return out;
+  ).flatMap((d: IAutoMovieMotionHumanGrip.Digit): string[] => bonesOf(d));
+  return (pose: IAutoMoviePose): IAutoMovieMotionHumanPosture["joints"] => {
+    const out: IAutoMovieMotionHumanPosture["joints"] = {};
+    for (const j of pose.joints)
+      if (digits.includes(j.bone))
+        out[j.bone] = [j.flexion ?? 0, j.abduction ?? 0, j.twist ?? 0];
+    return out;
+  };
 }

@@ -12,17 +12,14 @@ import { AutoMovieEngineRigidTransform } from "../../math/AutoMovieEngineRigidTr
  * A shape's world frame: its parent pose composed with its own transform, the
  * rotation product kept as it is.
  */
-export function physicalShapeFrame(
-  pose: IAutoMovieRigidTransform,
+export function preparePhysicalShapeFrame(
   shape: IAutoMoviePhysicalShape,
-): physicalShapeFrame.IFrame {
-  return {
-    centre: AutoMovieEngineRigidTransform.point(pose, shape.transform.position),
-    rotation: AutoMovieEngineQuaternion.multiply(
-      pose.rotation,
-      shape.transform.rotation,
-    ),
-  };
+): (pose: IAutoMovieRigidTransform) => physicalShapeFrame.IFrame {
+  const own: IAutoMovieRigidTransform = shape.transform;
+  return (pose) => ({
+    centre: AutoMovieEngineRigidTransform.point(pose, own.position),
+    rotation: AutoMovieEngineQuaternion.multiply(pose.rotation, own.rotation),
+  });
 }
 export namespace physicalShapeFrame {
   /*

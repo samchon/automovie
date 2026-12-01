@@ -36,13 +36,16 @@ export function prepareHumanArmTrajectoryJacobians(
     (
       frames: readonly IAutoMovieMotionHumanArmGeometry.IFrame[],
       a: number,
-    ): WaypointJacobian[] =>
-      frames.map(
+    ): WaypointJacobian[] => {
+      const waypoint: ReturnType<typeof prepareHumanArmWaypointJacobian> =
+        prepareHumanArmWaypointJacobian(c, a);
+      return frames.map(
         (
           _: IAutoMovieMotionHumanArmGeometry.IFrame,
           k: number,
-        ): WaypointJacobian => prepareHumanArmWaypointJacobian(c, a, k),
-      ),
+        ): WaypointJacobian => waypoint(k),
+      );
+    },
   );
   return (
     x: readonly (readonly number[])[][],
@@ -62,7 +65,9 @@ export function prepareHumanArmTrajectoryJacobians(
 /*
  * The Jacobians of one arm at one waypoint.
  */
-type WaypointJacobian = ReturnType<typeof prepareHumanArmWaypointJacobian>;
+type WaypointJacobian = ReturnType<
+  ReturnType<typeof prepareHumanArmWaypointJacobian>
+>;
 
 /*
  * The hair the hand is turned by, coordinate units, in the rotation-vector
@@ -76,19 +81,39 @@ export const HUMAN_ARM_TRAJECTORY_JACOBIANS_HAIR: number = 1e-4;
  * waypoint, empty arrays and no move at an outer one.
  * Parameter c: The context.
  * Parameter a: The arm.
- * Parameter k: The waypoint.
- * Returns: The reader of its Jacobians, at each arm's coordinates at each
- * waypoint and the iterate's evaluation.
+ * Returns: The preparation, at the waypoint, of the reader of its Jacobians, at
+ * each arm's coordinates at each waypoint and the iterate's evaluation.
  */
 export function prepareHumanArmWaypointJacobian(
   c: HumanArmTrajectoryModel.IContext,
   a: number,
+): (
   k: number,
+) => (
+  x: readonly (readonly number[])[][],
+  at: HumanArmTrajectoryModel.IEvaluation,
+) => IHumanArmTrajectoryJacobiansJacobian {
+  const inner: ReturnType<typeof HumanArmTrajectoryModel.prepareInner> =
+    HumanArmTrajectoryModel.prepareInner(c);
+  const columnsIn: ReturnType<typeof HumanArmJacobian.prepareColumns> =
+    HumanArmJacobian.prepareColumns(c.setups[a]!, c.free[a]!);
+  return (k: number) => waypointJacobian(c, a, k, inner(k), columnsIn);
+}
+
+/*
+ * One waypoint's Jacobians, on its arm's columns.
+ */
+function waypointJacobian(
+  c: HumanArmTrajectoryModel.IContext,
+  a: number,
+  k: number,
+  inner: boolean,
+  columnsIn: ReturnType<typeof HumanArmJacobian.prepareColumns>,
 ): (
   x: readonly (readonly number[])[][],
   at: HumanArmTrajectoryModel.IEvaluation,
 ) => IHumanArmTrajectoryJacobiansJacobian {
-  if (!HumanArmTrajectoryModel.prepareInner(c)(k))
+  if (!inner)
     return (): IHumanArmTrajectoryJacobiansJacobian => ({
       probe: (): IAutoMovieVector3[] => [],
       pad: [],
@@ -100,8 +125,9 @@ export function prepareHumanArmWaypointJacobian(
   const columns: number = free.length;
   const site: HumanArmTrajectoryModel.ISite | undefined = c.sites[a]![k];
   const frame: IAutoMovieMotionHumanArmGeometry.IFrame = c.frames[a]![k]!;
-  const columnsAt: ReturnType<typeof HumanArmJacobian.prepareColumns> =
-    HumanArmJacobian.prepareColumns(c.setups[a]!, frame, free);
+  const columnsAt: ReturnType<
+    ReturnType<typeof HumanArmJacobian.prepareColumns>
+  > = columnsIn(frame);
   // The segment each probe rides, by its index.
   const riding: readonly HumanArmTrajectoryModel.Segment[] = Array.from(
     { length: HUMAN_ARM_SURFACE_PROBE + frame.owners.length },

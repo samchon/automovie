@@ -248,34 +248,35 @@ export function motionHumanArmPlannedProblem(
   const weight: HumanArmTrajectory.IProblem["share"] = carries[0]!.weight;
   return {
     waypoints,
-    problem:
-      (guesses?: readonly IAutoMovieMotionHumanArmAngles.IAngles[]) =>
-      (times: readonly number[]): HumanArmTrajectory.IProblem => ({
-        body,
-        times,
-        ...material,
-        share: weight,
-        arms: placed.map(
-          (
-            { carry: c, end, located }: IPlaced,
-            a: number,
-          ): HumanArmTrajectory.IArm => {
-            const last: IAutoMovieMotionHumanArmAngles.IAngles | undefined =
-              times.length < 2 ? undefined : end(times[times.length - 1]!);
-            return {
-              side: c.side,
-              rest: c.rest,
-              ...(c.back === undefined ? {} : { back: c.back }),
-              ...(last === undefined ? {} : { end: last }),
-              ...(c.rests === undefined ? {} : { rests: c.rests }),
-              ...(c.grasp === undefined ? {} : { grasp: c.grasp }),
-              sites: times.map(located),
-              ...(guesses === undefined ? {} : { guess: guesses[a]! }),
-            };
-          },
-        ),
-        bases: times.map(base),
-      }),
+    problem: (
+      times: readonly number[],
+      guesses?: readonly IAutoMovieMotionHumanArmAngles.IAngles[],
+    ): HumanArmTrajectory.IProblem => ({
+      body,
+      times,
+      ...material,
+      share: weight,
+      arms: placed.map(
+        (
+          { carry: c, end, located }: IPlaced,
+          a: number,
+        ): HumanArmTrajectory.IArm => {
+          const last: IAutoMovieMotionHumanArmAngles.IAngles | undefined =
+            times.length < 2 ? undefined : end(times[times.length - 1]!);
+          return {
+            side: c.side,
+            rest: c.rest,
+            ...(c.back === undefined ? {} : { back: c.back }),
+            ...(last === undefined ? {} : { end: last }),
+            ...(c.rests === undefined ? {} : { rests: c.rests }),
+            ...(c.grasp === undefined ? {} : { grasp: c.grasp }),
+            sites: times.map((t: number) => located(t)),
+            ...(guesses === undefined ? {} : { guess: guesses[a]! }),
+          };
+        },
+      ),
+      bases: times.map((t: number) => base(t)),
+    }),
   };
 }
 

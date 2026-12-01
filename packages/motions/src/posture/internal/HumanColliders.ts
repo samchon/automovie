@@ -6,7 +6,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanColliderPlacement } from "./HumanColliderPlacement";
+import { prepareHumanColliderPlacement } from "./HumanColliderPlacement";
 import { prepareHumanColliderDistance } from "./prepareHumanColliderDistance";
 
 /*
@@ -14,13 +14,15 @@ import { prepareHumanColliderDistance } from "./prepareHumanColliderDistance";
  * during a synchronous contact operation. Release the reader with that
  * operation; changed bones/profile geometry require a new reading.
  */
-export function humanCollidersReading(
+export function prepareHumanCollidersReading(
   body: IAutoMovieMotionHumanBody,
-  bones: IAutoMovieResolvedBones,
-): IReadingResult {
-  const segment: IReadingResult["segment"] = prepareHumanColliderDistance(
-    HumanColliderPlacement(body, bones),
-  );
+): (bones: IAutoMovieResolvedBones) => IReadingResult {
+  const place: ReturnType<typeof prepareHumanColliderPlacement> =
+    prepareHumanColliderPlacement(body);
+  return (bones: IAutoMovieResolvedBones): IReadingResult => {
+  const placements: ReturnType<typeof place> = place(bones);
+  const segment: IReadingResult["segment"] =
+    prepareHumanColliderDistance(placements)(placements);
   return {
     segment,
     cast: (
@@ -40,6 +42,7 @@ export function humanCollidersReading(
         ? undefined
         : { point: hit.point, normal: hit.normal, bone: hit.sample.bone };
     },
+  };
   };
 }
 

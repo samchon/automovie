@@ -8,12 +8,11 @@ import type {
 /*
  * A digit's bones, proximal to distal.
  * Parameter side: The hand.
- * Parameter digit: The digit.
- * Returns: The three bones.
+ * Returns: The reader of a digit's three bones.
  */
-export function humanGripBones(
+export function prepareHumanGripBones(
   side: AutoMovieHumanSide,
-  digit: IAutoMovieMotionHumanGrip.Digit,
-): AutoMovieHumanoidBone[] {
-  return AutoMovieEngineKinematics.humanoidDigitBones(`${side}${digit}`);
+): (digit: IAutoMovieMotionHumanGrip.Digit) => AutoMovieHumanoidBone[] {
+  return (digit: IAutoMovieMotionHumanGrip.Digit): AutoMovieHumanoidBone[] =>
+    AutoMovieEngineKinematics.humanoidDigitBones(`${side}${digit}`);
 }

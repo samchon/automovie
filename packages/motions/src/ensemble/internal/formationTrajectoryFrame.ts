@@ -1,4 +1,7 @@
-import { AutoMovieEngineMath } from "@automovie/engine";
+import {
+  AutoMovieEngineKeyframeSearch,
+  AutoMovieEngineMath,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanFormation,
   IAutoMovieMotionHumanFormationTrajectory,
@@ -6,59 +9,71 @@ import type {
 } from "@automovie/interface";
 
 /*
- * A trajectory frame at a second: linear between its samples, heading the way it
- * moves (or as its samples say), kept while it stands.
+ * Prepare a trajectory frame: linear between its samples, heading the way it
+ * moves (or as its samples say), kept while it stands. Each span between two
+ * samples is one record, its differences and its heading laid once.
  *
  * Moved unchanged from `HumanFormation` to keep that file under the
  * repository's 500-line limit; its caller and behaviour are unchanged.
+ * Parameter frame: The trajectory frame.
+ * Returns: The frame's origin and heading at a film second.
+ * When the trajectory has no sample.
  */
-export function formationTrajectoryFrame(
+export function prepareFormationTrajectoryFrame(
   frame: IAutoMovieMotionHumanFormationTrajectory,
-  seconds: number,
-): formationTrajectoryFrame.IPlace {
+): (t: number) => formationTrajectoryFrame.IPlace {
   const s: readonly IAutoMovieMotionHumanFormation.ISample[] = frame.samples;
   if (s.length === 0) throw new RangeError("A trajectory frame has no samples");
 
-  // The last span start at or before the second, at most the second to last
-  // sample, found by bisection: a steered crowd's trajectory holds a sample
-  // every film frame, and every member reads it at every frame.
-  let i: number = 0;
-  let hi: number = Math.max(0, s.length - 2);
-  while (i < hi) {
-    const mid: number = (i + hi + 1) >> 1;
-    if (s[mid]!.seconds <= seconds) i = mid;
-    else hi = mid - 1;
+  // The heading of the last moving span at or before a span, else of the
+  // first after it.
+  const spans: ISpanHeadings = headings(s);
+  const records: ISpan[] = [];
+  for (let i: number = 0; i <= Math.max(0, s.length - 2); ++i) {
+    const a: IAutoMovieMotionHumanFormation.ISample = s[i]!;
+    const b: IAutoMovieMotionHumanFormation.ISample =
+      s[Math.min(i + 1, s.length - 1)]!;
+    const k: number = Math.min(i, s.length - 2);
+    records.push({
+      start: a.seconds,
+      length: b.seconds - a.seconds,
+      a,
+      dx: b.x - a.x,
+      dy: b.y - a.y,
+      dz: b.z - a.z,
+      // A trajectory that carries its headings (a wheel) turns as they say,
+      // read between samples along the shorter arc, so two samples written
+      // either side of the ±180 seam do not spin the frame the long way round.
+      turn:
+        a.heading !== undefined && b.heading !== undefined
+          ? AutoMovieEngineMath.wrapDegrees(b.heading - a.heading)
+          : undefined,
+      kept: spans.before[k] ?? spans.after[k + 1] ?? 0,
+    });
   }
-  const a: IAutoMovieMotionHumanFormation.ISample = s[i]!;
-  const b: IAutoMovieMotionHumanFormation.ISample =
-    s[Math.min(i + 1, s.length - 1)]!;
-  const span: number = b.seconds - a.seconds;
-  const u: number =
-    span <= 0 ? 0 : Math.min(1, Math.max(0, (seconds - a.seconds) / span));
-  // A trajectory that carries its headings (a wheel) turns as they say, read
-  // between samples along the shorter arc, so two samples written either
-  // side of the ±180 seam do not spin the frame the long way round.
-  if (a.heading !== undefined && b.heading !== undefined)
+  return (t: number): formationTrajectoryFrame.IPlace => {
+    // The last span start at or before the time, at most the second to last
+    // sample, found by bisection: a steered crowd's trajectory holds a sample
+    // every film frame, and every member reads it at every frame.
+    const r: ISpan = records[
+      AutoMovieEngineKeyframeSearch.segment(
+        s.length,
+        (index: number): number => s[index]!.seconds,
+        t,
+        "next",
+      )
+    ]!;
+    const u: number =
+      r.length <= 0 ? 0 : Math.min(1, Math.max(0, (t - r.start) / r.length));
     return {
       at: {
-        x: a.x + (b.x - a.x) * u,
-        y: a.y + (b.y - a.y) * u,
-        z: a.z + (b.z - a.z) * u,
+        x: r.a.x + r.dx * u,
+        y: r.a.y + r.dy * u,
+        z: r.a.z + r.dz * u,
       },
       heading:
-        a.heading + AutoMovieEngineMath.wrapDegrees(b.heading - a.heading) * u,
+        r.turn !== undefined ? r.a.heading! + r.turn * u : r.kept,
     };
-  // The heading of the last moving span at or before this one, else of the
-  // first after it.
-  const k: number = Math.min(i, s.length - 2);
-  const spans: ISpanHeadings = headings(s);
-  return {
-    at: {
-      x: a.x + (b.x - a.x) * u,
-      y: a.y + (b.y - a.y) * u,
-      z: a.z + (b.z - a.z) * u,
-    },
-    heading: spans.before[k] ?? spans.after[k + 1] ?? 0,
   };
 }
 
@@ -80,6 +95,22 @@ export namespace formationTrajectoryFrame {
      */
     heading: number;
   }
+}
+
+/*
+ * One span between two samples: where it starts, its length, its first sample,
+ * the differences to its second, the turn between their headings when they
+ * carry them, and the heading it keeps otherwise.
+ */
+interface ISpan {
+  start: number;
+  length: number;
+  a: IAutoMovieMotionHumanFormation.ISample;
+  dx: number;
+  dy: number;
+  dz: number;
+  turn: number | undefined;
+  kept: number;
 }
 
 /*

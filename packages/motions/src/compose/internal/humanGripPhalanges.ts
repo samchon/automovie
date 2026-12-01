@@ -5,11 +5,13 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
   IAutoMoviePhysicalSegment,
+  IAutoMoviePhysicalShape,
   IAutoMovieResolvedBone,
   IAutoMovieResolvedBones,
 } from "@automovie/interface";
 
-import { poseBones } from "../../posture/internal/poseBones";
+import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 
 /*
@@ -29,25 +31,17 @@ import { AutoMovieEngineBoneIndex } from "@automovie/engine";
  * each bone's own capsules from the body's profile, at the bone's resolved
  * frame.
  */
-export function humanGripPhalanges(
+export function prepareHumanGripPhalanges(
   body: IAutoMovieMotionHumanBody,
-  joints: IAutoMovieMotionHumanPosture["joints"],
   names: readonly AutoMovieHumanoidBone[],
   neighbour?: AutoMovieHumanoidBone,
   overlap?: IAutoMovieCurlChainUntilContact.IRestOverlap,
-): IAutoMovieCurlChainUntilContact.ICollider[] {
-  const resolved: IAutoMovieResolvedBones = poseBones(
+): (
+  joints: IAutoMovieMotionHumanPosture["joints"],
+) => IAutoMovieCurlChainUntilContact.ICollider[] {
+  const skeleton: string = body.skeleton.id;
+  const posed: IHumanPoseBones = preparePoseBones(
     body,
-    {
-      skeleton: body.skeleton.id,
-      root: null,
-      joints: (Object.keys(joints) as AutoMovieHumanoidBone[]).map(
-        (bone: AutoMovieHumanoidBone): IAutoMovieJointPose => {
-          const [flexion, abduction, twist] = joints[bone]!;
-          return { bone, flexion, abduction, twist };
-        },
-      ),
-    },
     names.filter(
       (
         value: AutoMovieHumanoidBone,
@@ -56,29 +50,69 @@ export function humanGripPhalanges(
       ): boolean => list.indexOf(value) === at,
     ),
   );
-  const out: IAutoMovieCurlChainUntilContact.ICollider[] = [];
-  for (const name of names) {
-    const placed: IAutoMovieResolvedBone | undefined =
-      resolved[AutoMovieEngineBoneIndex[name]];
-    const segment: IAutoMoviePhysicalSegment | undefined =
-      body.profile.segments.find(
-        (s: IAutoMoviePhysicalSegment): boolean => s.bone === name,
-      );
-    if (placed === undefined || segment === undefined) continue;
-    for (const shape of segment.shapes)
-      if (shape.kind === "capsule")
-        out.push({
-          shape,
-          frame: {
-            position: placed.worldPosition,
-            rotation: placed.worldRotation,
-          },
-          ...(name === neighbour &&
-          overlap !== undefined &&
-          shape === segment.shapes.find((shape) => shape.kind === "capsule")
-            ? { restOverlap: overlap }
-            : {}),
-        });
-  }
-  return out;
+  const capsules: readonly ICapsule[] = names.flatMap(
+    (name: AutoMovieHumanoidBone): ICapsule[] =>
+      (
+        body.profile.segments.find(
+          (s: IAutoMoviePhysicalSegment): boolean => s.bone === name,
+        )?.shapes ?? []
+      )
+        .filter(
+          (shape: IAutoMoviePhysicalShape): shape is ICapsule["shape"] =>
+            shape.kind === "capsule",
+        )
+        .map(
+          (shape: ICapsule["shape"], at: number): ICapsule => ({
+            index: AutoMovieEngineBoneIndex[name],
+            shape,
+            rest:
+              name === neighbour && overlap !== undefined && at === 0
+                ? { restOverlap: overlap }
+                : {},
+          }),
+        ),
+  );
+  return (
+    joints: IAutoMovieMotionHumanPosture["joints"],
+  ): IAutoMovieCurlChainUntilContact.ICollider[] => {
+    const resolved: IAutoMovieResolvedBones = posed({
+      skeleton,
+      root: null,
+      joints: (
+        Object.entries(joints) as [
+          AutoMovieHumanoidBone,
+          readonly [number, number, number],
+        ][]
+      ).map(([bone, [flexion, abduction, twist]]): IAutoMovieJointPose => ({
+        bone,
+        flexion,
+        abduction,
+        twist,
+      })),
+    });
+    const out: IAutoMovieCurlChainUntilContact.ICollider[] = [];
+    for (const { index, shape, rest } of capsules) {
+      const placed: IAutoMovieResolvedBone | undefined = resolved[index];
+      if (placed === undefined) continue;
+      out.push({
+        shape,
+        frame: {
+          position: placed.worldPosition,
+          rotation: placed.worldRotation,
+        },
+        ...rest,
+      });
+    }
+    return out;
+  };
+}
+
+/*
+ * A capsule of a named phalanx: its bone's index, its shape and the overlap it
+ * rests with.
+ */
+interface ICapsule {
+  index: number;
+  shape: Extract<IAutoMoviePhysicalShape, { kind: "capsule" }>;
+  rest: Pick<IAutoMovieCurlChainUntilContact.ICollider, "restOverlap">;
 }

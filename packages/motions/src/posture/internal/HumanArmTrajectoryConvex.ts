@@ -103,8 +103,18 @@ export namespace HumanArmTrajectoryConvex {
           ): IWaypoint => {
             const site: HumanArmTrajectoryModel.ISite | undefined =
               c.sites[a]![k];
+            const among: readonly number[] = HumanArmTrajectoryModel.pairShapes(
+              c,
+              a,
+              k,
+            );
+            const ends: (SweepEnds | undefined)[] = [];
+            for (const shape of c.still ? [] : among)
+              ends[shape] = prepareHumanArmSweepEnds(frame.shapes[shape]!);
             return {
               frame,
+              normals: HumanArmShapes.prepareNormals(frame, among),
+              ends,
               idx: c.free[a]!.map((_: number, f: number): number =>
                 index(a, k, f),
               ),
@@ -171,7 +181,7 @@ export namespace HumanArmTrajectoryConvex {
           // (`readHumanArmTravelStep`): the later point's share of a step's
           // gradient is its world Jacobian, the earlier point's that Jacobian
           // turned by the bases' relative turn.
-          const { frame, turn }: IWaypoint = waypoints[a]![k]!;
+          const { frame, turn, ends }: IWaypoint = waypoints[a]![k]!;
           for (const { probe, path, speed } of probes) {
             const d: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
               readHumanArmTravelStep(
@@ -248,7 +258,7 @@ export namespace HumanArmTrajectoryConvex {
             // in the shares of that point's place between them (TrajOpt's
             // continuous-time gradient, Schulman et al. 2014, section IV-C).
             const [ga, gb]: [IAutoMovieVector3, IAutoMovieVector3] =
-              prepareHumanArmSweepEnds(frame.shapes[shape]!)(sweep);
+              ends[shape]!(sweep);
             const s: ILinear = join(
               ...(inner(start)
                 ? [along(a, start, jac[a]![start]!.probe(probe), ga)]
@@ -270,7 +280,7 @@ export namespace HumanArmTrajectoryConvex {
         }
         for (let k: number = 1; k < n; ++k) {
           if (!inner(k)) continue;
-          const { frame, task }: IWaypoint = waypoints[a]![k]!;
+          const { normals, task }: IWaypoint = waypoints[a]![k]!;
           const placedK: IAutoMovieMotionHumanArmGeometry.IPlaced =
             at.placed[a]![k]!;
           const carried: ReturnType<typeof prepareHumanArmCarriedJacobian> =
@@ -421,10 +431,7 @@ export namespace HumanArmTrajectoryConvex {
               a,
               k,
               jac[a]![k]!.probe(pair.probe),
-              HumanArmShapes.prepareNormal(
-                frame,
-                pair.shape,
-              )(placedK.probes[pair.probe]![0]),
+              normals[pair.shape]!(placedK.probes[pair.probe]![0]),
             );
             rows.push({
               key: `c|${a}|${k}|${pair.probe}|${pair.shape}`,
@@ -623,6 +630,17 @@ interface IWaypoint {
   frame: IAutoMovieMotionHumanArmGeometry.IFrame;
 
   /*
+   * Its shapes' outward normals, at the shape's index.
+   */
+  normals: ReturnType<typeof HumanArmShapes.prepareNormals>;
+
+  /*
+   * A sweep's gradients in its two ends off each of its shapes, at the shape's
+   * index.
+   */
+  ends: readonly (SweepEnds | undefined)[];
+
+  /*
    * Its variables.
    */
   idx: readonly number[];
@@ -638,6 +656,11 @@ interface IWaypoint {
    */
   task: ITask | undefined;
 }
+
+/*
+ * A sweep's gradients in its two ends.
+ */
+type SweepEnds = ReturnType<typeof prepareHumanArmSweepEnds>;
 
 /*
  * An arm's task at a hold waypoint.

@@ -128,20 +128,19 @@ export namespace HumanSwordParry {
           s.tool.side,
           "grip",
         ).point;
-        function receive(
+        const receive = (
           meeting: IMeet,
-          share: number,
-        ): IAutoMovieMotionHumanStrikingHeld.IHandFrame {
-          return StrikingRoll.hand(
+          ratio: number,
+        ): IAutoMovieMotionHumanStrikingHeld.IHandFrame =>
+          StrikingRoll.hand(
             context,
             s.tool,
-            (1 - share) * s.tool.length,
+            (1 - ratio) * s.tool.length,
             meeting.at,
             meeting.point,
             LEAN,
             context.entry.posture,
           );
-        }
         function received(meeting: IMeet): IParryFound {
           for (const share of HumanSword.THIRDS) {
             const frame: IAutoMovieMotionHumanStrikingHeld.IHandFrame = receive(
@@ -263,26 +262,29 @@ export namespace HumanSwordParry {
           ...(AutoMovieEngineVector3.length(met.aside) === 0
             ? {}
             : {
-                follow: (seconds: number): IAutoMovieVector3 =>
+                follow: (t: number): IAutoMovieVector3 =>
                   AutoMovieEngineVector3.scale(
                     met.aside,
-                    motionIntervalProgress(sweep, relax, seconds),
+                    motionIntervalProgress(sweep, relax, t),
                   ),
               }),
           path: (
-            progress: number,
-          ): IAutoMovieMotionHumanStrikingHeld.IHandFrame => ({
-            point: AutoMovieEngineVector3.lerp(
-              held.point,
-              closed.point,
-              Math.min(1, progress),
-            ),
-            rotation: AutoMovieEngineQuaternion.slerp(
-              held.rotation,
-              closed.rotation,
-              Math.min(1, progress),
-            ),
-          }),
+            ratio: number,
+          ): IAutoMovieMotionHumanStrikingHeld.IHandFrame => {
+            const reached: number = Math.min(1, ratio);
+            return {
+              point: AutoMovieEngineVector3.lerp(
+                held.point,
+                closed.point,
+                reached,
+              ),
+              rotation: AutoMovieEngineQuaternion.slerp(
+                held.rotation,
+                closed.rotation,
+                reached,
+              ),
+            };
+          },
           back,
           support: s.support,
           advance: "none",

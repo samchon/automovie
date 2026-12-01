@@ -11,7 +11,7 @@ import type {
 
 import { AutoMovieEngineKinematics } from "../../kinematics/AutoMovieEngineKinematics";
 import { AutoMovieEngineMotionClip } from "../../motion/AutoMovieEngineMotionClip";
-import { actorPointInModelSpace } from "./actorPointInModelSpace";
+import { prepareActorPointInModelSpace } from "./actorPointInModelSpace";
 
 /*
  * Synthesize native point, strike and reach arm targets for one actor action.
@@ -25,12 +25,13 @@ export function synthesizeActorReach(props: IProps): IAutoMovieMotion | null {
   const ctx: IAutoMovieActorContext = props.ctx;
   if (props.kind === "reach" && ctx.rig === undefined) return null;
 
-  const world: IAutoMovieVector3 | null =
-    props.kind === "reach"
-      ? props.resolveTarget(props.action.to, props.nodes, props.action.start)
-      : props.action.at === undefined
-        ? null
-        : props.resolveTarget(props.action.at, props.nodes, props.action.start);
+  const aimed: IAutoMovieActionTarget | undefined =
+    props.kind === "reach" ? props.action.to : props.action.at;
+  if (aimed === undefined) return null;
+  const target: (t: number) => IAutoMovieVector3 | null =
+    props.prepareTarget(aimed);
+  const start: number = props.action.start;
+  const world: IAutoMovieVector3 | null = target(start);
   if (world === null) return null;
 
   const duration: number =
@@ -40,13 +41,12 @@ export function synthesizeActorReach(props: IProps): IAutoMovieMotion | null {
         : props.action.duration
       : props.duration;
 
-  const liveBone: boolean =
-    props.kind === "reach"
-      ? props.action.to.kind === "bone"
-      : props.action.at?.kind === "bone";
+  const rig: NonNullable<IAutoMovieActorContext["rig"]> = ctx.rig!;
+  const hand: IAutoMovieReachAction["hand"] =
+    props.kind === "reach" ? props.action.hand : "right";
   if (
-    liveBone ||
-    (props.actorFrameAt?.(props.actor, props.action.start) ?? null) !== null
+    aimed.kind === "bone" ||
+    (props.actorFrame?.(start) ?? null) !== null
   ) {
     const bake: typeof AutoMovieEngineMotionClip.createDynamicActorExtendClip =
       props.kind === "strike"
@@ -56,28 +56,15 @@ export function synthesizeActorReach(props: IProps): IAutoMovieMotion | null {
       id: `${props.actor}:${props.kind}`,
       skeleton: ctx.skeleton,
       duration,
-      poseAt: (time: number): IAutoMoviePose | null => {
-        const point: IAutoMovieVector3 | null =
-          props.kind === "reach"
-            ? props.resolveTarget(
-                props.action.to,
-                props.nodes,
-                props.action.start + time,
-              )
-            : props.resolveTarget(
-                props.action.at!,
-                props.nodes,
-                props.action.start + time,
-              );
+      poseAt: (local: number): IAutoMoviePose | null => {
+        const t: number = start + local;
+        const point: IAutoMovieVector3 | null = target(t);
         return point === null
           ? null
           : AutoMovieEngineKinematics.reachPose(
-              ctx.rig!,
-              props.kind === "reach" ? props.action.hand : "right",
-              actorPointInModelSpace(
-                point,
-                props.frameAt(props.action.start + time),
-              ),
+              rig,
+              hand,
+              prepareActorPointInModelSpace(props.frame(t))(point),
               ctx.restFrames,
             );
       },
@@ -85,9 +72,9 @@ export function synthesizeActorReach(props: IProps): IAutoMovieMotion | null {
   }
 
   const pose: IAutoMoviePose | null = AutoMovieEngineKinematics.reachPose(
-    ctx.rig!,
-    props.kind === "reach" ? props.action.hand : "right",
-    actorPointInModelSpace(world, props.staticFrame),
+    rig,
+    hand,
+    prepareActorPointInModelSpace(props.staticFrame)(world),
     ctx.restFrames,
   );
   if (pose === null) return null;
@@ -118,32 +105,29 @@ interface IContext {
   ctx: IAutoMovieActorContext;
 
   /*
-   * Current placements and the original action's rigid staged frame.
+   * The original action's rigid staged frame.
    */
-  nodes: Map<string, IAutoMovieVector3>;
   staticFrame: IAutoMovieActorWorldFrame;
 
   /*
-   * The original live target resolver, invoked at every original sample.
+   * Prepares a target among the action's staged nodes for its place at a film
+   * second, read at every original sample.
    */
-  resolveTarget: (
+  prepareTarget: (
     target: IAutoMovieActionTarget,
-    nodes: Map<string, IAutoMovieVector3>,
-    seconds: number,
-  ) => IAutoMovieVector3 | null;
+  ) => (t: number) => IAutoMovieVector3 | null;
 
   /*
-   * Current rigid actor frame; called only after a sample's target resolves.
+   * Rigid actor frame at a film second; read only after a sample's target
+   * resolves.
    */
-  frameAt: (seconds: number) => IAutoMovieActorWorldFrame;
+  frame: (t: number) => IAutoMovieActorWorldFrame;
 
   /*
-   * Original dynamic-path admission query; bones short-circuit it as before.
+   * This actor's own live frame at a film second, the dynamic-path admission;
+   * bones short-circuit it as before.
    */
-  actorFrameAt?: (
-    actor: string,
-    seconds: number,
-  ) => IAutoMovieActorWorldFrame | null;
+  actorFrame?: (t: number) => IAutoMovieActorWorldFrame | null;
 }
 
 /*

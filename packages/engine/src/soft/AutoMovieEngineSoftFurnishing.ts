@@ -7,6 +7,7 @@ import {
   type AutoMovieSoftAnalysisStatus,
   type IAutoMovieSoftAnalysis,
   type IAutoMovieSoftBodyState,
+  type IAutoMovieSoftBodySurface,
   type IAutoMovieSoftNamedState,
   type IAutoMovieViolationCollector,
   type IAutoMovieBuiltSpace,
@@ -20,15 +21,15 @@ import { AutoMovieEngineBuiltEnvironment } from "../architecture/AutoMovieEngine
 /** Public operations for Auto Movie Engine Soft Furnishing. */
 export namespace AutoMovieEngineSoftFurnishing {
   /**
-   * Lower one typed furnishing into a cloth surface and explicit
-   * rest/solved/not-run/unsupported status. Domain/reference/state/budget
-   * failures are reported before solve; unexpected numeric integration failures
-   * can still throw. No production/viewer currently calls this public lowering
-   * API.
+   * Prepare the lowering of one typed furnishing into a cloth surface and
+   * explicit rest/solved/not-run/unsupported status, read at a shot second.
+   * Domain/reference/state/budget failures are reported before solve; unexpected
+   * numeric integration failures can still throw. No production/viewer currently
+   * calls this public lowering API.
    */
-  export function lowerSoftFurnishing(
-    props: IAutoMovieLowerSoftFurnishing.IProps,
-  ): IAutoMovieSoftFurnishingFrame {
+  export function prepareLowerSoftFurnishing(
+    props: Omit<IAutoMovieLowerSoftFurnishing.IProps, "time">,
+  ): (t: number) => IAutoMovieSoftFurnishingFrame {
     const { furnishing, domain }: typeof props = props;
     /*
      * Create the explicit computation status and unsupported-case report for this
@@ -47,38 +48,38 @@ export namespace AutoMovieEngineSoftFurnishing {
         unsupported,
       };
     }
-    function frame(
+    /*
+     * A furnishing that no second solves: its report, without a state.
+     */
+    function stateless(
       report: IAutoMovieSoftAnalysis,
-      state: IAutoMovieSoftBodyState | null,
-    ): IAutoMovieSoftFurnishingFrame {
-      return {
+    ): () => IAutoMovieSoftFurnishingFrame {
+      const held: IAutoMovieSoftFurnishingFrame = {
         furnishing: furnishing.id,
         analysis: report,
-        state,
-        surface:
-          state === null ? null : AutoMovieEngineSoftBody.softBodySurfaceGeometry({ domain, state }),
+        state: null,
+        surface: null,
       };
+      return (): IAutoMovieSoftFurnishingFrame => held;
     }
 
     // The two records arrive separately, so the pairing is checked rather than
     // trusted: solving one panel under another furnishing's identity would
     // produce a frame that looks solved and answers for nothing that was bound.
     if (furnishing.domain !== domain.id)
-      return frame(
+      return stateless(
         analysis(
           "not-run",
           `soft furnishing "${furnishing.id}" draws soft body "${furnishing.domain}", not the supplied "${domain.id}"`,
         ),
-        null,
       );
     const validation: IAutoMovieValidation = AutoMovieEngineSoftBody.validateSoftBodyDomain({ domain });
     if (validation.success === false)
-      return frame(
+      return stateless(
         analysis(
           "not-run",
           `soft body "${domain.id}" did not validate, so no state was computed`,
         ),
-        null,
       );
     if (
       furnishing.state !== null &&
@@ -87,40 +88,56 @@ export namespace AutoMovieEngineSoftFurnishing {
           state.id !== furnishing.state,
       )
     )
-      return frame(
+      return stateless(
         analysis(
           "not-run",
           `soft body "${domain.id}" does not declare a named state "${furnishing.state}"`,
         ),
-        null,
       );
-    if (domain.selfCollision === true)
-      return frame(
-        analysis(
-          "unsupported",
-          `soft body "${domain.id}" asks for cloth-on-cloth contact, which this solver tier does not provide; the rest configuration is returned and no solve is claimed`,
-          ["self-collision"],
-        ),
-        AutoMovieEngineSoftBody.simulateSoftBody(domain, 0, furnishing.state),
+    const simulate: (step: number) => IAutoMovieSoftBodyState =
+      AutoMovieEngineSoftBody.prepareSimulateSoftBody(domain, furnishing.state);
+    const surfaceOf: (
+      state: IAutoMovieSoftBodyState,
+    ) => IAutoMovieSoftBodySurface =
+      AutoMovieEngineSoftBody.prepareSoftBodySurfaceGeometry(domain);
+    const stepAt: (t: number) => number =
+      AutoMovieEngineSoftBody.prepareSoftBodyStepAt(domain);
+    function frame(
+      report: IAutoMovieSoftAnalysis,
+      state: IAutoMovieSoftBodyState | null,
+    ): IAutoMovieSoftFurnishingFrame {
+      return {
+        furnishing: furnishing.id,
+        analysis: report,
+        state,
+        surface: state === null ? null : surfaceOf(state),
+      };
+    }
+    if (domain.selfCollision === true || furnishing.mode === "rest") {
+      const held: IAutoMovieSoftFurnishingFrame = frame(
+        domain.selfCollision === true
+          ? analysis(
+              "unsupported",
+              `soft body "${domain.id}" asks for cloth-on-cloth contact, which this solver tier does not provide; the rest configuration is returned and no solve is claimed`,
+              ["self-collision"],
+            )
+          : analysis("rest", null),
+        simulate(0),
       );
-    if (furnishing.mode === "rest")
-      return frame(
-        analysis("rest", null),
-        AutoMovieEngineSoftBody.simulateSoftBody(domain, 0, furnishing.state),
-      );
-    const step: number = AutoMovieEngineSoftBody.softBodyStepAt(domain, props.time);
-    if (step > domain.solver.maxSteps)
-      return frame(
-        analysis(
-          "not-run",
-          `shot second ${props.time} lands on step ${step} of soft body "${domain.id}", past the ${domain.solver.maxSteps} steps its own budget declares`,
-        ),
-        null,
-      );
-    return frame(
-      analysis("solved", null),
-      AutoMovieEngineSoftBody.simulateSoftBody(domain, step, furnishing.state),
-    );
+      return (): IAutoMovieSoftFurnishingFrame => held;
+    }
+    return (t: number): IAutoMovieSoftFurnishingFrame => {
+      const step: number = stepAt(t);
+      if (step > domain.solver.maxSteps)
+        return frame(
+          analysis(
+            "not-run",
+            `shot second ${t} lands on step ${step} of soft body "${domain.id}", past the ${domain.solver.maxSteps} steps its own budget declares`,
+          ),
+          null,
+        );
+      return frame(analysis("solved", null), simulate(step));
+    };
   }
 
   /**

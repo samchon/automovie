@@ -3,7 +3,6 @@ import {
   AutoMovieEngineKinematics,
 } from "@automovie/engine";
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
@@ -11,6 +10,7 @@ import type {
   IAutoMovieResolveCenterOfMass,
   IAutoMovieVector3,
 } from "@automovie/interface";
+import { prepareGymnasticsFrame } from "./prepareGymnasticsFrame";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
@@ -35,11 +35,7 @@ export function prepareGymnasticsLaunch(
     body,
     model === body.massModel
       ? humanColliderBones(body)
-      : model.segments.map(
-          (
-            segment: IAutoMovieResolveCenterOfMass.IModel["segments"][number],
-          ): AutoMovieHumanoidBone => segment.bone,
-        ),
+      : prepareGymnasticsFrame.requested([], model),
   );
   const delta: number = 1e-3;
   const projection: IAutoMovieMotionHumanPosture.Projection = body.projection;

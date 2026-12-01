@@ -68,6 +68,15 @@ export namespace IAutoMovieMotionHumanPropFlight {
     at: (seconds: number) => IAutoMovieProjectileState;
 
     /**
+     * The prop's displayed frame over the whole flight, its legs and contacts
+     * included, prepared once with the flight.
+     *
+     * @param seconds Film seconds.
+     * @returns The frame.
+     */
+    frame: (seconds: number) => IAutoMovieRigidTransform;
+
+    /**
      * Film second of its first collision; Infinity when no collision was
      * resolved.
      */

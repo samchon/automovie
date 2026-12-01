@@ -42,7 +42,13 @@ export function planHumanWalk(
   const speed: number =
     typeof props.speed === "number"
       ? props.speed
-      : Math.sqrt(FROUDE[props.speed ?? "normal"] * weight);
+      : Math.sqrt(
+          (props.speed === "slow"
+            ? FROUDE.slow
+            : props.speed === "fast"
+              ? FROUDE.fast
+              : FROUDE.normal) * weight,
+        );
   const fastest: number = Math.sqrt(FASTEST * weight);
   if (!(speed > 0 && speed <= fastest))
     return {
@@ -74,19 +80,33 @@ export function planHumanWalk(
       : Math.max(1, Math.ceil(path.length / full));
   const period: number = full / speed;
   const stride: number = path.length / count;
+  const facing: (along: number) => number = prepareFacing(
+    context,
+    props,
+    path,
+    full,
+  );
   const lead: AutoMovieHumanSide =
-    props.lead ?? trailing(context, facing(context, props, path, 0, full));
+    props.lead ?? prepareTrailing(context)(facing(0));
+  const other: AutoMovieHumanSide = lead === "left" ? "right" : "left";
+  const leading: ReturnType<typeof prepareAnkleAt> = prepareAnkleAt(
+    context,
+    lead,
+  );
+  const following: ReturnType<typeof prepareAnkleAt> = prepareAnkleAt(
+    context,
+    other,
+  );
   const steps: readonly IHumanWalkStep[] = Array.from(
     { length: count + 1 },
     (_unused: unknown, i: number): IHumanWalkStep => {
-      const side: AutoMovieHumanSide = i % 2 === 0 ? lead : OTHER[lead];
       const along: number = Math.min(i + 1, count) * stride;
       const middle: number = (Math.min(i, count) * stride + along) / 2;
-      const heading: number = facing(context, props, path, middle, full);
-      const yaw: number = facing(context, props, path, along, full);
+      const heading: number = facing(middle);
+      const yaw: number = facing(along);
       return {
-        side,
-        ankle: ankleAt(context, side, path.at(along), yaw),
+        side: i % 2 === 0 ? lead : other,
+        ankle: (i % 2 === 0 ? leading : following)(path.at(along), yaw),
         yaw,
         lifts: i * period,
         lands: (i + SWING) * period,
@@ -100,8 +120,8 @@ export function planHumanWalk(
     plan: {
       period,
       stride,
-      seconds: (count + SWING) * period,
-      entered: [entered(context, lead), entered(context, OTHER[lead])],
+      end: (count + SWING) * period,
+      entered: [entered(context, lead), entered(context, other)],
       steps,
     },
   };
@@ -127,44 +147,76 @@ export interface IPlannedWalk {
  * else the heading or the point asked, else the path's over a step, else the
  * entry's where there is no path.
  */
-function facing(
+function prepareFacing(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanStep.IMeasureLocomote,
   path: WalkPath,
-  along: number,
   step: number,
-): number {
-  if (props.face !== undefined && along >= path.length) return props.face;
-  if (typeof props.facing === "object" && props.facing.type === "yaw")
-    return props.facing.yaw;
-  if (typeof props.facing === "object" && props.facing.type === "world") {
-    const toward: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-      props.facing.transform.position,
-      path.at(along),
-    );
-    return (Math.atan2(toward.x, toward.z) * 180) / Math.PI;
+): (along: number) => number {
+  const { face, facing }: IAutoMovieMotionHumanStep.IMeasureLocomote = props;
+  const { length }: WalkPath = path;
+  const way: (along: number) => number = prepareWay(
+    context,
+    facing,
+    path,
+    step,
+  );
+  return face === undefined
+    ? way
+    : (along: number): number => (along >= length ? face : way(along));
+}
+
+/*
+ * The body's heading at a distance along the path, before its arrival.
+ */
+function prepareWay(
+  context: IAutoMovieMotionHumanActionContext,
+  facing: IAutoMovieMotionHumanStep.IMeasureLocomote["facing"],
+  path: WalkPath,
+  step: number,
+): (along: number) => number {
+  if (typeof facing === "object" && facing.type === "yaw") {
+    const { yaw } = facing;
+    return (): number => yaw;
   }
-  return path.length === 0
-    ? context.entry.posture.yaw
-    : path.heading(along, step / 2);
+  if (typeof facing === "object" && facing.type === "world") {
+    const { position } = facing.transform;
+    return (along: number): number => {
+      const toward: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+        position,
+        path.at(along),
+      );
+      return (Math.atan2(toward.x, toward.z) * 180) / Math.PI;
+    };
+  }
+  if (path.length === 0) {
+    const { yaw } = context.entry.posture;
+    return (): number => yaw;
+  }
+  return path.prepareHeading(step / 2);
 }
 
 /*
  * A foot's ankle when the body stands at a floor point facing `yaw`.
  */
-function ankleAt(
+function prepareAnkleAt(
   context: IAutoMovieMotionHumanActionContext,
   side: AutoMovieHumanSide,
-  point: IAutoMovieVector3,
-  yaw: number,
-): IAutoMovieVector3 {
-  return AutoMovieEngineVector3.add(
-    point,
-    AutoMovieEngineQuaternion.rotateVector(
-      humanPostureHeading({ yaw, pitch: 0, roll: 0 }),
-      context.body.rest[AutoMovieEngineBoneIndex[`${side}Foot`]]!,
-    ),
-  );
+): (point: IAutoMovieVector3, yaw: number) => IAutoMovieVector3 {
+  const rest: IAutoMovieVector3 =
+    context.body.rest[
+      side === "left"
+        ? AutoMovieEngineBoneIndex.leftFoot
+        : AutoMovieEngineBoneIndex.rightFoot
+    ]!;
+  return (point, yaw) =>
+    AutoMovieEngineVector3.add(
+      point,
+      AutoMovieEngineQuaternion.rotateVector(
+        humanPostureHeading({ yaw, pitch: 0, roll: 0 }),
+        rest,
+      ),
+    );
 }
 
 /*
@@ -174,7 +226,8 @@ function entered(
   context: IAutoMovieMotionHumanActionContext,
   side: AutoMovieHumanSide,
 ): IHumanWalkPrint {
-  const foot: IAutoMovieMotionHumanEntryState.IFoot = context.entry.feet[side];
+  const foot: IAutoMovieMotionHumanEntryState.IFoot =
+    side === "left" ? context.entry.feet.left : context.entry.feet.right;
   return {
     side,
     ankle: foot.ankle,
@@ -186,32 +239,24 @@ function entered(
  * The foot that leads off: the one in the air, else the one farther back along
  * the way, the right when they stand level.
  */
-function trailing(
+function prepareTrailing(
   context: IAutoMovieMotionHumanActionContext,
-  yaw: number,
-): AutoMovieHumanSide {
+): (yaw: number) => AutoMovieHumanSide {
   const feet: IAutoMovieMotionHumanEntryState["feet"] = context.entry.feet;
-  if (!feet.left.planted) return "left";
-  if (!feet.right.planted) return "right";
-  const forward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-    humanPostureHeading({ yaw, pitch: 0, roll: 0 }),
-    { x: 0, y: 0, z: 1 },
+  if (!feet.left.planted) return (): AutoMovieHumanSide => "left";
+  if (!feet.right.planted) return (): AutoMovieHumanSide => "right";
+  const apart: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    feet.right.ankle,
+    feet.left.ankle,
   );
-  return AutoMovieEngineVector3.dot(
-    AutoMovieEngineVector3.subtract(feet.right.ankle, feet.left.ankle),
-    forward,
-  ) > 0
-    ? "left"
-    : "right";
+  return (yaw: number): AutoMovieHumanSide => {
+    const forward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      humanPostureHeading({ yaw, pitch: 0, roll: 0 }),
+      { x: 0, y: 0, z: 1 },
+    );
+    return AutoMovieEngineVector3.dot(apart, forward) > 0 ? "left" : "right";
+  };
 }
-
-/*
- * Each foot's other.
- */
-const OTHER: Readonly<Record<AutoMovieHumanSide, AutoMovieHumanSide>> = {
-  left: "right",
-  right: "left",
-};
 
 /*
  * A swing's share of a step's period: 40 % of the stride's two (Perry and

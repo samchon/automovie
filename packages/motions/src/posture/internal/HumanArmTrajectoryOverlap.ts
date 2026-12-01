@@ -24,7 +24,7 @@ import type { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
 import { HumanArmTrajectoryShapeOwners } from "./HumanArmTrajectoryShapeOwners";
 import { HUMAN_ARM_TRAJECTORY_DEPTH } from "./HUMAN_ARM_TRAJECTORY_DEPTH";
 import { HUMAN_ARM_TRAJECTORY_REACH } from "./HUMAN_ARM_TRAJECTORY_REACH";
-import { humanShapeFramingSphere } from "./humanShapeFramingSphere";
+import { prepareHumanShapeFramingSphere } from "./humanShapeFramingSphere";
 import type { HumanArmTrajectoryShapeOwnersOwner } from "./HumanArmTrajectoryShapeOwnersOwner";
 import { reachesHumanArmCluster } from "./HumanArmTrajectoryClusters";
 import type { IHumanArmTrajectoryClustersCluster } from "./IHumanArmTrajectoryClustersCluster";
@@ -827,7 +827,7 @@ function prepareReverseFrame(
         if (collider.owner !== owner) continue;
         for (const shape of collider.shapes) {
           const ball: { centre: IAutoMovieVector3; radius: number } =
-            humanShapeFramingSphere(collider.pose, shape);
+            prepareHumanShapeFramingSphere(shape)(collider.pose);
           out = Math.max(
             out,
             AutoMovieEngineVector3.distance(ball.centre, screen.centre) +

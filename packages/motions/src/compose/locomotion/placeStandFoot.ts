@@ -19,12 +19,11 @@ export function preparePlaceStandFoot(
 ): (foot: IHumanStandFoot) => (ratio: number) => IStandFootPlacement {
   return (foot: IHumanStandFoot) => {
     if (foot.type === "placed") {
-      const placed: IStandFootPlacement = {
+      return (): IStandFootPlacement => ({
         ...foot.placement,
         toes: 0,
         contact: foot.contact,
-      };
-      return (): IStandFootPlacement => placed;
+      });
     }
     const place: ReturnType<typeof prepareHumanFootPivotPlacement> =
       prepareHumanFootPivotPlacement(body, side, {

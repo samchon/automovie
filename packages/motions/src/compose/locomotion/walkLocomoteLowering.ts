@@ -7,13 +7,11 @@ import type {
 import { HUMAN_ARM_TRAJECTORY_STEP } from "../internal/HUMAN_ARM_TRAJECTORY_STEP";
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../posture/internal/HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import { prepareHumanSampledTrajectory } from "../../posture/internal/prepareHumanSampledTrajectory";
-import { walkReachGround } from "./walkReachGround";
-import { walkReachPelvis } from "./walkReach";
+import { prepareWalkReachGround } from "./walkReachGround";
+import { prepareWalkReachPelvis } from "./walkReach";
 import type { IWalkLocomoteSwingsSwing } from "./walkLocomoteSwings";
 import type { IWalkLocomoteGroundContext } from "./walkLocomoteGround";
 import type { IWalkReachGround } from "./walkReach";
-import type { IWalkReachPelvis } from "./walkReach";
-import { WALK_REACH_SIDES } from "./walkReach";
 import { WALK_DESCENT_START } from "./walkDescent";
 import { WALK_LEG_ROCKER } from "./walkLeg";
 
@@ -95,7 +93,7 @@ export function prepareWalkLocomoteLowering(
   swings: readonly IWalkLocomoteSwingsSwing[],
   rockers: IRockers | undefined,
   exact: (t: number) => number,
-): (seconds: number) => number[] {
+): (t: number) => number[] {
   return prepareHumanSampledTrajectory({
     from: 0,
     to: duration,
@@ -133,8 +131,11 @@ export function prepareWalkLocomoteLoweringStances(
   rockers: IRockers | undefined,
   foot: number,
   exact: (t: number) => Readonly<Record<AutoMovieHumanSide, number>>,
-): (seconds: number) => Record<AutoMovieHumanSide, number> {
-  function trajectory(side: AutoMovieHumanSide): (seconds: number) => number[] {
+): (t: number) => Record<AutoMovieHumanSide, number> {
+  function trajectory(
+    side: AutoMovieHumanSide,
+    handovers: readonly number[],
+  ): (t: number) => number[] {
     return prepareHumanSampledTrajectory({
       from: 0,
       to: duration,
@@ -145,18 +146,24 @@ export function prepareWalkLocomoteLoweringStances(
             (s: IWalkLocomoteSwingsSwing): boolean => s.side === side,
           ),
         ),
-        ...(rockers?.[side] ?? []),
+        ...handovers,
       ],
       sample: (t: number): number[] => [exact(t)[side]],
-      tolerance: { kind: "absolute", absolute: walkLocomoteLoweringPitchTolerance(foot) },
+      tolerance: {
+        kind: "absolute",
+        absolute: walkLocomoteLoweringPitchTolerance(foot),
+      },
       step: HUMAN_ARM_TRAJECTORY_STEP,
     });
   }
-  const left: (seconds: number) => number[] = trajectory("left");
-  const right: (seconds: number) => number[] = trajectory("right");
-  return (seconds: number): Record<AutoMovieHumanSide, number> => ({
-    left: left(seconds)[0]!,
-    right: right(seconds)[0]!,
+  const left: (t: number) => number[] = trajectory("left", rockers?.left ?? []);
+  const right: (t: number) => number[] = trajectory(
+    "right",
+    rockers?.right ?? [],
+  );
+  return (t: number): Record<AutoMovieHumanSide, number> => ({
+    left: left(t)[0]!,
+    right: right(t)[0]!,
   });
 }
 
@@ -165,53 +172,53 @@ export function prepareWalkLocomoteLoweringStances(
  * under the lowered hips, a swinging foot's claim kept only as the mark that
  * it bears no stance.
  * Parameter context: What the settling reads of the walk's plan.
- * Parameter t: Action seconds.
- * Parameter feet: The scheduled feet there.
- * Parameter amount: How much the body is walking there.
- * Parameter hips: The pelvis's joint angles there.
- * Parameter drop: The prepared lowering, metres.
- * Parameter pitches: Each foot's prepared stance pitch, degrees.
- * Returns: The settled pelvis and feet.
+ * Returns: The settled pelvis and feet, read at the action second, the scheduled
+ * feet there, how much the body is walking there, the pelvis's joint angles
+ * there, the prepared lowering, metres, and each foot's prepared stance pitch,
+ * degrees.
  */
-export function walkLocomoteLoweringPlaced(
+export function prepareWalkLocomoteLoweringPlaced(
   context: IWalkLocomoteGroundContext,
+): (
   t: number,
   feet: Feet,
   amount: number,
   hips: Hips,
   drop: number,
   pitches: Readonly<Record<AutoMovieHumanSide, number>>,
-): IWalkReachGround {
-  const root: IAutoMovieVector3 = context.root(t);
-  const frame: IWalkReachPelvis = walkReachPelvis(
-    context.body,
-    root,
-    context.steps.yaw(t),
-    hips,
-    feet,
-  );
-
+) => IWalkReachGround {
+  const pelvis: ReturnType<typeof prepareWalkReachPelvis> =
+    prepareWalkReachPelvis(context.body);
+  const ground: ReturnType<typeof prepareWalkReachGround> =
+    prepareWalkReachGround(context.body);
+  const flies: boolean = context.gait.swing > 1;
   // A swinging foot bears no stance; its claim's value is not read under a
   // prepared lowering.
-  const claims: Partial<Record<AutoMovieHumanSide, number>> = {};
-  for (const side of WALK_REACH_SIDES) {
-    const swing: IAutoMovieMotionHumanWalkFoot.IScheduled["swing"] =
-      feet[side].swing;
-    if (swing === undefined) continue;
-    if (context.gait.swing > 1 || swing.u >= WALK_DESCENT_START)
-      claims[side] = 0;
+  function swings({ swing }: Feet[AutoMovieHumanSide]): boolean {
+    return swing !== undefined && (flies || swing.u >= WALK_DESCENT_START);
   }
-  return walkReachGround(
-    context.body,
-    root,
-    frame,
-    feet,
-    claims,
-    WALK_LEG_ROCKER * amount,
-    undefined,
-    {},
-    undefined,
-    drop,
-    pitches,
-  );
+  return (
+    t: number,
+    feet: Feet,
+    amount: number,
+    hips: Hips,
+    drop: number,
+    pitches: Readonly<Record<AutoMovieHumanSide, number>>,
+  ): IWalkReachGround => {
+    const root: IAutoMovieVector3 = context.root(t);
+    return ground(
+      root,
+      pelvis(root, context.steps.yaw(t), hips, feet),
+      feet,
+      {
+        ...(swings(feet.left) ? { left: 0 } : {}),
+        ...(swings(feet.right) ? { right: 0 } : {}),
+      },
+      WALK_LEG_ROCKER * amount,
+      undefined,
+      {},
+      drop,
+      pitches,
+    );
+  };
 }

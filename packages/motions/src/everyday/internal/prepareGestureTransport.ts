@@ -10,7 +10,7 @@ import type {
 } from "@automovie/interface";
 
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { poseBones } from "../../posture/internal/poseBones";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 
 /*
  * Measure the farthest entry-to-stroke hand transport while sharing only the
@@ -31,8 +31,6 @@ export function prepareGestureTransport(
     side: AutoMovieHumanSide,
   ) => IAutoMovieMotionHumanGestureStroke.IHand,
 ) => number {
-  const requested: AutoMovieHumanoidBone[] = [];
-  let reference: IAutoMovieResolvedBones | undefined;
   return (
     stroke: (
       side: AutoMovieHumanSide,
@@ -45,19 +43,21 @@ export function prepareGestureTransport(
       }),
     );
     if (goals.length === 0) return 0;
-    let changed: boolean = reference === undefined;
-    for (const { side, hand } of goals)
-      for (const bone of HumanHand.frameBones(body, side, hand.surface))
-        if (!requested.includes(bone)) {
-          requested.push(bone);
-          changed = true;
-        }
-    if (changed) reference = poseBones(body, entry, requested);
+    // The bones the goals' frames demand; a bone named twice is posed once by
+    // the demand's ancestor closure.
+    const requested: AutoMovieHumanoidBone[] = goals.flatMap(
+      ({ side, hand }): readonly AutoMovieHumanoidBone[] =>
+        HumanHand.frameBones(body, side, hand.surface),
+    );
+    const reference: IAutoMovieResolvedBones = preparePoseBones(
+      body,
+      requested,
+    )(entry);
     let farthest: number = 0;
     for (const { side, hand } of goals) {
       const from: IAutoMovieVector3 = HumanHand.frame(
         body,
-        reference!,
+        reference,
         side,
         hand.surface,
         "relaxed",

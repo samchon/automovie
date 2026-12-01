@@ -6,13 +6,13 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
+  AutoMovieHumanSide,
   AutoMovieHumanoidBone,
   IAutoMovieCurlChainUntilContact,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanColliders,
   IAutoMoviePhysicalShape,
   IAutoMovieQuaternion,
-  IAutoMovieResolvedBone,
   IAutoMovieResolvedBones,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
@@ -21,8 +21,8 @@ import type {
 import { humanGripChain } from "../../compose/internal/humanGripChain";
 import { HUMAN_DIGIT_NAMES } from "./HUMAN_DIGIT_NAMES";
 import { HUMAN_HAND_OWN_BONES } from "./HUMAN_HAND_OWN_BONES";
-import { readHumanDigitPhalanges } from "./readHumanDigitPhalanges";
-import { humanShapeFramingSphere } from "./humanShapeFramingSphere";
+import { prepareReadHumanDigitPhalanges } from "./readHumanDigitPhalanges";
+import { prepareHumanShapeFramingSphere } from "./humanShapeFramingSphere";
 import type { IHumanBall } from "./IHumanBall";
 
 /*
@@ -35,178 +35,215 @@ import type { IHumanBall } from "./IHumanBall";
  */
 export function prepareHumanDigitHanging(
   body: IAutoMovieMotionHumanBody,
-  bones: IAutoMovieResolvedBones,
-  placed: readonly IAutoMovieMotionHumanColliders.IPlaced[],
   left: readonly AutoMovieHumanoidBone[],
   right: readonly AutoMovieHumanoidBone[],
-):
+): (
+  bones: IAutoMovieResolvedBones,
+  placed: readonly IAutoMovieMotionHumanColliders.IPlaced[],
+) =>
   | ((
       shoulders: IAutoMovieResolvedBones,
     ) => boolean | undefined)
   | undefined {
-  const hands: IHangingHand[] = [];
-  for (const side of ["left", "right"] as const) {
-    const carried: readonly AutoMovieHumanoidBone[] =
-      side === "left" ? left : right;
-    const joint: AutoMovieHumanoidBone = `${side}UpperArm`;
-    if (!carried.includes(`${side}Hand`)) return undefined;
-    const digits: IHangingDigit[] = [];
-    for (const digit of HUMAN_DIGIT_NAMES) {
-      const chain: IAutoMovieCurlChainUntilContact.IChain = humanGripChain(
-        body,
-        side,
-        digit,
-      );
-      if (
-        !chain.bones.every((bone: AutoMovieHumanoidBone): boolean =>
-          carried.includes(bone),
+  const arms: (HangingArm | undefined)[] = [
+    prepareHand(body, "left", left, right, left),
+    prepareHand(body, "right", left, right, right),
+  ];
+  return (
+    bones: IAutoMovieResolvedBones,
+    placed: readonly IAutoMovieMotionHumanColliders.IPlaced[],
+  ) => {
+    const [first, second] = arms;
+    if (first === undefined || second === undefined) return undefined;
+    const hands: IHangingHand[] = [first(bones, placed), second(bones, placed)];
+    return (shoulders: IAutoMovieResolvedBones): boolean | undefined => {
+      for (const hand of hands) {
+        const before: IAutoMovieVector3 = hand.origin;
+        const after: IAutoMovieVector3 | undefined =
+          shoulders[hand.shoulder]?.worldPosition;
+        if (
+          after === undefined ||
+          !Object.is(before.x, after.x) ||
+          !Object.is(before.y, after.y) ||
+          !Object.is(before.z, after.z)
         )
-      )
-        return undefined;
-      digits.push({
-        points: readHumanDigitPhalanges(bones, chain),
-        radii: chain.radii,
-      });
-    }
-    const shapes: IHangingShape[] = [];
-    for (const collider of placed) {
-      if (
+          return undefined;
+      }
+      const turns: IAutoMovieQuaternion[] = hands.map(
+        (hand: IHangingHand): IAutoMovieQuaternion =>
+          AutoMovieEngineQuaternion.multiply(
+            shoulders[hand.shoulder]!.worldRotation,
+            hand.inverse,
+          ),
+      );
+      const forward = hands.map((hand: IHangingHand, index: number) =>
+        prepareAbout(hand.origin, turns[index]!),
+      );
+      for (const [index, hand] of hands.entries()) {
+        const back: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+          turns[index]!,
+        );
+        const backward = prepareAbout(hand.origin, back);
+        const { roundoff } = hand;
+        for (const item of hand.shapes) {
+          function point(p: IAutoMovieVector3): IAutoMovieVector3 {
+            return item.carrier === index
+              ? p
+              : backward(item.carrier < 0 ? p : forward[item.carrier]!(p));
+          }
+          const centre: IAutoMovieVector3 = point(item.sphere.centre);
+          const distance: number = AutoMovieEngineVector3.distance(
+            centre,
+            hand.hand,
+          );
+          // Resolve the entire contact neighbourhood with the original world
+          // predicate, including frames too distant to represent one such
+          // displacement at the running world coordinates.
+          if (
+            roundoff <=
+            Number.EPSILON *
+              Math.max(hand.far, AutoMovieEngineVector3.length(centre))
+          )
+            return undefined;
+          if (Math.abs(distance - item.reach) <= roundoff) return undefined;
+          if (distance >= item.reach) continue;
+          const pose: IAutoMovieRigidTransform =
+            item.carrier === index
+              ? item.pose
+              : {
+                  position: point(item.pose.position),
+                  rotation: AutoMovieEngineQuaternion.multiply(
+                    back,
+                    item.carrier < 0
+                      ? item.pose.rotation
+                      : AutoMovieEngineQuaternion.multiply(
+                          turns[item.carrier]!,
+                          item.pose.rotation,
+                        ),
+                  ),
+                };
+          const segmentDistance: (
+            from: IAutoMovieVector3,
+            to: IAutoMovieVector3,
+          ) => number =
+            AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(
+              pose,
+              item.shape,
+            );
+          for (const digit of hand.digits)
+            for (let i: number = 1; i < digit.points.length; ++i) {
+              const depth: number =
+                digit.radii[i - 1]! -
+                segmentDistance(digit.points[i - 1]!, digit.points[i]!);
+              if (Math.abs(depth) <= roundoff) return undefined;
+              if (depth > 0) return true;
+            }
+        }
+      }
+      return false;
+    };
+  };
+}
+
+/*
+ * A hand of a standing posture; none where the arm does not carry the whole
+ * hand.
+ */
+function prepareHand(
+  body: IAutoMovieMotionHumanBody,
+  side: AutoMovieHumanSide,
+  left: readonly AutoMovieHumanoidBone[],
+  right: readonly AutoMovieHumanoidBone[],
+  carried: readonly AutoMovieHumanoidBone[],
+): HangingArm | undefined {
+  if (!carried.includes(`${side}Hand`)) return undefined;
+  const chains: IAutoMovieCurlChainUntilContact.IChain[] =
+    HUMAN_DIGIT_NAMES.map((digit) => humanGripChain(body, side, digit));
+  if (
+    !chains.every((chain): boolean =>
+      chain.bones.every((bone: AutoMovieHumanoidBone): boolean =>
+        carried.includes(bone),
+      ),
+    )
+  )
+    return undefined;
+  const shoulder: number = AutoMovieEngineBoneIndex[`${side}UpperArm`];
+  const wrist: number = AutoMovieEngineBoneIndex[`${side}Hand`];
+  const measure: number = body.measure.hand;
+  const digits = chains.map((chain) => ({
+    points: prepareReadHumanDigitPhalanges(chain),
+    radii: chain.radii,
+  }));
+  return (
+    bones: IAutoMovieResolvedBones,
+    placed: readonly IAutoMovieMotionHumanColliders.IPlaced[],
+  ): IHangingHand => {
+    const origin: IAutoMovieVector3 = bones[shoulder]!.worldPosition;
+    const hand: IAutoMovieVector3 = bones[wrist]!.worldPosition;
+    // A shoulder bin of the original bisection moves a point at radius r by at
+    // most 2 r sin(bin/2).
+    const radius: number =
+      AutoMovieEngineVector3.distance(hand, origin) + measure;
+    return {
+      shoulder,
+      origin,
+      inverse: AutoMovieEngineQuaternion.inverse(
+        bones[shoulder]!.worldRotation,
+      ),
+      far: AutoMovieEngineVector3.length(origin),
+      hand,
+      roundoff:
+        2 * radius * Math.sin((AutoMovieEngineRomTolerance * Math.PI) / 360),
+      digits: digits.map(
+        ({ points, radii }): IHangingDigit => ({
+          points: points(bones),
+          radii,
+        }),
+      ),
+      shapes: placed.flatMap((collider): IHangingShape[] =>
         collider.bone.startsWith(side) &&
         (HUMAN_HAND_OWN_BONES.test(collider.bone.slice(side.length)) ||
           collider.bone === `${side}LowerArm`)
-      )
-        continue;
-      for (const shape of collider.shapes) {
-        const sphere: IHumanBall =
-          humanShapeFramingSphere(collider.pose, shape);
-        shapes.push({
-          shape,
-          pose: collider.pose,
-          sphere,
-          carrier: left.includes(collider.bone)
-            ? 0
-            : right.includes(collider.bone)
-              ? 1
-              : -1,
-        });
-      }
-    }
-    hands.push({
-      shoulder: bones[AutoMovieEngineBoneIndex[joint]]!,
-      hand: bones[AutoMovieEngineBoneIndex[`${side}Hand`]]!.worldPosition,
-      digits,
-      shapes,
-    });
-  }
-  return (
-    shoulders: IAutoMovieResolvedBones,
-  ): boolean | undefined => {
-    for (const hand of hands) {
-      const before: IAutoMovieVector3 = hand.shoulder.worldPosition;
-      const after: IAutoMovieVector3 | undefined = shoulders[AutoMovieEngineBoneIndex[hand.shoulder.bone]]?.worldPosition;
-      if (
-        after === undefined ||
-        !Object.is(before.x, after.x) ||
-        !Object.is(before.y, after.y) ||
-        !Object.is(before.z, after.z)
-      )
-        return undefined;
-    }
-    const turns: IAutoMovieQuaternion[] = hands.map(
-      (hand: IHangingHand): IAutoMovieQuaternion =>
-        AutoMovieEngineQuaternion.multiply(
-          shoulders[AutoMovieEngineBoneIndex[hand.shoulder.bone]]!.worldRotation,
-          AutoMovieEngineQuaternion.inverse(hand.shoulder.worldRotation),
-        ),
-    );
-    for (const [index, hand] of hands.entries()) {
-      const back: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
-        turns[index]!,
-      );
-      const origin: IAutoMovieVector3 = hand.shoulder.worldPosition;
-      for (const item of hand.shapes) {
-        function point(p: IAutoMovieVector3): IAutoMovieVector3 {
-          if (item.carrier === index) return p;
-          const moved: IAutoMovieVector3 =
-            item.carrier < 0
-              ? p
-              : about(
-                  p,
-                  hands[item.carrier]!.shoulder.worldPosition,
-                  turns[item.carrier]!,
-                );
-          return about(moved, origin, back);
-        }
-        const centre: IAutoMovieVector3 = point(item.sphere.centre);
-        const distance: number = AutoMovieEngineVector3.distance(
-          centre,
-          hand.hand,
-        );
-        const reach: number = item.sphere.radius + body.measure.hand;
-        // A shoulder bin of the original bisection moves a point at radius r
-        // by at most 2 r sin(bin/2). Resolve that entire contact neighbourhood
-        // with the original world predicate, including frames too distant to
-        // represent one such displacement at the running world coordinates.
-        const radius: number =
-          AutoMovieEngineVector3.distance(hand.hand, origin) +
-          body.measure.hand;
-        const roundoff: number =
-          2 *
-          radius *
-          Math.sin((AutoMovieEngineRomTolerance * Math.PI) / 360);
-        if (
-          roundoff <=
-          Number.EPSILON *
-            Math.max(
-              AutoMovieEngineVector3.length(origin),
-              AutoMovieEngineVector3.length(centre),
-            )
-        )
-          return undefined;
-        if (Math.abs(distance - reach) <= roundoff) return undefined;
-        if (distance >= reach) continue;
-        const pose: IAutoMovieRigidTransform =
-          item.carrier === index
-            ? item.pose
-            : {
-                position: point(item.pose.position),
-                rotation: AutoMovieEngineQuaternion.multiply(
-                  back,
-                  item.carrier < 0
-                    ? item.pose.rotation
-                    : AutoMovieEngineQuaternion.multiply(
-                        turns[item.carrier]!,
-                        item.pose.rotation,
-                      ),
-                ),
+          ? []
+          : collider.shapes.map((shape): IHangingShape => {
+              const sphere: IHumanBall = prepareHumanShapeFramingSphere(shape)(
+                collider.pose,
+              );
+              return {
+                shape,
+                pose: collider.pose,
+                sphere,
+                reach: sphere.radius + measure,
+                carrier: left.includes(collider.bone)
+                  ? 0
+                  : right.includes(collider.bone)
+                    ? 1
+                    : -1,
               };
-        const segmentDistance: (
-          from: IAutoMovieVector3,
-          to: IAutoMovieVector3,
-        ) => number =
-          AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(
-            pose,
-            item.shape,
-          );
-        for (const digit of hand.digits)
-          for (let i: number = 1; i < digit.points.length; ++i) {
-            const depth: number =
-              digit.radii[i - 1]! -
-              segmentDistance(digit.points[i - 1]!, digit.points[i]!);
-            if (Math.abs(depth) <= roundoff) return undefined;
-            if (depth > 0) return true;
-          }
-      }
-    }
-    return false;
+            }),
+      ),
+    };
   };
 }
+
+type HangingArm = (
+  bones: IAutoMovieResolvedBones,
+  placed: readonly IAutoMovieMotionHumanColliders.IPlaced[],
+) => IHangingHand;
+
 /*
- * A hand and its original posed digit capsules under the standing shoulder.
+ * A hand and its original posed digit capsules under the standing shoulder: the
+ * shoulder's place in the posed list, its point, the inverse of its turn and
+ * its distance from the world's origin, and the displacement the original
+ * predicate cannot resolve.
  */
 interface IHangingHand {
-  shoulder: IAutoMovieResolvedBone;
+  shoulder: number;
+  origin: IAutoMovieVector3;
+  inverse: IAutoMovieQuaternion;
+  far: number;
   hand: IAutoMovieVector3;
+  roundoff: number;
   digits: IHangingDigit[];
   shapes: IHangingShape[];
 }
@@ -228,22 +265,23 @@ interface IHangingShape {
   shape: IAutoMoviePhysicalShape;
   pose: IAutoMovieRigidTransform;
   sphere: IHumanBall;
+  reach: number;
   carrier: number;
 }
 
 /*
  * Rotate a world point about an unchanged world origin.
  */
-function about(
-  point: IAutoMovieVector3,
+function prepareAbout(
   origin: IAutoMovieVector3,
   turn: IAutoMovieQuaternion,
-): IAutoMovieVector3 {
-  return AutoMovieEngineVector3.add(
-    origin,
-    AutoMovieEngineQuaternion.rotateVector(
-      turn,
-      AutoMovieEngineVector3.subtract(point, origin),
-    ),
-  );
+): (point: IAutoMovieVector3) => IAutoMovieVector3 {
+  return (point: IAutoMovieVector3): IAutoMovieVector3 =>
+    AutoMovieEngineVector3.add(
+      origin,
+      AutoMovieEngineQuaternion.rotateVector(
+        turn,
+        AutoMovieEngineVector3.subtract(point, origin),
+      ),
+    );
 }

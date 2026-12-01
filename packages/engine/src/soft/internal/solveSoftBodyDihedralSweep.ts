@@ -12,7 +12,7 @@ import { prepareSoftBodyDihedralGradient } from "./softBodyDihedralGradient";
  * signed angle between the bend's two triangles (`softBodyDihedralAngle`) less
  * its rest angle, wrapped into [-pi, pi], with the gradients of
  * `softBodyDihedralGradient`. Jolt resets its multipliers every substep; here,
- * as in `solveSoftBodyCompliantSweep`, the step's sweeps accumulate one
+ * as in `prepareSolveSoftBodyCompliantSweep`, the step's sweeps accumulate one
  * multiplier per bend: dlambda = (-C - alpha~ lambda) / (sum_i w_i |grad_i|^2
  * + alpha~), alpha~ = alpha / dt^2, and particle i moves by w_i dlambda
  * grad_i. At zero multiplier this is Jolt's projection. A degenerate edge, a

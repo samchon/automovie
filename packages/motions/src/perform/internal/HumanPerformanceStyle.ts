@@ -26,31 +26,18 @@ export namespace HumanPerformanceStyle {
     style: IAutoMovieMotionHumanStyle | undefined,
   ): object {
     if (style === undefined) return resolved;
-    const applied: readonly IAutoMovieMotionHumanStyle.IReach[] = reaches(
-      family,
-      resolved,
-      style,
-    ).filter(
-      ({ type }: IAutoMovieMotionHumanStyle.IReach): boolean =>
-        type === "applied",
-    );
-    if (applied.length === 0) return resolved;
-    const out: Record<string, unknown> = { ...resolved };
-    for (const reach of applied) {
-      if (reach.preference === "armSwing") out.armSwing = style.armSwing;
-      else {
-        const effort: IAutoMovieMotionHumanEffort.IEffort = {
-          ...(resolved as IEffortParams).effort,
-        };
-        for (const factor of FACTORS) {
-          const preference: number | undefined = style.effort?.[factor];
-          if (preference !== undefined && effort[factor] === undefined)
-            effort[factor] = preference;
-        }
-        out.effort = effort;
-      }
-    }
-    return out;
+    const swings: boolean =
+      reachArmSwing(family, resolved, style)?.type === "applied";
+    const moves: boolean =
+      reachEffort(family, resolved, style)?.type === "applied";
+    if (!swings && !moves) return resolved;
+    return {
+      ...resolved,
+      ...(swings ? { armSwing: style.armSwing } : {}),
+      ...(moves
+        ? { effort: preferred((resolved as IEffortParams).effort, style) }
+        : {}),
+    };
   }
 
   /*
@@ -61,32 +48,78 @@ export namespace HumanPerformanceStyle {
     resolved: object,
     style: IAutoMovieMotionHumanStyle,
   ): IAutoMovieMotionHumanStyle.IReach[] {
-    const out: IAutoMovieMotionHumanStyle.IReach[] = [];
-    if (style.armSwing !== undefined)
-      out.push(
-        GAITS.includes(family)
-          ? (resolved as IGaitParams).armSwing === undefined
-            ? { type: "applied", preference: "armSwing" }
-            : { type: "inactive", preference: "armSwing", reason: "explicit" }
-          : { type: "inactive", preference: "armSwing", reason: "unsupported" },
-      );
-    const effort: IAutoMovieMotionHumanStyle.IEffort | undefined = style.effort;
-    if (
-      effort !== undefined &&
-      FACTORS.some((factor): boolean => effort[factor] !== undefined)
-    )
-      out.push(
-        family === "gesture"
-          ? FACTORS.some(
-              (factor: keyof IAutoMovieMotionHumanStyle.IEffort): boolean =>
-                effort[factor] !== undefined &&
-                (resolved as IEffortParams).effort?.[factor] === undefined,
-            )
-            ? { type: "applied", preference: "effort" }
-            : { type: "inactive", preference: "effort", reason: "explicit" }
-          : { type: "inactive", preference: "effort", reason: "unsupported" },
-      );
-    return out;
+    const swing: IAutoMovieMotionHumanStyle.IReach | undefined = reachArmSwing(
+      family,
+      resolved,
+      style,
+    );
+    const effort: IAutoMovieMotionHumanStyle.IReach | undefined = reachEffort(
+      family,
+      resolved,
+      style,
+    );
+    return [
+      ...(swing === undefined ? [] : [swing]),
+      ...(effort === undefined ? [] : [effort]),
+    ];
+  }
+
+  /*
+   * Whether the style's arm swing reaches an action; none when it states none.
+   */
+  function reachArmSwing(
+    family: AutoMovieMotionHumanActionKey,
+    resolved: object,
+    style: IAutoMovieMotionHumanStyle,
+  ): IAutoMovieMotionHumanStyle.IReach | undefined {
+    if (style.armSwing === undefined) return undefined;
+    if (family !== "walk" && family !== "run")
+      return { type: "inactive", preference: "armSwing", reason: "unsupported" };
+    return (resolved as IGaitParams).armSwing === undefined
+      ? { type: "applied", preference: "armSwing" }
+      : { type: "inactive", preference: "armSwing", reason: "explicit" };
+  }
+
+  /*
+   * Whether the style's Effort reaches an action; none when it states no
+   * factor.
+   */
+  function reachEffort(
+    family: AutoMovieMotionHumanActionKey,
+    resolved: object,
+    style: IAutoMovieMotionHumanStyle,
+  ): IAutoMovieMotionHumanStyle.IReach | undefined {
+    const { weight, space, flow }: IAutoMovieMotionHumanStyle.IEffort =
+      style.effort ?? {};
+    if (weight === undefined && space === undefined && flow === undefined)
+      return undefined;
+    if (family !== "gesture")
+      return { type: "inactive", preference: "effort", reason: "unsupported" };
+    const own: IAutoMovieMotionHumanEffort.IEffort | undefined = (
+      resolved as IEffortParams
+    ).effort;
+    return (weight !== undefined && own?.weight === undefined) ||
+      (space !== undefined && own?.space === undefined) ||
+      (flow !== undefined && own?.flow === undefined)
+      ? { type: "applied", preference: "effort" }
+      : { type: "inactive", preference: "effort", reason: "explicit" };
+  }
+
+  /*
+   * An action's own Effort with the style's factors where it leaves them unset.
+   */
+  function preferred(
+    own: IAutoMovieMotionHumanEffort.IEffort | undefined,
+    style: IAutoMovieMotionHumanStyle,
+  ): IAutoMovieMotionHumanEffort.IEffort {
+    const effort: IAutoMovieMotionHumanEffort.IEffort = { ...own };
+    const { weight, space, flow }: IAutoMovieMotionHumanStyle.IEffort =
+      style.effort ?? {};
+    if (weight !== undefined && effort.weight === undefined)
+      effort.weight = weight;
+    if (space !== undefined && effort.space === undefined) effort.space = space;
+    if (flow !== undefined && effort.flow === undefined) effort.flow = flow;
+    return effort;
   }
 
   /*
@@ -102,20 +135,6 @@ export namespace HumanPerformanceStyle {
     return own === undefined ? base : HumanSkill.resolve(own, base.seed);
   }
 }
-
-/*
- * The families whose own `armSwing` a style fills.
- */
-const GAITS: readonly AutoMovieMotionHumanActionKey[] = ["walk", "run"];
-
-/*
- * The Effort factors a style fills.
- */
-const FACTORS: readonly (keyof IAutoMovieMotionHumanStyle.IEffort)[] = [
-  "weight",
-  "space",
-  "flow",
-];
 
 /*
  * The gait control a style fills.

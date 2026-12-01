@@ -21,9 +21,6 @@ export function readHumanArmSeedSpace(
     "rest" | "back" | "free" | "bounds"
   >,
 ): IHumanArmSeedSpace {
-  const low: number[] = [];
-  const high: number[] = [];
-  const discs: HumanArmConnect.IDisc[] = [];
   const radii: number[] = c.rest.map((rest: number[], a: number): number =>
     Math.max(
       HUMAN_ARM_CHART_SCALE,
@@ -31,32 +28,36 @@ export function readHumanArmSeedSpace(
       Math.hypot(c.back[a]![0]!, c.back[a]![1]!),
     ),
   );
-  c.rest.forEach((rest: number[], a: number): void => {
-    const radius: number = radii[a]!;
-    if (c.free[a]!.includes(0) && c.free[a]!.includes(1))
-      discs.push({
-        x: a * HUMAN_ARM_DIMENSIONS,
-        y: a * HUMAN_ARM_DIMENSIONS + 1,
-        radius,
-      });
-    rest.forEach((v: number, d: number): void => {
-      // A coordinate's hard range, as the context holds it.
-      const bound: HumanArmTrajectoryModel.IContext["bounds"][number][number] =
-        c.bounds[a]![d] ?? null;
-      if (!c.free[a]!.includes(d)) {
-        low.push(v);
-        high.push(v);
-      } else if (d < 2) {
-        low.push(-radius);
-        high.push(radius);
-      } else if (bound !== null) {
-        low.push(bound[0]);
-        high.push(bound[1]);
-      } else {
-        low.push(v);
-        high.push(v);
+  const spans: (readonly [number, number])[][] = c.rest.map(
+    (rest: number[], a: number): (readonly [number, number])[] => {
+      // A fixed coordinate stays at its rest value.
+      const span: (readonly [number, number])[] = rest.map(
+        (v: number): readonly [number, number] => [v, v],
+      );
+      for (const d of c.free[a]!) {
+        // A coordinate's hard range, as the context holds it.
+        const bound: HumanArmTrajectoryModel.IContext["bounds"][number][number] =
+          c.bounds[a]![d] ?? null;
+        if (d < 2) span[d] = [-radii[a]!, radii[a]!];
+        else if (bound !== null) span[d] = [bound[0], bound[1]];
       }
-    });
-  });
-  return { low, high, discs };
+      return span;
+    },
+  );
+  return {
+    low: spans.flatMap((span): number[] => span.map(([low]): number => low)),
+    high: spans.flatMap((span): number[] => span.map(([, high]): number => high)),
+    discs: radii.flatMap((radius: number, a: number): HumanArmConnect.IDisc[] =>
+      c.free[a]!.some((d): boolean => d === 0) &&
+      c.free[a]!.some((d): boolean => d === 1)
+        ? [
+            {
+              x: a * HUMAN_ARM_DIMENSIONS,
+              y: a * HUMAN_ARM_DIMENSIONS + 1,
+              radius,
+            },
+          ]
+        : [],
+    ),
+  };
 }

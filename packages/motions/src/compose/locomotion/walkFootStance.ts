@@ -116,10 +116,12 @@ export function prepareWalkFootStance(
     mtpPoint(flat),
     heading,
   );
-  const flatFoot: IAutoMovieMotionHumanWalkFoot.IFoot = {
-    placement: { ankle: flat.ankle, rotation: level },
-    toes: 0,
-  };
+  function flatFoot(): IAutoMovieMotionHumanWalkFoot.IFoot {
+    return {
+      placement: { ankle: flat.ankle, rotation: { ...level } },
+      toes: 0,
+    };
+  }
   if (backward && raised <= 0)
     return (t: number): IAutoMovieMotionHumanWalkFoot.IFoot => {
       // The forward rockers in reverse: down from the ball after the strike,
@@ -141,7 +143,7 @@ export function prepareWalkFootStance(
           );
         return { placement: aboutHeel(degrees), toes: 0 };
       }
-      return flatFoot;
+      return flatFoot();
     };
 
   // A closing stance of a gait on the balls of the feet lands as a walking
@@ -192,7 +194,7 @@ export function prepareWalkFootStance(
             AutoMovieEngineMotionSampling.carriedRate(1, 1 - u));
       return { placement: aboutMtp(degrees), toes: -degrees };
     }
-    return flatFoot;
+    return flatFoot();
   };
   };
 }

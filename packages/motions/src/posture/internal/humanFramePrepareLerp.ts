@@ -6,8 +6,8 @@ import type { IAutoMovieMotionHumanFrame, IAutoMovieVector3 } from "@automovie/i
  * Parameter frame: The copied default world-metre origin and heading in degrees.
  * Parameter from: The copied local left/up/forward starting point, metres.
  * Parameter to: The copied local endpoint, metres.
- * Returns: A fresh world point for a share, optional current world origin and
- * optional added local height in metres. Shares extrapolate outside [0,1];
+ * Returns: A fresh world point for a ratio, optional current world origin and
+ * optional added local height in metres. Ratios extrapolate outside [0,1];
  * absent height performs no extra addition.
  */
 export function humanFramePrepareLerp(
@@ -15,7 +15,7 @@ export function humanFramePrepareLerp(
   from: IAutoMovieVector3,
   to: IAutoMovieVector3,
 ): (
-  share: number,
+  ratio: number,
   origin?: IAutoMovieVector3,
   liftY?: number,
 ) => IAutoMovieVector3 {
@@ -34,13 +34,13 @@ export function humanFramePrepareLerp(
   const dy: number = to.y - ay;
   const dz: number = to.z - az;
   return (
-    share: number,
+    ratio: number,
     at: IAutoMovieVector3 = origin,
     liftY?: number,
   ): IAutoMovieVector3 => {
-    const x: number = ax + dx * share;
-    const y: number = ay + dy * share;
-    const z: number = az + dz * share;
+    const x: number = ax + dx * ratio;
+    const y: number = ay + dy * ratio;
+    const z: number = az + dz * ratio;
     const raised: number = liftY === undefined ? y : y + liftY;
     return {
       x: at.x + x * cosine + z * sine,

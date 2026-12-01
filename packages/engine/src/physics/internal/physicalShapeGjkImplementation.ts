@@ -12,15 +12,12 @@ import type { AutoMovieEnginePhysicsGjkTypes } from "../AutoMovieEnginePhysicsGj
 import { PhysicalShapeGjkImplementationData } from "./PhysicalShapeGjkImplementationData";
 
 /*
- * Internal implementations shared by the one-function entry modules.
- */
-/*
  * Internal typed runtime implementations shared by the query entry modules.
  */
 export const physicalShapeGjkImplementation: IPhysicalShapeGjkImplementation = {
-  physicalShapeGjk,
+  preparePhysicalShapeGjk,
   physicalShapeGjkWitness,
-  physicalShapeGjkSolid,
+  preparePhysicalShapeGjkSolid,
   physicalShapeGjkCast,
 };
 
@@ -37,32 +34,33 @@ function physicalShapeGjkWitness(
   // Its own simplices, since the support callbacks could query again.
   const simplex: ISimplex = createSimplex();
   const candidate: ISimplex = createSimplex();
-  let second: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
-  let px: number = 0;
-  let py: number = 0;
-  let pz: number = 0;
-  function difference(direction: IAutoMovieVector3): void {
-    second = b(AutoMovieEngineVector3.scale(direction, -1));
+  function difference(direction: IAutoMovieVector3): IDifference {
+    const second: IAutoMovieVector3 = b(
+      AutoMovieEngineVector3.scale(direction, -1),
+    );
     const first: IAutoMovieVector3 = a(direction);
-    px = first.x - second.x;
-    py = first.y - second.y;
-    pz = first.z - second.z;
+    return {
+      x: first.x - second.x,
+      y: first.y - second.y,
+      z: first.z - second.z,
+      second,
+    };
   }
-  difference({ x: 0, y: -1, z: 0 });
-  append(simplex, px, py, pz, second);
-  let ax: number = px;
-  let ay: number = py;
-  let az: number = pz;
+  const start: IDifference = difference({ x: 0, y: -1, z: 0 });
+  append(simplex, start.x, start.y, start.z, start.second);
+  let ax: number = start.x;
+  let ay: number = start.y;
+  let az: number = start.z;
   let distance: number = AutoMovieEngineVector3.length({ x: ax, y: ay, z: az });
   for (let i: number = 0; i < 128 && distance > tolerance; ++i) {
     const scale: number = 1 / distance;
     const nx: number = ax * scale;
     const ny: number = ay * scale;
     const nz: number = az * scale;
-    difference({ x: nx * -1, y: ny * -1, z: nz * -1 });
-    if (distance - (px * nx + py * ny + pz * nz) <= tolerance) break;
+    const p: IDifference = difference({ x: nx * -1, y: ny * -1, z: nz * -1 });
+    if (distance - (p.x * nx + p.y * ny + p.z * nz) <= tolerance) break;
     copySimplex(simplex, candidate);
-    append(candidate, px, py, pz, second);
+    append(candidate, p.x, p.y, p.z, p.second);
     if (!reduce(candidate))
       return {
         distance: 0,
@@ -87,51 +85,60 @@ function physicalShapeGjkWitness(
  * A placed shape as a solid: a sphere's centre, a capsule's axis ends, a
  * box's corners or a hull's vertices in the world, widened by the sphere's or
  * the capsule's radius.
- * Parameter pose: The shape's parent pose, world metres.
  * Parameter shape: The shape.
- * Returns: The solid.
+ * Returns: The solid at its parent pose, world metres.
  */
-function physicalShapeGjkSolid(
-  pose: IAutoMovieRigidTransform,
+function preparePhysicalShapeGjkSolid(
   shape: IAutoMoviePhysicalShape,
-): AutoMovieEnginePhysicsGjkTypes.ISolid {
-  const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
-    pose.rotation,
-    shape.transform.rotation,
-  );
-  const centre: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-    pose.position,
-    AutoMovieEngineQuaternion.rotateVector(
+): (pose: IAutoMovieRigidTransform) => AutoMovieEnginePhysicsGjkTypes.ISolid {
+  const own: IAutoMovieRigidTransform = shape.transform;
+  // A sphere's one point is its centre, which no rotation moves.
+  const core: readonly IAutoMovieVector3[] | undefined = corePoints(shape);
+  const radius: number =
+    shape.kind === "sphere" || shape.kind === "capsule" ? shape.radius : 0;
+  return (pose) => {
+    const centre: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+      pose.position,
+      AutoMovieEngineQuaternion.rotateVector(pose.rotation, own.position),
+    );
+    if (core === undefined) return { points: [centre], radius };
+    const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
       pose.rotation,
-      shape.transform.position,
-    ),
-  );
-  // One record per placed vertex: the rotated offset is read into the sum
-  // directly (`readRotatedVector`), with the same arithmetic as rotating it
-  // and adding the centre.
-  function place(p: IAutoMovieVector3): IAutoMovieVector3 {
-    return readRotatedVector(rotation, p, placedRecord, centre);
-  }
-  if (shape.kind === "sphere")
-    return { points: [centre], radius: shape.radius };
-  if (shape.kind === "capsule")
+      own.rotation,
+    );
+    // One record per placed vertex: the rotated offset is read into the sum
+    // directly (`readRotatedVector`), with the same arithmetic as rotating it
+    // and adding the centre.
     return {
-      points: [
-        place({ x: 0, y: -shape.halfLength, z: 0 }),
-        place({ x: 0, y: shape.halfLength, z: 0 }),
-      ],
-      radius: shape.radius,
+      points: core.map((p) =>
+        readRotatedVector(rotation, p, placedRecord, centre),
+      ),
+      radius,
     };
+  };
+}
+
+/*
+ * The points of a shape's core about its centre; none for a sphere.
+ */
+function corePoints(
+  shape: IAutoMoviePhysicalShape,
+): readonly IAutoMovieVector3[] | undefined {
+  if (shape.kind === "sphere") return undefined;
+  if (shape.kind === "capsule")
+    return [
+      { x: 0, y: -shape.halfLength, z: 0 },
+      { x: 0, y: shape.halfLength, z: 0 },
+    ];
   if (shape.kind === "box") {
     const h: IAutoMovieVector3 = shape.halfExtents;
     const points: IAutoMovieVector3[] = [];
     for (const x of [-h.x, h.x])
       for (const y of [-h.y, h.y])
-        for (const z of [-h.z, h.z]) points.push(place({ x, y, z }));
-    return { points, radius: 0 };
+        for (const z of [-h.z, h.z]) points.push({ x, y, z });
+    return points;
   }
-  if (shape.kind === "hull")
-    return { points: shape.points.map(place), radius: 0 };
+  if (shape.kind === "hull") return shape.points;
   shape satisfies never;
   throw new Error("Unknown physical shape kind");
 }
@@ -194,22 +201,22 @@ function physicalShapeGjkCast(
  * ends there, one support of each core instead of an iteration from an
  * arbitrary vertex pair. Otherwise that support point, a point of the
  * difference, starts the simplex.
- * Parameter a: One solid.
- * Parameter b: The other.
  * Parameter floor: The distance the caller asks whether the solids keep, metres;
  * the iteration stops once that is settled. Absent, it runs to `GAP`.
- * Parameter axis: A direction from the second solid toward the first, any
- * nonzero length, prepared by the caller; absent or zero, the iteration starts
- * from the two first points.
- * Returns: The bounds, metres: `lower` is negative infinity where the cores
- * meet. Where they are apart, `axis` is the direction the reading ended on.
+ * Returns: The bounds, metres, of two solids and a direction from the second
+ * solid toward the first, any nonzero length, prepared by the caller; absent or
+ * zero, the iteration starts from the two first points. `lower` is negative
+ * infinity where the cores meet. Where they are apart, `axis` is the direction
+ * the reading ended on.
  */
-function physicalShapeGjk(
+function preparePhysicalShapeGjk(
+  floor?: number,
+): (
   a: AutoMovieEnginePhysicsGjkTypes.ISolid,
   b: AutoMovieEnginePhysicsGjkTypes.ISolid,
-  floor?: number,
   axis?: IAutoMovieVector3,
-): AutoMovieEnginePhysicsGjkTypes.IBound {
+) => AutoMovieEnginePhysicsGjkTypes.IBound {
+  return (a, b, axis) => {
   const radius: number = a.radius + b.radius;
   let vx: number;
   let vy: number;
@@ -277,6 +284,7 @@ function physicalShapeGjk(
     vz = simplex.closestZ;
     squared = after;
   }
+  };
 }
 
 /*
@@ -754,10 +762,20 @@ function outside(
   return fourth === 0 || origin * fourth < 0;
 }
 interface IPhysicalShapeGjkImplementation {
-  physicalShapeGjk: typeof physicalShapeGjk;
+  preparePhysicalShapeGjk: typeof preparePhysicalShapeGjk;
   physicalShapeGjkWitness: typeof physicalShapeGjkWitness;
-  physicalShapeGjkSolid: typeof physicalShapeGjkSolid;
+  preparePhysicalShapeGjkSolid: typeof preparePhysicalShapeGjkSolid;
   physicalShapeGjkCast: typeof physicalShapeGjkCast;
+}
+
+/*
+ * A support point of the solids' difference with the second solid's.
+ */
+interface IDifference {
+  x: number;
+  y: number;
+  z: number;
+  second: IAutoMovieVector3;
 }
 
 interface IPhysicalShapeGjkWitnessResult {

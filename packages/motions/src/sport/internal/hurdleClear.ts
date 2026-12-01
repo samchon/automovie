@@ -361,11 +361,11 @@ export namespace hurdleClear {
       body.rest[AutoMovieEngineBoneIndex.hips]!;
     function root(t: number): IAutoMovieVector3 {
       if (t <= off) {
-        const s: number = t / off;
-        const h00: number = 2 * s ** 3 - 3 * s ** 2 + 1;
-        const h10: number = s ** 3 - 2 * s ** 2 + s;
-        const h01: number = -2 * s ** 3 + 3 * s ** 2;
-        const h11: number = s ** 3 - s ** 2;
+        const u: number = t / off;
+        const h00: number = 2 * u ** 3 - 3 * u ** 2 + 1;
+        const h10: number = u ** 3 - 2 * u ** 2 + u;
+        const h01: number = -2 * u ** 3 + 3 * u ** 2;
+        const h11: number = u ** 3 - u ** 2;
         return AutoMovieEngineVector3.add(
           AutoMovieEngineVector3.add(
             AutoMovieEngineVector3.scale(r0, h00),
@@ -377,11 +377,11 @@ export namespace hurdleClear {
           ),
         );
       }
-      const f: number = Math.min(t, down) - off;
+      const flight: number = Math.min(t, down) - off;
       const flown: IAutoMovieVector3 = {
-        x: r1.x + v1.x * f,
-        y: r1.y + vy * f - (g * f * f) / 2,
-        z: r1.z + v1.z * f,
+        x: r1.x + v1.x * flight,
+        y: r1.y + vy * flight - (g * flight * flight) / 2,
+        z: r1.z + v1.z * flight,
       };
       return t <= down
         ? flown
@@ -398,9 +398,17 @@ export namespace hurdleClear {
     const tucked: number = crossing + TUCK / approach.speed;
     const tuck: number =
       root(tucked).y +
-      body.rest[AutoMovieEngineBoneIndex[`${take}UpperLeg`]]!.y -
+      body.rest[
+        take === "left"
+          ? AutoMovieEngineBoneIndex.leftUpperLeg
+          : AutoMovieEngineBoneIndex.rightUpperLeg
+      ]!.y -
       hipsRest.y -
-      body.rest[AutoMovieEngineBoneIndex[`${take}Foot`]]!.y;
+      body.rest[
+        take === "left"
+          ? AutoMovieEngineBoneIndex.leftFoot
+          : AutoMovieEngineBoneIndex.rightFoot
+      ]!.y;
     if (tucked >= down)
       throw new AutoMovieMotionHumanRefusal({
         kind: "parameter",
@@ -456,19 +464,19 @@ export namespace hurdleClear {
         to: duration,
         write: (
           posture: IAutoMovieMotionHumanPosture,
-          seconds: number,
+          t: number,
         ): IAutoMovieMotionHumanPosture => {
           // The path is the hips'; the root follows from the pitched trunk.
           const pitched: IAutoMovieMotionHumanPosture = {
             ...posture,
             pitch:
               posture.pitch +
-              DIP * Math.sin((Math.PI * Math.min(seconds, down)) / down),
+              DIP * Math.sin((Math.PI * Math.min(t, down)) / down),
           };
           return {
             ...pitched,
             root: AutoMovieEngineVector3.subtract(
-              root(seconds),
+              root(t),
               AutoMovieEngineQuaternion.rotateVector(
                 humanPostureHeading(pitched),
                 hipsRest,
@@ -484,16 +492,16 @@ export namespace hurdleClear {
         to: duration,
         placement: (
           _: IAutoMovieMotionHumanPosture,
-          seconds: number,
+          t: number,
         ): IAutoMovieMotionHumanFoot.IPlacement =>
-          seconds <= off
-            ? AthleticsRunUp.stance(context, take, seconds)
+          t <= off
+            ? AthleticsRunUp.stance(context, take, t)
             : trailSwing(
-                seconds <= tucked
-                  ? (0.5 * (seconds - off)) / (tucked - off)
-                  : 0.5 + (0.5 * (seconds - tucked)) / (down - tucked),
+                t <= tucked
+                  ? (0.5 * (t - off)) / (tucked - off)
+                  : 0.5 + (0.5 * (t - tucked)) / (down - tucked),
               ),
-        planted: (seconds: number): boolean => seconds <= off,
+        planted: (t: number): boolean => t <= off,
       }),
       placeHumanLeg({
         body,
@@ -502,9 +510,9 @@ export namespace hurdleClear {
         to: duration,
         placement: (
           _: IAutoMovieMotionHumanPosture,
-          seconds: number,
-        ): IAutoMovieMotionHumanFoot.IPlacement => leadSwing(seconds / down),
-        planted: (seconds: number): boolean => seconds >= down,
+          t: number,
+        ): IAutoMovieMotionHumanFoot.IPlacement => leadSwing(t / down),
+        planted: (t: number): boolean => t >= down,
       }),
     ];
     const plan: IAutoMovieMotionHumanActionPlan = composeMotionHumanAction({

@@ -1,17 +1,23 @@
-import { AutoMovieEngineRomTolerance } from "@automovie/engine";
+import {
+  AutoMovieEngineKeyframeSearch,
+  AutoMovieEngineRomTolerance,
+} from "@automovie/engine";
 import type {
-  AutoMovieHumanoidBone,
   AutoMovieHumanSide,
   IAutoMovieMotionHumanArmAngles,
+  IAutoMovieMotionHumanArmClearance,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
   IAutoMoviePose,
 } from "@automovie/interface";
 import { prepareHumanAdaptiveKnots } from "../../posture/internal/prepareHumanAdaptiveKnots";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
-import { humanArmAnglesAngles } from "./AutoMovieMotionHumanArmAngles";
+import { prepareHumanArmAnglesAngles } from "./AutoMovieMotionHumanArmAngles";
 import { HUMAN_ARM_TRAJECTORY_STEP } from "./HUMAN_ARM_TRAJECTORY_STEP";
-import { motionHumanArmJointCarry } from "./motionHumanArmJointCarry";
+import {
+  prepareHumanArmJointCarry,
+  writeHumanArms,
+} from "./motionHumanArmJointCarry";
 import type { IPrepareHumanAdaptiveKnotsKnots } from "../../posture/internal/IPrepareHumanAdaptiveKnotsKnots";
 import type { IHumanArmJointTrajectoryInput } from "./IHumanArmJointTrajectoryInput";
 import type { HumanArmJointTrajectoryReader } from "./HumanArmJointTrajectoryReader";
@@ -35,80 +41,92 @@ import type { HumanArmJointTrajectoryReader } from "./HumanArmJointTrajectoryRea
  * trajectory's angles over the posture it is given and drops the carried arms'
  * goals.
  * Parameter body: The body.
- * Parameter stretches: The stretches the carry is read on, each its first and last
- * second, ascending and apart.
+ * Parameter stretches: The stretches the carry is read on, ascending and apart.
  * Parameter input: The carry's inputs at a second of a stretch.
  * Returns: The carried posture at a second, given that second's posture and
- * share.
+ * weight.
  */
-export function motionHumanArmJointTrajectory(
+export function prepareHumanArmJointTrajectory(
   body: IAutoMovieMotionHumanBody,
-  stretches: readonly (readonly [number, number])[],
-  input: (seconds: number) => IHumanArmJointTrajectoryInput,
+  stretches: readonly IHumanArmJointTrajectoryStretch[],
+  input: (t: number) => IHumanArmJointTrajectoryInput,
 ): HumanArmJointTrajectoryReader {
-  const kept: readonly (readonly [number, number])[] = stretches.filter(
-    ([a, b]: readonly [number, number]): boolean => b > a,
+  const kept: readonly IHumanArmJointTrajectoryStretch[] = stretches.filter(
+    ({ start, end }: IHumanArmJointTrajectoryStretch): boolean => end > start,
   );
-  const sides: readonly AutoMovieHumanSide[] =
-    kept.length === 0 ? [] : input(kept[0]![0]).sides;
+  if (kept.length === 0)
+    return (
+      _t: number,
+      posture: IAutoMovieMotionHumanPosture,
+    ): IAutoMovieMotionHumanPosture => posture;
+  const sides: readonly AutoMovieHumanSide[] = input(kept[0]!.start).sides;
+  const angles: (input: IHumanArmJointTrajectoryInput) => number[] =
+    prepareAngles(body, sides);
   const trajectories: readonly IStretch[] = kept.map(
-    ([from, to]: readonly [number, number]): IStretch => ({
-      from,
-      to,
+    ({ start, end }: IHumanArmJointTrajectoryStretch): IStretch => ({
+      start,
+      end,
       knots: prepareHumanAdaptiveKnots({
-        from,
-        to,
-        evaluate: (seconds: number): readonly number[] =>
-          angles(body, input(seconds), sides),
+        from: start,
+        to: end,
+        evaluate: (t: number): readonly number[] => angles(input(t)),
         tolerance: { kind: "absolute", absolute: AutoMovieEngineRomTolerance },
-        maxKnots:
-          Math.ceil((to - from) / HUMAN_ARM_TRAJECTORY_STEP) + 1,
+        maxKnots: Math.ceil((end - start) / HUMAN_ARM_TRAJECTORY_STEP) + 1,
       }),
     }),
   );
+  const last: number = trajectories.length - 1;
+  const unended: (t: number) => number =
+    AutoMovieEngineKeyframeSearch.prepareFirstAtOrAfter(
+      trajectories.length,
+      (k: number): number => trajectories[k]!.end,
+    );
+  const left: number = sides.indexOf("left");
+  const right: number = sides.indexOf("right");
   return (
-    seconds: number,
+    t: number,
     posture: IAutoMovieMotionHumanPosture,
-    share: number,
+    weight: number,
   ): IAutoMovieMotionHumanPosture => {
-    if (share >= 1 || trajectories.length === 0) return posture;
+    if (weight >= 1) return posture;
     // The stretch that holds the second, else the nearest one.
-    const stretch: IStretch = trajectories.reduce(
-      (best: IStretch, c: IStretch): IStretch =>
-        distance(c, seconds) < distance(best, seconds) ? c : best,
-    );
+    const next: number = Math.min(last, unended(t));
+    const stretch: IStretch =
+      next > 0 &&
+      t < trajectories[next]!.start &&
+      t - trajectories[next - 1]!.end <= trajectories[next]!.start - t
+        ? trajectories[next - 1]!
+        : trajectories[next]!;
     const v: readonly number[] = stretch.knots.trajectory.position(
-      Math.min(stretch.to, Math.max(stretch.from, seconds)),
+      Math.min(stretch.end, Math.max(stretch.start, t)),
     );
-    const joints: IAutoMovieMotionHumanPosture["joints"] = {
-      ...posture.joints,
-    };
-    const limbs: IAutoMovieMotionHumanPosture["limbs"] = { ...posture.limbs };
-    sides.forEach((side: AutoMovieHumanSide, s: number): void => {
-      armBones(side).forEach((bone: AutoMovieHumanoidBone, j: number): void => {
-        const k: number = 9 * s + 3 * j;
-        joints[bone] = [v[k]!, v[k + 1]!, v[k + 2]!];
-      });
-      delete limbs[`${side}Arm`];
-    });
-    return { ...posture, joints, limbs };
+    return writeHumanArms(
+      posture,
+      left < 0 ? undefined : armAt(v, 9 * left),
+      right < 0 ? undefined : armAt(v, 9 * right),
+    );
   };
+}
+
+/*
+ * A stretch a carry is read on, seconds.
+ */
+export interface IHumanArmJointTrajectoryStretch {
+  /*
+   * The stretch's first second.
+   */
+  start: number;
+
+  /*
+   * Its last second.
+   */
+  end: number;
 }
 
 /*
  * One stretch's knots.
  */
-interface IStretch {
-  /*
-   * The stretch's first second.
-   */
-  from: number;
-
-  /*
-   * Its last second.
-   */
-  to: number;
-
+interface IStretch extends IHumanArmJointTrajectoryStretch {
   /*
    * Its adaptive knots and their trajectory.
    */
@@ -116,61 +134,120 @@ interface IStretch {
 }
 
 /*
- * How far a second lies outside a stretch; zero inside it.
+ * An arm's three joints among the trajectory's values.
  */
-function distance(stretch: IStretch, seconds: number): number {
-  return Math.max(0, stretch.from - seconds, seconds - stretch.to);
-}
-
-/*
- * An arm's three bones, shoulder to hand.
- */
-function armBones(side: AutoMovieHumanSide): readonly AutoMovieHumanoidBone[] {
-  return [`${side}UpperArm`, `${side}LowerArm`, `${side}Hand`];
+function armAt(
+  v: readonly number[],
+  k: number,
+): IAutoMovieMotionHumanArmClearance.IArm {
+  return {
+    upper: [v[k]!, v[k + 1]!, v[k + 2]!],
+    lower: [v[k + 3]!, v[k + 4]!, v[k + 5]!],
+    hand: [v[k + 6]!, v[k + 7]!, v[k + 8]!],
+  };
 }
 
 /*
  * The carried arms' nine angles each at a second, side after side: held,
  * arrived or carried between; an arm the carry leaves keeps the posture's own.
  */
-function angles(
+function prepareAngles(
   body: IAutoMovieMotionHumanBody,
-  input: IHumanArmJointTrajectoryInput,
   sides: readonly AutoMovieHumanSide[],
-): number[] {
-  const share: number = Math.min(1, Math.max(0, input.share));
-  const pose: IAutoMoviePose | undefined =
-    share >= 1
-      ? resolveHumanPosture(
-          body,
-          input.posture,
-        ).pose
-      : undefined;
-  const carried: IAutoMovieMotionHumanPosture =
-    share >= 1
-      ? input.posture
-      : motionHumanArmJointCarry(
-          body,
-          input.posture,
-          input.held,
-          share,
-          input.planned,
-        );
-  return sides.flatMap((side: AutoMovieHumanSide): number[] => {
-    if (pose !== undefined) {
-      const arm: IAutoMovieMotionHumanArmAngles.IAngles =
-        humanArmAnglesAngles(pose, side);
-      return [...arm.upper, ...arm.lower, ...arm.hand];
+): (input: IHumanArmJointTrajectoryInput) => number[] {
+  const carry: ReturnType<typeof prepareHumanArmJointCarry> =
+    prepareHumanArmJointCarry(body);
+  const arms: readonly IArm[] = sides.map(prepareArm);
+  return (input: IHumanArmJointTrajectoryInput): number[] => {
+    const weight: number = Math.min(1, Math.max(0, input.share));
+    if (weight >= 1) {
+      const pose: IAutoMoviePose = resolveHumanPosture(body, input.posture).pose;
+      return arms.flatMap(({ angles }: IArm): number[] => {
+        const arm: IAutoMovieMotionHumanArmAngles.IAngles = angles(pose);
+        return [...arm.upper, ...arm.lower, ...arm.hand];
+      });
     }
-    const from: IAutoMovieMotionHumanArmAngles.IAngles | undefined =
-      input.held[side];
-    return armBones(side).flatMap(
-      (bone: AutoMovieHumanoidBone, j: number): number[] => [
-        ...(carried.joints[bone] ??
-          (from === undefined
-            ? (input.posture.joints[bone] ?? [0, 0, 0])
-            : [from.upper, from.lower, from.hand][j]!)),
-      ],
+    const carried: IAutoMovieMotionHumanPosture = carry(
+      input.posture,
+      input.held,
+      weight,
+      input.planned,
     );
-  });
+    return arms.flatMap(({ joints }: IArm): number[] =>
+      joints(carried.joints, input),
+    );
+  };
 }
+
+/*
+ * One carried arm's readers.
+ */
+interface IArm {
+  /*
+   * Its angles in a pose.
+   */
+  angles: ReturnType<typeof prepareHumanArmAnglesAngles>;
+
+  /*
+   * Its nine angles in a carried posture's joints, else the angles it is held
+   * at, else the posture's own.
+   */
+  joints: (
+    joints: IAutoMovieMotionHumanPosture["joints"],
+    input: IHumanArmJointTrajectoryInput,
+  ) => number[];
+}
+
+/*
+ * A carried arm's readers.
+ */
+function prepareArm(side: AutoMovieHumanSide): IArm {
+  const angles: ReturnType<typeof prepareHumanArmAnglesAngles> =
+    prepareHumanArmAnglesAngles(side);
+  return side === "left"
+    ? {
+        angles,
+        joints: (
+          joints: IAutoMovieMotionHumanPosture["joints"],
+          { held, posture }: IHumanArmJointTrajectoryInput,
+        ): number[] => [
+          ...(joints.leftUpperArm ??
+            held.left?.upper ??
+            posture.joints.leftUpperArm ??
+            ZERO),
+          ...(joints.leftLowerArm ??
+            held.left?.lower ??
+            posture.joints.leftLowerArm ??
+            ZERO),
+          ...(joints.leftHand ??
+            held.left?.hand ??
+            posture.joints.leftHand ??
+            ZERO),
+        ],
+      }
+    : {
+        angles,
+        joints: (
+          joints: IAutoMovieMotionHumanPosture["joints"],
+          { held, posture }: IHumanArmJointTrajectoryInput,
+        ): number[] => [
+          ...(joints.rightUpperArm ??
+            held.right?.upper ??
+            posture.joints.rightUpperArm ??
+            ZERO),
+          ...(joints.rightLowerArm ??
+            held.right?.lower ??
+            posture.joints.rightLowerArm ??
+            ZERO),
+          ...(joints.rightHand ??
+            held.right?.hand ??
+            posture.joints.rightHand ??
+            ZERO),
+        ],
+      };
+}
+
+/*
+ * The angles of a joint nothing states.
+ */
+const ZERO: readonly [number, number, number] = [0, 0, 0];

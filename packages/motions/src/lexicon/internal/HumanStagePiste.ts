@@ -202,7 +202,12 @@ export namespace HumanStagePiste {
   export function compose(take: ITake): IPlaced {
     if (take.anchor.trim().length === 0)
       throw new Error("Give the staged bout a nonblank anchor");
-    if (!KINDS.includes(take.kind))
+    if (
+      take.kind !== "foil" &&
+      take.kind !== "epee" &&
+      take.kind !== "sabre" &&
+      take.kind !== "kendo"
+    )
       throw new AutoMovieMotionHumanRefusal({
         kind: "parameter",
         axis: "stageKind",
@@ -263,55 +268,51 @@ export namespace HumanStagePiste {
       );
     const exchange: IAutoMovieChain = bout(take);
     const anchors: IAnchors = deciding(take);
+    const decides: (schedule: IAutoMovieSchedule) => number | undefined =
+      prepareDecisive(anchors.decides);
+    const accompanies: ((schedule: IAutoMovieSchedule) => number | undefined) | undefined =
+      anchors.with === undefined ? undefined : prepareDecisive(anchors.with);
     return {
       composition: AutoMovieEngineComposition.sequence(...approach, exchange),
       announced: (schedule: IAutoMovieSchedule): IAnnouncement | undefined => {
-        const at: number | undefined = decisive(schedule, anchors.decides);
-        if (at === undefined) return undefined;
-        if (anchors.with !== undefined) {
-          const other: number | undefined = decisive(schedule, anchors.with);
-          if (other === undefined || Math.abs(other - at) > DOUBLE)
+        const time: number | undefined = decides(schedule);
+        if (time === undefined) return undefined;
+        if (accompanies !== undefined) {
+          const other: number | undefined = accompanies(schedule);
+          if (other === undefined || Math.abs(other - time) > DOUBLE)
             return undefined;
         }
-        return { seconds: at, result: take.result };
+        return { seconds: time, result: take.result };
       },
     };
   }
 
   /*
-   * Explicit weapon names admitted at the SDK boundary.
-   */
-  const KINDS: readonly Kind[] = ["foil", "epee", "sabre", "kendo"];
-
-  /*
    * The weapon's attack: a thrust lunged for the point weapons, a cut
    * otherwise.
    */
-  const ATTACK: Readonly<Record<Kind, string>> = {
-    foil: HumanBlade.lunge.name,
-    epee: HumanBlade.lunge.name,
-    sabre: HumanBlade.cut.name,
-    kendo: HumanBlade.cut.name,
-  };
+  const attackOf = (kind: Kind): string =>
+    kind === "foil" || kind === "epee"
+      ? HumanBlade.lunge.name
+      : HumanBlade.cut.name;
 
   /*
    * The weapon's answer out of a parry: a riposte for the point weapons, a cut
    * otherwise.
    */
-  const REPLY: Readonly<Record<Kind, string>> = {
-    foil: HumanBlade.riposte.name,
-    epee: HumanBlade.riposte.name,
-    sabre: HumanBlade.cut.name,
-    kendo: HumanBlade.cut.name,
-  };
+  const replyOf = (kind: Kind): string =>
+    kind === "foil" || kind === "epee"
+      ? HumanBlade.riposte.name
+      : HumanBlade.cut.name;
 
   /*
    * The advance a cut is carried by: the sabre's lunge, kendo's stepping
    * strike.
    */
-  const CARRY: Readonly<
-    Partial<Record<Kind, IAutoMovieMotionHumanSword.IAttack["advance"]>>
-  > = { sabre: "lunge", kendo: "step" };
+  const carryOf = (
+    kind: Kind,
+  ): IAutoMovieMotionHumanSword.IAttack["advance"] =>
+    kind === "sabre" ? "lunge" : kind === "kendo" ? "step" : undefined;
 
   /*
    * Each advance shifts both performers on one clock, each its share of its
@@ -322,7 +323,8 @@ export namespace HumanStagePiste {
     roles: ["first", "second"],
     act: (role, advance): IAutoMovieMotionHumanMutual.IAct => {
       const { take, index, count }: IAdvance = advance;
-      const { direction, distance, lead }: IActor = take[role];
+      const { direction, distance, lead }: IActor =
+        role === "first" ? take.first : take.second;
       const params: IAutoMovieMotionHumanStageBladeFootwork.IParams = {
         style: take.kind,
         direction,
@@ -359,7 +361,7 @@ export namespace HumanStagePiste {
    */
   function bout(take: ITake): IAutoMovieChain {
     const { anchor, kind, first, second } = take;
-    const carry: IAutoMovieMotionHumanSword.IAttack["advance"] = CARRY[kind];
+    const carry: IAutoMovieMotionHumanSword.IAttack["advance"] = carryOf(kind);
     function strike(
       actor: IActor,
       outcome: IAutoMovieMotionHumanSword.IAttack["outcome"],
@@ -378,7 +380,7 @@ export namespace HumanStagePiste {
     const attack: string = `${anchor}.attack`;
     const lands: boolean = take.result === "first" || take.result === "both";
     const opening: AutoMovieMotionHumanChainCore = attacker.registered(
-      ATTACK[kind],
+      attackOf(kind),
       strike(first, lands ? "lands" : "parried"),
       attack,
     );
@@ -387,7 +389,7 @@ export namespace HumanStagePiste {
       return opening.with(
         answerer
           .registered(
-            ATTACK[kind],
+            attackOf(kind),
             strike(second, "lands"),
             `${anchor}.counter`,
           )
@@ -407,29 +409,30 @@ export namespace HumanStagePiste {
       ...(carry === undefined ? {} : { advance: carry }),
     };
     return opening.with(
-      closed.registered(REPLY[kind], reply, `${anchor}.reply`),
+      closed.registered(replyOf(kind), reply, `${anchor}.reply`),
     );
   }
 
   /*
    * Read a placed action's decisive instant while it lies within its span.
    */
-  function decisive(
-    schedule: IAutoMovieSchedule,
+  function prepareDecisive(
     anchor: string,
-  ): number | undefined {
-    const entry: IAutoMovieScheduleEntry | undefined = schedule.entries.find(
-      (row): boolean => row.intent.anchor === anchor,
-    );
-    if (entry === undefined) return undefined;
-    const at: number | undefined =
-      entry.contact ??
-      entry.events?.find((row): boolean => row.name === "stroke")?.seconds;
-    return at !== undefined &&
-      at >= entry.start - 1e-9 &&
-      at <= entry.end + 1e-9
-      ? at
-      : undefined;
+  ): (schedule: IAutoMovieSchedule) => number | undefined {
+    return (schedule: IAutoMovieSchedule): number | undefined => {
+      const entry: IAutoMovieScheduleEntry | undefined = schedule.entries.find(
+        (row): boolean => row.intent.anchor === anchor,
+      );
+      if (entry === undefined) return undefined;
+      const time: number | undefined =
+        entry.contact ??
+        entry.events?.find((row): boolean => row.name === "stroke")?.seconds;
+      return time !== undefined &&
+        time >= entry.start - 1e-9 &&
+        time <= entry.end + 1e-9
+        ? time
+        : undefined;
+    };
   }
 
   /*

@@ -5,7 +5,7 @@ import type {
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { resolveHumanPosture } from "./resolveHumanPosture";
+import { prepareResolveHumanPosture } from "./resolveHumanPosture";
 import { preparePoseBones } from "./preparePoseBones";
 import type { IHumanPoseBones } from "./IHumanPoseBones";
 import type { IPrepareHumanFloorRestRest } from "./IPrepareHumanFloorRestRest";
@@ -37,14 +37,18 @@ export function prepareHumanFloorRest(
   posture: IAutoMovieMotionHumanPosture,
   projection?: IAutoMovieMotionHumanPosture.Projection,
 ) => IPrepareHumanFloorRestRest {
-  const requested: AutoMovieHumanoidBone[] = [...humanColliderBones(body)];
-  if (pivot !== undefined && !requested.includes(pivot)) requested.push(pivot);
+  const colliding: AutoMovieHumanoidBone[] = [...humanColliderBones(body)];
   const frames: IHumanPoseBones = preparePoseBones(
     body,
-    requested,
+    pivot === undefined || colliding.some((bone): boolean => bone === pivot)
+      ? colliding
+      : [...colliding, pivot],
   );
+  const index: number | undefined =
+    pivot === undefined ? undefined : AutoMovieEngineBoneIndex[pivot];
   const minimum: ( bones: IAutoMovieResolvedBones, ) => number[] =
     prepareHumanColliderMinima(body);
+  const resolve = prepareResolveHumanPosture(body);
   return (
     posture: IAutoMovieMotionHumanPosture,
   ): IPrepareHumanFloorRestRest => {
@@ -52,12 +56,10 @@ export function prepareHumanFloorRest(
       ...posture,
       root: { ...posture.root, y: 0 },
     };
-    const bones: IAutoMovieResolvedBones = frames(
-      resolveHumanPosture(body, lifted).pose,
-    );
+    const bones: IAutoMovieResolvedBones = frames(resolve(lifted).pose);
     const floor: number = -minimum(bones)[0]!;
-    if (pivot === undefined) return { floor };
-    const at: IAutoMovieVector3 = bones[AutoMovieEngineBoneIndex[pivot]]!.worldPosition;
+    if (index === undefined) return { floor };
+    const at: IAutoMovieVector3 = bones[index]!.worldPosition;
     return {
       floor,
       pivot: { x: at.x - lifted.root.x, y: at.y, z: at.z - lifted.root.z },

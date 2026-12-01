@@ -1,3 +1,4 @@
+import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
 import type { IHumanKnot } from "./IHumanKnot";
 import { prepareHumanKnotTrajectory } from "./prepareHumanKnotTrajectory";
 import type { IPrepareHumanAdaptiveKnotsPoint } from "./IPrepareHumanAdaptiveKnotsPoint";
@@ -34,16 +35,15 @@ export function prepareHumanSeededKnots<T>(
   // The instant of `instants` nearest a time strictly inside (a, b), the
   // earlier of two as near; none where no instant lies inside. Without
   // `instants` every time is one.
-  const instants: readonly number[] | undefined = props.instants;
+  const instants: readonly number[] = props.instants ?? [];
+  const every: boolean = props.instants === undefined;
+  const reached = AutoMovieEngineKeyframeSearch.prepareFirstAtOrAfter(
+    instants.length,
+    (index: number): number => instants[index]!,
+  );
   function inside(time: number, a: number, b: number): number | undefined {
-    if (instants === undefined) return time;
-    let low: number = 0;
-    let high: number = instants.length;
-    while (low < high) {
-      const mid: number = (low + high) >> 1;
-      if (instants[mid]! < time) low = mid + 1;
-      else high = mid;
-    }
+    if (every) return time;
+    const low: number = reached(time);
     let best: number | undefined;
     for (const j of [low - 1, low]) {
       const at: number | undefined = instants[j];
@@ -55,44 +55,43 @@ export function prepareHumanSeededKnots<T>(
   }
 
   // Keep the exact endpoints and skip indistinguishable interior seconds.
-  const grid: number[] = [props.from];
+  const { from: start, to: end } = props;
+  const grid: number[] = [start];
   for (let i: number = 1; i < INITIAL - 1; ++i) {
     const time: number | undefined = inside(
-      props.from + ((props.to - props.from) * i) / (INITIAL - 1),
-      props.from,
-      props.to,
+      start + ((end - start) * i) / (INITIAL - 1),
+      start,
+      end,
     );
-    if (time !== undefined && time > grid[grid.length - 1]! && time < props.to)
+    if (time !== undefined && time > grid[grid.length - 1]! && time < end)
       grid.push(time);
   }
-  grid.push(props.to);
-  const times: number[] =
+  grid.push(end);
+  const initial: number[] =
     props.requiredTimes === undefined
       ? grid
       : [
-          ...[
-            ...grid,
-            ...props.requiredTimes.filter(
-              (time: number): boolean => props.from < time && time < props.to,
-            ),
-          ].filter(
-            (value: number, at: number, list: readonly number[]): boolean =>
-              list.indexOf(value) === at,
+          ...grid,
+          ...props.requiredTimes.filter(
+            (time: number): boolean => start < time && time < end,
           ),
-        ].sort((a: number, b: number): number => a - b);
+        ]
+          .sort((a: number, b: number): number => a - b)
+          .filter(
+            (time: number, i: number, sorted: readonly number[]): boolean =>
+              i === 0 || time !== sorted[i - 1],
+          );
 
-  // Evaluate each knot from the one before, including the required events.
-  const points: IPrepareHumanAdaptiveKnotsPoint<T>[] = [];
-  for (const time of times) points.push(props.evaluate(time, points.at(-1)));
-  let status: number[] = times.slice(1).map((): number => 0);
-
-  function sweep(): void {
+  // The knots with every tested sub-interval split, until none is left to test
+  // or the limit is reached.
+  function swept(given: IKnots<T>): IKnots<T> {
+    let knots: IKnots<T> = given;
     for (;;) {
-      const pending: number[] = [];
-      status.forEach((s: number, i: number): void => {
-        if (s < CONVERGED) pending.push(i);
-      });
-      if (pending.length === 0 || times.length + pending.length > limit) return;
+      const { times, points, status }: IKnots<T> = knots;
+      const pending: number = status.filter(
+        (s: number): boolean => s < CONVERGED,
+      ).length;
+      if (pending === 0 || times.length + pending > limit) return knots;
       const trajectory: IPrepareHumanKnotTrajectoryTrajectory = join(
         times,
         points.map(
@@ -100,9 +99,10 @@ export function prepareHumanSeededKnots<T>(
             p.values,
         ),
       );
-      // The tested sub-intervals' splits, by the sub-interval's place.
-      const added: (ISplit<T> | undefined)[] = [];
-      for (const i of pending) {
+      // Each sub-interval's split, or its status as it stands.
+      const tested: (ISplit<T> | number)[] = status.map(
+        (s: number, i: number): ISplit<T> | number => {
+        if (s >= CONVERGED) return s;
         const a: number = times[i]!;
         const b: number = times[i + 1]!;
         const h: number = b - a;
@@ -119,10 +119,8 @@ export function prepareHumanSeededKnots<T>(
           middle === a ||
           middle === b ||
           h / 2 < finest
-        ) {
-          status[i] = CONVERGED;
-          continue;
-        }
+        )
+          return CONVERGED;
         const point: IPrepareHumanAdaptiveKnotsPoint<T> = props.evaluate(
           middle,
           points[i],
@@ -153,32 +151,52 @@ export function prepareHumanSeededKnots<T>(
             );
           }) &&
           (props.accept?.(point, points[i]!, points[i + 1]!, guess) ?? true);
-        added[i] = { at: middle, point, pass };
-      }
+        return { time: middle, point, status: s + (pass ? 1 : 0) };
+        },
+      );
       // Each tested sub-interval split at its midpoint, both halves at the
       // status the test gave.
-      const nextTimes: number[] = [times[0]!];
-      const nextPoints: IPrepareHumanAdaptiveKnotsPoint<T>[] = [points[0]!];
-      const nextStatus: number[] = [];
-      for (let i: number = 0; i < status.length; ++i) {
-        const split: ISplit<T> | undefined = added[i];
-        if (split !== undefined) {
-          const s: number = status[i]! + (split.pass ? 1 : 0);
-          nextTimes.push(split.at);
-          nextPoints.push(split.point);
-          nextStatus.push(s, s);
-        } else nextStatus.push(status[i]!);
-        nextTimes.push(times[i + 1]!);
-        nextPoints.push(points[i + 1]!);
-      }
-      times.splice(0, times.length, ...nextTimes);
-      points.splice(0, points.length, ...nextPoints);
-      status = nextStatus;
+      knots = {
+        times: [
+          times[0]!,
+          ...tested.flatMap((test, i): number[] =>
+            typeof test === "number"
+              ? [times[i + 1]!]
+              : [test.time, times[i + 1]!],
+          ),
+        ],
+        points: [
+          points[0]!,
+          ...tested.flatMap((test, i): IPrepareHumanAdaptiveKnotsPoint<T>[] =>
+            typeof test === "number"
+              ? [points[i + 1]!]
+              : [test.point, points[i + 1]!],
+          ),
+        ],
+        status: tested.flatMap((test): number[] =>
+          typeof test === "number" ? [test] : [test.status, test.status],
+        ),
+      };
     }
   }
 
-  sweep();
+  // Evaluate each knot from the one before, including the required events.
+  let knots: IKnots<T> = swept({
+    times: initial,
+    points: initial.reduce(
+      (
+        points: readonly IPrepareHumanAdaptiveKnotsPoint<T>[],
+        time: number,
+      ): readonly IPrepareHumanAdaptiveKnotsPoint<T>[] => [
+        ...points,
+        props.evaluate(time, points.at(-1)),
+      ],
+      [],
+    ),
+    status: initial.slice(1).map((): number => 0),
+  });
   for (let pass: number = 0; pass < refine; ++pass) {
+    const { times, status }: IKnots<T> = knots;
     const widths: number[] = times
       .slice(1)
       .map((t: number, i: number): number => t - times[i]!);
@@ -191,43 +209,48 @@ export function prepareHumanSeededKnots<T>(
         0,
       ) / widths.length,
     );
-    let reset: boolean = false;
-    status = status.map((s: number, i: number): number => {
-      // Widths equal in exact arithmetic differ by rounding alone, which
-      // resets nothing: the excess must pass the interval's own rounding.
-      if (
-        widths[i]! - mean > deviations * spread &&
-        widths[i]! - mean > ROUNDING * (props.to - props.from)
-      ) {
-        reset = true;
-        return 0;
-      }
-      return s;
+    // Widths equal in exact arithmetic differ by rounding alone, which
+    // resets nothing: the excess must pass the interval's own rounding.
+    const wide: boolean[] = widths.map(
+      (w: number): boolean =>
+        w - mean > deviations * spread && w - mean > ROUNDING * (end - start),
+    );
+    if (!wide.some((reset: boolean): boolean => reset)) break;
+    knots = swept({
+      ...knots,
+      status: status.map((s: number, i: number): number => (wide[i]! ? 0 : s)),
     });
-    if (!reset) break;
-    sweep();
   }
-  const values: (readonly number[])[] = points.map(
+  const values: (readonly number[])[] = knots.points.map(
     (p: IPrepareHumanAdaptiveKnotsPoint<T>): readonly number[] => p.values,
   );
   return {
-    times,
+    times: [...knots.times],
     values,
-    payloads: points.map(
+    payloads: knots.points.map(
       (p: IPrepareHumanAdaptiveKnotsPoint<T>): T => p.payload,
     ),
-    trajectory: join(times, values),
+    trajectory: join(knots.times, values),
   };
 }
 
 /*
- * A tested sub-interval's midpoint knot and whether it passed.
+ * The knots, their evaluations and each sub-interval's status.
+ */
+interface IKnots<T> {
+  times: readonly number[];
+  points: readonly IPrepareHumanAdaptiveKnotsPoint<T>[];
+  status: readonly number[];
+}
+
+/*
+ * A tested sub-interval's midpoint knot and the status of its halves.
  */
 interface ISplit<T> {
   /*
    * The midpoint.
    */
-  at: number;
+  time: number;
 
   /*
    * The evaluation there.
@@ -235,9 +258,9 @@ interface ISplit<T> {
   point: IPrepareHumanAdaptiveKnotsPoint<T>;
 
   /*
-   * Whether every criterion held there.
+   * The sub-interval's status, one more where every criterion held there.
    */
-  pass: boolean;
+  status: number;
 }
 
 /*

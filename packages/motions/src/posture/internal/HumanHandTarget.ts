@@ -11,52 +11,65 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanArmTargetFromWrist } from "../../compose/internal/humanArmTargetFromWrist";
+import { prepareHumanArmTargetFromWrist } from "../../compose/internal/humanArmTargetFromWrist";
 import { prepareHumanArmTargetTarget } from "../../compose/internal/prepareHumanArmTargetTarget";
 import { HumanHand } from "./HumanHand";
 import { assembleHumanHandTarget } from "./assembleHumanHandTarget";
-import { placeHumanHandSurface } from "./placeHumanHandSurface";
+import { preparePlaceHumanHandSurface } from "./placeHumanHandSurface";
 import { prepareHumanHandAlignment } from "./alignHumanHandSurface";
 import { prepareHumanHandSurface } from "./placeHumanHandSurface";
-import { alignHumanHandSurface } from "./alignHumanHandSurface";
-import { humanFramePoint } from "./humanFramePoint";
+import { prepareHumanFramePoint } from "./humanFramePoint";
 
 /*
  * Build the original surface-on-place hand target with one orientation and one
  * actual bend decision; the prepared companion shares fixed geometry.
  */
-export function HumanHandTarget(
+export function prepareHumanHandPlacedTarget(
   body: IAutoMovieMotionHumanBody,
-  posture: IPosture,
   side: AutoMovieHumanSide,
-  place: Pick<IAutoMovieMotionHumanTarget.IPlace, HumanHandTargetPlace>,
   options: IAutoMovieMotionHumanTarget.IHand,
-): IAutoMovieMotionHumanArmTarget.ITarget {
+): (
+  posture: IPosture,
+  place: Pick<IAutoMovieMotionHumanTarget.IPlace, HumanHandTargetPlace>,
+) => IAutoMovieMotionHumanArmTarget.ITarget {
   const surface: IAutoMovieMotionHumanHand.Surface = options.surface ?? "palm";
   const shape: IAutoMovieMotionHumanHand.Shape = options.shape ?? "relaxed";
-  const normal: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
-    AutoMovieEngineVector3.normalize(place.normal),
-    -1,
-  );
-  const rotation: IAutoMovieQuaternion = oriented(
-    posture,
-    normal,
-    options.forward,
-    (): IAutoMovieMotionHumanHand.IFrame =>
-      HumanHand.offset(body, side, surface, shape),
-  );
-  return assembleHumanHandTarget(
+  const local: IAutoMovieMotionHumanHand.IFrame = HumanHand.prepareOffset(
     body,
-    posture,
     side,
-    place.point,
-    options,
     surface,
     shape,
-    rotation,
-    (): IAutoMovieVector3 =>
-      HumanHand.place(body, side, surface, place.point, rotation, shape).point,
+  )();
+  const orient: ReturnType<typeof prepareOriented> = prepareOriented(
+    prepareHumanHandAlignment(local),
   );
+  const wrist: ReturnType<typeof preparePlaceHumanHandSurface> =
+    preparePlaceHumanHandSurface(local.point);
+  return (
+    posture: IPosture,
+    place: Pick<IAutoMovieMotionHumanTarget.IPlace, HumanHandTargetPlace>,
+  ): IAutoMovieMotionHumanArmTarget.ITarget => {
+    const normal: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+      AutoMovieEngineVector3.normalize(place.normal),
+      -1,
+    );
+    const rotation: IAutoMovieQuaternion = orient(
+      posture,
+      normal,
+      options.forward,
+    );
+    return assembleHumanHandTarget(
+      body,
+      posture,
+      side,
+      place.point,
+      options,
+      surface,
+      shape,
+      rotation,
+      (): IAutoMovieVector3 => wrist(place.point, rotation).point,
+    );
+  };
 }
 
 /*
@@ -99,7 +112,7 @@ export function prepareHumanHandTarget(
     placeNormal,
     fixed,
   );
-  const emit: ITargetEmitter = targetEmitter(
+  const emit: ITargetEmitter = prepareHumanArmTargetTarget(
     body,
     side,
     fixed.surface ?? "palm",
@@ -156,13 +169,10 @@ export function prepareHumanHandTargetFrame(
     -1,
   );
   const local: IAutoMovieMotionHumanHand.IFrame = structuredClone(
-    HumanHand.offset(body, side, surface, shape),
+    HumanHand.prepareOffset(body, side, surface, shape)(),
   );
-  function offset(): IAutoMovieMotionHumanHand.IFrame {
-    return local;
-  }
   const align: ReturnType<typeof prepareHumanHandAlignment> =
-    prepareHumanHandAlignment(offset());
+    prepareHumanHandAlignment(local);
   if (fixed.forward !== undefined) {
     const aligned: IAutoMovieQuaternion = align({
       normal,
@@ -177,13 +187,14 @@ export function prepareHumanHandTargetFrame(
       place,
     });
   }
-  return (posture: IPosture): ReturnType<ReturnType<typeof prepareHumanHandTargetFrame>> => {
-    const aligned: IAutoMovieQuaternion = oriented(
+  const orient: ReturnType<typeof prepareOriented> = prepareOriented(align);
+  const place: ReturnType<typeof preparePlaceHumanHandSurface> =
+    preparePlaceHumanHandSurface(local.point);
+  return (posture: IPosture): IHumanHandTargetPrepareFrameResult => {
+    const aligned: IAutoMovieQuaternion = orient(
       posture,
       normal,
       fixed.forward,
-      offset,
-      align,
     );
     const current: IAutoMovieQuaternion = { ...aligned };
     return {
@@ -191,7 +202,7 @@ export function prepareHumanHandTargetFrame(
       shape,
       rotation: current,
       place: (point: IAutoMovieVector3): IAutoMovieMotionHumanHand.IWrist =>
-        placeHumanHandSurface(local.point, point, { ...aligned }),
+        place(point, { ...aligned }),
     };
   };
 }
@@ -218,33 +229,36 @@ export function prepareHumanHandMovingTarget(
   const surface: IAutoMovieMotionHumanHand.Surface = fixed.surface ?? "palm";
   const shape: IAutoMovieMotionHumanHand.Shape = fixed.shape ?? "relaxed";
   const local: IAutoMovieMotionHumanHand.IFrame = structuredClone(
-    HumanHand.offset(body, side, surface, shape),
+    HumanHand.prepareOffset(body, side, surface, shape)(),
   );
-  function offset(): IAutoMovieMotionHumanHand.IFrame {
-    return local;
-  }
-  const align: ReturnType<typeof prepareHumanHandAlignment> =
-    prepareHumanHandAlignment(offset());
-  const emit: ITargetEmitter = targetEmitter(body, side, surface, shape);
+  const orient: ReturnType<typeof prepareOriented> = prepareOriented(
+    prepareHumanHandAlignment(local),
+  );
+  const wrist: ReturnType<typeof preparePlaceHumanHandSurface> =
+    preparePlaceHumanHandSurface(local.point);
+  const emit: ITargetEmitter = prepareHumanArmTargetTarget(
+    body,
+    side,
+    surface,
+    shape,
+  );
   const frame: ReturnType<typeof prepareHumanHandMovingTarget>["frame"] = (
     posture: IPosture,
     normal: IAutoMovieVector3,
     forward?: IAutoMovieVector3,
-  ): ReturnType<ReturnType<typeof prepareHumanHandMovingTarget>["frame"]> => {
-    const rotation: IAutoMovieQuaternion = oriented(
+  ): IHumanHandTargetPrepareMovingFrameResult => {
+    const rotation: IAutoMovieQuaternion = orient(
       posture,
       AutoMovieEngineVector3.scale(
         AutoMovieEngineVector3.normalize(normal),
         -1,
       ),
       forward ?? fixed.forward,
-      offset,
-      align,
     );
     return {
       rotation,
       place: (point: IAutoMovieVector3): IAutoMovieMotionHumanHand.IWrist =>
-        placeHumanHandSurface(offset().point, point, rotation),
+        wrist(point, rotation),
     };
   };
   return {
@@ -314,13 +328,15 @@ export function prepareHumanHandGoal(
   const surface: IAutoMovieMotionHumanHand.Surface = fixed.surface ?? "palm";
   const shape: IAutoMovieMotionHumanHand.Shape = fixed.shape ?? "relaxed";
   const local: IAutoMovieMotionHumanHand.IFrame = structuredClone(
-    HumanHand.offset(body, side, surface, shape),
+    HumanHand.prepareOffset(body, side, surface, shape)(),
   );
-  function offset(): IAutoMovieMotionHumanHand.IFrame {
-    return local;
-  }
-  const align: ReturnType<typeof prepareHumanHandAlignment> =
-    prepareHumanHandAlignment(offset());
+  const orient: ReturnType<typeof prepareOriented> = prepareOriented(
+    prepareHumanHandAlignment(local),
+  );
+  const wrist: ReturnType<typeof preparePlaceHumanHandSurface> =
+    preparePlaceHumanHandSurface(local.point);
+  const goal: ReturnType<typeof prepareHumanArmTargetFromWrist> =
+    prepareHumanArmTargetFromWrist({ ...local.point });
   return (
     posture: IPosture,
     place: Pick<
@@ -333,18 +349,15 @@ export function prepareHumanHandGoal(
       AutoMovieEngineVector3.normalize(place.normal),
       -1,
     );
-    const rotation: IAutoMovieQuaternion = oriented(
+    const rotation: IAutoMovieQuaternion = orient(
       posture,
       normal,
       forward ?? fixed.forward,
-      offset,
-      align,
     );
-    let placed: IAutoMovieMotionHumanHand.IWrist | undefined;
-    function wrist(): IAutoMovieMotionHumanHand.IWrist {
-      placed ??= placeHumanHandSurface(offset().point, place.point, rotation);
-      return placed;
-    }
+    const placed: IAutoMovieMotionHumanHand.IWrist = wrist(
+      place.point,
+      rotation,
+    );
     const current: IAutoMovieMotionHumanArmTarget.ITarget =
       assembleHumanHandTarget(
         body,
@@ -355,11 +368,9 @@ export function prepareHumanHandGoal(
         surface,
         shape,
         rotation,
-        (): IAutoMovieVector3 => wrist().point,
+        (): IAutoMovieVector3 => placed.point,
       );
-    return humanArmTargetFromWrist(wrist(), current.bend, {
-      ...offset().point,
-    });
+    return goal(placed, current.bend);
   };
 }
 
@@ -444,49 +455,34 @@ type HumanHandTargetPrepareGoalPlace = "point" | "normal";
 type HumanHandTargetPrepareGoalPlaceResult = "point" | "normal";
 
 /*
- * Preserve the original heading/up choice and lazy offset read before
- * alignment.
+ * Prepare the original heading/up choice of a hand's rotation.
  */
-function oriented(
+function prepareOriented(
+  align: ReturnType<typeof prepareHumanHandAlignment>,
+): (
   posture: IPosture,
   normal: IAutoMovieVector3,
   explicit: IAutoMovieVector3 | undefined,
-  offset: () => IAutoMovieMotionHumanHand.IFrame,
-  align?: ReturnType<typeof prepareHumanHandAlignment>,
-): IAutoMovieQuaternion {
-  let forward: IAutoMovieVector3;
-  if (explicit !== undefined) forward = explicit;
-  else {
-    const heading: IAutoMovieVector3 = humanFramePoint(
-      { origin: { x: 0, y: 0, z: 0 }, yaw: posture.yaw },
-      { x: 0, y: 0, z: 1 },
-    );
-    forward =
-      Math.abs(AutoMovieEngineVector3.dot(heading, normal)) < ALONG
-        ? heading
-        : { x: 0, y: 1, z: 0 };
-  }
-  return align === undefined
-    ? alignHumanHandSurface(offset(), { normal, forward })
-    : align({ normal, forward });
-}
-
-
-/*
- * The fixed surface's target issuance, prepared once.
- */
-function targetEmitter(
-  body: IAutoMovieMotionHumanBody,
-  side: AutoMovieHumanSide,
-  surface: IAutoMovieMotionHumanHand.Surface,
-  shape: IAutoMovieMotionHumanHand.Shape,
-): ITargetEmitter {
-  return prepareHumanArmTargetTarget(
-    body,
-    side,
-    surface,
-    shape,
-  );
+) => IAutoMovieQuaternion {
+  return (
+    posture: IPosture,
+    normal: IAutoMovieVector3,
+    explicit: IAutoMovieVector3 | undefined,
+  ): IAutoMovieQuaternion => {
+    let forward: IAutoMovieVector3;
+    if (explicit !== undefined) forward = explicit;
+    else {
+      const heading: IAutoMovieVector3 = prepareHumanFramePoint({
+        origin: { x: 0, y: 0, z: 0 },
+        yaw: posture.yaw,
+      })({ x: 0, y: 0, z: 1 });
+      forward =
+        Math.abs(AutoMovieEngineVector3.dot(heading, normal)) < ALONG
+          ? heading
+          : { x: 0, y: 1, z: 0 };
+    }
+    return align({ normal, forward });
+  };
 }
 
 /*

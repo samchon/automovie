@@ -11,314 +11,269 @@ import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import { AutoMovieEnginePhysics } from "../AutoMovieEnginePhysics";
-import { readPhysicalHullFacesPoint } from "./readPhysicalHullFacesPoint";
-import { physicalShapeFrame } from "./physicalShapeFrame";
+import { prepareReadPhysicalHullFacesPoint } from "./readPhysicalHullFacesPoint";
+import { physicalShapeFrame, preparePhysicalShapeFrame } from "./physicalShapeFrame";
 
 /*
- * Internal typed entry points for full, scalar and prepared shape proximity.
+ * Internal typed entry points for full and scalar shape proximity.
  */
 export const physicalShapeQueryImplementation: IPhysicalShapeQueryImplementation =
   {
-    physicalShapeQueryDirect,
-    prepare: physicalShapeQueryPrepare,
+    prepareDistance,
+    prepareNearest,
   };
 
 /*
  * Form the untapered round shape's two axis endpoints.
  */
-function roundEnds(
+function prepareRoundEnds(
+  halfLength: number,
+): (
   centre: IAutoMovieVector3,
   rotation: IAutoMovieQuaternion,
-  halfLength: number,
-): readonly [IAutoMovieVector3, IAutoMovieVector3] {
-  const axis: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-    rotation,
-    {
-      x: 0,
-      y: halfLength,
-      z: 0,
-    },
-  );
-  return [
-    AutoMovieEngineVector3.subtract(centre, axis),
-    AutoMovieEngineVector3.add(centre, axis),
-  ];
+) => readonly [IAutoMovieVector3, IAutoMovieVector3] {
+  const own: IAutoMovieVector3 = { x: 0, y: halfLength, z: 0 };
+  return (centre, rotation) => {
+    const axis: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      rotation,
+      own,
+    );
+    return [
+      AutoMovieEngineVector3.subtract(centre, axis),
+      AutoMovieEngineVector3.add(centre, axis),
+    ];
+  };
 }
 
 /*
  * Full world contact reading of the shared shape-proximity computation.
  *
- * The parent pose, admitted shape, world segment ends and optional endpoint
+ * The admitted shape, its parent pose, world segment ends and optional endpoint
  * radii produce distance, surface point, normal and segment point together.
- * physicalShapeNearest selects this mode. It preserves the original local and
- * world contact construction, normal fallbacks, shape order and endpoint
- * admission. Searched segments keep 48 ordered scalar evaluations and one final
- * reading; world vectors are fresh and nothing is retained across queries. The
- * implementation's contract below covers both overloads.
+ * physicalShapeNearest selects this mode. Searched segments take their ordered
+ * scalar evaluations and one final reading; world vectors are fresh.
+ * Parameter shape: The fixed admitted shape geometry used by every query.
  */
-function physicalShapeQueryDirect(
-  pose: IAutoMovieRigidTransform,
+function prepareNearest(
   shape: IAutoMoviePhysicalShape,
+): (
+  pose: IAutoMovieRigidTransform,
+) => (
   a: IAutoMovieVector3,
   b: IAutoMovieVector3,
-  taper: readonly [number, number] | undefined,
-  details: true,
-): IAutoMoviePhysicalShapeNearest.IResult;
+  taper?: readonly [number, number],
+) => IAutoMoviePhysicalShapeNearest.IResult {
+  const query: ReturnType<typeof prepareQuery> = prepareQuery(shape);
+  return (pose) => query(pose).nearest;
+}
 
 /*
- * Signed distance alone from that same query, with false detail mode.
+ * Signed distance alone from that same query.
  *
- * PhysicalShapeSegmentDistance supplies the same world geometry and widening,
- * and receives signed metres. Candidate order, the searched parameter, endpoint
- * comparisons, distance branches and numerical bounds stay the same. Only
- * unobserved final contact fields are omitted; hull local work keeps its
- * existing owner. Endpoint transforms are shared only within this synchronous
- * pure-DTO query, and only the number escapes it.
+ * The fixed shape, its hull and any bare-round axis are prepared before the
+ * parent pose, and the composed frame before the varying world segments. The
+ * candidate order, the searched parameter, endpoint comparisons, distance
+ * branches and numerical bounds are the contact reading's. Only unobserved
+ * final contact fields are omitted.
+ * Parameter shape: The fixed admitted shape geometry used by every query.
  */
-function physicalShapeQueryDirect(
-  pose: IAutoMovieRigidTransform,
+function prepareDistance(
   shape: IAutoMoviePhysicalShape,
-  a: IAutoMovieVector3,
-  b: IAutoMovieVector3,
-  taper: readonly [number, number] | undefined,
-  details: false,
-): number;
+): (
+  pose: IAutoMovieRigidTransform,
+) => AutoMovieEnginePhysics.ISegmentDistance {
+  const query: ReturnType<typeof prepareQuery> = prepareQuery(shape);
+  return (pose) => query(pose).distance;
+}
 
 /*
  * The single numerical owner behind full and distance-only proximity reads.
  */
-function physicalShapeQueryDirect(
-  pose: IAutoMovieRigidTransform,
+function prepareQuery(
   shape: IAutoMoviePhysicalShape,
-  a: IAutoMovieVector3,
-  b: IAutoMovieVector3,
-  taper: readonly [number, number] | undefined,
-  details: boolean,
-): IAutoMoviePhysicalShapeNearest.IResult | number {
-  return query(physicalShapeFrame(pose, shape), shape, a, b, taper, details);
-}
-
-/*
- * Prepare the fixed frame, hull and any bare-round axis before reading signed
- * distances to varying world segments. Queries use the same search, taper and
- * tie rules as the direct entry.
- * Parameter pose: The parent pose supplying the world transform at preparation.
- * Parameter shape: The fixed admitted shape geometry used by every query.
- * Returns: A distance reader of changing world segments and optional endpoint
- * radii. Interpolation scratch and contact results belong to each query.
- */
-function physicalShapeQueryPrepare(
-  pose: IAutoMovieRigidTransform,
-  shape: IAutoMoviePhysicalShape,
-): AutoMovieEnginePhysics.ISegmentDistance {
-  const fixed: IFrame = physicalShapeFrame(pose, shape);
-  const prepared: IFrame = {
-    ...fixed,
-    inverse: AutoMovieEngineQuaternion.inverse(fixed.rotation),
-    ...(shape.kind === "hull" ? { hull: AutoMovieEnginePhysics.physicalShapeHull(shape) } : {}),
-    ...(shape.kind === "sphere" || shape.kind === "capsule"
-      ? {
-          round: roundEnds(
-            fixed.centre,
-            fixed.rotation,
-            shape.kind === "capsule" ? shape.halfLength : 0,
-          ),
-        }
-      : {}),
-  };
-  return (
-    a: IAutoMovieVector3,
-    b: IAutoMovieVector3,
-    taper?: readonly [number, number],
-  ): number => query(prepared, shape, a, b, taper, false);
-}
-
-/*
- * Scalar reads share this one mathematical body with the cold full-contact
- * entry.
- */
-function query(
-  frame: IFrame,
-  shape: IAutoMoviePhysicalShape,
-  a: IAutoMovieVector3,
-  b: IAutoMovieVector3,
-  taper: readonly [number, number] | undefined,
-  details: false,
-): number;
-
-/*
- * The cold full/scalar facade retains its original union result.
- */
-function query(
-  frame: IFrame,
-  shape: IAutoMoviePhysicalShape,
-  a: IAutoMovieVector3,
-  b: IAutoMovieVector3,
-  taper: readonly [number, number] | undefined,
-  details: boolean,
-): IAutoMoviePhysicalShapeNearest.IResult | number;
-
-/*
- * One fixed-frame acquisition and the unchanged ordered proximity calculation.
- */
-function query(
-  frame: IFrame,
-  shape: IAutoMoviePhysicalShape,
-  a: IAutoMovieVector3,
-  b: IAutoMovieVector3,
-  taper: readonly [number, number] | undefined,
-  details: boolean,
-): IAutoMoviePhysicalShapeNearest.IResult | number {
-  const { centre, rotation } = frame;
-  if (
-    taper === undefined &&
-    (shape.kind === "sphere" || shape.kind === "capsule")
-  ) {
-    const [start, end] =
-      frame.round ??
-      roundEnds(
-        centre,
-        rotation,
-        shape.kind === "capsule" ? shape.halfLength : 0,
-      );
-    const closest: ReturnType<
-      typeof AutoMovieEngineMath.closestPointsBetweenSegments
-    > = AutoMovieEngineMath.closestPointsBetweenSegments(a, b, start, end);
-    if (!details) return closest.distance - shape.radius;
-    const normal: IAutoMovieVector3 =
-      closest.distance > 1e-12
-        ? AutoMovieEngineVector3.scale(
-            AutoMovieEngineVector3.subtract(closest.pointA, closest.pointB),
-            1 / closest.distance,
-          )
-        : AutoMovieEngineQuaternion.rotateVector(rotation, {
-            x: 1,
-            y: 0,
-            z: 0,
-          });
-    return {
-      distance: closest.distance - shape.radius,
-      point: AutoMovieEngineVector3.add(
-        closest.pointB,
-        AutoMovieEngineVector3.scale(normal, shape.radius),
-      ),
-      normal,
-      at: closest.pointA,
-    };
-  }
-  const inverse: IAutoMovieQuaternion =
-    frame.inverse ?? AutoMovieEngineQuaternion.inverse(rotation);
-  const la: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-    inverse,
-    AutoMovieEngineVector3.subtract(a, centre),
+): (pose: IAutoMovieRigidTransform) => IQuery {
+  const frameAt: (pose: IAutoMovieRigidTransform) => physicalShapeFrame.IFrame =
+    preparePhysicalShapeFrame(shape);
+  const radius: number | undefined =
+    shape.kind === "sphere" || shape.kind === "capsule"
+      ? shape.radius
+      : undefined;
+  const roundEnds: ReturnType<typeof prepareRoundEnds> = prepareRoundEnds(
+    shape.kind === "capsule" ? shape.halfLength : 0,
   );
-  const lb: IAutoMovieVector3 =
-    a === b
-      ? la
-      : AutoMovieEngineQuaternion.rotateVector(
-          inverse,
-          AutoMovieEngineVector3.subtract(b, centre),
-        );
-  const dx: number = lb.x - la.x;
-  const dy: number = lb.y - la.y;
-  const dz: number = lb.z - la.z;
-  const point: boolean = la.x === lb.x && la.y === lb.y && la.z === lb.z;
   // The segment search, its probes and the final contact share one hull.
   const hull: IAutoMoviePhysicalHullFaces.IHull | undefined =
     shape.kind === "hull"
-      ? (frame.hull ?? AutoMovieEnginePhysics.physicalShapeHull(shape))
+      ? AutoMovieEnginePhysics.physicalShapeHull(shape)
       : undefined;
-  function local(p: IAutoMovieVector3): ILocal {
-    if (shape.kind === "hull")
-      return readPhysicalHullFacesPoint(hull!, p, true);
-    if (shape.kind === "box") return boxNearest(shape.halfExtents, p);
-    if (shape.kind === "sphere" || shape.kind === "capsule")
-      return roundNearest(
-        shape.kind === "capsule" ? shape.halfLength : 0,
-        shape.radius,
-        p,
-      );
-    shape satisfies never;
-    throw new Error("Unknown physical shape kind");
-  }
-  function along(
-    t: number,
-    out: IAutoMovieVector3 = { x: 0, y: 0, z: 0 },
-  ): IAutoMovieVector3 {
-    out.x = la.x + dx * t;
-    out.y = la.y + dy * t;
-    out.z = la.z + dz * t;
-    return out;
-  }
-  function widened(t: number): number {
-    return taper === undefined ? 0 : taper[0] + (taper[1] - taper[0]) * t;
-  }
+  const solid: ISolid = prepareSolid(shape, hull);
+  return (pose) => {
+    const { centre, rotation }: physicalShapeFrame.IFrame = frameAt(pose);
+    const inverse: IAutoMovieQuaternion =
+      AutoMovieEngineQuaternion.inverse(rotation);
+    const ends: readonly [IAutoMovieVector3, IAutoMovieVector3] | undefined =
+      radius === undefined ? undefined : roundEnds(centre, rotation);
 
-  // The search consumes only a scalar. The same shape owner computes it;
-  // point and normal construction belongs to the final contact reading.
-  const roundAxis: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
-  function distance(p: IAutoMovieVector3): number {
-    if (hull !== undefined) return readPhysicalHullFacesPoint(hull, p, false);
-    if (shape.kind === "box") return boxNearest(shape.halfExtents, p, false);
-    if (shape.kind === "sphere" || shape.kind === "capsule") {
-      return roundNearest(
-        shape.kind === "capsule" ? shape.halfLength : 0,
-        shape.radius,
-        p,
-        false,
-        roundAxis,
+    /*
+     * The segment in the shape's frame, located at the parameter its nearest
+     * point lies at.
+     */
+    function locate(
+      a: IAutoMovieVector3,
+      b: IAutoMovieVector3,
+      taper: readonly [number, number] | undefined,
+    ): ILocated {
+      const la: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+        inverse,
+        AutoMovieEngineVector3.subtract(a, centre),
       );
-    }
-    return local(p).distance;
-  }
-  let parameter: number = 0;
-  if (!point && hull !== undefined && taper === undefined) {
-    parameter = AutoMovieEnginePhysics.physicalHullFacesSegment(hull, la, lb);
-  } else if (!point) {
-    // Only the scalar is observed before the next probe overwrites this
-    // point; full final contacts use a separate interpolation result.
-    const probe: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
-    function gap(t: number): number {
-      return distance(along(t, probe)) - widened(t);
-    }
-    // The gap of a point of the segment from a convex shape, less a radius
-    // that is linear along it, is convex in the parameter, so it has one
-    // low on the segment, found by Brent's method (`bracketedMinimum`) to
-    // `ALONG` of the segment's length and compared with the two ends,
-    // which the search does not evaluate.
-    const low: IQueryLow = AutoMovieEngineMath.bracketedMinimum(
-      gap,
-      0,
-      1,
-      ALONG,
-    );
-    let least: number = gap(0);
-    for (const [t, value] of [
-      [1, gap(1)],
-      [low.at, low.value],
-    ] satisfies readonly [number, number][])
-      if (value < least) {
-        least = value;
-        parameter = t;
+      const lb: IAutoMovieVector3 =
+        a === b
+          ? la
+          : AutoMovieEngineQuaternion.rotateVector(
+              inverse,
+              AutoMovieEngineVector3.subtract(b, centre),
+            );
+      const dx: number = lb.x - la.x;
+      const dy: number = lb.y - la.y;
+      const dz: number = lb.z - la.z;
+      const point: boolean = la.x === lb.x && la.y === lb.y && la.z === lb.z;
+      function along(u: number): IAutoMovieVector3 {
+        return { x: la.x + dx * u, y: la.y + dy * u, z: la.z + dz * u };
       }
-  }
-  if (!details) return distance(along(parameter)) - widened(parameter);
-  const found: ILocal = local(along(parameter));
-  return {
-    distance: found.distance - widened(parameter),
-    point: AutoMovieEngineVector3.add(
-      centre,
-      AutoMovieEngineQuaternion.rotateVector(rotation, found.point),
-    ),
-    normal: AutoMovieEngineQuaternion.rotateVector(rotation, found.normal),
-    at: AutoMovieEngineVector3.add(
-      a,
-      AutoMovieEngineVector3.scale(
-        AutoMovieEngineVector3.subtract(b, a),
+      function widened(u: number): number {
+        return taper === undefined ? 0 : taper[0] + (taper[1] - taper[0]) * u;
+      }
+      let parameter: number = 0;
+      if (!point && hull !== undefined && taper === undefined) {
+        parameter = AutoMovieEnginePhysics.physicalHullFacesSegment(
+          hull,
+          la,
+          lb,
+        );
+      } else if (!point) {
+        // The search consumes only a scalar; point and normal construction
+        // belongs to the final contact reading.
+        function gap(u: number): number {
+          return solid.distance(along(u)) - widened(u);
+        }
+        // The gap of a point of the segment from a convex shape, less a radius
+        // that is linear along it, is convex in the parameter, so it has one
+        // low on the segment, found by Brent's method (`bracketedMinimum`) to
+        // `ALONG` of the segment's length and compared with the two ends,
+        // which the search does not evaluate.
+        const low: IQueryLow = AutoMovieEngineMath.bracketedMinimum(
+          gap,
+          0,
+          1,
+          ALONG,
+        );
+        let least: number = gap(0);
+        for (const [u, value] of [
+          [1, gap(1)],
+          [low.at, low.value],
+        ] satisfies readonly [number, number][])
+          if (value < least) {
+            least = value;
+            parameter = u;
+          }
+      }
+      return {
         parameter,
-      ),
-    ),
+        point: along(parameter),
+        widened: widened(parameter),
+      };
+    }
+    return {
+      distance: (a, b, taper) => {
+        if (taper === undefined && ends !== undefined)
+          return (
+            AutoMovieEngineMath.closestPointsBetweenSegments(
+              a,
+              b,
+              ends[0],
+              ends[1],
+            ).distance - radius!
+          );
+        const at: ILocated = locate(a, b, taper);
+        return solid.distance(at.point) - at.widened;
+      },
+      nearest: (a, b, taper) => {
+        if (taper === undefined && ends !== undefined) {
+          const closest: ReturnType<
+            typeof AutoMovieEngineMath.closestPointsBetweenSegments
+          > = AutoMovieEngineMath.closestPointsBetweenSegments(
+            a,
+            b,
+            ends[0],
+            ends[1],
+          );
+          const normal: IAutoMovieVector3 =
+            closest.distance > 1e-12
+              ? AutoMovieEngineVector3.scale(
+                  AutoMovieEngineVector3.subtract(
+                    closest.pointA,
+                    closest.pointB,
+                  ),
+                  1 / closest.distance,
+                )
+              : AutoMovieEngineQuaternion.rotateVector(rotation, {
+                  x: 1,
+                  y: 0,
+                  z: 0,
+                });
+          return {
+            distance: closest.distance - radius!,
+            point: AutoMovieEngineVector3.add(
+              closest.pointB,
+              AutoMovieEngineVector3.scale(normal, radius!),
+            ),
+            normal,
+            at: closest.pointA,
+          };
+        }
+        const at: ILocated = locate(a, b, taper);
+        const found: ILocal = solid.local(at.point);
+        return {
+          distance: found.distance - at.widened,
+          point: AutoMovieEngineVector3.add(
+            centre,
+            AutoMovieEngineQuaternion.rotateVector(rotation, found.point),
+          ),
+          normal: AutoMovieEngineQuaternion.rotateVector(rotation, found.normal),
+          at: AutoMovieEngineVector3.add(
+            a,
+            AutoMovieEngineVector3.scale(
+              AutoMovieEngineVector3.subtract(b, a),
+              at.parameter,
+            ),
+          ),
+        };
+      },
+    };
   };
+}
+
+/*
+ * A shape's proximity to points of its own frame.
+ */
+function prepareSolid(
+  shape: IAutoMoviePhysicalShape,
+  hull: IAutoMoviePhysicalHullFaces.IHull | undefined,
+): ISolid {
+  if (shape.kind === "hull")
+    return {
+      local: prepareReadPhysicalHullFacesPoint(hull!, true),
+      distance: prepareReadPhysicalHullFacesPoint(hull!, false),
+    };
+  if (shape.kind === "box") return prepareBox(shape.halfExtents);
+  if (shape.kind === "sphere" || shape.kind === "capsule")
+    return prepareRound(
+      shape.kind === "capsule" ? shape.halfLength : 0,
+      shape.radius,
+    );
+  shape satisfies never;
+  throw new Error("Unknown physical shape kind");
 }
 
 /*
@@ -326,58 +281,51 @@ function query(
  * origin-centred box to a point in the box's frame: outside, the point clamped
  * to the box; inside, the projection onto the nearest face.
  */
-function boxNearest(h: IAutoMovieVector3, p: IAutoMovieVector3): ILocal;
-
-/*
- * The same box distance without unobserved contact fields at an internal search
- * probe.
- */
-function boxNearest(
-  h: IAutoMovieVector3,
-  p: IAutoMovieVector3,
-  details: false,
-): number;
-
-/*
- * One box-distance calculation serves both the scalar search and the final
- * contact.
- */
-function boxNearest(
-  h: IAutoMovieVector3,
-  p: IAutoMovieVector3,
-  details: boolean = true,
-): ILocal | number {
-  const qx: number = Math.abs(p.x) - h.x;
-  const qy: number = Math.abs(p.y) - h.y;
-  const qz: number = Math.abs(p.z) - h.z;
-  const outside: number = Math.hypot(
-    Math.max(qx, 0),
-    Math.max(qy, 0),
-    Math.max(qz, 0),
-  );
-  const face: "x" | "y" | "z" =
-    qx >= qy && qx >= qz ? "x" : qy >= qz ? "y" : "z";
-  const depth: number = face === "x" ? qx : face === "y" ? qy : qz;
-  if (!details) return outside <= 1e-12 ? depth : outside;
-  const outward: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
-  outward[face] = p[face] < 0 ? -1 : 1;
-  if (outside <= 1e-12) {
-    const point: IAutoMovieVector3 = { ...p };
-    point[face] = outward[face] * h[face];
-    return { distance: depth, point, normal: outward };
+function prepareBox(h: IAutoMovieVector3): ISolid {
+  // One box-distance calculation serves both the scalar search and the final
+  // contact.
+  function measure(p: IAutoMovieVector3): IBoxGap {
+    const qx: number = Math.abs(p.x) - h.x;
+    const qy: number = Math.abs(p.y) - h.y;
+    const qz: number = Math.abs(p.z) - h.z;
+    const outside: number = Math.hypot(
+      Math.max(qx, 0),
+      Math.max(qy, 0),
+      Math.max(qz, 0),
+    );
+    const face: "x" | "y" | "z" =
+      qx >= qy && qx >= qz ? "x" : qy >= qz ? "y" : "z";
+    const depth: number = face === "x" ? qx : face === "y" ? qy : qz;
+    return { outside, face, depth };
   }
-  const point: IAutoMovieVector3 = {
-    x: Math.min(h.x, Math.max(-h.x, p.x)),
-    y: Math.min(h.y, Math.max(-h.y, p.y)),
-    z: Math.min(h.z, Math.max(-h.z, p.z)),
-  };
   return {
-    distance: outside,
-    point,
-    normal: AutoMovieEngineVector3.scale(
-      AutoMovieEngineVector3.subtract(p, point),
-      1 / outside,
-    ),
+    distance: (p) => {
+      const { outside, depth }: IBoxGap = measure(p);
+      return outside <= 1e-12 ? depth : outside;
+    },
+    local: (p) => {
+      const { outside, face, depth }: IBoxGap = measure(p);
+      const outward: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
+      outward[face] = p[face] < 0 ? -1 : 1;
+      if (outside <= 1e-12) {
+        const point: IAutoMovieVector3 = { ...p };
+        point[face] = outward[face] * h[face];
+        return { distance: depth, point, normal: outward };
+      }
+      const point: IAutoMovieVector3 = {
+        x: Math.min(h.x, Math.max(-h.x, p.x)),
+        y: Math.min(h.y, Math.max(-h.y, p.y)),
+        z: Math.min(h.z, Math.max(-h.z, p.z)),
+      };
+      return {
+        distance: outside,
+        point,
+        normal: AutoMovieEngineVector3.scale(
+          AutoMovieEngineVector3.subtract(p, point),
+          1 / outside,
+        ),
+      };
+    },
   };
 }
 
@@ -387,54 +335,31 @@ function boxNearest(
  * its frame: the axis point nearest the point, moved out by the radius; the
  * local X axis when the point is on the axis.
  */
-function roundNearest(
-  half: number,
-  radius: number,
-  p: IAutoMovieVector3,
-): ILocal;
-
-/*
- * The same capsule/sphere distance; optional query-local axis scratch keeps X/Z
- * zero and receives only the current clamped Y.
- */
-function roundNearest(
-  half: number,
-  radius: number,
-  p: IAutoMovieVector3,
-  details: false,
-  axis?: IAutoMovieVector3,
-): number;
-
-/*
- * One round-shape distance calculation serves scalar search and full contact
- * readers.
- */
-function roundNearest(
-  half: number,
-  radius: number,
-  p: IAutoMovieVector3,
-  details: boolean = true,
-  axis?: IAutoMovieVector3,
-): ILocal | number {
-  const y: number = Math.min(half, Math.max(-half, p.y));
-  if (!details) {
-    if (axis === undefined) axis = { x: 0, y, z: 0 };
-    else axis.y = y;
-    return AutoMovieEngineVector3.distance(p, axis) - radius;
-  }
-  const offset: IAutoMovieVector3 = { x: p.x - 0, y: p.y - y, z: p.z - 0 };
-  const away: number = AutoMovieEngineVector3.length(offset);
-  const normal: IAutoMovieVector3 =
-    away > 1e-12
-      ? AutoMovieEngineVector3.scale(offset, 1 / away)
-      : { x: 1, y: 0, z: 0 };
+function prepareRound(half: number, radius: number): ISolid {
   return {
-    distance: away - radius,
-    point: AutoMovieEngineVector3.add(
-      { x: 0, y, z: 0 },
-      AutoMovieEngineVector3.scale(normal, radius),
-    ),
-    normal,
+    distance: (p) =>
+      AutoMovieEngineVector3.distance(p, {
+        x: 0,
+        y: Math.min(half, Math.max(-half, p.y)),
+        z: 0,
+      }) - radius,
+    local: (p) => {
+      const y: number = Math.min(half, Math.max(-half, p.y));
+      const offset: IAutoMovieVector3 = { x: p.x - 0, y: p.y - y, z: p.z - 0 };
+      const away: number = AutoMovieEngineVector3.length(offset);
+      const normal: IAutoMovieVector3 =
+        away > 1e-12
+          ? AutoMovieEngineVector3.scale(offset, 1 / away)
+          : { x: 1, y: 0, z: 0 };
+      return {
+        distance: away - radius,
+        point: AutoMovieEngineVector3.add(
+          { x: 0, y, z: 0 },
+          AutoMovieEngineVector3.scale(normal, radius),
+        ),
+        normal,
+      };
+    },
   };
 }
 
@@ -467,39 +392,64 @@ interface ILocal {
 }
 
 /*
- * Completed fixed geometry for one caller-owned synchronous query operation.
+ * A shape's proximity to points of its own frame.
  */
-interface IFrame {
+interface ISolid {
   /*
-   * Actual composed shape origin, world metres.
+   * The contact reading of a point.
    */
-  centre: IAutoMovieVector3;
+  local(p: IAutoMovieVector3): ILocal;
 
   /*
-   * Actual parent-times-shape world rotation.
+   * Its signed distance alone, metres.
    */
-  rotation: IAutoMovieQuaternion;
+  distance(p: IAutoMovieVector3): number;
+}
+
+/*
+ * A point's place against an origin-centred box.
+ */
+interface IBoxGap {
+  outside: number;
+  face: "x" | "y" | "z";
+  depth: number;
+}
+
+/*
+ * A segment's nearest point in the shape's frame.
+ */
+interface ILocated {
+  /*
+   * Its ratio of the segment.
+   */
+  parameter: number;
 
   /*
-   * Prepared inverse rotation for shape-local queries.
+   * The point itself, shape-local metres.
    */
-  inverse?: IAutoMovieQuaternion;
+  point: IAutoMovieVector3;
 
   /*
-   * Prepared bare sphere/capsule axis, in world metres.
+   * The radius the segment is widened by there, metres.
    */
-  round?: readonly [IAutoMovieVector3, IAutoMovieVector3];
+  widened: number;
+}
 
-  /*
-   * Prepared shape-local hull shared across the reader's queries.
-   */
-  hull?: IAutoMoviePhysicalHullFaces.IHull;
-
+/*
+ * The readings of one placed shape.
+ */
+interface IQuery {
+  distance: AutoMovieEnginePhysics.ISegmentDistance;
+  nearest(
+    a: IAutoMovieVector3,
+    b: IAutoMovieVector3,
+    taper?: readonly [number, number],
+  ): IAutoMoviePhysicalShapeNearest.IResult;
 }
 
 interface IPhysicalShapeQueryImplementation {
-  physicalShapeQueryDirect: typeof physicalShapeQueryDirect;
-  prepare: typeof physicalShapeQueryPrepare;
+  prepareDistance: typeof prepareDistance;
+  prepareNearest: typeof prepareNearest;
 }
 
 interface IQueryLow {

@@ -61,20 +61,20 @@ import { humanFootHeading } from "../../posture/internal/humanFootHeading";
  * Parameter entry: The posture the push meets.
  * Parameter bend: The centre of mass's shift per sine of the trunk's pitch and roll
  * (`staggerKnots.bending`).
+ * Parameter crossing: Whether the feet cross at the instants to read, so the two
+ * planted legs' clearance is read.
  * Returns: The stage that takes the recovery's steps, the centre of mass's
  * trajectory from the entry's, the extrapolated centre of mass and the entry's
  * centre, at seconds since the action's start, and returns the reader of
  * whether every planted leg holds at the seconds to read, since the action's
- * start, with whether the feet cross at these instants, so the two planted
- * legs' clearance is read.
+ * start.
  */
 export function prepareStaggerAdmission(
   body: IAutoMovieMotionHumanActionContext["body"],
   entry: IAutoMovieMotionHumanActionContext["entry"],
   bend: Record<StaggerAdmissionBendEntry, IAutoMovieVector3>,
-): (
-  walk: IStaggerAdmissionWalk,
-) => (instants: readonly number[], crossing: boolean) => boolean {
+  crossing: boolean,
+): (walk: IStaggerAdmissionWalk) => (instants: readonly number[]) => boolean {
   const entered: Record<
     AutoMovieHumanSide,
     IAutoMovieMotionHumanFoot.IPlacement
@@ -105,7 +105,9 @@ export function prepareStaggerAdmission(
   // tangle audit reads them. The premise is the fit's knee lying in the
   // plane of its hint, which the fit's own hint asks of it.
   // Only a crossed double support needs the leg collision geometry.
-  const clearance: IWalkLegCapsulesPrepared = prepareWalkLegCapsules(body);
+  const clearance: IWalkLegCapsulesPrepared | undefined = crossing
+    ? prepareWalkLegCapsules(body)
+    : undefined;
   const poles: Record<
     AutoMovieHumanSide,
     ReturnType<typeof staggerKnots.prepareKneePole>
@@ -113,12 +115,10 @@ export function prepareStaggerAdmission(
     left: staggerKnots.prepareKneePole(body, "left"),
     right: staggerKnots.prepareKneePole(body, "right"),
   };
-  const apart: ReturnType<typeof prepareApart> = prepareApart(
-    poles,
-    thigh,
-    shank,
-    clearance.capsules,
-  );
+  const apart: ReturnType<typeof prepareApart> | undefined =
+    clearance === undefined
+      ? undefined
+      : prepareApart(poles, thigh, shank, clearance.capsules);
   return (walk: IStaggerAdmissionWalk) => {
     const lean: ReturnType<typeof staggerLean> = staggerLean(
       body,
@@ -126,15 +126,16 @@ export function prepareStaggerAdmission(
       walk,
       bend,
     );
-    const schedule: staggerRecover.ISchedule = staggerRecover.prepareSchedule(
-      walk.steps,
-    );
+    const schedule: Record<AutoMovieHumanSide, staggerRecover.IFoot> = {
+      left: staggerRecover.prepareFoot(walk.steps, "left"),
+      right: staggerRecover.prepareFoot(walk.steps, "right"),
+    };
     function placementAt(
       place: number | undefined,
     ): IAutoMovieMotionHumanFoot.IPlacement | undefined {
       return place === undefined ? undefined : walk.steps[place]!.to;
     }
-    return (instants: readonly number[], crossing: boolean): boolean => {
+    return (instants: readonly number[]): boolean => {
       for (const t of instants) {
         // The feet as the steps schedule them, a swinging foot read where it
         // left with its share, as the displayed feet are (`StaggerFeet`).
@@ -143,16 +144,16 @@ export function prepareStaggerAdmission(
           IAutoMovieMotionHumanWalkFoot.IScheduled
         > = {
           left: {
-            placement: placementAt(schedule.landed("left", t, 1e-9)) ?? entered.left,
+            placement: placementAt(schedule.left.landed(t)) ?? entered.left,
             toes: 0,
           },
           right: {
-            placement: placementAt(schedule.landed("right", t, 1e-9)) ?? entered.right,
+            placement: placementAt(schedule.right.landed(t)) ?? entered.right,
             toes: 0,
           },
         };
         for (const side of ["left", "right"] as const) {
-          const place: number | undefined = schedule.swinging(side, t, 1e-9);
+          const place: number | undefined = schedule[side].swinging(t);
           if (place !== undefined) {
             const step: staggerRecover.IStep = walk.steps[place]!;
             feet[side] = {
@@ -217,7 +218,7 @@ export function prepareStaggerAdmission(
           // A foot touching down here ends its swing where the swing's own leg
           // ranges hold it (`walkReach.swing`), or the displayed swing, held
           // short of it, would snap onto it at the touch-down.
-          if (schedule.touching(side, t, 1e-9)) {
+          if (schedule[side].touching(t) !== undefined) {
             const foot: IWalkFootEnd = ground.feet[side];
             const swung: IWalkFootEnd = walkReachSwing(body, side, ground, {
               placement: { ankle: foot.ankle, rotation: foot.rotation },
@@ -233,7 +234,11 @@ export function prepareStaggerAdmission(
 
         // Crossed feet: the two planted legs as the posture's fit poses them,
         // their knees toward the hints the posture gives them.
-        if (crossing && planted.length === 2) {
+        if (
+          clearance !== undefined &&
+          apart !== undefined &&
+          planted.length === 2
+        ) {
           if (apart(ground)) continue;
           const pelvis: IAutoMovieQuaternion =
             ground.pelvis ??

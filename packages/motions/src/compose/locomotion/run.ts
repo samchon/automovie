@@ -167,7 +167,7 @@ export interface IRunBody {
 export function planRun(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanRun.IParams>,
 ): IAutoMovieMotionHumanActionPlan {
-  return planHumanGait(context, { gait: gaitOf(context.params.pace ?? "run") });
+  return planHumanGait(context, { gait: runGait(context.params.pace ?? "run") });
 }
 
 /*
@@ -184,7 +184,7 @@ export function runSpeed(
   pace: IAutoMovieMotionHumanRun.IParams["pace"] = "run",
 ): number {
   return Math.sqrt(
-    gaitOf(pace ?? "run").froude *
+    runGait(pace ?? "run").froude *
       AutoMovieEngineGravity.STANDARD *
       body.measure.hipHeight,
   );
@@ -193,7 +193,7 @@ export function runSpeed(
 /*
  * A pace's running gait.
  */
-function gaitOf(
+export function runGait(
   pace: NonNullable<IAutoMovieMotionHumanRun.IParams["pace"]>,
 ): IAutoMovieMotionHumanWalkGait {
   return pace === "jog"

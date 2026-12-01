@@ -4,6 +4,7 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
+  AutoMovieHumanoidBone,
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionClock,
   IAutoMovieMotionHumanActionContext,
@@ -17,7 +18,7 @@ import type {
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../posture/internal/HUMAN_ARM_TRAJECTORY_TOLERANCE";
-import { poseBones } from "../../posture/internal/poseBones";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { StrikingBlade } from "../../striking/internal/StrikingBlade";
 import { StrikingHeld } from "../../striking/internal/StrikingHeld";
@@ -166,15 +167,19 @@ export namespace HumanSwordThrust {
         // displayed shoulder of the advanced body there against the entry's,
         // each read on the whole fitted posture, since the trunk-only read
         // leaves out the fit's own placement of the root.
-        function shoulderOf(
+        const upper: AutoMovieHumanoidBone =
+          s.tool.side === "left" ? "leftUpperArm" : "rightUpperArm";
+        const upperIndex: number =
+          s.tool.side === "left"
+            ? AutoMovieEngineBoneIndex.leftUpperArm
+            : AutoMovieEngineBoneIndex.rightUpperArm;
+        const readUpper = preparePoseBones(context.body, [upper]);
+        const shoulderOf = (
           posture: IAutoMovieMotionHumanPosture,
-        ): IAutoMovieVector3 {
-          return poseBones(
-            context.body,
-            resolveHumanPosture(context.body, posture).pose,
-            [`${s.tool.side}UpperArm`],
-          )[AutoMovieEngineBoneIndex[`${s.tool.side}UpperArm`]]!.worldPosition;
-        }
+        ): IAutoMovieVector3 =>
+          readUpper(resolveHumanPosture(context.body, posture).pose)[
+            upperIndex
+          ]!.worldPosition;
         const travel: IAutoMovieVector3 =
           a.advance === "none"
             ? { x: 0, y: 0, z: 0 }
@@ -289,22 +294,20 @@ export namespace HumanSwordThrust {
             a.target,
             clock.at("stroke"),
           );
-          function path(
-            progress: number,
-          ): IAutoMovieMotionHumanStrikingHeld.IHandFrame {
-            return {
-              point: AutoMovieEngineVector3.lerp(
-                drawn.point,
-                landed.point,
-                progress,
-              ),
-              rotation: AutoMovieEngineQuaternion.slerp(
-                drawn.rotation,
-                landed.rotation,
-                Math.min(1, progress),
-              ),
-            };
-          }
+          const path = (
+            ratio: number,
+          ): IAutoMovieMotionHumanStrikingHeld.IHandFrame => ({
+            point: AutoMovieEngineVector3.lerp(
+              drawn.point,
+              landed.point,
+              ratio,
+            ),
+            rotation: AutoMovieEngineQuaternion.slerp(
+              drawn.rotation,
+              landed.rotation,
+              Math.min(1, ratio),
+            ),
+          });
           const planned: IAutoMovieMotionHumanActionPlan = StrikingBlade.traced(
             context,
             {
@@ -323,9 +326,9 @@ export namespace HumanSwordThrust {
                 path:
                   (values: readonly number[]) =>
                   (
-                    progress: number,
+                    ratio: number,
                   ): IAutoMovieMotionHumanStrikingHeld.IHandFrame =>
-                    turnedHandFrame(path(progress), a.target, line, values[0]!),
+                    turnedHandFrame(path(ratio), a.target, line, values[0]!),
               },
               back: 0,
               follow: follow.at,

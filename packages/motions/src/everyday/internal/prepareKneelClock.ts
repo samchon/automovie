@@ -1,4 +1,7 @@
-import { AutoMovieEngineMotionSampling } from "@automovie/engine";
+import {
+  AutoMovieEngineKeyframeSearch,
+  AutoMovieEngineMotionSampling,
+} from "@automovie/engine";
 import type { IAutoMovieMotionClock } from "@automovie/interface";
 
 import { prepareMotionClock } from "../../compose/internal/prepareMotionClock";
@@ -15,33 +18,36 @@ import { prepareMotionClock } from "../../compose/internal/prepareMotionClock";
 export function prepareKneelClock<T extends IPrepareKneelClock>(
   clock: IAutoMovieMotionClock,
   phases: readonly T[],
-): (seconds: number) => IPrepareKneelClockResult<T> {
+): (t: number) => IPrepareKneelClockResult<T> {
   const starts: number[] = phases.map(
     (phase: T): number => clock.at(phase.name) - 1e-9,
   );
-  const intervals: ReturnType<typeof prepareMotionClock>[] = phases.map(
-    (phase: T, index: number): ReturnType<typeof prepareMotionClock> =>
-      prepareMotionClock(
-        clock,
-        phase.name,
-        index + 1 < phases.length ? phases[index + 1]!.name : "end",
-      ),
-  );
-  return (
-    seconds: number,
-  ): { phase: T; index: number; u: number; linear: number } => {
-    let lo: number = 0;
-    let hi: number = starts.length;
-    while (lo < hi) {
-      const mid: number = Math.floor((lo + hi) / 2);
-      if (seconds >= starts[mid]!) lo = mid + 1;
-      else hi = mid;
-    }
-    const index: number = Math.max(0, lo - 1);
-    const phase: T = phases[index]!;
-    const linear: number = intervals[index]!.linear(seconds);
+  // Each phase with its own interval, so one index reads both.
+  const entries: { phase: T; interval: ReturnType<typeof prepareMotionClock> }[] =
+    phases.map(
+      (
+        phase: T,
+        index: number,
+      ): { phase: T; interval: ReturnType<typeof prepareMotionClock> } => ({
+        phase,
+        interval: prepareMotionClock(
+          clock,
+          phase.name,
+          index + 1 < phases.length ? phases[index + 1]!.name : "end",
+        ),
+      }),
+    );
+  const after: (t: number) => number =
+    AutoMovieEngineKeyframeSearch.prepareFirstAfter(
+      starts.length,
+      (index: number): number => starts[index]!,
+    );
+  return (t: number): { phase: T; index: number; u: number; linear: number } => {
+    const index: number = Math.max(0, after(t) - 1);
+    const entry: (typeof entries)[number] = entries[index]!;
+    const linear: number = entry.interval.linear(t);
     return {
-      phase,
+      phase: entry.phase,
       index,
       u: AutoMovieEngineMotionSampling.minimumJerkShare(linear),
       linear,

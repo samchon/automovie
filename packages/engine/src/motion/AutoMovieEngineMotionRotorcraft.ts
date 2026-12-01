@@ -18,7 +18,7 @@ export namespace AutoMovieEngineMotionRotorcraft {
   /** A point the craft passes. */
   export interface IWaypoint {
     /** Film seconds, strictly increasing. */
-    seconds: number;
+    time: number;
 
     /** The craft's reference point, world metres. */
     position: IAutoMovieVector3;
@@ -69,10 +69,10 @@ export namespace AutoMovieEngineMotionRotorcraft {
   /** A planned flight. */
   export interface IPlan extends IAutoMovieEngineMotionPlan {
     /** Each rotor's speed at a film second, radians per second. */
-    rotors: (seconds: number) => number[];
+    rotors: (t: number) => number[];
 
     /** Each rotor's turn since `from`, degrees, for its drawn blades. */
-    turns: (seconds: number) => number[];
+    turns: (t: number) => number[];
 
     /** The greatest tilt reached, degrees. */
     tilt: number;
@@ -87,7 +87,7 @@ export namespace AutoMovieEngineMotionRotorcraft {
     velocity: IAutoMovieVector3;
 
     /** The film second the engine fails. */
-    seconds: number;
+    time: number;
 
     /** The ground's height, world metres. */
     ground: number;
@@ -139,7 +139,7 @@ export namespace AutoMovieEngineMotionRotorcraft {
    * @param props The craft and its waypoints.
    * @returns The flight, or a refusal: `waypoints` (axis `waypoints`) too few
    *   or out of order: fix them; `tilt` or `thrust` (axis
-   *   `waypoints[i].seconds`) past its limit: give the leg more time; `rotors`
+   *   `waypoints[i].time`) past its limit: give the leg more time; `rotors`
    *   (axis `rotors`) that cannot turn the craft: add one.
    * @todo Not implemented: the call throws until its body lands.
    */

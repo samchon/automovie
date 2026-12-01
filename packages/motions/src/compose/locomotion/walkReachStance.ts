@@ -15,9 +15,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { walkLegRise } from "./walkLegRise";
+import { prepareWalkLegRise } from "./walkLegRise";
 import { prepareHumanFootPivot } from "../../posture/internal/prepareHumanFootPivot";
-import { humanFootOffset } from "../../posture/internal/humanFootOffset";
 import { prepareHumanFootSole } from "../../posture/internal/prepareHumanFootSole";
 import { prepareHumanFootAnkle } from "../../posture/internal/prepareHumanFootAnkle";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
@@ -104,15 +103,23 @@ export const WALK_REACH_STANCE_SETTLED: number = 1e-6;
  */
 export const WALK_REACH_STANCE_STILL: number = 1e-9;
 
-interface IPrepareResult2 {
+/*
+ * A stance as its leg holds it under a hip.
+ */
+export interface IWalkReachStance {
+  /*
+   * The foot as reached.
+   */
   end: IWalkFootEnd;
-  contact: IAutoMovieVector3;
-  pitch: number;
-}
 
-interface IPrepareResult {
-  end: IWalkFootEnd;
+  /*
+   * Its contact point in the foot's frame.
+   */
   contact: IAutoMovieVector3;
+
+  /*
+   * Its pitch, degrees negative heel up.
+   */
   pitch: number;
 }
 
@@ -154,26 +161,74 @@ interface IHandover {
  * past the ankle's side range.
  * Parameter body: The fixed body.
  * Parameter side: The foot.
- * Parameter foot: The scheduled foot's fixed placement and toe flexion.
- * Parameter yaw: The fixed pelvis heading, degrees.
- * Parameter pivoted: The fixed toe-pad turn, degrees.
- * Parameter rocker: The fixed rocker onset room, degrees.
- * Parameter dorsal: The ankle's dorsal limit, degrees, by the weight the foot
- * bears (`walkLeg.dorsal`); an unloaded foot's when absent.
- * Returns: The stance rule evaluated at a hip in world metres: the stance as
- * reached, its contact point in the foot's frame and its pitch. Given the
- * pitch the rule reached there, solved in preparation, a read places the
- * foot at it with no search.
+ * Returns: The stance rule of a scheduled foot's placement and toe flexion, a
+ * pelvis heading, a toe-pad turn and a rocker onset room, degrees, and the
+ * ankle's dorsal limit, degrees, by the weight the foot bears
+ * (`walkLeg.dorsal`), an unloaded foot's when absent; it is evaluated at a hip
+ * in world metres: the stance as reached, its contact point in the foot's frame
+ * and its pitch. Given the pitch the rule reached there, solved in preparation,
+ * a read places the foot at it with no search.
  */
 export function prepareWalkReachStance(
   body: IAutoMovieMotionHumanBody,
   side: AutoMovieHumanSide,
+): (
   foot: IAutoMovieMotionHumanWalkFoot.IFoot,
   yaw: number,
   pivoted: number,
   rocker: number,
-  dorsal: number = AutoMovieEngineAnkleDorsiflexion.unloaded,
-): (hip: IAutoMovieVector3, solved?: number) => IPrepareResult {
+  dorsal?: number,
+) => (hip: IAutoMovieVector3, solved?: number) => IWalkReachStance {
+  const heel: IEnd = prepareEnd(body, side, "heel");
+  const ballEnd: IEnd = prepareEnd(body, side, "mtp");
+  const toe: ReturnType<typeof prepareHumanFootPoint> = prepareHumanFootPoint(
+    body,
+    side,
+    "toe",
+  );
+  const toeOffset: ReturnType<typeof prepareHumanFootOffset> =
+    prepareHumanFootOffset(body, side, "toe");
+  const heelRise: ReturnType<typeof prepareWalkLegHeelRise> =
+    prepareWalkLegHeelRise(body, side);
+  const sole: (
+    foot: IAutoMovieMotionHumanFoot.IPlacement,
+  ) => IAutoMovieVector3[] = prepareHumanFootSole(body, side);
+  const leaning: ReturnType<typeof prepareWalkLegLean> =
+    prepareWalkLegLean(body);
+  const trail: ReturnType<typeof prepareWalkLegTrailing> =
+    prepareWalkLegTrailing(body);
+  const ballAnkle: ReturnType<typeof prepareHumanFootAnkle> =
+    prepareHumanFootAnkle(body, side, "mtp");
+  const trailed: ReturnType<typeof prepareWalkLegRise> = prepareWalkLegRise(
+    WALK_REACH_STANCE_EASE,
+    false,
+  );
+  const span: number = body.measure.thigh + body.measure.shank;
+  // The forefoot rocker of a heel-strike stance: the ball of the flat foot as
+  // its fixed pivot, the heel-rise rule a flat stance keeps
+  // (`walkLeg.prepareHeelRise`) and the ball as the contact.
+  function handover(
+    flatFoot: IAutoMovieMotionHumanFoot.IPlacement,
+    heading: number,
+    rocker: number,
+    dorsal: number,
+  ): IHandover {
+    const pivot: IAutoMovieVector3 = ballEnd.point()(flatFoot);
+    return {
+      at: ballEnd.pivot(pivot, heading),
+      rise: heelRise(pivot, heading, rocker, dorsal),
+      contact: ballEnd.offset,
+      flat: flatFoot.ankle,
+      span,
+    };
+  }
+  return (
+    foot: IAutoMovieMotionHumanWalkFoot.IFoot,
+    yaw: number,
+    pivoted: number,
+    rocker: number,
+    dorsal: number = AutoMovieEngineAnkleDorsiflexion.unloaded,
+  ): ((hip: IAutoMovieVector3, solved?: number) => IWalkReachStance) => {
   const initial: IAutoMovieMotionHumanFoot.IPlacement = foot.placement;
   const direction: IHumanFootHeadingPitch =
     humanFootHeadingPitch(initial.rotation);
@@ -186,39 +241,37 @@ export function prepareWalkReachStance(
   // resolution of flat (`AutoMovieEngineRomTolerance`) the foot stands on its ball.
   const about: "heel" | "mtp" =
     starting > AutoMovieEngineRomTolerance ? "heel" : "mtp";
-  const pivot: IAutoMovieVector3 = prepareHumanFootPoint(body, side, about)(initial);
+  const end: IEnd = about === "heel" ? heel : ballEnd;
+  const pivot: IAutoMovieVector3 = end.point()(initial);
   const at: (degrees: number) => IAutoMovieMotionHumanFoot.IPlacement =
-    prepareHumanFootPivot(body, side, about, pivot, heading);
-  const contact: IAutoMovieVector3 = humanFootOffset(body, side, about);
+    end.pivot(pivot, heading);
+  const contact: IAutoMovieVector3 = end.offset;
 
   // The foot bears on the end it turns about where that end lies within
   // the sole's bearing height of the floor (`HUMAN_FOOT_BEARING`).
   const bears: boolean =
-    prepareHumanFootPoint(body, side, about === "heel" ? "heel" : "toe", foot.toes)(initial).y < HUMAN_FOOT_BEARING;
-  const rockerRise: ((hip: IAutoMovieVector3, pitch: number, dorsalAt?: number) => number) | undefined =
+    (about === "heel" ? heel.point : toe)(foot.toes)(initial).y <
+    HUMAN_FOOT_BEARING;
+  const rockerRise: IHandover["rise"] | undefined =
     bears && about === "mtp"
-      ? prepareWalkLegHeelRise(body, side, pivot, heading, rocker, dorsal)
+      ? heelRise(pivot, heading, rocker, dorsal)
       : undefined;
-  const sole: (foot: IAutoMovieMotionHumanFoot.IPlacement) => IAutoMovieVector3[] =
-    prepareHumanFootSole(body, side);
-  const pivots: boolean = about === "mtp" && Math.abs(pivoted) > WALK_REACH_STANCE_STILL;
-  const turning: ((pitch: number) => IAutoMovieQuaternion) | undefined =
-    pivots ? prepareHumanFootRotation(heading + pivoted, 0) : undefined;
-  const toeOffset: ((toes: number) => IAutoMovieVector3) | undefined =
-    pivots ? prepareHumanFootOffset(body, side, "toe") : undefined;
-  const lean: ((hip: IAutoMovieVector3, ankle: IAutoMovieVector3) => number) | undefined =
+  const pivots: boolean =
+    about === "mtp" && Math.abs(pivoted) > WALK_REACH_STANCE_STILL;
+  const turning: ((pitch: number) => IAutoMovieQuaternion) | undefined = pivots
+    ? prepareHumanFootRotation(heading + pivoted, 0)
+    : undefined;
+  const lean: ReturnType<typeof leaning> | undefined =
     (about === "heel" && bears) || about === "mtp"
-      ? prepareWalkLegLean(body, heading)
+      ? leaning(heading)
       : undefined;
-  const trailing: ((hip: IAutoMovieVector3, ankle: IAutoMovieVector3) => number) | undefined =
-    about === "mtp" ? prepareWalkLegTrailing(body, yaw) : undefined;
+  const trailing: ReturnType<typeof trail> | undefined =
+    about === "mtp" ? trail(yaw) : undefined;
   const trailAnkle: ((pitch: number) => IAutoMovieVector3) | undefined =
-    about === "mtp"
-      ? prepareHumanFootAnkle(body, side, about, pivot, heading)
-      : undefined;
+    about === "mtp" ? ballAnkle(pivot, heading) : undefined;
 
   // The heel rocker's progress toward flat: its scheduled pitch falls from
-  // `walkFootStance.STRIKE` to none on a minimum-jerk profile, so this share
+  // `walkFootStance.STRIKE` to none on a minimum-jerk profile, so this ratio
   // rises from 0 at the strike to 1 at the hand-over with zero slope at
   // both ends.
   const handing: number = Math.min(
@@ -227,9 +280,9 @@ export function prepareWalkReachStance(
   );
   const ball: IHandover | undefined =
     bears && about === "heel"
-      ? handover(body, side, at(0), heading, rocker, dorsal)
+      ? handover(at(0), heading, rocker, dorsal)
       : undefined;
-  return (h: IAutoMovieVector3, solved?: number): IPrepareResult2 => {
+  return (h: IAutoMovieVector3, solved?: number): IWalkReachStance => {
     let placement: IAutoMovieMotionHumanFoot.IPlacement = initial;
     let pitch: number = starting;
     let held: IAutoMovieVector3 = contact;
@@ -306,7 +359,7 @@ export function prepareWalkReachStance(
     // ankle's plantar limit. Raising the heel only brings the thigh forward,
     // so this room has no fold.
     if (solved === undefined && about === "mtp") {
-      const risen: number = walkLegRise(
+      const risen: number = trailed(
         (degrees: number): number => {
           // The search keeps no placement, so it reads the ankle alone; the
           // record is the reader's own, read here before its next pitch.
@@ -323,8 +376,6 @@ export function prepareWalkReachStance(
             : Infinity;
         },
         pitch,
-        WALK_REACH_STANCE_EASE,
-        false,
       );
       if (risen !== pitch) {
         pitch = risen;
@@ -333,8 +384,8 @@ export function prepareWalkReachStance(
     }
     const toes: number = Math.max(foot.toes, -pitch);
     // The pivot turn: the foot turns about its toe pad by its pivot.
-    if (about === "mtp" && Math.abs(pivoted) > WALK_REACH_STANCE_STILL) {
-      const local: IAutoMovieVector3 = toeOffset!(toes);
+    if (pivots) {
+      const local: IAutoMovieVector3 = toeOffset(toes);
       const pad: IAutoMovieVector3 = AutoMovieEngineVector3.add(
         placement.ankle,
         AutoMovieEngineQuaternion.rotateVector(placement.rotation, local),
@@ -394,7 +445,7 @@ export function prepareWalkReachStance(
         }
       }
       const roll: IAutoMovieQuaternion =
-        AutoMovieEngineQuaternion.fromAxisAngle(
+        AutoMovieEngineQuaternion.prepareAxisAngle(
           flat(
             AutoMovieEngineQuaternion.rotateVector(placement.rotation, {
               x: 0,
@@ -402,8 +453,7 @@ export function prepareWalkReachStance(
               z: 1,
             }),
           ),
-          sign * excess,
-        );
+        )(sign * excess);
       placement = {
         ankle: AutoMovieEngineVector3.add(
           edge,
@@ -431,6 +481,42 @@ export function prepareWalkReachStance(
       pitch,
     };
   };
+  };
+}
+
+/*
+ * An end of the sole a foot turns about.
+ */
+interface IEnd {
+  /*
+   * Its world place on a placed foot, at a toe flexion.
+   */
+  point: ReturnType<typeof prepareHumanFootPoint>;
+
+  /*
+   * The foot pitched about it.
+   */
+  pivot: ReturnType<typeof prepareHumanFootPivot>;
+
+  /*
+   * Its place in the foot's frame.
+   */
+  offset: IAutoMovieVector3;
+}
+
+/*
+ * An end of a foot's sole.
+ */
+function prepareEnd(
+  body: IAutoMovieMotionHumanBody,
+  side: AutoMovieHumanSide,
+  end: "heel" | "mtp",
+): IEnd {
+  return {
+    point: prepareHumanFootPoint(body, side, end),
+    pivot: prepareHumanFootPivot(body, side, end),
+    offset: prepareHumanFootOffset(body, side, end)(),
+  };
 }
 
 /*
@@ -438,27 +524,4 @@ export function prepareWalkReachStance(
  */
 function flat(v: IAutoMovieVector3): IAutoMovieVector3 {
   return AutoMovieEngineVector3.normalize({ x: v.x, y: 0, z: v.z });
-}
-
-/*
- * The forefoot rocker of a heel-strike stance: the ball of the flat foot as
- * its fixed pivot, the heel-rise rule a flat stance keeps
- * (`walkLeg.prepareHeelRise`) and the ball as the contact.
- */
-function handover(
-  body: IAutoMovieMotionHumanBody,
-  side: AutoMovieHumanSide,
-  flatFoot: IAutoMovieMotionHumanFoot.IPlacement,
-  heading: number,
-  rocker: number,
-  dorsal: number,
-): IHandover {
-  const pivot: IAutoMovieVector3 = prepareHumanFootPoint(body, side, "mtp")(flatFoot);
-  return {
-    at: prepareHumanFootPivot(body, side, "mtp", pivot, heading),
-    rise: prepareWalkLegHeelRise(body, side, pivot, heading, rocker, dorsal),
-    contact: humanFootOffset(body, side, "mtp"),
-    flat: flatFoot.ankle,
-    span: body.measure.thigh + body.measure.shank,
-  };
 }

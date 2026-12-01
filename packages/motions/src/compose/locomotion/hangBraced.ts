@@ -1,13 +1,13 @@
 import { humanBaseStill } from "../internal/humanBaseStill";
 import {
   AutoMovieEngineBoneIndex,
+  AutoMovieEngineKeyframeSearch,
   AutoMovieEngineMotionSampling,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
-  AutoMovieMotionHumanChannel,
   IAutoMovieMotionClock,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
@@ -23,11 +23,11 @@ import type {
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
 import { hipJoints } from "../../posture/internal/hipJoints";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
-import { poseBones } from "../../posture/internal/poseBones";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 
 import { prepareHumanLegArc } from "../internal/prepareHumanLegArc";
 import { prepareHumanLegPlacement } from "../internal/prepareHumanLegPlacement";
-import { hangHands } from "./hangHands";
+import { prepareHangHands } from "./hangHands";
 import { prepareHumanFootAt } from "../../posture/internal/prepareHumanFootAt";
 import { HUMAN_POSTURE_KNEE } from "../../posture/internal/HUMAN_POSTURE_KNEE";
 import { prepareHumanPostureShort } from "../../posture/internal/prepareHumanPostureShort";
@@ -91,9 +91,9 @@ export interface IHangBracedHold {
  */
 export interface IHangBracedStance {
   /*
-   * Seconds since the action's start the stance is reached.
+   * The second since the action's start the stance is reached.
    */
-  seconds: number;
+  time: number;
 
   /*
    * Each limb's hold.
@@ -120,6 +120,32 @@ interface IAt {
 }
 
 /*
+ * A limb's move into a stance: when it starts, how long it lasts, and whether
+ * its hold changes.
+ */
+interface ISpan {
+  start: number;
+  length: number;
+  moves: boolean;
+}
+
+/*
+ * A foot at a second.
+ */
+interface IPlaced {
+  placement: IAutoMovieMotionHumanFoot.IPlacement;
+  planted: boolean;
+}
+
+/*
+ * A foot's placement over the stances and its leg's goal.
+ */
+interface IFoot {
+  at: (t: number) => IPlaced;
+  goal: ReturnType<typeof prepareHumanLegPlacement>;
+}
+
+/*
  * Each limb's contact windows: from the instant its hold is reached until it
  * leaves it for the next.
  */
@@ -127,27 +153,53 @@ function windows(
   stances: readonly IHangBracedStance[],
   duration: number,
 ): IAutoMovieMotionHumanContactWindow[] {
-  const out: IAutoMovieMotionHumanContactWindow[] = [];
-  for (const limb of LIMBS) {
-    let from: number = 0;
-    stances.forEach((stance: IHangBracedStance, i: number): void => {
+  function held(
+    part: HangBracedLimb,
+    kind: "grip" | "plant",
+    holds: readonly IHangBracedHold[],
+  ): IAutoMovieMotionHumanContactWindow[] {
+    const out: IAutoMovieMotionHumanContactWindow[] = [];
+    let start: number = 0;
+    for (let i: number = 0; i < stances.length; ++i) {
+      const hold: IHangBracedHold = holds[i]!;
       const next: IHangBracedStance | undefined = stances[i + 1];
-      if (next !== undefined && same(stance.holds[limb], next.holds[limb]))
-        return;
+      if (next !== undefined && same(hold, holds[i + 1]!)) continue;
       const reached: number =
-        i === 0 ? (stance.holds[limb].floor ? 0 : stance.seconds) : from;
-      const leaves: number = next === undefined ? duration : stance.seconds;
+        i === 0 ? (hold.floor ? 0 : stances[i]!.time) : start;
+      const leaves: number = next === undefined ? duration : stances[i]!.time;
       out.push({
-        part: limb,
-        kind: limb.endsWith("Hand") ? "grip" : "plant",
-        support: stance.holds[limb].support,
+        part,
+        kind,
+        support: hold.support,
         from: Math.min(1, reached / duration),
         to: Math.min(1, leaves / duration),
       });
-      from = next === undefined ? duration : next.seconds;
-    });
+      start = next === undefined ? duration : next.time;
+    }
+    return out;
   }
-  return out;
+  return [
+    ...held(
+      "leftHand",
+      "grip",
+      stances.map((s: IHangBracedStance) => s.holds.leftHand),
+    ),
+    ...held(
+      "rightHand",
+      "grip",
+      stances.map((s: IHangBracedStance) => s.holds.rightHand),
+    ),
+    ...held(
+      "leftFoot",
+      "plant",
+      stances.map((s: IHangBracedStance) => s.holds.leftFoot),
+    ),
+    ...held(
+      "rightFoot",
+      "plant",
+      stances.map((s: IHangBracedStance) => s.holds.rightFoot),
+    ),
+  ];
 }
 
 /*
@@ -187,16 +239,6 @@ function level(v: IAutoMovieVector3): IAutoMovieVector3 {
 function wrap(degrees: number): number {
   return ((((degrees + 180) % 360) + 360) % 360) - 180;
 }
-
-/*
- * The braced limbs.
- */
-const LIMBS: readonly HangBracedLimb[] = [
-  "leftHand",
-  "rightHand",
-  "leftFoot",
-  "rightFoot",
-];
 
 /*
  * Plan a braced hang over the act's clock.
@@ -245,201 +287,191 @@ export function planHangBraced(
     AutoMovieEngineVector3.scale(out, back.value * leg),
   );
   const yaw: number = (Math.atan2(-out.x, -out.z) * 180) / Math.PI;
-  const facing: IAutoMovieQuaternion = AutoMovieEngineQuaternion.fromAxisAngle(
-    { x: 0, y: 1, z: 0 },
-    yaw,
-  );
-
-  // Each foot's placement at each stance, and its leg goal reader.
-  function placed(
-    side: AutoMovieHumanSide,
-    hold: IHangBracedHold,
-  ): IAutoMovieMotionHumanFoot.IPlacement {
-    return hold.floor ? context.entry.feet[side] : ball[side](hold.point);
-  }
-  const ball: Record<
-    AutoMovieHumanSide,
-    (at: IAutoMovieVector3) => IAutoMovieMotionHumanFoot.IPlacement
-  > = {
-    left: prepareHumanFootAt(body, "left", "ball", humanFootHeading(facing), 0),
-    right: prepareHumanFootAt(
-      body,
-      "right",
-      "ball",
-      humanFootHeading(facing),
-      0,
-    ),
-  };
-  const goals: Record<
-    AutoMovieHumanSide,
-    (
-      posture: Pick<IAutoMovieMotionHumanPosture, "root" | "yaw">,
-      placement: IAutoMovieMotionHumanFoot.IPlacement,
-      planted: boolean,
-    ) => IAutoMovieHumanLimbGoal
-  > = {
-    left: prepareHumanLegPlacement(body, "left", facing),
-    right: prepareHumanLegPlacement(body, "right", facing),
-  };
-  const reachDrop: (
-    hip: IAutoMovieVector3,
-    ankle: IAutoMovieVector3,
-  ) => number = prepareHumanPostureShort(body, HUMAN_POSTURE_KNEE);
-  const grips: Record<
-    AutoMovieHumanSide,
-    ((
-      side: AutoMovieHumanSide,
-      posture: IAutoMovieMotionHumanPosture,
-      point: IAutoMovieVector3,
-    ) => IAutoMovieHumanLimbGoal)[]
-  > = {
-    left: stances.map(
-      (
-        s: IHangBracedStance,
-      ): ((
-        side: AutoMovieHumanSide,
-        posture: IAutoMovieMotionHumanPosture,
-        point: IAutoMovieVector3,
-      ) => IAutoMovieHumanLimbGoal) =>
-        hangHands(body, s.holds.leftHand.normal, s.holds.leftHand.along),
-    ),
-    right: stances.map(
-      (
-        s: IHangBracedStance,
-      ): ((
-        side: AutoMovieHumanSide,
-        posture: IAutoMovieMotionHumanPosture,
-        point: IAutoMovieVector3,
-      ) => IAutoMovieHumanLimbGoal) =>
-        hangHands(body, s.holds.rightHand.normal, s.holds.rightHand.along),
-    ),
-  };
-  const feet: Record<
-    AutoMovieHumanSide,
-    IAutoMovieMotionHumanFoot.IPlacement[]
-  > = {
-    left: stances.map((s: IHangBracedStance) =>
-      placed("left", s.holds.leftFoot),
-    ),
-    right: stances.map((s: IHangBracedStance) =>
-      placed("right", s.holds.rightFoot),
-    ),
-  };
-  const arcs: Record<
-    AutoMovieHumanSide,
-    (((u: number) => IAutoMovieMotionHumanFoot.IPlacement) | null)[]
-  > = {
-    left: feet.left.map((to, i) =>
-      i === 0 ? null : prepareHumanLegArc(feet.left[i - 1]!, to, clear),
-    ),
-    right: feet.right.map((to, i) =>
-      i === 0 ? null : prepareHumanLegArc(feet.right[i - 1]!, to, clear),
-    ),
-  };
+  const facing: IAutoMovieQuaternion =
+    AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(yaw);
+  const heading: number = humanFootHeading(facing);
 
   // Where a limb is at a second: its stance index, and its progress when it
   // moves into that stance.
-  function at(limb: HangBracedLimb, seconds: number): IAt {
-    const k: number = stances.findIndex(
-      (s: IHangBracedStance): boolean => seconds <= s.seconds,
+  const after: (t: number) => number =
+    AutoMovieEngineKeyframeSearch.prepareFirstAfter(
+      stances.length,
+      (index: number): number => stances[index]!.time,
     );
-    if (k < 0) return { index: stances.length - 1, u: 1 };
-    const opens: number = k === 0 ? 0 : stances[k - 1]!.seconds;
-    const moves: boolean =
-      k === 0 || !same(stances[k - 1]!.holds[limb], stances[k]!.holds[limb]);
-    if (!moves) return { index: k, u: 1 };
-    const span: number = stances[k]!.seconds - opens;
-    return {
-      index: k,
-      u:
-        span <= 0
-          ? 1
-          : AutoMovieEngineMotionSampling.minimumJerkShare(
-              (seconds - opens) / span,
-            ),
+  function prepareAt(holds: readonly IHangBracedHold[]): (t: number) => IAt {
+    const spans: readonly ISpan[] = stances.map(
+      ({ time }: IHangBracedStance, k: number): ISpan => {
+        const start: number = k === 0 ? 0 : stances[k - 1]!.time;
+        return {
+          start,
+          length: time - start,
+          moves: k === 0 || !same(holds[k - 1]!, holds[k]!),
+        };
+      },
+    );
+    return (t: number): IAt => {
+      const k: number = after(t);
+      if (k === stances.length) return { index: stances.length - 1, u: 1 };
+      const { start, length, moves }: ISpan = spans[k]!;
+      return {
+        index: k,
+        u:
+          !moves || length <= 0
+            ? 1
+            : AutoMovieEngineMotionSampling.minimumJerkShare(
+                (t - start) / length,
+              ),
+      };
     };
-  }
-  const reach: number = stances[0]!.seconds;
-  function settle(seconds: number): number {
-    return reach <= 0
-      ? 1
-      : AutoMovieEngineMotionSampling.minimumJerkShare(
-          Math.min(1, seconds / reach),
-        );
   }
 
-  function foot(
+  // Each foot's placement at each stance, and its leg goal reader.
+  function prepareFoot(
     side: AutoMovieHumanSide,
-    seconds: number,
-  ): IAutoMovieMotionHumanFoot.IPlacement {
-    const where: IAt = at(`${side}Foot`, seconds);
-    if (where.u >= 1 || where.index === 0) return feet[side][where.index]!;
-    const placement: IAutoMovieMotionHumanFoot.IPlacement = arcs[side][
-      where.index
-    ]!(where.u);
+    holds: readonly IHangBracedHold[],
+    entered: IAutoMovieMotionHumanFoot.IPlacement,
+  ): IFoot {
+    const ball: (
+      at: IAutoMovieVector3,
+    ) => IAutoMovieMotionHumanFoot.IPlacement = prepareHumanFootAt(
+      body,
+      side,
+      "ball",
+    )(heading, 0);
+    const feet: readonly IAutoMovieMotionHumanFoot.IPlacement[] = holds.map(
+      (hold: IHangBracedHold): IAutoMovieMotionHumanFoot.IPlacement =>
+        hold.floor ? entered : ball(hold.point),
+    );
+    const arcs: readonly (
+      | ((u: number) => IAutoMovieMotionHumanFoot.IPlacement)
+      | null
+    )[] = feet.map((to, i) =>
+      i === 0 ? null : prepareHumanLegArc(feet[i - 1]!, to, clear),
+    );
+    const goal: ReturnType<typeof prepareHumanLegPlacement> =
+      prepareHumanLegPlacement(body, side, facing);
+    const at: (t: number) => IAt = prepareAt(holds);
     return {
-      ...placement,
-      ankle: AutoMovieEngineVector3.add(
-        placement.ankle,
-        AutoMovieEngineVector3.scale(out, clear * Math.sin(Math.PI * where.u)),
-      ),
+      goal,
+      at: (t: number): IPlaced => {
+        const { index, u }: IAt = at(t);
+        if (u >= 1 || index === 0)
+          return { placement: feet[index]!, planted: u >= 1 };
+        const placement: IAutoMovieMotionHumanFoot.IPlacement =
+          arcs[index]!(u);
+        return {
+          placement: {
+            ...placement,
+            ankle: AutoMovieEngineVector3.add(
+              placement.ankle,
+              AutoMovieEngineVector3.scale(out, clear * Math.sin(Math.PI * u)),
+            ),
+          },
+          planted: false,
+        };
+      },
     };
   }
+  const leftFoot: IFoot = prepareFoot(
+    "left",
+    stances.map((s: IHangBracedStance) => s.holds.leftFoot),
+    context.entry.feet.left,
+  );
+  const rightFoot: IFoot = prepareFoot(
+    "right",
+    stances.map((s: IHangBracedStance) => s.holds.rightFoot),
+    context.entry.feet.right,
+  );
+  const reachDrop: (
+    hip: IAutoMovieVector3,
+    ankle: IAutoMovieVector3,
+  ) => number = prepareHumanPostureShort(body)(HUMAN_POSTURE_KNEE);
+  const gripOn: ReturnType<typeof prepareHangHands> = prepareHangHands(body);
+
   // The hands leave from where the entry pose holds them.
-  const shown: IAutoMovieResolvedBones = poseBones(body, context.entry.pose);
-  const handEntry: Record<AutoMovieHumanSide, IAutoMovieVector3> = {
-    left: shown[AutoMovieEngineBoneIndex.leftHand]!.worldPosition,
-    right: shown[AutoMovieEngineBoneIndex.rightHand]!.worldPosition,
-  };
-  function grip(side: AutoMovieHumanSide, seconds: number): IAutoMovieVector3 {
-    const limb: HangBracedLimb = `${side}Hand`;
-    const where: IAt = at(limb, seconds);
-    const to: IAutoMovieVector3 = stances[where.index]!.holds[limb].point;
-    if (where.u >= 1) return to;
-    const from: IAutoMovieVector3 =
-      where.index === 0
-        ? handEntry[side]
-        : stances[where.index - 1]!.holds[limb].point;
-    return AutoMovieEngineVector3.add(
-      AutoMovieEngineVector3.lerp(from, to, where.u),
-      AutoMovieEngineVector3.scale(out, clear * Math.sin(Math.PI * where.u)),
+  const shown: IAutoMovieResolvedBones = preparePoseBones(body)(
+    context.entry.pose,
+  );
+  function prepareHand(
+    side: AutoMovieHumanSide,
+    holds: readonly IHangBracedHold[],
+    entered: IAutoMovieVector3,
+  ): (
+    t: number,
+    posture: IAutoMovieMotionHumanPosture,
+  ) => IAutoMovieHumanLimbGoal {
+    const at: (t: number) => IAt = prepareAt(holds);
+    const grips: readonly ReturnType<typeof gripOn>[] = holds.map(
+      (hold: IHangBracedHold): ReturnType<typeof gripOn> =>
+        gripOn(hold.normal, hold.along),
     );
+    const moves: readonly ((u: number) => IAutoMovieVector3)[] = holds.map(
+      (hold: IHangBracedHold, i: number) =>
+        AutoMovieEngineVector3.prepareLerp(
+          i === 0 ? entered : holds[i - 1]!.point,
+          hold.point,
+        ),
+    );
+    return (t, posture) => {
+      const { index, u }: IAt = at(t);
+      return grips[index]!(
+        side,
+        posture,
+        u >= 1
+          ? holds[index]!.point
+          : AutoMovieEngineVector3.add(
+              moves[index]!(u),
+              AutoMovieEngineVector3.scale(out, clear * Math.sin(Math.PI * u)),
+            ),
+      );
+    };
   }
+  const leftHand: ReturnType<typeof prepareHand> = prepareHand(
+    "left",
+    stances.map((s: IHangBracedStance) => s.holds.leftHand),
+    shown[AutoMovieEngineBoneIndex.leftHand]!.worldPosition,
+  );
+  const rightHand: ReturnType<typeof prepareHand> = prepareHand(
+    "right",
+    stances.map((s: IHangBracedStance) => s.holds.rightHand),
+    shown[AutoMovieEngineBoneIndex.rightHand]!.worldPosition,
+  );
+  const reach: number = stances[0]!.time;
+  const settle: (t: number) => number =
+    reach <= 0
+      ? (): number => 1
+      : (t: number): number =>
+          AutoMovieEngineMotionSampling.minimumJerkShare(
+            Math.min(1, t / reach),
+          );
+  const turn: number = wrap(yaw - entry.yaw);
 
   // The body at a second: the root behind the grip plane at the feet's
   // height, lowered where a planted leg runs short, each limb on its goal.
-  function posture(seconds: number): IAutoMovieMotionHumanPosture {
-    const s: number = settle(seconds);
-    const placements: Record<
-      AutoMovieHumanSide,
-      IAutoMovieMotionHumanFoot.IPlacement
-    > = {
-      left: foot("left", seconds),
-      right: foot("right", seconds),
-    };
+  function posture(t: number): IAutoMovieMotionHumanPosture {
+    const s: number = settle(t);
+    const left: IPlaced = leftFoot.at(t);
+    const right: IPlaced = rightFoot.at(t);
     const rise: number =
-      (placements.left.ankle.y + placements.right.ankle.y) / 2 -
+      (left.placement.ankle.y + right.placement.ankle.y) / 2 -
       body.measure.ankleHeight;
     const target: IAutoMovieVector3 = { ...along, y: rise };
-    const root: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(
+    const root: IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(
       entry.root,
       target,
-      s,
-    );
-    const turned: number = entry.yaw + s * wrap(yaw - entry.yaw);
+    )(s);
     const base: IAutoMovieMotionHumanPosture = {
       ...entry,
       root,
-      yaw: turned,
+      yaw: entry.yaw + s * turn,
       pitch: 0,
       roll: 0,
     };
-    const limbs: IAutoMovieMotionHumanPosture["limbs"] = {};
-    for (const side of ["left", "right"] as const) {
-      const planted: boolean = at(`${side}Foot`, seconds).u >= 1;
-      limbs[`${side}Leg`] = goals[side](base, placements[side], planted);
-    }
-    const hips: Record<AutoMovieHumanSide, IAutoMovieVector3> = hipJoints(
+    const legs: IAutoMovieMotionHumanPosture["limbs"] = {
+      leftLeg: leftFoot.goal(base, left.placement, left.planted),
+      rightLeg: rightFoot.goal(base, right.placement, right.planted),
+    };
+    const hips: ReturnType<typeof hipJoints> = hipJoints(
       body,
       root,
       humanPostureHeading(base),
@@ -447,32 +479,28 @@ export function planHangBraced(
     );
     const drop: number = Math.max(
       0,
-      reachDrop(hips.left, placements.left.ankle),
-      reachDrop(hips.right, placements.right.ankle),
+      reachDrop(hips.left, left.placement.ankle),
+      reachDrop(hips.right, right.placement.ankle),
     );
     const lowered: IAutoMovieMotionHumanPosture = {
       ...base,
       root: { ...root, y: root.y - drop },
-      limbs,
+      limbs: legs,
     };
-    for (const side of ["left", "right"] as const) {
-      const where: IAt = at(`${side}Hand`, seconds);
-      limbs[`${side}Arm`] = grips[side][where.index]!(
-        side,
-        lowered,
-        grip(side, seconds),
-      );
-    }
-    return lowered;
+    const hung: IAutoMovieMotionHumanPosture = {
+      ...lowered,
+      limbs: { ...legs, leftArm: leftHand(t, lowered) },
+    };
+    return {
+      ...hung,
+      limbs: { ...hung.limbs, rightArm: rightHand(t, hung) },
+    };
   }
   // Every second's posture is whole: the entry's trunk and digits with the
   // root and the four limbs placed, so it is the plan's posture outright.
   return {
     ...humanBaseStill(duration, entry, windows(stances, duration)),
-    posture: (
-      seconds: number,
-      _channels?: readonly AutoMovieMotionHumanChannel[],
-    ): IAutoMovieMotionHumanPosture => posture(seconds),
+    posture,
     defaults: [clearance.use, back.use],
   };
 }

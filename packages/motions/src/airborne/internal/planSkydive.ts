@@ -153,7 +153,7 @@ export function planSkydive(
         pulled: (t: number): number => {
           let w: number = 0;
           for (const { start, end } of pulls)
-            if (t > start && t < end)
+            if (start <= t && t < end)
               w = Math.max(
                 w,
                 Math.min(1, (t - start) / PULL, (end - t) / PULL),

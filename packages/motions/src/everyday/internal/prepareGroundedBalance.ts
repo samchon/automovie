@@ -20,19 +20,14 @@ import { humanFrameForward } from "../../posture/internal/humanFrameForward";
 export function prepareGroundedBalance(
   body: IAutoMovieMotionHumanBody,
   window: IAutoMovieMotionHumanBalance.Window,
-  bearing?: (seconds: number) => readonly AutoMovieHumanSide[],
+  bearing?: (t: number) => readonly AutoMovieHumanSide[],
 ): IAutoMovieMotionHumanPrimitive["write"] {
   const trunk: ReturnType<typeof prepareHumanTrunkBalance> | undefined =
     window?.by === "trunk" ? prepareHumanTrunkBalance(body) : undefined;
-  return (
-    posture,
-    seconds,
-    _before,
-    projection,
-  ): IAutoMovieMotionHumanPosture => {
-    const weight: number = HumanPhysics.weightAt(window, seconds);
+  return (posture, t, _before, projection): IAutoMovieMotionHumanPosture => {
+    const weight: number = HumanPhysics.weightAt(window, t);
     if (weight === 0 || window === null) return posture;
-    const sides: readonly AutoMovieHumanSide[] | undefined = bearing?.(seconds);
+    const sides: readonly AutoMovieHumanSide[] | undefined = bearing?.(t);
     if (trunk !== undefined)
       return trunk(posture, weight, projection, sides);
 

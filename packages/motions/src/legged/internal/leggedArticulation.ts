@@ -161,35 +161,21 @@ export namespace leggedArticulation {
    * link at `rotation`, from guides on a free chain of three links or more.
    * With three, the first two links reach the tip's joint directly.
    */
-  export function close(
+  export function prepareClose(
     chain: readonly IAutoMovieMotionChain.ILink[],
+    side: IAutoMovieVector3,
+  ): (
     parent: IAutoMovieRigidTransform,
     guides: readonly IAutoMovieQuaternion[],
     tip: IAutoMovieVector3,
     rotation: IAutoMovieQuaternion,
-    side: IAutoMovieVector3,
-  ): IAutoMovieQuaternion[] {
+  ) => IAutoMovieQuaternion[] {
     const n: number = chain.length;
-    if (n === 3) return reachTip(chain, parent, guides, tip, rotation, side);
+    if (n === 3) return prepareReachTip(chain, side);
     const bent: number = n - 2;
     const first: number = n - 4;
-    const frames: IAutoMovieRigidTransform[] = [];
-    let frame: IAutoMovieRigidTransform = parent;
-    for (let j: number = 0; j <= bent; ++j) {
-      frame = advance(frame, chain[j]!.rest, guides[j]!);
-      frames.push(frame);
-    }
-    const base: IAutoMovieRigidTransform =
-      first === 0 ? parent : frames[first - 1]!;
-    const root: IAutoMovieVector3 = frames[first]!.position;
     const offset: IAutoMovieVector3 = chain[n - 1]!.rest.position;
-    let attitude: IAutoMovieQuaternion = frames[bent]!.rotation;
-    let target: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-      tip,
-      AutoMovieEngineQuaternion.rotateVector(attitude, offset),
-    );
-    // Bring the bent link's origin into the pair's span by turning the bent
-    // link about the foot's joint.
+    // The pair's span: the sum and difference of its two links' lengths.
     const upper: number = AutoMovieEngineVector3.length(
       chain[first + 1]!.rest.position,
     );
@@ -198,70 +184,95 @@ export namespace leggedArticulation {
     );
     const near: number = Math.abs(upper - lower);
     const far: number = upper + lower;
-    const distance: number = AutoMovieEngineVector3.distance(target, root);
-    if (distance > far || distance < near) {
-      const moved: IAutoMovieVector3 | null = onSpan(
-        root,
-        tip,
-        target,
-        AutoMovieEngineVector3.length(offset),
-        distance > far ? far : near,
-      );
-      if (moved !== null) {
-        attitude = AutoMovieEngineQuaternion.normalize(
-          AutoMovieEngineQuaternion.multiply(
-            between(
-              AutoMovieEngineVector3.subtract(tip, target),
-              AutoMovieEngineVector3.subtract(tip, moved),
-            ),
-            attitude,
-          ),
-        );
-        target = moved;
-      }
-    }
-    const rotations: IAutoMovieQuaternion[] = [...guides];
-    const pair: readonly IAutoMovieQuaternion[] | null = bend(
+    const bending: ReturnType<typeof prepareBend> = prepareBend(
       [chain[first]!, chain[first + 1]!],
-      [guides[first]!, guides[first + 1]!],
-      base,
-      root,
       side,
       chain[bent]!.rest.position,
-      target,
     );
-    if (pair !== null) {
-      rotations[first] = pair[0]!;
-      rotations[first + 1] = pair[1]!;
-    }
-    const carried: IAutoMovieRigidTransform = advance(
-      advance(base, chain[first]!.rest, rotations[first]!),
-      chain[first + 1]!.rest,
-      rotations[first + 1]!,
-    );
-    rotations[bent] = AutoMovieEngineQuaternion.normalize(
-      AutoMovieEngineQuaternion.multiply(
-        AutoMovieEngineQuaternion.inverse(
-          AutoMovieEngineQuaternion.multiply(
-            carried.rotation,
-            chain[bent]!.rest.rotation,
+    return (
+      parent: IAutoMovieRigidTransform,
+      guides: readonly IAutoMovieQuaternion[],
+      tip: IAutoMovieVector3,
+      rotation: IAutoMovieQuaternion,
+    ): IAutoMovieQuaternion[] => {
+      const frames: IAutoMovieRigidTransform[] = [];
+      let frame: IAutoMovieRigidTransform = parent;
+      for (let j: number = 0; j <= bent; ++j) {
+        frame = advance(frame, chain[j]!.rest, guides[j]!);
+        frames.push(frame);
+      }
+      const base: IAutoMovieRigidTransform =
+        first === 0 ? parent : frames[first - 1]!;
+      const root: IAutoMovieVector3 = frames[first]!.position;
+      let attitude: IAutoMovieQuaternion = frames[bent]!.rotation;
+      let target: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+        tip,
+        AutoMovieEngineQuaternion.rotateVector(attitude, offset),
+      );
+      // Bring the bent link's origin into the pair's span by turning the bent
+      // link about the foot's joint.
+      const distance: number = AutoMovieEngineVector3.distance(target, root);
+      if (distance > far || distance < near) {
+        const moved: IAutoMovieVector3 | null = onSpan(
+          root,
+          tip,
+          target,
+          AutoMovieEngineVector3.length(offset),
+          distance > far ? far : near,
+        );
+        if (moved !== null) {
+          attitude = AutoMovieEngineQuaternion.normalize(
+            AutoMovieEngineQuaternion.multiply(
+              between(
+                AutoMovieEngineVector3.subtract(tip, target),
+                AutoMovieEngineVector3.subtract(tip, moved),
+              ),
+              attitude,
+            ),
+          );
+          target = moved;
+        }
+      }
+      const rotations: IAutoMovieQuaternion[] = [...guides];
+      const pair: readonly IAutoMovieQuaternion[] | null = bending(
+        [guides[first]!, guides[first + 1]!],
+        base,
+        root,
+        target,
+      );
+      if (pair !== null) {
+        rotations[first] = pair[0]!;
+        rotations[first + 1] = pair[1]!;
+      }
+      const carried: IAutoMovieRigidTransform = advance(
+        advance(base, chain[first]!.rest, rotations[first]!),
+        chain[first + 1]!.rest,
+        rotations[first + 1]!,
+      );
+      rotations[bent] = AutoMovieEngineQuaternion.normalize(
+        AutoMovieEngineQuaternion.multiply(
+          AutoMovieEngineQuaternion.inverse(
+            AutoMovieEngineQuaternion.multiply(
+              carried.rotation,
+              chain[bent]!.rest.rotation,
+            ),
           ),
+          attitude,
         ),
-        attitude,
-      ),
-    );
-    rotations[n - 1] = AutoMovieEngineQuaternion.normalize(
-      AutoMovieEngineQuaternion.multiply(
-        AutoMovieEngineQuaternion.inverse(
-          AutoMovieEngineQuaternion.multiply(
-            attitude,
-            chain[n - 1]!.rest.rotation,
+      );
+      rotations[n - 1] = AutoMovieEngineQuaternion.normalize(
+        AutoMovieEngineQuaternion.multiply(
+          AutoMovieEngineQuaternion.inverse(
+            AutoMovieEngineQuaternion.multiply(
+              attitude,
+              chain[n - 1]!.rest.rotation,
+            ),
           ),
+          rotation,
         ),
-        rotation,
-      ),
-    );
-    return rotations;
+      );
+      return rotations;
+    };
   }
 
   /*
@@ -461,91 +472,112 @@ function between(
  * frame carrying the pair; none when that direction lies along the line to the
  * target.
  */
-function bend(
+function prepareBend(
   pair: readonly [IAutoMovieMotionChain.ILink, IAutoMovieMotionChain.ILink],
+  bend: IAutoMovieVector3,
+  point: IAutoMovieVector3,
+): (
   guides: readonly [IAutoMovieQuaternion, IAutoMovieQuaternion],
   parent: IAutoMovieRigidTransform,
   root: IAutoMovieVector3,
-  bend: IAutoMovieVector3,
-  point: IAutoMovieVector3,
   target: IAutoMovieVector3,
-): readonly IAutoMovieQuaternion[] | null {
-  const line: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(target, root);
-  const side: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-    parent.rotation,
-    bend,
-  );
-  const squared: number = AutoMovieEngineVector3.dot(line, line);
-  if (
-    !(squared > 0) ||
-    AutoMovieEngineVector3.length(
-      AutoMovieEngineVector3.subtract(
-        side,
-        AutoMovieEngineVector3.scale(
-          line,
-          AutoMovieEngineVector3.dot(side, line) / squared,
+) => readonly IAutoMovieQuaternion[] | null {
+  return (
+    guides: readonly [IAutoMovieQuaternion, IAutoMovieQuaternion],
+    parent: IAutoMovieRigidTransform,
+    root: IAutoMovieVector3,
+    target: IAutoMovieVector3,
+  ): readonly IAutoMovieQuaternion[] | null => {
+    const line: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      target,
+      root,
+    );
+    const side: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      parent.rotation,
+      bend,
+    );
+    const squared: number = AutoMovieEngineVector3.dot(line, line);
+    if (
+      !(squared > 0) ||
+      AutoMovieEngineVector3.length(
+        AutoMovieEngineVector3.subtract(
+          side,
+          AutoMovieEngineVector3.scale(
+            line,
+            AutoMovieEngineVector3.dot(side, line) / squared,
+          ),
         ),
-      ),
-    ) <=
-      STRAIGHT * AutoMovieEngineVector3.length(side)
-  )
-    return null;
-  return AutoMovieEngineMotionChain.reach({
-    chain: [...pair],
-    base: [...guides],
-    parent,
-    point,
-    target,
-    pole: AutoMovieEngineVector3.add(root, side),
-    solver: { type: "twoBone" },
-  }).rotations;
+      ) <=
+        STRAIGHT * AutoMovieEngineVector3.length(side)
+    )
+      return null;
+    return AutoMovieEngineMotionChain.reach({
+      chain: [...pair],
+      base: [...guides],
+      parent,
+      point,
+      target,
+      pole: AutoMovieEngineVector3.add(root, side),
+      solver: { type: "twoBone" },
+    }).rotations;
+  };
 }
 
 /* A three-link chain's first two links onto the tip's joint, the tip after. */
-function reachTip(
+function prepareReachTip(
   chain: readonly IAutoMovieMotionChain.ILink[],
+  side: IAutoMovieVector3,
+): (
   parent: IAutoMovieRigidTransform,
   guides: readonly IAutoMovieQuaternion[],
   tip: IAutoMovieVector3,
   rotation: IAutoMovieQuaternion,
-  side: IAutoMovieVector3,
-): IAutoMovieQuaternion[] {
-  const first: IAutoMovieRigidTransform = advance(
-    parent,
-    chain[0]!.rest,
-    guides[0]!,
-  );
-  const rotations: IAutoMovieQuaternion[] = [...guides];
-  const pair: readonly IAutoMovieQuaternion[] | null = bend(
+) => IAutoMovieQuaternion[] {
+  const bending: ReturnType<typeof prepareBend> = prepareBend(
     [chain[0]!, chain[1]!],
-    [guides[0]!, guides[1]!],
-    parent,
-    first.position,
     side,
     chain[2]!.rest.position,
-    tip,
   );
-  if (pair !== null) {
-    rotations[0] = pair[0]!;
-    rotations[1] = pair[1]!;
-  }
-  const carried: IAutoMovieRigidTransform = advance(
-    advance(parent, chain[0]!.rest, rotations[0]!),
-    chain[1]!.rest,
-    rotations[1]!,
-  );
-  rotations[2] = AutoMovieEngineQuaternion.normalize(
-    AutoMovieEngineQuaternion.multiply(
-      AutoMovieEngineQuaternion.inverse(
-        AutoMovieEngineQuaternion.multiply(
-          carried.rotation,
-          chain[2]!.rest.rotation,
+  return (
+    parent: IAutoMovieRigidTransform,
+    guides: readonly IAutoMovieQuaternion[],
+    tip: IAutoMovieVector3,
+    rotation: IAutoMovieQuaternion,
+  ): IAutoMovieQuaternion[] => {
+    const first: IAutoMovieRigidTransform = advance(
+      parent,
+      chain[0]!.rest,
+      guides[0]!,
+    );
+    const rotations: IAutoMovieQuaternion[] = [...guides];
+    const pair: readonly IAutoMovieQuaternion[] | null = bending(
+      [guides[0]!, guides[1]!],
+      parent,
+      first.position,
+      tip,
+    );
+    if (pair !== null) {
+      rotations[0] = pair[0]!;
+      rotations[1] = pair[1]!;
+    }
+    const carried: IAutoMovieRigidTransform = advance(
+      advance(parent, chain[0]!.rest, rotations[0]!),
+      chain[1]!.rest,
+      rotations[1]!,
+    );
+    rotations[2] = AutoMovieEngineQuaternion.normalize(
+      AutoMovieEngineQuaternion.multiply(
+        AutoMovieEngineQuaternion.inverse(
+          AutoMovieEngineQuaternion.multiply(
+            carried.rotation,
+            chain[2]!.rest.rotation,
+          ),
         ),
+        rotation,
       ),
-      rotation,
-    ),
-  );
-  return rotations;
+    );
+    return rotations;
+  };
 }
 
 /*

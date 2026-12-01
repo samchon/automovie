@@ -13,7 +13,7 @@ import type {
 } from "@automovie/interface";
 
 import { humanRig } from "../../posture/internal/humanRig";
-import { continueHumanFrame } from "./prepareHumanInertialization";
+import { prepareContinueHumanFrame } from "./prepareHumanInertialization";
 import { preparePosedHumanFrame } from "./readHumanFrame";
 
 /*
@@ -41,26 +41,22 @@ export function prepareHumanTransition(
   const rig: IAutoMoviePoseRig = humanRig(person.performer.body);
   const posed: (posture: IAutoMovieMotionHumanPosture) => IAutoMoviePose =
     preparePosedHumanFrame(person.performer.body);
-  const left: IAutoMoviePoseState = continueHumanFrame(
+  const { read }: IAutoMovieMotionHumanComposed = source.composed;
+  const left: IAutoMoviePoseState = prepareContinueHumanFrame(
     (
       t: number,
       near?: IAutoMovieMotionHumanComposed.INear,
-    ): IAutoMovieMotionHumanComposed.IShown =>
-      source.composed.read(t, undefined, near),
+    ): IAutoMovieMotionHumanComposed.IShown => read(t, undefined, near),
     posed,
-    cut,
     "before",
     rig,
-    blend,
-  ).state;
-  const entered: IAutoMoviePoseState = continueHumanFrame(
+  )(cut, blend).state;
+  const entered: IAutoMoviePoseState = prepareContinueHumanFrame(
     segment.composed.leaf,
     posed,
-    cut,
     "after",
     rig,
-    blend,
-  ).state;
+  )(cut, blend).state;
   const start: number = (cut - segment.start) / segment.motion.duration;
   return {
     kind,

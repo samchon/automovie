@@ -30,7 +30,7 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
  * Parameter from: The source support and its prop's live world frame reader.
  * Parameter to: The destination support and its prop's live world frame reader.
  * Parameter start: The film second of entry.
- * Parameter duration: Film seconds from entry until trailing touchdown.
+ * Parameter end: Film seconds from entry until trailing touchdown.
  * Parameter coMoving: Compare alignment in the source frame when true, and in the
  * world otherwise.
  * If a key violates the selected dock alignment.
@@ -39,41 +39,60 @@ export function checkSupportTransferDock(
   from: Endpoint,
   to: Endpoint,
   start: number,
-  duration: number,
+  end: number,
   coMoving: boolean,
 ): void {
   const admission: AutoMovieEngineViolationCollector =
     new AutoMovieEngineViolationCollector();
-  for (const endpoint of [from, to]) {
-    checkFrame(admission, endpoint, endpoint.propFrame, start);
+  const frameFrom: ReturnType<typeof prepareCheckFrame> = prepareCheckFrame(
+    admission,
+    from,
+  );
+  const frameTo: ReturnType<typeof prepareCheckFrame> = prepareCheckFrame(
+    admission,
+    to,
+  );
+  const levelFrom: ReturnType<typeof prepareCheckLevel> =
+    prepareCheckLevel(from);
+  const levelTo: ReturnType<typeof prepareCheckLevel> = prepareCheckLevel(to);
+  for (const [endpoint, checkFrame, checkLevel] of [
+    [from, frameFrom, levelFrom],
+    [to, frameTo, levelTo],
+  ] as const) {
+    checkFrame(endpoint.propFrame, start);
     checkFrame(
-      admission,
-      endpoint,
       { position: endpoint.origin, rotation: endpoint.rotation },
       start,
     );
-    checkLevel(endpoint, endpoint.rotation, start);
+    checkLevel(endpoint.rotation, start);
   }
 
   // The trailing touchdown is the key after the entry, which the checks above
   // read. A support proven at rest through touchdown keeps its entry frame.
-  const time: number = start + duration;
+  const time: number = start + end;
   const platform: IAutoMovieRigidTransform = from.rests
     ? from.propFrame
     : from.frame(time);
   const deck: IAutoMovieRigidTransform = to.rests
     ? to.propFrame
     : to.frame(time);
-  checkFrame(admission, from, platform, time);
-  checkFrame(admission, to, deck, time);
+  frameFrom(platform, time);
+  frameTo(deck, time);
+  const carriedFrom: ReturnType<typeof prepareCarried> = prepareCarried(
+    from,
+    from,
+  );
+  const carriedTo: ReturnType<typeof prepareCarried> = prepareCarried(to, to);
+  const nearFrom: ReturnType<typeof prepareNear> = prepareNear(from);
+  const nearTo: ReturnType<typeof prepareNear> = prepareNear(to);
   if (!coMoving) {
-    for (const [endpoint, frame] of [
-      [from, platform],
-      [to, deck],
+    for (const [endpoint, frame, carry, level, near] of [
+      [from, platform, carriedFrom, levelFrom, nearFrom],
+      [to, deck, carriedTo, levelTo, nearTo],
     ] as const) {
-      const now: IRectangle = carried(endpoint, endpoint, frame);
-      checkLevel(endpoint, now.rotation, time);
-      if (!near(rectangle(endpoint), now, endpoint))
+      const now: IRectangle = carry(frame);
+      level(now.rotation, time);
+      if (!near(rectangle(endpoint), now))
         throw new AutoMovieMotionHumanRefusal({
           kind: "base",
           axis: endpoint.axis,
@@ -88,11 +107,11 @@ export function checkSupportTransferDock(
 
   // The deck's rectangle where the platform's rigid motion carries it, and
   // where the deck's own motion has it.
-  const expected: IRectangle = carried(to, from, platform);
-  const actual: IRectangle = carried(to, to, deck);
-  checkLevel(from, carried(from, from, platform).rotation, time);
-  checkLevel(to, actual.rotation, time);
-  if (!near(expected, actual, to))
+  const expected: IRectangle = prepareCarried(to, from)(platform);
+  const actual: IRectangle = carriedTo(deck);
+  levelFrom(carriedFrom(platform).rotation, time);
+  levelTo(actual.rotation, time);
+  if (!nearTo(expected, actual))
     throw new AutoMovieMotionHumanRefusal({
       kind: "base",
       axis: "to",
@@ -173,29 +192,31 @@ function rectangle(endpoint: Endpoint): IRectangle {
  * `frame`.
  * Parameter shape: The rectangle at entry.
  * Parameter carrier: The prop whose motion carries it, at entry.
- * Parameter frame: That prop's frame at the key.
+ * Returns: A reader of the rectangle for that prop's frame at the key.
  */
-function carried(
+function prepareCarried(
   shape: Endpoint,
   carrier: Endpoint,
-  frame: IAutoMovieRigidTransform,
-): IRectangle {
-  const turn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
-    frame.rotation,
-    AutoMovieEngineQuaternion.inverse(carrier.propFrame.rotation),
+): (frame: IAutoMovieRigidTransform) => IRectangle {
+  const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+    carrier.propFrame.rotation,
   );
-  return {
-    origin: AutoMovieEngineVector3.add(
-      frame.position,
-      AutoMovieEngineQuaternion.rotateVector(
-        turn,
-        AutoMovieEngineVector3.subtract(
-          shape.origin,
-          carrier.propFrame.position,
-        ),
+  const offset: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    shape.origin,
+    carrier.propFrame.position,
+  );
+  return (frame: IAutoMovieRigidTransform): IRectangle => {
+    const turn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+      frame.rotation,
+      inverse,
+    );
+    return {
+      origin: AutoMovieEngineVector3.add(
+        frame.position,
+        AutoMovieEngineQuaternion.rotateVector(turn, offset),
       ),
-    ),
-    rotation: AutoMovieEngineQuaternion.multiply(turn, shape.rotation),
+      rotation: AutoMovieEngineQuaternion.multiply(turn, shape.rotation),
+    };
   };
 }
 
@@ -203,73 +224,75 @@ function carried(
  * Whether two placements of one rectangle keep its centre and four corners
  * within a planted foot's slip of each other.
  */
-function near(a: IRectangle, b: IRectangle, extent: Endpoint): boolean {
-  return [
+function prepareNear(
+  extent: Endpoint,
+): (a: IRectangle, b: IRectangle) => boolean {
+  const corners: IAutoMovieVector3[] = [
     { x: 0, y: 0, z: 0 },
     ...[-extent.x, extent.x].flatMap((x: number): IAutoMovieVector3[] =>
       [-extent.z, extent.z].map((z: number): IAutoMovieVector3 => ({ x, y: 0, z })),
     ),
-  ].every(
-    (corner: IAutoMovieVector3): boolean =>
-      AutoMovieEngineVector3.distance(
-        AutoMovieEngineVector3.add(
-          a.origin,
-          AutoMovieEngineQuaternion.rotateVector(a.rotation, corner),
-        ),
-        AutoMovieEngineVector3.add(
-          b.origin,
-          AutoMovieEngineQuaternion.rotateVector(b.rotation, corner),
-        ),
-      ) <= AutoMovieEngineFilmTolerance.SLIP,
-  );
+  ];
+  return (a: IRectangle, b: IRectangle): boolean =>
+    corners.every(
+      (corner: IAutoMovieVector3): boolean =>
+        AutoMovieEngineVector3.distance(
+          AutoMovieEngineVector3.add(
+            a.origin,
+            AutoMovieEngineQuaternion.rotateVector(a.rotation, corner),
+          ),
+          AutoMovieEngineVector3.add(
+            b.origin,
+            AutoMovieEngineQuaternion.rotateVector(b.rotation, corner),
+          ),
+        ) <= AutoMovieEngineFilmTolerance.SLIP,
+    );
 }
 
 /*
  * Require a unit rotation before quaternion products.
  */
-function checkFrame(
+function prepareCheckFrame(
   admission: AutoMovieEngineViolationCollector,
   endpoint: Endpoint,
-  frame: IAutoMovieRigidTransform,
-  time: number,
-): void {
-  admission.unitQuaternion("rotation", frame.rotation, "Support rotation");
-  if (admission.items.length !== 0)
-    throw new AutoMovieMotionHumanRefusal({
-      kind: "base",
-      axis: endpoint.axis,
-      value: time,
-      feasible: null,
-      reason: "A support frame has a non-unit rotation",
-      fix: "Provide unit quaternions on the film clock",
-    });
+): (frame: IAutoMovieRigidTransform, t: number) => void {
+  return (frame: IAutoMovieRigidTransform, t: number): void => {
+    admission.unitQuaternion("rotation", frame.rotation, "Support rotation");
+    if (admission.items.length !== 0)
+      throw new AutoMovieMotionHumanRefusal({
+        kind: "base",
+        axis: endpoint.axis,
+        value: t,
+        feasible: null,
+        reason: "A support frame has a non-unit rotation",
+        fix: "Provide unit quaternions on the film clock",
+      });
+  };
 }
 
 /*
  * Require the rectangle level: its farthest corner within a rigid contact's
  * press of its centre's height, `hypot(x, z) sin(tilt)`.
  */
-function checkLevel(
+function prepareCheckLevel(
   endpoint: Endpoint,
-  rotation: IAutoMovieQuaternion,
-  time: number,
-): void {
-  const up: number = AutoMovieEngineQuaternion.rotateVector(rotation, {
-    x: 0,
-    y: 1,
-    z: 0,
-  }).y;
-  const tilt: number = Math.sqrt(Math.max(0, 1 - up * up));
-  if (
-    up <= 0 ||
-    Math.hypot(endpoint.x, endpoint.z) * tilt > AutoMovieEngineFilmTolerance.RIGID
-  )
-    throw new AutoMovieMotionHumanRefusal({
-      kind: "base",
-      axis: endpoint.axis,
-      value: time,
-      feasible: null,
-      reason: "A support rectangle is tilted",
-      fix: "Keep both support rectangles level through the crossing",
-    });
+): (rotation: IAutoMovieQuaternion, t: number) => void {
+  const radius: number = Math.hypot(endpoint.x, endpoint.z);
+  return (rotation: IAutoMovieQuaternion, t: number): void => {
+    const up: number = AutoMovieEngineQuaternion.rotateVector(rotation, {
+      x: 0,
+      y: 1,
+      z: 0,
+    }).y;
+    const tilt: number = Math.sqrt(Math.max(0, 1 - up * up));
+    if (up <= 0 || radius * tilt > AutoMovieEngineFilmTolerance.RIGID)
+      throw new AutoMovieMotionHumanRefusal({
+        kind: "base",
+        axis: endpoint.axis,
+        value: t,
+        feasible: null,
+        reason: "A support rectangle is tilted",
+        fix: "Keep both support rectangles level through the crossing",
+      });
+  };
 }

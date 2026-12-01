@@ -12,6 +12,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { prepareGymnasticsFrame } from "./prepareGymnasticsFrame";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import type { IHumanPosturePreparationPrepared } from "../../posture/internal/IHumanPosturePreparationPrepared";
 import { humanPosturePreparationPrepare } from "../../posture/internal/humanPosturePreparationPrepare";
@@ -63,11 +64,8 @@ export function prepareGymnasticsPlacement(
       joints: copyJoints(posture.joints),
       limbs: {},
     });
-  const requested: readonly AutoMovieHumanoidBone[] = model.segments.map(
-    (
-      segment: IAutoMovieResolveCenterOfMass.IModel["segments"][number],
-    ): AutoMovieHumanoidBone => segment.bone,
-  );
+  const requested: readonly AutoMovieHumanoidBone[] =
+    prepareGymnasticsFrame.requested([], model);
   // The neutral canonical centre of mass, metres in the body's root frame.
   const local: IAutoMovieVector3 =
     AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassPlace(

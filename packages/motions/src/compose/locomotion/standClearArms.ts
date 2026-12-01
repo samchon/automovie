@@ -164,14 +164,17 @@ function prepareSinking(
                 : j,
           ),
         });
+      const withArm: (
+        angles: readonly [number, number, number],
+      ) => IAutoMovieMotionHumanPosture["joints"] =
+        side === "left"
+          ? (angles) => ({ ...hung.joints, leftUpperArm: angles })
+          : (angles) => ({ ...hung.joints, rightUpperArm: angles });
       return (abduction: number): IAutoMoviePose => {
         const angles: readonly [number, number, number] = [0, abduction, 0];
         const again: IAutoMoviePose = resolve({
           ...hung,
-          joints:
-            side === "left"
-              ? { ...hung.joints, leftUpperArm: angles }
-              : { ...hung.joints, rightUpperArm: angles },
+          joints: withArm(angles),
         }).pose;
         return {
           ...again,

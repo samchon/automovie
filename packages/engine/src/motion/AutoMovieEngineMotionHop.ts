@@ -77,7 +77,7 @@ export namespace AutoMovieEngineMotionHop {
     hops: readonly IHop[];
 
     /** The leg's length at a film second, metres; its rest length in flight. */
-    leg: (seconds: number) => number;
+    leg: (t: number) => number;
   }
 
   /** Why a run is refused. */

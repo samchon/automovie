@@ -148,9 +148,9 @@ export function pourLipTrajectory(
     posture: IAutoMovieMotionHumanPosture,
     t: number,
   ): IAutoMovieHumanLimbGoal => {
-    const tipping: number = t <= flowEnd ? tipIn(t) : 1 - tipOut(t);
+    const tipping: number = t < flowEnd ? tipIn(t) : 1 - tipOut(t);
     const point: IAutoMovieVector3 =
-      t <= flowEnd
+      t < flowEnd
         ? AutoMovieEngineVector3.lerp(approach, flow, tipping)
         : AutoMovieEngineVector3.lerp(retreat, flow, tipping);
     const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(

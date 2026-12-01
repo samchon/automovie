@@ -41,7 +41,6 @@ import { gestureJoints } from "./gestureJoints";
 import { gesturePlanned } from "./gesturePlanned";
 import { gestureStroke } from "./gestureStroke";
 import { gestureStrokeTables } from "./gestureStrokeTables";
-import { gestureTouch } from "./gestureTouch";
 import { prepareGestureTransport } from "./prepareGestureTransport";
 import { humanTimingSeconds } from "../../compose/internal/humanTimingSeconds";
 import { humanTimingTransport } from "../../compose/internal/humanTimingTransport";
@@ -221,54 +220,55 @@ export namespace gesture {
           })
         : undefined;
     const extent: number = mods.extent * (1 - (frozen?.value ?? 0));
-    const variedPlaces: Partial<
-      Record<AutoMovieHumanSide, IAutoMovieMotionHumanTarget.IDefault>
-    > = {};
-    function target(seconds: number): IAutoMovieVector3 | undefined {
+    function target(t: number): IAutoMovieVector3 | undefined {
       return p.target === undefined
         ? undefined
-        : context.aim(p.target, context.start + seconds).point;
+        : context.aim(p.target, context.start + t).point;
     }
-    function input(
-      base: IAutoMovieMotionHumanPosture,
-      seconds: number,
-      side: AutoMovieHumanSide,
-    ): gestureStroke.IInput {
-      const point: IAutoMovieVector3 | undefined = target(seconds);
-      return {
-        body,
-        base,
-        side,
-        region: p.region ?? "forehead",
-        extent,
-        ...(geometry[side] === undefined ? {} : { prepared: geometry[side] }),
-        ...(bent === undefined ? {} : { bend: bent }),
-        ...(point === undefined ? {} : { target: point }),
-        ...(source === undefined || travel === undefined
-          ? {}
-          : {
-              vary: (
-                record: IAutoMovieMotionHumanTarget.IDefault,
-              ): IAutoMovieMotionHumanTarget.IDefault =>
-                // Each affected kind names one place per hand. Its seed and
-                // arrival geometry are fixed before any posture is sampled.
-                (variedPlaces[side] ??= varyHumanVariationPlace(
-                  source,
-                  "place",
-                  body,
-                  side,
-                  record,
-                  travel,
-                )),
-            }),
-      };
-    }
-    // This repeat's variation, and the arrival its place offset is read
-    // from: set once the named place's transport is known, so the places are
-    // as named until then.
+    // This repeat's variation. The arrival its place offset is read from is set
+    // once the named place's transport is known (`prepareInput`), so the places
+    // are as named until then.
     const source: IAutoMovieMotionHumanVariation.ISource | undefined =
       motionHumanVariation(context, p.manner);
-    let travel: IAutoMovieMotionHumanVariationPlace.ITravel | undefined;
+    // A moving hand's stroke input at a second, for the arrival the place
+    // offset is read from (absent: the places as named).
+    function prepareInput(
+      travel: IAutoMovieMotionHumanVariationPlace.ITravel | undefined,
+    ): gesturePlanned.IScope["input"] {
+      return (
+        base: IAutoMovieMotionHumanPosture,
+        t: number,
+        side: AutoMovieHumanSide,
+      ): gestureStroke.IInput => {
+        const point: IAutoMovieVector3 | undefined = target(t);
+        return {
+          body,
+          base,
+          side,
+          region: p.region ?? "forehead",
+          extent,
+          ...(bent === undefined ? {} : { bend: bent }),
+          ...(point === undefined ? {} : { target: point }),
+          ...(source === undefined || travel === undefined
+            ? {}
+            : {
+                vary: (
+                  record: IAutoMovieMotionHumanTarget.IDefault,
+                ): IAutoMovieMotionHumanTarget.IDefault =>
+                  // Each affected kind names one place per hand. Its seed and
+                  // arrival geometry are fixed before any posture is sampled.
+                  varyHumanVariationPlace(
+                    source,
+                    "place",
+                    body,
+                    side,
+                    record,
+                    travel,
+                  ),
+              }),
+        };
+      };
+    }
 
     // The body under the gesture: the carrier's when the gesture is an
     // overlay, otherwise the stand law's. Each hand starts where the entry
@@ -306,11 +306,10 @@ export namespace gesture {
     const bent: gestureStroke.IBend | undefined =
       sides.length === 0
         ? undefined
-        : gestureStroke.bend(
+        : gestureStroke.prepareBend(
             body,
-            at0,
             p.kind === "stopPalm" ? body.upright.joints : undefined,
-          );
+          )(at0);
     const restPose: IAutoMoviePose | undefined =
       sides.length === 0 ? undefined : resolveHumanPosture(body, at0).pose;
     const begin: Partial<
@@ -321,19 +320,19 @@ export namespace gesture {
     > = {};
     // The aimed digit's own direction in each moving hand's frame, read once.
     const digits: Partial<Record<AutoMovieHumanSide, IAutoMovieVector3>> = {};
-    const geometry: Partial<
-      Record<AutoMovieHumanSide, ReturnType<typeof gestureTouch.prepare>>
-    > = {};
     const hands: Partial<
       Record<AutoMovieHumanSide, ReturnType<typeof gestureHands.prepare>>
     > = {};
     const shapes: Partial<
       Record<AutoMovieHumanSide, IAutoMovieMotionHumanHand.Shape>
     > = {};
+    // Each moving hand's stroke, for the kind, the cycles and the body.
+    const strokes: gesturePlanned.IScope["strokes"] = {};
+    // The stroke inputs before the place offsets know their arrival.
+    const named: gesturePlanned.IScope["input"] = prepareInput(undefined);
     for (const side of sides) {
       begin[side] = humanArmAnglesAngles(context.entry.pose, side);
       rest[side] = humanArmAnglesAngles(restPose!, side);
-      geometry[side] = gestureTouch.prepare(body, side, p.kind);
       if (p.aim !== undefined && p.shape !== undefined)
         digits[side] = humanHandDigit(
           body,
@@ -341,8 +340,11 @@ export namespace gesture {
           humanHandEmblem(side, p.shape),
           p.aim.digit === "thumb" ? "Thumb" : "Index",
         );
-      const stroke: IAutoMovieMotionHumanGestureStroke.IHand =
-        gestureStroke.hand(p.kind, side, 0, cycles, input(at0, 0, side));
+      strokes[side] = gestureStroke.prepareHand(p.kind, body, side, cycles);
+      const stroke: IAutoMovieMotionHumanGestureStroke.IHand = strokes[side]!(
+        0,
+        named(at0, 0, side),
+      );
       shapes[side] = stroke.shape;
       hands[side] = gestureHands.prepare(
         body,
@@ -356,23 +358,27 @@ export namespace gesture {
     // The farthest a hand travels from the entry to its stroke's start.
     const measure: ReturnType<typeof prepareGestureTransport> =
       prepareGestureTransport(body, context.entry.pose, sides);
-    function span(): number {
+    function span(input: gesturePlanned.IScope["input"]): number {
       return measure(
         (side: AutoMovieHumanSide): IAutoMovieMotionHumanGestureStroke.IHand =>
-          gestureStroke.hand(p.kind, side, 0, cycles, input(at0, 0, side)),
+          strokes[side]!(0, input(at0, 0, side)),
       );
     }
 
     // The Effort's tempo, slowed by the action's own time scale where it is
     // replanned to take the time its motion needs (`motionManner`).
     const T: number = mods.tempo * motionManner(context, undefined).tempo;
-    const named: number = span();
-    if (source !== undefined && named > 0)
-      travel = {
-        distance: named,
-        seconds: T * humanTimingTransport(named),
-      };
-    const transport: number = travel === undefined ? named : span();
+    const distance: number = span(named);
+    const travel: IAutoMovieMotionHumanVariationPlace.ITravel | undefined =
+      source !== undefined && distance > 0
+        ? {
+            distance,
+            seconds: T * humanTimingTransport(distance),
+          }
+        : undefined;
+    const input: gesturePlanned.IScope["input"] =
+      travel === undefined ? named : prepareInput(travel);
+    const transport: number = travel === undefined ? distance : span(input);
     // The retraction keeps the named length; only the preparation varies, so
     // the stroke's start moves and the stroke's own length does not.
     const timed: number =
@@ -393,15 +399,13 @@ export namespace gesture {
         Math.max(
           0,
           ...sides.map((side: AutoMovieHumanSide): number =>
-            gestureHands.reaching(
+            gestureHands.prepareReaching(
               body,
-              at0,
               side,
               from[side]!,
               hands[side]!,
-              gestureStroke.hand(p.kind, side, u, cycles, input(at0, 0, side)),
               p.kind === "wave" ? WAVE_TRANSPORT_SPEED : undefined,
-            ),
+            )(at0, strokes[side]!(u, input(at0, 0, side))),
           ),
         )
       );
@@ -445,7 +449,7 @@ export namespace gesture {
 
     // Any sample lists the direct bones this kind claims from its carrier.
     const direct: readonly AutoMovieHumanoidBone[] = Object.keys(
-      gestureJoints.at(p.kind, 0, cycles, 1, 1),
+      gestureJoints.prepareAt(p.kind, cycles, 1)(0, 1),
     ) as AutoMovieHumanoidBone[];
     const claimed: AutoMovieMotionHumanChannel[] = [
       ...direct.map(motionHumanChannel),
@@ -472,6 +476,7 @@ export namespace gesture {
       rest,
       hands,
       shapes,
+      strokes,
       input,
       phases,
       events,

@@ -10,7 +10,7 @@ import type { ITrajectoryLimbSwivelKnotsSwivelKnot } from "./ITrajectoryLimbSwiv
 import type { ITrajectoryLimbSwivelKnotsRate } from "./ITrajectoryLimbSwivelKnotsRate";
 import type { TrajectoryLimbSwivelKnotsRates } from "./TrajectoryLimbSwivelKnotsRates";
 import type { IHumanMinimumJerkSplineDerivatives } from "../../posture/internal/IHumanMinimumJerkSplineDerivatives";
-import { humanMinimumJerkSplineQuintic } from "../../posture/internal/humanMinimumJerkSplineQuintic";
+import { prepareHumanMinimumJerkSplineQuintic } from "../../posture/internal/humanMinimumJerkSplineQuintic";
 import { humanMinimumJerkSplineDerivatives } from "../../posture/internal/humanMinimumJerkSplineDerivatives";
 
 /*
@@ -101,75 +101,126 @@ export function trajectoryLimbSwivelKnotsRates(
  * seed; and a limb whose goal begins inside it (the plan writes it none at
  * the earlier knot) at the later knot's, the arm its goal starts from there.
  * At the later knot the fitted seeds are exact, including a limb's absence.
- * Parameter seconds: The second, from the plan's start.
  * Parameter a: The earlier knot.
  * Parameter b: The later knot.
  * Parameter from: The earlier knot's rates.
  * Parameter to: The later knot's rates.
- * Returns: Each limb's seed at the second.
+ * Returns: Each limb's seed at a second from the plan's start.
  */
-export function trajectoryLimbSwivelKnotsBetween(
-  seconds: number,
+export function prepareTrajectoryLimbSwivelKnotsBetween(
   a: ITrajectoryLimbSwivelKnotsSwivelKnot,
   b: ITrajectoryLimbSwivelKnotsSwivelKnot,
   from: TrajectoryLimbSwivelKnotsRates,
   to: TrajectoryLimbSwivelKnotsRates,
-): Readonly<Partial<Record<AutoMovieHumanLimb, IAutoMovieSwivelSeed>>> {
-  if (seconds >= b.seconds) return b.seeds;
-  const h: number = b.seconds - a.seconds;
-  const share: number =
-    h > 0 ? Math.min(1, Math.max(0, (seconds - a.seconds) / h)) : 0;
-  const out: Partial<Record<AutoMovieHumanLimb, IAutoMovieSwivelSeed>> = {};
-  for (const limb of HUMAN_POSTURE_LIMBS) {
-    const seed: IAutoMovieSwivelSeed | undefined = a.seeds[limb];
-    if (seed === undefined) continue;
-    const next: IAutoMovieSwivelSeed | undefined = b.seeds[limb];
-    const p: ITrajectoryLimbSwivelKnotsRate | undefined = from[limb];
-    const q: ITrajectoryLimbSwivelKnotsRate | undefined = to[limb];
-    if (
-      next === undefined ||
-      next.branch !== seed.branch ||
-      p === undefined ||
-      q === undefined
-    ) {
-      out[limb] = seed;
-      continue;
-    }
-    const at: number[] = humanMinimumJerkSplineQuintic(
-      p.values,
-      q.values,
-      p.velocities,
-      q.velocities,
-      p.accelerations,
-      q.accelerations,
-      h,
-      share,
-    );
+): (
+  t: number,
+) => Readonly<Partial<Record<AutoMovieHumanLimb, IAutoMovieSwivelSeed>>> {
+  const start: number = a.seconds;
+  const end: number = b.seconds;
+  const h: number = end - start;
+  const seeds: ITrajectoryLimbSwivelKnotsSwivelKnot["seeds"] = b.seeds;
+  const begun: readonly AutoMovieHumanLimb[] = HUMAN_POSTURE_LIMBS.filter(
+    (limb: AutoMovieHumanLimb): boolean =>
+      a.seeds[limb] === undefined && a.held?.includes(limb) === false,
+  );
+  const pieces: readonly IPiece[] = HUMAN_POSTURE_LIMBS.flatMap(
+    (limb: AutoMovieHumanLimb): IPiece[] => {
+      const seed: IAutoMovieSwivelSeed | undefined = a.seeds[limb];
+      const next: IAutoMovieSwivelSeed | undefined = b.seeds[limb];
+      // A limb whose goal begins inside the interval takes the later knot's
+      // placement.
+      if (seed === undefined)
+        return next !== undefined && begun.includes(limb)
+          ? [{ limb, seed: (): IAutoMovieSwivelSeed => next, begins: true }]
+          : [];
+      const p: ITrajectoryLimbSwivelKnotsRate | undefined = from[limb];
+      const q: ITrajectoryLimbSwivelKnotsRate | undefined = to[limb];
+      return [
+        {
+          limb,
+          seed:
+            next === undefined ||
+            next.branch !== seed.branch ||
+            p === undefined ||
+            q === undefined
+              ? (): IAutoMovieSwivelSeed => seed
+              : prepareSeed(seed, next, p, q, h),
+          begins: false,
+        },
+      ];
+    },
+  );
+  const ordered: readonly IPiece[] = [
+    ...pieces.filter(({ begins }: IPiece): boolean => !begins),
+    ...pieces.filter(({ begins }: IPiece): boolean => begins),
+  ];
+  return (
+    t: number,
+  ): Readonly<Partial<Record<AutoMovieHumanLimb, IAutoMovieSwivelSeed>>> => {
+    if (t >= end) return seeds;
+    const u: number = h > 0 ? Math.min(1, Math.max(0, (t - start) / h)) : 0;
+    const out: Partial<Record<AutoMovieHumanLimb, IAutoMovieSwivelSeed>> = {};
+    for (const { limb, seed } of ordered) out[limb] = seed(u);
+    return out;
+  };
+}
+
+/*
+ * One limb's seed over an interval.
+ */
+interface IPiece {
+  /*
+   * The limb.
+   */
+  limb: AutoMovieHumanLimb;
+
+  /*
+   * Its seed at a ratio of the interval.
+   */
+  seed: (u: number) => IAutoMovieSwivelSeed;
+
+  /*
+   * Whether its goal begins inside the interval.
+   */
+  begins: boolean;
+}
+
+/*
+ * A limb's seed between two knots that fit it on one branch.
+ */
+function prepareSeed(
+  seed: IAutoMovieSwivelSeed,
+  next: IAutoMovieSwivelSeed,
+  p: ITrajectoryLimbSwivelKnotsRate,
+  q: ITrajectoryLimbSwivelKnotsRate,
+  h: number,
+): (u: number) => IAutoMovieSwivelSeed {
+  const path: (u: number) => number[] = prepareHumanMinimumJerkSplineQuintic(
+    p.values,
+    q.values,
+    p.velocities,
+    q.velocities,
+    p.accelerations,
+    q.accelerations,
+    h,
+  );
+  const earlier: IAutoMovieSwivelArcs.IArc | undefined = seed.feasible;
+  const later: IAutoMovieSwivelArcs.IArc | undefined = next.feasible;
+  return (u: number): IAutoMovieSwivelSeed => {
+    const at: number[] = path(u);
     // When both proximal intervals contain the interpolated swivel, carry
     // the earlier interval in that swivel's turn.
     const feasible: IAutoMovieSwivelArcs.IArc | null =
-      seed.feasible !== undefined &&
-      next.feasible !== undefined &&
-      AutoMovieEngineSwivelArcs.holding([next.feasible], at[0]!) !== null
-        ? AutoMovieEngineSwivelArcs.holding([seed.feasible], at[0]!)
+      earlier !== undefined &&
+      later !== undefined &&
+      AutoMovieEngineSwivelArcs.holding([later], at[0]!) !== null
+        ? AutoMovieEngineSwivelArcs.holding([earlier], at[0]!)
         : null;
-    out[limb] = {
+    return {
       swivel: at[0]!,
       branch: seed.branch,
       ...(at.length > 1 ? { twist: at[1]! } : {}),
       ...(feasible === null ? {} : { feasible }),
     };
-  }
-  // A limb whose goal begins inside the interval takes the later knot's
-  // placement.
-  for (const limb of HUMAN_POSTURE_LIMBS) {
-    const next: IAutoMovieSwivelSeed | undefined = b.seeds[limb];
-    if (
-      next !== undefined &&
-      out[limb] === undefined &&
-      a.held?.includes(limb) === false
-    )
-      out[limb] = next;
-  }
-  return out;
+  };
 }

@@ -18,7 +18,6 @@ import { HumanSupportStep } from "../../carrier/internal/HumanSupportStep";
 import { HumanSurfaceBoard } from "../../carrier/internal/HumanSurfaceBoard";
 import { HumanSwingLeap } from "../../carrier/internal/HumanSwingLeap";
 import { HumanSwingPump } from "../../carrier/internal/HumanSwingPump";
-import { measureSurfaceGlide } from "../../carrier/internal/measureSurfaceGlide";
 import { swungArms } from "../../carrier/internal/swungArms";
 import { normalizeSnowGlide } from "../../carrier/snow/internal/normalizeSnowGlide";
 import { planSnowGlide } from "../../carrier/snow/internal/planSnowGlide";
@@ -36,11 +35,6 @@ import { HumanSurfaceData } from "./HumanSurfaceData";
  * and the mount push.
  */
 export namespace HumanSurface {
-  /*
-   * Read a pair of displayed equipment samples against the authored surface.
-   */
-  export const measureGlide: typeof measureSurfaceGlide = measureSurfaceGlide;
-
   /*
    * Glide, transfer blade supports, turn or ease to rest on level ice.
    */

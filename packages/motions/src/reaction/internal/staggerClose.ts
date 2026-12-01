@@ -77,21 +77,7 @@ export function prepareStaggerClose(
   const decay: number = 1 / grow;
   const rate: number = righting * w;
 
-  // The settling's minimum-jerk references and weight shares at each of its
-  // steps, which depend on the righting and the loading alone.
   const first: number = AutoMovieEngineMotionSampling.minimumJerk(0).ds / rate;
-  const references: IStaggerCloseReference[] = [];
-  for (let i: number = 1; i * STEP <= longest; i++)
-    references.push({
-      reference: AutoMovieEngineMotionSampling.minimumJerk(
-        ((i - 1) * STEP) / righting,
-      ),
-      loaded:
-        1 -
-        AutoMovieEngineMotionSampling.minimumJerkShare(
-          Math.min(1, ((i - 1) * STEP) / loading),
-        ),
-    });
   return (
     state: staggerRecover.IState,
     stepped: AutoMovieHumanSide,
@@ -253,7 +239,8 @@ export function prepareStaggerClose(
       ),
     );
     for (let i: number = 1; i * STEP <= longest; i++) {
-      const { reference, loaded }: IStaggerCloseReference = references[i - 1]!;
+      const reference: IAutoMovieMinimumJerk.IProfile =
+        AutoMovieEngineMotionSampling.minimumJerk(((i - 1) * STEP) / righting);
       const towards: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(
         begin,
         rest,
@@ -274,7 +261,13 @@ export function prepareStaggerClose(
       const p: IAutoMovieVector3 = nearest(
         AutoMovieEngineVector3.add(
           aimed,
-          AutoMovieEngineVector3.scale(jump, loaded),
+          AutoMovieEngineVector3.scale(
+            jump,
+            1 -
+              AutoMovieEngineMotionSampling.minimumJerkShare(
+                Math.min(1, ((i - 1) * STEP) / loading),
+              ),
+          ),
         ),
       );
       pressing.push(p);
@@ -382,12 +375,3 @@ function prepareStaggerPredicted(
       AutoMovieEngineVector3.scale(off, Math.exp(w * t)),
     );
 }
-
-/*
- * One step of the settling: the minimum-jerk reference at its second and the
- * share of the landing's offset the loading has not yet carried off.
- */
-type IStaggerCloseReference = {
-  reference: IAutoMovieMinimumJerk.IProfile;
-  loaded: number;
-};

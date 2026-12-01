@@ -1,3 +1,4 @@
+import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanWalkFoot,
@@ -36,18 +37,43 @@ export function walkLocomoteSwings(
 }
 
 /*
- * A swing's place among a walk's swings, by its foot and toe-off; -1 where the
- * walk has no such swing.
+ * Prepare the place of a foot's swings among a walk's swings, which stand in
+ * toe-off order, by their toe-offs; -1 where the foot has no such swing.
  */
-export function walkLocomoteSwingPlace(
+export function prepareWalkLocomoteSwingPlace(
   swings: readonly Pick<IWalkLocomoteSwingsSwing, "side" | "off">[],
   side: AutoMovieHumanSide,
-  off: number,
-): number {
-  return swings.findIndex(
-    (swing: Pick<IWalkLocomoteSwingsSwing, "side" | "off">): boolean =>
-      swing.side === side && swing.off === off,
+): (off: number) => number {
+  const own: readonly IPlace[] = swings.flatMap(
+    (
+      swing: Pick<IWalkLocomoteSwingsSwing, "side" | "off">,
+      place: number,
+    ): IPlace[] => (swing.side === side ? [{ off: swing.off, place }] : []),
   );
+  const from: (off: number) => number =
+    AutoMovieEngineKeyframeSearch.prepareFirstAtOrAfter(
+      own.length,
+      (index: number): number => own[index]!.off,
+    );
+  return (off: number): number => {
+    const found: IPlace | undefined = own[from(off)];
+    return found !== undefined && found.off === off ? found.place : -1;
+  };
+}
+
+/*
+ * A foot's swing, by its place among the walk's.
+ */
+interface IPlace {
+  /*
+   * Its toe-off, action seconds.
+   */
+  off: number;
+
+  /*
+   * Its place.
+   */
+  place: number;
 }
 
 /*
@@ -73,7 +99,7 @@ export interface IWalkLocomoteSwingsSteps {
    */
   foot(
     side: AutoMovieHumanSide,
-    seconds: number,
+    t: number,
   ): Pick<IAutoMovieMotionHumanWalkFoot.IScheduled, "swing">;
 }
 

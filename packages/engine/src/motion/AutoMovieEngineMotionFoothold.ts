@@ -132,9 +132,9 @@ export namespace AutoMovieEngineMotionFoothold {
    * @returns The foot's position by film second, world metres.
    * @todo Not implemented: the call throws until its body lands.
    */
-  export function slide(
+  export function prepareSlide(
     props: ISlide,
-  ): (seconds: number) => IAutoMovieVector3 {
+  ): (t: number) => IAutoMovieVector3 {
     return pendingKernel("AutoMovieEngineMotionFoothold.slide", [props]);
   }
 }

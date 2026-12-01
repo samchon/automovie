@@ -104,7 +104,8 @@ export function motionHumanArmPlannedSolve(
       let result: HumanArmTrajectory.ISolved;
       try {
         result = HumanArmTrajectory.solve(
-          problem(guesses),
+          (knots: readonly number[]): HumanArmTrajectory.IProblem =>
+            problem(knots, guesses),
           times,
           laid,
           earlier === undefined

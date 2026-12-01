@@ -26,12 +26,11 @@ import { HumanPropOutcome } from "./HumanPropOutcome";
  */
 export namespace HumanPropFlightFrame {
   /*
-   * Read the displayed world frame at film seconds from an already selected
-   * flight.
+   * Read the displayed world frame of a flight at film seconds.
    */
   export function prepareSample(
     self: IAutoMovieMotionHumanPerformanceState,
-    latest: IAutoMovieMotionHumanPropFlight.IFlight,
+    latest: Omit<IAutoMovieMotionHumanPropFlight.IFlight, "frame">,
   ): (t: number) => IAutoMovieRigidTransform {
     const origin: ReturnType<typeof prepareOriginFrame> = prepareOriginFrame(
       latest.published.sphere,

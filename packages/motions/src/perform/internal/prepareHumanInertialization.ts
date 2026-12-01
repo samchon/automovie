@@ -18,53 +18,54 @@ import { HumanSegmentClock } from "./HumanSegmentClock";
  * Follows Bollo (Inertialization: High-Performance Animation Transitions in
  * Gears of War, GDC 2018).
  */
-export function continueHumanFrame(
+export function prepareContinueHumanFrame(
   read: (
     t: number,
     near?: IAutoMovieMotionHumanComposed.INear,
   ) => IAutoMovieMotionHumanComposed.IShown,
   posed: (posture: IAutoMovieMotionHumanPosture) => IAutoMoviePose,
-  time: number,
   side: AutoMovieMotionSampleSide,
   rig: IAutoMoviePoseRig,
-  duration: number,
-): continueHumanFrame.IContinued {
+): (t: number, duration: number) => prepareContinueHumanFrame.IContinued {
   const step: number = HumanSegmentClock.STEP;
   const way: number = side === "before" ? -1 : 1;
-  const instant: IAutoMovieMotionHumanComposed.IShown = read(time);
-  const near: IAutoMovieMotionHumanComposed.INear = {
-    fits: instant.fits,
-    tolerance: AutoMovieEngineMotionSampling.samplePoseVelocityTolerance(
-      step,
-      duration,
-    ),
-  };
-  const shown: IAutoMoviePose = posed(instant.posture);
-  const samples: continueHumanFrame.Samples = [
-    posed(read(time, near).posture),
-    posed(read(time + way * step, near).posture),
-    posed(read(time + way * 2 * step, near).posture),
-  ];
-  return {
-    state: AutoMovieEngineMotionSampling.samplePoseVelocity(
-      (): IAutoMoviePose => shown,
-      time,
-      step,
-      side,
-      rig,
-      (t: number): IAutoMoviePose =>
-        t === time
-          ? samples[0]
-          : t === time + way * step
-            ? samples[1]
-            : samples[2],
-    ),
-    samples,
-    posture: instant.posture,
+  const near: number = way * step;
+  const far: number = way * 2 * step;
+  return (
+    t: number,
+    duration: number,
+  ): prepareContinueHumanFrame.IContinued => {
+    const instant: IAutoMovieMotionHumanComposed.IShown = read(t);
+    const continued: IAutoMovieMotionHumanComposed.INear = {
+      fits: instant.fits,
+      tolerance: AutoMovieEngineMotionSampling.samplePoseVelocityTolerance(
+        step,
+        duration,
+      ),
+    };
+    const shown: IAutoMoviePose = posed(instant.posture);
+    const samples: prepareContinueHumanFrame.Samples = [
+      posed(read(t, continued).posture),
+      posed(read(t + near, continued).posture),
+      posed(read(t + far, continued).posture),
+    ];
+    return {
+      state: AutoMovieEngineMotionSampling.samplePoseVelocity(
+        (): IAutoMoviePose => shown,
+        t,
+        step,
+        side,
+        rig,
+        (at: number): IAutoMoviePose =>
+          at === t ? samples[0] : at === t + near ? samples[1] : samples[2],
+      ),
+      samples,
+      posture: instant.posture,
+    };
   };
 }
 
-export namespace continueHumanFrame {
+export namespace prepareContinueHumanFrame {
   /* A state, and what its rates were read from. */
   export interface IContinued {
     /* The state. */

@@ -8,7 +8,7 @@ import type { TrajectoryHumanElbowPathLimb } from "./TrajectoryHumanElbowPathLim
 import type { ITrajectoryHumanElbowPathTrajectory } from "./ITrajectoryHumanElbowPathTrajectory";
 import type { ITrajectoryHumanElbowPathStretch } from "./ITrajectoryHumanElbowPathStretch";
 import { trajectoryHumanElbowPath } from "./trajectoryHumanElbowPath";
-import { trajectoryHumanElbowPathStretch } from "./trajectoryHumanElbowPathStretch";
+import { prepareTrajectoryHumanElbowPathStretch } from "./trajectoryHumanElbowPathStretch";
 
 /*
  * The stretch, the arm's side and its seed of `trajectoryHumanElbowPath`.
@@ -30,6 +30,10 @@ import { trajectoryHumanElbowPathStretch } from "./trajectoryHumanElbowPathStret
  */
 export function trajectoryHumanElbowPathLaid<Knot>(trajectory: ITrajectoryHumanElbowPathTrajectory<Knot>): Knot[] {
   const { body, times, instants } = trajectory;
+  // Whether each knot is an instant of the plan's.
+  const stops: readonly boolean[] = times.map((t: number): boolean =>
+    instants.includes(t),
+  );
   const out: Knot[] = [];
   for (let i: number = 0; i < times.length; ++i) {
     try {
@@ -38,13 +42,17 @@ export function trajectoryHumanElbowPathLaid<Knot>(trajectory: ITrajectoryHumanE
       if (i === 0 || !(error instanceof HumanLimbVanishedRefusal))
         throw error;
       const limb: TrajectoryHumanElbowPathLimb = error.value as TrajectoryHumanElbowPathLimb;
-      const { from, to }: ITrajectoryHumanElbowPathStretch = trajectoryHumanElbowPathStretch(
-        times,
-        i,
-        instants,
-        (k: number): boolean =>
-          trajectory.posture(times[k]!).limbs[limb] !== undefined,
-      );
+      const { from, to }: ITrajectoryHumanElbowPathStretch = prepareTrajectoryHumanElbowPathStretch(
+        stops,
+        (k: number): boolean => {
+          const { limbs }: IAutoMovieMotionHumanPosture = trajectory.posture(
+            times[k]!,
+          );
+          return (
+            (limb === "leftArm" ? limbs.leftArm : limbs.rightArm) !== undefined
+          );
+        },
+      )(i);
       const hold: IAutoMovieSwivelSeed | undefined = trajectory.seed(
         out[from]!,
         limb,
@@ -54,9 +62,11 @@ export function trajectoryHumanElbowPathLaid<Knot>(trajectory: ITrajectoryHumanE
           body,
           limb,
           times: times.slice(from, to + 1),
-          instants,
-          posture: (seconds: number): IAutoMovieMotionHumanPosture =>
-            trajectory.posture(seconds),
+          instants: times
+            .slice(from, to + 1)
+            .filter((_: number, k: number): boolean => stops[from + k]!),
+          posture: (t: number): IAutoMovieMotionHumanPosture =>
+            trajectory.posture(t),
           rest: trajectory.arm(out[from]!, from, limb),
           ...(hold === undefined ? {} : { hold }),
         });

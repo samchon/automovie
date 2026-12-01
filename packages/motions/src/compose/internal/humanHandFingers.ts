@@ -13,41 +13,40 @@ import { HumanHandShape } from "../../posture/internal/HumanHandShape";
  * Parameter side: The hand.
  * Parameter shape: The shape at weight 1.
  * Parameter curl: Extra flexion of the fingers over the shape, degrees.
- * Parameter weight: How far to the shape, in [0, 1].
- * Parameter held: The joints the hand is shaped over.
- * Returns: Angles for every finger and thumb segment of that hand.
+ * Returns: The reader of the angles for every finger and thumb segment of that
+ * hand, from how far to the shape, in [0, 1], and the joints the hand is shaped
+ * over.
  */
-export function humanHandFingers(
+export function prepareHumanHandFingers(
   side: AutoMovieHumanSide,
   shape: IAutoMovieMotionHumanHand.Shape,
   curl: number,
+): (
   weight: number,
-  held: IAutoMovieMotionHumanPosture["joints"] = {},
-): IAutoMovieMotionHumanPosture["joints"] {
-  return Object.fromEntries(
-    entries(side, shape).map(
-      (finger: IFinger): [string, [number, number, number]] => [
-        finger.bone,
-        interpolated(
-          finger.asked,
-          held[finger.bone]?.[0] ?? finger.relaxed,
-          finger.curls,
-          curl,
-          weight,
-        ),
-      ],
-    ),
-  );
+  held?: IAutoMovieMotionHumanPosture["joints"],
+) => IAutoMovieMotionHumanPosture["joints"] {
+  const fingers: readonly IFinger[] = entries(side, shape, curl);
+  return (
+    weight: number,
+    held: IAutoMovieMotionHumanPosture["joints"] = {},
+  ): IAutoMovieMotionHumanPosture["joints"] => {
+    const joints: IAutoMovieMotionHumanPosture["joints"] = {};
+    for (const { bone, asked, relaxed } of fingers) {
+      const from: number = held[bone]?.[0] ?? relaxed;
+      joints[bone] = [from + (asked - from) * weight, 0, 0];
+    }
+    return joints;
+  };
 }
 
 /*
- * Fixed scalar values of one named finger segment, in original shape order.
+ * Fixed scalar values of one named finger segment, in original shape order; the
+ * asked flexion has the curl of a finger added.
  */
 interface IFinger {
   bone: AutoMovieHumanoidBone;
   asked: number;
   relaxed: number;
-  curls: boolean;
 }
 
 /*
@@ -56,6 +55,7 @@ interface IFinger {
 function entries(
   side: AutoMovieHumanSide,
   shape: IAutoMovieMotionHumanHand.Shape,
+  curl: number,
 ): readonly IFinger[] {
   const asked: IAutoMovieMotionHumanPosture["joints"] = HumanHandShape(
     side,
@@ -68,24 +68,8 @@ function entries(
   return (Object.keys(asked) as AutoMovieHumanoidBone[]).map(
     (bone: AutoMovieHumanoidBone): IFinger => ({
       bone,
-      asked: asked[bone]![0],
+      asked: asked[bone]![0] + (bone.includes("Thumb") ? 0 : curl),
       relaxed: relaxed[bone]![0],
-      curls: !bone.includes("Thumb"),
     }),
   );
-}
-
-/*
- * Preserve the original curl addition, subtraction and multiplication grouping.
- */
-function interpolated(
-  asked: number,
-  relaxed: number,
-  curls: boolean,
-  curl: number,
-  weight: number,
-): [number, number, number] {
-  const a: number = asked + (curls ? curl : 0);
-  const r: number = relaxed;
-  return [r + (a - r) * weight, 0, 0];
 }

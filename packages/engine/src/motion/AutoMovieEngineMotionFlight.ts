@@ -144,7 +144,7 @@ export namespace AutoMovieEngineMotionFlight {
   /**
    * Plans a flight of manoeuvres from one start.
    *
-   * The body banks as `AutoMovieEngineMotionAttitude.coordinated` turns it, and
+   * The body banks as `AutoMovieEngineMotionAttitude.prepareCoordinated` turns it, and
    * its bank, climb and load are continuous where legs meet. It claims the
    * body's frame, and instants `leg<k>Start`, `rotate`, `liftoff`, `flare` and
    * `touchdown`.

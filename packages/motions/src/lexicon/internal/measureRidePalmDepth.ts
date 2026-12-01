@@ -62,22 +62,25 @@ export function measureRidePalmDepth(
 export namespace measureRidePalmDepth {
   /*
    * Measure, once, the palm depth of every holding hand whose handle is a round
-   * riding handle on a fixed seat and declares no depth of its own: the depth
-   * is set on the handle.
+   * riding handle on a fixed seat and declares no depth of its own.
    * Parameter body: The body.
    * Parameter handles: The ride's handles by hand.
    * Parameter holding: The hands that hold.
    * Parameter fixedSeat: Whether the rider sits a fixed seat.
+   * Returns: The depth of each hand that needs one, which the caller sets on
+   * its handle.
    */
   export function handles(
     body: IAutoMovieMotionHumanBody,
     handles: Partial<Record<AutoMovieHumanSide, IHumanRideHandsHandle>>,
     holding: readonly AutoMovieHumanSide[],
     fixedSeat: boolean,
-  ): void {
+  ): Partial<Record<AutoMovieHumanSide, number>> {
     const rounded: AutoMovieHumanSide[] = holding.filter(
       (side: AutoMovieHumanSide): boolean => {
-        const held: IHumanRideHandsHandle = handles[side]!;
+        const held: IHumanRideHandsHandle = (
+          side === "left" ? handles.left : handles.right
+        )!;
         const a: IAutoMovieAffordance | undefined = held.affordance;
         return (
           fixedSeat &&
@@ -89,11 +92,17 @@ export namespace measureRidePalmDepth {
         );
       },
     );
-    if (rounded.length === 0) return;
+    if (rounded.length === 0) return {};
     const surfaces: ReturnType<
       typeof AutoMovieEngineHumanoidSurfaceRays.tools
     > = AutoMovieEngineHumanoidSurfaceRays.tools(body.skeleton, body.profile);
-    for (const side of rounded)
-      handles[side]!.palmDepth = measureRidePalmDepth(body, side, surfaces);
+    // The hands listed are distinct, so each depth is measured once.
+    const depths: Partial<Record<AutoMovieHumanSide, number>> = {};
+    for (const side of rounded) {
+      const depth: number = measureRidePalmDepth(body, side, surfaces);
+      if (side === "left") depths.left = depth;
+      else depths.right = depth;
+    }
+    return depths;
   }
 }

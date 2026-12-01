@@ -123,26 +123,26 @@ export namespace HumanSwordLanding {
     props: IProps,
   ): IAutoMovieMotionHumanStrikingHeld.IHandFrame {
     const { tool, back, target, reach, travel, posture }: IProps = props;
-    function leaning(
+    const toward: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
+      AutoMovieEngineVector3.subtract(target, reach),
+    );
+    const leaning = (
       lean: number,
       turn: number,
-    ): IAutoMovieMotionHumanStrikingHeld.IHandFrame {
-      return StrikingHeld.hand(
+    ): IAutoMovieMotionHumanStrikingHeld.IHandFrame =>
+      StrikingHeld.hand(
         tool,
         back,
         target,
         AutoMovieEngineQuaternion.rotateVector(
           AutoMovieEngineQuaternion.fromAxisAngle(travel, turn),
           AutoMovieEngineVector3.subtract(
-            AutoMovieEngineVector3.normalize(
-              AutoMovieEngineVector3.subtract(target, reach),
-            ),
+            toward,
             AutoMovieEngineVector3.scale(travel, lean),
           ),
         ),
         travel,
       );
-    }
     const turned: [number, number][] = TURNS.flatMap(
       (turn: number): [number, number][] =>
         LEANS.map((lean: number): [number, number] => [lean, turn]),

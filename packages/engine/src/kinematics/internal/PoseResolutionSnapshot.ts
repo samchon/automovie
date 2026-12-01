@@ -12,16 +12,14 @@ import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
  */
 export namespace PoseResolutionSnapshot {
   /*
-   * The defined entries of a per-bone table, in its own key order.
+   * The bones a per-bone table defines, in its own key order.
    */
-  export function entries<T>(
-    table: Partial<Record<AutoMovieHumanoidBone, T>> | undefined,
-  ): [AutoMovieHumanoidBone, T][] {
-    const result: [AutoMovieHumanoidBone, T][] = [];
-    for (const [name, value] of Object.entries<T | undefined>(table ?? {}))
-      if (value !== undefined)
-        result.push([name as AutoMovieHumanoidBone, value]);
-    return result;
+  export function bones<T>(
+    table: Partial<Record<AutoMovieHumanoidBone, T>>,
+  ): AutoMovieHumanoidBone[] {
+    return (Object.keys(table) as AutoMovieHumanoidBone[]).filter(
+      (bone: AutoMovieHumanoidBone): boolean => table[bone] !== undefined,
+    );
   }
 
   /*
@@ -45,13 +43,15 @@ export namespace PoseResolutionSnapshot {
    * Copy optional affine clinical maps.
    */
   export function frame(input: IAutoMovieRestFrame): IAutoMovieRestFrame {
-    const snapshot: IAutoMovieRestFrame = {};
-    if (input.flexion !== undefined)
-      snapshot.flexion = axisFrame(input.flexion);
-    if (input.abduction !== undefined)
-      snapshot.abduction = axisFrame(input.abduction);
-    if (input.twist !== undefined) snapshot.twist = axisFrame(input.twist);
-    return snapshot;
+    return {
+      ...(input.flexion === undefined
+        ? {}
+        : { flexion: axisFrame(input.flexion) }),
+      ...(input.abduction === undefined
+        ? {}
+        : { abduction: axisFrame(input.abduction) }),
+      ...(input.twist === undefined ? {} : { twist: axisFrame(input.twist) }),
+    };
   }
 }
 

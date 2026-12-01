@@ -5,8 +5,8 @@ import type {
   IAutoMovieSwivelSeed,
 } from "@automovie/interface";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
-import { humanArmPlayedWritten } from "./humanArmPlayedWritten";
-import { readHumanLimbSeed } from "../../posture/internal/readHumanLimbSeed";
+import { prepareHumanArmPlayedWritten } from "./humanArmPlayedWritten";
+import { prepareReadHumanLimbSeed } from "../../posture/internal/readHumanLimbSeed";
 import type { TrajectoryHumanElbowPathLimb } from "./TrajectoryHumanElbowPathLimb";
 import { trajectoryHumanElbowPathSide } from "./trajectoryHumanElbowPathSide";
 
@@ -15,28 +15,26 @@ import { trajectoryHumanElbowPathSide } from "./trajectoryHumanElbowPathSide";
  * from the plan's posture with the arm written as the plan plays it
  * (`readHumanLimbSeed`).
  * Parameter body: The body.
- * Parameter posture: The plan's posture at the second.
  * Parameter limb: The arm.
- * Parameter arm: The planned arm at the second.
- * Returns: Its seed; none where the arm shows none.
+ * Returns: Its seed at the plan's posture and the planned arm of a second; none
+ * where the arm shows none.
  */
-export function trajectoryHumanElbowPathSeed(
+export function prepareTrajectoryHumanElbowPathSeed(
   body: IAutoMovieMotionHumanBody,
-  posture: IAutoMovieMotionHumanPosture,
   limb: TrajectoryHumanElbowPathLimb,
+): (
+  posture: IAutoMovieMotionHumanPosture,
   arm: IAutoMovieMotionHumanArmTrajectory.IPlayed,
-): IAutoMovieSwivelSeed | null {
-  return readHumanLimbSeed(
-    body,
-    resolveHumanPosture(
-      body,
-      humanArmPlayedWritten(
-        posture,
-        trajectoryHumanElbowPathSide(limb),
-        arm,
-        arm.digits,
-      ),
-    ).pose,
-    limb,
-  );
+) => IAutoMovieSwivelSeed | null {
+  const seed: ReturnType<typeof prepareReadHumanLimbSeed> =
+    prepareReadHumanLimbSeed(body, limb);
+  const written: ReturnType<typeof prepareHumanArmPlayedWritten> =
+    prepareHumanArmPlayedWritten(trajectoryHumanElbowPathSide(limb));
+  return (
+    posture: IAutoMovieMotionHumanPosture,
+    arm: IAutoMovieMotionHumanArmTrajectory.IPlayed,
+  ): IAutoMovieSwivelSeed | null =>
+    seed(
+      resolveHumanPosture(body, written(posture, arm, arm.digits)).pose,
+    );
 }

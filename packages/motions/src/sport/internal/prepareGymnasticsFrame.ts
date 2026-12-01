@@ -1,4 +1,7 @@
-import { AutoMovieEngineKinematics } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineKinematics,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieHumanDigitGoal,
@@ -65,6 +68,28 @@ export namespace prepareGymnasticsFrame {
     return (...query: Query): IAutoMovieMotionHumanPosture =>
       place(...query).posture;
   }
+
+  /*
+   * The bones a mass model reads, each once after the bones already asked for,
+   * in the model's order.
+   * Parameter asked: The bones already asked for, kept as they are.
+   * Parameter model: The mass model.
+   * Returns: The asked bones, then each segment's bone not asked before.
+   */
+  export function requested(
+    asked: readonly AutoMovieHumanoidBone[],
+    model: IAutoMovieResolveCenterOfMass.IModel,
+  ): AutoMovieHumanoidBone[] {
+    const bones: AutoMovieHumanoidBone[] = [...asked];
+    const seen: boolean[] = [];
+    for (const bone of asked) seen[AutoMovieEngineBoneIndex[bone]] = true;
+    for (const segment of model.segments)
+      if (seen[AutoMovieEngineBoneIndex[segment.bone]] !== true) {
+        seen[AutoMovieEngineBoneIndex[segment.bone]] = true;
+        bones.push(segment.bone);
+      }
+    return bones;
+  }
 }
 
 /*
@@ -75,15 +100,13 @@ function preparePlacement(
   model: IAutoMovieResolveCenterOfMass.IModel,
   floor: boolean,
 ): (...query: Query) => IPlacement {
-  const requested: readonly AutoMovieHumanoidBone[] = [
-    ...(floor ? humanColliderBones(body) : []),
-    ...model.segments.map(
-      (
-        segment: IAutoMovieResolveCenterOfMass.IModel["segments"][number],
-      ): AutoMovieHumanoidBone => segment.bone,
+  const readBones: IHumanPoseBones = preparePoseBones(
+    body,
+    prepareGymnasticsFrame.requested(
+      floor ? humanColliderBones(body) : [],
+      model,
     ),
-  ];
-  const readBones: IHumanPoseBones = preparePoseBones(body, requested);
+  );
   return (
     raw: IAutoMovieMotionHumanPosture,
     centre: IAutoMovieVector3,

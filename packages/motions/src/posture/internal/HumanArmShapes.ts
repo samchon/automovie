@@ -275,6 +275,21 @@ export namespace HumanArmShapes {
   }
 
   /*
+   * The outward normals of some of a frame's shapes (`prepareNormal`).
+   * Parameter at: The frame.
+   * Parameter among: The shapes' indices.
+   * Returns: Each one's reader, at the shape's index.
+   */
+  export function prepareNormals(
+    at: IAutoMovieMotionHumanArmGeometry.IFrame,
+    among: readonly number[],
+  ): readonly (ReturnType<typeof prepareNormal> | undefined)[] {
+    const out: (ReturnType<typeof prepareNormal> | undefined)[] = [];
+    for (const shape of among) out[shape] = prepareNormal(at, shape);
+    return out;
+  }
+
+  /*
    * A segment's signed distance to one shape of a frame, metres, negative
    * inside; a point is a segment of one end twice.
    * Parameter at: The frame.

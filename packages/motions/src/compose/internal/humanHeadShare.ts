@@ -17,16 +17,19 @@ const HUMAN_HEAD_NECK: number = 0.5;
 /*
  * A head angle shared between the neck and the head.
  * Parameter axis: Which of the clinical `[flexion, abduction, twist]`.
- * Parameter degrees: The whole angle, degrees.
- * Returns: The two joints' angles.
+ * Returns: The reader of the two joints' angles from the whole angle, degrees.
  */
-export function humanHeadShare(
+export function prepareHumanHeadShare(
   axis: 0 | 1 | 2,
-  degrees: number,
-): IAutoMovieMotionHumanJoints.Angles {
-  const neck: [number, number, number] = [0, 0, 0];
-  neck[axis] = HUMAN_HEAD_NECK * degrees;
-  const head: [number, number, number] = [0, 0, 0];
-  head[axis] = (1 - HUMAN_HEAD_NECK) * degrees;
-  return { neck, head };
+): (degrees: number) => IAutoMovieMotionHumanJoints.Angles {
+  const on: (degrees: number) => [number, number, number] =
+    axis === 0
+      ? (degrees: number): [number, number, number] => [degrees, 0, 0]
+      : axis === 1
+        ? (degrees: number): [number, number, number] => [0, degrees, 0]
+        : (degrees: number): [number, number, number] => [0, 0, degrees];
+  return (degrees: number): IAutoMovieMotionHumanJoints.Angles => ({
+    neck: on(HUMAN_HEAD_NECK * degrees),
+    head: on((1 - HUMAN_HEAD_NECK) * degrees),
+  });
 }

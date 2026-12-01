@@ -20,7 +20,7 @@ import type { IHumanGripCandidatesClosed } from "./IHumanGripCandidatesClosed";
  * Parameter props: The target, the hand, the grip kind, the symmetry and the start.
  * Returns: The turns, the tilts and the closure each candidate is admitted by.
  */
-export function humanGripCandidatesOf(body: IAutoMovieMotionHumanBody, props: IHumanGripCandidatesOf): IHumanGripCandidatesFamily {
+export function prepareHumanGripCandidatesOf(body: IAutoMovieMotionHumanBody, props: IHumanGripCandidatesOf): IHumanGripCandidatesFamily {
   const own: number[] =
     props.symmetry === "round" && props.grip === "power"
       ? humanGripCandidatesTilts(body, props.side)

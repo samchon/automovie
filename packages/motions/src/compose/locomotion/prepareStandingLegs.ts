@@ -75,9 +75,9 @@ function prepareFoot(
     return (root, ankle) => ({
       point: ankle,
       bend: ahead(rest(root)),
-      rotation,
+      rotation: { ...rotation },
       planted: true,
-      contact,
+      contact: { ...contact },
     });
   };
 }

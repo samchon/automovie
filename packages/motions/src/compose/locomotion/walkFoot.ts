@@ -93,9 +93,9 @@ export interface IWalkFootSwing {
   to: IWalkFootEnd;
 
   /*
-   * The swing's duration, seconds.
+   * The second the swing ends at, from its start.
    */
-  duration: number;
+  end: number;
 
   /*
    * The mid-swing lift, hip heights.
@@ -234,10 +234,10 @@ export function prepareWalkFootSwing(
           Math.sqrt(1 - HUMAN_FOOT_BEARING / height)) /
         2
       : settle;
-  const duration: number = props.duration;
-  const carriedTime: number = (1 - landing) * duration;
-  const turnTime: number = (stiff ? WALK_FOOT_LEVEL : 0.5) * duration;
-  const levelTime: number = WALK_FOOT_LEVEL * duration;
+  const { end }: IWalkFootSwing = props;
+  const carriedTime: number = (1 - landing) * end;
+  const turnTime: number = (stiff ? WALK_FOOT_LEVEL : 0.5) * end;
+  const levelTime: number = WALK_FOOT_LEVEL * end;
   const departure: IWalkFootTakeoffDeparture | undefined =
     settle > 0 ? prepareWalkFootTakeoff(body, side)(props.from) : undefined;
   const sole: ReturnType<typeof prepareHumanFootPoint> | undefined =
@@ -270,7 +270,7 @@ export function prepareWalkFootSwing(
       ? AutoMovieEngineMotionSampling.minimumJerkShare(Math.min(1, u / WALK_FOOT_LEVEL))
       : s;
     const rising: number = stiff
-      ? AutoMovieEngineMotionSampling.carriedRate(levelTime, u * duration)
+      ? AutoMovieEngineMotionSampling.carriedRate(levelTime, u * end)
       : carried;
     const bowed: number = Math.sin(Math.PI * s) ** 2;
     const ankle: IAutoMovieVector3 = {
@@ -287,7 +287,7 @@ export function prepareWalkFootSwing(
         bowZ * bowed,
     };
     const heading: number = leaving + headingDelta * s;
-    const turning: number = AutoMovieEngineMotionSampling.carriedRate(turnTime, u * duration);
+    const turning: number = AutoMovieEngineMotionSampling.carriedRate(turnTime, u * end);
     const toes: number =
       fromToes * (1 - AutoMovieEngineMotionSampling.minimumJerkShare(Math.min(1, 2 * u))) +
       toToes * AutoMovieEngineMotionSampling.minimumJerkShare(Math.max(0, 2 * u - 1)) +

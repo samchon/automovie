@@ -219,14 +219,12 @@ export namespace HumanPropFlight {
         prepareSelectHumanFlight(flights(t, reserved))(t);
       if (flight === undefined || before < flight.launch || before > t)
         return undefined;
-      const sample: (t: number) => IAutoMovieRigidTransform =
-        HumanPropFlightFrame.prepareSample(self, flight);
-      const frame: IAutoMovieRigidTransform = sample(t);
+      const frame: IAutoMovieRigidTransform = flight.frame(t);
       return {
         launch: flight.published,
-        sample,
+        sample: flight.frame,
         frame,
-        before: before === t ? frame : sample(before),
+        before: before === t ? frame : flight.frame(before),
       };
     };
   }
@@ -248,13 +246,8 @@ export namespace HumanPropFlight {
       self,
       subject,
     );
-    return (t: number, since: number): IAutoMovieRigidTransform | undefined => {
-      const latest: IAutoMovieMotionHumanPropFlight.IFlight | undefined =
-        active(t, since);
-      return latest === undefined
-        ? undefined
-        : HumanPropFlightFrame.prepareSample(self, latest)(t);
-    };
+    return (t: number, since: number): IAutoMovieRigidTransform | undefined =>
+      active(t, since)?.frame(t);
   }
 
   /*
@@ -286,8 +279,7 @@ export namespace HumanPropFlight {
           grip.from <= (flight.supersededAt ?? Infinity) &&
           flight.capturedAt === grip.from
         ) {
-          const displayed: IAutoMovieRigidTransform =
-            HumanPropFlightFrame.prepareSample(self, flight)(grip.from);
+          const displayed: IAutoMovieRigidTransform = flight.frame(grip.from);
           if (
             caught.matches(displayed) &&
             HumanPropCatchHands.prepareCloses(self, grip)(displayed)
@@ -346,12 +338,8 @@ export namespace HumanPropFlight {
           fix: "anchor the immediate incoming ball launch",
         });
 
-      const origin: IAutoMovieRigidTransform =
-        HumanPropFlightFrame.prepareSample(self, before)(flight.launch);
-      const next: IAutoMovieRigidTransform = HumanPropFlightFrame.prepareSample(
-        self,
-        flight,
-      )(flight.launch);
+      const origin: IAutoMovieRigidTransform = before.frame(flight.launch);
+      const next: IAutoMovieRigidTransform = flight.frame(flight.launch);
       const error: number = Math.hypot(
         origin.position.x - next.position.x,
         origin.position.y - next.position.y,
@@ -459,7 +447,7 @@ export namespace HumanPropFlight {
     const capturedAt: number | undefined =
       supersededAt === capture ? capture : undefined;
     const through: number = (supersededAt ?? filmEnd) - time;
-    const flight: IAutoMovieMotionHumanPropFlight.IFlight = {
+    const flight: Omit<IAutoMovieMotionHumanPropFlight.IFlight, "frame"> = {
       prop: prop.subject,
       launch: time,
       source,
@@ -470,7 +458,11 @@ export namespace HumanPropFlight {
       ...(supersededAt === undefined ? {} : { supersededAt }),
       ...(capturedAt === undefined ? {} : { capturedAt }),
     };
-    if (through <= 0) return flight;
+    if (through <= 0)
+      return {
+        ...flight,
+        frame: HumanPropFlightFrame.prepareSample(self, flight),
+      };
 
     // A later launch that ends this flight meets the prop by its own fit,
     // so the props its performer holds then are that launch's to meet.
@@ -541,7 +533,11 @@ export namespace HumanPropFlight {
       undefined,
       onFloor && projectile.velocity.y > 0 ? "ground" : undefined,
     );
-    if (first === null) return flight;
+    if (first === null)
+      return {
+        ...flight,
+        frame: HumanPropFlightFrame.prepareSample(self, flight),
+      };
     const legs: IAutoMovieMotionHumanPropOutcome.ILeg[] = HumanPropOutcome.legs(
       {
         prop: outcomeProp,
@@ -555,11 +551,15 @@ export namespace HumanPropFlight {
         settle,
       },
     );
-    return {
+    const landed: Omit<IAutoMovieMotionHumanPropFlight.IFlight, "frame"> = {
       ...flight,
       end: time + first.hit.time,
       contact: settle(first, projectile, 0),
       ...(legs.length === 0 ? {} : { legs }),
+    };
+    return {
+      ...landed,
+      frame: HumanPropFlightFrame.prepareSample(self, landed),
     };
   }
 

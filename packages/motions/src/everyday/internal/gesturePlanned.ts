@@ -28,7 +28,7 @@ import type { gestureAdmit } from "./gestureAdmit";
 import { gestureHands } from "./gestureHands";
 import { gestureJoints } from "./gestureJoints";
 import { gestureStroke } from "./gestureStroke";
-import { handGoals } from "./handGoals";
+import { prepareHandGoals } from "./handGoals";
 import { humanTrunkPoseBow } from "../../compose/internal/humanTrunkPoseBow";
 import { HUMAN_CHANNEL_ORDER } from "../../compose/internal/HUMAN_CHANNEL_ORDER";
 
@@ -58,6 +58,7 @@ export function gesturePlanned(
     rest,
     hands,
     shapes,
+    strokes,
     input,
     phases,
     events,
@@ -96,6 +97,14 @@ export function gesturePlanned(
           window,
         )
       : undefined;
+  // What the kind, the cycles and the extent fix, once.
+  const add: ReturnType<typeof gestureJoints.prepareAdd> | undefined =
+    direct.length === 0
+      ? undefined
+      : gestureJoints.prepareAdd(p.kind, cycles, mods.extent);
+  const curl: ReturnType<typeof gestureStroke.prepareCurl> =
+    gestureStroke.prepareCurl(p.kind, cycles);
+  const goals: ReturnType<typeof prepareHandGoals> = prepareHandGoals(body);
   function prior(
     t: number,
     geometry: boolean = true,
@@ -114,17 +123,13 @@ export function gesturePlanned(
     const joints: IAutoMovieMotionHumanPosture["joints"] = {
       ...posture.joints,
     };
-    if (direct.length !== 0)
-      gestureJoints.add(joints, p.kind, u, cycles, envelope, mods.extent);
+    if (add !== undefined) add(joints, u, envelope);
 
     const requests: IAutoMovieMotionHumanArmTarget.ISided[] = [];
     for (const side of sides) {
       if (!geometry) {
         hands[side]!.fingers(
-          {
-            shape: shapes[side]!,
-            curl: gestureStroke.curl(p.kind, u, cycles, mods.extent),
-          },
+          { shape: shapes[side]!, curl: curl(u, mods.extent) },
           envelope,
           joints,
         );
@@ -132,7 +137,7 @@ export function gesturePlanned(
       }
       const hand: IPlanPriorHand = hands[side]!.hand(
         posture,
-        gestureStroke.hand(p.kind, side, u, cycles, input(posture, t, side)),
+        strokes[side]!(u, input(posture, t, side)),
         envelope,
         joints,
       );
@@ -161,6 +166,9 @@ export function gesturePlanned(
           humanArmPlannedTogether(context.handover, true, context.tempo),
         );
 
+  const written: ReturnType<typeof gestureHands.prepareWritten> | undefined =
+    arms === undefined ? undefined : gestureHands.prepareWritten(sides, arms);
+
   const planned: IAutoMovieMotionHumanActionPlan = {
     duration,
     events,
@@ -184,11 +192,13 @@ export function gesturePlanned(
             (c: AutoMovieMotionHumanChannel): boolean => claimed.includes(c),
           ),
         }),
-    posture: (seconds, _channels, projection) => {
-      const t: number = Math.min(duration, Math.max(0, seconds));
-      if (t > 0 && t < duration) return interior(t, projection);
+    posture: (t, _channels, projection) => {
+      // The last instant of the gesture is read by clamping.
+      const clamped: number = Math.min(duration, Math.max(0, t));
+      if (clamped > 0 && clamped < duration)
+        return interior(clamped, projection);
       const { posture, requests, envelope }: gestureHands.IPrior = prior(
-        t,
+        clamped,
         true,
         projection,
       );
@@ -196,8 +206,8 @@ export function gesturePlanned(
         ? posture
         : motionHumanArmJointCarry(
             body,
-            handGoals(body, posture, requests),
-            t < prepare ? begin : rest,
+            goals(posture, requests),
+            clamped < prepare ? begin : rest,
             envelope,
             undefined,
           );
@@ -212,9 +222,7 @@ export function gesturePlanned(
     projection: IAutoMovieMotionHumanPosture.Projection | undefined,
   ): IAutoMovieMotionHumanPosture {
     const { posture }: gestureHands.IPrior = prior(t, false, projection);
-    return arms === undefined
-      ? posture
-      : gestureHands.written(posture, sides, arms, t);
+    return written === undefined ? posture : written(posture, t);
   }
 
   const exact: IAutoMovieMotionHumanActionPlan["posture"] = planned.posture;
@@ -319,15 +327,22 @@ export namespace gesturePlanned {
     >;
 
     /*
+     * Each moving hand's stroke (`gestureStroke.prepareHand`).
+     */
+    strokes: Partial<
+      Record<AutoMovieHumanSide, ReturnType<typeof gestureStroke.prepareHand>>
+    >;
+
+    /*
      * A moving hand's stroke input at a second.
      * Parameter base: The posture under the hand.
-     * Parameter seconds: Seconds.
+     * Parameter t: Seconds.
      * Parameter side: The hand.
      * Returns: The stroke input.
      */
     input: (
       base: IAutoMovieMotionHumanPosture,
-      seconds: number,
+      t: number,
       side: AutoMovieHumanSide,
     ) => gestureStroke.IInput;
 

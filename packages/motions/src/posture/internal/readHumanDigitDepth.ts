@@ -10,8 +10,8 @@ import type {
 
 import { humanGripChain } from "../../compose/internal/humanGripChain";
 import { HUMAN_DIGIT_NAMES } from "./HUMAN_DIGIT_NAMES";
-import { readHumanDigitNearBody } from "./readHumanDigitNearBody";
-import { readHumanDigitPhalanges } from "./readHumanDigitPhalanges";
+import { prepareReadHumanDigitNearBody } from "./readHumanDigitNearBody";
+import { prepareReadHumanDigitPhalanges } from "./readHumanDigitPhalanges";
 
 /*
  * What the digit fit reads of a hand on a posed body (`fitHumanDigits`): its
@@ -22,37 +22,57 @@ import { readHumanDigitPhalanges } from "./readHumanDigitPhalanges";
  * One hand's unchanged phalanx-depth reduction over a caller-owned body
  * placement.
  */
-export function readHumanDigitDepth(
+export function prepareReadHumanDigitDepth(
   body: IAutoMovieMotionHumanBody,
+  side: AutoMovieHumanSide,
+  segments: readonly Pick<
+    IAutoMovieMotionHumanColliders.IPlaced,
+    "bone" | "shapes"
+  >[],
+): (
   bones: IAutoMovieResolvedBones,
   placed: readonly IAutoMovieMotionHumanColliders.IPlaced[],
-  side: AutoMovieHumanSide,
-  threshold: number = Infinity,
-): number {
-  const near: IAutoMovieCurlChainUntilContact.ICollider[] =
-    readHumanDigitNearBody(body, bones, placed, side);
-  let deepest: number = -Infinity;
-  for (const digit of HUMAN_DIGIT_NAMES) {
+  threshold?: number,
+) => number {
+  const nearBody = prepareReadHumanDigitNearBody(body, side, segments);
+  const digits = HUMAN_DIGIT_NAMES.map((digit) => {
     const chain: IAutoMovieCurlChainUntilContact.IChain = humanGripChain(
       body,
       side,
       digit,
     );
-    const points: IAutoMovieVector3[] = readHumanDigitPhalanges(bones, chain);
-    for (const collider of near)
-      for (let i: number = 1; i < points.length; i++) {
-        deepest = Math.max(
-          deepest,
-          chain.radii[i - 1]! -
-            AutoMovieEnginePhysics.physicalShapeSegmentDistance(
-              collider.frame,
-              collider.shape,
-              points[i - 1]!,
-              points[i]!,
-            ),
-        );
-        if (deepest > threshold) return deepest;
-      }
-  }
-  return deepest;
+    return {
+      radii: chain.radii,
+      phalanges: prepareReadHumanDigitPhalanges(chain),
+    };
+  });
+  return (
+    bones: IAutoMovieResolvedBones,
+    placed: readonly IAutoMovieMotionHumanColliders.IPlaced[],
+    threshold: number = Infinity,
+  ): number => {
+    const near: IAutoMovieCurlChainUntilContact.ICollider[] = nearBody(
+      bones,
+      placed,
+    );
+    let deepest: number = -Infinity;
+    for (const { radii, phalanges } of digits) {
+      const points: IAutoMovieVector3[] = phalanges(bones);
+      for (const collider of near)
+        for (let i: number = 1; i < points.length; i++) {
+          deepest = Math.max(
+            deepest,
+            radii[i - 1]! -
+              AutoMovieEnginePhysics.physicalShapeSegmentDistance(
+                collider.frame,
+                collider.shape,
+                points[i - 1]!,
+                points[i]!,
+              ),
+          );
+          if (deepest > threshold) return deepest;
+        }
+    }
+    return deepest;
+  };
 }

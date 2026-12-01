@@ -175,138 +175,87 @@ export namespace staggerRecover {
   }
 
   /*
-   * A recovery's steps read by the second; each answer is a step's place among
+   * One foot's steps read by the second; each answer is a step's place among
    * the recovery's steps.
    */
-  export interface ISchedule {
+  export interface IFoot {
     /*
-     * The steps of a foot, in order.
-     * Parameter side: The stepping foot.
-     * Returns: The steps.
+     * The foot's steps, in order.
      */
-    of: (side: AutoMovieHumanSide) => readonly IStep[];
+    steps: readonly IStep[];
 
     /*
-     * The latest step of a foot that has started by a second.
-     * Parameter side: The stepping foot.
+     * The latest step that has started by a second: `start <= t`.
      * Parameter t: Seconds since the push.
      * Returns: The step's place, or undefined when the foot has started none.
      */
-    started: (side: AutoMovieHumanSide, t: number) => number | undefined;
+    started: (t: number) => number | undefined;
 
     /*
-     * The latest step of a foot that has landed by a second, within a slack.
-     * Parameter side: The stepping foot.
+     * The latest step that has landed by a second: `land <= t`.
      * Parameter t: Seconds since the push.
-     * Parameter slack: Seconds a landing may lie after the second.
      * Returns: The step's place, or undefined when the foot has landed none.
      */
-    landed: (
-      side: AutoMovieHumanSide,
-      t: number,
-      slack: number,
-    ) => number | undefined;
+    landed: (t: number) => number | undefined;
 
     /*
-     * The step a foot is swinging through at a second: after its start and
-     * before its landing less a slack.
-     * Parameter side: The stepping foot.
+     * The step the foot swings through at a second: `start <= t && t < land`.
      * Parameter t: Seconds since the push.
-     * Parameter slack: Seconds before the landing the swing is taken to end.
      * Returns: The step's place, or undefined when the foot is not swinging.
      */
-    swinging: (
-      side: AutoMovieHumanSide,
-      t: number,
-      slack: number,
-    ) => number | undefined;
+    swinging: (t: number) => number | undefined;
 
     /*
-     * Whether a foot lands within a tolerance of a second.
-     * Parameter side: The stepping foot.
+     * The step that lands at a second.
      * Parameter t: Seconds since the push.
-     * Parameter tolerance: Seconds.
-     * Returns: Whether one of its steps lands there.
+     * Returns: The step's place, or undefined when none lands at `t`.
      */
-    touching: (
-      side: AutoMovieHumanSide,
-      t: number,
-      tolerance: number,
-    ) => boolean;
+    touching: (t: number) => number | undefined;
   }
 
   /*
-   * Prepare a recovery's steps to be read by the second. Each foot's steps
-   * follow one another in time, so a second finds its step on the landings.
+   * Prepare one foot's steps to be read by the second. A foot's steps follow
+   * one another in time, so a second finds its step on the starts and landings.
    * Parameter steps: The recovery's steps, in order.
-   * Returns: The reader of the steps by foot and second.
+   * Parameter side: The stepping foot.
+   * Returns: The foot's reader.
    */
-  export function prepareSchedule(steps: readonly IStep[]): ISchedule {
-    const left: number[] = [];
-    const right: number[] = [];
+  export function prepareFoot(
+    steps: readonly IStep[],
+    side: AutoMovieHumanSide,
+  ): IFoot {
+    const places: number[] = [];
     steps.forEach((step: IStep, place: number): void => {
-      (step.side === "left" ? left : right).push(place);
+      if (step.side === side) places.push(place);
     });
-    function after(
-      list: readonly number[],
-      t: number,
-      slack: number,
-    ): number {
-      return AutoMovieEngineKeyframeSearch.firstAfter(
-        list.length,
-        (index: number): number => steps[list[index]!]!.land - slack,
-        t,
-      );
+    const start = (index: number): number => steps[places[index]!]!.start;
+    const land = (index: number): number => steps[places[index]!]!.land;
+    function landed(t: number): number | undefined {
+      return places[
+        AutoMovieEngineKeyframeSearch.firstAfter(places.length, land, t) - 1
+      ];
     }
     return {
-      of: (side: AutoMovieHumanSide): readonly IStep[] =>
-        (side === "left" ? left : right).map(
-          (place: number): IStep => steps[place]!,
-        ),
-      started: (side: AutoMovieHumanSide, t: number): number | undefined => {
-        const list: readonly number[] = side === "left" ? left : right;
-        return list[
-          AutoMovieEngineKeyframeSearch.firstAtOrAfter(
-            list.length,
-            (index: number): number => steps[list[index]!]!.start,
-            t,
-          ) - 1
-        ];
-      },
-      landed: (
-        side: AutoMovieHumanSide,
-        t: number,
-        slack: number,
-      ): number | undefined => {
-        const list: readonly number[] = side === "left" ? left : right;
-        return list[after(list, t, slack) - 1];
-      },
-      swinging: (
-        side: AutoMovieHumanSide,
-        t: number,
-        slack: number,
-      ): number | undefined => {
-        const list: readonly number[] = side === "left" ? left : right;
-        const place: number | undefined = list[after(list, t, slack)];
-        return place !== undefined && t > steps[place]!.start
+      steps: places.map((place: number): IStep => steps[place]!),
+      started: (t: number): number | undefined =>
+        places[
+          AutoMovieEngineKeyframeSearch.firstAfter(places.length, start, t) - 1
+        ],
+      landed,
+      swinging: (t: number): number | undefined => {
+        const place: number | undefined =
+          places[
+            AutoMovieEngineKeyframeSearch.firstAfter(places.length, land, t)
+          ];
+        return place !== undefined && steps[place]!.start <= t
           ? place
           : undefined;
       },
-      touching: (
-        side: AutoMovieHumanSide,
-        t: number,
-        tolerance: number,
-      ): boolean => {
-        const list: readonly number[] = side === "left" ? left : right;
-        const near: number = AutoMovieEngineKeyframeSearch.firstAfter(
-          list.length,
-          (index: number): number => steps[list[index]!]!.land,
-          t,
-        );
-        return [list[near - 1], list[near]].some(
-          (place: number | undefined): boolean =>
-            place !== undefined && Math.abs(steps[place]!.land - t) < tolerance,
-        );
+      touching: (t: number): number | undefined => {
+        const place: number | undefined = landed(t);
+        return place !== undefined && steps[place]!.land === t
+          ? place
+          : undefined;
       },
     };
   }
@@ -413,21 +362,29 @@ export namespace staggerRecover {
       }
 
     // Admitted, each candidate step is read on the pendulum's trajectory so far.
-    const admission: ReturnType<typeof prepareStaggerAdmission> =
-      prepareStaggerAdmission(body, entry, fixed.bend);
-    const admit: Parameters<typeof staggerStep.prepareTake>[1] = admitted
-      ? (
-          state: IState,
-          step: IStep,
-          instants: readonly number[],
-          crossing: boolean,
-        ): boolean =>
-          admission({
-            ...pendulum.trajectories(state),
-            centre: fixed.centre,
-            steps: [...state.steps, step],
-          })(instants, crossing)
-      : undefined;
+    const admission: Record<
+      "plain" | "crossed",
+      ReturnType<typeof prepareStaggerAdmission>
+    > | null = admitted
+      ? {
+          plain: prepareStaggerAdmission(body, entry, fixed.bend, false),
+          crossed: prepareStaggerAdmission(body, entry, fixed.bend, true),
+        }
+      : null;
+    const admit: Parameters<typeof staggerStep.prepareTake>[1] =
+      admission === null
+        ? undefined
+        : (
+            state: IState,
+            step: IStep,
+            instants: readonly number[],
+            crossing: boolean,
+          ): boolean =>
+            admission[crossing ? "crossed" : "plain"]({
+              ...pendulum.trajectories(state),
+              centre: fixed.centre,
+              steps: [...state.steps, step],
+            })(instants);
     const take: ReturnType<typeof staggerStep.prepareTake> =
       staggerStep.prepareTake(pendulum, admit);
     const close: ReturnType<typeof prepareStaggerClose> = prepareStaggerClose(
@@ -471,15 +428,12 @@ export namespace staggerRecover {
         // at its mid-swing and landing, and the body at rest.
         const last: IStep = recovery.steps.at(-1)!;
         if (
-          admission(recovery)(
-            [
-              last.start,
-              (last.start + last.land) / 2,
-              last.land,
-              recovery.settled,
-            ],
-            false,
-          )
+          admission!.plain(recovery)([
+            last.start,
+            (last.start + last.land) / 2,
+            last.land,
+            recovery.settled,
+          ])
         )
           return recovery;
       }

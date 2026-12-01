@@ -331,9 +331,13 @@ function segment(
   model: IAutoMovieMotionHumanAuditTangleModel.IModel,
   bones: IBones,
 ): IWalkLegCapsulesSegment {
-  const last: number = model.parts.findIndex(
-    (part: IAutoMovieMotionHumanAuditTangleModel.IPart): boolean =>
-      part.bone === bones.bone,
+  const last: number = model.parts.reduce(
+    (
+      found: number,
+      part: IAutoMovieMotionHumanAuditTangleModel.IPart,
+      i: number,
+    ): number => (part.bone === bones.bone ? i : found),
+    -1,
   );
   return {
     bone: bones.bone,

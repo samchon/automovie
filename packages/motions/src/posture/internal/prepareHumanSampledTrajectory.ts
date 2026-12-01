@@ -28,65 +28,68 @@ import { humanSampledKnotLimit } from "./humanSampledKnotLimit";
  */
 export function prepareHumanSampledTrajectory(
   props: IPrepareHumanSampledTrajectoryProps,
-): (seconds: number) => number[] {
-  const { from, to }: IPrepareHumanSampledTrajectoryProps = props;
+): (t: number) => number[] {
+  const { from: start, to: end }: IPrepareHumanSampledTrajectoryProps = props;
   const gap: number = HUMAN_SAMPLED_GAP;
-  if (to - from <= gap) {
-    const held: readonly number[] = props.sample(from);
+  if (end - start <= gap) {
+    const held: readonly number[] = props.sample(start);
     return (): number[] => [...held];
   }
-  function inside(seconds: readonly number[]): number[] {
-    return seconds
-      .filter((t: number): boolean => t > from + gap && t < to - gap)
+  function inside(times: readonly number[]): number[] {
+    return times
+      .filter((t: number): boolean => t > start + gap && t < end - gap)
       .sort((a: number, b: number): number => a - b)
       .filter(
         (t: number, i: number, all: number[]): boolean =>
           i === 0 || t - all[i - 1]! > gap,
       );
   }
-  const breaks: number[] = [from, ...inside(props.breaks ?? []), to];
+  const breaks: number[] = [start, ...inside(props.breaks ?? []), end];
   const marks: number[] = inside(props.marks ?? []);
   const pieces: IPiece[] = breaks
     .slice(1)
-    .map((end: number, i: number): IPiece => {
-      const start: number = breaks[i]!;
+    .map((to: number, i: number): IPiece => {
+      const from: number = breaks[i]!;
       const forced: number[] = [
-        start,
+        from,
         ...marks.filter(
-          (t: number): boolean => t > start + gap && t < end - gap,
+          (t: number): boolean => t > from + gap && t < to - gap,
         ),
-        end,
+        to,
       ];
-      const knots: IPrepareHumanSampledTrajectoryKnot[] = [];
-      forced.slice(1).forEach((b: number, j: number): void => {
-        const a: number = forced[j]!;
-        const placed: IPrepareHumanAdaptiveKnotsKnots =
-          prepareHumanAdaptiveKnots({
-            from: a,
-            to: b,
-            evaluate: props.sample,
-            tolerance: props.tolerance,
-            maxKnots: humanSampledKnotLimit(b - a, props.step),
-          });
-        placed.times.forEach((seconds: number, k: number): void => {
-          if (j === 0 || k > 0)
-            knots.push({ seconds, position: placed.values[k]! });
-        });
-      });
-      return { to: end, trajectory: joinHumanSampledKnots(knots) };
+      const knots: IPrepareHumanSampledTrajectoryKnot[] = forced
+        .slice(1)
+        .flatMap(
+          (b: number, j: number): IPrepareHumanSampledTrajectoryKnot[] => {
+            const a: number = forced[j]!;
+            const placed: IPrepareHumanAdaptiveKnotsKnots =
+              prepareHumanAdaptiveKnots({
+                from: a,
+                to: b,
+                evaluate: props.sample,
+                tolerance: props.tolerance,
+                maxKnots: humanSampledKnotLimit(b - a, props.step),
+              });
+            const stretch = placed.times.map(
+              (time: number, k: number): IPrepareHumanSampledTrajectoryKnot => ({
+                seconds: time,
+                position: placed.values[k]!,
+              }),
+            );
+            return j === 0 ? stretch : stretch.slice(1);
+          },
+        );
+      return { end: to, trajectory: joinHumanSampledKnots(knots) };
     });
   const last: IPiece = pieces[pieces.length - 1]!;
-  function endAt(index: number): number {
-    return pieces[index]!.to;
-  }
-  return (seconds: number): number[] => {
-    const t: number = Math.min(to, Math.max(from, seconds));
-    const index: number = AutoMovieEngineKeyframeSearch.firstAtOrAfter(
-      pieces.length,
-      endAt,
-      t,
-    );
-    return (pieces[index] ?? last).trajectory(t);
+  // A break belongs to the piece it starts, whose first knot is the value there.
+  const find = AutoMovieEngineKeyframeSearch.prepareFirstAfter(
+    pieces.length,
+    (index: number): number => pieces[index]!.end,
+  );
+  return (t: number): number[] => {
+    const within: number = Math.min(end, Math.max(start, t));
+    return (pieces[find(within)] ?? last).trajectory(within);
   };
 }
 
@@ -95,12 +98,12 @@ export function prepareHumanSampledTrajectory(
  */
 interface IPiece {
   /*
-   * The piece's last second.
+   * The second the piece ends at.
    */
-  to: number;
+  end: number;
 
   /*
    * Its trajectory through all its knots.
    */
-  trajectory: (seconds: number) => number[];
+  trajectory: (t: number) => number[];
 }

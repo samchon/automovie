@@ -9,10 +9,9 @@ import type {
 
 import type { IPreparedPoseDemand } from "./IPreparedPoseDemand";
 import type { IPreparedSkeletonRig } from "./IPreparedSkeletonRig";
-import { admitPreparedJoints } from "./admitPreparedJoints";
-import { indexResolvedBones } from "./indexResolvedBones";
+import { prepareAdmitPreparedJoints } from "./admitPreparedJoints";
 import { preparePoseDemand } from "./preparePoseDemand";
-import { readPreparedPoseBones } from "./readPreparedPoseBones";
+import { prepareReadPreparedPoseBones } from "./readPreparedPoseBones";
 
 /*
  * Admit one fixed source and its root once, for queries that append edits to
@@ -23,7 +22,11 @@ export function preparePoseOverlay(
   source: IAutoMoviePose,
   requested?: readonly AutoMovieHumanoidBone[],
 ): IAutoMovieSkeletonPoseResolution.IOverlayReader {
-  const baseline: Float64Array = admitPreparedJoints(rig, source.joints);
+  const admit: (joints: readonly IAutoMovieJointPose[]) => Float64Array =
+    prepareAdmitPreparedJoints(
+      rig,
+      prepareAdmitPreparedJoints(rig)(source.joints),
+    );
   const root: IAutoMoviePose["root"] =
     source.root === null
       ? null
@@ -32,28 +35,33 @@ export function preparePoseOverlay(
           translation: { ...source.root.translation },
           rotation: { ...source.root.rotation },
         };
-  const bound: IPreparedPoseDemand = preparePoseDemand(rig, requested);
-  function read(
-    edits: readonly IAutoMovieJointPose[],
+  function readersOf(
     names?: readonly AutoMovieHumanoidBone[],
-  ): IAutoMovieResolvedBone[] {
-    const articulations: Float64Array = admitPreparedJoints(
-      rig,
-      edits,
-      baseline,
-    );
-    return readPreparedPoseBones(
-      rig,
-      names === undefined ? bound : preparePoseDemand(rig, names),
-      articulations,
-      root,
-    );
+  ): prepareReadPreparedPoseBones.IReaders {
+    const demand: IPreparedPoseDemand = preparePoseDemand(rig, names);
+    return prepareReadPreparedPoseBones(rig, demand);
   }
+  const bound: prepareReadPreparedPoseBones.IReaders = readersOf(requested);
   return {
-    resolve: read,
+    resolve: (
+      edits: readonly IAutoMovieJointPose[],
+      names?: readonly AutoMovieHumanoidBone[],
+    ): IAutoMovieResolvedBone[] => {
+      const articulations: Float64Array = admit(edits);
+      return (names === undefined ? bound : readersOf(names)).list(
+        articulations,
+        root,
+      );
+    },
     resolveMap: (
       edits: readonly IAutoMovieJointPose[],
       names?: readonly AutoMovieHumanoidBone[],
-    ): IAutoMovieResolvedBones => indexResolvedBones(read(edits, names)),
+    ): IAutoMovieResolvedBones => {
+      const articulations: Float64Array = admit(edits);
+      return (names === undefined ? bound : readersOf(names)).map(
+        articulations,
+        root,
+      );
+    },
   };
 }

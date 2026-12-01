@@ -92,32 +92,38 @@ export namespace crutchSitPath {
    * handgrip turned toward a heading: the frame of a crutch tilting as its tip
    * slides along the floor.
    * Parameter c: The crutch.
-   * Parameter tip: The tip, world metres.
-   * Parameter toward: A point the shaft points to from the tip, world metres.
    * Parameter forward: The level heading the handgrip's axis turns to, world.
-   * Returns: The crutch's world frame.
+   * Returns: The reader of the crutch's world frame, from the tip, world
+   * metres, and a point the shaft points to from the tip, world metres.
    */
-  export function slid(
+  export function prepareSlid(
     c: ICrutch,
+    forward: IAutoMovieVector3,
+  ): (
     tip: IAutoMovieVector3,
     toward: IAutoMovieVector3,
-    forward: IAutoMovieVector3,
-  ): IAutoMovieRigidTransform {
-    const rotation: IAutoMovieQuaternion = alignHumanHandSurface(
-      { normal: UP, forward: { x: 0, y: 0, z: 1 } },
-      {
+  ) => IAutoMovieRigidTransform {
+    const upright: { normal: IAutoMovieVector3; forward: IAutoMovieVector3 } = {
+      normal: UP,
+      forward: { x: 0, y: 0, z: 1 },
+    };
+    return (
+      tip: IAutoMovieVector3,
+      toward: IAutoMovieVector3,
+    ): IAutoMovieRigidTransform => {
+      const rotation: IAutoMovieQuaternion = alignHumanHandSurface(upright, {
         normal: AutoMovieEngineVector3.normalize(
           AutoMovieEngineVector3.subtract(toward, tip),
         ),
         forward,
-      },
-    );
-    return {
-      position: AutoMovieEngineVector3.subtract(
-        tip,
-        AutoMovieEngineQuaternion.rotateVector(rotation, c.tip),
-      ),
-      rotation,
+      });
+      return {
+        position: AutoMovieEngineVector3.subtract(
+          tip,
+          AutoMovieEngineQuaternion.rotateVector(rotation, c.tip),
+        ),
+        rotation,
+      };
     };
   }
 
@@ -127,24 +133,29 @@ export namespace crutchSitPath {
    * unchanged. Keep one contact-disc radius of clearance outside the shell. The
    * integral of the minimum-jerk share eases into that displacement so its
    * first and second derivatives join both ends of the correction band.
-   * Parameter frame: The crutch frame on its planted tip.
-   * Parameter shoulder: The arm's root in world metres.
-   * Parameter wrist: The point that holds the crutch in this frame, world metres.
    * Parameter outward: The level unit direction when the wrist is below the
    * shoulder.
    * Parameter minimum: The smallest shoulder-to-wrist distance within elbow ROM,
    * metres.
    * Parameter disc: The unchanged radius of the authored contact disc, metres.
-   * Returns: The rigid frame with its tip still on the floor.
+   * Returns: The reader of the rigid frame with its tip still on the floor,
+   * from the crutch frame on its planted tip, the arm's root in world metres
+   * and the point that holds the crutch in this frame, world metres.
    */
-  export function outsideFold(
-    frame: IAutoMovieRigidTransform,
-    shoulder: IAutoMovieVector3,
-    wrist: IAutoMovieVector3,
+  export function prepareOutsideFold(
     outward: IAutoMovieVector3,
     minimum: number,
     disc: number,
-  ): IAutoMovieRigidTransform {
+  ): (
+    frame: IAutoMovieRigidTransform,
+    shoulder: IAutoMovieVector3,
+    wrist: IAutoMovieVector3,
+  ) => IAutoMovieRigidTransform {
+    return (
+      frame: IAutoMovieRigidTransform,
+      shoulder: IAutoMovieVector3,
+      wrist: IAutoMovieVector3,
+    ): IAutoMovieRigidTransform => {
     const reach: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
       wrist,
       shoulder,
@@ -174,6 +185,7 @@ export namespace crutchSitPath {
       ),
       rotation: frame.rotation,
     };
+    };
   }
 
   /*
@@ -181,53 +193,50 @@ export namespace crutchSitPath {
    * tip lifted `LIFT` at the middle of the move.
    * Parameter from: The frame it leaves.
    * Parameter to: The frame it reaches.
-   * Parameter share: The share of the move, 0 to 1.
-   * Returns: The world frame.
+   * Returns: The reader of the world frame, from the ratio of the move, 0 to
+   * 1.
    */
-  export function carried(
+  export function prepareCarried(
     from: IAutoMovieRigidTransform,
     to: IAutoMovieRigidTransform,
-    share: number,
-  ): IAutoMovieRigidTransform {
-    const s: number = Math.min(1, Math.max(0, share));
-    const blend: number = AutoMovieEngineMotionSampling.minimumJerkShare(s);
-    return {
-      position: AutoMovieEngineVector3.add(
-        AutoMovieEngineVector3.lerp(from.position, to.position, blend),
-        AutoMovieEngineVector3.scale(
-          UP,
-          LIFT *
-            AutoMovieEngineMotionSampling.minimumJerkShare(
-              2 * Math.min(s, 1 - s),
-            ),
+  ): (ratio: number) => IAutoMovieRigidTransform {
+    return (ratio: number): IAutoMovieRigidTransform => {
+      const s: number = Math.min(1, Math.max(0, ratio));
+      const blend: number = AutoMovieEngineMotionSampling.minimumJerkShare(s);
+      return {
+        position: AutoMovieEngineVector3.add(
+          AutoMovieEngineVector3.lerp(from.position, to.position, blend),
+          AutoMovieEngineVector3.scale(
+            UP,
+            LIFT *
+              AutoMovieEngineMotionSampling.minimumJerkShare(
+                2 * Math.min(s, 1 - s),
+              ),
+          ),
         ),
-      ),
-      rotation: AutoMovieEngineQuaternion.slerp(
-        from.rotation,
-        to.rotation,
-        blend,
-      ),
+        rotation: AutoMovieEngineQuaternion.slerp(
+          from.rotation,
+          to.rotation,
+          blend,
+        ),
+      };
     };
   }
 
   /*
    * A hand's grip socket on a pose, world metres.
    * Parameter body: The body.
-   * Parameter pose: The pose.
    * Parameter side: The hand.
-   * Returns: The grip socket's world point.
+   * Returns: The reader of the grip socket's world point, from a pose.
    */
-  export function socket(
+  export function prepareSocket(
     body: IAutoMovieMotionHumanBody,
-    pose: IAutoMoviePose,
     side: AutoMovieHumanSide,
-  ): IAutoMovieVector3 {
-    return HumanHand.frame(
-      body,
-      poseBones(body, pose, HumanHand.frameBones(body, side, "grip")),
-      side,
-      "grip",
-    ).point;
+  ): (pose: IAutoMoviePose) => IAutoMovieVector3 {
+    const names: ReturnType<typeof HumanHand.frameBones> =
+      HumanHand.frameBones(body, side, "grip");
+    return (pose: IAutoMoviePose): IAutoMovieVector3 =>
+      HumanHand.frame(body, poseBones(body, pose, names), side, "grip").point;
   }
 
   /*
@@ -298,7 +307,11 @@ export namespace crutchSitPath {
       HumanHand.frameBones(body, side, "grip"),
     );
     const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
-      bones[AutoMovieEngineBoneIndex[`${side}Hand`]]!.worldRotation,
+      bones[
+        side === "left"
+          ? AutoMovieEngineBoneIndex.leftHand
+          : AutoMovieEngineBoneIndex.rightHand
+      ]!.worldRotation,
     );
     return {
       prop,

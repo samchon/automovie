@@ -1,6 +1,7 @@
 import {
   AutoMovieEngineBoneIndex,
   AutoMovieEngineHingedArmSwivel,
+  AutoMovieEngineKeyframeSearch,
   AutoMovieEngineKinematics,
   AutoMovieEngineMotionSampling,
   AutoMovieEngineRomTolerance,
@@ -56,7 +57,7 @@ import { humanPostureRawEligible } from "./humanPostureRawEligible";
  */
 export function prepareHumanFreeCurve(
   body: IAutoMovieMotionHumanBody,
-  at: (share: number) => IAutoMovieMotionHumanPosture,
+  at: (ratio: number) => IAutoMovieMotionHumanPosture,
   duration: number,
 ): IPrepareHumanFreeCurveReader {
   // The resolution law falls as 1/duration: an unbounded flight reads 0, and
@@ -102,25 +103,28 @@ export function prepareHumanFreeCurve(
       ? prepareKnots(at, cold, observe, correct)
       : undefined;
 
-  return (
-    share: number,
-  ): IHumanPosturePreparationPrepared => {
+  if (prepared === undefined)
+    return (ratio: number): IHumanPosturePreparationPrepared => cold(ratio);
+  const { pivot, ratios }: IPrepared = prepared;
+  const start: number = ratios[0]!;
+  const end: number = ratios[ratios.length - 1]!;
+  const seed = prepareSeedAt(prepared);
+  return (ratio: number): IHumanPosturePreparationPrepared => {
     if (
-      prepared === undefined ||
-      share <= 0 ||
-      share >= 1 ||
-      share === prepared.pivot ||
-      share < prepared.shares[0]! ||
-      share > prepared.shares[prepared.shares.length - 1]!
+      ratio <= 0 ||
+      ratio >= 1 ||
+      ratio === pivot ||
+      ratio < start ||
+      ratio > end
     )
-      return cold(share);
+      return cold(ratio);
     const corrected: IHumanFreeCurveFitCorrection = correct(
-      share,
-      seedAt(prepared, share),
+      ratio,
+      seed(ratio),
     );
     return corrected.kind === "accepted"
       ? corrected.prepared
-      : cold(share);
+      : cold(ratio);
   };
 }
 
@@ -134,9 +138,9 @@ interface IPrepared {
   pivot: number;
 
   /*
-   * Each knot's phase, ascending, the origin among them.
+   * Each knot's ratio, ascending, the origin among them.
    */
-  shares: readonly number[];
+  ratios: readonly number[];
 
   /*
    * Each knot's anchor.
@@ -165,7 +169,7 @@ interface IPrepared {
  * and the swivel trajectory through them; none where no origin is observable.
  */
 function prepareKnots(
-  at: (share: number) => IAutoMovieMotionHumanPosture,
+  at: (ratio: number) => IAutoMovieMotionHumanPosture,
   cold: IHumanFreeCurveFitFits["cold"],
   observe: IHumanFreeCurveFitFits["observe"],
   correct: IHumanFreeCurveFitFits["correct"],
@@ -224,21 +228,26 @@ function prepareKnots(
         IAutoMovieSwivelSeed | null | undefined,
       ]): AutoMovieHumanLimb => limb,
     );
-  const unwrapped: number[][] = [];
-  for (const knot of knots) {
-    const before: number[] | undefined = unwrapped.at(-1);
-    unwrapped.push(
-      limbs.map((limb: AutoMovieHumanLimb, c: number): number => {
-        const swivel: number = knot.anchor.seeds[limb]!.swivel;
-        if (before === undefined) return swivel;
-        const turn: number = swivel - before[c]!;
-        return before[c]! + turn - 360 * Math.round(turn / 360);
-      }),
-    );
-  }
+  const swivels: number[][] = knots.map((knot): number[] =>
+    limbs.map((limb): number => knot.anchor.seeds[limb]!.swivel),
+  );
+  const unwrapped: readonly number[][] = swivels.reduce(
+    (rows: readonly number[][], row: number[]): readonly number[][] => {
+      const before: number[] | undefined = rows.at(-1);
+      return [
+        ...rows,
+        row.map((swivel: number, c: number): number => {
+          if (before === undefined) return swivel;
+          const turn: number = swivel - before[c]!;
+          return before[c]! + turn - 360 * Math.round(turn / 360);
+        }),
+      ];
+    },
+    [],
+  );
   return {
     pivot,
-    shares: knots.map(
+    ratios: knots.map(
       (knot: IHumanFreeCurveIntervalsKnot): number => knot.share,
     ),
     anchors: knots.map(
@@ -248,8 +257,7 @@ function prepareKnots(
     limbs,
     turns: unwrapped.map((values: number[], k: number): number[] =>
       values.map(
-        (v: number, c: number): number =>
-          v - knots[k]!.anchor.seeds[limbs[c]!]!.swivel,
+        (v: number, c: number): number => v - swivels[k]![c]!,
       ),
     ),
     trajectory: prepareHumanKnotTrajectory(
@@ -274,26 +282,37 @@ function prepareKnots(
  * origin of the phase's knot interval, its legs' swivels moved to the trajectory's
  * at the phase, in that knot's own turn.
  */
-function seedAt(prepared: IPrepared, share: number): IHumanFreeCurveFitAnchor {
-  const { shares, anchors, limbs, turns }: IPrepared = prepared;
-  let low: number = 0;
-  let high: number = shares.length - 1;
-  while (high - low > 1) {
-    const middle: number = (low + high) >> 1;
-    if (shares[middle]! <= share) low = middle;
-    else high = middle;
-  }
-  const k: number = share > prepared.pivot ? low : high;
-  const anchor: IHumanFreeCurveFitAnchor = anchors[k]!;
-  const swivels: number[] = prepared.trajectory.position(share);
-  const seeds: IAutoMovieMotionHumanResolveHumanPosture.ISeeded["seeds"] = {
-    ...anchor.seeds,
-  };
-  limbs.forEach((limb: AutoMovieHumanLimb, c: number): void => {
-    seeds[limb] = {
-      ...anchor.seeds[limb]!,
-      swivel: swivels[c]! - turns[k]![c]!,
+function prepareSeedAt({
+  pivot,
+  ratios,
+  anchors,
+  limbs,
+  turns,
+  trajectory,
+}: IPrepared): (ratio: number) => IHumanFreeCurveFitAnchor {
+  const find = AutoMovieEngineKeyframeSearch.prepareSegment(
+    ratios.length,
+    (index: number): number => ratios[index]!,
+    "next",
+  );
+  const knots = anchors.map((anchor: IHumanFreeCurveFitAnchor, k: number) => ({
+    anchor,
+    legs: limbs.map((limb: AutoMovieHumanLimb, c: number) => ({
+      limb,
+      seed: anchor.seeds[limb]!,
+      turn: turns[k]![c]!,
+    })),
+  }));
+  return (ratio: number): IHumanFreeCurveFitAnchor => {
+    const low: number = find(ratio);
+    const { anchor, legs } = knots[ratio > pivot ? low : low + 1]!;
+    const swivels: number[] = trajectory.position(ratio);
+    const seeds: IAutoMovieMotionHumanResolveHumanPosture.ISeeded["seeds"] = {
+      ...anchor.seeds,
     };
-  });
-  return { seeds, rotations: anchor.rotations };
+    legs.forEach(({ limb, seed, turn }, c: number): void => {
+      seeds[limb] = { ...seed, swivel: swivels[c]! - turn };
+    });
+    return { seeds, rotations: anchor.rotations };
+  };
 }

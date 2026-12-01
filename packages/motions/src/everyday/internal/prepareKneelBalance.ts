@@ -19,12 +19,12 @@ import { humanFootPivot } from "../../posture/internal/humanFootPivot";
  */
 export function prepareKneelBalance(props: IInputs): Solver {
   const { body, standing, forward, feet, yaw, at, write }: IInputs = props;
-  // How far along the step the trajectory stands at a second: going down it
+  // How far along the step the trajectory stands at a time: going down it
   // goes from where the body stands to the step's end as the foot travels;
   // coming up it is back over the standing foot while the knee leaves the
   // floor, before the foot behind lifts.
-  function share(seconds: number): number {
-    const { phase, u }: ReturnType<typeof at> = at(seconds);
+  function ratio(t: number): number {
+    const { phase, u }: ReturnType<typeof at> = at(t);
     return phase.from < phase.to
       ? phase.from === 0
         ? u
@@ -40,24 +40,27 @@ export function prepareKneelBalance(props: IInputs): Solver {
       forward,
     );
   }
+  // How far along the step a foot's sole stands, in metres.
+  function soleAlong(side: AutoMovieHumanSide, foot: kneelKeys.IFoot): number {
+    const point: ReturnType<typeof prepareHumanFootPoint> =
+      prepareHumanFootPoint(body, side, "sole", foot.toes);
+    return AutoMovieEngineVector3.dot(
+      point(
+        humanFootPivot(
+          body,
+          side,
+          { type: "socket", socket: "mtp" },
+          foot.at,
+          foot.heading,
+          foot.pitch,
+        ),
+      ),
+      forward,
+    );
+  }
   const stood: number = centre(standing);
   const middle: number =
-    (["left", "right"] as const)
-      .map((side: AutoMovieHumanSide): number => {
-        const foot: kneelKeys.IFoot = feet[side];
-        return AutoMovieEngineVector3.dot(
-          prepareHumanFootPoint(body, side, "sole", foot.toes)(humanFootPivot(
-              body,
-              side,
-              { type: "socket", socket: "mtp" },
-              foot.at,
-              foot.heading,
-              foot.pitch,
-            )),
-          forward,
-        );
-      })
-      .reduce((x: number, y: number): number => x + y, 0) / 2;
+    (soleAlong("left", feet.left) + soleAlong("right", feet.right)) / 2;
   const trajectory: Solver = (
     from: number,
     to: number,
@@ -68,13 +71,9 @@ export function prepareKneelBalance(props: IInputs): Solver {
       {
         body,
         yaw,
-        posture: (
-          seconds: number,
-          along: number,
-        ): IAutoMovieMotionHumanPosture =>
-          write(standing, seconds, along),
-        target: (seconds: number): number =>
-          stood + (middle - stood) * share(seconds),
+        posture: (t: number, along: number): IAutoMovieMotionHumanPosture =>
+          write(standing, t, along),
+        target: (t: number): number => stood + (middle - stood) * ratio(t),
         from,
         to,
         start,
@@ -86,7 +85,7 @@ export function prepareKneelBalance(props: IInputs): Solver {
 /*
  * A root offset in metres along the kneeling step.
  */
-type Trajectory = (seconds: number) => number;
+type Trajectory = (t: number) => number;
 
 type Solver = (
   from: number,
@@ -113,10 +112,10 @@ interface IInputs {
   forward: IAutoMovieVector3;
   feet: kneelKeys.IKey["feet"];
   yaw: number;
-  at: (seconds: number) => IPhaseReading;
+  at: (t: number) => IPhaseReading;
   write: (
     posture: IAutoMovieMotionHumanPosture,
-    seconds: number,
+    t: number,
     along: number,
   ) => IAutoMovieMotionHumanPosture;
 }

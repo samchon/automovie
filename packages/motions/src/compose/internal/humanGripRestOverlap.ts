@@ -13,36 +13,41 @@ import type {
 /* Measure the shared proximal region of two adjacent neutral fingers. Only
  * the two first phalanges may overlap at their measured depth and extent.
  */
-export function humanGripRestOverlap(
-  neutral: IAutoMovieResolvedBones,
+export function prepareHumanGripRestOverlap(
   moving: IAutoMovieCurlChainUntilContact.IChain,
   neighbour: IAutoMovieCurlChainUntilContact.IChain,
-): IAutoMovieCurlChainUntilContact.IRestOverlap | undefined {
+): (
+  neutral: IAutoMovieResolvedBones,
+) => IAutoMovieCurlChainUntilContact.IRestOverlap | undefined {
   const bone: AutoMovieHumanoidBone = moving.bones[0]!;
-  const start: IAutoMovieVector3 =
-    neutral[AutoMovieEngineBoneIndex[bone]]!.worldPosition;
-  const otherStart: IAutoMovieVector3 =
-    neutral[AutoMovieEngineBoneIndex[neighbour.bones[0]!]]!.worldPosition;
+  const first: number = AutoMovieEngineBoneIndex[bone];
+  const second: number = AutoMovieEngineBoneIndex[moving.bones[1]!];
+  const otherFirst: number = AutoMovieEngineBoneIndex[neighbour.bones[0]!];
+  const otherSecond: number = AutoMovieEngineBoneIndex[neighbour.bones[1]!];
   const sum: number = moving.radii[0]! + neighbour.radii[0]!;
-  if (AutoMovieEngineVector3.distance(start, otherStart) >= sum)
-    return undefined;
+  return (
+    neutral: IAutoMovieResolvedBones,
+  ): IAutoMovieCurlChainUntilContact.IRestOverlap | undefined => {
+    const start: IAutoMovieVector3 = neutral[first]!.worldPosition;
+    const otherStart: IAutoMovieVector3 = neutral[otherFirst]!.worldPosition;
+    if (AutoMovieEngineVector3.distance(start, otherStart) >= sum)
+      return undefined;
 
-  const end: IAutoMovieVector3 =
-    neutral[AutoMovieEngineBoneIndex[moving.bones[1]!]]!.worldPosition;
-  const otherEnd: IAutoMovieVector3 =
-    neutral[AutoMovieEngineBoneIndex[neighbour.bones[1]!]]!.worldPosition;
-  return {
-    bone,
-    depth:
-      sum -
-      AutoMovieEngineMath.closestPointsBetweenSegments(
-        start,
-        end,
-        otherStart,
-        otherEnd,
-      ).distance,
-    chainShare: overlapShare(start, end, otherStart, otherEnd, sum),
-    colliderShare: overlapShare(otherStart, otherEnd, start, end, sum),
+    const end: IAutoMovieVector3 = neutral[second]!.worldPosition;
+    const otherEnd: IAutoMovieVector3 = neutral[otherSecond]!.worldPosition;
+    return {
+      bone,
+      depth:
+        sum -
+        AutoMovieEngineMath.closestPointsBetweenSegments(
+          start,
+          end,
+          otherStart,
+          otherEnd,
+        ).distance,
+      chainShare: overlapShare(start, end, otherStart, otherEnd, sum),
+      colliderShare: overlapShare(otherStart, otherEnd, start, end, sum),
+    };
   };
 }
 
@@ -56,11 +61,41 @@ function overlapShare(
   otherTo: IAutoMovieVector3,
   radius: number,
 ): number {
-  const gap = (share: number): number => {
+  const gap: (along: number) => number = prepareGap(
+    from,
+    to,
+    otherFrom,
+    otherTo,
+    radius,
+  );
+  const end: number = gap(1);
+  return end <= 0
+    ? 1
+    : AutoMovieEngineMath.bracketedCrossing({
+        f: gap,
+        past: (distance: number): boolean => distance > 0,
+        low: 0,
+        high: 1,
+        known: { low: gap(0), high: end },
+        tolerance: 1e-9,
+      }).high;
+}
+
+/* The distance of a point along one core to the other core, less the contact
+ * distance.
+ */
+function prepareGap(
+  from: IAutoMovieVector3,
+  to: IAutoMovieVector3,
+  otherFrom: IAutoMovieVector3,
+  otherTo: IAutoMovieVector3,
+  radius: number,
+): (along: number) => number {
+  return (along: number): number => {
     const point: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(
       from,
       to,
-      share,
+      along,
     );
     return (
       AutoMovieEngineMath.closestPointsBetweenSegments(
@@ -71,15 +106,4 @@ function overlapShare(
       ).distance - radius
     );
   };
-  const end: number = gap(1);
-  return end <= 0
-    ? 1
-    : AutoMovieEngineMath.bracketedCrossing({
-        f: gap,
-        past: (gap: number): boolean => gap > 0,
-        low: 0,
-        high: 1,
-        known: { low: gap(0), high: end },
-        tolerance: 1e-9,
-      }).high;
 }

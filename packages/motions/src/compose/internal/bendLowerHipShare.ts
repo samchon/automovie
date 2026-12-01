@@ -1,10 +1,7 @@
 import type { IAutoMovieBodyMeasure } from "@automovie/interface";
 
-import { BEND_LOWER_KNEE } from "./BEND_LOWER_KNEE";
 import { BEND_LOWER_ANKLE } from "./BEND_LOWER_ANKLE";
-import { BEND_LOWER_HEEL } from "./BEND_LOWER_HEEL";
 import type { IBendLowerHipShareBody } from "./IBendLowerHipShareBody";
-import type { BendLowerStrategy } from "./BendLowerStrategy";
 
 /*
  * The share of the standing hip height a strategy keeps, from the body's own
@@ -15,14 +12,18 @@ import type { BendLowerStrategy } from "./BendLowerStrategy";
  * shank's tilt no more than the crouching ankle's `ANKLE` and the heel lift
  * `HEEL` allow.
  * Parameter body: The body, for its ankle height, shank and thigh.
- * Parameter strategy: The strategy.
+ * Parameter knee: The strategy's knee flexion, degrees.
+ * Parameter heel: The strategy's heel lift, degrees.
  * Returns: The share, in (0, 1].
  */
-export function bendLowerHipShare(body: IBendLowerHipShareBody, strategy: BendLowerStrategy): number {
+export function bendLowerHipShare(
+  body: IBendLowerHipShareBody,
+  knee: number,
+  heel: number,
+): number {
   const m: Pick<IAutoMovieBodyMeasure, "ankleHeight" | "shank" | "thigh"> =
     body.measure;
-  const knee: number = BEND_LOWER_KNEE[strategy];
-  const shank: number = Math.min(knee / 2, BEND_LOWER_ANKLE + BEND_LOWER_HEEL[strategy]);
+  const shank: number = Math.min(knee / 2, BEND_LOWER_ANKLE + heel);
   const rad: number = Math.PI / 180;
   return (
     (m.ankleHeight +

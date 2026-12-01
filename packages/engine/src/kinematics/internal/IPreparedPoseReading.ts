@@ -8,6 +8,6 @@ import type { IPreparedSkeletonRig } from "./IPreparedSkeletonRig";
  */
 export interface IPreparedPoseReading
   extends IAutoMovieSkeletonPoseResolution.IReading {
-  owner?: IPreparedPoseReading;
+  readonly owner: IPreparedPoseReading;
   readonly rig: IPreparedSkeletonRig;
 }

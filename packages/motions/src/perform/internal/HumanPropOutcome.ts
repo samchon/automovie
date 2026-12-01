@@ -388,18 +388,6 @@ export namespace HumanPropOutcome {
   }
 
   /*
-   * The state of a leg at a second since the launch.
-   * Parameter leg: The leg.
-   * Returns: At seconds since the launch, at or after the leg's start and before
-   * its end, the centre's state.
-   */
-  export function prepareAt(
-    leg: IAutoMovieMotionHumanPropOutcome.ILeg,
-  ): (t: number) => IAutoMovieProjectileState {
-    return AutoMovieEnginePhysicalProjectile.prepareContinued(leg.segment);
-  }
-
-  /*
    * The point a body sticks at: its contact carried its embedding depth on
    * along its velocity; the contact itself for any other outcome.
    * Parameter prop: The prop.

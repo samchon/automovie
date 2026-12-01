@@ -36,7 +36,7 @@ import { humanRig } from "../../posture/internal/humanRig";
 import { poseBones } from "../../posture/internal/poseBones";
 import { AutoMovieMotionHumanEvaluator } from "../AutoMovieMotionHumanEvaluator";
 import { HumanSegmentClock } from "./HumanSegmentClock";
-import { continueHumanFrame } from "./prepareHumanInertialization";
+import { prepareContinueHumanFrame } from "./prepareHumanInertialization";
 import { preparePosedHumanFrame } from "./readHumanFrame";
 import { prepareReadHumanSupports } from "./readHumanSupports";
 
@@ -47,7 +47,7 @@ import { prepareReadHumanSupports } from "./readHumanSupports";
  * breath, which is evaluated on the film clock when the pose is shown.
  *
  * Its rates are read on the leaving action's fits continued from the entry's
- * (`continueHumanFrame`) to the tolerance the cut's inertialization asks over
+ * (`prepareContinueHumanFrame`) to the tolerance the cut's inertialization asks over
  * `blend`, the reading the cut's offset takes too; a body with no previous
  * action, or one entered over it, reads its samples as shown.
  */
@@ -123,23 +123,26 @@ export function prepareReadHumanEntry(
     start,
   };
   const entered: IAutoMovieMotionHumanBase = previous.context.entry.base;
+  const shown: ReturnType<typeof prepareShown> = prepareShown(
+    action,
+    posed,
+    step,
+    rig,
+  );
+  const continued: ReturnType<typeof prepareContinueHumanFrame> =
+    prepareContinueHumanFrame(
+      (
+        t: number,
+        near?: IAutoMovieMotionHumanComposed.INear,
+      ): IAutoMovieMotionHumanComposed.IShown => action(t, undefined, near),
+      posed,
+      "before",
+      rig,
+    );
   return (t: number, blend?: number): IAutoMovieMotionHumanEntryState => {
-    const read: continueHumanFrame.IContinued =
-      blend === undefined
-        ? shown(action, posed, t, step, rig)
-        : continueHumanFrame(
-            (
-              time: number,
-              near?: IAutoMovieMotionHumanComposed.INear,
-            ): IAutoMovieMotionHumanComposed.IShown =>
-              action(time, undefined, near),
-            posed,
-            t,
-            "before",
-            rig,
-            blend,
-          );
-    const { state, samples }: continueHumanFrame.IContinued = read;
+    const read: prepareContinueHumanFrame.IContinued =
+      blend === undefined ? shown(t) : continued(t, blend);
+    const { state, samples }: prepareContinueHumanFrame.IContinued = read;
     const instant: IAutoMovieResolvedBones = poseBones(
       body,
       state.pose,
@@ -179,35 +182,37 @@ export function prepareReadHumanEntry(
  * sample read once, with the overlays that end at the second handing their
  * channels on there.
  */
-function shown(
+function prepareShown(
   action: IAutoMovieMotionHumanComposed["read"],
   posed: (posture: IAutoMovieMotionHumanPosture) => IAutoMoviePose,
-  time: number,
   step: number,
   rig: IAutoMoviePoseRig,
-): continueHumanFrame.IContinued {
-  const instant: IAutoMovieMotionHumanComposed.IShown = action(
-    time,
-    undefined,
-    undefined,
-    time,
-  );
-  const samples: continueHumanFrame.Samples = [
-    posed(instant.posture),
-    posed(action(time - step, undefined, undefined, time).posture),
-    posed(action(time - 2 * step, undefined, undefined, time).posture),
-  ];
-  return {
-    state: AutoMovieEngineMotionSampling.samplePoseVelocity(
-      (t: number): IAutoMoviePose =>
-        t === time ? samples[0] : t === time - step ? samples[1] : samples[2],
-      time,
-      step,
-      "before",
-      rig,
-    ),
-    samples,
-    posture: instant.posture,
+): (t: number) => prepareContinueHumanFrame.IContinued {
+  const far: number = 2 * step;
+  return (t: number): prepareContinueHumanFrame.IContinued => {
+    const instant: IAutoMovieMotionHumanComposed.IShown = action(
+      t,
+      undefined,
+      undefined,
+      t,
+    );
+    const samples: prepareContinueHumanFrame.Samples = [
+      posed(instant.posture),
+      posed(action(t - step, undefined, undefined, t).posture),
+      posed(action(t - far, undefined, undefined, t).posture),
+    ];
+    return {
+      state: AutoMovieEngineMotionSampling.samplePoseVelocity(
+        (at: number): IAutoMoviePose =>
+          at === t ? samples[0] : at === t - step ? samples[1] : samples[2],
+        t,
+        step,
+        "before",
+        rig,
+      ),
+      samples,
+      posture: instant.posture,
+    };
   };
 }
 

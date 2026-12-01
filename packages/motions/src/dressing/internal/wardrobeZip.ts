@@ -51,7 +51,7 @@ export function wardrobeZip(
     site: "zip",
   };
   const reach: number = AutoMovieMotionHumanReach.measure(context, {
-    limb: `${side}Arm`,
+    limb: side === "left" ? "leftArm" : "rightArm",
     side,
     target,
     seconds: 0,

@@ -61,6 +61,8 @@ export function prepareSeatedMaterial(
           context.body,
           ["spine", "chest"],
         );
+  const backFace: IHumanMaterialContactFace | undefined =
+    back === undefined ? undefined : back.at(context.start);
   const first: IHumanMaterialContactFace = site.at(context.start);
   const vertical: number = AutoMovieEngineQuaternion.rotateVectorY(
     first.frame.rotation,
@@ -72,13 +74,13 @@ export function prepareSeatedMaterial(
     vertical,
     bearing: (
       posture: IAutoMovieMotionHumanPosture,
-      seconds: number = context.start,
+      t: number = context.start,
     ): IAutoMovieMotionHumanContactWindow.IMaterial | undefined => {
       const bones: IAutoMovieResolvedBones = placed(
         resolveHumanPosture(context.body, posture).pose,
       );
       const face: IHumanMaterialContactFace =
-        seconds === context.start ? first : site.at(seconds);
+        t === context.start ? first : site.at(t);
       const a: IAutoMovieMotionHumanContactWindow.IMaterial | undefined = left(
         bones,
         face,
@@ -102,7 +104,7 @@ export function prepareSeatedMaterial(
       );
       return { ...best, patch };
     },
-    ...(back === undefined || backFit === undefined
+    ...(back === undefined || backFit === undefined || backFace === undefined
       ? {}
       : {
           back: {
@@ -110,7 +112,7 @@ export function prepareSeatedMaterial(
             bearing: (
               posture: IAutoMovieMotionHumanPosture,
             ): IAutoMovieMotionHumanContactWindow.IMaterial | undefined =>
-              backFit(posture, back.at(context.start)),
+              backFit(posture, backFace),
           },
         }),
   };
@@ -137,7 +139,7 @@ export namespace prepareSeatedMaterial {
      */
     bearing(
       posture: IAutoMovieMotionHumanPosture,
-      seconds?: number,
+      t?: number,
     ): IAutoMovieMotionHumanContactWindow.IMaterial | undefined;
     /*
      * The separate finite backrest when the seat declares one.

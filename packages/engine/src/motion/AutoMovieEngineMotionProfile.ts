@@ -224,15 +224,13 @@ function prepareMinimumJerk(
   const square: number = duration * duration;
   const jerk: AutoMovieEngineMotionSampling.IMinimumJerk =
     AutoMovieEngineMotionSampling.prepareMinimumJerk();
-  const before: IAutoMovieMotionProfile.IState = rest(from);
-  const after: IAutoMovieMotionProfile.IState = rest(to);
   return {
     profile,
     start,
     end,
     at: (t: number): IAutoMovieMotionProfile.IState => {
-      if (t < start) return before;
-      if (t >= end) return after;
+      if (t < start) return rest(release);
+      if (t >= end) return rest(to);
       // The quintic's derivatives are per unit of normalised time.
       const shape: IAutoMovieMinimumJerk.IProfile = jerk.profile(
         (t - start) / duration,
@@ -259,8 +257,8 @@ function prepareRest(
   const acceleration: number = positive("acceleration", profile.acceleration);
   const layout: motionProfileRest.ILayout =
     profile.type === "trapezoid"
-      ? motionProfileRest.trapezoid(distance, rate, acceleration)
-      : motionProfileRest.jerkLimited(
+      ? motionProfileRest.prepareTrapezoid(distance, rate, acceleration)
+      : motionProfileRest.prepareJerkLimited(
           distance,
           rate,
           acceleration,
@@ -268,22 +266,20 @@ function prepareRest(
         );
   const end: number =
     distance === 0 ? start : start + 2 * layout.accelerating + layout.cruising;
-  const before: IAutoMovieMotionProfile.IState = rest(from);
   if (distance === 0)
     return {
       profile,
       start,
       end,
-      at: (): IAutoMovieMotionProfile.IState => before,
+      at: (): IAutoMovieMotionProfile.IState => rest(from),
     };
-  const after: IAutoMovieMotionProfile.IState = rest(to);
   return {
     profile,
     start,
     end,
     at: (t: number): IAutoMovieMotionProfile.IState => {
-      if (t < start) return before;
-      if (t >= end) return after;
+      if (t < start) return rest(release);
+      if (t >= end) return rest(to);
       return motionProfileRest.sample(layout, from, to, t - start);
     },
   };
@@ -296,13 +292,12 @@ function prepareDamped(
   const omega: number = 2 * Math.PI * positive("frequency", profile.frequency);
   const gap: number = from - to;
   const stiffness: number = gap * omega * omega;
-  const before: IAutoMovieMotionProfile.IState = rest(from);
   return {
     profile,
     start,
     end: Infinity,
     at: (t: number): IAutoMovieMotionProfile.IState => {
-      if (t < start) return before;
+      if (t < start) return rest(release);
       // x = to + gap (1 + w t) e^(-w t), so x' = -gap w^2 t e^(-w t) and x'' = gap w^2 (w t - 1) e^(-w t).
       const tau: number = t - start;
       const decay: number = Math.exp(-omega * tau);
@@ -323,15 +318,13 @@ function prepareBraked(
   const travel: number = to - from;
   const duration: number = (2 * Math.abs(travel)) / rate;
   const end: number = start + duration;
-  const before: IAutoMovieMotionProfile.IState = rest(from);
   if (travel === 0)
     return {
       profile,
       start,
       end,
-      at: (): IAutoMovieMotionProfile.IState => before,
+      at: (): IAutoMovieMotionProfile.IState => rest(from),
     };
-  const after: IAutoMovieMotionProfile.IState = rest(to);
   const twice: number = 2 * travel;
   const acceleration: number = (-2 * travel) / (duration * duration);
   return {
@@ -339,8 +332,8 @@ function prepareBraked(
     start,
     end,
     at: (t: number): IAutoMovieMotionProfile.IState => {
-      if (t < start) return before;
-      if (t >= end) return after;
+      if (t < start) return rest(release);
+      if (t >= end) return rest(to);
       // x = from + D u (2 - u), so x' = 2 D (1 - u) / T and x'' = -2 D / T^2.
       const u: number = (t - start) / duration;
       return {
@@ -360,14 +353,13 @@ function preparePendulum(
   const { release, start }: IAutoMovieMotionProfilePendulum = profile;
   const hanging: number = profile.pendulum.rest;
   const degree: number = 180 / Math.PI;
-  const before: IAutoMovieMotionProfile.IState = rest(release);
   return {
     profile,
     start,
     end: Infinity,
     period: (4 * prepared.quarter) / prepared.omega,
     at: (t: number): IAutoMovieMotionProfile.IState => {
-      if (t < start) return before;
+      if (t < start) return rest(release);
       const swing: IAutoMovieMotionProfile.IState =
         motionProfilePendulum.sample(prepared, t - start);
       return {

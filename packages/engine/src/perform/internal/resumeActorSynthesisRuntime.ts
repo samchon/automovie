@@ -1,54 +1,50 @@
-import {
-  type IAutoMovieActorContext,
+import type {
+  IAutoMovieActorContext,
   IAutoMovieBeatEndActorState,
   IAutoMovieBeatEndState,
-  type IAutoMovieResumeActorSynthesisRuntime,
-  IAutoMovieVector3,
+  IAutoMovieResumeActorSynthesisRuntime,
 } from "@automovie/interface";
 
 /*
- * Build per-action context and placement maps from a verified previous beat,
- * when supplied. Carried pose, facing, root position and gait phase replace the
- * staged values; horizontal speed below 1e-6 m/s keeps the authored speed.
- * Entries and nested pose data are borrowed.
+ * Build an action's staged nodes from a verified previous beat, when supplied.
+ * Carried pose, facing, root position and gait phase replace the staged values;
+ * horizontal speed below 1e-6 m/s keeps the authored speed. Nested pose data are
+ * borrowed.
  */
 export function resumeActorSynthesisRuntime(
-  contexts: ReadonlyMap<string, IAutoMovieActorContext>,
-  placements: ReadonlyMap<string, IAutoMovieVector3>,
+  staged: readonly IAutoMovieResumeActorSynthesisRuntime.IStaged[],
   previous: IAutoMovieBeatEndState | null | undefined,
 ): IAutoMovieResumeActorSynthesisRuntime.IResult {
-  if (previous === null || previous === undefined)
-    return {
-      contexts: new Map(contexts),
-      nodes: new Map(placements),
-    };
-  const states: Map<string, IAutoMovieBeatEndActorState> = new Map(
-    previous.actors.map(
-      (
-        actor: IAutoMovieBeatEndActorState,
-      ): [string, IAutoMovieBeatEndActorState] => [actor.node, actor],
-    ),
+  if (previous === null || previous === undefined) return staged;
+  return staged.map(
+    (
+      one: IAutoMovieResumeActorSynthesisRuntime.IStaged,
+    ): IAutoMovieResumeActorSynthesisRuntime.IStaged => {
+      // The previous beat's authored ids resolve once, to the staged nodes.
+      const state: IAutoMovieBeatEndActorState | undefined =
+        previous.actors.reduce<IAutoMovieBeatEndActorState | undefined>(
+          (
+            last: IAutoMovieBeatEndActorState | undefined,
+            actor: IAutoMovieBeatEndActorState,
+          ): IAutoMovieBeatEndActorState | undefined =>
+            actor.node === one.node ? actor : last,
+          undefined,
+        );
+      if (state === undefined) return one;
+      return {
+        node: one.node,
+        position: one.position === null ? null : state.transform.translation,
+        context:
+          one.context === null ? null : resumeActorContext(one.context, state),
+      };
+    },
   );
-  const liveContexts: Map<string, IAutoMovieActorContext> = new Map(
-    [...contexts].map(
-      ([node, context]: [string, IAutoMovieActorContext]): readonly [
-        string,
-        IAutoMovieActorContext,
-      ] => [node, resumeActorContext(context, states.get(node))] as const,
-    ),
-  );
-  const nodes: Map<string, IAutoMovieVector3> = new Map(placements);
-  for (const actor of previous.actors)
-    if (nodes.has(actor.node))
-      nodes.set(actor.node, actor.transform.translation);
-  return { contexts: liveContexts, nodes };
 }
 
 function resumeActorContext(
   context: IAutoMovieActorContext,
-  previous: IAutoMovieBeatEndActorState | undefined,
+  previous: IAutoMovieBeatEndActorState,
 ): IAutoMovieActorContext {
-  if (previous === undefined) return context;
   const carriedSpeed: number =
     previous.rootVelocity === null
       ? 0

@@ -1,5 +1,6 @@
 import {
   AutoMovieEngineAffordanceArticulation,
+  AutoMovieEngineKeyframeSearch,
   AutoMovieEngineMotionSampling,
 } from "@automovie/engine";
 import type {
@@ -20,7 +21,7 @@ import type {
  * Returns: The prop with the new track appended.
  * For a missing hinge or inadmissible time or hinge travel.
  */
-export function withHumanStagePropLink(
+export function prepareHumanStagePropLink(
   prop: IAutoMovieMotionHumanProp,
   start: IAutoMovieMotionHumanProp.ITrack["start"],
   keys: readonly withHumanStagePropLink.IKey[],
@@ -58,23 +59,24 @@ export function withHumanStagePropLink(
     articulation,
     start,
     duration: last.seconds,
-    travel: (seconds: number): number => {
-      if (seconds <= 0) return samples[0]!.degrees;
-      if (seconds >= last.seconds) return last.degrees;
+    travel: (t: number): number => {
+      if (t <= 0) return samples[0]!.degrees;
+      if (t >= last.seconds) return last.degrees;
 
-      let lower: number = 0;
-      let upper: number = samples.length - 1;
-      while (upper - lower > 1) {
-        const middle: number = Math.floor((lower + upper) / 2);
-        if (samples[middle]!.seconds <= seconds) lower = middle;
-        else upper = middle;
-      }
+      // The segment holding the second: the last key that has begun and the
+      // next one.
+      const lower: number =
+        AutoMovieEngineKeyframeSearch.firstAfter(
+          samples.length,
+          (i: number): number => samples[i]!.seconds,
+          t,
+        ) - 1;
       const from: withHumanStagePropLink.IKey = samples[lower]!;
-      const to: withHumanStagePropLink.IKey = samples[upper]!;
-      const share: number = AutoMovieEngineMotionSampling.minimumJerkShare(
-        (seconds - from.seconds) / (to.seconds - from.seconds),
+      const to: withHumanStagePropLink.IKey = samples[lower + 1]!;
+      const u: number = AutoMovieEngineMotionSampling.minimumJerkShare(
+        (t - from.seconds) / (to.seconds - from.seconds),
       );
-      return from.degrees + share * (to.degrees - from.degrees);
+      return from.degrees + u * (to.degrees - from.degrees);
     },
   };
   return { ...prop, tracks: [...(prop.tracks ?? []), track] };

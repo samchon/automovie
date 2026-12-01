@@ -67,7 +67,7 @@ export namespace AutoMovieEngineMotionLead {
       root: (t: number): IAutoMovieRigidTransform => {
         const wanted: number =
           walkedAt(Math.min(end, Math.max(start, t))) - distance;
-        if (wanted <= 0) return { position: points[0]!, rotation: waiting };
+        if (wanted <= 0) return { position: points[0]!, rotation: { ...waiting } };
         const k: number = segmentAt(wanted);
         const span: number = lengths[k + 1]! - lengths[k]!;
         const u: number = span === 0 ? 0 : (wanted - lengths[k]!) / span;

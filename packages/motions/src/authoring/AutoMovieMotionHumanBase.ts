@@ -931,7 +931,7 @@ export namespace AutoMovieMotionHumanBase {
    *
    * Refusals: `parameter` (axis `to`) when `to` does not fall after `from`;
    * name a closing instant later than the opening one. A frame or via point
-   * that cannot be read is refused as `AutoMovieMotionHumanFrame.at` refuses
+   * that cannot be read is refused as `AutoMovieMotionHumanFrame.prepareAt` refuses
    * it.
    *
    * Variation: none of its own; the via points are the law's places, which vary

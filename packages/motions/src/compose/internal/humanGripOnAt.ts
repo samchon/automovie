@@ -9,7 +9,8 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { humanGraspHand, humanGraspTarget } from "./HumanGrasp";
+import { prepareHumanGraspTarget } from "./HumanGrasp";
+import { prepareHumanGraspHand } from "./prepareHumanGraspHand";
 import { humanContactFreedom } from "./humanContactFreedom";
 import type { IHumanGripOnGrip } from "./IHumanGripOnGrip";
 import type { IHumanGripOnHeld } from "./IHumanGripOnHeld";
@@ -34,17 +35,16 @@ import type { IHumanGripOnHeld } from "./IHumanGripOnHeld";
  * Parameter context: The action's context, for the prop.
  * Parameter body: The body.
  * Parameter grip: The prop, its affordance, the hand and the grip.
- * Parameter seconds: Film seconds.
- * Returns: The arm's goal, its target and the opening.
+ * Returns: The reader of the arm's goal, its target and the opening at a film
+ * second.
  * Refuses, on the axis "affordance", when the prop declares no such
  * affordance.
  */
-export function humanGripOnAt(
+export function prepareHumanGripOnAt(
   context: Pick<IAutoMovieMotionHumanActionContext, "prop">,
   body: IAutoMovieMotionHumanBody,
   grip: IHumanGripOnGrip,
-  seconds: number,
-): IHumanGripOnHeld {
+): (t: number) => IHumanGripOnHeld {
   const affordance: IAutoMovieAffordance | undefined = context
     .prop(grip.subject)
     .prop.affordances?.find(
@@ -59,40 +59,39 @@ export function humanGripOnAt(
       reason: `the prop ${grip.subject} declares no affordance ${grip.affordance}`,
       fix: "name an affordance the prop declares",
     });
-  const target: IAutoMovieMotionHumanGrasp.ITarget = humanGraspTarget(
-    context,
-    grip.subject,
-    grip.affordance,
-    seconds,
-  );
-  const wrist: IAutoMovieMotionHumanHand.IWrist = humanGraspHand(
+  const targetAt: (t: number) => IAutoMovieMotionHumanGrasp.ITarget =
+    prepareHumanGraspTarget(context, grip.subject, grip.affordance);
+  const hand: ReturnType<typeof prepareHumanGraspHand> = prepareHumanGraspHand(
     body,
     grip.side,
-    target,
   );
-  const kind: AutoMovieGripKind = grip.kind ?? target.grip;
-  return {
-    // The hand holds the part: a contact, met exactly or refused with its
-    // shortfall, never clamped short of it (`IAutoMovieHumanLimbGoal.reach`).
-    goal: {
-      reach: "exact",
-      point: wrist.point,
-      rotation: wrist.rotation,
-      bend: grip.bend,
-      contact: AutoMovieEngineQuaternion.rotateVector(
-        AutoMovieEngineQuaternion.inverse(wrist.rotation),
-        AutoMovieEngineVector3.subtract(target.point, wrist.point),
-      ),
-      freedom: humanContactFreedom({
-        body,
-        side: grip.side,
-        affordance,
-        grip: kind,
-        axis: target.axis,
-        hand: wrist.rotation,
-      }),
-    },
-    target,
-    aperture: target.width,
+  return (t: number): IHumanGripOnHeld => {
+    const target: IAutoMovieMotionHumanGrasp.ITarget = targetAt(t);
+    const wrist: IAutoMovieMotionHumanHand.IWrist = hand(target);
+    const kind: AutoMovieGripKind = grip.kind ?? target.grip;
+    return {
+      // The hand holds the part: a contact, met exactly or refused with its
+      // shortfall, never clamped short of it (`IAutoMovieHumanLimbGoal.reach`).
+      goal: {
+        reach: "exact",
+        point: wrist.point,
+        rotation: wrist.rotation,
+        bend: grip.bend,
+        contact: AutoMovieEngineQuaternion.rotateVector(
+          AutoMovieEngineQuaternion.inverse(wrist.rotation),
+          AutoMovieEngineVector3.subtract(target.point, wrist.point),
+        ),
+        freedom: humanContactFreedom({
+          body,
+          side: grip.side,
+          affordance,
+          grip: kind,
+          axis: target.axis,
+          hand: wrist.rotation,
+        }),
+      },
+      target,
+      aperture: target.width,
+    };
   };
 }

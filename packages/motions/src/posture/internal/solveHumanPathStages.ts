@@ -2,7 +2,7 @@ import { HUMAN_PATH_PARAMETERIZATION_MAX_SD } from "./HUMAN_PATH_PARAMETERIZATIO
 import type { IHumanPathParameterizationPath } from "./IHumanPathParameterizationPath";
 import type { IHumanPathParameterizationProblem } from "./IHumanPathParameterizationProblem";
 import type { IHumanPathParameterizationStages } from "./IHumanPathParameterizationStages";
-import { presolveHumanSeidel } from "./presolveHumanSeidel";
+import { preparePresolveHumanSeidel } from "./presolveHumanSeidel";
 
 /*
  * Every TOPP-RA stage's rows and bounds (`Seidel::initialize`,
@@ -79,27 +79,45 @@ export function solveHumanPathStages(
   // LinearJointVelocity: a bound on x at each gridpoint.
   for (const limit of problem.velocities)
     for (let i: number = 0; i <= n; ++i) {
-      let sdmin: number = -HUMAN_PATH_PARAMETERIZATION_MAX_SD;
-      let sdmax: number = HUMAN_PATH_PARAMETERIZATION_MAX_SD;
-      limit.first[i]!.forEach((v: number, k: number): void => {
-        const lower: number = limit.lower[i]![k]!;
-        const upper: number = limit.upper[i]![k]!;
-        const inverse: number = 1 / v;
-        if (v > 0) {
-          sdmax = Math.min(upper * inverse, sdmax);
-          sdmin = Math.max(lower * inverse, sdmin);
-        } else if (v < 0) {
-          sdmax = Math.min(lower * inverse, sdmax);
-          sdmin = Math.max(upper * inverse, sdmin);
-        } else if (upper < 0 || lower > 0)
-          throw new Error("BoxConstraint is infeasible");
-      });
+      const [sdmin, sdmax] = limit.first[i]!.reduce(
+        (
+          [min, max]: readonly [number, number],
+          v: number,
+          k: number,
+        ): readonly [number, number] => {
+          const lower: number = limit.lower[i]![k]!;
+          const upper: number = limit.upper[i]![k]!;
+          const inverse: number = 1 / v;
+          if (v > 0)
+            return [
+              Math.max(lower * inverse, min),
+              Math.min(upper * inverse, max),
+            ];
+          if (v < 0)
+            return [
+              Math.max(upper * inverse, min),
+              Math.min(lower * inverse, max),
+            ];
+          if (upper < 0 || lower > 0)
+            throw new Error("BoxConstraint is infeasible");
+          return [min, max];
+        },
+        [
+          -HUMAN_PATH_PARAMETERIZATION_MAX_SD,
+          HUMAN_PATH_PARAMETERIZATION_MAX_SD,
+        ],
+      );
       low[i]![1] = Math.max(low[i]![1], sdmin > 0 ? sdmin * sdmin : 0);
       high[i]![1] = Math.min(high[i]![1], sdmax * sdmax);
     }
 
   // Rows 0 and 1, the next stage's bounds, change with each solve.
-  for (let i: number = 0; i <= n; ++i)
-    presolveHumanSeidel(rows[i]!, low[i]!, high[i]!, 2);
-  return { deltas, rows, low, high };
+  const presolve = preparePresolveHumanSeidel(2);
+  const solved = rows.map((row, i) => presolve(row, low[i]!, high[i]!));
+  return {
+    deltas,
+    rows: solved.map((stage): [number, number, number][] => stage.rows),
+    low: solved.map((stage): [number, number] => stage.low),
+    high: solved.map((stage): [number, number] => stage.high),
+  };
 }

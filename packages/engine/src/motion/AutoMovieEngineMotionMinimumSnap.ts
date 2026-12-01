@@ -17,7 +17,7 @@ export namespace AutoMovieEngineMotionMinimumSnap {
   /** A point the curve passes. */
   export interface IKey {
     /** Film seconds, strictly increasing. */
-    seconds: number;
+    time: number;
 
     /** The point, world metres. */
     position: IAutoMovieVector3;
@@ -50,17 +50,17 @@ export namespace AutoMovieEngineMotionMinimumSnap {
   /** A prepared curve. */
   export interface IPrepared {
     /** The first key's film second. */
-    from: number;
+    start: number;
 
     /** The last key's film second. */
-    to: number;
+    end: number;
 
     /** The curve at a film second, its ends held. */
-    at: (seconds: number) => IState;
+    at: (t: number) => IState;
   }
 
   /** Why a curve is refused. */
-  export type RefusalKind = "keys" | "seconds";
+  export type RefusalKind = "keys" | "times";
 
   /**
    * Prepares the piecewise polynomial through keys whose integrated squared
@@ -74,7 +74,7 @@ export namespace AutoMovieEngineMotionMinimumSnap {
    * @param keys The keys, at least two, at rest where the ends state no
    *   velocity.
    * @returns The curve, or a refusal: `keys` (axis `keys`) too few: give two;
-   *   `seconds` (axis `keys[i].seconds`) that do not increase: move the key
+   *   `times` (axis `keys[i].time`) that do not increase: move the key
    *   later.
    * @todo Not implemented: the call throws until its body lands.
    */

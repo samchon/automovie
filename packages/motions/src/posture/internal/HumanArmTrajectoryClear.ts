@@ -152,13 +152,18 @@ export namespace HumanArmTrajectoryClear {
     const inner: ReturnType<typeof HumanArmTrajectoryModel.prepareInner> =
       HumanArmTrajectoryModel.prepareInner(c);
     // The Jacobians of the transport's waypoints, by their place in it.
+    const jacobianAt: ReturnType<typeof prepareHumanArmWaypointJacobian> =
+      prepareHumanArmWaypointJacobian(c, a);
     const waypoints: readonly IWaypoint[] = c.frames[a]!.slice(from, to).map(
       (
         frame: IAutoMovieMotionHumanArmGeometry.IFrame,
         i: number,
       ): IWaypoint => ({
-        frame,
-        jacobian: prepareHumanArmWaypointJacobian(c, a, from + i),
+        normals: HumanArmShapes.prepareNormals(
+          frame,
+          HumanArmTrajectoryModel.pairShapes(c, a, from + i),
+        ),
+        jacobian: jacobianAt(from + i),
       }),
     );
     return (
@@ -209,7 +214,7 @@ export namespace HumanArmTrajectoryClear {
       // a change of the arm's coordinates, millimetres per unit, and what the
       // distance must gain to reach its bound less the tolerance. Only this
       // waypoint's Jacobian is read, so only it is made.
-      const { frame, jacobian }: IWaypoint = waypoints[waypoint - from]!;
+      const { normals, jacobian }: IWaypoint = waypoints[waypoint - from]!;
       const jac: IHumanArmTrajectoryJacobiansJacobian = jacobian(x, at);
       const placed: IAutoMovieMotionHumanArmGeometry.IPlaced =
         at.placed[a]![waypoint]!;
@@ -226,10 +231,9 @@ export namespace HumanArmTrajectoryClear {
         const { sweep, later, read } = swept;
         const g: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
           AutoMovieEngineQuaternion.inverse(later ? sweep.turn : sweep.first),
-          HumanArmShapes.prepareNormal(
-            waypoints[read - from]!.frame,
-            sweep.shape,
-          )(later ? sweep.to : sweep.start),
+          waypoints[read - from]!.normals[sweep.shape]!(
+            later ? sweep.to : sweep.start,
+          ),
         );
         rows.push({
           coef: jac
@@ -244,10 +248,9 @@ export namespace HumanArmTrajectoryClear {
       for (const pair of pairs.deepest) {
         if (pair.rested || pair.short < -HUMAN_ARM_TRAJECTORY_TOLERANCE)
           continue;
-        const g: IAutoMovieVector3 = HumanArmShapes.prepareNormal(
-          frame,
-          pair.shape,
-        )(placed.probes[pair.probe]![0]);
+        const g: IAutoMovieVector3 = normals[pair.shape]!(
+          placed.probes[pair.probe]![0],
+        );
         rows.push({
           coef: jac
             .probe(pair.probe)
@@ -297,14 +300,14 @@ export namespace HumanArmTrajectoryClear {
  */
 interface IWaypoint {
   /*
-   * The arm's frame.
+   * The outward normals of the shapes the arm can read there.
    */
-  frame: IAutoMovieMotionHumanArmGeometry.IFrame;
+  normals: ReturnType<typeof HumanArmShapes.prepareNormals>;
 
   /*
    * Its Jacobians.
    */
-  jacobian: ReturnType<typeof prepareHumanArmWaypointJacobian>;
+  jacobian: ReturnType<ReturnType<typeof prepareHumanArmWaypointJacobian>>;
 }
 
 /*

@@ -86,7 +86,10 @@ export function prepareWalkReachSwing(
   const shankSquared: number = m.shank ** 2;
   const sideAt: number = Math.tan((bounds.side * Math.PI) / 180);
   const { twist, fade }: IBounds = bounds;
-  const left: boolean = side === "left";
+  const hipOf: (settled: IWalkReachGround) => IAutoMovieVector3 =
+    side === "left"
+      ? ({ hips }) => hips.left
+      : ({ hips }) => hips.right;
   const behind: (reach: number) => number =
     prepareWalkLegBehind(body);
   const heel: (foot: IAutoMovieMotionHumanFoot.IPlacement) => number =
@@ -110,9 +113,7 @@ export function prepareWalkReachSwing(
     given?: number,
     flexion?: number,
   ): IPrepareWalkReachSwingReached => {
-    const h: IAutoMovieVector3 = left
-      ? settled.hips.left
-      : settled.hips.right;
+    const h: IAutoMovieVector3 = hipOf(settled);
 
     // A trunk tilt counts because extension is measured in the settled pelvis.
     const frame: IAutoMovieQuaternion =
@@ -615,14 +616,17 @@ export function prepareWalkReachSwingPrepareFlexion(
 ): (settled: IWalkReachGround, ankle: IAutoMovieVector3) => number {
   const behind: (reach: number) => number =
     prepareWalkLegBehind(body);
-  const left: boolean = side === "left";
+  const hipOf: (settled: IWalkReachGround) => IAutoMovieVector3 =
+    side === "left"
+      ? ({ hips }) => hips.left
+      : ({ hips }) => hips.right;
   return (settled: IWalkReachGround, ankle: IAutoMovieVector3): number => {
     const frame: IAutoMovieQuaternion =
       settled.pelvis ??
       humanPostureHeading({ yaw: settled.yaw, pitch: 0, roll: 0 });
     const v: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
       ankle,
-      left ? settled.hips.left : settled.hips.right,
+      hipOf(settled),
     );
     const local: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
       AutoMovieEngineQuaternion.inverse(frame),

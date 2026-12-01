@@ -1695,19 +1695,21 @@ export namespace AutoMovieEngineSoftBody {
     domain: IAutoMovieSoftBodyDomain,
     state: string | null = null,
   ): (step: number) => IAutoMovieSoftBodyState {
-    if (
-      domain.colliders.some(
-        (collider: IAutoMovieSoftCollider): boolean =>
-          collider.kind === "body-capsule",
-      )
+    // A domain that needs moving boundaries is refused where it is replayed.
+    const unresolved: string | null = domain.colliders.some(
+      (collider: IAutoMovieSoftCollider): boolean =>
+        collider.kind === "body-capsule",
     )
-      throw new Error(
-        `soft body "${domain.id}" needs resolved moving boundaries for body capsules`,
-      );
-    if ((domain.skin ?? null) !== null)
-      throw new Error(
-        `soft body "${domain.id}" needs resolved moving boundaries for its skin`,
-      );
+      ? "body capsules"
+      : (domain.skin ?? null) !== null
+        ? "its skin"
+        : null;
+    if (unresolved !== null)
+      return (): never => {
+        throw new Error(
+          `soft body "${domain.id}" needs resolved moving boundaries for ${unresolved}`,
+        );
+      };
     const simulate: (
       step: number,
       boundaries: readonly IAutoMovieSoftBodyBoundarySample[] | null,
@@ -2915,17 +2917,19 @@ function prepareRefuseRepeated(
 function weightedBones(
   particles: readonly IAutoMovieSoftSkin.IParticle[],
 ): AutoMovieHumanoidBone[] {
-  return particles
-    .flatMap(
-      ({ weights }: IAutoMovieSoftSkin.IParticle): AutoMovieHumanoidBone[] =>
-        weights.map(
-          ({ bone }: IAutoMovieSoftSkin.IWeight): AutoMovieHumanoidBone => bone,
-        ),
-    )
-    .filter(
-      (bone: AutoMovieHumanoidBone, at: number, all): boolean =>
-        all.indexOf(bone) === at,
-    );
+  const bones: AutoMovieHumanoidBone[] = [];
+  // Whether each bone has appeared, by bone index.
+  const named: Uint8Array<ArrayBuffer> = new Uint8Array(
+    AutoMovieEngineBoneNames.length,
+  );
+  for (const { weights } of particles)
+    for (const { bone } of weights) {
+      const place: number = AutoMovieEngineBoneIndex[bone];
+      if (named[place] === 1) continue;
+      named[place] = 1;
+      bones.push(bone);
+    }
+  return bones;
 }
 
 /*

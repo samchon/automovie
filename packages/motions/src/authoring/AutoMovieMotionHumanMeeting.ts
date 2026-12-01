@@ -600,10 +600,10 @@ export namespace AutoMovieMotionHumanMeeting {
       if (context.entity === undefined) throw error;
     }
     if (partner === undefined) {
-      const at: number | undefined = context.entity!(props.partner).instant(
+      const time: number | undefined = context.entity!(props.partner).instant(
         props.event,
       );
-      if (at === undefined)
+      if (time === undefined)
         throw new AutoMovieMotionHumanRefusal({
           kind: "participant",
           axis: "partner",
@@ -611,7 +611,7 @@ export namespace AutoMovieMotionHumanMeeting {
           reason: `the entity ${props.partner}'s plan names no instant "${props.event}"`,
           fix: "wait on one of the entity plan's instants",
         });
-      return at + delay - context.start;
+      return time + delay - context.start;
     }
     const event: IAutoMovieMotionEvent | undefined = partner.motion.events.find(
       (candidate: IAutoMovieMotionEvent): boolean =>

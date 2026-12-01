@@ -4,10 +4,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { placeHumanArm } from "./placeHumanArm";
+import { preparePlaceHumanArm } from "./placeHumanArm";
 import { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
 import { HUMAN_ARM_TRAJECTORY_SPEED } from "./HUMAN_ARM_TRAJECTORY_SPEED";
-import { readHumanArmTravelStep } from "./readHumanArmTravelStep";
+import { prepareReadHumanArmTravelStep } from "./readHumanArmTravelStep";
 
 /*
  * The timing readings of an arm trajectory's solve (`HumanArmTrajectory`): the
@@ -20,48 +20,63 @@ import { readHumanArmTravelStep } from "./readHumanArmTravelStep";
  * move within the law's own pace: the largest ratio, over each interval and
  * probe, of the probe's speed to the pace there.
  * Parameter c: The context the coordinates are read on.
- * Parameter x: Each arm's coordinates at each waypoint.
- * Parameter placed: The matching previous frame-grid evaluation, when already
+ * Returns: The reader of the factor, at least 1, from each arm's coordinates at
+ * each waypoint and the matching previous frame-grid evaluation, when already
  * available.
- * Returns: The factor, at least 1.
  */
-export function readHumanArmPaceSlower(
+export function prepareReadHumanArmPaceSlower(
   c: Pick<
     HumanArmTrajectoryModel.IContext,
     "n" | "times" | "frames" | "setups" | "speed"
   >,
+): (
   x: readonly (readonly number[])[][],
   placed?: HumanArmTrajectoryModel.IEvaluation["placed"],
-): number {
-  let most: number = 1;
-  x.forEach((arm: readonly (readonly number[])[], a: number): void => {
-    function place(k: number): IAutoMovieMotionHumanArmGeometry.IPlaced {
-      return (
-        placed?.[a]?.[k] ??
-        placeHumanArm(c.setups[a]!, c.frames[a]![k]!, arm[k]!, false)
-      );
-    }
-    if (c.n < 2) return;
-    let now: IAutoMovieMotionHumanArmGeometry.IPlaced = place(0);
-    for (let k: number = 0; k + 1 < c.n; ++k) {
-      const next: IAutoMovieMotionHumanArmGeometry.IPlaced = place(k + 1);
-      const dt: number = c.times[k + 1]! - c.times[k]!;
-      const limit: number = c.speed((c.times[k]! + c.times[k + 1]!) / 2) * dt;
-
+) => number {
+  if (c.n < 2) return (): number => 1;
+  const limits: number[] = Array.from(
+    { length: c.n - 1 },
+    (_: unknown, k: number): number =>
+      c.speed((c.times[k]! + c.times[k + 1]!) / 2) *
+      (c.times[k + 1]! - c.times[k]!),
+  );
+  const arms = c.setups.map((setup, a) => {
+    const place = preparePlaceHumanArm(setup, false);
+    const frames: readonly IAutoMovieMotionHumanArmGeometry.IFrame[] =
+      c.frames[a]!;
+    return {
+      place: frames.map((frame) => place(frame)),
       // The arm's own travel, against its base (`readHumanArmTravelStep`):
       // slowing the action slows nothing a carrier does.
-      for (const p of HUMAN_ARM_TRAJECTORY_SPEED) {
-        const d: IAutoMovieVector3 = readHumanArmTravelStep(
-          c.frames[a]![k]!,
-          c.frames[a]![k + 1]!,
-          now.probes[p]![0],
-          next.probes[p]![0],
-        );
-        const travel: number = AutoMovieEngineVector3.length(d);
-        if (travel > 0) most = Math.max(most, travel / limit);
-      }
-      now = next;
-    }
+      travel: limits.map((_: number, k: number) =>
+        prepareReadHumanArmTravelStep(frames[k]!, frames[k + 1]!),
+      ),
+    };
   });
-  return most;
+  return (
+    x: readonly (readonly number[])[][],
+    placed?: HumanArmTrajectoryModel.IEvaluation["placed"],
+  ): number => {
+    let most: number = 1;
+    x.forEach((arm: readonly (readonly number[])[], a: number): void => {
+      const { place, travel } = arms[a]!;
+      const known = placed?.[a];
+      let now: IAutoMovieMotionHumanArmGeometry.IPlaced =
+        known?.[0] ?? place[0]!(arm[0]!);
+      for (let k: number = 0; k < limits.length; ++k) {
+        const next: IAutoMovieMotionHumanArmGeometry.IPlaced =
+          known?.[k + 1] ?? place[k + 1]!(arm[k + 1]!);
+        for (const p of HUMAN_ARM_TRAJECTORY_SPEED) {
+          const d: IAutoMovieVector3 = travel[k]!(
+            now.probes[p]![0],
+            next.probes[p]![0],
+          );
+          const length: number = AutoMovieEngineVector3.length(d);
+          if (length > 0) most = Math.max(most, length / limits[k]!);
+        }
+        now = next;
+      }
+    });
+    return most;
+  };
 }

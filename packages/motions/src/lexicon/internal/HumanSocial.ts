@@ -126,7 +126,7 @@ export namespace HumanSocial {
     ): IAutoMovieMotionHumanMutual.IAct => ({
       name: "fistBump",
       params: {
-        partner: cast[role === "one" ? "other" : "one"],
+        partner: role === "one" ? cast.other : cast.one,
         ...(params?.window === undefined ? {} : { window: params.window }),
       },
     }),
@@ -158,7 +158,7 @@ export namespace HumanSocial {
     ): IAutoMovieMotionHumanMutual.IAct => ({
       name: "fistBump",
       params: {
-        partner: cast[role === "host" ? "guest" : "host"],
+        partner: role === "host" ? cast.guest : cast.host,
         ...(params?.window === undefined ? {} : { window: params.window }),
         ...(params?.glasses === undefined
           ? {}
@@ -253,7 +253,7 @@ export namespace HumanSocial {
       return {
         name: "armWrestle",
         params: {
-          partner: cast[role === "one" ? "other" : "one"],
+          partner: role === "one" ? cast.other : cast.one,
           table: params.table,
           wins: params.winner === role,
           ...(params.pads?.[role] === undefined
@@ -282,7 +282,7 @@ export namespace HumanSocial {
         cast: Readonly<Record<CastEntryItem4, string>>,
       ): IAutoMovieMotionHumanMutual.IAct => ({
         name: "handshake",
-        params: { partner: cast[role === "one" ? "other" : "one"], pumps: 5 },
+        params: { partner: role === "one" ? cast.other : cast.one, pumps: 5 },
       }),
     };
 
@@ -308,15 +308,13 @@ export namespace HumanSocial {
       name: "fistBump",
       params: {
         partner:
-          cast[
-            role === "host"
-              ? "guest"
-              : role === "guest"
-                ? "host"
-                : role === "third"
-                  ? "fourth"
-                  : "third"
-          ],
+          role === "host"
+            ? cast.guest
+            : role === "guest"
+              ? cast.host
+              : role === "third"
+                ? cast.fourth
+                : cast.third,
         ...(params?.at === undefined ? {} : { at: params.at }),
         ...(params?.glasses === undefined
           ? {}

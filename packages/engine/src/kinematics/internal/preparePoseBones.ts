@@ -1,5 +1,6 @@
 import type {
   AutoMovieHumanoidBone,
+  IAutoMovieJointPose,
   IAutoMoviePose,
   IAutoMovieResolvedBone,
   IAutoMovieResolvedBones,
@@ -9,10 +10,9 @@ import type {
 import type { IPreparedPoseDemand } from "./IPreparedPoseDemand";
 import type { IPreparedPoseReading } from "./IPreparedPoseReading";
 import type { IPreparedSkeletonRig } from "./IPreparedSkeletonRig";
-import { admitPreparedJoints } from "./admitPreparedJoints";
-import { indexResolvedBones } from "./indexResolvedBones";
+import { prepareAdmitPreparedJoints } from "./admitPreparedJoints";
 import { preparePoseDemand } from "./preparePoseDemand";
-import { readPreparedPoseBones } from "./readPreparedPoseBones";
+import { prepareReadPreparedPoseBones } from "./readPreparedPoseBones";
 
 /*
  * Fix the requested bones of a rig once, for complete poses and for readings
@@ -23,25 +23,24 @@ export function preparePoseBones(
   requested: readonly AutoMovieHumanoidBone[],
 ): IAutoMovieSkeletonPoseResolution.IBoneDemand {
   const demand: IPreparedPoseDemand = preparePoseDemand(rig, requested);
-  function resolve(pose: IAutoMoviePose): IAutoMovieResolvedBone[] {
-    const articulations: Float64Array = admitPreparedJoints(rig, pose.joints);
-    return readPreparedPoseBones(rig, demand, articulations, pose.root);
-  }
+  const admit: (joints: readonly IAutoMovieJointPose[]) => Float64Array =
+    prepareAdmitPreparedJoints(rig);
+  const readers: prepareReadPreparedPoseBones.IReaders =
+    prepareReadPreparedPoseBones(rig, demand);
   return {
-    resolve,
+    resolve: (pose: IAutoMoviePose): IAutoMovieResolvedBone[] =>
+      readers.list(admit(pose.joints), pose.root),
     map: (pose: IAutoMoviePose): IAutoMovieResolvedBones =>
-      indexResolvedBones(resolve(pose)),
+      readers.map(admit(pose.joints), pose.root),
     read: (
       reading: IAutoMovieSkeletonPoseResolution.IReading,
     ): IAutoMovieResolvedBones => {
       const own: IPreparedPoseReading = reading as IPreparedPoseReading;
       if (own.owner !== own || own.rig !== rig)
         throw new Error("The prepared bone demand needs its own rig reading");
-      return indexResolvedBones(
-        demand.rows.map(
-          (row: number): IAutoMovieResolvedBone => own.bone(row),
-        ),
-      );
+      const bones: (IAutoMovieResolvedBone | undefined)[] = [];
+      for (const row of demand.rows) bones[rig.bones[row]!] = own.bone(row);
+      return bones;
     },
   };
 }

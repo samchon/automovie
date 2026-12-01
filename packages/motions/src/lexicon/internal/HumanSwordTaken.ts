@@ -96,17 +96,17 @@ export namespace HumanSwordTaken {
             reader.frame(left).position,
           ],
         );
-        function carried(seconds: number): IAutoMovieVector3 {
+        const carried = (t: number): IAutoMovieVector3 => {
           const [origin, release]: readonly [
             IAutoMovieVector3,
             IAutoMovieVector3,
           ] = ends.read();
-          const at: number = context.start + seconds;
+          const film: number = context.start + t;
           return AutoMovieEngineVector3.subtract(
-            at < left ? reader.frame(at).position : release,
+            film < left ? reader.frame(film).position : release,
             origin,
           );
-        }
+        };
 
         const entered: IAutoMovieMotionHumanStrikingHeld.IHandFrame =
           HumanSword.held(context, s.tool.side);

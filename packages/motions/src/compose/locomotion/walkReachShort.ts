@@ -4,12 +4,11 @@ import type {
 } from "@automovie/interface";
 
 import { prepareHumanPostureShort } from "../../posture/internal/prepareHumanPostureShort";
-import { humanPostureShort } from "../../posture/internal/humanPostureShort";
 
 /*
  * The lowering a stepping leg asks of the root (`walkReach.ground`): the drop
  * that lets it reach its ankle with the knee bent at least `KNEE`
- * (`humanPostureShort`), floored at the leg's whole length of slack.
+ * (`prepareHumanPostureShort`), floored at the leg's whole length of slack.
  */
 
 /*
@@ -26,54 +25,23 @@ import { humanPostureShort } from "../../posture/internal/humanPostureShort";
 export const WALK_REACH_SHORT_KNEE: number = 10;
 
 /*
- * The lowering a leg asks of the root to reach an ankle with the knee `KNEE`
- * bent (`humanPostureShort`).
- * Parameter body: The body.
- * Parameter hip: The hip joint, world metres.
- * Parameter ankle: The ankle, world metres.
- * Parameter step: The hip's largest vertical step a frame, metres, for the soft
- * reach (`humanPostureShort`); a hard reach when absent.
- * Returns: Metres, negative by the leg's slack and no less than the leg's
- * length under none (`slack`), which claims as little as any slack does.
- */
-export function walkReachShortShort(
-  body: IAutoMovieMotionHumanBody,
-  hip: IAutoMovieVector3,
-  ankle: IAutoMovieVector3,
-  step?: number,
-): number {
-  return Math.max(
-    -slack(body),
-    humanPostureShort(body, hip, ankle, WALK_REACH_SHORT_KNEE, step),
-  );
-}
-
-/*
  * Prepare the fixed body's knee-flexed reach for repeated lowering claims.
  * Parameter body: The body whose measured thigh/shank determine reach, fixed
  * while the reader is used.
  * Parameter step: The hip's largest vertical step a frame, metres, for the soft
  * reach (`prepareHumanPostureShort`); a hard reach when absent.
  * Returns: The metre claim for world-metre hip/ankle pairs, bounded below by
- * the leg's length of slack (`short`).
+ * the leg's length of slack: the thigh and the shank, the most a hip can be
+ * lowered toward its ankle; any slack past it claims as little, the ground
+ * solve's smooth maximum with none reading it as none.
  */
 export function prepareWalkReachShort(
   body: IAutoMovieMotionHumanBody,
   step?: number,
 ): (hip: IAutoMovieVector3, ankle: IAutoMovieVector3) => number {
   const read: (hip: IAutoMovieVector3, ankle: IAutoMovieVector3) => number =
-    prepareHumanPostureShort(body, WALK_REACH_SHORT_KNEE, step);
-  const least: number = -slack(body);
+    prepareHumanPostureShort(body)(WALK_REACH_SHORT_KNEE, step);
+  const least: number = -(body.measure.thigh + body.measure.shank);
   return (hip: IAutoMovieVector3, ankle: IAutoMovieVector3): number =>
     Math.max(least, read(hip, ankle));
-}
-
-/*
- * The most slack a claim counts, metres: the leg's whole length, thigh and
- * shank, the most a hip can be lowered toward its ankle; any slack past it
- * claims as little, the ground solve's smooth maximum with none reading it as
- * none.
- */
-function slack(body: IAutoMovieMotionHumanBody): number {
-  return body.measure.thigh + body.measure.shank;
 }

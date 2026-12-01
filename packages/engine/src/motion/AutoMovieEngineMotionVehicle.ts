@@ -31,39 +31,54 @@ export namespace AutoMovieEngineMotionVehicle {
    * behind its kingpin turns it past 90°; a law refuses that against its
    * lock.
    *
-   * @param props The wheelbase, track, trajectory point and curvature.
-   * @returns The wheel angles and the rear axle's turning radius, or a refusal
-   *   when the trajectory point turns on a radius shorter than its distance to the
-   *   rear axle, which no turn centre on that axle can give.
+   * @param props The wheelbase, track and trajectory point.
+   * @returns A reader of the wheel angles and the rear axle's turning radius by
+   *   the curvature and the direction, or of a refusal when the trajectory point
+   *   turns on a radius shorter than its distance to the rear axle, which no
+   *   turn centre on that axle can give.
    */
-  export function ackermann(
-    props: IAutoMovieMotionVehicle.IAckermann,
-  ): IAutoMovieMotionVehicle.ISuccess | IAutoMovieMotionVehicle.IFailure {
-    const turn: number =
-      props.reverse === true ? -props.curvature : props.curvature;
-    const bend: number = Math.abs(turn);
-    const offset: number = props.rear * bend;
-    if (offset > 1)
+  export function prepareAckermann(
+    props: Pick<
+      IAutoMovieMotionVehicle.IAckermann,
+      "wheelbase" | "track" | "rear"
+    >,
+  ): (
+    path: Pick<IAutoMovieMotionVehicle.IAckermann, "curvature" | "reverse">,
+  ) => IAutoMovieMotionVehicle.ISuccess | IAutoMovieMotionVehicle.IFailure {
+    const { wheelbase, rear } = props;
+    const halfTrack: number = props.track / 2;
+    return ({
+      curvature,
+      reverse,
+    }: Pick<
+      IAutoMovieMotionVehicle.IAckermann,
+      "curvature" | "reverse"
+    >): IAutoMovieMotionVehicle.ISuccess | IAutoMovieMotionVehicle.IFailure => {
+      const turn: number = reverse === true ? -curvature : curvature;
+      const bend: number = Math.abs(turn);
+      const offset: number = rear * bend;
+      if (offset > 1)
+        return {
+          success: false,
+          reason: `the trajectory radius ${1 / bend} m is shorter than the ${rear} m from the trajectory point to the rear axle`,
+        };
+      // The rear axle's radius times |κ|, formed as a product of factors so it
+      // keeps its digits near a straight.
+      const adjacent: number = Math.sqrt((1 - offset) * (1 + offset));
+      const opposite: number = wheelbase * bend;
+      const half: number = halfTrack * bend;
+      const sign: number = Math.sign(turn);
+      const inner: number = Math.atan2(opposite, adjacent - half) / DEGREE;
+      const outer: number = Math.atan2(opposite, adjacent + half) / DEGREE;
       return {
-        success: false,
-        reason: `the trajectory radius ${1 / bend} m is shorter than the ${props.rear} m from the trajectory point to the rear axle`,
+        success: true,
+        value: {
+          left: sign * (turn > 0 ? inner : outer),
+          right: sign * (turn > 0 ? outer : inner),
+          mean: (sign * Math.atan2(opposite, adjacent)) / DEGREE,
+          radius: adjacent / bend,
+        },
       };
-    // The rear axle's radius times |κ|, formed as a product of factors so it
-    // keeps its digits near a straight.
-    const adjacent: number = Math.sqrt((1 - offset) * (1 + offset));
-    const opposite: number = props.wheelbase * bend;
-    const half: number = (props.track / 2) * bend;
-    const sign: number = Math.sign(turn);
-    const inner: number = Math.atan2(opposite, adjacent - half) / DEGREE;
-    const outer: number = Math.atan2(opposite, adjacent + half) / DEGREE;
-    return {
-      success: true,
-      value: {
-        left: sign * (turn > 0 ? inner : outer),
-        right: sign * (turn > 0 ? outer : inner),
-        mean: (sign * Math.atan2(opposite, adjacent)) / DEGREE,
-        radius: adjacent / bend,
-      },
     };
   }
 
@@ -77,16 +92,22 @@ export namespace AutoMovieEngineMotionVehicle {
    * `hypot(x κ − c, (z + rear) κ)` with `c = sqrt(1 − (rear κ)²)` and
    * reduces to 1 on a straight. The curve must be one `ackermann` admits.
    *
-   * @param props The trajectory point, its curvature and the wheel's contact.
-   * @returns The wheel's path length per metre of the trajectory point's.
+   * @param props The trajectory point and the wheel's contact.
+   * @returns A reader of the wheel's path length per metre of the trajectory
+   *   point's, by the point's curvature.
    */
-  export function rate(props: IAutoMovieMotionVehicle.IWheel): number {
-    const offset: number = props.rear * props.curvature;
-    const adjacent: number = Math.sqrt((1 - offset) * (1 + offset));
-    return Math.hypot(
-      props.position.x * props.curvature - adjacent,
-      (props.position.z + props.rear) * props.curvature,
-    );
+  export function prepareRate({
+    rear,
+    position,
+  }: Omit<IAutoMovieMotionVehicle.IWheel, "curvature">): (
+    curvature: number,
+  ) => number {
+    const along: number = position.z + rear;
+    return (curvature: number): number => {
+      const offset: number = rear * curvature;
+      const adjacent: number = Math.sqrt((1 - offset) * (1 + offset));
+      return Math.hypot(position.x * curvature - adjacent, along * curvature);
+    };
   }
 
   /**
@@ -99,22 +120,29 @@ export namespace AutoMovieEngineMotionVehicle {
    * mass `h` above the ground (Cossalter, Motorcycle Dynamics, 2006, ch. 1).
    * `g` is the standard gravity.
    *
-   * @param props The speed, curvature and optional tyre profile.
-   * @returns The lean, degrees, positive toward the left.
+   * @param tyre The optional tyre profile.
+   * @returns A reader of the lean, degrees, positive toward the left, by the
+   *   speed and curvature.
    */
-  export function lean(props: IAutoMovieMotionVehicle.ILean): number {
-    const ideal: number = Math.atan(
-      (props.speed * props.speed * props.curvature) /
-        AutoMovieEngineGravity.STANDARD,
-    );
-    const tyre: IAutoMovieMotionVehicle.ITyre | undefined = props.tyre;
-    const extra: number =
-      tyre === undefined
-        ? 0
-        : Math.asin(
-            (tyre.crown * Math.sin(ideal)) / (tyre.height - tyre.crown),
-          );
-    return (ideal + extra) / DEGREE;
+  export function prepareLean(
+    tyre: IAutoMovieMotionVehicle.ITyre | undefined,
+  ): (turn: Omit<IAutoMovieMotionVehicle.ILean, "tyre">) => number {
+    const ideal = ({
+      speed,
+      curvature,
+    }: Omit<IAutoMovieMotionVehicle.ILean, "tyre">): number =>
+      Math.atan(
+        (speed * speed * curvature) / AutoMovieEngineGravity.STANDARD,
+      );
+    if (tyre === undefined)
+      return (turn: Omit<IAutoMovieMotionVehicle.ILean, "tyre">): number =>
+        ideal(turn) / DEGREE;
+    const { crown }: IAutoMovieMotionVehicle.ITyre = tyre;
+    const arm: number = tyre.height - crown;
+    return (turn: Omit<IAutoMovieMotionVehicle.ILean, "tyre">): number => {
+      const knife: number = ideal(turn);
+      return (knife + Math.asin((crown * Math.sin(knife)) / arm)) / DEGREE;
+    };
   }
 
   /**
@@ -129,18 +157,24 @@ export namespace AutoMovieEngineMotionVehicle {
    * ch. 1). So `δ = atan(L κ cos φ / cos ε)`: caster asks for more handlebar
    * and lean for less.
    *
-   * @param props The wheelbase, caster, curvature and optional lean.
-   * @returns The handlebar's steer angle, degrees, positive turning left.
+   * @param props The wheelbase and caster.
+   * @returns A reader of the handlebar's steer angle, degrees, positive turning
+   *   left, by the curvature and optional lean.
    */
-  export function fork(props: IAutoMovieMotionVehicle.IFork): number {
-    return (
+  export function prepareFork(
+    props: Pick<IAutoMovieMotionVehicle.IFork, "wheelbase" | "caster">,
+  ): (
+    turn: Pick<IAutoMovieMotionVehicle.IFork, "curvature" | "lean">,
+  ) => number {
+    const { wheelbase } = props;
+    const caster: number = Math.cos(props.caster * DEGREE);
+    return ({
+      curvature,
+      lean,
+    }: Pick<IAutoMovieMotionVehicle.IFork, "curvature" | "lean">): number =>
       Math.atan(
-        (props.wheelbase *
-          props.curvature *
-          Math.cos((props.lean ?? 0) * DEGREE)) /
-          Math.cos(props.caster * DEGREE),
-      ) / DEGREE
-    );
+        (wheelbase * curvature * Math.cos((lean ?? 0) * DEGREE)) / caster,
+      ) / DEGREE;
   }
 
   /**
@@ -169,38 +203,22 @@ export namespace AutoMovieEngineMotionVehicle {
    * may leave `(−180°, 180°]`. A law chains legs by passing each leg's end
    * angle as the next leg's `angle`.
    *
-   * @param props The drawbar, starting hitch angle, hitch path curvature and
-   *   distance.
-   * @returns The hitch angle at `distance`, degrees.
+   * @param props The drawbar, starting hitch angle and hitch path curvature.
+   * @returns A reader of the hitch angle, degrees, by the distance.
    */
-  export function tow(props: IAutoMovieMotionVehicle.ITow): number {
+  export function prepareTow(
+    props: Omit<IAutoMovieMotionVehicle.ITow, "distance">,
+  ): (distance: number) => number {
+    const { curvature, drawbar } = props;
     const start: number = props.angle * DEGREE;
-    const p: number = props.curvature * props.drawbar;
-    const s: number = props.distance;
-    const half: number = start / 2;
-    const sine: number = Math.sin(half);
-    const cosine: number = Math.cos(half);
-    let swept: number;
-    if (Math.abs(p) < 1) swept = settling(p, props.drawbar, s, start);
-    else if (Math.abs(p) === 1) {
-      // u = tan(γ/2) = S/C with root r = sign p; 1/(u − r) = 1/(u₀ − r) − κs/2.
-      // In homogeneous form the point (C − K κ s/2, r(C − K κ s/2) + K),
-      // K = S − r C, moves on a straight line that misses the origin, so the
-      // swept angle of γ/2 is the angle between its ends.
-      const r: number = Math.sign(p);
-      const k: number = sine - r * cosine;
-      const x: number = cosine - (k * props.curvature * s) / 2;
-      swept = angleBetween(cosine, sine, x, r * x + k);
-    } else {
-      // u = P + Q tan φ, P = 1/p, Q = sqrt(1 − P²), φ = φ₀ + Q κ s / 2.
-      const big: number = 1 / p;
-      const q: number = Math.sqrt((1 - big) * (1 + big));
-      const phase: number = Math.atan2(sine - big * cosine, q * cosine);
-      swept =
-        wound(big, q, phase + (q * props.curvature * s) / 2) -
-        wound(big, q, phase);
-    }
-    return (start + 2 * swept) / DEGREE;
+    const swept: (s: number) => number = prepareSwept(
+      curvature * drawbar,
+      curvature,
+      drawbar,
+      start,
+    );
+    return (distance: number): number =>
+      (start + 2 * swept(distance)) / DEGREE;
   }
 
   /** A tracked vehicle on a curve. */
@@ -253,19 +271,24 @@ export namespace AutoMovieEngineMotionVehicle {
    * `Jolt/Physics/Vehicle/TrackedVehicleController.cpp`
    * (`SyncLeftRightTracks`) and `Samples/Tests/Vehicle/TankTest.cpp`, MIT.
    *
-   * @param props The tracks, the curve and the speed.
-   * @returns The belts' speeds, opposite when it turns in place.
+   * @param props The tracks and their slip.
+   * @returns A reader of the belts' speeds by the curve and the speed, opposite
+   *   when it turns in place.
    */
-  export function tracked(props: ITracked): IBelts {
-    const yaw: number =
-      props.speed === 0
-        ? (props.yaw ?? 0) * DEGREE
-        : props.speed * props.curvature;
+  export function prepareTracked(
+    props: Pick<ITracked, "track" | "slip">,
+  ): (path: Omit<ITracked, "track" | "slip">) => IBelts {
+    const { track } = props;
     const scale: number = 1 / (1 - (props.slip ?? 0));
-    const half: number = (yaw * props.track) / 2;
-    return {
-      left: (props.speed - half) * scale,
-      right: (props.speed + half) * scale,
+    return ({
+      speed,
+      curvature,
+      yaw,
+    }: Omit<ITracked, "track" | "slip">): IBelts => {
+      const turning: number =
+        speed === 0 ? (yaw ?? 0) * DEGREE : speed * curvature;
+      const half: number = (turning * track) / 2;
+      return { left: (speed - half) * scale, right: (speed + half) * scale };
     };
   }
 
@@ -327,17 +350,34 @@ export namespace AutoMovieEngineMotionVehicle {
    * `Jolt/Physics/Vehicle/WheeledVehicleController.cpp`, MIT, and bullet3
    * d3afe76, `src/BulletDynamics/Vehicle/btRaycastVehicle.cpp`, zlib.
    *
-   * @param props The vehicle, its path, tyres and angle.
-   * @returns The wheels, or a refusal: `radius` (axis `curvature`) as
+   * @param vehicle The vehicle and its tyres.
+   * @returns A reader of the wheels by the path, the speed and the angle, or a
+   *   refusal: `radius` (axis `curvature`) as
    *   `ackermann` refuses: widen the bend; `friction` (axis `speed`) under the
    *   bend's demand: slow into `feasible`; `angle` (axis `angle`) the steer
    *   cannot hold: use one in `feasible`.
    * @todo Not implemented: the call throws until its body lands.
    */
-  export function slip(
-    props: ISlip,
-  ): IAutoMovieEnginePrepared<ISlipResult> | IAutoMovieEngineRefusal<SlipRefusal> {
-    return pendingKernel("AutoMovieEngineMotionVehicle.slip", [props]);
+  export function prepareSlip(
+    vehicle: Pick<
+      ISlip,
+      "wheelbase" | "track" | "rear" | "front" | "friction" | "peak"
+    >,
+  ): (
+    path: Omit<
+      ISlip,
+      "wheelbase" | "track" | "rear" | "front" | "friction" | "peak"
+    >,
+  ) => IAutoMovieEnginePrepared<ISlipResult> | IAutoMovieEngineRefusal<SlipRefusal> {
+    return (
+      path: Omit<
+        ISlip,
+        "wheelbase" | "track" | "rear" | "front" | "friction" | "peak"
+      >,
+    ):
+      | IAutoMovieEnginePrepared<ISlipResult>
+      | IAutoMovieEngineRefusal<SlipRefusal> =>
+      pendingKernel("AutoMovieEngineMotionVehicle.slip", [vehicle, path]);
   }
 }
 
@@ -345,6 +385,42 @@ export namespace AutoMovieEngineMotionVehicle {
  * Radians per degree.
  */
 const DEGREE: number = Math.PI / 180;
+
+/*
+ * A reader of the change of γ/2 over a distance, by the case of `p = κ d`.
+ */
+function prepareSwept(
+  p: number,
+  curvature: number,
+  drawbar: number,
+  start: number,
+): (s: number) => number {
+  if (Math.abs(p) < 1) return prepareSettling(p, drawbar, start);
+  const half: number = start / 2;
+  const sine: number = Math.sin(half);
+  const cosine: number = Math.cos(half);
+  if (Math.abs(p) === 1) {
+    // u = tan(γ/2) = S/C with root r = sign p; 1/(u − r) = 1/(u₀ − r) − κs/2.
+    // In homogeneous form the point (C − K κ s/2, r(C − K κ s/2) + K),
+    // K = S − r C, moves on a straight line that misses the origin, so the
+    // swept angle of γ/2 is the angle between its ends.
+    const r: number = Math.sign(p);
+    const k: number = sine - r * cosine;
+    const rate: number = k * curvature;
+    return (s: number): number => {
+      const x: number = cosine - (rate * s) / 2;
+      return angleBetween(cosine, sine, x, r * x + k);
+    };
+  }
+  // u = P + Q tan φ, P = 1/p, Q = sqrt(1 − P²), φ = φ₀ + Q κ s / 2.
+  const big: number = 1 / p;
+  const q: number = Math.sqrt((1 - big) * (1 + big));
+  const phase: number = Math.atan2(sine - big * cosine, q * cosine);
+  const wound: (phase: number) => number = prepareWound(big, q);
+  const before: number = wound(phase);
+  const rate: number = q * curvature;
+  return (s: number): number => wound(phase + (rate * s) / 2) - before;
+}
 
 /*
  * The change of γ/2 on a tractrix with a stable steady state, |p| < 1.
@@ -357,44 +433,53 @@ const DEGREE: number = Math.PI / 180;
  * angle between its ends. Each end is scaled by a positive factor, 1/|q₀| and
  * then 1/e^(−λs) when that exceeds 1, so neither overflows on a long reverse.
  */
-function settling(
+function prepareSettling(
   p: number,
   drawbar: number,
-  s: number,
   start: number,
-): number {
+): (s: number) => number {
   const root: number = Math.sqrt((1 - p) * (1 + p));
   const steady: number = Math.asin(p);
   const r: number = p / (1 + root);
   const q0: number =
     Math.sin((start - steady) / 2) / Math.cos((start + steady) / 2);
-  if (q0 === 0) return 0;
+  if (q0 === 0) return (): number => 0;
   const sign: number = Math.sign(q0);
   const inverse: number = 1 / Math.abs(q0);
-  const exponent: number = (root / drawbar) * s;
-  let x: number;
-  let y: number;
-  if (exponent >= 0) {
-    const decay: number = Math.exp(-exponent);
-    x = inverse + r * sign * decay;
-    y = sign * decay + r * inverse;
-  } else {
+  const ratio: number = root / drawbar;
+  const slant: number = r * sign;
+  const scaled: number = r * inverse;
+  const x0: number = inverse + slant;
+  const y0: number = sign + scaled;
+  return (s: number): number => {
+    const exponent: number = ratio * s;
+    if (exponent >= 0) {
+      const decay: number = Math.exp(-exponent);
+      return angleBetween(
+        x0,
+        y0,
+        inverse + slant * decay,
+        sign * decay + scaled,
+      );
+    }
     const growth: number = Math.exp(exponent);
-    x = inverse * growth + r * sign;
-    y = sign + r * inverse * growth;
-  }
-  return angleBetween(inverse + r * sign, sign + r * inverse, x, y);
+    return angleBetween(
+      x0,
+      y0,
+      inverse * growth + slant,
+      sign + scaled * growth,
+    );
+  };
 }
 
 /*
  * γ/2 on the wheeling tractrix, |p| > 1, continuous in φ: atan(P + Q tan φ)
  * jumps by −π each time φ passes π/2 (mod π), and the floor term adds π there.
  */
-function wound(big: number, q: number, phase: number): number {
-  return (
+function prepareWound(big: number, q: number): (phase: number) => number {
+  return (phase: number): number =>
     Math.atan(big + q * Math.tan(phase)) +
-    Math.PI * Math.floor((phase + Math.PI / 2) / Math.PI)
-  );
+    Math.PI * Math.floor((phase + Math.PI / 2) / Math.PI);
 }
 
 /*

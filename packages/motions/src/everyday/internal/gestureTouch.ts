@@ -39,139 +39,67 @@ import { humanFramePoint } from "../../posture/internal/humanFramePoint";
  */
 export namespace gestureTouch {
   /*
-   * Prepare one plan's fixed self-touch padding or pointing arm/digit reach.
-   * Parameter body: The body supplying rig, measure and contact geometry.
-   * Parameter side: The moving hand.
-   * Parameter kind: The gesture kind.
-   * Returns: The plan's touch geometry for pointing or self-touch, or undefined
-   * for other kinds: a pointing hand's reach and bone reader, or a touching
-   * hand's padding, all built here.
-   */
-  export function prepare(
-    body: IAutoMovieMotionHumanBody,
-    side: AutoMovieHumanSide,
-    kind: IAutoMovieMotionHumanGestureStroke.Kind,
-  ): IPrepared | undefined {
-    if (kind === "point")
-      return {
-        body,
-        side,
-        kind,
-        reach: pointingReach(body, side),
-        point: prepareHumanTrunkResolve(body, POINT_FRAMES[side]),
-      };
-    if (
-      kind !== "touchFace" &&
-      kind !== "pushGlasses" &&
-      kind !== "scratchHead"
-    )
-      return undefined;
-    return {
-      body,
-      side,
-      kind,
-      padding: padding(body, side),
-    };
-  }
-
-  /*
-   * A plan's touch geometry for one hand: the body, side and kind it was built
-   * for, and what was computed for them.
-   */
-  export interface IPrepared {
-    /*
-     * The body the geometry is computed for.
-     */
-    readonly body: IAutoMovieMotionHumanBody;
-
-    /*
-     * The hand.
-     */
-    readonly side: AutoMovieHumanSide;
-
-    /*
-     * The gesture kind.
-     */
-    readonly kind: IAutoMovieMotionHumanGestureStroke.Kind;
-
-    /*
-     * The fingertip's landmark-to-skin padding for self-touch, metres.
-     */
-    readonly padding?: number;
-
-    /*
-     * The pointing reach from the shoulder to the fingertip, metres.
-     */
-    readonly reach?: number;
-
-    /*
-     * The eye and shoulder reader of a pointing hand.
-     */
-    readonly point?: ReturnType<typeof prepareHumanTrunkResolve>;
-  }
-
-  /*
    * The pointing goal: the fingertip on the eye-to-target line at the arm's
    * reach.
-   * Parameter input: The instant's inputs.
+   * Parameter body: The body supplying rig, measure and contact geometry.
    * Parameter side: The hand.
-   * Returns: The goal.
+   * Returns: For the instant's inputs, the goal.
    * Without a target.
    */
-  export function point(
-    input: gestureStroke.IInput,
+  export function preparePoint(
+    body: IAutoMovieMotionHumanBody,
     side: AutoMovieHumanSide,
-  ): IAutoMovieMotionHumanGestureStroke.IHand {
-    const body: IAutoMovieMotionHumanBody = input.body;
-    if (input.target === undefined)
-      throw new AutoMovieMotionHumanRefusal({
-        kind: "parameter",
-        axis: "target",
-        value: undefined,
-        reason: "Pointing needs a target",
-        fix: "give the point gesture a target",
-      });
-    const fixed: IPrepared | undefined = preparation(
-      input.prepared,
-      body,
-      side,
-      "point",
-    );
-    const bones: ReturnType<typeof resolveHumanTrunk> =
-      fixed?.point === undefined
-        ? resolveHumanTrunk(body, input.base, undefined, POINT_FRAMES[side])
-        : fixed.point(input.base);
-    const eye: IAutoMovieVector3 =
-      bones[AutoMovieEngineBoneIndex[`${side}Eye`]]!.worldPosition;
-    const shoulder: IAutoMovieVector3 =
-      bones[AutoMovieEngineBoneIndex[`${side}UpperArm`]]!.worldPosition;
-    const line: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-      AutoMovieEngineVector3.subtract(input.target, eye),
-    );
-    const reach: number = fixed?.reach ?? pointingReach(body, side);
+  ): (input: gestureStroke.IInput) => IAutoMovieMotionHumanGestureStroke.IHand {
+    // A pointing hand's reach and its eye and shoulder reader.
+    const reach: number = pointingReach(body, side);
+    const resolve: ReturnType<typeof prepareHumanTrunkResolve> =
+      prepareHumanTrunkResolve(body, POINT_FRAMES[side]);
+    const eyeAt: number = AutoMovieEngineBoneIndex[`${side}Eye`];
+    const shoulderAt: number = AutoMovieEngineBoneIndex[`${side}UpperArm`];
+    return (
+      input: gestureStroke.IInput,
+    ): IAutoMovieMotionHumanGestureStroke.IHand => {
+      if (input.target === undefined)
+        throw new AutoMovieMotionHumanRefusal({
+          kind: "parameter",
+          axis: "target",
+          value: undefined,
+          reason: "Pointing needs a target",
+          fix: "give the point gesture a target",
+        });
+      const bones: ReturnType<typeof resolveHumanTrunk> = resolve(input.base);
+      const eye: IAutoMovieVector3 = bones[eyeAt]!.worldPosition;
+      const shoulder: IAutoMovieVector3 = bones[shoulderAt]!.worldPosition;
+      const line: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
+        AutoMovieEngineVector3.subtract(input.target, eye),
+      );
 
-    // The point on the line at the reach from the shoulder: |eye + s d - shoulder| = reach.
-    const w: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(eye, shoulder);
-    const b: number = AutoMovieEngineVector3.dot(w, line);
-    const c: number = AutoMovieEngineVector3.dot(w, w) - reach * reach;
-    const s: number = -b + Math.sqrt(Math.max(0, b * b - c));
-    const distance: number = Math.min(
-      s,
-      AutoMovieEngineVector3.distance(input.target, eye),
-    );
-    const palm: IAutoMovieVector3 =
-      Math.abs(line.y) > STEEP
-        ? humanFramePoint(
-            { origin: { x: 0, y: 0, z: 0 }, yaw: input.base.yaw },
-            { x: 0, y: 0, z: -Math.sign(line.y) },
-          )
-        : { x: 0, y: -1, z: 0 };
-    return {
-      surface: "indexTip",
-      shape: "point",
-      point: AutoMovieEngineVector3.addScaled(eye, line, distance),
-      rotation: HumanHand.rotation(side, { fingers: line, palm }),
-      out: 0,
+      // The point on the line at the reach from the shoulder: |eye + s d - shoulder| = reach.
+      const w: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+        eye,
+        shoulder,
+      );
+      const b: number = AutoMovieEngineVector3.dot(w, line);
+      const c: number = AutoMovieEngineVector3.dot(w, w) - reach * reach;
+      const s: number = -b + Math.sqrt(Math.max(0, b * b - c));
+      const distance: number = Math.min(
+        s,
+        AutoMovieEngineVector3.distance(input.target, eye),
+      );
+      const palm: IAutoMovieVector3 =
+        Math.abs(line.y) > STEEP
+          ? humanFramePoint(
+              { origin: { x: 0, y: 0, z: 0 }, yaw: input.base.yaw },
+              { x: 0, y: 0, z: -Math.sign(line.y) },
+            )
+          : { x: 0, y: -1, z: 0 };
+      return {
+        surface: "indexTip",
+        shape: "point",
+        point: AutoMovieEngineVector3.addScaled(eye, line, distance),
+        rotation: HumanHand.rotation(side, { fingers: line, palm }),
+        out: 0,
+      };
     };
   }
 
@@ -179,58 +107,64 @@ export namespace gestureTouch {
    * A self-touch goal: the fingertip on a face region, palm toward the face,
    * fingers up.
    * Parameter kind: The self-touch gesture.
-   * Parameter input: The instant's inputs.
+   * Parameter body: The body whose profile defines the fingertip.
    * Parameter side: The hand.
-   * Parameter u: Stroke share in [0, 1].
    * Parameter cycles: Stroke cycles.
-   * Returns: The goal.
+   * Returns: For the instant's inputs and the stroke share in [0, 1], the goal.
    */
-  export function touch(
+  export function prepareTouch(
     kind: TouchKind,
-    input: gestureStroke.IInput,
+    body: IAutoMovieMotionHumanBody,
     side: AutoMovieHumanSide,
-    u: number,
     cycles: number,
-  ): IAutoMovieMotionHumanGestureStroke.IHand {
-    const body: IAutoMovieMotionHumanBody = input.body;
-    const region: AutoMovieHumanoidRegion = regionOf(kind, side, input.region);
-    const fixed: IPrepared | undefined = preparation(
-      input.prepared,
-      body,
-      side,
-      kind,
-    );
-    const surface: IHumanTrunkSurface = solveHumanTrunkRegion({
-      body,
-      posture: input.base,
-      region,
-    });
-    const up: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-      AutoMovieEngineVector3.subtract(
-        { x: 0, y: 1, z: 0 },
-        AutoMovieEngineVector3.scale(surface.normal, surface.normal.y),
-      ),
-    );
-    const slide: number =
-      kind === "pushGlasses"
-        ? 0.012 * gestureSignal.rise(u)
-        : kind === "scratchHead"
-          ? 0.015 * gestureSignal.oscillation(u, cycles)
-          : 0;
-    const pad: number = fixed?.padding ?? padding(body, side);
-    return {
-      surface: "indexTip",
-      shape: "flat",
-      point: AutoMovieEngineVector3.addScaled(
-        AutoMovieEngineVector3.addScaled(surface.point, surface.normal, pad),
-        up,
-        slide,
-      ),
-      rotation: HumanHand.rotation(side, {
-        fingers: up,
-        palm: AutoMovieEngineVector3.scale(surface.normal, -1),
-      }),
-      out: TOUCH_OUT,
+  ): (
+    input: gestureStroke.IInput,
+    u: number,
+  ) => IAutoMovieMotionHumanGestureStroke.IHand {
+    // The fingertip's landmark-to-skin padding, metres.
+    const pad: number = padding(body, side);
+    const rubbing: ReturnType<typeof gestureSignal.prepareOscillation> =
+      gestureSignal.prepareOscillation(cycles);
+    return (
+      input: gestureStroke.IInput,
+      u: number,
+    ): IAutoMovieMotionHumanGestureStroke.IHand => {
+      const region: AutoMovieHumanoidRegion = regionOf(
+        kind,
+        side,
+        input.region,
+      );
+      const surface: IHumanTrunkSurface = solveHumanTrunkRegion({
+        body,
+        posture: input.base,
+        region,
+      });
+      const up: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
+        AutoMovieEngineVector3.subtract(
+          { x: 0, y: 1, z: 0 },
+          AutoMovieEngineVector3.scale(surface.normal, surface.normal.y),
+        ),
+      );
+      const slide: number =
+        kind === "pushGlasses"
+          ? 0.012 * gestureSignal.rise(u)
+          : kind === "scratchHead"
+            ? 0.015 * rubbing(u)
+            : 0;
+      return {
+        surface: "indexTip",
+        shape: "flat",
+        point: AutoMovieEngineVector3.addScaled(
+          AutoMovieEngineVector3.addScaled(surface.point, surface.normal, pad),
+          up,
+          slide,
+        ),
+        rotation: HumanHand.rotation(side, {
+          fingers: up,
+          palm: AutoMovieEngineVector3.scale(surface.normal, -1),
+        }),
+        out: TOUCH_OUT,
+      };
     };
   }
 
@@ -318,21 +252,4 @@ function regionOf(
         ? "templeLeft"
         : "templeRight"
       : asked;
-}
-
-/*
- * A prepared record, when it was built for this body, side and kind.
- */
-function preparation(
-  prepared: gestureTouch.IPrepared | undefined,
-  body: IAutoMovieMotionHumanBody,
-  side: AutoMovieHumanSide,
-  kind: IAutoMovieMotionHumanGestureStroke.Kind,
-): gestureTouch.IPrepared | undefined {
-  return prepared !== undefined &&
-    prepared.body === body &&
-    prepared.side === side &&
-    prepared.kind === kind
-    ? prepared
-    : undefined;
 }

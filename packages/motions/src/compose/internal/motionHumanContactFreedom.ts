@@ -3,11 +3,12 @@ import type {
   IAutoMovieMotionContactFreedom,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieQuaternion,
+  IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
-import { humanContactFreedomResolved } from "../../posture/internal/humanContactFreedomResolved";
+import { prepareHumanContactFreedomResolved } from "../../posture/internal/humanContactFreedomResolved";
 
 /*
  * A held contact's freedom as the planners read it at one second: a path
@@ -23,39 +24,46 @@ import { humanContactFreedomResolved } from "../../posture/internal/humanContact
  * at each second it writes the goal, so no planner meets a path or a frame.
  * Parameter context: The occurrence's context, which reads the run's frame.
  * Parameter freedom: The authored freedom; none when absent.
- * Parameter seconds: Seconds since the action's start.
- * Parameter contact: The contact's world point at the second.
- * Parameter hand: The hand's world rotation at the second.
- * Returns: The freedom with any path or frame resolved.
+ * Returns: The freedom with any path or frame resolved, at seconds since the
+ * action's start, the contact's world point and the hand's world rotation then.
  */
-export function motionHumanContactFreedom(
+export function prepareHumanContactFreedom(
   context: IAutoMovieMotionHumanActionContext,
   freedom: IAutoMovieMotionContactFreedom | undefined,
-  seconds: number,
+): (
+  t: number,
   contact: IAutoMovieVector3,
   hand: IAutoMovieQuaternion,
-): IAutoMovieMotionContactFreedom | undefined {
-  if (freedom?.type === "slab" && freedom.of !== undefined)
-    return {
+) => IAutoMovieMotionContactFreedom | undefined {
+  if (freedom?.type === "slab" && freedom.of !== undefined) {
+    const frame: (t: number) => IAutoMovieRigidTransform =
+      AutoMovieMotionHumanFrame.prepareAt(context, { target: freedom.of });
+    return (
+      t: number,
+      _contact: IAutoMovieVector3,
+      hand: IAutoMovieQuaternion,
+    ): IAutoMovieMotionContactFreedom => ({
       type: "slab",
       normal: AutoMovieEngineQuaternion.rotateVector(
         AutoMovieEngineQuaternion.inverse(hand),
         AutoMovieEngineQuaternion.rotateVector(
-          AutoMovieMotionHumanFrame.at(context, {
-            target: freedom.of,
-            seconds,
-          }).rotation,
+          frame(t).rotation,
           freedom.normal,
         ),
       ),
       ...(freedom.turn === undefined ? {} : { turn: freedom.turn }),
       ...(freedom.bias === undefined ? {} : { bias: freedom.bias }),
-    };
-  if (freedom?.type !== "path") return freedom;
-  return humanContactFreedomResolved(
-    freedom,
-    AutoMovieMotionHumanFrame.at(context, { target: freedom.along, seconds }),
-    contact,
-    hand,
-  );
+    });
+  }
+  if (freedom?.type !== "path")
+    return (): IAutoMovieMotionContactFreedom | undefined => freedom;
+  const frame: (t: number) => IAutoMovieRigidTransform =
+    AutoMovieMotionHumanFrame.prepareAt(context, { target: freedom.along });
+  const resolved: ReturnType<typeof prepareHumanContactFreedomResolved> =
+    prepareHumanContactFreedomResolved(freedom);
+  return (
+    t: number,
+    contact: IAutoMovieVector3,
+    hand: IAutoMovieQuaternion,
+  ): IAutoMovieMotionContactFreedom => resolved(frame(t), contact, hand);
 }

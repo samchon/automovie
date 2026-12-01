@@ -118,6 +118,8 @@ function plan(
   );
   const arm: number =
     context.body.measure.upperArm + context.body.measure.forearm;
+  const supported: IAutoMovieVector3 | undefined =
+    support === null ? undefined : supportPoint(tool, support);
   const staged: IAutoMovieMotionHumanActionPlan = StrikingBlade.plan(context, {
     tool,
     clock,
@@ -128,8 +130,8 @@ function plan(
     stop: 1,
     back: 0,
     turn: sign * beat.turn,
-    path: (progress: number): IAutoMovieMotionHumanStrikingHeld.IHandFrame => {
-      const share: number = Math.min(1, Math.max(0, progress));
+    path: (ratio: number): IAutoMovieMotionHumanStrikingHeld.IHandFrame => {
+      const share: number = Math.min(1, Math.max(0, ratio));
       const pose: humanStagePropBeat.IPose = beat.sample(share);
       const grip: IAutoMovieVector3 = AutoMovieEngineVector3.add(
         shoulder,
@@ -141,14 +143,14 @@ function plan(
       // grip is that middle, so the support site never sweeps a full grip
       // spacing around the leading hand, out of the other arm's reach.
       const centred: IAutoMovieVector3 =
-        support === null
+        supported === undefined
           ? grip
           : AutoMovieEngineVector3.subtract(
               grip,
               AutoMovieEngineVector3.scale(
                 AutoMovieEngineQuaternion.rotateVector(
                   frame.rotation,
-                  supportPoint(tool, support),
+                  supported,
                 ),
                 0.5,
               ),

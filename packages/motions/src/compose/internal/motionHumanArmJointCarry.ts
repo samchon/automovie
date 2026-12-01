@@ -7,7 +7,7 @@ import type {
   IAutoMoviePose,
 } from "@automovie/interface";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
-import { humanArmCarryTrajectoryArms } from "./AutoMovieMotionHumanArmCarryTrajectory";
+import { prepareHumanArmCarryTrajectoryArms } from "./AutoMovieMotionHumanArmCarryTrajectory";
 
 /*
  * Deprecated: a carry's path is the planner's, so a law moves its arm with
@@ -32,74 +32,86 @@ import { humanArmCarryTrajectoryArms } from "./AutoMovieMotionHumanArmCarryTraje
  * (`HumanPosture.IGoal.clear`) by the shoulder's abduction and the elbow's
  * flexion (`HumanArmClearance.cleared`), each end keeping its room.
  * Parameter body: The body.
- * Parameter posture: The posture, with the goals of the arms to carry.
- * Parameter from: The held angles of each arm to carry; an arm absent is left as
- * it is.
- * Parameter share: How far each arm is from its held angles to its goal, clamped
- * to [0, 1].
- * Parameter planned: The posture with the goals the clearing trajectory is planned
- * against, the arrival's; the posture's own when absent. A trajectory planned
- * against a fixed arrival is a constant of the carry, so the arm moves
- * continuously with the share; one planned against the goal of each second
- * is solved again as the goal moves, and its least clear turn steps where
- * it crosses a ridge of the room. The trade is that the keys are exactly
- * clear for the arrival's goal and clear for the goal of a second only as
- * far as that goal has moved from it.
- * Returns: The posture.
+ * Returns: The posture at: the posture with the goals of the arms to carry; the
+ * held angles of each arm to carry, an arm absent left as it is; how far each
+ * arm is from its held angles to its goal, clamped to [0, 1]; and the posture
+ * with the goals the clearing trajectory is planned against, the arrival's, the
+ * posture's own when absent. A trajectory planned against a fixed arrival is a
+ * constant of the carry, so the arm moves continuously with the weight; one
+ * planned against the goal of each second is solved again as the goal moves,
+ * and its least clear turn steps where it crosses a ridge of the room. The
+ * trade is that the keys are exactly clear for the arrival's goal and clear for
+ * the goal of a second only as far as that goal has moved from it.
  */
-export function motionHumanArmJointCarry(
+export function prepareHumanArmJointCarry(
   body: IAutoMovieMotionHumanBody,
+): (
   posture: IAutoMovieMotionHumanPosture,
-  from: Partial<
-    Record<AutoMovieHumanSide, IAutoMovieMotionHumanArmAngles.IAngles>
-  >,
-  share: number,
+  from: Held,
+  weight: number,
   planned?: IAutoMovieMotionHumanPosture,
-): IAutoMovieMotionHumanPosture {
-  const s: number = Math.min(1, Math.max(0, share));
-  const sides: AutoMovieHumanSide[] = (["left", "right"] as const).filter(
-    (side: AutoMovieHumanSide): boolean => from[side] !== undefined,
-  );
-  if (s >= 1 || sides.length === 0) return posture;
-  const joints: IAutoMovieMotionHumanPosture["joints"] = {
-    ...posture.joints,
-  };
-  const limbs: IAutoMovieMotionHumanPosture["limbs"] = { ...posture.limbs };
-  if (s <= 0) {
-    for (const side of sides) {
-      const held: IAutoMovieMotionHumanArmAngles.IAngles = from[side]!;
-      joints[`${side}UpperArm`] = held.upper;
-      joints[`${side}LowerArm`] = held.lower;
-      joints[`${side}Hand`] = held.hand;
-      delete limbs[`${side}Arm`];
-    }
-    return { ...posture, joints, limbs };
-  }
-  const solved: IAutoMoviePose = resolveHumanPosture(body, posture).pose;
-  const planning: IAutoMoviePose =
-    planned === undefined
-      ? solved
-      : resolveHumanPosture(body, planned).pose;
-  const trajectories: Partial<
-    Record<
-      AutoMovieHumanSide,
-      (share: number) => IAutoMovieMotionHumanArmClearance.IArm
-    >
-  > =
-    humanArmCarryTrajectoryArms(
-      body,
-      sides,
-      from,
-      solved,
-      planning,
-      posture.limbs,
+) => IAutoMovieMotionHumanPosture {
+  const both: ReturnType<typeof prepareHumanArmCarryTrajectoryArms> =
+    prepareHumanArmCarryTrajectoryArms(body, ["left", "right"]);
+  const left: ReturnType<typeof prepareHumanArmCarryTrajectoryArms> =
+    prepareHumanArmCarryTrajectoryArms(body, ["left"]);
+  const right: ReturnType<typeof prepareHumanArmCarryTrajectoryArms> =
+    prepareHumanArmCarryTrajectoryArms(body, ["right"]);
+  return (
+    posture: IAutoMovieMotionHumanPosture,
+    from: Held,
+    weight: number,
+    planned?: IAutoMovieMotionHumanPosture,
+  ): IAutoMovieMotionHumanPosture => {
+    const w: number = Math.min(1, Math.max(0, weight));
+    if (w >= 1 || (from.left === undefined && from.right === undefined))
+      return posture;
+    if (w <= 0) return writeHumanArms(posture, from.left, from.right);
+    const solved: IAutoMoviePose = resolveHumanPosture(body, posture).pose;
+    const planning: IAutoMoviePose =
+      planned === undefined
+        ? solved
+        : resolveHumanPosture(body, planned).pose;
+    const trajectories: ReturnType<typeof both> = (
+      from.right === undefined ? left : from.left === undefined ? right : both
+    )(from, solved, planning, posture.limbs);
+    return writeHumanArms(
+      posture,
+      from.left === undefined ? undefined : trajectories.left!(w),
+      from.right === undefined ? undefined : trajectories.right!(w),
     );
-  for (const side of sides) {
-    const arm: IAutoMovieMotionHumanArmClearance.IArm = trajectories[side]!(s);
-    joints[`${side}UpperArm`] = arm.upper;
-    joints[`${side}LowerArm`] = arm.lower;
-    joints[`${side}Hand`] = arm.hand;
-    delete limbs[`${side}Arm`];
+  };
+}
+
+/*
+ * Each arm's held angles.
+ */
+type Held = Partial<
+  Record<AutoMovieHumanSide, IAutoMovieMotionHumanArmAngles.IAngles>
+>;
+
+/*
+ * A posture with the given arms written as joints and their goals removed.
+ */
+export function writeHumanArms(
+  posture: IAutoMovieMotionHumanPosture,
+  left: IAutoMovieMotionHumanArmClearance.IArm | undefined,
+  right: IAutoMovieMotionHumanArmClearance.IArm | undefined,
+): IAutoMovieMotionHumanPosture {
+  const joints: IAutoMovieMotionHumanPosture["joints"] = { ...posture.joints };
+  if (left !== undefined) {
+    joints.leftUpperArm = left.upper;
+    joints.leftLowerArm = left.lower;
+    joints.leftHand = left.hand;
   }
-  return { ...posture, joints, limbs };
+  if (right !== undefined) {
+    joints.rightUpperArm = right.upper;
+    joints.rightLowerArm = right.lower;
+    joints.rightHand = right.hand;
+  }
+  const { leftArm, ...unleft } = posture.limbs;
+  const kept: IAutoMovieMotionHumanPosture["limbs"] =
+    left === undefined ? posture.limbs : unleft;
+  const { rightArm, ...unright } = kept;
+  return { ...posture, joints, limbs: right === undefined ? kept : unright };
 }

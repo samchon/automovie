@@ -241,6 +241,7 @@ export function prepareHumanArmTrajectoryEvaluate(
           }
       for (let k: number = 0; k + 1 < n; ++k) {
         const dt: number = times[k + 1]! - times[k]!;
+        const limit: number = stepLimit(k);
         for (const { probe, path } of probes) {
           // A probe's travel is read against the arm's own base, so a carried
           // body's travel is never charged to the arm (`readHumanArmTravelStep`).
@@ -258,7 +259,7 @@ export function prepareHumanArmTrajectoryEvaluate(
           // bounds speed. Read every contributing probe just once.
           if (path) objective += HUMAN_ARM_TRAJECTORY_LENGTH * step * step;
           notes.push({
-            excess: step - stepLimit(k),
+            excess: step - limit,
             term: "speed",
             at: k,
             other: k + 1,

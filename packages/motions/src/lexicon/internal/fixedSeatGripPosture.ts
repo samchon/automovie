@@ -39,7 +39,7 @@ import { HumanMountRider } from "./HumanMountRider";
  * Returns: One supported shift and the local joint reader, when both arm
  * spheres admit the station.
  */
-export function fixedSeatGripPosture(
+export function prepareFixedSeatGripPosture(
   body: IAutoMovieMotionHumanBody,
   seated: IAutoMovieMotionHumanPosture,
   bearing: IAutoMovieVector3,
@@ -64,7 +64,13 @@ export function fixedSeatGripPosture(
   );
   const arms: IClavicle[] = [];
   for (const side of SIDES) {
-    const arm: OptionalClavicle = clavicle(body, side, bones, seated.joints);
+    const arm: OptionalClavicle = clavicle(
+      body,
+      side,
+      bones,
+      seated.joints,
+      bearing,
+    );
     if (arm === undefined) return undefined;
     arms.push(arm);
   }
@@ -102,7 +108,7 @@ export function fixedSeatGripPosture(
         pivot,
         AutoMovieEngineQuaternion.rotateVector(
           q,
-          AutoMovieEngineVector3.subtract(arm.placed.worldPosition, bearing),
+          arm.rel,
         ),
       );
       const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
@@ -166,20 +172,12 @@ export function fixedSeatGripPosture(
   const station: number = Math.max(lower, Math.min(upper, preferred));
   return {
     shift: AutoMovieEngineVector3.scale(forward, station),
-    joints: (angle: number, share: number, points: Points): Joints => {
+    joints: (angle: number, ratio: number, points: Points): Joints => {
       const joints: Joints = {};
-      for (const t of targets(angle, station * share, points)) {
+      for (const t of targets(angle, station * ratio, points)) {
         const arm: IClavicle = t.arm,
-          f: number =
-            (AutoMovieEngineKinematics.toRigAngle(
-              arm.entry[0],
-              arm.flexFrame,
-            ) ?? 0) * RAD,
-          a: number =
-            (AutoMovieEngineKinematics.toRigAngle(
-              arm.entry[1],
-              arm.abductFrame,
-            ) ?? 0) * RAD;
+          f: number = arm.start[0],
+          a: number = arm.start[1];
         const demand: number =
           (AutoMovieEngineVector3.dot(t.local, t.local) +
             arm.length * arm.length -
@@ -204,11 +202,11 @@ export function fixedSeatGripPosture(
         }
         joints[arm.bone] = [
           AutoMovieEngineKinematics.toClinicalAngle(
-            (f + (t.best[0] - f) * high * share) / RAD,
+            (f + (t.best[0] - f) * high * ratio) / RAD,
             arm.flexFrame,
           ) ?? 0,
           AutoMovieEngineKinematics.toClinicalAngle(
-            (a + (t.best[1] - a) * high * share) / RAD,
+            (a + (t.best[1] - a) * high * ratio) / RAD,
             arm.abductFrame,
           ) ?? 0,
           arm.entry[2],
@@ -230,7 +228,7 @@ const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];
  */
 interface IWorking {
   shift: IAutoMovieVector3;
-  joints(degrees: number, share: number, wrists: Points): Joints;
+  joints(degrees: number, ratio: number, wrists: Points): Joints;
 }
 type OptionalWorking = IWorking | undefined;
 type OptionalClavicle = IClavicle | undefined;
@@ -252,6 +250,8 @@ interface IClavicle {
   flexFrame: OptionalFrame;
   abductFrame: OptionalFrame;
   entry: Angles;
+  rel: IAutoMovieVector3;
+  start: Pair;
 }
 interface ITarget {
   arm: IClavicle;
@@ -293,14 +293,30 @@ function clavicle(
   side: AutoMovieHumanSide,
   bones: IAutoMovieResolvedBones,
   entry: Joints,
+  bearing: IAutoMovieVector3,
 ): OptionalClavicle {
-  const name: AutoMovieHumanoidBone = `${side}Shoulder`;
+  const name: "leftShoulder" | "rightShoulder" =
+    side === "left" ? "leftShoulder" : "rightShoulder";
+  const left: boolean = side === "left";
   const bone: OptionalBone = body.bones[AutoMovieEngineBoneIndex[name]],
     upper: OptionalBone =
-      body.bones[AutoMovieEngineBoneIndex[`${side}UpperArm`]],
+      body.bones[
+        left
+          ? AutoMovieEngineBoneIndex.leftUpperArm
+          : AutoMovieEngineBoneIndex.rightUpperArm
+      ],
     elbow: OptionalBone =
-      body.bones[AutoMovieEngineBoneIndex[`${side}LowerArm`]],
-    hand: OptionalBone = body.bones[AutoMovieEngineBoneIndex[`${side}Hand`]];
+      body.bones[
+        left
+          ? AutoMovieEngineBoneIndex.leftLowerArm
+          : AutoMovieEngineBoneIndex.rightLowerArm
+      ],
+    hand: OptionalBone =
+      body.bones[
+        left
+          ? AutoMovieEngineBoneIndex.leftHand
+          : AutoMovieEngineBoneIndex.rightHand
+      ];
   const placed: IAutoMovieResolvedBone | undefined =
     bones[AutoMovieEngineBoneIndex[name]];
   const limit: OptionalConstraint =
@@ -349,5 +365,16 @@ function clavicle(
     flexFrame,
     abductFrame,
     entry: entry[name] ?? [0, 0, 0],
+    rel: AutoMovieEngineVector3.subtract(placed.worldPosition, bearing),
+    start: [
+      (AutoMovieEngineKinematics.toRigAngle(
+        (entry[name] ?? [0, 0, 0])[0],
+        flexFrame,
+      ) ?? 0) * RAD,
+      (AutoMovieEngineKinematics.toRigAngle(
+        (entry[name] ?? [0, 0, 0])[1],
+        abductFrame,
+      ) ?? 0) * RAD,
+    ],
   };
 }

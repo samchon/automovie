@@ -89,7 +89,7 @@ export function prepareMountTread(
     body.surfaces.sockets[side === "left" ? "ballLeft" : "ballRight"];
   const bones: IAutoMovieResolvedBones = poseBones(body, pose, [
     socket.bone,
-    `${side}Toes`,
+    side === "left" ? "leftToes" : "rightToes",
   ]);
   const foot: IAutoMovieResolvedBone =
     bones[AutoMovieEngineBoneIndex[socket.bone]]!;

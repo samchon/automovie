@@ -71,31 +71,35 @@ export namespace KnockdownFloor {
   }
 
   /*
-   * Evaluate the existing fold at shares of sitting and rolling back.
+   * Prepare the existing fold at shares of sitting and rolling back.
    * Parameter fitted: This body's fitted angles, degrees.
-   * Parameter sit: The sitting profile's share.
-   * Parameter back: The rolling-back profile's share.
-   * Returns: The trunk pitch and joint angles, degrees.
+   * Returns: The trunk pitch and joint angles, degrees, for the sitting
+   * profile's `sit` and the rolling-back profile's `back` shares.
    */
-  export function fold(fitted: IFit, sit: number, back: number): IFold {
-    const seat: number = sit * (1 - back);
-    const hip: number = ANGLES.hip * seat + 0.9 * ANGLES.lying * back;
-    const knee: number = fitted.knee * seat + ANGLES.lying * back;
-    const arm: number = ANGLES.lift * (1 - back) + fitted.arm * back;
-    const elbow: number = ANGLES.elbow * (1 - back) + fitted.elbow * back;
-    return {
-      pitch: -(ANGLES.recline * seat + 88 * back),
-      joints: {
-        neck: [ANGLES.neck * back, 0, 0],
-        leftUpperLeg: [hip, 5, 0],
-        rightUpperLeg: [hip, 5, 0],
-        leftLowerLeg: [knee, 0, 0],
-        rightLowerLeg: [knee, 0, 0],
-        leftUpperArm: [arm, ANGLES.open, 0],
-        rightUpperArm: [arm, ANGLES.open, 0],
-        leftLowerArm: [elbow, 0, 0],
-        rightLowerArm: [elbow, 0, 0],
-      },
+  export function prepareFold(
+    fitted: IFit,
+  ): (sit: number, back: number) => IFold {
+    const lyingHip: number = 0.9 * ANGLES.lying;
+    return (sit: number, back: number): IFold => {
+      const seat: number = sit * (1 - back);
+      const hip: number = ANGLES.hip * seat + lyingHip * back;
+      const knee: number = fitted.knee * seat + ANGLES.lying * back;
+      const arm: number = ANGLES.lift * (1 - back) + fitted.arm * back;
+      const elbow: number = ANGLES.elbow * (1 - back) + fitted.elbow * back;
+      return {
+        pitch: -(ANGLES.recline * seat + 88 * back),
+        joints: {
+          neck: [ANGLES.neck * back, 0, 0],
+          leftUpperLeg: [hip, 5, 0],
+          rightUpperLeg: [hip, 5, 0],
+          leftLowerLeg: [knee, 0, 0],
+          rightLowerLeg: [knee, 0, 0],
+          leftUpperArm: [arm, ANGLES.open, 0],
+          rightUpperArm: [arm, ANGLES.open, 0],
+          leftLowerArm: [elbow, 0, 0],
+          rightLowerArm: [elbow, 0, 0],
+        },
+      };
     };
   }
 
@@ -150,22 +154,26 @@ export namespace KnockdownFloor {
    */
   export function fit(body: IAutoMovieMotionHumanBody, landed: number): IFit {
     const projection: IAutoMovieMotionHumanPosture.Projection = body.projection;
+    // The colliders once each, in the order they first stand.
+    const colliders: AutoMovieHumanoidBone[] = [
+      ...humanColliderBones(body),
+    ].filter(
+      (
+        value: AutoMovieHumanoidBone,
+        at: number,
+        list: readonly AutoMovieHumanoidBone[],
+      ): boolean => list.indexOf(value) === at,
+    );
     function prepare(
       part: (bone: string) => boolean,
       support: (bone: string) => boolean,
     ): (folded: IFold) => number {
-      const requested: AutoMovieHumanoidBone[] = [];
-      const parts: AutoMovieHumanoidBone[] = [];
-      const supports: AutoMovieHumanoidBone[] = [];
-      for (const bone of humanColliderBones(body)) {
-        if (part(bone) && !parts.includes(bone)) parts.push(bone);
-        if (support(bone) && !supports.includes(bone)) supports.push(bone);
-        if (
-          (parts.includes(bone) || supports.includes(bone)) &&
-          !requested.includes(bone)
-        )
-          requested.push(bone);
-      }
+      const parts: AutoMovieHumanoidBone[] = colliders.filter(part);
+      const supports: AutoMovieHumanoidBone[] = colliders.filter(support);
+      const requested: AutoMovieHumanoidBone[] = colliders.filter(
+        (bone: AutoMovieHumanoidBone): boolean =>
+          part(bone) || support(bone),
+      );
       const trunk: ReturnType<typeof StrikingBody.prepareTrunk> =
         StrikingBody.prepareTrunk(body, requested);
       const minimum: ReturnType<typeof prepareHumanColliderMinima> =
@@ -202,35 +210,20 @@ export namespace KnockdownFloor {
     fitted.knee = solve(
       0,
       humanRangeDegrees("leftLowerLeg", "flexion", "full"),
-      (knee: number): number => knees(fold({ ...fitted, knee }, 1, landed)),
+      (knee: number): number =>
+        knees(prepareFold({ ...fitted, knee })(1, landed)),
     );
     fitted.arm = solve(
       ANGLES.lift,
       humanRangeLimit("leftUpperArm", "extension") ?? 0,
-      (arm: number): number => arms(fold({ ...fitted, arm }, 1, 1)),
+      (arm: number): number => arms(prepareFold({ ...fitted, arm })(1, 1)),
     );
 
     // Flexion raises the forearm, so the elbow's bracket runs from 90 to zero.
     fitted.elbow = solve(90, 0, (elbow: number): number =>
-      elbows(fold({ ...fitted, elbow }, 1, 1)),
+      elbows(prepareFold({ ...fitted, elbow })(1, 1)),
     );
     return fitted;
-  }
-
-  /*
-   * The root height placing an actual posture's lowest collider on zero.
-   * Parameter body: The body.
-   * Parameter posture: The posture, with its root Y ignored.
-   * Parameter projection: Optional genuine same-body direct ROM projector borrowed
-   * only during this floor reading.
-   * Returns: Root height, metres.
-   */
-  export function rest(
-    body: IAutoMovieMotionHumanBody,
-    posture: IAutoMovieMotionHumanPosture,
-    projection?: IAutoMovieMotionHumanPosture.Projection,
-  ): number {
-    return prepareRest(body)(posture, projection);
   }
 
   /*

@@ -37,14 +37,16 @@ export function prepareMountHang(
     state: Readonly<Record<string, number>>,
   ) => prepareMountMaterialSeat.IContext | undefined,
 ): prepareMountHang.IResult {
-  const swings: Partial<Record<AutoMovieHumanSide, IAutoMovieAffordance>> = {};
-  for (const side of SIDES) {
-    const swing: IAutoMovieAffordance | undefined = prepareMountHang.swing(
+  const swings: Record<AutoMovieHumanSide, IAutoMovieAffordance | undefined> = {
+    left: prepareMountHang.swing(
       support.affordances,
-      support.treads[side].affordance.id,
-    );
-    if (swing !== undefined) swings[side] = swing;
-  }
+      support.treads.left.affordance.id,
+    ),
+    right: prepareMountHang.swing(
+      support.affordances,
+      support.treads.right.affordance.id,
+    ),
+  };
   if (swings.left === undefined || swings.right === undefined) {
     const seated: prepareCoupledMount.IResult = prepareCoupledMount(
       body,
@@ -66,9 +68,12 @@ export function prepareMountHang(
   const state: Record<string, number> = {};
   for (const side of SIDES) {
     const swing: IAutoMovieAffordance = swings[side]!;
-    function bears(travel: number): boolean | undefined {
+    function bears(
+      travel: number,
+      hung: Readonly<Record<string, number>>,
+    ): boolean | undefined {
       const material: prepareMountMaterialSeat.IContext | undefined = rebind({
-        ...state,
+        ...hung,
         [swing.id]: travel,
       });
       return material === undefined
@@ -76,14 +81,14 @@ export function prepareMountHang(
         : prepareCoupledMount.foothold(body, material, preferred, side);
     }
     const most: number = swing.travel ?? 0;
-    const atRest: boolean | undefined = bears(0);
+    const atRest: boolean | undefined = bears(0, state);
     if (atRest === undefined)
       return { success: false, reason: "the hung irons have no material seat" };
     if (atRest) {
       state[swing.id] = 0;
       continue;
     }
-    if (bears(most) !== true)
+    if (bears(most, state) !== true)
       return {
         success: false,
         reason: `the ${side} iron gives its foot no bearing foothold within its ${most} degree swing from the barrel`,
@@ -92,7 +97,7 @@ export function prepareMountHang(
     let high: number = most;
     for (let step: number = 0; step < BISECTIONS; ++step) {
       const middle: number = (low + high) / 2;
-      if (bears(middle) === true) high = middle;
+      if (bears(middle, state) === true) high = middle;
       else low = middle;
     }
     state[swing.id] = high;
@@ -132,7 +137,7 @@ export namespace prepareMountHang {
    * Parameter travel: The travel at the window's start and at its end.
    * Returns: The drive.
    */
-  export function drive(
+  export function prepareDrive(
     prop: string,
     articulation: string,
     window: readonly [number, number],
@@ -145,12 +150,12 @@ export namespace prepareMountHang {
       articulation,
       from: from / duration,
       to: Math.max(from, to) / duration,
-      travel: (seconds: number): number =>
+      travel: (t: number): number =>
         travel[0] +
         (travel[1] - travel[0]) *
           (to > from
             ? AutoMovieEngineMotionSampling.minimumJerkShare(
-                Math.min(1, Math.max(0, (seconds - from) / (to - from))),
+                Math.min(1, Math.max(0, (t - from) / (to - from))),
               )
             : 1),
     };

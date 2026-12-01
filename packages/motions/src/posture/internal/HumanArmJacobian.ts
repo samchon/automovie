@@ -47,17 +47,17 @@ export namespace HumanArmJacobian {
   /*
    * Each free coordinate's column at an arm placed in a frame.
    * Parameter setup: The arm.
-   * Parameter at: The frame.
    * Parameter free: The free coordinates, in order.
-   * Returns: The reader of one column per free coordinate, at the coordinates
-   * and the arm's actual chain placed at them (`resolveHumanArmChain`, also
-   * included in placed).
+   * Returns: The preparation, at the frame, of the reader of one column per free
+   * coordinate, at the coordinates and the arm's actual chain placed at them
+   * (`resolveHumanArmChain`, also included in placed).
    */
   export function prepareColumns(
     setup: IAutoMovieMotionHumanArmGeometry.ISetup,
-    at: IAutoMovieMotionHumanArmGeometry.IFrame,
     free: readonly number[],
   ): (
+    at: IAutoMovieMotionHumanArmGeometry.IFrame,
+  ) => (
     c: readonly number[],
     placed: IAutoMovieMotionHumanArmJacobian.IChain,
   ) => IAutoMovieMotionHumanArmJacobian.IColumn[] {
@@ -71,6 +71,12 @@ export namespace HumanArmJacobian {
     const handIndex: number = AutoMovieEngineBoneIndex[hand];
     const variables: readonly IAutoMovieMotionHumanJacobian.IVariable[] =
       jointVariables(lower, hand);
+    return (
+      at: IAutoMovieMotionHumanArmGeometry.IFrame,
+    ): ((
+      c: readonly number[],
+      placed: IAutoMovieMotionHumanArmJacobian.IChain,
+    ) => IAutoMovieMotionHumanArmJacobian.IColumn[]) => {
     // The upper arm's world rotation with one coordinate a hair either side.
     function world(
       c: readonly number[],
@@ -177,6 +183,7 @@ export namespace HumanArmJacobian {
         };
       });
     };
+    };
   }
   /*
    * One arm of a body on a pose, read at an arm moved by an offset in the
@@ -209,6 +216,10 @@ export namespace HumanArmJacobian {
     const free: number[] = [];
     for (let d: number = 0; d < HUMAN_ARM_DIMENSIONS; ++d)
       if (setup.free[d]!) free.push(d);
+    const columns: ReturnType<typeof prepareColumns> = prepareColumns(
+      setup,
+      free,
+    );
     return (
       pose: IAutoMoviePose,
       arm: IAutoMovieMotionHumanArmClearance.IArm,
@@ -224,7 +235,7 @@ export namespace HumanArmJacobian {
       return {
         c,
         free,
-        columns: prepareColumns(setup, at, free)(
+        columns: columns(at)(
           c,
           resolveHumanArmChain(setup, at, c),
         ),

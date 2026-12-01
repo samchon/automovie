@@ -43,6 +43,7 @@ export function prepareRangeSteppingFoot(
   const rise: ReturnType<typeof prepareWalkLegHeelRise> =
     prepareWalkLegHeelRise(body, side);
   const hip: ReturnType<typeof prepareHip> = prepareHip(body, side);
+  const fields: ISide = prepareSide(side);
   const pivot: ReturnType<typeof prepareHumanFootPivotPlacement> =
     prepareHumanFootPivotPlacement(body, side, {
       type: "socket",
@@ -66,9 +67,9 @@ export function prepareRangeSteppingFoot(
       0,
       humanFootRoll(placement.rotation),
     );
-    const toes: readonly [number, number, number] = (side === "left"
-      ? posture.joints.leftToes
-      : posture.joints.rightToes) ?? [0, 0, 0];
+    const toes: readonly [number, number, number] = fields.toes(posture) ?? [
+      0, 0, 0,
+    ];
     const extended: readonly [number, number, number] = [
       toes[0] + direction.pitch - pitch,
       toes[1],
@@ -79,17 +80,7 @@ export function prepareRangeSteppingFoot(
       point: foot.ankle,
       rotation: foot.rotation,
     };
-    return {
-      ...posture,
-      joints:
-        side === "left"
-          ? { ...posture.joints, leftToes: extended }
-          : { ...posture.joints, rightToes: extended },
-      limbs:
-        side === "left"
-          ? { ...posture.limbs, leftLeg: leg }
-          : { ...posture.limbs, rightLeg: leg },
-    };
+    return fields.written(posture, extended, leg);
   };
 }
 
@@ -118,10 +109,9 @@ function prepareStep(
   const point: (
     foot: IAutoMovieMotionHumanFoot.IPlacement,
   ) => IAutoMovieVector3 = prepareHumanFootPoint(body, side, "mtp")();
+  const { leg }: ISide = prepareSide(side);
   return (posture) => {
-    const goal: IAutoMovieHumanLimbGoal = (
-      side === "left" ? posture.limbs.leftLeg : posture.limbs.rightLeg
-    )!;
+    const goal: IAutoMovieHumanLimbGoal = leg(posture)!;
     const placement: IAutoMovieMotionHumanFoot.IPlacement = {
       ankle: goal.point,
       rotation: goal.rotation!,
@@ -136,12 +126,55 @@ function prepareStep(
 }
 
 /*
+ * One side's fields of a posture.
+ */
+interface ISide {
+  leg: (
+    posture: IAutoMovieMotionHumanPosture,
+  ) => IAutoMovieHumanLimbGoal | undefined;
+  toes: (
+    posture: IAutoMovieMotionHumanPosture,
+  ) => readonly [number, number, number] | undefined;
+  hip: (hips: ReturnType<typeof hipJoints>) => IAutoMovieVector3;
+  written: (
+    posture: IAutoMovieMotionHumanPosture,
+    toes: readonly [number, number, number],
+    leg: IAutoMovieHumanLimbGoal,
+  ) => IAutoMovieMotionHumanPosture;
+}
+
+function prepareSide(side: AutoMovieHumanSide): ISide {
+  return side === "left"
+    ? {
+        leg: (posture) => posture.limbs.leftLeg,
+        toes: (posture) => posture.joints.leftToes,
+        hip: (hips) => hips.left,
+        written: (posture, toes, leg) => ({
+          ...posture,
+          joints: { ...posture.joints, leftToes: toes },
+          limbs: { ...posture.limbs, leftLeg: leg },
+        }),
+      }
+    : {
+        leg: (posture) => posture.limbs.rightLeg,
+        toes: (posture) => posture.joints.rightToes,
+        hip: (hips) => hips.right,
+        written: (posture, toes, leg) => ({
+          ...posture,
+          joints: { ...posture.joints, rightToes: toes },
+          limbs: { ...posture.limbs, rightLeg: leg },
+        }),
+      };
+}
+
+/*
  * The stepping leg's hip joint on a posture, world metres.
  */
 function prepareHip(
   body: IAutoMovieMotionHumanBody,
   side: AutoMovieHumanSide,
 ): (posture: IAutoMovieMotionHumanPosture) => IAutoMovieVector3 {
+  const { hip }: ISide = prepareSide(side);
   return (posture) => {
     const hips: ReturnType<typeof hipJoints> = hipJoints(
       body,
@@ -149,7 +182,7 @@ function prepareHip(
       humanPostureHeading(posture),
       posture.joints.hips,
     );
-    return side === "left" ? hips.left : hips.right;
+    return hip(hips);
   };
 }
 

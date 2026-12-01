@@ -1,5 +1,6 @@
 import type {
   IAutoMoviePhysicalShape,
+  IAutoMoviePhysicalShapeBounds,
   IAutoMoviePhysicalShapeHull,
   IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
@@ -17,15 +18,13 @@ import { physicalShapeQueryImplementation } from "./physicalShapeQueryImplementa
 import { AutoMovieEnginePhysics } from "../AutoMovieEnginePhysics";
 
 /*
- * Internal implementations shared by the one-function entry modules.
- */
-/*
  * Internal typed runtime implementations shared by the query entry modules.
  */
 export const physicalShapePairDistanceImplementation: IPhysicalShapePairDistanceImplementation =
   {
-    physicalShapePairDistance,
-    physicalShapePairDistanceWires: PhysicalShapePairDistanceImplementationData.frameOf,
+    preparePhysicalShapePairDistance,
+    physicalShapePairDistanceWires:
+      PhysicalShapePairDistanceImplementationData.frameOf,
   };
 
 /*
@@ -43,40 +42,64 @@ export const physicalShapePairDistanceImplementation: IPhysicalShapePairDistance
  * the axis of a round one. Overlapping, it is how deep a wire of one lies
  * inside the other, the same depth a capsule's axis reads against a body, so
  * two capsules read their axis distance less both radii.
- * Parameter poseA: The first shape's parent pose, world metres.
  * Parameter shapeA: The first shape.
- * Parameter poseB: The second shape's parent pose, world metres.
  * Parameter shapeB: The second shape.
- * Returns: Metres, negative when the shapes overlap.
+ * Returns: Metres, negative when the shapes overlap, at the shapes' parent
+ * poses, world metres.
  */
-function physicalShapePairDistance(
-  poseA: IAutoMovieRigidTransform,
+function preparePhysicalShapePairDistance(
   shapeA: IAutoMoviePhysicalShape,
-  poseB: IAutoMovieRigidTransform,
   shapeB: IAutoMoviePhysicalShape,
-): number {
-  function bound(shape: IAutoMoviePhysicalShape): IAutoMoviePhysicalShape {
-    // As in GodotConvexPolygonShape3D::_setup, one built hull supplies
-    // the fixed support data. Both wire passes share it for this pair.
-    if (shape.kind !== "hull" || shape.hull !== undefined) return shape;
-    const prepared: IAutoMoviePhysicalShapeHull = {
-      kind: "hull",
-      id: shape.id,
-      material: shape.material,
-      transform: shape.transform,
-      points: shape.points,
-    };
-    prepared.hull = AutoMovieEnginePhysics.physicalShapeHull(prepared);
-    return prepared;
-  }
-  const solidA: IAutoMoviePhysicalShape = bound(shapeA);
-  const solidB: IAutoMoviePhysicalShape = bound(shapeB);
+): (
+  poseA: IAutoMovieRigidTransform,
+  poseB: IAutoMovieRigidTransform,
+) => number {
+  const solidA: IAutoMoviePhysicalShape = bind(shapeA);
+  const solidB: IAutoMoviePhysicalShape = bind(shapeB);
+  const ofA: ReturnType<typeof prepareSide> = prepareSide(solidA, solidB);
+  const ofB: ReturnType<typeof prepareSide> = prepareSide(solidB, solidA);
+  return (poseA, poseB) => ofB(poseB, poseA, ofA(poseA, poseB, Infinity));
+}
 
-  let least: number = Infinity;
-  for (const [pose, shape, solid, otherPose, other, otherSolid] of [
-    [poseA, shapeA, solidA, poseB, shapeB, solidB],
-    [poseB, shapeB, solidB, poseA, shapeA, solidA],
-  ] as const) {
+/*
+ * As in GodotConvexPolygonShape3D::_setup, one built hull supplies the fixed
+ * support data. Both wire passes share it for this pair.
+ */
+function bind(shape: IAutoMoviePhysicalShape): IAutoMoviePhysicalShape {
+  if (shape.kind !== "hull" || shape.hull !== undefined) return shape;
+  const prepared: IAutoMoviePhysicalShapeHull = {
+    kind: "hull",
+    id: shape.id,
+    material: shape.material,
+    transform: shape.transform,
+    points: shape.points,
+  };
+  prepared.hull = AutoMovieEnginePhysics.physicalShapeHull(prepared);
+  return prepared;
+}
+
+/*
+ * The least of a distance found so far and one shape's wires' distance to the
+ * other shape, less the wires' radius.
+ */
+function prepareSide(
+  shape: IAutoMoviePhysicalShape,
+  other: IAutoMoviePhysicalShape,
+): (
+  pose: IAutoMovieRigidTransform,
+  otherPose: IAutoMovieRigidTransform,
+  least: number,
+) => number {
+  const frame: AutoMovieEnginePhysicsPairDistanceTypes.IWires =
+    PhysicalShapePairDistanceImplementationData.frameOf(shape);
+  const boundsAt: ReturnType<
+    typeof physicalShapeBoundsImplementation.preparePhysicalShapeBounds
+  > = physicalShapeBoundsImplementation.preparePhysicalShapeBounds(other);
+  const distanceAt: ReturnType<
+    typeof physicalShapeQueryImplementation.prepareDistance
+  > = physicalShapeQueryImplementation.prepareDistance(other);
+  return (pose, otherPose, found) => {
+    let least: number = found;
     const centre: IAutoMovieVector3 = AutoMovieEngineVector3.add(
       pose.position,
       AutoMovieEngineQuaternion.rotateVector(
@@ -94,22 +117,18 @@ function physicalShapePairDistance(
         AutoMovieEngineQuaternion.rotateVector(rotation, p),
       );
     }
-    const frame: AutoMovieEnginePhysicsPairDistanceTypes.IWires =
-      PhysicalShapePairDistanceImplementationData.frameOf(solid);
 
     // The other shape lies inside the sphere about its bounds, so a wire is
     // no nearer it than the wire is to that sphere, inside the shape or out:
     // a wire that far cannot lower the least found so far and is not queried.
-    const bounds: ReturnType<
-      typeof physicalShapeBoundsImplementation.physicalShapeBounds
-    > = physicalShapeBoundsImplementation.physicalShapeBounds(otherPose, other);
+    const bounds: IAutoMoviePhysicalShapeBounds.IResult = boundsAt(otherPose);
     const middle: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
       AutoMovieEngineVector3.add(bounds.min, bounds.max),
       0.5,
     );
     const around: number = AutoMovieEngineVector3.distance(middle, bounds.max);
-    const distance: ReturnType<typeof physicalShapeQueryImplementation.prepare> =
-      physicalShapeQueryImplementation.prepare(otherPose, otherSolid);
+    const distance: AutoMovieEnginePhysics.ISegmentDistance =
+      distanceAt(otherPose);
     for (const [a, b] of frame.segments) {
       const from: IAutoMovieVector3 = world(a);
       const to: IAutoMovieVector3 = a === b ? from : world(b);
@@ -123,11 +142,11 @@ function physicalShapePairDistance(
 
       least = Math.min(least, distance(from, to) - frame.radius);
     }
-  }
-  return least;
+    return least;
+  };
 }
 
 interface IPhysicalShapePairDistanceImplementation {
-  physicalShapePairDistance: typeof physicalShapePairDistance;
+  preparePhysicalShapePairDistance: typeof preparePhysicalShapePairDistance;
   physicalShapePairDistanceWires: typeof PhysicalShapePairDistanceImplementationData.frameOf;
 }

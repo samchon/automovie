@@ -5,8 +5,7 @@ import {
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
-  AutoMovieHumanoidRegion,
-  AutoMovieHumanoidSocket,
+
   AutoMovieMotionHumanHandAxis,
   IAutoMovieHumanoidSurfaces,
   IAutoMovieMotionHumanBody,
@@ -17,17 +16,15 @@ import type {
 } from "@automovie/interface";
 
 import { solveHumanHandDirection } from "./solveHumanHandDirection";
-import { humanHandTip } from "./HumanHandShape";
-import { alignHumanHandSurface } from "./alignHumanHandSurface";
-import { placeHumanHandSurface } from "./placeHumanHandSurface";
+import { prepareHumanHandTip } from "./HumanHandShape";
+import { preparePlaceHumanHandSurface } from "./placeHumanHandSurface";
 import { readHumanHandFrame } from "./readHumanHandFrame";
 import { humanColliderBones } from "./humanColliderBones";
 import { humanHandFrameBones } from "./readHumanHandFrame";
 import { prepareHumanHandFramePoint } from "./readHumanHandFrame";
 import { prepareHumanHandAlignment } from "./alignHumanHandSurface";
-import { humanCollidersReading } from "./HumanColliders";
+import { prepareHumanCollidersReading } from "./HumanColliders";
 import type { HumanWorldFrameKey } from "./HumanWorldFrameKey";
-import type { HumanSideLabel } from "./HumanSideLabel";
 
 /*
  * A hand brought to a target: which wrist point and hand rotation put a chosen
@@ -155,23 +152,56 @@ export namespace HumanHand {
   export function digital(
     surface: IAutoMovieMotionHumanHand.Surface,
   ): surface is IAutoMovieMotionHumanHand.DigitSurface {
-    return (DIGIT_SURFACES as readonly string[]).includes(surface);
+    switch (surface) {
+      case "thumbTip":
+      case "thumbPad":
+      case "indexTip":
+      case "indexPad":
+      case "middleTip":
+      case "middlePad":
+      case "ringTip":
+      case "ringPad":
+      case "littleTip":
+      case "littlePad":
+        return true;
+      default:
+        return false;
+    }
   }
 
   /*
    * The bone a surface rides: a digit's tip and pad ride its distal phalanx,
    * every other surface the hand.
    * Parameter side: The hand.
-   * Parameter surface: The surface.
-   * Returns: The bone.
+   * Returns: The reader of a surface's bone.
    */
-  export function bone(
+  export function prepareBone(
     side: AutoMovieHumanSide,
-    surface: IAutoMovieMotionHumanHand.Surface,
-  ): AutoMovieHumanoidBone {
-    if (!digital(surface)) return `${side}Hand`;
-    const digit: string = surface.replace(/(Tip|Pad)$/, "");
-    return `${side}${digit[0]!.toUpperCase()}${digit.slice(1)}Distal` as AutoMovieHumanoidBone;
+  ): (surface: IAutoMovieMotionHumanHand.Surface) => AutoMovieHumanoidBone {
+    const left: boolean = side === "left";
+    return (
+      surface: IAutoMovieMotionHumanHand.Surface,
+    ): AutoMovieHumanoidBone => {
+      switch (surface) {
+        case "thumbTip":
+        case "thumbPad":
+          return left ? "leftThumbDistal" : "rightThumbDistal";
+        case "indexTip":
+        case "indexPad":
+          return left ? "leftIndexDistal" : "rightIndexDistal";
+        case "middleTip":
+        case "middlePad":
+          return left ? "leftMiddleDistal" : "rightMiddleDistal";
+        case "ringTip":
+        case "ringPad":
+          return left ? "leftRingDistal" : "rightRingDistal";
+        case "littleTip":
+        case "littlePad":
+          return left ? "leftLittleDistal" : "rightLittleDistal";
+        default:
+          return left ? "leftHand" : "rightHand";
+      }
+    };
   }
 
   /*
@@ -203,7 +233,8 @@ export namespace HumanHand {
     const socket: IAutoMovieHumanoidSurfaces.IFrame =
       body.surfaces.sockets[side === "left" ? "palmLeft" : "palmRight"];
     const bone: AutoMovieHumanoidBone = socket.bone;
-    if (!humanColliderBones(body).includes(bone)) return undefined;
+    if (humanColliderBones(body).every((solid) => solid !== bone))
+      return undefined;
     const identity: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
     const still: (IAutoMovieResolvedBone | undefined)[] = [];
     still[AutoMovieEngineBoneIndex[bone]] = {
@@ -212,14 +243,14 @@ export namespace HumanHand {
       worldPosition: { x: 0, y: 0, z: 0 },
       worldRotation: identity,
     };
-    const sample: ReturnType<typeof humanCollidersReading> =
-      humanCollidersReading(body, still);
-    const frame: IAutoMovieMotionHumanHand.IFrame = offset(
+    const sample: ReturnType<ReturnType<typeof prepareHumanCollidersReading>> =
+      prepareHumanCollidersReading(body)(still);
+    const frame: IAutoMovieMotionHumanHand.IFrame = prepareOffset(
       body,
       side,
       "palm",
       "flat",
-    );
+    )();
     const normal: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
       frame.normal,
     );
@@ -273,46 +304,57 @@ export namespace HumanHand {
    * Parameter side: The hand.
    * Parameter surface: The surface.
    * Parameter form: The hand shape; it matters only for a digit's tip or pad.
-   * Parameter curl: Extra flexion of the fingers over the shape, degrees, as a kind
-   * of touch curls them; it matters only for a digit's tip or pad.
-   * Returns: The frame, its point measured from the wrist joint.
+   * Returns: The reader of the frame, its point measured from the wrist joint, at
+   * the extra flexion of the fingers over the shape, degrees, as a kind of touch
+   * curls them; it matters only for a digit's tip or pad.
    */
-  export function offset(
+  export function prepareOffset(
     body: IAutoMovieMotionHumanBody,
     side: AutoMovieHumanSide,
     surface: IAutoMovieMotionHumanHand.Surface,
     form: IAutoMovieMotionHumanHand.Shape = "relaxed",
-    curl: number = 0,
-  ): IAutoMovieMotionHumanHand.IFrame {
-    const Side: HumanSideLabel = side === "left" ? "Left" : "Right";
-    const palm: IAutoMovieHumanoidSurfaces.IFrame =
-      body.surfaces.sockets[`palm${Side}` as AutoMovieHumanoidSocket];
+  ): (curl?: number) => IAutoMovieMotionHumanHand.IFrame {
+    const { sockets, regions }: IAutoMovieMotionHumanBody["surfaces"] =
+      body.surfaces;
+    const left: boolean = side === "left";
+    const palm: IAutoMovieHumanoidSurfaces.IFrame = left
+      ? sockets.palmLeft
+      : sockets.palmRight;
     switch (surface) {
       case "wrist":
-        return {
+        return (): IAutoMovieMotionHumanHand.IFrame => ({
           point: { x: 0, y: 0, z: 0 },
           normal: palm.normal,
           forward: palm.forward!,
-        };
+        });
       case "palm":
       case "grip":
       case "fist": {
         const frame: IAutoMovieHumanoidSurfaces.IFrame =
-          body.surfaces.sockets[`${surface}${Side}` as AutoMovieHumanoidSocket];
-        return {
+          surface === "palm"
+            ? palm
+            : surface === "grip"
+              ? left
+                ? sockets.gripLeft
+                : sockets.gripRight
+              : left
+                ? sockets.fistLeft
+                : sockets.fistRight;
+        return (): IAutoMovieMotionHumanHand.IFrame => ({
           point: frame.point,
           normal: frame.normal,
           forward: frame.forward!,
-        };
+        });
       }
       case "handBack": {
-        const frame: IAutoMovieHumanoidSurfaces.IFrame =
-          body.surfaces.regions[`handBack${Side}` as AutoMovieHumanoidRegion];
-        return {
+        const frame: IAutoMovieHumanoidSurfaces.IFrame = left
+          ? regions.handBackLeft
+          : regions.handBackRight;
+        return (): IAutoMovieMotionHumanHand.IFrame => ({
           point: frame.point,
           normal: frame.normal,
           forward: palm.forward!,
-        };
+        });
       }
       case "thumbTip":
       case "thumbPad":
@@ -323,8 +365,16 @@ export namespace HumanHand {
       case "ringTip":
       case "ringPad":
       case "littleTip":
-      case "littlePad":
-        return humanHandTip(body, side, form, curl, surface);
+      case "littlePad": {
+        const tip: ReturnType<typeof prepareHumanHandTip> = prepareHumanHandTip(
+          body,
+          side,
+          form,
+          surface,
+        );
+        return (curl: number = 0): IAutoMovieMotionHumanHand.IFrame =>
+          tip(curl);
+      }
     }
   }
 
@@ -333,17 +383,20 @@ export namespace HumanHand {
    * fingers met exactly, the palm as closely as a direction across the fingers
    * allows.
    * Parameter side: The hand.
-   * Parameter orientation: Where the fingers point and the palm faces.
-   * Returns: The rotation.
+   * Returns: The reader of the rotation at where the fingers point and the palm
+   * faces.
    */
-  export function rotation(
+  export function prepareRotation(
     side: AutoMovieHumanSide,
+  ): (
     orientation: IAutoMovieMotionHumanHand.IOrientation,
-  ): IAutoMovieQuaternion {
-    return (side === "left" ? LEFT_ROTATION : RIGHT_ROTATION)({
-      normal: orientation.fingers,
-      forward: orientation.palm,
-    });
+  ) => IAutoMovieQuaternion {
+    const align: ReturnType<typeof prepareHumanHandAlignment> =
+      side === "left" ? LEFT_ROTATION : RIGHT_ROTATION;
+    return (
+      orientation: IAutoMovieMotionHumanHand.IOrientation,
+    ): IAutoMovieQuaternion =>
+      align({ normal: orientation.fingers, forward: orientation.palm });
   }
 
   /*
@@ -361,19 +414,20 @@ export namespace HumanHand {
   /*
    * The hand's world rotation from its rest for a named orientation.
    * Parameter side: The hand.
-   * Parameter yaw: The performer's heading, degrees about +Y.
    * Parameter facing: Where the fingers point and the palm faces, by name.
-   * Returns: The rotation.
+   * Returns: The reader of the rotation at the performer's heading, degrees
+   * about +Y.
    */
-  export function facing(
+  export function prepareFacing(
     side: AutoMovieHumanSide,
-    yaw: number,
     facing: IAutoMovieMotionHumanHand.IFacing,
-  ): IAutoMovieQuaternion {
-    return rotation(side, {
-      fingers: solveHumanHandDirection(side, yaw, facing.fingers),
-      palm: solveHumanHandDirection(side, yaw, facing.palm),
-    });
+  ): (yaw: number) => IAutoMovieQuaternion {
+    const rotation: ReturnType<typeof prepareRotation> = prepareRotation(side);
+    return (yaw: number): IAutoMovieQuaternion =>
+      rotation({
+        fingers: solveHumanHandDirection(side, yaw, facing.fingers),
+        palm: solveHumanHandDirection(side, yaw, facing.palm),
+      });
   }
 
   /*
@@ -382,26 +436,22 @@ export namespace HumanHand {
    * Parameter body: The body.
    * Parameter side: The hand.
    * Parameter surface: The surface brought to the point.
-   * Parameter at: The world point, metres.
-   * Parameter turn: The hand's world rotation from its rest.
    * Parameter form: The hand shape.
-   * Returns: The wrist point and the rotation.
+   * Returns: The reader of the wrist point and the rotation at the world point,
+   * metres, and the hand's world rotation from its rest.
    */
-  export function place(
+  export function preparePlace(
     body: IAutoMovieMotionHumanBody,
     side: AutoMovieHumanSide,
     surface: IAutoMovieMotionHumanHand.Surface,
+    form: IAutoMovieMotionHumanHand.Shape = "relaxed",
+  ): (
     at: IAutoMovieVector3,
     turn: IAutoMovieQuaternion,
-    form: IAutoMovieMotionHumanHand.Shape = "relaxed",
-  ): IAutoMovieMotionHumanHand.IWrist {
-    const local: IAutoMovieMotionHumanHand.IFrame = offset(
-      body,
-      side,
-      surface,
-      form,
+  ) => IAutoMovieMotionHumanHand.IWrist {
+    return preparePlaceHumanHandSurface(
+      prepareOffset(body, side, surface, form)().point,
     );
-    return placeHumanHandSurface(local.point, at, turn);
   }
 
   /*
@@ -412,31 +462,30 @@ export namespace HumanHand {
    * Parameter body: The body.
    * Parameter side: The hand.
    * Parameter surface: The surface.
-   * Parameter target: The world frame.
    * Parameter form: The hand shape.
-   * Returns: The wrist point and the rotation.
+   * Returns: The reader of the wrist point and the rotation at the world frame.
    */
-  export function reach(
+  export function prepareReach(
     body: IAutoMovieMotionHumanBody,
     side: AutoMovieHumanSide,
     surface: IAutoMovieMotionHumanHand.Surface,
-    target: IAutoMovieMotionHumanHand.IFrame,
     form: IAutoMovieMotionHumanHand.Shape = "relaxed",
-  ): IAutoMovieMotionHumanHand.IWrist {
-    const local: IAutoMovieMotionHumanHand.IFrame = offset(
+  ): (
+    target: IAutoMovieMotionHumanHand.IFrame,
+  ) => IAutoMovieMotionHumanHand.IWrist {
+    const local: IAutoMovieMotionHumanHand.IFrame = prepareOffset(
       body,
       side,
       surface,
       form,
-    );
-    return place(
-      body,
-      side,
-      surface,
-      target.point,
-      alignHumanHandSurface(local, target),
-      form,
-    );
+    )();
+    const align: ReturnType<typeof prepareHumanHandAlignment> =
+      prepareHumanHandAlignment(local);
+    const place: ReturnType<typeof preparePlaceHumanHandSurface> =
+      preparePlaceHumanHandSurface(local.point);
+    return (
+      target: IAutoMovieMotionHumanHand.IFrame,
+    ): IAutoMovieMotionHumanHand.IWrist => place(target.point, align(target));
   }
 
   /*
@@ -444,31 +493,44 @@ export namespace HumanHand {
    * resolved bones, for audits that report a missed or range-limited contact
    * (the distance to the target and the angle between normals).
    * Parameter body: The body.
-   * Parameter bones: The pose's resolved bones.
    * Parameter side: The hand.
    * Parameter surface: The surface.
    * Parameter form: The hand shape the pose holds; it matters only for a digit's
    * tip or pad.
-   * Returns: The world frame.
+   * Returns: The reader of the world frame at the pose's resolved bones.
    */
-  export function frame(
+  export function prepareFrame(
     body: IAutoMovieMotionHumanBody,
+    side: AutoMovieHumanSide,
+    surface: IAutoMovieMotionHumanHand.Surface,
+    form: IAutoMovieMotionHumanHand.Shape = "relaxed",
+  ): (
     bones: readonly (
       | Pick<IAutoMovieResolvedBone, HumanWorldFrameKey>
       | undefined
     )[],
-    side: AutoMovieHumanSide,
-    surface: IAutoMovieMotionHumanHand.Surface,
-    form: IAutoMovieMotionHumanHand.Shape = "relaxed",
-  ): IAutoMovieMotionHumanHand.IFrame {
-    return readHumanHandFrame(
+  ) => IAutoMovieMotionHumanHand.IFrame {
+    const local: IAutoMovieMotionHumanHand.IFrame = prepareOffset(
       body,
-      bones,
       side,
       surface,
-      (): IAutoMovieMotionHumanHand.IFrame => offset(body, side, surface, form),
-      digital(surface),
-    );
+      form,
+    )();
+    const digit: boolean = digital(surface);
+    return (
+      bones: readonly (
+        | Pick<IAutoMovieResolvedBone, HumanWorldFrameKey>
+        | undefined
+      )[],
+    ): IAutoMovieMotionHumanHand.IFrame =>
+      readHumanHandFrame(
+        body,
+        bones,
+        side,
+        surface,
+        (): IAutoMovieMotionHumanHand.IFrame => local,
+        digit,
+      );
   }
 
   /*
@@ -497,7 +559,7 @@ export namespace HumanHand {
       body,
       side,
       surface,
-      (): IAutoMovieMotionHumanHand.IFrame => offset(body, side, surface, form),
+      prepareOffset(body, side, surface, form),
       digital(surface),
     );
   }

@@ -45,7 +45,7 @@ export function preparePoseStand(
         yaw: feet.yaw + (carry?.yaw ?? 0),
         pitch: 0,
         roll: 0,
-        joints,
+        joints: { ...joints },
         limbs: {},
       },
       ratio,

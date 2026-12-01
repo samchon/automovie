@@ -170,13 +170,9 @@ export namespace AutoMovieEngineMotionAirborneRotation {
       return undefined;
     const factor: physicalInertiaFactor.IPrepared | null =
       physicalInertiaFactor(matrix);
-    const instant: IAirborneOwnedInstant = AirborneShapeInertia(
-      matrix,
-      { x: 0, y: 0, z: 0 },
-      factor,
-    );
     return Object.assign(
-      (): IAirborneOwnedInstant => instant,
+      (): IAirborneOwnedInstant =>
+        AirborneShapeInertia(matrix, { x: 0, y: 0, z: 0 }, factor),
       {
         native: true as const,
         constant: factor ?? undefined,

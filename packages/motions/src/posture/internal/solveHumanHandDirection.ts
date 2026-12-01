@@ -7,25 +7,24 @@ import type {
 } from "@automovie/interface";
 
 import type { IHumanHandAxes } from "./IHumanHandAxes";
-import { humanFramePoint } from "./humanFramePoint";
+import { prepareHumanFramePoint } from "./humanFramePoint";
 import { readHumanHandAxes } from "./readHumanHandAxes";
 
 /*
  * The world unit vector of a named direction for a hand of a performer heading
  * `yaw`.
  * Parameter side: The acting hand, which `out` and `in` mirror by.
- * Parameter yaw: The performer's heading, degrees about +Y.
  * Parameter input: The direction, on any rung.
- * Returns: The unit vector, world frame.
+ * Returns: The reader of the unit vector, world frame, from the performer's
+ * heading, degrees about +Y.
  * When a between joins opposite axes or its share lies outside
  * [0, 1], when explicit components are all zero, or when an explicit source
  * is empty.
  */
-export function solveHumanHandDirection(
+export function prepareSolveHumanHandDirection(
   side: AutoMovieHumanSide,
-  yaw: number,
   input: IAutoMovieMotionHumanHand.Direction,
-): IAutoMovieVector3 {
+): (yaw: number) => IAutoMovieVector3 {
   const direction: IAutoMovieMotionHumanHandDirectionSource = sourceOf(input);
   const named: IHumanHandAxes = readHumanHandAxes(side);
   let local: IAutoMovieVector3;
@@ -54,7 +53,8 @@ export function solveHumanHandDirection(
   }
   const unit: IAutoMovieVector3 =
     direction.type === "axis" ? local : AutoMovieEngineVector3.normalize(local);
-  return humanFramePoint({ origin: { x: 0, y: 0, z: 0 }, yaw }, unit);
+  return (yaw: number): IAutoMovieVector3 =>
+    prepareHumanFramePoint({ origin: { x: 0, y: 0, z: 0 }, yaw })(unit);
 }
 
 /*

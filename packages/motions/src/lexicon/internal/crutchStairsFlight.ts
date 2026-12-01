@@ -173,14 +173,13 @@ export namespace crutchStairsFlight {
    * clearing the nosing by `LIFT`.
    * Parameter climb: The climb.
    * Parameter start: The crutch's staged frame.
-   * Parameter seconds: Seconds since the climb's start.
-   * Returns: The frame, world metres.
+   * Returns: The reader of the frame, world metres, from the seconds since the
+   * climb's start.
    */
-  export function frameAt(
+  export function prepareFrameAt(
     climb: IClimb,
     start: IAutoMovieRigidTransform,
-    seconds: number,
-  ): IAutoMovieRigidTransform {
+  ): (t: number) => IAutoMovieRigidTransform {
     const forward: IAutoMovieVector3 = AutoMovieEngineVector3.normalize({
       ...AutoMovieEngineQuaternion.rotateVector(start.rotation, {
         x: 0,
@@ -201,31 +200,58 @@ export namespace crutchStairsFlight {
         rotation: start.rotation,
       };
     }
-    let k: number = 0;
-    for (const move of climb.moves) {
-      if (seconds <= move.from) break;
-      if (seconds < move.to) {
-        const s: number = (seconds - move.from) / (move.to - move.from);
-        const a: IAutoMovieVector3 = level(climb, move.level);
-        const b: IAutoMovieVector3 = level(climb, move.level + 1);
-        function clamp(v: number): number {
-          return AutoMovieEngineMotionSampling.minimumJerkShare(
-            Math.min(1, Math.max(0, v)),
-          );
-        }
-        const along: number =
-          climb.sign > 0 ? clamp((s - 0.3) / 0.7) : clamp(s / 0.6);
-        const rise: number =
-          climb.sign > 0
-            ? (climb.riser + LIFT) * clamp(s / 0.5) -
-              LIFT * clamp((s - 0.6) / 0.4)
-            : LIFT * clamp(s / 0.3) -
-              (climb.riser + LIFT) * clamp((s - 0.4) / 0.6);
-        return place({ x: 0, y: a.y + rise, z: a.z + (b.z - a.z) * along });
-      }
-      k = move.level + 1;
+    function clamp(v: number): number {
+      return AutoMovieEngineMotionSampling.minimumJerkShare(
+        Math.min(1, Math.max(0, v)),
+      );
     }
-    return place(level(climb, k));
+    // Each move's window, its two levels and the frame its crutch rests in
+    // after it.
+    const legs: readonly ILeg[] = climb.moves.map(
+      (move: IMove): ILeg => ({
+        from: move.from,
+        to: move.to,
+        a: level(climb, move.level),
+        b: level(climb, move.level + 1),
+        rested: place(level(climb, move.level + 1)),
+      }),
+    );
+    const planted: IAutoMovieRigidTransform = place(level(climb, 0));
+    return (t: number): IAutoMovieRigidTransform => {
+      let rested: IAutoMovieRigidTransform = planted;
+      for (const leg of legs) {
+        if (t <= leg.from) break;
+        if (t < leg.to) {
+          const s: number = (t - leg.from) / (leg.to - leg.from);
+          const along: number =
+            climb.sign > 0 ? clamp((s - 0.3) / 0.7) : clamp(s / 0.6);
+          const rise: number =
+            climb.sign > 0
+              ? (climb.riser + LIFT) * clamp(s / 0.5) -
+                LIFT * clamp((s - 0.6) / 0.4)
+              : LIFT * clamp(s / 0.3) -
+                (climb.riser + LIFT) * clamp((s - 0.4) / 0.6);
+          return place({
+            x: 0,
+            y: leg.a.y + rise,
+            z: leg.a.z + (leg.b.z - leg.a.z) * along,
+          });
+        }
+        rested = leg.rested;
+      }
+      return rested;
+    };
+  }
+
+  /*
+   * One crutch move's window, its two levels and the frame after it.
+   */
+  interface ILeg {
+    from: number;
+    to: number;
+    a: IAutoMovieVector3;
+    b: IAutoMovieVector3;
+    rested: IAutoMovieRigidTransform;
   }
 
   /*
@@ -234,18 +260,19 @@ export namespace crutchStairsFlight {
    * its step's foot stance begins (each step's start going up, its middle going
    * down).
    * Parameter climb: The climb.
-   * Parameter seconds: The window's opening, seconds since the climb's start.
-   * Returns: The tread count, 0 for the entry floor.
+   * Returns: The reader of the tread count, 0 for the entry floor, from the
+   * window's opening, seconds since the climb's start.
    */
-  export function arrived(climb: IClimb, seconds: number): number {
-    let k: number = 0;
-    for (let i: number = 0; i < climb.moves.length; ++i)
-      if (
-        seconds >
-        climb.ready + i * climb.step + (climb.sign > 0 ? 0 : 0.5) * climb.step
-      )
-        k = i + 1;
-    return k;
+  export function prepareArrived(climb: IClimb): (t: number) => number {
+    const opens: readonly number[] = climb.moves.map(
+      (_: IMove, i: number): number =>
+        climb.ready + i * climb.step + (climb.sign > 0 ? 0 : 0.5) * climb.step,
+    );
+    return (t: number): number => {
+      let k: number = 0;
+      for (let i: number = 0; i < opens.length; ++i) if (t > opens[i]!) k = i + 1;
+      return k;
+    };
   }
 }
 

@@ -162,7 +162,7 @@ export function edgeRescueFaller(
   ): IAutoMovieMotionHumanPosture => {
     // Read clamped to the scene.
     t = Math.max(0, Math.min(duration, t));
-    if (t <= scene.release)
+    if (t < scene.release)
       return t >= SETTLE
         ? at(hung)
         : stuntFallPose.blend(
@@ -172,7 +172,7 @@ export function edgeRescueFaller(
           );
     const s: number = t - scene.release;
     if (!scene.holds) {
-      if (s <= missFall) return at({ ...hung, y: hung.y - 0.5 * g * s * s });
+      if (s < missFall) return at({ ...hung, y: hung.y - 0.5 * g * s * s });
       // The collapse rests its own lowest collider on the floor at every
       // instant, so no part passes under it on the way down.
       return stuntFallPose.rest(
@@ -187,7 +187,7 @@ export function edgeRescueFaller(
         collapsedAt!,
       );
     }
-    if (t <= scene.caught) {
+    if (t < scene.caught) {
       // Falling to the grip, the body drawn out to it as it drops.
       const u: number = Math.min(1, s / (scene.caught - scene.release));
       const target: IAutoMovieVector3 = gripped!;
@@ -203,7 +203,7 @@ export function edgeRescueFaller(
             AutoMovieEngineMotionSampling.minimumJerkShare(u),
       });
     }
-    if (t <= scene.kneel) return at(byRight(scene.gripAt(t)));
+    if (t < scene.kneel) return at(byRight(scene.gripAt(t)));
     // Over the lip: up to the waypoint, then down into the kneel.
     const u: number = (t - scene.kneel) / (scene.end - scene.kneel);
     const from: IAutoMovieMotionHumanPosture = climbed!;

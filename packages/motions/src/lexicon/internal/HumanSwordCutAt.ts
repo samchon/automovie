@@ -122,7 +122,7 @@ export function HumanSwordCutAt(
       // unit mirroring the first.
       function pathOf(
         landed: IAutoMovieMotionHumanStrikingHeld.IHandFrame,
-      ): (progress: number) => IAutoMovieMotionHumanStrikingHeld.IHandFrame {
+      ): (ratio: number) => IAutoMovieMotionHumanStrikingHeld.IHandFrame {
         const about: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
           AutoMovieEngineVector3.cross(
             AutoMovieEngineQuaternion.rotateVector(
@@ -132,25 +132,26 @@ export function HumanSwordCutAt(
             travel,
           ),
         );
+        const lift: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+          landed.point,
+          chamber,
+        );
         return (
-          progress: number,
+          ratio: number,
         ): IAutoMovieMotionHumanStrikingHeld.IHandFrame => ({
           rotation: AutoMovieEngineQuaternion.multiply(
             AutoMovieEngineQuaternion.fromAxisAngle(
               about,
-              -HumanSword.SWING * (1 - progress),
+              -HumanSword.SWING * (1 - ratio),
             ),
             landed.rotation,
           ),
           point:
-            progress <= 1
-              ? AutoMovieEngineVector3.lerp(chamber, landed.point, progress)
+            ratio <= 1
+              ? AutoMovieEngineVector3.lerp(chamber, landed.point, ratio)
               : AutoMovieEngineVector3.add(
                   landed.point,
-                  AutoMovieEngineVector3.scale(
-                    AutoMovieEngineVector3.subtract(landed.point, chamber),
-                    progress - 1,
-                  ),
+                  AutoMovieEngineVector3.scale(lift, ratio - 1),
                 ),
         });
       }
@@ -170,7 +171,7 @@ export function HumanSwordCutAt(
           ),
         );
         const path: (
-          progress: number,
+          ratio: number,
         ) => IAutoMovieMotionHumanStrikingHeld.IHandFrame = pathOf(landed);
         const entered: IAutoMovieMotionHumanStrikingHeld.IHandFrame =
           HumanSword.held(context, s.tool.side);

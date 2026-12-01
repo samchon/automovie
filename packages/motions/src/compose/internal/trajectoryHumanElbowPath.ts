@@ -5,6 +5,7 @@ import type {
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
 import { humanArmPlannedPlanned } from "./AutoMovieMotionHumanArmPlanned";
+import { prepareHumanArmObservationLimbs } from "./humanArmObservationReaching";
 import type { ITrajectoryHumanElbowPathProps } from "./ITrajectoryHumanElbowPathProps";
 import { trajectoryHumanElbowPathSide } from "./trajectoryHumanElbowPathSide";
 
@@ -21,8 +22,8 @@ import { trajectoryHumanElbowPathSide } from "./trajectoryHumanElbowPathSide";
  * and on the goal's site at every waypoint, the planner free to move the elbow
  * between them and its own constraints (clearance, speed) admitting the path or
  * refusing it. The rest of the plan is the plan's own.
- * Parameter props: The body, the arm, the stretch's seconds and instants, the
- * plan's posture and the arm the stretch starts with.
+ * Parameter props: The body, the arm, the stretch's seconds and the plan's
+ * instants among them, the plan's posture and the arm the stretch starts with.
  * Returns: The arm planned over the stretch.
  * When no trajectory meets the planner's constraints
  * (`HumanArmTrajectory.solve`).
@@ -32,26 +33,25 @@ export function trajectoryHumanElbowPath(
 ): IAutoMovieMotionHumanArmTrajectory.Played {
   const { body, limb, times, instants, posture, rest, hold } = props;
   const side: AutoMovieHumanSide = trajectoryHumanElbowPathSide(limb);
-  const from: number = times[0]!;
-  const to: number = times.at(-1)!;
+  const left: boolean = side === "left";
+  const start: number = times[0]!;
+  const end: number = times.at(-1)!;
+  const others: ReturnType<typeof prepareHumanArmObservationLimbs> =
+    prepareHumanArmObservationLimbs(side);
   // The posture so far the arm is planned against: the plan's own, the
   // planned arm's goal left out.
-  function without(seconds: number): IAutoMovieMotionHumanPosture {
-    const at: IAutoMovieMotionHumanPosture = posture(seconds);
-    const limbs: IAutoMovieMotionHumanPosture["limbs"] = { ...at.limbs };
-    delete limbs[limb];
-    return { ...at, limbs };
+  function without(t: number): IAutoMovieMotionHumanPosture {
+    const at: IAutoMovieMotionHumanPosture = posture(t);
+    return { ...at, limbs: others(at.limbs) };
   }
   return humanArmPlannedPlanned(
     body,
     {
-      start: from,
-      ready: from,
-      relax: to,
-      end: to,
-      knots: times.filter(
-        (t: number): boolean => t > from && t < to && instants.includes(t),
-      ),
+      start,
+      ready: start,
+      relax: end,
+      end,
+      knots: instants.filter((t: number): boolean => t > start && t < end),
     },
     [
       {
@@ -60,8 +60,11 @@ export function trajectoryHumanElbowPath(
         ...(hold === undefined ? {} : { hold }),
         goal: (
           _: IAutoMovieMotionHumanPosture,
-          seconds: number,
-        ): IAutoMovieHumanLimbGoal => posture(seconds).limbs[limb]!,
+          t: number,
+        ): IAutoMovieHumanLimbGoal => {
+          const { limbs }: IAutoMovieMotionHumanPosture = posture(t);
+          return left ? limbs.leftArm! : limbs.rightArm!;
+        },
         weight: (): number => 1,
       },
     ],

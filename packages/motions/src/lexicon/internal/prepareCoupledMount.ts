@@ -77,19 +77,17 @@ export function prepareCoupledMount(
   const hips = poseBones(
     body,
     source,
-    treads
-      .flatMap<AutoMovieHumanoidBone>(({ side, candidate }) => [
-        `${side}UpperLeg`,
-        `${side}Foot`,
-        candidate.anchor.bone,
-      ])
-      .filter(
-        (
-          value: AutoMovieHumanoidBone,
-          at: number,
-          list: readonly AutoMovieHumanoidBone[],
-        ): boolean => list.indexOf(value) === at,
-      ),
+    // The anchor's bone joins the side's hip and foot unless it is one of them.
+    treads.flatMap<AutoMovieHumanoidBone>(({ side, candidate }) => {
+      const upper: AutoMovieHumanoidBone =
+        side === "left" ? "leftUpperLeg" : "rightUpperLeg";
+      const foot: AutoMovieHumanoidBone =
+        side === "left" ? "leftFoot" : "rightFoot";
+      const bone: AutoMovieHumanoidBone = candidate.anchor.bone;
+      return bone === upper || bone === foot
+        ? [upper, foot]
+        : [upper, foot, bone];
+    }),
   );
   const anchors = treads.map((tread) => prepareAnkle(tread, hips));
   const targets = treads.map<IAutoMovieMotionHumanBodyFitTypes.ITarget>(
@@ -107,10 +105,15 @@ export function prepareCoupledMount(
   const advance = supportedReach(body, support, anchors, hips);
   const root = AutoMovieEngineVector3.add(preferred.root, advance);
   const limbs: IAutoMovieMotionHumanPosture["limbs"] = {};
+  const kneeAt: ReturnType<typeof HumanMountPush.prepareKnee> =
+    HumanMountPush.prepareKnee(body);
   for (const { side, ankle, frame } of anchors) {
-    const name: "leftLeg" | "rightLeg" = `${side}Leg`;
     const hip: IAutoMovieResolvedBone | undefined =
-      hips[AutoMovieEngineBoneIndex[`${side}UpperLeg`]];
+      hips[
+        side === "left"
+          ? AutoMovieEngineBoneIndex.leftUpperLeg
+          : AutoMovieEngineBoneIndex.rightUpperLeg
+      ];
     if (hip === undefined)
       return { success: false, reason: `the rig has no ${side} hip` };
     const joint = AutoMovieEngineVector3.add(hip.worldPosition, advance);
@@ -130,8 +133,7 @@ export function prepareCoupledMount(
     );
     // Project the side direction into the plane of the reachable knee circle.
     // Its outermost point gives the knee pole of the existing two-link fit.
-    const bend: IAutoMovieVector3 | null = HumanMountPush.knee(
-      body,
+    const bend: IAutoMovieVector3 | null = kneeAt(
       joint,
       ankle.position,
       AutoMovieEngineVector3.add(joint, outward),
@@ -141,7 +143,8 @@ export function prepareCoupledMount(
         success: false,
         reason: `the ${side} leg has no knee plane at its tread`,
       };
-    limbs[name] = { point: ankle.position, bend };
+    if (side === "left") limbs.leftLeg = { point: ankle.position, bend };
+    else limbs.rightLeg = { point: ankle.position, bend };
   }
   const placed = resolveHumanPosture(body, { ...preferred, root, limbs }).pose;
   const start = resolvedJoints({ ...preferred, root }, placed);
@@ -189,13 +192,8 @@ export function prepareCoupledMount(
       ],
     };
   });
-  const subjectBones = [...legs, seatSocket.bone].filter(
-    (
-      value: AutoMovieHumanoidBone,
-      at: number,
-      list: readonly AutoMovieHumanoidBone[],
-    ): boolean => list.indexOf(value) === at,
-  );
+  // The seat socket rides the pelvis, so none of the legs' bones repeats it.
+  const subjectBones: AutoMovieHumanoidBone[] = [...legs, seatSocket.bone];
   // The arm trajectory uses the resolved legs when it is prepared afterwards.
   const problem: IAutoMovieMotionHumanBodyFitTypes.IProps = {
     body,
@@ -230,11 +228,7 @@ export function prepareCoupledMount(
   // anchors before enforcing both exact positions in every linear step.
   const neighborhood = humanBodyFitFit({
     ...problem,
-    targets: targets.map((target) => {
-      const relaxed = { ...target };
-      delete relaxed.required;
-      return relaxed;
-    }),
+    targets: targets.map(({ required: _required, ...relaxed }) => relaxed),
   });
   const first = admittedFit(neighborhood, seatSocket.bone, targets.length)
     ? neighborhood
@@ -392,7 +386,12 @@ function admittedFit(
  */
 function prepareAnkle(tread: ITread, bones: IAutoMovieResolvedBones): IAnchor {
   const { side, frame, candidate } = tread;
-  const foot = bones[AutoMovieEngineBoneIndex[`${side}Foot`]]!;
+  const foot =
+    bones[
+      side === "left"
+        ? AutoMovieEngineBoneIndex.leftFoot
+        : AutoMovieEngineBoneIndex.rightFoot
+    ]!;
   const bone = bones[AutoMovieEngineBoneIndex[candidate.anchor.bone]]!;
   const footLocal = AutoMovieEngineRigidTransform.relative(
     { position: foot.worldPosition, rotation: foot.worldRotation },
@@ -453,14 +452,19 @@ function supportedReach(
   for (const { side, ankle } of feet) {
     const difference = AutoMovieEngineVector3.subtract(
       ankle.position,
-      bones[AutoMovieEngineBoneIndex[`${side}UpperLeg`]]!.worldPosition,
+      bones[
+        side === "left"
+          ? AutoMovieEngineBoneIndex.leftUpperLeg
+          : AutoMovieEngineBoneIndex.rightUpperLeg
+      ]!.worldPosition,
     );
     const along = AutoMovieEngineVector3.dot(direction, difference);
     const across = Math.max(
       0,
       AutoMovieEngineVector3.dot(difference, difference) - along ** 2,
     );
-    const geometry = body.chains[`${side}Leg`]?.rig?.span?.geometry;
+    const geometry = (side === "left" ? body.chains.leftLeg : body.chains.rightLeg)
+      ?.rig?.span?.geometry;
     const [minimum, maximum] = sitPlace.band(body, side);
     const lower =
       geometry === undefined || geometry === null
@@ -502,16 +506,14 @@ function resolvedJoints(
   posture: IAutoMovieMotionHumanPosture,
   pose: IAutoMoviePose,
 ): IAutoMovieMotionHumanPosture {
-  return {
-    ...posture,
-    limbs: {},
-    joints: Object.fromEntries(
-      pose.joints.map((joint) => [
-        joint.bone,
-        [joint.flexion ?? 0, joint.abduction ?? 0, joint.twist ?? 0],
-      ]),
-    ),
-  };
+  const joints: IAutoMovieMotionHumanPosture["joints"] = {};
+  for (const joint of pose.joints)
+    joints[joint.bone] = [
+      joint.flexion ?? 0,
+      joint.abduction ?? 0,
+      joint.twist ?? 0,
+    ];
+  return { ...posture, limbs: {}, joints };
 }
 
 /*

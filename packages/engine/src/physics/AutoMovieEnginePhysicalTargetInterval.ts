@@ -29,7 +29,9 @@ export namespace AutoMovieEnginePhysicalTargetInterval {
       from:
         input.previous?.step === input.step
           ? Object.fromEntries(
-              Object.entries(sample(input.previous, start, input.rate)).map(
+              Object.entries(
+                prepareSample(input.previous, input.rate)(start),
+              ).map(
                 ([bone, goal]: [
                   string,
                   IAutoMovieSamplePhysicalTarget.IResult,
@@ -43,39 +45,64 @@ export namespace AutoMovieEnginePhysicalTargetInterval {
     };
   }
 
-  /** Sample only within the admitted plan, preserving both interval endpoints. */
-  export function fraction(
+  /**
+   * Prepare the interval's clock, which reads the share of the admitted plan at
+   * `t`, preserving both interval endpoints.
+   */
+  export function prepareFraction(
     plan: IAutoMoviePhysicalTargetInterval.IPlan,
-    seconds: number,
     rate: number,
-  ): number {
-    return Math.max(
-      0,
-      Math.min(1, (seconds - plan.start) / (plan.step / rate - plan.start)),
-    );
+  ): (t: number) => number {
+    const { start } = plan;
+    const duration: number = plan.step / rate - start;
+    return (t: number): number =>
+      Math.max(0, Math.min(1, (t - start) / duration));
   }
 
   /**
-   * Derivatives use the same remaining interval as the interpolated world
-   * poses.
+   * Prepare every selected bone's interpolation over the plan, which reads their
+   * goals at `t`. Derivatives use the same remaining interval as the
+   * interpolated world poses.
    */
-  export function sample(
+  export function prepareSample(
     plan: IAutoMoviePhysicalTargetInterval.IPlan,
-    seconds: number,
     rate: number,
     selection?: readonly string[],
-  ): Record<string, IAutoMovieSamplePhysicalTarget.IResult> {
-    const result: Record<string, IAutoMovieSamplePhysicalTarget.IResult> =
-      {};
-    const portion: number = fraction(plan, seconds, rate);
+  ): (t: number) => Record<string, IAutoMovieSamplePhysicalTarget.IResult> {
+    const fraction: (t: number) => number = prepareFraction(plan, rate);
     const speed: number = 1 / (plan.step / rate - plan.start);
-    for (const [bone, pose] of Object.entries(plan.targets))
-      if (selection === undefined || selection.includes(bone))
-        result[bone] = preparePhysicalTargetSampler(
-          plan.from[bone]!,
-          pose,
-          speed,
-        )(portion);
-    return result;
+    const samplers: readonly ISampler[] = Object.entries(plan.targets)
+      .filter(
+        ([bone]: [string, IAutoMovieRigidTransform]): boolean =>
+          selection === undefined || selection.includes(bone),
+      )
+      .map(
+        ([bone, pose]: [string, IAutoMovieRigidTransform]): ISampler => ({
+          bone,
+          sample: preparePhysicalTargetSampler(plan.from[bone]!, pose, speed),
+        }),
+      );
+    return (
+      t: number,
+    ): Record<string, IAutoMovieSamplePhysicalTarget.IResult> => {
+      const ratio: number = fraction(t);
+      return Object.fromEntries(
+        samplers.map(
+          ({
+            bone,
+            sample,
+          }: ISampler): [string, IAutoMovieSamplePhysicalTarget.IResult] => [
+            bone,
+            sample(ratio),
+          ],
+        ),
+      );
+    };
+  }
+
+  /** One bone's goal over the plan by its share. */
+  interface ISampler {
+    bone: string;
+    sample: (ratio: number) => IAutoMovieSamplePhysicalTarget.IResult;
   }
 }

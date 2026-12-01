@@ -305,7 +305,7 @@ export function edgeRescueRescuer(
       channels,
       projection,
     );
-    if (!scene.holds || t < scene.caught || t > scene.kneel) return shown;
+    if (!scene.holds || t < scene.caught || t >= scene.kneel) return shown;
     const point: IAutoMovieVector3 = scene.gripAt(t);
     // The support's own arm goal carried onto the shared grip, its bend moved
     // with it, so the elbow keeps the side the support's trajectory gave it.

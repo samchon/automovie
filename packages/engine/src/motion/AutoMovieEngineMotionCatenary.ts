@@ -123,7 +123,7 @@ function prepareTaut(
       y: from.y + dy * share,
       z: from.z + dz * share,
     }),
-    tangent: (): IAutoMovieVector3 => direction,
+    tangent: (): IAutoMovieVector3 => ({ ...direction }),
   };
 }
 

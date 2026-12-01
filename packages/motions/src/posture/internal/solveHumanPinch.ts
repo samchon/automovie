@@ -21,14 +21,14 @@ import type {
 } from "@automovie/interface";
 import { humanGripBones } from "../../compose/internal/humanGripBones";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { poseBones } from "./poseBones";
+import { preparePoseBones } from "./preparePoseBones";
 import type { IHumanColliderPlacementPlaced } from "./IHumanColliderPlacementPlaced";
 import { prepareHumanCollidersPlaced } from "./prepareHumanCollidersPlaced";
 import { alignHumanHandSurface } from "./alignHumanHandSurface";
 import { HUMAN_PINCH_CONTACT } from "./HUMAN_PINCH_CONTACT";
 import type { IHumanPinchSeed } from "./IHumanPinchSeed";
-import { poseHumanJoints } from "./poseHumanJoints";
-import { solveHumanPinchSeed } from "./solveHumanPinchSeed";
+import { preparePoseHumanJoints } from "./poseHumanJoints";
+import { prepareSolveHumanPinchSeed } from "./solveHumanPinchSeed";
 
 /*
  * The precision pinch: the thumb and index pads opposed along one axis, an
@@ -46,44 +46,57 @@ import { solveHumanPinchSeed } from "./solveHumanPinchSeed";
  *
  * A pinch of two faces a width apart, or of a box by its x faces.
  * Parameter body: The body.
- * Parameter props: The hand and what is pinched.
- * Returns: The digit angles, the pads' midpoint and axis, and a box's frame,
- * all relative to the wrist.
+ * Parameter side: The hand.
+ * Returns: The reader of the digit angles, the pads' midpoint and axis, and a
+ * box's frame, all relative to the wrist, from what is pinched.
  * Throws: `affordance` (axis `item`) where the pads cannot oppose at the
  * width; `parameter` (axis `support`) for a support face not square to the
  * pinched faces; `affordance` (axis `support`) where the hand cannot clear
  * the support with the pads still on the faces.
  */
-export function solveHumanPinch(
+export function prepareSolveHumanPinch(
   body: IAutoMovieMotionHumanBody,
-  props: IAutoMovieMotionHumanHand.IPinch,
-): IAutoMovieMotionHumanHand.IPinched {
+  side: IAutoMovieMotionHumanHand.IPinch["side"],
+): (
+  item: IAutoMovieMotionHumanHand.IPinch["item"],
+) => IAutoMovieMotionHumanHand.IPinched {
+  const seed = prepareSolveHumanPinchSeed(body, side);
+  const posed = preparePoseBones(body);
+  const joined = preparePoseHumanJoints(body);
+  const wristIndex: number = AutoMovieEngineBoneIndex[`${side}Hand`];
+  const colliders = prepareHumanCollidersPlaced(body, [
+    `${side}Hand` as AutoMovieHumanoidBone,
+    ...DIGITS.flatMap(
+      (digit: IAutoMovieMotionHumanGrip.Digit): AutoMovieHumanoidBone[] =>
+        humanGripBones(side, digit),
+    ),
+  ]);
+  return (
+    item: IAutoMovieMotionHumanHand.IPinch["item"],
+  ): IAutoMovieMotionHumanHand.IPinched => {
   const width: number =
-    props.item.type === "box"
-      ? 2 * props.item.box.halfExtents.x
-      : props.item.width;
-  const solved: IHumanPinchSeed = solveHumanPinchSeed(body, props.side, width);
+    item.type === "box" ? 2 * item.box.halfExtents.x : item.width;
+  const solved: IHumanPinchSeed = seed(width);
   if (!solved.met)
     throw new AutoMovieMotionHumanRefusal({
       kind: "affordance",
       axis: "item",
       value: width,
-      reason: `the ${props.side} thumb and index pads cannot face each other ${(width * 1000).toFixed(1)} mm apart within their joints' ranges`,
+      reason: `the ${side} thumb and index pads cannot face each other ${(width * 1000).toFixed(1)} mm apart within their joints' ranges`,
       fix: "pinch a narrower pair of faces, or take the item in a grip of the palm",
     });
-  if (props.item.type === "width")
+  if (item.type === "width")
     return {
       joints: solved.joints,
       contact: solved.contact,
       axis: solved.axis,
     };
-  const box: IAutoMovieMotionHumanHandPinchBox = props.item;
+  const box: IAutoMovieMotionHumanHandPinchBox = item;
 
   // On the neutral wrist, so the result is wrist-relative.
-  const bones: IAutoMovieResolvedBones =
-    poseBones(body, poseHumanJoints(body, solved.joints));
+  const bones: IAutoMovieResolvedBones = posed(joined(solved.joints));
   const wrist: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.bone(
-    bones[AutoMovieEngineBoneIndex[`${props.side}Hand`]]!,
+    bones[wristIndex]!,
   );
   const axis: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
     wrist.rotation,
@@ -111,17 +124,7 @@ export function solveHumanPinch(
   // (`bracketedMinimum`) to the engine's angular resolution. The support's
   // outward normal (the box's +Y in the air) is turned onto it, so the hand
   // stays on the free side of what the box rests on.
-  const hand: readonly AutoMovieHumanoidBone[] = [
-    `${props.side}Hand` as AutoMovieHumanoidBone,
-    ...DIGITS.flatMap(
-      (digit: IAutoMovieMotionHumanGrip.Digit): AutoMovieHumanoidBone[] =>
-        humanGripBones(props.side, digit),
-    ),
-  ].filter(
-(value: AutoMovieHumanoidBone, at: number, list: readonly AutoMovieHumanoidBone[]): boolean => list.indexOf(value) === at,
-);
-  const placed: readonly IHumanColliderPlacementPlaced[] =
-    prepareHumanCollidersPlaced(body, hand)(bones);
+  const lowest = prepareLowest(colliders(bones), middle);
   const toward: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
     wrist.position,
     middle,
@@ -140,16 +143,6 @@ export function solveHumanPinch(
       AutoMovieEngineVector3.scale(u, Math.cos(radians)),
       AutoMovieEngineVector3.scale(v, Math.sin(radians)),
     );
-  }
-  function lowest(along: IAutoMovieVector3): number {
-    let least: number = Infinity;
-    for (const part of placed)
-      for (const solid of part.shapes)
-        least = Math.min(
-          least,
-          AutoMovieEnginePhysics.physicalShapeSpan(part.pose, solid, along)[0],
-        );
-    return least - AutoMovieEngineVector3.dot(middle, along);
   }
   let best: number = 0;
   for (let degrees: number = SCAN; degrees < 360; degrees += SCAN)
@@ -183,7 +176,7 @@ export function solveHumanPinch(
         axis: "support",
         value: lowered,
         feasible: { kind: "range", minimum: 0, maximum: room, unit: "m" },
-        reason: `the ${props.side} hand clears the face the box rests on only with the pads ${(lowered * 1000).toFixed(1)} mm up a face ${(room * 1000).toFixed(1)} mm high`,
+        reason: `the ${side} hand clears the face the box rests on only with the pads ${(lowered * 1000).toFixed(1)} mm up a face ${(room * 1000).toFixed(1)} mm high`,
         fix: "pinch a taller item, or lift the item by another grip first",
       });
   }
@@ -199,6 +192,25 @@ export function solveHumanPinch(
       wrist,
       AutoMovieEngineRigidTransform.parent(shape, box.box.transform),
     ),
+  };
+  };
+}
+
+/* How far the hand's lowest collider point stands from the pads' middle along a
+ * direction. */
+function prepareLowest(
+  placed: readonly IHumanColliderPlacementPlaced[],
+  middle: IAutoMovieVector3,
+): (along: IAutoMovieVector3) => number {
+  return (along: IAutoMovieVector3): number => {
+    let least: number = Infinity;
+    for (const part of placed)
+      for (const solid of part.shapes)
+        least = Math.min(
+          least,
+          AutoMovieEnginePhysics.physicalShapeSpan(part.pose, solid, along)[0],
+        );
+    return least - AutoMovieEngineVector3.dot(middle, along);
   };
 }
 

@@ -32,20 +32,20 @@ export function prepareKneelFoot(
   from: kneelKeys.IFoot,
   to: kneelKeys.IFoot,
   clearance: number,
-): (share: number, linear: number) => IPrepareKneelFootResult2 {
+): (ratio: number, linear: number) => IPrepareKneelFootResult2 {
   const moves: boolean = !kneelKeys.still(from, to);
   const place: (
-    share: number,
+    ratio: number,
     linear: number,
   ) => IAutoMovieMotionHumanFoot.IPlacement = ((): ((
-    share: number,
+    ratio: number,
     linear: number,
   ) => IAutoMovieMotionHumanFoot.IPlacement) => {
     if (!moves) {
       const pivot: ReturnType<typeof prepareHumanFootPivot> =
         prepareHumanFootPivot(body, side, "mtp", from.at, from.heading);
-      return (share: number): IAutoMovieMotionHumanFoot.IPlacement =>
-        pivot(from.pitch + (to.pitch - from.pitch) * share);
+      return (ratio: number): IAutoMovieMotionHumanFoot.IPlacement =>
+        pivot(from.pitch + (to.pitch - from.pitch) * ratio);
     }
     const start: IAutoMovieMotionHumanFoot.IPlacement = humanFootPivot(
       body,
@@ -64,10 +64,10 @@ export function prepareKneelFoot(
       to.pitch,
     );
     return (
-      share: number,
+      ratio: number,
       linear: number,
     ): IAutoMovieMotionHumanFoot.IPlacement => {
-      const placed: IAutoMovieMotionHumanFoot.IPlacement = humanLegArc(start, end, 0, share);
+      const placed: IAutoMovieMotionHumanFoot.IPlacement = humanLegArc(start, end, 0, ratio);
       const l: number = Math.min(1, Math.max(0, linear));
       return {
         ...placed,
@@ -84,14 +84,14 @@ export function prepareKneelFoot(
   // until the knee has risen as long, then lifts.
   const strike: number = prepareKneelFoot.arrival(from, to);
   const lift: number = prepareKneelFoot.departure(from, to);
-  return (share: number, linear: number): IPrepareKneelFootResult2 => {
+  return (ratio: number, linear: number): IPrepareKneelFootResult2 => {
     const timed: boolean = strike < 1 || lift > 0;
     const l: number = timed
       ? Math.min(1, Math.max(0, (linear - lift) / (strike - lift)))
       : linear;
     const s: number = timed
       ? AutoMovieEngineMotionSampling.minimumJerkShare(l)
-      : share;
+      : ratio;
     return {
       placement: place(s, l),
       planted: !moves || s <= 0 || s >= 1,

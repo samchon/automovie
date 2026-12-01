@@ -4,7 +4,7 @@ import type { IHumanPathParameterizationResult } from "./IHumanPathParameterizat
 import type { IHumanPathParameterizationStages } from "./IHumanPathParameterizationStages";
 import type { IHumanSeidelFeasible2 } from "./IHumanSeidelFeasible2";
 import type { IHumanSeidelInfeasible } from "./IHumanSeidelInfeasible";
-import { solveHumanPathStage } from "./solveHumanPathStage";
+import { prepareSolveHumanPathStage } from "./solveHumanPathStage";
 import { solveHumanPathStages } from "./solveHumanPathStages";
 
 /*
@@ -36,6 +36,9 @@ export function parametrizeHumanPath(
 ): IHumanPathParameterizationResult {
   const stages: IHumanPathParameterizationStages =
     solveHumanPathStages(problem);
+  const solve = stages.deltas.map((_delta: number, i: number) =>
+    prepareSolveHumanPathStage(stages, i),
+  );
   const n: number = problem.path.gridpoints.length - 1;
   const parametrization: number[] = new Array<number>(n + 1).fill(0);
   const controllable: [number, number][] = problem.path.gridpoints.map(
@@ -49,9 +52,7 @@ export function parametrizeHumanPath(
   for (let i: number = n - 1; i >= 0; --i) {
     const next: [number, number] = controllable[i + 1]!;
     const up: IHumanSeidelFeasible2 | IHumanSeidelInfeasible =
-      solveHumanPathStage(
-        stages,
-        i,
+      solve[i]!(
         [1e-9, -1],
         HUMAN_PATH_PARAMETERIZATION_INITIAL_X,
         next,
@@ -61,9 +62,7 @@ export function parametrizeHumanPath(
     controllable[i]![1] = up.optvar[1];
     upperControls[i] = up.optvar[0];
     const down: IHumanSeidelFeasible2 | IHumanSeidelInfeasible =
-      solveHumanPathStage(
-        stages,
-        i,
+      solve[i]!(
         [-1e-9, 1],
         HUMAN_PATH_PARAMETERIZATION_INITIAL_X,
         next,
@@ -79,9 +78,7 @@ export function parametrizeHumanPath(
     const delta: number = stages.deltas[i]!;
     const x: number = parametrization[i]!;
     const solved: IHumanSeidelFeasible2 | IHumanSeidelInfeasible =
-      solveHumanPathStage(
-        stages,
-        i,
+      solve[i]!(
         [-2 * delta, -1],
         [x, x],
         controllable[i + 1]!,

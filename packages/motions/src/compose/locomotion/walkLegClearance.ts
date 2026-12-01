@@ -112,15 +112,8 @@ export function prepareWalkLegClearanceExcess(
   // of the segments that meet the other leg.
   function placed(
     leg: IAutoMovieMotionHumanWalkLegClearance.ILeg,
-    met: readonly IMeeting[],
-    end: (meeting: IMeeting) => IAxis,
+    requested: readonly boolean[],
   ): (IPlaced | undefined)[] {
-    const requested: readonly boolean[] = [0, 1, 2, 3].map(
-      (place: number): boolean =>
-        met.some(
-          (meeting: IMeeting): boolean => end(meeting).place === place,
-        ),
-    );
     const bones: ReturnType<typeof bonesOf> = bonesOf(leg, {
       thigh: requested[0]!,
       shank: requested[1]!,
@@ -152,15 +145,15 @@ export function prepareWalkLegClearanceExcess(
   // only where the first's capsule, or its axis where only points of a
   // thigh's or a shank's bone axis are read, comes within the second's
   // capsule's radius of its axis.
-  const meeting: IMeeting[] = [];
   const left: boolean = one.side === "left";
   const second: readonly IAxis[] = axes(other);
-  for (const a of axes(one)) {
+  const grid: readonly (readonly IMeeting[])[][] = axes(one).map((a: IAxis) => {
     const apart: (
       otherFrom: IAutoMovieVector3,
       otherTo: IAutoMovieVector3,
     ) => number = prepareWalkLegCapsulesApart(a.from, a.to);
-    for (const b of second) {
+    return second.map((b: IAxis): IMeeting[] => {
+      const meeting: IMeeting[] = [];
       const gap: number = apart(b.from, b.to);
       const pair: IWalkLegCapsulesPair = left
         ? prepared.pairs[a.place]![b.place]!
@@ -173,7 +166,7 @@ export function prepareWalkLegClearanceExcess(
       ): void {
         if (
           readable.probes.length > 0 &&
-          gap <=
+          gap <
             (readable.surface || !x.segment.capsule!.line
               ? x.segment.capsule!.radius
               : 0) +
@@ -183,8 +176,10 @@ export function prepareWalkLegClearanceExcess(
       }
       meet(a, b, (left ? pair.left : pair.right)!, true);
       meet(b, a, (left ? pair.right : pair.left)!, false);
-    }
-  }
+      return meeting;
+    });
+  });
+  const meeting: readonly IMeeting[] = grid.flat(2);
   if (meeting.length === 0) return 0;
 
   // Each meeting pair read as the audit reads it: every readable probe of
@@ -193,13 +188,18 @@ export function prepareWalkLegClearanceExcess(
   // reference; the deepest is kept.
   const ones: readonly (IPlaced | undefined)[] = placed(
     one,
-    meeting,
-    (met: IMeeting): IAxis => met.one,
+    grid.map((row: readonly (readonly IMeeting[])[]): boolean =>
+      row.some((met: readonly IMeeting[]): boolean => met.length > 0),
+    ),
   );
   const others: readonly (IPlaced | undefined)[] = placed(
     other,
-    meeting,
-    (met: IMeeting): IAxis => met.other,
+    second.map(({ place }: IAxis): boolean =>
+      grid.some(
+        (row: readonly (readonly IMeeting[])[]): boolean =>
+          row[place]!.length > 0,
+      ),
+    ),
   );
   let worst: number = 0;
   for (const { one: near, other: far, forward, readable: pair } of meeting) {

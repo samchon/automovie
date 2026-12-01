@@ -943,24 +943,37 @@ export namespace leggedPose {
     }
     const secondary: IAutoMovieSecondaryChain.IPrepared | null = prepareTail();
 
+    // Each articulated limb's closed form, beside its guide.
+    const closers: (ReturnType<
+      typeof leggedArticulation.prepareClose
+    > | null)[] = limbs.map(
+      (
+        limb: ILimb<Link>,
+      ): ReturnType<typeof leggedArticulation.prepareClose> | null =>
+        limb.side === null
+          ? null
+          : leggedArticulation.prepareClose(limb.chain, limb.side),
+    );
+
     function pose(requested: number): IAutoMovieMotionPose<Link> {
-      const seconds: number = Math.min(last, Math.max(from, requested));
-      const context: ICarried<Link> = carried(seconds);
+      const t: number = Math.min(last, Math.max(from, requested));
+      const context: ICarried<Link> = carried(t);
       const { root, links, body, goals }: ICarried<Link> = context;
       limbs.forEach((limb: ILimb<Link>, k: number): void => {
         const articulated: leggedArticulation.Guide | null =
           articulations[k]!;
+        const closed: ReturnType<
+          typeof leggedArticulation.prepareClose
+        > | null = closers[k]!;
         const goal: IGoal = goals[k]!;
         const rotations: readonly IAutoMovieQuaternion[] =
-          articulated === null
+          articulated === null || closed === null
             ? reach(context, k)
-            : leggedArticulation.close(
-                limb.chain,
+            : closed(
                 body.links[limb.parent]!,
-                articulated(seconds),
+                articulated(t),
                 goal.tip,
                 goal.rotation,
-                limb.side!,
               );
         limb.chain.forEach(
           (link: IAutoMovieMotionChain.ILink, j: number): void => {
@@ -976,7 +989,7 @@ export namespace leggedPose {
           AutoMovieEngineQuaternion.multiply(
             AutoMovieEngineQuaternion.inverse(carriage),
             AutoMovieEngineQuaternion.multiply(
-              secondary.sample(seconds).segments[0]!.swing,
+              secondary.sample(t).segments[0]!.swing,
               carriage,
             ),
           ),

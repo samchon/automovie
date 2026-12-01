@@ -1,9 +1,16 @@
 import type {
   IAutoMovieActorContext,
   IAutoMovieActorWorldFrame,
+  IAutoMovieQuaternion,
 } from "@automovie/interface";
 
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
+
+/*
+ * A turn about +Y, in degrees.
+ */
+const turnAboutUp: (angleDeg: number) => IAutoMovieQuaternion =
+  AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
 
 /*
  * Read the actor context's staged metre position and +Y heading as a rigid
@@ -15,7 +22,7 @@ export function actorContextWorldFrame(
 ): IAutoMovieActorWorldFrame {
   return {
     position: context.position,
-    rotation: AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 1, z: 0 }, context.facingDeg),
+    rotation: turnAboutUp(context.facingDeg),
     facingDeg: context.facingDeg,
   };
 }

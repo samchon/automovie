@@ -51,21 +51,38 @@ export namespace ropeSupport {
   ): IAutoMovieMotionHumanActionPlan {
     const measure: IAutoMovieMotionHumanActionContext["body"]["measure"] =
       context.body.measure;
-    const uses: IAutoMovieMotionHumanDefault.IUse[] = [];
-    function read(key: IAutoMovieMotionHumanDefault.Key): number {
-      const numbered: IAutoMovieMotionHumanDefault.INumbered =
-        AutoMovieMotionHumanDefaults.number(context, { key });
-      uses.push(numbered.use);
-      return numbered.value;
+    // The defaults the plan reads, each with the use it reports, in the order
+    // they are read.
+    function numbered(
+      key: IAutoMovieMotionHumanDefault.Key,
+    ): IAutoMovieMotionHumanDefault.INumbered {
+      return AutoMovieMotionHumanDefaults.number(context, { key });
     }
-    const beat: number = read("rope.beat");
-    const depth: number = read("rope.lock");
-    const split: number = read("rope.split");
-    const standOff: number = read("rope.standOff");
-    const spread: number = read("rope.stance");
+    const beatRead: IAutoMovieMotionHumanDefault.INumbered =
+      numbered("rope.beat");
+    const depthRead: IAutoMovieMotionHumanDefault.INumbered =
+      numbered("rope.lock");
+    const splitRead: IAutoMovieMotionHumanDefault.INumbered =
+      numbered("rope.split");
+    const standOffRead: IAutoMovieMotionHumanDefault.INumbered =
+      numbered("rope.standOff");
+    const spreadRead: IAutoMovieMotionHumanDefault.INumbered =
+      numbered("rope.stance");
+    const beat: number = beatRead.value;
+    const depth: number = depthRead.value;
+    const split: number = splitRead.value;
+    const standOff: number = standOffRead.value;
+    const spread: number = spreadRead.value;
     const line: ropeLine.ILine = ropeLine.read(context, p.rope, p.line);
     const arm: number = measure.upperArm + measure.forearm;
-    const step: number = read("rope.step") * arm;
+    const stepRead: IAutoMovieMotionHumanDefault.INumbered =
+      numbered("rope.step");
+    const step: number = stepRead.value * arm;
+    // A descent without a stated bound reads the default one.
+    const descentRead: IAutoMovieMotionHumanDefault.INumbered | undefined =
+      p.kind !== "climb" && p.speed === undefined
+        ? numbered("rope.descent")
+        : undefined;
     const floor: number = line.floor;
     const start: number = floor + measure.shoulderHeight + 0.5 * arm;
     function entered(link: string): IAutoMovieVector3 {
@@ -92,8 +109,7 @@ export namespace ropeSupport {
       context.entry.posture.yaw + 90,
     );
     const holds: ropeHolds.IOn = ropeHolds.on(context, p.rope, p.line);
-    const toBody: IAutoMovieVector3 = ropeHolds.toward(
-      line,
+    const toBody: IAutoMovieVector3 = ropeHolds.prepareToward(line)(
       context.entry.posture.root,
     );
     function hand(
@@ -211,7 +227,7 @@ export namespace ropeSupport {
       // upper hand passes the lower by a step downward and the lock is let
       // down below it, each move no faster than the bound, until the feet
       // reach the floor and the hands let go.
-      const speed: number = p.speed ?? read("rope.descent");
+      const speed: number = p.speed ?? descentRead!.value;
       if (speed <= 0)
         throw ropeLine.refusal(
           "speed",
@@ -293,7 +309,19 @@ export namespace ropeSupport {
       ...AutoMovieMotionHumanAuthoring.act(context, {
         phases: clock.phases,
         base: AutoMovieMotionHumanBase.hang(context, clock),
-        parts: [AutoMovieMotionHumanAuthoring.part({ defaults: uses })],
+        parts: [
+          AutoMovieMotionHumanAuthoring.part({
+            defaults: [
+              beatRead.use,
+              depthRead.use,
+              splitRead.use,
+              standOffRead.use,
+              spreadRead.use,
+              stepRead.use,
+              ...(descentRead === undefined ? [] : [descentRead.use]),
+            ],
+          }),
+        ],
       }),
       base: { kind: "standing" },
     };

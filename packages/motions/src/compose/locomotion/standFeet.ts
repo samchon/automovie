@@ -119,6 +119,11 @@ function prepareFoot(
   ]);
   const sockets: ReturnType<typeof prepareHumanFootSockets> =
     prepareHumanFootSockets(body, side);
+  const footOf: (
+    entry: IAutoMovieMotionHumanEntryState,
+  ) => IAutoMovieMotionHumanEntryState.IFoot = left
+    ? ({ feet }) => feet.left
+    : ({ feet }) => feet.right;
   const contact: IAutoMovieVector3 = prepareHumanFootOffset(
     body,
     side,
@@ -130,9 +135,7 @@ function prepareFoot(
     // about its bearing socket, the rest of a sole lying on the floor would
     // slide across it, so the stance's legs take the difference instead.
     planted: (entry, points) => {
-      const rotation: IAutoMovieQuaternion = (
-        left ? entry.feet.left : entry.feet.right
-      ).rotation;
+      const rotation: IAutoMovieQuaternion = footOf(entry).rotation;
       return {
         type: "planted",
         pivot: points.reduce(
@@ -160,7 +163,7 @@ function prepareFoot(
         })(rest),
         rotation: HumanFootRotation(yaw + turn, 0),
       },
-      contact,
+      contact: { ...contact },
     }),
   };
 }

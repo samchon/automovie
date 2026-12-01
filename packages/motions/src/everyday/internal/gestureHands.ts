@@ -247,33 +247,37 @@ export namespace gestureHands {
    * straight distance alone asks an arm whose fingertips sweep a longer arc to
    * pass the bound on any path.
    * Parameter body: The body.
-   * Parameter posture: The posture before the arms the arm moves in.
    * Parameter side: The moving hand.
    * Parameter from: The arm at the transport's other end: the entry's or the
    * rest's.
    * Parameter hand: The hand's prepared geometry.
-   * Parameter goal: The stroke's goal at the transport's stroke end.
    * Parameter maximumSpeed: Optional elbow and wrist travel limit in metres per
    * second.
-   * Returns: Seconds.
+   * Returns: For the posture before the arms the arm moves in and the stroke's
+   * goal at the transport's stroke end, seconds.
    */
-  export function reaching(
+  export function prepareReaching(
     body: IAutoMovieMotionHumanBody,
-    posture: IAutoMovieMotionHumanPosture,
     side: AutoMovieHumanSide,
     from: IAutoMovieMotionHumanArmAngles.IAngles,
     hand: IPrepared,
-    goal: IAutoMovieMotionHumanGestureStroke.IHand,
     maximumSpeed?: number,
-  ): number {
-    return humanArmObservationReachingGoal(
-      body,
-      posture,
-      side,
-      from,
-      humanArmTargetGoal(body, side, hand.hand(posture, goal, 1).request),
-      maximumSpeed,
-    );
+  ): (
+    posture: IAutoMovieMotionHumanPosture,
+    goal: IAutoMovieMotionHumanGestureStroke.IHand,
+  ) => number {
+    return (
+      posture: IAutoMovieMotionHumanPosture,
+      goal: IAutoMovieMotionHumanGestureStroke.IHand,
+    ): number =>
+      humanArmObservationReachingGoal(
+        body,
+        posture,
+        side,
+        from,
+        humanArmTargetGoal(body, side, hand.hand(posture, goal, 1).request),
+        maximumSpeed,
+      );
   }
 
   /*
@@ -317,57 +321,63 @@ export namespace gestureHands {
       sides.map(
         (
           side: AutoMovieHumanSide,
+          k: number,
         ): IAutoMovieMotionHumanArmPlanned.IPlanned => ({
           side,
           rest: begin[side]!,
           back: rest[side]!,
           goal: (
             _posture: IAutoMovieMotionHumanPosture,
-            at: number,
-          ): IAutoMovieHumanLimbGoal => {
-            const before: IPrior = prior(at);
-            const request: IAutoMovieMotionHumanArmTarget.ISided =
-              before.requests.find(
-                (hand: IAutoMovieMotionHumanArmTarget.ISided): boolean =>
-                  hand.side === side,
-              )!;
-            return humanArmTargetGoal(body, side, request);
-          },
+            t: number,
+          ): IAutoMovieHumanLimbGoal =>
+            // One request per moving hand, in the hands' order.
+            humanArmTargetGoal(body, side, prior(t).requests[k]!),
           weight: envelope,
         }),
       ),
       (
-        at: number,
+        t: number,
         _channels?: readonly AutoMovieMotionHumanChannel[],
         projection?: IAutoMovieMotionHumanPosture.Projection,
       ): IAutoMovieMotionHumanPosture =>
-        prior(at, undefined, projection).posture,
+        prior(t, undefined, projection).posture,
       plan,
     );
   }
 
   /*
    * A posture with the planned arms written as joints at a second.
-   * Parameter posture: The posture before the arms.
-   * Parameter arms: Each arm's trajectory.
-   * Parameter seconds: The second.
-   * Returns: The posture.
+   * Parameter sides: The moving hands.
+   * Parameter arms: Each arm's trajectory, in the hands' order.
+   * Returns: For the posture before the arms and the second, the posture.
    */
-  export function written(
-    posture: IAutoMovieMotionHumanPosture,
+  export function prepareWritten(
     sides: readonly AutoMovieHumanSide[],
     arms: readonly IAutoMovieMotionHumanArmTrajectory.Played[],
-    seconds: number,
-  ): IAutoMovieMotionHumanPosture {
-    // Each planned arm, its hand's fingers as the plan plays them
-    // (`humanArmPlayedWritten`).
-    let out: IAutoMovieMotionHumanPosture = posture;
-    for (const [index, side] of sides.entries()) {
-      const arm: IAutoMovieMotionHumanArmTrajectory.IPlayed =
-        arms[index]!(seconds);
-      out = humanArmPlayedWritten(out, side, arm, arm.digits);
-    }
-    return out;
+  ): (
+    posture: IAutoMovieMotionHumanPosture,
+    t: number,
+  ) => IAutoMovieMotionHumanPosture {
+    // Each hand with its arm's trajectory.
+    const played: {
+      side: AutoMovieHumanSide;
+      arm: IAutoMovieMotionHumanArmTrajectory.Played;
+    }[] = sides.map(
+      (side: AutoMovieHumanSide, k: number) => ({ side, arm: arms[k]! }),
+    );
+    return (
+      posture: IAutoMovieMotionHumanPosture,
+      t: number,
+    ): IAutoMovieMotionHumanPosture => {
+      // Each planned arm, its hand's fingers as the plan plays them
+      // (`humanArmPlayedWritten`).
+      let out: IAutoMovieMotionHumanPosture = posture;
+      for (const { side, arm } of played) {
+        const at: IAutoMovieMotionHumanArmTrajectory.IPlayed = arm(t);
+        out = humanArmPlayedWritten(out, side, at, at.digits);
+      }
+      return out;
+    };
   }
 
   /*

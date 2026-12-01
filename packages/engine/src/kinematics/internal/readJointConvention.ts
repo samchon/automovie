@@ -1,15 +1,13 @@
-import type { AutoMovieHumanoidBone } from "@automovie/interface";
-
-import { AutoMovieEngineBoneIndex } from "../AutoMovieEngineBoneIndex";
 import type { IPreparedJointConvention } from "./IPreparedJointConvention";
 import type { IPreparedSkeletonRig } from "./IPreparedSkeletonRig";
 
 /*
- * A bone's own convention, or the rig's fallback.
+ * Prepare a rig for a bone's own convention, by the bone's index, or the rig's
+ * fallback.
  */
-export function readJointConvention(
+export function prepareReadJointConvention(
   rig: IPreparedSkeletonRig,
-  bone: AutoMovieHumanoidBone,
-): IPreparedJointConvention {
-  return rig.conventions[AutoMovieEngineBoneIndex[bone]] ?? rig.fallback;
+): (bone: number) => IPreparedJointConvention {
+  return (bone: number): IPreparedJointConvention =>
+    rig.conventions[bone] ?? rig.fallback;
 }

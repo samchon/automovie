@@ -24,24 +24,40 @@ import type { IHumanFramePrepared } from "../../posture/internal/IHumanFramePrep
  * (`gestureStroke.hand`): where each gesture's hand surface goes, turned which
  * way and in which shape, at a share of its stroke.
  * Parameter kind: The gesture.
+ * Parameter body: The body.
  * Parameter side: The hand.
- * Parameter u: The stroke's progress, 0 to 1.
  * Parameter cycles: The stroke's repetitions over its progress.
- * Parameter input: The stroke input: the body, its base posture, the extent and the
- * variation of a named place.
- * Returns: The hand's goal.
+ * Returns: For the stroke's progress, 0 to 1, and the stroke input (its base
+ * posture, the extent and the variation of a named place), the hand's goal.
  * For a gesture that moves no hand.
- */ export function gestureStrokeUpright(
+ */
+export function prepareGestureStrokeUpright(
   kind: IAutoMovieMotionHumanGestureStroke.Kind,
+  body: IAutoMovieMotionHumanBody,
   side: AutoMovieHumanSide,
-  u: number,
   cycles: number,
+): (
+  u: number,
   input: gestureStroke.IInput,
-): IAutoMovieMotionHumanGestureStroke.IHand {
-  const body: IAutoMovieMotionHumanBody = input.body;
+) => IAutoMovieMotionHumanGestureStroke.IHand {
   const m: IAutoMovieMotionHumanBody["measure"] = body.measure;
   const sign: number = side === "left" ? 1 : -1;
   const L: number = m.upperArm + m.forearm;
+  const oscillation: ReturnType<typeof gestureSignal.prepareOscillation> =
+    gestureSignal.prepareOscillation(cycles);
+  const curl: ReturnType<typeof gestureStroke.prepareCurl> =
+    gestureStroke.prepareCurl(kind, cycles);
+  const turn: number = 2 * Math.PI * cycles;
+  const pointing: ReturnType<typeof gestureTouch.preparePoint> | undefined =
+    kind === "point" ? gestureTouch.preparePoint(body, side) : undefined;
+  const touching: ReturnType<typeof gestureTouch.prepareTouch> | undefined =
+    kind === "touchFace" || kind === "pushGlasses" || kind === "scratchHead"
+      ? gestureTouch.prepareTouch(kind, body, side, cycles)
+      : undefined;
+  return (
+    u: number,
+    input: gestureStroke.IInput,
+  ): IAutoMovieMotionHumanGestureStroke.IHand => {
   const frame: IAutoMovieMotionHumanFrame = {
     origin: input.base.root,
     yaw: input.base.yaw,
@@ -92,7 +108,7 @@ import type { IHumanFramePrepared } from "../../posture/internal/IHumanFramePrep
   ): IAutoMovieQuaternion {
     return HumanHand.facing(side, frame.yaw, { fingers, palm });
   }
-  const wave: number = gestureSignal.oscillation(u, cycles);
+  const wave: number = oscillation(u);
   const e: number = input.extent;
   switch (kind) {
     case "wave": {
@@ -174,7 +190,7 @@ import type { IHumanFramePrepared } from "../../posture/internal/IHumanFramePrep
         elbow: { out: 0.9, up: 0, forward: 0.3 },
       };
     case "point":
-      return gestureTouch.point(input, side);
+      return pointing!(input);
     case "palmsUp":
     case "shrug":
       return {
@@ -201,7 +217,7 @@ import type { IHumanFramePrepared } from "../../posture/internal/IHumanFramePrep
         }),
         rotation: facing("forward", "up"),
         out: 0,
-        curl: gestureStroke.curl(kind, u, cycles, e),
+        curl: curl(u, e),
       };
     case "clap":
     case "rubHands":
@@ -211,7 +227,7 @@ import type { IHumanFramePrepared } from "../../posture/internal/IHumanFramePrep
       // fingers, and palms together stay as they meet.
       const apart: number =
         kind === "clap"
-          ? 0.09 * e * (0.5 + 0.5 * Math.cos(2 * Math.PI * cycles * u))
+          ? 0.09 * e * (0.5 + 0.5 * Math.cos(turn * u))
           : 0;
       const slide: number = kind === "rubHands" ? sign * 0.03 * e * wave : 0;
       return {
@@ -235,7 +251,7 @@ import type { IHumanFramePrepared } from "../../posture/internal/IHumanFramePrep
     case "touchFace":
     case "pushGlasses":
     case "scratchHead":
-      return gestureTouch.touch(kind, input, side, u, cycles);
+      return touching!(input, u);
     case "nod":
     case "shakeHead":
     case "bow":
@@ -244,6 +260,7 @@ import type { IHumanFramePrepared } from "../../posture/internal/IHumanFramePrep
     case "slump":
       throw new Error(`The gesture ${kind} moves no hand`);
   }
+  };
 }
 
 /*

@@ -769,34 +769,34 @@ function earliest(
 }
 
 function pinned(
-  at: number,
+  t: number,
   flight: IFlight,
   arms: readonly IArm[],
   defaults: readonly IAutoMovieMotionHumanDefault.IUse[],
 ): IAutoMovieMotionHumanIntercept.IIntercept {
-  if (at < flight.start || at > flight.end)
+  if (t < flight.start || t > flight.end)
     throw new AutoMovieMotionHumanRefusal({
       kind: "reach",
       axis: "at",
-      value: at,
+      value: t,
       feasible: {
         kind: "range",
         minimum: flight.start,
         maximum: flight.end,
         unit: "s",
       },
-      reason: `the prop is not on this flight at ${at.toFixed(3)} s`,
+      reason: `the prop is not on this flight at ${t.toFixed(3)} s`,
       fix: "pin the meeting to a second while the prop is in flight",
     });
   const candidates: ICandidate[] = arms.map(
     (hand: IArm): ICandidate => ({
       arm: hand,
-      time: at,
-      reading: hand.read(at),
+      time: t,
+      reading: hand.read(t),
     }),
   );
   const able: ICandidate[] = candidates.filter(
-    (candidate: ICandidate): boolean => meets(candidate.reading, at),
+    (candidate: ICandidate): boolean => meets(candidate.reading, t),
   );
   const chosen: ICandidate | undefined = able.reduce<ICandidate | undefined>(
     (best: ICandidate | undefined, next: ICandidate): ICandidate =>
@@ -814,12 +814,12 @@ function pinned(
     throw new AutoMovieMotionHumanRefusal({
       kind: "reach",
       axis: "at",
-      value: at,
+      value: t,
       feasible: span(flight, arms),
       reason:
         short > 0
-          ? `at ${at.toFixed(3)} s the prop passes ${short.toFixed(3)} m beyond the ${nearest.arm.side} hand's reach`
-          : `at ${at.toFixed(3)} s a reach to the prop needs ${nearest.reading.needed.toFixed(3)} s from the entry pose`,
+          ? `at ${t.toFixed(3)} s the prop passes ${short.toFixed(3)} m beyond the ${nearest.arm.side} hand's reach`
+          : `at ${t.toFixed(3)} s a reach to the prop needs ${nearest.reading.needed.toFixed(3)} s from the entry pose`,
       fix: "pin the meeting to a second the reach can make, or stand closer to the prop's path",
     });
   }

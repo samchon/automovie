@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieQuaternion,
   IAutoMovieSecondaryChain,
   IAutoMovieSecondaryChainCapsule,
   IAutoMovieVector3,
@@ -27,44 +28,52 @@ import { AutoMovieEngineVector3 } from "../../../math/AutoMovieEngineVector3";
  * Where no direction of the length sphere clears the collider, the least deep
  * point the construction reaches is returned.
  */
-export function projectSecondaryCollider(
+export function prepareProjectSecondaryCollider(
+  radius: number,
+): (
   collider: IAutoMovieSecondaryChain.ICollider,
   base: IAutoMovieVector3,
   length: number,
   tip: IAutoMovieVector3,
-  radius: number,
-): IAutoMovieVector3 {
-  if (collider.type === "sphere") {
-    const reach: number = collider.radius + radius;
-    const toward: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-      collider.centre,
-      base,
-    );
-    const gap: number = AutoMovieEngineVector3.length(toward);
-    // A base at the centre lies at one depth in every direction.
-    if (gap === 0) return tip;
-    return cap(
-      base,
-      length,
-      tip,
-      AutoMovieEngineVector3.scale(toward, 1 / gap),
-      (gap * gap + length * length - reach * reach) / (2 * length * gap),
-    );
-  }
-  if (collider.type === "plane")
-    return cap(
-      base,
-      length,
-      tip,
-      AutoMovieEngineVector3.scale(collider.normal, -1),
-      (AutoMovieEngineVector3.dot(
-        AutoMovieEngineVector3.subtract(base, collider.point),
-        collider.normal,
-      ) -
-        radius) /
+) => IAutoMovieVector3 {
+  return (
+    collider: IAutoMovieSecondaryChain.ICollider,
+    base: IAutoMovieVector3,
+    length: number,
+    tip: IAutoMovieVector3,
+  ): IAutoMovieVector3 => {
+    if (collider.type === "sphere") {
+      const reach: number = collider.radius + radius;
+      const toward: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+        collider.centre,
+        base,
+      );
+      const gap: number = AutoMovieEngineVector3.length(toward);
+      // A base at the centre lies at one depth in every direction.
+      if (gap === 0) return tip;
+      return cap(
+        base,
         length,
-    );
-  return capsule(collider, base, length, tip, radius);
+        tip,
+        AutoMovieEngineVector3.scale(toward, 1 / gap),
+        (gap * gap + length * length - reach * reach) / (2 * length * gap),
+      );
+    }
+    if (collider.type === "plane")
+      return cap(
+        base,
+        length,
+        tip,
+        AutoMovieEngineVector3.scale(collider.normal, -1),
+        (AutoMovieEngineVector3.dot(
+          AutoMovieEngineVector3.subtract(base, collider.point),
+          collider.normal,
+        ) -
+          radius) /
+          length,
+      );
+    return capsule(collider, base, length, tip, radius);
+  };
 }
 
 /*
@@ -113,19 +122,15 @@ function capsule(
   radius: number,
 ): IAutoMovieVector3 {
   const reach: number = collider.radius + radius;
-  function depth(point: IAutoMovieVector3): number {
-    return (
-      AutoMovieEngineVector3.distance(
-        point,
-        nearest(collider.from, collider.to, point),
-      ) - reach
-    );
-  }
+  const nearest: (point: IAutoMovieVector3) => IAutoMovieVector3 =
+    prepareNearest(collider.from, collider.to);
+  const depth = (point: IAutoMovieVector3): number =>
+    AutoMovieEngineVector3.distance(point, nearest(point)) - reach;
   const inside: number = depth(tip);
   if (inside >= 0) return tip;
   const outward: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
     base,
-    nearest(collider.from, collider.to, base),
+    nearest(base),
   );
   const away: IAutoMovieVector3 =
     AutoMovieEngineVector3.length(outward) === 0
@@ -152,19 +157,17 @@ function capsule(
   );
   // An exactly opposite start turns about any axis normal to it.
   const axis: IAutoMovieVector3 = sine === 0 ? perpendicular(away) : turn;
-  function point(share: number): IAutoMovieVector3 {
-    return AutoMovieEngineVector3.addScaled(
+  const about: (angleDeg: number) => IAutoMovieQuaternion =
+    AutoMovieEngineQuaternion.prepareAxisAngle(axis);
+  const point = (ratio: number): IAutoMovieVector3 =>
+    AutoMovieEngineVector3.addScaled(
       base,
       AutoMovieEngineQuaternion.rotateVector(
-        AutoMovieEngineQuaternion.fromAxisAngle(
-          axis,
-          (share * angle * 180) / Math.PI,
-        ),
+        about((ratio * angle * 180) / Math.PI),
         start,
       ),
       length,
     );
-  }
   // Halving keeps the clear end; a false-position root search returns its last
   // evaluation, which may lie on the penetrating side.
   let low: number = 0;
@@ -178,26 +181,27 @@ function capsule(
 }
 
 /*
- * The point of a segment nearest a point.
+ * A reader of the point of a segment nearest a point.
  */
-function nearest(
+function prepareNearest(
   from: IAutoMovieVector3,
   to: IAutoMovieVector3,
-  point: IAutoMovieVector3,
-): IAutoMovieVector3 {
+): (point: IAutoMovieVector3) => IAutoMovieVector3 {
   const axis: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(to, from);
   const span: number = AutoMovieEngineVector3.dot(axis, axis);
-  if (span === 0) return from;
-  const share: number =
-    AutoMovieEngineVector3.dot(
-      AutoMovieEngineVector3.subtract(point, from),
+  if (span === 0) return (): IAutoMovieVector3 => from;
+  return (point: IAutoMovieVector3): IAutoMovieVector3 => {
+    const ratio: number =
+      AutoMovieEngineVector3.dot(
+        AutoMovieEngineVector3.subtract(point, from),
+        axis,
+      ) / span;
+    return AutoMovieEngineVector3.addScaled(
+      from,
       axis,
-    ) / span;
-  return AutoMovieEngineVector3.addScaled(
-    from,
-    axis,
-    Math.min(1, Math.max(0, share)),
-  );
+      Math.min(1, Math.max(0, ratio)),
+    );
+  };
 }
 
 /*

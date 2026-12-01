@@ -3,10 +3,13 @@ import type { IHumanGazeTiming } from "./IHumanGazeTiming";
 
 /*
  * Seconds of a head or trunk turn of an amplitude (provisional).
- * Parameter amplitude: Degrees.
  * Parameter timing: The turn law; `TIMING` when absent.
- * Returns: Seconds.
+ * Returns: The reader of the seconds of an amplitude, degrees.
  */
-export function humanGazeTurn(amplitude: number, timing: IHumanGazeTiming = HUMAN_GAZE_TIMING): number {
-  return timing.turnBase + timing.turnRate * Math.abs(amplitude);
+export function prepareHumanGazeTurn(
+  timing: IHumanGazeTiming = HUMAN_GAZE_TIMING,
+): (amplitude: number) => number {
+  const { turnBase, turnRate }: IHumanGazeTiming = timing;
+  return (amplitude: number): number =>
+    turnBase + turnRate * Math.abs(amplitude);
 }

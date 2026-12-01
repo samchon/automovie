@@ -123,10 +123,10 @@ export namespace AutoMovieEngineMotionSail {
     crossing: number;
 
     /** The film second it ends. */
-    to: number;
+    end: number;
 
     /** The steady figures at a film second, with the heading turned through. */
-    at: (seconds: number) => ITurnState;
+    at: (t: number) => ITurnState;
   }
 
   /** A manoeuvre at one second. */

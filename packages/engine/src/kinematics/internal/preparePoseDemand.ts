@@ -13,11 +13,7 @@ export function preparePoseDemand(
   requested?: readonly AutoMovieHumanoidBone[],
 ): IPreparedPoseDemand {
   const count: number = rig.tables.count;
-  const rows: readonly number[] = preparePoseBoneDemand(
-    rig.rows,
-    count,
-    requested,
-  );
+  const rows: readonly number[] = preparePoseBoneDemand(rig, requested);
   if (requested === undefined || rows.length === count)
     return { rows, closure: undefined };
   const needed: boolean[] = new Array<boolean>(count).fill(false);

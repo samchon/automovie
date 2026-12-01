@@ -1,6 +1,6 @@
 import type { AutoMovieHumanSide, IAutoMovieMotionHumanBody } from "@automovie/interface";
 
-import { humanGripCandidatesOblique } from "./humanGripCandidatesOblique";
+import { humanGraspHandOblique } from "./humanGraspHandOblique";
 import { HUMAN_GRIP_CANDIDATES_STEP } from "./HUMAN_GRIP_CANDIDATES_STEP";
 
 /*
@@ -12,7 +12,7 @@ export function humanGripCandidatesTilts(
   body: IAutoMovieMotionHumanBody,
   side: AutoMovieHumanSide,
 ): number[] {
-  const diagonal: number = humanGripCandidatesOblique(body, side);
+  const diagonal: number = humanGraspHandOblique(body, side);
   const steps: number = Math.max(1, Math.ceil(Math.abs(diagonal) / HUMAN_GRIP_CANDIDATES_STEP));
   return Array.from(
     { length: steps + 1 },

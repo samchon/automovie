@@ -1,6 +1,5 @@
 import type { IAutoMovieMotionHumanBody } from "@automovie/interface";
 
-import type { BendLowerStrategy } from "./BendLowerStrategy";
 import { bendLowerHipShare } from "./bendLowerHipShare";
 
 /*
@@ -8,7 +7,8 @@ import { bendLowerHipShare } from "./bendLowerHipShare";
  */
 export function bendLowerHipDrop(
   body: IAutoMovieMotionHumanBody,
-  strategy: BendLowerStrategy,
+  knee: number,
+  heel: number,
 ): number {
-  return (1 - bendLowerHipShare(body, strategy)) * body.measure.hipHeight;
+  return (1 - bendLowerHipShare(body, knee, heel)) * body.measure.hipHeight;
 }

@@ -42,9 +42,10 @@ export function prepareStaggerRocking(
   const entry: IAutoMovieMotionHumanPosture = entered.posture;
   const entryFeet: ReturnType<typeof StrikingTarget.feet> =
     StrikingTarget.feet(entered);
-  const schedule: staggerRecover.ISchedule = staggerRecover.prepareSchedule(
-    recovery.steps,
-  );
+  const schedule: Record<AutoMovieHumanSide, staggerRecover.IFoot> = {
+    left: staggerRecover.prepareFoot(recovery.steps, "left"),
+    right: staggerRecover.prepareFoot(recovery.steps, "right"),
+  };
   const poles: Record<
     AutoMovieHumanSide,
     ReturnType<typeof staggerKnots.prepareKneePole>
@@ -88,7 +89,7 @@ export function prepareStaggerRocking(
       // Keep the exact foot rocker and its matching toe articulation.
       // Only the knee pole can blend from the entry without moving the
       // lowest socket. The fitting branch then follows each landing key.
-      const place: number | undefined = schedule.started(side, t);
+      const place: number | undefined = schedule[side].started(t);
       const step: staggerRecover.IStep | undefined =
         place === undefined ? undefined : recovery.steps[place];
       const bearing: boolean = scheduled[side].swing === undefined;

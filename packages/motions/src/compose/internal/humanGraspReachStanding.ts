@@ -22,36 +22,48 @@ import { AutoMovieEngineBoneIndex } from "@automovie/engine";
  * a handover's receiver) reads it, so the prediction starts from the same
  * root the partner's own stand law will hold.
  * Parameter body: The person's body.
- * Parameter bones: The person's displayed world bones.
- * Returns: The posture.
+ * Returns: The reader of the posture from the person's displayed world bones.
  */
-export function humanGraspReachStanding(
+export function prepareHumanGraspReachStanding(
   body: IAutoMovieMotionHumanBody,
+): (
   bones: readonly (
     | Pick<IAutoMovieResolvedBone, StandingBonesEntry>
     | undefined
   )[],
-): IAutoMovieMotionHumanPosture {
-  const yaw: number = humanFrameHeading(
-    bones[AutoMovieEngineBoneIndex.hips]!.worldRotation,
-  );
-  const l: IAutoMovieVector3 =
-    bones[AutoMovieEngineBoneIndex.leftFoot]!.worldPosition;
-  const r: IAutoMovieVector3 =
-    bones[AutoMovieEngineBoneIndex.rightFoot]!.worldPosition;
+) => IAutoMovieMotionHumanPosture {
   const restL: IAutoMovieVector3 =
     body.rest[AutoMovieEngineBoneIndex.leftFoot]!;
   const restR: IAutoMovieVector3 =
     body.rest[AutoMovieEngineBoneIndex.rightFoot]!;
-  const centre: IAutoMovieVector3 = humanFramePoint(
-    { origin: { x: 0, y: 0, z: 0 }, yaw },
-    { x: (restL.x + restR.x) / 2, y: 0, z: (restL.z + restR.z) / 2 },
-  );
-  return standPosture(
-    body,
-    { x: (l.x + r.x) / 2 - centre.x, y: 0, z: (l.z + r.z) / 2 - centre.z },
-    yaw,
-  );
+  const middle: IAutoMovieVector3 = {
+    x: (restL.x + restR.x) / 2,
+    y: 0,
+    z: (restL.z + restR.z) / 2,
+  };
+  return (
+    bones: readonly (
+      | Pick<IAutoMovieResolvedBone, StandingBonesEntry>
+      | undefined
+    )[],
+  ): IAutoMovieMotionHumanPosture => {
+    const yaw: number = humanFrameHeading(
+      bones[AutoMovieEngineBoneIndex.hips]!.worldRotation,
+    );
+    const l: IAutoMovieVector3 =
+      bones[AutoMovieEngineBoneIndex.leftFoot]!.worldPosition;
+    const r: IAutoMovieVector3 =
+      bones[AutoMovieEngineBoneIndex.rightFoot]!.worldPosition;
+    const centre: IAutoMovieVector3 = humanFramePoint(
+      { origin: { x: 0, y: 0, z: 0 }, yaw },
+      middle,
+    );
+    return standPosture(
+      body,
+      { x: (l.x + r.x) / 2 - centre.x, y: 0, z: (l.z + r.z) / 2 - centre.z },
+      yaw,
+    );
+  };
 }
 
 /*

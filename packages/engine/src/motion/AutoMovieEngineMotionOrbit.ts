@@ -324,7 +324,6 @@ export namespace AutoMovieEngineMotionOrbit {
       axes,
     );
     const turning: number = mu * Math.sqrt(mu * p);
-    const still: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
     function at(t: number): IAutoMovieMotionFrameSample {
       const state: orbitConic.IState = stateAt(
         trueAnomaly(mean0 + motion * (Math.max(t, epoch) - epoch)),
@@ -344,9 +343,9 @@ export namespace AutoMovieEngineMotionOrbit {
       if (t < epoch)
         return {
           transform: { position: state.position, rotation },
-          velocity: still,
-          angularVelocity: still,
-          acceleration: still,
+          velocity: { x: 0, y: 0, z: 0 },
+          angularVelocity: { x: 0, y: 0, z: 0 },
+          acceleration: { x: 0, y: 0, z: 0 },
         };
       // The velocity turns about the orbit's normal at |v × a| / |v|², and
       // v × a = mu h / r³ with |h| = sqrt(mu p).

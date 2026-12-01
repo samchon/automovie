@@ -83,13 +83,13 @@ export function HumanSwordFollow(
     duration: contact,
   };
   return {
-    at: (seconds: number): IAutoMovieVector3 =>
-      seconds <= 0
+    at: (t: number): IAutoMovieVector3 =>
+      t <= 0
         ? { x: 0, y: 0, z: 0 }
         : AutoMovieEngineMotionTrajectory.superposeMinimumJerkPosition(
             { x: 0, y: 0, z: 0 },
             [unit],
-            seconds,
+            t,
           ),
   };
 }
@@ -106,6 +106,6 @@ export namespace HumanSwordFollow {
      * The displacement to add to the hand at a second since the action's start,
      * world metres.
      */
-    at: (seconds: number) => IAutoMovieVector3;
+    at: (t: number) => IAutoMovieVector3;
   }
 }

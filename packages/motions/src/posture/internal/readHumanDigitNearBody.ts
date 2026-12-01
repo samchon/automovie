@@ -12,7 +12,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanShapeFramingSphere } from "./humanShapeFramingSphere";
+import { prepareHumanShapeFramingSphere } from "./humanShapeFramingSphere";
 import { HUMAN_HAND_OWN_BONES } from "./HUMAN_HAND_OWN_BONES";
 import type { IHumanBall } from "./IHumanBall";
 
@@ -20,47 +20,55 @@ import type { IHumanBall } from "./IHumanBall";
  * The body's colliders near a hand, in the world: every shape but its own
  * hand's and forearm's whose bounding sphere lies within a hand's length of the
  * hand.
+ * Parameter body: The body.
+ * Parameter side: The hand.
+ * Parameter segments: The body's segments, in the order each placement of them
+ * has.
+ * Returns: The reader of the colliders from the posed bones and the placement.
  */
-export function readHumanDigitNearBody(
+export function prepareReadHumanDigitNearBody(
   body: IAutoMovieMotionHumanBody,
+  side: AutoMovieHumanSide,
+  segments: readonly Pick<
+    IAutoMovieMotionHumanColliders.IPlaced,
+    "bone" | "shapes"
+  >[],
+): (
   bones: IAutoMovieResolvedBones,
   placed: readonly IAutoMovieMotionHumanColliders.IPlaced[],
-  side: AutoMovieHumanSide,
-): IAutoMovieCurlChainUntilContact.ICollider[] {
-  const hand: IAutoMovieVector3 = bones[AutoMovieEngineBoneIndex[`${side}Hand`]]!.worldPosition;
-  return placed
-    .filter(
-      (p: IAutoMovieMotionHumanColliders.IPlaced): boolean =>
-        !p.bone.startsWith(side) ||
-        !(
-          HUMAN_HAND_OWN_BONES.test(p.bone.slice(side.length)) ||
-          p.bone === `${side}LowerArm`
-        ),
+) => IAutoMovieCurlChainUntilContact.ICollider[] {
+  const wrist: number = AutoMovieEngineBoneIndex[`${side}Hand`];
+  const measure: number = body.measure.hand;
+  const others = segments.map(({ bone, shapes }) =>
+    !bone.startsWith(side) ||
+    !(
+      HUMAN_HAND_OWN_BONES.test(bone.slice(side.length)) ||
+      bone === `${side}LowerArm`
     )
-    .flatMap(
-      (
-        p: IAutoMovieMotionHumanColliders.IPlaced,
-      ): IAutoMovieCurlChainUntilContact.ICollider[] =>
-        p.shapes
-          .filter((shape: IAutoMoviePhysicalShape): boolean => {
-            const ball: IHumanBall = humanShapeFramingSphere(
-              p.pose,
-              shape,
-            );
-            return (
-              AutoMovieEngineVector3.length(
-                AutoMovieEngineVector3.subtract(ball.centre, hand),
-              ) <
-              ball.radius + body.measure.hand
-            );
-          })
-          .map(
-            (
-              shape: IAutoMoviePhysicalShape,
-            ): IAutoMovieCurlChainUntilContact.ICollider => ({
-              shape,
-              frame: p.pose,
-            }),
-          ),
+      ? shapes.map((shape: IAutoMoviePhysicalShape) => ({
+          shape,
+          sphere: prepareHumanShapeFramingSphere(shape),
+        }))
+      : [],
+  );
+  return (
+    bones: IAutoMovieResolvedBones,
+    placed: readonly IAutoMovieMotionHumanColliders.IPlaced[],
+  ): IAutoMovieCurlChainUntilContact.ICollider[] => {
+    const hand: IAutoMovieVector3 = bones[wrist]!.worldPosition;
+    return placed.flatMap(
+      ({ pose }, s): IAutoMovieCurlChainUntilContact.ICollider[] =>
+        others[s]!.flatMap(
+          ({ shape, sphere }): IAutoMovieCurlChainUntilContact.ICollider[] => {
+            const ball: IHumanBall = sphere(pose);
+            return AutoMovieEngineVector3.length(
+              AutoMovieEngineVector3.subtract(ball.centre, hand),
+            ) <
+              ball.radius + measure
+              ? [{ shape, frame: pose }]
+              : [];
+          },
+        ),
     );
+  };
 }

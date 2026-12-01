@@ -7,49 +7,42 @@ import { physicalShapeBoundsImplementation } from "../../physics/internal/physic
 import type { AutoMovieEngineKinematics } from "../AutoMovieEngineKinematics";
 
 /*
- * Operation-owned exact neutral segment bounds for sequential body derivation.
- * Ordinary reads are fresh; an optional prepared handle shares the bounds its
- * profile's segments were measured with once at preparation. Geometry stays
- * unchanged until release.
+ * Exact neutral bounds of a profile's segments, for sequential body derivation.
+ * The geometry stays unchanged after its preparation.
  */
 export namespace AutoMovieHumanoidNeutralBounds {
   /*
-   * Start a bounds epoch, measuring each segment of the profile once.
+   * Measure each segment of a profile once, by the segment's index.
    */
   export function prepare(
     profile: IAutoMoviePhysicalProfile,
-  ): AutoMovieEngineKinematics.IPreparedHumanoidNeutralBounds {
-    return { profile, bounds: profile.segments.map(calculate) };
+  ): readonly AutoMovieEngineKinematics.IHumanoidNeutralBounds[] {
+    return profile.segments.map(measure);
   }
 
   /*
-   * Read fresh independent vectors, optionally sharing a live epoch.
+   * Measure one segment: every original collider contributes in original
+   * shape/component order.
    */
-  export function read(
-    profile: IAutoMoviePhysicalProfile,
+  export function measure(
     segment: IAutoMoviePhysicalSegment,
-    handle?: AutoMovieEngineKinematics.IPreparedHumanoidNeutralBounds,
   ): AutoMovieEngineKinematics.IHumanoidNeutralBounds {
-    if (handle === undefined) return calculate(segment);
-    const bounds: AutoMovieEngineKinematics.IHumanoidNeutralBounds | undefined =
-      handle.profile === profile
-        ? handle.bounds[profile.segments.indexOf(segment)]
-        : undefined;
-    if (bounds === undefined)
-      throw new Error(
-        "Neutral bounds need their live unchanged profile and segment",
-      );
-    return { min: { ...bounds.min }, max: { ...bounds.max } };
-  }
-
-  /*
-   * End the epoch and invalidate every later read; repeated release is
-   * harmless.
-   */
-  export function release(
-    handle: AutoMovieEngineKinematics.IPreparedHumanoidNeutralBounds,
-  ): void {
-    handle.bounds.length = 0;
+    const bounds: AutoMovieEngineKinematics.IHumanoidNeutralBounds = {
+      min: { x: Infinity, y: Infinity, z: Infinity },
+      max: { x: -Infinity, y: -Infinity, z: -Infinity },
+    };
+    for (const shape of segment.shapes) {
+      const next: AutoMovieEngineKinematics.IHumanoidNeutralBounds =
+        physicalShapeBoundsImplementation.physicalShapeBounds(
+          segment.neutral,
+          shape,
+        );
+      for (const axis of AXES) {
+        bounds.min[axis] = Math.min(bounds.min[axis], next.min[axis]);
+        bounds.max[axis] = Math.max(bounds.max[axis], next.max[axis]);
+      }
+    }
+    return bounds;
   }
 }
 
@@ -57,27 +50,3 @@ export namespace AutoMovieHumanoidNeutralBounds {
  * Preserve the original component update order without a per-shape axis array.
  */
 const AXES: readonly ("x" | "y" | "z")[] = ["x", "y", "z"];
-
-/*
- * Every original collider contributes in original shape/component order.
- */
-function calculate(
-  segment: IAutoMoviePhysicalSegment,
-): AutoMovieEngineKinematics.IHumanoidNeutralBounds {
-  const bounds: AutoMovieEngineKinematics.IHumanoidNeutralBounds = {
-    min: { x: Infinity, y: Infinity, z: Infinity },
-    max: { x: -Infinity, y: -Infinity, z: -Infinity },
-  };
-  for (const shape of segment.shapes) {
-    const next: AutoMovieEngineKinematics.IHumanoidNeutralBounds =
-      physicalShapeBoundsImplementation.physicalShapeBounds(
-        segment.neutral,
-        shape,
-      );
-    for (const axis of AXES) {
-      bounds.min[axis] = Math.min(bounds.min[axis], next.min[axis]);
-      bounds.max[axis] = Math.max(bounds.max[axis], next.max[axis]);
-    }
-  }
-  return bounds;
-}

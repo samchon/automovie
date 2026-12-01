@@ -66,10 +66,10 @@ export namespace AutoMovieEngineMotionJet {
     stride: number;
 
     /** The bell's closing at a film second, 0 open to 1 fully contracted. */
-    closing: (seconds: number) => number;
+    closing: (t: number) => number;
 
     /** The cycle's count at a film second, turns. */
-    turns: (seconds: number) => number;
+    turns: (t: number) => number;
   }
 
   /** Why a swim is refused. */
@@ -80,7 +80,7 @@ export namespace AutoMovieEngineMotionJet {
    *
    * It claims the body's frame, +Z ahead, and instants `contract<k>`,
    * `refill<k>` and `coast<k>`. The coast is the drag coast of
-   * `AutoMovieEngineMotionBallistic.dragCoast`.
+   * `AutoMovieEngineMotionBallistic.prepareDragCoast`.
    *
    * Follows Alben, Miller and Peng 2013, "Efficient kinematics for
    * jet-propelled swimming", J. Fluid Mech. 733:100.

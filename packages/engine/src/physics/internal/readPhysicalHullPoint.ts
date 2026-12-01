@@ -4,34 +4,34 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieEnginePhysicalHullFaces } from "../AutoMovieEnginePhysicalHullFaces";
-import { readPhysicalHullFacesPoint } from "./readPhysicalHullFacesPoint";
+import { prepareReadPhysicalHullFacesPoint } from "./readPhysicalHullFacesPoint";
 
 /*
  * The scalar signature: the signed distance alone.
  */
-export function readPhysicalHullPoint(
+export function prepareReadPhysicalHullPoint(
   points: readonly IAutoMovieVector3[],
-  p: IAutoMovieVector3,
   details: false,
-): number;
+): (p: IAutoMovieVector3) => number;
 
 /*
  * Shared proximity computation, including the original full and scalar results.
  */
-export function readPhysicalHullPoint(
+export function prepareReadPhysicalHullPoint(
   points: readonly IAutoMovieVector3[],
-  p: IAutoMovieVector3,
   details: boolean,
-): IAutoMoviePhysicalHullNearest.IResult | number;
+): (p: IAutoMovieVector3) => IAutoMoviePhysicalHullNearest.IResult | number;
 
 /*
  * Compute the original nearest hull point or signed distance of a point set,
- * searching its hull afresh.
+ * its hull built once.
  */
-export function readPhysicalHullPoint(
+export function prepareReadPhysicalHullPoint(
   points: readonly IAutoMovieVector3[],
-  p: IAutoMovieVector3,
   details: boolean,
-): IAutoMoviePhysicalHullNearest.IResult | number {
-  return readPhysicalHullFacesPoint(AutoMovieEnginePhysicalHullFaces.build(points), p, details);
+): (p: IAutoMovieVector3) => IAutoMoviePhysicalHullNearest.IResult | number {
+  return prepareReadPhysicalHullFacesPoint(
+    AutoMovieEnginePhysicalHullFaces.build(points),
+    details,
+  );
 }

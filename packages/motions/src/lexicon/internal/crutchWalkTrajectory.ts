@@ -123,26 +123,21 @@ export namespace crutchWalkTrajectory {
     if (params.stations.length === 0)
       return refuse("stations", 0, "a crutch walk needs at least one station");
     const ready: number = params.stations[0]!.seconds / 4;
-    let t: number = ready;
-    return {
-      ready,
-      stations: params.stations.map(
-        (
-          station: IAutoMovieMotionHumanAidWalk.IStation,
-          i: number,
-        ): IStationClock => {
-          if (station.seconds <= 0)
-            return refuse("stations", i, "the station time must be positive");
-          const at: IStationClock = {
-            lift: t,
-            plant: t + ADVANCE * station.seconds,
-            land: t + station.seconds,
-          };
-          t += station.seconds;
-          return at;
-        },
-      ),
-    };
+    const stations: IStationClock[] = [];
+    let start: number = ready;
+    for (let i: number = 0; i < params.stations.length; ++i) {
+      const station: IAutoMovieMotionHumanAidWalk.IStation =
+        params.stations[i]!;
+      if (station.seconds <= 0)
+        return refuse("stations", i, "the station time must be positive");
+      stations.push({
+        lift: start,
+        plant: start + ADVANCE * station.seconds,
+        land: start + station.seconds,
+      });
+      start += station.seconds;
+    }
+    return { ready, stations };
   }
 
   /*
@@ -261,22 +256,16 @@ export namespace crutchWalkTrajectory {
     localTip?: IAutoMovieVector3,
   ): IAdvance[] {
     const centre: IAutoMovieVector3 = pivot(start, params, localTip);
-    let old: IAutoMovieRigidTransform = start;
-    return params.stations.map(
-      (station: IAutoMovieMotionHumanAidWalk.IStation, i: number): IAdvance => {
-        const next: IAutoMovieRigidTransform = stationed(
-          start,
-          centre,
-          station,
-        );
-        const move: IAdvance = {
-          from: timing.stations[i]!.lift,
-          to: timing.stations[i]!.plant,
-          floor: [old, next],
-        };
-        old = next;
-        return move;
-      },
+    const floors: readonly IAutoMovieRigidTransform[] = params.stations.map(
+      (station: IAutoMovieMotionHumanAidWalk.IStation): IAutoMovieRigidTransform =>
+        stationed(start, centre, station),
+    );
+    return floors.map(
+      (next: IAutoMovieRigidTransform, i: number): IAdvance => ({
+        from: timing.stations[i]!.lift,
+        to: timing.stations[i]!.plant,
+        floor: [i === 0 ? start : floors[i - 1]!, next],
+      }),
     );
   }
 
@@ -286,35 +275,36 @@ export namespace crutchWalkTrajectory {
    * middle.
    * Parameter moves: The crutch's advances.
    * Parameter start: Its staged frame.
-   * Parameter seconds: Seconds since the walk's start.
-   * Returns: The frame, world metres.
+   * Returns: The reader of the frame, world metres, from the seconds since the
+   * walk's start.
    */
-  export function frameAt(
+  export function prepareFrameAt(
     moves: readonly IAdvance[],
     start: IAutoMovieRigidTransform,
-    seconds: number,
-  ): IAutoMovieRigidTransform {
-    let stable: IAutoMovieRigidTransform = start;
-    for (const move of moves) {
-      if (seconds <= move.from) return stable;
-      if (seconds < move.to) {
-        const share: number = (seconds - move.from) / (move.to - move.from);
-        return advancing(
-          move,
-          share,
-          AutoMovieEngineMotionSampling.minimumJerkShare(share),
-        );
+  ): (t: number) => IAutoMovieRigidTransform {
+    return (t: number): IAutoMovieRigidTransform => {
+      let stable: IAutoMovieRigidTransform = start;
+      for (const move of moves) {
+        if (t <= move.from) return stable;
+        if (t < move.to) {
+          const ratio: number = (t - move.from) / (move.to - move.from);
+          return advancing(
+            move,
+            ratio,
+            AutoMovieEngineMotionSampling.minimumJerkShare(ratio),
+          );
+        }
+        stable = move.floor[1];
       }
-      stable = move.floor[1];
-    }
-    return stable;
+      return stable;
+    };
   }
 
   /* Prepare the grip chords so a hand samples only the active crutch frame. */
   export function prepareGripOffset(
     moves: readonly IAdvance[],
     grip: IAutoMovieVector3,
-  ): (seconds: number) => IAutoMovieVector3 {
+  ): (t: number) => IAutoMovieVector3 {
     const chords: Array<readonly [IAutoMovieVector3, IAutoMovieVector3]> =
       moves.map(
         (move: IAdvance): readonly [IAutoMovieVector3, IAutoMovieVector3] => [
@@ -322,17 +312,17 @@ export namespace crutchWalkTrajectory {
           placePoint(move.floor[1], grip),
         ],
       );
-    return (seconds: number): IAutoMovieVector3 => {
+    return (t: number): IAutoMovieVector3 => {
       const index: number = moves.findIndex(
-        (move: IAdvance): boolean => seconds > move.from && seconds < move.to,
+        (move: IAdvance): boolean => t > move.from && t < move.to,
       );
       if (index < 0) return STILL;
       const move: IAdvance = moves[index]!;
-      const share: number = (seconds - move.from) / (move.to - move.from);
+      const ratio: number = (t - move.from) / (move.to - move.from);
       const blend: number =
-        AutoMovieEngineMotionSampling.minimumJerkShare(share);
+        AutoMovieEngineMotionSampling.minimumJerkShare(ratio);
       return AutoMovieEngineVector3.subtract(
-        placePoint(advancing(move, share, blend), grip),
+        placePoint(advancing(move, ratio, blend), grip),
         AutoMovieEngineVector3.lerp(...chords[index]!, blend),
       );
     };
@@ -342,7 +332,7 @@ export namespace crutchWalkTrajectory {
 /* The shared frame between the two planted poses of one advance. */
 function advancing(
   move: crutchWalkTrajectory.IAdvance,
-  share: number,
+  ratio: number,
   blend: number,
 ): IAutoMovieRigidTransform {
   const position: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(
@@ -357,7 +347,7 @@ function advancing(
         position.y +
         crutchWalkTrajectory.LIFT *
           AutoMovieEngineMotionSampling.minimumJerkShare(
-            2 * Math.min(share, 1 - share),
+            2 * Math.min(ratio, 1 - ratio),
           ),
     },
     rotation: AutoMovieEngineQuaternion.slerp(

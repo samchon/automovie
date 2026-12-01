@@ -1,11 +1,10 @@
 import type {
   AutoMovieHumanLimb,
-  IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanPosture,
   IAutoMovieSwivelSeed,
 } from "@automovie/interface";
 
-import { readHumanLimbSeed } from "../../posture/internal/readHumanLimbSeed";
+import { prepareReadHumanLimbSeed } from "../../posture/internal/readHumanLimbSeed";
 import type { ITrajectoryHumanLegsProps } from "./ITrajectoryHumanLegsProps";
 import type { TrajectoryHumanLegsSeeded } from "./TrajectoryHumanLegsSeeded";
 import type { TrajectoryLimbSwivelsReader } from "./TrajectoryLimbSwivelsReader";
@@ -29,50 +28,53 @@ import { trajectoryLimbSwivelsSwivels } from "./trajectoryLimbSwivelsSwivels";
 export function trajectoryHumanLegs(
   props: ITrajectoryHumanLegsProps,
 ): TrajectoryHumanLegsSeeded {
-  const entered: Partial<Record<AutoMovieHumanLimb, IAutoMovieSwivelSeed>> = {};
-  for (const limb of LEGS) {
-    const seed: IAutoMovieSwivelSeed | null = readHumanLimbSeed(
-      props.body,
-      props.entry,
-      limb,
-    );
-    if (seed !== null) entered[limb] = seed;
-  }
+  const left: IAutoMovieSwivelSeed | null = prepareReadHumanLimbSeed(
+    props.body,
+    "leftLeg",
+  )(props.entry);
+  const right: IAutoMovieSwivelSeed | null = prepareReadHumanLimbSeed(
+    props.body,
+    "rightLeg",
+  )(props.entry);
   const swivels: TrajectoryLimbSwivelsReader = trajectoryLimbSwivelsSwivels({
     body: props.body,
     // The legs' goals alone, with the root and the trunk that carry them: a
     // knot fits no arm, and reads no bone an arm goal places.
-    posture: (seconds: number): IAutoMovieMotionHumanPosture => {
-      const posture: IAutoMovieMotionHumanPosture = props.posture(seconds);
+    posture: (t: number): IAutoMovieMotionHumanPosture => {
+      const posture: IAutoMovieMotionHumanPosture = props.posture(t);
       return { ...posture, limbs: legsOf(posture) };
     },
     limbs: LEGS,
     span: props.span,
     ...(props.instants === undefined ? {} : { instants: props.instants }),
-    entry: entered,
+    entry: {
+      ...(left === null ? {} : { leftLeg: left }),
+      ...(right === null ? {} : { rightLeg: right }),
+    },
   });
 
   return (
     posture: IAutoMovieMotionHumanPosture,
-    seconds: number,
+    t: number,
   ): IAutoMovieMotionHumanPosture => {
-    if (
-      LEGS.every(
-        (limb: AutoMovieHumanLimb): boolean =>
-          posture.limbs[limb] === undefined,
-      )
-    )
-      return posture;
-    const seeds: Readonly<Partial<Record<AutoMovieHumanLimb, IAutoMovieSwivelSeed>>> =
-      swivels(seconds);
-    const limbs: IAutoMovieMotionHumanPosture["limbs"] = { ...posture.limbs };
-    for (const limb of LEGS) {
-      const goal: IAutoMovieHumanLimbGoal | undefined = posture.limbs[limb];
-      const seed: IAutoMovieSwivelSeed | undefined = seeds[limb];
-      if (goal !== undefined && seed !== undefined)
-        limbs[limb] = { ...goal, seed };
-    }
-    return { ...posture, limbs };
+    const { leftLeg, rightLeg }: IAutoMovieMotionHumanPosture["limbs"] =
+      posture.limbs;
+    if (leftLeg === undefined && rightLeg === undefined) return posture;
+    const seeds: Readonly<
+      Partial<Record<AutoMovieHumanLimb, IAutoMovieSwivelSeed>>
+    > = swivels(t);
+    return {
+      ...posture,
+      limbs: {
+        ...posture.limbs,
+        ...(leftLeg === undefined || seeds.leftLeg === undefined
+          ? {}
+          : { leftLeg: { ...leftLeg, seed: seeds.leftLeg } }),
+        ...(rightLeg === undefined || seeds.rightLeg === undefined
+          ? {}
+          : { rightLeg: { ...rightLeg, seed: seeds.rightLeg } }),
+      },
+    };
   };
 }
 
@@ -87,10 +89,10 @@ const LEGS: readonly AutoMovieHumanLimb[] = ["leftLeg", "rightLeg"];
 function legsOf(
   posture: IAutoMovieMotionHumanPosture,
 ): IAutoMovieMotionHumanPosture["limbs"] {
-  const limbs: IAutoMovieMotionHumanPosture["limbs"] = {};
-  for (const limb of LEGS) {
-    const goal: IAutoMovieHumanLimbGoal | undefined = posture.limbs[limb];
-    if (goal !== undefined) limbs[limb] = goal;
-  }
-  return limbs;
+  const { leftLeg, rightLeg }: IAutoMovieMotionHumanPosture["limbs"] =
+    posture.limbs;
+  return {
+    ...(leftLeg === undefined ? {} : { leftLeg }),
+    ...(rightLeg === undefined ? {} : { rightLeg }),
+  };
 }

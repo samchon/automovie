@@ -25,7 +25,7 @@ export function prepareBendLower(
 ): (
   posture: IAutoMovieMotionHumanPosture,
   pitch: number,
-  share: number,
+  ratio: number,
   back: number,
   lateral?: number,
 ) => IAutoMovieMotionHumanPosture {
@@ -37,13 +37,13 @@ export function prepareBendLower(
   const lowerPlanted: (
     posture: IAutoMovieMotionHumanPosture,
   ) => IAutoMovieMotionHumanPosture = prepareLowerHumanPosture(body);
-  return (posture, pitch, share, back, lateral = 0) =>
+  return (posture, pitch, ratio, back, lateral = 0) =>
     bendLowerLower(
       body,
       posture,
       strategy,
       pitch,
-      share,
+      ratio,
       back,
       lateral,
       geometry,

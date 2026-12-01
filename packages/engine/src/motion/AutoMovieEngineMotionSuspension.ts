@@ -4,8 +4,12 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
+import { AutoMovieEngineKeyframeSearch } from "../math/AutoMovieEngineKeyframeSearch";
 import { AutoMovieEngineGravity } from "../physics/AutoMovieEngineGravity";
-import { dampedOscillator } from "./internal/secondary/dampedOscillator";
+import {
+  type dampedOscillator,
+  prepareDampedOscillator,
+} from "./internal/secondary/dampedOscillator";
 
 /**
  * A sprung body's pitch, roll and heave on its chassis, driven by the chassis's
@@ -62,33 +66,24 @@ export namespace AutoMovieEngineMotionSuspension {
         success: false,
         reason: `the knot step ${step} s is not positive`,
       };
-    for (const [name, spring] of [
-      ["pitch", props.pitch],
-      ["roll", props.roll],
-      ["heave", props.heave],
-    ] as const) {
-      if (spring.frequency <= 0)
-        return {
-          success: false,
-          reason: `the ${name} frequency ${spring.frequency} Hz is not positive`,
-        };
-      if (spring.damping < 0)
-        return {
-          success: false,
-          reason: `the ${name} damping ratio ${spring.damping} is negative`,
-        };
-    }
+    const refusal: string | null =
+      refuse("pitch", props.pitch) ??
+      refuse("roll", props.roll) ??
+      refuse("heave", props.heave);
+    if (refusal !== null) return { success: false, reason: refusal };
     const modes: readonly IMode[] = [
-      mode(props.pitch, (a: IAutoMovieVector3): number => {
+      prepareMode(props.pitch, (a: IAutoMovieVector3): number => {
         return (-props.pitch.gradient * a.z) / AutoMovieEngineGravity.STANDARD;
       }),
-      mode(props.roll, (a: IAutoMovieVector3): number => {
+      prepareMode(props.roll, (a: IAutoMovieVector3): number => {
         return (props.roll.gradient * a.x) / AutoMovieEngineGravity.STANDARD;
       }),
       {
-        omega: 2 * Math.PI * props.heave.frequency,
-        zeta: props.heave.damping,
+        squared:
+          2 * Math.PI * props.heave.frequency *
+          (2 * Math.PI * props.heave.frequency),
         drive: (a: IAutoMovieVector3): number => -a.y,
+        prepareAdvance: prepareAdvance(props.heave),
       },
     ];
 
@@ -96,13 +91,12 @@ export namespace AutoMovieEngineMotionSuspension {
     const knots: number[] = [props.from];
     for (let k: number = 1; props.from + k * step < props.to; ++k)
       knots.push(props.from + k * step);
-    for (const second of props.breaks ?? [])
-      if (second > props.from && second < props.to) knots.push(second);
+    for (const time of props.breaks ?? [])
+      if (time > props.from && time < props.to) knots.push(time);
     if (props.to > props.from) knots.push(props.to);
     knots.sort((a: number, b: number): number => a - b);
     const times: number[] = knots.filter(
-      (second: number, i: number): boolean =>
-        i === 0 || second !== knots[i - 1],
+      (time: number, i: number): boolean => i === 0 || time !== knots[i - 1],
     );
 
     // Each interval's drive line per mode, `start + slope τ`, from two reads
@@ -143,67 +137,91 @@ export namespace AutoMovieEngineMotionSuspension {
               line.slope *
                 (times[times.length - 1]! - times[times.length - 2]!),
           );
-    const states: dampedOscillator.IState[][] = [
-      modes.map(
-        (m: IMode, j: number): dampedOscillator.IState =>
-          scalar(first[j]! / (m.omega * m.omega), 0),
-      ),
-    ];
-    for (let i: number = 0; i < lines.length; ++i)
-      states.push(
-        modes.map(
-          (m: IMode, j: number): dampedOscillator.IState =>
-            advance(
-              states[i]![j]!,
-              lines[i]![j]!,
-              m,
-              times[i + 1]! - times[i]!,
-            ),
-        ),
+    const start: readonly dampedOscillator.IState[] = modes.map(
+      (m: IMode, j: number): dampedOscillator.IState =>
+        scalar(first[j]! / m.squared, 0),
+    );
+    const intervals: (readonly IAdvance[])[] = [];
+    let state: readonly dampedOscillator.IState[] = start;
+    for (let i: number = 0; i < lines.length; ++i) {
+      const interval: readonly IAdvance[] = modes.map(
+        (m: IMode, j: number): IAdvance =>
+          m.prepareAdvance(state[j]!, lines[i]![j]!),
       );
+      intervals.push(interval);
+      state = interval.map(
+        (advance: IAdvance): dampedOscillator.IState =>
+          advance(times[i + 1]! - times[i]!),
+      );
+    }
+    const settling: readonly IAdvance[] = modes.map(
+      (m: IMode, j: number): IAdvance =>
+        m.prepareAdvance(state[j]!, { start: held[j]!, slope: 0 }),
+    );
+    const last: number = times[times.length - 1]!;
+    const locate: (t: number) => number =
+      AutoMovieEngineKeyframeSearch.prepareSegment(
+        times.length,
+        (index: number): number => times[index]!,
+        "next",
+      );
+    const valuesAt = (t: number): number[] => {
+      if (t <= props.from)
+        return start.map(({ value }: dampedOscillator.IState): number => value.x);
+      if (t >= last)
+        return settling.map(
+          (advance: IAdvance): number => advance(t - last).value.x,
+        );
+      const index: number = locate(t);
+      return intervals[index]!.map(
+        (advance: IAdvance): number => advance(t - times[index]!).value.x,
+      );
+    };
 
     return {
       success: true,
       value: {
-        sample: (seconds: number): IAutoMovieMotionSuspension.ISample => {
-          let values: number[];
-          if (seconds <= props.from)
-            values = states[0]!.map(
-              (state: dampedOscillator.IState): number => state.value.x,
-            );
-          else if (seconds >= times[times.length - 1]!)
-            values = modes.map(
-              (m: IMode, j: number): number =>
-                advance(
-                  states[states.length - 1]![j]!,
-                  { start: held[j]!, slope: 0 },
-                  m,
-                  seconds - times[times.length - 1]!,
-                ).value.x,
-            );
-          else {
-            let low: number = 0;
-            let high: number = times.length - 2;
-            while (low < high) {
-              const middle: number = (low + high + 1) >> 1;
-              if (times[middle]! <= seconds) low = middle;
-              else high = middle - 1;
-            }
-            values = modes.map(
-              (m: IMode, j: number): number =>
-                advance(
-                  states[low]![j]!,
-                  lines[low]![j]!,
-                  m,
-                  seconds - times[low]!,
-                ).value.x,
-            );
-          }
+        sample: (t: number): IAutoMovieMotionSuspension.ISample => {
+          const values: number[] = valuesAt(t);
           return body(values[0]!, values[1]!, values[2]!);
         },
       },
     };
   }
+}
+
+/*
+ * One mode: its squared angular frequency, the oscillator's drive `ω² θ_s` (or
+ * `−a_y` for heave) from the chassis acceleration, and its advance from a state
+ * under a drive line.
+ */
+interface IMode {
+  squared: number;
+  drive: (acceleration: IAutoMovieVector3) => number;
+  prepareAdvance: (state: dampedOscillator.IState, line: ILine) => IAdvance;
+}
+
+/*
+ * The exact state `tau` seconds on.
+ */
+interface IAdvance {
+  (tau: number): dampedOscillator.IState;
+}
+
+/*
+ * The reason a spring cannot be read, null where it can.
+ */
+function refuse(name: string, spring: ISpring): string | null {
+  return spring.frequency <= 0
+    ? `the ${name} frequency ${spring.frequency} Hz is not positive`
+    : spring.damping < 0
+      ? `the ${name} damping ratio ${spring.damping} is negative`
+      : null;
+}
+
+interface ISpring {
+  frequency: number;
+  damping: number;
 }
 
 /*
@@ -227,16 +245,17 @@ interface ILine {
 /*
  * A rotational mode whose drive is ω² times its quasi-static angle.
  */
-function mode(
+function prepareMode(
   rotation: IAutoMovieMotionSuspension.IRotation,
   quasiStatic: (acceleration: IAutoMovieVector3) => number,
 ): IMode {
   const omega: number = 2 * Math.PI * rotation.frequency;
+  const squared: number = omega * omega;
   return {
-    omega,
-    zeta: rotation.damping,
+    squared,
     drive: (acceleration: IAutoMovieVector3): number =>
-      omega * omega * quasiStatic(acceleration),
+      squared * quasiStatic(acceleration),
+    prepareAdvance: prepareAdvance(rotation),
   };
 }
 
@@ -251,20 +270,23 @@ function scalar(value: number, rate: number): dampedOscillator.IState {
 /*
  * The exact state `tau` seconds after `state` under the drive line.
  */
-function advance(
-  state: dampedOscillator.IState,
-  line: ILine,
-  m: IMode,
-  tau: number,
-): dampedOscillator.IState {
-  return dampedOscillator(
-    state,
-    { x: line.start, y: 0, z: 0 },
-    { x: line.slope, y: 0, z: 0 },
-    m.omega,
-    m.zeta,
-    tau,
+function prepareAdvance(
+  spring: ISpring,
+): (state: dampedOscillator.IState, line: ILine) => IAdvance {
+  const prepareResponse: (
+    state: dampedOscillator.IState,
+    alpha: IAutoMovieVector3,
+    beta: IAutoMovieVector3,
+  ) => IAdvance = prepareDampedOscillator(
+    2 * Math.PI * spring.frequency,
+    spring.damping,
   );
+  return (state: dampedOscillator.IState, line: ILine): IAdvance =>
+    prepareResponse(
+      state,
+      { x: line.start, y: 0, z: 0 },
+      { x: line.slope, y: 0, z: 0 },
+    );
 }
 
 /*

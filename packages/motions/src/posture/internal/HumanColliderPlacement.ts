@@ -11,9 +11,10 @@ import { humanColliderPlacementPlace } from "./humanColliderPlacementPlace";
  * Parameter bones: Current resolved bones, unchanged during this operation.
  * Returns: Fresh current placed frames borrowing the neutral shape records.
  */
-export function HumanColliderPlacement(
+export function prepareHumanColliderPlacement(
   body: IAutoMovieMotionHumanBody,
-  bones: IAutoMovieResolvedBones,
-): IHumanColliderPlacementPlaced[] {
-  return humanColliderPlacementPlace(body.colliders.segments, bones);
+): (bones: IAutoMovieResolvedBones) => IHumanColliderPlacementPlaced[] {
+  const { segments }: IAutoMovieMotionHumanBody["colliders"] = body.colliders;
+  return (bones: IAutoMovieResolvedBones): IHumanColliderPlacementPlaced[] =>
+    humanColliderPlacementPlace(segments, bones);
 }

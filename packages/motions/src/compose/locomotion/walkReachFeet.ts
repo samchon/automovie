@@ -1,54 +1,45 @@
-import type {
-  AutoMovieHumanSide,
-  IAutoMovieVector3,
-} from "@automovie/interface";
-import type { IWalkReachGround } from "./walkReach";
+import type { IAutoMovieVector3 } from "@automovie/interface";
+
 import type { IWalkFootEnd } from "./walkFoot";
+import type { IWalkReachGround } from "./walkReach";
+import type { IWalkReachStance } from "./walkReachStance";
 
 /*
  * Read final stance endpoints only when a grounded result consumes them.
  * Bearing stances are already fitted by the root solve; non-bearing stances are
- * needed at swing boundaries but are replaced by swing goals otherwise.
- * Parameter held: The root solver's final bearing endpoints and contact offsets.
- * Parameter bearing: Which stances participated in that root solve.
- * Parameter complete: Fit the requested remaining stance at the same final root
- * once.
- * Returns: Both exact endpoint and contact records, with deferred inactive
- * reads.
+ * needed at swing boundaries but are replaced by swing goals otherwise, so each
+ * read of one places it at the final root.
+ * Parameter left: The left foot's stance at the final root.
+ * Parameter right: The right foot's.
+ * Returns: Both exact endpoint, contact and pitch records, read when consumed.
  */
 export function walkReachFeet(
-  held: Pick<IWalkReachGround, "feet" | "contacts">,
-  bearing: Readonly<Record<AutoMovieHumanSide, boolean>>,
-  complete: (side: AutoMovieHumanSide) => void,
-): Pick<IWalkReachGround, "feet" | "contacts"> {
-  const pending: Record<AutoMovieHumanSide, boolean> = {
-    left: true,
-    right: true,
-  };
-  function ensure(side: AutoMovieHumanSide): void {
-    if (bearing[side] || !pending[side]) return;
-    complete(side);
-    pending[side] = false;
-  }
+  left: () => IWalkReachStance,
+  right: () => IWalkReachStance,
+): Pick<IWalkReachGround, "feet" | "contacts" | "pitches"> {
   return {
     feet: {
       get left(): IWalkFootEnd {
-        ensure("left");
-        return held.feet.left;
+        return left().end;
       },
       get right(): IWalkFootEnd {
-        ensure("right");
-        return held.feet.right;
+        return right().end;
       },
     },
     contacts: {
       get left(): IAutoMovieVector3 {
-        ensure("left");
-        return held.contacts.left;
+        return left().contact;
       },
       get right(): IAutoMovieVector3 {
-        ensure("right");
-        return held.contacts.right;
+        return right().contact;
+      },
+    },
+    pitches: {
+      get left(): number {
+        return left().pitch;
+      },
+      get right(): number {
+        return right().pitch;
       },
     },
   };

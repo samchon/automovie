@@ -20,6 +20,7 @@ import type {
   IAutoMovieWarpRoot,
 } from "@automovie/interface";
 
+import { AutoMovieEngineKeyframeSearch } from "../math/AutoMovieEngineKeyframeSearch";
 import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
@@ -70,16 +71,26 @@ export namespace AutoMovieEngineMotionTrajectory {
     function fail(what: string): never {
       throw new Error(`speedProfile: ${what}`);
     }
-    for (const [name, rate] of [
-      ["acceleration", props.acceleration],
-      ["deceleration", props.deceleration],
-    ] as const)
+    const admitRate = (name: string, rate: number | undefined): void => {
       if (rate !== undefined && rate <= 0)
         fail(`${name} ${rate} is not positive`);
+    };
+    admitRate("acceleration", props.acceleration);
+    admitRate("deceleration", props.deceleration);
     // A rate is read only by a stretch that changes speed; one that needs a missing rate fails there.
-    const rate = (name: "acceleration" | "deceleration", k: number): number =>
-      props[name] ??
-      fail(`stretch ${k} changes speed, which needs the profile's ${name}`);
+    const prepareRate =
+      (name: string, rate: number | undefined): ((k: number) => number) =>
+      (k: number): number =>
+        rate ??
+        fail(`stretch ${k} changes speed, which needs the profile's ${name}`);
+    const accelerationFor: (k: number) => number = prepareRate(
+      "acceleration",
+      props.acceleration,
+    );
+    const decelerationFor: (k: number) => number = prepareRate(
+      "deceleration",
+      props.deceleration,
+    );
     if (props.speed < 0) fail(`the start speed ${props.speed} is negative`);
 
     const phases: IAutoMovieSpeedProfile.IPhase[] = [];
@@ -87,8 +98,7 @@ export namespace AutoMovieEngineMotionTrajectory {
     let t: number = props.start;
     let s: number = 0;
     let v: number = props.speed;
-    props.stretches.forEach(
-      (stretch: IAutoMovieSpeedProfile.IStretchPlan, k: number): void => {
+    for (const [k, stretch] of props.stretches.entries()) {
         const end: number = stretch.speed;
         if (end < 0) fail(`stretch ${k}'s speed ${end} is negative`);
         if (stretch.kind === "seconds") {
@@ -97,11 +107,11 @@ export namespace AutoMovieEngineMotionTrajectory {
           if (seconds <= 0)
             fail(`stretch ${k}'s duration ${seconds} is not positive`);
           const change: number = (end - v) / seconds;
-          if (change > 0 && change > rate("acceleration", k))
+          if (change > 0 && change > accelerationFor(k))
             fail(
               `stretch ${k} speeds up at ${change} m/s squared, past the acceleration ${props.acceleration}`,
             );
-          if (change < 0 && -change > rate("deceleration", k))
+          if (change < 0 && -change > decelerationFor(k))
             fail(
               `stretch ${k} slows at ${-change} m/s squared, past the deceleration ${props.deceleration}`,
             );
@@ -129,7 +139,7 @@ export namespace AutoMovieEngineMotionTrajectory {
           t += seconds;
           s = to;
           v = end;
-          return;
+          continue;
         }
 
         // A distance stretch: accelerate toward the cap, hold, brake onto the mark.
@@ -146,10 +156,10 @@ export namespace AutoMovieEngineMotionTrajectory {
         const falls: boolean = end < cap;
         // A rate the stretch does not use still labels its empty phase when given, so a profile with both rates lays as it always has.
         const a: number = rises
-          ? rate("acceleration", k)
+          ? accelerationFor(k)
           : (props.acceleration ?? 0);
         const b: number = falls
-          ? rate("deceleration", k)
+          ? decelerationFor(k)
           : (props.deceleration ?? 0);
         const highest: number = rises ? Math.sqrt(v * v + 2 * a * length) : v;
         const lowest: number = falls
@@ -221,87 +231,39 @@ export namespace AutoMovieEngineMotionTrajectory {
         t = braking + down;
         s = finish;
         v = end;
-      },
-    );
+    }
 
     const length: number = s;
     const first: number = props.start;
     const last: number = t;
-    // Short profiles already have a bounded scan and need no extra arrays.
-    const indexed: boolean = phases.length > 8;
-    const phaseAtTime = indexed ? preparePhaseSearch(phases, "end") : null;
-    const phaseAtDistance = indexed ? preparePhaseSearch(phases, "to") : null;
-    function at(seconds: number): IAutoMovieSpeedProfile.IState {
+    const last: number = t;
+    const moving: readonly IMoving[] = phases.map(prepareMoving);
+    const arrivals: readonly ((distance: number) => number)[] =
+      phases.map(prepareArrival);
+    const locateTime: (t: number) => number | undefined = preparePhaseSearch(
+      phases.map(({ end }: IAutoMovieSpeedProfile.IPhase): number => end),
+    );
+    const locateDistance: (distance: number) => number | undefined =
+      preparePhaseSearch(
+        phases.map(({ to }: IAutoMovieSpeedProfile.IPhase): number => to),
+      );
+    function at(t: number): IAutoMovieSpeedProfile.IState {
       // Held at the start before the first second, then moving at the start speed from it.
-      if (seconds < first) return { distance: 0, speed: 0, acceleration: 0 };
-      if (phases.length === 0 || seconds === first)
+      if (t < first) return { distance: 0, speed: 0, acceleration: 0 };
+      if (phases.length === 0 || t === first)
         return { distance: 0, speed: props.speed, acceleration: 0 };
-      const clamped: number = Math.min(last, seconds);
-      let phase: IAutoMovieSpeedProfile.IPhase = phases[phases.length - 1]!;
-      if (phaseAtTime !== null) phase = phaseAtTime(clamped) ?? phase;
-      else
-        for (const candidate of phases)
-          if (clamped <= candidate.end) {
-            phase = candidate;
-            break;
-          }
-      if (phase.anchor === "end") {
-        // Braking, read back from where the phase ends: its speed there is `speed`, its rate minus `acceleration`.
-        const left: number = phase.end - clamped;
-        const rate: number = -phase.acceleration;
-        return {
-          distance: phase.to - (phase.speed * left + (rate * left * left) / 2),
-          speed: phase.speed + rate * left,
-          acceleration: seconds > last ? 0 : phase.acceleration,
-        };
-      }
-      const into: number = clamped - phase.start;
+      const clamped: number = Math.min(last, t);
+      const index: number = locateTime(clamped) ?? phases.length - 1;
       return {
-        distance:
-          phase.from +
-          phase.speed * into +
-          (phase.acceleration * into * into) / 2,
-        speed: phase.speed + phase.acceleration * into,
-        acceleration: seconds > last ? 0 : phase.acceleration,
+        ...moving[index]!(clamped),
+        acceleration: t > last ? 0 : phases[index]!.acceleration,
       };
     }
     function when(distance: number): number {
       const d: number = Math.max(0, Math.min(length, distance));
-      const phase: IAutoMovieSpeedProfile.IPhase | undefined =
-        phaseAtDistance !== null
-          ? phaseAtDistance(d)
-          : phases.find(
-              (p: IAutoMovieSpeedProfile.IPhase): boolean => d <= p.to,
-            );
-      if (phase === undefined) return phases.length === 0 ? first : last;
-      if (phase.to === phase.from) return phase.start;
-      if (phase.anchor === "end") {
-        const left: number = phase.to - d;
-        const rate: number = -phase.acceleration;
-        return (
-          phase.end -
-          (phase.speed === 0
-            ? Math.sqrt((2 * left) / rate)
-            : (2 * left) /
-              (phase.speed +
-                Math.sqrt(phase.speed * phase.speed + 2 * rate * left)))
-        );
-      }
-      const into: number = d - phase.from;
-      if (phase.acceleration === 0) return phase.start + into / phase.speed;
-      if (phase.speed === 0)
-        return phase.start + Math.sqrt((2 * into) / phase.acceleration);
-      return (
-        phase.start +
-        (2 * into) /
-          (phase.speed +
-            Math.sqrt(
-              Math.max(
-                0,
-                phase.speed * phase.speed + 2 * phase.acceleration * into,
-              ),
-            ))
-      );
+      const index: number | undefined = locateDistance(d);
+      if (index === undefined) return phases.length === 0 ? first : last;
+      return arrivals[index]!(d);
     }
     return {
       phases,
@@ -364,20 +326,41 @@ export namespace AutoMovieEngineMotionTrajectory {
    * @param origin Where the point starts, metres.
    * @param units Displacements in metres with their start and duration in
    *   seconds.
-   * @param seconds The instant.
-   * @returns Position (m), velocity (m/s) and acceleration (m/s²).
+   * @returns A reader of the position (m), velocity (m/s) and acceleration
+   *   (m/s²) at `t` seconds.
    */
-  export function superposeMinimumJerk(
+  export function prepareSuperposeMinimumJerk(
     origin: IAutoMovieVector3,
     units: readonly IAutoMovieSuperposeMinimumJerk.IUnit[],
-    seconds: number,
-  ): IAutoMovieSuperposeMinimumJerk.IState {
-    return evaluateSuperposed(
-      origin,
-      units,
-      seconds,
-      true,
-    ) as IAutoMovieSuperposeMinimumJerk.IState;
+  ): (t: number) => IAutoMovieSuperposeMinimumJerk.IState {
+    const ratios: readonly ((t: number) => number)[] =
+      units.map(prepareUnitRatio);
+    const squares: readonly number[] = units.map(
+      ({ duration }: IAutoMovieSuperposeMinimumJerk.IUnit): number =>
+        duration * duration,
+    );
+    return (t: number): IAutoMovieSuperposeMinimumJerk.IState => {
+      const position: IAutoMovieVector3 = { ...origin };
+      const velocity: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
+      const acceleration: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
+      for (let k: number = 0; k < units.length; ++k) {
+        const { displacement, duration }: IAutoMovieSuperposeMinimumJerk.IUnit =
+          units[k]!;
+        const square: number = squares[k]!;
+        const { s, ds, dds }: IAutoMovieMinimumJerk.IProfile =
+          AutoMovieEngineMotionSampling.minimumJerk(ratios[k]!(t));
+        position.x += displacement.x * s;
+        position.y += displacement.y * s;
+        position.z += displacement.z * s;
+        velocity.x += (displacement.x * ds) / duration;
+        velocity.y += (displacement.y * ds) / duration;
+        velocity.z += (displacement.z * ds) / duration;
+        acceleration.x += (displacement.x * dds) / square;
+        acceleration.y += (displacement.y * dds) / square;
+        acceleration.z += (displacement.z * dds) / square;
+      }
+      return { position, velocity, acceleration };
+    };
   }
 
   /**
@@ -386,17 +369,26 @@ export namespace AutoMovieEngineMotionTrajectory {
    * admission, normalized-time refusal and position arithmetic remain; empty
    * units return a fresh origin clone without adding a time check.
    */
-  export function superposeMinimumJerkPosition(
+  export function prepareSuperposeMinimumJerkPosition(
     origin: IAutoMovieVector3,
     units: readonly IAutoMovieSuperposeMinimumJerk.IUnit[],
-    seconds: number,
-  ): IAutoMovieVector3 {
-    return evaluateSuperposed(
-      origin,
-      units,
-      seconds,
-      false,
-    ) as IAutoMovieVector3;
+  ): (t: number) => IAutoMovieVector3 {
+    const ratios: readonly ((t: number) => number)[] =
+      units.map(prepareUnitRatio);
+    return (t: number): IAutoMovieVector3 => {
+      const position: IAutoMovieVector3 = { ...origin };
+      for (let k: number = 0; k < units.length; ++k) {
+        const { displacement }: IAutoMovieSuperposeMinimumJerk.IUnit =
+          units[k]!;
+        const s: number = AutoMovieEngineMotionSampling.minimumJerkShare(
+          ratios[k]!(t),
+        );
+        position.x += displacement.x * s;
+        position.y += displacement.y * s;
+        position.z += displacement.z * s;
+      }
+      return position;
+    };
   }
 
   /**
@@ -513,7 +505,7 @@ export namespace AutoMovieEngineMotionTrajectory {
             "integrateMotionTrajectory: error blocks must be positive integers partitioning the vector state",
           );
       }
-      return MotionTrajectoryStepper.dormandPrince(props, rate, h);
+      return MotionTrajectoryStepper.prepareDormandPrince(props, rate, h);
     }
     function add(x: number[], k: readonly number[], s: number): number[] {
       return x.length === 0
@@ -648,8 +640,8 @@ export namespace AutoMovieEngineMotionTrajectory {
       // own dense output (SciPy `solve_ivp` `solve_event_equation`; Hairer,
       // Nørsett and Wanner II.6).
       if (events.length !== 0) {
-        function hermite(time: number): number[] {
-          const u: number = (time - t) / dt;
+        const hermite = (at: number): number[] => {
+          const u: number = (at - t) / dt;
           const u2: number = u * u;
           const u3: number = u2 * u;
           return x.map(
@@ -659,14 +651,13 @@ export namespace AutoMovieEngineMotionTrajectory {
               (-2 * u3 + 3 * u2) * xn[i]! +
               (u3 - u2) * dt * kn.dx[i]!,
           );
-        }
+        };
         const after: number[] = events.map(
           (e: IAutoMovieIntegrateMotionTrajectory.IEvent): number =>
             e.g(next, xn),
         );
         let first: number = Infinity;
-        events.forEach(
-          (e: IAutoMovieIntegrateMotionTrajectory.IEvent, k: number): void => {
+        for (const [k, e] of events.entries()) {
             const before: number = signs[k]!;
             const now: number = after[k]!;
             const rising: boolean = before < 0 && now >= 0;
@@ -677,12 +668,12 @@ export namespace AutoMovieEngineMotionTrajectory {
                 : e.direction === "falling"
                   ? falling
                   : rising || falling;
-            if (!counted) return;
+            if (!counted) continue;
             const root: number =
               now === 0
                 ? next
                 : AutoMovieEngineMath.bracketedRoot(
-                    (time: number): number => e.g(time, hermite(time)),
+                    (at: number): number => e.g(at, hermite(at)),
                     t,
                     next,
                     dt * 2 ** -40,
@@ -691,8 +682,7 @@ export namespace AutoMovieEngineMotionTrajectory {
               first = root;
               stopped = k;
             }
-          },
-        );
+        }
         signs = after;
         if (stopped !== undefined) {
           end = first;
@@ -711,7 +701,7 @@ export namespace AutoMovieEngineMotionTrajectory {
     }
 
     const trajectory: IAutoMovieIntegrateMotionTrajectory.ITrajectory =
-      MotionTrajectoryRead.fixed({
+      MotionTrajectoryRead.prepareFixed({
         t0,
         t1: end,
         h,
@@ -768,7 +758,14 @@ export namespace AutoMovieEngineMotionTrajectory {
     if (duration === Infinity)
       throw new Error("path duration overflows binary64");
     const speed: number = length / duration;
-    const halfWindows: number[] = cornerHalfWindows(segments, turnWindow);
+    const locate: (s: number) => number = prepareSegmentIndex(segments);
+    const yaws: readonly ((s: number) => number)[] = prepareYaws(
+      segments,
+      cornerHalfWindows(segments, turnWindow),
+    );
+    const groundHeight: (x: number, z: number) => number = prepareGroundHeight(
+      props.ground,
+    );
 
     const keyframes: IAutoMovieKeyframe[] = [];
     const frames: IAutoMoviePathFrame[] = [];
@@ -786,18 +783,18 @@ export namespace AutoMovieEngineMotionTrajectory {
           };
           continue;
         }
-        const globalT: number = c * props.gait.duration + k.time;
-        const s: number = Math.min(length, speed * globalT);
-        const index: number = segmentIndexAt(segments, s);
+        const time: number = c * props.gait.duration + k.time;
+        const s: number = Math.min(length, speed * time);
+        const index: number = locate(s);
         const seg: ISegment = segments[index]!;
         const x: number = seg.x + seg.dirX * (s - seg.from);
         const z: number = seg.z + seg.dirZ * (s - seg.from);
-        const y: number = groundHeightAt(props.ground, x, z);
-        const yawDeg: number = yawAt(segments, halfWindows, s, index);
+        const y: number = groundHeight(x, z);
+        const yawDeg: number = yaws[index]!(s);
         const facing: IAutoMovieQuaternion = yawRotation(yawDeg);
         const baseRoot: IAutoMovieKeyframe["pose"]["root"] = k.pose.root;
         frames.push({
-          time: globalT,
+          time,
           position: { x, y, z },
           yawDeg,
           tangent: {
@@ -817,7 +814,7 @@ export namespace AutoMovieEngineMotionTrajectory {
               );
         keyframes.push({
           ...k,
-          time: globalT,
+          time,
           pose: {
             ...k.pose,
             root: {
@@ -924,10 +921,10 @@ export namespace AutoMovieEngineMotionTrajectory {
           };
           continue;
         }
-        const globalT: number = c * base.duration + k.time;
+        const time: number = c * base.duration + k.time;
         if (
           keyframes.length > 0 &&
-          globalT <= keyframes[keyframes.length - 1]!.time
+          time <= keyframes[keyframes.length - 1]!.time
         )
           throw new Error("travel keyframe times must advance");
         const baseRoot: IAutoMovieTransform | null = k.pose.root;
@@ -942,13 +939,13 @@ export namespace AutoMovieEngineMotionTrajectory {
                 baseRoot.translation,
               );
         const translation: IAutoMovieVector3 = {
-          x: (baseTranslation?.x ?? 0) + velocity.x * globalT,
-          y: (baseTranslation?.y ?? 0) + velocity.y * globalT,
-          z: (baseTranslation?.z ?? 0) + velocity.z * globalT,
+          x: (baseTranslation?.x ?? 0) + velocity.x * time,
+          y: (baseTranslation?.y ?? 0) + velocity.y * time,
+          z: (baseTranslation?.z ?? 0) + velocity.z * time,
         };
         keyframes.push({
           ...k,
-          time: globalT,
+          time,
           pose: {
             ...k.pose,
             root: {
@@ -992,27 +989,33 @@ export namespace AutoMovieEngineMotionTrajectory {
    * holds. The yaw turns the root about +Y in the parent frame before the
    * translation is added.
    *
-   * @param root The source root at the instant.
    * @param warp The displacement and its window.
-   * @param seconds The instant.
-   * @returns The warped root.
+   * @returns A reader of the warped root by the source root at `t` seconds.
    */
-  export function warpRoot(
-    root: IAutoMovieTransform,
+  export function prepareWarpRoot(
     warp: IAutoMovieWarpRoot.IWarp,
-    seconds: number,
-  ): IAutoMovieTransform {
+  ): (root: IAutoMovieTransform, t: number) => IAutoMovieTransform {
     if (warp.end <= warp.start)
-      throw new Error("A root warp window moves forward");
-    const s: number = AutoMovieEngineMotionWarp.share(
-      warp.start,
-      warp.end,
-      seconds,
-    );
-    return {
-      translation: AutoMovieEngineMotionWarp.apply(root.translation, warp, s),
-      rotation: AutoMovieEngineMotionWarp.rotate(root.rotation, warp, s),
-      scale: root.scale,
+      return (): never => {
+        throw new Error("A root warp window moves forward");
+      };
+    const weightAt: (t: number) => number =
+      AutoMovieEngineMotionWarp.prepareShare(warp.start, warp.end);
+    const apply: (
+      point: IAutoMovieVector3,
+      weight: number,
+    ) => IAutoMovieVector3 = AutoMovieEngineMotionWarp.prepareApply(warp);
+    const rotate: (
+      rotation: IAutoMovieQuaternion,
+      weight: number,
+    ) => IAutoMovieQuaternion = AutoMovieEngineMotionWarp.prepareRotate(warp);
+    return (root: IAutoMovieTransform, t: number): IAutoMovieTransform => {
+      const weight: number = weightAt(t);
+      return {
+        translation: apply(root.translation, weight),
+        rotation: rotate(root.rotation, weight),
+        scale: root.scale,
+      };
     };
   }
 
@@ -1102,87 +1105,120 @@ export namespace AutoMovieEngineMotionTrajectory {
 }
 
 /*
- * As in Godot's Curve3D::_find_interval, bisect prepared endpoints. Keep only
- * phases that reach a new maximum: a hold repeats an endpoint, and roundoff
- * can make a nominally empty cruise end before its acceleration phase.
- * Direct numeric probes avoid the measured cost of a per-probe callback.
+ * A reader of the phase that reaches a value: the first whose endpoint is at or
+ * after it. Only phases that reach a new maximum are kept: a hold repeats an
+ * endpoint, and roundoff can make a nominally empty cruise end before its
+ * acceleration phase.
  */
 function preparePhaseSearch(
-  phases: readonly IAutoMovieSpeedProfile.IPhase[],
-  key: "end" | "to",
-): (value: number) => IAutoMovieSpeedProfile.IPhase | undefined {
+  ends: readonly number[],
+): (value: number) => number | undefined {
   const endpoints: number[] = [];
-  const reaching: IAutoMovieSpeedProfile.IPhase[] = [];
-  for (const phase of phases) {
-    const end: number = phase[key];
+  const reaching: number[] = [];
+  for (const [index, end] of ends.entries()) {
     const previous: number | undefined = endpoints[endpoints.length - 1];
     if (Number.isNaN(end) || (previous !== undefined && end <= previous))
       continue;
     endpoints.push(end);
-    reaching.push(phase);
+    reaching.push(index);
   }
-  return (value: number): IAutoMovieSpeedProfile.IPhase | undefined => {
-    let low: number = 0;
-    let high: number = endpoints.length;
-    while (low < high) {
-      const middle: number = (low + high) >>> 1;
-      if (value <= endpoints[middle]!) high = middle;
-      else low = middle + 1;
-    }
-    return reaching[low];
+  const locate: (value: number) => number =
+    AutoMovieEngineKeyframeSearch.prepareFirstAtOrAfter(
+      endpoints.length,
+      (index: number): number => endpoints[index]!,
+    );
+  return (value: number): number | undefined => reaching[locate(value)];
+}
+
+/*
+ * Distance and speed inside one phase at a second.
+ */
+interface IMoving {
+  (t: number): Omit<IAutoMovieSpeedProfile.IState, "acceleration">;
+}
+
+/*
+ * A reader of the distance and speed inside a phase. Braking is read back from
+ * where the phase ends: its speed there is `speed`, its rate minus
+ * `acceleration`.
+ */
+function prepareMoving(phase: IAutoMovieSpeedProfile.IPhase): IMoving {
+  if (phase.anchor === "end") {
+    const rate: number = -phase.acceleration;
+    return (t: number): Omit<IAutoMovieSpeedProfile.IState, "acceleration"> => {
+      const left: number = phase.end - t;
+      return {
+        distance: phase.to - (phase.speed * left + (rate * left * left) / 2),
+        speed: phase.speed + rate * left,
+      };
+    };
+  }
+  return (t: number): Omit<IAutoMovieSpeedProfile.IState, "acceleration"> => {
+    const into: number = t - phase.start;
+    return {
+      distance:
+        phase.from +
+        phase.speed * into +
+        (phase.acceleration * into * into) / 2,
+      speed: phase.speed + phase.acceleration * into,
+    };
   };
 }
 
 /*
- * Only the two actual public demands select this private result union.
+ * A reader of the second a distance inside a phase is reached.
  */
-type SuperposedReading =
-  | IAutoMovieSuperposeMinimumJerk.IState
-  | IAutoMovieVector3;
-
-/*
- * One original accumulation, computing derivatives only for complete state.
- */
-function evaluateSuperposed(
-  origin: IAutoMovieVector3,
-  units: readonly IAutoMovieSuperposeMinimumJerk.IUnit[],
-  seconds: number,
-  derivatives: boolean,
-): SuperposedReading {
-  const position: IAutoMovieVector3 = { ...origin };
-  const velocity: IAutoMovieVector3 | undefined = derivatives
-    ? { x: 0, y: 0, z: 0 }
-    : undefined;
-  const acceleration: IAutoMovieVector3 | undefined = derivatives
-    ? { x: 0, y: 0, z: 0 }
-    : undefined;
-  for (const unit of units) {
-    if (unit.duration <= 0)
-      throw new Error("A minimum-jerk unit's duration is positive");
-    const u: number = (seconds - unit.start) / unit.duration;
-    const p: IAutoMovieMinimumJerk.IProfile | undefined = derivatives
-      ? AutoMovieEngineMotionSampling.minimumJerk(u)
-      : undefined;
-    const s: number =
-      p === undefined ? AutoMovieEngineMotionSampling.minimumJerkShare(u) : p.s;
-    for (const k of POSITION_COMPONENTS) {
-      position[k] += unit.displacement[k] * s;
-      if (p !== undefined) {
-        velocity![k] += (unit.displacement[k] * p.ds) / unit.duration;
-        acceleration![k] +=
-          (unit.displacement[k] * p.dds) / (unit.duration * unit.duration);
-      }
-    }
+function prepareArrival(
+  phase: IAutoMovieSpeedProfile.IPhase,
+): (distance: number) => number {
+  if (phase.to === phase.from) return (): number => phase.start;
+  if (phase.anchor === "end") {
+    const rate: number = -phase.acceleration;
+    const twice: number = 2 * rate;
+    const square: number = phase.speed * phase.speed;
+    return phase.speed === 0
+      ? (distance: number): number =>
+          phase.end - Math.sqrt((2 * (phase.to - distance)) / rate)
+      : (distance: number): number => {
+          const left: number = phase.to - distance;
+          return (
+            phase.end -
+            (2 * left) / (phase.speed + Math.sqrt(square + twice * left))
+          );
+        };
   }
-  return derivatives
-    ? { position, velocity: velocity!, acceleration: acceleration! }
-    : position;
+  if (phase.acceleration === 0)
+    return (distance: number): number =>
+      phase.start + (distance - phase.from) / phase.speed;
+  if (phase.speed === 0)
+    return (distance: number): number =>
+      phase.start +
+      Math.sqrt((2 * (distance - phase.from)) / phase.acceleration);
+  const square: number = phase.speed * phase.speed;
+  const twice: number = 2 * phase.acceleration;
+  return (distance: number): number => {
+    const into: number = distance - phase.from;
+    return (
+      phase.start +
+      (2 * into) /
+        (phase.speed + Math.sqrt(Math.max(0, square + twice * into)))
+    );
+  };
 }
 
 /*
- * Original component order shared by both actual result demands.
+ * A reader of a unit's ratio at a second, or of its refusal.
  */
-const POSITION_COMPONENTS: readonly ["x", "y", "z"] = ["x", "y", "z"];
+function prepareUnitRatio({
+  start,
+  duration,
+}: IAutoMovieSuperposeMinimumJerk.IUnit): (t: number) => number {
+  if (duration <= 0)
+    return (): never => {
+      throw new Error("A minimum-jerk unit's duration is positive");
+    };
+  return (t: number): number => (t - start) / duration;
+}
 
 /*
  * The default step, seconds: a sixtieth of a second, under which the
@@ -1296,70 +1332,85 @@ function cornerHalfWindows(
 }
 
 /*
- * The stretch containing arc length `s`; boundaries go to the earlier one.
+ * A reader of the stretch containing arc length `s`; boundaries go to the
+ * earlier one.
  */
-function segmentIndexAt(segments: readonly ISegment[], s: number): number {
+function prepareSegmentIndex(
+  segments: readonly ISegment[],
+): (s: number) => number {
   const last: ISegment = segments[segments.length - 1]!;
-  if (s <= 0) return 0;
-  if (s >= last.from + last.length) return segments.length - 1;
-  return AutoMovieEngineMath.segmentIndex(
-    segments.length + 1,
-    (index: number): number =>
-      index === 0 ? 0 : segments[index - 1]!.from + segments[index - 1]!.length,
-    s,
+  const length: number = last.from + last.length;
+  const locate: (s: number) => number =
+    AutoMovieEngineKeyframeSearch.prepareSegment(
+      segments.length + 1,
+      (index: number): number =>
+        index === 0
+          ? 0
+          : segments[index - 1]!.from + segments[index - 1]!.length,
+      "previous",
+    );
+  return (s: number): number =>
+    s <= 0 ? 0 : s >= length ? segments.length - 1 : locate(s);
+}
+
+/*
+ * Each stretch's reader of the facing at arc length `s`, linearly blended inside
+ * a corner window.
+ */
+function prepareYaws(
+  segments: readonly ISegment[],
+  halfWindows: readonly number[],
+): readonly ((s: number) => number)[] {
+  const corners: readonly (ICorner | undefined)[] = segments.map(
+    (seg: ISegment, k: number): ICorner | undefined => {
+      const half: number = halfWindows[k]!;
+      if (k === 0 || !(half > 0)) return undefined;
+      const before: ISegment = segments[k - 1]!;
+      return {
+        half,
+        blend: prepareBlendYaw(before.yawDeg, seg.yawDeg),
+      };
+    },
+  );
+  return segments.map(
+    (seg: ISegment, k: number): ((s: number) => number) => {
+      const entry: ICorner | undefined = corners[k];
+      const exit: ICorner | undefined = corners[k + 1];
+      const end: number = seg.from + seg.length;
+      return (s: number): number =>
+        exit !== undefined && s >= end - exit.half
+          ? exit.blend((s - (end - exit.half)) / (2 * exit.half))
+          : entry !== undefined && s < seg.from + entry.half
+            ? entry.blend((s - (seg.from - entry.half)) / (2 * entry.half))
+            : seg.yawDeg;
+    },
   );
 }
 
 /*
- * Facing at arc length `s`, linearly blended inside a corner window.
+ * A corner's half window and its facing by the window's ratio.
  */
-function yawAt(
-  segments: readonly ISegment[],
-  halfWindows: readonly number[],
-  s: number,
-  k: number,
-): number {
-  const seg: ISegment = segments[k]!;
-  if (k + 1 < segments.length) {
-    const corner: number = seg.from + seg.length;
-    const half: number = halfWindows[k + 1]!;
-    if (half > 0 && s >= corner - half)
-      return blendYaw(
-        seg.yawDeg,
-        segments[k + 1]!.yawDeg,
-        (s - (corner - half)) / (2 * half),
-      );
-  }
-  if (k > 0) {
-    const corner: number = seg.from;
-    const half: number = halfWindows[k]!;
-    if (half > 0 && s < corner + half)
-      return blendYaw(
-        segments[k - 1]!.yawDeg,
-        seg.yawDeg,
-        (s - (corner - half)) / (2 * half),
-      );
-  }
-  return seg.yawDeg;
+interface ICorner {
+  half: number;
+  blend: (u: number) => number;
 }
 
 /*
  * Blend from `a` toward `b` (degrees) along the shortest angular arc.
  */
-function blendYaw(a: number, b: number, t: number): number {
-  return a + (((((b - a) % 360) + 540) % 360) - 180) * t;
+function prepareBlendYaw(a: number, b: number): (u: number) => number {
+  const arc: number = ((((b - a) % 360) + 540) % 360) - 180;
+  return (u: number): number => a + arc * u;
 }
 
 /*
- * Ground height at a plan point: scalar plane, callback, or flat 0.
+ * A reader of the ground height at a plan point: scalar plane, callback, or
+ * flat 0.
  */
-function groundHeightAt(
+function prepareGroundHeight(
   ground: AutoMoviePathGround | undefined,
-  x: number,
-  z: number,
-): number {
-  if (ground === undefined) return 0;
-  if (typeof ground === "number") return ground;
-  const y: number = ground(x, z);
-  return y;
+): (x: number, z: number) => number {
+  if (ground === undefined) return (): number => 0;
+  if (typeof ground === "number") return (): number => ground;
+  return ground;
 }

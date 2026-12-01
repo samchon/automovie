@@ -125,41 +125,48 @@ export namespace gestureJoints {
    * The joints a gesture sets directly at a share of the stroke, given its
    * envelope (0 at rest, 1 in the stroke).
    * Parameter kind: The gesture.
-   * Parameter u: Stroke share in [0, 1].
    * Parameter cycles: Stroke cycles.
-   * Parameter envelope: How far into the gesture the body is, in [0, 1].
    * Parameter extent: Effort extent multiplier.
-   * Returns: Clinical degrees to add.
+   * Returns: For a stroke share in [0, 1] and how far into the gesture the body
+   * is, in [0, 1], the clinical degrees to add.
    */
-  export function at(
+  export function prepareAt(
     kind: IAutoMovieMotionHumanGestureStroke.Kind,
-    u: number,
     cycles: number,
-    envelope: number,
     extent: number,
-  ): Angles {
-    return pattern(kind, u, cycles, envelope, extent, {}, false);
+  ): (u: number, envelope: number) => Angles {
+    const pattern: ReturnType<typeof preparePattern> = preparePattern(
+      kind,
+      cycles,
+      extent,
+      false,
+    );
+    return (u: number, envelope: number): Angles => pattern({}, u, envelope);
   }
 
   /*
    * Add the same gesture deltas directly into one caller-owned joint record.
-   * Parameter joints: The mutable output joint record already copied by the
-   * gesture.
    * Parameter kind: The current admitted gesture kind.
-   * Parameter u: Stroke share in [0,1].
    * Parameter cycles: Stroke cycles.
-   * Parameter envelope: Transport share in [0,1].
    * Parameter extent: Effort extent multiplier.
+   * Returns: For the mutable output joint record already copied by the
+   * gesture, a stroke share in [0,1] and the transport share in [0,1], the
+   * record with the deltas added.
    */
-  export function add(
-    joints: Angles,
+  export function prepareAdd(
     kind: IAutoMovieMotionHumanGestureStroke.Kind,
-    u: number,
     cycles: number,
-    envelope: number,
     extent: number,
-  ): void {
-    pattern(kind, u, cycles, envelope, extent, joints, true);
+  ): (joints: Angles, u: number, envelope: number) => void {
+    const pattern: ReturnType<typeof preparePattern> = preparePattern(
+      kind,
+      cycles,
+      extent,
+      true,
+    );
+    return (joints: Angles, u: number, envelope: number): void => {
+      pattern(joints, u, envelope);
+    };
   }
 }
 
@@ -172,122 +179,144 @@ type Angles = IAutoMovieMotionHumanPosture["joints"];
  * Evaluate a joint gesture at a share, writing its deltas into the record, or
  * adding them to it.
  */
-function pattern(
+function preparePattern(
   kind: IAutoMovieMotionHumanGestureStroke.Kind,
-  u: number,
   cycles: number,
-  envelope: number,
   extent: number,
-  joints: Angles,
   additive: boolean,
-): Angles {
-  const a: number = envelope * extent;
+): (joints: Angles, u: number, envelope: number) => Angles {
+  const turn: number = 2 * Math.PI * cycles;
+  const shake: ReturnType<typeof gestureSignal.prepareOscillation> =
+    gestureSignal.prepareOscillation(cycles);
   switch (kind) {
     case "nod":
-      write(
-        joints,
-        additive,
-        "head",
-        gestureJoints.ANGLES.nod *
-          a *
-          (0.5 - 0.5 * Math.cos(2 * Math.PI * cycles * u)),
-        0,
-        0,
-      );
-      return joints;
+      return (joints: Angles, u: number, envelope: number): Angles => {
+        const a: number = envelope * extent;
+        write(
+          joints,
+          additive,
+          "head",
+          gestureJoints.ANGLES.nod * a * (0.5 - 0.5 * Math.cos(turn * u)),
+          0,
+          0,
+        );
+        return joints;
+      };
     case "shakeHead":
-      write(
-        joints,
-        additive,
-        "head",
-        0,
-        0,
-        gestureJoints.ANGLES.shake * a * gestureSignal.oscillation(u, cycles),
-      );
-      return joints;
+      return (joints: Angles, u: number, envelope: number): Angles => {
+        const a: number = envelope * extent;
+        write(joints, additive, "head", 0, 0, gestureJoints.ANGLES.shake * a * shake(u));
+        return joints;
+      };
     case "shrug":
-      write(
-        joints,
-        additive,
-        "leftShoulder",
-        0,
-        gestureJoints.ANGLES.shrug * a,
-        0,
-      );
-      write(
-        joints,
-        additive,
-        "rightShoulder",
-        0,
-        gestureJoints.ANGLES.shrug * a,
-        0,
-      );
-      write(joints, additive, "head", 0, gestureJoints.ANGLES.shrugHead * a, 0);
-      return joints;
+      return (joints: Angles, _u: number, envelope: number): Angles => {
+        const a: number = envelope * extent;
+        write(
+          joints,
+          additive,
+          "leftShoulder",
+          0,
+          gestureJoints.ANGLES.shrug * a,
+          0,
+        );
+        write(
+          joints,
+          additive,
+          "rightShoulder",
+          0,
+          gestureJoints.ANGLES.shrug * a,
+          0,
+        );
+        write(
+          joints,
+          additive,
+          "head",
+          0,
+          gestureJoints.ANGLES.shrugHead * a,
+          0,
+        );
+        return joints;
+      };
     case "chinLift":
-      write(joints, additive, "head", gestureJoints.ANGLES.chinLift * a, 0, 0);
-      return joints;
+      return (joints: Angles, _u: number, envelope: number): Angles => {
+        const a: number = envelope * extent;
+        write(joints, additive, "head", gestureJoints.ANGLES.chinLift * a, 0, 0);
+        return joints;
+      };
     case "squareShoulders":
-      write(
-        joints,
-        additive,
-        "leftShoulder",
-        gestureJoints.ANGLES.square * a,
-        0,
-        0,
-      );
-      write(
-        joints,
-        additive,
-        "rightShoulder",
-        gestureJoints.ANGLES.square * a,
-        0,
-        0,
-      );
-      write(
-        joints,
-        additive,
-        "chest",
-        gestureJoints.ANGLES.squareChest * a,
-        0,
-        0,
-      );
-      return joints;
+      return (joints: Angles, _u: number, envelope: number): Angles => {
+        const a: number = envelope * extent;
+        write(
+          joints,
+          additive,
+          "leftShoulder",
+          gestureJoints.ANGLES.square * a,
+          0,
+          0,
+        );
+        write(
+          joints,
+          additive,
+          "rightShoulder",
+          gestureJoints.ANGLES.square * a,
+          0,
+          0,
+        );
+        write(
+          joints,
+          additive,
+          "chest",
+          gestureJoints.ANGLES.squareChest * a,
+          0,
+          0,
+        );
+        return joints;
+      };
     case "slump":
-      write(
-        joints,
-        additive,
-        "chest",
-        gestureJoints.ANGLES.slumpChest * a,
-        0,
-        0,
-      );
-      write(
-        joints,
-        additive,
-        "spine",
-        gestureJoints.ANGLES.slumpSpine * a,
-        0,
-        0,
-      );
-      write(joints, additive, "head", gestureJoints.ANGLES.slumpHead * a, 0, 0);
-      write(
-        joints,
-        additive,
-        "leftShoulder",
-        gestureJoints.ANGLES.slumpGirdle * a,
-        0,
-        0,
-      );
-      write(
-        joints,
-        additive,
-        "rightShoulder",
-        gestureJoints.ANGLES.slumpGirdle * a,
-        0,
-        0,
-      );
-      return joints;
+      return (joints: Angles, _u: number, envelope: number): Angles => {
+        const a: number = envelope * extent;
+        write(
+          joints,
+          additive,
+          "chest",
+          gestureJoints.ANGLES.slumpChest * a,
+          0,
+          0,
+        );
+        write(
+          joints,
+          additive,
+          "spine",
+          gestureJoints.ANGLES.slumpSpine * a,
+          0,
+          0,
+        );
+        write(
+          joints,
+          additive,
+          "head",
+          gestureJoints.ANGLES.slumpHead * a,
+          0,
+          0,
+        );
+        write(
+          joints,
+          additive,
+          "leftShoulder",
+          gestureJoints.ANGLES.slumpGirdle * a,
+          0,
+          0,
+        );
+        write(
+          joints,
+          additive,
+          "rightShoulder",
+          gestureJoints.ANGLES.slumpGirdle * a,
+          0,
+          0,
+        );
+        return joints;
+      };
     case "wave":
     case "raiseHand":
     case "cheer":
@@ -303,7 +332,7 @@ function pattern(
     case "pushGlasses":
     case "scratchHead":
     case "bow":
-      return joints;
+      return (joints: Angles): Angles => joints;
   }
 }
 

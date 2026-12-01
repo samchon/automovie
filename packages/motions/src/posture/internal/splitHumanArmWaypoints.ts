@@ -22,11 +22,10 @@ export function splitHumanArmWaypoints(
   knots: readonly number[],
   split: readonly number[],
 ): number[] {
-  const out: number[] = [];
-  knots.forEach((g: number, k: number): void => {
-    out.push(g);
-    if (split.includes(k) && knots[k + 1]! - g >= 2)
-      out.push(Math.floor((g + knots[k + 1]!) / 2));
-  });
-  return out;
+  const middles: number[] = split.flatMap((k: number): number[] =>
+    knots[k + 1]! - knots[k]! >= 2
+      ? [Math.floor((knots[k]! + knots[k + 1]!) / 2)]
+      : [],
+  );
+  return [...knots, ...middles].sort((a: number, b: number): number => a - b);
 }

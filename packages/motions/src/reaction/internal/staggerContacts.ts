@@ -18,14 +18,11 @@ export function staggerContacts(
   recovery: staggerRecover.IRecovery,
   duration: number,
 ): IAutoMovieMotionHumanContactWindow[] {
-  const schedule: staggerRecover.ISchedule = staggerRecover.prepareSchedule(
-    recovery.steps,
-  );
   return (["left", "right"] as const).flatMap(
     (side: AutoMovieHumanSide): IAutoMovieMotionHumanContactWindow[] => {
       const out: IAutoMovieMotionHumanContactWindow[] = [];
       let landed: number = 0;
-      for (const step of schedule.of(side)) {
+      for (const step of staggerRecover.prepareFoot(recovery.steps, side).steps) {
         if (step.start > landed)
           out.push({
             part: `${side}Foot`,

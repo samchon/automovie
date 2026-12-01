@@ -393,18 +393,6 @@ function prepareSample(
   const jerk: AutoMovieEngineMotionSampling.IMinimumJerk =
     AutoMovieEngineMotionSampling.prepareMinimumJerk();
   const { lift }: IFrame = props;
-  const planted: IAutoMovieMotionStride.IFoot[] = stances.map(
-    (
-      stance: IAutoMovieMotionStride.IStance,
-      index: number,
-    ): IAutoMovieMotionStride.IFoot => ({
-      position: { ...stance.position },
-      heading: stance.heading,
-      planted: true,
-      stance: index,
-      swing: 0,
-    }),
-  );
   // The turn from each stance to the next, the shorter way.
   const turns: number[] = stances.map(
     (stance: IAutoMovieMotionStride.IStance, index: number): number =>
@@ -424,7 +412,14 @@ function prepareSample(
     // starts at or before `from`, so one always exists.
     const k: number = Math.max(0, firstAfter(t) - 1);
     const from: IAutoMovieMotionStride.IStance = stances[k]!;
-    if (t < from.end || k === stances.length - 1) return planted[k]!;
+    if (t < from.end || k === stances.length - 1)
+      return {
+        position: { ...from.position },
+        heading: from.heading,
+        planted: true,
+        stance: k,
+        swing: 0,
+      };
     const to: IAutoMovieMotionStride.IStance = stances[k + 1]!;
     const u: number = (t - from.end) / (to.start - from.end);
     const s: number = jerk.share(u);

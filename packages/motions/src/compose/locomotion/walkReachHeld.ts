@@ -32,48 +32,55 @@ interface ITiltTrunk {
  * `HumanTrunkPose.pivot` tilts a posture: the hips bone stays and
  * the hip joints turn about it.
  * Parameter body: The body.
- * Parameter root: The upright root, world metres.
- * Parameter yaw: The heading, degrees.
- * Parameter joints: The upright hip joints under that root, world metres.
- * Parameter trunk: The posture's added pitch and roll, degrees.
- * Returns: The pelvis's world rotation and the tilted hip joints.
+ * Returns: The pelvis's world rotation and the tilted hip joints, read at the
+ * upright root, world metres, the heading, degrees, the upright hip joints under
+ * that root, world metres, and the posture's added pitch and roll, degrees.
  */
-export function walkReachHeldTilt(
+export function prepareWalkReachHeldTilt(
   body: IAutoMovieMotionHumanBody,
+): (
   root: IAutoMovieVector3,
   yaw: number,
   joints: Readonly<Record<AutoMovieHumanSide, IAutoMovieVector3>>,
   trunk: ITiltTrunk,
-): ITiltResult {
-  const upright: IAutoMovieQuaternion = humanPostureHeading({
-    yaw,
-    pitch: 0,
-    roll: 0,
-  });
-  const rotation: IAutoMovieQuaternion = humanPostureHeading({
-    yaw,
-    pitch: trunk.pitch,
-    roll: trunk.roll,
-  });
-  const turn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
-    rotation,
-    AutoMovieEngineQuaternion.inverse(upright),
-  );
-  const centre: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-    root,
-    AutoMovieEngineQuaternion.rotateVector(
-      upright,
-      body.rest[AutoMovieEngineBoneIndex.hips]!,
-    ),
-  );
-  function at(side: AutoMovieHumanSide): IAutoMovieVector3 {
-    return AutoMovieEngineVector3.add(
-      centre,
-      AutoMovieEngineQuaternion.rotateVector(
-        turn,
-        AutoMovieEngineVector3.subtract(joints[side], centre),
-      ),
+) => ITiltResult {
+  const rest: IAutoMovieVector3 = body.rest[AutoMovieEngineBoneIndex.hips]!;
+  return (
+    root: IAutoMovieVector3,
+    yaw: number,
+    joints: Readonly<Record<AutoMovieHumanSide, IAutoMovieVector3>>,
+    trunk: ITiltTrunk,
+  ): ITiltResult => {
+    const upright: IAutoMovieQuaternion = humanPostureHeading({
+      yaw,
+      pitch: 0,
+      roll: 0,
+    });
+    const rotation: IAutoMovieQuaternion = humanPostureHeading({
+      yaw,
+      pitch: trunk.pitch,
+      roll: trunk.roll,
+    });
+    const turn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+      rotation,
+      AutoMovieEngineQuaternion.inverse(upright),
     );
-  }
-  return { rotation, hips: { left: at("left"), right: at("right") } };
+    const centre: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+      root,
+      AutoMovieEngineQuaternion.rotateVector(upright, rest),
+    );
+    function tilted(joint: IAutoMovieVector3): IAutoMovieVector3 {
+      return AutoMovieEngineVector3.add(
+        centre,
+        AutoMovieEngineQuaternion.rotateVector(
+          turn,
+          AutoMovieEngineVector3.subtract(joint, centre),
+        ),
+      );
+    }
+    return {
+      rotation,
+      hips: { left: tilted(joints.left), right: tilted(joints.right) },
+    };
+  };
 }

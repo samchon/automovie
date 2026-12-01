@@ -1,6 +1,7 @@
 import { AutoMovieEngineHingedArmSwivel, AutoMovieEngineKeyframeSearch } from "@automovie/engine";
 import type {
   AutoMovieHumanLimb,
+  IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanArmAngles,
   IAutoMovieMotionHumanArmTrajectory,
   IAutoMovieMotionHumanPosture,
@@ -83,9 +84,9 @@ export function trajectoryLimbSwivelsSwivels(
   function prepareNear(
     prescribed: boolean,
   ): (
-    seeds: Readonly<Partial<Record<AutoMovieHumanLimb, IAutoMovieSwivelSeed>>>,
+    seeds: Places<IAutoMovieSwivelSeed>,
     steps: number,
-  ) => Partial<Record<AutoMovieHumanLimb, IAutoMovieSwivelNear>> {
+  ) => Places<IAutoMovieSwivelNear> {
     const fixed: Pick<IAutoMovieSwivelNear, "tolerance" | "prescribed"> = {
       tolerance: AutoMovieEngineHingedArmSwivel.RESOLUTION,
       ...(prescribed ? { prescribed: true } : {}),
@@ -93,13 +94,12 @@ export function trajectoryLimbSwivelsSwivels(
     return (seeds, steps) => {
       const stepped: Pick<IAutoMovieSwivelNear, "steps"> =
         steps === 1 ? {} : { steps };
-      let out: Partial<Record<AutoMovieHumanLimb, IAutoMovieSwivelNear>> = {};
-      for (const limb of HUMAN_POSTURE_LIMBS) {
-        const seed: IAutoMovieSwivelSeed | undefined = limbOf(seeds, limb);
-        if (seed !== undefined)
-          out = withLimb(out, limb, { ...seed, ...fixed, ...stepped });
-      }
-      return out;
+      return seeds.map(
+        (
+          seed: IAutoMovieSwivelSeed | undefined,
+        ): IAutoMovieSwivelNear | undefined =>
+          seed === undefined ? undefined : { ...seed, ...fixed, ...stepped },
+      );
     };
   }
   const nearPrescribed: ReturnType<typeof prepareNear> = prepareNear(true);
@@ -120,18 +120,20 @@ export function trajectoryLimbSwivelsSwivels(
   const rightAngles: ReturnType<typeof prepareHumanArmAnglesAngles> =
     prepareHumanArmAnglesAngles("right");
 
-  // The other limbs a knot's resolve may fit.
-  const others: readonly AutoMovieHumanLimb[] = HUMAN_POSTURE_LIMBS.filter(
-    (limb: AutoMovieHumanLimb): boolean => !limbs.includes(limb),
+  // Each traced limb's place among the posture's limbs, and whether a place
+  // is one of the other limbs a knot's resolve may fit.
+  const places: readonly number[] = limbs.map((limb: AutoMovieHumanLimb) =>
+    HUMAN_POSTURE_LIMBS.indexOf(limb),
+  );
+  const others: readonly boolean[] = HUMAN_POSTURE_LIMBS.map(
+    (_: AutoMovieHumanLimb, place: number): boolean => !places.includes(place),
   );
   function fit(
     t: number,
     posture: IAutoMovieMotionHumanPosture,
     from: IFit | undefined,
     near: ReturnType<typeof prepareNear>,
-    planned:
-      | Readonly<Partial<Record<AutoMovieHumanLimb, IAutoMovieSwivelSeed>>>
-      | undefined,
+    planned: Places<IAutoMovieSwivelSeed> | undefined,
     steps: number,
   ): IFit {
     // A knot continues the knot just before it (its branch, swivel and
@@ -139,7 +141,8 @@ export function trajectoryLimbSwivelsSwivels(
     // holds a limb's branch by, or the knot `steps` frames before it; a
     // limb whose elbow path the trajectory planned here is placed where the
     // plan puts it.
-    const holds: readonly boolean[] = held(posture);
+    const goal: Places<IAutoMovieHumanLimbGoal> = listed(posture.limbs);
+    const holds: readonly boolean[] = held(goal);
     // A knot whose traced goals all carry their law's own planned swivel
     // (`IAutoMovieHumanLimbGoal.seed`, the sail's tiller arm) reads that
     // swivel: every reader places such a limb at its seed in closed form
@@ -153,39 +156,53 @@ export function trajectoryLimbSwivelsSwivels(
     if (
       planned === undefined &&
       traced.length !== 0 &&
-      traced.every(
-        (limb: AutoMovieHumanLimb): boolean =>
-          limbOf(posture.limbs, limb)!.seed !== undefined,
+      places.every(
+        (place: number): boolean =>
+          goal[place] === undefined || goal[place]!.seed !== undefined,
       )
-    )
+    ) {
+      const seeds: Places<IAutoMovieSwivelSeed> = goal.map(
+        (
+          one: IAutoMovieHumanLimbGoal | undefined,
+          place: number,
+        ): IAutoMovieSwivelSeed | undefined =>
+          others[place]! ? undefined : one?.seed,
+      );
       return {
         seconds: t,
-        seeds: given(traced, posture),
-        fits: from?.fits ?? {},
+        seeds: recorded(seeds),
+        placed: seeds,
+        others: from?.others ?? [],
         held: traced,
         holds,
       };
-    let continued: Partial<Record<AutoMovieHumanLimb, IAutoMovieSwivelNear>> = {
-      ...(from === undefined ? {} : near(from.seeds, steps)),
-      ...(planned === undefined ? {} : nearPrescribed(planned, 1)),
-    };
+    }
+    const prescribed: Places<IAutoMovieSwivelNear> =
+      planned === undefined ? [] : nearPrescribed(planned, 1);
+    const refined: Places<IAutoMovieSwivelNear> =
+      from === undefined ? [] : near(from.placed, steps);
+    const continued: (IAutoMovieSwivelNear | undefined)[] =
+      HUMAN_POSTURE_LIMBS.map(
+        (_: AutoMovieHumanLimb, place: number) =>
+          prescribed[place] ?? refined[place],
+      );
     // Every other limb the knot before fitted (a seated leg on its rest, a
     // foot on a rail) continues that fit too, refined from its seed rather
     // than swept afresh at every knot; the trajectory does not give it to the
     // display, whose legs keep their own fits.
-    if (from?.fits !== undefined)
-      for (const limb of others) {
-        const seed: IAutoMovieSwivelSeed | undefined = limbOf(from.fits, limb);
+    if (from !== undefined)
+      for (let place: number = 0; place < others.length; ++place) {
+        const seed: IAutoMovieSwivelSeed | undefined = from.others[place];
         if (
           seed !== undefined &&
-          limbOf(continued, limb) === undefined &&
-          limbOf(posture.limbs, limb) !== undefined
+          continued[place] === undefined &&
+          goal[place] !== undefined
         )
-          continued = withLimb(continued, limb, {
+          continued[place] = {
             ...seed,
             tolerance: AutoMovieEngineHingedArmSwivel.RESOLUTION,
             ...(steps === 1 ? {} : { steps }),
-          });
+          };
       }
     // A limb whose goal begins after the knot before (a hand laid on the
     // floor mid-turn, a fist taking its grip), the plan writing it no goal
@@ -198,26 +215,26 @@ export function trajectoryLimbSwivelsSwivels(
     // feasible swivel nearest the reference). A limb whose goal the knot
     // before held but whose fit reported no seed there keeps its own fit.
     if (from !== undefined) {
-      for (let place: number = 0; place < limbs.length; ++place) {
-        const limb: AutoMovieHumanLimb = limbs[place]!;
+      for (let n: number = 0; n < places.length; ++n) {
+        const place: number = places[n]!;
         if (
-          limbOf(continued, limb) !== undefined ||
-          !holds[place]! ||
-          from.holds?.[place] !== false
+          continued[place] !== undefined ||
+          !holds[n]! ||
+          from.holds?.[n] !== false
         )
           continue;
-        const seed: IAutoMovieSwivelSeed | null = shown[place]!(
+        const seed: IAutoMovieSwivelSeed | null = shown[n]!(
           resolve({ ...posture, limbs: {} }).pose,
         );
         // The swivel and the branch only: the forearm's turn the goal's own
         // hand attitude fixes once the elbow is placed, and the shown arm's
         // turn is of a hand not yet on the goal.
         if (seed !== null)
-          continued = withLimb(continued, limb, {
+          continued[place] = {
             swivel: seed.swivel,
             branch: seed.branch,
             tolerance: AutoMovieEngineHingedArmSwivel.RESOLUTION,
-          });
+          };
       }
     }
     // A continued knot's seeds are the resolve's limb fits on the second's
@@ -225,18 +242,18 @@ export function trajectoryLimbSwivelsSwivels(
     // plain resolve.
     let solved: IAutoMovieMotionHumanResolveHumanPosture.ISeeded;
     if (
-      continued.leftArm === undefined &&
-      continued.rightArm === undefined &&
-      continued.leftLeg === undefined &&
-      continued.rightLeg === undefined
+      continued.every(
+        (one: IAutoMovieSwivelNear | undefined): boolean => one === undefined,
+      )
     )
       solved = resolve(posture);
     else {
       const assembly: IAutoMovieMotionHumanPosture.IAssembled =
         assembleHumanPosture(body, posture);
-      solved = refit(assembly.pose, assembly.limbs, continued);
+      solved = refit(assembly.pose, assembly.limbs, recorded(continued));
     }
-    let seeds: Partial<Record<AutoMovieHumanLimb, IAutoMovieSwivelSeed>> = {};
+    const solves: Places<IAutoMovieSwivelSeed | null> = listed(solved.seeds);
+    const seeds: (IAutoMovieSwivelSeed | undefined)[] = [];
     // A held limb whose fit reports no seed here (its fit fell back to the
     // bend planes, the legal reach shell missed) keeps the knot before's
     // seed, the continuation the fallback's other solution must not break;
@@ -244,34 +261,33 @@ export function trajectoryLimbSwivelsSwivels(
     // shows, read in closed form (`readHumanLimbSeed`). So the trajectory leaves
     // no second a read would fill from another solution, and the next knot
     // continues the arm, never cold.
-    for (let place: number = 0; place < limbs.length; ++place) {
-      const limb: AutoMovieHumanLimb = limbs[place]!;
+    for (let n: number = 0; n < places.length; ++n) {
+      const place: number = places[n]!;
       const seed: IAutoMovieSwivelSeed | null | undefined =
-        limbOf(solved.seeds, limb) ??
-        (!holds[place]!
+        solves[place] ??
+        (!holds[n]!
           ? undefined
-          : ((from === undefined ? undefined : limbOf(from.seeds, limb)) ??
-            shown[place]!(solved.pose)));
-      if (seed !== undefined && seed !== null)
-        seeds = withLimb(seeds, limb, seed);
+          : (from?.placed[place] ?? shown[n]!(solved.pose)));
+      if (seed !== undefined && seed !== null) seeds[place] = seed;
     }
-    let fits: Partial<Record<AutoMovieHumanLimb, IAutoMovieSwivelSeed>> = {};
-    for (const limb of others) {
-      const seed: IAutoMovieSwivelSeed | null | undefined = limbOf(
-        solved.seeds,
-        limb,
-      );
-      if (seed !== undefined && seed !== null)
-        fits = withLimb(fits, limb, seed);
-    }
-    return { seconds: t, seeds, fits, held: traced, holds };
+    return {
+      seconds: t,
+      seeds: recorded(seeds),
+      placed: seeds,
+      others: solves.map(
+        (
+          seed: IAutoMovieSwivelSeed | null | undefined,
+          place: number,
+        ): IAutoMovieSwivelSeed | undefined =>
+          others[place]! ? (seed ?? undefined) : undefined,
+      ),
+      held: traced,
+      holds,
+    };
   }
-  // Which of the traced limbs a posture holds a goal on, in the limbs' order.
-  function held(posture: IAutoMovieMotionHumanPosture): readonly boolean[] {
-    return limbs.map(
-      (limb: AutoMovieHumanLimb): boolean =>
-        limbOf(posture.limbs, limb) !== undefined,
-    );
+  // Which of the traced limbs have a goal, in the limbs' order.
+  function held(goal: Places<IAutoMovieHumanLimbGoal>): readonly boolean[] {
+    return places.map((place: number): boolean => goal[place] !== undefined);
   }
 
   // Put the frame grid between the plan's instants so a rounded frame and
@@ -298,7 +314,12 @@ export function trajectoryLimbSwivelsSwivels(
   const entered: IFit | undefined =
     props.entry === undefined
       ? undefined
-      : { seconds: span.start, seeds: props.entry };
+      : {
+          seconds: span.start,
+          seeds: props.entry,
+          placed: listed(props.entry),
+          others: [],
+        };
   // A knot whose posture, goals included, is the knot before's keeps that
   // knot's fit: the base, goals and contacts are fixed, so the hold reuses
   // the prepared pose (`primitives/evaluation.md`, prepared reuse), as
@@ -368,25 +389,21 @@ export function trajectoryLimbSwivelsSwivels(
     prior: IFitted | undefined,
     last: IFitted,
     j: number,
-  ): Partial<Record<AutoMovieHumanLimb, IAutoMovieSwivelSeed>> {
+  ): Places<IAutoMovieSwivelSeed> {
     const ratio: number =
       prior === undefined
         ? 0
         : (times[j]! - times[last.index]!) /
           (times[last.index]! - times[prior.index]!);
-    let out: Partial<Record<AutoMovieHumanLimb, IAutoMovieSwivelSeed>> = {};
-    for (const limb of HUMAN_POSTURE_LIMBS) {
-      const seed: IAutoMovieSwivelSeed | undefined = limbOf(
-        last.knot.seeds,
-        limb,
-      );
-      if (seed === undefined) continue;
-      const was: IAutoMovieSwivelSeed | undefined =
-        prior === undefined ? undefined : limbOf(prior.knot.seeds, limb);
-      out = withLimb(
-        out,
-        limb,
-        was === undefined || was.branch !== seed.branch
+    return last.knot.placed.map(
+      (
+        seed: IAutoMovieSwivelSeed | undefined,
+        place: number,
+      ): IAutoMovieSwivelSeed | undefined => {
+        if (seed === undefined) return undefined;
+        const was: IAutoMovieSwivelSeed | undefined =
+          prior?.knot.placed[place];
+        return was === undefined || was.branch !== seed.branch
           ? seed
           : {
               ...seed,
@@ -394,15 +411,14 @@ export function trajectoryLimbSwivelsSwivels(
               ...(seed.twist === undefined || was.twist === undefined
                 ? {}
                 : { twist: seed.twist + (seed.twist - was.twist) * ratio }),
-            },
-      );
-    }
-    return out;
+            };
+      },
+    );
   }
   // Whether a posture holds a goal on exactly the traced limbs a knot
   // holds.
   function holding(posture: IAutoMovieMotionHumanPosture, knot: IFit): boolean {
-    return held(posture).every(
+    return held(listed(posture.limbs)).every(
       (holds: boolean, place: number): boolean =>
         holds === (knot.holds?.[place] ?? false),
     );
@@ -560,13 +576,14 @@ export function trajectoryLimbSwivelsSwivels(
     ): IAutoMovieMotionHumanArmAngles.IAngles =>
       (limb === "leftArm" ? leftAngles : rightAngles)(
         resolve(goals(times[k]!), {
-          near: nearPrescribed(knot.seeds, 1),
+          near: recorded(nearPrescribed(knot.placed, 1)),
         }).pose,
       ),
     seed: (
       { knot }: IStrode,
       limb: TrajectoryHumanElbowPathLimb,
-    ): IAutoMovieSwivelSeed | undefined => limbOf(knot.seeds, limb),
+    ): IAutoMovieSwivelSeed | undefined =>
+      limb === "leftArm" ? knot.placed[0] : knot.placed[1],
     planned: (
       k: number,
       before: IStrode,
@@ -587,7 +604,11 @@ export function trajectoryLimbSwivelsSwivels(
           posture,
           before.knot,
           nearRefined,
-          seed === null ? undefined : withLimb({}, limb, seed),
+          seed === null
+            ? undefined
+            : limb === "leftArm"
+              ? [seed]
+              : [undefined, seed],
           1,
         ),
         fitted: [],
@@ -635,10 +656,29 @@ interface IFitted {
 }
 
 /*
- * A fitted knot and, in the traced limbs' order, which of them the plan writes
- * a goal for at its second; unknown for the entered knot.
+ * A value for each limb of a posture, in the order of `HUMAN_POSTURE_LIMBS`;
+ * undefined for a limb that has none.
+ */
+type Places<T> = readonly (T | undefined)[];
+
+/*
+ * A fitted knot with its seeds by the limbs' places.
  */
 interface IFit extends ITrajectoryLimbSwivelKnotsSwivelKnot {
+  /*
+   * Each traced limb's seed.
+   */
+  placed: Places<IAutoMovieSwivelSeed>;
+
+  /*
+   * Every other limb's seed the knot's resolve reported.
+   */
+  others: Places<IAutoMovieSwivelSeed>;
+
+  /*
+   * In the traced limbs' order, which of them the plan writes a goal for at
+   * its second; unknown for the entered knot.
+   */
   holds?: readonly boolean[];
 }
 
@@ -701,42 +741,27 @@ interface IRead {
 }
 
 /*
- * A record's value at a limb.
+ * A record of the limbs by their places.
  */
-function limbOf<T>(
+function listed<T>(
   record: Readonly<Partial<Record<AutoMovieHumanLimb, T>>>,
-  limb: AutoMovieHumanLimb,
-): T | undefined {
-  switch (limb) {
-    case "leftArm":
-      return record.leftArm;
-    case "rightArm":
-      return record.rightArm;
-    case "leftLeg":
-      return record.leftLeg;
-    case "rightLeg":
-      return record.rightLeg;
-  }
+): Places<T> {
+  return [record.leftArm, record.rightArm, record.leftLeg, record.rightLeg];
 }
 
 /*
- * A record with a limb's value.
+ * The limbs' values by their places as a record.
  */
-function withLimb<T>(
-  record: Readonly<Partial<Record<AutoMovieHumanLimb, T>>>,
-  limb: AutoMovieHumanLimb,
-  value: T,
+function recorded<T>(
+  list: Places<T>,
 ): Partial<Record<AutoMovieHumanLimb, T>> {
-  switch (limb) {
-    case "leftArm":
-      return { ...record, leftArm: value };
-    case "rightArm":
-      return { ...record, rightArm: value };
-    case "leftLeg":
-      return { ...record, leftLeg: value };
-    case "rightLeg":
-      return { ...record, rightLeg: value };
-  }
+  const [leftArm, rightArm, leftLeg, rightLeg] = list;
+  return {
+    ...(leftArm === undefined ? {} : { leftArm }),
+    ...(rightArm === undefined ? {} : { rightArm }),
+    ...(leftLeg === undefined ? {} : { leftLeg }),
+    ...(rightLeg === undefined ? {} : { rightLeg }),
+  };
 }
 
 /*
@@ -756,9 +781,7 @@ function turn(degrees: number): number {
  * where the optimum may lie further off.
  */
 function missed(
-  predicted: Readonly<
-    Partial<Record<AutoMovieHumanLimb, IAutoMovieSwivelSeed>>
-  >,
+  predicted: Places<IAutoMovieSwivelSeed>,
   knot: IFit,
   last: IFit,
   steps: number,
@@ -770,9 +793,9 @@ function missed(
   )
     return Infinity;
   let worst: number = 0;
-  for (const limb of HUMAN_POSTURE_LIMBS) {
-    const seed: IAutoMovieSwivelSeed | undefined = limbOf(knot.seeds, limb);
-    const expected: IAutoMovieSwivelSeed | undefined = limbOf(predicted, limb);
+  for (let place: number = 0; place < HUMAN_POSTURE_LIMBS.length; ++place) {
+    const seed: IAutoMovieSwivelSeed | undefined = knot.placed[place];
+    const expected: IAutoMovieSwivelSeed | undefined = predicted[place];
     if (seed === undefined && expected === undefined) continue;
     if (
       seed === undefined ||
@@ -782,7 +805,7 @@ function missed(
       return Infinity;
     if ((seed.twist === undefined) !== (expected.twist === undefined))
       return Infinity;
-    const from: IAutoMovieSwivelSeed | undefined = limbOf(last.seeds, limb);
+    const from: IAutoMovieSwivelSeed | undefined = last.placed[place];
     if (
       from === undefined ||
       Math.abs(turn(seed.swivel - from.swivel)) >=
@@ -806,15 +829,14 @@ function missed(
  * (`trajectoryLimbSwivelKnotsRates`); every other record the first knot's.
  */
 function along(from: IFit, to: IFit, ratio: number, t: number): IFit {
-  let seeds: Partial<Record<AutoMovieHumanLimb, IAutoMovieSwivelSeed>> = {};
-  for (const limb of HUMAN_POSTURE_LIMBS) {
-    const seed: IAutoMovieSwivelSeed | undefined = limbOf(from.seeds, limb);
-    if (seed === undefined) continue;
-    const next: IAutoMovieSwivelSeed | undefined = limbOf(to.seeds, limb);
-    seeds = withLimb(
-      seeds,
-      limb,
-      next === undefined || next.branch !== seed.branch
+  const placed: Places<IAutoMovieSwivelSeed> = from.placed.map(
+    (
+      seed: IAutoMovieSwivelSeed | undefined,
+      place: number,
+    ): IAutoMovieSwivelSeed | undefined => {
+      if (seed === undefined) return undefined;
+      const next: IAutoMovieSwivelSeed | undefined = to.placed[place];
+      return next === undefined || next.branch !== seed.branch
         ? seed
         : {
             ...seed,
@@ -822,25 +844,14 @@ function along(from: IFit, to: IFit, ratio: number, t: number): IFit {
             ...(seed.twist === undefined || next.twist === undefined
               ? {}
               : { twist: seed.twist + (next.twist - seed.twist) * ratio }),
-          },
-    );
-  }
-  return { ...from, text: undefined, seconds: t, seeds };
-}
-
-/*
- * The seeds a posture's goals give their limbs.
- */
-function given(
-  limbs: readonly AutoMovieHumanLimb[],
-  posture: IAutoMovieMotionHumanPosture,
-): Partial<Record<AutoMovieHumanLimb, IAutoMovieSwivelSeed>> {
-  return limbs.reduce(
-    (
-      seeds: Partial<Record<AutoMovieHumanLimb, IAutoMovieSwivelSeed>>,
-      limb: AutoMovieHumanLimb,
-    ): Partial<Record<AutoMovieHumanLimb, IAutoMovieSwivelSeed>> =>
-      withLimb(seeds, limb, limbOf(posture.limbs, limb)!.seed!),
-    {},
+          };
+    },
   );
+  return {
+    ...from,
+    text: undefined,
+    seconds: t,
+    seeds: recorded(placed),
+    placed,
+  };
 }

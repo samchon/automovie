@@ -3,7 +3,7 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrimitive,
 } from "@automovie/interface";
-import { humanHandFingers } from "./humanHandFingers";
+import { prepareHumanHandFingers } from "./humanHandFingers";
 
 /*
  * A hand shaped by a weight.
@@ -13,27 +13,25 @@ import { humanHandFingers } from "./humanHandFingers";
 export function humanHandShape(
   props: IAutoMovieMotionHumanHand.IShape,
 ): IAutoMovieMotionHumanPrimitive {
+  const fingers: ReturnType<typeof prepareHumanHandFingers> =
+    prepareHumanHandFingers(props.side, props.shape, props.curl ?? 0);
+  const channel: "leftHand" | "rightHand" =
+    props.side === "left" ? "leftHand" : "rightHand";
   return {
-    channels: [`${props.side}Hand`],
-    reads: [`${props.side}Hand`],
+    channels: [channel],
+    reads: [channel],
     from: props.from,
     to: props.to,
     write: (
       posture: IAutoMovieMotionHumanPosture,
-      seconds: number,
+      t: number,
     ): IAutoMovieMotionHumanPosture => {
-      const weight: number = Math.min(1, Math.max(0, props.weight(seconds)));
+      const weight: number = Math.min(1, Math.max(0, props.weight(t)));
       return {
         ...posture,
         joints: {
           ...posture.joints,
-          ...humanHandFingers(
-            props.side,
-            props.shape,
-            props.curl ?? 0,
-            weight,
-            posture.joints,
-          ),
+          ...fingers(weight, posture.joints),
         },
       };
     },

@@ -15,6 +15,7 @@ import type {
   IAutoMovieMotionHumanPropReader,
   IAutoMovieMotionHumanSupportCarry,
   IAutoMovieMotionHumanSupportTransfer,
+  IAutoMovieQuaternion,
   IAutoMovieResolvedBones,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
@@ -112,7 +113,10 @@ export function supportTransfer(
       "The facing direction does not cross a clear short gap between the named surfaces",
       "Face the deck across a gap from 0 to 0.13 metres",
     );
-  const at: IAutoMovieVector3 = point(to, {
+  const inFrom: (position: IAutoMovieVector3) => boolean =
+    prepareContains(from);
+  const inTo: (position: IAutoMovieVector3) => boolean = prepareContains(to);
+  const at: IAutoMovieVector3 = preparePoint(to)({
     x: params.landing?.x ?? 0,
     y: 0,
     z: params.landing?.z ?? 0,
@@ -150,7 +154,7 @@ export function supportTransfer(
       Math.abs(sole.point.y - from.origin.y) > 0.006 ||
       sockets.some(
         (socket: IAutoMovieMotionHumanFoot.ISocket): boolean =>
-          !contains(from, socket.point),
+          !inFrom(socket.point),
       )
     )
       refuse(
@@ -192,7 +196,7 @@ export function supportTransfer(
     if (
       HUMAN_FOOT_SOCKETS.some(
         (socket): boolean =>
-          !contains(to, prepareHumanFootPoint(body, side, socket)(goal)),
+          !inTo(prepareHumanFootPoint(body, side, socket)(goal)),
       )
     )
       refuse(

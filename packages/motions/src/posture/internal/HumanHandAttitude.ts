@@ -28,6 +28,40 @@ import { poseBones } from "./poseBones";
 import { resolveHumanPosture } from "./resolveHumanPosture";
 
 /*
+ * An arm's three bones.
+ */
+interface IArmBones {
+  upper: AutoMovieHumanoidBone;
+  lower: AutoMovieHumanoidBone;
+  hand: AutoMovieHumanoidBone;
+}
+
+const LEFT: IArmBones = {
+  upper: "leftUpperArm",
+  lower: "leftLowerArm",
+  hand: "leftHand",
+};
+
+const RIGHT: IArmBones = {
+  upper: "rightUpperArm",
+  lower: "rightLowerArm",
+  hand: "rightHand",
+};
+
+/*
+ * A joint's clinical triple as a pose records it.
+ */
+function triple(
+  pose: IAutoMoviePose,
+  bone: AutoMovieHumanoidBone,
+): [number, number, number] {
+  const joint: IAutoMovieJointPose | undefined = pose.joints.find(
+    (j: IAutoMovieJointPose): boolean => j.bone === bone,
+  );
+  return [joint?.flexion ?? 0, joint?.abduction ?? 0, joint?.twist ?? 0];
+}
+
+/*
  * A hand held at a world attitude on the arm as it stands: what a carried or
  * lifted object's attitude asks of the hand.
  *
@@ -52,36 +86,52 @@ export namespace HumanHandAttitude {
    * canonical mappings remain unchanged during this synchronous solve; a later
    * call prepares their current values anew.
    * Parameter body: The body.
-   * Parameter posture: The posture; the arm is placed by its joints or its goal.
    * Parameter side: The hand.
-   * Parameter rotation: The hand's world rotation asked.
-   * Parameter projection: Genuine unchanged-body operation projection, borrowed
-   * only by actual canonical reads.
    * Parameter preserveForearm: Keep a planned forearm's admitted twist. The
    * wrist may still take the part of the requested turn within its own range.
-   * Returns: The posture with that arm's joints set and its goal removed.
+   * Returns: The reader, at the posture, its arm placed by its joints or its
+   * goal, and the hand's world rotation asked, of the posture with that arm's
+   * joints set and its goal removed.
    */
-  export function held(
+  export function prepareHeld(
     body: IAutoMovieMotionHumanBody,
-    posture: IAutoMovieMotionHumanPosture,
     side: AutoMovieHumanSide,
-    rotation: IAutoMovieQuaternion,
-    _projection?: IAutoMovieMotionHumanPosture.Projection,
     preserveForearm: boolean = false,
-  ): IAutoMovieMotionHumanPosture {
-    const upper: AutoMovieHumanoidBone = `${side}UpperArm`;
-    const lower: AutoMovieHumanoidBone = `${side}LowerArm`;
-    const hand: AutoMovieHumanoidBone = `${side}Hand`;
-    const requested: readonly AutoMovieHumanoidBone[] =
-      [upper, lower, hand];
-    const pose: IAutoMoviePose = resolveHumanPosture(body, posture).pose;
-    function read(bone: AutoMovieHumanoidBone): [number, number, number] {
-      const joint: IAutoMovieJointPose | undefined = pose.joints.find(
-        (j: IAutoMovieJointPose): boolean => j.bone === bone,
+  ): (
+    posture: IAutoMovieMotionHumanPosture,
+    rotation: IAutoMovieQuaternion,
+  ) => IAutoMovieMotionHumanPosture {
+    const left: boolean = side === "left";
+    const { upper, lower, hand }: IArmBones = left ? LEFT : RIGHT;
+    const requested: readonly AutoMovieHumanoidBone[] = [upper, lower, hand];
+    const lowerAt: number = AutoMovieEngineBoneIndex[lower];
+    const handAt: number = AutoMovieEngineBoneIndex[hand];
+    const readWrist: ReturnType<typeof prepareWrist> = prepareWrist(body, hand);
+    const clampForearm: (joint: IAutoMovieJointPose) => IAutoMovieJointPose =
+      AutoMovieEngineKinematics.prepareClampJointToSkeletonOf(
+        lower,
+        body.skeleton,
       );
-      return [joint?.flexion ?? 0, joint?.abduction ?? 0, joint?.twist ?? 0];
+    function bones(at: IAutoMovieMotionHumanPosture): IAutoMovieResolvedBones {
+      return poseBones(
+        body,
+        resolveHumanPosture(body, at, { requested }).pose,
+        requested,
+      );
     }
-    const limbs: IAutoMovieMotionHumanPosture["limbs"] = { ...posture.limbs };
+    return (
+      posture: IAutoMovieMotionHumanPosture,
+      rotation: IAutoMovieQuaternion,
+    ): IAutoMovieMotionHumanPosture => {
+    const pose: IAutoMoviePose = resolveHumanPosture(body, posture).pose;
+    const {
+      leftArm,
+      rightArm,
+      ...legs
+    }: IAutoMovieMotionHumanPosture["limbs"] = posture.limbs;
+    const limbs: IAutoMovieMotionHumanPosture["limbs"] = left
+      ? { ...legs, ...(rightArm === undefined ? {} : { rightArm }) }
+      : { ...legs, ...(leftArm === undefined ? {} : { leftArm }) };
 
     // An arm already written as joints keeps the shoulder it was written
     // with: only the forearm's twist and the wrist are this solve's. Read
@@ -90,8 +140,11 @@ export namespace HumanHandAttitude {
     // (where the attitude is held) showed the elbow 105 mm from where the
     // hold's own first frame (the plan's arm as written) shows it.
     const authored: readonly [number, number, number] | undefined =
-      limbs[`${side}Arm`] === undefined ? posture.joints[upper] : undefined;
-    delete limbs[`${side}Arm`];
+      (left ? leftArm : rightArm) === undefined
+        ? posture.joints[upper]
+        : undefined;
+    const shoulder: readonly [number, number, number] =
+      authored ?? triple(pose, upper);
     function written(
       forearm: readonly [number, number, number],
       wrist: readonly [number, number, number],
@@ -100,23 +153,16 @@ export namespace HumanHandAttitude {
         ...posture,
         joints: {
           ...posture.joints,
-          [upper]: authored ?? read(upper),
+          [upper]: shoulder,
           [lower]: forearm,
           [hand]: wrist,
         },
         limbs,
       };
     }
-    function bones(
-      at: IAutoMovieMotionHumanPosture,
-    ): IAutoMovieResolvedBones {
-      const pose: IAutoMoviePose = resolveHumanPosture(body, at, { requested }).pose;
-      return poseBones(body, pose, requested);
-    }
-    const readWrist: ReturnType<typeof wrist> = wrist(body, hand);
-    const forearm: [number, number, number] = read(lower);
+    const forearm: [number, number, number] = triple(pose, lower);
     const first: [number, number, number] = readWrist(
-      poseBones(body, pose, requested)[AutoMovieEngineBoneIndex[lower]]!.worldRotation,
+      poseBones(body, pose, requested)[lowerAt]!.worldRotation,
       rotation,
     );
     if (preserveForearm) return written(forearm, first);
@@ -127,18 +173,18 @@ export namespace HumanHandAttitude {
     );
     const along: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
       AutoMovieEngineVector3.subtract(
-        shown[AutoMovieEngineBoneIndex[hand]]!.worldPosition,
-        shown[AutoMovieEngineBoneIndex[lower]]!.worldPosition,
+        shown[handAt]!.worldPosition,
+        shown[lowerAt]!.worldPosition,
       ),
     );
-    const left: number = twist(
-      AutoMovieEngineQuaternion.multiply(
-        rotation,
-        AutoMovieEngineQuaternion.inverse(shown[AutoMovieEngineBoneIndex[hand]]!.worldRotation),
-      ),
+    const turn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+      shown[handAt]!.worldRotation,
+    );
+    const residual: number = twist(
+      AutoMovieEngineQuaternion.multiply(rotation, turn),
       along,
     );
-    if (Math.abs(left) <= 1e-3) return written(forearm, first);
+    if (Math.abs(residual) <= 1e-3) return written(forearm, first);
 
     // The forearm's clinical twist per degree about its axis, read off the
     // rig, and the forearm turned by the residual, clamped to its range.
@@ -147,22 +193,18 @@ export namespace HumanHandAttitude {
     );
     const rate: number = twist(
       AutoMovieEngineQuaternion.multiply(
-        nudged[AutoMovieEngineBoneIndex[hand]]!.worldRotation,
-        AutoMovieEngineQuaternion.inverse(shown[AutoMovieEngineBoneIndex[hand]]!.worldRotation),
+        nudged[handAt]!.worldRotation,
+        turn,
       ),
       along,
     );
     if (Math.abs(rate) <= 1e-6) return written(forearm, first);
-    const turned: IAutoMovieJointPose =
-      AutoMovieEngineKinematics.clampJointToSkeleton(
-        {
-          bone: lower,
-          flexion: forearm[0],
-          abduction: forearm[1],
-          twist: forearm[2] + left / rate,
-        },
-        body.skeleton,
-      );
+    const turned: IAutoMovieJointPose = clampForearm({
+      bone: lower,
+      flexion: forearm[0],
+      abduction: forearm[1],
+      twist: forearm[2] + residual / rate,
+    });
     const next: [number, number, number] = [
       forearm[0],
       forearm[1],
@@ -171,21 +213,20 @@ export namespace HumanHandAttitude {
     return written(
       next,
       readWrist(
-        bones(written(next, first))[AutoMovieEngineBoneIndex[lower]]!.worldRotation,
+        bones(written(next, first))[lowerAt]!.worldRotation,
         rotation,
       ),
     );
+    };
   }
 }
 
 /*
- * One held call's lazy wrist solve. First use keeps rest/local-quaternion,
- * axes, domain, decomposition and clamp admission in their original order; the
- * second wrist solve reuses only that unchanged rig metadata. The local
- * quaternion and decompose-then-clamp still run on every incoming attitude,
- * with first-bone rest/constraint and last-declared axes precedence.
+ * The wrist solve. The rest, axes, domain, decomposition and clamp are the
+ * body's; the local quaternion and decompose-then-clamp run on every incoming
+ * attitude, with first-bone rest/constraint and last-declared axes precedence.
  */
-function wrist(
+function prepareWrist(
   body: IAutoMovieMotionHumanBody,
   hand: AutoMovieHumanoidBone,
 ): (
@@ -209,8 +250,15 @@ function wrist(
       found?.constraint ?? null,
     ),
   };
+  const decompose: ReturnType<
+    typeof AutoMovieEngineKinematics.prepareDecomposeJointRotation
+  > = AutoMovieEngineKinematics.prepareDecomposeJointRotation(
+    axes[hand],
+    AutoMovieEngineHumanoidRestFrame[hand],
+    domain,
+  );
   const clamp: (joint: IAutoMovieJointPose) => IAutoMovieJointPose =
-    AutoMovieEngineKinematics.clampJointToSkeletonResolved(
+    AutoMovieEngineKinematics.prepareClampJointToSkeletonResolved(
       hand,
       found,
       (): IAutoMovieJointRotationFrame | undefined =>
@@ -233,14 +281,7 @@ function wrist(
         ),
       ),
     );
-    const angles: ReturnType<
-      typeof AutoMovieEngineKinematics.decomposeJointRotation
-    > = AutoMovieEngineKinematics.decomposeJointRotation(
-      local,
-      axes[hand],
-      AutoMovieEngineHumanoidRestFrame[hand],
-      domain,
-    );
+    const angles: ReturnType<typeof decompose> = decompose(local);
     const joint: IAutoMovieJointPose = clamp({
       bone: hand,
       flexion: angles.flexion,

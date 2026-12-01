@@ -201,25 +201,36 @@ export function walkReachWeight(
  * Parameter feet: Each foot as scheduled.
  * Returns: The heading, the pivots and the hip joints under that root.
  */
-export function walkReachPelvis(
+export function prepareWalkReachPelvis(
   body: IAutoMovieMotionHumanBody,
+): (
   root: IAutoMovieVector3,
   planned: number,
   hips: readonly [number, number, number],
   feet: Readonly<
     Record<AutoMovieHumanSide, IAutoMovieMotionHumanWalkFoot.IScheduled>
   >,
-): IWalkReachPelvis {
-  const { yaw, pivots }: Pick<IWalkReachPelvis, "yaw" | "pivots"> = walkReachTurn(planned, feet);
-  return {
-    yaw,
-    pivots,
-    hips: hipJoints(
-      body,
-      root,
-      humanPostureHeading({ yaw, pitch: 0, roll: 0 }),
-      hips,
-    ),
+) => IWalkReachPelvis {
+  return (
+    root: IAutoMovieVector3,
+    planned: number,
+    hips: readonly [number, number, number],
+    feet: Readonly<
+      Record<AutoMovieHumanSide, IAutoMovieMotionHumanWalkFoot.IScheduled>
+    >,
+  ): IWalkReachPelvis => {
+    const { yaw, pivots }: Pick<IWalkReachPelvis, "yaw" | "pivots"> =
+      walkReachTurn(planned, feet);
+    return {
+      yaw,
+      pivots,
+      hips: hipJoints(
+        body,
+        root,
+        humanPostureHeading({ yaw, pitch: 0, roll: 0 }),
+        hips,
+      ),
+    };
   };
 }
 
@@ -235,38 +246,98 @@ export function walkReachTurn(
     Record<AutoMovieHumanSide, IAutoMovieMotionHumanWalkFoot.IScheduled>
   >,
 ): Pick<IWalkReachPelvis, "yaw" | "pivots"> {
-  const pivots: Record<AutoMovieHumanSide, number> = { left: 0, right: 0 };
-  let yaw: number = planned;
-  // Each claiming foot's band: its pivoted heading, near the planned one,
-  // give or take `TWIST` over its claim.
-  type IBand = { centre: number; half: number };
-  const bands: IBand[] = [];
-  for (const side of WALK_REACH_SIDES) {
-    const w: number = walkReachWeight(feet[side]);
-    if (w <= 0) continue;
-    const rotation: IAutoMovieQuaternion = feet[side].placement.rotation;
-    const direction: IHumanFootHeadingPitch =
-      humanFootHeadingPitch(rotation);
-    const heading: number = direction.heading;
-    pivots[side] = pivot(planned, direction);
-    bands.push({
-      centre: planned + AutoMovieEngineMath.wrapDegrees(heading + pivots[side] - planned),
-      half: WALK_REACH_TWIST / w,
-    });
-    const turned: number = AutoMovieEngineMath.wrapDegrees(yaw - (heading + pivots[side]));
-    if (Math.abs(turned) > WALK_REACH_TWIST / w)
-      yaw -= turned - (Math.sign(turned) * WALK_REACH_TWIST) / w;
-  }
-  // Disjoint stance bands hold the pelvis at the nearest heading in their gap.
-  if (bands.length === 2) {
-    const a: IBand =
-      bands[0]!.centre <= bands[1]!.centre ? bands[0]! : bands[1]!;
-    const b: IBand = a === bands[0] ? bands[1]! : bands[0]!;
+  const left: IBand | undefined = band(planned, feet.left);
+  const right: IBand | undefined = band(planned, feet.right);
+  return {
+    yaw: between(planned, left, right),
+    pivots: { left: left?.pivot ?? 0, right: right?.pivot ?? 0 },
+  };
+}
+
+/*
+ * A claiming foot's band: its pivoted heading, near the planned one, give or
+ * take `TWIST` over its claim.
+ */
+interface IBand {
+  /*
+   * Its toe-pad pivot, degrees.
+   */
+  pivot: number;
+
+  /*
+   * Its pivoted heading, degrees.
+   */
+  heading: number;
+
+  /*
+   * That heading near the planned one, degrees.
+   */
+  centre: number;
+
+  /*
+   * Its claim on the pelvis.
+   */
+  weight: number;
+
+  /*
+   * The turn it allows either way, degrees.
+   */
+  half: number;
+}
+
+/*
+ * A foot's band; none where it claims nothing.
+ */
+function band(
+  planned: number,
+  foot: IAutoMovieMotionHumanWalkFoot.IScheduled,
+): IBand | undefined {
+  const weight: number = walkReachWeight(foot);
+  if (weight <= 0) return undefined;
+  const direction: IHumanFootHeadingPitch = humanFootHeadingPitch(
+    foot.placement.rotation,
+  );
+  const turn: number = pivot(planned, direction);
+  return {
+    pivot: turn,
+    heading: direction.heading + turn,
+    centre:
+      planned +
+      AutoMovieEngineMath.wrapDegrees(direction.heading + turn - planned),
+    weight,
+    half: WALK_REACH_TWIST / weight,
+  };
+}
+
+/*
+ * The heading a band holds another inside itself, degrees.
+ */
+function within(yaw: number, own: IBand | undefined): number {
+  if (own === undefined) return yaw;
+  const turned: number = AutoMovieEngineMath.wrapDegrees(yaw - own.heading);
+  return Math.abs(turned) > own.half
+    ? yaw - (turned - (Math.sign(turned) * WALK_REACH_TWIST) / own.weight)
+    : yaw;
+}
+
+/*
+ * The heading between the two feet's bands, degrees. Disjoint bands hold the
+ * pelvis at the nearest heading in their gap.
+ */
+function between(
+  planned: number,
+  left: IBand | undefined,
+  right: IBand | undefined,
+): number {
+  if (left !== undefined && right !== undefined) {
+    const swapped: boolean = right.centre < left.centre;
+    const a: IBand = swapped ? right : left;
+    const b: IBand = swapped ? left : right;
     const upper: number = a.centre + a.half;
     const lower: number = b.centre - b.half;
-    if (upper < lower) yaw = Math.min(lower, Math.max(upper, planned));
+    if (upper < lower) return Math.min(lower, Math.max(upper, planned));
   }
-  return { yaw, pivots };
+  return within(within(planned, left), right);
 }
 
 /*
@@ -283,38 +354,21 @@ export function walkReachFootPivot(
 }
 
 /*
- * Hold a swinging foot inside its leg's ranges under a settled pelvis: the
- * ankle within reach and no further behind the hip than a thigh `EXTENSION`
- * degrees back and the knee's bend carry it (an ankle past that turns forward
- * onto that boundary at the same hip-to-ankle distance and knee angle), the
- * heading within `TWIST` of the pelvis, the pitch inside the ankle's range,
- * and neither toe nor heel nearer the floor than the swing carried them.
- * Parameter body: The body.
- * Parameter side: The foot.
- * Parameter settled: The pelvis.
- * Parameter foot: The swinging foot.
- * Parameter share: The share of the swing, when the caller's stances may stand
+ * Prepare fixed body and foot geometry that hold a swinging foot inside its
+ * leg's ranges under a settled pelvis: the ankle within reach and no further
+ * behind the hip than a thigh `EXTENSION` degrees back and the knee's bend
+ * carry it (an ankle past that turns forward onto that boundary at the same
+ * hip-to-ankle distance and knee angle), the heading within `TWIST` of the
+ * pelvis, the pitch inside the ankle's range, and neither toe nor heel nearer
+ * the floor than the swing carried them.
+ * Parameter body: The action's unchanged body.
+ * Parameter side: The swinging foot.
+ * Returns: This law's same swing constraints with its fixed bounds prepared.
+ * Its `ratio` is the ratio of the swing, when the caller's stances may stand
  * outside these ranges (a foot rolled onto its edge, a stance far behind
  * the hip): the ranges then come in over the first `FADE` of the swing and
  * go over its last, so the swing leaves and joins its stances where they
  * stand. Held throughout when absent.
- * Returns: The foot as reached.
- */
-export function walkReachSwing(
-  body: IAutoMovieMotionHumanBody,
-  side: AutoMovieHumanSide,
-  settled: IWalkReachGround,
-  foot: IAutoMovieMotionHumanWalkFoot.IFoot,
-  share?: number,
-): IWalkFootEnd {
-  return walkReachPrepareSwing(body, side)(settled, foot, share);
-}
-
-/*
- * Prepare fixed body and foot geometry for repeated swing-range reads.
- * Parameter body: The action's unchanged body.
- * Parameter side: The swinging foot.
- * Returns: This law's same swing constraints with its fixed bounds prepared.
  */
 export function walkReachPrepareSwing(
   body: IAutoMovieMotionHumanBody,
@@ -322,7 +376,7 @@ export function walkReachPrepareSwing(
 ): (
   settled: IWalkReachGround,
   foot: IAutoMovieMotionHumanWalkFoot.IFoot,
-  share?: number,
+  ratio?: number,
   leaving?: IAutoMovieVector3,
   given?: number,
   flexion?: number,

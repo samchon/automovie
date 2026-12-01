@@ -3,13 +3,12 @@ import type {
   AutoMovieHumanSide,
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanHand,
   IAutoMovieMotionHumanPosture,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { humanArmTargetFromWrist } from "../internal/humanArmTargetFromWrist";
+import { prepareHumanArmTargetFromWrist } from "../internal/humanArmTargetFromWrist";
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { prepareHumanHandTargetFrame } from "../../posture/internal/HumanHandTarget";
 
@@ -19,55 +18,64 @@ import { prepareHumanHandTargetFrame } from "../../posture/internal/HumanHandTar
  * elbow kept on its anatomical side by a pole the trunk carries through the
  * reach. Each goal is an ordinary bounded two-bone fit.
  * Parameter body: The climber's measured skeleton and grip geometry.
- * Parameter normal: The bar's outward world normal, toward the climber.
- * Parameter along: The bar's world axis; level and square to the normal when
- * absent.
- * Returns: A hand's limb goal at a grip point.
+ * Returns: By the bar's outward world normal, toward the climber, and its world
+ * axis, level and square to the normal when absent, a hand's limb goal at a
+ * grip point.
  */
-export function hangHands(
+export function prepareHangHands(
   body: IAutoMovieMotionHumanBody,
-  normal: IAutoMovieVector3,
-  along: IAutoMovieVector3 = AutoMovieEngineVector3.cross({ x: 0, y: 1, z: 0 }, normal),
 ): (
+  normal: IAutoMovieVector3,
+  along?: IAutoMovieVector3,
+) => (
   side: AutoMovieHumanSide,
   posture: IAutoMovieMotionHumanPosture,
   point: IAutoMovieVector3,
 ) => IAutoMovieHumanLimbGoal {
-  // The grip socket points toward the thumb along the grasped cylinder.
-  const frames: Record<
-    AutoMovieHumanSide,
-    ReturnType<typeof prepareHumanHandTargetFrame>
-  > = {
-    left: prepareHumanHandTargetFrame(body, "left", normal, {
-      surface: "grip",
-      shape: "relaxed",
-      forward: along,
-    }),
-    right: prepareHumanHandTargetFrame(body, "right", normal, {
-      surface: "grip",
-      shape: "relaxed",
-      forward: AutoMovieEngineVector3.scale(along, -1),
-    }),
-  };
-  const contacts: Record<AutoMovieHumanSide, IAutoMovieVector3> = {
-    left: HumanHand.offset(body, "left", "grip", "relaxed").point,
-    right: HumanHand.offset(body, "right", "grip", "relaxed").point,
-  };
+  const left: ReturnType<typeof prepareHand> = prepareHand(body, "left");
+  const right: ReturnType<typeof prepareHand> = prepareHand(body, "right");
   return (
-    side: AutoMovieHumanSide,
-    posture: IAutoMovieMotionHumanPosture,
-    point: IAutoMovieVector3,
-  ): IAutoMovieHumanLimbGoal => {
-    const wrist: IAutoMovieMotionHumanHand.IWrist =
-      frames[side](posture).place(point);
-    const pole: IAutoMovieVector3 = AutoMovieMotionHumanBend.arm(
-      body,
-      posture,
-      side,
-      "hang",
+    normal,
+    along = AutoMovieEngineVector3.cross({ x: 0, y: 1, z: 0 }, normal),
+  ) => {
+    // The grip socket points toward the thumb along the grasped cylinder.
+    const leftGoal: ReturnType<typeof left> = left(normal, along);
+    const rightGoal: ReturnType<typeof right> = right(
+      normal,
+      AutoMovieEngineVector3.scale(along, -1),
     );
-    return humanArmTargetFromWrist(wrist, pole, {
-      ...contacts[side],
-    });
+    return (side, posture, point) =>
+      side === "left" ? leftGoal(posture, point) : rightGoal(posture, point);
+  };
+}
+
+/*
+ * One hand's goal on a bar by its normal and the axis its thumb points along.
+ */
+function prepareHand(
+  body: IAutoMovieMotionHumanBody,
+  side: AutoMovieHumanSide,
+): (
+  normal: IAutoMovieVector3,
+  forward: IAutoMovieVector3,
+) => (
+  posture: IAutoMovieMotionHumanPosture,
+  point: IAutoMovieVector3,
+) => IAutoMovieHumanLimbGoal {
+  const goal: ReturnType<typeof prepareHumanArmTargetFromWrist> =
+    prepareHumanArmTargetFromWrist(
+      HumanHand.offset(body, side, "grip", "relaxed").point,
+    );
+  const pole: ReturnType<typeof AutoMovieMotionHumanBend.prepareArm> =
+    AutoMovieMotionHumanBend.prepareArm(body, side, "hang");
+  return (normal, forward) => {
+    const frame: ReturnType<typeof prepareHumanHandTargetFrame> =
+      prepareHumanHandTargetFrame(body, side, normal, {
+        surface: "grip",
+        shape: "relaxed",
+        forward,
+      });
+    return (posture, point) =>
+      goal(frame(posture).place(point), pole(posture));
   };
 }

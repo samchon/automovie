@@ -9,24 +9,25 @@ import type {
   IAutoMoviePhysicalShape,
 } from "@automovie/interface";
 
-import { humanGripBones } from "./humanGripBones";
+import { prepareHumanGripBones } from "./humanGripBones";
 
 /*
  * A digit's curl chain from its declared capsules: each phalanx's own radius
  * and the distal capsule's far core end in the distal bone's frame.
  * Parameter body: The body.
  * Parameter side: The hand.
- * Parameter digit: The digit.
- * Returns: The chain.
+ * Returns: The reader of a digit's chain.
  * When the profile declares no capsule on a phalanx of the
  * digit.
  */
-export function humanGripChain(
+export function prepareHumanGripChain(
   body: IAutoMovieMotionHumanBody,
   side: AutoMovieHumanSide,
+): (
   digit: IAutoMovieMotionHumanGrip.Digit,
-): IAutoMovieCurlChainUntilContact.IChain {
-  const list: AutoMovieHumanoidBone[] = humanGripBones(side, digit);
+) => IAutoMovieCurlChainUntilContact.IChain {
+  const bonesOf: ReturnType<typeof prepareHumanGripBones> =
+    prepareHumanGripBones(side);
   function capsule(
     bone: AutoMovieHumanoidBone,
   ): Extract<IAutoMoviePhysicalShape, IChainCapsule> {
@@ -41,24 +42,29 @@ export function humanGripChain(
       );
     return shape;
   }
-  const distal: Extract<IAutoMoviePhysicalShape, IChainDistal> = capsule(
-    list[2]!,
-  );
-  return {
-    bones: list,
-    tip: AutoMovieEngineVector3.add(
-      distal.transform.position,
-      AutoMovieEngineQuaternion.rotateVector(distal.transform.rotation, {
-        x: 0,
-        y: distal.halfLength,
-        z: 0,
-      }),
-    ),
-    radii: [
-      capsule(list[0]!).radius,
-      capsule(list[1]!).radius,
-      distal.radius,
-    ],
+  return (
+    digit: IAutoMovieMotionHumanGrip.Digit,
+  ): IAutoMovieCurlChainUntilContact.IChain => {
+    const list: AutoMovieHumanoidBone[] = bonesOf(digit);
+    const distal: Extract<IAutoMoviePhysicalShape, IChainDistal> = capsule(
+      list[2]!,
+    );
+    return {
+      bones: list,
+      tip: AutoMovieEngineVector3.add(
+        distal.transform.position,
+        AutoMovieEngineQuaternion.rotateVector(distal.transform.rotation, {
+          x: 0,
+          y: distal.halfLength,
+          z: 0,
+        }),
+      ),
+      radii: [
+        capsule(list[0]!).radius,
+        capsule(list[1]!).radius,
+        distal.radius,
+      ],
+    };
   };
 }
 

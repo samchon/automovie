@@ -1,4 +1,7 @@
-import { AutoMovieEngineMotionSampling } from "@automovie/engine";
+import {
+  AutoMovieEngineKeyframeSearch,
+  AutoMovieEngineMotionSampling,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionEvent,
   IAutoMovieMotionHumanTrick,
@@ -16,7 +19,7 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
  * When there is no figure, the last is not a seat, a
  * transfer has no length, a hold is negative, or a pickup names no prop.
  */
-export function humanTrickSchedule(
+export function prepareHumanTrickSchedule(
   figures: readonly IAutoMovieMotionHumanTrick.IFigure[],
 ): humanTrickSchedule.ISchedule {
   if (figures.length === 0 || figures[figures.length - 1]!.kind !== "seat")
@@ -66,8 +69,15 @@ export function humanTrickSchedule(
       }),
     ),
     at: (t: number): humanTrickSchedule.IAt => {
-      let index: number = 0;
-      while (index + 1 < figures.length && t >= starts[index + 1]!) ++index;
+      // The last figure that has begun, the first before any has.
+      const index: number = Math.max(
+        0,
+        AutoMovieEngineKeyframeSearch.firstAfter(
+          figures.length,
+          (i: number): number => starts[i]!,
+          t,
+        ) - 1,
+      );
       return {
         index,
         share: AutoMovieEngineMotionSampling.minimumJerkShare(

@@ -31,7 +31,7 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
  * Returns: An exclusion test in metres, or undefined for another skeleton
  * topology.
  */
-export function fixedSeatGripReach(
+export function prepareFixedSeatGripReach(
   body: IAutoMovieMotionHumanBody,
   posture: IAutoMovieMotionHumanPosture,
   seat: IAutoMovieAffordance,
@@ -159,11 +159,9 @@ export function fixedSeatGripReach(
   const depth: number = seat.depth ?? Infinity;
 
   // Project first onto the seat strip. Its full width is available, including either edge.
-  function projected(
+  function prepareProjected(
     frame: IAutoMovieRigidTransform,
-    midpoint: IAutoMovieVector3,
-    halfSplit: IAutoMovieVector3,
-  ): number {
+  ): (midpoint: IAutoMovieVector3, halfSplit: IAutoMovieVector3) => number {
     const forward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
       frame.rotation,
       Z,
@@ -179,39 +177,46 @@ export function fixedSeatGripReach(
     const interval: number = Math.cos(
       Math.max(0, separation - turn - halfAngle),
     );
-    const delta: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-      midpoint,
-      frame.position,
-    );
-    const lateral: number = AutoMovieEngineVector3.dot(delta, across);
-    const along: number = AutoMovieEngineVector3.dot(delta, forward);
-    const off: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-      AutoMovieEngineVector3.subtract(
-        delta,
-        AutoMovieEngineVector3.scale(across, lateral),
-      ),
-      AutoMovieEngineVector3.scale(
-        forward,
-        Math.min(0, Math.max(-depth, along)),
-      ),
-    );
-    const sagittal: number = Math.max(
-      0,
-      AutoMovieEngineVector3.length(off) - central,
-    );
-    const split: number = Math.max(
-      0,
-      AutoMovieEngineVector3.dot(halfSplit, across) - breadth * interval,
-    );
-    const distance: number = Math.hypot(sagittal, split);
-    if (distance === 0 || distance + length <= arm) return 0;
-    const dot: number = (aligned * split) / distance;
-    const support: number =
-      dot >= cosCone
-        ? 1
-        : dot * cosCone + Math.sqrt(Math.max(0, 1 - dot * dot)) * sinCone;
-    return distance - length * support - Math.abs(l - r) / 2;
+    return (
+      midpoint: IAutoMovieVector3,
+      halfSplit: IAutoMovieVector3,
+    ): number => {
+      const delta: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+        midpoint,
+        frame.position,
+      );
+      const lateral: number = AutoMovieEngineVector3.dot(delta, across);
+      const along: number = AutoMovieEngineVector3.dot(delta, forward);
+      const off: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+        AutoMovieEngineVector3.subtract(
+          delta,
+          AutoMovieEngineVector3.scale(across, lateral),
+        ),
+        AutoMovieEngineVector3.scale(
+          forward,
+          Math.min(0, Math.max(-depth, along)),
+        ),
+      );
+      const sagittal: number = Math.max(
+        0,
+        AutoMovieEngineVector3.length(off) - central,
+      );
+      const split: number = Math.max(
+        0,
+        AutoMovieEngineVector3.dot(halfSplit, across) - breadth * interval,
+      );
+      const distance: number = Math.hypot(sagittal, split);
+      if (distance === 0 || distance + length <= arm) return 0;
+      const dot: number = (aligned * split) / distance;
+      const support: number =
+        dot >= cosCone
+          ? 1
+          : dot * cosCone + Math.sqrt(Math.max(0, 1 - dot * dot)) * sinCone;
+      return distance - length * support - Math.abs(l - r) / 2;
+    };
   }
+  const projectedRest: ReturnType<typeof prepareProjected> =
+    prepareProjected(rest);
   return (
     leftWrist: IAutoMovieVector3,
     rightWrist: IAutoMovieVector3,
@@ -226,12 +231,12 @@ export function fixedSeatGripReach(
       leftWrist,
       midpoint,
     );
-    let minimum: number = projected(rest, midpoint, halfSplit);
+    let minimum: number = projectedRest(midpoint, halfSplit);
     if (minimum <= arm) return;
     if (placed !== undefined) {
       const actual: IAutoMovieRigidTransform | undefined = placed();
       if (actual === undefined) return;
-      minimum = projected(actual, midpoint, halfSplit);
+      minimum = prepareProjected(actual)(midpoint, halfSplit);
     }
     if (minimum > arm)
       throw new AutoMovieMotionHumanRefusal({

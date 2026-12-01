@@ -1,27 +1,74 @@
-import type { IAutoMoviePose, IAutoMovieResolvedBone } from "@automovie/interface";
+import type {
+  IAutoMoviePose,
+  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
+} from "@automovie/interface";
 
 import type { IPreparedPoseDemand } from "./IPreparedPoseDemand";
 import type { IPreparedSkeletonRig } from "./IPreparedSkeletonRig";
 import { composePoseFrames } from "./composePoseFrames";
-import { composePreparedPose } from "./composePreparedPose";
+import { prepareComposePreparedPose } from "./composePreparedPose";
 
 /*
- * The demanded bones of one admitted pose as fresh records, parent first.
+ * Prepare a demand for the bones of one admitted pose as fresh records: `list`
+ * parent first, `map` by their fixed index.
  */
-export function readPreparedPoseBones(
+export function prepareReadPreparedPoseBones(
   rig: IPreparedSkeletonRig,
   demand: IPreparedPoseDemand,
-  articulations: Float64Array,
-  root: IAutoMoviePose["root"],
-): IAutoMovieResolvedBone[] {
-  const frames: composePoseFrames.IFrames = composePreparedPose(
+): prepareReadPreparedPoseBones.IReaders {
+  const compose: (
+    articulations: Float64Array,
+    root: IAutoMoviePose["root"],
+  ) => composePoseFrames.IFrames = prepareComposePreparedPose(
     rig,
-    articulations,
-    root,
     demand.closure,
   );
-  return demand.rows.map(
-    (row: number): IAutoMovieResolvedBone =>
-      composePoseFrames.bone(rig.tables.names, frames, row),
-  );
+  const bone: (
+    frames: composePoseFrames.IFrames,
+    index: number,
+  ) => IAutoMovieResolvedBone = composePoseFrames.prepareBone(rig.tables.names);
+  return {
+    list: (
+      articulations: Float64Array,
+      root: IAutoMoviePose["root"],
+    ): IAutoMovieResolvedBone[] => {
+      const frames: composePoseFrames.IFrames = compose(articulations, root);
+      return demand.rows.map(
+        (row: number): IAutoMovieResolvedBone => bone(frames, row),
+      );
+    },
+    map: (
+      articulations: Float64Array,
+      root: IAutoMoviePose["root"],
+    ): IAutoMovieResolvedBones => {
+      const frames: composePoseFrames.IFrames = compose(articulations, root);
+      const bones: (IAutoMovieResolvedBone | undefined)[] = [];
+      for (const row of demand.rows) bones[rig.bones[row]!] = bone(frames, row);
+      return bones;
+    },
+  };
+}
+
+/*
+ * The readers of a prepared demand.
+ */
+export namespace prepareReadPreparedPoseBones {
+  export interface IReaders {
+    /*
+     * The demanded bones, parent first.
+     */
+    list: (
+      articulations: Float64Array,
+      root: IAutoMoviePose["root"],
+    ) => IAutoMovieResolvedBone[];
+
+    /*
+     * The demanded bones by their fixed index.
+     */
+    map: (
+      articulations: Float64Array,
+      root: IAutoMoviePose["root"],
+    ) => IAutoMovieResolvedBones;
+  }
 }

@@ -9,7 +9,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanFootOffset } from "../../posture/internal/humanFootOffset";
+import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import type { IHumanWalkFootKey } from "./IHumanWalkFootKey";
 import type { IHumanWalkPlan } from "./IHumanWalkPlan";
@@ -26,17 +26,27 @@ import type { IHumanWalkPrint } from "./IHumanWalkPrint";
  * at 50 % and leaves at 60 % with it 45 degrees up. The first foot leaves and
  * the closing one lands flat. Seconds count from the first foot's leaving.
  */
-export function keyHumanWalkFoot(
+export function prepareKeyHumanWalkFoot(
   body: IAutoMovieMotionHumanBody,
-  plan: IHumanWalkPlan,
   side: AutoMovieHumanSide,
-): IHumanWalkFootKey[] {
-  const own: readonly IHumanWalkStep[] = plan.steps.filter(
-    (step: IHumanWalkStep): boolean => step.side === side,
+): (plan: IHumanWalkPlan) => IHumanWalkFootKey[] {
+  const onBall: ReturnType<typeof prepareRocked> = prepareRocked(
+    prepareHumanFootOffset(body, side, "ball")(),
   );
-  const first: IHumanWalkPrint = plan.entered.find(
-    (print: IHumanWalkPrint): boolean => print.side === side,
-  )!;
+  const onHeel: ReturnType<typeof prepareRocked> = prepareRocked(
+    prepareHumanFootOffset(body, side, "heel")(),
+  );
+  const rising: ReturnType<typeof onBall> = onBall(RISING);
+  const leaving: ReturnType<typeof onBall> = onBall(LEAVING);
+  const striking: ReturnType<typeof onHeel> = onHeel(-STRIKING);
+  const swung: ReturnType<typeof prepareSwung> = prepareSwung(body);
+  return (plan: IHumanWalkPlan): IHumanWalkFootKey[] => {
+  // The feet alternate from the one that leads.
+  const leads: boolean = plan.entered[0].side === side;
+  const own: readonly IHumanWalkStep[] = plan.steps.filter(
+    (_: IHumanWalkStep, i: number): boolean => (i % 2 === 0) === leads,
+  );
+  const first: IHumanWalkPrint = leads ? plan.entered[0] : plan.entered[1];
   return [
     { ...flat(first, 0) },
     ...own.flatMap(
@@ -49,23 +59,17 @@ export function keyHumanWalkFoot(
             ? []
             : [
                 flat(from, step.lifts - 0.4 * plan.period),
-                rocked(
-                  body,
-                  from,
-                  step.lifts - 0.2 * plan.period,
-                  "ball",
-                  RISING,
-                ),
-                rocked(body, from, step.lifts, "ball", LEAVING),
+                rising(from, step.lifts - 0.2 * plan.period),
+                leaving(from, step.lifts),
               ]),
-          swung(body, from, step),
+          swung(from, step),
           ...(closing
             ? [flat(step, step.lands)]
             : [
-                rocked(body, step, step.lands, "heel", -STRIKING),
+                striking(step, step.lands),
                 flat(step, step.lands + 0.2 * plan.period),
               ]),
-          ...(last && !closing ? [flat(step, plan.seconds)] : []),
+          ...(last && !closing ? [flat(step, plan.end)] : []),
         ];
       },
     ),
@@ -76,6 +80,7 @@ export function keyHumanWalkFoot(
       keys: readonly IHumanWalkFootKey[],
     ): boolean => i === 0 || key.time > keys[i - 1]!.time,
   );
+  };
 }
 
 /*
@@ -92,42 +97,50 @@ function flat(print: IHumanWalkPrint, time: number): IHumanWalkFootKey {
 }
 
 /*
- * The foot pitched about its heel or its ball, which stays where the flat foot
- * put it; the toes keep the ground as the heel rises.
+ * The foot pitched about a point of it, which stays where the flat foot put it;
+ * the toes keep the ground as the heel rises.
  */
-function rocked(
-  body: IAutoMovieMotionHumanBody,
-  print: IHumanWalkPrint,
-  time: number,
-  point: "heel" | "ball",
+function prepareRocked(
+  offset: IAutoMovieVector3,
+): (
   pitch: number,
-): IHumanWalkFootKey {
-  const offset: IAutoMovieVector3 = humanFootOffset(body, print.side, point);
-  const rotation: IAutoMovieQuaternion = turned(print.yaw, pitch);
-  return {
-    type: "pass",
-    time,
-    ankle: AutoMovieEngineVector3.subtract(
-      AutoMovieEngineVector3.add(
-        print.ankle,
-        AutoMovieEngineQuaternion.rotateVector(turned(print.yaw, 0), offset),
-      ),
-      AutoMovieEngineQuaternion.rotateVector(rotation, offset),
-    ),
-    rotation,
-    toes: Math.max(0, pitch),
+) => (print: IHumanWalkPrint, time: number) => IHumanWalkFootKey {
+  return (pitch: number) => {
+    const toes: number = Math.max(0, pitch);
+    return (print, time) => {
+      const rotation: IAutoMovieQuaternion = turned(print.yaw, pitch);
+      return {
+        type: "pass",
+        time,
+        ankle: AutoMovieEngineVector3.subtract(
+          AutoMovieEngineVector3.add(
+            print.ankle,
+            AutoMovieEngineQuaternion.rotateVector(
+              turned(print.yaw, 0),
+              offset,
+            ),
+          ),
+          AutoMovieEngineQuaternion.rotateVector(rotation, offset),
+        ),
+        rotation,
+        toes,
+      };
+    };
   };
 }
 
 /*
  * The foot at the middle of its swing, between its two prints and lifted.
  */
-function swung(
+function prepareSwung(
   body: IAutoMovieMotionHumanBody,
-  from: IHumanWalkPrint,
-  to: IHumanWalkStep,
-): IHumanWalkFootKey {
-  return {
+): (from: IHumanWalkPrint, to: IHumanWalkStep) => IHumanWalkFootKey {
+  const lift: IAutoMovieVector3 = {
+    x: 0,
+    y: LIFT * body.measure.hipHeight,
+    z: 0,
+  };
+  return (from, to) => ({
     type: "pass",
     time: (to.lifts + to.lands) / 2,
     ankle: AutoMovieEngineVector3.add(
@@ -135,15 +148,14 @@ function swung(
         AutoMovieEngineVector3.add(from.ankle, to.ankle),
         0.5,
       ),
-      { x: 0, y: LIFT * body.measure.hipHeight, z: 0 },
+      lift,
     ),
-    rotation: AutoMovieEngineQuaternion.slerp(
+    rotation: AutoMovieEngineQuaternion.prepareSlerp(
       turned(from.yaw, CLEARING),
       turned(to.yaw, CLEARING),
-      0.5,
-    ),
+    )(0.5),
     toes: 0,
-  };
+  });
 }
 
 /*

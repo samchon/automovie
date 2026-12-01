@@ -76,7 +76,7 @@ export function planSwimSurfacePaddle(
       return { from, to, blend: ExerciseKey.prepareBlend(from.key, to.key) };
     });
   const spanAt: (ratio: number) => number =
-    AutoMovieEngineKeyframeSearch.prepareFirstAtOrAfter(
+    AutoMovieEngineKeyframeSearch.prepareFirstAfter(
       spans.length,
       (index: number): number => spans[index]!.to.ratio,
     );

@@ -143,9 +143,10 @@ export namespace StaggerFeet {
     };
     const dorsal: ReturnType<typeof prepareStaggerDorsal> =
       prepareStaggerDorsal(body);
-    const schedule: staggerRecover.ISchedule = staggerRecover.prepareSchedule(
-      recovery.steps,
-    );
+    const schedule: Record<AutoMovieHumanSide, staggerRecover.IFoot> = {
+      left: staggerRecover.prepareFoot(recovery.steps, "left"),
+      right: staggerRecover.prepareFoot(recovery.steps, "right"),
+    };
     const heading: IAutoMovieVector3 = humanFramePoint(
       { origin: { x: 0, y: 0, z: 0 }, yaw: posture.yaw },
       { x: 0, y: 0, z: 1 },
@@ -200,7 +201,7 @@ export namespace StaggerFeet {
       side: AutoMovieHumanSide,
       t: number,
     ): IAutoMovieMotionHumanFoot.IPlacement {
-      const place: number | undefined = schedule.landed(side, t, 1e-9);
+      const place: number | undefined = schedule[side].landed(t);
       return place === undefined ? entered[side] : recovery.steps[place]!.to;
     }
     return (shift?: (t: number) => IAutoMovieVector3): StaggerFeet => {
@@ -263,7 +264,7 @@ export namespace StaggerFeet {
           IAutoMovieMotionHumanWalkFoot.IScheduled
         > = standing(t);
         for (const side of ["left", "right"] as const) {
-          const place: number | undefined = schedule.swinging(side, t, 0);
+          const place: number | undefined = schedule[side].swinging(t);
           if (place !== undefined) out[side] = prepared[place]!.swung(t);
         }
         return out;
@@ -290,7 +291,7 @@ export namespace StaggerFeet {
             IAutoMovieMotionHumanWalkFoot.IScheduled
           > = { ...feet };
           for (const side of ["left", "right"] as const) {
-            const place: number | undefined = schedule.swinging(side, t, 0);
+            const place: number | undefined = schedule[side].swinging(t);
             if (place === undefined) continue;
             const step: staggerRecover.IStep = recovery.steps[place]!;
             const swing: IAutoMovieMotionHumanWalkFoot.IScheduled["swing"] =
@@ -307,7 +308,7 @@ export namespace StaggerFeet {
           };
           for (const side of ["left", "right"] as const)
             if (feet[side].swing !== undefined) {
-              const place: number | undefined = schedule.swinging(side, t, 0);
+              const place: number | undefined = schedule[side].swinging(t);
               const step: staggerRecover.IStep | undefined =
                 place === undefined ? undefined : recovery.steps[place];
               reached[side] = swingReaches[side](

@@ -500,8 +500,8 @@ export namespace AutoMovieEngineMotionKeyCurve {
    * segment by binary search and keeps no state.
    *
    * @param keys The keys, at least one, their times strictly increasing.
-   * @returns The rotation at a second, a unit quaternion: the first key's before
-   *   it, the last key's after it.
+   * @returns The rotation at a second, a fresh unit quaternion: the first
+   *   key's before it, the last key's after it.
    */
   export function prepareRotation(
     keys: readonly IRotationKey[],
@@ -526,7 +526,7 @@ export namespace AutoMovieEngineMotionKeyCurve {
     }
     // The values held before the first key and after the last.
     const firstValue: IAutoMovieQuaternion = values[0]!;
-    if (n === 1) return (): IAutoMovieQuaternion => firstValue;
+    if (n === 1) return (): IAutoMovieQuaternion => ({ ...firstValue });
     const lastValue: IAutoMovieQuaternion = values[n - 1]!;
     const segments: ((t: number) => IAutoMovieQuaternion)[] = [];
     for (let k: number = 0; k < n - 1; ++k) {
@@ -556,8 +556,8 @@ export namespace AutoMovieEngineMotionKeyCurve {
         "next",
       );
     return (t: number): IAutoMovieQuaternion => {
-      if (!(t > start)) return firstValue;
-      if (!(t < end)) return lastValue;
+      if (!(t > start)) return { ...firstValue };
+      if (!(t < end)) return { ...lastValue };
       return segments[segmentOf(t)]!(t);
     };
   }

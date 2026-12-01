@@ -5,7 +5,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanFrameLocal } from "../../posture/internal/humanFrameLocal";
+import { prepareHumanFrameLocal } from "../../posture/internal/humanFrameLocal";
 import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 
 /*
@@ -13,23 +13,34 @@ import { AutoMovieEngineBoneIndex } from "@automovie/engine";
  * the body: the target's lateral displacement from the hips over the
  * pelvis-to-shoulder lever, as the lowering's `lateral` takes it.
  * Parameter body: The body.
- * Parameter upright: The standing posture the target is read from.
- * Parameter target: The target, world metres.
  * Parameter side: The reaching hand.
- * Returns: Degrees, toward the target's side.
+ * Returns: The reader of degrees, toward the target's side, at the standing
+ * posture the target is read from and the target, world metres.
  */
-export function bendLowerLateralTilt(
+export function prepareBendLowerLateralTilt(
   body: IAutoMovieMotionHumanBody,
+  side: AutoMovieHumanSide,
+): (
   upright: IAutoMovieMotionHumanPosture,
   target: IAutoMovieVector3,
-  side: AutoMovieHumanSide,
-): number {
+) => number {
   const hips: IAutoMovieVector3 = body.rest[AutoMovieEngineBoneIndex.hips]!;
   const shoulder: IAutoMovieVector3 =
-    body.rest[AutoMovieEngineBoneIndex[`${side}UpperArm`]]!;
-  const local: IAutoMovieVector3 = humanFrameLocal(
-    { origin: upright.root, yaw: upright.yaw },
-    target,
-  );
-  return (Math.atan2(hips.x - local.x, shoulder.y - hips.y) * 180) / Math.PI;
+    body.rest[
+      side === "left"
+        ? AutoMovieEngineBoneIndex.leftUpperArm
+        : AutoMovieEngineBoneIndex.rightUpperArm
+    ]!;
+  const across: number = hips.x;
+  const lever: number = shoulder.y - hips.y;
+  return (
+    upright: IAutoMovieMotionHumanPosture,
+    target: IAutoMovieVector3,
+  ): number => {
+    const local: IAutoMovieVector3 = prepareHumanFrameLocal({
+      origin: upright.root,
+      yaw: upright.yaw,
+    })(target);
+    return (Math.atan2(across - local.x, lever) * 180) / Math.PI;
+  };
 }

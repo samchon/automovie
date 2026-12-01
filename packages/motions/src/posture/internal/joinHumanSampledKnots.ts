@@ -13,7 +13,7 @@ import type { IPrepareHumanKnotTrajectoryTrajectory } from "./IPrepareHumanKnotT
  */
 export function joinHumanSampledKnots(
   knots: readonly IPrepareHumanSampledTrajectoryKnot[],
-): (seconds: number) => number[] {
+): (t: number) => number[] {
   const kept: IPrepareHumanSampledTrajectoryKnot[] = knots.filter(
     (knot: IPrepareHumanSampledTrajectoryKnot, i: number): boolean =>
       i === 0 || knot.seconds - knots[i - 1]!.seconds > HUMAN_SAMPLED_GAP,
@@ -34,5 +34,5 @@ export function joinHumanSampledKnots(
       times: kept.map((knot: IPrepareHumanSampledTrajectoryKnot): number => knot.seconds),
     },
   );
-  return (seconds: number): number[] => trajectory.position(seconds);
+  return (t: number): number[] => trajectory.position(t);
 }

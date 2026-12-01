@@ -73,8 +73,29 @@ export namespace WorkoutHangingData {
     body: IAutoMovieMotionHumanBody,
     shoulder: number = SHOULDER,
   ): number {
-    // Whether the grips stand wider than the free grip at an abduction.
-    function wide(raise: number): boolean {
+    const wide: (raise: number) => boolean = prepareWide(body, shoulder);
+    let lo: number = -30;
+    let hi: number = 0;
+    while (hi - lo > RESOLUTION) {
+      const mid: number = (lo + hi) / 2;
+      if (wide(mid)) lo = mid;
+      else hi = mid;
+    }
+    return (lo + hi) / 2;
+  }
+
+  /*
+   * Prepare whether the grips stand wider than the free grip at an abduction.
+   * Parameter body: The body.
+   * Parameter shoulder: The shoulders' flexion, degrees.
+   * Returns: The reader of whether the grips are wider, by the abduction,
+   * degrees.
+   */
+  function prepareWide(
+    body: IAutoMovieMotionHumanBody,
+    shoulder: number,
+  ): (raise: number) => boolean {
+    return (raise: number): boolean => {
       const bones: IAutoMovieResolvedBones = poseBones(
         body,
         resolveHumanPosture(
@@ -94,15 +115,7 @@ export namespace WorkoutHangingData {
         bones[AutoMovieEngineBoneIndex.rightUpperArm]!.worldPosition,
       );
       return hands > FREE_GRIP * shoulders;
-    }
-    let lo: number = -30;
-    let hi: number = 0;
-    while (hi - lo > RESOLUTION) {
-      const mid: number = (lo + hi) / 2;
-      if (wide(mid)) lo = mid;
-      else hi = mid;
-    }
-    return (lo + hi) / 2;
+    };
   }
 
   /*

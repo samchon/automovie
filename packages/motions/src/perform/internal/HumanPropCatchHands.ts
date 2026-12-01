@@ -98,12 +98,13 @@ export namespace HumanPropCatchHands {
       bones.map(
         (
           bone: IAutoMovieResolvedBone | undefined,
-          i: number,
         ): IAutoMovieResolvedBone | undefined =>
           bone !== undefined &&
           hands.some(
             ({ start, end, parts }: IReserved): boolean =>
-              start <= t && t <= end && parts[i]!,
+              start <= t &&
+              t <= end &&
+              parts[AutoMovieEngineBoneIndex[bone.bone]]!,
           )
             ? undefined
             : bone,

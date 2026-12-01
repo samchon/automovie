@@ -96,19 +96,18 @@ export function HumanSwingPump(
   // The turning points: where the seat's velocity along the facing changes sign.
   const turns: number[] = [];
   let previous: number = forward(0);
-  const opening: number = forward(HumanSwingPumpData.STEP);
   for (
     let t: number = HumanSwingPumpData.STEP;
     t <= ride.duration;
     t += HumanSwingPumpData.STEP
   ) {
-    const now: number = t === HumanSwingPumpData.STEP ? opening : forward(t);
+    const now: number = forward(t);
     if (now !== 0 && previous !== 0 && Math.sign(now) !== Math.sign(previous))
       turns.push(t - HumanSwingPumpData.STEP / 2);
     if (now !== 0) previous = now;
   }
   const pumped: (t: number) => number = preparePumped(
-    opening > 0 ? 1 : 0,
+    forward(HumanSwingPumpData.STEP) > 0 ? 1 : 0,
     turns,
   );
   const tuck: number = HumanSwingPumpData.EXTENDED - HumanSwingPumpData.TUCKED;

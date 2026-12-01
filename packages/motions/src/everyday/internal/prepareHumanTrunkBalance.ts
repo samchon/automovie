@@ -54,12 +54,27 @@ export function prepareHumanTrunkBalance(
     ),
   ];
   const readPose: IHumanPoseBones = preparePoseBones(body, names);
+  const mean: ReturnType<
+    typeof AutoMovieEngineKinematics.prepareResolveAutoMovieCenterOfMassMean
+  > = AutoMovieEngineKinematics.prepareResolveAutoMovieCenterOfMassMean(model);
+  const indices: readonly number[] = model.segments.map(
+    (segment: IAutoMovieResolveCenterOfMass.ISegment): number =>
+      AutoMovieEngineBoneIndex[segment.bone],
+  );
+  const pointsOf: readonly ReturnType<
+    typeof AutoMovieEngineKinematics.prepareResolveAutoMovieCenterOfMassPoint
+  >[] = model.segments.map(
+    (segment: IAutoMovieResolveCenterOfMass.ISegment) =>
+      AutoMovieEngineKinematics.prepareResolveAutoMovieCenterOfMassPoint(
+        segment,
+      ),
+  );
   return (
     posture: IAutoMovieMotionHumanPosture,
     weight: number,
     _projection?: IAutoMovieMotionHumanPosture.Projection | undefined,
     sides?: readonly AutoMovieHumanSide[],
-    share: number = 0,
+    ratio: number = 0,
   ): IAutoMovieMotionHumanPosture => {
     if (weight <= 0) return posture;
     const bones: IAutoMovieResolvedBones = readPose(
@@ -68,7 +83,7 @@ export function prepareHumanTrunkBalance(
     const hull: IAutoMovieVector3[] = AutoMovieEngineMath.convexHull2D(
       support === undefined
         ? readHumanFoot(body, bones).base(sides)
-        : support.points(bones, share),
+        : support.points(bones, ratio),
     );
     if (hull.length < 3) return posture;
     const pivot: IAutoMovieVector3 =
@@ -81,27 +96,32 @@ export function prepareHumanTrunkBalance(
       body.projection.joints,
     );
     const motion: IAutoMovieMotionHumanJacobian.IMotion = joint.motions[0]!;
-    const spun: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
-    const centre: IAutoMovieVector3 =
-      AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassMean(
-        model,
-        (
-          segment: IAutoMovieResolveCenterOfMass.ISegment,
-        ): IAutoMovieVector3 => {
-          const point: IAutoMovieVector3 =
-            AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassPoint(
-              segment,
-              bones[AutoMovieEngineBoneIndex[segment.bone]]!,
-            );
-          if (motion.moves?.includes(segment.bone) === true) {
-            const portion: number = segment.mass / model.mass;
-            spun.x += portion * (point.x - pivot.x);
-            spun.y += portion * (point.y - pivot.y);
-            spun.z += portion * (point.z - pivot.z);
-          }
-          return point;
-        },
-      );
+    const placed: IAutoMovieVector3[] = pointsOf.map(
+      (
+        place: (typeof pointsOf)[number],
+        at: number,
+      ): IAutoMovieVector3 => place(bones[indices[at]!]!),
+    );
+    const centre: IAutoMovieVector3 = mean(
+      (_segment: IAutoMovieResolveCenterOfMass.ISegment, at: number) =>
+        placed[at]!,
+    );
+    // The mass-weighted offset from the pivot of the segments the joint moves,
+    // summed in segment order.
+    let spunX: number = 0;
+    let spunY: number = 0;
+    let spunZ: number = 0;
+    model.segments.forEach(
+      (segment: IAutoMovieResolveCenterOfMass.ISegment, at: number): void => {
+        if (motion.moves?.includes(segment.bone) !== true) return;
+        const point: IAutoMovieVector3 = placed[at]!;
+        const portion: number = segment.mass / model.mass;
+        spunX += portion * (point.x - pivot.x);
+        spunY += portion * (point.y - pivot.y);
+        spunZ += portion * (point.z - pivot.z);
+      },
+    );
+    const spun: IAutoMovieVector3 = { x: spunX, y: spunY, z: spunZ };
     if (AutoMovieEngineMath.pointInHull(centre, hull)) return posture;
     const angular: number = AutoMovieEngineVector3.length(motion.angular);
     if (angular === 0) return posture;
@@ -170,11 +190,11 @@ export function prepareHumanTrunkBalance(
 export namespace prepareHumanTrunkBalance {
   /*
    * The fixed frame demand and the actual support points placed on those frames
-   * at an action share.
+   * at an action ratio.
    */
   export interface ISupport {
     bones: readonly AutoMovieHumanoidBone[];
-    points(frames: IAutoMovieResolvedBones, share: number): IAutoMovieVector3[];
+    points(frames: IAutoMovieResolvedBones, ratio: number): IAutoMovieVector3[];
   }
 }
 
@@ -226,7 +246,7 @@ type Balance = (
   weight: number,
   projection?: IAutoMovieMotionHumanPosture.Projection | undefined,
   sides?: readonly AutoMovieHumanSide[],
-  share?: number,
+  ratio?: number,
 ) => IAutoMovieMotionHumanPosture;
 
 /*

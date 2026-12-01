@@ -68,6 +68,23 @@ export function prepareHumanArmTrajectoryContext(
     problem: IHumanArmTrajectoryContextProblem,
     previous?: HumanArmTrajectoryModel.IContext,
   ): HumanArmTrajectoryModel.IContext => {
+    // Another body's problem, or other arms', is read on its own setups.
+    if (
+      problem.body !== body ||
+      problem.arms.length !== sides.length ||
+      sides.some(
+        (side: AutoMovieHumanSide, a: number): boolean =>
+          problem.arms[a]!.side !== side,
+      )
+    )
+      return prepareHumanArmTrajectoryContext(
+        problem.body,
+        problem.arms.map(
+          (
+            arm: IHumanArmTrajectoryContextProblem["arms"][number],
+          ): AutoMovieHumanSide => arm.side,
+        ),
+      )(problem, previous);
     const n: number = problem.times.length;
     const rest: number[][] = problem.arms.map(
       (

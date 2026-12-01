@@ -252,13 +252,13 @@ function prepareAnalytic(
   target: IAutoMovieMotionFrameTarget.IEntity,
 ): ((t: number) => IAutoMovieMotionFrameSample | null) | null {
   if (target.type === "world") {
-    const still: IAutoMovieMotionFrameSample = {
-      transform: target.transform,
+    const fixed: IAutoMovieRigidTransform = target.transform;
+    return (): IAutoMovieMotionFrameSample => ({
+      transform: fixed,
       velocity: STILL,
       angularVelocity: STILL,
       acceleration: STILL,
-    };
-    return (): IAutoMovieMotionFrameSample => still;
+    });
   }
   if (target.type === "offset") {
     if ((target.axes ?? "of") !== "world") return null;

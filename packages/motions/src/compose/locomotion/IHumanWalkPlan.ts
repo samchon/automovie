@@ -19,7 +19,7 @@ export interface IHumanWalkPlan {
   /*
    * Seconds to the last foot's landing.
    */
-  seconds: number;
+  end: number;
 
   /*
    * The stance each foot starts in, the one that leaves first before the other.

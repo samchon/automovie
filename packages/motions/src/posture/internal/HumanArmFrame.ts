@@ -193,9 +193,7 @@ export function prepareHumanArmFrame(
     // and the performer's own segments the hand is laid on with them, each
     // once.
     const restsOwn: readonly AutoMovieHumanoidBone[] = base.restsOwn ?? [];
-    const rested: boolean[] = [];
-    const resting: number[] = [];
-    for (const part of [
+    const resting: number[] = [
       ...(base.rests ?? []).flatMap(
         (rest: IAutoMovieMotionHumanColliders.IPlaced): number[] => {
           const record: number = base.others.findIndex(
@@ -212,11 +210,10 @@ export function prepareHumanArmFrame(
           ? [i]
           : [],
       ),
-    ]) {
-      if (rested[part] === true) continue;
-      rested[part] = true;
-      resting.push(part);
-    }
+    ].filter(
+      (part: number, place: number, list: readonly number[]): boolean =>
+        list.indexOf(part) === place,
+    );
     const shapes: IAutoMovieMotionHumanArmGeometry.IShape[] = [];
     const placed: IAutoMovieMotionHumanColliders.IPlaced[] =
       HumanColliderPlacement(body, resolved);
@@ -600,12 +597,12 @@ function sameShape(first: Shape, second: Shape): boolean {
     return false;
   switch (first.kind) {
     case "sphere":
-      return second.kind === "sphere" && first.radius === second.radius;
+      return second.kind === "sphere" && same(first.radius, second.radius);
     case "capsule":
       return (
         second.kind === "capsule" &&
-        first.radius === second.radius &&
-        first.halfLength === second.halfLength
+        same(first.radius, second.radius) &&
+        same(first.halfLength, second.halfLength)
       );
     case "box":
       return (
@@ -618,8 +615,12 @@ function sameShape(first: Shape, second: Shape): boolean {
       return (
         first.points === points ||
         (first.points.length === points.length &&
-          first.points.every((point: IAutoMovieVector3, i: number): boolean =>
-            samePoint(point, points[i]!),
+          first.points.every(
+            (a: IAutoMovieVector3, i: number): boolean =>
+              a === points[i] ||
+              (a.x === points[i]!.x &&
+                a.y === points[i]!.y &&
+                a.z === points[i]!.z),
           ))
       );
     }
@@ -634,7 +635,18 @@ function samePoint(
   second: IAutoMovieVector3,
 ): boolean {
   return (
-    first.x === second.x && first.y === second.y && first.z === second.z
+    same(first.x, second.x) &&
+    same(first.y, second.y) &&
+    same(first.z, second.z)
+  );
+}
+
+/*
+ * Whether two numbers read the same, two that are no number included.
+ */
+function same(first: number, second: number): boolean {
+  return (
+    first === second || (Number.isNaN(first) && Number.isNaN(second))
   );
 }
 
@@ -646,10 +658,10 @@ function sameTurn(
   second: IAutoMovieQuaternion,
 ): boolean {
   return (
-    first.x === second.x &&
-    first.y === second.y &&
-    first.z === second.z &&
-    first.w === second.w
+    same(first.x, second.x) &&
+    same(first.y, second.y) &&
+    same(first.z, second.z) &&
+    same(first.w, second.w)
   );
 }
 

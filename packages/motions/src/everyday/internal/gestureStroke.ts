@@ -18,8 +18,7 @@ import { humanPostureHeading } from "../../posture/internal/humanPostureHeading"
 import { resolveHumanTrunk } from "../../compose/internal/resolveHumanTrunk";
 import { gestureJoints } from "./gestureJoints";
 import { gestureStrokeTables } from "./gestureStrokeTables";
-import { gestureStrokeUpright } from "./gestureStrokeUpright";
-import { gestureTouch } from "./gestureTouch";
+import { prepareGestureStrokeUpright } from "./gestureStrokeUpright";
 import { humanFrameTurn } from "../../posture/internal/humanFrameTurn";
 
 /*
@@ -90,17 +89,11 @@ import { humanFrameTurn } from "../../posture/internal/humanFrameTurn";
  */
 export namespace gestureStroke {
   /*
-   * The interface stroke input with the gesture's prepared touch geometry. The
-   * record (`gestureTouch.IPrepared`) holds motions' own readers, so it extends
-   * the dependency-free contract here instead of entering it.
+   * The interface stroke input with the bend of the trunk the gesture was
+   * entered on, which belongs to motions and so extends the dependency-free
+   * contract here instead of entering it.
    */
   export interface IInput extends IAutoMovieMotionHumanGestureStroke.IInput {
-    /*
-     * The plan's touch geometry for this hand, when the gesture prepared it; a
-     * stroke read without it computes the geometry itself.
-     */
-    prepared?: gestureTouch.IPrepared;
-
     /*
      * The bend of the trunk the gesture was entered on, read once per plan
      * (`bend`); a straight trunk when absent.
@@ -126,48 +119,58 @@ export namespace gestureStroke {
    * Extra finger flexion of a stroke, independent of its world hand goal. Only
    * beckoning adds this curl; all other strokes keep their named shape.
    * Parameter kind: The gesture's closed kind.
-   * Parameter u: Its stroke share in [0, 1].
    * Parameter cycles: Its repetition count.
-   * Parameter extent: The fixed effort amplitude multiplier.
-   * Returns: Extra flexion, degrees, before the transport envelope.
+   * Returns: For its stroke share in [0, 1] and the fixed effort amplitude
+   * multiplier, extra flexion, degrees, before the transport envelope.
    */
-  export function curl(
+  export function prepareCurl(
     kind: IAutoMovieMotionHumanGestureStroke.Kind,
-    u: number,
     cycles: number,
-    extent: number,
-  ): number {
-    return kind === "beckon"
-      ? gestureJoints.ANGLES.beckon *
-          extent *
-          (0.5 - 0.5 * Math.cos(2 * Math.PI * cycles * u))
-      : 0;
+  ): (u: number, extent: number) => number {
+    if (kind !== "beckon") return (): number => 0;
+    const turn: number = 2 * Math.PI * cycles;
+    return (u: number, extent: number): number =>
+      gestureJoints.ANGLES.beckon * extent * (0.5 - 0.5 * Math.cos(turn * u));
   }
   /*
    * A hand's goal at a share of the stroke.
    * Parameter kind: The gesture.
+   * Parameter body: The body.
    * Parameter side: The hand.
-   * Parameter u: Stroke share in [0, 1]; 0 is the goal the preparation reaches.
    * Parameter cycles: Stroke cycles.
-   * Parameter input: The instant's inputs.
-   * Returns: The goal.
+   * Returns: For the stroke share in [0, 1], 0 being the goal the preparation
+   * reaches, and the instant's inputs, the goal.
    * For a gesture that moves no hand, or `point` without a
    * target.
    */
-  export function hand(
+  export function prepareHand(
     kind: IAutoMovieMotionHumanGestureStroke.Kind,
+    body: IAutoMovieMotionHumanBody,
     side: AutoMovieHumanSide,
-    u: number,
     cycles: number,
+  ): (
+    u: number,
     input: gestureStroke.IInput,
+  ) => IAutoMovieMotionHumanGestureStroke.IHand {
+    const upright: ReturnType<typeof prepareGestureStrokeUpright> =
+      prepareGestureStrokeUpright(kind, body, side, cycles);
+    const posed: boolean = TRUNK_POSED.includes(kind);
+    return (
+      u: number,
+      input: gestureStroke.IInput,
+    ): IAutoMovieMotionHumanGestureStroke.IHand =>
+      carried(upright(u, input), input, posed);
+  }
+
+  /*
+   * A hand's goal in the heading frame, carried with the body's tilt and the
+   * spine's bend.
+   */
+  function carried(
+    goal: IAutoMovieMotionHumanGestureStroke.IHand,
+    input: gestureStroke.IInput,
+    posed: boolean,
   ): IAutoMovieMotionHumanGestureStroke.IHand {
-    const goal: IAutoMovieMotionHumanGestureStroke.IHand = gestureStrokeUpright(
-      kind,
-      side,
-      u,
-      cycles,
-      input,
-    );
     // A place of the air is named in the body's heading frame; a body not
     // upright carries it with its upper trunk. A tilt of the whole posture
     // (a prone swimmer, a leaning rider) turns the goal about the root by the
@@ -178,7 +181,7 @@ export namespace gestureStroke {
     // 5.8 mm inside the waving hand): that bend is measured once per plan, on
     // the posture the gesture is entered on (`bend`), and carried in the
     // heading frame. Pointing and self-touch already read the posed trunk.
-    if (TRUNK_POSED.includes(kind)) return goal;
+    if (posed) return goal;
     const heading: IAutoMovieQuaternion = humanPostureHeading(input.base);
     const tilt: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
       heading,
@@ -243,66 +246,69 @@ export namespace gestureStroke {
    * The bend of a posture's spine from a reference trunk, in the posture's
    * heading frame about its root. Read once on the gesture's entry.
    * Parameter body: The body.
-   * Parameter posture: The posture.
    * Parameter reference: Trunk joints defining the gesture's neutral placement.
    * Each omitted joint is straight.
-   * Returns: The bend, or none for a straight trunk.
+   * Returns: For the posture, the bend, or none for a straight trunk.
    */
-  export function bend(
+  export function prepareBend(
     body: IAutoMovieMotionHumanBody,
-    posture: IAutoMovieMotionHumanPosture,
     reference: IAutoMovieMotionHumanPosture["joints"] = STRAIGHT,
-  ): gestureStroke.IBend | undefined {
-    const posed: IAutoMovieResolvedBone = resolveHumanTrunk(
-      body,
-      posture,
-      undefined,
-      HUMAN_BONES_CHEST,
-    )[AutoMovieEngineBoneIndex.chest]!;
-    const straight: IAutoMovieResolvedBone = resolveHumanTrunk(
-      body,
-      posture,
-      {
-        ...posture.joints,
-        hips: reference.hips ?? STRAIGHT.hips,
-        spine: reference.spine ?? STRAIGHT.spine,
-        chest: reference.chest ?? STRAIGHT.chest,
-      },
-      HUMAN_BONES_CHEST,
-    )[AutoMovieEngineBoneIndex.chest]!;
-    const turn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
-      posed.worldRotation,
-      AutoMovieEngineQuaternion.inverse(straight.worldRotation),
-    );
-    if (
-      AutoMovieEngineQuaternion.angle(
-        turn,
-        AutoMovieEngineQuaternion.identity(),
-      ) < 1e-9 &&
-      AutoMovieEngineVector3.distance(
-        posed.worldPosition,
-        straight.worldPosition,
-      ) < 1e-9
-    )
-      return undefined;
-    const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
-      humanPostureHeading(posture),
-    );
-    const heading: IAutoMovieQuaternion =
-      AutoMovieEngineQuaternion.inverse(inverse);
-    return {
-      rotation: AutoMovieEngineQuaternion.multiply(
-        AutoMovieEngineQuaternion.multiply(inverse, turn),
-        heading,
-      ),
-      from: AutoMovieEngineQuaternion.rotateVector(
-        inverse,
-        AutoMovieEngineVector3.subtract(straight.worldPosition, posture.root),
-      ),
-      to: AutoMovieEngineQuaternion.rotateVector(
-        inverse,
-        AutoMovieEngineVector3.subtract(posed.worldPosition, posture.root),
-      ),
+  ): (posture: IAutoMovieMotionHumanPosture) => gestureStroke.IBend | undefined {
+    const hips: IAutoMovieMotionHumanPosture["joints"]["hips"] =
+      reference.hips ?? STRAIGHT.hips;
+    const spine: IAutoMovieMotionHumanPosture["joints"]["spine"] =
+      reference.spine ?? STRAIGHT.spine;
+    const chest: IAutoMovieMotionHumanPosture["joints"]["chest"] =
+      reference.chest ?? STRAIGHT.chest;
+    return (
+      posture: IAutoMovieMotionHumanPosture,
+    ): gestureStroke.IBend | undefined => {
+      const posed: IAutoMovieResolvedBone = resolveHumanTrunk(
+        body,
+        posture,
+        undefined,
+        HUMAN_BONES_CHEST,
+      )[AutoMovieEngineBoneIndex.chest]!;
+      const straight: IAutoMovieResolvedBone = resolveHumanTrunk(
+        body,
+        posture,
+        { ...posture.joints, hips, spine, chest },
+        HUMAN_BONES_CHEST,
+      )[AutoMovieEngineBoneIndex.chest]!;
+      const turn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+        posed.worldRotation,
+        AutoMovieEngineQuaternion.inverse(straight.worldRotation),
+      );
+      if (
+        AutoMovieEngineQuaternion.angle(
+          turn,
+          AutoMovieEngineQuaternion.identity(),
+        ) < 1e-9 &&
+        AutoMovieEngineVector3.distance(
+          posed.worldPosition,
+          straight.worldPosition,
+        ) < 1e-9
+      )
+        return undefined;
+      const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+        humanPostureHeading(posture),
+      );
+      const heading: IAutoMovieQuaternion =
+        AutoMovieEngineQuaternion.inverse(inverse);
+      return {
+        rotation: AutoMovieEngineQuaternion.multiply(
+          AutoMovieEngineQuaternion.multiply(inverse, turn),
+          heading,
+        ),
+        from: AutoMovieEngineQuaternion.rotateVector(
+          inverse,
+          AutoMovieEngineVector3.subtract(straight.worldPosition, posture.root),
+        ),
+        to: AutoMovieEngineQuaternion.rotateVector(
+          inverse,
+          AutoMovieEngineVector3.subtract(posed.worldPosition, posture.root),
+        ),
+      };
     };
   }
 

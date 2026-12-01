@@ -23,13 +23,12 @@ import { WALK_FROUDE } from "../../compose/locomotion/WALK_FROUDE";
 export function manoeuvreSteered(
   ensemble: IAutoMovieMotionHumanEnsemble.IEnsemble,
   manoeuvre: IAutoMovieMotionHumanManoeuvre,
-  starts: readonly IAutoMovieVector3[],
-  ends: readonly IAutoMovieMotionHumanFormation.ISlot[],
+  walks: readonly HumanManoeuvre.IWalk[],
 ): IAutoMovieVector3[][] {
   const longest: number = Math.max(
     1e-3,
-    ...starts.map((s: IAutoMovieVector3, i: number): number =>
-      Math.hypot(ends[i]!.at.x - s.x, ends[i]!.at.z - s.z),
+    ...walks.map((walk: HumanManoeuvre.IWalk): number =>
+      Math.hypot(walk.end.at.x - walk.start.x, walk.end.at.z - walk.start.z),
     ),
   );
   const slowest: number = Math.min(
@@ -46,19 +45,16 @@ export function manoeuvreSteered(
     manoeuvre.at + (HumanManoeuvre.SPAN * longest) / slowest;
   const placed: IAutoMovieMotionHumanEnsemble.IEnsemble = {
     ...ensemble,
-    members: ensemble.members.map(
-      (
-        m: IAutoMovieMotionHumanEnsemble.IMember,
-        i: number,
-      ): IAutoMovieMotionHumanEnsemble.IMember => ({
-        ...m,
-        place: { at: starts[i]!, yaw: m.place.yaw },
+    members: walks.map(
+      (walk: HumanManoeuvre.IWalk): IAutoMovieMotionHumanEnsemble.IMember => ({
+        ...walk.member,
+        place: { at: walk.start, yaw: walk.member.place.yaw },
       }),
     ),
   };
   const result: IAutoMovieMotionHumanCrowd.IResult = HumanCrowd.steer(placed, {
     goals: (m: IAutoMovieMotionHumanEnsemble.IMember): IAutoMovieVector3 =>
-      ends[m.index]!.at,
+      walks[m.index]!.end.at,
     gait: manoeuvre.gait === "run" ? "run" : "walk",
     start: manoeuvre.at,
     until,
@@ -85,7 +81,7 @@ export function manoeuvreSteered(
             z: s.z,
           }),
         );
-      return [...way, ends[i]!.at];
+      return [...way, walks[i]!.end.at];
     },
   );
 }

@@ -26,7 +26,8 @@ import { AutoMovieEngineMotionSampling } from "./AutoMovieEngineMotionSampling";
  */
 export namespace AutoMovieEngineMotionWarp {
   /**
-   * The whole displacement that brings a landing frame onto a target frame.
+   * Prepare the whole displacement that brings a landing frame onto a target
+   * frame.
    *
    * The turn about world +Y is the target's heading less the landing's
    * (`match`), or the heading from the landing point toward the target's
@@ -37,12 +38,12 @@ export namespace AutoMovieEngineMotionWarp {
    * exactly. The translation from the (turned) landing point to the target's
    * origin is weighed per axis of the target frame.
    *
-   * @param landing Where the authored path is at its landing instant, world.
-   * @param target The target frame, world.
    * @param mask The axes warped; every axis when absent.
    * @param pivot The point the turn is taken about, world; the landing point
    *   when absent.
-   * @returns The translation, world metres, and the turn, degrees.
+   * @returns A reader of the translation, world metres, and the turn, degrees,
+   *   by where the authored path is at its landing instant and the target
+   *   frame, both world.
    */
   export function prepareDisplacement(
     mask?: IAutoMovieMotionWarp.IMask,
@@ -163,14 +164,13 @@ export namespace AutoMovieEngineMotionWarp {
   }
 
   /**
-   * The share of a warp reached at a second of its window by time: the
-   * minimum-jerk share of `(seconds - from) / (at - from)`, 0 before the
-   * window, 1 from its landing instant on.
+   * Prepare the weight of a warp at a second of its window by time: the
+   * minimum-jerk curve of `(t - start) / (end - start)`, 0 before the window, 1
+   * from its landing instant on.
    *
-   * @param from Seconds the window opens.
-   * @param at Seconds the path lands; after `from`.
-   * @param seconds The second read.
-   * @returns The share, in [0, 1].
+   * @param start Seconds the window opens.
+   * @param end Seconds the path lands; after `start`.
+   * @returns A reader of the weight at `t` seconds, in [0, 1].
    */
   export function prepareShare(
     start: number,
@@ -181,16 +181,15 @@ export namespace AutoMovieEngineMotionWarp {
   }
 
   /**
-   * The share of a warp's turn reached at a second: the minimum-jerk share of
+   * Prepare the weight of a warp's turn at a second: the minimum-jerk curve of
    * the window's time multiplied by `rate`, so a rate of 2 completes the turn
    * halfway through the window.
    *
-   * @param from Seconds the window opens.
-   * @param at Seconds the path lands; after `from`.
-   * @param seconds The second read.
+   * @param start Seconds the window opens.
+   * @param end Seconds the path lands; after `start`.
    * @param rate How much faster than the translation the turn completes, at
    *   least 1.
-   * @returns The share, in [0, 1].
+   * @returns A reader of the weight at `t` seconds, in [0, 1].
    */
   export function prepareTurn(
     start: number,
@@ -204,20 +203,20 @@ export namespace AutoMovieEngineMotionWarp {
   }
 
   /**
-   * The share of a warp reached by path, prepared once over its window: the
+   * Prepare the weight of a warp by path, once over its window: the
    * authored path's length travelled since the window opened over its whole
    * length to the landing instant, so a path that pauses gains no
    * displacement while still (Unreal's skew warp). The length is the polyline
    * through samples `step` seconds apart, the path having no closed-form
    * length in general, read between samples along the chord; a path that
-   * does not move takes the time share.
+   * does not move takes the weight by time.
    *
    * @param path The authored path's point at a second; read only here.
-   * @param from Seconds the window opens.
-   * @param at Seconds the path lands; after `from`.
+   * @param start Seconds the window opens.
+   * @param end Seconds the path lands; after `start`.
    * @param step The sampling interval, seconds; positive.
-   * @returns The share at a second, in [0, 1]: 0 before the window, 1 from
-   *   its landing instant on.
+   * @returns A reader of the weight at `t` seconds, in [0, 1]: 0 before the
+   *   window, 1 from its landing instant on.
    */
   export function prepareSkew(
     path: (t: number) => IAutoMovieVector3,
@@ -289,12 +288,11 @@ export namespace AutoMovieEngineMotionWarp {
   }
 
   /**
-   * A point moved by a share of a displacement's translation.
+   * Prepare a point's move by a weight of a displacement's translation.
    *
-   * @param point The authored point, world.
    * @param warp The displacement.
-   * @param share The share reached.
-   * @returns The warped point, world.
+   * @returns A reader of the warped point, world, by the authored point, world,
+   *   and the weight reached.
    */
   export function prepareApply(
     warp: IAutoMovieMotionWarp.IDisplacement,
@@ -307,12 +305,12 @@ export namespace AutoMovieEngineMotionWarp {
   }
 
   /**
-   * A heading turned by a share of a displacement's turn, about world +Y.
+   * Prepare a heading's turn by a weight of a displacement's turn, about world
+   * +Y.
    *
-   * @param rotation The authored rotation, world.
    * @param warp The displacement.
-   * @param share The turn's share reached.
-   * @returns The warped rotation, world.
+   * @returns A reader of the warped rotation, world, by the authored rotation,
+   *   world, and the turn's weight reached.
    */
   export function prepareRotate(
     warp: IAutoMovieMotionWarp.IDisplacement,

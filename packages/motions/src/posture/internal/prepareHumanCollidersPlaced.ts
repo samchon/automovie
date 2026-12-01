@@ -20,12 +20,10 @@ export function prepareHumanCollidersPlaced(
 ): (
   bones: IAutoMovieResolvedBones,
 ) => IHumanColliderPlacementPlaced[] {
-  const names: string[] = [];
-  for (const bone of requested) if (!names.includes(bone)) names.push(bone);
   const selected: IAutoMovieMotionHumanColliders.ISegment[] =
     body.colliders.segments.filter(
       (segment: IAutoMovieMotionHumanColliders.ISegment): boolean =>
-        names.includes(segment.bone),
+        requested.some((bone): boolean => bone === segment.bone),
     );
   return (
     bones: IAutoMovieResolvedBones,

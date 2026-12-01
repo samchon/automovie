@@ -48,36 +48,18 @@ export namespace HumanWornItem {
   }
 
   /*
-   * The target of the hand that holds the item, for the item on a frame.
+   * The target of the hand that holds the item, for the item on a frame: the
+   * grip and the held item's inverse turn bound once for the item's moving path.
    * Parameter body: The body.
    * Parameter side: The holding hand.
    * Parameter held: The item in that hand's grip frame.
-   * Parameter frame: The item's world frame asked.
-   * Parameter bend: The elbow's bend hint, world metres.
-   * Returns: The grip socket's target and the hand's rotation.
+   * Returns: A reader of the grip socket's target and the hand's rotation for
+   * the item's world frame asked and the elbow's bend hint, world metres.
    */
-  export function holding(
-    body: IAutoMovieMotionHumanBody,
-    side: AutoMovieHumanSide,
-    held: IAutoMovieMotionHumanHeld.IHeld,
-    frame: IAutoMovieRigidTransform,
-    bend: IAutoMovieVector3,
-  ): IAutoMovieMotionHumanArmTarget.ITarget {
-    return heldAt(
-      frame,
-      held.frame.position,
-      AutoMovieEngineQuaternion.inverse(held.frame.rotation),
-      HumanHand.offset(body, side, "grip").point,
-      bend,
-    );
-  }
-
-  /* Bind the grip and bend once for a held item's moving path. */
   export function prepareHolding(
     body: IAutoMovieMotionHumanBody,
     side: AutoMovieHumanSide,
     held: IAutoMovieMotionHumanHeld.IHeld,
-    bend: IAutoMovieVector3,
   ): ReadGrip {
     const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
       held.frame.rotation,
@@ -87,10 +69,27 @@ export namespace HumanWornItem {
       side,
       "grip",
     ).point;
+    const position: IAutoMovieVector3 = held.frame.position;
     return (
       frame: IAutoMovieRigidTransform,
-    ): IAutoMovieMotionHumanArmTarget.ITarget =>
-      heldAt(frame, held.frame.position, inverse, offset, bend);
+      bend: IAutoMovieVector3,
+    ): IAutoMovieMotionHumanArmTarget.ITarget => {
+      const rotation: IAutoMovieQuaternion =
+        AutoMovieEngineQuaternion.normalize(
+          AutoMovieEngineQuaternion.multiply(frame.rotation, inverse),
+        );
+      return {
+        surface: "grip",
+        shape: "relaxed",
+        point: AutoMovieEngineVector3.subtract(
+          frame.position,
+          AutoMovieEngineQuaternion.rotateVector(rotation, position),
+        ),
+        rotation,
+        bend,
+        offset,
+      };
+    };
   }
 
   /*
@@ -101,7 +100,6 @@ export namespace HumanWornItem {
     body: IAutoMovieMotionHumanBody,
     side: AutoMovieHumanSide,
     handle: IAutoMovieAffordance,
-    bend: IAutoMovieVector3,
   ): ReadGrip {
     const rest: ReturnType<typeof HumanHand.offset> = HumanHand.offset(
       body,
@@ -112,6 +110,7 @@ export namespace HumanWornItem {
       prepareHumanHandAlignment(rest);
     return (
       frame: IAutoMovieRigidTransform,
+      bend: IAutoMovieVector3,
     ): IAutoMovieMotionHumanArmTarget.ITarget => {
       const turn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
         frame.rotation,
@@ -141,27 +140,5 @@ export namespace HumanWornItem {
 
 type ReadGrip = (
   frame: IAutoMovieRigidTransform,
-) => IAutoMovieMotionHumanArmTarget.ITarget;
-
-function heldAt(
-  frame: IAutoMovieRigidTransform,
-  position: IAutoMovieVector3,
-  inverse: IAutoMovieQuaternion,
-  offset: IAutoMovieVector3,
   bend: IAutoMovieVector3,
-): IAutoMovieMotionHumanArmTarget.ITarget {
-  const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.normalize(
-    AutoMovieEngineQuaternion.multiply(frame.rotation, inverse),
-  );
-  return {
-    surface: "grip",
-    shape: "relaxed",
-    point: AutoMovieEngineVector3.subtract(
-      frame.position,
-      AutoMovieEngineQuaternion.rotateVector(rotation, position),
-    ),
-    rotation,
-    bend,
-    offset,
-  };
-}
+) => IAutoMovieMotionHumanArmTarget.ITarget;

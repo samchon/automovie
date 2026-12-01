@@ -9,7 +9,6 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanHandspring,
   IAutoMovieMotionHumanPosture,
-  IAutoMovieQuaternion,
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -85,21 +84,27 @@ export function handspringLanding(
     y: 0,
     z: Math.cos((yaw * Math.PI) / 180),
   };
-  const footRotations: Record<AutoMovieHumanSide, IAutoMovieQuaternion> = {
-    left: HumanFootRotation(yaw + STAND_TOE_OUT, 0),
-    right: HumanFootRotation(yaw - STAND_TOE_OUT, 0),
-  };
-  const bends: Record<AutoMovieHumanSide, IAutoMovieVector3> = {
-    left: AutoMovieEngineVector3.add(landed.left, {
-      x: forward.x,
-      y: body.measure.hipHeight / 2,
-      z: forward.z,
-    }),
-    right: AutoMovieEngineVector3.add(landed.right, {
-      x: forward.x,
-      y: body.measure.hipHeight / 2,
-      z: forward.z,
-    }),
+  const limbs: IAutoMovieMotionHumanPosture["limbs"] = {
+    leftLeg: {
+      point: landed.left,
+      rotation: HumanFootRotation(yaw + STAND_TOE_OUT, 0),
+      bend: AutoMovieEngineVector3.add(landed.left, {
+        x: forward.x,
+        y: body.measure.hipHeight / 2,
+        z: forward.z,
+      }),
+      planted: true,
+    },
+    rightLeg: {
+      point: landed.right,
+      rotation: HumanFootRotation(yaw - STAND_TOE_OUT, 0),
+      bend: AutoMovieEngineVector3.add(landed.right, {
+        x: forward.x,
+        y: body.measure.hipHeight / 2,
+        z: forward.z,
+      }),
+      planted: true,
+    },
   };
   const span: number = JUMP_ABSORB + JUMP_RISE;
   return (t: number): IAutoMovieMotionHumanPosture => {
@@ -111,20 +116,6 @@ export function handspringLanding(
         AutoMovieEngineMotionSampling.carriedRate(span, t),
       ),
     );
-    const limbs: IAutoMovieMotionHumanPosture["limbs"] = {
-      leftLeg: {
-        point: landed.left,
-        rotation: { ...footRotations.left },
-        bend: { ...bends.left },
-        planted: true,
-      },
-      rightLeg: {
-        point: landed.right,
-        rotation: { ...footRotations.right },
-        bend: { ...bends.right },
-        planted: true,
-      },
-    };
     return lowerHumanPosture(
       body,
       {

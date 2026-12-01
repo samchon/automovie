@@ -133,6 +133,14 @@ interface IReaders {
 }
 
 /*
+ * A foot's goal and toes in a posture.
+ */
+interface IFields {
+  goal: IAutoMovieHumanLimbGoal;
+  toes: readonly [number, number, number];
+}
+
+/*
  * Prepare one foot's two readings.
  */
 function prepareReaders(
@@ -156,6 +164,12 @@ function prepareReaders(
     foot,
     knee,
   ]);
+  const fields: (posture: IAutoMovieMotionHumanPosture) => IFields = left
+    ? ({ limbs, joints }) => ({ goal: limbs.leftLeg!, toes: joints.leftToes! })
+    : ({ limbs, joints }) => ({
+        goal: limbs.rightLeg!,
+        toes: joints.rightToes!,
+      });
   return {
     planted: (t: number): IFoot => {
       const { pose }: IAutoMovieMotionHumanResolveHumanPosture.ISeeded =
@@ -170,14 +184,12 @@ function prepareReaders(
     },
     flying: (t: number): IFoot => {
       const raw: IAutoMovieMotionHumanPosture = posture(t);
-      const goal: IAutoMovieHumanLimbGoal = (
-        left ? raw.limbs.leftLeg : raw.limbs.rightLeg
-      )!;
+      const { goal, toes }: IFields = fields(raw);
       return {
         ankle: goal.point,
         knee: goal.bend,
         rotation: goal.rotation!,
-        toes: (left ? raw.joints.leftToes : raw.joints.rightToes)![0],
+        toes: toes[0],
       };
     },
   };

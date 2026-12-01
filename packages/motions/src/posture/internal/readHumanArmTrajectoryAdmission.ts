@@ -14,24 +14,29 @@ import type { IHumanArmTrajectoryReading } from "./IHumanArmTrajectoryReading";
  * Parameter c: The knots' context.
  * Parameter fine: The context at the frame grid's instants over the same
  * span, its first and last the knots'.
- * Parameter x: Each arm's coordinates at each knot.
- * Parameter rates: The same bounded knot rates used in playback.
- * Returns: The reading.
+ * Returns: The reader of the reading from each arm's coordinates at each knot
+ * and the same bounded knot rates used in playback.
  */
-export function readHumanArmTrajectoryAdmission(
+export function prepareReadHumanArmTrajectoryAdmission(
   c: HumanArmTrajectoryModel.IContext,
   fine: HumanArmTrajectoryModel.IContext,
+): (
   x: readonly (readonly (readonly number[])[])[],
   rates: HumanArmTrajectoryKnots.IRates,
-): IHumanArmTrajectoryReading {
-  const at: number[][][] = HumanArmTrajectoryKnots.read(
-    c.times,
-    fine.times,
-    x,
-    rates,
-  );
-  return {
-    x: at,
-    evaluation: HumanArmTrajectoryEvaluate(fine, at),
+) => IHumanArmTrajectoryReading {
+  return (
+    x: readonly (readonly (readonly number[])[])[],
+    rates: HumanArmTrajectoryKnots.IRates,
+  ): IHumanArmTrajectoryReading => {
+    const at: number[][][] = HumanArmTrajectoryKnots.read(
+      c.times,
+      fine.times,
+      x,
+      rates,
+    );
+    return {
+      x: at,
+      evaluation: HumanArmTrajectoryEvaluate(fine, at),
+    };
   };
 }

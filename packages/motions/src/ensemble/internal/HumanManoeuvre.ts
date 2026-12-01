@@ -59,6 +59,36 @@ export namespace HumanManoeuvre {
   export const SPAN: number = 3;
 
   /*
+   * One member's walk to its new slot.
+   */
+  export interface IWalk {
+    /*
+     * The member.
+     */
+    member: IAutoMovieMotionHumanEnsemble.IMember;
+
+    /*
+     * Where it stands at the word, world metres.
+     */
+    start: IAutoMovieVector3;
+
+    /*
+     * The slot it takes.
+     */
+    slot: number;
+
+    /*
+     * That slot at the word.
+     */
+    end: IAutoMovieMotionHumanFormation.ISlot;
+
+    /*
+     * Its travel's speed, metres per second.
+     */
+    speed: number;
+  }
+
+  /*
    * Plan a manoeuvre: each member's part.
    * Parameter ensemble: The ensemble, member `i` standing in slot `i` of `from`.
    * Parameter manoeuvre: The manoeuvre.
@@ -78,8 +108,7 @@ export namespace HumanManoeuvre {
         : manoeuvre.rule;
     const members: readonly IAutoMovieMotionHumanEnsemble.IMember[] =
       ensemble.members;
-    const at: number = manoeuvre.at;
-    if (
+    const at: number = manoeuvre.at;    if (
       (rule.path === "oblique" || rule.path === "flank") &&
       manoeuvre.from.blocks.length > manoeuvre.to.blocks.length
     )
@@ -104,52 +133,49 @@ export namespace HumanManoeuvre {
     const line: HumanFormation.IPrepared = HumanFormation.prepare(manoeuvre.to);
     const starts: IAutoMovieVector3[] = members.map(
       (m: IAutoMovieMotionHumanEnsemble.IMember): IAutoMovieVector3 =>
-        column.slot(m.index, at).at,
+        column.slot(m.index)(at).at,
     );
-    const slots: number[] = line.assign(starts, rule.assign, at);
-    const ends: IAutoMovieMotionHumanFormation.ISlot[] = slots.map(
-      (s: number): IAutoMovieMotionHumanFormation.ISlot => line.slot(s, at),
+    const slots: number[] = line.assign(starts, rule.assign)(at);
+    const speeds: number[] = travelSpeeds(members, manoeuvre);
+    // One record per member: where it stands, the slot it takes and where that
+    // lies, and its travel's speed.
+    const walks: IWalk[] = members.map(
+      (member: IAutoMovieMotionHumanEnsemble.IMember, i: number): IWalk => ({
+        member,
+        start: starts[i]!,
+        slot: slots[i]!,
+        end: line.slot(slots[i]!)(at),
+        speed: speeds[i]!,
+      }),
     );
 
     // Each way: a wheel's arcs with the stations that keep its line straight, steered, straight, or none.
-    const speeds: number[] = travelSpeeds(members, manoeuvre);
     const wheel: IAutoMovieMotionHumanManoeuvreWheel.IWheel | null =
       rule.path === "arc"
-        ? manoeuvreWheel(
-            ensemble,
-            manoeuvre,
-            starts,
-            ends,
-            speeds,
-            column,
-            line,
-          )
+        ? manoeuvreWheel(ensemble, manoeuvre, walks, column, line)
         : null;
+    const flankHeading: number | undefined =
+      rule.path === "flank" ? line.frame(at).heading : undefined;
     const ways: IAutoMovieVector3[][] =
       wheel !== null
         ? wheel.ways
         : rule.path === "steered"
-          ? manoeuvreSteered(ensemble, manoeuvre, starts, ends)
-          : members.map(
-              (
-                _: IAutoMovieMotionHumanEnsemble.IMember,
-                i: number,
-              ): IAutoMovieVector3[] =>
-                rule.path === "inPlace"
-                  ? [starts[i]!]
-                  : rule.path === "flank"
-                    ? flanked(
-                        line.frame(manoeuvre.at).heading,
-                        starts[i]!,
-                        ends[i]!.at,
-                      )
-                    : [starts[i]!, ends[i]!.at],
+          ? manoeuvreSteered(ensemble, manoeuvre, walks)
+          : walks.map((walk: IWalk): IAutoMovieVector3[] =>
+              rule.path === "inPlace"
+                ? [walk.start]
+                : flankHeading !== undefined
+                  ? flanked(flankHeading, walk.start, walk.end.at)
+                  : [walk.start, walk.end.at],
             );
 
     // Who steps off when: by block for the deployments, by rank in turn, or together.
-    const blocks: number[] = members.map(
-      (m: IAutoMovieMotionHumanEnsemble.IMember): number =>
-        HumanFormation.local(manoeuvre.from, m.index).block,
+    const walked: IWalked[] = walks.map(
+      (walk: IWalk, i: number): IWalked => {
+        const place: IAutoMovieMotionHumanFormation.ILocal =
+          HumanFormation.local(manoeuvre.from, walk.member.index);
+        return { ...walk, way: ways[i]!, block: place.block, rank: place.rank };
+      },
     );
     function length(way: readonly IAutoMovieVector3[]): number {
       return way
@@ -160,63 +186,59 @@ export namespace HumanManoeuvre {
           0,
         );
     }
-    const reach: number[] = [];
-    blocks.forEach((b: number, i: number): void => {
-      reach[b] = Math.max(reach[b] ?? 0, length(ways[i]!));
-    });
-    const turns: number[] = blocks
-      .filter((b: number, i: number): boolean => blocks.indexOf(b) === i)
-      .sort((a: number, b: number): number =>
-        rule.order === "nearFirst"
-          ? reach[a]! - reach[b]! || a - b
-          : reach[b]! - reach[a]! || a - b,
-      );
-    const delays: number[] = members.map(
-      (m: IAutoMovieMotionHumanEnsemble.IMember, i: number): number =>
-        rule.order === "together"
-          ? 0
-          : rule.order === "byRank"
-            ? HumanFormation.local(manoeuvre.from, m.index).rank * INTERVAL
-            : turns.indexOf(blocks[i]!) * INTERVAL,
+    // The longest way of each block, by block; the blocks that have a member.
+    const blocks: number = manoeuvre.from.blocks.length;
+    const reach: number[] = new Array<number>(blocks).fill(0);
+    const present: boolean[] = new Array<boolean>(blocks).fill(false);
+    for (const walk of walked) {
+      present[walk.block] = true;
+      reach[walk.block] = Math.max(reach[walk.block]!, length(walk.way));
+    }
+    const turns: number[] = [];
+    for (let b: number = 0; b < blocks; ++b) if (present[b]) turns.push(b);
+    turns.sort((a: number, b: number): number =>
+      rule.order === "nearFirst"
+        ? reach[a]! - reach[b]! || a - b
+        : reach[b]! - reach[a]! || a - b,
     );
+    // The turn each block takes to step off.
+    const turned: number[] = new Array<number>(blocks).fill(0);
+    for (const [k, b] of turns.entries()) turned[b] = k;
 
     // A unit keeps together: each member marches its straight way at the slowest member's pace, keeping its own place on it as a station, so the parallel ways of a block stay parallel whatever each body's own step.
     const pace: number = Math.min(...speeds);
-    const stations: (IAutoMovieMotionHumanFormation.IStation | undefined)[] =
-      members.map(
-        (
-          _: IAutoMovieMotionHumanEnsemble.IMember,
-          i: number,
-        ): IAutoMovieMotionHumanFormation.IStation | undefined =>
+
+    // What each member does on arrival, by its new rank.
+    const parts: IAutoMovieMotionHumanManoeuvre.IPart[] = walked.map(
+      (walk: IWalked, i: number): IAutoMovieMotionHumanManoeuvre.IPart => {
+        const delay: number =
+          rule.order === "together"
+            ? 0
+            : rule.order === "byRank"
+              ? walk.rank * INTERVAL
+              : turned[walk.block]! * INTERVAL;
+        const station: IAutoMovieMotionHumanFormation.IStation | undefined =
           wheel !== null && wheel.stations !== null
             ? wheel.stations[i]!
             : (rule.path === "straight" ||
                   rule.path === "oblique" ||
                   rule.path === "flank") &&
-                length(ways[i]!) > 1e-6
+                length(walk.way) > 1e-6
               ? {
                   formation: {
                     blocks: [ALONE],
                     frame: {
                       kind: "path",
-                      via: ways[i]!,
-                      start: at + delays[i]!,
+                      via: walk.way,
+                      start: at + delay,
                       speed: pace,
                     },
                   },
                   slot: 0,
                 }
-              : undefined,
-      );
-
-    // What each member does on arrival, by its new rank.
-    const parts: IAutoMovieMotionHumanManoeuvre.IPart[] = members.map(
-      (
-        m: IAutoMovieMotionHumanEnsemble.IMember,
-        i: number,
-      ): IAutoMovieMotionHumanManoeuvre.IPart => {
+              : undefined;
         const place: IAutoMovieMotionHumanFormation.ILocal =
-          HumanFormation.local(manoeuvre.to, slots[i]!);
+          HumanFormation.local(manoeuvre.to, walk.slot);
         const rear: boolean =
           place.rank === HumanFormation.rear(manoeuvre.to, place.block);
         const arrive: PlanPartsArrive =
@@ -225,13 +247,13 @@ export namespace HumanManoeuvre {
           rule.arrive?.all ??
           "stand";
         return {
-          member: m.index,
-          slot: slots[i]!,
-          delay: delays[i]!,
-          via: ways[i]!,
-          face: ends[i]!.heading,
+          member: walk.member.index,
+          slot: walk.slot,
+          delay,
+          via: walk.way,
+          face: walk.end.heading,
           arrive,
-          ...(stations[i] === undefined ? {} : { station: stations[i]! }),
+          ...(station === undefined ? {} : { station }),
         };
       },
     );
@@ -282,6 +304,15 @@ export namespace HumanManoeuvre {
       ? travelled.registered("kneel", { rise: false })
       : travelled;
   }
+}
+
+/*
+ * A member's walk with its way, and the block and rank it stands in.
+ */
+interface IWalked extends HumanManoeuvre.IWalk {
+  way: IAutoMovieVector3[];
+  block: number;
+  rank: number;
 }
 
 /*

@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineKeyframeSearch,
   AutoMovieEngineMath,
   AutoMovieEngineMotionTrajectory,
 } from "@automovie/engine";
@@ -44,10 +45,10 @@ export namespace HumanFormationPath {
 
     /*
      * The frame at a film second.
-     * Parameter seconds: Film seconds.
+     * Parameter t: Film seconds.
      * Returns: Its origin and heading.
      */
-    at(seconds: number): ILayResult;
+    at(t: number): ILayResult;
   }
 
   /*
@@ -180,21 +181,43 @@ export namespace HumanFormationPath {
       frame.heading,
     );
 
-    // The heading at a distance: the stretch's, blended across each corner.
-    function along(s: number): number {
-      let k: number = 0;
-      while (k + 1 < stretches.length && stretches[k + 1]!.start <= s) ++k;
-      const here: IStretch = stretches[k]!;
-      function blend(a: number, b: number, u: number): number {
-        return a + AutoMovieEngineMath.wrapDegrees(b - a) * u;
-      }
-      if (k + 1 < stretches.length) {
-        const next: IStretch = stretches[k + 1]!;
-        const half: number = Math.min(
+    // The stretch at a distance: the last that has started.
+    function stretchAt(s: number): number {
+      return Math.max(
+        0,
+        AutoMovieEngineKeyframeSearch.firstAfter(
+          stretches.length,
+          (index: number): number => stretches[index]!.start,
+          s,
+        ) - 1,
+      );
+    }
+    // The half length each corner turns over, once per stretch: toward the
+    // next stretch and from the one before.
+    for (const [k, here] of stretches.entries()) {
+      if (k + 1 < stretches.length)
+        here.halfNext = Math.min(
           turn / 2,
           here.length / 2,
-          next.length / 2,
+          stretches[k + 1]!.length / 2,
         );
+      if (k > 0)
+        here.halfBefore = Math.min(
+          turn / 2,
+          here.length / 2,
+          stretches[k - 1]!.length / 2,
+        );
+    }
+    function blend(a: number, b: number, u: number): number {
+      return a + AutoMovieEngineMath.wrapDegrees(b - a) * u;
+    }
+    // The heading at a distance: the stretch's, blended across each corner.
+    function along(s: number): number {
+      const k: number = stretchAt(s);
+      const here: IStretch = stretches[k]!;
+      if (here.halfNext !== undefined) {
+        const next: IStretch = stretches[k + 1]!;
+        const half: number = here.halfNext;
         if (half > 0 && s > next.start - half)
           return blend(
             here.heading,
@@ -202,13 +225,9 @@ export namespace HumanFormationPath {
             (s - (next.start - half)) / (2 * half),
           );
       }
-      if (k > 0) {
+      if (here.halfBefore !== undefined) {
         const before: IStretch = stretches[k - 1]!;
-        const half: number = Math.min(
-          turn / 2,
-          here.length / 2,
-          before.length / 2,
-        );
+        const half: number = here.halfBefore;
         if (half > 0 && s < here.start + half)
           return blend(
             before.heading,
@@ -218,14 +237,16 @@ export namespace HumanFormationPath {
       }
       return here.heading;
     }
+    const headingAt: (s: number) => number =
+      heading.type === "along"
+        ? along
+        : (): number => heading.type === "fixed" ? heading.heading : 0;
     return {
       length: total,
       end: profile.end,
-      at: (seconds: number): ILayResult => {
-        const s: number = Math.min(total, profile.at(seconds).distance);
-        let k: number = 0;
-        while (k + 1 < stretches.length && stretches[k + 1]!.start <= s) ++k;
-        const here: IStretch = stretches[k]!;
+      at: (t: number): ILayResult => {
+        const s: number = Math.min(total, profile.at(t).distance);
+        const here: IStretch = stretches[stretchAt(s)]!;
         const into: number = s - here.start;
         return {
           at: {
@@ -233,7 +254,7 @@ export namespace HumanFormationPath {
             y: 0,
             z: here.from.z + here.dz * into,
           },
-          heading: heading.type === "along" ? along(s) : heading.heading,
+          heading: headingAt(s),
         };
       },
     };
@@ -312,4 +333,16 @@ interface IStretch {
    * Its heading, degrees.
    */
   heading: number;
+
+  /*
+   * The half length its corner with the next stretch turns over, metres; none
+   * for the last stretch.
+   */
+  halfNext?: number;
+
+  /*
+   * The half length its corner with the stretch before turns over, metres; none
+   * for the first stretch.
+   */
+  halfBefore?: number;
 }

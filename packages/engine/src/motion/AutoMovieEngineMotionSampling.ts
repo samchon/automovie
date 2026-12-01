@@ -618,17 +618,17 @@ export namespace AutoMovieEngineMotionSampling {
       throw new Error("Inertialization needs a positive duration");
     const t1: number =
       !through && x0 * v0 < 0 ? Math.min(duration, (-5 * x0) / v0) : duration;
-    const ended: IAutoMovieInertializeOffset.IState = {
-      value: 0,
-      velocity: 0,
-      duration: Math.max(t1, 0),
-    };
-    if (t1 <= 0) return (): IAutoMovieInertializeOffset.IState => ended;
+    if (t1 <= 0)
+      return (): IAutoMovieInertializeOffset.IState => ({
+        value: 0,
+        velocity: 0,
+        duration: 0,
+      });
     const t14: number = t1 * t1 * t1 * t1;
     const b: number = (5 * x0 + v0 * t1) / t14;
     const c: number = -(4 * x0 + v0 * t1) / (t14 * t1);
     return (t: number): IAutoMovieInertializeOffset.IState => {
-      if (t >= t1) return ended;
+      if (t >= t1) return { value: 0, velocity: 0, duration: t1 };
       const s: number = t1 - Math.max(0, t);
       const s3: number = s * s * s;
       return {
@@ -1126,15 +1126,16 @@ export namespace AutoMovieEngineMotionSampling {
       if (poses.length === 0) throw new Error("merge poses must not be empty");
 
       const joints: IAutoMovieJointPose[] = [];
-      const places: (number | undefined)[] = [];
       let root: IAutoMovieTransform | null = poses[0]!.root;
       for (const pose of poses) {
         if (pose.root !== null) root = pose.root;
         for (const joint of pose.joints) {
-          const index: number = AutoMovieEngineBoneIndex[joint.bone];
-          const place: number = places[index] ?? joints.length;
-          places[index] = place;
-          joints[place] = joint;
+          const place: number = joints.findIndex(
+            (earlier: IAutoMovieJointPose): boolean =>
+              earlier.bone === joint.bone,
+          );
+          if (place < 0) joints.push(joint);
+          else joints[place] = joint;
         }
       }
       return {
@@ -1263,8 +1264,6 @@ function prepareReadMotion<T>(
   );
   const first: IAutoMovieKeyframe = frames[0]!;
   const last: IAutoMovieKeyframe = frames[frames.length - 1]!;
-  const before: T = endpoint(first);
-  const after: T = endpoint(last);
   const segments: ((t: number) => T)[] = [];
   for (let k: number = 0; k + 1 < frames.length; ++k)
     segments.push(
@@ -1285,8 +1284,8 @@ function prepareReadMotion<T>(
     );
   return (t: number): T => {
     const local: number = clipTime(t);
-    if (local <= first.time) return before;
-    if (local >= last.time) return after;
+    if (local <= first.time) return endpoint(first);
+    if (local >= last.time) return endpoint(last);
     return segments[segmentOf(local)]!(local);
   };
 }

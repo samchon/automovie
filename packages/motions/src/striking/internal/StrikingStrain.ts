@@ -37,11 +37,7 @@ export function StrikingStrain(
   };
   const forearm: number = body.measure.forearm;
   const upperArm: number = body.measure.upperArm;
-  return (
-    frame: IAutoMovieMotionHumanStrikingHeld.IHandFrame,
-    shoulder: IAutoMovieVector3,
-  ): number =>
-    StrikingStrain.of(frame, shoulder, { grip, fingers, forearm, upperArm });
+  return StrikingStrain.prepareOf({ grip, fingers, forearm, upperArm });
 }
 
 /*
@@ -77,26 +73,33 @@ export namespace StrikingStrain {
    * The strain of a hand frame: the elbow lies a forearm back along the fingers
    * from the wrist, the wrist the grip's offset back from the held point, and
    * the strain is how far that elbow misses the shoulder by an upper arm.
-   * Parameter frame: The held point and the hand's attitude.
-   * Parameter shoulder: The shoulder, world metres.
    * Parameter arm: The grip, the fingers and the arm's lengths.
-   * Returns: The strain, metres, 0 for a reachable frame.
+   * Returns: The strain of a frame, the held point and the hand's attitude, and
+   * a shoulder, world metres: metres, 0 for a reachable frame.
    */
-  export function of(
+  export function prepareOf(
+    arm: IArm,
+  ): (
     frame: IAutoMovieMotionHumanStrikingHeld.IHandFrame,
     shoulder: IAutoMovieVector3,
-    arm: IArm,
-  ): number {
-    const elbow: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-      AutoMovieEngineVector3.subtract(
-        frame.point,
-        AutoMovieEngineQuaternion.rotateVector(frame.rotation, arm.grip),
-      ),
-      AutoMovieEngineVector3.scale(
-        AutoMovieEngineQuaternion.rotateVector(frame.rotation, arm.fingers),
-        arm.forearm,
-      ),
-    );
-    return Math.abs(AutoMovieEngineVector3.distance(elbow, shoulder) - arm.upperArm);
+  ) => number {
+    return (
+      frame: IAutoMovieMotionHumanStrikingHeld.IHandFrame,
+      shoulder: IAutoMovieVector3,
+    ): number => {
+      const elbow: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+        AutoMovieEngineVector3.subtract(
+          frame.point,
+          AutoMovieEngineQuaternion.rotateVector(frame.rotation, arm.grip),
+        ),
+        AutoMovieEngineVector3.scale(
+          AutoMovieEngineQuaternion.rotateVector(frame.rotation, arm.fingers),
+          arm.forearm,
+        ),
+      );
+      return Math.abs(
+        AutoMovieEngineVector3.distance(elbow, shoulder) - arm.upperArm,
+      );
+    };
   }
 }

@@ -14,7 +14,6 @@ import type {
 } from "@automovie/interface";
 
 import { prepareGuideHumanSharedCarry } from "./guideHumanSharedCarry";
-import { HumanPropFlightFrame } from "./HumanPropFlightFrame";
 import { HumanPropHold } from "./HumanPropHold";
 import type { IHumanCustody } from "./IHumanCustody";
 import type { IHumanHoldCarrier } from "./IHumanHoldCarrier";
@@ -144,7 +143,7 @@ export function prepareHumanPropFrame(
           ...(flight.supersededAt === undefined
             ? {}
             : { supersededAt: flight.supersededAt }),
-          frame: HumanPropFlightFrame.prepareSample(self, flight),
+          frame: flight.frame,
         }),
       ),
     );

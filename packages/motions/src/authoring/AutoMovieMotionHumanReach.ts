@@ -25,6 +25,7 @@ import type {
   IAutoMovieMotionHumanEffector,
   IAutoMovieMotionHumanEffectorFoot,
   IAutoMovieMotionHumanEffectorGoal,
+  IAutoMovieMotionHumanEntryState,
   IAutoMovieMotionHumanHand,
   IAutoMovieMotionHumanLimits,
   IAutoMovieMotionHumanPhases,
@@ -33,6 +34,7 @@ import type {
   IAutoMovieMotionHumanPreparedLimb,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanPreparedTrack,
+  IAutoMovieMotionHumanPropReader,
   IAutoMovieMotionHumanReach,
   IAutoMovieMotionHumanReachGoalStage,
   IAutoMovieMotionHumanStep,
@@ -51,7 +53,7 @@ import type { IHumanPlan } from "../compose/prepared/IHumanPlan";
 import { planHumanAction } from "../compose/prepared/planHumanAction";
 import { prepareHumanPlan } from "../compose/prepared/prepareHumanPlan";
 import { prepareHumanBeneath } from "./internal/prepareHumanBeneath";
-import { readHumanArmBeneath } from "./internal/readHumanArmBeneath";
+import { prepareReadHumanArmBeneath } from "./internal/readHumanArmBeneath";
 import { trajectoryArmGoal } from "../compose/internal/trajectoryArmGoal";
 import { HUMAN_ARM_PLANNED_PEAK } from "../compose/internal/HUMAN_ARM_PLANNED_PEAK";
 import { checkHumanReach } from "../compose/internal/checkHumanReach";
@@ -69,16 +71,14 @@ import { prepareHumanBendTrunk } from "../compose/internal/prepareHumanBendTrunk
 import { AutoMovieMotionHumanBend } from "./AutoMovieMotionHumanBend";
 import { AutoMovieMotionHumanDefaults } from "./AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanFoot } from "./AutoMovieMotionHumanFoot";
-import { AutoMovieMotionHumanFrame } from "./AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanLimits } from "./AutoMovieMotionHumanLimits";
 import { AutoMovieMotionHumanStep } from "./AutoMovieMotionHumanStep";
 import { AutoMovieMotionHumanTrunk } from "./AutoMovieMotionHumanTrunk";
 import { AutoMovieMotionHumanVariation } from "./AutoMovieMotionHumanVariation";
 import type { IHumanLimbBeneath } from "./internal/IHumanLimbBeneath";
 import type { IHumanLimbBeneathGoal } from "./internal/IHumanLimbBeneathGoal";
-import { humanLimbBeneath } from "./internal/humanLimbBeneath";
-import { humanLimbBeneathGoal } from "./internal/humanLimbBeneathGoal";
-import { humanNaturalBend } from "./internal/humanNaturalBend";
+import { prepareHumanLimbBeneath } from "./internal/humanLimbBeneath";
+import { prepareHumanNaturalBend } from "./internal/humanNaturalBend";
 import { pendingAuthoringMember } from "./internal/pendingAuthoringMember";
 import { humanTrunkPoseTip } from "../compose/internal/humanTrunkPoseTip";
 import { humanTrunkReachLower } from "../compose/internal/HumanTrunkReach";
@@ -1667,18 +1667,15 @@ function stages(
   const start: number = props.from === undefined ? 0 : phases.at(props.from);
   const back: number | undefined =
     props.back === undefined ? undefined : phases.at(props.back);
-  const holds: IHumanReachTrajectoryHold[] = [];
-  const events: { name: string; seconds: number }[] = [];
-  const contacts: IAutoMovieMotionHumanContactWindow[] = [];
-  const traces: ITraced[] = [];
-  // Each stage leaves the second it ends at and the effector it moved to the
-  // next.
-  props.stages.reduce(
+  // Each stage leaves the second it ends at, the effector it moved and what it
+  // adds to the trajectory to the next.
+  const { holds, events, contacts, traces }: IStageLeft = props.stages.reduce(
     (
-      { previous, effector }: IStageLeft,
+      left: IStageLeft,
       stage: IAutoMovieMotionHumanReach.IStage<string>,
       i: number,
     ): IStageLeft => {
+      const { previous, effector, holds } = left;
       const last: boolean = i === props.stages.length - 1;
       if (stage.type === "stroke") {
         const begins: number = phases.at(stage.at);
@@ -1728,10 +1725,13 @@ function stages(
               }),
           },
         );
-        holds.push(stroked.hold);
-        events.push(...stroked.events);
         variations.push(...stroked.variations);
-        return { previous: ends, effector };
+        return {
+          ...left,
+          previous: ends,
+          holds: [...holds, stroked.hold],
+          events: [...left.events, ...stroked.events],
+        };
       }
       if (stage.type === "trace") {
         const begins: number = phases.at(stage.at);
@@ -1824,7 +1824,7 @@ function stages(
           context,
           stage.frame,
         );
-        holds.push({
+        const hold: IHumanReachTrajectoryHold = {
           from: begins,
           to: ends,
           read: (
@@ -1846,28 +1846,39 @@ function stages(
               bend: AutoMovieEngineVector3.add(goal.bend, shift),
             };
           },
-        });
-        if (stage.contact !== undefined)
-          contacts.push(
-            ...humanTraceContacts(
-              stage.frame,
-              endBone(limb === "arm", side === "left"),
-              humanTraceSurfaces(traced, begins, ends),
-              phases.duration,
-            ),
-          );
-        traces.push({
-          index: i,
-          frame: stage.frame,
+        };
+        return {
+          ...left,
+          previous: ends,
           effector: tracer,
-          start: begins,
-          end: ends,
-          points: humanTraceExtremes(traced),
-          count: traced.points.length,
-        });
-        return { previous: ends, effector: tracer };
+          holds: [...holds, hold],
+          contacts:
+            stage.contact === undefined
+              ? left.contacts
+              : [
+                  ...left.contacts,
+                  ...humanTraceContacts(
+                    stage.frame,
+                    endBone(limb === "arm", side === "left"),
+                    humanTraceSurfaces(traced, begins, ends),
+                    phases.duration,
+                  ),
+                ],
+          traces: [
+            ...left.traces,
+            {
+              index: i,
+              frame: stage.frame,
+              effector: tracer,
+              start: begins,
+              end: ends,
+              points: humanTraceExtremes(traced),
+              count: traced.points.length,
+            },
+          ],
+        };
       }
-      if (stage.type !== "goal") return { previous, effector };
+      if (stage.type !== "goal") return left;
       const reachTime: number = phases.at(stage.at);
       const leaveTime: number =
         stage.until === undefined
@@ -1906,22 +1917,24 @@ function stages(
         variations,
       };
       const setback: number = stage.goal.setback ?? 0;
-      if (setback > 0) {
-        const lead: number = Math.min(
-          straight(setback),
-          (reachTime - previous) / 2,
-        );
-        holds.push({
-          from: reachTime - lead,
-          to: reachTime - lead,
-          read: reader({ ...goal, back: setback }),
-        });
-      }
+      const aimedFrom: number =
+        reachTime - Math.min(straight(setback), (reachTime - previous) / 2);
+      const approached: readonly IHumanReachTrajectoryHold[] =
+        setback > 0
+          ? [
+              ...holds,
+              {
+                from: aimedFrom,
+                to: aimedFrom,
+                read: reader({ ...goal, back: setback }),
+              },
+            ]
+          : holds;
       // The aimed move into the goal and its endpoint vary with the
       // performer, judged from where the trajectory stands before it on the
       // entry posture; the goal itself was judged on its nominal place.
       const nominal: HumanReachTrajectoryRead = reader({ ...goal, back: 0 });
-      const held: IHumanReachTrajectoryHold | undefined = holds.at(-1);
+      const held: IHumanReachTrajectoryHold | undefined = approached.at(-1);
       const before: IAutoMovieVector3 =
         held === undefined ? entry : held.read(posture, held.to).point;
       const arrival: IAutoMovieVector3 = nominal(posture, reachTime).point;
@@ -1959,7 +1972,7 @@ function stages(
           uses,
           variations,
         });
-      holds.push({
+      const reached: IHumanReachTrajectoryHold = {
         from: reachTime,
         to: leaveTime,
         read: touch
@@ -1982,22 +1995,38 @@ function stages(
               };
             },
         progress,
-      });
+      };
       const retreat: number = stage.goal.retreat ?? 0;
-      if (retreat > 0 && leaveTime < next) {
-        const lag: number = Math.min(straight(retreat), (next - leaveTime) / 2);
-        holds.push({
-          from: leaveTime + lag,
-          to: leaveTime + lag,
-          read: reader({ ...goal, back: retreat }),
-        });
-      }
+      const clearTime: number =
+        leaveTime + Math.min(straight(retreat), (next - leaveTime) / 2);
+      const retreats: boolean = retreat > 0 && leaveTime < next;
       return {
-        previous: holds[holds.length - 1]!.to,
+        ...left,
+        previous: retreats ? clearTime : leaveTime,
         effector: stage.goal.effector,
+        holds: [
+          ...approached,
+          reached,
+          ...(retreats
+            ? [
+                {
+                  from: clearTime,
+                  to: clearTime,
+                  read: reader({ ...goal, back: retreat }),
+                },
+              ]
+            : []),
+        ],
       };
     },
-    { previous: start, effector: undefined },
+    {
+      previous: start,
+      effector: undefined,
+      holds: [],
+      events: [],
+      contacts: [],
+      traces: [],
+    },
   );
   const first: IHumanReachTrajectoryHold = holds[0]!;
   return {
@@ -2023,10 +2052,17 @@ function stages(
   };
 }
 
-/* What a stage leaves to the next: when it ends and the effector it moved. */
+/*
+ * What a stage leaves to the next: when it ends, the effector it moved, and the
+ * holds, events, contacts and traces so far.
+ */
 interface IStageLeft {
   previous: number;
   effector: IAutoMovieMotionHumanEffector | undefined;
+  holds: readonly IHumanReachTrajectoryHold[];
+  events: readonly { name: string; seconds: number }[];
+  contacts: readonly IAutoMovieMotionHumanContactWindow[];
+  traces: readonly ITraced[];
 }
 
 /* A limb's end bone. */
@@ -3314,28 +3350,25 @@ function distalShare(
  */
 function effectorAtEntry(
   context: IAutoMovieMotionHumanActionContext,
-  props: IAutoMovieMotionHumanReach.IMeasure,
+  props: IMeasuring,
 ): IAutoMovieVector3 {
   const arm: boolean = props.limb === "leftArm" || props.limb === "rightArm";
+  const left: boolean = props.side === "left";
   const effector: IAutoMovieMotionHumanEffector | undefined = props.effector;
   const share: number | undefined = distalShare(effector);
   if (share !== undefined)
-    return AutoMovieMotionHumanFrame.at(context, {
-      target: {
-        type: "segment",
-        link: arm ? `${props.side}LowerArm` : `${props.side}LowerLeg`,
-        share,
-      },
-      seconds: 0,
-    }).position;
+    return prepareHumanFrame(context, {
+      type: "segment",
+      link: middleBone(arm, left),
+      share,
+    })().at(0).position;
   if (arm && (effector?.type === "held" || effector?.type === "worn"))
-    return AutoMovieMotionHumanFrame.at(context, {
-      target:
-        effector.site === undefined
-          ? { type: "root", entity: effector.prop }
-          : { type: "site", entity: effector.prop, site: effector.site },
-      seconds: 0,
-    }).position;
+    return prepareHumanFrame(
+      context,
+      effector.site === undefined
+        ? { type: "root", entity: effector.prop }
+        : { type: "site", entity: effector.prop, site: effector.site },
+    )().at(0).position;
   if (arm) {
     const surface: IAutoMovieMotionHumanHand.Surface =
       effector?.type === "hand" ? (effector.surface ?? "palm") : "palm";
@@ -3350,12 +3383,11 @@ function effectorAtEntry(
   }
   const point: NonNullable<IAutoMovieMotionHumanEffectorFoot["point"]> =
     effector?.type === "foot" ? (effector.point ?? "sole") : "sole";
-  const foot: IAutoMovieRigidTransform = {
-    position: context.entry.feet[props.side].ankle,
-    rotation: context.entry.feet[props.side].rotation,
-  };
+  const foot: IAutoMovieMotionHumanEntryState.IFoot = left
+    ? context.entry.feet.left
+    : context.entry.feet.right;
   return AutoMovieEngineVector3.add(
-    foot.position,
+    foot.ankle,
     AutoMovieEngineQuaternion.rotateVector(
       foot.rotation,
       context.body.surfaces.sockets[socketName(point, props.side)].point,
@@ -3380,11 +3412,10 @@ function handAtEntry(
   context: IAutoMovieMotionHumanActionContext,
   side: AutoMovieHumanSide,
 ): IAutoMovieRigidTransform {
-  const name: AutoMovieHumanoidBone = `${side}Hand`;
   const bone: IAutoMovieResolvedBone = poseBones(
     context.body,
     context.entry.pose,
-  )[AutoMovieEngineBoneIndex[name]]!;
+  )[AutoMovieEngineBoneIndex[endBone(true, side === "left")]]!;
   return { position: bone.worldPosition, rotation: bone.worldRotation };
 }
 
@@ -3401,25 +3432,10 @@ function sided(
 }
 
 /*
- * A numeric default's value for this occurrence, its use recorded.
+ * A default's number; 0 for one that is no number.
  */
-function defaulted(
-  context: IAutoMovieMotionHumanActionContext,
-  key: IAutoMovieMotionHumanDefault.Key,
-  uses: IAutoMovieMotionHumanDefault.IUse[],
-): number {
-  const valued: IAutoMovieMotionHumanDefault.IValued =
-    AutoMovieMotionHumanDefaults.value(context, { key });
-  uses.push(valued.use);
+function numeric(valued: IAutoMovieMotionHumanDefault.IValued): number {
   return typeof valued.value === "number" ? valued.value : 0;
-}
-
-/*
- * What the base does once for the act: rise on the toes and step.
- */
-interface IBased {
-  risen?: IRisen;
-  stepped?: IStepped;
 }
 
 /*

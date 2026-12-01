@@ -7,22 +7,23 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
  * Parameter ankle: The rigid, single-axis ankle orbit, metres, evaluated at signed
  * degrees.
  * Parameter reach: The measured maximum hip-to-ankle span, metres.
+ * Parameter tolerance: The width of the original bisection lattice, degrees.
  * Returns: The last reachable pitch on the original bisection lattice, or
  * undefined when the original bracket is required.
  */
-export function walkRockerReachBoundary(
+export function prepareWalkRockerReachBoundary(
   ankle: (pitch: number) => IAutoMovieVector3,
   reach: number,
-): ReachBoundary {
+  tolerance: number,
+): (hip: IAutoMovieVector3, low: number, high: number) => number | undefined {
   // The ankle reader may overwrite its return record on its next call.
   const zero: IAutoMovieVector3 = { ...ankle(0) };
   const plus: IAutoMovieVector3 = { ...ankle(90) };
   const minus: IAutoMovieVector3 = { ...ankle(-90) };
-  const center: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(
+  const center: IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(
     minus,
     plus,
-    0.5,
-  );
+  )(0.5);
   const cosine: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
     zero,
     center,
@@ -33,7 +34,6 @@ export function walkRockerReachBoundary(
     hip: IAutoMovieVector3,
     low: number,
     high: number,
-    tolerance: number,
   ): number | undefined => {
     const width: number = high - low;
     if (width <= tolerance || width >= 180) return undefined;
@@ -74,13 +74,3 @@ export function walkRockerReachBoundary(
  * Degrees per radian.
  */
 const DEGREES: number = 180 / Math.PI;
-
-/*
- * Circular-ankle reach entry over a signed pitch bracket.
- */
-type ReachBoundary = (
-  hip: IAutoMovieVector3,
-  low: number,
-  high: number,
-  tolerance: number,
-) => number | undefined;

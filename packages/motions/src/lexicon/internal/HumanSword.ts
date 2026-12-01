@@ -250,12 +250,7 @@ export namespace HumanSword {
 
     // With no advance named, the least one that reaches: none, step, lunge.
     const advance: IAutoMovieMotionHumanStrikingAdvance.Advance =
-      p.advance ??
-      (["none", "step"] as const).find(
-        (candidate: IAutoMovieMotionHumanStrikingAdvance.Advance): boolean =>
-          within(candidate),
-      ) ??
-      "lunge";
+      p.advance ?? (within("none") ? "none" : within("step") ? "step" : "lunge");
 
     // An advance carries the body no farther than brings the target within
     // that reach: a lunge with a long blade at a near target is a short one.
@@ -332,7 +327,12 @@ export namespace HumanSword {
     );
     return {
       point: HumanHand.frame(context.body, bones, side, "grip").point,
-      rotation: bones[AutoMovieEngineBoneIndex[`${side}Hand`]]!.worldRotation,
+      rotation:
+        bones[
+          side === "left"
+            ? AutoMovieEngineBoneIndex.leftHand
+            : AutoMovieEngineBoneIndex.rightHand
+        ]!.worldRotation,
     };
   }
 

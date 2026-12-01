@@ -577,13 +577,13 @@ function prepareLeant(
     t: number,
     before: (t: number) => IAutoMovieMotionHumanPosture,
   ) => IApplied[] = prepareForces(context, force);
+  function stance(t: number): IAutoMovieMotionHumanPosture {
+    return readHumanStance(context, t);
+  }
   return (t: number): IAutoMovieVector3 => {
-    const posture: IAutoMovieMotionHumanPosture = readHumanStance(context, t);
+    const posture: IAutoMovieMotionHumanPosture = stance(t);
     const base: IAutoMovieVector3 = feet(posture);
-    const moment: IAutoMovieVector3 = forces(
-      t,
-      (at: number): IAutoMovieMotionHumanPosture => readHumanStance(context, at),
-    ).reduce(
+    const moment: IAutoMovieVector3 = forces(t, stance).reduce(
       (sum: IAutoMovieVector3, applied: IApplied): IAutoMovieVector3 =>
         AutoMovieEngineVector3.add(
           sum,

@@ -2058,10 +2058,10 @@ function prepareNeed(
   const closed: number =
     last === first ? opened : hinge.kept(before(last), last);
   return (t: number, posture: IAutoMovieMotionHumanPosture): number => {
-    const share: number = weight(t);
-    return share === 0
+    const held: number = weight(t);
+    return held === 0
       ? 0
-      : share *
+      : held *
           (t <= first ? opened : t >= last ? closed : hinge.kept(posture, t));
   };
 }

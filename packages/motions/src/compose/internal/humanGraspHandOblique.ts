@@ -5,7 +5,6 @@ import {
 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
-  AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanHand,
   IAutoMovieQuaternion,
@@ -45,16 +44,17 @@ export function humanGraspHandOblique(
     root: null,
     joints: [],
   });
-  const hand: IAutoMovieResolvedBone =
-    rest[AutoMovieEngineBoneIndex[`${side}Hand`]]!;
+  const { hand: wrist, little, thumb, index }: IHandBones =
+    side === "left" ? LEFT : RIGHT;
+  const hand: IAutoMovieResolvedBone = rest[wrist]!;
   const unturn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
     hand.worldRotation,
   );
-  function local(bone: AutoMovieHumanoidBone): IAutoMovieVector3 {
+  function local(bone: number): IAutoMovieVector3 {
     return AutoMovieEngineQuaternion.rotateVector(
       unturn,
       AutoMovieEngineVector3.subtract(
-        rest[AutoMovieEngineBoneIndex[bone]]!.worldPosition,
+        rest[bone]!.worldPosition,
         hand.worldPosition,
       ),
     );
@@ -68,23 +68,16 @@ export function humanGraspHandOblique(
   const normal: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
     grip.normal,
   );
-  function onPalm(direction: IAutoMovieVector3): IAutoMovieVector3 {
-    return AutoMovieEngineVector3.normalize(
-      AutoMovieEngineVector3.addScaled(
-        direction,
-        normal,
-        -AutoMovieEngineVector3.dot(direction, normal),
-      ),
-    );
-  }
+  const onPalm: (direction: IAutoMovieVector3) => IAutoMovieVector3 =
+    prepareOnPalm(normal);
   // The wrist joint is the hand bone's origin.
   const hypothenar: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
-    local(`${side}LittleProximal`),
+    local(little),
     0.5,
   );
   const web: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(
-    local(`${side}ThumbProximal`),
-    local(`${side}IndexProximal`),
+    local(thumb),
+    local(index),
     0.5,
   );
   const line: IAutoMovieVector3 = onPalm(
@@ -99,24 +92,79 @@ export function humanGraspHandOblique(
     ) *
       180) /
     Math.PI;
-  // How nearly a grasp tilted by `tilt` lays the reference's wrapped axis
-  // along the line, read in the hand's own frame.
-  const laid: (
+  const along: (tilt: number) => number = prepareAlong(
+    prepareHumanGraspHand(body, side),
+    hand.worldRotation,
+    onPalm,
+    line,
+  );
+  return along(angle) >= along(-angle) ? angle : -angle;
+}
+
+/*
+ * A direction laid on the palm's plane, unit.
+ */
+function prepareOnPalm(
+  normal: IAutoMovieVector3,
+): (direction: IAutoMovieVector3) => IAutoMovieVector3 {
+  return (direction: IAutoMovieVector3): IAutoMovieVector3 =>
+    AutoMovieEngineVector3.normalize(
+      AutoMovieEngineVector3.addScaled(
+        direction,
+        normal,
+        -AutoMovieEngineVector3.dot(direction, normal),
+      ),
+    );
+}
+
+/*
+ * How nearly a grasp tilted by an angle, degrees, lays the reference's wrapped
+ * axis along a line of the palm, read in the hand's own frame.
+ */
+function prepareAlong(
+  laid: (
     target: IHumanGraspFrame,
     tilt?: number,
-  ) => IAutoMovieMotionHumanHand.IWrist = prepareHumanGraspHand(body, side);
-  function along(tilt: number): number {
+  ) => IAutoMovieMotionHumanHand.IWrist,
+  rest: IAutoMovieQuaternion,
+  onPalm: (direction: IAutoMovieVector3) => IAutoMovieVector3,
+  line: IAutoMovieVector3,
+): (tilt: number) => number {
+  return (tilt: number): number => {
     const wrist: IAutoMovieMotionHumanHand.IWrist = laid(REFERENCE, tilt);
     const axis: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
       AutoMovieEngineQuaternion.inverse(
-        AutoMovieEngineQuaternion.multiply(wrist.rotation, hand.worldRotation),
+        AutoMovieEngineQuaternion.multiply(wrist.rotation, rest),
       ),
       REFERENCE.axis,
     );
     return Math.abs(AutoMovieEngineVector3.dot(onPalm(axis), line));
-  }
-  return along(angle) >= along(-angle) ? angle : -angle;
+  };
 }
+
+/*
+ * The bones of a hand the diagonal is read from, by index.
+ */
+interface IHandBones {
+  hand: number;
+  little: number;
+  thumb: number;
+  index: number;
+}
+
+const LEFT: Readonly<IHandBones> = {
+  hand: AutoMovieEngineBoneIndex.leftHand,
+  little: AutoMovieEngineBoneIndex.leftLittleProximal,
+  thumb: AutoMovieEngineBoneIndex.leftThumbProximal,
+  index: AutoMovieEngineBoneIndex.leftIndexProximal,
+};
+
+const RIGHT: Readonly<IHandBones> = {
+  hand: AutoMovieEngineBoneIndex.rightHand,
+  little: AutoMovieEngineBoneIndex.rightLittleProximal,
+  thumb: AutoMovieEngineBoneIndex.rightThumbProximal,
+  index: AutoMovieEngineBoneIndex.rightIndexProximal,
+};
 
 /*
  * A reference grasp target, any frame serving: `HumanGraspHand.oblique` reads

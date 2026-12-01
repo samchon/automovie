@@ -1,4 +1,7 @@
-import { AutoMovieEngineMotionCycle } from "@automovie/engine";
+import {
+  AutoMovieEngineKeyframeSearch,
+  AutoMovieEngineMotionCycle,
+} from "@automovie/engine";
 import type {
   IAutoMovieGaitTable,
   IAutoMovieMotionCycle,
@@ -259,6 +262,9 @@ function planFootfalls<Gait extends string, Effector extends string>(
       trajectory: props.trajectory,
     });
   if ("success" in feet) return feet;
+  const footfallsOf: (
+    stride: leggedStrides.IStride<Gait>,
+  ) => IAutoMovieMotionCycle.IFootfall[] = prepareFootfalls(reading);
   return {
     success: true,
     value: {
@@ -272,7 +278,7 @@ function planFootfalls<Gait extends string, Effector extends string>(
           end: stride.end,
           gait: stride.gait,
           lead: stride.lead,
-          footfalls: footfalls(reading, stride),
+          footfalls: footfallsOf(stride),
           settled: stride.settled,
           pairs: leggedTable.pairs(reading, stride.slots),
         }),
@@ -415,22 +421,28 @@ function clock<Gait extends string, Effector extends string>(
   reading: leggedTable.IReading<Gait, Effector>,
   strides: readonly leggedStrides.IStride<Gait>[],
 ): IAutoMovieMotionCycle.IPlanned {
-  function during(seconds: number): leggedStrides.IStride<Gait> {
-    let low: number = 0;
-    let high: number = strides.length - 1;
-    while (low < high) {
-      const middle: number = (low + high + 1) >> 1;
-      if (strides[middle]!.start <= seconds) low = middle;
-      else high = middle - 1;
-    }
-    return strides[low]!;
+  // The stride in progress at a time: the last that has started, the first
+  // before any has.
+  function during(t: number): leggedStrides.IStride<Gait> {
+    return strides[
+      Math.max(
+        0,
+        AutoMovieEngineKeyframeSearch.firstAfter(
+          strides.length,
+          (index: number): number => strides[index]!.start,
+          t,
+        ) - 1,
+      )
+    ]!;
   }
-  function turns(seconds: number): number {
-    const stride: leggedStrides.IStride<Gait> = during(seconds);
-    const share: number =
-      (stride.cycle.turns(seconds) - stride.base) / stride.span;
+  const footfallsOf: (
+    stride: leggedStrides.IStride<Gait>,
+  ) => IAutoMovieMotionCycle.IFootfall[] = prepareFootfalls(reading);
+  function turns(t: number): number {
+    const stride: leggedStrides.IStride<Gait> = during(t);
+    const ratio: number = (stride.cycle.turns(t) - stride.base) / stride.span;
     return (
-      stride.index + (stride.end === Infinity ? share : Math.min(1, share))
+      stride.index + (stride.end === Infinity ? ratio : Math.min(1, ratio))
     );
   }
   const first: number = turns(strides[0]!.start);
@@ -450,29 +462,34 @@ function clock<Gait extends string, Effector extends string>(
           stride.base + (target - stride.index) * stride.span,
         );
       },
-      period: (seconds: number): number => {
-        const stride: leggedStrides.IStride<Gait> = during(seconds);
-        return stride.cycle.period(seconds) * stride.span;
+      period: (t: number): number => {
+        const stride: leggedStrides.IStride<Gait> = during(t);
+        return stride.cycle.period(t) * stride.span;
       },
     }),
-    footfalls: (seconds: number): readonly IAutoMovieMotionCycle.IFootfall[] =>
-      footfalls(reading, during(seconds)),
+    footfalls: (t: number): readonly IAutoMovieMotionCycle.IFootfall[] =>
+      footfallsOf(during(t)),
   };
 }
 
-/* A stride's footfalls as the cycle contract states them: touchdown shares in [0, 1). */
-function footfalls<Gait extends string, Effector extends string>(
+/*
+ * Prepare a stride's footfalls as the cycle contract states them: touchdown
+ * ratios in [0, 1).
+ */
+function prepareFootfalls<Gait extends string, Effector extends string>(
   reading: leggedTable.IReading<Gait, Effector>,
-  stride: leggedStrides.IStride<Gait>,
-): IAutoMovieMotionCycle.IFootfall[] {
-  return reading.table.limbs.map(
-    (
-      limb: IAutoMovieGaitTable.ILimb<Effector>,
-      e: number,
-    ): IAutoMovieMotionCycle.IFootfall => ({
-      effector: limb.effector,
-      touchdown: leggedTable.wrap(stride.slots[e]!.touchdown),
-      duty: stride.slots[e]!.duty,
-    }),
-  );
+): (stride: leggedStrides.IStride<Gait>) => IAutoMovieMotionCycle.IFootfall[] {
+  return (
+    stride: leggedStrides.IStride<Gait>,
+  ): IAutoMovieMotionCycle.IFootfall[] =>
+    reading.table.limbs.map(
+      (
+        limb: IAutoMovieGaitTable.ILimb<Effector>,
+        e: number,
+      ): IAutoMovieMotionCycle.IFootfall => ({
+        effector: limb.effector,
+        touchdown: leggedTable.wrap(stride.slots[e]!.touchdown),
+        duty: stride.slots[e]!.duty,
+      }),
+    );
 }

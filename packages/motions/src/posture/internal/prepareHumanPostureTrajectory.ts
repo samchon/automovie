@@ -11,6 +11,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { prepareHumanLastAtOrBelow } from "./humanLastAtOrBelow";
 import type { IHumanKnot } from "./IHumanKnot";
 import { prepareHumanKnotTrajectory } from "./prepareHumanKnotTrajectory";
 import type { IPrepareHumanKnotTrajectoryTrajectory } from "./IPrepareHumanKnotTrajectoryTrajectory";
@@ -39,14 +40,11 @@ import type { IPrepareHumanPostureTrajectoryKnot } from "./IPrepareHumanPostureT
  */
 export function prepareHumanPostureTrajectory(
   knots: readonly IPrepareHumanPostureTrajectoryKnot[],
-): (seconds: number) => IAutoMovieMotionHumanPosture {
+): (t: number) => IAutoMovieMotionHumanPosture {
   const first: IAutoMovieMotionHumanPosture = knots[0]!.posture;
-  const bones: AutoMovieHumanoidBone[] = [];
-  for (const knot of knots)
-    for (const bone of Object.keys(
-      knot.posture.joints,
-    ) as AutoMovieHumanoidBone[])
-      if (!bones.includes(bone)) bones.push(bone);
+  const bones = Object.keys(
+    Object.assign({}, ...knots.map((knot) => knot.posture.joints)),
+  ) as AutoMovieHumanoidBone[];
   const limbs: AutoMovieHumanLimb[] = (
     Object.keys(first.limbs) as AutoMovieHumanLimb[]
   ).filter((limb: AutoMovieHumanLimb): boolean =>
@@ -55,13 +53,6 @@ export function prepareHumanPostureTrajectory(
         knot.posture.limbs[limb] !== undefined,
     ),
   );
-  const rotated: AutoMovieHumanLimb[] = limbs.filter(
-    (limb: AutoMovieHumanLimb): boolean =>
-      knots.every(
-        (knot: IPrepareHumanPostureTrajectoryKnot): boolean =>
-          knot.posture.limbs[limb]!.rotation !== undefined,
-      ),
-  );
   const contacted: AutoMovieHumanLimb[] = limbs.filter(
     (limb: AutoMovieHumanLimb): boolean =>
       knots.every(
@@ -69,61 +60,89 @@ export function prepareHumanPostureTrajectory(
           knot.posture.limbs[limb]!.contact !== undefined,
       ),
   );
+  const rotated: AutoMovieHumanLimb[] = limbs.filter(
+    (limb: AutoMovieHumanLimb): boolean =>
+      knots.every(
+        (knot: IPrepareHumanPostureTrajectoryKnot): boolean =>
+          knot.posture.limbs[limb]!.rotation !== undefined,
+      ),
+  );
 
-  // Each knot's coordinates, in the layout `read` takes them back from.
-  let yaw: number = first.yaw;
-  const angles: Partial<Record<AutoMovieHumanoidBone, number[]>> = {};
-  const hemispheres: Partial<Record<AutoMovieHumanLimb, IAutoMovieQuaternion>> =
-    {};
-  const positions: number[][] = knots.map(
-    (knot: IPrepareHumanPostureTrajectoryKnot): number[] => {
-      const p: IAutoMovieMotionHumanPosture = knot.posture;
-      yaw += AutoMovieEngineMath.wrapDegrees(p.yaw - yaw);
-      const out: number[] = [
-        p.root.x,
-        p.root.y,
-        p.root.z,
-        yaw,
-        p.pitch,
-        p.roll,
+  // Each field along the knots, continued from the knot before.
+  const yaws: readonly number[] = knots.reduce(
+    (before: readonly number[], { posture }): readonly number[] => {
+      const yaw: number = before.at(-1) ?? first.yaw;
+      return [
+        ...before,
+        yaw + AutoMovieEngineMath.wrapDegrees(posture.yaw - yaw),
       ];
-      for (const bone of bones) {
-        const raw: readonly number[] = p.joints[bone] ?? ZERO;
-        const before: number[] | undefined = angles[bone];
-        const kept: number[] =
+    },
+    [],
+  );
+  const angles: (readonly (readonly number[])[])[] = bones.map((bone) =>
+    knots.reduce(
+      (
+        rows: readonly (readonly number[])[],
+        { posture },
+      ): readonly (readonly number[])[] => {
+        const raw: readonly number[] = posture.joints[bone] ?? ZERO;
+        const before: readonly number[] | undefined = rows.at(-1);
+        return [
+          ...rows,
           before === undefined
-            ? [...raw]
+            ? raw
             : raw.map(
                 (v: number, i: number): number =>
                   v - 360 * Math.round((v - before[i]!) / 360),
-              );
-        angles[bone] = kept;
-        out.push(...kept);
-      }
-      for (const limb of limbs) {
-        const goal: IAutoMovieHumanLimbGoal = p.limbs[limb]!;
-        out.push(...vector(goal.point), ...vector(goal.bend));
-      }
-      for (const limb of contacted)
-        out.push(...vector(p.limbs[limb]!.contact!));
-      for (const limb of rotated) {
-        const q: IAutoMovieQuaternion = p.limbs[limb]!.rotation!;
-        const near: IAutoMovieQuaternion = hemispheres[limb] ?? q;
+              ),
+        ];
+      },
+      [],
+    ),
+  );
+  const turns: (readonly IAutoMovieQuaternion[])[] = rotated.map((limb) =>
+    knots.reduce(
+      (
+        rows: readonly IAutoMovieQuaternion[],
+        { posture },
+      ): readonly IAutoMovieQuaternion[] => {
+        const q: IAutoMovieQuaternion = posture.limbs[limb]!.rotation!;
+        const near: IAutoMovieQuaternion = rows.at(-1) ?? q;
         const sign: number =
           q.x * near.x + q.y * near.y + q.z * near.z + q.w * near.w < 0
             ? -1
             : 1;
-        const kept: IAutoMovieQuaternion = {
-          x: sign * q.x,
-          y: sign * q.y,
-          z: sign * q.z,
-          w: sign * q.w,
-        };
-        hemispheres[limb] = kept;
-        out.push(kept.x, kept.y, kept.z, kept.w);
-      }
-      return out;
-    },
+        return [
+          ...rows,
+          { x: sign * q.x, y: sign * q.y, z: sign * q.z, w: sign * q.w },
+        ];
+      },
+      [],
+    ),
+  );
+
+  // Each knot's coordinates, in the layout the reader takes them back from.
+  const positions: number[][] = knots.map(
+    ({ posture: p }: IPrepareHumanPostureTrajectoryKnot, k): number[] => [
+      p.root.x,
+      p.root.y,
+      p.root.z,
+      yaws[k]!,
+      p.pitch,
+      p.roll,
+      ...angles.flatMap((rows): readonly number[] => rows[k]!),
+      ...limbs.flatMap((limb): number[] => {
+        const goal: IAutoMovieHumanLimbGoal = p.limbs[limb]!;
+        return [...vector(goal.point), ...vector(goal.bend)];
+      }),
+      ...contacted.flatMap((limb): number[] =>
+        vector(p.limbs[limb]!.contact!),
+      ),
+      ...turns.flatMap((rows): number[] => {
+        const q: IAutoMovieQuaternion = rows[k]!;
+        return [q.x, q.y, q.z, q.w];
+      }),
+    ],
   );
   const times: number[] = knots.map(
     (knot: IPrepareHumanPostureTrajectoryKnot): number => knot.seconds,
@@ -135,59 +154,82 @@ export function prepareHumanPostureTrajectory(
     { kind: "fixed", times },
   );
 
-  /*
-   * The last knot at or before a second, by binary search.
-   */
-  function discrete(seconds: number): IAutoMovieMotionHumanPosture {
-    let low: number = 0;
-    let high: number = knots.length - 1;
-    while (low < high) {
-      const middle: number = (low + high + 1) >> 1;
-      if (times[middle]! <= seconds) low = middle;
-      else high = middle - 1;
-    }
-    return knots[low]!.posture;
-  }
-  return (seconds: number): IAutoMovieMotionHumanPosture => {
-    const c: number[] = trajectory.position(seconds);
-    const keyed: IAutoMovieMotionHumanPosture = discrete(seconds);
-    let k: number = 6;
-    function take(): IAutoMovieVector3 {
-      const v: IAutoMovieVector3 = { x: c[k]!, y: c[k + 1]!, z: c[k + 2]! };
-      k += 3;
-      return v;
-    }
-    const joints: IAutoMovieMotionHumanPosture["joints"] = {};
-    for (const bone of bones) {
-      joints[bone] = [c[k]!, c[k + 1]!, c[k + 2]!];
-      k += 3;
-    }
-    const out: IAutoMovieMotionHumanPosture["limbs"] = {};
-    for (const limb of Object.keys(keyed.limbs) as AutoMovieHumanLimb[])
-      if (!limbs.includes(limb)) out[limb] = keyed.limbs[limb];
-    for (const limb of limbs)
-      out[limb] = { ...keyed.limbs[limb]!, point: take(), bend: take() };
-    for (const limb of contacted) out[limb]!.contact = take();
-    for (const limb of rotated) {
-      out[limb]!.rotation = AutoMovieEngineQuaternion.normalize({
-        x: c[k]!,
-        y: c[k + 1]!,
-        z: c[k + 2]!,
-        w: c[k + 3]!,
-      });
-      k += 4;
-    }
+  // Where each field stands among the coordinates.
+  const limbStart: number = 6 + 3 * bones.length;
+  const contactStart: number = limbStart + 6 * limbs.length;
+  const turnStart: number = contactStart + 3 * contacted.length;
+  const joint = bones.map((bone, b) => ({ bone, at: 6 + 3 * b }));
+  const traced = limbs.map((limb, l) => {
+    const contact: number = contacted.findIndex((own) => own === limb);
+    const turn: number = rotated.findIndex((own) => own === limb);
     return {
-      root: { x: c[0]!, y: c[1]!, z: c[2]! },
+      limb,
+      point: limbStart + 6 * l,
+      bend: limbStart + 6 * l + 3,
+      contact: contact === -1 ? undefined : contactStart + 3 * contact,
+      turn: turn === -1 ? undefined : turnStart + 4 * turn,
+    };
+  });
+
+  // What each knot holds until the next: the limbs only some knots set, the
+  // traced limbs' other fields and the posture's own rotation and digits.
+  const held = knots.map(({ posture }) => ({
+    limbs: Object.fromEntries(
+      Object.entries(posture.limbs).filter(([name]): boolean =>
+        limbs.every((limb): boolean => limb !== name),
+      ),
+    ) as IAutoMovieMotionHumanPosture["limbs"],
+    goals: limbs.map(
+      (limb): IAutoMovieHumanLimbGoal => posture.limbs[limb]!,
+    ),
+    rest: {
+      ...(posture.rotation === undefined ? {} : { rotation: posture.rotation }),
+      ...(posture.digits === undefined ? {} : { digits: posture.digits }),
+    },
+  }));
+  const find = prepareHumanLastAtOrBelow(times, knots.length - 1);
+  return (t: number): IAutoMovieMotionHumanPosture => {
+    const c: number[] = trajectory.position(t);
+    const { limbs: kept, goals, rest } = held[find(t)]!;
+    const joints: IAutoMovieMotionHumanPosture["joints"] = {};
+    for (const { bone, at } of joint)
+      joints[bone] = [c[at]!, c[at + 1]!, c[at + 2]!];
+    const out: IAutoMovieMotionHumanPosture["limbs"] = { ...kept };
+    traced.forEach(({ limb, point, bend, contact, turn }, l): void => {
+      out[limb] = {
+        ...goals[l]!,
+        point: pointAt(c, point),
+        bend: pointAt(c, bend),
+        ...(contact === undefined ? {} : { contact: pointAt(c, contact) }),
+        ...(turn === undefined
+          ? {}
+          : {
+              rotation: AutoMovieEngineQuaternion.normalize({
+                x: c[turn]!,
+                y: c[turn + 1]!,
+                z: c[turn + 2]!,
+                w: c[turn + 3]!,
+              }),
+            }),
+      };
+    });
+    return {
+      root: pointAt(c, 0),
       yaw: c[3]!,
       pitch: c[4]!,
       roll: c[5]!,
       joints,
       limbs: out,
-      ...(keyed.rotation === undefined ? {} : { rotation: keyed.rotation }),
-      ...(keyed.digits === undefined ? {} : { digits: keyed.digits }),
+      ...rest,
     };
   };
+}
+
+/*
+ * A vector among the coordinates.
+ */
+function pointAt(c: readonly number[], at: number): IAutoMovieVector3 {
+  return { x: c[at]!, y: c[at + 1]!, z: c[at + 2]! };
 }
 
 /*

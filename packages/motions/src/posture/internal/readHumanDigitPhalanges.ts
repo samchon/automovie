@@ -15,20 +15,24 @@ import type {
  * A digit's phalanges as the points of its joints and its tip, world metres, on
  * posed bones.
  */
-export function readHumanDigitPhalanges(
-  bones: IAutoMovieResolvedBones,
+export function prepareReadHumanDigitPhalanges(
   chain: IAutoMovieCurlChainUntilContact.IChain,
-): IAutoMovieVector3[] {
-  const points: IAutoMovieVector3[] = chain.bones.map(
-    (b: AutoMovieHumanoidBone): IAutoMovieVector3 =>
-      bones[AutoMovieEngineBoneIndex[b]]!.worldPosition,
+): (bones: IAutoMovieResolvedBones) => IAutoMovieVector3[] {
+  const indices: number[] = chain.bones.map(
+    (b: AutoMovieHumanoidBone): number => AutoMovieEngineBoneIndex[b],
   );
-  const last: IAutoMovieResolvedBone = bones[AutoMovieEngineBoneIndex[chain.bones.at(-1)!]]!;
-  points.push(
-    AutoMovieEngineVector3.add(
-      last.worldPosition,
-      AutoMovieEngineQuaternion.rotateVector(last.worldRotation, chain.tip),
-    ),
-  );
-  return points;
+  const end: number = indices.at(-1)!;
+  const tip: IAutoMovieVector3 = chain.tip;
+  return (bones: IAutoMovieResolvedBones): IAutoMovieVector3[] => {
+    const last: IAutoMovieResolvedBone = bones[end]!;
+    return [
+      ...indices.map(
+        (index: number): IAutoMovieVector3 => bones[index]!.worldPosition,
+      ),
+      AutoMovieEngineVector3.add(
+        last.worldPosition,
+        AutoMovieEngineQuaternion.rotateVector(last.worldRotation, tip),
+      ),
+    ];
+  };
 }

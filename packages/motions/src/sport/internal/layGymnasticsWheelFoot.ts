@@ -57,6 +57,7 @@ export function layGymnasticsWheelFoot(
   ];
   const minima: ReturnType<typeof prepareHumanColliderMinima> =
     prepareHumanColliderMinima(body, [bones]);
+  const socket = { type: "socket", socket: "ball" } as const;
   return (posture: IAutoMovieMotionHumanPosture): IAutoMovieHumanLimbGoal => {
     const placed: IAutoMovieMotionHumanFoot.IPlacement = motionHumanFootRelax(
       body,
@@ -65,7 +66,7 @@ export function layGymnasticsWheelFoot(
       humanFootPivot(
         body,
         side,
-        { type: "socket", socket: "ball" },
+        socket,
         ball,
         heading + (posture.yaw - yaw),
         0,

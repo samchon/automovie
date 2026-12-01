@@ -194,16 +194,33 @@ export namespace AutoMovieEnginePlanting {
       return raw >= 1 ? 1 : raw;
     }
 
-    /*
-     * Emit one recipe-local branch, its leaf occurrences and surviving children
-     * in authored depth-first order, refusing declared cap overflow before
-     * publication.
-     */
-
-    function emit(props: IGrowPlantingEmitProps): void {
+    const trunkKey: number = AutoMovieEngineMath.mixSeed(
+      domain.seed,
+      SALT_TRUNK,
+    );
+    // The branches not yet grown, the next one last: each recipe-local branch is
+    // emitted with its leaf occurrences and then its surviving children, in
+    // authored depth-first order, refusing declared cap overflow before
+    // publication.
+    const waiting: IGrowPlantingEmitProps[] = [
+      {
+        id: "trunk",
+        parent: null,
+        level: 0,
+        key: trunkKey,
+        base: { x: 0, y: 0, z: 0 },
+        axis: unitOr(structure.axis, { x: 0, y: 1, z: 0 }),
+        fullLength:
+          structure.length *
+          jitter(domain.seed, trunkKey, SALT_LENGTH, structure.lengthJitter),
+        radiusStart: structure.radius,
+      },
+    ];
+    while (waiting.length !== 0) {
+      const props: IGrowPlantingEmitProps = waiting.pop()!;
       const reach: number = extension(props.level);
-      if (reach === 0) return;
-      if (plantingContainsPoint(domain.pruning, props.base) === false) return;
+      if (reach === 0) continue;
+      if (plantingContainsPoint(domain.pruning, props.base) === false) continue;
       const length: number = props.fullLength * reach;
       const tip: IGrowPlantingTip = {
         x: props.base.x + props.axis.x * length,
@@ -240,7 +257,7 @@ export namespace AutoMovieEnginePlanting {
         throw new Error(
           `planting "${domain.id}" exceeded its declared cap of ${domain.budget.maxBranches} branches`,
         );
-      bearLeaves({
+      for (const leaf of bearLeaves({
         domain,
         branch: props.id,
         level: props.level,
@@ -248,55 +265,46 @@ export namespace AutoMovieEnginePlanting {
         base: props.base,
         axis: props.axis,
         length: grown,
-        leaves,
-      });
+        room: domain.budget.maxLeaves - leaves.length,
+      }))
+        leaves.push(leaf);
 
-      if (props.level + 1 >= structure.levels) return;
-      structure.children.forEach(
-        (child: IAutoMoviePlantingChild, index: number): void => {
+      if (props.level + 1 >= structure.levels) continue;
+      const children: IGrowPlantingEmitProps[] = structure.children.flatMap(
+        (
+          child: IAutoMoviePlantingChild,
+          index: number,
+        ): IGrowPlantingEmitProps[] => {
           const emergence: number = child.offset * length;
-          if (emergence > grown) return;
+          if (emergence > grown) return [];
           const key: number = AutoMovieEngineMath.mixSeed(
             index + 1,
             props.key,
           );
-          emit({
-            id: `${props.id}/${child.id}`,
-            parent: props.id,
-            level: props.level + 1,
-            key,
-            base: {
-              x: props.base.x + props.axis.x * emergence,
-              y: props.base.y + props.axis.y * emergence,
-              z: props.base.z + props.axis.z * emergence,
+          return [
+            {
+              id: `${props.id}/${child.id}`,
+              parent: props.id,
+              level: props.level + 1,
+              key,
+              base: {
+                x: props.base.x + props.axis.x * emergence,
+                y: props.base.y + props.axis.y * emergence,
+                z: props.base.z + props.axis.z * emergence,
+              },
+              axis: childAxis(domain, props.axis, child.direction, key),
+              fullLength:
+                props.fullLength *
+                structure.lengthRatio *
+                jitter(domain.seed, key, SALT_LENGTH, structure.lengthJitter),
+              radiusStart: radiusEnd,
             },
-            axis: childAxis(domain, props.axis, child.direction, key),
-            fullLength:
-              props.fullLength *
-              structure.lengthRatio *
-              jitter(domain.seed, key, SALT_LENGTH, structure.lengthJitter),
-            radiusStart: radiusEnd,
-          });
+          ];
         },
       );
+      // The first child is grown next.
+      waiting.push(...children.reverse());
     }
-
-    const trunkKey: number = AutoMovieEngineMath.mixSeed(
-      domain.seed,
-      SALT_TRUNK,
-    );
-    emit({
-      id: "trunk",
-      parent: null,
-      level: 0,
-      key: trunkKey,
-      base: { x: 0, y: 0, z: 0 },
-      axis: unitOr(structure.axis, { x: 0, y: 1, z: 0 }),
-      fullLength:
-        structure.length *
-        jitter(domain.seed, trunkKey, SALT_LENGTH, structure.lengthJitter),
-      radiusStart: structure.radius,
-    });
 
     return {
       domain: domain.id,
@@ -439,21 +447,8 @@ export namespace AutoMovieEnginePlanting {
     leaves: readonly IAutoMoviePlantingLeaf[],
   ): IAutoMovieSoftBounds | null {
     if (branches.length === 0 && leaves.length === 0) return null;
-    const min: IAutoMovieVector3 = { x: Infinity, y: Infinity, z: Infinity };
-    const max: IAutoMovieVector3 = { x: -Infinity, y: -Infinity, z: -Infinity };
-
-    /*
-     * Fold one point and its axis-aligned radial support into this fresh
-     * envelope.
-     */
-    function include(point: IAutoMovieVector3, support: IAutoMovieVector3): void {
-      min.x = Math.min(min.x, point.x - support.x);
-      min.y = Math.min(min.y, point.y - support.y);
-      min.z = Math.min(min.z, point.z - support.z);
-      max.x = Math.max(max.x, point.x + support.x);
-      max.y = Math.max(max.y, point.y + support.y);
-      max.z = Math.max(max.z, point.z + support.z);
-    }
+    // Every point the envelope encloses, with its axis-aligned radial support.
+    const extents: IPlantingExtent[] = [];
     for (const branch of branches) {
       const dx: number = branch.end.x - branch.start.x;
       const dy: number = branch.end.y - branch.start.y;
@@ -468,8 +463,10 @@ export namespace AutoMovieEnginePlanting {
         y: radius * Math.sqrt(Math.max(0, 1 - uy * uy)),
         z: radius * Math.sqrt(Math.max(0, 1 - uz * uz)),
       };
-      include(branch.start, support);
-      include(branch.end, support);
+      extents.push(
+        { point: branch.start, support },
+        { point: branch.end, support },
+      );
     }
     const zero: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
     for (const leaf of leaves)
@@ -486,8 +483,18 @@ export namespace AutoMovieEnginePlanting {
             y: leaf.translation.y + offset.y,
             z: leaf.translation.z + offset.z,
           };
-          include(corner, zero);
+          extents.push({ point: corner, support: zero });
         }
+    const min: IAutoMovieVector3 = { x: Infinity, y: Infinity, z: Infinity };
+    const max: IAutoMovieVector3 = { x: -Infinity, y: -Infinity, z: -Infinity };
+    for (const { point, support } of extents) {
+      min.x = Math.min(min.x, point.x - support.x);
+      min.y = Math.min(min.y, point.y - support.y);
+      min.z = Math.min(min.z, point.z - support.z);
+      max.x = Math.max(max.x, point.x + support.x);
+      max.y = Math.max(max.y, point.y + support.y);
+      max.z = Math.max(max.z, point.z + support.z);
+    }
     return { min, max };
   }
 
@@ -610,10 +617,10 @@ export namespace AutoMovieEnginePlanting {
   ): IAutoMovieQuaternion {
     const doubled: number = 2 * sample;
     const half: number = Math.floor(doubled);
-    const t: number = doubled - half;
-    const denominator: number = 1 + t * t;
-    const cosine: number = (1 - t * t) / denominator;
-    const sine: number = (2 * t) / denominator;
+    const u: number = doubled - half;
+    const denominator: number = 1 + u * u;
+    const cosine: number = (1 - u * u) / denominator;
+    const sine: number = (2 * u) / denominator;
     // `half === 1` lifts the first quadrant into the second by the quarter-turn
     // rotation `(c, s) -> (-s, c)`, so `φ` sweeps the whole half-turn that a full
     // turn of the branch corresponds to.
@@ -854,11 +861,19 @@ export namespace AutoMovieEnginePlanting {
         structure.children.length,
         structure.children.length - AutoMovieEnginePlantingMaxChildren,
       );
-    const childIds: string[] = [];
+    const childIds: string[] = structure.children.map(
+      (child: IAutoMoviePlantingChild): string => child.id,
+    );
     structure.children.forEach(
       (child: IAutoMoviePlantingChild, index: number): void => {
         const path: string = `${root}.structure.children[${index}]`;
-        AutoMovieEngineSoftBody.validateSoftIdentity(out, path, "child", child.id, childIds);
+        AutoMovieEngineSoftBody.validateSoftIdentity(
+          out,
+          path,
+          "child",
+          child.id,
+          childIds.slice(0, index),
+        );
         direction(out, `${path}.direction`, "child direction", child.direction);
         AutoMovieEngineSoftBody.validateSoftNumeric(out, `${path}.offset`, "child offset", child.offset, 0, false, 1);
       },
@@ -1254,13 +1269,20 @@ export namespace AutoMovieEnginePlanting {
           validatePlantingDomain({ domain: recipe }).success === true
             ? (growPlanting(recipe).bounds ?? null)
             : null;
+        const corners: (
+          placement: IAutoMoviePlantingPlacement,
+        ) => IAutoMovieVector3[] = prepareCorners(canopy);
+        const bounded: boolean =
+          space !== undefined &&
+          AutoMovieEngineBuiltEnvironment.spaceStatesVolume(space);
+        const freeSurfaceAt:
+          | ((point: IFreeSurfaceAtPoint) => number | null)
+          | undefined =
+          water === undefined ? undefined : prepareFreeSurfaceAt(water);
         for (const placement of arrangement.placements) {
           const outside: IAutoMovieVector3 | undefined =
-            space !== undefined && AutoMovieEngineBuiltEnvironment.spaceStatesVolume(space)
-              ? [
-                  placement.translation,
-                  ...(canopy === null ? [] : corners(canopy, placement)),
-                ].find(
+            bounded
+              ? [placement.translation, ...corners(placement)].find(
                   (point: IAutoMovieVector3): boolean =>
                     AutoMovieEngineBuiltEnvironment.environmentContainsPoint(
                       environment,
@@ -1278,11 +1300,8 @@ export namespace AutoMovieEnginePlanting {
             );
             break;
           }
-          if (water === undefined) continue;
-          const level: number | null = freeSurfaceAt(
-            water,
-            placement.translation,
-          );
+          if (water === undefined || freeSurfaceAt === undefined) continue;
+          const level: number | null = freeSurfaceAt(placement.translation);
           if (level === null) {
             out.push(
               "type",
@@ -1342,13 +1361,14 @@ function between(min: number, max: number, sample: number): number {
  * for more blades than the recipe allows, and a cap only checked afterwards
  * would be a cap the machine has to exhaust itself reaching.
  */
-function bearLeaves(props: IBearLeavesProps): void {
+function bearLeaves(props: IBearLeavesProps): IAutoMoviePlantingLeaf[] {
   const foliage: IAutoMoviePlantingFoliage | null = props.domain.foliage;
-  if (foliage === null || props.level < foliage.minLevel) return;
+  if (foliage === null || props.level < foliage.minLevel) return [];
   const count: number = Math.floor(foliage.density * props.length);
   const align: IAutoMovieQuaternion = shortestArcFromUp(props.axis);
+  const leaves: IAutoMoviePlantingLeaf[] = [];
   for (let index: number = 0; index < count; ++index) {
-    if (props.leaves.length >= props.domain.budget.maxLeaves)
+    if (index >= props.room)
       throw new Error(
         `planting "${props.domain.id}" exceeded its declared cap of ${props.domain.budget.maxLeaves} leaves`,
       );
@@ -1369,7 +1389,7 @@ function bearLeaves(props: IBearLeavesProps): void {
       foliage.scaleJitter,
       index,
     );
-    props.leaves.push({
+    leaves.push({
       id: `${props.branch}:leaf#${index}`,
       branch: props.branch,
       translation: {
@@ -1388,6 +1408,7 @@ function bearLeaves(props: IBearLeavesProps): void {
       },
     });
   }
+  return leaves;
 }
 
 /*
@@ -1540,6 +1561,11 @@ interface IGrowPlantingEmitProps {
   radiusStart: number;
 }
 
+interface IPlantingExtent {
+  point: IAutoMovieVector3;
+  support: IAutoMovieVector3;
+}
+
 interface IGrowPlantingTip {
   x: number;
   y: number;
@@ -1560,7 +1586,7 @@ interface IBearLeavesProps {
   base: IAutoMovieVector3;
   axis: IAutoMovieVector3;
   length: number;
-  leaves: IAutoMoviePlantingLeaf[];
+  room: number;
 }
 
 interface IChildAxisFrame {
@@ -1608,48 +1634,50 @@ function repath(
 }
 
 /*
- * The eight corners of one derived canopy, carried into world space by one
- * member's own transform.
+ * Prepare the eight corners of one derived canopy, carried into world space by
+ * one member's own transform; none without a canopy.
  *
  * The recipe's bounds are in the recipe's frame with the trunk's base at the
  * origin, so every corner is rotated by the member's unit quaternion, scaled
  * per axis, and translated. A rotated box therefore widens rather than being
  * silently re-fitted, exactly as a staged prop's clearance volume does.
  */
-function corners(
-  bounds: ICornersBounds,
-  placement: IAutoMoviePlantingPlacement,
-): IAutoMovieVector3[] {
-  const {
-    x: qx,
-    y: qy,
-    z: qz,
-    w: qw,
-  }: typeof placement.rotation = placement.rotation;
-  const out: IAutoMovieVector3[] = [];
-  for (const x of [bounds.min.x, bounds.max.x])
-    for (const y of [bounds.min.y, bounds.max.y])
-      for (const z of [bounds.min.z, bounds.max.z]) {
-        const sx: number = x * placement.scale.x;
-        const sy: number = y * placement.scale.y;
-        const sz: number = z * placement.scale.z;
-        // q * v * q⁻¹, written as the cross-product form so no matrix has to be
-        // built for eight points.
-        const tx: number = 2 * (qy * sz - qz * sy);
-        const ty: number = 2 * (qz * sx - qx * sz);
-        const tz: number = 2 * (qx * sy - qy * sx);
-        out.push({
-          x: placement.translation.x + sx + qw * tx + qy * tz - qz * ty,
-          y: placement.translation.y + sy + qw * ty + qz * tx - qx * tz,
-          z: placement.translation.z + sz + qw * tz + qx * ty - qy * tx,
-        });
-      }
-  return out;
+function prepareCorners(
+  bounds: ICornersBounds | null,
+): (placement: IAutoMoviePlantingPlacement) => IAutoMovieVector3[] {
+  const local: IAutoMovieVector3[] = [];
+  if (bounds !== null)
+    for (const x of [bounds.min.x, bounds.max.x])
+      for (const y of [bounds.min.y, bounds.max.y])
+        for (const z of [bounds.min.z, bounds.max.z]) local.push({ x, y, z });
+  return (placement: IAutoMoviePlantingPlacement): IAutoMovieVector3[] => {
+    const {
+      x: qx,
+      y: qy,
+      z: qz,
+      w: qw,
+    }: typeof placement.rotation = placement.rotation;
+    return local.map((corner: IAutoMovieVector3): IAutoMovieVector3 => {
+      const sx: number = corner.x * placement.scale.x;
+      const sy: number = corner.y * placement.scale.y;
+      const sz: number = corner.z * placement.scale.z;
+      // q * v * q⁻¹, written as the cross-product form so no matrix has to be
+      // built for eight points.
+      const tx: number = 2 * (qy * sz - qz * sy);
+      const ty: number = 2 * (qz * sx - qx * sz);
+      const tz: number = 2 * (qx * sy - qy * sx);
+      return {
+        x: placement.translation.x + sx + qw * tx + qy * tz - qz * ty,
+        y: placement.translation.y + sy + qw * ty + qz * tx - qx * tz,
+        z: placement.translation.z + sz + qw * tz + qx * ty - qy * tx,
+      };
+    });
+  };
 }
 
 /*
- * The free-surface elevation of one fluid domain under a world point, or `null`
- * when that domain cannot answer for the point at all.
+ * Prepare the free-surface elevation of one fluid domain under a world point, or
+ * `null` when that domain cannot answer for the point at all.
  *
  * Read from the authored bed and depth rather than from a solve: a binding is a
  * statement about the design, and integrating a pond to decide whether a reed
@@ -1658,24 +1686,23 @@ function corners(
  * A point outside the lattice or a cell missing either sample has no stated
  * free surface.
  */
-function freeSurfaceAt(
+function prepareFreeSurfaceAt(
   domain: IAutoMovieFluidDomain,
-  point: IFreeSurfaceAtPoint,
-): number | null {
-  const column: number = Math.floor(
-    (point.x - domain.grid.origin.x) / domain.grid.cellX,
-  );
-  const row: number = Math.floor(
-    (point.z - domain.grid.origin.z) / domain.grid.cellZ,
-  );
-  if (column < 0 || column >= domain.grid.columns) return null;
-  if (row < 0 || row >= domain.grid.rows) return null;
-  const cell: number = row * domain.grid.columns + column;
-  const bed: number | undefined = domain.bed[cell];
-  const depth: number | undefined = domain.depth[cell];
-  return bed === undefined || depth === undefined
-    ? null
-    : domain.grid.origin.y + bed + depth;
+): (point: IFreeSurfaceAtPoint) => number | null {
+  const { origin, cellX, cellZ, columns, rows }: typeof domain.grid =
+    domain.grid;
+  return (point: IFreeSurfaceAtPoint): number | null => {
+    const column: number = Math.floor((point.x - origin.x) / cellX);
+    const row: number = Math.floor((point.z - origin.z) / cellZ);
+    if (column < 0 || column >= columns) return null;
+    if (row < 0 || row >= rows) return null;
+    const cell: number = row * columns + column;
+    const bed: number | undefined = domain.bed[cell];
+    const depth: number | undefined = domain.depth[cell];
+    return bed === undefined || depth === undefined
+      ? null
+      : origin.y + bed + depth;
+  };
 }
 
 interface ICornersBounds {

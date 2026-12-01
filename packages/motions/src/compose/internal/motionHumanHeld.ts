@@ -34,7 +34,11 @@ export function motionHumanHeld(
   side: AutoMovieHumanSide,
   prop: string,
 ): IAutoMovieMotionHumanHeld.IHeld {
-  const held: string | undefined = context.entry.holds[side];
+  const left: boolean = side === "left";
+  const hand: "leftHand" | "rightHand" = left ? "leftHand" : "rightHand";
+  const held: string | undefined = left
+    ? context.entry.holds.left
+    : context.entry.holds.right;
   if (held !== prop)
     throw new AutoMovieMotionHumanRefusal({
       kind: "affordance",
@@ -57,14 +61,17 @@ export function motionHumanHeld(
         kind: "alternatives",
         values: (["left", "right"] as const).filter(
           (other: AutoMovieHumanSide): boolean =>
-            readHumanBone(context.body, `${other}Hand`) !== undefined,
+            readHumanBone(
+              context.body,
+              other === "left" ? "leftHand" : "rightHand",
+            ) !== undefined,
         ),
       },
-      reason: `the body has no ${side}Hand bone to hold ${prop} in`,
+      reason: `the body has no ${hand} bone to hold ${prop} in`,
       fix: "perform the action with a hand the body has, or with a body whose skeleton has that hand",
     });
   }
-  if (readHumanBone(context.body, `${side}Hand`) === undefined)
+  if (readHumanBone(context.body, hand) === undefined)
     throw handless();
   const read: IAutoMovieMotionHumanPropReader = context.prop(prop);
   const world: IAutoMovieRigidTransform = read.frame(context.entry.seconds);
@@ -74,7 +81,7 @@ export function motionHumanHeld(
     HumanHand.frameBones(context.body, side, "grip"),
   );
   const rotation: IAutoMovieQuaternion | undefined =
-    bones[AutoMovieEngineBoneIndex[`${side}Hand`]]?.worldRotation;
+    bones[AutoMovieEngineBoneIndex[hand]]?.worldRotation;
   if (rotation === undefined) throw handless();
   const inverse: IAutoMovieQuaternion =
     AutoMovieEngineQuaternion.inverse(rotation);

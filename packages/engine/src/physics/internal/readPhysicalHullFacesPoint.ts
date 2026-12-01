@@ -9,80 +9,55 @@ import { physicalHullFlat } from "./physicalHullFlat";
 /*
  * The full-contact signature: the signed distance, surface point and normal.
  */
-export function readPhysicalHullFacesPoint(
+export function prepareReadPhysicalHullFacesPoint(
   hull: IAutoMoviePhysicalHullFaces.IHull,
-  p: IAutoMovieVector3,
   details: true,
-): IAutoMoviePhysicalHullNearest.IResult;
+): (p: IAutoMovieVector3) => IAutoMoviePhysicalHullNearest.IResult;
 
 /*
  * The scalar signature: the signed distance alone, from a hull built once.
  */
-export function readPhysicalHullFacesPoint(
+export function prepareReadPhysicalHullFacesPoint(
   hull: IAutoMoviePhysicalHullFaces.IHull,
-  p: IAutoMovieVector3,
   details: false,
-): number;
+): (p: IAutoMovieVector3) => number;
 
 /*
  * Shared proximity computation, including the original full and scalar results.
  */
-export function readPhysicalHullFacesPoint(
+export function prepareReadPhysicalHullFacesPoint(
   hull: IAutoMoviePhysicalHullFaces.IHull,
-  p: IAutoMovieVector3,
   details: boolean,
-): IAutoMoviePhysicalHullNearest.IResult | number;
+): (p: IAutoMovieVector3) => IAutoMoviePhysicalHullNearest.IResult | number;
 
 /*
  * Compute the original nearest hull point or signed distance.
  */
-export function readPhysicalHullFacesPoint(
+export function prepareReadPhysicalHullFacesPoint(
   hull: IAutoMoviePhysicalHullFaces.IHull,
-  p: IAutoMovieVector3,
   details: boolean,
-): IAutoMoviePhysicalHullNearest.IResult | number {
-  const flat: IAutoMoviePhysicalHullFaces.IFlat = pack(hull);
-
-  // The plane distances are written for every face before any is read, so
-  // the buffer holds exactly one distance per face.
-  return nearest(hull, flat, new Float64Array(hull.faces.length), p, details);
+): (p: IAutoMovieVector3) => IAutoMoviePhysicalHullNearest.IResult | number {
+  // The solid is admitted where it is read.
+  if (hull.faces.length === 0)
+    return () => {
+      throw new Error("A hull must span a volume");
+    };
+  return prepareNearest(hull, hull.flat ?? physicalHullFlat(hull), details);
 }
-
-/** Admit the solid and borrow its existing packed supporting faces. */
-function pack(
-  hull: IAutoMoviePhysicalHullFaces.IHull,
-): IAutoMoviePhysicalHullFaces.IFlat {
-  if (hull.faces.length === 0) throw new Error("A hull must span a volume");
-  return hull.flat ?? physicalHullFlat(hull);
-}
-
-/** The scalar specialization skips construction of contact records. */
-function nearest(
-  hull: IAutoMoviePhysicalHullFaces.IHull,
-  flat: IAutoMoviePhysicalHullFaces.IFlat,
-  distances: Float64Array,
-  p: IAutoMovieVector3,
-  details: false,
-): number;
 
 /** Same ordered plane and edge tests for both results. */
-function nearest(
+function prepareNearest(
   hull: IAutoMoviePhysicalHullFaces.IHull,
   flat: IAutoMoviePhysicalHullFaces.IFlat,
-  distances: Float64Array,
-  p: IAutoMovieVector3,
   details: boolean,
-): IAutoMoviePhysicalHullNearest.IResult | number;
-
-function nearest(
-  hull: IAutoMoviePhysicalHullFaces.IHull,
-  flat: IAutoMoviePhysicalHullFaces.IFlat,
-  distances: Float64Array,
-  p: IAutoMovieVector3,
-  details: boolean,
-): IAutoMoviePhysicalHullNearest.IResult | number {
+): (p: IAutoMovieVector3) => IAutoMoviePhysicalHullNearest.IResult | number {
   const planes: number[] = flat.planes;
+  const edges: number[] = flat.edges;
   const count: number = hull.faces.length;
+  return (p) => {
+  // The plane distances are written for every face before any is read, so
+  // the buffer holds exactly one distance per face.
+  const distances: Float64Array = new Float64Array(count);
   const px: number = p.x;
   const py: number = p.y;
   const pz: number = p.z;
@@ -113,7 +88,6 @@ function nearest(
       normal: outward,
     };
   }
-  const edges: number[] = flat.edges;
   let least: number = Infinity;
   let bx: number = 0;
   let by: number = 0;
@@ -180,5 +154,5 @@ function nearest(
         ? { x: (px - bx) / best, y: (py - by) / best, z: (pz - bz) / best }
         : outward,
   };
+  };
 }
-

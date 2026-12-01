@@ -21,49 +21,63 @@ import type { HumanWorldFrameKey } from "./HumanWorldFrameKey";
  * Read a hand surface using its actual body-declared digit region bone.
  * HumanHand owns surface classification and local offset construction.
  */
-export function readHumanHandFrame(
+export function prepareReadHumanHandFrame(
   body: IAutoMovieMotionHumanBody,
-  bones: Bones,
   side: AutoMovieHumanSide,
   surface: IAutoMovieMotionHumanHand.Surface,
   offset: () => IAutoMovieMotionHumanHand.IFrame,
   digital: boolean,
-): IAutoMovieMotionHumanHand.IFrame {
-  const hand: WorldBone = bones[AutoMovieEngineBoneIndex[`${side}Hand`]]!;
+): (bones: Bones) => IAutoMovieMotionHumanHand.IFrame {
+  const wrist: number = AutoMovieEngineBoneIndex[`${side}Hand`];
   const local: IAutoMovieMotionHumanHand.IFrame = offset();
-  function turn(v: IAutoMovieVector3): IAutoMovieVector3 {
-    return AutoMovieEngineQuaternion.rotateVector(hand.worldRotation, v);
-  }
-  if (!digital)
-    return {
-      point: worldPoint(hand.worldPosition, local.point, hand.worldRotation),
-      normal: turn(local.normal),
-      forward: turn(local.forward),
+  const normal = prepareTurn(local.normal);
+  const forward = prepareTurn(local.forward);
+  if (!digital) {
+    const point = prepareWorldPoint(local.point);
+    return (bones: Bones): IAutoMovieMotionHumanHand.IFrame => {
+      const hand: WorldBone = bones[wrist]!;
+      return {
+        point: point(hand.worldPosition, hand.worldRotation),
+        normal: normal(hand.worldRotation),
+        forward: forward(hand.worldRotation),
+      };
     };
+  }
   const actual: IAutoMovieHumanoidSurfaces.IFrame = region(body, side, surface);
-  const placed: ReturnType<
-    typeof AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace
-  > = AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
-    actual,
-    bones[AutoMovieEngineBoneIndex[actual.bone]]!,
-  );
-  return {
-    point: placed.point,
-    normal: placed.normal,
-    forward: turn(local.forward),
+  const digit: number = AutoMovieEngineBoneIndex[actual.bone];
+  return (bones: Bones): IAutoMovieMotionHumanHand.IFrame => {
+    const placed: ReturnType<
+      typeof AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace
+    > = AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
+      actual,
+      bones[digit]!,
+    );
+    return {
+      point: placed.point,
+      normal: placed.normal,
+      forward: forward(bones[wrist]!.worldRotation),
+    };
   };
 }
 
 /*
+ * A direction of the hand's frame under its turn.
+ */
+function prepareTurn(
+  v: IAutoMovieVector3,
+): (rotation: IAutoMovieQuaternion) => IAutoMovieVector3 {
+  return (rotation: IAutoMovieQuaternion): IAutoMovieVector3 =>
+    AutoMovieEngineQuaternion.rotateVector(rotation, v);
+}
+
+/*
  * Prepare a point-only read for fixed admitted body/side/surface/form
- * geometry. The first non-digit read looks up the hand before
- * acquiring/copying its offset, then each actual bones map produces one fresh
- * world point through the same cold numerical owner. No normal/forward world
- * rotations run. Digital surfaces retain the complete original frame path,
- * including current actual region/custom-bone lookup, offset order and
- * hand-forward behavior. Release this fixed local-point reader with its
- * owner; it keeps no pose, bones map, queried time, world point or result
- * history.
+ * geometry: each actual bones map produces one fresh world point through the
+ * same cold numerical owner. No normal/forward world rotations run. Digital
+ * surfaces retain the complete original frame path, including the actual
+ * region's custom bone and hand-forward behavior. Release this fixed
+ * local-point reader with its owner; it keeps no pose, bones map, queried time,
+ * world point or result history.
  */
 export function prepareHumanHandFramePoint(
   body: IAutoMovieMotionHumanBody,
@@ -72,17 +86,15 @@ export function prepareHumanHandFramePoint(
   offset: () => IAutoMovieMotionHumanHand.IFrame,
   digital: boolean,
 ): (bones: Bones) => IAutoMovieVector3 {
-  if (digital)
-    return (bones: Bones): IAutoMovieVector3 =>
-      readHumanHandFrame(body, bones, side, surface, offset, true).point;
-  let local: IAutoMovieVector3 | undefined;
+  if (digital) {
+    const frame = prepareReadHumanHandFrame(body, side, surface, offset, true);
+    return (bones: Bones): IAutoMovieVector3 => frame(bones).point;
+  }
+  const wrist: number = AutoMovieEngineBoneIndex[`${side}Hand`];
+  const point = prepareWorldPoint({ ...offset().point });
   return (bones: Bones): IAutoMovieVector3 => {
-    const hand: WorldBone = bones[AutoMovieEngineBoneIndex[`${side}Hand`]]!;
-    if (local === undefined) {
-      const point: IAutoMovieVector3 = offset().point;
-      local = { x: point.x, y: point.y, z: point.z };
-    }
-    return worldPoint(hand.worldPosition, local, hand.worldRotation);
+    const hand: WorldBone = bones[wrist]!;
+    return point(hand.worldPosition, hand.worldRotation);
   };
 }
 
@@ -121,18 +133,22 @@ type Bones = readonly (WorldBone | undefined)[];
 type WorldBone = Pick<IAutoMovieResolvedBone, HumanWorldFrameKey>;
 
 /*
- * Preserve cold point arithmetic and its position/local-point/rotation argument
- * order.
+ * Preserve cold point arithmetic.
  */
-function worldPoint(
-  position: IAutoMovieVector3,
+function prepareWorldPoint(
   point: IAutoMovieVector3,
+): (
+  position: IAutoMovieVector3,
   rotation: IAutoMovieQuaternion,
-): IAutoMovieVector3 {
-  return AutoMovieEngineVector3.add(
-    position,
-    AutoMovieEngineQuaternion.rotateVector(rotation, point),
-  );
+) => IAutoMovieVector3 {
+  return (
+    position: IAutoMovieVector3,
+    rotation: IAutoMovieQuaternion,
+  ): IAutoMovieVector3 =>
+    AutoMovieEngineVector3.add(
+      position,
+      AutoMovieEngineQuaternion.rotateVector(rotation, point),
+    );
 }
 
 /*

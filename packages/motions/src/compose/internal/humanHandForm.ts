@@ -33,6 +33,6 @@ export function humanHandForm(
     curl,
     from: clock.at(rise[0]),
     to: clock.at(fall[1]),
-    weight: (seconds: number): number => clock.envelope(rise, fall, seconds),
+    weight: (t: number): number => clock.envelope(rise, fall, t),
   });
 }

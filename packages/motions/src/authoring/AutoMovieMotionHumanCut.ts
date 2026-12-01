@@ -96,15 +96,15 @@ export namespace AutoMovieMotionHumanCut {
         reason: `the window closes at ${window.end}, before it opens at ${window.start}`,
         fix: "close the window at or after its start",
       });
-    const seconds: number | undefined =
+    const duration: number | undefined =
       typeof props.blend === "string" ? blend(props.blend) : props.blend;
-    if (seconds !== undefined && seconds < 0)
+    if (duration !== undefined && duration < 0)
       throw new AutoMovieMotionHumanRefusal({
         kind: "parameter",
         axis: "blend",
-        value: seconds,
+        value: duration,
         feasible: { kind: "range", minimum: 0, maximum: null, unit: "s" },
-        reason: `a blend of ${seconds} s`,
+        reason: `a blend of ${duration} s`,
         fix: "give the blend 0 or more seconds",
       });
     return {
@@ -112,7 +112,7 @@ export namespace AutoMovieMotionHumanCut {
       kind: props.kind ?? "inertialize",
       entry,
       ...(props.keep === undefined ? {} : { keep: props.keep }),
-      ...(seconds === undefined ? {} : { blend: seconds }),
+      ...(duration === undefined ? {} : { blend: duration }),
     };
   }
 

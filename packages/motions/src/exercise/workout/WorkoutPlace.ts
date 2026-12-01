@@ -71,20 +71,17 @@ export function WorkoutPlace(
     borne === null ? stood : { x: borne.x, y: stood.y, z: borne.z };
   // Where the entry shows the bearing bones: a stance is kept there, not
   // where the keys' own joints would stand it.
-  const pins: readonly AutoMovieHumanoidBone[] = kind.pin
-    .map(
-      (pin: IAutoMovieMotionHumanExerciseKey.Pin): AutoMovieHumanoidBone =>
-        pin === "gripLeft" || pin === "gripRight"
-          ? body.surfaces.sockets[pin].bone
-          : pin,
-    )
-    .filter(
-      (
-        value: AutoMovieHumanoidBone,
-        at: number,
-        list: readonly AutoMovieHumanoidBone[],
-      ): boolean => list.indexOf(value) === at,
-    );
+  const pins: AutoMovieHumanoidBone[] = [];
+  const pinned: boolean[] = [];
+  for (const pin of kind.pin) {
+    const bone: AutoMovieHumanoidBone =
+      pin === "gripLeft" || pin === "gripRight"
+        ? body.surfaces.sockets[pin].bone
+        : pin;
+    if (pinned[AutoMovieEngineBoneIndex[bone]] === true) continue;
+    pinned[AutoMovieEngineBoneIndex[bone]] = true;
+    pins.push(bone);
+  }
   function shown(): IAutoMovieVector3 {
     const entered: IAutoMovieResolvedBones = poseBones(
       body,
@@ -145,13 +142,16 @@ export function WorkoutPlace(
   // the legs that hang beside a bench and float the body by their length
   // (0.51 m on the first run of the supported test).
   const raised: number | null = borne?.y ?? kind.raise?.(body) ?? null;
+  const restHeight: ReturnType<typeof humanFloorRestHeight> =
+    humanFloorRestHeight(body);
+  const under: IAutoMovieVector3 = pelvis(based);
   function lain(): number {
     const flat: IAutoMovieMotionHumanPosture = ExerciseKey.posed(
       ExerciseKey.from(body, { pitch: -90 }, {}),
       yaw,
     );
     return (
-      humanFloorRestHeight(body)(flat) + ExerciseKey.mean(body, flat, HIPS).y
+      restHeight(flat) + ExerciseKey.mean(body, flat, HIPS).y
     );
   }
 
@@ -163,12 +163,12 @@ export function WorkoutPlace(
       {
         ...based,
         root: {
-          x: hips.x - pelvis(based).x,
+          x: hips.x - under.x,
           y:
             raised === null
-              ? humanFloorRestHeight(body)(based)
+              ? restHeight(based)
               : raised + lain() - ExerciseKey.mean(body, based, HIPS).y,
-          z: hips.z - pelvis(based).z,
+          z: hips.z - under.z,
         },
       },
       kind.pin,
@@ -185,9 +185,9 @@ export function WorkoutPlace(
       {
         ...based,
         root: {
-          x: hips.x - pelvis(based).x,
+          x: hips.x - under.x,
           y: 0,
-          z: hips.z - pelvis(based).z,
+          z: hips.z - under.z,
         },
       },
       kind.pin,
