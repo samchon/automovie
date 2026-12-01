@@ -80,7 +80,7 @@ function plan(
   const marker: IAutoMovieAffordance = held.affordances.find(
     (site: IAutoMovieAffordance): boolean => site.id === mark,
   )!;
-  const gripToMark: ReturnType<typeof humanHeldPoint> =
+  const gripToMark: IAutoMovieMotionHumanHeld.IPointResult =
     humanHeldPoint(held, mark);
   const roll: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
     AutoMovieEngineQuaternion.multiply(

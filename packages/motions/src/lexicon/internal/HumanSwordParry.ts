@@ -142,7 +142,7 @@ export namespace HumanSwordParry {
             context.entry.posture,
           );
         }
-        function received(meeting: IMeet): IParryReceivedResult {
+        function received(meeting: IMeet): IParryFound {
           for (const share of HumanSword.THIRDS) {
             const frame: IAutoMovieMotionHumanStrikingHeld.IHandFrame = receive(
               meeting,
@@ -176,7 +176,7 @@ export namespace HumanSwordParry {
         // blade across it there: the first meeting the fitted hand holds within
         // `StrikingRoll.MISS`, else the one it holds best.
         let m: IMeet | undefined;
-        let chosen: IParryChosen | undefined;
+        let chosen: IParryFound | undefined;
         let least: number = Infinity;
         for (const weak of context.params.against === undefined
           ? [WEAK]
@@ -489,22 +489,6 @@ export namespace HumanSwordParry {
  * The record of `IParryFound`'s site.
  */
 type IParryFound = {
-  share: number;
-  frame: IAutoMovieMotionHumanStrikingHeld.IHandFrame;
-};
-
-/*
- * The record of `IParryChosen`'s site.
- */
-type IParryChosen = {
-  share: number;
-  frame: IAutoMovieMotionHumanStrikingHeld.IHandFrame;
-};
-
-/*
- * The record of `IParryReceivedResult`'s site.
- */
-type IParryReceivedResult = {
   share: number;
   frame: IAutoMovieMotionHumanStrikingHeld.IHandFrame;
 };

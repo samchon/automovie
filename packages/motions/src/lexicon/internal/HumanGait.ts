@@ -155,7 +155,7 @@ export namespace HumanGait {
         const l: number = context.body.measure.hipHeight;
 
         // The cadence and the drill step: the regulation's time, or the beat track's period when the march keeps step to one.
-        const drill: IMarchDrill = HumanGaitRegulated(context.params);
+        const drill: IDOUBLEItem = HumanGaitRegulated(context.params);
         const beats: number[] =
           context.params.cadence === undefined
             ? []
@@ -447,10 +447,6 @@ type MOODSEntryItem = "sad" | "proud";
  */
 type IDOUBLEItem = { cadence: number; step: number };
 
-/*
- * The record of `IMarchDrill`'s site.
- */
-type IMarchDrill = { cadence: number; step: number };
 
 /*
  * The record of `ISNEAKItem`'s site.

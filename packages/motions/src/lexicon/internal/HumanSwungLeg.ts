@@ -270,7 +270,7 @@ export namespace HumanSwungLeg {
       return angles(side, solved.pose);
     }
     const times: number[] = [];
-    for (let t: number = swing[0]; t < swing[1]; t += STEP) times.push(t);
+    for (let t: number = swing[0]; t < swing[1]; t += HUMAN_ARM_PLANNED_STEP) times.push(t);
     times.push(swing[1]);
     const fits: Joints[] = times.map(fitted);
     const pinned: boolean[] = fits.map((joints: Joints): boolean =>
@@ -428,7 +428,6 @@ export namespace HumanSwungLeg {
    * The frame grid a swing is scanned on, seconds: the display leg chain's
    * (`AutoMovieMotionHumanArmTrajectory.STEP`).
    */
-  const STEP: number = HUMAN_ARM_PLANNED_STEP;
 
   /*
    * How near a bound a fitted angle reads as pinned there, degrees: a tenth of

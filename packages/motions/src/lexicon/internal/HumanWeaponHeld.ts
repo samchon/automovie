@@ -48,16 +48,13 @@ export namespace HumanWeaponHeld {
    * How the hand holds the weapon at an action's start, by the points it is
    * read at (`StrikingHeld`).
    */
-  export const held =
-    (
-      context: Pick<
+  export function held(context: Pick<
         IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanWeaponPresent.IWield>,
         HeldContext
-      >,
-    ): ((
+      >): ((
       points: IAutoMovieMotionHumanStrikingHeld.IPoints,
-    ) => IAutoMovieMotionHumanStrikingHeld.ITool) =>
-    (
+    ) => IAutoMovieMotionHumanStrikingHeld.ITool) {
+    return (
       points: IAutoMovieMotionHumanStrikingHeld.IPoints,
     ): IAutoMovieMotionHumanStrikingHeld.ITool =>
       StrikingHeld.of(
@@ -66,6 +63,7 @@ export namespace HumanWeaponHeld {
         context.params.gun,
         points,
       );
+  }
 
   /*
    * Read the weapon once per plan: the tool as the hand holds it, a long gun

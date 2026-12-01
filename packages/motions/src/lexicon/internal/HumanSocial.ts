@@ -116,7 +116,7 @@ export namespace HumanSocial {
    * film seconds, the fists meet no earlier than its `from` and part at its
    * `to` (`motionMeeting.IWindow`).
    */
-  export const bump: IAutoMovieMotionHumanMutual<IBump, Bump> = {
+  export const bump: IAutoMovieMotionHumanMutual<IBumpParams, Bump> = {
     name: "fistBump",
     roles: ["one", "other"],
     act: (
@@ -410,8 +410,3 @@ type BumpRole = "one" | "other";
  * The alternatives of `Bump`'s site.
  */
 type Bump = "one" | "other";
-
-/*
- * The record of `IBump`'s site.
- */
-type IBump = { window?: IAutoMovieMotionMeeting.IWindow };
