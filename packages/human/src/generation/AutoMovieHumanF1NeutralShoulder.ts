@@ -120,7 +120,8 @@ export namespace AutoMovieHumanF1NeutralShoulder {
     layer: number,
   ): AutoMovieVector3Tuple[] {
     const from: number = family.knots[0]!;
-    const to: number = family.tips?.[1]?.from ?? family.knots.at(-1)!;
+    const last: number = family.knots.at(-1)!;
+    const to: number = family.tips?.[1]?.from ?? last;
     const count: number = Math.ceil((to - from) / layer);
     const stations: number[] = Array.from(
       { length: count + 1 },
