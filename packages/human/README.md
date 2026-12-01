@@ -1,31 +1,51 @@
 # @automovie/human
 
-Prepare a person's skeleton, joints and contact profile from typed measurements. Use that body with `@automovie/motions` to perform actions and `@automovie/render` to draw them.
+Prepares a person's body from typed measurements: a skeleton, a contact profile, joint placements and anthropometry, in metres. `@automovie/motions` performs actions on that body, and `@automovie/render` draws it.
 
-## Start
+## Prepare a body
 
-Use Node.js 22.23.2 or later.
+Describe the person with `IAutoMovieHumanParameters` from `@automovie/interface`. Its body and head dimensions are millimetres.
 
-```powershell
-npm install @automovie/human @automovie/interface
+```ts
+import { AutoMovieHumanCanonicalBody } from "@automovie/human";
+import type { IAutoMovieHumanParameters } from "@automovie/interface";
+
+declare const params: IAutoMovieHumanParameters; // the person's measurements
+
+const body = AutoMovieHumanCanonicalBody.prepare(params, {
+  id: "a", // names the skeleton and the profile
+  mass: 78, // kilograms
+});
 ```
 
-Import Human input and vocabulary types from `@automovie/interface`. Pass `IAutoMovieHumanParameters` to `AutoMovieHumanCanonicalBody.prepare`. Use `place` to read joint placements for a pose. The parameter types describe the required body and head measurements. For typia, use the [schema types](https://github.com/samchon/automovie/blob/master/packages/human/src/schema/README.md).
+`prepare` returns the body in the canonical T-pose: its `skeleton`, contact `profile`, Human `joints` and `anthropometry`. Prepare it once per performer and reuse it.
 
-## Polygon man
+For typia validation or schema generation, use `IAutoMovieHumanParametersSchema` and the other `*Schema` types from this package. They add unit and range metadata to the same input shapes.
 
-Use `AutoMovieHumanCanonicalBody.display` to supply the rest or posed body to `AutoMovieRenderHumanPolygon.build` from `@automovie/render`. Pass the body's contact profile as `{ profile: body.profile }`. The drawing then declares the pairs of its own parts that the profile excludes: parts of one segment, the two segments a joint connects and the pairs the profile lists. The placed-scene collision check skips those pairs and still compares every other pair, so a hand inside the chest is still found. Apply `AutoMovieHumanCanonicalBody.REFLECTION` to the returned figure's parent to place the drawing in canonical world coordinates.
+## Use the body
 
-## Inspection
+- Perform actions: pass `skeleton`, `profile` and `anthropometry` in order.
+  - They go to `AutoMovieMotionHumanBody.create` from `@automovie/motions`.
+- Read joint centres under a pose with `AutoMovieHumanCanonicalBody.place`.
+- Draw the body with `AutoMovieRenderHumanPolygon` from `@automovie/render`.
 
-The checkout's Human subject module is `src/executable/subjects.ts`. From `packages/human`, run `pnpm inspect --subject f1` to open it in the inspector. The F1 source is a checkout-only visual debugging subject. The published Human package excludes the capture entry and fitted source. For stills, install Chromium once from the checkout root with `pnpm exec playwright-core install chromium-headless-shell`.
+```ts
+import type { IAutoMoviePose } from "@automovie/interface";
+import { AutoMovieRenderHumanPolygon } from "@automovie/render";
+import * as THREE from "three";
 
-Capture builds the full mesh before drawing. From `packages/human`, give it a ten-minute per-call budget.
+const drawing = AutoMovieRenderHumanPolygon.build(
+  AutoMovieHumanCanonicalBody.display(body),
+  { profile: body.profile },
+);
+const figure = new THREE.Group();
+figure.matrixAutoUpdate = false;
+figure.matrix.fromArray([...AutoMovieHumanCanonicalBody.REFLECTION]);
+figure.add(drawing.object);
 
-```powershell
-pnpm capture --subject f1 --at 0 --timeout-ms 600000
+// Each frame, such as a pose a motions performance reads at a film second.
+declare const pose: IAutoMoviePose;
+drawing.setPose(AutoMovieHumanCanonicalBody.display(body, pose));
 ```
 
-See the [Human selector reference](https://github.com/samchon/automovie/blob/master/packages/human/docs/inspection.md) for part paths and construction marks.
-
-See the [research notes](https://github.com/samchon/automovie/tree/master/packages/human/docs) for the anatomy and geometry behind the generator.
+`display` gives the bones in Human's frame, and `REFLECTION` on their parent maps them into the scene's frame. For many frames, call `prepareDisplay(body)` once and pass `{ posed: prepared.posed(pose) }` to `setPose`.
