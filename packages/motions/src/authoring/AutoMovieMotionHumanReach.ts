@@ -136,11 +136,9 @@ import { humanFrameLocal } from "../posture/internal/HumanFrame";
  * `variations`.
  *
  * A goal beyond the limb within its margin climbs the `recourse` ladder, each
- * rung tried in order where it can close the gap; a lean is not claimed here
- * but listed in the part's `leans` for `AutoMovieMotionHumanAuthoring.act` to
- * solve once. A goal on the performer's own body moves with the posture the act
- * gives it, so it climbs no ladder: the arm's planner judges it on the posture
- * beneath it.
+ * rung tried in order where it can close the gap; a lean joins the trunk's
+ * one lean of the arm's goals (`AutoMovieMotionHumanTrunk.within`). A goal on
+ * the performer's own segment rides that segment, so it climbs no ladder.
  *
  * Use `arm` or `both` for any hand or arm movement to a place, `leg` for a foot
  * or knee placed off the ground, `strike` for a blow at speed and `measure` to
