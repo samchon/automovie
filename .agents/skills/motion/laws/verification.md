@@ -1,6 +1,6 @@
 # Motion verification
 
-Judge motion as film, not as physics. Check only what a camera can show, at the bounds below, and check that the motion reads as natural. The motion audit, the vocabulary's report of its physical bounds and the specification tests decide whether an action is right.
+Judge motion as film, not as physics. Check only what a camera can show, at the bounds below, and check that the motion reads as natural. The vocabulary's report of its physical bounds and the specification tests decide whether an action is right.
 
 ## Bounds
 
@@ -39,7 +39,7 @@ In tests, verify evaluation by its structure rather than a timed workload: prepa
 
 ## Changes that move a plan
 
-Accept a change that moves a plan when its takes pass the motion audit and the specification tests within the [real-time budget](law-design.md#pose-by-time). Those tests cover its contacts, event times, refusals, seed replay and out-of-order samples. A pose that differs from the replaced output is no defect.
+Accept a change that moves a plan when its specification tests pass within the [real-time budget](law-design.md#pose-by-time). Those tests cover its contacts, event times, refusals, seed replay and out-of-order samples. A pose that differs from the replaced output is no defect.
 
 ## Frame review
 

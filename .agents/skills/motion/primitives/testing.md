@@ -1,6 +1,6 @@
 # Testing
 
-Test every public behavior of a primitive: its results, its physical limits and each refusal.
+Primitives carry every responsibility for motion's computation, and unit tests on their public behavior verify it. Test every public behavior of a primitive: its results, its physical limits and each refusal.
 
 ## Unit tests
 
@@ -18,7 +18,7 @@ Each motion worker owns the tests of its scope, legacy tests included. Revise th
 
 ## Consumers
 
-A primitive change moves the plan of every template that composes it. Run those templates' whole-take tests, and accept the change under [changes that move a plan](../laws/verification.md#changes-that-move-a-plan).
+A primitive change moves the plan of every template that composes it. Run those templates' plan tests, and accept the change under [changes that move a plan](../laws/verification.md#changes-that-move-a-plan).
 
 Give each reader a template test needs, such as displayed bones, hand surfaces and colliders, a public entry and its own test.
 

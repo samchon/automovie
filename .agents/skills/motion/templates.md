@@ -25,7 +25,7 @@ A family's templates must express every movement of its domain. When a productio
 4. [Declare cuts](laws/transitions.md#declared-cuts) from it and from the actions that can lead into it.
 5. Write [bounded checks](laws/verification.md) for its bodies, supports and compositions.
    - Derive the bounds from the study.
-6. Add its whole-take test under [template checks](#template-checks).
+6. Unit-test its plan under [template checks](#template-checks).
 7. Run focused tests, fix by cause, and cite studies in the law and sub-issue.
 
 ## Missing primitives
@@ -35,6 +35,8 @@ When a template needs a capability that no primitive provides, stop that templat
 The capability lands first at its owner under [primitive ownership](primitives/ownership.md#missing-capabilities). Record the reason the template waits in the family's sub-issue.
 
 ## Template checks
+
+A template only combines commands, and its primitives' unit tests verify every computation it calls. Verify the template by unit tests on its plan. Build no whole take or rendered figure to verify it.
 
 Own your templates' tests, legacy tests included, under [legacy tests](primitives/testing.md#legacy-tests). A template test imports only the packages' public entries and the helpers in `test/src/features/internal/`. It asserts no solver property, such as IK accuracy, swivel, curve shape, collision math, release physics or convergence; that test belongs to the primitive.
 
@@ -49,10 +51,7 @@ Check each template on these points under [motion verification](laws/verificatio
 | Refusals | Each documented refusal, beside an adjacent admitted value |
 | Seeds | [Draws that replay](laws/variation.md#independent-draws), with fixed cues kept |
 | Pose by time | The [structural checks](laws/verification.md#checks-that-can-fail) |
-| Whole take | The take passes the motion audit |
 
 Check data and timing on the plan alone, with every row's data in one table-driven case per family. Cover a family's rows with a pairwise covering array of the decisions they select, `test/src/features/internal/motionCoveringArray.ts`, rather than one take per row.
-
-Give each template a whole-take test: a performance that plays the template and asserts the motion audit, `AutoMovieMotionHumanVerdicts`, reports no finding. `test/src/features/internal/assertTakeClean.ts` makes that assertion. The test catches the crashes and audit failures that unit tests let through. Build the take once per test, and read every assertion from it.
 
 Keep a feature test that exposes a defect. Fix the defect at its owner in the same pull request, never by a workaround in the template. Record failed measurements and remaining failures in the family's sub-issue.

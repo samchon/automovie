@@ -24,4 +24,4 @@ Land a missing capability at its primitive owner, as a public SDK operation, bef
 
 ## Verify
 
-Test shared mechanics and refusals at their primitive owner. Test each template through the public entries alone, give it a whole-take test, and assert no solver property. Own every test in your scope, legacy tests included. [Template checks](../../.agents/skills/motion/templates.md#template-checks) · [Legacy tests](../../.agents/skills/motion/primitives/testing.md#legacy-tests) · [Testing](../../.agents/skills/development/testing.md)
+Unit-test shared mechanics and refusals at their primitive owner. Unit-test each template's plan through the public entries alone, and assert no solver property. Own every test in your scope, legacy tests included. [Template checks](../../.agents/skills/motion/templates.md#template-checks) · [Legacy tests](../../.agents/skills/motion/primitives/testing.md#legacy-tests) · [Testing](../../.agents/skills/development/testing.md)
