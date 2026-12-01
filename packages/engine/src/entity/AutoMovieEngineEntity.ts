@@ -361,7 +361,7 @@ export namespace AutoMovieEngineEntity {
       model.affordances ?? [];
     const articulations: readonly IAutoMovieAffordance[] = affordances.filter(
       (affordance: IAutoMovieAffordance): boolean =>
-        AutoMovieEngineAffordanceArticulation.KINDS.has(affordance.kind),
+        AutoMovieEngineAffordanceArticulation.KINDS.includes(affordance.kind),
     );
     // Parents before children: a rides chain is acyclic by admission.
     const placed: string[] = [];

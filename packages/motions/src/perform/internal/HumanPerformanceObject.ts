@@ -79,7 +79,7 @@ export namespace HumanPerformanceObject {
             articulation: own.articulation,
             leader:
               AutoMovieEngineAffordanceArticulation.leader(
-                byId,
+                prop.affordances ?? [],
                 own.articulation,
               ) ?? own.articulation,
             from,
@@ -95,7 +95,7 @@ export namespace HumanPerformanceObject {
         articulation: track.articulation,
         leader:
           AutoMovieEngineAffordanceArticulation.leader(
-            byId,
+            prop.affordances ?? [],
             track.articulation,
           ) ?? track.articulation,
         from,

@@ -93,7 +93,7 @@ export namespace HumanPropDynamics {
       const degrees: number = path.at(seconds).x[0]! * (180 / Math.PI);
       const input: IAutoMovieAffordanceArticulation.IInput =
         AutoMovieEngineAffordanceArticulation.input(
-          byId,
+          prop.affordances ?? [],
           articulation,
           degrees,
         );

@@ -1,13 +1,11 @@
 import type {
   AutoMovieHumanSide,
-  AutoMovieHumanoidBone,
-  IAutoMovieMotionHumanPlaying,
   IAutoMovieMotionHumanPerformanceState,
+  IAutoMovieMotionHumanPlaying,
   IAutoMovieMotionHumanProp,
   IAutoMovieMotionHumanPropReader,
   IAutoMovieMotionPropLaunch,
   IAutoMovieRigidTransform,
-  IAutoMovieResolvedBone,
 } from "@automovie/interface";
 
 import { HumanPerformanceHold } from "./HumanPerformanceHold";

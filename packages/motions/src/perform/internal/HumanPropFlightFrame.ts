@@ -1,5 +1,6 @@
 import {
   AutoMovieEngineAir,
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineQuaternion,
   AutoMovieEngineRigidTransform,
   AutoMovieEngineVector3,

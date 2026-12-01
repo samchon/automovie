@@ -26,15 +26,11 @@ export function withHumanStagePropLink(
   keys: readonly withHumanStagePropLink.IKey[],
 ): IAutoMovieMotionHumanProp {
   const articulation: string = "link";
-  const byId: ReadonlyMap<string, IAutoMovieAffordance> = new Map(
-    (prop.affordances ?? []).map(
-      (site: IAutoMovieAffordance): [string, IAutoMovieAffordance] => [
-        site.id,
-        site,
-      ],
-    ),
+  const sites: readonly IAutoMovieAffordance[] = prop.affordances ?? [];
+  const hinge: IAutoMovieAffordance | undefined = sites.findLast(
+    ({ id }: IAutoMovieAffordance): boolean => id === articulation,
   );
-  if (byId.get(articulation)?.kind !== "hinge" || prop.articulate === undefined)
+  if (hinge?.kind !== "hinge" || prop.articulate === undefined)
     throw new Error(`${prop.subject}.link requires a poseable hinge`);
   if (keys.length < 2 || keys[0]!.seconds !== 0)
     throw new Error("Give the link track at least two keys starting at zero");
@@ -48,7 +44,7 @@ export function withHumanStagePropLink(
         throw new Error("Link key seconds must be strictly increasing");
       if (
         !AutoMovieEngineAffordanceArticulation.input(
-          byId,
+          sites,
           articulation,
           key.degrees,
         ).success

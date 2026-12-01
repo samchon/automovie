@@ -14,9 +14,8 @@ import type {
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanSegment,
   IAutoMovieMotionTarget,
-  IAutoMovieResolvedBone,
-  IAutoMovieScheduleEntry,
   IAutoMovieResolvedBones,
+  IAutoMovieScheduleEntry,
 } from "@automovie/interface";
 
 import { humanFrameScope } from "../../authoring/internal/humanFrameScope";
@@ -35,7 +34,6 @@ import { HumanPerformancePlaceAction } from "./HumanPerformancePlaceAction";
 import { HumanPerformancePlaceCue } from "./HumanPerformancePlaceCue";
 import { HumanPerformancePlacePerformer } from "./HumanPerformancePlacePerformer";
 import { HumanPerformancePlaceProp } from "./HumanPerformancePlaceProp";
-import { HumanPerformanceRead } from "./HumanPerformanceRead";
 import { HumanPerformanceStyle } from "./HumanPerformanceStyle";
 
 /*

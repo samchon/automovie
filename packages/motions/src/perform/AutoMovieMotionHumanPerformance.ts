@@ -1,7 +1,5 @@
-import { AutoMovieEngineMotionAirborneRotation } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
-  AutoMovieHumanoidBone,
   AutoMovieMotionHumanScheduledInstant,
   IAutoMovieInteractionEvent,
   IAutoMovieMotionHumanBallPlay,
@@ -22,11 +20,10 @@ import type {
   IAutoMovieMotionTarget,
   IAutoMoviePerformanceMode,
   IAutoMoviePose,
-  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieRigidTransform,
   IAutoMovieSchedule,
   IAutoMovieVector3,
-  IAutoMovieResolvedBones,
 } from "@automovie/interface";
 
 import { poseBones } from "../posture/internal/poseBones";

@@ -12,7 +12,7 @@ import { AutoMovieEngineAffordanceValidation } from "./AutoMovieEngineAffordance
  */
 export namespace AutoMovieEngineAffordanceArticulation {
   /** The kinds whose travel moves parts and carried affordances. */
-  export const KINDS: ReadonlySet<IAutoMovieAffordance["kind"]> = new Set([
+  export const KINDS: readonly IAutoMovieAffordance["kind"][] = [
     "hinge",
     "slider",
     "knob",
@@ -21,7 +21,7 @@ export namespace AutoMovieEngineAffordanceArticulation {
     "crank",
     "wheel",
     "pedal",
-  ]);
+  ];
 
   /**
    * Find the rigid model part that carries an articulated surface.
@@ -48,7 +48,7 @@ export namespace AutoMovieEngineAffordanceArticulation {
         candidate.id === surface.rides,
     );
     const joint: IAutoMovieAffordance | undefined = joints[0];
-    if (joints.length !== 1 || joint === undefined || !KINDS.has(joint.kind))
+    if (joints.length !== 1 || joint === undefined || !KINDS.includes(joint.kind))
       return undefined;
     const mounted: readonly string[] = joint.parts ?? [];
     const chosen: string | undefined =
@@ -76,10 +76,10 @@ export namespace AutoMovieEngineAffordanceArticulation {
    * permission, not which degree of freedom a writer addresses.
    */
   export function leader(
-    byId: ReadonlyMap<string, IAutoMovieAffordance>,
+    affordances: readonly IAutoMovieAffordance[],
     id: string,
   ): string | null {
-    const path: IAutoMovieAffordance[] | null = chain(byId, id);
+    const path: IAutoMovieAffordance[] | null = chain(affordances, id);
     return path === null ? null : path[path.length - 1]!.id;
   }
 
@@ -90,11 +90,11 @@ export namespace AutoMovieEngineAffordanceArticulation {
    * must also refuse duplicate independent inputs.
    */
   export function input(
-    byId: ReadonlyMap<string, IAutoMovieAffordance>,
+    affordances: readonly IAutoMovieAffordance[],
     id: string,
     value: number,
   ): IAutoMovieAffordanceArticulation.IInput {
-    const path: IAutoMovieAffordance[] | null = chain(byId, id);
+    const path: IAutoMovieAffordance[] | null = chain(affordances, id);
     if (path === null)
       return { success: false, kind: "reference", id, travel: value };
     let travel: number = value;
@@ -140,20 +140,20 @@ export namespace AutoMovieEngineAffordanceArticulation {
    * invalid or duplicated.
    */
   export function travel(
-    byId: ReadonlyMap<string, IAutoMovieAffordance>,
+    affordances: readonly IAutoMovieAffordance[],
     state: Readonly<Record<string, number>>,
     id: string,
   ): number | null {
-    const path: IAutoMovieAffordance[] | null = chain(byId, id);
+    const path: IAutoMovieAffordance[] | null = chain(affordances, id);
     if (path === null) return null;
     const degree: string = path[path.length - 1]!.id;
     let value: number = 0;
     let found: boolean = false;
     for (const [authored, requested] of Object.entries(state)) {
-      if (leader(byId, authored) !== degree) continue;
+      if (leader(affordances, authored) !== degree) continue;
       if (found) return null;
       const resolved: IAutoMovieAffordanceArticulation.IInput = input(
-        byId,
+        affordances,
         authored,
         requested,
       );
@@ -171,19 +171,22 @@ export namespace AutoMovieEngineAffordanceArticulation {
    * invalid reference or cycle.
    */
   function chain(
-    byId: ReadonlyMap<string, IAutoMovieAffordance>,
+    affordances: readonly IAutoMovieAffordance[],
     id: string,
   ): IAutoMovieAffordance[] | null {
     const path: IAutoMovieAffordance[] = [];
-    const seen: Set<string> = new Set();
-    let at: IAutoMovieAffordance | undefined = byId.get(id);
+    function named(name: string): IAutoMovieAffordance | undefined {
+      return affordances.findLast(
+        (affordance: IAutoMovieAffordance): boolean => affordance.id === name,
+      );
+    }
+    let at: IAutoMovieAffordance | undefined = named(id);
     for (;;) {
-      if (at === undefined || !KINDS.has(at.kind) || seen.has(at.id))
+      if (at === undefined || !KINDS.includes(at.kind) || path.includes(at))
         return null;
       path.push(at);
-      seen.add(at.id);
       if (at.follows === undefined) return path;
-      at = byId.get(at.follows.id);
+      at = named(at.follows.id);
     }
   }
 }

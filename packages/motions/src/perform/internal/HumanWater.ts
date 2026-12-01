@@ -6,7 +6,6 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieIntegrateMotionTrajectory,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanWater,
@@ -14,8 +13,8 @@ import type {
   IAutoMovieResolveCenterOfMass,
   IAutoMovieResolveHydrodynamicForce,
   IAutoMovieResolvedBone,
-  IAutoMovieVector3,
   IAutoMovieResolvedBones,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 /*

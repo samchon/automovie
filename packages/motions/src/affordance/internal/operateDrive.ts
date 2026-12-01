@@ -174,11 +174,12 @@ export namespace operateDrive {
     // one of the mechanism's kinds up the chain it rides, so a door's lever
     // on its latch on its hinge swings the hinge and turns the latch.
     const kinds: readonly AutoMovieAffordanceKind[] = KINDS[kind];
-    const byId: ReadonlyMap<string, IAutoMovieAffordance> = new Map(
-      (held.prop.affordances ?? []).map(
-        (a: IAutoMovieAffordance): [string, IAutoMovieAffordance] => [a.id, a],
-      ),
-    );
+    const sites: readonly IAutoMovieAffordance[] = held.prop.affordances ?? [];
+    function named(id: string): IAutoMovieAffordance | undefined {
+      return sites.findLast(
+        (a: IAutoMovieAffordance): boolean => a.id === id,
+      );
+    }
     let link: IAutoMovieAffordance | undefined = contact;
     let operated: IAutoMovieAffordance | undefined;
     const seen: string[] = [];
@@ -186,18 +187,18 @@ export namespace operateDrive {
     while (link !== undefined && !seen.includes(link.id)) {
       if (!seen.includes(link.id)) seen.push(link.id);
       const leader: string | null =
-        AutoMovieEngineAffordanceArticulation.leader(byId, link.id);
+        AutoMovieEngineAffordanceArticulation.leader(sites, link.id);
       if (leader !== null && !dependencies.includes(leader))
         dependencies.push(leader);
       if (operated === undefined && kinds.includes(link.kind)) operated = link;
-      link = link.rides === undefined ? undefined : byId.get(link.rides);
+      link = link.rides === undefined ? undefined : named(link.rides);
     }
     if (operated === undefined) return undefined;
     const articulation: string = operated.id;
     const before: Readonly<Record<string, number>> =
       held.state?.(context.start) ?? {};
     const initial: number | null = AutoMovieEngineAffordanceArticulation.travel(
-      byId,
+      sites,
       before,
       articulation,
     );
@@ -211,27 +212,25 @@ export namespace operateDrive {
       });
     const base: number = initial;
     const degree: string =
-      AutoMovieEngineAffordanceArticulation.leader(byId, articulation) ??
+      AutoMovieEngineAffordanceArticulation.leader(sites, articulation) ??
       articulation;
-    dependencies.delete(degree);
+    const moving: readonly string[] = dependencies.filter(
+      (id: string): boolean => id !== degree,
+    );
 
     // A prior writer may name a reversible follower. Resolve its ownership
     // once, retain unrelated opening inputs for legacy full-posing props, and
     // borrow only the current inputs capable of moving this contact.
-    const leaders: ReadonlyMap<string, string | null> = new Map(
-      Array.from(byId.keys(), (id: string): [string, string | null] => [
-        id,
-        AutoMovieEngineAffordanceArticulation.leader(byId, id),
-      ]),
-    );
+    function leading(id: string): string {
+      return AutoMovieEngineAffordanceArticulation.leader(sites, id) ?? id;
+    }
     const narrow: typeof held.prop.articulateSite =
       AutoMovieMotionHumanObject.articulateSite(held.prop);
-    const unrelated: Readonly<Record<string, number>> = Object.fromEntries(
-      Object.entries(before).filter(([id]: [string, number]): boolean => {
-        const leader: string = leaders.get(id) ?? id;
-        return leader !== degree && !dependencies.includes(leader);
-      }),
-    );
+    const unrelated: Record<string, number> = {};
+    for (const [id, travel] of Object.entries(before)) {
+      const leader: string = leading(id);
+      if (leader !== degree && !moving.includes(leader)) unrelated[id] = travel;
+    }
     function site(
       id: string,
       state: Readonly<Record<string, number>>,
@@ -275,13 +274,13 @@ export namespace operateDrive {
       const state: Record<string, number> = {
         [articulation]: base + amount * progress,
       };
-      if (dependencies.length !== 0)
+      if (moving.length !== 0)
         for (const [id, travel] of Object.entries(
           seconds === undefined || seconds === context.start
             ? before
             : (held.state?.(seconds) ?? before),
         ))
-          if (dependencies.includes(leaders.get(id) ?? id)) state[id] = travel;
+          if (moving.includes(leading(id))) state[id] = travel;
       return contactFrame(shown, site(contactId, state));
     }
     return {

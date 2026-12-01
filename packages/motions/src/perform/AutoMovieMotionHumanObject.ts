@@ -28,11 +28,10 @@ import type {
   IAutoMoviePhysicalShape,
   IAutoMoviePlanarPoint,
   IAutoMovieQuaternion,
-  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieRigidTransform,
   IAutoMovieTransform,
   IAutoMovieVector3,
-  IAutoMovieResolvedBones,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanFrame } from "../authoring/AutoMovieMotionHumanFrame";

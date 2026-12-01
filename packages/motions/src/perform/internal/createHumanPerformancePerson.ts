@@ -1,15 +1,14 @@
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanDefault,
-  IAutoMovieMotionHumanPerformanceState,
   IAutoMovieMotionHumanLayer,
+  IAutoMovieMotionHumanPerformanceState,
   IAutoMovieMotionHumanPerformer,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanProp,
   IAutoMovieMotionHumanSegment,
   IAutoMovieMotionHumanSkill,
   IAutoMovieMotionTarget,
-  IAutoMovieResolvedBone,
   IAutoMovieResolvedBones,
 } from "@automovie/interface";
 

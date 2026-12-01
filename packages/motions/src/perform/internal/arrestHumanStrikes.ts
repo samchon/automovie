@@ -1,14 +1,14 @@
 import { AutoMovieEngineCompositionContact } from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
+  IAutoMovieBone,
   IAutoMovieMotionHumanPerformanceState,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPreparedWeapon,
   IAutoMovieMotionHumanSegment,
   IAutoMovieResolveContactEvents,
-  IAutoMovieResolvedBone,
-  IAutoMovieVector3,
   IAutoMovieResolvedBones,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { motionHumanChannel } from "../../compose/internal/motionHumanChannel";

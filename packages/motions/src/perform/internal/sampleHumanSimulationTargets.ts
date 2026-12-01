@@ -1,11 +1,10 @@
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
   IAutoMoviePhysicalProfile,
   IAutoMoviePhysicalSegment,
   IAutoMovieResolvedBone,
-  IAutoMovieRigidTransform,
   IAutoMovieResolvedBones,
+  IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
 import { admitHumanSimulationTargets } from "./admitHumanSimulationTargets";

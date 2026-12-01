@@ -36,7 +36,7 @@ import { ArchetypeArticulationState } from "./internal/ArchetypeArticulationStat
  */
 export namespace AutoMovieArchetypeArticulation {
   /** The kinds whose travel moves parts and carried affordances. */
-  export const KINDS: ReadonlySet<IAutoMovieAffordance["kind"]> =
+  export const KINDS: readonly IAutoMovieAffordance["kind"][] =
     AutoMovieEngineAffordanceArticulation.KINDS;
 
   /**

@@ -26,7 +26,7 @@ export function admitFollows(
   collector: IAutoMovieViolationAppendSink,
 ): void {
   const follows: IAutoMovieAffordanceCoupling = follower.follows!;
-  if (!AutoMovieEngineAffordanceArticulation.KINDS.has(follower.kind)) {
+  if (!AutoMovieEngineAffordanceArticulation.KINDS.includes(follower.kind)) {
     collector.push(
       "type",
       fp,
@@ -39,7 +39,7 @@ export function admitFollows(
   if (
     leader === undefined ||
     follows.id === follower.id ||
-    !AutoMovieEngineAffordanceArticulation.KINDS.has(leader.kind)
+    !AutoMovieEngineAffordanceArticulation.KINDS.includes(leader.kind)
   ) {
     collector.push(
       "type",

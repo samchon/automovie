@@ -66,20 +66,17 @@ export function HumanArcheryCue(
     );
   if (moved.launchAt?.(at) !== undefined)
     throw refusal(prop, "this prop already has an active continuation");
-  const byId: ReadonlyMap<string, IAutoMovieAffordance> = new Map(
-    (fixture.prop.affordances ?? []).map(
-      (a: IAutoMovieAffordance): [string, IAutoMovieAffordance] => [a.id, a],
-    ),
-  );
+  const sites: readonly IAutoMovieAffordance[] =
+    fixture.prop.affordances ?? [];
   const state: Readonly<Record<string, number>> = fixture.state?.(at) ?? {};
   const articulation: string | null = AutoMovieEngineAffordanceArticulation.leader(
-    byId,
+    sites,
     "string",
   );
   const start: number | null =
     articulation === null
       ? null
-      : AutoMovieEngineAffordanceArticulation.travel(byId, state, articulation);
+      : AutoMovieEngineAffordanceArticulation.travel(sites, state, articulation);
   if (
     articulation === null ||
     start === null ||
@@ -123,7 +120,9 @@ export function HumanArcheryCue(
     },
   ];
   if (crossbow) {
-    const trigger: IAutoMovieAffordance | undefined = byId.get("trigger");
+    const trigger: IAutoMovieAffordance | undefined = sites.findLast(
+      ({ id }: IAutoMovieAffordance): boolean => id === "trigger",
+    );
     if (trigger?.kind !== "trigger" || trigger.travel === undefined)
       throw refusal(
         source,

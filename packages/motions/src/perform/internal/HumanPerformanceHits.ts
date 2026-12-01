@@ -5,6 +5,7 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import {
+  IAutoMovieResolvedBones,
   type AutoMovieHumanSide,
   type AutoMovieHumanoidBone,
   type AutoMovieHumanoidRegion,

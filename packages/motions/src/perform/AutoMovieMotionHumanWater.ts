@@ -1,11 +1,9 @@
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieIntegrateMotionTrajectory,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanWater,
-  IAutoMovieResolvedBone,
-  IAutoMovieVector3,
   IAutoMovieResolvedBones,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { HumanWater } from "./internal/HumanWater";

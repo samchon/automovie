@@ -6,7 +6,6 @@ import {
   AutoMovieEnginePhysicalSimulation,
 } from "@automovie/engine";
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPerformance,
   IAutoMovieMotionHumanPerformanceState,
@@ -21,9 +20,8 @@ import type {
   IAutoMoviePhysicalSimulationInput,
   IAutoMoviePose,
   IAutoMoviePoseJointCodec,
-  IAutoMovieResolvedBone,
-  IAutoMovieRigidTransform,
   IAutoMovieResolvedBones,
+  IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";

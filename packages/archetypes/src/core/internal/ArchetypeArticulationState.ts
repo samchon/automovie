@@ -34,7 +34,7 @@ export function ArchetypeArticulationState(
   if (state.size === 0) return inputs;
   for (const [id, input] of state) {
     const resolved: IAutoMovieAffordanceArticulation.IInput =
-      AutoMovieEngineAffordanceArticulation.input(byId, id, input);
+      AutoMovieEngineAffordanceArticulation.input([...byId.values()], id, input);
     if (!resolved.success) {
       const at: IAutoMovieAffordance | undefined = byId.get(resolved.id);
       if (resolved.kind === "range" && at !== undefined) {
