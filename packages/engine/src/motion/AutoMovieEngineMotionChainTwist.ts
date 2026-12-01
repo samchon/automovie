@@ -17,7 +17,8 @@ import { AutoMovieEngineKinematics } from "../kinematics/AutoMovieEngineKinemati
 import { AutoMovieEngineKinematicsJointRotation } from "../kinematics/AutoMovieEngineKinematicsJointRotation";
 import { normalizeJointAxes } from "../kinematics/internal/normalizeJointAxes";
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
-import { resolveBoneMap } from "./internal/resolveBoneMap";
+import { indexSkeletonTopology } from "../kinematics/internal/indexSkeletonTopology";
+import { resolvePose } from "../kinematics/internal/resolvePose";
 import { resolveChainEffectorBaseRotation } from "./internal/resolveChainEffectorBaseRotation";
 import { resolvePreparedChainFrames } from "./internal/resolvePreparedChainFrames";
 import { AutoMovieEngineMotionDistalTwist } from "./AutoMovieEngineMotionDistalTwist";
@@ -149,19 +150,28 @@ function splitPose(
       projection: undefined,
     };
   }
-  const map: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> | undefined =
+  // Forward kinematics in topology order, each bone once; the chain reads
+  // its lower and effector bones by their index there.
+  const bones: readonly IAutoMovieResolvedBone[] =
     prepared === undefined
-      ? resolveBoneMap(
-          props.skeleton,
+      ? resolvePose(
           pose,
-          props.topology,
+          props.skeleton,
           axes,
           props.restFrames,
+          props.topology ?? indexSkeletonTopology(props.skeleton),
         )
-      : undefined;
+      : [];
+  const lowerIndex: number = bones.findIndex(
+    (bone: IAutoMovieResolvedBone): boolean => bone.bone === props.chain.lower,
+  );
+  const effectorIndex: number = bones.findIndex(
+    (bone: IAutoMovieResolvedBone): boolean =>
+      bone.bone === props.chain.effector,
+  );
   const world: IAutoMovieChainBone =
     prepared === undefined
-      ? map!.get(props.chain.lower)!
+      ? bones[lowerIndex]!
       : resolvePreparedChainFrames.lower({
           prepared,
           joints: pose.joints,
@@ -207,11 +217,11 @@ function splitPose(
       : rig.bone(props.chain.effector);
   const rest: IAutoMovieQuaternion =
     prepared?.effectorBaseRotation ??
-    (map?.has(props.chain.effector) === true
+    (effectorIndex >= 0
       ? resolveChainEffectorBaseRotation(
           { ...props, pose, jointAxes: axes },
           world,
-          map.get(props.chain.effector)!,
+          bones[effectorIndex]!,
         )
       : (effectorBone?.rest.rotation ?? AutoMovieEngineQuaternion.identity()));
   const options: AutoMovieEngineMotionDistalTwist.IProps =

@@ -6,7 +6,15 @@ import type {
 
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { motionTrajectoryJerk } from "./motionTrajectoryJerk";
-import { motionTrajectoryPath } from "./motionTrajectoryPath";
+import type { IMotionTrajectoryPath } from "./IMotionTrajectoryPath";
+import type { IMotionTrajectoryPathJoin } from "./IMotionTrajectoryPathJoin";
+import type { IMotionTrajectoryPathLeg } from "./IMotionTrajectoryPathLeg";
+import type { IMotionTrajectoryPathPose } from "./IMotionTrajectoryPathPose";
+import type { IMotionTrajectoryPathRow } from "./IMotionTrajectoryPathRow";
+import { advanceMotionTrajectoryPath } from "./advanceMotionTrajectoryPath";
+import { prepareMotionTrajectoryPath } from "./prepareMotionTrajectoryPath";
+import { readMotionTrajectoryCurvature } from "./readMotionTrajectoryCurvature";
+import { readMotionTrajectorySteepestRate } from "./readMotionTrajectorySteepestRate";
 import { refuseTrajectory } from "./refuseTrajectory";
 import { speedProfile } from "./speedProfile";
 
@@ -69,10 +77,10 @@ export namespace motionTrajectoryLegs {
     }
 
     // Each leg's stretch, and the rows that lay it.
-    const laid: motionTrajectoryPath.ILayResult =
-      motionTrajectoryPath.lay(trajectory);
-    const rows: readonly motionTrajectoryPath.IRow[] = laid.rows;
-    const legs: readonly motionTrajectoryPath.ILegRow[] = laid.legs;
+    const laid: IMotionTrajectoryPath =
+      prepareMotionTrajectoryPath(trajectory);
+    const rows: readonly IMotionTrajectoryPathRow[] = laid.rows;
+    const legs: readonly IMotionTrajectoryPathLeg[] = laid.legs;
     const length: number = laid.length;
 
     // The speed marks, each reachable from the one before it.
@@ -144,7 +152,7 @@ export namespace motionTrajectoryLegs {
         speed: endSpeed,
         cap: trajectory.cruise,
       });
-      legs.forEach((row: motionTrajectoryPath.ILegRow, index: number): void => {
+      legs.forEach((row: IMotionTrajectoryPathLeg, index: number): void => {
         if (row.leg.pause !== undefined)
           refuse(
             `legs[${index}].pause`,
@@ -172,7 +180,7 @@ export namespace motionTrajectoryLegs {
           "give one speed mark per leg",
         );
       let before: number = startSpeed;
-      legs.forEach((row: motionTrajectoryPath.ILegRow, index: number): void => {
+      legs.forEach((row: IMotionTrajectoryPathLeg, index: number): void => {
         const mark: number = marks[index]!;
         if (mark < 0)
           refuse(`speeds[${index}]`, mark, "a speed mark must not be negative");
@@ -235,7 +243,7 @@ export namespace motionTrajectoryLegs {
 
     // Leg by leg, so instants that fall on one second read in the order they happen: a leg's start, its turn, its stop.
     const bends: IAutoMovieMotionTrajectory.IBend[] = [];
-    legs.forEach((row: motionTrajectoryPath.ILegRow, index: number): void => {
+    legs.forEach((row: IMotionTrajectoryPathLeg, index: number): void => {
       const own: IAutoMovieSpeedProfile.IStretch | null =
         marks === undefined ? null : profile.stretches[legStretch[index]!]!;
       if (own !== null && index > 0)
@@ -299,7 +307,7 @@ export namespace motionTrajectoryLegs {
           steepest = Math.max(
             steepest,
             Math.abs(row.shape.start),
-            Math.abs(motionTrajectoryPath.curvatureAt(row.shape, row.run)),
+            Math.abs(readMotionTrajectoryCurvature(row.shape, row.run)),
           );
       return steepest;
     }
@@ -318,7 +326,7 @@ export namespace motionTrajectoryLegs {
     }
     const legSpans: IAutoMovieMotionTrajectory.ILegSpan[] = legs.map(
       (
-        row: motionTrajectoryPath.ILegRow,
+        row: IMotionTrajectoryPathLeg,
       ): IAutoMovieMotionTrajectory.ILegSpan => ({
         from: row.from,
         span: row.span,
@@ -330,7 +338,7 @@ export namespace motionTrajectoryLegs {
         p.seconds - q.seconds,
     );
     const steps: IAutoMovieMotionTrajectory.IStep[] = laid.joins.map(
-      (join: motionTrajectoryPath.IJoin): IAutoMovieMotionTrajectory.IStep => {
+      (join: IMotionTrajectoryPathJoin): IAutoMovieMotionTrajectory.IStep => {
         const seconds: number = profile.when(join.distance);
         return {
           field: `trajectory.legs[${join.index}]`,
@@ -352,7 +360,7 @@ export namespace motionTrajectoryLegs {
           from: row.from,
           span: row.span,
           curvatureRate:
-            (motionTrajectoryPath.steepestRate(row.shape, row.run) * row.run) /
+            (readMotionTrajectorySteepestRate(row.shape, row.run) * row.run) /
             row.span,
           fastest: fastest(row.from, row.span),
         });
@@ -437,9 +445,9 @@ export namespace motionTrajectoryLegs {
           if (rows[middle]!.from <= distance) low = middle;
           else high = middle;
         }
-        const row: motionTrajectoryPath.IRow = rows[low]!;
+        const row: IMotionTrajectoryPathRow = rows[low]!;
         const along: number = Math.min(row.span, distance - row.from);
-        const pose: motionTrajectoryPath.IPose = motionTrajectoryPath.advance(
+        const pose: IMotionTrajectoryPathPose = advanceMotionTrajectoryPath(
           row,
           along,
         );
@@ -502,7 +510,7 @@ function jerked(
   trajectory: IAutoMovieMotionTrajectory.ITrajectory,
   profile: IAutoMovieSpeedProfile.IProfile,
   marks: readonly number[] | undefined,
-  legs: readonly motionTrajectoryPath.ILegRow[],
+  legs: readonly IMotionTrajectoryPathLeg[],
 ): motionTrajectoryJerk.ISmoothed {
   const jerk: number = trajectory.jerk!;
   const fix: string =
@@ -535,7 +543,7 @@ function jerked(
       { type: "range", minimum: 0, maximum: 0, unit: "m/s" },
     );
   const window: number = motionTrajectoryJerk.window(profile, jerk);
-  legs.forEach((row: motionTrajectoryPath.ILegRow, index: number): void => {
+  legs.forEach((row: IMotionTrajectoryPathLeg, index: number): void => {
     const pause: number | undefined = row.leg.pause;
     if (pause !== undefined && pause < window)
       refuseTrajectory(
