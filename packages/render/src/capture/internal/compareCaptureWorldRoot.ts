@@ -6,8 +6,12 @@ import type {
   IAutoMovieCaptureCellRecord,
   IAutoMovieInspectionDiagnostics,
   IAutoMovieInspectionTrail,
-  IAutoMovieVector3,
   IAutoMovieRetainedWorldRootComparison as Root,
+  IAutoMovieRetainedWorldRootComparisonIncomparable,
+  IAutoMovieRetainedWorldRootComparisonMissing,
+  IAutoMovieRetainedWorldRootComparisonStale,
+  IAutoMovieRetainedWorldRootComparisonUnsupported,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { recordedProjectionKey } from "../../scene/inspection/internal/recordedProjectionKey";
@@ -20,8 +24,8 @@ import { recordedProjectionKey } from "../../scene/inspection/internal/recordedP
  */
 export async function compareCaptureWorldRoot(
   props: Root.IProps,
-): Promise<Root.Result> {
-  const matched: Root.Match = props.match;
+): Promise<Root.IResult> {
+  const matched: Root.IMatch = props.match;
   const earlier: IAdmission = await admitSide(
     props.earlier,
     "earlier",
@@ -100,10 +104,10 @@ type Fields = Readonly<Record<string, unknown>>;
 type AdmissionSide = NonNullable<Root.ISided["side"]>;
 type IAdmission =
   | IAdmitted
-  | Root.IMissing
-  | Root.IStale
-  | Root.IUnsupported
-  | Root.IIncomparable;
+  | IAutoMovieRetainedWorldRootComparisonMissing
+  | IAutoMovieRetainedWorldRootComparisonStale
+  | IAutoMovieRetainedWorldRootComparisonUnsupported
+  | IAutoMovieRetainedWorldRootComparisonIncomparable;
 type IDrawnRow = IAutoMovieCaptureCellRecord &
   IAutoMovieCaptureCellRecord.IDrawn;
 

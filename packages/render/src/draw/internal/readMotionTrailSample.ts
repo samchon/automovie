@@ -99,7 +99,7 @@ function verifiedRoute(
 function project(
   camera: THREE.PerspectiveCamera,
   origin: THREE.Vector3,
-): Trail.Projection {
+): Trail.IProjection {
   const clip: THREE.Vector4 = new THREE.Vector4(origin.x, origin.y, origin.z, 1)
     .applyMatrix4(camera.matrixWorldInverse)
     .applyMatrix4(camera.projectionMatrix);
@@ -126,7 +126,7 @@ function project(
 function observeSupport(
   scene: THREE.Scene,
   binding: NonNullable<Source.IObservation["support"]>,
-): Trail.Support {
+): Trail.ISupport {
   const socket = placedMatrix(scene, binding.socket);
   const frame = readNativeRigidFrame(
     placedMatrix(scene, binding.support),

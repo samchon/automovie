@@ -56,7 +56,7 @@ export async function test_render_capture_compare_world_root(): Promise<void> {
     current,
     match: { type: "native-time" },
   };
-  const compared: Root.Result =
+  const compared: Root.IResult =
     await AutoMovieRenderCapture.compareWorldRoots(native);
   assert.equal(compared.success, true);
   assert.equal(compared.basis, "world-metres");
@@ -94,7 +94,7 @@ export async function test_render_capture_compare_world_root(): Promise<void> {
     }),
     match: { type: "played-cue", earlier: firstCue, current: nextCue },
   };
-  const changed: Root.Result =
+  const changed: Root.IResult =
     await AutoMovieRenderCapture.compareWorldRoots(named);
   assert.equal(changed.success, true);
   assert.equal(changed.earlier.cue?.entry, 1);
@@ -119,7 +119,7 @@ export async function test_render_capture_compare_world_root(): Promise<void> {
     { success: false, type: "incomparable", side: "current", reason: "cue" },
   );
 
-  type ICase = readonly [Root.IInput, Root.Result];
+  type ICase = readonly [Root.IInput, Root.IResult];
   const changedBytes: Uint8Array = text("changed");
   const errors: readonly ICase[] = [
     [
@@ -228,7 +228,7 @@ export async function test_render_capture_compare_world_root(): Promise<void> {
     );
 
   // 5. Phase correspondence.
-  const phased: Root.Result = await AutoMovieRenderCapture.compareWorldRoots({
+  const phased: Root.IResult = await AutoMovieRenderCapture.compareWorldRoots({
     ...native,
     match: {
       type: "phase",
