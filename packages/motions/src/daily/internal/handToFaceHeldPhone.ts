@@ -90,9 +90,9 @@ export function prepareHandToFaceHeldPhone(
   const place: ReturnType<typeof prepareHumanCollidersPlaced> =
     prepareHumanCollidersPlaced(context.body, requested);
 
-  const start: number = context.start + clock.at("ready");
-  const stroke: number = context.start + clock.at("strokeEnd");
-  const end: number = context.start + clock.at("relax");
+  const ready: number = context.start + clock.at("ready");
+  const strokeEnd: number = context.start + clock.at("strokeEnd");
+  const relax: number = context.start + clock.at("relax");
   const earAt: number = AutoMovieEngineBoneIndex[ear.bone];
   const socketAt: number = AutoMovieEngineBoneIndex[socket];
   const refuse: ReturnType<typeof prepareRefusal> = prepareRefusal(
@@ -101,13 +101,13 @@ export function prepareHandToFaceHeldPhone(
     subject,
   );
   return (bones, interval): void => {
-    const from: number = Math.max(start, interval?.entryTime ?? start);
-    const to: number = Math.min(end, interval?.end ?? end);
-    if (from > to) return;
-    const mid: number = (from + to) / 2;
-    const witnesses: number[] = [from, mid, to];
-    if (from < stroke && stroke < to && stroke !== mid)
-      witnesses.push(stroke);
+    const start: number = Math.max(ready, interval?.entryTime ?? ready);
+    const end: number = Math.min(relax, interval?.end ?? relax);
+    if (start > end) return;
+    const mid: number = (start + end) / 2;
+    const witnesses: number[] = [start, mid, end];
+    if (start < strokeEnd && strokeEnd < end && strokeEnd !== mid)
+      witnesses.push(strokeEnd);
     for (const t of [...witnesses].sort((a, b) => a - b)) {
       const shown: ReturnType<typeof bones> = bones(t, requested);
       const head: IAutoMovieResolvedBone | undefined = shown[earAt];

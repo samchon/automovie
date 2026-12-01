@@ -17,70 +17,92 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
  * Systems, 3rd ed., 1998, ch. 6), exact for every step length, so the
  * oscillator neither drifts nor loses stability with the knot spacing.
  */
-export function dampedOscillator(
+export function prepareDampedOscillator(
+  omega: number,
+  zeta: number,
+): (
   state: dampedOscillator.IState,
   alpha: IAutoMovieVector3,
   beta: IAutoMovieVector3,
-  omega: number,
-  zeta: number,
-  tau: number,
-): dampedOscillator.IState {
+) => (tau: number) => dampedOscillator.IState {
   const decay: number = zeta * omega;
-  let c: number;
-  let s: number;
-  if (zeta < 1) {
-    const damped: number = omega * Math.sqrt(1 - zeta * zeta);
-    const envelope: number = Math.exp(-decay * tau);
-    c = envelope * Math.cos(damped * tau);
-    s = (envelope * Math.sin(damped * tau)) / damped;
-  } else if (zeta === 1) {
-    const envelope: number = Math.exp(-omega * tau);
-    c = envelope;
-    s = tau * envelope;
-  } else {
-    const split: number = omega * Math.sqrt(zeta * zeta - 1);
-    const slow: number = Math.exp((split - decay) * tau);
-    const fast: number = Math.exp((-split - decay) * tau);
-    c = (slow + fast) / 2;
-    s = (slow - fast) / (2 * split);
-  }
   const squared: number = omega * omega;
-  function axis(
+  const twice: number = 2 * decay;
+  const response: (tau: number) => IResponse = prepareResponse(omega, zeta);
+  const prepareAxis = (
     x0: number,
     v0: number,
     a: number,
     b: number,
-  ): readonly [number, number] {
+  ): ((tau: number, response: IResponse) => readonly [number, number]) => {
     const slope: number = b / squared;
-    const offset: number = (a - 2 * decay * slope) / squared;
+    const offset: number = (a - twice * slope) / squared;
     const free: number = x0 - offset;
     const drift: number = v0 - slope;
-    return [
-      offset + slope * tau + c * free + s * (drift + decay * free),
-      slope + c * drift - s * (squared * free + decay * drift),
+    const pushed: number = drift + decay * free;
+    const pulled: number = squared * free + decay * drift;
+    return (tau: number, { c, s }: IResponse): readonly [number, number] => [
+      offset + slope * tau + c * free + s * pushed,
+      slope + c * drift - s * pulled,
     ];
+  };
+  return (
+    state: dampedOscillator.IState,
+    alpha: IAutoMovieVector3,
+    beta: IAutoMovieVector3,
+  ): ((tau: number) => dampedOscillator.IState) => {
+    const axisX = prepareAxis(state.value.x, state.rate.x, alpha.x, beta.x);
+    const axisY = prepareAxis(state.value.y, state.rate.y, alpha.y, beta.y);
+    const axisZ = prepareAxis(state.value.z, state.rate.z, alpha.z, beta.z);
+    return (tau: number): dampedOscillator.IState => {
+      const now: IResponse = response(tau);
+      const x: readonly [number, number] = axisX(tau, now);
+      const y: readonly [number, number] = axisY(tau, now);
+      const z: readonly [number, number] = axisZ(tau, now);
+      return {
+        value: { x: x[0], y: y[0], z: z[0] },
+        rate: { x: x[1], y: y[1], z: z[1] },
+      };
+    };
+  };
+}
+
+/*
+ * The free response `C` and `S` after `tau` seconds.
+ */
+interface IResponse {
+  c: number;
+  s: number;
+}
+
+function prepareResponse(
+  omega: number,
+  zeta: number,
+): (tau: number) => IResponse {
+  const decay: number = zeta * omega;
+  if (zeta < 1) {
+    const damped: number = omega * Math.sqrt(1 - zeta * zeta);
+    return (tau: number): IResponse => {
+      const envelope: number = Math.exp(-decay * tau);
+      return {
+        c: envelope * Math.cos(damped * tau),
+        s: (envelope * Math.sin(damped * tau)) / damped,
+      };
+    };
   }
-  const x: readonly [number, number] = axis(
-    state.value.x,
-    state.rate.x,
-    alpha.x,
-    beta.x,
-  );
-  const y: readonly [number, number] = axis(
-    state.value.y,
-    state.rate.y,
-    alpha.y,
-    beta.y,
-  );
-  const z: readonly [number, number] = axis(
-    state.value.z,
-    state.rate.z,
-    alpha.z,
-    beta.z,
-  );
-  return {
-    value: { x: x[0], y: y[0], z: z[0] },
-    rate: { x: x[1], y: y[1], z: z[1] },
+  if (zeta === 1)
+    return (tau: number): IResponse => {
+      const envelope: number = Math.exp(-omega * tau);
+      return { c: envelope, s: tau * envelope };
+    };
+  const split: number = omega * Math.sqrt(zeta * zeta - 1);
+  const slower: number = split - decay;
+  const faster: number = -split - decay;
+  const twice: number = 2 * split;
+  return (tau: number): IResponse => {
+    const slow: number = Math.exp(slower * tau);
+    const fast: number = Math.exp(faster * tau);
+    return { c: (slow + fast) / 2, s: (slow - fast) / twice };
   };
 }
 

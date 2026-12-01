@@ -146,7 +146,7 @@ import { prepareHumanFrame } from "./internal/prepareHumanFrame";
  * the performer's own segment rides that segment, so it climbs no ladder.
  *
  * Use `arm` or `both` for any hand or arm movement to a place, `leg` for a foot
- * or knee placed off the ground, `strike` for a blow at speed and `measure` to
+ * or knee placed off the ground, `strike` for a blow at speed and `prepareMeasure` to
  * time or admit a reach before planning it. A hand that holds an object takes
  * its grip from `AutoMovieMotionHumanGrip` and keeps it with
  * `AutoMovieMotionHumanCustody`; a foot that bears weight is planted with
@@ -167,12 +167,11 @@ import { prepareHumanFrame } from "./internal/prepareHumanFrame";
  *   const phases = AutoMovieMotionHumanPhases.of(context, {
  *     approach: {
  *       type: "transport",
- *       reach: AutoMovieMotionHumanReach.measure(context, {
+ *       reach: AutoMovieMotionHumanReach.prepareMeasure(context, {
  *         limb: "rightArm",
  *         side: "right",
  *         target,
- *         seconds: 0,
- *       }).travel,
+ *       })(0).travel,
  *     },
  *     hold: 1,
  *   });
@@ -240,14 +239,19 @@ export namespace AutoMovieMotionHumanReach {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanReach.ITracedGoal,
   ): IAutoMovieMotionHumanPreparedPart {
-    const limb: AutoMovieHumanLimb = `${props.side}Arm`;
+    const left: boolean = props.side === "left";
+    const limb: AutoMovieHumanLimb = left ? "leftArm" : "rightArm";
     const end: number = [props.span, ...(props.transports ?? [])].at(-1)!.end;
     const over: IAutoMovieMotionHumanActionContext = {
       ...context,
       beneath: [...(context.beneath ?? []), props.part],
     };
-    const read: (seconds: number) => IAutoMovieMotionHumanPosture =
+    const read: (t: number) => IAutoMovieMotionHumanPosture =
       prepareHumanBeneath(over);
+    const held: (
+      posture: IAutoMovieMotionHumanPosture,
+      t: number,
+    ) => IAutoMovieHumanLimbGoal = prepareReadHumanArmBeneath(over, props.side);
     const duration: number = Math.max(
       end,
       ...props.part.tracks.map(
@@ -262,12 +266,14 @@ export namespace AutoMovieMotionHumanReach {
           duration,
           events: [...props.part.events],
           contacts: [],
-          posture: (seconds: number): IAutoMovieMotionHumanPosture => ({
-            ...read(seconds),
-            limbs: {
-              [limb]: readHumanArmBeneath(over, props.side, read, seconds),
-            },
-          }),
+          posture: (t: number): IAutoMovieMotionHumanPosture => {
+            const posture: IAutoMovieMotionHumanPosture = read(t);
+            const goal: IAutoMovieHumanLimbGoal = held(posture, t);
+            return {
+              ...posture,
+              limbs: left ? { leftArm: goal } : { rightArm: goal },
+            };
+          },
         },
         side: props.side,
         span: props.span,
@@ -534,30 +540,37 @@ export namespace AutoMovieMotionHumanReach {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanReach.IPoint<Instant>,
   ): IAutoMovieMotionHumanPreparedPart {
-    const at: number = props.phases.at(props.at.point);
+    const time: number = props.phases.at(props.at.point);
     const relax: number | undefined =
       props.at.relax === undefined ? undefined : props.phases.at(props.at.relax);
-    if (relax !== undefined && !(relax > at))
+    if (relax !== undefined && !(relax > time))
       throw new AutoMovieMotionHumanRefusal({
         kind: "parameter",
         axis: "at",
         value: { point: props.at.point, relax: props.at.relax },
-        reason: `the arm relaxes at ${relax} s, not after it points at ${at} s`,
+        reason: `the arm relaxes at ${relax} s, not after it points at ${time} s`,
         fix: "name a relax instant after the point instant",
       });
     const side: AutoMovieHumanSide = props.side;
-    const uses: IAutoMovieMotionHumanDefault.IUse[] = [];
+    const left: boolean = side === "left";
     const pose: IAutoMoviePose = context.entry.pose;
     const posture: IAutoMovieMotionHumanPosture = context.entry.posture;
-    const hand: AutoMovieHumanoidBone = `${side}Hand`;
-    const finger: AutoMovieHumanoidBone = `${side}IndexProximal`;
+    const hand: AutoMovieHumanoidBone = left ? "leftHand" : "rightHand";
+    const finger: AutoMovieHumanoidBone = left
+      ? "leftIndexProximal"
+      : "rightIndexProximal";
     const bones: IAutoMovieResolvedBones =
       poseBones(context.body, pose);
-    const shoulder: IAutoMovieVector3 = bones[AutoMovieEngineBoneIndex[`${side}UpperArm`]]!.worldPosition;
-    const target: IAutoMovieVector3 = AutoMovieMotionHumanFrame.at(context, {
-      target: props.target,
-      seconds: at,
-    }).position;
+    const shoulder: IAutoMovieVector3 =
+      bones[
+        left
+          ? AutoMovieEngineBoneIndex.leftUpperArm
+          : AutoMovieEngineBoneIndex.rightUpperArm
+      ]!.worldPosition;
+    const target: IAutoMovieVector3 = prepareHumanFrame(
+      context,
+      props.target,
+    )().at(time).position;
     const floor: { origin: IAutoMovieVector3; yaw: number } = {
       origin: posture.root,
       yaw: posture.yaw,
@@ -573,18 +586,23 @@ export namespace AutoMovieMotionHumanReach {
     const direction: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
       AutoMovieEngineVector3.subtract(target, shoulder),
     );
+    const margin: IAutoMovieMotionHumanDefault.IValued =
+      AutoMovieMotionHumanDefaults.value(context, { key: "reach.margin" });
     const wrist: IAutoMovieVector3 = AutoMovieEngineVector3.add(
       shoulder,
       AutoMovieEngineVector3.scale(
         direction,
         marginReach(
-          { type: "bend", least: defaulted(context, "reach.margin", uses) },
+          { type: "bend", least: numeric(margin) },
           context.body.measure.upperArm,
           context.body.measure.forearm,
         ),
       ),
     );
-    const bend: IAutoMovieVector3 | null = humanNaturalBend(context, side, wrist);
+    const bend: IAutoMovieVector3 | null = prepareHumanNaturalBend(
+      context,
+      side,
+    )(wrist);
     if (bend === null)
       throw new AutoMovieMotionHumanRefusal({
         kind: "reach",
@@ -597,7 +615,11 @@ export namespace AutoMovieMotionHumanReach {
     const rest: IHumanLimbKey["goal"] = {
       point: entry.worldPosition,
       rotation: entry.worldRotation,
-      bend: bones[AutoMovieEngineBoneIndex[`${side}LowerArm`]]!.worldPosition,
+      bend: bones[
+        left
+          ? AutoMovieEngineBoneIndex.leftLowerArm
+          : AutoMovieEngineBoneIndex.rightLowerArm
+      ]!.worldPosition,
     };
     const aimed: IHumanLimbKey["goal"] = {
       point: wrist,
@@ -618,14 +640,16 @@ export namespace AutoMovieMotionHumanReach {
     const lead: number = straight(
       AutoMovieEngineVector3.distance(entry.worldPosition, wrist),
     );
-    const rise: number = Math.max(0, at - lead);
+    const rise: number = Math.max(0, time - lead);
     const fall: number | undefined =
-      relax === undefined ? undefined : Math.max(at, relax - lead);
+      relax === undefined ? undefined : Math.max(time, relax - lead);
     const end: number = relax ?? props.phases.duration;
     const keys: IHumanLimbKey[] = [
-      ...(rise < at ? [{ time: rise, goal: rest }] : []),
-      { time: at, goal: aimed },
-      ...(fall !== undefined && fall > at ? [{ time: fall, goal: aimed }] : []),
+      ...(rise < time ? [{ time: rise, goal: rest }] : []),
+      { time, goal: aimed },
+      ...(fall !== undefined && fall > time
+        ? [{ time: fall, goal: aimed }]
+        : []),
       ...(relax === undefined ? [] : [{ time: relax, goal: rest }]),
     ].map(
       (key: {
@@ -636,9 +660,9 @@ export namespace AutoMovieMotionHumanReach {
     // The aim and the finger shape fade in over the rise and out over the
     // fall, each between two stops (a minimum-jerk ramp).
     const weight: AutoMovieEngineMotionKeyCurve.IKey[] = [
-      ...(rise < at ? [{ time: rise, value: 0 }] : []),
-      { time: at, value: 1 },
-      ...(fall !== undefined && fall > at ? [{ time: fall, value: 1 }] : []),
+      ...(rise < time ? [{ time: rise, value: 0 }] : []),
+      { time, value: 1 },
+      ...(fall !== undefined && fall > time ? [{ time: fall, value: 1 }] : []),
       ...(relax === undefined ? [] : [{ time: relax, value: 0 }]),
     ].map(
       (key: { time: number; value: number }): AutoMovieEngineMotionKeyCurve.IKey => ({
@@ -646,14 +670,14 @@ export namespace AutoMovieMotionHumanReach {
         ...key,
       }),
     );
-    const input: string = `reach.point.${side}`;
+    const input: string = left ? "reach.point.left" : "reach.point.right";
     const knuckle: IAutoMovieResolvedBone = bones[AutoMovieEngineBoneIndex[finger]]!;
     const tracks: IAutoMovieMotionHumanPreparedTrack[] = [
       prepareHumanLimbTrack({
         from: rise,
         to: end,
         body: context.body,
-        limb: `${side}Arm`,
+        limb: left ? "leftArm" : "rightArm",
         keys,
         command: "AutoMovieMotionHumanReach.point",
         ...(context.work === undefined ? {} : { work: context.work }),
@@ -670,7 +694,11 @@ export namespace AutoMovieMotionHumanReach {
           AutoMovieEngineQuaternion.rotateVector(
             AutoMovieEngineQuaternion.inverse(knuckle.worldRotation),
             AutoMovieEngineVector3.subtract(
-              bones[AutoMovieEngineBoneIndex[`${side}IndexIntermediate`]]!.worldPosition,
+              bones[
+                left
+                  ? AutoMovieEngineBoneIndex.leftIndexIntermediate
+                  : AutoMovieEngineBoneIndex.rightIndexIntermediate
+              ]!.worldPosition,
               knuckle.worldPosition,
             ),
           ),
@@ -686,7 +714,7 @@ export namespace AutoMovieMotionHumanReach {
             angles: [
               {
                 type: "stop",
-                time: at,
+                time,
                 value: { x: angles![0], y: angles![1], z: angles![2] },
               },
             ],
@@ -698,12 +726,12 @@ export namespace AutoMovieMotionHumanReach {
       tracks,
       inputs: [{ name: input, target: props.target }],
       events: [
-        { name: "point", share: at / props.phases.duration },
+        { name: "point", share: time / props.phases.duration },
         ...(relax === undefined
           ? []
           : [{ name: "relax", share: relax / props.phases.duration }]),
       ],
-      defaults: uses,
+      defaults: [margin.use],
     });
   }
 
@@ -717,15 +745,14 @@ export namespace AutoMovieMotionHumanReach {
    *
    * Modeled on Unity `HumanPoseHandler.GetHumanPose` for one arm.
    *
-   * @param pose The pose.
    * @param side The arm.
-   * @returns The arm's angles, clinical degrees.
+   * @returns The reader of a pose: the arm's angles, clinical degrees.
    */
-  export function angles(
-    pose: IAutoMoviePose,
+  export function prepareAngles(
     side: AutoMovieHumanSide,
-  ): IAutoMovieMotionHumanArmAngles.IAngles {
-    return humanArmAnglesAngles(pose, side);
+  ): (pose: IAutoMoviePose) => IAutoMovieMotionHumanArmAngles.IAngles {
+    return (pose: IAutoMoviePose): IAutoMovieMotionHumanArmAngles.IAngles =>
+      humanArmAnglesAngles(pose, side);
   }
 
   /**
@@ -818,12 +845,12 @@ export namespace AutoMovieMotionHumanReach {
       parts: recruits,
       leaned,
     } = recourse(context, props, trajectory, uses);
-    judge(context, props, leans);
+    judge(context, props, leaned);
     judgeTraces(
       context,
       props.side,
       (trajectory.traces ?? []).filter(
-        (trace: ITraced): boolean => !leaned.includes(trace.index),
+        (trace: ITraced): boolean => leaned[trace.index] !== true,
       ),
     );
     // The performer's own segment a goal lays the hand on, which it rides.
@@ -841,7 +868,7 @@ export namespace AutoMovieMotionHumanReach {
           bone !== undefined,
       );
     const keyed: IKeyedLimb = keyedLimb(context, {
-      limb: `${props.side}Arm`,
+      limb: props.side === "left" ? "leftArm" : "rightArm",
       side: props.side,
       trajectory,
       duration: props.phases.duration,
@@ -890,14 +917,17 @@ export namespace AutoMovieMotionHumanReach {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanReach.IBoth<Instant>,
   ): IAutoMovieMotionHumanPreparedPart {
-    for (const side of ["left", "right"] as const)
-      if (props[side].side !== side)
+    for (const { side, named } of [
+      { side: "left", named: props.left.side },
+      { side: "right", named: props.right.side },
+    ] as const)
+      if (named !== side)
         throw new AutoMovieMotionHumanRefusal({
           kind: "parameter",
           axis: `${side}.side`,
-          value: props[side].side,
+          value: named,
           feasible: { kind: "alternatives", values: [side] },
-          reason: `the ${side} arm's props name the ${props[side].side} arm`,
+          reason: `the ${side} arm's props name the ${named} arm`,
           fix: `name the ${side} arm under ${side}`,
         });
     return joinHumanParts([
@@ -916,7 +946,7 @@ export namespace AutoMovieMotionHumanReach {
    * The hand less strained by a goal: each hand's elbow placed where it strains
    * least for the goal's wrist (`AutoMovieMotionHumanBend.solve`), and the hand
    * of the lesser strain chosen. Where neither hand reaches, the one with the
-   * larger slack (`measure`); on an exact tie, the hand on the target's side of
+   * larger slack (`prepareMeasure`); on an exact tie, the hand on the target's side of
    * the body's heading.
    *
    * Refuses as `arm` does: `parameter` (axis `goal.effector`) for an
@@ -932,7 +962,7 @@ export namespace AutoMovieMotionHumanReach {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanReach.ISide,
   ): AutoMovieHumanSide {
-    const seconds: number = props.seconds ?? 0;
+    const time: number = props.seconds ?? 0;
     const posture: IAutoMovieMotionHumanPosture = context.entry.posture;
     const trunk: IAutoMovieMotionHumanBend.ITrunk = prepareHumanBendTrunk(
       context.body,
@@ -945,13 +975,13 @@ export namespace AutoMovieMotionHumanReach {
           side,
           goal: sided(props.goal, side),
           shape: "relaxed",
-          opening: seconds,
-          contact: seconds,
+          opening: time,
+          contact: time,
           back: 0,
           uses: [],
           variations: [],
         },
-      )(posture, seconds);
+      )(posture, time);
       const request: IAutoMovieMotionHumanBend.ISolve = {
         body: context.body,
         posture,
@@ -975,28 +1005,24 @@ export namespace AutoMovieMotionHumanReach {
     if (right < left) return "right";
     if (left === Infinity) {
       const target: IAutoMovieMotionFrameTarget = props.goal.target;
-      const slack: Record<AutoMovieHumanSide, number> = {
-        left: measure(context, {
-          limb: "leftArm",
-          side: "left",
-          target,
-          seconds,
-        }).slack,
-        right: measure(context, {
-          limb: "rightArm",
-          side: "right",
-          target,
-          seconds,
-        }).slack,
-      };
-      if (slack.left !== slack.right)
-        return slack.left > slack.right ? "left" : "right";
+      const leftSlack: number = prepareMeasure(context, {
+        limb: "leftArm",
+        side: "left",
+        target,
+      })(time).slack;
+      const rightSlack: number = prepareMeasure(context, {
+        limb: "rightArm",
+        side: "right",
+        target,
+      })(time).slack;
+      if (leftSlack !== rightSlack)
+        return leftSlack > rightSlack ? "left" : "right";
     }
     // The body's left is its heading's +X in the floor frame.
-    const point: IAutoMovieVector3 = AutoMovieMotionHumanFrame.at(context, {
-      target: props.goal.target,
-      seconds,
-    }).position;
+    const point: IAutoMovieVector3 = prepareHumanFrame(
+      context,
+      props.goal.target,
+    )().at(time).position;
     return humanFrameLocal({ origin: posture.root, yaw: posture.yaw }, point)
       .x >= 0
       ? "left"
@@ -1032,7 +1058,8 @@ export namespace AutoMovieMotionHumanReach {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanReach.ILeg<Instant>,
   ): IAutoMovieMotionHumanPreparedPart {
-    const foot: string = `${props.side}Foot`;
+    const left: boolean = props.side === "left";
+    const foot: string = left ? "leftFoot" : "rightFoot";
     if (
       context.entry.supports.length !== 0 &&
       context.entry.supports.every(
@@ -1054,7 +1081,7 @@ export namespace AutoMovieMotionHumanReach {
       props.side,
       "leg",
       "relaxed",
-      context.entry.feet[props.side].ankle,
+      (left ? context.entry.feet.left : context.entry.feet.right).ankle,
       uses,
       variations,
       (goal) =>
@@ -1066,7 +1093,7 @@ export namespace AutoMovieMotionHumanReach {
     return prepareHumanPart({
       tracks: [
         keyedLimb(context, {
-          limb: `${props.side}Leg`,
+          limb: left ? "leftLeg" : "rightLeg",
           side: props.side,
           trajectory,
           duration: props.phases.duration,
@@ -1136,19 +1163,20 @@ export namespace AutoMovieMotionHumanReach {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanReach.IStrike<Instant>,
   ): IAutoMovieMotionHumanPreparedPart {
-    const from: number = props.phases.at(props.from);
-    const at: number = props.phases.at(props.at);
-    const to: number = props.phases.at(props.to);
-    if (!(from < at && at < to))
+    const start: number = props.phases.at(props.from);
+    const time: number = props.phases.at(props.at);
+    const end: number = props.phases.at(props.to);
+    if (!(start < time && time < end))
       throw new AutoMovieMotionHumanRefusal({
         kind: "parameter",
         axis: "from",
         value: `${props.from} ${props.at} ${props.to}`,
-        reason: `a strike needs its start, contact and return in that order (${from}, ${at}, ${to} s)`,
+        reason: `a strike needs its start, contact and return in that order (${start}, ${time}, ${end} s)`,
         fix: "name instants with from before at and at before to",
       });
-    const speed: number = strikeSpeed(context, props, at);
+    const speed: number = prepareStrikeSpeed(context, props)(time);
     const arm: boolean = props.limb === "leftArm" || props.limb === "rightArm";
+    const left: boolean = props.side === "left";
     const uses: IAutoMovieMotionHumanDefault.IUse[] = [];
     const variations: IAutoMovieMotionHumanVariation.IUse[] = [];
     const read: HumanReachTrajectoryRead = (
@@ -1157,8 +1185,8 @@ export namespace AutoMovieMotionHumanReach {
       side: props.side,
       goal: props.goal,
       shape: "relaxed",
-      opening: at,
-      contact: at,
+      opening: time,
+      contact: time,
       back: 0,
       uses,
       variations,
@@ -1168,24 +1196,23 @@ export namespace AutoMovieMotionHumanReach {
         type: "pole",
         target: {
           type: "link",
-          link: arm ? `${props.side}LowerArm` : `${props.side}LowerLeg`,
+          link: middleBone(arm, left),
         },
       },
     });
-    const frame: IAutoMovieRigidTransform = AutoMovieMotionHumanFrame.at(
+    const frame: IAutoMovieRigidTransform = prepareHumanFrame(
       context,
-      { target: props.goal.target, seconds: at },
-    );
+      props.goal.target,
+    )().at(time);
     const direction: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
       AutoMovieEngineQuaternion.rotateVector(frame.rotation, props.through),
     );
-    const travel: number = measure(context, {
+    const travel: number = prepareMeasure(context, {
       limb: props.limb,
       side: props.side,
       target: props.goal.target,
-      seconds: at,
       effector: props.goal.effector,
-    }).travel;
+    })(time).travel;
     // The limb's three channels recruited proximal to distal as the
     // performer's skill recruits them (Putnam 1993): the effector's path, the
     // middle joint's swivel and the end's attitude, each with its own onset
@@ -1193,7 +1220,7 @@ export namespace AutoMovieMotionHumanReach {
     const coordinated: IAutoMovieMotionHumanVariation.ICoordinated =
       AutoMovieMotionHumanVariation.coordination(context, {
         segments: CHANNELS,
-        seconds: at - from,
+        seconds: time - start,
       });
     variations.push(...coordinated.uses);
     const windupRead: HumanReachTrajectoryRead | undefined =
@@ -1205,35 +1232,37 @@ export namespace AutoMovieMotionHumanReach {
               side: props.side,
               goal: props.goal,
               shape: "relaxed",
-              opening: at,
-              contact: at,
+              opening: time,
+              contact: time,
               back: 0,
               uses,
               variations,
               bend: props.windup.bend,
             },
           );
-    function staged(channel: 1 | 2, seconds: number): number {
-      const onset: number = from + (coordinated.onsets[channel] ?? 0);
-      return (
-        (coordinated.gains[channel] ?? 1) *
-        AutoMovieEngineMotionSampling.minimumJerkShare(
-          (seconds - onset) / Math.max(at - onset, 1e-9),
-        )
-      );
-    }
+    const swivelled: (t: number) => number = prepareStaged(
+      start + (coordinated.onsets[1] ?? 0),
+      time,
+      coordinated.gains[1] ?? 1,
+    );
+    const turned: (t: number) => number = prepareStaged(
+      start + (coordinated.onsets[2] ?? 0),
+      time,
+      coordinated.gains[2] ?? 1,
+    );
+    const attitude: IAutoMovieQuaternion | undefined = props.windup?.rotation;
     const profile: IStrikeProfile =
       props.impact === undefined
         ? peaked(
             speed,
-            Math.min((at - from) / 2, travel / speed) *
+            Math.min((time - start) / 2, travel / speed) *
               (coordinated.gains[0] ?? 1),
             props.follow,
           )
         : landed(speed, props.impact, props.follow);
-    const windup: number = at - profile.before;
-    const through: number = at + profile.after;
-    if (!(through < to))
+    const windup: number = time - profile.before;
+    const through: number = time + profile.after;
+    if (!(through < end))
       throw new AutoMovieMotionHumanRefusal({
         kind: "parameter",
         axis: "follow",
@@ -1241,13 +1270,13 @@ export namespace AutoMovieMotionHumanReach {
         feasible: {
           kind: "range",
           minimum: 0,
-          maximum: (props.follow * (to - at)) / profile.after,
+          maximum: (props.follow * (end - time)) / profile.after,
           unit: "m",
         },
-        reason: `the follow-through of ${props.follow} m ends ${profile.after} s after the contact, past the return at ${to} s`,
+        reason: `the follow-through of ${props.follow} m ends ${profile.after} s after the contact, past the return at ${end} s`,
         fix: "shorten the follow-through, or move the return later",
       });
-    if (!(windup > from))
+    if (!(windup > start))
       throw new AutoMovieMotionHumanRefusal({
         kind: "parameter",
         axis: "from",
@@ -1258,21 +1287,18 @@ export namespace AutoMovieMotionHumanReach {
           maximum: windup,
           unit: "s",
         },
-        reason: `the strike's run toward the contact starts ${profile.before} s before it, at ${windup} s, not after the strike opens at ${from} s`,
+        reason: `the strike's run toward the contact starts ${profile.before} s before it, at ${windup} s, not after the strike opens at ${start} s`,
         fix: "open the strike earlier, or shorten the follow-through",
       });
-    function along(seconds: number): number {
-      return profile.along(seconds - at);
-    }
     const trajectory: ITrajectory = {
       read: (
         posture: IAutoMovieMotionHumanPosture,
-        seconds: number,
+        t: number,
       ): IAutoMovieHumanLimbGoal => {
-        const goal: IAutoMovieHumanLimbGoal = read(posture, seconds);
+        const goal: IAutoMovieHumanLimbGoal = read(posture, t);
         const shift: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
           direction,
-          along(seconds),
+          profile.along(t - time),
         );
         // The middle joint swivels from its wind-up bend toward the
         // contact's by its channel's share, a hint the fit bends toward.
@@ -1280,20 +1306,20 @@ export namespace AutoMovieMotionHumanReach {
           windupRead === undefined
             ? goal.bend
             : AutoMovieEngineVector3.lerp(
-                windupRead(posture, seconds).bend,
+                windupRead(posture, t).bend,
                 goal.bend,
-                staged(1, seconds),
+                swivelled(t),
               );
         // The end turns from its wind-up attitude toward the contact's by its
         // channel's share, the effector point kept on the path, so the
         // contact's place and speed hold.
         const rotation: IAutoMovieQuaternion | undefined =
-          props.windup?.rotation === undefined || goal.rotation === undefined
+          attitude === undefined || goal.rotation === undefined
             ? goal.rotation
             : AutoMovieEngineQuaternion.slerp(
-                props.windup.rotation,
+                attitude,
                 goal.rotation,
-                staged(2, seconds),
+                turned(t),
               );
         const contact: IAutoMovieVector3 = goal.contact ?? ORIGIN;
         const surface: IAutoMovieVector3 =
@@ -1320,13 +1346,13 @@ export namespace AutoMovieMotionHumanReach {
       },
       // The path's onset in the chain, within the first half of its way to
       // the wind-up so it still leaves rest before it.
-      start: from + Math.min(coordinated.onsets[0] ?? 0, (windup - from) / 2),
+      start: start + Math.min(coordinated.onsets[0] ?? 0, (windup - start) / 2),
       ready: windup,
       relax: through,
-      end: to,
+      end,
       keys: [
         { time: windup, type: "stop" },
-        { time: at, type: "pass" },
+        { time, type: "pass" },
         { time: through, type: "stop" },
       ],
     };
@@ -1340,7 +1366,7 @@ export namespace AutoMovieMotionHumanReach {
           command: "AutoMovieMotionHumanReach.strike",
         }).track,
       ],
-      events: [{ name: "contact", share: at / props.phases.duration }],
+      events: [{ name: "contact", share: time / props.phases.duration }],
       defaults: uses,
       variations,
     });
@@ -1378,12 +1404,11 @@ export namespace AutoMovieMotionHumanReach {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanReach.IRedirect<Instant>,
   ): IAutoMovieMotionHumanPreparedPart {
-    const at: number = props.phases.at(props.at);
-    const beneath: IHumanLimbBeneath | undefined = humanLimbBeneath(
+    const start: number = props.phases.at(props.at);
+    const beneath: IHumanLimbBeneath | undefined = prepareHumanLimbBeneath(
       context,
       props.limb,
-      at,
-    );
+    )(start);
     const entry: IHumanLimbKey["goal"] = goalAtEntry(
       context,
       props.limb,
@@ -1392,48 +1417,41 @@ export namespace AutoMovieMotionHumanReach {
     const old: IAutoMovieVector3 =
       beneath === undefined
         ? entry.point
-        : humanLimbBeneathGoal(context, beneath, at).world;
+        : beneath.goal(start).world;
     const step: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-      AutoMovieMotionHumanFrame.at(context, {
-        target: props.target,
-        seconds: at,
-      }).position,
+      prepareHumanFrame(context, props.target)().at(start).position,
       old,
     );
-    const time: number =
+    const duration: number =
       props.time ?? straight(AutoMovieEngineVector3.length(step));
     // The submovement's share is 0 at its onset and 1 at its end, two stops
     // whose segment is the minimum-jerk quintic (Flash and Hogan 1985).
-    const shares: readonly (readonly [number, number])[] =
-      time > 0
+    const onsets: readonly ISubmovementKey[] =
+      duration > 0
         ? [
-            [at, 0],
-            [at + time, 1],
+            { time: start, weight: 0 },
+            { time: start + duration, weight: 1 },
           ]
-        : [[at, 1]];
-    function key([seconds, share]: readonly [
-      number,
-      number,
-    ]): IHumanLimbKey {
-      const shift: IAutoMovieVector3 = AutoMovieEngineVector3.scale(step, share);
-      const held: IHumanLimbBeneathGoal | undefined =
-        beneath === undefined
-          ? undefined
-          : humanLimbBeneathGoal(context, beneath, seconds);
+        : [{ time: start, weight: 1 }];
+    const natural: (wrist: IAutoMovieVector3) => IAutoMovieVector3 | null =
+      props.limb === "leftLeg" || props.limb === "rightLeg"
+        ? (): null => null
+        : prepareHumanNaturalBend(context, props.side);
+    function key({ time, weight }: ISubmovementKey): IHumanLimbKey {
+      const shift: IAutoMovieVector3 = AutoMovieEngineVector3.scale(step, weight);
+      const held: IHumanLimbBeneathGoal | undefined = beneath?.goal(time);
       const world: IAutoMovieVector3 = AutoMovieEngineVector3.add(
         held?.world ?? entry.point,
         shift,
       );
-      const bend: IAutoMovieVector3 = props.limb.endsWith("Leg")
-        ? AutoMovieEngineVector3.add(entry.bend, shift)
-        : (humanNaturalBend(context, props.side, world) ??
-          AutoMovieEngineVector3.add(entry.bend, shift));
+      const bend: IAutoMovieVector3 =
+        natural(world) ?? AutoMovieEngineVector3.add(entry.bend, shift);
       const frame: IAutoMovieRigidTransform | undefined = held?.frame;
       return {
         // A goal beneath may still be moving at the onset, so the limb passes
         // through it there; the submovement ends at rest.
-        type: share === 0 && beneath !== undefined ? "pass" : "stop",
-        time: seconds,
+        type: weight === 0 && beneath !== undefined ? "pass" : "stop",
+        time,
         goal: {
           point:
             frame === undefined
@@ -1452,14 +1470,14 @@ export namespace AutoMovieMotionHumanReach {
     return prepareHumanPart({
       tracks: [
         prepareHumanLimbTrack({
-          from: at,
+          from: start,
           to: props.phases.duration,
           body: context.body,
           limb: props.limb,
           ...(beneath?.input === undefined
             ? {}
             : { input: beneath.input.name }),
-          keys: shares.map(key),
+          keys: onsets.map(key),
           command: "AutoMovieMotionHumanReach.redirect",
           ...(context.work === undefined ? {} : { work: context.work }),
         }),
@@ -1488,15 +1506,55 @@ export namespace AutoMovieMotionHumanReach {
    * No refusal; skill and seed change nothing here.
    *
    * @param context The occurrence's context.
-   * @param props The limb, the target, the second and the margin.
-   * @returns The measurement, metres and degrees.
+   * @param props The limb, the target and the margin.
+   * @returns The reader of a second: the measurement, metres and degrees.
    */
-  export function measure(
+  export function prepareMeasure(
     context: IAutoMovieMotionHumanActionContext,
-    props: IAutoMovieMotionHumanReach.IMeasure,
-  ): IAutoMovieMotionHumanReach.IMeasured {
-    return measured(context, props, []);
+    props: Omit<IAutoMovieMotionHumanReach.IMeasure, "seconds">,
+  ): (t: number) => IAutoMovieMotionHumanReach.IMeasured {
+    const read: (t: number) => IMeasuredReach = prepareMeasured(
+      context,
+      props,
+    )(props.target);
+    return (t: number): IAutoMovieMotionHumanReach.IMeasured =>
+      read(t).measured;
   }
+}
+
+/* A submovement's key: its second and how much of the step it has made. */
+interface ISubmovementKey {
+  time: number;
+  weight: number;
+}
+
+/*
+ * A strike's channel by the second: its gain of its excursion, minimum-jerk
+ * from its onset to the contact.
+ */
+function prepareStaged(
+  onset: number,
+  end: number,
+  gain: number,
+): (t: number) => number {
+  const length: number = Math.max(end - onset, 1e-9);
+  return (t: number): number =>
+    gain *
+    AutoMovieEngineMotionSampling.minimumJerkShare((t - onset) / length);
+}
+
+/* A limb's middle segment's bone. */
+function middleBone(
+  arm: boolean,
+  left: boolean,
+): "leftLowerArm" | "rightLowerArm" | "leftLowerLeg" | "rightLowerLeg" {
+  return arm
+    ? left
+      ? "leftLowerArm"
+      : "rightLowerArm"
+    : left
+      ? "leftLowerLeg"
+      : "rightLowerLeg";
 }
 
 /*
@@ -1521,7 +1579,7 @@ interface ITrajectory {
    * The progress of the move from the entry onto the trajectory; minimum-jerk
    * when absent.
    */
-  rise?: (share: number) => number;
+  rise?: (ratio: number) => number;
 
   /*
    * The events the trajectory's strokes emit, in seconds since the action's
@@ -1551,15 +1609,15 @@ interface ITrajectoryKey {
 
 /*
  * A trace stage as the reach judges it: its index, its frame, its effector,
- * its opening second, and the path's points at the smallest and the largest
+ * its opening and closing seconds, and the path's points at the smallest and the largest
  * size a pass can be drawn at, `count` per size.
  */
 interface ITraced {
   index: number;
   frame: IAutoMovieMotionFrameTarget;
   effector: IAutoMovieMotionHumanEffector;
-  at: number;
-  until: number;
+  start: number;
+  end: number;
   points: readonly IAutoMovieVector3[];
   count: number;
 }
@@ -1610,32 +1668,36 @@ function stages(
   const back: number | undefined =
     props.back === undefined ? undefined : phases.at(props.back);
   const holds: IHumanReachTrajectoryHold[] = [];
-  let previous: number = start;
-  let effector: IAutoMovieMotionHumanEffector | undefined;
   const events: { name: string; seconds: number }[] = [];
   const contacts: IAutoMovieMotionHumanContactWindow[] = [];
   const traces: ITraced[] = [];
-  props.stages.forEach(
-    (stage: IAutoMovieMotionHumanReach.IStage<string>, i: number): void => {
+  // Each stage leaves the second it ends at and the effector it moved to the
+  // next.
+  props.stages.reduce(
+    (
+      { previous, effector }: IStageLeft,
+      stage: IAutoMovieMotionHumanReach.IStage<string>,
+      i: number,
+    ): IStageLeft => {
+      const last: boolean = i === props.stages.length - 1;
       if (stage.type === "stroke") {
-        const at: number = phases.at(stage.at);
-        const until: number = phases.at(stage.until);
-        const last: boolean = i === props.stages.length - 1;
+        const begins: number = phases.at(stage.at);
+        const ends: number = phases.at(stage.until);
         const next: number = last
           ? (back ?? phases.duration)
           : phases.at(props.stages[i + 1]!.at);
         if (
           !(
-            previous < at &&
-            at < until &&
-            (until < next || (last && back === undefined))
+            previous < begins &&
+            begins < ends &&
+            (ends < next || (last && back === undefined))
           )
         )
           throw new AutoMovieMotionHumanRefusal({
             kind: "parameter",
             axis: "stages",
             value: `${i}: ${stage.at}-${stage.until}`,
-            reason: `stroke stage ${i} is out of clock order: it runs from ${at} s to ${until} s, after ${previous} s and before ${next} s`,
+            reason: `stroke stage ${i} is out of clock order: it runs from ${begins} s to ${ends} s, after ${previous} s and before ${next} s`,
             fix: "list the stages in clock order, each started after the one before is left",
           });
         const stroked: IHumanStrokeStroked = humanStrokeArm(
@@ -1646,8 +1708,8 @@ function stages(
               ? {}
               : { effector: (stage.effector ?? effector)! }),
             count: stage.count,
-            at,
-            until,
+            at: begins,
+            until: ends,
             ...(stage.events === undefined ? {} : { events: stage.events }),
             ...(stage.envelope === undefined
               ? {}
@@ -1658,8 +1720,8 @@ function stages(
                 side,
                 goal,
                 shape,
-                opening: at,
-                contact: at,
+                opening: begins,
+                contact: begins,
                 back: 0,
                 uses,
                 variations,
@@ -1669,13 +1731,11 @@ function stages(
         holds.push(stroked.hold);
         events.push(...stroked.events);
         variations.push(...stroked.variations);
-        previous = until;
-        return;
+        return { previous: ends, effector };
       }
       if (stage.type === "trace") {
-        const at: number = phases.at(stage.at);
-        const until: number = phases.at(stage.until);
-        const last: boolean = i === props.stages.length - 1;
+        const begins: number = phases.at(stage.at);
+        const ends: number = phases.at(stage.until);
         const next: number = last
           ? (back ?? phases.duration)
           : phases.at(props.stages[i + 1]!.at);
@@ -1686,16 +1746,16 @@ function stages(
         const joined: boolean = prior?.type === "goal";
         if (
           !(
-            (previous < at || (joined && previous === at)) &&
-            at < until &&
-            (until < next || (last && back === undefined))
+            (previous < begins || (joined && previous === begins)) &&
+            begins < ends &&
+            (ends < next || (last && back === undefined))
           )
         )
           throw new AutoMovieMotionHumanRefusal({
             kind: "parameter",
             axis: "stages",
             value: `${i}: ${stage.at}-${stage.until}`,
-            reason: `trace stage ${i} is out of clock order: it runs from ${at} s to ${until} s, after ${previous} s and before ${next} s`,
+            reason: `trace stage ${i} is out of clock order: it runs from ${begins} s to ${ends} s, after ${previous} s and before ${next} s`,
             fix: "list the stages in clock order, each started after the one before is left",
           });
         const tracer: IAutoMovieMotionHumanEffector | undefined =
@@ -1713,15 +1773,15 @@ function stages(
           {
             path: stage.path,
             frame: stage.frame,
-            from: at,
-            to: until,
+            from: begins,
+            to: ends,
             axis: `stages[${i}].until`,
             label: stage.until,
             uses,
           },
         );
         if (traced.size.use !== undefined) variations.push(traced.size.use);
-        const first: IAutoMovieVector3 = traced.local(at);
+        const first: IAutoMovieVector3 = traced.local(begins);
         const align: IAutoMovieMotionHumanEffectorGoal["align"] =
           stage.align ??
           (stage.effector === undefined && prior?.type === "goal"
@@ -1748,8 +1808,8 @@ function stages(
             ...(stage.contact === undefined ? {} : { freedom: stage.contact }),
           },
           shape,
-          opening: at,
-          contact: at,
+          opening: begins,
+          contact: begins,
           back: 0,
           uses,
           variations,
@@ -1760,20 +1820,25 @@ function stages(
           context,
           stage.frame,
         );
+        const framed: ReturnType<typeof prepareHumanFrame> = prepareHumanFrame(
+          context,
+          stage.frame,
+        );
         holds.push({
-          from: at,
-          to: until,
+          from: begins,
+          to: ends,
           read: (
             now: IAutoMovieMotionHumanPosture,
-            seconds: number,
+            t: number,
           ): IAutoMovieHumanLimbGoal => {
-            const goal: IAutoMovieHumanLimbGoal = onset(now, seconds);
-            const frame: IAutoMovieRigidTransform =
-              prepareHumanFrame(context, stage.frame).at(live ? seconds : at, (): IAutoMovieMotionHumanPosture => now);
+            const goal: IAutoMovieHumanLimbGoal = onset(now, t);
+            const frame: IAutoMovieRigidTransform = framed(
+              (): IAutoMovieMotionHumanPosture => now,
+            ).at(live ? t : begins);
             const shift: IAutoMovieVector3 =
               AutoMovieEngineQuaternion.rotateVector(
                 frame.rotation,
-                AutoMovieEngineVector3.subtract(traced.local(seconds), first),
+                AutoMovieEngineVector3.subtract(traced.local(t), first),
               );
             return {
               ...goal,
@@ -1786,8 +1851,8 @@ function stages(
           contacts.push(
             ...humanTraceContacts(
               stage.frame,
-              limb === "arm" ? `${side}Hand` : `${side}Foot`,
-              humanTraceSurfaces(traced, at, until),
+              endBone(limb === "arm", side === "left"),
+              humanTraceSurfaces(traced, begins, ends),
               phases.duration,
             ),
           );
@@ -1795,24 +1860,21 @@ function stages(
           index: i,
           frame: stage.frame,
           effector: tracer,
-          at,
-          until,
+          start: begins,
+          end: ends,
           points: humanTraceExtremes(traced),
           count: traced.points.length,
         });
-        effector = tracer;
-        previous = until;
-        return;
+        return { previous: ends, effector: tracer };
       }
-      if (stage.type !== "goal") return;
-      const at: number = phases.at(stage.at);
-      const until: number =
+      if (stage.type !== "goal") return { previous, effector };
+      const reachTime: number = phases.at(stage.at);
+      const leaveTime: number =
         stage.until === undefined
-          ? i === props.stages.length - 1 && back === undefined
+          ? last && back === undefined
             ? phases.duration
-            : at
+            : reachTime
           : phases.at(stage.until);
-      const last: boolean = i === props.stages.length - 1;
       const next: number = last
         ? (back ?? phases.duration)
         : phases.at(props.stages[i + 1]!.at);
@@ -1821,35 +1883,37 @@ function stages(
       // on holds to the action's end.
       // A trace may open the instant this goal is reached (`trace` stage).
       const joined: boolean =
-        !last && props.stages[i + 1]!.type === "trace" && until === next;
+        !last && props.stages[i + 1]!.type === "trace" && leaveTime === next;
       const ordered: boolean =
-        previous < at &&
-        at <= until &&
-        (until < next || joined || (last && back === undefined));
+        previous < reachTime &&
+        reachTime <= leaveTime &&
+        (leaveTime < next || joined || (last && back === undefined));
       if (!ordered)
         throw new AutoMovieMotionHumanRefusal({
           kind: "parameter",
           axis: "stages",
           value: `${i}: ${stage.at}${stage.until === undefined ? "" : `-${stage.until}`}`,
-          reason: `stage ${i} is out of clock order: it is reached at ${at} s and left at ${until} s, after ${previous} s and before ${next} s`,
+          reason: `stage ${i} is out of clock order: it is reached at ${reachTime} s and left at ${leaveTime} s, after ${previous} s and before ${next} s`,
           fix: "list the stages in clock order, each reached after the one before is left",
         });
-      effector = stage.goal.effector;
       const goal: Omit<IHumanReachTrajectoryGoal, "bend" | "back"> = {
         side,
         goal: stage.goal,
         shape,
-        opening: at,
-        contact: at,
+        opening: reachTime,
+        contact: reachTime,
         uses,
         variations,
       };
       const setback: number = stage.goal.setback ?? 0;
       if (setback > 0) {
-        const lead: number = Math.min(straight(setback), (at - previous) / 2);
+        const lead: number = Math.min(
+          straight(setback),
+          (reachTime - previous) / 2,
+        );
         holds.push({
-          from: at - lead,
-          to: at - lead,
+          from: reachTime - lead,
+          to: reachTime - lead,
           read: reader({ ...goal, back: setback }),
         });
       }
@@ -1857,22 +1921,24 @@ function stages(
       // performer, judged from where the trajectory stands before it on the
       // entry posture; the goal itself was judged on its nominal place.
       const nominal: HumanReachTrajectoryRead = reader({ ...goal, back: 0 });
+      const held: IHumanReachTrajectoryHold | undefined = holds.at(-1);
       const before: IAutoMovieVector3 =
-        holds.length === 0
-          ? entry
-          : holds[holds.length - 1]!.read(posture, holds[holds.length - 1]!.to)
-              .point;
-      const arrival: IAutoMovieVector3 = nominal(posture, at).point;
-      const rotation: IAutoMovieQuaternion = AutoMovieMotionHumanFrame.at(
+        held === undefined ? entry : held.read(posture, held.to).point;
+      const arrival: IAutoMovieVector3 = nominal(posture, reachTime).point;
+      const rotation: IAutoMovieQuaternion = prepareHumanFrame(
         context,
-        { target: stage.goal.target, seconds: at },
-      ).rotation;
+        stage.goal.target,
+      )().at(reachTime).rotation;
       // A touch is met exactly at its instant: its endpoint draws no scatter,
       // and the arm planner meets the site there to the touch's precision
       // (`IAutoMovieHumanLimbGoal.touch`), so two hands meeting at one shared
       // contact meet each other, not each its own region of it.
       const touch: boolean = stage.touch === true;
-      if (touch) defaulted(context, "contact.touch", uses);
+      if (touch)
+        uses.push(
+          AutoMovieMotionHumanDefaults.value(context, { key: "contact.touch" })
+            .use,
+        );
       const shift: IAutoMovieVector3 = touch
         ? { x: 0, y: 0, z: 0 }
         : humanReachVariationScatter(context, {
@@ -1883,46 +1949,55 @@ function stages(
             channel: `${side}/${i}`,
             variations,
           });
-      const progress: (share: number) => number =
+      const progress: (ratio: number) => number =
         humanReachVariationAimed(context, {
           goal: stage.goal,
           rotation,
           from: before,
           to: arrival,
-          seconds:
-            at - (holds.length === 0 ? start : holds[holds.length - 1]!.to),
+          seconds: reachTime - (held === undefined ? start : held.to),
           uses,
           variations,
         });
       holds.push({
-        from: at,
-        to: until,
-        read: (
-          now: IAutoMovieMotionHumanPosture,
-          seconds: number,
-        ): IAutoMovieHumanLimbGoal => {
-          const placed: IAutoMovieHumanLimbGoal = nominal(now, seconds);
-          if (touch)
-            return seconds === at ? { ...placed, touch: true } : placed;
-          return {
-            ...placed,
-            point: AutoMovieEngineVector3.add(placed.point, shift),
-            bend: AutoMovieEngineVector3.add(placed.bend, shift),
-          };
-        },
+        from: reachTime,
+        to: leaveTime,
+        read: touch
+          ? (
+              now: IAutoMovieMotionHumanPosture,
+              t: number,
+            ): IAutoMovieHumanLimbGoal => {
+              const placed: IAutoMovieHumanLimbGoal = nominal(now, t);
+              return t === reachTime ? { ...placed, touch: true } : placed;
+            }
+          : (
+              now: IAutoMovieMotionHumanPosture,
+              t: number,
+            ): IAutoMovieHumanLimbGoal => {
+              const placed: IAutoMovieHumanLimbGoal = nominal(now, t);
+              return {
+                ...placed,
+                point: AutoMovieEngineVector3.add(placed.point, shift),
+                bend: AutoMovieEngineVector3.add(placed.bend, shift),
+              };
+            },
         progress,
       });
       const retreat: number = stage.goal.retreat ?? 0;
-      if (retreat > 0 && until < next) {
-        const lag: number = Math.min(straight(retreat), (next - until) / 2);
+      if (retreat > 0 && leaveTime < next) {
+        const lag: number = Math.min(straight(retreat), (next - leaveTime) / 2);
         holds.push({
-          from: until + lag,
-          to: until + lag,
+          from: leaveTime + lag,
+          to: leaveTime + lag,
           read: reader({ ...goal, back: retreat }),
         });
       }
-      previous = holds[holds.length - 1]!.to;
+      return {
+        previous: holds[holds.length - 1]!.to,
+        effector: stage.goal.effector,
+      };
     },
+    { previous: start, effector: undefined },
   );
   const first: IHumanReachTrajectoryHold = holds[0]!;
   return {
@@ -1946,6 +2021,26 @@ function stages(
     contacts,
     traces,
   };
+}
+
+/* What a stage leaves to the next: when it ends and the effector it moved. */
+interface IStageLeft {
+  previous: number;
+  effector: IAutoMovieMotionHumanEffector | undefined;
+}
+
+/* A limb's end bone. */
+function endBone(
+  arm: boolean,
+  left: boolean,
+): "leftHand" | "rightHand" | "leftFoot" | "rightFoot" {
+  return arm
+    ? left
+      ? "leftHand"
+      : "rightHand"
+    : left
+      ? "leftFoot"
+      : "rightFoot";
 }
 
 /*
@@ -1997,13 +2092,10 @@ function recourse(
 ): {
   leans: IAutoMovieMotionHumanAuthoring.ILean[];
   parts: IAutoMovieMotionHumanPreparedPart[];
-  leaned: readonly number[];
+  leaned: readonly boolean[];
 } {
-  const leans: IAutoMovieMotionHumanAuthoring.ILean[] = [];
-  // The trace stages whose farthest point is offered to the act's lean, which
-  // judges them itself.
-  const leaned: number[] = [];
-  const limb: IAutoMovieMotionHumanReach.Limb = `${props.side}Arm`;
+  const arm: IAutoMovieMotionHumanReach.Limb =
+    props.side === "left" ? "leftArm" : "rightArm";
   const upright: number =
     props.upright === undefined
       ? (trajectory.end ?? props.phases.duration)
@@ -2016,100 +2108,111 @@ function recourse(
       reason: `the body is upright at ${upright} s, before the arm leaves its last goal at ${trajectory.relax} s`,
       fix: "name an upright instant at or after the last stage's leave",
     });
-  let ladder: readonly IAutoMovieMotionHumanDefault.Recourse[] | undefined =
-    props.recourse;
-  let opened: number = trajectory.start;
-  let openedName: string = props.from ?? "start";
+  // What every stage of the act climbs: the rungs an act states, or the
+  // defaults'.
+  const stated: boolean = props.recourse !== undefined;
+  const valued: IAutoMovieMotionHumanDefault.IValued | undefined = stated
+    ? undefined
+    : AutoMovieMotionHumanDefaults.value(context, { key: "reach.recourse" });
+  const ladder: readonly IAutoMovieMotionHumanDefault.Recourse[] =
+    props.recourse ??
+    (Array.isArray(valued?.value)
+      ? (valued.value as readonly IAutoMovieMotionHumanDefault.Recourse[])
+      : []);
+  const leanable: boolean = ladder.some(
+    (rung: IAutoMovieMotionHumanDefault.Recourse): boolean => rung === "lean",
+  );
   const uprightName: string = props.upright ?? props.back ?? "end";
+  const entered: IAutoMovieMotionHumanPosture = context.entry.posture;
+  const rising: (gap: IGap) => number | null = prepareRising(context);
+  const turning: (gap: IGap) => number | null = prepareTurning(context);
+  // A rung that reads the defaults' ladder for the first time reports it.
+  function climbed(so: IClimb): IClimb {
+    if (!so.climbed && valued !== undefined) uses.push(valued.use);
+    return { ...so, climbed: true };
+  }
   // The trunk has one owner per act, so each rung recruits it once: as deep
   // and as far as its farthest goal needs, from the first goal it serves to
   // the upright instant.
-  const recruited: Partial<Record<"lower" | "turn", IRecruit>> = {};
-  // The base rises on the toes once and steps once for the act.
-  const based: IBased = {};
   function recruit(
-    rung: "lower" | "turn",
+    known: IRecruit | undefined,
     amount: number,
     from: string,
     opening: number,
     arrival: number,
     leave: number,
-  ): void {
-    const known: IRecruit | undefined = recruited[rung];
-    if (known === undefined) {
-      recruited[rung] = {
+  ): IRecruit {
+    if (known === undefined)
+      return {
         amount,
         from,
         rise: arrival - opening,
         fall: Math.max(0, upright - Math.max(leave, arrival)),
       };
-      return;
-    }
-    if (Math.abs(amount) > Math.abs(known.amount)) known.amount = amount;
+    return Math.abs(amount) > Math.abs(known.amount)
+      ? { ...known, amount }
+      : known;
   }
-  props.stages.forEach(
-    (stage: IAutoMovieMotionHumanReach.IStage<string>, i: number): void => {
+  const climb: IClimb = props.stages.reduce(
+    (
+      so: IClimb,
+      stage: IAutoMovieMotionHumanReach.IStage<string>,
+      i: number,
+    ): IClimb => {
       // A traced path's farthest point is offered to the act's lean over the
       // trace, as a goal's target is, so the whole path stays within reach.
       if (stage.type === "trace") {
-        const trace: ITraced | undefined = (trajectory.traces ?? []).find(
-          (one: ITraced): boolean => one.index === i,
-        );
-        const from: number = opened;
-        opened = trace?.until ?? opened;
-        openedName = stage.until;
-        if (trace === undefined) return;
+        const trace: ITraced = trajectory.traces![so.traces]!;
+        const passed: IClimb = {
+          ...so,
+          traces: so.traces + 1,
+          opened: trace.end,
+          openedName: stage.until,
+        };
         const far: IAutoMovieMotionHumanEffectorGoal = farthest(
           context,
           props.side,
           trace,
         );
-        const stated: boolean = props.recourse !== undefined;
-        if (stated && !props.recourse!.includes("lean")) return;
+        if (stated && !leanable) return passed;
         if (!stated) {
-          const slack: number = measured(
-            context,
-            {
-              limb,
-              side: props.side,
-              target: far.target,
-              seconds: trace.at,
-              effector: trace.effector,
-            },
-            uses,
-          ).slack;
-          if (slack >= 0) return;
-          if (ladder === undefined) {
-            const valued: IAutoMovieMotionHumanDefault.IValued =
-              AutoMovieMotionHumanDefaults.value(context, {
-                key: "reach.recourse",
-              });
-            uses.push(valued.use);
-            ladder = Array.isArray(valued.value)
-              ? (valued.value as readonly IAutoMovieMotionHumanDefault.Recourse[])
-              : [];
-          }
-          if (!ladder.includes("lean")) return;
+          const reach: IMeasuredReach = prepareMeasured(context, {
+            limb: arm,
+            side: props.side,
+            effector: trace.effector,
+          })(far.target)(trace.start);
+          uses.push(...reach.uses);
+          if (reach.measured.slack >= 0) return passed;
         }
+        const read: IClimb = stated ? passed : climbed(passed);
+        if (!leanable) return read;
         // Every point of the path, at either size a pass can be drawn at,
         // is kept within reach by the one lean: a lean that brings the
         // farthest point in may carry another out.
-        leaned.push(i);
-        for (const goal of pointsOf(trace))
-          leans.push({
-            goal,
-            side: props.side,
-            from,
-            at: trace.at,
-            until: trace.until,
-            to: Math.max(upright, trace.until),
-          });
-        return;
+        return {
+          ...read,
+          leaned: withLeaned(read.leaned, i),
+          leans: [
+            ...read.leans,
+            ...pointsOf(trace).map(
+              (
+                goal: IAutoMovieMotionHumanEffectorGoal,
+              ): IAutoMovieMotionHumanAuthoring.ILean => ({
+                goal,
+                side: props.side,
+                from: so.opened,
+                at: trace.start,
+                until: trace.end,
+                to: Math.max(upright, trace.end),
+              }),
+            ),
+          ],
+        };
       }
-      if (stage.type !== "goal") return;
-      const at: number = props.phases.at(stage.at);
-      const until: number =
-        stage.until === undefined ? at : props.phases.at(stage.until);
+      if (stage.type !== "goal") return so;
+      const reachTime: number = props.phases.at(stage.at);
+      const leaveTime: number =
+        stage.until === undefined ? reachTime : props.phases.at(stage.until);
       // A last stage the arm stays on holds its goal to the action's end
       // (`trajectory.relax`), so the lean serving it holds as long. Its need is
       // read at the arrival alone and kept, as a hold whose base and goal are
@@ -2120,17 +2223,20 @@ function recourse(
         trajectory.end === undefined;
       const goal: IAutoMovieMotionHumanReachGoalStage<string>["goal"] =
         stage.goal;
-      function leaning(from: number): IAutoMovieMotionHumanAuthoring.ILean {
-        return {
-          goal,
-          side: props.side,
-          from,
-          at,
-          until: kept ? trajectory.relax : Math.max(at, until),
-          ...(kept ? { read: at } : {}),
-          to: Math.max(upright, kept ? trajectory.relax : until),
-        };
-      }
+      const leaning: IAutoMovieMotionHumanAuthoring.ILean = {
+        goal,
+        side: props.side,
+        from: so.opened,
+        at: reachTime,
+        until: kept ? trajectory.relax : Math.max(reachTime, leaveTime),
+        ...(kept ? { read: reachTime } : {}),
+        to: Math.max(upright, kept ? trajectory.relax : leaveTime),
+      };
+      const passed: IClimb = {
+        ...so,
+        opened: leaveTime,
+        openedName: stage.until ?? stage.at,
+      };
       // A goal on the performer's own body moves with the posture the act
       // gives it (a palm on a thigh the act's crouch lowers), so the entry
       // posture says nothing of whether it is reached; the arm's planner
@@ -2138,110 +2244,105 @@ function recourse(
       if (
         humanReachTrajectoryLive(context, stage.goal.target) &&
         humanReachTrajectoryPartner(context, stage.goal.target) === undefined
-      ) {
-        opened = until;
-        openedName = stage.until ?? stage.at;
-        return;
-      }
+      )
+        return passed;
       // A stated ladder climbs nothing when the act is built: its lean rung
       // offers the goal to the act's one lean, which solves to the least lean
       // on the posture beneath (none when none is needed), and every other
       // goal is judged at prepare on that posture.
-      if (props.recourse !== undefined) {
-        if (props.recourse.includes("lean")) leans.push(leaning(opened));
-        opened = until;
-        openedName = stage.until ?? stage.at;
-        return;
-      }
-      const reach: IAutoMovieMotionHumanReach.IMeasured = measured(
+      if (stated)
+        return leanable
+          ? {
+              ...passed,
+              leans: [...passed.leans, leaning],
+              leaned: withLeaned(passed.leaned, i),
+            }
+          : passed;
+      const read: IMeasuredReach = prepareMeasured(context, {
+        limb: arm,
+        side: props.side,
+        effector: stage.goal.effector,
+        ...(stage.goal.margin === undefined
+          ? {}
+          : { margin: stage.goal.margin }),
+      })(stage.goal.target)(reachTime);
+      uses.push(...read.uses);
+      const reach: IAutoMovieMotionHumanReach.IMeasured = read.measured;
+      if (reach.slack >= 0) return passed;
+      const on: IClimb = climbed(passed);
+      const gap: IGap = prepareGapOf(
         context,
-        {
-          limb,
-          side: props.side,
-          target: stage.goal.target,
-          seconds: at,
-          effector: stage.goal.effector,
-          ...(stage.goal.margin === undefined
-            ? {}
-            : { margin: stage.goal.margin }),
-        },
-        uses,
-      );
-      const reached: number = opened;
-      const reachedName: string = openedName;
-      opened = until;
-      openedName = stage.until ?? stage.at;
-      if (reach.slack >= 0) return;
-      if (ladder === undefined) {
-        const valued: IAutoMovieMotionHumanDefault.IValued =
-          AutoMovieMotionHumanDefaults.value(context, {
-            key: "reach.recourse",
-          });
-        uses.push(valued.use);
-        ladder = Array.isArray(valued.value)
-          ? (valued.value as readonly IAutoMovieMotionHumanDefault.Recourse[])
-          : [];
-      }
-      const above: boolean = targetAboveShoulder(
-        context,
-        props.side,
+        arm,
         stage.goal,
-        at,
-        context.entry.posture,
-      );
-      const gap: IGap = gapOf(
-        context,
-        props.side,
-        stage.goal,
-        at,
         reach.reach,
-        context.entry.posture,
-      );
+      )(entered, reachTime);
+      const above: boolean = gap.target.y > gap.shoulder.y;
       for (const rung of ladder) {
-        if (rung === "lean") {
-          leans.push(leaning(reached));
-          return;
-        }
+        if (rung === "lean")
+          return {
+            ...on,
+            leans: [...on.leans, leaning],
+            leaned: withLeaned(on.leaned, i),
+          };
         if (rung === "lower") {
-          const drop: number | null = above ? null : lowering(gap);
+          const drop: number | null = above ? null : humanTrunkReachLower(gap);
           if (drop === null) continue;
-          recruit("lower", drop, reachedName, reached, at, until);
-          return;
+          return {
+            ...on,
+            lower: recruit(
+              on.lower,
+              drop,
+              so.openedName,
+              so.opened,
+              reachTime,
+              leaveTime,
+            ),
+          };
         }
         if (rung === "turn") {
-          const yaw: number | null = turning(context, gap);
+          const yaw: number | null = turning(gap);
           if (yaw === null) continue;
-          recruit("turn", yaw, reachedName, reached, at, until);
-          return;
+          return {
+            ...on,
+            turn: recruit(
+              on.turn,
+              yaw,
+              so.openedName,
+              so.opened,
+              reachTime,
+              leaveTime,
+            ),
+          };
         }
         if (rung === "step") {
-          if (based.stepped !== undefined) return;
+          if (on.stepped !== undefined) return on;
           const stance: IAutoMovieMotionHumanStep.IStance =
             AutoMovieMotionHumanStep.stance(context, {
               goals: [stage.goal],
               candidates: ["stay", "step"],
             });
           if (stance.candidate === "stay") continue;
-          based.stepped = {
-            root: stance.root,
-            from: reachedName,
-            to: stage.at,
+          return {
+            ...on,
+            stepped: { root: stance.root, from: so.openedName, to: stage.at },
           };
-          return;
         }
         // A rise onto the toes only lifts the shoulder.
         if (rung === "rise") {
-          const angle: number | null = above ? rising(context, gap) : null;
+          const angle: number | null = above ? rising(gap) : null;
           if (angle === null) continue;
-          if (based.risen === undefined)
-            based.risen = {
-              angle,
-              from: reachedName,
-              peak: stage.at,
-              until: stage.until ?? stage.at,
-            };
-          else based.risen.angle = Math.max(based.risen.angle, angle);
-          return;
+          return {
+            ...on,
+            risen:
+              on.risen === undefined
+                ? {
+                    angle,
+                    from: so.openedName,
+                    peak: stage.at,
+                    until: stage.until ?? stage.at,
+                  }
+                : { ...on.risen, angle: Math.max(on.risen.angle, angle) },
+          };
         }
       }
       throw new AutoMovieMotionHumanRefusal({
@@ -2258,9 +2359,17 @@ function recourse(
         fix: "bring the target nearer, widen the margin, or add a rung such as lean to the recourse",
       });
     },
+    {
+      opened: trajectory.start,
+      openedName: props.from ?? "start",
+      traces: 0,
+      climbed: false,
+      leans: [],
+      leaned: props.stages.map((): boolean => false),
+    },
   );
   const parts: IAutoMovieMotionHumanPreparedPart[] = [];
-  const lower: IRecruit | undefined = recruited.lower;
+  const { lower, turn, risen, stepped } = climb;
   if (lower !== undefined)
     parts.push(
       AutoMovieMotionHumanTrunk.crouch(context, {
@@ -2273,7 +2382,6 @@ function recourse(
         pitch: 0,
       }),
     );
-  const turn: IRecruit | undefined = recruited.turn;
   if (turn !== undefined)
     parts.push(
       AutoMovieMotionHumanTrunk.turn(context, {
@@ -2285,7 +2393,6 @@ function recourse(
         by: { type: "yaw", degrees: turn.amount },
       }),
     );
-  const risen: IRisen | undefined = based.risen;
   if (risen !== undefined)
     for (const foot of ["left", "right"] as const)
       parts.push(
@@ -2300,7 +2407,6 @@ function recourse(
           to: uprightName,
         }),
       );
-  const stepped: IStepped | undefined = based.stepped;
   if (stepped !== undefined)
     parts.push(
       AutoMovieMotionHumanStep.toward(context, {
@@ -2310,7 +2416,34 @@ function recourse(
         to: stepped.to,
       }),
     );
-  return { leans, parts, leaned };
+  return { leans: [...climb.leans], parts, leaned: climb.leaned };
+}
+
+/*
+ * How far an act's stages have climbed their recourse: the instant the next
+ * stage leaves from, the traces passed, whether the defaults' ladder was read,
+ * the leans and the stages they were offered for, and what the trunk and the
+ * base do once for the act.
+ */
+interface IClimb {
+  opened: number;
+  openedName: string;
+  traces: number;
+  climbed: boolean;
+  leans: readonly IAutoMovieMotionHumanAuthoring.ILean[];
+  leaned: readonly boolean[];
+  lower?: IRecruit;
+  turn?: IRecruit;
+  risen?: IRisen;
+  stepped?: IStepped;
+}
+
+/* The stages a lean was offered for, with one more. */
+function withLeaned(
+  leaned: readonly boolean[],
+  stage: number,
+): readonly boolean[] {
+  return leaned.map((was: boolean, i: number): boolean => was || i === stage);
 }
 
 /*
@@ -2324,32 +2457,34 @@ function recourse(
  * `sqrt(d^2 + e^2) sin(a + atan2(e, d)) = L + e`. None where the horizontal
  * offset alone is beyond reach, or the rise passes the ankle's range.
  */
-function rising(
+function prepareRising(
   context: IAutoMovieMotionHumanActionContext,
-  gap: IGap,
-): number | null {
-  const v: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-    gap.target,
-    gap.shoulder,
-  );
-  const across: number = v.x * v.x + v.z * v.z;
-  if (across >= gap.reach * gap.reach) return null;
-  const lift: number = v.y - Math.sqrt(gap.reach * gap.reach - across);
-  if (!(lift > 0)) return null;
+): (gap: IGap) => number | null {
   const ball: IAutoMovieVector3 = context.body.surfaces.sockets.ballLeft.point;
   const d: number = Math.hypot(ball.x, ball.z);
   const e: number = -ball.y;
   const lever: number = Math.hypot(d, e);
-  if (lift + e > lever) return null;
-  const degrees: number =
-    ((Math.asin((lift + e) / lever) - Math.atan2(e, d)) * 180) / Math.PI;
+  const laid: number = Math.atan2(e, d);
   const flexion: IAutoMovieMotionHumanLimits.IRange | undefined =
     AutoMovieMotionHumanLimits.of(context).joints.leftFoot?.flexion;
   const room: number =
     flexion === undefined
       ? Infinity
       : Math.max(Math.abs(flexion.minimum), Math.abs(flexion.maximum));
-  return degrees > 0 && degrees <= room ? degrees : null;
+  return (gap: IGap): number | null => {
+    const v: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      gap.target,
+      gap.shoulder,
+    );
+    const across: number = v.x * v.x + v.z * v.z;
+    if (across >= gap.reach * gap.reach) return null;
+    const lift: number = v.y - Math.sqrt(gap.reach * gap.reach - across);
+    if (!(lift > 0)) return null;
+    if (lift + e > lever) return null;
+    const degrees: number =
+      ((Math.asin((lift + e) / lever) - laid) * 180) / Math.PI;
+    return degrees > 0 && degrees <= room ? degrees : null;
+  };
 }
 
 /*
@@ -2376,32 +2511,28 @@ interface IGap {
   reach: number;
 }
 
-function gapOf(
+function prepareGapOf(
   context: IAutoMovieMotionHumanActionContext,
-  side: AutoMovieHumanSide,
+  limb: IAutoMovieMotionHumanReach.Limb,
   goal: IAutoMovieMotionHumanEffectorGoal,
-  seconds: number,
   reach: number,
-  posture: IAutoMovieMotionHumanPosture,
-): IGap {
-  const target: IAutoMovieVector3 = prepareHumanFrame(context, goal.target).at(seconds, (): IAutoMovieMotionHumanPosture => posture).position;
-  return {
-    shoulder: checkHumanReach(context.body, posture, `${side}Arm`, target)
-      .root,
-    pivot: posture.root,
-    target,
-    reach,
+): (posture: IAutoMovieMotionHumanPosture, t: number) => IGap {
+  const frame: ReturnType<typeof prepareHumanFrame> = prepareHumanFrame(
+    context,
+    goal.target,
+  );
+  const body: IAutoMovieMotionHumanActionContext["body"] = context.body;
+  return (posture: IAutoMovieMotionHumanPosture, t: number): IGap => {
+    const target: IAutoMovieVector3 = frame(
+      (): IAutoMovieMotionHumanPosture => posture,
+    ).at(t).position;
+    return {
+      shoulder: checkHumanReach(body, posture, limb, target).root,
+      pivot: posture.root,
+      target,
+      reach,
+    };
   };
-}
-
-/*
- * The least drop of an upright crouch that brings a target below the
- * shoulder within reach (`humanTrunkReachLower`'s closed form). None where
- * the target's horizontal offset alone is beyond reach, which no lowering
- * closes.
- */
-function lowering(gap: IGap): number | null {
-  return humanTrunkReachLower(gap);
 }
 
 /*
@@ -2416,75 +2547,63 @@ function lowering(gap: IGap): number | null {
  * azimuth gap less `acos(c)`. None where no azimuth reaches (`c > 1`) or the
  * turn passes the range the lumbar and thoracic joints twist through.
  */
-function turning(
+function prepareTurning(
   context: IAutoMovieMotionHumanActionContext,
-  gap: IGap,
-): number | null {
-  const r: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-    gap.shoulder,
-    gap.pivot,
-  );
-  const t: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-    gap.target,
-    gap.pivot,
-  );
-  const rh: number = Math.hypot(r.x, r.z);
-  const th: number = Math.hypot(t.x, t.z);
-  if (rh === 0 || th === 0) return null;
-  const vy: number = gap.target.y - gap.shoulder.y;
-  const c: number =
-    (th * th + rh * rh + vy * vy - gap.reach * gap.reach) / (2 * th * rh);
-  if (c > 1) return null;
-  let phi: number = Math.atan2(t.x, t.z) - Math.atan2(r.x, r.z);
-  phi -= 2 * Math.PI * Math.round(phi / (2 * Math.PI));
-  const turn: number =
-    Math.sign(phi) * Math.max(0, Math.abs(phi) - Math.acos(Math.max(-1, c)));
-  const degrees: number = (turn * 180) / Math.PI;
-  if (degrees === 0) return null;
-  // The trunk turns by its lumbar and thoracic twist, each within its range.
-  const joints: IAutoMovieMotionHumanLimits["joints"] =
+): (gap: IGap) => number | null {
+  // The trunk turns by its lumbar and thoracic twist
+  // (`AutoMovieMotionHumanTrunk.turn`), each within its range.
+  const { spine, chest }: IAutoMovieMotionHumanLimits["joints"] =
     AutoMovieMotionHumanLimits.of(context).joints;
-  const room: number = TRUNK_TWIST.reduce(
-    (sum: number, bone: AutoMovieHumanoidBone): number => {
-      const twist: IAutoMovieMotionHumanLimits.IRange | undefined =
-        joints[bone]?.twist;
-      if (twist === undefined) return sum;
-      return sum + (degrees > 0 ? twist.maximum : -twist.minimum);
-    },
+  const twists: readonly IAutoMovieMotionHumanLimits.IRange[] = [
+    spine?.twist,
+    chest?.twist,
+  ].flatMap((twist: IAutoMovieMotionHumanLimits.IRange | undefined) =>
+    twist === undefined ? [] : [twist],
+  );
+  const leftRoom: number = twists.reduce(
+    (sum: number, twist: IAutoMovieMotionHumanLimits.IRange): number =>
+      sum + twist.maximum,
     0,
   );
-  return Math.abs(degrees) <= room ? degrees : null;
+  const rightRoom: number = twists.reduce(
+    (sum: number, twist: IAutoMovieMotionHumanLimits.IRange): number =>
+      sum + -twist.minimum,
+    0,
+  );
+  return (gap: IGap): number | null => {
+    const r: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      gap.shoulder,
+      gap.pivot,
+    );
+    const v: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      gap.target,
+      gap.pivot,
+    );
+    const rh: number = Math.hypot(r.x, r.z);
+    const vh: number = Math.hypot(v.x, v.z);
+    if (rh === 0 || vh === 0) return null;
+    const vy: number = gap.target.y - gap.shoulder.y;
+    const c: number =
+      (vh * vh + rh * rh + vy * vy - gap.reach * gap.reach) / (2 * vh * rh);
+    if (c > 1) return null;
+    const raw: number = Math.atan2(v.x, v.z) - Math.atan2(r.x, r.z);
+    const phi: number =
+      raw - 2 * Math.PI * Math.round(raw / (2 * Math.PI));
+    const turn: number =
+      Math.sign(phi) * Math.max(0, Math.abs(phi) - Math.acos(Math.max(-1, c)));
+    const degrees: number = (turn * 180) / Math.PI;
+    if (degrees === 0) return null;
+    return Math.abs(degrees) <= (degrees > 0 ? leftRoom : rightRoom)
+      ? degrees
+      : null;
+  };
 }
-
-/*
- * The joints the trunk's turn twists (`AutoMovieMotionHumanTrunk.turn`): the
- * lumbar and the thoracic.
- */
-const TRUNK_TWIST: readonly AutoMovieHumanoidBone[] = ["spine", "chest"];
 
 /*
  * Millimetres to the unit, for a refusal's reason.
  */
 function mm(metres: number): string {
   return (1000 * metres).toFixed(0);
-}
-
-/*
- * Whether a goal's target lies above the arm's shoulder on the posture beneath
- * (the law's base at the goal's arrival, else the entry posture).
- */
-function targetAboveShoulder(
-  context: IAutoMovieMotionHumanActionContext,
-  side: AutoMovieHumanSide,
-  goal: IAutoMovieMotionHumanEffectorGoal,
-  seconds: number,
-  posture: IAutoMovieMotionHumanPosture,
-): boolean {
-  const target: IAutoMovieVector3 = prepareHumanFrame(context, goal.target).at(seconds, (): IAutoMovieMotionHumanPosture => posture).position;
-  return (
-    target.y >
-    checkHumanReach(context.body, posture, `${side}Arm`, target).root.y
-  );
 }
 
 /*
@@ -2496,17 +2615,16 @@ function goalAtEntry(
   limb: IAutoMovieMotionHumanReach.Limb,
   side: AutoMovieHumanSide,
 ): IHumanLimbKey["goal"] {
-  const arm: boolean = limb.endsWith("Arm");
-  const end: AutoMovieHumanoidBone = arm ? `${side}Hand` : `${side}Foot`;
-  const middle: AutoMovieHumanoidBone = arm
-    ? `${side}LowerArm`
-    : `${side}LowerLeg`;
+  const arm: boolean = limb === "leftArm" || limb === "rightArm";
+  const left: boolean = side === "left";
   const bones: IAutoMovieResolvedBones =
     poseBones(context.body, context.entry.pose);
+  const end: IAutoMovieResolvedBone =
+    bones[AutoMovieEngineBoneIndex[endBone(arm, left)]]!;
   return {
-    point: bones[AutoMovieEngineBoneIndex[end]]!.worldPosition,
-    rotation: bones[AutoMovieEngineBoneIndex[end]]!.worldRotation,
-    bend: bones[AutoMovieEngineBoneIndex[middle]]!.worldPosition,
+    point: end.worldPosition,
+    rotation: end.worldRotation,
+    bend: bones[AutoMovieEngineBoneIndex[middleBone(arm, left)]]!.worldPosition,
   };
 }
 
@@ -2538,7 +2656,7 @@ function keyedLimb(
     on?: AutoMovieHumanoidBone;
     keep?: (
       goal: IAutoMovieHumanLimbGoal,
-      seconds: number,
+      t: number,
     ) => IAutoMovieHumanLimbGoal;
   },
 ): IKeyedLimb {
@@ -2578,9 +2696,11 @@ function keyedLimb(
     props.on === undefined
       ? undefined
       : {
-          name: `reach.${props.side}.on`,
+          name: props.side === "left" ? "reach.left.on" : "reach.right.on",
           target: { type: "link", link: props.on },
         };
+  const ridden: ((key: IHumanLimbKey) => IHumanLimbKey) | undefined =
+    input === undefined ? undefined : prepareRidden(context, input);
   return {
     track: prepareHumanLimbTrack({
       from: trajectory.start,
@@ -2592,9 +2712,9 @@ function keyedLimb(
         (
           key: Omit<IHumanLimbKey, "pose">,
         ): IHumanLimbKey =>
-          input === undefined
+          ridden === undefined
             ? { ...key, pose: context.entry.pose }
-            : ridden(context, input, { ...key, pose: context.entry.pose }),
+            : ridden({ ...key, pose: context.entry.pose }),
       ),
       command: props.command,
       ...(context.work === undefined ? {} : { work: context.work }),
@@ -2607,27 +2727,29 @@ function keyedLimb(
  * A world key held in a live input's frame read at its second: its point and
  * bend placed in the frame, its turn composed after the frame's inverse.
  */
-function ridden(
+function prepareRidden(
   context: IAutoMovieMotionHumanActionContext,
   input: IAutoMovieMotionHumanPreparedInput,
-  key: IHumanLimbKey,
-): IHumanLimbKey {
-  const frame: IAutoMovieRigidTransform = AutoMovieMotionHumanFrame.at(
+): (key: IHumanLimbKey) => IHumanLimbKey {
+  const at: (t: number) => IAutoMovieRigidTransform = prepareHumanFrame(
     context,
-    { target: input.target, seconds: key.time },
-  );
-  return {
-    ...key,
-    goal: {
-      ...key.goal,
-      point: AutoMovieEngineRigidTransform.localPoint(frame, key.goal.point),
-      bend: AutoMovieEngineRigidTransform.localPoint(frame, key.goal.bend),
-      rotation: AutoMovieEngineQuaternion.multiply(
-        AutoMovieEngineQuaternion.inverse(frame.rotation),
-        key.goal.rotation,
-      ),
-    },
-    frame,
+    input.target,
+  )().at;
+  return (key: IHumanLimbKey): IHumanLimbKey => {
+    const frame: IAutoMovieRigidTransform = at(key.time);
+    return {
+      ...key,
+      goal: {
+        ...key.goal,
+        point: AutoMovieEngineRigidTransform.localPoint(frame, key.goal.point),
+        bend: AutoMovieEngineRigidTransform.localPoint(frame, key.goal.bend),
+        rotation: AutoMovieEngineQuaternion.multiply(
+          AutoMovieEngineQuaternion.inverse(frame.rotation),
+          key.goal.rotation,
+        ),
+      },
+      frame,
+    };
   };
 }
 
@@ -2672,25 +2794,25 @@ function shaped(
  * A strike's contact speed: the stated speed, or the released prop's launch
  * speed at the contact.
  */
-function strikeSpeed(
+function prepareStrikeSpeed(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanReach.IStrike<string>,
-  at: number,
-): number {
+): (t: number) => number {
   const drive: IAutoMovieMotionHumanReach.IDrive = props.drive;
   if (drive.type === "release") {
-    const launch: IAutoMovieMotionPropLaunch | undefined = context
-      .prop(drive.prop)
-      .launchAt?.(at);
-    if (launch === undefined)
-      throw new AutoMovieMotionHumanRefusal({
-        kind: "affordance",
-        axis: "drive",
-        value: drive.prop,
-        reason: `${drive.prop} is not launched at the contact (${at} s), so it gives no speed`,
-        fix: "launch the prop at the strike's contact instant, or state the speed",
-      });
-    return AutoMovieEngineVector3.length(launch.velocity);
+    const prop: IAutoMovieMotionHumanPropReader = context.prop(drive.prop);
+    return (t: number): number => {
+      const launch: IAutoMovieMotionPropLaunch | undefined = prop.launchAt?.(t);
+      if (launch === undefined)
+        throw new AutoMovieMotionHumanRefusal({
+          kind: "affordance",
+          axis: "drive",
+          value: drive.prop,
+          reason: `${drive.prop} is not launched at the contact (${t} s), so it gives no speed`,
+          fix: "launch the prop at the strike's contact instant, or state the speed",
+        });
+      return AutoMovieEngineVector3.length(launch.velocity);
+    };
   }
   if (!(drive.speed > 0))
     throw new AutoMovieMotionHumanRefusal({
@@ -2701,7 +2823,8 @@ function strikeSpeed(
       reason: "a strike meets its goal at a positive speed",
       fix: "state the contact speed in metres per second, above 0",
     });
-  return drive.speed;
+  const { speed } = drive;
+  return (): number => speed;
 }
 
 /*
@@ -2731,14 +2854,17 @@ interface IStrikeProfile {
  */
 function peaked(speed: number, rise: number, follow: number): IStrikeProfile {
   const fall: number = (2 * follow) / speed;
+  const windup: number = (-speed * rise) / 2;
+  const back: number = -(speed * rise) / 2;
+  const risingLength: number = speed * rise;
+  const fallingLength: number = speed * fall;
   return {
     before: rise,
     after: fall,
     along: (t: number): number => {
-      if (t <= -rise) return (-speed * rise) / 2;
-      if (t <= 0)
-        return -(speed * rise) / 2 + speed * rise * risen((t + rise) / rise);
-      if (t <= fall) return speed * fall * (t / fall - risen(t / fall));
+      if (t <= -rise) return windup;
+      if (t <= 0) return back + risingLength * risen((t + rise) / rise);
+      if (t <= fall) return fallingLength * (t / fall - risen(t / fall));
       return follow;
     },
   };
@@ -2797,39 +2923,34 @@ function landed(speed: number, impact: number, follow: number): IStrikeProfile {
 function judge(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanReach.IArm<string>,
-  leans: readonly IAutoMovieMotionHumanAuthoring.ILean[],
+  leaned: readonly boolean[],
 ): void {
-  const leaned: readonly IAutoMovieMotionHumanEffectorGoal[] = leans.map(
-    (lean: IAutoMovieMotionHumanAuthoring.ILean): IAutoMovieMotionHumanEffectorGoal =>
-      lean.goal,
-  );
+  const limb: IAutoMovieMotionHumanReach.Limb =
+    props.side === "left" ? "leftArm" : "rightArm";
   props.stages.forEach(
     (stage: IAutoMovieMotionHumanReach.IStage<string>, i: number): void => {
-      if (stage.type !== "goal" || leaned.includes(stage.goal)) return;
-      const at: number = props.phases.at(stage.at);
-      const reach: IAutoMovieMotionHumanReach.IMeasured = measured(
+      if (stage.type !== "goal" || leaned[i] === true) return;
+      const time: number = props.phases.at(stage.at);
+      const reach: IAutoMovieMotionHumanReach.IMeasured = prepareMeasured(
         context,
         {
-          limb: `${props.side}Arm`,
+          limb,
           side: props.side,
-          target: stage.goal.target,
-          seconds: at,
           effector: stage.goal.effector,
           ...(stage.goal.margin === undefined
             ? {}
             : { margin: stage.goal.margin }),
         },
-        [],
-      );
+      )(stage.goal.target)(time).measured;
       if (reach.slack < 0) {
-        const point: IAutoMovieVector3 = AutoMovieMotionHumanFrame.at(context, {
-          target: stage.goal.target,
-          seconds: at,
-        }).position;
+        const point: IAutoMovieVector3 = prepareHumanFrame(
+          context,
+          stage.goal.target,
+        )().at(time).position;
         const shoulder: IAutoMovieVector3 = checkHumanReach(
           context.body,
           context.entry.posture,
-          `${props.side}Arm`,
+          limb,
           point,
         ).root;
         throw new AutoMovieMotionHumanRefusal({
@@ -2842,7 +2963,7 @@ function judge(
             maximum: reach.reach,
             unit: "m",
           },
-          reason: `stage ${i} ("${stage.at}"): on the body as it is entered, at ${at} s, the ${props.side} arm reaches ${mm(reach.reach)} mm from the shoulder at ${place(shoulder)} within its margin and the target at ${place(point)} lies ${mm(reach.distance)} mm away`,
+          reason: `stage ${i} ("${stage.at}"): on the body as it is entered, at ${time} s, the ${props.side} arm reaches ${mm(reach.reach)} mm from the shoulder at ${place(shoulder)} within its margin and the target at ${place(point)} lies ${mm(reach.distance)} mm away`,
           fix: "bring the target nearer, move the body nearer in the act, or offer the goal to a lean",
         });
       }
@@ -2861,19 +2982,18 @@ function farthest(
 ): IAutoMovieMotionHumanEffectorGoal {
   let best: IAutoMovieVector3 = trace.points[0]!;
   let distance: number = -Infinity;
-  const frame: IAutoMovieRigidTransform = AutoMovieMotionHumanFrame.at(
+  const frame: IAutoMovieRigidTransform = prepareHumanFrame(
     context,
-    {
-      target: trace.frame,
-      seconds: trace.at,
-    },
-  );
+    trace.frame,
+  )().at(trace.start);
+  const limb: IAutoMovieMotionHumanReach.Limb =
+    side === "left" ? "leftArm" : "rightArm";
   for (const point of trace.points) {
     const world: IAutoMovieVector3 = humanTracePlace(frame, point);
     const d: number = checkHumanReach(
       context.body,
       context.entry.posture,
-      `${side}Arm`,
+      limb,
       world,
     ).distance;
     if (d > distance) {
@@ -2944,28 +3064,25 @@ function judgeTraces(
   side: AutoMovieHumanSide,
   traces: readonly ITraced[],
 ): void {
-  for (const trace of traces)
+  for (const trace of traces) {
+    const measure: (
+      target: IAutoMovieMotionFrameTarget,
+    ) => (t: number) => IMeasuredReach = prepareMeasured(context, {
+      limb: side === "left" ? "leftArm" : "rightArm",
+      side,
+      effector: trace.effector,
+      margin: { type: "share", share: 1 },
+    });
     trace.points.forEach((point: IAutoMovieVector3, index: number): void => {
       const k: number = index % trace.count;
-      const reach: IAutoMovieMotionHumanReach.IMeasured = measured(
-        context,
-        {
-          limb: `${side}Arm`,
-          side,
-          target: {
-            type: "offset",
-            of: trace.frame,
-            transform: {
-              position: point,
-              rotation: AutoMovieEngineQuaternion.identity(),
-            },
-          },
-          seconds: trace.at,
-          effector: trace.effector,
-          margin: { type: "share", share: 1 },
+      const reach: IAutoMovieMotionHumanReach.IMeasured = measure({
+        type: "offset",
+        of: trace.frame,
+        transform: {
+          position: point,
+          rotation: AutoMovieEngineQuaternion.identity(),
         },
-        [],
-      );
+      })(trace.start).measured;
       if (reach.slack < 0)
         throw new AutoMovieMotionHumanRefusal({
           kind: "reach",
@@ -2977,30 +3094,38 @@ function judgeTraces(
             maximum: reach.reach,
             unit: "m",
           },
-          reason: `on the body as it is entered, at ${trace.at} s, point ${k} lies up to ${mm(reach.distance)} mm from the ${side} shoulder over the sizes a pass may be drawn at, beyond the arm's ${mm(reach.reach)} mm`,
+          reason: `on the body as it is entered, at ${trace.start} s, point ${k} lies up to ${mm(reach.distance)} mm from the ${side} shoulder over the sizes a pass may be drawn at, beyond the arm's ${mm(reach.reach)} mm`,
           fix: "move the path or the performer nearer, so every point is within the arm's reach at the path's smallest and largest drawn size",
         });
     });
+  }
+}
+
+/* A measurement and the defaults it read. */
+interface IMeasuredReach {
+  measured: IAutoMovieMotionHumanReach.IMeasured;
+  uses: readonly IAutoMovieMotionHumanDefault.IUse[];
 }
 
 /*
- * `measure` with its defaults' uses recorded, on the entry posture, or on the
- * posture beneath at the second when the stack's posture so far is given.
+ * `AutoMovieMotionHumanReach.prepareMeasure` with its defaults' uses, on the
+ * entry posture, by the target and then the second.
  */
-function measured(
+function prepareMeasured(
   context: IAutoMovieMotionHumanActionContext,
-  props: IAutoMovieMotionHumanReach.IMeasure,
-  uses: IAutoMovieMotionHumanDefault.IUse[],
-): IAutoMovieMotionHumanReach.IMeasured {
+  props: IMeasuring,
+): (target: IAutoMovieMotionFrameTarget) => (t: number) => IMeasuredReach {
   const arm: boolean = props.limb === "leftArm" || props.limb === "rightArm";
+  const { limb } = props;
+  const body: IAutoMovieMotionHumanActionContext["body"] = context.body;
   const posture: IAutoMovieMotionHumanPosture = context.entry.posture;
-  const target: IAutoMovieVector3 = AutoMovieMotionHumanFrame.at(context, {
-    target: props.target,
-    seconds: props.seconds,
-  }).position;
+  const bent: IAutoMovieMotionHumanDefault.IValued | undefined =
+    props.margin === undefined
+      ? AutoMovieMotionHumanDefaults.value(context, { key: "reach.margin" })
+      : undefined;
   const margin: IAutoMovieMotionGoal.IMargin = props.margin ?? {
     type: "bend",
-    least: defaulted(context, "reach.margin", uses),
+    least: numeric(bent!),
   };
   const upper: number = arm
     ? context.body.measure.upperArm
@@ -3019,62 +3144,84 @@ function measured(
       : share === 0
         ? upper
         : marginReach(margin, upper, share * lower);
-  const check: IAutoMovieMotionHumanReach.ICheck = checkHumanReach(
-    context.body,
-    posture,
-    props.limb,
-    target,
-  );
-  const slack: number = reach - check.distance;
-  const travel: number = AutoMovieEngineVector3.length(
-    AutoMovieEngineVector3.subtract(target, effectorAtEntry(context, props)),
-  );
-  if (slack >= 0 || !arm)
-    return {
-      distance: check.distance,
-      reach,
-      slack,
-      lean: 0,
-      step: slack >= 0 ? 0 : -slack,
-      travel,
+  const stood: IAutoMovieVector3 = effectorAtEntry(context, props);
+  const leaned: IAutoMovieMotionHumanDefault.IValued | undefined = arm
+    ? AutoMovieMotionHumanDefaults.value(context, { key: "reach.lean" })
+    : undefined;
+  const read: readonly IAutoMovieMotionHumanDefault.IUse[] =
+    bent === undefined ? [] : [bent.use];
+  return (
+    target: IAutoMovieMotionFrameTarget,
+  ): ((t: number) => IMeasuredReach) => {
+    const frame: (t: number) => IAutoMovieRigidTransform = prepareHumanFrame(
+      context,
+      target,
+    )().at;
+    return (t: number): IMeasuredReach => {
+      const point: IAutoMovieVector3 = frame(t).position;
+      const { distance }: IAutoMovieMotionHumanReach.ICheck = checkHumanReach(
+        body,
+        posture,
+        limb,
+        point,
+      );
+      const slack: number = reach - distance;
+      const travel: number = AutoMovieEngineVector3.length(
+        AutoMovieEngineVector3.subtract(point, stood),
+      );
+      if (slack >= 0 || leaned === undefined)
+        return {
+          measured: {
+            distance,
+            reach,
+            slack,
+            lean: 0,
+            step: slack >= 0 ? 0 : -slack,
+            travel,
+          },
+          uses: read,
+        };
+      const limit: number = numeric(leaned);
+      const uses: readonly IAutoMovieMotionHumanDefault.IUse[] = [
+        ...read,
+        leaned.use,
+      ];
+      function short(pitch: number): number {
+        return (
+          checkHumanReach(
+            body,
+            humanTrunkPoseTip(body, posture, pitch, 0),
+            limb,
+            point,
+          ).distance - reach
+        );
+      }
+      const left: number = short(limit);
+      if (left > 0)
+        return {
+          measured: { distance, reach, slack, lean: limit, step: left, travel },
+          uses,
+        };
+      let low: number = 0;
+      let high: number = limit;
+      while (high - low > 0.01) {
+        const middle: number = (low + high) / 2;
+        if (short(middle) <= 0) high = middle;
+        else low = middle;
+      }
+      return {
+        measured: { distance, reach, slack, lean: high, step: 0, travel },
+        uses,
+      };
     };
-  const limit: number = defaulted(context, "reach.lean", uses);
-  function short(pitch: number): number {
-    return (
-      checkHumanReach(
-        context.body,
-        humanTrunkPoseTip(context.body, posture, pitch, 0),
-        props.limb,
-        target,
-      ).distance - reach
-    );
-  }
-  const left: number = short(limit);
-  if (left > 0)
-    return {
-      distance: check.distance,
-      reach,
-      slack,
-      lean: limit,
-      step: left,
-      travel,
-    };
-  let low: number = 0;
-  let high: number = limit;
-  while (high - low > 0.01) {
-    const middle: number = (low + high) / 2;
-    if (short(middle) <= 0) high = middle;
-    else low = middle;
-  }
-  return {
-    distance: check.distance,
-    reach,
-    slack,
-    lean: high,
-    step: 0,
-    travel,
   };
 }
+
+/* What a measurement is prepared for, before its target and second. */
+type IMeasuring = Omit<
+  IAutoMovieMotionHumanReach.IMeasure,
+  "target" | "seconds"
+>;
 
 /*
  * The distance a margin lets a two-segment limb's root and end joint lie
@@ -3120,7 +3267,7 @@ function prefixed<T>(prefix: string, run: () => T): T {
  */
 function effectorExtent(
   context: IAutoMovieMotionHumanActionContext,
-  props: IAutoMovieMotionHumanReach.IMeasure,
+  props: IMeasuring,
 ): number {
   const arm: boolean = props.limb === "leftArm" || props.limb === "rightArm";
   const effector: IAutoMovieMotionHumanEffector | undefined = props.effector;

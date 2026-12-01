@@ -15,10 +15,11 @@ export namespace gestureSignal {
    * stroke's ends.
    */
   export function prepareOscillation(cycles: number): (u: number) => number {
+    const turn: number = 2 * Math.PI * cycles;
     return (u: number): number => {
       if (u <= 0 || u >= 1) return 0;
       return (
-        Math.sin(2 * Math.PI * cycles * u) *
+        Math.sin(turn * u) *
         Math.min(
           AutoMovieEngineMotionSampling.minimumJerkShare(u / 0.15),
           AutoMovieEngineMotionSampling.minimumJerkShare((1 - u) / 0.15),

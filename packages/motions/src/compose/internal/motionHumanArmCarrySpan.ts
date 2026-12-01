@@ -10,10 +10,22 @@ import type {
  * keeping its own hold (`AutoMovieMotionHumanArmPlanned.planned`); its knots
  * are every member's.
  * Parameter carries: The group's members.
- * Parameter span: The span of the member prepared first.
- * Returns: The group's span.
+ * Returns: The group's span, at the span of the member prepared first.
  */
-export function motionHumanArmCarrySpan(
+export function prepareHumanArmCarrySpan(
+  carries: readonly IAutoMovieMotionHumanArmCarry.ICarry[],
+): (
+  span: IAutoMovieMotionHumanArmPlanned.ISpan,
+) => IAutoMovieMotionHumanArmPlanned.ISpan {
+  return (
+    span: IAutoMovieMotionHumanArmPlanned.ISpan,
+  ): IAutoMovieMotionHumanArmPlanned.ISpan => joined(carries, span);
+}
+
+/*
+ * The members' spans joined, those without one on the given span.
+ */
+function joined(
   carries: readonly IAutoMovieMotionHumanArmCarry.ICarry[],
   span: IAutoMovieMotionHumanArmPlanned.ISpan,
 ): IAutoMovieMotionHumanArmPlanned.ISpan {

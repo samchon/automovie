@@ -5,6 +5,7 @@ import type {
   IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPreparedDrive,
+  IAutoMovieMotionHumanPreparedPosture,
   IAutoMovieMotionHumanVariation,
   IAutoMovieMotionPropHold,
   IAutoMovieMotionWieldedTool,
@@ -13,23 +14,25 @@ import type {
 /*
  * A body's motion as its planner solved it: what it decided once, and the
  * posture those decisions give as a function of the second. A command hands it
- * to `prepareHumanPlan`.
+ * to `prepareHumanPlan`. What its posture track states beside the posture is
+ * none when absent.
  */
-export interface IHumanPlan {
+export interface IHumanPlan
+  extends Pick<
+    IAutoMovieMotionHumanPreparedPosture,
+    "legsStill" | "follows" | "still" | "placed" | "stop" | "verifyDisplayed"
+  > {
   /* Seconds. */
   duration: number;
 
   /* The posture, with its goals, at a second in [0, duration]. */
-  posture: (seconds: number) => IAutoMovieMotionHumanPosture;
+  posture: (t: number) => IAutoMovieMotionHumanPosture;
 
-  /* Its named instants, shares of the duration. */
+  /* Its named instants, ratios of the duration. */
   events: readonly IAutoMovieMotionEvent[];
 
-  /* Its contact windows, shares of the duration. */
+  /* Its contact windows, ratios of the duration. */
   contacts: readonly IAutoMovieMotionHumanContactWindow[];
-
-  /* The seconds over which nothing a leg's fit reads moves; none when absent. */
-  legsStill?: readonly [number, number];
 
   /* The hands it moves with no contact window; none when absent. */
   hands?: readonly ("left" | "right")[];

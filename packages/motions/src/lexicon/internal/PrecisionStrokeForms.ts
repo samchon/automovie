@@ -358,13 +358,14 @@ export namespace PrecisionStrokeForms {
       working,
       direction,
     );
+    const turn: (angle: number) => IAutoMovieQuaternion =
+      AutoMovieEngineQuaternion.prepareAxisAngle(arc);
     const pivot: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
       contact,
       AutoMovieEngineVector3.scale(working, radius),
     );
     const path = (ratio: number): IAutoMovieMotionHumanStrikingHeld.IHandFrame => {
-      const rotation: IAutoMovieQuaternion =
-        AutoMovieEngineQuaternion.fromAxisAngle(arc, (ratio - 1) * form.sweep);
+      const rotation: IAutoMovieQuaternion = turn((ratio - 1) * form.sweep);
       return StrikingHeld.hand(
         tool,
         0,

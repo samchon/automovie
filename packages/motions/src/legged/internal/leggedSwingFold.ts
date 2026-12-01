@@ -73,30 +73,21 @@ export namespace leggedSwingFold {
    * that carries it (`leggedArticulation.side`). Unchanged when that side
    * lies along the line to the foot or no flexion toward the peak closes it.
    */
-  export function folded(
+  export function prepareFolded(
     bound: IBound,
     chain: readonly IAutoMovieMotionChain.ILink[],
+  ): (
     parent: IAutoMovieRigidTransform,
     rotations: readonly IAutoMovieQuaternion[],
     tip: IAutoMovieVector3,
     rotation: IAutoMovieQuaternion,
     degrees: number,
     side: IAutoMovieVector3,
-  ): readonly IAutoMovieQuaternion[] {
+  ) => readonly IAutoMovieQuaternion[] {
     const n: number = chain.length;
     const bent: number = bound.index;
     const upper: number = n - 4;
     const lower: number = n - 3;
-    let base: IAutoMovieRigidTransform = parent;
-    for (let j: number = 0; j < upper; ++j)
-      base = advance(base, chain[j]!.rest, rotations[j]!);
-    const first: IAutoMovieRigidTransform = advance(
-      base,
-      chain[upper]!.rest,
-      rotations[upper]!,
-    );
-    const root: IAutoMovieVector3 = first.position;
-    const distance: number = AutoMovieEngineVector3.distance(tip, root);
     const a: number = AutoMovieEngineVector3.length(
       chain[lower]!.rest.position,
     );
@@ -126,99 +117,124 @@ export namespace leggedSwingFold {
     function squared(theta: number): number {
       return p + q * Math.cos(theta) + r * Math.sin(theta);
     }
-    const low: number = (distance - a) ** 2;
-    const high: number = (distance + a) ** 2;
-    const peak: number = (bound.direction * degrees * Math.PI) / 180;
-    let theta: number = peak;
-    const reached: number = squared(peak);
-    if (reached < low || reached > high) {
-      // Ease the flexion back toward zero to where the segment just closes
-      // the triangle: q cos + r sin = bound - p, solved in closed form.
-      const amplitude: number = Math.hypot(q, r);
-      const phase: number = Math.atan2(r, q);
-      let best: number | null = null;
-      for (const bound2 of [low, high]) {
-        const cosine: number = (bound2 - p) / amplitude;
-        if (!(amplitude > 0) || Math.abs(cosine) > 1) continue;
-        const spread: number = Math.acos(cosine);
-        for (const candidate of [phase + spread, phase - spread]) {
-          // The same turn within one revolution of zero, on the peak's side.
-          const wrapped: number =
-            candidate - 2 * Math.PI * Math.round(candidate / (2 * Math.PI));
-          if (
-            Math.sign(wrapped) !== Math.sign(peak) ||
-            Math.abs(wrapped) > Math.abs(peak)
-          )
-            continue;
-          if (best === null || Math.abs(wrapped) > Math.abs(best))
-            best = wrapped;
+    return (
+      parent: IAutoMovieRigidTransform,
+      rotations: readonly IAutoMovieQuaternion[],
+      tip: IAutoMovieVector3,
+      rotation: IAutoMovieQuaternion,
+      degrees: number,
+      side: IAutoMovieVector3,
+    ): readonly IAutoMovieQuaternion[] => {
+      let base: IAutoMovieRigidTransform = parent;
+      for (let j: number = 0; j < upper; ++j)
+        base = advance(base, chain[j]!.rest, rotations[j]!);
+      const first: IAutoMovieRigidTransform = advance(
+        base,
+        chain[upper]!.rest,
+        rotations[upper]!,
+      );
+      const root: IAutoMovieVector3 = first.position;
+      const distance: number = AutoMovieEngineVector3.distance(tip, root);
+      const low: number = (distance - a) ** 2;
+      const high: number = (distance + a) ** 2;
+      const peak: number = (bound.direction * degrees * Math.PI) / 180;
+      let theta: number = peak;
+      const reached: number = squared(peak);
+      if (reached < low || reached > high) {
+        // Ease the flexion back toward zero to where the segment just closes
+        // the triangle: q cos + r sin = bound - p, solved in closed form.
+        const amplitude: number = Math.hypot(q, r);
+        const phase: number = Math.atan2(r, q);
+        let best: number | null = null;
+        for (const bound2 of [low, high]) {
+          const cosine: number = (bound2 - p) / amplitude;
+          if (!(amplitude > 0) || Math.abs(cosine) > 1) continue;
+          const spread: number = Math.acos(cosine);
+          for (const candidate of [phase + spread, phase - spread]) {
+            // The same turn within one revolution of zero, on the peak's side.
+            const wrapped: number =
+              candidate - 2 * Math.PI * Math.round(candidate / (2 * Math.PI));
+            if (
+              Math.sign(wrapped) !== Math.sign(peak) ||
+              Math.abs(wrapped) > Math.abs(peak)
+            )
+              continue;
+            if (best === null || Math.abs(wrapped) > Math.abs(best))
+              best = wrapped;
+          }
         }
+        if (best === null) return rotations;
+        theta = best;
       }
-      if (best === null) return rotations;
-      theta = best;
-    }
-    const flexion: IAutoMovieQuaternion =
-      AutoMovieEngineQuaternion.fromAxisAngle(k, (theta * 180) / Math.PI);
-    const point: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-      u,
-      AutoMovieEngineQuaternion.rotateVector(
-        AutoMovieEngineQuaternion.multiply(chain[bent]!.rest.rotation, flexion),
-        v,
-      ),
-    );
-    // The pair bends to its rest side in the frame that carries it, as ozz's
-    // pole_vector holds the bend plane.
-    const line: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(tip, root);
-    const pole: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-      base.rotation,
-      side,
-    );
-    const across: number = AutoMovieEngineVector3.length(
-      AutoMovieEngineVector3.subtract(
-        pole,
-        AutoMovieEngineVector3.scale(
-          line,
-          AutoMovieEngineVector3.dot(pole, line) /
-            AutoMovieEngineVector3.dot(line, line),
-        ),
-      ),
-    );
-    if (!(across > STRAIGHT)) return rotations;
-    const pair: IAutoMovieMotionChain.IReachResult =
-      AutoMovieEngineMotionChain.reach({
-        chain: [chain[upper]!, chain[lower]!],
-        base: [rotations[upper]!, rotations[lower]!],
-        parent: base,
-        point,
-        target: tip,
-        pole: AutoMovieEngineVector3.add(root, pole),
-        solver: { type: "twoBone" },
-      });
-    const folded: IAutoMovieQuaternion[] = [...rotations];
-    folded[upper] = pair.rotations[0]!;
-    folded[lower] = pair.rotations[1]!;
-    folded[bent] = flexion;
-    const carried: IAutoMovieRigidTransform = advance(
-      advance(
-        advance(base, chain[upper]!.rest, folded[upper]!),
-        chain[lower]!.rest,
-        folded[lower]!,
-      ),
-      chain[bent]!.rest,
-      flexion,
-    );
-    folded[n - 1] = AutoMovieEngineQuaternion.normalize(
-      AutoMovieEngineQuaternion.multiply(
-        AutoMovieEngineQuaternion.inverse(
+      const flexion: IAutoMovieQuaternion =
+        AutoMovieEngineQuaternion.fromAxisAngle(k, (theta * 180) / Math.PI);
+      const point: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+        u,
+        AutoMovieEngineQuaternion.rotateVector(
           AutoMovieEngineQuaternion.multiply(
-            carried.rotation,
-            chain[n - 1]!.rest.rotation,
+            chain[bent]!.rest.rotation,
+            flexion,
+          ),
+          v,
+        ),
+      );
+      // The pair bends to its rest side in the frame that carries it, as ozz's
+      // pole_vector holds the bend plane.
+      const line: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+        tip,
+        root,
+      );
+      const pole: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+        base.rotation,
+        side,
+      );
+      const across: number = AutoMovieEngineVector3.length(
+        AutoMovieEngineVector3.subtract(
+          pole,
+          AutoMovieEngineVector3.scale(
+            line,
+            AutoMovieEngineVector3.dot(pole, line) /
+              AutoMovieEngineVector3.dot(line, line),
           ),
         ),
-        rotation,
-      ),
-    );
-    return folded;
+      );
+      if (!(across > STRAIGHT)) return rotations;
+      const pair: IAutoMovieMotionChain.IReachResult =
+        AutoMovieEngineMotionChain.reach({
+          chain: [chain[upper]!, chain[lower]!],
+          base: [rotations[upper]!, rotations[lower]!],
+          parent: base,
+          point,
+          target: tip,
+          pole: AutoMovieEngineVector3.add(root, pole),
+          solver: { type: "twoBone" },
+        });
+      const folded: IAutoMovieQuaternion[] = [...rotations];
+      folded[upper] = pair.rotations[0]!;
+      folded[lower] = pair.rotations[1]!;
+      folded[bent] = flexion;
+      const carried: IAutoMovieRigidTransform = advance(
+        advance(
+          advance(base, chain[upper]!.rest, folded[upper]!),
+          chain[lower]!.rest,
+          folded[lower]!,
+        ),
+        chain[bent]!.rest,
+        flexion,
+      );
+      folded[n - 1] = AutoMovieEngineQuaternion.normalize(
+        AutoMovieEngineQuaternion.multiply(
+          AutoMovieEngineQuaternion.inverse(
+            AutoMovieEngineQuaternion.multiply(
+              carried.rotation,
+              chain[n - 1]!.rest.rotation,
+            ),
+          ),
+          rotation,
+        ),
+      );
+      return folded;
+    };
   }
 }
 

@@ -6,7 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import { HUMAN_ARM_SWING_PHASES } from "../../posture/internal/HumanArmSwing";
-import { humanArmCarriage } from "../../posture/internal/HumanArmSwing";
+import { prepareHumanArmCarriage } from "../../posture/internal/HumanArmSwing";
 
 /*
  * A take's carriage.
@@ -57,12 +57,9 @@ export function walkCarriage(
     const next: number = footfalls[i + 1] ?? duration;
     times.push((time + next) / 2);
   });
-  return humanArmCarriage(
-    body,
+  return prepareHumanArmCarriage(body, ["left", "right"], projection)(
     times,
     posture,
-    ["left", "right"],
-    projection,
   );
 }
 

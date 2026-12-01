@@ -1,27 +1,26 @@
 import type { IHumanKnotTimingTimed } from "./IHumanKnotTimingTimed";
 import { alongHumanKnotTiming } from "./alongHumanKnotTiming";
-import { humanLastAtOrBelow } from "./humanLastAtOrBelow";
-import { humanQuinticSegmentPosition } from "./humanQuinticSegmentPosition";
+import { prepareHumanLastAtOrBelow } from "./humanLastAtOrBelow";
+import { prepareHumanQuinticSegmentPosition } from "./humanQuinticSegmentPosition";
 
 /*
  * The position at a second of a timed piece: the path parameter from the
  * constant-acceleration time map (`ConstAccel::evalParams`), then the path.
  * Parameter timed: The timed piece.
- * Parameter seconds: The instant from the piece's start, held within its span.
- * Returns: Each coordinate's position.
+ * Returns: The reader of each coordinate's position from the second since the
+ * piece's start, held within its span.
  */
-export function readHumanKnotTimingPosition(
+export function prepareReadHumanKnotTimingPosition(
   timed: IHumanKnotTimingTimed,
-  seconds: number,
-): number[] {
-  const s: number = alongHumanKnotTiming(timed, seconds)[0];
-  const j: number = humanLastAtOrBelow(
-    timed.stations,
-    s,
-    timed.segments.length - 1,
+): (t: number) => number[] {
+  const { stations } = timed;
+  const at = prepareHumanLastAtOrBelow(stations, timed.segments.length - 1);
+  const segments = timed.segments.map((segment) =>
+    prepareHumanQuinticSegmentPosition(segment),
   );
-  return humanQuinticSegmentPosition(
-    timed.segments[j]!,
-    s - timed.stations[j]!,
-  );
+  return (t: number): number[] => {
+    const s: number = alongHumanKnotTiming(timed, t)[0];
+    const j: number = at(s);
+    return segments[j]!(s - stations[j]!);
+  };
 }

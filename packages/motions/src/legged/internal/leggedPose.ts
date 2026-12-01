@@ -1,6 +1,7 @@
 import {
   AutoMovieEngineEntity,
   AutoMovieEngineGravity,
+  AutoMovieEngineKeyframeSearch,
   AutoMovieEngineMotionChain,
   AutoMovieEngineMotionGroundFit,
   AutoMovieEngineMotionSampling,
@@ -488,19 +489,17 @@ export namespace leggedPose {
       ),
     };
 
-    function during(
-      seconds: number,
-    ): IAutoMovieMotionLegged.IStride<Gait, Effector> {
-      const strides: readonly IAutoMovieMotionLegged.IStride<Gait, Effector>[] =
-        footfalls.strides;
-      let low: number = 0;
-      let high: number = strides.length - 1;
-      while (low < high) {
-        const middle: number = (low + high + 1) >> 1;
-        if (strides[middle]!.start <= seconds) low = middle;
-        else high = middle - 1;
-      }
-      return strides[low]!;
+    // The index of the stride in progress at a time: the last that has
+    // started, the first before any has.
+    function during(t: number): number {
+      return Math.max(
+        0,
+        AutoMovieEngineKeyframeSearch.firstAfter(
+          footfalls.strides.length,
+          (index: number): number => footfalls.strides[index]!.start,
+          t,
+        ) - 1,
+      );
     }
     // The share of a gait's motion the speed calls for: 1 at its slowest.
     function going(minimum: number, speed: number): number {
@@ -554,9 +553,10 @@ export namespace leggedPose {
     // neck's nod and the feet's goals, the height capped by the legs.
     function carried(seconds: number): ICarried<Link> {
       const state: IAutoMovieMotionTrajectory.IState = trajectory.at(seconds);
+      const index: number = during(seconds);
       const stride: IAutoMovieMotionLegged.IStride<Gait, Effector> =
-        during(seconds);
-      const gait: IGait = gaits[footfalls.strides.indexOf(stride)]!;
+        footfalls.strides[index]!;
+      const gait: IGait = gaits[index]!;
       const share: number = going(gait.minimum, state.speed);
       const phase: number = leggedTable.wrap(footfalls.cycle.turns(seconds));
       const sink: number =
@@ -827,31 +827,32 @@ export namespace leggedPose {
           );
           // Each key's rate side: a touchdown starts a stance, a lift-off ends
           // one, and the plan's ends and the swing keys take both chords.
-          const keys: IArticulationKey[] = [];
-          function mark(
-            seconds: number,
-            rate: leggedArticulation.IKey["rate"],
-          ): void {
-            const known: IArticulationKey | undefined = keys.find(
-              (key: IArticulationKey): boolean => key.seconds === seconds,
-            );
-            if (known === undefined) keys.push({ seconds, rate });
-            else known.rate = rate;
-          }
-          mark(from, "both");
-          mark(last, "both");
+          // The marks in the order they are made; a later mark at a second
+          // takes the rate of the earlier ones.
+          const marks: IArticulationKey[] = [
+            { seconds: from, rate: "both" },
+            { seconds: last, rate: "both" },
+          ];
           for (const swing of swings)
-            for (const key of swing) mark(key.seconds, "both");
+            for (const key of swing)
+              marks.push({ seconds: key.seconds, rate: "both" });
           stances.forEach((stance: IAutoMovieMotionStride.IStance): void => {
             if (Number.isFinite(stance.end))
-              mark(clamp(stance.end), "before");
+              marks.push({ seconds: clamp(stance.end), rate: "before" });
             if (Number.isFinite(stance.start))
-              mark(clamp(stance.start), "after");
+              marks.push({ seconds: clamp(stance.start), rate: "after" });
           });
-          keys.sort(
+          marks.sort(
             (a: IArticulationKey, b: IArticulationKey): number =>
               a.seconds - b.seconds,
           );
+          const keys: IArticulationKey[] = [];
+          for (const mark of marks) {
+            const known: IArticulationKey | undefined = keys[keys.length - 1];
+            if (known !== undefined && known.seconds === mark.seconds)
+              known.rate = mark.rate;
+            else keys.push({ seconds: mark.seconds, rate: mark.rate });
+          }
           // Each key's rotations, in the keys' order.
           const solved: (readonly IAutoMovieQuaternion[])[] = keys.map(
             ({ seconds }: IArticulationKey): readonly IAutoMovieQuaternion[] =>
@@ -860,7 +861,9 @@ export namespace leggedPose {
           // The fold shapes each swing key, so a stance's keys and rates never
           // see it.
           const fold: leggedSwingFold.IBound | null = limb.fold;
-          if (fold !== null)
+          if (fold !== null) {
+            const folded: ReturnType<typeof leggedSwingFold.prepareFolded> =
+              leggedSwingFold.prepareFolded(fold, limb.chain);
             swings.forEach(
               (swing: readonly ISwingKey[], index: number): void => {
                 if (swing.length === 0) return;
@@ -870,26 +873,27 @@ export namespace leggedPose {
                   gait.fold[limb.pair];
                 if (peak === 0) return;
                 for (const key of swing) {
-                  const at: number = keys.findIndex(
-                    ({ seconds }: IArticulationKey): boolean =>
-                      seconds === key.seconds,
-                  );
+                  const at: number =
+                    AutoMovieEngineKeyframeSearch.firstAtOrAfter(
+                      keys.length,
+                      (index: number): number => keys[index]!.seconds,
+                      key.seconds,
+                    );
                   if (keys[at]!.rate !== "both") continue;
                   const context: ICarried<Link> = carried(key.seconds);
                   const goal: IGoal = context.goals[k]!;
-                  solved[at] = leggedSwingFold.folded(
-                      fold,
-                      limb.chain,
-                      context.body.links[limb.parent]!,
-                      solved[at]!,
-                      goal.tip,
-                      goal.rotation,
-                      peak * key.share,
-                      side,
-                    );
+                  solved[at] = folded(
+                    context.body.links[limb.parent]!,
+                    solved[at]!,
+                    goal.tip,
+                    goal.rotation,
+                    peak * key.share,
+                    side,
+                  );
                 }
               },
             );
+          }
           return leggedArticulation.prepare(
             keys.map(
               (key: IArticulationKey, at: number): leggedArticulation.IKey => ({

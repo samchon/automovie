@@ -268,14 +268,14 @@ export namespace HumanSeatedReach {
     joint?: AutoMovieHumanoidBone,
   ): IAutoMovieMotionHumanSeatedReach.INeedResult {
     const joints: IAutoMovieMotionHumanSeatedReach.IJoint[] = rooms(role);
-    const read: (share: number) => IAutoMovieVector3 = shoulderAt(
+    const read: (ratio: number) => IAutoMovieVector3 = shoulderAt(
       role,
       joints,
       shoulder,
       joint,
     );
-    function distance(share: number): number {
-      return AutoMovieEngineVector3.distance(read(share), point);
+    function distance(ratio: number): number {
+      return AutoMovieEngineVector3.distance(read(ratio), point);
     }
     if (joints.length === 0 || distance(0) <= limit)
       return { share: 0, joints };
@@ -289,7 +289,7 @@ export namespace HumanSeatedReach {
     }
     return {
       share: AutoMovieEngineMath.bracketedBisection(
-        (share: number): boolean => distance(share) > limit,
+        (ratio: number): boolean => distance(ratio) > limit,
         0,
         high,
         width,
@@ -302,7 +302,7 @@ export namespace HumanSeatedReach {
    * Fixed role/chain geometry for one synchronous search; every share still
    * performs its actual ordered turns.
    */
-  function prepareLean(
+  export function prepareLean(
     role: Pick<IAutoMovieMotionMeetingRole, PrepareLeanRole>,
     joints: readonly IAutoMovieMotionHumanSeatedReach.IJoint[],
     point: IAutoMovieVector3,
@@ -416,11 +416,6 @@ type IGoal = { shoulder: IAutoMovieVector3 };
 type PrepareLeanRole = "bones" | "posture";
 
 /*
- * The alternatives of `LeanRole`'s site.
- */
-type LeanRole = "bones" | "posture";
-
-/*
  * The alternatives of `RoomsRole`'s site.
  */
 type RoomsRole = "body" | "posture" | "bones" | "seated";
@@ -430,7 +425,7 @@ type RoomsRole = "body" | "posture" | "bones" | "seated";
  * misses.
  */
 function nearest(
-  distance: (share: number) => number,
+  distance: (ratio: number) => number,
   width: number,
   limit: number,
 ): number {

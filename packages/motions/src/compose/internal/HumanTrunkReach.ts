@@ -16,16 +16,21 @@ import type { IHumanTrunkReachGap } from "./IHumanTrunkReachGap";
  * shoulder, its least root. None where the target is already within reach,
  * or where its horizontal offset alone is beyond reach, which no lowering
  * closes.
- * Parameter gap: The shoulder, the target and the reach.
- * Returns: Metres, or null.
+ * Parameter reach: The shoulder-to-target distance the arm may use, metres.
+ * Returns: The reader, at the shoulder and the target, of metres or null.
  */
-export function humanTrunkReachLower(gap: IHumanTrunkReachGap): number | null {
-  const v: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-    gap.target,
-    gap.shoulder,
-  );
-  const across: number = v.x * v.x + v.z * v.z;
-  if (across >= gap.reach * gap.reach) return null;
-  const drop: number = -v.y - Math.sqrt(gap.reach * gap.reach - across);
-  return drop > 0 ? drop : null;
+export function prepareHumanTrunkReachLower(
+  reach: number,
+): (gap: IHumanTrunkReachGap) => number | null {
+  const squared: number = reach * reach;
+  return (gap: IHumanTrunkReachGap): number | null => {
+    const v: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      gap.target,
+      gap.shoulder,
+    );
+    const across: number = v.x * v.x + v.z * v.z;
+    if (across >= squared) return null;
+    const drop: number = -v.y - Math.sqrt(squared - across);
+    return drop > 0 ? drop : null;
+  };
 }

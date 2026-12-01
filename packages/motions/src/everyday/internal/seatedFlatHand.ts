@@ -26,21 +26,21 @@ export function prepareSeatedFlatHand(
   posture: IAutoMovieMotionHumanPosture,
   ratio: number,
 ) => IAutoMovieMotionHumanPosture {
-  // The primitive reads its weight at the moment it is written at: the ratio.
-  const flat: IAutoMovieMotionHumanPrimitive = humanHandShape({
-    side,
-    shape: "flat",
-    from: 0,
-    to: 1,
-    weight: (ratio: number): number => ratio,
-  });
   const turn: number = body.flatThumb[side];
   const thumb: AutoMovieHumanoidBone = `${side}ThumbMetacarpal`;
   return (
     posture: IAutoMovieMotionHumanPosture,
     ratio: number,
   ): IAutoMovieMotionHumanPosture => {
-    const shown: IAutoMovieMotionHumanPosture = flat.write(posture, ratio);
+    // The primitive's own clock is read at 0; the ratio is its weight.
+    const flat: IAutoMovieMotionHumanPrimitive = humanHandShape({
+      side,
+      shape: "flat",
+      from: 0,
+      to: 1,
+      weight: (): number => ratio,
+    });
+    const shown: IAutoMovieMotionHumanPosture = flat.write(posture, 0);
     if (turn === 0) return shown;
     const angle: readonly [number, number, number] = shown.joints[thumb]!;
     return {

@@ -11,82 +11,78 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanTouchEffectorGoal } from "./humanTouchEffectorGoal";
-import { humanTouchEffectorPad } from "./humanTouchEffectorPad";
-import { humanTouchFormTangent } from "./humanTouchFormTangent";
-import { humanTouchLaidLie } from "./humanTouchLaidLie";
+import { prepareHumanTouchEffectorGoal } from "./humanTouchEffectorGoal";
+import { prepareHumanTouchEffectorPad } from "./humanTouchEffectorPad";
+import { prepareHumanTouchFormTangent } from "./humanTouchFormTangent";
+import { prepareHumanTouchLaidLie } from "./humanTouchLaidLie";
 
 /*
  * The arm goal that lays an effector on a region at rest, before any lift or
  * travel: the goal `laid` solves and the wrist a lean is measured to.
  * Parameter body: The body.
- * Parameter posture: The posture the region and the heading are read on.
  * Parameter side: The hand.
  * Parameter effector: The effector.
- * Parameter place: The region.
  * Parameter tangent: Which tangent.
- * Parameter hint: The elbow's hint, world.
  * Parameter along: What the effector's along axis lies on; the tangent when
  * absent.
- * Parameter facing: What the effector faces, when the lay needs it.
  * Parameter elbow: Where the elbow lies, which `arm` lays the effector from;
  * natural when absent.
- * Parameter from: With `reach`, the elbow's place, world.
- * Parameter lean: With `upright`, how far the vessel leans toward the region,
- * degrees (`lie`); upright when absent.
- * Returns: The goal.
+ * Returns: The reader of the goal from the posture the region and the heading
+ * are read on, the region, the elbow's hint, world, what the effector faces,
+ * when the lay needs it, with `reach`, the elbow's place, world, and, with
+ * `upright`, how far the vessel leans toward the region, degrees (`lie`;
+ * upright when absent).
  */
-export function humanTouchLaidRest(
+export function prepareHumanTouchLaidRest(
   body: IAutoMovieMotionHumanBody,
-  posture: Pick<IAutoMovieMotionHumanPosture, "root" | "yaw">,
   side: AutoMovieHumanSide,
   effector: IAutoMovieMotionHumanTouchEffector.IEffector,
-  place: Pick<IAutoMovieMotionHumanTarget.IPlace, "point" | "normal">,
   tangent: IAutoMovieMotionHumanTouchForm.Tangent,
-  hint: IAutoMovieVector3,
   along: IAutoMovieMotionHumanTouch.ITouch["lay"] = "tangent",
-  facing?: IAutoMovieVector3,
   elbow?: IAutoMovieMotionHumanTouch.ITouch["elbow"],
+): (
+  posture: Pick<IAutoMovieMotionHumanPosture, "root" | "yaw">,
+  place: Pick<IAutoMovieMotionHumanTarget.IPlace, "point" | "normal">,
+  hint: IAutoMovieVector3,
+  facing?: IAutoMovieVector3,
   from?: IAutoMovieVector3,
   lean?: number,
-): IAutoMovieHumanLimbGoal {
-  const normal: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-    place.normal,
-  );
-  const travel: IAutoMovieVector3 = humanTouchFormTangent(
-    normal,
-    posture.yaw,
-    tangent,
-    side,
-  );
-  const at: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-    place.point,
-    AutoMovieEngineVector3.scale(
+) => IAutoMovieHumanLimbGoal {
+  const travelOf: ReturnType<typeof prepareHumanTouchFormTangent> =
+    prepareHumanTouchFormTangent(tangent, side);
+  const pad: number = prepareHumanTouchEffectorPad(body, side)(effector);
+  const lie: ReturnType<typeof prepareHumanTouchLaidLie> =
+    prepareHumanTouchLaidLie(body, side, along, elbow);
+  const goal: ReturnType<typeof prepareHumanTouchEffectorGoal> =
+    prepareHumanTouchEffectorGoal(body, side, effector, along === "reach");
+  return (
+    posture: Pick<IAutoMovieMotionHumanPosture, "root" | "yaw">,
+    place: Pick<IAutoMovieMotionHumanTarget.IPlace, "point" | "normal">,
+    hint: IAutoMovieVector3,
+    facing?: IAutoMovieVector3,
+    from?: IAutoMovieVector3,
+    lean?: number,
+  ): IAutoMovieHumanLimbGoal => {
+    const normal: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
+      place.normal,
+    );
+    const [faced, lying]: [IAutoMovieVector3, IAutoMovieVector3] = lie(
+      posture,
+      place.point,
       normal,
-      humanTouchEffectorPad(body, side, effector),
-    ),
-  );
-  const [faced, lying]: [IAutoMovieVector3, IAutoMovieVector3] = humanTouchLaidLie(
-    body,
-    posture,
-    side,
-    along,
-    place.point,
-    normal,
-    travel,
-    facing,
-    elbow,
-    from,
-    lean,
-  );
-  return humanTouchEffectorGoal(
-    body,
-    side,
-    effector,
-    at,
-    faced,
-    lying,
-    hint,
-    along === "reach",
-  );
+      travelOf(normal, posture.yaw),
+      facing,
+      from,
+      lean,
+    );
+    return goal(
+      AutoMovieEngineVector3.add(
+        place.point,
+        AutoMovieEngineVector3.scale(normal, pad),
+      ),
+      faced,
+      lying,
+      hint,
+    );
+  };
 }

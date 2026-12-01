@@ -9,29 +9,28 @@ import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion"
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 
 /*
- * Place a convex collider once for its support readings. Godot's MinkowskiDiff
- * fixes both transforms before reading GJK/EPA support. Jolt's
+ * Prepare the placing of a convex collider for its support readings. Godot's
+ * MinkowskiDiff fixes both transforms before reading GJK/EPA support. Jolt's
  * GetSupportFunction likewise binds one collider.
  */
-export function placeShapeSupport(
-  pose: IAutoMovieRigidTransform,
+export function preparePlaceShapeSupport(
   shape: IAutoMoviePhysicalShape,
-): IPlacedShapeSupport {
-  const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
-    pose.rotation,
-    shape.transform.rotation,
-  );
-  const centre: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-    pose.position,
-    AutoMovieEngineQuaternion.rotateVector(
+): (pose: IAutoMovieRigidTransform) => IPlacedShapeSupport {
+  const own: IAutoMovieRigidTransform = shape.transform;
+  return (pose) => {
+    const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
       pose.rotation,
-      shape.transform.position,
-    ),
-  );
-  return {
-    rotation,
-    centre,
-    inverse: AutoMovieEngineQuaternion.inverse(rotation),
+      own.rotation,
+    );
+    const centre: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+      pose.position,
+      AutoMovieEngineQuaternion.rotateVector(pose.rotation, own.position),
+    );
+    return {
+      rotation,
+      centre,
+      inverse: AutoMovieEngineQuaternion.inverse(rotation),
+    };
   };
 }
 

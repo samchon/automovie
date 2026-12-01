@@ -23,6 +23,7 @@ import type {
 import { putDownTarget } from "../../compose/internal/putDownTarget";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { putDown } from "./putDown";
+import { putDownPlan } from "./putDownPlan";
 import type { putDownTravel } from "./putDownTravel";
 
 /*
@@ -198,8 +199,8 @@ function plan(
       : undefined;
   const plan: IAutoMovieMotionHumanActionPlan =
     rested === undefined
-      ? putDown.plan(context, offset, route)
-      : putDown.plan(
+      ? putDownPlan(context, offset, route)
+      : putDownPlan(
           context,
           AutoMovieEngineVector3.subtract(offset, rested),
           route === undefined
@@ -231,6 +232,7 @@ function plan(
   const placed: number = share("placed");
   const length: number = AutoMovieEngineVector3.length(offset);
   const duration: number = plan.duration;
+  const span: number = placed - entry;
   return {
     ...plan,
     mounts: [
@@ -244,14 +246,11 @@ function plan(
         articulation: onto.guide.slider,
         from: entry,
         to: placed,
-        travel: (seconds: number): number =>
+        travel: (t: number): number =>
           length *
           (1 -
             AutoMovieEngineMotionSampling.minimumJerk(
-              Math.min(
-                1,
-                Math.max(0, (seconds / duration - entry) / (placed - entry)),
-              ),
+              Math.min(1, Math.max(0, (t / duration - entry) / span)),
             ).s),
       },
     ],

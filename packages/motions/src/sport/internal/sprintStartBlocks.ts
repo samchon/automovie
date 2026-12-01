@@ -204,7 +204,11 @@ export namespace sprintStartBlocks {
       side,
       { type: "socket", socket: "ball" },
       humanFramePoint(frame, {
-        x: body.rest[AutoMovieEngineBoneIndex[`${side}UpperLeg`]]!.x,
+        x: body.rest[
+          side === "left"
+            ? AutoMovieEngineBoneIndex.leftUpperLeg
+            : AutoMovieEngineBoneIndex.rightUpperLeg
+        ]!.x,
         y: 0,
         z: body.measure.footLength - behind,
       }),

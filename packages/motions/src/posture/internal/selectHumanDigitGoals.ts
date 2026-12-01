@@ -24,29 +24,34 @@ export function prepareSelectHumanDigitGoals(
   const choices: IChoice[] | undefined = prepareChoices(body, requested);
   if (choices === undefined) return (digits: Digits): Digits => digits;
   return (digits: Digits): Digits => {
-    const selected: Digits = {};
-    let omitted: boolean = false;
-    for (const { digit, pad, tip, moves } of choices) {
-      const goal: IAutoMovieHumanDigitGoal | undefined = digits[digit];
-      if (goal === undefined) continue;
-      if (
-        goal.on !== undefined ||
-        goal.contact !== undefined ||
-        (goal.normal !== undefined &&
-          Math.hypot(goal.normal.x, goal.normal.y, goal.normal.z) === 0) ||
-        !(goal.surface === "tip" ? tip : pad)
-      )
-        return digits;
-      if (moves) selected[digit] = goal;
-      else omitted = true;
+    try {
+      const selected: Digits = {};
+      let omitted: boolean = false;
+      for (const { digit, pad, tip, moves } of choices) {
+        const goal: IAutoMovieHumanDigitGoal | undefined = digits[digit];
+        if (goal === undefined) continue;
+        if (
+          goal.on !== undefined ||
+          goal.contact !== undefined ||
+          (goal.normal !== undefined &&
+            Math.hypot(goal.normal.x, goal.normal.y, goal.normal.z) === 0) ||
+          !(goal.surface === "tip" ? tip : pad)
+        )
+          return digits;
+        if (moves) selected[digit] = goal;
+        else omitted = true;
+      }
+      return omitted ? selected : digits;
+    } catch {
+      return digits;
     }
-    return omitted ? selected : digits;
   };
 }
 
 /*
  * Each digit's supported surfaces and whether a requested bone stands on it;
- * undefined when the body's digits cannot be read.
+ * undefined when the requested bones cannot be read. A digit that cannot be
+ * read supports no surface.
  */
 function prepareChoices(
   body: IAutoMovieMotionHumanBody,
@@ -60,6 +65,13 @@ function prepareChoices(
       (bone): AutoMovieHumanoidBone[] => lineage(body, bone),
     );
     return HUMAN_POSTURE_DIGITS.map((digit): IChoice => {
+      try {
+        return choose(digit);
+      } catch {
+        return { digit, pad: false, tip: false, moves: false };
+      }
+    });
+    function choose(digit: keyof Digits): IChoice {
       const side: AutoMovieHumanSide = digit.startsWith("left")
         ? "left"
         : "right";
@@ -87,7 +99,7 @@ function prepareChoices(
         tip: supported("Tip"),
         moves: chain.some((bone): boolean => ancestors.includes(bone)),
       };
-    });
+    }
   } catch {
     return undefined;
   }

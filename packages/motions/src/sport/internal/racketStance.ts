@@ -39,10 +39,10 @@ export function racketStance(
   const follow: AutoMovieHumanSide = lead === "left" ? "right" : "left";
   const ready: number = clock.at("ready");
   const relax: number = clock.at("relax");
-  const flight: racketStanceTransfer.Window = [
-    clock.at("strokeStart"),
-    clock.at("stroke"),
-  ];
+  const flight: racketStanceTransfer.Window = {
+    start: clock.at("strokeStart"),
+    end: clock.at("stroke"),
+  };
   const width: number = AutoMovieEngineVector3.dot(
     AutoMovieEngineVector3.subtract(
       entry.feet.left.ankle,
@@ -57,7 +57,7 @@ export function racketStance(
   const spread: number = split ? body.measure.shoulderHalfWidth / 2 : 0;
   const clearance: number = CLEARANCE * body.measure.stature;
   const height: number = 0.03 * body.measure.stature * extent;
-  const load: (seconds: number) => number = prepareMotionClockEnvelope(
+  const load: (t: number) => number = prepareMotionClockEnvelope(
     clock,
     ["start", "ready"],
     ["relax", "end"],
@@ -73,29 +73,28 @@ export function racketStance(
       ) + (foot === "left" ? distance : -distance)
     );
   }
-  const approach: racketStanceTransfer.ITransfer = racketStanceTransfer(
+  const approach: racketStanceTransfer.ITransfer = prepareRacketStanceTransfer(
     0,
     ready,
     offset(follow, 0),
     offset(lead, widening),
   );
-  const recovery: racketStanceTransfer.ITransfer = racketStanceTransfer(
+  const recovery: racketStanceTransfer.ITransfer = prepareRacketStanceTransfer(
     relax,
     clock.duration,
     offset(lead, widening + spread),
     offset(follow, 0),
   );
-  function airborne(seconds: number): boolean {
-    return split && racketStanceTransfer.inside(flight, seconds);
+  const flying: (t: number) => racketStanceTransfer.Window | undefined =
+    AutoMovieEngineKeyframeSearch.prepareFirstContaining([flight]);
+  const progress: (t: number) => number =
+    racketStanceTransfer.prepareRatio(flight);
+  function lift(t: number): number {
+    if (!split || flying(t) === undefined) return 0;
+    const ratio: number = progress(t);
+    return 4 * height * ratio * (1 - ratio);
   }
-  function progress(seconds: number): number {
-    return racketStanceTransfer.share(flight, seconds);
-  }
-  function lift(seconds: number): number {
-    if (!airborne(seconds)) return 0;
-    const t: number = progress(seconds);
-    return 4 * height * t * (1 - t);
-  }
+  const sink: number = 0.04 * body.measure.stature;
   const primitives: IAutoMovieMotionHumanPrimitive[] = [
     {
       channels: ["root", "trunk"],
@@ -221,6 +220,4 @@ const CLEARANCE: number = 0.025;
  * The record of `IRacketStanceResult`'s site.
  */
 type IRacketStanceResult = {
-  primitives: IAutoMovieMotionHumanPrimitive[];
-  contacts: IAutoMovieMotionHumanContactWindow[];
-};
+  primitives: I

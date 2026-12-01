@@ -20,9 +20,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { motionIntervalProgress } from "../../compose/internal/motionIntervalProgress";
+import { prepareMotionIntervalProgress } from "../../compose/internal/motionIntervalProgress";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { lowerHumanPosture } from "../../posture/internal/lowerHumanPosture";
+import { prepareLowerHumanPosture } from "../../posture/internal/prepareLowerHumanPosture";
 import { HumanSupportCarry } from "./HumanSupportCarry";
 import { HumanSupportFrame } from "./HumanSupportFrame";
 import { checkSupportTransferDock } from "./checkSupportTransferDock";
@@ -66,7 +66,7 @@ export function supportTransfer(
   const { body, entry, params, start } = context;
   supportTransfer.admit(params);
   const { feet } = entry;
-  const duration: number = params.seconds;
+  const end: number = params.seconds;
   const yaw: number = entry.posture.yaw;
   const forward: IAutoMovieVector3 = humanFrameForward(yaw);
   const lift: number = 0.065;
@@ -78,7 +78,7 @@ export function supportTransfer(
   const trailOff: number = 0.55;
   const trailOn: number = 0.82;
 
-  const dockEnd: number = trailOn * duration;
+  const dockEnd: number = trailOn * end;
   const from: Surface = surface(
     context.prop(params.from.prop),
     params.from,
@@ -127,10 +127,6 @@ export function supportTransfer(
   const anchors: Partial<
     Record<AutoMovieHumanSide, IAutoMovieMotionHumanFoot.ISocket>
   > = {};
-  function entryToes(side: AutoMovieHumanSide): number {
-    return entry.posture.joints[`${side}Toes`]?.[0] ?? 0;
-  }
-
   for (const side of sides) {
     const support: IAutoMovieMotionHumanContactWindow.ISupport =
       HumanSupportFrame.contact(context, `${side}Foot`);
@@ -219,15 +215,55 @@ export function supportTransfer(
     ),
     0.5,
   );
-  function motion(share: number): IAutoMovieMotionHumanPosture {
+  const opening: (t: number) => number = prepareMotionIntervalProgress(
+    0,
+    leadOff,
+  );
+  const crossing: (t: number) => number = prepareMotionIntervalProgress(
+    leadOff,
+    trailOff,
+  );
+  const closing: (t: number) => number = prepareMotionIntervalProgress(
+    trailOff,
+    trailOn,
+  );
+  const sourceCarry: (t: number) => IAutoMovieMotionHumanSupportCarry.ICarry =
+    HumanSupportCarry.prepareOf(from.frame, start);
+  const deckCarry: (t: number) => IAutoMovieMotionHumanSupportCarry.ICarry =
+    HumanSupportCarry.prepareOf(to.frame, start);
+  const dockedCarry: (t: number) => IAutoMovieMotionHumanSupportCarry.ICarry =
+    HumanSupportCarry.prepareOf(to.frame, start + dockEnd);
+  const lowerPosture: (
+    posture: IAutoMovieMotionHumanPosture,
+  ) => IAutoMovieMotionHumanPosture = prepareLowerHumanPosture(body)();
+  // Each foot's windows and what its swing reads of the entry and the landing.
+  const legs: ILeg[] = sides.map((side: AutoMovieHumanSide): ILeg => {
+    const off: number = side === lead ? leadOff : trailOff;
+    const on: number = side === lead ? leadOn : trailOn;
+    const lower: IAutoMovieVector3 =
+      body.rest[
+        side === "left"
+          ? AutoMovieEngineBoneIndex.leftLowerLeg
+          : AutoMovieEngineBoneIndex.rightLowerLeg
+      ]!;
+    return {
+      side,
+      limb: side === "left" ? "leftLeg" : "rightLeg",
+      toes: `${side}Toes`,
+      off,
+      on,
+      progress: prepareMotionIntervalProgress(off, on),
+      target: targets[side]!,
+      anchor: anchors[side]!.socket,
+      entryToes: entry.posture.joints[`${side}Toes`]?.[0] ?? 0,
+      knee: { ...lower, z: lower.z + 1 },
+    };
+  });
+  function motion(ratio: number): IAutoMovieMotionHumanPosture {
     // Move from the old stance into split support, then finish over the deck.
-    const moved: number =
-      0.5 * progress(share, leadOff, trailOff) +
-      0.5 * progress(share, trailOff, trailOn);
+    const moved: number = 0.5 * crossing(ratio) + 0.5 * closing(ratio);
     const lateral: number =
-      progress(share, 0, leadOff) -
-      2 * progress(share, leadOff, trailOff) +
-      progress(share, trailOff, trailOn);
+      opening(ratio) - 2 * crossing(ratio) + closing(ratio);
     const stagedRoot: IAutoMovieVector3 = AutoMovieEngineVector3.add(
       AutoMovieEngineVector3.add(
         entry.posture.root,
@@ -235,23 +271,16 @@ export function supportTransfer(
       ),
       AutoMovieEngineVector3.scale(stanceShift, lateral),
     );
-    const time: number = start + share * duration;
-    const sourceCarry: IAutoMovieMotionHumanSupportCarry.ICarry =
-      HumanSupportCarry.of(from.frame, start, time);
-    const deckCarry: IAutoMovieMotionHumanSupportCarry.ICarry =
-      HumanSupportCarry.of(to.frame, start, time);
+    const film: number = start + ratio * end;
+    const source: IAutoMovieMotionHumanSupportCarry.ICarry = sourceCarry(film);
+    const deck: IAutoMovieMotionHumanSupportCarry.ICarry = deckCarry(film);
     const staged: IAutoMovieMotionHumanPosture = {
       ...entry.posture,
       root: stagedRoot,
     };
     const base: IAutoMovieMotionHumanPosture = coMoving
       ? HumanSupportCarry.posture(
-          HumanSupportCarry.blend(
-            sourceCarry,
-            deckCarry,
-            stagedRoot,
-            progress(share, trailOff, trailOn),
-          ),
+          HumanSupportCarry.blend(source, deck, stagedRoot, closing(ratio)),
           staged,
         )
       : staged;
@@ -262,34 +291,25 @@ export function supportTransfer(
     const joints: IAutoMovieMotionHumanPosture["joints"] = {
       ...entry.posture.joints,
     };
-    for (const side of sides) {
-      const off: number = side === lead ? leadOff : trailOff;
-      const on: number = side === lead ? leadOn : trailOn;
-      const s: number = progress(share, off, on);
-      const target: IAutoMovieMotionHumanFoot.IPlacement = targets[side]!;
+    for (const leg of legs) {
+      const s: number = leg.progress(ratio);
       const ankle: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(
-        sourceCarry.point(feet[side].ankle),
-        deckCarry.point(target.ankle),
+        source.point(feet[leg.side].ankle),
+        deck.point(leg.target.ankle),
         s,
       );
       ankle.y += lift * 4 * s * (1 - s);
-      const toes: number = entryToes(side) * (1 - s);
-      const planted: boolean = share <= off || share >= on;
+      const toes: number = leg.entryToes * (1 - s);
+      const planted: boolean = ratio <= leg.off || ratio >= leg.on;
       const goal: IAutoMovieHumanLimbGoal = {
         point: ankle,
-        bend: humanFramePoint(
-          { origin: root, yaw: base.yaw },
-          {
-            ...body.rest[AutoMovieEngineBoneIndex[`${side}LowerLeg`]]!,
-            z: body.rest[AutoMovieEngineBoneIndex[`${side}LowerLeg`]]!.z + 1,
-          },
-        ),
+        bend: humanFramePoint({ origin: root, yaw: base.yaw }, leg.knee),
         rotation: AutoMovieEngineQuaternion.slerp(
           AutoMovieEngineQuaternion.multiply(
-            sourceCarry.turn,
-            feet[side].rotation,
+            source.turn,
+            feet[leg.side].rotation,
           ),
-          AutoMovieEngineQuaternion.multiply(deckCarry.turn, target.rotation),
+          AutoMovieEngineQuaternion.multiply(deck.turn, leg.target.rotation),
           s,
         ),
         ...(planted
@@ -297,19 +317,19 @@ export function supportTransfer(
               planted,
               contact: humanFootOffset(
                 body,
-                side,
-                share <= off ? anchors[side]!.socket : "sole",
+                leg.side,
+                ratio <= leg.off ? leg.anchor : "sole",
                 toes,
               ),
             }
           : {}),
       };
-      limbs[side === "left" ? "leftLeg" : "rightLeg"] = goal;
-      joints[`${side}Toes`] = [toes, 0, 0];
+      limbs[leg.limb] = goal;
+      joints[leg.toes] = [toes, 0, 0];
     }
     // Keep both ankles in the reach envelope throughout the swing. A change
     // in bearing status must not change the pelvis height at that instant.
-    const lowered: IAutoMovieMotionHumanPosture = lowerHumanPosture(body, {
+    const lowered: IAutoMovieMotionHumanPosture = lowerPosture({
       ...base,
       root,
       joints,
@@ -327,7 +347,7 @@ export function supportTransfer(
     ],
   );
   return {
-    duration,
+    duration: end,
     base: { kind: "standing" },
     events: [
       { name: "leadToeOff", share: leadOff },
@@ -336,16 +356,13 @@ export function supportTransfer(
       { name: "trailContact", share: trailOn },
     ],
     contacts,
-    posture: (seconds: number): IAutoMovieMotionHumanPosture => {
-      const time: number = Math.max(0, Math.min(duration, seconds));
+    posture: (t: number): IAutoMovieMotionHumanPosture => {
+      const held: number = Math.max(0, Math.min(end, t));
       const posture: IAutoMovieMotionHumanPosture = motion(
-        Math.min(trailOn, time / duration),
+        Math.min(trailOn, held / end),
       );
-      if (time <= dockEnd) return posture;
-      return HumanSupportCarry.posture(
-        HumanSupportCarry.of(to.frame, start + dockEnd, start + time),
-        posture,
-      );
+      if (held <= dockEnd) return posture;
+      return HumanSupportCarry.posture(dockedCarry(start + held), posture);
     },
   };
 }
@@ -503,32 +520,63 @@ function surface(
 /*
  * Place a surface-local metre point in the dock's world frame.
  */
-function point(s: Surface, local: IAutoMovieVector3): IAutoMovieVector3 {
-  return AutoMovieEngineVector3.add(
-    s.origin,
-    AutoMovieEngineQuaternion.rotateVector(s.rotation, local),
-  );
+function preparePoint(
+  s: Surface,
+): (local: IAutoMovieVector3) => IAutoMovieVector3 {
+  return (local: IAutoMovieVector3): IAutoMovieVector3 =>
+    AutoMovieEngineVector3.add(
+      s.origin,
+      AutoMovieEngineQuaternion.rotateVector(s.rotation, local),
+    );
 }
 
 /*
  * Project the rectangle's four corners onto the direction of crossing.
  */
 function projection(s: Surface, direction: IAutoMovieVector3): number[] {
+  const place: (local: IAutoMovieVector3) => IAutoMovieVector3 =
+    preparePoint(s);
   return [-s.x, s.x].flatMap((x: number): number[] =>
     [-s.z, s.z].map((z: number): number =>
-      AutoMovieEngineVector3.dot(point(s, { x, y: 0, z }), direction),
+      AutoMovieEngineVector3.dot(place({ x, y: 0, z }), direction),
     ),
   );
 }
 /*
  * Check a sole point's horizontal membership in the rectangle.
  */
-function contains(s: Surface, position: IAutoMovieVector3): boolean {
-  const local: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-    AutoMovieEngineQuaternion.inverse(s.rotation),
-    AutoMovieEngineVector3.subtract(position, s.origin),
+function prepareContains(
+  s: Surface,
+): (position: IAutoMovieVector3) => boolean {
+  const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+    s.rotation,
   );
-  return Math.abs(local.x) <= s.x + 1e-6 && Math.abs(local.z) <= s.z + 1e-6;
+  return (position: IAutoMovieVector3): boolean => {
+    const local: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      inverse,
+      AutoMovieEngineVector3.subtract(position, s.origin),
+    );
+    return Math.abs(local.x) <= s.x + 1e-6 && Math.abs(local.z) <= s.z + 1e-6;
+  };
+}
+
+/*
+ * One foot of the transfer: its limb and toe joint, the windows its swing takes
+ * between the stances, the reader of its progress, the placement it lands at,
+ * the sole socket it starts on, its entry toe flexion and the lower leg's rest
+ * point one metre ahead.
+ */
+interface ILeg {
+  side: AutoMovieHumanSide;
+  limb: "leftLeg" | "rightLeg";
+  toes: `${AutoMovieHumanSide}Toes`;
+  off: number;
+  on: number;
+  progress: (t: number) => number;
+  target: IAutoMovieMotionHumanFoot.IPlacement;
+  anchor: IAutoMovieMotionHumanFoot.ISocket["socket"];
+  entryToes: number;
+  knee: IAutoMovieVector3;
 }
 
 /*
@@ -547,13 +595,6 @@ function plant(
     to,
     support: { kind: "prop", subject },
   };
-}
-
-/*
- * Progress within an individual swing or load transfer.
- */
-function progress(share: number, from: number, to: number): number {
-  return motionIntervalProgress(from, to, share);
 }
 
 /*

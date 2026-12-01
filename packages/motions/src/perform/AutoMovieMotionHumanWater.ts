@@ -26,19 +26,19 @@ export namespace AutoMovieMotionHumanWater {
    * segments.
    *
    * @param body The body.
-   * @param bones The posed bones, world metres.
-   * @param velocity The body's velocity relative to the water, world m/s.
    * @param water The water's surface height and density.
-   * @returns The buoyancy and drag, newtons, and the submerged and whole
-   *   volumes, cubic metres.
+   * @returns The reader on the posed bones, world metres, and the body's
+   *   velocity relative to the water, world m/s: the buoyancy and drag,
+   *   newtons, and the submerged and whole volumes, cubic metres.
    */
-  export function forces(
+  export function prepareForces(
     body: IAutoMovieMotionHumanBody,
+    water: IAutoMovieMotionHumanWater,
+  ): (
     bones: IAutoMovieResolvedBones,
     velocity: IAutoMovieVector3,
-    water: IAutoMovieMotionHumanWater,
-  ): IAutoMovieMotionHumanWater.ISum {
-    return HumanWater.sum(body, bones, velocity, water);
+  ) => IAutoMovieMotionHumanWater.ISum {
+    return HumanWater.prepareSum(body, water);
   }
 
   /**
@@ -46,17 +46,16 @@ export namespace AutoMovieMotionHumanWater {
    * equals its weight, the height at which it floats in that shape.
    *
    * @param body The body; its mass is `profile.mass`.
-   * @param bones The posed bones, world metres.
    * @param water The water.
-   * @returns Metres to add to the root's height (negative lowers it), or
-   *   `null` for a body that sinks even wholly submerged.
+   * @returns The reader on the posed bones, world metres: metres to add to the
+   *   root's height (negative lowers it), or `null` for a body that sinks even
+   *   wholly submerged.
    */
-  export function float(
+  export function prepareFloat(
     body: IAutoMovieMotionHumanBody,
-    bones: IAutoMovieResolvedBones,
     water: IAutoMovieMotionHumanWater,
-  ): number | null {
-    return HumanWater.float(body, bones, water);
+  ): (bones: IAutoMovieResolvedBones) => number | null {
+    return HumanWater.prepareFloat(body, water);
   }
 
   /**

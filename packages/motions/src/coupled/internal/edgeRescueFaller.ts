@@ -158,9 +158,10 @@ export function edgeRescueFaller(
         };
   const kneeled: IAutoMovieMotionHumanPosture = { ...kneelPose, root: kneelRoot };
   const posture: IAutoMovieMotionHumanActionPlan["posture"] = (
-    asked: number,
+    t: number,
   ): IAutoMovieMotionHumanPosture => {
-    const t: number = Math.max(0, Math.min(duration, asked));
+    // Read clamped to the scene.
+    t = Math.max(0, Math.min(duration, t));
     if (t <= scene.release)
       return t >= SETTLE
         ? at(hung)
@@ -226,10 +227,10 @@ export function edgeRescueFaller(
     return { ...shaped, root };
   };
 
-  function prepareShare(total: number): (t: number) => number {
+  function prepareRatio(total: number): (t: number) => number {
     return (t: number): number => Math.min(1, t / total);
   }
-  const share: ReturnType<typeof prepareShare> = prepareShare(duration);
+  const ratio: ReturnType<typeof prepareRatio> = prepareRatio(duration);
   const lip: IAutoMovieMotionHumanContactWindow["support"] = {
     kind: "prop",
     subject: p.ledge,
@@ -239,15 +240,15 @@ export function edgeRescueFaller(
       part: "leftHand",
       kind: "grip",
       support: lip,
-      from: share(SETTLE),
-      to: share(scene.release),
+      from: ratio(SETTLE),
+      to: ratio(scene.release),
     },
     {
       part: "rightHand",
       kind: "grip",
       support: lip,
-      from: share(SETTLE),
-      to: share(scene.release),
+      from: ratio(SETTLE),
+      to: ratio(scene.release),
     },
   ];
   if (scene.holds)
@@ -256,21 +257,21 @@ export function edgeRescueFaller(
         part: "rightHand",
         kind: "grip",
         support: { kind: "person", subject: p.partner, bone: "rightHand" },
-        from: share(scene.caught),
-        to: share(scene.kneel),
+        from: ratio(scene.caught),
+        to: ratio(scene.kneel),
       },
       {
         part: "leftLowerLeg",
         kind: "bear",
         support: lip,
-        from: share(scene.end - 0.2),
+        from: ratio(scene.end - 0.2),
         to: 1,
       },
       {
         part: "rightLowerLeg",
         kind: "bear",
         support: lip,
-        from: share(scene.end - 0.2),
+        from: ratio(scene.end - 0.2),
         to: 1,
       },
     );
@@ -279,20 +280,20 @@ export function edgeRescueFaller(
       part: "back",
       kind: "lie",
       support: { kind: "ground" },
-      from: share(scene.release + missFall + COLLAPSE * 0.8),
+      from: ratio(scene.release + missFall + COLLAPSE * 0.8),
       to: 1,
     });
   return {
     duration,
     events: [
-      { name: "release", share: share(scene.release) },
+      { name: "release", share: ratio(scene.release) },
       ...(scene.holds
         ? [
-            { name: "catch", share: share(scene.caught) },
-            { name: "haul", share: share(scene.haul) },
-            { name: "over", share: share(scene.kneel) },
+            { name: "catch", share: ratio(scene.caught) },
+            { name: "haul", share: ratio(scene.haul) },
+            { name: "over", share: ratio(scene.kneel) },
           ]
-        : [{ name: "ground", share: share(scene.release + missFall) }]),
+        : [{ name: "ground", share: ratio(scene.release + missFall) }]),
     ],
     contacts,
     base: { kind: scene.holds ? "kneeling" : "lying" },

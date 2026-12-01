@@ -104,21 +104,23 @@ export function stepOverPathSwing(
     ankle: IAutoMovieVector3,
     pitch: number,
   ) => IAutoMovieMotionHumanFoot.IPlacement {
+    const laid: stepOverPath.IPlan["flat"][AutoMovieHumanSide] = flat[side];
+    const rock: ReturnType<typeof prepareHumanFootPivot> = rocking[side];
+    const point: ReturnType<typeof prepareHumanFootPoint> = mtp[side];
     return (
       ankle: IAutoMovieVector3,
       pitch: number,
     ): IAutoMovieMotionHumanFoot.IPlacement =>
-      pitch === 0
-        ? flat[side](ankle)
-        : rocking[side](pitch, mtp[side](flat[side](ankle)));
+      pitch === 0 ? laid(ankle) : rock(pitch, point(laid(ankle)));
   }
   const heeled: stepOverPath.IPlan["heeled"] = {
     left: prepareHeeled("left"),
     right: prepareHeeled("right"),
   };
   function prepareSurface(side: AutoMovieHumanSide): (z: number) => number {
+    const height: number = top[side];
     return (z: number): number =>
-      z >= near && z <= far ? top[side] : z > far ? ground : 0;
+      z >= near && z <= far ? height : z > far ? ground : 0;
   }
   const surface: stepOverPathSwing.ISwing["surface"] = {
     left: prepareSurface("left"),
@@ -144,12 +146,14 @@ export function stepOverPathSwing(
   function prepareSole(
     side: AutoMovieHumanSide,
   ): (pitch: number) => IAutoMovieMotionHumanClearance.IPoint[] {
+    const turned: ReturnType<typeof prepareHumanFootRotation> = pitched[side];
+    const points: ReturnType<typeof prepareHumanFootPoint>[] = sockets[side];
     return (pitch: number): IAutoMovieMotionHumanClearance.IPoint[] => {
       const foot: IAutoMovieMotionHumanFoot.IPlacement = {
         ankle: origin,
-        rotation: pitched[side](pitch),
+        rotation: turned(pitch),
       };
-      return sockets[side].map(
+      return points.map(
         (
           point: ReturnType<typeof prepareHumanFootPoint>,
         ): IAutoMovieMotionHumanClearance.IPoint => {
@@ -192,11 +196,12 @@ export function stepOverPathSwing(
     const reaching: ((z: number) => number) | undefined =
       toe > from ? prepareSmooth(from, toe) : undefined;
     const passing: (z: number) => number = prepareSmooth(toe, heel);
+    const leading: boolean = side === lead;
     return (z: number, rise: number = 0): number => {
       const along: number = reaching === undefined ? 0 : reaching(z);
       return (
         start * (1 - Math.max(along, rise)) +
-        (side === lead ? stepOver.TOE_UP * (along - passing(z)) : 0)
+        (leading ? stepOver.TOE_UP * (along - passing(z)) : 0)
       );
     };
   }
@@ -255,7 +260,13 @@ export function stepOverPathSwing(
       start,
       a.z,
     );
-    const leveling: (y: number) => number = prepareSmooth(a.y, top[side]);
+    const height: number = top[side];
+    const leveling: (y: number) => number = prepareSmooth(a.y, height);
+    const soled: (pitch: number) => IAutoMovieMotionHumanClearance.IPoint[] =
+      sole[side];
+    const surfaced: (z: number) => number = surface[side];
+    const turned: ReturnType<typeof prepareHumanFootRotation> = pitched[side];
+    const leading: boolean = side === lead;
     const b: IAutoMovieVector3 = framed.local(end[side]);
     const across: number = b.x - a.x;
     const forward: number = Math.max(1e-9, b.z - a.z);
@@ -266,27 +277,27 @@ export function stepOverPathSwing(
         { z: a.z, y: a.y },
         { z: b.z, y: b.y },
         (z: number): number => {
-          let height: number = -Infinity;
+          let clear: number = -Infinity;
           // The lead also clears its sockets' approach and departure ramps
           // here, so the correction rounds never take hold mid-swing and
           // kink its path.
-          sole[side](pitch(z)).forEach(
+          soled(pitch(z)).forEach(
             (point: IAutoMovieMotionHumanClearance.IPoint, k: number): void => {
-              height = Math.max(
-                height,
-                surface[side](z + point.z) - point.y,
-                side === lead ? ramps[k]!(z + point.z) - point.y : -Infinity,
+              clear = Math.max(
+                clear,
+                surfaced(z + point.z) - point.y,
+                leading ? ramps[k]!(z + point.z) - point.y : -Infinity,
               );
             },
           );
-          if (side === lead) return height;
+          if (leading) return clear;
           const gap: number = Math.max(near - z, z - far, 0);
           return gap < trailRadius
             ? Math.max(
-                height,
-                top[side] + Math.sqrt(trailRadius * trailRadius - gap * gap),
+                clear,
+                height + Math.sqrt(trailRadius * trailRadius - gap * gap),
               )
-            : height;
+            : clear;
         },
       );
     return (u: number): IAutoMovieMotionHumanFoot.IPlacement => {
@@ -301,7 +312,7 @@ export function stepOverPathSwing(
           y: at.y,
           z: at.z,
         }),
-        rotation: pitched[side](pitch(at.z, leveling(at.y))),
+        rotation: turned(pitch(at.z, leveling(at.y))),
       };
     };
   }

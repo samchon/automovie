@@ -1,12 +1,6 @@
-import type {
-  IAutoMoviePhysicalShape,
-  IAutoMovieRigidTransform,
-  IAutoMovieVector3,
-} from "@automovie/interface";
+import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
-import { type IPlacedShapeSupport, placeShapeSupport } from "./placeShapeSupport";
-import { readShapeSupport } from "./readShapeSupport";
 
 /*
  * How deep two overlapping convex colliders interpenetrate: the shortest
@@ -25,27 +19,18 @@ import { readShapeSupport } from "./readShapeSupport";
  * its outward normal the direction, and the barycentric coordinates of the
  * projection on its facet weight the two shapes' support points into their
  * witnesses. Null when no positive-depth overlap is found.
- * Parameter poseA: The first shape's parent pose, world metres.
- * Parameter shapeA: The first shape.
- * Parameter poseB: The second shape's parent pose, world metres.
- * Parameter shapeB: The second shape.
+ * Parameter supportA: The first placed shape's support point
+ * (`prepareReadShapeSupport`).
+ * Parameter supportB: The second placed shape's.
  * Returns: The penetration, or null when the shapes do not overlap.
  */
 export function physicalShapePenetration(
-  poseA: IAutoMovieRigidTransform,
-  shapeA: IAutoMoviePhysicalShape,
-  poseB: IAutoMovieRigidTransform,
-  shapeB: IAutoMoviePhysicalShape,
+  supportA: (direction: IAutoMovieVector3) => IAutoMovieVector3,
+  supportB: (direction: IAutoMovieVector3) => IAutoMovieVector3,
 ): physicalShapePenetration.IResult | null {
-  const placedA: IPlacedShapeSupport = placeShapeSupport(poseA, shapeA);
-  const placedB: IPlacedShapeSupport = placeShapeSupport(poseB, shapeB);
   function support(d: IAutoMovieVector3): IVertex {
-    const a: IAutoMovieVector3 = readShapeSupport(placedA, shapeA, d);
-    const b: IAutoMovieVector3 = readShapeSupport(
-      placedB,
-      shapeB,
-      AutoMovieEngineVector3.scale(d, -1),
-    );
+    const a: IAutoMovieVector3 = supportA(d);
+    const b: IAutoMovieVector3 = supportB(AutoMovieEngineVector3.scale(d, -1));
     return { p: AutoMovieEngineVector3.subtract(a, b), a, b };
   }
   const simplex: IVertex[] | null = enclose(support);

@@ -386,6 +386,8 @@ export namespace handToFace {
         ...hand,
         arm: prepareHandToFaceArm({
           body,
+          atFace,
+          turned,
           side: hand.side,
           effector: hand.effector,
           place: hand.place,
@@ -396,7 +398,7 @@ export namespace handToFace {
           ...(hand.side === first && hand.drink !== undefined
             ? { drink: hand.drink }
             : {}),
-        })(atFace, turned),
+        }),
       }),
     );
 

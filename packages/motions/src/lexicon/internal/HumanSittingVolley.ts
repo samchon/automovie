@@ -154,11 +154,11 @@ function planHumanSittingVolley(
   /*
    * Place the inclined torso and carry the floor-seated leg pose.
    */
-  function torso(
+  const torso = (
     moved: IAutoMovieVector3,
     reaching: number,
     platform: number,
-  ): IAutoMovieMotionHumanPosture {
+  ): IAutoMovieMotionHumanPosture => {
     const bodyPose: IAutoMovieMotionHumanPosture = carryHumanPosture(
       low,
       HumanSittingVolleyData.ORIGIN,
@@ -185,7 +185,7 @@ function planHumanSittingVolley(
         tilted,
       ),
     };
-  }
+  };
 
   // Read the pressing shoulder after the body inclines, at the middle
   // of its lateral travel. Set the wrist a little outboard to keep the
@@ -199,7 +199,11 @@ function planHumanSittingVolley(
   const shoulder: IAutoMovieVector3 = poseBones(
     body,
     resolveHumanPosture(body, pressing).pose,
-  )[AutoMovieEngineBoneIndex[`${hand}UpperArm`]]!.worldPosition;
+  )[
+    hand === "left"
+      ? AutoMovieEngineBoneIndex.leftUpperArm
+      : AutoMovieEngineBoneIndex.rightUpperArm
+  ]!.worldPosition;
   const wristAtOrigin: IAutoMovieVector3 = palmFrame(pressing).place(
     HumanSittingVolleyData.ORIGIN.position,
   ).point;
@@ -228,11 +232,40 @@ function planHumanSittingVolley(
   /*
    * Keep the seat socket on its original floor height while the trunk inclines.
    */
-  function posture(at: number): IAutoMovieMotionHumanPosture {
-    const share: number = Math.min(1, Math.max(0, at / seconds));
-    if (share === 0) return low;
+  // The flat hand's finger joints, and each side's fixed rest bone, platform wrist and turn.
+  const flats: IFlat[] = (Object.keys(flat) as AutoMovieHumanoidBone[]).map(
+    (bone: AutoMovieHumanoidBone): IFlat => ({ bone, finish: flat[bone]! }),
+  );
+  const stations: IStation[] = HumanSittingVolleyData.SIDES.map(
+    (side: AutoMovieHumanSide): IStation => {
+      const isLeft: boolean = side === "left";
+      const split: number = isLeft ? 1 : -1;
+      return {
+        side,
+        isLeft,
+        rest: isLeft
+          ? AutoMovieEngineBoneIndex.leftHand
+          : AutoMovieEngineBoneIndex.rightHand,
+        // Keep the wrists close and slightly beyond the platform, so the forearms meet before the hands.
+        beyond: AutoMovieEngineVector3.add(
+          target,
+          AutoMovieEngineVector3.add(
+            AutoMovieEngineVector3.scale(forward, 0.38 * forearm),
+            AutoMovieEngineVector3.scale(left, split * 0.26 * body.measure.hand),
+          ),
+        ),
+        platformRotation: HumanHand.rotation(side, {
+          fingers: forward,
+          palm: AutoMovieEngineVector3.scale(left, -split),
+        }),
+      };
+    },
+  );
+  const posture = (t: number): IAutoMovieMotionHumanPosture => {
+    const ratio: number = Math.min(1, Math.max(0, t / seconds));
+    if (ratio === 0) return low;
     const { moving, reaching, platform }: humanSittingVolleyPhases.IPhases =
-      humanSittingVolleyPhases(share);
+      humanSittingVolleyPhases(ratio);
     const moved: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
       travel,
       moving,
@@ -245,11 +278,10 @@ function planHumanSittingVolley(
     const joints: IAutoMovieMotionHumanPosture["joints"] = {
       ...tilted.joints,
     };
-    for (const bone of Object.keys(flat) as AutoMovieHumanoidBone[]) {
+    for (const { bone, finish } of flats) {
       const start: readonly [number, number, number] = joints[bone] ?? [
         0, 0, 0,
       ];
-      const finish: readonly [number, number, number] = flat[bone]!;
       joints[bone] = [
         start[0] + (finish[0] - start[0]) * reaching,
         start[1] + (finish[1] - start[1]) * reaching,
@@ -263,9 +295,8 @@ function planHumanSittingVolley(
     const limbs: IAutoMovieMotionHumanPosture["limbs"] = {
       ...supported.limbs,
     };
-    for (const side of HumanSittingVolleyData.SIDES) {
-      const resting: IAutoMovieResolvedBone =
-        bones[AutoMovieEngineBoneIndex[`${side}Hand`]]!;
+    for (const { side, isLeft, rest, beyond, platformRotation } of stations) {
+      const resting: IAutoMovieResolvedBone = bones[rest]!;
       const restingPoint: IAutoMovieVector3 = AutoMovieEngineVector3.add(
         resting.worldPosition,
         moved,
@@ -274,7 +305,7 @@ function planHumanSittingVolley(
       if (
         side === hand &&
         reaching > 0 &&
-        share <= HumanSittingVolleyData.RELEASE
+        ratio <= HumanSittingVolleyData.RELEASE
       ) {
         const wrist: ReturnType<ReturnType<typeof palmFrame>["place"]> =
           palmFrame(supported).place(floorPoint);
@@ -293,7 +324,7 @@ function planHumanSittingVolley(
           wrist.rotation,
           reaching,
         );
-        limbs[`${side}Arm`] = {
+        const placed: IAutoMovieHumanLimbGoal = {
           ...held,
           point,
           rotation,
@@ -306,28 +337,17 @@ function planHumanSittingVolley(
             fallback: "hang",
           }),
           elbow: "placed",
-          planted: share >= HumanSittingVolleyData.PLANT,
+          planted: ratio >= HumanSittingVolleyData.PLANT,
         };
+        if (isLeft) limbs.leftArm = placed;
+        else limbs.rightArm = placed;
         continue;
       }
 
-      // Keep the wrists close and slightly beyond the platform, so the forearms meet before the hands.
-      const split: number = side === "left" ? 1 : -1;
-      const beyond: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-        target,
-        AutoMovieEngineVector3.add(
-          AutoMovieEngineVector3.scale(forward, 0.38 * forearm),
-          AutoMovieEngineVector3.scale(left, split * 0.26 * body.measure.hand),
-        ),
-      );
-      const platformRotation: IAutoMovieQuaternion = HumanHand.rotation(side, {
-        fingers: forward,
-        palm: AutoMovieEngineVector3.scale(left, -split),
-      });
       const returningHand: boolean =
         side === hand &&
-        share > HumanSittingVolleyData.RELEASE &&
-        share < HumanSittingVolleyData.RECEIVE;
+        ratio > HumanSittingVolleyData.RELEASE &&
+        ratio < HumanSittingVolleyData.RECEIVE;
       const released:
         | ReturnType<ReturnType<typeof palmFrame>["place"]>
         | undefined = returningHand
@@ -361,7 +381,7 @@ function planHumanSittingVolley(
               bend,
               platform,
             );
-      limbs[`${side}Arm`] = {
+      const goal: IAutoMovieHumanLimbGoal = {
         point,
         rotation,
         bend: elbow,
@@ -370,9 +390,11 @@ function planHumanSittingVolley(
           : { contact: handOffset, elbow: "placed" as const }),
         planted: false,
       };
+      if (isLeft) limbs.leftArm = goal;
+      else limbs.rightArm = goal;
     }
     return { ...supported, limbs };
-  }
+  };
 
   // Measure the distinct wrist failures together so a floor placement
   // refusal cannot hide a second problem with the receive target.
@@ -398,8 +420,14 @@ function planHumanSittingVolley(
     );
     for (const side of sides) {
       const handBone: IAutoMovieResolvedBone =
-        displayed[AutoMovieEngineBoneIndex[`${side}Hand`]]!;
-      const goal: IAutoMovieHumanLimbGoal = sample.limbs[`${side}Arm`]!;
+        displayed[
+          side === "left"
+            ? AutoMovieEngineBoneIndex.leftHand
+            : AutoMovieEngineBoneIndex.rightHand
+        ]!;
+      const goal: IAutoMovieHumanLimbGoal = (
+        side === "left" ? sample.limbs.leftArm : sample.limbs.rightArm
+      )!;
       const gap: number = AutoMovieEngineVector3.distance(
         handBone.worldPosition,
         goal.point,
@@ -456,6 +484,25 @@ function planHumanSittingVolley(
     ],
     posture,
   };
+}
+
+/*
+ * A finger joint of the flat hand and its angles there.
+ */
+interface IFlat {
+  bone: AutoMovieHumanoidBone;
+  finish: readonly [number, number, number];
+}
+
+/*
+ * One side's fixed rest bone, platform wrist and platform turn.
+ */
+interface IStation {
+  side: AutoMovieHumanSide;
+  isLeft: boolean;
+  rest: number;
+  beyond: IAutoMovieVector3;
+  platformRotation: IAutoMovieQuaternion;
 }
 
 /*

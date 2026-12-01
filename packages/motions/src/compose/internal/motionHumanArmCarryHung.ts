@@ -1,14 +1,13 @@
 import type {
-  AutoMovieHumanSide,
   IAutoMovieMotionHumanArmAngles,
   IAutoMovieMotionHumanArmCarry,
   IAutoMovieMotionHumanArmPlanned,
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
-import { HumanArmSwing } from "../../posture/internal/HumanArmSwing";
+import { prepareHumanArmSwing } from "../../posture/internal/HumanArmSwing";
 import type { HumanArmSwingEntered } from "../../posture/internal/HumanArmSwingEntered";
-import { humanArmCarryHungEntering } from "./humanArmCarryHungEntering";
-import { humanArmCarryHungRested } from "./humanArmCarryHungRested";
+import { prepareHumanArmCarryHungEntering } from "./humanArmCarryHungEntering";
+import { prepareHumanArmCarryHungRested } from "./humanArmCarryHungRested";
 
 /*
  * A planned carry whose rest ends are the arm hanging where its span leaves and
@@ -24,21 +23,21 @@ import { humanArmCarryHungRested } from "./humanArmCarryHungRested";
 export function motionHumanArmCarryHung(
   member: IAutoMovieMotionHumanArmCarry.ICarry,
   span: IAutoMovieMotionHumanArmPlanned.ISpan,
-  before: (seconds: number) => IAutoMovieMotionHumanPosture,
+  before: (t: number) => IAutoMovieMotionHumanPosture,
 ): IAutoMovieMotionHumanArmCarry.ICarry {
-  const handed: HumanArmSwingEntered = humanArmCarryHungEntering(
+  const hanging: (
+    posture: IAutoMovieMotionHumanPosture,
+  ) => IAutoMovieMotionHumanArmAngles.IAngles = prepareHanging(
     member,
-    before(member.from),
+    prepareHumanArmCarryHungEntering(member)(before(member.from)),
   );
   const rest: IAutoMovieMotionHumanArmAngles.IAngles = hanging(
-    member,
     before(span.start),
-    handed,
   );
   const back: IAutoMovieMotionHumanArmAngles.IAngles | undefined =
     member.back !== undefined || span.relax >= span.end
       ? member.back
-      : hanging(member, before(span.end), handed);
+      : hanging(before(span.end));
   if (rest === member.rest && (back === undefined || back === member.rest))
     return member;
   return {
@@ -52,25 +51,34 @@ export function motionHumanArmCarryHung(
  * A carry's rest arm hanging in a posture: its upper arm let out by the least
  * abduction that keeps it clear (`HumanArmSwing.of`).
  * Parameter member: The carry.
- * Parameter posture: The posture the arm hangs in.
  * Parameter handed: The arm's room as it entered the action (`entering`).
- * Returns: The rest angles, the same record where nothing is let out.
+ * Returns: The rest angles in the posture the arm hangs in, the same record
+ * where nothing is let out.
  */
-function hanging(
+function prepareHanging(
   member: IAutoMovieMotionHumanArmCarry.ICarry,
-  posture: IAutoMovieMotionHumanPosture,
   handed: HumanArmSwingEntered,
-): IAutoMovieMotionHumanArmAngles.IAngles {
-  const side: AutoMovieHumanSide = member.side;
-  const upper: readonly [number, number, number] | undefined = HumanArmSwing(
+): (
+  posture: IAutoMovieMotionHumanPosture,
+) => IAutoMovieMotionHumanArmAngles.IAngles {
+  const { rest }: IAutoMovieMotionHumanArmCarry.ICarry = member;
+  const left: boolean = member.side === "left";
+  const rested: ReturnType<typeof prepareHumanArmCarryHungRested> =
+    prepareHumanArmCarryHungRested(member);
+  const swing: ReturnType<typeof prepareHumanArmSwing> = prepareHumanArmSwing(
     member.body,
-    humanArmCarryHungRested(member, posture),
-    [side],
-    undefined,
-    undefined,
+    [member.side],
     handed,
-  ).joints[`${side}UpperArm`];
-  return upper === undefined || upper[1] === member.rest.upper[1]
-    ? member.rest
-    : { ...member.rest, upper };
+  );
+  return (
+    posture: IAutoMovieMotionHumanPosture,
+  ): IAutoMovieMotionHumanArmAngles.IAngles => {
+    const { joints }: IAutoMovieMotionHumanPosture = swing(rested(posture));
+    const upper: readonly [number, number, number] | undefined = left
+      ? joints.leftUpperArm
+      : joints.rightUpperArm;
+    return upper === undefined || upper[1] === rest.upper[1]
+      ? rest
+      : { ...rest, upper };
+  };
 }

@@ -951,55 +951,57 @@ export namespace AutoMovieMotionHumanBase {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanBase.ISettle<string>,
   ): IAutoMovieMotionHumanPreparedPart {
-    const from: number = props.phases.at(props.from);
-    const to: number = props.phases.at(props.to);
-    if (!(to > from))
+    const start: number = props.phases.at(props.from);
+    const end: number = props.phases.at(props.to);
+    if (!(end > start))
       throw new AutoMovieMotionHumanRefusal({
         kind: "parameter",
         axis: "to",
         value: props.to,
         feasible: {
           kind: "range",
-          minimum: from,
+          minimum: start,
           maximum: null,
           unit: "s",
           open: "minimum",
         },
-        reason: `the window closes at ${to.toFixed(3)} s, not after it opens at ${from.toFixed(3)} s`,
+        reason: `the window closes at ${end.toFixed(3)} s, not after it opens at ${start.toFixed(3)} s`,
         fix: "name a closing instant later than the opening one",
       });
     const duration: number = props.phases.duration;
     const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
     // The entry's root in the frame as the frame stands at `from`, and each
     // via point in the frame as it stands at the via point's own second.
-    const start: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.relative(
-      AutoMovieMotionHumanFrame.at(context, {
-        target: props.frame,
-        seconds: from,
-      }),
-      { position: entry.root, rotation: humanPostureHeading(entry) },
-    );
+    const frame: (t: number) => IAutoMovieRigidTransform =
+      AutoMovieMotionHumanFrame.prepareAt(context, { target: props.frame });
+    const entered: IAutoMovieRigidTransform =
+      AutoMovieEngineRigidTransform.relative(frame(start), {
+        position: entry.root,
+        rotation: humanPostureHeading(entry),
+      });
     const via: readonly IAutoMovieMotionFrameTarget[] = props.via ?? [];
     const passes: AutoMovieEngineMotionKeyCurve.IVectorKey[] = via.map(
       (
         point: IAutoMovieMotionFrameTarget,
         i: number,
       ): AutoMovieEngineMotionKeyCurve.IVectorKey => {
-        const seconds: number =
-          from + ((i + 1) * (to - from)) / (via.length + 1);
+        const time: number =
+          start + ((i + 1) * (end - start)) / (via.length + 1);
         return {
           type: "pass",
-          time: seconds,
+          time,
           value: AutoMovieEngineRigidTransform.relative(
-            AutoMovieMotionHumanFrame.at(context, { target: props.frame, seconds }),
-            AutoMovieMotionHumanFrame.at(context, { target: point, seconds }),
+            frame(time),
+            AutoMovieMotionHumanFrame.prepareAt(context, { target: point })(
+              time,
+            ),
           ).position,
         };
       },
     );
     const weight: AutoMovieEngineMotionKeyCurve.IKey[] = [
-      { type: "stop", time: from, value: 0 },
-      { type: "stop", time: to, value: 1 },
+      { type: "stop", time: start, value: 0 },
+      { type: "stop", time: end, value: 1 },
     ];
     const joints: IAutoMovieMotionHumanPreparedJoint[] = (
       Object.entries(props.posture.joints) as [
@@ -1012,14 +1014,14 @@ export namespace AutoMovieMotionHumanBase {
         readonly [number, number, number],
       ]): IAutoMovieMotionHumanPreparedJoint =>
         prepareHumanJointTrack({
-          from,
+          from: start,
           to: duration,
           weight,
           bone,
           angles: [
             {
               type: "stop",
-              time: to,
+              time: end,
               value: { x: angles[0], y: angles[1], z: angles[2] },
             },
           ],
@@ -1030,19 +1032,19 @@ export namespace AutoMovieMotionHumanBase {
       tracks: [
         ...entered(context, props).tracks,
         prepareHumanRootTrack({
-          from,
+          from: start,
           to: duration,
           input: "settle",
           position: [
-            { type: "stop", time: from, value: start.position },
+            { type: "stop", time: start, value: entered.position },
             ...passes,
-            { type: "stop", time: to, value: props.posture.root },
+            { type: "stop", time: end, value: props.posture.root },
           ],
           rotation: [
-            { type: "stop", time: from, value: start.rotation },
+            { type: "stop", time: start, value: entered.rotation },
             {
               type: "stop",
-              time: to,
+              time: end,
               value: humanPostureHeading(props.posture),
             },
           ],
@@ -2045,14 +2047,15 @@ export namespace AutoMovieMotionHumanBase {
  * The actions that put a body on each base a command can hold, named in a
  * refusal's fix.
  */
-const ENTERED_BY: Readonly<
-  Record<"standing" | "seated" | "kneeling" | "lying", string>
-> = {
-  standing: "a stand or a rise",
-  seated: "a sit",
-  kneeling: "a kneel",
-  lying: "a lie down",
-};
+const ENTERED_BY: readonly {
+  kind: "standing" | "seated" | "kneeling" | "lying";
+  by: string;
+}[] = [
+  { kind: "standing", by: "a stand or a rise" },
+  { kind: "seated", by: "a sit" },
+  { kind: "kneeling", by: "a kneel" },
+  { kind: "lying", by: "a lie down" },
+];
 
 /*
  * Refuse a base command whose entry is on another base. Under an overlay the
@@ -2071,7 +2074,7 @@ function expect(
     value: entered,
     feasible: { kind: "alternatives", values: [kind] },
     reason: `the act needs a ${kind} base, but the body was entered ${entered}`,
-    fix: `perform ${ENTERED_BY[kind]} before this act, or build the act on AutoMovieMotionHumanBase.entered`,
+    fix: `perform ${ENTERED_BY.find((entry): boolean => entry.kind === kind)!.by} before this act, or build the act on AutoMovieMotionHumanBase.entered`,
   });
 }
 

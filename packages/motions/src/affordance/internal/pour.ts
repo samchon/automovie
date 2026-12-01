@@ -190,6 +190,7 @@ function prepareLiquid(
       : { start: plan.duration * from, end: plan.duration * to };
   const length: number | undefined =
     flow === undefined ? undefined : flow.end - flow.start;
+  const room: number = params.capacityMl - params.targetMl;
   return (t: number): IAutoMovieMotionHumanPour.ILiquid => {
     if (flow === undefined || length === undefined)
       throw new AutoMovieMotionHumanRefusal({
@@ -202,10 +203,7 @@ function prepareLiquid(
     const amount: number =
       params.transferMl *
       Math.max(0, Math.min(1, (t - flow.start) / length));
-    const caught: number = Math.min(
-      amount,
-      params.capacityMl - params.targetMl,
-    );
+    const caught: number = Math.min(amount, room);
     return {
       sourceMl: params.sourceMl - amount,
       targetMl: params.targetMl + caught,

@@ -4,19 +4,19 @@ import type {
   IAutoMovieJointPose,
   IAutoMovieMotionEvent,
   IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPreparedFits,
   IAutoMovieMotionHumanResolveHumanPosture,
   IAutoMovieSwivelNear,
   IAutoMovieSwivelSeed,
 } from "@automovie/interface";
 
-import { readHumanLimbSeed } from "../../posture/internal/readHumanLimbSeed";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareReadHumanLimbSeed } from "../../posture/internal/readHumanLimbSeed";
+import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { motionHumanChannel } from "../internal/motionHumanChannel";
 import type { TrajectoryLimbSwivelsReader } from "../internal/TrajectoryLimbSwivelsReader";
 import { trajectoryLimbSwivelsSwivels } from "../internal/trajectoryLimbSwivelsSwivels";
-import type { IHumanLegSeeds } from "./IHumanLegSeeds";
 import type { IHumanFitted } from "./IHumanFitted";
-import type { IHumanLimbSeeds } from "./IHumanLimbSeeds";
+import type { IHumanLegSeeds } from "./IHumanLegSeeds";
 import { prepareHumanLegSeeds } from "./prepareHumanLegSeeds";
 
 /*
@@ -35,8 +35,8 @@ import { prepareHumanLegSeeds } from "./prepareHumanLegSeeds";
  */
 export function prepareHumanLimbSeeds(
   act: IHumanFitted,
-): IHumanLimbSeeds {
-  const legs: (seconds: number) => IHumanLegSeeds = prepareHumanLegSeeds(
+): IAutoMovieMotionHumanPreparedFits {
+  const legs: (t: number) => IHumanLegSeeds = prepareHumanLegSeeds(
     act.body,
     act,
   );
@@ -50,42 +50,24 @@ export function prepareHumanLimbSeeds(
       (event: IAutoMovieMotionEvent): number => event.share * act.duration,
     ),
   });
+  const { legsStill: still, duration }: IHumanFitted = act;
   function near(
-    at: number,
+    time: number,
   ): IAutoMovieMotionHumanResolveHumanPosture.INear {
-    const seconds: number = Math.min(act.duration, Math.max(0, at));
-    const out: Partial<Record<AutoMovieHumanLimb, IAutoMovieSwivelNear>> = {};
-    const placed: Readonly<
-      Partial<Record<AutoMovieHumanLimb, IAutoMovieSwivelSeed>>
-    > = arms(seconds);
-    const still: boolean =
-      act.legsStill !== undefined &&
-      seconds >= act.legsStill[0] &&
-      seconds <= act.legsStill[1];
-    const continued: IHumanLegSeeds = still ? {} : legs(seconds);
-    for (const limb of ARMS) {
-      const seed: IAutoMovieSwivelSeed | undefined = placed[limb];
-      if (seed !== undefined)
-        out[limb] = {
-          ...seed,
-          tolerance: AutoMovieEngineHingedArmSwivel.RESOLUTION,
-          prescribed: true,
-        };
-    }
-    for (const limb of LEGS) {
-      const seed: IAutoMovieSwivelSeed | undefined = continued[limb];
-      if (seed !== undefined)
-        out[limb] = {
-          ...seed,
-          tolerance: AutoMovieEngineHingedArmSwivel.RESOLUTION,
-        };
-    }
-    return out;
+    const t: number = Math.min(duration, Math.max(0, time));
+    const { leftArm, rightArm }: ReturnType<TrajectoryLimbSwivelsReader> =
+      arms(t);
+    const { leftLeg, rightLeg }: IHumanLegSeeds =
+      still !== undefined && still[0] <= t && t < still[1] ? {} : legs(t);
+    return {
+      ...(leftArm === undefined ? {} : { leftArm: prescribed(leftArm) }),
+      ...(rightArm === undefined ? {} : { rightArm: prescribed(rightArm) }),
+      ...(leftLeg === undefined ? {} : { leftLeg: continued(leftLeg) }),
+      ...(rightLeg === undefined ? {} : { rightLeg: continued(rightLeg) }),
+    };
   }
-  const kept: IHumanLimbSeeds.ILegs | undefined =
-    act.legsStill === undefined
-      ? undefined
-      : keep(act, act.legsStill, near(act.legsStill[0]));
+  const kept: IAutoMovieMotionHumanPreparedFits.ILegs | undefined =
+    still === undefined ? undefined : keep(act, still, near(still[0]));
   return { near, ...(kept === undefined ? {} : { legs: kept }) };
 }
 
@@ -95,26 +77,42 @@ export function prepareHumanLimbSeeds(
 const ARMS: readonly AutoMovieHumanLimb[] = ["leftArm", "rightArm"];
 
 /*
- * The legs, which continue their chain.
+ * A seed an arm is placed at.
  */
-const LEGS: readonly (keyof IHumanLegSeeds)[] = ["leftLeg", "rightLeg"];
+function prescribed(seed: IAutoMovieSwivelSeed): IAutoMovieSwivelNear {
+  return {
+    ...seed,
+    tolerance: AutoMovieEngineHingedArmSwivel.RESOLUTION,
+    prescribed: true,
+  };
+}
+
+/*
+ * A seed a leg is continued from.
+ */
+function continued(seed: IAutoMovieSwivelSeed): IAutoMovieSwivelNear {
+  return { ...seed, tolerance: AutoMovieEngineHingedArmSwivel.RESOLUTION };
+}
 
 /*
  * Each arm's swivel and branch as the entry displays it.
  */
-function entered(
-  act: IHumanFitted,
-): Partial<Record<AutoMovieHumanLimb, IAutoMovieSwivelSeed>> {
-  const out: Partial<Record<AutoMovieHumanLimb, IAutoMovieSwivelSeed>> = {};
-  for (const limb of ARMS) {
-    const seed: IAutoMovieSwivelSeed | null = readHumanLimbSeed(
-      act.body,
-      act.entry,
-      limb,
-    );
-    if (seed !== null) out[limb] = seed;
-  }
-  return out;
+function entered({
+  body,
+  entry,
+}: IHumanFitted): Partial<Record<AutoMovieHumanLimb, IAutoMovieSwivelSeed>> {
+  const leftArm: IAutoMovieSwivelSeed | null = prepareReadHumanLimbSeed(
+    body,
+    "leftArm",
+  )(entry);
+  const rightArm: IAutoMovieSwivelSeed | null = prepareReadHumanLimbSeed(
+    body,
+    "rightArm",
+  )(entry);
+  return {
+    ...(leftArm === null ? {} : { leftArm }),
+    ...(rightArm === null ? {} : { rightArm }),
+  };
 }
 
 /*
@@ -122,20 +120,20 @@ function entered(
  */
 function keep(
   act: IHumanFitted,
-  [from, to]: readonly [number, number],
+  [start, end]: readonly [number, number],
   near: IAutoMovieMotionHumanResolveHumanPosture.INear,
-): IHumanLimbSeeds.ILegs | undefined {
-  const posture: IAutoMovieMotionHumanPosture = act.posture(from);
+): IAutoMovieMotionHumanPreparedFits.ILegs | undefined {
+  const posture: IAutoMovieMotionHumanPosture = act.posture(start);
   if (
     posture.limbs.leftLeg === undefined ||
     posture.limbs.rightLeg === undefined
   )
     return undefined;
   const fitted: IAutoMovieMotionHumanResolveHumanPosture.ISeeded =
-    resolveHumanPosture(act.body, posture, { near });
+    prepareResolveHumanPosture(act.body)(posture, { near });
   return {
-    from,
-    to,
+    from: start,
+    to: end,
     joints: fitted.pose.joints.map(
       (joint: IAutoMovieJointPose): IAutoMovieJointPose | undefined =>
         motionHumanChannel(joint.bone).endsWith("Leg") ? joint : undefined,

@@ -19,33 +19,34 @@ import { prepareHumanLegGeometry } from "./prepareHumanLegGeometry";
  * The leg posed from a held branch and swivel, its ankle at a target.
  * Parameter body: The body.
  * Parameter side: The leg.
- * Parameter pelvis: The pelvis's world rotation, the hip joints' frame.
- * Parameter hip: The hip joint, world metres.
- * Parameter target: The ankle's target, world metres.
- * Parameter held: The branch and swivel.
- * Returns: The leg, or null for a degenerate chain.
+ * Returns: The reader of the leg, or null for a degenerate chain, from the
+ * pelvis's world rotation, the hip joints' frame, the hip joint, world metres,
+ * the ankle's target, world metres, and the branch and swivel.
  */
-export function placeHumanLeg(
+export function preparePlaceHumanLeg(
   body: IAutoMovieMotionHumanBody,
   side: AutoMovieHumanSide,
+): (
   pelvis: IAutoMovieQuaternion,
   hip: IAutoMovieVector3,
   target: IAutoMovieVector3,
   held: IAutoMovieMotionHumanLegChain.ISwivel,
-): IAutoMovieMotionHumanLegChain.IPosed | null {
-  const chain: IAutoMovieHingedChainGeometry = prepareHumanLegGeometry(
-    body,
-    side,
-    pelvis,
-    hip,
-    target,
-  );
-  const stops: IAutoMovieHingedArmSwivel.IStop[] | null =
-    AutoMovieEngineHingedArmSwivel.branches(chain);
-  if (stops === null) return null;
-  const theta: number = stops[Math.min(held.branch, stops.length - 1)]!.theta;
-  const { upper, lower } = AutoMovieEngineHingedArmSwivel.pose(chain, theta)(held.swivel);
-  return placed(chain, upper, lower);
+) => IAutoMovieMotionHumanLegChain.IPosed | null {
+  const geometry = prepareHumanLegGeometry(body, side);
+  return (
+    pelvis: IAutoMovieQuaternion,
+    hip: IAutoMovieVector3,
+    target: IAutoMovieVector3,
+    held: IAutoMovieMotionHumanLegChain.ISwivel,
+  ): IAutoMovieMotionHumanLegChain.IPosed | null => {
+    const chain: IAutoMovieHingedChainGeometry = geometry(pelvis, hip, target);
+    const stops: IAutoMovieHingedArmSwivel.IStop[] | null =
+      AutoMovieEngineHingedArmSwivel.branches(chain);
+    if (stops === null) return null;
+    const theta: number = stops[Math.min(held.branch, stops.length - 1)]!.theta;
+    const { upper, lower } = AutoMovieEngineHingedArmSwivel.pose(chain, theta)(held.swivel);
+    return placed(chain, upper, lower);
+  };
 }
 
 /*

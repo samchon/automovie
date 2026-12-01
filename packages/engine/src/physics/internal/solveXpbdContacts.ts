@@ -12,8 +12,8 @@ import type { AutoMovieEngineXpbdBody } from "../AutoMovieEngineXpbdBody";
 import type { AutoMovieEngineXpbdCollider } from "../AutoMovieEngineXpbdCollider";
 import { AutoMovieEngineXpbdMath } from "../AutoMovieEngineXpbdMath";
 import type { IAutoMovieXpbdContactRow } from "./IAutoMovieXpbdContactRow";
-import { correctXpbdContactRow } from "./correctXpbdContactRow";
-import { pairXpbdContactRow } from "./pairXpbdContactRow";
+import { prepareCorrectXpbdContactRow } from "./correctXpbdContactRow";
+import { preparePairXpbdContactRow } from "./pairXpbdContactRow";
 import { physicalContactPatchRadius } from "./physicalContactPatchRadius";
 import { physicalShapePenetration } from "./physicalShapePenetration";
 import { AutoMovieEngineXpbdWorld } from "../AutoMovieEngineXpbdWorld";
@@ -49,17 +49,18 @@ export namespace solveXpbdContacts {
    * (`physicalShapeContactManifold`, features within `band` of the deepest
    * plane), or its nearest-feature witnesses when the patch is a single
    * crossing; a pair with a sensor contributes one overlap record.
-   * Parameter colliders: Every collider, in creation order.
    * Parameter filter: The pair filter.
    * Parameter band: Depth below a support plane still counted as touching, metres.
-   * Returns: The contacts, in pair order; sensors included, flagged by their
-   * colliders.
+   * Returns: The contacts among every collider, in creation order, in pair
+   * order; sensors included, flagged by their colliders.
    */
-  export function detect(
-    colliders: readonly AutoMovieEngineXpbdCollider[],
+  export function prepareDetect(
     filter: AutoMovieEngineXpbdWorld.Filter,
     band: number,
-  ): AutoMovieEngineXpbdWorld.IContact[] {
+  ): (
+    colliders: readonly AutoMovieEngineXpbdCollider[],
+  ) => AutoMovieEngineXpbdWorld.IContact[] {
+    return (colliders) => {
     const found: AutoMovieEngineXpbdWorld.IContact[] = [];
     let pair: number = 0;
     for (const candidate of overlapping(colliders)) {
@@ -126,25 +127,29 @@ export namespace solveXpbdContacts {
       pair++;
     }
     return found;
+    };
   }
   /*
    * One position pass over the contacts.
-   * Parameter contacts: The step's contacts; sensors are skipped.
    * Parameter h: The substep, seconds.
    * Parameter allowed: The depth left uncorrected, metres.
    * Parameter frequency: The contact spring's natural frequency, hertz.
-   * Parameter trees: The pass's articulated response (`respondXpbdArticulation`): a
-   * jointed body's correction moves its whole tree along its joints' free
-   * axes; each body alone when absent.
+   * Returns: One pass over the step's contacts, sensors skipped, with the
+   * pass's articulated response (`prepareRespondXpbdArticulation`): a jointed
+   * body's correction moves its whole tree along its joints' free axes; each
+   * body alone when absent.
    */
-  export function positions(
-    contacts: readonly AutoMovieEngineXpbdWorld.IContact[],
+  export function preparePositions(
     h: number,
     allowed: number,
     frequency: number,
+  ): (
+    contacts: readonly AutoMovieEngineXpbdWorld.IContact[],
     trees?: AutoMovieEngineXpbdWorld.IArticulationResponder,
-  ): void {
-    const omega: number = 2 * Math.PI * frequency;
+  ) => void {
+    const correct: ReturnType<typeof prepareCorrectXpbdContactRow> =
+      prepareCorrectXpbdContactRow(2 * Math.PI * frequency, h);
+    return (contacts, trees) => {
     for (const patch of AutoMovieEngineXpbdWorld.manifolds(contacts)) {
       for (const contact of patch) {
         const first: AutoMovieEngineXpbdBody = contact.a.body;
@@ -164,7 +169,7 @@ export namespace solveXpbdContacts {
           contact.normal,
           -1,
         );
-        contact.normalLambda += correctXpbdContactRow(
+        contact.normalLambda += correct(
           trees,
           first,
           second,
@@ -172,8 +177,6 @@ export namespace solveXpbdContacts {
           depth - allowed,
           armA,
           armB,
-          omega,
-          h,
           contact.normalLambda,
         );
       }
@@ -230,21 +233,22 @@ export namespace solveXpbdContacts {
           y: -tangent.y / length,
           z: -tangent.z / length,
         };
+        const bound: number = head.friction * pressed;
+        const read: () => IAutoMovieXpbdContactRow = preparePairXpbdContactRow(
+          trees,
+          first,
+          second,
+          back,
+          armA,
+          armB,
+        );
         for (;;) {
-          const along: IAutoMovieXpbdContactRow = pairXpbdContactRow(
-            trees,
-            first,
-            second,
-            back,
-            armA,
-            armB,
-          );
+          const along: IAutoMovieXpbdContactRow = read();
           if (along.weight <= 0) break;
           const wanted: IAutoMovieVector3 = AutoMovieEngineVector3.add(
             head.tangentLambda,
             AutoMovieEngineVector3.scale(back, length / along.weight),
           );
-          const bound: number = head.friction * pressed;
           const size: number = AutoMovieEngineVector3.length(wanted);
           const next: IAutoMovieVector3 =
             size > bound
@@ -285,6 +289,7 @@ export namespace solveXpbdContacts {
           head.friction * head.twistRadius * pressed,
         );
     }
+    };
   }
 
   /*
@@ -368,7 +373,7 @@ export namespace solveXpbdContacts {
         b.shape,
       );
     const deep: physicalShapePenetration.IResult | null =
-      physicalShapePenetration(a.bodyPose(), a.shape, b.bodyPose(), b.shape);
+      physicalShapePenetration(a.support(), b.support());
     return deep === null
       ? null
       : {
@@ -429,15 +434,16 @@ export namespace solveXpbdContacts {
       AutoMovieEngineVector3.subtract(turn(first), turn(second)),
     );
     if (turned === 0) return;
+    const read: () => IAutoMovieXpbdContactRow = prepareTwistRow(
+      trees,
+      first,
+      second,
+      head.normal,
+      armA,
+      armB,
+    );
     for (;;) {
-      const row: IAutoMovieXpbdContactRow = twistRow(
-        trees,
-        first,
-        second,
-        head.normal,
-        armA,
-        armB,
-      );
+      const row: IAutoMovieXpbdContactRow = read();
       if (row.weight <= 0) return;
       const next: number = Math.min(
         bound,
@@ -471,16 +477,17 @@ export namespace solveXpbdContacts {
    * as a couple, two opposite unit impulses half a metre either side of the
    * patch's centroid across the normal, whose spatial impulse is exactly that
    * moment (`respondXpbdArticulation`, which sums the impulses on one tree);
-   * a body no tree answers for turns rigidly by `I^-1` of the moment.
+   * a body no tree answers for turns rigidly by `I^-1` of the moment. The row
+   * is read at the trees' axes as they are held then.
    */
-  function twistRow(
+  function prepareTwistRow(
     trees: AutoMovieEngineXpbdWorld.IArticulationResponder | undefined,
     first: AutoMovieEngineXpbdBody,
     second: AutoMovieEngineXpbdBody,
     normal: IAutoMovieVector3,
     armA: IAutoMovieVector3,
     armB: IAutoMovieVector3,
-  ): IAutoMovieXpbdContactRow {
+  ): () => IAutoMovieXpbdContactRow {
     const seed: IAutoMovieVector3 =
       Math.abs(normal.x) <= Math.abs(normal.y) &&
       Math.abs(normal.x) <= Math.abs(normal.z)
@@ -494,24 +501,34 @@ export namespace solveXpbdContacts {
       AutoMovieEngineVector3.cross(seed, normal),
     );
     const push: IAutoMovieVector3 = AutoMovieEngineVector3.cross(normal, lever);
+    function couple(
+      body: AutoMovieEngineXpbdBody,
+      arm: IAutoMovieVector3,
+      sign: number,
+    ): AutoMovieEngineXpbdWorld.IPointImpulse[] {
+      return [0.5, -0.5].map((side) => ({
+        body,
+        point: AutoMovieEngineVector3.add(
+          AutoMovieEngineVector3.add(body.center, arm),
+          AutoMovieEngineVector3.scale(lever, side),
+        ),
+        direction: AutoMovieEngineVector3.scale(push, sign * Math.sign(side)),
+      }));
+    }
+    const onFirst: readonly AutoMovieEngineXpbdWorld.IPointImpulse[] = couple(
+      first,
+      armA,
+      1,
+    );
+    const onSecond: readonly AutoMovieEngineXpbdWorld.IPointImpulse[] = couple(
+      second,
+      armB,
+      -1,
+    );
+    return () => {
     const impulses: AutoMovieEngineXpbdWorld.IPointImpulse[] = [];
-    for (const [body, arm, sign] of [
-      [first, armA, 1],
-      [second, armB, -1],
-    ] as const)
-      if (trees?.has(body) === true)
-        for (const side of [0.5, -0.5])
-          impulses.push({
-            body,
-            point: AutoMovieEngineVector3.add(
-              AutoMovieEngineVector3.add(body.center, arm),
-              AutoMovieEngineVector3.scale(lever, side),
-            ),
-            direction: AutoMovieEngineVector3.scale(
-              push,
-              sign * Math.sign(side),
-            ),
-          });
+    if (trees?.has(first) === true) impulses.push(...onFirst);
+    if (trees?.has(second) === true) impulses.push(...onSecond);
     const response: AutoMovieEngineXpbdWorld.IPointResponse | null =
       impulses.length === 0 ? null : trees!.respond(impulses);
 
@@ -546,6 +563,7 @@ export namespace solveXpbdContacts {
             ),
           );
       },
+    };
     };
   }
 }

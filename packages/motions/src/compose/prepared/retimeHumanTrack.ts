@@ -1,11 +1,16 @@
 import type {
+  IAutoMovieMotionHumanFollow,
   IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPreparedPosture,
   IAutoMovieMotionHumanPreparedTrack,
+  IAutoMovieMotionWeaponContact,
+  IAutoMoviePose,
 } from "@automovie/interface";
 
 import type { IHumanRetiming } from "./IHumanRetiming";
 import { retimeHumanCurve } from "./retimeHumanCurve";
 import { retimeHumanFits } from "./retimeHumanFits";
+import { retimeHumanSpan } from "./retimeHumanSpan";
 import { retimeHumanTrackBase } from "./retimeHumanTrackBase";
 
 /*
@@ -59,8 +64,27 @@ export function retimeHumanTrack(
                 offset + scale * track.legsStill[1],
               ] as const,
             }),
-        read: (seconds: number): IAutoMovieMotionHumanPosture =>
-          track.read((seconds - offset) / scale),
+        ...(track.follows === undefined
+          ? {}
+          : {
+              follows: track.follows.map(
+                (
+                  follow: IAutoMovieMotionHumanFollow,
+                ): IAutoMovieMotionHumanFollow =>
+                  retimeHumanSpan(follow, retiming),
+              ),
+            }),
+        ...(track.still === undefined
+          ? {}
+          : {
+              still: [
+                offset + scale * track.still[0],
+                offset + scale * track.still[1],
+              ] as const,
+            }),
+        ...retimePlaced(track, retiming),
+        ...retimeStop(track, retiming),
+        read: retimeRead(track.read, retiming),
       };
     case "goals":
       return {
@@ -74,4 +98,47 @@ export function retimeHumanTrack(
     case "level":
       return { ...track, ...retimeHumanTrackBase(track, retiming) };
   }
+}
+
+/*
+ * A posture's reader, read at the second it stands for.
+ */
+function retimeRead(
+  read: IAutoMovieMotionHumanPreparedPosture["read"],
+  { offset, scale }: IHumanRetiming,
+): IAutoMovieMotionHumanPreparedPosture["read"] {
+  return (t: number): IAutoMovieMotionHumanPosture =>
+    read((t - offset) / scale);
+}
+
+/*
+ * What a posture writes over the pose displayed, at the second it stands for.
+ */
+function retimePlaced(
+  { placed }: IAutoMovieMotionHumanPreparedPosture,
+  { offset, scale }: IHumanRetiming,
+): Pick<IAutoMovieMotionHumanPreparedPosture, "placed"> {
+  return placed === undefined
+    ? {}
+    : {
+        placed: (t: number, pose: IAutoMoviePose): IAutoMoviePose | undefined =>
+          placed((t - offset) / scale, pose),
+      };
+}
+
+/*
+ * A posture's reader under its stops, read at the second it stands for.
+ */
+function retimeStop(
+  { stop }: IAutoMovieMotionHumanPreparedPosture,
+  retiming: IHumanRetiming,
+): Pick<IAutoMovieMotionHumanPreparedPosture, "stop"> {
+  return stop === undefined
+    ? {}
+    : {
+        stop: (
+          contacts: readonly IAutoMovieMotionWeaponContact[],
+        ): IAutoMovieMotionHumanPreparedPosture["read"] =>
+          retimeRead(stop(contacts), retiming),
+      };
 }

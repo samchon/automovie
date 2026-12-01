@@ -51,7 +51,7 @@ export namespace AutoMovieEngineMotionFlight {
     speed: number;
 
     /** The film second it begins. */
-    seconds: number;
+    time: number;
   }
 
   /** A flight of legs. */
@@ -111,16 +111,16 @@ export namespace AutoMovieEngineMotionFlight {
     legs: readonly ILegSpan[];
 
     /** The flight's full state at a film second. */
-    state: (seconds: number) => IState;
+    state: (t: number) => IState;
   }
 
   /** One leg's span. */
   export interface ILegSpan {
     /** The film second it begins. */
-    from: number;
+    start: number;
 
     /** The film second it ends. */
-    to: number;
+    end: number;
   }
 
   /** A flight whose path a planned ground trajectory already gives. */

@@ -15,25 +15,26 @@ import { AutoMovieEngineQuaternion } from "../../../math/AutoMovieEngineQuaterni
  */
 export namespace spatialFrame {
   /*
-   * A local point placed by a transform: scaled, rotated, then translated,
-   * as IAutoMovieTransform composes.
+   * A reader of a local point placed by a transform: scaled, rotated, then
+   * translated, as IAutoMovieTransform composes.
    */
-  export function point(
+  export function preparePoint(
     frame: IAutoMovieTransform,
-    local: IAutoMovieVector3,
-  ): IAutoMovieVector3 {
-    const turned: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-      frame.rotation,
-      {
-        x: local.x * frame.scale.x,
-        y: local.y * frame.scale.y,
-        z: local.z * frame.scale.z,
-      },
-    );
-    return {
-      x: turned.x + frame.translation.x,
-      y: turned.y + frame.translation.y,
-      z: turned.z + frame.translation.z,
+  ): (local: IAutoMovieVector3) => IAutoMovieVector3 {
+    return (local: IAutoMovieVector3): IAutoMovieVector3 => {
+      const turned: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+        frame.rotation,
+        {
+          x: local.x * frame.scale.x,
+          y: local.y * frame.scale.y,
+          z: local.z * frame.scale.z,
+        },
+      );
+      return {
+        x: turned.x + frame.translation.x,
+        y: turned.y + frame.translation.y,
+        z: turned.z + frame.translation.z,
+      };
     };
   }
 
@@ -66,31 +67,32 @@ export namespace spatialFrame {
    * heading exactly, which the least rotation from `+Y` would not. The left
    * axis completes the right-handed basis, `X = Y × Z`.
    */
-  export function onPlane(
+  export function prepareOnPlane(
     heading: number,
-    normal: IAutoMovieVector3,
-  ): IAutoMovieQuaternion {
+  ): (normal: IAutoMovieVector3) => IAutoMovieQuaternion {
     const sx: number = Math.sin(heading);
     const cz: number = Math.cos(heading);
-    const fy: number = -(normal.x * sx + normal.z * cz) / normal.y;
-    const norm: number = Math.hypot(sx, fy, cz);
-    const zx: number = sx / norm;
-    const zy: number = fy / norm;
-    const zz: number = cz / norm;
-    const basis: number[] = [
-      normal.y * zz - normal.z * zy,
-      normal.z * zx - normal.x * zz,
-      normal.x * zy - normal.y * zx,
-      normal.x,
-      normal.y,
-      normal.z,
-      zx,
-      zy,
-      zz,
-    ];
-    const out: number[] = [0, 0, 0, 1];
-    AutoMovieEngineSweepRotation.fromBasis(basis, 0, 3, 6, out, 0);
-    return { x: out[0]!, y: out[1]!, z: out[2]!, w: out[3]! };
+    return (normal: IAutoMovieVector3): IAutoMovieQuaternion => {
+      const fy: number = -(normal.x * sx + normal.z * cz) / normal.y;
+      const norm: number = Math.hypot(sx, fy, cz);
+      const zx: number = sx / norm;
+      const zy: number = fy / norm;
+      const zz: number = cz / norm;
+      const basis: number[] = [
+        normal.y * zz - normal.z * zy,
+        normal.z * zx - normal.x * zz,
+        normal.x * zy - normal.y * zx,
+        normal.x,
+        normal.y,
+        normal.z,
+        zx,
+        zy,
+        zz,
+      ];
+      const out: number[] = [0, 0, 0, 1];
+      AutoMovieEngineSweepRotation.fromBasis(basis, 0, 3, 6, out, 0);
+      return { x: out[0]!, y: out[1]!, z: out[2]!, w: out[3]! };
+    };
   }
 
   /*

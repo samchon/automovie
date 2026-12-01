@@ -35,8 +35,14 @@ export namespace AutoMovieEnginePhysicalDisturbanceResponse {
     /** The stance's planted limbs. */
     stance: AutoMovieEnginePhysicalBalanceTypes.IPrepareDisturbanceSpanFoot[];
 
+    /** The stance's planted limbs' places in `IResponse.placed`. */
+    planted: number[];
+
     /** The swinging limb. */
     swing: AutoMovieEnginePhysicalBalanceTypes.IPrepareDisturbanceSpanFoot;
+
+    /** The swinging limb's place in `IResponse.placed`. */
+    limb: number;
 
     /** The footstep, a world floor point. */
     target: AutoMovieEnginePhysicalIcpPlannerTools.IFloor;
@@ -82,6 +88,11 @@ export namespace AutoMovieEnginePhysicalDisturbanceResponse {
 
     /** The ICP controller's across gain. */
     across: number;
+
+    /** The push recovery's double-support update. */
+    doubleSupport: (
+      input: AutoMovieEnginePhysicalPushRecovery.IDoubleSupportInput,
+    ) => AutoMovieEnginePhysicalPushRecovery.IDoubleSupportResult;
 
     /** Where each foot stands. */
     placed: AutoMovieEnginePhysicalBalanceTypes.IPrepareDisturbanceSpanFoot[];
@@ -154,10 +165,10 @@ export namespace AutoMovieEnginePhysicalDisturbanceResponse {
   /** The step a fall triggers. */
   export interface IResponseTrigger {
     /** When the step starts, local seconds. */
-    at: number;
+    time: number;
 
-    /** The swinging limb's endpoint bone. */
-    swing: string;
+    /** The swinging limb's place in `IResponse.placed`. */
+    swing: number;
   }
 
   /** The two sides a plan rides on after a step, by lateral order. */
@@ -191,13 +202,17 @@ export namespace AutoMovieEnginePhysicalDisturbanceResponse {
       t0,
       authored,
       pieces: [],
-      branches: [{ kind: "push", seconds: t0 }],
+      branches: [{ kind: "push", time: t0 }],
       pushes: [...(input.pushes ?? [])]
         .filter((push): boolean => push.seconds > t0)
         .sort((a, b): number => a.seconds - b.seconds),
       reaction: Math.max(0, input.reactionSeconds ?? 0),
       tolerance: AutoMovieEnginePhysicalIcpPlanner.DEFAULTS.maxErrorToStanding,
       across: AutoMovieEnginePhysicalIcpController.ZULU.kpOrthogonal,
+      doubleSupport: AutoMovieEnginePhysicalPushRecovery.prepareDoubleSupport({
+        dt: AutoMovieEnginePhysicalDisturbanceForm.ZULU.controlDt,
+        period: AutoMovieEnginePhysicalDisturbanceForm.ZULU.controlDt,
+      }),
 
       // The feet: where each stands from when, each swing's cubic, and which
       // stand on the floor from when.
@@ -206,11 +221,7 @@ export namespace AutoMovieEnginePhysicalDisturbanceResponse {
       contacts: [
         {
           start: t0,
-          bones: input.feet.map(
-            (
-              foot: AutoMovieEnginePhysicalBalanceTypes.IPrepareDisturbanceSpanFoot,
-            ): string => foot.bone,
-          ),
+          feet: input.feet.map((_, index: number): number => index),
         },
       ],
       pair: undefined,
@@ -239,11 +250,11 @@ export namespace AutoMovieEnginePhysicalDisturbanceResponse {
   export function planted(
     scope: IResponse,
   ): AutoMovieEnginePhysicalBalanceTypes.IPrepareDisturbanceSpanFoot[] {
-    return scope.contacts[scope.contacts.length - 1]!.bones.map(
+    return scope.contacts[scope.contacts.length - 1]!.feet.map(
       (
-        bone: string,
+        index: number,
       ): AutoMovieEnginePhysicalBalanceTypes.IPrepareDisturbanceSpanFoot =>
-        scope.placed.find((foot): boolean => foot.bone === bone)!,
+        scope.placed[index]!,
     );
   }
 
@@ -271,7 +282,11 @@ export namespace AutoMovieEnginePhysicalDisturbanceResponse {
     const hull: AutoMovieEnginePhysicalPlanarPolygon.IPoint[] = supportOf(stance);
     const origin: AutoMovieEnginePhysicalIcpPlannerTools.IFloor = AutoMovieEnginePhysicalDisturbanceForm.toWorld(AutoMovieEnginePhysicalPlanarPolygon.centroid(hull));
     const frame: AutoMovieEnginePhysicalPlanarPolygon.IFrame = { origin, forward: swing.frame.forward };
-    const lateral: number = AutoMovieEnginePhysicalPlanarPolygon.local(frame, swing.frame.origin).y;
+    const local: (
+      point: AutoMovieEnginePhysicalPlanarPolygon.ILocalPoint,
+    ) => AutoMovieEnginePhysicalPlanarPolygon.IPoint =
+      AutoMovieEnginePhysicalPlanarPolygon.prepareLocal(frame);
+    const lateral: number = local(swing.frame.origin).y;
     return {
       bone: stance
         .map(
@@ -285,7 +300,7 @@ export namespace AutoMovieEnginePhysicalDisturbanceResponse {
       polygon: AutoMovieEnginePhysicalPlanarPolygon.hull(
         hull.map(
           (p: AutoMovieEnginePhysicalPlanarPolygon.IPoint): AutoMovieEnginePhysicalPlanarPolygon.IPoint =>
-            AutoMovieEnginePhysicalPlanarPolygon.local(frame, AutoMovieEnginePhysicalDisturbanceForm.toWorld(p)),
+            local(AutoMovieEnginePhysicalDisturbanceForm.toWorld(p)),
         ),
       ),
     };
@@ -295,7 +310,7 @@ export namespace AutoMovieEnginePhysicalDisturbanceResponse {
    * The swinging limb: of the planted limbs, from the farthest from the capture
    * point to the nearest, the last of equals first, as the push recovery keeps
    * the closest limb and swings the other
-   * (`AutoMovieEnginePhysicalPushRecovery.doubleSupport` l.169-182,
+   * (`AutoMovieEnginePhysicalPushRecovery.prepareDoubleSupport` l.169-182,
    * PushRecoveryControlModule l.169-182), the first whose sole can hold its own
    * trial's capture point at touchdown (`attempt`); else the first that can
    * capture; else the farthest.
@@ -303,7 +318,7 @@ export namespace AutoMovieEnginePhysicalDisturbanceResponse {
   export function choose(
     scope: IResponse,
     feet: readonly AutoMovieEnginePhysicalBalanceTypes.IPrepareDisturbanceSpanFoot[],
-  ): string {
+  ): number {
     const ranked: IChooseRankedItem[] = feet
       .map(
         (
@@ -322,15 +337,11 @@ export namespace AutoMovieEnginePhysicalDisturbanceResponse {
         },
       )
       .sort((a, b): number => b.distance - a.distance || b.index - a.index);
-    const trials = ranked.map(({ foot }) => ({
-      foot,
+    const trials = ranked.map(({ foot, index }) => ({
+      index,
       ...attempt(
         scope,
-        feet.filter(
-          (
-            other: AutoMovieEnginePhysicalBalanceTypes.IPrepareDisturbanceSpanFoot,
-          ): boolean => other !== foot,
-        ),
+        feet.filter((_, other: number): boolean => other !== index),
         foot,
       ),
     }));
@@ -339,7 +350,7 @@ export namespace AutoMovieEnginePhysicalDisturbanceResponse {
       trials.find((trial): boolean => trial.capturable) ??
       trials[0];
     if (chosen === undefined) throw new Error("No planted limb to swing.");
-    return chosen.foot.bone;
+    return chosen.index;
   }
 
   /**
@@ -355,40 +366,43 @@ export namespace AutoMovieEnginePhysicalDisturbanceResponse {
     stance: readonly AutoMovieEnginePhysicalBalanceTypes.IPrepareDisturbanceSpanFoot[],
     swing: AutoMovieEnginePhysicalBalanceTypes.IPrepareDisturbanceSpanFoot,
   ): IAttemptResult {
-    const time: number = AutoMovieEnginePhysicalDisturbancePlacement.preferred(
-      scope,
-      stance,
-      swing,
-      AutoMovieEnginePhysicalDisturbanceForm.ZULU.swingTime,
-    );
-    if (time <= 0) return { holds: false, capturable: false };
+    const reachable: (
+      remaining: number,
+    ) => AutoMovieEnginePhysicalPlanarPolygon.IPoint[] =
+      AutoMovieEnginePhysicalDisturbancePlacement.prepareReachable(
+        scope,
+        stance,
+        swing,
+      );
+    const preferred: number = AutoMovieEnginePhysicalDisturbancePlacement.preparePreferred(
+      reachable,
+    )(AutoMovieEnginePhysicalDisturbanceForm.ZULU.swingTime);
+    if (preferred <= 0) return { holds: false, capturable: false };
     const duration: number = Math.max(
       AutoMovieEnginePhysicalDisturbanceForm.ZULU.minimumSwingTime,
-      Math.min(AutoMovieEnginePhysicalDisturbanceForm.ZULU.swingTime, time),
+      Math.min(AutoMovieEnginePhysicalDisturbanceForm.ZULU.swingTime, preferred),
     );
-    const region: AutoMovieEnginePhysicalPlanarPolygon.IPoint[] = AutoMovieEnginePhysicalDisturbancePlacement.reachable(
-      scope,
-      stance,
-      swing,
-      duration,
-    );
+    const region: AutoMovieEnginePhysicalPlanarPolygon.IPoint[] =
+      reachable(duration);
     if (region.length < 3) return { holds: false, capturable: true };
     const projected: AutoMovieEnginePhysicalFootstepAdjustor.IResult =
-      AutoMovieEnginePhysicalFootstepAdjustor.adjust({
-        position: AutoMovieEnginePhysicalDisturbanceForm.toLocal(swing.frame.origin),
-        outline: AutoMovieEnginePhysicalPlanarPolygon.hull(AutoMovieEnginePhysicalDisturbanceForm.outline(swing).map(AutoMovieEnginePhysicalDisturbanceForm.toLocal)),
+      AutoMovieEnginePhysicalFootstepAdjustor.prepareAdjust({
         support: AutoMovieEnginePhysicalPlanarPolygon.centroid(supportOf(stance)),
         region,
+      })({
+        position: AutoMovieEnginePhysicalDisturbanceForm.toLocal(swing.frame.origin),
+        outline: AutoMovieEnginePhysicalPlanarPolygon.hull(AutoMovieEnginePhysicalDisturbanceForm.outline(swing).map(AutoMovieEnginePhysicalDisturbanceForm.toLocal)),
       });
     const trial: AutoMovieEnginePhysicalDisturbanceForm.IState =
-      AutoMovieEnginePhysicalDisturbanceFollow.follow([], {
+      AutoMovieEnginePhysicalDisturbanceFollow.follow({
         phase: "single",
         reference: AutoMovieEnginePhysicalDisturbanceForm.segmented(
           scope.t,
-          AutoMovieEnginePhysicalDisturbancePlacement.plan(
+          AutoMovieEnginePhysicalDisturbancePlacement.preparePlan(
             scope,
             merge(stance, swing),
             swing,
+          )(
             AutoMovieEnginePhysicalDisturbanceForm.toWorld(projected.position),
             duration,
           ),
@@ -399,15 +413,18 @@ export namespace AutoMovieEnginePhysicalDisturbanceResponse {
         xi: scope.state.xi,
         c: scope.state.c,
         omega: scope.omega,
+      }).state;
+    const facing: (
+      point: AutoMovieEnginePhysicalPlanarPolygon.IPoint,
+    ) => AutoMovieEnginePhysicalIcpPlannerTools.IFloor =
+      AutoMovieEnginePhysicalPlanarPolygon.prepareWorld({
+        origin: { x: 0, z: 0 },
+        forward: swing.frame.forward,
       });
-    const facing: AutoMovieEnginePhysicalPlanarPolygon.IFrame = {
-      origin: { x: 0, z: 0 },
-      forward: swing.frame.forward,
-    };
     const holding: AutoMovieEnginePhysicalPlanarPolygon.IPoint[] = AutoMovieEnginePhysicalPlanarPolygon.hull(
       swing.polygon.map(
         (v: AutoMovieEnginePhysicalPlanarPolygon.IPoint): AutoMovieEnginePhysicalPlanarPolygon.IPoint =>
-          AutoMovieEnginePhysicalDisturbanceForm.toLocal(AutoMovieEnginePhysicalDisturbanceForm.add(trial.xi, AutoMovieEnginePhysicalPlanarPolygon.world(facing, v), -1)),
+          AutoMovieEnginePhysicalDisturbanceForm.toLocal(AutoMovieEnginePhysicalDisturbanceForm.add(trial.xi, facing(v), -1)),
       ),
     );
     return {
@@ -430,54 +447,65 @@ export namespace AutoMovieEnginePhysicalDisturbanceResponse {
    * The standing target: the authored capture point while the feet stand as
    * authored; after a step, the reference's own, the final pivot between the
    * feet at rest, the right foot first
-   * (`AutoMovieEnginePhysicalIcpPlannerCmps.between` l.345-350, l.399-401), as
+   * (`AutoMovieEnginePhysicalIcpPlannerCmps.prepareBetween` l.345-350, l.399-401), as
    * the authored stance no longer says where the body stands.
    */
   export function target(scope: IResponse): AutoMovieEnginePhysicalIcpPlannerTools.IState {
     if (scope.pair === undefined) return scope.authored;
     return {
-      position: AutoMovieEnginePhysicalIcpPlannerCmps.between(
+      position: AutoMovieEnginePhysicalIcpPlannerCmps.prepareBetween(
         scope.pair.right,
-        scope.pair.left,
         AutoMovieEnginePhysicalIcpPlanner.DEFAULTS,
-      ),
+      )(scope.pair.left),
       velocity: { x: 0, z: 0 },
     };
   }
 
-  /** The push recovery's double-support fall test at a branch point. */
-  export function test(scope: IResponse): void {
-    if (scope.mode === "single") return;
+  /**
+   * The push recovery's double-support fall test at a branch point.
+   *
+   * @param scope The response at the branch point.
+   * @returns The response after the test.
+   */
+  export function test(scope: IResponse): IResponse {
+    if (scope.mode === "single") return scope;
     const feet: AutoMovieEnginePhysicalBalanceTypes.IPrepareDisturbanceSpanFoot[] =
       planted(scope);
-    const fall: ITestFall = AutoMovieEnginePhysicalPushRecovery.doubleSupport({
+    const fall: ITestFall = scope.doubleSupport({
       state: scope.recovery,
       capture: AutoMovieEnginePhysicalDisturbanceForm.toLocal(scope.state.xi),
       desired: AutoMovieEnginePhysicalDisturbanceForm.toLocal(
-        AutoMovieEnginePhysicalDisturbanceForm.evaluate(scope.reference, scope.t, scope.omega).position,
+        AutoMovieEnginePhysicalDisturbanceForm.prepareEvaluate(
+          scope.reference,
+          scope.omega,
+        )(scope.t).position,
       ),
       support: supportOf(feet),
       feet: feet.map(
         (
           foot: AutoMovieEnginePhysicalBalanceTypes.IPrepareDisturbanceSpanFoot,
-        ) => ({
-          bone: foot.bone,
-          centroid: AutoMovieEnginePhysicalPlanarPolygon.centroid(supportOf([foot])),
-        }),
+        ): AutoMovieEnginePhysicalPlanarPolygon.IPoint =>
+          AutoMovieEnginePhysicalPlanarPolygon.centroid(supportOf([foot])),
       ),
-      dt: AutoMovieEnginePhysicalDisturbanceForm.ZULU.controlDt,
-      period: AutoMovieEnginePhysicalDisturbanceForm.ZULU.controlDt,
     });
-    scope.recovery = fall.state;
-    if (fall.swing === undefined) {
-      scope.outside = undefined;
-      scope.trigger = undefined;
-      return;
-    }
-    if (scope.outside === undefined) scope.outside = scope.t;
-    scope.trigger = {
-      at: Math.max(scope.t, scope.outside + scope.reaction),
-      swing: choose(scope, feet),
+    if (fall.swing === undefined)
+      return {
+        ...scope,
+        recovery: fall.state,
+        outside: undefined,
+        trigger: undefined,
+      };
+    const outside: number = scope.outside ?? scope.t;
+    const fallen: IResponse = { ...scope, recovery: fall.state, outside };
+    return {
+      ...fallen,
+      trigger: {
+        time: Math.max(scope.t, outside + scope.reaction),
+        swing:
+          scope.contacts[scope.contacts.length - 1]!.feet[
+            choose(fallen, feet)
+          ]!,
+      },
     };
   }
 
@@ -486,12 +514,13 @@ export namespace AutoMovieEnginePhysicalDisturbanceResponse {
     /** When this set of limbs starts standing, local seconds. */
     start: number;
 
-    /** The endpoint bones of the limbs standing on the floor. */
-    bones: string[];
+    /** The places in `IResponse.placed` of the limbs standing on the floor. */
+    feet: number[];
   }
 
   interface IChooseRankedItem {
     foot: AutoMovieEnginePhysicalBalanceTypes.IPrepareDisturbanceSpanFoot;
+    index: number;
     distance: number;
   }
 
@@ -509,7 +538,7 @@ export namespace AutoMovieEnginePhysicalDisturbanceResponse {
 
   interface ITestFall {
     state: AutoMovieEnginePhysicalPushRecovery.IState;
-    swing?: string;
+    swing?: number;
   }
 }
 

@@ -196,8 +196,9 @@ export namespace skydivePath {
       flareStart.heading,
     );
 
-    function at(asked: number): IAt {
-      const t: number = Math.max(0, Math.min(touchdown, asked));
+    function at(t: number): IAt {
+      // Read clamped to the flight.
+      t = Math.max(0, Math.min(touchdown, t));
       if (t < deploy) {
         const drop: number = drag * Math.log(Math.cosh((g * t) / TERMINAL));
         return {
@@ -313,11 +314,11 @@ export namespace skydivePath {
       start: number,
       rate: number,
     ): ICanopyArc {
-      const elapsed: number = start - before.start;
-      const turn: number = before.heading + before.rate * elapsed;
+      const lasted: number = start - before.start;
+      const turn: number = before.heading + before.rate * lasted;
       return {
         start,
-        offset: AutoMovieEngineVector3.add(before.offset, before.at(elapsed)),
+        offset: AutoMovieEngineVector3.add(before.offset, before.at(lasted)),
         heading: turn,
         rate,
         at: prepareArc(FORWARD, turn, rate),
@@ -337,14 +338,14 @@ export namespace skydivePath {
       const i: number =
         AutoMovieEngineKeyframeSearch.firstAfter(arcs.length, startAt, t) - 1;
       const arc: ICanopyArc = arcs[Math.max(0, i)]!;
-      const elapsed: number = Math.max(0, t - arc.start);
+      const intoArc: number = Math.max(0, t - arc.start);
       const offset: IAutoMovieVector3 = AutoMovieEngineVector3.add(
         arc.offset,
-        arc.at(elapsed),
+        arc.at(intoArc),
       );
       return {
         offset: { ...offset, y: -SINK * t },
-        heading: arc.heading + arc.rate * elapsed,
+        heading: arc.heading + arc.rate * intoArc,
       };
     };
   }

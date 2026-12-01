@@ -29,8 +29,6 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
  *
  * The pull, the break and the resistance are closed forms; the swing and the
  * flight are the physical phases, integrated once per answer and read by time.
- * An answer is memoized per context and start, so the reader and the commands
- * that share it solve it once.
  */
 
 /*
@@ -39,32 +37,51 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
  * support points, heights ignored; zero outside the hull or for a hull of
  * fewer than three corners.
  */
-export function humanForceExchangeEdge(
+export function prepareHumanForceExchangeEdge(
   centre: IAutoMovieVector3,
-  direction: IAutoMovieVector3,
   support: readonly IAutoMovieVector3[],
-): number {
+): (direction: IAutoMovieVector3) => number {
   const hull: IAutoMovieVector3[] = AutoMovieEngineMath.convexHull2D(support);
-  if (hull.length < 3) return 0;
-  let nearest: number = Number.POSITIVE_INFINITY;
-  let inside: boolean = true;
-  for (let i: number = 0; i < hull.length; i++) {
-    const a: IAutoMovieVector3 = hull[i]!;
-    const b: IAutoMovieVector3 = hull[(i + 1) % hull.length]!;
-    const ex: number = b.x - a.x;
-    const ez: number = b.z - a.z;
+  if (hull.length < 3) return (): number => 0;
+  const edges: readonly IEdge[] = hull.map(
+    (a: IAutoMovieVector3, i: number): IEdge => {
+      const b: IAutoMovieVector3 = hull[(i + 1) % hull.length]!;
+      return {
+        ex: b.x - a.x,
+        ez: b.z - a.z,
+        x: a.x - centre.x,
+        z: a.z - centre.z,
+        // Counter-clockwise hull: the inside is on each edge's left.
+        inside: !(
+          (b.x - a.x) * (centre.z - a.z) - (b.z - a.z) * (centre.x - a.x) <
+          0
+        ),
+      };
+    },
+  );
+  if (edges.some((edge: IEdge): boolean => !edge.inside))
+    return (): number => 0;
+  return (direction: IAutoMovieVector3): number => {
+    let nearest: number = Number.POSITIVE_INFINITY;
+    for (const { ex, ez, x, z } of edges) {
+      const denominator: number = direction.x * ez - direction.z * ex;
+      if (Math.abs(denominator) <= Number.EPSILON) continue;
+      const along: number = (x * ez - z * ex) / denominator;
+      const u: number = (x * direction.z - z * direction.x) / denominator;
+      if (along > 0 && u >= 0 && u <= 1) nearest = Math.min(nearest, along);
+    }
+    return nearest < Infinity ? nearest : 0;
+  };
+}
 
-    // Counter-clockwise hull: the inside is on each edge's left.
-    const side: number = ex * (centre.z - a.z) - ez * (centre.x - a.x);
-    if (side < 0) inside = false;
-    const denominator: number = direction.x * ez - direction.z * ex;
-    if (Math.abs(denominator) <= Number.EPSILON) continue;
-    const t: number =
-      ((a.x - centre.x) * ez - (a.z - centre.z) * ex) / denominator;
-    const u: number =
-      ((a.x - centre.x) * direction.z - (a.z - centre.z) * direction.x) /
-      denominator;
-    if (t > 0 && u >= 0 && u <= 1) nearest = Math.min(nearest, t);
-  }
-  return inside && nearest < Infinity ? nearest : 0;
+/*
+ * An edge of the hull: its run, its first corner from the centre, and whether
+ * the centre lies on its inside.
+ */
+interface IEdge {
+  ex: number;
+  ez: number;
+  x: number;
+  z: number;
+  inside: boolean;
 }

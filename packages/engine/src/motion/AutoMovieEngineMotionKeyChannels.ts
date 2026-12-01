@@ -31,8 +31,8 @@ export namespace AutoMovieEngineMotionKeyChannels {
     /** Seconds, at least one, strictly increasing. */
     times: readonly number[];
 
-    /** The channels by name, each with one key per time. */
-    channels: Readonly<Record<string, IChannel>>;
+    /** The channels, each with one key per time; a read names one by its index. */
+    channels: readonly IChannel[];
   }
 
   /** A scalar's range over a segment. */
@@ -58,52 +58,62 @@ export namespace AutoMovieEngineMotionKeyChannels {
     /** The key times, seconds. */
     times: readonly number[];
 
-    /** A scalar channel's value at a second. */
-    scalar: (channel: string, seconds: number) => number;
+    /** Prepare a scalar channel's value by second. */
+    scalar: (channel: number) => (t: number) => number;
 
-    /** A vector channel's value at a second. */
-    vector: (channel: string, seconds: number) => IAutoMovieVector3;
+    /** Prepare a vector channel's value by second. */
+    vector: (channel: number) => (t: number) => IAutoMovieVector3;
 
-    /** A rotation channel's value at a second. */
-    rotation: (channel: string, seconds: number) => IAutoMovieQuaternion;
+    /** Prepare a rotation channel's value by second. */
+    rotation: (channel: number) => (t: number) => IAutoMovieQuaternion;
 
-    /** A scalar channel's rate at a second, its unit per second. */
-    scalarRate: (channel: string, seconds: number) => number;
+    /** Prepare a scalar channel's rate by second, its unit per second. */
+    scalarRate: (channel: number) => (t: number) => number;
 
-    /** A vector channel's rate at a second, its unit per second. */
-    vectorRate: (channel: string, seconds: number) => IAutoMovieVector3;
-
-    /** A rotation channel's angular velocity at a second, radians per second. */
-    rotationRate: (channel: string, seconds: number) => IAutoMovieVector3;
+    /** Prepare a vector channel's rate by second, its unit per second. */
+    vectorRate: (channel: number) => (t: number) => IAutoMovieVector3;
 
     /**
-     * A channel's greatest speed over a segment, its unit per second, degrees
-     * per second for a rotation.
+     * Prepare a rotation channel's angular velocity by second, radians per
+     * second.
      */
-    peak: (channel: string, segment: number) => number;
-
-    /** Bounds of a scalar channel over a segment, from its Bernstein points. */
-    range: (channel: string, segment: number) => IRange;
-
-    /** Bounds of a vector channel over a segment, from its Bernstein points. */
-    box: (channel: string, segment: number) => IBox;
+    rotationRate: (channel: number) => (t: number) => IAutoMovieVector3;
 
     /**
-     * Whether a scalar channel stays in a range over a segment, subdivided
+     * Prepare a channel's greatest speed by segment, its unit per second,
+     * degrees per second for a rotation.
+     */
+    peak: (channel: number) => (segment: number) => number;
+
+    /**
+     * Prepare the bounds of a scalar channel by segment, from its Bernstein
+     * points.
+     */
+    range: (channel: number) => (segment: number) => IRange;
+
+    /**
+     * Prepare the bounds of a vector channel by segment, from its Bernstein
+     * points.
+     */
+    box: (channel: number) => (segment: number) => IBox;
+
+    /**
+     * Prepare whether a scalar channel stays in a range by segment, subdivided
      * once before it answers false.
      */
-    within: (channel: string, segment: number, range: IRange) => boolean;
+    within: (
+      channel: number,
+    ) => (segment: number, range: IRange) => boolean;
 
     /**
-     * Bounds how far a point offset from a moving frame travels over a
+     * Prepare the bound of how far a point offset from a moving frame travels by
      * segment, metres: translation peak plus rotation peak times the offset.
      */
     travel: (
-      translation: string,
-      rotation: string,
+      translation: number,
+      rotation: number,
       radius: number,
-      segment: number,
-    ) => number;
+    ) => (segment: number) => number;
   }
 
   /** Why channels are refused. */
@@ -124,10 +134,10 @@ export namespace AutoMovieEngineMotionKeyChannels {
    *
    * @param props The key times and channels.
    * @returns The channels, or a refusal: `times` (axis `times[i]`) that do not
-   *   increase: merge or move the key; `count` (axis `channels.<name>`) without
-   *   one key per time: add the missing keys; `velocity` (axis
-   *   `channels.<name>.keys[i]`) for a rate that turns a segment back: use one
-   *   in `feasible`, or add a key there.
+   *   increase: merge or move the key; `count` (axis `channels[i]`) without one
+   *   key per time: add the missing keys; `velocity` (axis
+   *   `channels[i].keys[k]`) for a rate that turns a segment back: use one in
+   *   `feasible`, or add a key there.
    * @todo Not implemented: the call throws until its body lands.
    */
   export function prepare(

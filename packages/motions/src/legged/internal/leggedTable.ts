@@ -1,5 +1,6 @@
 import {
   AutoMovieEngineGravity,
+  AutoMovieEngineKeyframeSearch,
   AutoMovieEngineRandom,
 } from "@automovie/engine";
 import type {
@@ -130,29 +131,38 @@ export namespace leggedTable {
    * the height scaling and taken before tempo, as the table's spread describes
    * stride time alone.
    */
-  export function duties<Gait extends string, Effector extends string>(
+  export function prepareDuties<Gait extends string, Effector extends string>(
     reading: IReading<Gait, Effector>,
     name: Gait,
-    speed: number,
-  ): IAutoMovieGaitTable.IPair {
+  ): (speed: number) => IAutoMovieGaitTable.IPair {
     const rows: readonly IAutoMovieGaitTable.IRow[] = gait(reading, name).rows;
-    const at: number = speed / reading.scale;
-    let k: number = 0;
-    while (k < rows.length - 2 && at > rows[k + 1]!.speed) k++;
-    const low: IAutoMovieGaitTable.IRow = rows[k]!;
-    const high: IAutoMovieGaitTable.IRow =
-      rows[Math.min(k + 1, rows.length - 1)]!;
-    const share: number =
-      high === low
-        ? 0
-        : Math.min(1, Math.max(0, (at - low.speed) / (high.speed - low.speed)));
-    const fore: number =
-      (1 - share) * (low.stance / low.stride) +
-      share * (high.stance / high.stride);
-    const hind: number =
-      (1 - share) * ((low.hindStance ?? low.stance) / low.stride) +
-      share * ((high.hindStance ?? high.stance) / high.stride);
-    return { fore, hind };
+    return (speed: number): IAutoMovieGaitTable.IPair => {
+      const at: number = speed / reading.scale;
+      // The first row pair whose upper row the speed does not pass; the last
+      // pair when it passes them all.
+      const k: number = AutoMovieEngineKeyframeSearch.firstAtOrAfter(
+        rows.length - 2,
+        (index: number): number => rows[index + 1]!.speed,
+        at,
+      );
+      const low: IAutoMovieGaitTable.IRow = rows[k]!;
+      const high: IAutoMovieGaitTable.IRow =
+        rows[Math.min(k + 1, rows.length - 1)]!;
+      const ratio: number =
+        high === low
+          ? 0
+          : Math.min(
+              1,
+              Math.max(0, (at - low.speed) / (high.speed - low.speed)),
+            );
+      const fore: number =
+        (1 - ratio) * (low.stance / low.stride) +
+        ratio * (high.stance / high.stride);
+      const hind: number =
+        (1 - ratio) * ((low.hindStance ?? low.stance) / low.stride) +
+        ratio * ((high.hindStance ?? high.stance) / high.stride);
+      return { fore, hind };
+    };
   }
 
   /*
@@ -210,31 +220,47 @@ export namespace leggedTable {
    * the stride's end as the left lead's does; a gait without a lead reads its
    * phases as given.
    */
-  export function row<Gait extends string, Effector extends string>(
+  export function prepareRow<Gait extends string, Effector extends string>(
     reading: IReading<Gait, Effector>,
     name: Gait,
     lead: IAutoMovieMotionLegged.Lead,
-    speed: number,
-  ): ISlot[] {
+  ): (speed: number) => ISlot[] {
     const phases: Readonly<Record<Effector, number>> = gait(
       reading,
       name,
     ).phases;
-    const duty: IAutoMovieGaitTable.IPair = duties(reading, name, speed);
-    const mirrored: boolean = lead === "right" && leaded(reading, name);
-    return reading.table.limbs.map(
-      (entry: IAutoMovieGaitTable.ILimb<Effector>): ISlot => {
-        const source: Effector = mirrored
-          ? limb(reading, entry.pair, entry.side === "left" ? "right" : "left")
-              .effector
-          : entry.effector;
-        const phase: number = wrap(phases[source]);
-        return {
-          touchdown: phase === 0 ? 1 : phase,
-          duty: entry.pair === "fore" ? duty.fore : duty.hind,
-        };
-      },
+    const duties: (speed: number) => IAutoMovieGaitTable.IPair = prepareDuties(
+      reading,
+      name,
     );
+    const mirrored: boolean = lead === "right" && leaded(reading, name);
+    // Each foot's touchdown and the pair whose duty it takes, in the table's
+    // limb order.
+    const feet: { touchdown: number; pair: "fore" | "hind" }[] =
+      reading.table.limbs.map(
+        (
+          entry: IAutoMovieGaitTable.ILimb<Effector>,
+        ): { touchdown: number; pair: "fore" | "hind" } => {
+          const source: Effector = mirrored
+            ? limb(
+                reading,
+                entry.pair,
+                entry.side === "left" ? "right" : "left",
+              ).effector
+            : entry.effector;
+          const phase: number = wrap(phases[source]);
+          return { touchdown: phase === 0 ? 1 : phase, pair: entry.pair };
+        },
+      );
+    return (speed: number): ISlot[] => {
+      const duty: IAutoMovieGaitTable.IPair = duties(speed);
+      return feet.map(
+        (foot: { touchdown: number; pair: "fore" | "hind" }): ISlot => ({
+          touchdown: foot.touchdown,
+          duty: foot.pair === "fore" ? duty.fore : duty.hind,
+        }),
+      );
+    };
   }
 
   /*
@@ -303,27 +329,33 @@ export namespace leggedTable {
    * the other rules), down below it by as much, so a speed hovering at a
    * boundary keeps its gait.
    */
-  export function called<Gait extends string, Effector extends string>(
+  export function prepareCalled<Gait extends string, Effector extends string>(
     reading: IReading<Gait, Effector>,
-    speed: number,
-    from: Gait,
-  ): Gait {
+  ): (speed: number, from: Gait) => Gait {
     const order: readonly Gait[] = reading.table.order;
     const gap: number = reading.table.hysteresis * reading.scale;
-    let k: number = Math.max(0, order.indexOf(from));
-    while (k < order.length - 1) {
-      const higher: Gait = order[k + 1]!;
-      const boundary: number = point(reading, order[k]!, higher) + gap;
-      const inclusive: boolean = gait(reading, higher).change!.type === "speed";
-      if (inclusive ? speed < boundary : speed <= boundary) break;
-      k++;
-    }
-    while (k > 0 && speed < point(reading, order[k - 1]!, order[k]!) - gap) k--;
-    return order[k]!;
+    // Each change point and whether its boundary is inclusive, from the gait
+    // at that place of the order to the one above it.
+    const changes: { point: number; inclusive: boolean }[] = order
+      .slice(1)
+      .map((higher: Gait, k: number): { point: number; inclusive: boolean } => ({
+        point: point(reading, order[k]!, higher),
+        inclusive: gait(reading, higher).change!.type === "speed",
+      }));
+    return (speed: number, from: Gait): Gait => {
+      let k: number = Math.max(0, order.indexOf(from));
+      while (k < order.length - 1) {
+        const boundary: number = changes[k]!.point + gap;
+        if (changes[k]!.inclusive ? speed < boundary : speed <= boundary) break;
+        k++;
+      }
+      while (k > 0 && speed < changes[k - 1]!.point - gap) k--;
+      return order[k]!;
+    };
   }
 
-  /* A share of a stride reduced to [0, 1). */
-  export function wrap(share: number): number {
-    return share - Math.floor(share);
+  /* A ratio of a stride reduced to [0, 1). */
+  export function wrap(ratio: number): number {
+    return ratio - Math.floor(ratio);
   }
 }

@@ -12,18 +12,14 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanDrinkingArmNearer } from "./humanDrinkingArmNearer";
+import { prepareHumanDrinkingArmNearer } from "./humanDrinkingArmNearer";
 import { humanDrinkingArmRefused } from "./humanDrinkingArmRefused";
-import { prepareHumanDrinkingArmRead } from "./prepareHumanDrinkingArmRead";
-import { humanDrinkingLeanLeast } from "./humanDrinkingLeanLeast";
+import { prepareHumanDrinkingLeanLeast } from "./humanDrinkingLeanLeast";
 import { humanDrinkingLeanMisses } from "./humanDrinkingLeanMisses";
-import type { IHumanDrinkingLeanMisses } from "./IHumanDrinkingLeanMisses";
-import { humanTouchEffectorAxis } from "./humanTouchEffectorAxis";
-import { humanTouchEffectorLocal } from "./humanTouchEffectorLocal";
-import { humanTouchLaidRest } from "./humanTouchLaidRest";
-import { HUMAN_TOUCH_UPRIGHT_SPAN } from "./HUMAN_TOUCH_UPRIGHT_SPAN";
-import { humanTouchUprightFacings } from "./humanTouchUprightFacings";
-import { motionHumanDrinkingPool } from "./motionHumanDrinkingPool";
+import { prepareHumanTouchEffectorAxis } from "./humanTouchEffectorAxis";
+import { prepareHumanTouchEffectorLocal } from "./humanTouchEffectorLocal";
+import { prepareHumanTouchLaidRest } from "./humanTouchLaidRest";
+import { prepareHumanTouchUprightFacings } from "./humanTouchUprightFacings";
 import type { IHumanDrinkingPool } from "./IHumanDrinkingPool";
 import { HUMAN_TOUCH_DRINK_LEAN_STEP } from "./HUMAN_TOUCH_DRINK_LEAN_STEP";
 import { HUMAN_TOUCH_DRINK_LEAN } from "./HUMAN_TOUCH_DRINK_LEAN";
@@ -42,208 +38,234 @@ import { humanTouchDrinkHolds } from "./humanTouchDrinkHolds";
  * the shoulder's height with the forearm at its turn's end, whatever its turn
  * about its axis: a drinker tilts the glass at the lips.
  * Parameter body: The body.
- * Parameter posture: The posture the arm is solved on.
  * Parameter side: The hand.
  * Parameter effector: The effector, whose along direction is the vessel's axis.
- * Parameter place: The region.
- * Parameter hint: The elbow's hint each candidate starts from, world; moved into
- * the drinking range where it lies outside
- * (`AutoMovieMotionHumanDrinkingSwivel`).
- * Parameter after: Where the vessel is held while the drinker drinks; the arrival
- * alone when absent.
- * Parameter pool: The preparation a search over several sides of a vessel's rim
- * shares (`handToFaceVessel`), whose nearest arm then spans every side
- * tried; this search's own when absent.
- * Returns: The facing, the lean, the tilt and the elbow's hint the arm was
- * admitted with.
- * When no lean up to `LEAN` and no facing holds a
- * drinking arm.
+ * Returns: The search. It takes the posture the arm is solved on; the region;
+ * the elbow's hint each candidate starts from, world, moved into the drinking
+ * range where it lies outside (`AutoMovieMotionHumanDrinkingSwivel`); where the
+ * vessel is held while the drinker drinks, the arrival alone when absent; the
+ * preparation on that posture, which a search over several sides of a vessel's
+ * rim (`handToFaceVessel`) shares; and the nearest arm of the sides tried
+ * before, none when absent. It returns the facing, the lean, the tilt and the
+ * elbow's hint the arm was admitted with; or, when no lean up to `LEAN` and no
+ * facing holds a drinking arm, the refusal of the nearest arm of every side
+ * tried; and that nearest arm.
  */
-export function humanTouchDrinkDrinking(
+export function prepareHumanTouchDrinkDrinking(
   body: IAutoMovieMotionHumanBody,
-  posture: IAutoMovieMotionHumanPosture,
   side: AutoMovieHumanSide,
   effector: IAutoMovieMotionHumanTouchEffector.IEffector,
+): (
+  posture: IAutoMovieMotionHumanPosture,
   place: Pick<IAutoMovieMotionHumanTarget.IPlace, "point" | "normal">,
   hint: IAutoMovieVector3,
-  after?: IAutoMovieMotionHumanTouchDrink.IAfter,
-  pool: IHumanDrinkingPool = motionHumanDrinkingPool(
-    body,
-    posture,
-    side,
-  ),
-): IAutoMovieMotionHumanTouchDrink.IDrink {
-  const level: number = Math.hypot(place.normal.x, place.normal.z);
-  if (level <= 1e-6)
-    return { facing: place.normal, lean: 0, tilt: 0, bend: hint };
-  const missed: IHumanDrinkingLeanMisses =
-    humanDrinkingLeanMisses();
-  const found: IAutoMovieMotionHumanTouchDrink.IDrink | undefined =
-    humanDrinkingLeanLeast(
-      (lean: number): IAutoMovieMotionHumanTouchDrink.IDrink | undefined => {
-        missed.begin();
-        return trial(
-          body,
-          posture,
-          side,
-          effector,
-          place,
-          hint,
-          lean,
-          (arm: IAutoMovieMotionHumanDrinkingArm.IArm, at: string): void => {
-            pool.nearest = humanDrinkingArmNearer(
-              pool.nearest,
-              arm,
-              at,
-              HUMAN_TOUCH_DRINK_LEAN_STEP,
-            );
-            missed.see(arm);
-          },
-          after,
-          pool.read,
-          pool.bounds,
-          pool.span,
-          pool.admits(),
-        );
-      },
-      missed.least,
-    );
-  if (found !== undefined) return found;
-  throw humanDrinkingArmRefused(
-    side,
-    `up to ${HUMAN_TOUCH_DRINK_LEAN} degrees and no turn of it within ${pool.span} degrees either way of head on${pool.sides > 1 ? ` on any of the ${pool.sides} sides of its rim` : ""}`,
-    pool.nearest,
-  );
+  after: IAutoMovieMotionHumanTouchDrink.IAfter | undefined,
+  pool: IHumanDrinkingPool,
+  nearest?: IAutoMovieMotionHumanDrinkingArm.INearest,
+) => IDrinking {
+  return (
+    posture: IAutoMovieMotionHumanPosture,
+    place: Pick<IAutoMovieMotionHumanTarget.IPlace, "point" | "normal">,
+    hint: IAutoMovieVector3,
+    after: IAutoMovieMotionHumanTouchDrink.IAfter | undefined,
+    pool: IHumanDrinkingPool,
+    nearest?: IAutoMovieMotionHumanDrinkingArm.INearest,
+  ): IDrinking => {
+    const level: number = Math.hypot(place.normal.x, place.normal.z);
+    if (level <= 1e-6)
+      return {
+        drink: { facing: place.normal, lean: 0, tilt: 0, bend: hint },
+        nearest,
+        refused: undefined,
+      };
+    const { found, kept } = prepareHumanDrinkingLeanLeast(
+      prepareTrial(
+        body,
+        side,
+        effector,
+        posture,
+        place,
+        hint,
+        level,
+        after,
+        pool,
+      ),
+    )(nearest);
+    return {
+      drink: found,
+      nearest: kept,
+      refused:
+        found !== undefined
+          ? undefined
+          : humanDrinkingArmRefused(
+              side,
+              `up to ${HUMAN_TOUCH_DRINK_LEAN} degrees and no turn of it within ${pool.span} degrees either way of head on${pool.sides > 1 ? ` on any of the ${pool.sides} sides of its rim` : ""}`,
+              kept,
+            ),
+    };
+  };
 }
 
 /*
- * One lean of `drinking`'s search (`admitted`), each screened arm shown to
- * `seen` with where it was tried.
+ * One side's search: what it drinks with, or the refusal, and the nearest arm
+ * of the sides tried so far.
  */
-function trial(
+interface IDrinking {
+  drink: IAutoMovieMotionHumanTouchDrink.IDrink | undefined;
+  nearest: IAutoMovieMotionHumanDrinkingArm.INearest | undefined;
+  refused: ReturnType<typeof humanDrinkingArmRefused> | undefined;
+}
+
+/*
+ * One lean's trial: what it drinks with, the least miss of the drinking arms it
+ * tried and the nearest arm so far.
+ */
+interface ITrial {
+  found: IAutoMovieMotionHumanTouchDrink.IDrink | undefined;
+  miss: number | undefined;
+  kept: IAutoMovieMotionHumanDrinkingArm.INearest | undefined;
+}
+
+/*
+ * The leans of `drinking`'s search (`admitted`), each screened arm kept where
+ * it is the nearest so far.
+ */
+function prepareTrial(
   body: IAutoMovieMotionHumanBody,
-  posture: IAutoMovieMotionHumanPosture,
   side: AutoMovieHumanSide,
   effector: IAutoMovieMotionHumanTouchEffector.IEffector,
+  posture: IAutoMovieMotionHumanPosture,
   place: Pick<IAutoMovieMotionHumanTarget.IPlace, "point" | "normal">,
   hint: IAutoMovieVector3,
+  level: number,
+  after: IAutoMovieMotionHumanTouchDrink.IAfter | undefined,
+  { read, bounds, span, admits }: IHumanDrinkingPool,
+): (
   lean: number,
-  seen: (arm: IAutoMovieMotionHumanDrinkingArm.IArm, at: string) => void,
-  after?: IAutoMovieMotionHumanTouchDrink.IAfter,
-  read: ReturnType<
-    typeof prepareHumanDrinkingArmRead
-  > = prepareHumanDrinkingArmRead(body, side),
-  bounds?: () => (point: IAutoMovieVector3, hint: IAutoMovieVector3) => IAutoMovieVector3,
-  span: number = HUMAN_TOUCH_UPRIGHT_SPAN,
-  admits?: (point: IAutoMovieVector3) => boolean,
-): IAutoMovieMotionHumanTouchDrink.IDrink | undefined {
-  const level: number = Math.hypot(place.normal.x, place.normal.z);
+  nearest: IAutoMovieMotionHumanDrinkingArm.INearest | undefined,
+) => ITrial {
+  const nearer: ReturnType<typeof prepareHumanDrinkingArmNearer> =
+    prepareHumanDrinkingArmNearer(HUMAN_TOUCH_DRINK_LEAN_STEP);
+
   // The vessel's axis in the hand: the effector's along axis, which an
   // upright lay stands on the leaned axis.
-  const axis: IAutoMovieVector3 = humanTouchEffectorLocal(
+  const axis: IAutoMovieVector3 = prepareHumanTouchEffectorLocal(
     body,
     side,
-    effector,
-  ).forward;
+  )(effector).forward;
 
   // The vessel's axis read on the hand's anatomical axes, for the refusal.
-  function anatomy(name: "fingers" | "palm" | "thumb"): string {
-    return AutoMovieEngineVector3.dot(
-      axis,
-      humanTouchEffectorAxis(side, name),
-    ).toFixed(2);
-  }
+  const axisOf: ReturnType<typeof prepareHumanTouchEffectorAxis> =
+    prepareHumanTouchEffectorAxis(side);
+  const anatomy: string = `(fingers ${AutoMovieEngineVector3.dot(axis, axisOf("fingers")).toFixed(2)}, palm ${AutoMovieEngineVector3.dot(axis, axisOf("palm")).toFixed(2)}, thumb ${AutoMovieEngineVector3.dot(axis, axisOf("thumb")).toFixed(2)})`;
+  const laid: ReturnType<typeof prepareHumanTouchLaidRest> =
+    prepareHumanTouchLaidRest(body, side, effector, "up", "upright");
+  const facings: readonly IAutoMovieVector3[] =
+    prepareHumanTouchUprightFacings(span, side)(place.normal, level);
+  return (
+    lean: number,
+    nearest: IAutoMovieMotionHumanDrinkingArm.INearest | undefined,
+  ): ITrial => {
+    let kept: IAutoMovieMotionHumanDrinkingArm.INearest | undefined = nearest;
+    let miss: number | undefined;
+    let best: IAutoMovieVector3 | undefined;
+    let selected: IAutoMovieHumanLimbGoal | undefined;
+    let reference: IAutoMovieHumanLimbReference | undefined;
+    let tilt: number = Infinity;
+    for (const facing of facings) {
+      // A wrist no reaching elbow in the drinking range can place is
+      // refused before any fit (`AutoMovieMotionHumanSwivelBound.admits`).
+      const wrist: IAutoMovieHumanLimbGoal = laid(
+        posture,
+        place,
+        hint,
+        facing,
+        undefined,
+        lean,
+      );
+      if (!admits(wrist.point)) continue;
 
-  // Each facing's arm is hinted inside the drinking range: the hint moved
-  // to the nearest swivel whose shoulder lies in it, kept where it does
-  // (`AutoMovieMotionHumanDrinkingSwivel`); the drinking phase keeps it.
-  const bound: (point: IAutoMovieVector3, hint: IAutoMovieVector3) => IAutoMovieVector3 =
-    (bounds ?? motionHumanDrinkingPool(body, posture, side).bounds)();
-  function laid(
-    facing: IAutoMovieVector3,
-    on: IAutoMovieMotionHumanPosture,
-    at: Pick<IAutoMovieMotionHumanTarget.IPlace, "point" | "normal">,
-    bend: IAutoMovieVector3,
-  ): IAutoMovieHumanLimbGoal {
-    return humanTouchLaidRest(
-      body,
-      on,
-      side,
-      effector,
-      at,
-      "up",
-      bend,
-      "upright",
-      facing,
-      undefined,
-      undefined,
-      lean,
-    );
-  }
-  let best: IAutoMovieVector3 | undefined;
-  let selected: IAutoMovieHumanLimbGoal | undefined;
-  let reference: IAutoMovieHumanLimbReference | undefined;
-  let tilt: number = Infinity;
-  for (const facing of humanTouchUprightFacings(
-    place.normal,
-    level,
-    span,
-    side,
-  )) {
-    // A wrist no reaching elbow in the drinking range can place is
-    // refused before any fit (`AutoMovieMotionHumanSwivelBound.admits`).
-    const wrist: IAutoMovieHumanLimbGoal = laid(facing, posture, place, hint);
-    if (admits !== undefined && !admits(wrist.point)) continue;
-    const candidate: IAutoMovieHumanLimbGoal = {
-      ...wrist,
-      bend: bound(wrist.point, hint),
-    };
-    function improves(arm: IAutoMovieMotionHumanDrinkingArm.IArm): boolean {
-      return humanTouchDrinkHolds(arm) && arm.tilt < tilt - AutoMovieEngineRomTolerance;
-    }
-    const arm: ReturnType<typeof read> = read(
-      posture,
-      candidate,
-      false,
-      axis,
-      improves,
-    );
-    seen(
-      arm,
-      `at a lean of ${lean} degrees facing (${facing.x.toFixed(2)}, ${facing.z.toFixed(2)}) with the vessel's axis (fingers ${anatomy("fingers")}, palm ${anatomy("palm")}, thumb ${anatomy("thumb")}) in the hand`,
-    );
-    // Two tilts within the joints' tolerance (the resolution a fit meets
-    // a rotation to) are one, so a rounding-sized difference between a
-    // hand's fit and its mirror's never chooses another facing.
-    if (improves(arm)) {
-      tilt = arm.tilt;
-      best = facing;
-      selected = candidate;
-      reference = arm.reference;
-    }
-
-    // A tilt is an angle, never below 0, and a later facing replaces the
-    // best only below it by the tolerance, so none can replace a tilt
-    // within it of 0.
-    if (tilt <= AutoMovieEngineRomTolerance) break;
-  }
-  if (best === undefined || selected === undefined) return undefined;
-  const shown: IAutoMovieMotionHumanDrinkingArm.IArm = read(
-    posture,
-    reference === undefined ? selected : { ...selected, reference },
-    reference === undefined,
-    axis,
-  );
-  // In the drinking phase the hand keeps the facing and the lean while
-  // the region moves with the head.
-  return humanTouchDrinkHolds(shown) &&
-    (after === undefined ||
-      read(
-        after.posture,
-        laid(best, after.posture, after.place, selected.bend),
-        true,
+      // Each facing's arm is hinted inside the drinking range: the hint moved
+      // to the nearest swivel whose shoulder lies in it, kept where it does
+      // (`AutoMovieMotionHumanDrinkingSwivel`); the drinking phase keeps it.
+      const candidate: IAutoMovieHumanLimbGoal = {
+        ...wrist,
+        bend: bounds(wrist.point, hint),
+      };
+      const improves: (
+        arm: IAutoMovieMotionHumanDrinkingArm.IArm,
+      ) => boolean = prepareImproves(tilt);
+      const arm: ReturnType<typeof read> = read(
+        posture,
+        candidate,
+        false,
         axis,
-      ).tilt <= HUMAN_TOUCH_DRINK_LEAN_STEP)
-    ? { facing: best, lean, tilt: shown.tilt, bend: selected.bend }
-    : undefined;
+        improves,
+      );
+      kept = nearer(
+        kept,
+        arm,
+        `at a lean of ${lean} degrees facing (${facing.x.toFixed(2)}, ${facing.z.toFixed(2)}) with the vessel's axis ${anatomy} in the hand`,
+      );
+      miss = humanDrinkingLeanMisses(miss, arm);
+      // Two tilts within the joints' tolerance (the resolution a fit meets
+      // a rotation to) are one, so a rounding-sized difference between a
+      // hand's fit and its mirror's never chooses another facing.
+      if (improves(arm)) {
+        tilt = arm.tilt;
+        best = facing;
+        selected = candidate;
+        reference = arm.reference;
+      }
+
+      // A tilt is an angle, never below 0, and a later facing replaces the
+      // best only below it by the tolerance, so none can replace a tilt
+      // within it of 0.
+      if (tilt <= AutoMovieEngineRomTolerance) break;
+    }
+    if (best === undefined || selected === undefined)
+      return { found: undefined, miss, kept };
+    const shown: IAutoMovieMotionHumanDrinkingArm.IArm = read(
+      posture,
+      reference === undefined ? selected : { ...selected, reference },
+      reference === undefined,
+      axis,
+    );
+    // In the drinking phase the hand keeps the facing and the lean while
+    // the region moves with the head.
+    return {
+      found:
+        humanTouchDrinkHolds(shown) &&
+        (after === undefined ||
+          read(
+            after.posture,
+            laid(
+              after.posture,
+              after.place,
+              selected.bend,
+              best,
+              undefined,
+              lean,
+            ),
+            true,
+            axis,
+          ).tilt <= HUMAN_TOUCH_DRINK_LEAN_STEP)
+          ? { facing: best, lean, tilt: shown.tilt, bend: selected.bend }
+          : undefined,
+      miss,
+      kept,
+    };
+  };
+}
+
+/*
+ * Whether an arm drinks with the vessel's axis nearer the asked one than the
+ * tilt so far.
+ */
+function prepareImproves(
+  tilt: number,
+): (arm: IAutoMovieMotionHumanDrinkingArm.IArm) => boolean {
+  const most: number = tilt - AutoMovieEngineRomTolerance;
+  return (arm: IAutoMovieMotionHumanDrinkingArm.IArm): boolean =>
+    humanTouchDrinkHolds(arm) && arm.tilt < most;
 }

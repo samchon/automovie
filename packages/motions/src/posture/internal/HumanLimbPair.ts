@@ -5,6 +5,7 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
+  AutoMovieHumanLimb,
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
   IAutoMovieHumanLimbGoal,
@@ -22,26 +23,26 @@ import type {
 
 import { HumanArmClearance } from "./HumanArmClearance";
 import type { IHumanArmBase } from "./IHumanArmBase";
-import { decodeHumanArm } from "./decodeHumanArm";
-import { encodeHumanArm } from "./encodeHumanArm";
+import { prepareDecodeHumanArm } from "./decodeHumanArm";
+import { prepareEncodeHumanArm } from "./encodeHumanArm";
 import { HumanArmMirror } from "./HumanArmMirror";
 import { HumanArmOptimiser } from "./HumanArmOptimiser";
-import { HumanArmTrajectoryContext } from "./HumanArmTrajectoryContext";
+import { prepareHumanArmTrajectoryContext } from "./HumanArmTrajectoryContext";
 import { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
 import { HUMAN_BONES_ARMS } from "./HUMAN_BONES_ARMS";
 import { clearHumanLimbGoal } from "./humanLimbGoalClear";
 import { HumanLimbVanishedRefusal } from "./HumanLimbVanishedRefusal";
-import { applyHumanLimbFit } from "./applyHumanLimbFit";
+import { prepareApplyHumanLimbFit } from "./applyHumanLimbFit";
 import { compareHumanLimbPair } from "./compareHumanLimbPair";
 import { poseBones } from "./poseBones";
-import { humanLimbGoalWorld } from "./humanLimbGoalWorld";
+import { prepareHumanLimbGoalWorld } from "./humanLimbGoalWorld";
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "./HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import { mirrorHumanLimbGoal } from "./mirrorHumanLimbGoal";
-import { readHumanLimbSeed } from "./readHumanLimbSeed";
-import { admitHumanLimbPose } from "./HumanLimbView";
+import { prepareReadHumanLimbSeed } from "./readHumanLimbSeed";
+import { prepareAdmitHumanLimbPose } from "./HumanLimbView";
 import type { IHumanArmTrajectoryContextProblem } from "./IHumanArmTrajectoryContextProblem";
-import { HumanArmOvershoot } from "./HumanArmOvershoot";
-import { HumanArmTrajectoryEvaluate } from "./HumanArmTrajectoryEvaluate";
+import { prepareHumanArmOvershoot } from "./HumanArmOvershoot";
+import { prepareHumanArmTrajectoryEvaluate } from "./HumanArmTrajectoryEvaluate";
 
 /*
  * Two arms with goals fitted as one coupled problem, symmetric in the two arms
@@ -94,21 +95,27 @@ export namespace HumanLimbPair {
   /*
    * The pose with both arms fitted.
    * Parameter body: The body.
-   * Parameter pose: The pose before the arms, its legs fitted.
-   * Parameter goals: Each arm's goal.
-   * Parameter near: Each arm's nearby fit to continue, if any.
-   * Returns: The pose with both arms fitted, and the seed each arm's own fit
-   * was chosen at.
+   * Returns: The reader, at the pose before the arms, its legs fitted, each
+   * arm's goal and each arm's nearby fit to continue, if any, of the pose with
+   * both arms fitted, and the seed each arm's own fit was chosen at.
    */
-  export function fitted(
+  export function prepareFitted(
     body: IAutoMovieMotionHumanBody,
+  ): (
+    pose: IAutoMoviePose,
+    goals: Readonly<Record<AutoMovieHumanSide, IAutoMovieHumanLimbGoal>>,
+    near?: Readonly<Partial<Record<AutoMovieHumanSide, IAutoMovieSwivelNear>>>,
+    assess?: Assessment,
+  ) => IFitted {
+    const solved: ReturnType<typeof prepareSolved> = prepareSolved(body);
+    return (
     pose: IAutoMoviePose,
     goals: Readonly<Record<AutoMovieHumanSide, IAutoMovieHumanLimbGoal>>,
     near: Readonly<
       Partial<Record<AutoMovieHumanSide, IAutoMovieSwivelNear>>
     > = {},
     assess?: Assessment,
-  ): IFitted {
+  ): IFitted => {
     const mirrored: IAutoMoviePose = HumanArmMirror.mirrored({
       pose,
       others: [],
@@ -119,12 +126,11 @@ export namespace HumanLimbPair {
     };
     // Whole keys preserve every original getter/toJSON observation and key.
     if (compareHumanLimbPair(pose, goals, mirrored, image) <= 0)
-      return solved(body, pose, goals, near, assess);
+      return solved(pose, goals, near, assess);
     // The image's left arm is this pose's right arm, solved alike.
     let out: IFitted;
     try {
       out = solved(
-        body,
         mirrored,
         image,
         {
@@ -140,6 +146,7 @@ export namespace HumanLimbPair {
       pose: HumanArmMirror.mirrored({ pose: out.pose, others: [] }).pose,
       seeds: { left: out.seeds.right, right: out.seeds.left },
       values: { left: out.values.right, right: out.values.left },
+    };
     };
   }
 
@@ -169,52 +176,51 @@ export namespace HumanLimbPair {
  * The pair fitted on the representative: independent fits, or the coupled solve
  * where they meet.
  */
-function solved(
+function prepareSolved(
   body: IAutoMovieMotionHumanBody,
+): (
   pose: IAutoMoviePose,
   goals: Readonly<Record<AutoMovieHumanSide, IAutoMovieHumanLimbGoal>>,
   near: Readonly<Partial<Record<AutoMovieHumanSide, IAutoMovieSwivelNear>>>,
   assess?: HumanLimbPair.Assessment,
-): HumanLimbPair.IFitted {
-  let authoredBones:
-    | IAutoMovieResolvedBones
-    | undefined;
+) => HumanLimbPair.IFitted {
+  const admit: ReturnType<typeof prepareAdmitHumanLimbPose> =
+    prepareAdmitHumanLimbPose(body);
+  const leftArm: IPairArm = preparePairArm(body, "left");
+  const rightArm: IPairArm = preparePairArm(body, "right");
+  const sides: readonly [IPairArm, IPairArm] = [rightArm, leftArm];
+  const contextOf: ReturnType<typeof prepareHumanArmTrajectoryContext> =
+    prepareHumanArmTrajectoryContext(body, ["right", "left"]);
+  return (
+    pose: IAutoMoviePose,
+    goals: Readonly<Record<AutoMovieHumanSide, IAutoMovieHumanLimbGoal>>,
+    near: Readonly<Partial<Record<AutoMovieHumanSide, IAutoMovieSwivelNear>>>,
+    assess?: HumanLimbPair.Assessment,
+  ): HumanLimbPair.IFitted => {
+  const requested: AutoMovieHumanoidBone[] = [];
+  if (goals.left.on !== undefined) requested.push(goals.left.on);
+  if (goals.right.on !== undefined && goals.right.on !== goals.left.on)
+    requested.push(goals.right.on);
   function readAuthored(): IAutoMovieResolvedBones {
-    if (authoredBones === undefined) {
-      const requested: AutoMovieHumanoidBone[] = [];
-      if (goals.left.on !== undefined && !requested.includes(goals.left.on)) requested.push(goals.left.on);
-      if (goals.right.on !== undefined && !requested.includes(goals.right.on)) requested.push(goals.right.on);
-      authoredBones = poseBones(body, pose, requested);
-    }
-    return authoredBones;
+    return poseBones(body, pose, requested);
   }
   const world: Record<AutoMovieHumanSide, IAutoMovieHumanLimbGoal> = {
-    left: humanLimbGoalWorld(body, pose, "leftArm", goals.left, readAuthored),
-    right: humanLimbGoalWorld(
-      body,
-      pose,
-      "rightArm",
-      goals.right,
-      readAuthored,
-    ),
+    left: leftArm.world(pose, goals.left, readAuthored),
+    right: rightArm.world(pose, goals.right, readAuthored),
   };
   // Both arms are fitted on this one pose, so it is admitted once for both.
-  admitHumanLimbPose(body, pose);
+  admit(pose);
   const own: Record<AutoMovieHumanSide, IAutoMovieSeededChainFit> = {
-    left: applyHumanLimbFit(
-      body,
+    left: leftArm.apply(
       pose,
-      "leftArm",
       goals.left,
       [],
       world.right.point,
       near.left,
       true,
     ),
-    right: applyHumanLimbFit(
-      body,
+    right: rightArm.apply(
       pose,
-      "rightArm",
       goals.right,
       [],
       world.left.point,
@@ -226,34 +232,15 @@ function solved(
     left: own.left.seed,
     right: own.right.seed,
   };
-  function arm(
-    p: IAutoMoviePose,
-    side: AutoMovieHumanSide,
-  ): IAutoMovieMotionHumanArmClearance.IArm {
-    function read(
-      bone: AutoMovieHumanoidBone,
-    ): readonly [number, number, number] {
-      const j: IAutoMovieJointPose | undefined = p.joints.find(
-        (x: IAutoMovieJointPose): boolean => x.bone === bone,
-      );
-      return [j?.flexion ?? 0, j?.abduction ?? 0, j?.twist ?? 0];
-    }
-    return {
-      upper: read(`${side}UpperArm`),
-      lower: read(`${side}LowerArm`),
-      hand: read(`${side}Hand`),
-    };
-  }
   const fits: Record<
     AutoMovieHumanSide,
     IAutoMovieMotionHumanArmClearance.IArm
   > = {
-    left: arm(own.left.pose, "left"),
-    right: arm(own.right.pose, "right"),
+    left: leftArm.read(own.left.pose),
+    right: rightArm.read(own.right.pose),
   };
-  const both: IAutoMoviePose = HumanArmClearance.posed(
-    HumanArmClearance.posed(pose, "left", fits.left),
-    "right",
+  const both: IAutoMoviePose = rightArm.posed(
+    leftArm.posed(pose, fits.left),
     fits.right,
   );
 
@@ -279,24 +266,7 @@ function solved(
     both,
     HUMAN_BONES_ARMS,
   );
-  function meets(side: AutoMovieHumanSide): boolean {
-    const other: AutoMovieHumanSide = side === "left" ? "right" : "left";
-    const shapes: IAutoMovieMotionHumanColliders.IPlaced[] =
-      HumanArmClearance.obstacles(body, bones, [other]).filter(
-        (s: IAutoMovieMotionHumanColliders.IPlaced): boolean =>
-          s.bone.startsWith(other) && /(UpperArm|LowerArm|Hand)$/.test(s.bone),
-      );
-    return (
-      HumanArmOvershoot(
-        body,
-        shapes,
-        bones[AutoMovieEngineBoneIndex[`${side}LowerArm`]]!.worldPosition,
-        bones[AutoMovieEngineBoneIndex[`${side}Hand`]]!.worldPosition,
-        side,
-      ) > 0
-    );
-  }
-  const independent: boolean = !meets("left") && !meets("right");
+  const independent: boolean = !leftArm.meets(bones) && !rightArm.meets(bones);
   if (independent && assess === undefined)
     return {
       pose: both,
@@ -343,33 +313,37 @@ function solved(
     others,
     ...(rests.length === 0 ? {} : { rests }),
   };
-  const sides: readonly ["right", "left"] = ["right", "left"];
-  const context: HumanArmTrajectoryModel.IContext = HumanArmTrajectoryContext({
+  const context: HumanArmTrajectoryModel.IContext = contextOf({
     body,
     times: [0, 1, 2],
     bases: [base, base, base],
     arms: sides.map(
-      (
-        side: AutoMovieHumanSide,
-      ): IHumanArmTrajectoryContextProblem["arms"][number] => ({
+      ({
         side,
-        rest: arm(pose, side),
+        read,
+      }: IPairArm): IHumanArmTrajectoryContextProblem["arms"][number] => ({
+        side,
+        rest: read(pose),
         sites: [undefined, site(side), undefined],
         anchor: fits[side],
       }),
     ),
     still: true,
   });
+  const evaluate: ReturnType<typeof prepareHumanArmTrajectoryEvaluate> =
+    prepareHumanArmTrajectoryEvaluate(context);
+  const encode: readonly ReturnType<typeof prepareEncodeHumanArm>[] =
+    context.setups.map((setup) => prepareEncodeHumanArm(setup));
   const start: number[][][] = sides.map(
-    (side: AutoMovieHumanSide, a: number): number[][] => [
+    ({ side }: IPairArm, a: number): number[][] => [
       [...context.rest[a]!],
-      encodeHumanArm(context.setups[a]!, fits[side]),
+      encode[a]!(fits[side]),
       [...context.back[a]!],
     ],
   );
   // The segment clearance precheck is conservative. Admission by the
   // complete posed two-arm model is sufficient at this static instant.
-  const initial: HumanArmTrajectoryModel.IEvaluation = HumanArmTrajectoryEvaluate(context, start);
+  const initial: HumanArmTrajectoryModel.IEvaluation = evaluate(start);
   if (independent || initial.worst.value <= HUMAN_ARM_TRAJECTORY_TOLERANCE) {
     assess?.inspect(initial);
     return {
@@ -382,12 +356,9 @@ function solved(
   // A free elbow swivel can separate a pair with both hands already on
   // their sites. Keep one arm fixed, fit the other around its actual
   // colliders, and require the same two-arm model before using the pose.
-  for (const side of sides) {
-    const other: AutoMovieHumanSide = side === "left" ? "right" : "left";
-    const fitted: IAutoMovieSeededChainFit = applyHumanLimbFit(
-      body,
+  for (const { side, other, apply, read } of sides) {
+    const fitted: IAutoMovieSeededChainFit = apply(
       both,
-      `${side}Arm`,
       goals[side],
       [other],
       world[other].point,
@@ -400,20 +371,19 @@ function solved(
     );
     const candidate: number[][][] = start.map(
       (frames: number[][], a: number): number[][] =>
-        sides[a] === side
-          ? [
-              frames[0]!,
-              encodeHumanArm(context.setups[a]!, arm(fitted.pose, side)),
-              frames[2]!,
-            ]
+        sides[a]!.side === side
+          ? [frames[0]!, encode[a]!(read(fitted.pose)), frames[2]!]
           : frames,
     );
-    const checked: HumanArmTrajectoryModel.IEvaluation = HumanArmTrajectoryEvaluate(context, candidate);
+    const checked: HumanArmTrajectoryModel.IEvaluation = evaluate(candidate);
     if (checked.worst.value <= HUMAN_ARM_TRAJECTORY_TOLERANCE) {
       assess?.inspect(checked);
       return {
         pose: fitted.pose,
-        seeds: { ...seeds, [side]: fitted.seed },
+        seeds:
+          side === "left"
+            ? { ...seeds, left: fitted.seed }
+            : { ...seeds, right: fitted.seed },
         values: { left: undefined, right: undefined },
       };
     }
@@ -430,17 +400,17 @@ function solved(
     };
   }
 
-  const result: ReturnType<typeof HumanArmOptimiser.optimise> =
-    HumanArmOptimiser.optimise(context, start);
+  const result: HumanArmOptimiser.IOptimised =
+    HumanArmOptimiser.prepareOptimise(context)(start);
   assess?.inspect(result.evaluation);
-  let out: IAutoMoviePose = pose;
-  sides.forEach((side: AutoMovieHumanSide, a: number): void => {
-    out = HumanArmClearance.posed(
-      out,
-      side,
-      decodeHumanArm(context.setups[a]!, result.x[a]![1]!),
-    );
-  });
+  const out: IAutoMoviePose = sides.reduce(
+    (posed: IAutoMoviePose, arm: IPairArm, a: number): IAutoMoviePose =>
+      arm.posed(
+        posed,
+        prepareDecodeHumanArm(context.setups[a]!)(result.x[a]![1]!),
+      ),
+    pose,
+  );
 
   // Each arm's seed is the swivel and branch the coupled solve left it at,
   // the one free parameter of an arm on its goal (Tolani, Goswami and Badler
@@ -450,9 +420,100 @@ function solved(
   return {
     pose: out,
     seeds: {
-      left: readHumanLimbSeed(body, out, "leftArm") ?? seeds.left,
-      right: readHumanLimbSeed(body, out, "rightArm") ?? seeds.right,
+      left: leftArm.seed(out) ?? seeds.left,
+      right: rightArm.seed(out) ?? seeds.right,
     },
     values: { left: undefined, right: undefined },
   };
+  };
 }
+
+/*
+ * One arm of the pair, with what the body fixes of it.
+ */
+interface IPairArm {
+  side: AutoMovieHumanSide;
+  other: AutoMovieHumanSide;
+  world: ReturnType<typeof prepareHumanLimbGoalWorld>;
+  apply: ReturnType<typeof prepareApplyHumanLimbFit>;
+  seed: ReturnType<typeof prepareReadHumanLimbSeed>;
+  posed: ReturnType<typeof HumanArmClearance.preparePosed>;
+  read: (pose: IAutoMoviePose) => IAutoMovieMotionHumanArmClearance.IArm;
+
+  /*
+   * Whether its forearm meets the other arm's segments.
+   */
+  meets: (bones: IAutoMovieResolvedBones) => boolean;
+}
+
+function preparePairArm(
+  body: IAutoMovieMotionHumanBody,
+  side: AutoMovieHumanSide,
+): IPairArm {
+  const other: AutoMovieHumanSide = side === "left" ? "right" : "left";
+  const limb: AutoMovieHumanLimb = side === "left" ? "leftArm" : "rightArm";
+  const mine: IPairBones = side === "left" ? LEFT : RIGHT;
+  const theirs: IPairBones = side === "left" ? RIGHT : LEFT;
+  const elbow: number = AutoMovieEngineBoneIndex[mine.lower];
+  const wrist: number = AutoMovieEngineBoneIndex[mine.hand];
+  const obstacles: ReturnType<typeof HumanArmClearance.prepareObstacles> =
+    HumanArmClearance.prepareObstacles(body, [other]);
+  const overshoot: ReturnType<typeof prepareHumanArmOvershoot> =
+    prepareHumanArmOvershoot(body, side);
+  return {
+    side,
+    other,
+    world: prepareHumanLimbGoalWorld(body, limb),
+    apply: prepareApplyHumanLimbFit(body, limb),
+    seed: prepareReadHumanLimbSeed(body, limb),
+    posed: HumanArmClearance.preparePosed(side),
+    read: (pose: IAutoMoviePose): IAutoMovieMotionHumanArmClearance.IArm => ({
+      upper: triple(pose, mine.upper),
+      lower: triple(pose, mine.lower),
+      hand: triple(pose, mine.hand),
+    }),
+    meets: (bones: IAutoMovieResolvedBones): boolean =>
+      overshoot(
+        obstacles(bones).filter(
+          ({ bone }: IAutoMovieMotionHumanColliders.IPlaced): boolean =>
+            bone === theirs.upper ||
+            bone === theirs.lower ||
+            bone === theirs.hand,
+        ),
+      )(bones[elbow]!.worldPosition, bones[wrist]!.worldPosition) > 0,
+  };
+}
+
+/*
+ * A joint's clinical triple as a pose records it.
+ */
+function triple(
+  pose: IAutoMoviePose,
+  bone: AutoMovieHumanoidBone,
+): readonly [number, number, number] {
+  const j: IAutoMovieJointPose | undefined = pose.joints.find(
+    (x: IAutoMovieJointPose): boolean => x.bone === bone,
+  );
+  return [j?.flexion ?? 0, j?.abduction ?? 0, j?.twist ?? 0];
+}
+
+/*
+ * An arm's three bones.
+ */
+interface IPairBones {
+  upper: AutoMovieHumanoidBone;
+  lower: AutoMovieHumanoidBone;
+  hand: AutoMovieHumanoidBone;
+}
+
+const LEFT: IPairBones = {
+  upper: "leftUpperArm",
+  lower: "leftLowerArm",
+  hand: "leftHand",
+};
+
+const RIGHT: IPairBones = {
+  upper: "rightUpperArm",
+  lower: "rightLowerArm",
+  hand: "rightHand",
+};

@@ -1,5 +1,5 @@
 import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
-import { readSurfaceGround } from "./internal/readSurfaceGround";
+import { prepareSurfaceGround } from "./internal/readSurfaceGround";
 
 import {
   type AutoMovieRingPlacement,
@@ -34,18 +34,21 @@ export namespace AutoMovieEngineSpace {
       Math.abs(footprint.outer.doubleArea) / 2,
     );
   }
-  /** Test whether an XZ point lies on the closed footprint surface. */
-  export function footprintContains(
+  /** Prepare whether an XZ point lies on the closed footprint surface. */
+  export function prepareFootprintContains(
     footprint: IAutoMovieFootprint,
-    x: number,
-    z: number,
-  ): boolean {
-    if (footprint.outer.doubleArea === 0) return false;
-    if (footprintRingPlacement(footprint.outer, x, z) === "outside") return false;
-    return footprint.holes.every(
-      (hole: IAutoMovieFootprintRing): boolean =>
-        footprintRingPlacement(hole, x, z) !== "inside",
-    );
+  ): (x: number, z: number) => boolean {
+    if (footprint.outer.doubleArea === 0) return (): boolean => false;
+    const outer: (x: number, z: number) => AutoMovieRingPlacement =
+      prepareFootprintRingPlacement(footprint.outer);
+    const holes: ((x: number, z: number) => AutoMovieRingPlacement)[] =
+      footprint.holes.map(prepareFootprintRingPlacement);
+    return (x: number, z: number): boolean =>
+      outer(x, z) !== "outside" &&
+      holes.every(
+        (hole: (x: number, z: number) => AutoMovieRingPlacement): boolean =>
+          hole(x, z) !== "inside",
+      );
   }
   /** Decompose a footprint into the existing ordered convex pieces. */
   export function footprintConvexPieces(
@@ -119,25 +122,27 @@ export namespace AutoMovieEngineSpace {
     }
     return { points, plan, doubleArea };
   }
-  /** Classify an XZ query against a ring, including its rim. */
-  export function footprintRingPlacement(
+  /** Prepare the place of an XZ query against a ring, including its rim. */
+  export function prepareFootprintRingPlacement(
     ring: IAutoMovieFootprintRing,
-    x: number,
-    z: number,
-  ): AutoMovieRingPlacement {
-    if (ring.points.length < 3) return "outside";
-    const probe: IFootprintRingPlacementProbe = { x, y: 0, z };
-    for (let index: number = 0; index < ring.points.length; ++index) {
-      const near: IAutoMovieVector3 =
-        AutoMovieEngineMath.closestPointOnSegmentXZ(
-          probe,
-          ring.points[index]!,
-          ring.points[(index + 1) % ring.points.length]!,
-        );
-      if (Math.hypot(x - near.x, z - near.z) <= AutoMovieEngineFootprintEpsilon)
-        return "boundary";
-    }
-    return AutoMovieEnginePlanarGeometry.pointInPolygon({ x, y: z }, ring.plan) ? "inside" : "outside";
+  ): (x: number, z: number) => AutoMovieRingPlacement {
+    if (ring.points.length < 3) return (): AutoMovieRingPlacement => "outside";
+    return (x: number, z: number): AutoMovieRingPlacement => {
+      const probe: IFootprintRingPlacementProbe = { x, y: 0, z };
+      for (let index: number = 0; index < ring.points.length; ++index) {
+        const near: IAutoMovieVector3 =
+          AutoMovieEngineMath.closestPointOnSegmentXZ(
+            probe,
+            ring.points[index]!,
+            ring.points[(index + 1) % ring.points.length]!,
+          );
+        if (Math.hypot(x - near.x, z - near.z) <= AutoMovieEngineFootprintEpsilon)
+          return "boundary";
+      }
+      return AutoMovieEnginePlanarGeometry.pointInPolygon({ x, y: z }, ring.plan)
+        ? "inside"
+        : "outside";
+    };
   }
   /** Project a surface's outer ring and holes into a footprint record. */
   export function surfaceFootprint(
@@ -212,39 +217,41 @@ export namespace AutoMovieEngineSpace {
   }
 
   /**
-   * Read the topmost walkable surface height, or null over absent or no-go tops.
+   * Prepare the topmost walkable surface height of a space, null over absent or
+   * no-go tops.
    */
-  export function heightAt(
+  export function prepareHeightAt(
     space: IAutoMovieSpace,
-    x: number,
-    z: number,
     prepared: IAutoMoviePreparedSpace = AutoMovieEngineSpace.prepareSpace(
       space,
     ),
-  ): number | null {
-    const surface: IAutoMovieSurface | null = AutoMovieEngineSpace.surfaceAt(
-      space,
-      x,
-      z,
-      prepared,
+  ): (x: number, z: number) => number | null {
+    const topmost: (x: number, z: number) => ITopmostSurface | null =
+      prepareTopmostSurface(prepared);
+    const walkable: boolean[] = prepared.surfaces.map(
+      ({ surface }: IAutoMoviePreparedSurface): boolean =>
+        space.walkable.includes(surface.id),
     );
-    if (surface === null) return null;
-    if (!space.walkable.includes(surface.id)) return null;
-    return readSurfaceGround(surface, x, z);
+    return (x: number, z: number): number | null => {
+      const top: ITopmostSurface | null = topmost(x, z);
+      return top === null || !walkable[top.index]! ? null : top.height;
+    };
   }
 
   /**
-   * Answer whether the canonical walking-height query returns a height.
+   * Prepare whether the canonical walking-height query returns a height.
    */
-  export function isWalkable(
+  export function prepareIsWalkable(
     space: IAutoMovieSpace,
-    x: number,
-    z: number,
     prepared: IAutoMoviePreparedSpace = AutoMovieEngineSpace.prepareSpace(
       space,
     ),
-  ): boolean {
-    return AutoMovieEngineSpace.heightAt(space, x, z, prepared) !== null;
+  ): (x: number, z: number) => boolean {
+    const height: (x: number, z: number) => number | null = prepareHeightAt(
+      space,
+      prepared,
+    );
+    return (x: number, z: number): boolean => height(x, z) !== null;
   }
 
   /** Prepare every authored surface's rings and areas for repeated space queries. */
@@ -265,15 +272,6 @@ export namespace AutoMovieEngineSpace {
     };
   }
 
-  /** Query membership in an already prepared surface footprint. */
-  export function preparedSurfaceContains(
-    prepared: IAutoMoviePreparedSurface,
-    x: number,
-    z: number,
-  ): boolean {
-    return footprintContains(prepared.footprint, x, z);
-  }
-
   /**
    * Prepare a space once and expose its walking height as a ground callback.
    */
@@ -281,10 +279,9 @@ export namespace AutoMovieEngineSpace {
     space: IAutoMovieSpace,
     fallback: number = 0,
   ): (x: number, z: number) => number {
-    const prepared: IAutoMoviePreparedSpace =
-      AutoMovieEngineSpace.prepareSpace(space);
-    return (x: number, z: number): number =>
-      AutoMovieEngineSpace.heightAt(space, x, z, prepared) ?? fallback;
+    const height: (x: number, z: number) => number | null =
+      prepareHeightAt(space);
+    return (x: number, z: number): number => height(x, z) ?? fallback;
   }
 
   /**
@@ -295,71 +292,104 @@ export namespace AutoMovieEngineSpace {
     footprint: readonly IAutoMovieVector3[],
   ): IAutoMovieVector3[] {
     const contacts: IAutoMovieVector3[] = [];
-    const prepared: IAutoMoviePreparedSpace =
-      AutoMovieEngineSpace.prepareSpace(space);
+    const topmost: (x: number, z: number) => ITopmostSurface | null =
+      prepareTopmostSurface(AutoMovieEngineSpace.prepareSpace(space));
     for (const point of footprint) {
-      const surface: IAutoMovieSurface | null = AutoMovieEngineSpace.surfaceAt(
-        space,
-        point.x,
-        point.z,
-        prepared,
-      );
-      if (surface === null) continue;
-      contacts.push({
-        x: point.x,
-        y: readSurfaceGround(surface, point.x, point.z),
-        z: point.z,
-      });
+      const top: ITopmostSurface | null = topmost(point.x, point.z);
+      if (top === null) continue;
+      contacts.push({ x: point.x, y: top.height, z: point.z });
     }
     return contacts;
   }
 
   /**
-   * Select the topmost surface at an XZ query, including non-walkable surfaces.
+   * Prepare the topmost surface of a space at an XZ query, including
+   * non-walkable surfaces.
    */
-  export function surfaceAt(
+  export function prepareSurfaceAt(
     space: IAutoMovieSpace,
-    x: number,
-    z: number,
     prepared: IAutoMoviePreparedSpace = AutoMovieEngineSpace.prepareSpace(
       space,
     ),
-  ): IAutoMovieSurface | null {
-    let best: IAutoMovieSurface | null = null;
-    let bestHeight: number = -Infinity;
-    for (const entry of prepared.surfaces) {
-      if (!AutoMovieEngineSpace.preparedSurfaceContains(entry, x, z)) continue;
-      const surface: IAutoMovieSurface = entry.surface;
-      const height: number = readSurfaceGround(surface, x, z);
-      if (height > bestHeight) {
-        best = surface;
-        bestHeight = height;
-      }
-    }
-    return best;
+  ): (x: number, z: number) => IAutoMovieSurface | null {
+    const topmost: (x: number, z: number) => ITopmostSurface | null =
+      prepareTopmostSurface(prepared);
+    return (x: number, z: number): IAutoMovieSurface | null => {
+      const top: ITopmostSurface | null = topmost(x, z);
+      return top === null ? null : prepared.surfaces[top.index]!.surface;
+    };
   }
 
-  /** Query a surface's actual outer-and-hole footprint in the horizontal plane. */
-  export function surfaceContains(
+  /** Prepare a surface's actual outer-and-hole footprint for horizontal queries. */
+  export function prepareSurfaceContains(
     surface: IAutoMovieSurface,
-    x: number,
-    z: number,
-  ): boolean {
-    return preparedSurfaceContains(prepareSurface(surface), x, z);
+  ): (x: number, z: number) => boolean {
+    return prepareFootprintContains(prepareSurface(surface).footprint);
   }
 
   /**
-   * Read surface height in metres at a finite world XZ point.
+   * Prepare a surface's height in metres at finite world XZ points.
    *
    * Supply an admitted height rule or the legacy anchor and ramp inputs. A
    * height rule takes precedence when present. The lattice reader interpolates
    * between stored knots and clamps coordinates outside its extent. If a
    * lattice sample is missing, it contributes zero to the interpolation.
-   * Use `surfaceContains` separately when the query must lie in a footprint.
+   * Use `prepareSurfaceContains` separately when the query must lie in a
+   * footprint.
    */
-  export function surfaceHeightAt(surface: IAutoMovieHeightSurface, x: number, z: number): number {
-    return readSurfaceGround(surface, x, z);
+  export function prepareSurfaceHeightAt(
+    surface: IAutoMovieHeightSurface,
+  ): (x: number, z: number) => number {
+    return prepareSurfaceGround(surface);
   }
+}
+
+/*
+ * The topmost surface of a prepared space at one point.
+ */
+interface ITopmostSurface {
+  /*
+   * Its index among the prepared surfaces.
+   */
+  index: number;
+
+  /*
+   * Its height there, metres.
+   */
+  height: number;
+}
+
+/*
+ * Prepare a space for its topmost surface at an XZ query.
+ */
+function prepareTopmostSurface(
+  prepared: IAutoMoviePreparedSpace,
+): (x: number, z: number) => ITopmostSurface | null {
+  const contains: ((x: number, z: number) => boolean)[] = prepared.surfaces.map(
+    ({
+      footprint,
+    }: IAutoMoviePreparedSurface): ((x: number, z: number) => boolean) =>
+      AutoMovieEngineSpace.prepareFootprintContains(footprint),
+  );
+  const heights: ((x: number, z: number) => number)[] = prepared.surfaces.map(
+    ({
+      surface,
+    }: IAutoMoviePreparedSurface): ((x: number, z: number) => number) =>
+      prepareSurfaceGround(surface),
+  );
+  return (x: number, z: number): ITopmostSurface | null => {
+    let best: number = -1;
+    let bestHeight: number = -Infinity;
+    for (let index: number = 0; index < contains.length; ++index) {
+      if (!contains[index]!(x, z)) continue;
+      const height: number = heights[index]!(x, z);
+      if (height > bestHeight) {
+        best = index;
+        bestHeight = height;
+      }
+    }
+    return best < 0 ? null : { index: best, height: bestHeight };
+  };
 }
 
 /*

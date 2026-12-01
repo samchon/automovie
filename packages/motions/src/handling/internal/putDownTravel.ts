@@ -26,7 +26,7 @@ export function putDownTravel(
   function transport(
     from: IAutoMovieRigidTransform,
     to: IAutoMovieRigidTransform,
-    seconds: number,
+    duration: number,
     finalStretch: number,
   ): IAutoMovieMotionHumanPrehension.ITransport {
     return HumanPrehension.transport(
@@ -35,7 +35,7 @@ export function putDownTravel(
       { x: 0, y: -1, z: 0 },
       finalStretch,
       { from: from.rotation, to: to.rotation },
-      seconds,
+      duration,
     );
   }
   const opening: IAutoMovieRigidTransform =
@@ -87,9 +87,9 @@ export function putDownTravel(
         .slice(0, route.approach.length)
         .reduce(
           (
-            time: number,
+            sum: number,
             span: IAutoMovieMotionHumanPrehension.ITransport,
-          ): number => time + span.duration,
+          ): number => sum + span.duration,
           approach,
         ),
       free: { carry: approach, retreat: withdraw },
@@ -124,14 +124,14 @@ export function putDownTravel(
   ): IAutoMovieMotionHumanPrehension.ITransport {
     return {
       duration: first.duration + insertion.duration,
-      wrist: (seconds: number): IAutoMovieVector3 =>
-        seconds <= first.duration
-          ? first.wrist(seconds)
-          : insertion.wrist(seconds - first.duration),
-      turn: (seconds: number): IAutoMovieRigidTransform["rotation"] =>
-        seconds <= first.duration
-          ? first.turn(seconds)
-          : insertion.turn(seconds - first.duration),
+      wrist: (t: number): IAutoMovieVector3 =>
+        t <= first.duration
+          ? first.wrist(t)
+          : insertion.wrist(t - first.duration),
+      turn: (t: number): IAutoMovieRigidTransform["rotation"] =>
+        t <= first.duration
+          ? first.turn(t)
+          : insertion.turn(t - first.duration),
     };
   }
   return {
@@ -214,29 +214,28 @@ function joinRoute(
       sum + span.duration,
     0,
   );
-  function active(seconds: number): IActiveSpan {
-    let local: number = seconds;
+  const last: IAutoMovieMotionHumanPrehension.ITransport =
+    spans[spans.length - 1]!;
+  function active(t: number): IActiveSpan {
+    let local: number = t;
     for (const span of spans) {
       if (local <= span.duration) return { span, local };
       local -= span.duration;
     }
-    const last: IAutoMovieMotionHumanPrehension.ITransport =
-      spans[spans.length - 1]!;
     return { span: last, local: last.duration };
   }
   return {
     duration,
-    wrist: (seconds: number): IAutoMovieVector3 => {
-      const { span, local }: IActiveSpan = active(seconds);
+    wrist: (t: number): IAutoMovieVector3 => {
+      const { span, local }: IActiveSpan = active(t);
       return span.wrist(local);
     },
-    turn: (seconds: number): IAutoMovieRigidTransform["rotation"] => {
-      const { span, local }: IActiveSpan = active(seconds);
+    turn: (t: number): IAutoMovieRigidTransform["rotation"] => {
+      const { span, local }: IActiveSpan = active(t);
       return span.turn(local);
     },
   };
 }
-
 /*
  * The route segment active at a path second and the second on its own clock.
  */

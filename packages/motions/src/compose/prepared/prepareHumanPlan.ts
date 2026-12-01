@@ -1,5 +1,4 @@
 import type {
-  AutoMovieHumanSide,
   AutoMovieMotionHumanChannel,
   IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanPosture,
@@ -18,7 +17,7 @@ import { prepareHumanPart } from "./prepareHumanPart";
  * A planner's motion as a part: a posture track and its goals' track, its
  * events and contact windows, and what it takes, reads and ends on. The seeds
  * its limbs are closed from are the placed act's, which the performance solves
- * once (`prepareHumanFits`).
+ * once (`prepareHumanLimbSeeds`).
  * Parameter plan: The planner's motion.
  * Parameter over: What of it lies over a base, and when; the whole plan is the
  * base when absent.
@@ -31,8 +30,10 @@ export function prepareHumanPlan(
   const channels: readonly AutoMovieMotionHumanChannel[] =
     over?.channels ?? HUMAN_CHANNEL_ORDER;
   const name: string = over?.name ?? "base";
-  const from: number = over?.from ?? 0;
-  const to: number = over?.to ?? plan.duration;
+  const start: number = over?.from ?? 0;
+  const end: number = over?.to ?? plan.duration;
+  const left: boolean = moves(plan, "left", "leftHand");
+  const right: boolean = moves(plan, "right", "rightHand");
   return prepareHumanPart({
     tracks: [
       {
@@ -40,26 +41,26 @@ export function prepareHumanPlan(
         name,
         slot: 0,
         over: over !== undefined,
-        from,
-        to,
+        from: start,
+        to: end,
         channels,
         driven: channels.filter(
           (channel: AutoMovieMotionHumanChannel): boolean =>
-            SIDES.every(
-              (side: AutoMovieHumanSide): boolean =>
-                (channel !== `${side}Arm` && channel !== `${side}Hand`) ||
-                (plan.hands ?? []).includes(side) ||
-                plan.contacts.some(
-                  (window: IAutoMovieMotionHumanContactWindow): boolean =>
-                    window.part === `${side}Hand`,
-                ),
-            ),
+            ((channel !== "leftArm" && channel !== "leftHand") || left) &&
+            ((channel !== "rightArm" && channel !== "rightHand") || right),
         ),
         ...(plan.legsStill === undefined ? {} : { legsStill: plan.legsStill }),
-        read: (seconds: number): IAutoMovieMotionHumanPosture =>
-          plan.posture(Math.min(plan.duration, Math.max(0, seconds))),
+        ...(plan.follows === undefined ? {} : { follows: plan.follows }),
+        ...(plan.still === undefined ? {} : { still: plan.still }),
+        ...(plan.placed === undefined ? {} : { placed: plan.placed }),
+        ...(plan.stop === undefined ? {} : { stop: plan.stop }),
+        ...(plan.verifyDisplayed === undefined
+          ? {}
+          : { verifyDisplayed: plan.verifyDisplayed }),
+        read: (t: number): IAutoMovieMotionHumanPosture =>
+          plan.posture(Math.min(plan.duration, Math.max(0, t))),
       },
-      { type: "goals", of: name, slot: 0, from, to },
+      { type: "goals", of: name, slot: 0, from: start, to: end },
     ],
     events: plan.events,
     contacts: plan.contacts.map(
@@ -73,7 +74,7 @@ export function prepareHumanPlan(
         ...hold
       }: IAutoMovieMotionPropHold): IAutoMovieMotionHumanPreparedHold => ({
         ...hold,
-        ...(capture === undefined ? {} : { caught: capture.launch }),
+        ...(capture === undefined ? {} : { caught: capture }),
       }),
     ),
     drives: plan.driven ?? [],
@@ -85,6 +86,18 @@ export function prepareHumanPlan(
 }
 
 /*
- * Both sides.
+ * Whether a plan moves a hand, with a contact window or without one.
  */
-const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];
+function moves(
+  plan: IHumanPlan,
+  side: "left" | "right",
+  part: IAutoMovieMotionHumanContactWindow["part"],
+): boolean {
+  return (
+    (plan.hands ?? []).includes(side) ||
+    plan.contacts.some(
+      (window: IAutoMovieMotionHumanContactWindow): boolean =>
+        window.part === part,
+    )
+  );
+}

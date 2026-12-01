@@ -44,48 +44,55 @@ export namespace AutoMovieEngineMotionWarp {
    *   when absent.
    * @returns The translation, world metres, and the turn, degrees.
    */
-  export function displacement(
-    landing: IAutoMovieRigidTransform,
-    target: IAutoMovieRigidTransform,
+  export function prepareDisplacement(
     mask?: IAutoMovieMotionWarp.IMask,
     pivot?: IAutoMovieVector3,
-  ): IAutoMovieMotionWarp.IDisplacement {
-    const from: number = heading(landing.rotation);
-    const aim: number =
-      mask?.turn === "face"
-        ? toward(landing.position, target.position, from)
-        : heading(target.rotation);
-    const yaw: number = wrap(aim - from) * (mask?.rotation ?? 1);
-    const turned: IAutoMovieVector3 =
-      pivot === undefined
-        ? landing.position
-        : AutoMovieEngineVector3.add(
-            pivot,
-            AutoMovieEngineQuaternion.rotateVector(
-              about(yaw),
-              AutoMovieEngineVector3.subtract(landing.position, pivot),
-            ),
-          );
-    const world: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-      target.position,
-      turned,
-    );
+  ): (
+    landing: IAutoMovieRigidTransform,
+    target: IAutoMovieRigidTransform,
+  ) => IAutoMovieMotionWarp.IDisplacement {
+    const weight: number = mask?.rotation ?? 1;
     const weights: IAutoMovieVector3 = mask?.translation ?? {
       x: 1,
       y: 1,
       z: 1,
     };
-    const local: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-      AutoMovieEngineQuaternion.inverse(target.rotation),
-      world,
-    );
-    return {
-      translation: AutoMovieEngineQuaternion.rotateVector(target.rotation, {
-        x: local.x * weights.x,
-        y: local.y * weights.y,
-        z: local.z * weights.z,
-      }),
-      yaw,
+    return (
+      landing: IAutoMovieRigidTransform,
+      target: IAutoMovieRigidTransform,
+    ): IAutoMovieMotionWarp.IDisplacement => {
+      const from: number = heading(landing.rotation);
+      const aim: number =
+        mask?.turn === "face"
+          ? toward(landing.position, target.position, from)
+          : heading(target.rotation);
+      const yaw: number = wrap(aim - from) * weight;
+      const turned: IAutoMovieVector3 =
+        pivot === undefined
+          ? landing.position
+          : AutoMovieEngineVector3.add(
+              pivot,
+              AutoMovieEngineQuaternion.rotateVector(
+                about(yaw),
+                AutoMovieEngineVector3.subtract(landing.position, pivot),
+              ),
+            );
+      const world: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+        target.position,
+        turned,
+      );
+      const local: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+        AutoMovieEngineQuaternion.inverse(target.rotation),
+        world,
+      );
+      return {
+        translation: AutoMovieEngineQuaternion.rotateVector(target.rotation, {
+          x: local.x * weights.x,
+          y: local.y * weights.y,
+          z: local.z * weights.z,
+        }),
+        yaw,
+      };
     };
   }
 
@@ -165,10 +172,12 @@ export namespace AutoMovieEngineMotionWarp {
    * @param seconds The second read.
    * @returns The share, in [0, 1].
    */
-  export function share(from: number, at: number, seconds: number): number {
-    return AutoMovieEngineMotionSampling.minimumJerkShare(
-      (seconds - from) / (at - from),
-    );
+  export function prepareShare(
+    start: number,
+    end: number,
+  ): (t: number) => number {
+    return (t: number): number =>
+      AutoMovieEngineMotionSampling.minimumJerkShare((t - start) / (end - start));
   }
 
   /**
@@ -183,15 +192,15 @@ export namespace AutoMovieEngineMotionWarp {
    *   least 1.
    * @returns The share, in [0, 1].
    */
-  export function turn(
-    from: number,
-    at: number,
-    seconds: number,
+  export function prepareTurn(
+    start: number,
+    end: number,
     rate: number,
-  ): number {
-    return AutoMovieEngineMotionSampling.minimumJerkShare(
-      Math.min(1, ((seconds - from) / (at - from)) * rate),
-    );
+  ): (t: number) => number {
+    return (t: number): number =>
+      AutoMovieEngineMotionSampling.minimumJerkShare(
+        Math.min(1, ((t - start) / (end - start)) * rate),
+      );
   }
 
   /**
@@ -210,18 +219,18 @@ export namespace AutoMovieEngineMotionWarp {
    * @returns The share at a second, in [0, 1]: 0 before the window, 1 from
    *   its landing instant on.
    */
-  export function skew(
-    path: (seconds: number) => IAutoMovieVector3,
-    from: number,
-    at: number,
+  export function prepareSkew(
+    path: (t: number) => IAutoMovieVector3,
+    start: number,
+    end: number,
     step: number,
-  ): (seconds: number) => number {
-    const count: number = Math.max(1, Math.ceil((at - from) / step));
+  ): (t: number) => number {
+    const count: number = Math.max(1, Math.ceil((end - start) / step));
     const lengths: number[] = [0];
-    let previous: IAutoMovieVector3 = { ...path(from) };
+    let previous: IAutoMovieVector3 = { ...path(start) };
     for (let i: number = 1; i <= count; ++i) {
       const point: IAutoMovieVector3 = {
-        ...path(i === count ? at : from + ((at - from) * i) / count),
+        ...path(i === count ? end : start + ((end - start) * i) / count),
       };
       lengths.push(
         lengths[i - 1]! + AutoMovieEngineVector3.distance(previous, point),
@@ -229,16 +238,19 @@ export namespace AutoMovieEngineMotionWarp {
       previous = point;
     }
     const whole: number = lengths[count]!;
-    return (seconds: number): number => {
-      if (seconds <= from) return 0;
-      if (seconds >= at) return 1;
-      if (whole === 0) return share(from, at, seconds);
-      const u: number = ((seconds - from) / (at - from)) * count;
-      const i: number = Math.min(count - 1, Math.floor(u));
-      return (
-        (lengths[i]! + (lengths[i + 1]! - lengths[i]!) * (u - i)) / whole
-      );
-    };
+    const between: (t: number) => number =
+      whole === 0
+        ? prepareShare(start, end)
+        : (t: number): number => {
+            const along: number = ((t - start) / (end - start)) * count;
+            const i: number = Math.min(count - 1, Math.floor(along));
+            return (
+              (lengths[i]! + (lengths[i + 1]! - lengths[i]!) * (along - i)) /
+              whole
+            );
+          };
+    return (t: number): number =>
+      t <= start ? 0 : t >= end ? 1 : between(t);
   }
 
   /**
@@ -284,15 +296,14 @@ export namespace AutoMovieEngineMotionWarp {
    * @param share The share reached.
    * @returns The warped point, world.
    */
-  export function apply(
-    point: IAutoMovieVector3,
+  export function prepareApply(
     warp: IAutoMovieMotionWarp.IDisplacement,
-    share: number,
-  ): IAutoMovieVector3 {
-    return AutoMovieEngineVector3.add(
-      point,
-      AutoMovieEngineVector3.scale(warp.translation, share),
-    );
+  ): (point: IAutoMovieVector3, weight: number) => IAutoMovieVector3 {
+    return (point: IAutoMovieVector3, weight: number): IAutoMovieVector3 =>
+      AutoMovieEngineVector3.add(
+        point,
+        AutoMovieEngineVector3.scale(warp.translation, weight),
+      );
   }
 
   /**
@@ -303,14 +314,16 @@ export namespace AutoMovieEngineMotionWarp {
    * @param share The turn's share reached.
    * @returns The warped rotation, world.
    */
-  export function rotate(
-    rotation: IAutoMovieQuaternion,
+  export function prepareRotate(
     warp: IAutoMovieMotionWarp.IDisplacement,
-    share: number,
-  ): IAutoMovieQuaternion {
-    return AutoMovieEngineQuaternion.normalize(
-      AutoMovieEngineQuaternion.multiply(about(warp.yaw * share), rotation),
-    );
+  ): (rotation: IAutoMovieQuaternion, weight: number) => IAutoMovieQuaternion {
+    return (
+      rotation: IAutoMovieQuaternion,
+      weight: number,
+    ): IAutoMovieQuaternion =>
+      AutoMovieEngineQuaternion.normalize(
+        AutoMovieEngineQuaternion.multiply(about(warp.yaw * weight), rotation),
+      );
   }
 }
 

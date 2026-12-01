@@ -2,7 +2,7 @@ import type { IAutoMovieMotionHumanArmClearance } from "@automovie/interface";
 
 import { HUMAN_ARM_CLEARING_SHARES } from "./HUMAN_ARM_CLEARING_SHARES";
 import { blendHumanArmClearing } from "./blendHumanArmClearing";
-import { solveHumanArmClearingTurn } from "./solveHumanArmClearingTurn";
+import { prepareSolveHumanArmClearingTurn } from "./solveHumanArmClearingTurn";
 
 /*
  * An arm on its way between two poses, kept clear along the way by one
@@ -29,22 +29,22 @@ import { solveHumanArmClearingTurn } from "./solveHumanArmClearingTurn";
  */
 export function prepareHumanArmClearing(
   input: IPrepareHumanArmClearingInput,
-): (share: number) => IAutoMovieMotionHumanArmClearance.IArm {
-  const planned: (share: number) => IAutoMovieMotionHumanArmClearance.IArm =
-    input.planned ?? input.plain;
+): (ratio: number) => IAutoMovieMotionHumanArmClearance.IArm {
+  const solve = prepareSolveHumanArmClearingTurn({
+    planned: input.planned ?? input.plain,
+    clear: input.clear,
+  });
   const turns: readonly (readonly [number, number])[] =
     HUMAN_ARM_CLEARING_SHARES.map(
-      (_: number, key: number): readonly [number, number] =>
-        solveHumanArmClearingTurn({ key, planned, clear: input.clear }),
+      (_: number, key: number): readonly [number, number] => solve(key),
     );
-  const plain: (share: number) => IAutoMovieMotionHumanArmClearance.IArm =
+  function turn(key: number): readonly [number, number] {
+    return turns[key]!;
+  }
+  const plain: (ratio: number) => IAutoMovieMotionHumanArmClearance.IArm =
     input.plain;
-  return (share: number): IAutoMovieMotionHumanArmClearance.IArm =>
-    blendHumanArmClearing({
-      arm: plain(share),
-      share,
-      turn: (key: number): readonly [number, number] => turns[key]!,
-    });
+  return (ratio: number): IAutoMovieMotionHumanArmClearance.IArm =>
+    blendHumanArmClearing({ arm: plain(ratio), share: ratio, turn });
 }
 
 /*
@@ -52,10 +52,10 @@ export function prepareHumanArmClearing(
  * clearing of an arm at a share.
  */
 interface IPrepareHumanArmClearingInput {
-  plain: (share: number) => IAutoMovieMotionHumanArmClearance.IArm;
-  planned?: (share: number) => IAutoMovieMotionHumanArmClearance.IArm;
+  plain: (ratio: number) => IAutoMovieMotionHumanArmClearance.IArm;
+  planned?: (ratio: number) => IAutoMovieMotionHumanArmClearance.IArm;
   clear: (
     arm: IAutoMovieMotionHumanArmClearance.IArm,
-    share: number,
+    ratio: number,
   ) => IAutoMovieMotionHumanArmClearance.IArm;
 }

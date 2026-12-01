@@ -1,14 +1,14 @@
 import type {
   IAutoMovieMotionHumanPreparedFits,
-  IAutoMovieMotionHumanPreparedJoint,
+  IAutoMovieMotionHumanResolveHumanPosture,
 } from "@automovie/interface";
 
 import type { IHumanRetiming } from "./IHumanRetiming";
-import { retimeHumanCurve } from "./retimeHumanCurve";
-import { retimeHumanTrackBase } from "./retimeHumanTrackBase";
+import { retimeHumanSpan } from "./retimeHumanSpan";
 
 /*
- * A posture's prepared fits moved in time, each curve by the chain rule.
+ * What a posture's goals close from, moved in time: read at the second it stands
+ * for.
  */
 export function retimeHumanFits(
   fits: IAutoMovieMotionHumanPreparedFits,
@@ -16,27 +16,10 @@ export function retimeHumanFits(
 ): IAutoMovieMotionHumanPreparedFits {
   const { offset, scale }: IHumanRetiming = retiming;
   return {
-    limbs: fits.limbs.map(
-      (
-        fit: IAutoMovieMotionHumanPreparedFits.ILimb,
-      ): IAutoMovieMotionHumanPreparedFits.ILimb => ({
-        ...fit,
-        from: offset + scale * fit.from,
-        to: offset + scale * fit.to,
-        position: retimeHumanCurve(fit.position, offset, scale),
-        rotation: retimeHumanCurve(fit.rotation, offset, scale),
-        swivel: retimeHumanCurve(fit.swivel, offset, scale),
-        twist: retimeHumanCurve(fit.twist, offset, scale),
-      }),
-    ),
-    joints: fits.joints.map(
-      (
-        track: IAutoMovieMotionHumanPreparedJoint,
-      ): IAutoMovieMotionHumanPreparedJoint => ({
-        ...track,
-        ...retimeHumanTrackBase(track, retiming),
-        angles: retimeHumanCurve(track.angles, offset, scale),
-      }),
-    ),
+    near: (t: number): IAutoMovieMotionHumanResolveHumanPosture.INear =>
+      fits.near((t - offset) / scale),
+    ...(fits.legs === undefined
+      ? {}
+      : { legs: retimeHumanSpan(fits.legs, retiming) }),
   };
 }

@@ -85,19 +85,25 @@ export namespace AutoMovieEnginePhysicalDisturbanceForm {
   };
 
   /** A floor point in the support's world-aligned frame. */
-  export function toLocal(p: AutoMovieEnginePhysicalIcpPlannerTools.IFloor): AutoMovieEnginePhysicalPlanarPolygon.IPoint {
-    return AutoMovieEnginePhysicalPlanarPolygon.local(WORLD, p);
-  }
+  export const toLocal: (
+    p: AutoMovieEnginePhysicalIcpPlannerTools.IFloor,
+  ) => AutoMovieEnginePhysicalPlanarPolygon.IPoint =
+    AutoMovieEnginePhysicalPlanarPolygon.prepareLocal(WORLD);
 
   /** A point of the world-aligned frame on the floor. */
-  export function toWorld(p: AutoMovieEnginePhysicalPlanarPolygon.IPoint): AutoMovieEnginePhysicalIcpPlannerTools.IFloor {
-    return AutoMovieEnginePhysicalPlanarPolygon.world(WORLD, p);
-  }
+  export const toWorld: (
+    p: AutoMovieEnginePhysicalPlanarPolygon.IPoint,
+  ) => AutoMovieEnginePhysicalIcpPlannerTools.IFloor =
+    AutoMovieEnginePhysicalPlanarPolygon.prepareWorld(WORLD);
 
   /** A foot's outline on the floor. */
   export function outline(foot: Foot): AutoMovieEnginePhysicalIcpPlannerTools.IFloor[] {
+    const world: (
+      p: AutoMovieEnginePhysicalPlanarPolygon.IPoint,
+    ) => AutoMovieEnginePhysicalIcpPlannerTools.IFloor =
+      AutoMovieEnginePhysicalPlanarPolygon.prepareWorld(foot.frame);
     return foot.polygon.map(
-      (p: AutoMovieEnginePhysicalPlanarPolygon.IPoint): AutoMovieEnginePhysicalIcpPlannerTools.IFloor => AutoMovieEnginePhysicalPlanarPolygon.world(foot.frame, p),
+      (p: AutoMovieEnginePhysicalPlanarPolygon.IPoint): AutoMovieEnginePhysicalIcpPlannerTools.IFloor => world(p),
     );
   }
 
@@ -127,8 +133,8 @@ export namespace AutoMovieEnginePhysicalDisturbanceForm {
 
   /**
    * A cubic over a duration from one point and rate to another
-   * (`AutoMovieEnginePhysicalIcpPlannerTools.cubic`), then the final point at
-   * rest.
+   * (`AutoMovieEnginePhysicalIcpPlannerTools.prepareCubic`), then the final
+   * point at rest.
    */
   export function cubic(
     start: number,
@@ -138,11 +144,12 @@ export namespace AutoMovieEnginePhysicalDisturbanceForm {
   ): IForm[] {
     if (duration <= 0) return constant(start, to.position);
     const T: number = duration;
-    function axis(key: "x" | "z"): [number, number, number, number] {
-      const z0: number = from.position[key];
-      const v0: number = from.velocity[key];
-      const z1: number = to.position[key];
-      const v1: number = to.velocity[key];
+    function axis(
+      z0: number,
+      v0: number,
+      z1: number,
+      v1: number,
+    ): [number, number, number, number] {
       return [
         z0,
         v0,
@@ -150,8 +157,18 @@ export namespace AutoMovieEnginePhysicalDisturbanceForm {
         (2 * (z0 - z1)) / (T * T * T) + (v0 + v1) / (T * T),
       ];
     }
-    const x: [number, number, number, number] = axis("x");
-    const z: [number, number, number, number] = axis("z");
+    const x: [number, number, number, number] = axis(
+      from.position.x,
+      from.velocity.x,
+      to.position.x,
+      to.velocity.x,
+    );
+    const z: [number, number, number, number] = axis(
+      from.position.z,
+      from.velocity.z,
+      to.position.z,
+      to.velocity.z,
+    );
     return [
       {
         kind: "poly",
@@ -216,128 +233,172 @@ export namespace AutoMovieEnginePhysicalDisturbanceForm {
       soles.right,
       plan.fallback,
     );
-    function frame(
-      attachment: AutoMovieEnginePhysicalIcpPlanner.IAttachment,
-    ): AutoMovieEnginePhysicalPlanarPolygon.IFrame {
-      return attachment === "midFeet" ? middle : soles[attachment];
-    }
     return cubic(
       start,
       plan.cubicDuration,
-      AutoMovieEnginePhysicalIcpPlannerTools.detach(frame(plan.initial.frame), plan.initial.state),
-      AutoMovieEnginePhysicalIcpPlannerTools.detach(frame(plan.final.frame), plan.final.state),
+      AutoMovieEnginePhysicalIcpPlannerTools.prepareDetach(
+        attached(plan.initial.frame, middle, soles),
+      )(plan.initial.state),
+      AutoMovieEnginePhysicalIcpPlannerTools.prepareDetach(
+        attached(plan.final.frame, middle, soles),
+      )(plan.final.state),
     );
   }
 
-  /** The form of a reference in force at a time. */
-  export function formAt(reference: IReference, seconds: number): IForm {
-    let form: IForm = reference[0]!;
-    for (const candidate of reference)
-      if (candidate.start <= seconds) form = candidate;
-    return form;
+  /** The reader of the form of a reference in force at a time. */
+  export function prepareFormAt(reference: IReference): (t: number) => IForm {
+    return (t: number): IForm => reference[formIndex(reference, t)]!;
   }
 
-  /** A form's capture point and rate at a time. */
-  export function value(
+  /** The reader of a form's capture point and rate at a time. */
+  export function prepareValue(
     form: IForm,
-    seconds: number,
     omega: number,
-  ): AutoMovieEnginePhysicalIcpPlannerTools.IState {
-    const u: number = seconds - form.start;
+  ): (t: number) => AutoMovieEnginePhysicalIcpPlannerTools.IState {
+    const { start }: IForm = form;
     if (form.kind === "exp") {
-      const grow: number = Math.exp(omega * u);
-      return {
-        position: add(form.q, form.r, grow),
-        velocity: scaled(form.r, omega * grow),
+      const { q, r }: IFormExp = form;
+      return (t: number): AutoMovieEnginePhysicalIcpPlannerTools.IState => {
+        const grow: number = Math.exp(omega * (t - start));
+        return {
+          position: add(q, r, grow),
+          velocity: scaled(r, omega * grow),
+        };
       };
     }
     const [a0, a1, a2, a3] = form.a;
-    return {
-      position: {
-        x: a0.x + u * (a1.x + u * (a2.x + u * a3.x)),
-        z: a0.z + u * (a1.z + u * (a2.z + u * a3.z)),
-      },
-      velocity: {
-        x: a1.x + u * (2 * a2.x + 3 * u * a3.x),
-        z: a1.z + u * (2 * a2.z + 3 * u * a3.z),
-      },
+    return (t: number): AutoMovieEnginePhysicalIcpPlannerTools.IState => {
+      const u: number = t - start;
+      return {
+        position: {
+          x: a0.x + u * (a1.x + u * (a2.x + u * a3.x)),
+          z: a0.z + u * (a1.z + u * (a2.z + u * a3.z)),
+        },
+        velocity: {
+          x: a1.x + u * (2 * a2.x + 3 * u * a3.x),
+          z: a1.z + u * (2 * a2.z + 3 * u * a3.z),
+        },
+      };
     };
   }
 
-  /** A reference's capture point and rate at a time. */
-  export function evaluate(
+  /** The reader of a reference's capture point and rate at a time. */
+  export function prepareEvaluate(
     reference: IReference,
-    seconds: number,
     omega: number,
-  ): AutoMovieEnginePhysicalIcpPlannerTools.IState {
-    return value(formAt(reference, seconds), seconds, omega);
+  ): (t: number) => AutoMovieEnginePhysicalIcpPlannerTools.IState {
+    const values: readonly ((
+      t: number,
+    ) => AutoMovieEnginePhysicalIcpPlannerTools.IState)[] = reference.map(
+      (form: IForm) => prepareValue(form, omega),
+    );
+    return (t: number): AutoMovieEnginePhysicalIcpPlannerTools.IState =>
+      values[formIndex(reference, t)]!(t);
   }
 
   /**
-   * A form's particular centre of mass under c' = omega (xi - c): the constant
-   * pivot's, q + r / 2 e^(omega u) (`integrateCoMPositionWithConstantCMP`), or
-   * the cubic's (`integrateCoMPositionOverPolynomial` l.355-370).
+   * The reader of a form's particular centre of mass under c' = omega (xi - c):
+   * the constant pivot's, q + r / 2 e^(omega u)
+   * (`integrateCoMPositionWithConstantCMP`), or the cubic's
+   * (`integrateCoMPositionOverPolynomial` l.355-370).
    */
-  export function particular(
+  export function prepareParticular(
     form: IForm,
-    seconds: number,
     omega: number,
-  ): AutoMovieEnginePhysicalIcpPlannerTools.IFloor {
-    const u: number = seconds - form.start;
-    if (form.kind === "exp")
-      return add(form.q, form.r, Math.exp(omega * u) / 2);
+  ): (t: number) => AutoMovieEnginePhysicalIcpPlannerTools.IFloor {
+    const { start }: IForm = form;
+    if (form.kind === "exp") {
+      const { q, r }: IFormExp = form;
+      return (t: number): AutoMovieEnginePhysicalIcpPlannerTools.IFloor =>
+        add(q, r, Math.exp(omega * (t - start)) / 2);
+    }
     const [a0, a1, a2, a3] = form.a;
-    function axis(key: "x" | "z"): number {
-      return (
-        a3[key] * u * u * u +
-        (a2[key] - (3 * a3[key]) / omega) * u * u +
-        (a1[key] - (2 * a2[key]) / omega + (6 * a3[key]) / (omega * omega)) *
-          u +
-        (a0[key] -
-          a1[key] / omega +
-          (2 * a2[key]) / (omega * omega) -
-          (6 * a3[key]) / (omega * omega * omega))
-      );
+    function axis(
+      c0: number,
+      c1: number,
+      c2: number,
+      c3: number,
+    ): (u: number) => number {
+      const b2: number = c2 - (3 * c3) / omega;
+      const b1: number = c1 - (2 * c2) / omega + (6 * c3) / (omega * omega);
+      const b0: number =
+        c0 -
+        c1 / omega +
+        (2 * c2) / (omega * omega) -
+        (6 * c3) / (omega * omega * omega);
+      return (u: number): number => c3 * u * u * u + b2 * u * u + b1 * u + b0;
     }
-    return { x: axis("x"), z: axis("z") };
+    const x: (u: number) => number = axis(a0.x, a1.x, a2.x, a3.x);
+    const z: (u: number) => number = axis(a0.z, a1.z, a2.z, a3.z);
+    return (t: number): AutoMovieEnginePhysicalIcpPlannerTools.IFloor => {
+      const u: number = t - start;
+      return { x: x(u), z: z(u) };
+    };
   }
 
-  /** A piece's capture point and rate at a time. */
-  export function capture(
+  /** The reader of a piece's capture point and rate at a time. */
+  export function prepareCapture(
     piece: IPiece,
-    seconds: number,
     omega: number,
-  ): AutoMovieEnginePhysicalIcpPlannerTools.IState {
-    const base: AutoMovieEnginePhysicalIcpPlannerTools.IState = value(piece.form, seconds, omega);
-    const u: number = seconds - piece.start;
-    let position: AutoMovieEnginePhysicalIcpPlannerTools.IFloor = base.position;
-    let velocity: AutoMovieEnginePhysicalIcpPlannerTools.IFloor = base.velocity;
-    for (const error of piece.errors) {
-      const decay: number = Math.exp(-error.rate * u);
-      position = add(position, error.b, decay);
-      velocity = add(velocity, error.b, -error.rate * decay);
-    }
-    return { position, velocity };
+  ): (t: number) => AutoMovieEnginePhysicalIcpPlannerTools.IState {
+    const value: (
+      t: number,
+    ) => AutoMovieEnginePhysicalIcpPlannerTools.IState = prepareValue(
+      piece.form,
+      omega,
+    );
+    const { start, errors }: IPiece = piece;
+    return (t: number): AutoMovieEnginePhysicalIcpPlannerTools.IState => {
+      const base: AutoMovieEnginePhysicalIcpPlannerTools.IState = value(t);
+      const u: number = t - start;
+      let position: AutoMovieEnginePhysicalIcpPlannerTools.IFloor = base.position;
+      let velocity: AutoMovieEnginePhysicalIcpPlannerTools.IFloor = base.velocity;
+      for (const error of errors) {
+        const decay: number = Math.exp(-error.rate * u);
+        position = add(position, error.b, decay);
+        velocity = add(velocity, error.b, -error.rate * decay);
+      }
+      return { position, velocity };
+    };
   }
 
-  /** A piece's centre of mass at a time, its homogeneous term from c0. */
-  export function center(
+  /**
+   * The reader of a piece's centre of mass at a time, its homogeneous term from
+   * c0.
+   */
+  export function prepareCenter(
     piece: IPiece,
-    seconds: number,
     omega: number,
-  ): AutoMovieEnginePhysicalIcpPlannerTools.IFloor {
+  ): (t: number) => AutoMovieEnginePhysicalIcpPlannerTools.IFloor {
+    const particular: (
+      t: number,
+    ) => AutoMovieEnginePhysicalIcpPlannerTools.IFloor = prepareParticular(
+      piece.form,
+      omega,
+    );
+    const { start }: IPiece = piece;
+    const errors: readonly ICenterError[] = piece.errors.map(
+      (error: IPieceError): ICenterError => ({
+        b: error.b,
+        rate: error.rate,
+        gain: omega / (omega - error.rate),
+      }),
+    );
     function at(u: number): AutoMovieEnginePhysicalIcpPlannerTools.IFloor {
-      let c: AutoMovieEnginePhysicalIcpPlannerTools.IFloor = particular(piece.form, piece.start + u, omega);
-      for (const error of piece.errors)
-        c = add(
-          c,
-          error.b,
-          (omega / (omega - error.rate)) * Math.exp(-error.rate * u),
-        );
+      let c: AutoMovieEnginePhysicalIcpPlannerTools.IFloor = particular(start + u);
+      for (const error of errors)
+        c = add(c, error.b, error.gain * Math.exp(-error.rate * u));
       return c;
     }
-    const u: number = seconds - piece.start;
-    return add(at(u), add(piece.c0, at(0), -1), Math.exp(-omega * u));
+    const homogeneous: AutoMovieEnginePhysicalIcpPlannerTools.IFloor = add(
+      piece.c0,
+      at(0),
+      -1,
+    );
+    return (t: number): AutoMovieEnginePhysicalIcpPlannerTools.IFloor => {
+      const u: number = t - start;
+      return add(at(u), homogeneous, Math.exp(-omega * u));
+    };
   }
 
   /** The error's split along and across the plan's motion, with their gains. */
@@ -357,32 +418,79 @@ export namespace AutoMovieEnginePhysicalDisturbanceForm {
     ];
   }
 
-  /** A form restarted at a time, its values unchanged. */
-  export function shift(form: IForm, start: number, omega: number): IForm {
-    const u: number = start - form.start;
+  /** The reader of a form restarted at a time, its values unchanged. */
+  export function prepareShift(
+    form: IForm,
+    omega: number,
+  ): (start: number) => IForm {
+    const { start: origin }: IForm = form;
     if (form.kind === "exp")
-      return { ...form, start, r: scaled(form.r, Math.exp(omega * u)) };
+      return (start: number): IForm => ({
+        ...form,
+        start,
+        r: scaled(form.r, Math.exp(omega * (start - origin))),
+      });
     const [a0, a1, a2, a3] = form.a;
-    function axis(key: "x" | "z"): [number, number, number, number] {
+    function axis(
+      u: number,
+      c0: number,
+      c1: number,
+      c2: number,
+      c3: number,
+    ): [number, number, number, number] {
       return [
-        a0[key] + u * (a1[key] + u * (a2[key] + u * a3[key])),
-        a1[key] + u * (2 * a2[key] + 3 * u * a3[key]),
-        a2[key] + 3 * u * a3[key],
-        a3[key],
+        c0 + u * (c1 + u * (c2 + u * c3)),
+        c1 + u * (2 * c2 + 3 * u * c3),
+        c2 + 3 * u * c3,
+        c3,
       ];
     }
-    const x: [number, number, number, number] = axis("x");
-    const z: [number, number, number, number] = axis("z");
-    return {
-      kind: "poly",
-      start,
-      a: [
-        { x: x[0], z: z[0] },
-        { x: x[1], z: z[1] },
-        { x: x[2], z: z[2] },
-        { x: x[3], z: z[3] },
-      ],
+    return (start: number): IForm => {
+      const u: number = start - origin;
+      const x: [number, number, number, number] = axis(u, a0.x, a1.x, a2.x, a3.x);
+      const z: [number, number, number, number] = axis(u, a0.z, a1.z, a2.z, a3.z);
+      return {
+        kind: "poly",
+        start,
+        a: [
+          { x: x[0], z: z[0] },
+          { x: x[1], z: z[1] },
+          { x: x[2], z: z[2] },
+          { x: x[3], z: z[3] },
+        ],
+      };
     };
+  }
+
+  /*
+   * The frame a double-support plan's end rides on.
+   */
+  function attached(
+    attachment: AutoMovieEnginePhysicalIcpPlanner.IAttachment,
+    middle: AutoMovieEnginePhysicalPlanarPolygon.IFrame,
+    soles: AutoMovieEnginePhysicalIcpPlanner.ISoles,
+  ): AutoMovieEnginePhysicalPlanarPolygon.IFrame {
+    return attachment === "midFeet"
+      ? middle
+      : attachment === "left"
+        ? soles.left
+        : soles.right;
+  }
+
+  /*
+   * The index of the form of a reference in force at a time.
+   */
+  function formIndex(reference: IReference, t: number): number {
+    let index: number = 0;
+    for (let i: number = 0; i < reference.length; ++i)
+      if (reference[i]!.start <= t) index = i;
+    return index;
+  }
+
+  interface ICenterError {
+    b: AutoMovieEnginePhysicalIcpPlannerTools.IFloor;
+    rate: number;
+    gain: number;
   }
 
   /** The `ZULU`. */

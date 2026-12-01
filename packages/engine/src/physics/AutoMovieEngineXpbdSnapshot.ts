@@ -106,7 +106,7 @@ export namespace AutoMovieEngineXpbdSnapshot {
     joint: IAutoMoviePhysicalJoint;
 
     /** Motors by axis. */
-    motors: [string, AutoMovieEngineXpbdJoint.IMotor][];
+    motors: (AutoMovieEngineXpbdJoint.IMotor | null)[];
   }
 
   /** One contact of the last step in a snapshot. */
@@ -184,11 +184,10 @@ export namespace AutoMovieEngineXpbdSnapshot {
           handle: joint.handle,
           bodies: [joint.parent.handle, joint.child.handle],
           joint: structuredClone(joint.joint),
-          motors: joint.motors.flatMap(
-            (motor, axis): [string, AutoMovieEngineXpbdJoint.IMotor][] =>
-              motor === undefined
-                ? []
-                : [[joint.joint.axes[axis]!.axis, { ...motor }]],
+          motors: Array.from(
+            joint.motors,
+            (motor): AutoMovieEngineXpbdJoint.IMotor | null =>
+              motor === undefined ? null : { ...motor },
           ),
         }),
       ),
@@ -250,8 +249,9 @@ export namespace AutoMovieEngineXpbdSnapshot {
       world.bodies.push(body);
       bodies[entry.handle] = body;
     }
-    for (const entry of state.colliders)
-      world.colliders.push(
+    const colliders: (AutoMovieEngineXpbdCollider | undefined)[] = [];
+    for (const entry of state.colliders) {
+      const collider: AutoMovieEngineXpbdCollider =
         new AutoMovieEngineXpbdCollider(
           entry.handle,
           bodies[entry.body]!,
@@ -259,8 +259,10 @@ export namespace AutoMovieEngineXpbdSnapshot {
           entry.material[0],
           entry.material[1],
           entry.material[2],
-        ),
-      );
+        );
+      world.colliders.push(collider);
+      colliders[entry.handle] = collider;
+    }
     for (const entry of state.joints) {
       const joint: AutoMovieEngineXpbdJoint = new AutoMovieEngineXpbdJoint(
         entry.handle,
@@ -268,24 +270,16 @@ export namespace AutoMovieEngineXpbdSnapshot {
         bodies[entry.bodies[1]]!,
         entry.joint,
       );
-      for (const [axis, motor] of entry.motors)
-        joint.motors[
-          entry.joint.axes.findIndex((declared) => declared.axis === axis)
-        ] = motor;
+      for (const [axis, motor] of entry.motors.entries())
+        if (motor !== null) joint.motors[axis] = motor;
       world.adoptJoint(joint);
-    }
-    function colliderOf(handle: number): AutoMovieEngineXpbdCollider {
-      return world.colliders.find(
-        (collider: AutoMovieEngineXpbdCollider): boolean =>
-          collider.handle === handle,
-      )!;
     }
     world.adoptContacts(
       state.contacts.map(
         (entry: IContactState): AutoMovieEngineXpbdWorld.IContact => ({
           ...entry,
-          a: colliderOf(entry.a),
-          b: colliderOf(entry.b),
+          a: colliders[entry.a]!,
+          b: colliders[entry.b]!,
         }),
       ),
     );

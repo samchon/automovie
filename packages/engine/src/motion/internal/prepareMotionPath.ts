@@ -11,16 +11,8 @@ import { AutoMovieEngineEnvelope } from "../AutoMovieEngineEnvelope";
 import type { AutoMovieEngineMotionPath } from "../AutoMovieEngineMotionPath";
 import type { IAutoMovieEnginePrepared } from "../IAutoMovieEnginePrepared";
 import type { IAutoMovieEngineRefusal } from "../IAutoMovieEngineRefusal";
-import type { IPathBake } from "./bakeMotionPath";
-import {
-  bakeMotionPath,
-  carry,
-  cubicFirst,
-  cubicLength,
-  cubicPoint,
-  cubicSecond,
-  leafShare,
-} from "./bakeMotionPath";
+import type { IPathBake, IPathLeaf, IPreparedCubic } from "./bakeMotionPath";
+import { bakeMotionPath, carry, prepareCubic } from "./bakeMotionPath";
 import type { IPathCubic } from "./catmullRomSegment";
 import { catmullRomSegment, straightSegment } from "./catmullRomSegment";
 import { refuseKernel } from "./refuseKernel";
@@ -83,7 +75,7 @@ export function prepareMotionPath(
   const across: number = AutoMovieEngineVector3.length(
     AutoMovieEngineVector3.cross(
       up,
-      AutoMovieEngineVector3.normalize(cubicFirst(segments[0]!, 0)),
+      prepareCubic(segments[0]!).tangent(0),
     ),
   );
   if (!(across > Number.EPSILON))
@@ -95,35 +87,28 @@ export function prepareMotionPath(
       { minimum: 0, unit: "sine of the angle to the tangent" },
     );
   const bake: IPathBake = bakeMotionPath(segments, up);
-  const route: IRoute = {
-    bake,
-    closed,
-    tilt,
-    twist: closed ? closingTwist(bake) : 0,
-  };
+  const twist: number = closed ? closingTwist(bake) : 0;
+  const samples: readonly ILeafSample[] = bake.leaves.map(
+    (leaf: IPathLeaf): ILeafSample =>
+      prepareLeafSample(bake, tilt, twist, leaf),
+  );
   return {
     success: true,
     value: {
       length: bake.length,
       closed,
-      at: (distance: number): AutoMovieEngineMotionPath.ISample =>
-        sampleAt(route, distance),
-      nearest: (
-        point: IAutoMovieVector3,
-      ): AutoMovieEngineMotionPath.INearest => nearestTo(route, point),
+      at: prepareSample(bake, closed, samples),
+      nearest: prepareNearest(segments, bake, samples),
     },
   };
 }
 
-interface IRoute {
-  bake: IPathBake;
-  closed: boolean;
-
-  /* The authored turn about the tangent at each point, degrees. */
-  tilt: readonly number[];
-
-  /* The turn that brings the carried frame back to its start, degrees. */
-  twist: number;
+/*
+ * A reader of the sample on one leaf at its segment's `u`, which lies at
+ * `distance`.
+ */
+interface ILeafSample {
+  (u: number, distance: number): AutoMovieEngineMotionPath.ISample;
 }
 
 /*
@@ -155,45 +140,57 @@ function neighbour(
  * first frame, degrees, which Godot's loop spreads along the length.
  */
 function closingTwist(bake: IPathBake): number {
-  const last: number = bake.from.length - 1;
-  const end: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-    cubicFirst(bake.segments[bake.segment[last]!]!, bake.high[last]!),
-  );
+  const first: IPathLeaf = bake.leaves[0]!;
+  const last: IPathLeaf = bake.leaves[bake.leaves.length - 1]!;
+  const end: IAutoMovieVector3 = bake.cubics[last.segment]!.tangent(last.high);
   const around: IAutoMovieQuaternion = carry(
-    carry(bake.frames[last]!, bake.tangents[last]!, end),
+    carry(last.frame, last.tangent, end),
     end,
-    bake.tangents[0]!,
+    first.tangent,
   );
   const left: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
     AutoMovieEngineQuaternion.inverse(around),
-    bake.frames[0]!,
+    first.frame,
   );
   return (
     (2 * Math.atan2(left.z, left.w)) / AutoMovieEngineQuaternion.DEG2RAD
   );
 }
 
-function sampleAt(
-  route: IRoute,
-  distance: number,
-): AutoMovieEngineMotionPath.ISample {
-  const bake: IPathBake = route.bake;
-  if (route.closed) {
-    const wrapped: number = AutoMovieEngineMath.positiveModulo(
-      distance,
-      bake.length,
+function prepareSample(
+  bake: IPathBake,
+  closed: boolean,
+  samples: readonly ILeafSample[],
+): (distance: number) => AutoMovieEngineMotionPath.ISample {
+  const { leaves, length }: IPathBake = bake;
+  const after: (distance: number) => number =
+    AutoMovieEngineKeyframeSearch.prepareFirstAfter(
+      leaves.length,
+      (index: number): number => leaves[index]!.from,
     );
-    return sampleLeaf(route, leafAt(bake, wrapped), wrapped);
-  }
-  if (distance < 0)
-    return runOn(sampleLeaf(route, 0, 0), distance, distance);
-  if (distance > bake.length)
-    return runOn(
-      sampleLeaf(route, bake.from.length - 1, bake.length),
-      distance,
-      distance - bake.length,
-    );
-  return sampleLeaf(route, leafAt(bake, distance), distance);
+  const sampleLeaf = (
+    index: number,
+    distance: number,
+  ): AutoMovieEngineMotionPath.ISample => {
+    const leaf: IPathLeaf = leaves[index]!;
+    return samples[index]!(leaf.ratio(distance - leaf.from), distance);
+  };
+  const inside = (distance: number): AutoMovieEngineMotionPath.ISample =>
+    sampleLeaf(Math.max(0, after(distance) - 1), distance);
+  if (closed)
+    return (distance: number): AutoMovieEngineMotionPath.ISample =>
+      inside(AutoMovieEngineMath.positiveModulo(distance, length));
+  const start: AutoMovieEngineMotionPath.ISample = sampleLeaf(0, 0);
+  const end: AutoMovieEngineMotionPath.ISample = sampleLeaf(
+    leaves.length - 1,
+    length,
+  );
+  return (distance: number): AutoMovieEngineMotionPath.ISample =>
+    distance < 0
+      ? runOn(start, distance, distance)
+      : distance > length
+        ? runOn(end, distance, distance - length)
+        : inside(distance);
 }
 
 /*
@@ -213,80 +210,46 @@ function runOn(
   };
 }
 
-function leafAt(bake: IPathBake, distance: number): number {
-  return Math.max(
-    0,
-    AutoMovieEngineKeyframeSearch.firstAfter(
-      bake.from.length,
-      (index: number): number => bake.from[index]!,
+
+
+
+function prepareLeafSample(
+  bake: IPathBake,
+  tilt: readonly number[],
+  twist: number,
+  leaf: IPathLeaf,
+): ILeafSample {
+  const cubic: IPreparedCubic = bake.cubics[leaf.segment]!;
+  const from: number = tilt[leaf.segment]!;
+  const to: number = tilt[(leaf.segment + 1) % tilt.length]!;
+  return (u: number, distance: number): AutoMovieEngineMotionPath.ISample => {
+    const velocity: IAutoMovieVector3 = cubic.first(u);
+    const bend: IAutoMovieVector3 = cubic.second(u);
+    const tangent: IAutoMovieVector3 =
+      AutoMovieEngineVector3.normalize(velocity);
+    const square: number = AutoMovieEngineVector3.dot(velocity, velocity);
+    const turn: number =
+      AutoMovieEngineEnvelope.lerp(from, to, u) +
+      (twist * distance) / bake.length;
+    return {
       distance,
-    ) - 1,
-  );
-}
-
-function leafEnd(bake: IPathBake, leaf: number): number {
-  return leaf + 1 < bake.from.length ? bake.from[leaf + 1]! : bake.length;
-}
-
-function sampleLeaf(
-  route: IRoute,
-  leaf: number,
-  distance: number,
-): AutoMovieEngineMotionPath.ISample {
-  const bake: IPathBake = route.bake;
-  return sampleShare(
-    route,
-    leaf,
-    leafShare(
-      bake.low[leaf]!,
-      bake.high[leaf]!,
-      bake.lowRate[leaf]!,
-      bake.highRate[leaf]!,
-      leafEnd(bake, leaf) - bake.from[leaf]!,
-      distance - bake.from[leaf]!,
-    ),
-    distance,
-  );
-}
-
-function sampleShare(
-  route: IRoute,
-  leaf: number,
-  share: number,
-  distance: number,
-): AutoMovieEngineMotionPath.ISample {
-  const bake: IPathBake = route.bake;
-  const segment: number = bake.segment[leaf]!;
-  const cubic: IPathCubic = bake.segments[segment]!;
-  const velocity: IAutoMovieVector3 = cubicFirst(cubic, share);
-  const bend: IAutoMovieVector3 = cubicSecond(cubic, share);
-  const tangent: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(velocity);
-  const square: number = AutoMovieEngineVector3.dot(velocity, velocity);
-  const turn: number =
-    AutoMovieEngineEnvelope.lerp(
-      route.tilt[segment]!,
-      route.tilt[(segment + 1) % route.tilt.length]!,
-      share,
-    ) +
-    (route.twist * distance) / bake.length;
-  return {
-    distance,
-    point: cubicPoint(cubic, share),
-    tangent,
-    rotation: AutoMovieEngineQuaternion.normalize(
-      AutoMovieEngineQuaternion.multiply(
-        carry(bake.frames[leaf]!, bake.tangents[leaf]!, tangent),
-        AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 0, z: 1 }, turn),
+      point: cubic.point(u),
+      tangent,
+      rotation: AutoMovieEngineQuaternion.normalize(
+        AutoMovieEngineQuaternion.multiply(
+          carry(leaf.frame, leaf.tangent, tangent),
+          AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 0, z: 1 }, turn),
+        ),
       ),
-    ),
-    curvature: AutoMovieEngineVector3.scale(
-      AutoMovieEngineVector3.addScaled(
-        bend,
-        velocity,
-        -AutoMovieEngineVector3.dot(bend, velocity) / square,
+      curvature: AutoMovieEngineVector3.scale(
+        AutoMovieEngineVector3.addScaled(
+          bend,
+          velocity,
+          -AutoMovieEngineVector3.dot(bend, velocity) / square,
+        ),
+        1 / square,
       ),
-      1 / square,
-    ),
+    };
   };
 }
 
@@ -294,48 +257,59 @@ function sampleShare(
  * The nearest place: on each segment whose control hull lies nearer than the
  * best so far, the roots of `(r(u) - p) . r'(u)`, a quintic, and the two ends.
  */
-function nearestTo(
-  route: IRoute,
-  point: IAutoMovieVector3,
-): AutoMovieEngineMotionPath.INearest {
-  const bake: IPathBake = route.bake;
-  let best: number = Infinity;
-  let at: number = 0;
-  let share: number = 0;
-  bake.segments.forEach((cubic: IPathCubic, segment: number): void => {
-    if (hullDistanceSquared(cubic, point) >= best) return;
-    for (const u of [
-      0,
-      ...AutoMovieEngineMath.polynomialUnitRoots(normalQuintic(cubic, point)),
-      1,
-    ]) {
-      const place: IAutoMovieVector3 = cubicPoint(cubic, u);
-      const x: number = place.x - point.x;
-      const y: number = place.y - point.y;
-      const z: number = place.z - point.z;
-      const squared: number = x * x + y * y + z * z;
-      if (squared >= best) continue;
-      best = squared;
-      at = segment;
-      share = u;
-    }
+function prepareNearest(
+  segments: readonly IPathCubic[],
+  bake: IPathBake,
+  samples: readonly ILeafSample[],
+): (point: IAutoMovieVector3) => AutoMovieEngineMotionPath.INearest {
+  const { cubics, leaves }: IPathBake = bake;
+  const hulls: readonly ((point: IAutoMovieVector3) => number)[] =
+    segments.map(prepareHullDistanceSquared);
+  const quintics: readonly ((point: IAutoMovieVector3) => number[])[] =
+    segments.map(prepareNormalQuintic);
+  // The first leaf of each segment.
+  const starts: number[] = [];
+  leaves.forEach(({ segment }: IPathLeaf, index: number): void => {
+    if (index === 0 || leaves[index - 1]!.segment !== segment)
+      starts.push(index);
   });
-  let leaf: number = 0;
-  while (
-    leaf + 1 < bake.from.length &&
-    (bake.segment[leaf]! < at ||
-      (bake.segment[leaf + 1] === at && bake.high[leaf]! <= share))
-  )
-    ++leaf;
-  return {
-    ...sampleShare(
-      route,
-      leaf,
-      share,
-      bake.from[leaf]! +
-        cubicLength(bake.segments[at]!, bake.low[leaf]!, share),
-    ),
-    gap: Math.sqrt(best),
+  return (point: IAutoMovieVector3): AutoMovieEngineMotionPath.INearest => {
+    let best: number = Infinity;
+    let segment: number = 0;
+    let ratio: number = 0;
+    for (let k: number = 0; k < cubics.length; ++k) {
+      if (hulls[k]!(point) >= best) continue;
+      for (const u of [
+        0,
+        ...AutoMovieEngineMath.polynomialUnitRoots(quintics[k]!(point)),
+        1,
+      ]) {
+        const place: IAutoMovieVector3 = cubics[k]!.point(u);
+        const x: number = place.x - point.x;
+        const y: number = place.y - point.y;
+        const z: number = place.z - point.z;
+        const squared: number = x * x + y * y + z * z;
+        if (squared >= best) continue;
+        best = squared;
+        segment = k;
+        ratio = u;
+      }
+    }
+    let index: number = starts[segment]!;
+    while (
+      index + 1 < leaves.length &&
+      leaves[index + 1]!.segment === segment &&
+      leaves[index]!.high <= ratio
+    )
+      ++index;
+    const leaf: IPathLeaf = leaves[index]!;
+    return {
+      ...samples[index]!(
+        ratio,
+        leaf.from + cubics[segment]!.length(leaf.low, ratio),
+      ),
+      gap: Math.sqrt(best),
+    };
   };
 }
 
@@ -343,45 +317,53 @@ function nearestTo(
  * The squared distance from a point to the box about a cubic's Bezier control
  * points, which hold the cubic: never more than the distance to the cubic.
  */
-function hullDistanceSquared(
+function prepareHullDistanceSquared(
   cubic: IPathCubic,
-  point: IAutoMovieVector3,
-): number {
-  return (
-    outside(cubic.x, point.x) ** 2 +
-    outside(cubic.y, point.y) ** 2 +
-    outside(cubic.z, point.z) ** 2
-  );
+): (point: IAutoMovieVector3) => number {
+  const x: (value: number) => number = prepareOutside(cubic.x);
+  const y: (value: number) => number = prepareOutside(cubic.y);
+  const z: (value: number) => number = prepareOutside(cubic.z);
+  return (point: IAutoMovieVector3): number =>
+    x(point.x) ** 2 + y(point.y) ** 2 + z(point.z) ** 2;
 }
 
-function outside(c: readonly number[], x: number): number {
+function prepareOutside(c: readonly number[]): (value: number) => number {
   const b0: number = c[0]!;
   const b1: number = b0 + c[1]! / 3;
   const b2: number = b1 + (c[1]! + c[2]!) / 3;
   const b3: number = b0 + c[1]! + c[2]! + c[3]!;
-  return Math.max(
-    0,
-    Math.min(b0, b1, b2, b3) - x,
-    x - Math.max(b0, b1, b2, b3),
-  );
+  const least: number = Math.min(b0, b1, b2, b3);
+  const most: number = Math.max(b0, b1, b2, b3);
+  return (value: number): number => Math.max(0, least - value, value - most);
 }
 
 /*
  * `(r(u) - p) . r'(u)` by ascending powers.
  */
-function normalQuintic(
+function prepareNormalQuintic(
   cubic: IPathCubic,
-  point: IAutoMovieVector3,
-): number[] {
-  const out: number[] = [0, 0, 0, 0, 0, 0];
-  accumulate(out, cubic.x, point.x);
-  accumulate(out, cubic.y, point.y);
-  accumulate(out, cubic.z, point.z);
-  return out;
+): (point: IAutoMovieVector3) => number[] {
+  const x: (p: number, out: readonly number[]) => number[] =
+    prepareAccumulated(cubic.x);
+  const y: (p: number, out: readonly number[]) => number[] =
+    prepareAccumulated(cubic.y);
+  const z: (p: number, out: readonly number[]) => number[] =
+    prepareAccumulated(cubic.z);
+  return (point: IAutoMovieVector3): number[] =>
+    z(point.z, y(point.y, x(point.x, [0, 0, 0, 0, 0, 0])));
 }
 
-function accumulate(out: number[], c: readonly number[], p: number): void {
-  for (let i: number = 0; i < 4; ++i)
-    for (let j: number = 1; j < 4; ++j)
-      out[i + j - 1]! += (i === 0 ? c[0]! - p : c[i]!) * j * c[j]!;
+/*
+ * A reader of the sum of one axis' products onto what the axes before it gave.
+ */
+function prepareAccumulated(
+  c: readonly number[],
+): (p: number, out: readonly number[]) => number[] {
+  return (p: number, out: readonly number[]): number[] => {
+    const sum: number[] = [...out];
+    for (let i: number = 0; i < 4; ++i)
+      for (let j: number = 1; j < 4; ++j)
+        sum[i + j - 1]! += (i === 0 ? c[0]! - p : c[i]!) * j * c[j]!;
+    return sum;
+  };
 }

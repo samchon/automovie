@@ -53,9 +53,10 @@ export function putDownWrist(
   rested?: IAutoMovieVector3,
 ): putDownWrist.IWrist {
   // The hand-to-prop offset the grip keeps, from the displayed frames now.
+  const handBone: `${AutoMovieHumanSide}Hand` = `${side}Hand`;
   const hand: IAutoMovieResolvedBone = poseBones(body, context.entry.pose, [
-    `${side}Hand`,
-  ])[AutoMovieEngineBoneIndex[`${side}Hand`]]!;
+    handBone,
+  ])[AutoMovieEngineBoneIndex[handBone]]!;
   const prop: IAutoMovieRigidTransform = context
     .prop(context.params.prop)
     .frame(context.start);

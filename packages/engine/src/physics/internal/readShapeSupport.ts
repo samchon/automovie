@@ -17,61 +17,84 @@ import type { IPlacedShapeSupport } from "./placeShapeSupport";
  * axis end farther along it plus the radius; a box's the corner whose signs
  * match the direction's in the box frame; a hull's the vertex of greatest dot
  * product. Zero directions follow the same sign and tie choices.
- * Parameter placed: The placed collider.
  * Parameter shape: The shape.
- * Parameter direction: A world direction; its length is not used.
- * Returns: The support point, world metres.
+ * Returns: The support point, world metres, of the placed collider along a
+ * world direction, whose length is not used.
  */
-export function readShapeSupport(
-  placed: IPlacedShapeSupport,
+export function prepareReadShapeSupport(
   shape: IAutoMoviePhysicalShape,
-  direction: IAutoMovieVector3,
-): IAutoMovieVector3 {
-  const local: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-    placed.inverse,
-    direction,
-  );
-  let point: IAutoMovieVector3;
-  if (shape.kind === "sphere" || shape.kind === "capsule") {
-    const length: number = AutoMovieEngineVector3.length(local);
-    const unit: IAutoMovieVector3 =
-      length > 0
-        ? { x: local.x / length, y: local.y / length, z: local.z / length }
-        : { x: 0, y: 0, z: 0 };
-    point =
-      shape.kind === "sphere"
-        ? AutoMovieEngineVector3.scale(unit, shape.radius)
-        : {
-            x: unit.x * shape.radius,
-            y:
-              (unit.y >= 0 ? shape.halfLength : -shape.halfLength) +
-              unit.y * shape.radius,
-            z: unit.z * shape.radius,
-          };
-  } else if (shape.kind === "box")
-    point = {
-      x: local.x >= 0 ? shape.halfExtents.x : -shape.halfExtents.x,
-      y: local.y >= 0 ? shape.halfExtents.y : -shape.halfExtents.y,
-      z: local.z >= 0 ? shape.halfExtents.z : -shape.halfExtents.z,
-    };
-  else if (shape.kind === "hull") {
-    const points: readonly IAutoMovieVector3[] = shape.points;
-    point = points[0]!;
-    let best: number = AutoMovieEngineVector3.dot(point, local);
-    for (let i: number = 1; i < points.length; ++i) {
-      const candidate: IAutoMovieVector3 = points[i]!;
-      const dot: number = AutoMovieEngineVector3.dot(candidate, local);
-      if (dot > best) {
-        best = dot;
-        point = candidate;
-      }
-    }
-  } else {
-    shape satisfies never;
-    throw new Error("Unknown physical shape kind");
+): (
+  placed: IPlacedShapeSupport,
+) => (direction: IAutoMovieVector3) => IAutoMovieVector3 {
+  const support: (local: IAutoMovieVector3) => IAutoMovieVector3 =
+    prepareLocal(shape);
+  return (placed) => (direction) =>
+    AutoMovieEngineVector3.add(
+      placed.centre,
+      AutoMovieEngineQuaternion.rotateVector(
+        placed.rotation,
+        support(
+          AutoMovieEngineQuaternion.rotateVector(placed.inverse, direction),
+        ),
+      ),
+    );
+}
+
+/*
+ * A shape's support point along a direction, both in its own frame.
+ */
+function prepareLocal(
+  shape: IAutoMoviePhysicalShape,
+): (local: IAutoMovieVector3) => IAutoMovieVector3 {
+  if (shape.kind === "sphere") {
+    const { radius } = shape;
+    return (local) => AutoMovieEngineVector3.scale(unit(local), radius);
   }
-  return AutoMovieEngineVector3.add(
-    placed.centre,
-    AutoMovieEngineQuaternion.rotateVector(placed.rotation, point),
-  );
+  if (shape.kind === "capsule") {
+    const { radius, halfLength } = shape;
+    return (local) => {
+      const along: IAutoMovieVector3 = unit(local);
+      return {
+        x: along.x * radius,
+        y: (along.y >= 0 ? halfLength : -halfLength) + along.y * radius,
+        z: along.z * radius,
+      };
+    };
+  }
+  if (shape.kind === "box") {
+    const { x, y, z } = shape.halfExtents;
+    return (local) => ({
+      x: local.x >= 0 ? x : -x,
+      y: local.y >= 0 ? y : -y,
+      z: local.z >= 0 ? z : -z,
+    });
+  }
+  if (shape.kind === "hull") {
+    const { points } = shape;
+    return (local) => {
+      let point: IAutoMovieVector3 = points[0]!;
+      let best: number = AutoMovieEngineVector3.dot(point, local);
+      for (let i: number = 1; i < points.length; ++i) {
+        const candidate: IAutoMovieVector3 = points[i]!;
+        const dot: number = AutoMovieEngineVector3.dot(candidate, local);
+        if (dot > best) {
+          best = dot;
+          point = candidate;
+        }
+      }
+      return point;
+    };
+  }
+  shape satisfies never;
+  throw new Error("Unknown physical shape kind");
+}
+
+/*
+ * A vector's unit direction; the zero vector for the zero vector.
+ */
+function unit(vector: IAutoMovieVector3): IAutoMovieVector3 {
+  const length: number = AutoMovieEngineVector3.length(vector);
+  return length > 0
+    ? { x: vector.x / length, y: vector.y / length, z: vector.z / length }
+    : { x: 0, y: 0, z: 0 };
 }

@@ -1,7 +1,6 @@
 import type {
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanHandToFaceArm,
-  IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanTarget,
   IAutoMovieMotionHumanTouch,
   IAutoMovieMotionHumanTouchDrink,
@@ -26,106 +25,100 @@ import { humanTouchArmReference } from "../../compose/internal/humanTouchArmRefe
  * the grasp it was taken up by presents it (`own`) has its turn in the hand
  * fixed, so only its lean toward the lips is sought, with the grasp's elbow
  * hint: the same drink takes the same arm however the vessel came to the hand.
- * Parameter props: The hand and its place.
- * Returns: For the entry with the head at the face and the entry with the head
- * turned, the arm.
+ * The entries it is solved on, the head at the face and the head turned, are
+ * the plan's own and fixed, so the arm is solved once, here.
+ * Parameter props: The hand, its place and the entries.
+ * Returns: The arm.
  */
 export function prepareHandToFaceArm(
   props: IAutoMovieMotionHumanHandToFaceArm.IProps,
-): (
-  atFace: IAutoMovieMotionHumanPosture,
-  turned: IAutoMovieMotionHumanPosture,
-) => IAutoMovieMotionHumanHandToFaceArm.IArm {
-  const { body, side, effector, place, tangent, own } = props;
+): IAutoMovieMotionHumanHandToFaceArm.IArm {
+  const { body, atFace, turned, side, effector, place, tangent, own } = props;
   const lay: IAutoMovieMotionHumanTouch.ITouch["lay"] = props.upright
     ? "upright"
     : "tangent";
+
+  // The place at the face and, for a held vessel, where it is held while
+  // the drinker drinks: each read once, since over a carrier a read
+  // resolves the posture.
+  const at: Pick<IAutoMovieMotionHumanTarget.IPlace, OfAt> = place(atFace, 0);
   const drinks: boolean =
     props.upright && (own !== null || props.drink === undefined);
-  return (
-    atFace: IAutoMovieMotionHumanPosture,
-    turned: IAutoMovieMotionHumanPosture,
-  ): IAutoMovieMotionHumanHandToFaceArm.IArm => {
-    // The place at the face and, for a held vessel, where it is held while
-    // the drinker drinks: each read once, since over a carrier a read
-    // resolves the posture.
-    const at: Pick<IAutoMovieMotionHumanTarget.IPlace, OfAt> = place(atFace, 0);
-    const after: IAutoMovieMotionHumanTouchDrink.IAfter | undefined = drinks
-      ? { posture: turned, place: place(turned, 0) }
-      : undefined;
-    const vessel: IAutoMovieMotionHumanTouchDrink.IDrink | undefined =
-      props.drink ??
-      (props.upright && own === null
-        ? humanTouchDrinkDrinking(
+  const after: IAutoMovieMotionHumanTouchDrink.IAfter | undefined = drinks
+    ? { posture: turned, place: place(turned, 0) }
+    : undefined;
+  const vessel: IAutoMovieMotionHumanTouchDrink.IDrink | undefined =
+    props.drink ??
+    (props.upright && own === null
+      ? humanTouchDrinkDrinking(
+          body,
+          atFace,
+          side,
+          effector,
+          at,
+          AutoMovieMotionHumanBend.hang(body, atFace, side),
+          after!,
+        )
+      : undefined);
+  const tipped: IAutoMovieMotionHumanTouchDrink.IHeld | undefined =
+    own === null
+      ? undefined
+      : props.upright
+        ? humanTouchDrinkHeld(
             body,
             atFace,
             side,
             effector,
             at,
-            AutoMovieMotionHumanBend.hang(body, atFace, side),
+            own.bend,
+            own.wrist.rotation,
             after!,
           )
-        : undefined);
-    const tipped: IAutoMovieMotionHumanTouchDrink.IHeld | undefined =
-      own === null
-        ? undefined
-        : props.upright
-          ? humanTouchDrinkHeld(
-              body,
-              atFace,
-              side,
-              effector,
-              at,
-              own.bend,
-              own.wrist.rotation,
-              after!,
-            )
-          : { lean: 0, goal: { ...own.wrist, bend: own.bend } };
-    const lean: number | undefined = vessel?.lean ?? tipped?.lean;
-    const facing: IAutoMovieVector3 | undefined = vessel?.facing;
-    // A hand neither holding its grasp nor drinking from a vessel lays its
-    // arm by the least strain, with no facing or lean to keep.
-    const bend: IAutoMovieVector3 =
-      own?.bend ??
-      vessel?.bend ??
-      humanTouchLaidBend(
-        body,
-        atFace,
-        side,
-        effector,
-        at,
-        tangent,
-        lay,
-        undefined,
-        "natural",
-      );
-    const goal: IAutoMovieHumanLimbGoal =
-      tipped === undefined
-        ? humanTouchLaidRest(
-            body,
-            atFace,
-            side,
-            effector,
-            at,
-            tangent,
-            bend,
-            lay,
-            facing,
-            undefined,
-            undefined,
-            vessel?.lean,
-          )
-        : tipped.goal;
-    const reference: IAutoMovieMotionHumanHandToFaceArm.IArm["reference"] =
-      humanTouchArmReference(body, atFace, side, goal);
-    return {
+        : { lean: 0, goal: { ...own.wrist, bend: own.bend } };
+  const lean: number | undefined = vessel?.lean ?? tipped?.lean;
+  const facing: IAutoMovieVector3 | undefined = vessel?.facing;
+  // A hand neither holding its grasp nor drinking from a vessel lays its
+  // arm by the least strain, with no facing or lean to keep.
+  const bend: IAutoMovieVector3 =
+    own?.bend ??
+    vessel?.bend ??
+    humanTouchLaidBend(
+      body,
+      atFace,
+      side,
+      effector,
+      at,
+      tangent,
       lay,
-      bend,
-      reference,
-      goal,
-      ...(lean === undefined ? {} : { lean }),
-      ...(facing === undefined ? {} : { facing }),
-    };
+      undefined,
+      "natural",
+    );
+  const goal: IAutoMovieHumanLimbGoal =
+    tipped === undefined
+      ? humanTouchLaidRest(
+          body,
+          atFace,
+          side,
+          effector,
+          at,
+          tangent,
+          bend,
+          lay,
+          facing,
+          undefined,
+          undefined,
+          vessel?.lean,
+        )
+      : tipped.goal;
+  const reference: IAutoMovieMotionHumanHandToFaceArm.IArm["reference"] =
+    humanTouchArmReference(body, atFace, side, goal);
+  return {
+    lay,
+    bend,
+    reference,
+    goal,
+    ...(lean === undefined ? {} : { lean }),
+    ...(facing === undefined ? {} : { facing }),
   };
 }
 

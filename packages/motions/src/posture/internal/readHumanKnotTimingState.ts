@@ -1,44 +1,43 @@
 import type { IHumanKnotTimingTimed } from "./IHumanKnotTimingTimed";
 import type { IHumanQuinticSegmentState } from "./IHumanQuinticSegmentState";
 import { alongHumanKnotTiming } from "./alongHumanKnotTiming";
-import { humanLastAtOrBelow } from "./humanLastAtOrBelow";
-import { humanQuinticSegmentState } from "./humanQuinticSegmentState";
+import { prepareHumanLastAtOrBelow } from "./humanLastAtOrBelow";
+import { prepareHumanQuinticSegmentState } from "./humanQuinticSegmentState";
 
 /*
  * The state at a second of a timed piece, by the chain rule on q(s(t)): q̇ =
  * q' ṡ, q̈ = q' s̈ + q'' ṡ², and q⃛ = q''' ṡ³ + 3 q'' ṡ s̈, the path
  * acceleration constant over each grid interval.
  * Parameter timed: The timed piece.
- * Parameter seconds: The instant from the piece's start, held within its span.
- * Returns: The state there, in the coordinates' units per second.
+ * Returns: The reader of the state, in the coordinates' units per second, from
+ * the second since the piece's start, held within its span.
  */
-export function readHumanKnotTimingState(
+export function prepareReadHumanKnotTimingState(
   timed: IHumanKnotTimingTimed,
-  seconds: number,
-): IHumanQuinticSegmentState {
-  const [s, sd, sdd]: [number, number, number] = alongHumanKnotTiming(
-    timed,
-    seconds,
+): (t: number) => IHumanQuinticSegmentState {
+  const { stations } = timed;
+  const find = prepareHumanLastAtOrBelow(stations, timed.segments.length - 1);
+  const segments = timed.segments.map((segment) =>
+    prepareHumanQuinticSegmentState(segment),
   );
-  const j: number = humanLastAtOrBelow(
-    timed.stations,
-    s,
-    timed.segments.length - 1,
-  );
-  const at: IHumanQuinticSegmentState = humanQuinticSegmentState(
-    timed.segments[j]!,
-    s - timed.stations[j]!,
-  );
-  return {
-    position: at.position,
-    velocity: at.velocity.map((v: number): number => v * sd),
-    acceleration: at.velocity.map(
-      (v: number, c: number): number =>
-        v * sdd + at.acceleration[c]! * sd * sd,
-    ),
-    jerk: at.jerk.map(
-      (v: number, c: number): number =>
-        v * sd * sd * sd + 3 * at.acceleration[c]! * sd * sdd,
-    ),
+  return (t: number): IHumanQuinticSegmentState => {
+    const [s, sd, sdd]: [number, number, number] = alongHumanKnotTiming(
+      timed,
+      t,
+    );
+    const j: number = find(s);
+    const at: IHumanQuinticSegmentState = segments[j]!(s - stations[j]!);
+    return {
+      position: at.position,
+      velocity: at.velocity.map((v: number): number => v * sd),
+      acceleration: at.velocity.map(
+        (v: number, c: number): number =>
+          v * sdd + at.acceleration[c]! * sd * sd,
+      ),
+      jerk: at.jerk.map(
+        (v: number, c: number): number =>
+          v * sd * sd * sd + 3 * at.acceleration[c]! * sd * sdd,
+      ),
+    };
   };
 }

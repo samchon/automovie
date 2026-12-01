@@ -12,14 +12,13 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanDrinkingArmNearer } from "./humanDrinkingArmNearer";
+import { prepareHumanDrinkingArmNearer } from "./humanDrinkingArmNearer";
 import { humanDrinkingArmRefused } from "./humanDrinkingArmRefused";
 import { prepareHumanDrinkingArmRead } from "./prepareHumanDrinkingArmRead";
-import { humanDrinkingLeanLeast } from "./humanDrinkingLeanLeast";
+import { prepareHumanDrinkingLeanLeast } from "./humanDrinkingLeanLeast";
 import { humanDrinkingLeanMisses } from "./humanDrinkingLeanMisses";
-import type { IHumanDrinkingLeanMisses } from "./IHumanDrinkingLeanMisses";
-import { humanTouchLaidRest } from "./humanTouchLaidRest";
-import { humanTouchUprightTip } from "./humanTouchUprightTip";
+import { prepareHumanTouchLaidRest } from "./humanTouchLaidRest";
+import { prepareHumanTouchUprightTip } from "./humanTouchUprightTip";
 import { HUMAN_TOUCH_DRINK_LEAN_STEP } from "./HUMAN_TOUCH_DRINK_LEAN_STEP";
 import { HUMAN_TOUCH_DRINK_LEAN } from "./HUMAN_TOUCH_DRINK_LEAN";
 import { humanTouchDrinkHolds } from "./humanTouchDrinkHolds";
@@ -36,63 +35,89 @@ import { humanTouchDrinkHolds } from "./humanTouchDrinkHolds";
  * posture and admitted by its fit held to its own reference, the arm the
  * stroke shows.
  * Parameter body: The body.
- * Parameter posture: The posture the arm is solved on.
  * Parameter side: The hand.
  * Parameter effector: The effector: the vessel's point in the hand.
- * Parameter place: The region.
- * Parameter hint: The elbow's hint, world.
- * Parameter rotation: The hand's rotation the grasp presents the vessel at the
- * region with, world.
- * Parameter after: Where the vessel is held while the drinker drinks; the arrival
- * alone when absent.
- * Returns: The least admitted lean and the wrist's goal at it.
+ * Returns: The search of the least admitted lean and the wrist's goal at it,
+ * from the posture the arm is solved on, the region, the elbow's hint, world,
+ * the hand's rotation the grasp presents the vessel at the region with, world,
+ * and where the vessel is held while the drinker drinks, the arrival alone when
+ * absent.
  * When no lean up to `LEAN` holds a drinking arm.
  */
-export function humanTouchDrinkHeld(
+export function prepareHumanTouchDrinkHeld(
   body: IAutoMovieMotionHumanBody,
-  posture: IAutoMovieMotionHumanPosture,
   side: AutoMovieHumanSide,
   effector: IAutoMovieMotionHumanTouchEffector.IEffector,
+): (
+  posture: IAutoMovieMotionHumanPosture,
   place: Pick<IAutoMovieMotionHumanTarget.IPlace, "point" | "normal">,
   hint: IAutoMovieVector3,
   rotation: IAutoMovieQuaternion,
   after?: IAutoMovieMotionHumanTouchDrink.IAfter,
-): IAutoMovieMotionHumanTouchDrink.IHeld {
+) => IAutoMovieMotionHumanTouchDrink.IHeld {
   const read: ReturnType<typeof prepareHumanDrinkingArmRead> =
     prepareHumanDrinkingArmRead(body, side);
-  const laid: IAutoMovieHumanLimbGoal = humanTouchLaidRest(
-    body,
-    posture,
-    side,
-    effector,
-    place,
-    "up",
-    hint,
-    "upright",
-  );
-  const contact: IAutoMovieVector3 = laid.contact ?? { x: 0, y: 0, z: 0 };
-  const at: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-    laid.point,
-    AutoMovieEngineQuaternion.rotateVector(laid.rotation!, contact),
-  );
-  // The vessel's axis in the hand: the one the grasp stands upright.
-  const axis: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-    AutoMovieEngineQuaternion.inverse(rotation),
-    { x: 0, y: 1, z: 0 },
-  );
-  let nearest: IAutoMovieMotionHumanDrinkingArm.INearest | undefined;
-  const missed: IHumanDrinkingLeanMisses =
-    humanDrinkingLeanMisses();
-  const found: IAutoMovieMotionHumanTouchDrink.IHeld | undefined =
-    humanDrinkingLeanLeast(
-      (lean: number): IAutoMovieMotionHumanTouchDrink.IHeld | undefined => {
-        missed.begin();
+  const rest: ReturnType<typeof prepareHumanTouchLaidRest> =
+    prepareHumanTouchLaidRest(body, side, effector, "up", "upright");
+  const nearer: ReturnType<typeof prepareHumanDrinkingArmNearer> =
+    prepareHumanDrinkingArmNearer(HUMAN_TOUCH_DRINK_LEAN_STEP);
+  return (
+    posture: IAutoMovieMotionHumanPosture,
+    place: Pick<IAutoMovieMotionHumanTarget.IPlace, "point" | "normal">,
+    hint: IAutoMovieVector3,
+    rotation: IAutoMovieQuaternion,
+    after?: IAutoMovieMotionHumanTouchDrink.IAfter,
+  ): IAutoMovieMotionHumanTouchDrink.IHeld => {
+    const laid: IAutoMovieHumanLimbGoal = rest(posture, place, hint);
+    const contact: IAutoMovieVector3 = laid.contact ?? { x: 0, y: 0, z: 0 };
+    const at: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+      laid.point,
+      AutoMovieEngineQuaternion.rotateVector(laid.rotation!, contact),
+    );
+    // The vessel's axis in the hand: the one the grasp stands upright.
+    const axis: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      AutoMovieEngineQuaternion.inverse(rotation),
+      { x: 0, y: 1, z: 0 },
+    );
+    const tip: (lean: number) => IAutoMovieQuaternion =
+      prepareHumanTouchUprightTip(place.normal);
+
+    // The same vessel in the drinking phase: the hand keeps the turn
+    // and the vessel's point follows the region.
+    function later(
+      phase: IAutoMovieMotionHumanTouchDrink.IAfter,
+      turned: IAutoMovieQuaternion,
+    ): IAutoMovieMotionHumanDrinkingArm.IArm {
+      const there: IAutoMovieHumanLimbGoal = rest(
+        phase.posture,
+        phase.place,
+        hint,
+      );
+      return read(
+        phase.posture,
+        {
+          ...there,
+          rotation: turned,
+          point: AutoMovieEngineVector3.subtract(
+            AutoMovieEngineVector3.add(
+              there.point,
+              AutoMovieEngineQuaternion.rotateVector(there.rotation!, contact),
+            ),
+            AutoMovieEngineQuaternion.rotateVector(turned, contact),
+          ),
+        },
+        true,
+        axis,
+      );
+    }
+    const { found, kept } = prepareHumanDrinkingLeanLeast(
+      (
+        lean: number,
+        nearest: IAutoMovieMotionHumanDrinkingArm.INearest | undefined,
+      ) => {
         const turned: IAutoMovieQuaternion =
           AutoMovieEngineQuaternion.normalize(
-            AutoMovieEngineQuaternion.multiply(
-              humanTouchUprightTip(place.normal, lean),
-              rotation,
-            ),
+            AutoMovieEngineQuaternion.multiply(tip(lean), rotation),
           );
         const goal: IAutoMovieHumanLimbGoal = {
           ...laid,
@@ -102,67 +127,31 @@ export function humanTouchDrinkHeld(
             AutoMovieEngineQuaternion.rotateVector(turned, contact),
           ),
         };
-        // The same vessel in the drinking phase: the hand keeps the turn
-        // and the vessel's point follows the region.
-        function later(
-          phase: IAutoMovieMotionHumanTouchDrink.IAfter,
-        ): IAutoMovieMotionHumanDrinkingArm.IArm {
-          const there: IAutoMovieHumanLimbGoal =
-            humanTouchLaidRest(
-              body,
-              phase.posture,
-              side,
-              effector,
-              phase.place,
-              "up",
-              hint,
-              "upright",
-            );
-          return read(
-            phase.posture,
-            {
-              ...there,
-              rotation: turned,
-              point: AutoMovieEngineVector3.subtract(
-                AutoMovieEngineVector3.add(
-                  there.point,
-                  AutoMovieEngineQuaternion.rotateVector(
-                    there.rotation!,
-                    contact,
-                  ),
-                ),
-                AutoMovieEngineQuaternion.rotateVector(turned, contact),
-              ),
-            },
-            true,
-            axis,
-          );
-        }
         const arm: IAutoMovieMotionHumanDrinkingArm.IArm = read(
           posture,
           goal,
           false,
           axis,
         );
-        nearest = humanDrinkingArmNearer(
-          nearest,
-          arm,
-          `at a lean of ${lean} degrees`,
-          HUMAN_TOUCH_DRINK_LEAN_STEP,
-        );
-        missed.see(arm);
-        return humanTouchDrinkHolds(arm) &&
+        const held: IAutoMovieMotionHumanTouchDrink.IHeld | undefined =
+          humanTouchDrinkHolds(arm) &&
           humanTouchDrinkHolds(read(posture, goal, true, axis)) &&
-          (after === undefined || later(after).tilt <= HUMAN_TOUCH_DRINK_LEAN_STEP)
-          ? { lean, goal }
-          : undefined;
+          (after === undefined ||
+            later(after, turned).tilt <= HUMAN_TOUCH_DRINK_LEAN_STEP)
+            ? { lean, goal }
+            : undefined;
+        return {
+          found: held,
+          miss: humanDrinkingLeanMisses(undefined, arm),
+          kept: nearer(nearest, arm, `at a lean of ${lean} degrees`),
+        };
       },
-      missed.least,
+    )(undefined);
+    if (found !== undefined) return found;
+    throw humanDrinkingArmRefused(
+      side,
+      `up to ${HUMAN_TOUCH_DRINK_LEAN} degrees in the grasp it was taken up by`,
+      kept!,
     );
-  if (found !== undefined) return found;
-  throw humanDrinkingArmRefused(
-    side,
-    `up to ${HUMAN_TOUCH_DRINK_LEAN} degrees in the grasp it was taken up by`,
-    nearest!,
-  );
+  };
 }

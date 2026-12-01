@@ -54,35 +54,32 @@ export namespace AutoMovieEngineXpbdMath {
    * and the impulse `p = dlambda n` moves the first body by `+p` and the second
    * by `-p`.
    *
-   * @param first The first body.
-   * @param second The second body, or null for the world.
-   * @param n Unit world direction from the first point toward the second.
-   * @param c The gap to close, metres.
-   * @param armA World arm of the first point from its body's centre.
-   * @param armB World arm of the second point from its body's centre.
    * @param alpha Compliance, metres per newton.
    * @param h The substep, seconds.
-   * @param lambda The multiplier accumulated this step.
-   * @returns The multiplier's change, newton seconds squared.
+   * @returns The multiplier's change, newton seconds squared, of one correction
+   *   with the multiplier accumulated this step.
    */
-  export function positional(
+  export function preparePositional(
+    alpha: number,
+    h: number,
+  ): (
     first: AutoMovieEngineXpbdBody,
     second: AutoMovieEngineXpbdBody | null,
     n: IAutoMovieVector3,
     c: number,
     armA: IAutoMovieVector3,
     armB: IAutoMovieVector3,
-    alpha: number,
-    h: number,
     lambda: number,
-  ): number {
+  ) => number {
     const tilde: number = alpha / (h * h);
-    const total: number =
-      weight(first, n, armA) + weight(second, n, armB) + tilde;
-    if (total <= 0) return 0;
-    const delta: number = (c - tilde * lambda) / total;
-    apply(first, second, AutoMovieEngineVector3.scale(n, delta), armA, armB);
-    return delta;
+    return (first, second, n, c, armA, armB, lambda) => {
+      const total: number =
+        weight(first, n, armA) + weight(second, n, armB) + tilde;
+      if (total <= 0) return 0;
+      const delta: number = (c - tilde * lambda) / total;
+      apply(first, second, AutoMovieEngineVector3.scale(n, delta), armA, armB);
+      return delta;
+    };
   }
 
   /**

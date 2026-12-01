@@ -2,7 +2,7 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMovieEngineXpbdBody } from "../AutoMovieEngineXpbdBody";
 import type { IAutoMovieXpbdContactRow } from "./IAutoMovieXpbdContactRow";
-import { pairXpbdContactRow } from "./pairXpbdContactRow";
+import { preparePairXpbdContactRow } from "./pairXpbdContactRow";
 import type { AutoMovieEngineXpbdWorld } from "../AutoMovieEngineXpbdWorld";
 
 /*
@@ -13,19 +13,18 @@ import type { AutoMovieEngineXpbdWorld } from "../AutoMovieEngineXpbdWorld";
  * correction that would carry a joint axis onto or past a bound holds that axis
  * and is solved again (`IAutoMovieXpbdContactRow.limit`), at most once more per
  * newly held axis.
- * Parameter trees: The pass's articulated response; each body alone when absent.
- * Parameter first: The first body.
- * Parameter second: The second body.
- * Parameter away: The unit world direction pushing the first body out.
- * Parameter c: The depth beyond the allowed error, metres.
- * Parameter armA: The first body's world arm to the contact point, metres.
- * Parameter armB: The second body's world arm to the contact point, metres.
  * Parameter omega: The contact spring's natural angular frequency, per second.
  * Parameter h: The substep, seconds.
- * Parameter lambda: The contact's accumulated normal multiplier.
- * Returns: The multiplier's change.
+ * Returns: The multiplier's change of one correction: the pass's articulated
+ * response, each body alone when absent; the two bodies; the unit world
+ * direction pushing the first body out; the depth beyond the allowed error,
+ * metres; the bodies' world arms to the contact point, metres; and the
+ * contact's accumulated normal multiplier.
  */
-export function correctXpbdContactRow(
+export function prepareCorrectXpbdContactRow(
+  omega: number,
+  h: number,
+): (
   trees: AutoMovieEngineXpbdWorld.IArticulationResponder | undefined,
   first: AutoMovieEngineXpbdBody,
   second: AutoMovieEngineXpbdBody,
@@ -33,12 +32,12 @@ export function correctXpbdContactRow(
   c: number,
   armA: IAutoMovieVector3,
   armB: IAutoMovieVector3,
-  omega: number,
-  h: number,
   lambda: number,
-): number {
-  for (;;) {
-    const row: IAutoMovieXpbdContactRow = pairXpbdContactRow(
+) => number {
+  const stiffness: number = omega * omega;
+  const square: number = h * h;
+  return (trees, first, second, away, c, armA, armB, lambda) => {
+    const read: () => IAutoMovieXpbdContactRow = preparePairXpbdContactRow(
       trees,
       first,
       second,
@@ -46,12 +45,15 @@ export function correctXpbdContactRow(
       armA,
       armB,
     );
-    const tilde: number = row.weight / (omega * omega) / (h * h);
-    const total: number = row.weight + tilde;
-    if (total <= 0) return 0;
-    const delta: number = (c - tilde * lambda) / total;
-    if (row.limit(delta)) continue;
-    row.apply(delta);
-    return delta;
-  }
+    for (;;) {
+      const row: IAutoMovieXpbdContactRow = read();
+      const tilde: number = row.weight / stiffness / square;
+      const total: number = row.weight + tilde;
+      if (total <= 0) return 0;
+      const delta: number = (c - tilde * lambda) / total;
+      if (row.limit(delta)) continue;
+      row.apply(delta);
+      return delta;
+    }
+  };
 }

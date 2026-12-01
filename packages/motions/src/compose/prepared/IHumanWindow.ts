@@ -3,10 +3,10 @@
  */
 export interface IHumanWindow {
   /* The first second kept. */
-  from: number;
+  start: number;
 
-  /* The last second kept, after `from`. */
-  to: number;
+  /* The last second kept, after `start`. */
+  end: number;
 
   /* The duration of the motion its shares are of, seconds. */
   duration: number;

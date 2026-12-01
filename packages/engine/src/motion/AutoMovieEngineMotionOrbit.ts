@@ -20,7 +20,7 @@ import { refuseKernel } from "./internal/refuseKernel";
  *
  * Positions are metres from the central body for an orbit, and world metres for
  * a launch or a landing. For a turn of the craft in place use
- * `AutoMovieEngineMotionAttitude.slew`.
+ * `AutoMovieEngineMotionAttitude.prepareSlew`.
  *
  * Skill and seed change nothing here.
  */
@@ -115,7 +115,7 @@ export namespace AutoMovieEngineMotionOrbit {
     heading: number;
 
     /** Seconds after ignition the pitch-over begins. */
-    pitchSecond: number;
+    pitchTime: number;
 
     /** The pitch-over's kick from vertical, degrees, above 0 and under 90. */
     pitch: number;
@@ -130,10 +130,10 @@ export namespace AutoMovieEngineMotionOrbit {
     separations: readonly number[];
 
     /** The mass at a film second, kilograms. */
-    mass: (seconds: number) => number;
+    mass: (t: number) => number;
 
     /** The thrust at a film second, newtons. */
-    thrust: (seconds: number) => number;
+    thrust: (t: number) => number;
   }
 
   /** A powered landing. */
@@ -169,7 +169,7 @@ export namespace AutoMovieEngineMotionOrbit {
   /** A planned landing. */
   export interface ILandingPlan extends IAutoMovieEngineMotionPlan {
     /** The thrust acceleration at a film second, metres per second squared. */
-    thrust: (seconds: number) => IAutoMovieVector3;
+    thrust: (t: number) => IAutoMovieVector3;
   }
 
   /** A docking approach in the target's local frame. */
@@ -196,7 +196,7 @@ export namespace AutoMovieEngineMotionOrbit {
     start: number;
 
     /** The film second it reaches the corridor. */
-    corridorSecond: number;
+    corridorTime: number;
 
     /** The film second of contact. */
     end: number;
@@ -213,7 +213,7 @@ export namespace AutoMovieEngineMotionOrbit {
     | "thrust"
     | "tilt"
     | "ground"
-    | "seconds"
+    | "time"
     | "corridor";
 
   /**
@@ -287,7 +287,7 @@ export namespace AutoMovieEngineMotionOrbit {
       shape.periapsis * DEGREE,
     );
     const motion: number = Math.sqrt(mu / Math.abs(a) ** 3);
-    const mean0: number = orbitAnomaly.mean(nu0, ecc);
+    const mean0: number = orbitAnomaly.prepareMean(ecc)(nu0);
     const period: number = ecc < 1 ? (2 * Math.PI) / motion : Infinity;
     const instants: IAutoMovieMotionTrajectory.IPlanInstant[] = [];
     if (ecc < 1) {
@@ -315,19 +315,24 @@ export namespace AutoMovieEngineMotionOrbit {
       );
     } else if (mean0 <= 0)
       instants.push({ seconds: epoch - mean0 / motion, label: "periapsis1" });
-    function at(seconds: number): IAutoMovieMotionFrameSample {
-      const elapsed: number = Math.max(seconds, epoch) - epoch;
-      const now: orbitConic.IState = orbitConic.state(
-        mu,
-        p,
-        ecc,
-        axes,
-        orbitAnomaly.trueAnomaly(mean0 + motion * elapsed, ecc),
+    const trueAnomaly: (mean: number) => number =
+      orbitAnomaly.prepareTrueAnomaly(ecc);
+    const stateAt: (nu: number) => orbitConic.IState = orbitConic.prepareState(
+      mu,
+      p,
+      ecc,
+      axes,
+    );
+    const turning: number = mu * Math.sqrt(mu * p);
+    const still: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
+    function at(t: number): IAutoMovieMotionFrameSample {
+      const state: orbitConic.IState = stateAt(
+        trueAnomaly(mean0 + motion * (Math.max(t, epoch) - epoch)),
       );
-      const distance: number = AutoMovieEngineVector3.length(now.position);
-      const speed: number = AutoMovieEngineVector3.length(now.velocity);
+      const distance: number = AutoMovieEngineVector3.length(state.position);
+      const speed: number = AutoMovieEngineVector3.length(state.velocity);
       const ahead: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
-        now.velocity,
+        state.velocity,
         1 / speed,
       );
       const rotation: IAutoMovieQuaternion =
@@ -336,24 +341,24 @@ export namespace AutoMovieEngineMotionOrbit {
           axes.normal,
           ahead,
         );
-      if (seconds < epoch)
+      if (t < epoch)
         return {
-          transform: { position: now.position, rotation },
-          velocity: { x: 0, y: 0, z: 0 },
-          angularVelocity: { x: 0, y: 0, z: 0 },
-          acceleration: { x: 0, y: 0, z: 0 },
+          transform: { position: state.position, rotation },
+          velocity: still,
+          angularVelocity: still,
+          acceleration: still,
         };
       // The velocity turns about the orbit's normal at |v × a| / |v|², and
       // v × a = mu h / r³ with |h| = sqrt(mu p).
       return {
-        transform: { position: now.position, rotation },
-        velocity: now.velocity,
+        transform: { position: state.position, rotation },
+        velocity: state.velocity,
         angularVelocity: AutoMovieEngineVector3.scale(
           axes.normal,
-          (mu * Math.sqrt(mu * p)) / (distance ** 3 * speed ** 2),
+          turning / (distance ** 3 * speed ** 2),
         ),
         acceleration: AutoMovieEngineVector3.scale(
-          now.position,
+          state.position,
           -mu / distance ** 3,
         ),
       };
@@ -373,7 +378,7 @@ export namespace AutoMovieEngineMotionOrbit {
   }
 
   /**
-   * Reads the orbit a position and velocity give.
+   * Prepares the orbit a position and velocity give.
    *
    * Use it after a burn: take the state from the first orbit, add the burn, and
    * prepare the orbit this returns. A circular orbit (eccentricity under 1e-8)
@@ -382,37 +387,46 @@ export namespace AutoMovieEngineMotionOrbit {
    *
    * Follows poliastro 21fd771, `src/poliastro/core/elements.py`, `rv2coe`, MIT.
    *
-   * @param state The position and velocity.
    * @param mu The gravitational parameter, cubic metres per second squared.
-   * @returns The elements, or a refusal: `parabolic` (axis `velocity`) for an
-   *   eccentricity within 1e-8 of 1, an exact escape: change the speed.
+   * @returns The reader of a position and velocity: the elements, or a refusal:
+   *   `parabolic` (axis `velocity`) for an eccentricity within 1e-8 of 1, an
+   *   exact escape: change the speed.
    */
-  export function elements(
-    state: IState,
+  export function prepareElements(
     mu: number,
-  ): IAutoMovieEnginePrepared<IElements> | IAutoMovieEngineRefusal<RefusalKind> {
-    const coe: orbitConic.IElements = orbitConic.elements(
-      mu,
-      state.position,
-      state.velocity,
-    );
-    if (Math.abs(coe.ecc - 1) < 1e-8)
-      return refuseKernel(
-        "parabolic",
-        "velocity",
-        coe.ecc,
-        "change the speed so the orbit is an ellipse or a hyperbola",
-      );
-    return {
-      success: true,
-      value: {
-        semiMajor: coe.p / ((1 - coe.ecc) * (1 + coe.ecc)),
-        eccentricity: coe.ecc,
-        inclination: coe.inc / DEGREE,
-        node: coe.raan / DEGREE,
-        periapsis: coe.argp / DEGREE,
-        anomaly: coe.nu / DEGREE,
-      },
+  ): (
+    state: IState,
+  ) =>
+    | IAutoMovieEnginePrepared<IElements>
+    | IAutoMovieEngineRefusal<RefusalKind> {
+    const read: (
+      position: IAutoMovieVector3,
+      velocity: IAutoMovieVector3,
+    ) => orbitConic.IElements = orbitConic.prepareElements(mu);
+    return (
+      state: IState,
+    ):
+      | IAutoMovieEnginePrepared<IElements>
+      | IAutoMovieEngineRefusal<RefusalKind> => {
+      const coe: orbitConic.IElements = read(state.position, state.velocity);
+      if (Math.abs(coe.ecc - 1) < 1e-8)
+        return refuseKernel(
+          "parabolic",
+          "velocity",
+          coe.ecc,
+          "change the speed so the orbit is an ellipse or a hyperbola",
+        );
+      return {
+        success: true,
+        value: {
+          semiMajor: coe.p / ((1 - coe.ecc) * (1 + coe.ecc)),
+          eccentricity: coe.ecc,
+          inclination: coe.inc / DEGREE,
+          node: coe.raan / DEGREE,
+          periapsis: coe.argp / DEGREE,
+          anomaly: coe.nu / DEGREE,
+        },
+      };
     };
   }
 
@@ -451,7 +465,7 @@ export namespace AutoMovieEngineMotionOrbit {
    * @param props The burn, the pad and the limits.
    * @returns The landing, or a refusal: `thrust` or `tilt` (axis `touchdown`)
    *   past its limits: use a second in `feasible`; `ground` (axis `from`) for a
-   *   path under the pad: start higher; `seconds` (axis `touchdown`) not after
+   *   path under the pad: start higher; `time` (axis `touchdown`) not after
    *   `start`: move it later.
    * @todo Not implemented: the call throws until its body lands.
    */
@@ -472,7 +486,7 @@ export namespace AutoMovieEngineMotionOrbit {
    *
    * @param props The chaser, the port, the corridor and the seconds.
    * @returns The approach, or a refusal: `corridor` (axis `corridor`) not
-   *   before the port: lengthen it; `seconds` (axis `corridorSecond` or `end`)
+   *   before the port: lengthen it; `time` (axis `corridorTime` or `end`)
    *   that do not increase: move it later.
    * @todo Not implemented: the call throws until its body lands.
    */

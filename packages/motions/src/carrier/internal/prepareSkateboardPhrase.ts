@@ -237,8 +237,8 @@ export function prepareSkateboardPhrase(
     HumanSurfaceBoardContact.plant(leadFoot, phases.land, 1, support),
     HumanSurfaceBoardContact.plant(pushFoot, phases.land, 1, support),
   ];
-  const lowerForPush: ReturnType<typeof prepareLowerHumanPosture> =
-    prepareLowerHumanPosture(body);
+  const lowerForPush: ReturnType<ReturnType<typeof prepareLowerHumanPosture>> =
+    prepareLowerHumanPosture(body)();
 
   // The eases of the phrase's phase ratios.
   const lifting: (ratio: number) => number = HumanSurfaceBoardContact.prepareEase(

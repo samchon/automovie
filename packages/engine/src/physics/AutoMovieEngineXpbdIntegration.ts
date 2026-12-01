@@ -20,15 +20,17 @@ export namespace AutoMovieEngineXpbdIntegration {
    * angular one with the gyroscopic term `w x I w`, then the pose advances by
    * them, the orientation by `q + 1/2 h [w, 0] q` normalized.
    *
-   * @param body The body.
    * @param gravity World gravitational acceleration, metres per second squared.
    * @param h The substep, seconds.
+   * @returns The prediction of one body.
    */
-  export function predict(
-    body: AutoMovieEngineXpbdBody,
+  export function preparePredict(
     gravity: IAutoMovieVector3,
     h: number,
-  ): void {
+  ): (body: AutoMovieEngineXpbdBody) => void {
+    const derive: (body: AutoMovieEngineXpbdBody) => void = prepareDerive(h);
+    const half: number = 0.5 * h;
+    return (body) => {
     body.previousCenter = { ...body.center };
     body.previousOrientation = { ...body.orientation };
     if (!body.dynamic) {
@@ -36,7 +38,7 @@ export namespace AutoMovieEngineXpbdIntegration {
         body.place(body.next.position, body.next.rotation);
         body.next = undefined;
       }
-      derive(body, h);
+      derive(body);
       return;
     }
     const m: number = body.mass();
@@ -64,7 +66,7 @@ export namespace AutoMovieEngineXpbdIntegration {
       ),
     );
     body.center = AutoMovieEngineVector3.add(body.center, AutoMovieEngineVector3.scale(body.velocity, h));
-    const w: IAutoMovieVector3 = AutoMovieEngineVector3.scale(body.angularVelocity, 0.5 * h);
+    const w: IAutoMovieVector3 = AutoMovieEngineVector3.scale(body.angularVelocity, half);
     const q: IAutoMovieQuaternion = body.orientation;
     const dq: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
       { x: w.x, y: w.y, z: w.z, w: 0 },
@@ -76,19 +78,24 @@ export namespace AutoMovieEngineXpbdIntegration {
       z: q.z + dq.z,
       w: q.w + dq.w,
     });
+    };
   }
 
   /**
    * Re-derive a body's velocities from its pose change over the substep: `v =
    * dx / h`, `w = 2 vec(dq q^-1) / h` on the shorter arc.
    *
-   * @param body The body.
    * @param h The substep, seconds.
+   * @returns The derivation of one body.
    */
-  export function derive(body: AutoMovieEngineXpbdBody, h: number): void {
+  export function prepareDerive(
+    h: number,
+  ): (body: AutoMovieEngineXpbdBody) => void {
+    const perSecond: number = 1 / h;
+    return (body) => {
     body.velocity = AutoMovieEngineVector3.scale(
       AutoMovieEngineVector3.subtract(body.center, body.previousCenter),
-      1 / h,
+      perSecond,
     );
     const dq: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
       body.orientation,
@@ -99,6 +106,7 @@ export namespace AutoMovieEngineXpbdIntegration {
       x: (2 * sign * dq.x) / h,
       y: (2 * sign * dq.y) / h,
       z: (2 * sign * dq.z) / h,
+    };
     };
   }
 }

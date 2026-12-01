@@ -1,40 +1,38 @@
 import type { IAutoMovieMotionHumanArmClearance } from "@automovie/interface";
 
 import { blendHumanArmClearing } from "./blendHumanArmClearing";
-import { solveHumanArmClearingTurn } from "./solveHumanArmClearingTurn";
+import { prepareSolveHumanArmClearingTurn } from "./solveHumanArmClearingTurn";
 
 /*
  * The arm a carry's clearing trajectory (`prepareHumanArmClearing`) gives at
- * one share of the way, for a carry read once: only the two keys around the
- * share are cleared, and the arm is the one the prepared trajectory reads.
+ * one ratio of the way, for a carry read once: only the two keys around the
+ * ratio are cleared, and the arm is the one the prepared trajectory reads.
  * Parameter input: The arm before any clearing (`plain`), the arm the keys
- * are solved on (`planned`, `plain` when absent), the share asked for and the
- * clearing of an arm at a share (`clear`).
- * Returns: The arm's joint angles at the share.
+ * are solved on (`planned`, `plain` when absent) and the clearing of an arm at
+ * a ratio (`clear`).
+ * Returns: The reader of the arm's joint angles at the ratio asked for.
  */
-export function solveHumanArmClearingAt(
+export function prepareSolveHumanArmClearingAt(
   input: ISolveHumanArmClearingAtInput,
-): IAutoMovieMotionHumanArmClearance.IArm {
-  const planned: (share: number) => IAutoMovieMotionHumanArmClearance.IArm =
-    input.planned ?? input.plain;
-  return blendHumanArmClearing({
-    arm: input.plain(input.share),
-    share: input.share,
-    turn: (key: number): readonly [number, number] =>
-      solveHumanArmClearingTurn({ key, planned, clear: input.clear }),
+): (ratio: number) => IAutoMovieMotionHumanArmClearance.IArm {
+  const turn = prepareSolveHumanArmClearingTurn({
+    planned: input.planned ?? input.plain,
+    clear: input.clear,
   });
+  const plain = input.plain;
+  return (ratio: number): IAutoMovieMotionHumanArmClearance.IArm =>
+    blendHumanArmClearing({ arm: plain(ratio), share: ratio, turn });
 }
 
 /*
- * The arm before any clearing, the arm the keys are solved on, the share
- * asked for and the clearing of an arm at a share.
+ * The arm before any clearing, the arm the keys are solved on and the clearing
+ * of an arm at a ratio.
  */
 interface ISolveHumanArmClearingAtInput {
-  plain: (share: number) => IAutoMovieMotionHumanArmClearance.IArm;
-  planned?: (share: number) => IAutoMovieMotionHumanArmClearance.IArm;
-  share: number;
+  plain: (ratio: number) => IAutoMovieMotionHumanArmClearance.IArm;
+  planned?: (ratio: number) => IAutoMovieMotionHumanArmClearance.IArm;
   clear: (
     arm: IAutoMovieMotionHumanArmClearance.IArm,
-    share: number,
+    ratio: number,
   ) => IAutoMovieMotionHumanArmClearance.IArm;
 }

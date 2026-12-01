@@ -1,3 +1,4 @@
+import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
 import type {
   IAutoMovieMotionTrajectory,
   IAutoMovieMotionLegged,
@@ -16,19 +17,26 @@ export function prepareLeggedLead(
 ): (distance: number) => IAutoMovieMotionLegged.Lead {
   const regions: IRegion[] = bends(plan);
   return (distance: number): IAutoMovieMotionLegged.Lead => {
-    let before: IRegion | undefined;
-    for (const region of regions) {
-      if (distance < region.from) {
-        if (before === undefined || before.side === region.side)
-          return region.side;
-        return distance < (before.to + region.from) / 2
-          ? before.side
-          : region.side;
-      }
-      if (distance <= region.to) return region.side;
-      before = region;
-    }
-    return before?.side ?? "left";
+    // The first stretch that starts after the distance, and the first that
+    // has not ended before it: a stretch holds it when the second comes first.
+    const next: number = AutoMovieEngineKeyframeSearch.firstAfter(
+      regions.length,
+      (index: number): number => regions[index]!.from,
+      distance,
+    );
+    const holding: number = AutoMovieEngineKeyframeSearch.firstAtOrAfter(
+      regions.length,
+      (index: number): number => regions[index]!.to,
+      distance,
+    );
+    if (holding < next) return regions[holding]!.side;
+    const before: IRegion | undefined = regions[next - 1];
+    const region: IRegion | undefined = regions[next];
+    if (region === undefined) return before?.side ?? "left";
+    if (before === undefined || before.side === region.side) return region.side;
+    return distance < (before.to + region.from) / 2
+      ? before.side
+      : region.side;
   };
 }
 

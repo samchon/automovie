@@ -1,5 +1,6 @@
 import type { IHumanMinimumJerkSplineDerivatives } from "./IHumanMinimumJerkSplineDerivatives";
-import { humanMinimumJerkSplineQuintic } from "./humanMinimumJerkSplineQuintic";
+import { prepareHumanLastAtOrBelow } from "./humanLastAtOrBelow";
+import { prepareHumanMinimumJerkSplineQuintic } from "./humanMinimumJerkSplineQuintic";
 import { humanMinimumJerkSplineDerivatives } from "./humanMinimumJerkSplineDerivatives";
 import type { IHumanArmKnotReading } from "./IHumanArmKnotReading";
 
@@ -14,19 +15,18 @@ import type { IHumanArmKnotReading } from "./IHumanArmKnotReading";
 export function prepareHumanArmHermite(
   times: readonly number[],
   x: readonly (readonly number[])[],
-): (seconds: number) => IHumanArmKnotReading {
+): (t: number) => IHumanArmKnotReading {
   const n: number = times.length;
+  const start: number = times[0]!;
+  const end: number = times[n - 1]!;
   const solved: IHumanMinimumJerkSplineDerivatives =
     humanMinimumJerkSplineDerivatives(times, x);
-  return (seconds: number): IHumanArmKnotReading => {
-    if (seconds <= times[0]!) return { knot: 0, coordinates: [...x[0]!] };
-    if (seconds >= times[n - 1]!)
-      return { knot: n - 1, coordinates: [...x[n - 1]!] };
-    const i: number = knot(times, seconds);
-    const h: number = times[i + 1]! - times[i]!;
+  const knot = prepareHumanLastAtOrBelow(times, n - 1);
+  const segments = times.slice(1).map((time: number, i: number) => {
+    const h: number = time - times[i]!;
     return {
-      knot: i,
-      coordinates: humanMinimumJerkSplineQuintic(
+      h,
+      read: prepareHumanMinimumJerkSplineQuintic(
         x[i]!,
         x[i + 1]!,
         solved.velocities[i]!,
@@ -34,23 +34,14 @@ export function prepareHumanArmHermite(
         solved.accelerations[i]!,
         solved.accelerations[i + 1]!,
         h,
-        (seconds - times[i]!) / h,
       ),
     };
+  });
+  return (t: number): IHumanArmKnotReading => {
+    if (t <= start) return { knot: 0, coordinates: [...x[0]!] };
+    if (t >= end) return { knot: n - 1, coordinates: [...x[n - 1]!] };
+    const i: number = knot(t);
+    const { h, read } = segments[i]!;
+    return { knot: i, coordinates: read((t - times[i]!) / h) };
   };
-}
-
-
-/*
- * The last knot at or before this second, starting at zero before the span.
- */
-function knot(times: readonly number[], seconds: number): number {
-  let low: number = 0;
-  let high: number = times.length - 1;
-  while (low < high) {
-    const middle: number = (low + high + 1) >> 1;
-    if (times[middle]! <= seconds) low = middle;
-    else high = middle - 1;
-  }
-  return low;
 }

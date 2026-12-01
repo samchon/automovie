@@ -15,7 +15,7 @@ import type {
 import { HumanEffort } from "../../everyday/internal/HumanEffort";
 import { humanGap } from "../../authoring/internal/humanGap";
 import { prepareHumanStandoff } from "../../authoring/internal/humanGap";
-import { solveHumanTrunkRegion } from "../internal/solveHumanTrunkRegion";
+import { prepareHumanTrunkRegion } from "../internal/solveHumanTrunkRegion";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareApproachAbeam } from "./approachAbeam";
 import { planWalk } from "./walk";
@@ -24,7 +24,7 @@ import { WALK_ELBOWS_RANGE } from "./WALK_ELBOWS_RANGE";
 import { WALK_STRIDE_RANGE } from "./WALK_STRIDE_RANGE";
 import { walkDelayed } from "./walkDelayed";
 import { walkStation } from "./walkStation";
-import { standPosture } from "./stand";
+import { prepareStandPosture } from "./stand";
 import { prepareWalkClearBetween } from "./walkClear";
 import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
 import type { IHumanPlan } from "../prepared/IHumanPlan";
@@ -225,16 +225,14 @@ export function planWalkApproach(
  * Returns: Metres.
  */
 export function walkApproachChest(body: IAutoMovieMotionHumanBody): number {
-  const posture: IAutoMovieMotionHumanPosture = standPosture(
-    body,
+  const posture: IAutoMovieMotionHumanPosture = prepareStandPosture(body)(
     { x: 0, y: 0, z: 0 },
     0,
   );
-  const sternum: IAutoMovieVector3 = solveHumanTrunkRegion({
+  const sternum: IAutoMovieVector3 = prepareHumanTrunkRegion({
     body,
-    posture,
     region: "sternum",
-  }).point;
+  })(posture).point;
   const ankles: number =
     (posture.limbs.leftLeg!.point.z + posture.limbs.rightLeg!.point.z) / 2;
   return sternum.z - ankles;
@@ -397,11 +395,10 @@ function to(
   // closing step, places the chest a few centimetres off the standing
   // estimate).
   const first: IAutoMovieMotionHumanActionPlan = walkTo(stop.at);
-  const arrived: IAutoMovieVector3 = solveHumanTrunkRegion({
+  const arrived: IAutoMovieVector3 = prepareHumanTrunkRegion({
     body,
-    posture: first.posture(first.duration),
     region: "sternum",
-  }).point;
+  })(first.posture(first.duration)).point;
   const error: number =
     Math.hypot(point.x - arrived.x, point.z - arrived.z) - gap;
   if (Math.abs(error) <= 0.002) return first;

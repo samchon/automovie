@@ -102,8 +102,12 @@ export namespace HumanPursuit {
             leader.body.measure,
           ) + approach.chest(context.body);
         const here: IAutoMovieVector3 = context.entry.posture.root;
-        function runTo(seconds: number): IAutoMovieMotionHumanActionPlan {
-          const there: IAutoMovieVector3 = leader.root(seconds).position;
+        const pace =
+          context.params.pace === undefined
+            ? {}
+            : { pace: context.params.pace };
+        const runTo = (t: number): IAutoMovieMotionHumanActionPlan => {
+          const there: IAutoMovieVector3 = leader.root(t).position;
           const far: number = Math.hypot(there.x - here.x, there.z - here.z);
           const short: number = Math.max(0, far - gap) / Math.max(far, 1e-9);
           return planRun({
@@ -117,12 +121,10 @@ export namespace HumanPursuit {
               face:
                 (Math.atan2(there.x - here.x, there.z - here.z) * 180) /
                 Math.PI,
-              ...(context.params.pace === undefined
-                ? {}
-                : { pace: context.params.pace }),
+              ...pace,
             },
           });
-        }
+        };
         let meets: number = context.start;
         let planned: IAutoMovieMotionHumanActionPlan = runTo(meets);
         for (let tries: number = 0; tries < 8; ++tries) {
@@ -247,13 +249,14 @@ export namespace HumanPursuit {
     name: string = "search",
     pause: number = SEARCH.pause,
   ): IAutoMovieMotionHumanLayer.IScheduled[] {
-    function to(sign: number): IAutoMovieVector3 {
-      return {
-        x: 2 * sign * Math.sin((SEARCH.aside * Math.PI) / 180),
-        y: 1.5,
-        z: 2 * Math.cos((SEARCH.aside * Math.PI) / 180),
-      };
-    }
+    const to = (sign: number): IAutoMovieVector3 => ({
+      x: 2 * sign * Math.sin((SEARCH.aside * Math.PI) / 180),
+      y: 1.5,
+      z: 2 * Math.cos((SEARCH.aside * Math.PI) / 180),
+    });
+    const left: IAutoMovieVector3 = to(1);
+    const right: IAutoMovieVector3 = to(-1);
+    const half: number = pause / 2;
     return Array.from(
       { length: count },
       (_: unknown, index: number): IAutoMovieMotionHumanLayer.IScheduled => ({
@@ -265,14 +268,14 @@ export namespace HumanPursuit {
           humanGazeLayer(
             [
               {
-                target: { kind: "point", at: to(1), frame: "performer" },
+                target: { kind: "point", at: left, frame: "performer" },
                 from: window.from,
-                to: window.from + pause / 2,
+                to: window.from + half,
                 with: "head",
               },
               {
-                target: { kind: "point", at: to(-1), frame: "performer" },
-                from: window.from + pause / 2,
+                target: { kind: "point", at: right, frame: "performer" },
+                from: window.from + half,
                 to: window.to,
                 with: "head",
               },

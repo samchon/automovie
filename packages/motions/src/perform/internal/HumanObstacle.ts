@@ -105,21 +105,27 @@ export namespace HumanObstacle {
    * Parameter subject: Its subject id.
    * Parameter model: The object, whose colliders (`shapes`) say where its solid
    * stands.
-   * Parameter placement: Where the scene puts it.
-   * Returns: The obstacle.
+   * Returns: The reader of the obstacle where a placement puts it.
    * When the object has no colliders, or its colliders cover no
    * area of the floor plan.
    */
-  export function object(
+  export function prepareObject(
     subject: string,
     model: IAutoMovieMotionHumanObject.IModel,
+  ): (
     placement: IAutoMovieMotionHumanObject.IPlacement,
-  ): IAutoMovieMotionHumanObstacle {
+  ) => IAutoMovieMotionHumanObstacle {
     const shapes: IAutoMoviePhysicalShape[] = model.shapes?.() ?? [];
     if (shapes.length === 0)
       throw new Error(
         `The object ${subject} has no colliders, so nothing says where its solid stands: give it shapes, or state it as a wall`,
       );
+    const apertures: ReturnType<
+      typeof AutoMovieMotionHumanObject.prepareApertures
+    > = AutoMovieMotionHumanObject.prepareApertures(model);
+    return (
+      placement: IAutoMovieMotionHumanObject.IPlacement,
+    ): IAutoMovieMotionHumanObstacle => {
     const placed: IAutoMovieRigidTransform =
       AutoMovieMotionHumanObject.frame(placement);
     const corners: IAutoMovieVector3[] = [];
@@ -147,7 +153,7 @@ export namespace HumanObstacle {
         `The object ${subject}'s colliders cover no area of the floor plan, so they stand in no path's way`,
       );
     const openings: IAutoMovieMotionObstacleAperture[] =
-      AutoMovieMotionHumanObject.apertures(model, placement);
+      apertures(placement);
     return {
       subject,
       footprint,
@@ -155,43 +161,64 @@ export namespace HumanObstacle {
       top,
       ...(openings.length === 0 ? {} : { apertures: openings }),
     };
+    };
   }
 
   /*
    * The first obstacle a straight stretch of a path cannot pass, if any.
    * Parameter obstacles: The scene's obstacles.
-   * Parameter from: Where the stretch starts on the floor, world metres.
-   * Parameter to: Where it ends.
    * Parameter need: What the body needs of a passage.
-   * Returns: The nearest block along the stretch, or null when the stretch is
-   * free.
+   * Returns: The reader of a stretch, from where it starts on the floor to where
+   * it ends, world metres: the nearest block along it, or null when the stretch
+   * is free.
    */
-  export function blocking(
+  export function prepareBlocking(
     obstacles: readonly IAutoMovieMotionHumanObstacle[],
+    need: IAutoMovieMotionHumanObstacle.INeed,
+  ): (
     from: IAutoMovieVector3,
     to: IAutoMovieVector3,
-    need: IAutoMovieMotionHumanObstacle.INeed,
-  ): IAutoMovieMotionHumanObstacle.IBlock | null {
+  ) => IAutoMovieMotionHumanObstacle.IBlock | null {
+    const solids: readonly ISolid[] = obstacles
+      .filter(
+        (obstacle: IAutoMovieMotionHumanObstacle): boolean =>
+          !(obstacle.bottom >= need.height || obstacle.top <= 0),
+      )
+      .map(
+        (obstacle: IAutoMovieMotionHumanObstacle): ISolid => ({
+          enters: prepareEnters(obstacle.footprint),
+          // A solid that starts above the floor and below the body's height (a
+          // beam, a lintel) leaves too little headroom under it.
+          judged:
+            obstacle.bottom > 0
+              ? (
+                  from: IAutoMovieVector3,
+                ): IAutoMovieMotionHumanObstacle.IBlock => ({
+                  subject: obstacle.subject,
+                  at: from,
+                  distance: 0,
+                  cause: "headroom",
+                  short: { has: obstacle.bottom, needs: need.height },
+                })
+              : prepareJudged(obstacle, need),
+        }),
+      );
+    return (
+      from: IAutoMovieVector3,
+      to: IAutoMovieVector3,
+    ): IAutoMovieMotionHumanObstacle.IBlock | null => {
     const dx: number = to.x - from.x;
     const dz: number = to.z - from.z;
     const length: number = Math.hypot(dx, dz);
     let nearest: IAutoMovieMotionHumanObstacle.IBlock | null = null;
-    for (const obstacle of obstacles) {
-      if (obstacle.bottom >= need.height || obstacle.top <= 0) continue;
-      const entered: number | null = enters(obstacle.footprint, from, dx, dz);
+    for (const { enters, judged } of solids) {
+      const entered: number | null = enters(from, dx, dz);
       if (entered === null) continue;
-      // A solid that starts above the floor and below the body's height (a
-      // beam, a lintel) leaves too little headroom under it.
-      const block: IAutoMovieMotionHumanObstacle.IBlock | null =
-        obstacle.bottom > 0
-          ? {
-              subject: obstacle.subject,
-              at: from,
-              distance: 0,
-              cause: "headroom",
-              short: { has: obstacle.bottom, needs: need.height },
-            }
-          : judged(obstacle, from, dx, dz, need);
+      const block: IAutoMovieMotionHumanObstacle.IBlock | null = judged(
+        from,
+        dx,
+        dz,
+      );
       if (block === null) continue;
       const distance: number = entered * length;
       if (nearest === null || distance < nearest.distance)
@@ -202,6 +229,7 @@ export namespace HumanObstacle {
         };
     }
     return nearest;
+    };
   }
 
   /*

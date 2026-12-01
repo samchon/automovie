@@ -7,6 +7,7 @@ import {
 import type {
   AutoMovieHumanLimb,
   AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanColliders,
@@ -22,6 +23,7 @@ import type {
 } from "@automovie/interface";
 
 import { HumanArmClearance } from "./HumanArmClearance";
+import { readHumanArmObstacleBones } from "./readHumanArmObstacleBones";
 import type { HumanLimbFitPolicy } from "./HumanLimbFitPolicy";
 import { HumanLimbVanishedRefusal } from "./HumanLimbVanishedRefusal";
 import { fitHumanLimbContact } from "./fitHumanLimbContact";
@@ -78,6 +80,23 @@ export function prepareSolveHumanLimbChain(
   // demand of the chain's bones (`IHumanBody.reads`) for a goal on no bone, or
   // on one the demand already holds; another attachment reads its own set.
   const [alone, beside] = body.reads[limb];
+  const aloneHead: readonly AutoMovieHumanoidBone[] = [
+    ...(arm ? readHumanArmObstacleBones([]) : []),
+    chain.effector,
+  ];
+  const besideHead: readonly AutoMovieHumanoidBone[] = [
+    ...(arm
+      ? readHumanArmObstacleBones([side === "left" ? "right" : "left"])
+      : []),
+    chain.effector,
+  ];
+  const tail: readonly AutoMovieHumanoidBone[] =
+    constants === undefined ||
+    constants.parent === null ||
+    aloneHead.includes(constants.parent) ||
+    besideHead.includes(constants.parent)
+      ? []
+      : [constants.parent];
   const world = prepareHumanLimbGoalWorld(body, limb);
   const fit = prepareHumanLimbFit(body, chain);
   const pass = preparePass(policy);
@@ -96,7 +115,11 @@ export function prepareSolveHumanLimbChain(
     const authored: IAutoMovieResolvedBones =
       attached.on === undefined || kept.requested.includes(attached.on)
         ? kept.demand.map(pose)
-        : preparePoseBones(body, [...kept.requested, attached.on])(pose);
+        : preparePoseBones(body, [
+            ...(kept === alone ? aloneHead : besideHead),
+            attached.on,
+            ...tail,
+          ])(pose);
     function readAuthored(): IAutoMovieResolvedBones {
       return authored;
     }

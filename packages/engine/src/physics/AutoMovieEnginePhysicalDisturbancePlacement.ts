@@ -29,14 +29,13 @@ export namespace AutoMovieEnginePhysicalDisturbancePlacement {
    * the maximum endpoint travel about its lift-off place
    * (`IAutoMoviePhysicalBalance.maximumStep`) and, with its leg known, the
    * leg's reach about its hip carried by the centre of mass
-   * (`AutoMovieEnginePhysicalSupportSpanContacts.captureRegion`).
+   * (`AutoMovieEnginePhysicalSupportSpanContacts.prepareCaptureRegion`).
    */
-  export function reachable(
+  export function prepareReachable(
     scope: AutoMovieEnginePhysicalDisturbanceResponse.IResponse,
     stance: readonly AutoMovieEnginePhysicalBalanceTypes.IPrepareDisturbanceSpanFoot[],
     swing: AutoMovieEnginePhysicalBalanceTypes.IPrepareDisturbanceSpanFoot,
-    remaining: number,
-  ): AutoMovieEnginePhysicalPlanarPolygon.IPoint[] {
+  ): (remaining: number) => AutoMovieEnginePhysicalPlanarPolygon.IPoint[] {
     const reach: AutoMovieEnginePhysicalSupportSpanContacts.IReach[] = [
       { center: AutoMovieEnginePhysicalDisturbanceForm.toLocal(swing.frame.origin), radius: scope.input.maximumStep },
     ];
@@ -48,11 +47,10 @@ export namespace AutoMovieEnginePhysicalDisturbancePlacement {
             swing.leg.height * swing.leg.height,
         ),
       });
-    return AutoMovieEnginePhysicalSupportSpanContacts.captureRegion({
+    return AutoMovieEnginePhysicalSupportSpanContacts.prepareCaptureRegion({
       polygon: AutoMovieEnginePhysicalDisturbanceResponse.supportOf(stance),
       capture: AutoMovieEnginePhysicalDisturbanceForm.toLocal(scope.state.xi),
       omega: scope.omega,
-      remaining,
       reach,
     });
   }
@@ -63,17 +61,19 @@ export namespace AutoMovieEnginePhysicalDisturbancePlacement {
    * (`AutoMovieEnginePhysicalPushRecovery.preferredSwingTime`,
    * `computePreferredSwingTimeForRecovering` l.197-220).
    */
-  export function preferred(
-    scope: AutoMovieEnginePhysicalDisturbanceResponse.IResponse,
-    stance: readonly AutoMovieEnginePhysicalBalanceTypes.IPrepareDisturbanceSpanFoot[],
-    swing: AutoMovieEnginePhysicalBalanceTypes.IPrepareDisturbanceSpanFoot,
-    remaining: number,
-  ): number {
-    if (remaining <= AutoMovieEnginePhysicalDisturbanceForm.ZULU.controlDt) return remaining;
-    let time: number = remaining;
-    for (; time >= 0; time -= remaining / 10)
-      if (AutoMovieEnginePhysicalPlanarPolygon.area(reachable(scope, stance, swing, time)) > 0) break;
-    return time;
+  export function preparePreferred(
+    reachable: (
+      remaining: number,
+    ) => AutoMovieEnginePhysicalPlanarPolygon.IPoint[],
+  ): (remaining: number) => number {
+    return (remaining: number): number => {
+      if (remaining <= AutoMovieEnginePhysicalDisturbanceForm.ZULU.controlDt) return remaining;
+      const step: number = remaining / 10;
+      let t: number = remaining;
+      for (; t >= 0; t -= step)
+        if (AutoMovieEnginePhysicalPlanarPolygon.area(reachable(t)) > 0) break;
+      return t;
+    };
   }
 
   /**
@@ -82,72 +82,99 @@ export namespace AutoMovieEnginePhysicalDisturbancePlacement {
    * touchdown (`AutoMovieEnginePhysicalPushRecovery.checkAndUpdate` l.231-281,
    * `AutoMovieEnginePhysicalFootstepAdjustor`).
    */
-  export function place(
+  export function preparePlace(
     scope: AutoMovieEnginePhysicalDisturbanceResponse.IResponse,
     stance: readonly AutoMovieEnginePhysicalBalanceTypes.IPrepareDisturbanceSpanFoot[],
     swing: AutoMovieEnginePhysicalBalanceTypes.IPrepareDisturbanceSpanFoot,
+  ): (
     from: AutoMovieEnginePhysicalIcpPlannerTools.IFloor,
     remaining: number,
-  ): IPlaceResult {
-    const time: number = preferred(scope, stance, swing, remaining);
-    const region: AutoMovieEnginePhysicalPlanarPolygon.IPoint[] =
-      time > 0 ? reachable(scope, stance, swing, time) : [];
-    const kept = {
-      target: from,
-      viable: region.length > 0,
-      adjusted: false,
-      preferred: time,
-    };
-    if (
-      region.length === 0 ||
-      !scope.recovery.large ||
-      scope.recovery.recovering ||
-      remaining < AutoMovieEnginePhysicalPushRecovery.MINIMUM_TIME_TO_REPLAN
-    )
-      return kept;
-    const adjusted: AutoMovieEnginePhysicalFootstepAdjustor.IResult =
-      AutoMovieEnginePhysicalFootstepAdjustor.adjust({
-        position: AutoMovieEnginePhysicalDisturbanceForm.toLocal(from),
-        outline: AutoMovieEnginePhysicalPlanarPolygon.hull(
-          AutoMovieEnginePhysicalDisturbanceForm.outline({ ...swing, frame: { ...swing.frame, origin: from } }).map(
-            AutoMovieEnginePhysicalDisturbanceForm.toLocal,
+  ) => IPlaceResult {
+    const { recovery }: AutoMovieEnginePhysicalDisturbanceResponse.IResponse =
+      scope;
+    const reachable: (
+      remaining: number,
+    ) => AutoMovieEnginePhysicalPlanarPolygon.IPoint[] = prepareReachable(
+      scope,
+      stance,
+      swing,
+    );
+    const preferred: (remaining: number) => number =
+      preparePreferred(reachable);
+    return (
+      from: AutoMovieEnginePhysicalIcpPlannerTools.IFloor,
+      remaining: number,
+    ): IPlaceResult => {
+      const t: number = preferred(remaining);
+      const region: AutoMovieEnginePhysicalPlanarPolygon.IPoint[] =
+        t > 0 ? reachable(t) : [];
+      const kept: IPlaceResult = {
+        target: from,
+        viable: region.length > 0,
+        adjusted: false,
+        preferred: t,
+        recovery,
+      };
+      if (
+        region.length === 0 ||
+        !recovery.large ||
+        recovery.recovering ||
+        remaining < AutoMovieEnginePhysicalPushRecovery.MINIMUM_TIME_TO_REPLAN
+      )
+        return kept;
+      const adjusted: AutoMovieEnginePhysicalFootstepAdjustor.IResult =
+        AutoMovieEnginePhysicalFootstepAdjustor.prepareAdjust({
+          support: AutoMovieEnginePhysicalPlanarPolygon.centroid(AutoMovieEnginePhysicalDisturbanceResponse.supportOf(stance)),
+          region,
+        })({
+          position: AutoMovieEnginePhysicalDisturbanceForm.toLocal(from),
+          outline: AutoMovieEnginePhysicalPlanarPolygon.hull(
+            AutoMovieEnginePhysicalDisturbanceForm.outline({ ...swing, frame: { ...swing.frame, origin: from } }).map(
+              AutoMovieEnginePhysicalDisturbanceForm.toLocal,
+            ),
           ),
-        ),
-        support: AutoMovieEnginePhysicalPlanarPolygon.centroid(AutoMovieEnginePhysicalDisturbanceResponse.supportOf(stance)),
-        region,
-      });
-    if (!adjusted.adjusted) return kept;
-    scope.recovery = { ...scope.recovery, recovering: true };
-    return {
-      target: AutoMovieEnginePhysicalDisturbanceForm.toWorld(adjusted.position),
-      viable: true,
-      adjusted: true,
-      preferred: time,
+        });
+      if (!adjusted.adjusted) return kept;
+      return {
+        target: AutoMovieEnginePhysicalDisturbanceForm.toWorld(adjusted.position),
+        viable: true,
+        adjusted: true,
+        preferred: t,
+        recovery: { ...recovery, recovering: true },
+      };
     };
   }
 
   /** The single-support plan from a time to a footstep. */
-  export function plan(
+  export function preparePlan(
     scope: AutoMovieEnginePhysicalDisturbanceResponse.IResponse,
     support: AutoMovieEnginePhysicalBalanceTypes.IPrepareDisturbanceSpanFoot,
     swing: AutoMovieEnginePhysicalBalanceTypes.IPrepareDisturbanceSpanFoot,
+  ): (
     target: AutoMovieEnginePhysicalIcpPlannerTools.IFloor,
     duration: number,
-  ): AutoMovieEnginePhysicalIcpPlanner.ISinglePlan {
-    const landing: AutoMovieEnginePhysicalBalanceTypes.IPrepareDisturbanceSpanFoot =
-      {
-        ...swing,
-        frame: { origin: target, forward: swing.frame.forward },
-      };
-    return AutoMovieEnginePhysicalIcpPlanner.singleSupport({
-      support,
-      footstep: landing,
-      omega: scope.omega,
-      parameters: { swing: duration },
-    });
+  ) => AutoMovieEnginePhysicalIcpPlanner.ISinglePlan {
+    const { omega }: AutoMovieEnginePhysicalDisturbanceResponse.IResponse =
+      scope;
+    return (
+      target: AutoMovieEnginePhysicalIcpPlannerTools.IFloor,
+      duration: number,
+    ): AutoMovieEnginePhysicalIcpPlanner.ISinglePlan => {
+      const landing: AutoMovieEnginePhysicalBalanceTypes.IPrepareDisturbanceSpanFoot =
+        {
+          ...swing,
+          frame: { origin: target, forward: swing.frame.forward },
+        };
+      return AutoMovieEnginePhysicalIcpPlanner.singleSupport({
+        support,
+        footstep: landing,
+        omega,
+        parameters: { swing: duration },
+      });
+    };
   }
 
-  /** The result of `place`. */
+  /** The result of `preparePlace`'s reader. */
   export interface IPlaceResult {
     /** The footstep: the projected one, or `from` when it is kept. */
     target: AutoMovieEnginePhysicalIcpPlannerTools.IFloor;
@@ -160,6 +187,9 @@ export namespace AutoMovieEnginePhysicalDisturbancePlacement {
 
     /** The preferred swing time, seconds; not positive when there is none. */
     preferred: number;
+
+    /** The push recovery's state after it. */
+    recovery: AutoMovieEnginePhysicalPushRecovery.IState;
   }
 }
 

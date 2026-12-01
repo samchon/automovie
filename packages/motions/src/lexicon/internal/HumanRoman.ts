@@ -78,9 +78,8 @@ function planHumanRoman(context: Context): IAutoMovieMotionHumanActionPlan {
       });
   }
   const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
-  function stand(film: number): IAutoMovieMotionHumanPosture {
-    return humanRomanStance(m, entry, left(film), right(film));
-  }
+  const stand = (t: number): IAutoMovieMotionHumanPosture =>
+    humanRomanStance(m, entry, left(t), right(t));
   return {
     duration,
     events: [{ name: "standing", share: step / duration }],

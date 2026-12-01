@@ -9,8 +9,8 @@ import type {
 
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
-import { humanForceExchangeSite } from "./humanForceExchangeSite";
-import { humanForceExchangeStance } from "./humanForceExchangeStance";
+import { prepareHumanForceExchangeSite } from "./humanForceExchangeSite";
+import { prepareHumanForceExchangeStance } from "./humanForceExchangeStance";
 
 /*
  * A throw's entry (tsukuri): how far the thrower's root moves so its
@@ -21,43 +21,43 @@ import { humanForceExchangeStance } from "./humanForceExchangeStance";
  * fulcrum on the thrower's posture. The root only goes down: a fulcrum
  * already below the partner's centre is not raised.
  */
-export function humanForceExchangeEntry(
+export function prepareHumanForceExchangeEntry(
   context: IAutoMovieMotionHumanActionContext,
   props: {
-    posture: IAutoMovieMotionHumanPosture;
-    seconds: number;
     partner: string;
     fulcrum: AutoMovieHumanoidRegion;
     on: AutoMovieHumanoidRegion;
   },
-): IAutoMovieVector3 {
+): (posture: IAutoMovieMotionHumanPosture, t: number) => IAutoMovieVector3 {
   const reader: IAutoMovieMotionHumanPerformerReader = context.performer(
     props.partner,
   );
-  const theirs: IAutoMovieResolvedBones = reader.bones(props.seconds);
-  const region: IAutoMovieVector3 = humanForceExchangeSite(
-    reader.body,
-    theirs,
-    {
+  const regionOn: ReturnType<typeof prepareHumanForceExchangeSite> =
+    prepareHumanForceExchangeSite(reader.body, {
       type: "region",
       region: props.on,
-    },
-  );
-  const centre: IAutoMovieVector3 = humanForceExchangeStance(
-    reader.body,
-    theirs,
-  ).centre;
-  const fulcrum: IAutoMovieVector3 = humanForceExchangeSite(
-    context.body,
-    poseBones(
-      context.body,
-      resolveHumanPosture(context.body, props.posture).pose,
-    ),
-    { type: "region", region: props.fulcrum },
-  );
-  return {
-    x: region.x - fulcrum.x,
-    y: Math.min(0, centre.y - fulcrum.y),
-    z: region.z - fulcrum.z,
+    });
+  const stance: ReturnType<typeof prepareHumanForceExchangeStance> =
+    prepareHumanForceExchangeStance(reader.body);
+  const fulcrumOn: ReturnType<typeof prepareHumanForceExchangeSite> =
+    prepareHumanForceExchangeSite(context.body, {
+      type: "region",
+      region: props.fulcrum,
+    });
+  return (
+    posture: IAutoMovieMotionHumanPosture,
+    t: number,
+  ): IAutoMovieVector3 => {
+    const theirs: IAutoMovieResolvedBones = reader.bones(t);
+    const region: IAutoMovieVector3 = regionOn(theirs);
+    const centre: IAutoMovieVector3 = stance(theirs).centre;
+    const fulcrum: IAutoMovieVector3 = fulcrumOn(
+      poseBones(context.body, resolveHumanPosture(context.body, posture).pose),
+    );
+    return {
+      x: region.x - fulcrum.x,
+      y: Math.min(0, centre.y - fulcrum.y),
+      z: region.z - fulcrum.z,
+    };
   };
 }

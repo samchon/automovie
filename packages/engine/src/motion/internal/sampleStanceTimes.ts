@@ -15,5 +15,8 @@ export function sampleStanceTimes(
       throw new Error("support boundary must lie within the motion clock");
   return [...times, ...boundaries]
     .sort((a: number, b: number): number => a - b)
-    .filter((time, at, sorted): boolean => at === 0 || time !== sorted[at - 1]);
+    .filter(
+      (time, index, sorted): boolean =>
+        index === 0 || time !== sorted[index - 1],
+    );
 }

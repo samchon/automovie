@@ -72,10 +72,9 @@ export namespace operateState {
           AutoMovieEngineVector3.dot(AutoMovieEngineVector3.cross(axis, arm), n) >= 0 ? 1 : -1;
         const turning: ReturnType<typeof AutoMovieEngineQuaternion.prepareAxisAngle> =
           AutoMovieEngineQuaternion.prepareAxisAngle(axis);
+        const swing: number = sign * mechanism.swing;
         return (ratio: number): IAutoMovieMotionHumanOperateState.IAtResult => {
-          const turn: ReturnType<typeof turning> = turning(
-            sign * mechanism.swing * ratio,
-          );
+          const turn: ReturnType<typeof turning> = turning(swing * ratio);
           return {
             point: AutoMovieEngineVector3.add(foot, AutoMovieEngineQuaternion.rotateVector(turn, arm)),
             normal: AutoMovieEngineQuaternion.rotateVector(turn, n),

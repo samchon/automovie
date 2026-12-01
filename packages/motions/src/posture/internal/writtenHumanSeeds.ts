@@ -8,7 +8,6 @@ import type {
   IAutoMovieSwivelSeed,
 } from "@automovie/interface";
 
-import { HUMAN_POSTURE_LIMBS } from "./HUMAN_POSTURE_LIMBS";
 import { prepareResolveHumanPosture } from "./resolveHumanPosture";
 import { prepareReadHumanLimbSeed } from "./readHumanLimbSeed";
 
@@ -36,10 +35,12 @@ export function prepareWrittenHumanSeeds(
   posture: IAutoMovieMotionHumanPosture,
 ) => Partial<Record<AutoMovieHumanLimb, IAutoMovieSwivelNear>> {
   const resolve = prepareResolveHumanPosture(body);
-  const limbs = HUMAN_POSTURE_LIMBS.map((limb) => ({
-    limb,
-    read: prepareReadHumanLimbSeed(body, limb),
-  }));
+  const read = {
+    leftArm: prepareReadHumanLimbSeed(body, "leftArm"),
+    rightArm: prepareReadHumanLimbSeed(body, "rightArm"),
+    leftLeg: prepareReadHumanLimbSeed(body, "leftLeg"),
+    rightLeg: prepareReadHumanLimbSeed(body, "rightLeg"),
+  };
   return (
     posture: IAutoMovieMotionHumanPosture,
   ): Partial<Record<AutoMovieHumanLimb, IAutoMovieSwivelNear>> => {
@@ -48,14 +49,16 @@ export function prepareWrittenHumanSeeds(
     // is placed there in closed form by every reader, whatever seed is handed
     // (`refitHumanPosture`), so it needs no written one; a posture whose every
     // goal carries one is not resolved here at all.
-    const asked = limbs.filter(({ limb }): boolean => {
+    const asked: AutoMovieHumanLimb[] = (
+      Object.keys(posture.limbs) as AutoMovieHumanLimb[]
+    ).filter((limb): boolean => {
       const goal = posture.limbs[limb];
       return goal !== undefined && goal.seed === undefined;
     });
     if (asked.length === 0) return out;
     const written: IAutoMoviePose = resolve({ ...posture, limbs: {} }).pose;
-    for (const { limb, read } of asked) {
-      const seed: IAutoMovieSwivelSeed | null = read(written);
+    for (const limb of asked) {
+      const seed: IAutoMovieSwivelSeed | null = read[limb](written);
       if (seed !== null)
         out[limb] = {
           ...seed,

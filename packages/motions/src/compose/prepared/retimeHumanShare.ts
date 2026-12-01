@@ -1,14 +1,14 @@
 import type { IHumanRetiming } from "./IHumanRetiming";
 
 /*
- * A share of the motion a part was prepared in, as the share of the motion it
+ * A ratio of the motion a part was prepared in, as the ratio of the motion it
  * now lies in that falls at the retimed second.
  */
-export function retimeHumanShare(
-  share: number,
-  retiming: IHumanRetiming,
-): number {
-  return (
-    (retiming.offset + retiming.scale * share * retiming.from) / retiming.to
-  );
+export function prepareRetimeHumanShare({
+  offset,
+  scale,
+  from,
+  to,
+}: IHumanRetiming): (ratio: number) => number {
+  return (ratio: number): number => (offset + scale * ratio * from) / to;
 }

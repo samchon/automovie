@@ -35,7 +35,8 @@ import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
 import { planStand } from "../../compose/locomotion/stand";
 import type { IHumanFootOffsetBody } from "../../posture/internal/IHumanFootOffsetBody";
 import { motionClockPhrase } from "../../compose/internal/motionClockPhrase";
-import { motionClockThrough } from "../../compose/internal/motionClockThrough";
+import { prepareMotionClock } from "../../compose/internal/prepareMotionClock";
+import { prepareMotionClockThrough } from "../../compose/internal/motionClockThrough";
 import { motionMannerTime } from "../../compose/internal/motionMannerTime";
 import { humanFramePoint } from "../../posture/internal/humanFramePoint";
 import { humanFrameTurn } from "../../posture/internal/humanFrameTurn";
@@ -214,11 +215,12 @@ export namespace kickBall {
       radius,
       direction,
     );
-    const hip: IAutoMovieVector3 = hipJoints(
+    const hips: ReturnType<typeof hipJoints> = hipJoints(
       body,
       standing.root,
       humanFrameTurn(standing.yaw),
-    )[side];
+    );
+    const hip: IAutoMovieVector3 = side === "left" ? hips.left : hips.right;
     const leg: number = m.thigh + m.shank;
     if (
       AutoMovieEngineVector3.length(
@@ -287,7 +289,23 @@ export namespace kickBall {
       Math.PI;
     const duration: number = clock.duration;
     const support: AutoMovieHumanSide = side === "left" ? "right" : "left";
-    const stance: IAutoMovieHumanLimbGoal = standing.limbs[`${side}Leg`]!;
+    const stance: IAutoMovieHumanLimbGoal = (side === "left"
+      ? standing.limbs.leftLeg
+      : standing.limbs.rightLeg)!;
+    // The swing past the contact: its overshoot progress, its arc about the
+    // hip, and the foot's turn back toward the chamber's.
+    const through: ReturnType<typeof prepareMotionClockThrough> =
+      prepareMotionClockThrough(clock, ["strokeStart", "stroke", "strokeEnd"]);
+    const arcTurn: ReturnType<typeof AutoMovieEngineQuaternion.prepareAxisAngle> =
+      AutoMovieEngineQuaternion.prepareAxisAngle(lateral);
+    const legOut: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      hit.ankle,
+      hip,
+    );
+    const retract: ReturnType<typeof prepareMotionClock>["progress"] =
+      prepareMotionClock(clock, "relax", "end").progress;
+    const turnBack: ReturnType<typeof AutoMovieEngineQuaternion.prepareSlerp> =
+      AutoMovieEngineQuaternion.prepareSlerp(hit.rotation, chamber.rotation);
     // The body stands under the kick, its sway signed in the kicking side's
     // frame, so a left kick mirrors a right one (`stand.plan`).
     const base: IAutoMovieMotionHumanActionPlan = planStand(
@@ -337,20 +355,13 @@ export namespace kickBall {
             // progress p; the target is set so that point lies on the
             // leg's arc about the hip, turned on by the swing's own angle
             // per unit of progress.
-            const p: number = motionClockThrough(
-              clock,
-              ["strokeStart", "stroke", "strokeEnd"],
-              t,
-            );
+            const p: number = through(t);
             if (p <= 1) return hit;
             const arc: IAutoMovieVector3 = AutoMovieEngineVector3.add(
               hip,
               AutoMovieEngineQuaternion.rotateVector(
-                AutoMovieEngineQuaternion.fromAxisAngle(
-                  lateral,
-                  swept * (p - 1),
-                ),
-                AutoMovieEngineVector3.subtract(hit.ankle, hip),
+                arcTurn(swept * (p - 1)),
+                legOut,
               ),
             );
             // On the way back the knee flexes and the shank swings back as
@@ -365,11 +376,7 @@ export namespace kickBall {
                   1 / p,
                 ),
               ),
-              rotation: AutoMovieEngineQuaternion.slerp(
-                hit.rotation,
-                chamber.rotation,
-                clock.progress("relax", "end", t),
-              ),
+              rotation: turnBack(retract(t)),
             };
           },
         }),
@@ -378,9 +385,9 @@ export namespace kickBall {
           clock,
           ["start", "stroke"],
           ["relax", "end"],
-          {
-            [`${support}UpperArm`]: [10, 40, 0],
-          } as IAutoMovieMotionHumanJoints.Angles,
+          (support === "left"
+            ? { leftUpperArm: [10, 40, 0] }
+            : { rightUpperArm: [10, 40, 0] }) as IAutoMovieMotionHumanJoints.Angles,
         ),
       ],
     });

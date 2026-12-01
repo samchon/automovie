@@ -268,8 +268,8 @@ export namespace squatVault {
     const hold: number = context.params.hold ?? 0.5;
     const touchdown: number = push + flight;
     const duration: number = touchdown + hold;
-    function share(s: number): number {
-      return (s * push) / duration;
+    function share(ratio: number): number {
+      return (ratio * push) / duration;
     }
     return {
       duration,
@@ -310,23 +310,23 @@ export namespace squatVault {
         momentum: { kind: "turns", somersault: 0, twist: 0 },
       },
       posture: (
-        seconds: number,
+        t: number,
         channels?: readonly AutoMovieMotionHumanChannel[],
         projection?: IAutoMovieMotionHumanPosture.Projection,
       ): IAutoMovieMotionHumanPosture => {
-        const t: number = Math.min(duration, Math.max(0, seconds));
-        if (t <= push) return held.posture(t, channels, projection);
-        if (t >= touchdown) return landing;
-        const u: number = t - push;
+        const clamped: number = Math.min(duration, Math.max(0, t));
+        if (clamped <= push) return held.posture(clamped, channels, projection);
+        if (clamped >= touchdown) return landing;
+        const flown: number = clamped - push;
         const shaped: IAutoMovieMotionHumanPosture = flyingShape(
-          AutoMovieEngineMotionSampling.minimumJerkShare(u / flight),
+          AutoMovieEngineMotionSampling.minimumJerkShare(flown / flight),
         );
         return {
           ...shaped,
           root: {
-            x: tucked.root.x + speed.x * u,
-            y: tucked.root.y + rise * u - 0.5 * g * u * u,
-            z: tucked.root.z + speed.z * u,
+            x: tucked.root.x + speed.x * flown,
+            y: tucked.root.y + rise * flown - 0.5 * g * flown * flown,
+            z: tucked.root.z + speed.z * flown,
           },
         };
       },

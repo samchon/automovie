@@ -1,14 +1,15 @@
 import type { IAutoMovieMotionHumanPerformerReader } from "@automovie/interface";
 
 import type { IHumanForceExchangeStance } from "./IHumanForceExchangeStance";
-import { humanForceExchangeStance } from "./humanForceExchangeStance";
+import { prepareHumanForceExchangeStance } from "./humanForceExchangeStance";
 
 /*
  * A partner's stance where the performance places it at a film second.
  */
-export function humanForceExchangePartner(
+export function prepareHumanForceExchangePartner(
   reader: IAutoMovieMotionHumanPerformerReader,
-  seconds: number,
-): IHumanForceExchangeStance {
-  return humanForceExchangeStance(reader.body, reader.bones(seconds));
+): (t: number) => IHumanForceExchangeStance {
+  const stance: ReturnType<typeof prepareHumanForceExchangeStance> =
+    prepareHumanForceExchangeStance(reader.body);
+  return (t: number): IHumanForceExchangeStance => stance(reader.bones(t));
 }

@@ -19,55 +19,50 @@ import { HumanForce } from "../../perform/internal/HumanForce";
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../posture/internal/HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
-import { humanTrunkPoseAbout } from "./humanTrunkPoseAbout";
-import { humanForceExchangeEdge } from "./humanForceExchangeEdge";
-import { humanForceExchangeDrawn } from "./humanForceExchangeDrawn";
-import { humanForceExchangeSite } from "./humanForceExchangeSite";
+import { prepareHumanTrunkPoseAbout } from "./humanTrunkPoseAbout";
+import { prepareHumanForceExchangeEdge } from "./humanForceExchangeEdge";
+import { prepareHumanForceExchangeDrawn } from "./humanForceExchangeDrawn";
+import { prepareHumanForceExchangeSite } from "./humanForceExchangeSite";
 import type { IHumanForceExchangeStance } from "./IHumanForceExchangeStance";
 import type { IHumanForceExchangeAnswer } from "./IHumanForceExchangeAnswer";
-import { humanForceExchangeStance } from "./humanForceExchangeStance";
+import { prepareHumanForceExchangeStance } from "./humanForceExchangeStance";
 
 /*
- * The pulled body's answer from `from` seconds since the action's start.
+ * The pulled body's answer from `start` seconds since the action's start.
  *
  * Refuses with `parameter` on `outcome` when no sustained pull acts on the
- * body from `from` on, when a stated resist passes the base behind (with
+ * body from `start` on, when a stated resist passes the base behind (with
  * the force range that can be resisted), or when a stated drawn pull ends
  * before the base breaks (with the force that breaks it in time).
  */
-export function humanForceExchangeAnswer(
+export function prepareHumanForceExchangeAnswer(
   context: IAutoMovieMotionHumanActionContext,
-  from: number,
+  start: number,
   stated?: IAutoMovieMotionHumanForce.Outcome,
 ): IHumanForceExchangeAnswer {
   const body: IAutoMovieMotionHumanBody = context.body;
 
   // The pull: the sustained forces open at the start, or the first to open
   // after it, answered from its onset.
-  function sustained(
-    f: IAutoMovieMotionHumanForce,
-  ): f is IAutoMovieMotionHumanSustainedForce {
-    return f.kind === "sustained";
-  }
   const later: IAutoMovieMotionHumanSustainedForce[] = (
-    context.forces?.(from, Number.POSITIVE_INFINITY) ?? []
+    context.forces?.(start, Number.POSITIVE_INFINITY) ?? []
   ).filter(sustained);
-  const opened: number = (context.forces?.(from, from) ?? []).some(sustained)
+  const opened: number = (context.forces?.(start, start) ?? []).some(sustained)
     ? 0
     : Math.min(
         Number.POSITIVE_INFINITY,
         ...later.map(
           (f: IAutoMovieMotionHumanSustainedForce): number =>
-            f.from - context.start - from,
+            f.from - context.start - start,
         ),
       );
   const open: IAutoMovieMotionHumanSustainedForce[] =
     opened === Infinity
       ? []
-      : (context.forces?.(from + opened, from + opened) ?? []).filter(
+      : (context.forces?.(start + opened, start + opened) ?? []).filter(
           sustained,
         );
-  const at: number = context.start + from + opened;
+  const at: number = context.start + start + opened;
   const sum: IAutoMovieVector3 = open.reduce(
     (s: IAutoMovieVector3, f: IAutoMovieMotionHumanSustainedForce) =>
       AutoMovieEngineVector3.add(s, HumanForce.at(f, at)),
@@ -80,7 +75,7 @@ export function humanForceExchangeAnswer(
       axis: "outcome",
       value: stated ?? null,
       feasible: null,
-      reason: `an answer to a pull needs a sustained force on ${context.subject}, and none acts from ${from.toFixed(3)} s on`,
+      reason: `an answer to a pull needs a sustained force on ${context.subject}, and none acts from ${start.toFixed(3)} s on`,
       fix: "give the pull as a sustained force on the performer (`AutoMovieMotionHumanForce.pull` on the partner's act, or the scene's forces)",
     });
   const direction: IAutoMovieVector3 = {
@@ -96,10 +91,9 @@ export function humanForceExchangeAnswer(
   // The centre, the planted base and the pivot at the ankles, on the entry.
   const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
   const bones: IAutoMovieResolvedBones = poseBones(body, context.entry.pose);
-  const stance: IHumanForceExchangeStance = humanForceExchangeStance(
+  const stance: IHumanForceExchangeStance = prepareHumanForceExchangeStance(
     body,
-    bones,
-  );
+  )(bones);
   const feet = context.entry.feet;
   const pivot: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
     AutoMovieEngineVector3.add(feet.left.ankle, feet.right.ankle),
@@ -121,7 +115,7 @@ export function humanForceExchangeAnswer(
     open
       .map(
         (f: IAutoMovieMotionHumanSustainedForce): number =>
-          humanForceExchangeSite(body, bones, f.at).y,
+          prepareHumanForceExchangeSite(body, f.at)(bones).y,
       )
       .reduce((s: number, y: number): number => s + y, 0) / open.length;
 
@@ -129,11 +123,8 @@ export function humanForceExchangeAnswer(
   // entry posture with its legs solved; the centre is read through an
   // iterative leg fit whose error is its place tolerance, so the forward
   // difference takes a step of sqrt(tolerance / height) of the centre's
-  // height (Nocedal and Wright, Numerical Optimization, 2nd ed., 8.1). Read
-  // once, when a draw across the facing first needs it.
-  let across: number | undefined;
+  // height (Nocedal and Wright, Numerical Optimization, 2nd ed., 8.1).
   function acrossShare(): number {
-    if (across !== undefined) return across;
     function shown(root: IAutoMovieVector3): IAutoMovieVector3 {
       return AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassPlace(
         stance.model,
@@ -143,7 +134,7 @@ export function humanForceExchangeAnswer(
     const h: number = Math.sqrt(
       (HUMAN_ARM_TRAJECTORY_TOLERANCE / 1000) * height,
     );
-    across =
+    return (
       AutoMovieEngineVector3.dot(
         AutoMovieEngineVector3.subtract(
           shown(
@@ -155,44 +146,48 @@ export function humanForceExchangeAnswer(
           shown(entry.root),
         ),
         right,
-      ) / h;
-    return across;
+      ) / h
+    );
   }
 
   // The whole body moved by an offset of its centre along a direction: the
   // part along the facing tips it about the ankles, the part across moves
-  // its root (`humanTrunkPoseAbout`).
-  function shifted(
+  // its root (`prepareHumanTrunkPoseAbout`). Only a direction with a part
+  // across reads the root's share.
+  function prepareShifted(
     along: IAutoMovieVector3,
   ): (
     posture: IAutoMovieMotionHumanPosture,
     offset: number,
   ) => IAutoMovieMotionHumanPosture {
+    const about: ReturnType<typeof prepareHumanTrunkPoseAbout> =
+      prepareHumanTrunkPoseAbout();
     const alongForward: number = AutoMovieEngineVector3.dot(along, forward);
     const alongRight: number = AutoMovieEngineVector3.dot(along, right);
+    function tipped(
+      posture: IAutoMovieMotionHumanPosture,
+      offset: number,
+    ): IAutoMovieMotionHumanPosture {
+      return about(posture, pivot, {
+        pitch:
+          (Math.asin(
+            Math.max(-1, Math.min(1, (offset * alongForward) / height)),
+          ) *
+            180) /
+          Math.PI,
+        roll: 0,
+      });
+    }
+    if (alongRight === 0) return tipped;
+    const across: number = acrossShare();
     return (posture, offset) => {
-      const tip: IAutoMovieMotionHumanPosture = humanTrunkPoseAbout(
-        posture,
-        pivot,
-        {
-          pitch:
-            (Math.asin(
-              Math.max(-1, Math.min(1, (offset * alongForward) / height)),
-            ) *
-              180) /
-            Math.PI,
-          roll: 0,
-        },
-      );
-      if (alongRight === 0 || offset === 0) return tip;
+      const tip: IAutoMovieMotionHumanPosture = tipped(posture, offset);
+      if (offset === 0) return tip;
       return {
         ...tip,
         root: AutoMovieEngineVector3.add(
           tip.root,
-          AutoMovieEngineVector3.scale(
-            right,
-            (offset * alongRight) / acrossShare(),
-          ),
+          AutoMovieEngineVector3.scale(right, (offset * alongRight) / across),
         ),
       };
     };
@@ -200,11 +195,9 @@ export function humanForceExchangeAnswer(
 
   // Resisted while the counter-lean's shift stays inside the base behind.
   const back: IAutoMovieVector3 = AutoMovieEngineVector3.scale(direction, -1);
-  const behind: number = humanForceExchangeEdge(
-    stance.centre,
-    back,
-    stance.base,
-  );
+  const edge: (direction: IAutoMovieVector3) => number =
+    prepareHumanForceExchangeEdge(stance.centre, stance.base);
+  const behind: number = edge(back);
   const shift: number =
     (force * grip) / (mass * AutoMovieEngineGravity.STANDARD);
   const resists: boolean = shift <= behind;
@@ -228,7 +221,7 @@ export function humanForceExchangeAnswer(
     const lean: (
       posture: IAutoMovieMotionHumanPosture,
       offset: number,
-    ) => IAutoMovieMotionHumanPosture = shifted(back);
+    ) => IAutoMovieMotionHumanPosture = prepareShifted(back);
     return {
       outcome,
       onset: opened,
@@ -240,23 +233,19 @@ export function humanForceExchangeAnswer(
       span,
       stance,
       speed: 0,
-      move: (posture, seconds) =>
+      move: (posture, t) =>
         lean(
           posture,
           shift *
             AutoMovieEngineMotionSampling.minimumJerkShare(
-              Math.min(1, Math.max(0, (seconds - opened) * w)),
+              Math.min(1, Math.max(0, (t - opened) * w)),
             ),
         ),
     };
   }
 
   // Drawn: the base breaks where the extrapolated centre leaves it.
-  const ahead: number = humanForceExchangeEdge(
-    stance.centre,
-    direction,
-    stance.base,
-  );
+  const ahead: number = edge(direction);
   const broken: number = Math.log1p((ahead * mass * w * w) / force) / w;
   if (!(broken <= span))
     throw new AutoMovieMotionHumanRefusal({
@@ -278,14 +267,9 @@ export function humanForceExchangeAnswer(
   const draw: (
     posture: IAutoMovieMotionHumanPosture,
     offset: number,
-  ) => IAutoMovieMotionHumanPosture = shifted(direction);
-  const offset = (seconds: number): number =>
-    humanForceExchangeDrawn({
-      mass,
-      frequency: w,
-      force,
-      seconds: Math.min(broken, seconds - opened),
-    }).offset;
+  ) => IAutoMovieMotionHumanPosture = prepareShifted(direction);
+  const drawn: ReturnType<typeof prepareHumanForceExchangeDrawn> =
+    prepareHumanForceExchangeDrawn({ mass, frequency: w, force });
   return {
     outcome,
     onset: opened,
@@ -296,12 +280,17 @@ export function humanForceExchangeAnswer(
     grip,
     span,
     stance,
-    speed: humanForceExchangeDrawn({
-      mass,
-      frequency: w,
-      force,
-      seconds: broken,
-    }).speed,
-    move: (posture, seconds) => draw(posture, offset(seconds)),
+    speed: drawn(broken).speed,
+    move: (posture, t) =>
+      draw(posture, drawn(Math.min(broken, t - opened)).offset),
   };
+}
+
+/*
+ * Whether a force is a sustained one.
+ */
+function sustained(
+  f: IAutoMovieMotionHumanForce,
+): f is IAutoMovieMotionHumanSustainedForce {
+  return f.kind === "sustained";
 }

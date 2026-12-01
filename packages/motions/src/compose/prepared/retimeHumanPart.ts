@@ -18,7 +18,7 @@ import type { IHumanRetiming } from "./IHumanRetiming";
 import { admitHumanRetiming } from "./admitHumanRetiming";
 import { retimeHumanCurve } from "./retimeHumanCurve";
 import { retimeHumanLaunch } from "./retimeHumanLaunch";
-import { retimeHumanShare } from "./retimeHumanShare";
+import { prepareRetimeHumanShare } from "./retimeHumanShare";
 import { retimeHumanSpan } from "./retimeHumanSpan";
 import { retimeHumanTrack } from "./retimeHumanTrack";
 
@@ -40,6 +40,8 @@ export function retimeHumanPart(
 ): IAutoMovieMotionHumanPreparedPart {
   admitHumanRetiming(part, retiming);
   const { offset, scale }: IHumanRetiming = retiming;
+  const retimeShare: (ratio: number) => number =
+    prepareRetimeHumanShare(retiming);
   return {
     ...part,
     tracks: part.tracks.map(
@@ -50,7 +52,7 @@ export function retimeHumanPart(
     events: part.events.map(
       (event: IAutoMovieMotionEvent): IAutoMovieMotionEvent => ({
         ...event,
-        share: retimeHumanShare(event.share, retiming),
+        share: retimeShare(event.share),
       }),
     ),
     contacts: part.contacts.map(
@@ -58,8 +60,8 @@ export function retimeHumanPart(
         contact: IAutoMovieMotionHumanPreparedContact,
       ): IAutoMovieMotionHumanPreparedContact => ({
         ...contact,
-        from: retimeHumanShare(contact.from, retiming),
-        to: retimeHumanShare(contact.to, retiming),
+        from: retimeShare(contact.from),
+        to: retimeShare(contact.to),
       }),
     ),
     claims: part.claims.map(
@@ -71,22 +73,27 @@ export function retimeHumanPart(
         hold: IAutoMovieMotionHumanPreparedHold,
       ): IAutoMovieMotionHumanPreparedHold => ({
         ...hold,
-        from: retimeHumanShare(hold.from, retiming),
+        from: retimeShare(hold.from),
         ...(hold.caught === undefined
           ? {}
-          : { caught: retimeHumanLaunch(hold.caught, offset) }),
+          : {
+              caught: {
+                ...hold.caught,
+                launch: retimeHumanLaunch(hold.caught.launch, offset),
+              },
+            }),
       }),
     ),
     wears: part.wears.map(
       (wear: IAutoMovieMotionPropWear): IAutoMovieMotionPropWear => ({
         ...wear,
-        from: retimeHumanShare(wear.from, retiming),
+        from: retimeShare(wear.from),
       }),
     ),
     mounts: part.mounts.map(
       (mount: IAutoMovieMotionPropMount): IAutoMovieMotionPropMount => ({
         ...mount,
-        from: retimeHumanShare(mount.from, retiming),
+        from: retimeShare(mount.from),
       }),
     ),
     drives: part.drives.map(

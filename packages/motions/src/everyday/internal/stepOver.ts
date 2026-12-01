@@ -204,9 +204,10 @@ export namespace stepOver {
     const hike: number =
       heeled[trail](feet[trail], -PUSH).ankle.y -
       flat[trail](feet[trail]).ankle.y;
-    const trailMiddle: number = (windows[trail][0] + windows[trail][1]) / 2;
+    const trailMiddle: number =
+      (windows[trail].start + windows[trail].end) / 2;
     const released: (t: number) => number = prepareSmooth(
-      windows[trail][0],
+      windows[trail].start,
       trailMiddle,
     );
     function hiked(t: number): number {
@@ -218,8 +219,8 @@ export namespace stepOver {
     const transfers: readonly [number, number, number, number] = [
       TRANSFER[0] * duration,
       TRANSFER[1] * duration,
-      windows[trail][0],
-      trailMiddle - windows[trail][0],
+      windows[trail].start,
+      trailMiddle - windows[trail].start,
     ];
     function rootAt(t: number): IAutoMovieVector3 {
       const s: number =
@@ -309,11 +310,11 @@ export namespace stepOver {
       trail === "left" ? "leftLeg" : "rightLeg";
     const settle: number = Math.min(
       WALK_FOOT_STANCE_RISE,
-      duration - windows[trail][1],
+      duration - windows[trail].end,
     );
     const settling: (t: number) => number = prepareSmooth(
-      windows[trail][1],
-      windows[trail][1] + settle,
+      windows[trail].end,
+      windows[trail].end + settle,
     );
     const swing: stepOverSwing.Swing = stepOverSwing({
       body,
@@ -335,10 +336,10 @@ export namespace stepOver {
     const result: IAutoMovieMotionHumanActionPlan = {
       duration,
       events: [
-        { name: "leadToeOff", share: share(windows[lead][0]) },
-        { name: "leadContact", share: share(windows[lead][1]) },
-        { name: "trailToeOff", share: share(windows[trail][0]) },
-        { name: "trailContact", share: share(windows[trail][1]) },
+        { name: "leadToeOff", share: share(windows[lead].start) },
+        { name: "leadContact", share: share(windows[lead].end) },
+        { name: "trailToeOff", share: share(windows[trail].start) },
+        { name: "trailContact", share: share(windows[trail].end) },
       ],
       // Each foot plants before its swing on the floor it stands on, and
       // after it on that floor or on the named landing surface's prop.
@@ -348,13 +349,13 @@ export namespace stepOver {
             part: `${side}Foot`,
             kind: "plant",
             from: 0,
-            to: share(windows[side][0]),
+            to: share(windows[side].start),
             support: HumanSupportFrame.contact(context, `${side}Foot`),
           },
           {
             part: `${side}Foot`,
             kind: "plant",
-            from: share(windows[side][1]),
+            from: share(windows[side].end),
             to: 1,
             support:
               context.params.onto === undefined
@@ -368,7 +369,7 @@ export namespace stepOver {
         Math.min(
           0,
           humanFootPitch(
-            preparePosture(0)(windows[trail][1] - CONTACT).limbs[trailLimb]!
+            preparePosture(0)(windows[trail].end - CONTACT).limbs[trailLimb]!
               .rotation!,
           ),
         ),
@@ -380,28 +381,37 @@ export namespace stepOver {
     function preparePosture(
       landed: number,
     ): IAutoMovieMotionHumanActionPlan["posture"] {
+      const trailWindow: (typeof windows)[AutoMovieHumanSide] = windows[trail];
+      const trailHeeled: (typeof heeled)[AutoMovieHumanSide] = heeled[trail];
+      const leadHeeled: (typeof heeled)[AutoMovieHumanSide] = heeled[lead];
+      const trailEnd: IAutoMovieVector3 = end[trail];
       return (
-        seconds: number,
+        t: number,
         channels?: readonly AutoMovieMotionHumanChannel[],
         projection?: IAutoMovieMotionHumanPosture.Projection,
       ): IAutoMovieMotionHumanPosture => {
-        const t: number = Math.min(duration, Math.max(0, seconds));
-        const root: IAutoMovieVector3 = rootAt(t);
+        // The last instant of the action is read by clamping.
+        const clamped: number = Math.min(duration, Math.max(0, t));
+        const root: IAutoMovieVector3 = rootAt(clamped);
         const limbs: IAutoMovieMotionHumanPosture["limbs"] = {};
         const toes: Record<AutoMovieHumanSide, number> = { left: 0, right: 0 };
         const footings: Record<
           AutoMovieHumanSide,
           ReturnType<(typeof footAt)[AutoMovieHumanSide]>
         > = {
-          left: footAt.left(t),
-          right: footAt.right(t),
+          left: footAt.left(clamped),
+          right: footAt.right(clamped),
         };
-        if (footings[trail].planted && t >= windows[trail][1] && settle > 0) {
+        if (
+          footings[trail].planted &&
+          clamped >= trailWindow.end &&
+          settle > 0
+        ) {
           const pitch: number = landed;
           if (pitch < 0)
-            footings[trail].placement = heeled[trail](
-              end[trail],
-              pitch * (1 - settling(t)),
+            footings[trail].placement = trailHeeled(
+              trailEnd,
+              pitch * (1 - settling(clamped)),
             );
         }
         if (!footings[trail].planted) {
@@ -410,7 +420,7 @@ export namespace stepOver {
           // preserving the stance leg's reach while the trailing toes clear.
           const rested: IAutoMovieVector3 = footings[lead].placement.ankle;
           const placed: ReturnType<(typeof heeled)[AutoMovieHumanSide]> =
-            heeled[lead](
+            leadHeeled(
               rested,
               -PUSH * rocker(footings[trail].placement.ankle.y),
             );
@@ -453,7 +463,7 @@ export namespace stepOver {
             { pitch: inclined.pitch, roll: 0 },
           ),
         );
-        return swing(posture, t, footings, toes, channels, projection);
+        return swing(posture, clamped, footings, toes, channels, projection);
       };
     }
   }

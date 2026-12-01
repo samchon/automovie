@@ -1,3 +1,4 @@
+import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
 import type {
   IAutoMovieGaitTable,
   IAutoMovieMotionEntityPlan,
@@ -81,6 +82,11 @@ export namespace leggedStances {
       );
     }
 
+    const during: (t: number) => leggedStrides.IStride<Gait> =
+      prepareDuring(strides);
+    const remaining: ReturnType<typeof prepareRemaining<Gait>> =
+      prepareRemaining(during);
+    const halt: (t: number) => number = prepareHalt(reading, during);
     const stances: IAutoMovieMotionLegged.IStance<Effector>[] = [];
     // Each stride's touchdown second per limb, for the pairs' cues; NaN where a foot did not land.
     const landed: number[][] = strides.map((): number[] =>
@@ -146,8 +152,7 @@ export namespace leggedStances {
           touchdown = Math.min(
             touchdown,
             stop +
-              remaining(strides, stride, slot, stop) *
-                halt(reading, strides, stop),
+              remaining(stride, slot, stop) * halt(stop),
           );
         if (touchdown === Infinity) break;
         // A stride the trajectory halts in lands nothing after it departs again,
@@ -190,13 +195,13 @@ export namespace leggedStances {
       );
       stances.push(...own);
     }
+    // The stances were pushed limb by limb in the table's order, and a sort
+    // keeps equal starts in that order.
     stances.sort(
       (
         a: IAutoMovieMotionLegged.IStance<Effector>,
         b: IAutoMovieMotionLegged.IStance<Effector>,
-      ): number =>
-        a.start - b.start ||
-        limbIndex(limbs, a.effector) - limbIndex(limbs, b.effector),
+      ): number => a.start - b.start,
     );
     return {
       stances,
@@ -234,39 +239,48 @@ export namespace leggedStances {
    * The strides of swing a foot still had to go when the clock stopped: its
    * touchdown's place in the plan's strides less the clock's at the stop.
    */
-  function remaining<Gait extends string>(
-    strides: readonly leggedStrides.IStride<Gait>[],
+  function prepareRemaining<Gait extends string>(
+    during: (t: number) => leggedStrides.IStride<Gait>,
+  ): (
     stride: leggedStrides.IStride<Gait>,
     slot: leggedTable.ISlot,
     stop: number,
-  ): number {
-    const at: leggedStrides.IStride<Gait> = during(strides, stop);
-    const now: number = at.index + (at.cycle.turns(stop) - at.base) / at.span;
-    return Math.max(0, stride.index + slot.touchdown / stride.span - now);
+  ) => number {
+    return (
+      stride: leggedStrides.IStride<Gait>,
+      slot: leggedTable.ISlot,
+      stop: number,
+    ): number => {
+      const at: leggedStrides.IStride<Gait> = during(stop);
+      const now: number =
+        at.index + (at.cycle.turns(stop) - at.base) / at.span;
+      return Math.max(0, stride.index + slot.touchdown / stride.span - now);
+    };
   }
 
-  /* The slowest stride time of the gait in force at a second. */
-  function halt<Gait extends string, Effector extends string>(
+  /* Prepare the slowest stride time of the gait in force at a time. */
+  function prepareHalt<Gait extends string, Effector extends string>(
     reading: leggedTable.IReading<Gait, Effector>,
-    strides: readonly leggedStrides.IStride<Gait>[],
-    second: number,
-  ): number {
-    return leggedTable.slowest(reading, during(strides, second).gait);
+    during: (t: number) => leggedStrides.IStride<Gait>,
+  ): (t: number) => number {
+    return (t: number): number => leggedTable.slowest(reading, during(t).gait);
   }
 
-  /* The stride in progress at a second. */
-  function during<Gait extends string>(
+  /* Prepare the stride in progress at a time. */
+  function prepareDuring<Gait extends string>(
     strides: readonly leggedStrides.IStride<Gait>[],
-    second: number,
-  ): leggedStrides.IStride<Gait> {
-    let low: number = 0;
-    let high: number = strides.length - 1;
-    while (low < high) {
-      const middle: number = (low + high + 1) >> 1;
-      if (strides[middle]!.start <= second) low = middle;
-      else high = middle - 1;
-    }
-    return strides[low]!;
+  ): (t: number) => leggedStrides.IStride<Gait> {
+    return (t: number): leggedStrides.IStride<Gait> =>
+      strides[
+        Math.max(
+          0,
+          AutoMovieEngineKeyframeSearch.firstAfter(
+            strides.length,
+            (index: number): number => strides[index]!.start,
+            t,
+          ) - 1,
+        )
+      ]!;
   }
 
   /*

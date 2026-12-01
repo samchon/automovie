@@ -1,22 +1,26 @@
 import type {
+  AutoMovieMotionHumanChannel,
+  IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanEvaluator,
   IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPrepared,
+  IAutoMovieMotionHumanPreparedPosture,
+  IAutoMovieMotionHumanPreparedTrack,
+  IAutoMovieMotionHumanResolveHumanPosture,
 } from "@automovie/interface";
 
 import type { IPreparedPostureClosed } from "./internal/IPreparedPostureClosed";
 import type { IPreparedPostureLaid } from "./internal/IPreparedPostureLaid";
-import type { IPreparedPostureSolved } from "./internal/IPreparedPostureSolved";
-import type { IPreparedPostureSolver } from "./internal/IPreparedPostureSolver";
-import { closePreparedPosture } from "./internal/closePreparedPosture";
-import { layPreparedAim } from "./internal/layPreparedAim";
-import { layPreparedCompression } from "./internal/layPreparedCompression";
-import { layPreparedJoint } from "./internal/layPreparedJoint";
-import { layPreparedLevel } from "./internal/layPreparedLevel";
-import { layPreparedLimb } from "./internal/layPreparedLimb";
-import { layPreparedPosture } from "./internal/layPreparedPosture";
-import { layPreparedRoot } from "./internal/layPreparedRoot";
-import { plantPreparedPosture } from "./internal/plantPreparedPosture";
-import { readsPreparedTrack } from "./internal/readsPreparedTrack";
+import { prepareClosePreparedPosture } from "./internal/closePreparedPosture";
+import { prepareLayPreparedAim } from "./internal/layPreparedAim";
+import { prepareLayPreparedCompression } from "./internal/layPreparedCompression";
+import { prepareLayPreparedJoint } from "./internal/layPreparedJoint";
+import { prepareLayPreparedLevel } from "./internal/layPreparedLevel";
+import { prepareLayPreparedLimb } from "./internal/layPreparedLimb";
+import { prepareLayPreparedPosture } from "./internal/layPreparedPosture";
+import { prepareLayPreparedRoot } from "./internal/layPreparedRoot";
+import { preparePlantPreparedPosture } from "./internal/plantPreparedPosture";
+import { prepareReadsPreparedTrack } from "./internal/readsPreparedTrack";
 
 /**
  * Reads prepared motions. It is the one place a motion is evaluated, so no
@@ -65,76 +69,257 @@ export namespace AutoMovieMotionHumanEvaluator {
    *
    * Skill and seed change nothing here: preparation read them.
    *
-   * @param props The motion, the body, the second and the live inputs' frames.
-   * @returns The posture on the channels read; the others are not valid.
+   * @param body The body the motion was prepared for.
+   * @param motion The motion.
+   * @returns The reader at an action second, with the live inputs' frames, the
+   *   channels read, all when absent, and the posture the tracks lie over, the
+   *   rest pose at the origin when absent: the posture on the channels read;
+   *   the others are not valid.
    */
-  export function sample(
-    props: IAutoMovieMotionHumanEvaluator.ISample,
-    solver?: IPreparedPostureSolver,
-  ): IAutoMovieMotionHumanPosture {
-    const posture: IAutoMovieMotionHumanPosture = {
-      ...(props.beneath ?? {
-        root: { x: 0, y: 0, z: 0 },
-        yaw: 0,
-        pitch: 0,
-        roll: 0,
-      }),
-      joints: { ...props.beneath?.joints },
-      limbs: {},
+  export function prepareRead(
+    body: IAutoMovieMotionHumanBody,
+    motion: IAutoMovieMotionHumanPrepared,
+  ): (
+    t: number,
+    inputs: IAutoMovieMotionHumanEvaluator.ISample["inputs"],
+    channels?: readonly AutoMovieMotionHumanChannel[],
+    beneath?: IAutoMovieMotionHumanPosture,
+  ) => IAutoMovieMotionHumanPosture {
+    const sample: ReturnType<typeof prepareSample> = prepareSample(
+      body,
+      motion,
+      false,
+    );
+    const plant: ReturnType<typeof preparePlantPreparedPosture> =
+      preparePlantPreparedPosture(body);
+    return (
+      t: number,
+      inputs: IAutoMovieMotionHumanEvaluator.ISample["inputs"],
+      channels?: readonly AutoMovieMotionHumanChannel[],
+      beneath?: IAutoMovieMotionHumanPosture,
+    ): IAutoMovieMotionHumanPosture => {
+      const { posture, closed }: IHumanEvaluated = sample(
+        t,
+        inputs,
+        channels,
+        beneath,
+      );
+      return plant(posture, closed, true).posture;
     };
-    const laid: IPreparedPostureLaid[] = [];
-    const closed: IPreparedPostureClosed[] = [];
-    const solved: IPreparedPostureSolved[] = [];
-    // The body before a transition's offsets, on which a posture's goals
-    // close; none where no offset is laid over a posture.
-    let bare: IAutoMovieMotionHumanPosture | undefined;
-    for (const track of props.motion.tracks) {
-      if (!readsPreparedTrack(props, track)) continue;
-      switch (track.type) {
-        case "posture":
-          laid[track.slot] = layPreparedPosture(props, posture, track);
-          break;
-        case "goals": {
-          const open: IPreparedPostureLaid | undefined = laid[track.slot];
-          if (open === undefined) break;
-          if (track.fits !== undefined)
-            closed.push(
-              ...closePreparedPosture(props, posture, open, track.fits, bare),
-            );
-          else if (solver !== undefined)
-            solved.push(...solver.close(props, posture, open, bare));
-          break;
-        }
-        case "root":
-          layPreparedRoot(props, posture, track);
-          break;
-        case "joint":
-          if (
-            track.transition === true &&
-            bare === undefined &&
-            laid.length !== 0
-          )
-            bare = { ...posture, joints: { ...posture.joints } };
-          layPreparedJoint(props, posture, track);
-          break;
-        case "aim":
-          layPreparedAim(props, posture, track);
-          break;
-        case "level":
-          layPreparedLevel(props, posture, track);
-          break;
-        case "limb":
-          layPreparedLimb(props, posture, track);
-          break;
-        case "compression":
-          layPreparedCompression(props, posture, track);
-          break;
-        case "prop":
-          break;
-      }
+  }
+
+  /*
+   * The tracks' posture at an action second, and the goals closed under it,
+   * whose planted limbs are still to be placed again over what was laid since.
+   * Parameter body: The body the motion was prepared for.
+   * Parameter motion: The motion.
+   * Parameter still: Whether nothing is laid over the postures' goals.
+   * Returns: The reader at an action second, with the live inputs' frames, the
+   * channels read, the posture beneath and what each posture's fits continue,
+   * by its slot.
+   */
+  export function prepareSample(
+    body: IAutoMovieMotionHumanBody,
+    motion: IAutoMovieMotionHumanPrepared,
+    still: boolean,
+  ): (
+    t: number,
+    inputs: IAutoMovieMotionHumanEvaluator.ISample["inputs"],
+    channels?: readonly AutoMovieMotionHumanChannel[],
+    beneath?: IAutoMovieMotionHumanPosture,
+    near?: Near,
+  ) => IHumanEvaluated {
+    const steps: readonly IStep[] = prepareSteps(body, motion, still);
+    return (
+      t: number,
+      inputs: IAutoMovieMotionHumanEvaluator.ISample["inputs"],
+      channels?: readonly AutoMovieMotionHumanChannel[],
+      beneath?: IAutoMovieMotionHumanPosture,
+      near?: Near,
+    ): IHumanEvaluated => {
+      let read: IRead = {
+        posture: {
+          ...(beneath ?? {
+            root: { x: 0, y: 0, z: 0 },
+            yaw: 0,
+            pitch: 0,
+            roll: 0,
+          }),
+          joints: { ...beneath?.joints },
+          limbs: {},
+        },
+        laid: [],
+        closed: [],
+      };
+      for (const { reads, lay } of steps)
+        if (reads(t, channels)) read = lay(read, t, inputs, near);
+      return { posture: read.posture, closed: read.closed };
+    };
+  }
+}
+
+/*
+ * What the tracks of a motion show at a second.
+ */
+interface IHumanEvaluated {
+  /* The posture. */
+  posture: IAutoMovieMotionHumanPosture;
+
+  /* The goals closed under it, in the tracks' order. */
+  closed: readonly IPreparedPostureClosed[];
+}
+
+/*
+ * What each posture's fits continue, by its slot.
+ */
+type Near = readonly IAutoMovieMotionHumanResolveHumanPosture.INear[];
+
+/*
+ * What the tracks so far show at a second.
+ */
+interface IRead extends IHumanEvaluated {
+  /* What each posture track laid, by its slot. */
+  laid: readonly (IPreparedPostureLaid | undefined)[];
+}
+
+/*
+ * One track, prepared.
+ */
+interface IStep {
+  /* Whether a read needs it. */
+  reads: ReturnType<typeof prepareReadsPreparedTrack>;
+
+  /* What it lays over the tracks so far. */
+  lay: Lay;
+}
+
+/*
+ * What a track lays over the tracks so far.
+ */
+type Lay = (
+  read: IRead,
+  t: number,
+  inputs: IAutoMovieMotionHumanEvaluator.ISample["inputs"],
+  near: Near | undefined,
+) => IRead;
+
+/*
+ * A motion's tracks, in its order.
+ */
+function prepareSteps(
+  body: IAutoMovieMotionHumanBody,
+  motion: IAutoMovieMotionHumanPrepared,
+  still: boolean,
+): IStep[] {
+  const postures: IAutoMovieMotionHumanPreparedPosture[] = [];
+  const steps: IStep[] = [];
+  for (const track of motion.tracks) {
+    if (track.type === "posture") postures[track.slot] = track;
+    const lay: Lay | undefined = prepareStep(
+      body,
+      track,
+      track.type === "goals" ? postures[track.slot] : undefined,
+      still,
+    );
+    if (lay !== undefined)
+      steps.push({ reads: prepareReadsPreparedTrack(track), lay });
+  }
+  return steps;
+}
+
+/*
+ * What a track lays over the tracks so far; none for a track that writes
+ * nothing of the body.
+ */
+function prepareStep(
+  body: IAutoMovieMotionHumanBody,
+  track: IAutoMovieMotionHumanPreparedTrack,
+  open: IAutoMovieMotionHumanPreparedPosture | undefined,
+  still: boolean,
+): Lay | undefined {
+  switch (track.type) {
+    case "posture": {
+      const { slot }: IAutoMovieMotionHumanPreparedPosture = track;
+      const lay: ReturnType<typeof prepareLayPreparedPosture> =
+        prepareLayPreparedPosture(body, track);
+      return (read: IRead, t: number): IRead => {
+        const { posture, laid } = lay(t, read.posture);
+        const list: (IPreparedPostureLaid | undefined)[] = [...read.laid];
+        list[slot] = laid;
+        return { ...read, posture, laid: list };
+      };
     }
-    for (const limbs of closed) plantPreparedPosture(props, posture, limbs);
-    for (const limbs of solved) solver!.plant(props, posture, limbs);
-    return posture;
+    case "goals": {
+      if (open === undefined) return undefined;
+      const { slot }: IAutoMovieMotionHumanPreparedPosture = open;
+      const close: ReturnType<typeof prepareClosePreparedPosture> =
+        prepareClosePreparedPosture(body, open, track.fits, still);
+      return (
+        read: IRead,
+        t: number,
+        _: IAutoMovieMotionHumanEvaluator.ISample["inputs"],
+        near: Near | undefined,
+      ): IRead => {
+        const laid: IPreparedPostureLaid | undefined = read.laid[slot];
+        if (laid === undefined) return read;
+        const { posture, closed } = close(t, read.posture, laid, near?.[slot]);
+        return {
+          ...read,
+          posture,
+          closed:
+            closed === undefined ? read.closed : [...read.closed, closed],
+        };
+      };
+    }
+    case "root": {
+      const lay: ReturnType<typeof prepareLayPreparedRoot> =
+        prepareLayPreparedRoot(track);
+      return (read: IRead, t: number, inputs): IRead => ({
+        ...read,
+        posture: lay(t, inputs, read.posture),
+      });
+    }
+    case "joint": {
+      const lay: ReturnType<typeof prepareLayPreparedJoint> =
+        prepareLayPreparedJoint(body, track);
+      return (read: IRead, t: number): IRead => ({
+        ...read,
+        posture: lay(t, read.posture),
+      });
+    }
+    case "aim": {
+      const lay: ReturnType<typeof prepareLayPreparedAim> =
+        prepareLayPreparedAim(body, track);
+      return (read: IRead, t: number, inputs): IRead => ({
+        ...read,
+        posture: lay(t, inputs, read.posture),
+      });
+    }
+    case "level": {
+      const lay: ReturnType<typeof prepareLayPreparedLevel> =
+        prepareLayPreparedLevel(body, track);
+      return (read: IRead, t: number): IRead => ({
+        ...read,
+        posture: lay(t, read.posture),
+      });
+    }
+    case "limb": {
+      const lay: ReturnType<typeof prepareLayPreparedLimb> =
+        prepareLayPreparedLimb(body, track);
+      return (read: IRead, t: number, inputs): IRead => ({
+        ...read,
+        posture: lay(t, inputs, read.posture),
+      });
+    }
+    case "compression": {
+      const lay: ReturnType<typeof prepareLayPreparedCompression> =
+        prepareLayPreparedCompression(body, track);
+      return (read: IRead, t: number, inputs): IRead => ({
+        ...read,
+        posture: lay(t, inputs, read.posture),
+      });
+    }
+    case "prop":
+      return undefined;
   }
 }

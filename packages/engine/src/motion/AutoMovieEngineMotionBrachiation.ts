@@ -61,10 +61,10 @@ export namespace AutoMovieEngineMotionBrachiation {
   /** One flight between two holds. */
   export interface IFlight {
     /** The release's film second. */
-    from: number;
+    start: number;
 
     /** The next hold's film second. */
-    to: number;
+    end: number;
   }
 
   /** Why a travel is refused. */

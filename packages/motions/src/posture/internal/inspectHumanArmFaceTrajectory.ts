@@ -7,7 +7,7 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { HUMAN_ARM_CHART_SCALE } from "./HUMAN_ARM_CHART_SCALE";
 import { encodeHumanArm } from "./encodeHumanArm";
-import { resolveHumanArmChain } from "./resolveHumanArmChain";
+import { prepareResolveHumanArmChain } from "./resolveHumanArmChain";
 import type { HumanArmTrajectoryKnots } from "./HumanArmTrajectoryKnots";
 import type { HumanArmTrajectoryLaid } from "./HumanArmTrajectoryLaid";
 import { HumanArmTrajectoryPairs } from "./HumanArmTrajectoryPairs";
@@ -75,18 +75,18 @@ export function inspectHumanArmFaceTrajectory(props: IFaceTrajectory): IInspecti
   const misses: number[] = [];
   let uncertain: IInspection["uncertain"];
 
-  function error(seconds: number): number {
-    const coordinates = encodeHumanArm(setup, played(seconds));
-    const arm = resolveHumanArmChain(setup, frame, coordinates);
+  const resolve = prepareResolveHumanArmChain(setup)(frame);
+  function error(t: number): number {
+    const arm = resolve(encodeHumanArm(setup, played(t)));
     return AutoMovieEngineVector3.distance(
       HumanArmTrajectoryPairs.pad(arm, contact),
-      target(seconds),
+      target(t),
     );
   }
   let left = error(ready);
   for (let i = first; i < last; ++i) {
-    const from = times[i]!;
-    const to = times[i + 1]!;
+    const start = times[i]!;
+    const end = times[i + 1]!;
     const at = frames[i + 1]!;
     if (
       !same(at.parent.position, frame.parent.position) ||
@@ -98,15 +98,15 @@ export function inspectHumanArmFaceTrajectory(props: IFaceTrajectory): IInspecti
     )
       return { misses: [], unsupported: true };
 
-    const width = to - from;
-    function rate(start: number, end: number): number {
+    const width = end - start;
+    function rate(low: number, high: number): number {
       return AutoMovieEngineMotionBound.quinticHermiteSpeed(
-        q[i]!.slice(start, end),
-        velocities[i]!.slice(start, end),
-        accelerations[i]!.slice(start, end),
-        q[i + 1]!.slice(start, end),
-        velocities[i + 1]!.slice(start, end),
-        accelerations[i + 1]!.slice(start, end),
+        q[i]!.slice(low, high),
+        velocities[i]!.slice(low, high),
+        accelerations[i]!.slice(low, high),
+        q[i + 1]!.slice(low, high),
+        velocities[i + 1]!.slice(low, high),
+        accelerations[i + 1]!.slice(low, high),
         width,
       );
     }
@@ -129,21 +129,21 @@ export function inspectHumanArmFaceTrajectory(props: IFaceTrajectory): IInspecti
       ],
       levers,
     );
-    const right = error(to);
+    const right = error(end);
     if (left > tolerance || right > tolerance)
       return {
         misses: [],
         uncertain:
           left > tolerance
-            ? { time: from, metres: left }
-            : { time: to, metres: right },
+            ? { time: start, metres: left }
+            : { time: end, metres: right },
       };
-    const pending: IInterval[] = [{ from, to, left, right }];
+    const pending: IInterval[] = [{ start, end, left, right }];
     left = right;
     while (pending.length !== 0) {
       const interval = pending.pop()!;
-      const a = interval.from;
-      const b = interval.to;
+      const a = interval.start;
+      const b = interval.end;
       const travel = speed * (b - a);
       // The smaller of the two endpoint Lipschitz cones bounds the error.
       if (
@@ -161,7 +161,7 @@ export function inspectHumanArmFaceTrajectory(props: IFaceTrajectory): IInspecti
       }
       const metres = error(time);
       if (metres > tolerance) {
-        if (targetSpeed * Math.min(time - from, to - time) > resolution)
+        if (targetSpeed * Math.min(time - start, end - time) > resolution)
           misses.push(time);
         else uncertain = uncertain ?? { time, metres };
         break;
@@ -172,8 +172,8 @@ export function inspectHumanArmFaceTrajectory(props: IFaceTrajectory): IInspecti
         continue;
       }
       pending.push(
-        { from: time, to: b, left: metres, right: interval.right },
-        { from: a, to: time, left: interval.left, right: metres },
+        { start: time, end: b, left: metres, right: interval.right },
+        { start: a, end: time, left: interval.left, right: metres },
       );
     }
   }
@@ -186,7 +186,7 @@ interface IFaceTrajectory {
   ready: number;
   recover: number;
   contact: IAutoMovieVector3;
-  target(seconds: number): IAutoMovieVector3;
+  target(t: number): IAutoMovieVector3;
   targetSpeed: number;
 }
 
@@ -208,8 +208,8 @@ namespace IInspection {
 }
 
 interface IInterval {
-  from: number;
-  to: number;
+  start: number;
+  end: number;
   left: number;
   right: number;
 }

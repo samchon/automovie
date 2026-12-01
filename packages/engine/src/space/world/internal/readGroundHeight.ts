@@ -4,36 +4,36 @@ import type {
   IAutoMovieWorldSurface,
 } from "@automovie/interface";
 
-import { readSurfaceGround } from "../../internal/readSurfaceGround";
+import { prepareSurfaceGroundSample } from "../../internal/readSurfaceGround";
 import { AutoMovieEngineWorld } from "../../AutoMovieEngineWorld";
 
 /*
- * Read the selected world terrain height, retaining null for absent support.
+ * Prepare the height of the selected world terrain, null for absent support.
  */
-export function readGroundHeight(
+export function prepareReadGroundHeight(
   surfaces: readonly IAutoMovieWorldSurface[],
-  point: IAutoMovieGroundQueryPoint,
-): number | null {
-  const surface: IAutoMovieWorldSurface | null = AutoMovieEngineWorld.groundSurface(
-    surfaces,
-    point,
-  );
-  return surface === null ? null : AutoMovieEngineWorld.surfaceHeight(surface, point);
+): (point: IAutoMovieGroundQueryPoint) => number | null {
+  const selected: (point: IAutoMovieGroundQueryPoint) => number =
+    AutoMovieEngineWorld.prepareGroundSurfaceIndex(surfaces);
+  const heights: ((point: IAutoMovieGroundQueryPoint) => number)[] =
+    surfaces.map(AutoMovieEngineWorld.prepareSurfaceHeight);
+  return (point: IAutoMovieGroundQueryPoint): number | null =>
+    heights[selected(point)]?.(point) ?? null;
 }
 
-export namespace readGroundHeight {
+export namespace prepareReadGroundHeight {
   /* A hit supplies height and normal from the same selected surface, as in
    * Godot's RayCast3D hit record (scene/3d/physics/ray_cast_3d.cpp). */
-  export function sample(
+  export function prepareSample(
     surfaces: readonly IAutoMovieWorldSurface[],
-    point: IAutoMovieGroundQueryPoint,
-  ): IAutoMovieWorldGroundSample | null {
-    const surface: IAutoMovieWorldSurface | null = AutoMovieEngineWorld.groundSurface(
-      surfaces,
-      point,
-    );
-    return surface === null
-      ? null
-      : readSurfaceGround(surface, point.x, point.z, true);
+  ): (point: IAutoMovieGroundQueryPoint) => IAutoMovieWorldGroundSample | null {
+    const selected: (point: IAutoMovieGroundQueryPoint) => number =
+      AutoMovieEngineWorld.prepareGroundSurfaceIndex(surfaces);
+    const samples: ((x: number, z: number) => IAutoMovieWorldGroundSample)[] =
+      surfaces.map(prepareSurfaceGroundSample);
+    return (
+      point: IAutoMovieGroundQueryPoint,
+    ): IAutoMovieWorldGroundSample | null =>
+      samples[selected(point)]?.(point.x, point.z) ?? null;
   }
 }

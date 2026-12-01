@@ -131,9 +131,10 @@ export namespace AutoMovieEngineMotionGroundFit {
   }
 
   /**
-   * Place a body on the ground over its support points: keep its plan position
-   * and heading, turn its up onto the fitted ground plane's normal and set its
-   * height so the support points' centroid lies on the plane.
+   * Prepare the placing of a body on the ground over its support points: keep
+   * its plan position and heading, turn its up onto the fitted ground plane's
+   * normal and set its height so the support points' centroid lies on the
+   * plane.
    *
    * The ground is read under each support point at the body's level placement,
    * the plane is fitted through those heights (`plane`), and the body's up is
@@ -147,75 +148,84 @@ export namespace AutoMovieEngineMotionGroundFit {
    * parallel to the body's own `XZ` plane, set on a planar ground, have zero
    * residuals.
    *
-   * @param props The support points, the level placement and the ground.
-   * @returns The placement, plane and residuals, or a refusal for no support
-   *   point.
+   * @param props The support points and the ground.
+   * @returns The reader of the level placement: the placement, plane and
+   *   residuals, or a refusal for no support point.
    */
-  export function fit(
-    props: IAutoMovieMotionGroundFit.IProps,
-  ):
+  export function prepareFit(
+    props: Omit<IAutoMovieMotionGroundFit.IProps, "placement">,
+  ): (
+    placement: IAutoMovieMotionGroundFit.IProps["placement"],
+  ) =>
     | IAutoMovieMotionGroundFit.ISuccess<IAutoMovieMotionGroundFit.IFit>
     | IAutoMovieMotionGroundFit.IFailure {
     const ground: IAutoMovieMotionGround = props.ground ?? LEVEL;
-    const heading: number = spatialFrame.heading(props.placement.rotation);
-    const level: IAutoMovieTransform = {
-      translation: props.placement.translation,
-      rotation: spatialFrame.yaw(heading),
-      scale: props.placement.scale,
-    };
-    const under: IAutoMovieVector3[] = props.contacts.map(
-      (contact: IAutoMovieVector3): IAutoMovieVector3 => {
-        const p: IAutoMovieVector3 = spatialFrame.point(level, contact);
-        return { x: p.x, y: ground.height(p.x, p.z), z: p.z };
-      },
-    );
-    const fitted:
-      | IAutoMovieMotionGroundFit.ISuccess<IAutoMovieMotionGroundFit.IPlane>
-      | IAutoMovieMotionGroundFit.IFailure = plane(under);
-    if (fitted.success === false) return fitted;
-    const surface: IAutoMovieMotionGroundFit.IPlane = fitted.value;
+    const { contacts } = props;
+    const count: number = contacts.length;
+    return (
+      given: IAutoMovieMotionGroundFit.IProps["placement"],
+    ):
+      | IAutoMovieMotionGroundFit.ISuccess<IAutoMovieMotionGroundFit.IFit>
+      | IAutoMovieMotionGroundFit.IFailure => {
+      const heading: number = spatialFrame.heading(given.rotation);
+      const level: IAutoMovieTransform = {
+        translation: given.translation,
+        rotation: spatialFrame.yaw(heading),
+        scale: given.scale,
+      };
+      const under: IAutoMovieVector3[] = contacts.map(
+        (contact: IAutoMovieVector3): IAutoMovieVector3 => {
+          const p: IAutoMovieVector3 = spatialFrame.point(level, contact);
+          return { x: p.x, y: ground.height(p.x, p.z), z: p.z };
+        },
+      );
+      const fitted:
+        | IAutoMovieMotionGroundFit.ISuccess<IAutoMovieMotionGroundFit.IPlane>
+        | IAutoMovieMotionGroundFit.IFailure = plane(under);
+      if (fitted.success === false) return fitted;
+      const surface: IAutoMovieMotionGroundFit.IPlane = fitted.value;
 
-    // The scaled local centroid, carried by the tilted rotation onto the
-    // plane's centroid point.
-    let lx: number = 0;
-    let ly: number = 0;
-    let lz: number = 0;
-    for (const contact of props.contacts) {
-      lx += contact.x * props.placement.scale.x;
-      ly += contact.y * props.placement.scale.y;
-      lz += contact.z * props.placement.scale.z;
-    }
-    const count: number = props.contacts.length;
-    const rotation: IAutoMovieQuaternion = spatialFrame.onPlane(
-      heading,
-      surface.normal,
-    );
-    const carried: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-      rotation,
-      { x: lx / count, y: ly / count, z: lz / count },
-    );
-    const placement: IAutoMovieTransform = {
-      translation: {
-        x: surface.point.x - carried.x,
-        y: surface.point.y - carried.y,
-        z: surface.point.z - carried.z,
-      },
-      rotation,
-      scale: { ...props.placement.scale },
-    };
-    return {
-      success: true,
-      value: {
-        placement,
-        plane: surface,
-        residuals: props.contacts.map((contact: IAutoMovieVector3): number => {
-          const placed: IAutoMovieVector3 = spatialFrame.point(
-            placement,
-            contact,
-          );
-          return ground.height(placed.x, placed.z) - placed.y;
-        }),
-      },
+      // The scaled local centroid, carried by the tilted rotation onto the
+      // plane's centroid point.
+      let lx: number = 0;
+      let ly: number = 0;
+      let lz: number = 0;
+      for (const contact of contacts) {
+        lx += contact.x * given.scale.x;
+        ly += contact.y * given.scale.y;
+        lz += contact.z * given.scale.z;
+      }
+      const rotation: IAutoMovieQuaternion = spatialFrame.onPlane(
+        heading,
+        surface.normal,
+      );
+      const carried: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+        rotation,
+        { x: lx / count, y: ly / count, z: lz / count },
+      );
+      const placement: IAutoMovieTransform = {
+        translation: {
+          x: surface.point.x - carried.x,
+          y: surface.point.y - carried.y,
+          z: surface.point.z - carried.z,
+        },
+        rotation,
+        scale: { ...given.scale },
+      };
+      return {
+        success: true,
+        value: {
+          placement,
+          plane: surface,
+          residuals: contacts.map((contact: IAutoMovieVector3): number => {
+            const placed: IAutoMovieVector3 = spatialFrame.point(
+              placement,
+              contact,
+            );
+            return ground.height(placed.x, placed.z) - placed.y;
+          }),
+        },
+      };
     };
   }
 }

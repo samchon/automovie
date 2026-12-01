@@ -2,27 +2,29 @@ import type {
   IAutoMovieMotionHumanArmGeometry,
 } from "@automovie/interface";
 
-import { placeHumanArmGeometry } from "./placeHumanArmGeometry";
-import { resolveHumanArmChain } from "./resolveHumanArmChain";
+import { preparePlaceHumanArmGeometry } from "./placeHumanArmGeometry";
+import { prepareResolveHumanArmChain } from "./resolveHumanArmChain";
 
 /*
  * The arm placed in a frame.
  * Parameter setup: The arm.
- * Parameter at: The frame.
- * Parameter c: The coordinates.
  * Parameter surface: Whether to place the collider probes too.
- * Returns: The arm placed.
+ * Returns: The stage of the frame, whose reader gives the arm placed at the
+ * coordinates.
  */
-export function placeHumanArm(
+export function preparePlaceHumanArm(
   setup: IAutoMovieMotionHumanArmGeometry.ISetup,
-  at: IAutoMovieMotionHumanArmGeometry.IFrame,
-  c: readonly number[],
   surface: boolean = true,
-): IAutoMovieMotionHumanArmGeometry.IPlaced {
-  return placeHumanArmGeometry(
-    setup,
-    at,
-    resolveHumanArmChain(setup, at, c),
-    surface,
-  );
+): (
+  at: IAutoMovieMotionHumanArmGeometry.IFrame,
+) => (c: readonly number[]) => IAutoMovieMotionHumanArmGeometry.IPlaced {
+  const geometry = preparePlaceHumanArmGeometry(setup, surface);
+  const resolve = prepareResolveHumanArmChain(setup);
+  return (at: IAutoMovieMotionHumanArmGeometry.IFrame) => {
+    const place = geometry(at);
+    const chain = resolve(at);
+    return (
+      c: readonly number[],
+    ): IAutoMovieMotionHumanArmGeometry.IPlaced => place(chain(c));
+  };
 }

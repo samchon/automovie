@@ -224,9 +224,10 @@ export function planSkydive(
       : stuntFallPose.preparePlant(body, planted, ground);
 
   const posture: IAutoMovieMotionHumanActionPlan["posture"] = (
-    asked: number,
+    t: number,
   ): IAutoMovieMotionHumanPosture => {
-    const t: number = Math.max(0, Math.min(duration, asked));
+    // Read clamped to the jump.
+    t = Math.max(0, Math.min(duration, t));
     if (t >= touchdown) {
       const s: number = t - touchdown;
       if (absorb !== undefined) {
@@ -336,10 +337,10 @@ export function planSkydive(
     }
   };
 
-  function prepareShare(total: number): (t: number) => number {
+  function prepareRatio(total: number): (t: number) => number {
     return (t: number): number => t / total;
   }
-  const share: ReturnType<typeof prepareShare> = prepareShare(duration);
+  const ratio: ReturnType<typeof prepareRatio> = prepareRatio(duration);
   const contacts: IAutoMovieMotionHumanContactWindow[] =
     landing === "standUp"
       ? [
@@ -347,14 +348,14 @@ export function planSkydive(
             part: "leftFoot",
             kind: "plant",
             support: { kind: "ground" },
-            from: share(touchdown),
+            from: ratio(touchdown),
             to: 1,
           },
           {
             part: "rightFoot",
             kind: "plant",
             support: { kind: "ground" },
-            from: share(touchdown),
+            from: ratio(touchdown),
             to: 1,
           },
         ]
@@ -363,42 +364,42 @@ export function planSkydive(
             part: "leftFoot",
             kind: "bear",
             support: { kind: "ground" },
-            from: share(touchdown),
-            to: share(touchdown + 0.5 * PLF),
+            from: ratio(touchdown),
+            to: ratio(touchdown + 0.5 * PLF),
           },
           {
             part: "rightFoot",
             kind: "bear",
             support: { kind: "ground" },
-            from: share(touchdown),
-            to: share(touchdown + 0.5 * PLF),
+            from: ratio(touchdown),
+            to: ratio(touchdown + 0.5 * PLF),
           },
           {
             part: "leftLowerLeg",
             kind: "bear",
             support: { kind: "ground" },
-            from: share(touchdown + 0.15 * PLF),
-            to: share(touchdown + 0.4 * PLF),
+            from: ratio(touchdown + 0.15 * PLF),
+            to: ratio(touchdown + 0.4 * PLF),
           },
           {
             part: "leftUpperLeg",
             kind: "bear",
             support: { kind: "ground" },
-            from: share(touchdown + 0.35 * PLF),
-            to: share(touchdown + 0.6 * PLF),
+            from: ratio(touchdown + 0.35 * PLF),
+            to: ratio(touchdown + 0.6 * PLF),
           },
           {
             part: "seat",
             kind: "seat",
             support: { kind: "ground" },
-            from: share(touchdown + 0.55 * PLF),
-            to: share(touchdown + 0.8 * PLF),
+            from: ratio(touchdown + 0.55 * PLF),
+            to: ratio(touchdown + 0.8 * PLF),
           },
           {
             part: "back",
             kind: "lie",
             support: { kind: "ground" },
-            from: share(touchdown + 0.75 * PLF),
+            from: ratio(touchdown + 0.75 * PLF),
             to: 1,
           },
         ];
@@ -406,14 +407,14 @@ export function planSkydive(
     duration,
     events: [
       { name: "exit", share: 0 },
-      { name: "deploy", share: share(path.deploy) },
-      { name: "open", share: share(path.open) },
-      { name: "flare", share: share(path.flare) },
-      { name: "touchdown", share: share(touchdown) },
+      { name: "deploy", share: ratio(path.deploy) },
+      { name: "open", share: ratio(path.open) },
+      { name: "flare", share: ratio(path.flare) },
+      { name: "touchdown", share: ratio(touchdown) },
       ...(landing === "plf"
         ? POINTS.map((name: string, i: number) => ({
             name,
-            share: share(touchdown + skydivePoses.PLF[i]!.at * PLF),
+            share: ratio(touchdown + skydivePoses.PLF[i]!.at * PLF),
           }))
         : []),
     ],

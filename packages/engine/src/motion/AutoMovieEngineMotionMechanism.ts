@@ -375,13 +375,15 @@ export namespace AutoMovieEngineMotionMechanism {
     const knots: number[] = selectMotionKnots(
       count,
       [],
-      (from: number, to: number): selectMotionKnots.ISegment =>
-        (sample: number): number => {
-          const share: number = (sample - from) / (to - from);
-          const line: number =
-            values[from]! + share * (values[to]! - values[from]!);
-          return Math.abs(values[sample]! - line) / tolerance;
-        },
+      (from: number, to: number): selectMotionKnots.ISegment => {
+        const span: number = to - from;
+        const base: number = values[from]!;
+        const rise: number = values[to]! - base;
+        return (sample: number): number => {
+          const u: number = (sample - from) / span;
+          return Math.abs(values[sample]! - (base + u * rise)) / tolerance;
+        };
+      },
     );
     return {
       type: "table",
@@ -396,8 +398,8 @@ export namespace AutoMovieEngineMotionMechanism {
   }
 
   /**
-   * Places a part along a path by its leader's value, such as a cable car by
-   * its winch.
+   * Prepares the placing of a part along a path by its leader's value, such as a
+   * cable car by its winch.
    *
    * For many links on one path use `AutoMovieEngineMotionChain.alongCurve`. No
    * refusal.
@@ -406,19 +408,22 @@ export namespace AutoMovieEngineMotionMechanism {
    * MIT.
    *
    * @param props The path and its ratio.
-   * @param value The leader's value, in its joint's unit.
-   * @returns The part's frame in the path's frame, metres.
+   * @returns The reader of the leader's value, in its joint's unit: the part's
+   *   frame in the path's frame, metres.
    */
-  export function along(
+  export function prepareAlong(
     props: IAlong,
-    value: number,
-  ): IAutoMovieRigidTransform {
+  ): (value: number) => IAutoMovieRigidTransform {
     // Jolt's path constraint holds the body at a path fraction; here the
     // fraction is the leader's value scaled to metres of arc length
     // (JoltPhysics 7f019b7, Jolt/Physics/Constraints/PathConstraint.cpp).
-    const sample: AutoMovieEngineMotionPath.ISample = props.path.at(
-      (props.offset ?? 0) + props.ratio * value,
-    );
-    return { position: sample.point, rotation: sample.rotation };
+    const { path, ratio }: IAlong = props;
+    const offset: number = props.offset ?? 0;
+    return (value: number): IAutoMovieRigidTransform => {
+      const sample: AutoMovieEngineMotionPath.ISample = path.at(
+        offset + ratio * value,
+      );
+      return { position: sample.point, rotation: sample.rotation };
+    };
   }
 }

@@ -76,9 +76,11 @@ export function putDownPlan(
   const held: IAutoMovieMotionHumanPosture = context.entry.posture;
 
   // The hanging hand the return ends on.
+  const limb: AutoMovieHumanLimb = side === "left" ? "leftArm" : "rightArm";
   const hanging: IAutoMovieMotionHumanPosture["limbs"] = { ...held.limbs };
-  delete hanging[side === "left" ? "leftArm" : "rightArm"];
-  const handBones: readonly AutoMovieHumanoidBone[] = [`${side}Hand`];
+  delete hanging[limb];
+  const handBone: `${AutoMovieHumanSide}Hand` = `${side}Hand`;
+  const handBones: readonly AutoMovieHumanoidBone[] = [handBone];
   const home: IAutoMovieResolvedBone = poseBones(
     body,
     resolveHumanPosture(
@@ -86,7 +88,7 @@ export function putDownPlan(
       { ...held, limbs: hanging }, { requested: handBones },
     ).pose,
     handBones,
-  )[AutoMovieEngineBoneIndex[`${side}Hand`]]!;
+  )[AutoMovieEngineBoneIndex[handBone]]!;
   // Carry down, open, return, from the entry's wrist to a laid wrist.
   function travelOf(wrist: putDownWrist.IWrist): putDownTravel.ITravel {
     return putDownTravel(
@@ -263,23 +265,27 @@ export function putDownPlan(
     travel.free === undefined
       ? down + putDown.OPEN
       : duration - travel.free.retreat;
-  function stood(
-    seconds: number,
+  const stood: (
+    t: number,
     projection?: IAutoMovieMotionHumanPosture.Projection,
-  ): IAutoMovieMotionHumanPosture {
-    if (stance === null) return held;
-    return stance.at(
-      seconds <= free
-        ? AutoMovieEngineMotionSampling.minimumJerkShare(seconds / free)
-        : seconds <= rising
-          ? 1
-          : 1 -
-            AutoMovieEngineMotionSampling.minimumJerkShare(
-              (seconds - rising) / (duration - rising),
-            ),
-      projection,
-    );
-  }
+  ) => IAutoMovieMotionHumanPosture =
+    stance === null
+      ? (): IAutoMovieMotionHumanPosture => held
+      : (
+          t: number,
+          projection?: IAutoMovieMotionHumanPosture.Projection,
+        ): IAutoMovieMotionHumanPosture =>
+          stance.at(
+            t <= free
+              ? AutoMovieEngineMotionSampling.minimumJerkShare(t / free)
+              : t <= rising
+                ? 1
+                : 1 -
+                  AutoMovieEngineMotionSampling.minimumJerkShare(
+                    (t - rising) / (duration - rising),
+                  ),
+            projection,
+          );
   const closed: IAutoMovieMotionHumanPosture["joints"] = humanGripFingers(
     context.entry.pose,
     side,
@@ -302,14 +308,21 @@ export function putDownPlan(
       { entry: flat, open: relaxed, closed: relaxed },
       1,
     );
-  const limb: AutoMovieHumanLimb = side === "left" ? "leftArm" : "rightArm";
   const part: IAutoMovieMotionHumanContactWindow["part"] =
     side === "left" ? "leftHand" : "rightHand";
-  const feet: IAutoMovieMotionHumanEntryState.ISupport[] =
-    context.entry.supports.filter(
-      (s: IAutoMovieMotionHumanEntryState.ISupport): boolean =>
-        s.part === "leftFoot" || s.part === "rightFoot",
-    );
+  // The entry's feet, and the first support each foot bears on, read once.
+  const feet: IAutoMovieMotionHumanEntryState.ISupport[] = [];
+  let leftBears: IAutoMovieMotionHumanEntryState.ISupport | undefined;
+  let rightBears: IAutoMovieMotionHumanEntryState.ISupport | undefined;
+  for (const s of context.entry.supports) {
+    if (s.part === "leftFoot") {
+      feet.push(s);
+      leftBears ??= s;
+    } else if (s.part === "rightFoot") {
+      feet.push(s);
+      rightBears ??= s;
+    }
+  }
   const plan: IAutoMovieMotionHumanActionPlan = {
     duration,
     events: [
@@ -342,8 +355,8 @@ export function putDownPlan(
             duration - rising,
             1,
             {
-              leftFoot: feet.find((s) => s.part === "leftFoot")?.support,
-              rightFoot: feet.find((s) => s.part === "rightFoot")?.support,
+              leftFoot: leftBears?.support,
+              rightFoot: rightBears?.support,
             },
           )),
       {
@@ -383,25 +396,25 @@ export function putDownPlan(
         }),
     contact: "placed",
     posture: (
-      seconds: number,
+      t: number,
       _channels?: readonly AutoMovieMotionHumanChannel[],
       projection?: IAutoMovieMotionHumanPosture.Projection,
     ): IAutoMovieMotionHumanPosture => {
-      const t: number = Math.min(duration, Math.max(0, seconds));
-      const standing: IAutoMovieMotionHumanPosture = stood(t, projection);
+      const read: number = Math.min(duration, Math.max(0, t));
+      const standing: IAutoMovieMotionHumanPosture = stood(read, projection);
       let wrist: IAutoMovieVector3;
       let turned: IAutoMovieQuaternion;
       let digits: IAutoMovieMotionHumanPosture["joints"];
-      if (t <= down) {
-        wrist = travel.carry.wrist(t);
-        turned = travel.carry.turn(t);
+      if (read <= down) {
+        wrist = travel.carry.wrist(read);
+        turned = travel.carry.turn(read);
         digits = closed;
-      } else if (t <= down + putDown.OPEN) {
+      } else if (read <= down + putDown.OPEN) {
         wrist = place;
         turned = rotation;
-        digits = openAt((t - down) / putDown.OPEN);
+        digits = openAt((read - down) / putDown.OPEN);
       } else {
-        const r: number = t - down - putDown.OPEN;
+        const r: number = read - down - putDown.OPEN;
         wrist = travel.retreat.wrist(back - r);
         turned = travel.retreat.turn(back - r);
         digits = returnShape(r / back);
@@ -409,14 +422,14 @@ export function putDownPlan(
       // Ease the receiver's displacement in and out while matching its velocity through opening.
       if (displacement !== undefined) {
         const follow: number =
-          t <= down
-            ? motionIntervalProgress(0, down, t)
-            : t <= down + putDown.OPEN
+          read <= down
+            ? motionIntervalProgress(0, down, read)
+            : read <= down + putDown.OPEN
               ? 1
-              : 1 - motionIntervalProgress(duration - back, duration, t);
+              : 1 - motionIntervalProgress(duration - back, duration, read);
         wrist = AutoMovieEngineVector3.add(
           wrist,
-          AutoMovieEngineVector3.scale(displacement(t), follow),
+          AutoMovieEngineVector3.scale(displacement(read), follow),
         );
       }
       return {
@@ -430,17 +443,17 @@ export function putDownPlan(
             bend,
             reference,
             ...(constraint === undefined ||
-            (displacement === undefined && t > down)
+            (displacement === undefined && read > down)
               ? placementLimits.length === 0 ||
-                t < down ||
-                t > down + putDown.OPEN
+                read < down ||
+                read > down + putDown.OPEN
                 ? {}
                 : { limits: placementLimits }
               : {
                   contact: constraint.contact,
                   limits: constraint.limits,
                 }),
-            ...(t <= down + (displacement === undefined ? 0 : putDown.OPEN)
+            ...(read <= down + (displacement === undefined ? 0 : putDown.OPEN)
               ? { planted: true }
               : {}),
           },

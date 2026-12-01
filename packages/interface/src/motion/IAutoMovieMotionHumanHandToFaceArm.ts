@@ -43,15 +43,16 @@ export namespace IAutoMovieMotionHumanHandToFaceArm {
     facing?: IAutoMovieVector3;
   }
 
-  /**
-   * One hand's arm at the face. What `prepareHandToFaceArm` fixes; the entry
-   * with the head at the face as the hand arrives (`atFace`) and the entry with
-   * the head turned, as a drinker's is in the drinking phase (`turned`), are
-   * its reader's.
-   */
+  /** One hand's arm at the face. What `prepareHandToFaceArm` reads. */
   export interface IProps {
     /** The body. */
     body: IAutoMovieMotionHumanBody;
+
+    /** The entry with the head at the face as the hand arrives. */
+    atFace: IAutoMovieMotionHumanPosture;
+
+    /** The entry with the head turned, as a drinker's is in the drinking phase. */
+    turned: IAutoMovieMotionHumanPosture;
 
     /** The hand. */
     side: AutoMovieHumanSide;

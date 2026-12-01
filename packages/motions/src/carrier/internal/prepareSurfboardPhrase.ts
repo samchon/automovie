@@ -41,7 +41,7 @@ export function prepareSurfboardPhrase(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanSurface.ISurfboardPhraseParams>,
 ): IAutoMovieMotionHumanActionPlan {
   const { body, entry, params }: typeof context = context;
-  const duration: number = AutoMovieMotionHumanRefusal.Bound.above(
+  const end: number = AutoMovieMotionHumanRefusal.Bound.above(
     "duration",
     params.duration,
     0,
@@ -64,9 +64,8 @@ export function prepareSurfboardPhrase(
   );
   const phases: typeof HumanSurfaceBoardData.SURFBOARD =
     HumanSurfaceBoardData.SURFBOARD;
-  function at(share: number): IAutoMovieRigidTransform {
-    return board.at(share * duration);
-  }
+  const at = (ratio: number): IAutoMovieRigidTransform =>
+    board.at(ratio * end);
   const prone: IAutoMovieVector3 = board.site("prone", "surface");
   const front: IAutoMovieVector3 = board.site("frontStance", "surface");
   const rear: IAutoMovieVector3 = board.site("rearStance", "surface");
@@ -190,11 +189,11 @@ export function prepareSurfboardPhrase(
     HumanSurfaceBoardContact.plant(trailFoot, phases.feet, 1, support),
   ];
 
-  const posture: (seconds: number) => IAutoMovieMotionHumanPosture =
+  const posture: (t: number) => IAutoMovieMotionHumanPosture =
     prepareSurfboardPosture({
       body,
       board,
-      duration,
+      end,
       at,
       phases,
       lead,
@@ -216,7 +215,7 @@ export function prepareSurfboardPhrase(
       SIDES: PrepareSurfboardPhraseData.SIDES,
     });
   return {
-    duration,
+    duration: end,
     events: [
       { name: "mount", share: phases.mount },
       { name: "paddleEnd", share: phases.paddleEnd },

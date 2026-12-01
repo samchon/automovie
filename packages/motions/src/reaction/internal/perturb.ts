@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineKinematics,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
@@ -205,18 +206,21 @@ export namespace perturb {
     const requestedBones: AutoMovieHumanoidBone[] = [
       ...humanColliderBones(body),
     ];
+    const listed: boolean[] = [];
+    for (const bone of requestedBones) listed[AutoMovieEngineBoneIndex[bone]] = true;
 
     // Prepare both sides' fixed socket demand without observing planted
     // state before the original pose admission and centre measurement.
     for (const side of ["left", "right"] as const) {
       const suffix: PlanSuffix = side === "left" ? "Left" : "Right";
-      for (const socket of ["heel", "ball", "toe"] as const)
-        if (
-          !requestedBones.includes(
-            body.surfaces.sockets[`${socket}${suffix}`].bone,
-          )
-        )
-          requestedBones.push(body.surfaces.sockets[`${socket}${suffix}`].bone);
+      for (const socket of ["heel", "ball", "toe"] as const) {
+        const bone: AutoMovieHumanoidBone =
+          body.surfaces.sockets[`${socket}${suffix}`].bone;
+        if (listed[AutoMovieEngineBoneIndex[bone]] !== true) {
+          listed[AutoMovieEngineBoneIndex[bone]] = true;
+          requestedBones.push(bone);
+        }
+      }
     }
     const bones: IAutoMovieResolvedBones = poseBones(
       body,
@@ -238,8 +242,8 @@ export namespace perturb {
     // the landing of the step `stagger` itself takes, read from its plan.
     const swing: number = stepTime(impulse, entry.posture.yaw);
 
-    function decide(first: number): IAutoMovieResolveBalanceOutcome.IOutcome {
-      return AutoMovieEngineKinematics.resolveAutoMovieBalanceOutcome({
+    const decide: (first: number) => IAutoMovieResolveBalanceOutcome.IOutcome =
+      prepareDecide({
         centre,
         velocity: entry.velocity.linear,
         mass: model.mass,
@@ -249,9 +253,7 @@ export namespace perturb {
         reach: body.measure.thigh + body.measure.shank,
         margin: body.measure.footLength / 2,
         step: swing,
-        first,
       });
-    }
 
     // The absorb's bound and the velocity after the impulse do not depend on
     // the step's landing; past the absorb, the landing is the one `stagger`
@@ -286,15 +288,12 @@ export namespace perturb {
       admitted === null || admitted.recovery === null
         ? null
         : stagger.recovered(staggered, admitted.recovery, admitted.fixed);
-    const landing: IAutoMovieMotionEvent | undefined = caught?.events.find(
-      (e: IAutoMovieMotionEvent): boolean => e.name === "caught",
-    );
     const outcome: IAutoMovieResolveBalanceOutcome.IOutcome =
       balanced.outcome === "absorb"
         ? balanced
-        : caught === null || landing === undefined
+        : caught === null
           ? { ...balanced, outcome: "fall" }
-          : decide(landing.share * caught.duration);
+          : decide(admitted!.recovery!.steps[0]!.land);
     const requested: NonNullable<
       IAutoMovieMotionHumanPerturb.IParams["outcome"]
     > = context.params.outcome ?? "auto";
@@ -439,6 +438,7 @@ export namespace perturb {
     > = StrikingTarget.feet(context.entry);
     const legsAt: ReturnType<typeof StrikingStance.prepareLegs> =
       StrikingStance.prepareLegs(body, feet);
+    const legs: ReturnType<typeof legsAt> = legsAt();
     const composed: IAutoMovieMotionHumanActionPlan = composeMotionHumanAction({
       base: humanBaseStill(duration, {
         root: entry.root,
@@ -458,11 +458,7 @@ export namespace perturb {
             pitch: 0,
             roll: 0,
           }),
-          shift: (seconds: number): IAutoMovieVector3 =>
-            AutoMovieEngineVector3.scale(
-              local,
-              speed * seconds * Math.exp(-w0 * seconds),
-            ),
+          shift: prepareShift(local, speed, w0),
           legs: legsAt,
         }),
 
@@ -476,7 +472,7 @@ export namespace perturb {
             posture: IAutoMovieMotionHumanPosture,
           ): IAutoMovieMotionHumanPosture => ({
             ...posture,
-            limbs: { ...posture.limbs, ...legsAt() },
+            limbs: { ...posture.limbs, ...legs },
           }),
         },
       ],
@@ -497,6 +493,44 @@ export namespace perturb {
       contacts: [plant("leftFoot"), plant("rightFoot")],
       physicalWindow: speed === 0 ? null : { from: 0, to: duration },
     };
+  }
+
+  /*
+   * Prepare the balance outcome the engine decides from the impulse.
+   * Parameter inputs: The body's centre, velocity, mass, the impulse, the
+   * pendulum's length, the support, the reach, the margin and the step's swing.
+   * Returns: The reader of the outcome by the first step's landing, seconds.
+   */
+  function prepareDecide(
+    inputs: Omit<
+      Parameters<
+        typeof AutoMovieEngineKinematics.resolveAutoMovieBalanceOutcome
+      >[0],
+      "first"
+    >,
+  ): (first: number) => IAutoMovieResolveBalanceOutcome.IOutcome {
+    return (first: number): IAutoMovieResolveBalanceOutcome.IOutcome =>
+      AutoMovieEngineKinematics.resolveAutoMovieBalanceOutcome({
+        ...inputs,
+        first,
+      });
+  }
+
+  /*
+   * Prepare the hips' travel along the push at a second: the critically damped
+   * pendulum's `speed t e^(-w0 t)`.
+   * Parameter local: The push's horizontal direction in the body's frame.
+   * Parameter speed: The centre's speed along the push, m/s.
+   * Parameter w0: The pendulum's frequency, radians per second.
+   * Returns: The reader of the hips' shift, metres.
+   */
+  function prepareShift(
+    local: IAutoMovieVector3,
+    speed: number,
+    w0: number,
+  ): (t: number) => IAutoMovieVector3 {
+    return (t: number): IAutoMovieVector3 =>
+      AutoMovieEngineVector3.scale(local, speed * t * Math.exp(-w0 * t));
   }
 
   /*

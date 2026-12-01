@@ -18,33 +18,34 @@ import type { AutoMovieEngineXpbdWorld } from "../AutoMovieEngineXpbdWorld";
  * Parameter direction: The row's unit world direction, pushing the first body.
  * Parameter armA: The first body's world arm to the contact point, metres.
  * Parameter armB: The second body's world arm to the contact point, metres.
- * Returns: The row.
+ * Returns: The row at the trees' axes as they are held when it is read.
  */
-export function pairXpbdContactRow(
+export function preparePairXpbdContactRow(
   trees: AutoMovieEngineXpbdWorld.IArticulationResponder | undefined,
   first: AutoMovieEngineXpbdBody,
   second: AutoMovieEngineXpbdBody,
   direction: IAutoMovieVector3,
   armA: IAutoMovieVector3,
   armB: IAutoMovieVector3,
-): IAutoMovieXpbdContactRow {
+): () => IAutoMovieXpbdContactRow {
+  const onFirst: AutoMovieEngineXpbdWorld.IPointImpulse = {
+    body: first,
+    point: AutoMovieEngineVector3.add(first.center, armA),
+    direction,
+  };
+  const onSecond: AutoMovieEngineXpbdWorld.IPointImpulse = {
+    body: second,
+    point: AutoMovieEngineVector3.add(second.center, armB),
+    direction: AutoMovieEngineVector3.scale(direction, -1),
+  };
+  return () => {
   const jointed: readonly boolean[] = [
     trees?.has(first) === true,
     trees?.has(second) === true,
   ];
   const impulses: AutoMovieEngineXpbdWorld.IPointImpulse[] = [];
-  if (jointed[0])
-    impulses.push({
-      body: first,
-      point: AutoMovieEngineVector3.add(first.center, armA),
-      direction,
-    });
-  if (jointed[1])
-    impulses.push({
-      body: second,
-      point: AutoMovieEngineVector3.add(second.center, armB),
-      direction: AutoMovieEngineVector3.scale(direction, -1),
-    });
+  if (jointed[0]) impulses.push(onFirst);
+  if (jointed[1]) impulses.push(onSecond);
   const response: AutoMovieEngineXpbdWorld.IPointResponse | null =
     impulses.length === 0 ? null : trees!.respond(impulses);
 
@@ -78,5 +79,6 @@ export function pairXpbdContactRow(
           armB,
         );
     },
+  };
   };
 }

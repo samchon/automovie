@@ -62,27 +62,27 @@ export namespace HumanLoad {
    * Parameter mass: The rider's mass, kilograms.
    * Parameter acceleration: The support's acceleration at a film second, world
    * m/s².
-   * Parameter from: Film seconds, start.
-   * Parameter to: Film seconds, end.
+   * Parameter start: Film seconds, start.
+   * Parameter end: Film seconds, end.
    * Returns: The force, `-M a`.
    */
-  export function inertial(
+  export function prepareInertial(
     subject: string,
     mass: number,
-    acceleration: (seconds: number) => IAutoMovieVector3,
-    from: number,
-    to: number,
+    acceleration: (t: number) => IAutoMovieVector3,
+    start: number,
+    end: number,
   ): IAutoMovieMotionHumanSustainedForce {
     return {
       kind: "sustained",
       subject,
       at: { type: "bone", bone: "hips", point: { x: 0, y: 0, z: 0 } },
-      from,
-      to,
+      from: start,
+      to: end,
       force: {
         type: "rule",
-        read: (seconds: number): IAutoMovieVector3 =>
-          AutoMovieEngineVector3.scale(acceleration(seconds), -mass),
+        read: (t: number): IAutoMovieVector3 =>
+          AutoMovieEngineVector3.scale(acceleration(t), -mass),
       },
     };
   }
@@ -124,21 +124,28 @@ export namespace HumanLoad {
   }
 
   /*
-   * The sum of the sustained forces on a person at a second.
+   * The sum of the sustained forces on a person at a film second.
    * Parameter forces: The forces.
    * Parameter subject: The person.
-   * Parameter seconds: Film seconds.
-   * Returns: World newtons.
+   * Returns: The reader of world newtons.
    */
-  export function sustained(
+  export function prepareSustained(
     forces: readonly IAutoMovieMotionHumanForce[],
     subject: string,
-    seconds: number,
-  ): IAutoMovieVector3 {
-    let sum: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
-    for (const f of HumanForce.within(forces, subject, seconds, seconds))
-      if (f.kind === "sustained")
-        sum = AutoMovieEngineVector3.add(sum, HumanForce.at(f, seconds));
-    return sum;
+  ): (t: number) => IAutoMovieVector3 {
+    const values: ((t: number) => IAutoMovieVector3)[] = forces.flatMap(
+      (
+        f: IAutoMovieMotionHumanForce,
+      ): ((t: number) => IAutoMovieVector3)[] =>
+        f.subject === subject && f.kind === "sustained"
+          ? [HumanForce.prepareAt(f)]
+          : [],
+    );
+    return (t: number): IAutoMovieVector3 => {
+      let sum: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
+      for (const value of values)
+        sum = AutoMovieEngineVector3.add(sum, value(t));
+      return sum;
+    };
   }
 }

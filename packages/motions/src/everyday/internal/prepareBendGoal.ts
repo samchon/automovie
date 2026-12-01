@@ -36,15 +36,16 @@ export function prepareBendGoal(
   reachOut: number,
 ): Goal {
   const shoulder: AutoMovieHumanoidBone = `${side}UpperArm`;
-  const regionBones: readonly AutoMovieHumanoidBone[] = (
-    region === undefined ? [] : [region.bone, shoulder]
-  ).filter(
-    (
-      value: AutoMovieHumanoidBone,
-      at: number,
-      list: readonly AutoMovieHumanoidBone[],
-    ): boolean => list.indexOf(value) === at,
-  );
+  // The region's bone, and the shoulder when it is another bone.
+  const regionBones: readonly AutoMovieHumanoidBone[] =
+    region === undefined
+      ? []
+      : region.bone === shoulder
+        ? [shoulder]
+        : [region.bone, shoulder];
+  const regionIndex: number | undefined =
+    region === undefined ? undefined : AutoMovieEngineBoneIndex[region.bone];
+  const shoulderIndex: number = AutoMovieEngineBoneIndex[shoulder];
   const readRegion: IHumanPoseBones | undefined =
     region === undefined ? undefined : preparePoseBones(body, regionBones);
   const palm: IAutoMovieMotionHumanHand.IFrame = HumanHand.offset(
@@ -61,7 +62,11 @@ export function prepareBendGoal(
     let point: IAutoMovieVector3 = target;
     let normal: IAutoMovieVector3 = { x: 0, y: -1, z: 0 };
     let forward: IAutoMovieVector3 = humanFrameForward(posture.yaw);
-    if (region !== undefined && readRegion !== undefined) {
+    if (
+      region !== undefined &&
+      readRegion !== undefined &&
+      regionIndex !== undefined
+    ) {
       let bones: Bones | undefined = placed;
       if (bones === undefined) {
         const resolved: IAutoMovieMotionHumanResolveHumanPosture.ISeeded =
@@ -71,7 +76,7 @@ export function prepareBendGoal(
       const skin: IAutoMovieHumanoidSurfaces.IPlaceResult =
         AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
           region,
-          bones[AutoMovieEngineBoneIndex[region.bone]]!,
+          bones[regionIndex]!,
         );
       point = skin.point;
       normal = AutoMovieEngineVector3.scale(skin.normal, -1);
@@ -79,7 +84,7 @@ export function prepareBendGoal(
       // in-plane finger direction follows the reach across that surface.
       const approach: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
         point,
-        bones[AutoMovieEngineBoneIndex[shoulder]]!.worldPosition,
+        bones[shoulderIndex]!.worldPosition,
       );
       const tangent: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
         approach,

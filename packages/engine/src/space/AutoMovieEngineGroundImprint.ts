@@ -38,13 +38,13 @@ export namespace AutoMovieEngineGroundImprint {
   /** A contact pressed on the ground. */
   export interface IContact {
     /** The film second it presses. */
-    from: number;
+    start: number;
 
     /** The film second it leaves. */
-    to: number;
+    end: number;
 
     /** Its outline at a film second, world metres, counterclockwise seen from above. */
-    outline: (seconds: number) => readonly IAutoMovieVector3[];
+    outline: (t: number) => readonly IAutoMovieVector3[];
 
     /** The load it carries, newtons, not negative. */
     load: number;
@@ -71,19 +71,19 @@ export namespace AutoMovieEngineGroundImprint {
     depth: number;
 
     /** The film second it is fully pressed. */
-    seconds: number;
+    time: number;
   }
 
   /** The marked ground. */
   export interface IPrepared {
     /** The ground at a film second, pressed so far. */
-    at: (seconds: number) => IAutoMovieMotionGround;
+    at: (t: number) => IAutoMovieMotionGround;
 
     /** The prints in time order; none on rigid ground. */
     prints: readonly IPrint[];
 
     /** How far a contact has sunk at a film second, metres. */
-    sunk: (contact: number, seconds: number) => number;
+    sunk: (contact: number, t: number) => number;
   }
 
   /** Why marks are refused. */
@@ -102,7 +102,7 @@ export namespace AutoMovieEngineGroundImprint {
    * @param props The ground, material and contacts.
    * @returns The marked ground, or a refusal: `material` (axis `material`) with
    *   a figure out of range: use one in `feasible`; `contact` (axis
-   *   `contacts[i].to`) that leaves before it presses: move it later.
+   *   `contacts[i].end`) that leaves before it presses: move it later.
    * @todo Not implemented: the call throws until its body lands.
    */
   export function prepare(

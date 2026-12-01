@@ -30,7 +30,8 @@ import type {
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { humanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
 import { humanArmCarryCarried } from "../../compose/internal/humanArmCarryCarried";
-import { humanArmTargetGoal } from "../../compose/internal/humanArmTargetGoal";
+import { prepareHumanArmTargetGoal } from "../../compose/internal/humanArmTargetGoal";
+import { prepareMotionClockEnvelope } from "../../compose/internal/prepareMotionClockEnvelope";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { humanGraspHand } from "../../compose/internal/HumanGrasp";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
@@ -126,9 +127,17 @@ export function operateLongInsert(
     .prepareMoving(context, mechanism, tool, props.socket)
     .target(context.entry.posture, 0);
   const shoulderA: IAutoMovieVector3 =
-    bones[AutoMovieEngineBoneIndex[`${A}UpperArm`]]!.worldPosition;
+    bones[
+      A === "left"
+        ? AutoMovieEngineBoneIndex.leftUpperArm
+        : AutoMovieEngineBoneIndex.rightUpperArm
+    ]!.worldPosition;
   const shoulderB: IAutoMovieVector3 =
-    bones[AutoMovieEngineBoneIndex[`${B}UpperArm`]]!.worldPosition;
+    bones[
+      B === "left"
+        ? AutoMovieEngineBoneIndex.leftUpperArm
+        : AutoMovieEngineBoneIndex.rightUpperArm
+    ]!.worldPosition;
   const offB: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
     at(0),
     shoulderB,
@@ -374,7 +383,7 @@ export function operateLongInsert(
         from: (w.from + c.from * w.plan.duration) / duration,
         to: (w.from + c.to * w.plan.duration) / duration,
       });
-    open = w.from + w.plan.duration;
+    open = w.end;
   }
   stands.push(...standing(open, duration));
   // The hands keep the grips they entered with through each step's walk.
@@ -397,7 +406,7 @@ export function operateLongInsert(
             t,
           ) - 1
         ];
-      if (w !== undefined && t < w.from + w.plan.duration) {
+      if (w !== undefined && t < w.end) {
         const walked: IAutoMovieMotionHumanPosture = w.plan.posture(
           t - w.from,
           channels,
@@ -412,10 +421,16 @@ export function operateLongInsert(
   // The two arms, each translating along the axis with its fixed attitude.
   const ready: number = clock.at("ready");
   const relax: number = clock.at("relax");
+  const weight: ReturnType<typeof prepareMotionClockEnvelope> =
+    prepareMotionClockEnvelope(clock, ["start", "ready"], ["relax", "end"]);
   function arm(
     side: AutoMovieHumanSide,
     goal: (t: number) => IAutoMovieMotionHumanArmTarget.ITarget,
   ): IAutoMovieMotionHumanPrimitive {
+    const hang: ReturnType<typeof AutoMovieMotionHumanBend.prepareHang> =
+      AutoMovieMotionHumanBend.prepareHang(body, side);
+    const targetGoal: ReturnType<typeof prepareHumanArmTargetGoal> =
+      prepareHumanArmTargetGoal(body, side);
     return humanArmCarryCarried({
       body,
       side,
@@ -427,15 +442,14 @@ export function operateLongInsert(
       // insertion off its line by as much: the hand may land within half the
       // width the insertion is aimed at, the width its movement time reads.
       disc: props.width / 2,
-      weight: (t: number): number =>
-        clock.envelope(["start", "ready"], ["relax", "end"], t),
+      weight,
       goal: (
         posture: IAutoMovieMotionHumanPosture,
         t: number,
       ): IAutoMovieHumanLimbGoal =>
-        humanArmTargetGoal(body, side, {
+        targetGoal({
           ...goal(t),
-          bend: AutoMovieMotionHumanBend.hang(body, posture, side),
+          bend: hang(posture),
         }),
     });
   }
@@ -484,11 +498,11 @@ export function operateLongInsert(
   const along: IAutoMovieVector3 = tool.axis;
   const bears: IAutoMovieMotionHumanContactWindow[] = [];
   let since: number = ready;
-  for (const [k, s] of trajectory.segments.entries()) {
-    if (s.kind !== "slideB") continue;
-    if (starts[k]! > since)
-      bears.push(steadied(since / duration, starts[k]! / duration));
-    since = starts[k]! + lengths[k]!;
+  for (const one of timed) {
+    if (one.segment.kind !== "slideB") continue;
+    if (one.start > since)
+      bears.push(steadied(since / duration, one.start / duration));
+    since = one.end;
   }
   if (relax > since) bears.push(steadied(since / duration, relax / duration));
   return {
@@ -513,6 +527,32 @@ export function operateLongInsert(
       ...bears,
     ],
   };
+}
+
+/*
+ * A segment with its length and, for a step, its walk and the posture the walk
+ * ends on.
+ */
+interface IPlanned {
+  segment: operateLongInsertTrajectory.ISegment;
+  length: number;
+  walk?: IAutoMovieMotionHumanActionPlan;
+  ended?: IAutoMovieMotionHumanPosture;
+}
+
+/*
+ * A planned segment on the clock: where it starts and ends in seconds, its
+ * length as the easing reads it, and the differences between its ends.
+ */
+interface ITimed extends IPlanned {
+  start: number;
+  end: number;
+  span: number;
+  from: operateLongInsertTrajectory.IState;
+  dx: number;
+  duA: number;
+  duB: number;
+  dslide: number;
 }
 
 /*
@@ -563,6 +603,11 @@ export namespace operateLongInsert {
     from: number;
 
     /*
+     * The second it ends at, outside it.
+     */
+    end: number;
+
+    /*
      * Its walk.
      */
     plan: IAutoMovieMotionHumanActionPlan;
@@ -571,5 +616,10 @@ export namespace operateLongInsert {
      * The stance it reaches.
      */
     to: number;
+
+    /*
+     * The posture that stance stands in once the walk has ended.
+     */
+    stood: IAutoMovieMotionHumanPosture;
   }
 }

@@ -30,7 +30,8 @@ export function readRideHandles(
   const handles: Partial<Record<AutoMovieHumanSide, IHumanRideHandsHandle>> =
     {};
   for (const side of ["left", "right"] as const) {
-    const id: string | undefined = hands?.[side];
+    const id: string | undefined =
+      side === "left" ? hands?.left : hands?.right;
     if (id === undefined) continue;
     if (support.prop.points[id] === undefined)
       throw new AutoMovieMotionHumanRefusal({
@@ -48,7 +49,7 @@ export function readRideHandles(
       support.prop.affordances?.find(
         (a: IAutoMovieAffordance): boolean => a.id === id,
       );
-    handles[side] = {
+    const handle: IHumanRideHandsHandle = {
       id,
       side,
       rest: support.prop.points[id]!,
@@ -57,6 +58,8 @@ export function readRideHandles(
         ? { reinPalm: HumanHand.offset(body, side, "palm") }
         : {}),
     };
+    if (side === "left") handles.left = handle;
+    else handles.right = handle;
   }
   return handles;
 }

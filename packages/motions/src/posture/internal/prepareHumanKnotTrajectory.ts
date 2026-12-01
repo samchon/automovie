@@ -1,7 +1,7 @@
 import type { IHumanKnotTimingTimed } from "./IHumanKnotTimingTimed";
 import { parametrizeHumanKnots } from "./parametrizeHumanKnots";
-import { readHumanKnotTimingPosition } from "./readHumanKnotTimingPosition";
-import { readHumanKnotTimingState } from "./readHumanKnotTimingState";
+import { prepareReadHumanKnotTimingPosition } from "./readHumanKnotTimingPosition";
+import { prepareReadHumanKnotTimingState } from "./readHumanKnotTimingState";
 import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
 
 import type { IHumanKnot } from "./IHumanKnot";
@@ -12,8 +12,8 @@ import type { IPrepareHumanKnotTrajectoryTrajectory } from "./IPrepareHumanKnotT
 import type { IHumanQuinticSegmentSegment } from "./IHumanQuinticSegmentSegment";
 import type { IHumanQuinticSegmentState } from "./IHumanQuinticSegmentState";
 import { humanQuinticSegmentPrepare } from "./humanQuinticSegmentPrepare";
-import { humanQuinticSegmentPosition } from "./humanQuinticSegmentPosition";
-import { humanQuinticSegmentState } from "./humanQuinticSegmentState";
+import { prepareHumanQuinticSegmentPosition } from "./humanQuinticSegmentPosition";
+import { prepareHumanQuinticSegmentState } from "./humanQuinticSegmentState";
 import type { IHumanMinimumJerkSplineDerivatives } from "./IHumanMinimumJerkSplineDerivatives";
 import { humanMinimumJerkSplineDerivatives } from "./humanMinimumJerkSplineDerivatives";
 
@@ -39,218 +39,199 @@ export function prepareHumanKnotTrajectory(
   knots: readonly IHumanKnot[],
   timing: IPrepareHumanKnotTrajectoryTiming,
 ): IPrepareHumanKnotTrajectoryTrajectory {
-  const spans: ISpan[] = [];
-  const pieces: IHumanKnotPiece[] = splitHumanKnots(knots);
   const zero: number[] = knots[0]!.position.map((): number => 0);
-  let clock: number = timing.kind === "fixed" ? timing.times[0]! : 0;
-  function hold(k: number): void {
-    const knot: IHumanKnot = knots[k]!;
-    if (knot.dwell > 0) {
-      spans.push({
-        kind: "hold",
-        from: clock,
-        position: knot.position,
-      });
-      clock += knot.dwell;
-    }
-  }
-  hold(0);
-  for (const piece of pieces) {
-    const positions: (readonly number[])[] = knots
-      .slice(piece.first, piece.last + 1)
-      .map((knot: IHumanKnot): readonly number[] => knot.position);
-    if (timing.kind === "fixed") {
-      // The piece leaves its first knot when that knot's hold ends and
-      // reaches each later knot at its given second.
-      const times: number[] = [clock];
-      for (let k: number = piece.first + 1; k <= piece.last; ++k)
-        times.push(timing.times[k]!);
-      const derived: IHumanMinimumJerkSplineDerivatives =
-        humanMinimumJerkSplineDerivatives(times, positions);
-      const segments: IHumanQuinticSegmentSegment[] = [];
-      for (let j: number = 0; j + 1 < times.length; ++j)
-        segments.push(
-          humanQuinticSegmentPrepare(
-            {
-              position: positions[j]!,
-              velocity: derived.velocities[j]!,
-              acceleration: derived.accelerations[j]!,
-            },
-            {
-              position: positions[j + 1]!,
-              velocity: derived.velocities[j + 1]!,
-              acceleration: derived.accelerations[j + 1]!,
-            },
-            times[j + 1]! - times[j]!,
-          ),
-        );
-      spans.push({
-        kind: "fixed",
-        from: clock,
-        times,
-        segments,
-      });
-      clock = times[times.length - 1]!;
-    } else {
-      const timed: IHumanKnotTimingTimed = parametrizeHumanKnots({
-        positions,
-        segments: timing.segments.slice(piece.first, piece.last),
-        knots: timing.knots?.slice(piece.first, piece.last + 1),
-        precision: timing.precision,
-        overshoot: timing.overshoot,
-      });
-      spans.push({
-        kind: "optimal",
-        from: clock,
-        timed,
-      });
-      clock += timed.duration;
-    }
-    hold(piece.last);
-  }
   const start: number = timing.kind === "fixed" ? timing.times[0]! : 0;
-  const first: readonly number[] = knots[0]!.position;
-  const last: readonly number[] = knots[knots.length - 1]!.position;
-  function rest(position: readonly number[]): IHumanQuinticSegmentState {
-    return {
-      position: [...position],
-      velocity: [...zero],
-      acceleration: [...zero],
-      jerk: [...zero],
-    };
-  }
-
-  /*
-   * The span holding an instant inside the curve, by binary search.
-   */
-  function find(seconds: number): ISpan {
-    let low: number = 0;
-    let high: number = spans.length - 1;
-    while (low < high) {
-      const middle: number = (low + high + 1) >> 1;
-      if (spans[middle]!.from <= seconds) low = middle;
-      else high = middle - 1;
-    }
-    return spans[low]!;
+  const { spans, end }: ITimeline = splitHumanKnots(knots).reduce(
+    (line: ITimeline, piece: IHumanKnotPiece): ITimeline =>
+      held(moved(line, knots, timing, piece), knots[piece.last]!, zero),
+    held({ spans: [], end: start }, knots[0]!, zero),
+  );
+  const first = prepareRest(knots[0]!.position, zero);
+  const last = prepareRest(knots[knots.length - 1]!.position, zero);
+  const after = AutoMovieEngineKeyframeSearch.prepareFirstAfter(
+    spans.length,
+    (index: number): number => spans[index]!.start,
+  );
+  function find(t: number): ISpan {
+    return spans[Math.max(0, after(t) - 1)]!;
   }
   return {
     start,
-    end: clock,
-    position: (seconds: number): number[] => {
-      if (spans.length === 0 || seconds <= start) return [...first];
-      if (seconds >= clock) return [...last];
-      const span: ISpan = find(seconds);
-      switch (span.kind) {
-        case "hold":
-          return [...span.position];
-        case "fixed": {
-          const j: number = AutoMovieEngineKeyframeSearch.segment(
-            span.times.length,
-            (index: number): number => span.times[index]!,
-            seconds,
-            "next",
-          );
-          return humanQuinticSegmentPosition(
-            span.segments[j]!,
-            seconds - span.times[j]!,
-          );
-        }
-        case "optimal":
-          return readHumanKnotTimingPosition(span.timed, seconds - span.from);
-      }
-    },
-    state: (seconds: number): IHumanQuinticSegmentState => {
-      if (spans.length === 0 || seconds <= start) return rest(first);
-      if (seconds >= clock) return rest(last);
-      const span: ISpan = find(seconds);
-      switch (span.kind) {
-        case "hold":
-          return rest(span.position);
-        case "fixed": {
-          const j: number = AutoMovieEngineKeyframeSearch.segment(
-            span.times.length,
-            (index: number): number => span.times[index]!,
-            seconds,
-            "next",
-          );
-          return humanQuinticSegmentState(
-            span.segments[j]!,
-            seconds - span.times[j]!,
-          );
-        }
-        case "optimal":
-          return readHumanKnotTimingState(span.timed, seconds - span.from);
-      }
-    },
+    end,
+    position: (t: number): number[] =>
+      spans.length === 0 || t <= start
+        ? first.position()
+        : t >= end
+          ? last.position()
+          : find(t).position(t),
+    state: (t: number): IHumanQuinticSegmentState =>
+      spans.length === 0 || t <= start
+        ? first.state()
+        : t >= end
+          ? last.state()
+          : find(t).state(t),
   };
 }
 
 /*
- * One interval of a prepared curve's timeline.
+ * The timeline with a knot's hold, where it has one.
  */
-type ISpan = IHoldSpan | IFixedSpan | IOptimalSpan;
+function held(
+  line: ITimeline,
+  knot: IHumanKnot,
+  zero: readonly number[],
+): ITimeline {
+  return knot.dwell > 0
+    ? {
+        spans: [
+          ...line.spans,
+          { start: line.end, ...prepareRest(knot.position, zero) },
+        ],
+        end: line.end + knot.dwell,
+      }
+    : line;
+}
 
 /*
- * A hold at a knot.
+ * The timeline with a piece's movement.
  */
-interface IHoldSpan {
-  /*
-   * The kind.
-   */
-  kind: "hold";
-
-  /*
-   * Its first second.
-   */
-  from: number;
-
-  /*
-   * The knot held.
-   */
-  position: readonly number[];
+function moved(
+  line: ITimeline,
+  knots: readonly IHumanKnot[],
+  timing: IPrepareHumanKnotTrajectoryTiming,
+  piece: IHumanKnotPiece,
+): ITimeline {
+  const start: number = line.end;
+  const positions: (readonly number[])[] = knots
+    .slice(piece.first, piece.last + 1)
+    .map((knot: IHumanKnot): readonly number[] => knot.position);
+  if (timing.kind === "fixed") {
+    // The piece leaves its first knot when that knot's hold ends and
+    // reaches each later knot at its given second.
+    const times: number[] = [
+      start,
+      ...timing.times.slice(piece.first + 1, piece.last + 1),
+    ];
+    return {
+      spans: [...line.spans, prepareFixed(times, positions)],
+      end: times[times.length - 1]!,
+    };
+  }
+  const timed: IHumanKnotTimingTimed = parametrizeHumanKnots({
+    positions,
+    segments: timing.segments.slice(piece.first, piece.last),
+    knots: timing.knots?.slice(piece.first, piece.last + 1),
+    precision: timing.precision,
+    overshoot: timing.overshoot,
+  });
+  const position = prepareReadHumanKnotTimingPosition(timed);
+  const state = prepareReadHumanKnotTimingState(timed);
+  return {
+    spans: [
+      ...line.spans,
+      {
+        start,
+        position: (t: number): number[] => position(t - start),
+        state: (t: number): IHumanQuinticSegmentState => state(t - start),
+      },
+    ],
+    end: start + timed.duration,
+  };
 }
 
 /*
  * A piece through knots at given seconds.
  */
-interface IFixedSpan {
-  /*
-   * The kind.
-   */
-  kind: "fixed";
-
-  /*
-   * Its first second.
-   */
-  from: number;
-
-  /*
-   * Each of its knots' seconds.
-   */
-  times: readonly number[];
-
-  /*
-   * The quintic between each two of its knots, in seconds.
-   */
-  segments: readonly IHumanQuinticSegmentSegment[];
+function prepareFixed(
+  times: readonly number[],
+  positions: readonly (readonly number[])[],
+): ISpan {
+  const derived: IHumanMinimumJerkSplineDerivatives =
+    humanMinimumJerkSplineDerivatives(times, positions);
+  const segments: IHumanQuinticSegmentSegment[] = times
+    .slice(1)
+    .map(
+      (time: number, j: number): IHumanQuinticSegmentSegment =>
+        humanQuinticSegmentPrepare(
+          {
+            position: positions[j]!,
+            velocity: derived.velocities[j]!,
+            acceleration: derived.accelerations[j]!,
+          },
+          {
+            position: positions[j + 1]!,
+            velocity: derived.velocities[j + 1]!,
+            acceleration: derived.accelerations[j + 1]!,
+          },
+          time - times[j]!,
+        ),
+    );
+  const find = AutoMovieEngineKeyframeSearch.prepareSegment(
+    times.length,
+    (index: number): number => times[index]!,
+    "next",
+  );
+  const placed = segments.map((segment) =>
+    prepareHumanQuinticSegmentPosition(segment),
+  );
+  const stated = segments.map((segment) =>
+    prepareHumanQuinticSegmentState(segment),
+  );
+  return {
+    start: times[0]!,
+    position: (t: number): number[] => {
+      const j: number = find(t);
+      return placed[j]!(t - times[j]!);
+    },
+    state: (t: number): IHumanQuinticSegmentState => {
+      const j: number = find(t);
+      return stated[j]!(t - times[j]!);
+    },
+  };
 }
 
 /*
- * A piece timed by TOPP-RA.
+ * Rest at a knot.
  */
-interface IOptimalSpan {
-  /*
-   * The kind.
-   */
-  kind: "optimal";
+function prepareRest(
+  position: readonly number[],
+  zero: readonly number[],
+): {
+  position: () => number[];
+  state: () => IHumanQuinticSegmentState;
+} {
+  return {
+    position: (): number[] => [...position],
+    state: (): IHumanQuinticSegmentState => ({
+      position: [...position],
+      velocity: [...zero],
+      acceleration: [...zero],
+      jerk: [...zero],
+    }),
+  };
+}
 
+/*
+ * The intervals of a curve so far, and the second the last one ends at.
+ */
+interface ITimeline {
+  spans: readonly ISpan[];
+  end: number;
+}
+
+/*
+ * One interval of a prepared curve's timeline: a hold at a knot, a piece through
+ * knots at given seconds, or a piece timed by TOPP-RA.
+ */
+interface ISpan {
   /*
    * Its first second.
    */
-  from: number;
+  start: number;
 
   /*
-   * Its path and time map, from zero at `from`.
+   * Its position and state at a second of the curve.
    */
-  timed: IHumanKnotTimingTimed;
+  position: (t: number) => number[];
+  state: (t: number) => IHumanQuinticSegmentState;
 }

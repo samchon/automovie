@@ -119,39 +119,40 @@ export namespace HumanForce {
    * sustained forces that overlap it.
    * Parameter forces: Every force of the performance.
    * Parameter subject: The person.
-   * Parameter from: Film seconds, start.
-   * Parameter to: Film seconds, end.
-   * Returns: The forces, in the order given.
+   * Returns: The reader on a span, its start and end in film seconds, of the
+   * forces, in the order given. An impulse at either end of the span is in it.
    */
-  export function within(
+  export function prepareWithin(
     forces: readonly IAutoMovieMotionHumanForce[],
     subject: string,
-    from: number,
-    to: number,
-  ): IAutoMovieMotionHumanForce[] {
-    return forces.filter(
-      (f: IAutoMovieMotionHumanForce): boolean =>
-        f.subject === subject &&
-        (f.kind === "impulse"
-          ? f.seconds >= from && f.seconds <= to
-          : f.to >= from && f.from <= to),
+  ): (start: number, end: number) => IAutoMovieMotionHumanForce[] {
+    const own: readonly IAutoMovieMotionHumanForce[] = forces.filter(
+      (f: IAutoMovieMotionHumanForce): boolean => f.subject === subject,
     );
+    return (start: number, end: number): IAutoMovieMotionHumanForce[] =>
+      own.filter((f: IAutoMovieMotionHumanForce): boolean =>
+        f.kind === "impulse"
+          ? f.seconds >= start && f.seconds <= end
+          : f.to >= start && f.from <= end,
+      );
   }
 
   /*
-   * A sustained force's value at a second.
+   * A sustained force's value at a film second.
    * Parameter force: The force.
-   * Parameter seconds: Film seconds.
-   * Returns: World newtons; zero outside its span.
+   * Returns: The reader of world newtons; zero outside its span.
    */
-  export function at(
+  export function prepareAt(
     force: IAutoMovieMotionHumanSustainedForce,
-    seconds: number,
-  ): IAutoMovieVector3 {
-    if (seconds < force.from || seconds > force.to) return { x: 0, y: 0, z: 0 };
-    return force.force.type === "rule"
-      ? force.force.read(seconds)
-      : force.force.value;
+  ): (t: number) => IAutoMovieVector3 {
+    const { from: start, to: end }: IAutoMovieMotionHumanSustainedForce = force;
+    const value: IAutoMovieMotionHumanSustainedForceValue = force.force;
+    const read: (t: number) => IAutoMovieVector3 =
+      value.type === "rule"
+        ? (t: number): IAutoMovieVector3 => value.read(t)
+        : (): IAutoMovieVector3 => value.value;
+    return (t: number): IAutoMovieVector3 =>
+      start <= t && t < end ? read(t) : { x: 0, y: 0, z: 0 };
   }
 }
 
@@ -166,10 +167,11 @@ function prepareValue(
   if (typeof value === "function")
     return {
       type: "rule",
-      read: (seconds: number): IAutoMovieVector3 => value.call(input, seconds),
+      read: (t: number): IAutoMovieVector3 => value.call(input, t),
     };
   return "type" in value ? value : { type: "constant", value };
 }
+
 /*
  * The alternatives of `OfHitStill`'s site.
  */

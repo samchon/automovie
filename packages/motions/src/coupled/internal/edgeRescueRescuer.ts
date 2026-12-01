@@ -328,10 +328,10 @@ export function edgeRescueRescuer(
       },
     };
   };
-  function prepareShare(total: number): (t: number) => number {
+  function prepareRatio(total: number): (t: number) => number {
     return (t: number): number => Math.min(1, t / total);
   }
-  const share: ReturnType<typeof prepareShare> = prepareShare(span);
+  const ratio: ReturnType<typeof prepareRatio> = prepareRatio(span);
   const contacts: IAutoMovieMotionHumanContactWindow[] = plan.contacts.filter(
     (window: IAutoMovieMotionHumanContactWindow): boolean =>
       !(window.part === "rightHand" && window.kind === "grip"),
@@ -341,8 +341,8 @@ export function edgeRescueRescuer(
       part: "rightHand",
       kind: "grip",
       support: { kind: "person", subject: p.partner, bone: "rightHand" },
-      from: share(scene.caught),
-      to: share(scene.kneel),
+      from: ratio(scene.caught),
+      to: ratio(scene.kneel),
     });
   return { ...plan, posture, contacts, base: { kind: "kneeling" } };
 }

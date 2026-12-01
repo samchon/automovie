@@ -61,6 +61,8 @@ export function sprintStartSet(
     "leftUpperLeg",
     "rightUpperLeg",
   ];
+  const read: ReturnType<typeof sprintStartSetFit.prepareRead> =
+    sprintStartSetFit.prepareRead(body);
   const m: IAutoMovieMotionHumanBody["measure"] = body.measure;
   const frame: IAutoMovieMotionHumanFrame = sprintStartSetHands.frame(
     body,
@@ -167,19 +169,21 @@ export function sprintStartSet(
         reason: `no set of the front knee at ${sprintStartSet.FRONT} degrees and the front hip at ${(sprintStartSet.HIP[0] + sprintStartSet.HIP[1]) / 2} brings the shoulders the arms' reach from the hands with the rear leg on its block`,
         fix: "use a body whose arms reach the line from the front block",
       });
+    const behind: IAutoMovieMotionHumanFoot.IPlacement =
+      sprintStartBlocks.scaled(
+        body,
+        entry,
+        frame,
+        rear,
+        onLine.u - u,
+        sprintStartSet.REAR_BLOCK,
+      );
     return {
       chain,
-      feet: {
-        [front]: ahead,
-        [rear]: sprintStartBlocks.scaled(
-          body,
-          entry,
-          frame,
-          rear,
-          onLine.u - u,
-          sprintStartSet.REAR_BLOCK,
-        ),
-      } as Record<AutoMovieHumanSide, IAutoMovieMotionHumanFoot.IPlacement>,
+      feet:
+        front === "left"
+          ? { left: ahead, right: behind }
+          : { left: behind, right: ahead },
     };
   }
 
@@ -364,7 +368,7 @@ export function sprintStartSet(
           }
         : undefined,
   });
-  return sprintStartSetFit.read(body, solved.posture);
+  return read(solved.posture);
 }
 
 /*

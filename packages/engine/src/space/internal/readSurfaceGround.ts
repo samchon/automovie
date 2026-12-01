@@ -9,91 +9,153 @@ import {
 import { AutoMovieEngineEnvelope } from "../../motion/AutoMovieEngineEnvelope";
 
 /*
- * Evaluate the canonical surface height at XZ without checking footprint
+ * Prepare the canonical surface height at XZ, without checking footprint
  * membership.
  */
-export function readSurfaceGround(
+export function prepareSurfaceGround(
   surface: IAutoMovieHeightSurface,
-  x: number,
-  z: number,
-): number;
-export function readSurfaceGround(
-  surface: IAutoMovieWorldSurface,
-  x: number,
-  z: number,
-  paired: true,
-): IAutoMovieWorldGroundSample;
-export function readSurfaceGround(
-  surface: IAutoMovieHeightSurface,
-  x: number,
-  z: number,
-  paired: boolean = false,
-): number | IAutoMovieWorldGroundSample {
+): (x: number, z: number) => number {
   const rule: IAutoMovieHeightRule | undefined = surface.height;
-  if (rule === undefined) return anchoredHeightAt(surface, x, z);
+  return rule === undefined
+    ? prepareAnchoredHeight(surface)
+    : prepareGroundRule(rule).height;
+}
+
+/*
+ * Prepare the height of a world surface at XZ with its upward normal, without
+ * checking footprint membership.
+ */
+export function prepareSurfaceGroundSample(
+  surface: IAutoMovieWorldSurface,
+): (x: number, z: number) => IAutoMovieWorldGroundSample {
+  return prepareGroundRule(surface.height).sample;
+}
+
+/*
+ * The readers of one height rule.
+ */
+interface IGroundRule {
+  height: (x: number, z: number) => number;
+  sample: (x: number, z: number) => IAutoMovieWorldGroundSample;
+}
+
+/*
+ * Prepare one height rule for its height and its normal.
+ */
+function prepareGroundRule(rule: IAutoMovieHeightRule): IGroundRule {
   if (rule.kind === "constant")
-    return paired
-      ? { height: rule.value, normal: { x: 0, y: 1, z: 0 } }
-      : rule.value;
+    return {
+      height: (): number => rule.value,
+      sample: (): IAutoMovieWorldGroundSample => ({
+        height: rule.value,
+        normal: { x: 0, y: 1, z: 0 },
+      }),
+    };
   if (rule.kind === "plane") {
-    const height: number =
-      rule.originHeight + rule.slopeX * x + rule.slopeZ * z;
-    return paired
-      ? { height, normal: upwardNormal(-rule.slopeX, 1, -rule.slopeZ) }
-      : height;
+    function height(x: number, z: number): number {
+      return rule.originHeight + rule.slopeX * x + rule.slopeZ * z;
+    }
+    return {
+      height,
+      sample: (x: number, z: number): IAutoMovieWorldGroundSample => ({
+        height: height(x, z),
+        normal: upwardNormal(-rule.slopeX, 1, -rule.slopeZ),
+      }),
+    };
   }
   // Bilinear over the cell that contains the point's represented coordinates.
-  const column: ISurfaceHeightAtColumn = latticeCell(
-    x,
+  const columnAt: (point: number) => ILatticeCellResult = prepareLatticeCell(
     rule.originX,
     rule.spacingX,
     rule.columns,
   );
-  const row: ISurfaceHeightAtRow = latticeCell(
-    z,
+  const rowAt: (point: number) => ILatticeCellResult = prepareLatticeCell(
     rule.originZ,
     rule.spacingZ,
     rule.rows,
   );
-  const leftNear: number = heightfieldSample(rule, column.index, row.index);
-  const rightNear: number = heightfieldSample(
-    rule,
-    column.index + 1,
-    row.index,
+  const widthX: (point: number, index: number) => number = prepareLatticeWidth(
+    rule.originX,
+    rule.spacingX,
+    rule.columns,
   );
-  const leftFar: number = heightfieldSample(rule, column.index, row.index + 1);
-  const rightFar: number = heightfieldSample(
-    rule,
-    column.index + 1,
-    row.index + 1,
+  const widthZ: (point: number, index: number) => number = prepareLatticeWidth(
+    rule.originZ,
+    rule.spacingZ,
+    rule.rows,
   );
-  const near: number = mix(leftNear, rightNear, column.fraction);
-  const far: number = mix(leftFar, rightFar, column.fraction);
-  const height: number = mix(near, far, row.fraction);
-  if (!paired) return height;
+  const stored: (column: number, row: number) => number =
+    prepareHeightfieldSample(rule);
+  function cornersOf(
+    column: ILatticeCellResult,
+    row: ILatticeCellResult,
+  ): readonly [number, number, number, number] {
+    return [
+      stored(column.index, row.index),
+      stored(column.index + 1, row.index),
+      stored(column.index, row.index + 1),
+      stored(column.index + 1, row.index + 1),
+    ];
+  }
   return {
-    height,
-    normal: heightfieldNormal(
-      [leftNear, rightNear, leftFar, rightFar],
-      column.fraction,
-      row.fraction,
-      latticeWidth(x, rule.originX, rule.spacingX, rule.columns, column.index),
-      latticeWidth(z, rule.originZ, rule.spacingZ, rule.rows, row.index),
-    ),
+    height: (x: number, z: number): number => {
+      const column: ILatticeCellResult = columnAt(x);
+      const row: ILatticeCellResult = rowAt(z);
+      return bilinearHeight(cornersOf(column, row), column, row);
+    },
+    sample: (x: number, z: number): IAutoMovieWorldGroundSample => {
+      const column: ILatticeCellResult = columnAt(x);
+      const row: ILatticeCellResult = rowAt(z);
+      const corners: readonly [number, number, number, number] = cornersOf(
+        column,
+        row,
+      );
+      return {
+        height: bilinearHeight(corners, column, row),
+        normal: heightfieldNormal(
+          corners,
+          column.fraction,
+          row.fraction,
+          widthX(x, column.index),
+          widthZ(z, row.index),
+        ),
+      };
+    },
   };
 }
 
-/* Use the selected cell's represented width. Extrapolated height is clamped. */
-function latticeWidth(
-  point: number,
+/* The height inside a cell of its four corner heights. */
+function bilinearHeight(
+  [leftNear, rightNear, leftFar, rightFar]: readonly [
+    number,
+    number,
+    number,
+    number,
+  ],
+  column: ILatticeCellResult,
+  row: ILatticeCellResult,
+): number {
+  const near: number = mix(leftNear, rightNear, column.fraction);
+  const far: number = mix(leftFar, rightFar, column.fraction);
+  return mix(near, far, row.fraction);
+}
+
+/*
+ * Prepare a lattice for the represented width of its cells. Extrapolated height
+ * is clamped.
+ */
+function prepareLatticeWidth(
   origin: number,
   spacing: number,
   count: number,
-  index: number,
-): number {
-  const from: number = origin + index * spacing;
-  const to: number = origin + (index + 1) * spacing;
-  return count <= 1 || from >= to || point < from || point > to ? 0 : to - from;
+): (point: number, index: number) => number {
+  return (point: number, index: number): number => {
+    const from: number = origin + index * spacing;
+    const to: number = origin + (index + 1) * spacing;
+    return count <= 1 || from >= to || point < from || point > to
+      ? 0
+      : to - from;
+  };
 }
 
 /* Each bilinear partial is a linear blend of the two parallel edge slopes. */
@@ -153,121 +215,109 @@ function upwardNormal(
 const MIN_RAMP_AXIS: number = 1e-9;
 
 /*
- * The two-anchor spelling of a level or single-plane patch.
+ * Prepare the two-anchor spelling of a level or single-plane patch.
  */
-function anchoredHeightAt(
+function prepareAnchoredHeight(
   surface: IAutoMovieHeightSurface,
-  x: number,
-  z: number,
-): number {
+): (x: number, z: number) => number {
   const anchor: IAutoMovieVector3 | undefined = surface.anchor;
-  if (anchor === undefined) return 0;
+  if (anchor === undefined) return (): number => 0;
   const rampTo: IAutoMovieVector3 | null = surface.rampTo ?? null;
-  if (rampTo === null) return anchor.y;
+  if (rampTo === null) return (): number => anchor.y;
   const ax: number = rampTo.x - anchor.x;
   const az: number = rampTo.z - anchor.z;
   const span: number = ax * ax + az * az;
-  if (span < MIN_RAMP_AXIS) return anchor.y;
-  const t: number = ((x - anchor.x) * ax + (z - anchor.z) * az) / span;
-  return anchor.y + t * (rampTo.y - anchor.y);
+  if (span < MIN_RAMP_AXIS) return (): number => anchor.y;
+  const rise: number = rampTo.y - anchor.y;
+  return (x: number, z: number): number => {
+    const along: number = ((x - anchor.x) * ax + (z - anchor.z) * az) / span;
+    return anchor.y + along * rise;
+  };
 }
 
 /*
- * Which cell of a lattice a coordinate falls in, and how far across it.
+ * Prepare a lattice for which of its cells a coordinate falls in, and how far
+ * across it.
  *
  * Start from the nominal lattice coordinate. Compare the two candidate knots at
  * the world positions the builder actually sampled, so a rounded location still
  * returns its own height. Only search when the estimate misses its cell.
  */
-function latticeCell(
-  point: number,
+function prepareLatticeCell(
   origin: number,
   spacing: number,
   count: number,
-): ILatticeCellResult {
-  const coordinate: number = (point - origin) / spacing;
+): (point: number) => ILatticeCellResult {
   const last: number = Math.max(0, count - 2);
-  const clamped: number = Math.min(
-    Math.max(coordinate, 0),
-    Math.max(0, count - 1),
-  );
-  const estimate: number = Math.min(Math.floor(clamped), last);
-  let index: number = estimate;
-  let from: number = origin + index * spacing;
-  let to: number = origin + (index + 1) * spacing;
-  if (count <= 1 || from >= to) return { index, fraction: clamped - index };
+  const highest: number = Math.max(0, count - 1);
+  return (point: number): ILatticeCellResult => {
+    const coordinate: number = (point - origin) / spacing;
+    const clamped: number = Math.min(Math.max(coordinate, 0), highest);
+    const estimate: number = Math.min(Math.floor(clamped), last);
+    let index: number = estimate;
+    let from: number = origin + index * spacing;
+    let to: number = origin + (index + 1) * spacing;
+    if (count <= 1 || from >= to) return { index, fraction: clamped - index };
 
-  if (point < from || point > to) {
-    if (index === 0 && point < from) return { index, fraction: 0 };
-    if (index === last && point > to) return { index, fraction: 1 };
+    if (point < from || point > to) {
+      if (index === 0 && point < from) return { index, fraction: 0 };
+      if (index === last && point > to) return { index, fraction: 1 };
 
-    let low: number = point < from ? 0 : index + 1;
-    let high: number = point < from ? index : count - 1;
-    while (high - low > 1) {
-      const middle: number = low + Math.floor((high - low) / 2);
-      if (origin + middle * spacing <= point) low = middle;
-      else high = middle;
+      let low: number = point < from ? 0 : index + 1;
+      let high: number = point < from ? index : count - 1;
+      while (high - low > 1) {
+        const middle: number = low + Math.floor((high - low) / 2);
+        if (origin + middle * spacing <= point) low = middle;
+        else high = middle;
+      }
+      index = low;
+      from = origin + low * spacing;
+      to = origin + high * spacing;
     }
-    index = low;
-    from = origin + low * spacing;
-    to = origin + high * spacing;
-  }
-  if (point <= from) return { index, fraction: 0 };
-  if (point >= to) return { index, fraction: 1 };
+    if (point <= from) return { index, fraction: 0 };
+    if (point >= to) return { index, fraction: 1 };
 
-  const width: number = to - from;
-  return {
-    index,
-    fraction:
-      index === estimate &&
-      width === spacing &&
-      from - origin === index * spacing
-        ? clamped - index
-        : (point - from) / width,
+    const width: number = to - from;
+    return {
+      index,
+      fraction:
+        index === estimate &&
+        width === spacing &&
+        from - origin === index * spacing
+          ? clamped - index
+          : (point - from) / width,
+    };
   };
 }
 
 /*
- * One stored sample, with its indices clamped into the declared grid.
+ * Prepare the stored samples, read with indices clamped into the declared grid.
  *
  * A record whose `samples` is shorter than `columns * rows` is refused by
  * validation; reading it here answers zero rather than `NaN`, so a placement
  * built on a malformed field is wrong in a way a reader can see instead of
  * poisoning every arithmetic downstream of it.
  */
-function heightfieldSample(
+function prepareHeightfieldSample(
   rule: IAutoMovieHeightRule.IHeightfield,
-  column: number,
-  row: number,
-): number {
-  return (
+): (column: number, row: number) => number {
+  return (column: number, row: number): number =>
     rule.samples[
       Math.min(Math.max(row, 0), rule.rows - 1) * rule.columns +
         Math.min(Math.max(column, 0), rule.columns - 1)
-    ] ?? 0
-  );
+    ] ?? 0;
 }
 
 /*
  * Read an exact endpoint or interpolate two heights across a clamped fraction.
  */
-function mix(from: number, to: number, progress: number): number {
-  if (progress === 0) return from;
-  if (progress === 1) return to;
+function mix(from: number, to: number, fraction: number): number {
+  if (fraction === 0) return from;
+  if (fraction === 1) return to;
   const difference: number = to - from;
   return Math.abs(difference) < Infinity
-    ? from + difference * progress
-    : AutoMovieEngineEnvelope.lerp(from, to, progress);
-}
-
-interface ISurfaceHeightAtColumn {
-  index: number;
-  fraction: number;
-}
-
-interface ISurfaceHeightAtRow {
-  index: number;
-  fraction: number;
+    ? from + difference * fraction
+    : AutoMovieEngineEnvelope.lerp(from, to, fraction);
 }
 
 interface ILatticeCellResult {

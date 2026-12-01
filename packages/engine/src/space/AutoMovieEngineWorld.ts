@@ -14,13 +14,13 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
-import { readGroundHeight } from "./world/internal/readGroundHeight";
+import { prepareReadGroundHeight } from "./world/internal/readGroundHeight";
 import { AutoMovieEngineSupportTolerance } from "../architecture/AutoMovieEngineSupportTolerance";
 import { productionRuntimeModelId } from "../model/internal/productionRuntimeModelId";
 import { AutoMovieEngineTransform } from "../math/AutoMovieEngineTransform";
-import { surfaceContainsPoint } from "./world/internal/surfaceContainsPoint";
+import { prepareSurfaceContainsPoint } from "./world/internal/surfaceContainsPoint";
 import { clipAxisAlignedInterval } from "../math/internal/clipAxisAlignedInterval";
-import { readSurfaceGround } from "./internal/readSurfaceGround";
+import { prepareSurfaceGround } from "./internal/readSurfaceGround";
 import { AutoMovieEnginePlanarGeometry } from "../architecture/AutoMovieEnginePlanarGeometry";
 
 /*
@@ -338,11 +338,19 @@ export namespace AutoMovieEngineWorld {
             throw new Error(
               `World route "${route.id}" is blocked by "${block.id}".`,
             );
+    const walkable: ((point: IAutoMovieGroundQueryPoint) => boolean)[] =
+      input.surfaces
+        .filter((surface: IAutoMovieWorldSurface): boolean => surface.walkable)
+        .map(
+          (
+            surface: IAutoMovieWorldSurface,
+          ): ((point: IAutoMovieGroundQueryPoint) => boolean) =>
+            prepareSurfaceContainsPoint(surface.polygon),
+        );
     for (const landmark of input.landmarks) {
-      const onWalkable: boolean = input.surfaces.some(
-        (surface: IAutoMovieWorldSurface): boolean =>
-          surface.walkable &&
-          surfaceContainsPoint(surface.polygon, landmark.position),
+      const onWalkable: boolean = walkable.some(
+        (contains: (point: IAutoMovieGroundQueryPoint) => boolean): boolean =>
+          contains(landmark.position),
       );
       const byRoute: boolean = input.routes.some(
         (route: IAutoMovieWorldRoute): boolean =>
@@ -377,58 +385,79 @@ export namespace AutoMovieEngineWorld {
   }
 
   /**
-   * Return the first declared surface whose footprint contains the XZ point.
-   * Footprint edges count as inside. Return null when no surface contains it.
+   * Prepare the index of the first declared surface whose footprint contains an
+   * XZ point. Footprint edges count as inside. The reader returns -1 when no
+   * surface contains it.
    */
-  export function groundSurface(
+  export function prepareGroundSurfaceIndex(
     surfaces: readonly IAutoMovieWorldSurface[],
-    point: IAutoMovieGroundQueryPoint,
-  ): IAutoMovieWorldSurface | null {
-    return (
-      surfaces.find((surface: IAutoMovieWorldSurface): boolean =>
-        surfaceContainsPoint(surface.polygon, point),
-      ) ?? null
-    );
+  ): (point: IAutoMovieGroundQueryPoint) => number {
+    const contains: ((point: IAutoMovieGroundQueryPoint) => boolean)[] =
+      surfaces.map(
+        (
+          surface: IAutoMovieWorldSurface,
+        ): ((point: IAutoMovieGroundQueryPoint) => boolean) =>
+          prepareSurfaceContainsPoint(surface.polygon),
+      );
+    return (point: IAutoMovieGroundQueryPoint): number => {
+      let index: number = 0;
+      while (index < contains.length && !contains[index]!(point)) ++index;
+      return index < contains.length ? index : -1;
+    };
   }
 
   /**
-   * Read world Y at the XZ point from the first containing surface. Return null
-   * when no surface contains the point.
+   * Prepare the first declared surface whose footprint contains an XZ point.
+   * Footprint edges count as inside. The reader returns null when no surface
+   * contains it.
    */
-  export function groundHeight(
+  export function prepareGroundSurface(
     surfaces: readonly IAutoMovieWorldSurface[],
-    point: IAutoMovieGroundQueryPoint,
-  ): number | null {
-    return readGroundHeight(surfaces, point);
+  ): (point: IAutoMovieGroundQueryPoint) => IAutoMovieWorldSurface | null {
+    const selected: (point: IAutoMovieGroundQueryPoint) => number =
+      prepareGroundSurfaceIndex(surfaces);
+    return (point: IAutoMovieGroundQueryPoint): IAutoMovieWorldSurface | null =>
+      surfaces[selected(point)] ?? null;
   }
 
   /**
-   * Read world height and the upward normal from the first containing surface.
-   * Return null when no footprint contains the XZ position. On a heightfield
+   * Prepare world Y at an XZ point from the first containing surface, null when
+   * no surface contains the point.
+   */
+  export function prepareGroundHeight(
+    surfaces: readonly IAutoMovieWorldSurface[],
+  ): (point: IAutoMovieGroundQueryPoint) => number | null {
+    return prepareReadGroundHeight(surfaces);
+  }
+
+  /**
+   * Prepare world height and the upward normal from the first containing
+   * surface. Return null when no footprint contains the XZ position. On a heightfield
    * seam, the normal uses the same cell as the height lookup. An axis clamped
    * beyond the lattice contributes zero slope.
    *
    * @param surfaces Authored world surfaces in declaration order.
-   * @param point World plan position in metres.
-   * @returns The height and normal of the selected support.
+   * @returns A reader of the height and normal of the selected support at a
+   *   world plan position in metres.
    */
-  export function groundSample(
+  export function prepareGroundSample(
     surfaces: readonly IAutoMovieWorldSurface[],
-    point: IAutoMovieGroundQueryPoint,
-  ): IAutoMovieWorldGroundSample | null {
-    return readGroundHeight.sample(surfaces, point);
+  ): (point: IAutoMovieGroundQueryPoint) => IAutoMovieWorldGroundSample | null {
+    return prepareReadGroundHeight.prepareSample(surfaces);
   }
 
   /**
-   * Evaluate one surface's height rule independently of its footprint.
+   * Prepare one surface's height rule independently of its footprint.
    * Heightfield reads interpolate between samples and clamp beyond the
    * lattice.
    */
-  export function surfaceHeight(
+  export function prepareSurfaceHeight(
     surface: IAutoMovieWorldSurface,
-    point: IAutoMovieGroundQueryPoint,
-  ): number {
-    return readSurfaceGround(surface, point.x, point.z);
+  ): (point: IAutoMovieGroundQueryPoint) => number {
+    const height: (x: number, z: number) => number =
+      prepareSurfaceGround(surface);
+    return (point: IAutoMovieGroundQueryPoint): number =>
+      height(point.x, point.z);
   }
 }
 
@@ -484,12 +513,15 @@ function surfaceSupportsBlock(
     { x: block.bounds.max.x, z: block.bounds.max.z },
     { x: block.bounds.min.x, z: block.bounds.max.z },
   ];
+  const contains: (point: IAutoMovieGroundQueryPoint) => boolean =
+    prepareSurfaceContainsPoint(surface.polygon);
+  const height: (point: IAutoMovieGroundQueryPoint) => number =
+    AutoMovieEngineWorld.prepareSurfaceHeight(surface);
   if (
     footprint.some(
       (point: IAutoMovieGroundQueryPoint): boolean =>
-        surfaceContainsPoint(surface.polygon, point) === false ||
-        Math.abs(AutoMovieEngineWorld.surfaceHeight(surface, point) - block.bounds.min.y) >
-          SUPPORT_TOLERANCE,
+        contains(point) === false ||
+        Math.abs(height(point) - block.bounds.min.y) > SUPPORT_TOLERANCE,
     )
   )
     return false;

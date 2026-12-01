@@ -5,13 +5,16 @@ import type { IAutoMovieMotionHumanForce } from "@automovie/interface";
  * offset `a (cosh ωt - 1)` with `a = F / M ω²`, the speed and the
  * extrapolated offset; negative seconds read the rest state.
  */
-export function humanForceExchangeDrawn(
-  props: IAutoMovieMotionHumanForce.IDrawnProps,
-): IAutoMovieMotionHumanForce.IDrawnResult {
+export function prepareHumanForceExchangeDrawn(
+  props: Omit<IAutoMovieMotionHumanForce.IDrawnProps, "seconds">,
+): (t: number) => IAutoMovieMotionHumanForce.IDrawnResult {
   const w: number = props.frequency;
   const a: number = props.force / (props.mass * w * w);
-  const phase: number = w * Math.max(0, props.seconds);
-  const offset: number = a * (Math.cosh(phase) - 1);
-  const speed: number = a * w * Math.sinh(phase);
-  return { offset, speed, extrapolated: offset + speed / w };
+  const fastest: number = a * w;
+  return (t: number): IAutoMovieMotionHumanForce.IDrawnResult => {
+    const angle: number = w * Math.max(0, t);
+    const offset: number = a * (Math.cosh(angle) - 1);
+    const speed: number = fastest * Math.sinh(angle);
+    return { offset, speed, extrapolated: offset + speed / w };
+  };
 }

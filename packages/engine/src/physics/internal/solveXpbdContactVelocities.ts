@@ -11,15 +11,17 @@ import { AutoMovieEngineXpbdWorld } from "../AutoMovieEngineXpbdWorld";
  * patch, along it and about its normal, at most what the cone and the
  * torsional limit leave after the positional friction, and each pressed
  * point's normal velocity set to the restitution of its approach.
- * Parameter contacts: The step's contacts.
  * Parameter h: The substep, seconds.
  * Parameter gravity: The world gravity's magnitude, metres per second squared.
+ * Returns: One pass over the step's contacts.
  */
-export function solveXpbdContactVelocities(
-  contacts: readonly AutoMovieEngineXpbdWorld.IContact[],
+export function prepareSolveXpbdContactVelocities(
   h: number,
   gravity: number,
-): void {
+): (contacts: readonly AutoMovieEngineXpbdWorld.IContact[]) => void {
+  // The approach gravity alone gives in two substeps.
+  const resting: number = 2 * gravity * h;
+  return (contacts) => {
   for (const patch of AutoMovieEngineXpbdWorld.manifolds(contacts)) {
     const pressedPoints: AutoMovieEngineXpbdWorld.IContact[] = patch.filter(
       (contact: AutoMovieEngineXpbdWorld.IContact): boolean =>
@@ -143,7 +145,7 @@ export function solveXpbdContactVelocities(
         contact.localB,
       );
       const bounce: number =
-        contact.approach > 2 * gravity * h
+        contact.approach > resting
           ? contact.restitution * contact.approach
           : 0;
       const after: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
@@ -176,4 +178,5 @@ export function solveXpbdContactVelocities(
       );
     }
   }
+  };
 }

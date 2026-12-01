@@ -178,8 +178,8 @@ export namespace AutoMovieMotionHumanBearing {
         [context, props],
       );
     const duration: number = props.phases.duration;
-    const from: number = props.phases.at(props.from);
-    const to: number =
+    const start: number = props.phases.at(props.from);
+    const end: number =
       props.to === undefined ? duration : props.phases.at(props.to);
     const part: IAutoMovieMotionHumanContactWindow["part"] = windowPart(
       context,
@@ -289,8 +289,8 @@ export namespace AutoMovieMotionHumanBearing {
           {
             part,
             kind: windowKind(props.effector),
-            from: from / duration,
-            to: to / duration,
+            from: start / duration,
+            to: end / duration,
             support: supportOf(context, props.target),
           },
         ],
@@ -306,8 +306,8 @@ export namespace AutoMovieMotionHumanBearing {
                     entity: context.subject,
                     effector: part === "seat" ? "pelvis" : part,
                   },
-                  from,
-                  to: props.to === undefined ? Infinity : to,
+                  from: start,
+                  to: props.to === undefined ? Infinity : end,
                 },
               ],
       }),

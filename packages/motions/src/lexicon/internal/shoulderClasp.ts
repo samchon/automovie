@@ -33,7 +33,7 @@ export const shoulderClasp: IAutoMovieMotionHumanMutual<
     params: {
       target: {
         kind: "person",
-        subject: cast[role === "one" ? "other" : "one"],
+        subject: role === "one" ? cast.other : cast.one,
         region: "shoulderLeft",
       },
       hand: "right",

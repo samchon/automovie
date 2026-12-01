@@ -17,22 +17,18 @@ import type { IHumanForceExchangeSwingProps } from "./IHumanForceExchangeSwingPr
  * square; null when the rate falls to zero before the release after the
  * pull's drive has ended.
  */
-export function humanForceExchangeSwing(props: IHumanForceExchangeSwingProps): IHumanForceExchangeSwing | null {
+export function prepareHumanForceExchangeSwing(props: IHumanForceExchangeSwingProps): IHumanForceExchangeSwing | null {
   const { mass, radius } = props;
   const gravity: number = props.gravity ?? AutoMovieEngineGravity.STANDARD;
   const moment: number = props.inertia + mass * radius * radius;
   const k: number = (mass * gravity * radius) / moment;
   const span: number = 1 / Math.sqrt(k);
   const until: number = props.until ?? 0;
-  const drive: number = (props.torque ?? 0) / moment;
-  function rate(
-    t: number,
-    x: readonly number[],
-  ): IAutoMovieIntegrateMotionTrajectory.IRate {
-    return {
-      dx: [x[1]!, k * Math.sin(x[0]!) + (t < until ? drive : 0)],
-    };
-  }
+  const rate: ReturnType<typeof prepareRate> = prepareRate(
+    k,
+    until,
+    (props.torque ?? 0) / moment,
+  );
   const spans: IAutoMovieIntegrateMotionTrajectory.ITrajectory[] = [];
   let start: readonly number[] = [props.angle, props.rate];
   let t0: number = 0;
@@ -55,26 +51,53 @@ export function humanForceExchangeSwing(props: IHumanForceExchangeSwingProps): I
     start = end;
     t0 += span;
   }
-  function at(seconds: number): readonly number[] {
-    const index: number = Math.min(
-      spans.length - 1,
-      Math.max(0, Math.floor(seconds / span)),
-    );
-    return spans[index]!.at(seconds).x;
-  }
+  const at: (t: number) => readonly number[] = prepareAt(spans, span);
   const last: IAutoMovieIntegrateMotionTrajectory.ITrajectory =
     spans[spans.length - 1]!;
   const release: number = AutoMovieEngineMath.bracketedBisection(
-    (seconds: number): boolean => at(seconds)[0]! < Math.PI / 2,
+    (t: number): boolean => at(t)[0]! < Math.PI / 2,
     last.t0,
     last.t1,
     AutoMovieEngineMotionTrajectory.integrateMotionTrajectoryStep() ** 2,
   );
   return {
     release,
-    sample: (seconds: number): IHumanForceExchangeSwingState => {
-      const read: readonly number[] = at(Math.min(release, seconds));
+    sample: (t: number): IHumanForceExchangeSwingState => {
+      const read: readonly number[] = at(Math.min(release, t));
       return { angle: read[0]!, rate: read[1]! };
     },
   };
+}
+
+/*
+ * The rate of the swing's angle and its rate: the pendulum's, and the pull's
+ * drive until it ends.
+ */
+function prepareRate(
+  k: number,
+  until: number,
+  drive: number,
+): (
+  t: number,
+  x: readonly number[],
+) => IAutoMovieIntegrateMotionTrajectory.IRate {
+  return (
+    t: number,
+    x: readonly number[],
+  ): IAutoMovieIntegrateMotionTrajectory.IRate => ({
+    dx: [x[1]!, k * Math.sin(x[0]!) + (t < until ? drive : 0)],
+  });
+}
+
+/*
+ * The state of spans of one length at a second, each span holding the seconds
+ * from its start up to the next one's.
+ */
+function prepareAt(
+  spans: readonly IAutoMovieIntegrateMotionTrajectory.ITrajectory[],
+  span: number,
+): (t: number) => readonly number[] {
+  const last: number = spans.length - 1;
+  return (t: number): readonly number[] =>
+    spans[Math.min(last, Math.max(0, Math.floor(t / span)))]!.at(t).x;
 }

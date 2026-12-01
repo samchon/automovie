@@ -231,6 +231,11 @@ export namespace operateDrive {
       const leader: string = leading(id);
       if (leader !== degree && !moving.includes(leader)) unrelated[id] = travel;
     }
+    // The ids of a state that follow a degree this stroke moves: the declared
+    // contacts and the moving degrees themselves, judged once.
+    const followers: string[] = [];
+    for (const id of [...sites.map((a: IAutoMovieAffordance): string => a.id), ...moving])
+      if (moving.includes(leading(id))) followers.push(id);
     function site(
       id: string,
       state: Readonly<Record<string, number>>,
@@ -271,13 +276,16 @@ export namespace operateDrive {
       const state: Record<string, number> = {
         [articulation]: base + amount * ratio,
       };
-      if (moving.length !== 0)
-        for (const [id, travel] of Object.entries(
+      if (followers.length !== 0) {
+        const source: Readonly<Record<string, number>> =
           t === undefined || t === context.start
             ? before
-            : (held.state?.(t) ?? before),
-        ))
-          if (moving.includes(leading(id))) state[id] = travel;
+            : (held.state?.(t) ?? before);
+        for (const id of followers) {
+          const travel: number | undefined = source[id];
+          if (travel !== undefined) state[id] = travel;
+        }
+      }
       return contactFrame(shown, site(contactId, state));
     }
     return {

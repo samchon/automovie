@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineKeyframeSearch,
   AutoMovieEngineMotionCycle,
   AutoMovieEngineMotionSampling,
 } from "@automovie/engine";
@@ -86,6 +87,19 @@ export namespace leggedStrides {
     const cueStarts: number[] = props.cues.map(
       (cue: IAutoMovieMotionLegged.ICue<Gait>): number => cue.from,
     );
+    // The cues that have started by a time, a cue that ends where another
+    // starts passed over by the strict bound, as Godot's Animation::_find does
+    // (scene/resources/animation.cpp).
+    const cuesBy: (t: number) => number = (t: number): number =>
+      AutoMovieEngineKeyframeSearch.firstAfter(
+        cueStarts.length,
+        (index: number): number => cueStarts[index]!,
+        t,
+      );
+    const called: (speed: number, from: Gait) => Gait =
+      leggedTable.prepareCalled(reading);
+    const admit: ReturnType<typeof prepareAdmit<Gait, Effector>> =
+      prepareAdmit(reading);
     function clock(gait: Gait): IAutoMovieMotionCycle.IPlanned {
       return AutoMovieEngineMotionCycle.fromDistance({
           name: gait,
@@ -113,7 +127,7 @@ export namespace leggedStrides {
     let t: number = profile.start;
     for (let n: number = 0; n < LIMIT; ++n) {
       const state: IAutoMovieMotionTrajectory.IState = trajectory.at(t);
-      let nextCue: number = firstAfter(cueStarts, t);
+      let nextCue: number = cuesBy(t);
       const window: IAutoMovieMotionLegged.ICue<Gait> | undefined =
         props.cues[nextCue - 1];
       const cue: number =
@@ -140,7 +154,7 @@ export namespace leggedStrides {
         backward ??
         (cue >= 0
           ? props.cues[cue]!.gait
-          : leggedTable.called(reading, state.speed, automatic));
+          : called(state.speed, automatic));
       if (order.includes(gait)) automatic = gait;
       const lead: IAutoMovieMotionLegged.Lead = leggedTable.leaded(
         reading,
@@ -149,7 +163,6 @@ export namespace leggedStrides {
         ? (props.cues[cue]?.lead ?? props.lead(state.distance))
         : "left";
       const refused: IAutoMovieMotionLeggedFailure | null = admit(
-        reading,
         gait,
         state,
         cue,
@@ -157,12 +170,15 @@ export namespace leggedStrides {
       if (refused !== null) return refused;
 
       const previous: IStride<Gait> | undefined = strides[n - 1];
-      let target: leggedTable.ISlot[] = leggedTable.row(
-        reading,
-        gait,
-        lead,
-        state.speed,
-      );
+      // The stride's gait clock, the previous stride's when the gait is the
+      // same.
+      const cycle: IAutoMovieMotionCycle.IPlanned =
+        previous !== undefined && previous.gait === gait
+          ? previous.cycle
+          : clock(gait);
+      const row: ReturnType<typeof leggedTable.prepareRow> =
+        leggedTable.prepareRow(reading, gait, lead);
+      let target: leggedTable.ISlot[] = row(state.speed);
       let speed: number = state.speed;
       // A departure starts its gait fresh from the square stand.
       if (departing) blend = undefined;
@@ -174,7 +190,7 @@ export namespace leggedStrides {
         // Seconds per turn of each gait's clock at the boundary: a swing
         // across the change is timed in seconds, not in either clock's turns.
         const before: number = previous.cycle.period(t);
-        const after: number = clock(gait).period(t);
+        const after: number = cycle.period(t);
         const periods: IPeriods =
           Number.isFinite(before) && Number.isFinite(after)
             ? { from: before, to: after }
@@ -192,9 +208,9 @@ export namespace leggedStrides {
           // The trajectory ends inside the lengthened stride: the change never comes.
           if (previous.end === Infinity) return strides;
           t = previous.end;
-          nextCue = firstAfter(cueStarts, t);
+          nextCue = cuesBy(t);
           speed = trajectory.at(t).speed;
-          target = leggedTable.row(reading, gait, lead, speed);
+          target = row(speed);
         }
         blend = {
           start: n,
@@ -250,9 +266,9 @@ export namespace leggedStrides {
         };
       }
 
-      const cycle: IAutoMovieMotionCycle.IPlanned = clock(gait);
       const base: number =
-        cycle.turns(t) - (departing ? departure(reading, gait, slots) : 0);
+        cycle.turns(t) -
+        (departing ? prepareDeparture(reading, gait)(slots) : 0);
       const departs: boolean = departing;
       let end: number = cycle.when(base + 1);
       let span: number = 1;
@@ -277,7 +293,13 @@ export namespace leggedStrides {
       }
       // A stride the trajectory halts in ends where the trajectory departs again.
       const nextDeparture: number | undefined =
-        departures[firstAfter(departures, t)];
+        departures[
+          AutoMovieEngineKeyframeSearch.firstAfter(
+            departures.length,
+            (index: number): number => departures[index]!,
+            t,
+          )
+        ];
       const pause: number | undefined =
         nextDeparture !== undefined && nextDeparture <= end
           ? nextDeparture
@@ -316,22 +338,6 @@ export namespace leggedStrides {
   }
 
   /*
-   * Search ordered times as Godot's Animation::_find does
-   * (scene/resources/animation.cpp). Use a strict upper bound so touching
-   * cue windows and departures match their authored seconds exactly.
-   */
-  function firstAfter(times: readonly number[], second: number): number {
-    let low: number = 0;
-    let high: number = times.length;
-    while (low < high) {
-      const middle: number = low + Math.floor((high - low) / 2);
-      if (times[middle]! <= second) low = middle + 1;
-      else high = middle;
-    }
-    return low;
-  }
-
-  /*
    * How far into its first stride a departure from a stand begins, in turns:
    * so far that the first foot to move lifts at the start. In a symmetrical
    * gait that foot is a fore, the reference fore when it is one, as dressage
@@ -342,26 +348,31 @@ export namespace leggedStrides {
    * from a hindlimb (Bertram and Gutmann, "Motions of the running horse and
    * cheetah revisited", J R Soc Interface 6:549-559, 2009).
    */
-  function departure<Gait extends string, Effector extends string>(
+  function prepareDeparture<Gait extends string, Effector extends string>(
     reading: leggedTable.IReading<Gait, Effector>,
     gait: Gait,
-    slots: readonly leggedTable.ISlot[],
-  ): number {
+  ): (slots: readonly leggedTable.ISlot[]) => number {
     const limbs: readonly { pair: "fore" | "hind" }[] = reading.table.limbs;
-    let first: number = -1;
-    if (leggedTable.leaded(reading, gait)) {
-      limbs.forEach((limb: { pair: "fore" | "hind" }, e: number): void => {
-        if (
-          limb.pair === "hind" &&
-          (first < 0 || slots[e]!.touchdown < slots[first]!.touchdown)
-        )
-          first = e;
-      });
-    } else
-      first = limbs.findIndex(
-        (limb: { pair: "fore" | "hind" }): boolean => limb.pair === "fore",
-      );
-    return slots[first]!.touchdown + slots[first]!.duty - 1;
+    // The hinds of a leaded gait, whose earliest touchdown moves first, or
+    // the reference fore of a symmetrical one.
+    const hinds: number[] = [];
+    limbs.forEach((limb: { pair: "fore" | "hind" }, e: number): void => {
+      if (limb.pair === "hind") hinds.push(e);
+    });
+    const leaded: boolean = leggedTable.leaded(reading, gait);
+    const fore: number = limbs.findIndex(
+      (limb: { pair: "fore" | "hind" }): boolean => limb.pair === "fore",
+    );
+    return (slots: readonly leggedTable.ISlot[]): number => {
+      let first: number = fore;
+      if (leaded) {
+        first = -1;
+        for (const e of hinds)
+          if (first < 0 || slots[e]!.touchdown < slots[first]!.touchdown)
+            first = e;
+      }
+      return slots[first]!.touchdown + slots[first]!.duty - 1;
+    };
   }
 
   /* A change in progress: the feet's old places and their new touchdowns. */
@@ -390,33 +401,40 @@ export namespace leggedStrides {
    * to a stop, or in the slowest ordered gait or the backward gait, whose
    * stride keeps its length at a slow walk or a slow rein-back.
    */
-  function admit<Gait extends string, Effector extends string>(
+  function prepareAdmit<Gait extends string, Effector extends string>(
     reading: leggedTable.IReading<Gait, Effector>,
+  ): (
     gait: Gait,
     state: IAutoMovieMotionTrajectory.IState,
     cue: number,
-  ): IAutoMovieMotionLeggedFailure | null {
-    const range: IAutoMovieMotionLegged.IRange = leggedTable.range(
-      reading,
-      gait,
-    );
-    const above: boolean = state.speed > range.maximum! * (1 + 1e-9);
-    const below: boolean =
-      state.speed < range.minimum! &&
-      state.acceleration === 0 &&
-      gait !== reading.table.order[0] &&
-      gait !== reading.table.backward;
-    if (!above && !below) return null;
-    return {
-      success: false,
-      axis: cue >= 0 ? `cues[${cue}].gait` : "trajectory.speed",
-      value: cue >= 0 ? gait : state.speed,
-      feasible: range,
-      reason: `the ${gait} covers ${range.minimum} to ${range.maximum} m/s at this body, and the trajectory moves at ${state.speed} m/s`,
-      fix:
-        cue >= 0
-          ? "command a gait whose range holds the trajectory's speed there, or change the trajectory's speed"
-          : "slow the trajectory to the table's fastest gait",
+  ) => IAutoMovieMotionLeggedFailure | null {
+    return (
+      gait: Gait,
+      state: IAutoMovieMotionTrajectory.IState,
+      cue: number,
+    ): IAutoMovieMotionLeggedFailure | null => {
+      const range: IAutoMovieMotionLegged.IRange = leggedTable.range(
+        reading,
+        gait,
+      );
+      const above: boolean = state.speed > range.maximum! * (1 + 1e-9);
+      const below: boolean =
+        state.speed < range.minimum! &&
+        state.acceleration === 0 &&
+        gait !== reading.table.order[0] &&
+        gait !== reading.table.backward;
+      if (!above && !below) return null;
+      return {
+        success: false,
+        axis: cue >= 0 ? `cues[${cue}].gait` : "trajectory.speed",
+        value: cue >= 0 ? gait : state.speed,
+        feasible: range,
+        reason: `the ${gait} covers ${range.minimum} to ${range.maximum} m/s at this body, and the trajectory moves at ${state.speed} m/s`,
+        fix:
+          cue >= 0
+            ? "command a gait whose range holds the trajectory's speed there, or change the trajectory's speed"
+            : "slow the trajectory to the table's fastest gait",
+      };
     };
   }
 

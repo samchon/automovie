@@ -14,32 +14,50 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { applyHumanLimbFit } from "./applyHumanLimbFit";
+import { prepareApplyHumanLimbFit } from "./applyHumanLimbFit";
 import { poseBones } from "./poseBones";
-import { readHumanLegSwivel } from "./readHumanLegSwivel";
+import { prepareReadHumanLegSwivel } from "./readHumanLegSwivel";
 
 /*
  * The posture's own leg fit (`applyHumanLimbFit`, the fit a resolve runs) on
  * a pelvis, read as a branch and a swivel.
  * Parameter body: The body.
  * Parameter side: The leg.
- * Parameter pelvis: The pelvis's world rotation.
- * Parameter hip: The hip joint, world metres.
- * Parameter target: The ankle's target, world metres.
- * Parameter bend: The point the knee bends toward, world metres.
- * Parameter rotation: The foot's world rotation.
- * Returns: The fit's branch and swivel.
+ * Returns: The reader, at the pelvis's world rotation, the hip joint, the
+ * ankle's target and the point the knee bends toward, world metres, and the
+ * foot's world rotation, of the fit's branch and swivel.
  */
-export function fitHumanLegSwivel(
+export function prepareFitHumanLegSwivel(
   body: IAutoMovieMotionHumanBody,
   side: AutoMovieHumanSide,
+): (
   pelvis: IAutoMovieQuaternion,
   hip: IAutoMovieVector3,
   target: IAutoMovieVector3,
   bend: IAutoMovieVector3,
   rotation: IAutoMovieQuaternion,
-): IAutoMovieMotionHumanLegChain.ISwivel {
-  const restHip: IAutoMovieVector3 = body.rest[AutoMovieEngineBoneIndex[`${side}UpperLeg`]]!;
+) => IAutoMovieMotionHumanLegChain.ISwivel {
+  const requested: readonly AutoMovieHumanoidBone[] =
+    side === "left"
+      ? ["hips", "leftUpperLeg", "leftLowerLeg", "leftFoot"]
+      : ["hips", "rightUpperLeg", "rightLowerLeg", "rightFoot"];
+  const restHip: IAutoMovieVector3 =
+    body.rest[
+      side === "left"
+        ? AutoMovieEngineBoneIndex.leftUpperLeg
+        : AutoMovieEngineBoneIndex.rightUpperLeg
+    ]!;
+  const apply: ReturnType<typeof prepareApplyHumanLimbFit> =
+    prepareApplyHumanLimbFit(body, side === "left" ? "leftLeg" : "rightLeg");
+  const read: ReturnType<typeof prepareReadHumanLegSwivel> =
+    prepareReadHumanLegSwivel(body, side);
+  return (
+    pelvis: IAutoMovieQuaternion,
+    hip: IAutoMovieVector3,
+    target: IAutoMovieVector3,
+    bend: IAutoMovieVector3,
+    rotation: IAutoMovieQuaternion,
+  ): IAutoMovieMotionHumanLegChain.ISwivel => {
   const hips: IAutoMoviePose = {
     skeleton: body.skeleton.id,
     root: {
@@ -52,25 +70,11 @@ export function fitHumanLegSwivel(
     },
     joints: [],
   };
-  const requested: readonly AutoMovieHumanoidBone[] =
-    [
-      "hips",
-      `${side}UpperLeg`,
-      `${side}LowerLeg`,
-      `${side}Foot`,
-    ];
-  const fitted: IAutoMovieSeededChainFit = applyHumanLimbFit(
-    body,
+  const fitted: IAutoMovieSeededChainFit = apply(
     hips,
-    side === "left" ? "leftLeg" : "rightLeg",
     { point: target, bend, rotation },
     [],
-    undefined,
-    undefined,
   );
-  return readHumanLegSwivel(
-    body,
-    side,
-    poseBones(body, fitted.pose, requested),
-  );
+  return read(poseBones(body, fitted.pose, requested));
+  };
 }

@@ -147,13 +147,13 @@ function digitTravel(from: DigitAngles, to: DigitAngles): number {
  */
 export namespace AutoMovieMotionHumanHand {
   /**
-   * Blend two sets of joint angles linearly, axis by axis.
+   * Prepare blending two sets of joint angles linearly, axis by axis.
    *
    * Use it to key a hand between two shapes or two digit postures, such as a
    * hand half open from a fist to a flat palm; a bone one set leaves out reads
-   * as 0° there. The blend is `from + (to - from) * share` on every axis of
+   * as 0° there. The blend is `from + (to - from) * ratio` on every axis of
    * every bone either set names, with no clamp and no time profile: read it at
-   * a key's share and let the key curve carry it between keys. For a joint
+   * a key's ratio and let the key curve carry it between keys. For a joint
    * with several rotation axes moving far, blend its rotation instead. No
    * refusal; skill and seed change nothing here.
    *
@@ -161,30 +161,37 @@ export namespace AutoMovieMotionHumanHand {
    *
    * @param from The first set, clinical degrees by bone.
    * @param to The second set, clinical degrees by bone.
-   * @param share The share of the way, 0 at `from` and 1 at `to`.
-   * @returns The blend, a fresh record.
+   * @returns The reader, of the ratio of the way, 0 at `from` and 1 at `to`:
+   *   the blend, a fresh record.
    */
-  export function blend(
+  export function prepareBlend(
     from: Readonly<IAutoMovieMotionHumanPosture["joints"]>,
     to: Readonly<IAutoMovieMotionHumanPosture["joints"]>,
-    share: number,
-  ): IAutoMovieMotionHumanPosture["joints"] {
-    const out: IAutoMovieMotionHumanPosture["joints"] = {};
-    for (const bone of [
+  ): (ratio: number) => IAutoMovieMotionHumanPosture["joints"] {
+    const bones: readonly {
+      bone: AutoMovieHumanoidBone;
+      from: DigitAngles;
+      to: DigitAngles;
+    }[] = [
       ...(Object.keys(from) as AutoMovieHumanoidBone[]),
       ...(Object.keys(to) as AutoMovieHumanoidBone[]).filter(
         (named: AutoMovieHumanoidBone): boolean => from[named] === undefined,
       ),
-    ]) {
-      const a: readonly [number, number, number] = from[bone] ?? [0, 0, 0];
-      const b: readonly [number, number, number] = to[bone] ?? [0, 0, 0];
-      out[bone] = [
-        a[0] + (b[0] - a[0]) * share,
-        a[1] + (b[1] - a[1]) * share,
-        a[2] + (b[2] - a[2]) * share,
-      ];
-    }
-    return out;
+    ].map((bone: AutoMovieHumanoidBone) => ({
+      bone,
+      from: from[bone] ?? [0, 0, 0],
+      to: to[bone] ?? [0, 0, 0],
+    }));
+    return (ratio: number): IAutoMovieMotionHumanPosture["joints"] => {
+      const out: IAutoMovieMotionHumanPosture["joints"] = {};
+      for (const { bone, from: a, to: b } of bones)
+        out[bone] = [
+          a[0] + (b[0] - a[0]) * ratio,
+          a[1] + (b[1] - a[1]) * ratio,
+          a[2] + (b[2] - a[2]) * ratio,
+        ];
+      return out;
+    };
   }
 
   /**
@@ -451,17 +458,17 @@ export namespace AutoMovieMotionHumanHand {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanHand.IShaping<Instant>,
   ): IAutoMovieMotionHumanPreparedPart {
-    const opens: number = props.phases.at(props.from);
-    const closes: number =
+    const start: number = props.phases.at(props.from);
+    const end: number =
       props.to === undefined
         ? props.phases.duration
         : props.phases.at(props.to);
     const influence: IAutoMovieMotionInfluence =
       props.to === undefined
         ? {
-            from: opens,
-            to: closes,
-            rise: RAMP * (closes - opens),
+            from: start,
+            to: end,
+            rise: RAMP * (end - start),
             fall: 0,
             peak: 1,
           }
@@ -498,7 +505,7 @@ export namespace AutoMovieMotionHumanHand {
             angles: [
               {
                 type: "stop",
-                time: opens,
+                time: start,
                 value: {
                   x: kept.flexion ?? 0,
                   y: kept.abduction ?? 0,
@@ -587,15 +594,20 @@ export namespace AutoMovieMotionHumanHand {
     props: IAutoMovieMotionHumanHand.IClose<Instant>,
     approach?: IAutoMovieMotionHumanHand.IAperture,
   ): IAutoMovieMotionHumanPreparedPart {
-    const uses: IAutoMovieMotionHumanDefault.IUse[] = [];
-    const closure: number = defaulted(context, "grip.closure", uses);
-    const opening: number = defaulted(context, "grip.open", uses);
+    const closure: IAutoMovieMotionHumanDefault.INumbered = defaulted(
+      context,
+      "grip.closure",
+    );
+    const opening: IAutoMovieMotionHumanDefault.INumbered = defaulted(
+      context,
+      "grip.open",
+    );
     const closed: number = props.phases.at(props.at);
     const opened: number =
       props.until === undefined
         ? props.phases.duration
         : props.phases.at(props.until);
-    const closingFrom: number = Math.max(0, closed - closure);
+    const start: number = Math.max(0, closed - closure.value);
     // A declared aperture opens the hand from its instant to its shape before
     // the closure, the path a grip's own approach takes.
     if (approach === undefined && props.open !== undefined) {
@@ -610,25 +622,34 @@ export namespace AutoMovieMotionHumanHand {
           fix: "open the hand at an instant before the one it closes at",
         });
     }
+    const preshape: IAutoMovieMotionHumanDefault.INumbered | undefined =
+      approach === undefined && props.open !== undefined
+        ? defaulted(context, "grip.preshapePeak")
+        : undefined;
     const aperture: IAutoMovieMotionHumanHand.IAperture | undefined =
       approach ??
       (props.open === undefined
         ? undefined
         : {
             from: props.phases.at(props.open.from),
-            peak: defaulted(context, "grip.preshapePeak", uses),
+            peak: preshape!.value,
             joints: HumanHandShape(props.side, props.open.shape ?? "flat"),
           });
-    const to: number =
+    const end: number =
       props.until === undefined
         ? props.phases.duration
-        : Math.min(props.phases.duration, opened + opening);
-    const solids: ISolids = solidsAt(context, props.target, props.side, closed);
+        : Math.min(props.phases.duration, opened + opening.value);
+    const solids: ISolids = prepareSolidsAt(
+      context,
+      props.target,
+      props.side,
+    )(closed);
     const entry: IAutoMovieMotionHumanPosture["joints"] =
       context.entry.posture.joints;
-    const start: IAutoMovieMotionHumanPosture["joints"] = {};
-    for (const bone of digitBones(props.side))
-      if (entry[bone] !== undefined) start[bone] = entry[bone]!;
+    const bones: readonly AutoMovieHumanoidBone[] = digitBones(props.side);
+    const entered: IAutoMovieMotionHumanPosture["joints"] = {};
+    for (const bone of bones)
+      if (entry[bone] !== undefined) entered[bone] = entry[bone]!;
     context.work?.({
       kind: "fit",
       operation: "closeHumanGrip",
@@ -638,24 +659,24 @@ export namespace AutoMovieMotionHumanHand {
       context.body,
       props.side,
       props.grip ?? solids.grip,
-      wristAt(context, props.side, closed),
+      prepareWristAt(context, props.side)(closed),
       solids.colliders,
-      start,
+      entered,
     ).joints;
     const target: IAutoMovieMotionHumanPosture["joints"] = {};
-    for (const bone of digitBones(props.side))
+    for (const bone of bones)
       if (solved[bone] !== undefined) target[bone] = solved[bone]!;
     const peak: number | undefined =
       aperture === undefined
         ? undefined
-        : aperturePeak(aperture, entry, target, closed, closure);
+        : aperturePeak(aperture, entry, target, closed, closure.value);
     return prepareHumanPart({
       tracks: (Object.keys(target) as AutoMovieHumanoidBone[]).map(
         (bone: AutoMovieHumanoidBone): IAutoMovieMotionHumanPreparedJoint => {
           const held: DigitAngles = target[bone]!;
           const keys: AutoMovieEngineMotionKeyCurve.IVectorKey[] =
             aperture === undefined || peak === undefined
-              ? [{ type: "stop", time: closingFrom, value: vector(held) }]
+              ? [{ type: "stop", time: start, value: vector(held) }]
               : [
                   {
                     type: "stop",
@@ -670,11 +691,11 @@ export namespace AutoMovieMotionHumanHand {
                     ),
                   },
                   { type: "stop", time: closed, value: vector(held) },
-                  ...(to > closed
+                  ...(end > closed
                     ? [
                         {
                           type: "stop" as const,
-                          time: to,
+                          time: end,
                           value: vector(held),
                         },
                       ]
@@ -684,17 +705,17 @@ export namespace AutoMovieMotionHumanHand {
             ...humanInfluenceKeys(
               aperture === undefined
                 ? {
-                    from: closingFrom,
-                    to,
-                    rise: closed - closingFrom,
-                    fall: to - Math.min(opened, to),
+                    from: start,
+                    to: end,
+                    rise: closed - start,
+                    fall: end - Math.min(opened, end),
                     peak: 1,
                   }
                 : {
                     from: aperture.from,
-                    to,
+                    to: end,
                     rise: 0,
-                    fall: to - Math.min(opened, to),
+                    fall: end - Math.min(opened, end),
                     peak: 1,
                   },
             ),
@@ -710,7 +731,11 @@ export namespace AutoMovieMotionHumanHand {
           ? []
           : [{ name: "gripOpen", share: opened / props.phases.duration }]),
       ],
-      defaults: uses,
+      defaults: [
+        closure.use,
+        opening.use,
+        ...(preshape === undefined ? [] : [preshape.use]),
+      ],
     });
   }
 
@@ -781,7 +806,7 @@ export namespace AutoMovieMotionHumanHand {
    * toward the site from the body's root, laid across the site's normal, and
    * the palm against the normal.
    *
-   * Use it before `pressWrist`, with the hand's first site, so every press of
+   * Use it before `preparePressWrist`, with the hand's first site, so every press of
    * the row is made under one attitude of the hand. Where the directions are
    * named by the performer's axes instead, use `facing`. A site straight along
    * its own normal from the root turns the fingers to +Z. Skill and seed change
@@ -812,7 +837,7 @@ export namespace AutoMovieMotionHumanHand {
   }
 
   /**
-   * Where the wrist stands for a press: the hand turned as given, the pressing
+   * Prepares where the wrist stands for a press: the hand turned as given, the pressing
    * digit straight, its surface over the site at the hover height and advanced
    * along the digit by what its swing down to the site's bottom shortens its
    * reach.
@@ -823,62 +848,73 @@ export namespace AutoMovieMotionHumanHand {
    * height and the key's travel d, reaches sqrt(r² − d²) ahead of that joint,
    * not r, so the knuckle advances along the digit by what the chord loses; an
    * oblique digit also drops along its own axis by d times its slope to the
-   * site's normal. One straight-digit measure and one closed form per call.
-   * Skill and seed change nothing.
+   * site's normal. The straight digits are measured once and a press is one
+   * closed form. Skill and seed change nothing.
    *
    * @param body The performer.
    * @param props The hand, the rotation it keeps and the hover height.
-   * @param press The digit, the site's point and normal and the key's travel.
-   * @returns The wrist's point, world metres.
+   * @returns The reader, of the digit, the site's point and normal and the key's
+   *   travel: the wrist's point, world metres.
    * @throws {AutoMovieMotionHumanRefusal} `parameter` on `digit` for a digit
    *   the rig lacks, with those it has: press with a digit the hand has.
    */
-  export function pressWrist(
+  export function preparePressWrist(
     body: IAutoMovieMotionHumanBody,
     props: IAutoMovieMotionHumanHand.IPressWrist,
-    press: IAutoMovieMotionHumanHand.ISitePress,
-  ): IAutoMovieVector3 {
-    const digit: IStraightDigit | undefined = straightDigit(
+  ): (press: IAutoMovieMotionHumanHand.ISitePress) => IAutoMovieVector3 {
+    const digits: readonly IStraightDigit[] = straightDigits(
       body,
       props.side,
       props.rotation,
-      press.digit,
     );
-    if (digit === undefined)
-      throw new AutoMovieMotionHumanRefusal({
-        kind: "parameter",
-        axis: "digit",
-        value: press.digit,
-        feasible: {
-          kind: "alternatives",
-          values: FIRST_JOINTS.filter(
-            ([surface]: ISurfaceJoint): boolean =>
-              straightDigit(body, props.side, props.rotation, surface) !==
-              undefined,
-          ).map(([surface]: ISurfaceJoint): string => surface),
-        },
-        reason: `the ${props.side} hand has no ${press.digit} to press with`,
-        fix: "press with a digit the hand has",
-      });
-    const drop: number = props.hover + press.travel;
-    const slope: number = AutoMovieEngineVector3.dot(digit.along, press.normal);
-    const tangentSquared: number = drop * drop * Math.max(0, 1 - slope * slope);
-    const advance: number =
-      digit.length -
-      drop * slope -
-      Math.sqrt(Math.max(0, digit.length * digit.length - tangentSquared));
-    return AutoMovieEngineVector3.subtract(
-      AutoMovieEngineVector3.addScaled(
-        AutoMovieEngineVector3.addScaled(press.point, press.normal, props.hover),
+    return (
+      press: IAutoMovieMotionHumanHand.ISitePress,
+    ): IAutoMovieVector3 => {
+      const digit: IStraightDigit | undefined = digits.find(
+        (straight: IStraightDigit): boolean => straight.digit === press.digit,
+      );
+      if (digit === undefined)
+        throw new AutoMovieMotionHumanRefusal({
+          kind: "parameter",
+          axis: "digit",
+          value: press.digit,
+          feasible: {
+            kind: "alternatives",
+            values: digits.map(
+              (straight: IStraightDigit): string => straight.digit,
+            ),
+          },
+          reason: `the ${props.side} hand has no ${press.digit} to press with`,
+          fix: "press with a digit the hand has",
+        });
+      const drop: number = props.hover + press.travel;
+      const slope: number = AutoMovieEngineVector3.dot(
         digit.along,
-        advance,
-      ),
-      digit.surface,
-    );
+        press.normal,
+      );
+      const tangentSquared: number =
+        drop * drop * Math.max(0, 1 - slope * slope);
+      const advance: number =
+        digit.length -
+        drop * slope -
+        Math.sqrt(Math.max(0, digit.length * digit.length - tangentSquared));
+      return AutoMovieEngineVector3.subtract(
+        AutoMovieEngineVector3.addScaled(
+          AutoMovieEngineVector3.addScaled(
+            press.point,
+            press.normal,
+            props.hover,
+          ),
+          digit.along,
+          advance,
+        ),
+        digit.surface,
+      );
+    };
   }
 
   /**
-   * The hand's shape while one digit presses: that digit straight, as the flat
+   * Prepares the hand's shape while one digit presses: that digit straight, as the flat
    * hand holds it, and every other digit in the first of relaxed, flat and
    * curled that clears the pressed plane by the hover height.
    *
@@ -886,69 +922,96 @@ export namespace AutoMovieMotionHumanHand {
    * shape held over a window, use `shape`.
    *
    * A digit no shape clears takes the shape that clears most, with a goal on
-   * the hand that lifts its tip to the hover height. One measure per digit and
-   * shape per call. Skill and seed change nothing. No refusal.
+   * the hand that lifts its tip to the hover height. Each digit is measured once
+   * in each shape. Skill and seed change nothing. No refusal.
    *
    * @param body The performer.
    * @param props The hand and the hover height.
-   * @param press The digit, the wrist and the site's point and normal.
-   * @returns The digits' angles and lifting goals.
+   * @returns The reader, of the digit, the wrist and the site's point and
+   *   normal: the digits' angles and lifting goals.
    */
-  export function pressShape(
+  export function preparePressShape(
     body: IAutoMovieMotionHumanBody,
     props: IAutoMovieMotionHumanHand.IPressShape,
+  ): (
     press: IAutoMovieMotionHumanHand.IShapedPress,
-  ): IAutoMovieMotionHumanHand.IPressShaped {
-    const up: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-      AutoMovieEngineQuaternion.inverse(press.wrist.rotation),
-      press.normal,
+  ) => IAutoMovieMotionHumanHand.IPressShaped {
+    const hand: "leftHand" | "rightHand" =
+      props.side === "left" ? "leftHand" : "rightHand";
+    const flat: IAutoMovieMotionHumanPosture["joints"] = HumanHandShape(
+      props.side,
+      "flat",
     );
-    const clearance: number = AutoMovieEngineVector3.dot(
-      AutoMovieEngineVector3.subtract(press.wrist.point, press.point),
-      press.normal,
+    const shapes: readonly IPressedShape[] = PRESS_SHAPES.map(
+      (shape: IAutoMovieMotionHumanHand.Shape): IPressedShape => ({
+        shape,
+        joints: HumanHandShape(props.side, shape),
+      }),
     );
-    const joints: IAutoMovieMotionHumanPosture["joints"] = {};
-    const lifted: NonNullable<IAutoMovieMotionHumanPosture["digits"]> = {};
-    for (const finger of PRESS_FINGERS) {
-      const goal: AutoMovieHumanDigit = `${props.side}${PRESS_DIGITS[finger]}`;
-      if (press.digit.startsWith(finger)) {
-        Object.assign(joints, digitAngles(props.side, goal, "flat"));
-        continue;
-      }
-      const heights: readonly IClearance[] = PRESS_SHAPES.map(
-        (shape: IAutoMovieMotionHumanHand.Shape): IClearance => {
-          const tip: IAutoMovieVector3 = HumanHand.offset(
-            body,
-            props.side,
-            `${finger}Tip`,
-            shape,
-          ).point;
-          return {
-            joints: digitAngles(props.side, goal, shape),
-            tip,
-            height: clearance + AutoMovieEngineVector3.dot(tip, up),
-          };
-        },
-      );
-      const clearest: IClearance =
-        heights.find((read: IClearance): boolean => read.height >= props.hover) ??
-        heights.reduce(
-          (best: IClearance, read: IClearance): IClearance =>
-            read.height > best.height ? read : best,
-        );
-      Object.assign(joints, clearest.joints);
-      if (clearest.height < props.hover)
-        lifted[goal] = {
-          on: `${props.side}Hand`,
-          surface: "tip",
-          point: AutoMovieEngineVector3.addScaled(
-            clearest.tip,
-            up,
-            props.hover - clearest.height,
-          ),
+    const fingers: readonly IPressFinger[] = PRESS_FINGERS.map(
+      ({ digit, tip }): IPressFinger => {
+        const goal: AutoMovieHumanDigit = `${props.side}${digit}`;
+        return {
+          digit,
+          goal,
+          flat: digitAngles(goal, flat),
+          shapes: shapes.map(({ shape, joints }) => ({
+            joints: digitAngles(goal, joints),
+            tip: HumanHand.offset(body, props.side, tip, shape).point,
+          })),
         };
-    }
-    return { joints, lifted };
+      },
+    );
+    return (
+      press: IAutoMovieMotionHumanHand.IShapedPress,
+    ): IAutoMovieMotionHumanHand.IPressShaped => {
+      const up: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+        AutoMovieEngineQuaternion.inverse(press.wrist.rotation),
+        press.normal,
+      );
+      const clearance: number = AutoMovieEngineVector3.dot(
+        AutoMovieEngineVector3.subtract(press.wrist.point, press.point),
+        press.normal,
+      );
+      const pressing: IAutoMovieMotionHumanGrip.Digit = surfaceOf(
+        press.digit,
+      ).digit;
+      const joints: IAutoMovieMotionHumanPosture["joints"] = {};
+      const lifted: NonNullable<IAutoMovieMotionHumanPosture["digits"]> = {};
+      for (const finger of fingers) {
+        if (finger.digit === pressing) {
+          Object.assign(joints, finger.flat);
+          continue;
+        }
+        const heights: readonly IClearance[] = finger.shapes.map(
+          (shaped): IClearance => ({
+            joints: shaped.joints,
+            tip: shaped.tip,
+            height: clearance + AutoMovieEngineVector3.dot(shaped.tip, up),
+          }),
+        );
+        const clearest: IClearance =
+          heights.find(
+            (read: IClearance): boolean => read.height >= props.hover,
+          ) ??
+          heights.reduce(
+            (best: IClearance, read: IClearance): IClearance =>
+              read.height > best.height ? read : best,
+          );
+        Object.assign(joints, clearest.joints);
+        if (clearest.height < props.hover)
+          lifted[finger.goal] = {
+            on: hand,
+            surface: "tip",
+            point: AutoMovieEngineVector3.addScaled(
+              clearest.tip,
+              up,
+              props.hover - clearest.height,
+            ),
+          };
+      }
+      return { joints, lifted };
+    };
   }
 
   /**
@@ -1072,15 +1135,15 @@ export namespace AutoMovieMotionHumanHand {
           "the digit needs a site riding a hinge or slider that declares its travel",
         fix: "name the contacted site on the prop's driven joint",
       });
-    const from: number = phases.at(props.from);
-    const at: number = phases.at(props.at);
-    const until: number = phases.at(props.until);
-    const to: number = phases.at(props.to);
-    if (!(from < at && at <= until && until < to))
+    const start: number = phases.at(props.from);
+    const driven: number = phases.at(props.at);
+    const release: number = phases.at(props.until);
+    const end: number = phases.at(props.to);
+    if (!(start < driven && driven <= release && release < end))
       throw new AutoMovieMotionHumanRefusal({
         kind: "parameter",
         axis: "at",
-        value: [from, at, until, to],
+        value: [start, driven, release, end],
         reason: "the joint needs a positive movement and return window",
         fix: "give instants in the order from < at <= until < to",
       });
@@ -1090,15 +1153,15 @@ export namespace AutoMovieMotionHumanHand {
     // The joint rests at `from` and `to` and stands at its travel from `at`
     // to `until`, stops all, so it moves minimum-jerk between.
     const stops: { time: number; value: number }[] = [
-      { time: from, value: rest },
-      { time: at, value: declared },
-      ...(until === at ? [] : [{ time: until, value: declared }]),
-      { time: to, value: rest },
+      { time: start, value: rest },
+      { time: driven, value: declared },
+      ...(release === driven ? [] : [{ time: release, value: declared }]),
+      { time: end, value: rest },
     ];
     // The pad's goal on the hand at each stop: the contact ridden at that
     // stop's travel.
     const digits: (
-      seconds: number,
+      t: number,
     ) => Partial<Record<AutoMovieHumanDigit, IAutoMovieHumanDigitGoal>> =
       heldDigits(
         context,
@@ -1108,13 +1171,10 @@ export namespace AutoMovieMotionHumanHand {
           {
             prop,
             articulation: joint.id,
-            from: from / phases.duration,
-            to: to / phases.duration,
-            travel: (seconds: number): number =>
-              stops.find(
-                (stop: { time: number; value: number }): boolean =>
-                  stop.time === seconds,
-              )?.value ?? rest,
+            from: start / phases.duration,
+            to: end / phases.duration,
+            travel: (t: number): number =>
+              t === driven || t === release ? declared : rest,
           },
         ],
       );
@@ -1216,13 +1276,13 @@ export namespace AutoMovieMotionHumanHand {
       });
     props.keys.forEach(
       (key: IAutoMovieMotionHumanHand.IChordKey, i: number): void => {
-        const finger: string = DIGIT_SURFACES[key.digit][0];
+        const finger: string = surfaceOf(key.digit).digit;
         if (
           props.keys
             .slice(0, i)
             .some(
               (earlier: IAutoMovieMotionHumanHand.IChordKey): boolean =>
-                DIGIT_SURFACES[earlier.digit][0] === finger,
+                surfaceOf(earlier.digit).digit === finger,
             )
         )
           throw new AutoMovieMotionHumanRefusal({
@@ -1326,9 +1386,8 @@ export namespace AutoMovieMotionHumanHand {
           return { note, ...finger };
         },
       );
-    const pitches: number[] = [];
-    props.notes.forEach(
-      (note: IAutoMovieMotionHumanHand.INote, i: number): void => {
+    const pitches: number[] = props.notes.map(
+      (note: IAutoMovieMotionHumanHand.INote, i: number): number => {
         if (note.pitch === undefined)
           throw new AutoMovieMotionHumanRefusal({
             kind: "parameter",
@@ -1338,7 +1397,7 @@ export namespace AutoMovieMotionHumanHand {
               "a fingering is chosen from the notes' pitches, and this note has none",
             fix: "give every note its MIDI pitch",
           });
-        pitches.push(note.pitch);
+        return note.pitch;
       },
     );
     const fingered: HumanFingering.IFingered | null = HumanFingering.fingered(
@@ -1400,10 +1459,10 @@ function fingerContacts(
       contact: IAutoMovieMotionHumanHand.ISiteContact,
       note: number,
     ): IContactPress => {
-      const frame: IAutoMovieRigidTransform = AutoMovieMotionHumanFrame.at(
-        context,
-        { target: contact.target, seconds: 0 },
-      );
+      const frame: IAutoMovieRigidTransform =
+        AutoMovieMotionHumanFrame.prepareAt(context, {
+          target: contact.target,
+        })(0);
       return {
         note,
         side: contact.side ?? props.side ?? "right",
@@ -1511,12 +1570,11 @@ interface ISolids {
   colliders: IAutoMovieCurlChainUntilContact.ICollider[];
 }
 
-function solidsAt(
+function prepareSolidsAt(
   context: IAutoMovieMotionHumanActionContext,
   target: IAutoMovieMotionFrameTargetSite,
   side: AutoMovieHumanSide,
-  seconds: number,
-): ISolids {
+): (t: number) => ISolids {
   const entity: string = target.entity ?? context.subject;
   if (entity === context.subject) {
     const own: readonly AutoMovieHumanoidBone[] = [
@@ -1524,7 +1582,7 @@ function solidsAt(
       `${side}LowerArm`,
       ...digitBones(side),
     ];
-    return {
+    const solids: ISolids = {
       grip: "power",
       colliders: placed(
         HumanColliderPlacement(
@@ -1536,6 +1594,7 @@ function solidsAt(
         ),
       ),
     };
+    return (): ISolids => solids;
   }
   const prop: IAutoMovieMotionHumanPropReader | undefined = readProp(
     context,
@@ -1551,30 +1610,33 @@ function solidsAt(
         reason: "the prop has no solid for the digits to close on",
         fix: "give the prop its physical shapes, or hold a hand shape with `shape`",
       });
-    const frame: IAutoMovieRigidTransform = prop.frame(context.start + seconds);
-    return {
-      grip:
-        prop.prop.affordances?.find(
-          (a: IAutoMovieAffordance): boolean => a.id === target.site,
-        )?.grip ?? "power",
-      colliders: shapes.map(
-        (
-          shape: IAutoMoviePhysicalShape,
-        ): IAutoMovieCurlChainUntilContact.ICollider => ({ shape, frame }),
-      ),
+    const grip: AutoMovieGripKind =
+      prop.prop.affordances?.find(
+        (a: IAutoMovieAffordance): boolean => a.id === target.site,
+      )?.grip ?? "power";
+    return (t: number): ISolids => {
+      const frame: IAutoMovieRigidTransform = prop.frame(context.start + t);
+      return {
+        grip,
+        colliders: shapes.map(
+          (
+            shape: IAutoMoviePhysicalShape,
+          ): IAutoMovieCurlChainUntilContact.ICollider => ({ shape, frame }),
+        ),
+      };
     };
   }
   const performer: IAutoMovieMotionHumanPerformerReader =
     context.performer(entity);
-  return {
+  return (t: number): ISolids => ({
     grip: "power",
     colliders: placed(
       HumanColliderPlacement(
         performer.body,
-        performer.bones(context.start + seconds),
+        performer.bones(context.start + t),
       ),
     ),
-  };
+  });
 }
 
 /* The bones of a hand's five digits, the thumb last. */
@@ -1590,28 +1652,34 @@ function digitBones(side: AutoMovieHumanSide): AutoMovieHumanoidBone[] {
  * beneath, carried into the world from its input's frame, or the entry
  * pose's hand bone where no part beneath writes the arm then.
  */
-function wristAt(
+function prepareWristAt(
   context: IAutoMovieMotionHumanActionContext,
   side: AutoMovieHumanSide,
-  seconds: number,
-): IAutoMovieMotionHumanHand.IWrist {
-  const beneath: IHumanLimbBeneath | undefined = humanLimbBeneath(
-    context,
-    `${side}Arm`,
-    seconds,
-  );
-  if (beneath === undefined) return entryHand(context, side);
-  const goal: IHumanLimbBeneathGoal = humanLimbBeneathGoal(
-    context,
-    beneath,
-    seconds,
-  );
-  return {
-    point: goal.world,
-    rotation:
-      goal.frame === undefined
-        ? goal.rotation
-        : AutoMovieEngineQuaternion.multiply(goal.frame.rotation, goal.rotation),
+): (t: number) => IAutoMovieMotionHumanHand.IWrist {
+  const entry: IAutoMovieMotionHumanHand.IWrist = entryHand(context, side);
+  const arm: "leftArm" | "rightArm" = side === "left" ? "leftArm" : "rightArm";
+  return (t: number): IAutoMovieMotionHumanHand.IWrist => {
+    const beneath: IHumanLimbBeneath | undefined = humanLimbBeneath(
+      context,
+      arm,
+      t,
+    );
+    if (beneath === undefined) return entry;
+    const goal: IHumanLimbBeneathGoal = humanLimbBeneathGoal(
+      context,
+      beneath,
+      t,
+    );
+    return {
+      point: goal.world,
+      rotation:
+        goal.frame === undefined
+          ? goal.rotation
+          : AutoMovieEngineQuaternion.multiply(
+              goal.frame.rotation,
+              goal.rotation,
+            ),
+    };
   };
 }
 
@@ -1623,7 +1691,11 @@ function entryHand(
   const bone: IAutoMovieResolvedBone = humanFrameScope.posed(
     context.body,
     context.entry.posture,
-  )[AutoMovieEngineBoneIndex[`${side}Hand`]]!;
+  )[
+    side === "left"
+      ? AutoMovieEngineBoneIndex.leftHand
+      : AutoMovieEngineBoneIndex.rightHand
+  ]!;
   return { point: bone.worldPosition, rotation: bone.worldRotation };
 }
 
@@ -1663,17 +1735,18 @@ function placed(
   );
 }
 
-/* A numeric default's value for this occurrence, its use recorded. */
+/* A numeric default's value for this occurrence and its use. */
 function defaulted(
   context: IAutoMovieMotionHumanActionContext,
   key: IAutoMovieMotionHumanDefault.Key,
-  uses: IAutoMovieMotionHumanDefault.IUse[],
-): number {
+): IAutoMovieMotionHumanDefault.INumbered {
   const valued: IAutoMovieMotionHumanDefault.IValued =
     AutoMovieMotionHumanDefaults.value(context, { key });
-  uses.push(valued.use);
   // Every key read here holds a number; only the recourse ladder holds a list.
-  return typeof valued.value === "number" ? valued.value : 0;
+  return {
+    value: typeof valued.value === "number" ? valued.value : 0,
+    use: valued.use,
+  };
 }
 
 /*
@@ -1827,15 +1900,14 @@ function pressing<Instant extends string>(
   drive: string | undefined,
   command: string,
 ): IAutoMovieMotionHumanPreparedPart {
-  const uses: IAutoMovieMotionHumanDefault.IUse[] = [];
-  const starts: number = props.phases.at(props.from);
+  const start: number = props.phases.at(props.from);
   const down: number = props.phases.at(props.at);
-  if (!(down > starts))
+  if (!(down > start))
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
       axis: "at",
       value: String(props.at),
-      reason: `the press is fully down at ${down.toFixed(3)} s, not after it starts down at ${starts.toFixed(3)} s`,
+      reason: `the press is fully down at ${down.toFixed(3)} s, not after it starts down at ${start.toFixed(3)} s`,
       fix: "name an instant for `at` after `from`",
     });
   keys.forEach((key: IAutoMovieMotionHumanHand.IChordKey, i: number): void => {
@@ -1848,20 +1920,22 @@ function pressing<Instant extends string>(
         fix: "give the key's travel in metres, positive",
       });
   });
+  const hold: IAutoMovieMotionHumanDefault.INumbered | undefined =
+    props.until === undefined ? defaulted(context, "press.hold") : undefined;
   const lifts: number = Math.min(
     props.phases.duration,
     props.until === undefined
-      ? down + defaulted(context, "press.hold", uses)
+      ? down + hold!.value
       : props.phases.at(props.until),
   );
   const up: number = Math.min(
     props.phases.duration,
     props.to === undefined
-      ? lifts + (down - starts)
+      ? lifts + (down - start)
       : props.phases.at(props.to),
   );
   const stops: IPressStop[] = [
-    { time: starts, depth: 0 },
+    { time: start, depth: 0 },
     { time: down, depth: 1 },
     { time: lifts, depth: 1 },
     { time: up, depth: 0 },
@@ -1877,33 +1951,43 @@ function pressing<Instant extends string>(
     position: entry.point,
     rotation: entry.rotation,
   };
+  const wristAt: (t: number) => IAutoMovieMotionHumanHand.IWrist =
+    prepareWristAt(context, props.side);
+  const pressed: readonly {
+    goal: AutoMovieHumanDigit;
+    surface: "tip" | "pad";
+    travel: number;
+    frame: (t: number) => IAutoMovieRigidTransform;
+  }[] = keys.map((key: IAutoMovieMotionHumanHand.IChordKey) => {
+    const { digit, surface } = surfaceOf(key.digit);
+    return {
+      goal: `${props.side}${digit}`,
+      surface,
+      travel: key.travel,
+      frame: AutoMovieMotionHumanFrame.prepareAt(context, {
+        target: key.target,
+      }),
+    };
+  });
   return prepareHumanPart({
     tracks: digitTracks(
       context,
       stops.map((stop: IPressStop): IDigitKey => {
-        const wrist: IAutoMovieMotionHumanHand.IWrist = wristAt(
-          context,
-          props.side,
-          stop.time,
-        );
+        const wrist: IAutoMovieMotionHumanHand.IWrist = wristAt(stop.time);
         const held: IAutoMovieRigidTransform = {
           position: wrist.point,
           rotation: wrist.rotation,
         };
         const digits: NonNullable<IAutoMovieMotionHumanPosture["digits"]> = {};
-        for (const key of keys) {
-          const frame: IAutoMovieRigidTransform = AutoMovieMotionHumanFrame.at(
-            context,
-            { target: key.target, seconds: stop.time },
-          );
+        for (const key of pressed) {
+          const frame: IAutoMovieRigidTransform = key.frame(stop.time);
           const normal: IAutoMovieVector3 =
             AutoMovieEngineQuaternion.rotateVector(frame.rotation, {
               x: 0,
               y: 1,
               z: 0,
             });
-          const [name, surface] = DIGIT_SURFACES[key.digit];
-          digits[`${props.side}${name}`] = {
+          digits[key.goal] = {
             point: AutoMovieEngineRigidTransform.point(
               rest,
               AutoMovieEngineRigidTransform.localPoint(
@@ -1919,7 +2003,7 @@ function pressing<Instant extends string>(
               rest,
               AutoMovieEngineRigidTransform.localDirection(held, normal),
             ),
-            surface,
+            surface: key.surface,
             contact: true,
           };
         }
@@ -1935,53 +2019,68 @@ function pressing<Instant extends string>(
       { name: "pressed", share: down / props.phases.duration },
       { name: "lifted", share: lifts / props.phases.duration },
     ],
-    defaults: uses,
+    defaults: hold === undefined ? [] : [hold.use],
   });
 }
 
 /*
- * A digit surface the rig can reach with, straight in a kept hand rotation:
- * its length from its first joint, its unit direction and its place from the
- * wrist; none for a digit the rig lacks.
+ * The digit surfaces the rig can reach with, straight in a kept hand rotation:
+ * each one's length from its first joint, its unit direction and its place
+ * from the wrist; a digit the rig lacks is left out.
  */
-function straightDigit(
+function straightDigits(
   body: IAutoMovieMotionHumanBody,
   side: AutoMovieHumanSide,
   rotation: IAutoMovieQuaternion,
-  surface: IAutoMovieMotionHumanHand.DigitSurface,
-): IStraightDigit | undefined {
-  const hand: AutoMovieHumanoidBone = `${side}Hand`;
-  const wrist: IAutoMovieVector3 | undefined = body.rest[AutoMovieEngineBoneIndex[hand]];
+): IStraightDigit[] {
+  const hand: AutoMovieHumanoidBone = side === "left" ? "leftHand" : "rightHand";
+  const wrist: IAutoMovieVector3 | undefined =
+    body.rest[
+      side === "left"
+        ? AutoMovieEngineBoneIndex.leftHand
+        : AutoMovieEngineBoneIndex.rightHand
+    ];
   if (wrist === undefined || !body.topology.reachableBones.includes(hand))
-    return undefined;
-  const first: ISurfaceJoint | undefined = FIRST_JOINTS.find(
-    ([named]: ISurfaceJoint): boolean => named === surface,
+    return [];
+  return FIRST_JOINTS.flatMap(
+    ({ digit, left, right }: ISurfaceJoint): IStraightDigit[] => {
+      const joint: AutoMovieHumanoidBone = side === "left" ? left : right;
+      const knuckle: IAutoMovieVector3 | undefined =
+        body.rest[AutoMovieEngineBoneIndex[joint]];
+      if (
+        knuckle === undefined ||
+        !body.topology.reachableBones.includes(joint)
+      )
+        return [];
+      const offset: IAutoMovieVector3 = HumanHand.offset(
+        body,
+        side,
+        digit,
+        "flat",
+      ).point;
+      const span: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+        offset,
+        AutoMovieEngineVector3.subtract(knuckle, wrist),
+      );
+      return [
+        {
+          digit,
+          length: AutoMovieEngineVector3.length(span),
+          along: AutoMovieEngineVector3.normalize(
+            AutoMovieEngineQuaternion.rotateVector(rotation, span),
+          ),
+          surface: AutoMovieEngineQuaternion.rotateVector(rotation, offset),
+        },
+      ];
+    },
   );
-  const joint: AutoMovieHumanoidBone = `${side}${first![1]}`;
-  const knuckle: IAutoMovieVector3 | undefined = body.rest[AutoMovieEngineBoneIndex[joint]];
-  if (knuckle === undefined || !body.topology.reachableBones.includes(joint))
-    return undefined;
-  const offset: IAutoMovieVector3 = HumanHand.offset(
-    body,
-    side,
-    surface,
-    "flat",
-  ).point;
-  const span: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-    offset,
-    AutoMovieEngineVector3.subtract(knuckle, wrist),
-  );
-  return {
-    length: AutoMovieEngineVector3.length(span),
-    along: AutoMovieEngineVector3.normalize(
-      AutoMovieEngineQuaternion.rotateVector(rotation, span),
-    ),
-    surface: AutoMovieEngineQuaternion.rotateVector(rotation, offset),
-  };
 }
 
 /* A straight digit in the hand's kept world rotation. */
 interface IStraightDigit {
+  /* The surface that presses. */
+  digit: IAutoMovieMotionHumanHand.DigitSurface;
+
   /* From its first joint to its surface, metres. */
   length: number;
 
@@ -1993,40 +2092,51 @@ interface IStraightDigit {
 }
 
 /* A digit surface and the joint its straight span starts at. */
-type ISurfaceJoint = readonly [
-  IAutoMovieMotionHumanHand.DigitSurface,
-  (
-    | "ThumbMetacarpal"
-    | "IndexProximal"
-    | "MiddleProximal"
-    | "RingProximal"
-    | "LittleProximal"
-  ),
-];
+interface ISurfaceJoint {
+  digit: IAutoMovieMotionHumanHand.DigitSurface;
+  left: AutoMovieHumanoidBone;
+  right: AutoMovieHumanoidBone;
+}
+
+const THUMB: Omit<ISurfaceJoint, "digit"> = {
+  left: "leftThumbMetacarpal",
+  right: "rightThumbMetacarpal",
+};
+const INDEX: Omit<ISurfaceJoint, "digit"> = {
+  left: "leftIndexProximal",
+  right: "rightIndexProximal",
+};
+const MIDDLE: Omit<ISurfaceJoint, "digit"> = {
+  left: "leftMiddleProximal",
+  right: "rightMiddleProximal",
+};
+const RING: Omit<ISurfaceJoint, "digit"> = {
+  left: "leftRingProximal",
+  right: "rightRingProximal",
+};
+const LITTLE: Omit<ISurfaceJoint, "digit"> = {
+  left: "leftLittleProximal",
+  right: "rightLittleProximal",
+};
 
 const FIRST_JOINTS: readonly ISurfaceJoint[] = [
-  ["thumbTip", "ThumbMetacarpal"],
-  ["thumbPad", "ThumbMetacarpal"],
-  ["indexTip", "IndexProximal"],
-  ["indexPad", "IndexProximal"],
-  ["middleTip", "MiddleProximal"],
-  ["middlePad", "MiddleProximal"],
-  ["ringTip", "RingProximal"],
-  ["ringPad", "RingProximal"],
-  ["littleTip", "LittleProximal"],
-  ["littlePad", "LittleProximal"],
+  { digit: "thumbTip", ...THUMB },
+  { digit: "thumbPad", ...THUMB },
+  { digit: "indexTip", ...INDEX },
+  { digit: "indexPad", ...INDEX },
+  { digit: "middleTip", ...MIDDLE },
+  { digit: "middlePad", ...MIDDLE },
+  { digit: "ringTip", ...RING },
+  { digit: "ringPad", ...RING },
+  { digit: "littleTip", ...LITTLE },
+  { digit: "littlePad", ...LITTLE },
 ];
 
 /* One digit's angles in a hand shape. */
 function digitAngles(
-  side: AutoMovieHumanSide,
   goal: AutoMovieHumanDigit,
-  shape: IAutoMovieMotionHumanHand.Shape,
+  shown: IAutoMovieMotionHumanPosture["joints"],
 ): IAutoMovieMotionHumanPosture["joints"] {
-  const shown: IAutoMovieMotionHumanPosture["joints"] = HumanHandShape(
-    side,
-    shape,
-  );
   const joints: IAutoMovieMotionHumanPosture["joints"] = {};
   for (const bone of Object.keys(shown) as AutoMovieHumanoidBone[])
     if (bone.startsWith(goal)) joints[bone] = shown[bone]!;
@@ -2044,23 +2154,31 @@ interface IClearance {
   height: number;
 }
 
-/* The fingers a press shapes, by their surfaces' prefix. */
-const PRESS_FINGERS: readonly ("thumb" | "index" | "middle" | "ring" | "little")[] =
-  ["thumb", "index", "middle", "ring", "little"];
+/* A hand shape and the angles it holds. */
+interface IPressedShape {
+  shape: IAutoMovieMotionHumanHand.Shape;
+  joints: IAutoMovieMotionHumanPosture["joints"];
+}
 
-/* Each finger's digit name. */
-const PRESS_DIGITS: Readonly<
-  Record<
-    "thumb" | "index" | "middle" | "ring" | "little",
-    "Thumb" | "Index" | "Middle" | "Ring" | "Little"
-  >
-> = {
-  thumb: "Thumb",
-  index: "Index",
-  middle: "Middle",
-  ring: "Ring",
-  little: "Little",
-};
+/* A finger a press shapes: its angles flat and its angles and tip in a shape. */
+interface IPressFinger {
+  digit: IAutoMovieMotionHumanGrip.Digit;
+  goal: AutoMovieHumanDigit;
+  flat: IAutoMovieMotionHumanPosture["joints"];
+  shapes: readonly Omit<IClearance, "height">[];
+}
+
+/* The fingers a press shapes, each with its tip. */
+const PRESS_FINGERS: readonly {
+  digit: IAutoMovieMotionHumanGrip.Digit;
+  tip: IAutoMovieMotionHumanHand.DigitSurface;
+}[] = [
+  { digit: "Thumb", tip: "thumbTip" },
+  { digit: "Index", tip: "indexTip" },
+  { digit: "Middle", tip: "middleTip" },
+  { digit: "Ring", tip: "ringTip" },
+  { digit: "Little", tip: "littleTip" },
+];
 
 /* The shapes a digit that does not press takes, in order of preference. */
 const PRESS_SHAPES: readonly IAutoMovieMotionHumanHand.Shape[] = [
@@ -2069,21 +2187,31 @@ const PRESS_SHAPES: readonly IAutoMovieMotionHumanHand.Shape[] = [
   "fist",
 ];
 
-/* Each digit surface's digit and which of its surfaces it is. */
-const DIGIT_SURFACES: Readonly<
-  Record<
-    IAutoMovieMotionHumanHand.DigitSurface,
-    readonly [IAutoMovieMotionHumanGrip.Digit, "tip" | "pad"]
-  >
-> = {
-  thumbTip: ["Thumb", "tip"],
-  thumbPad: ["Thumb", "pad"],
-  indexTip: ["Index", "tip"],
-  indexPad: ["Index", "pad"],
-  middleTip: ["Middle", "tip"],
-  middlePad: ["Middle", "pad"],
-  ringTip: ["Ring", "tip"],
-  ringPad: ["Ring", "pad"],
-  littleTip: ["Little", "tip"],
-  littlePad: ["Little", "pad"],
-};
+/* A digit surface, its digit and which of the digit's surfaces it is. */
+interface IDigitSurface {
+  name: IAutoMovieMotionHumanHand.DigitSurface;
+  digit: IAutoMovieMotionHumanGrip.Digit;
+  surface: "tip" | "pad";
+}
+
+const DIGIT_SURFACES: readonly IDigitSurface[] = [
+  { name: "thumbTip", digit: "Thumb", surface: "tip" },
+  { name: "thumbPad", digit: "Thumb", surface: "pad" },
+  { name: "indexTip", digit: "Index", surface: "tip" },
+  { name: "indexPad", digit: "Index", surface: "pad" },
+  { name: "middleTip", digit: "Middle", surface: "tip" },
+  { name: "middlePad", digit: "Middle", surface: "pad" },
+  { name: "ringTip", digit: "Ring", surface: "tip" },
+  { name: "ringPad", digit: "Ring", surface: "pad" },
+  { name: "littleTip", digit: "Little", surface: "tip" },
+  { name: "littlePad", digit: "Little", surface: "pad" },
+];
+
+/* The record of an authored digit surface. */
+function surfaceOf(
+  name: IAutoMovieMotionHumanHand.DigitSurface,
+): IDigitSurface {
+  return DIGIT_SURFACES.find(
+    (candidate: IDigitSurface): boolean => candidate.name === name,
+  )!;
+}

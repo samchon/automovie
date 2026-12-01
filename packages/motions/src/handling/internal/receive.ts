@@ -198,13 +198,10 @@ export namespace receive {
             shared.receiverAt.point,
             handshake.arm(body, side, shoulder).limit,
           );
-    function leaned(share: number): IAutoMovieMotionHumanPosture {
-      return HumanSeatedReach.posed(
-        body,
-        held,
-        lean.joints,
-        lean.share * share,
-      );
+    const posed: ReturnType<typeof HumanSeatedReach.preparePosed> =
+      HumanSeatedReach.preparePosed(body, held, lean.joints);
+    function leaned(ratio: number): IAutoMovieMotionHumanPosture {
+      return posed(lean.share * ratio);
     }
     const setback: number = HumanPrehension.aperture(shared.target.width);
     const short: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
@@ -237,10 +234,11 @@ export namespace receive {
       const carryAt: ReturnType<typeof HumanHandover.prepareCarried> =
         HumanHandover.prepareCarried(body, held, side);
       carry = carryAt();
+      const arm: `${AutoMovieHumanSide}Arm` = `${side}Arm`;
       function tipped(goal: IAutoMovieHumanLimbGoal): number {
         return HumanHandover.tipped(body, side, {
           ...held,
-          limbs: { ...held.limbs, [`${side}Arm`]: goal },
+          limbs: { ...held.limbs, [arm]: goal },
         });
       }
       let least: number = Infinity;
@@ -348,46 +346,46 @@ export namespace receive {
     // the turn about the vertical, which the take-away chooses
     // (`HumanHandoverUpright`). The search shares the transport and pose at
     // each time across its wrist rotations.
-    function frameAt(seconds: number): HumanHandoverUpright.IFrame {
-      const t: number = Math.min(duration, Math.max(0, seconds));
+    function frameAt(t: number): HumanHandoverUpright.IFrame {
+      const read: number = Math.min(duration, Math.max(0, t));
       let wrist: IAutoMovieVector3;
       let rotation: IAutoMovieQuaternion;
       let digits: IAutoMovieMotionHumanPosture["joints"];
-      let share: number = 0;
-      if (shared.outcome === "decline" || t <= shared.reachStart) {
+      let ratio: number = 0;
+      if (shared.outcome === "decline" || read <= shared.reachStart) {
         wrist = shared.receiverFrom.point;
         rotation = shared.receiverFrom.rotation;
         digits = shapes.entry;
-      } else if (t <= shared.gripClosed) {
-        wrist = out.wrist(t - shared.reachStart);
-        rotation = out.turn(t - shared.reachStart);
-        digits = shapeAt((t - shared.reachStart) / shared.reach);
-        share = AutoMovieEngineMotionSampling.minimumJerkShare(
-          (t - shared.reachStart) / shared.reach,
+      } else if (read <= shared.gripClosed) {
+        wrist = out.wrist(read - shared.reachStart);
+        rotation = out.turn(read - shared.reachStart);
+        digits = shapeAt((read - shared.reachStart) / shared.reach);
+        ratio = AutoMovieEngineMotionSampling.minimumJerkShare(
+          (read - shared.reachStart) / shared.reach,
         );
-      } else if (t <= leave) {
+      } else if (read <= leave) {
         wrist = arrive;
         rotation = shared.receiverAt.rotation;
         digits = closed;
-        share = 1;
+        ratio = 1;
       } else {
-        share =
+        ratio =
           1 -
           Math.min(
             1,
-            AutoMovieEngineMotionSampling.minimumJerkShare((t - leave) / back),
+            AutoMovieEngineMotionSampling.minimumJerkShare((read - leave) / back),
           );
-        wrist = home.wrist(t - leave);
-        rotation = takes ? shared.receiverShown.rotation : home.turn(t - leave);
+        wrist = home.wrist(read - leave);
+        rotation = takes ? shared.receiverShown.rotation : home.turn(read - leave);
         digits = takes
           ? closed
           : returnShape!(
               AutoMovieEngineMotionSampling.minimumJerkShare(
-                (t - leave) / back,
+                (read - leave) / back,
               ),
             );
       }
-      const base: IAutoMovieMotionHumanPosture = leaned(share);
+      const base: IAutoMovieMotionHumanPosture = leaned(ratio);
       return {
         posture: { ...base, joints: { ...base.joints, ...digits } },
         goal: {
@@ -398,31 +396,31 @@ export namespace receive {
           // less as it leaves: at the carrying place the arm is another
           // arm, and a full reference there is paid for by the hand's
           // rotation, which tips what it carries.
-          ...(takes && t > leave
+          ...(takes && read > leave
             ? {
                 reference: {
                   ...shared.receiverReference,
-                  // The share is held at 1 first: at the take-away's end it
+                  // The ratio is held at 1 first: at the take-away's end it
                   // rounds a hair past 1, and its complement below 0.
-                  weight: share,
+                  weight: ratio,
                 },
               }
-            : takes && t >= shared.gripClosed
+            : takes && read >= shared.gripClosed
               ? { reference: shared.receiverReference }
-              : takes && t > shared.reachStart
+              : takes && read > shared.reachStart
                 ? {
                     reference: {
                       ...shared.receiverReference,
-                      weight: share,
+                      weight: ratio,
                     },
                   }
                 : {}),
-          ...(takes && t >= shared.gripClosed && t <= leave
+          ...(takes && read >= shared.gripClosed && read <= leave
             ? { planted: true }
             : {}),
         },
         rotation: (yaw: number): IAutoMovieQuaternion =>
-          takes && t > leave
+          takes && read > leave
             ? AutoMovieEngineQuaternion.multiply(
                 AutoMovieEngineQuaternion.fromAxisAngle(
                   { x: 0, y: 1, z: 0 },
@@ -433,7 +431,7 @@ export namespace receive {
             : rotation,
       };
     }
-    const turn: (seconds: number) => number = takes
+    const turn: (t: number) => number = takes
       ? HumanHandoverUpright.prepared(body, side, frameAt, leave, duration, [
           0,
           undefined,
@@ -500,8 +498,8 @@ export namespace receive {
         : {}),
       hands: [side],
       ...(takes ? { contact: "gripClosed" } : {}),
-      posture: (seconds: number): IAutoMovieMotionHumanPosture =>
-        HumanHandoverUpright.posed(frameAt(seconds), side, turn(seconds)),
+      posture: (t: number): IAutoMovieMotionHumanPosture =>
+        HumanHandoverUpright.posed(frameAt(t), side, turn(t)),
     };
     // Prepare the arm once from the displayed entry through the shared grip
     // and carry. Independent fits could change elbow branches during the reach

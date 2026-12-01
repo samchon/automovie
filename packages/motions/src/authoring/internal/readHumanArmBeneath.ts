@@ -21,12 +21,17 @@ import { prepareHumanLimbBeneath } from "./humanLimbBeneath";
 /*
  * The goal the parts beneath hold an arm at, in the world, its elbow where they
  * place it; the hand as they place it where none holds the arm.
+ * Parameter context: The occurrence's context.
+ * Parameter side: The arm.
+ * Returns: The reader of the posture beneath at a second and that second.
  */
 export function prepareReadHumanArmBeneath(
   context: IAutoMovieMotionHumanActionContext,
   side: AutoMovieHumanSide,
-  read: (t: number) => IAutoMovieMotionHumanPosture,
-): (t: number) => IAutoMovieHumanLimbGoal {
+): (
+  posture: IAutoMovieMotionHumanPosture,
+  t: number,
+) => IAutoMovieHumanLimbGoal {
   const body: IAutoMovieMotionHumanBody = context.body;
   const left: boolean = side === "left";
   const elbowIndex: number = left
@@ -37,10 +42,13 @@ export function prepareReadHumanArmBeneath(
     : AutoMovieEngineBoneIndex.rightHand;
   const beneath: (t: number) => IHumanLimbBeneath | undefined =
     prepareHumanLimbBeneath(context, left ? "leftArm" : "rightArm");
-  return (t: number): IAutoMovieHumanLimbGoal => {
+  return (
+    posture: IAutoMovieMotionHumanPosture,
+    t: number,
+  ): IAutoMovieHumanLimbGoal => {
     const bones: IAutoMovieResolvedBones = poseBones(
       body,
-      assembleHumanPosture(body, read(t)).pose,
+      assembleHumanPosture(body, posture).pose,
     );
     const elbow: IAutoMovieResolvedBone = bones[elbowIndex]!;
     const hand: IAutoMovieResolvedBone = bones[handIndex]!;

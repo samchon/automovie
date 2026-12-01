@@ -8,13 +8,13 @@ import { prepareHumanArmHermite } from "./prepareHumanArmHermite";
  * the last.
  * Parameter times: Ordered waypoint seconds paired with the coordinate rows.
  * Parameter x: Coordinates at every waypoint, with a consistent dimension.
- * Parameter seconds: The instant to read, seconds.
- * Returns: Fresh interpolated coordinates, clamped to the endpoint rows.
+ * Returns: The reader of fresh interpolated coordinates, clamped to the endpoint
+ * rows, from the second.
  */
-export function readHumanArmHermite(
+export function prepareReadHumanArmHermite(
   times: readonly number[],
   x: readonly (readonly number[])[],
-  seconds: number,
-): number[] {
-  return prepareHumanArmHermite(times, x)(seconds).coordinates;
+): (t: number) => number[] {
+  const read = prepareHumanArmHermite(times, x);
+  return (t: number): number[] => read(t).coordinates;
 }

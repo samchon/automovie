@@ -4,16 +4,16 @@
  */
 export function clipHumanSpans<Span extends { from: number; to: number }>(
   spans: readonly Span[],
-  from: number,
-  to: number,
+  start: number,
+  end: number,
 ): Span[] {
   return spans
-    .filter((span: Span): boolean => span.from < to && span.to > from)
+    .filter((span: Span): boolean => span.from < end && span.to > start)
     .map(
       (span: Span): Span => ({
         ...span,
-        from: Math.max(span.from, from),
-        to: Math.min(span.to, to),
+        from: Math.max(span.from, start),
+        to: Math.min(span.to, end),
       }),
     );
 }

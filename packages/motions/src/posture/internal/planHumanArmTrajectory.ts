@@ -5,13 +5,13 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { placeHumanArm } from "./placeHumanArm";
+import { preparePlaceHumanArm } from "./placeHumanArm";
 import { HumanArmOptimiser } from "./HumanArmOptimiser";
 import { prepareHumanArmHermite } from "./prepareHumanArmHermite";
 import { HumanArmSeed } from "./HumanArmSeed";
 import { HumanArmTrajectory } from "./HumanArmTrajectory";
 import type { IHumanArmTrajectoryReading } from "./IHumanArmTrajectoryReading";
-import { readHumanArmTrajectoryAdmission } from "./readHumanArmTrajectoryAdmission";
+import { prepareReadHumanArmTrajectoryAdmission } from "./readHumanArmTrajectoryAdmission";
 import { HumanArmTrajectoryContactCircle } from "./HumanArmTrajectoryContactCircle";
 import { HumanArmTrajectoryKnots } from "./HumanArmTrajectoryKnots";
 import type { HumanArmTrajectoryLaid } from "./HumanArmTrajectoryLaid";
@@ -20,7 +20,7 @@ import { mirrorHumanArmTrajectory } from "./mirrorHumanArmTrajectory";
 import { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
 import { closeHumanArmPaceDuration } from "./closeHumanArmPaceDuration";
 import { readHumanArmFrameGrid } from "./readHumanArmFrameGrid";
-import { traceHumanArmWaypoints } from "./traceHumanArmWaypoints";
+import { prepareTraceHumanArmWaypoints } from "./traceHumanArmWaypoints";
 import { HumanArmTrajectoryPaced } from "./HumanArmTrajectoryPaced";
 import { HumanArmTrajectoryPairs } from "./HumanArmTrajectoryPairs";
 import { HumanArmTrajectoryPlayback } from "./HumanArmTrajectoryPlayback";
@@ -28,7 +28,7 @@ import { HumanArmTrajectoryRetime } from "./HumanArmTrajectoryRetime";
 import { HumanArmTrajectoryStretch } from "./HumanArmTrajectoryStretch";
 import { HUMAN_ARM_TRAJECTORY_SKIN } from "./HUMAN_ARM_TRAJECTORY_SKIN";
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "./HUMAN_ARM_TRAJECTORY_TOLERANCE";
-import { nameArmTrajectoryPair } from "./nameArmTrajectoryPair";
+import { prepareNameArmTrajectoryPair } from "./nameArmTrajectoryPair";
 import { HumanArmTrajectoryOverlap } from "./HumanArmTrajectoryOverlap";
 import { prepareHumanArmTrajectoryContext } from "./HumanArmTrajectoryContext";
 import { windowHumanArmTrajectoryContext } from "./HumanArmTrajectoryContext";
@@ -170,6 +170,8 @@ export function planHumanArmTrajectory(
   // metres of the asked frame, never the attitude exactly, so the optimiser
   // may trade it within them, and the trajectory's own reading refuses what
   // they cannot hold.
+  const prescribed = preparePrescribed(fine);
+  const entered = prepareEntered(fine);
   function tracked(
     laid: HumanArmTrajectoryLaid.IAdmitted,
     verdict: HumanArmTrajectoryModel.IEvaluation,
@@ -180,20 +182,20 @@ export function planHumanArmTrajectory(
     ]);
     const changed: boolean[] = new Array<boolean>(fine.n).fill(false);
     for (let g: number = 1; g < fine.n; ++g) {
-      if (!verdict.failing[g] || !prescribed(fine, g)) continue;
+      if (!verdict.failing[g] || !prescribed(g)) continue;
       // The tracking leaves the hold's frame before; at the hold's first
       // frame, the clear swivel nearest the trajectory's own.
       let k: number = g;
-      if (!prescribed(fine, g - 1)) {
+      if (!prescribed(g - 1)) {
         for (let a: number = 0; a < x.length; ++a) {
-          const clear: number[] | undefined = entered(fine, a, k, x);
+          const clear: number[] | undefined = entered(a, k, x);
           // No swivel clears the exact asked pose: the trajectory stays as laid.
           if (clear === undefined) return laid;
           x[a]![k] = clear;
         }
         changed[k++] = true;
       }
-      for (; k < fine.n && prescribed(fine, k); ++k) {
+      for (; k < fine.n && prescribed(k); ++k) {
         for (let a: number = 0; a < x.length; ++a) {
           const next: number[] | undefined = HumanArmTrajectoryContactCircle(
             fine,
@@ -269,7 +271,7 @@ export function planHumanArmTrajectory(
     );
     const rates: HumanArmTrajectoryKnots.IRates = HumanArmTrajectoryKnots.bounded(c, seed);
     const played: IHumanArmTrajectoryReading =
-      readHumanArmTrajectoryAdmission(c, fine, seed, rates);
+      prepareReadHumanArmTrajectoryAdmission(c, fine)(seed, rates);
     earlier = {
       ...knotted,
       x: seed,
@@ -303,7 +305,7 @@ export function planHumanArmTrajectory(
   const laid: number[][][] | undefined =
     trajectory === undefined
       ? undefined
-      : traceHumanArmWaypoints(from.context, trajectory.trajectories);
+      : prepareTraceHumanArmWaypoints(from.context)(trajectory.trajectories);
   const pinned: HumanArmSeed.IHolds = HumanArmSeed.holds(
     from.problem,
     from.context,
@@ -455,7 +457,7 @@ function restInside(
   const at: string = c.times[0]!.toFixed(3);
   const placed: IAutoMovieMotionHumanArmGeometry.IPlaced[] = c.rest.map(
     (rest: number[], a: number): IAutoMovieMotionHumanArmGeometry.IPlaced =>
-      placeHumanArm(c.setups[a]!, c.frames[a]![0]!, rest, true),
+      preparePlaceHumanArm(c.setups[a]!, true)(c.frames[a]![0]!)(rest),
   );
   function refuse(
     a: number,
@@ -477,7 +479,7 @@ function restInside(
         return refuse(
           a,
           pair.short,
-          `${nameArmTrajectoryPair(c, a, 0, pair.probe, pair.shape)} ${pair.short.toFixed(1)} mm deep`,
+          `${prepareNameArmTrajectoryPair(c, a, 0)(pair.probe, pair.shape)} ${pair.short.toFixed(1)} mm deep`,
         );
     for (const pair of HumanArmTrajectoryOverlap.embedded(c, a, 0, placed[a]!, 0).values())
       if (!pair.rested && pair.short - HUMAN_ARM_TRAJECTORY_SKIN > HUMAN_ARM_TRAJECTORY_TOLERANCE)
@@ -502,18 +504,22 @@ function restInside(
  * Whether every arm's site at a frame prescribes the hand's pose: a site with
  * its asked attitude, on nothing that moves with another arm.
  */
-function prescribed(c: HumanArmTrajectoryModel.IContext, g: number): boolean {
-  return (
-    g >= 0 &&
-    c.sites.every((sites: readonly (HumanArmTrajectoryModel.ISite | undefined)[]): boolean => {
-      const site: HumanArmTrajectoryModel.ISite | undefined = sites[g];
-      return (
-        site !== undefined &&
-        site.rotation !== undefined &&
-        site.on === undefined
-      );
-    })
+function preparePrescribed(
+  c: HumanArmTrajectoryModel.IContext,
+): (g: number) => boolean {
+  const holds: boolean[] = Array.from(
+    { length: c.n },
+    (_: unknown, g: number): boolean =>
+      c.sites.every((sites: readonly (HumanArmTrajectoryModel.ISite | undefined)[]): boolean => {
+        const site: HumanArmTrajectoryModel.ISite | undefined = sites[g];
+        return (
+          site !== undefined &&
+          site.rotation !== undefined &&
+          site.on === undefined
+        );
+      }),
   );
+  return (g: number): boolean => holds[g] === true;
 }
 
 /*
@@ -521,22 +527,29 @@ function prescribed(c: HumanArmTrajectoryModel.IContext, g: number): boolean {
  * swivels there, the one nearest the trajectory's own; none where no swivel is
  * clear.
  */
-function entered(
+function prepareEntered(
   c: HumanArmTrajectoryModel.IContext,
+): (
   a: number,
   k: number,
   x: readonly (readonly number[][])[],
-): number[] | undefined {
-  const own: readonly number[] = x[a]![k]!;
-  let best: number[] | undefined;
-  let least: number = Infinity;
-  for (const q of HumanArmTrajectoryContactCircle(c, a, k, own)) {
-    let d: number = 0;
-    for (let i: number = 0; i < q.length; ++i) d += (q[i]! - own[i]!) ** 2;
-    if (d < least) {
-      least = d;
-      best = q;
+) => number[] | undefined {
+  return (
+    a: number,
+    k: number,
+    x: readonly (readonly number[][])[],
+  ): number[] | undefined => {
+    const own: readonly number[] = x[a]![k]!;
+    let best: number[] | undefined;
+    let least: number = Infinity;
+    for (const q of HumanArmTrajectoryContactCircle(c, a, k, own)) {
+      let d: number = 0;
+      for (let i: number = 0; i < q.length; ++i) d += (q[i]! - own[i]!) ** 2;
+      if (d < least) {
+        least = d;
+        best = q;
+      }
     }
-  }
-  return best;
+    return best;
+  };
 }

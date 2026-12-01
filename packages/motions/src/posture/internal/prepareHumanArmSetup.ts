@@ -55,13 +55,15 @@ export function prepareHumanArmSetup(
   ): boolean {
     return c === null || c[key] !== null;
   }
-  const bases: Partial<Record<AutoMovieHumanoidBone, IAutoMovieJointAxes>> =
-    {};
-  for (const bone of [bones.upper, bones.lower, bones.hand])
-    bases[bone] = AutoMovieEngineKinematics.normalizeJointAxes(
+  function base(bone: AutoMovieHumanoidBone): IAutoMovieJointAxes {
+    return AutoMovieEngineKinematics.normalizeJointAxes(
       axes[bone] ?? AutoMovieEngineDefaultJointAxes,
       `arm axes: ${bone}`,
     );
+  }
+  const upperBase: IAutoMovieJointAxes = base(bones.upper);
+  const lowerBase: IAutoMovieJointAxes = base(bones.lower);
+  const handBase: IAutoMovieJointAxes = base(bones.hand);
   const upperBone: IAutoMovieBone = readHumanBone(body, bones.upper)!;
   const upperConstraint: IAutoMovieJointConstraint =
     AutoMovieEngineKinematics.getConstraint(
@@ -109,13 +111,16 @@ export function prepareHumanArmSetup(
       bone: AutoMovieHumanoidBone,
       path: string,
     ): IAutoMovieJointAxes => {
-      return (
-        bases[bone] ??
-        AutoMovieEngineKinematics.normalizeJointAxes(
-          axes[bone] ?? AutoMovieEngineDefaultJointAxes,
-          path,
-        )
-      );
+      return bone === bones.upper
+        ? upperBase
+        : bone === bones.lower
+          ? lowerBase
+          : bone === bones.hand
+            ? handBase
+            : AutoMovieEngineKinematics.normalizeJointAxes(
+                axes[bone] ?? AutoMovieEngineDefaultJointAxes,
+                path,
+              );
     },
   };
 }

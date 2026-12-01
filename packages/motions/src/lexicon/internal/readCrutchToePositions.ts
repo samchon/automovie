@@ -15,18 +15,19 @@ import { AutoMovieEngineBoneIndex } from "@automovie/engine";
  * level walk share this forward-kinematics read; each law keeps its own tread
  * or floor bearing threshold.
  */
-export function readCrutchToePositions(
+export function prepareReadCrutchToePositions(
   body: IAutoMovieMotionHumanBody,
-  posture: IAutoMovieMotionHumanPosture,
-): HumanContactWindow.Toes {
-  const placed: IAutoMovieResolvedBones = poseBones(
-    body,
-    resolveHumanPosture(body, posture).pose,
-    TOE_BONES,
-  );
-  return {
-    leftFoot: placed[AutoMovieEngineBoneIndex.leftToes]!.worldPosition,
-    rightFoot: placed[AutoMovieEngineBoneIndex.rightToes]!.worldPosition,
+): (posture: IAutoMovieMotionHumanPosture) => HumanContactWindow.Toes {
+  return (posture: IAutoMovieMotionHumanPosture): HumanContactWindow.Toes => {
+    const placed: IAutoMovieResolvedBones = poseBones(
+      body,
+      resolveHumanPosture(body, posture).pose,
+      TOE_BONES,
+    );
+    return {
+      leftFoot: placed[AutoMovieEngineBoneIndex.leftToes]!.worldPosition,
+      rightFoot: placed[AutoMovieEngineBoneIndex.rightToes]!.worldPosition,
+    };
   };
 }
 
