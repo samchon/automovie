@@ -1,11 +1,11 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineMotionSampling,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
-  AutoMovieHumanoidBone,
   AutoMovieMotionHumanChannel,
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionClock,
@@ -21,6 +21,7 @@ import type {
   IAutoMovieMotionHumanStrikingHeld,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -104,8 +105,7 @@ export function operateLongInsert(
       AutoMovieEngineVector3.scale(n, u),
     );
   }
-  const bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
-    poseBones(body, context.entry.pose);
+  const bones: IAutoMovieResolvedBones = poseBones(body, context.entry.pose);
   const yaw: number = context.entry.posture.yaw;
   const level: IAutoMovieVector3 = { x: inward.x, y: 0, z: inward.z };
   const toward: IAutoMovieVector3 =
@@ -124,8 +124,10 @@ export function operateLongInsert(
   const presentation: IAutoMovieMotionHumanArmTarget.ITarget = operateInsert
     .prepareMoving(context, mechanism, tool, props.socket)
     .target(context.entry.posture, 0);
-  const shoulderA: IAutoMovieVector3 = bones.get(`${A}UpperArm`)!.worldPosition;
-  const shoulderB: IAutoMovieVector3 = bones.get(`${B}UpperArm`)!.worldPosition;
+  const shoulderA: IAutoMovieVector3 =
+    bones[AutoMovieEngineBoneIndex[`${A}UpperArm`]]!.worldPosition;
+  const shoulderB: IAutoMovieVector3 =
+    bones[AutoMovieEngineBoneIndex[`${B}UpperArm`]]!.worldPosition;
   const offB: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
     at(0),
     shoulderB,
@@ -155,22 +157,26 @@ export function operateLongInsert(
       HumanHand.offset(body, side, "grip", "relaxed").point,
     );
   }
-  const trajectory: operateLongInsertTrajectory.IResult = operateLongInsertTrajectory({
-    mouth: props.socket.point,
-    normal: n,
-    shoulders: {
-      A: AutoMovieEngineVector3.add(shoulderA, wrist(A, presentation.rotation)),
-      B: AutoMovieEngineVector3.add(shoulderB, wrist(B, turnB)),
-    },
-    step: toward,
-    reach: props.reach * (body.measure.upperArm + body.measure.forearm),
-    grip: tool.length,
-    shaft: run,
-    clear: breadth / 2,
-    gap: breadth,
-    depth: mechanism.depth!,
-    withdraw: true,
-  });
+  const trajectory: operateLongInsertTrajectory.IResult =
+    operateLongInsertTrajectory({
+      mouth: props.socket.point,
+      normal: n,
+      shoulders: {
+        A: AutoMovieEngineVector3.add(
+          shoulderA,
+          wrist(A, presentation.rotation),
+        ),
+        B: AutoMovieEngineVector3.add(shoulderB, wrist(B, turnB)),
+      },
+      step: toward,
+      reach: props.reach * (body.measure.upperArm + body.measure.forearm),
+      grip: tool.length,
+      shaft: run,
+      clear: breadth / 2,
+      gap: breadth,
+      depth: mechanism.depth!,
+      withdraw: true,
+    });
   // Each step's walk, from the entry for the first, then from the legs the
   // walk before it ended on, read once per walk (`operateLongInsertStep`).
   const ended: Map<
@@ -216,7 +222,8 @@ export function operateLongInsert(
       return humanTimingAimed(travel, props.width);
     },
   );
-  const held: IAutoMovieResolvedBone = bones.get(`${A}Hand`)!;
+  const held: IAutoMovieResolvedBone =
+    bones[AutoMovieEngineBoneIndex[`${A}Hand`]]!;
   const entrySocket: IAutoMovieVector3 = AutoMovieEngineVector3.add(
     held.worldPosition,
     AutoMovieEngineQuaternion.rotateVector(

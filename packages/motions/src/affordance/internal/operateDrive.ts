@@ -109,13 +109,13 @@ export namespace operateDrive {
   export const KINDS: Readonly<
     Record<
       Exclude<IAutoMovieMotionHumanOperate.IMechanism["kind"], "insert">,
-      ReadonlySet<AutoMovieAffordanceKind>
+      readonly AutoMovieAffordanceKind[]
     >
   > = {
-    hinge: new Set<AutoMovieAffordanceKind>(["hinge"]),
-    knob: new Set<AutoMovieAffordanceKind>(["knob", "crank", "wheel"]),
-    slider: new Set<AutoMovieAffordanceKind>(["slider"]),
-    button: new Set<AutoMovieAffordanceKind>(["button", "trigger", "pedal"]),
+    hinge: ["hinge"],
+    knob: ["knob", "crank", "wheel"],
+    slider: ["slider"],
+    button: ["button", "trigger", "pedal"],
   };
 
   /*
@@ -173,7 +173,7 @@ export namespace operateDrive {
     // The articulation the mechanism moves: the contact itself or the first
     // one of the mechanism's kinds up the chain it rides, so a door's lever
     // on its latch on its hinge swings the hinge and turns the latch.
-    const kinds: ReadonlySet<AutoMovieAffordanceKind> = KINDS[kind];
+    const kinds: readonly AutoMovieAffordanceKind[] = KINDS[kind];
     const byId: ReadonlyMap<string, IAutoMovieAffordance> = new Map(
       (held.prop.affordances ?? []).map(
         (a: IAutoMovieAffordance): [string, IAutoMovieAffordance] => [a.id, a],
@@ -181,14 +181,15 @@ export namespace operateDrive {
     );
     let link: IAutoMovieAffordance | undefined = contact;
     let operated: IAutoMovieAffordance | undefined;
-    const seen: Set<string> = new Set();
-    const dependencies: Set<string> = new Set();
-    while (link !== undefined && !seen.has(link.id)) {
-      seen.add(link.id);
+    const seen: string[] = [];
+    const dependencies: string[] = [];
+    while (link !== undefined && !seen.includes(link.id)) {
+      if (!seen.includes(link.id)) seen.push(link.id);
       const leader: string | null =
         AutoMovieEngineAffordanceArticulation.leader(byId, link.id);
-      if (leader !== null) dependencies.add(leader);
-      if (operated === undefined && kinds.has(link.kind)) operated = link;
+      if (leader !== null && !dependencies.includes(leader))
+        dependencies.push(leader);
+      if (operated === undefined && kinds.includes(link.kind)) operated = link;
       link = link.rides === undefined ? undefined : byId.get(link.rides);
     }
     if (operated === undefined) return undefined;
@@ -228,7 +229,7 @@ export namespace operateDrive {
     const unrelated: Readonly<Record<string, number>> = Object.fromEntries(
       Object.entries(before).filter(([id]: [string, number]): boolean => {
         const leader: string = leaders.get(id) ?? id;
-        return leader !== degree && !dependencies.has(leader);
+        return leader !== degree && !dependencies.includes(leader);
       }),
     );
     function site(
@@ -274,13 +275,13 @@ export namespace operateDrive {
       const state: Record<string, number> = {
         [articulation]: base + amount * progress,
       };
-      if (dependencies.size !== 0)
+      if (dependencies.length !== 0)
         for (const [id, travel] of Object.entries(
           seconds === undefined || seconds === context.start
             ? before
             : (held.state?.(seconds) ?? before),
         ))
-          if (dependencies.has(leaders.get(id) ?? id)) state[id] = travel;
+          if (dependencies.includes(leaders.get(id) ?? id)) state[id] = travel;
       return contactFrame(shown, site(contactId, state));
     }
     return {
