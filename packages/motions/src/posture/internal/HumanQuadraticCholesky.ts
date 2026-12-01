@@ -1,4 +1,4 @@
-import type { HumanQuadraticWorkspace as Work } from "./HumanQuadraticWorkspace";
+import type { IHumanQuadraticWorkspaceFactor } from "./IHumanQuadraticWorkspaceFactor";
 
 /*
  * Cholesky factor of a symmetric positive-definite banded matrix, using the
@@ -40,10 +40,10 @@ import type { HumanQuadraticWorkspace as Work } from "./HumanQuadraticWorkspace"
  * Returns: The same owner storing U and exact mirrored lower coefficients.
  */
 export function HumanQuadraticCholesky(
-  matrices: Work.IFactor,
+  matrices: IHumanQuadraticWorkspaceFactor,
   dependent?: number,
-): Work.IFactor {
-  const { n, band, system: k, forward, forwardStart }: Work.IFactor = matrices;
+): IHumanQuadraticWorkspaceFactor {
+  const { n, band, system: k, forward, forwardStart }: IHumanQuadraticWorkspaceFactor = matrices;
   const initial: Float64Array | undefined =
     dependent === undefined ? undefined : new Float64Array(n);
   for (let i: number = 0; i < n; ++i) {
@@ -125,10 +125,10 @@ function updateContiguous(
 
 /* Inner products for systems with negative zero in the off-diagonal band. */
 function factorWithSignedZeros(
-  matrices: Work.IFactor,
+  matrices: IHumanQuadraticWorkspaceFactor,
   dependent: number | undefined,
-): Work.IFactor {
-  const { n, band, system: k, forward, forwardStart }: Work.IFactor = matrices;
+): IHumanQuadraticWorkspaceFactor {
+  const { n, band, system: k, forward, forwardStart }: IHumanQuadraticWorkspaceFactor = matrices;
   // A row's nonzero entries, packed in the order it finalizes them.
   const nonzero: Int32Array = new Int32Array(band);
   const terms: Float64Array = new Float64Array(band);

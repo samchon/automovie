@@ -9,13 +9,13 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { prepareHumanFloorRest } from "../../posture/internal/prepareHumanFloorRest";
 import { GymnasticsWheel } from "../../sport/internal/GymnasticsWheel";
 import { StrikingBody } from "../../striking/internal/StrikingBody";
 import { ExerciseKey } from "../internal/ExerciseKey";
 import { WorkoutFloor } from "./WorkoutFloor";
 import { WorkoutKind } from "./WorkoutKind";
 import { WorkoutEquipmentData } from "./internal/WorkoutEquipmentData";
+import { humanFloorRestHeight } from "../../posture/internal/humanFloorRestHeight";
 
 /*
  * The exercises of the workout law that are done on a box or a bench the author
@@ -363,7 +363,7 @@ export namespace WorkoutEquipment {
     const thigh: number = body.measure.thigh;
     const shank: number = body.measure.shank;
     const edge: number = high(body, support);
-    const backed: number = prepareHumanFloorRest.height(body)(lying) + pivot.y;
+    const backed: number = humanFloorRestHeight(body)(lying) + pivot.y;
     const top: number = edge + backed;
     // The hip joints from the back's joint with the trunk turned down.
     function hips(angle: number): IThrustHipsResult {

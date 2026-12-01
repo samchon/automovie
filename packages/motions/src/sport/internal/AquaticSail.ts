@@ -21,7 +21,6 @@ import type {
 
 import { humanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
 import { AutoMovieMotionHumanObject } from "../../perform/AutoMovieMotionHumanObject";
-import { blendHumanJoint } from "../../posture/internal/blendHumanJoint";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { AquaticCrew } from "./AquaticCrew";
@@ -29,6 +28,7 @@ import { AquaticHeld } from "./AquaticHeld";
 import { AquaticPosture } from "./AquaticPosture";
 import { AquaticSailBounds } from "./AquaticSailBounds";
 import { AquaticSailPosture } from "./AquaticSailPosture";
+import { blendHumanJointBetween } from "../../posture/internal/blendHumanJoint";
 
 /*
  * Dinghy tack and near-side recovery when a tack is aborted. The visible foot
@@ -456,7 +456,7 @@ export namespace AquaticSail {
    * asks its path to be straight. Each arm joint moves from the arm the law's
    * key holds to the arm the first seed places, on the law's helm-in easing
    * (`AquaticCrew.span`), blended the way the joint moves
-   * (`blendHumanJoint.between`: the shoulder inside its swing-twist range, the
+   * (`blendHumanJointBetween`: the shoulder inside its swing-twist range, the
    * elbow and the wrist angle by angle), so the reach ends on the hold's arm
    * exactly and no goal is fitted on the way. The reach's start and middle are
    * read against the body with the hold's instants (`AquaticHeld.clear`).
@@ -511,7 +511,7 @@ export namespace AquaticSail {
           ([bone, a, b]): [
             AutoMovieHumanoidBone,
             (share: number) => readonly [number, number, number],
-          ] => [bone, blendHumanJoint.between(body, bone, a, b)],
+          ] => [bone, blendHumanJointBetween(body, bone, a, b)],
         ),
       );
     }

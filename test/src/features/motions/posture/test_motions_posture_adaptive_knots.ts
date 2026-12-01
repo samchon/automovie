@@ -2,6 +2,7 @@ import {
   prepareHumanAdaptiveKnots
 } from "../../../../../packages/motions/src/posture/internal/prepareHumanAdaptiveKnots";
 import { TestValidator } from "@nestia/e2e";
+import type { IPrepareHumanAdaptiveKnotsKnots } from "../../../../../packages/motions/src/posture/internal/IPrepareHumanAdaptiveKnotsKnots";
 
 /**
  * `prepareHumanAdaptiveKnots` places knots by AutoKnots (Vitenti et al. 2024,
@@ -29,7 +30,7 @@ import { TestValidator } from "@nestia/e2e";
 export function test_motions_posture_adaptive_knots(): void {
   // 1. A constant.
   let calls: number = 0;
-  const flat: prepareHumanAdaptiveKnots.IKnots = prepareHumanAdaptiveKnots({
+  const flat: IPrepareHumanAdaptiveKnotsKnots = prepareHumanAdaptiveKnots({
     from: 0,
     to: 1,
     evaluate: (): readonly number[] => {
@@ -45,7 +46,7 @@ export function test_motions_posture_adaptive_knots(): void {
 
   // 2. A sine.
   calls = 0;
-  const sine: prepareHumanAdaptiveKnots.IKnots = prepareHumanAdaptiveKnots({
+  const sine: IPrepareHumanAdaptiveKnotsKnots = prepareHumanAdaptiveKnots({
     from: 0,
     to: Math.PI,
     evaluate: (t: number): readonly number[] => {
@@ -70,7 +71,7 @@ export function test_motions_posture_adaptive_knots(): void {
   );
 
   // 3. The cap.
-  const capped: prepareHumanAdaptiveKnots.IKnots = prepareHumanAdaptiveKnots({
+  const capped: IPrepareHumanAdaptiveKnotsKnots = prepareHumanAdaptiveKnots({
     from: 0,
     to: Math.PI,
     evaluate: (t: number): readonly number[] => [Math.sin(t)],
@@ -84,7 +85,7 @@ export function test_motions_posture_adaptive_knots(): void {
 
   // 4. The branch does not fall on the six-point grid or on a midpoint.
   const event: number = 0.27;
-  const branch: prepareHumanAdaptiveKnots.IKnots = prepareHumanAdaptiveKnots({
+  const branch: IPrepareHumanAdaptiveKnotsKnots = prepareHumanAdaptiveKnots({
     from: 0,
     to: 1,
     evaluate: (t: number): readonly number[] => [Math.abs(t - event)],
@@ -106,7 +107,7 @@ export function test_motions_posture_adaptive_knots(): void {
   const start: number = 1;
   const end: number = start + Number.EPSILON;
   const evaluated: number[] = [];
-  const narrow: prepareHumanAdaptiveKnots.IKnots = prepareHumanAdaptiveKnots({
+  const narrow: IPrepareHumanAdaptiveKnotsKnots = prepareHumanAdaptiveKnots({
     from: start,
     to: end,
     evaluate: (seconds: number): readonly number[] => {

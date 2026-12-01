@@ -8,8 +8,10 @@ import type {
 } from "@automovie/interface";
 
 import { HumanBodyFit } from "../../posture/internal/HumanBodyFit";
-import { HumanBodyFitMerit } from "../../posture/internal/HumanBodyFitMerit";
 import { HumanFitVariables } from "../../posture/internal/HumanFitVariables";
+import { HUMAN_BODY_FIT_TOLERANCE } from "../../posture/internal/HUMAN_BODY_FIT_TOLERANCE";
+import type { IHumanBodyFitMeritEvaluation } from "../../posture/internal/IHumanBodyFitMeritEvaluation";
+import type { IHumanBodyFitMeritMerit } from "../../posture/internal/IHumanBodyFitMeritMerit";
 
 /*
  * Construct a diagonal support tripod before closing the remaining hand. The
@@ -23,7 +25,7 @@ export function prepareRaisedKneeSupport(
   contacts: readonly IAutoMovieMotionHumanSupport.IContact[],
   holding: readonly IAutoMovieMotionHumanBodyFitTypes.ITarget[],
   bearing: readonly RegExp[],
-  merit: HumanBodyFitMerit.IMerit,
+  merit: IHumanBodyFitMeritMerit,
 ): Candidate {
   const knee: IAutoMovieMotionHumanSupport.IContact | undefined = contacts.find(
     (c: IAutoMovieMotionHumanSupport.IContact): boolean =>
@@ -118,13 +120,13 @@ type Candidate = IAutoMovieMotionHumanPosture | undefined;
 function supportHeight(
   pose: IAutoMovieMotionHumanPosture,
   targets: readonly IAutoMovieMotionHumanBodyFitTypes.ITarget[],
-  merit: HumanBodyFitMerit.IMerit,
+  merit: IHumanBodyFitMeritMerit,
 ): Candidate {
-  const reading: HumanBodyFitMerit.IEvaluation = merit.evaluate(
+  const reading: IHumanBodyFitMeritEvaluation = merit.evaluate(
     HumanFitVariables.vector(HumanFitVariables.BODY, pose),
   );
   if (merit.holds(reading.misses)) return pose;
-  const tolerance: number = HumanBodyFitMerit.TOLERANCE;
+  const tolerance: number = HUMAN_BODY_FIT_TOLERANCE;
   let low: number = -Infinity;
   let high: number = Infinity;
   for (const h of reading.r.heights) low = Math.max(low, -tolerance - h);

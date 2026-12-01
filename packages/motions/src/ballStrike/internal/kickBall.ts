@@ -27,16 +27,17 @@ import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut
 import { humanJointsPulse } from "../../compose/internal/AutoMovieMotionHumanJoints";
 import { humanLegPhraseSwing } from "../../compose/internal/AutoMovieMotionHumanLegPhrase";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
-import { motionClock } from "../../compose/internal/motionClock";
 import { motionManner } from "../../compose/internal/motionManner";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { hipJoints } from "../../posture/internal/hipJoints";
-import type { humanFootOffset } from "../../posture/internal/humanFootOffset";
 import { HumanBall } from "./HumanBall";
 import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
 import { planStand } from "../../compose/locomotion/stand";
+import type { IHumanFootOffsetBody } from "../../posture/internal/IHumanFootOffsetBody";
+import { motionClockPhrase, motionClockThrough } from "../../compose/internal/motionClock";
+import { motionMannerTime } from "../../compose/internal/motionManner";
 
 /*
  * Kicking the ball prop lying beside the support foot with the instep, from
@@ -117,7 +118,7 @@ export namespace kickBall {
    * Returns: The placement.
    */
   export function contact(
-    body: humanFootOffset.IBody,
+    body: IHumanFootOffsetBody,
     side: AutoMovieHumanSide,
     centre: IAutoMovieVector3,
     radius: number,
@@ -156,8 +157,8 @@ export namespace kickBall {
     );
     const standing: IAutoMovieMotionHumanPosture = planStand({ ...context, params: { hold: 1 } })
       .posture(0);
-    const clock: IAutoMovieMotionClock = motionManner.time(
-      motionClock.phrase({
+    const clock: IAutoMovieMotionClock = motionMannerTime(
+      motionClockPhrase({
         prepare: 0.35,
         attack: 0.1,
         follow: 0.15,
@@ -332,7 +333,7 @@ export namespace kickBall {
             // progress p; the target is set so that point lies on the
             // leg's arc about the hip, turned on by the swing's own angle
             // per unit of progress.
-            const p: number = motionClock.through(
+            const p: number = motionClockThrough(
               clock,
               ["strokeStart", "stroke", "strokeEnd"],
               seconds,

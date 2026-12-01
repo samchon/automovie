@@ -1,4 +1,5 @@
 import { HumanQuinticSegment } from "./HumanQuinticSegment";
+import type { IHumanKnotTimingExcessExcess } from "./IHumanKnotTimingExcessExcess";
 
 /*
  * The method's own bound on how far a TOPP-RA grid interval's acceleration and
@@ -30,7 +31,7 @@ export function HumanKnotTimingExcess(
   xa: number,
   xb: number,
   u: number,
-): HumanKnotTimingExcess.IExcess {
+): IHumanKnotTimingExcessExcess {
   const delta: number = b - a;
   const chord: number = (delta * delta) / 8;
   const T: number = segment.duration;
@@ -70,24 +71,4 @@ export function HumanKnotTimingExcess(
     );
   });
   return { acceleration, speed };
-}
-
-/*
- * Companion types of HumanKnotTimingExcess.
- */
-export namespace HumanKnotTimingExcess {
-  /*
-   * A grid interval's bound on its excess between gridpoints.
-   */
-  export interface IExcess {
-    /*
-     * The acceleration's, the coordinate's units per second squared.
-     */
-    acceleration: number;
-
-    /*
-     * The squared speed's, the coordinate's units squared per second squared.
-     */
-    speed: number;
-  }
 }

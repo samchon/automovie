@@ -36,6 +36,7 @@ import {
   readPreparedScalar,
   readPreparedVector,
 } from "./internal/readPreparedCurve";
+import { humanPostureHeadingAngles } from "../posture/internal/humanPostureHeading";
 
 /**
  * Reads prepared motions. It is the one place a motion is evaluated, so no
@@ -158,9 +159,12 @@ function weight(
   track: IAutoMovieMotionHumanPreparedTrack,
   seconds: number,
 ): number {
-  return track.weight === undefined
-    ? 1
-    : readPreparedScalar(track.weight, seconds);
+  return (
+    (track.weight === undefined
+      ? 1
+      : readPreparedScalar(track.weight, seconds)) *
+    (track.mask === undefined ? 1 : readPreparedScalar(track.mask, seconds))
+  );
 }
 
 /*
@@ -197,7 +201,7 @@ function place(
       ? at.position
       : AutoMovieEngineVector3.lerp(posture.root, at.position, share);
   const heading: Pick<IAutoMovieMotionHumanPosture, "yaw" | "pitch" | "roll"> =
-    humanPostureHeading.angles(
+    humanPostureHeadingAngles(
       share === 1
         ? at.rotation
         : AutoMovieEngineQuaternion.slerp(

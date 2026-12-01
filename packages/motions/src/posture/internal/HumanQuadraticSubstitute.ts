@@ -1,4 +1,4 @@
-import type { HumanQuadraticWorkspace as Work } from "./HumanQuadraticWorkspace";
+import type { IHumanQuadraticWorkspaceFactor } from "./IHumanQuadraticWorkspaceFactor";
 
 /*
  * Solve U-transpose U x=b by the original two banded triangular sweeps. Upper
@@ -17,7 +17,7 @@ import type { HumanQuadraticWorkspace as Work } from "./HumanQuadraticWorkspace"
  * existing 1.6.
  */
 export function HumanQuadraticSubstitute(
-  factor: Work.IFactor,
+  factor: IHumanQuadraticWorkspaceFactor,
   b: Float64Array,
   x: Float64Array,
   relaxed?: Float64Array,

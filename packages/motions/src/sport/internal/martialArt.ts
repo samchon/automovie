@@ -24,19 +24,20 @@ import { humanBaseStill } from "../../compose/internal/AutoMovieMotionHumanBase"
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { humanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
 import { humanArmPlannedTogether } from "../../compose/internal/AutoMovieMotionHumanArmPlanned";
-import { HumanTrunkPose } from "../../compose/internal/HumanTrunkPose";
 import { humanLegArc, humanLegGoal, placeHumanLeg } from "../../compose/internal/AutoMovieMotionHumanLeg";
 import { AutoMovieMotionHumanPlaced, humanPlacedJoint } from "../../compose/internal/AutoMovieMotionHumanPlaced";
 import { HUMAN_TARGET_GRID_DISTANCES, HUMAN_TARGET_GRID_LATERALS, humanTargetGridHeight } from "../../compose/internal/AutoMovieMotionHumanTargetGrid";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
-import { motionClock } from "../../compose/internal/motionClock";
 import { motionManner } from "../../compose/internal/motionManner";
 import { HumanPerformanceTempo } from "../../perform/internal/HumanPerformanceTempo";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
-import type { prepareHumanKnotTrajectory } from "../../posture/internal/prepareHumanKnotTrajectory";
 import { MartialArtStancePhrase } from "./MartialArtStancePhrase";
 import { prepareChokuZukiPath } from "./prepareChokuZukiPath";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import type { IPrepareHumanKnotTrajectoryTrajectory } from "../../posture/internal/IPrepareHumanKnotTrajectoryTrajectory";
+import { humanTrunkPoseSway } from "../../compose/internal/HumanTrunkPose";
+import { motionClockPhrase } from "../../compose/internal/motionClock";
+import { motionMannerTime } from "../../compose/internal/motionManner";
 
 /*
  * Martial-art forms other than kickboxing: the karate horse stance
@@ -158,8 +159,8 @@ export namespace martialArt {
     const step: number = p.kind === "taiChiPush" ? PUSH : 0.6;
     const middle: number =
       p.kind === "chokuZuki" ? count * 2 * PUNCH + PUNCH : hold;
-    const clock: IAutoMovieMotionClock = motionManner.time(
-      motionClock.phrase({
+    const clock: IAutoMovieMotionClock = motionMannerTime(
+      motionClockPhrase({
         prepare: step,
         attack: p.kind === "taiChiPush" ? PUSH : middle,
         follow: p.kind === "taiChiPush" ? PUSH : 0,
@@ -312,7 +313,7 @@ export namespace martialArt {
             (m.upperArm + m.forearm) +
           m.forearmRadius / 2,
       };
-      const path: prepareHumanKnotTrajectory.ITrajectory = prepareChokuZukiPath(
+      const path: IPrepareHumanKnotTrajectoryTrajectory = prepareChokuZukiPath(
         body,
         chamber,
       );
@@ -414,7 +415,7 @@ export namespace martialArt {
       // The hips travel between the feet and sink until each bearing leg
       // reaches its foot: the bow stance's depth follows from the stride.
       primitives.push(
-        HumanTrunkPose.sway({
+        humanTrunkPoseSway({
           body,
           from: 0,
           to: clock.duration,

@@ -10,11 +10,13 @@ import { strict as assert } from "node:assert";
 
 import { HumanBodyFit } from "../../../../../packages/motions/src/posture/internal/HumanBodyFit";
 import { HumanBodyFitMerit } from "../../../../../packages/motions/src/posture/internal/HumanBodyFitMerit";
-import type { HumanFitBalance } from "../../../../../packages/motions/src/posture/internal/HumanFitBalance";
 import { HumanFitGoals } from "../../../../../packages/motions/src/posture/internal/HumanFitGoals";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { nclose } from "../../internal/nclose";
 import { vclose } from "../../internal/vclose";
+import type { IHumanFitBalanceRider } from "../../../../../packages/motions/src/posture/internal/IHumanFitBalanceRider";
+import type { IHumanFitBalanceReading } from "../../../../../packages/motions/src/posture/internal/HumanFitBalance";
+import type { IHumanBodyFitMeritProps } from "../../../../../packages/motions/src/posture/internal/HumanBodyFitMerit";
 
 /**
  * Hold the measured meanings of whole-body angle, centre and balance options.
@@ -99,7 +101,7 @@ export async function test_motions_posture_fit_goal_variants(): Promise<void> {
   const left: RegExp = /^left(Foot|Toes)$/;
   const right: RegExp = /^right(Foot|Toes)$/;
   const key: Float64Array = new Float64Array();
-  const input: HumanBodyFitMerit.IProps = {
+  const input: IHumanBodyFitMeritProps = {
     body,
     posture,
     variables: [],
@@ -110,13 +112,13 @@ export async function test_motions_posture_fit_goal_variants(): Promise<void> {
     key,
     price: HumanBodyFit.PRICE,
   };
-  const none: HumanFitBalance.IReading | undefined =
+  const none: IHumanFitBalanceReading | undefined =
     HumanBodyFitMerit(input).evaluate(key).r.balance;
-  const feet: HumanFitBalance.IReading | undefined = HumanBodyFitMerit({
+  const feet: IHumanFitBalanceReading | undefined = HumanBodyFitMerit({
     ...input,
     balance: { type: "feet" },
   }).evaluate(key).r.balance;
-  const named: HumanFitBalance.IReading | undefined = HumanBodyFitMerit({
+  const named: IHumanFitBalanceReading | undefined = HumanBodyFitMerit({
     ...input,
     balance: { type: "parts", parts: [left] },
   }).evaluate(key).r.balance;
@@ -128,7 +130,7 @@ export async function test_motions_posture_fit_goal_variants(): Promise<void> {
       named?.riders !== undefined &&
       named.riders.length > 0 &&
       named.riders.every(
-        (rider: HumanFitBalance.IRider): boolean =>
+        (rider: IHumanFitBalanceRider): boolean =>
           rider.bone === "leftFoot" || rider.bone === "leftToes",
       ),
   );

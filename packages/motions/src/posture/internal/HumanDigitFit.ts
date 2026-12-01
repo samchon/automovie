@@ -32,10 +32,10 @@ import { HumanGrip } from "../../handling/internal/HumanGrip";
 import { HumanColliders } from "./HumanColliders";
 import { HumanDigitReach } from "./HumanDigitReach";
 import { HumanPosture } from "./HumanPosture";
-import { HumanShapeFraming } from "./HumanShapeFraming";
 import { poseBones } from "./poseBones";
 import { prepareHumanPoseResolution } from "./prepareHumanPoseResolution";
 import { selectHumanDigitGoals } from "./selectHumanDigitGoals";
+import { humanShapeFramingSphere } from "./HumanShapeFraming";
 
 /*
  * A posture's digit goals fitted on a pose whose arms are already placed: each
@@ -276,8 +276,8 @@ export namespace HumanDigitFit {
         )
           continue;
         for (const shape of collider.shapes) {
-          const sphere: ReturnType<typeof HumanShapeFraming.sphere> =
-            HumanShapeFraming.sphere(collider.pose, shape);
+          const sphere: ReturnType<typeof humanShapeFramingSphere> =
+            humanShapeFramingSphere(collider.pose, shape);
           shapes.push({
             shape,
             pose: collider.pose,
@@ -472,7 +472,7 @@ interface IHangingDigit {
 interface IHangingShape {
   shape: IAutoMoviePhysicalShape;
   pose: IAutoMovieRigidTransform;
-  sphere: ReturnType<typeof HumanShapeFraming.sphere>;
+  sphere: ReturnType<typeof humanShapeFramingSphere>;
   carrier: number;
 }
 

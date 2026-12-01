@@ -3,7 +3,10 @@ import { HumanQuadraticPolish } from "./HumanQuadraticPolish";
 import { HumanQuadraticResiduals } from "./HumanQuadraticResiduals";
 import { HumanQuadraticRow } from "./HumanQuadraticRow";
 import { HumanQuadraticSubstitute } from "./HumanQuadraticSubstitute";
-import { HumanQuadraticWorkspace as Work } from "./HumanQuadraticWorkspace";
+import type { IHumanQuadraticWorkspaceAdaptive } from "./IHumanQuadraticWorkspaceAdaptive";
+import type { IHumanQuadraticWorkspaceFactor } from "./IHumanQuadraticWorkspaceFactor";
+import { humanQuadraticSystem } from "./humanQuadraticSystem";
+import type { IHumanQuadraticWorkspaceWork } from "./HumanQuadraticWorkspace";
 
 /*
  * The linear algebra of `HumanQuadraticProgram`'s OSQP solve on a banded
@@ -207,9 +210,9 @@ export namespace HumanQuadraticBand {
     s: IScaled,
     rho: Float64Array,
     sigma: number,
-    work?: Work.IWork,
-  ): Work.IFactor {
-    const retained: Work.IAdaptive | undefined = work?.persistent
+    work?: IHumanQuadraticWorkspaceWork,
+  ): IHumanQuadraticWorkspaceFactor {
+    const retained: IHumanQuadraticWorkspaceAdaptive | undefined = work?.persistent
       ? work.adaptive
       : undefined;
     if (
@@ -222,10 +225,10 @@ export namespace HumanQuadraticBand {
       )
     )
       return retained.matrices;
-    const matrices: Work.IFactor = Work.system(s, sigma, work);
+    const matrices: IHumanQuadraticWorkspaceFactor = humanQuadraticSystem(s, sigma, work);
     const k: Float64Array[] = matrices.system;
     for (let r: number = 0; r < s.m; ++r) HumanQuadraticRow(s, k, r, rho[r]!);
-    const upper: Work.IFactor = HumanQuadraticCholesky(matrices);
+    const upper: IHumanQuadraticWorkspaceFactor = HumanQuadraticCholesky(matrices);
     if (work?.persistent) {
       const copied: Float64Array =
         retained?.rho.length === rho.length
@@ -250,7 +253,7 @@ export namespace HumanQuadraticBand {
    * requested.
    */
   export function substitute(
-    u: Work.IFactor,
+    u: IHumanQuadraticWorkspaceFactor,
     b: Float64Array,
     x: Float64Array,
     relaxed?: Float64Array,
@@ -278,8 +281,8 @@ export namespace HumanQuadraticBand {
     x: Float64Array,
     z: Float64Array,
     y: Float64Array,
-    work: Work.IWork,
-    known?: Pick<Work.IWork, ResidualsKnown>,
+    work: IHumanQuadraticWorkspaceWork,
+    known?: Pick<IHumanQuadraticWorkspaceWork, ResidualsKnown>,
   ): IResiduals {
     return HumanQuadraticResiduals(s, x, z, y, work, known);
   }
@@ -304,7 +307,7 @@ export namespace HumanQuadraticBand {
     y: Float64Array,
     before: Float64Array,
     epsilon: number,
-    work: Work.IWork,
+    work: IHumanQuadraticWorkspaceWork,
   ): boolean {
     const delta: Float64Array = before;
     let size: number = 0;
@@ -368,7 +371,7 @@ export namespace HumanQuadraticBand {
     y: Float64Array,
     delta: number,
     refine: number,
-    work: Work.IWork,
+    work: IHumanQuadraticWorkspaceWork,
   ): IPolishResult {
     return HumanQuadraticPolish(s, z, y, delta, refine, work);
   }
@@ -381,7 +384,7 @@ type IPolishResult = {
   x: Float64Array;
   z: Float64Array;
   y: Float64Array;
-  products: Pick<Work.IWork, PolishProductsResult>;
+  products: Pick<IHumanQuadraticWorkspaceWork, PolishProductsResult>;
 };
 
 /*

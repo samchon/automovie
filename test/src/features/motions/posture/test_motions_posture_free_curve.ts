@@ -13,6 +13,7 @@ import { poseBones } from "../../../../../packages/motions/src/posture/internal/
 import { prepareHumanFreeCurve } from "../../../../../packages/motions/src/posture/internal/prepareHumanFreeCurve";
 import { resolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
+import type { IPrepareHumanFreeCurveReader } from "../../../../../packages/motions/src/posture/internal/IPrepareHumanFreeCurveReader";
 
 /** How near a continued knee lies to a cold fit's, metres: a millimetre. */
 const KNEE: number = 1e-3;
@@ -86,7 +87,7 @@ export async function test_motions_posture_free_curve(): Promise<void> {
       limbs: { leftLeg: leg("left"), rightLeg: leg("right") },
     };
   }
-  const curve: prepareHumanFreeCurve.IReader = prepareHumanFreeCurve(
+  const curve: IPrepareHumanFreeCurveReader = prepareHumanFreeCurve(
     body,
     at,
     0.6,

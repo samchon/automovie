@@ -53,6 +53,10 @@ import { AutoMovieMotionHumanFrame } from "./AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanVariation } from "./AutoMovieMotionHumanVariation";
 import { humanInfluenceKeys } from "./internal/humanInfluenceKeys";
 import { humanFootOffset } from "../posture/internal/humanFootOffset";
+import { humanPostureHeadingAngles } from "../posture/internal/humanPostureHeading";
+import { humanFloorRestHeight } from "../posture/internal/humanFloorRestHeight";
+import type { IPrepareHumanFloorRestRest } from "../posture/internal/IPrepareHumanFloorRestRest";
+import { HUMAN_CHANNEL_ORDER } from "../compose/internal/motionHumanChannel";
 
 /**
  * Poses the whole body: key postures on the act's clock, angles added over
@@ -156,7 +160,7 @@ export namespace AutoMovieMotionHumanPose {
     rotation: IAutoMovieQuaternion,
   ): Pick<IAutoMovieMotionHumanPosture, "yaw" | "pitch" | "roll"> {
     const read: Pick<IAutoMovieMotionHumanPosture, "yaw" | "pitch" | "roll"> =
-      humanPostureHeading.angles(rotation);
+      humanPostureHeadingAngles(rotation);
     return { yaw: read.yaw, pitch: read.pitch, roll: read.roll };
   }
 
@@ -478,7 +482,7 @@ export namespace AutoMovieMotionHumanPose {
     const spline: IViaPoints = prepareViaPoints(times, coordinates);
     admitRanges(context.body, times, spline, bones, props.keys);
     const channels: readonly AutoMovieMotionHumanChannel[] =
-      props.channels ?? motionHumanChannel.ORDER;
+      props.channels ?? HUMAN_CHANNEL_ORDER;
     const last: number = times.length - 1;
     // At rest at the first and the last key, as the range bound reads them.
     function type(k: number): "stop" | "pass" {
@@ -501,7 +505,7 @@ export namespace AutoMovieMotionHumanPose {
             const root: IAutoMovieVector3 = { x: x[0]!, y: x[1]!, z: x[2]! };
             if (rest === undefined)
               return { type: type(k), time: times[k]!, value: root };
-            const rested: prepareHumanFloorRest.IRest = rest({
+            const rested: IPrepareHumanFloorRestRest = rest({
               ...first,
               root,
               ...attitude(x),
@@ -605,7 +609,7 @@ export namespace AutoMovieMotionHumanPose {
   export function lying(
     props: IAutoMovieMotionHumanPose.ILying,
   ): Pick<IAutoMovieMotionHumanPosture, "yaw" | "pitch" | "roll"> {
-    return humanPostureHeading.angles(
+    return humanPostureHeadingAngles(
       AutoMovieEngineQuaternion.multiply(
         AutoMovieEngineQuaternion.multiply(
           AutoMovieEngineQuaternion.fromAxisAngle(UP, props.yaw),
@@ -683,7 +687,7 @@ export namespace AutoMovieMotionHumanPose {
     props: IAutoMovieMotionHumanPose.IRest,
   ): number {
     return (
-      prepareHumanFloorRest.height(context.body)(props.posture) +
+      humanFloorRestHeight(context.body)(props.posture) +
       AutoMovieMotionHumanFrame.at(context, {
         target: props.support,
         seconds: 0,

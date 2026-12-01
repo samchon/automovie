@@ -1,11 +1,14 @@
 import type { IAutoMovieMotionHumanQuadraticProgram } from "@automovie/interface";
 
-import type { HumanQuadraticBand as B } from "./HumanQuadraticBand";
 import { HumanQuadraticCholesky } from "./HumanQuadraticCholesky";
-import { HumanQuadraticInteriorSession as Session } from "./HumanQuadraticInteriorSession";
+import { HumanQuadraticInteriorSession } from "./HumanQuadraticInteriorSession";
 import { HumanQuadraticRow } from "./HumanQuadraticRow";
 import { HumanQuadraticSubstitute } from "./HumanQuadraticSubstitute";
-import { HumanQuadraticWorkspace as Workspace } from "./HumanQuadraticWorkspace";
+import type { IHumanQuadraticWorkspaceFactor } from "./IHumanQuadraticWorkspaceFactor";
+import { humanQuadraticSystem } from "./humanQuadraticSystem";
+import { humanQuadraticCurvature } from "./humanQuadraticCurvature";
+import type { IHumanQuadraticInteriorRunScope } from "./IHumanQuadraticInteriorRunScope";
+import type { IHumanQuadraticInteriorRunResult } from "./IHumanQuadraticInteriorRunResult";
 
 /*
  * One interior-point solve from the iterate the scope's arrays hold, cold or
@@ -16,8 +19,8 @@ import { HumanQuadraticWorkspace as Workspace } from "./HumanQuadraticWorkspace"
  * Returns: The state the solve ends with, and whether it met `ACCURACY`.
  */
 export function HumanQuadraticInteriorRun(
-  scope: HumanQuadraticInteriorRun.IScope,
-): HumanQuadraticInteriorRun.IResult {
+  scope: IHumanQuadraticInteriorRunScope,
+): IHumanQuadraticInteriorRunResult {
   const {
     s,
     session,
@@ -55,7 +58,7 @@ export function HumanQuadraticInteriorRun(
     dx,
     work,
     fixed,
-  }: HumanQuadraticInteriorRun.IScope = scope;
+  }: IHumanQuadraticInteriorRunScope = scope;
 
   /*
    * Each row's product with a vector of the variables.
@@ -76,7 +79,7 @@ export function HumanQuadraticInteriorRun(
    * end's own steps. The factor is the iteration's.
    */
   function direction(
-    factor: Workspace.IFactor,
+    factor: IHumanQuadraticWorkspaceFactor,
     target: number,
     second: boolean,
   ): void {
@@ -175,7 +178,7 @@ export function HumanQuadraticInteriorRun(
   for (let it: number = 0; it <= ITERATIONS; ++it) {
     // The residuals of the unregularised conditions at the iterate.
     products(x, value);
-    Workspace.curvature(s, x, dual);
+    humanQuadraticCurvature(s, x, dual);
     let curved: number = 0;
     for (let i: number = 0; i < n; ++i) {
       curved = Math.max(curved, Math.abs(dual[i]!));
@@ -262,8 +265,8 @@ export function HumanQuadraticInteriorRun(
     }
     if (within(ACCURACY)) {
       kept = {
-        state: Session.unscaled(s, x, value, lambda),
-        point: Session.save(s, x, t, lambda, e, nu),
+        state: HumanQuadraticInteriorSession.unscaled(s, x, value, lambda),
+        point: HumanQuadraticInteriorSession.save(s, x, t, lambda, e, nu),
       };
       if (moved <= ACCURACY || ++held >= 2) return ended();
     } else held = 0;
@@ -271,11 +274,11 @@ export function HumanQuadraticInteriorRun(
     // The last iterate within the accepted accuracy is kept, should the
     // solve end short of the accuracy it aims at.
     if (kept === undefined && within(ACCEPTED))
-      fair = Session.unscaled(s, x, value, lambda);
+      fair = HumanQuadraticInteriorSession.unscaled(s, x, value, lambda);
     if (it === ITERATIONS) break;
 
     // The reduced matrix, factored once for the predictor and the corrector.
-    const matrices: Workspace.IFactor = Workspace.system(s, REGULAR, work);
+    const matrices: IHumanQuadraticWorkspaceFactor = humanQuadraticSystem(s, REGULAR, work);
     for (let r: number = 0; r < m; ++r) {
       const both: number = stiff[2 * r]! + stiff[2 * r + 1]!;
       if (both > 0) HumanQuadraticRow(s, matrices.system, r, both);
@@ -293,7 +296,7 @@ export function HumanQuadraticInteriorRun(
     // A row whose radicand falls under the rounding of its own inner
     // product (Higham 2002, section 3.1: w terms carry w machine epsilons)
     // is dependent, and its pivot is skipped (Wright 1999).
-    const factor: Workspace.IFactor = HumanQuadraticCholesky(
+    const factor: IHumanQuadraticWorkspaceFactor = HumanQuadraticCholesky(
       matrices,
       (s.band + 1) * Number.EPSILON,
     );
@@ -338,199 +341,6 @@ export function HumanQuadraticInteriorRun(
     }
   }
   return ended();
-}
-
-/*
- * What one interior-point solve reads and returns.
- */
-export namespace HumanQuadraticInteriorRun {
-  /*
-   * The program's arrays a solve reads and writes, from the interior solve.
-   */
-  export interface IScope {
-    /*
-     * The equilibrated program.
-     */
-    s: B.IScaled;
-    /*
-     * The caller's session, absent for a solve alone.
-     */
-    session: Session.ISession | undefined;
-    /*
-     * The variables.
-     */
-    n: number;
-    /*
-     * The rows.
-     */
-    m: number;
-    /*
-     * Each row's first coefficient index.
-     */
-    start: B.IScaled["start"];
-    /*
-     * Each coefficient's variable.
-     */
-    cols: B.IScaled["cols"];
-    /*
-     * Each coefficient.
-     */
-    vals: B.IScaled["vals"];
-    /*
-     * Each row's weight, negative for a hard row.
-     */
-    weight: B.IScaled["weight"];
-    /*
-     * The ends, two per row.
-     */
-    ends: number;
-    /*
-     * Whether an end is live.
-     */
-    live: Uint8Array;
-    /*
-     * Whether an end is soft.
-     */
-    soft: Uint8Array;
-    /*
-     * Whether an end is an equality's.
-     */
-    free: Uint8Array;
-    /*
-     * Each end's bound.
-     */
-    bound: Float64Array;
-    /*
-     * The complementarity pairs.
-     */
-    pairs: number;
-    /*
-     * The variables.
-     */
-    x: Float64Array;
-    /*
-     * Each end's slack.
-     */
-    t: Float64Array;
-    /*
-     * Each end's multiplier.
-     */
-    lambda: Float64Array;
-    /*
-     * Each soft end's excess.
-     */
-    e: Float64Array;
-    /*
-     * Each soft end's excess multiplier.
-     */
-    nu: Float64Array;
-    /*
-     * Each row's value.
-     */
-    value: Float64Array;
-    /*
-     * Each row's product with the step.
-     */
-    along: Float64Array;
-    /*
-     * Each end's primal residual.
-     */
-    primal: Float64Array;
-    /*
-     * Each soft end's weight residual.
-     */
-    excess: Float64Array;
-    /*
-     * Each end's reduced stiffness.
-     */
-    stiff: Float64Array;
-    /*
-     * Each end's reduced residual.
-     */
-    rho: Float64Array;
-    /*
-     * Each end's multiplier step.
-     */
-    dLambda: Float64Array;
-    /*
-     * Each end's slack step.
-     */
-    dT: Float64Array;
-    /*
-     * Each soft end's excess step.
-     */
-    dE: Float64Array;
-    /*
-     * Each soft end's excess multiplier step.
-     */
-    dNu: Float64Array;
-    /*
-     * The predictor's slack products.
-     */
-    secondT: Float64Array;
-    /*
-     * The predictor's excess products.
-     */
-    secondE: Float64Array;
-    /*
-     * The stationarity residual.
-     */
-    dual: Float64Array;
-    /*
-     * The reduced system's right side.
-     */
-    rhs: Float64Array;
-    /*
-     * The variables' step.
-     */
-    dx: Float64Array;
-    /*
-     * The scratch.
-     */
-    work: Workspace.IWork;
-    /*
-     * The variables single hard equations fix, held at their values.
-     */
-    fixed: IFixed;
-  }
-
-  /*
-   * The variables a hard equation of one variable fixes (Ipopt's
-   * `make_parameter`): each such row has no live end, and its multiplier is
-   * read from its variable's stationarity.
-   */
-  export interface IFixed {
-    /*
-     * Each fixed variable.
-     */
-    variables: Int32Array;
-    /*
-     * The row fixing it.
-     */
-    rows: Int32Array;
-    /*
-     * The row's coefficient of it, scaled.
-     */
-    coefficients: Float64Array;
-    /*
-     * Its value, the row's bound over the coefficient, scaled.
-     */
-    values: Float64Array;
-  }
-
-  /*
-   * A solve's end: its state, and whether it met `ACCURACY`.
-   */
-  export interface IResult {
-    /*
-     * The state; undefined where the solve failed.
-     */
-    state: IAutoMovieMotionHumanQuadraticProgram.IState | undefined;
-    /*
-     * Whether it met `ACCURACY`.
-     */
-    converged: boolean;
-  }
 }
 
 /*
@@ -602,5 +412,5 @@ type IRunEndedResult = {
  */
 type IHumanQuadraticInteriorRunKept = {
   state: IAutoMovieMotionHumanQuadraticProgram.IState;
-  point: Session.IPoint;
+  point: HumanQuadraticInteriorSession.IPoint;
 };

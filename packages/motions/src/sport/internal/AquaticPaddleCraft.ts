@@ -22,6 +22,7 @@ import { poseBones } from "../../posture/internal/poseBones";
 import { AquaticPosture } from "./AquaticPosture";
 import { AquaticProp } from "./AquaticProp";
 import { humanFootOffset } from "../../posture/internal/humanFootOffset";
+import { humanPostureHeadingAngles } from "../../posture/internal/humanPostureHeading";
 
 /*
  * The native canoe and kayak stance and its independently moving handheld
@@ -167,7 +168,7 @@ function kneel(
     );
     return {
       ...current,
-      ...humanPostureHeading.angles(
+      ...humanPostureHeadingAngles(
         AutoMovieEngineQuaternion.multiply(
           carry.turn,
           humanPostureHeading(entry.posture),
@@ -214,7 +215,7 @@ function sit(
     );
     const posture: IAutoMovieMotionHumanPosture = {
       ...shape,
-      ...humanPostureHeading.angles(seat.world.rotation),
+      ...humanPostureHeadingAngles(seat.world.rotation),
       limbs: {},
     };
     posture.root = seated.root(body, center, posture);

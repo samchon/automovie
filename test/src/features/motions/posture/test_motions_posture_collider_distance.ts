@@ -10,6 +10,7 @@ import { TestValidator } from "@nestia/e2e";
 import { HumanColliderDistance } from "../../../../../packages/motions/src/posture/internal/HumanColliderDistance";
 import { nclose } from "../../internal/nclose";
 import { throwsError } from "../../internal/throwsError";
+import { prepareHumanColliderDistance } from "../../../../../packages/motions/src/posture/internal/HumanColliderDistance";
 
 /** Rounding of one sphere's placement and distance, metres. */
 const ROUNDING: number = 1e-12;
@@ -132,8 +133,8 @@ export function test_motions_posture_collider_distance(): void {
   );
 
   // 5. The prepared reader.
-  const read: ReturnType<typeof HumanColliderDistance.prepare> =
-    HumanColliderDistance.prepare(body);
+  const read: ReturnType<typeof prepareHumanColliderDistance> =
+    prepareHumanColliderDistance(body);
   TestValidator.predicate(
     "the prepared reader returns independent distances after a reverse seek",
     is(read(a, b, [0.05, 0.05]), 0.25, "chest") &&
@@ -143,7 +144,7 @@ export function test_motions_posture_collider_distance(): void {
         "head",
       ) &&
       is(read(a, b), 0.3, "chest") &&
-      HumanColliderDistance.prepare(twins)(b, b).bone === "head",
+      prepareHumanColliderDistance(twins)(b, b).bone === "head",
   );
 
   // 6. No colliders.

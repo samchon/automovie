@@ -5,6 +5,7 @@ import { TestValidator } from "@nestia/e2e";
 import { humanPostureHeading } from "../../../../../packages/motions/src/posture/internal/humanPostureHeading";
 import { makeRng } from "../../internal/makeRng";
 import { qclose } from "../../internal/qclose";
+import { humanPostureHeadingAngles } from "../../../../../packages/motions/src/posture/internal/humanPostureHeading";
 
 /**
  * Reading a whole-body rotation back as yaw, pitch and roll gives angles that
@@ -31,7 +32,7 @@ export function test_motions_posture_heading_gimbal(): void {
   const eps: number = 1e-9;
   function roundTrip(rotation: IAutoMovieQuaternion): boolean {
     return qclose(
-      humanPostureHeading(humanPostureHeading.angles(rotation)),
+      humanPostureHeading(humanPostureHeadingAngles(rotation)),
       rotation,
       eps,
     );
@@ -47,7 +48,7 @@ export function test_motions_posture_heading_gimbal(): void {
         });
         singular &&=
           roundTrip(rotation) &&
-          humanPostureHeading.angles(rotation).roll === 0;
+          humanPostureHeadingAngles(rotation).roll === 0;
       }
   TestValidator.predicate(
     "a quarter-turn pitch reads back to the same rotation",

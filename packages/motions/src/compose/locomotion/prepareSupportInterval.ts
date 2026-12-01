@@ -17,7 +17,6 @@ import type {
 } from "@automovie/interface";
 
 import { lowerHumanPosture } from "../../posture/internal/lowerHumanPosture";
-import { prepareHumanFloorRest } from "../../posture/internal/prepareHumanFloorRest";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { HUMAN_ARM_TRAJECTORY_STEP } from "../internal/AutoMovieMotionHumanArmTrajectory";
 import { PrepareSupportIntervalData } from "./PrepareSupportIntervalData";
@@ -28,6 +27,7 @@ import { prepareSupportPinFloor } from "./prepareSupportPinFloor";
 import { prepareSupportKeyBlended } from "./supportKey";
 import { supportContactSame } from "./supportContact";
 import { prepareSupportContactPoints } from "./supportContact";
+import { humanFloorRestHeight } from "../../posture/internal/humanFloorRestHeight";
 
 /*
  * Prepare one support interval: the joint blend between its two keys, the root
@@ -75,8 +75,8 @@ export function prepareSupportInterval(
   socket?: prepareSupportHeldFrames.Socket,
   bind?: prepareSupportInterval.Material,
   floor: ReturnType<
-    typeof prepareHumanFloorRest.height
-  > = prepareHumanFloorRest.height(body),
+    typeof humanFloorRestHeight
+  > = humanFloorRestHeight(body),
 ): IInterval {
   const blend: ReturnType<typeof prepareSupportKeyBlended> =
     prepareSupportKeyBlended(body, a.posture, b.posture);
@@ -644,7 +644,7 @@ interface IPosed {
   /*
    * The floor bound.
    */
-  floor: ReturnType<typeof prepareHumanFloorRest.height>;
+  floor: ReturnType<typeof humanFloorRestHeight>;
 }
 
 /*

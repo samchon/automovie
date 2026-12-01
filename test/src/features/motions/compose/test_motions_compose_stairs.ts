@@ -13,7 +13,6 @@ import { TestValidator } from "@nestia/e2e";
 import { motionClock } from "../../../../../packages/motions/src/compose/internal/motionClock";
 import { crutchStairsFlight } from "../../../../../packages/motions/src/lexicon/internal/crutchStairsFlight";
 import { HumanFoot } from "../../../../../packages/motions/src/posture/internal/HumanFoot";
-import { humanFootOffset } from "../../../../../packages/motions/src/posture/internal/humanFootOffset";
 import { climbStairsPelvis } from "../../../../../packages/motions/src/compose/stairs/climbStairsPelvis";
 import { climbStairsPlants } from "../../../../../packages/motions/src/compose/stairs/climbStairsPlants";
 import { climbStairsToes } from "../../../../../packages/motions/src/compose/stairs/climbStairsToes";
@@ -25,6 +24,7 @@ import { prepareHumanFootPoint } from "../../../../../packages/motions/src/postu
 import { placeClimbStairsToes } from "../../../../../packages/motions/src/compose/stairs/climbStairsToes";
 import { climbStairsFlightFlight } from "../../../../../packages/motions/src/compose/stairs/climbStairsFlight";
 import { climbStairsFlightSurface } from "../../../../../packages/motions/src/compose/stairs/climbStairsFlight";
+import type { IHumanFootOffsetBody } from "../../../../../packages/motions/src/posture/internal/IHumanFootOffsetBody";
 
 namespace part_climb_stairs_pelvis {
   /** Rounding of a few minimum-jerk products, metres. */
@@ -170,7 +170,7 @@ namespace part_climb_stairs_toes {
   export function verify(
     surfaces: IAutoMovieMotionHumanBody["surfaces"],
   ): void {
-    const body: humanFootOffset.IBody = {
+    const body: IHumanFootOffsetBody = {
       rest: new Map<AutoMovieHumanoidBone, IAutoMovieVector3>([
         ["leftFoot", { x: 0.09, y: 0.08, z: 0 }],
         ["leftToes", { x: 0.09, y: 0.02, z: 0.13 }],

@@ -36,10 +36,10 @@ import type {
 
 import { AutoMovieMotionHumanFrame } from "../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
-import { humanPostureHeading } from "../posture/internal/humanPostureHeading";
 import { HumanObjectCord } from "./internal/HumanObjectCord";
 import { HumanObstacle } from "./internal/HumanObstacle";
 import { HumanPropHold } from "./internal/HumanPropHold";
+import { humanPostureHeadingAngles } from "../posture/internal/humanPostureHeading";
 
 /**
  * Attach actions to an object: an object says where a person meets it through
@@ -907,8 +907,8 @@ type TiltedResult = "pitch" | "roll";
 function tilted(
   rotation: IAutoMovieQuaternion,
 ): Pick<IAutoMovieMotionHumanSeated.ISeat, TiltedResult> {
-  const angles: ReturnType<typeof humanPostureHeading.angles> =
-    humanPostureHeading.angles(rotation);
+  const angles: ReturnType<typeof humanPostureHeadingAngles> =
+    humanPostureHeadingAngles(rotation);
   return Math.abs(angles.pitch) < 1e-6 && Math.abs(angles.roll) < 1e-6
     ? {}
     : { pitch: angles.pitch, roll: angles.roll };

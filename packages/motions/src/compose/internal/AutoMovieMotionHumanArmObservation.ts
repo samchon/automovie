@@ -27,7 +27,6 @@ import { poseBones } from "../../posture/internal/poseBones";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { humanArmAnglesAngles } from "./AutoMovieMotionHumanArmAngles";
-import { motionHumanTiming } from "./motionHumanTiming";
 import { humanLimbGoalWorld } from "../../posture/internal/humanLimbGoalWorld";
 import { HumanArmTrajectoryTerms } from "../../posture/internal/HumanArmTrajectoryTerms";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
@@ -35,6 +34,7 @@ import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
 import { readHumanPoseResolution } from "../../posture/internal/readHumanPoseResolution";
 import { fitHumanLimb } from "../../posture/internal/fitHumanLimb";
 import { blendHumanJointBetween } from "../../posture/internal/blendHumanJoint";
+import { humanTimingAimed } from "./motionHumanTiming";
 
 /*
  * Physical observations used by arm planning and target feedback: travel
@@ -45,7 +45,7 @@ import { blendHumanJointBetween } from "../../posture/internal/blendHumanJoint";
  * The time a reach on the joint-space blend from one arm to another takes:
  * its wrist's arc timed as a reach-to-grasp to a point by the two-factor
  * movement-time model (McIntosh, Mon-Williams and Tresilian 2018,
- * `motionHumanTiming.aimed`). The arm planner paces the reach by the
+ * `humanTimingAimed`). The arm planner paces the reach by the
  * peak that timing gives its straight trajectory (Flash and Hogan 1985's
  * minimum-jerk peak, `HumanArmTrajectoryModel.UNIT`), so a detour takes
  * proportionally longer.
@@ -107,11 +107,11 @@ export function humanArmObservationReachingPose(
   maximumSpeed?: number,
 ): number {
   // The wrist's travel timed as a reach-to-grasp to a point (McIntosh,
-  // Mon-Williams and Tresilian 2018, `motionHumanTiming.aimed`);
+  // Mon-Williams and Tresilian 2018, `humanTimingAimed`);
   // the longest arc is the planner's to pace by (`longest`).
   const rate = maximumSpeed === undefined ? undefined : { peak: 0 };
   const wrist: number = arcs(body, base, side, from, to, source, rate)[1]!;
-  const aimed: number = motionHumanTiming.aimed(wrist, 0);
+  const aimed: number = humanTimingAimed(wrist, 0);
   return maximumSpeed === undefined
     ? aimed
     : Math.max(aimed, rate!.peak / maximumSpeed);

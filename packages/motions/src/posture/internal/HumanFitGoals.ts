@@ -11,9 +11,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { HumanBodyFitRows } from "./HumanBodyFitRows";
-import { HumanFitBalance } from "./HumanFitBalance";
-import { HumanJacobian } from "./HumanJacobian";
+import { humanFitBalanceCentre } from "./humanFitBalanceCentre";
+import { humanFitBalanceVelocities } from "./humanFitBalanceVelocities";
+import { humanJacobianVelocity } from "./HumanJacobian";
+import type { IHumanBodyFitRowsStep } from "./IHumanBodyFitRowsStep";
+import type { IHumanBodyFitRowsReading } from "./HumanBodyFitRows";
 
 /*
  * Included angles and a centre-of-mass position in the whole-body fit. These
@@ -58,7 +60,7 @@ export namespace HumanFitGoals {
       ),
       ...(centre === undefined
         ? {}
-        : { centre: HumanFitBalance.centre(body, bones) }),
+        : { centre: humanFitBalanceCentre(body, bones) }),
     };
   }
 
@@ -221,10 +223,10 @@ export namespace HumanFitGoals {
    * centre goal exists.
    */
   export function rows(
-    step: HumanBodyFitRows.IStep,
+    step: IHumanBodyFitRowsStep,
     equal: (
       key: string,
-      f: (r: HumanBodyFitRows.IReading) => number,
+      f: (r: IHumanBodyFitRowsReading) => number,
       goal: number,
       coef: number[],
       weight: number,
@@ -238,7 +240,7 @@ export namespace HumanFitGoals {
         const [lo, hi]: readonly [number, number] = bounds(target);
         equal(
           `angle:${k}`,
-          (r: HumanBodyFitRows.IReading): number => r.angles[k]!,
+          (r: IHumanBodyFitRowsReading): number => r.angles[k]!,
           lo,
           slopes(step.at.bones, step.motions, target).map(
             (v: number, i: number): number => v * step.units[i]! * mm,
@@ -252,12 +254,12 @@ export namespace HumanFitGoals {
     const target: IAutoMovieMotionHumanFitGoals.ICentre = step.centre;
     const columns: readonly IAutoMovieVector3[] =
       readColumns === undefined
-        ? HumanFitBalance.velocities(step.body, step.at.bones, step.motions)
+        ? humanFitBalanceVelocities(step.body, step.at.bones, step.motions)
         : readColumns();
     directions(target).forEach((axis: IAutoMovieVector3, k: number): void =>
       equal(
         `centre:${k}`,
-        (r: HumanBodyFitRows.IReading): number =>
+        (r: IHumanBodyFitRowsReading): number =>
           AutoMovieEngineVector3.dot(r.centre!, axis),
         AutoMovieEngineVector3.dot(target.point, axis),
         columns.map(
@@ -324,7 +326,7 @@ function velocity(
     const at: IAutoMovieVector3 =
       positions[k] ?? (positions[k] = landmark(bones, [point]));
     ++k;
-    const speed: IAutoMovieVector3 = HumanJacobian.velocity(
+    const speed: IAutoMovieVector3 = humanJacobianVelocity(
       motion,
       point.bone,
       at,

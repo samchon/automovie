@@ -13,6 +13,7 @@ import { walkFootTakeoff } from "./walkFootTakeoff";
 import { prepareHumanFootHeight } from "../../posture/internal/prepareHumanFootHeight";
 import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
+import { prepareHumanArticulatedFootHeight } from "../../posture/internal/prepareHumanFootHeight";
 
 /*
  * One foot of a stepping gait at an instant: the rockers of its stance on a
@@ -209,8 +210,8 @@ export function prepareWalkFootSwing(
   const rollDelta: number = HumanFoot.roll(props.to.rotation) - rolled;
   const heel: ReturnType<typeof prepareHumanFootHeight> =
     prepareHumanFootHeight(body, side, "heel");
-  const toe: ReturnType<typeof prepareHumanFootHeight.articulated> =
-    prepareHumanFootHeight.articulated(body, side, "toe");
+  const toe: ReturnType<typeof prepareHumanArticulatedFootHeight> =
+    prepareHumanArticulatedFootHeight(body, side, "toe");
   const delta: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
     props.to.ankle,
     props.from.ankle,

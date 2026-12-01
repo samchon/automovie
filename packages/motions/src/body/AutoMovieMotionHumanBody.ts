@@ -25,11 +25,11 @@ import { stand } from "../compose/locomotion/stand";
 import { AutoMovieMotionHumanAuditTangleModel } from "../audit/internal/AutoMovieMotionHumanAuditTangleModel";
 import { AutoMovieMotionHumanBend } from "../authoring/AutoMovieMotionHumanBend";
 import { bendFloorThumb } from "../everyday/internal/bendFloorThumb";
-import { HumanColliderPlacement } from "../posture/internal/HumanColliderPlacement";
 import { humanLimbReads } from "../posture/internal/humanLimbReads";
 import { humanSettledJoints } from "../posture/internal/humanSettledJoints";
 import { standUprightAlign } from "../compose/locomotion/standUpright";
 import { standRelaxedSolve } from "../compose/locomotion/standRelaxed";
+import { placeNeutralHumanColliders } from "../posture/internal/HumanColliderPlacement";
 
 /** Prepare the rig data shared by a performer's motion laws. */
 export namespace AutoMovieMotionHumanBody {
@@ -100,7 +100,7 @@ export namespace AutoMovieMotionHumanBody {
     const hulled: IAutoMoviePhysicalProfile =
       AutoMovieEnginePhysics.attachPhysicalProfileHulls(profile);
     const colliders: IAutoMovieMotionHumanBody["colliders"] =
-      HumanColliderPlacement.neutral({ skeleton, profile: hulled, rest });
+      placeNeutralHumanColliders({ skeleton, profile: hulled, rest });
     const colliderBones: IAutoMovieMotionHumanBody["colliderBones"] =
       poseResolution.prepareBones(colliders.bones);
     const bones: Map<AutoMovieHumanoidBone, IAutoMovieBone> = new Map();

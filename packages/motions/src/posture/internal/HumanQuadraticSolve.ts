@@ -1,8 +1,11 @@
 import type { IAutoMovieMotionHumanQuadraticProgram } from "@automovie/interface";
 
-import { HumanQuadraticBand as B } from "./HumanQuadraticBand";
-import { HumanQuadraticPreparation as Preparation } from "./HumanQuadraticPreparation";
-import { HumanQuadraticWorkspace as Workspace } from "./HumanQuadraticWorkspace";
+import { HumanQuadraticBand } from "./HumanQuadraticBand";
+import { HumanQuadraticPreparation } from "./HumanQuadraticPreparation";
+import { HumanQuadraticWorkspace } from "./HumanQuadraticWorkspace";
+import type { IHumanQuadraticWorkspaceFactor } from "./IHumanQuadraticWorkspaceFactor";
+import type { IHumanQuadraticWorkspaceMemory } from "./HumanQuadraticWorkspace";
+import type { IHumanQuadraticWorkspaceWork } from "./HumanQuadraticWorkspace";
 
 /*
  * Run the existing OSQP iteration on admitted, equilibrated numeric data.
@@ -20,11 +23,11 @@ import { HumanQuadraticWorkspace as Workspace } from "./HumanQuadraticWorkspace"
  */
 export function HumanQuadraticSolve(
   rows: readonly Pick<IAutoMovieMotionHumanQuadraticProgram.IRow, "key">[],
-  s: B.IScaled,
+  s: HumanQuadraticBand.IScaled,
   tolerance: number,
   warm?: IAutoMovieMotionHumanQuadraticProgram.IState,
   duals?: ReadonlyMap<string, number>,
-  memory?: Workspace.IMemory,
+  memory?: IHumanQuadraticWorkspaceMemory,
 ): IAutoMovieMotionHumanQuadraticProgram.IState {
   const {
     n,
@@ -38,7 +41,7 @@ export function HumanQuadraticSolve(
     weight,
     d,
     e,
-  }: B.IScaled = s;
+  }: HumanQuadraticBand.IScaled = s;
   const c: number = s.c;
 
   // Each row's step size: an equality row's a thousand times the step, a
@@ -76,12 +79,12 @@ export function HumanQuadraticSolve(
     steps();
     if (memory !== undefined) memory.resetSteps = false;
   }
-  let factor: Workspace.IFactor =
-    memory?.initialFactor ?? Preparation.factor(s, rho, SIGMA);
+  let factor: IHumanQuadraticWorkspaceFactor =
+    memory?.initialFactor ?? HumanQuadraticPreparation.factor(s, rho, SIGMA);
   if (memory !== undefined) memory.initialFactor = factor;
 
   // The iterates in the scaled problem: x̄ = D⁻¹x, z̄ = E z, ȳ = c E⁻¹ y.
-  const spare: Workspace.IMemory["spare"] = memory?.spare;
+  const spare: IHumanQuadraticWorkspaceMemory["spare"] = memory?.spare;
   if (memory !== undefined) memory.spare = undefined;
   let x: Float64Array = spare?.x ?? new Float64Array(n);
   let z: Float64Array = spare?.z ?? new Float64Array(m);
@@ -130,7 +133,7 @@ export function HumanQuadraticSolve(
   const rhs: Float64Array = memory?.work.transpose ?? new Float64Array(n);
   const xt: Float64Array = memory?.work.curvature ?? new Float64Array(n);
   const before: Float64Array = memory?.work.rows ?? new Float64Array(m);
-  const work: Workspace.IWork = memory?.work ?? Workspace(rhs, xt, before);
+  const work: IHumanQuadraticWorkspaceWork = memory?.work ?? HumanQuadraticWorkspace(rhs, xt, before);
   let status: IAutoMovieMotionHumanQuadraticProgram.IState["status"] =
     "unfinished";
   const residual: IHumanQuadraticSolveResidual = {
@@ -142,7 +145,7 @@ export function HumanQuadraticSolve(
 
     // Column gathers preserve each rhs component's original row/duplicate
     // sequence, including its initial SIGMA*x-q.
-    const order: B.IScaled["transpose"] = s.transpose;
+    const order: HumanQuadraticBand.IScaled["transpose"] = s.transpose;
     for (let i: number = 0; i < n; ++i) {
       let value: number = SIGMA * x[i]! - s.q[i]!;
       const end: number = order.start[i + 1]!;
@@ -150,7 +153,7 @@ export function HumanQuadraticSolve(
         value += vals[order.entries[a]!]! * rowRhs[order.rows[a]!]!;
       rhs[i] = value;
     }
-    B.substitute(factor, rhs, xt, x, ALPHA);
+    HumanQuadraticBand.substitute(factor, rhs, xt, x, ALPHA);
 
     // Only a termination/certificate check reads the previous multipliers;
     // every row update reads only its own unchanged y entry and shared xt.
@@ -196,7 +199,7 @@ export function HumanQuadraticSolve(
     if (!check) continue;
 
     // Termination on the unscaled residuals (section 3.4).
-    const at: B.IResiduals = B.residuals(s, x, z, y, work);
+    const at: HumanQuadraticBand.IResiduals = HumanQuadraticBand.residuals(s, x, z, y, work);
     residual.primal = at.primal;
     residual.dual = at.dual;
     if (
@@ -208,7 +211,7 @@ export function HumanQuadraticSolve(
     }
 
     // A certificate of primal infeasibility of the hard rows (section 3.4).
-    if (B.infeasible(s, y, before, INFEASIBLE, work)) {
+    if (HumanQuadraticBand.infeasible(s, y, before, INFEASIBLE, work)) {
       status = "infeasible";
       break;
     }
@@ -227,7 +230,7 @@ export function HumanQuadraticSolve(
       // preceding solve's last adaptation. Overwrite a separate pair here
       // so the next solve starts from its unchanged exact initial policy.
       if (memory !== undefined && rho === memory.rho) {
-        const adapted: NonNullable<Workspace.IMemory["adapted"]> =
+        const adapted: NonNullable<IHumanQuadraticWorkspaceMemory["adapted"]> =
           (memory.adapted ??= {
             rho: new Float64Array(m),
             thresholds: new Float64Array(m),
@@ -236,13 +239,13 @@ export function HumanQuadraticSolve(
         thresholds = adapted.thresholds;
       }
       steps(z, y);
-      factor = B.factor(s, rho, SIGMA, work);
+      factor = HumanQuadraticBand.factor(s, rho, SIGMA, work);
     }
   }
 
   // Polishing on the active set (section 4).
   if (status === "solved") {
-    const polished: ReturnType<typeof B.polish> | undefined = B.polish(
+    const polished: ReturnType<typeof HumanQuadraticBand.polish> | undefined = HumanQuadraticBand.polish(
       s,
       z,
       y,
@@ -251,7 +254,7 @@ export function HumanQuadraticSolve(
       work,
     );
     if (polished !== undefined) {
-      const at: B.IResiduals = B.residuals(
+      const at: HumanQuadraticBand.IResiduals = HumanQuadraticBand.residuals(
         s,
         polished.x,
         polished.z,

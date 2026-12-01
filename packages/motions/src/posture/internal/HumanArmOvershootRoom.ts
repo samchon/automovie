@@ -6,6 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import { HumanShapeFraming } from "./HumanShapeFraming";
+import type { IHumanShapeFramingFramed } from "./IHumanShapeFramingFramed";
 
 /*
  * The room of a reading's colliders, built by the sweep's preparation once per
@@ -133,7 +134,7 @@ export namespace HumanArmOvershootRoom {
     /*
      * Its bounding sphere and hull frame (`HumanShapeFraming.of`).
      */
-    framed: HumanShapeFraming.IFramed;
+    framed: IHumanShapeFramingFramed;
   }
 
   /*

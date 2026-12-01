@@ -15,8 +15,8 @@ import type {
 } from "@automovie/interface";
 
 import { HumanGrip } from "../../handling/internal/HumanGrip";
-import { HumanShapeFraming } from "./HumanShapeFraming";
 import { poseBones } from "./poseBones";
+import { humanShapeFramingSphere } from "./HumanShapeFraming";
 
 /*
  * What the digit fit reads of a hand on a posed body (`HumanDigitFit`): its
@@ -109,7 +109,7 @@ export namespace HumanDigitReach {
         ): IAutoMovieCurlChainUntilContact.ICollider[] =>
           p.shapes
             .filter((shape: IAutoMoviePhysicalShape): boolean => {
-              const ball: INearBodyBall = HumanShapeFraming.sphere(
+              const ball: INearBodyBall = humanShapeFramingSphere(
                 p.pose,
                 shape,
               );

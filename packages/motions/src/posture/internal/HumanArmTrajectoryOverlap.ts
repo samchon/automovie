@@ -21,8 +21,8 @@ import type { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
 import { HumanArmTrajectoryShapeOwners } from "./HumanArmTrajectoryShapeOwners";
 import { HumanArmTrajectoryTerms } from "./HumanArmTrajectoryTerms";
 import { HumanAuditModel } from "./HumanAuditModel";
-import { HumanShapeFraming } from "./HumanShapeFraming";
 import { HumanLinkCertificate } from "./HumanLinkCertificate";
+import { humanShapeFramingSphere } from "./HumanShapeFraming";
 
 /*
  * Collision pairs against moving arm colliders: the two solved arms against
@@ -781,7 +781,7 @@ function reverseFrame(
   for (const collider of frame.colliders)
     for (const shape of collider.shapes) {
       const ball: { centre: IAutoMovieVector3; radius: number } =
-        HumanShapeFraming.sphere(collider.pose, shape);
+        humanShapeFramingSphere(collider.pose, shape);
       const screen: IAutoMovieMotionHumanArmGeometry.IFrameBoundsEntry =
         frame.bounds[collider.owner];
       overhang[collider.owner] = Math.max(

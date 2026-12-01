@@ -11,7 +11,7 @@ import type {
 
 import { readHumanBone } from "../../body/internal/readHumanBone";
 import { HumanTrunk } from "../../everyday/internal/HumanTrunk";
-import { lowerHumanPosture } from "../../posture/internal/lowerHumanPosture";
+import { humanPostureShort } from "../../posture/internal/lowerHumanPosture";
 
 /*
  * Test the available vertical leg travel above the two original ankle plants.
@@ -46,7 +46,7 @@ export function kissCanLower(
       if (range === null || range === undefined) return false;
       const hip: IAutoMovieVector3 = hips.get(`${side}UpperLeg`)!.worldPosition;
       const ankle: IAutoMovieVector3 = stance[side].ankle;
-      const slack: number = lowerHumanPosture.short(
+      const slack: number = humanPostureShort(
         body,
         hip,
         ankle,

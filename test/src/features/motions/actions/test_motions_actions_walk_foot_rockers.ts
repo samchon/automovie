@@ -9,7 +9,6 @@ import { TestValidator } from "@nestia/e2e";
 import { walkFootStance } from "../../../../../packages/motions/src/compose/locomotion/walkFootStance";
 import { walkStepFoot } from "../../../../../packages/motions/src/compose/locomotion/walkStepFoot";
 import { HumanFoot } from "../../../../../packages/motions/src/posture/internal/HumanFoot";
-import type { humanFootOffset } from "../../../../../packages/motions/src/posture/internal/humanFootOffset";
 import { humanFixture } from "../../internal/fixtures/humanFixture";
 import { nclose } from "../../internal/nclose";
 import { HumanFootRotation } from "../../../../../packages/motions/src/posture/internal/HumanFootRotation";
@@ -17,6 +16,7 @@ import { walkFootStanceInstants } from "../../../../../packages/motions/src/comp
 import { walkFootStanceLanding } from "../../../../../packages/motions/src/compose/locomotion/walkFootStance";
 import { walkFootStanceSpan } from "../../../../../packages/motions/src/compose/locomotion/walkFootStance";
 import { walkStepFootRockers } from "../../../../../packages/motions/src/compose/locomotion/walkStepFoot";
+import type { IHumanFootOffsetBody } from "../../../../../packages/motions/src/posture/internal/IHumanFootOffsetBody";
 
 /** Rounding of a few products and sums of seconds. */
 const SECONDS: number = 1e-12;
@@ -89,7 +89,7 @@ export async function test_motions_actions_walk_foot_rockers(): Promise<void> {
         [flatAt],
       ),
   );
-  const body: humanFootOffset.IBody = {
+  const body: IHumanFootOffsetBody = {
     rest: new Map<AutoMovieHumanoidBone, IAutoMovieVector3>([
       ["leftFoot", { x: 0.09, y: 0.08, z: 0 }],
       ["leftToes", { x: 0.09, y: 0.02, z: 0.13 }],

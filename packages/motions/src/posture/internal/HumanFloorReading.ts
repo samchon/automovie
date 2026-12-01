@@ -17,6 +17,7 @@ import { HumanColliders } from "./HumanColliders";
 import { poseBones } from "./poseBones";
 import { prepareHumanPoseResolution } from "./prepareHumanPoseResolution";
 import { resolveHumanPosture } from "./resolveHumanPosture";
+import type { IHumanFloorReadingReading } from "./IHumanFloorReadingReading";
 
 /*
  * The reading of a posture.
@@ -35,7 +36,7 @@ export function HumanFloorReading(
   bearing: readonly RegExp[],
   targets: readonly IOfTargetsItem[],
   source?: IAutoMoviePoseResolution.ISource,
-): HumanFloorReading.IReading {
+): IHumanFloorReadingReading {
   const resolution: IAutoMoviePoseResolution.Getter | undefined =
     source === undefined ? undefined : prepareHumanPoseResolution(source);
   const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
@@ -126,74 +127,6 @@ export function HumanFloorReading(
     of,
     bones,
   };
-}
-
-/*
- * What a posture shows of the floor, read as the floor audit reads it: the
- * lowest point of each collider of the posed body, the lowest of the colliders
- * each bearing part bears through, and the places of the points a whole-body
- * fit (`HumanBodyFit`) brings to goals.
- */
-export namespace HumanFloorReading {
-  /*
-   * A posture's actual collider and goal readings, with indices linking bearing
-   * parts, colliders and their smooth support candidates.
-   */
-  export interface IReading {
-    /*
-     * Each bearing part's lowest height, metres, in the order given.
-     */
-    parts: number[];
-
-    /*
-     * Each bearing part's colliders, as indices into `lows`, in the order
-     * given.
-     */
-    members: number[][];
-
-    /*
-     * Each target point's place, world metres, in the order given.
-     */
-    points: IAutoMovieVector3[];
-
-    /*
-     * Each target's bone's world rotation, in the order given.
-     */
-    turns: IAutoMovieQuaternion[];
-
-    /*
-     * Each collider's lowest height, metres, in the colliders' order.
-     */
-    lows: number[];
-
-    /*
-     * Each collider's bone, in the colliders' order.
-     */
-    owners: AutoMovieHumanoidBone[];
-
-    /*
-     * Each support candidate's lowest height, metres: the heights a collider's
-     * lowest point is the least of, each a smooth function of the posture.
-     */
-    heights: number[];
-
-    /*
-     * Each support candidate's point, world metres: a sphere's centre, each end
-     * centre of a capsule, each corner of a box, each vertex of a hull, the
-     * point the candidate's height moves with.
-     */
-    spots: IAutoMovieVector3[];
-
-    /*
-     * Each support candidate's collider, as an index into `lows`.
-     */
-    of: number[];
-
-    /*
-     * The posed bones read.
-     */
-    bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone>;
-  }
 }
 
 /*

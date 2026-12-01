@@ -7,10 +7,10 @@ import type {
 } from "@automovie/interface";
 
 import { HumanFoot } from "../../posture/internal/HumanFoot";
-import type { humanFootOffset } from "../../posture/internal/humanFootOffset";
 import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
 import { prepareHumanFootPivot } from "../../posture/internal/prepareHumanFootPivot";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
+import type { IHumanFootOffsetBody } from "../../posture/internal/IHumanFootOffsetBody";
 
 /*
  * Prepare a foot in stance on a footprint: heel rocker after its strike, flat,
@@ -53,7 +53,7 @@ import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPo
  * Returns: The planted foot at each second.
  */
 export function walkFootStance(
-  body: humanFootOffset.IBody,
+  body: IHumanFootOffsetBody,
   side: AutoMovieHumanSide,
   flat: IAutoMovieMotionHumanFoot.IPlacement,
   heading: number,

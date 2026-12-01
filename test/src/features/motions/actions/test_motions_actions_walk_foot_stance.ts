@@ -8,12 +8,12 @@ import { TestValidator } from "@nestia/e2e";
 
 import { walkFootStance } from "../../../../../packages/motions/src/compose/locomotion/walkFootStance";
 import { HumanFoot } from "../../../../../packages/motions/src/posture/internal/HumanFoot";
-import { humanFootOffset } from "../../../../../packages/motions/src/posture/internal/humanFootOffset";
 import { humanFixture } from "../../internal/fixtures/humanFixture";
 import { nclose } from "../../internal/nclose";
 import { vclose } from "../../internal/vclose";
 import { HumanFootRotation } from "../../../../../packages/motions/src/posture/internal/HumanFootRotation";
 import { prepareHumanFootPoint } from "../../../../../packages/motions/src/posture/internal/prepareHumanFootPoint";
+import type { IHumanFootOffsetBody } from "../../../../../packages/motions/src/posture/internal/IHumanFootOffsetBody";
 
 /** Rounding of a pivot's rotation and its read-back, degrees. */
 const DEGREES: number = 1e-9;
@@ -48,7 +48,7 @@ const METRES: number = 1e-12;
  * @evidence contracts/development/testing.md#independent-expectations A fixed pivot carries the known local heel or ball to the same world point. The prescribed strike and 40-degree push fix the toe and foot orientation checks.
  */
 export async function test_motions_actions_walk_foot_stance(): Promise<void> {
-  const body: humanFootOffset.IBody = {
+  const body: IHumanFootOffsetBody = {
     rest: new Map<AutoMovieHumanoidBone, IAutoMovieVector3>([
       ["leftFoot", { x: 0.09, y: 0.08, z: 0 }],
       ["leftToes", { x: 0.09, y: 0.02, z: 0.13 }],

@@ -10,6 +10,7 @@ import {
 import { TestValidator } from "@nestia/e2e";
 
 import { nclose } from "../../internal/nclose";
+import type { IPrepareHumanKnotTrajectoryTrajectory } from "../../../../../packages/motions/src/posture/internal/IPrepareHumanKnotTrajectoryTrajectory";
 
 /** Rounding of the spline solve and one quintic, coordinate units. */
 const ROUNDING: number = 1e-9;
@@ -45,7 +46,7 @@ const ROUNDING: number = 1e-9;
  * @evidence contracts/development/testing.md#independent-expectations At quarter progress the two-unit quintic is 0.20703125. Acceleration-limited motion puts the optimized round trip with hold between 4.4 and 5.2056 s.
  */
 export function test_motions_posture_knot_trajectory(): void {
-  const trajectory: prepareHumanKnotTrajectory.ITrajectory = prepareHumanKnotTrajectory(
+  const trajectory: IPrepareHumanKnotTrajectoryTrajectory = prepareHumanKnotTrajectory(
     [
       { position: [0], dwell: 0.5 },
       { position: [1], dwell: 0 },
@@ -80,7 +81,7 @@ export function test_motions_posture_knot_trajectory(): void {
   );
 
   // 4. An interior hold.
-  const held: prepareHumanKnotTrajectory.ITrajectory = prepareHumanKnotTrajectory(
+  const held: IPrepareHumanKnotTrajectoryTrajectory = prepareHumanKnotTrajectory(
     [
       { position: [0], dwell: 0 },
       { position: [1], dwell: 0.25 },
@@ -97,7 +98,7 @@ export function test_motions_posture_knot_trajectory(): void {
   );
 
   // 5. A symmetric via point.
-  const via: prepareHumanKnotTrajectory.ITrajectory = prepareHumanKnotTrajectory(
+  const via: IPrepareHumanKnotTrajectoryTrajectory = prepareHumanKnotTrajectory(
     [
       { position: [0], dwell: 0 },
       { position: [1], dwell: 0 },
@@ -114,7 +115,7 @@ export function test_motions_posture_knot_trajectory(): void {
 
   // 6. Optimal timing with an interior hold.
   const limit: HumanKnotTiming.ILimit = { velocity: 1e3, acceleration: 1 };
-  const timed: prepareHumanKnotTrajectory.ITrajectory = prepareHumanKnotTrajectory(
+  const timed: IPrepareHumanKnotTrajectoryTrajectory = prepareHumanKnotTrajectory(
     [
       { position: [0], dwell: 0 },
       { position: [1], dwell: 0.4 },

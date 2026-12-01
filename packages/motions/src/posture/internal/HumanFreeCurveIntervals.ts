@@ -3,29 +3,27 @@ import {
   AutoMovieEngineQuaternion,
   AutoMovieEngineRomTolerance,
 } from "@automovie/engine";
-import type {
-  AutoMovieHumanLimb,
-  IAutoMovieHumanLimbGoal,
-  IAutoMovieMotionHumanPosture,
-  IAutoMovieQuaternion,
-  IAutoMovieSwivelSeed,
-  IAutoMoviePoseResolution,
-} from "@automovie/interface";
+import type { AutoMovieHumanLimb, IAutoMovieHumanLimbGoal, IAutoMovieMotionHumanPosture, IAutoMovieQuaternion, IAutoMovieSwivelSeed } from "@automovie/interface";
 
-import type { HumanFreeCurveFit } from "./HumanFreeCurveFit";
 import { HumanPostureRaw } from "./HumanPostureRaw";
-import { prepareHumanAdaptiveKnots } from "./prepareHumanAdaptiveKnots";
+import type { IPrepareHumanAdaptiveKnotsPoint } from "./IPrepareHumanAdaptiveKnotsPoint";
+import type { IPrepareHumanAdaptiveKnotsSeededKnots } from "./IPrepareHumanAdaptiveKnotsSeededKnots";
+import { prepareHumanSeededKnots } from "./prepareHumanAdaptiveKnots";
+import type { IHumanFreeCurveFitAnchor } from "./IHumanFreeCurveFitAnchor";
+import type { IHumanFreeCurveFitCorrection } from "./HumanFreeCurveFit";
+import type { IHumanFreeCurveIntervalsScope } from "./IHumanFreeCurveIntervalsScope";
+import type { IHumanFreeCurveIntervalsKnot } from "./IHumanFreeCurveIntervalsKnot";
 
 /*
  * The knots of a free-leg curve (`prepareHumanFreeCurve`) from its origin
  * toward one end, solved when the curve is prepared: placed by AutoKnots
- * (Vitenti et al. 2024, arXiv:2412.13423; `prepareHumanAdaptiveKnots.seeded`)
+ * (Vitenti et al. 2024, arXiv:2412.13423; `prepareHumanSeededKnots`)
  * on the legs' swivels, to the solver's own angular resolution
  * (`AutoMovieEngineRomTolerance`, degrees), each knot's solve seeded from the knot before it
  * toward the origin. A sub-interval converges only where the paper's criteria
  * hold and its midpoint's actual target, fitted from the sub-interval's knot
  * nearer the origin, meets the original branch, swivel and rotation gates
- * (`HumanFreeCurveFit.IFits.correct`): the midpoint is the interval's interior
+ * (`IHumanFreeCurveFitFits.correct`): the midpoint is the interval's interior
  * probe, since an end alone can match its start across an interior that leaves
  * the start's basin (a movement that returns). Where a knot's fit fails its
  * gates the chain stops at the knot before it, so the phases past its last knot
@@ -35,14 +33,14 @@ import { prepareHumanAdaptiveKnots } from "./prepareHumanAdaptiveKnots";
  * Returns: The knots after the start toward the end, in that order.
  */
 export function HumanFreeCurveIntervals(
-  scope: HumanFreeCurveIntervals.IScope,
-): HumanFreeCurveIntervals.IKnot[] {
+  scope: IHumanFreeCurveIntervalsScope,
+): IHumanFreeCurveIntervalsKnot[] {
   const {
     at,
     correct,
     resolution,
     origin,
-  }: HumanFreeCurveIntervals.IScope = scope;
+  }: IHumanFreeCurveIntervalsScope = scope;
   const span: number = Math.abs(scope.to - scope.from);
   if (span === 0) return [];
   const sign: number = scope.to > scope.from ? 1 : -1;
@@ -55,7 +53,7 @@ export function HumanFreeCurveIntervals(
 
   // Each leg's swivel, unwrapped against the knot the solve continues.
   function swivels(
-    anchor: HumanFreeCurveFit.IAnchor,
+    anchor: IHumanFreeCurveFitAnchor,
     near: readonly number[] | undefined,
   ): number[] {
     return limbs.map((limb: AutoMovieHumanLimb, c: number): number => {
@@ -65,31 +63,31 @@ export function HumanFreeCurveIntervals(
       return near[c]! + turn - 360 * Math.round(turn / 360);
     });
   }
-  const knots: prepareHumanAdaptiveKnots.ISeededKnots<
-    HumanFreeCurveFit.IAnchor | undefined
-  > = prepareHumanAdaptiveKnots.seeded<HumanFreeCurveFit.IAnchor | undefined>({
+  const knots: IPrepareHumanAdaptiveKnotsSeededKnots<
+    IHumanFreeCurveFitAnchor | undefined
+  > = prepareHumanSeededKnots<IHumanFreeCurveFitAnchor | undefined>({
     from: 0,
     to: span,
     evaluate: (
       u: number,
       near:
-        | prepareHumanAdaptiveKnots.IPoint<
-            HumanFreeCurveFit.IAnchor | undefined
+        | IPrepareHumanAdaptiveKnotsPoint<
+            IHumanFreeCurveFitAnchor | undefined
           >
         | undefined,
-    ): prepareHumanAdaptiveKnots.IPoint<
-      HumanFreeCurveFit.IAnchor | undefined
+    ): IPrepareHumanAdaptiveKnotsPoint<
+      IHumanFreeCurveFitAnchor | undefined
     > => {
       if (near === undefined)
         return { values: swivels(origin, undefined), payload: origin };
-      const prior: HumanFreeCurveFit.IAnchor | undefined = near.payload;
+      const prior: IHumanFreeCurveFitAnchor | undefined = near.payload;
       if (prior === undefined)
         return { values: near.values, payload: undefined };
       const share: number = scope.from + sign * u;
       const raw: IAutoMovieMotionHumanPosture = at(share);
       if (excludesFootTurn(raw, prior))
         return { values: near.values, payload: undefined };
-      const corrected: HumanFreeCurveFit.ICorrection = correct(
+      const corrected: IHumanFreeCurveFitCorrection = correct(
         share,
         prior,
         resolution,
@@ -105,80 +103,24 @@ export function HumanFreeCurveIntervals(
     // A sub-interval past the chain's end continues nothing, so only the
     // one the chain ends in is halved toward where its fit fails.
     accept: (
-      middle: prepareHumanAdaptiveKnots.IPoint<
-        HumanFreeCurveFit.IAnchor | undefined
+      middle: IPrepareHumanAdaptiveKnotsPoint<
+        IHumanFreeCurveFitAnchor | undefined
       >,
-      left: prepareHumanAdaptiveKnots.IPoint<
-        HumanFreeCurveFit.IAnchor | undefined
+      left: IPrepareHumanAdaptiveKnotsPoint<
+        IHumanFreeCurveFitAnchor | undefined
       >,
     ): boolean => middle.payload !== undefined || left.payload === undefined,
     tolerance: { kind: "absolute", absolute: AutoMovieEngineRomTolerance },
   });
 
   // The chain from the origin outward, up to the first knot whose fit failed.
-  const out: HumanFreeCurveIntervals.IKnot[] = [];
+  const out: IHumanFreeCurveIntervalsKnot[] = [];
   for (let k: number = 1; k < knots.times.length; ++k) {
-    const anchor: HumanFreeCurveFit.IAnchor | undefined = knots.payloads[k];
+    const anchor: IHumanFreeCurveFitAnchor | undefined = knots.payloads[k];
     if (anchor === undefined) break;
     out.push({ share: scope.from + sign * knots.times[k]!, anchor });
   }
   return out;
-}
-/*
- * What the knots of a free-leg curve are solved from, and what they are.
- */
-export namespace HumanFreeCurveIntervals {
-  /*
-   * What a free-leg curve's knots toward one end are solved from.
-   */
-  export interface IScope {
-    /*
-     * The curve's authoring at a phase in [0,1].
-     * Parameter share: The phase.
-     * Returns: The authored posture.
-     */
-    at: (share: number) => IAutoMovieMotionHumanPosture;
-
-    /*
-     * The curve's correction (`HumanFreeCurveFit.IFits.correct`).
-     */
-    correct: HumanFreeCurveFit.IFits["correct"];
-
-    /*
-     * The phase of the knot the chain starts from.
-     */
-    from: number;
-
-    /*
-     * The phase the chain heads to, 0 or 1.
-     */
-    to: number;
-
-    /*
-     * The anchor at `from`.
-     */
-    origin: HumanFreeCurveFit.IAnchor;
-
-    /*
-     * The native forward-kinematics source the knots are solved with.
-     */
-    resolution: IAutoMoviePoseResolution.ISource | undefined;
-  }
-
-  /*
-   * One knot: a phase and the anchor its correction reached there.
-   */
-  export interface IKnot {
-    /*
-     * The phase, in [0,1].
-     */
-    share: number;
-
-    /*
-     * The anchor at it.
-     */
-    anchor: HumanFreeCurveFit.IAnchor;
-  }
 }
 
 /*
@@ -190,7 +132,7 @@ export namespace HumanFreeCurveIntervals {
  */
 function excludesFootTurn(
   raw: IAutoMovieMotionHumanPosture,
-  prior: HumanFreeCurveFit.IAnchor,
+  prior: IHumanFreeCurveFitAnchor,
 ): boolean {
   if (raw.rotation !== undefined || !HumanPostureRaw.eligible(raw))
     return false;

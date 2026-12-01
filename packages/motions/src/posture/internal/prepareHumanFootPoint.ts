@@ -6,6 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import { humanFootOffset } from "./humanFootOffset";
+import type { IHumanFootOffsetBody } from "./IHumanFootOffsetBody";
 
 /*
  * Prepare a sole point whose body, socket and toe flexion remain fixed.
@@ -16,7 +17,7 @@ import { humanFootOffset } from "./humanFootOffset";
  * Returns: A reader of foot placement yielding the same world point as `point`.
  */
 export function prepareHumanFootPoint(
-  body: humanFootOffset.IBody,
+  body: IHumanFootOffsetBody,
   side: AutoMovieHumanSide,
   point: PrepareHumanFootPointPoint,
   toes: number = 0,

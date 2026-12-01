@@ -12,8 +12,8 @@ import { humanRangeLimit } from "../../compose/internal/AutoMovieMotionHumanRang
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { hipJoints } from "../../posture/internal/hipJoints";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
-import { lowerHumanPosture } from "../../posture/internal/lowerHumanPosture";
 import { seated } from "./seated";
+import { HUMAN_POSTURE_KNEE } from "../../posture/internal/HUMAN_POSTURE_KNEE";
 
 /*
  * Where and how a sit sits: the backs it settles into, the feet the seated legs
@@ -35,7 +35,7 @@ export namespace sitPlace {
    * The distances from a hip joint at which a leg places its ankle, metres: the
    * knee flexed to the range table's limit (`AutoMovieMotionHumanRange`) at the
    * near end, and at the far end the knee kept at the least flexion of a
-   * planted leg (`lowerHumanPosture.KNEE`, Perry and Burnfield's knee at
+   * planted leg (`HUMAN_POSTURE_KNEE`, Perry and Burnfield's knee at
    * initial contact), each by the law of cosines on the thigh and the shank.
    * Sitting, getting onto a high seat and getting off it place feet within this
    * one band.
@@ -61,7 +61,7 @@ export namespace sitPlace {
           2 * m.thigh * m.shank * Math.cos((flexion * Math.PI) / 180),
       );
     }
-    return [chord(limit), chord(lowerHumanPosture.KNEE)];
+    return [chord(limit), chord(HUMAN_POSTURE_KNEE)];
   }
 
   /*

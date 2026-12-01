@@ -1,7 +1,10 @@
 import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
-import type { HumanKnot } from "./HumanKnot";
 import { prepareHumanAdaptiveKnots } from "./prepareHumanAdaptiveKnots";
-import { prepareHumanKnotTrajectory } from "./prepareHumanKnotTrajectory";
+import type { IPrepareHumanAdaptiveKnotsKnots } from "./IPrepareHumanAdaptiveKnotsKnots";
+import { HUMAN_SAMPLED_GAP } from "./HUMAN_SAMPLED_GAP";
+import type { IPrepareHumanSampledTrajectoryProps } from "./IPrepareHumanSampledTrajectoryProps";
+import type { IPrepareHumanSampledTrajectoryKnot } from "./IPrepareHumanSampledTrajectoryKnot";
+import { joinHumanSampledKnots } from "./joinHumanSampledKnots";
 
 /*
  * Prepare a value solved in preparation as a knot trajectory over an interval, its
@@ -23,10 +26,10 @@ import { prepareHumanKnotTrajectory } from "./prepareHumanKnotTrajectory";
  * Returns: The value at a second.
  */
 export function prepareHumanSampledTrajectory(
-  props: prepareHumanSampledTrajectory.IProps,
+  props: IPrepareHumanSampledTrajectoryProps,
 ): (seconds: number) => number[] {
-  const { from, to }: prepareHumanSampledTrajectory.IProps = props;
-  const gap: number = prepareHumanSampledTrajectory.GAP;
+  const { from, to }: IPrepareHumanSampledTrajectoryProps = props;
+  const gap: number = HUMAN_SAMPLED_GAP;
   if (to - from <= gap) {
     const held: readonly number[] = props.sample(from);
     return (): number[] => [...held];
@@ -53,23 +56,23 @@ export function prepareHumanSampledTrajectory(
         ),
         end,
       ];
-      const knots: prepareHumanSampledTrajectory.IKnot[] = [];
+      const knots: IPrepareHumanSampledTrajectoryKnot[] = [];
       forced.slice(1).forEach((b: number, j: number): void => {
         const a: number = forced[j]!;
-        const placed: prepareHumanAdaptiveKnots.IKnots =
+        const placed: IPrepareHumanAdaptiveKnotsKnots =
           prepareHumanAdaptiveKnots({
             from: a,
             to: b,
             evaluate: props.sample,
             tolerance: props.tolerance,
-            maxKnots: prepareHumanSampledTrajectory.limit(b - a, props.step),
+            maxKnots: humanSampledKnotLimit(b - a, props.step),
           });
         placed.times.forEach((seconds: number, k: number): void => {
           if (j === 0 || k > 0)
             knots.push({ seconds, position: placed.values[k]! });
         });
       });
-      return { to: end, trajectory: prepareHumanSampledTrajectory.through(knots) };
+      return { to: end, trajectory: joinHumanSampledKnots(knots) };
     });
   const last: IPiece = pieces[pieces.length - 1]!;
   function endAt(index: number): number {
@@ -87,126 +90,21 @@ export function prepareHumanSampledTrajectory(
 }
 
 /*
- * The trajectory's inputs, its knots' spacing and the trajectory through knots.
+ * The most knots a stretch may take for its spacing to come down to a step
+ * and no further: AutoKnots starts from six uniform knots and halves a
+ * sub-interval at a time, so its spacings are the stretch's fifth halved `k`
+ * times, and the limit is the knots of the fewest halvings that bring that
+ * spacing to the step or under it, `5 * 2^k + 1`.
+ * Parameter width: The stretch's length, seconds.
+ * Parameter step: The finest spacing asked, seconds.
+ * Returns: The knot limit.
  */
-export namespace prepareHumanSampledTrajectory {
-  /*
-   * The least gap between two knots, seconds: a microsecond.
-   */
-  export const GAP: number = 1e-6;
-
-  /*
-   * What a sampled trajectory is prepared from.
-   */
-  export interface IProps {
-    /*
-     * The interval's first second.
-     */
-    from: number;
-
-    /*
-     * Its last second.
-     */
-    to: number;
-
-    /*
-     * The seconds a contact changes at while the value runs on, each a knot the
-     * trajectory passes without stopping; none when absent.
-     */
-    marks?: readonly number[];
-
-    /*
-     * The seconds the value's own rule changes at, each a knot the trajectory is
-     * split at, at rest on both sides; none when absent.
-     */
-    breaks?: readonly number[];
-
-    /*
-     * The exact value at a second, one number per component; each call is a
-     * knot.
-     * Parameter seconds: The second.
-     * Returns: The value.
-     */
-    sample(seconds: number): readonly number[];
-
-    /*
-     * The acceptance tolerance, the call site's own requirement.
-     */
-    tolerance: prepareHumanAdaptiveKnots.Tolerance;
-
-    /*
-     * The finest spacing a stretch is knotted at, seconds (`limit`): the site's
-     * own resolution, or the grid the display reads the value on, so a rule
-     * that never meets the tolerance (a step inside a stretch) stops there.
-     */
-    step: number;
-  }
-
-  /*
-   * The most knots a stretch may take for its spacing to come down to a step
-   * and no further: AutoKnots starts from six uniform knots and halves a
-   * sub-interval at a time, so its spacings are the stretch's fifth halved `k`
-   * times, and the limit is the knots of the fewest halvings that bring that
-   * spacing to the step or under it, `5 * 2^k + 1`.
-   * Parameter width: The stretch's length, seconds.
-   * Parameter step: The finest spacing asked, seconds.
-   * Returns: The knot limit.
-   */
-  export function limit(width: number, step: number): number {
-    const halvings: number = Math.max(
-      0,
-      Math.ceil(Math.log2(width / (INITIAL_SPANS * step)) - 1e-9),
-    );
-    return INITIAL_SPANS * 2 ** halvings + 1;
-  }
-
-  /*
-   * One knot: its second and its exact value there.
-   */
-  export interface IKnot {
-    /*
-     * The knot's second.
-     */
-    seconds: number;
-
-    /*
-     * The value there.
-     */
-    position: readonly number[];
-  }
-
-  /*
-   * The trajectory through values already solved at their own seconds, each a
-   * physical instant the caller names: a knot nearer than `GAP` to the one
-   * before is dropped, and a single knot holds its value.
-   * Parameter knots: The knots, their seconds ascending.
-   * Returns: The value at a second.
-   */
-  export function through(
-    knots: readonly IKnot[],
-  ): (seconds: number) => number[] {
-    const kept: IKnot[] = knots.filter(
-      (knot: IKnot, i: number): boolean =>
-        i === 0 || knot.seconds - knots[i - 1]!.seconds > GAP,
-    );
-    if (kept.length === 1) {
-      const held: readonly number[] = kept[0]!.position;
-      return (): number[] => [...held];
-    }
-    const trajectory: prepareHumanKnotTrajectory.ITrajectory = prepareHumanKnotTrajectory(
-      kept.map(
-        (knot: IKnot): HumanKnot.IKnot => ({
-          position: [...knot.position],
-          dwell: 0,
-        }),
-      ),
-      {
-        kind: "fixed",
-        times: kept.map((knot: IKnot): number => knot.seconds),
-      },
-    );
-    return (seconds: number): number[] => trajectory.position(seconds);
-  }
+export function humanSampledKnotLimit(width: number, step: number): number {
+  const halvings: number = Math.max(
+    0,
+    Math.ceil(Math.log2(width / (INITIAL_SPANS * step)) - 1e-9),
+  );
+  return INITIAL_SPANS * 2 ** halvings + 1;
 }
 
 /*

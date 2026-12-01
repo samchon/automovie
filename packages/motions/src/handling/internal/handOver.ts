@@ -25,6 +25,7 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
+  IAutoMovieResolvedBone,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
@@ -32,8 +33,6 @@ import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut
 import { trajectoryArmAtPace } from "../../compose/internal/trajectoryArmAtPace";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { HumanLimbFit } from "../../posture/internal/HumanLimbFit";
-import { blendHumanJoint } from "../../posture/internal/blendHumanJoint";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { HumanSeatedReach } from "../../touch/internal/HumanSeatedReach";
@@ -45,6 +44,7 @@ import { HumanPrehension } from "./HumanPrehension";
 import { HumanPreshape } from "./HumanPreshape";
 import { handshake } from "./handshake";
 import { humanLimbReference } from "../../posture/internal/humanLimbReference";
+import { blendHumanJointBetween } from "../../posture/internal/blendHumanJoint";
 
 /*
  * Handing a held prop to a receiver: the giver's half of a handover.
@@ -187,7 +187,7 @@ export namespace handOver {
     // Seated, the trunk leans forward over the seat as far as the offer
     // needs, the hand's target first (`HumanSeatedReach.need`), with the
     // arm's own trajectory in and out; standing, it leans none.
-    const entered: ReturnType<typeof poseBones> = poseBones(
+    const entered: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
       body,
       context.entry.pose,
     );
@@ -296,20 +296,20 @@ export namespace handOver {
             bend,
           },
         },
-      }),
+      }).pose,
       limb,
     );
     // Blended as rotations: the two solutions may be written in different
     // charts of the shoulder.
-    const upper: ReturnType<typeof blendHumanJoint.between> =
-      blendHumanJoint.between(
+    const upper: ReturnType<typeof blendHumanJointBetween> =
+      blendHumanJointBetween(
         body,
         `${side}UpperArm`,
         carried.upper,
         offered.upper,
       );
-    const lower: ReturnType<typeof blendHumanJoint.between> =
-      blendHumanJoint.between(
+    const lower: ReturnType<typeof blendHumanJointBetween> =
+      blendHumanJointBetween(
         body,
         `${side}LowerArm`,
         carried.lower,

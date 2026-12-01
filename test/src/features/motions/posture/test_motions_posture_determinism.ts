@@ -6,6 +6,9 @@ import { minimizeHumanBrent } from "../../../../../packages/motions/src/posture/
 import { prepareHumanAdaptiveKnots } from "../../../../../packages/motions/src/posture/internal/prepareHumanAdaptiveKnots";
 import { prepareHumanKnotTrajectory } from "../../../../../packages/motions/src/posture/internal/prepareHumanKnotTrajectory";
 import { prepareHumanSampledTrajectory } from "../../../../../packages/motions/src/posture/internal/prepareHumanSampledTrajectory";
+import type { IPrepareHumanAdaptiveKnotsKnots } from "../../../../../packages/motions/src/posture/internal/IPrepareHumanAdaptiveKnotsKnots";
+import type { IMinimizeHumanBrentMinimum } from "../../../../../packages/motions/src/posture/internal/IMinimizeHumanBrentMinimum";
+import type { IPrepareHumanKnotTrajectoryTrajectory } from "../../../../../packages/motions/src/posture/internal/IPrepareHumanKnotTrajectoryTrajectory";
 
 /** The instants read, in ascending order. */
 const ASCENDING: readonly number[] = Array.from(
@@ -19,7 +22,7 @@ const SCRAMBLED: readonly number[] = ASCENDING.map(
 );
 
 /** A curve through knots with a hold, timed optimally. */
-function trajectory(): prepareHumanKnotTrajectory.ITrajectory {
+function trajectory(): IPrepareHumanKnotTrajectoryTrajectory {
   return prepareHumanKnotTrajectory(
     [
       [0, 0],
@@ -100,8 +103,8 @@ function identical(
  */
 export function test_motions_posture_determinism(): void {
   // 1. The knot trajectory.
-  const first: prepareHumanKnotTrajectory.ITrajectory = trajectory();
-  const again: prepareHumanKnotTrajectory.ITrajectory = trajectory();
+  const first: IPrepareHumanKnotTrajectoryTrajectory = trajectory();
+  const again: IPrepareHumanKnotTrajectoryTrajectory = trajectory();
   TestValidator.predicate(
     "the knot trajectory is pure and repeatable",
     identical(
@@ -122,7 +125,7 @@ export function test_motions_posture_determinism(): void {
   );
 
   // 3. The solvers.
-  function knots(): prepareHumanAdaptiveKnots.IKnots {
+  function knots(): IPrepareHumanAdaptiveKnotsKnots {
     return prepareHumanAdaptiveKnots({
       from: 0,
       to: 2,
@@ -147,7 +150,7 @@ export function test_motions_posture_determinism(): void {
       end: 0,
     }).parametrization;
   }
-  function brent(): minimizeHumanBrent.IMinimum {
+  function brent(): IMinimizeHumanBrentMinimum {
     return minimizeHumanBrent(
       (x: number): number => Math.cosh(x - 0.4) + 0.1 * x * x * x,
       -1,

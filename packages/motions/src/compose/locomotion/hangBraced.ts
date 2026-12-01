@@ -22,12 +22,13 @@ import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHum
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { hipJoints } from "../../posture/internal/hipJoints";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
-import { lowerHumanPosture } from "../../posture/internal/lowerHumanPosture";
 import { poseBones } from "../../posture/internal/poseBones";
 import { AutoMovieMotionHumanBase as HeldBase } from "../internal/AutoMovieMotionHumanBase";
 import { prepareHumanLegArc, prepareHumanLegPlacement } from "../internal/AutoMovieMotionHumanLeg";
 import { hangHands } from "./hangHands";
 import { prepareHumanFootAt } from "../../posture/internal/prepareHumanFootAt";
+import { HUMAN_POSTURE_KNEE } from "../../posture/internal/HUMAN_POSTURE_KNEE";
+import { prepareHumanPostureShort } from "../../posture/internal/lowerHumanPosture";
 
 /*
  * A body braced on a rigid frame by both hands and both feet (a fixed ladder,
@@ -43,7 +44,7 @@ import { prepareHumanFootAt } from "../../posture/internal/prepareHumanFootAt";
  * and Hogan 1985). The root stays `hang.back` leg lengths behind the frame's
  * grip plane, square to it, and
  * rises with the feet' mean ankle height; it is lowered wherever a planted
- * leg could not reach its foot with the knee `lowerHumanPosture.KNEE` bent.
+ * leg could not reach its foot with the knee `HUMAN_POSTURE_KNEE` bent.
  * Over the first stance's move the root and the heading come from the entry
  * to that place, and the hands from where they hung. Each limb's goal is
  * fitted by the posture's own two-bone closed form, so a key costs no
@@ -247,8 +248,8 @@ export function planHangBraced(
     left: prepareHumanLegPlacement(body, "left", facing),
     right: prepareHumanLegPlacement(body, "right", facing),
   };
-  const reachDrop: ReturnType<typeof lowerHumanPosture.prepareShort> =
-    lowerHumanPosture.prepareShort(body, lowerHumanPosture.KNEE);
+  const reachDrop: ReturnType<typeof prepareHumanPostureShort> =
+    prepareHumanPostureShort(body, HUMAN_POSTURE_KNEE);
   const grips: Record<AutoMovieHumanSide, ReturnType<typeof hangHands>[]> = {
     left: stances.map((s: hangBraced.IStance): ReturnType<typeof hangHands> =>
       hangHands(body, s.holds.leftHand.normal, s.holds.leftHand.along),

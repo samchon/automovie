@@ -22,7 +22,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanTrunkPose } from "../compose/internal/HumanTrunkPose";
 import { prepareHumanJointTrack } from "../compose/prepared/prepareHumanJointTrack";
 import { prepareHumanLimbTrack } from "../compose/prepared/prepareHumanLimbTrack";
 import { prepareHumanPart } from "../compose/prepared/prepareHumanPart";
@@ -30,12 +29,16 @@ import { prepareHumanRootTrack } from "../compose/prepared/prepareHumanRootTrack
 import { HumanTrunk } from "../everyday/internal/HumanTrunk";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 import { HumanArmTrajectoryTerms } from "../posture/internal/HumanArmTrajectoryTerms";
-import { HumanColliderPlacement } from "../posture/internal/HumanColliderPlacement";
 import { humanPostureHeading } from "../posture/internal/humanPostureHeading";
 import { poseBones } from "../posture/internal/poseBones";
 import { AutoMovieMotionHumanDefaults } from "./AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanFrame } from "./AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanPose } from "./AutoMovieMotionHumanPose";
+import { prepareHumanCollidersPlaced } from "../posture/internal/HumanColliderPlacement";
+import {
+  HUMAN_TRUNK_POSE_CROUCH_ANKLE,
+  prepareHumanTrunkPoseCrouch,
+} from "../compose/internal/HumanTrunkPose";
 
 /**
  * Lowers the head under an overhead edge (a lintel, a car's roof rail, a low
@@ -401,7 +404,7 @@ function clearance(
   const bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
     HumanTrunk.resolve(body, posture, posture.joints, undefined, HEAD);
   let crown: number = -Infinity;
-  for (const part of HumanColliderPlacement.preparePlaced(body, HEAD)(bones))
+  for (const part of prepareHumanCollidersPlaced(body, HEAD)(bones))
     for (const shape of part.shapes)
       crown = Math.max(
         crown,
@@ -413,7 +416,7 @@ function clearance(
 /*
  * A posture ducked by a solved duck: bowed by its share, then, with a drop,
  * crouched by it with the feet planted where the posture puts them
- * (`HumanTrunkPose.prepareCrouch`).
+ * (`prepareHumanTrunkPoseCrouch`).
  */
 function ducked(
   body: IAutoMovieMotionHumanBody,
@@ -425,7 +428,7 @@ function ducked(
     duck.share,
   );
   if (duck.drop === 0) return bow;
-  return HumanTrunkPose.prepareCrouch(
+  return prepareHumanTrunkPoseCrouch(
     { body, standing: bow, depth: duck.drop, pitch: 0 },
     null,
   )(bow, 1);
@@ -438,7 +441,7 @@ function ducked(
  */
 function deepestDrop(body: IAutoMovieMotionHumanBody): number {
   const ankle: number = Math.min(
-    HumanTrunkPose.CROUCH_ANKLE,
+    HUMAN_TRUNK_POSE_CROUCH_ANKLE,
     flexion("leftFoot"),
   );
   const hip: number = flexion("leftUpperLeg");

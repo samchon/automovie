@@ -18,6 +18,7 @@ import { fixedSeatFootSwing } from "./fixedSeatFootSwing";
 import { fixedSeatTrunk } from "./fixedSeatTrunk";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
+import { humanPostureHeadingAngles } from "../../posture/internal/humanPostureHeading";
 
 /*
  * Alternatives to an unsupported pelvic tilt on one working seat. Foot
@@ -68,8 +69,8 @@ export function fixedSeatWorkingPostures(
       (2 * Math.atan2(sign * turn.x, sign * turn.w)) /
       AutoMovieEngineQuaternion.DEG2RAD;
     if (degrees <= cap) return;
-    const angles: ReturnType<typeof humanPostureHeading.angles> =
-      humanPostureHeading.angles(
+    const angles: ReturnType<typeof humanPostureHeadingAngles> =
+      humanPostureHeadingAngles(
         AutoMovieEngineQuaternion.multiply(
           level,
           AutoMovieEngineQuaternion.fromAxisAngle({ x: 1, y: 0, z: 0 }, cap),

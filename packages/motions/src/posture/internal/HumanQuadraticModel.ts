@@ -1,9 +1,10 @@
 import type { IAutoMovieMotionHumanQuadraticProgram } from "@automovie/interface";
 
-import type { HumanQuadraticBand as B } from "./HumanQuadraticBand";
-import { HumanQuadraticPreparation as Preparation } from "./HumanQuadraticPreparation";
+import type { HumanQuadraticBand } from "./HumanQuadraticBand";
+import { HumanQuadraticPreparation } from "./HumanQuadraticPreparation";
 import { HumanQuadraticSolve } from "./HumanQuadraticSolve";
-import { HumanQuadraticWorkspace as Workspace } from "./HumanQuadraticWorkspace";
+import { HumanQuadraticWorkspace } from "./HumanQuadraticWorkspace";
+import type { IHumanQuadraticWorkspaceMemory } from "./HumanQuadraticWorkspace";
 
 /*
  * Admit and snapshot a fixed convexification without retaining its source.
@@ -17,8 +18,8 @@ import { HumanQuadraticWorkspace as Workspace } from "./HumanQuadraticWorkspace"
 export function HumanQuadraticModel(
   problem: IAutoMovieMotionHumanQuadraticProgram.IProblem,
   tolerance: number,
-): HumanQuadraticModel.IModel {
-  const s: B.IScaled = Preparation.scaled(problem);
+): IHumanQuadraticModelModel {
+  const s: HumanQuadraticBand.IScaled = HumanQuadraticPreparation.scaled(problem);
   const rows: Pick<IAutoMovieMotionHumanQuadraticProgram.IRow, OfRowsItem>[] =
     problem.rows.map(
       (
@@ -30,14 +31,14 @@ export function HumanQuadraticModel(
         key: row.key,
       }),
     );
-  const memory: Workspace.IMemory = {
+  const memory: IHumanQuadraticWorkspaceMemory = {
     rho: new Float64Array(s.m),
     thresholds: new Float64Array(s.m),
     resetSteps: true,
     rowRhs: new Float64Array(s.m),
     softUpper: new Float64Array(s.m),
     softLower: new Float64Array(s.m),
-    work: Workspace(
+    work: HumanQuadraticWorkspace(
       new Float64Array(s.n),
       new Float64Array(s.n),
       new Float64Array(s.m),
@@ -108,36 +109,29 @@ export function HumanQuadraticModel(
 }
 
 /*
- * One convexification's owned numeric model. Fixed matrices are copied and
- * equilibrated once; later solves supply only intervals, penalties and keys.
- * Each solve runs OSQP anew, borrowing bounded scratch from this owner.
+ * A fixed P/q/A snapshot with a synchronous changing-bounds solve. Rebuild it
+ * to change matrix values, dimensions, row order or coefficient order.
  */
-export namespace HumanQuadraticModel {
+export interface IHumanQuadraticModelModel {
   /*
-   * A fixed P/q/A snapshot with a synchronous changing-bounds solve. Rebuild it
-   * to change matrix values, dimensions, row order or coefficient order.
+   * Solve this numeric snapshot with current ordered row intervals.
+   * Parameter bounds: One current interval, optional weight and key per original
+   * row; coefficient members on structural subtypes are not read.
+   * Parameter warm: Optional compatible caller-owned unscaled iterates, left
+   * unchanged.
+   * Parameter duals: Optional keyed multipliers when warm is absent.
+   * Returns: Fresh caller-owned unscaled iterates and current diagnostics.
+   * For malformed intervals, incompatible warm data or
+   * nonfinite computation.
    */
-  export interface IModel {
-    /*
-     * Solve this numeric snapshot with current ordered row intervals.
-     * Parameter bounds: One current interval, optional weight and key per original
-     * row; coefficient members on structural subtypes are not read.
-     * Parameter warm: Optional compatible caller-owned unscaled iterates, left
-     * unchanged.
-     * Parameter duals: Optional keyed multipliers when warm is absent.
-     * Returns: Fresh caller-owned unscaled iterates and current diagnostics.
-     * For malformed intervals, incompatible warm data or
-     * nonfinite computation.
-     */
-    solve(
-      bounds: readonly Pick<
-        IAutoMovieMotionHumanQuadraticProgram.IRow,
-        SolveBoundsItem
-      >[],
-      warm?: IAutoMovieMotionHumanQuadraticProgram.IState,
-      duals?: ReadonlyMap<string, number>,
-    ): IAutoMovieMotionHumanQuadraticProgram.IState;
-  }
+  solve(
+    bounds: readonly Pick<
+      IAutoMovieMotionHumanQuadraticProgram.IRow,
+      SolveBoundsItem
+    >[],
+    warm?: IAutoMovieMotionHumanQuadraticProgram.IState,
+    duals?: ReadonlyMap<string, number>,
+  ): IAutoMovieMotionHumanQuadraticProgram.IState;
 }
 
 /*

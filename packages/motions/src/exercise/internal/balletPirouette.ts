@@ -23,13 +23,13 @@ import type {
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
-import { lowerHumanPosture } from "../../posture/internal/lowerHumanPosture";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { ExerciseKey } from "./ExerciseKey";
 import { balletPositions } from "./balletPositions";
 import { humanFootOffset } from "../../posture/internal/humanFootOffset";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
+import { HUMAN_POSTURE_KNEE } from "../../posture/internal/HUMAN_POSTURE_KNEE";
 
 /*
  * A pirouette from fourth. The dancer takes fourth in plié by the first beat,
@@ -178,14 +178,14 @@ export namespace balletPirouette {
     // their feet in fourth, which stand further apart than the entry's: each
     // hip joint over the plié's place at the end's heading stands no higher
     // over its ankle than the leg reaches at a planted knee's least flexion
-    // (`lowerHumanPosture.KNEE`).
+    // (`HUMAN_POSTURE_KNEE`).
     const reach: number = Math.sqrt(
       body.measure.thigh ** 2 +
         body.measure.shank ** 2 +
         2 *
           body.measure.thigh *
           body.measure.shank *
-          Math.cos((lowerHumanPosture.KNEE * Math.PI) / 180),
+          Math.cos((HUMAN_POSTURE_KNEE * Math.PI) / 180),
     );
     const top: number = Math.min(
       standing.y,

@@ -1,8 +1,13 @@
-import type { HumanQuadraticBand as B } from "./HumanQuadraticBand";
+import type { HumanQuadraticBand } from "./HumanQuadraticBand";
 import { HumanQuadraticCholesky } from "./HumanQuadraticCholesky";
 import { HumanQuadraticRow } from "./HumanQuadraticRow";
 import { HumanQuadraticSubstitute } from "./HumanQuadraticSubstitute";
-import { HumanQuadraticWorkspace as Work } from "./HumanQuadraticWorkspace";
+import type { IHumanQuadraticWorkspacePolish } from "./IHumanQuadraticWorkspacePolish";
+import type { IHumanQuadraticWorkspaceFactor } from "./IHumanQuadraticWorkspaceFactor";
+import { humanQuadraticSystem } from "./humanQuadraticSystem";
+import { humanQuadraticConstraintProductRow } from "./humanQuadraticConstraintProductRow";
+import { humanQuadraticCurvature } from "./humanQuadraticCurvature";
+import type { IHumanQuadraticWorkspaceWork } from "./HumanQuadraticWorkspace";
 
 /*
  * The solution polished on its active set (section 4): the rows held on a bound
@@ -21,12 +26,12 @@ import { HumanQuadraticWorkspace as Work } from "./HumanQuadraticWorkspace";
  * residual admission before x, y or A changes.
  */
 export function HumanQuadraticPolish(
-  s: B.IScaled,
+  s: HumanQuadraticBand.IScaled,
   z: Float64Array,
   y: Float64Array,
   delta: number,
   refine: number,
-  work: Work.IWork,
+  work: IHumanQuadraticWorkspaceWork,
 ): IHumanQuadraticPolishResult {
   const selection: IHumanQuadraticPolishSelection = (work.active ??= {
     rows: [],
@@ -57,10 +62,10 @@ export function HumanQuadraticPolish(
   }
 
   // The reduced system P̄ + δI + Σ āᵢ āᵢᵀ / δ over the active rows.
-  const retained: Work.IPolish | undefined = work.persistent
+  const retained: IHumanQuadraticWorkspacePolish | undefined = work.persistent
     ? work.polish
     : undefined;
-  let upper: Work.IFactor;
+  let upper: IHumanQuadraticWorkspaceFactor;
   if (
     retained !== undefined &&
     retained.p === s.p &&
@@ -70,7 +75,7 @@ export function HumanQuadraticPolish(
   )
     upper = retained.matrices;
   else {
-    const matrices: Work.IFactor = Work.system(s, delta, work);
+    const matrices: IHumanQuadraticWorkspaceFactor = humanQuadraticSystem(s, delta, work);
     const k: Float64Array[] = matrices.system;
     const rowWeight: number = 1 / delta;
     for (const r of active) HumanQuadraticRow(s, k, r, rowWeight);
@@ -150,7 +155,7 @@ export function HumanQuadraticPolish(
 
   // Iterative refinement toward the unregularised system.
   for (let pass: number = 0; pass < refine; ++pass) {
-    Work.curvature(s, xs, dx);
+    humanQuadraticCurvature(s, xs, dx);
     for (let i: number = 0; i < s.n; ++i) b[i] = rhs[i]! - dx[i]!;
     active.forEach((r: number): void => {
       subtract(b, r, fixed[r]!);
@@ -164,7 +169,7 @@ export function HumanQuadraticPolish(
   const aty: Float64Array = work.transpose;
   aty.fill(0);
   for (let r: number = 0; r < s.m; ++r) {
-    const v: number = Work.constraintProductRow(s, r, xs, fixed[r]!, aty);
+    const v: number = humanQuadraticConstraintProductRow(s, r, xs, fixed[r]!, aty);
     work.rows[r] = v;
     zs[r] = s.weight[r]! < 0 ? Math.min(s.hi[r]!, Math.max(s.lo[r]!, v)) : v;
   }
@@ -183,7 +188,7 @@ type IHumanQuadraticPolishResult = {
   x: Float64Array;
   z: Float64Array;
   y: Float64Array;
-  products: Pick<Work.IWork, HumanQuadraticPolishProductsResult>;
+  products: Pick<IHumanQuadraticWorkspaceWork, HumanQuadraticPolishProductsResult>;
 };
 
 /*

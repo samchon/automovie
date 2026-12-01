@@ -1,3 +1,4 @@
+import type { IMinimizeHumanBrentMinimum } from "./IMinimizeHumanBrentMinimum";
 /*
  * The least of a function of one variable on an interval, by Brent's method:
  * golden-section search safeguarding successive parabolic interpolation, the
@@ -25,7 +26,7 @@ export function minimizeHumanBrent(
   a: number,
   b: number,
   t: number,
-): minimizeHumanBrent.IMinimum {
+): IMinimizeHumanBrentMinimum {
   let low: number = a;
   let high: number = b;
   let x: number = low + GOLDEN * (high - low);
@@ -95,26 +96,6 @@ export function minimizeHumanBrent(
     }
   }
   return { at: x, value: fx };
-}
-
-/*
- * Companion types of minimizeHumanBrent.
- */
-export namespace minimizeHumanBrent {
-  /*
-   * The point found and the function there.
-   */
-  export interface IMinimum {
-    /*
-     * The point.
-     */
-    at: number;
-
-    /*
-     * The function's value there.
-     */
-    value: number;
-  }
 }
 
 /*

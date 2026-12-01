@@ -1,10 +1,14 @@
 import type { IAutoMovieMotionHumanQuadraticProgram } from "@automovie/interface";
 
-import type { HumanQuadraticBand as B } from "./HumanQuadraticBand";
+import type { HumanQuadraticBand } from "./HumanQuadraticBand";
 import { HumanQuadraticInteriorRun } from "./HumanQuadraticInteriorRun";
-import { HumanQuadraticInteriorSession as Session } from "./HumanQuadraticInteriorSession";
-import { HumanQuadraticPreparation as Preparation } from "./HumanQuadraticPreparation";
-import { HumanQuadraticWorkspace as Workspace } from "./HumanQuadraticWorkspace";
+import { HumanQuadraticInteriorSession } from "./HumanQuadraticInteriorSession";
+import { HumanQuadraticPreparation } from "./HumanQuadraticPreparation";
+import { HumanQuadraticWorkspace } from "./HumanQuadraticWorkspace";
+import type { IHumanQuadraticWorkspaceWork } from "./HumanQuadraticWorkspace";
+import type { IHumanQuadraticInteriorRunScope } from "./IHumanQuadraticInteriorRunScope";
+import type { IHumanQuadraticInteriorRunFixed } from "./IHumanQuadraticInteriorRunFixed";
+import type { IHumanQuadraticInteriorRunResult } from "./IHumanQuadraticInteriorRunResult";
 
 /*
  * A banded convex quadratic program (`HumanQuadraticProgram.IProblem`) solved
@@ -121,14 +125,14 @@ import { HumanQuadraticWorkspace as Workspace } from "./HumanQuadraticWorkspace"
  */
 export function HumanQuadraticInterior(
   problem: IAutoMovieMotionHumanQuadraticProgram.IProblem,
-  session?: Session.ISession,
+  session?: HumanQuadraticInteriorSession.ISession,
 ): IAutoMovieMotionHumanQuadraticProgram.IState | undefined {
   // A session's later solves are scaled by its first one's variable and
   // cost scales (`HumanQuadraticPreparation.IScaling`).
-  const s: B.IScaled = Preparation.scaled(problem, session?.scaling, session);
+  const s: HumanQuadraticBand.IScaled = HumanQuadraticPreparation.scaled(problem, session?.scaling, session);
   if (session !== undefined && session.scaling === undefined)
     session.scaling = { d: Float64Array.from(s.d), c: s.c };
-  const { n, m, start, cols, vals, lo, hi, weight, singleton }: B.IScaled = s;
+  const { n, m, start, cols, vals, lo, hi, weight, singleton }: HumanQuadraticBand.IScaled = s;
 
   // The row of a hard equation of one variable that fixes it, by variable:
   // -1 for none, -2 for a variable two such rows fix, which keep their
@@ -140,7 +144,7 @@ export function HumanQuadraticInterior(
     const i: number = cols[single]!;
     fixing[i] = fixing[i] === -1 ? r : -2;
   }
-  const fixed: HumanQuadraticInteriorRun.IFixed = fixedOf(s, fixing);
+  const fixed: IHumanQuadraticInteriorRunFixed = fixedOf(s, fixing);
 
   // The ends: 2r is row r's upper end, 2r + 1 its lower. An end is live
   // when it is finite, its row holds a variable and, soft, it costs. A row
@@ -231,7 +235,7 @@ export function HumanQuadraticInterior(
   const dx: Float64Array = new Float64Array(n);
   // A session keeps the scratch for programs of its sizes; the system band
   // is reset from the curvature at every iteration (`Workspace.system`).
-  let work: Workspace.IWork;
+  let work: IHumanQuadraticWorkspaceWork;
   if (
     session?.work !== undefined &&
     session.work.n === n &&
@@ -239,7 +243,7 @@ export function HumanQuadraticInterior(
   )
     work = session.work.work;
   else {
-    work = Workspace(
+    work = HumanQuadraticWorkspace(
       new Float64Array(n),
       new Float64Array(n),
       new Float64Array(m),
@@ -247,7 +251,7 @@ export function HumanQuadraticInterior(
     if (session !== undefined) session.work = { n, m, work };
   }
 
-  const scope: HumanQuadraticInteriorRun.IScope = {
+  const scope: IHumanQuadraticInteriorRunScope = {
     s,
     session,
     n,
@@ -285,7 +289,7 @@ export function HumanQuadraticInterior(
     work,
     fixed,
   };
-  function run(): HumanQuadraticInteriorRun.IResult {
+  function run(): IHumanQuadraticInteriorRunResult {
     return HumanQuadraticInteriorRun(scope);
   }
 
@@ -295,7 +299,7 @@ export function HumanQuadraticInterior(
   // converged solve's or the cold solve's.
   if (
     session?.point !== undefined &&
-    Session.warm(
+    HumanQuadraticInteriorSession.warm(
       s,
       session.point,
       live,
@@ -325,12 +329,12 @@ export function HumanQuadraticInterior(
  * with its row, coefficient and value `b / a`.
  */
 function fixedOf(
-  s: B.IScaled,
+  s: HumanQuadraticBand.IScaled,
   fixing: Int32Array,
-): HumanQuadraticInteriorRun.IFixed {
+): IHumanQuadraticInteriorRunFixed {
   let count: number = 0;
   for (let i: number = 0; i < fixing.length; ++i) if (fixing[i]! >= 0) ++count;
-  const out: HumanQuadraticInteriorRun.IFixed = {
+  const out: IHumanQuadraticInteriorRunFixed = {
     variables: new Int32Array(count),
     rows: new Int32Array(count),
     coefficients: new Float64Array(count),

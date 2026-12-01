@@ -12,7 +12,7 @@ import type {
 } from "@automovie/interface";
 
 import { HumanArmGeometry } from "./HumanArmGeometry";
-import { HumanShapeFraming } from "./HumanShapeFraming";
+import { humanShapeFramingSphere } from "./HumanShapeFraming";
 
 /*
  * The shapes an arm placed by the trajectory's coordinates (`HumanArmGeometry`)
@@ -188,7 +188,7 @@ export namespace HumanArmShapes {
   }
 
   /*
-   * A placed shape with its bounding sphere (`HumanShapeFraming.sphere`).
+   * A placed shape with its bounding sphere (`humanShapeFramingSphere`).
    * Parameter bone: The bone its segment rides on.
    * Parameter part: The audit's part, -1 for another body's.
    * Parameter pose: The segment's world pose.
@@ -203,14 +203,14 @@ export namespace HumanArmShapes {
     shape: IAutoMovieMotionHumanColliders.IPlaced["shapes"][number],
     hullBox?: IAutoMovieMotionHumanArmGeometry.IShape["hullBox"],
   ): IAutoMovieMotionHumanArmGeometry.IShape {
-    // Its bounding sphere is the clearance reading's own (`HumanShapeFraming.sphere`).
+    // Its bounding sphere is the clearance reading's own (`humanShapeFramingSphere`).
     return {
       bone,
       part,
       pose,
       shape,
       ...(hullBox === undefined ? {} : { hullBox }),
-      ...HumanShapeFraming.sphere(pose, shape),
+      ...humanShapeFramingSphere(pose, shape),
     };
   }
 

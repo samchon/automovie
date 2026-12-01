@@ -8,8 +8,8 @@ import type {
 } from "@automovie/interface";
 
 import { readHumanBone } from "../../body/internal/readHumanBone";
-import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { HumanMountRider } from "./HumanMountRider";
+import { humanPostureHeadingAngles } from "../../posture/internal/humanPostureHeading";
 
 /*
  * A mounted rider's seat response to the carrier's own pitch and roll: the
@@ -21,7 +21,7 @@ import { HumanMountRider } from "./HumanMountRider";
  * inclination in space as it was.
  *
  * The turn is read as the carrier's pitch and roll in the posture convention
- * (`humanPostureHeading.angles`) of its rotation now against its rotation at
+ * (`humanPostureHeadingAngles`) of its rotation now against its rotation at
  * the start, and spread over the spine and the chest, six and four tenths, each
  * held within its own range of motion (`getConstraint`).
  * Parameter body: The body.
@@ -54,7 +54,7 @@ export function respondHumanMounted(
   // Leaning with a surge by the angle whose tangent is the acceleration over gravity keeps the trunk along the felt vertical.
   const lean: number = (Math.atan2(surge, GRAVITY) * 180) / Math.PI;
   const turn: Pick<IAutoMovieMotionHumanPosture, RespondHumanMountedTurn> =
-    humanPostureHeading.angles(
+    humanPostureHeadingAngles(
       AutoMovieEngineQuaternion.multiply(now, AutoMovieEngineQuaternion.inverse(start)),
     );
   const joints: IAutoMovieMotionHumanPosture["joints"] = { ...posture.joints };

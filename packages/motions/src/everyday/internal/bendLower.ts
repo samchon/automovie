@@ -24,6 +24,7 @@ import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanP
 import { HumanTrunk } from "./HumanTrunk";
 import { humanFootOffset } from "../../posture/internal/humanFootOffset";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
+import { prepareLowerHumanPosture } from "../../posture/internal/lowerHumanPosture";
 
 /*
  * A standing body lowered toward a low target by a strategy, and the trunk
@@ -165,7 +166,7 @@ export namespace bendLower {
       retreat: retreat(body, strategy),
       deepest: strategy === "stoop" ? stoopReach(body) : 0,
     };
-    const lowerPlanted: Lower = lowerHumanPosture.prepare(body);
+    const lowerPlanted: Lower = prepareLowerHumanPosture(body);
     return (posture, pitch, share, back, resolution, lateral = 0) =>
       current(
         body,
@@ -461,4 +462,4 @@ interface IStrategyGeometry {
 /*
  * A current-pose root adjustment with the caller's synchronous FK source.
  */
-type Lower = ReturnType<typeof lowerHumanPosture.prepare>;
+type Lower = ReturnType<typeof prepareLowerHumanPosture>;

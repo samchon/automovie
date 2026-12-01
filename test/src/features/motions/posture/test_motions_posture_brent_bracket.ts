@@ -2,6 +2,7 @@ import {
   minimizeHumanBrent
 } from "../../../../../packages/motions/src/posture/internal/minimizeHumanBrent";
 import { TestValidator } from "@nestia/e2e";
+import type { IMinimizeHumanBrentMinimum } from "../../../../../packages/motions/src/posture/internal/IMinimizeHumanBrentMinimum";
 
 /** The absolute tolerance `t` the searches are run to. */
 const T: number = 1e-5;
@@ -42,7 +43,7 @@ function tolerance(x: number, t: number): number {
 export function test_motions_posture_brent_bracket(): void {
   // 1. The parabola.
   const seen: number[] = [];
-  const vertex: minimizeHumanBrent.IMinimum = minimizeHumanBrent(
+  const vertex: IMinimizeHumanBrentMinimum = minimizeHumanBrent(
     (x: number): number => {
       seen.push(x);
       return (x - 0.3) * (x - 0.3);
@@ -62,7 +63,7 @@ export function test_motions_posture_brent_bracket(): void {
 
   // 2. The relative tolerance.
   const c: number = 1e6 + 0.25;
-  const far: minimizeHumanBrent.IMinimum = minimizeHumanBrent(
+  const far: IMinimizeHumanBrentMinimum = minimizeHumanBrent(
     (x: number): number => (x - c) ** 4,
     1e6,
     1e6 + 1,
@@ -74,7 +75,7 @@ export function test_motions_posture_brent_bracket(): void {
   );
 
   // 3. The upper end.
-  const edge: minimizeHumanBrent.IMinimum = minimizeHumanBrent(
+  const edge: IMinimizeHumanBrentMinimum = minimizeHumanBrent(
     (x: number): number => -x,
     2,
     5,
@@ -86,7 +87,7 @@ export function test_motions_posture_brent_bracket(): void {
   );
 
   // 4. Two minima.
-  const wave: minimizeHumanBrent.IMinimum = minimizeHumanBrent(
+  const wave: IMinimizeHumanBrentMinimum = minimizeHumanBrent(
     Math.sin,
     0,
     4 * Math.PI,

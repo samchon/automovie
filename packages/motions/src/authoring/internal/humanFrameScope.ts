@@ -24,12 +24,13 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { motionHumanStageCap } from "../../compose/internal/motionHumanStageCap";
 import { HumanColliderPlacement } from "../../posture/internal/HumanColliderPlacement";
 import { HumanColliders } from "../../posture/internal/HumanColliders";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import type { IHumanColliderPlacementPlaced } from "../../posture/internal/IHumanColliderPlacementPlaced";
+import { humanStageCapBeneath } from "../../compose/internal/motionHumanStageCap";
 
 /*
  * The entities an action context sees, as the engine's frame reader takes them
@@ -117,10 +118,10 @@ export namespace humanFrameScope {
     const { body, bones } = placedBody(context, props);
     return HumanColliderPlacement(body, bones)
       .filter(
-        (part: HumanColliderPlacement.IPlaced): boolean =>
+        (part: IHumanColliderPlacementPlaced): boolean =>
           props.without?.has(part.bone) !== true,
       )
-      .flatMap((part: HumanColliderPlacement.IPlaced) =>
+      .flatMap((part: IHumanColliderPlacementPlaced) =>
         part.shapes.map(
           (
             shape: IAutoMoviePhysicalShape,
@@ -192,7 +193,7 @@ export namespace humanFrameScope {
       film: number,
       names: ReadonlySet<AutoMovieHumanoidBone>,
     ): ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone> {
-      return motionHumanStageCap.beneath(() =>
+      return humanStageCapBeneath(() =>
         performer.bones(film, new Set(names)),
       );
     }
@@ -206,7 +207,7 @@ export namespace humanFrameScope {
       entity,
       root: (film: number): IAutoMovieRigidTransform => {
         const root: IAutoMovieMotionHumanActionContext.IRoot =
-          motionHumanStageCap.beneath(() => performer.root(film));
+          humanStageCapBeneath(() => performer.root(film));
         return {
           position: root.position,
           rotation: AutoMovieEngineQuaternion.fromAxisAngle(
@@ -290,7 +291,7 @@ function placedBody(
     throw new Error(`The context has no performer ${entity} to place`);
   return {
     body: reader.body,
-    bones: motionHumanStageCap.beneath(() =>
+    bones: humanStageCapBeneath(() =>
       reader.bones(context.start + props.seconds - (props.delay ?? 0)),
     ),
   };

@@ -20,7 +20,8 @@ import type {
 
 import { HumanArmFrame } from "./HumanArmFrame";
 import { HumanArmGeometry } from "./HumanArmGeometry";
-import { HumanJacobian } from "./HumanJacobian";
+import { readHumanJacobian } from "./HumanJacobian";
+import { humanJacobianTwist } from "./HumanJacobian";
 
 /*
  * The analytic Jacobian of the arm planner's coordinates: for each free
@@ -84,7 +85,7 @@ export namespace HumanArmJacobian {
       },
       limbs: {},
     };
-    const reading: ReturnType<typeof HumanJacobian.read> = HumanJacobian.read(
+    const reading: ReturnType<typeof readHumanJacobian> = readHumanJacobian(
       setup.body,
       posture,
       bones,
@@ -137,9 +138,9 @@ export namespace HumanArmJacobian {
           return { upper: STILL, lower: STILL, hand: STILL };
         const motion: IAutoMovieMotionHumanJacobian.IMotion = joints[d - 3]!;
         return {
-          upper: HumanJacobian.twist(motion, upper, placed.shoulder),
-          lower: HumanJacobian.twist(motion, lower, placed.elbow),
-          hand: HumanJacobian.twist(motion, hand, placed.wrist),
+          upper: humanJacobianTwist(motion, upper, placed.shoulder),
+          lower: humanJacobianTwist(motion, lower, placed.elbow),
+          hand: humanJacobianTwist(motion, hand, placed.wrist),
         };
       }
       // The chart's own derivative: the upper arm's world turn per unit.

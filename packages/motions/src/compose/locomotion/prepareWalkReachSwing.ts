@@ -23,6 +23,7 @@ import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
 import { prepareWalkLegBehind } from "./walkLeg";
 import { prepareWalkLegAnkleRange } from "./walkLeg";
+import { prepareHumanArticulatedFootHeight } from "../../posture/internal/prepareHumanFootHeight";
 
 /*
  * Prepare one body's swing reach bounds and heel socket for changing feet.
@@ -76,8 +77,8 @@ export function prepareWalkReachSwing(
     prepareWalkLegBehind(body);
   const heel: ReturnType<typeof prepareHumanFootHeight> =
     prepareHumanFootHeight(body, side, "heel");
-  const toeAt: ReturnType<typeof prepareHumanFootHeight.articulated> =
-    prepareHumanFootHeight.articulated(body, side, "toe");
+  const toeAt: ReturnType<typeof prepareHumanArticulatedFootHeight> =
+    prepareHumanArticulatedFootHeight(body, side, "toe");
   return (
     settled: walkReach.IGround,
     foot: IAutoMovieMotionHumanWalkFoot.IFoot,

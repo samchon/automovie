@@ -27,18 +27,19 @@ import { humanArmPlannedTogether } from "../../compose/internal/AutoMovieMotionH
 import { placeHumanLeg, prepareHumanLegArc } from "../../compose/internal/AutoMovieMotionHumanLeg";
 import { AutoMovieMotionHumanPlaced } from "../../compose/internal/AutoMovieMotionHumanPlaced";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
-import { motionClock } from "../../compose/internal/motionClock";
 import { motionHumanFootRelax } from "../../compose/internal/motionHumanFootRelax";
 import { motionHumanFootSwing } from "../../compose/internal/motionHumanFootSwing";
 import { motionManner } from "../../compose/internal/motionManner";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
-import { blendHumanJoint } from "../../posture/internal/blendHumanJoint";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { athleticsClock } from "./athleticsClock";
 import { athleticsSetPrimitives } from "./athleticsSetPrimitives";
 import { sprintStartBlocks } from "./sprintStartBlocks";
 import { sprintStartSet } from "./sprintStartSet";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { blendHumanJointBetween } from "../../posture/internal/blendHumanJoint";
+import { prepareMotionClock } from "../../compose/internal/motionClock";
+import { humanFootRelaxLoad } from "../../compose/internal/motionHumanFootRelax";
 
 /*
  * The sprint start's crouch into the set position and its hold until the gun :
@@ -201,7 +202,7 @@ export namespace athletics {
         : Math.max(0, Math.min(1, (seconds - gun) / (end - gun)));
     }
     const ready: number = clock.at("ready");
-    const into: (seconds: number) => number = motionClock.prepare(
+    const into: (seconds: number) => number = prepareMotionClock(
       clock,
       "start",
       "ready",
@@ -343,7 +344,7 @@ export namespace athletics {
                 posture,
                 side,
                 trajectory(at),
-                motionHumanFootRelax.load(seconds, rearOff),
+                humanFootRelaxLoad(seconds, rearOff),
               );
             return trajectory(at);
           },
@@ -355,8 +356,8 @@ export namespace athletics {
         },
       );
       const toes: AutoMovieHumanoidBone = `${side}Toes`;
-      const articulated: ReturnType<typeof blendHumanJoint.between> =
-        blendHumanJoint.between(
+      const articulated: ReturnType<typeof blendHumanJointBetween> =
+        blendHumanJointBetween(
           body,
           toes,
           entry.joints[toes] ?? [0, 0, 0],

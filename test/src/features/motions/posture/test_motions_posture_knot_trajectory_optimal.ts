@@ -5,6 +5,7 @@ import { HumanKnotTiming } from "../../../../../packages/motions/src/posture/int
 import { HumanQuinticSegment } from "../../../../../packages/motions/src/posture/internal/HumanQuinticSegment";
 import { prepareHumanKnotTrajectory } from "../../../../../packages/motions/src/posture/internal/prepareHumanKnotTrajectory";
 import { nclose } from "../../internal/nclose";
+import type { IPrepareHumanKnotTrajectoryTrajectory } from "../../../../../packages/motions/src/posture/internal/IPrepareHumanKnotTrajectoryTrajectory";
 
 /** The grid's chord error, the coordinate's units: toppra's `maxErrThreshold`. */
 const PRECISION: number = 1e-4;
@@ -67,7 +68,7 @@ export function test_motions_posture_knot_trajectory_optimal(): void {
     { velocity: 1, acceleration: 1 },
     { velocity: 2, acceleration: 1 },
   ];
-  const trajectory: prepareHumanKnotTrajectory.ITrajectory = prepareHumanKnotTrajectory(
+  const trajectory: IPrepareHumanKnotTrajectoryTrajectory = prepareHumanKnotTrajectory(
     [
       { position: [0], dwell: 0 },
       { position: [1], dwell: 0.5 },
@@ -148,13 +149,13 @@ export function test_motions_posture_knot_trajectory_optimal(): void {
   const line: HumanKnot.IKnot[] = [0, 1, 2].map(
     (p: number): HumanKnot.IKnot => ({ position: [p], dwell: 0 }),
   );
-  const free: prepareHumanKnotTrajectory.ITrajectory = prepareHumanKnotTrajectory(line, {
+  const free: IPrepareHumanKnotTrajectoryTrajectory = prepareHumanKnotTrajectory(line, {
     kind: "optimal",
     segments: [segments[0]!, segments[0]!],
     precision: PRECISION,
     overshoot: OVERSHOOT,
   });
-  const slowed: prepareHumanKnotTrajectory.ITrajectory = prepareHumanKnotTrajectory(line, {
+  const slowed: IPrepareHumanKnotTrajectoryTrajectory = prepareHumanKnotTrajectory(line, {
     kind: "optimal",
     segments: [segments[0]!, segments[0]!],
     knots: [null, { velocity: 0.5, acceleration: 1 }, null],

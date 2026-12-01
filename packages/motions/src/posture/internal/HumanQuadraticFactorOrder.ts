@@ -1,4 +1,4 @@
-import type { HumanQuadraticBand as B } from "./HumanQuadraticBand";
+import type { HumanQuadraticBand } from "./HumanQuadraticBand";
 
 /*
  * Prepare factor-only entry positions for rows not already column-ordered.
@@ -17,7 +17,7 @@ export function HumanQuadraticFactorOrder(
   start: Int32Array,
   cols: Int32Array,
   ordered: Uint8Array,
-): B.IScaled["factorOrder"] {
+): HumanQuadraticBand.IScaled["factorOrder"] {
   let size: number = 0;
   for (let r: number = 0; r < ordered.length; ++r)
     if (ordered[r] === 0) size += start[r + 1]! - start[r]!;

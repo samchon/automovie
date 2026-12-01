@@ -15,6 +15,12 @@ import type {
 import { HumanColliderBound } from "./HumanColliderBound";
 import { HumanColliderDistance } from "./HumanColliderDistance";
 import { HumanColliderPlacement } from "./HumanColliderPlacement";
+import { prepareHumanColliderDistance } from "./HumanColliderDistance";
+import type { IHumanColliderPlacementPlaced } from "./IHumanColliderPlacementPlaced";
+import { prepareHumanCollidersPlaced } from "./HumanColliderPlacement";
+import { lowestHumanColliders } from "./HumanColliderPlacement";
+import { prepareHumanColliderMinima } from "./HumanColliderPlacement";
+import { humanColliderBones } from "./HumanColliderPlacement";
 
 /*
  * A posed body's colliders as signed distances: how far a point, or a segment
@@ -127,7 +133,7 @@ export namespace HumanColliders {
     body: IAutoMovieMotionHumanBody,
     bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
   ): IReadingResult {
-    const segment: IReadingResult["segment"] = HumanColliderDistance.prepare(
+    const segment: IReadingResult["segment"] = prepareHumanColliderDistance(
       placed(body, bones),
     );
     return {
@@ -194,7 +200,7 @@ export namespace HumanColliders {
     body: IAutoMovieMotionHumanBody,
     bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
   ): number {
-    const low: number = HumanColliderPlacement.lowest(body, bones);
+    const low: number = lowestHumanColliders(body, bones);
     if (low === Infinity)
       throw new Error("A body without colliders has no lowest point");
     return low;
@@ -213,14 +219,14 @@ export namespace HumanColliders {
   export function prepareMinima(
     body: IAutoMovieMotionHumanBody,
     groups?: readonly ReadonlySet<AutoMovieHumanoidBone>[],
-  ): ReturnType<typeof HumanColliderPlacement.prepareMinima> {
-    return HumanColliderPlacement.prepareMinima(body, groups);
+  ): ReturnType<typeof prepareHumanColliderMinima> {
+    return prepareHumanColliderMinima(body, groups);
   }
 
   /*
    * Existing posed-segment type, owned by HumanColliderPlacement.
    */
-  export interface IPlaced extends HumanColliderPlacement.IPlaced {}
+  export interface IPlaced extends IHumanColliderPlacementPlaced {}
 
   /*
    * Every profile segment of a posed body with the frame its shapes are placed
@@ -255,8 +261,8 @@ export namespace HumanColliders {
   export function preparePlaced(
     body: IAutoMovieMotionHumanBody,
     requested: ReadonlySet<AutoMovieHumanoidBone>,
-  ): ReturnType<typeof HumanColliderPlacement.preparePlaced> {
-    return HumanColliderPlacement.preparePlaced(body, requested);
+  ): ReturnType<typeof prepareHumanCollidersPlaced> {
+    return prepareHumanCollidersPlaced(body, requested);
   }
 
   /*
@@ -264,9 +270,9 @@ export namespace HumanColliders {
    * neutral metadata is shared; every posed collider query stays current.
    */
   export function bones(
-    body: Parameters<typeof HumanColliderPlacement.bones>[0],
+    body: Parameters<typeof humanColliderBones>[0],
   ): ReadonlySet<AutoMovieHumanoidBone> {
-    return HumanColliderPlacement.bones(body);
+    return humanColliderBones(body);
   }
 
   /*

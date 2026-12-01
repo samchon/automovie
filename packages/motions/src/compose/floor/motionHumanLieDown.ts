@@ -21,13 +21,11 @@ import type {
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
-import { lowerHumanPosture } from "../../posture/internal/lowerHumanPosture";
 import { prepareHumanFloorRest } from "../../posture/internal/prepareHumanFloorRest";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { prepareHumanPostureTrajectory } from "../../posture/internal/prepareHumanPostureTrajectory";
 import { GymnasticsFlight } from "../../sport/internal/GymnasticsFlight";
 import { StrikingBody } from "../../striking/internal/StrikingBody";
-import { motionClock } from "../internal/motionClock";
 import { floorEntry } from "./floorEntry";
 import { floorSeat } from "./floorSeat";
 import { lieDownBearing } from "./lieDownBearing";
@@ -47,6 +45,9 @@ import { planStand } from "../locomotion/stand";
 import { prepareFloorSeat } from "./floorSeat";
 import { prepareFloorArmRoom } from "./floorArmRoom";
 import { floorArmRoomCount } from "./floorArmRoom";
+import { prepareLowerHumanPosture } from "../../posture/internal/lowerHumanPosture";
+import type { IPrepareHumanPostureTrajectoryKnot } from "../../posture/internal/IPrepareHumanPostureTrajectoryKnot";
+import { prepareMotionClock } from "../internal/motionClock";
 
 /*
  * The base plan of a lie down onto the floor (`AutoMovieMotionHumanBase.lieDown`):
@@ -125,16 +126,16 @@ export function motionHumanLieDown<Instant extends string>(
   });
   const blend: ((weight: number) => IAutoMovieMotionHumanPosture["joints"])[] =
     lieDownBlend({ keys });
-  const progress: ReturnType<typeof motionClock.prepare>[] = route.map(
-    (_: unknown, i: number): ReturnType<typeof motionClock.prepare> =>
-      motionClock.prepare(clock, names[i]!, names[i + 1]!),
+  const progress: ReturnType<typeof prepareMotionClock>[] = route.map(
+    (_: unknown, i: number): ReturnType<typeof prepareMotionClock> =>
+      prepareMotionClock(clock, names[i]!, names[i + 1]!),
   );
 
   // The pelvis's place over the floor, kept as the body goes down.
   const from: IAutoMovieMotionHumanPosture = entered ?? standing;
   const hips: IAutoMovieVector3 = lieDownHips({ from, body });
-  const lower: ReturnType<typeof lowerHumanPosture.prepare> =
-    lowerHumanPosture.prepare(body);
+  const lower: ReturnType<typeof prepareLowerHumanPosture> =
+    prepareLowerHumanPosture(body);
   const rest: ReturnType<typeof prepareHumanFloorRest> =
     prepareHumanFloorRest(body);
   function floor(
@@ -351,7 +352,7 @@ export function motionHumanLieDown<Instant extends string>(
                 keyed(i, 1, readAtPlan, projectAtPlan),
               )
             : 0;
-        const knots: prepareHumanPostureTrajectory.IKnot[] = [];
+        const knots: IPrepareHumanPostureTrajectoryKnot[] = [];
         for (let j: number = 0; j <= n; j++) {
           const seconds: number =
             n === 0 ? opens : opens + ((closes - opens) * j) / n;

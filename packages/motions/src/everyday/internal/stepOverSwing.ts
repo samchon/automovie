@@ -16,12 +16,12 @@ import type {
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { hipJoints } from "../../posture/internal/hipJoints";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
-import type { lowerHumanPosture } from "../../posture/internal/lowerHumanPosture";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import type { stepOverPath } from "./stepOverPath";
 import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
 import { prepareWalkLegAnkleRange } from "../../compose/locomotion/walkLeg";
+import { prepareHumanPostureShort } from "../../posture/internal/lowerHumanPosture";
 
 /*
  * A step over's swinging leg at a second (`stepOver.plan`): the pelvis lowered
@@ -261,9 +261,9 @@ export namespace stepOverSwing {
     advance: stepOverPath.IPlan["advance"];
 
     /*
-     * The lowering one leg asks of the root (`lowerHumanPosture.prepareShort`).
+     * The lowering one leg asks of the root (`prepareHumanPostureShort`).
      */
-    short: ReturnType<typeof lowerHumanPosture.prepareShort>;
+    short: ReturnType<typeof prepareHumanPostureShort>;
 
     /*
      * Each foot's socket bones.

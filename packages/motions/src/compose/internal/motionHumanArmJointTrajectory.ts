@@ -15,6 +15,10 @@ import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture"
 import { humanArmAnglesAngles } from "./AutoMovieMotionHumanArmAngles";
 import { HUMAN_ARM_TRAJECTORY_STEP } from "./AutoMovieMotionHumanArmTrajectory";
 import { motionHumanArmJointCarry } from "./motionHumanArmJointCarry";
+import type { IPrepareHumanAdaptiveKnotsKnots } from "../../posture/internal/IPrepareHumanAdaptiveKnotsKnots";
+import type { IHumanArmJointTrajectoryInput } from "./IHumanArmJointTrajectoryInput";
+import type { HumanArmJointTrajectoryReader } from "./HumanArmJointTrajectoryReader";
+import type { IHumanArmJointTrajectoryCarrier } from "./IHumanArmJointTrajectoryCarrier";
 
 /*
  * The knot trajectory of a joint-space carry (`motionHumanArmJointCarry`):
@@ -44,8 +48,8 @@ import { motionHumanArmJointCarry } from "./motionHumanArmJointCarry";
 export function motionHumanArmJointTrajectory(
   body: IAutoMovieMotionHumanBody,
   stretches: readonly (readonly [number, number])[],
-  input: (seconds: number) => motionHumanArmJointTrajectory.IInput,
-): motionHumanArmJointTrajectory.Trajectory {
+  input: (seconds: number) => IHumanArmJointTrajectoryInput,
+): HumanArmJointTrajectoryReader {
   const resolution: IAutoMoviePoseResolution.Getter =
     prepareHumanPoseResolution();
   const kept: readonly (readonly [number, number])[] = stretches.filter(
@@ -98,174 +102,84 @@ export function motionHumanArmJointTrajectory(
 }
 
 /*
- * Companion types and the plan-side carrier of
- * motionHumanArmJointTrajectory.
+ * A plan's joint-space carrier: a plan that carries its arms by
+ * `motionHumanArmJointCarry` inside its posture carries them through
+ * this instead, and its `prepare` solves the knot trajectory from the plan's own
+ * posture over the stretches the law carries on: each knot is read through
+ * the posture, whose carry there gives the knot its inputs. Before that every
+ * carry is the joint-space carry of its second (`solved` false, and the law
+ * gives its held angles); after it, the knot trajectory, which reads no held
+ * angles.
+ * Parameter body: The body.
+ * Returns: The carrier.
  */
-export namespace motionHumanArmJointTrajectory {
-  /*
-   * The carry's inputs at one second.
-   */
-  export interface IInput {
-    /*
-     * The posture, with the goals of the arms to carry.
-     */
-    posture: IAutoMovieMotionHumanPosture;
-
-    /*
-     * The arms to carry.
-     */
-    sides: readonly AutoMovieHumanSide[];
-
-    /*
-     * The held angles of each arm to carry.
-     */
-    held: Partial<
-      Record<AutoMovieHumanSide, IAutoMovieMotionHumanArmAngles.IAngles>
-    >;
-
-    /*
-     * How far each arm is from its held angles to its goal.
-     */
-    share: number;
-
-    /*
-     * The arrival's posture the clearing trajectory is planned against, if fixed.
-     */
-    planned?: IAutoMovieMotionHumanPosture;
-  }
-
-  /*
-   * A prepared trajectory's reader.
-   * Parameter seconds: The carry's second.
-   * Parameter posture: That second's posture, with the carried arms' goals.
-   * Parameter share: That second's share.
-   * Returns: The carried posture.
-   */
-  export type Trajectory = (
-    seconds: number,
-    posture: IAutoMovieMotionHumanPosture,
-    share: number,
-  ) => IAutoMovieMotionHumanPosture;
-
-  /*
-   * A plan's joint-space carrier: a plan that carries its arms by
-   * `motionHumanArmJointCarry` inside its posture carries them through
-   * this instead, and its `prepare` solves the knot trajectory from the plan's own
-   * posture over the stretches the law carries on: each knot is read through
-   * the posture, whose carry there gives the knot its inputs. Before that every
-   * carry is the joint-space carry of its second (`solved` false, and the law
-   * gives its held angles); after it, the knot trajectory, which reads no held
-   * angles.
-   * Parameter body: The body.
-   * Returns: The carrier.
-   */
-  export function carrier(body: IAutoMovieMotionHumanBody): ICarrier {
-    let trajectory: Trajectory | undefined;
-    let recorded: IInput | undefined;
-    let recording: boolean = false;
-    const out: ICarrier = {
-      solved: false,
-      carry: (
-        seconds: number,
-        input: IInput,
-        resolution?: IAutoMoviePoseResolution.ISource,
-        projection?: IAutoMovieMotionHumanPosture.Projection,
-      ): IAutoMovieMotionHumanPosture => {
-        if (recording) {
-          recorded = input;
-          return input.posture;
-        }
-        return trajectory === undefined
-          ? motionHumanArmJointCarry(
-              body,
-              input.posture,
-              input.held,
-              input.share,
-              input.planned,
-              resolution,
-              projection,
-            )
-          : trajectory(seconds, input.posture, input.share);
-      },
-      prepare: (
-        stretches: readonly (readonly [number, number])[],
-        posture: (seconds: number) => IAutoMovieMotionHumanPosture,
-      ): void => {
-        // A knot's inputs, read through the plan's own posture at its second;
-        // a second the posture does not carry at shows the arms as the
-        // posture gives them, the carried arms those of its middle's carry.
-        function probe(
-          seconds: number,
-        ): [IInput | undefined, IAutoMovieMotionHumanPosture] {
-          recording = true;
-          recorded = undefined;
-          let shown: IAutoMovieMotionHumanPosture;
-          try {
-            shown = posture(seconds);
-          } finally {
-            recording = false;
-          }
-          return [recorded, shown];
-        }
-        const kept: (readonly [number, number])[] = stretches.filter(
-          ([a, b]: readonly [number, number]): boolean => b > a,
-        );
-        const sides: readonly AutoMovieHumanSide[] =
-          kept.length === 0
-            ? []
-            : (probe((kept[0]![0] + kept[0]![1]) / 2)[0]?.sides ?? []);
-        function read(seconds: number): IInput {
-          const [input, shown]: [
-            IInput | undefined,
-            IAutoMovieMotionHumanPosture,
-          ] = probe(seconds);
-          return input ?? { posture: shown, sides, held: {}, share: 1 };
-        }
-        trajectory = motionHumanArmJointTrajectory(body, stretches, read);
-        out.solved = true;
-      },
-    };
-    return out;
-  }
-
-  /*
-   * A plan's joint-space carrier (`carrier`).
-   */
-  export interface ICarrier {
-    /*
-     * Whether the knot trajectory is solved: from then on a carry reads no held
-     * angles, so the law need not give them.
-     */
-    solved: boolean;
-
-    /*
-     * The carried posture at a second: the knot trajectory once prepared, the
-     * joint-space carry of the second before.
-     * Parameter seconds: The plan's second.
-     * Parameter input: The carry's inputs there.
-     * Parameter resolution: Optional same-body FK source.
-     * Parameter projection: Optional same-body ROM projector.
-     * Returns: The posture.
-     */
-    carry(
+export function humanArmJointTrajectoryCarrier(body: IAutoMovieMotionHumanBody): IHumanArmJointTrajectoryCarrier {
+  let trajectory: HumanArmJointTrajectoryReader | undefined;
+  let recorded: IHumanArmJointTrajectoryInput | undefined;
+  let recording: boolean = false;
+  const out: IHumanArmJointTrajectoryCarrier = {
+    solved: false,
+    carry: (
       seconds: number,
-      input: IInput,
+      input: IHumanArmJointTrajectoryInput,
       resolution?: IAutoMoviePoseResolution.ISource,
       projection?: IAutoMovieMotionHumanPosture.Projection,
-    ): IAutoMovieMotionHumanPosture;
-
-    /*
-     * Solve the knot trajectory from the plan's own posture over the stretches it
-     * carries on.
-     * Parameter stretches: The stretches, each its first and last second, ascending
-     * and apart.
-     * Parameter posture: The plan's posture, read at each knot.
-     */
-    prepare(
+    ): IAutoMovieMotionHumanPosture => {
+      if (recording) {
+        recorded = input;
+        return input.posture;
+      }
+      return trajectory === undefined
+        ? motionHumanArmJointCarry(
+            body,
+            input.posture,
+            input.held,
+            input.share,
+            input.planned,
+            resolution,
+            projection,
+          )
+        : trajectory(seconds, input.posture, input.share);
+    },
+    prepare: (
       stretches: readonly (readonly [number, number])[],
       posture: (seconds: number) => IAutoMovieMotionHumanPosture,
-    ): void;
-  }
+    ): void => {
+      // A knot's inputs, read through the plan's own posture at its second;
+      // a second the posture does not carry at shows the arms as the
+      // posture gives them, the carried arms those of its middle's carry.
+      function probe(
+        seconds: number,
+      ): [IHumanArmJointTrajectoryInput | undefined, IAutoMovieMotionHumanPosture] {
+        recording = true;
+        recorded = undefined;
+        let shown: IAutoMovieMotionHumanPosture;
+        try {
+          shown = posture(seconds);
+        } finally {
+          recording = false;
+        }
+        return [recorded, shown];
+      }
+      const kept: (readonly [number, number])[] = stretches.filter(
+        ([a, b]: readonly [number, number]): boolean => b > a,
+      );
+      const sides: readonly AutoMovieHumanSide[] =
+        kept.length === 0
+          ? []
+          : (probe((kept[0]![0] + kept[0]![1]) / 2)[0]?.sides ?? []);
+      function read(seconds: number): IHumanArmJointTrajectoryInput {
+        const [input, shown]: [
+          IHumanArmJointTrajectoryInput | undefined,
+          IAutoMovieMotionHumanPosture,
+        ] = probe(seconds);
+        return input ?? { posture: shown, sides, held: {}, share: 1 };
+      }
+      trajectory = motionHumanArmJointTrajectory(body, stretches, read);
+      out.solved = true;
+    },
+  };
+  return out;
 }
 
 /*
@@ -285,7 +199,7 @@ interface IStretch {
   /*
    * Its adaptive knots and their trajectory.
    */
-  knots: prepareHumanAdaptiveKnots.IKnots;
+  knots: IPrepareHumanAdaptiveKnotsKnots;
 }
 
 /*
@@ -308,7 +222,7 @@ function armBones(side: AutoMovieHumanSide): readonly AutoMovieHumanoidBone[] {
  */
 function angles(
   body: IAutoMovieMotionHumanBody,
-  input: motionHumanArmJointTrajectory.IInput,
+  input: IHumanArmJointTrajectoryInput,
   sides: readonly AutoMovieHumanSide[],
   resolution: IAutoMoviePoseResolution.Getter,
 ): number[] {

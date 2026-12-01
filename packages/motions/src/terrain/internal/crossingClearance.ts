@@ -20,9 +20,9 @@ import type {
 import { AutoMovieMotionHumanSignature } from "../../audit/AutoMovieMotionHumanSignature";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanSegmentPlant } from "../../perform/internal/HumanSegmentPlant";
-import { HumanColliderPlacement } from "../../posture/internal/HumanColliderPlacement";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { CrossingClearanceData } from "./CrossingClearanceData";
+import { prepareHumanCollidersPlaced } from "../../posture/internal/HumanColliderPlacement";
 
 /*
  * Require the fully posed actor to clear named stationary shapes throughout a
@@ -83,8 +83,8 @@ export function crossingClearance(
     options.bones ?? body.colliders.bones;
   const readBones: IAutoMovieSkeletonPoseResolution.IBoneDemand =
     body.poseResolution.prepareBones(names);
-  const placed: ReturnType<typeof HumanColliderPlacement.preparePlaced> =
-    HumanColliderPlacement.preparePlaced(body, names);
+  const placed: ReturnType<typeof prepareHumanCollidersPlaced> =
+    prepareHumanCollidersPlaced(body, names);
   let collision: ICollision | undefined;
   const times: Set<number> = new Set([
     ...AutoMovieMotionHumanSignature.times(0, plan.duration, options.rate),

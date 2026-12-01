@@ -16,7 +16,6 @@ import type {
 } from "@automovie/interface";
 
 import { HumanFoot } from "../../posture/internal/HumanFoot";
-import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
 import { walkFoot } from "./walkFoot";
 import { walkLeg } from "./walkLeg";
 import { walkLegRise } from "./walkLegRise";
@@ -29,6 +28,8 @@ import { prepareWalkLegLean } from "./prepareWalkLegLean";
 import { walkFootStance } from "./walkFootStance";
 import { prepareWalkLegHeelRise } from "./walkLeg";
 import { prepareWalkLegTrailing } from "./walkLeg";
+import { prepareHumanFootOffset } from "../../posture/internal/humanFootOffset";
+import { prepareHumanFootRotation } from "../../posture/internal/HumanFootRotation";
 
 /*
  * A planted foot of a stepping gait as its leg can hold it under a hip
@@ -199,10 +200,10 @@ export function prepareWalkReachStance(
   const sole: ReturnType<typeof prepareHumanFootSole> =
     prepareHumanFootSole(body, side);
   const pivots: boolean = about === "mtp" && Math.abs(pivoted) > walkReachStance.STILL;
-  const turning: ReturnType<typeof HumanFootRotation.prepare> | undefined =
-    pivots ? HumanFootRotation.prepare(heading + pivoted, 0) : undefined;
-  const toeOffset: ReturnType<typeof humanFootOffset.prepare> | undefined =
-    pivots ? humanFootOffset.prepare(body, side, "toe") : undefined;
+  const turning: ReturnType<typeof prepareHumanFootRotation> | undefined =
+    pivots ? prepareHumanFootRotation(heading + pivoted, 0) : undefined;
+  const toeOffset: ReturnType<typeof prepareHumanFootOffset> | undefined =
+    pivots ? prepareHumanFootOffset(body, side, "toe") : undefined;
   const lean: ReturnType<typeof prepareWalkLegLean> | undefined =
     (about === "heel" && bears) || about === "mtp"
       ? prepareWalkLegLean(body, heading)

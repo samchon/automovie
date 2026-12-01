@@ -14,7 +14,7 @@ import { poseBones } from "../../../../../packages/motions/src/posture/internal/
 import { resolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { vclose } from "../../internal/vclose";
-import { HumanBodyFitMerit } from "../../../../../packages/motions/src/posture/internal/HumanBodyFitMerit";
+import { HUMAN_BODY_FIT_TOLERANCE } from "../../../../../packages/motions/src/posture/internal/HUMAN_BODY_FIT_TOLERANCE";
 
 /** The left arm's clinical angles: the variables the fit moves. */
 const ARM: readonly IAutoMovieMotionHumanJacobian.IVariable[] = [
@@ -101,11 +101,11 @@ export async function test_motions_posture_body_fit(): Promise<void> {
     "the wrist on its goal, the other arm still",
     reached.feasible &&
       reached.converged &&
-      reached.residuals[0]!.point <= HumanBodyFitMerit.TOLERANCE * 1000 &&
+      reached.residuals[0]!.point <= HUMAN_BODY_FIT_TOLERANCE * 1000 &&
       vclose(
         shown.get("leftHand")!.worldPosition,
         goal,
-        HumanBodyFitMerit.TOLERANCE,
+        HUMAN_BODY_FIT_TOLERANCE,
       ) &&
       vclose(
         shown.get("rightHand")!.worldPosition,

@@ -9,8 +9,8 @@ import { HumanArmGeometry } from "./HumanArmGeometry";
 import { HumanArmTrajectoryExcess } from "./HumanArmTrajectoryExcess";
 import { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
 import { HumanArmTrajectoryTerms } from "./HumanArmTrajectoryTerms";
-import { HumanShapeFraming } from "./HumanShapeFraming";
 import { HumanArmTrajectoryInvalid } from "./HumanArmTrajectoryInvalid";
+import { humanShapeFramingSphere } from "./HumanShapeFraming";
 
 /*
  * How far the points an arm's validity reads can move between two of its
@@ -49,7 +49,7 @@ export namespace HumanArmMotionBound {
   /*
    * How far each segment's read points lie from its joint, metres: the
    * segment's surface probes (`IFrame.surface`) and every collider shape's
-   * bounding sphere (`HumanShapeFraming.sphere`), in the segment's own frame.
+   * bounding sphere (`humanShapeFramingSphere`), in the segment's own frame.
    */
   export interface IReach {
     /*
@@ -146,7 +146,7 @@ export namespace HumanArmMotionBound {
     for (const collider of frame.colliders)
       for (const shape of collider.shapes) {
         const ball: { centre: IAutoMovieVector3; radius: number } =
-          HumanShapeFraming.sphere(collider.pose, shape);
+          humanShapeFramingSphere(collider.pose, shape);
         far[collider.owner] = Math.max(
           far[collider.owner],
           AutoMovieEngineVector3.length(ball.centre) + ball.radius,

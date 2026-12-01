@@ -3,7 +3,7 @@ import type {
   IAutoMovieMotionHumanSequentialConvex,
 } from "@automovie/interface";
 
-import { HumanQuadraticProgram as QP } from "./HumanQuadraticProgram";
+import { HumanQuadraticProgram } from "./HumanQuadraticProgram";
 
 /*
  * A problem stated as functions of a vector, convexified as trajopt's sco
@@ -364,12 +364,12 @@ export namespace HumanSequentialConvexFunctions {
           trust[i]!.u = Math.min(box, functions.high[i]! - x[i]!);
         });
         const state: IAutoMovieMotionHumanQuadraticProgram.IState | undefined =
-          QP.interior({ ...program, rows: [...rows, ...trust] });
+          HumanQuadraticProgram.interior({ ...program, rows: [...rows, ...trust] });
         if (state === undefined)
           return { trial: x, merit: Infinity, failed: true };
         return {
           trial: x.map((v: number, i: number): number => v + state.x[i]!),
-          merit: reading.objective + QP.value(program, state.x),
+          merit: reading.objective + HumanQuadraticProgram.value(program, state.x),
           failed: false,
         };
       },

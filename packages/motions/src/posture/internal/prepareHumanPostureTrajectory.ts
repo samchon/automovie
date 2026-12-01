@@ -13,6 +13,8 @@ import type {
 
 import type { HumanKnot } from "./HumanKnot";
 import { prepareHumanKnotTrajectory } from "./prepareHumanKnotTrajectory";
+import type { IPrepareHumanKnotTrajectoryTrajectory } from "./IPrepareHumanKnotTrajectoryTrajectory";
+import type { IPrepareHumanPostureTrajectoryKnot } from "./IPrepareHumanPostureTrajectoryKnot";
 
 /*
  * Prepare a posture trajectory through key postures solved in preparation and
@@ -36,7 +38,7 @@ import { prepareHumanKnotTrajectory } from "./prepareHumanKnotTrajectory";
  * and the last knot's after the last.
  */
 export function prepareHumanPostureTrajectory(
-  knots: readonly prepareHumanPostureTrajectory.IKnot[],
+  knots: readonly IPrepareHumanPostureTrajectoryKnot[],
 ): (seconds: number) => IAutoMovieMotionHumanPosture {
   const first: IAutoMovieMotionHumanPosture = knots[0]!.posture;
   const bones: AutoMovieHumanoidBone[] = [];
@@ -49,21 +51,21 @@ export function prepareHumanPostureTrajectory(
     Object.keys(first.limbs) as AutoMovieHumanLimb[]
   ).filter((limb: AutoMovieHumanLimb): boolean =>
     knots.every(
-      (knot: prepareHumanPostureTrajectory.IKnot): boolean =>
+      (knot: IPrepareHumanPostureTrajectoryKnot): boolean =>
         knot.posture.limbs[limb] !== undefined,
     ),
   );
   const rotated: AutoMovieHumanLimb[] = limbs.filter(
     (limb: AutoMovieHumanLimb): boolean =>
       knots.every(
-        (knot: prepareHumanPostureTrajectory.IKnot): boolean =>
+        (knot: IPrepareHumanPostureTrajectoryKnot): boolean =>
           knot.posture.limbs[limb]!.rotation !== undefined,
       ),
   );
   const contacted: AutoMovieHumanLimb[] = limbs.filter(
     (limb: AutoMovieHumanLimb): boolean =>
       knots.every(
-        (knot: prepareHumanPostureTrajectory.IKnot): boolean =>
+        (knot: IPrepareHumanPostureTrajectoryKnot): boolean =>
           knot.posture.limbs[limb]!.contact !== undefined,
       ),
   );
@@ -74,7 +76,7 @@ export function prepareHumanPostureTrajectory(
   const hemispheres: Partial<Record<AutoMovieHumanLimb, IAutoMovieQuaternion>> =
     {};
   const positions: number[][] = knots.map(
-    (knot: prepareHumanPostureTrajectory.IKnot): number[] => {
+    (knot: IPrepareHumanPostureTrajectoryKnot): number[] => {
       const p: IAutoMovieMotionHumanPosture = knot.posture;
       yaw += AutoMovieEngineMath.wrapDegrees(p.yaw - yaw);
       const out: number[] = [
@@ -124,9 +126,9 @@ export function prepareHumanPostureTrajectory(
     },
   );
   const times: number[] = knots.map(
-    (knot: prepareHumanPostureTrajectory.IKnot): number => knot.seconds,
+    (knot: IPrepareHumanPostureTrajectoryKnot): number => knot.seconds,
   );
-  const trajectory: prepareHumanKnotTrajectory.ITrajectory = prepareHumanKnotTrajectory(
+  const trajectory: IPrepareHumanKnotTrajectoryTrajectory = prepareHumanKnotTrajectory(
     positions.map(
       (position: number[]): HumanKnot.IKnot => ({ position, dwell: 0 }),
     ),
@@ -186,26 +188,6 @@ export function prepareHumanPostureTrajectory(
       ...(keyed.digits === undefined ? {} : { digits: keyed.digits }),
     };
   };
-}
-
-/*
- * A posture trajectory's knot.
- */
-export namespace prepareHumanPostureTrajectory {
-  /*
-   * One key posture of the trajectory.
-   */
-  export interface IKnot {
-    /*
-     * Its second on the trajectory's clock.
-     */
-    seconds: number;
-
-    /*
-     * The posture there, solved in preparation.
-     */
-    posture: IAutoMovieMotionHumanPosture;
-  }
 }
 
 /*

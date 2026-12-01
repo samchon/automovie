@@ -13,6 +13,7 @@ import { seated } from "../../everyday/internal/seated";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { HumanMountedStirrups } from "./HumanMountedStirrups";
 import { respondHumanMounted } from "./respondHumanMounted";
+import { humanPostureHeadingAngles } from "../../posture/internal/humanPostureHeading";
 
 /*
  * The bank seats of a mounted performance: down a bank the rider sits with the
@@ -121,7 +122,7 @@ export namespace HumanMountedBank {
       (seat: IAutoMovieMotionHumanMounted.Seat): number => (bank(seat) ? 1 : 0),
     );
     const level: IAutoMovieQuaternion = humanPostureHeading({
-      yaw: humanPostureHeading.angles(start).yaw,
+      yaw: humanPostureHeadingAngles(start).yaw,
       pitch: 0,
       roll: 0,
     });

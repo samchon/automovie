@@ -19,7 +19,7 @@ import { resolveHumanPosture } from "../../../../../packages/motions/src/posture
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { nclose } from "../../internal/nclose";
 import { throwsError } from "../../internal/throwsError";
-import { HumanBodyFitMerit } from "../../../../../packages/motions/src/posture/internal/HumanBodyFitMerit";
+import { HUMAN_BODY_FIT_TOLERANCE } from "../../../../../packages/motions/src/posture/internal/HUMAN_BODY_FIT_TOLERANCE";
 
 /** The two equal spheres' exactly representable radius, metres. */
 const RADIUS: number = 1 / 8;
@@ -162,13 +162,13 @@ export async function test_motions_posture_fit_exterior(): Promise<void> {
   const axialGap: number = separation - fitted.posture.root.x - 2 * RADIUS;
   TestValidator.predicate(
     "the exterior row moves the preferred root outward to the physical boundary",
-    nclose(fitted.posture.root.x, -1 / 16, HumanBodyFitMerit.TOLERANCE) &&
+    nclose(fitted.posture.root.x, -1 / 16, HUMAN_BODY_FIT_TOLERANCE) &&
       fitted.exteriorContacts === undefined &&
       fitted.feasible === axialGap >= 0,
   );
 
   // The body has no way of moving its hips through this one head variable.
-  const overlap: number = HumanBodyFitMerit.TOLERANCE / 8;
+  const overlap: number = HUMAN_BODY_FIT_TOLERANCE / 8;
   function held(gap: number): IAutoMovieMotionHumanBodyFitTypes.IResult {
     return HumanBodyFit.fit({
       body,
@@ -227,9 +227,9 @@ export async function test_motions_posture_fit_exterior(): Promise<void> {
     "the fit attains held material Y and Z within the real material X bound",
     placed.feasible &&
       placed.exterior === undefined &&
-      nclose(shown.x - hip.x, 1 / 16, HumanBodyFitMerit.TOLERANCE) &&
+      nclose(shown.x - hip.x, 1 / 16, HUMAN_BODY_FIT_TOLERANCE) &&
       nclose(shown.y, hip.y, POSITION_ROUNDOFF) &&
-      nclose(shown.z - hip.z, 1 / 8, HumanBodyFitMerit.TOLERANCE),
+      nclose(shown.z - hip.z, 1 / 8, HUMAN_BODY_FIT_TOLERANCE),
   );
 
   // The 0.244 mm seed error fits inside the first 1 mm trust step and the

@@ -10,9 +10,9 @@ import type {
 
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
-import type { humanFootOffset } from "../../posture/internal/humanFootOffset";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import type { IHumanFootOffsetBody } from "../../posture/internal/IHumanFootOffsetBody";
 
 /*
  * The flight of stairs a climb is planned on: its shape as the author gives it,
@@ -24,7 +24,7 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 /*
  * The measurements and toe sockets used to resolve a flight.
  */
-type FlightBody = humanFootOffset.IBody & {
+type FlightBody = IHumanFootOffsetBody & {
   /*
    * The body's reach and support scale, metres.
    */

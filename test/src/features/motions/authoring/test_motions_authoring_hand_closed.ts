@@ -19,10 +19,11 @@ import type {
 import { TestValidator } from "@nestia/e2e";
 
 import { AutoMovieMotionHumanHand } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanHand";
-import { HumanColliderPlacement } from "../../../../../packages/motions/src/posture/internal/HumanColliderPlacement";
 import { HumanHand } from "../../../../../packages/motions/src/posture/internal/HumanHand";
 import { poseBones } from "../../../../../packages/motions/src/posture/internal/poseBones";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
+import type { IHumanColliderPlacementPlaced } from "../../../../../packages/motions/src/posture/internal/IHumanColliderPlacementPlaced";
+import { prepareHumanCollidersPlaced } from "../../../../../packages/motions/src/posture/internal/HumanColliderPlacement";
 
 /**
  * `AutoMovieMotionHumanHand.closed` closes every digit without folding it
@@ -157,16 +158,16 @@ function neighbours(
         },
       ),
     });
-  const placed: readonly HumanColliderPlacement.IPlaced[] =
-    HumanColliderPlacement.preparePlaced(body, names)(bones);
+  const placed: readonly IHumanColliderPlacementPlaced[] =
+    prepareHumanCollidersPlaced(body, names)(bones);
   function digitOf(bone: string): string {
     return digits.find((digit: string): boolean => bone.includes(digit))!;
   }
   let deepest: number = Infinity;
   for (let i: number = 0; i < placed.length; ++i)
     for (let j: number = i + 1; j < placed.length; ++j) {
-      const a: HumanColliderPlacement.IPlaced = placed[i]!;
-      const b: HumanColliderPlacement.IPlaced = placed[j]!;
+      const a: IHumanColliderPlacementPlaced = placed[i]!;
+      const b: IHumanColliderPlacementPlaced = placed[j]!;
       if (digitOf(a.bone) === digitOf(b.bone)) continue;
       for (const sa of a.shapes)
         for (const sb of b.shapes)

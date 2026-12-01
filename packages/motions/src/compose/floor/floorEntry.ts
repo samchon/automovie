@@ -23,6 +23,7 @@ import { prepareHumanShapeBlend } from "../../posture/internal/prepareHumanShape
 import { GymnasticsFlight } from "../../sport/internal/GymnasticsFlight";
 import { floorArmRoomCount } from "./floorArmRoom";
 import { standPosture } from "../locomotion/stand";
+import { humanPostureHeadingAngles } from "../../posture/internal/humanPostureHeading";
 
 /*
  * How a law that gets the body down onto the floor (a crawl, an inchworm, a lie
@@ -359,7 +360,7 @@ function displayedFrame(
       }
     : {
         root: pose.root.translation,
-        ...humanPostureHeading.angles(pose.root.rotation),
+        ...humanPostureHeadingAngles(pose.root.rotation),
       };
 }
 

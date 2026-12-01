@@ -21,12 +21,12 @@ import { AutoMovieMotionHumanRefusal } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 import { AutoMovieMotionHumanHand } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanHand";
 import { HumanGrip } from "../../../../../packages/motions/src/handling/internal/HumanGrip";
-import { HumanColliderPlacement } from "../../../../../packages/motions/src/posture/internal/HumanColliderPlacement";
 import { poseBones } from "../../../../../packages/motions/src/posture/internal/poseBones";
 import { captureRefusal } from "../../internal/captureRefusal";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { nclose } from "../../internal/nclose";
 import { vclose } from "../../internal/vclose";
+import { prepareHumanCollidersPlaced } from "../../../../../packages/motions/src/posture/internal/HumanColliderPlacement";
 
 /**
  * `AutoMovieMotionHumanHand.pinch` opposes the thumb and index pads across a
@@ -165,7 +165,7 @@ export async function test_motions_authoring_hand_pinch(): Promise<void> {
         up,
       );
       let lowest: number = Infinity;
-      for (const placed of HumanColliderPlacement.preparePlaced(
+      for (const placed of prepareHumanCollidersPlaced(
         body,
         handBones(side),
       )(bones))

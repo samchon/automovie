@@ -14,13 +14,13 @@ import type {
 
 import { HumanPhysics } from "../../law/internal/HumanPhysics";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
-import { HumanJacobian } from "../../posture/internal/HumanJacobian";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { humanFootBones } from "../../posture/internal/humanFootBones";
 import { readHumanFoot } from "../../posture/internal/readHumanFoot";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
+import { readHumanJacobian } from "../../posture/internal/HumanJacobian";
 
 /*
  * Tilt a supported trunk only enough to put its centre over its actual foot
@@ -77,7 +77,7 @@ export function prepareHumanTrunkBalance(
     );
     if (hull.length < 3) return posture;
     const pivot: IAutoMovieVector3 = bones.get("spine")!.worldPosition;
-    const joint: ReturnType<typeof HumanJacobian.read> = HumanJacobian.read(
+    const joint: ReturnType<typeof readHumanJacobian> = readHumanJacobian(
       body,
       posture,
       bones,

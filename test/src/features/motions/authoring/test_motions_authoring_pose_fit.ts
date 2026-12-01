@@ -24,8 +24,8 @@ import { resolveHumanPosture } from "../../../../../packages/motions/src/posture
 import { captureRefusal } from "../../internal/captureRefusal";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
-import { HumanBodyFitMerit } from "../../../../../packages/motions/src/posture/internal/HumanBodyFitMerit";
 import { humanFootOffset } from "../../../../../packages/motions/src/posture/internal/humanFootOffset";
+import { HUMAN_BODY_FIT_TOLERANCE } from "../../../../../packages/motions/src/posture/internal/HUMAN_BODY_FIT_TOLERANCE";
 
 /**
  * `AutoMovieMotionHumanPose.fit` fits one static whole-body posture to its
@@ -61,8 +61,8 @@ export async function test_motions_authoring_pose_fit(): Promise<void> {
   const context: IAutoMovieMotionHumanActionContext = motionActionContext(body, {});
   // The fit accepts each row at TOLERANCE metres or radians; read back through
   // a second posture solve (`resolveHumanPosture`), ten times that bounds it.
-  const metres: number = HumanBodyFitMerit.TOLERANCE * 10;
-  const degrees: number = (HumanBodyFitMerit.TOLERANCE * 10 * 180) / Math.PI;
+  const metres: number = HUMAN_BODY_FIT_TOLERANCE * 10;
+  const degrees: number = (HUMAN_BODY_FIT_TOLERANCE * 10 * 180) / Math.PI;
 
   function target(side: "left" | "right"): IAutoMovieVector3 {
     return AutoMovieEngineVector3.add(

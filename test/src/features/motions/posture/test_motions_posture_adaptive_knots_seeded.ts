@@ -1,6 +1,10 @@
 import { TestValidator } from "@nestia/e2e";
 
 import { prepareHumanAdaptiveKnots } from "../../../../../packages/motions/src/posture/internal/prepareHumanAdaptiveKnots";
+import type { IPrepareHumanAdaptiveKnotsPoint } from "../../../../../packages/motions/src/posture/internal/IPrepareHumanAdaptiveKnotsPoint";
+import type { IPrepareHumanAdaptiveKnotsSeededKnots } from "../../../../../packages/motions/src/posture/internal/IPrepareHumanAdaptiveKnotsSeededKnots";
+import type { IPrepareHumanAdaptiveKnotsKnots } from "../../../../../packages/motions/src/posture/internal/IPrepareHumanAdaptiveKnotsKnots";
+import { prepareHumanSeededKnots } from "../../../../../packages/motions/src/posture/internal/prepareHumanAdaptiveKnots";
 
 /** The sine's requirement, in its own units. */
 const TOLERANCE: number = 1e-4;
@@ -23,7 +27,7 @@ interface ICall {
 }
 
 /**
- * `prepareHumanAdaptiveKnots.seeded` is AutoKnots (Vitenti et al. 2024,
+ * `prepareHumanSeededKnots` is AutoKnots (Vitenti et al. 2024,
  * arXiv:2412.13423) with each evaluation continued from a knot before it and
  * the caller's own acceptance besides the paper's two criteria: the six uniform
  * starting knots are evaluated in ascending order, each from the one before,
@@ -53,14 +57,14 @@ interface ICall {
 export function test_motions_posture_adaptive_knots_seeded(): void {
   // 1. The seeding order.
   const calls: ICall[] = [];
-  const sine: prepareHumanAdaptiveKnots.ISeededKnots<number> =
-    prepareHumanAdaptiveKnots.seeded<number>({
+  const sine: IPrepareHumanAdaptiveKnotsSeededKnots<number> =
+    prepareHumanSeededKnots<number>({
       from: 0,
       to: Math.PI,
       evaluate: (
         time: number,
-        near: prepareHumanAdaptiveKnots.IPoint<number> | undefined,
-      ): prepareHumanAdaptiveKnots.IPoint<number> => {
+        near: IPrepareHumanAdaptiveKnotsPoint<number> | undefined,
+      ): IPrepareHumanAdaptiveKnotsPoint<number> => {
         calls.push({ time, near: near?.payload });
         return { values: [Math.sin(time)], payload: time };
       },
@@ -111,19 +115,19 @@ export function test_motions_posture_adaptive_knots_seeded(): void {
 
   // 3. Never accepted, capped.
   let between: boolean = true;
-  const capped: prepareHumanAdaptiveKnots.ISeededKnots<number> =
-    prepareHumanAdaptiveKnots.seeded<number>({
+  const capped: IPrepareHumanAdaptiveKnotsSeededKnots<number> =
+    prepareHumanSeededKnots<number>({
       from: 0,
       to: 1,
-      evaluate: (time: number): prepareHumanAdaptiveKnots.IPoint<number> => ({
+      evaluate: (time: number): IPrepareHumanAdaptiveKnotsPoint<number> => ({
         values: [time],
         payload: time,
       }),
       tolerance: { kind: "absolute", absolute: 1 },
       accept: (
-        middle: prepareHumanAdaptiveKnots.IPoint<number>,
-        left: prepareHumanAdaptiveKnots.IPoint<number>,
-        right: prepareHumanAdaptiveKnots.IPoint<number>,
+        middle: IPrepareHumanAdaptiveKnotsPoint<number>,
+        left: IPrepareHumanAdaptiveKnotsPoint<number>,
+        right: IPrepareHumanAdaptiveKnotsPoint<number>,
       ): boolean => {
         between &&= middle.payload === (left.payload + right.payload) / 2;
         return false;
@@ -137,11 +141,11 @@ export function test_motions_posture_adaptive_knots_seeded(): void {
 
   // 4. The resolution of time.
   let evaluated: number = 0;
-  const tight: prepareHumanAdaptiveKnots.ISeededKnots<undefined> =
-    prepareHumanAdaptiveKnots.seeded<undefined>({
+  const tight: IPrepareHumanAdaptiveKnotsSeededKnots<undefined> =
+    prepareHumanSeededKnots<undefined>({
       from: 1,
       to: 1 + 5 * Number.EPSILON,
-      evaluate: (): prepareHumanAdaptiveKnots.IPoint<undefined> => {
+      evaluate: (): IPrepareHumanAdaptiveKnotsPoint<undefined> => {
         ++evaluated;
         return { values: [1], payload: undefined };
       },
@@ -157,14 +161,14 @@ export function test_motions_posture_adaptive_knots_seeded(): void {
   function step(t: number): readonly number[] {
     return [Math.tanh(20 * (t - 0.3))];
   }
-  const plain: prepareHumanAdaptiveKnots.IKnots = prepareHumanAdaptiveKnots({
+  const plain: IPrepareHumanAdaptiveKnotsKnots = prepareHumanAdaptiveKnots({
     from: 0,
     to: 1,
     evaluate: step,
     tolerance: { kind: "absolute", absolute: 1e-3 },
     refine: 0,
   });
-  const refined: prepareHumanAdaptiveKnots.IKnots = prepareHumanAdaptiveKnots({
+  const refined: IPrepareHumanAdaptiveKnotsKnots = prepareHumanAdaptiveKnots({
     from: 0,
     to: 1,
     evaluate: step,

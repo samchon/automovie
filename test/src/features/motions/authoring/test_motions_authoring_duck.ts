@@ -20,12 +20,12 @@ import { TestValidator } from "@nestia/e2e";
 import { AutoMovieMotionHumanDuck } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanDuck";
 import { AutoMovieMotionHumanPhases } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanPhases";
 import { HumanTrunk } from "../../../../../packages/motions/src/everyday/internal/HumanTrunk";
-import { HumanColliderPlacement } from "../../../../../packages/motions/src/posture/internal/HumanColliderPlacement";
 import { HumanDuck } from "../../../../../packages/motions/src/posture/internal/HumanDuck";
 import { captureRefusal } from "../../internal/captureRefusal";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 import { nclose } from "../../internal/nclose";
+import { prepareHumanCollidersPlaced } from "../../../../../packages/motions/src/posture/internal/HumanColliderPlacement";
 
 /**
  * `AutoMovieMotionHumanDuck` bows the least that clears an edge, drops the
@@ -264,7 +264,7 @@ function crown(
   const bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
     HumanTrunk.resolve(body, posture, posture.joints, undefined, head);
   let top: number = -Infinity;
-  for (const part of HumanColliderPlacement.preparePlaced(body, head)(bones))
+  for (const part of prepareHumanCollidersPlaced(body, head)(bones))
     for (const shape of part.shapes)
       top = Math.max(
         top,

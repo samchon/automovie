@@ -3,19 +3,20 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { lowerHumanPosture } from "../../posture/internal/lowerHumanPosture";
+import { prepareHumanPostureShort } from "../../posture/internal/lowerHumanPosture";
+import { humanPostureShort } from "../../posture/internal/lowerHumanPosture";
 
 /*
  * The lowering a stepping leg asks of the root (`walkReach.ground`): the drop
  * that lets it reach its ankle with the knee bent at least `KNEE`
- * (`lowerHumanPosture.short`), floored at the leg's whole length of slack.
+ * (`humanPostureShort`), floored at the leg's whole length of slack.
  */
 export namespace walkReachShort {
   /*
    * The least knee flexion of a planted or reaching leg, degrees: held at 10
    * until the posture's lowering (`lowerHumanPosture`) limits the reach softly
    * (soft IK, Nicholas 2009), after which it is the posture's own
-   * `lowerHumanPosture.KNEE` (5, Perry and Burnfield). Near a straight knee the
+   * `HUMAN_POSTURE_KNEE` (5, Perry and Burnfield). Near a straight knee the
    * knee moves cot(flexion) times as far as the hip-to-ankle distance changes,
    * 11.4 at 5° against 5.7 at 10°, and a hard floor at 5° measured a small
    * woman's knee jumping 21 mm in a frame of a sideways stagger. The run reads
@@ -27,12 +28,12 @@ export namespace walkReachShort {
 
 /*
  * The lowering a leg asks of the root to reach an ankle with the knee `KNEE`
- * bent (`lowerHumanPosture.short`).
+ * bent (`humanPostureShort`).
  * Parameter body: The body.
  * Parameter hip: The hip joint, world metres.
  * Parameter ankle: The ankle, world metres.
  * Parameter step: The hip's largest vertical step a frame, metres, for the soft
- * reach (`lowerHumanPosture.short`); a hard reach when absent.
+ * reach (`humanPostureShort`); a hard reach when absent.
  * Returns: Metres, negative by the leg's slack and no less than the leg's
  * length under none (`slack`), which claims as little as any slack does.
  */
@@ -44,7 +45,7 @@ export function walkReachShortShort(
 ): number {
   return Math.max(
     -slack(body),
-    lowerHumanPosture.short(body, hip, ankle, walkReachShort.KNEE, step),
+    humanPostureShort(body, hip, ankle, walkReachShort.KNEE, step),
   );
 }
 
@@ -53,7 +54,7 @@ export function walkReachShortShort(
  * Parameter body: The body whose measured thigh/shank determine reach, fixed
  * while the reader is used.
  * Parameter step: The hip's largest vertical step a frame, metres, for the soft
- * reach (`lowerHumanPosture.prepareShort`); a hard reach when absent.
+ * reach (`prepareHumanPostureShort`); a hard reach when absent.
  * Returns: The metre claim for world-metre hip/ankle pairs, bounded below by
  * the leg's length of slack (`short`).
  */
@@ -61,8 +62,8 @@ export function prepareWalkReachShort(
   body: IAutoMovieMotionHumanBody,
   step?: number,
 ): (hip: IAutoMovieVector3, ankle: IAutoMovieVector3) => number {
-  const read: ReturnType<typeof lowerHumanPosture.prepareShort> =
-    lowerHumanPosture.prepareShort(body, walkReachShort.KNEE, step);
+  const read: ReturnType<typeof prepareHumanPostureShort> =
+    prepareHumanPostureShort(body, walkReachShort.KNEE, step);
   const least: number = -slack(body);
   return (hip: IAutoMovieVector3, ankle: IAutoMovieVector3): number =>
     Math.max(least, read(hip, ankle));

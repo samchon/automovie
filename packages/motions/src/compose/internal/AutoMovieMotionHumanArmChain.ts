@@ -17,8 +17,13 @@ import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture"
 import { humanArmAnglesAngles } from "./AutoMovieMotionHumanArmAngles";
 import { HUMAN_ARM_TRAJECTORY_STEP } from "./AutoMovieMotionHumanArmTrajectory";
 import { humanArmPlayedWritten, prepareHumanArmPlayed } from "./AutoMovieMotionHumanArmPlayed";
-import { trajectoryHumanElbowPath } from "./trajectoryHumanElbowPath";
 import { blendHumanJointBetween } from "../../posture/internal/blendHumanJoint";
+import type { TrajectoryHumanElbowPathLimb } from "./TrajectoryHumanElbowPathLimb";
+import {
+  trajectoryHumanElbowPathLaid,
+  trajectoryHumanElbowPathSeed,
+  trajectoryHumanElbowPathSide,
+} from "./trajectoryHumanElbowPath";
 
 /*
  * A law's arm goals fitted along the action's trajectory, each instant's fit
@@ -153,7 +158,7 @@ export function humanArmChainContinued(
   // Where a continued arm's admitted arc vanishes while another elbow path
   // takes the hand's turn, its change of path is planned and the stretch's
   // instants take the planned arm, the other arms fitted on it
-  // (`trajectoryHumanElbowPath.laid`). An instant whose posture, goals included,
+  // (`trajectoryHumanElbowPathLaid`). An instant whose posture, goals included,
   // is the one before it keeps that instant's fit.
   let previous: string | undefined;
   function next(at: IAutoMovieMotionHumanPosture, before?: IInstant): IInstant {
@@ -166,7 +171,7 @@ export function humanArmChainContinued(
     return made;
   }
   trajectory.push(
-    ...trajectoryHumanElbowPath.laid<IInstant>({
+    ...trajectoryHumanElbowPathLaid<IInstant>({
       body,
       times,
       instants: new Set<number>(knots),
@@ -178,17 +183,17 @@ export function humanArmChainContinued(
       arm: (
         knot: IInstant,
         _k: number,
-        limb: trajectoryHumanElbowPath.Limb,
+        limb: TrajectoryHumanElbowPathLimb,
       ): IAutoMovieMotionHumanArmAngles.IAngles =>
-        knot.arms[trajectoryHumanElbowPath.side(limb)]!,
+        knot.arms[trajectoryHumanElbowPathSide(limb)]!,
       seed: (
         knot: IInstant,
-        limb: trajectoryHumanElbowPath.Limb,
+        limb: TrajectoryHumanElbowPathLimb,
       ): IAutoMovieSwivelSeed | undefined => knot.near[limb],
       planned: (
         k: number,
         before: IInstant,
-        limb: trajectoryHumanElbowPath.Limb,
+        limb: TrajectoryHumanElbowPathLimb,
         arm: IAutoMovieMotionHumanArmTrajectory.IPlayed,
       ): IInstant => {
         previous = undefined;
@@ -196,13 +201,13 @@ export function humanArmChainContinued(
         const instant: IInstant = fit(
           humanArmPlayedWritten(
             goaled,
-            trajectoryHumanElbowPath.side(limb),
+            trajectoryHumanElbowPathSide(limb),
             arm,
             arm.digits,
           ),
           before.near,
         );
-        const seed: IAutoMovieSwivelSeed | null = trajectoryHumanElbowPath.seed(
+        const seed: IAutoMovieSwivelSeed | null = trajectoryHumanElbowPathSeed(
           body,
           goaled,
           limb,

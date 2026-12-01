@@ -31,13 +31,14 @@ import type {
 import { HumanGrip } from "../../handling/internal/HumanGrip";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanArmTrajectoryTerms } from "./HumanArmTrajectoryTerms";
-import { HumanColliderPlacement } from "./HumanColliderPlacement";
 import { HumanDigitFit } from "./HumanDigitFit";
 import { HumanHand } from "./HumanHand";
 import { HumanHandShape } from "./HumanHandShape";
 import { poseBones } from "./poseBones";
 import { preparePoseBones } from "./preparePoseBones";
 import type { IHumanPoseBones } from "./IHumanPoseBones";
+import type { IHumanColliderPlacementPlaced } from "./IHumanColliderPlacementPlaced";
+import { prepareHumanCollidersPlaced } from "./HumanColliderPlacement";
 
 /*
  * The precision pinch: the thumb and index pads opposed along one axis, an
@@ -365,8 +366,8 @@ export namespace HumanPinch {
           HumanGrip.bones(props.side, digit),
       ),
     ]);
-    const placed: readonly HumanColliderPlacement.IPlaced[] =
-      HumanColliderPlacement.preparePlaced(body, hand)(bones);
+    const placed: readonly IHumanColliderPlacementPlaced[] =
+      prepareHumanCollidersPlaced(body, hand)(bones);
     const toward: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
       wrist.position,
       middle,

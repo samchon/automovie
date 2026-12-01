@@ -22,7 +22,6 @@ import { humanBaseStill } from "../../compose/internal/AutoMovieMotionHumanBase"
 import { humanLegArc } from "../../compose/internal/AutoMovieMotionHumanLeg";
 import { AutoMovieMotionHumanPlaced, humanPlacedJoint } from "../../compose/internal/AutoMovieMotionHumanPlaced";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
-import { motionClock } from "../../compose/internal/motionClock";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { lowerHumanPosture } from "../../posture/internal/lowerHumanPosture";
@@ -35,6 +34,8 @@ import { martialArtStanceClock } from "./martialArtStanceClock";
 import { martialArtStanceTurn } from "./martialArtStanceTurn";
 import { humanFootOffset } from "../../posture/internal/humanFootOffset";
 import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
+import { HUMAN_POSTURE_KNEE } from "../../posture/internal/HUMAN_POSTURE_KNEE";
+import { prepareMotionClock, prepareMotionClockEnvelope } from "../../compose/internal/motionClock";
 
 /*
  * A lead step into two linked planted weight shifts and a return to entry. The
@@ -110,17 +111,17 @@ export function MartialArtStancePhrase(
     manner,
   );
 
-  const open: (seconds: number) => number = motionClock.prepareEnvelope(
+  const open: (seconds: number) => number = prepareMotionClockEnvelope(
     clock,
     ["start", "ready"],
     ["relax", "end"],
   );
-  const fore: ReturnType<typeof motionClock.prepare> = motionClock.prepare(
+  const fore: ReturnType<typeof prepareMotionClock> = prepareMotionClock(
     clock,
     "strokeStart",
     "stroke",
   );
-  const back: ReturnType<typeof motionClock.prepare> = motionClock.prepare(
+  const back: ReturnType<typeof prepareMotionClock> = prepareMotionClock(
     clock,
     "stroke",
     "strokeEnd",
@@ -221,7 +222,7 @@ export function MartialArtStancePhrase(
         if (goal?.planted) goals[key] = { ...goal, contact: sole[side] };
       }
       const minimumKnee: number =
-        lowerHumanPosture.KNEE + shown * (form.knee - lowerHumanPosture.KNEE);
+        HUMAN_POSTURE_KNEE + shown * (form.knee - HUMAN_POSTURE_KNEE);
       return lowerHumanPosture(
         body,
         {

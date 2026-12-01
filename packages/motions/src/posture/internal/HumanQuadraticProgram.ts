@@ -3,9 +3,10 @@ import type { IAutoMovieMotionHumanQuadraticProgram } from "@automovie/interface
 import { HumanQuadraticInterior } from "./HumanQuadraticInterior";
 import type { HumanQuadraticInteriorSession } from "./HumanQuadraticInteriorSession";
 import { HumanQuadraticModel } from "./HumanQuadraticModel";
-import { HumanQuadraticPreparation as Preparation } from "./HumanQuadraticPreparation";
+import { HumanQuadraticPreparation } from "./HumanQuadraticPreparation";
 import { HumanQuadraticSolve } from "./HumanQuadraticSolve";
 import { HumanQuadraticValue } from "./HumanQuadraticValue";
+import type { IHumanQuadraticModelModel } from "./HumanQuadraticModel";
 
 /*
  * A convex quadratic program with banded curvature and sparse rows, solved by
@@ -96,7 +97,7 @@ export namespace HumanQuadraticProgram {
   ): IAutoMovieMotionHumanQuadraticProgram.IState {
     return HumanQuadraticSolve(
       problem.rows,
-      Preparation.scaled(problem),
+      HumanQuadraticPreparation.scaled(problem),
       TOLERANCE,
       warm,
       duals,
@@ -115,7 +116,7 @@ export namespace HumanQuadraticProgram {
    */
   export function prepare(
     problem: IAutoMovieMotionHumanQuadraticProgram.IProblem,
-  ): HumanQuadraticModel.IModel {
+  ): IHumanQuadraticModelModel {
     return HumanQuadraticModel(problem, TOLERANCE);
   }
 

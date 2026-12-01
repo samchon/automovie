@@ -26,10 +26,8 @@ import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotion
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { motionClock } from "../../compose/internal/motionClock";
-import { motionHumanTiming } from "../../compose/internal/motionHumanTiming";
 import { HumanArmTrajectoryTerms } from "../../posture/internal/HumanArmTrajectoryTerms";
 import { prepareHumanAdaptiveKnots } from "../../posture/internal/prepareHumanAdaptiveKnots";
-import type { prepareHumanKnotTrajectory } from "../../posture/internal/prepareHumanKnotTrajectory";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { StaggerFeet } from "./StaggerFeet";
 import { staggerArms } from "./staggerArms";
@@ -41,6 +39,8 @@ import { staggerResolved } from "./staggerResolved";
 import { staggerRocking } from "./staggerRocking";
 import { staggerShift } from "./staggerShift";
 import { humanLimbReference } from "../../posture/internal/humanLimbReference";
+import type { IPrepareHumanKnotTrajectoryTrajectory } from "../../posture/internal/IPrepareHumanKnotTrajectoryTrajectory";
+import { humanTimingSeconds } from "../../compose/internal/motionHumanTiming";
 
 /*
  * A stagger: a blow pushes the centre of mass past the base of support and
@@ -238,7 +238,7 @@ export namespace stagger {
       landing,
     );
     const settledEntry: number = feet.settle(0, feet.standing(0)).root.y;
-    const reaction: number = motionHumanTiming.seconds(staggerBounds.REACTION);
+    const reaction: number = humanTimingSeconds(staggerBounds.REACTION);
 
     // The root's level shift at a second (`residual` below); none before the plan
     // solves it; the feet settle their steps' ends under the same reader
@@ -327,7 +327,7 @@ export namespace stagger {
     const frames: number =
       Math.ceil(duration / HUMAN_ARM_TRAJECTORY_STEP) + 1;
     let sample: number = 0;
-    const carriage: prepareHumanKnotTrajectory.ITrajectory = prepareHumanAdaptiveKnots({
+    const carriage: IPrepareHumanKnotTrajectoryTrajectory = prepareHumanAdaptiveKnots({
       from: 0,
       to: duration,
       evaluate: (seconds: number): readonly number[] => {
@@ -354,7 +354,7 @@ export namespace stagger {
     // Each residual is read at knots AutoKnots places to the arm solver's own
     // millimetre (`HumanArmTrajectoryTerms.TOLERANCE`).
     function residual(): (seconds: number) => IAutoMovieVector3 {
-      const trajectory: prepareHumanKnotTrajectory.ITrajectory = prepareHumanAdaptiveKnots({
+      const trajectory: IPrepareHumanKnotTrajectoryTrajectory = prepareHumanAdaptiveKnots({
         from: 0,
         to: duration,
         evaluate: (seconds: number): readonly number[] => {

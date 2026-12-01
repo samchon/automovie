@@ -1,6 +1,7 @@
 import { TestValidator } from "@nestia/e2e";
 
 import { prepareHumanSampledTrajectory } from "../../../../../packages/motions/src/posture/internal/prepareHumanSampledTrajectory";
+import { HUMAN_SAMPLED_GAP } from "../../../../../packages/motions/src/posture/internal/HUMAN_SAMPLED_GAP";
 
 /** A short step of time to read a rate by a forward difference, seconds. */
 const DT: number = 1e-6;
@@ -75,7 +76,7 @@ function rate(read: (seconds: number) => number[], t: number): number {
  * @evidence contracts/development/testing.md#independent-expectations GAP determines event identity and endpoint absorption. A lone mark at 0.77 s has rate cos 0.77 while a coincident break forces zero.
  */
 export function test_motions_posture_sampled_trajectory_forced(): void {
-  const gap: number = prepareHumanSampledTrajectory.GAP;
+  const gap: number = HUMAN_SAMPLED_GAP;
 
   // 1. Two marks within the gap.
   const near: number[] = [];

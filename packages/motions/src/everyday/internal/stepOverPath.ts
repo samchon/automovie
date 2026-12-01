@@ -22,6 +22,7 @@ import { stepOverLanding } from "./stepOverLanding";
 import { stepOverPathSwing } from "./stepOverPathSwing";
 import { humanFootOffset } from "../../posture/internal/humanFootOffset";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
+import { prepareHumanFootRotation } from "../../posture/internal/HumanFootRotation";
 
 /*
  * The footprints, timing and swings of a step over.
@@ -159,10 +160,10 @@ export function stepOverPath(
   };
   const pitched: Record<
     AutoMovieHumanSide,
-    ReturnType<typeof HumanFootRotation.prepare>
+    ReturnType<typeof prepareHumanFootRotation>
   > = {
-    left: HumanFootRotation.prepare(heading("left"), 0),
-    right: HumanFootRotation.prepare(heading("right"), 0),
+    left: prepareHumanFootRotation(heading("left"), 0),
+    right: prepareHumanFootRotation(heading("right"), 0),
   };
   const flat: stepOverPath.IPlan["flat"] = (
     side: AutoMovieHumanSide,

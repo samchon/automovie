@@ -6,8 +6,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanFootRotation } from "./HumanFootRotation";
 import { humanFootOffset } from "./humanFootOffset";
+import type { IHumanFootOffsetBody } from "./IHumanFootOffsetBody";
+import { prepareHumanFootRotation } from "./HumanFootRotation";
 
 /*
  * Prepare rigid sole geometry for repeated pitch trials under one fixed
@@ -25,7 +26,7 @@ import { humanFootOffset } from "./humanFootOffset";
  * same fixed rotation/socket preparation.
  */
 export function prepareHumanFootPivot(
-  body: humanFootOffset.IBody,
+  body: IHumanFootOffsetBody,
   side: AutoMovieHumanSide,
   pivot: PrepareHumanFootPivotPivot,
   at: IAutoMovieVector3,
@@ -36,8 +37,8 @@ export function prepareHumanFootPivot(
   pitch: number,
   contact?: IAutoMovieVector3,
 ) => IAutoMovieMotionHumanFoot.IPlacement {
-  const turned: ReturnType<typeof HumanFootRotation.prepare> =
-    HumanFootRotation.prepare(heading, roll);
+  const turned: ReturnType<typeof prepareHumanFootRotation> =
+    prepareHumanFootRotation(heading, roll);
   const local: IAutoMovieVector3 = humanFootOffset(body, side, pivot, toes);
   return (
     pitch: number,

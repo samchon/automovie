@@ -1,8 +1,8 @@
 import type { IAutoMovieMotionHumanQuadraticProgram } from "@automovie/interface";
 
-import type { HumanQuadraticBand as B } from "./HumanQuadraticBand";
-import type { HumanQuadraticPreparation as Preparation } from "./HumanQuadraticPreparation";
-import type { HumanQuadraticWorkspace as Workspace } from "./HumanQuadraticWorkspace";
+import type { HumanQuadraticBand } from "./HumanQuadraticBand";
+import type { HumanQuadraticPreparation } from "./HumanQuadraticPreparation";
+import type { IHumanQuadraticWorkspaceWork } from "./HumanQuadraticWorkspace";
 
 /*
  * What the interior-point solve (`HumanQuadraticInterior`) carries between the
@@ -13,13 +13,13 @@ export namespace HumanQuadraticInteriorSession {
   /*
    * One caller's session of solves.
    */
-  export interface ISession extends Preparation.IOwner {
+  export interface ISession extends HumanQuadraticPreparation.IOwner {
     /*
      * The variables' and cost's scales of the session's first solve, which
      * every later solve of the session is scaled by
      * (`HumanQuadraticPreparation.IScaling`).
      */
-    scaling?: Preparation.IScaling;
+    scaling?: HumanQuadraticPreparation.IScaling;
 
     /*
      * The solver's scratch, kept for programs of the same sizes.
@@ -77,7 +77,7 @@ export namespace HumanQuadraticInteriorSession {
    * Returns: The point.
    */
   export function save(
-    s: B.IScaled,
+    s: HumanQuadraticBand.IScaled,
     x: Float64Array,
     t: Float64Array,
     lambda: Float64Array,
@@ -130,7 +130,7 @@ export namespace HumanQuadraticInteriorSession {
    * the solve then starting cold.
    */
   export function warm(
-    s: B.IScaled,
+    s: HumanQuadraticBand.IScaled,
     point: IPoint,
     live: Uint8Array,
     soft: Uint8Array,
@@ -225,7 +225,7 @@ export namespace HumanQuadraticInteriorSession {
    * Returns: The state.
    */
   export function unscaled(
-    s: B.IScaled,
+    s: HumanQuadraticBand.IScaled,
     x: Float64Array,
     value: Float64Array,
     lambda: Float64Array,
@@ -252,4 +252,4 @@ export namespace HumanQuadraticInteriorSession {
 /*
  * The record of `ISessionWork`'s site.
  */
-type ISessionWork = { n: number; m: number; work: Workspace.IWork };
+type ISessionWork = { n: number; m: number; work: IHumanQuadraticWorkspaceWork };

@@ -12,7 +12,6 @@ import type {
 
 import { humanClearancePath } from "../../compose/internal/AutoMovieMotionHumanClearance";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
-import type { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
 import type { HumanFrame } from "../../posture/internal/HumanFrame";
 import type { HumanObstacle } from "./HumanObstacle";
 import { stepOver } from "./stepOver";
@@ -20,6 +19,7 @@ import type { stepOverPath } from "./stepOverPath";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
 import { prepareHumanFootPivot } from "../../posture/internal/prepareHumanFootPivot";
 import { humanFootOffset } from "../../posture/internal/humanFootOffset";
+import { prepareHumanFootRotation } from "../../posture/internal/HumanFootRotation";
 
 /*
  * A step over's swings (`stepOverPath`): the heights each sole must clear over
@@ -350,11 +350,11 @@ export namespace stepOverPathSwing {
     heading: (side: AutoMovieHumanSide) => number;
 
     /*
-     * Each foot's pitched rotation (`HumanFootRotation.prepare`).
+     * Each foot's pitched rotation (`prepareHumanFootRotation`).
      */
     pitched: Record<
       AutoMovieHumanSide,
-      ReturnType<typeof HumanFootRotation.prepare>
+      ReturnType<typeof prepareHumanFootRotation>
     >;
 
     /*

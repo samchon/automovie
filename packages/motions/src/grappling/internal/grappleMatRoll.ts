@@ -4,9 +4,9 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
-import { prepareHumanFloorRest } from "../../posture/internal/prepareHumanFloorRest";
 import { GymnasticsFlight } from "../../sport/internal/GymnasticsFlight";
 import { floorEntryBetween } from "../../compose/floor/floorEntry";
+import { humanFloorRestHeight } from "../../posture/internal/humanFloorRestHeight";
 
 /*
  * Continue a grounded shoulder exchange into a mat roll as soon as the
@@ -39,8 +39,8 @@ export function grappleMatRoll(
     seated,
     settled,
   );
-  const ground: ReturnType<typeof prepareHumanFloorRest.height> =
-    prepareHumanFloorRest.height(body);
+  const ground: ReturnType<typeof humanFloorRestHeight> =
+    humanFloorRestHeight(body);
   return {
     ...plan,
     events: [

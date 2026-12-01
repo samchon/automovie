@@ -1,7 +1,7 @@
 import { TestValidator } from "@nestia/e2e";
 
-import { HumanQuadraticWorkspace } from "../../../../../packages/motions/src/posture/internal/HumanQuadraticWorkspace";
 import { nclose } from "../../internal/predicates";
+import { humanQuadraticConstraintProductRow } from "../../../../../packages/motions/src/posture/internal/humanQuadraticConstraintProductRow";
 
 /**
  * The sparse constraint product calculates a row dot and scatters its
@@ -15,7 +15,7 @@ import { nclose } from "../../internal/predicates";
  */
 export function test_motions_posture_quadratic_constraint_products(): void {
   const layout: Parameters<
-    typeof HumanQuadraticWorkspace.constraintProductRow
+    typeof humanQuadraticConstraintProductRow
   >[0] = {
     singleton: Int32Array.from([0, -1, -1]),
     start: Int32Array.from([0, 1, 3, 3]),
@@ -24,7 +24,7 @@ export function test_motions_posture_quadratic_constraint_products(): void {
   };
   const x: Float64Array = Float64Array.from([2, 5]);
   const transpose: Float64Array = new Float64Array(2);
-  const singleton: number = HumanQuadraticWorkspace.constraintProductRow(
+  const singleton: number = humanQuadraticConstraintProductRow(
     layout,
     0,
     x,
@@ -37,14 +37,14 @@ export function test_motions_posture_quadratic_constraint_products(): void {
       nclose(transpose[0]!, 14, 0) &&
       nclose(transpose[1]!, 0, 0),
   );
-  const general: number = HumanQuadraticWorkspace.constraintProductRow(
+  const general: number = humanQuadraticConstraintProductRow(
     layout,
     1,
     x,
     -2,
     transpose,
   );
-  const empty: number = HumanQuadraticWorkspace.constraintProductRow(
+  const empty: number = humanQuadraticConstraintProductRow(
     layout,
     2,
     x,

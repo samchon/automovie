@@ -19,10 +19,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanColliderPlacement } from "./HumanColliderPlacement";
 import { resolveHumanPosture } from "./resolveHumanPosture";
 import { preparePoseBones } from "./preparePoseBones";
 import type { IHumanPoseBones } from "./IHumanPoseBones";
+import { prepareHumanCollidersPlaced } from "./HumanColliderPlacement";
 
 /*
  * Finite bearing faces and their paired contact with displayed Human shapes.
@@ -249,8 +249,8 @@ export namespace HumanMaterialContact {
     bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
     face: IFace,
   ) => IAutoMovieMotionHumanContactWindow.IMaterial | undefined {
-    const placed: ReturnType<typeof HumanColliderPlacement.preparePlaced> =
-      HumanColliderPlacement.preparePlaced(body, names);
+    const placed: ReturnType<typeof prepareHumanCollidersPlaced> =
+      prepareHumanCollidersPlaced(body, names);
     return (bones, face) => {
       let best: IAutoMovieMotionHumanContactWindow.IMaterial | undefined;
       const query: ReturnType<
@@ -314,8 +314,8 @@ export namespace HumanMaterialContact {
       body,
       names,
     );
-    const placed: ReturnType<typeof HumanColliderPlacement.preparePlaced> =
-      HumanColliderPlacement.preparePlaced(body, names);
+    const placed: ReturnType<typeof prepareHumanCollidersPlaced> =
+      prepareHumanCollidersPlaced(body, names);
     const down: IAutoMovieVector3 = AutoMovieEngineVector3.scale(NORMAL, -1);
     return (posture, height) => {
       let best: IAutoMovieMotionHumanContactWindow.IMaterial | undefined;
@@ -487,10 +487,10 @@ export namespace HumanMaterialContact {
     otherNormal: IAutoMovieVector3,
     tolerance: number,
   ) => IPair | undefined {
-    const first: ReturnType<typeof HumanColliderPlacement.preparePlaced> =
-      HumanColliderPlacement.preparePlaced(body, new Set([own]));
-    const second: ReturnType<typeof HumanColliderPlacement.preparePlaced> =
-      HumanColliderPlacement.preparePlaced(partner, new Set([other]));
+    const first: ReturnType<typeof prepareHumanCollidersPlaced> =
+      prepareHumanCollidersPlaced(body, new Set([own]));
+    const second: ReturnType<typeof prepareHumanCollidersPlaced> =
+      prepareHumanCollidersPlaced(partner, new Set([other]));
     return (a, b, ownNormal, otherNormal, tolerance) => {
       if (AutoMovieEngineVector3.dot(ownNormal, otherNormal) >= 0)
         return undefined;

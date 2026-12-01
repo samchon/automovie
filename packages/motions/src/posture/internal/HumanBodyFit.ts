@@ -16,13 +16,24 @@ import { HumanFitExterior } from "./HumanFitExterior";
 import { HumanFitGoals } from "./HumanFitGoals";
 import { HumanFitPairs } from "./HumanFitPairs";
 import { HumanFitVariables } from "./HumanFitVariables";
-import { HumanJacobian } from "./HumanJacobian";
 import type { HumanQuadraticInteriorSession } from "./HumanQuadraticInteriorSession";
 import { HumanQuadraticProgram } from "./HumanQuadraticProgram";
 import { HumanQuadraticValue } from "./HumanQuadraticValue";
 import { HumanSequentialConvex } from "./HumanSequentialConvex";
 import { HumanFoot } from "./HumanFoot";
 import { HumanFitTargets } from "./HumanFitTargets";
+import type { IHumanFitPairsPair } from "./IHumanFitPairsPair";
+import { humanFitPairRow } from "./HumanFitPairs";
+import { readHumanJacobian } from "./HumanJacobian";
+import type { IHumanBodyFitRowsRead } from "./IHumanBodyFitRowsRead";
+import type { IHumanBodyFitRowsStep } from "./IHumanBodyFitRowsStep";
+import { HUMAN_BODY_FIT_BAND } from "./HUMAN_BODY_FIT_BAND";
+import { HUMAN_BODY_FIT_MM } from "./HUMAN_BODY_FIT_MM";
+import type { IHumanBodyFitRowsReading } from "./HumanBodyFitRows";
+import { humanBodyFitFloorRows } from "./HumanBodyFitRows";
+import { HUMAN_BODY_FIT_REQUIRED_TOLERANCE } from "./HUMAN_BODY_FIT_REQUIRED_TOLERANCE";
+import type { IHumanBodyFitMeritEvaluation } from "./IHumanBodyFitMeritEvaluation";
+import type { IHumanBodyFitMeritMerit } from "./IHumanBodyFitMeritMerit";
 
 /*
  * A whole-body fit: the static posture nearest a preferred one in which points
@@ -86,7 +97,7 @@ export namespace HumanBodyFit {
     const angles: readonly IAutoMovieMotionHumanFitGoals.IAngle[] =
       props.angles ?? [];
     const bearing: readonly RegExp[] = props.bearing ?? [];
-    const pairs: HumanFitPairs.IPair[] =
+    const pairs: IHumanFitPairsPair[] =
       props.self === false ? [] : HumanFitPairs(body);
     const n: number = variables.length;
     const hasJointVariables: boolean = variables.some(
@@ -106,7 +117,7 @@ export namespace HumanBodyFit {
     const balance: IAutoMovieMotionHumanBodyFitTypesBalance | undefined =
       normalizeBalance(props.balance);
     // The merit and the feasibility of an iterate (`HumanBodyFitMerit`).
-    const merit: HumanBodyFitMerit.IMerit = HumanBodyFitMerit({
+    const merit: IHumanBodyFitMeritMerit = HumanBodyFitMerit({
       body,
       posture,
       ...(balance === undefined ? {} : { balance }),
@@ -138,16 +149,16 @@ export namespace HumanBodyFit {
           ? undefined
           : {
               bones: exterior.clearanceBones,
-              distance: HumanBodyFitMerit.REQUIRED_TOLERANCE,
+              distance: HUMAN_BODY_FIT_REQUIRED_TOLERANCE,
             },
       );
       evaluate = (x: Float64Array): IEvaluation => {
-        const current: HumanBodyFitMerit.IEvaluation = merit.evaluate(x);
+        const current: IHumanBodyFitMeritEvaluation = merit.evaluate(x);
         const gaps: HumanFitExterior.IPair[] = read(place(current.r.bones));
         let violation: number = current.violation;
         let greatest: number = current.greatest;
         for (const pair of gaps) {
-          const miss: number = HumanFitExterior.miss(pair) * HumanBodyFitRows.MM;
+          const miss: number = HumanFitExterior.miss(pair) * HUMAN_BODY_FIT_MM;
           violation += miss;
           greatest = Math.max(greatest, miss);
         }
@@ -207,16 +218,16 @@ export namespace HumanBodyFit {
         e: IEvaluation,
         coefficient: number,
       ): IAutoMovieMotionHumanSequentialConvex.IModel<Float64Array> => {
-        const at: HumanBodyFitRows.IReading = e.r;
+        const at: IHumanBodyFitRowsReading = e.r;
 
         // A new linearisation has other rows: its interior solves are scaled
         // and started on their own.
         session.scaling = undefined;
         session.point = undefined;
-        const step: HumanBodyFitRows.IStep = {
+        const step: IHumanBodyFitRowsStep = {
           body,
           at,
-          motions: HumanJacobian.read(
+          motions: readHumanJacobian(
             body,
             at.written,
             at.bones,
@@ -242,21 +253,21 @@ export namespace HumanBodyFit {
         });
         const rows: IAutoMovieMotionHumanQuadraticProgram.IRow[] = [
           ...HumanBodyFitRows(step),
-          ...HumanBodyFitRows.floor(step, rowed),
+          ...humanBodyFitFloorRows(step, rowed),
         ].map(
           (
-            r: HumanBodyFitRows.IRead,
+            r: IHumanBodyFitRowsRead,
           ): IAutoMovieMotionHumanQuadraticProgram.IRow => r.row,
         );
 
         // Misses holds actual negative gaps for this same ordered pair list.
-        pairs.forEach((pair: HumanFitPairs.IPair, k: number): void => {
+        pairs.forEach((pair: IHumanFitPairsPair, k: number): void => {
           if (-e.misses.pairs[k]! <= NEAR)
-            rows.push(HumanFitPairs.row(step, pair, HumanBodyFitRows.BAND, HumanBodyFitRows.MM, e.gaps[k]!).row);
+            rows.push(humanFitPairRow(step, pair, HUMAN_BODY_FIT_BAND, HUMAN_BODY_FIT_MM, e.gaps[k]!).row);
         });
         if (e.exterior !== undefined)
           for (const pair of e.exterior)
-            rows.push(HumanFitExterior.row(step, pair, HumanBodyFitRows.MM));
+            rows.push(HumanFitExterior.row(step, pair, HUMAN_BODY_FIT_MM));
 
         // The objective's slope at the iterate, in solved units.
         const q: Float64Array = Float64Array.from(
@@ -303,7 +314,7 @@ export namespace HumanBodyFit {
       HumanFitVariables.vector(variables, props.start ?? posture),
       HumanSequentialConvex.DEFAULTS,
     );
-    const r: HumanBodyFitRows.IReading = solved.evaluation.r;
+    const r: IHumanBodyFitRowsReading = solved.evaluation.r;
     let exteriorClear: boolean = true;
     let closest: HumanFitExterior.IPair | undefined;
     let exteriorContacts:
@@ -324,7 +335,7 @@ export namespace HumanBodyFit {
         if (
           distance < 0 ||
           (pair.held === true &&
-            distance > HumanBodyFitMerit.REQUIRED_TOLERANCE)
+            distance > HUMAN_BODY_FIT_REQUIRED_TOLERANCE)
         )
           exteriorClear = false;
         if (
@@ -365,12 +376,12 @@ export namespace HumanBodyFit {
                   (r.centre!.y - props.centre!.point.y) * axis.y +
                   (r.centre!.z - props.centre!.point.z) * axis.z,
               ),
-            ) * HumanBodyFitRows.MM,
+            ) * HUMAN_BODY_FIT_MM,
       balance:
         Math.max(
           0,
           ...(r.balance?.inside ?? []).map((d: number): number => -d),
-        ) * HumanBodyFitRows.MM,
+        ) * HUMAN_BODY_FIT_MM,
       feasible,
       converged: solved.status === "converged" && feasible,
       reason: solved.status,
@@ -390,7 +401,7 @@ export namespace HumanBodyFit {
   /*
    * An iterate's reading for the loop (`HumanBodyFitMerit`).
    */
-  type IEvaluation = HumanBodyFitMerit.IEvaluation & {
+  type IEvaluation = IHumanBodyFitMeritEvaluation & {
     /*
      * The active signed exterior gaps of this same pose.
      */

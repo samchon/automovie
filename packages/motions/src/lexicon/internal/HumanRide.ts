@@ -37,6 +37,7 @@ import { humanRideWindows } from "./humanRideWindows";
 import { placeRideFeet } from "./placeRideFeet";
 import { prepareHumanEquestrianRide } from "./prepareHumanEquestrianRide";
 import { humanFootOffset } from "../../posture/internal/humanFootOffset";
+import { humanPostureHeadingAngles } from "../../posture/internal/humanPostureHeading";
 
 /*
  * Riding: a seated person carried by a support that moves by itself, such as a
@@ -302,7 +303,7 @@ export namespace HumanRide {
 
         // The pelvis keeps its place on the seat, so it tips with a support that leans or pitches; the heading stays the unwrapped one the carry gives.
         const tipped: Pick<IAutoMovieMotionHumanPosture, RideWrittenTipped> =
-          humanPostureHeading.angles(
+          humanPostureHeadingAngles(
             AutoMovieEngineQuaternion.multiply(
               AutoMovieEngineQuaternion.multiply(now.rotation, turned),
               humanPostureHeading(leant),

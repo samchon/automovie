@@ -1,10 +1,6 @@
 import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
-import type {
-  AutoMovieHumanSide,
-  IAutoMovieHumanoidSurfaces,
-  IAutoMovieMotionHumanBody,
-  IAutoMovieVector3,
-} from "@automovie/interface";
+import type { AutoMovieHumanSide, IAutoMovieHumanoidSurfaces, IAutoMovieVector3 } from "@automovie/interface";
+import type { IHumanFootOffsetBody } from "./IHumanFootOffsetBody";
 
 /*
  * Read a sole point in ankle-local metres with its actual toe articulation.
@@ -17,7 +13,7 @@ import type {
  * borrowed point, while articulated/joint offsets are fresh.
  */
 export function humanFootOffset(
-  body: humanFootOffset.IBody,
+  body: IHumanFootOffsetBody,
   side: AutoMovieHumanSide,
   point: HumanFootOffsetPoint,
   toes: number = 0,
@@ -36,46 +32,37 @@ export function humanFootOffset(
 }
 
 /*
- * Fixed ankle-local socket preparation for an action's changing toe angles.
+ * Resolve actual rest/socket geometry once, then evaluate actual toe flexion.
+ * MTP queries return fresh subtraction values and foot-owned sockets retain
+ * their ordinary borrowed point. The body geometry must stay unchanged until
+ * the caller releases this bounded reader with its action; no query is
+ * stored.
  */
-export namespace humanFootOffset {
-  /*
-   * What a sole point reads of a body: its rest joints and its sockets.
-   */
-  export type IBody = Pick<IAutoMovieMotionHumanBody, "rest" | "surfaces">;
-
-  /*
-   * Resolve actual rest/socket geometry once, then evaluate actual toe flexion.
-   * MTP queries return fresh subtraction values and foot-owned sockets retain
-   * their ordinary borrowed point. The body geometry must stay unchanged until
-   * the caller releases this bounded reader with its action; no query is
-   * stored.
-   */
-  export function prepare(
-    body: IBody,
-    side: AutoMovieHumanSide,
-    point: HumanFootOffsetPreparePoint,
-  ): (toes: number) => IAutoMovieVector3 {
-    const foot: IAutoMovieVector3 = body.rest.get(`${side}Foot`)!;
-    if (point === "mtp") {
-      const joint: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-        body.rest.get(`${side}Toes`)!,
-        foot,
-      );
-      return (_toes: number): IAutoMovieVector3 => ({ ...joint });
-    }
-    const socket: IAutoMovieHumanoidSurfaces.IFrame =
-      body.surfaces.sockets[`${point}${side === "left" ? "Left" : "Right"}`];
-    if (socket.bone === `${side}Foot`)
-      return (_toes: number): IAutoMovieVector3 => socket.point;
+export function prepareHumanFootOffset(
+  body: IHumanFootOffsetBody,
+  side: AutoMovieHumanSide,
+  point: HumanFootOffsetPreparePoint,
+): (toes: number) => IAutoMovieVector3 {
+  const foot: IAutoMovieVector3 = body.rest.get(`${side}Foot`)!;
+  if (point === "mtp") {
     const joint: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-      body.rest.get(socket.bone)!,
+      body.rest.get(`${side}Toes`)!,
       foot,
     );
-    return (toes: number): IAutoMovieVector3 =>
-      articulated(joint, socket.point, toes);
+    return (_toes: number): IAutoMovieVector3 => ({ ...joint });
   }
+  const socket: IAutoMovieHumanoidSurfaces.IFrame =
+    body.surfaces.sockets[`${point}${side === "left" ? "Left" : "Right"}`];
+  if (socket.bone === `${side}Foot`)
+    return (_toes: number): IAutoMovieVector3 => socket.point;
+  const joint: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    body.rest.get(socket.bone)!,
+    foot,
+  );
+  return (toes: number): IAutoMovieVector3 =>
+    articulated(joint, socket.point, toes);
 }
+
 /*
  * The unchanged joint translation after the socket's actual toe rotation.
  */

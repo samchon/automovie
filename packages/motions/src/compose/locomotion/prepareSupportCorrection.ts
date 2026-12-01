@@ -30,6 +30,8 @@ import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture"
 import { humanFootBones } from "../../posture/internal/humanFootBones";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
+import { humanSupportPatchFrame } from "../../posture/internal/humanSupportPatchFrame";
+import { humanSupportPatchPoint } from "../../posture/internal/humanSupportPatchPoint";
 
 /*
  * Fit the requested mass displacement while preserving a support key's active
@@ -58,7 +60,7 @@ export function prepareSupportCorrection(
       ...humanFootBones(body),
       ...pins,
       ...body.massModel.segments.map((s) => s.bone),
-      ...relevant.map((c) => HumanSupportPatch.frame(body, c).bone),
+      ...relevant.map((c) => humanSupportPatchFrame(body, c).bone),
     ]),
   );
   return (posture, seconds, _before, resolution, projection) => {
@@ -97,8 +99,8 @@ export function prepareSupportCorrection(
     );
     const targets: IAutoMovieMotionHumanBodyFitTypes.ITarget[] = active.map(
       (contact) => {
-        const frame: ReturnType<typeof HumanSupportPatch.frame> =
-          HumanSupportPatch.frame(body, contact);
+        const frame: ReturnType<typeof humanSupportPatchFrame> =
+          humanSupportPatchFrame(body, contact);
         for (const side of ["left", "right"] as const) {
           if (!contact.part.startsWith(side)) continue;
           if (contact.part.endsWith("Hand") || contact.part.endsWith("Arm")) {
@@ -115,7 +117,7 @@ export function prepareSupportCorrection(
         return {
           bone: frame.bone,
           point: frame.point,
-          goal: HumanSupportPatch.point(body, bones, contact),
+          goal: humanSupportPatchPoint(body, bones, contact),
           ...(contact.part.endsWith("Foot") || contact.part.endsWith("Hand")
             ? { rotation: bones.get(frame.bone)!.worldRotation }
             : {}),

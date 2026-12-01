@@ -11,6 +11,7 @@ import type {
 
 import { HumanFrame } from "./HumanFrame";
 import { hipJoints } from "./hipJoints";
+import { PELVIS_REACH_STRAIGHT } from "./PELVIS_REACH_STRAIGHT";
 
 /*
  * The highest the hips may ride over a set of ankles: at most the asked height,
@@ -45,7 +46,7 @@ export function pelvisReachHeight(
     heading,
   );
   const reach: number =
-    pelvisReachHeight.STRAIGHT * (body.measure.thigh + body.measure.shank);
+    PELVIS_REACH_STRAIGHT * (body.measure.thigh + body.measure.shank);
   let drop: number = 0;
   for (const side of ["left", "right"] as const) {
     const ankle: IAutoMovieVector3 | undefined = ankles[side];
@@ -59,16 +60,4 @@ export function pelvisReachHeight(
     );
   }
   return hips.y - drop;
-}
-
-/*
- * The bound's reach share.
- */
-export namespace pelvisReachHeight {
-  /*
-   * The share of the thigh and shank a leg may span from hip to ankle, keeping
-   * the knee off its lock (provisional, as `addressPrecisionStroke`'s planted
-   * leg).
-   */
-  export const STRAIGHT: number = 0.98;
 }

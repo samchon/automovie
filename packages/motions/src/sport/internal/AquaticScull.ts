@@ -26,20 +26,20 @@ import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBe
 import { humanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
 import { AutoMovieMotionHumanLeg } from "../../compose/internal/AutoMovieMotionHumanLeg";
 import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
-import { motionHumanChannel } from "../../compose/internal/motionHumanChannel";
 import { seated } from "../../everyday/internal/seated";
 import { sitPlace } from "../../everyday/internal/sitPlace";
 import { ExerciseKey } from "../../exercise/internal/ExerciseKey";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { precisionStrokePeak } from "../../lexicon/internal/precisionStrokePeak";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
-import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { AquaticCrew } from "./AquaticCrew";
 import { AquaticPosture } from "./AquaticPosture";
 import { AquaticProp } from "./AquaticProp";
 import { humanFootOffset } from "../../posture/internal/humanFootOffset";
+import { humanPostureHeadingAngles } from "../../posture/internal/humanPostureHeading";
+import { HUMAN_CHANNEL_ORDER } from "../../compose/internal/motionHumanChannel";
 
 /*
  * A rower at a named racing-shell station. The rower's cycle drives its actual
@@ -267,7 +267,7 @@ export namespace AquaticScull {
       );
       const posture: IAutoMovieMotionHumanPosture = {
         ...shape,
-        ...humanPostureHeading.angles(seat.world.rotation),
+        ...humanPostureHeadingAngles(seat.world.rotation),
       };
       posture.root = seated.root(body, seatPoint(seat), posture);
       // The elbow searches are prepared on this trunk only when an arm goal
@@ -503,7 +503,7 @@ export namespace AquaticScull {
     // The body is the law's own at the second; the arms, which the law then
     // leaves unread, are the traced period's at the wrapped second.
     const body: readonly AutoMovieMotionHumanChannel[] =
-      motionHumanChannel.ORDER.filter(
+      HUMAN_CHANNEL_ORDER.filter(
         (channel: AutoMovieMotionHumanChannel): boolean =>
           channel !== "leftArm" && channel !== "rightArm",
       );
@@ -803,7 +803,7 @@ function admitRail(
   slide: AquaticProp.IContact,
 ): number {
   const { body } = context;
-  const heading = humanPostureHeading.angles(seat.world.rotation);
+  const heading = humanPostureHeadingAngles(seat.world.rotation);
   const root: IAutoMovieVector3 = seated.root(body, seatPoint(seat), heading);
   const along: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
     slide.world.rotation,

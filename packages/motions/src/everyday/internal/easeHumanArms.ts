@@ -13,9 +13,9 @@ import type {
 } from "@automovie/interface";
 
 import { humanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
-import { blendHumanJoint } from "../../posture/internal/blendHumanJoint";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { blendHumanJointBetween } from "../../posture/internal/blendHumanJoint";
 
 /*
  * An action's arms handed between two sets of joints by an IK weight (ozz-
@@ -64,7 +64,7 @@ export namespace easeHumanArms {
       const a: readonly [number, number, number] = from(bone) ?? own;
       const b: readonly [number, number, number] = to(bone) ?? own;
       joints[bone] = LINKED.test(bone)
-        ? blendHumanJoint.between(body, bone, a, b)(weight)
+        ? blendHumanJointBetween(body, bone, a, b)(weight)
         : [
             a[0] + (b[0] - a[0]) * weight,
             a[1] + (b[1] - a[1]) * weight,

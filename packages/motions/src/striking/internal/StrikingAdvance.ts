@@ -22,6 +22,7 @@ import { carryHumanPosture } from "../../posture/internal/carryHumanPosture";
 import { lowerHumanPosture } from "../../posture/internal/lowerHumanPosture";
 import { StrikingStance } from "./StrikingStance";
 import { StrikingTarget } from "./StrikingTarget";
+import { HUMAN_POSTURE_KNEE } from "../../posture/internal/HUMAN_POSTURE_KNEE";
 
 /*
  * The advance of a stroke: how the body goes with a held tool's cut, thrust or
@@ -213,7 +214,7 @@ export namespace StrikingAdvance {
           } as Record<AutoMovieHumanSide, boolean>),
         },
       },
-      lowerHumanPosture.KNEE,
+      HUMAN_POSTURE_KNEE,
       resolution,
     );
   }

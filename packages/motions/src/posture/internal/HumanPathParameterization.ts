@@ -1,4 +1,4 @@
-import { HumanSeidelProgram as LP } from "./HumanSeidelProgram";
+import { HumanSeidelProgram } from "./HumanSeidelProgram";
 
 /*
  * Time-optimal path parameterisation by reachability analysis, TOPP-RA (Pham
@@ -135,7 +135,7 @@ export namespace HumanPathParameterization {
     /*
      * Each gridpoint's controllable set of x, its least and greatest.
      */
-    controllable: LP.Pair[];
+    controllable: HumanSeidelProgram.Pair[];
   }
 
   /*
@@ -163,7 +163,7 @@ export namespace HumanPathParameterization {
    * line 167): TOPP-RA's own, which keeps the stage programs away from the
    * numerical trouble of very large x (toppra issue 156).
    */
-  export const INITIAL_X: Readonly<LP.Pair> = [0, 100];
+  export const INITIAL_X: Readonly<HumanSeidelProgram.Pair> = [0, 100];
 
   /*
    * The greatest path velocity a velocity constraint admits (`m_maxsd`).
@@ -184,21 +184,21 @@ export namespace HumanPathParameterization {
     const stages: IStages = prepare(problem);
     const n: number = problem.path.gridpoints.length - 1;
     const parametrization: number[] = new Array<number>(n + 1).fill(0);
-    const controllable: LP.Pair[] = problem.path.gridpoints.map(
-      (): LP.Pair => [0, 0],
+    const controllable: HumanSeidelProgram.Pair[] = problem.path.gridpoints.map(
+      (): HumanSeidelProgram.Pair => [0, 0],
     );
     const upperControls: number[] = new Array<number>(n).fill(0);
 
     // computeControllableSets.
     controllable[n] = [problem.end * problem.end, problem.end * problem.end];
     for (let i: number = n - 1; i >= 0; --i) {
-      const next: LP.Pair = controllable[i + 1]!;
-      const up: LP.Solution2 = solve(stages, i, UPPER, INITIAL_X, next);
+      const next: HumanSeidelProgram.Pair = controllable[i + 1]!;
+      const up: HumanSeidelProgram.Solution2 = solve(stages, i, UPPER, INITIAL_X, next);
       if (!up.feasible)
         return { status: "controllable", parametrization, controllable };
       controllable[i]![1] = up.optvar[1];
       upperControls[i] = up.optvar[0];
-      const down: LP.Solution2 = solve(stages, i, LOWER, INITIAL_X, next);
+      const down: HumanSeidelProgram.Solution2 = solve(stages, i, LOWER, INITIAL_X, next);
       if (!down.feasible)
         return { status: "controllable", parametrization, controllable };
       controllable[i]![0] = Math.max(0, down.optvar[1]);
@@ -209,7 +209,7 @@ export namespace HumanPathParameterization {
     for (let i: number = 0; i < n; ++i) {
       const delta: number = stages.deltas[i]!;
       const x: number = parametrization[i]!;
-      const solved: LP.Solution2 = solve(
+      const solved: HumanSeidelProgram.Solution2 = solve(
         stages,
         i,
         [-2 * delta, -1],
@@ -272,12 +272,12 @@ export namespace HumanPathParameterization {
 /*
  * The upper problem's objective (`g_upper`): maximise x.
  */
-const UPPER: Readonly<LP.Pair> = [1e-9, -1];
+const UPPER: Readonly<HumanSeidelProgram.Pair> = [1e-9, -1];
 
 /*
  * The lower problem's objective (`g_lower`): minimise x.
  */
-const LOWER: Readonly<LP.Pair> = [-1e-9, 1];
+const LOWER: Readonly<HumanSeidelProgram.Pair> = [-1e-9, 1];
 
 /*
  * Every stage's program, prepared once (`Seidel::initialize`).
@@ -291,17 +291,17 @@ interface IStages {
   /*
    * Each stage's rows, the first two reserved for the next stage's bounds.
    */
-  rows: LP.Row[][];
+  rows: HumanSeidelProgram.Row[][];
 
   /*
    * Each stage's lower bounds on (u, x).
    */
-  low: LP.Pair[];
+  low: HumanSeidelProgram.Pair[];
 
   /*
    * Each stage's upper bounds on (u, x).
    */
-  high: LP.Pair[];
+  high: HumanSeidelProgram.Pair[];
 }
 
 /*
@@ -318,12 +318,12 @@ function prepare(problem: HumanPathParameterization.IProblem): IStages {
     .map((v: number, i: number): number => v - s[i]!);
   if (deltas.some((d: number): boolean => d <= 0))
     throw new Error("Invalid times.");
-  const rows: LP.Row[][] = s.map((): LP.Row[] => [
+  const rows: HumanSeidelProgram.Row[][] = s.map((): HumanSeidelProgram.Row[] => [
     [0, 0, -1],
     [0, 0, -1],
   ]);
-  const low: LP.Pair[] = s.map((): LP.Pair => [-Infinity, -Infinity]);
-  const high: LP.Pair[] = s.map((): LP.Pair => [Infinity, Infinity]);
+  const low: HumanSeidelProgram.Pair[] = s.map((): HumanSeidelProgram.Pair => [-Infinity, -Infinity]);
+  const high: HumanSeidelProgram.Pair[] = s.map((): HumanSeidelProgram.Pair => [Infinity, Infinity]);
 
   // LinearJointAcceleration, collocated at s_i and interpolated to s_{i+1}
   // through x_{i+1} = x_i + 2 delta_i u_i.
@@ -380,7 +380,7 @@ function prepare(problem: HumanPathParameterization.IProblem): IStages {
 
   // Rows 0 and 1, the next stage's bounds, change with each solve.
   for (let i: number = 0; i <= n; ++i)
-    LP.presolve(rows[i]!, low[i]!, high[i]!, 2);
+    HumanSeidelProgram.presolve(rows[i]!, low[i]!, high[i]!, 2);
   return { deltas, rows, low, high };
 }
 
@@ -391,16 +391,16 @@ function prepare(problem: HumanPathParameterization.IProblem): IStages {
 function solve(
   stages: IStages,
   i: number,
-  g: Readonly<LP.Pair>,
-  x: Readonly<LP.Pair>,
-  next: Readonly<LP.Pair>,
-): LP.Solution2 {
-  const low: LP.Pair = [stages.low[i]![0], Math.max(stages.low[i]![1], x[0])];
-  const high: LP.Pair = [
+  g: Readonly<HumanSeidelProgram.Pair>,
+  x: Readonly<HumanSeidelProgram.Pair>,
+  next: Readonly<HumanSeidelProgram.Pair>,
+): HumanSeidelProgram.Solution2 {
+  const low: HumanSeidelProgram.Pair = [stages.low[i]![0], Math.max(stages.low[i]![1], x[0])];
+  const high: HumanSeidelProgram.Pair = [
     stages.high[i]![0],
     Math.min(stages.high[i]![1], x[1]),
   ];
-  const rows: LP.Row[] = stages.rows[i]!;
+  const rows: HumanSeidelProgram.Row[] = stages.rows[i]!;
   if (i < stages.deltas.length) {
     const delta: number = stages.deltas[i]!;
     rows[0] = next[0] <= -Infinity ? [0, 0, -1] : [-2 * delta, -1, next[0]];
@@ -409,5 +409,5 @@ function solve(
     rows[0] = [0, 0, -1];
     rows[1] = [0, 0, -1];
   }
-  return LP.solve2([-g[0], -g[1]], rows, low, high);
+  return HumanSeidelProgram.solve2([-g[0], -g[1]], rows, low, high);
 }

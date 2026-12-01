@@ -17,6 +17,7 @@ import { AutoMovieMotionHumanLeg } from "../../compose/internal/AutoMovieMotionH
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { AquaticPosture } from "./AquaticPosture";
+import { humanPostureHeadingAngles } from "../../posture/internal/humanPostureHeading";
 
 /*
  * Hull frames and shared wrist and ankle support for paddle and sail.
@@ -185,7 +186,7 @@ export namespace AquaticCrew {
     );
     const posture: IAutoMovieMotionHumanPosture = {
       ...shape,
-      ...humanPostureHeading.angles(rotation),
+      ...humanPostureHeadingAngles(rotation),
       root,
     };
     for (const side of ["left", "right"] as const) {

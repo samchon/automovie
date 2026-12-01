@@ -17,6 +17,7 @@ import type {
 import { HumanFootRotation } from "./HumanFootRotation";
 import { humanFootOffset } from "./humanFootOffset";
 import { prepareHumanFootSole } from "./prepareHumanFootSole";
+import type { IHumanFootOffsetBody } from "./IHumanFootOffsetBody";
 
 /*
  * A foot on the floor as a rigid rocker: where its ankle and its sole points
@@ -268,7 +269,7 @@ export namespace HumanFoot {
    * Returns: The foot's placement.
    */
   export function pivot(
-    body: humanFootOffset.IBody,
+    body: IHumanFootOffsetBody,
     side: AutoMovieHumanSide,
     pivot: IAutoMovieMotionHumanFoot.IPivotPoint,
     at: IAutoMovieVector3,

@@ -26,8 +26,8 @@ import { humanPostureHeading } from "../../posture/internal/humanPostureHeading"
 import { poseBones } from "../../posture/internal/poseBones";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
-import { prepareHumanFloorRest } from "../../posture/internal/prepareHumanFloorRest";
 import { prepareGymnasticsLaunch } from "./prepareGymnasticsLaunch";
+import { humanFloorRestHeight } from "../../posture/internal/humanFloorRestHeight";
 
 /*
  * The airborne kernel of the gymnastic and jumping laws: a body in flight is a
@@ -328,7 +328,7 @@ export namespace GymnasticsFlight {
   ): number {
     return (
       posture.root.y -
-      prepareHumanFloorRest.height(body)(posture, resolution, projection)
+      humanFloorRestHeight(body)(posture, resolution, projection)
     );
   }
 
@@ -346,8 +346,8 @@ export namespace GymnasticsFlight {
     resolution?: IAutoMoviePoseResolution.ISource,
     projection?: IAutoMovieMotionHumanPosture.Projection,
   ) => number {
-    const rest: ReturnType<typeof prepareHumanFloorRest.height> =
-      prepareHumanFloorRest.height(body);
+    const rest: ReturnType<typeof humanFloorRestHeight> =
+      humanFloorRestHeight(body);
     return (
       posture: IAutoMovieMotionHumanPosture,
       resolution?: IAutoMoviePoseResolution.ISource,

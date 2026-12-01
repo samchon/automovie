@@ -11,9 +11,10 @@ import type {
 
 import { HumanArmMirror } from "../../posture/internal/HumanArmMirror";
 import { HumanBodyFit } from "../../posture/internal/HumanBodyFit";
-import { HumanBodyFitMerit } from "../../posture/internal/HumanBodyFitMerit";
 import { HumanFitVariables } from "../../posture/internal/HumanFitVariables";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
+import { HUMAN_BODY_FIT_TOLERANCE } from "../../posture/internal/HUMAN_BODY_FIT_TOLERANCE";
+import type { IHumanBodyFitMeritMerit } from "../../posture/internal/IHumanBodyFitMeritMerit";
 
 /*
  * Solve one side of a bilaterally specified hands-on-surface, feet-on-floor
@@ -27,7 +28,7 @@ export function preparePairedFloorSupport(
   contacts: readonly IAutoMovieMotionHumanSupport.IContact[],
   targets: readonly IAutoMovieMotionHumanBodyFitTypes.ITarget[],
   bearing: readonly RegExp[],
-  merit: HumanBodyFitMerit.IMerit,
+  merit: IHumanBodyFitMeritMerit,
 ): Candidate {
   const feet: IAutoMovieMotionHumanSupport.IContact[] = contacts.filter(
     (c: IAutoMovieMotionHumanSupport.IContact): boolean =>
@@ -104,7 +105,7 @@ export function preparePairedFloorSupport(
     );
     if (
       AutoMovieEngineVector3.distance(mirrored, r.goal) >
-      HumanBodyFitMerit.TOLERANCE
+      HUMAN_BODY_FIT_TOLERANCE
     )
       return undefined;
   }

@@ -2,6 +2,9 @@ import { TestValidator } from "@nestia/e2e";
 
 import { prepareHumanSampledTrajectory } from "../../../../../packages/motions/src/posture/internal/prepareHumanSampledTrajectory";
 import { nclose } from "../../internal/nclose";
+import { HUMAN_SAMPLED_GAP } from "../../../../../packages/motions/src/posture/internal/HUMAN_SAMPLED_GAP";
+import { joinHumanSampledKnots } from "../../../../../packages/motions/src/posture/internal/joinHumanSampledKnots";
+import { humanSampledKnotLimit } from "../../../../../packages/motions/src/posture/internal/prepareHumanSampledTrajectory";
 
 /** Rounding of a quintic's evaluation, units of the value. */
 const ROUNDING: number = 1e-9;
@@ -136,8 +139,8 @@ export function test_motions_posture_prepare_human_sampled_trajectory(): void {
     "the step's knots",
     [
       stepped.length,
-      prepareHumanSampledTrajectory.limit(0.2, 1 / 30),
-      prepareHumanSampledTrajectory.limit(0.1, 1 / 30),
+      humanSampledKnotLimit(0.2, 1 / 30),
+      humanSampledKnotLimit(0.1, 1 / 30),
     ],
     [11, 11, 6],
   );
@@ -146,7 +149,7 @@ export function test_motions_posture_prepare_human_sampled_trajectory(): void {
   const short: number[] = [];
   const held: (seconds: number) => number[] = prepareHumanSampledTrajectory({
     from: 1,
-    to: 1 + prepareHumanSampledTrajectory.GAP / 2,
+    to: 1 + HUMAN_SAMPLED_GAP / 2,
     sample: (t: number): number[] => {
       short.push(t);
       return [7, 8];
@@ -161,19 +164,19 @@ export function test_motions_posture_prepare_human_sampled_trajectory(): void {
   );
 
   // 7. Through given knots.
-  const near: (seconds: number) => number[] = prepareHumanSampledTrajectory.through(
+  const near: (seconds: number) => number[] = joinHumanSampledKnots(
     [
       { seconds: 0, position: [0] },
-      { seconds: prepareHumanSampledTrajectory.GAP / 2, position: [0] },
+      { seconds: HUMAN_SAMPLED_GAP / 2, position: [0] },
       { seconds: 1, position: [1] },
     ],
   );
   const plain: (seconds: number) => number[] =
-    prepareHumanSampledTrajectory.through([
+    joinHumanSampledKnots([
       { seconds: 0, position: [0] },
       { seconds: 1, position: [1] },
     ]);
-  const one: (seconds: number) => number[] = prepareHumanSampledTrajectory.through([
+  const one: (seconds: number) => number[] = joinHumanSampledKnots([
     { seconds: 1, position: [7, 8] },
   ]);
   TestValidator.predicate(

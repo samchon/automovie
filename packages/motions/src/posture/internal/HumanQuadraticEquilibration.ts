@@ -1,10 +1,11 @@
 import type { IAutoMovieMotionHumanQuadraticProgram } from "@automovie/interface";
 
 import type { HumanQuadraticAdmission } from "./HumanQuadraticAdmission";
-import type { HumanQuadraticBand as B } from "./HumanQuadraticBand";
+import type { HumanQuadraticBand } from "./HumanQuadraticBand";
 import { HumanQuadraticFactorOrder } from "./HumanQuadraticFactorOrder";
 import type { HumanQuadraticPreparation } from "./HumanQuadraticPreparation";
 import { HumanQuadraticTranspose } from "./HumanQuadraticTranspose";
+import { isSameHumanQuadraticEquilibration } from "./isSameHumanQuadraticEquilibration";
 
 /*
  * Compress exact zeros and run the ten-pass modified Ruiz algorithm, or, given
@@ -68,10 +69,10 @@ export function HumanQuadraticEquilibration(
     );
     if (!admitted.topology) start[m] = at;
   }
-  const factorOrder: B.IScaled["factorOrder"] = admitted.topology
+  const factorOrder: HumanQuadraticBand.IScaled["factorOrder"] = admitted.topology
     ? previous!.core.factorOrder
     : HumanQuadraticFactorOrder(start, cols, ordered);
-  const transpose: B.IScaled["transpose"] = admitted.topology
+  const transpose: HumanQuadraticBand.IScaled["transpose"] = admitted.topology
     ? previous!.core.transpose
     : HumanQuadraticTranspose(n, start, cols);
   const originalP: Float64Array[] = admitted.curvature
@@ -87,7 +88,7 @@ export function HumanQuadraticEquilibration(
       row.slice(0, Math.min(band + 1, n - i)),
   );
   let diagonal: boolean = admitted.curvature ? previous!.core.diagonal : true;
-  let pPattern: B.IScaled["pPattern"] = admitted.curvature
+  let pPattern: HumanQuadraticBand.IScaled["pPattern"] = admitted.curvature
     ? previous!.core.pPattern
     : undefined;
 
@@ -274,14 +275,14 @@ export function HumanQuadraticEquilibration(
   }
   let sameMatrices: boolean = admitted.topology && previous!.core.band === band;
   for (let i: number = 0; i < n; ++i) {
-    const matches: boolean = HumanQuadraticEquilibration.same(
+    const matches: boolean = isSameHumanQuadraticEquilibration(
       p[i]!,
       sameMatrices ? previous!.core.p[i] : undefined,
     );
     if (!matches) sameMatrices = false;
   }
   if (
-    !HumanQuadraticEquilibration.same(
+    !isSameHumanQuadraticEquilibration(
       vals,
       sameMatrices ? previous!.core.vals : undefined,
     )
@@ -336,29 +337,6 @@ export function HumanQuadraticEquilibration(
       unscale,
     },
   };
-}
-
-/*
- * The equilibration of one quadratic program's data: exact-zero compression and
- * modified Ruiz scaling (Stellato et al. 2020, section 5.1, algorithm 2), and
- * the admission of what it produces, the numeric work
- * `HumanQuadraticPreparation` runs on a miss.
- */
-export namespace HumanQuadraticEquilibration {
-  /*
-   * Whether a buffer equals an admitted one entry by entry, so retention may
-   * keep the admitted one.
-   * Parameter values: The buffer.
-   * Parameter previous: An admitted buffer to compare it with exactly.
-   * Returns: Whether the buffer equals `previous` entry by entry.
-   */
-  export function same(values: Float64Array, previous?: Float64Array): boolean {
-    if (previous === undefined || previous.length !== values.length)
-      return false;
-    for (let i: number = 0; i < values.length; ++i)
-      if (!Object.is(values[i], previous[i])) return false;
-    return true;
-  }
 }
 
 /*

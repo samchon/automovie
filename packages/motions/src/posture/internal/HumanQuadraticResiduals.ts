@@ -1,5 +1,7 @@
-import type { HumanQuadraticBand as B } from "./HumanQuadraticBand";
-import { HumanQuadraticWorkspace as Work } from "./HumanQuadraticWorkspace";
+import type { HumanQuadraticBand } from "./HumanQuadraticBand";
+import { humanQuadraticConstraintProductRow } from "./humanQuadraticConstraintProductRow";
+import { humanQuadraticCurvature } from "./humanQuadraticCurvature";
+import type { IHumanQuadraticWorkspaceWork } from "./HumanQuadraticWorkspace";
 
 /*
  * The original scaled and unscaled OSQP residuals and normalization values.
@@ -13,14 +15,14 @@ import { HumanQuadraticWorkspace as Work } from "./HumanQuadraticWorkspace";
  * Returns: Borrowed diagnostics, overwritten by the next check.
  */
 export function HumanQuadraticResiduals(
-  s: B.IScaled,
+  s: HumanQuadraticBand.IScaled,
   x: Float64Array,
   z: Float64Array,
   y: Float64Array,
-  work: Work.IWork,
-  known?: Pick<Work.IWork, HumanQuadraticResidualsKnown>,
-): B.IResiduals {
-  const out: B.IResiduals = work.residuals;
+  work: IHumanQuadraticWorkspaceWork,
+  known?: Pick<IHumanQuadraticWorkspaceWork, HumanQuadraticResidualsKnown>,
+): HumanQuadraticBand.IResiduals {
+  const out: HumanQuadraticBand.IResiduals = work.residuals;
   out.primal = 0;
   out.primalScale = 0;
   out.dual = 0;
@@ -35,7 +37,7 @@ export function HumanQuadraticResiduals(
   for (let r: number = 0; r < s.m; ++r) {
     const ax: number =
       known === undefined
-        ? Work.constraintProductRow(s, r, x, y[r]!, aty)
+        ? humanQuadraticConstraintProductRow(s, r, x, y[r]!, aty)
         : known.rows[r]!;
     const e: number = s.e[r]!;
     const error: number = Math.abs(ax - z[r]!);
@@ -47,7 +49,7 @@ export function HumanQuadraticResiduals(
     out.primalScale = Math.max(out.primalScale, magnitude / e, split / e);
   }
   const px: Float64Array = work.curvature;
-  Work.curvature(s, x, px);
+  humanQuadraticCurvature(s, x, px);
   for (let i: number = 0; i < s.n; ++i) {
     const unscale: number = s.unscale[i]!;
     const r: number = px[i]! + s.q[i]! + aty[i]!;

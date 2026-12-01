@@ -12,6 +12,7 @@ import { LowerHumanPostureData } from "./LowerHumanPostureData";
 import { hipJoints } from "./hipJoints";
 import { humanPostureHeading } from "./humanPostureHeading";
 import { readHumanPoseResolution } from "./readHumanPoseResolution";
+import { HUMAN_POSTURE_KNEE } from "./HUMAN_POSTURE_KNEE";
 
 /*
  * A posture with its root lowered along gravity to the highest height at which
@@ -38,7 +39,7 @@ import { readHumanPoseResolution } from "./readHumanPoseResolution";
 export function lowerHumanPosture(
   body: IAutoMovieMotionHumanBody,
   posture: IAutoMovieMotionHumanPosture,
-  knee: number = lowerHumanPosture.KNEE,
+  knee: number = HUMAN_POSTURE_KNEE,
   resolution?: IAutoMoviePoseResolution.ISource,
   step?: number,
 ): IAutoMovieMotionHumanPosture {
@@ -46,103 +47,88 @@ export function lowerHumanPosture(
 }
 
 /*
- * Scalar reach geometry used by posture lowering.
+ * Bind the actual unchanged body and minimum knee degrees for repeated
+ * current-posture lowering. Every query still collects its world plants,
+ * resolves current hips with its own optional synchronous FK loan and runs
+ * the original greatest-drop law. The fixed reach is prepared here, once,
+ * through prepareShort; a no-plant query reads no FK supplier.
+ *
+ * All strict horizontal comparisons, negative slack, -Infinity and output
+ * identity rules stay with the raw law. Body dimensions/knee must remain
+ * unchanged or be prepared again. One factory closure and one scalar-reach
+ * reader remain with the caller; postures, loans, points and results are
+ * never retained, and each query performs its actual geometry.
  */
-export namespace lowerHumanPosture {
-  /*
-   * The least knee flexion of a planted leg, degrees: the knee's greatest
-   * extension in stance, about 5 degrees at initial contact and through
-   * terminal stance (Perry and Burnfield 2010, Gait Analysis: Normal and
-   * Pathological Function, ch. 7; provisional, read through secondary
-   * summaries, the primary not read). Every planted leg's lowering and every
-   * walking stance (`walkReach`) keeps it.
-   */
-  export const KNEE: number = 5;
-
-  /*
-   * Bind the actual unchanged body and minimum knee degrees for repeated
-   * current-posture lowering. Every query still collects its world plants,
-   * resolves current hips with its own optional synchronous FK loan and runs
-   * the original greatest-drop law. The fixed reach is prepared here, once,
-   * through prepareShort; a no-plant query reads no FK supplier.
-   *
-   * All strict horizontal comparisons, negative slack, -Infinity and output
-   * identity rules stay with the raw law. Body dimensions/knee must remain
-   * unchanged or be prepared again. One factory closure and one scalar-reach
-   * reader remain with the caller; postures, loans, points and results are
-   * never retained, and each query performs its actual geometry.
-   */
-  export function prepare(
-    body: IAutoMovieMotionHumanBody,
-    knee: number = KNEE,
-    step?: number,
-  ): (
+export function prepareLowerHumanPosture(
+  body: IAutoMovieMotionHumanBody,
+  knee: number = HUMAN_POSTURE_KNEE,
+  step?: number,
+): (
+  posture: IAutoMovieMotionHumanPosture,
+  resolution?: IAutoMoviePoseResolution.ISource,
+) => IAutoMovieMotionHumanPosture {
+  const read: ReturnType<typeof prepareHumanPostureShort> = prepareHumanPostureShort(
+    body,
+    knee,
+    step,
+  );
+  return (
     posture: IAutoMovieMotionHumanPosture,
     resolution?: IAutoMoviePoseResolution.ISource,
-  ) => IAutoMovieMotionHumanPosture {
-    const read: ReturnType<typeof prepareShort> = prepareShort(
-      body,
-      knee,
-      step,
-    );
-    return (
-      posture: IAutoMovieMotionHumanPosture,
-      resolution?: IAutoMoviePoseResolution.ISource,
-    ): IAutoMovieMotionHumanPosture =>
-      lower(body, posture, knee, resolution, read);
-  }
+  ): IAutoMovieMotionHumanPosture =>
+    lower(body, posture, knee, resolution, read);
+}
 
-  /*
-   * Prepare actual fixed thigh/shank lengths and minimum knee degrees once. The
-   * cosine-law reach and its square root are computed by the same owner as raw
-   * short. Each returned read still evaluates its current world-metre hip/ankle
-   * hypot, strict reach comparison and vertical subtraction/square root in the
-   * original order, including negative slack and -Infinity. Keep dimensions and
-   * knee unchanged or prepare again; no input validation, threshold, clamp or
-   * target substitution is added. Preparation and reads are constant-time; only
-   * the reach constants survive until caller release, without retaining the
-   * body, points or any query-result history.
-   */
-  export function prepareShort(
-    body: IAutoMovieMotionHumanBody,
-    knee: number,
-    step?: number,
-  ): (hip: IAutoMovieVector3, ankle: IAutoMovieVector3) => number {
-    const reach: IReach = reachLimit(body, knee, step);
-    return (hip: IAutoMovieVector3, ankle: IAutoMovieVector3): number =>
-      reachDrop(reach, hip, ankle);
-  }
+/*
+ * Prepare actual fixed thigh/shank lengths and minimum knee degrees once. The
+ * cosine-law reach and its square root are computed by the same owner as raw
+ * short. Each returned read still evaluates its current world-metre hip/ankle
+ * hypot, strict reach comparison and vertical subtraction/square root in the
+ * original order, including negative slack and -Infinity. Keep dimensions and
+ * knee unchanged or prepare again; no input validation, threshold, clamp or
+ * target substitution is added. Preparation and reads are constant-time; only
+ * the reach constants survive until caller release, without retaining the
+ * body, points or any query-result history.
+ */
+export function prepareHumanPostureShort(
+  body: IAutoMovieMotionHumanBody,
+  knee: number,
+  step?: number,
+): (hip: IAutoMovieVector3, ankle: IAutoMovieVector3) => number {
+  const reach: IReach = reachLimit(body, knee, step);
+  return (hip: IAutoMovieVector3, ankle: IAutoMovieVector3): number =>
+    reachDrop(reach, hip, ankle);
+}
 
-  /*
-   * How far a hip joint stands above the height from which its leg reaches an
-   * ankle with `knee` degrees of knee flexion: the lowering that leg asks of
-   * the root, by Pythagoras on the leg's length at that flexion and the ankle's
-   * horizontal distance.
-   * Parameter body: The performer's body.
-   * Parameter hip: The hip joint, world metres.
-   * Parameter ankle: The ankle, world metres.
-   * Parameter knee: The least knee flexion, degrees.
-   * Parameter step: The hip's largest vertical step a frame, metres, for the soft
-   * band (soft); absent, the reach is hard.
-   * Returns: Metres, negative by the slack of a leg that reaches with more
-   * flexion, and `-Infinity` for an ankle horizontally beyond the leg's
-   * reach, which no lowering helps.
-   *
-   * The cosine law gives squared reach a_a+b_b+2_a_b*cos(knee), and Pythagoras
-   * removes horizontal span to recover maximum vertical reach.
-   * Equality/outside reach keeps -Infinity; no target displacement or clamp
-   * is introduced. This constant scalar query traverses no rig, coordinates
-   * no cross-query result and retains no body, input or external resource.
-   */
-  export function short(
-    body: IAutoMovieMotionHumanBody,
-    hip: IAutoMovieVector3,
-    ankle: IAutoMovieVector3,
-    knee: number,
-    step?: number,
-  ): number {
-    return reachDrop(reachLimit(body, knee, step), hip, ankle);
-  }
+/*
+ * How far a hip joint stands above the height from which its leg reaches an
+ * ankle with `knee` degrees of knee flexion: the lowering that leg asks of
+ * the root, by Pythagoras on the leg's length at that flexion and the ankle's
+ * horizontal distance.
+ * Parameter body: The performer's body.
+ * Parameter hip: The hip joint, world metres.
+ * Parameter ankle: The ankle, world metres.
+ * Parameter knee: The least knee flexion, degrees.
+ * Parameter step: The hip's largest vertical step a frame, metres, for the soft
+ * band (soft); absent, the reach is hard.
+ * Returns: Metres, negative by the slack of a leg that reaches with more
+ * flexion, and `-Infinity` for an ankle horizontally beyond the leg's
+ * reach, which no lowering helps.
+ *
+ * The cosine law gives squared reach a_a+b_b+2_a_b*cos(knee), and Pythagoras
+ * removes horizontal span to recover maximum vertical reach.
+ * Equality/outside reach keeps -Infinity; no target displacement or clamp
+ * is introduced. This constant scalar query traverses no rig, coordinates
+ * no cross-query result and retains no body, input or external resource.
+ */
+export function humanPostureShort(
+  body: IAutoMovieMotionHumanBody,
+  hip: IAutoMovieVector3,
+  ankle: IAutoMovieVector3,
+  knee: number,
+  step?: number,
+): number {
+  return reachDrop(reachLimit(body, knee, step), hip, ankle);
 }
 
 /*
@@ -154,7 +140,7 @@ function lower(
   posture: IAutoMovieMotionHumanPosture,
   knee: number,
   resolution?: IAutoMoviePoseResolution.ISource,
-  readShort?: ReturnType<typeof lowerHumanPosture.prepareShort>,
+  readShort?: ReturnType<typeof prepareHumanPostureShort>,
   step?: number,
 ): IAutoMovieMotionHumanPosture {
   // Only world-anchored plants are lowered for: a leg goal attached to a
@@ -180,14 +166,14 @@ function lower(
     drop = Math.max(
       drop,
       readShort === undefined
-        ? lowerHumanPosture.short(body, hips.left, left, knee, step)
+        ? humanPostureShort(body, hips.left, left, knee, step)
         : readShort(hips.left, left),
     );
   if (right !== LowerHumanPostureData.NO_PLANT)
     drop = Math.max(
       drop,
       readShort === undefined
-        ? lowerHumanPosture.short(body, hips.right, right, knee, step)
+        ? humanPostureShort(body, hips.right, right, knee, step)
         : readShort(hips.right, right),
     );
   return drop === 0

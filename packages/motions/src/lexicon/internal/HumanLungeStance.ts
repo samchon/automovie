@@ -20,6 +20,7 @@ import { lowerHumanPosture } from "../../posture/internal/lowerHumanPosture";
 import { StrikingStance } from "../../striking/internal/StrikingStance";
 import { StrikingTarget } from "../../striking/internal/StrikingTarget";
 import { HumanLungePivot } from "./HumanLungePivot";
+import { HUMAN_POSTURE_KNEE } from "../../posture/internal/HUMAN_POSTURE_KNEE";
 
 /*
  * The lunging handler's stance: the horse's bearing from the circle's centre,
@@ -152,7 +153,7 @@ export function HumanLungeStance(
         joints: { ...joints },
         limbs: StrikingStance.legs(body, placed, down),
       },
-      lowerHumanPosture.KNEE,
+      HUMAN_POSTURE_KNEE,
     );
   }
   return { centre, schedule, at: stance };

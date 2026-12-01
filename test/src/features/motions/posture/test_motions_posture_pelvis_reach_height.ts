@@ -14,6 +14,7 @@ import { hipJoints } from "../../../../../packages/motions/src/posture/internal/
 import { pelvisReachHeight } from "../../../../../packages/motions/src/posture/internal/pelvisReachHeight";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { nclose } from "../../internal/nclose";
+import { PELVIS_REACH_STRAIGHT } from "../../../../../packages/motions/src/posture/internal/PELVIS_REACH_STRAIGHT";
 
 /** Rounding of a short forward-kinematics chain and one square root, metres. */
 const ROUNDING: number = 1e-9;
@@ -43,7 +44,7 @@ export async function test_motions_posture_pelvis_reach_height(): Promise<void> 
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
   const hips: IAutoMovieVector3 = { x: 0, y: 0.95, z: 0 };
   const reach: number =
-    pelvisReachHeight.STRAIGHT * (body.measure.thigh + body.measure.shank);
+    PELVIS_REACH_STRAIGHT * (body.measure.thigh + body.measure.shank);
   function hip(height: number): Record<AutoMovieHumanSide, IAutoMovieVector3> {
     return hipJoints(
       body,

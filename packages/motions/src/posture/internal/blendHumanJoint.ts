@@ -4,7 +4,6 @@ import type { AutoMovieHumanoidBone, IAutoMovieJointAxes, IAutoMovieJointConstra
 import "../../body/internal/readHumanBone";
 import { BlendHumanJointData } from "./BlendHumanJointData";
 
-
 /*
  * A joint's clinical angles part of the way between two readings of them,
  * blended the way the joint moves: a ball joint as a rotation, a joint with
@@ -66,68 +65,63 @@ export function blendHumanJoint(
 }
 
 /*
- * Metadata preparation for a body's single synchronous multi-joint blend.
+ * Blend one unchanged endpoint pair while body, canonical rig and tuple
+ * values stay unchanged. The pair's numerical branch (a hinge's line, a ball
+ * joint's arc or its range-bounded swing and twist) is prepared once here;
+ * each share keeps original clipping, endpoints return the supplied tuples,
+ * and every interior share returns a fresh reading.
  */
-export namespace blendHumanJoint {
-  /*
-   * Blend one unchanged endpoint pair while body, canonical rig and tuple
-   * values stay unchanged. The pair's numerical branch (a hinge's line, a ball
-   * joint's arc or its range-bounded swing and twist) is prepared once here;
-   * each share keeps original clipping, endpoints return the supplied tuples,
-   * and every interior share returns a fresh reading.
-   */
-  export function between(
-    body: BlendHumanJointData.IBlendBody,
-    bone: AutoMovieHumanoidBone,
-    from: readonly [number, number, number],
-    to: readonly [number, number, number],
-  ): (share: number) => readonly [number, number, number] {
-    const read: (share: number) => readonly [number, number, number] = pair(
-      body,
-      bone,
-      from,
-      to,
-      BlendHumanJointData.COLD,
-    );
-    return (share: number): readonly [number, number, number] => {
-      const s: number = Math.min(1, Math.max(0, share));
-      return s <= 0 ? from : s >= 1 ? to : read(s);
-    };
-  }
+export function blendHumanJointBetween(
+  body: BlendHumanJointData.IBlendBody,
+  bone: AutoMovieHumanoidBone,
+  from: readonly [number, number, number],
+  to: readonly [number, number, number],
+): (share: number) => readonly [number, number, number] {
+  const read: (share: number) => readonly [number, number, number] = pair(
+    body,
+    bone,
+    from,
+    to,
+    BlendHumanJointData.COLD,
+  );
+  return (share: number): readonly [number, number, number] => {
+    const s: number = Math.min(1, Math.max(0, share));
+    return s <= 0 ? from : s >= 1 ? to : read(s);
+  };
+}
 
-  /*
-   * Prepare the selected joints' constraints, conversion bases and bounded
-   * swing regions. A selected hinge needs only its constraint. A name without
-   * selected metadata uses the standalone blend, including canonical fallback
-   * for an absent bone. The body, axes and ranges stay unchanged for the
-   * reader. Each share borrows its input tuples and returns a fresh interior
-   * reading.
-   * Parameter body: The unchanged body for this operation.
-   * Parameter needed: The joints bound before sampling, when known.
-   * Returns: A joint blender whose clipped endpoints return the supplied
-   * tuples.
-   */
-  export function prepare(
-    body: BlendHumanJointData.IBlendBody,
-    needed?: ReadonlySet<AutoMovieHumanoidBone>,
-  ): (
+/*
+ * Prepare the selected joints' constraints, conversion bases and bounded
+ * swing regions. A selected hinge needs only its constraint. A name without
+ * selected metadata uses the standalone blend, including canonical fallback
+ * for an absent bone. The body, axes and ranges stay unchanged for the
+ * reader. Each share borrows its input tuples and returns a fresh interior
+ * reading.
+ * Parameter body: The unchanged body for this operation.
+ * Parameter needed: The joints bound before sampling, when known.
+ * Returns: A joint blender whose clipped endpoints return the supplied
+ * tuples.
+ */
+export function prepareBlendHumanJoint(
+  body: BlendHumanJointData.IBlendBody,
+  needed?: ReadonlySet<AutoMovieHumanoidBone>,
+): (
+  bone: AutoMovieHumanoidBone,
+  from: readonly [number, number, number],
+  to: readonly [number, number, number],
+  share: number,
+) => readonly [number, number, number] {
+  const lookup: BlendHumanJointData.ILookup =
+    needed === undefined || needed.size === 0
+      ? BlendHumanJointData.COLD
+      : prepareLookup(body, needed);
+  return (
     bone: AutoMovieHumanoidBone,
     from: readonly [number, number, number],
     to: readonly [number, number, number],
     share: number,
-  ) => readonly [number, number, number] {
-    const lookup: BlendHumanJointData.ILookup =
-      needed === undefined || needed.size === 0
-        ? BlendHumanJointData.COLD
-        : prepareLookup(body, needed);
-    return (
-      bone: AutoMovieHumanoidBone,
-      from: readonly [number, number, number],
-      to: readonly [number, number, number],
-      share: number,
-    ): readonly [number, number, number] =>
-      blend(body, bone, from, to, share, lookup);
-  }
+  ): readonly [number, number, number] =>
+    blend(body, bone, from, to, share, lookup);
 }
 
 /*

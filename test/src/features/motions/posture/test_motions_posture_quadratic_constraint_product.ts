@@ -1,10 +1,10 @@
 import { TestValidator } from "@nestia/e2e";
 
-import { HumanQuadraticWorkspace } from "../../../../../packages/motions/src/posture/internal/HumanQuadraticWorkspace";
 import { nclose } from "../../internal/nclose";
+import { humanQuadraticConstraintProductRow } from "../../../../../packages/motions/src/posture/internal/humanQuadraticConstraintProductRow";
 
 /** The sparse row layout `constraintProductRow` reads. */
-type IRows = Parameters<typeof HumanQuadraticWorkspace.constraintProductRow>[0];
+type IRows = Parameters<typeof humanQuadraticConstraintProductRow>[0];
 
 /**
  * `constraintProductRow` is the fused sparse `A x` and `Aᵀ y` pass the
@@ -26,14 +26,14 @@ export function test_motions_posture_quadratic_constraint_product(): void {
   };
   const x: Float64Array = Float64Array.from([1, 2, 3]);
   const transpose: Float64Array = new Float64Array(3);
-  const singleton: number = HumanQuadraticWorkspace.constraintProductRow(
+  const singleton: number = humanQuadraticConstraintProductRow(
     rows,
     0,
     x,
     5,
     transpose,
   );
-  const general: number = HumanQuadraticWorkspace.constraintProductRow(
+  const general: number = humanQuadraticConstraintProductRow(
     rows,
     1,
     x,

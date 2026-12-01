@@ -17,6 +17,7 @@ import { prepareHumanPart } from "../compose/prepared/prepareHumanPart";
 import { seated } from "../everyday/internal/seated";
 import { humanPostureHeading } from "../posture/internal/humanPostureHeading";
 import { humanFrameScope } from "./internal/humanFrameScope";
+import { humanPostureHeadingAngles } from "../posture/internal/humanPostureHeading";
 
 /**
  * A person occupying a site of any entity, over the one occupancy ledger
@@ -144,7 +145,7 @@ export namespace AutoMovieMotionHumanSlot {
       const heading: Pick<
         IAutoMovieMotionHumanPosture,
         "yaw" | "pitch" | "roll"
-      > = humanPostureHeading.angles(site.rotation);
+      > = humanPostureHeadingAngles(site.rotation);
       const socket: IAutoMovieVector3 = seated.point(context.body, {
         at: site.position,
         yaw: heading.yaw,

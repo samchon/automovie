@@ -8,10 +8,10 @@ import type {
   IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
-import { lowerHumanPosture } from "../../posture/internal/lowerHumanPosture";
 import { HumanTrunk } from "./HumanTrunk";
 import { seated } from "./seated";
 import { seatedLumbarTransfer } from "./seatedLumbarTransfer";
+import { prepareLowerHumanPosture } from "../../posture/internal/lowerHumanPosture";
 
 /*
  * Prepare a sit's descent: the seat socket travels back on the caller's
@@ -58,8 +58,8 @@ export function prepareSitLowering(
   };
   const downDuration: number = contact - down;
   const settleDuration: number = descent - contact;
-  const lower: ReturnType<typeof lowerHumanPosture.prepare> =
-    lowerHumanPosture.prepare(body);
+  const lower: ReturnType<typeof prepareLowerHumanPosture> =
+    prepareLowerHumanPosture(body);
   let transfer: number = 0;
   function read(
     t: number,

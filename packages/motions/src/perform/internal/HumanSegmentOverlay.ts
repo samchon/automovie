@@ -33,6 +33,7 @@ import { unplantedHumanObservation } from "./unplantedHumanObservation";
 import { fitHumanPosture } from "../../posture/internal/fitHumanPosture";
 import { fitHumanLimb } from "../../posture/internal/fitHumanLimb";
 import { prepareBlendHumanJoint } from "../../posture/internal/blendHumanJoint";
+import { humanChannelCovers, prepareHumanChannelMerge } from "../../compose/internal/motionHumanChannel";
 
 /*
  * A carrier's pose with its overlays written over it: which overlays run at a
@@ -163,12 +164,12 @@ export namespace HumanSegmentOverlay {
       (overlay: IAutoMovieMotionHumanSegment.IOverlay): number =>
         person.overlays.indexOf(overlay),
     );
-    const mergers: ReturnType<typeof motionHumanChannel.prepareMerge>[] =
+    const mergers: ReturnType<typeof prepareHumanChannelMerge>[] =
       live.map(
         (
           overlay: IAutoMovieMotionHumanSegment.IOverlay,
-        ): ReturnType<typeof motionHumanChannel.prepareMerge> =>
-          motionHumanChannel.prepareMerge(overlay.channels),
+        ): ReturnType<typeof prepareHumanChannelMerge> =>
+          prepareHumanChannelMerge(overlay.channels),
       );
     const blender: ReturnType<typeof prepareBlendHumanJoint> | undefined =
       live.length === 0 ? undefined : prepareBlendHumanJoint(body);
@@ -386,7 +387,7 @@ export namespace HumanSegmentOverlay {
       }
       const owned: Set<AutoMovieHumanoidBone> = new Set();
       for (const bone of joints.keys())
-        if (motionHumanChannel.covers(overlay.channels, bone)) owned.add(bone);
+        if (humanChannelCovers(overlay.channels, bone)) owned.add(bone);
 
       // Keep unowned records borrowed and ordered; owned joints are fresh.
       const pose: IAutoMoviePose = {
@@ -450,7 +451,7 @@ export namespace HumanSegmentOverlay {
           contactHand || ownsEntry ? undefined : handoff?.get(bone);
         const retained: boolean =
           release.retained !== undefined &&
-          motionHumanChannel.covers(release.retained, bone);
+          humanChannelCovers(release.retained, bone);
         const leaving: number = retained ? 1 : release.weight;
         const share: number = contactHand
           ? 1

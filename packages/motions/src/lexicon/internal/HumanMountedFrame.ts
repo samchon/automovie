@@ -20,6 +20,7 @@ import type {
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { carryHumanPosture } from "../../posture/internal/carryHumanPosture";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
+import { humanPostureHeadingAngles } from "../../posture/internal/humanPostureHeading";
 
 /*
  * The model-aligned frame of a carrier's contact at each film second.
@@ -214,7 +215,7 @@ export namespace HumanMountedFrame {
       AutoMovieEngineQuaternion.inverse(from.rotation),
     );
     const attitude: Pick<IAutoMovieMotionHumanPosture, MoveAttitude> =
-      humanPostureHeading.angles(
+      humanPostureHeadingAngles(
         AutoMovieEngineQuaternion.multiply(turn, humanPostureHeading(posture)),
       );
     return {

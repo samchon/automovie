@@ -5,11 +5,13 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanBodyFitMerit } from "./HumanBodyFitMerit";
-import { HumanInteractionMeshLaplacian as Laplacian } from "./HumanInteractionMeshLaplacian";
-import { HumanInteractionMeshSide as Side } from "./HumanInteractionMeshSide";
-import { HumanInteractionMeshStep as Step } from "./HumanInteractionMeshStep";
+import { HumanInteractionMeshLaplacian } from "./HumanInteractionMeshLaplacian";
+import { HumanInteractionMeshSide } from "./HumanInteractionMeshSide";
+import { HumanInteractionMeshStep } from "./HumanInteractionMeshStep";
 import { humanInteractionMeshShape } from "./humanInteractionMeshShape";
+import type { IHumanInteractionMeshStepRow } from "./IHumanInteractionMeshStepRow";
+import { balanceHumanInteractionMeshStep } from "./HumanInteractionMeshStep";
+import { HUMAN_BODY_FIT_TOLERANCE } from "./HUMAN_BODY_FIT_TOLERANCE";
 
 /*
  * Adapt the spatial relations of a multi-body key pose to bodies of other
@@ -50,7 +52,7 @@ import { humanInteractionMeshShape } from "./humanInteractionMeshShape";
  * uses collision constraints on bounding volumes during iterative morphing.
  * This key-pose adaptation instead keeps every recorded tetrahedron's
  * orientation as a hard domain, with the physical contact accuracy of the
- * whole-body fit (`HumanBodyFitMerit.TOLERANCE`), stricter than 10 mm bone and
+ * whole-body fit (`HUMAN_BODY_FIT_TOLERANCE`), stricter than 10 mm bone and
  * contact acceptance.
  */
 export namespace HumanInteractionMesh {
@@ -92,16 +94,16 @@ export namespace HumanInteractionMesh {
       ),
       Number.MIN_VALUE,
     );
-    const accuracy: number = HumanBodyFitMerit.TOLERANCE;
+    const accuracy: number = HUMAN_BODY_FIT_TOLERANCE;
     const contactOffsets: number[][] = props.contacts.map(offset);
 
-    const rows: Laplacian.Row[] = Laplacian.rows(
+    const rows: HumanInteractionMeshLaplacian.Row[] = HumanInteractionMeshLaplacian.rows(
       props.reference,
       neighbours,
       props.bones,
     );
     const reference: Float64Array = flat(props.reference);
-    const sides: Side.ISide[] = Side.record(
+    const sides: HumanInteractionMeshSide.ISide[] = HumanInteractionMeshSide.record(
       mesh,
       props.reference,
       extent,
@@ -110,7 +112,7 @@ export namespace HumanInteractionMesh {
     const baseStiffness: number = Math.max(
       Number.EPSILON,
       rows.reduce(
-        (sum: number, row: Laplacian.Row): number =>
+        (sum: number, row: HumanInteractionMeshLaplacian.Row): number =>
           sum +
           row.reduce((s: number, entry): number => s + entry.value ** 2, 0),
         0,
@@ -119,7 +121,7 @@ export namespace HumanInteractionMesh {
 
     // Cartesian components share each immutable Laplacian row. Only their
     // residuals change while the deformation is solved.
-    const laplace: ILaplace[] = rows.flatMap((row: Laplacian.Row): ILaplace[] =>
+    const laplace: ILaplace[] = rows.flatMap((row: HumanInteractionMeshLaplacian.Row): ILaplace[] =>
       AXES.map((axis: number): ILaplace => {
         const index: number[] = row.map(
           (entry): number => 3 * entry.point + axis,
@@ -128,12 +130,12 @@ export namespace HumanInteractionMesh {
         return { index, coef, goal: coordinate(reference, index, coef) };
       }),
     );
-    const nearSides: Map<Side.ISide, number> = new Map();
+    const nearSides: Map<HumanInteractionMeshSide.ISide, number> = new Map();
     function evaluate(
       x: Float64Array,
       penalty: number,
       stiffness: number,
-      model?: Step.IRow[],
+      model?: IHumanInteractionMeshStepRow[],
     ): IEvaluation {
       let energy: number = 0;
       let barrier: number = 0;
@@ -193,7 +195,7 @@ export namespace HumanInteractionMesh {
       let closing: boolean = false;
       if (model !== undefined) nearSides.clear();
       for (const side of sides) {
-        const altitude: number = Side.value(x, side);
+        const altitude: number = HumanInteractionMeshSide.value(x, side);
         if (altitude < NEAR * extent) {
           if (model !== undefined) nearSides.set(side, altitude);
           else if (altitude < (nearSides.get(side) ?? -Infinity))
@@ -210,7 +212,7 @@ export namespace HumanInteractionMesh {
           // rank-one curvature along the altitude's exact gradient.
           const ratio: number = gap / altitude;
           model.push({
-            ...Side.gradient(x, side),
+            ...HumanInteractionMeshSide.gradient(x, side),
             slope: -stiffness * gap * (2 * log + ratio),
             curvature: stiffness * (-2 * log - 4 * ratio + ratio * ratio),
           });
@@ -267,7 +269,7 @@ export namespace HumanInteractionMesh {
         const displacement: Float64Array = direct.map(
           (coordinate: number, i: number): number => coordinate - x[i]!,
         );
-        const safe: number = Side.limit(x, displacement, sides);
+        const safe: number = HumanInteractionMeshSide.limit(x, displacement, sides);
         const candidate: Float64Array =
           safe === 1
             ? direct
@@ -309,14 +311,14 @@ export namespace HumanInteractionMesh {
       round < x.length && !feasible(current);
       round++
     ) {
-      const terms: Step.IRow[] = [];
+      const terms: IHumanInteractionMeshStepRow[] = [];
       current = evaluate(x, penalty, round === 0 ? 1 : stiffness, terms);
       if (round === 0) {
         const constraints: number =
           laplace.length + props.bones.length + 3 * props.contacts.length;
         stiffness = Math.min(
           upperBarrier,
-          Math.max(lowerBarrier, Step.balance(x.length, terms, constraints)),
+          Math.max(lowerBarrier, balanceHumanInteractionMeshStep(x.length, terms, constraints)),
         );
         for (let i: number = constraints; i < terms.length; i++) {
           terms[i]!.slope *= stiffness;
@@ -324,13 +326,13 @@ export namespace HumanInteractionMesh {
         }
         current.energy += (stiffness - 1) * current.barrier;
       }
-      const displacement: Float64Array = Step(x.length, terms, baseStiffness);
+      const displacement: Float64Array = HumanInteractionMeshStep(x.length, terms, baseStiffness);
       const magnitude: number = displacement.reduce(
         (maximum: number, value: number): number =>
           Math.max(maximum, Math.abs(value)),
         0,
       );
-      let fraction: number = Side.limit(x, displacement, sides);
+      let fraction: number = HumanInteractionMeshSide.limit(x, displacement, sides);
       let moved: boolean = false;
       while (fraction * magnitude > limit) {
         const candidate: Float64Array = Float64Array.from(

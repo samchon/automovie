@@ -1,6 +1,8 @@
 import { TestValidator } from "@nestia/e2e";
 
 import { prepareHumanAdaptiveKnots } from "../../../../../packages/motions/src/posture/internal/prepareHumanAdaptiveKnots";
+import type { PrepareHumanAdaptiveKnotsTolerance } from "../../../../../packages/motions/src/posture/internal/PrepareHumanAdaptiveKnotsTolerance";
+import type { IPrepareHumanAdaptiveKnotsKnots } from "../../../../../packages/motions/src/posture/internal/IPrepareHumanAdaptiveKnotsKnots";
 
 /**
  * Knots bounded to a finest width of half a 60 fps frame stop refining a span
@@ -31,7 +33,7 @@ export function test_motions_posture_adaptive_knots_bound(): void {
   const from: number = 1.47;
   const to: number = 5.16;
   const finest: number = 1 / 120;
-  const tolerance: prepareHumanAdaptiveKnots.Tolerance = {
+  const tolerance: PrepareHumanAdaptiveKnotsTolerance = {
     kind: "absolute",
     absolute: 0.001,
   };
@@ -47,7 +49,7 @@ export function test_motions_posture_adaptive_knots_bound(): void {
         (Math.floor(seconds * 1e6) % 2 === 0 ? 0 : 0.005),
     ];
   }
-  const flipped: prepareHumanAdaptiveKnots.IKnots = prepareHumanAdaptiveKnots({
+  const flipped: IPrepareHumanAdaptiveKnotsKnots = prepareHumanAdaptiveKnots({
     from,
     to,
     evaluate: flipping,
@@ -71,13 +73,13 @@ export function test_motions_posture_adaptive_knots_bound(): void {
   function smooth(seconds: number): readonly number[] {
     return [0.1 * Math.sin(seconds), 0.05 * Math.cos(2 * seconds)];
   }
-  const free: prepareHumanAdaptiveKnots.IKnots = prepareHumanAdaptiveKnots({
+  const free: IPrepareHumanAdaptiveKnotsKnots = prepareHumanAdaptiveKnots({
     from,
     to,
     evaluate: smooth,
     tolerance,
   });
-  const capped: prepareHumanAdaptiveKnots.IKnots = prepareHumanAdaptiveKnots({
+  const capped: IPrepareHumanAdaptiveKnotsKnots = prepareHumanAdaptiveKnots({
     from,
     to,
     evaluate: smooth,

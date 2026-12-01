@@ -17,7 +17,6 @@ import type {
 import { HumanPreparedPlayback } from "../../perform/internal/HumanPreparedPlayback";
 import { HumanArmSwing } from "../../posture/internal/HumanArmSwing";
 import { poseBones } from "../../posture/internal/poseBones";
-import { prepareHumanFloorRest } from "../../posture/internal/prepareHumanFloorRest";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { prepareSupportHelperGrip } from "./prepareSupportHelperGrip";
 import { prepareSupportInterval } from "./prepareSupportInterval";
@@ -29,6 +28,7 @@ import { supportWindows } from "./supportWindows";
 import { supportTrajectoryCarried } from "./supportTrajectory";
 import { supportTrajectoryBearings } from "./supportTrajectory";
 import { supportTrajectoryApply } from "./supportTrajectory";
+import { humanFloorRestHeight } from "../../posture/internal/humanFloorRestHeight";
 
 /*
  * Build the plan from solved keys.
@@ -84,8 +84,8 @@ export function supportPlan(
     }
   const follow: ReturnType<typeof prepareSupportHelperGrip> =
     prepareSupportHelperGrip(context, contacts, duration);
-  const floor: ReturnType<typeof prepareHumanFloorRest.height> =
-    prepareHumanFloorRest.height(body);
+  const floor: ReturnType<typeof humanFloorRestHeight> =
+    humanFloorRestHeight(body);
   const intervals: ReturnType<typeof prepareSupportInterval>[] = keys
     .slice(0, Math.max(1, keys.length - 1))
     .map(

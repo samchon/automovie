@@ -8,6 +8,7 @@ import {
 import { TestValidator } from "@nestia/e2e";
 
 import { nclose } from "../../internal/nclose";
+import type { IPrepareHumanPostureTrajectoryKnot } from "../../../../../packages/motions/src/posture/internal/IPrepareHumanPostureTrajectoryKnot";
 
 /** Rounding of one quintic per coordinate, degrees. */
 const ROUNDING: number = 1e-9;
@@ -85,7 +86,7 @@ export function test_motions_posture_posture_trajectory_unwrap(): void {
   const trajectory: (seconds: number) => IAutoMovieMotionHumanPosture =
     prepareHumanPostureTrajectory(
       YAWS.map(
-        (yaw: number, k: number): prepareHumanPostureTrajectory.IKnot => ({
+        (yaw: number, k: number): IPrepareHumanPostureTrajectoryKnot => ({
           seconds: k,
           posture: posture(yaw, TWISTS[k]!, k % 2 === 0 ? IDENTITY : OPPOSITE),
         }),

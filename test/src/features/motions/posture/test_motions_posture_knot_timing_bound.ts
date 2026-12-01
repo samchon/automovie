@@ -3,6 +3,7 @@ import { TestValidator } from "@nestia/e2e";
 import { HumanKnotTiming } from "../../../../../packages/motions/src/posture/internal/HumanKnotTiming";
 import { HumanKnotTimingExcess } from "../../../../../packages/motions/src/posture/internal/HumanKnotTimingExcess";
 import { HumanQuinticSegment } from "../../../../../packages/motions/src/posture/internal/HumanQuinticSegment";
+import type { IHumanKnotTimingExcessExcess } from "../../../../../packages/motions/src/posture/internal/IHumanKnotTimingExcessExcess";
 
 /** The grid's chord error, metres: toppra's `maxErrThreshold`. */
 const PRECISION: number = 1e-4;
@@ -170,7 +171,7 @@ export function test_motions_posture_knot_timing_bound(): void {
           ...samples.map((r: number[]): number => Math.abs(r[c]!)),
         );
       }
-      const bound: HumanKnotTimingExcess.IExcess = HumanKnotTimingExcess(
+      const bound: IHumanKnotTimingExcessExcess = HumanKnotTimingExcess(
         timed.segments[0]!,
         g[i]!,
         g[i + 1]!,

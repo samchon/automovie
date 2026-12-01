@@ -17,11 +17,11 @@ import type {
 
 import { humanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
-import { blendHumanJoint } from "../../posture/internal/blendHumanJoint";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
 import { assembleHumanPosture } from "../../posture/internal/assembleHumanPosture";
+import { blendHumanJointBetween } from "../../posture/internal/blendHumanJoint";
 
 /*
  * Pool and boat sequences use the same clinical keys and prepared joint blends
@@ -91,7 +91,7 @@ export namespace AquaticPosture {
         (share: number) => readonly [number, number, number],
       ] => [
         bone,
-        blendHumanJoint.between(
+        blendHumanJointBetween(
           body,
           bone,
           from.joints[bone] ?? REST,

@@ -14,6 +14,7 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
+import type { IHumanColliderPlacementPlaced } from "./IHumanColliderPlacementPlaced";
 
 /*
  * Place the profile in its original order, skipping absent posed bones.
@@ -24,112 +25,99 @@ import type {
 export function HumanColliderPlacement(
   body: IAutoMovieMotionHumanBody,
   bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
-): HumanColliderPlacement.IPlaced[] {
+): IHumanColliderPlacementPlaced[] {
   return place(body.colliders.segments, bones);
 }
 
 /*
- * Profile placement and the per-body neutral mirrored metadata it reads,
- * derived from the body where read or bound once by a prepare companion. Posed
- * frames are always current values, distinct from that neutral data.
+ * Bind the actual neutral entries needed by repeated current-bone queries.
+ * Request names are snapshotted once; later edits require another reader.
+ * Body geometry stays unchanged, while each map supplies fresh posed inputs.
+ * Extra map frames outside the request are ignored; missing requested frames
+ * are omitted and selected duplicates keep their profile order.
  */
-export namespace HumanColliderPlacement {
-  /*
-   * One placed collider segment: the interface contract
-   * (`IAutoMovieMotionHumanColliders.IPlaced`).
-   */
-  export type IPlaced = IAutoMovieMotionHumanColliders.IPlaced;
-
-  /*
-   * Bind the actual neutral entries needed by repeated current-bone queries.
-   * Request names are snapshotted once; later edits require another reader.
-   * Body geometry stays unchanged, while each map supplies fresh posed inputs.
-   * Extra map frames outside the request are ignored; missing requested frames
-   * are omitted and selected duplicates keep their profile order.
-   */
-  export function preparePlaced(
-    body: IAutoMovieMotionHumanBody,
-    requested: ReadonlySet<AutoMovieHumanoidBone>,
-  ): (
+export function prepareHumanCollidersPlaced(
+  body: IAutoMovieMotionHumanBody,
+  requested: ReadonlySet<AutoMovieHumanoidBone>,
+): (
+  bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
+) => IHumanColliderPlacementPlaced[] {
+  const names: Set<string> = new Set();
+  for (const bone of requested) names.add(bone);
+  const selected: IAutoMovieMotionHumanColliders.ISegment[] =
+    body.colliders.segments.filter(
+      (segment: IAutoMovieMotionHumanColliders.ISegment): boolean =>
+        names.has(segment.bone),
+    );
+  return (
     bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
-  ) => IPlaced[] {
-    const names: Set<string> = new Set();
-    for (const bone of requested) names.add(bone);
-    const selected: IAutoMovieMotionHumanColliders.ISegment[] =
-      body.colliders.segments.filter(
-        (segment: IAutoMovieMotionHumanColliders.ISegment): boolean =>
-          names.has(segment.bone),
-      );
-    return (
-      bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
-    ): IPlaced[] => place(selected, bones);
-  }
+  ): IHumanColliderPlacementPlaced[] => place(selected, bones);
+}
 
-  /*
-   * Exact floor minimum from every current placed shape, world metres.
-   */
-  export function lowest(
-    body: IAutoMovieMotionHumanBody,
-    bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
-  ): number {
-    return minima(body.colliders.segments, bones)[0]!;
-  }
+/*
+ * Exact floor minimum from every current placed shape, world metres.
+ */
+export function lowestHumanColliders(
+  body: IAutoMovieMotionHumanBody,
+  bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
+): number {
+  return minima(body.colliders.segments, bones)[0]!;
+}
 
-  /*
-   * Bind ordered floor minima for fixed bone-name groups. Omission requests one
-   * whole-profile minimum. Each group result starts at Infinity; an actual
-   * shape can update several groups in their original group order.
-   */
-  export function prepareMinima(
-    body: IAutoMovieMotionHumanBody,
-    groups?: readonly ReadonlySet<AutoMovieHumanoidBone>[],
-  ): (
-    bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
-  ) => number[] {
-    if (groups === undefined) return bindMinima(body.colliders.segments);
-    const membership: Map<string, number[]> = new Map();
-    let count: number = 0;
-    for (const group of groups) {
-      const index: number = count++;
-      const names: Set<AutoMovieHumanoidBone> = new Set(group);
-      for (const name of names) {
-        let entries: number[] | undefined = membership.get(name);
-        if (entries === undefined) {
-          entries = [];
-          membership.set(name, entries);
-        }
-        entries.push(index);
+/*
+ * Bind ordered floor minima for fixed bone-name groups. Omission requests one
+ * whole-profile minimum. Each group result starts at Infinity; an actual
+ * shape can update several groups in their original group order.
+ */
+export function prepareHumanColliderMinima(
+  body: IAutoMovieMotionHumanBody,
+  groups?: readonly ReadonlySet<AutoMovieHumanoidBone>[],
+): (
+  bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
+) => number[] {
+  if (groups === undefined) return bindMinima(body.colliders.segments);
+  const membership: Map<string, number[]> = new Map();
+  let count: number = 0;
+  for (const group of groups) {
+    const index: number = count++;
+    const names: Set<AutoMovieHumanoidBone> = new Set(group);
+    for (const name of names) {
+      let entries: number[] | undefined = membership.get(name);
+      if (entries === undefined) {
+        entries = [];
+        membership.set(name, entries);
       }
+      entries.push(index);
     }
-    const selected: IAutoMovieMotionHumanColliders.ISegment[] =
-      body.colliders.segments.filter(
-        (segment: IAutoMovieMotionHumanColliders.ISegment): boolean =>
-          membership.has(segment.bone),
-      );
-    return bindMinima(selected, { count, membership });
   }
+  const selected: IAutoMovieMotionHumanColliders.ISegment[] =
+    body.colliders.segments.filter(
+      (segment: IAutoMovieMotionHumanColliders.ISegment): boolean =>
+        membership.has(segment.bone),
+    );
+  return bindMinima(selected, { count, membership });
+}
 
-  /*
-   * The colliders at rest of a rig, mirrored left from right: what a body
-   * carries (IAutoMovieMotionHumanBody.colliders), made once when it is made.
-   * Parameter body: The rig, its rest joints and its profile, hulls attached.
-   * Returns: The neutral segments and the bones they ride.
-   */
-  export function neutral(
-    body: Pick<IAutoMovieMotionHumanBody, HumanColliderRig>,
-  ): IAutoMovieMotionHumanColliders.INeutral {
-    return sided(body);
-  }
+/*
+ * The colliders at rest of a rig, mirrored left from right: what a body
+ * carries (IAutoMovieMotionHumanBody.colliders), made once when it is made.
+ * Parameter body: The rig, its rest joints and its profile, hulls attached.
+ * Returns: The neutral segments and the bones they ride.
+ */
+export function placeNeutralHumanColliders(
+  body: Pick<IAutoMovieMotionHumanBody, HumanColliderRig>,
+): IAutoMovieMotionHumanColliders.INeutral {
+  return sided(body);
+}
 
-  /*
-   * Canonical profile-bearing names for scoped FK before collider queries. The
-   * returned set is borrowed read-only while this body definition lives.
-   */
-  export function bones(
-    body: Pick<IAutoMovieMotionHumanBody, HumanColliderRig>,
-  ): ReadonlySet<AutoMovieHumanoidBone> {
-    return sided(body).bones;
-  }
+/*
+ * Canonical profile-bearing names for scoped FK before collider queries. The
+ * returned set is borrowed read-only while this body definition lives.
+ */
+export function humanColliderBones(
+  body: Pick<IAutoMovieMotionHumanBody, HumanColliderRig>,
+): ReadonlySet<AutoMovieHumanoidBone> {
+  return sided(body).bones;
 }
 
 /*
@@ -207,9 +195,9 @@ function minima(
 function place(
   segments: readonly IAutoMovieMotionHumanColliders.ISegment[],
   bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
-): HumanColliderPlacement.IPlaced[] {
+): IHumanColliderPlacementPlaced[] {
   const byName: ReadonlyMap<string, IAutoMovieResolvedBone> = bones;
-  const out: HumanColliderPlacement.IPlaced[] = [];
+  const out: IHumanColliderPlacementPlaced[] = [];
   for (const segment of segments) {
     const posed: IAutoMovieResolvedBone | undefined = byName.get(segment.bone);
     if (posed === undefined) continue;

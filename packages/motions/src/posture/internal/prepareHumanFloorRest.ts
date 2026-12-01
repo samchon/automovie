@@ -12,6 +12,7 @@ import { prepareHumanPoseResolution } from "./prepareHumanPoseResolution";
 import { resolveHumanPosture } from "./resolveHumanPosture";
 import { preparePoseBones } from "./preparePoseBones";
 import type { IHumanPoseBones } from "./IHumanPoseBones";
+import type { IPrepareHumanFloorRestRest } from "./IPrepareHumanFloorRestRest";
 
 /*
  * Prepare one unchanged body's reader of how a posture rests on a level
@@ -37,7 +38,7 @@ export function prepareHumanFloorRest(
   posture: IAutoMovieMotionHumanPosture,
   resolution?: IAutoMoviePoseResolution.ISource,
   projection?: IAutoMovieMotionHumanPosture.Projection,
-) => prepareHumanFloorRest.IRest {
+) => IPrepareHumanFloorRestRest {
   const requested: Set<AutoMovieHumanoidBone> = new Set(
     HumanColliders.bones(body),
   );
@@ -52,7 +53,7 @@ export function prepareHumanFloorRest(
     posture: IAutoMovieMotionHumanPosture,
     resolution?: IAutoMoviePoseResolution.ISource,
     projection?: IAutoMovieMotionHumanPosture.Projection,
-  ): prepareHumanFloorRest.IRest => {
+  ): IPrepareHumanFloorRestRest => {
     const read: IAutoMoviePoseResolution.Getter =
       prepareHumanPoseResolution(resolution);
     const lifted: IAutoMovieMotionHumanPosture = {
@@ -71,52 +72,4 @@ export function prepareHumanFloorRest(
       pivot: { x: at.x - lifted.root.x, y: at.y, z: at.z - lifted.root.z },
     };
   };
-}
-
-/*
- * Companion types of prepareHumanFloorRest.
- */
-export namespace prepareHumanFloorRest {
-  /*
-   * Prepare one unchanged body's reader of the root height that rests a
-   * posture's trunk and limbs, as their joint angles hold them, on a level
-   * support at zero: its limb goals are dropped, so a reach or a plant the
-   * posture carries does not move what touches the floor.
-   * Parameter body: The canonical body, unchanged for the owning plan.
-   * Returns: A reader of a posture, its root height ignored, with the
-   * optional exact FK source and same-body ROM projector borrowed from the
-   * synchronous caller; the height in metres.
-   */
-  export function height(
-    body: IAutoMovieMotionHumanBody,
-  ): (
-    posture: IAutoMovieMotionHumanPosture,
-    resolution?: IAutoMoviePoseResolution.ISource,
-    projection?: IAutoMovieMotionHumanPosture.Projection,
-  ) => number {
-    const rest: ReturnType<typeof prepareHumanFloorRest> =
-      prepareHumanFloorRest(body);
-    return (
-      posture: IAutoMovieMotionHumanPosture,
-      resolution?: IAutoMoviePoseResolution.ISource,
-      projection?: IAutoMovieMotionHumanPosture.Projection,
-    ): number => rest({ ...posture, limbs: {} }, resolution, projection).floor;
-  }
-
-  /*
-   * How one posture rests on a level support.
-   */
-  export interface IRest {
-    /*
-     * The root height that puts the lowest collider at the support's height
-     * zero, metres.
-     */
-    floor: number;
-
-    /*
-     * The pivot bone's place relative to the root's horizontal place, at root
-     * height zero, world metres; absent when no pivot was named.
-     */
-    pivot?: IAutoMovieVector3;
-  }
 }

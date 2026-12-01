@@ -5,8 +5,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanFootRotation } from "./HumanFootRotation";
 import { humanFootOffset } from "./humanFootOffset";
+import type { IHumanFootOffsetBody } from "./IHumanFootOffsetBody";
+import { prepareHumanFootRotation } from "./HumanFootRotation";
 
 /*
  * Prepare the ankle of a foot pivoting about a sole point fixed in the world,
@@ -23,7 +24,7 @@ import { humanFootOffset } from "./humanFootOffset";
  * another pitch and never keeps the record.
  */
 export function prepareHumanFootAnkle(
-  body: humanFootOffset.IBody,
+  body: IHumanFootOffsetBody,
   side: AutoMovieHumanSide,
   pivot: PrepareHumanFootAnklePivot,
   at: IAutoMovieVector3,
@@ -31,7 +32,7 @@ export function prepareHumanFootAnkle(
 ): (pitch: number) => IAutoMovieVector3 {
   // The foot's rotation at zero pitch (heading, no roll): the images of its
   // three axes are the columns every pitch's rotation is composed with.
-  const level: IAutoMovieQuaternion = HumanFootRotation.prepare(heading, 0)(0);
+  const level: IAutoMovieQuaternion = prepareHumanFootRotation(heading, 0)(0);
   const xs: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(level, {
     x: 1,
     y: 0,

@@ -25,7 +25,6 @@ import { ExerciseKey } from "../../exercise/internal/ExerciseKey";
 import { lieDownPoses } from "../../compose/floor/lieDownPoses";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
-import { prepareHumanFloorRest } from "../../posture/internal/prepareHumanFloorRest";
 import { AthleticsRunUp } from "./AthleticsRunUp";
 import { GymnasticsFlight } from "./GymnasticsFlight";
 import { GymnasticsMat } from "./GymnasticsMat";
@@ -33,6 +32,7 @@ import { GymnasticsTakeoff } from "./GymnasticsTakeoff";
 import { highJumpBar } from "./highJumpBar";
 import { highJumpFlight } from "./highJumpFlight";
 import { prepareGymnasticsFrame } from "./prepareGymnasticsFrame";
+import { humanFloorRestHeight } from "../../posture/internal/humanFloorRestHeight";
 
 /*
  * A high jump in the Fosbury flop: a one-foot take-off, a half turn that puts
@@ -267,7 +267,7 @@ export namespace AutoMovieMotionHumanHighJump {
             ...supine,
             root: {
               x: 0,
-              y: prepareHumanFloorRest.height(body)(supine, read, projection),
+              y: humanFloorRestHeight(body)(supine, read, projection),
               z: 0,
             },
           },

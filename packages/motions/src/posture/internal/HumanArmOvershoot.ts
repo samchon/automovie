@@ -11,7 +11,8 @@ import type {
 } from "@automovie/interface";
 
 import { HumanArmOvershootRoom } from "./HumanArmOvershootRoom";
-import { HumanShapeFraming } from "./HumanShapeFraming";
+import type { IHumanShapeFramingFramed } from "./IHumanShapeFramingFramed";
+import { humanShapeFramingBeyond } from "./humanShapeFramingBeyond";
 
 /*
  * How far a forearm lies inside the room it needs, as degrees of upper arm
@@ -167,7 +168,7 @@ function evaluate(
   const near: HumanArmOvershootRoom.IShape[] = [];
   let count: number = 0;
   for (const shape of room.shapes) {
-    const bound: HumanShapeFraming.IFramed = shape.framed;
+    const bound: IHumanShapeFramingFramed = shape.framed;
 
     // The cheap point-to-segment distance decides where it clears the bound by more than `MARGIN` either way; the exact query decides the rest, so the choice is the exact query's.
     if (bound.faces !== undefined) {
@@ -204,7 +205,7 @@ function evaluate(
     if (
       goal &&
       !shape.free &&
-      !HumanShapeFraming.beyond(wrist, shape.framed, MARGIN)
+      !humanShapeFramingBeyond(wrist, shape.framed, MARGIN)
     )
       grazing = Math.min(grazing, distance(shape, wrist, queries));
   }
@@ -217,7 +218,7 @@ function evaluate(
     if (
       goal &&
       shape.rest &&
-      !HumanShapeFraming.beyond(
+      !humanShapeFramingBeyond(
         wrist,
         shape.framed,
         radius - AutoMovieEngineFilmTolerance.SELF + MARGIN,
@@ -250,7 +251,7 @@ function evaluate(
       // A shape that cannot ask more than the depth already found leaves
       // the greatest as it is: the needed clearance less the least the
       // distance can be, `grazing` only lowering it.
-      if (HumanShapeFraming.beyond(at, shape.framed, needed - depth + MARGIN))
+      if (humanShapeFramingBeyond(at, shape.framed, needed - depth + MARGIN))
         continue;
       depth = Math.max(
         depth,

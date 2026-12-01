@@ -11,8 +11,9 @@ import type {
 
 import { HumanArmTrajectoryTerms } from "../../posture/internal/HumanArmTrajectoryTerms";
 import { prepareHumanAdaptiveKnots } from "../../posture/internal/prepareHumanAdaptiveKnots";
-import type { prepareHumanKnotTrajectory } from "../../posture/internal/prepareHumanKnotTrajectory";
 import { HumanPerformanceRead } from "./HumanPerformanceRead";
+import type { PrepareHumanAdaptiveKnotsTolerance } from "../../posture/internal/PrepareHumanAdaptiveKnotsTolerance";
+import type { IPrepareHumanKnotTrajectoryTrajectory } from "../../posture/internal/IPrepareHumanKnotTrajectoryTrajectory";
 
 /*
  * A hand span's hand trajectory: the holder's displayed grip socket frame over the
@@ -64,7 +65,7 @@ export function prepareHumanGripHand(
   }
 
   // The norm of three coordinate errors of size e is at most sqrt(3)e.
-  const tolerance: prepareHumanAdaptiveKnots.Tolerance = {
+  const tolerance: PrepareHumanAdaptiveKnotsTolerance = {
     kind: "absolute",
     absolute: HumanArmTrajectoryTerms.TOLERANCE / (1000 * Math.sqrt(3)),
   };
@@ -128,7 +129,7 @@ export function prepareHumanGripHand(
       ...[...breaks].sort((a: number, b: number): number => a - b),
       to,
     ];
-    const trajectories: prepareHumanKnotTrajectory.ITrajectory[] = [];
+    const trajectories: IPrepareHumanKnotTrajectoryTrajectory[] = [];
     let opening: readonly number[] = coordinates(from);
     for (let i: number = 0; i + 1 < times.length; ++i) {
       const start: number = times[i]!;

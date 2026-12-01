@@ -14,9 +14,9 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { HumanBodyFitMerit } from "./HumanBodyFitMerit";
-import type { HumanBodyFitRows } from "./HumanBodyFitRows";
-import { HumanJacobian } from "./HumanJacobian";
+import { humanJacobianVelocity } from "./HumanJacobian";
+import type { IHumanBodyFitRowsStep } from "./IHumanBodyFitRowsStep";
+import { HUMAN_BODY_FIT_REQUIRED_TOLERANCE } from "./HUMAN_BODY_FIT_REQUIRED_TOLERANCE";
 
 /*
  * Signed separation between actual posed body and fixed exterior colliders.
@@ -235,7 +235,7 @@ export namespace HumanFitExterior {
    * Returns: The linearized signed gap row in millimetres.
    */
   export function row(
-    step: Pick<HumanBodyFitRows.IStep, ExteriorStep>,
+    step: Pick<IHumanBodyFitRowsStep, ExteriorStep>,
     pair: IPair,
     mm: number,
   ): IAutoMovieMotionHumanQuadraticProgram.IRow {
@@ -249,7 +249,7 @@ export namespace HumanFitExterior {
       coef: step.motions.map(
         (motion: IAutoMovieMotionHumanJacobian.IMotion, i: number): number =>
           -AutoMovieEngineVector3.dot(
-            HumanJacobian.velocity(motion, pair.bone, pointA),
+            humanJacobianVelocity(motion, pair.bone, pointA),
             normal,
           ) *
           step.units[i]! *
@@ -265,7 +265,7 @@ export namespace HumanFitExterior {
 /*
  * The midpoint of the accepted nonpenetrating contact interval, metres.
  */
-const HELD_GOAL: number = HumanBodyFitMerit.REQUIRED_TOLERANCE / 2;
+const HELD_GOAL: number = HUMAN_BODY_FIT_REQUIRED_TOLERANCE / 2;
 
 /*
  * The local model and merit share this same signed separation target.

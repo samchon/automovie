@@ -5,8 +5,8 @@ import type { AutoMovieHumanSide, IAutoMovieMotionHumanAuditMeasure, IAutoMovieM
 import { HumanPhysics } from "../../law/internal/HumanPhysics";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { AutoMovieMotionHumanAuditMotion } from "./AutoMovieMotionHumanAuditMotion";
-import { HumanSupportPatch } from "../../posture/internal/HumanSupportPatch";
 import { readHumanFoot } from "../../posture/internal/readHumanFoot";
+import { humanSupportPatchPoint } from "../../posture/internal/humanSupportPatchPoint";
 
 /*
  * Whether a body standing on both feet alone keeps its balance: the margin of
@@ -26,7 +26,7 @@ import { readHumanFoot } from "../../posture/internal/readHumanFoot";
  * While a part other than a foot bears on the ground (a `bear` window, a knee
  * or a shin, or the `plant` of a palm laid on the floor), the base is the
  * planted feet's outlines and those parts' contact points
- * (`HumanSupportPatch.point`), and the instant is read when
+ * (`humanSupportPatchPoint`), and the instant is read when
  * every open window bears on the ground through the hold. An instant where a
  * hand grips, a seat or a back bears, or a foot is not planted is not read: the
  * feet are not the only support there. Nor is an instant within the pendulum's
@@ -353,7 +353,7 @@ export namespace AutoMovieMotionHumanAuditBalance {
       ...readHumanFoot(body, bones).base(feet),
       ...borne.map(
         (w: IAutoMovieMotionHumanAuditMotion.IWindow): IAutoMovieVector3 =>
-          HumanSupportPatch.point(body, bones, w.contact),
+          humanSupportPatchPoint(body, bones, w.contact),
       ),
     ];
     const a: IAutoMovieVector3 = centre(

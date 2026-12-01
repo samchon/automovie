@@ -6,7 +6,6 @@ import type {
   IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
-import { HumanTrunkPose } from "../../compose/internal/HumanTrunkPose";
 import { HumanBalance } from "../../everyday/internal/HumanBalance";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { lowerHumanPosture } from "../../posture/internal/lowerHumanPosture";
@@ -15,6 +14,8 @@ import { StrikingStance } from "../../striking/internal/StrikingStance";
 import { StrikingTarget } from "../../striking/internal/StrikingTarget";
 import { staggerBounds } from "./staggerBounds";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
+import { HUMAN_POSTURE_KNEE } from "../../posture/internal/HUMAN_POSTURE_KNEE";
+import { humanTrunkPosePivot } from "../../compose/internal/HumanTrunkPose";
 
 /*
  * The body readings a stagger's legs and trunk share (`StaggerFeet`,
@@ -25,7 +26,7 @@ export namespace staggerKnots {
   /*
    * The centre of mass's shift per sine of the trunk's tilt about the hips, on
    * the entry's feet: the posture tilted `REFERENCE` degrees in pitch and in
-   * roll (`HumanTrunkPose.pivot`) and its centre of mass read
+   * roll (`humanTrunkPosePivot`) and its centre of mass read
    * (`HumanBalance.centre`).
    * Parameter body: The body.
    * Parameter entry: The posture the push meets.
@@ -63,14 +64,14 @@ export namespace staggerKnots {
     const sine: number = Math.sin((staggerBounds.REFERENCE * Math.PI) / 180);
     function shift(more: IBendingShiftMore): IAutoMovieVector3 {
       const tilted: IAutoMovieMotionHumanPosture =
-        HumanTrunkPose.pivot(body, standing, more);
+        humanTrunkPosePivot(body, standing, more);
       const centre: IAutoMovieVector3 = centreOf(
         {
           ...tilted,
           root: lowerHumanPosture(
             body,
             tilted,
-            lowerHumanPosture.KNEE,
+            HUMAN_POSTURE_KNEE,
             resolution,
           ).root,
         },

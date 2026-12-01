@@ -9,7 +9,6 @@ import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { hipJoints } from "../../posture/internal/hipJoints";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
-import { lowerHumanPosture } from "../../posture/internal/lowerHumanPosture";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { jumpPush } from "./jumpPush";
 import { walkLeg } from "../locomotion/walkLeg";
@@ -17,6 +16,8 @@ import { humanFootOffset } from "../../posture/internal/humanFootOffset";
 import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
 import { jumpPushStanding } from "./jumpPush";
 import { walkLegHeelRise } from "../locomotion/walkLeg";
+import { HUMAN_POSTURE_KNEE } from "../../posture/internal/HUMAN_POSTURE_KNEE";
+import { prepareHumanPostureShort } from "../../posture/internal/lowerHumanPosture";
 
 /*
  * The raw end of the planted push, shared with the airborne initial state. All
@@ -66,7 +67,7 @@ export function jumpPushEnd(
       props.supportHeading,
       asked,
     ).ankle,
-    lowerHumanPosture.prepareShort(props.body, lowerHumanPosture.KNEE),
+    prepareHumanPostureShort(props.body, HUMAN_POSTURE_KNEE),
   );
   const pitch: number =
     stood === undefined

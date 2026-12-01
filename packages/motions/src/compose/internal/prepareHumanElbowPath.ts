@@ -5,6 +5,7 @@ import type {
 
 import { prepareHumanAdaptiveKnots } from "../../posture/internal/prepareHumanAdaptiveKnots";
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
+import type { IPrepareHumanAdaptiveKnotsKnots } from "../../posture/internal/IPrepareHumanAdaptiveKnotsKnots";
 
 /*
  * Interpolate observed elbow hints while the hand keeps its exact goal.
@@ -14,7 +15,7 @@ export function prepareHumanElbowPath(
   events: readonly number[],
   request: (seconds: number) => IAutoMovieMotionHumanBend.ISolve,
 ): (seconds: number) => IAutoMovieVector3 {
-  const { trajectory }: prepareHumanAdaptiveKnots.IKnots =
+  const { trajectory }: IPrepareHumanAdaptiveKnotsKnots =
     prepareHumanAdaptiveKnots({
       from: 0,
       to: duration,

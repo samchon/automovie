@@ -32,6 +32,7 @@ import { lieOnSurfaceFits } from "./lieOnSurfaceFits";
 import { lieOnSurfaceSeat } from "./lieOnSurfaceSeat";
 import { lieOnSurfaceSite } from "./lieOnSurfaceSite";
 import { lieOnSurfaceSeatKey } from "./lieOnSurfaceSeat";
+import { humanPostureHeadingAngles } from "../../posture/internal/humanPostureHeading";
 
 /*
  * The base plan of a transition between sitting on a raised surface's long
@@ -285,7 +286,7 @@ export function motionHumanLieOn<Instant extends string>(
     // tilts, whatever chart each was written in.
     return {
       root: { x: 0, y: 0, z: 0 },
-      ...humanPostureHeading.angles(
+      ...humanPostureHeadingAngles(
         AutoMovieEngineQuaternion.slerp(
           humanPostureHeading({
             yaw: a.yaw,

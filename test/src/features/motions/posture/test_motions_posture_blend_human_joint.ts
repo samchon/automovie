@@ -5,12 +5,10 @@ import type {
   IAutoMovieJointConstraint,
   IAutoMovieTransform,
 } from "@automovie/interface";
-import {
-  blendHumanJoint
-} from "../../../../../packages/motions/src/posture/internal/blendHumanJoint";
 import { TestValidator } from "@nestia/e2e";
 
 import { nclose, throwsError } from "../../internal/predicates";
+import { prepareBlendHumanJoint } from "../../../../../packages/motions/src/posture/internal/blendHumanJoint";
 
 /** Integer hinge endpoints and dyadic progress produce exact readings here. */
 const HINGE_TOLERANCE: number = 0;
@@ -121,7 +119,7 @@ export function test_motions_posture_blend_human_joint(): void {
     },
     axes,
   };
-  const body: Parameters<typeof blendHumanJoint.prepare>[0] = {
+  const body: Parameters<typeof prepareBlendHumanJoint>[0] = {
     skeleton: {
       id: "selected-joints",
       bones: [first, next, omittedAxes, elbow, neck, spine],
@@ -133,8 +131,8 @@ export function test_motions_posture_blend_human_joint(): void {
       [spine.bone, spine],
     ]),
   };
-  const sample: ReturnType<typeof blendHumanJoint.prepare> =
-    blendHumanJoint.prepare(
+  const sample: ReturnType<typeof prepareBlendHumanJoint> =
+    prepareBlendHumanJoint(
       body,
       new Set<AutoMovieHumanoidBone>(["head", "leftLowerArm", "neck", "spine"]),
     );

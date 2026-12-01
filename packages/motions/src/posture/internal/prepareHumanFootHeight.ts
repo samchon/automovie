@@ -6,8 +6,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanFoot } from "./HumanFoot";
 import { humanFootOffset } from "./humanFootOffset";
+import { prepareHumanFootOffset } from "./humanFootOffset";
 
 /*
  * Prepare only the world height of one fixed articulated sole socket.
@@ -35,32 +35,28 @@ export function prepareHumanFootHeight(
 }
 
 /*
- * Height readers whose fixed socket has changing toe flexion between reads.
+ * Bind unchanged body/socket geometry once; each actual toe angle creates one
+ * exact local offset and a height reader for that angle's placement trials.
+ * Release the angle reader with its synchronous query and the fixed reader
+ * with its swing/action. Neither reader retains a queried placement or
+ * history.
  */
-export namespace prepareHumanFootHeight {
-  /*
-   * Bind unchanged body/socket geometry once; each actual toe angle creates one
-   * exact local offset and a height reader for that angle's placement trials.
-   * Release the angle reader with its synchronous query and the fixed reader
-   * with its swing/action. Neither reader retains a queried placement or
-   * history.
-   */
-  export function articulated(
-    body: IAutoMovieMotionHumanBody,
-    side: AutoMovieHumanSide,
-    point: PrepareHumanFootHeightArticulatedPoint,
-  ): (toes: number) => (foot: IAutoMovieMotionHumanFoot.IPlacement) => number {
-    const offset: ReturnType<typeof humanFootOffset.prepare> =
-      humanFootOffset.prepare(body, side, point);
-    return (
-      toes: number,
-    ): ((foot: IAutoMovieMotionHumanFoot.IPlacement) => number) => {
-      const local: IAutoMovieVector3 = offset(toes);
-      return (foot: IAutoMovieMotionHumanFoot.IPlacement): number =>
-        height(local, foot);
-    };
-  }
+export function prepareHumanArticulatedFootHeight(
+  body: IAutoMovieMotionHumanBody,
+  side: AutoMovieHumanSide,
+  point: PrepareHumanFootHeightArticulatedPoint,
+): (toes: number) => (foot: IAutoMovieMotionHumanFoot.IPlacement) => number {
+  const offset: ReturnType<typeof prepareHumanFootOffset> =
+    prepareHumanFootOffset(body, side, point);
+  return (
+    toes: number,
+  ): ((foot: IAutoMovieMotionHumanFoot.IPlacement) => number) => {
+    const local: IAutoMovieVector3 = offset(toes);
+    return (foot: IAutoMovieMotionHumanFoot.IPlacement): number =>
+      height(local, foot);
+  };
 }
+
 /*
  * The exact original rigid point height, omitting only unread X/Z outputs.
  */

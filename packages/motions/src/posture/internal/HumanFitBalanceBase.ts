@@ -1,5 +1,6 @@
 import { AutoMovieEnginePlanarHull } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
+import type { IHumanFitBalanceBaseCorner } from "./IHumanFitBalanceBaseCorner";
 
 /*
  * The hull of floor points and its half-planes.
@@ -9,11 +10,11 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
  */
 export function HumanFitBalanceBase(
   points: readonly IAutoMovieVector3[],
-): HumanFitBalanceBase.IPlanes & IOfResult {
-  const corners: HumanFitBalanceBase.ICorner[] =
+): IHumanFitBalanceBasePlanes & IOfResult {
+  const corners: IHumanFitBalanceBaseCorner[] =
     AutoMovieEnginePlanarHull.vertices(
       points.map(
-        (p: IAutoMovieVector3, i: number): HumanFitBalanceBase.ICorner => ({
+        (p: IAutoMovieVector3, i: number): IHumanFitBalanceBaseCorner => ({
           x: p.x,
           z: p.z,
           i,
@@ -26,76 +27,47 @@ export function HumanFitBalanceBase(
 }
 
 /*
- * The base of support of a balance (`HumanFitBalance`) as half-planes: the
- * convex hull of the bearing points on the floor (Andrew's monotone chain), and
- * the half-planes whose intersection it is, each with the corners it passes
- * through, so a row can move the base with the corners' bones.
+ * Which corners a half-plane passes through: a side of the base (a polygon's
+ * edge or a segment's side) the line through `p` and `q`, a cap the line
+ * across the segment at its end `p` with `q` its other end, a point's axis
+ * half-plane its one corner `p`.
  */
-export namespace HumanFitBalanceBase {
+export interface IHumanFitBalanceBaseThrough {
   /*
-   * Which corners a half-plane passes through: a side of the base (a polygon's
-   * edge or a segment's side) the line through `p` and `q`, a cap the line
-   * across the segment at its end `p` with `q` its other end, a point's axis
-   * half-plane its one corner `p`.
+   * The half-plane's kind.
    */
-  export interface IThrough {
-    /*
-     * The half-plane's kind.
-     */
-    kind: ThroughKind;
-
-    /*
-     * Its first corner; a cap's own end.
-     */
-    p: number;
-
-    /*
-     * Its second corner; a cap's other end; `p` for a point.
-     */
-    q: number;
-  }
+  kind: ThroughKind;
 
   /*
-   * A corner of the hull: a floor point and the index of the bearing point it
-   * projects.
+   * Its first corner; a cap's own end.
    */
-  export interface ICorner {
-    /*
-     * The floor point's x, world metres.
-     */
-    x: number;
-
-    /*
-     * The floor point's z, world metres.
-     */
-    z: number;
-
-    /*
-     * The index of the bearing point it projects.
-     */
-    i: number;
-  }
+  p: number;
 
   /*
-   * A base's half-planes, in one order: each its anchor, its inward normal and
-   * the corners it passes through.
+   * Its second corner; a cap's other end; `p` for a point.
    */
-  export interface IPlanes {
-    /*
-     * A floor point each half-plane passes through, world metres.
-     */
-    anchors: IPlanesAnchorsItem[];
+  q: number;
+}
 
-    /*
-     * Each half-plane's unit inward direction.
-     */
-    normals: IPlanesNormalsItem[];
+/*
+ * A base's half-planes, in one order: each its anchor, its inward normal and
+ * the corners it passes through.
+ */
+export interface IHumanFitBalanceBasePlanes {
+  /*
+   * A floor point each half-plane passes through, world metres.
+   */
+  anchors: IPlanesAnchorsItem[];
 
-    /*
-     * Each half-plane's corners among the hull's.
-     */
-    through: IThrough[];
-  }
+  /*
+   * Each half-plane's unit inward direction.
+   */
+  normals: IPlanesNormalsItem[];
+
+  /*
+   * Each half-plane's corners among the hull's.
+   */
+  through: IHumanFitBalanceBaseThrough[];
 }
 
 /*
@@ -144,7 +116,7 @@ function mean(outline: readonly IMeanOutlineItem[]): IMeanResult {
  */
 function halfPlanes(
   corners: readonly IHalfPlanesCornersItem[],
-): HumanFitBalanceBase.IPlanes {
+): IHumanFitBalanceBasePlanes {
   if (corners.length === 0) return { anchors: [], normals: [], through: [] };
   const a: IHalfPlanesA = corners[0]!;
   const b: IHalfPlanesB = corners[corners.length - 1]!;
@@ -159,7 +131,7 @@ function halfPlanes(
         { x: 0, z: -1 },
       ],
       through: [0, 1, 2, 3].map(
-        (): HumanFitBalanceBase.IThrough => ({ kind: "point", p: 0, q: 0 }),
+        (): IHumanFitBalanceBaseThrough => ({ kind: "point", p: 0, q: 0 }),
       ),
     };
   if (corners.length === 2) {
@@ -191,7 +163,7 @@ function halfPlanes(
         inward(corners, k, middle),
     ),
     through: corners.map(
-      (_: IHalfPlanes2, k: number): HumanFitBalanceBase.IThrough => ({
+      (_: IHalfPlanes2, k: number): IHumanFitBalanceBaseThrough => ({
         kind: "side",
         p: k,
         q: (k + 1) % corners.length,
@@ -301,4 +273,4 @@ type ThroughKind = "side" | "cap" | "point";
 /*
  * The record of `IOfResult`'s site.
  */
-type IOfResult = { corners: HumanFitBalanceBase.ICorner[] };
+type IOfResult = { corners: IHumanFitBalanceBaseCorner[] };

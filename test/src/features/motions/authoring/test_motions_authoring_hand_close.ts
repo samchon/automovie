@@ -33,6 +33,7 @@ import { captureRefusal } from "../../internal/captureRefusal";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 import { nclose } from "../../internal/nclose";
+import type { IHumanColliderPlacementPlaced } from "../../../../../packages/motions/src/posture/internal/IHumanColliderPlacementPlaced";
 
 /**
  * `AutoMovieMotionHumanHand.close` closes the digits on a prop's site at an
@@ -188,12 +189,12 @@ export async function test_motions_authoring_hand_close(): Promise<void> {
   const selfColliders: IAutoMovieCurlChainUntilContact.ICollider[] =
     HumanColliderPlacement(body, bones)
       .filter(
-        (part: HumanColliderPlacement.IPlaced): boolean =>
+        (part: IHumanColliderPlacementPlaced): boolean =>
           !/^right(Hand|LowerArm|Thumb|Index|Middle|Ring|Little)/.test(part.bone),
       )
       .flatMap(
         (
-          part: HumanColliderPlacement.IPlaced,
+          part: IHumanColliderPlacementPlaced,
         ): IAutoMovieCurlChainUntilContact.ICollider[] =>
           part.shapes.map(
             (

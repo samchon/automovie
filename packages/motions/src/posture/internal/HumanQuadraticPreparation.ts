@@ -1,9 +1,9 @@
 import type { IAutoMovieMotionHumanQuadraticProgram } from "@automovie/interface";
 
 import { HumanQuadraticAdmission } from "./HumanQuadraticAdmission";
-import { HumanQuadraticBand as B } from "./HumanQuadraticBand";
-import { HumanQuadraticEquilibration as Equilibration } from "./HumanQuadraticEquilibration";
-import type { HumanQuadraticWorkspace as Work } from "./HumanQuadraticWorkspace";
+import { HumanQuadraticBand } from "./HumanQuadraticBand";
+import { HumanQuadraticEquilibration } from "./HumanQuadraticEquilibration";
+import type { IHumanQuadraticWorkspaceFactor } from "./IHumanQuadraticWorkspaceFactor";
 
 /*
  * Numeric preparation shared by solves of one convexification. Modified Ruiz
@@ -41,7 +41,7 @@ export namespace HumanQuadraticPreparation {
     problem: IAutoMovieMotionHumanQuadraticProgram.IProblem,
     fixed?: IScaling,
     owner?: IOwner,
-  ): B.IScaled {
+  ): HumanQuadraticBand.IScaled {
     let prepared: IPrepared | undefined = owner?.prepared;
     const admitted: ReturnType<typeof HumanQuadraticAdmission> =
       HumanQuadraticAdmission(problem, prepared);
@@ -57,7 +57,7 @@ export namespace HumanQuadraticPreparation {
       !admitted.same ||
       !same(prepared.fixed, scaling)
     )
-      prepared = Equilibration(problem, admitted, lo, prepared, scaling);
+      prepared = HumanQuadraticEquilibration(problem, admitted, lo, prepared, scaling);
     const core: ICore = prepared.core;
     const hi: Float64Array = new Float64Array(core.m);
     const weight: Float64Array = new Float64Array(core.m);
@@ -75,7 +75,7 @@ export namespace HumanQuadraticPreparation {
   /*
    * The initial ADMM factor for these scaled matrices, row step sizes and
    * proximal term. A fixed model keeps the factor it is given
-   * (`HumanQuadraticWorkspace.IMemory.initialFactor`) and asks again only when
+   * (`IHumanQuadraticWorkspaceMemory.initialFactor`) and asks again only when
    * its bound classification changes rho. Adaptive factors and polishing belong
    * to their separate one-shot or persistent workspace owner.
    * Parameter s: The scaled program with this solve's bounds and weights.
@@ -86,10 +86,10 @@ export namespace HumanQuadraticPreparation {
    * factor.
    */
   export function factor(
-    s: B.IScaled,
+    s: HumanQuadraticBand.IScaled,
     rho: Float64Array,
     sigma: number,
-  ): Work.IFactor {
+  ): IHumanQuadraticWorkspaceFactor {
     if (sigma <= 0 || rho.length !== s.m)
       throw new RangeError("Quadratic step sizes must be positive");
     for (let r: number = 0; r < rho.length; ++r) {
@@ -97,7 +97,7 @@ export namespace HumanQuadraticPreparation {
       if (value <= 0)
         throw new RangeError("Quadratic step sizes must be positive");
     }
-    const out: Work.IFactor = B.factor(s, rho, sigma);
+    const out: IHumanQuadraticWorkspaceFactor = HumanQuadraticBand.factor(s, rho, sigma);
     return out;
   }
 
@@ -201,7 +201,7 @@ type Core = "lo" | "hi" | "weight";
  * stores no solver iterates. Names the shared numeric core and why intervals,
  * weights and original-input loans are excluded.
  */
-type ICore = Omit<B.IScaled, Core>;
+type ICore = Omit<HumanQuadraticBand.IScaled, Core>;
 
 /*
  * Whether a preparation was built on the scaling a program asks for: both by

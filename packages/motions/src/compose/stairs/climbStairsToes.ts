@@ -9,12 +9,12 @@ import type {
 } from "@automovie/interface";
 import { HUMAN_ARM_TRAJECTORY_STEP } from "../internal/AutoMovieMotionHumanArmTrajectory";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
-import type { humanFootOffset } from "../../posture/internal/humanFootOffset";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { prepareHumanSampledTrajectory } from "../../posture/internal/prepareHumanSampledTrajectory";
 import type { climbStairsRocker } from "./climbStairsRocker";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
 import { walkLegDorsal } from "../locomotion/walkLeg";
+import type { IHumanFootOffsetBody } from "../../posture/internal/IHumanFootOffsetBody";
 
 /*
  * A stair climb's toe extension at each second: as the other foot takes the
@@ -167,7 +167,7 @@ export namespace climbStairsToes {
  * Returns: The placement.
  */
 export function placeClimbStairsToes(
-  body: humanFootOffset.IBody,
+  body: IHumanFootOffsetBody,
   side: AutoMovieHumanSide,
   scheduled: IAutoMovieMotionHumanFoot.IPlacement,
   flexion: number,

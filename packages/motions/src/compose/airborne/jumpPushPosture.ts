@@ -9,6 +9,7 @@ import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanP
 import { jumpJoints } from "./jumpJoints";
 import type { jumpPush } from "./jumpPush";
 import { prepareJumpJoints } from "./jumpJoints";
+import { prepareLowerHumanPosture } from "../../posture/internal/lowerHumanPosture";
 
 /*
  * The lowered raw push posture from the same paths used at release.
@@ -77,5 +78,5 @@ interface IPrepared {
    * Original minimum-knee reach; every actual plant, hip and lowering remains
    * current.
    */
-  lower: ReturnType<typeof lowerHumanPosture.prepare>;
+  lower: ReturnType<typeof prepareLowerHumanPosture>;
 }

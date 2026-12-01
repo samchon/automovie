@@ -1,4 +1,4 @@
-import type { HumanQuadraticBand as B } from "./HumanQuadraticBand";
+import type { HumanQuadraticBand } from "./HumanQuadraticBand";
 
 /*
  * Add one weighted row outer product to a banded reduced system. The ADMM and
@@ -16,7 +16,7 @@ import type { HumanQuadraticBand as B } from "./HumanQuadraticBand";
  * Parameter w: Current rho or polishing row weight, multiplied on the left.
  */
 export function HumanQuadraticRow(
-  s: B.IScaled,
+  s: HumanQuadraticBand.IScaled,
   k: Float64Array[],
   r: number,
   w: number,
@@ -32,7 +32,7 @@ export function HumanQuadraticRow(
   let first: number = begin;
   const end: number = s.start[r + 1]!;
   const ordered: boolean = s.ordered[r] === 1;
-  const order: B.IScaled["factorOrder"] = ordered ? undefined : s.factorOrder;
+  const order: HumanQuadraticBand.IScaled["factorOrder"] = ordered ? undefined : s.factorOrder;
   const orderStart: number = order?.start[r] ?? 0;
   for (let a: number = begin; a < end; ++a) {
     const position: number =

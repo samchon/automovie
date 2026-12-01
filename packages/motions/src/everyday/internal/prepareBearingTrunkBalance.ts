@@ -10,6 +10,7 @@ import { HumanContactWindow } from "../../law/internal/HumanContactWindow";
 import { HumanPhysics } from "../../law/internal/HumanPhysics";
 import { HumanSupportPatch } from "../../posture/internal/HumanSupportPatch";
 import { prepareHumanTrunkBalance } from "./prepareHumanTrunkBalance";
+import { humanSupportPatchFrame } from "../../posture/internal/humanSupportPatchFrame";
 
 /*
  * Turn the lumbar subtree against the currently bearing contact patches without
@@ -42,7 +43,7 @@ export function prepareBearingTrunkBalance(
   const bones: Set<AutoMovieHumanoidBone> = new Set(
     bearing.map(
       (contact: IAutoMovieMotionHumanContactWindow): AutoMovieHumanoidBone =>
-        HumanSupportPatch.frame(body, contact).bone,
+        humanSupportPatchFrame(body, contact).bone,
     ),
   );
   const trunk: ReturnType<typeof prepareHumanTrunkBalance> =

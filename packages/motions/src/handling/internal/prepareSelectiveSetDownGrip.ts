@@ -31,7 +31,6 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanHand } from "../../authoring/AutoMovieMotionHumanHand";
-import { motionHumanArmPlannedChoice } from "../../compose/internal/motionHumanArmPlannedChoice";
 import { HumanArmTrajectoryTerms } from "../../posture/internal/HumanArmTrajectoryTerms";
 import { HumanColliderPlacement } from "../../posture/internal/HumanColliderPlacement";
 import { HumanDigitFit } from "../../posture/internal/HumanDigitFit";
@@ -40,6 +39,9 @@ import { poseBones } from "../../posture/internal/poseBones";
 import { HumanGrip } from "./HumanGrip";
 import { HumanPrehension } from "./HumanPrehension";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import type { IHumanColliderPlacementPlaced } from "../../posture/internal/IHumanColliderPlacementPlaced";
+import { prepareHumanCollidersPlaced } from "../../posture/internal/HumanColliderPlacement";
+import { humanArmPlannedChoiceAxis } from "../../compose/internal/motionHumanArmPlannedChoice";
 
 /*
  * One hand's two-item grip on the neutral wrist: an opposed thumb and index
@@ -139,7 +141,7 @@ export function prepareSelectiveSetDownGrip(
     ...HumanGrip.bones(side, "Little"),
   ]);
 
-  const palmBody: HumanColliderPlacement.IPlaced | undefined =
+  const palmBody: IHumanColliderPlacementPlaced | undefined =
     HumanColliderPlacement(body, rest).find(
       (p): boolean => p.bone === wristName,
     );
@@ -187,13 +189,13 @@ export function prepareSelectiveSetDownGrip(
     HumanGrip.bones(side, "Ring"),
   );
   const ringPose = preparePoseBones(body, ringBones);
-  const ringPlacement = HumanColliderPlacement.preparePlaced(body, ringBones);
+  const ringPlacement = prepareHumanCollidersPlaced(body, ringBones);
   const ringThickness: number =
     2 * capsule(body, rest, `${side}RingDistal`).radius;
   // The stored item's depth along the palm, a share from the palm's centre (0)
   // to the bases (1): the bases first, the distal palm the item is stored in
   // (Exner 1992), then toward the centre, coarse to fine nearest the bases
-  // first (`motionHumanArmPlannedChoice.axis`, the planner's own search), the
+  // first (`humanArmPlannedChoiceAxis`, the planner's own search), the
   // grip's own contacts (`measure`) the only judge; a finger shorter or
   // thinner than another reaches the item only nearer the palm's centre.
   const storedAt = (
@@ -264,7 +266,7 @@ export function prepareSelectiveSetDownGrip(
     }
     function sunk(opening: number): boolean {
       return ringPlacement(ringPose(laid(opening))).some(
-        (part: HumanColliderPlacement.IPlaced): boolean =>
+        (part: IHumanColliderPlacementPlaced): boolean =>
           gap(part, withPalm!, retained) < 0,
       );
     }
@@ -348,7 +350,7 @@ export function prepareSelectiveSetDownGrip(
     unit: "share",
   };
   if (gripAt(depth.from) !== undefined) return gripAt(depth.from);
-  const found: number | undefined = motionHumanArmPlannedChoice.axis(
+  const found: number | undefined = humanArmPlannedChoiceAxis(
     depth,
     (share: number): boolean => gripAt(share) !== undefined,
   );
@@ -419,7 +421,7 @@ export namespace prepareSelectiveSetDownGrip {
     side: AutoMovieHumanSide,
     bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
   ): IMeasure {
-    const parts: readonly HumanColliderPlacement.IPlaced[] =
+    const parts: readonly IHumanColliderPlacementPlaced[] =
       HumanColliderPlacement(body, bones);
     const thumb: readonly AutoMovieHumanoidBone[] = HumanGrip.bones(
       side,
@@ -465,7 +467,7 @@ export namespace prepareSelectiveSetDownGrip {
             AutoMovieEngineRigidTransform.compose(frame, shape.transform).rotation,
             X,
           );
-        const palm: HumanColliderPlacement.IPlaced | undefined = parts.find(
+        const palm: IHumanColliderPlacementPlaced | undefined = parts.find(
           (p): boolean => p.bone === `${side}Hand`,
         );
         return (
@@ -900,7 +902,7 @@ function capsule(
   bone: AutoMovieHumanoidBone,
 ): ICapsule {
   // Every phalanx has a capsule collider (`HumanColliderPlacement`).
-  const part: HumanColliderPlacement.IPlaced = HumanColliderPlacement(
+  const part: IHumanColliderPlacementPlaced = HumanColliderPlacement(
     body,
     bones,
   ).find((p): boolean => p.bone === bone)!;
@@ -973,7 +975,7 @@ function touchPalm(
   origin: IAutoMovieRigidTransform,
   normal: IAutoMovieVector3,
   shape: prepareSelectiveSetDownGrip.IBox,
-  palm: HumanColliderPlacement.IPlaced,
+  palm: IHumanColliderPlacementPlaced,
   length: number,
 ): IAutoMovieRigidTransform | undefined {
   function at(distance: number): IAutoMovieRigidTransform {
@@ -1015,7 +1017,7 @@ function exterior(
 }
 
 function gap(
-  segment: HumanColliderPlacement.IPlaced,
+  segment: IHumanColliderPlacementPlaced,
   frame: IAutoMovieRigidTransform,
   shape: IAutoMoviePhysicalShape,
 ): number {
@@ -1032,7 +1034,7 @@ function gap(
 }
 
 function hasFace(
-  parts: readonly HumanColliderPlacement.IPlaced[],
+  parts: readonly IHumanColliderPlacementPlaced[],
   digit: readonly AutoMovieHumanoidBone[],
   shape: prepareSelectiveSetDownGrip.IBox,
   frame: IAutoMovieRigidTransform,

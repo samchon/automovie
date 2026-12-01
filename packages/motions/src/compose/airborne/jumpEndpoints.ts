@@ -7,7 +7,6 @@ import type {
 } from "@automovie/interface";
 
 import { HumanFoot } from "../../posture/internal/HumanFoot";
-import { lowerHumanPosture } from "../../posture/internal/lowerHumanPosture";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { jumpGroundPosture } from "./jumpGroundPosture";
 import { jumpJoints } from "./jumpJoints";
@@ -15,6 +14,7 @@ import { jumpPushEnd } from "./jumpPushEnd";
 import { jumpState } from "./jumpState";
 import { humanFootOffset } from "../../posture/internal/humanFootOffset";
 import { prepareJumpStateLegs } from "./jumpState";
+import { prepareLowerHumanPosture } from "../../posture/internal/lowerHumanPosture";
 
 /*
  * Resolve phase values before solving flight time and launch velocity.
@@ -38,8 +38,8 @@ export function jumpEndpoints(
     prepareHumanPoseResolution();
   const projection: IAutoMovieMotionHumanPosture.Projection =
     props.body.projection;
-  const lower: ReturnType<typeof lowerHumanPosture.prepare> =
-    lowerHumanPosture.prepare(props.body);
+  const lower: ReturnType<typeof prepareLowerHumanPosture> =
+    prepareLowerHumanPosture(props.body);
   const legs: ReturnType<typeof prepareJumpStateLegs> = prepareJumpStateLegs(
     props.body,
   );

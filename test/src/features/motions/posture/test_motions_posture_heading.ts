@@ -6,6 +6,7 @@ import { TestValidator } from "@nestia/e2e";
 
 import { nclose } from "../../internal/nclose";
 import { vclose } from "../../internal/vclose";
+import { humanPostureHeadingAngles } from "../../../../../packages/motions/src/posture/internal/humanPostureHeading";
 
 /** Rounding of three quaternion products and their inverse, degrees. */
 const ROUNDING: number = 1e-9;
@@ -75,8 +76,8 @@ export function test_motions_posture_heading(): void {
     "the angles read back",
     headings.every(
       ([yaw, pitch, roll]: readonly [number, number, number]): boolean => {
-        const back: ReturnType<typeof humanPostureHeading.angles> =
-          humanPostureHeading.angles(humanPostureHeading({ yaw, pitch, roll }));
+        const back: ReturnType<typeof humanPostureHeadingAngles> =
+          humanPostureHeadingAngles(humanPostureHeading({ yaw, pitch, roll }));
         return (
           nclose(back.yaw, yaw, ROUNDING) &&
           nclose(back.pitch, pitch, ROUNDING) &&

@@ -1,26 +1,26 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
-import type {
-  AutoMovieHumanoidBone,
-  IAutoMovieMotionHumanBodyFitTypes,
-  IAutoMovieMotionHumanBodyFitTypesBalance,
-  IAutoMovieMotionHumanFitGoals,
-  IAutoMovieMotionHumanJacobian,
-  IAutoMovieMotionHumanPosture,
-  IAutoMovieMotionHumanSequentialConvex,
-  IAutoMovieVector3,
-  IAutoMoviePoseResolution,
-} from "@automovie/interface";
+import type { AutoMovieHumanoidBone, IAutoMovieMotionHumanBodyFitTypes, IAutoMovieMotionHumanBodyFitTypesBalance, IAutoMovieMotionHumanFitGoals, IAutoMovieMotionHumanJacobian, IAutoMovieMotionHumanPosture, IAutoMovieVector3, IAutoMoviePoseResolution } from "@automovie/interface";
 
-import { HumanBodyFitRows } from "./HumanBodyFitRows";
 import { HumanFitBalance } from "./HumanFitBalance";
 import { HumanFitGoals } from "./HumanFitGoals";
-import { HumanFitPairs } from "./HumanFitPairs";
 import { HumanFitVariables } from "./HumanFitVariables";
 import { HumanFloorReading } from "./HumanFloorReading";
-import { HumanSequentialConvex } from "./HumanSequentialConvex";
 import { prepareHumanPoseResolution } from "./prepareHumanPoseResolution";
 import { HumanFoot } from "./HumanFoot";
 import { HumanFitTargets } from "./HumanFitTargets";
+import type { IHumanFitPairsPair } from "./IHumanFitPairsPair";
+import type { IHumanFitPairsGap } from "./IHumanFitPairsGap";
+import { humanFitPairGap } from "./humanFitPairGap";
+import { HUMAN_BODY_FIT_BAND } from "./HUMAN_BODY_FIT_BAND";
+import { HUMAN_BODY_FIT_MM } from "./HUMAN_BODY_FIT_MM";
+import { humanBodyFitLowest } from "./humanBodyFitLowest";
+import type { IHumanBodyFitRowsReading } from "./HumanBodyFitRows";
+import { HUMAN_BODY_FIT_TOLERANCE } from "./HUMAN_BODY_FIT_TOLERANCE";
+import { HUMAN_BODY_FIT_REQUIRED_TOLERANCE } from "./HUMAN_BODY_FIT_REQUIRED_TOLERANCE";
+import type { IHumanBodyFitMeritMisses } from "./IHumanBodyFitMeritMisses";
+import type { IHumanBodyFitMeritEvaluation } from "./IHumanBodyFitMeritEvaluation";
+import type { IHumanBodyFitMeritMerit } from "./IHumanBodyFitMeritMerit";
+import type { IHumanFloorReadingReading } from "./IHumanFloorReadingReading";
 
 /*
  * The merit of a fit.
@@ -28,8 +28,8 @@ import { HumanFitTargets } from "./HumanFitTargets";
  * Returns: Its evaluation and its feasibility.
  */
 export function HumanBodyFitMerit(
-  props: HumanBodyFitMerit.IProps,
-): HumanBodyFitMerit.IMerit {
+  props: IHumanBodyFitMeritProps,
+): IHumanBodyFitMeritMerit {
   const {
     body,
     posture,
@@ -39,10 +39,10 @@ export function HumanBodyFitMerit(
     pairs,
     key,
     price,
-  }: Pick<HumanBodyFitMerit.IProps, Of> = props;
+  }: Pick<IHumanBodyFitMeritProps, Of> = props;
   const n: number = variables.length;
-  const BAND: number = HumanBodyFitRows.BAND;
-  const MM: number = HumanBodyFitRows.MM;
+  const BAND: number = HUMAN_BODY_FIT_BAND;
+  const MM: number = HUMAN_BODY_FIT_MM;
   const resolution: IAutoMoviePoseResolution.Getter =
     prepareHumanPoseResolution();
 
@@ -54,7 +54,7 @@ export function HumanBodyFitMerit(
       ? props.balance.parts.map((p: RegExp): string => p.source)
       : [],
   );
-  function supports(r: HumanFloorReading.IReading): IOfSupports {
+  function supports(r: IHumanFloorReadingReading): IOfSupports {
     const out: IAutoMovieVector3[] = [];
     const owners: AutoMovieHumanoidBone[] = [];
     bearing.forEach((part: RegExp, k: number): void => {
@@ -69,20 +69,20 @@ export function HumanBodyFitMerit(
     });
     return { points: out, owners };
   }
-  function read(x: Float64Array): HumanBodyFitRows.IReading {
+  function read(x: Float64Array): IHumanBodyFitRowsReading {
     const written: IAutoMovieMotionHumanPosture = HumanFitVariables.written(
       variables,
       posture,
       x,
     );
-    const r: HumanFloorReading.IReading = HumanFloorReading(
+    const r: IHumanFloorReadingReading = HumanFloorReading(
       body,
       written,
       bearing,
       targets,
       resolution,
     );
-    const measured: HumanBodyFitRows.IReading = {
+    const measured: IHumanBodyFitRowsReading = {
       ...r,
       ...HumanFitGoals.read(body, r.bones, props.angles, props.centre),
       written,
@@ -112,10 +112,10 @@ export function HumanBodyFitMerit(
   // What a reading misses by, row by row: the merit's and the feasibility's
   // one reading of the rows the model linearises.
   function misses(
-    r: HumanBodyFitRows.IReading,
+    r: IHumanBodyFitRowsReading,
     lowest: ReadonlySet<number>,
-    gaps: HumanFitPairs.IGap[],
-  ): HumanBodyFitMerit.IMisses {
+    gaps: IHumanFitPairsGap[],
+  ): IHumanBodyFitMeritMisses {
     let centreDelta: IAutoMovieVector3 | undefined;
     const floor: number[] = r.heights.map((h: number, c: number): number =>
       lowest.has(c) ? Math.abs(h) : -h,
@@ -148,8 +148,8 @@ export function HumanBodyFitMerit(
                   axis,
                 ),
             ),
-      pairs: pairs.map((pair: HumanFitPairs.IPair, k: number): number => {
-        const gap: HumanFitPairs.IGap = HumanFitPairs.gap(r.bones, pair);
+      pairs: pairs.map((pair: IHumanFitPairsPair, k: number): number => {
+        const gap: IHumanFitPairsGap = humanFitPairGap(r.bones, pair);
         gaps[k] = gap;
         return -gap.distance;
       }),
@@ -161,7 +161,7 @@ export function HumanBodyFitMerit(
    * row families.
    */
   function inside(d: number): boolean {
-    return d <= HumanBodyFitMerit.TOLERANCE;
+    return d <= HUMAN_BODY_FIT_TOLERANCE;
   }
 
   /*
@@ -169,7 +169,7 @@ export function HumanBodyFitMerit(
    * tolerance.
    */
   function close(d: number): boolean {
-    return Math.abs(d) <= HumanBodyFitMerit.TOLERANCE;
+    return Math.abs(d) <= HUMAN_BODY_FIT_TOLERANCE;
   }
 
   /*
@@ -184,12 +184,12 @@ export function HumanBodyFitMerit(
     return true;
   }
   return {
-    evaluate: (x: Float64Array): HumanBodyFitMerit.IEvaluation => {
-      const r: HumanBodyFitRows.IReading = read(x);
-      const touching: number[] = HumanBodyFitRows.lowest(r);
+    evaluate: (x: Float64Array): IHumanBodyFitMeritEvaluation => {
+      const r: IHumanBodyFitRowsReading = read(x);
+      const touching: number[] = humanBodyFitLowest(r);
       const touchingSet: ReadonlySet<number> = new Set(touching);
-      const gaps: HumanFitPairs.IGap[] = new Array(pairs.length);
-      const m: HumanBodyFitMerit.IMisses = misses(r, touchingSet, gaps);
+      const gaps: IHumanFitPairsGap[] = new Array(pairs.length);
+      const m: IHumanBodyFitMeritMisses = misses(r, touchingSet, gaps);
       let pull: number = 0;
       for (let i: number = 0; i < n; i++)
         pull +=
@@ -246,7 +246,7 @@ export function HumanBodyFitMerit(
         gaps,
       };
     },
-    holds: (m: HumanBodyFitMerit.IMisses): boolean =>
+    holds: (m: IHumanBodyFitMeritMisses): boolean =>
       all(m.floor, inside) &&
       all(m.balance, inside) &&
       all(m.pairs, inside) &&
@@ -256,8 +256,8 @@ export function HumanBodyFitMerit(
         const target: IAutoMovieMotionHumanBodyFitTypes.ITarget = targets[k]!;
         const tolerance: number =
           target.required === true
-            ? HumanBodyFitMerit.REQUIRED_TOLERANCE
-            : HumanBodyFitMerit.TOLERANCE;
+            ? HUMAN_BODY_FIT_REQUIRED_TOLERANCE
+            : HUMAN_BODY_FIT_TOLERANCE;
         return g.every((d: number, j: number): boolean =>
           target.bound !== undefined && j === 0
             ? d <= 0
@@ -268,156 +268,48 @@ export function HumanBodyFitMerit(
 }
 
 /*
- * The whole-body fit's merit (`HumanBodyFit`): an iterate read on the body,
- * what it misses each row by, the l1 merit of those misses (the objective's
- * pull toward the preferred posture plus each row's miss beyond the band at its
- * price, Fletcher 1985) and whether every row holds. The same reading is what
- * each step's rows linearise, so the model and the merit price the same rows
- * (Nocedal and Wright 2006, section 18.5).
+ * The merit's inputs.
  */
-export namespace HumanBodyFitMerit {
-  /*
-   * The tolerance under which a row holds, metres or radians.
-   */
-  export const TOLERANCE: number = 5e-4;
+export interface IHumanBodyFitMeritProps extends Pick<
+  IAutoMovieMotionHumanBodyFitTypes.IProps,
+  Props
+> {
+  balance?: IAutoMovieMotionHumanBodyFitTypesBalance;
 
   /*
-   * A hard equality's numerical acceptance, from SCO's solved row units.
+   * The variables moved.
    */
-  export const REQUIRED_TOLERANCE: number =
-    HumanSequentialConvex.DEFAULTS.cntTolerance / HumanBodyFitRows.MM;
+  variables: readonly IAutoMovieMotionHumanJacobian.IVariable[];
 
   /*
-   * What a reading misses each row by, metres or radians: positive where a
-   * one-sided row is violated, signed for a goal.
+   * The goals.
    */
-  export interface IMisses {
-    /*
-     * Each support candidate: a lowest one's distance from the floor, any
-     * other's depth under it.
-     */
-    floor: number[];
-
-    /*
-     * The centre's distance outside each edge of the base.
-     */
-    balance: number[];
-
-    /*
-     * Each target's misses on its rows.
-     */
-    goals: number[][];
-
-    /*
-     * Included-angle misses, radians, in goal order.
-     */
-    angles: number[];
-
-    /*
-     * Centre-position misses on its selected axes, metres.
-     */
-    centre: number[];
-
-    /*
-     * Each pair's overlap.
-     */
-    pairs: number[];
-  }
+  targets: readonly IAutoMovieMotionHumanBodyFitTypes.ITarget[];
 
   /*
-   * An iterate's reading for the loop.
+   * The geometric included-angle goals.
    */
-  export interface IEvaluation
-    extends IAutoMovieMotionHumanSequentialConvex.IEvaluation {
-    /*
-     * The reading.
-     */
-    r: HumanBodyFitRows.IReading;
-
-    /*
-     * Its misses.
-     */
-    misses: IMisses;
-
-    /*
-     * The selected lowest candidate for each bearing part with candidates,
-     * preserving part order and repeated indices for overlapping parts.
-     */
-    touching: readonly number[];
-
-    /*
-     * Membership of those same selected indices, shared read-only by floor
-     * misses and convexification without changing the ordered touching rows.
-     */
-    touchingSet: ReadonlySet<number>;
-
-    /*
-     * Actual gap and both current closest witnesses in the fit's unchanged pair
-     * order; shared read-only by active pair-row construction.
-     */
-    gaps: readonly HumanFitPairs.IGap[];
-  }
+  angles: readonly IAutoMovieMotionHumanFitGoals.IAngle[];
 
   /*
-   * The merit's inputs.
+   * Each part that bears on the floor.
    */
-  export interface IProps extends Pick<
-    IAutoMovieMotionHumanBodyFitTypes.IProps,
-    Props
-  > {
-    balance?: IAutoMovieMotionHumanBodyFitTypesBalance;
-
-    /*
-     * The variables moved.
-     */
-    variables: readonly IAutoMovieMotionHumanJacobian.IVariable[];
-
-    /*
-     * The goals.
-     */
-    targets: readonly IAutoMovieMotionHumanBodyFitTypes.ITarget[];
-
-    /*
-     * The geometric included-angle goals.
-     */
-    angles: readonly IAutoMovieMotionHumanFitGoals.IAngle[];
-
-    /*
-     * Each part that bears on the floor.
-     */
-    bearing: readonly RegExp[];
-
-    /*
-     * The fold pairs kept apart.
-     */
-    pairs: readonly HumanFitPairs.IPair[];
-
-    /*
-     * The preferred posture's variables, the objective's centre.
-     */
-    key: Float64Array;
-
-    /*
-     * The price of a millimetre a contact misses by (`HumanBodyFit.PRICE`).
-     */
-    price: number;
-  }
+  bearing: readonly RegExp[];
 
   /*
-   * The merit of a fit.
+   * The fold pairs kept apart.
    */
-  export interface IMerit {
-    /*
-     * The iterate's actual reading, misses, selected supports and merit terms.
-     */
-    evaluate(x: Float64Array): IEvaluation;
+  pairs: readonly IHumanFitPairsPair[];
 
-    /*
-     * Whether every actual miss holds to its existing physical or numerical
-     * bound, with physical point radii receiving no extra distance allowance.
-     */
-    holds(misses: IMisses): boolean;
-  }
+  /*
+   * The preferred posture's variables, the objective's centre.
+   */
+  key: Float64Array;
+
+  /*
+   * The price of a millimetre a contact misses by (`HumanBodyFit.PRICE`).
+   */
+  price: number;
 }
 
 /*

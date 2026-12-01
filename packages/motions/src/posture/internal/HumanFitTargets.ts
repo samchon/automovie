@@ -11,9 +11,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { HumanBodyFitRows } from "./HumanBodyFitRows";
 import { HumanFitTargetSlopes } from "./HumanFitTargetSlopes";
-import { HumanJacobian } from "./HumanJacobian";
+import { humanJacobianTwist } from "./HumanJacobian";
+import type { IHumanBodyFitRowsRead } from "./IHumanBodyFitRowsRead";
+import type { IHumanBodyFitRowsStep } from "./IHumanBodyFitRowsStep";
+import type { IHumanBodyFitRowsReading } from "./HumanBodyFitRows";
 
 /*
  * Effector constraints in world axes, a fixed frame or a moving bone frame.
@@ -24,14 +26,14 @@ export namespace HumanFitTargets {
    * and turn, and the posed bones a moving goal frame rides.
    */
   export type IReading = Pick<
-    HumanBodyFitRows.IReading,
+    IHumanBodyFitRowsReading,
     "points" | "turns" | "bones"
   >;
 
   /*
    * A target row and its reading on the target's own body coordinates.
    */
-  export type IRead = Pick<HumanBodyFitRows.IRead, "row"> & {
+  export type IRead = Pick<IHumanBodyFitRowsRead, "row"> & {
     /*
      * The actual scalar read in metres or radians.
      */
@@ -43,7 +45,7 @@ export namespace HumanFitTargets {
    * and units, the variable domain, the goals and the floor's price.
    */
   export type IStep = Pick<
-    HumanBodyFitRows.IStep,
+    IHumanBodyFitRowsStep,
     "motions" | "units" | "index" | "targets" | "price"
   > & {
     /*
@@ -447,7 +449,7 @@ function relative(
   motion: IAutoMovieMotionHumanJacobian.IMotion,
   at: IFrame,
 ): IAutoMovieMotionHumanJacobian.ITwist {
-  const own: IAutoMovieMotionHumanJacobian.ITwist = HumanJacobian.twist(
+  const own: IAutoMovieMotionHumanJacobian.ITwist = humanJacobianTwist(
     motion,
     target.bone,
     r.points[k]!,
@@ -459,7 +461,7 @@ function relative(
       ? undefined
       : target.bone === bone
         ? own
-        : HumanJacobian.twist(motion, bone, r.points[k]!);
+        : humanJacobianTwist(motion, bone, r.points[k]!);
   const inverse: IAutoMovieQuaternion = at.anchor.inverse;
   return {
     linear: AutoMovieEngineQuaternion.rotateVector(

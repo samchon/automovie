@@ -15,7 +15,6 @@ import { HumanBodyFitMerit } from "../../posture/internal/HumanBodyFitMerit";
 import { HumanColliders } from "../../posture/internal/HumanColliders";
 import { HumanFitPairs } from "../../posture/internal/HumanFitPairs";
 import { HumanFitVariables } from "../../posture/internal/HumanFitVariables";
-import { blendHumanJoint } from "../../posture/internal/blendHumanJoint";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { admittedSupportPosture } from "./admittedSupportPosture";
@@ -28,6 +27,10 @@ import { supportContact } from "./supportContact";
 import { supportContactOnFloor } from "./supportContactOnFloor";
 import { supportKeyHeels } from "./supportKeyHeels";
 import { supportContactPoints } from "./supportContact";
+import { blendHumanJointBetween } from "../../posture/internal/blendHumanJoint";
+import { prepareBlendHumanJoint } from "../../posture/internal/blendHumanJoint";
+import type { IHumanBodyFitMeritEvaluation } from "../../posture/internal/IHumanBodyFitMeritEvaluation";
+import type { IHumanBodyFitMeritMerit } from "../../posture/internal/IHumanBodyFitMeritMerit";
 
 /*
  * A support planner's key postures (`support`): one solved on a stance's
@@ -80,7 +83,7 @@ export namespace supportKey {
      * The joint owner's fixed-endpoint reader, absent when an endpoint falls
      * back to clinical zero.
      */
-    read: ReturnType<typeof blendHumanJoint.between> | undefined;
+    read: ReturnType<typeof blendHumanJointBetween> | undefined;
   }
 }
 
@@ -175,7 +178,7 @@ export function supportKeySolved(
   const variables: readonly IAutoMovieMotionHumanJacobian.IVariable[] = braced
     ? supportKey.BRACED
     : HumanFitVariables.BODY;
-  const merit: HumanBodyFitMerit.IMerit = HumanBodyFitMerit({
+  const merit: IHumanBodyFitMeritMerit = HumanBodyFitMerit({
     body,
     posture: preferred,
     variables,
@@ -186,7 +189,7 @@ export function supportKeySolved(
     key: HumanFitVariables.vector(variables, preferred),
     price: HumanBodyFit.PRICE,
   });
-  const stated: HumanBodyFitMerit.IEvaluation = merit.evaluate(
+  const stated: IHumanBodyFitMeritEvaluation = merit.evaluate(
     HumanFitVariables.vector(variables, preferred),
   );
   if (merit.holds(stated.misses))
@@ -204,7 +207,7 @@ export function supportKeySolved(
       );
     if (paired !== undefined) return paired;
   }
-  const previous: HumanBodyFitMerit.IEvaluation =
+  const previous: IHumanBodyFitMeritEvaluation =
     preferred === from
       ? stated
       : merit.evaluate(HumanFitVariables.vector(variables, from));
@@ -233,7 +236,7 @@ export function supportKeySolved(
       holding,
     );
     if (aligned !== undefined) {
-      const corrected: HumanBodyFitMerit.IEvaluation = merit.evaluate(
+      const corrected: IHumanBodyFitMeritEvaluation = merit.evaluate(
         HumanFitVariables.vector(variables, aligned),
       );
       if (merit.holds(corrected.misses))
@@ -428,7 +431,7 @@ export function prepareSupportKeyBlended(
         to,
         read:
           from !== undefined && to !== undefined
-            ? blendHumanJoint.between(body, bone, from, to)
+            ? blendHumanJointBetween(body, bone, from, to)
             : undefined,
       };
     },
@@ -438,8 +441,8 @@ export function prepareSupportKeyBlended(
       pair.read === undefined ? [pair.bone] : [],
     ),
   );
-  const blend: ReturnType<typeof blendHumanJoint.prepare> =
-    blendHumanJoint.prepare(body, fallback);
+  const blend: ReturnType<typeof prepareBlendHumanJoint> =
+    prepareBlendHumanJoint(body, fallback);
   const yaw: number = AutoMovieEngineMath.wrapDegrees(b.yaw - a.yaw);
   const pitch: number = b.pitch - a.pitch;
   const roll: number = b.roll - a.roll;

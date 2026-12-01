@@ -19,8 +19,9 @@ import { kneelKeys } from "../../everyday/internal/kneelKeys";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
-import { humanFootOffset } from "../../posture/internal/humanFootOffset";
 import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
+import type { IHumanFootOffsetBody } from "../../posture/internal/IHumanFootOffsetBody";
+import { prepareHumanFootOffset } from "../../posture/internal/humanFootOffset";
 
 /*
  * The feet of a crawl on the knees: each tucked on its toes behind its knee
@@ -60,7 +61,7 @@ export namespace crawlFeet {
    * joint, world metres.
    */
   export function rolled(
-    body: humanFootOffset.IBody,
+    body: IHumanFootOffsetBody,
     side: AutoMovieHumanSide,
     standing: IAutoMovieMotionHumanFoot.IPlacement,
     heading: number,
@@ -75,7 +76,7 @@ export namespace crawlFeet {
    * heading, toe range and standing toes' tip are invariant.
    */
   export function prepareRoll(
-    body: humanFootOffset.IBody,
+    body: IHumanFootOffsetBody,
     side: AutoMovieHumanSide,
     standing: IAutoMovieMotionHumanFoot.IPlacement,
     heading: number,
@@ -88,8 +89,8 @@ export namespace crawlFeet {
     );
     const mtpAt: ReturnType<typeof prepareHumanFootPoint> =
       prepareHumanFootPoint(body, side, "mtp");
-    const offset: ReturnType<typeof humanFootOffset.prepare> =
-      humanFootOffset.prepare(body, side, "toe");
+    const offset: ReturnType<typeof prepareHumanFootOffset> =
+      prepareHumanFootOffset(body, side, "toe");
 
     // The standing heading is read off the foot in (-180, 180] while the
     // tucked heading is the body's yaw as written, so the turn is taken the

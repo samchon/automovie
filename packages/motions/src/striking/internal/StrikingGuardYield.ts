@@ -26,6 +26,7 @@ import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { StrikingStance } from "./StrikingStance";
 import { StrikingTarget } from "./StrikingTarget";
+import { HUMAN_POSTURE_KNEE } from "../../posture/internal/HUMAN_POSTURE_KNEE";
 
 /*
  * How far a guard facing a person steps back so that the two fighters' guards,
@@ -255,7 +256,7 @@ export namespace StrikingGuardYield {
         },
         limbs: StrikingStance.legs(body, to),
       },
-      lowerHumanPosture.KNEE,
+      HUMAN_POSTURE_KNEE,
     );
     return {
       ...lowered,
