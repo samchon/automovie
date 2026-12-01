@@ -48,7 +48,8 @@ import { AutoMovieEngineMathDelaunay } from "./internal/AutoMovieEngineMathDelau
 import { prepareDenseSolver } from "./internal/prepareDenseSolver";
 import { solveDenseSystem } from "./internal/solveDenseSystem";
 import { AutoMovieEngineMathPinnedElastica } from "./internal/AutoMovieEngineMathPinnedElastica";
-import { AutoMovieEngineMathRotation } from "./internal/AutoMovieEngineMathRotation";
+import { prepareShortestArcFrom } from "./internal/prepareShortestArcFrom";
+import { shortestArcBetween } from "./internal/shortestArcBetween";
 import { AutoMovieEngineMathSwingTwist } from "./internal/AutoMovieEngineMathSwingTwist";
 import { addPositiveModulo as addPositiveModuloImplementation } from "./internal/addPositiveModulo";
 import { addQuadraticProduct as addQuadraticProductImplementation } from "./internal/addQuadraticProduct";
@@ -1920,7 +1921,7 @@ export namespace AutoMovieEngineMath {
     a: IAutoMovieVector3,
     b: IAutoMovieVector3,
   ): IAutoMovieQuaternion {
-    return AutoMovieEngineMathRotation.rotationBetween(a, b);
+    return shortestArcBetween(a, b);
   }
 
   /**
@@ -1934,7 +1935,7 @@ export namespace AutoMovieEngineMath {
   export function prepareRotationBetween(
     source: IAutoMovieVector3,
   ): (target: IAutoMovieVector3) => IAutoMovieQuaternion {
-    return AutoMovieEngineMathRotation.prepareRotationBetween(source);
+    return prepareShortestArcFrom(source);
   }
 
   /** The `known` of the `props` argument of `bracketedCrossing`. */
