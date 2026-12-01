@@ -1,5 +1,6 @@
 import {
   AutoMovieEngineKinematics,
+  AutoMovieEngineMath,
   AutoMovieEngineMotionFrame,
   AutoMovieEnginePhysics,
   AutoMovieEngineQuaternion,
@@ -732,11 +733,15 @@ function limbPlace(
  * on the body's quiet stance (`stand`), its forearm's colliders at least the
  * skin the tangle audit allows (`AutoMovieMotionHumanAuditSkin.BUILT`) from
  * every collider of the trunk, so a carry place never leaves the forearm in
- * the waist. Found once per body, side and angle by bisection between none
- * and the shoulder's range, until the bracket is no wider than the
- * resolution to which a solver resolves a joint's angle
- * (`AutoMovieEngineRomTolerance`), as the stand owner finds the relaxed arm's
- * abduction (`standRelaxed.solve`); a forearm that clears at none keeps none.
+ * the waist. Found once per body, side and angle as the crossing of the
+ * forearm's signed clearance (its least signed distance to the trunk less that
+ * skin, continuous in the abduction) between none and the shoulder's range,
+ * closed by the Illinois false position (`AutoMovieEngineMath.bracketedCrossing`,
+ * the bracketed root search the motion skill asks for in place of bisecting a
+ * yes-or-no reading) until the bracket is no wider than the resolution to which
+ * a solver resolves a joint's angle (`AutoMovieEngineRomTolerance`); the clear
+ * end is kept. A forearm that clears at none keeps none, and one that clears
+ * nowhere within the range takes the range.
  * Parameter body: The body.
  * Parameter side: The arm.
  * Parameter flexion: The carry's elbow flexion, degrees.
@@ -760,8 +765,9 @@ function carryAbduction(
   const limbs: IAutoMovieMotionHumanPosture.LimbGoals = { ...posture.limbs };
   delete limbs[`${side}Arm`];
   const forearm: AutoMovieHumanoidBone = `${side}LowerArm`;
-  // Whether the forearm sinks within the skin of the trunk at an abduction.
-  function sinks(abduction: number): boolean {
+  // The forearm's least signed distance to the trunk less the skin at an
+  // abduction, metres: negative where it sinks within the skin.
+  function clearance(abduction: number): number {
     const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
       body,
       resolveHumanPosture(body, {
@@ -777,40 +783,46 @@ function carryAbduction(
     );
     const placed: IAutoMovieMotionHumanColliders.IPlaced[] =
       HumanColliders.placed(body, bones);
+    let least: number = Infinity;
     for (const arm of placed)
       if (arm.bone === forearm)
         for (const trunk of placed)
           if (TRUNK.has(trunk.bone))
             for (const a of arm.shapes)
               for (const b of trunk.shapes)
-                if (
+                least = Math.min(
+                  least,
                   AutoMovieEnginePhysics.physicalShapePairDistance(
                     arm.pose,
                     a,
                     trunk.pose,
                     b,
-                  ) < AutoMovieMotionHumanAuditSkin.BUILT
-                )
-                  return true;
-    return false;
+                  ),
+                );
+    return least - AutoMovieMotionHumanAuditSkin.BUILT;
   }
   const range: number =
     AutoMovieEngineKinematics.getConstraint(
       `${side}UpperArm`,
       readHumanBone(body, `${side}UpperArm`)?.constraint ?? null,
     )?.abduction?.max ?? 90;
-  let lo: number = 0;
-  let hi: number = 0;
-  if (sinks(0)) {
-    hi = range;
-    while (hi - lo > AutoMovieEngineRomTolerance) {
-      const mid: number = (lo + hi) / 2;
-      if (sinks(mid)) lo = mid;
-      else hi = mid;
-    }
-  }
-  solved.set(key, hi);
-  return hi;
+  const plumb: number = clearance(0);
+  const widest: number = plumb >= 0 ? plumb : clearance(range);
+  const abduction: number =
+    plumb >= 0
+      ? 0
+      : widest < 0
+        ? range
+        : AutoMovieEngineMath.bracketedCrossing({
+            f: clearance,
+            past: (value: number): boolean => value >= 0,
+            low: 0,
+            high: range,
+            known: { low: plumb, high: widest },
+            tolerance: AutoMovieEngineRomTolerance,
+          }).high;
+  solved.set(key, abduction);
+  return abduction;
 }
 
 /*
