@@ -1973,7 +1973,7 @@ export namespace AutoMovieMotionHumanBase {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanBase.ISupport<Instant>,
   ): IAutoMovieMotionHumanPreparedPart {
-    // Calls the support fit, AutoMovieEngineMotionKeyCurve and AutoMovieEnginePhysicalSupportFit.
+    // Calls the support fit, AutoMovieEngineMotionKeyChannels.prepare and AutoMovieEnginePhysicalSupportFit.
     return pendingAuthoringMember(
       "AutoMovieMotionHumanBase.support",
       [context, props],
@@ -2008,7 +2008,7 @@ export namespace AutoMovieMotionHumanBase {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanBase.ICrawlDown<Instant>,
   ): IAutoMovieMotionHumanPreparedPart {
-    // Calls the crawl kernel over AutoMovieEngineMotionKeyCurve.
+    // Calls the crawl kernel over AutoMovieEngineMotionKeyChannels.prepare.
     return pendingAuthoringMember(
       "AutoMovieMotionHumanBase.crawlDown",
       [context, props],
@@ -2046,7 +2046,7 @@ export namespace AutoMovieMotionHumanBase {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanBase.ITumble<Instant>,
   ): IAutoMovieMotionHumanPreparedPart {
-    // Calls AutoMovieEngineMotionKeyCurve and the rolling contact of AutoMovieEngineMotionAirborneRotation.
+    // Calls AutoMovieEngineMotionKeyChannels.prepare and AutoMovieEnginePhysicalProp.roll.
     return pendingAuthoringMember(
       "AutoMovieMotionHumanBase.tumble",
       [context, props],
@@ -2083,7 +2083,7 @@ export namespace AutoMovieMotionHumanBase {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanBase.ISlide<Instant>,
   ): IAutoMovieMotionHumanPreparedPart {
-    // Calls the engine's sliding friction stop.
+    // Calls AutoMovieEnginePhysicalProp.slide.
     return pendingAuthoringMember(
       "AutoMovieMotionHumanBase.slide",
       [context, props],
@@ -2228,7 +2228,7 @@ export namespace AutoMovieMotionHumanBase {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanBase.ISwing<Instant>,
   ): IAutoMovieMotionHumanPreparedPart {
-    // Calls the engine's pendulum profile and the hang fit.
+    // Calls AutoMovieEngineMotionProfile.period and the hang fit.
     return pendingAuthoringMember(
       "AutoMovieMotionHumanBase.swing",
       [context, props],
@@ -2256,7 +2256,7 @@ export namespace AutoMovieMotionHumanBase {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanBase.IMeasureSwing,
   ): IAutoMovieMotionHumanBase.ISwingMeasure {
-    // Calls the engine's pendulum profile.
+    // Calls AutoMovieEngineMotionProfile.period.
     return pendingAuthoringMember(
       "AutoMovieMotionHumanBase.measureSwing",
       [context, props],
@@ -2264,20 +2264,39 @@ export namespace AutoMovieMotionHumanBase {
   }
 
   /**
-   * Climb a ladder, a tree, a rope or a row of hand holds.
+   * Climb a ladder, a tree, a rope, or a row of hand holds.
    *
-   * Modeled on towr `d6c6787`, `nlp_formulation.h`: limbs moved over phases between holds.
+   * Read the seconds from `measureClimb`. For a climbing wall's own stances use
+   * `hang`; for stairs use `AutoMovieMotionHumanStep.climb`; to push up onto a
+   * ledge use `support`.
+   *
+   * One limb moves at a time, so three bear on a ladder, tree or rope. A `hands`
+   * route hangs by the arms and, with `body: "swing"`, swings between holds. A
+   * ladder's `landing` adds the step onto or off it. A hand left out of `hands`
+   * keeps its load.
+   *
+   * Result: every channel over `[from, to]`; a contact window per hold; events
+   * `move1`, `move2` and on at each limb's landing. It ends `hanging`, or
+   * `standing` on a landing or the ground. It reports the `ladder.*` and `rope.*`
+   * defaults it reads. Skill scales the pace; a seed changes nothing.
+   *
+   * Modeled on towr `d6c6787`, `nlp_formulation.h`: limbs moved over phases between
+   * holds.
    *
    * @param context The occurrence's context.
-   * @param props The inputs.
-   * @returns The result.
+   * @param props The phases, route, climbing hands and window.
+   * @returns The prepared part.
+   * @throws {AutoMovieMotionHumanRefusal} `affordance` on `route` for a ladder,
+   *   tree or rope without the sites: name a climbable prop; `reach` on
+   *   `route.holds[i]` beyond the limbs: space the holds nearer; `parameter` on
+   *   `to` shorter than the climb, with the earliest second: end it later.
    * @todo Not implemented: the call throws until its body lands.
    */
   export function climb<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanBase.IClimb<Instant>,
   ): IAutoMovieMotionHumanPreparedPart {
-    // Calls the hang fit and the engine's hand-over-hand travel.
+    // Calls the hang fit and AutoMovieEngineMotionBrachiation.prepare.
     return pendingAuthoringMember(
       "AutoMovieMotionHumanBase.climb",
       [context, props],
@@ -2285,13 +2304,17 @@ export namespace AutoMovieMotionHumanBase {
   }
 
   /**
-   * Read a climb's limb moves and its seconds.
+   * Read how many moves a climb takes and its seconds for this body.
+   *
+   * Use it to time the phases `climb` takes. The inputs are `climb`'s own. Skill
+   * scales the seconds; a seed changes nothing.
    *
    * Modeled on towr `d6c6787`, `parameters.h`: phase durations.
    *
    * @param context The occurrence's context.
-   * @param props The inputs.
-   * @returns The result.
+   * @param props The route and the climbing hands.
+   * @returns The measure, or why it cannot be taken: `affordance` on `route`, or
+   *   `reach` on `route.holds[i]`.
    * @todo Not implemented: the call throws until its body lands.
    */
   export function measureClimb(
@@ -2306,13 +2329,29 @@ export namespace AutoMovieMotionHumanBase {
   }
 
   /**
-   * Swim a stroke along a path or in place, on or under the water.
+   * Swim a stroke along a path or in place, on the water or under it.
    *
-   * Modeled on dm_control `6139572`, `dm_control/suite/swimmer.py`: a body propelled through a fluid.
+   * Read the seconds from `measureSwim`. Enter the water with
+   * `AutoMovieMotionHumanFlight.arc`; to float without a stroke use `float`; to
+   * wade use `AutoMovieMotionHumanStep.locomote` with water.
+   *
+   * The hips follow the path at the stroke's speed, the body pitched to the
+   * stroke, and each cycle's limbs sweep the water. A path point under the surface
+   * is swum submerged, with the stroke's underwater kick.
+   *
+   * Result: every channel over `[from, to]`; no contact window; events `stroke1`,
+   * `stroke2` and on at each cycle. It ends `immersed`. It reports no defaults.
+   * Skill scales the speed and the stroke length; a seed changes the rate.
+   *
+   * Modeled on dm_control `6139572`, `dm_control/suite/swimmer.py`: a body propelled
+   * through a fluid. Source: Craig and Pendergast 1979 (stroke rate and length).
    *
    * @param context The occurrence's context.
-   * @param props The inputs.
-   * @returns The result.
+   * @param props The phases, stroke, path, cycles, water and window.
+   * @returns The prepared part.
+   * @throws {AutoMovieMotionHumanRefusal} `base` on `water` when no water lies
+   *   under the body: give its height; `parameter` on `to` shorter than the swim,
+   *   with the earliest second: end it later.
    * @todo Not implemented: the call throws until its body lands.
    */
   export function swim<Instant extends string>(
@@ -2327,13 +2366,17 @@ export namespace AutoMovieMotionHumanBase {
   }
 
   /**
-   * Read a swim's stroke cycles and its seconds.
+   * Read how many cycles a swim takes and its seconds for this body.
+   *
+   * Use it to time the phases `swim` takes. The inputs are `swim`'s own. Skill
+   * scales the seconds; a seed changes the rate.
    *
    * Modeled on dm_control `6139572`, `dm_control/suite/swimmer.py`.
    *
    * @param context The occurrence's context.
-   * @param props The inputs.
-   * @returns The result.
+   * @param props The stroke, path, cycles and water.
+   * @returns The measure, or why it cannot be taken: `base` on `water` when no
+   *   water lies under the body, or `parameter` on `cycles` below 1.
    * @todo Not implemented: the call throws until its body lands.
    */
   export function measureSwim(
