@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineMath,
   AutoMovieEnginePhysics,
   AutoMovieEngineQuaternion,
@@ -12,6 +13,7 @@ import type {
   IAutoMoviePhysicalShape,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -47,9 +49,9 @@ export namespace stuntFallPose {
       ...posture,
       root: { x: 0, y: 0, z: 0 },
     };
-    return poseBones(body, resolveHumanPosture(body, placed).pose).get(
-      "hips",
-    )!.worldPosition;
+    return poseBones(body, resolveHumanPosture(body, placed).pose)[
+      AutoMovieEngineBoneIndex.hips
+    ]!.worldPosition;
   }
 
   /*
@@ -135,11 +137,19 @@ export namespace stuntFallPose {
     surface: IAutoMovieVector3,
     normal?: IAutoMovieVector3,
   ) => IAutoMovieMotionHumanPosture {
-    const colliders: ReadonlySet<AutoMovieHumanoidBone> =
+    const colliders: readonly AutoMovieHumanoidBone[] =
       humanColliderBones(body);
-    const requested: ReadonlySet<AutoMovieHumanoidBone> = colliders.has("hips")
+    const requested: readonly AutoMovieHumanoidBone[] = colliders.includes(
+      "hips",
+    )
       ? colliders
-      : new Set([...colliders, "hips"]);
+      : [...colliders, "hips"].filter(
+          (
+            value: AutoMovieHumanoidBone,
+            at: number,
+            list: readonly AutoMovieHumanoidBone[],
+          ): boolean => list.indexOf(value) === at,
+        );
     const frames: ReturnType<typeof prepareAtOrigin> = prepareAtOrigin(
       body,
       requested,
@@ -149,8 +159,9 @@ export namespace stuntFallPose {
     const lowestY: ReturnType<typeof prepareHumanColliderMinima> =
       prepareHumanColliderMinima(body);
     return (posture, surface, normal): IAutoMovieMotionHumanPosture => {
-      const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = frames(posture);
-      const hips: IAutoMovieVector3 = bones.get("hips")!.worldPosition;
+      const bones: IAutoMovieResolvedBones = frames(posture);
+      const hips: IAutoMovieVector3 =
+        bones[AutoMovieEngineBoneIndex.hips]!.worldPosition;
       if (normal === undefined)
         return onto(posture, surface, hips, lowestY(bones)[0]!);
       const x: number = surface.x - hips.x;
@@ -202,12 +213,13 @@ export namespace stuntFallPose {
     body: IAutoMovieMotionHumanBody,
     posture: IAutoMovieMotionHumanPosture,
   ): IFeet {
-    const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
+    const bones: IAutoMovieResolvedBones = poseBones(
       body,
       resolveHumanPosture(body, posture).pose,
     );
     function foot(side: AutoMovieHumanSide): IFoot {
-      const bone: IAutoMovieResolvedBone = bones.get(`${side}Foot`)!;
+      const bone: IAutoMovieResolvedBone =
+        bones[AutoMovieEngineBoneIndex[`${side}Foot`]]!;
       return {
         ankle: { ...bone.worldPosition },
         rotation: { ...bone.worldRotation },
@@ -246,13 +258,19 @@ export namespace stuntFallPose {
   ): (posture: IAutoMovieMotionHumanPosture) => IAutoMovieMotionHumanPosture {
     const frames: ReturnType<typeof prepareAtOrigin> = prepareAtOrigin(
       body,
-      new Set([
+      [
         ...humanColliderBones(body),
         "leftFoot",
         "rightFoot",
         "leftLowerLeg",
         "rightLowerLeg",
-      ]),
+      ].filter(
+        (
+          value: AutoMovieHumanoidBone,
+          at: number,
+          list: readonly AutoMovieHumanoidBone[],
+        ): boolean => list.indexOf(value) === at,
+      ),
     );
     const lowestY: ReturnType<typeof prepareHumanColliderMinima> =
       prepareHumanColliderMinima(body);
@@ -264,10 +282,10 @@ export namespace stuntFallPose {
     return (
       posture: IAutoMovieMotionHumanPosture,
     ): IAutoMovieMotionHumanPosture => {
-      const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = frames(posture);
+      const bones: IAutoMovieResolvedBones = frames(posture);
       const own: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(
-        bones.get("leftFoot")!.worldPosition,
-        bones.get("rightFoot")!.worldPosition,
+        bones[AutoMovieEngineBoneIndex.leftFoot]!.worldPosition,
+        bones[AutoMovieEngineBoneIndex.rightFoot]!.worldPosition,
         0.5,
       );
       const root: IAutoMovieVector3 = {
@@ -279,7 +297,7 @@ export namespace stuntFallPose {
       for (const side of ["left", "right"] as const) {
         const foot: IFoot = planted[side];
         const knee: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-          bones.get(`${side}LowerLeg`)!.worldPosition,
+          bones[AutoMovieEngineBoneIndex[`${side}LowerLeg`]]!.worldPosition,
           root,
         );
         // Forward along the foot, as far as the shin is long.
@@ -395,23 +413,15 @@ export namespace stuntFallPose {
  */
 function prepareAtOrigin(
   body: IAutoMovieMotionHumanBody,
-  requested: ReadonlySet<AutoMovieHumanoidBone>,
-): (posture: IAutoMovieMotionHumanPosture) => Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> {
-  const frames: IHumanPoseBones = preparePoseBones(
-    body,
-    requested,
-  );
-  return (
-    posture: IAutoMovieMotionHumanPosture,
-  ): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> => {
+  requested: readonly AutoMovieHumanoidBone[],
+): (posture: IAutoMovieMotionHumanPosture) => IAutoMovieResolvedBones {
+  const frames: IHumanPoseBones = preparePoseBones(body, requested);
+  return (posture: IAutoMovieMotionHumanPosture): IAutoMovieResolvedBones => {
     const placed: IAutoMovieMotionHumanPosture = {
       ...posture,
       root: { x: 0, y: 0, z: 0 },
     };
-    return frames(
-      resolveHumanPosture(body, placed, undefined, undefined)
-        .pose,
-    );
+    return frames(resolveHumanPosture(body, placed, undefined, undefined).pose);
   };
 }
 
@@ -509,7 +519,7 @@ function projectShape(
  */
 function surfaceLow(
   body: IAutoMovieMotionHumanBody,
-  bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
+  bones: IAutoMovieResolvedBones,
 ): number {
   let least: number = Infinity;
   for (const { pose, shapes } of HumanColliderPlacement(body, bones))

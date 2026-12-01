@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
@@ -15,10 +16,9 @@ import type {
   IAutoMovieMotionHumanPropReader,
   IAutoMovieMotionHumanSupport,
   IAutoMovieMotionTarget,
+  IAutoMovieResolvedBones,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
-  AutoMovieHumanoidBone,
-  IAutoMovieResolvedBone,
 } from "@automovie/interface";
 import { HumanSupportFrame } from "../../carrier/internal/HumanSupportFrame";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
@@ -73,13 +73,9 @@ export function environmentRailCatch(
     ),
   );
   const body: IAutoMovieMotionHumanBody = context.body;
-  const posed: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
-    body,
-    context.entry.pose,
-  );
-  const shoulder: IAutoMovieVector3 = posed.get(
-    `${rail.hand}UpperArm`,
-  )!.worldPosition;
+  const posed: IAutoMovieResolvedBones = poseBones(body, context.entry.pose);
+  const shoulder: IAutoMovieVector3 =
+    posed[AutoMovieEngineBoneIndex[`${rail.hand}UpperArm`]]!.worldPosition;
 
   // The grip's nearest point on the bar's grippable span to the shoulder.
   const half: number = (bar.length - (bar.aperture ?? 0)) / 2;
@@ -120,11 +116,15 @@ export function environmentRailCatch(
     let at: IAutoMovieVector3;
     if (side === lost) {
       const limb: IAutoMovieHumanLimbGoal = settled.limbs[`${side}Leg`]!;
-      at = prepareHumanFootPoint(body, side, "mtp")({
+      at = prepareHumanFootPoint(
+        body,
+        side,
+        "mtp",
+      )({
         ankle: limb.point,
         rotation: limb.rotation!,
       });
-    } else at = posed.get(`${side}Toes`)!.worldPosition;
+    } else at = posed[AutoMovieEngineBoneIndex[`${side}Toes`]]!.worldPosition;
     return {
       part: `${side}Foot`,
       kind: "bear",

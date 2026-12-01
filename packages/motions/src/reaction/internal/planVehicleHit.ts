@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineGravity,
   AutoMovieEngineKinematics,
   AutoMovieEngineMotionSampling,
@@ -63,9 +64,9 @@ export function planVehicleHit(
   );
   const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
   const ground: number = entry.root.y;
-  const hips0: IAutoMovieVector3 = poseBones(body, context.entry.pose).get(
-    "hips",
-  )!.worldPosition;
+  const hips0: IAutoMovieVector3 = poseBones(body, context.entry.pose)[
+    AutoMovieEngineBoneIndex.hips
+  ]!.worldPosition;
   const contact: number | undefined = vehicleFront.contact(
     reader,
     front,
@@ -305,7 +306,8 @@ export function planVehicleHit(
   }
 
   // The lie: on the back, the head against the travel.
-  const supine: IAutoMovieMotionHumanLieDown.IPose = LIE_DOWN_POSES_POSES.supine;
+  const supine: IAutoMovieMotionHumanLieDown.IPose =
+    LIE_DOWN_POSES_POSES.supine;
   const heading: number =
     Math.hypot(vS.x, vS.z) > 0
       ? (Math.atan2(vS.x, vS.z) * 180) / Math.PI

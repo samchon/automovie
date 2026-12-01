@@ -14,6 +14,7 @@ import { HUMAN_POSTURE_KNEE } from "../../posture/internal/HUMAN_POSTURE_KNEE";
 import { humanTrunkPosePivot } from "../../compose/internal/humanTrunkPosePivot";
 import { humanFramePoint } from "../../posture/internal/humanFramePoint";
 import { HUMAN_FOOT_BEARING } from "../../posture/internal/HUMAN_FOOT_BEARING";
+import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 
 /*
  * The body readings a stagger's legs and trunk share (`StaggerFeet`,
@@ -49,22 +50,18 @@ export namespace staggerKnots {
         ...StrikingStance.legs(body, StrikingTarget.feet(entry)),
       },
     };
-    const upright: IAutoMovieVector3 = centreOf(
-      standing,
-      projection,
-    );
+    const upright: IAutoMovieVector3 = centreOf(standing, projection);
     const sine: number = Math.sin((staggerBounds.REFERENCE * Math.PI) / 180);
     function shift(more: IBendingShiftMore): IAutoMovieVector3 {
-      const tilted: IAutoMovieMotionHumanPosture =
-        humanTrunkPosePivot(body, standing, more);
+      const tilted: IAutoMovieMotionHumanPosture = humanTrunkPosePivot(
+        body,
+        standing,
+        more,
+      );
       const centre: IAutoMovieVector3 = centreOf(
         {
           ...tilted,
-          root: lowerHumanPosture(
-            body,
-            tilted,
-            HUMAN_POSTURE_KNEE,
-          ).root,
+          root: lowerHumanPosture(body, tilted, HUMAN_POSTURE_KNEE).root,
         },
         projection,
       );
@@ -101,7 +98,7 @@ export namespace staggerKnots {
       {
         origin: humanFramePoint(
           { origin: root, yaw },
-          body.rest.get(`${side}LowerLeg`)!,
+          body.rest[AutoMovieEngineBoneIndex[`${side}LowerLeg`]]!,
         ),
         yaw: heading,
       },
@@ -122,8 +119,7 @@ export namespace staggerKnots {
     return (
       Math.asin(
         Math.sqrt(
-          HUMAN_FOOT_BEARING /
-            (staggerBounds.LIFT * body.measure.hipHeight),
+          HUMAN_FOOT_BEARING / (staggerBounds.LIFT * body.measure.hipHeight),
         ),
       ) / Math.PI
     );

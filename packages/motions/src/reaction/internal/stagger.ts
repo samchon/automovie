@@ -322,22 +322,22 @@ export namespace stagger {
       primitives: [legs, arms],
     });
     const resolved: staggerResolved.IReader = staggerResolved(body);
-    const frames: number =
-      Math.ceil(duration / HUMAN_ARM_TRAJECTORY_STEP) + 1;
+    const frames: number = Math.ceil(duration / HUMAN_ARM_TRAJECTORY_STEP) + 1;
     let sample: number = 0;
-    const carriage: IPrepareHumanKnotTrajectoryTrajectory = prepareHumanAdaptiveKnots({
-      from: 0,
-      to: duration,
-      evaluate: (seconds: number): readonly number[] => {
-        const need: Record<AutoMovieHumanSide, number> = resolved.carriage(
-          sample++,
-          composed.posture(seconds),
-        );
-        return [need.left, need.right];
-      },
-      tolerance: { kind: "absolute", absolute: AutoMovieEngineRomTolerance },
-      maxKnots: frames,
-    }).trajectory;
+    const carriage: IPrepareHumanKnotTrajectoryTrajectory =
+      prepareHumanAdaptiveKnots({
+        from: 0,
+        to: duration,
+        evaluate: (seconds: number): readonly number[] => {
+          const need: Record<AutoMovieHumanSide, number> = resolved.carriage(
+            sample++,
+            composed.posture(seconds),
+          );
+          return [need.left, need.right];
+        },
+        tolerance: { kind: "absolute", absolute: AutoMovieEngineRomTolerance },
+        maxKnots: frames,
+      }).trajectory;
     laid.carriage = (seconds: number): readonly number[] =>
       carriage.position(Math.min(duration, Math.max(0, seconds)));
 
@@ -352,26 +352,27 @@ export namespace stagger {
     // Each residual is read at knots AutoKnots places to the arm solver's own
     // millimetre (`HUMAN_ARM_TRAJECTORY_TOLERANCE`).
     function residual(): (seconds: number) => IAutoMovieVector3 {
-      const trajectory: IPrepareHumanKnotTrajectoryTrajectory = prepareHumanAdaptiveKnots({
-        from: 0,
-        to: duration,
-        evaluate: (seconds: number): readonly number[] => {
-          const shown: IAutoMovieVector3 = resolved.centre(
-            -1,
-            composed.posture(seconds),
-          );
-          const travel: IAutoMovieVector3 = recovery.trajectory(seconds);
-          return [
-            recovery.centre.x + travel.x - shown.x,
-            recovery.centre.z + travel.z - shown.z,
-          ];
-        },
-        tolerance: {
-          kind: "absolute",
-          absolute: HUMAN_ARM_TRAJECTORY_TOLERANCE / 1000,
-        },
-        maxKnots: frames,
-      }).trajectory;
+      const trajectory: IPrepareHumanKnotTrajectoryTrajectory =
+        prepareHumanAdaptiveKnots({
+          from: 0,
+          to: duration,
+          evaluate: (seconds: number): readonly number[] => {
+            const shown: IAutoMovieVector3 = resolved.centre(
+              -1,
+              composed.posture(seconds),
+            );
+            const travel: IAutoMovieVector3 = recovery.trajectory(seconds);
+            return [
+              recovery.centre.x + travel.x - shown.x,
+              recovery.centre.z + travel.z - shown.z,
+            ];
+          },
+          tolerance: {
+            kind: "absolute",
+            absolute: HUMAN_ARM_TRAJECTORY_TOLERANCE / 1000,
+          },
+          maxKnots: frames,
+        }).trajectory;
       return (seconds: number): IAutoMovieVector3 => {
         const [x, z]: number[] = trajectory.position(
           Math.min(duration, Math.max(0, seconds)),
@@ -391,20 +392,16 @@ export namespace stagger {
     for (const step of recovery.steps) {
       const key: keyof IAutoMovieMotionHumanPosture["limbs"] = `${step.side}Leg`;
       const postfix: AutoMovieHumanoidBone = `${step.side}LowerLeg`;
-      const wanted: ReadonlySet<AutoMovieHumanoidBone> =
-        new Set<AutoMovieHumanoidBone>([postfix, `${step.side}Foot`]);
+      const wanted: readonly AutoMovieHumanoidBone[] = [
+        postfix,
+        `${step.side}Foot`,
+      ];
       const posture: IAutoMovieMotionHumanPosture = composed.posture(
         step.land,
         ["root", "trunk", key],
       );
       const solved: IAutoMovieMotionHumanResolveHumanPosture.ISeeded =
-        resolveHumanPosture(
-          body,
-          posture,
-          undefined,
-          undefined,
-          wanted,
-        );
+        resolveHumanPosture(body, posture, undefined, undefined, wanted);
       landing.set(step, humanLimbReference(solved.pose, key));
     }
     const contacts: IAutoMovieMotionHumanContactWindow[] = staggerContacts(

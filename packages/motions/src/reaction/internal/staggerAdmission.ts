@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineKinematics,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
@@ -194,7 +195,7 @@ export function staggerAdmission(
         [`${side}LowerLeg`, knee, ankle],
       ] as const) {
         const capsule: IWalkLegCapsulesCapsule | undefined =
-          capsules.get(bone);
+          capsules[AutoMovieEngineBoneIndex[bone]];
         if (capsule === undefined) return false;
         const dir: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
           AutoMovieEngineVector3.subtract(to, from),

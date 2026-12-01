@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineMotionSampling,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
@@ -19,6 +20,7 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -170,18 +172,14 @@ export namespace stopDropRoll {
     // The hands over the face, carried by the head: each arm moves in the
     // head's frame from where it hung at the entry to the face, so its goal
     // never mixes two frames.
-    const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
-      body,
-      context.entry.pose,
-      new Set<AutoMovieHumanoidBone>([
-        "head",
-        "leftHand",
-        "rightHand",
-        "leftLowerArm",
-        "rightLowerArm",
-      ]),
-    );
-    const head: IAutoMovieResolvedBone = bones.get("head")!;
+    const bones: IAutoMovieResolvedBones = poseBones(body, context.entry.pose, [
+      "head",
+      "leftHand",
+      "rightHand",
+      "leftLowerArm",
+      "rightLowerArm",
+    ]);
+    const head: IAutoMovieResolvedBone = bones[AutoMovieEngineBoneIndex.head]!;
     const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
       head.worldRotation,
     );
@@ -189,7 +187,7 @@ export namespace stopDropRoll {
       return AutoMovieEngineQuaternion.rotateVector(
         inverse,
         AutoMovieEngineVector3.subtract(
-          bones.get(bone)!.worldPosition,
+          bones[AutoMovieEngineBoneIndex[bone]]!.worldPosition,
           head.worldPosition,
         ),
       );

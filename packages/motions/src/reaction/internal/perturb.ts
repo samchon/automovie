@@ -25,7 +25,7 @@ import type {
   IAutoMovieMotionTarget,
   IAutoMovieResolveBalanceOutcome,
   IAutoMovieResolveCenterOfMass,
-  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -202,18 +202,23 @@ export namespace perturb {
             applied,
             AutoMovieEngineVector3.scale(frame.acceleration, -model.mass / w0),
           );
-    const requestedBones: Set<AutoMovieHumanoidBone> = new Set(
-      humanColliderBones(body),
-    );
+    const requestedBones: AutoMovieHumanoidBone[] = [
+      ...humanColliderBones(body),
+    ];
 
     // Prepare both sides' fixed socket demand without observing planted
     // state before the original pose admission and centre measurement.
     for (const side of ["left", "right"] as const) {
       const suffix: PlanSuffix = side === "left" ? "Left" : "Right";
       for (const socket of ["heel", "ball", "toe"] as const)
-        requestedBones.add(body.surfaces.sockets[`${socket}${suffix}`].bone);
+        if (
+          !requestedBones.includes(
+            body.surfaces.sockets[`${socket}${suffix}`].bone,
+          )
+        )
+          requestedBones.push(body.surfaces.sockets[`${socket}${suffix}`].bone);
     }
-    const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
+    const bones: IAutoMovieResolvedBones = poseBones(
       body,
       entry.pose,
       requestedBones,
@@ -225,7 +230,9 @@ export namespace perturb {
     );
     const bearing: readonly AutoMovieHumanSide[] =
       planted.length === 0 ? ["left", "right"] : planted;
-    const support: IAutoMovieVector3[] = readHumanFoot(body, bones).base(bearing);
+    const support: IAutoMovieVector3[] = readHumanFoot(body, bones).base(
+      bearing,
+    );
     // The steps' times are `stagger`'s: each later one after the swing of a
     // recovery step in the push's direction from the heading, the first at
     // the landing of the step `stagger` itself takes, read from its plan.

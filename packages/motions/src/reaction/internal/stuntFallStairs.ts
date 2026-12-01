@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineGravity,
   AutoMovieEngineKeyframeSearch,
   AutoMovieEngineMotionSampling,
@@ -16,10 +17,9 @@ import type {
   IAutoMovieMotionHumanPropReader,
   IAutoMovieMotionHumanStuntFall,
   IAutoMovieMotionHumanStuntFallStairs,
+  IAutoMovieResolvedBones,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
-  AutoMovieHumanoidBone,
-  IAutoMovieResolvedBone,
 } from "@automovie/interface";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { poseBones } from "../../posture/internal/poseBones";
@@ -69,13 +69,10 @@ export function stuntFallStairs(
     throw refusal(p.stairs, "the prop has no stair steps");
 
   // The treads below the soles, highest first, and the floor beyond them.
-  const entry: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
-    body,
-    context.entry.pose,
-  );
+  const entry: IAutoMovieResolvedBones = poseBones(body, context.entry.pose);
   const sole: number = Math.min(
-    entry.get("leftToes")!.worldPosition.y,
-    entry.get("rightToes")!.worldPosition.y,
+    entry[AutoMovieEngineBoneIndex.leftToes]!.worldPosition.y,
+    entry[AutoMovieEngineBoneIndex.rightToes]!.worldPosition.y,
   );
   const below: ITread[] = steps
     .filter((tread: ITread): boolean => tread.centre.y < sole - 0.05)
@@ -98,7 +95,8 @@ export function stuntFallStairs(
       AutoMovieEngineVector3.scale(downhill, tread.depth / 2),
     );
   }
-  const hips0: IAutoMovieVector3 = entry.get("hips")!.worldPosition;
+  const hips0: IAutoMovieVector3 =
+    entry[AutoMovieEngineBoneIndex.hips]!.worldPosition;
   const path: IAutoMovieVector3[] = [
     { ...hips0, y: sole },
     ...below.map(nosing),
@@ -174,7 +172,9 @@ export function stuntFallStairs(
     p.slide === true
       ? lying
       : { ...lying, joints: { ...lying.joints, ...braced } };
-  const rolled: IAutoMovieMotionHumanPosture = pose(LIE_DOWN_POSES_POSES.lateralLeft);
+  const rolled: IAutoMovieMotionHumanPosture = pose(
+    LIE_DOWN_POSES_POSES.lateralLeft,
+  );
   const side: IAutoMovieMotionHumanPosture = {
     ...rolled,
     joints: { ...rolled.joints, ...braced },

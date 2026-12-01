@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineGravity,
   AutoMovieEngineMotionSampling,
   AutoMovieEngineQuaternion,
@@ -13,9 +14,8 @@ import type {
   IAutoMovieMotionHumanPropReader,
   IAutoMovieMotionHumanStuntFall,
   IAutoMovieMotionHumanStuntFallHigh,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
-  AutoMovieHumanoidBone,
-  IAutoMovieResolvedBone,
 } from "@automovie/interface";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { poseBones } from "../../posture/internal/poseBones";
@@ -53,11 +53,9 @@ export function stuntFallHigh(
   const g: number = AutoMovieEngineGravity.STANDARD;
   const yaw: number = context.entry.posture.yaw;
   const forward: IAutoMovieVector3 = humanFrameForward(yaw);
-  const entry: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
-    body,
-    context.entry.pose,
-  );
-  const hips0: IAutoMovieVector3 = entry.get("hips")!.worldPosition;
+  const entry: IAutoMovieResolvedBones = poseBones(body, context.entry.pose);
+  const hips0: IAutoMovieVector3 =
+    entry[AutoMovieEngineBoneIndex.hips]!.worldPosition;
   const exit: IAutoMovieMotionHumanStuntFall.Exit = p.exit ?? "step";
   const v0: IAutoMovieVector3 =
     exit === "tip"

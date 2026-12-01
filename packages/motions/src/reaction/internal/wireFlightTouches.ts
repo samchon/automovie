@@ -1,12 +1,13 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineMotionSampling,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
   AutoMovieHumanLimb,
-  AutoMovieHumanoidBone,
   AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
   AutoMovieMotionHumanChannel,
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanActionContext,
@@ -15,7 +16,7 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanWireFlight,
   IAutoMovieQuaternion,
-  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -178,15 +179,14 @@ export namespace wireFlightTouches {
         };
       const end: AutoMovieHumanoidBone = `${side}${leg ? "Foot" : "Hand"}`;
       const middle: AutoMovieHumanoidBone = `${side}${leg ? "LowerLeg" : "LowerArm"}`;
-      const shown: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
-        poseBones(
-          context.body,
-          resolveHumanPosture(context.body, posture).pose,
-          new Set<AutoMovieHumanoidBone>([end, middle]),
-        );
+      const shown: IAutoMovieResolvedBones = poseBones(
+        context.body,
+        resolveHumanPosture(context.body, posture).pose,
+        [end, middle],
+      );
       return {
-        point: local(shown.get(end)!.worldPosition),
-        bend: local(shown.get(middle)!.worldPosition),
+        point: local(shown[AutoMovieEngineBoneIndex[end]]!.worldPosition),
+        bend: local(shown[AutoMovieEngineBoneIndex[middle]]!.worldPosition),
       };
     }
     function ramped(

@@ -1,10 +1,10 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEnginePhysics,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
-  AutoMovieHumanoidBone,
   AutoMovieHumanSide,
   AutoMovieMotionHumanChannel,
   IAutoMovieMotionEvent,
@@ -17,7 +17,7 @@ import type {
   IAutoMovieMotionHumanPropReader,
   IAutoMovieMotionHumanVehicleHit,
   IAutoMoviePhysicalShapeBounds,
-  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -49,9 +49,9 @@ export function planVehicleDive(
   const body: IAutoMovieMotionHumanBody = context.body;
   const reader: IAutoMovieMotionHumanPropReader = context.prop(p.vehicle);
   const front: vehicleFront.IFront = vehicleFront.read(context, p.vehicle);
-  const hips: IAutoMovieVector3 = poseBones(body, context.entry.pose).get(
-    "hips",
-  )!.worldPosition;
+  const hips: IAutoMovieVector3 = poseBones(body, context.entry.pose)[
+    AutoMovieEngineBoneIndex.hips
+  ]!.worldPosition;
   const arrival: number | undefined = vehicleFront.contact(
     reader,
     front,
@@ -97,7 +97,7 @@ export function planVehicleDive(
   // on the side it dives to, in the car's frame at the arrival.
   function clear(seconds: number): boolean {
     const posed: IAutoMovieMotionHumanPosture = leap.posture(seconds);
-    const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
+    const bones: IAutoMovieResolvedBones = poseBones(
       body,
       resolveHumanPosture(body, posed).pose,
     );

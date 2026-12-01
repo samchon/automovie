@@ -12,6 +12,7 @@ import { prepareHumanFloorRest } from "../../posture/internal/prepareHumanFloorR
 import { StrikingBody } from "../../striking/internal/StrikingBody";
 import { humanColliderBones } from "../../posture/internal/humanColliderBones";
 import { prepareHumanColliderMinima } from "../../posture/internal/prepareHumanColliderMinima";
+import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 
 /*
  * The existing knockdown fold and its body's floor fit. The law owns the clock
@@ -112,10 +113,9 @@ export namespace KnockdownFloor {
     folded: IFold,
     projection?: IAutoMovieMotionHumanPosture.Projection,
   ) => IMeasure {
-    const requested: Set<AutoMovieHumanoidBone> = new Set(
-      humanColliderBones(body),
-    );
-    requested.add("hips").add("leftFoot").add("rightFoot");
+    const requested: AutoMovieHumanoidBone[] = [...humanColliderBones(body)];
+    if (!requested.add("hips").add("leftFoot").includes("rightFoot"))
+      requested.add("hips").add("leftFoot").push("rightFoot");
     const read: ReturnType<typeof StrikingBody.prepareTrunk> =
       StrikingBody.prepareTrunk(body, requested);
     const minimum: ReturnType<typeof prepareHumanColliderMinima> =
@@ -131,10 +131,10 @@ export namespace KnockdownFloor {
       return {
         floor: -minimum(bones)[0]!,
         ankle:
-          (bones.get("leftFoot")!.worldPosition.z +
-            bones.get("rightFoot")!.worldPosition.z) /
+          (bones[AutoMovieEngineBoneIndex.leftFoot]!.worldPosition.z +
+            bones[AutoMovieEngineBoneIndex.rightFoot]!.worldPosition.z) /
           2,
-        hips: bones.get("hips")!.worldPosition.z,
+        hips: bones[AutoMovieEngineBoneIndex.hips]!.worldPosition.z,
       };
     };
   }
@@ -146,19 +146,22 @@ export namespace KnockdownFloor {
    * Returns: The fitted angles, degrees.
    */
   export function fit(body: IAutoMovieMotionHumanBody, landed: number): IFit {
-    const projection: IAutoMovieMotionHumanPosture.Projection =
-      body.projection;
+    const projection: IAutoMovieMotionHumanPosture.Projection = body.projection;
     function prepare(
       part: (bone: string) => boolean,
       support: (bone: string) => boolean,
     ): (folded: IFold) => number {
-      const requested: Set<AutoMovieHumanoidBone> = new Set();
-      const parts: Set<AutoMovieHumanoidBone> = new Set();
-      const supports: Set<AutoMovieHumanoidBone> = new Set();
+      const requested: AutoMovieHumanoidBone[] = [];
+      const parts: AutoMovieHumanoidBone[] = [];
+      const supports: AutoMovieHumanoidBone[] = [];
       for (const bone of humanColliderBones(body)) {
-        if (part(bone)) parts.add(bone);
-        if (support(bone)) supports.add(bone);
-        if (parts.has(bone) || supports.has(bone)) requested.add(bone);
+        if (part(bone) && !parts.includes(bone)) parts.push(bone);
+        if (support(bone) && !supports.includes(bone)) supports.push(bone);
+        if (
+          (parts.includes(bone) || supports.includes(bone)) &&
+          !requested.includes(bone)
+        )
+          requested.push(bone);
       }
       const trunk: ReturnType<typeof StrikingBody.prepareTrunk> =
         StrikingBody.prepareTrunk(body, requested);
@@ -309,21 +312,13 @@ export namespace KnockdownFloor {
       level: "deep",
       scale: 1.1,
     }),
-    lying: humanRangeDegrees(
-      "leftLowerLeg",
-      "flexion",
-      "slight",
-    ),
+    lying: humanRangeDegrees("leftLowerLeg", "flexion", "slight"),
     neck: humanRangeDegrees("neck", "flexion", "half"),
     lift: humanRangeDegrees("leftUpperArm", "flexion", {
       level: "slight",
       scale: 0.5,
     }),
-    open: humanRangeDegrees(
-      "leftUpperArm",
-      "abduction",
-      "slight",
-    ),
+    open: humanRangeDegrees("leftUpperArm", "abduction", "slight"),
     elbow: humanRangeDegrees("leftLowerArm", "flexion", {
       level: "light",
       scale: 0.8,

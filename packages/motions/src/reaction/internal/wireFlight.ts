@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineMotionSampling,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
@@ -305,10 +306,16 @@ export namespace wireFlight {
       ],
     );
     const bones: readonly AutoMovieHumanoidBone[] = [
-      ...new Set<AutoMovieHumanoidBone>([
+      ...[
         ...(Object.keys(shape.joints) as AutoMovieHumanoidBone[]),
         ...stepping,
-      ]),
+      ].filter(
+        (
+          value: AutoMovieHumanoidBone,
+          at: number,
+          list: readonly AutoMovieHumanoidBone[],
+        ): boolean => list.indexOf(value) === at,
+      ),
     ];
 
     const clock: IAutoMovieMotionClock = motionClock(
@@ -670,7 +677,7 @@ export namespace wireFlight {
       return {
         ankle: humanFramePoint(
           { origin: { x: root.x, y: 0, z: root.z }, yaw },
-          body.rest.get(`${side}Foot`)!,
+          body.rest[AutoMovieEngineBoneIndex[`${side}Foot`]]!,
         ),
         rotation: HumanFootRotation(
           yaw + (side === "left" ? STAND_TOE_OUT : -STAND_TOE_OUT),

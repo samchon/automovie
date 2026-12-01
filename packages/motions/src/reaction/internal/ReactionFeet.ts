@@ -1,11 +1,12 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineMotionSampling,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
-  AutoMovieHumanoidBone,
   AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
   AutoMovieMotionHumanChannel,
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanActionPlan,
@@ -15,7 +16,7 @@ import type {
   IAutoMovieMotionHumanFoot,
   IAutoMovieMotionHumanPosture,
   IAutoMovieQuaternion,
-  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -73,8 +74,7 @@ export namespace ReactionFeet {
     // Each held foot's ball on the floor and its leg's full length, read
     // once from the entry, with the plan, for a heel rise.
     function raise(): Record<AutoMovieHumanSide, IRaise> {
-      const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
-        poseBones(body, entry.pose);
+      const bones: IAutoMovieResolvedBones = poseBones(body, entry.pose);
       function of(side: AutoMovieHumanSide): IRaise {
         return {
           ball: humanFootSockets(body, bones, side).find(
@@ -83,12 +83,12 @@ export namespace ReactionFeet {
           )!.point,
           length:
             AutoMovieEngineVector3.distance(
-              body.rest.get(`${side}UpperLeg`)!,
-              body.rest.get(`${side}LowerLeg`)!,
+              body.rest[AutoMovieEngineBoneIndex[`${side}UpperLeg`]]!,
+              body.rest[AutoMovieEngineBoneIndex[`${side}LowerLeg`]]!,
             ) +
             AutoMovieEngineVector3.distance(
-              body.rest.get(`${side}LowerLeg`)!,
-              body.rest.get(`${side}Foot`)!,
+              body.rest[AutoMovieEngineBoneIndex[`${side}LowerLeg`]]!,
+              body.rest[AutoMovieEngineBoneIndex[`${side}Foot`]]!,
             ),
         };
       }
@@ -105,11 +105,8 @@ export namespace ReactionFeet {
     };
     // The feet's world rotations at rest, so a displayed foot's rotation can
     // be stated from its rest as a goal states it.
-    const readFeet: IHumanPoseBones = preparePoseBones(
-      body,
-      HUMAN_BONES_FEET,
-    );
-    const rest: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = readFeet(
+    const readFeet: IHumanPoseBones = preparePoseBones(body, HUMAN_BONES_FEET);
+    const rest: IAutoMovieResolvedBones = readFeet(
       assembleHumanPosture(body, {
         root: { x: 0, y: 0, z: 0 },
         yaw: 0,
@@ -132,13 +129,14 @@ export namespace ReactionFeet {
         HUMAN_BONES_THIGHS,
       );
       return (posture: IAutoMovieMotionHumanPosture): FeetRaised => {
-        const hips: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
-          readHips(assembleHumanPosture(body, posture).pose);
+        const hips: IAutoMovieResolvedBones = readHips(
+          assembleHumanPosture(body, posture).pose,
+        );
         function foot(side: AutoMovieHumanSide): IHeeled {
           return heeled(
             entry.feet[side],
             measurements[side].ball,
-            hips.get(`${side}UpperLeg`)!.worldPosition,
+            hips[AutoMovieEngineBoneIndex[`${side}UpperLeg`]]!.worldPosition,
             measurements[side].length,
           );
         }
@@ -167,9 +165,7 @@ export namespace ReactionFeet {
               );
         // The released foot follows the clamped authored shape through the
         // fade. Its bones are direct FK of that shape.
-        const shown:
-          | Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone>
-          | undefined =
+        const shown: IAutoMovieResolvedBones | undefined =
           s > 0
             ? readFeet(assembleHumanPosture(body, posture).pose)
             : undefined;
@@ -202,7 +198,7 @@ export namespace ReactionFeet {
               ? foot.ankle
               : AutoMovieEngineVector3.lerp(
                   foot.ankle,
-                  shown.get(bone)!.worldPosition,
+                  shown[AutoMovieEngineBoneIndex[bone]]!.worldPosition,
                   s,
                 );
           const rotation: IAutoMovieQuaternion =
@@ -211,9 +207,9 @@ export namespace ReactionFeet {
               : AutoMovieEngineQuaternion.slerp(
                   foot.rotation,
                   AutoMovieEngineQuaternion.multiply(
-                    shown.get(bone)!.worldRotation,
+                    shown[AutoMovieEngineBoneIndex[bone]]!.worldRotation,
                     AutoMovieEngineQuaternion.inverse(
-                      rest.get(bone)!.worldRotation,
+                      rest[AutoMovieEngineBoneIndex[bone]]!.worldRotation,
                     ),
                   ),
                   s,
@@ -263,11 +259,8 @@ export namespace ReactionFeet {
       y: knee,
       z: 0.4 * knee * Math.cos(heading),
     };
-    const readFeet: IHumanPoseBones = preparePoseBones(
-      body,
-      HUMAN_BONES_FEET,
-    );
-    const rest: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = readFeet(
+    const readFeet: IHumanPoseBones = preparePoseBones(body, HUMAN_BONES_FEET);
+    const rest: IAutoMovieResolvedBones = readFeet(
       assembleHumanPosture(body, {
         root: { x: 0, y: 0, z: 0 },
         yaw: 0,
@@ -297,9 +290,7 @@ export namespace ReactionFeet {
             : AutoMovieEngineMotionSampling.minimumJerkShare(
                 (seconds - start) / FADE,
               );
-        const shown:
-          | Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone>
-          | undefined =
+        const shown: IAutoMovieResolvedBones | undefined =
           s < 1
             ? readFeet(assembleHumanPosture(body, posture).pose)
             : undefined;
@@ -313,7 +304,7 @@ export namespace ReactionFeet {
             shown === undefined
               ? foot.ankle
               : AutoMovieEngineVector3.lerp(
-                  shown.get(bone)!.worldPosition,
+                  shown[AutoMovieEngineBoneIndex[bone]]!.worldPosition,
                   foot.ankle,
                   s,
                 );
@@ -322,9 +313,9 @@ export namespace ReactionFeet {
               ? foot.rotation
               : AutoMovieEngineQuaternion.slerp(
                   AutoMovieEngineQuaternion.multiply(
-                    shown.get(bone)!.worldRotation,
+                    shown[AutoMovieEngineBoneIndex[bone]]!.worldRotation,
                     AutoMovieEngineQuaternion.inverse(
-                      rest.get(bone)!.worldRotation,
+                      rest[AutoMovieEngineBoneIndex[bone]]!.worldRotation,
                     ),
                   ),
                   foot.rotation,

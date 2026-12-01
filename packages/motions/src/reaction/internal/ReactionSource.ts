@@ -43,20 +43,13 @@ export namespace ReactionSource {
     place: IAutoMovieMotionHumanTarget.IDefault,
   ): IAutoMovieMotionHumanTarget.IPlace {
     if (from?.kind !== "person")
-      return resolveHumanTarget(
-        context,
-        from,
-        seconds,
-        posture,
-        place,
-      );
+      return resolveHumanTarget(context, from, seconds, posture, place);
     const other: IAutoMovieMotionHumanPerformerReader = context.performer(
       from.subject,
     );
-    const requested: ReadonlySet<AutoMovieHumanoidBone> =
-      new Set<AutoMovieHumanoidBone>([
-        StrikingBody.frame(other.body, from.region).bone,
-      ]);
+    const requested: readonly AutoMovieHumanoidBone[] = [
+      StrikingBody.frame(other.body, from.region).bone,
+    ];
     return {
       ...StrikingBody.region(
         other.body,
