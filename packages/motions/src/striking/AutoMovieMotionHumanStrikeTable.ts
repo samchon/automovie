@@ -49,4 +49,17 @@ export const AutoMovieMotionHumanStrikeTable: readonly IAutoMovieMotionHumanRegi
       discipline: STRIKING_DISCIPLINE,
     },
   },
+  {
+    template: AutoMovieMotionHumanStrike.closeStrike,
+    descriptor: {
+      name: "closeStrike",
+      interrupts: AutoMovieMotionHumanCut.table({
+        rows: [
+          { target: "closeStrike", window: { start: "impact", end: 1 }, blend: 0.12 },
+          { target: "punch", window: { start: "impact", end: 1 }, blend: 0.12 },
+        ],
+      }),
+      discipline: STRIKING_DISCIPLINE,
+    },
+  },
 ];

@@ -45,7 +45,6 @@ import { gymnastics } from "../sport/internal/gymnastics";
 import { martialArt } from "../sport/internal/martialArt";
 import { AutoMovieMotionHumanRacket as racket } from "../sport/internal/AutoMovieMotionHumanRacket";
 import { swim } from "../sport/internal/swim";
-import { closeStrike } from "../striking/internal/closeStrike";
 import { defend } from "../striking/internal/defend";
 import { footStrike } from "../striking/internal/footStrike";
 import { kick } from "../striking/internal/kick";
@@ -86,7 +85,6 @@ export const AutoMovieMotionHumanActions: Readonly<
   give,
   stagger,
   perturb,
-  closeStrike,
   footStrike,
   sit,
   rise,

@@ -6,6 +6,7 @@ import type {
   AutoMovieHumanSide,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanCloseStrike,
   IAutoMovieMotionHumanGuard,
   IAutoMovieMotionHumanKnee,
   IAutoMovieMotionHumanPhases,
@@ -434,6 +435,230 @@ export namespace AutoMovieMotionHumanStrike {
           lead: stance.lead,
           sides: [hand === "lead" ? stance.rear : stance.lead],
         }),
+      ],
+      decisive: "impact",
+    });
+  }
+
+  /**
+   * Strike at close range with an elbow, a spinning backfist or the forehead.
+   *
+   * One template for every close strike; pass `technique`:
+   *
+   * - `horizontalElbow`, `risingElbow`, `descendingElbow`: the `arm`'s elbow
+   *   driven onto the target with the arm folded
+   *   (`AutoMovieMotionHumanWeapon.strike`), the trunk turning the striking
+   *   shoulder forward 50°, 30° or 20° for the rear arm and 0.8 of it back for
+   *   the lead (provisional readings of the coached hook and uppercut turns,
+   *   missing: a measured trunk rotation for each elbow strike);
+   * - `spinningElbow`, `spinningBackfist`: the body pivots a whole turn on the
+   *   lead foot's ball over 4/3 of the delivery
+   *   (`AutoMovieMotionHumanStep.shuffle`), the striking arm at the guard,
+   *   then the elbow or the back of the hand lands in the last 2/3;
+   * - `headbutt`: the forehead driven onto the target by the trunk's hinge
+   *   from `drive`; on a person both palms clinch the neck's far sides from
+   *   `drive` through `hold`.
+   *
+   * The delivery and the recovery are the punch's, read at the performer's
+   * skill (`STRIKING_RANGES`); the recovery's first 0.4 holds a headbutt's
+   * neck. The other glove holds the guard.
+   *
+   * Events: `launch` (`start`), `impact`, the decisive instant, and `recovered`
+   * (`end`).
+   *
+   * @param context The occurrence, with the `technique`, the target `at`, the
+   *   `arm` (`lead` or `rear`, the rear when absent) and a `feint` share.
+   * @returns The prepared motion.
+   * @throws {AutoMovieMotionHumanRefusal} `parameter` (axis `feint`) for a
+   *   share outside (0, 1), and (axis `at`) for a target of kind `none`; aim
+   *   the strike at a person, a prop or a point.
+   */
+  export function closeStrike(
+    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanCloseStrike.IParams>,
+  ): IAutoMovieMotionHumanPrepared {
+    const p: IAutoMovieMotionHumanCloseStrike.IParams = context.params;
+    if (p.feint !== undefined && !(p.feint > 0 && p.feint < 1))
+      throw new AutoMovieMotionHumanRefusal({
+        kind: "parameter",
+        axis: "feint",
+        value: p.feint,
+        feasible: { kind: "range", minimum: 0, maximum: 1, unit: "", open: "both" },
+        reason: `a feint shows ${p.feint} of the delivery`,
+        fix: "give a feint share between 0 and 1",
+      });
+    if (p.at.kind === "none")
+      throw new AutoMovieMotionHumanRefusal({
+        kind: "parameter",
+        axis: "at",
+        value: p.at.kind,
+        reason: "a close strike lands on something within the forearm's length",
+        fix: "aim the strike at a person, a prop or a point",
+      });
+    const turns: Readonly<Record<IAutoMovieMotionHumanCloseStrike.Technique, number>> = {
+      horizontalElbow: 50,
+      risingElbow: 30,
+      descendingElbow: 20,
+      spinningElbow: 0,
+      spinningBackfist: 0,
+      headbutt: 0,
+    };
+    const stance: IAutoMovieMotionHumanGuard.IStance = AutoMovieMotionHumanGuard.stance(context);
+    const side: AutoMovieHumanSide = p.arm === "lead" ? stance.lead : stance.rear;
+    const spinning: boolean =
+      p.technique === "spinningElbow" || p.technique === "spinningBackfist";
+    const target: IAutoMovieMotionFrameTarget = AutoMovieMotionHumanFrame.of(context, {
+      target: p.at,
+      facing: "entry",
+    });
+    const delivery: number = AutoMovieMotionHumanVariation.quantity(context, {
+      range: STRIKING_RANGES.punchDelivery,
+    }).value;
+    const recovery: number = AutoMovieMotionHumanVariation.quantity(context, {
+      range: STRIKING_RANGES.punchRecovery,
+    }).value;
+    const phases: IAutoMovieMotionHumanPhases<
+      "turn" | "take" | "drive" | "impact" | "hold" | "start" | "end" | "launch" | "recovered"
+    > = AutoMovieMotionHumanPhases.sequence(context, {
+      phases: [
+        { name: "turn", length: spinning ? (4 / 3) * delivery : 0, event: false },
+        { name: "take", length: spinning ? 0 : delivery / 2, event: false },
+        { name: "drive", length: spinning ? (2 / 3) * delivery : delivery / 2, event: false },
+        { name: "impact", length: 0.4 * recovery },
+        { name: "hold", length: 0.6 * recovery, event: false },
+      ],
+      names: { start: "launch", end: "recovered" },
+    });
+    const turn: number =
+      turns[p.technique] *
+      (side === stance.rear ? 1 : -0.8) *
+      (stance.lead === "left" ? 1 : -1);
+    return AutoMovieMotionHumanAuthoring.prepare(context, {
+      phases,
+      base: AutoMovieMotionHumanBase.entered(context, { phases }),
+      parts: [
+        ...(p.technique === "headbutt"
+          ? [
+              AutoMovieMotionHumanWeapon.strike(context, {
+                phases,
+                effector: { type: "head", point: "forehead" },
+                target,
+                outcome:
+                  p.feint !== undefined ? { type: "feint", share: p.feint } : { type: "land" },
+                peak: STRIKING_RANGES.punchPeak,
+                from: "drive",
+                at: "impact",
+                to: "end",
+              }),
+              ...(p.at.kind === "person"
+                ? [
+                    AutoMovieMotionHumanReach.arm(context, {
+                      phases,
+                      side: "left",
+                      stages: [
+                        {
+                          type: "goal",
+                          goal: {
+                            effector: { type: "hand", side: "left", surface: "palm" },
+                            target: AutoMovieMotionHumanFrame.of(context, {
+                              target: { kind: "person", subject: p.at.subject, region: "neckRight" },
+                            }),
+                            align: "contact",
+                            track: "live",
+                          },
+                          at: "drive",
+                          until: "hold",
+                        },
+                      ],
+                      from: "start",
+                      back: "end",
+                    }),
+                    AutoMovieMotionHumanReach.arm(context, {
+                      phases,
+                      side: "right",
+                      stages: [
+                        {
+                          type: "goal",
+                          goal: {
+                            effector: { type: "hand", side: "right", surface: "palm" },
+                            target: AutoMovieMotionHumanFrame.of(context, {
+                              target: { kind: "person", subject: p.at.subject, region: "neckLeft" },
+                            }),
+                            align: "contact",
+                            track: "live",
+                          },
+                          at: "drive",
+                          until: "hold",
+                        },
+                      ],
+                      from: "start",
+                      back: "end",
+                    }),
+                  ]
+                : []),
+            ]
+          : [
+              AutoMovieMotionHumanGuard.hold(context, {
+                phases,
+                from: "start",
+                to: "end",
+                lead: stance.lead,
+                sides: [side === "left" ? "right" : "left"],
+              }),
+              AutoMovieMotionHumanWeapon.strike(context, {
+                phases,
+                limb: `${side}Arm`,
+                effector:
+                  p.technique === "spinningBackfist"
+                    ? { type: "hand", side, surface: "handBack" }
+                    : { type: "elbow", side },
+                target,
+                outcome:
+                  p.feint !== undefined
+                    ? { type: "feint", share: p.feint }
+                    : p.at.kind === "person"
+                      ? { type: "stop" }
+                      : { type: "land" },
+                peak: STRIKING_RANGES.punchPeak,
+                from: spinning ? "drive" : "start",
+                at: "impact",
+                to: "end",
+                bend:
+                  p.technique === "spinningBackfist"
+                    ? { type: "strain" }
+                    : { type: "preset", preset: "folded" },
+              }),
+            ]),
+        ...(spinning
+          ? [
+              AutoMovieMotionHumanGuard.hold(context, {
+                phases,
+                from: "start",
+                to: "drive",
+                lead: stance.lead,
+                sides: [side],
+              }),
+              AutoMovieMotionHumanStep.shuffle(context, {
+                phases,
+                travel: { x: 0, y: 0, z: 0 },
+                pivot: stance.lead,
+                turn: stance.rear === "left" ? 360 : -360,
+                from: "start",
+                to: "impact",
+              }),
+            ]
+          : []),
+        ...(turn === 0
+          ? []
+          : [
+              AutoMovieMotionHumanTrunk.turn(context, {
+                phases,
+                by: { type: "yaw", degrees: turn },
+                from: "start",
+                to: "end",
+                rise: phases.at("impact"),
+                fall: phases.duration - phases.at("impact"),
+              }),
+            ]),
       ],
       decisive: "impact",
     });
