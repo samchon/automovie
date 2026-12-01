@@ -54,8 +54,10 @@ export function prepareHumanDigitHanging(
     placed: readonly IAutoMovieMotionHumanColliders.IPlaced[],
   ) => {
     const [first, second] = arms;
-    if (first === undefined || second === undefined) return undefined;
-    const hands: IHangingHand[] = [first(bones, placed), second(bones, placed)];
+    if (first === undefined) return undefined;
+    const hanging: IHangingHand = first(bones, placed);
+    if (second === undefined) return undefined;
+    const hands: IHangingHand[] = [hanging, second(bones, placed)];
     return (shoulders: IAutoMovieResolvedBones): boolean | undefined => {
       for (const hand of hands) {
         const before: IAutoMovieVector3 = hand.origin;
@@ -157,16 +159,28 @@ function prepareHand(
   carried: readonly AutoMovieHumanoidBone[],
 ): HangingArm | undefined {
   if (!carried.includes(`${side}Hand`)) return undefined;
-  const chains: IAutoMovieCurlChainUntilContact.IChain[] =
-    HUMAN_DIGIT_NAMES.map((digit) => humanGripChain(body, side, digit));
-  if (
-    !chains.every((chain): boolean =>
-      chain.bones.every((bone: AutoMovieHumanoidBone): boolean =>
-        carried.includes(bone),
-      ),
-    )
-  )
-    return undefined;
+  const chains: IAutoMovieCurlChainUntilContact.IChain[] = [];
+  try {
+    for (const digit of HUMAN_DIGIT_NAMES) {
+      const chain: IAutoMovieCurlChainUntilContact.IChain = humanGripChain(
+        body,
+        side,
+        digit,
+      );
+      if (
+        !chain.bones.every((bone: AutoMovieHumanoidBone): boolean =>
+          carried.includes(bone),
+        )
+      )
+        return undefined;
+      chains.push(chain);
+    }
+  } catch (refused) {
+    // A chain's refusal is held until the hand's turn.
+    return (): IHangingHand => {
+      throw refused;
+    };
+  }
   const shoulder: number = AutoMovieEngineBoneIndex[`${side}UpperArm`];
   const wrist: number = AutoMovieEngineBoneIndex[`${side}Hand`];
   const measure: number = body.measure.hand;

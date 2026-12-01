@@ -18,7 +18,7 @@ export interface ITrajectoryLimbSwivelsPrepare {
   /*
    * The plan's posture, with its goals, at a second since the plan's start.
    */
-  posture(seconds: number): IAutoMovieMotionHumanPosture;
+  posture(t: number): IAutoMovieMotionHumanPosture;
 
   /*
    * The limbs whose swivels are traced.

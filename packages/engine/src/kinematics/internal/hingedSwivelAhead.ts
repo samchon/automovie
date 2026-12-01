@@ -106,11 +106,13 @@ export namespace hingedSwivelAhead {
   }
 
   /*
-   * Read the exact deviation, or the already exact deviation without a
-   * callback.
+   * Read the exact deviation once a search, or the already exact deviation
+   * without a callback.
    */
   export function exact(scored: IScore): number {
-    return scored.exact === undefined ? scored.deviation : scored.exact();
+    if (scored.exact === undefined) return scored.deviation;
+    if (scored.known === undefined) scored.known = scored.exact();
+    return scored.known;
   }
 
   /*
@@ -123,10 +125,13 @@ export namespace hingedSwivelAhead {
   }
 
   /*
-   * Read the actual second key; an absent reader means the original zero key.
+   * Read the actual second key once a search; an absent reader means the
+   * original zero key.
    */
   export function second(scored: IScore): number {
-    return scored.tiebreak === undefined ? 0 : scored.tiebreak();
+    if (scored.tiebreak === undefined) return 0;
+    if (scored.second === undefined) scored.second = scored.tiebreak();
+    return scored.second;
   }
 }
 
@@ -156,9 +161,17 @@ interface IScore {
    */
   exact?: () => number;
   /*
+   * The exact reading once the search made it.
+   */
+  known?: number;
+  /*
    * Pure optional second key under the same unchanged objective.
    */
   tiebreak?: () => number;
+  /*
+   * The second key once the search read it.
+   */
+  second?: number;
 }
 
 /*

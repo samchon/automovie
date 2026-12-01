@@ -230,13 +230,14 @@ function interpolate(
   times: readonly number[],
   turns: readonly number[],
 ): (t: number) => number {
-  return (t: number): number => {
-    if (t <= start) return turns[0]!;
-    const low: number = AutoMovieEngineKeyframeSearch.firstAtOrAfter(
+  const first: (t: number) => number =
+    AutoMovieEngineKeyframeSearch.prepareFirstAtOrAfter(
       times.length,
       (index: number): number => times[index]!,
-      t,
     );
+  return (t: number): number => {
+    if (t <= start) return turns[0]!;
+    const low: number = first(t);
     if (low === times.length) return turns.at(-1)!;
     return (
       turns[low - 1]! +

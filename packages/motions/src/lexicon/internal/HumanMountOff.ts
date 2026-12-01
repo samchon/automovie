@@ -520,6 +520,25 @@ export namespace HumanMountOff {
       const joints: IAutoMovieMotionHumanPosture["joints"] = {
         ...frame.joints,
       };
+      // Whether a side comes to the hip: a foot carried until it departs, and a
+      // foot planted from its arrival, never do.
+      function needsHip(side: AutoMovieHumanSide): boolean {
+        const [departs, arrives]: readonly [number, number] = flight[side];
+        return (
+          !(carriedFeet[side] !== undefined && t < departs) &&
+          (t < arrives || (t === arrives && plants === undefined))
+        );
+      }
+      // Both hips are read once, when either side needs them.
+      const hips: Record<AutoMovieHumanSide, IAutoMovieVector3> | undefined =
+        needsHip("left") || needsHip("right")
+          ? hipJoints(
+              body,
+              frame.root,
+              humanPostureHeading(frame),
+              frame.joints.hips,
+            )
+          : undefined;
       for (const side of ["left", "right"] as const) {
         // One leg's goal is written to its own field.
         function lay(goal: IAutoMovieHumanLimbGoal): void {
@@ -549,12 +568,7 @@ export namespace HumanMountOff {
           lay(down);
           continue;
         }
-        const hip: IAutoMovieVector3 = hipJoints(
-          body,
-          frame.root,
-          humanPostureHeading(frame),
-          frame.joints.hips,
-        )[side];
+        const hip: IAutoMovieVector3 = hips![side];
         // A foot that bears nothing turns its toes down about its ball
         // within the unloaded ankle's range (`HumanMountPush.tip`). A held
         // foot eases into its flight pose while the seat bears the body. A

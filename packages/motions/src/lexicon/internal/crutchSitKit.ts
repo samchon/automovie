@@ -33,7 +33,7 @@ import { crutchSitPath } from "./crutchSitPath";
  * Returns: The kit.
  * When a crutch declares no grip or no tip.
  */
-export function prepareCrutchSitKit(
+export function crutchSitKit(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanCrutchSit>,
 ): crutchSitKit.IKit {
   const p: IAutoMovieMotionHumanCrutchSit = context.params;
@@ -65,32 +65,33 @@ export function prepareCrutchSitKit(
       hand: AutoMovieHumanSide,
     ): ((
       held: IAutoMovieMotionHumanHeld.IHeld,
-      frame: IAutoMovieRigidTransform,
-    ) => IAutoMovieHumanLimbGoal) => {
-      const bend: IAutoMovieVector3 = AutoMovieMotionHumanBend.hang(
+    ) => (frame: IAutoMovieRigidTransform) => IAutoMovieHumanLimbGoal) => {
+      const bend: IAutoMovieVector3 = AutoMovieMotionHumanBend.prepareHang(
         body,
-        entry,
         hand,
         0.2,
-      );
+      )(entry);
+      const place: ReturnType<typeof HumanHand.preparePlace> =
+        HumanHand.preparePlace(body, hand, "grip");
       return (
         held: IAutoMovieMotionHumanHeld.IHeld,
-        frame: IAutoMovieRigidTransform,
-      ): IAutoMovieHumanLimbGoal => {
-        const rotation: IAutoMovieQuaternion =
-          AutoMovieEngineQuaternion.normalize(
-            AutoMovieEngineQuaternion.multiply(
-              frame.rotation,
-              AutoMovieEngineQuaternion.inverse(held.frame.rotation),
+      ): ((frame: IAutoMovieRigidTransform) => IAutoMovieHumanLimbGoal) => {
+        const back: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+          held.frame.rotation,
+        );
+        return (frame: IAutoMovieRigidTransform): IAutoMovieHumanLimbGoal => {
+          const rotation: IAutoMovieQuaternion =
+            AutoMovieEngineQuaternion.normalize(
+              AutoMovieEngineQuaternion.multiply(frame.rotation, back),
+            );
+          const at: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+            frame.position,
+            AutoMovieEngineQuaternion.rotateVector(
+              rotation,
+              held.frame.position,
             ),
           );
-        const at: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-          frame.position,
-          AutoMovieEngineQuaternion.rotateVector(rotation, held.frame.position),
-        );
-        return {
-          ...HumanHand.place(body, hand, "grip", at, rotation),
-          bend,
+          return { ...place(at, rotation), bend };
         };
       };
     },
@@ -202,8 +203,7 @@ export namespace crutchSitKit {
       hand: AutoMovieHumanSide,
     ) => (
       held: IAutoMovieMotionHumanHeld.IHeld,
-      frame: IAutoMovieRigidTransform,
-    ) => IAutoMovieHumanLimbGoal;
+    ) => (frame: IAutoMovieRigidTransform) => IAutoMovieHumanLimbGoal;
 
     /*
      * The posture with both arms' goals and the injured leg's angles written
@@ -340,31 +340,38 @@ export namespace crutchSitKit {
   /*
    * Prepare a limb goal on a minimum-jerk share between two.
    * Parameter a: The goal left.
-   * Returns: The reader of the goal, from the goal reached and the ratio,
-   * clamped to 0 to 1.
+   * Returns: The reader, from the goal reached, of the reader of the goal from
+   * the ratio, clamped to 0 to 1.
    */
   export function prepareBlend(
     a: IAutoMovieHumanLimbGoal,
   ): (
     b: IAutoMovieHumanLimbGoal,
-    ratio: number,
-  ) => IAutoMovieHumanLimbGoal {
+  ) => (ratio: number) => IAutoMovieHumanLimbGoal {
     const left: IAutoMovieQuaternion =
       a.rotation ?? AutoMovieEngineQuaternion.identity();
     return (
       b: IAutoMovieHumanLimbGoal,
-      ratio: number,
-    ): IAutoMovieHumanLimbGoal => {
-      const right: IAutoMovieQuaternion =
-        b.rotation ?? AutoMovieEngineQuaternion.identity();
-      const s: number = AutoMovieEngineMotionSampling.minimumJerkShare(
-        Math.min(1, Math.max(0, ratio)),
-      );
-      return {
-        ...b,
-        point: AutoMovieEngineVector3.lerp(a.point, b.point, s),
-        bend: AutoMovieEngineVector3.lerp(a.bend, b.bend, s),
-        rotation: AutoMovieEngineQuaternion.slerp(left, right, s),
+    ): ((ratio: number) => IAutoMovieHumanLimbGoal) => {
+      const point: (ratio: number) => IAutoMovieVector3 =
+        AutoMovieEngineVector3.prepareLerp(a.point, b.point);
+      const bend: (ratio: number) => IAutoMovieVector3 =
+        AutoMovieEngineVector3.prepareLerp(a.bend, b.bend);
+      const turn: (ratio: number) => IAutoMovieQuaternion =
+        AutoMovieEngineQuaternion.prepareSlerp(
+          left,
+          b.rotation ?? AutoMovieEngineQuaternion.identity(),
+        );
+      return (ratio: number): IAutoMovieHumanLimbGoal => {
+        const s: number = AutoMovieEngineMotionSampling.minimumJerkShare(
+          Math.min(1, Math.max(0, ratio)),
+        );
+        return {
+          ...b,
+          point: point(s),
+          bend: bend(s),
+          rotation: turn(s),
+        };
       };
     };
   }

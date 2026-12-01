@@ -19,44 +19,38 @@ import { bendLowerLower } from "../../compose/internal/bendLowerLower";
  * lowers into a squat instead, the knees and hips lowering the trunk rather
  * than the lumbar spine folding it on (Kingma et al. 2010, J Biomech 43:1440).
  * Parameter body: The body.
- * Returns: For the standing posture lowered, the frontal inclination the key
- * takes, degrees, and the solved lowering, metres, 0 when the trunk clears the
- * thighs.
+ * Parameter upright: The standing posture lowered.
+ * Parameter lateral: The frontal inclination the key takes, degrees.
+ * Parameter solved: The solved lowering.
+ * Returns: Metres, 0 when the trunk clears the thighs.
  */
-export function prepareBendLowerFold(
+export function bendLowerFold(
   body: IAutoMovieMotionHumanBody,
-): (
   upright: IAutoMovieMotionHumanPosture,
   lateral: number,
   solved: IAutoMovieMotionHumanBendLower.ISolved,
-) => number {
-  return (
-    upright: IAutoMovieMotionHumanPosture,
-    lateral: number,
-    solved: IAutoMovieMotionHumanBendLower.ISolved,
-  ): number => {
-    if (solved.pitch <= 0) return 0;
-    const key: IAutoMovieMotionHumanPosture = bendLowerLower(
-      body,
-      upright,
-      solved.strategy,
-      solved.pitch,
-      1,
-      solved.lean * Math.sin((solved.pitch * Math.PI) / 180),
-      lateral,
-    );
-    let deepest: number = 0;
-    for (const pair of AutoMovieMotionHumanAuditTangle.pose(
-      body,
-      poseBones(body, resolveHumanPosture(body, key).pose),
-    ))
-      if (
-        (TRUNK.includes(pair.a) && HUMAN_BONES_THIGHS.includes(pair.b)) ||
-        (TRUNK.includes(pair.b) && HUMAN_BONES_THIGHS.includes(pair.a))
-      )
-        deepest = Math.max(deepest, pair.depth);
-    return deepest;
-  };
+): number {
+  if (solved.pitch <= 0) return 0;
+  const key: IAutoMovieMotionHumanPosture = bendLowerLower(
+    body,
+    upright,
+    solved.strategy,
+    solved.pitch,
+    1,
+    solved.lean * Math.sin((solved.pitch * Math.PI) / 180),
+    lateral,
+  );
+  let deepest: number = 0;
+  for (const pair of AutoMovieMotionHumanAuditTangle.pose(
+    body,
+    poseBones(body, resolveHumanPosture(body, key).pose),
+  ))
+    if (
+      (TRUNK.includes(pair.a) && HUMAN_BONES_THIGHS.includes(pair.b)) ||
+      (TRUNK.includes(pair.b) && HUMAN_BONES_THIGHS.includes(pair.a))
+    )
+      deepest = Math.max(deepest, pair.depth);
+  return deepest;
 }
 
 /*

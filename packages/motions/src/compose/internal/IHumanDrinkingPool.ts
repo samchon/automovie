@@ -1,12 +1,9 @@
-import type {
-  IAutoMovieMotionHumanDrinkingArm,
-  IAutoMovieVector3,
-} from "@automovie/interface";
+import type { IAutoMovieVector3 } from "@automovie/interface";
 import type { prepareHumanDrinkingArmRead } from "./prepareHumanDrinkingArmRead";
 import type { IHumanDrinkingSwivelRanged } from "./IHumanDrinkingSwivelRanged";
 
 /*
- * One search's shared preparation and its nearest arm so far.
+ * One search's shared preparation.
  */
 export interface IHumanDrinkingPool {
   /*
@@ -18,10 +15,12 @@ export interface IHumanDrinkingPool {
 
   /*
    * The drinking range's swivel bound on the fixed posture
-   * (`humanDrinkingSwivelBounded`), prepared at its first
-   * use.
+   * (`humanDrinkingSwivelBounded`).
    */
-  bounds: () => (point: IAutoMovieVector3, hint: IAutoMovieVector3) => IAutoMovieVector3;
+  bounds: (
+    point: IAutoMovieVector3,
+    hint: IAutoMovieVector3,
+  ) => IAutoMovieVector3;
 
   /*
    * Whether a wrist's place, world metres, leaves any reaching elbow inside
@@ -29,13 +28,7 @@ export interface IHumanDrinkingPool {
    * (`IHumanDrinkingSwivelRanged.admits`), the screen a
    * candidate passes before its fit.
    */
-  admits: () => IHumanDrinkingSwivelRanged["admits"];
-
-  /*
-   * The arm tried so far that lies least past the drinking range
-   * (`humanDrinkingArmNearer`); absent before the first.
-   */
-  nearest?: IAutoMovieMotionHumanDrinkingArm.INearest;
+  admits: IHumanDrinkingSwivelRanged["admits"];
 
   /*
    * How many sides of the vessel's rim the search tries, 1 for a vessel whose

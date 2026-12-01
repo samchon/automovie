@@ -59,14 +59,14 @@ export function prepareBendLowerPitch(
     body,
     strategy,
   );
-  const palmReach: number =
-    BEND_LOWER_REACH * (body.measure.upperArm + body.measure.forearm) +
-    AutoMovieEngineVector3.length(HumanHand.offset(body, side, "palm").point);
   return (
     posture: IAutoMovieMotionHumanPosture,
     target: IAutoMovieVector3,
     lean: number,
-    reach: number = palmReach,
+    // The palm's reach, read only for a caller that gives none.
+    reach: number = BEND_LOWER_REACH *
+      (body.measure.upperArm + body.measure.forearm) +
+      AutoMovieEngineVector3.length(HumanHand.offset(body, side, "palm").point),
     wristAt?: BendLowerWristAt,
     lateral: number = 0,
   ): number => {

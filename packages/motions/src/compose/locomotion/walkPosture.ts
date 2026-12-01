@@ -148,11 +148,6 @@ export function prepareWalkPosture(
         const goal: IAutoMovieHumanLimbGoal = (left ? leftLeg : rightLeg)(
           settled,
           left ? reached.left : reached.right,
-          flight !== undefined
-            ? undefined
-            : left
-              ? settled.contacts.left
-              : settled.contacts.right,
         );
         const worked: ReturnType<ReturnType<typeof prepareWalkSwingSeams>> =
           flight !== undefined && adjust !== undefined
@@ -194,12 +189,11 @@ type IReadPosture = (
 ) => IAutoMovieMotionHumanPosture;
 
 /*
- * A leg's goal at its foot as reached, its contact where it stands.
+ * A leg's goal at its foot as reached.
  */
 type ILeg = (
   settled: Pick<IWalkReachGround, "root" | "yaw">,
-  foot: IWalkFootEnd,
-  contact: IAutoMovieVector3 | undefined,
+  foot: IWalkPostureReached,
 ) => IAutoMovieHumanLimbGoal;
 
 /*
@@ -208,8 +202,7 @@ type ILeg = (
 function prepareLeg(rest: IAutoMovieVector3): ILeg {
   return (
     { root, yaw }: Pick<IWalkReachGround, "root" | "yaw">,
-    foot: IWalkFootEnd,
-    contact: IAutoMovieVector3 | undefined,
+    foot: IWalkPostureReached,
   ): IAutoMovieHumanLimbGoal => ({
     point: foot.ankle,
     // The foot has no axial joint: its own heading carries the knee's
@@ -219,7 +212,9 @@ function prepareLeg(rest: IAutoMovieVector3): ILeg {
       yaw: humanFootHeading(foot.rotation),
     })({ x: 0, y: 0, z: 1 }),
     rotation: foot.rotation,
-    ...(contact === undefined ? {} : { planted: true, contact }),
+    ...(foot.contact === undefined
+      ? {}
+      : { planted: true, contact: foot.contact }),
   });
 }
 
@@ -250,7 +245,17 @@ export interface IWalkPostureSettled {
   /*
    * Each foot as reached from the settled pelvis.
    */
-  reached: Record<AutoMovieHumanSide, IWalkFootEnd>;
+  reached: Record<AutoMovieHumanSide, IWalkPostureReached>;
+}
+
+/*
+ * A foot as reached.
+ */
+export interface IWalkPostureReached extends IWalkFootEnd {
+  /*
+   * Its contact point in its own frame; none while it swings.
+   */
+  contact?: IAutoMovieVector3;
 }
 
 /*

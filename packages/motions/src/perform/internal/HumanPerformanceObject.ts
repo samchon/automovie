@@ -131,52 +131,44 @@ export namespace HumanPerformanceObject {
   ): (t: number) => Record<string, number> {
     const writers: () => readonly IAutoMovieMotionHumanPerformanceState.IWriter[] =
       prepareWriters(self, prop);
-    return (t: number): Record<string, number> => prepareTravel(writers())(t);
+    return (t: number): Record<string, number> => travel(writers(), t);
   }
 
   /*
    * The travel a prop's writers in film order give at a film second
    * (prepareState): each independent degree in its latest begun writer's
    * coordinate, read within that writer's window and held at its end.
-   * Parameter ordered: The writers, by their start.
-   * Returns: The reader of travel by articulation id at a film second.
+   * Parameter ordered: The writers of the moment, by their start.
+   * Parameter t: Film seconds.
+   * Returns: Travel by articulation id.
    */
-  export function prepareTravel(
+  export function travel(
     ordered: readonly IAutoMovieMotionHumanPerformanceState.IWriter[],
-  ): (t: number) => Record<string, number> {
-    // Each degree's writers, by their start, the degrees by their first writer.
-    const degrees: readonly (readonly IAutoMovieMotionHumanPerformanceState.IWriter[])[] =
-      ordered
-        .filter(
-          (
-            w: IAutoMovieMotionHumanPerformanceState.IWriter,
-            i: number,
-          ): boolean =>
-            ordered.findIndex(
-              (other: IAutoMovieMotionHumanPerformanceState.IWriter): boolean =>
-                other.leader === w.leader,
-            ) === i,
-        )
-        .map(
-          (
-            first: IAutoMovieMotionHumanPerformanceState.IWriter,
-          ): readonly IAutoMovieMotionHumanPerformanceState.IWriter[] =>
-            ordered.filter(
-              (w: IAutoMovieMotionHumanPerformanceState.IWriter): boolean =>
-                w.leader === first.leader,
-            ),
-        );
-    return (t: number): Record<string, number> => {
-      const out: Record<string, number> = {};
-      for (const degree of degrees)
-        for (let i: number = degree.length - 1; i >= 0; --i) {
-          const w: IAutoMovieMotionHumanPerformanceState.IWriter = degree[i]!;
-          if (w.from > t) continue;
-          out[w.articulation] = w.travel(Math.min(t, w.to));
-          break;
+    t: number,
+  ): Record<string, number> {
+    const out: Record<string, number> = {};
+    const ahead: number = ordered.findIndex(
+      (w: IAutoMovieMotionHumanPerformanceState.IWriter): boolean => w.from > t,
+    );
+    const begun: readonly IAutoMovieMotionHumanPerformanceState.IWriter[] =
+      ahead === -1 ? ordered : ordered.slice(0, ahead);
+    begun.forEach(
+      (
+        first: IAutoMovieMotionHumanPerformanceState.IWriter,
+        i: number,
+      ): void => {
+        function drives(
+          w: IAutoMovieMotionHumanPerformanceState.IWriter,
+        ): boolean {
+          return w.leader === first.leader;
         }
-      return out;
-    };
+        if (begun.findIndex(drives) !== i) return;
+        const w: IAutoMovieMotionHumanPerformanceState.IWriter =
+          [...begun].reverse().find(drives)!;
+        out[w.articulation] = w.travel(Math.min(t, w.to));
+      },
+    );
+    return out;
   }
 
   /*
@@ -255,7 +247,7 @@ export namespace HumanPerformanceObject {
         writers();
       return moving.length === 0
         ? undefined
-        : prop.articulate!(prepareTravel(moving)(t));
+        : prop.articulate!(travel(moving, t));
     };
   }
 
@@ -302,12 +294,11 @@ export namespace HumanPerformanceObject {
           });
         }
       if (prop.articulate === undefined) continue;
-      // The writers collected above are the state's own.
-      const travel: (t: number) => Record<string, number> = prepareTravel(all);
       for (const w of driven)
         for (const t of [w.from, w.to])
           try {
-            prop.articulate(travel(t));
+            // The writers collected above are the state's own.
+            prop.articulate(travel(all, t));
           } catch (error) {
             throw new AutoMovieMotionHumanRefusal({
               kind: "parameter",

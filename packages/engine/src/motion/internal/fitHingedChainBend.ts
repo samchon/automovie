@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieChainBone,
   IAutoMovieFitChainToTargetProps,
   IAutoMovieJointAxes,
   IAutoMovieJointPose,
@@ -11,72 +12,91 @@ import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import { AutoMovieEngineMotionKinematics } from "../AutoMovieEngineMotionKinematics";
 import { AutoMovieEnginePlantResidualEpsilon } from "../AutoMovieEnginePlantResidualEpsilon";
 import type { prepareChainFit } from "./prepareChainFit";
+import { prepareResolvePreparedChainLower } from "./resolvePreparedChainLower";
 import { AutoMovieEngineMotionPlanting } from "../AutoMovieEngineMotionPlanting";
 
 /*
- * Evaluate and admit the actual hinged candidate of a prepared two-bone fit.
+ * A reader that evaluates and admits the actual hinged candidate of a prepared two-bone fit.
  * This owns the same hinge gate, scoring, ROM clamp and post-clamp endpoint
  * check for ordinary cold search and explicit continuous-curve continuation. An
  * admitted result lies on the target's legal reachable shell within the
  * original residual bucket. It is not a global-score or orientation
  * certificate: final orientation and the curve's current goal checks remain
  * their owners'.
- * Parameter props: Actual model-metre target and unchanged workspace goal/source
- * fields, including the chosen cold or near policy.
- * Parameter workspace: Matching prepared source, rig and fixed clinical data.
- * Returns: The scored candidate and its admitted bend result, or null when no
- * hinge candidate applies; fitted is null if actual clamped FK misses its
- * legal shell.
+ * Parameter workspace: The prepared source, rig and fixed clinical data.
+ * Returns: A reader of the scored candidate and its admitted bend result, by the
+ * actual model-metre target and the workspace's unchanged goal and source
+ * fields, including the chosen cold or near policy; null when no hinge candidate
+ * applies; fitted is null if actual clamped FK misses its legal shell.
  */
-export function fitHingedChainBend(
-  props: IAutoMovieFitChainToTargetProps,
+export function prepareFitHingedChainBend(
   workspace: prepareChainFit.IWorkspace,
-): IFitHingedChainBendResult | null {
-  const prepared: prepareChainFit.IWorkspace["prepared"] = workspace.prepared;
+): (
+  props: IAutoMovieFitChainToTargetProps,
+) => IFitHingedChainBendResult | null {
+  const { prepared, props: source, rig }: prepareChainFit.IWorkspace =
+    workspace;
   if (
     prepared === null ||
     prepared.lowerDomain.constraint === null ||
     prepared.lowerDomain.constraint.abduction !== null
   )
-    return null;
+    return (): null => null;
   const axes: IAutoMovieJointAxes =
-    props.jointAxes?.[props.chain.lower] ?? AutoMovieEngineDefaultJointAxes;
-  const candidate: IAutoMovieSolvedChainPlant | null =
-    AutoMovieEngineMotionKinematics.fitHingedChainCandidate(
-      props,
-      prepared,
-      axes,
-      props.effectorRotation,
-      workspace.rig,
+    source.jointAxes?.[source.chain.lower] ?? AutoMovieEngineDefaultJointAxes;
+  const lowerOf: (
+    upper: IAutoMovieJointPose,
+    lower: IAutoMovieJointPose,
+  ) => IAutoMovieChainBone = prepareResolvePreparedChainLower({
+    prepared,
+    jointAxes: source.jointAxes,
+    restFrames: source.restFrames,
+    rig,
+  });
+  return (
+    props: IAutoMovieFitChainToTargetProps,
+  ): IFitHingedChainBendResult | null => {
+    const candidate: IAutoMovieSolvedChainPlant | null =
+      AutoMovieEngineMotionKinematics.fitHingedChainCandidate(
+        props,
+        prepared,
+        axes,
+        props.effectorRotation,
+        rig,
+      );
+    if (candidate === null) return null;
+    const upper: IAutoMovieJointPose = workspace.clampUpper(candidate.upper);
+    const lower: IAutoMovieJointPose = workspace.clampLower(candidate.lower);
+    const residual: number = AutoMovieEngineVector3.distance(
+      AutoMovieEngineMotionPlanting.resolvePreparedChainEffector(
+        {
+          prepared,
+          upper,
+          lower,
+          jointAxes: source.jointAxes,
+          restFrames: source.restFrames,
+        },
+        lowerOf(upper, lower),
+      ),
+      props.target,
     );
-  if (candidate === null) return null;
-  const upper: IAutoMovieJointPose = workspace.clamp(candidate.upper);
-  const lower: IAutoMovieJointPose = workspace.clamp(candidate.lower);
-  const residual: number = AutoMovieEngineVector3.distance(
-    AutoMovieEngineMotionPlanting.resolvePreparedChainEffector({
-      prepared,
-      upper,
-      lower,
-      jointAxes: props.jointAxes,
-      restFrames: props.restFrames,
-      rig: workspace.rig,
-    }),
-    props.target,
-  );
-  const admitted: boolean =
-    Math.floor(
-      Math.abs(residual - (candidate.shortfall ?? 0)) /
-        AutoMovieEnginePlantResidualEpsilon,
-    ) === 0;
-  return {
-    candidate,
-    fitted: admitted
-      ? {
-          pose: workspace.pose(upper, lower),
-          seed: candidate.seed ?? null,
-          ...(candidate.value === undefined ? {} : { value: candidate.value }),
-        }
-      : null,
+    const admitted: boolean =
+      Math.floor(
+        Math.abs(residual - (candidate.shortfall ?? 0)) /
+          AutoMovieEnginePlantResidualEpsilon,
+      ) === 0;
+    return {
+      candidate,
+      fitted: admitted
+        ? {
+            pose: workspace.pose(upper, lower),
+            seed: candidate.seed ?? null,
+            ...(candidate.value === undefined
+              ? {}
+              : { value: candidate.value }),
+          }
+        : null,
+    };
   };
 }
 

@@ -1,5 +1,6 @@
 import {
   AutoMovieEngineBoneIndex,
+  AutoMovieEngineKeyframeSearch,
   AutoMovieEngineMotionSampling,
   AutoMovieEngineQuaternion,
 } from "@automovie/engine";
@@ -339,22 +340,34 @@ export namespace handOver {
     // each time across its wrist rotations.
     const aboutUp: ReturnType<typeof AutoMovieEngineQuaternion.prepareAxisAngle> =
       AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
+    // The phases of the way, each holding its start and not its end: the way
+    // out `[0, offer)`, the hold `[offer, pullback)`, the opening
+    // `[pullback, pullback + OPEN)` when the fingers open, then the way home.
+    const phaseEnds: readonly number[] = opens
+      ? [shared.offer, pullback, pullback + OPEN]
+      : [shared.offer, pullback];
+    const phaseAt: (t: number) => number =
+      AutoMovieEngineKeyframeSearch.prepareFirstAfter(
+        phaseEnds.length,
+        (index: number): number => phaseEnds[index]!,
+      );
     function frameAt(t: number): HumanHandoverUpright.IFrame {
       const clamped: number = Math.min(duration, Math.max(0, t));
+      const phase: number = phaseAt(clamped);
       let wrist: IAutoMovieVector3;
       let rotation: IAutoMovieQuaternion;
       let digits: IAutoMovieMotionHumanPosture["joints"] = closed;
       let ratio: number = 1;
-      if (clamped <= shared.offer) {
+      if (phase === 0) {
         wrist = out.wrist(clamped);
         rotation = out.turn(clamped);
         ratio = AutoMovieEngineMotionSampling.minimumJerkShare(
           clamped / shared.offer,
         );
-      } else if (clamped <= pullback) {
+      } else if (phase === 1) {
         wrist = shared.giverAt.point;
         rotation = shared.giverAt.rotation;
-      } else if (opens && clamped <= pullback + OPEN) {
+      } else if (opens && phase === 2) {
         wrist = shared.giverAt.point;
         rotation = shared.giverAt.rotation;
         digits = openAt!(
@@ -384,12 +397,10 @@ export namespace handOver {
             ...between(ratio),
             weight: (2 * ratio - 1) ** 2,
           },
-          ...(clamped >= shared.offer && clamped <= pullback
-            ? { planted: true }
-            : {}),
+          ...(phase === 1 ? { planted: true } : {}),
         },
         rotation: (yaw: number): IAutoMovieQuaternion =>
-          clamped <= shared.offer
+          phase === 0
             ? AutoMovieEngineQuaternion.multiply(aboutUp(yaw), rotation)
             : rotation,
       };
@@ -454,8 +465,8 @@ export namespace handOver {
             ],
           }),
       contact: "offered",
-      posture: (time: number): IAutoMovieMotionHumanPosture =>
-        placed(frameAt(time), turn(time)),
+      posture: (t: number): IAutoMovieMotionHumanPosture =>
+        placed(frameAt(t), turn(t)),
     };
     // Keep the fitted offer and the shared custody window. Once the fingers
     // open, lay the empty return on a continuous arm branch clear of the body.

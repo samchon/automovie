@@ -10,55 +10,75 @@ import type { IHumanQuadraticBandScaled } from "./HumanQuadraticBand";
  * untouched, and absent metadata keeps the original unsorted traversal.
  * Parameter s: Admitted scaled rows, with ordering metadata for their unchanged CSR
  * sequence.
- * Parameter k: Owned upper-band system, distinct from the read-only scaled
- * matrices.
  * Parameter r: Row index in the scaled problem.
- * Parameter w: Current rho or polishing row weight, multiplied on the left.
+ * Returns: The reader adding the row into the upper-band system its caller
+ * assembles, distinct from the read-only scaled matrices, at the current rho or
+ * polishing row weight, multiplied on the left.
  */
-export function HumanQuadraticRow(
+export function prepareHumanQuadraticRow(
   s: IHumanQuadraticBandScaled,
-  k: Float64Array[],
   r: number,
-  w: number,
-): void {
+): (k: Float64Array[], w: number) => void {
+  const { cols, vals }: IHumanQuadraticBandScaled = s;
   const single: number = s.singleton[r]!;
   if (single >= 0) {
-    const coefficient: number = s.vals[single]!;
-    const row: Float64Array = k[s.cols[single]!]!;
-    row[0] = row[0]! + w * coefficient * coefficient;
-    return;
+    const coefficient: number = vals[single]!;
+    const column: number = cols[single]!;
+    return (k: Float64Array[], w: number): void => {
+      const row: Float64Array = k[column]!;
+      row[0] = row[0]! + w * coefficient * coefficient;
+    };
   }
   const begin: number = s.start[r]!;
-  let first: number = begin;
   const end: number = s.start[r + 1]!;
   const ordered: boolean = s.ordered[r] === 1;
-  const order: IHumanQuadraticBandScaled["factorOrder"] = ordered ? undefined : s.factorOrder;
-  const orderStart: number = order?.start[r] ?? 0;
-  for (let a: number = begin; a < end; ++a) {
-    const position: number =
-      order === undefined ? a : order.entries[orderStart + a - begin]!;
-    const i: number = s.cols[position]!;
-    const row: Float64Array = k[i]!;
-    const weighted: number = w * s.vals[position]!;
-    if (order !== undefined) {
-      while (s.cols[order.entries[orderStart + first - begin]!]! < i) ++first;
-      for (let b: number = first; b < end; ++b) {
-        const other: number = order.entries[orderStart + b - begin]!;
-        const offset: number = s.cols[other]! - i;
-        row[offset] = row[offset]! + weighted * s.vals[other]!;
+  const order: IHumanQuadraticBandScaled["factorOrder"] = ordered
+    ? undefined
+    : s.factorOrder;
+  if (order !== undefined) {
+    const entries: Int32Array = order.entries;
+    const orderStart: number = order.start[r] ?? 0;
+    return (k: Float64Array[], w: number): void => {
+      let first: number = begin;
+      for (let a: number = begin; a < end; ++a) {
+        const position: number = entries[orderStart + a - begin]!;
+        const i: number = cols[position]!;
+        const row: Float64Array = k[i]!;
+        const weighted: number = w * vals[position]!;
+        while (cols[entries[orderStart + first - begin]!]! < i) ++first;
+        for (let b: number = first; b < end; ++b) {
+          const other: number = entries[orderStart + b - begin]!;
+          const offset: number = cols[other]! - i;
+          row[offset] = row[offset]! + weighted * vals[other]!;
+        }
       }
-    } else if (ordered) {
-      while (s.cols[first]! < i) ++first;
-      for (let b: number = first; b < end; ++b) {
-        const offset: number = s.cols[b]! - i;
-        row[offset] = row[offset]! + weighted * s.vals[b]!;
+    };
+  }
+  if (ordered)
+    return (k: Float64Array[], w: number): void => {
+      let first: number = begin;
+      for (let a: number = begin; a < end; ++a) {
+        const i: number = cols[a]!;
+        const row: Float64Array = k[i]!;
+        const weighted: number = w * vals[a]!;
+        while (cols[first]! < i) ++first;
+        for (let b: number = first; b < end; ++b) {
+          const offset: number = cols[b]! - i;
+          row[offset] = row[offset]! + weighted * vals[b]!;
+        }
       }
-    } else
-      for (let b: number = first; b < end; ++b) {
-        const j: number = s.cols[b]!;
+    };
+  return (k: Float64Array[], w: number): void => {
+    for (let a: number = begin; a < end; ++a) {
+      const i: number = cols[a]!;
+      const row: Float64Array = k[i]!;
+      const weighted: number = w * vals[a]!;
+      for (let b: number = begin; b < end; ++b) {
+        const j: number = cols[b]!;
         if (j < i) continue;
         const offset: number = j - i;
-        row[offset] = row[offset]! + weighted * s.vals[b]!;
+        row[offset] = row[offset]! + weighted * vals[b]!;
       }
-  }
+    }
+  };
 }

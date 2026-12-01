@@ -3,7 +3,7 @@ import type {
   IAutoMovieQuaternion,
 } from "@automovie/interface";
 
-import { AutoMovieEngineHingedArmSwivel } from "../../kinematics/AutoMovieEngineHingedArmSwivel";
+import type { AutoMovieEngineHingedArmSwivel } from "../../kinematics/AutoMovieEngineHingedArmSwivel";
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 
 /*
@@ -24,44 +24,72 @@ import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion"
  * then met.
  * Parameter prepared: The chain's preparation: the root's world rotation, the mid
  * joint's rest rotation and the end joint's base rotation.
- * Parameter posed: The branch's poser, bone-local root and mid rotations at a
- * swivel in degrees.
- * Parameter wanted: The requested world rotation of the end joint.
- * Returns: The swivel, degrees in [0, 360); null when the articulation's scalar
- * part vanishes at both swivels read, so no direction is preferred.
+ * Returns: A reader, by the requested world rotation of the end joint and then
+ * the branch's poser, bone-local root and mid rotations at a swivel in degrees,
+ * of the swivel, degrees in [0, 360); null when the articulation's scalar part
+ * vanishes at both swivels read, so no direction is preferred.
  */
-export function hingedRotationStart(
+export function prepareHingedRotationStart(
   prepared: Pick<
     IAutoMoviePreparedChainPlant,
     "upper" | "lowerRotation" | "effectorBaseRotation"
   >,
-  posed: (swivel: number) => AutoMovieEngineHingedArmSwivel.IPoseResult,
+): (
   wanted: IAutoMovieQuaternion,
-): number | null {
-  const zero: ReturnType<
-    (swivel: number) => AutoMovieEngineHingedArmSwivel.IPoseResult
-  > = posed(0);
-  const into: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
-    AutoMovieEngineQuaternion.inverse(prepared.upper.worldRotation),
-    AutoMovieEngineQuaternion.normalize(wanted),
+) => (
+  posed: (swivel: number) => AutoMovieEngineHingedArmSwivel.IPoseResult,
+) => number | null {
+  const intoUpper: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+    prepared.upper.worldRotation,
   );
-  const out: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
-    AutoMovieEngineQuaternion.inverse(prepared.effectorBaseRotation),
-    AutoMovieEngineQuaternion.inverse(
-      AutoMovieEngineQuaternion.multiply(prepared.lowerRotation, zero.lower),
-    ),
+  const intoEffector: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+    prepared.effectorBaseRotation,
   );
-  function local(upper: IAutoMovieQuaternion): IAutoMovieQuaternion {
-    return AutoMovieEngineQuaternion.multiply(
+  return (
+    wanted: IAutoMovieQuaternion,
+  ): ((
+    posed: (swivel: number) => AutoMovieEngineHingedArmSwivel.IPoseResult,
+  ) => number | null) => {
+    const into: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+      intoUpper,
+      AutoMovieEngineQuaternion.normalize(wanted),
+    );
+    return (
+      posed: (swivel: number) => AutoMovieEngineHingedArmSwivel.IPoseResult,
+    ): number | null => {
+      const zero: AutoMovieEngineHingedArmSwivel.IPoseResult = posed(0);
+      const out: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+        intoEffector,
+        AutoMovieEngineQuaternion.inverse(
+          AutoMovieEngineQuaternion.multiply(
+            prepared.lowerRotation,
+            zero.lower,
+          ),
+        ),
+      );
+      const local: (upper: IAutoMovieQuaternion) => IAutoMovieQuaternion =
+        prepareLocal(out, into);
+      const a: number = local(zero.upper).w;
+      const b: number = local(posed(180).upper).w;
+      if (Math.hypot(a, b) <= 1e-12) return null;
+      return ((((2 * Math.atan2(b, a) * 180) / Math.PI) % 360) + 360) % 360;
+    };
+  };
+}
+
+/*
+ * A reader of the end joint's articulation by the root's rotation.
+ */
+function prepareLocal(
+  out: IAutoMovieQuaternion,
+  into: IAutoMovieQuaternion,
+): (upper: IAutoMovieQuaternion) => IAutoMovieQuaternion {
+  return (upper: IAutoMovieQuaternion): IAutoMovieQuaternion =>
+    AutoMovieEngineQuaternion.multiply(
       out,
       AutoMovieEngineQuaternion.multiply(
         AutoMovieEngineQuaternion.inverse(upper),
         into,
       ),
     );
-  }
-  const a: number = local(zero.upper).w;
-  const b: number = local(posed(180).upper).w;
-  if (Math.hypot(a, b) <= 1e-12) return null;
-  return ((((2 * Math.atan2(b, a) * 180) / Math.PI) % 360) + 360) % 360;
 }

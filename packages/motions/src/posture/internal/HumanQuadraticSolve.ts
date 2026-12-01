@@ -1,267 +1,209 @@
 import type { IAutoMovieMotionHumanQuadraticProgram } from "@automovie/interface";
 
-import { HumanQuadraticWorkspace } from "./HumanQuadraticWorkspace";
 import type { IHumanQuadraticWorkspaceFactor } from "./IHumanQuadraticWorkspaceFactor";
-import type { IHumanQuadraticWorkspaceMemory } from "./IHumanQuadraticWorkspaceMemory";
-import type { IHumanQuadraticWorkspaceWork } from "./IHumanQuadraticWorkspaceWork";
-import { HumanQuadraticResiduals } from "./HumanQuadraticResiduals";
-import { HumanQuadraticPolish } from "./HumanQuadraticPolish";
+import { prepareHumanQuadraticResiduals } from "./HumanQuadraticResiduals";
+import { prepareHumanQuadraticPolish } from "./HumanQuadraticPolish";
 import type { IHumanQuadraticBandResiduals } from "./IHumanQuadraticBandResiduals";
-import { humanQuadraticBandFactor } from "./humanQuadraticBandFactor";
-import { humanQuadraticBandSubstitute } from "./humanQuadraticBandSubstitute";
-import { humanQuadraticBandInfeasible } from "./humanQuadraticBandInfeasible";
+import { prepareHumanQuadraticBandFactor } from "./humanQuadraticBandFactor";
+import { prepareHumanQuadraticSubstitute } from "./HumanQuadraticSubstitute";
+import { prepareHumanQuadraticBandInfeasible } from "./humanQuadraticBandInfeasible";
 import type { IHumanQuadraticBandScaled } from "./HumanQuadraticBand";
-import { humanQuadraticPreparationFactor } from "./humanQuadraticPreparationFactor";
+import { prepareHumanQuadraticPreparationFactor } from "./humanQuadraticPreparationFactor";
 
 /*
  * Run the existing OSQP iteration on admitted, equilibrated numeric data.
  * Public one-shot solves and fixed-matrix models share this numeric owner.
- * Parameter rows: Current original row keys, unchanged throughout the synchronous
- * solve.
- * Parameter s: Admitted equilibrated matrices and current scaled intervals in this
- * row order.
+ * Parameter s: Admitted equilibrated matrices; its intervals are not read.
  * Parameter tolerance: The public solver's unchanged relative residual tolerance.
- * Parameter warm: Optional caller-owned unscaled iterates of these ordered rows.
- * Parameter duals: Optional unscaled multiplier of each row when warm is absent.
- * Parameter memory: Optional model-owned scratch; no returned iterate aliases it.
- * Returns: Fresh unscaled iterates with the existing termination diagnostics.
+ * Returns: The reader of fresh unscaled iterates with the existing termination
+ * diagnostics, from the current original row keys, the scaled intervals in that
+ * row order, the optional unscaled iterates of these ordered rows, and the
+ * optional unscaled multiplier of each row when those are absent.
  * For incompatible warm data.
  */
-export function HumanQuadraticSolve(
-  rows: readonly Pick<IAutoMovieMotionHumanQuadraticProgram.IRow, "key">[],
+export function prepareHumanQuadraticSolve(
   s: IHumanQuadraticBandScaled,
   tolerance: number,
+): (
+  rows: readonly Pick<IAutoMovieMotionHumanQuadraticProgram.IRow, "key">[],
+  bounds: Bounds,
   warm?: IAutoMovieMotionHumanQuadraticProgram.IState,
   duals?: readonly (number | undefined)[],
-  memory?: IHumanQuadraticWorkspaceMemory,
-): IAutoMovieMotionHumanQuadraticProgram.IState {
+) => IAutoMovieMotionHumanQuadraticProgram.IState {
   const {
     n,
     m,
+    c,
+    q,
     start,
     cols,
     vals,
     singleton,
-    lo,
-    hi,
-    weight,
     d,
     e,
+    transpose: order,
   }: IHumanQuadraticBandScaled = s;
-  const c: number = s.c;
+  const initial: ReturnType<typeof prepareHumanQuadraticPreparationFactor> =
+    prepareHumanQuadraticPreparationFactor(s, SIGMA);
+  const factored: ReturnType<typeof prepareHumanQuadraticBandFactor> =
+    prepareHumanQuadraticBandFactor(s, SIGMA);
+  const residuals: ReturnType<typeof prepareHumanQuadraticResiduals> =
+    prepareHumanQuadraticResiduals(s);
+  const polish: ReturnType<typeof prepareHumanQuadraticPolish> =
+    prepareHumanQuadraticPolish(s, DELTA, REFINE);
+  return (
+    rows: readonly Pick<IAutoMovieMotionHumanQuadraticProgram.IRow, "key">[],
+    bounds: Bounds,
+    warm?: IAutoMovieMotionHumanQuadraticProgram.IState,
+    duals?: readonly (number | undefined)[],
+  ): IAutoMovieMotionHumanQuadraticProgram.IState => {
+    const { lo, hi, weight }: Bounds = bounds;
+    const stepsAt: ReturnType<typeof prepareSteps> = prepareSteps(bounds);
+    const infeasible: ReturnType<typeof prepareHumanQuadraticBandInfeasible> =
+      prepareHumanQuadraticBandInfeasible({ ...s, ...bounds }, INFEASIBLE);
 
-  // Each row's step size: an equality row's a thousand times the step, a
-  // row bounded on neither side the least (section 5.2).
-  let base: number = RHO0;
-  let rho: Float64Array = memory?.rho ?? new Float64Array(m);
-  let thresholds: Float64Array = memory?.thresholds ?? new Float64Array(m);
-  const rowRhs: Float64Array = memory?.rowRhs ?? new Float64Array(m);
-  const softUpper: Float64Array = memory?.softUpper ?? new Float64Array(m);
-  const softLower: Float64Array = memory?.softLower ?? new Float64Array(m);
+    // Each row's step size: an equality row's a thousand times the step, a
+    // row bounded on neither side the least (section 5.2).
+    let base: number = RHO0;
+    let { rho, thresholds, softUpper, softLower }: ISteps = stepsAt(base);
+    let substitute: ReturnType<typeof prepareHumanQuadraticSubstitute> =
+      prepareHumanQuadraticSubstitute(initial(rho));
 
-  // Adaptation supplies both vectors so its new rho emits the next rhs
-  // product and soft cuts; initial row-state production emits them later.
-  function steps(currentZ?: Float64Array, currentY?: Float64Array): void {
-    for (let r: number = 0; r < m; ++r) {
-      const step: number =
-        lo[r] === -Infinity && hi[r] === Infinity
-          ? RHO_MIN
-          : lo[r] === hi[r]
-            ? EQUALITY * base
-            : base;
-      rho[r] = step;
-      thresholds[r] = weight[r]! < 0 ? 0 : weight[r]! / step;
-      if (currentZ !== undefined) {
-        const value: number = step * currentZ[r]! - currentY![r]!;
-        rowRhs[r] = value;
-        if (weight[r]! >= 0) {
-          softUpper[r] = hi[r]! + thresholds[r]!;
-          softLower[r] = lo[r]! - thresholds[r]!;
+    // The iterates in the scaled problem: x̄ = D⁻¹x, z̄ = E z, ȳ = c E⁻¹ y.
+    let x: Float64Array = new Float64Array(n);
+    let z: Float64Array = new Float64Array(m);
+    let y: Float64Array = new Float64Array(m);
+    if (warm !== undefined) {
+      if (warm.x.length !== n || warm.z.length !== m || warm.y.length !== m)
+        throw new RangeError("Malformed quadratic warm start");
+      for (let i: number = 0; i < n; ++i) x[i] = warm.x[i]! / d[i]!;
+      for (let r: number = 0; r < m; ++r) {
+        z[r] = warm.z[r]! * e[r]!;
+        y[r] = (c * warm.y[r]!) / e[r]!;
+      }
+    } else
+      for (let r: number = 0; r < m; ++r) {
+        // A solve of new rows starts from the multipliers of the rows they
+        // linearise again (`Q.IRow.key`), the primal at the iterate itself.
+        const known: number | undefined =
+          rows[r]!.key === undefined ? undefined : duals?.[r];
+        if (known !== undefined) y[r] = (c * known) / e[r]!;
+        z[r] = Math.min(hi[r]!, Math.max(lo[r]!, 0));
+      }
+    let rowRhs: Float64Array = rho.map(
+      (step: number, r: number): number => step * z[r]! - y[r]!,
+    );
+    let status: IAutoMovieMotionHumanQuadraticProgram.IState["status"] =
+      "unfinished";
+    const residual: IHumanQuadraticSolveResidual = {
+      primal: Infinity,
+      dual: Infinity,
+    };
+    for (let it: number = 0; it < ITERATIONS; ++it) {
+      const check: boolean = (it + 1) % CHECK === 0 || it + 1 === ITERATIONS;
+
+      // Column gathers preserve each rhs component's original row/duplicate
+      // sequence, including its initial SIGMA*x-q.
+      const rhs: Float64Array = new Float64Array(n);
+      for (let i: number = 0; i < n; ++i) {
+        let value: number = SIGMA * x[i]! - q[i]!;
+        const end: number = order.start[i + 1]!;
+        for (let a: number = order.start[i]!; a < end; ++a)
+          value += vals[order.entries[a]!]! * rowRhs[order.rows[a]!]!;
+        rhs[i] = value;
+      }
+      const xt: Float64Array = substitute(rhs);
+      for (let i: number = 0; i < n; ++i)
+        x[i] = ALPHA * xt[i]! + (1 - ALPHA) * x[i]!;
+
+      // Only a termination/certificate check reads the previous multipliers;
+      // every row update reads only its own unchanged y entry and shared xt.
+      const before: Float64Array | undefined = check
+        ? Float64Array.from(y)
+        : undefined;
+
+      // x does not enter these row products or prox steps; consume each
+      // unchanged xt product directly instead of storing a separate vector.
+      for (let r: number = 0; r < m; ++r) {
+        let product: number = 0;
+        const single: number = singleton[r]!;
+        if (single >= 0) product = 0 + vals[single]! * xt[cols[single]!]!;
+        else {
+          const end: number = start[r + 1]!;
+          for (let a: number = start[r]!; a < end; ++a)
+            product += vals[a]! * xt[cols[a]!]!;
         }
+        const step: number = rho[r]!;
+        const multiplier: number = y[r]!;
+        const relaxed: number = ALPHA * product + (1 - ALPHA) * z[r]!;
+        const v: number = relaxed + multiplier / step;
+        const l: number = lo[r]!;
+        const u: number = hi[r]!;
+        let next: number;
+        if (weight[r]! < 0) next = Math.min(u, Math.max(l, v));
+        else {
+          const t: number = thresholds[r]!;
+          next =
+            v > softUpper[r]!
+              ? v - t
+              : v > u
+                ? u
+                : v < softLower[r]!
+                  ? v + t
+                  : v < l
+                    ? l
+                    : v;
+        }
+        const nextY: number = multiplier + step * (relaxed - next);
+        y[r] = nextY;
+        z[r] = next;
+        rowRhs[r] = step * next - nextY;
+      }
+      if (before === undefined) continue;
+
+      // Termination on the unscaled residuals (section 3.4).
+      const at: IHumanQuadraticBandResiduals = residuals(x, z, y);
+      residual.primal = at.primal;
+      residual.dual = at.dual;
+      if (
+        at.primal <= ABSOLUTE + tolerance * at.primalScale &&
+        at.dual <= ABSOLUTE + tolerance * at.dualScale
+      ) {
+        status = "solved";
+        break;
+      }
+
+      // A certificate of primal infeasibility of the hard rows (section 3.4).
+      if (infeasible(y, before)) {
+        status = "infeasible";
+        break;
+      }
+
+      // The step size balancing the scaled residuals (section 5.2).
+      const ratio: number = Math.sqrt(
+        at.scaledPrimal /
+          Math.max(1e-12, at.scaledPrimalScale) /
+          Math.max(1e-12, at.scaledDual / Math.max(1e-12, at.scaledDualScale)),
+      );
+      const next: number = Math.min(RHO_MAX, Math.max(RHO_MIN, base * ratio));
+      if (next > ADAPT * base || next < base / ADAPT) {
+        base = next;
+        ({ rho, thresholds, softUpper, softLower } = stepsAt(base));
+        rowRhs = rho.map(
+          (step: number, r: number): number => step * z[r]! - y[r]!,
+        );
+        const factor: IHumanQuadraticWorkspaceFactor = factored(rho);
+        substitute = prepareHumanQuadraticSubstitute(factor);
       }
     }
-  }
-  if (memory === undefined || memory.resetSteps) {
-    steps();
-    if (memory !== undefined) memory.resetSteps = false;
-  }
-  let factor: IHumanQuadraticWorkspaceFactor =
-    memory?.initialFactor ?? humanQuadraticPreparationFactor(s, rho, SIGMA);
-  if (memory !== undefined) memory.initialFactor = factor;
 
-  // The iterates in the scaled problem: x̄ = D⁻¹x, z̄ = E z, ȳ = c E⁻¹ y.
-  const spare: IHumanQuadraticWorkspaceMemory["spare"] = memory?.spare;
-  if (memory !== undefined) memory.spare = undefined;
-  let x: Float64Array = spare?.x ?? new Float64Array(n);
-  let z: Float64Array = spare?.z ?? new Float64Array(m);
-  let y: Float64Array = spare?.y ?? new Float64Array(m);
-  if (spare !== undefined && warm === undefined) {
-    x.fill(0);
-    y.fill(0);
-  }
-  if (warm !== undefined) {
-    if (warm.x.length !== n || warm.z.length !== m || warm.y.length !== m)
-      throw new RangeError("Malformed quadratic warm start");
-    for (let i: number = 0; i < n; ++i) x[i] = warm.x[i]! / d[i]!;
-    for (let r: number = 0; r < m; ++r) {
-      const value: number = warm.z[r]!;
-      const multiplier: number = warm.y[r]!;
-      const scaledZ: number = value * e[r]!;
-      const scaledY: number = (c * multiplier) / e[r]!;
-      z[r] = scaledZ;
-      y[r] = scaledY;
-      rowRhs[r] = rho[r]! * scaledZ - scaledY;
-      if (weight[r]! >= 0) {
-        softUpper[r] = hi[r]! + thresholds[r]!;
-        softLower[r] = lo[r]! - thresholds[r]!;
-      }
-    }
-  } else
-    for (let r: number = 0; r < m; ++r) {
-      // A solve of new rows starts from the multipliers of the rows they
-      // linearise again (`Q.IRow.key`), the primal at the iterate itself.
-      const known: number | undefined =
-        rows[r]!.key === undefined ? undefined : duals?.[r];
-      if (known !== undefined) y[r] = (c * known) / e[r]!;
-      const value: number = Math.min(hi[r]!, Math.max(lo[r]!, 0));
-      z[r] = value;
-      rowRhs[r] = rho[r]! * value - y[r]!;
-      if (weight[r]! >= 0) {
-        softUpper[r] = hi[r]! + thresholds[r]!;
-        softLower[r] = lo[r]! - thresholds[r]!;
-      }
-    }
-  const rhs: Float64Array = memory?.work.transpose ?? new Float64Array(n);
-  const xt: Float64Array = memory?.work.curvature ?? new Float64Array(n);
-  const before: Float64Array = memory?.work.rows ?? new Float64Array(m);
-  const work: IHumanQuadraticWorkspaceWork =
-    memory?.work ?? HumanQuadraticWorkspace(rhs, xt, before);
-  let status: IAutoMovieMotionHumanQuadraticProgram.IState["status"] =
-    "unfinished";
-  const residual: IHumanQuadraticSolveResidual = {
-    primal: Infinity,
-    dual: Infinity,
-  };
-  for (let it: number = 0; it < ITERATIONS; ++it) {
-    const check: boolean = (it + 1) % CHECK === 0 || it + 1 === ITERATIONS;
-
-    // Column gathers preserve each rhs component's original row/duplicate
-    // sequence, including its initial SIGMA*x-q.
-    const order: IHumanQuadraticBandScaled["transpose"] = s.transpose;
-    for (let i: number = 0; i < n; ++i) {
-      let value: number = SIGMA * x[i]! - s.q[i]!;
-      const end: number = order.start[i + 1]!;
-      for (let a: number = order.start[i]!; a < end; ++a)
-        value += vals[order.entries[a]!]! * rowRhs[order.rows[a]!]!;
-      rhs[i] = value;
-    }
-    humanQuadraticBandSubstitute(factor, rhs, xt, x, ALPHA);
-
-    // Only a termination/certificate check reads the previous multipliers;
-    // every row update reads only its own unchanged y entry and shared xt.
-    if (check) before.set(y);
-
-    // x does not enter these row products or prox steps; consume each
-    // unchanged xt product directly instead of storing a separate vector.
-    for (let r: number = 0; r < m; ++r) {
-      let product: number = 0;
-      const single: number = singleton[r]!;
-      if (single >= 0) product = 0 + vals[single]! * xt[cols[single]!]!;
-      else {
-        const end: number = start[r + 1]!;
-        for (let a: number = start[r]!; a < end; ++a)
-          product += vals[a]! * xt[cols[a]!]!;
-      }
-      const step: number = rho[r]!;
-      const multiplier: number = y[r]!;
-      const relaxed: number = ALPHA * product + (1 - ALPHA) * z[r]!;
-      const v: number = relaxed + multiplier / step;
-      const l: number = lo[r]!;
-      const u: number = hi[r]!;
-      let next: number;
-      if (weight[r]! < 0) next = Math.min(u, Math.max(l, v));
-      else {
-        const t: number = thresholds[r]!;
-        next =
-          v > softUpper[r]!
-            ? v - t
-            : v > u
-              ? u
-              : v < softLower[r]!
-                ? v + t
-                : v < l
-                  ? l
-                  : v;
-      }
-      const nextY: number = multiplier + step * (relaxed - next);
-      y[r] = nextY;
-      z[r] = next;
-      rowRhs[r] = step * next - nextY;
-    }
-    if (!check) continue;
-
-    // Termination on the unscaled residuals (section 3.4).
-    const at: IHumanQuadraticBandResiduals = HumanQuadraticResiduals(
-      s,
-      x,
-      z,
-      y,
-      work,
-    );
-    residual.primal = at.primal;
-    residual.dual = at.dual;
-    if (
-      at.primal <= ABSOLUTE + tolerance * at.primalScale &&
-      at.dual <= ABSOLUTE + tolerance * at.dualScale
-    ) {
-      status = "solved";
-      break;
-    }
-
-    // A certificate of primal infeasibility of the hard rows (section 3.4).
-    if (humanQuadraticBandInfeasible(s, y, before, INFEASIBLE, work)) {
-      status = "infeasible";
-      break;
-    }
-
-    // The step size balancing the scaled residuals (section 5.2).
-    const ratio: number = Math.sqrt(
-      at.scaledPrimal /
-        Math.max(1e-12, at.scaledPrimalScale) /
-        Math.max(1e-12, at.scaledDual / Math.max(1e-12, at.scaledDualScale)),
-    );
-    const next: number = Math.min(RHO_MAX, Math.max(RHO_MIN, base * ratio));
-    if (next > ADAPT * base || next < base / ADAPT) {
-      base = next;
-
-      // A fixed model's baseline always means RHO0, independently of the
-      // preceding solve's last adaptation. Overwrite a separate pair here
-      // so the next solve starts from its unchanged exact initial policy.
-      if (memory !== undefined && rho === memory.rho) {
-        const adapted: NonNullable<IHumanQuadraticWorkspaceMemory["adapted"]> =
-          (memory.adapted ??= {
-            rho: new Float64Array(m),
-            thresholds: new Float64Array(m),
-          });
-        rho = adapted.rho;
-        thresholds = adapted.thresholds;
-      }
-      steps(z, y);
-      factor = humanQuadraticBandFactor(s, rho, SIGMA, work);
-    }
-  }
-
-  // Polishing on the active set (section 4).
-  if (status === "solved") {
-    const polished: ReturnType<typeof HumanQuadraticPolish> | undefined =
-      HumanQuadraticPolish(s, z, y, DELTA, REFINE, work);
-    if (polished !== undefined) {
-      const at: IHumanQuadraticBandResiduals = HumanQuadraticResiduals(
-        s,
+    // Polishing on the active set (section 4).
+    if (status === "solved") {
+      const polished: ReturnType<typeof polish> = polish(bounds, z, y);
+      const at: IHumanQuadraticBandResiduals = residuals(
         polished.x,
         polished.z,
         polished.y,
-        work,
         polished.products,
       );
       const primalOk: boolean =
@@ -271,34 +213,67 @@ export function HumanQuadraticSolve(
         at.dual <= residual.dual ||
         at.dual <= ABSOLUTE + tolerance * at.dualScale;
       if (primalOk && dualOk) {
-        if (memory !== undefined) memory.spare = { x, z, y };
         x = polished.x;
         z = polished.z;
         y = polished.y;
         residual.primal = at.primal;
         residual.dual = at.dual;
         status = "polished";
-      } else if (memory !== undefined)
-        memory.spare = { x: polished.x, z: polished.z, y: polished.y };
+      }
     }
-  }
 
-  // Transfer the call-owned iterates after their final scaled use:
-  // x = D x̄, z = E⁻¹ z̄, y = E ȳ / c.
-  const out: IAutoMovieMotionHumanQuadraticProgram.IState = {
-    x,
-    z,
-    y,
-    status,
-    residual,
+    // The iterates after their final scaled use:
+    // x = D x̄, z = E⁻¹ z̄, y = E ȳ / c.
+    return {
+      x: x.map((v: number, i: number): number => d[i]! * v),
+      z: z.map((v: number, r: number): number => v / e[r]!),
+      y: y.map((v: number, r: number): number => (e[r]! * v) / c),
+      status,
+      residual,
+    };
   };
-  for (let i: number = 0; i < n; ++i) out.x[i] = d[i]! * x[i]!;
-  for (let r: number = 0; r < m; ++r) {
-    out.z[r] = z[r]! / e[r]!;
-    out.y[r] = (e[r]! * y[r]!) / c;
-  }
-  return out;
 }
+
+/*
+ * The rows' step sizes and what they set.
+ * Parameter bounds: The scaled intervals and weights.
+ * Returns: The reader at a base step size.
+ */
+function prepareSteps({ lo, hi, weight }: Bounds): (base: number) => ISteps {
+  return (base: number): ISteps => {
+    const rho: Float64Array = lo.map((l: number, r: number): number =>
+      l === -Infinity && hi[r] === Infinity
+        ? RHO_MIN
+        : l === hi[r]
+          ? EQUALITY * base
+          : base,
+    );
+    const thresholds: Float64Array = rho.map((step: number, r: number): number =>
+      weight[r]! < 0 ? 0 : weight[r]! / step,
+    );
+    return {
+      rho,
+      thresholds,
+      softUpper: hi.map((u: number, r: number): number => u + thresholds[r]!),
+      softLower: lo.map((l: number, r: number): number => l - thresholds[r]!),
+    };
+  };
+}
+
+/*
+ * Each row's step size, its soft threshold and the soft cuts past its ends.
+ */
+interface ISteps {
+  rho: Float64Array;
+  thresholds: Float64Array;
+  softUpper: Float64Array;
+  softLower: Float64Array;
+}
+
+/*
+ * The scaled intervals and weights of one solve.
+ */
+type Bounds = Pick<IHumanQuadraticBandScaled, "lo" | "hi" | "weight">;
 
 type IHumanQuadraticSolveResidual = { primal: number; dual: number };
 

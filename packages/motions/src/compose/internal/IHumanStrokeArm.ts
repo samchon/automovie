@@ -15,8 +15,8 @@ export interface IHumanStrokeArm {
   stroke: IAutoMovieMotionHumanRepeat.IStroke;
   effector?: IAutoMovieMotionHumanEffector;
   count: number;
-  at: number;
-  until: number;
+  start: number;
+  end: number;
   events?: string;
   envelope?: "flat" | "sine2";
   base?: HumanReachTrajectoryRead;

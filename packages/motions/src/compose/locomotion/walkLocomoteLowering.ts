@@ -130,11 +130,12 @@ export function prepareWalkLocomoteLoweringStances(
   swings: readonly IWalkLocomoteSwingsSwing[],
   rockers: IRockers | undefined,
   foot: number,
-  exact: (t: number) => Readonly<Record<AutoMovieHumanSide, number>>,
+  exact: Readonly<Record<AutoMovieHumanSide, (t: number) => number>>,
 ): (t: number) => Record<AutoMovieHumanSide, number> {
   function trajectory(
     side: AutoMovieHumanSide,
     handovers: readonly number[],
+    pitch: (t: number) => number,
   ): (t: number) => number[] {
     return prepareHumanSampledTrajectory({
       from: 0,
@@ -148,7 +149,7 @@ export function prepareWalkLocomoteLoweringStances(
         ),
         ...handovers,
       ],
-      sample: (t: number): number[] => [exact(t)[side]],
+      sample: (t: number): number[] => [pitch(t)],
       tolerance: {
         kind: "absolute",
         absolute: walkLocomoteLoweringPitchTolerance(foot),
@@ -156,10 +157,15 @@ export function prepareWalkLocomoteLoweringStances(
       step: HUMAN_ARM_TRAJECTORY_STEP,
     });
   }
-  const left: (t: number) => number[] = trajectory("left", rockers?.left ?? []);
+  const left: (t: number) => number[] = trajectory(
+    "left",
+    rockers?.left ?? [],
+    exact.left,
+  );
   const right: (t: number) => number[] = trajectory(
     "right",
     rockers?.right ?? [],
+    exact.right,
   );
   return (t: number): Record<AutoMovieHumanSide, number> => ({
     left: left(t)[0]!,

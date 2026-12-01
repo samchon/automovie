@@ -71,9 +71,10 @@ export namespace HumanResponse {
         0,
         latency.mean + latency.spread * HumanSkill.normal(random, 0),
       );
-    const hesitation: number = HumanAttribute.prepareEffect(
-      HUMAN_ATTRIBUTE_EFFECTS.morale.latency,
-    )(attributes?.morale, 1);
+    const hesitation: number = HUMAN_ATTRIBUTE_EFFECT_READERS.latency(
+      attributes?.morale,
+      1,
+    );
     const lead: number = warned
       ? HumanSkill.quantity(skill, "anticipation", 0, LEAD)
       : 0;

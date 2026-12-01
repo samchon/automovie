@@ -1,13 +1,17 @@
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import {
+  AutoMovieEngineKeyframeSearch,
+  AutoMovieEngineQuaternion,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPosture,
+  IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
+import { prepareHumanFrame } from "../../authoring/internal/prepareHumanFrame";
 import { humanMinimumJerkSplineDerivatives } from "../../posture/internal/humanMinimumJerkSplineDerivatives";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { humanPostureHeadingAngles } from "../../posture/internal/humanPostureHeadingAngles";
@@ -33,114 +37,136 @@ import type { IHumanSettle } from "./IHumanSettle";
 export function prepareHumanSettle(
   context: IAutoMovieMotionHumanActionContext,
   props: IHumanSettle,
-): (seconds: number) => IAutoMovieMotionHumanPosture {
-  const { from, to }: IHumanSettle = props;
-  const start: IAutoMovieMotionHumanPosture = props.before(from);
-  function target(seconds: number): IAutoMovieMotionHumanPosture {
-    return expressed(
-      props.posture,
-      AutoMovieMotionHumanFrame.at(context, { target: props.frame, seconds }),
-    );
-  }
-  const landed: IAutoMovieMotionHumanPosture = target(to);
-  const times: readonly number[] = [
-    from,
-    ...props.via.map(
-      (_: IAutoMovieMotionFrameTarget, i: number): number =>
-        from + ((i + 1) * (to - from)) / (props.via.length + 1),
-    ),
-    to,
+): (t: number) => IAutoMovieMotionHumanPosture {
+  const { before, ratio, start, end }: IHumanSettle = props;
+  const left: IAutoMovieVector3 = before(start).root;
+  const frame: (t: number) => IAutoMovieRigidTransform = prepareHumanFrame(
+    context,
+    props.frame,
+  )().at;
+  const expressed: (
+    frame: IAutoMovieRigidTransform,
+  ) => IAutoMovieMotionHumanPosture = prepareExpressed(props.posture);
+  const landed: IAutoMovieVector3 = expressed(frame(end)).root;
+  const stops: readonly IStop[] = [
+    { time: start, at: coordinates(left) },
+    ...props.via.map((point: IAutoMovieMotionFrameTarget, i: number): IStop => {
+      const time: number =
+        start + ((i + 1) * (end - start)) / (props.via.length + 1);
+      return {
+        time,
+        at: coordinates(prepareHumanFrame(context, point)().at(time).position),
+      };
+    }),
+    { time: end, at: coordinates(landed) },
   ];
-  const coordinates: number[][] = [
-    start.root,
-    ...props.via.map(
-      (point: IAutoMovieMotionFrameTarget, i: number): IAutoMovieVector3 =>
-        AutoMovieMotionHumanFrame.at(context, {
-          target: point,
-          seconds: times[i + 1]!,
-        }).position,
-    ),
-    landed.root,
-  ].map((p: IAutoMovieVector3): number[] => [p.x, p.y, p.z]);
   const slopes: IHumanMinimumJerkSplineDerivatives =
-    humanMinimumJerkSplineDerivatives([...times], coordinates);
-  const segments: readonly IHumanQuinticSegmentSegment[] = times
+    humanMinimumJerkSplineDerivatives(
+      stops.map(({ time }: IStop): number => time),
+      stops.map(({ at }: IStop): number[] => at),
+    );
+  const pieces: readonly IPiece[] = stops
     .slice(1)
-    .map(
-      (end: number, i: number): IHumanQuinticSegmentSegment =>
-        humanQuinticSegmentPrepare(
+    .map((next: IStop, i: number): IPiece => {
+      const last: IStop = stops[i]!;
+      return {
+        time: last.time,
+        curve: humanQuinticSegmentPrepare(
           {
-            position: coordinates[i]!,
+            position: last.at,
             velocity: slopes.velocities[i]!,
             acceleration: slopes.accelerations[i]!,
           },
           {
-            position: coordinates[i + 1]!,
+            position: next.at,
             velocity: slopes.velocities[i + 1]!,
             acceleration: slopes.accelerations[i + 1]!,
           },
-          end - times[i]!,
+          next.time - last.time,
         ),
-    );
-  return (seconds: number): IAutoMovieMotionHumanPosture => {
-    if (seconds <= from) return props.before(seconds);
-    const now: IAutoMovieMotionHumanPosture = target(seconds);
-    if (seconds >= to) return now;
-    const share: number = props.share(seconds);
-    let i: number = 0;
-    while (i < segments.length - 1 && seconds > times[i + 1]!) i += 1;
-    const along: number[] = humanQuinticSegmentPosition(
-      segments[i]!,
-      seconds - times[i]!,
-    );
-    const left: IAutoMovieMotionHumanPosture = props.before(seconds);
-    const fade: number = 1 - share;
+      };
+    });
+  return (t: number): IAutoMovieMotionHumanPosture => {
+    if (t <= start) return before(t);
+    const now: IAutoMovieMotionHumanPosture = expressed(frame(t));
+    if (t >= end) return now;
+    const weight: number = ratio(t);
+    const { time, curve }: IPiece =
+      pieces[
+        AutoMovieEngineKeyframeSearch.firstAfter(
+          pieces.length,
+          (k: number): number => pieces[k]!.time,
+          t,
+        ) - 1
+      ]!;
+    const along: number[] = humanQuinticSegmentPosition(curve, t - time);
+    const leaving: IAutoMovieMotionHumanPosture = before(t);
+    const fade: number = 1 - weight;
     return {
-      ...mixHumanPosture(left, now, share),
+      ...mixHumanPosture(leaving, now, weight),
       root: {
         x:
           along[0]! +
-          fade * (left.root.x - start.root.x) +
-          share * (now.root.x - landed.root.x),
+          fade * (leaving.root.x - left.x) +
+          weight * (now.root.x - landed.x),
         y:
           along[1]! +
-          fade * (left.root.y - start.root.y) +
-          share * (now.root.y - landed.root.y),
+          fade * (leaving.root.y - left.y) +
+          weight * (now.root.y - landed.y),
         z:
           along[2]! +
-          fade * (left.root.z - start.root.z) +
-          share * (now.root.z - landed.root.z),
+          fade * (leaving.root.z - left.z) +
+          weight * (now.root.z - landed.z),
       },
     };
   };
 }
 
+/* A point the root passes and its second. */
+interface IStop {
+  time: number;
+  at: number[];
+}
+
+/* The root's curve from a second on. */
+interface IPiece {
+  time: number;
+  curve: IHumanQuinticSegmentSegment;
+}
+
 /*
- * A posture given in a frame, placed in the world: its root carried by the
- * frame, and its heading composed after the frame's rotation in the
+ * A point as the spline's coordinates.
+ */
+function coordinates(point: IAutoMovieVector3): number[] {
+  return [point.x, point.y, point.z];
+}
+
+/*
+ * Prepare a posture given in a frame, placed in the world: its root carried by
+ * the frame, and its heading composed after the frame's rotation in the
  * posture's own yaw-pitch-roll convention (`humanPostureHeading`). Joints
  * and limb goals are body-relative and pass through unchanged.
  */
-function expressed(
+function prepareExpressed(
   posture: IAutoMovieMotionHumanPosture,
-  frame: IAutoMovieRigidTransform,
-): IAutoMovieMotionHumanPosture {
-  const turned: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-    frame.rotation,
-    posture.root,
-  );
-  return {
-    ...posture,
-    root: {
-      x: frame.position.x + turned.x,
-      y: frame.position.y + turned.y,
-      z: frame.position.z + turned.z,
-    },
-    ...humanPostureHeadingAngles(
-      AutoMovieEngineQuaternion.multiply(
-        frame.rotation,
-        humanPostureHeading(posture),
+): (frame: IAutoMovieRigidTransform) => IAutoMovieMotionHumanPosture {
+  const heading: IAutoMovieQuaternion = humanPostureHeading(posture);
+  const { root } = posture;
+  return (frame: IAutoMovieRigidTransform): IAutoMovieMotionHumanPosture => {
+    const turned: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      frame.rotation,
+      root,
+    );
+    return {
+      ...posture,
+      root: {
+        x: frame.position.x + turned.x,
+        y: frame.position.y + turned.y,
+        z: frame.position.z + turned.z,
+      },
+      ...humanPostureHeadingAngles(
+        AutoMovieEngineQuaternion.multiply(frame.rotation, heading),
       ),
-    ),
+    };
   };
 }

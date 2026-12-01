@@ -37,16 +37,18 @@ export function prepareHumanBendBound(
 ): NonNullable<
   AutoMovieEngineKinematicsTypes.IAutoMovieEngineKinematicsHingedArmArticulationProps["bound"]
 > {
-  const halves: IHumanBendStrainHalves =
-    humanBendStrainHalvesOf(props.range);
+  const shouldered: (
+    upper: (swivel: number) => IAutoMovieQuaternion,
+  ) => (low: number, high: number) => number = prepareShoulder(props);
+  if (props.hand === undefined)
+    return (
+      upper: (swivel: number) => IAutoMovieQuaternion,
+    ): ((low: number, high: number) => number) => shouldered(upper);
   const unmade: | ((
       upper: (swivel: number) => IAutoMovieQuaternion,
       lower: IAutoMovieQuaternion,
     ) => (low: number, high: number) => number)
-  | null =
-    props.hand === undefined
-      ? null
-      : prepareHumanBendUnmadeBound(props.hand);
+  | null = prepareHumanBendUnmadeBound(props.hand);
   return (
     upper: (swivel: number) => IAutoMovieQuaternion,
     posed: Parameters<
@@ -55,19 +57,19 @@ export function prepareHumanBendBound(
       >
     >[1],
   ): ((low: number, high: number) => number) => {
-    const shoulder: (low: number, high: number) => number = shoulderOf(
-      props,
-      halves,
-      upper,
-    );
-    if (props.hand === undefined) return shoulder;
-    const excess: ((low: number, high: number) => number) | null =
-      unmade === null ? null : unmade(upper, posed(0).lower);
+    const shoulder: (low: number, high: number) => number = shouldered(upper);
     // Where the turn is certified unmade on the whole arc, the strain is
     // `UNMADE` plus an excess at least the certified one; elsewhere it is
     // at least the shoulder's share or `UNMADE`, whichever is less.
+    if (unmade === null)
+      return (low: number, high: number): number =>
+        Math.min(shoulder(low, high), HUMAN_BEND_STRAIN_UNMADE);
+    const excess: (low: number, high: number) => number = unmade(
+      upper,
+      posed(0).lower,
+    );
     return (low: number, high: number): number => {
-      const left: number = excess === null ? 0 : excess(low, high);
+      const left: number = excess(low, high);
       return left > 0
         ? HUMAN_BEND_STRAIN_UNMADE + left
         : Math.min(shoulder(low, high), HUMAN_BEND_STRAIN_UNMADE);
@@ -76,50 +78,91 @@ export function prepareHumanBendBound(
 }
 
 /*
- * The shoulder's share bounded over a branch's arcs, or 0 where it is not
- * certified.
+ * Prepare the shoulder's share bounded over a branch's arcs, or 0 where it is
+ * not certified.
  */
-function shoulderOf(
+function prepareShoulder(
   props: IHumanBendBoundProps,
-  halves: IHumanBendStrainHalves,
+): (
   upper: (swivel: number) => IAutoMovieQuaternion,
-): (low: number, high: number) => number {
-  const readings: Record<
-    AutoMovieEngineSwivelJointReadings.Axis,
-    AutoMovieEngineSwivelJointReadings.IRead
-  > = AutoMovieEngineSwivelJointReadings.of(props.basis, upper);
-  if (!premised(props.basis, upper, readings)) return NONE;
-  return (low: number, high: number): number => {
-    let sum: number = 0;
-    for (let i: number = 0; i < 3; ++i) {
-      const axis: AutoMovieEngineSwivelJointReadings.Axis =
-        AutoMovieEngineSwivelJointReadings.AXES[i]!;
-      const read: AutoMovieEngineSwivelJointReadings.IRead = readings[axis];
+) => (low: number, high: number) => number {
+  const [flexion, abduction, twist]: IHumanBendStrainHalves =
+    humanBendStrainHalvesOf(props.range);
+  const { basis, neutral, frame } = props;
+  const premised: IPremised = preparePremised(basis);
+  const flexed: ITerm = prepareTerm(neutral.flexion, frame?.flexion, flexion);
+  const abducted: ITerm = prepareTerm(
+    neutral.abduction,
+    frame?.abduction,
+    abduction,
+  );
+  const twisted: ITerm = prepareTerm(neutral.twist, frame?.twist, twist);
+  return (
+    upper: (swivel: number) => IAutoMovieQuaternion,
+  ): ((low: number, high: number) => number) => {
+    const readings: IReadings = AutoMovieEngineSwivelJointReadings.of(
+      basis,
+      upper,
+    );
+    if (!premised(upper, readings)) return NONE;
+    const flex: IArc = flexed(readings.flexion);
+    const abduct: IArc = abducted(readings.abduction);
+    const turn: IArc = twisted(readings.twist);
+    return (low: number, high: number): number => {
+      const a: number | null = flex(low, high);
+      if (a === null) return 0;
+      const b: number | null = abduct(low, high);
+      if (b === null) return 0;
+      const c: number | null = turn(low, high);
+      return c === null ? 0 : a + b + c;
+    };
+  };
+}
+
+/* A joint's three axes as they read from the swivel. */
+type IReadings = Record<
+  AutoMovieEngineSwivelJointReadings.Axis,
+  AutoMovieEngineSwivelJointReadings.IRead
+>;
+
+/* A branch's premise, from its rotation and its readings. */
+type IPremised = (
+  upper: (swivel: number) => IAutoMovieQuaternion,
+  readings: IReadings,
+) => boolean;
+
+/* An axis's least share over an arc, or null where it is not certified. */
+type IArc = (low: number, high: number) => number | null;
+
+/* An axis's share, from the branch's reading of it. */
+type ITerm = (read: AutoMovieEngineSwivelJointReadings.IRead) => IArc;
+
+/*
+ * Prepare one axis's share of the strain: the least over an arc, 0 for an axis
+ * that does not move.
+ */
+function prepareTerm(
+  neutral: number,
+  frame: IAutoMovieAxisFrame | undefined,
+  half: number | null,
+): ITerm {
+  const distance: (rig: IHumanBendEnclosureInterval, middle: boolean) => number =
+    prepareDistance(neutral, frame);
+  return (read: AutoMovieEngineSwivelJointReadings.IRead): IArc =>
+    (low: number, high: number): number | null => {
       const enclosed: IHumanBendEnclosureInterval | null =
         read.type === "middle"
           ? humanBendEnclosureMiddle(read.sine, low, high)
-          : humanBendEnclosureOuter(
-              read.y,
-              read.x,
-              read.turn,
-              low,
-              high,
+          : humanBendEnclosureOuter(read.y, read.x, read.turn, low, high);
+      return enclosed === null
+        ? null
+        : half === null
+          ? 0
+          : humanBendStrainShare(
+              distance(enclosed, read.type === "middle"),
+              half,
             );
-      if (enclosed === null) return 0;
-      const half: number | null = halves[i]!;
-      if (half === null) continue;
-      sum += humanBendStrainShare(
-        distance(
-          props.neutral[axis],
-          enclosed,
-          read.type === "middle",
-          props.frame?.[axis],
-        ),
-        half,
-      );
-    }
-    return sum;
-  };
+    };
 }
 
 /*
@@ -135,87 +178,94 @@ function NONE(): number {
 const DEGREES: number = 180 / Math.PI;
 
 /*
- * The least distance, degrees, from a clinical angle to an axis's readings: the
- * principal interval and the alternate chart's (a half turn for an outer angle,
- * the reflection about the right angle for the middle one), lifted through the
- * rest frame, with every full-turn alias.
+ * Prepare the least distance, degrees, from a clinical angle to an axis's
+ * readings: the principal interval and the alternate chart's (a half turn for
+ * an outer angle, the reflection about the right angle for the middle one),
+ * lifted through the rest frame, with every full-turn alias.
  */
-function distance(
+function prepareDistance(
   neutral: number,
-  rig: IHumanBendEnclosureInterval,
-  middle: boolean,
   frame: IAutoMovieAxisFrame | undefined,
-): number {
-  const alternate: IHumanBendEnclosureInterval = middle
-    ? [180 - rig[1], 180 - rig[0]]
-    : [rig[0] + 180, rig[1] + 180];
-  return Math.min(
-    humanBendEnclosureCircular(neutral, lifted(rig, frame)),
-    humanBendEnclosureCircular(
-      neutral,
-      lifted(alternate, frame),
-    ),
-  );
+): (rig: IHumanBendEnclosureInterval, middle: boolean) => number {
+  const lifted: ILifted = prepareLifted(frame);
+  return (rig: IHumanBendEnclosureInterval, middle: boolean): number => {
+    const alternate: IHumanBendEnclosureInterval = middle
+      ? [180 - rig[1], 180 - rig[0]]
+      : [rig[0] + 180, rig[1] + 180];
+    return Math.min(
+      humanBendEnclosureCircular(neutral, lifted(rig)),
+      humanBendEnclosureCircular(neutral, lifted(alternate)),
+    );
+  };
 }
 
+/* A rest-relative interval as clinical degrees. */
+type ILifted = (rig: IHumanBendEnclosureInterval) => IHumanBendEnclosureInterval;
+
 /*
- * A rest-relative interval as clinical degrees, `sign · rig + neutral`,
+ * Prepare a rest-relative interval as clinical degrees, `sign · rig + neutral`,
  * ordered.
  */
-function lifted(
-  rig: IHumanBendEnclosureInterval,
-  frame: IAutoMovieAxisFrame | undefined,
-): IHumanBendEnclosureInterval {
-  if (frame === undefined) return rig;
-  const ends: IHumanBendEnclosureInterval = [
-    frame.sign * rig[0] + frame.neutral,
-    frame.sign * rig[1] + frame.neutral,
-  ];
-  return [Math.min(ends[0], ends[1]), Math.max(ends[0], ends[1])];
+function prepareLifted(frame: IAutoMovieAxisFrame | undefined): ILifted {
+  if (frame === undefined)
+    return (rig: IHumanBendEnclosureInterval): IHumanBendEnclosureInterval =>
+      rig;
+  const { sign, neutral } = frame;
+  return (rig: IHumanBendEnclosureInterval): IHumanBendEnclosureInterval => {
+    const first: number = sign * rig[0] + neutral;
+    const second: number = sign * rig[1] + neutral;
+    return [Math.min(first, second), Math.max(first, second)];
+  };
 }
 
 /*
- * Whether the branch's rotation is the premised sinusoid: the fitted readings
- * give the decomposition's own principal angles at two more swivels, within a
- * hundredth of the slack, wherever both are away from gimbal lock.
+ * Prepare whether a branch's rotation is the premised sinusoid: the fitted
+ * readings give the decomposition's own principal angles at two more swivels,
+ * within a hundredth of the slack, wherever both are away from gimbal lock.
  */
-function premised(
-  basis: IAutoMovieJointAxes,
-  upper: (swivel: number) => IAutoMovieQuaternion,
-  readings: Record<
-    AutoMovieEngineSwivelJointReadings.Axis,
-    AutoMovieEngineSwivelJointReadings.IRead
-  >,
-): boolean {
-  for (const swivel of [45, 225]) {
-    const actual: IAutoMovieResolvedJointAngles =
-      AutoMovieEngineKinematicsJointRotation.decomposeJointRotationOnBasis(
-        upper(swivel),
-        basis,
-      );
-    for (const axis of AutoMovieEngineSwivelJointReadings.AXES) {
-      const read: AutoMovieEngineSwivelJointReadings.IRead = readings[axis];
-      let fitted: number;
-      if (read.type === "middle") {
-        const s: number = humanBendEnclosureAt(
-          read.sine,
-          swivel,
+function preparePremised(basis: IAutoMovieJointAxes): IPremised {
+  return (
+    upper: (swivel: number) => IAutoMovieQuaternion,
+    readings: IReadings,
+  ): boolean => {
+    for (const swivel of [45, 225]) {
+      const actual: IAutoMovieResolvedJointAngles =
+        AutoMovieEngineKinematicsJointRotation.decomposeJointRotationOnBasis(
+          upper(swivel),
+          basis,
         );
-        if (Math.abs(s) > 1 - HUMAN_BEND_ENCLOSURE_FLOOR)
-          return false;
-        fitted = Math.asin(s) * DEGREES;
-      } else {
-        const x: number = humanBendEnclosureAt(read.x, swivel);
-        const y: number = humanBendEnclosureAt(read.y, swivel);
-        if (Math.hypot(x, y) < HUMAN_BEND_ENCLOSURE_FLOOR)
-          return false;
-        fitted = read.turn * Math.atan2(y, x) * DEGREES;
-      }
-      const gap: number = Math.abs(
-        AutoMovieEngineMath.wrapDegrees(fitted - actual[axis]),
-      );
-      if (gap > HUMAN_BEND_ENCLOSURE_SLACK / 100) return false;
+      if (
+        !agrees(readings.flexion, swivel, actual.flexion) ||
+        !agrees(readings.abduction, swivel, actual.abduction) ||
+        !agrees(readings.twist, swivel, actual.twist)
+      )
+        return false;
     }
+    return true;
+  };
+}
+
+/*
+ * Whether an axis's fitted reading gives the decomposition's angle at a swivel.
+ */
+function agrees(
+  read: AutoMovieEngineSwivelJointReadings.IRead,
+  swivel: number,
+  actual: number,
+): boolean {
+  let fitted: number;
+  if (read.type === "middle") {
+    const s: number = humanBendEnclosureAt(read.sine, swivel);
+    if (Math.abs(s) > 1 - HUMAN_BEND_ENCLOSURE_FLOOR) return false;
+    fitted = Math.asin(s) * DEGREES;
+  } else {
+    const x: number = humanBendEnclosureAt(read.x, swivel);
+    const y: number = humanBendEnclosureAt(read.y, swivel);
+    if (Math.hypot(x, y) < HUMAN_BEND_ENCLOSURE_FLOOR) return false;
+    fitted = read.turn * Math.atan2(y, x) * DEGREES;
   }
-  return true;
+  const gap: number = Math.abs(
+    AutoMovieEngineMath.wrapDegrees(fitted - actual),
+  );
+  return !(gap > HUMAN_BEND_ENCLOSURE_SLACK / 100);
 }

@@ -3,10 +3,9 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanStrikingBlade,
   IAutoMovieMotionHumanStrikingHeld,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
-import type { resolveHumanTrunk } from "../../compose/internal/resolveHumanTrunk";
 
 /*
  * The tool's frame at a progress along its path at a second, carried with the

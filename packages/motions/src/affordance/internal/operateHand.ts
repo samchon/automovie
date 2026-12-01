@@ -424,6 +424,12 @@ export namespace operateHand {
         };
       },
     );
+    const after: ReturnType<
+      typeof AutoMovieEngineKeyframeSearch.prepareFirstAfter
+    > = AutoMovieEngineKeyframeSearch.prepareFirstAfter(
+      segments.length,
+      (index: number): number => segments[index]!.start,
+    );
     return (
       posture: IAutoMovieMotionHumanPosture,
       ratio: number,
@@ -433,14 +439,7 @@ export namespace operateHand {
       // At a knot two segments share, the later holds.
       const k: number = Math.min(
         segments.length - 1,
-        Math.max(
-          0,
-          AutoMovieEngineKeyframeSearch.firstAfter(
-            segments.length,
-            (index: number): number => segments[index]!.start,
-            p,
-          ) - 1,
-        ),
+        Math.max(0, after(p) - 1),
       );
       const segment: IKnotSegment = segments[k]!;
       const u: number =

@@ -1,7 +1,4 @@
-import {
-  AutoMovieEngineKeyframeSearch,
-  AutoMovieEngineMath,
-} from "@automovie/engine";
+import { AutoMovieEngineMath } from "@automovie/engine";
 import type { IAutoMovieAffordance } from "@automovie/interface";
 
 import { poleVaultSwing } from "./poleVaultSwing";
@@ -60,16 +57,11 @@ export function poleVaultBend(
         ),
       ),
   );
-  const after: (t: number) => number =
-    AutoMovieEngineKeyframeSearch.prepareFirstAfter(
-      swing.samples.length,
-      (index: number): number => swing.samples[index]!.time,
-    );
   function parameter(t: number): number {
     if (t >= swing.duration) return parameters.at(-1)!;
     const k: number = Math.min(
       parameters.length - 2,
-      Math.max(0, after(Math.max(0, t)) - 1),
+      Math.floor(Math.max(0, t) / poleVaultSwing.STEP),
     );
     if (k < 0) return parameters[0]!;
     const from: number = swing.samples[k]!.time;

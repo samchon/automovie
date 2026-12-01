@@ -12,7 +12,7 @@ import type { IHumanBodyFitMeritEvaluation } from "../../posture/internal/IHuman
 import type { IHumanBodyFitMeritMerit } from "../../posture/internal/IHumanBodyFitMeritMerit";
 import { prepareHumanFitVariablesVector } from "../../posture/internal/humanFitVariablesVector";
 import { HUMAN_FIT_VARIABLES_BODY } from "../../posture/internal/HUMAN_FIT_VARIABLES_BODY";
-import { humanBodyFitFit } from "../../posture/internal/HumanBodyFit";
+import { prepareHumanBodyFitFit } from "../../posture/internal/HumanBodyFit";
 
 /*
  * Construct a diagonal support tripod before closing the remaining hand. The
@@ -29,25 +29,34 @@ export function prepareRaisedKneeSupport(
   bearing: readonly RegExp[],
   merit: IHumanBodyFitMeritMerit,
 ) => Candidate {
-  const lower: IAutoMovieMotionHumanJacobian.IVariable[] =
-    HUMAN_FIT_VARIABLES_BODY.filter(
-      (v: IAutoMovieMotionHumanJacobian.IVariable): boolean =>
-        v.kind !== "angle" || /Leg|Foot|Toes/.test(v.bone),
-    );
-  function tripod(
+  const lower: ReturnType<typeof prepareHumanBodyFitFit> =
+    prepareHumanBodyFitFit({
+      body,
+      variables: HUMAN_FIT_VARIABLES_BODY.filter(
+        (v: IAutoMovieMotionHumanJacobian.IVariable): boolean =>
+          v.kind !== "angle" || /Leg|Foot|Toes/.test(v.bone),
+      ),
+    });
+  function prepareTripod(
     side: AutoMovieHumanSide,
-  ): IAutoMovieMotionHumanJacobian.IVariable[] {
-    return HUMAN_FIT_VARIABLES_BODY.filter(
-      (v: IAutoMovieMotionHumanJacobian.IVariable): boolean =>
-        v.kind !== "angle" ||
-        (v.bone !== "head" &&
-          v.bone !== "neck" &&
-          !(v.bone.startsWith(side) && /Arm|Hand/.test(v.bone))),
-    );
+  ): ReturnType<typeof prepareHumanBodyFitFit> {
+    return prepareHumanBodyFitFit({
+      body,
+      variables: HUMAN_FIT_VARIABLES_BODY.filter(
+        (v: IAutoMovieMotionHumanJacobian.IVariable): boolean =>
+          v.kind !== "angle" ||
+          (v.bone !== "head" &&
+            v.bone !== "neck" &&
+            !(v.bone.startsWith(side) && /Arm|Hand/.test(v.bone))),
+      ),
+    });
   }
-  const leftTripod: IAutoMovieMotionHumanJacobian.IVariable[] = tripod("left");
-  const rightTripod: IAutoMovieMotionHumanJacobian.IVariable[] =
-    tripod("right");
+  const leftTripod: ReturnType<typeof prepareHumanBodyFitFit> =
+    prepareTripod("left");
+  const rightTripod: ReturnType<typeof prepareHumanBodyFitFit> =
+    prepareTripod("right");
+  const whole: ReturnType<typeof prepareHumanBodyFitFit> =
+    prepareHumanBodyFitFit({ body });
   const supportHeight: ReturnType<typeof prepareSupportHeight> =
     prepareSupportHeight();
   return (preferred, from, contacts, holding, bearing, merit) => {
@@ -78,24 +87,21 @@ export function prepareRaisedKneeSupport(
       (t: IAutoMovieMotionHumanBodyFitTypes.ITarget): boolean =>
         !t.bone.endsWith("Hand"),
     );
-    const legs: IAutoMovieMotionHumanPosture = humanBodyFitFit({
-      body,
+    const legs: IAutoMovieMotionHumanPosture = lower({
       posture: preferred,
       start: from,
-      variables: lower,
       targets: base,
       bearing,
     }).posture;
-    const diagonal: IAutoMovieMotionHumanPosture = humanBodyFitFit({
-      body,
+    const diagonal: IAutoMovieMotionHumanPosture = (
+      knee.left ? leftTripod : rightTripod
+    )({
       posture: legs,
       start: legs,
-      variables: knee.left ? leftTripod : rightTripod,
       targets: [...base, knee.left ? rightHand : leftHand],
       bearing,
     }).posture;
-    const complete: IAutoMovieMotionHumanPosture = humanBodyFitFit({
-      body,
+    const complete: IAutoMovieMotionHumanPosture = whole({
       posture: preferred,
       start: diagonal,
       targets: holding,

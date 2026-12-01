@@ -296,15 +296,22 @@ export namespace HumanTravelCar {
             (
               side: AutoMovieHumanSide,
             ): IAutoMovieMotionHumanSupport.IContact[] =>
-              inside[side] === undefined
-                ? []
-                : [bear(`${side}Foot`, inside[side]!)],
+              side === "left"
+                ? inside.left === undefined
+                  ? []
+                  : [bear("leftFoot", inside.left)]
+                : inside.right === undefined
+                  ? []
+                  : [bear("rightFoot", inside.right)],
           );
         }
         // The leading foot first lands on the cabin floor short of its rest,
         // under the wheel (Komaris et al. 2020), at the lowest declared rest's
         // height, and moves onto the rest with the trailing leg.
-        const rests: readonly IAutoMovieVector3[] = Object.values(inside);
+        const rests: readonly IAutoMovieVector3[] = [
+          ...(inside.left === undefined ? [] : [inside.left]),
+          ...(inside.right === undefined ? [] : [inside.right]),
+        ];
         const landing: IAutoMovieMotionHumanSupport.IContact[] =
           inside[lead] === undefined
             ? []

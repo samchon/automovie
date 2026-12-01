@@ -93,11 +93,12 @@ export function preparePhysicalContactTargetRows(
       const peer: IPhysicalContactPoseReference | undefined = sameBody
         ? undefined
         : scope?.resolve(bound.reference.body, bound.reference.bone);
-      const names: string[] = [key(bound.source.bone)];
+      const source: string = key(bound.source.bone);
       const other: string | undefined = sameBody
         ? key(bound.reference.bone)
         : peer?.key;
-      if (other !== undefined && !names.includes(other)) names.push(other);
+      const names: string[] =
+        other === undefined || other === source ? [source] : [source, other];
       const project: PoseRead<number> = (poses: IAutoMoviePoses): number =>
         AutoMovieEnginePhysics.physicalPointProjection(
           input.body,
@@ -145,16 +146,16 @@ export function preparePhysicalContactTargetRows(
     },
   );
   const self: Rows[] = pairs.map((pair: (typeof pairs)[number]): Rows => {
+    const colliderA: PoseRead<IAutoMoviePreparePhysicalGeometry.ICollider> =
+      prepareCollider(pair.a);
+    const colliderB: PoseRead<IAutoMoviePreparePhysicalGeometry.ICollider> =
+      prepareCollider(pair.b);
     const contact: PoseRead<
       ReturnType<IAutoMoviePreparePhysicalGeometry.IQueries["contact"]>
     > = (
       poses: IAutoMoviePoses,
     ): ReturnType<IAutoMoviePreparePhysicalGeometry.IQueries["contact"]> =>
-      input.geometry.contact(
-        collider(pair.a, poses),
-        collider(pair.b, poses),
-        0,
-      );
+      input.geometry.contact(colliderA(poses), colliderB(poses), 0);
     return {
       bones:
         pair.a.key === pair.b.key
@@ -170,8 +171,8 @@ export function preparePhysicalContactTargetRows(
           second: IAutoMovieRigidTransform,
         ) => number = AutoMovieEnginePhysics.linearizePhysicalSeparation(
           input.geometry,
-          collider(pair.a, poses),
-          collider(pair.b, poses),
+          colliderA(poses),
+          colliderB(poses),
           contact(poses),
         );
         return (probe: IAutoMoviePoses): number[] => [
@@ -262,18 +263,19 @@ export function preparePhysicalContactTargetRows(
   };
 
   /*
-   * Borrow an admitted shape at the selected candidate bone pose.
+   * Prepare an admitted shape, borrowed at the selected candidate bone pose.
    */
-  function collider(
+  function prepareCollider(
     entry: (typeof shapes)[number],
-    poses: IAutoMoviePoses,
-  ): IAutoMoviePreparePhysicalGeometry.ICollider {
-    return {
+  ): PoseRead<IAutoMoviePreparePhysicalGeometry.ICollider> {
+    return (
+      poses: IAutoMoviePoses,
+    ): IAutoMoviePreparePhysicalGeometry.ICollider => ({
       body: input.body,
       bone: entry.bone,
       shape: entry.shape,
       pose: poses[entry.key]!,
-    };
+    });
   }
 }
 type Input = IAutoMoviePlanPhysicalContactTargets.IInput;

@@ -58,7 +58,7 @@ export function prepareOrientChainEffector(
   const wanted: IAutoMovieQuaternion | undefined = props.effectorRotation;
   if (wanted === undefined)
     return (fitted: IAutoMoviePose): IAutoMoviePose => fitted;
-  const { effector: bone, lower: lowerBone } = props.chain;
+  const bone: AutoMovieHumanoidBone = props.chain.effector;
   const axes: Partial<Record<AutoMovieHumanoidBone, IAutoMovieJointAxes>> =
     prepared !== undefined && props.jointAxes !== undefined
       ? props.jointAxes

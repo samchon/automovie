@@ -349,32 +349,33 @@ function prepareLowest(
     drawn: IAutoMovieModelPart | undefined,
     root: IAutoMovieRigidTransform,
   ): IAutoMovieVector3 | null => {
-  if (drawn?.transform === undefined || drawn.transform === null) return null;
-  const turn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
-    drawn.transform.rotation,
-    unturn,
-  );
-  const placed: IAutoMovieRigidTransform = {
-    position: AutoMovieEngineVector3.add(
-      drawn.transform.translation,
-      AutoMovieEngineQuaternion.rotateVector(
-        turn,
-        AutoMovieEngineVector3.subtract(
-          shape.transform.position,
-          rest.transform.translation,
+    if (drawn?.transform === undefined || drawn.transform === null) return null;
+    const turn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+      drawn.transform.rotation,
+      unturn,
+    );
+    const placed: IAutoMovieRigidTransform = {
+      position: AutoMovieEngineVector3.add(
+        drawn.transform.translation,
+        AutoMovieEngineQuaternion.rotateVector(
+          turn,
+          AutoMovieEngineVector3.subtract(
+            shape.transform.position,
+            rest.transform.translation,
+          ),
         ),
       ),
-    ),
-    rotation: AutoMovieEngineQuaternion.multiply(turn, shape.transform.rotation),
-  };
-  const bounds: ReturnType<typeof AutoMovieEnginePhysics.physicalShapeBounds> =
-    AutoMovieEnginePhysics.physicalShapeBounds(root, {
-    ...shape,
-    transform: placed,
-  });
-  return {
-    x: (bounds.min.x + bounds.max.x) / 2,
-    y: bounds.min.y,
-    z: (bounds.min.z + bounds.max.z) / 2,
+      rotation: AutoMovieEngineQuaternion.multiply(turn, shape.transform.rotation),
+    };
+    const bounds: ReturnType<typeof AutoMovieEnginePhysics.physicalShapeBounds> =
+      AutoMovieEnginePhysics.physicalShapeBounds(root, {
+      ...shape,
+      transform: placed,
+    });
+    return {
+      x: (bounds.min.x + bounds.max.x) / 2,
+      y: bounds.min.y,
+      z: (bounds.min.z + bounds.max.z) / 2,
+    };
   };
 }

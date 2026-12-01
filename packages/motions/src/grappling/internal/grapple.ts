@@ -162,13 +162,14 @@ export namespace grapple {
         : supportPlan;
     const ending: ReturnType<typeof grappleStances.keys>[number] =
       keys[keys.length - 1]!;
-    let lying: boolean = false;
-    let kneeling: boolean = false;
-    for (const contact of ending.contacts)
-      if (contact.part === "back") lying = true;
-      else if (contact.part.endsWith("Knee")) kneeling = true;
     const base: IAutoMovieMotionHumanBase = {
-      kind: lying ? "lying" : kneeling ? "kneeling" : "standing",
+      kind: ending.contacts.some((contact): boolean => contact.part === "back")
+        ? "lying"
+        : ending.contacts.some((contact): boolean =>
+              contact.part.endsWith("Knee"),
+            )
+          ? "kneeling"
+          : "standing",
     };
     const timing: IWindow = window(p);
     const control: boolean =

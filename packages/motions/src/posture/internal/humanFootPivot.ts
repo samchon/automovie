@@ -36,7 +36,9 @@ export function prepareHumanFootPivotPlacement(
       break;
     }
     default:
-      throw new Error("A foot pivot needs a socket or an ankle-local offset");
+      local = (): IAutoMovieVector3 => {
+        throw new Error("A foot pivot needs a socket or an ankle-local offset");
+      };
   }
   return (
     at: IAutoMovieVector3,

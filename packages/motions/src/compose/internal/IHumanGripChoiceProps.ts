@@ -16,7 +16,7 @@ export interface IHumanGripChoiceProps {
   side: AutoMovieHumanSide;
   grip?: AutoMovieGripKind;
   use?: IAutoMovieMotionHumanGraspUse.IUse;
-  seconds: number;
+  time: number;
   /*
    * The world motions the gripped prop makes after the closure to fixed
    * placements, each from its frame at the closure to its frame there.

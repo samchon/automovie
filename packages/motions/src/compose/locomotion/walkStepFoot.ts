@@ -496,47 +496,47 @@ export function prepareWalkStepFootSchedule(
   ];
   const stances: readonly IScheduled["stance"][] = footfalls.map(
     (next: IWalkStepFootStep | undefined, i: number): IScheduled["stance"] => {
-    const previous: IWalkStepFootStep | undefined = own[i - 1];
-    const flat: IAutoMovieMotionHumanFoot.IPlacement =
-      previous?.flat ?? start;
-    const facing: number =
-      previous?.heading ?? humanFootHeading(start.rotation);
-    const strike: number = previous?.heelStrike ?? -Infinity;
+      const previous: IWalkStepFootStep | undefined = own[i - 1];
+      const flat: IAutoMovieMotionHumanFoot.IPlacement =
+        previous?.flat ?? start;
+      const facing: number =
+        previous?.heading ?? humanFootHeading(start.rotation);
+      const strike: number = previous?.heelStrike ?? -Infinity;
 
-    // The opening stance follows its first step's direction; later ones
-    // retain the direction of the footprint they stand on.
-    const backward: boolean = (previous ?? next)?.backward === true;
-    const staged =
-      inPlace || previous?.inPlace === true
-        ? (): IAutoMovieMotionHumanWalkFoot.IFoot => ({
-            placement: {
-              ankle: { ...flat.ankle },
-              rotation: { ...flat.rotation },
-            },
-            toes: 0,
-          })
-        : stance(
-            flat,
-            facing,
+      // The opening stance follows its first step's direction; later ones
+      // retain the direction of the footprint they stand on.
+      const backward: boolean = (previous ?? next)?.backward === true;
+      const staged =
+        inPlace || previous?.inPlace === true
+          ? (): IAutoMovieMotionHumanWalkFoot.IFoot => ({
+              placement: {
+                ankle: { ...flat.ankle },
+                rotation: { ...flat.rotation },
+              },
+              toes: 0,
+            })
+          : stance(
+              flat,
+              facing,
+              strike,
+              next?.toeOff ?? Infinity,
+              next?.push ?? -WALK_STEP_FOOT_PUSH,
+              typical,
+              raised,
+              backward,
+              landing,
+            );
+      return previous?.inherited === undefined
+        ? staged
+        : prepareInheritedStance(
+            body,
+            side,
+            previous.inherited,
             strike,
             next?.toeOff ?? Infinity,
-            next?.push ?? -WALK_STEP_FOOT_PUSH,
             typical,
-            raised,
-            backward,
-            landing,
+            staged,
           );
-    return previous?.inherited === undefined
-      ? staged
-      : prepareInheritedStance(
-          body,
-          side,
-          previous.inherited,
-          strike,
-          next?.toeOff ?? Infinity,
-          typical,
-          staged,
-        );
     },
   );
   const scheduled: readonly IScheduled[] = footfalls.map(

@@ -48,14 +48,14 @@ export interface ITrajectoryArmGoalBaseScope {
 
   /*
    * The plan's posture at a second.
-   * Parameter seconds: Seconds since the plan's start.
+   * Parameter t: Seconds since the plan's start.
    * Parameter projection: The borrowed range-of-motion projector, if any.
    * Parameter channels: The channels demanded of the plan; every channel when
    * absent.
    * Returns: The plan's posture.
    */
   read: (
-    seconds: number,
+    t: number,
     projection?: IAutoMovieMotionHumanPosture.Projection,
     channels?: readonly AutoMovieMotionHumanChannel[],
   ) => IAutoMovieMotionHumanPosture;

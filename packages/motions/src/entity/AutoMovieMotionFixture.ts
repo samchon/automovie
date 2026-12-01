@@ -101,16 +101,14 @@ export namespace AutoMovieMotionFixture {
       };
     const prepared: IAutoMovieMotionConveyor.IPrepared = band.value;
     const root: IAutoMovieRigidTransform = props.placement;
-    function tread(station: number, seconds: number): IAutoMovieRigidTransform {
-      const local: IAutoMovieTransform = prepared.frame(station, seconds);
-      return {
-        position: AutoMovieEngineRigidTransform.point(
-          props.placement,
-          local.translation,
-        ),
-        rotation: props.placement.rotation,
-      };
-    }
+    const tread: (station: number, t: number) => IAutoMovieRigidTransform =
+      prepareTread(props.placement, prepared);
+    const readers: IRailReader[] = (props.rails ?? []).map(
+      (rail: IAutoMovieMotionFixture.IRail): IRailReader => ({
+        name: rail.name,
+        read: prepareRail(props.placement, prepared, rail),
+      }),
+    );
     return {
       success: true,
       plan: {
@@ -140,26 +138,14 @@ export namespace AutoMovieMotionFixture {
         station: number,
         seconds: number,
       ): IAutoMovieRigidTransform => {
-        const rail: IAutoMovieMotionFixture.IRail | undefined =
-          props.rails?.find(
-            (one: IAutoMovieMotionFixture.IRail): boolean => one.name === name,
-          );
+        const rail: IRailReader | undefined = readers.find(
+          (one: IRailReader): boolean => one.name === name,
+        );
         if (rail === undefined)
           throw new Error(
             `AutoMovieMotionFixture: the conveyor has no rail ${name}`,
           );
-        const under: IAutoMovieVector3 = prepared.frame(
-          station,
-          seconds,
-        ).translation;
-        return {
-          position: AutoMovieEngineRigidTransform.point(props.placement, {
-            x: under.x + rail.offset,
-            y: under.y + rail.height,
-            z: under.z,
-          }),
-          rotation: props.placement.rotation,
-        };
+        return rail.read(station, seconds);
       },
     };
   }
@@ -403,7 +389,7 @@ export namespace AutoMovieMotionFixture {
     // The disc keeps the angle and angular speed it had when let go.
     const released: IAutoMovieMotionProfile.IState = push.at(props.release);
     function angle(seconds: number): number {
-      return seconds <= props.release
+      return seconds < props.release
         ? push.at(seconds).value
         : released.value + released.rate * (seconds - props.release);
     }
@@ -553,6 +539,8 @@ export namespace AutoMovieMotionFixture {
         ]?.at(seconds).value ?? initialHeight
       );
     }
+    const doorShare: (start: number, t: number) => number =
+      prepareDoorShare(props.doorTime);
     function door(seconds: number): number {
       const move: IDoorMove | undefined =
         doors[
@@ -563,7 +551,7 @@ export namespace AutoMovieMotionFixture {
           ) - 1
         ];
       if (move === undefined) return 0;
-      const share: number = doorShare(move.start, props.doorTime, seconds);
+      const share: number = doorShare(move.start, seconds);
       return move.opening ? share : 1 - share;
     }
     const last: number = props.trips.length === 0 ? -Infinity : ready;
@@ -587,6 +575,59 @@ export namespace AutoMovieMotionFixture {
       },
     };
   }
+}
+
+/* A conveyor rail by its name and the reader of its place. */
+interface IRailReader {
+  name: string;
+  read: (station: number, t: number) => IAutoMovieRigidTransform;
+}
+
+/*
+ * Prepare the tread at a station of the band.
+ * Parameter placement: The fixture's placement.
+ * Parameter prepared: The band's prepared frames.
+ * Returns: The reader of the tread's place by a station and a second.
+ */
+function prepareTread(
+  placement: IAutoMovieRigidTransform,
+  prepared: IAutoMovieMotionConveyor.IPrepared,
+): (station: number, t: number) => IAutoMovieRigidTransform {
+  return (station: number, t: number): IAutoMovieRigidTransform => {
+    const local: IAutoMovieTransform = prepared.frame(station, t);
+    return {
+      position: AutoMovieEngineRigidTransform.point(
+        placement,
+        local.translation,
+      ),
+      rotation: placement.rotation,
+    };
+  };
+}
+
+/*
+ * Prepare the handrail point over the tread at a station.
+ * Parameter placement: The fixture's placement.
+ * Parameter prepared: The band's prepared frames.
+ * Parameter rail: The rail's offset across and height above the tread.
+ * Returns: The reader of the rail's place by a station and a second.
+ */
+function prepareRail(
+  placement: IAutoMovieRigidTransform,
+  prepared: IAutoMovieMotionConveyor.IPrepared,
+  rail: IAutoMovieMotionFixture.IRail,
+): (station: number, t: number) => IAutoMovieRigidTransform {
+  return (station: number, t: number): IAutoMovieRigidTransform => {
+    const under: IAutoMovieVector3 = prepared.frame(station, t).translation;
+    return {
+      position: AutoMovieEngineRigidTransform.point(placement, {
+        x: under.x + rail.offset,
+        y: under.y + rail.height,
+        z: under.z,
+      }),
+      rotation: placement.rotation,
+    };
+  };
 }
 
 /* One timed swing of the beam, in degrees. */
@@ -657,8 +698,9 @@ interface IDoorMove {
  * A door's share of the way from one state to the other over its time, held
  * outside it, on the minimum-jerk profile (Flash and Hogan 1985).
  */
-function doorShare(start: number, duration: number, seconds: number): number {
-  return AutoMovieEngineMotionSampling.minimumJerkShare(
-    (seconds - start) / duration,
-  );
+function prepareDoorShare(
+  duration: number,
+): (start: number, t: number) => number {
+  return (start: number, t: number): number =>
+    AutoMovieEngineMotionSampling.minimumJerkShare((t - start) / duration);
 }

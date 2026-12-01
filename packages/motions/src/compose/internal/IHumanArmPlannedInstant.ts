@@ -12,7 +12,7 @@ export interface IHumanArmPlannedInstant {
   /*
    * Its second.
    */
-  seconds: number;
+  time: number;
 
   /*
    * Each arm's own fit of its goal there, in the arms' order.

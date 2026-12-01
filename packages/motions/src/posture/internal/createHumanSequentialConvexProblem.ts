@@ -5,10 +5,11 @@ import type {
 
 import { HUMAN_SEQUENTIAL_CONVEX_EPSILON } from "./HUMAN_SEQUENTIAL_CONVEX_EPSILON";
 import type { IHumanSequentialConvexConstraint } from "./IHumanSequentialConvexConstraint";
+import type { IHumanSequentialConvexCost } from "./IHumanSequentialConvexCost";
 import type { IHumanSequentialConvexDerivatives } from "./IHumanSequentialConvexDerivatives";
 import type { IHumanSequentialConvexFunctions } from "./IHumanSequentialConvexFunctions";
-import { HumanQuadraticInterior } from "./HumanQuadraticInterior";
-import { HumanQuadraticValue } from "./HumanQuadraticValue";
+import { prepareHumanQuadraticInterior } from "./HumanQuadraticInterior";
+import { prepareHumanQuadraticValue } from "./HumanQuadraticValue";
 
 /*
  * A problem stated as functions of a vector, convexified as trajopt's sco
@@ -25,8 +26,8 @@ import { HumanQuadraticValue } from "./HumanQuadraticValue";
  * an inequality's hinge); the variables' bounds clamp the start
  * (`OptProb::getClosestFeasiblePoint`) and bound each step with the trust box
  * (`setTrustBoxConstraints`). Each convex model is solved by the interior-point
- * method (`HumanQuadraticInterior`); a model it cannot solve is a
- * failed step. The result is a problem for `HumanSequentialConvex.minimise`.
+ * method (`prepareHumanQuadraticInterior`); a model it cannot solve is a failed
+ * step. The result is a problem for `prepareHumanSequentialConvexMinimise`.
  *
  * The problem the loop solves.
  * Parameter functions: The costs, the constraints and the bounds.
@@ -43,16 +44,8 @@ export function createHumanSequentialConvexProblem(
       x.map((v: number, i: number): number =>
         Math.min(functions.high[i]!, Math.max(functions.low[i]!, v)),
       ),
-    evaluate: (
-      x: readonly number[],
-    ): IAutoMovieMotionHumanSequentialConvex.IEvaluation =>
-      evaluation(functions, x),
-    convexify: (
-      x: readonly number[],
-      reading: IAutoMovieMotionHumanSequentialConvex.IEvaluation,
-      coefficient: number,
-    ): IAutoMovieMotionHumanSequentialConvex.IModel<readonly number[]> =>
-      model(functions, x, reading, coefficient),
+    evaluate: prepareEvaluation(functions),
+    convexify: prepareModel(functions),
   };
 }
 
@@ -61,32 +54,36 @@ export function createHumanSequentialConvexProblem(
  * / 2` either side, the diagonal clipped at zero as `CostFromFunc::convex`
  * clips it.
  * Parameter f: The function.
- * Parameter x: The point.
- * Returns: The gradient and the Hessian, diagonal.
+ * Parameter n: How many variables a point has.
+ * Parameter variables: The variables the function reads.
+ * Returns: The reader of the gradient and the Hessian, diagonal, at a point.
  */
-function diagonalHessian(
+function prepareDiagonalHessian(
   f: (x: readonly number[]) => number,
-  x: readonly number[],
-  variables: readonly number[] = every(x),
-): IHumanSequentialConvexDerivatives {
-  const y: number = f(x);
-  const n: number = x.length;
-  const gradient: number[] = new Array<number>(n).fill(0);
-  const hessian: number[][] = square(n);
-  for (const i of variables) {
-    const plus: number[] = [...x];
-    const minus: number[] = [...x];
-    plus[i] = x[i]! + HUMAN_SEQUENTIAL_CONVEX_EPSILON / 2;
-    minus[i] = x[i]! - HUMAN_SEQUENTIAL_CONVEX_EPSILON / 2;
-    const yplus: number = f(plus);
-    const yminus: number = f(minus);
-    gradient[i] = (yplus - yminus) / HUMAN_SEQUENTIAL_CONVEX_EPSILON;
-    hessian[i]![i] = Math.max(
-      0,
-      (yplus + yminus - 2 * y) / ((HUMAN_SEQUENTIAL_CONVEX_EPSILON * HUMAN_SEQUENTIAL_CONVEX_EPSILON) / 4),
-    );
-  }
-  return { gradient, hessian };
+  n: number,
+  variables: readonly number[],
+): (x: readonly number[]) => IHumanSequentialConvexDerivatives {
+  return (x: readonly number[]): IHumanSequentialConvexDerivatives => {
+    const y: number = f(x);
+    const gradient: number[] = new Array<number>(n).fill(0);
+    const hessian: number[][] = square(n);
+    for (const i of variables) {
+      const plus: number[] = [...x];
+      const minus: number[] = [...x];
+      plus[i] = x[i]! + HUMAN_SEQUENTIAL_CONVEX_EPSILON / 2;
+      minus[i] = x[i]! - HUMAN_SEQUENTIAL_CONVEX_EPSILON / 2;
+      const yplus: number = f(plus);
+      const yminus: number = f(minus);
+      gradient[i] = (yplus - yminus) / HUMAN_SEQUENTIAL_CONVEX_EPSILON;
+      hessian[i]![i] = Math.max(
+        0,
+        (yplus + yminus - 2 * y) /
+          ((HUMAN_SEQUENTIAL_CONVEX_EPSILON * HUMAN_SEQUENTIAL_CONVEX_EPSILON) /
+            4),
+      );
+    }
+    return { gradient, hessian };
+  };
 }
 
 /*
@@ -94,201 +91,270 @@ function diagonalHessian(
  * forward-difference Jacobian of it, symmetrised, kept on its positive
  * eigenvalues as `CostFromFunc::convex` keeps it.
  * Parameter f: The function.
- * Parameter x: The point.
- * Returns: The gradient and the Hessian's positive part.
+ * Parameter n: How many variables a point has.
+ * Parameter variables: The variables the function reads.
+ * Returns: The reader of the gradient and the Hessian's positive part at a point.
  */
-function fullHessian(
+function prepareFullHessian(
   f: (x: readonly number[]) => number,
-  x: readonly number[],
-  variables: readonly number[] = every(x),
-): IHumanSequentialConvexDerivatives {
+  n: number,
+  variables: readonly number[],
+): (x: readonly number[]) => IHumanSequentialConvexDerivatives {
   // The gradient and its Jacobian in the function's own variables.
+  const forward: ReturnType<typeof prepareForwardGradient> =
+    prepareForwardGradient(f, variables);
   function grad(at: readonly number[]): readonly number[] {
-    const g: readonly number[] = forwardGradient(f, at, variables);
+    const g: readonly number[] = forward(at);
     return variables.map((i: number): number => g[i]!);
   }
-  const own: readonly number[] = grad(x);
-  const jacobian: number[][] = forwardJacobian(grad, x, variables);
-  const block: number[][] = positivePart(
-    jacobian.map((row: number[], a: number): number[] =>
-      variables.map(
-        (_: number, b: number): number =>
-          (row[variables[b]!]! + jacobian[b]![variables[a]!]!) / 2,
+  const jacobianAt: ReturnType<typeof prepareForwardJacobian> =
+    prepareForwardJacobian(grad, variables);
+  return (x: readonly number[]): IHumanSequentialConvexDerivatives => {
+    const own: readonly number[] = grad(x);
+    const jacobian: number[][] = jacobianAt(x);
+    const block: number[][] = positivePart(
+      jacobian.map((row: number[], a: number): number[] =>
+        variables.map(
+          (_: number, b: number): number =>
+            (row[variables[b]!]! + jacobian[b]![variables[a]!]!) / 2,
+        ),
       ),
-    ),
-  );
-  const gradient: number[] = new Array<number>(x.length).fill(0);
-  const hessian: number[][] = square(x.length);
-  variables.forEach((i: number, a: number): void => {
-    gradient[i] = own[a]!;
-    variables.forEach((j: number, b: number): void => {
-      hessian[i]![j] = block[a]![b]!;
+    );
+    const gradient: number[] = new Array<number>(n).fill(0);
+    const hessian: number[][] = square(n);
+    variables.forEach((i: number, a: number): void => {
+      gradient[i] = own[a]!;
+      variables.forEach((j: number, b: number): void => {
+        hessian[i]![j] = block[a]![b]!;
+      });
     });
-  });
-  return { gradient, hessian };
+    return { gradient, hessian };
+  };
 }
 
 /*
  * `calcForwardNumGrad` (num_diff.cpp).
  * Parameter f: The function.
- * Parameter x: The point.
- * Returns: The gradient.
+ * Parameter variables: The variables it reads.
+ * Returns: The reader of the gradient at a point.
  */
-function forwardGradient(
+function prepareForwardGradient(
   f: (x: readonly number[]) => number,
-  x: readonly number[],
-  variables: readonly number[] = every(x),
-): readonly number[] {
-  const y: number = f(x);
-  const out: number[] = new Array<number>(x.length).fill(0);
-  for (const i of variables) {
-    const pert: number[] = [...x];
-    pert[i] = x[i]! + HUMAN_SEQUENTIAL_CONVEX_EPSILON;
-    out[i] = (f(pert) - y) / HUMAN_SEQUENTIAL_CONVEX_EPSILON;
-  }
-  return out;
+  variables: readonly number[],
+): (x: readonly number[]) => readonly number[] {
+  return (x: readonly number[]): readonly number[] => {
+    const y: number = f(x);
+    const out: number[] = new Array<number>(x.length).fill(0);
+    for (const i of variables) {
+      const pert: number[] = [...x];
+      pert[i] = x[i]! + HUMAN_SEQUENTIAL_CONVEX_EPSILON;
+      out[i] = (f(pert) - y) / HUMAN_SEQUENTIAL_CONVEX_EPSILON;
+    }
+    return out;
+  };
 }
 
 /*
  * `calcForwardNumJac` (num_diff.cpp): row k the gradient of the function's
  * k-th value.
  * Parameter f: The function.
- * Parameter x: The point.
- * Returns: The Jacobian, rows the values and columns the variables.
+ * Parameter variables: The variables it reads.
+ * Returns: The reader of the Jacobian at a point, rows the values and columns the
+ * variables.
  */
-function forwardJacobian(
+function prepareForwardJacobian(
   f: (x: readonly number[]) => readonly number[],
-  x: readonly number[],
-  variables: readonly number[] = every(x),
-): number[][] {
-  const y: readonly number[] = f(x);
-  const columns: number[][] = x.map((): number[] => y.map((): number => 0));
-  for (const i of variables) {
-    const pert: number[] = [...x];
-    pert[i] = x[i]! + HUMAN_SEQUENTIAL_CONVEX_EPSILON;
-    const ypert: readonly number[] = f(pert);
-    columns[i] = y.map(
-      (yk: number, k: number): number => (ypert[k]! - yk) / HUMAN_SEQUENTIAL_CONVEX_EPSILON,
+  variables: readonly number[],
+): (x: readonly number[]) => number[][] {
+  return (x: readonly number[]): number[][] => {
+    const y: readonly number[] = f(x);
+    const columns: number[][] = x.map((): number[] => y.map((): number => 0));
+    for (const i of variables) {
+      const pert: number[] = [...x];
+      pert[i] = x[i]! + HUMAN_SEQUENTIAL_CONVEX_EPSILON;
+      const ypert: readonly number[] = f(pert);
+      columns[i] = y.map(
+        (yk: number, k: number): number =>
+          (ypert[k]! - yk) / HUMAN_SEQUENTIAL_CONVEX_EPSILON,
+      );
+    }
+    return y.map((_: number, k: number): number[] =>
+      columns.map((column: number[]): number => column[k]!),
     );
-  }
-  return y.map((_: number, k: number): number[] =>
-    columns.map((column: number[]): number => column[k]!),
-  );
+  };
 }
 
-
 /*
- * The costs summed and the constraints' violations at a point.
+ * The costs summed and the constraints' violations.
+ * Parameter functions: The problem's functions.
+ * Returns: The reader at a point.
  */
-function evaluation(
+function prepareEvaluation(
   functions: IHumanSequentialConvexFunctions,
+): (
   x: readonly number[],
-): IAutoMovieMotionHumanSequentialConvex.IEvaluation {
-  let objective: number = 0;
-  for (const cost of functions.costs) objective += cost.f(x);
-
+) => IAutoMovieMotionHumanSequentialConvex.IEvaluation {
   // `Constraint::violation`: each constraint's values' violations summed.
-  const violations: number[] = functions.constraints.map(
-    (c: IHumanSequentialConvexConstraint): number =>
-      c
-        .g(x)
-        .reduce(
-          (s: number, v: number): number =>
-            s + (c.equality ? Math.abs(v) : Math.max(0, v)),
-          0,
-        ),
-  );
-  return {
-    objective,
-    violation: violations.reduce((s: number, v: number): number => s + v, 0),
-    greatest: Math.max(0, ...violations),
+  const violation: ((x: readonly number[]) => number)[] =
+    functions.constraints.map((c: IHumanSequentialConvexConstraint) => {
+      const missed: (v: number) => number = c.equality
+        ? Math.abs
+        : (v: number): number => Math.max(0, v);
+      return (x: readonly number[]): number =>
+        c.g(x).reduce((s: number, v: number): number => s + missed(v), 0);
+    });
+  return (
+    x: readonly number[],
+  ): IAutoMovieMotionHumanSequentialConvex.IEvaluation => {
+    let objective: number = 0;
+    for (const cost of functions.costs) objective += cost.f(x);
+    const violations: number[] = violation.map(
+      (read: (x: readonly number[]) => number): number => read(x),
+    );
+    return {
+      objective,
+      violation: violations.reduce((s: number, v: number): number => s + v, 0),
+      greatest: Math.max(0, ...violations),
+    };
   };
 }
 
 /*
  * The convex model about a point at a merit coefficient, in the step.
+ * Parameter functions: The problem's functions.
+ * Returns: The reader of the model from the point, its reading and the
+ * coefficient.
  */
-function model(
+function prepareModel(
   functions: IHumanSequentialConvexFunctions,
+): (
   x: readonly number[],
   reading: IAutoMovieMotionHumanSequentialConvex.IEvaluation,
   coefficient: number,
-): IAutoMovieMotionHumanSequentialConvex.IModel<readonly number[]> {
-  const n: number = x.length;
-  const gradient: number[] = new Array<number>(n).fill(0);
-  const hessian: number[][] = square(n);
-  for (const cost of functions.costs) {
-    const d: IHumanSequentialConvexDerivatives = cost.full
-      ? fullHessian(cost.f, x, cost.variables)
-      : diagonalHessian(cost.f, x, cost.variables);
-    for (let i: number = 0; i < n; ++i) {
-      gradient[i]! += d.gradient[i]!;
-      for (let j: number = 0; j < n; ++j)
-        hessian[i]![j]! += d.hessian[i]![j]!;
-    }
-  }
-  const all: number[] = Array.from(
-    { length: n },
-    (_: unknown, i: number): number => i,
-  );
-  const rows: IAutoMovieMotionHumanQuadraticProgram.IRow[] = [];
-  functions.constraints.forEach((c: IHumanSequentialConvexConstraint, ci: number): void => {
-    const value: readonly number[] = c.g(x);
-    const own: readonly number[] = c.variables ?? all;
-    const jacobian: number[][] = forwardJacobian(c.g, x, own);
-    value.forEach((v: number, k: number): void => {
-      rows.push({
-        key: `g|${ci}|${k}`,
-        index: [...own],
-        coef: own.map((i: number): number => jacobian[k]![i]!),
-        l: c.equality ? -v : -Infinity,
-        u: -v,
-        weight: coefficient,
-      });
-    });
-  });
-  const trust: IAutoMovieMotionHumanQuadraticProgram.IRow[] = all.map(
-    (i: number): IAutoMovieMotionHumanQuadraticProgram.IRow => ({
-      key: `t|${i}`,
-      index: [i],
-      coef: [1],
-      l: 0,
-      u: 0,
-    }),
-  );
-  const program: IAutoMovieMotionHumanQuadraticProgram.IProblem = {
-    n,
-    band: n - 1,
-    p: all.map(
-      (i: number): Float64Array =>
-        Float64Array.from(
-          { length: n - i },
-          (_: unknown, k: number): number => hessian[i]![i + k]!,
-        ),
-    ),
-    q: Float64Array.from(gradient),
-    rows,
-  };
-  return {
-    solve: (
-      box: number,
-    ): IAutoMovieMotionHumanSequentialConvex.IStep<readonly number[]> => {
-      // setTrustBoxConstraints: the box about the point within the bounds.
-      all.forEach((i: number): void => {
-        trust[i]!.l = Math.max(-box, functions.low[i]! - x[i]!);
-        trust[i]!.u = Math.min(box, functions.high[i]! - x[i]!);
-      });
-      const state: IAutoMovieMotionHumanQuadraticProgram.IState | undefined =
-        HumanQuadraticInterior({ ...program, rows: [...rows, ...trust] });
-      if (state === undefined)
-        return { trial: x, merit: Infinity, failed: true };
+) => IAutoMovieMotionHumanSequentialConvex.IModel<readonly number[]> {
+  const n: number = functions.low.length;
+  const all: number[] = every(n);
+  const derivatives: readonly ReturnType<typeof prepareFullHessian>[] =
+    functions.costs.map((cost: IHumanSequentialConvexCost) =>
+      (cost.full ? prepareFullHessian : prepareDiagonalHessian)(
+        cost.f,
+        n,
+        cost.variables ?? all,
+      ),
+    );
+  const constraints: readonly IConstraint[] = functions.constraints.map(
+    (c: IHumanSequentialConvexConstraint, ci: number): IConstraint => {
+      const own: readonly number[] = c.variables ?? all;
       return {
-        trial: x.map((v: number, i: number): number => v + state.x[i]!),
-        merit: reading.objective + HumanQuadraticValue(program, state.x),
-        failed: false,
+        g: c.g,
+        equality: c.equality,
+        own,
+        jacobian: prepareForwardJacobian(c.g, own),
+        key: `g|${ci}|`,
       };
     },
+  );
+  const bounded: readonly IBound[] = all.map(
+    (i: number): IBound => ({
+      i,
+      low: functions.low[i]!,
+      high: functions.high[i]!,
+      row: { key: `t|${i}`, index: [i], coef: [1] },
+    }),
+  );
+  return (
+    x: readonly number[],
+    reading: IAutoMovieMotionHumanSequentialConvex.IEvaluation,
+    coefficient: number,
+  ): IAutoMovieMotionHumanSequentialConvex.IModel<readonly number[]> => {
+    const gradient: number[] = new Array<number>(n).fill(0);
+    const hessian: number[][] = square(n);
+    for (const read of derivatives) {
+      const d: IHumanSequentialConvexDerivatives = read(x);
+      for (let i: number = 0; i < n; ++i) {
+        gradient[i]! += d.gradient[i]!;
+        for (let j: number = 0; j < n; ++j)
+          hessian[i]![j]! += d.hessian[i]![j]!;
+      }
+    }
+    const rows: IAutoMovieMotionHumanQuadraticProgram.IRow[] =
+      constraints.flatMap(({ g, equality, own, jacobian, key }: IConstraint) => {
+        const value: readonly number[] = g(x);
+        const slopes: number[][] = jacobian(x);
+        return value.map(
+          (v: number, k: number): IAutoMovieMotionHumanQuadraticProgram.IRow => ({
+            key: `${key}${k}`,
+            index: [...own],
+            coef: own.map((i: number): number => slopes[k]![i]!),
+            l: equality ? -v : -Infinity,
+            u: -v,
+            weight: coefficient,
+          }),
+        );
+      });
+    const program: IAutoMovieMotionHumanQuadraticProgram.IProblem = {
+      n,
+      band: n - 1,
+      p: all.map(
+        (i: number): Float64Array =>
+          Float64Array.from(
+            { length: n - i },
+            (_: unknown, k: number): number => hessian[i]![i + k]!,
+          ),
+      ),
+      q: Float64Array.from(gradient),
+      rows,
+    };
+    const value: ReturnType<typeof prepareHumanQuadraticValue> =
+      prepareHumanQuadraticValue(program);
+    return {
+      solve: (
+        box: number,
+      ): IAutoMovieMotionHumanSequentialConvex.IStep<readonly number[]> => {
+        // setTrustBoxConstraints: the box about the point within the bounds.
+        const trust: IAutoMovieMotionHumanQuadraticProgram.IRow[] = bounded.map(
+          ({ i, low, high, row }: IBound) => ({
+            ...row,
+            l: Math.max(-box, low - x[i]!),
+            u: Math.min(box, high - x[i]!),
+          }),
+        );
+        const solved: IAutoMovieMotionHumanQuadraticProgram.IState | undefined =
+          prepareHumanQuadraticInterior({
+            ...program,
+            rows: [...rows, ...trust],
+          })().state;
+        if (solved === undefined)
+          return { trial: x, merit: Infinity, failed: true };
+        return {
+          trial: x.map((v: number, i: number): number => v + solved.x[i]!),
+          merit: reading.objective + value(solved.x),
+          failed: false,
+        };
+      },
+    };
   };
+}
+
+/*
+ * A constraint with its variables, its Jacobian and its rows' key.
+ */
+interface IConstraint {
+  g: IHumanSequentialConvexConstraint["g"];
+  equality: boolean;
+  own: readonly number[];
+  jacobian: ReturnType<typeof prepareForwardJacobian>;
+  key: string;
+}
+
+/*
+ * A variable's bounds and its trust row, whose ends each box sets.
+ */
+interface IBound {
+  i: number;
+  low: number;
+  high: number;
+  row: Omit<IAutoMovieMotionHumanQuadraticProgram.IRow, "l" | "u">;
 }
 
 /*
@@ -354,10 +420,10 @@ function positivePart(a: number[][]): number[][] {
 }
 
 /*
- * Every variable's index of a point.
+ * The index of each of a point's variables.
  */
-function every(x: readonly number[]): number[] {
-  return x.map((_: number, i: number): number => i);
+function every(n: number): number[] {
+  return Array.from({ length: n }, (_: unknown, i: number): number => i);
 }
 
 /*

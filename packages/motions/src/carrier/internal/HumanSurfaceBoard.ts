@@ -171,8 +171,11 @@ export function HumanSurfaceBoard(
   > = posture.joints;
   // Each hand's hold at full closure, solved once from the posture the hands
   // before it left: the hand holds the grip the whole ride, only the closing
-  // of its fingers follows the second. Another hand's fingers are not what a
-  // hold reads.
+  // of its fingers follows the second. A hold at ratio 1 reads the posture's
+  // root, heading and trunk and arm joints (`prepareWrist`, `hang`), the
+  // finger joints only of the bones its `closed` names (none here), and the
+  // free wrist only below ratio 1 (`HumanMountRider.prepareHeld`): no second
+  // enters it, and another hand's fingers are not read.
   const holds: IHold[] = [];
   let taken: IAutoMovieMotionHumanPosture = posture;
   for (const { side, grip } of grips) {

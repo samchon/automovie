@@ -4,6 +4,6 @@
  */
 export interface IHumanStrokeAt {
   cycle: number;
-  share: number;
+  ratio: number;
   swing: number;
 }

@@ -97,44 +97,44 @@ export namespace AutoMovieMotionHumanObject {
     return (
       placement: IAutoMovieMotionHumanObject.IPlacement,
     ): IAutoMovieMotionObstacleAperture[] => {
-    const placed: IAutoMovieRigidTransform = frame(placement);
-    const out: IAutoMovieMotionObstacleAperture[] = [];
-    for (const affordance of affordances) {
-      if (
-        affordance.kind !== "aperture" ||
-        affordance.width === undefined ||
-        affordance.height === undefined
-      )
-        continue;
-      const local: IAutoMovieAffordance["frame"] = affordance.frame;
-      const origin: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-        placed.rotation,
-        local.translation,
-      );
-      const x: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-        placed.rotation,
-        AutoMovieEngineQuaternion.rotateVector(local.rotation, {
-          x: 1,
-          y: 0,
-          z: 0,
-        }),
-      );
-      const level: number = Math.hypot(x.x, x.z);
-      // A vertical width axis can acquire a horizontal component from rounding.
-      if (level <= 1e-9) continue;
-      out.push({
-        id: affordance.id,
-        at: {
-          x: placed.position.x + origin.x,
-          y: placed.position.y + origin.y,
-          z: placed.position.z + origin.z,
-        },
-        across: { x: x.x / level, y: 0, z: x.z / level },
-        width: affordance.width,
-        height: affordance.height,
-      });
-    }
-    return out;
+      const placed: IAutoMovieRigidTransform = frame(placement);
+      const out: IAutoMovieMotionObstacleAperture[] = [];
+      for (const affordance of affordances) {
+        if (
+          affordance.kind !== "aperture" ||
+          affordance.width === undefined ||
+          affordance.height === undefined
+        )
+          continue;
+        const local: IAutoMovieAffordance["frame"] = affordance.frame;
+        const origin: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+          placed.rotation,
+          local.translation,
+        );
+        const x: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+          placed.rotation,
+          AutoMovieEngineQuaternion.rotateVector(local.rotation, {
+            x: 1,
+            y: 0,
+            z: 0,
+          }),
+        );
+        const level: number = Math.hypot(x.x, x.z);
+        // A vertical width axis can acquire a horizontal component from rounding.
+        if (level <= 1e-9) continue;
+        out.push({
+          id: affordance.id,
+          at: {
+            x: placed.position.x + origin.x,
+            y: placed.position.y + origin.y,
+            z: placed.position.z + origin.z,
+          },
+          across: { x: x.x / level, y: 0, z: x.z / level },
+          width: affordance.width,
+          height: affordance.height,
+        });
+      }
+      return out;
     };
   }
 
@@ -356,49 +356,49 @@ export namespace AutoMovieMotionHumanObject {
     return (
       placement: IAutoMovieMotionHumanObject.IPlacement,
     ): IAutoMovieMotionHumanSeated.ISeat => {
-    const world: IAutoMovieRigidTransform = frame(placement);
-    const forward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-      AutoMovieEngineQuaternion.multiply(world.rotation, found.frame.rotation),
-      { x: 0, y: 0, z: 1 },
-    );
-    const rests: ISeatDeclared = footrests(world);
-    const holds: ISeatDeclared = handholds(world);
-    return {
-      at: AutoMovieEngineVector3.add(
-        world.position,
-        AutoMovieEngineQuaternion.rotateVector(
-          world.rotation,
-          found.frame.translation,
+      const world: IAutoMovieRigidTransform = frame(placement);
+      const forward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+        AutoMovieEngineQuaternion.multiply(world.rotation, found.frame.rotation),
+        { x: 0, y: 0, z: 1 },
+      );
+      const rests: ISeatDeclared = footrests(world);
+      const holds: ISeatDeclared = handholds(world);
+      return {
+        at: AutoMovieEngineVector3.add(
+          world.position,
+          AutoMovieEngineQuaternion.rotateVector(
+            world.rotation,
+            found.frame.translation,
+          ),
         ),
-      ),
-      yaw: (Math.atan2(forward.x, forward.z) * 180) / Math.PI,
-      ...tilted(
-        AutoMovieEngineQuaternion.multiply(
-          world.rotation,
-          found.frame.rotation,
+        yaw: (Math.atan2(forward.x, forward.z) * 180) / Math.PI,
+        ...tilted(
+          AutoMovieEngineQuaternion.multiply(
+            world.rotation,
+            found.frame.rotation,
+          ),
         ),
-      ),
-      ...(found.depth === undefined ? {} : { depth: found.depth }),
-      ...(found.back === undefined ? {} : { back: found.back }),
-      ...(found.workingSeat === undefined
-        ? {}
-        : { workingSeat: found.workingSeat }),
-      ...(found.astride === undefined ? {} : { astride: found.astride }),
-      ...(found.mount === undefined ? {} : { mount: found.mount }),
-      ...(rests.at.left === undefined && rests.at.right === undefined
-        ? {}
-        : {
-            footrests: rests.at,
-            ...(carrier === undefined ? {} : { footrestPoints: rests.ids }),
-          }),
-      ...(holds.at.left === undefined && holds.at.right === undefined
-        ? {}
-        : {
-            handholds: holds.frames,
-            ...(carrier === undefined ? {} : { handholdPoints: holds.ids }),
-          }),
-      ...(carrier === undefined ? {} : { carrier, point: found.id }),
-    };
+        ...(found.depth === undefined ? {} : { depth: found.depth }),
+        ...(found.back === undefined ? {} : { back: found.back }),
+        ...(found.workingSeat === undefined
+          ? {}
+          : { workingSeat: found.workingSeat }),
+        ...(found.astride === undefined ? {} : { astride: found.astride }),
+        ...(found.mount === undefined ? {} : { mount: found.mount }),
+        ...(rests.at.left === undefined && rests.at.right === undefined
+          ? {}
+          : {
+              footrests: rests.at,
+              ...(carrier === undefined ? {} : { footrestPoints: rests.ids }),
+            }),
+        ...(holds.at.left === undefined && holds.at.right === undefined
+          ? {}
+          : {
+              handholds: holds.frames,
+              ...(carrier === undefined ? {} : { handholdPoints: holds.ids }),
+            }),
+        ...(carrier === undefined ? {} : { carrier, point: found.id }),
+      };
     };
   }
 
@@ -837,45 +837,45 @@ export namespace AutoMovieMotionHumanObject {
     side: AutoMovieHumanSide,
     id: string | undefined,
   ): ISeatNamed | undefined {
-      if (id === undefined) return undefined;
-      const named: IAutoMovieAffordance | undefined = affordances.find(
-        (affordance: IAutoMovieAffordance): boolean => affordance.id === id,
-      );
-      if (named === undefined)
-        throw new AutoMovieMotionHumanRefusal({
-          kind: "affordance",
-          axis: field,
-          value: id,
-          feasible: {
-            kind: "alternatives",
-            values: affordances.map(
-              (affordance: IAutoMovieAffordance): string => affordance.id,
-            ),
-          },
-          reason: `the seat ${seat.id} names ${id} for its sitter's ${side} ${field === "footrests" ? "foot" : "hand"}, and the object has no such affordance`,
-          fix: "name one of the object's affordances, or give the object the one it names",
-        });
-      return {
-        id: named.id,
-        frame: (
-          world: IAutoMovieRigidTransform,
-        ): IAutoMovieMotionHumanSeated.IHandhold => ({
-          position: AutoMovieEngineVector3.add(
-            world.position,
-            AutoMovieEngineQuaternion.rotateVector(
-              world.rotation,
-              named.frame.translation,
-            ),
+    if (id === undefined) return undefined;
+    const named: IAutoMovieAffordance | undefined = affordances.find(
+      (affordance: IAutoMovieAffordance): boolean => affordance.id === id,
+    );
+    if (named === undefined)
+      throw new AutoMovieMotionHumanRefusal({
+        kind: "affordance",
+        axis: field,
+        value: id,
+        feasible: {
+          kind: "alternatives",
+          values: affordances.map(
+            (affordance: IAutoMovieAffordance): string => affordance.id,
           ),
-          rotation: AutoMovieEngineQuaternion.multiply(
+        },
+        reason: `the seat ${seat.id} names ${id} for its sitter's ${side} ${field === "footrests" ? "foot" : "hand"}, and the object has no such affordance`,
+        fix: "name one of the object's affordances, or give the object the one it names",
+      });
+    return {
+      id: named.id,
+      frame: (
+        world: IAutoMovieRigidTransform,
+      ): IAutoMovieMotionHumanSeated.IHandhold => ({
+        position: AutoMovieEngineVector3.add(
+          world.position,
+          AutoMovieEngineQuaternion.rotateVector(
             world.rotation,
-            named.frame.rotation,
+            named.frame.translation,
           ),
-          ...(named.aperture === undefined
-            ? {}
-            : { aperture: named.aperture }),
-        }),
-      };
+        ),
+        rotation: AutoMovieEngineQuaternion.multiply(
+          world.rotation,
+          named.frame.rotation,
+        ),
+        ...(named.aperture === undefined
+          ? {}
+          : { aperture: named.aperture }),
+      }),
+    };
   }
 }
 

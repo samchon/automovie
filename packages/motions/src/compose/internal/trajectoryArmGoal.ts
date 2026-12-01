@@ -9,6 +9,7 @@ import type {
   IAutoMovieMotionHumanArmPlanned,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrimitive,
+  IAutoMoviePose,
 } from "@automovie/interface";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
@@ -25,6 +26,8 @@ import { prepareTrajectoryArmGoalBaseEnded } from "./trajectoryArmGoalBaseEnded"
 import { prepareTrajectoryArmGoalShownRests } from "./trajectoryArmGoalShownRests";
 import { motionClock } from "./motionClock";
 import { motionHumanArmPlannedChoice } from "./motionHumanArmPlannedChoice";
+import type { TrajectoryArmGoalBone } from "./TrajectoryArmGoalBone";
+import { trajectoryArmGoalBones } from "./trajectoryArmGoalBones";
 import type { ITrajectoryArmGoalArm } from "./ITrajectoryArmGoalArm";
 import type { ITrajectoryArmGoalProps } from "./ITrajectoryArmGoalProps";
 import { trajectoryArmGoalKnotted } from "./trajectoryArmGoalKnotted";
@@ -220,13 +223,26 @@ function lay(
       arm: ITrajectoryArmGoalArm,
       a: number,
     ): IAutoMovieMotionHumanPosture["joints"] => {
-      const { upper, lower, hand }: IAutoMovieMotionHumanArmAngles.IAngles =
-        prepareHumanArmAnglesAngles(arm.side)(
-          resolveHumanPosture(props.context.body, read(spans[a]!.end)).pose,
-        );
-      return arm.side === "left"
-        ? { leftUpperArm: upper, leftLowerArm: lower, leftHand: hand }
-        : { rightUpperArm: upper, rightLowerArm: lower, rightHand: hand };
+      const back: IAutoMoviePose = resolveHumanPosture(
+        props.context.body,
+        read(spans[a]!.end),
+      ).pose;
+      const chain: readonly TrajectoryArmGoalBone[] = trajectoryArmGoalBones(
+        arm.side,
+      );
+      const angles: IAutoMovieMotionHumanPosture["joints"] = {};
+      for (const joint of back.joints)
+        if (
+          joint.bone === chain[0] ||
+          joint.bone === chain[1] ||
+          joint.bone === chain[2]
+        )
+          angles[joint.bone] = [
+            joint.flexion ?? 0,
+            joint.abduction ?? 0,
+            joint.twist ?? 0,
+          ];
+      return angles;
     },
   );
 
@@ -325,8 +341,11 @@ function lay(
               ),
             }
           : {}),
-        weight: (t: number): number =>
-          t <= span.relax ? rise(t) : 1 - fall(t),
+        // A span that holds to its end is read there at the hold's last second.
+        weight:
+          span.relax < span.end
+            ? (t: number): number => (t < span.relax ? rise(t) : 1 - fall(t))
+            : (t: number): number => (t > span.relax ? 0 : rise(t)),
         goal: (
           _posture: IAutoMovieMotionHumanPosture,
           t: number,

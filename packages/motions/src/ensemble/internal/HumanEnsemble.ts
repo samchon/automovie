@@ -188,7 +188,7 @@ export namespace HumanEnsemble {
       dress: {
         bound:
           DRESS *
-          HumanAttribute.prepareEffect(HUMAN_ATTRIBUTE_EFFECTS.discipline.dress)(
+          HUMAN_ATTRIBUTE_EFFECT_READERS.dress(
             member.attributes.discipline,
             0.5,
           ),

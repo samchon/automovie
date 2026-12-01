@@ -8,7 +8,7 @@ import type {
  */
 export interface IHumanSettle {
   /* The posture it leaves, at a second. */
-  before: (seconds: number) => IAutoMovieMotionHumanPosture;
+  before: (t: number) => IAutoMovieMotionHumanPosture;
 
   /* The posture it reaches, in the frame. */
   posture: IAutoMovieMotionHumanPosture;
@@ -20,11 +20,11 @@ export interface IHumanSettle {
   via: readonly IAutoMovieMotionFrameTarget[];
 
   /* The action second it leaves. */
-  from: number;
+  start: number;
 
-  /* The action second it arrives, later than `from`. */
-  to: number;
+  /* The action second it arrives, later than `start`. */
+  end: number;
 
-  /* The share of the window's clock at a second. */
-  share: (seconds: number) => number;
+  /* The ratio of the window's clock at a second. */
+  ratio: (t: number) => number;
 }

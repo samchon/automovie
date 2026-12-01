@@ -411,8 +411,8 @@ export function prepareWalkLocomoteGround(
       );
       const tick: number = swing.off - WALK_TICK;
       const twice: number = swing.off - 2 * WALK_TICK;
-      const left: IWalkFootEnd = settled(tick).feet[swing.side];
-      const earlier: IWalkFootEnd = settled(twice).feet[swing.side];
+      const left: IWalkFootEnd = settled(tick).stances[swing.side]().end;
+      const earlier: IWalkFootEnd = settled(twice).stances[swing.side]().end;
       // A foot in flight bears nothing: it claims what its stance claimed
       // when it left and what the next claims when it lands, blended. What
       // its stance claimed is its settled stance's, a tick before the
@@ -462,9 +462,13 @@ export function prepareWalkLocomoteGround(
         {
           side: swing.side,
           time: swing.on,
-          foot: exact(swing.on).feet[swing.side],
+          foot: exact(swing.on).stances[swing.side]().end,
         },
-        { side: other, time: middle, foot: exact(middle).feet[other] },
+        {
+          side: other,
+          time: middle,
+          foot: exact(middle).stances[other]().end,
+        },
       ];
     }),
   ];
@@ -489,7 +493,10 @@ export function prepareWalkLocomoteGround(
       swings,
       context.rockers,
       context.body.measure.footLength,
-      (t: number): Record<AutoMovieHumanSide, number> => exact(t).pitches,
+      {
+        left: (t: number): number => exact(t).stances.left().pitch,
+        right: (t: number): number => exact(t).stances.right().pitch,
+      },
     );
   const placed: ReturnType<typeof prepareWalkLocomoteLoweringPlaced> =
     prepareWalkLocomoteLoweringPlaced(context);

@@ -282,13 +282,14 @@ export function operateLongInsert(
 
   // The state at a time: the segment it lies in, eased between its ends. The
   // segments follow one another, so the segment is the last that has started.
+  const started: ReturnType<
+    typeof AutoMovieEngineKeyframeSearch.prepareFirstAfter
+  > = AutoMovieEngineKeyframeSearch.prepareFirstAfter(
+    timed.length,
+    (index: number): number => timed[index]!.start,
+  );
   function state(t: number): operateLongInsertTrajectory.IState {
-    const k: number =
-      AutoMovieEngineKeyframeSearch.firstAfter(
-        timed.length,
-        (index: number): number => timed[index]!.start,
-        t,
-      ) - 1;
+    const k: number = started(t) - 1;
     if (k < 0) return trajectory.presented;
     const one: ITimed = timed[k]!;
     if (t >= one.end) return one.segment.to;
@@ -346,15 +347,21 @@ export function operateLongInsert(
     operateLongInsertStep.standing(context.entry.posture, toward, 0, undefined);
   // Standing between the steps: where the last finished walk ended. The
   // windows follow one another, so it is the last that has ended.
+  const opened: ReturnType<
+    typeof AutoMovieEngineKeyframeSearch.prepareFirstAfter
+  > = AutoMovieEngineKeyframeSearch.prepareFirstAfter(
+    windows.length,
+    (index: number): number => windows[index]!.from,
+  );
+  const finished: ReturnType<
+    typeof AutoMovieEngineKeyframeSearch.prepareFirstAfter
+  > = AutoMovieEngineKeyframeSearch.prepareFirstAfter(
+    windows.length,
+    (index: number): number => windows[index]!.end,
+  );
   function stood(t: number): IAutoMovieMotionHumanPosture {
     const done: operateLongInsert.IWindow | undefined =
-      windows[
-        AutoMovieEngineKeyframeSearch.firstAfter(
-          windows.length,
-          (index: number): number => windows[index]!.end,
-          t,
-        ) - 1
-      ];
+      windows[finished(t) - 1];
     return { ...(done?.stood ?? entered) };
   }
   // The feet stand on the entry's supports between the steps, and on each
@@ -399,13 +406,7 @@ export function operateLongInsert(
       projection?: IAutoMovieMotionHumanPosture.Projection,
     ): IAutoMovieMotionHumanPosture => {
       const w: operateLongInsert.IWindow | undefined =
-        windows[
-          AutoMovieEngineKeyframeSearch.firstAfter(
-            windows.length,
-            (index: number): number => windows[index]!.from,
-            t,
-          ) - 1
-        ];
+        windows[opened(t) - 1];
       if (w !== undefined && t < w.end) {
         const walked: IAutoMovieMotionHumanPosture = w.plan.posture(
           t - w.from,

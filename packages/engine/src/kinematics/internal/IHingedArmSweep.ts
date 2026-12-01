@@ -21,6 +21,17 @@ export interface IHingedArmSweep {
   probe: (angle: number) => IHingedArmScored;
 
   /*
+   * The steps this one search has scored, by sweep step.
+   */
+  steps: (IHingedArmScored | undefined)[];
+
+  /*
+   * The refinements this one search has made, by the step whose bracket they
+   * refine.
+   */
+  refined: (IHingedArmScored | undefined)[];
+
+  /*
    * The caller's certified refusal of swivel intervals on this branch
    * (`excluded`); null when the caller has none.
    */

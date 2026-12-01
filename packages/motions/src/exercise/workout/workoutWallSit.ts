@@ -144,6 +144,17 @@ export function workoutWallSit(
     );
 
   const duration: number = plan.duration;
+
+  // The share of the offset carried at a second: in over the ready, out over
+  // the release to the end.
+  const tail: number = duration - release;
+  const envelope: (t: number) => number = (t: number): number =>
+    AutoMovieEngineMotionSampling.minimumJerkShare(
+      ready > 0 ? t / ready : 1,
+    ) *
+    (release >= duration
+      ? 1
+      : 1 - AutoMovieEngineMotionSampling.minimumJerkShare((t - release) / tail));
   return {
     ...plan,
     contacts: [
@@ -162,18 +173,7 @@ export function workoutWallSit(
     posture: (
       ...args: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>
     ): IAutoMovieMotionHumanPosture => {
-      const t: number = args[0];
-      const envelope: number =
-        AutoMovieEngineMotionSampling.minimumJerkShare(
-          ready > 0 ? t / ready : 1,
-        ) *
-        (release >= duration
-          ? 1
-          : 1 -
-            AutoMovieEngineMotionSampling.minimumJerkShare(
-              (t - release) / (duration - release),
-            ));
-      return fit(plan.posture(...args), envelope);
+      return fit(plan.posture(...args), envelope(args[0]));
     },
   };
 }

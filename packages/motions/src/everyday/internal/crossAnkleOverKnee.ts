@@ -176,20 +176,20 @@ function planCrossAnkleOverKnee(
       { name: "footDown", share: 1 },
     ],
     contacts,
-    posture: (seconds: number): IAutoMovieMotionHumanPosture => {
-      const share = Math.max(0, Math.min(seconds, duration - seconds) / travel);
-      if (share === 0) return posture;
-      const phase = Math.min(
+    posture: (t: number): IAutoMovieMotionHumanPosture => {
+      const ratio = Math.max(0, Math.min(t, duration - t) / travel);
+      if (ratio === 0) return posture;
+      const segment = Math.min(
         path.length - 2,
-        Math.floor(share * (path.length - 1)),
+        Math.floor(ratio * (path.length - 1)),
       );
-      const amount = AutoMovieEngineMotionSampling.minimumJerkShare(
-        share * (path.length - 1) - phase,
+      const u = AutoMovieEngineMotionSampling.minimumJerkShare(
+        ratio * (path.length - 1) - segment,
       );
       const posed = fitSeatedAnkleCross.interpolate(
-        path[phase]!,
-        path[phase + 1]!,
-        amount,
+        path[segment]!,
+        path[segment + 1]!,
+        u,
       );
       return {
         ...posture,

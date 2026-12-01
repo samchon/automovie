@@ -12,7 +12,7 @@ import { hipJoints } from "../../posture/internal/hipJoints";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { prepareWalkReachSwing } from "./prepareWalkReachSwing";
 import { walkHipTwist } from "./walkHipTwist";
-import type { IWalkFootEnd } from "./walkFoot";
+import type { IWalkReachStance } from "./walkReachStance";
 import { WALK_LEG_ANKLE } from "./walkLeg";
 import { WALK_REACH_SHORT_KNEE } from "./walkReachShort";
 import { WALK_REACH_STANCE_SIDE } from "./walkReachStance";
@@ -97,20 +97,11 @@ export interface IWalkReachGround {
   hips: Record<AutoMovieHumanSide, IAutoMovieVector3>;
 
   /*
-   * Each foot's stance as reached.
+   * Each foot's stance as reached, its contact point and its pitch
+   * (`walkReachStance`). A foot that bears nothing is placed as it is read, so
+   * its one reader of the moment passes the stance on.
    */
-  feet: Record<AutoMovieHumanSide, IWalkFootEnd>;
-
-  /*
-   * Each stance's contact point in its foot's frame.
-   */
-  contacts: Record<AutoMovieHumanSide, IAutoMovieVector3>;
-
-  /*
-   * Each foot's pitch as its stance rule reached it, degrees negative toes
-   * down (`walkReachStance`): what a prepared trajectory of the stance keeps.
-   */
-  pitches: Record<AutoMovieHumanSide, number>;
+  stances: Record<AutoMovieHumanSide, () => IWalkReachStance>;
 
   /*
    * The pelvis's world rotation, where the caller tilts it from upright under

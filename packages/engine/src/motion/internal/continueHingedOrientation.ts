@@ -1,11 +1,12 @@
 import type {
-  IAutoMovieFitChainToTargetProps,
   IAutoMovieHingedArmSwivel,
   IAutoMovieJointAxes,
   IAutoMovieJointPose,
   IAutoMoviePose,
   IAutoMoviePrepareJointRotationProjection,
   IAutoMovieQuaternion,
+  IAutoMovieResolvedJointAngles,
+  IAutoMovieRestFrame,
   IAutoMovieSeededChainFit,
   IAutoMovieSwivelNear,
   IAutoMovieVector3,
@@ -20,12 +21,11 @@ import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
 import { AutoMovieEngineRomTolerance } from "../../rom/AutoMovieEngineRomTolerance";
 import { AutoMovieEnginePlantResidualEpsilon } from "../AutoMovieEnginePlantResidualEpsilon";
 import type { IAutoMovieEngineChainContinuationObserver } from "../IAutoMovieEngineChainContinuationObserver";
-import { orientChainEffector } from "./orientChainEffector";
 import type { prepareChainFit } from "./prepareChainFit";
 import { readHingeRange } from "./readHingeRange";
 import {
   type IFrames,
-  resolvePreparedChainFrames,
+  prepareResolvePreparedChainFrames,
 } from "./resolvePreparedChainFrames";
 import type { AutoMovieEngineMotionKinematics } from "../AutoMovieEngineMotionKinematics";
 
@@ -43,23 +43,21 @@ import type { AutoMovieEngineMotionKinematics } from "../AutoMovieEngineMotionKi
  * clamped, oriented and checked through actual FK, ROM and requested pole side.
  * An ambiguous equal-distance branch declines. The deterministic curve owner
  * still checks phase events and actual continuity.
- * Parameter props: Current model-metre point, world rotation and unchanged
- * goal/source fields.
- * Parameter workspace: Matching actually admitted source and fixed clinical rig.
- * Parameter near: The explicit curve's deterministic branch and degree swivel
- * bracket.
- * Parameter observe: Optional actual root-trial/accepted observations; never
- * changes admission and releases with the call.
- * Returns: The independently verified current oriented pose/seed, or null for
- * ordinary near/cold fallback.
+ * Parameter workspace: The actually admitted source and fixed clinical rig.
+ * Returns: A reader of the independently verified current oriented pose/seed, or
+ * null for ordinary near/cold fallback, by the current model-metre point, the
+ * explicit curve's deterministic branch and degree swivel bracket and optional
+ * actual root-trial/accepted observations, which never change admission and
+ * release with the call.
  */
-export function continueHingedOrientation(
-  props: IAutoMovieFitChainToTargetProps,
+export function prepareContinueHingedOrientation(
   workspace: prepareChainFit.IWorkspace,
+): (
+  point: IAutoMovieVector3,
   near: IAutoMovieSwivelNear,
   observe?: IAutoMovieEngineChainContinuationObserver,
-): IAutoMovieSeededChainFit | null {
-  const prepared: prepareChainFit.IWorkspace["prepared"] = workspace.prepared;
+) => IAutoMovieSeededChainFit | null {
+  const { prepared, props, rig }: prepareChainFit.IWorkspace = workspace;
   if (
     prepared === null ||
     props.effectorRotation === undefined ||
@@ -71,192 +69,218 @@ export function continueHingedOrientation(
     prepared.lowerDomain.constraint === null ||
     prepared.lowerDomain.constraint.abduction !== null
   )
-    return null;
-  const lowerBasis: IAutoMovieJointAxes = workspace.rig.basis(
-    props.chain.lower,
+    return (): null => null;
+  const { chain } = props;
+  const lowerBasis: IAutoMovieJointAxes = rig.basis(
+    chain.lower,
     "decomposeJointRotation axes",
   );
-  if (lowerBasis.twistPlacement === "distal") return null;
-  const project: ReturnType<
-    AutoMovieEngineMotionKinematics.IHingedChainFitRig["effectorProjection"]
-  > = workspace.rig.effectorProjection();
-  if (project.swivelCandidates === undefined) return null;
+  if (lowerBasis.twistPlacement === "distal") return (): null => null;
+  const swivelCandidates:
+    | IAutoMoviePrepareJointRotationProjection.IProjector["swivelCandidates"]
+    | undefined = rig.effectorProjection().swivelCandidates;
+  if (swivelCandidates === undefined) return (): null => null;
   const rawAxes: IAutoMovieJointAxes =
-    props.jointAxes?.[props.chain.lower] ?? AutoMovieEngineDefaultJointAxes;
-  const range: IContinueHingedOrientationRange | null =
-    workspace.rig.hingeRange((): { min: number; max: number } | null =>
-      readHingeRange(props, prepared, rawAxes, lowerBasis),
-    );
-  const target: IAutoMovieHingedArmSwivel.IPreparedTarget | undefined =
-    workspace.rig.hingedGeometry()?.target(props.target, range ?? undefined);
-  if (target?.harmonic === undefined) return null;
-  const branches: IAutoMovieHingedArmSwivel.IStop[] | null = target.branches();
-  if (branches === null) return null;
-  const branch: number = Math.min(near.branch, branches.length - 1);
-  const stop: IAutoMovieHingedArmSwivel.IStop = branches[branch]!;
-  if (stop.shortfall !== 0) return null;
-  const harmonic: IAutoMovieHingedArmSwivel.IHarmonic = target.harmonic(
-    stop.theta,
+    props.jointAxes?.[chain.lower] ?? AutoMovieEngineDefaultJointAxes;
+  const range: IContinueHingedOrientationRange | null = rig.hingeRange(
+    (): IContinueHingedOrientationRange | null =>
+      readHingeRange(
+        { ...props, target: prepared.upper.worldPosition },
+        prepared,
+        rawAxes,
+        lowerBasis,
+      ),
   );
-  const lower: IAutoMovieJointPose = workspace.clamp({
-    bone: props.chain.lower,
-    ...AutoMovieEngineKinematicsJointRotation.decomposeJointRotationOnBasis(
-      harmonic.lower,
+  const geometry: IAutoMovieHingedArmSwivel.IPrepared | null =
+    rig.hingedGeometry();
+  if (geometry === null) return (): null => null;
+  const lowerFrame: IAutoMovieRestFrame | undefined =
+    props.restFrames?.[chain.lower];
+  const decomposeLower: (
+    q: IAutoMovieQuaternion,
+  ) => IAutoMovieResolvedJointAngles =
+    AutoMovieEngineKinematicsJointRotation.prepareDecomposeJointRotation(
       lowerBasis,
-      props.restFrames?.[props.chain.lower],
+      lowerFrame,
       prepared.lowerDomain,
-    ),
-  });
-  const lowerRotation: IAutoMovieQuaternion =
-    AutoMovieEngineKinematicsJointRotation.jointToQuaternionOnBasis(
-      lower,
-      lowerBasis,
-      props.restFrames?.[props.chain.lower],
     );
-  const left: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
-    workspace.rig.effectorRestInverse(),
-    AutoMovieEngineQuaternion.multiply(
-      AutoMovieEngineQuaternion.inverse(lowerRotation),
-      AutoMovieEngineQuaternion.inverse(prepared.lowerRotation),
-    ),
+  const composeLower: AutoMovieEngineKinematicsJointRotation.IComposer =
+    AutoMovieEngineKinematicsJointRotation.prepareJointToQuaternionOnBasis(
+      lowerBasis,
+      lowerFrame,
+    );
+  const decomposeUpper: (
+    q: IAutoMovieQuaternion,
+  ) => IAutoMovieResolvedJointAngles =
+    AutoMovieEngineKinematicsJointRotation.prepareDecomposeJointRotation(
+      rig.basis(chain.upper, "decomposeJointRotation axes"),
+      props.restFrames?.[chain.upper],
+      prepared.upperDomain,
+    );
+  const restInverse: IAutoMovieQuaternion = rig.effectorRestInverse();
+  const middleInverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+    prepared.lowerRotation,
   );
   const right: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
     AutoMovieEngineQuaternion.inverse(prepared.upper.worldRotation),
     props.effectorRotation,
   );
-  const cosine: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
-    AutoMovieEngineQuaternion.multiply(left, conjugate(harmonic.cosine)),
-    right,
-  );
-  const sine: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
-    AutoMovieEngineQuaternion.multiply(left, conjugate(harmonic.sine)),
-    right,
-  );
-  const proposed: IAutoMoviePrepareJointRotationProjection.ISwivelCandidates =
-    project.swivelCandidates(cosine, sine);
-  if (proposed === null) return null;
-  const angles: readonly number[] =
-    proposed === "all" ? [near.swivel] : proposed;
-  const upperBasis: IAutoMovieJointAxes = workspace.rig.basis(
-    props.chain.upper,
-    "decomposeJointRotation axes",
-  );
-  const poseAt: (swivel: number) => AutoMovieEngineHingedArmSwivel.IPoseResult =
-    harmonic.pose();
   const wanted: IAutoMovieQuaternion = AutoMovieEngineQuaternion.normalize(
     props.effectorRotation,
   );
-  let best:
-    | (IAutoMovieSeededChainFit &
-        AutoMovieEngineMotionKinematics.IOrientationRooted)
-    | null = null;
-  let distance: number = Infinity;
-  let selected: number | undefined;
-  let trials: number = 0;
-  let accepted: number = 0;
-  for (const angle of angles) {
-    const delta: number = AutoMovieEngineMath.wrapDegrees(angle - near.swivel);
-    if (Math.abs(delta) >= AutoMovieEngineHingedArmSwivel.reach(near)) continue;
-    const swivel: number = delta === 0 ? near.swivel : near.swivel + delta;
-    trials++;
-    observe?.("orientationRootTrial");
-    const raw: ReturnType<
-      (swivel: number) => AutoMovieEngineHingedArmSwivel.IPoseResult
-    > = poseAt(swivel);
-    const upper: IAutoMovieJointPose = workspace.clamp({
-      bone: props.chain.upper,
-      ...AutoMovieEngineKinematicsJointRotation.decomposeJointRotationOnBasis(
-        raw.upper,
-        upperBasis,
-        props.restFrames?.[props.chain.upper],
-        prepared.upperDomain,
-      ),
-    });
-    const pose: IAutoMoviePose = orientChainEffector(
-      props,
-      workspace.pose(upper, lower),
+  const frames: (joints: readonly IAutoMovieJointPose[]) => IFrames =
+    prepareResolvePreparedChainFrames({
       prepared,
-      workspace.rig,
+      jointAxes: props.jointAxes,
+      restFrames: props.restFrames,
+      rig,
+    }).frames;
+  const overshootUpper: (joint: IAutoMovieJointPose) => number = rig.overshoot(
+    chain.upper,
+  );
+  const overshootLower: (joint: IAutoMovieJointPose) => number = rig.overshoot(
+    chain.lower,
+  );
+  const overshootEffector: (joint: IAutoMovieJointPose) => number =
+    rig.overshoot(chain.effector);
+  const exceeds = (joint: IAutoMovieJointPose): boolean =>
+    (joint.bone === chain.upper &&
+      overshootUpper(joint) > AutoMovieEngineRomTolerance) ||
+    (joint.bone === chain.lower &&
+      overshootLower(joint) > AutoMovieEngineRomTolerance) ||
+    (joint.bone === chain.effector &&
+      overshootEffector(joint) > AutoMovieEngineRomTolerance);
+  const preparePole: (
+    point: IAutoMovieVector3,
+  ) => (knee: IAutoMovieVector3) => boolean = prepareSamePole(
+    prepared.upper.worldPosition,
+    props.bend,
+  );
+  return (
+    point: IAutoMovieVector3,
+    near: IAutoMovieSwivelNear,
+    observe?: IAutoMovieEngineChainContinuationObserver,
+  ): IAutoMovieSeededChainFit | null => {
+    const target: IAutoMovieHingedArmSwivel.IPreparedTarget = geometry.target(
+      point,
+      range ?? undefined,
     );
-    const frames: IFrames =
-      resolvePreparedChainFrames({
-        prepared,
-        joints: pose.joints,
-        jointAxes: props.jointAxes,
-        restFrames: props.restFrames,
-        rig: workspace.rig,
+    const branches: IAutoMovieHingedArmSwivel.IStop[] | null =
+      target.branches();
+    if (branches === null) return null;
+    const branch: number = Math.min(near.branch, branches.length - 1);
+    const stop: IAutoMovieHingedArmSwivel.IStop = branches[branch]!;
+    if (stop.shortfall !== 0) return null;
+    const harmonic: IAutoMovieHingedArmSwivel.IHarmonic = target.harmonic(
+      stop.theta,
+    );
+    const lower: IAutoMovieJointPose = workspace.clampLower({
+      bone: chain.lower,
+      ...decomposeLower(harmonic.lower),
+    });
+    const left: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+      restInverse,
+      AutoMovieEngineQuaternion.multiply(
+        AutoMovieEngineQuaternion.inverse(composeLower(lower)),
+        middleInverse,
+      ),
+    );
+    const cosine: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+      AutoMovieEngineQuaternion.multiply(left, conjugate(harmonic.cosine)),
+      right,
+    );
+    const sine: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+      AutoMovieEngineQuaternion.multiply(left, conjugate(harmonic.sine)),
+      right,
+    );
+    const proposed: IAutoMoviePrepareJointRotationProjection.ISwivelCandidates =
+      swivelCandidates(cosine, sine);
+    if (proposed === null) return null;
+    const angles: readonly number[] =
+      proposed === "all" ? [near.swivel] : proposed;
+    const poseAt: (
+      swivel: number,
+    ) => AutoMovieEngineHingedArmSwivel.IPoseResult = harmonic.pose();
+    const samePole: (knee: IAutoMovieVector3) => boolean = preparePole(point);
+    let best: IOriented | null = null;
+    let trials: number = 0;
+    let accepted: number = 0;
+    for (const angle of angles) {
+      const delta: number = AutoMovieEngineMath.wrapDegrees(
+        angle - near.swivel,
+      );
+      if (Math.abs(delta) >= AutoMovieEngineHingedArmSwivel.reach(near))
+        continue;
+      const swivel: number = delta === 0 ? near.swivel : near.swivel + delta;
+      trials++;
+      observe?.("orientationRootTrial");
+      const upper: IAutoMovieJointPose = workspace.clampUpper({
+        bone: chain.upper,
+        ...decomposeUpper(poseAt(swivel).upper),
       });
-    if (
-      AutoMovieEngineVector3.distance(
-        frames.effector.worldPosition,
-        props.target,
-      ) >= AutoMovieEnginePlantResidualEpsilon ||
-      (AutoMovieEngineQuaternion.angleAfterNormalize(
-        frames.effector.worldRotation,
-        wanted,
-      ) *
-        180) /
-        Math.PI >
-        AutoMovieEngineRomTolerance
-    )
-      continue;
-    if (
-      pose.joints.some(
-        (joint: IAutoMovieJointPose): boolean =>
-          (joint.bone === props.chain.upper ||
-            joint.bone === props.chain.lower ||
-            joint.bone === props.chain.effector) &&
-          workspace.rig.overshoot(joint.bone)(joint) >
-            AutoMovieEngineRomTolerance,
+      const pose: IAutoMoviePose = workspace.orient(
+        workspace.pose(upper, lower),
+        near,
+      );
+      const resolved: IFrames = frames(pose.joints);
+      if (
+        AutoMovieEngineVector3.distance(
+          resolved.effector.worldPosition,
+          point,
+        ) >= AutoMovieEnginePlantResidualEpsilon ||
+        (AutoMovieEngineQuaternion.angleAfterNormalize(
+          resolved.effector.worldRotation,
+          wanted,
+        ) *
+          180) /
+          Math.PI >
+          AutoMovieEngineRomTolerance
       )
-    )
-      continue;
-    if (
-      props.bend !== undefined &&
-      !samePole(
-        prepared.upper.worldPosition,
-        props.target,
-        frames.lower.worldPosition,
-        props.bend,
-      )
-    )
-      continue;
-    accepted++;
-    const current: number = Math.abs(delta);
-    if (current === distance && selected !== swivel) return null;
-    if (current < distance) {
-      const twist: number | null | undefined = pose.joints.find(
-        (joint: IAutoMovieJointPose): boolean =>
-          joint.bone === props.chain.lower,
-      )?.twist;
-      best = {
-        pose,
-        seed: {
-          branch,
-          swivel,
-          ...(typeof twist === "number" ? { twist } : {}),
-        },
-      };
-      distance = current;
-      selected = swivel;
+        continue;
+      if (pose.joints.some(exceeds)) continue;
+      if (!samePole(resolved.lower.worldPosition)) continue;
+      accepted++;
+      const distance: number = Math.abs(delta);
+      if (best !== null && distance === best.distance && best.swivel !== swivel)
+        return null;
+      if (best === null || distance < best.distance)
+        best = { pose, swivel, distance };
     }
-  }
-  if (
-    best !== null &&
-    best.seed !== null &&
-    proposed !== "all" &&
-    accepted === 1
-  ) {
-    best.rooted = {
-      branch: best.seed.branch,
-      swivel: best.seed.swivel,
-      proposals: proposed.length,
-      trials,
-      accepted,
+    if (best === null) return null;
+    // The mid joint takes no distal twist, so the pose keeps the clamped record.
+    const { twist } = lower;
+    const result: IAutoMovieSeededChainFit &
+      AutoMovieEngineMotionKinematics.IOrientationRooted = {
+      pose: best.pose,
+      seed: {
+        branch,
+        swivel: best.swivel,
+        ...(typeof twist === "number" ? { twist } : {}),
+      },
+      ...(proposed !== "all" && accepted === 1
+        ? {
+            rooted: {
+              branch,
+              swivel: best.swivel,
+              proposals: proposed.length,
+              trials,
+              accepted,
+            },
+          }
+        : {}),
     };
-  }
-  if (best !== null) observe?.("orientationRootAccepted");
-  return best;
+    observe?.("orientationRootAccepted");
+    return result;
+  };
+}
+
+/*
+ * One admitted root's oriented pose, with its distance from the seed.
+ */
+interface IOriented {
+  pose: IAutoMoviePose;
+  swivel: number;
+  distance: number;
 }
 
 /*
@@ -283,35 +307,37 @@ function conjugate(value: IAutoMovieQuaternion): IAutoMovieQuaternion {
 }
 
 /*
- * Retain the requested bend hemisphere under the ordinary hint degeneracy gate.
+ * A reader of whether a knee retains the requested bend hemisphere under the
+ * ordinary hint degeneracy gate, by the target.
  */
-function samePole(
+function prepareSamePole(
   root: IAutoMovieVector3,
-  point: IAutoMovieVector3,
-  knee: IAutoMovieVector3,
   hint: IAutoMovieVector3,
-): boolean {
-  const axis: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-    AutoMovieEngineVector3.subtract(point, root),
-  );
-  function across(value: IAutoMovieVector3): IAutoMovieVector3 {
-    const offset: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-      value,
-      root,
-    );
-    return AutoMovieEngineVector3.subtract(
-      offset,
-      AutoMovieEngineVector3.scale(
-        axis,
-        AutoMovieEngineVector3.dot(offset, axis),
-      ),
-    );
-  }
-  const asked: IAutoMovieVector3 = across(hint);
+): (point: IAutoMovieVector3) => (knee: IAutoMovieVector3) => boolean {
+  const toHint: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(hint, root);
   return (
-    AutoMovieEngineVector3.length(asked) < 1e-9 ||
-    AutoMovieEngineVector3.dot(across(knee), asked) > 0
-  );
+    point: IAutoMovieVector3,
+  ): ((knee: IAutoMovieVector3) => boolean) => {
+    const axis: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
+      AutoMovieEngineVector3.subtract(point, root),
+    );
+    const across = (offset: IAutoMovieVector3): IAutoMovieVector3 =>
+      AutoMovieEngineVector3.subtract(
+        offset,
+        AutoMovieEngineVector3.scale(
+          axis,
+          AutoMovieEngineVector3.dot(offset, axis),
+        ),
+      );
+    const asked: IAutoMovieVector3 = across(toHint);
+    if (AutoMovieEngineVector3.length(asked) < 1e-9)
+      return (): boolean => true;
+    return (knee: IAutoMovieVector3): boolean =>
+      AutoMovieEngineVector3.dot(
+        across(AutoMovieEngineVector3.subtract(knee, root)),
+        asked,
+      ) > 0;
+  };
 }
 
 interface IContinueHingedOrientationRange {

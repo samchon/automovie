@@ -34,7 +34,7 @@ import { clearHumanLimbGoal } from "./humanLimbGoalClear";
 import { HumanLimbVanishedRefusal } from "./HumanLimbVanishedRefusal";
 import { prepareApplyHumanLimbFit } from "./applyHumanLimbFit";
 import { compareHumanLimbPair } from "./compareHumanLimbPair";
-import { poseBones } from "./poseBones";
+import { preparePoseBones } from "./preparePoseBones";
 import { prepareHumanLimbGoalWorld } from "./humanLimbGoalWorld";
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "./HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import { mirrorHumanLimbGoal } from "./mirrorHumanLimbGoal";
@@ -189,6 +189,10 @@ function prepareSolved(
   const leftArm: IPairArm = preparePairArm(body, "left");
   const rightArm: IPairArm = preparePairArm(body, "right");
   const sides: readonly [IPairArm, IPairArm] = [rightArm, leftArm];
+  const armBones: ReturnType<typeof preparePoseBones> = preparePoseBones(
+    body,
+    HUMAN_BONES_ARMS,
+  );
   const contextOf: ReturnType<typeof prepareHumanArmTrajectoryContext> =
     prepareHumanArmTrajectoryContext(body, ["right", "left"]);
   return (
@@ -201,8 +205,17 @@ function prepareSolved(
   if (goals.left.on !== undefined) requested.push(goals.left.on);
   if (goals.right.on !== undefined && goals.right.on !== goals.left.on)
     requested.push(goals.right.on);
+  // The bones the goals ride, resolved once for both, where the first goal that
+  // rides one does not ride its own chain.
+  const rides: boolean =
+    goals.left.on === undefined
+      ? goals.right.on !== undefined && !rightArm.chain(goals.right.on)
+      : !leftArm.chain(goals.left.on);
+  const authored: IAutoMovieResolvedBones | undefined = rides
+    ? preparePoseBones(body, requested)(pose)
+    : undefined;
   function readAuthored(): IAutoMovieResolvedBones {
-    return poseBones(body, pose, requested);
+    return authored!;
   }
   const world: Record<AutoMovieHumanSide, IAutoMovieHumanLimbGoal> = {
     left: leftArm.world(pose, goals.left, readAuthored),
@@ -261,11 +274,7 @@ function prepareSolved(
     };
 
   // Each arm's forearm against the other arm's segments alone.
-  const bones: IAutoMovieResolvedBones = poseBones(
-    body,
-    both,
-    HUMAN_BONES_ARMS,
-  );
+  const bones: IAutoMovieResolvedBones = armBones(both);
   const independent: boolean = !leftArm.meets(bones) && !rightArm.meets(bones);
   if (independent && assess === undefined)
     return {
@@ -434,6 +443,11 @@ function prepareSolved(
 interface IPairArm {
   side: AutoMovieHumanSide;
   other: AutoMovieHumanSide;
+
+  /*
+   * Whether a bone is one of its own chain.
+   */
+  chain: (bone: AutoMovieHumanoidBone) => boolean;
   world: ReturnType<typeof prepareHumanLimbGoalWorld>;
   apply: ReturnType<typeof prepareApplyHumanLimbFit>;
   seed: ReturnType<typeof prepareReadHumanLimbSeed>;
@@ -507,13 +521,4 @@ interface IPairBones {
 }
 
 const LEFT: IPairBones = {
-  upper: "leftUpperArm",
-  lower: "leftLowerArm",
-  hand: "leftHand",
-};
-
-const RIGHT: IPairBones = {
-  upper: "rightUpperArm",
-  lower: "rightLowerArm",
-  hand: "rightHand",
-};
+ 

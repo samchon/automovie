@@ -981,14 +981,10 @@ function without(
   limbs: IAutoMovieMotionHumanPosture["limbs"],
   side: AutoMovieHumanSide,
 ): IAutoMovieMotionHumanPosture["limbs"] {
-  if (side === "left") {
-    const { leftLeg, ...rest } = limbs;
-    void leftLeg;
-    return rest;
-  }
-  const { rightLeg, ...rest } = limbs;
-  void rightLeg;
-  return rest;
+  const kept: IAutoMovieMotionHumanPosture["limbs"] = { ...limbs };
+  if (side === "left") delete kept.leftLeg;
+  else delete kept.rightLeg;
+  return kept;
 }
 
 /*

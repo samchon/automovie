@@ -71,17 +71,20 @@ export function WorkoutPlace(
     borne === null ? stood : { x: borne.x, y: stood.y, z: borne.z };
   // Where the entry shows the bearing bones: a stance is kept there, not
   // where the keys' own joints would stand it.
-  const pins: AutoMovieHumanoidBone[] = [];
-  const pinned: boolean[] = [];
-  for (const pin of kind.pin) {
-    const bone: AutoMovieHumanoidBone =
-      pin === "gripLeft" || pin === "gripRight"
-        ? body.surfaces.sockets[pin].bone
-        : pin;
-    if (pinned[AutoMovieEngineBoneIndex[bone]] === true) continue;
-    pinned[AutoMovieEngineBoneIndex[bone]] = true;
-    pins.push(bone);
-  }
+  const pins: readonly AutoMovieHumanoidBone[] = kind.pin
+    .map(
+      (pin: IAutoMovieMotionHumanExerciseKey.Pin): AutoMovieHumanoidBone =>
+        pin === "gripLeft" || pin === "gripRight"
+          ? body.surfaces.sockets[pin].bone
+          : pin,
+    )
+    .filter(
+      (
+        value: AutoMovieHumanoidBone,
+        at: number,
+        list: readonly AutoMovieHumanoidBone[],
+      ): boolean => list.indexOf(value) === at,
+    );
   function shown(): IAutoMovieVector3 {
     const entered: IAutoMovieResolvedBones = poseBones(
       body,

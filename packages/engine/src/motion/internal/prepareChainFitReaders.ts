@@ -2,14 +2,15 @@ import type {
   IAutoMovieChainBone,
   IAutoMoviePose,
   IAutoMovieQuaternion,
+  IAutoMovieResolvedBones,
   IAutoMovieSkeletonPoseResolution,
 } from "@automovie/interface";
 
 import { AutoMovieEngineBoneIndex } from "../../kinematics/AutoMovieEngineBoneIndex";
 import { AutoMovieEngineMotionKinematics } from "../AutoMovieEngineMotionKinematics";
 import type { prepareChainFit } from "./prepareChainFit";
-import { resolveBoneMap } from "./resolveBoneMap";
-import { resolvePreparedChainFrames } from "./resolvePreparedChainFrames";
+import { prepareBoneMap } from "./resolveBoneMap";
+import { prepareResolvePreparedChainFrames } from "./resolvePreparedChainFrames";
 
 /*
  * Complete a prepared chain with what every target of it shares: the placer of
@@ -23,54 +24,56 @@ export function prepareChainFitReaders(
   chain: prepareChainFit.IWorkspace,
   poseResolution?: IAutoMovieSkeletonPoseResolution.IRig,
 ): AutoMovieEngineMotionKinematics.ISeededChainFitWorkspace {
-  const effector: number = AutoMovieEngineBoneIndex[chain.props.chain.effector];
   return {
     chain,
     placer: AutoMovieEngineMotionKinematics.prepareHingedChainAt(
       { ...chain.props, target: { x: 0, y: 0, z: 0 } },
       chain,
     ),
-    effector: (pose: IAutoMoviePose): IAutoMovieChainBone =>
-      chain.prepared !== null
-        ? resolvePreparedChainFrames({
-            prepared: chain.prepared,
-            joints: pose.joints,
-            jointAxes: chain.props.jointAxes,
-            restFrames: chain.props.restFrames,
-            rig: chain.rig,
-          }).effector
-        : poseResolution === undefined
-          ? resolveBoneMap(
-              chain.props.skeleton,
-              pose,
-              chain.props.topology,
-              chain.props.jointAxes,
-              chain.props.restFrames,
-            )[effector]!
-          : poseResolution.resolve(
-              pose,
-              [chain.props.chain.effector],
-            )[0]!,
+    ...prepareFrames(chain, poseResolution),
+  };
+}
+
+/*
+ * The effector frame readers of a chain's fitted poses.
+ */
+function prepareFrames(
+  { props, prepared, rig }: prepareChainFit.IWorkspace,
+  poseResolution: IAutoMovieSkeletonPoseResolution.IRig | undefined,
+): Pick<
+  AutoMovieEngineMotionKinematics.ISeededChainFitWorkspace,
+  "effector" | "rotation"
+> {
+  if (prepared !== null) {
+    const { frames, rotation } = prepareResolvePreparedChainFrames({
+      prepared,
+      jointAxes: props.jointAxes,
+      restFrames: props.restFrames,
+      rig,
+    });
+    return {
+      effector: (pose: IAutoMoviePose): IAutoMovieChainBone =>
+        frames(pose.joints).effector,
+      rotation: (pose: IAutoMoviePose): IAutoMovieQuaternion =>
+        rotation(pose.joints),
+    };
+  }
+  const index: number = AutoMovieEngineBoneIndex[props.chain.effector];
+  const resolve: (pose: IAutoMoviePose) => IAutoMovieResolvedBones =
+    prepareBoneMap(
+      props.skeleton,
+      props.topology,
+      props.jointAxes,
+      props.restFrames,
+    );
+  const effector: (pose: IAutoMoviePose) => IAutoMovieChainBone =
+    poseResolution === undefined
+      ? (pose: IAutoMoviePose): IAutoMovieChainBone => resolve(pose)[index]!
+      : (pose: IAutoMoviePose): IAutoMovieChainBone =>
+          poseResolution.resolve(pose, [props.chain.effector])[0]!;
+  return {
+    effector,
     rotation: (pose: IAutoMoviePose): IAutoMovieQuaternion =>
-      chain.prepared === null
-        ? poseResolution === undefined
-          ? resolveBoneMap(
-              chain.props.skeleton,
-              pose,
-              chain.props.topology,
-              chain.props.jointAxes,
-              chain.props.restFrames,
-            )[effector]!.worldRotation
-          : poseResolution.resolve(
-              pose,
-              [chain.props.chain.effector],
-            )[0]!.worldRotation
-        : resolvePreparedChainFrames.rotation({
-            prepared: chain.prepared,
-            joints: pose.joints,
-            jointAxes: chain.props.jointAxes,
-            restFrames: chain.props.restFrames,
-            rig: chain.rig,
-          }),
+      effector(pose).worldRotation,
   };
 }

@@ -132,8 +132,7 @@ export namespace AutoMovieMotionHumanAuditContact {
         )
         .map(
           (w: IAutoMovieMotionHumanAuditMotion.IWindow): IPlant => ({
-            start: w.from,
-            end: w.to,
+            holds: AutoMovieMotionHumanAuditMotion.prepareHolds(motion, w),
             support: w.contact.support,
             local: prepareLocal(motion, w.contact.support),
             where: `${w.action} ${part}`,
@@ -182,7 +181,7 @@ export namespace AutoMovieMotionHumanAuditContact {
             was !== null &&
             !declared.some(
               (w: IAutoMovieMotionHumanAuditMotion.IWindow): boolean =>
-                w.from < t - 1e-9 && w.to > last + 1e-9,
+                w.from < t && last < w.to,
             )
           )
             for (let s: number = 0; s < sole.length; ++s) {
@@ -205,8 +204,8 @@ export namespace AutoMovieMotionHumanAuditContact {
                   where: `${part} ${socket.socket}`,
                 };
             }
-          for (const { start, end, support, local, where, held } of plants) {
-            if (start > last + 1e-9 || t > end + 1e-9) continue;
+          for (const { holds, support, local, where, held } of plants) {
+            if (!holds(last) || !holds(t)) continue;
             const low: AutoMovieMotionHumanAuditGround.IHeld = held(bones);
             if (support.kind === "ground") {
               const above: number = low.point.y - (support.height ?? 0);
@@ -248,14 +247,9 @@ type Local = (t: number, point: IAutoMovieVector3) => IAutoMovieVector3;
  */
 interface IPlant {
   /*
-   * Its first film second.
+   * Whether it holds a film second.
    */
-  start: number;
-
-  /*
-   * Where it ends, film seconds.
-   */
-  end: number;
+  holds: (t: number) => boolean;
 
   /*
    * What it bears on.

@@ -1,11 +1,7 @@
 import type { IAutoMovieMotionHumanQuadraticProgram } from "@automovie/interface";
 
-import { HumanQuadraticInteriorRun } from "./HumanQuadraticInteriorRun";
-import { HumanQuadraticWorkspace } from "./HumanQuadraticWorkspace";
-import type { IHumanQuadraticWorkspaceWork } from "./IHumanQuadraticWorkspaceWork";
-import type { IHumanQuadraticInteriorRunScope } from "./IHumanQuadraticInteriorRunScope";
+import { prepareHumanQuadraticInteriorRun } from "./HumanQuadraticInteriorRun";
 import type { IHumanQuadraticInteriorRunFixed } from "./IHumanQuadraticInteriorRunFixed";
-import type { IHumanQuadraticInteriorRunResult } from "./IHumanQuadraticInteriorRunResult";
 import type { IHumanQuadraticBandScaled } from "./HumanQuadraticBand";
 import { humanQuadraticPreparationScaled } from "./humanQuadraticPreparationScaled";
 import { humanQuadraticInteriorSessionWarm } from "./humanQuadraticInteriorSessionWarm";
@@ -109,47 +105,100 @@ import type { IHumanQuadraticInteriorSessionSession } from "./HumanQuadraticInte
  * of one optimisation's subproblems), the session's first solve's variable and
  * cost scales scale every later solve (`humanQuadraticPreparationScaled`'s
  * `fixed`, one pass in place of ten), its last preparation is reused for a
- * program of the same data and scaling, the scratch is kept for programs of the
- * same sizes, and a program of the same rows as the last converged one starts
- * from its point shifted into the interior
+ * program of the same data and scaling, and a program of the same rows as the
+ * last converged one starts from its point shifted into the interior
  * (`humanQuadraticInteriorSessionWarm`); a warm solve that ends short of
  * `ACCURACY` is solved again cold.
  * Parameter problem: The program; its storage is unchanged during this synchronous
  * solve.
- * Parameter session: The caller's session; absent, the solve is alone, equilibrated
- * by the ten passes and started cold.
- * Returns: The unscaled variables, each row's value (a hard row's within its
- * interval) and multiplier, with status `solved`; undefined when the method
- * did not converge.
+ * Returns: The reader from the caller's session, unchanged by it; absent, the
+ * solve is alone, equilibrated by the ten passes and started cold. It gives the
+ * unscaled variables, each row's value (a hard row's within its interval) and
+ * multiplier, with status `solved`, undefined when the method did not converge,
+ * and the session the caller's next solve takes.
  * For malformed input or noninvertible scaling, as
  * `HumanQuadraticProgram.solve` throws.
  */
-export function HumanQuadraticInterior(
+export function prepareHumanQuadraticInterior(
   problem: IAutoMovieMotionHumanQuadraticProgram.IProblem,
-  session?: IHumanQuadraticInteriorSessionSession,
-): IAutoMovieMotionHumanQuadraticProgram.IState | undefined {
-  // A session's later solves are scaled by its first one's variable and
-  // cost scales (`IHumanQuadraticPreparationScaling`).
-  const s: IHumanQuadraticBandScaled = humanQuadraticPreparationScaled(problem, session?.scaling, session);
-  if (session !== undefined && session.scaling === undefined)
-    session.scaling = { d: Float64Array.from(s.d), c: s.c };
-  const { n, m, start, cols, vals, lo, hi, weight, singleton }: IHumanQuadraticBandScaled = s;
+): (session?: IHumanQuadraticInteriorSessionSession) => ISolved {
+  return (session?: IHumanQuadraticInteriorSessionSession): ISolved => {
+    // A session's later solves are scaled by its first one's variable and
+    // cost scales (`IHumanQuadraticPreparationScaling`).
+    const { scaled: s, prepared } = humanQuadraticPreparationScaled(
+      problem,
+      session?.scaling,
+      session?.prepared,
+    );
+    const next: IHumanQuadraticInteriorSessionSession | undefined =
+      session === undefined
+        ? undefined
+        : {
+            ...session,
+            scaling: session.scaling ?? { d: Float64Array.from(s.d), c: s.c },
+            prepared,
+          };
+    const { n, m, cols, lo, hi, weight, singleton }: IHumanQuadraticBandScaled =
+      s;
 
-  // The row of a hard equation of one variable that fixes it, by variable:
-  // -1 for none, -2 for a variable two such rows fix, which keep their
-  // equations.
-  const fixing: Int32Array = new Int32Array(n).fill(-1);
-  for (let r: number = 0; r < m; ++r) {
-    const single: number = singleton[r]!;
-    if (single < 0 || weight[r]! >= 0 || lo[r] !== hi[r]) continue;
-    const i: number = cols[single]!;
-    fixing[i] = fixing[i] === -1 ? r : -2;
-  }
-  const fixed: IHumanQuadraticInteriorRunFixed = fixedOf(s, fixing);
+    // The row of a hard equation of one variable that fixes it, by variable:
+    // -1 for none, -2 for a variable two such rows fix, which keep their
+    // equations.
+    const fixing: Int32Array = new Int32Array(n).fill(-1);
+    for (let r: number = 0; r < m; ++r) {
+      const single: number = singleton[r]!;
+      if (single < 0 || weight[r]! >= 0 || lo[r] !== hi[r]) continue;
+      const i: number = cols[single]!;
+      fixing[i] = fixing[i] === -1 ? r : -2;
+    }
+    const fixed: IHumanQuadraticInteriorRunFixed = fixedOf(s, fixing);
+    const ends: IEnds | undefined = endsOf(s, fixing);
+    if (ends === undefined) return { state: undefined, session: next };
+    const run: ReturnType<typeof prepareHumanQuadraticInteriorRun> =
+      prepareHumanQuadraticInteriorRun({ s, fixed, ...ends });
 
-  // The ends: 2r is row r's upper end, 2r + 1 its lower. An end is live
-  // when it is finite, its row holds a variable and, soft, it costs. A row
-  // fixing its variable has no live end.
+    // A session's program of the same rows as its last converged one starts
+    // from that point (`humanQuadraticInteriorSessionWarm`); a warm solve that
+    // ends short of `ACCURACY` is solved again cold, so every answer is a
+    // converged solve's or the cold solve's.
+    const warm: IStart | undefined =
+      session?.point === undefined
+        ? undefined
+        : humanQuadraticInteriorSessionWarm(
+            s,
+            session.point,
+            ends.live,
+            ends.soft,
+            ends.free,
+            ends.bound,
+          );
+    const warmed: IRun | undefined =
+      // The point held each fixed variable at its value, up to the rounding
+      // of its unscaling.
+      warm === undefined ? undefined : run({ ...warm, x: held(warm.x, fixed) });
+    const ended: IRun = warmed?.converged
+      ? warmed
+      : run(coldStart(s, fixed, ends));
+    return {
+      state: ended.state,
+      session:
+        next === undefined || ended.point === undefined
+          ? next
+          : { ...next, point: ended.point },
+    };
+  };
+}
+
+/*
+ * The ends: 2r is row r's upper end, 2r + 1 its lower. An end is live when it
+ * is finite, its row holds a variable and, soft, it costs. A row fixing its
+ * variable has no live end. Undefined where a hard row holds no variable and
+ * excludes zero.
+ */
+function endsOf(
+  { m, start, cols, lo, hi, weight, singleton }: IHumanQuadraticBandScaled,
+  fixing: Int32Array,
+): IEnds | undefined {
   const ends: number = 2 * m;
   const live: Uint8Array = new Uint8Array(ends);
   const soft: Uint8Array = new Uint8Array(ends);
@@ -184,145 +233,48 @@ export function HumanQuadraticInterior(
       }
     }
   }
+  return { live, soft, free, bound, pairs };
+}
 
-  const x: Float64Array = new Float64Array(n);
-  const t: Float64Array = new Float64Array(ends);
-  const lambda: Float64Array = new Float64Array(ends);
-  const e: Float64Array = new Float64Array(ends);
-  const nu: Float64Array = new Float64Array(ends);
+/*
+ * Each fixed variable at its equation's value, where every start puts it.
+ */
+function held(
+  x: Float64Array,
+  fixed: IHumanQuadraticInteriorRunFixed,
+): Float64Array {
+  const out: Float64Array = Float64Array.from(x);
+  for (let f: number = 0; f < fixed.variables.length; ++f)
+    out[fixed.variables[f]!] = fixed.values[f]!;
+  return out;
+}
 
-  // Each fixed variable at its equation's value, where every start puts it.
-  function hold(): void {
-    for (let f: number = 0; f < fixed.variables.length; ++f)
-      x[fixed.variables[f]!] = fixed.values[f]!;
-  }
-
-  // The cold start: the origin, every slack at least a unit, every product
-  // at most a unit, so the iterates begin away from every bound in the
-  // equilibrated units; each fixed variable at its value.
-  function cold(): void {
-    x.fill(0);
-    t.fill(0);
-    lambda.fill(0);
-    e.fill(0);
-    nu.fill(0);
-    hold();
-    for (let j: number = 0; j < ends; ++j) {
-      if (live[j] === 0 || free[j] === 1) continue;
-      t[j] = Math.max(bound[j]!, 1);
-      if (soft[j] === 0) lambda[j] = 1 / t[j]!;
-      else {
-        const w: number = weight[j >> 1]!;
-        lambda[j] = Math.min(1 / t[j]!, w / 2);
-        nu[j] = w - lambda[j]!;
-        e[j] = 1 / Math.max(nu[j]!, 1);
-      }
+/*
+ * The cold start: the origin, every slack at least a unit, every product at
+ * most a unit, so the iterates begin away from every bound in the equilibrated
+ * units; each fixed variable at its value.
+ */
+function coldStart(
+  { n, weight }: IHumanQuadraticBandScaled,
+  fixed: IHumanQuadraticInteriorRunFixed,
+  { live, soft, free, bound }: IEnds,
+): IStart {
+  const t: Float64Array = new Float64Array(live.length);
+  const lambda: Float64Array = new Float64Array(live.length);
+  const e: Float64Array = new Float64Array(live.length);
+  const nu: Float64Array = new Float64Array(live.length);
+  for (let j: number = 0; j < live.length; ++j) {
+    if (live[j] === 0 || free[j] === 1) continue;
+    t[j] = Math.max(bound[j]!, 1);
+    if (soft[j] === 0) lambda[j] = 1 / t[j]!;
+    else {
+      const w: number = weight[j >> 1]!;
+      lambda[j] = Math.min(1 / t[j]!, w / 2);
+      nu[j] = w - lambda[j]!;
+      e[j] = 1 / Math.max(nu[j]!, 1);
     }
   }
-  const value: Float64Array = new Float64Array(m);
-  const along: Float64Array = new Float64Array(m);
-  const primal: Float64Array = new Float64Array(ends);
-  const excess: Float64Array = new Float64Array(ends);
-  const stiff: Float64Array = new Float64Array(ends);
-  const rho: Float64Array = new Float64Array(ends);
-  const dLambda: Float64Array = new Float64Array(ends);
-  const dT: Float64Array = new Float64Array(ends);
-  const dE: Float64Array = new Float64Array(ends);
-  const dNu: Float64Array = new Float64Array(ends);
-  const secondT: Float64Array = new Float64Array(ends);
-  const secondE: Float64Array = new Float64Array(ends);
-  const dual: Float64Array = new Float64Array(n);
-  const rhs: Float64Array = new Float64Array(n);
-  const dx: Float64Array = new Float64Array(n);
-  // A session keeps the scratch for programs of its sizes; the system band
-  // is reset from the curvature at every iteration (`Workspace.system`).
-  let work: IHumanQuadraticWorkspaceWork;
-  if (
-    session?.work !== undefined &&
-    session.work.n === n &&
-    session.work.m === m
-  )
-    work = session.work.work;
-  else {
-    work = HumanQuadraticWorkspace(
-      new Float64Array(n),
-      new Float64Array(n),
-      new Float64Array(m),
-    );
-    if (session !== undefined) session.work = { n, m, work };
-  }
-
-  const scope: IHumanQuadraticInteriorRunScope = {
-    s,
-    session,
-    n,
-    m,
-    start,
-    cols,
-    vals,
-    weight,
-    ends,
-    live,
-    soft,
-    free,
-    bound,
-    pairs,
-    x,
-    t,
-    lambda,
-    e,
-    nu,
-    value,
-    along,
-    primal,
-    excess,
-    stiff,
-    rho,
-    dLambda,
-    dT,
-    dE,
-    dNu,
-    secondT,
-    secondE,
-    dual,
-    rhs,
-    dx,
-    work,
-    fixed,
-  };
-  function run(): IHumanQuadraticInteriorRunResult {
-    return HumanQuadraticInteriorRun(scope);
-  }
-
-  // A session's program of the same rows as its last converged one starts
-  // from that point (`humanQuadraticInteriorSessionWarm`); a warm solve that
-  // ends short of `ACCURACY` is solved again cold, so every answer is a
-  // converged solve's or the cold solve's.
-  if (
-    session?.point !== undefined &&
-    humanQuadraticInteriorSessionWarm(
-      s,
-      session.point,
-      live,
-      soft,
-      free,
-      bound,
-      x,
-      t,
-      lambda,
-      e,
-      nu,
-      value,
-    )
-  ) {
-    // The point held each fixed variable at its value, up to the rounding
-    // of its unscaling.
-    hold();
-    const warmed: IHumanQuadraticInteriorWarmed = run();
-    if (warmed.converged) return warmed.state;
-  }
-  cold();
-  return run().state;
+  return { x: held(new Float64Array(n), fixed), t, lambda, e, nu };
 }
 
 /*
@@ -354,7 +306,27 @@ function fixedOf(
   return out;
 }
 
-interface IHumanQuadraticInteriorWarmed {
+/*
+ * A solve's state, and the session the caller's next solve takes, absent for a
+ * solve alone.
+ */
+interface ISolved {
   state: IAutoMovieMotionHumanQuadraticProgram.IState | undefined;
-  converged: boolean;
+  session: IHumanQuadraticInteriorSessionSession | undefined;
 }
+
+/*
+ * The rows' ends (`endsOf`).
+ */
+type IEnds = Omit<
+  Parameters<typeof prepareHumanQuadraticInteriorRun>[0],
+  "s" | "fixed"
+>;
+
+/*
+ * A run's start and its end.
+ */
+type IStart = Parameters<
+  ReturnType<typeof prepareHumanQuadraticInteriorRun>
+>[0];
+type IRun = ReturnType<ReturnType<typeof prepareHumanQuadraticInteriorRun>>;

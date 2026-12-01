@@ -274,29 +274,56 @@ export function prepareSolvePhysicalTargetForest(
       break;
   }
   return { targets, residual: Math.hypot(...errors), iterations };
+  };
+}
 
-  /*
-   * A bone and every bone below it, depth first.
-   */
-  function subtree(bone: string): string[] {
-    return [
-      bone,
-      ...input.joints
-        .filter((joint): boolean => joint.parent === bone)
-        .flatMap((joint): string[] => subtree(joint.child)),
-    ];
-  }
+/*
+ * Admit a residual's dimension.
+ */
+function admitResidual(residual: number[]): number[] {
+  if (!residual.length || residual.length > PHYSICAL_TARGET_LIMITS.rows)
+    throw new Error("Invalid articulated target residual budget");
+  return residual;
+}
 
-  /*
-   * Admit the seed once, then own only branches changed from the accepted pose.
-   * The shared setter replaces vectors on mutable pose shells, so unchanged
-   * accepted branches remain borrowed and untouched.
-   */
-  function build(
+/*
+ * A bone and every bone below it, depth first.
+ */
+function subtree(
+  joints: readonly IAutoMoviePhysicalJoint[],
+  bone: string,
+): string[] {
+  return [
+    bone,
+    ...joints
+      .filter((joint): boolean => joint.parent === bone)
+      .flatMap((joint): string[] => subtree(joints, joint.child)),
+  ];
+}
+
+/*
+ * Prepare the poses of a candidate. They admit the seed once, then own only
+ * branches changed from the accepted pose. The shared setter replaces vectors on
+ * mutable pose shells, so unchanged accepted branches remain borrowed and
+ * untouched.
+ */
+function prepareBuild(
+  joints: readonly IAutoMoviePhysicalJoint[],
+  coordinates: readonly ISolvePhysicalTargetForestCoordinate[],
+  places: readonly (readonly number[])[],
+  descendants: readonly string[][],
+): (
+  input: Pick<IPhysicalTargetForestInput, "targets">,
+  parameters: readonly number[],
+  base?: Readonly<Record<string, IAutoMovieRigidTransform>>,
+  previous?: readonly number[],
+) => Record<string, IAutoMovieRigidTransform> {
+  return (
+    input: Pick<IPhysicalTargetForestInput, "targets">,
     parameters: readonly number[],
     base?: Readonly<Record<string, IAutoMovieRigidTransform>>,
     previous?: readonly number[],
-  ): Record<string, IAutoMovieRigidTransform> {
+  ): Record<string, IAutoMovieRigidTransform> => {
     const changed: boolean[] = joints.map((): boolean => false);
     for (const [index, { at }] of coordinates.entries())
       if (previous === undefined || parameters[index] !== previous[index])
@@ -329,14 +356,13 @@ export function prepareSolvePhysicalTargetForest(
         z: 0,
         w: 1,
       };
-      for (let index: number = 0; index < coordinates.length; index++)
-        if (coordinates[index]!.joint === joint)
-          relative[coordinates[index]!.axis.axis] = Math.tan(
-            Math.max(
-              -Math.PI + 1e-12,
-              Math.min(Math.PI - 1e-12, parameters[index]!),
-            ) / 2,
-          );
+      for (const index of places[at]!)
+        relative[coordinates[index]!.axis.axis] = Math.tan(
+          Math.max(
+            -Math.PI + 1e-12,
+            Math.min(Math.PI - 1e-12, parameters[index]!),
+          ) / 2,
+        );
       const norm: number = Math.hypot(relative.x, relative.y, relative.z, 1);
       AutoMovieEnginePhysics.setPhysicalTargetJointRotation(
         poses,
@@ -351,7 +377,7 @@ export function prepareSolvePhysicalTargetForest(
       );
     }
     return poses;
-  }
+  };
 }
 
 /*

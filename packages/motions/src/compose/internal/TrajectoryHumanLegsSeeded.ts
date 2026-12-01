@@ -6,5 +6,5 @@ import type { IAutoMovieMotionHumanPosture } from "@automovie/interface";
  */
 export type TrajectoryHumanLegsSeeded = (
   posture: IAutoMovieMotionHumanPosture,
-  seconds: number,
+  t: number,
 ) => IAutoMovieMotionHumanPosture;

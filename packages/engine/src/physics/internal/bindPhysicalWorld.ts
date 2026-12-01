@@ -95,12 +95,12 @@ export function bindPhysicalWorld(
     const dynamic: string[] = [];
     bound.segments.push(local);
     bound.dynamic.push(dynamic);
+    const factor: number =
+      body.mode.kind === "exaggerated" ? body.mode.gravity : 1;
 
     for (const segment of body.profile.segments) {
       const target: IAutoMovieRigidTransform =
         body.targets[0]!.segments[segment.bone]!;
-      const factor: number =
-        body.mode.kind === "exaggerated" ? body.mode.gravity : 1;
       const selected: boolean =
         body.mode.kind !== "kinematic" &&
         (body.targets[0]!.dynamicSegments?.includes(segment.bone) ?? true);
@@ -114,8 +114,7 @@ export function bindPhysicalWorld(
           segment.inertia,
           segment.inertiaRotation,
         );
-      if (rigid.isDynamic() && !dynamic.includes(segment.bone))
-        dynamic.push(segment.bone);
+      if (rigid.isDynamic()) dynamic.push(segment.bone);
       if (!restored) {
         bound.ownership.push({
           body: body.id,

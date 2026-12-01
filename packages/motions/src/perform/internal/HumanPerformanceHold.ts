@@ -15,7 +15,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IHumanCustody } from "./IHumanCustody";
-import { prepareSelectHumanCustody } from "./selectHumanCustody";
+import { selectHumanCustody } from "./selectHumanCustody";
 import { HumanPerformanceRead } from "./HumanPerformanceRead";
 import { prepareReadHumanGrips } from "./readHumanGrips";
 import { prepareGuideHumanSharedCarry } from "./guideHumanSharedCarry";
@@ -88,10 +88,7 @@ export namespace HumanPerformanceHold {
     return (
       t: number,
     ): Pick<IAutoMovieMotionHumanProp.IMounted, MountResult> | undefined => {
-      const custody: IHumanCustody = prepareSelectHumanCustody(grips())(
-        t,
-        false,
-      );
+      const custody: IHumanCustody = selectHumanCustody(grips(), t, false);
       const { active, since } = custody;
       return active?.mount !== undefined &&
         guided(t, custody) === undefined &&
@@ -126,10 +123,7 @@ export namespace HumanPerformanceHold {
     return (
       t: number,
     ): IAutoMovieMotionHumanPropReader.IHolder | undefined => {
-      const custody: IHumanCustody = prepareSelectHumanCustody(grips())(
-        t,
-        false,
-      );
+      const custody: IHumanCustody = selectHumanCustody(grips(), t, false);
       const { active, since } = custody;
       const episode:
         | IAutoMovieMotionHumanSharedCarry.IPreparedEpisode
@@ -137,10 +131,9 @@ export namespace HumanPerformanceHold {
       if (episode !== undefined) {
         let primary: IAutoMovieMotionHumanSharedCarry.IPreparedRole | undefined;
         for (const role of episode.roles)
-          // A role's grip carries only after it closes, as every grip.
           if (
-            role.from < t &&
-            t <= role.to &&
+            role.from <= t &&
+            t < role.to &&
             (primary === undefined || primary.from <= role.from)
           )
             primary = role;
@@ -298,109 +291,111 @@ export namespace HumanPerformanceHold {
       own: IAutoMovieMotionHumanPerformanceHold.IPropOwn | undefined,
       path: readonly IAutoMovieMotionHumanPerformanceState.IMountVisit[],
     ): IAutoMovieRigidTransform => {
-    refuse(t, path);
+      refuse(t, path);
 
-    const prop: IAutoMovieMotionHumanProp = declared().prop;
-    if (prop.motion !== undefined) return prop.motion(t);
-    const grips: readonly IAutoMovieMotionHumanPerformanceState.IGrip[] =
-      collected();
-    const select: ReturnType<typeof prepareSelectHumanCustody> =
-      prepareSelectHumanCustody(grips);
-    const custody: IHumanCustody = select(t, own !== undefined);
-    const { active, steady, released, since } = custody;
-
-    // A launch after the latest grip's start sets the prop flying, and it
-    // flies until a later grip takes it (a grip, then a worn bone,
-    // then a flight or its rest).
-    const flown: IAutoMovieRigidTransform | undefined = flying(t, since);
-    if (flown !== undefined) return flown;
-    const episode:
-      | IAutoMovieMotionHumanSharedCarry.IPreparedEpisode
-      | undefined = guided(t, custody);
-    if (episode !== undefined) return episode.frame(t);
-    const window: IAutoMovieMotionHumanPerformanceState.IGrip | undefined =
-      active ?? released;
-    if (window === undefined) return prop.frame;
-    const time: number = Math.min(t, window.to);
-    const visited: readonly IAutoMovieMotionHumanPerformanceState.IMountVisit[] =
-      [...path, { subject, seconds: t }];
-    function moved(
-      w: IAutoMovieMotionHumanPerformanceState.IGrip,
-    ): IAutoMovieRigidTransform {
-      return prepareSolveHumanHoldMoved({
-        state: self,
-        prop: subject,
+      const prop: IAutoMovieMotionHumanProp = declared().prop;
+      if (prop.motion !== undefined) return prop.motion(t);
+      const grips: readonly IAutoMovieMotionHumanPerformanceState.IGrip[] =
+        collected();
+      const custody: IHumanCustody = selectHumanCustody(
         grips,
-        grip: w,
-        time: t,
-        path,
-      })(time);
-    }
-    // Carried by the performer reading it: their own body as the read gives it.
-    function hold(
-      w: IAutoMovieMotionHumanPerformanceState.IGrip,
-    ): HumanPropHold.IHand {
-      if (
-        own === undefined ||
-        active === undefined ||
-        w.mount !== undefined ||
-        w.subject !== own.subject
-      ) {
-        const hand: IAutoMovieRigidTransform = prepareHumanHoldCarrier(self, w)(
-          time,
-          own,
-          visited,
-        );
+        t,
+        own !== undefined,
+      );
+      const { active, steady, released, since } = custody;
+
+      // A launch after the latest grip's start sets the prop flying, and it
+      // flies until a later grip takes it (a grip, then a worn bone,
+      // then a flight or its rest).
+      const flown: IAutoMovieRigidTransform | undefined = flying(t, since);
+      if (flown !== undefined) return flown;
+      const episode:
+        | IAutoMovieMotionHumanSharedCarry.IPreparedEpisode
+        | undefined = guided(t, custody);
+      if (episode !== undefined) return episode.frame(t);
+      const window: IAutoMovieMotionHumanPerformanceState.IGrip | undefined =
+        active ?? released;
+      if (window === undefined) return prop.frame;
+      const time: number = Math.min(t, window.to);
+      const visited: readonly IAutoMovieMotionHumanPerformanceState.IMountVisit[] =
+        [...path, { subject, seconds: t }];
+      function moved(
+        w: IAutoMovieMotionHumanPerformanceState.IGrip,
+      ): IAutoMovieRigidTransform {
+        return prepareSolveHumanHoldMoved({
+          state: self,
+          prop: subject,
+          grips,
+          grip: w,
+          time: t,
+          path,
+        })(time);
+      }
+      // Carried by the performer reading it: their own body as the read gives it.
+      function hold(
+        w: IAutoMovieMotionHumanPerformanceState.IGrip,
+      ): HumanPropHold.IHand {
+        if (
+          own === undefined ||
+          active === undefined ||
+          w.mount !== undefined ||
+          w.subject !== own.subject
+        ) {
+          const hand: IAutoMovieRigidTransform = prepareHumanHoldCarrier(self, w)(
+            time,
+            own,
+            visited,
+          );
+          return { offset: moved(w), hand };
+        }
+        const body: IAutoMovieMotionHumanBody = HumanPerformanceRead.person(
+          self,
+          own.subject,
+        ).performer.body;
+        const bone: AutoMovieHumanoidBone =
+          w.bone ??
+          body.surfaces.sockets[w.side === "left" ? "gripLeft" : "gripRight"]
+            .bone;
+        const hand: IAutoMovieRigidTransform = HumanPropHold.prepareFrame(
+          body,
+          w,
+        )(own.bones([bone]));
         return { offset: moved(w), hand };
       }
-      const body: IAutoMovieMotionHumanBody = HumanPerformanceRead.person(
-        self,
-        own.subject,
-      ).performer.body;
-      const bone: AutoMovieHumanoidBone =
-        w.bone ??
-        body.surfaces.sockets[w.side === "left" ? "gripLeft" : "gripRight"]
-          .bone;
-      const hand: IAutoMovieRigidTransform = HumanPropHold.prepareFrame(
-        body,
-        w,
-      )(own.bones([bone]));
-      return { offset: moved(w), hand };
-    }
-    // Taken in both of the performer's hands at once, it is one rigid thing
-    // between the two fists; a hand closing on it later only steadies it.
-    if (
-      steady !== undefined &&
-      window === active &&
-      Math.abs(steady.from - active.from) <= 1e-6
-    )
-      return HumanPropHold.fit(hold(window), hold(steady));
-
-    // Freeze the same fitted pose when a simultaneous two-hand grip ends,
-    // rather than changing to one hand's implied pose at the release.
-    if (
-      active === undefined &&
-      window.bone === undefined &&
-      window.mount === undefined
-    ) {
-      const ending: IHumanCustody = select(time, false);
+      // Taken in both of the performer's hands at once, it is one rigid thing
+      // between the two fists; a hand closing on it later only steadies it.
       if (
-        ending.active?.to === time &&
-        ending.steady?.to === time &&
-        Math.abs(ending.active.from - ending.steady.from) <= 1e-6
+        steady !== undefined &&
+        window === active &&
+        Math.abs(steady.from - active.from) <= 1e-6
       )
-        return HumanPropHold.fit(hold(ending.active), hold(ending.steady));
-    }
-    const { offset, hand } = hold(window);
-    return {
-      position: AutoMovieEngineVector3.add(
-        hand.position,
-        AutoMovieEngineQuaternion.rotateVector(hand.rotation, offset.position),
-      ),
-      rotation: AutoMovieEngineQuaternion.normalize(
-        AutoMovieEngineQuaternion.multiply(hand.rotation, offset.rotation),
-      ),
-    };
+        return HumanPropHold.fit(hold(window), hold(steady));
+
+      // Freeze the same fitted pose when a simultaneous two-hand grip ends,
+      // rather than changing to one hand's implied pose at the release.
+      if (
+        active === undefined &&
+        window.bone === undefined &&
+        window.mount === undefined
+      ) {
+        const ending: IHumanCustody = selectHumanCustody(grips, time, false);
+        if (
+          ending.active?.to === time &&
+          ending.steady?.to === time &&
+          Math.abs(ending.active.from - ending.steady.from) <= 1e-6
+        )
+          return HumanPropHold.fit(hold(ending.active), hold(ending.steady));
+      }
+      const { offset, hand } = hold(window);
+      return {
+        position: AutoMovieEngineVector3.add(
+          hand.position,
+          AutoMovieEngineQuaternion.rotateVector(hand.rotation, offset.position),
+        ),
+        rotation: AutoMovieEngineQuaternion.normalize(
+          AutoMovieEngineQuaternion.multiply(hand.rotation, offset.rotation),
+        ),
+      };
     };
   }
 }

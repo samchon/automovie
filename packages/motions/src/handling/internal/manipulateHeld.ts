@@ -115,9 +115,13 @@ export function manipulateHeld(
   // bind offsets and constraints, so their fit never evaluates another limb.
   const hand: AutoMovieHumanoidBone = `${side}Hand`;
   const bones: AutoMovieHumanoidBone[] = readHumanDigitBones(side, "Thumb");
+  // The three bones of the thumb, named once for both filters below.
+  const [metacarpal, proximal, distal]: readonly AutoMovieHumanoidBone[] = bones;
+  function isThumb(name: AutoMovieHumanoidBone | undefined): boolean {
+    return name === metacarpal || name === proximal || name === distal;
+  }
   const chain: IAutoMovieBone[] = context.body.skeleton.bones.filter(
-    (bone: IAutoMovieBone): boolean =>
-      bone.bone === hand || bones.includes(bone.bone),
+    (bone: IAutoMovieBone): boolean => bone.bone === hand || isThumb(bone.bone),
   );
   const tip: IAutoMovieHumanoidSurfaces.IFrame =
     context.body.surfaces.regions[
@@ -148,7 +152,7 @@ export function manipulateHeld(
     "grip",
   ).point;
   const entry: IAutoMovieJointPose[] = context.entry.pose.joints.filter(
-    (joint: IAutoMovieJointPose): boolean => bones.includes(joint.bone),
+    (joint: IAutoMovieJointPose): boolean => isThumb(joint.bone),
   );
   const rest: IKnot["angles"] = anglesOf(bones, entry);
   const pressTimes: number[] = [];
@@ -348,13 +352,14 @@ function anglesOf(
 function prepareBracket(
   knots: readonly IKnot[],
 ): (t: number) => readonly [IKnot, IKnot] {
-  return (t: number): readonly [IKnot, IKnot] => {
-    const first: number = AutoMovieEngineKeyframeSearch.segment(
+  const segmentAt: (t: number) => number =
+    AutoMovieEngineKeyframeSearch.prepareSegment(
       knots.length,
       (index: number): number => knots[index]!.time,
-      t,
       "next",
     );
+  return (t: number): readonly [IKnot, IKnot] => {
+    const first: number = segmentAt(t);
     return [knots[first]!, knots[first + 1]!];
   };
 }

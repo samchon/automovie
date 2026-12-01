@@ -1,5 +1,6 @@
 import type {
   AutoMovieHumanoidBone,
+  IAutoMovieJointPose,
   IAutoMoviePose,
   IAutoMovieResolvedBones,
   IAutoMovieSkeletonPoseResolution,
@@ -14,8 +15,9 @@ import { prepareReadPreparedPoseBones } from "./readPreparedPoseBones";
 
 /*
  * Fix the demanded bones, then admit each tuple table's values in their order,
- * every row complete but for the root, then read them under a root: a joint
- * outside the demand's ancestors is checked and not converted.
+ * every row complete but for the root, then read them under a root, where what
+ * their admission refused is thrown: a joint outside the demand's ancestors is
+ * checked and not converted.
  */
 export function preparePoseTuples(
   rig: IPreparedSkeletonRig,
@@ -34,15 +36,28 @@ export function preparePoseTuples(
   return (
     joints: IAutoMovieSkeletonPoseResolution.IJoints,
   ): IAutoMovieSkeletonPoseResolution.ITupleRead => {
+    const staged: IAutoMovieJointPose[] = [];
+    for (const [bone, tuple] of Object.entries(joints))
+      staged.push({
+        bone: bone as AutoMovieHumanoidBone,
+        flexion: tuple![0],
+        abduction: tuple![1],
+        twist: tuple![2],
+      });
     const rows: Float64Array = identities.slice();
-    for (const [bone, tuple] of Object.entries(joints)) {
-      const joint: IPreparedSkeletonRig.IJoint =
-        rig.joints[AutoMovieEngineBoneIndex[bone as AutoMovieHumanoidBone]] ??
-        rig.unnamed;
-      const [flexion, abduction, twist]: NonNullable<typeof tuple> = tuple!;
-      if (requested !== undefined && converted[joint.row] !== true)
-        joint.check(flexion, abduction, twist);
-      else joint.write(rows, joint.admit(flexion, abduction, twist));
+    try {
+      for (const { bone, flexion, abduction, twist } of staged) {
+        const joint: IPreparedSkeletonRig.IJoint =
+          rig.joints[AutoMovieEngineBoneIndex[bone]] ?? rig.unnamed;
+        if (requested !== undefined && converted[joint.row] !== true)
+          joint.check(flexion, abduction, twist);
+        else joint.write(rows, joint.admit(flexion, abduction, twist));
+      }
+    } catch (refusal: unknown) {
+      // A joint's refusal is given where its pose is read.
+      return (): never => {
+        throw refusal;
+      };
     }
     return (pose: Omit<IAutoMoviePose, "joints">): IAutoMovieResolvedBones =>
       readers.map(rows, pose.root);

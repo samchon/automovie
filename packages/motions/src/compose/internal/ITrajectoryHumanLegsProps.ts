@@ -18,7 +18,7 @@ export interface ITrajectoryHumanLegsProps {
    * The law's posture at a second since its start, its leg goals, root and
    * trunk as it writes them; its other goals are not read.
    */
-  posture(seconds: number): IAutoMovieMotionHumanPosture;
+  posture(t: number): IAutoMovieMotionHumanPosture;
 
   /*
    * The seconds the trajectory covers, from the law's start.

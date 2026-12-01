@@ -63,12 +63,12 @@ export interface IHumanArmTrajectoryProps {
    * The posture so far and its pose with the group's arms left out, at an
    * instant.
    */
-  at: (seconds: number) => IHumanArmTrajectoryAt;
+  at: (t: number) => IHumanArmTrajectoryAt;
 
   /*
    * An arm's goal at an instant, as the plan perceives it.
    */
-  aimed: (arm: number, seconds: number) => IAutoMovieHumanLimbGoal;
+  aimed: (arm: number, t: number) => IAutoMovieHumanLimbGoal;
 
   /*
    * The trajectory problem on given waypoints, the optimiser's own.

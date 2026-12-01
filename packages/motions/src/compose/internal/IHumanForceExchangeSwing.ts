@@ -6,5 +6,5 @@ export interface IHumanForceExchangeSwing {
   release: number;
 
   /** The state at a second, held at the release after it. */
-  sample(seconds: number): IHumanForceExchangeSwingState;
+  sample(t: number): IHumanForceExchangeSwingState;
 }

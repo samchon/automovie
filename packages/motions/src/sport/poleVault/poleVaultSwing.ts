@@ -1,5 +1,3 @@
-import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
-
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /*
@@ -42,17 +40,15 @@ export function poleVaultSwing(
       fix: "run faster into the vault, or grip lower",
     });
   const samples: readonly poleVaultSwing.ISample[] = outcome.samples;
-  const after: (t: number) => number =
-    AutoMovieEngineKeyframeSearch.prepareFirstAfter(
-      samples.length,
-      (index: number): number => samples[index]!.time,
-    );
   return {
     samples,
     duration: samples[samples.length - 1]!.time,
     length: outcome.length,
     at: (t: number): poleVaultSwing.ISample => {
-      const k: number = Math.min(samples.length - 1, Math.max(0, after(t) - 1));
+      const k: number = Math.min(
+        samples.length - 1,
+        Math.max(0, Math.floor(t / poleVaultSwing.STEP)),
+      );
       const from: poleVaultSwing.ISample = samples[k]!;
       const tau: number = Math.max(0, t - from.time);
       return {

@@ -243,14 +243,13 @@ export namespace kissHandMeeting {
     };
     const leaning: ReturnType<typeof prepareKissBody> = prepareKissBody(
       kisser.body,
-      entry,
       feet,
       kisser.seated === true,
     );
     function placed(pitch: number): IHumanTrunkSurface {
       return solveHumanTrunkRegion({
         body: kisser.body,
-        posture: leaning({ pitch, roll: 0, raise: 0 }, 1),
+        posture: leaning(entry, { pitch, roll: 0, raise: 0 }, 1),
         region: "mouth",
       });
     }

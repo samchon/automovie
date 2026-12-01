@@ -27,12 +27,12 @@ export interface IHumanWeaponChain {
   /*
    * Film second they become live.
    */
-  from: number;
+  start: number;
 
   /*
    * Film second they stop being live.
    */
-  to: number;
+  end: number;
 
   /*
    * The reader of the record the ends are read on: kept ends hold while it
@@ -43,10 +43,10 @@ export interface IHumanWeaponChain {
   /*
    * The capsules' axis ends at a film second, one more than the capsules:
    * capsule `i` runs from end `i` to end `i + 1`.
-   * Parameter seconds: Film seconds.
+   * Parameter t: The film time.
    * Returns: World metres.
    */
-  ends(seconds: number): readonly IAutoMovieVector3[];
+  ends(t: number): readonly IAutoMovieVector3[];
 
   /*
    * The same ends with the limb's fits continued from a neighbouring second's

@@ -16,7 +16,13 @@ import { prepareHumanFitGoalsRays } from "./humanFitGoalsRays";
 export function prepareHumanFitGoalsAngle(
   target: IAutoMovieMotionHumanFitGoals.IAngle,
 ): (bones: IAutoMovieResolvedBones) => number {
-  humanFitGoalsBounds(target);
+  try {
+    humanFitGoalsBounds(target);
+  } catch (refused) {
+    return (): number => {
+      throw refused;
+    };
+  }
   const rays = prepareHumanFitGoalsRays(target);
   return (bones: IAutoMovieResolvedBones): number => {
     const [u, v]: [IAutoMovieVector3, IAutoMovieVector3] = rays(bones);

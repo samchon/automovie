@@ -8,7 +8,6 @@ import type {
 
 import { AutoMovieEngineDefaultJointAxes } from "../../kinematics/AutoMovieEngineDefaultJointAxes";
 import { AutoMovieEngineHingedArmSwivel } from "../../kinematics/AutoMovieEngineHingedArmSwivel";
-import { basisOf } from "./basisOf";
 import { prepareChainFit } from "./prepareChainFit";
 import { readHingeRange } from "./readHingeRange";
 
@@ -47,18 +46,27 @@ export function prepareHingedChainSource(
   const kept: NonNullable<prepareChainFit.IWorkspace["prepared"]> = prepared;
   const axes: IAutoMovieJointAxes =
     props.jointAxes?.[props.chain.lower] ?? AutoMovieEngineDefaultJointAxes;
-  const upperBasis: IAutoMovieJointAxes =
-    workspace.rig?.basis(props.chain.upper, "decomposeJointRotation axes") ??
-    basisOf(props.jointAxes?.[props.chain.upper]);
-  const lowerBasis: IAutoMovieJointAxes =
-    workspace.rig?.basis(props.chain.lower, "decomposeJointRotation axes") ??
-    basisOf(axes);
+  const upperBasis: IAutoMovieJointAxes = workspace.rig.basis(
+    props.chain.upper,
+    "decomposeJointRotation axes",
+  );
+  const lowerBasis: IAutoMovieJointAxes = workspace.rig.basis(
+    props.chain.lower,
+    "decomposeJointRotation axes",
+  );
   const range: IPrepareHingedChainAtRange | null = readHingeRange(
     props,
     kept,
     axes,
     lowerBasis,
   );
+  const geometry: IAutoMovieHingedArmSwivel.IPrepared =
+    AutoMovieEngineHingedArmSwivel.prepare({
+      midOffset: kept.lowerOffset,
+      midRest: kept.lowerRotation,
+      endOffset: kept.effectorOffset,
+      hinge: axes.flexion,
+    })(kept.upper);
   return {
     workspace,
     prepared: kept,
@@ -77,7 +85,7 @@ export function prepareHingedChainSource(
         ...(range === null ? {} : { range }),
       };
       const branches: IAutoMovieHingedArmSwivel.IStop[] | null =
-        AutoMovieEngineHingedArmSwivel.branches(chain);
+        geometry.target(target, range ?? undefined).branches();
       if (branches === null || branches.length === 0) return null;
       return {
         workspace,

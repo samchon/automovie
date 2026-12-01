@@ -3,12 +3,12 @@
  */
 export interface IMotionIntervalPrepared {
   /*
-   * Uniform progress at action-local seconds over this fixed interval.
+   * Uniform ratio at action-local seconds over this fixed interval.
    */
-  linear(seconds: number): number;
+  linear(t: number): number;
 
   /*
-   * Flash and Hogan minimum-jerk progress at action-local seconds.
+   * Flash and Hogan minimum-jerk ratio at action-local seconds.
    */
-  progress(seconds: number): number;
+  progress(t: number): number;
 }

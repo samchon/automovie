@@ -69,14 +69,15 @@ export function trajectoryArmGoalBase(
     let left: boolean = false;
     let right: boolean = false;
     for (const arm of arms) {
-      if (!arm.tracked && t > arm.start && (t <= arm.end || keeps)) {
+      if (t < arm.start) continue;
+      if (!arm.tracked && (t < arm.end || keeps)) {
         if (arm.limb === "leftArm") left = true;
         else right = true;
       }
       // An arm whose carry writes this second off its trajectory reads its goal
       // (`AutoMovieMotionHumanArmCarry.carried`): the whole posture is read
       // once for both, as before.
-      else if (t >= arm.start - 1e-9 && t <= arm.end + 1e-9) return undefined;
+      else if (t < arm.end) return undefined;
     }
     if (left) return right ? neither : unleft;
     return right ? unright : undefined;

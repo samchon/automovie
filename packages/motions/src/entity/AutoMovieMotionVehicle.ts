@@ -151,8 +151,10 @@ export namespace AutoMovieMotionVehicle {
         to: ride.settles ? trajectory.knots.at(-1)! : Infinity,
         pose: (seconds: number): IAutoMovieMotionPose<Link> =>
           ride.pose(trajectory.at(seconds), seconds),
-        rate: (seconds: number): IAutoMovieMotionFrameSample | null =>
-          ride.analytic ? vehicleRide.rate(trajectory.at(seconds)) : null,
+        rate: ride.analytic
+          ? (seconds: number): IAutoMovieMotionFrameSample | null =>
+              vehicleRide.rate(trajectory.at(seconds))
+          : (): null => null,
         cycles: ride.cycles,
         instants,
       },
@@ -240,9 +242,6 @@ export namespace AutoMovieMotionVehicle {
           bone.bone === link,
       );
     }
-    function jointOf(link: Link): IAutoMovieJoint {
-      return props.entity.rig.bones[place(link)]!.joint;
-    }
 
     // The leader's site, its ground (the root's origin) and their velocities.
     const scope: IAutoMovieMotionEntityReader.IScope = {
@@ -272,19 +271,30 @@ export namespace AutoMovieMotionVehicle {
     // The wheels' lateral offsets from their axle's centre, in the root's frame.
     const frames: readonly (IAutoMovieTransform | undefined)[] =
       AutoMovieEngineKinematics.prepareArticulatedRig(props.entity.rig).read();
+    const headings: number = front === undefined ? 1 : 2;
     const rear: readonly IWheelOffset<Link>[] = sheet.wheels.map(
-      (wheel: IAutoMovieVehicle.IWheel<Link>): IWheelOffset<Link> => ({
-        wheel,
-        offset: frames[place(wheel.spin)]!.translation.x - sheet.axle.x,
-      }),
+      (wheel: IAutoMovieVehicle.IWheel<Link>, i: number): IWheelOffset<Link> => {
+        const at: number = place(wheel.spin);
+        return {
+          wheel,
+          offset: frames[at]!.translation.x - sheet.axle.x,
+          joint: props.entity.rig.bones[at]!.joint,
+          slot: headings + i,
+        };
+      },
     );
     const fore: readonly IWheelOffset<Link>[] = (front?.wheels ?? []).map(
-      (wheel: IAutoMovieVehicle.IWheel<Link>): IWheelOffset<Link> => ({
-        wheel,
-        offset: frames[place(wheel.spin)]!.translation.x - pivot.x,
-      }),
+      (wheel: IAutoMovieVehicle.IWheel<Link>, i: number): IWheelOffset<Link> => {
+        const at: number = place(wheel.spin);
+        return {
+          wheel,
+          offset: frames[at]!.translation.x - pivot.x,
+          joint: props.entity.rig.bones[at]!.joint,
+          slot: headings + rear.length + i,
+        };
+      },
     );
-    const headings: number = front === undefined ? 1 : 2;
+    const wheels: readonly IWheelOffset<Link>[] = [...rear, ...fore];
     // The drawbar hinge's axis in the root's frame: its sign along `X` says
     // which way a positive value lifts the coupling.
     const hinge: number =
@@ -293,7 +303,7 @@ export namespace AutoMovieMotionVehicle {
         : Math.sign(
             AutoMovieEngineQuaternion.rotateVector(
               frames[place(front.pitch)]!.rotation,
-              axis(jointOf(front.pitch)),
+              axis(props.entity.rig.bones[place(front.pitch)]!.joint),
             ).x,
           );
     if (hinge === 0)
@@ -407,13 +417,11 @@ export namespace AutoMovieMotionVehicle {
         z: point.z - Math.cos(theta) * lifted.reach,
       };
       const travels: Partial<Record<Link, number>> = {};
-      const rolls: readonly number[] = x.slice(headings);
-      [...rear, ...fore].forEach((each: IWheelOffset<Link>, i: number): void => {
+      for (const each of wheels)
         travels[each.wheel.spin] = vehicleWheels.travel(
-          jointOf(each.wheel.spin),
-          (rolls[i]! / each.wheel.radius) * DEGREES,
+          each.joint,
+          (x[each.slot]! / each.wheel.radius) * DEGREES,
         );
-      });
       if (front !== undefined) {
         travels[front.turn] = (theta - phi) * DEGREES;
         if (front.pitch !== undefined)
@@ -480,6 +488,12 @@ interface ILift {
 interface IWheelOffset<Link extends string> {
   wheel: IAutoMovieVehicle.IWheel<Link>;
   offset: number;
+
+  /* The joint its spin turns. */
+  joint: IAutoMovieJoint;
+
+  /* Where its roll stands among the integrated values. */
+  slot: number;
 }
 
 /* The links a towed sheet names, with the joint types their roles take. */

@@ -231,27 +231,20 @@ function planPlaceOverHead(
 
   const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
   // Like Godot AnimationMixer's track cache, bind fixed targets before sampling.
-  const hold: ReturnType<typeof HumanWornItem.prepareHolding> =
-    HumanWornItem.prepareHolding(body, side, held);
-  const grasp: ReturnType<typeof HumanWornItem.prepareGrasping> =
-    HumanWornItem.prepareGrasping(body, other, taken);
-  // Each hand's elbow hangs as at the entry throughout.
-  const holdBend: IAutoMovieVector3 = AutoMovieMotionHumanBend.hang(
-    body,
-    entry,
-    side,
-  );
-  const graspBend: IAutoMovieVector3 = AutoMovieMotionHumanBend.hang(
-    body,
-    entry,
-    other,
-  );
-  const holding = (
-    frame: IAutoMovieRigidTransform,
-  ): IAutoMovieMotionHumanArmTarget.ITarget => hold(frame, holdBend);
-  const grasping = (
-    frame: IAutoMovieRigidTransform,
-  ): IAutoMovieMotionHumanArmTarget.ITarget => grasp(frame, graspBend);
+  const holding: ReturnType<typeof HumanWornItem.prepareHolding> =
+    HumanWornItem.prepareHolding(
+      body,
+      side,
+      held,
+      AutoMovieMotionHumanBend.hang(body, entry, side),
+    );
+  const grasping: ReturnType<typeof HumanWornItem.prepareGrasping> =
+    HumanWornItem.prepareGrasping(
+      body,
+      other,
+      taken,
+      AutoMovieMotionHumanBend.hang(body, entry, other),
+    );
 
   // The hands' highest places, above the crown, within each arm's reach.
   const pose: IAutoMovieResolvedBones = poseBones(body, context.entry.pose);

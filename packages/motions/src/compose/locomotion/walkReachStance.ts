@@ -229,258 +229,258 @@ export function prepareWalkReachStance(
     rocker: number,
     dorsal: number = AutoMovieEngineAnkleDorsiflexion.unloaded,
   ): ((hip: IAutoMovieVector3, solved?: number) => IWalkReachStance) => {
-  const initial: IAutoMovieMotionHumanFoot.IPlacement = foot.placement;
-  const direction: IHumanFootHeadingPitch =
-    humanFootHeadingPitch(initial.rotation);
-  const heading: number = direction.heading;
-  const starting: number = direction.pitch;
-  // A foot is toes-up, and so turns about its heel, only by a pitch a
-  // solver resolves: a placement read back from a posed foot carries the
-  // pose's rounding (a few millionths of a degree either way), and a flat
-  // foot must not become a heel strike by its sign. Within the joints'
-  // resolution of flat (`AutoMovieEngineRomTolerance`) the foot stands on its ball.
-  const about: "heel" | "mtp" =
-    starting > AutoMovieEngineRomTolerance ? "heel" : "mtp";
-  const end: IEnd = about === "heel" ? heel : ballEnd;
-  const pivot: IAutoMovieVector3 = end.point()(initial);
-  const at: (degrees: number) => IAutoMovieMotionHumanFoot.IPlacement =
-    end.pivot(pivot, heading);
-  const contact: IAutoMovieVector3 = end.offset;
+    const initial: IAutoMovieMotionHumanFoot.IPlacement = foot.placement;
+    const direction: IHumanFootHeadingPitch =
+      humanFootHeadingPitch(initial.rotation);
+    const heading: number = direction.heading;
+    const starting: number = direction.pitch;
+    // A foot is toes-up, and so turns about its heel, only by a pitch a
+    // solver resolves: a placement read back from a posed foot carries the
+    // pose's rounding (a few millionths of a degree either way), and a flat
+    // foot must not become a heel strike by its sign. Within the joints'
+    // resolution of flat (`AutoMovieEngineRomTolerance`) the foot stands on its ball.
+    const about: "heel" | "mtp" =
+      starting > AutoMovieEngineRomTolerance ? "heel" : "mtp";
+    const end: IEnd = about === "heel" ? heel : ballEnd;
+    const pivot: IAutoMovieVector3 = end.point()(initial);
+    const at: (degrees: number) => IAutoMovieMotionHumanFoot.IPlacement =
+      end.pivot(pivot, heading);
+    const contact: IAutoMovieVector3 = end.offset;
 
-  // The foot bears on the end it turns about where that end lies within
-  // the sole's bearing height of the floor (`HUMAN_FOOT_BEARING`).
-  const bears: boolean =
-    (about === "heel" ? heel.point : toe)(foot.toes)(initial).y <
-    HUMAN_FOOT_BEARING;
-  const rockerRise: IHandover["rise"] | undefined =
-    bears && about === "mtp"
-      ? heelRise(pivot, heading, rocker, dorsal)
+    // The foot bears on the end it turns about where that end lies within
+    // the sole's bearing height of the floor (`HUMAN_FOOT_BEARING`).
+    const bears: boolean =
+      (about === "heel" ? heel.point : toe)(foot.toes)(initial).y <
+      HUMAN_FOOT_BEARING;
+    const rockerRise: IHandover["rise"] | undefined =
+      bears && about === "mtp"
+        ? heelRise(pivot, heading, rocker, dorsal)
+        : undefined;
+    const pivots: boolean =
+      about === "mtp" && Math.abs(pivoted) > WALK_REACH_STANCE_STILL;
+    const turning: ((pitch: number) => IAutoMovieQuaternion) | undefined = pivots
+      ? prepareHumanFootRotation(heading + pivoted, 0)
       : undefined;
-  const pivots: boolean =
-    about === "mtp" && Math.abs(pivoted) > WALK_REACH_STANCE_STILL;
-  const turning: ((pitch: number) => IAutoMovieQuaternion) | undefined = pivots
-    ? prepareHumanFootRotation(heading + pivoted, 0)
-    : undefined;
-  const lean: ReturnType<typeof leaning> | undefined =
-    (about === "heel" && bears) || about === "mtp"
-      ? leaning(heading)
-      : undefined;
-  const trailing: ReturnType<typeof trail> | undefined =
-    about === "mtp" ? trail(yaw) : undefined;
-  const trailAnkle: ((pitch: number) => IAutoMovieVector3) | undefined =
-    about === "mtp" ? ballAnkle(pivot, heading) : undefined;
+    const lean: ReturnType<typeof leaning> | undefined =
+      (about === "heel" && bears) || about === "mtp"
+        ? leaning(heading)
+        : undefined;
+    const trailing: ReturnType<typeof trail> | undefined =
+      about === "mtp" ? trail(yaw) : undefined;
+    const trailAnkle: ((pitch: number) => IAutoMovieVector3) | undefined =
+      about === "mtp" ? ballAnkle(pivot, heading) : undefined;
 
-  // The heel rocker's progress toward flat: its scheduled pitch falls from
-  // `walkFootStance.STRIKE` to none on a minimum-jerk profile, so this ratio
-  // rises from 0 at the strike to 1 at the hand-over with zero slope at
-  // both ends.
-  const handing: number = Math.min(
-    1,
-    Math.max(0, 1 - starting / WALK_FOOT_STANCE_STRIKE),
-  );
-  const ball: IHandover | undefined =
-    bears && about === "heel"
-      ? handover(at(0), heading, rocker, dorsal)
-      : undefined;
-  return (h: IAutoMovieVector3, solved?: number): IWalkReachStance => {
-    let placement: IAutoMovieMotionHumanFoot.IPlacement = initial;
-    let pitch: number = starting;
-    let held: IAutoMovieVector3 = contact;
-    // A pitch solved in preparation is placed by its pivot alone: about the
-    // ball once a heel strike's foot is heel-up, else about the end it
-    // turns about.
-    if (solved !== undefined) {
-      if (solved !== starting) {
-        pitch = solved;
-        if (about === "heel" && pitch < 0 && ball !== undefined) {
-          placement = ball.at(pitch);
-          held = ball.contact;
-        } else placement = at(pitch);
-      }
-    } else if (bears) {
-      // The heel rises about the ball once the shank leans past the ankle's
-      // dorsal limit: the forefoot rocker begins where the ankle can bend no
-      // further (Perry and Burnfield), so the ball never slides. A heel
-      // strike's toes come down about the heel the same way, to the fixed
-      // point where the lowered toes leave the shank at that limit.
-      if (about === "heel") {
-        let first: number | undefined;
-        for (let k: number = 0; k < WALK_REACH_STANCE_TOES_DOWN; k++) {
-          const top: number =
-            -lean!(h, placement.ankle) + dorsal - WALK_LEG_ANKLE;
-          if (k === 0) first = top;
-          if (pitch <= top + WALK_REACH_STANCE_SETTLED) break;
-          pitch = Math.max(0, top);
-          placement = at(pitch);
+    // The heel rocker's progress toward flat: its scheduled pitch falls from
+    // `walkFootStance.STRIKE` to none on a minimum-jerk profile, so this ratio
+    // rises from 0 at the strike to 1 at the hand-over with zero slope at
+    // both ends.
+    const handing: number = Math.min(
+      1,
+      Math.max(0, 1 - starting / WALK_FOOT_STANCE_STRIKE),
+    );
+    const ball: IHandover | undefined =
+      bears && about === "heel"
+        ? handover(at(0), heading, rocker, dorsal)
+        : undefined;
+    return (h: IAutoMovieVector3, solved?: number): IWalkReachStance => {
+      let placement: IAutoMovieMotionHumanFoot.IPlacement = initial;
+      let pitch: number = starting;
+      let held: IAutoMovieVector3 = contact;
+      // A pitch solved in preparation is placed by its pivot alone: about the
+      // ball once a heel strike's foot is heel-up, else about the end it
+      // turns about.
+      if (solved !== undefined) {
+        if (solved !== starting) {
+          pitch = solved;
+          if (about === "heel" && pitch < 0 && ball !== undefined) {
+            placement = ball.at(pitch);
+            held = ball.contact;
+          } else placement = at(pitch);
         }
+      } else if (bears) {
+        // The heel rises about the ball once the shank leans past the ankle's
+        // dorsal limit: the forefoot rocker begins where the ankle can bend no
+        // further (Perry and Burnfield), so the ball never slides. A heel
+        // strike's toes come down about the heel the same way, to the fixed
+        // point where the lowered toes leave the shank at that limit.
+        if (about === "heel") {
+          let first: number | undefined;
+          for (let k: number = 0; k < WALK_REACH_STANCE_TOES_DOWN; k++) {
+            const top: number =
+              -lean!(h, placement.ankle) + dorsal - WALK_LEG_ANKLE;
+            if (k === 0) first = top;
+            if (pitch <= top + WALK_REACH_STANCE_SETTLED) break;
+            pitch = Math.max(0, top);
+            placement = at(pitch);
+          }
 
-        // The forefoot rocker the flat foot keeps under this hip comes in
-        // by the heel rocker's progress, so at the hand-over the stance
-        // has the height and the rate the ball's rule gives it: the two
-        // turns add, about the heel while the sum is toes-up and about the
-        // ball once it is heel-up, and both pivots give the flat foot
-        // where the sum is none.
-        // A flat foot the straight leg cannot yet reach asks nothing: its
-        // heel rise would be the reach's, not the ankle's. A strike whose
-        // flat foot is already past the dorsal limit cannot stand on its
-        // heel: the ball rocker comes in by that deficit over the rocker's
-        // own rounding width, whole once the deficit is the width.
-        const weight: number = Math.max(
-          handing,
-          rocker > 0 ? Math.min(1, Math.max(0, -(first ?? 0) / rocker)) : 0,
-        );
-        if (
-          weight > 0 &&
-          AutoMovieEngineVector3.distance(ball!.flat, h) <= ball!.span
-        ) {
-          const risen: number = ball!.rise(h, 0);
-          if (risen < 0) {
-            pitch += weight * risen;
-            if (pitch >= 0) placement = at(pitch);
-            else {
-              placement = ball!.at(pitch);
-              held = ball!.contact;
+          // The forefoot rocker the flat foot keeps under this hip comes in
+          // by the heel rocker's progress, so at the hand-over the stance
+          // has the height and the rate the ball's rule gives it: the two
+          // turns add, about the heel while the sum is toes-up and about the
+          // ball once it is heel-up, and both pivots give the flat foot
+          // where the sum is none.
+          // A flat foot the straight leg cannot yet reach asks nothing: its
+          // heel rise would be the reach's, not the ankle's. A strike whose
+          // flat foot is already past the dorsal limit cannot stand on its
+          // heel: the ball rocker comes in by that deficit over the rocker's
+          // own rounding width, whole once the deficit is the width.
+          const weight: number = Math.max(
+            handing,
+            rocker > 0 ? Math.min(1, Math.max(0, -(first ?? 0) / rocker)) : 0,
+          );
+          if (
+            weight > 0 &&
+            AutoMovieEngineVector3.distance(ball!.flat, h) <= ball!.span
+          ) {
+            const risen: number = ball!.rise(h, 0);
+            if (risen < 0) {
+              pitch += weight * risen;
+              if (pitch >= 0) placement = at(pitch);
+              else {
+                placement = ball!.at(pitch);
+                held = ball!.contact;
+              }
             }
           }
+        } else {
+          const risen: number = rockerRise!(h, pitch);
+          if (risen !== pitch) {
+            pitch = risen;
+            placement = at(pitch);
+          }
         }
-      } else {
-        const risen: number = rockerRise!(h, pitch);
+      }
+      // The heel rises further about the ball while the thigh would trail more
+      // than TRAIL behind vertical and the ankle can still plantarflex: the
+      // knee then bends and the thigh comes forward, the trailing-limb posture
+      // of terminal stance and pre-swing (Perry and Burnfield). The room is the
+      // thigh's distance from the bound, and none is asked of a pitch at the
+      // ankle's plantar limit. Raising the heel only brings the thigh forward,
+      // so this room has no fold.
+      if (solved === undefined && about === "mtp") {
+        const risen: number = trailed(
+          (degrees: number): number => {
+            // The search keeps no placement, so it reads the ankle alone; the
+            // record is the reader's own, read here before its next pitch.
+            const ankle: IAutoMovieVector3 = trailAnkle!(degrees);
+            function room(): number {
+              return WALK_REACH_STANCE_TRAIL - trailing!(h, ankle);
+            }
+            const asked: number | undefined =
+              degrees === pitch ? room() : undefined;
+            // Both outcomes of the plantar test admit the asked pitch here.
+            if (asked !== undefined && asked >= WALK_REACH_STANCE_EASE) return asked;
+            return degrees + lean!(h, ankle) + WALK_LEG_PLANTAR > WALK_LEG_ANKLE
+              ? (asked ?? room())
+              : Infinity;
+          },
+          pitch,
+        );
         if (risen !== pitch) {
           pitch = risen;
           placement = at(pitch);
         }
       }
-    }
-    // The heel rises further about the ball while the thigh would trail more
-    // than TRAIL behind vertical and the ankle can still plantarflex: the
-    // knee then bends and the thigh comes forward, the trailing-limb posture
-    // of terminal stance and pre-swing (Perry and Burnfield). The room is the
-    // thigh's distance from the bound, and none is asked of a pitch at the
-    // ankle's plantar limit. Raising the heel only brings the thigh forward,
-    // so this room has no fold.
-    if (solved === undefined && about === "mtp") {
-      const risen: number = trailed(
-        (degrees: number): number => {
-          // The search keeps no placement, so it reads the ankle alone; the
-          // record is the reader's own, read here before its next pitch.
-          const ankle: IAutoMovieVector3 = trailAnkle!(degrees);
-          function room(): number {
-            return WALK_REACH_STANCE_TRAIL - trailing!(h, ankle);
+      const toes: number = Math.max(foot.toes, -pitch);
+      // The pivot turn: the foot turns about its toe pad by its pivot.
+      if (pivots) {
+        const local: IAutoMovieVector3 = toeOffset(toes);
+        const pad: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+          placement.ankle,
+          AutoMovieEngineQuaternion.rotateVector(placement.rotation, local),
+        );
+        const turned: IAutoMovieQuaternion = turning!(pitch);
+        placement = {
+          ankle: AutoMovieEngineVector3.subtract(
+            pad,
+            AutoMovieEngineQuaternion.rotateVector(turned, local),
+          ),
+          rotation: turned,
+        };
+      }
+      // The foot rolls onto its edge once the leg's line leans further to the
+      // side of the foot than the ankle inverts or everts: the shank carries
+      // the foot past the ankle's range, so the border nearer the hip stays on
+      // the floor and the far one rises, as a foot set wide of the body bears
+      // on its inner border.
+      const across: IAutoMovieVector3 = flat(
+        AutoMovieEngineQuaternion.rotateVector(placement.rotation, {
+          x: 1,
+          y: 0,
+          z: 0,
+        }),
+      );
+      const aside: number = AutoMovieEngineVector3.dot(
+        AutoMovieEngineVector3.subtract(placement.ankle, h),
+        across,
+      );
+      const down: number = h.y - placement.ankle.y;
+      const excess: number =
+        (Math.atan2(Math.abs(aside), down) * 180) / Math.PI - WALK_REACH_STANCE_SIDE;
+      let bearing: IAutoMovieVector3 = held;
+      if (down > 0 && excess > 0) {
+        // The border it rolls about is the sole point nearest the hip of those
+        // that bear, within the sole's bearing height of its lowest
+        // (`HUMAN_FOOT_BEARING`): a heel the rocker has raised is not on the
+        // floor, and a roll about it would lift the whole foot.
+        const sign: number = Math.sign(aside);
+        const points: IAutoMovieVector3[] = sole(placement);
+        const floor: number = Math.min(
+          ...points.map((q: IAutoMovieVector3): number => q.y),
+        );
+        let edge: IAutoMovieVector3 = placement.ankle;
+        let most: number = -Infinity;
+        for (const q of points) {
+          if (q.y > floor + HUMAN_FOOT_BEARING) continue;
+          const out: number =
+            -sign *
+            AutoMovieEngineVector3.dot(
+              AutoMovieEngineVector3.subtract(q, placement.ankle),
+              across,
+            );
+          if (out > most) {
+            most = out;
+            edge = q;
           }
-          const asked: number | undefined =
-            degrees === pitch ? room() : undefined;
-          // Both outcomes of the plantar test admit the asked pitch here.
-          if (asked !== undefined && asked >= WALK_REACH_STANCE_EASE) return asked;
-          return degrees + lean!(h, ankle) + WALK_LEG_PLANTAR > WALK_LEG_ANKLE
-            ? (asked ?? room())
-            : Infinity;
-        },
-        pitch,
-      );
-      if (risen !== pitch) {
-        pitch = risen;
-        placement = at(pitch);
-      }
-    }
-    const toes: number = Math.max(foot.toes, -pitch);
-    // The pivot turn: the foot turns about its toe pad by its pivot.
-    if (pivots) {
-      const local: IAutoMovieVector3 = toeOffset(toes);
-      const pad: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-        placement.ankle,
-        AutoMovieEngineQuaternion.rotateVector(placement.rotation, local),
-      );
-      const turned: IAutoMovieQuaternion = turning!(pitch);
-      placement = {
-        ankle: AutoMovieEngineVector3.subtract(
-          pad,
-          AutoMovieEngineQuaternion.rotateVector(turned, local),
-        ),
-        rotation: turned,
-      };
-    }
-    // The foot rolls onto its edge once the leg's line leans further to the
-    // side of the foot than the ankle inverts or everts: the shank carries
-    // the foot past the ankle's range, so the border nearer the hip stays on
-    // the floor and the far one rises, as a foot set wide of the body bears
-    // on its inner border.
-    const across: IAutoMovieVector3 = flat(
-      AutoMovieEngineQuaternion.rotateVector(placement.rotation, {
-        x: 1,
-        y: 0,
-        z: 0,
-      }),
-    );
-    const aside: number = AutoMovieEngineVector3.dot(
-      AutoMovieEngineVector3.subtract(placement.ankle, h),
-      across,
-    );
-    const down: number = h.y - placement.ankle.y;
-    const excess: number =
-      (Math.atan2(Math.abs(aside), down) * 180) / Math.PI - WALK_REACH_STANCE_SIDE;
-    let bearing: IAutoMovieVector3 = held;
-    if (down > 0 && excess > 0) {
-      // The border it rolls about is the sole point nearest the hip of those
-      // that bear, within the sole's bearing height of its lowest
-      // (`HUMAN_FOOT_BEARING`): a heel the rocker has raised is not on the
-      // floor, and a roll about it would lift the whole foot.
-      const sign: number = Math.sign(aside);
-      const points: IAutoMovieVector3[] = sole(placement);
-      const floor: number = Math.min(
-        ...points.map((q: IAutoMovieVector3): number => q.y),
-      );
-      let edge: IAutoMovieVector3 = placement.ankle;
-      let most: number = -Infinity;
-      for (const q of points) {
-        if (q.y > floor + HUMAN_FOOT_BEARING) continue;
-        const out: number =
-          -sign *
-          AutoMovieEngineVector3.dot(
-            AutoMovieEngineVector3.subtract(q, placement.ankle),
-            across,
-          );
-        if (out > most) {
-          most = out;
-          edge = q;
         }
-      }
-      const roll: IAutoMovieQuaternion =
-        AutoMovieEngineQuaternion.prepareAxisAngle(
-          flat(
-            AutoMovieEngineQuaternion.rotateVector(placement.rotation, {
-              x: 0,
-              y: 0,
-              z: 1,
-            }),
+        const roll: IAutoMovieQuaternion =
+          AutoMovieEngineQuaternion.prepareAxisAngle(
+            flat(
+              AutoMovieEngineQuaternion.rotateVector(placement.rotation, {
+                x: 0,
+                y: 0,
+                z: 1,
+              }),
+            ),
+          )(sign * excess);
+        placement = {
+          ankle: AutoMovieEngineVector3.add(
+            edge,
+            AutoMovieEngineQuaternion.rotateVector(
+              roll,
+              AutoMovieEngineVector3.subtract(placement.ankle, edge),
+            ),
           ),
-        )(sign * excess);
-      placement = {
-        ankle: AutoMovieEngineVector3.add(
-          edge,
-          AutoMovieEngineQuaternion.rotateVector(
-            roll,
-            AutoMovieEngineVector3.subtract(placement.ankle, edge),
+          rotation: AutoMovieEngineQuaternion.normalize(
+            AutoMovieEngineQuaternion.multiply(roll, placement.rotation),
           ),
-        ),
-        rotation: AutoMovieEngineQuaternion.normalize(
-          AutoMovieEngineQuaternion.multiply(roll, placement.rotation),
-        ),
-      };
+        };
 
-      // A rolled foot bears on the border it rolled about, which stays on
-      // the floor: that border, in the foot's frame, is its contact, so a
-      // leg fit that holds the contact holds the foot where it bears.
-      bearing = AutoMovieEngineQuaternion.rotateVector(
-        AutoMovieEngineQuaternion.inverse(placement.rotation),
-        AutoMovieEngineVector3.subtract(edge, placement.ankle),
-      );
-    }
-    return {
-      end: { ankle: placement.ankle, rotation: placement.rotation, toes },
-      contact: bearing,
-      pitch,
+        // A rolled foot bears on the border it rolled about, which stays on
+        // the floor: that border, in the foot's frame, is its contact, so a
+        // leg fit that holds the contact holds the foot where it bears.
+        bearing = AutoMovieEngineQuaternion.rotateVector(
+          AutoMovieEngineQuaternion.inverse(placement.rotation),
+          AutoMovieEngineVector3.subtract(edge, placement.ankle),
+        );
+      }
+      return {
+        end: { ankle: placement.ankle, rotation: placement.rotation, toes },
+        contact: bearing,
+        pitch,
+      };
     };
-  };
   };
 }
 

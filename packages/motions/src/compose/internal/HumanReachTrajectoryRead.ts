@@ -8,5 +8,5 @@ import type {
  */
 export type HumanReachTrajectoryRead = (
   posture: IAutoMovieMotionHumanPosture,
-  seconds: number,
+  t: number,
 ) => IAutoMovieHumanLimbGoal;

@@ -37,21 +37,21 @@ export namespace HumanTabletop {
     chain: AutoMovieMotionHumanChain,
     params: IAutoMovieMotionHumanTabletop.IChessMove,
   ): AutoMovieMotionHumanChain {
-    const squares: string[] = Object.keys(params.occupancy);
-    if (
-      !squares.some(
-        (square: string): boolean => params.occupancy[square] === params.piece,
-      )
-    )
+    // The board's pieces are read once, where the authored state enters.
+    const pieces: string[] = [];
+    let stands: boolean = false;
+    for (const [, standing] of Object.entries(params.occupancy)) {
+      pieces.push(standing!);
+      if (standing === params.piece) stands = true;
+    }
+    if (!stands)
       throw new AutoMovieMotionHumanRefusal({
         kind: "parameter",
         axis: "piece",
         value: params.piece,
         feasible: {
           kind: "alternatives",
-          values: squares.map(
-            (square: string): string => params.occupancy[square]!,
-          ),
+          values: pieces,
         },
         reason: "the moving piece stands on no square of the board",
         fix: "name a piece the board state places on a square",

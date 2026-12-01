@@ -11,14 +11,16 @@ import type {
   IAutoMovieMotionHumanBodyFitTypes,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanSupport,
+  IAutoMovieResolvedBone,
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { poseBones } from "../../posture/internal/poseBones";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { supportContactOnFloor } from "./supportContactOnFloor";
-import { humanFootSockets } from "../../posture/internal/humanFootSockets";
+import { prepareHumanFootSockets } from "../../posture/internal/humanFootSockets";
 import { HUMAN_FOOT_BEARING } from "../../posture/internal/HUMAN_FOOT_BEARING";
 import type { IAutoMovieMotionHumanFoot } from "@automovie/interface";
 
@@ -50,6 +52,17 @@ export function prepareSupportKeyHeels(
 ) => IAutoMovieMotionHumanBodyFitTypes.ITarget[] {
   const left: IFoot | undefined = footOf(body, "left");
   const right: IFoot | undefined = footOf(body, "right");
+  const leftBones: IHumanPoseBones = preparePoseBones(body, left?.bones ?? []);
+  const rightBones: IHumanPoseBones = preparePoseBones(
+    body,
+    right?.bones ?? [],
+  );
+  const bothBones: IHumanPoseBones = preparePoseBones(body, [
+    ...(left?.bones ?? []),
+    ...(right?.bones ?? []),
+  ]);
+  const resolve: ReturnType<typeof prepareResolveHumanPosture> =
+    prepareResolveHumanPosture(body);
   return (
     from: IAutoMovieMotionHumanPosture,
     preferred: IAutoMovieMotionHumanPosture,
@@ -77,40 +90,20 @@ export function prepareSupportKeyHeels(
       },
     );
     if (feet.length === 0) return [];
-    const names: readonly AutoMovieHumanoidBone[] = feet
-      .flatMap((foot: IHeel): AutoMovieHumanoidBone[] => [
-        foot.frame.bone,
-        foot.toes,
-      ])
-      .filter(
-        (
-          value: AutoMovieHumanoidBone,
-          at: number,
-          list: readonly AutoMovieHumanoidBone[],
-        ): boolean => list.indexOf(value) === at,
-      );
-    const bones: IAutoMovieResolvedBones = poseBones(
-      body,
-      resolveHumanPosture(body, from).pose,
-      names,
-    );
+    const frames: IHumanPoseBones = feet.every(
+      ({ side }: IHeel): boolean => side === "left",
+    )
+      ? leftBones
+      : feet.every(({ side }: IHeel): boolean => side === "right")
+        ? rightBones
+        : bothBones;
+    const bones: IAutoMovieResolvedBones = frames(resolve(from).pose);
     const intended: IAutoMovieResolvedBones =
-      preferred === from
-        ? bones
-        : poseBones(body, resolveHumanPosture(body, preferred).pose, names);
+      preferred === from ? bones : frames(resolve(preferred).pose);
     return feet.map((foot: IHeel): IAutoMovieMotionHumanBodyFitTypes.ITarget => {
-      const heel: IAutoMovieVector3 =
-        AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePoint(
-          foot.frame,
-          bones[foot.heelIndex]!,
-        );
-      const toes: IAutoMovieVector3 =
-        bones[foot.toesIndex]!.worldPosition;
-      const current: IAutoMovieMotionHumanFoot.ISocket[] = humanFootSockets(
-        body,
-        bones,
-        foot.side,
-      );
+      const heel: IAutoMovieVector3 = foot.heel(bones[foot.heelIndex]!);
+      const toes: IAutoMovieVector3 = bones[foot.toesIndex]!.worldPosition;
+      const current: IAutoMovieMotionHumanFoot.ISocket[] = foot.sole(bones);
       const planted: boolean =
         Math.hypot(toes.x - foot.target.x, toes.z - foot.target.z) <=
           miss / 1000 &&
@@ -123,7 +116,7 @@ export function prepareSupportKeyHeels(
       const sole: IAutoMovieMotionHumanFoot.ISocket[] =
         planted || intended === bones
           ? current
-          : humanFootSockets(body, intended, foot.side);
+          : foot.sole(intended);
       // A planted foot keeps its heading. A foot set down anew under a stated
       // stance posture takes that posture's heading, which carries the
       // stance's turn: the swing otherwise leaves the foot at whatever heading
@@ -135,10 +128,7 @@ export function prepareSupportKeyHeels(
         planted || !stated || intended === bones
           ? AutoMovieEngineVector3.subtract(heel, toes)
           : AutoMovieEngineVector3.subtract(
-              AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePoint(
-                foot.frame,
-                intended[foot.heelIndex]!,
-              ),
+              foot.heel(intended[foot.heelIndex]!),
               intended[foot.toesIndex]!.worldPosition,
             );
       const lowest: (typeof sole)[number] = sole.reduce(
@@ -193,10 +183,14 @@ function footOf(
   return {
     side,
     frame,
+    bones: [frame.bone, left ? "leftToes" : "rightToes"],
+    heel: AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(
+      frame,
+    ),
+    sole: prepareHumanFootSockets(body, side),
     ball: left ? sockets.ballLeft : sockets.ballRight,
     toe: left ? sockets.toeLeft : sockets.toeRight,
     heelIndex: AutoMovieEngineBoneIndex[frame.bone],
-    toes: left ? "leftToes" : "rightToes",
     toesIndex: left
       ? AutoMovieEngineBoneIndex.leftToes
       : AutoMovieEngineBoneIndex.rightToes,
@@ -212,8 +206,10 @@ interface IFoot {
   frame: IAutoMovieHumanoidSurfaces.IFrame;
   ball: IAutoMovieHumanoidSurfaces.IFrame;
   toe: IAutoMovieHumanoidSurfaces.IFrame;
+  heel: (bone: IAutoMovieResolvedBone) => IAutoMovieVector3;
+  sole: ReturnType<typeof prepareHumanFootSockets>;
+  bones: readonly AutoMovieHumanoidBone[];
   heelIndex: number;
-  toes: AutoMovieHumanoidBone;
   toesIndex: number;
 }
 

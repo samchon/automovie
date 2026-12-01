@@ -29,17 +29,18 @@ export function prepareBoneMap(
   restFrames?: Partial<Record<AutoMovieHumanoidBone, IAutoMovieRestFrame>>,
   requested?: readonly AutoMovieHumanoidBone[],
 ): (pose: IAutoMoviePose) => IAutoMovieResolvedBones {
-  return (pose: IAutoMoviePose): IAutoMovieResolvedBones => {
-    const resolved: (IAutoMovieResolvedBone | undefined)[] =
-      AutoMovieEngineBoneNames.map((): undefined => undefined);
-    for (const bone of AutoMovieEngineKinematics.resolvePose(
-      pose,
+  const resolve: (pose: IAutoMoviePose) => readonly IAutoMovieResolvedBone[] =
+    AutoMovieEngineKinematics.prepareResolvePose(
       skeleton,
       jointAxes,
       restFrames,
       topology,
       requested,
-    ))
+    );
+  return (pose: IAutoMoviePose): IAutoMovieResolvedBones => {
+    const resolved: (IAutoMovieResolvedBone | undefined)[] =
+      AutoMovieEngineBoneNames.map((): undefined => undefined);
+    for (const bone of resolve(pose))
       resolved[AutoMovieEngineBoneIndex[bone.bone]] = bone;
     return resolved;
   };

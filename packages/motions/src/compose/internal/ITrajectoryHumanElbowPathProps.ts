@@ -35,7 +35,7 @@ export interface ITrajectoryHumanElbowPathProps {
   /*
    * The plan's posture, with the arm's goal, at a second since its start.
    */
-  posture(seconds: number): IAutoMovieMotionHumanPosture;
+  posture(t: number): IAutoMovieMotionHumanPosture;
 
   /*
    * The arm at the stretch's start, as the trajectory placed it.

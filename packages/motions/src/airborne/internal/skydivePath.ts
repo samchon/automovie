@@ -335,12 +335,14 @@ export namespace skydivePath {
       if (end >= duration) break;
       arcs.push(follow(arcs.at(-1)!, end, 0));
     }
-    function startAt(index: number): number {
-      return arcs[index]!.start;
-    }
+    const started: ReturnType<
+      typeof AutoMovieEngineKeyframeSearch.prepareFirstAfter
+    > = AutoMovieEngineKeyframeSearch.prepareFirstAfter(
+      arcs.length,
+      (index: number): number => arcs[index]!.start,
+    );
     return (t: number): ICanopy => {
-      const i: number =
-        AutoMovieEngineKeyframeSearch.firstAfter(arcs.length, startAt, t) - 1;
+      const i: number = started(t) - 1;
       const arc: ICanopyArc = arcs[Math.max(0, i)]!;
       const intoArc: number = Math.max(0, t - arc.start);
       const offset: IAutoMovieVector3 = AutoMovieEngineVector3.add(

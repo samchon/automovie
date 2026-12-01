@@ -346,6 +346,10 @@ export const HumanCrutchStairs: IAutoMovieMotionHumanCrutchStairs.ILaw = {
       ),
     };
     function offset(t: number, side: AutoMovieHumanSide): IAutoMovieVector3 {
+      // `crutchStairsFlight.resolve` lists the moves in order of `from`, each
+      // ending before the next begins, so the last move that has begun is the
+      // only one that can hold `t`. At `from` the chord's start is the grip
+      // itself and the offset is zero, as it was outside the open move.
       const index: number =
         AutoMovieEngineKeyframeSearch.firstAfter(
           climb.moves.length,

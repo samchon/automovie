@@ -24,11 +24,13 @@ export function prepareProjectileDragDeparture(
 ): (
   contact: IAutoMovieResolveContactEvents.IInitialContact,
 ) => IAutoMovieResolveContactEvents.IDeparture | undefined {
-  const flight: IAutoMovieProjectileFlight =
-    projectile.flight ?? ProjectileDragFlightImplementation.projectileDragFlight(projectile);
+  const prepared: IDragFlight = prepareDragFlight(projectile);
   return (
     contact: IAutoMovieResolveContactEvents.IInitialContact,
   ): IAutoMovieResolveContactEvents.IDeparture | undefined => {
+    // A launch no flight reads is refused where its contact is judged.
+    if (prepared.flight === undefined) throw prepared.refusal;
+    const { flight } = prepared;
     let t: number = contact.from;
     while (t < contact.to) {
       const interval: IAutoMovieProjectileDragInterval = flight.interval(t);
@@ -58,4 +60,28 @@ export function prepareProjectileDragDeparture(
     }
     return undefined;
   };
+}
+
+/*
+ * A launch's flight, or the refusal of it.
+ */
+type IDragFlight =
+  | { flight: IAutoMovieProjectileFlight }
+  | { flight: undefined; refusal: unknown };
+
+/*
+ * The launch's own flight, else the one solved for it.
+ */
+function prepareDragFlight(projectile: IAutoMovieProjectile): IDragFlight {
+  try {
+    return {
+      flight:
+        projectile.flight ??
+        ProjectileDragFlightImplementation.prepareProjectileDragFlight(
+          projectile,
+        ),
+    };
+  } catch (refusal: unknown) {
+    return { flight: undefined, refusal };
+  }
 }

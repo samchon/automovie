@@ -9,12 +9,12 @@ export interface IHumanBendSearchCandidate {
   /*
    * The elbow's place, world metres.
    */
-  elbow: IAutoMovieVector3;
+  readonly elbow: IAutoMovieVector3;
 
   /*
    * The shoulder's clinical angles, degrees.
    */
-  angles: IHumanBendSearchAngles;
+  readonly angles: IHumanBendSearchAngles;
 
   /*
    * The forearm's world rotation the clearance was read at: the hinge's,
@@ -22,7 +22,7 @@ export interface IHumanBendSearchCandidate {
    * distally twisting forearm (`motionHumanBendSweep`); solved when first
    * read where the clearance did not need it.
    */
-  forearm: IAutoMovieQuaternion;
+  readonly forearm: IAutoMovieQuaternion;
 
   /*
    * Degrees out of range plus the upper arm's and the forearm's depth in the
@@ -30,25 +30,25 @@ export interface IHumanBendSearchCandidate {
    * at the shoulder (`motionHumanBendSweep`); 0 when allowed. Read on
    * demand: the clearance is posed only when it is first read.
    */
-  overshoot: number;
+  readonly overshoot: number;
 
   /*
    * The joints' share of `overshoot`, a certified lower bound of it known
    * without posing the arm, which a ranking passes on (`IScore.floor`).
    */
-  floor: number;
+  readonly floor: number;
 
   /*
    * Whether `overshoot` is above 0, learnt from the joints or the
    * clearance's first excess without reading the whole, which a ranking
    * passes on (`IScore.positive`).
    */
-  positive: () => boolean;
+  readonly positive: () => boolean;
 
   /*
    * The strain, unitless; read on demand where `least` is given.
    */
-  strain: number;
+  readonly strain: number;
 
   /*
    * A certified lower bound of `strain` known without reading it, where the
@@ -56,5 +56,5 @@ export interface IHumanBendSearchCandidate {
    * (`humanBendStrainLeast`); absent where `strain` is
    * cheap.
    */
-  least?: number;
+  readonly least?: number;
 }

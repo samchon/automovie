@@ -88,7 +88,8 @@ function planHumanTendHorse(
       fix: "Give a transition shorter than half the total seconds and a nonnegative stroke for a brush only.",
     });
   const support: IAutoMovieMotionHumanPropReader = context.prop(on);
-  if (support.prop.points[point] === undefined)
+  const contact = support.prop.points[point];
+  if (contact === undefined)
     throw new AutoMovieMotionHumanRefusal({
       kind: "affordance",
       axis: "point",

@@ -23,11 +23,11 @@ export function humanArmTrajectoryGrid(span: IAutoMovieMotionHumanArmPlanned.ISp
     if (t > breaks.at(-1)! + 1e-9 && t <= span.end + 1e-9) breaks.push(t);
   const times: number[] = [];
   for (let i: number = 1; i < breaks.length; ++i) {
-    const from: number = breaks[i - 1]!;
-    const to: number = breaks[i]!;
-    const pieces: number = Math.max(1, Math.ceil((to - from) / HUMAN_ARM_TRAJECTORY_STEP - 1e-9));
+    const start: number = breaks[i - 1]!;
+    const end: number = breaks[i]!;
+    const pieces: number = Math.max(1, Math.ceil((end - start) / HUMAN_ARM_TRAJECTORY_STEP - 1e-9));
     for (let j: number = 0; j < pieces; ++j)
-      times.push(from + ((to - from) * j) / pieces);
+      times.push(start + ((end - start) * j) / pieces);
   }
   times.push(span.end);
   return times;

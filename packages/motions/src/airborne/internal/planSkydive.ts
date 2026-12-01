@@ -201,6 +201,9 @@ export function planSkydive(
   function keyEnd(i: number): number {
     return keys[i + 1]!.at;
   }
+  const landingKey: ReturnType<
+    typeof AutoMovieEngineKeyframeSearch.prepareFirstAfter
+  > = AutoMovieEngineKeyframeSearch.prepareFirstAfter(keys.length - 2, keyEnd);
   const landingDirection: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
     path.landing,
   );
@@ -248,11 +251,7 @@ export function planSkydive(
         touched.hips,
         AutoMovieEngineVector3.scale(landingDirection, drift),
       );
-      const k: number = AutoMovieEngineKeyframeSearch.firstAfter(
-        keys.length - 2,
-        keyEnd,
-        u,
-      );
+      const k: number = landingKey(u);
       const a: skydivePoses.IKey = keys[k]!;
       const b: skydivePoses.IKey = keys[k + 1]!;
       const w: number = AutoMovieEngineMotionSampling.minimumJerkShare(

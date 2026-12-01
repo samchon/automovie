@@ -25,6 +25,24 @@ export function prepareSolveHumanHandDirection(
   side: AutoMovieHumanSide,
   input: IAutoMovieMotionHumanHand.Direction,
 ): (yaw: number) => IAutoMovieVector3 {
+  try {
+    const unit: IAutoMovieVector3 = unitOf(side, input);
+    return (yaw: number): IAutoMovieVector3 =>
+      prepareHumanFramePoint({ origin: { x: 0, y: 0, z: 0 }, yaw })(unit);
+  } catch (refused) {
+    return (): IAutoMovieVector3 => {
+      throw refused;
+    };
+  }
+}
+
+/*
+ * The direction's unit vector on the hand's own axes.
+ */
+function unitOf(
+  side: AutoMovieHumanSide,
+  input: IAutoMovieMotionHumanHand.Direction,
+): IAutoMovieVector3 {
   const direction: IAutoMovieMotionHumanHandDirectionSource = sourceOf(input);
   const named: IHumanHandAxes = readHumanHandAxes(side);
   let local: IAutoMovieVector3;
@@ -51,10 +69,9 @@ export function prepareSolveHumanHandDirection(
     if (AutoMovieEngineVector3.length(local) <= 1e-9)
       throw new Error("An explicit direction has a length");
   }
-  const unit: IAutoMovieVector3 =
-    direction.type === "axis" ? local : AutoMovieEngineVector3.normalize(local);
-  return (yaw: number): IAutoMovieVector3 =>
-    prepareHumanFramePoint({ origin: { x: 0, y: 0, z: 0 }, yaw })(unit);
+  return direction.type === "axis"
+    ? local
+    : AutoMovieEngineVector3.normalize(local);
 }
 
 /*

@@ -199,41 +199,41 @@ export namespace AutoMovieMotionHumanAuditStatics {
       open: readonly IAutoMovieMotionHumanAuditMotion.IWindow[],
       t: number,
     ): IAutoMovieVector3[] => {
-    const total: number = open.reduce(
-      (sum: number, w: IAutoMovieMotionHumanAuditMotion.IWindow): number =>
-        sum + w.contact.load!,
-      0,
-    );
-    let sum: IAutoMovieVector3[] = [{ x: 0, y: 0, z: 0 }];
-    for (const w of open) {
-      const share: number = w.contact.load! / total;
-      if (share === 0) continue;
-      const material: IAutoMovieRigidTransform | undefined =
-        w.contact.material === undefined
-          ? undefined
-          : w.contact.support.kind === "ground"
-            ? {
-                position: { x: 0, y: w.contact.support.height ?? 0, z: 0 },
-                rotation: AutoMovieEngineQuaternion.identity(),
-              }
-            : motion.support?.(w.contact.support, t);
-      const corners: IAutoMovieVector3[] = HumanSupportPatch(
-        body,
-        bones,
-        w.contact,
-        material,
+      const total: number = open.reduce(
+        (sum: number, w: IAutoMovieMotionHumanAuditMotion.IWindow): number =>
+          sum + w.contact.load!,
+        0,
       );
-      const next: IAutoMovieVector3[] = [];
-      for (const s of sum)
-        for (const c of corners)
-          next.push({
-            x: s.x + share * c.x,
-            y: s.y + share * c.y,
-            z: s.z + share * c.z,
-          });
-      sum = next.length >= 3 ? AutoMovieEngineMath.convexHull2D(next) : next;
-    }
-    return sum;
+      let sum: IAutoMovieVector3[] = [{ x: 0, y: 0, z: 0 }];
+      for (const w of open) {
+        const share: number = w.contact.load! / total;
+        if (share === 0) continue;
+        const material: IAutoMovieRigidTransform | undefined =
+          w.contact.material === undefined
+            ? undefined
+            : w.contact.support.kind === "ground"
+              ? {
+                  position: { x: 0, y: w.contact.support.height ?? 0, z: 0 },
+                  rotation: AutoMovieEngineQuaternion.identity(),
+                }
+              : motion.support?.(w.contact.support, t);
+        const corners: IAutoMovieVector3[] = HumanSupportPatch(
+          body,
+          bones,
+          w.contact,
+          material,
+        );
+        const next: IAutoMovieVector3[] = [];
+        for (const s of sum)
+          for (const c of corners)
+            next.push({
+              x: s.x + share * c.x,
+              y: s.y + share * c.y,
+              z: s.z + share * c.z,
+            });
+        sum = next.length >= 3 ? AutoMovieEngineMath.convexHull2D(next) : next;
+      }
+      return sum;
     };
   }
 }

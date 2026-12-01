@@ -46,34 +46,34 @@ export function prepareHumanPerformanceRest(
     subject,
   );
   return (t: number): boolean => {
-  if (
-    grips().some(
-      (grip: IAutoMovieMotionHumanPerformanceState.IGrip): boolean =>
-        grip.from <= t,
+    if (
+      grips().some(
+        (grip: IAutoMovieMotionHumanPerformanceState.IGrip): boolean =>
+          grip.from <= t,
+      )
     )
-  )
-    return false;
-  // Every flight, swept or prepared, starts at one of these launches, each
-  // its performer's action as placed: a read of them for the preparation
-  // that traces its readers.
-  for (const person of self.people)
-    for (const segment of [...person.segments, ...person.overlays])
-      for (const launch of segment.motion.launches)
-        if (launch.prop === subject) {
-          if (segment.start + launch.seconds <= t) return false;
-        }
-  if (
-    state.sharedCarry.some(
-      (episode: IAutoMovieMotionHumanSharedCarry.IPreparedEpisode): boolean =>
-        episode.from < t,
+      return false;
+    // Every flight, swept or prepared, starts at one of these launches, each
+    // its performer's action as placed: a read of them for the preparation
+    // that traces its readers.
+    for (const person of self.people)
+      for (const segment of [...person.segments, ...person.overlays])
+        for (const launch of segment.motion.launches)
+          if (launch.prop === subject) {
+            if (segment.start + launch.seconds <= t) return false;
+          }
+    if (
+      state.sharedCarry.some(
+        (episode: IAutoMovieMotionHumanSharedCarry.IPreparedEpisode): boolean =>
+          episode.from < t,
+      )
     )
-  )
-    return false;
-  return state
-    .writers()
-    .every(
-      (writer: IAutoMovieMotionHumanPerformanceState.IWriter): boolean =>
-        writer.from > t,
-    );
+      return false;
+    return state
+      .writers()
+      .every(
+        (writer: IAutoMovieMotionHumanPerformanceState.IWriter): boolean =>
+          writer.from > t,
+      );
   };
 }

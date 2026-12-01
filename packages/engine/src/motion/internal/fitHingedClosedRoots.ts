@@ -1,5 +1,6 @@
 import type {
   IAutoMovieAngleRange,
+  IAutoMovieAxisFrame,
   IAutoMovieHingedArmSwivel,
   IAutoMovieJointAxes,
   IAutoMovieJointConstraint,
@@ -44,37 +45,233 @@ import { AutoMovieEngineRomTolerance } from "../../rom/AutoMovieEngineRomToleran
  * below every other's lower bound by more than that tolerance. Everything else
  * (no root, no candidate without overshoot, a choice the tolerance could turn,
  * an unmet best) returns null, and the general search answers.
- * Parameter props: The prepared chain, the target's prepared swivel geometry, the
- * continuation seed if any, the requested effector rotation in the model
- * frame, the effector joint, the caller's candidate reading and its exact
- * displayed error.
- * Returns: The chosen candidate, or null where the general search must answer.
+ * Parameter props: The prepared chain and the effector joint.
+ * Returns: A reader of the chosen candidate, or of null where the general search
+ * must answer, by the target's prepared swivel geometry, the continuation seed if
+ * any, the requested effector rotation in the model frame, the caller's candidate
+ * reading and its exact displayed error.
  */
-export function fitHingedClosedRoots(
+export function prepareFitHingedClosedRoots(
   props: fitHingedClosedRoots.IProps,
-): fitHingedClosedRoots.ISolved | null {
-  const declared: IAutoMovieJointConstraint | null = props.end.constraint;
+): (
+  request: fitHingedClosedRoots.IRequest,
+) => fitHingedClosedRoots.ISolved | null {
+  const { end, prepared }: fitHingedClosedRoots.IProps = props;
+  const { basis, frame, constraint }: fitHingedClosedRoots.IPropsEnd = end;
   if (
-    props.end.basis.rotationOrder !== undefined ||
-    declared === null ||
-    (declared.swingTwist !== undefined && declared.swingTwist !== null) ||
-    (declared.swingDeg !== undefined && declared.swingDeg !== null)
+    basis.rotationOrder !== undefined ||
+    constraint === null ||
+    (constraint.swingTwist !== undefined && constraint.swingTwist !== null) ||
+    (constraint.swingDeg !== undefined && constraint.swingDeg !== null)
   )
-    return null;
-  // A hoisted function declaration does not see the narrowing above.
-  const constraint: IAutoMovieJointConstraint = declared;
-  const immobile: AutoMovieEngineSwivelJointReadings.Axis[] =
-    AutoMovieEngineSwivelJointReadings.AXES.filter(
-      (axis: AutoMovieEngineSwivelJointReadings.Axis): boolean =>
-        constraint[axis] === null,
+    return (): null => null;
+  const immobile: AutoMovieEngineSwivelJointReadings.Axis[] = [];
+  if (constraint.flexion === null) immobile.push("flexion");
+  if (constraint.abduction === null) immobile.push("abduction");
+  if (constraint.twist === null) immobile.push("twist");
+  if (immobile.length !== 1) return (): null => null;
+  const rootsOf: (sampled: readonly IAutoMovieQuaternion[]) => number[] =
+    prepareRoots(end, immobile[0]!);
+  const decompose: (q: IAutoMovieQuaternion) => IAutoMovieResolvedJointAngles =
+    AutoMovieEngineKinematicsJointRotation.prepareDecomposeJointRotation(
+      basis,
+      frame,
     );
-  if (immobile.length !== 1) return null;
-  const found: IAutoMovieHingedArmSwivel.IStop[] | null =
-    props.geometry.branches();
-  if (found === null) return null;
+  const holds: (read: IAutoMovieResolvedJointAngles) => boolean =
+    prepareHolds(constraint);
+  return ({
+    geometry,
+    near,
+    rotation,
+    score,
+    error,
+  }: fitHingedClosedRoots.IRequest): fitHingedClosedRoots.ISolved | null => {
+    const found: IAutoMovieHingedArmSwivel.IStop[] | null =
+      geometry.branches();
+    if (found === null) return null;
+    const local = (
+      above: IAutoMovieQuaternion,
+      lower: IAutoMovieQuaternion,
+    ): IAutoMovieQuaternion =>
+      AutoMovieEngineQuaternion.normalize(
+        AutoMovieEngineQuaternion.multiply(
+          end.restInverse,
+          AutoMovieEngineQuaternion.multiply(
+            AutoMovieEngineQuaternion.inverse(
+              AutoMovieEngineQuaternion.multiply(above, lower),
+            ),
+            rotation,
+          ),
+        ),
+      );
+    const roots = (
+      posed: (swivel: number) => AutoMovieEngineHingedArmSwivel.IPoseResult,
+    ): number[] =>
+      rootsOf(
+        SAMPLES.map((swivel: number): IAutoMovieQuaternion => {
+          const at: AutoMovieEngineHingedArmSwivel.IPoseResult = posed(swivel);
+          return local(
+            AutoMovieEngineQuaternion.multiply(
+              AutoMovieEngineQuaternion.multiply(
+                prepared.upper.worldRotation,
+                at.upper,
+              ),
+              prepared.lowerRotation,
+            ),
+            at.lower,
+          );
+        }),
+      );
+    const probe = (
+      posed: (swivel: number) => AutoMovieEngineHingedArmSwivel.IPoseResult,
+      stop: IAutoMovieHingedArmSwivel.IStop,
+      branch: number,
+      swivel: number,
+    ): readonly ICandidate[] => {
+      const at: AutoMovieEngineHingedArmSwivel.IPoseResult = posed(swivel);
+      const scored: fitHingedClosedRoots.IScore | null = score(
+        at.upper,
+        at.lower,
+      );
+      if (scored === null || scored.overshoot !== 0) return [];
+      const shown: boolean = holds(decompose(local(scored.above, at.lower)));
+      return [
+        {
+          upper: at.upper,
+          lower: at.lower,
+          joint: scored.joint,
+          above: scored.above,
+          overshoot: scored.overshoot,
+          deviation: scored.deviation,
+          swivel,
+          branch,
+          stop,
+          shown,
+          least: shown
+            ? scored.deviation
+            : scored.deviation + error(at.upper, at.lower, scored.above),
+        },
+      ];
+    };
 
-  const basis: IAutoMovieJointAxes = props.end.basis;
-  const frame: IAutoMovieRestFrame | undefined = props.end.frame;
+    // The candidates, in the order the general search meets them.
+    const candidates: ICandidate[] = [];
+    if (near !== undefined) {
+      if (near.tolerance <= 0) return null;
+      const branch: number = Math.min(near.branch, found.length - 1);
+      const stop: IAutoMovieHingedArmSwivel.IStop = found[branch]!;
+      const posed: (
+        swivel: number,
+      ) => AutoMovieEngineHingedArmSwivel.IPoseResult = geometry.pose(
+        stop.theta,
+      );
+      for (const angle of roots(posed)) {
+        const turn: number = angle - near.swivel;
+        const delta: number = turn - 360 * Math.round(turn / 360);
+        if (Math.abs(delta) >= AutoMovieEngineHingedArmSwivel.reach(near))
+          continue;
+        candidates.push(
+          ...probe(
+            posed,
+            stop,
+            branch,
+            delta === 0 ? near.swivel : near.swivel + delta,
+          ),
+        );
+      }
+    } else {
+      const shortfall: number = found.reduce(
+        (least: number, stop: IAutoMovieHingedArmSwivel.IStop): number =>
+          Math.min(least, stop.shortfall),
+        Infinity,
+      );
+      for (const [branch, stop] of found.entries()) {
+        if (
+          stop.shortfall !== shortfall ||
+          !found
+            .slice(0, branch)
+            .every(
+              (earlier: IAutoMovieHingedArmSwivel.IStop): boolean =>
+                earlier.theta !== stop.theta,
+            )
+        )
+          continue;
+        const posed: (
+          swivel: number,
+        ) => AutoMovieEngineHingedArmSwivel.IPoseResult = geometry.pose(
+          stop.theta,
+        );
+        for (const angle of roots(posed))
+          candidates.push(...probe(posed, stop, branch, angle));
+      }
+    }
+
+    // The least exact score among the candidates without overshoot is a shown
+    // one only where its deviation, which bounds its exact score from below and
+    // within the tolerance from above, clears every other's lower bound.
+    let best: ICandidate | null = null;
+    for (const candidate of candidates)
+      if (
+        candidate.shown &&
+        (best === null || candidate.deviation < best.deviation)
+      )
+        best = candidate;
+    if (best === null) return null;
+    for (const other of candidates)
+      if (
+        other !== best &&
+        other.least <= best.deviation + AutoMovieEngineRomTolerance
+      )
+        return null;
+    return {
+      upper: best.upper,
+      lower: best.lower,
+      joint: best.joint,
+      swivel: best.swivel,
+      branch: best.branch,
+      shortfall: best.stop.shortfall,
+    };
+  };
+}
+
+/*
+ * A reader of whether the effector joint's reading is shown unchanged by the
+ * joint projection.
+ */
+function prepareHolds({
+  flexion,
+  abduction,
+  twist,
+}: IAutoMovieJointConstraint): (
+  read: IAutoMovieResolvedJointAngles,
+) => boolean {
+  const holdsFlexion: (angle: number) => boolean = prepareHeld(flexion);
+  const holdsAbduction: (angle: number) => boolean = prepareHeld(abduction);
+  const holdsTwist: (angle: number) => boolean = prepareHeld(twist);
+  return (read: IAutoMovieResolvedJointAngles): boolean =>
+    holdsFlexion(read.flexion) &&
+    holdsAbduction(read.abduction) &&
+    holdsTwist(read.twist);
+}
+
+function prepareHeld(
+  range: IAutoMovieAngleRange | null,
+): (angle: number) => boolean {
+  if (range === null)
+    return (angle: number): boolean => Math.abs(angle) <= ADMITTED;
+  const low: number = range.min + AutoMovieEngineRomTolerance;
+  const high: number = range.max - AutoMovieEngineRomTolerance;
+  return (angle: number): boolean => angle >= low && angle <= high;
+}
+
+/*
+ * A reader of the swivels at which the immobile axis reads its clinical zero, by
+ * the effector joint's rotation sampled at `SAMPLES`.
+ */
+function prepareRoots(
+  { basis, frame }: fitHingedClosedRoots.IPropsEnd,
+  axis: AutoMovieEngineSwivelJointReadings.Axis,
+): (sampled: readonly IAutoMovieQuaternion[]) => number[] {
   const handed: 1 | -1 =
     AutoMovieEngineVector3.dot(
       basis.twist,
@@ -87,44 +284,17 @@ export function fitHingedClosedRoots(
     basis.abduction,
     AutoMovieEngineVector3.scale(basis.twist, handed),
   ];
-  function local(
-    above: IAutoMovieQuaternion,
-    lower: IAutoMovieQuaternion,
-  ): IAutoMovieQuaternion {
-    return AutoMovieEngineQuaternion.normalize(
-      AutoMovieEngineQuaternion.multiply(
-        props.end.restInverse,
-        AutoMovieEngineQuaternion.multiply(
-          AutoMovieEngineQuaternion.inverse(
-            AutoMovieEngineQuaternion.multiply(above, lower),
-          ),
-          props.rotation,
-        ),
-      ),
-    );
-  }
-  function roots(
-    posed: (swivel: number) => AutoMovieEngineHingedArmSwivel.IPoseResult,
-  ): number[] {
-    const sampled: IAutoMovieQuaternion[] = SAMPLES.map(
-      (swivel: number): IAutoMovieQuaternion => {
-        const at: ReturnType<
-          (swivel: number) => AutoMovieEngineHingedArmSwivel.IPoseResult
-        > = posed(swivel);
-        return local(
-          AutoMovieEngineQuaternion.multiply(
-            AutoMovieEngineQuaternion.multiply(
-              props.prepared.upper.worldRotation,
-              at.upper,
-            ),
-            props.prepared.lowerRotation,
-          ),
-          at.lower,
-        );
-      },
-    );
-    function entry(i: number, j: number): IAutoMovieSwivelArcs.ISinusoid {
-      return AutoMovieEngineSwivelArcs.fitted(
+  const prepareEntry =
+    (
+      i: number,
+      j: number,
+    ): ((
+      sampled: readonly IAutoMovieQuaternion[],
+    ) => IAutoMovieSwivelArcs.ISinusoid) =>
+    (
+      sampled: readonly IAutoMovieQuaternion[],
+    ): IAutoMovieSwivelArcs.ISinusoid =>
+      AutoMovieEngineSwivelArcs.fitted(
         AutoMovieEngineVector3.dot(
           axes[i]!,
           AutoMovieEngineQuaternion.rotateVector(sampled[0]!, axes[j]!),
@@ -138,154 +308,53 @@ export function fitHingedClosedRoots(
           AutoMovieEngineQuaternion.rotateVector(sampled[2]!, axes[j]!),
         ),
       );
-    }
-    const axis: AutoMovieEngineSwivelJointReadings.Axis = immobile[0]!;
-    const distal: boolean = basis.twistPlacement === "distal";
-    const neutral: number =
-      AutoMovieEngineSwivelJointReadings.rig(
-        { min: 0, max: 0 },
-        frame?.[axis],
-      )[0] * AutoMovieEngineQuaternion.DEG2RAD;
-    // The reading of each clinical axis, as `AutoMovieEngineSwivelJointReadings.of` gives it.
-    if (axis === (distal ? "flexion" : "abduction")) {
+  const distal: boolean = basis.twistPlacement === "distal";
+  const axisFrame: IAutoMovieAxisFrame | undefined =
+    axis === "flexion"
+      ? frame?.flexion
+      : axis === "abduction"
+        ? frame?.abduction
+        : frame?.twist;
+  const neutral: number =
+    AutoMovieEngineSwivelJointReadings.rig({ min: 0, max: 0 }, axisFrame)[0] *
+    AutoMovieEngineQuaternion.DEG2RAD;
+  // The reading of each clinical axis, as `AutoMovieEngineSwivelJointReadings.of` gives it.
+  if (axis === (distal ? "flexion" : "abduction")) {
+    const entry: (
+      sampled: readonly IAutoMovieQuaternion[],
+    ) => IAutoMovieSwivelArcs.ISinusoid = distal
+      ? prepareEntry(1, 2)
+      : prepareEntry(2, 0);
+    const shift: number = Math.sin(neutral);
+    return (sampled: readonly IAutoMovieQuaternion[]): number[] => {
       const sine: IAutoMovieSwivelArcs.ISinusoid =
-        AutoMovieEngineSwivelArcs.scaled(
-          distal ? entry(1, 2) : entry(2, 0),
-          -1,
-        );
-      return AutoMovieEngineSwivelArcs.roots({
-        ...sine,
-        a: sine.a - Math.sin(neutral),
-      });
-    }
-    const y: IAutoMovieSwivelArcs.ISinusoid =
-      axis === "twist" ? entry(1, 0) : distal ? entry(0, 2) : entry(2, 1);
-    const x: IAutoMovieSwivelArcs.ISinusoid =
-      axis === "twist" ? (distal ? entry(1, 1) : entry(0, 0)) : entry(2, 2);
-    const turn: 1 | -1 = axis === "twist" ? handed : 1;
-    return AutoMovieEngineSwivelArcs.roots(
-      AutoMovieEngineSwivelArcs.combined(
-        y,
-        Math.cos(neutral * turn),
-        x,
-        -Math.sin(neutral * turn),
-      ),
-    );
+        AutoMovieEngineSwivelArcs.scaled(entry(sampled), -1);
+      return AutoMovieEngineSwivelArcs.roots({ ...sine, a: sine.a - shift });
+    };
   }
-
-  // The candidates, in the order the general search meets them.
-  const candidates: ICandidate[] = [];
-  function probe(
-    posed: (swivel: number) => AutoMovieEngineHingedArmSwivel.IPoseResult,
-    stop: IAutoMovieHingedArmSwivel.IStop,
-    branch: number,
-    swivel: number,
-  ): void {
-    const at: ReturnType<
-      (swivel: number) => AutoMovieEngineHingedArmSwivel.IPoseResult
-    > = posed(swivel);
-    const scored: fitHingedClosedRoots.IScore | null = props.score(
-      at.upper,
-      at.lower,
+  const y: (
+    sampled: readonly IAutoMovieQuaternion[],
+  ) => IAutoMovieSwivelArcs.ISinusoid =
+    axis === "twist"
+      ? prepareEntry(1, 0)
+      : distal
+        ? prepareEntry(0, 2)
+        : prepareEntry(2, 1);
+  const x: (
+    sampled: readonly IAutoMovieQuaternion[],
+  ) => IAutoMovieSwivelArcs.ISinusoid =
+    axis === "twist"
+      ? distal
+        ? prepareEntry(1, 1)
+        : prepareEntry(0, 0)
+      : prepareEntry(2, 2);
+  const turn: 1 | -1 = axis === "twist" ? handed : 1;
+  const cosine: number = Math.cos(neutral * turn);
+  const sine: number = -Math.sin(neutral * turn);
+  return (sampled: readonly IAutoMovieQuaternion[]): number[] =>
+    AutoMovieEngineSwivelArcs.roots(
+      AutoMovieEngineSwivelArcs.combined(y(sampled), cosine, x(sampled), sine),
     );
-    if (scored === null || scored.overshoot !== 0) return;
-    const read: IAutoMovieResolvedJointAngles =
-      AutoMovieEngineKinematicsJointRotation.decomposeJointRotationOnBasis(
-        local(scored.above, at.lower),
-        basis,
-        frame,
-      );
-    const shown: boolean = AutoMovieEngineSwivelJointReadings.AXES.every(
-      (axis: AutoMovieEngineSwivelJointReadings.Axis): boolean => {
-        const range: IAutoMovieAngleRange | null = constraint[axis];
-        return range === null
-          ? Math.abs(read[axis]) <= ADMITTED
-          : read[axis] >= range.min + AutoMovieEngineRomTolerance &&
-              read[axis] <= range.max - AutoMovieEngineRomTolerance;
-      },
-    );
-    candidates.push({
-      upper: at.upper,
-      lower: at.lower,
-      joint: scored.joint,
-      above: scored.above,
-      overshoot: scored.overshoot,
-      deviation: scored.deviation,
-      swivel,
-      branch,
-      stop,
-      shown,
-      least: shown
-        ? scored.deviation
-        : scored.deviation + props.error(at.upper, at.lower, scored.above),
-    });
-  }
-  const near: IAutoMovieSwivelNear | undefined = props.near;
-  if (near !== undefined) {
-    if (near.tolerance <= 0) return null;
-    const branch: number = Math.min(near.branch, found.length - 1);
-    const stop: IAutoMovieHingedArmSwivel.IStop = found[branch]!;
-    const posed: (swivel: number) => AutoMovieEngineHingedArmSwivel.IPoseResult =
-      props.geometry.pose(stop.theta);
-    for (const angle of roots(posed)) {
-      const turn: number = angle - near.swivel;
-      const delta: number = turn - 360 * Math.round(turn / 360);
-      if (Math.abs(delta) >= AutoMovieEngineHingedArmSwivel.reach(near))
-        continue;
-      probe(
-        posed,
-        stop,
-        branch,
-        delta === 0 ? near.swivel : near.swivel + delta,
-      );
-    }
-  } else {
-    let shortfall: number = Infinity;
-    for (const stop of found) shortfall = Math.min(shortfall, stop.shortfall);
-    found.forEach(
-      (stop: IAutoMovieHingedArmSwivel.IStop, branch: number): void => {
-        if (
-          stop.shortfall !== shortfall ||
-          found.findIndex(
-            (other: IAutoMovieHingedArmSwivel.IStop): boolean =>
-              other.theta === stop.theta,
-          ) !== branch
-        )
-          return;
-        const posed: (swivel: number) => AutoMovieEngineHingedArmSwivel.IPoseResult =
-          props.geometry.pose(stop.theta);
-        for (const angle of roots(posed)) probe(posed, stop, branch, angle);
-      },
-    );
-  }
-
-  // The least exact score among the candidates without overshoot is a shown
-  // one only where its deviation, which bounds its exact score from below and
-  // within the tolerance from above, clears every other's lower bound.
-  let best: ICandidate | null = null;
-  for (const candidate of candidates)
-    if (
-      candidate.overshoot === 0 &&
-      candidate.shown === true &&
-      (best === null || candidate.deviation < best.deviation)
-    )
-      best = candidate;
-  if (best === null) return null;
-  for (const other of candidates)
-    if (
-      other !== best &&
-      other.overshoot === 0 &&
-      other.least <= best.deviation + AutoMovieEngineRomTolerance
-    )
-      return null;
-  return {
-    upper: best.upper,
-    lower: best.lower,
-    joint: best.joint,
-    swivel: best.swivel,
-    branch: best.branch,
-    shortfall: best.stop.shortfall,
-  };
 }
 
 /*
@@ -305,6 +374,17 @@ export namespace fitHingedClosedRoots {
     prepared: IAutoMoviePreparedChainPlant;
 
     /*
+     * The effector joint: its clinical basis, rest frame, range and the inverse
+     * of its rest rotation in the hinged bone's frame.
+     */
+    end: IPropsEnd;
+  }
+
+  /*
+   * One target's request.
+   */
+  export interface IRequest {
+    /*
      * The target's prepared swivel geometry: its hinge branches and each
      * branch's upper and lower rotation by swivel.
      */
@@ -320,12 +400,6 @@ export namespace fitHingedClosedRoots {
      * search's root reading takes it.
      */
     rotation: IAutoMovieQuaternion;
-
-    /*
-     * The effector joint: its clinical basis, rest frame, range and the inverse
-     * of its rest rotation in the hinged bone's frame.
-     */
-    end: IPropsEnd;
 
     /*
      * The candidate's reading by its bone-local upper and lower rotations.
@@ -423,7 +497,7 @@ interface ICandidate extends fitHingedClosedRoots.IScore {
   swivel: number;
   branch: number;
   stop: IAutoMovieHingedArmSwivel.IStop;
-  shown?: boolean;
+  shown: boolean;
 
   /*
    * A lower bound of the exact score: the exact score itself once measured.

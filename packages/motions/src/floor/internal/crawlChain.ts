@@ -281,14 +281,14 @@ export function prepareCrawlChain(
       ),
     ) * DEG;
   const range: number = humanRangeLimit("leftUpperLeg", "flexion") ?? 120;
-  const meets: (side: AutoMovieHumanSide, range: number) => number =
+  const meets: (side: AutoMovieHumanSide) => (range: number) => number =
     prepareThighMeetsTrunk(body, upright, forward);
   const fold: number =
     180 -
     lean -
     resting +
     turn -
-    Math.min(meets("left", range), meets("right", range));
+    Math.min(meets("left")(range), meets("right")(range));
   lo = 0;
   hi = plank;
   while (hi - lo > crawlChain.REACH) {
@@ -498,14 +498,14 @@ function prepareThighMeetsTrunk(
   body: IAutoMovieMotionHumanBody,
   upright: IAutoMovieResolvedBones,
   forward: IAutoMovieVector3,
-): (side: AutoMovieHumanSide, range: number) => number {
+): (side: AutoMovieHumanSide) => (range: number) => number {
   const placed: readonly IAutoMovieMotionHumanColliders.IPlaced[] =
     HumanColliderPlacement(body, upright);
   const trunk: readonly IAutoMovieMotionHumanColliders.IPlaced[] =
     placed.filter((segment: IAutoMovieMotionHumanColliders.IPlaced): boolean =>
       TRUNK.includes(segment.bone),
     );
-  return (side: AutoMovieHumanSide, range: number): number => {
+  return (side: AutoMovieHumanSide): ((range: number) => number) => {
     const thigh: readonly IAutoMovieMotionHumanColliders.IPlaced[] =
       placed.filter(
         (segment: IAutoMovieMotionHumanColliders.IPlaced): boolean =>
@@ -522,10 +522,12 @@ function prepareThighMeetsTrunk(
         forward,
       ),
     );
+    // The turn of the thigh about its fixed axis, by the flexion.
+    const turned: (flexion: number) => IAutoMovieQuaternion =
+      AutoMovieEngineQuaternion.prepareAxisAngle(axis);
     // Whether the thigh flexed by `flexion` stays within the give.
     function within(flexion: number): boolean {
-      const turn: IAutoMovieQuaternion =
-        AutoMovieEngineQuaternion.fromAxisAngle(axis, flexion);
+      const turn: IAutoMovieQuaternion = turned(flexion);
       for (const segment of thigh) {
         const pose: IAutoMovieRigidTransform = {
           ...segment.pose,
@@ -556,14 +558,16 @@ function prepareThighMeetsTrunk(
       }
       return true;
     }
-    if (within(range)) return range;
-    let lo: number = 0;
-    let hi: number = range;
-    while (hi - lo > crawlChain.RESOLUTION) {
-      const mid: number = (lo + hi) / 2;
-      if (within(mid)) lo = mid;
-      else hi = mid;
-    }
-    return lo;
+    return (range: number): number => {
+      if (within(range)) return range;
+      let lo: number = 0;
+      let hi: number = range;
+      while (hi - lo > crawlChain.RESOLUTION) {
+        const mid: number = (lo + hi) / 2;
+        if (within(mid)) lo = mid;
+        else hi = mid;
+      }
+      return lo;
+    };
   };
 }

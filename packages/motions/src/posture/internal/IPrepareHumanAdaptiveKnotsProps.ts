@@ -17,10 +17,10 @@ export interface IPrepareHumanAdaptiveKnotsProps {
   /*
    * The function at a time: one value per component, the same count at every
    * time. Each call is a knot.
-   * Parameter time: The time.
+   * Parameter t: The time.
    * Returns: The values.
    */
-  evaluate(time: number): readonly number[];
+  evaluate(t: number): readonly number[];
 
   /*
    * The acceptance tolerance, from the call site's own requirement.

@@ -63,6 +63,23 @@ export function prepareSolveHumanPinchSeed(
   body: IAutoMovieMotionHumanBody,
   side: AutoMovieHumanSide,
 ): (width: number) => IHumanPinchSeed {
+  try {
+    return prepareSeed(body, side);
+  } catch (refused) {
+    // A refusal of the hand's own is thrown where a width is asked.
+    return (): IHumanPinchSeed => {
+      throw refused;
+    };
+  }
+}
+
+/*
+ * The hand's descent, its own refusals thrown at once.
+ */
+function prepareSeed(
+  body: IAutoMovieMotionHumanBody,
+  side: AutoMovieHumanSide,
+): (width: number) => IHumanPinchSeed {
   // A working pinch keeps the three idle fingers curled away from the item.
   const closed: IAutoMovieMotionHumanPosture["joints"] = HumanHandShape(
     side,
@@ -206,12 +223,7 @@ export function prepareSolveHumanPinchSeed(
     ];
   }
   const wristIndex: number = AutoMovieEngineBoneIndex[`${side}Hand`];
-  const opposes = prepareOpposes(
-    Math.max(
-      humanGripChain(body, side, "Thumb").radii[2],
-      humanGripChain(body, side, "Index").radii[2],
-    ),
-  );
+  const opposes = prepareOpposed(body, side);
   return (width: number): IHumanPinchSeed => {
   const solved: number[] = AutoMovieEngineKinematics.fitDigitDescent({
     start: first,
@@ -299,6 +311,26 @@ interface IPlace {
 interface IVariable {
   digit: number;
   axis: "flexion" | "abduction" | "twist";
+}
+
+/* The opposition at the wider pad of the two digits, a chain's refusal held
+ * until the descent has ended. */
+function prepareOpposed(
+  body: IAutoMovieMotionHumanBody,
+  side: AutoMovieHumanSide,
+): (at: IPads, between: IAutoMovieVector3) => boolean {
+  try {
+    return prepareOpposes(
+      Math.max(
+        humanGripChain(body, side, "Thumb").radii[2],
+        humanGripChain(body, side, "Index").radii[2],
+      ),
+    );
+  } catch (refused) {
+    return (): boolean => {
+      throw refused;
+    };
+  }
 }
 
 /* Whether the pads oppose along the line between them within the tilt at

@@ -32,25 +32,28 @@ export async function encodePhysicalPlayback(
   );
   if (!segments.length)
     throw new Error("Physical playback needs at least one segment");
-  function record(segment: number, frame: number): number[] {
-    const [body, bone]: [string, string] = segments[segment]!;
-    const state: IAutoMoviePhysicalSegmentState | undefined =
-      cache.frames[frame]!.bodies[body]?.[bone];
-    if (!state) throw new Error(`Incomplete physical frame: ${body}/${bone}`);
-    return values(state);
-  }
+  const records: readonly ((frame: number) => number[])[] = segments.map(
+    ([body, bone]: [string, string]) =>
+      (frame: number): number[] => {
+        const state: IAutoMoviePhysicalSegmentState | undefined =
+          cache.frames[frame]!.bodies[body]?.[bone];
+        if (!state)
+          throw new Error(`Incomplete physical frame: ${body}/${bone}`);
+        return values(state);
+      },
+  );
   // Whether the frame's record is stored: the first, or one that differs
   // from the frame before.
-  function kept(segment: number, frame: number): boolean {
-    return (
-      frame === 0 || !same(record(segment, frame), record(segment, frame - 1))
-    );
-  }
+  const keeps: readonly ((frame: number) => boolean)[] = records.map(
+    (record) =>
+      (frame: number): boolean =>
+        frame === 0 || !same(record(frame), record(frame - 1)),
+  );
   const held: IAutoMoviePhysicalPlayback.IHeld[] = [];
   let stored: number = 0;
   for (let segment: number = 0; segment < segments.length; segment++)
     for (let frame: number = 0; frame < frames; frame++) {
-      if (kept(segment, frame)) {
+      if (keeps[segment]!(frame)) {
         stored++;
         continue;
       }
@@ -85,8 +88,8 @@ export async function encodePhysicalPlayback(
   let cursor: number = offset;
   for (let segment: number = 0; segment < segments.length; segment++)
     for (let frame: number = 0; frame < frames; frame++) {
-      if (!kept(segment, frame)) continue;
-      for (const value of record(segment, frame)) {
+      if (!keeps[segment]!(frame)) continue;
+      for (const value of records[segment]!(frame)) {
         view.setFloat64(cursor, value, true);
         cursor += 8;
       }

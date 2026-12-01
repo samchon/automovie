@@ -24,7 +24,7 @@ import type { IAutoMovieMotionHumanResolveHumanPosture, IAutoMovieVector3 } from
  * names them, with the seeds they were chosen at.
  */
 export type IHumanWeaponTableRead = (
-  seconds: number,
+  t: number,
   near?: IAutoMovieMotionHumanResolveHumanPosture.INear,
 ) => IRead2;
 

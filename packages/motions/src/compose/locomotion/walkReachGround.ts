@@ -9,7 +9,6 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { walkReachFeet } from "./walkReachFeet";
 import { walkReachWeight } from "./walkReach";
 import { prepareWalkReachShort } from "./walkReachShort";
 import { prepareWalkReachStance } from "./walkReachStance";
@@ -190,9 +189,10 @@ export function prepareWalkReachGround(
       yaw,
       root: { ...root, y: root.y - drop },
       hips: { left: lowered(left, drop), right: lowered(right, drop) },
-      // A foot that bears nothing is placed only when it is read
-      // (`walkReachFeet`), and its pitch with it.
-      ...walkReachFeet(placed(left, drop), placed(right, drop)),
+      stances: {
+        left: preparePlaced(left, drop),
+        right: preparePlaced(right, drop),
+      },
       ...(tilted === undefined ? {} : { pelvis: tilted.rotation }),
     };
   };
@@ -302,7 +302,7 @@ function part({ bearing, weight }: ISide, shares: boolean): number {
  * A leg's stance at the final lowering: a bearing one placed once, any other
  * where it is read.
  */
-function placed(side: ISide, drop: number): () => IWalkReachStance {
+function preparePlaced(side: ISide, drop: number): () => IWalkReachStance {
   const hip: IAutoMovieVector3 = lowered(side, drop);
   if (!side.bearing)
     return (): IWalkReachStance => side.stance(hip, side.pitch);

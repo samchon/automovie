@@ -22,16 +22,45 @@ import { initialPhysicalContactTargets } from "./initialPhysicalContactTargets";
 import { physicalContactTargetBones } from "./physicalContactTargetBones";
 import { physicalCoupledTargetDependencies } from "./physicalCoupledTargetDependencies";
 import { preparePhysicalContactTargetRows } from "./preparePhysicalContactTargetRows";
-import { solvePhysicalTargetForest } from "./solvePhysicalTargetForest";
+import { prepareSolvePhysicalTargetForest } from "./solvePhysicalTargetForest";
 import { AutoMovieEnginePhysics } from "../AutoMovieEnginePhysics";
 
 /*
- * Fit a mutually adjustable group against one candidate scene. Participating
+ * Prepare the fits of a scene's mutually adjustable groups.
+ * Returns: The fit of one group against one candidate scene. Participating
  * roots and outside receivers borrow the simultaneous placement. All admitted
  * geometric rows share one bounded solve. Only convergence supplies goals.
  */
-export function planPhysicalCoupledTargets(input: IInput): IResult {
+export function preparePlanPhysicalCoupledTargets(
+  fixed: Pick<IInput, "scene" | "geometry" | "floor">,
+): (moment: Pick<IInput, "members" | "actual">) => IResult {
+  const repeated: boolean = fixed.scene.bodies.some(
+    (body: Body, index: number): boolean =>
+      fixed.scene.bodies
+        .slice(0, index)
+        .some((earlier: Body): boolean => earlier.id === body.id),
+  );
+  const profiles: Readonly<Record<string, IAutoMoviePhysicalProfile>> =
+    Object.fromEntries(
+      fixed.scene.bodies.map(
+        (body: Body): [string, IAutoMoviePhysicalProfile] => [
+          body.id,
+          body.profile,
+        ],
+      ),
+    );
+  return (moment: Pick<IInput, "members" | "actual">): IResult =>
+    plan({ ...fixed, ...moment }, repeated, profiles);
+}
 
+/*
+ * Fit one group.
+ */
+function plan(
+  input: IInput,
+  repeated: boolean,
+  profiles: Readonly<Record<string, IAutoMoviePhysicalProfile>>,
+): IResult {
   const members: Member[] = [...input.members].sort(
     (a: Member, b: Member): number =>
       AutoMovieEngineText.compareCodeUnits(a.body, b.body),
@@ -44,11 +73,7 @@ export function planPhysicalCoupledTargets(input: IInput): IResult {
     participating.some(
       (body, index) => participating.indexOf(body) !== index,
     ) ||
-    input.scene.bodies.some((body: Body, index: number): boolean =>
-      input.scene.bodies
-        .slice(0, index)
-        .some((earlier: Body): boolean => earlier.id === body.id),
-    )
+    repeated
   )
     return {
       kind: "refused",
@@ -57,15 +82,6 @@ export function planPhysicalCoupledTargets(input: IInput): IResult {
         "A coupled fit requires at least two distinct admitted scene bodies.",
     };
 
-  const profiles: Readonly<Record<string, IAutoMoviePhysicalProfile>> =
-    Object.fromEntries(
-      input.scene.bodies.map(
-        (body: Body): [string, IAutoMoviePhysicalProfile] => [
-          body.id,
-          body.profile,
-        ],
-      ),
-    );
   const plans: PreparedMember[] = [];
   let relationships: number = 0;
   for (const member of members) {
@@ -148,7 +164,7 @@ export function planPhysicalCoupledTargets(input: IInput): IResult {
         detail:
           member.body + ": a relationship reference lacks a simultaneous pose.",
       };
-    const plan: Plan = {
+    const own: Plan = {
       body: body.id,
       profiles,
       targets: member.target.segments,
@@ -162,8 +178,8 @@ export function planPhysicalCoupledTargets(input: IInput): IResult {
     };
     plans.push({
       body: body.id,
-      plan,
-      bones: physicalContactTargetBones(plan),
+      plan: own,
+      bones: physicalContactTargetBones(own),
     });
   }
   if (!physicalCoupledTargetDependencies(plans))
@@ -246,14 +262,15 @@ export function planPhysicalCoupledTargets(input: IInput): IResult {
       (member: (typeof prepared)[number]): number => member.iterations,
     ),
   );
-  let solved: ReturnType<typeof solvePhysicalTargetForest>;
+  let solved: ReturnType<ReturnType<typeof prepareSolvePhysicalTargetForest>>;
   try {
-    solved = solvePhysicalTargetForest({
+    solved = prepareSolvePhysicalTargetForest({
       segments: Object.keys(initial).map((bone: string): { bone: string } => ({
         bone,
       })),
       joints,
       bones,
+    })({
       targets: initial,
       tolerance,
       iterations,

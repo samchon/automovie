@@ -14,15 +14,21 @@ import {
 } from "../AutoMovieEnginePhysicalSupportSpanContacts";
 import { physicalAuthoredCapture } from "./physicalAuthoredCapture";
 
-export function physicalBalancePlanImplementation(
-  input: AutoMovieEnginePhysicalBalance.IPlanInput,
-): AutoMovieEnginePhysicalBalance.IPlanResult {
+export function preparePhysicalBalancePlanImplementation(
+  trace: AutoMovieEnginePhysicalBalance.IPlanInput["trace"],
+): (
+  input: Omit<AutoMovieEnginePhysicalBalance.IPlanInput, "trace">,
+) => AutoMovieEnginePhysicalBalance.IPlanResult {
+  return (
+    input: Omit<AutoMovieEnginePhysicalBalance.IPlanInput, "trace">,
+  ): AutoMovieEnginePhysicalBalance.IPlanResult => {
   const { sense, stance } = input;
-  const state: IAutoMoviePhysicalRecoveryState = { ...input.state };
   const omega: number =
-    state.omega ?? AutoMovieEnginePhysicalBalance.planOmega(sense, state);
-  state.omega = omega;
-  state.desired = physicalAuthoredCapture(sense, state, omega);
+    input.state.omega ??
+    AutoMovieEnginePhysicalBalance.planOmega(sense, { ...input.state });
+  const tuned: IAutoMoviePhysicalRecoveryState = { ...input.state, omega };
+  const desired: IAutoMoviePhysicalRecoveryState["desired"] =
+    physicalAuthoredCapture(sense, tuned, omega);
   const capture: IAutoMovieVector3 = {
     x: sense.center.x + sense.velocity.x / omega,
     y: stance.plane,
@@ -48,13 +54,15 @@ export function physicalBalancePlanImplementation(
   // state clears the outside clock and a failed landing, as the push
   // recovery's double-support update does when the capture point is inside
   // (`AutoMovieEnginePhysicalPushRecovery.doubleSupport` l.137-183).
-  if (hull.length > 0 && outside === 0) {
-    delete state.outsideSince;
-    delete state.failedLanding;
-  }
-  state.last = state.failedLanding ? "unrecoverable" : "supported";
+  const { outsideSince, failedLanding, ...settled } = tuned;
+  const kept: IAutoMoviePhysicalRecoveryState =
+    hull.length > 0 && outside === 0 ? settled : tuned;
+  const last: "unrecoverable" | "supported" = kept.failedLanding
+    ? "unrecoverable"
+    : "supported";
+  const state: IAutoMoviePhysicalRecoveryState = { ...kept, desired, last };
   const assessment: IAutoMoviePhysicalBalance.IResult = {
-    state: state.last,
+    state: last,
     capturePoint: capture,
     polygon: hull.map((p: AutoMovieEnginePhysicalPlanarPolygon.IPoint): IAutoMovieVector3 => {
       const at: { x: number; z: number } = AutoMovieEnginePhysicalPlanarPolygon.world(AutoMovieEnginePhysicalSupportSpanContacts.WORLD, p);
@@ -62,14 +70,14 @@ export function physicalBalancePlanImplementation(
     }),
     outside,
   };
-  input.trace?.push({
+  trace?.push({
     kind: "assess",
     seconds: sense.seconds,
     capture: { x: capture.x, z: capture.z },
     spin: { x: 0, z: 0 },
     outside,
     past: false,
-    state: state.last,
+    state: last,
     ...(state.outsideSince !== undefined ? { since: state.outsideSince } : {}),
     tipping: false,
     tilt: stance.tilt,
@@ -78,5 +86,6 @@ export function physicalBalancePlanImplementation(
     state,
     goals: {} as Record<string, IAutoMovieVector3>,
     assessment,
+  };
   };
 }

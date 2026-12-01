@@ -197,15 +197,14 @@ export namespace HumanFormationPath {
     );
 
     // The stretch at a distance: the last that has started.
+    const started: ReturnType<
+      typeof AutoMovieEngineKeyframeSearch.prepareFirstAfter
+    > = AutoMovieEngineKeyframeSearch.prepareFirstAfter(
+      stretches.length,
+      (index: number): number => stretches[index]!.start,
+    );
     function stretchAt(s: number): number {
-      return Math.max(
-        0,
-        AutoMovieEngineKeyframeSearch.firstAfter(
-          stretches.length,
-          (index: number): number => stretches[index]!.start,
-          s,
-        ) - 1,
-      );
+      return Math.max(0, started(s) - 1);
     }
     function blend(a: number, b: number, u: number): number {
       return a + AutoMovieEngineMath.wrapDegrees(b - a) * u;

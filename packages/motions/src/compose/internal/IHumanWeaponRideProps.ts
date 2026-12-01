@@ -20,15 +20,15 @@ export interface IHumanWeaponRideProps {
 
   /*
    * The stopped limb's own goal point as its law shows it, before any ride.
-   * Parameter seconds: Film seconds; read at the stop only.
+   * Parameter t: The film time; read at the stop only.
    * Returns: World metres.
    */
-  goal(seconds: number): IAutoMovieVector3;
+  goal(t: number): IAutoMovieVector3;
 
   /*
    * The met weapon's axis from the performer's own shown bones.
-   * Parameter seconds: Film seconds, at or before the stop.
+   * Parameter t: The film time, at or before the stop.
    * Returns: The axis ends, world metres.
    */
-  axis(seconds: number): readonly [IAutoMovieVector3, IAutoMovieVector3];
+  axis(t: number): readonly [IAutoMovieVector3, IAutoMovieVector3];
 }

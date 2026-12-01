@@ -9,11 +9,26 @@ import type { AutoMovieEnginePhysicalBalance } from "../AutoMovieEnginePhysicalB
 import type { AutoMovieEnginePhysicalBalanceTypes } from "../AutoMovieEnginePhysicalBalanceTypes";
 import { AutoMovieEnginePhysicalStanceSwing } from "../AutoMovieEnginePhysicalStanceSwing";
 import { AutoMovieEnginePhysics } from "../AutoMovieEnginePhysics";
+import type { AutoMovieEngineXpbdBody } from "../AutoMovieEngineXpbdBody";
 import { physicalSegmentIndex } from "./physicalSegmentIndex";
 
-export function physicalBalanceSwingImplementation(
+export function preparePhysicalBalanceSwingImplementation(
+  fixed: Pick<
+    AutoMovieEnginePhysicalBalanceTypes.ISense,
+    "profile" | "segments" | "limbs" | "policy" | "gravity"
+  >,
+): (
   input: AutoMovieEnginePhysicalBalance.ISwingInput,
-): AutoMovieEnginePhysicalBalance.ISwingResult {
+) => AutoMovieEnginePhysicalBalance.ISwingResult {
+  const limbs: ISwingLimb[] = fixed.limbs.map(
+    (limb: AutoMovieEnginePhysicalBalanceTypes.ILimb): ISwingLimb => ({
+      limb,
+      rigid: fixed.segments[physicalSegmentIndex(fixed.profile, limb.bone)]!,
+    }),
+  );
+  return (
+    input: AutoMovieEnginePhysicalBalance.ISwingInput,
+  ): AutoMovieEnginePhysicalBalance.ISwingResult => {
   const { sense } = input;
   const state: IAutoMoviePhysicalRecoveryState = input.state;
   const goals: Record<string, IAutoMovieVector3> = {};
@@ -26,9 +41,9 @@ export function physicalBalanceSwingImplementation(
   if (lifted.length === 0) return { state, goals, drives };
   const paths: IPhysicalBalanceSwingImplementationPath[] = [];
   for (const swing of lifted) {
-    const limb: AutoMovieEnginePhysicalBalanceTypes.ILimb = sense.limb(
-      swing.bone,
-    );
+    const { limb, rigid }: ISwingLimb = limbs.find(
+      (candidate: ISwingLimb): boolean => candidate.limb.bone === swing.bone,
+    )!;
 
     // The swinging limb's effective mass at its endpoint: the reaction its
     // path's acceleration asks of the stance (`AutoMovieEnginePhysicalStanceBalance`
@@ -38,12 +53,12 @@ export function physicalBalanceSwingImplementation(
       sense.segments,
       limb,
     );
-    const time: number = swing.end - swing.start;
+    const duration: number = swing.end - swing.start;
     const rise: number =
       swing.to.clearance > 0
         ? swing.to.clearance
         : AutoMovieEnginePhysicalStanceSwing.clearance(
-            time,
+            duration,
             sense.profile.mass,
             carried,
             sense.gravity,
@@ -76,14 +91,14 @@ export function physicalBalanceSwingImplementation(
       kind: "swing",
       seconds: sense.seconds,
       bone: swing.bone,
-      progress: (sense.seconds - swing.start) / time,
-      duration: time,
+      progress: (sense.seconds - swing.start) / duration,
+      duration,
       rise,
       hang: lowered,
       goal: { ...point },
       at: { ...position },
       goalVelocity: { ...motion.velocity },
-      velocity: sense.segments[physicalSegmentIndex(sense.profile, swing.bone)]!.velocityAtPoint(position),
+      velocity: rigid.velocityAtPoint(position),
       force: { ...force },
     });
   }
@@ -93,6 +108,15 @@ export function physicalBalanceSwingImplementation(
     drives,
     path: { ...paths[0]!, ...(paths[1] ? { pair: paths[1] } : {}) },
   };
+  };
+}
+
+/*
+ * One support limb with its endpoint's native segment.
+ */
+interface ISwingLimb {
+  limb: AutoMovieEnginePhysicalBalanceTypes.ILimb;
+  rigid: AutoMovieEngineXpbdBody;
 }
 
 interface IPhysicalBalanceSwingImplementationPath {

@@ -15,57 +15,69 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
  * Syst Meas Control 106:102), so one preparation more meets the bound where the
  * path stays. Where the slower base moves the path once, the second takes the
  * secant through the two refusals, exact where the span grows affinely with the
- * time scale; one that still refuses has the action refused with the whole time
- * it needs. The slower time reaches the template through the action's time
- * scale (`IAutoMovieMotionHumanActionContext.tempo`).
+ * time scale. A preparation stops at the first arm group that refuses, so one
+ * that meets a group's need can reveal another's, stepped to in turn: each
+ * refusing source has its own replans, a group of the preparation by its place
+ * among them, any other refusal under none. A source that still refuses has the
+ * action refused with the whole time it needs. The slower time reaches the
+ * template through the action's time scale
+ * (`IAutoMovieMotionHumanActionContext.tempo`).
  */
-export function paceHumanMotion(
-  context: IAutoMovieMotionHumanActionContext,
+export function preparePaceHumanMotion(
   prepare: (
     context: IAutoMovieMotionHumanActionContext,
   ) => IAutoMovieMotionHumanPrepared,
-): paceHumanMotion.IPaced {
-  const first: number = context.tempo ?? 1;
-  function attempt(
-    tempo: number,
-    replans: number,
-    last: ISample | undefined,
-  ): paceHumanMotion.IPaced {
-    const paced: IAutoMovieMotionHumanActionContext =
-      tempo === first ? context : { ...context, tempo };
-    try {
-      return { context: paced, motion: prepare(paced) };
-    } catch (error: unknown) {
-      const read: ISpan | undefined = span(error);
-      const factor: number = read === undefined ? 1 : read.needs / read.had;
-      if (read === undefined || factor <= 1) throw error;
-      if (replans >= REPLANS) {
-        const total: number = (tempo / first) * factor;
-        throw new AutoMovieMotionHumanRefusal({
-          kind: "reach",
-          axis: "duration",
-          value: total,
-          feasible: null,
-          reason: `the action needs at least ${total.toFixed(3)} times its time for its hands to move within the speed bound: replanned at ${(tempo / first).toFixed(3)} times its time, it still needs ${factor.toFixed(3)} times that`,
-          fix: "give the action more time",
-        });
+): (
+  context: IAutoMovieMotionHumanActionContext,
+) => preparePaceHumanMotion.IPaced {
+  return (
+    context: IAutoMovieMotionHumanActionContext,
+  ): preparePaceHumanMotion.IPaced => {
+    const first: number = context.tempo ?? 1;
+    function attempt(
+      tempo: number,
+      sources: readonly ISource[],
+    ): preparePaceHumanMotion.IPaced {
+      const paced: IAutoMovieMotionHumanActionContext =
+        tempo === first ? context : { ...context, tempo };
+      try {
+        return { context: paced, motion: prepare(paced) };
+      } catch (error: unknown) {
+        const read: ISpan | undefined = span(error);
+        const factor: number = read === undefined ? 1 : read.needs / read.had;
+        if (read === undefined || factor <= 1) throw error;
+        const last: ISource | undefined = sources.find(
+          ({ group }: ISource): boolean => group === read.group,
+        );
+        const replans: number = last?.replans ?? 0;
+        if (replans >= REPLANS) {
+          const total: number = (tempo / first) * factor;
+          throw new AutoMovieMotionHumanRefusal({
+            kind: "reach",
+            axis: "duration",
+            value: total,
+            feasible: null,
+            reason: `the action needs at least ${total.toFixed(3)} times its time for its hands to move within the speed bound: replanned at ${(tempo / first).toFixed(3)} times its time, it still needs ${factor.toFixed(3)} times that`,
+            fix: "give the action more time",
+          });
+        }
+        const slope: number =
+          last === undefined || tempo - last.tempo <= 0
+            ? 0
+            : (read.had - last.had) / (tempo - last.tempo);
+        const secant: number =
+          slope > 0 ? tempo + (read.needs - read.had) / slope : 0;
+        return attempt(Math.max(secant, tempo * factor), [
+          ...sources.filter((source: ISource): boolean => source !== last),
+          { group: read.group, replans: replans + 1, tempo, had: read.had },
+        ]);
       }
-      const slope: number =
-        last === undefined || tempo - last.tempo <= 0
-          ? 0
-          : (read.had - last.had) / (tempo - last.tempo);
-      const secant: number =
-        slope > 0 ? tempo + (read.needs - read.had) / slope : 0;
-      return attempt(Math.max(secant, tempo * factor), replans + 1, {
-        tempo,
-        had: read.had,
-      });
     }
-  }
-  return attempt(first, 0, undefined);
+    return attempt(first, []);
+  };
 }
 
-export namespace paceHumanMotion {
+export namespace preparePaceHumanMotion {
   /* A motion and the context it was prepared in, at its time scale. */
   export interface IPaced {
     /* The context. */
@@ -77,9 +89,16 @@ export namespace paceHumanMotion {
 }
 
 /*
- * A refusal's span at the time scale it was prepared at.
+ * One refusing source: its replans so far, and its last refusal's span at the
+ * time scale it was prepared at.
  */
-interface ISample {
+interface ISource {
+  /* The refusing arm group; none for any other refusal. */
+  group: number | undefined;
+
+  /* How many replans it has had. */
+  replans: number;
+
   /* The time scale. */
   tempo: number;
 
@@ -91,6 +110,9 @@ interface ISample {
  * A speed refusal's span: what it had and what it needs, seconds.
  */
 interface ISpan {
+  /* The refusing arm group; none for any other refusal. */
+  group: number | undefined;
+
   /* The span it had. */
   had: number;
 
@@ -121,5 +143,9 @@ function span(error: unknown): ISpan | undefined {
     error.value <= 0
   )
     return undefined;
-  return { had: error.value, needs: error.feasible.minimum };
+  return {
+    group: error.group,
+    had: error.value,
+    needs: error.feasible.minimum,
+  };
 }

@@ -17,6 +17,17 @@ export namespace hingedSwivelSwept {
     probe: (angle: number) => T;
 
     /*
+     * The one search's list of scored steps, by sweep step.
+     */
+    steps: (T | undefined)[];
+
+    /*
+     * The one search's list of refinements, by the step whose bracket they
+     * refine.
+     */
+    refined: (T | undefined)[];
+
+    /*
      * Whether every swivel from `low` to `high` degrees is certain to
      * overshoot; none to refuse nothing.
      */
@@ -27,13 +38,13 @@ export namespace hingedSwivelSwept {
    * The first candidate the sweep scores, in branch and step order: the first
    * step whose swivels within two steps of it are not all refused.
    * Parameter branches: The branches, in the sweep's order.
-   * Returns: That candidate with its branch's place and its step, and whether a
-   * step before it was refused; no candidate when every step of every branch is
+   * Returns: That candidate, listed at its branch's step, and whether a step
+   * before it was refused; no candidate when every step of every branch is
    * refused.
    */
   export function first<T>(branches: readonly IBranch<T>[]): IFirstResult<T> {
     let skipped: boolean = false;
-    for (const [place, branch] of branches.entries())
+    for (const branch of branches)
       for (let step: number = 0; step * STEP < 360; ++step) {
         const angle: number = step * STEP;
         if (
@@ -43,9 +54,11 @@ export namespace hingedSwivelSwept {
           skipped = true;
           continue;
         }
-        return { candidate: branch.probe(angle), place, step, skipped };
+        const candidate: T = branch.steps[step] ?? branch.probe(angle);
+        branch.steps[step] = candidate;
+        return { candidate, skipped };
       }
-    return { candidate: null, place: -1, step: -1, skipped };
+    return { candidate: null, skipped };
   }
 
   /*
@@ -62,26 +75,19 @@ export namespace hingedSwivelSwept {
    * accepts it (`certified`).
    * Parameter fixed: The candidate order; the refinement; the first candidate's
    * certificate when the caller has one.
-   * Returns: A reader of the branches with their scorers and refusals, and of the
-   * first candidate where the caller read it (`first`): the chosen candidate,
-   * none when every step is refused, and whether any step was refused before
-   * the search ended.
+   * Returns: A reader of the branches with their scorers, the search's lists and
+   * refusals: the chosen candidate, none when every step is refused, and whether
+   * any step was refused before the search ended.
    */
   export function prepareSweep<T>(
     fixed: ISweepFixed<T>,
-  ): (
-    branches: readonly IBranch<T>[],
-    first?: IFirstResult<T>,
-  ) => ISweepResult<T> {
+  ): (branches: readonly IBranch<T>[]) => ISweepResult<T> {
     const { better, refine, certified }: ISweepFixed<T> = fixed;
-    return (
-      branches: readonly IBranch<T>[],
-      first?: IFirstResult<T>,
-    ): ISweepResult<T> => {
+    return (branches: readonly IBranch<T>[]): ISweepResult<T> => {
       let chosen: T | null = null;
       let skipped: boolean = false;
       let opening: boolean = true;
-      for (const [place, branch] of branches.entries()) {
+      for (const branch of branches) {
         const swept: (T | null)[] = [];
         for (let step: number = 0; step * STEP < 360; ++step) {
           const angle: number = step * STEP;
@@ -93,13 +99,8 @@ export namespace hingedSwivelSwept {
             swept.push(null);
             continue;
           }
-          const candidate: T =
-            first !== undefined &&
-            first.candidate !== null &&
-            first.place === place &&
-            first.step === step
-              ? first.candidate
-              : branch.probe(angle);
+          const candidate: T = branch.steps[step] ?? branch.probe(angle);
+          branch.steps[step] = candidate;
           if (opening && certified !== undefined && certified(candidate))
             return { chosen: candidate, skipped };
           opening = false;
@@ -120,7 +121,9 @@ export namespace hingedSwivelSwept {
             continue;
           if (better(before, at) || better(after, at)) continue;
           if (!better(at, before) && !better(at, after)) continue;
-          const least: T = refine(branch.probe, step * STEP);
+          const least: T =
+            branch.refined[step] ?? refine(branch.probe, step * STEP);
+          branch.refined[step] = least;
           if (better(least, chosen)) chosen = least;
         }
       }
@@ -131,8 +134,6 @@ export namespace hingedSwivelSwept {
   /** The result of `first`. */
   export interface IFirstResult<T> {
     candidate: T | null;
-    place: number;
-    step: number;
     skipped: boolean;
   }
 

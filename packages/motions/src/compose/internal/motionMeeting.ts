@@ -12,27 +12,41 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { humanTargetFallback } from "./humanTargetFallback";
+import { prepareHumanTargetFallback } from "./humanTargetFallback";
 import { motionMeetingMean } from "./motionMeetingMean";
 import { agreeMotionJointTiming } from "./agreeMotionJointTiming";
 import type { IAgreeMotionJointTimingRole } from "./IAgreeMotionJointTimingRole";
-import { humanFrameLocal } from "../../posture/internal/humanFrameLocal";
+import { prepareHumanFrameLocal } from "../../posture/internal/humanFrameLocal";
 
 /*
  * The meeting of a mutual action.
  * Parameter kind: The kind.
- * Parameter roles: The roles present, in any order, each from the second it
- * sets out (`start`).
- * Parameter context: The film second a role without its own start sets out at.
- * Parameter window: The film seconds it holds over; its natural instants when
- * absent.
- * Returns: The meeting.
+ * Returns: The meeting at the roles present, in any order, each from the second
+ * it sets out (`start`), the film second a role without its own start sets out
+ * at, and the film seconds it holds over, its natural instants when absent.
  * A `participant` refusal on `roles` with the kind's
  * range of roles, with no role or more roles than the kind has; on `role`
  * listing the kind's roles, for a role it does not name; and a `parameter`
  * refusal on `window` when the window ends before the contact can be made.
  */
-export function motionMeeting(
+export function prepareMotionMeeting(
+  kind: IAutoMovieMotionMeetingKind,
+): (
+  roles: readonly IAutoMovieMotionMeetingRole[],
+  context: IAutoMovieMotionMeeting.IOfContext,
+  window?: IAutoMovieMotionMeeting.IWindow,
+) => IAutoMovieMotionMeeting {
+  return (
+    roles: readonly IAutoMovieMotionMeetingRole[],
+    context: IAutoMovieMotionMeeting.IOfContext,
+    window?: IAutoMovieMotionMeeting.IWindow,
+  ): IAutoMovieMotionMeeting => met(kind, roles, context, window);
+}
+
+/*
+ * A kind's meeting of the roles present.
+ */
+function met(
   kind: IAutoMovieMotionMeetingKind,
   roles: readonly IAutoMovieMotionMeetingRole[],
   context: IAutoMovieMotionMeeting.IOfContext,
@@ -122,9 +136,11 @@ export function motionMeeting(
     };
     world = {};
     normals = {};
+    const turned: (world: IAutoMovieVector3) => IAutoMovieVector3 =
+      prepareHumanFrameLocal(axes);
     for (const [name, surface] of Object.entries(surfaces)) {
       world[name] = surface.point;
-      normals[name] = humanFrameLocal(axes, surface.normal);
+      normals[name] = turned(surface.normal);
     }
   } else if (solid && kind.place !== undefined) world = kind.place(ordered);
   else
@@ -138,27 +154,23 @@ export function motionMeeting(
           motionMeetingMean(
             ordered.map(
               (r: IAutoMovieMotionMeetingRole): IAutoMovieVector3 =>
-                humanTargetFallback(r.body, r.posture, place).point,
+                prepareHumanTargetFallback(r.body, place)(r.posture).point,
             ),
           ),
         ],
       ),
     );
-  const timings: IAutoMovieMotionMeetingTiming[] = ordered.map(
-    (r: IAutoMovieMotionMeetingRole): IAutoMovieMotionMeetingTiming =>
-      kind.timing(r, world),
-  );
   // The instants are agreed as three phases ending at `ready`, `stroke` and
   // `relax` (`agreeMotionJointTiming`, the one agreement a mutual act's
   // phases use): the contact waits for the latest role's own arrival from the
   // second it sets out, and the dwell lasts the longest any role needs.
-  const agreed: IAutoMovieMotionJointTiming = agreeMotionJointTiming(
+  // Every role names the three phases in one order, so the agreed phases are
+  // these three in it.
+  const [readied, struck, relaxed]: readonly IAutoMovieMotionJointTiming.IPhase[] =
+    agreeMotionJointTiming(
     ordered.map(
-      (
-        r: IAutoMovieMotionMeetingRole,
-        i: number,
-      ): IAgreeMotionJointTimingRole => {
-        const t: IAutoMovieMotionMeetingTiming = timings[i]!;
+      (r: IAutoMovieMotionMeetingRole): IAgreeMotionJointTimingRole => {
+        const t: IAutoMovieMotionMeetingTiming = kind.timing(r, world);
         return {
           subject: r.subject,
           start: r.start ?? context.start,
@@ -170,20 +182,15 @@ export function motionMeeting(
         };
       },
     ),
-  );
-  function latest(key: keyof IAutoMovieMotionMeetingTiming): number {
-    return agreed.phases.find(
-      (p: IAutoMovieMotionJointTiming.IPhase): boolean => p.name === key,
-    )!.to;
-  }
+  ).phases;
 
   // A window moves the whole meeting later to its start and holds the
   // contact to its end.
   const shift: number =
     window?.from === undefined
       ? 0
-      : Math.max(0, window.from - latest("stroke"));
-  const stroke: number = latest("stroke") + shift;
+      : Math.max(0, window.from - struck!.to);
+  const stroke: number = struck!.to + shift;
   if (window?.to !== undefined && window.to < stroke - 1e-9)
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
@@ -194,9 +201,9 @@ export function motionMeeting(
       fix: "end the window later, or start the action earlier",
     });
   const instants: IAutoMovieMotionMeetingTiming = {
-    ready: latest("ready") + shift,
+    ready: readied!.to + shift,
     stroke,
-    relax: window?.to ?? latest("relax") + shift,
+    relax: window?.to ?? relaxed!.to + shift,
   };
 
   // A coupling is the kind's, from the ordered roles, and only when every
@@ -205,6 +212,8 @@ export function motionMeeting(
     solid && kind.couple !== undefined
       ? kind.couple(ordered, instants)
       : undefined;
+  const local: (world: IAutoMovieVector3) => IAutoMovieVector3 =
+    prepareHumanFrameLocal(frame);
   return {
     kind: kind.name,
     frame,
@@ -214,7 +223,7 @@ export function motionMeeting(
         ([name, point]: [string, IAutoMovieVector3]): [
           string,
           IAutoMovieVector3,
-        ] => [name, humanFrameLocal(frame, point)],
+        ] => [name, local(point)],
       ),
     ),
     instants,

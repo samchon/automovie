@@ -6,7 +6,7 @@ import type {
 
 export interface IHumanArmPlannedReadEntry {
   /* The instant's second. */
-  seconds: number;
+  time: number;
   posture: IAutoMovieMotionHumanPosture;
   pose: IAutoMoviePose;
 

@@ -124,6 +124,12 @@ function prepareWalker(
       dx: part.via[k + 1]!.x - part.via[k]!.x,
       dz: part.via[k + 1]!.z - part.via[k]!.z,
     });
+  const reached: ReturnType<
+    typeof AutoMovieEngineKeyframeSearch.prepareFirstAtOrAfter
+  > = AutoMovieEngineKeyframeSearch.prepareFirstAtOrAfter(
+    arcs.length,
+    (index: number): number => arcs[index]!,
+  );
   const where = (t: number): IAutoMovieVector3 => {
     if (part.via.length === 1) return part.via[0]!;
     const s: number = Math.max(0, (t - part.delay) * speed);
@@ -131,17 +137,7 @@ function prepareWalker(
     // stretch for any beyond it.
     const stretch: IStretch =
       stretches[
-        Math.min(
-          stretches.length - 1,
-          Math.max(
-            0,
-            AutoMovieEngineKeyframeSearch.firstAtOrAfter(
-              arcs.length,
-              (index: number): number => arcs[index]!,
-              s,
-            ) - 1,
-          ),
-        )
+        Math.min(stretches.length - 1, Math.max(0, reached(s) - 1))
       ]!;
     const u: number =
       stretch.span < 1e-12 ? 1 : Math.min(1, (s - stretch.start) / stretch.span);

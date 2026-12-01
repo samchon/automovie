@@ -6,17 +6,26 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { projectPhysicalTargets } from "./projectPhysicalTargets";
+import { prepareProjectPhysicalTargets } from "./projectPhysicalTargets";
 import { AutoMovieEnginePhysics } from "../AutoMovieEnginePhysics";
 
 /*
  * Project a body's authored joint limits and place the coherent tree at its
  * actual root.
  */
-export function initialPhysicalContactTargets(
-  input: IAutoMoviePlanPhysicalContactTargets.IInput,
-): Record<string, IAutoMovieRigidTransform> {
-  const profile: IAutoMoviePhysicalProfile = input.profiles[input.body]!;
+export function prepareInitialPhysicalContactTargets(
+  fixed: Pick<
+    IAutoMoviePlanPhysicalContactTargets.IInput,
+    "profiles" | "body"
+  >,
+): (
+  moment: Pick<
+    IAutoMoviePlanPhysicalContactTargets.IInput,
+    "targets" | "actual"
+  >,
+) => Record<string, IAutoMovieRigidTransform> {
+  const { body } = fixed;
+  const profile: IAutoMoviePhysicalProfile = fixed.profiles[body]!;
   const root: string = profile.segments.find(
     (segment: IAutoMoviePhysicalSegment): boolean =>
       !profile.joints.some(
@@ -24,11 +33,12 @@ export function initialPhysicalContactTargets(
           joint.child === segment.bone,
       ),
   )!.bone;
-  const coherent: Record<string, IAutoMovieRigidTransform> =
-    projectPhysicalTargets(profile, input.targets).targets;
-  return AutoMovieEnginePhysics.rebasePhysicalTargets(
-    coherent,
-    root,
-    input.actual[input.body]![root]!,
-  );
+  const project: ReturnType<typeof prepareProjectPhysicalTargets> =
+    prepareProjectPhysicalTargets(profile);
+  return ({ targets, actual }) =>
+    AutoMovieEnginePhysics.rebasePhysicalTargets(
+      project(targets).targets,
+      root,
+      actual[body]![root]!,
+    );
 }

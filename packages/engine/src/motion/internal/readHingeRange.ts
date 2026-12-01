@@ -2,6 +2,8 @@ import type {
   IAutoMovieFitChainToTargetProps,
   IAutoMovieJointAxes,
   IAutoMoviePreparedChainPlant,
+  IAutoMovieQuaternion,
+  IAutoMovieResolvedJointAngles,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -38,15 +40,15 @@ export function readHingeRange(
     axes.flexion,
     1 / length,
   );
-  function read(degrees: number): number {
-    return (
-      AutoMovieEngineKinematicsJointRotation.decomposeJointRotationOnBasis(
-        AutoMovieEngineQuaternion.fromAxisAngle(hinge, degrees),
-        basis,
-        props.restFrames?.[props.chain.lower],
-      ).flexion ?? 0
+  const about: (degrees: number) => IAutoMovieQuaternion =
+    AutoMovieEngineQuaternion.prepareAxisAngle(hinge);
+  const decompose: (q: IAutoMovieQuaternion) => IAutoMovieResolvedJointAngles =
+    AutoMovieEngineKinematicsJointRotation.prepareDecomposeJointRotation(
+      basis,
+      props.restFrames?.[props.chain.lower],
     );
-  }
+  const read = (degrees: number): number =>
+    decompose(about(degrees)).flexion ?? 0;
   const offset: number = read(0);
   const slope: number = read(1) - offset;
   if (Math.abs(Math.abs(slope) - 1) > 1e-6) return null;

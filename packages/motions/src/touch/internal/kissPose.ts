@@ -34,7 +34,6 @@ export function prepareKissPose(
     humanHeadShare(2, twist);
   const leaning: ReturnType<typeof prepareKissBody> = prepareKissBody(
     body,
-    entry,
     stance,
     seated,
   );
@@ -45,7 +44,7 @@ export function prepareKissPose(
       s.twist === undefined
         ? initialTurn
         : humanHeadShare(2, s.twist);
-    const leaned: IAutoMovieMotionHumanPosture = leaning(s, 1);
+    const leaned: IAutoMovieMotionHumanPosture = leaning(entry, s, 1);
     const head: ReturnType<typeof humanHeadShare> =
       humanHeadShare(0, s.flexion);
     function held(bone: KissPoseHeldBone): readonly [number, number, number] {

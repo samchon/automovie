@@ -22,7 +22,7 @@ export interface IHumanForceExchangeAnswer {
    * The body moved by the answer at a second since the answer's start: the
    * counter-lean or the draw, held at the break.
    */
-  move(posture: IAutoMovieMotionHumanPosture, seconds: number): IAutoMovieMotionHumanPosture;
+  move(posture: IAutoMovieMotionHumanPosture, t: number): IAutoMovieMotionHumanPosture;
 
   /* The centre's speed along the pull at the break. */
   speed: number;

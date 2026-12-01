@@ -580,27 +580,27 @@ export namespace AutoMovieMotionHumanAuditTangleMargin {
     return (
       frames: readonly (readonly IAutoMovieMotionHumanColliders.IPlaced[])[],
     ): Float64Array[] => {
-    const out: Float64Array[] = [];
-    for (let k: number = 0; k < frames.length; k++) {
-      const sum: Float64Array = new Float64Array(extents.length);
-      if (k > 0) {
-        const before: Float64Array = out[k - 1]!;
-        for (let s: number = 0; s < extents.length; s++) {
-          const a: IAutoMovieMotionHumanColliders.IPlaced = frames[k - 1]![s]!;
-          const b: IAutoMovieMotionHumanColliders.IPlaced = frames[k]![s]!;
-          const turn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
-            b.pose.rotation,
-            AutoMovieEngineQuaternion.inverse(a.pose.rotation),
-          );
-          sum[s] =
-            before[s]! +
-            AutoMovieEngineVector3.distance(a.pose.position, b.pose.position) +
-            2 * Math.hypot(turn.x, turn.y, turn.z) * extents[s]!;
+      const out: Float64Array[] = [];
+      for (let k: number = 0; k < frames.length; k++) {
+        const sum: Float64Array = new Float64Array(extents.length);
+        if (k > 0) {
+          const before: Float64Array = out[k - 1]!;
+          for (let s: number = 0; s < extents.length; s++) {
+            const a: IAutoMovieMotionHumanColliders.IPlaced = frames[k - 1]![s]!;
+            const b: IAutoMovieMotionHumanColliders.IPlaced = frames[k]![s]!;
+            const turn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+              b.pose.rotation,
+              AutoMovieEngineQuaternion.inverse(a.pose.rotation),
+            );
+            sum[s] =
+              before[s]! +
+              AutoMovieEngineVector3.distance(a.pose.position, b.pose.position) +
+              2 * Math.hypot(turn.x, turn.y, turn.z) * extents[s]!;
+          }
         }
+        out.push(sum);
       }
-      out.push(sum);
-    }
-    return out;
+      return out;
     };
   }
 }

@@ -281,6 +281,8 @@ export namespace HumanRide {
       const rides: IPedalRide[] = pedals.map(
         (pedal: placeRideFeet.IRidePedal): IPedalRide => ({
           pedal,
+          leg: prepareLeg(pedal.side),
+          ball: humanFootOffset(context.body, pedal.side, "ball"),
           strayed: prepareStrayed(pedal.id, pedal.began),
           ankled: HumanMountRider.prepareAnkled(context.body, pedal.side),
         }),
@@ -350,16 +352,15 @@ export namespace HumanRide {
         const limbs: IAutoMovieMotionHumanPosture["limbs"] = {
           ...carried.limbs,
         };
-        for (const { pedal, strayed } of rides) {
-          const goal: IAutoMovieHumanLimbGoal | undefined =
-            pedal.side === "left" ? carried.limbs.leftLeg : carried.limbs.rightLeg;
+        for (const { leg, strayed } of rides) {
+          const goal: IAutoMovieHumanLimbGoal | undefined = leg.read(
+            carried.limbs,
+          );
           if (goal === undefined) continue;
-          const moved: IAutoMovieHumanLimbGoal = {
+          leg.write(limbs, {
             ...goal,
             point: AutoMovieEngineVector3.add(goal.point, strayed(film, now)),
-          };
-          if (pedal.side === "left") limbs.leftLeg = moved;
-          else limbs.rightLeg = moved;
+          });
         }
         for (const foot of retained)
           if (foot.side === "left") limbs.leftLeg = foot.at(film, sample);
@@ -428,34 +429,34 @@ export namespace HumanRide {
           humanPostureHeading(out),
           out.joints.hips,
         );
-        for (const { pedal, ankled } of rides) {
-          const goal: IAutoMovieHumanLimbGoal | undefined =
-            pedal.side === "left" ? limbs.leftLeg : limbs.rightLeg;
+        for (const { pedal, leg, ball, ankled } of rides) {
+          const goal: IAutoMovieHumanLimbGoal | undefined = leg.read(limbs);
           if (goal === undefined) continue;
-          const pointed: IAutoMovieHumanLimbGoal = ankled(
-            // A pedalling foot bears on its ball, so where the ankle cannot give the foot its turn (at the top of the stroke) the ball stays on the pedal and the turn gives way; its knee bends forward, toward a point a thigh's length ahead of its hip (the bend hint picks the side only), whichever way the leg came onto it.
-            {
-              ...goal,
-              contact:
-                goal.contact ??
-                humanFootOffset(context.body, pedal.side, "ball"),
-              bend: AutoMovieEngineVector3.add(
-                hips[pedal.side],
-                AutoMovieEngineQuaternion.rotateVector(
-                  humanPostureHeading(out),
-                  {
-                    x: 0,
-                    y: 0,
-                    z: context.body.measure.thigh,
-                  },
+          const hip: IAutoMovieVector3 =
+            pedal.side === "left" ? hips.left : hips.right;
+          leg.write(
+            limbs,
+            ankled(
+              // A pedalling foot bears on its ball, so where the ankle cannot give the foot its turn (at the top of the stroke) the ball stays on the pedal and the turn gives way; its knee bends forward, toward a point a thigh's length ahead of its hip (the bend hint picks the side only), whichever way the leg came onto it.
+              {
+                ...goal,
+                contact: goal.contact ?? ball,
+                bend: AutoMovieEngineVector3.add(
+                  hip,
+                  AutoMovieEngineQuaternion.rotateVector(
+                    humanPostureHeading(out),
+                    {
+                      x: 0,
+                      y: 0,
+                      z: context.body.measure.thigh,
+                    },
+                  ),
                 ),
-              ),
-            },
-            hips[pedal.side],
-            humanPostureHeading(out),
+              },
+              hip,
+              humanPostureHeading(out),
+            ),
           );
-          if (pedal.side === "left") limbs.leftLeg = pointed;
-          else limbs.rightLeg = pointed;
         }
         return publish(out, now);
       };
@@ -486,12 +487,10 @@ export namespace HumanRide {
           hipJoints(context.body, seated.root, level, seated.joints.hips);
         // Each pedal's goal in the posture the ride sits in is fixed.
         const sitting: ISitting[] = rides.map(
-          ({ pedal, strayed }: IPedalRide): ISitting => ({
+          ({ pedal, leg, strayed }: IPedalRide): ISitting => ({
             pedal,
             strayed,
-            goal: (pedal.side === "left"
-              ? seated.limbs.leftLeg
-              : seated.limbs.rightLeg)!,
+            goal: leg.read(seated.limbs)!,
           }),
         );
         placeRideFeet.reach({
@@ -567,6 +566,8 @@ export namespace HumanRide {
  */
 interface IPedalRide {
   pedal: placeRideFeet.IRidePedal;
+  leg: ILeg;
+  ball: IAutoMovieVector3;
   strayed: (
     film: number,
     now: IAutoMovieRigidTransform,
@@ -577,6 +578,39 @@ interface IPedalRide {
     hip: IAutoMovieVector3,
     level: IAutoMovieQuaternion,
   ) => IAutoMovieHumanLimbGoal;
+}
+
+/*
+ * A leg's field of a posture's limbs: the reader of its goal and the writer of
+ * a goal into a copy of the limbs.
+ */
+interface ILeg {
+  read: (
+    limbs: IAutoMovieMotionHumanPosture["limbs"],
+  ) => IAutoMovieHumanLimbGoal | undefined;
+  write: (
+    limbs: IAutoMovieMotionHumanPosture["limbs"],
+    goal: IAutoMovieHumanLimbGoal,
+  ) => void;
+}
+
+/*
+ * The reader and the writer of a side's leg field.
+ */
+function prepareLeg(side: AutoMovieHumanSide): ILeg {
+  return side === "left"
+    ? {
+        read: (limbs) => limbs.leftLeg,
+        write: (limbs, goal): void => {
+          limbs.leftLeg = goal;
+        },
+      }
+    : {
+        read: (limbs) => limbs.rightLeg,
+        write: (limbs, goal): void => {
+          limbs.rightLeg = goal;
+        },
+      };
 }
 
 /*

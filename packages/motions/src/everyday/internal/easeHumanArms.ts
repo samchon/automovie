@@ -34,19 +34,16 @@ export namespace easeHumanArms {
    * (`blendHumanJoint`) and the digits angle by angle, as a trajectory plays
    * them.
    * Parameter body: The body.
-   * Parameter posture: The posture whose joints are eased.
-   * Parameter weight: 0 for `from`, 1 for `to`.
    * Parameter eases: Whether a joint is eased.
    * Parameter from: A joint's angles at weight 0; the posture's own where
    * none is given.
    * Parameter to: A joint's angles at weight 1; the posture's own where none
    * is given.
-   * Returns: The posture with those joints eased.
+   * Returns: For the posture whose joints are eased and the weight, 0 for
+   * `from` and 1 for `to`, the posture with those joints eased.
    */
-  export function eased(
+  export function prepareEased(
     body: IAutoMovieMotionHumanBody,
-    posture: IAutoMovieMotionHumanPosture,
-    weight: number,
     eases: (bone: AutoMovieHumanoidBone) => boolean,
     from: (
       bone: AutoMovieHumanoidBone,
@@ -54,25 +51,35 @@ export namespace easeHumanArms {
     to: (
       bone: AutoMovieHumanoidBone,
     ) => readonly [number, number, number] | undefined,
-  ): IAutoMovieMotionHumanPosture {
-    const joints: IAutoMovieMotionHumanPosture["joints"] = {
-      ...posture.joints,
+  ): (
+    posture: IAutoMovieMotionHumanPosture,
+    weight: number,
+  ) => IAutoMovieMotionHumanPosture {
+    return (
+      posture: IAutoMovieMotionHumanPosture,
+      weight: number,
+    ): IAutoMovieMotionHumanPosture => {
+      const joints: IAutoMovieMotionHumanPosture["joints"] = {
+        ...posture.joints,
+      };
+      for (const bone of Object.keys(
+        posture.joints,
+      ) as AutoMovieHumanoidBone[]) {
+        const own: readonly [number, number, number] | undefined =
+          posture.joints[bone];
+        if (own === undefined || !ARM.test(bone) || !eases(bone)) continue;
+        const a: readonly [number, number, number] = from(bone) ?? own;
+        const b: readonly [number, number, number] = to(bone) ?? own;
+        joints[bone] = LINKED.test(bone)
+          ? blendHumanJointBetween(body, bone, a, b)(weight)
+          : [
+              a[0] + (b[0] - a[0]) * weight,
+              a[1] + (b[1] - a[1]) * weight,
+              a[2] + (b[2] - a[2]) * weight,
+            ];
+      }
+      return { ...posture, joints };
     };
-    for (const bone of Object.keys(posture.joints) as AutoMovieHumanoidBone[]) {
-      const own: readonly [number, number, number] | undefined =
-        posture.joints[bone];
-      if (own === undefined || !ARM.test(bone) || !eases(bone)) continue;
-      const a: readonly [number, number, number] = from(bone) ?? own;
-      const b: readonly [number, number, number] = to(bone) ?? own;
-      joints[bone] = LINKED.test(bone)
-        ? blendHumanJointBetween(body, bone, a, b)(weight)
-        : [
-            a[0] + (b[0] - a[0]) * weight,
-            a[1] + (b[1] - a[1]) * weight,
-            a[2] + (b[2] - a[2]) * weight,
-          ];
-    }
-    return { ...posture, joints };
   }
 
   /*
@@ -81,45 +88,50 @@ export namespace easeHumanArms {
    * (`AutoMovieEngineFilmTolerance.SELF`) from the trajectory's, with that
    * side's arm and digit joints as entered, to settle from.
    * Parameter body: The body.
-   * Parameter laid: The action's posture at its start, its arms written.
-   * Parameter shown: The pose the action is entered with, as displayed.
-   * Returns: The settling sides and their entered joints.
+   * Returns: For the action's posture at its start, its arms written, and the
+   * pose the action is entered with, as displayed, the settling sides and
+   * their entered joints.
    */
-  export function settling(
+  export function prepareSettling(
     body: IAutoMovieMotionHumanBody,
-    laid: IAutoMovieMotionHumanPosture,
-    shown: IAutoMoviePose,
-  ): ISettling {
+  ): (laid: IAutoMovieMotionHumanPosture, shown: IAutoMoviePose) => ISettling {
     const hands: readonly AutoMovieHumanoidBone[] = ["leftHand", "rightHand"];
-    const trajectory: IAutoMovieResolvedBones = poseBones(
-      body,
-      resolveHumanPosture(body, laid).pose,
-      hands,
-    );
-    const entry: IAutoMovieResolvedBones = poseBones(body, shown, hands);
-    const sides: Partial<Record<AutoMovieHumanSide, true>> = {};
-    const joints: IAutoMovieMotionHumanPosture["joints"] = {};
-    for (const side of ["left", "right"] as const) {
-      if (
-        AutoMovieEngineVector3.distance(
-          trajectory[AutoMovieEngineBoneIndex[`${side}Hand`]]!.worldPosition,
-          entry[AutoMovieEngineBoneIndex[`${side}Hand`]]!.worldPosition,
-        ) <= AutoMovieEngineFilmTolerance.SELF
-      )
-        continue;
-      sides[side] = true;
-      const arm: IAutoMovieMotionHumanArmAngles.IAngles = humanArmAnglesAngles(
-        shown,
-        side,
+    const handAt: Record<AutoMovieHumanSide, number> = {
+      left: AutoMovieEngineBoneIndex.leftHand,
+      right: AutoMovieEngineBoneIndex.rightHand,
+    };
+    return (
+      laid: IAutoMovieMotionHumanPosture,
+      shown: IAutoMoviePose,
+    ): ISettling => {
+      const trajectory: IAutoMovieResolvedBones = poseBones(
+        body,
+        resolveHumanPosture(body, laid).pose,
+        hands,
       );
-      joints[`${side}UpperArm`] = arm.upper;
-      joints[`${side}LowerArm`] = arm.lower;
-      joints[`${side}Hand`] = arm.hand;
-      for (const [bone, angles] of Object.entries(arm.fingers ?? {}))
-        if (angles !== undefined)
-          joints[bone as AutoMovieHumanoidBone] = angles;
-    }
-    return { sides, joints };
+      const entry: IAutoMovieResolvedBones = poseBones(body, shown, hands);
+      const sides: Partial<Record<AutoMovieHumanSide, true>> = {};
+      const joints: IAutoMovieMotionHumanPosture["joints"] = {};
+      for (const side of ["left", "right"] as const) {
+        if (
+          AutoMovieEngineVector3.distance(
+            trajectory[handAt[side]]!.worldPosition,
+            entry[handAt[side]]!.worldPosition,
+          ) <= AutoMovieEngineFilmTolerance.SELF
+        )
+          continue;
+        sides[side] = true;
+        const arm: IAutoMovieMotionHumanArmAngles.IAngles =
+          humanArmAnglesAngles(shown, side);
+        joints[`${side}UpperArm`] = arm.upper;
+        joints[`${side}LowerArm`] = arm.lower;
+        joints[`${side}Hand`] = arm.hand;
+        for (const [bone, angles] of Object.entries(arm.fingers ?? {}))
+          if (angles !== undefined)
+            joints[bone as AutoMovieHumanoidBone] = angles;
+      }
+      return { sides, joints };
+    };
   }
 
   /*

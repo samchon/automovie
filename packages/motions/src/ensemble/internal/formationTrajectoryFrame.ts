@@ -51,18 +51,18 @@ export function prepareFormationTrajectoryFrame(
       kept: spans.before[k] ?? spans.after[k + 1] ?? 0,
     });
   }
+  const spanAt: ReturnType<
+    typeof AutoMovieEngineKeyframeSearch.prepareSegment
+  > = AutoMovieEngineKeyframeSearch.prepareSegment(
+    s.length,
+    (index: number): number => s[index]!.seconds,
+    "next",
+  );
   return (t: number): formationTrajectoryFrame.IPlace => {
     // The last span start at or before the time, at most the second to last
     // sample, found by bisection: a steered crowd's trajectory holds a sample
     // every film frame, and every member reads it at every frame.
-    const r: ISpan = records[
-      AutoMovieEngineKeyframeSearch.segment(
-        s.length,
-        (index: number): number => s[index]!.seconds,
-        t,
-        "next",
-      )
-    ]!;
+    const r: ISpan = records[spanAt(t)]!;
     const u: number =
       r.length <= 0 ? 0 : Math.min(1, Math.max(0, (t - r.start) / r.length));
     return {

@@ -22,7 +22,8 @@ import { WALK_LOCOMOTE_LOWERING_TOLERANCE } from "./walkLocomoteLowering";
 import { WALK_REACH_FADE } from "./walkReach";
 import type { IWalkPostureSettled } from "./walkPosture";
 import type { IWalkReachGround } from "./walkReach";
-import type { IWalkFootEnd } from "./walkFoot";
+import type { IWalkPostureReached } from "./walkPosture";
+import type { IWalkReachStance } from "./walkReachStance";
 import type { IPrepareWalkReachSwingReached } from "./prepareWalkReachSwing";
 
 /*
@@ -351,7 +352,7 @@ type IReach = (
   settled: IWalkReachGround,
   foot: IAutoMovieMotionHumanWalkFoot.IScheduled,
   legs: readonly AutoMovieHumanSide[],
-) => IWalkFootEnd;
+) => IWalkPostureReached;
 
 /*
  * One foot as reached.
@@ -370,10 +371,13 @@ function prepareReach(
     settled: IWalkReachGround,
     foot: IAutoMovieMotionHumanWalkFoot.IScheduled,
     legs: readonly AutoMovieHumanSide[],
-  ): IWalkFootEnd => {
+  ): IWalkPostureReached => {
     const swing: IAutoMovieMotionHumanWalkFoot.IScheduled["swing"] = foot.swing;
     if (!legs.includes(side)) return walkLocomoteGroundScheduled(foot);
-    if (swing === undefined) return settled.feet[side];
+    if (swing === undefined) {
+      const { end, contact }: IWalkReachStance = settled.stances[side]();
+      return { ...end, contact };
+    }
     const own: ISwing | undefined = prepared[placeOf(swing.off)];
     if (own === undefined)
       throw new Error(

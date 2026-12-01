@@ -7,11 +7,11 @@ import type { IPrepareHumanAdaptiveKnotsPoint } from "./IPrepareHumanAdaptiveKno
 export interface IPrepareHumanAdaptiveKnotsSeededProps<T> extends Omit<IPrepareHumanAdaptiveKnotsProps, "evaluate"> {
   /*
    * The function at a time, seeded from the knot before it.
-   * Parameter time: The time.
+   * Parameter t: The time.
    * Parameter near: The knot the evaluation continues; none for the first.
    * Returns: The evaluation.
    */
-  evaluate(time: number, near: IPrepareHumanAdaptiveKnotsPoint<T> | undefined): IPrepareHumanAdaptiveKnotsPoint<T>;
+  evaluate(t: number, near: IPrepareHumanAdaptiveKnotsPoint<T> | undefined): IPrepareHumanAdaptiveKnotsPoint<T>;
 
   /*
    * The caller's own condition on a tested midpoint, besides the paper's.

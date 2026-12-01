@@ -52,11 +52,12 @@ export namespace physicalBalancePair {
   /*
    * Plan a pair's displacement.
    */
-  export function pair(
+  export function preparePair(
     scope: AutoMovieEnginePhysicalBalance.IAssessment,
+  ): (
     lead: IAutoMoviePhysicalSupportPatch,
     partner: IAutoMoviePhysicalSupportPatch,
-  ): IPair {
+  ) => IPair {
     const {
       input,
       capturePoint,
@@ -71,137 +72,142 @@ export namespace physicalBalancePair {
     function until(distance: number): number {
       return AutoMovieEnginePhysicalBalance.until(scope, distance);
     }
-    const rest: IAutoMovieVector3[] = input.supports
-      .filter(
-        (other: (typeof input.supports)[number]): boolean =>
-          other !== lead && other !== partner,
-      )
-      .flatMap(
-        (other: (typeof input.supports)[number]): IAutoMovieVector3[] =>
-          other.points,
+    return (lead, partner) => {
+      const rest: IAutoMovieVector3[] = input.supports
+        .filter(
+          (other: (typeof input.supports)[number]): boolean =>
+            other !== lead && other !== partner,
+        )
+        .flatMap(
+          (other: (typeof input.supports)[number]): IAutoMovieVector3[] =>
+            other.points,
+        );
+      const holding: IAutoMovieVector3[] = held(
+        AutoMovieEngineMath.convexHull2D(rest),
       );
-    const holding: IAutoMovieVector3[] = held(
-      AutoMovieEngineMath.convexHull2D(rest),
-    );
-    function moved(
-      support: IAutoMoviePhysicalSupportPatch,
-      d: IAutoMovieVector3,
-    ): IAutoMovieVector3[] {
-      return support.points.map(
-        (p: IAutoMovieVector3): IAutoMovieVector3 => ({
-          x: p.x + d.x,
-          y: p.y,
-          z: p.z + d.z,
-        }),
+      function moved(
+        support: IAutoMoviePhysicalSupportPatch,
+        d: IAutoMovieVector3,
+      ): IAutoMovieVector3[] {
+        return support.points.map(
+          (p: IAutoMovieVector3): IAutoMovieVector3 => ({
+            x: p.x + d.x,
+            y: p.y,
+            z: p.z + d.z,
+          }),
+        );
+      }
+      function after(d: IAutoMovieVector3): IAutoMovieVector3[] {
+        return held(
+          AutoMovieEngineMath.convexHull2D([
+            ...rest,
+            ...moved(lead, d),
+            ...moved(partner, d),
+          ]),
+        );
+      }
+      const still: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
+      function place(xi: IAutoMovieVector3): IAutoMovieVector3 {
+        if (AutoMovieEnginePhysicalBalance.excess(after(still), xi) <= 0) return still;
+        const aim: IAutoMovieVector3 = {
+          x: xi.x - lead.position.x,
+          y: 0,
+          z: xi.z - lead.position.z,
+        };
+        const gap: number = Math.hypot(aim.x, aim.z);
+        if (gap <= input.maximumStep && AutoMovieEnginePhysicalBalance.excess(after(aim), xi) <= 0) return aim;
+        const toward: IAutoMovieVector3 =
+          gap > 0
+            ? { x: aim.x / gap, y: 0, z: aim.z / gap }
+            : { x: 0, y: 0, z: 1 };
+        function step(d: number): IAutoMovieVector3 {
+          return AutoMovieEngineVector3.scale(toward, d);
+        }
+        let near: number = 0;
+        let far: number = input.maximumStep;
+        if (AutoMovieEnginePhysicalBalance.excess(after(step(far)), xi) > 0) return step(far);
+        while (far - near > physicalBalanceAssessment.SETTLED) {
+          const middle: number = (near + far) / 2;
+          if (AutoMovieEnginePhysicalBalance.excess(after(step(middle)), xi) <= 0) far = middle;
+          else near = middle;
+        }
+        return step(far);
+      }
+      let distance: number = Math.min(
+        input.maximumStep,
+        Math.hypot(
+          capturePoint.x - lead.position.x,
+          capturePoint.z - lead.position.z,
+        ),
       );
-    }
-    function after(d: IAutoMovieVector3): IAutoMovieVector3[] {
-      return held(
-        AutoMovieEngineMath.convexHull2D([
-          ...rest,
-          ...moved(lead, d),
-          ...moved(partner, d),
-        ]),
-      );
-    }
-    const still: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
-    function place(xi: IAutoMovieVector3): IAutoMovieVector3 {
-      if (AutoMovieEnginePhysicalBalance.excess(after(still), xi) <= 0) return still;
-      const aim: IAutoMovieVector3 = {
-        x: xi.x - lead.position.x,
-        y: 0,
-        z: xi.z - lead.position.z,
+      let travel: IAutoMovieVector3 = still;
+      let landing: IAutoMovieVector3 = { ...capturePoint };
+      for (let pass: number = 0; pass < physicalBalanceAssessment.PASSES; pass++) {
+        const before: IAutoMovieVector3 = travel;
+        landing = AutoMovieEnginePhysicalBalance.diverge(
+          capturePoint,
+          holding,
+          omega * until(distance),
+        );
+        travel = place(landing);
+        distance = Math.hypot(travel.x, travel.z);
+        if (Math.hypot(travel.x - before.x, travel.z - before.z) <= physicalBalanceAssessment.SETTLED)
+          break;
+      }
+      const violation: number = AutoMovieEnginePhysicalBalance.excess(after(travel), landing);
+      return {
+        travel,
+        distance,
+        seconds: swing(distance),
+        viable: violation <= physicalBalanceAssessment.SETTLED,
+        violation,
       };
-      const gap: number = Math.hypot(aim.x, aim.z);
-      if (gap <= input.maximumStep && AutoMovieEnginePhysicalBalance.excess(after(aim), xi) <= 0) return aim;
-      const toward: IAutoMovieVector3 =
-        gap > 0
-          ? { x: aim.x / gap, y: 0, z: aim.z / gap }
-          : { x: 0, y: 0, z: 1 };
-      function step(d: number): IAutoMovieVector3 {
-        return AutoMovieEngineVector3.scale(toward, d);
-      }
-      let near: number = 0;
-      let far: number = input.maximumStep;
-      if (AutoMovieEnginePhysicalBalance.excess(after(step(far)), xi) > 0) return step(far);
-      while (far - near > physicalBalanceAssessment.SETTLED) {
-        const middle: number = (near + far) / 2;
-        if (AutoMovieEnginePhysicalBalance.excess(after(step(middle)), xi) <= 0) far = middle;
-        else near = middle;
-      }
-      return step(far);
-    }
-    let distance: number = Math.min(
-      input.maximumStep,
-      Math.hypot(
-        capturePoint.x - lead.position.x,
-        capturePoint.z - lead.position.z,
-      ),
-    );
-    let travel: IAutoMovieVector3 = still;
-    let landing: IAutoMovieVector3 = { ...capturePoint };
-    for (let pass: number = 0; pass < physicalBalanceAssessment.PASSES; pass++) {
-      const before: IAutoMovieVector3 = travel;
-      landing = AutoMovieEnginePhysicalBalance.diverge(
-        capturePoint,
-        holding,
-        omega * until(distance),
-      );
-      travel = place(landing);
-      distance = Math.hypot(travel.x, travel.z);
-      if (Math.hypot(travel.x - before.x, travel.z - before.z) <= physicalBalanceAssessment.SETTLED)
-        break;
-    }
-    const violation: number = AutoMovieEnginePhysicalBalance.excess(after(travel), landing);
-    return {
-      travel,
-      distance,
-      seconds: swing(distance),
-      viable: violation <= physicalBalanceAssessment.SETTLED,
-      violation,
     };
   }
 
   /*
    * The recovery a planned pair asks for.
    */
-  export function paired(
+  export function preparePaired(
     scope: AutoMovieEnginePhysicalBalance.IAssessment,
+  ): (
     lead: IAutoMoviePhysicalSupportPatch,
     partner: IAutoMoviePhysicalSupportPatch,
     planned: IPair,
-  ): IAutoMoviePhysicalBalance.IResult {
+  ) => IAutoMoviePhysicalBalance.IResult {
     const {
       input,
       result,
       timing,
     }: AutoMovieEnginePhysicalBalance.IAssessment = scope;
-    return {
-      ...result,
-      state: "recovery",
-      step: {
-        bone: lead.bone,
-        target: {
-          x: lead.position.x + planned.travel.x,
-          y: input.floor,
-          z: lead.position.z + planned.travel.z,
-        },
-        ...(timing
-          ? {
-              seconds: planned.seconds,
-              viable: planned.viable,
-              violation: planned.violation,
-            }
-          : {}),
-        pair: {
-          bone: partner.bone,
+    return (lead, partner, planned) => {
+      return {
+        ...result,
+        state: "recovery",
+        step: {
+          bone: lead.bone,
           target: {
-            x: partner.position.x + planned.travel.x,
+            x: lead.position.x + planned.travel.x,
             y: input.floor,
-            z: partner.position.z + planned.travel.z,
+            z: lead.position.z + planned.travel.z,
+          },
+          ...(timing
+            ? {
+                seconds: planned.seconds,
+                viable: planned.viable,
+                violation: planned.violation,
+              }
+            : {}),
+          pair: {
+            bone: partner.bone,
+            target: {
+              x: partner.position.x + planned.travel.x,
+              y: input.floor,
+              z: partner.position.z + planned.travel.z,
+            },
           },
         },
-      },
+      };
     };
   }
 }

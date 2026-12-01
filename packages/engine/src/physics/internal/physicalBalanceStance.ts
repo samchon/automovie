@@ -26,9 +26,25 @@ export namespace physicalBalanceStance {
   export const TIP: number = 0.5;
 }
 
-export function physicalBalanceStanceImplementation(
+export function preparePhysicalBalanceStanceImplementation(
+  fixed: Pick<
+    AutoMovieEnginePhysicalBalanceTypes.ISense,
+    "limbs" | "legMass" | "policy" | "gravity"
+  >,
+): (
   input: AutoMovieEnginePhysicalBalance.IStanceInput,
-): AutoMovieEnginePhysicalBalance.IStance {
+) => AutoMovieEnginePhysicalBalance.IStance {
+  // The policy's force bound over the heaviest leg less its weight.
+  const heaviest: number = Math.max(
+    ...fixed.limbs.map(
+      (limb: AutoMovieEnginePhysicalBalanceTypes.ILimb): number =>
+        fixed.legMass(limb),
+    ),
+  );
+  const bound: number = fixed.policy.maximumForce / heaviest - fixed.gravity;
+  return (
+    input: AutoMovieEnginePhysicalBalance.IStanceInput,
+  ): AutoMovieEnginePhysicalBalance.IStance => {
   const { state, sense } = input;
   const lifted: string[] = AutoMovieEnginePhysics.physicalRecoveryLifted(state);
   const planted: IAutoMoviePhysicalSupportPatch[] = sense.limbs
@@ -56,12 +72,6 @@ export function physicalBalanceStanceImplementation(
   // (`AutoMovieEnginePhysicalStanceSwing.swingBound`), under the policy's force bound over
   // the heaviest leg less its weight; the swing lasts at least
   // `AutoMovieEnginePhysicalBalance.MINIMUM_SWING`.
-  const heaviest: number = Math.max(
-    ...sense.limbs.map(
-      (limb: AutoMovieEnginePhysicalBalanceTypes.ILimb): number =>
-        sense.legMass(limb),
-    ),
-  );
   const legs = sense.limbs.map(
     (limb: AutoMovieEnginePhysicalBalanceTypes.ILimb) =>
       AutoMovieEnginePhysicalStanceSwing.swingLeg(
@@ -90,7 +100,7 @@ export function physicalBalanceStanceImplementation(
     sense.gravity,
   );
   const peak: number = Math.min(
-    sense.policy.maximumForce / heaviest - sense.gravity,
+    bound,
     AutoMovieEnginePhysicalStanceSwing.swingBound({
       effective: leg.mass,
       length: leg.length,
@@ -240,5 +250,6 @@ export function physicalBalanceStanceImplementation(
         unavailable,
         ...(pair ? { pair } : {}),
       }),
+  };
   };
 }

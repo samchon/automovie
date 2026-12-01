@@ -228,7 +228,7 @@ export namespace AutoMovieMotionHumanAuditBalance {
             (c: IContact): boolean =>
               c.ground &&
               (c.bear || c.plant) &&
-              (until <= t || c.end >= until - 1e-9),
+              (until <= t || c.end >= until),
           ) && !arriving(t, until, false)
         );
       if (until > t) {
@@ -240,12 +240,12 @@ export namespace AutoMovieMotionHumanAuditBalance {
           for (let grown: boolean = true; grown && kept < until; ) {
             grown = false;
             for (const plant of plants)
-              if (plant.start <= kept + 1e-9 && plant.end > kept + 1e-9) {
+              if (plant.start <= kept && kept < plant.end) {
                 kept = plant.end;
                 grown = true;
               }
           }
-          if (kept < until - 1e-9) return false;
+          if (kept < until) return false;
         }
       }
       let left: boolean = false;
@@ -401,7 +401,7 @@ export namespace AutoMovieMotionHumanAuditBalance {
         ({ start, foot, same }: ITaking): boolean =>
           !(feet ? foot : same.some((c: IContact): boolean => c.holds(t))) &&
           start > t &&
-          start <= until + 1e-9,
+          start < until,
       );
   }
 

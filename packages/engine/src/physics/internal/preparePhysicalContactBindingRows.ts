@@ -47,10 +47,12 @@ export function preparePhysicalContactBindingRows(
         binding.target.body,
         binding.target.bone,
       );
-      const bones: string[] = [];
-      if (sourcePose.key !== undefined) bones.push(sourcePose.key);
-      if (receiver.key !== undefined && !bones.includes(receiver.key))
-        bones.push(receiver.key);
+      const bones: string[] = [
+        ...(sourcePose.key === undefined ? [] : [sourcePose.key]),
+        ...(receiver.key === undefined || receiver.key === sourcePose.key
+          ? []
+          : [receiver.key]),
+      ];
       if (binding.kind === "separate") {
         function contact(
           poses: IAutoMoviePoses,

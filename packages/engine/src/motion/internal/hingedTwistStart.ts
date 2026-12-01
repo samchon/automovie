@@ -4,7 +4,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieEngineHingedArmSwivel } from "../../kinematics/AutoMovieEngineHingedArmSwivel";
+import type { AutoMovieEngineHingedArmSwivel } from "../../kinematics/AutoMovieEngineHingedArmSwivel";
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 
@@ -34,62 +34,93 @@ import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
  * Parameter prepared: The chain's preparation: the root's world rotation, the mid
  * joint's rest rotation, the end joint's offset from the mid joint and its
  * base rotation.
- * Parameter posed: The branch's poser, bone-local root and mid rotations at a
- * swivel in degrees.
- * Parameter wanted: The requested world rotation of the end joint.
- * Returns: The swivel, degrees in [0, 360); null when the mid segment has no
- * length or the form is isotropic, so no swivel is preferred.
+ * Returns: A reader, by the requested world rotation of the end joint and then
+ * the branch's poser, bone-local root and mid rotations at a swivel in degrees,
+ * of the swivel, degrees in [0, 360); null when the mid segment has no length or
+ * the form is isotropic, so no swivel is preferred.
  */
-export function hingedTwistStart(
+export function prepareHingedTwistStart(
   prepared: Pick<
     IAutoMoviePreparedChainPlant,
     "upper" | "lowerRotation" | "effectorOffset" | "effectorBaseRotation"
   >,
-  posed: (swivel: number) => AutoMovieEngineHingedArmSwivel.IPoseResult,
+): (
   wanted: IAutoMovieQuaternion,
-): number | null {
+) => (
+  posed: (swivel: number) => AutoMovieEngineHingedArmSwivel.IPoseResult,
+) => number | null {
   const length: number = AutoMovieEngineVector3.length(prepared.effectorOffset);
-  if (length <= 1e-12) return null;
+  if (length <= 1e-12) return (): (() => null) => (): null => null;
   const axis: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
     prepared.effectorOffset,
     1 / length,
   );
-  const zero: ReturnType<
-    (swivel: number) => AutoMovieEngineHingedArmSwivel.IPoseResult
-  > = posed(0);
+  const intoUpper: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+    prepared.upper.worldRotation,
+  );
+  const intoEffector: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+    prepared.effectorBaseRotation,
+  );
+  const along = (q: IAutoMovieQuaternion): number =>
+    q.x * axis.x + q.y * axis.y + q.z * axis.z;
+  return (
+    wanted: IAutoMovieQuaternion,
+  ): ((
+    posed: (swivel: number) => AutoMovieEngineHingedArmSwivel.IPoseResult,
+  ) => number | null) => {
+    // P(s) = out upper(s)^-1 into, read at the two swivels that span it.
+    const into: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+      AutoMovieEngineQuaternion.multiply(
+        intoUpper,
+        AutoMovieEngineQuaternion.normalize(wanted),
+      ),
+      intoEffector,
+    );
+    return (
+      posed: (swivel: number) => AutoMovieEngineHingedArmSwivel.IPoseResult,
+    ): number | null => {
+      const zero: AutoMovieEngineHingedArmSwivel.IPoseResult = posed(0);
+      const remaining: (upper: IAutoMovieQuaternion) => IAutoMovieQuaternion =
+        prepareRemaining(
+          AutoMovieEngineQuaternion.inverse(
+            AutoMovieEngineQuaternion.multiply(
+              prepared.lowerRotation,
+              zero.lower,
+            ),
+          ),
+          into,
+        );
+      const x: IAutoMovieQuaternion = remaining(zero.upper);
+      const y: IAutoMovieQuaternion = remaining(posed(180).upper);
+      const alongX: number = along(x);
+      const alongY: number = along(y);
 
-  // P(s) = out upper(s)^-1 into, read at the two swivels that span it.
-  const into: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+      // The squared cosine of the swing's half angle as a form in
+      // (cos(s/2), sin(s/2)).
+      const m11: number = x.w * x.w + alongX * alongX;
+      const m22: number = y.w * y.w + alongY * alongY;
+      const m12: number = x.w * y.w + alongX * alongY;
+      if (Math.hypot(2 * m12, m11 - m22) <= 1e-12) return null;
+      const half: number = Math.atan2(2 * m12, m11 - m22) / 2;
+      return ((((2 * half * 180) / Math.PI) % 360) + 360) % 360;
+    };
+  };
+}
+
+/*
+ * A reader of the rotation the mid segment's far end must still supply, by the
+ * root's rotation.
+ */
+function prepareRemaining(
+  out: IAutoMovieQuaternion,
+  into: IAutoMovieQuaternion,
+): (upper: IAutoMovieQuaternion) => IAutoMovieQuaternion {
+  return (upper: IAutoMovieQuaternion): IAutoMovieQuaternion =>
     AutoMovieEngineQuaternion.multiply(
-      AutoMovieEngineQuaternion.inverse(prepared.upper.worldRotation),
-      AutoMovieEngineQuaternion.normalize(wanted),
-    ),
-    AutoMovieEngineQuaternion.inverse(prepared.effectorBaseRotation),
-  );
-  const out: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
-    AutoMovieEngineQuaternion.multiply(prepared.lowerRotation, zero.lower),
-  );
-  function remaining(upper: IAutoMovieQuaternion): IAutoMovieQuaternion {
-    return AutoMovieEngineQuaternion.multiply(
       out,
       AutoMovieEngineQuaternion.multiply(
         AutoMovieEngineQuaternion.inverse(upper),
         into,
       ),
     );
-  }
-  const x: IAutoMovieQuaternion = remaining(zero.upper);
-  const y: IAutoMovieQuaternion = remaining(posed(180).upper);
-  function along(q: IAutoMovieQuaternion): number {
-    return q.x * axis.x + q.y * axis.y + q.z * axis.z;
-  }
-
-  // The squared cosine of the swing's half angle as a form in
-  // (cos(s/2), sin(s/2)).
-  const m11: number = x.w * x.w + along(x) * along(x);
-  const m22: number = y.w * y.w + along(y) * along(y);
-  const m12: number = x.w * y.w + along(x) * along(y);
-  if (Math.hypot(2 * m12, m11 - m22) <= 1e-12) return null;
-  const half: number = Math.atan2(2 * m12, m11 - m22) / 2;
-  return ((((2 * half * 180) / Math.PI) % 360) + 360) % 360;
 }

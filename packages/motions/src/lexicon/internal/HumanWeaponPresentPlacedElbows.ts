@@ -11,10 +11,11 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
   IAutoMovieQuaternion,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { resolveHumanTrunk } from "../../compose/internal/resolveHumanTrunk";
+import { prepareResolveHumanTrunk } from "../../compose/internal/resolveHumanTrunk";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { prepareHumanWeaponPresentElbowOn } from "./HumanWeaponPresentElbowOn";
 
@@ -45,6 +46,7 @@ export function prepareHumanWeaponPresentPlacedElbows(
             arm,
             upperArm: AutoMovieEngineBoneIndex.leftUpperArm,
             local: { x: 1, y: -0.5, z: 0 },
+            place: HumanHand.preparePlace(body, arm, "grip", "relaxed"),
             goal: (limbs) => limbs.leftArm,
             set: (limbs, placed): void => {
               limbs.leftArm = placed;
@@ -54,12 +56,15 @@ export function prepareHumanWeaponPresentPlacedElbows(
             arm,
             upperArm: AutoMovieEngineBoneIndex.rightUpperArm,
             local: { x: -1, y: -0.5, z: 0 },
+            place: HumanHand.preparePlace(body, arm, "grip", "relaxed"),
             goal: (limbs) => limbs.rightArm,
             set: (limbs, placed): void => {
               limbs.rightArm = placed;
             },
           },
   );
+  const resolveTrunk: ReturnType<typeof prepareResolveHumanTrunk> =
+    prepareResolveHumanTrunk(body);
   return {
     ...plan,
     posture: (
@@ -72,10 +77,7 @@ export function prepareHumanWeaponPresentPlacedElbows(
         channels,
         projection,
       );
-      const trunk: ReturnType<typeof resolveHumanTrunk> = resolveHumanTrunk(
-        body,
-        posture,
-      );
+      const trunk: IAutoMovieResolvedBones = resolveTrunk(posture);
       const chest: IAutoMovieQuaternion =
         trunk[AutoMovieEngineBoneIndex.chest]!.worldRotation;
       const limbs: IAutoMovieMotionHumanPosture["limbs"] = { ...posture.limbs };
@@ -84,13 +86,9 @@ export function prepareHumanWeaponPresentPlacedElbows(
         if (goal === undefined || goal.rotation === undefined) continue;
         const shoulder: IAutoMovieVector3 =
           trunk[reach.upperArm]!.worldPosition;
-        const wrist: IAutoMovieVector3 = HumanHand.place(
-          body,
-          reach.arm,
-          "grip",
+        const wrist: IAutoMovieVector3 = reach.place(
           goal.point,
           goal.rotation,
-          "relaxed",
         ).point;
         const outward: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
           AutoMovieEngineQuaternion.rotateVector(chest, reach.local),
@@ -121,6 +119,7 @@ interface IArm {
   arm: AutoMovieHumanSide;
   upperArm: number;
   local: IAutoMovieVector3;
+  place: ReturnType<typeof HumanHand.preparePlace>;
   goal(
     limbs: IAutoMovieMotionHumanPosture["limbs"],
   ): IAutoMovieHumanLimbGoal | undefined;

@@ -327,6 +327,8 @@ export namespace AutoMovieMotionHumanPoleVault {
     )[0]!.wrist;
     const onLine: ReturnType<typeof preparePoleVaultOnLine> =
       preparePoleVaultOnLine(tipFrom, slide, length);
+    const gripPath: (ratio: number) => IAutoMovieVector3 =
+      AutoMovieEngineVector3.prepareLerp(pathFrom, pathTo);
     // The push-off posture at a second, the top wrist raised by `raise` over
     // the plant's line.
     function preparePushing(
@@ -352,10 +354,7 @@ export namespace AutoMovieMotionHumanPoleVault {
           rootT,
         );
         const grip: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-          AutoMovieEngineVector3.add(
-            base.root,
-            AutoMovieEngineVector3.lerp(pathFrom, pathTo, u),
-          ),
+          AutoMovieEngineVector3.add(base.root, gripPath(u)),
           { x: 0, y: raise * u, z: 0 },
         );
         const tip: IAutoMovieVector3 = onLine(grip) ?? planted;

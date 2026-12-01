@@ -18,8 +18,15 @@ export function prepareHumanLegGeometry(
   hip: IAutoMovieVector3,
   target: IAutoMovieVector3,
 ) => IAutoMovieHingedChainGeometry {
-  const rest: NonNullable<IAutoMovieMotionHumanBody["chains"]["leftLeg"]> =
-    restOf(body, side);
+  // A leg's chain at rest, from the body's prepared chain constants
+  // (`IAutoMovieMotionHumanBody.chains`): the hip bone's rest frame under the
+  // hips, the knee and ankle's rest places and turns, and the knee's hinge.
+  const rest: IAutoMovieMotionHumanBody["chains"]["leftLeg"] =
+    body.chains[side === "left" ? "leftLeg" : "rightLeg"];
+  if (rest === undefined)
+    return (): IAutoMovieHingedChainGeometry => {
+      throw new Error(`The rig has no ${side} leg chain`);
+    };
   return (
     pelvis: IAutoMovieQuaternion,
     hip: IAutoMovieVector3,
@@ -38,20 +45,4 @@ export function prepareHumanLegGeometry(
     hinge: rest.hinge,
     target,
   });
-}
-
-/*
- * A leg's chain at rest, from the body's prepared chain constants
- * (`IAutoMovieMotionHumanBody.chains`): the hip bone's rest frame under the
- * hips, the knee and ankle's rest places and turns, and the knee's hinge.
- */
-function restOf(
-  body: IAutoMovieMotionHumanBody,
-  side: AutoMovieHumanSide,
-): NonNullable<IAutoMovieMotionHumanBody["chains"]["leftLeg"]> {
-  const constants: IAutoMovieMotionHumanBody["chains"]["leftLeg"] =
-    body.chains[side === "left" ? "leftLeg" : "rightLeg"];
-  if (constants === undefined)
-    throw new Error(`The rig has no ${side} leg chain`);
-  return constants;
 }

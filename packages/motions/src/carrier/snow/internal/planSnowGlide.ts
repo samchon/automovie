@@ -68,7 +68,7 @@ export function planSnowGlide(
       ].sort(byShare),
       posture: (t: number): IAutoMovieMotionHumanPosture => {
         const posture: IAutoMovieMotionHumanPosture = base.posture(t);
-        const first: boolean = t <= transfer.at;
+        const first: boolean = t < transfer.at;
         const edge: IAutoMovieMotionHumanSurface.IBladeEdge = first
           ? transfer.first
           : transfer.next;

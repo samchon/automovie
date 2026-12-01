@@ -1,6 +1,5 @@
 import type {
   AutoMovieHumanSide,
-  AutoMovieHumanoidBone,
   IAutoMovieHumanoidSurfaces,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanBodyFitTypes,
@@ -10,13 +9,15 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { poseBones } from "../../posture/internal/poseBones";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { prepareSupportFootTrajectory } from "./prepareSupportFootTrajectory";
 import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
 import { supportContactOnFloor } from "./supportContactOnFloor";
-import { supportContactSame } from "./supportContact";
+import { supportContactsByIdentity } from "./supportContact";
+import type { ISupportContactPlaced } from "./supportContact";
+import type { SupportContactPlace } from "./supportContact";
 import type { SupportWindowsObserve } from "./supportWindows";
 import type { PrepareSupportIntervalMaterial } from "./prepareSupportInterval";
 import { humanFootHeading } from "../../posture/internal/humanFootHeading";
@@ -63,19 +64,11 @@ export interface ISupportTrajectoryTrajectory {
 }
 
 /*
- * A contact's place: a world point in metres, or null for an unnamed floor
- * place.
- */
-export type SupportTrajectoryPlace = (
-  contact: IAutoMovieMotionHumanSupport.IContact,
-) => IAutoMovieVector3 | null;
-
-/*
- * A writer of one foot onto its trajectory at a share in [0, 1] of the interval.
+ * A writer of one foot onto its trajectory at a ratio in [0, 1] of the interval.
  */
 export type SupportTrajectoryWrite = (
   posture: IAutoMovieMotionHumanPosture,
-  share: number,
+  ratio: number,
 ) => IAutoMovieMotionHumanPosture;
 
 /*
@@ -85,12 +78,12 @@ export interface ISupportTrajectoryCrossing {
   /*
    * The contact the limb steps to.
    */
-  contact: IAutoMovieMotionHumanSupport.IContact;
+  contact: ISupportContactPlaced;
 
   /*
    * The contact it leaves.
    */
-  previous: IAutoMovieMotionHumanSupport.IContact;
+  previous: ISupportContactPlaced;
 
   /*
    * World points, metres, its toe joint passes over in order; empty for the
@@ -136,12 +129,12 @@ export interface ISupportTrajectoryKey {
   /*
    * The contacts it rests on.
    */
-  contacts: readonly IAutoMovieMotionHumanSupport.IContact[];
+  contacts: readonly ISupportContactPlaced[];
 
   /*
    * Where those contacts are.
    */
-  place: SupportTrajectoryPlace;
+  place: SupportContactPlace;
 }
 
 /*
@@ -161,28 +154,13 @@ export interface ISupportTrajectoryBearings {
 }
 
 /*
- * A level contact and the heading its foot holds there, degrees.
- */
-interface IHeldHeading {
-  /*
-   * The bearing contact.
-   */
-  contact: IAutoMovieMotionHumanSupport.IContact;
-
-  /*
-   * The foot's heading on it, degrees.
-   */
-  heading: number;
-}
-
-/*
  * A level contact and its flat-foot writer.
  */
 interface IPlacedBearing {
   /*
    * The bearing contact.
    */
-  contact: IAutoMovieMotionHumanSupport.IContact;
+  contact: ISupportContactPlaced;
 
   /*
    * Its writer.
@@ -204,95 +182,124 @@ function side(
  * at the toe joint's height.
  * Parameter body: The canonical motion body.
  * Parameter part: The foot.
- * Parameter at: The toe joint's goal, world metres.
- * Returns: A fit target on the heel bone.
+ * Returns: A fit target on the heel bone, by the toe joint's goal, world metres.
  */
-export function supportTrajectoryHeel(
+export function prepareSupportTrajectoryHeel(
   body: IAutoMovieMotionHumanBody,
   part: IAutoMovieMotionHumanSupport.Part,
-  at: IAutoMovieVector3,
-): IAutoMovieMotionHumanBodyFitTypes.ITarget {
+): (at: IAutoMovieVector3) => IAutoMovieMotionHumanBodyFitTypes.ITarget {
   const socket: IAutoMovieHumanoidSurfaces.IFrame =
-    body.surfaces.sockets[part === "leftFoot" ? "heelLeft" : "heelRight"];
-  return {
+    part === "leftFoot"
+      ? body.surfaces.sockets.heelLeft
+      : body.surfaces.sockets.heelRight;
+  return (at) => ({
     bone: socket.bone,
     axes: [],
     goal: at,
     normal: { local: socket.normal, world: { x: 0, y: -1, z: 0 } },
-  };
+  });
 }
 
 /*
  * The level-heel goals of the trajectory's level feet among the contacts.
  * Parameter body: The canonical motion body.
  * Parameter trajectory: The route's requirements, if any.
- * Parameter contacts: The key's contacts.
- * Parameter place: Where they are.
- * Returns: One heel goal per placed level foot; none without a trajectory.
+ * Returns: One heel goal per placed level foot, by the key's contacts and where
+ * they are; none without a trajectory.
  */
-export function supportTrajectoryLevels(
+export function prepareSupportTrajectoryLevels(
   body: IAutoMovieMotionHumanBody,
   trajectory: ISupportTrajectoryTrajectory | undefined,
-  contacts: readonly IAutoMovieMotionHumanSupport.IContact[],
-  place: SupportTrajectoryPlace,
-): IAutoMovieMotionHumanBodyFitTypes.ITarget[] {
+): (
+  contacts: readonly ISupportContactPlaced[],
+  place: SupportContactPlace,
+) => IAutoMovieMotionHumanBodyFitTypes.ITarget[] {
   const level: ISupportTrajectoryTrajectory["level"] = trajectory?.level;
-  if (level === undefined) return [];
-  return contacts.flatMap(
-    (
-      contact: IAutoMovieMotionHumanSupport.IContact,
-    ): IAutoMovieMotionHumanBodyFitTypes.ITarget[] => {
-      if (!contact.part.endsWith("Foot") || !level(contact)) return [];
-      const point: IAutoMovieVector3 | null = place(contact);
-      return point === null
-        ? []
-        : [supportTrajectoryHeel(body, contact.part, point)];
-    },
-  );
+  if (level === undefined)
+    return (): IAutoMovieMotionHumanBodyFitTypes.ITarget[] => [];
+  const left: ReturnType<typeof prepareSupportTrajectoryHeel> =
+    prepareSupportTrajectoryHeel(body, "leftFoot");
+  const right: ReturnType<typeof prepareSupportTrajectoryHeel> =
+    prepareSupportTrajectoryHeel(body, "rightFoot");
+  return (contacts, place) =>
+    contacts.flatMap(
+      (
+        contact: ISupportContactPlaced,
+      ): IAutoMovieMotionHumanBodyFitTypes.ITarget[] => {
+        if (!foot(contact) || !level(contact)) return [];
+        const point: IAutoMovieVector3 | null = place(contact);
+        return point === null
+          ? []
+          : [contact.part === "leftFoot" ? left(point) : right(point)];
+      },
+    );
 }
 
 /*
- * The free-foot writers of one stretch of a step that passes waypoints:
+ * Whether a contact is a foot's.
+ */
+function foot(contact: IAutoMovieMotionHumanSupport.IContact): boolean {
+  return contact.part === "leftFoot" || contact.part === "rightFoot";
+}
+
+/*
+ * The free-foot stretches of a step that passes waypoints, by their index:
  * stretch 0 runs from the old place to the first waypoint, stretch k from
  * waypoint k to k + 1, and stretch `steps` to the new place.
  * Parameter yaw: The heading each foot keeps, degrees: the one it leaves with.
  * Parameter crossings: The step's moving limbs.
- * Parameter index: The stretch.
  * Parameter steps: The number of waypoints of the longest crossing.
  * Parameter from: The old place lookup.
  * Parameter to: The new place lookup.
- * Returns: One stretch per foot that has waypoints and placed ends.
+ * Returns: One stretch per foot that has waypoints and placed ends, by the
+ * stretch's index.
  */
-export function supportTrajectorySwings(
+export function prepareSupportTrajectorySwings(
   yaw: (foot: AutoMovieHumanSide) => number,
   crossings: readonly ISupportTrajectoryCrossing[],
-  index: number,
   steps: number,
-  from: SupportTrajectoryPlace,
-  to: SupportTrajectoryPlace,
-): ISupportTrajectoryLeg[] {
-  const legs: ISupportTrajectoryLeg[] = [];
-  for (const crossing of crossings) {
-    const waypoints: readonly IAutoMovieVector3[] = crossing.waypoints;
-    if (waypoints.length === 0 || !crossing.contact.part.endsWith("Foot"))
-      continue;
-    const start: IAutoMovieVector3 | null =
-      index === 0
-        ? from(crossing.previous)
-        : waypoints[Math.min(index, waypoints.length) - 1]!;
-    const end: IAutoMovieVector3 | null =
-      index === steps
-        ? to(crossing.contact)
-        : waypoints[Math.min(index, waypoints.length - 1)]!;
-    if (start === null || end === null) continue;
-    legs.push({
-      side: side(crossing.contact),
-      yaw: yaw(side(crossing.contact)),
-      from: start,
-      to: end,
+  from: SupportContactPlace,
+  to: SupportContactPlace,
+): (index: number) => ISupportTrajectoryLeg[] {
+  const swinging: readonly ISwinging[] = crossings.flatMap(
+    ({ contact, previous, waypoints }): ISwinging[] =>
+      waypoints.length === 0 || !foot(contact)
+        ? []
+        : [
+            {
+              side: side(contact),
+              yaw: yaw(side(contact)),
+              waypoints,
+              from: from(previous),
+              to: to(contact),
+            },
+          ],
+  );
+  return (index) =>
+    swinging.flatMap((leg: ISwinging): ISupportTrajectoryLeg[] => {
+      const start: IAutoMovieVector3 | null =
+        index === 0
+          ? leg.from
+          : leg.waypoints[Math.min(index, leg.waypoints.length) - 1]!;
+      const end: IAutoMovieVector3 | null =
+        index === steps
+          ? leg.to
+          : leg.waypoints[Math.min(index, leg.waypoints.length - 1)]!;
+      return start === null || end === null
+        ? []
+        : [{ side: leg.side, yaw: leg.yaw, from: start, to: end }];
     });
-  }
-  return legs;
+}
+
+/*
+ * A foot that swings over its waypoints, between its places.
+ */
+interface ISwinging {
+  side: AutoMovieHumanSide;
+  yaw: number;
+  waypoints: readonly IAutoMovieVector3[];
+  from: IAutoMovieVector3 | null;
+  to: IAutoMovieVector3 | null;
 }
 
 /*
@@ -321,7 +328,7 @@ export function supportTrajectoryCarried(
     body,
     leg.side,
     "mtp",
-  )({
+  )()({
     ankle: { x: 0, y: body.measure.ankleHeight, z: 0 },
     rotation: HumanFootRotation(0, 0),
   }).y;
@@ -360,47 +367,49 @@ export function supportTrajectoryBearings(
   if (level === undefined) return undefined;
   // A foot holds one heading on its place for as long as it bears there:
   // the heading the first key placing it there solved.
-  const held: IHeldHeading[] = [];
-  function headingOf(
-    key: ISupportTrajectoryKey,
-    contact: IAutoMovieMotionHumanSupport.IContact,
-  ): number {
-    const known: IHeldHeading | undefined = held.find(
-      (h: IHeldHeading): boolean => supportContactSame(h.contact, contact),
-    );
-    if (known !== undefined) return known.heading;
-    const heading: number = supportTrajectoryFootHeading(
-      body,
-      key.posture,
-      side(contact),
-    );
-    held.push({ contact, heading });
-    return heading;
-  }
-  const placed: IPlacedBearing[][] = keys.map(
-    (key: ISupportTrajectoryKey): IPlacedBearing[] =>
-      key.contacts.flatMap(
-        (contact: IAutoMovieMotionHumanSupport.IContact): IPlacedBearing[] => {
-          if (!contact.part.endsWith("Foot") || !level(contact)) return [];
-          const point: IAutoMovieVector3 | null = key.place(contact);
-          if (point === null) return [];
-          return [
-            {
-              contact,
-              // The foot keeps the heading its key solved it to (turned out
-              // from the body's), so writing it flat does not swing its
-              // ankle about the toes' joint.
-              write: prepareSupportFootTrajectory(
-                body,
-                side(contact),
-                headingOf(key, contact),
-                point,
-                point,
-                true,
-              ),
-            },
-          ];
-        },
+  const left: ReturnType<typeof prepareSupportTrajectoryFootHeading> =
+    prepareSupportTrajectoryFootHeading(body, "left");
+  const right: ReturnType<typeof prepareSupportTrajectoryFootHeading> =
+    prepareSupportTrajectoryFootHeading(body, "right");
+  const levels: readonly (readonly ILevel[])[] = keys.map(
+    (key: ISupportTrajectoryKey): ILevel[] =>
+      key.contacts.flatMap((contact: ISupportContactPlaced): ILevel[] => {
+        if (!foot(contact) || !level(contact)) return [];
+        const point: IAutoMovieVector3 | null = key.place(contact);
+        return point === null ? [] : [{ key, contact, point }];
+      }),
+  );
+  const firsts: (ILevel | undefined)[] = [];
+  for (const bearing of levels)
+    for (const one of bearing)
+      if (firsts[one.contact.identity] === undefined)
+        firsts[one.contact.identity] = one;
+  const headings: readonly (number | undefined)[] = Array.from(
+    firsts,
+    (first: ILevel | undefined): number | undefined =>
+      first === undefined
+        ? undefined
+        : side(first.contact) === "left"
+          ? left(first.key.posture)
+          : right(first.key.posture),
+  );
+  const placed: IPlacedBearing[][] = levels.map(
+    (bearing: readonly ILevel[]): IPlacedBearing[] =>
+      bearing.map(
+        ({ contact, point }: ILevel): IPlacedBearing => ({
+          contact,
+          // The foot keeps the heading its key solved it to (turned out
+          // from the body's), so writing it flat does not swing its
+          // ankle about the toes' joint.
+          write: prepareSupportFootTrajectory(
+            body,
+            side(contact),
+            headings[contact.identity]!,
+            point,
+            point,
+            true,
+          ),
+        }),
       ),
   );
   return {
@@ -408,58 +417,68 @@ export function supportTrajectoryBearings(
       bearing.map((b: IPlacedBearing): SupportTrajectoryWrite => b.write),
     ),
     intervals: placed.map(
-      (bearing: IPlacedBearing[], index: number): SupportTrajectoryWrite[] =>
-        bearing
+      (bearing: IPlacedBearing[], index: number): SupportTrajectoryWrite[] => {
+        const arriving: ReturnType<typeof supportContactsByIdentity> =
+          supportContactsByIdentity(keys[index + 1]?.contacts ?? []);
+        return bearing
           .filter(
             (b: IPlacedBearing): boolean =>
-              keys[index + 1]?.contacts.some(
-                (next: IAutoMovieMotionHumanSupport.IContact): boolean =>
-                  supportContactSame(b.contact, next),
-              ) ?? false,
+              arriving[b.contact.identity] !== undefined,
           )
-          .map((b: IPlacedBearing): SupportTrajectoryWrite => b.write),
+          .map((b: IPlacedBearing): SupportTrajectoryWrite => b.write);
+      },
     ),
   };
 }
 
 /*
+ * A key's level contact and where it is.
+ */
+interface ILevel {
+  key: ISupportTrajectoryKey;
+  contact: ISupportContactPlaced;
+  point: IAutoMovieVector3;
+}
+
+/*
  * The heading a posture turns a foot to, degrees: its posed foot's.
  * Parameter body: The canonical motion body.
- * Parameter posture: The posture.
  * Parameter foot: Which foot.
- * Returns: The foot's heading about the vertical, degrees.
+ * Returns: The foot's heading about the vertical, degrees, in a posture.
  */
-export function supportTrajectoryFootHeading(
+export function prepareSupportTrajectoryFootHeading(
   body: IAutoMovieMotionHumanBody,
-  posture: IAutoMovieMotionHumanPosture,
   foot: AutoMovieHumanSide,
-): number {
-  const bone: AutoMovieHumanoidBone = `${foot}Foot`;
-  return humanFootHeading(
-    poseBones(body, resolveHumanPosture(body, posture).pose, [bone])[
-      AutoMovieEngineBoneIndex[bone]
-    ]!.worldRotation,
-  );
+): (posture: IAutoMovieMotionHumanPosture) => number {
+  const left: boolean = foot === "left";
+  const index: number = left
+    ? AutoMovieEngineBoneIndex.leftFoot
+    : AutoMovieEngineBoneIndex.rightFoot;
+  const bonesOf: ReturnType<typeof preparePoseBones> = preparePoseBones(body, [
+    left ? "leftFoot" : "rightFoot",
+  ]);
+  const resolve: ReturnType<typeof prepareResolveHumanPosture> =
+    prepareResolveHumanPosture(body);
+  return (posture) =>
+    humanFootHeading(bonesOf(resolve(posture).pose)[index]!.worldRotation);
 }
 
 /*
  * Apply writers in order.
  * Parameter writes: The writers; none when undefined.
- * Parameter posture: The posture they start from.
- * Parameter share: The interval's share.
- * Returns: The written posture.
+ * Returns: The written posture, by the posture they start from and the
+ * interval's ratio.
  */
-export function supportTrajectoryApply(
+export function prepareSupportTrajectoryApply(
   writes: readonly SupportTrajectoryWrite[] | undefined,
-  posture: IAutoMovieMotionHumanPosture,
-  share: number,
-): IAutoMovieMotionHumanPosture {
-  if (writes === undefined) return posture;
-  return writes.reduce(
-    (
-      current: IAutoMovieMotionHumanPosture,
-      write: SupportTrajectoryWrite,
-    ): IAutoMovieMotionHumanPosture => write(current, share),
-    posture,
-  );
+): SupportTrajectoryWrite {
+  if (writes === undefined) return (posture) => posture;
+  return (posture, ratio) =>
+    writes.reduce(
+      (
+        current: IAutoMovieMotionHumanPosture,
+        write: SupportTrajectoryWrite,
+      ): IAutoMovieMotionHumanPosture => write(current, ratio),
+      posture,
+    );
 }

@@ -145,29 +145,43 @@ export namespace crawlFrame {
     posture: IAutoMovieMotionHumanPosture,
     ratio: number,
   ) => IAutoMovieMotionHumanPosture {
-    function arm(side: AutoMovieHumanSide): IArmReaders["left"] {
-      return {
-        upper: blendHumanJointBetween(
-          body,
-          `${side}UpperArm`,
-          held[side].upper,
-          toward[side].upper,
-        ),
-        lower: blendHumanJointBetween(
-          body,
-          `${side}LowerArm`,
-          held[side].lower,
-          toward[side].lower,
-        ),
-        hand: blendHumanJointBetween(
-          body,
-          `${side}Hand`,
-          held[side].hand,
-          toward[side].hand,
-        ),
-      };
+    // Each arm's three joints with their fixed-endpoint readers, in the order
+    // they are written.
+    function arm(side: AutoMovieHumanSide): IArmJoint[] {
+      return [
+        {
+          bone: `${side}UpperArm`,
+          read: blendHumanJointBetween(
+            body,
+            `${side}UpperArm`,
+            held[side].upper,
+            toward[side].upper,
+          ),
+        },
+        {
+          bone: `${side}LowerArm`,
+          read: blendHumanJointBetween(
+            body,
+            `${side}LowerArm`,
+            held[side].lower,
+            toward[side].lower,
+          ),
+        },
+        {
+          bone: `${side}Hand`,
+          read: blendHumanJointBetween(
+            body,
+            `${side}Hand`,
+            held[side].hand,
+            toward[side].hand,
+          ),
+        },
+      ];
     }
-    const readers: IArmReaders = { left: arm("left"), right: arm("right") };
+    const arms: Record<AutoMovieHumanSide, IArmJoint[]> = {
+      left: arm("left"),
+      right: arm("right"),
+    };
     // Each hand's digits in the flat shape's order, with the held angles'
     // finger each takes at ratio 0, and, when every digit has one, the blend
     // to the flat shape, the same at every moment.
@@ -198,7 +212,7 @@ export namespace crawlFrame {
       posture: IAutoMovieMotionHumanPosture,
       ratio: number,
     ): IAutoMovieMotionHumanPosture =>
-      writeArms(posture, ratio, readers, digits);
+      writeArms(posture, ratio, arms, digits);
   }
 
   /*
@@ -328,20 +342,16 @@ export namespace crawlFrame {
   function writeArms(
     posture: IAutoMovieMotionHumanPosture,
     ratio: number,
-    prepared: IArmReaders,
+    arms: Record<AutoMovieHumanSide, IArmJoint[]>,
     digits: Record<AutoMovieHumanSide, IDigits>,
   ): IAutoMovieMotionHumanPosture {
     const joints: IAutoMovieMotionHumanPosture["joints"] = {
       ...posture.joints,
     };
-    const limbs: IAutoMovieMotionHumanPosture["limbs"] = { ...posture.limbs };
+    // Both arms' goals are removed: the joints carry them.
+    const { leftArm: _leftArm, rightArm: _rightArm, ...limbs } = posture.limbs;
     for (const side of ["left", "right"] as const) {
-      for (const [bone, key] of [
-        [`${side}UpperArm`, "upper"],
-        [`${side}LowerArm`, "lower"],
-        [`${side}Hand`, "hand"],
-      ] as const)
-        joints[bone] = prepared[side][key](ratio);
+      for (const joint of arms[side]) joints[joint.bone] = joint.read(ratio);
       if (digits[side].blend !== undefined)
         Object.assign(joints, digits[side].blend(ratio));
       else {
@@ -354,7 +364,6 @@ export namespace crawlFrame {
         }
         Object.assign(joints, prepareHumanShapeBlend(was, FLAT[side])(ratio));
       }
-      delete limbs[`${side}Arm`];
     }
     return { ...posture, joints, limbs };
   }
@@ -387,18 +396,14 @@ export namespace crawlFrame {
   }
 
   /*
-   * Six arm-joint fixed-endpoint readers owned by one descent plan.
+   * An arm joint and its fixed-endpoint reader, one of six owned by one
+   * descent plan.
    */
-  type IArmReaders = Record<
-    AutoMovieHumanSide,
-    Record<ArmReadersEntryEntry, ReturnType<typeof blendHumanJointBetween>>
-  >;
+  interface IArmJoint {
+    bone: AutoMovieHumanoidBone;
+    read: ReturnType<typeof blendHumanJointBetween>;
+  }
 }
-
-/*
- * The alternatives of `ArmReadersEntryEntry`'s site.
- */
-type ArmReadersEntryEntry = "upper" | "lower" | "hand";
 
 /*
  * The record of `IOverResult`'s site.

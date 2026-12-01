@@ -231,6 +231,8 @@ export function planBendStrategy(
     relax: rise,
     end: moving,
   };
+  const weightAt: ReturnType<typeof HumanPhysics.prepareWeightAt> =
+    HumanPhysics.prepareWeightAt(window);
   const sink: IAutoMovieMotionHumanPrimitive = {
     channels: ["root", "trunk", "head", "leftLeg", "rightLeg"],
     reads: ["root", "trunk", "head", "leftLeg", "rightLeg"],
@@ -252,7 +254,7 @@ export function planBendStrategy(
         lateralTilt,
       );
       if (squat !== undefined) lowered = squat(lowered, s, standing);
-      const weight: number = HumanPhysics.weightAt(window, t);
+      const weight: number = weightAt(t);
       if (weight > 0) {
         const support: IAutoMovieMotionHumanBalance.ISupport =
           humanBalanceSupport(body, lowered);
@@ -412,7 +414,7 @@ export function planBendStrategy(
     channels,
     projection,
   ) =>
-    t < down || t > down + hold
+    t < down || down + hold <= t
       ? trajectory.posture(t < down ? t : t - hold, channels, projection)
       : held;
   return {

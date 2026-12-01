@@ -118,17 +118,17 @@ export namespace clinch {
         left: { region: "nape", across: -SPREAD },
         right: { region: "nape", across: SPREAD },
       };
-    const sleeve: AutoMovieHumanSide = collar === "right" ? "left" : "right";
-    return {
-      [collar]: {
-        region: collar === "right" ? "neckLeft" : "neckRight",
-        across: 0,
-      },
-      [sleeve]: {
-        region: collar === "right" ? "elbowRight" : "elbowLeft",
-        across: 0,
-      },
-    } as Record<AutoMovieHumanSide, IRegionsEntry>;
+    const neck: IRegionsEntry = {
+      region: collar === "right" ? "neckLeft" : "neckRight",
+      across: 0,
+    };
+    const elbow: IRegionsEntry = {
+      region: collar === "right" ? "elbowRight" : "elbowLeft",
+      across: 0,
+    };
+    return collar === "right"
+      ? { right: neck, left: elbow }
+      : { left: neck, right: elbow };
   }
 
   /*
@@ -140,36 +140,40 @@ export namespace clinch {
    * Parameter across: The share across.
    * Returns: The point and outward normal, world.
    */
-  export function place(
+  export function preparePlace(
     body: IAutoMovieMotionHumanBody,
-    bones: ReturnType<IAutoMovieMotionHumanPerformerReader["bones"]>,
     region: AutoMovieHumanoidRegion,
     across: number,
-  ): IAutoMovieMotionHumanClinch.IPlaceResult {
+  ): (
+    bones: ReturnType<IAutoMovieMotionHumanPerformerReader["bones"]>,
+  ) => IAutoMovieMotionHumanClinch.IPlaceResult {
     const frame: IAutoMovieHumanoidSurfaces.IFrame =
       body.surfaces.regions[region];
-    const placed: ReturnType<
-      typeof AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePointNormal
-    > = AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePointNormal(
-      frame,
-      bones[AutoMovieEngineBoneIndex[frame.bone]]!,
-    );
-    if (across === 0) return placed;
-    const left: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-      AutoMovieEngineVector3.subtract(
-        bones[AutoMovieEngineBoneIndex.leftUpperArm]!.worldPosition,
-        bones[AutoMovieEngineBoneIndex.rightUpperArm]!.worldPosition,
-      ),
-    );
-    return {
-      point: AutoMovieEngineVector3.add(
-        placed.point,
-        AutoMovieEngineVector3.scale(
-          left,
-          across * body.measure.shoulderHalfWidth,
+    const index: number = AutoMovieEngineBoneIndex[frame.bone];
+    const shift: number = across * body.measure.shoulderHalfWidth;
+    return (
+      bones: ReturnType<IAutoMovieMotionHumanPerformerReader["bones"]>,
+    ): IAutoMovieMotionHumanClinch.IPlaceResult => {
+      const placed: ReturnType<
+        typeof AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePointNormal
+      > = AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePointNormal(
+        frame,
+        bones[index]!,
+      );
+      if (across === 0) return placed;
+      const left: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
+        AutoMovieEngineVector3.subtract(
+          bones[AutoMovieEngineBoneIndex.leftUpperArm]!.worldPosition,
+          bones[AutoMovieEngineBoneIndex.rightUpperArm]!.worldPosition,
         ),
-      ),
-      normal: placed.normal,
+      );
+      return {
+        point: AutoMovieEngineVector3.add(
+          placed.point,
+          AutoMovieEngineVector3.scale(left, shift),
+        ),
+        normal: placed.normal,
+      };
     };
   }
 
@@ -195,13 +199,16 @@ export namespace clinch {
     const partner: IAutoMovieMotionHumanPerformerReader = context.performer(
       context.params.partner,
     );
-    const requested: AutoMovieHumanoidBone[] = [
-      partner.body.surfaces.regions[table.left.region].bone,
-      partner.body.surfaces.regions[table.right.region].bone,
-    ];
+    const leftBone: AutoMovieHumanoidBone =
+      partner.body.surfaces.regions[table.left.region].bone;
+    const rightBone: AutoMovieHumanoidBone =
+      partner.body.surfaces.regions[table.right.region].bone;
+    const requested: AutoMovieHumanoidBone[] = [leftBone, rightBone];
     if (table.left.across !== 0 || table.right.across !== 0) {
-      if (!requested.includes("leftUpperArm")) requested.push("leftUpperArm");
-      if (!requested.includes("rightUpperArm")) requested.push("rightUpperArm");
+      if (leftBone !== "leftUpperArm" && rightBone !== "leftUpperArm")
+        requested.push("leftUpperArm");
+      if (leftBone !== "rightUpperArm" && rightBone !== "rightUpperArm")
+        requested.push("rightUpperArm");
     }
     /*
      * The partner's bones at an action second, read as the partner is shown.
@@ -240,8 +247,18 @@ export namespace clinch {
       "leftHand",
       "rightHand",
     ]);
-    const placeColliders = prepareHumanCollidersPlaced(partner.body, requested);
     function arm(side: AutoMovieHumanSide) {
+      const entry: IRegionsEntry = table[side];
+      const bearing: AutoMovieHumanoidBone =
+        partner.body.surfaces.regions[entry.region].bone;
+      const placeAt: ReturnType<typeof preparePlace> = preparePlace(
+        partner.body,
+        entry.region,
+        entry.across,
+      );
+      const placeColliders = prepareHumanCollidersPlaced(partner.body, [
+        bearing,
+      ]);
       return humanArmPhraseVisit({
         body,
         clock,
@@ -261,7 +278,7 @@ export namespace clinch {
           support: {
             kind: "person",
             subject: context.params.partner,
-            region: table[side].region,
+            region: entry.region,
           },
         },
         target: (
@@ -270,17 +287,9 @@ export namespace clinch {
           _projection?: IAutoMovieMotionHumanPosture.Projection,
         ) => {
           const partnerBones = partnerAt(seconds);
-          const at = place(
-            partner.body,
-            partnerBones,
-            table[side].region,
-            table[side].across,
-          );
-          const bearing: AutoMovieHumanoidBone =
-            partner.body.surfaces.regions[table[side].region].bone;
+          const at = placeAt(partnerBones);
           let closest: IAutoMoviePhysicalShapeNearest.IResult | undefined;
           for (const segment of placeColliders(partnerBones)) {
-            if (segment.bone !== bearing) continue;
             for (const shape of segment.shapes) {
               const witness = AutoMovieEnginePhysics.physicalShapeNearest(
                 segment.pose,
@@ -311,19 +320,18 @@ export namespace clinch {
       // only (a fulcrum already below the region is not raised) and across
       // the floor, so the fulcrum stands under the body it turns.
       if (under === undefined) return base;
-      function point(
+      function preparePoint(
         who: IAutoMovieMotionHumanBody,
-        posture: IAutoMovieMotionHumanPosture,
         region: AutoMovieHumanoidRegion,
-      ): IAutoMovieVector3 {
+      ): (posture: IAutoMovieMotionHumanPosture) => IAutoMovieVector3 {
         const frame: IAutoMovieMotionHumanBody["surfaces"]["regions"][AutoMovieHumanoidRegion] =
           who.surfaces.regions[region];
-        return AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePoint(
-          frame,
-          resolveHumanTrunk(who, posture, undefined, [frame.bone])[
-            AutoMovieEngineBoneIndex[frame.bone]
-          ]!,
-        );
+        const index: number = AutoMovieEngineBoneIndex[frame.bone];
+        return (posture: IAutoMovieMotionHumanPosture): IAutoMovieVector3 =>
+          AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePoint(
+            frame,
+            resolveHumanTrunk(who, posture, undefined, [frame.bone])[index]!,
+          );
       }
       // The fulcrum goes across to the region and down to the partner's centre
       // of mass, under it, as the thrower's hips go below the thrown body's
@@ -335,13 +343,13 @@ export namespace clinch {
           ? { x: 0, y: 0, z: 0 }
           : AutoMovieEngineVector3.subtract(
               {
-                ...point(partner.body, theirs, under.on),
+                ...preparePoint(partner.body, under.on)(theirs),
                 y: AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassPlace(
                   partner.body.massModel,
                   resolveHumanTrunk(partner.body, theirs),
                 ).y,
               },
-              point(body, context.entry.posture, under.fulcrum),
+              preparePoint(body, under.fulcrum)(context.entry.posture),
             );
       const drop: number = Math.max(0, -gap.y);
       return {

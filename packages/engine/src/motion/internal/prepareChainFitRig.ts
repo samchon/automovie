@@ -32,15 +32,8 @@ export function prepareChainFitRig(
   prepared: IAutoMoviePreparedChainPlant | null,
   fixed?: AutoMovieEngineMotionKinematics.IHingedChainFitRig,
 ): AutoMovieEngineMotionKinematics.IHingedChainFitRig {
-  const reference: IPrepareReferencesResult =
-    prepareReferences(props);
   if (fixed !== undefined)
-    return {
-      ...fixed,
-      reference: (bone: AutoMovieHumanoidBone): IAutoMovieQuaternion | null =>
-        reference.rotation(bone, fixed),
-      referenceWeight: reference.weight,
-    };
+    return { ...fixed, ...prepareReferences(props, fixed) };
 
   // The rig-only members: those the chain's constants carry when it was
   // placed from them, else this source's own.
@@ -60,31 +53,26 @@ export function prepareChainFitRig(
     prepared?.effectorBaseRotation ??
       constant.bone(props.chain.effector)?.rest.rotation ??
       AutoMovieEngineQuaternion.identity(),
-    AutoMovieEngineKinematicsJointRotation.jointToQuaternionOnBasis(
-      heldJoint,
+    AutoMovieEngineKinematicsJointRotation.prepareJointToQuaternionOnBasis(
       constant.basis(props.chain.effector, "jointToQuaternion axes"),
       props.restFrames?.[props.chain.effector],
-    ),
+    )(heldJoint),
   );
   const heldInverse: IAutoMovieQuaternion =
     AutoMovieEngineQuaternion.inverse(heldRotation);
   const hingeGeometry: IAutoMovieHingedArmSwivel.IPrepared | null =
     prepared === null
       ? null
-      : AutoMovieEngineHingedArmSwivel.prepare(
-          {
-            upper: prepared.upper,
-            midOffset: prepared.lowerOffset,
-            midRest: prepared.lowerRotation,
-            endOffset: prepared.effectorOffset,
-            hinge: (
-              props.jointAxes?.[props.chain.lower] ??
-              AutoMovieEngineDefaultJointAxes
-            ).flexion,
-          },
-          constant.span,
-        );
-  const rig: AutoMovieEngineMotionKinematics.IHingedChainFitRig = {
+      : AutoMovieEngineHingedArmSwivel.prepare({
+          midOffset: prepared.lowerOffset,
+          midRest: prepared.lowerRotation,
+          endOffset: prepared.effectorOffset,
+          hinge: (
+            props.jointAxes?.[props.chain.lower] ??
+            AutoMovieEngineDefaultJointAxes
+          ).flexion,
+        })(prepared.upper);
+  return {
     bone: constant.bone,
     domain: constant.domain,
     basis: constant.basis,
@@ -101,13 +89,10 @@ export function prepareChainFitRig(
     held: (): IAutoMovieJointPose => heldJoint,
     heldRotation: (): IAutoMovieQuaternion => heldRotation,
     heldRotationInverse: (): IAutoMovieQuaternion => heldInverse,
-    reference: (bone: AutoMovieHumanoidBone): IAutoMovieQuaternion | null =>
-      reference.rotation(bone, rig),
-    referenceWeight: reference.weight,
+    ...prepareReferences(props, constant),
     hingedGeometry: (): IAutoMovieHingedArmSwivel.IPrepared | null =>
       hingeGeometry,
   };
-  return rig;
 }
 
 /*
@@ -116,42 +101,57 @@ export function prepareChainFitRig(
  */
 function prepareReferences(
   props: Omit<IAutoMovieFitChainToTargetProps, "target">,
-): IPrepareReferencesResult {
+  rig: Pick<AutoMovieEngineMotionKinematics.IHingedChainFitRig, "jointBasis">,
+): Pick<
+  AutoMovieEngineMotionKinematics.IHingedChainFitRig,
+  "reference" | "referenceWeight"
+> {
+  const { upper: upperBone } = props.chain;
+  const upper: IAutoMovieQuaternion | null = referenceRotation(
+    props,
+    rig,
+    upperBone,
+  );
+  const lower: IAutoMovieQuaternion | null = referenceRotation(
+    props,
+    rig,
+    props.chain.lower,
+  );
+  const weight: number = props.referenceWeight ?? 1;
   return {
-    rotation: (
-      bone: AutoMovieHumanoidBone,
-      rig: AutoMovieEngineMotionKinematics.IHingedChainFitRig,
-    ): IAutoMovieQuaternion | null => {
-      const joint: IAutoMovieJointPose | undefined =
-          props.referencePose?.joints.find(
-            (candidate: IAutoMovieJointPose): boolean =>
-              candidate.bone === bone,
-          );
-        return joint === undefined
-        ? null
-        : AutoMovieEngineQuaternion.normalize(
-            AutoMovieEngineKinematicsJointRotation.jointToQuaternionOnBasis(
-              joint,
-              rig.jointBasis(bone, "jointToQuaternion axes"),
-              props.restFrames?.[bone],
-            ),
-          );
-    },
-    weight: (): number => {
-      const value: number = props.referenceWeight ?? 1;
-      if (value < 0)
-        throw new Error(
-          `fitChainToTarget referenceWeight must be non-negative, but was ${value}`,
-        );
-      return value;
-    },
+    reference: (bone: AutoMovieHumanoidBone): IAutoMovieQuaternion | null =>
+      bone === upperBone ? upper : lower,
+    referenceWeight:
+      weight < 0
+        ? (): never => {
+            throw new Error(
+              `fitChainToTarget referenceWeight must be non-negative, but was ${weight}`,
+            );
+          }
+        : (): number => weight,
   };
 }
 
-interface IPrepareReferencesResult {
-  rotation: (
-    bone: AutoMovieHumanoidBone,
-    rig: AutoMovieEngineMotionKinematics.IHingedChainFitRig,
-  ) => IAutoMovieQuaternion | null;
-  weight: () => number;
+/*
+ * The reference pose's first record of a chain bone, composed; null where it has
+ * none.
+ */
+function referenceRotation(
+  props: Omit<IAutoMovieFitChainToTargetProps, "target">,
+  rig: Pick<AutoMovieEngineMotionKinematics.IHingedChainFitRig, "jointBasis">,
+  bone: AutoMovieHumanoidBone,
+): IAutoMovieQuaternion | null {
+  const joint: IAutoMovieJointPose | undefined =
+    props.referencePose?.joints.find(
+      (candidate: IAutoMovieJointPose): boolean => candidate.bone === bone,
+    );
+  return joint === undefined
+    ? null
+    : AutoMovieEngineQuaternion.normalize(
+        AutoMovieEngineKinematicsJointRotation.prepareJointToQuaternionOnBasis(
+          rig.jointBasis(bone, "jointToQuaternion axes"),
+          props.restFrames?.[bone],
+        )(joint),
+      );
 }
+

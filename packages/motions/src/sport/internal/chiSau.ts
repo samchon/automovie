@@ -328,7 +328,7 @@ export namespace chiSau {
     return {
       ...composed,
       prepare: (): void => {
-        preparation.roll = undefined;
+        delete preparation.roll;
         const next: IRoll | null = build();
         if (next !== null) preparation.roll = next;
         composed.prepare?.();
@@ -337,7 +337,7 @@ export namespace chiSau {
   }
 
   interface IPlanPreparation {
-    roll?: IRoll | undefined;
+    roll?: IRoll;
   }
 }
 

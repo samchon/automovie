@@ -126,41 +126,41 @@ export namespace HumanObstacle {
     return (
       placement: IAutoMovieMotionHumanObject.IPlacement,
     ): IAutoMovieMotionHumanObstacle => {
-    const placed: IAutoMovieRigidTransform =
-      AutoMovieMotionHumanObject.frame(placement);
-    const corners: IAutoMovieVector3[] = [];
-    let bottom: number = Infinity;
-    let top: number = -Infinity;
-    for (const shape of shapes) {
-      const bounds: IObjectBounds = AutoMovieEnginePhysics.physicalShapeBounds(
-        placed,
-        shape,
-      );
-      bottom = Math.min(bottom, bounds.min.y);
-      top = Math.max(top, bounds.max.y);
-      const solid: ReturnType<
-        typeof AutoMovieEnginePhysics.physicalShapeGjkSolid
-      > = AutoMovieEnginePhysics.physicalShapeGjkSolid(placed, shape);
-      for (const point of solid.points) {
-        if (shape.kind === "sphere" || shape.kind === "capsule")
-          disc(corners, point, solid.radius);
-        else corners.push(point);
+      const placed: IAutoMovieRigidTransform =
+        AutoMovieMotionHumanObject.frame(placement);
+      const corners: IAutoMovieVector3[] = [];
+      let bottom: number = Infinity;
+      let top: number = -Infinity;
+      for (const shape of shapes) {
+        const bounds: IObjectBounds = AutoMovieEnginePhysics.physicalShapeBounds(
+          placed,
+          shape,
+        );
+        bottom = Math.min(bottom, bounds.min.y);
+        top = Math.max(top, bounds.max.y);
+        const solid: ReturnType<
+          typeof AutoMovieEnginePhysics.physicalShapeGjkSolid
+        > = AutoMovieEnginePhysics.physicalShapeGjkSolid(placed, shape);
+        for (const point of solid.points) {
+          if (shape.kind === "sphere" || shape.kind === "capsule")
+            disc(corners, point, solid.radius);
+          else corners.push(point);
+        }
       }
-    }
-    const footprint: IAutoMovieVector3[] = hull(corners);
-    if (footprint.length < 3)
-      throw new Error(
-        `The object ${subject}'s colliders cover no area of the floor plan, so they stand in no path's way`,
-      );
-    const openings: IAutoMovieMotionObstacleAperture[] =
-      apertures(placement);
-    return {
-      subject,
-      footprint,
-      bottom,
-      top,
-      ...(openings.length === 0 ? {} : { apertures: openings }),
-    };
+      const footprint: IAutoMovieVector3[] = hull(corners);
+      if (footprint.length < 3)
+        throw new Error(
+          `The object ${subject}'s colliders cover no area of the floor plan, so they stand in no path's way`,
+        );
+      const openings: IAutoMovieMotionObstacleAperture[] =
+        apertures(placement);
+      return {
+        subject,
+        footprint,
+        bottom,
+        top,
+        ...(openings.length === 0 ? {} : { apertures: openings }),
+      };
     };
   }
 
@@ -207,28 +207,28 @@ export namespace HumanObstacle {
       from: IAutoMovieVector3,
       to: IAutoMovieVector3,
     ): IAutoMovieMotionHumanObstacle.IBlock | null => {
-    const dx: number = to.x - from.x;
-    const dz: number = to.z - from.z;
-    const length: number = Math.hypot(dx, dz);
-    let nearest: IAutoMovieMotionHumanObstacle.IBlock | null = null;
-    for (const { enters, judged } of solids) {
-      const entered: number | null = enters(from, dx, dz);
-      if (entered === null) continue;
-      const block: IAutoMovieMotionHumanObstacle.IBlock | null = judged(
-        from,
-        dx,
-        dz,
-      );
-      if (block === null) continue;
-      const distance: number = entered * length;
-      if (nearest === null || distance < nearest.distance)
-        nearest = {
-          ...block,
-          at: { x: from.x + dx * entered, y: 0, z: from.z + dz * entered },
-          distance,
-        };
-    }
-    return nearest;
+      const dx: number = to.x - from.x;
+      const dz: number = to.z - from.z;
+      const length: number = Math.hypot(dx, dz);
+      let nearest: IAutoMovieMotionHumanObstacle.IBlock | null = null;
+      for (const { enters, judged } of solids) {
+        const entered: number | null = enters(from, dx, dz);
+        if (entered === null) continue;
+        const block: IAutoMovieMotionHumanObstacle.IBlock | null = judged(
+          from,
+          dx,
+          dz,
+        );
+        if (block === null) continue;
+        const distance: number = entered * length;
+        if (nearest === null || distance < nearest.distance)
+          nearest = {
+            ...block,
+            at: { x: from.x + dx * entered, y: 0, z: from.z + dz * entered },
+            distance,
+          };
+      }
+      return nearest;
     };
   }
 
@@ -286,42 +286,42 @@ export namespace HumanObstacle {
       dx: number,
       dz: number,
     ): IAutoMovieMotionHumanObstacle.IBlock | null => {
-    const solid: IAutoMovieMotionHumanObstacle.IBlock = {
-      subject: obstacle.subject,
-      at: from,
-      distance: 0,
-      cause: "solid",
-    };
-    for (const aperture of apertures) {
-      // Where the path crosses the opening's line, as a share of the path
-      // and as a signed distance from the opening's middle along its width.
-      const cross: number = dx * aperture.across.z - dz * aperture.across.x;
-      if (Math.abs(cross) < 1e-12) continue;
-      const ax: number = aperture.at.x - from.x;
-      const az: number = aperture.at.z - from.z;
-      const share: number =
-        (ax * aperture.across.z - az * aperture.across.x) / cross;
-      if (share < 0 || share > 1) continue;
-      const offset: number = (ax * dz - az * dx) / cross;
-      if (Math.abs(offset) > aperture.width / 2) continue;
-      const room: number = 2 * (aperture.width / 2 - Math.abs(offset));
-      if (room < need.breadth)
-        return {
-          ...solid,
-          cause: "narrow",
-          aperture: aperture.id,
-          short: { has: room, needs: need.breadth },
-        };
-      if (aperture.height < need.height)
-        return {
-          ...solid,
-          cause: "headroom",
-          aperture: aperture.id,
-          short: { has: aperture.height, needs: need.height },
-        };
-      return null;
-    }
-    return solid;
+      const solid: IAutoMovieMotionHumanObstacle.IBlock = {
+        subject: obstacle.subject,
+        at: from,
+        distance: 0,
+        cause: "solid",
+      };
+      for (const aperture of apertures) {
+        // Where the path crosses the opening's line, as a share of the path
+        // and as a signed distance from the opening's middle along its width.
+        const cross: number = dx * aperture.across.z - dz * aperture.across.x;
+        if (Math.abs(cross) < 1e-12) continue;
+        const ax: number = aperture.at.x - from.x;
+        const az: number = aperture.at.z - from.z;
+        const share: number =
+          (ax * aperture.across.z - az * aperture.across.x) / cross;
+        if (share < 0 || share > 1) continue;
+        const offset: number = (ax * dz - az * dx) / cross;
+        if (Math.abs(offset) > aperture.width / 2) continue;
+        const room: number = 2 * (aperture.width / 2 - Math.abs(offset));
+        if (room < need.breadth)
+          return {
+            ...solid,
+            cause: "narrow",
+            aperture: aperture.id,
+            short: { has: room, needs: need.breadth },
+          };
+        if (aperture.height < need.height)
+          return {
+            ...solid,
+            cause: "headroom",
+            aperture: aperture.id,
+            short: { has: aperture.height, needs: need.height },
+          };
+        return null;
+      }
+      return solid;
     };
   }
 

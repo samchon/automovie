@@ -8,7 +8,9 @@ export function prepareHumanFitTargetsError(
   target: IAutoMovieMotionHumanBodyFitTypes.ITarget,
 ): (point: IAutoMovieVector3) => IAutoMovieVector3 {
   if (target.bound !== undefined && target.bound < 0)
-    throw new Error("A point bound must be nonnegative metres");
+    return (): IAutoMovieVector3 => {
+      throw new Error("A point bound must be nonnegative metres");
+    };
   const axes: readonly HumanFitTargetsErrorAxesItem[] = target.axes ?? ["x", "y", "z"];
   const x: boolean = axes.includes("x");
   const y: boolean = axes.includes("y");

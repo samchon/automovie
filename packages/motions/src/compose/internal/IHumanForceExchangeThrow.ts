@@ -4,5 +4,5 @@ import type { IAutoMovieMotionHumanPosture } from "@automovie/interface";
 export interface IHumanForceExchangeThrow {
   release: number;
   land: number;
-  posture(seconds: number): IAutoMovieMotionHumanPosture;
+  posture(t: number): IAutoMovieMotionHumanPosture;
 }

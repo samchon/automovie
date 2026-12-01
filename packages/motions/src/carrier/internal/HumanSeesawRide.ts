@@ -102,8 +102,8 @@ export function HumanSeesawRide(
         },
       );
       return {
-        from,
-        to,
+        start: from,
+        end: to,
         socket: planted,
         planted: placed,
         offset: humanFootOffset(body, side, planted.socket),
@@ -112,11 +112,11 @@ export function HumanSeesawRide(
       };
     });
     const held: (t: number) => ILow | undefined =
-      AutoMovieEngineKeyframeSearch.firstContaining(lows);
-    const nearby = AutoMovieEngineKeyframeSearch.firstContaining(
+      AutoMovieEngineKeyframeSearch.prepareFirstContaining(lows);
+    const nearby = AutoMovieEngineKeyframeSearch.prepareFirstContaining(
       lows.map((phase: ILow) => ({
-        from: phase.from - PLACE,
-        to: phase.to + PLACE,
+        start: phase.start - PLACE,
+        end: phase.end + PLACE,
         phase,
       })),
     );
@@ -142,8 +142,8 @@ export function HumanSeesawRide(
       contacts.push({
         part: side.part,
         kind: "plant",
-        from: interval.from / ride.duration,
-        to: interval.to / ride.duration,
+        from: interval.start / ride.duration,
+        to: interval.end / ride.duration,
         support: { kind: "ground", height: ground },
         socket: interval.socket.socket,
         material: {
@@ -167,13 +167,13 @@ export function HumanSeesawRide(
         const weight: number =
           held !== undefined
             ? 1
-            : t < interval.from
+            : t < interval.start
               ? AutoMovieEngineMotionSampling.minimumJerkShare(
-                  1 - (interval.from - t) / PLACE,
+                  1 - (interval.start - t) / PLACE,
                 )
               : 1 -
                 AutoMovieEngineMotionSampling.minimumJerkShare(
-                  (t - interval.to) / PLACE,
+                  (t - interval.end) / PLACE,
                 );
         const goal: IAutoMovieVector3 = interval.planted.ankle;
         const carried: IAutoMovieHumanLimbGoal | undefined =
@@ -249,12 +249,12 @@ interface ILow {
   /*
    * The free sole first reaches the floor.
    */
-  from: number;
+  start: number;
 
   /*
-   * The free sole leaves the floor.
+   * The free sole leaves the floor, out of the interval.
    */
-  to: number;
+  end: number;
 
   /*
    * The sole point kept still throughout.

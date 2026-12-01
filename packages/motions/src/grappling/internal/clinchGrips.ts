@@ -46,17 +46,17 @@ export namespace clinchGrips {
         left: { region: "nape", across: -SPREAD },
         right: { region: "nape", across: SPREAD },
       };
-    const sleeve: AutoMovieHumanSide = collar === "right" ? "left" : "right";
-    return {
-      [collar]: {
-        region: collar === "right" ? "neckLeft" : "neckRight",
-        across: 0,
-      },
-      [sleeve]: {
-        region: collar === "right" ? "elbowRight" : "elbowLeft",
-        across: 0,
-      },
-    } as Record<AutoMovieHumanSide, IRegionsEntry>;
+    const neck: IRegionsEntry = {
+      region: collar === "right" ? "neckLeft" : "neckRight",
+      across: 0,
+    };
+    const elbow: IRegionsEntry = {
+      region: collar === "right" ? "elbowRight" : "elbowLeft",
+      across: 0,
+    };
+    return collar === "right"
+      ? { right: neck, left: elbow }
+      : { left: neck, right: elbow };
   }
 
   /*
@@ -64,36 +64,40 @@ export namespace clinchGrips {
    * shoulder width toward the partner's left: the point and its outward
    * normal, world.
    */
-  export function place(
+  export function preparePlace(
     body: IAutoMovieMotionHumanBody,
-    bones: ReturnType<IAutoMovieMotionHumanPerformerReader["bones"]>,
     region: AutoMovieHumanoidRegion,
     across: number,
-  ): IAutoMovieMotionHumanClinch.IPlaceResult {
+  ): (
+    bones: ReturnType<IAutoMovieMotionHumanPerformerReader["bones"]>,
+  ) => IAutoMovieMotionHumanClinch.IPlaceResult {
     const frame: IAutoMovieHumanoidSurfaces.IFrame =
       body.surfaces.regions[region];
-    const placed: ReturnType<
-      typeof AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePointNormal
-    > = AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePointNormal(
-      frame,
-      bones[AutoMovieEngineBoneIndex[frame.bone]]!,
-    );
-    if (across === 0) return placed;
-    const left: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-      AutoMovieEngineVector3.subtract(
-        bones[AutoMovieEngineBoneIndex.leftUpperArm]!.worldPosition,
-        bones[AutoMovieEngineBoneIndex.rightUpperArm]!.worldPosition,
-      ),
-    );
-    return {
-      point: AutoMovieEngineVector3.add(
-        placed.point,
-        AutoMovieEngineVector3.scale(
-          left,
-          across * body.measure.shoulderHalfWidth,
+    const index: number = AutoMovieEngineBoneIndex[frame.bone];
+    const shift: number = across * body.measure.shoulderHalfWidth;
+    return (
+      bones: ReturnType<IAutoMovieMotionHumanPerformerReader["bones"]>,
+    ): IAutoMovieMotionHumanClinch.IPlaceResult => {
+      const placed: ReturnType<
+        typeof AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePointNormal
+      > = AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePointNormal(
+        frame,
+        bones[index]!,
+      );
+      if (across === 0) return placed;
+      const left: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
+        AutoMovieEngineVector3.subtract(
+          bones[AutoMovieEngineBoneIndex.leftUpperArm]!.worldPosition,
+          bones[AutoMovieEngineBoneIndex.rightUpperArm]!.worldPosition,
         ),
-      ),
-      normal: placed.normal,
+      );
+      return {
+        point: AutoMovieEngineVector3.add(
+          placed.point,
+          AutoMovieEngineVector3.scale(left, shift),
+        ),
+        normal: placed.normal,
+      };
     };
   }
 }

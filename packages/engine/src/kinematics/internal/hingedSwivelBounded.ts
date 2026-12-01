@@ -39,9 +39,19 @@ export namespace hingedSwivelBounded {
     exact?: () => number;
 
     /*
+     * The exact deviation once the search read it.
+     */
+    known?: number;
+
+    /*
      * A second key, unused by this search's policy.
      */
     tiebreak?: () => number;
+
+    /*
+     * The second key once the search read it.
+     */
+    second?: number;
   }
 
   /*
@@ -52,6 +62,17 @@ export namespace hingedSwivelBounded {
      * The actual scorer at a swivel, degrees.
      */
     probe: (angle: number) => T;
+
+    /*
+     * The one search's list of scored steps, by sweep step.
+     */
+    steps: (T | undefined)[];
+
+    /*
+     * The one search's list of refinements, by the step whose bracket they
+     * refine.
+     */
+    refined: (T | undefined)[];
 
     /*
      * Whether every swivel from `low` to `high` degrees is certain to
@@ -95,9 +116,9 @@ export namespace hingedSwivelBounded {
    * that certificate itself before calling this.
    * Parameter fixed: The candidate order; the refinement; the comparator's tie
    * width when it has one.
-   * Returns: A reader of the branches with their scorers, refusals and bounds; the
-   * step the caller read already (`first`); and the exact deviation of a legal
-   * candidate the caller read (`incumbent`), which starts the visit's stop: kept where the choice is
+   * Returns: A reader of the branches with their scorers, the search's lists,
+   * refusals and bounds; and the exact deviation of a legal candidate the caller
+   * read (`incumbent`), which starts the visit's stop: kept where the choice is
    * legal and no worse than it, every unvisited bracket then holding only
    * candidates strictly behind the choice, and dropped otherwise for the
    * visit without it. It returns the chosen candidate, none when every step is
@@ -133,18 +154,17 @@ export namespace hingedSwivelBounded {
       );
     }
 
-    // One visit of the branches, from the steps and refinements read before it,
-    // to which it adds what it reads.
+    // One visit of the branches, from the steps and refinements the search read
+    // before it, to which it adds what it reads.
     function visit(
       branches: readonly IBranch<T>[],
       incumbent: number | undefined,
-      read: readonly IRead<T>[],
     ): ISweepResult<T> {
       let chosen: T | null = null;
       let skipped: boolean = false;
       let best: number = incumbent ?? Infinity;
-      for (const [place, branch] of branches.entries()) {
-        const { steps, refined }: IRead<T> = read[place]!;
+      for (const branch of branches) {
+        const { steps, refined }: IBranch<T> = branch;
 
         // The steps the refusal spares, as the sweep spares them.
         const out: boolean[] = [];
@@ -222,20 +242,11 @@ export namespace hingedSwivelBounded {
       return { chosen, skipped };
     }
     return (props: ISweepProps<T>): ISweepResult<T> => {
-      const read: readonly IRead<T>[] = props.branches.map(
-        (_: IBranch<T>, place: number): IRead<T> => {
-          const steps: (T | undefined)[] = [];
-          if (props.first !== undefined && props.first.place === place)
-            steps[props.first.step] = props.first.candidate;
-          return { steps, refined: [] };
-        },
-      );
-
       // A legal candidate's exact deviation the caller has read off the sweep
       // (`incumbent`) stops the visit from the start, as one read here would.
       const incumbent: number | undefined =
         props.incumbent === undefined ? undefined : key(props.incumbent);
-      const result: ISweepResult<T> = visit(props.branches, incumbent, read);
+      const result: ISweepResult<T> = visit(props.branches, incumbent);
 
       // The incumbent is the caller's candidate, not necessarily one of the
       // sweep's: every bracket it left unvisited holds candidates strictly
@@ -246,18 +257,9 @@ export namespace hingedSwivelBounded {
         (result.chosen === null ||
           !hingedSwivelAhead.legal(result.chosen) ||
           key(hingedSwivelAhead.exact(result.chosen)) > incumbent)
-        ? visit(props.branches, undefined, read)
+        ? visit(props.branches, undefined)
         : result;
     };
-  }
-
-  /** What one sweep has read of a branch. */
-  interface IRead<T> {
-    /** The candidate at each step read. */
-    steps: (T | undefined)[];
-
-    /** The refinement of each step's bracket read. */
-    refined: (T | undefined)[];
   }
 
   /** The argument of `prepareSweep`. */
@@ -271,9 +273,6 @@ export namespace hingedSwivelBounded {
   export interface ISweepProps<T extends IScore> {
     branches: readonly IBranch<T>[];
     incumbent?: number;
-
-    /** The step the caller read already, by its branch's place. */
-    first?: { place: number; step: number; candidate: T };
   }
 
   /** The result of the prepared sweep. */

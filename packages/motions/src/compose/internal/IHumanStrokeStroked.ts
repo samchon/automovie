@@ -10,6 +10,6 @@ import type { IHumanStrokeClock } from "./IHumanStrokeClock";
 export interface IHumanStrokeStroked {
   hold: IHumanReachTrajectoryHold;
   clock: IHumanStrokeClock;
-  events: readonly { name: string; seconds: number }[];
+  events: readonly { name: string; time: number }[];
   variations: IAutoMovieMotionHumanVariation.IUse[];
 }

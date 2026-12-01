@@ -20,5 +20,5 @@ export interface IHumanTracePathTimed {
    * The point at a second of the time-optimal timing, metres in the frame;
    * the first point before 0 and the last after `duration`.
    */
-  at(seconds: number): IAutoMovieVector3;
+  at(t: number): IAutoMovieVector3;
 }

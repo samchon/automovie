@@ -35,16 +35,26 @@ export function prepareReadHumanDigitDepth(
   threshold?: number,
 ) => number {
   const nearBody = prepareReadHumanDigitNearBody(body, side, segments);
+  // A chain's refusal is held until its digit's turn.
   const digits = HUMAN_DIGIT_NAMES.map((digit) => {
-    const chain: IAutoMovieCurlChainUntilContact.IChain = humanGripChain(
-      body,
-      side,
-      digit,
-    );
-    return {
-      radii: chain.radii,
-      phalanges: prepareReadHumanDigitPhalanges(chain),
-    };
+    try {
+      const chain: IAutoMovieCurlChainUntilContact.IChain = humanGripChain(
+        body,
+        side,
+        digit,
+      );
+      return {
+        radii: chain.radii,
+        phalanges: prepareReadHumanDigitPhalanges(chain),
+      };
+    } catch (refused) {
+      return {
+        radii: [],
+        phalanges: (): IAutoMovieVector3[] => {
+          throw refused;
+        },
+      };
+    }
   });
   return (
     bones: IAutoMovieResolvedBones,

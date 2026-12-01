@@ -46,6 +46,11 @@ export function prepareHumanClaspCandidateFrames(
     body,
     HumanClaspClearance.bones(side),
   );
+  const bandAt: (raised: number) => number =
+    AutoMovieEngineKeyframeSearch.prepareFirstAtOrAfter(
+      bands.length,
+      (index: number): number => bands[index]!,
+    );
   return (
     reaches: readonly IAutoMovieMotionHumanGrasp.IReach[],
   ): IHumanClaspCandidateFramesResult => {
@@ -72,11 +77,7 @@ export function prepareHumanClaspCandidateFrames(
         ) *
           180) /
         Math.PI;
-      return AutoMovieEngineKeyframeSearch.firstAtOrAfter(
-        bands.length,
-        (index: number): number => bands[index]!,
-        raised,
-      );
+      return bandAt(raised);
     });
     const lowest: number = Math.min(...band);
     indices = within.filter(

@@ -23,7 +23,7 @@ import type {
 } from "@automovie/interface";
 
 import { humanBaseUnder } from "../../compose/internal/humanBaseUnder";
-import { poseBones } from "../../posture/internal/poseBones";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { humanGripFingers } from "../../compose/internal/humanGripFingers";
 import { drawFromCarrierPulling } from "./drawFromCarrierPulling";
 
@@ -55,10 +55,8 @@ export function drawFromCarrierOver(
     .worn;
   const frame: AutoMovieHumanoidBone =
     worn !== undefined && worn.subject === context.subject ? worn.bone : "hips";
-  const at: IAutoMovieResolvedBone = poseBones(
-    context.body,
+  const at: IAutoMovieResolvedBone = preparePoseBones(context.body, [frame])(
     context.entry.pose,
-    [frame],
   )[AutoMovieEngineBoneIndex[frame]]!;
   const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
     at.worldRotation,
@@ -168,24 +166,24 @@ export function drawFromCarrierOver(
       },
     ],
     posture: (
-      time: number,
+      t: number,
       channels?: readonly AutoMovieMotionHumanChannel[],
       projection?: IAutoMovieMotionHumanPosture.Projection,
     ): IAutoMovieMotionHumanPosture => {
-      const t: number = Math.min(duration, Math.max(0, time));
+      const clamped: number = Math.min(duration, Math.max(0, t));
       const posture: IAutoMovieMotionHumanPosture = base.posture(
-        t,
+        clamped,
         channels,
         projection,
       );
       const limbs: IAutoMovieMotionHumanPosture["limbs"] = {
         ...posture.limbs,
       };
-      if (side === "left") limbs.leftArm = drawing(t);
-      else limbs.rightArm = drawing(t);
+      if (side === "left") limbs.leftArm = drawing(clamped);
+      else limbs.rightArm = drawing(clamped);
       if (pulled !== null && pulling !== undefined) {
-        if (pulled.side === "left") limbs.leftArm = pulling(t);
-        else limbs.rightArm = pulling(t);
+        if (pulled.side === "left") limbs.leftArm = pulling(clamped);
+        else limbs.rightArm = pulling(clamped);
       }
       return { ...posture, limbs };
     },

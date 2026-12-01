@@ -65,7 +65,7 @@ import { humanTimingTransport } from "../../compose/internal/humanTimingTranspor
  * Returns: The order's plan before the arms are traced.
  * When no seat is named.
  */
-export function prepareCrutchSitDown(
+export function crutchSitDown(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanCrutchSit>,
   kit: crutchSitKit.IKit,
 ): crutchSitKit.IOrder {
@@ -99,12 +99,14 @@ export function prepareCrutchSitDown(
   }
   const hA: IAutoMovieMotionHumanHeld.IHeld = held(injured);
   const hB: IAutoMovieMotionHumanHeld.IHeld = held(sound);
-  const goalA: ReturnType<crutchSitKit.IKit["goal"]> = kit.goal(injured);
-  const goalB: ReturnType<crutchSitKit.IKit["goal"]> = kit.goal(sound);
+  const goalA: ReturnType<ReturnType<crutchSitKit.IKit["goal"]>> =
+    kit.goal(injured)(hA);
+  const goalB: ReturnType<ReturnType<crutchSitKit.IKit["goal"]>> =
+    kit.goal(sound)(hB);
   function reachOf(side: AutoMovieHumanSide): number {
     return AutoMovieEngineVector3.distance(
       crutchSitPath.prepareSocket(body, side)(context.entry.pose),
-      (side === injured ? goalA(hA, kit.start(side)) : goalB(hB, kit.start(side)))
+      (side === injured ? goalA(kit.start(side)) : goalB(kit.start(side)))
         .point,
     );
   }
@@ -242,7 +244,7 @@ export function prepareCrutchSitDown(
     under: IAutoMovieMotionHumanPosture,
     frame: IAutoMovieRigidTransform,
   ): IAutoMovieHumanLimbGoal {
-    const goal: IAutoMovieHumanLimbGoal = goalA(hA, frame);
+    const goal: IAutoMovieHumanLimbGoal = goalA(frame);
     const at: IAutoMovieResolvedBone | undefined =
       shoulderAt?.(under)[AutoMovieEngineBoneIndex[shoulder]];
     if (at === undefined) return goal;
@@ -251,7 +253,7 @@ export function prepareCrutchSitDown(
       at.worldPosition,
       goal.point,
     );
-    return spread === frame ? goal : goalA(hA, spread);
+    return spread === frame ? goal : goalA(spread);
   }
   const movedA: ReturnType<typeof crutchSitPath.prepareCarried> =
     crutchSitPath.prepareCarried(kit.start(injured), gatheredA);
@@ -259,7 +261,7 @@ export function prepareCrutchSitDown(
     crutchSitPath.prepareCarried(kit.start(sound), gatheredB);
   const slide: ReturnType<typeof crutchSitPath.prepareSlid> =
     crutchSitPath.prepareSlid(cA, f);
-  const gathered: IAutoMovieHumanLimbGoal = goalB(hB, gatheredB);
+  const gathered: IAutoMovieHumanLimbGoal = goalB(gatheredB);
   const blend: ReturnType<typeof crutchSitKit.prepareBlend> =
     crutchSitKit.prepareBlend(gathered);
   const rising: ReturnType<typeof crutchSitKit.prepareLeg> =
@@ -276,7 +278,7 @@ export function prepareCrutchSitDown(
     );
     const injuredArm: IAutoMovieHumanLimbGoal =
       clamped < carried
-        ? goalA(hA, movedA((clamped - take) / gather))
+        ? goalA(movedA((clamped - take) / gather))
         : hold(
             under,
             slide(
@@ -286,8 +288,8 @@ export function prepareCrutchSitDown(
           );
     const soundArm: IAutoMovieHumanLimbGoal =
       clamped < carried
-        ? goalB(hB, movedB((clamped - take) / gather))
-        : blend(settled(under), (clamped - carried) / reach);
+        ? goalB(movedB((clamped - take) / gather))
+        : blend(settled(under))((clamped - carried) / reach);
     return kit.write(
       under,
       injured === "left"

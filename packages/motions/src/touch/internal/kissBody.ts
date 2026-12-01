@@ -22,30 +22,31 @@ import { humanTrunkPosePivot } from "../../compose/internal/humanTrunkPosePivot"
  * shows. The feet stay planted, so no balance is solved: the lean and the rise
  * are the kiss's key poses within their ranges.
  * Parameter body: The body.
- * Parameter posture: The posture the kiss is written over.
  * Parameter stance: Both feet as they stand.
  * Parameter seated: Whether a seat bears the body: it neither rises nor is lowered
  * onto the feet.
- * Returns: For the lean's pitch and roll and the heel raise, degrees, with
- * optional supported descent in metres, and the ratio of each angle, 0 to 1,
- * the posture; its neck and head are the given posture's.
+ * Returns: For the posture the kiss is written over, the lean's pitch and roll
+ * and the heel raise, degrees, with optional supported descent in metres, and
+ * the ratio of each angle, 0 to 1, the posture; its neck and head are the
+ * given posture's.
  */
 export function prepareKissBody(
   body: IAutoMovieMotionHumanBody,
-  posture: IAutoMovieMotionHumanPosture,
   stance: IAutoMovieMotionHumanRise.Stance,
   seated: boolean,
 ): (
+  posture: IAutoMovieMotionHumanPosture,
   solved: Pick<IAutoMovieMotionHumanKiss.ISolved, KissBodySolved>,
   ratio: number,
 ) => IAutoMovieMotionHumanPosture {
-  const yaw: number = (posture.yaw * Math.PI) / 180;
-  const cos: number = Math.cos(yaw);
-  const sin: number = Math.sin(yaw);
   return (
+    posture: IAutoMovieMotionHumanPosture,
     solved: Pick<IAutoMovieMotionHumanKiss.ISolved, KissBodySolved>,
     ratio: number,
   ): IAutoMovieMotionHumanPosture => {
+    const yaw: number = (posture.yaw * Math.PI) / 180;
+    const cos: number = Math.cos(yaw);
+    const sin: number = Math.sin(yaw);
     const raise: number = seated ? 0 : solved.raise * ratio;
     const lateral: number = (solved.shift ?? 0) * ratio;
     const forward: number = (solved.advance ?? 0) * ratio;

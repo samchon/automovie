@@ -253,14 +253,24 @@ export namespace bend {
     lateralTilt?: number,
     instant?: bendLowerSolve.IInstant,
   ) => IAutoMovieMotionHumanBendLower.ISolved {
-    // The solves each concrete strategy can ask for, once.
+    // The solves of the strategies the requested one can choose: all three for
+    // `auto`, which stoops or semi-squats and then squats, else the one.
     const solves: Record<
       Exclude<IAutoMovieMotionHumanBend.Strategy, "auto">,
-      ReturnType<typeof prepareBendLowerSolve>
+      ReturnType<typeof prepareBendLowerSolve> | undefined
     > = {
-      stoop: prepareBendLowerSolve(body, side, "stoop"),
-      semiSquat: prepareBendLowerSolve(body, side, "semiSquat"),
-      squat: prepareBendLowerSolve(body, side, "squat"),
+      stoop:
+        strategy === "auto" || strategy === "stoop"
+          ? prepareBendLowerSolve(body, side, "stoop")
+          : undefined,
+      semiSquat:
+        strategy === "auto" || strategy === "semiSquat"
+          ? prepareBendLowerSolve(body, side, "semiSquat")
+          : undefined,
+      squat:
+        strategy === "auto" || strategy === "squat"
+          ? prepareBendLowerSolve(body, side, "squat")
+          : undefined,
     };
     return (
       upright: IAutoMovieMotionHumanPosture,
@@ -286,7 +296,7 @@ export namespace bend {
         reach: (
           candidate: typeof chosen,
         ): IAutoMovieMotionHumanBendLower.ISolved =>
-          solves[candidate](
+          solves[candidate]!(
             upright,
             target,
             reach,

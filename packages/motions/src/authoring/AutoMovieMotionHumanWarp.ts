@@ -127,9 +127,7 @@ export namespace AutoMovieMotionHumanWarp {
     const mask: IAutoMovieMotionWarp.IMask | undefined = admitted(props.mask);
     const mode: IAutoMovieMotionWarp.Mode = props.mode ?? "displace";
     const rate: number = mask?.rotationRate ?? 1;
-    const beneath: readonly IAutoMovieMotionHumanPreparedPart[] =
-      context.beneath ?? [];
-    const placed: IRootReader = prepareRootAt(context);
+    const placed: IRootReader = prepareRootAt(context, end);
     function path(t: number): IAutoMovieVector3 {
       return placed.at(t).position;
     }
@@ -212,47 +210,79 @@ export namespace AutoMovieMotionHumanWarp {
         carry: carry(time),
       }),
     );
+    const pinned: (limb: AutoMovieHumanLimb) => boolean = preparePinned(
+      context.beneath ?? [],
+      start,
+      end,
+    );
     const limbs: IAutoMovieMotionHumanPreparedLimb[] = heldLimbs(
       context,
       start,
       end,
     )
       .filter(
-        ({ limb }: IHeldLimb): boolean =>
-          !pinned(beneath, limb, start, end),
+        ({ limb }: IHeldLimb): boolean => !pinned(limb),
       )
       .map((held: IHeldLimb): IAutoMovieMotionHumanPreparedLimb => {
         const inside: readonly ICarriedKey[] = keys.filter(
           ({ time }: ICarriedKey): boolean =>
             time >= held.start && time <= held.end,
         );
-        const bend: (wrist: IAutoMovieVector3, carry: ICarry) => IAutoMovieVector3 =
-          prepareBendOf(context, held.limb);
+        const side: AutoMovieHumanSide =
+          held.limb === "leftArm" || held.limb === "leftLeg" ? "left" : "right";
+        // An arm's elbow bends on its natural pole to the carried wrist; a
+        // leg's knee, and an elbow without a pole, as the body is entered,
+        // carried with it.
+        const natural: (wrist: IAutoMovieVector3) => IAutoMovieVector3 | null =
+          held.limb === "leftArm" || held.limb === "rightArm"
+            ? prepareHumanNaturalBend(context, side)
+            : (): null => null;
+        const carried: readonly ICarriedLimb[] = inside.map(
+          ({ type, time, carry }: ICarriedKey, i: number): ICarriedLimb => {
+            const goal: IAutoMovieRigidTransform = held.read(time);
+            const point: IAutoMovieVector3 = carriedPoint(carry, goal.position);
+            return {
+              type: i === inside.length - 1 ? "stop" : type,
+              time,
+              carry,
+              point,
+              rotation: AutoMovieEngineQuaternion.multiply(
+                carry.turn,
+                goal.rotation,
+              ),
+              bend: natural(point),
+            };
+          },
+        );
+        const entered: IAutoMovieVector3 | null = carried.some(
+          ({ bend }: ICarriedLimb): boolean => bend === null,
+        )
+          ? goalAtEntry(context, held.limb, side).bend
+          : null;
         return prepareHumanLimbTrack({
           from: Math.max(start, held.start),
           to: Math.min(end, held.end),
           body: context.body,
           limb: held.limb,
-          keys: inside.map((key: ICarriedKey, i: number): IHumanLimbKey => {
-            const goal: IAutoMovieRigidTransform = held.read(key.time);
-            const point: IAutoMovieVector3 = carriedPoint(
-              key.carry,
-              goal.position,
-            );
-            return {
-              type: i === inside.length - 1 ? "stop" : "pass",
-              time: key.time,
+          keys: carried.map(
+            ({
+              type,
+              time,
+              carry,
+              point,
+              rotation,
+              bend,
+            }: ICarriedLimb): IHumanLimbKey => ({
+              type,
+              time,
               goal: {
                 point,
-                rotation: AutoMovieEngineQuaternion.multiply(
-                  key.carry.turn,
-                  goal.rotation,
-                ),
-                bend: bend(point, key.carry),
+                rotation,
+                bend: bend ?? carriedPoint(carry, entered!),
               },
               pose: context.entry.pose,
-            };
-          }),
+            }),
+          ),
           command: "AutoMovieMotionHumanWarp.root",
           ...(context.work === undefined ? {} : { work: context.work }),
         });
@@ -647,6 +677,19 @@ interface ICarriedKey {
 }
 
 /*
+ * A key of a carried limb: its wrist or ankle in the world, and the natural
+ * pole's bend hint where there is one.
+ */
+interface ICarriedLimb {
+  type: "stop" | "pass";
+  time: number;
+  carry: ICarry;
+  point: IAutoMovieVector3;
+  rotation: IAutoMovieQuaternion;
+  bend: IAutoMovieVector3 | null;
+}
+
+/*
  * A world point carried with the body: turned about the root and shifted.
  */
 function carriedPoint(
@@ -663,26 +706,6 @@ function carriedPoint(
     ),
     carry.shift,
   );
-}
-
-/*
- * A carried limb's bend hint: an arm's elbow on its natural pole to the
- * carried wrist, a leg's knee as the body is entered, carried with the body.
- */
-function prepareBendOf(
-  context: IAutoMovieMotionHumanActionContext,
-  limb: AutoMovieHumanLimb,
-): (wrist: IAutoMovieVector3, carry: ICarry) => IAutoMovieVector3 {
-  const side: AutoMovieHumanSide =
-    limb === "leftArm" || limb === "leftLeg" ? "left" : "right";
-  const entered: IAutoMovieVector3 = goalAtEntry(context, limb, side).bend;
-  if (limb !== "leftArm" && limb !== "rightArm")
-    return (_wrist: IAutoMovieVector3, carry: ICarry): IAutoMovieVector3 =>
-      carriedPoint(carry, entered);
-  const natural: (wrist: IAutoMovieVector3) => IAutoMovieVector3 | null =
-    prepareHumanNaturalBend(context, side);
-  return (wrist: IAutoMovieVector3, carry: ICarry): IAutoMovieVector3 =>
-    natural(wrist) ?? carriedPoint(carry, entered);
 }
 
 /*
@@ -813,10 +836,12 @@ interface IRootTrack {
 /*
  * The root's world frame: the last track the parts beneath place the body by at
  * the second, a root's, read in its input's frame, or a posture's; the body as
- * it is entered where no part places it then.
+ * it is entered where no part places it then. The action's `end` is read by the
+ * track that lasts until it.
  */
 function prepareRootAt(
   context: IAutoMovieMotionHumanActionContext,
+  end: number,
 ): IRootReader {
   const parts: readonly IAutoMovieMotionHumanPreparedPart[] =
     context.beneath ?? [];
@@ -856,9 +881,8 @@ function prepareRootAt(
               (input: IAutoMovieMotionHumanPreparedInput): boolean =>
                 input.name === track.input,
             );
+      const root: IAutoMovieMotionHumanPreparedRoot = track;
       function local(t: number): IAutoMovieRigidTransform {
-        const root: IAutoMovieMotionHumanPreparedRoot =
-          track as IAutoMovieMotionHumanPreparedRoot;
         return {
           position: readPreparedVector(root.position, t),
           rotation: readPreparedRotation(root.rotation, t),
@@ -878,13 +902,23 @@ function prepareRootAt(
         },
       ];
     });
-  // A track's window keeps both its keys, as the evaluator reads it.
+  // The track that places the body at the action's last instant.
+  const closing: IRootTrack | undefined = tracks.reduce(
+    (held: IRootTrack | undefined, next: IRootTrack): IRootTrack | undefined =>
+      next.track.to >= end ? next : held,
+    undefined,
+  );
   function last(t: number): IRootTrack | undefined {
-    return tracks.reduce(
-      (held: IRootTrack | undefined, next: IRootTrack): IRootTrack | undefined =>
-        next.track.from <= t && t <= next.track.to ? next : held,
-      undefined,
-    );
+    return t >= end
+      ? closing
+      : tracks.reduce(
+          (
+            held: IRootTrack | undefined,
+            next: IRootTrack,
+          ): IRootTrack | undefined =>
+            next.track.from <= t && t < next.track.to ? next : held,
+          undefined,
+        );
   }
   return {
     at: (t: number): IAutoMovieRigidTransform => last(t)?.read(t) ?? entered,
@@ -896,51 +930,50 @@ function prepareRootAt(
 }
 
 /*
- * Whether a contact window beneath pins a limb as a window opens: a foot or
- * hand of the limb, or its lower segments, bearing or planted then.
+ * Prepare the contact windows beneath that bear or are planted as a window
+ * opens. Returns whether one pins a limb: its foot or hand, or its lower
+ * segment.
  */
-function pinned(
+function preparePinned(
   parts: readonly IAutoMovieMotionHumanPreparedPart[],
-  limb: AutoMovieHumanLimb,
   start: number,
   duration: number,
-): boolean {
+): (limb: AutoMovieHumanLimb) => boolean {
   const ratio: number = start / duration;
-  return parts.some((part: IAutoMovieMotionHumanPreparedPart): boolean =>
-    part.contacts.some(
-      (window: IAutoMovieMotionHumanPreparedContact): boolean =>
-        window.kind !== "grip" &&
-        window.kind !== "strike" &&
-        // A contact's window keeps both its ends here, as it was pinned.
-        window.from <= ratio &&
-        ratio <= window.to &&
-        limbOf(window.part) === limb,
-    ),
+  const held: readonly IAutoMovieMotionHumanPreparedContact[] = parts.flatMap(
+    (
+      part: IAutoMovieMotionHumanPreparedPart,
+    ): readonly IAutoMovieMotionHumanPreparedContact[] =>
+      part.contacts.filter(
+        (window: IAutoMovieMotionHumanPreparedContact): boolean =>
+          window.kind !== "grip" &&
+          window.kind !== "strike" &&
+          window.from <= ratio &&
+          ratio < window.to,
+      ),
   );
-}
-
-/*
- * The limb a pinned body part belongs to; none for a part of no limb.
- */
-function limbOf(
-  part: IAutoMovieMotionHumanPreparedContact["part"],
-): AutoMovieHumanLimb | undefined {
-  switch (part) {
-    case "leftFoot":
-    case "leftLowerLeg":
-      return "leftLeg";
-    case "rightFoot":
-    case "rightLowerLeg":
-      return "rightLeg";
-    case "leftHand":
-    case "leftLowerArm":
-      return "leftArm";
-    case "rightHand":
-    case "rightLowerArm":
-      return "rightArm";
-    default:
-      return undefined;
-  }
+  return (limb: AutoMovieHumanLimb): boolean => {
+    const arm: boolean = limb === "leftArm" || limb === "rightArm";
+    const left: boolean = limb === "leftArm" || limb === "leftLeg";
+    const end: IAutoMovieMotionHumanPreparedContact["part"] = arm
+      ? left
+        ? "leftHand"
+        : "rightHand"
+      : left
+        ? "leftFoot"
+        : "rightFoot";
+    const lower: IAutoMovieMotionHumanPreparedContact["part"] = arm
+      ? left
+        ? "leftLowerArm"
+        : "rightLowerArm"
+      : left
+        ? "leftLowerLeg"
+        : "rightLowerLeg";
+    return held.some(
+      ({ part }: IAutoMovieMotionHumanPreparedContact): boolean =>
+        part === end || part === lower,
+    );
+  };
 }
 
 /*

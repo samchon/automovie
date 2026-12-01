@@ -1,4 +1,7 @@
-import { AutoMovieEngineGravity } from "@automovie/engine";
+import {
+  AutoMovieEngineGravity,
+  AutoMovieEngineKeyframeSearch,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
@@ -8,6 +11,7 @@ import type {
   IAutoMovieMotionHumanWalkFacing,
   IAutoMovieMotionHumanWalkGait,
   IAutoMovieMotionHumanWalkParams,
+  IAutoMovieMotionHumanWalkSteps,
   IAutoMovieMotionManner,
 } from "@automovie/interface";
 
@@ -16,16 +20,16 @@ import { HumanSkill } from "../../skill/internal/HumanSkill";
 import { walkCarriage } from "./walkCarriage";
 import { walkClear } from "./walkClear";
 import { walkClock } from "./walkClock";
-import { walkHorizontalRoot } from "./walkHorizontalRoot";
+import { prepareWalkHorizontalRoot } from "./walkHorizontalRoot";
 import { walkLocomoteSwings } from "./walkLocomoteSwings";
-import { walkPosture } from "./walkPosture";
+import { prepareWalkPosture } from "./walkPosture";
 import { walkStepsTempo } from "./walkStepsTempo";
 import { walkSupportHeight } from "./walkSupportHeight";
 import { walkSwing } from "./walkSwing";
 import { walkWindows } from "./walkWindows";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { walkStationResolve } from "./walkStation";
-import { walkFacingShare } from "./walkFacing";
+import { prepareWalkFacingShare } from "./walkFacing";
 import { walkClockWeary } from "./walkClock";
 import { walkClockSteps } from "./walkClock";
 import { walkStationCadenced } from "./walkStation";
@@ -36,8 +40,8 @@ import { prepareWalkLocomoteSolve } from "./walkLocomoteSolve";
 import { prepareWalkPoleCarriage } from "./walkPoleCarriage";
 import { walkPoleCarriageGrips } from "./walkPoleCarriage";
 import { walkPoleCarriageKept } from "./walkPoleCarriage";
-import { walkPoleCarriageWrite } from "./walkPoleCarriage";
-import { carryHumanArmSwing } from "../../posture/internal/HumanArmSwing";
+import { prepareWalkPoleCarriageWrite } from "./walkPoleCarriage";
+import { prepareCarryHumanArmSwing } from "../../posture/internal/HumanArmSwing";
 import { WALK_POSTURE_PELVIS } from "./walkPosture";
 import type { IWalkLocomoteSwingsSwing } from "./walkLocomoteSwings";
 import type { IWalkFootEnd } from "./walkFoot";
@@ -215,10 +219,7 @@ export function walkLocomote(
     body,
     steps.events,
     duration,
-    (
-      at: number,
-      _channels?: readonly AutoMovieMotionHumanChannel[],
-    ): IAutoMovieMotionHumanPosture => unswung(at, undefined, undefined),
+    (t: number): IAutoMovieMotionHumanPosture => unswung(t),
   );
 
   // A hand carrying a long prop is driven by the walk, which takes the prop
@@ -236,39 +237,106 @@ export function walkLocomote(
     ...(poles.length === 0
       ? {}
       : { holds: walkPoleCarriageKept(context, poles) }),
-    horizontalRoot: walkHorizontalRoot(body, gait, steps),
-    posture: (
-      seconds: number,
-      channels?: readonly AutoMovieMotionHumanChannel[],
-    ): IAutoMovieMotionHumanPosture => {
-      const legs: readonly AutoMovieHumanSide[] =
-        channels === undefined
-          ? WALK_REACH_SIDES
-          : WALK_REACH_SIDES.filter((side: AutoMovieHumanSide): boolean =>
-              channels.includes(`${side}Leg`),
-            );
-      const posture: IAutoMovieMotionHumanPosture = unswung(
-        seconds,
-        legs,
-        channels,
-      );
-      if (
-        channels !== undefined &&
-        !channels.includes("leftArm") &&
-        !channels.includes("rightArm")
-      )
-        return posture;
-      // A long held prop is carried tip raised ahead, lowered to a plant
-      // the walk is cut into (`walkPoleCarriage`).
-      return walkPoleCarriageWrite(
-        body,
-        carryHumanArmSwing(posture, carried),
-        poles,
-        seconds,
-      );
-    },
+    horizontalRoot: prepareWalkHorizontalRoot(body, gait, steps),
+    posture: preparePosture(
+      unswung,
+      prepareCarryHumanArmSwing(carried),
+      prepareWalkPoleCarriageWrite(body, poles),
+    ),
   };
 
   // The steps' timing: uneven, entrained to a beat, or kept on a station (`walkClock`).
   return walkClock(context, planned, gait, clock);
+}
+
+/*
+ * A step period drawn from the performer's own tempo; a called gait keeps it.
+ */
+function preparePeriod(
+  context: IAutoMovieMotionHumanActionContext,
+  gait: Pick<IAutoMovieMotionHumanWalkGait, "called">,
+): (period: number) => number {
+  return gait.called === true
+    ? (period: number): number => period
+    : (period: number): number =>
+        HumanSkill.jitter(context.skill, walkStepsTempo(context), period);
+}
+
+/*
+ * The pelvis's joint angles at a second, its stride phase and amount, degrees.
+ */
+function preparePelvis(
+  steps: Pick<IAutoMovieMotionHumanWalkSteps.IPlan, "phase" | "amount">,
+): (
+  t: number,
+  phase?: number,
+  amount?: number,
+) => readonly [number, number, number] {
+  return (
+    t: number,
+    phase: number = steps.phase(t),
+    amount: number = steps.amount(t),
+  ): readonly [number, number, number] => [
+    0,
+    WALK_POSTURE_PELVIS * Math.cos(2 * Math.PI * phase) * amount,
+    WALK_POSTURE_PELVIS * Math.sin(2 * Math.PI * phase) * amount,
+  ];
+}
+
+/*
+ * Whether a foot's swing landing at a second lands in its closing stance.
+ */
+function prepareClosing({
+  left,
+  right,
+}: IAutoMovieMotionHumanWalkSteps.IPlan["lastLanding"]): (
+  side: AutoMovieHumanSide,
+  on: number,
+) => boolean {
+  return (side: AutoMovieHumanSide, on: number): boolean =>
+    on === (side === "left" ? left : right);
+}
+
+/*
+ * Whether a swing landing at a second is a flight gait's step in place.
+ */
+function prepareStepped(
+  walked: readonly number[],
+): (side: AutoMovieHumanSide, on: number) => boolean {
+  const from: (t: number) => number =
+    AutoMovieEngineKeyframeSearch.prepareFirstAtOrAfter(
+      walked.length,
+      (index: number): number => walked[index]!,
+    );
+  return (_side: AutoMovieHumanSide, on: number): boolean =>
+    walked[from(on)] === on;
+}
+
+/*
+ * The take's posture at a second, its arms carried and its long props held. A
+ * long held prop is carried tip raised ahead, lowered to a plant the walk is cut
+ * into (`walkPoleCarriage`).
+ */
+function preparePosture(
+  unswung: ReturnType<typeof prepareWalkPosture>,
+  carry: ReturnType<typeof prepareCarryHumanArmSwing>,
+  hold: ReturnType<typeof prepareWalkPoleCarriageWrite>,
+): (
+  t: number,
+  channels?: readonly AutoMovieMotionHumanChannel[],
+) => IAutoMovieMotionHumanPosture {
+  return (
+    t: number,
+    channels?: readonly AutoMovieMotionHumanChannel[],
+  ): IAutoMovieMotionHumanPosture => {
+    if (channels === undefined)
+      return hold(carry(unswung(t, WALK_REACH_SIDES, channels)), t);
+    const legs: AutoMovieHumanSide[] = [];
+    if (channels.includes("leftLeg")) legs.push("left");
+    if (channels.includes("rightLeg")) legs.push("right");
+    const posture: IAutoMovieMotionHumanPosture = unswung(t, legs, channels);
+    return channels.includes("leftArm") || channels.includes("rightArm")
+      ? hold(carry(posture), t)
+      : posture;
+  };
 }

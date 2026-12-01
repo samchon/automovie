@@ -29,7 +29,7 @@ import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
 import { humanSupportPatchFrame } from "../../posture/internal/humanSupportPatchFrame";
 import { prepareHumanSupportPatchPoint } from "../../posture/internal/humanSupportPatchPoint";
 import { HUMAN_FIT_VARIABLES_BODY } from "../../posture/internal/HUMAN_FIT_VARIABLES_BODY";
-import { humanBodyFitFit } from "../../posture/internal/HumanBodyFit";
+import { prepareHumanBodyFitFit } from "../../posture/internal/HumanBodyFit";
 import type { IAutoMovieHumanoidSurfaces } from "@automovie/interface";
 import type { IAutoMovieHullEdge } from "@automovie/interface";
 
@@ -66,22 +66,13 @@ export function prepareSupportCorrection(
     AutoMovieEngineKinematics.prepareResolveAutoMovieCenterOfMassPlace(
       body.massModel,
     );
-  // The variables the window moves whatever bears: the selected lumbar joint or
-  // the pelvis's place, and those of the pinned limbs.
-  const base: readonly boolean[] = HUMAN_FIT_VARIABLES_BODY.map(
-    (v: IAutoMovieMotionHumanJacobian.IVariable, i: number): boolean =>
-      v.kind === "angle"
-        ? (window.by === "trunk" && v.bone === "spine") ||
-          held.some(({ moves }: IPin): boolean => moves[i]!)
-        : v.kind === "place" && window.by === "hips",
-  );
+  const movable: readonly IMovable[] = movables(window, relevant, held);
   return (posture, t, _before) => {
     const weight: number = weightAt(t);
     if (weight === 0) return posture;
     const ratio: number = t / plan.duration;
     const active: readonly IContact[] = relevant.filter(
-      ({ contact, closes }: IContact): boolean =>
-        contact.from <= ratio && (ratio < contact.to || closes),
+      ({ open }: IContact): boolean => open(ratio),
     );
     const bearing: readonly IContact[] = active.filter(
       ({ bears }: IContact): boolean => bears,
@@ -112,25 +103,30 @@ export function prepareSupportCorrection(
         joint.abduction ?? 0,
         joint.twist ?? 0,
       ];
-    const fitted: IAutoMovieMotionHumanBodyFitTypes.IResult = humanBodyFitFit({
-      body,
-      posture: { ...posture, joints, limbs: {} },
-      variables: HUMAN_FIT_VARIABLES_BODY.filter(
-        (_: IAutoMovieMotionHumanJacobian.IVariable, i: number): boolean =>
-          base[i]! || active.some(({ moves }: IContact): boolean => moves[i]!),
-      ),
-      targets: [
-        ...active.map(({ target }: IContact) => target(bones)),
-        ...held.map(({ target }: IPin) => target(bones)),
-      ],
-      centre: {
-        point: AutoMovieEngineVector3.prepareLerp(centre, target)(weight),
-        axes: [
-          { type: "axis", axis: "x" },
-          { type: "axis", axis: "z" },
+    const fitted: IAutoMovieMotionHumanBodyFitTypes.IResult =
+      prepareHumanBodyFitFit({
+        body,
+        variables: movable
+          .filter(({ open }: IMovable): boolean => open(ratio))
+          .map(
+            ({
+              variable,
+            }: IMovable): IAutoMovieMotionHumanJacobian.IVariable => variable,
+          ),
+      })({
+        posture: { ...posture, joints, limbs: {} },
+        targets: [
+          ...active.map(({ target }: IContact) => target(bones)),
+          ...held.map(({ target }: IPin) => target(bones)),
         ],
-      },
-    });
+        centre: {
+          point: AutoMovieEngineVector3.prepareLerp(centre, target)(weight),
+          axes: [
+            { type: "axis", axis: "x" },
+            { type: "axis", axis: "z" },
+          ],
+        },
+      });
     if (!fitted.feasible)
       HumanPhysics.unsupported(
         window.by,
@@ -141,19 +137,70 @@ export function prepareSupportCorrection(
 }
 
 /*
- * A contact window of the correction: whether its last instant is the plan's
- * own, whether it bears, the variables its limb lets move and its target on
- * posed bones.
+ * A contact window of the correction: whether it lasts at a ratio of the plan,
+ * whether it bears, the bones of the limb it lets move and its target on posed
+ * bones.
  */
 interface IContact {
   contact: IAutoMovieMotionHumanContactWindow;
-  closes: boolean;
+  open: (ratio: number) => boolean;
   bears: boolean;
   frame: IAutoMovieHumanoidSurfaces.IFrame;
-  moves: readonly boolean[];
+  limb: readonly AutoMovieHumanoidBone[];
   target: (
     bones: IAutoMovieResolvedBones,
   ) => IAutoMovieMotionHumanBodyFitTypes.ITarget;
+}
+
+/*
+ * A variable the correction may move, and whether it may at a ratio of the
+ * plan.
+ */
+interface IMovable {
+  variable: IAutoMovieMotionHumanJacobian.IVariable;
+  open: (ratio: number) => boolean;
+}
+
+/*
+ * The selected lumbar joint or the pelvis's place and the pinned limbs' joints,
+ * always, and those of each contact's limb while it lasts.
+ */
+function movables(
+  window: NonNullable<IAutoMovieMotionHumanBalance.Window>,
+  contacts: readonly IContact[],
+  pins: readonly IPin[],
+): IMovable[] {
+  return HUMAN_FIT_VARIABLES_BODY.flatMap(
+    (variable: IAutoMovieMotionHumanJacobian.IVariable): IMovable[] => {
+      if (variable.kind !== "angle")
+        return variable.kind === "place" && window.by === "hips"
+          ? [{ variable, open: () => true }]
+          : [];
+      const { bone: moved }: typeof variable = variable;
+      function within(limb: readonly AutoMovieHumanoidBone[]): boolean {
+        return limb.some(
+          (bone: AutoMovieHumanoidBone): boolean => bone === moved,
+        );
+      }
+      if (
+        (window.by === "trunk" && moved === "spine") ||
+        pins.some(({ limb }: IPin): boolean => within(limb))
+      )
+        return [{ variable, open: () => true }];
+      const moving: readonly IContact[] = contacts.filter(
+        ({ limb }: IContact): boolean => within(limb),
+      );
+      return moving.length === 0
+        ? []
+        : [
+            {
+              variable,
+              open: (ratio) =>
+                moving.some(({ open }: IContact): boolean => open(ratio)),
+            },
+          ];
+    },
+  );
 }
 
 function prepareContact(
@@ -185,7 +232,10 @@ function prepareContact(
         : [];
   return {
     contact,
-    closes: contact.to >= 1,
+    open:
+      contact.to >= 1
+        ? (ratio) => contact.from <= ratio
+        : (ratio) => contact.from <= ratio && ratio < contact.to,
     bears:
       contact.load !== 0 &&
       (contact.load !== undefined ||
@@ -194,7 +244,7 @@ function prepareContact(
             kind === contact.kind,
         )),
     frame,
-    moves: moving(limb),
+    limb,
     target:
       contact.part.endsWith("Foot") || contact.part.endsWith("Hand")
         ? (bones) => ({
@@ -212,11 +262,11 @@ function prepareContact(
 }
 
 /*
- * A bone kept where it is: the variables its leg lets move and its target on
- * posed bones.
+ * A bone kept where it is: the bones of its leg that move and its target on posed
+ * bones.
  */
 interface IPin {
-  moves: readonly boolean[];
+  limb: readonly AutoMovieHumanoidBone[];
   target: (
     bones: IAutoMovieResolvedBones,
   ) => IAutoMovieMotionHumanBodyFitTypes.ITarget;
@@ -225,24 +275,12 @@ interface IPin {
 function preparePin(bone: AutoMovieHumanoidBone): IPin {
   const index: number = AutoMovieEngineBoneIndex[bone];
   return {
-    moves: moving(
+    limb:
       bone === "leftLowerLeg"
         ? ["leftUpperLeg", "leftLowerLeg"]
         : bone === "rightLowerLeg"
           ? ["rightUpperLeg", "rightLowerLeg"]
           : [],
-    ),
     target: (bones) => ({ bone, goal: bones[index]!.worldPosition }),
   };
-}
-
-/*
- * Whether each of the body's variables is an angle of one of the bones.
- */
-function moving(bones: readonly AutoMovieHumanoidBone[]): readonly boolean[] {
-  return HUMAN_FIT_VARIABLES_BODY.map(
-    (v: IAutoMovieMotionHumanJacobian.IVariable): boolean =>
-      v.kind === "angle" &&
-      bones.some((bone: AutoMovieHumanoidBone): boolean => bone === v.bone),
-  );
 }

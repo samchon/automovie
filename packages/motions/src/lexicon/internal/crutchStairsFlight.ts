@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineKeyframeSearch,
   AutoMovieEngineMotionSampling,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
@@ -208,49 +209,60 @@ export namespace crutchStairsFlight {
     // Each move's window, its two levels and the frame its crutch rests in
     // after it.
     const legs: readonly ILeg[] = climb.moves.map(
-      (move: IMove): ILeg => ({
-        from: move.from,
-        to: move.to,
-        a: level(climb, move.level),
-        b: level(climb, move.level + 1),
-        rested: place(level(climb, move.level + 1)),
-      }),
+      (move: IMove): ILeg => {
+        const a: IAutoMovieVector3 = level(climb, move.level);
+        const b: IAutoMovieVector3 = level(climb, move.level + 1);
+        return {
+          start: move.from,
+          end: move.to,
+          span: move.to - move.from,
+          a,
+          run: b.z - a.z,
+          rested: place(b),
+        };
+      },
     );
     const planted: IAutoMovieRigidTransform = place(level(climb, 0));
+    const lift: number = climb.riser + LIFT;
+    const holding: ReturnType<
+      typeof AutoMovieEngineKeyframeSearch.prepareFirstContaining<ILeg>
+    > = AutoMovieEngineKeyframeSearch.prepareFirstContaining(legs);
+    const ended: (t: number) => number =
+      AutoMovieEngineKeyframeSearch.prepareFirstAfter(
+        legs.length,
+        (index: number): number => legs[index]!.end,
+      );
     return (t: number): IAutoMovieRigidTransform => {
-      let rested: IAutoMovieRigidTransform = planted;
-      for (const leg of legs) {
-        if (t <= leg.from) break;
-        if (t < leg.to) {
-          const s: number = (t - leg.from) / (leg.to - leg.from);
-          const along: number =
-            climb.sign > 0 ? clamp((s - 0.3) / 0.7) : clamp(s / 0.6);
-          const rise: number =
-            climb.sign > 0
-              ? (climb.riser + LIFT) * clamp(s / 0.5) -
-                LIFT * clamp((s - 0.6) / 0.4)
-              : LIFT * clamp(s / 0.3) -
-                (climb.riser + LIFT) * clamp((s - 0.4) / 0.6);
-          return place({
-            x: 0,
-            y: leg.a.y + rise,
-            z: leg.a.z + (leg.b.z - leg.a.z) * along,
-          });
-        }
-        rested = leg.rested;
+      const leg: ILeg | undefined = holding(t);
+      if (leg === undefined) {
+        const done: number = ended(t);
+        return done === 0 ? planted : legs[done - 1]!.rested;
       }
-      return rested;
+      const s: number = (t - leg.start) / leg.span;
+      const along: number =
+        climb.sign > 0 ? clamp((s - 0.3) / 0.7) : clamp(s / 0.6);
+      const rise: number =
+        climb.sign > 0
+          ? lift * clamp(s / 0.5) - LIFT * clamp((s - 0.6) / 0.4)
+          : LIFT * clamp(s / 0.3) - lift * clamp((s - 0.4) / 0.6);
+      return place({
+        x: 0,
+        y: leg.a.y + rise,
+        z: leg.a.z + leg.run * along,
+      });
     };
   }
 
   /*
-   * One crutch move's window, its two levels and the frame after it.
+   * One crutch move: its window, its first level, the run to its second and
+   * the frame after it.
    */
   interface ILeg {
-    from: number;
-    to: number;
+    start: number;
+    end: number;
+    span: number;
     a: IAutoMovieVector3;
-    b: IAutoMovieVector3;
+    run: number;
     rested: IAutoMovieRigidTransform;
   }
 
@@ -268,11 +280,10 @@ export namespace crutchStairsFlight {
       (_: IMove, i: number): number =>
         climb.ready + i * climb.step + (climb.sign > 0 ? 0 : 0.5) * climb.step,
     );
-    return (t: number): number => {
-      let k: number = 0;
-      for (let i: number = 0; i < opens.length; ++i) if (t > opens[i]!) k = i + 1;
-      return k;
-    };
+    return AutoMovieEngineKeyframeSearch.prepareFirstAtOrAfter(
+      opens.length,
+      (index: number): number => opens[index]!,
+    );
   }
 }
 

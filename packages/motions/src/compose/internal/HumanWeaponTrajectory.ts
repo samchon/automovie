@@ -6,7 +6,7 @@ import type {
 /*
  * The striking action's free trajectory: its posture at a film second before any
  * committed stop moves it.
- * Parameter seconds: Film seconds.
+ * Parameter t: The film time.
  * Parameter channels: Optional demands whose observed values equal the complete
  * trajectory; unsupported producers return the complete posture.
  * Parameter projection: Optional lazy genuine same-body ROM metadata supplier for
@@ -15,7 +15,7 @@ import type {
  * Returns: The posture.
  */
 export type HumanWeaponTrajectory = (
-  seconds: number,
+  t: number,
   channels?: readonly AutoMovieMotionHumanChannel[],
   projection?: () => IAutoMovieMotionHumanPosture.Projection,
 ) => IAutoMovieMotionHumanPosture;

@@ -83,25 +83,21 @@ export namespace ropeHolds {
    * where a hand closes round the rope from; straight up when the point lies
    * on the line.
    */
-  export function prepareToward(
+  export function toward(
     line: ropeLine.ILine,
-  ): (point: IAutoMovieVector3) => IAutoMovieVector3 {
-    return (point: IAutoMovieVector3): IAutoMovieVector3 => {
-      const d: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-        point,
-        line.low,
-      );
-      const across: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-        d,
-        AutoMovieEngineVector3.scale(
-          line.axis,
-          AutoMovieEngineVector3.dot(d, line.axis),
-        ),
-      );
-      return AutoMovieEngineVector3.length(across) > 1e-6
-        ? AutoMovieEngineVector3.normalize(across)
-        : UP;
-    };
+    point: IAutoMovieVector3,
+  ): IAutoMovieVector3 {
+    const d: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(point, line.low);
+    const across: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      d,
+      AutoMovieEngineVector3.scale(
+        line.axis,
+        AutoMovieEngineVector3.dot(d, line.axis),
+      ),
+    );
+    return AutoMovieEngineVector3.length(across) > 1e-6
+      ? AutoMovieEngineVector3.normalize(across)
+      : UP;
   }
 
   /*

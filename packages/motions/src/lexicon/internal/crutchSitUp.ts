@@ -43,7 +43,7 @@ import { humanTimingTransport } from "../../compose/internal/humanTimingTranspor
  * Parameter kit: Its shared reads.
  * Returns: The order's plan before the arms are traced.
  */
-export function prepareCrutchSitUp(
+export function crutchSitUp(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanCrutchSit>,
   kit: crutchSitKit.IKit,
 ): crutchSitKit.IOrder {
@@ -140,9 +140,11 @@ export function prepareCrutchSitUp(
   );
   const pushed: IAutoMovieHumanLimbGoal | undefined =
     sound === "left" ? entry.limbs.leftArm : entry.limbs.rightArm;
-  const goalA: ReturnType<crutchSitKit.IKit["goal"]> = kit.goal(injured);
-  const goalB: ReturnType<crutchSitKit.IKit["goal"]> = kit.goal(sound);
-  const takeAt: IAutoMovieHumanLimbGoal = goalB(hB, uprightB);
+  const goalA: ReturnType<ReturnType<crutchSitKit.IKit["goal"]>> =
+    kit.goal(injured)(hA);
+  const goalB: ReturnType<ReturnType<crutchSitKit.IKit["goal"]>> =
+    kit.goal(sound)(hB);
+  const takeAt: IAutoMovieHumanLimbGoal = goalB(uprightB);
   const pushedAt: IAutoMovieHumanLimbGoal = pushed ?? takeAt;
   const reach: number = humanTimingTransport(
     AutoMovieEngineVector3.distance(pushedAt.point, takeAt.point),
@@ -161,8 +163,8 @@ export function prepareCrutchSitUp(
     crutchSitPath.prepareCarried(uprightA, plantedA);
   const carriedB: ReturnType<typeof crutchSitPath.prepareCarried> =
     crutchSitPath.prepareCarried(uprightB, plantedB);
-  const blend: ReturnType<typeof crutchSitKit.prepareBlend> =
-    crutchSitKit.prepareBlend(pushedAt);
+  const toTake: ReturnType<ReturnType<typeof crutchSitKit.prepareBlend>> =
+    crutchSitKit.prepareBlend(pushedAt)(takeAt);
   const rising: ReturnType<typeof crutchSitKit.prepareLeg> =
     crutchSitKit.prepareLeg(sat, STANDING);
 
@@ -177,22 +179,20 @@ export function prepareCrutchSitUp(
     const injuredArm: IAutoMovieHumanLimbGoal =
       clamped < stood
         ? goalA(
-            hA,
             slide(
               AutoMovieEngineVector3.lerp(tip, tipUp, k),
               AutoMovieEngineVector3.lerp(gripAt, gripUp, k),
             ),
           )
         : goalA(
-            hA,
             clamped < taken ? uprightA : carriedA((clamped - taken) / carry),
           );
     const soundArm: IAutoMovieHumanLimbGoal =
       clamped < off
         ? pushedAt
         : clamped < taken
-          ? blend(takeAt, (clamped - off) / (taken - off))
-          : goalB(hB, carriedB((clamped - taken) / carry));
+          ? toTake((clamped - off) / (taken - off))
+          : goalB(carriedB((clamped - taken) / carry));
     return kit.write(
       under,
       injured === "left"

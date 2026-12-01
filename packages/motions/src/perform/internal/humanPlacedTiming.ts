@@ -8,30 +8,33 @@ import type {
  * The timing the schedule reads: the part of a motion left after the share it
  * is entered at, with the decisive instant and the events on that part.
  */
-export function humanPlacedTiming(
+export function prepareHumanPlacedTiming(
   motion: Pick<
     IAutoMovieMotionHumanPrepared,
     "duration" | "decisive" | "events"
   >,
-  share: number,
-): IAutoMovieIntentTiming {
-  const active: number = (1 - share) * motion.duration;
-  const events: readonly IAutoMovieMotionEvent[] = motion.events.filter(
-    (event: IAutoMovieMotionEvent): boolean => event.share >= share,
+): (ratio: number) => IAutoMovieIntentTiming {
+  const { duration, decisive } = motion;
+
+  // The decisive event's last share; none where the motion has no such event.
+  const last: number = motion.events.reduce(
+    (latest: number, event: IAutoMovieMotionEvent): number =>
+      event.name === decisive ? Math.max(latest, event.share) : latest,
+    -Infinity,
   );
-  return {
-    duration: active,
-    ...(events.some(
-      (event: IAutoMovieMotionEvent): boolean =>
-        event.name === motion.decisive,
-    )
-      ? { contact: motion.decisive }
-      : {}),
-    events: events.map(
-      (event: IAutoMovieMotionEvent): IAutoMovieMotionEvent => ({
-        name: event.name,
-        share: active === 0 ? 0 : (event.share - share) / (1 - share),
-      }),
-    ),
+  return (ratio: number): IAutoMovieIntentTiming => {
+    const active: number = (1 - ratio) * duration;
+    return {
+      duration: active,
+      ...(last >= ratio ? { contact: decisive } : {}),
+      events: motion.events
+        .filter((event: IAutoMovieMotionEvent): boolean => event.share >= ratio)
+        .map(
+          (event: IAutoMovieMotionEvent): IAutoMovieMotionEvent => ({
+            name: event.name,
+            share: active === 0 ? 0 : (event.share - ratio) / (1 - ratio),
+          }),
+        ),
+    };
   };
 }

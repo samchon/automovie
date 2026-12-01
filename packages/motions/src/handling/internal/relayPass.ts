@@ -183,14 +183,15 @@ export namespace relayPass {
     }
 
     // The pass's weight at a second: in over `REACH` before `at`, out after.
+    const entering: number = at - REACH;
     function weight(t: number): number {
-      return t < at - REACH
+      return t < entering
         ? 0
         : t < at
           ? AutoMovieEngineMotionSampling.minimumJerkShare(
-              (t - (at - REACH)) / REACH,
+              (t - entering) / REACH,
             )
-          : t <= relax
+          : t < relax
             ? 1
             : 1 -
               AutoMovieEngineMotionSampling.minimumJerkShare(
@@ -211,10 +212,10 @@ export namespace relayPass {
         );
       return [...angles.upper, ...angles.lower, ...angles.hand];
     }
-    function blend(from: number, to: number): (t: number) => number[] {
+    function blend(start: number, end: number): (t: number) => number[] {
       return prepareHumanSampledTrajectory({
-        from,
-        to,
+        from: start,
+        to: end,
         sample: runArm,
         tolerance: {
           kind: "absolute",
@@ -227,6 +228,8 @@ export namespace relayPass {
     const out: (t: number) => number[] = blend(relax, duration);
 
     // The hand's goal at a second, on the run's posture there.
+    const arm: number = body.measure.upperArm + body.measure.forearm;
+    const shoulderIndex: number = AutoMovieEngineBoneIndex[`${side}UpperArm`];
     function goal(
       posture: IAutoMovieMotionHumanPosture,
       t: number,
@@ -243,8 +246,7 @@ export namespace relayPass {
         posture,
         undefined,
         shoulderBones,
-      )[AutoMovieEngineBoneIndex[`${side}UpperArm`]]!.worldPosition;
-      const arm: number = body.measure.upperArm + body.measure.forearm;
+      )[shoulderIndex]!.worldPosition;
       if (p.role === "outgoing") {
         const rotation: IAutoMovieQuaternion = HumanHand.rotation(side, {
           fingers: dir(0, -0.96, -0.29),
@@ -327,8 +329,7 @@ export namespace relayPass {
         passing,
         undefined,
         shoulderBones,
-      )[AutoMovieEngineBoneIndex[`${side}UpperArm`]]!.worldPosition;
-      const arm: number = body.measure.upperArm + body.measure.forearm;
+      )[shoulderIndex]!.worldPosition;
       const apart: number = AutoMovieEngineVector3.distance(
         shoulder,
         goal(passing, at).point,
@@ -356,6 +357,18 @@ export namespace relayPass {
         { name: "relax", share: relax / duration },
       ],
       contacts: base.contacts,
+      prepare: (): void => {
+        base.prepare?.();
+        admit();
+        // The pass's two blends, the stretches the arm is carried on.
+        carrier.prepare(
+          [
+            [Math.max(0, at - REACH), at],
+            [relax, Math.min(duration, relax + REACH)],
+          ],
+          plan.posture,
+        );
+      },
       hands: [side],
       ...(context.carrier === undefined
         ? {}
@@ -372,48 +385,36 @@ export namespace relayPass {
           }
         : {}),
       posture: (
-        seconds: number,
+        t: number,
         _channels?: readonly AutoMovieMotionHumanChannel[],
         projection?: IAutoMovieMotionHumanPosture.Projection,
       ): IAutoMovieMotionHumanPosture => {
-        const t: number = Math.min(duration, Math.max(0, seconds));
+        const read: number = Math.min(duration, Math.max(0, t));
         const posture: IAutoMovieMotionHumanPosture = base.posture(
-          t,
+          read,
           undefined,
           projection,
         );
-        const w: number = weight(t);
+        const w: number = weight(read);
         if (w <= 0) return posture;
         const reaching: IAutoMovieMotionHumanPosture = handGoals(
           body,
           posture,
-          [goal(posture, t)],
+          [goal(posture, read)],
         );
         if (w >= 1) return reaching;
-        const a: number[] = (t < at ? into : out)(t);
+        const a: number[] = (read < at ? into : out)(read);
         const run: IAutoMovieMotionHumanArmAngles.IAngles = {
           upper: [a[0]!, a[1]!, a[2]!],
           lower: [a[3]!, a[4]!, a[5]!],
           hand: [a[6]!, a[7]!, a[8]!],
         };
         return carrier.carry(
-          t,
-          { posture: reaching, sides: [side], held: { [side]: run }, share: w },
+          read,
+          { posture: reaching, sides: [side], held: side === "left" ? { left: run } : { right: run }, share: w },
           projection,
         );
       },
-    };
-    plan.prepare = (): void => {
-      base.prepare?.();
-      admit();
-      // The pass's two blends, the stretches the arm is carried on.
-      carrier.prepare(
-        [
-          [Math.max(0, at - REACH), at],
-          [relax, Math.min(duration, relax + REACH)],
-        ],
-        plan.posture,
-      );
     };
     return plan;
   }

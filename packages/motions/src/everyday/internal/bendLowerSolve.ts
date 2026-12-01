@@ -63,7 +63,9 @@ export function prepareBendLowerSolve(
       instant?.timing ?? { duration: 0, events: [] },
       instant?.instant,
     );
-    const weight: number = HumanPhysics.weightAt(window, instant?.seconds ?? 0);
+    const weight: number = HumanPhysics.prepareWeightAt(window)(
+      instant?.seconds ?? 0,
+    );
     if (window === null || weight === 0) return { strategy, lean, pitch: deg };
     if (window.by !== "hips")
       throw new AutoMovieMotionHumanRefusal({

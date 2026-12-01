@@ -173,11 +173,12 @@ export namespace AthleticsRunUp {
       from === undefined ? undefined : from.share * from.plan.duration;
     const entered: Pick<IAutoMovieMotionHumanFoot.IPlacement, "ankle" | "rotation"> =
       context.entry.feet[foot];
+    const leg: "leftLeg" | "rightLeg" = foot === "left" ? "leftLeg" : "rightLeg";
     return (t: number): IAutoMovieMotionHumanFoot.IPlacement => {
       const goal: IAutoMovieHumanLimbGoal | undefined =
         from === undefined || cut === undefined
           ? undefined
-          : from.plan.posture(cut + t).limbs[`${foot}Leg`];
+          : from.plan.posture(cut + t).limbs[leg];
       return goal?.rotation === undefined
         ? {
             ankle: { ...entered.ankle },

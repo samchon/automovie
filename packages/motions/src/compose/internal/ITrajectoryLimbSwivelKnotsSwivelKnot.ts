@@ -10,7 +10,7 @@ export interface ITrajectoryLimbSwivelKnotsSwivelKnot {
   /*
    * The second, from the plan's start.
    */
-  seconds: number;
+  time: number;
 
   /*
    * Each fitted limb's seed.

@@ -64,6 +64,11 @@ export function workoutLaidHands(
       y: 0,
       z: wrist.z - laid.z,
     };
+    const placed: ReturnType<IAutoMovieMotionHumanPlaced.IArm["place"]> = {
+      point,
+      facing: { x: 0, y: -1, z: 0 },
+      forward,
+    };
     function arm(
       from: number,
       to: number,
@@ -76,11 +81,8 @@ export function workoutLaidHands(
         to,
         rest: humanArmAnglesAngles(rest, side),
         weight: props.present,
-        place: (): ReturnType<IAutoMovieMotionHumanPlaced.IArm["place"]> => ({
-          point,
-          facing: { x: 0, y: -1, z: 0 },
-          forward,
-        }),
+        place: (): ReturnType<IAutoMovieMotionHumanPlaced.IArm["place"]> =>
+          placed,
       });
     }
     const release: number =

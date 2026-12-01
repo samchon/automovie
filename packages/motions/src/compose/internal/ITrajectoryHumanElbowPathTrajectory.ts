@@ -31,7 +31,7 @@ export interface ITrajectoryHumanElbowPathTrajectory<Knot> {
   /*
    * The plan's posture, with the arms' goals, at a second.
    */
-  posture(seconds: number): IAutoMovieMotionHumanPosture;
+  posture(t: number): IAutoMovieMotionHumanPosture;
 
   /*
    * The first knot.

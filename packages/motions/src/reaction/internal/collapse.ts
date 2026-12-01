@@ -74,13 +74,13 @@ export const collapse: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanColla
  */
 function timed(
   key: string,
-  seconds: number,
+  duration: number,
   missing: string,
 ): IAutoMovieMotionHumanVariation.IRange {
   return {
     key: `collapse.${key}`,
-    novice: seconds,
-    elite: seconds,
+    novice: duration,
+    elite: duration,
     unit: "s",
     axis: "timing",
     scatter: [0.12, 0.1],

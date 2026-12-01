@@ -554,7 +554,7 @@ export namespace ballSport {
                   AutoMovieEngineVector3.lerp(drawn, released, stroke(t)),
                   beside,
                 ),
-                facing: { ...facing },
+                facing,
                 forward: { x: 0, y: 1, z: 0 },
               }),
               bend: "raised",

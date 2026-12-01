@@ -32,17 +32,13 @@ export function prepareHumanFitGoalsRows(
 ) => void {
   const units: readonly number[] = step.units;
   const angles = step.angles.map(
-    (target: IAutoMovieMotionHumanFitGoals.IAngle, k: number) => {
-      const [lo, hi]: readonly [number, number] = humanFitGoalsBounds(target);
-      return {
-        key: `angle:${k}`,
-        read: (r: IHumanBodyFitRowsReading): number => r.angles[k]!,
-        lo,
-        hi,
-        slopes: prepareHumanFitGoalsSlopes(moves, target),
-        price: target.price,
-      };
-    },
+    (target: IAutoMovieMotionHumanFitGoals.IAngle, k: number) => ({
+      key: `angle:${k}`,
+      read: (r: IHumanBodyFitRowsReading): number => r.angles[k]!,
+      bounds: hold(() => humanFitGoalsBounds(target)),
+      slopes: prepareHumanFitGoalsSlopes(moves, target),
+      price: target.price,
+    }),
   );
   const target: IAutoMovieMotionHumanFitGoals.ICentre | undefined = step.centre;
   const centre =
@@ -51,14 +47,16 @@ export function prepareHumanFitGoalsRows(
       : {
           velocities: prepareHumanFitBalanceVelocities(step.body, moves),
           price: target.price,
-          axes: humanFitGoalsDirections(target).map(
-            (axis: IAutoMovieVector3, k: number) => ({
-              axis,
-              key: `centre:${k}`,
-              read: (r: IHumanBodyFitRowsReading): number =>
-                AutoMovieEngineVector3.dot(r.centre!, axis),
-              goal: AutoMovieEngineVector3.dot(target.point, axis),
-            }),
+          axes: hold(() =>
+            humanFitGoalsDirections(target).map(
+              (axis: IAutoMovieVector3, k: number) => ({
+                axis,
+                key: `centre:${k}`,
+                read: (r: IHumanBodyFitRowsReading): number =>
+                  AutoMovieEngineVector3.dot(r.centre!, axis),
+                goal: AutoMovieEngineVector3.dot(target.point, axis),
+              }),
+            ),
           ),
         };
   return (
@@ -66,23 +64,25 @@ export function prepareHumanFitGoalsRows(
     equal: Equal,
     readColumns?: () => readonly IAutoMovieVector3[],
   ): void => {
-    for (const angle of angles)
+    for (const angle of angles) {
+      const [lo, hi]: readonly [number, number] = angle.bounds();
       equal(
         angle.key,
         angle.read,
-        angle.lo,
+        lo,
         angle
           .slopes(step.at.bones, step.motions)
           .map((v: number, i: number): number => v * units[i]! * mm),
         angle.price ?? step.price,
-        angle.hi,
+        hi,
       );
+    }
     if (centre === undefined) return;
     const columns: readonly IAutoMovieVector3[] =
       readColumns === undefined
         ? centre.velocities(step.at.bones, step.motions)
         : readColumns();
-    for (const { axis, key, read, goal } of centre.axes)
+    for (const { axis, key, read, goal } of centre.axes())
       equal(
         key,
         read,
@@ -94,6 +94,20 @@ export function prepareHumanFitGoalsRows(
         centre.price ?? step.price,
       );
   };
+}
+
+/*
+ * A value computed now, its refusal thrown where the value is read.
+ */
+function hold<T>(compute: () => T): () => T {
+  try {
+    const value: T = compute();
+    return (): T => value;
+  } catch (refused) {
+    return (): T => {
+      throw refused;
+    };
+  }
 }
 
 /*

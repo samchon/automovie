@@ -34,11 +34,12 @@ export function supportBalance<P extends HumanPhysics.IBalanced>(
     return { ...plan, ...HumanPhysics.declared(context.params, null) };
   // Lumbar rotation preserves lower-body contacts directly. A pinned arm or
   // pelvis instead requires the constrained fit on that sample's actual anchors.
+  const intersects: ReturnType<typeof HumanPhysics.prepareIntersects> =
+    HumanPhysics.prepareIntersects(window);
   const pinned: boolean = plan.contacts.some(
     (contact) =>
       upper(contact) &&
-      HumanPhysics.intersects(
-        window,
+      intersects(
         plan.duration * contact.from,
         plan.duration * contact.to,
       ),

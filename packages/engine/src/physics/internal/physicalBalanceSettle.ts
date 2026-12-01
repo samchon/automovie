@@ -6,12 +6,19 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieEnginePhysicalBalance } from "../AutoMovieEnginePhysicalBalance";
+import type { AutoMovieEnginePhysicalBalanceTypes } from "../AutoMovieEnginePhysicalBalanceTypes";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import { AutoMovieEnginePhysics } from "../AutoMovieEnginePhysics";
 
-export function physicalBalanceSettleImplementation(
+export function preparePhysicalBalanceSettleImplementation(
+  fixed: Pick<AutoMovieEnginePhysicalBalanceTypes.ISense, "policy">,
+): (
   input: AutoMovieEnginePhysicalBalance.ISettleInput,
-): AutoMovieEnginePhysicalBalance.ISettleResult {
+) => AutoMovieEnginePhysicalBalance.ISettleResult {
+  const { duration, bracing } = fixed.policy;
+  return (
+    input: AutoMovieEnginePhysicalBalance.ISettleInput,
+  ): AutoMovieEnginePhysicalBalance.ISettleResult => {
   const { sense } = input;
   const goals: Record<string, IAutoMovieVector3> = { ...input.goals };
   for (const [bone, offset] of Object.entries(input.state.offsets))
@@ -23,7 +30,7 @@ export function physicalBalanceSettleImplementation(
       lostSince: input.state.lostSince,
       failedLanding: input.state.failedLanding,
       seconds: sense.seconds,
-      duration: sense.policy.duration,
+      duration,
     });
   const state: IAutoMoviePhysicalRecoveryState = {
     ...input.state,
@@ -36,14 +43,14 @@ export function physicalBalanceSettleImplementation(
         sense.authored(limb.bone),
         state.offsets[limb.bone] ?? { x: 0, y: 0, z: 0 },
       );
-  if (!sense.policy.bracing)
+  if (!bracing)
     return { state, goals, rootStrength: exhaustion.exhausted ? 0 : 1 };
   const effort: IAutoMoviePhysicalBalanceBracing.IResult =
     AutoMovieEnginePhysicalBalance.bracing({
       assessment: input.assessment,
       center: sense.center,
       floor: sense.floor,
-      ...sense.policy.bracing,
+      ...bracing,
       exhausted: exhaustion.exhausted,
     });
   return {
@@ -51,5 +58,6 @@ export function physicalBalanceSettleImplementation(
     goals,
     rootStrength: effort.rootStrength,
     ...(effort.shift ? { rootShift: effort.shift } : {}),
+  };
   };
 }

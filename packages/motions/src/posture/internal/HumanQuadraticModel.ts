@@ -1,7 +1,5 @@
 import type { IAutoMovieMotionHumanQuadraticProgram } from "@automovie/interface";
-import { HumanQuadraticSolve } from "./HumanQuadraticSolve";
-import { HumanQuadraticWorkspace } from "./HumanQuadraticWorkspace";
-import type { IHumanQuadraticWorkspaceMemory } from "./IHumanQuadraticWorkspaceMemory";
+import { prepareHumanQuadraticSolve } from "./HumanQuadraticSolve";
 import type { IHumanQuadraticBandScaled } from "./HumanQuadraticBand";
 import { humanQuadraticPreparationScaled } from "./humanQuadraticPreparationScaled";
 import type { IHumanQuadraticModelModel } from "./IHumanQuadraticModelModel";
@@ -12,39 +10,26 @@ import type { IHumanQuadraticModelModel } from "./IHumanQuadraticModelModel";
  * Parameter problem: Convex banded data with admitted ordered row storage.
  * Parameter tolerance: The public quadratic solver's unchanged relative residual
  * tolerance.
- * Returns: One caller-owned fixed model; releasing it releases its scratch.
+ * Returns: One caller-owned fixed model.
  * For malformed original data or noninvertible scaling.
  */
 export function HumanQuadraticModel(
   problem: IAutoMovieMotionHumanQuadraticProgram.IProblem,
   tolerance: number,
 ): IHumanQuadraticModelModel {
-  const s: IHumanQuadraticBandScaled = humanQuadraticPreparationScaled(problem);
-  const rows: Pick<IAutoMovieMotionHumanQuadraticProgram.IRow, OfRowsItem>[] =
-    problem.rows.map(
-      (
-        row: IAutoMovieMotionHumanQuadraticProgram.IRow,
-      ): Pick<IAutoMovieMotionHumanQuadraticProgram.IRow, OfRowsResult> => ({
-        l: row.l,
-        u: row.u,
-        weight: row.weight,
-        key: row.key,
-      }),
-    );
-  const memory: IHumanQuadraticWorkspaceMemory = {
-    rho: new Float64Array(s.m),
-    thresholds: new Float64Array(s.m),
-    resetSteps: true,
-    rowRhs: new Float64Array(s.m),
-    softUpper: new Float64Array(s.m),
-    softLower: new Float64Array(s.m),
-    work: HumanQuadraticWorkspace(
-      new Float64Array(s.n),
-      new Float64Array(s.n),
-      new Float64Array(s.m),
-      true,
-    ),
-  };
+  const s: IHumanQuadraticBandScaled =
+    humanQuadraticPreparationScaled(problem).scaled;
+  const solved: ReturnType<typeof prepareHumanQuadraticSolve> =
+    prepareHumanQuadraticSolve(s, tolerance);
+  const rows: readonly IRow[] = problem.rows.map(
+    (row: IAutoMovieMotionHumanQuadraticProgram.IRow, r: number): IRow => ({
+      l: row.l,
+      u: row.u,
+      weight: row.weight,
+      scaled: { lo: s.lo[r]!, hi: s.hi[r]!, weight: s.weight[r]! },
+      scale: s.e[r]!,
+    }),
+  );
   return {
     solve: (
       bounds: readonly Pick<
@@ -56,64 +41,71 @@ export function HumanQuadraticModel(
     ): IAutoMovieMotionHumanQuadraticProgram.IState => {
       if (bounds.length !== s.m)
         throw new RangeError("Malformed quadratic row count");
-      for (let r: number = 0; r < s.m; ++r) {
-        const next:
-          | Pick<IAutoMovieMotionHumanQuadraticProgram.IRow, OfNext>
-          | undefined = bounds[r];
-        if (next === undefined)
-          throw new RangeError(`Malformed quadratic row ${r}`);
-        const row: Pick<IAutoMovieMotionHumanQuadraticProgram.IRow, OfRow> =
-          rows[r]!;
-        row.key = next.key;
-        const l: number = next.l;
-        const u: number = next.u;
-        const weight: number | undefined = next.weight;
-        if (
-          Object.is(row.l, l) &&
-          Object.is(row.u, u) &&
-          Object.is(row.weight, weight)
-        )
-          continue;
-        if (
-          l === Infinity ||
-          u === -Infinity ||
-          l > u ||
-          (weight !== undefined && weight < 0)
-        )
-          throw new RangeError(`Malformed quadratic row ${r}`);
-        const lo: number = l * s.e[r]!;
-        const hi: number = u * s.e[r]!;
-        const scaledWeight: number =
-          weight === undefined ? -1 : (s.c * weight) / s.e[r]!;
-
-        // Initial rho depends on scaled free/equality/interval classes,
-        // not the interval values or penalty. Fixed matrices and SIGMA
-        // stay unchanged; only a changed class invalidates this factor.
-        const changedClass: boolean =
-          (s.lo[r] === -Infinity && s.hi[r] === Infinity) !==
-            (lo === -Infinity && hi === Infinity) ||
-          (s.lo[r] === s.hi[r]) !== (lo === hi);
-        if (changedClass) memory.initialFactor = undefined;
-        if (changedClass || !Object.is(s.weight[r], scaledWeight))
-          memory.resetSteps = true;
-        s.lo[r] = lo;
-        s.hi[r] = hi;
-        s.weight[r] = scaledWeight;
-        row.l = l;
-        row.u = u;
-        row.weight = weight;
-      }
-      return HumanQuadraticSolve(rows, s, tolerance, warm, duals, memory);
+      const current: readonly IScaled[] = rows.map(
+        (row: IRow, r: number): IScaled => {
+          const next:
+            | Pick<IAutoMovieMotionHumanQuadraticProgram.IRow, OfNext>
+            | undefined = bounds[r];
+          if (next === undefined)
+            throw new RangeError(`Malformed quadratic row ${r}`);
+          const { l, u, weight } = next;
+          if (
+            Object.is(row.l, l) &&
+            Object.is(row.u, u) &&
+            Object.is(row.weight, weight)
+          )
+            return row.scaled;
+          if (
+            l === Infinity ||
+            u === -Infinity ||
+            l > u ||
+            (weight !== undefined && weight < 0)
+          )
+            throw new RangeError(`Malformed quadratic row ${r}`);
+          return {
+            lo: l * row.scale,
+            hi: u * row.scale,
+            weight: weight === undefined ? -1 : (s.c * weight) / row.scale,
+          };
+        },
+      );
+      return solved(
+        bounds,
+        {
+          lo: Float64Array.from(current, ({ lo }: IScaled): number => lo),
+          hi: Float64Array.from(current, ({ hi }: IScaled): number => hi),
+          weight: Float64Array.from(
+            current,
+            ({ weight }: IScaled): number => weight,
+          ),
+        },
+        warm,
+        duals,
+      );
     },
   };
 }
 
-type OfRow = "l" | "u" | "weight" | "key";
+/*
+ * A row's own interval and weight, what they are scaled, and its scale.
+ */
+interface IRow {
+  l: number;
+  u: number;
+  weight: number | undefined;
+  scaled: IScaled;
+  scale: number;
+}
+
+/*
+ * A row's scaled interval and weight.
+ */
+interface IScaled {
+  lo: number;
+  hi: number;
+  weight: number;
+}
 
 type OfNext = "l" | "u" | "weight" | "key";
 
 type OfBoundsItem = "l" | "u" | "weight" | "key";
-
-type OfRowsResult = "l" | "u" | "weight" | "key";
-
-type OfRowsItem = "l" | "u" | "weight" | "key";

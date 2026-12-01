@@ -17,11 +17,11 @@ import { HumanArmTrajectoryRateProjection } from "./HumanArmTrajectoryRateProjec
 import { HumanArmTrajectorySmooth } from "./HumanArmTrajectorySmooth";
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "./HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import { HumanArmTrajectoryStep } from "./HumanArmTrajectoryStep";
-import { HumanQuadraticInterior } from "./HumanQuadraticInterior";
-import { HumanQuadraticValue } from "./HumanQuadraticValue";
+import { prepareHumanQuadraticInterior } from "./HumanQuadraticInterior";
+import { prepareHumanQuadraticValue } from "./HumanQuadraticValue";
 import type { IHumanQuadraticInteriorSessionSession } from "./HumanQuadraticInteriorSession";
 import { HUMAN_SEQUENTIAL_CONVEX_DEFAULTS } from "./HUMAN_SEQUENTIAL_CONVEX_DEFAULTS";
-import { humanSequentialConvexMinimise } from "./HumanSequentialConvex";
+import { prepareHumanSequentialConvexMinimise } from "./HumanSequentialConvex";
 
 /*
  * TrajOpt's solve of an arms' waypoints (Schulman et al. 2014, "Motion planning
@@ -35,7 +35,7 @@ import { humanSequentialConvexMinimise } from "./HumanSequentialConvex";
  * BSD-2-Clause, Copyright (c) 2013, John Schulman). Each convex model
  * (`HumanArmTrajectoryConvex`) is solved inside the trust box, intersected with
  * the coordinates' hard ranges as `setTrustBoxConstraints` intersects it, by
- * the interior-point method of `HumanQuadraticInterior`; a model that
+ * the interior-point method of `prepareHumanQuadraticInterior`; a model that
  * method cannot solve ends the solve failed, as trajopt's ends where its convex
  * solver fails.
  */
@@ -151,12 +151,6 @@ export namespace HumanArmOptimiser {
       from?: number,
       rates?: HumanArmTrajectoryKnots.IRates,
     ): IOptimised => {
-      // The subproblems of one solve share one interior-point session; a model
-      // at another coefficient has data of another magnitude and is
-      // equilibrated again (`scaledAt`).
-      const session: IHumanQuadraticInteriorSessionSession = {};
-      const scaled: IScaled = { at: undefined };
-
       // Place a still solve's immovable endpoint coordinates once before the
       // first convex iteration. Each trial then reads those same placements.
       const fixed: Parameters<typeof evaluate>[2] = read.still
@@ -173,10 +167,9 @@ export namespace HumanArmOptimiser {
           )
         : undefined;
 
-      const problem: IAutoMovieMotionHumanSequentialConvex.IProblem<
-        IIterate,
-        IReading
-      > = {
+      const problem: Parameters<
+        typeof prepareHumanSequentialConvexMinimise<IIterate, IReading, IState>
+      >[0] = {
         closest: (it: IIterate): IIterate => ({
           x: it.x,
           ...(it.rates === undefined
@@ -201,10 +194,8 @@ export namespace HumanArmOptimiser {
           x: IIterate,
           evaluation: IReading,
           coefficient: number,
-        ): IAutoMovieMotionHumanSequentialConvex.IModel<IIterate> => {
-          // A new linearisation has other rows: no earlier point starts it.
-          session.point = undefined;
-
+          last: IState | undefined,
+        ): ReturnType<typeof shell> => {
           // The rows are the iterate's own reading's pairs within trajopt's
           // contact distance of their bounds (`HUMAN_ARM_TRAJECTORY_CHECK`).
           const built: IAutoMovieMotionHumanQuadraticProgram.IProblem =
@@ -214,6 +205,7 @@ export namespace HumanArmOptimiser {
             x,
             evaluation,
             coefficient,
+            last,
           );
         },
       };
@@ -224,7 +216,25 @@ export namespace HumanArmOptimiser {
         x: IIterate,
         evaluation: IReading,
         coefficient: number,
-      ): IAutoMovieMotionHumanSequentialConvex.IModel<IIterate> {
+        last: IState | undefined,
+      ): IModel {
+        // The subproblems of one solve share one interior-point session. A
+        // new linearisation has other rows: no earlier point starts it. A
+        // model at another coefficient has data of another magnitude and is
+        // equilibrated again.
+        const state: IState = {
+          session: {
+            ...last?.session,
+            point: undefined,
+            scaling:
+              last?.coefficient === coefficient
+                ? last.session.scaling
+                : undefined,
+          },
+          coefficient,
+        };
+        const value: ReturnType<typeof prepareHumanQuadraticValue> =
+          prepareHumanQuadraticValue(model);
         // The box's rows, one per variable: a smaller box changes only their
         // two ends (`setTrustBoxConstraints`).
         const ranges: IRange[] = rangesOf(x, model.n);
@@ -240,9 +250,8 @@ export namespace HumanArmOptimiser {
             )
           : [];
         return {
-          solve: (
-            box: number,
-          ): IAutoMovieMotionHumanSequentialConvex.IStep<IIterate> => {
+          state,
+          solve: (box: number, at: IState = state): IStep => {
             // lbtrust = fmax(x - box, lb), ubtrust = fmin(x + box, ub), as steps.
             const trust: IAutoMovieMotionHumanQuadraticProgram.IRow[] =
               boxed.map(
@@ -257,15 +266,13 @@ export namespace HumanArmOptimiser {
               );
             if (siteRows.some((row): boolean => !feasible(row, trust)))
               return { trial: x, merit: Infinity, failed: true };
-            if (scaled.at !== coefficient) {
-              session.scaling = undefined;
-              session.point = undefined;
-              scaled.at = coefficient;
-            }
-            const solved: Float64Array | undefined = HumanQuadraticInterior(
-              { ...model, rows: [...model.rows, ...trust] },
-              session,
-            )?.x;
+            const ended: ReturnType<
+              ReturnType<typeof prepareHumanQuadraticInterior>
+            > = prepareHumanQuadraticInterior({
+              ...model,
+              rows: [...model.rows, ...trust],
+            })(at.session);
+            const solved: Float64Array | undefined = ended.state?.x;
             if (solved === undefined)
               return { trial: x, merit: Infinity, failed: true };
 
@@ -274,8 +281,9 @@ export namespace HumanArmOptimiser {
             // the iterate, its constant, which the iterate's exact objective is.
             return {
               trial: stepped(x, solved),
-              merit: evaluation.objective + HumanQuadraticValue(model, solved),
+              merit: evaluation.objective + value(solved),
               failed: false,
+              state: { session: ended.session!, coefficient },
             };
           },
         };
@@ -285,18 +293,14 @@ export namespace HumanArmOptimiser {
       const solved: IAutoMovieMotionHumanSequentialConvex.IResult<
         IIterate,
         IReading
-      > = humanSequentialConvexMinimise(
-        problem,
-        {
-          x: first,
-          ...(grid === undefined ? {} : { rates: rates ?? startRates(first) }),
-        },
-        {
-          ...HUMAN_SEQUENTIAL_CONVEX_DEFAULTS,
-          ...TRAJECTORY,
-          ...(from === undefined ? {} : { meritErrorCoeff: from }),
-        },
-      );
+      > = prepareHumanSequentialConvexMinimise(problem, {
+        ...HUMAN_SEQUENTIAL_CONVEX_DEFAULTS,
+        ...TRAJECTORY,
+        ...(from === undefined ? {} : { meritErrorCoeff: from }),
+      })({
+        x: first,
+        ...(grid === undefined ? {} : { rates: rates ?? startRates(first) }),
+      });
       return {
         x: solved.x.x,
         ...(solved.x.rates === undefined ? {} : { rates: solved.x.rates }),
@@ -687,13 +691,30 @@ export namespace HumanArmOptimiser {
   }
 
   /*
-   * The coefficient the session's scales were taken at.
+   * What one subproblem's solve leaves the next.
    */
-  interface IScaled {
+  interface IState {
     /*
-     * The coefficient; absent before the first solve.
+     * The interior-point session.
      */
-    at?: number;
+    session: IHumanQuadraticInteriorSessionSession;
+
+    /*
+     * The merit coefficient its scales were taken at.
+     */
+    coefficient: number;
+  }
+
+  /*
+   * One linearisation as the loop's model, and its solution inside a box.
+   */
+  interface IModel {
+    state: IState;
+    solve: (box: number, at?: IState) => IStep;
+  }
+
+  interface IStep extends IAutoMovieMotionHumanSequentialConvex.IStep<IIterate> {
+    state?: IState;
   }
 
   /*

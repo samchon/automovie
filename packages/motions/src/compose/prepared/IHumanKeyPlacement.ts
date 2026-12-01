@@ -9,5 +9,5 @@ export interface IHumanKeyPlacement {
    * The curve the evaluator reads through keys at these seconds, as its error
    * at a second in shares of its bound; 1 or less is within it.
    */
-  error(times: readonly number[]): (seconds: number) => number;
+  error(times: readonly number[]): (t: number) => number;
 }

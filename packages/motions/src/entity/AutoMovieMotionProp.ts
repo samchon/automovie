@@ -87,7 +87,10 @@ export namespace AutoMovieMotionProp {
         (bone: (typeof props.entity.rig.bones)[number]): boolean =>
           bone.bone === track.link,
       )?.joint.type;
-      if (type === undefined || !ONE.includes(type))
+      if (
+        type === undefined ||
+        (type !== "revolute" && type !== "continuous" && type !== "prismatic")
+      )
         return {
           success: false,
           axis: `tracks[${i}].link`,
@@ -101,9 +104,10 @@ export namespace AutoMovieMotionProp {
         };
       const plan: IAutoMovieMotionProfile.IPlan =
         AutoMovieEngineMotionProfile.prepare(track.profile);
-      const tracks: IMoved<Link> = moved.find(
+      const known: IMoved<Link> | undefined = moved.find(
         ({ link }: IMoved<Link>): boolean => link === track.link,
-      ) ?? { link: track.link, list: [] };
+      );
+      const tracks: IMoved<Link> = known ?? { link: track.link, list: [] };
       const list: IPlanned[] = tracks.list;
       const previous: IPlanned | undefined = list.at(-1);
       if (previous !== undefined) {
@@ -134,7 +138,7 @@ export namespace AutoMovieMotionProp {
           };
       }
       list.push({ start: plan.start, plan, profile: track.profile });
-      if (!moved.includes(tracks)) moved.push(tracks);
+      if (known === undefined) moved.push(tracks);
       if (track.profile.type === "pendulum")
         cycles.push(
           AutoMovieEngineMotionCycle.fromTime({
@@ -155,19 +159,25 @@ export namespace AutoMovieMotionProp {
           (entry: IPlanned): IAutoMovieMotionProfile.IPlan => entry.plan,
         ),
     );
-    function travelsAt(seconds: number): Partial<Record<Link, number>> {
-      const travels: Partial<Record<Link, number>> = {};
-      for (const { link, list } of moved) {
+    // Each moved link's value at a second, in the order of `moved`.
+    function valuesAt(t: number): number[] {
+      return moved.map(({ list }: IMoved<Link>): number => {
         const chosen: IPlanned =
           list[
             AutoMovieEngineKeyframeSearch.firstAfter(
               list.length,
               (index: number): number => list[index]!.start,
-              seconds,
+              t,
             ) - 1
           ] ?? list[0]!;
-        travels[link] = chosen.plan.at(seconds).value;
-      }
+        return chosen.plan.at(t).value;
+      });
+    }
+    function travelsAt(t: number): Partial<Record<Link, number>> {
+      const values: number[] = valuesAt(t);
+      const travels: Partial<Record<Link, number>> = {};
+      for (let i: number = 0; i < moved.length; ++i)
+        travels[moved[i]!.link] = values[i]!;
       return travels;
     }
 
@@ -178,32 +188,39 @@ export namespace AutoMovieMotionProp {
     // read at every track's ends and on an even grid between consecutive ones.
     const rig: IAutoMovieArticulatedRigReader<Link> =
       AutoMovieEngineKinematics.prepareArticulatedRig(props.entity.rig);
-    const breaks: number[] = moved
+    // Where each rig bone's value stands among the moved links, or none.
+    const slots: number[] = props.entity.rig.bones.map(
+      (bone: (typeof props.entity.rig.bones)[number]): number =>
+        moved.findIndex(({ link }: IMoved<Link>): boolean => link === bone.bone),
+    );
+    // The track ends once each, in time order.
+    const ends: number[] = moved
       .flatMap(({ list }: IMoved<Link>): number[] =>
         list.flatMap((entry: IPlanned): number[] => [
-            entry.plan.start,
-            settled(entry.profile, entry.plan),
-          ]),
-      )
-      .filter(
-        (value: number, at: number, all: readonly number[]): boolean =>
-          all.indexOf(value) === at,
+          entry.plan.start,
+          settled(entry.profile, entry.plan),
+        ]),
       )
       .sort((a: number, b: number): number => a - b);
+    const breaks: number[] = ends.filter(
+      (value: number, at: number): boolean => at === 0 || value !== ends[at - 1],
+    );
     for (let k: number = 0; k < breaks.length; ++k) {
-      const from: number = breaks[k]!;
-      const to: number = breaks[k + 1] ?? from;
-      const pieces: number = to > from ? GRID : 1;
+      const span: { start: number; end: number } = {
+        start: breaks[k]!,
+        end: breaks[k + 1] ?? breaks[k]!,
+      };
+      const pieces: number = span.end > span.start ? GRID : 1;
       for (let step: number = 0; step < pieces; ++step) {
-        const seconds: number = from + ((to - from) * step) / pieces;
-        const travels: Partial<Record<Link, number>> = travelsAt(seconds);
+        const t: number =
+          span.start + ((span.end - span.start) * step) / pieces;
+        const values: number[] = valuesAt(t);
         try {
           rig.read(
             undefined,
             undefined,
-            props.entity.rig.bones.map(
-              (bone: (typeof props.entity.rig.bones)[number]) =>
-                travels[bone.bone],
+            slots.map((slot: number): number | undefined =>
+              slot < 0 ? undefined : values[slot],
             ),
           );
         } catch (error) {
@@ -211,9 +228,9 @@ export namespace AutoMovieMotionProp {
           return {
             success: false,
             axis: "tracks",
-            value: seconds,
+            value: t,
             feasible: null,
-            reason: `the rig refuses the pose at ${seconds} s: ${error.message}`,
+            reason: `the rig refuses the pose at ${t} s: ${error.message}`,
             fix: "keep each joint within its limit, unlock an interlocked joint before moving it, and drive a coupled joint through its leader",
           };
         }
@@ -413,9 +430,6 @@ function settled(
     return plan.start + 64 / (2 * Math.PI * profile.frequency);
   return plan.end;
 }
-
-/* The joint types a track moves. */
-const ONE: readonly string[] = ["revolute", "continuous", "prismatic"];
 
 /*
  * The relative tolerance of a join between a link's tracks: the profiles land

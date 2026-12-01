@@ -45,6 +45,16 @@ export function prepareHumanBendUnmadeBound(
     Math.abs(AutoMovieEngineVector3.length(props.axis) - 1) <= 1e-12;
   const wrist: IWrist | null = wristOf(props, unit);
   if ((twistReserve === null || !scaled) && wrist === null) return null;
+  const flexed: ICharted = prepareCharted(
+    false,
+    wrist?.frame?.flexion,
+    wrist?.flexionReserve ?? null,
+  );
+  const abducted: ICharted = prepareCharted(
+    true,
+    wrist?.frame?.abduction,
+    wrist?.abductionReserve ?? null,
+  );
   return (
     upper: (swivel: number) => IAutoMovieQuaternion,
     lower: IAutoMovieQuaternion,
@@ -74,11 +84,12 @@ export function prepareHumanBendUnmadeBound(
     );
     for (const swivel of [45, 225]) {
       const q: IAutoMovieQuaternion = turn(swivel);
+      const along: number = dot(q, unit);
       const fw: number = humanBendEnclosureAt(w, swivel / 2);
       const fs: number = humanBendEnclosureAt(s, swivel / 2);
       const gap: number = Math.min(
-        Math.abs(fw - q.w) + Math.abs(fs - dot(q, unit)),
-        Math.abs(fw + q.w) + Math.abs(fs + dot(q, unit)),
+        Math.abs(fw - q.w) + Math.abs(fs - along),
+        Math.abs(fw + q.w) + Math.abs(fs + along),
       );
       if (gap > PREMISE) return NONE;
     }
@@ -128,54 +139,41 @@ export function prepareHumanBendUnmadeBound(
       if (held) pointing = read;
     }
 
+    const swung: IPointed | null =
+      pointing === null || wrist === null
+        ? null
+        : {
+            flexion: AutoMovieEngineSwivelArcs.scaled(
+              pointing.abduction,
+              -wrist.sigma,
+            ),
+            abduction: AutoMovieEngineSwivelArcs.scaled(
+              pointing.flexion,
+              wrist.sigma,
+            ),
+            cosine: pointing.cosine,
+          };
     return (low: number, high: number): number => {
       // The twist must be defined over the arc for the swing to be one.
       const half: IHumanBendEnclosureInterval | null =
         humanBendEnclosureOuter(s, w, 1, low / 2, high / 2);
       if (half === null) return 0;
-      let sum: number = 0;
-      if (twistReserve !== null && scaled)
-        sum += humanBendEnclosureExcess(
-          [2 * half[0], 2 * half[1]],
-          twistReserve.lo,
-          twistReserve.hi,
-        );
-      if (pointing !== null && wrist !== null) {
-        const flexion: IHumanBendEnclosureInterval | null =
-          humanBendEnclosureOuter(
-            AutoMovieEngineSwivelArcs.scaled(
-              pointing.abduction,
-              -wrist.sigma,
-            ),
-            pointing.cosine,
-            1,
-            low,
-            high,
-          );
-        const abduction: IHumanBendEnclosureInterval | null =
-          humanBendEnclosureMiddle(
-            AutoMovieEngineSwivelArcs.scaled(pointing.flexion, wrist.sigma),
-            low,
-            high,
-          );
-        if (flexion !== null && abduction !== null) {
-          if (wrist.flexionReserve !== null)
-            sum += charted(
-              flexion,
-              false,
-              wrist.frame?.flexion,
-              wrist.flexionReserve,
-            );
-          if (wrist.abductionReserve !== null)
-            sum += charted(
-              abduction,
-              true,
-              wrist.frame?.abduction,
-              wrist.abductionReserve,
-            );
-        }
-      }
-      return sum;
+      const turned: number =
+        twistReserve !== null && scaled
+          ? humanBendEnclosureExcess(
+              [2 * half[0], 2 * half[1]],
+              twistReserve.lo,
+              twistReserve.hi,
+            )
+          : 0;
+      if (swung === null) return turned;
+      const flexion: IHumanBendEnclosureInterval | null =
+        humanBendEnclosureOuter(swung.flexion, swung.cosine, 1, low, high);
+      const abduction: IHumanBendEnclosureInterval | null =
+        humanBendEnclosureMiddle(swung.abduction, low, high);
+      return flexion === null || abduction === null
+        ? turned
+        : turned + flexed(flexion) + abducted(abduction);
     };
   };
 }
@@ -249,6 +247,16 @@ interface IPointing {
   /*
    * Along the forearm's own axis.
    */
+  cosine: IAutoMovieSwivelArcs.ISinusoid;
+}
+
+/*
+ * The readings' vectors on a branch: the flexion's and the abduction's signed
+ * sinusoids and the cosine along the forearm's own axis.
+ */
+interface IPointed {
+  flexion: IAutoMovieSwivelArcs.ISinusoid;
+  abduction: IAutoMovieSwivelArcs.ISinusoid;
   cosine: IAutoMovieSwivelArcs.ISinusoid;
 }
 
@@ -335,44 +343,46 @@ function dot(q: IAutoMovieQuaternion, unit: IAutoMovieVector3): number {
 }
 
 /*
- * The least excess of an axis over both charts and every alias after the rest
- * frame's lift.
+ * Prepare the least excess of an axis over both charts and every alias after
+ * the rest frame's lift; none for an axis without a range.
  */
-function charted(
-  rig: IHumanBendEnclosureInterval,
+function prepareCharted(
   middle: boolean,
   frame: IAutoMovieAxisFrame | undefined,
-  reserve: IReserve,
-): number {
-  const alternate: IHumanBendEnclosureInterval = middle
-    ? [180 - rig[1], 180 - rig[0]]
-    : [rig[0] + 180, rig[1] + 180];
-  return Math.min(
-    humanBendEnclosureExcess(
-      lifted(rig, frame),
-      reserve.lo,
-      reserve.hi,
-    ),
-    humanBendEnclosureExcess(
-      lifted(alternate, frame),
-      reserve.lo,
-      reserve.hi,
-    ),
-  );
+  reserve: IReserve | null,
+): ICharted {
+  if (reserve === null) return NONE;
+  const { lo, hi } = reserve;
+  const lifted: ILifted = prepareLifted(frame);
+  return (rig: IHumanBendEnclosureInterval): number => {
+    const alternate: IHumanBendEnclosureInterval = middle
+      ? [180 - rig[1], 180 - rig[0]]
+      : [rig[0] + 180, rig[1] + 180];
+    return Math.min(
+      humanBendEnclosureExcess(lifted(rig), lo, hi),
+      humanBendEnclosureExcess(lifted(alternate), lo, hi),
+    );
+  };
 }
 
+/* An axis's least excess over an enclosed arc. */
+type ICharted = (rig: IHumanBendEnclosureInterval) => number;
+
+/* A rest-relative interval as clinical degrees. */
+type ILifted = (rig: IHumanBendEnclosureInterval) => IHumanBendEnclosureInterval;
+
 /*
- * A rest-relative interval as clinical degrees, `sign · rig + neutral`,
+ * Prepare a rest-relative interval as clinical degrees, `sign · rig + neutral`,
  * ordered.
  */
-function lifted(
-  rig: IHumanBendEnclosureInterval,
-  frame: IAutoMovieAxisFrame | undefined,
-): IHumanBendEnclosureInterval {
-  if (frame === undefined) return rig;
-  const ends: IHumanBendEnclosureInterval = [
-    frame.sign * rig[0] + frame.neutral,
-    frame.sign * rig[1] + frame.neutral,
-  ];
-  return [Math.min(ends[0], ends[1]), Math.max(ends[0], ends[1])];
+function prepareLifted(frame: IAutoMovieAxisFrame | undefined): ILifted {
+  if (frame === undefined)
+    return (rig: IHumanBendEnclosureInterval): IHumanBendEnclosureInterval =>
+      rig;
+  const { sign, neutral } = frame;
+  return (rig: IHumanBendEnclosureInterval): IHumanBendEnclosureInterval => {
+    const first: number = sign * rig[0] + neutral;
+    const second: number = sign * rig[1] + neutral;
+    return [Math.min(first, second), Math.max(first, second)];
+  };
 }

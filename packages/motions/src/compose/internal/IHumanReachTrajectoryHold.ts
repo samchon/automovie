@@ -5,13 +5,13 @@ import type { HumanReachTrajectoryRead } from "./HumanReachTrajectoryRead";
  * to its last.
  */
 export interface IHumanReachTrajectoryHold {
-  from: number;
-  to: number;
+  start: number;
+  end: number;
   read: HumanReachTrajectoryRead;
 
   /*
-   * The progress of the move into this hold over its share of time;
+   * The progress of the move into this hold over its ratio of time;
    * minimum-jerk when absent.
    */
-  progress?: (share: number) => number;
+  progress?: (ratio: number) => number;
 }
