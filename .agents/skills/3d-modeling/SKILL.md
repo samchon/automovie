@@ -5,7 +5,7 @@ description: Crafts, generates, conditions, rigs and inspects 3D assets.
 
 # 3D modeling
 
-Read the asset's required appearance and controls, and use the source the user chooses.
+Read the asset's required appearance and controls. Use the source the user chooses.
 
 | Read | For |
 | --- | --- |
