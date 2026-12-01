@@ -6,7 +6,7 @@ export namespace AutoMovieHumanF1SourceScope {
   export type Scope =
     | IArmScope
     | IHandOrLegScope
-    | ITrunkScope
+    | ITrunkOrNoseScope
     | IBreastOrEarScope;
 
   export interface IArmScope {
@@ -20,8 +20,8 @@ export namespace AutoMovieHumanF1SourceScope {
     turn?: number;
   };
 
-  export type ITrunkScope = {
-    kind: "trunk";
+  export type ITrunkOrNoseScope = {
+    kind: "trunk" | "nose";
     phase: number;
   };
 
@@ -59,7 +59,7 @@ export namespace AutoMovieHumanF1SourceScope {
         ],
         ...(scope.turn === undefined ? {} : { turn: scope.turn }),
       };
-    else if (scope.kind === "trunk")
+    else if (scope.kind === "trunk" || scope.kind === "nose")
       result = { ...family, phase: scope.phase };
     return { family: result, wallDomain: [from, until] };
   }

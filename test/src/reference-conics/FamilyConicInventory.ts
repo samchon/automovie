@@ -64,6 +64,8 @@ namespace FamilyConicInventory {
    */
   const NETS: Record<string, { kind: "volume" | "feature"; feature: string; carries: string }> = {
     "trunk.low": { kind: "volume", feature: "natal cleft; perineal notch between the thighs", carries: "the hips, abdomen and lower back inside the tape; 60 to 80 mm at 808 to 848 mm high between the thigh roots front and back (run 1), 22 to 35 mm up to 928 mm on the back median" },
+    "trunk.crotch": { kind: "feature", feature: "inguinal fold", carries: "the groin's fold, -0.28 to 0.53 mm" },
+    "trunk.crotch.twin": { kind: "feature", feature: "inguinal fold (other side)", carries: "the twin of trunk.crotch" },
     "trunk.chest.back": { kind: "volume", feature: "thoracic spinal furrow; scapulae's medial borders", carries: "the upper back, -6.5 to 16.7 mm" },
     "trunk.chest.front": { kind: "volume", feature: "sternal groove; suprasternal notch; clavicles' line", carries: "the chest front and the collarbones, -3.7 to 16.1 mm" },
     "trunk.chest.side": { kind: "volume", feature: "lateral chest pocket under the arm; anterior axillary fold", carries: "the chest's side and shoulder slope, -39 to 28 mm" },
@@ -72,18 +74,15 @@ namespace FamilyConicInventory {
     "trunk.fold.twin": { kind: "feature", feature: "inframammary fold (other side)", carries: "the twin of trunk.fold" },
     "trunk.head": { kind: "volume", feature: "temples; zygomatic arches; cheeks", carries: "the skull and face round the front and sides, -10.5 to 17.3 mm" },
     "trunk.head.back": { kind: "volume", feature: "occiput; nape", carries: "the back of the head and neck, -2.8 to 1.4 mm" },
-    "trunk.crown": { kind: "volume", feature: "vertex", carries: "the crown over its cap, upright, up to 2.3 mm" },
-    "trunk.nose": { kind: "feature", feature: "nasal bones, dorsum, tip and alae; alar grooves; nostrils; columella", carries: "the nose off the face, up to 19 mm forward" },
-    "trunk.fork": { kind: "feature", feature: "perineum's fork between the thighs", carries: "the trunk's end at the crotch" },
-    "auricle.radius": { kind: "feature", feature: "helix, antihelix, concha, tragus, lobule", carries: "each ring's reach round the ear" },
-    "auricle.height": { kind: "feature", feature: "helix, antihelix, concha, tragus, lobule", carries: "each ring's height off the head" },
-    "auricle.pole": { kind: "feature", feature: "concha's floor", carries: "the ear's closed end" },
+    "trunk.crown": { kind: "volume", feature: "vertex", carries: "the crown's dome, -2.9 to 10.9 mm" },
     "trunk.collar": { kind: "volume", feature: "jaw's lower border; sternocleidomastoids", carries: "the neck under the jaw, -6.2 to 5.9 mm" },
     "trunk.face": { kind: "volume", feature: "brows; cheeks; nasolabial folds", carries: "the face over the wall without the nose, -3.8 to 3.8 mm" },
     "trunk.mouth": { kind: "feature", feature: "lips; oral slit; commissures", carries: "the mouth, -1.2 to 2.4 mm" },
     "trunk.navel": { kind: "feature", feature: "navel (umbilicus)", carries: "the umbilicus's pit and rim, -0.9 to 2.8 mm" },
     "trunk.eyes": { kind: "feature", feature: "eye sockets; lids", carries: "the orbits and lids, down to -12.5 mm" },
     "trunk.chin": { kind: "feature", feature: "chin; submental hollow", carries: "the chin and under it, down to -18.8 mm" },
+    "trunk.shoulder": { kind: "feature", feature: "shoulder top; supraclavicular hollow", carries: "the shoulder's top over the trapezius, -2.7 to 4.6 mm" },
+    "trunk.shoulder.twin": { kind: "feature", feature: "the same, other side", carries: "the twin of trunk.shoulder" },
     "arm.hollow.0": { kind: "feature", feature: "axillary hollow; deltopectoral groove", carries: "the arm's root, -1.1 to 10.0 mm" },
     "arm.hollow.1": { kind: "feature", feature: "cubital fossa; olecranon's hollows", carries: "the elbow, -1.7 to 2.8 mm" },
     "arm.fore": { kind: "volume", feature: "forearm's muscle bellies", carries: "the forearm inside its tape, -1.0 to 2.9 mm" },
@@ -94,8 +93,10 @@ namespace FamilyConicInventory {
     "leg.hollow.0": { kind: "feature", feature: "upper thigh's hollow (not named in the record)", carries: "the thigh's top, -2.0 to 2.1 mm" },
     "leg.hollow.1": { kind: "feature", feature: "popliteal fossa; patella's borders", carries: "the knee, -1.1 to 2.6 mm" },
     "leg.hollow.2": { kind: "feature", feature: "Achilles tendon's hollows; malleoli's surround", carries: "the heel and ankle, -5.6 to 15.4 mm (the wall stands up to 11 mm off round the heel)" },
-    "leg.fore": { kind: "volume", feature: "ball of the foot; forefoot's dorsum", carries: "the forefoot into its closed end, upright, up to 2.7 mm" },
     "leg.sole": { kind: "feature", feature: "sole's arch", carries: "the sole, -1.0 to 1.7 mm" },
+    "nose.floor": { kind: "feature", feature: "nostril sill", carries: "the nose's floor, -1.6 to 3.4 mm" },
+    "nose.under": { kind: "feature", feature: "columella's base", carries: "under the tip, -0.2 to 0.4 mm" },
+    "nose.side": { kind: "feature", feature: "alar crease; supra-alar crease", carries: "the nose's sides, -1.3 to 1.7 mm" },
   };
 
   /**
@@ -111,9 +112,10 @@ namespace FamilyConicInventory {
     hand: { features: "palm's hollow; thenar and hypothenar eminences; dorsal metacarpal valleys; knuckles; finger bases", concave: "the palm's cup; the dorsal valleys between the metacarpals up to the fingers' split" },
     leg: { features: "upper thigh's hollow; popliteal fossa; patella's borders; Achilles tendon's hollows; malleoli; sole's arch", concave: "the knee's back; the tendon's hollows either side of the heel; the ankle's narrowing; the sole's arch; the calf's single belly in the side silhouette" },
     auricle: { features: "helix rim; scapha; triangular fossa; antihelix and its crura; concha; tragus; lobule; retroauricular sulcus", concave: "the scapha, the fossa and the concha's bowl inside the rim; the sulcus behind" },
-    fissure: { features: "palpebral fissure; canthi; lids' thickness", concave: "the bowl round the globe" },
-    globe: { features: "the globe between the lids", concave: "none" },
+    nose: { features: "alar creases; supra-alar creases; nostril sills; columella; tip", concave: "the supra-alar crease; the alar-facial groove at the root" },
     breast: { features: "breast's mound; its fold below", concave: "the inframammary fold at the join" },
+    axilla: { features: "the axillary slit", concave: "the slit itself" },
+    nostril: { features: "nostrils", concave: "the nostril cavities" },
   };
 
   /** The part a family is, in plain words, for the anatomy column. */
@@ -123,9 +125,10 @@ namespace FamilyConicInventory {
     hand: "hand",
     leg: "leg (thigh, shank, foot)",
     auricle: "ear (one loft of rings from the head to the concha)",
+    nose: "nose",
     breast: "breast",
-    fissure: "palpebral fissure (cutter)",
-    globe: "globe of the eye",
+    axilla: "armpit's cutter (the axillary slit)",
+    nostril: "nostril (cutter)",
   };
 
   function dot(a: readonly number[], b: readonly number[]): number {

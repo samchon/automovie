@@ -1,3 +1,4 @@
+import type { IAutoMovieConstructionPointSeed } from "../construction/IAutoMovieConstructionPointSeed";
 import type { IAutoMovieConstructionPortLoop } from "../construction/IAutoMovieConstructionPortLoop";
 import type { IAutoMovieLoftSectionFrame } from "../construction/IAutoMovieLoftSectionFrame";
 import type { IAutoMovieSolidSurface } from "../construction/IAutoMovieSolidSurface";
@@ -161,7 +162,52 @@ export namespace IAutoMovieHumanF1NativeRoot {
     qualification: string;
     /** Re-read the actual final source; target jets are never substituted. */
     inspect: (part: IAutoMovieViewPart) => IInspection[];
+    /**
+     * Original physical search controls for unchanged bindings; changed roots
+     * issue a separate named chart prior.
+     */
+    seed: (
+      original: IAutoMovieViewPart,
+      current: IAutoMovieViewPart,
+      seed: ISeed,
+    ) => ISeedTransport;
   }
+
+  /** A cutter's fixed-phase search line in its original material interval. */
+  export interface ISeed {
+    /** Original fixed cutter phase, radians on its declared branch. */
+    phase: number;
+    /** Original start share of the cutter native domain. */
+    from: number;
+    /** Original end share of the cutter native domain. */
+    to: number;
+  }
+
+  /** Controls issued for one cutter search and their source-clock evidence. */
+  export interface ISeedTransport {
+    /** Primary named source-chart input for a changed dependent cutter. */
+    pointSeed?: IAutoMovieConstructionPointSeed;
+    /** Literal original root/cutter material binding survives. */
+    unchanged: boolean;
+    /** Transported fixed-phase search line and material-window shares. */
+    seed: ISeed;
+    /**
+     * Original and transported endpoint/midpoint controls with world residuals
+     * and original root clocks.
+     */
+    controls: ISeedTransportControl[];
+    /** Explicit approximation and unavailable acceptance-budget statement. */
+    qualification: string;
+  }
+
+  export type ISeedTransportControl = {
+    original: [number, number];
+    actual: [number, number];
+    target: AutoMovieVector3Tuple;
+    point: AutoMovieVector3Tuple;
+    residual: AutoMovieVector3Tuple;
+    sourceClock: number | null;
+  };
 
   /** One root's candidate source axes and deferred resolution. */
   export interface IPrepared {

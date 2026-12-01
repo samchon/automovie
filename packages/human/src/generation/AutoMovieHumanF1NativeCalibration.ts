@@ -17,7 +17,6 @@ import { AutoMovieHumanNativeScaleProfile as Profile } from "./AutoMovieHumanNat
 import { AutoMovieHumanSegmentFrame as F } from "./AutoMovieHumanSegmentFrame";
 import "./AutoMovieHumanF1NativeSites";
 
-import { AutoMovieHumanF1Placing } from "./AutoMovieHumanF1Placing";
 import { AutoMovieHumanF1RootRails } from "./AutoMovieHumanF1RootRails";
 import { AutoMovieHumanF1SegmentLengths as Lengths } from "./AutoMovieHumanF1SegmentLengths";
 import { AutoMovieHumanF1NativeCalibrationData } from "./internal/AutoMovieHumanF1NativeCalibrationData";
@@ -86,20 +85,11 @@ export namespace AutoMovieHumanF1NativeCalibration {
    * Root caliper offsets past each child's first knot, mm: where its band
    * lands, from the rails' single owner.
    */
-  export const RAIL: Record<"arm" | "leg" | "breast", number> = {
+  export const RAIL: Record<keyof IFields["roots"], number> = {
     arm: AutoMovieHumanF1RootRails.landing.arm,
     leg: AutoMovieHumanF1RootRails.landing.leg,
     breast: AutoMovieHumanF1RootRails.landing.breast,
-  };
-
-  /**
-   * The nose's size, mm, from its stored landmarks: pronasale's distance
-   * forward of the line from subnasale to nasion, and the breadth between the
-   * two alar bases.
-   */
-  export const NOSE: ISize = {
-    depth: AutoMovieHumanF1Placing.POINTS.pronasale!.local[0],
-    breadth: 2 * AutoMovieHumanF1Placing.POINTS.alarBase!.local[2],
+    nose: AutoMovieHumanF1RootRails.landing.nose,
   };
 
   /**
@@ -223,7 +213,7 @@ export namespace AutoMovieHumanF1NativeCalibration {
      * Nominal material site is fixed on the original family, independent of
      * current rail phase.
      */
-    function root(name: "arm" | "leg" | "breast"): ISize {
+    function root(name: keyof IFields["roots"]): ISize {
       return size(
         figure.body[name].name,
         figure.body[name].knots[0]! + RAIL[name],
@@ -302,7 +292,7 @@ export namespace AutoMovieHumanF1NativeCalibration {
         arm: root("arm"),
         leg: root("leg"),
         breast: root("breast"),
-        nose: NOSE,
+        nose: root("nose"),
       },
       breastProjection: projectionOwner.projection,
       arm: Object.fromEntries(

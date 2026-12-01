@@ -217,6 +217,14 @@ export namespace AutoMovieHumanF1Joints {
   export const plate: AutoMovieVector3Tuple[] =
     AutoMovieHumanF1Placement.points("plate");
 
+  /** Where the nose's course starts, inside the face 5 mm behind the frontal plane through the alar grooves. */
+  export const noseRoot: AutoMovieVector3Tuple =
+    AutoMovieHumanF1Placement.point("noseRoot");
+
+  /** Where the nose's course ends, straight forward past its tip. */
+  export const noseTip: AutoMovieVector3Tuple =
+    AutoMovieHumanF1Placement.point("noseTip");
+
   /** The middle of the concha's floor, 6 mm under its skin: the level tragion is read at. */
   export const conchaRoot: AutoMovieVector3Tuple =
     AutoMovieHumanF1Placement.point("conchaRoot");
@@ -232,21 +240,13 @@ export namespace AutoMovieHumanF1Joints {
   export const breastTip: AutoMovieVector3Tuple =
     AutoMovieHumanF1Placement.point("breastTip");
 
-  /** Where the palpebral fissure's course starts, inside the globe, under the middle of the opening. */
-  export const fissureRoot: AutoMovieVector3Tuple =
-    AutoMovieHumanF1Placement.point("fissureRoot");
+  /** Where a nostril's course starts, below the nose under the middle of the nostril's mouth. */
+  export const nostrilRoot: AutoMovieVector3Tuple =
+    AutoMovieHumanF1Placement.point("nostrilRoot");
 
-  /** Where the fissure's course ends, forward along the eye's axis in front of the lids. */
-  export const fissureTip: AutoMovieVector3Tuple =
-    AutoMovieHumanF1Placement.point("fissureTip");
-
-  /** Where the globe's course starts, 3 mm behind its centre. */
-  export const globeRoot: AutoMovieVector3Tuple =
-    AutoMovieHumanF1Placement.point("globeRoot");
-
-  /** Where the globe's course ends, at its front pole. */
-  export const globeTip: AutoMovieVector3Tuple =
-    AutoMovieHumanF1Placement.point("globeTip");
+  /** Where a nostril's course ends, straight up inside the nose. */
+  export const nostrilTip: AutoMovieVector3Tuple =
+    AutoMovieHumanF1Placement.point("nostrilTip");
 
   /**
    * Where the arm's and the hand's courses end: 40 mm past the middle finger's first joint along the mean direction of the four fingers'

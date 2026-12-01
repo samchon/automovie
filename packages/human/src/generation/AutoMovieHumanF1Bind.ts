@@ -112,7 +112,7 @@ export namespace AutoMovieHumanF1Bind {
       ["thigh'", "calf'", "foot'"],
     ],
     owners:
-      /^(?!(head|auricle|fissure|globe|cut\.(fissure|globe)|band\.auricle))/,
+      /^(?!(head|nose|auricle|nostril|cut\.nostril|band\.(nose|auricle)))/,
     contest: { at: 0.77, half: 2.73 },
     along: { at: -2.1, half: 6.67 },
   };
@@ -125,7 +125,7 @@ export namespace AutoMovieHumanF1Bind {
 
   /** Every owner but the head's. */
   const BODY: RegExp =
-    /^(?!(head|auricle|fissure|globe|cut\.(fissure|globe)|band\.auricle))/;
+    /^(?!(head|nose|auricle|nostril|cut\.nostril|band\.(nose|auricle)))/;
 
   /** The leg's own skin below the trunk: the leg, the toes and their blends. */
   const FOOT: RegExp =

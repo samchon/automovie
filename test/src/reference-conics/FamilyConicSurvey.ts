@@ -69,7 +69,7 @@ namespace FamilyConicSurvey {
 
   /** The nets issue #3412 named as correcting a wall's misfit on convex skin, by name or by the `hollow` in a limb net's name. */
   const MISFIT: RegExp =
-    /^(trunk\.head\.back|trunk\.collar|trunk\.fold(\.twin)?|(arm|hand|leg)\.hollow\.\d+)$/;
+    /^(trunk\.head\.back|trunk\.collar|trunk\.fold(\.twin)?|trunk\.crotch(\.twin)?|(arm|hand|leg)\.hollow\.\d+)$/;
 
   /** Samples per control spacing a net's surface is read at, each way: a cubic span read at four points and its ends shows its extremes to a few percent. */
   const PER_SPAN: number = 4;

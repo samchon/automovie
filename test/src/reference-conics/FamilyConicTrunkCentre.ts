@@ -574,6 +574,7 @@ namespace FamilyConicTrunkCentre {
       ["arm", "arm[1]", AutoMovieHumanF1.ROOT_CONTROLS.arm[1]],
       ["breast", "breast[0]", AutoMovieHumanF1.ROOT_CONTROLS.breast[0]],
       ["breast", "breast[1]", AutoMovieHumanF1.ROOT_CONTROLS.breast[1]],
+      ["nose", "nose", AutoMovieHumanF1.ROOT_CONTROLS.nose],
     ];
     for (const [kind, name, loop] of recorded) {
       const before: V3[] = worldOf(storedFull, loop);

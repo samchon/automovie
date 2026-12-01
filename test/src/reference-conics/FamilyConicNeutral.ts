@@ -87,7 +87,7 @@ import type { NodeCanvasTypes as N } from "./render/NodeCanvasTypes";
  * set-back, the span the station map gives it with its ratio, and the shift of
  * the stations past it; the engine's own admission of the posed course; and the
  * roll the joints' twists ask for. Then the station every rail and reach reads
- * beside its course's first turn. Then each port's loop (`armscye`,
+ * beside its course's first turn. Then each port's loop (`armscye`, `nostril`,
  * `mammary`) at both poses: its centre and half extents in station and phase,
  * or the refusal that stopped it, and whether the armscye's and the breast's
  * loops' boxes stay apart.
@@ -481,6 +481,11 @@ namespace FamilyConicNeutral {
         "mammary -z",
         (placed: IAutoMovieHumanF1.IAssembly) =>
           AutoMovieHumanF1.mammary(-1, placed),
+      ],
+      [
+        "nostril",
+        (placed: IAutoMovieHumanF1.IAssembly) =>
+          AutoMovieHumanF1.nostril(placed),
       ],
     ];
     for (const [name, read] of loops)

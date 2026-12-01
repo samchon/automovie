@@ -35,15 +35,15 @@ Every rule and coefficient f1's construction reads, with its basis. The numbers 
 | The breast's port, rail and fill | `AutoMovieHumanF1.mammary` | Own; its projection's scale is derived |
 | The ear as one loft of rings | `AutoMovieHumanF1Auricle` | Source: HM08's rings; radii and heights own |
 
-## Head
+## Head and walls
 
 | Rule | Owner | Basis |
 | --- | --- | --- |
-| The nose and nostrils as a net of the face | `trunk.nose` | ESTIMATE: 1,904 heights cast from f1's reference. No open model's nose was read, and the nostrils are dents where a cut was refused |
-| The lids' opening a cut with a wall, and the globe merged into it | `AutoMovieHumanF1Eye` | ESTIMATE: set by hand beside the reference; the globe is smaller than the reference's so that its merge closes. MakeHuman's eyeball is a mesh apart |
-| The skull's centre moving to the vertex, and its cap | `AutoMovieHumanF1Trunk.origin` | ESTIMATE: searched on a grid against the reference |
-| The face's, jaw's, crown's, mouth's and forefoot's nets | f1's tables | ESTIMATE: heights cast from the reference by a tool that is not in the repository, with windows and smoothing chosen by view |
-| The nose's size | `AutoMovieHumanF1NativeCalibration.NOSE` | Own, from pronasale and the alar bases |
+| The nose as a loft on the face's port, each nostril a `diff` | `AutoMovieHumanF1Nose`, `AutoMovieHumanF1Nostril` | Construction: a loft, a port and a cut. Every section, rail and profile number is own |
+| The eyes and the mouth | `trunk.eyes`, `trunk.mouth` | None yet: nets of heights cast from f1. No person's input moves a lid or a lip |
+| Every other net of the trunk, limbs, nose and ear | the families' `reliefs` | None yet: heights cast from f1, scaled with the site they lie on |
+
+A net is f1's own surface stored as numbers. It scales with its site, so a changed person keeps f1's form there, and no input describes the form itself. A rule that replaces one takes measurable inputs and builds the form by lofts, merges and cuts.
 
 `AutoMovieHumanF1EyeLaw`, `AutoMovieHumanF1LipsLaw`, `AutoMovieHumanF1NoseLaw` and `AutoMovieHumanF1FacePriors` are read by nothing in the figure. [The face's note](face-one-shot.md) records their sources.
 

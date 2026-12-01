@@ -234,8 +234,8 @@ namespace FamilyConicNativeRootFrames {
           );
         if (parent === null)
           throw new Error("full relieved trunk differential unavailable");
-        for (const key of ["arm", "breast"] as const)
-          for (const side of [0, 1]) {
+        for (const key of ["arm", "nose", "breast"] as const)
+          for (const side of key === "nose" ? [0] : [0, 1]) {
             const owner: string = "band." + key + (side === 1 ? ".mirror" : "");
             try {
               const made: IAutoMovieHumanConicLoft.IFamily =
@@ -255,9 +255,13 @@ namespace FamilyConicNativeRootFrames {
               const axis: IAutoMovieViewAxis.IAxis = H.axis(made),
                 oldAxis: IAutoMovieViewAxis.IAxis = H.axis(prior);
               const loop: IAutoMovieConstructionPortLoop =
-                assembly.roots[key][side]!;
+                key === "nose"
+                  ? assembly.roots.nose
+                  : assembly.roots[key][side]!;
               const oldLoop: IAutoMovieConstructionPortLoop =
-                original.roots[key][side]!;
+                key === "nose"
+                  ? original.roots.nose
+                  : original.roots[key][side]!;
               const published: Column[] | undefined = saved.operators.rows.find(
                 (row): boolean =>
                   row.owner === owner && row.kind === "actual-band",
@@ -298,7 +302,7 @@ namespace FamilyConicNativeRootFrames {
                   : AutoMovieEngineNaturalSpline.periodic(stations);
               const sourceFirst: number = prior.knots[0]!,
                 fallbackStation: number =
-                  sourceFirst + (key === "arm" ? 10 : 1);
+                  sourceFirst + (key === "arm" ? 10 : key === "nose" ? 1.5 : 1);
               const hostReadings: IAutoMovieSolidSurface.IJet[] = [];
               let clock0: IAutoMovieSolidSurface.IJet | undefined;
               const columns: unknown[] = [];

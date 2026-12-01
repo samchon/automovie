@@ -1,6 +1,7 @@
 import type { IAutoMovieConstructionFill } from "../construction/IAutoMovieConstructionFill";
 import type { IAutoMovieConstructionNode } from "../construction/IAutoMovieConstructionNode";
 import type { IAutoMovieConstructionPortLoop } from "../construction/IAutoMovieConstructionPortLoop";
+import type { IAutoMovieConstructionSeed } from "../construction/IAutoMovieConstructionSeed";
 import type { IAutoMovieViewPart } from "../construction/IAutoMovieViewPart";
 import type { IAutoMovieHumanConicLoft } from "./IAutoMovieHumanConicLoft";
 import type { IAutoMovieHumanF1NativeRoot } from "./IAutoMovieHumanF1NativeRoot";
@@ -90,6 +91,25 @@ export namespace IAutoMovieHumanF1 {
     nativePorts?: ReadonlyMap<string, IAutoMovieHumanF1NativeRoot.IRootSpec>;
 
     /**
+     * Transport the scoped cutter seed into this assembly's original or changed
+     * source chart.
+     */
+    nativeSeed?: (
+      family: IAutoMovieHumanConicLoft.IFamily,
+      seed: IAutoMovieHumanF1NativeRoot.ISeed,
+      hostFace: string,
+    ) => IAutoMovieConstructionSeed;
+
+    /**
+     * Seed controls recorded by the native invocation, absent when no native
+     * owner is used.
+     */
+    nativeSeedControls?: ReadonlyMap<
+      string,
+      IAutoMovieHumanF1NativeRoot.ISeedTransport
+    >;
+
+    /**
      * Original family before placement, by logical name, for looking up a
      * material station.
      */
@@ -104,14 +124,8 @@ export namespace IAutoMovieHumanF1 {
     /** `DIGITS` at the pose. */
     digits: IDigit[];
 
-    /** The eye at the pose: the lids' opening, a cutter, and the globe in it. */
-    eye: {
-      /** The palpebral fissure's cutter. */
-      fissure: IAutoMovieHumanConicLoft.IFamily;
-
-      /** The globe. */
-      globe: IAutoMovieHumanConicLoft.IFamily;
-    };
+    /** The nostril's cutter at the pose, as stored, before `CUTTERS`' `cut`. */
+    nostril: IAutoMovieHumanConicLoft.IFamily;
 
     /**
      * Every family above, once: `FAMILIES`' and `CUTTERS`' families at the
@@ -188,6 +202,11 @@ export namespace IAutoMovieHumanF1 {
      */
     ear: IAutoMovieHumanConicLoft.IFamily;
     /**
+     * Original conic family for the nose, in the registered reference frame and
+     * calibration millimetres.
+     */
+    nose: IAutoMovieHumanConicLoft.IFamily;
+    /**
      * Original conic family for the breast, in the registered reference frame
      * and calibration millimetres.
      */
@@ -195,11 +214,13 @@ export namespace IAutoMovieHumanF1 {
   };
 
   /**
-   * Every stored cutter of the figure: each eye's fissure is a loft cut out of
-   * the skin (`construction`), so `FAMILIES` does not hold it. Each is listed
-   * as stored, with `cut`, the family the figure lofts from it. A reader that
-   * changes a cutter's stored fields reads through `cut` the wall the figure
-   * would cut with them.
+   * Every stored cutter of the figure: each ear's bowl and each nostril are
+   * lofts cut out of the skin (`construction`), so `FAMILIES` does not hold
+   * them. Each is listed as stored, with `cut`, the family the
+   * figure lofts from it: the nostril is drawn in by its rim and spread past
+   * its mouth (`drawnIn`, `spreadOut`), the others are cut as stored. A reader
+   * that changes a cutter's stored fields reads through `cut` the wall the
+   * figure would cut with them.
    */
   export type Cutters = readonly ICuttersItem[];
 
@@ -207,7 +228,8 @@ export namespace IAutoMovieHumanF1 {
    * Where each limb's band lands on it, mm from the limb's first station: the
    * limb keeps its stations beyond. The arm's first station is 2 mm past the
    * armscye's plane and its course is nearly square to that plane for its first
-   * 25 mm, so its ring 10 mm on lies beside the plane.
+   * 25 mm, so its ring 10 mm on lies beside the plane. The nose's band lands on
+   * a curve (`NOSE_RAILS_MM`).
    */
   export type IRailMm = {
     /** Physical connection-band rail reach for the arm, millimetres. */
@@ -318,6 +340,9 @@ export namespace IAutoMovieHumanF1 {
 
     /** Breast loops in left, then right order. */
     breast: [IAutoMovieConstructionPortLoop, IAutoMovieConstructionPortLoop];
+
+    /** Nose loop on the face. */
+    nose: IAutoMovieConstructionPortLoop;
 
     /** Ear loops in left, then right order. */
     ear: [IAutoMovieConstructionPortLoop, IAutoMovieConstructionPortLoop];

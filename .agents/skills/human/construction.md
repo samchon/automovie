@@ -22,7 +22,7 @@ Use [Lofting](../3d-modeling/crafting/lofting.md#connections) for the common con
 
 | Connection | Human operator |
 | --- | --- |
-| A child leaves a continuing parent surface along a drawn line | Landmark port, for example the breast |
+| A child leaves a continuing parent surface along a drawn line | Landmark port, for example the nose |
 | Children leave a parent's end, as fingers, toes, a thumb or an arm | [Root merge](../../../packages/human/docs/techniques/root-merge.md): the parent closes as a dome, each child is lofted back into it and merged |
 | Two children divide one parent end between them | Split along the anatomical saddle, as at the crotch |
 | Two compatible open ends continue one field | Continuation |

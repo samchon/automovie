@@ -138,6 +138,7 @@ namespace FamilyConicNativeRound {
       ["arm", 10],
       ["leg", 6],
       ["breast", 1],
+      ["nose", 1.5],
     ] as const)
       requests.push({
         field: "roots." + field,
@@ -814,6 +815,9 @@ namespace FamilyConicNativeRound {
             "same prepared native builder for every case; independent ordinary original source bank",
           operatorInputObservation,
           rootControls,
+          nativeSeedControls: [
+            ...(assembly.nativeSeedControls?.entries() ?? []),
+          ],
           failures,
           controls: Control.read(assembly, original, inventory.rows),
           constantConsumerRows: differences(
