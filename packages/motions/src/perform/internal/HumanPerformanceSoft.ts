@@ -166,7 +166,14 @@ export namespace HumanPerformanceSoft {
       0,
       Math.min(solved.loads.length - 1, Math.floor(seconds / solved.dt)),
     );
-    return solved.loads[k]?.get(`${person}:${side}`) ?? { x: 0, y: 0, z: 0 };
+    return (
+      solved.loads[k]?.[
+        solved.hands.findIndex(
+          (hand: IAutoMovieMotionHumanPerformanceSoft.IHand): boolean =>
+            hand.person === person && hand.side === side,
+        )
+      ] ?? { x: 0, y: 0, z: 0 }
+    );
   }
 
   /*
@@ -191,20 +198,9 @@ export namespace HumanPerformanceSoft {
       // performance; its record reads every particle that hand bears, so a
       // grip of the same hand adds no record of its own.
       const subject: string = prop.subject;
-      const anchored: Map<
-        string,
-        IAutoMovieMotionHumanPerformanceSoft.IHandAnchor
-      > = new Map(
-        HumanPerformanceSoft.held(prop.soft).map(
-          (
-            h: IAutoMovieMotionHumanPerformanceSoft.IHandAnchor,
-          ): [string, IAutoMovieMotionHumanPerformanceSoft.IHandAnchor] => [
-            `${h.person}:${h.side}`,
-            h,
-          ],
-        ),
-      );
-      for (const h of anchored.values())
+      const anchored: readonly IAutoMovieMotionHumanPerformanceSoft.IHand[] =
+        hands(HumanPerformanceSoft.held(prop.soft));
+      for (const h of anchored)
         out.push({
           kind: "sustained",
           subject: h.person,
@@ -227,7 +223,13 @@ export namespace HumanPerformanceSoft {
           },
         });
       for (const g of readHumanGrips(state, prop.subject)) {
-        if (g.bone !== undefined || anchored.has(`${g.subject}:${g.side}`))
+        if (
+          g.bone !== undefined ||
+          anchored.some(
+            (h: IAutoMovieMotionHumanPerformanceSoft.IHand): boolean =>
+              h.person === g.subject && h.side === g.side,
+          )
+        )
           continue;
         out.push({
           kind: "sustained",
@@ -254,6 +256,24 @@ export namespace HumanPerformanceSoft {
     }
     return out;
   }
+}
+
+/*
+ * The hands of a list of holds, each once, in the order of their first ones.
+ */
+function hands(
+  holds: readonly IAutoMovieMotionHumanPerformanceSoft.IHand[],
+): readonly IAutoMovieMotionHumanPerformanceSoft.IHand[] {
+  return holds.filter(
+    (
+      { person, side }: IAutoMovieMotionHumanPerformanceSoft.IHand,
+      i: number,
+    ): boolean =>
+      holds.findIndex(
+        (other: IAutoMovieMotionHumanPerformanceSoft.IHand): boolean =>
+          other.person === person && other.side === side,
+      ) === i,
+  );
 }
 
 /*
@@ -306,20 +326,23 @@ function solve(
     upto: number,
     record: boolean,
   ): Pick<IAutoMovieMotionHumanPerformanceSoft.ISolved, OfSolveResult> {
-    const gripped: ReadonlySet<number> = new Set(
-      grips.map(
+    const gripped: readonly number[] = grips
+      .map(
         (grip: HumanPerformanceSoftBoundary.IGripAnchor): number =>
           grip.particle,
-      ),
-    );
+      )
+      .filter(
+        (particle: number, i: number, all: readonly number[]): boolean =>
+          all.indexOf(particle) === i,
+      );
     const anchored: IAutoMovieSoftBodyDomain = {
       ...seed,
       anchors: [
         ...seed.anchors.filter(
           (anchor: IAutoMovieSoftAnchor): boolean =>
-            !gripped.has(anchor.particle),
+            !gripped.includes(anchor.particle),
         ),
-        ...[...gripped].map(
+        ...gripped.map(
           (particle: number): IAutoMovieSoftAnchor => ({
             id: `${HumanPerformanceSoftBoundary.GRIP}${particle}`,
             particle,
@@ -352,41 +375,65 @@ function solve(
         HumanPerformanceSoftBoundary.rest(anchored, boundaries[0]!),
       ),
     ];
-    const loads: Map<string, IAutoMovieVector3>[] = [new Map()];
+    // One hand may bear several particles: their forces add. The domain's own
+    // anchors on a hand bone are held throughout (a grip that takes a particle
+    // over replaces its anchor in `anchored`).
+    const held: readonly IAutoMovieMotionHumanPerformanceSoft.IHandAnchor[] =
+      HumanPerformanceSoft.held(anchored);
+    const bearing: readonly IAutoMovieMotionHumanPerformanceSoft.IHand[] =
+      hands([...grips, ...held]);
+    const loads: (IAutoMovieVector3 | undefined)[][] = [[]];
     const observer: IAutoMovieSoftBodyObserver = {
       step: (
         index: number,
         positions: Float64Array<ArrayBufferLike>,
         _velocities: Float64Array<ArrayBufferLike>,
-        held: ReadonlyMap<number, IAutoMovieVector3>,
+        borne: readonly (IAutoMovieVector3 | undefined)[],
       ): void => {
         steps.push(new Float64Array(positions));
         if (!record) return;
-        const hands: Map<string, IAutoMovieVector3> = new Map();
         const seconds: number = index * dt;
-        // One hand may bear several particles: their forces add.
-        function bear(key: string, particle: number): void {
-          const f: IAutoMovieVector3 | undefined = held.get(particle);
-          if (f === undefined) return;
-          const was: IAutoMovieVector3 | undefined = hands.get(key);
-          hands.set(
-            key,
-            was === undefined ? f : AutoMovieEngineVector3.add(was, f),
-          );
-        }
-        for (const g of grips)
-          if (
-            seconds >= g.from &&
-            seconds <= g.to &&
-            HumanPerformanceSoftBoundary.owner(grips, g.particle, seconds) === g
-          )
-            bear(`${g.person}:${g.side}`, g.particle);
-        // The domain's own anchors on a hand bone: the hand holds them
-        // throughout (a grip that takes a particle over replaces its
-        // anchor in `anchored`).
-        for (const h of HumanPerformanceSoft.held(anchored))
-          bear(`${h.person}:${h.side}`, h.particle);
-        loads.push(hands);
+        loads.push(
+          bearing.map(
+            ({
+              person,
+              side,
+            }: IAutoMovieMotionHumanPerformanceSoft.IHand):
+              | IAutoMovieVector3
+              | undefined =>
+              [
+                ...grips.filter(
+                  (g: HumanPerformanceSoftBoundary.IGripAnchor): boolean =>
+                    seconds >= g.from &&
+                    seconds <= g.to &&
+                    HumanPerformanceSoftBoundary.owner(
+                      grips,
+                      g.particle,
+                      seconds,
+                    ) === g,
+                ),
+                ...held,
+              ]
+                .filter(
+                  (h: IAutoMovieMotionHumanPerformanceSoft.IHand): boolean =>
+                    h.person === person && h.side === side,
+                )
+                .map(
+                  ({ particle }): IAutoMovieVector3 | undefined =>
+                    borne[particle],
+                )
+                .reduce(
+                  (
+                    sum: IAutoMovieVector3 | undefined,
+                    f: IAutoMovieVector3 | undefined,
+                  ): IAutoMovieVector3 | undefined =>
+                    sum === undefined || f === undefined
+                      ? (f ?? sum)
+                      : AutoMovieEngineVector3.add(sum, f),
+                  undefined,
+                ),
+          ),
+        );
       },
     };
     if (upto > 0)
@@ -397,7 +444,7 @@ function solve(
         null,
         observer,
       );
-    return { steps, loads };
+    return { hands: bearing, steps, loads };
   }
 
   // Each grip binds the particle nearest the hand's socket as it closes,
@@ -466,6 +513,7 @@ function solve(
     simulate(count, true);
   return {
     dt,
+    hands: whole.hands,
     steps: whole.steps,
     loads: whole.loads,
   };
@@ -474,9 +522,9 @@ function solve(
 /*
  * The alternatives of `OfWhole`'s site.
  */
-type OfWhole = "steps" | "loads";
+type OfWhole = "hands" | "steps" | "loads";
 
 /*
  * The alternatives of `OfSolveResult`'s site.
  */
-type OfSolveResult = "steps" | "loads";
+type OfSolveResult = "hands" | "steps" | "loads";

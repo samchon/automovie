@@ -2,7 +2,6 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMoviePhysicalProfile,
   IAutoMoviePhysicalSegment,
-  IAutoMovieResolvedBone,
   IAutoMovieResolvedBones,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";

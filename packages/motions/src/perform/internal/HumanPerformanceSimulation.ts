@@ -21,7 +21,6 @@ import type {
   IAutoMoviePose,
   IAutoMoviePoseJointCodec,
   IAutoMovieResolvedBones,
-  IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";

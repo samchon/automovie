@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineGravity,
   AutoMovieEngineMotionHydrodynamics,
   AutoMovieEngineMotionTrajectory,
@@ -80,7 +81,7 @@ export namespace HumanWater {
         const v: number = AutoMovieEngineMotionHydrodynamics.volume(segment);
         if (v <= 0) return;
         const s: IBody["massModel"]["segments"][number] = model.segments[i]!;
-        const bone: IAutoMovieResolvedBone = bones.get(s.bone)!;
+        const bone: IAutoMovieResolvedBone = bones[AutoMovieEngineBoneIndex[s.bone]]!;
         const force: IAutoMovieResolveHydrodynamicForce.IForce =
           AutoMovieEngineMotionHydrodynamics.resolve({
             volume: v,
@@ -102,7 +103,7 @@ export namespace HumanWater {
     const fins: number = water.fins ?? 0;
     if (fins > 0)
       for (const side of ["leftFoot", "rightFoot"] as const) {
-        const foot: IAutoMovieResolvedBone | undefined = bones.get(side);
+        const foot: IAutoMovieResolvedBone | undefined = bones[AutoMovieEngineBoneIndex[side]];
         if (foot === undefined || foot.worldPosition.y > water.surface)
           continue;
         const normal: IAutoMovieVector3 =
@@ -149,8 +150,9 @@ export namespace HumanWater {
     // Bracket: a stature below the highest bone sinking under the surface,
     // and a stature above the lowest bone leaving it, so every collider is
     // wholly under and wholly out.
-    const heights: number[] = [...bones.values()].map(
-      (r: IAutoMovieResolvedBone): number => r.worldPosition.y,
+    const heights: number[] = bones.flatMap(
+      (r: IAutoMovieResolvedBone | undefined): number[] =>
+        r === undefined ? [] : [r.worldPosition.y],
     );
     const reach: number = body.measure.stature;
     let low: number = water.surface - Math.max(...heights) - reach;
@@ -252,7 +254,7 @@ export namespace HumanWater {
         bonesAt(index / intervals);
       const positions: readonly IAutoMovieVector3[] = segments.map(
         (segment: IBody["massModel"]["segments"][number]): IAutoMovieVector3 =>
-          centre(bones.get(segment.bone)!, segment.point),
+          centre(bones[AutoMovieEngineBoneIndex[segment.bone]]!, segment.point),
       );
       centres.push(positions);
       coefficients.push(
@@ -361,13 +363,17 @@ export namespace HumanWater {
     bones: IAutoMovieResolvedBones,
     dy: number,
   ): IAutoMovieResolvedBones {
-    const out: IAutoMovieResolvedBones = new Map();
-    for (const [bone, r] of bones)
-      out.set(bone, {
-        ...r,
-        worldPosition: { ...r.worldPosition, y: r.worldPosition.y + dy },
-      });
-    return out;
+    return bones.map(
+      (
+        r: IAutoMovieResolvedBone | undefined,
+      ): IAutoMovieResolvedBone | undefined =>
+        r === undefined
+          ? undefined
+          : {
+              ...r,
+              worldPosition: { ...r.worldPosition, y: r.worldPosition.y + dy },
+            },
+    );
   }
 }
 

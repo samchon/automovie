@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineQuaternion,
   AutoMovieEngineSoftBody,
   AutoMovieEngineVector3,
@@ -10,9 +11,11 @@ import type {
   IAutoMovieMotionHumanObject,
   IAutoMovieMotionHumanPerformanceState,
   IAutoMovieMotionHumanProp,
+  IAutoMovieMotionHumanSegment,
   IAutoMovieResolvedBone,
   IAutoMovieResolvedBones,
   IAutoMovieRigidTransform,
+  IAutoMovieSoftAnchor,
   IAutoMovieSoftAnchorBinding,
   IAutoMovieSoftBodyBoundarySample,
   IAutoMovieSoftBodyDomain,
@@ -50,7 +53,7 @@ export function HumanPerformanceSoftBoundary(
   state: IAutoMovieMotionHumanPerformanceState,
   domain: IAutoMovieSoftBodyDomain,
   grips: readonly HumanPerformanceSoftBoundary.IGripAnchor[],
-  gripped: ReadonlySet<number>,
+  gripped: readonly number[],
   bones: HumanPerformanceSoftBoundary.BoneReader,
   k: number,
   seconds: number,
@@ -61,7 +64,7 @@ export function HumanPerformanceSoftBoundary(
   for (const anchor of domain.anchors) {
     const binding: IAutoMovieSoftAnchorBinding | undefined = anchor.binding;
     if (binding === undefined) continue;
-    if (gripped.has(anchor.particle)) {
+    if (gripped.includes(anchor.particle)) {
       const g: HumanPerformanceSoftBoundary.IGripAnchor | undefined =
         HumanPerformanceSoftBoundary.owner(grips, anchor.particle, seconds);
       if (g === undefined) released.push(anchor.particle);
@@ -97,9 +100,9 @@ export function HumanPerformanceSoftBoundary(
       });
       continue;
     }
-    const bone: IAutoMovieResolvedBone = bones(binding.actor, k, seconds).get(
-      binding.bone,
-    )!;
+    const bone: IAutoMovieResolvedBone = bones(binding.actor, k, seconds)[
+      AutoMovieEngineBoneIndex[binding.bone]
+    ]!;
     anchors.push({
       particle: anchor.particle,
       position: AutoMovieEngineVector3.add(
@@ -124,8 +127,8 @@ export function HumanPerformanceSoftBoundary(
           bones(c.actor, k, seconds);
         return {
           id: c.id,
-          from: { ...read.get(c.capsule.from)!.worldPosition },
-          to: { ...read.get(c.capsule.to)!.worldPosition },
+          from: { ...read[AutoMovieEngineBoneIndex[c.capsule.from]]!.worldPosition },
+          to: { ...read[AutoMovieEngineBoneIndex[c.capsule.to]]!.worldPosition },
           radius: c.capsule.radius,
         };
       },
@@ -138,7 +141,11 @@ export function HumanPerformanceSoftBoundary(
     ...(released.length === 0 ? {} : { released }),
     ...(skin === null
       ? {}
-      : { bones: [...bones(skin.actor, k, seconds).values()] }),
+      : {
+          bones: bones(skin.actor, k, seconds).filter(
+            (bone: IAutoMovieResolvedBone | undefined) => bone !== undefined,
+          ),
+        }),
   };
 }
 
@@ -206,59 +213,58 @@ export namespace HumanPerformanceSoftBoundary {
     count: number,
     dt: number,
   ): BoneReader {
-    const steps: Map<string, Set<number>> = new Map();
-    function need(person: string, from: number, to: number): void {
-      const wanted: Set<number> = steps.get(person) ?? new Set();
-      for (let k: number = from; k <= to; ++k) wanted.add(k);
-      steps.set(person, wanted);
-    }
-    for (const anchor of domain.anchors)
-      if (anchor.binding?.kind === "actor-bone")
-        need(anchor.binding.actor, 0, count);
-    for (const collider of domain.colliders)
-      if (collider.kind === "body-capsule") need(collider.actor, 0, count);
     const skin: IAutoMovieSoftSkin | null = domain.skin ?? null;
-    if (skin !== null) need(skin.actor, 0, count);
+    const actors: readonly string[] = [
+      ...domain.anchors.flatMap((anchor: IAutoMovieSoftAnchor): string[] =>
+        anchor.binding?.kind === "actor-bone" ? [anchor.binding.actor] : [],
+      ),
+      ...domain.colliders.flatMap((collider: IAutoMovieSoftCollider): string[] =>
+        collider.kind === "body-capsule" ? [collider.actor] : [],
+      ),
+      ...(skin === null ? [] : [skin.actor]),
+    ];
+    for (const subject of [
+      ...actors,
+      ...windows.map(
+        (window: IAutoMovieMotionHumanPerformanceState.IGrip): string =>
+          window.subject,
+      ),
+    ])
+      HumanPerformanceRead.person(state, subject);
 
     // A grip's particle is bound from the step nearest its closing second and
     // its socket read at every step it holds.
-    for (const window of windows)
-      need(
-        window.subject,
-        Math.max(0, Math.floor(window.from / dt)),
-        Math.min(count, Math.ceil(window.to / dt)),
-      );
-    const read: Map<
-      string,
-      Map<number, IAutoMovieResolvedBones>
-    > = new Map(
-      [...steps].map(
-        ([person, wanted]: [string, Set<number>]): [
-          string,
-          Map<
-            number,
-            IAutoMovieResolvedBones
-          >,
-        ] => [
-          person,
-          new Map(
-            [...wanted].map(
-              (
-                k: number,
-              ): [
-                number,
-                IAutoMovieResolvedBones,
-              ] => [k, HumanPerformanceRead.bones(state, person, k * dt)],
-            ),
+    const read: readonly (readonly (IAutoMovieResolvedBones | undefined)[])[] =
+      state.people.map(
+        ({
+          performer: { subject },
+        }: IAutoMovieMotionHumanSegment.IPerson): readonly (
+          | IAutoMovieResolvedBones
+          | undefined
+        )[] =>
+          Array.from(
+            { length: count + 1 },
+            (_: unknown, k: number): IAutoMovieResolvedBones | undefined =>
+              actors.includes(subject) ||
+              windows.some(
+                (
+                  window: IAutoMovieMotionHumanPerformanceState.IGrip,
+                ): boolean =>
+                  window.subject === subject &&
+                  Math.max(0, Math.floor(window.from / dt)) <= k &&
+                  k <= Math.min(count, Math.ceil(window.to / dt)),
+              )
+                ? HumanPerformanceRead.bones(state, subject, k * dt)
+                : undefined,
           ),
-        ],
-      ),
-    );
-    return (
-      person: string,
-      k: number,
-    ): IAutoMovieResolvedBones =>
-      read.get(person)!.get(k)!;
+      );
+    return (person: string, k: number): IAutoMovieResolvedBones =>
+      read[
+        state.people.findIndex(
+          ({ performer }: IAutoMovieMotionHumanSegment.IPerson): boolean =>
+            performer.subject === person,
+        )
+      ]![k]!;
   }
 
   /*
@@ -296,9 +302,9 @@ export namespace HumanPerformanceSoftBoundary {
         .sockets[
         `grip${side === "left" ? "Left" : "Right"}` as AutoMovieHumanoidSocket
       ];
-    const hand: IAutoMovieResolvedBone = bones(person, k, seconds).get(
-      `${side}Hand`,
-    )!;
+    const hand: IAutoMovieResolvedBone = bones(person, k, seconds)[
+      AutoMovieEngineBoneIndex[`${side}Hand`]
+    ]!;
     return AutoMovieEngineVector3.add(
       hand.worldPosition,
       AutoMovieEngineQuaternion.rotateVector(hand.worldRotation, socket.point),

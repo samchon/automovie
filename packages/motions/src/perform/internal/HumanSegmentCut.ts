@@ -1,5 +1,6 @@
 import type {
   AutoMovieMotionHumanActionKey,
+  IAutoMovieMotionHumanActionLaw,
   IAutoMovieMotionHumanInterruptRow,
   IAutoMovieMotionHumanPreparedCuts,
   IAutoMovieMotionHumanSegment,
