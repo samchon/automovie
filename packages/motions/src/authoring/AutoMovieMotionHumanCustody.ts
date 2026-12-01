@@ -5,15 +5,11 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
-  IAutoMovieBodyMeasure,
   AutoMovieHumanSide,
   IAutoMovieAffordance,
-  IAutoMovieHumanLimbGoal,
+  IAutoMovieBodyMeasure,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionLaw,
-  IAutoMovieMotionHumanAuthoring,
-  IAutoMovieMotionHumanAuthoringHold,
-  IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanCustody,
   IAutoMovieMotionHumanCustodyJuggled,
   IAutoMovieMotionHumanCustodyPaced,
@@ -23,9 +19,9 @@ import type {
   IAutoMovieMotionHumanEffectorGoal,
   IAutoMovieMotionHumanHeld,
   IAutoMovieMotionHumanMeasureFailure,
-  IAutoMovieMotionHumanModifier,
-  IAutoMovieMotionHumanPosture,
-  IAutoMovieMotionHumanPrimitive,
+  IAutoMovieMotionHumanPreparedContact,
+  IAutoMovieMotionHumanPreparedHold,
+  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanProp,
   IAutoMovieMotionHumanPropReader,
   IAutoMovieMotionHumanPutDownPlacement,
@@ -37,12 +33,13 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieTransform,
   IAutoMovieVector3,
-  IAutoMovieMotionHumanPreparedPart,
 } from "@automovie/interface";
 
-import { humanCustodyAngled, humanCustodyDemands, humanCustodyFrame, humanCustodyGrip, humanCustodyPlaced, humanCustodyPlacement, humanCustodyRebound, humanCustodyUprightPosture } from "../compose/internal/HumanCustody";
+import { humanCustodyAngled, humanCustodyDemands, humanCustodyFrame, humanCustodyGrip, humanCustodyPlaced, humanCustodyPlacement, humanCustodyRebound } from "../compose/internal/HumanCustody";
 import type { IHumanCustodyReboundBall } from "../compose/internal/HumanCustody";
 import { motionHumanHeld } from "../compose/internal/motionHumanHeld";
+import { joinHumanParts } from "../compose/prepared/joinHumanParts";
+import { prepareHumanPart } from "../compose/prepared/prepareHumanPart";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanDefaults } from "./AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanFrame } from "./AutoMovieMotionHumanFrame";
@@ -51,11 +48,6 @@ import { AutoMovieMotionHumanHand } from "./AutoMovieMotionHumanHand";
 import { AutoMovieMotionHumanReach } from "./AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanVariation } from "./AutoMovieMotionHumanVariation";
 import { pendingAuthoringMember } from "./internal/pendingAuthoringMember";
-import {
-  humanRegripInHand,
-  humanRegripStill,
-  humanRegripTwist,
-} from "../compose/internal/HumanRegrip";
 import { humanHeldHold, humanHeldPoint } from "../compose/internal/motionHumanHeld";
 
 /**
@@ -701,9 +693,7 @@ export namespace AutoMovieMotionHumanCustody {
    * Result: a grip contact window per hand over the window, held without
    * claiming the hand's channel (the digits keep the grip the action entered
    * with unless another part of the act writes them, as a trigger's press
-   * does), and a hold on each hand that continues past the action. With
-   * `upright`, a `contact`-stage
-   * modifier on each arm, which corrects a goal-led arm only.
+   * does), and a hold on each hand that continues past the action.
    *
    * Refusals: `affordance` (axis `prop`) when a hand does not hold the prop;
    * pick it up with that hand first.
@@ -714,13 +704,18 @@ export namespace AutoMovieMotionHumanCustody {
    * @param props The phases, the prop, the hands, the orientation and the
    *   window.
    * @returns The part.
-   * @todo Returns a stateful part; its body must prepare an
-   *   `IAutoMovieMotionHumanPreparedPart` and return that.
+   * @todo Not implemented: `orientation: "upright"` throws until its body
+   *   lands; without it the call works.
    */
   export function carry<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanCustody.ICarry<Instant>,
-  ): IAutoMovieMotionHumanAuthoring.IPart {
+  ): IAutoMovieMotionHumanPreparedPart {
+    if (props.orientation === "upright")
+      return pendingAuthoringMember(
+        "AutoMovieMotionHumanCustody.carry upright",
+        [context, props],
+      );
     const from: number = props.phases.at(props.from);
     const to: number = props.phases.at(props.to);
     const duration: number = props.phases.duration;
@@ -728,42 +723,18 @@ export namespace AutoMovieMotionHumanCustody {
       (side: AutoMovieHumanSide): IAutoMovieMotionHumanHeld.IHeld =>
         motionHumanHeld(context, side, props.prop),
     );
-    return merge(
-      helds.map(
-        (
-          held: IAutoMovieMotionHumanHeld.IHeld,
-        ): IAutoMovieMotionHumanAuthoring.IPart =>
-          part({
-            contacts: [
-              humanCustodyGrip(
-                held.side,
-                props.prop,
-                from / duration,
-                to / duration,
-              ),
-            ],
-            modifiers:
-              props.orientation === "upright"
-                ? [
-                    upright(
-                      context,
-                      held,
-                      `custody.carry.${held.side}`,
-                      from,
-                      to,
-                    ),
-                  ]
-                : [],
-            attachments: [
-              {
-                type: "hold",
-                ...humanHeldHold(context, held),
-                from: from / duration,
-              },
-            ],
-          }),
+    return prepareHumanPart({
+      contacts: helds.map(
+        (held: IAutoMovieMotionHumanHeld.IHeld): IAutoMovieMotionHumanPreparedContact =>
+          humanCustodyGrip(held.side, props.prop, from / duration, to / duration),
       ),
-    );
+      holds: helds.map(
+        (held: IAutoMovieMotionHumanHeld.IHeld): IAutoMovieMotionHumanPreparedHold => ({
+          ...humanHeldHold(context, held),
+          from: from / duration,
+        }),
+      ),
+    });
   }
 
   /**
@@ -829,13 +800,11 @@ export namespace AutoMovieMotionHumanCustody {
    * @param context The occurrence's context.
    * @param props The prop, the hand, the destination and the instants.
    * @returns The part.
-   * @todo Returns a stateful part; its body must prepare an
-   *   `IAutoMovieMotionHumanPreparedPart` and return that.
    */
   export function place<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanCustody.IPlace<Instant>,
-  ): IAutoMovieMotionHumanAuthoring.IPart {
+  ): IAutoMovieMotionHumanPreparedPart {
     const held: IAutoMovieMotionHumanHeld.IHeld = motionHumanHeld(
       context,
       props.side,
@@ -891,7 +860,7 @@ export namespace AutoMovieMotionHumanCustody {
     const release: Instant = props.until ?? props.at;
     const at: number = props.phases.at(release);
     const duration: number = props.phases.duration;
-    return merge([
+    return joinHumanParts([
       AutoMovieMotionHumanReach.arm(context, {
         phases: props.phases,
         side: props.side,
@@ -912,10 +881,10 @@ export namespace AutoMovieMotionHumanCustody {
         from: release,
         to: props.to,
       }),
-      part({
+      prepareHumanPart({
         contacts: [humanCustodyGrip(held.side, props.prop, 0, at / duration)],
         defaults: uses,
-        attachments: humanCustodyPlaced(
+        ...humanCustodyPlaced(
           context,
           props.prop,
           props.target,
@@ -974,13 +943,18 @@ export namespace AutoMovieMotionHumanCustody {
    * @param props The prop, the hand, the meeting, the outcome and the stages
    *   after.
    * @returns The part.
-   * @todo Returns a stateful part; its body must prepare an
-   *   `IAutoMovieMotionHumanPreparedPart` and return that.
+   * @todo Not implemented: `orientation: "upright"` throws until its body
+   *   lands; without it the call works.
    */
   export function give<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanCustody.IGive<Instant>,
-  ): IAutoMovieMotionHumanAuthoring.IPart {
+  ): IAutoMovieMotionHumanPreparedPart {
+    if (props.orientation === "upright")
+      return pendingAuthoringMember(
+        "AutoMovieMotionHumanCustody.give upright",
+        [context, props],
+      );
     const prop: string | undefined =
       props.prop ?? context.entry.holds[props.side];
     if (prop === undefined)
@@ -1029,7 +1003,7 @@ export namespace AutoMovieMotionHumanCustody {
     const duration: number = props.phases.duration;
     const kept: boolean = outcome !== "transfer";
     const until: number = kept ? duration : props.phases.at(release);
-    return merge([
+    return joinHumanParts([
       AutoMovieMotionHumanReach.arm(context, {
         phases: props.phases,
         side: props.side,
@@ -1051,16 +1025,10 @@ export namespace AutoMovieMotionHumanCustody {
               from: release,
             }),
           ]),
-      part({
+      prepareHumanPart({
         contacts: [humanCustodyGrip(props.side, prop, 0, until / duration)],
-        modifiers:
-          props.orientation === "upright"
-            ? [upright(context, held, "custody.give", 0, until)]
-            : [],
         defaults: uses,
-        attachments: kept
-          ? [{ type: "hold", ...humanHeldHold(context, held), from: 0 }]
-          : [],
+        holds: kept ? [humanHeldHold(context, held)] : [],
       }),
     ]);
   }
@@ -1096,23 +1064,21 @@ export namespace AutoMovieMotionHumanCustody {
    * @param props The prop, the site, the hand, the meeting, the outcome and the
    *   stages after.
    * @returns The part.
-   * @todo Returns a stateful part; its body must prepare an
-   *   `IAutoMovieMotionHumanPreparedPart` and return that.
    */
   export function receive<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanCustody.IReceive<Instant>,
-  ): IAutoMovieMotionHumanAuthoring.IPart {
+  ): IAutoMovieMotionHumanPreparedPart {
     const outcome: IAutoMovieMotionHumanCustody.IReceive["outcome"] =
       props.outcome ?? "transfer";
-    if (outcome === "decline") return part({});
+    if (outcome === "decline") return prepareHumanPart({});
     const contact: Instant = "contact" as Instant;
     const frame: IAutoMovieRigidTransform = frameOf(context, props.meeting);
     if (outcome === "withdraw" || props.prop === undefined) {
       const uses: IAutoMovieMotionHumanDefault.IUse[] = [];
       const short: number =
         outcome === "withdraw" ? defaulted(context, "place.setback", uses) : 0;
-      return merge([
+      return joinHumanParts([
         AutoMovieMotionHumanReach.arm(context, {
           phases: props.phases,
           side: props.side,
@@ -1137,7 +1103,7 @@ export namespace AutoMovieMotionHumanCustody {
           ],
           back: "end" as Instant,
         }),
-        part({ defaults: uses }),
+        prepareHumanPart({ defaults: uses }),
       ]);
     }
     if (props.site === undefined)
@@ -1194,18 +1160,20 @@ export namespace AutoMovieMotionHumanCustody {
    * @param context The occurrence's context.
    * @param props The prop, the path, its frame, the hands and the orientation.
    * @returns The part.
-   * @todo `recourse` and `upright` are not implemented: a move that gives
-   *   either throws until their body lands.
-   * @todo Returns a stateful part; its body must prepare an
-   *   `IAutoMovieMotionHumanPreparedPart` and return that.
+   * @todo `recourse`, `upright` and `orientation: "upright"` are not
+   *   implemented: a move that gives any of them throws until its body lands.
    */
   export function move<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanCustody.IMove<Instant>,
-  ): IAutoMovieMotionHumanAuthoring.IPart {
-    if (props.recourse !== undefined || props.upright !== undefined)
+  ): IAutoMovieMotionHumanPreparedPart {
+    if (
+      props.recourse !== undefined ||
+      props.upright !== undefined ||
+      props.orientation === "upright"
+    )
       return pendingAuthoringMember(
-        "AutoMovieMotionHumanCustody.move (recourse)",
+        "AutoMovieMotionHumanCustody.move recourse or upright",
         [context, props],
       );
     const held: IAutoMovieMotionHumanHeld.IHeld = motionHumanHeld(
@@ -1223,7 +1191,6 @@ export namespace AutoMovieMotionHumanCustody {
         reason: "a move names no pose of the prop",
         fix: "give the prop's pose at one instant at least",
       });
-    const duration: number = props.phases.duration;
     const stages: IAutoMovieMotionHumanReach.IStage<Instant>[] = props.path.map(
       (
         key: IAutoMovieMotionHumanCustody.IKey<Instant>,
@@ -1238,7 +1205,7 @@ export namespace AutoMovieMotionHumanCustody {
         at: key.at,
       }),
     );
-    return merge([
+    return joinHumanParts([
       AutoMovieMotionHumanReach.arm(context, {
         phases: props.phases,
         side: props.lead,
@@ -1262,15 +1229,9 @@ export namespace AutoMovieMotionHumanCustody {
                 : { release: props.support.to }),
             }),
           ]),
-      part({
+      prepareHumanPart({
         contacts: [humanCustodyGrip(props.lead, props.prop, 0, 1)],
-        modifiers:
-          props.orientation === "upright"
-            ? [upright(context, held, "custody.move", 0, duration)]
-            : [],
-        attachments: [
-          { type: "hold", ...humanHeldHold(context, held), from: 0 },
-        ],
+        holds: [humanHeldHold(context, held)],
       }),
     ]);
   }
@@ -1342,13 +1303,13 @@ export namespace AutoMovieMotionHumanCustody {
    * @param context The occurrence's context.
    * @param props The prop, the hand, the move and the window.
    * @returns The part.
-   * @todo Returns a stateful part; its body must prepare an
-   *   `IAutoMovieMotionHumanPreparedPart` and return that.
+   * @todo Not implemented: `twist`, `shift`, `roll` and a `pass` with a
+   *   `turn` throw until their bodies land; a pass without a turn works.
    */
   export function regrip<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanCustody.IRegrip<Instant>,
-  ): IAutoMovieMotionHumanAuthoring.IPart {
+  ): IAutoMovieMotionHumanPreparedPart {
     const held: IAutoMovieMotionHumanHeld.IHeld = motionHumanHeld(
       context,
       props.side,
@@ -1373,97 +1334,12 @@ export namespace AutoMovieMotionHumanCustody {
         fix: "end the move at an instant after it starts",
       });
     const move: IAutoMovieMotionHumanCustody.IRegripMove = props.move;
-    const progress: (seconds: number) => number = (seconds: number): number =>
-      (seconds - from) / (to - from);
-    const arm: `${AutoMovieHumanSide}Arm` = `${props.side}Arm`;
-    let goal: (seconds: number) => IAutoMovieHumanLimbGoal;
-    let window: IAutoMovieMotionHumanContactWindow = humanCustodyGrip(
-      props.side,
-      props.prop,
-      0,
-      1,
-    );
-    if (move.type === "pass")
-      return passed(context, props, held, move, { from, to });
-    if (move.type === "twist") {
-      if (Math.abs(move.angle) > FOREARM)
-        throw new AutoMovieMotionHumanRefusal({
-          kind: "reach",
-          axis: "move.angle",
-          value: move.angle,
-          feasible: {
-            kind: "range",
-            minimum: -FOREARM,
-            maximum: FOREARM,
-            unit: "degrees",
-          },
-          reason: `a turn of ${move.angle} degrees exceeds the forearm's whole arc`,
-          fix: "turn the prop in several regrips, each within the forearm's arc",
-        });
-      const twisting: (p: number) => IAutoMovieHumanLimbGoal =
-        humanRegripTwist(
-          context,
-          props.side,
-          props.prop,
-          move.axis,
-          move.angle,
-        );
-      goal = (seconds: number): IAutoMovieHumanLimbGoal =>
-        twisting(progress(seconds));
-    } else {
-      if ((move.site.entity ?? props.prop) !== props.prop)
-        throw new AutoMovieMotionHumanRefusal({
-          kind: "affordance",
-          axis: "move.site",
-          value: move.site.entity,
-          feasible: { kind: "alternatives", values: [props.prop] },
-          reason: "a regrip moves the hand to a site of the prop it holds",
-          fix: "name a site of the held prop",
-        });
-      const still: IAutoMovieHumanLimbGoal = humanRegripStill(
-        context,
-        props.side,
-      ).goal;
-      const moving: (
-        p: number,
-      ) => IAutoMovieMotionHumanContactWindow.IInHandResult =
-        humanRegripInHand(context, props.side, props.prop, {
-          type: move.type,
-          site: move.site.site,
-        });
-      goal = (): IAutoMovieHumanLimbGoal => still;
-      window = {
-        ...window,
-        inHand: (
-          share: number,
-        ): IAutoMovieMotionHumanContactWindow.IInHandResult =>
-          moving(progress(share * duration)),
-      };
-    }
-    return part({
-      primitives: [
-        {
-          channels: [arm],
-          from,
-          // A twist leaves the hand turned, so its arm goal holds to the end;
-          // a shift or a roll moves the prop in a still hand only over its
-          // window, and leaves the arm to the act's other parts after it (a
-          // dribble reseating the ball on its palm between pushes).
-          to: move.type === "twist" ? duration : to,
-          write: (
-            posture: IAutoMovieMotionHumanPosture,
-            seconds: number,
-          ): IAutoMovieMotionHumanPosture => ({
-            ...posture,
-            limbs: { ...posture.limbs, [arm]: goal(seconds) },
-          }),
-        },
-      ],
-      contacts: [window],
-      attachments: [
-        { type: "hold", ...humanHeldHold(context, held), from: 1 },
-      ],
-    });
+    if (move.type !== "pass" || move.turn !== undefined)
+      return pendingAuthoringMember(
+        "AutoMovieMotionHumanCustody.regrip twist, shift, roll or turned pass",
+        [context, props],
+      );
+    return passed(context, props, held, move, { from, to });
   }
 
   /**
@@ -1494,7 +1370,7 @@ export namespace AutoMovieMotionHumanCustody {
    *   prop's own restitution of its vertical speed.
    *
    * The prop leaves from where the hand displays it at the release, read on the
-   * composed posture, and flies under gravity (9.81 m/s² down). A ball (a
+   * body the parts beneath carry (`AutoMovieMotionHumanAuthoring.over`), and flies under gravity (9.81 m/s² down). A ball (a
    * portable prop whose one collider is a sphere) is aimed by its centre: a
    * `target` or `angle` names where the ball's centre goes, as a pass to a
    * chest or a shot through a ring states it; any other prop is aimed by its
@@ -1532,13 +1408,11 @@ export namespace AutoMovieMotionHumanCustody {
    * @param props The phases, the prop, the hands, the release instant and the
    *   aim.
    * @returns The part.
-   * @todo Returns a stateful part; its body must prepare an
-   *   `IAutoMovieMotionHumanPreparedPart` and return that.
    */
   export function launch<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanCustody.ILaunch<Instant>,
-  ): IAutoMovieMotionHumanAuthoring.IPart {
+  ): IAutoMovieMotionHumanPreparedPart {
     const at: number = props.phases.at(props.at);
     const duration: number = props.phases.duration;
     // The hands take the prop at the entry, or from a rebound of the same act.
@@ -1615,79 +1489,63 @@ export namespace AutoMovieMotionHumanCustody {
       context,
       props.prop,
     );
-    return part({
+    // The prop leaves from where the hand displays it at the release, read
+    // on the body the parts beneath carry.
+    const frame: IAutoMovieRigidTransform = AutoMovieMotionHumanFrame.at(
+      context,
+      { target: { type: "held", prop: props.prop }, seconds: at },
+    );
+    const point: IAutoMovieVector3 = frame.position;
+    // A ball aimed at a target or along an angle is aimed by its centre, the
+    // point a pass, a shot or a catch states: the flight carries no spin, so
+    // the centre's parabola is the origin's moved by the same rotated offset,
+    // and the record keeps the origin.
+    const aimed: IAutoMovieVector3 =
+      sphere !== undefined && (aim.type === "target" || aim.type === "angle")
+        ? AutoMovieEngineVector3.add(
+            point,
+            AutoMovieEngineQuaternion.rotateVector(frame.rotation, sphere.centre),
+          )
+        : point;
+    return prepareHumanPart({
       defaults: scattered.defaults,
       variations: scattered.variations,
       contacts: props.sides.map(
-        (side: AutoMovieHumanSide): IAutoMovieMotionHumanContactWindow =>
+        (side: AutoMovieHumanSide): IAutoMovieMotionHumanPreparedContact =>
           humanCustodyGrip(side, props.prop, taken / duration, at / duration),
       ),
-      attachments: [
+      launches: [
         {
-          type: "launch",
           prop: props.prop,
           seconds: at,
-          resolve: (
-            posture: IAutoMovieMotionHumanPrimitive.Reader,
-          ): IAutoMovieMotionPropLaunch => {
-            const frame: IAutoMovieRigidTransform =
-              AutoMovieMotionHumanFrame.at(context, {
-                target: { type: "held", prop: props.prop },
-                seconds: at,
-                before: posture,
-              });
-            const point: IAutoMovieVector3 = frame.position;
-            // A ball aimed at a target or along an angle is aimed by its
-            // centre, the point a pass, a shot or a catch states: the flight
-            // carries no spin, so the centre's parabola is the origin's moved
-            // by the same rotated offset, and the record keeps the origin.
-            const aimed: IAutoMovieVector3 =
-              sphere !== undefined &&
-              (aim.type === "target" || aim.type === "angle")
-                ? AutoMovieEngineVector3.add(
-                    point,
-                    AutoMovieEngineQuaternion.rotateVector(
-                      frame.rotation,
-                      sphere.centre,
-                    ),
-                  )
-                : point;
-            return {
-              prop: props.prop,
-              seconds: at,
-              point,
-              velocity: released(context, {
-                prop: props.prop,
-                aim,
-                at,
-                back,
-                restitution,
-                point: aimed,
-                posture,
-                shift: scattered.shift,
-                ball:
-                  sphere === undefined
-                    ? undefined
-                    : bounced(context, props.prop, sphere, frame),
-              }),
-              touching: props.sides,
-              ...(sphere === undefined ? {} : { sphere }),
-            };
-          },
+          point,
+          velocity: released(context, {
+            prop: props.prop,
+            aim,
+            at,
+            back,
+            restitution,
+            point: aimed,
+            shift: scattered.shift,
+            ball:
+              sphere === undefined
+                ? undefined
+                : bounced(context, props.prop, sphere, frame),
+          }),
+          touching: props.sides,
+          ...(sphere === undefined ? {} : { sphere }),
         },
-        ...(back === undefined
+      ],
+      holds:
+        back === undefined
           ? []
           : props.sides.map(
-              (
-                side: AutoMovieHumanSide,
-              ): IAutoMovieMotionHumanAuthoringHold => ({
-                type: "hold",
+              (side: AutoMovieHumanSide): IAutoMovieMotionHumanPreparedHold => ({
                 side,
                 prop: props.prop,
                 from: back / duration,
               }),
-            )),
-      ],
+            ),
     });
   }
 
@@ -1705,8 +1563,9 @@ export namespace AutoMovieMotionHumanCustody {
    * `side`, the releasing hand; `from` and `to`, the prop's points whose line
    * it flies along; `speed`, metres per second along that line, not negative.
    *
-   * Result: the launch record, read at `at` on the composed posture: the prop's
-   * own frame there, and its velocity. It claims no channel.
+   * Result: the launch record, read at `at` on the body the parts beneath
+   * carry (`AutoMovieMotionHumanAuthoring.over`): the prop's own frame there,
+   * and its velocity. It claims no channel.
    *
    * Refusals: `parameter` (axis `speed`) for a negative or non-finite speed;
    * `affordance` (axis `from` or `to`) for a point the prop does not declare.
@@ -1718,13 +1577,11 @@ export namespace AutoMovieMotionHumanCustody {
    * @param props The phases, the instant, the prop, the hand, its line and
    *   the speed.
    * @returns The part.
-   * @todo Returns a stateful part; its body must prepare an
-   *   `IAutoMovieMotionHumanPreparedPart` and return that.
    */
   export function loose<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanCustody.ILoose<Instant>,
-  ): IAutoMovieMotionHumanAuthoring.IPart {
+  ): IAutoMovieMotionHumanPreparedPart {
     if (!(props.speed >= 0))
       throw new AutoMovieMotionHumanRefusal({
         kind: "parameter",
@@ -1758,40 +1615,26 @@ export namespace AutoMovieMotionHumanCustody {
       AutoMovieEngineVector3.subtract(local("to"), local("from")),
     );
     const at: number = props.phases.at(props.at);
-    return part({
-      attachments: [
+    const frame: IAutoMovieRigidTransform = reader.frame(context.start + at);
+    // The releasing hand's velocity on the body the parts beneath carry.
+    const hand: IAutoMovieVector3 = AutoMovieMotionHumanFrame.sample(context, {
+      target: { type: "link", link: `${props.side}Hand` },
+      seconds: at,
+    }).velocity;
+    return prepareHumanPart({
+      launches: [
         {
-          type: "launch",
           prop: props.prop,
           seconds: at,
-          resolve: (
-            posture: IAutoMovieMotionHumanPrimitive.Reader,
-          ): IAutoMovieMotionPropLaunch => {
-            const frame: IAutoMovieRigidTransform = reader.frame(
-              context.start + at,
-            );
-            const hand: IAutoMovieVector3 = AutoMovieMotionHumanFrame.sample(
-              context,
-              {
-                target: { type: "link", link: `${props.side}Hand` },
-                seconds: at,
-                before: posture,
-              },
-            ).velocity;
-            return {
-              prop: props.prop,
-              seconds: at,
-              point: frame.position,
-              rotation: frame.rotation,
-              velocity: AutoMovieEngineVector3.add(
-                hand,
-                AutoMovieEngineVector3.scale(
-                  AutoMovieEngineQuaternion.rotateVector(frame.rotation, along),
-                  props.speed,
-                ),
-              ),
-            };
-          },
+          point: frame.position,
+          rotation: frame.rotation,
+          velocity: AutoMovieEngineVector3.add(
+            hand,
+            AutoMovieEngineVector3.scale(
+              AutoMovieEngineQuaternion.rotateVector(frame.rotation, along),
+              props.speed,
+            ),
+          ),
         },
       ],
     });
@@ -1820,46 +1663,17 @@ export namespace AutoMovieMotionHumanCustody {
    * @param context The occurrence's context.
    * @param props The prop, the hand and its working sites.
    * @returns The part.
-   * @todo Returns a stateful part; its body must prepare an
-   *   `IAutoMovieMotionHumanPreparedPart` and return that.
+   * @todo Not implemented: the call throws until a prepared part can hold the
+   *   tool record.
    */
   export function tool(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanCustody.ITool,
-  ): IAutoMovieMotionHumanAuthoring.IPart {
-    const side: AutoMovieHumanSide | undefined =
-      props.side ??
-      SIDES.find(
-        (s: AutoMovieHumanSide): boolean =>
-          context.entry.holds[s] === props.prop,
-      );
-    if (side === undefined)
-      throw new AutoMovieMotionHumanRefusal({
-        kind: "affordance",
-        axis: "prop",
-        value: props.prop,
-        reason: `no hand holds ${props.prop} to work with`,
-        fix: "pick the tool up before working with it",
-      });
-    const held: IAutoMovieMotionHumanHeld.IHeld = motionHumanHeld(
+  ): IAutoMovieMotionHumanPreparedPart {
+    return pendingAuthoringMember("AutoMovieMotionHumanCustody.tool", [
       context,
-      side,
-      props.prop,
-    );
-    for (const site of [props.tip, props.from, props.edge])
-      if (site !== undefined) humanHeldPoint(held, site);
-    return part({
-      attachments: [
-        {
-          type: "tool",
-          prop: props.prop,
-          side,
-          tip: props.tip,
-          ...(props.from === undefined ? {} : { from: props.from }),
-          ...(props.edge === undefined ? {} : { edge: props.edge }),
-        },
-      ],
-    });
+      props,
+    ]);
   }
 
   /**
@@ -1935,12 +1749,6 @@ const SIDES: readonly AutoMovieHumanSide[] = ["right", "left"];
 const MASS: number = 0.09;
 
 /*
- * The forearm's whole pronation-supination arc, degrees: 80 each way of the
- * neutral (American Academy of Orthopaedic Surgeons 1965, Joint Motion).
- */
-const FOREARM: number = 160;
-
-/*
  * Gravity, world metres per second squared.
  */
 const GRAVITY: IAutoMovieVector3 = { x: 0, y: -9.81, z: 0 };
@@ -1952,35 +1760,6 @@ const IDENTITY: IAutoMovieRigidTransform = {
   position: { x: 0, y: 0, z: 0 },
   rotation: { x: 0, y: 0, z: 0, w: 1 },
 };
-
-/*
- * A `contact`-stage modifier that keeps a held prop upright on a goal-led arm
- * over a window: the least turn of the hand about its grip that brings the
- * prop's +Y onto the world's up (`humanCustodyUpright`).
- */
-function upright(
-  context: IAutoMovieMotionHumanActionContext,
-  held: IAutoMovieMotionHumanHeld.IHeld,
-  name: string,
-  from: number,
-  to: number,
-): IAutoMovieMotionHumanModifier {
-  return {
-    name,
-    stage: "contact",
-    channels: [`${held.side}Arm`],
-    influence: { from, to, rise: 0, fall: 0, peak: 1 },
-    write: (
-      write: IAutoMovieMotionHumanModifier.IWrite,
-    ): IAutoMovieMotionHumanPosture =>
-      humanCustodyUprightPosture(
-        context.body,
-        held.side,
-        write.posture,
-        held.frame,
-      ),
-  };
-}
 
 /*
  * A held prop passed to the performer's other hand: the receiving hand grips
@@ -1995,7 +1774,7 @@ function passed<Instant extends string>(
   held: IAutoMovieMotionHumanHeld.IHeld,
   move: IAutoMovieMotionHumanCustodyRegripPass,
   window: IWindow,
-): IAutoMovieMotionHumanAuthoring.IPart {
+): IAutoMovieMotionHumanPreparedPart {
   const duration: number = props.phases.duration;
   const receiving: AutoMovieHumanSide =
     props.side === "left" ? "right" : "left";
@@ -2048,18 +1827,7 @@ function passed<Instant extends string>(
         "both hands could not hold for the overlap before the action ends",
       fix: "close the receiving grip at least the overlap before the end",
     });
-  const arm: `${AutoMovieHumanSide}Arm` = `${props.side}Arm`;
-  const turning: ((p: number) => IAutoMovieHumanLimbGoal) | undefined =
-    move.turn === undefined
-      ? undefined
-      : humanRegripTwist(
-          context,
-          props.side,
-          props.prop,
-          move.site.site,
-          move.turn,
-        );
-  return merge([
+  return joinHumanParts([
     AutoMovieMotionHumanGrip.on(context, {
       phases: props.phases,
       target: { type: "site", entity: props.prop, site: move.site.site },
@@ -2068,30 +1836,7 @@ function passed<Instant extends string>(
       at: props.to,
       take: true,
     }),
-    part({
-      primitives: [
-        ...(turning === undefined
-          ? []
-          : [
-              {
-                channels: [arm],
-                from: window.from,
-                to: release,
-                write: (
-                  posture: IAutoMovieMotionHumanPosture,
-                  seconds: number,
-                ): IAutoMovieMotionHumanPosture => ({
-                  ...posture,
-                  limbs: {
-                    ...posture.limbs,
-                    [arm]: turning(
-                      (seconds - window.from) / (window.to - window.from),
-                    ),
-                  },
-                }),
-              },
-            ]),
-      ],
+    prepareHumanPart({
       contacts: [
         humanCustodyGrip(props.side, props.prop, 0, release / duration),
       ],
@@ -2212,7 +1957,6 @@ function released<Instant extends string>(
       const hand: IAutoMovieVector3 = AutoMovieMotionHumanFrame.at(context, {
         target: { type: "held", prop: props.prop },
         seconds: props.back!,
-        before: props.posture,
       }).position;
       const floor: number = AutoMovieMotionHumanFrame.at(context, {
         target: aim.surface ?? { type: "surface", under: props.point },
@@ -2257,8 +2001,6 @@ interface IReleased<Instant extends string> {
   restitution: number | undefined;
   /** The release point, world. */
   point: IAutoMovieVector3;
-  /** The composed posture. */
-  posture: IAutoMovieMotionHumanPrimitive.Reader;
   /** The arrival scatter of a target or angle aim. */
   shift: IAutoMovieVector3;
   /** A ball's bounce, for a rebound; a point's when absent. */
@@ -2360,18 +2102,6 @@ function defaulted(
 }
 
 /*
- * The fields of a part this owner fills; the rest are empty.
- */
-interface IPartFields {
-  primitives?: readonly IAutoMovieMotionHumanPrimitive[];
-  modifiers?: readonly IAutoMovieMotionHumanModifier[];
-  defaults?: readonly IAutoMovieMotionHumanDefault.IUse[];
-  attachments?: readonly IAutoMovieMotionHumanAuthoring.IAttachment[];
-  variations?: readonly IAutoMovieMotionHumanVariation.IUse[];
-  contacts?: readonly IAutoMovieMotionHumanContactWindow[];
-}
-
-/*
  * A launch's arrival scatter: the offset of the arrival point, drawn once for
  * the occurrence, with the defaults and variation readings it took.
  */
@@ -2446,56 +2176,3 @@ function shifted(
  * No offset.
  */
 const ZERO: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
-
-/*
- * A part from the fields this owner fills.
- */
-function part(fields: IPartFields): IAutoMovieMotionHumanAuthoring.IPart {
-  return {
-    primitives: fields.primitives ?? [],
-    modifiers: fields.modifiers ?? [],
-    events: [],
-    claims: [],
-    defaults: fields.defaults ?? [],
-    leans: [],
-    attachments: fields.attachments ?? [],
-    ...(fields.variations === undefined
-      ? {}
-      : { variations: fields.variations }),
-    ...(fields.contacts === undefined ? {} : { contacts: fields.contacts }),
-  };
-}
-
-/*
- * One part holding every field of several, in order.
- */
-function merge(
-  parts: readonly IAutoMovieMotionHumanAuthoring.IPart[],
-): IAutoMovieMotionHumanAuthoring.IPart {
-  type Part = IAutoMovieMotionHumanAuthoring.IPart;
-  return {
-    primitives: parts.flatMap((p: Part): Part["primitives"] => p.primitives),
-    modifiers: parts.flatMap((p: Part): Part["modifiers"] => p.modifiers),
-    events: parts.flatMap((p: Part): Part["events"] => p.events),
-    claims: parts.flatMap((p: Part): Part["claims"] => p.claims),
-    defaults: parts.flatMap((p: Part): Part["defaults"] => p.defaults),
-    leans: parts.flatMap((p: Part): Part["leans"] => p.leans),
-    attachments: parts.flatMap((p: Part): Part["attachments"] => p.attachments),
-    weapons: parts.flatMap(
-      (p: Part): NonNullable<Part["weapons"]> => p.weapons ?? [],
-    ),
-    variations: parts.flatMap(
-      (p: Part): NonNullable<Part["variations"]> => p.variations ?? [],
-    ),
-    cues: parts.flatMap((p: Part): NonNullable<Part["cues"]> => p.cues ?? []),
-    contacts: parts.flatMap(
-      (p: Part): NonNullable<Part["contacts"]> => p.contacts ?? [],
-    ),
-    limits: parts.flatMap(
-      (p: Part): NonNullable<Part["limits"]> => p.limits ?? [],
-    ),
-    forces: parts.flatMap(
-      (p: Part): NonNullable<Part["forces"]> => p.forces ?? [],
-    ),
-  };
-}
