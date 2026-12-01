@@ -322,28 +322,26 @@ export namespace AutoMovieEnginePhysicalProjectile {
       options.tail === undefined &&
       options.departing === undefined
     ) {
-      const planes: (IPlane | undefined)[] = colliders.map(
-        (c: IAutoMovieProjectileFirstContact.ICollider): IPlane | undefined =>
-          PLANES.get(c),
+      const planes: (IAutoMovieProjectileFirstContact.IPlane | undefined)[] = colliders.map(
+        (c: IAutoMovieProjectileFirstContact.ICollider): IAutoMovieProjectileFirstContact.IPlane | undefined =>
+          c.plane,
       );
-      if (planes.every((p: IPlane | undefined): boolean => p !== undefined))
+      if (planes.every((p: IAutoMovieProjectileFirstContact.IPlane | undefined): boolean => p !== undefined))
         return planeFirstContact(
           projectile,
           colliders,
-          planes as IPlane[],
+          planes as IAutoMovieProjectileFirstContact.IPlane[],
           span,
           options.radius,
         );
     }
 
     // The resolver's weapon needs an owner no collider is named after.
-    const ids: ReadonlySet<string> = new Set(
-      colliders.map(
-        (c: IAutoMovieProjectileFirstContact.ICollider): string => c.id,
-      ),
+    const ids: string[] = colliders.map(
+      (c: IAutoMovieProjectileFirstContact.ICollider): string => c.id,
     );
     let owner: string = "projectile";
-    while (ids.has(owner)) owner = `${owner}'`;
+    while (ids.includes(owner)) owner = `${owner}'`;
 
     const step: number = AutoMovieEnginePhysicalProjectile.contactStep(projectile, span, options);
 
@@ -598,8 +596,9 @@ export namespace AutoMovieEnginePhysicalProjectile {
         n,
       );
     }
-    const collider: IAutoMovieProjectileFirstContact.ICollider = {
+    return {
       id,
+      plane: { point: { ...point }, normal: n },
       speed: (): number => 0,
       distance: (a, b): number => Math.min(height(a), height(b)),
       departure: (
@@ -626,8 +625,7 @@ export namespace AutoMovieEnginePhysicalProjectile {
         };
       },
     };
-    PLANES.set(collider, { point: { ...point }, normal: n });
-    return collider;
+
   }
 
   /**
@@ -874,21 +872,6 @@ export namespace AutoMovieEnginePhysicalProjectile {
 }
 
 /*
- * A plane collider's plane, by the collider `projectilePlaneCollider` built.
- */
-interface IPlane {
-  point: IAutoMovieVector3;
-  normal: IAutoMovieVector3;
-}
-
-/*
- * The planes of the colliders `projectilePlaneCollider` built, so the first
- * contact can recognize a plane without reading it.
- */
-const PLANES: WeakMap<IAutoMovieProjectileFirstContact.ICollider, IPlane> =
-  new WeakMap();
-
-/*
  * A drag-free sphere's first contact with fixed planes, in closed form. Its
  * centre is `origin + v t + g t^2 / 2`, so its height over a plane less its
  * radius is `a t^2 + b t + c` with `a = (g . n) / 2`, `b = v . n` and `c =
@@ -901,13 +884,13 @@ const PLANES: WeakMap<IAutoMovieProjectileFirstContact.ICollider, IPlane> =
 function planeFirstContact(
   projectile: IAutoMovieProjectile,
   colliders: readonly IAutoMovieProjectileFirstContact.ICollider[],
-  planes: readonly IPlane[],
+  planes: readonly IAutoMovieProjectileFirstContact.IPlane[],
   span: IAutoMovieProjectileFirstContact.ISpan,
   radius: number,
 ): IAutoMovieHit | null {
   let best: number = Infinity;
   let which: number = -1;
-  planes.forEach((plane: IPlane, k: number): void => {
+  planes.forEach((plane: IAutoMovieProjectileFirstContact.IPlane, k: number): void => {
     const n: IAutoMovieVector3 = plane.normal;
     const a: number = 0.5 * AutoMovieEngineVector3.dot(projectile.gravity, n);
     const b: number = AutoMovieEngineVector3.dot(projectile.velocity, n);

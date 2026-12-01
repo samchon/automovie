@@ -55,7 +55,7 @@ export function prepareHumanFloorRest(
       root: { ...posture.root, y: 0 },
     };
     const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = frames(
-      resolveHumanPosture(body, lifted, undefined, undefined).pose,
+      resolveHumanPosture(body, lifted).pose,
     );
     const floor: number = -minimum(bones)[0]!;
     if (pivot === undefined) return { floor };

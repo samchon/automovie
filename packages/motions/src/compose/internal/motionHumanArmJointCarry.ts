@@ -78,11 +78,11 @@ export function motionHumanArmJointCarry(
     }
     return { ...posture, joints, limbs };
   }
-  const solved: IAutoMoviePose = resolveHumanPosture(body, posture, undefined, undefined).pose;
+  const solved: IAutoMoviePose = resolveHumanPosture(body, posture).pose;
   const planning: IAutoMoviePose =
     planned === undefined
       ? solved
-      : resolveHumanPosture(body, planned, undefined, undefined).pose;
+      : resolveHumanPosture(body, planned).pose;
   const trajectories: Partial<
     Record<
       AutoMovieHumanSide,

@@ -103,7 +103,7 @@ function sinking(
     ...stance,
     joints: { ...stance.joints, ...quiet },
   };
-  const resolved: IAutoMoviePose = resolveHumanPosture(body, hung, undefined, undefined).pose;
+  const resolved: IAutoMoviePose = resolveHumanPosture(body, hung).pose;
 
   // The stated relaxed shape, before any clearing of the resolver's.
   const shaped: IAutoMoviePose = {
@@ -136,7 +136,7 @@ function sinking(
     const again: IAutoMoviePose = resolveHumanPosture(body, {
         ...hung,
         joints: { ...hung.joints, [bone]: [0, abduction, 0] as const },
-      }, undefined, undefined).pose;
+      }).pose;
     return {
       ...again,
       joints: again.joints.map(

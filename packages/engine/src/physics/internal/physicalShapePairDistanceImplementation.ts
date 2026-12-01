@@ -57,16 +57,10 @@ function physicalShapePairDistance(
   poseB: IAutoMovieRigidTransform,
   shapeB: IAutoMoviePhysicalShape,
 ): number {
-  let hulls:
-    | Map<IAutoMoviePhysicalShapeHull, IAutoMoviePhysicalShapeHull>
-    | undefined;
   function bound(shape: IAutoMoviePhysicalShape): IAutoMoviePhysicalShape {
     // As in GodotConvexPolygonShape3D::_setup, one built hull supplies
     // the fixed support data. Both wire passes share it for this pair.
     if (shape.kind !== "hull" || shape.hull !== undefined) return shape;
-    hulls ??= new Map();
-    const previous: IAutoMoviePhysicalShapeHull | undefined = hulls.get(shape);
-    if (previous !== undefined) return previous;
     const prepared: IAutoMoviePhysicalShapeHull = {
       kind: "hull",
       id: shape.id,
@@ -75,14 +69,15 @@ function physicalShapePairDistance(
       points: shape.points,
     };
     prepared.hull = AutoMovieEnginePhysics.physicalShapeHull(prepared);
-    hulls.set(shape, prepared);
     return prepared;
   }
+  const solidA: IAutoMoviePhysicalShape = bound(shapeA);
+  const solidB: IAutoMoviePhysicalShape = bound(shapeB);
 
   let least: number = Infinity;
-  for (const [pose, shape, otherPose, other] of [
-    [poseA, shapeA, poseB, shapeB],
-    [poseB, shapeB, poseA, shapeA],
+  for (const [pose, shape, solid, otherPose, other, otherSolid] of [
+    [poseA, shapeA, solidA, poseB, shapeB, solidB],
+    [poseB, shapeB, solidB, poseA, shapeA, solidA],
   ] as const) {
     const centre: IAutoMovieVector3 = AutoMovieEngineVector3.add(
       pose.position,
@@ -95,22 +90,14 @@ function physicalShapePairDistance(
       pose.rotation,
       shape.transform.rotation,
     );
-    // Adjacent hull wires borrow the same local corner. Each fixed placement
-    // transforms that corner once, including when a later wire is culled.
-    const placed: Map<IAutoMovieVector3, IAutoMovieVector3> | undefined =
-      shape.kind === "hull" ? new Map() : undefined;
     function world(p: IAutoMovieVector3): IAutoMovieVector3 {
-      const known: IAutoMovieVector3 | undefined = placed?.get(p);
-      if (known !== undefined) return known;
-      const point: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+      return AutoMovieEngineVector3.add(
         centre,
         AutoMovieEngineQuaternion.rotateVector(rotation, p),
       );
-      placed?.set(p, point);
-      return point;
     }
     const frame: AutoMovieEnginePhysicsPairDistanceTypes.IWires =
-      PhysicalShapePairDistanceImplementationData.frameOf(bound(shape));
+      PhysicalShapePairDistanceImplementationData.frameOf(solid);
 
     // The other shape lies inside the sphere about its bounds, so a wire is
     // no nearer it than the wire is to that sphere, inside the shape or out:
@@ -137,7 +124,7 @@ function physicalShapePairDistance(
         continue;
       distance ??= physicalShapeQueryImplementation.prepare(
         otherPose,
-        bound(other),
+        otherSolid,
       );
       least = Math.min(least, distance(from, to) - frame.radius);
     }

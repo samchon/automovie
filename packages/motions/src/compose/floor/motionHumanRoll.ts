@@ -119,7 +119,7 @@ function heightsOf(
   const heights: number[] = [];
   for (let k: number = 0; k <= samples; k++) {
     const posture: IAutoMovieMotionHumanPosture = posed((360 * k) / samples);
-    const pose: IAutoMoviePose = resolveHumanPosture(body, posture, undefined, undefined).pose;
+    const pose: IAutoMoviePose = resolveHumanPosture(body, posture).pose;
     const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
       body,
       pose,

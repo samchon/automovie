@@ -39,7 +39,7 @@ export function prepareCrawlDownResolution(
    * Project and fit each actual candidate before reading its requested frames.
    */
   function pose(posture: IAutoMovieMotionHumanPosture): IAutoMoviePose {
-    return resolveHumanPosture(body, posture, undefined, undefined).pose;
+    return resolveHumanPosture(body, posture).pose;
   }
   return {
     shoulders: (posture: IAutoMovieMotionHumanPosture): IAutoMovieVector3 => {

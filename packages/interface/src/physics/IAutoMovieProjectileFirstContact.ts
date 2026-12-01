@@ -44,6 +44,15 @@ export namespace IAutoMovieProjectileFirstContact {
     normal: IAutoMovieVector3;
   }
 
+  /** A fixed plane, solid on the side its normal points away from. */
+  export interface IPlane {
+    /** A point of the plane, world metres. */
+    point: IAutoMovieVector3;
+
+    /** Its outward unit normal. */
+    normal: IAutoMovieVector3;
+  }
+
   /**
    * A named time-dependent nearest-surface query with optional departure
    * certification.
@@ -60,6 +69,12 @@ export namespace IAutoMovieProjectileFirstContact {
   export interface ICollider {
     /** Unique id among the colliders. */
     id: string;
+
+    /**
+     * The fixed plane a plane collider is, so the first contact can recognize
+     * it without reading it; absent for any other collider.
+     */
+    readonly plane?: IPlane;
 
     /**
      * Measure signed separation from the world segment at launch-relative

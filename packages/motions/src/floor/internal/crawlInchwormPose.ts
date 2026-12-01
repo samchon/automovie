@@ -195,7 +195,7 @@ export namespace crawlInchwormPose {
           }),
       );
       const joints: IAutoMovieMotionHumanLieDown.IPose["joints"] = {};
-      for (const j of resolveHumanPosture(body, placed, undefined, undefined).pose.joints)
+      for (const j of resolveHumanPosture(body, placed).pose.joints)
         joints[j.bone] = [j.flexion ?? 0, j.abduction ?? 0, j.twist ?? 0];
       return { pitch: posture.pitch, roll: 0, joints };
     };

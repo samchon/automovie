@@ -2,7 +2,7 @@ import type {
   AutoMovieHumanoidBone,
   IAutoMovieJointAxes,
   IAutoMovieJointPose,
-  IAutoMoviePose,
+  IAutoMovieMotionHumanBend,
   IAutoMoviePreparedChainPlant,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -40,7 +40,7 @@ export interface IHumanBendChain {
   hand: IAutoMovieJointPose;
 
   /*
-   * The pose the chain stands on: the posture's root, heading and joints.
+   * The trunk the chain stands on.
    */
-  pose: IAutoMoviePose;
+  trunk: IAutoMovieMotionHumanBend.ITrunk;
 }

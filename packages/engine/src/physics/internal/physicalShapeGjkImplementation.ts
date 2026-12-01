@@ -374,24 +374,22 @@ function witnessPoint(
   at: IAutoMovieVector3,
 ): IAutoMovieVector3 {
   const corners: IAutoMovieVector3[] = [];
-  const sources: Map<IAutoMovieVector3, IAutoMovieVector3> = new Map();
+
   for (let i: number = 0; i < simplex.count; ++i) {
-    const corner: IAutoMovieVector3 = {
+    corners.push({
       x: simplex.points[3 * i]!,
       y: simplex.points[3 * i + 1]!,
       z: simplex.points[3 * i + 2]!,
-    };
-    corners.push(corner);
-    sources.set(corner, simplex.sources[i]!);
+    });
   }
   const [a, b, c, d] = corners;
-  const start: IAutoMovieVector3 = sources.get(a!)!;
+  const start: IAutoMovieVector3 = simplex.sources[0]!;
   if (b === undefined) return start;
   const u: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(b, a!);
   const p: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(at, a!);
-  function along(point: IAutoMovieVector3, weight: number): IAutoMovieVector3 {
+  function along(corner: number, weight: number): IAutoMovieVector3 {
     return AutoMovieEngineVector3.scale(
-      AutoMovieEngineVector3.subtract(sources.get(point)!, start),
+      AutoMovieEngineVector3.subtract(simplex.sources[corner]!, start),
       weight,
     );
   }
@@ -399,7 +397,7 @@ function witnessPoint(
     return AutoMovieEngineVector3.add(
       start,
       along(
-        b,
+        1,
         AutoMovieEngineVector3.dot(p, u) / AutoMovieEngineVector3.dot(u, u),
       ),
     );
@@ -412,14 +410,14 @@ function witnessPoint(
       start,
       AutoMovieEngineVector3.add(
         along(
-          b,
+        1,
           AutoMovieEngineVector3.dot(
             AutoMovieEngineVector3.cross(p, v),
             normal,
           ) / area,
         ),
         along(
-          c,
+          2,
           AutoMovieEngineVector3.dot(
             AutoMovieEngineVector3.cross(u, p),
             normal,
@@ -434,17 +432,17 @@ function witnessPoint(
     start,
     AutoMovieEngineVector3.add(
       along(
-        b,
+        1,
         AutoMovieEngineVector3.dot(p, AutoMovieEngineVector3.cross(v, w)) /
           volume,
       ),
       AutoMovieEngineVector3.add(
         along(
-          c,
+          2,
           AutoMovieEngineVector3.dot(p, AutoMovieEngineVector3.cross(w, u)) /
             volume,
         ),
-        along(d, AutoMovieEngineVector3.dot(p, normal) / volume),
+        along(3, AutoMovieEngineVector3.dot(p, normal) / volume),
       ),
     ),
   );

@@ -32,7 +32,7 @@ export function prepareHumanBalanceCentre(
     projection?: IAutoMovieMotionHumanPosture.Projection,
   ): IAutoMovieVector3 => {
     const model: IAutoMovieMotionHumanBody["massModel"] = body.massModel;
-    const pose: IAutoMoviePose = resolveHumanPosture(body, posture, undefined, {}).pose;
+    const pose: IAutoMoviePose = resolveHumanPosture(body, posture).pose;
     return AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassPlace(model, bones(pose));
   };
 }

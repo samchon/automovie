@@ -172,6 +172,7 @@ export function motionHumanToolCycles(
   const arm: useToolTarget.IPrepared["arm"] = {
     body,
     posture: context.entry.posture,
+    trunk: prepareHumanBendTrunk(body, context.entry.posture),
     side,
   };
   function strain(pose: IToolWork): number {

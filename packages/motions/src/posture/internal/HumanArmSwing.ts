@@ -262,11 +262,11 @@ function cleared(
 ): IAutoMovieMotionHumanPosture {
   let pose: IAutoMoviePose =
     resolved ??
-    resolveHumanPosture(body, posture, undefined, {}).pose;
+    resolveHumanPosture(body, posture).pose;
   const joints: IAutoMovieMotionHumanPosture["joints"] = {
     ...posture.joints,
   };
-  const base: IAutoMoviePose = resolveHumanPosture(body, standStance(body, { x: 0, y: 0, z: 0 }, 0, body.relaxed), undefined, {}).pose;
+  const base: IAutoMoviePose = resolveHumanPosture(body, standStance(body, { x: 0, y: 0, z: 0 }, 0, body.relaxed)).pose;
   const standingBones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
     body,
     base,

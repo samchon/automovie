@@ -7,6 +7,7 @@ import type {
 } from "@automovie/interface";
 
 
+import { prepareHumanBendTrunk } from "../../compose/internal/prepareHumanBendTrunk";
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { prepareHumanHandTargetFrame } from "../../posture/internal/HumanHandTarget";
@@ -61,6 +62,10 @@ export function prepareCrawlPalms(
     palm: (side: AutoMovieHumanSide) => IAutoMovieVector3,
   ): IAutoMovieMotionHumanPosture => {
     let out: IAutoMovieMotionHumanPosture = posture;
+    const trunk: IAutoMovieMotionHumanBend.ITrunk = prepareHumanBendTrunk(
+      body,
+      posture,
+    );
     for (const side of ["left", "right"] as const) {
       const point: IAutoMovieVector3 = palm(side);
       const frame: ReturnType<ReturnType<typeof prepareHumanHandTargetFrame>> =
@@ -69,6 +74,7 @@ export function prepareCrawlPalms(
       const bend: IAutoMovieVector3 = AutoMovieMotionHumanBend.solve({
         body,
         posture,
+        trunk,
         side,
         point: wrist.point,
         rotation: frame.rotation,

@@ -28,6 +28,7 @@ import { searchHumanBendSearch } from "../compose/internal/searchHumanBendSearch
 import type { IHumanBendSearchCandidate } from "../compose/internal/IHumanBendSearchCandidate";
 import type { IHumanBendSearchScore } from "../compose/internal/IHumanBendSearchScore";
 import { motionHumanBendChain } from "../compose/internal/motionHumanBendChain";
+import { prepareHumanBendTrunk } from "../compose/internal/prepareHumanBendTrunk";
 import { prepareHumanBendSide } from "../compose/internal/prepareHumanBendSide";
 import { motionHumanBendSweep } from "../compose/internal/motionHumanBendSweep";
 import { standPosture } from "../compose/locomotion/stand";
@@ -558,7 +559,7 @@ export namespace AutoMovieMotionHumanBend {
   ): IAutoMovieVector3 {
     const chain: IHumanBendChain | null = motionHumanBendChain(
       props.body,
-      props.posture,
+      props.trunk ?? prepareHumanBendTrunk(props.body, props.posture),
       props.side,
     );
     if (chain === null) return elbow;
@@ -646,7 +647,7 @@ export namespace AutoMovieMotionHumanBend {
   ): IAutoMovieResolvedJointAngles | null {
     const chain: IHumanBendChain | null = motionHumanBendChain(
       body,
-      { root: { x: 0, y: 0, z: 0 }, yaw: 0 },
+      prepareHumanBendTrunk(body, { root: { x: 0, y: 0, z: 0 }, yaw: 0 }),
       side,
     );
     if (chain === null) return null;

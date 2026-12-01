@@ -57,7 +57,7 @@ export function humanCarriedCouplingPoseBones(
     );
   return poseBones(
     body,
-    resolveHumanPosture(body, posture, undefined, {}).pose,
+    resolveHumanPosture(body, posture).pose,
     requested,
   );
 }

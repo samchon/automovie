@@ -296,6 +296,6 @@ export namespace StrikingBody {
     posture: IAutoMovieMotionHumanPosture,
     projection?: IAutoMovieMotionHumanPosture.Projection,
   ): IAutoMoviePose {
-    return resolveHumanPosture(body, { ...posture, limbs: {} }, undefined, undefined).pose;
+    return resolveHumanPosture(body, { ...posture, limbs: {} }).pose;
   }
 }

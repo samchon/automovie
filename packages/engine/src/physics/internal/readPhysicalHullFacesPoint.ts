@@ -48,19 +48,6 @@ export function readPhysicalHullFacesPoint(
   return nearest(hull, flat, new Float64Array(hull.faces.length), p, details);
 }
 
-/** Scoped scalar preparation over the same supporting faces. */
-export namespace readPhysicalHullFacesPoint {
-  /** Reuse the fixed planes and one fully overwritten distance buffer. */
-  export function prepare(
-    hull: IAutoMoviePhysicalHullFaces.IHull,
-  ): (p: IAutoMovieVector3) => number {
-    const flat: IAutoMoviePhysicalHullFaces.IFlat = pack(hull);
-    const distances: Float64Array = new Float64Array(hull.faces.length);
-    return (p: IAutoMovieVector3): number =>
-      nearest(hull, flat, distances, p, false);
-  }
-}
-
 /** Admit the solid and borrow its existing packed supporting faces. */
 function pack(
   hull: IAutoMoviePhysicalHullFaces.IHull,
@@ -78,7 +65,7 @@ function nearest(
   details: false,
 ): number;
 
-/** Same ordered plane and edge tests for direct and prepared reads. */
+/** Same ordered plane and edge tests for both results. */
 function nearest(
   hull: IAutoMoviePhysicalHullFaces.IHull,
   flat: IAutoMoviePhysicalHullFaces.IFlat,

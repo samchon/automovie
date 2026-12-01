@@ -210,7 +210,7 @@ export function prepareFloorSeat(
     if (share <= 0) return posture;
     const s: number = Math.min(1, share);
     const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = frames(
-      resolveHumanPosture(body, { ...posture, limbs: {} }, undefined, undefined).pose,
+      resolveHumanPosture(body, { ...posture, limbs: {} }).pose,
     );
     function at(bone: AutoMovieHumanoidBone): IAutoMovieVector3 {
       return bones.get(bone)!.worldPosition;

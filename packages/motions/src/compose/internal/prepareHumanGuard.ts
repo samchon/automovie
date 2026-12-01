@@ -75,8 +75,6 @@ export function prepareHumanGuard(
     const pose: IAutoMoviePose = resolveHumanPosture(
       body,
       { ...posture, limbs: {} },
-      undefined,
-      undefined,
     ).pose;
     const bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
       frames(pose);

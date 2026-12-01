@@ -234,7 +234,7 @@ function posed(
   posture: IAutoMovieMotionHumanPosture,
   project: IAutoMovieMotionHumanPosture.Projection,
 ): IAutoMoviePose {
-  return resolveHumanPosture(body, posture, undefined, undefined).pose;
+  return resolveHumanPosture(body, posture).pose;
 }
 
 /*

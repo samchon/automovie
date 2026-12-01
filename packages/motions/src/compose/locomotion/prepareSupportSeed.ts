@@ -179,8 +179,6 @@ export function prepareSupportSeed(
   const fitted: IAutoMoviePose = resolveHumanPosture(
     body,
     shifted,
-    undefined,
-    undefined,
   ).pose;
   const joints: IAutoMovieMotionHumanPosture["joints"] = {};
   for (const joint of fitted.joints)

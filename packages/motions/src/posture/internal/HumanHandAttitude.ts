@@ -73,7 +73,7 @@ export namespace HumanHandAttitude {
     const hand: AutoMovieHumanoidBone = `${side}Hand`;
     const requested: ReadonlySet<AutoMovieHumanoidBone> =
       new Set<AutoMovieHumanoidBone>([upper, lower, hand]);
-    const pose: IAutoMoviePose = resolveHumanPosture(body, posture, undefined, undefined).pose;
+    const pose: IAutoMoviePose = resolveHumanPosture(body, posture).pose;
     function read(bone: AutoMovieHumanoidBone): [number, number, number] {
       const joint: IAutoMovieJointPose | undefined = pose.joints.find(
         (j: IAutoMovieJointPose): boolean => j.bone === bone,

@@ -5,7 +5,9 @@ import type { AutoMovieHumanSide } from "../human/AutoMovieHumanSide";
 import type { IAutoMovieMotionTarget } from "./IAutoMovieMotionTarget";
 import type { IAutoMovieMotionHumanBody } from "./IAutoMovieMotionHumanBody";
 import type { IAutoMovieMotionHumanBalance } from "./IAutoMovieMotionHumanBalance";
+import type { IAutoMovieMotionHumanColliders } from "./IAutoMovieMotionHumanColliders";
 import type { IAutoMovieMotionHumanPosture } from "./IAutoMovieMotionHumanPosture";
+import type { IAutoMoviePose } from "../pose/IAutoMoviePose";
 
 /**
  * Bending down to bring a hand to a low point (the floor, a low shelf, a note
@@ -127,6 +129,12 @@ export namespace IAutoMovieMotionHumanBend {
      */
     posture: IAutoMovieMotionHumanPosture;
 
+    /**
+     * The trunk of `body` and `posture`, when one is shared by several requests,
+     * as both arms of one trunk are; absent, it is made from them.
+     */
+    trunk?: IAutoMovieMotionHumanBend.ITrunk;
+
     /** The arm. */
     side: AutoMovieHumanSide;
 
@@ -146,6 +154,15 @@ export namespace IAutoMovieMotionHumanBend {
     fallback?:
       | IAutoMovieMotionHumanBend.Arm
       | IAutoMovieMotionHumanBend.IShares;
+  }
+
+  /** The trunk an elbow search stands an arm on and clears. */
+  export interface ITrunk {
+    /** The trunk pose: the posture's root, heading and joints. */
+    readonly pose: IAutoMoviePose;
+
+    /** The pose's collider segments, in profile order. */
+    readonly profile: readonly IAutoMovieMotionHumanColliders.IPlaced[];
   }
 
   /**

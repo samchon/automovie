@@ -97,8 +97,6 @@ export namespace StrikingRoll {
       resolveHumanPosture(
         context.body,
         { ...posture, limbs },
-        undefined,
-        {},
       );
     const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
       context.body,

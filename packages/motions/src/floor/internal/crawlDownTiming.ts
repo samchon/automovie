@@ -33,7 +33,7 @@ export function crawlDownTiming(
   const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone>[] = keys.map(
     (key: IAutoMovieMotionHumanPosture): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =>
       frames(
-        resolveHumanPosture(body, key, undefined, undefined).pose,
+        resolveHumanPosture(body, key).pose,
       ),
   );
   const travel: number[] = [0];

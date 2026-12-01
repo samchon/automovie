@@ -31,7 +31,6 @@ export function displayHumanPosture(
     body,
     posture,
     base,
-    undefined,
   ).pose;
   const clamped: IAutoMoviePose = body.projection(resolved);
   const plants: IAutoMovieMotionHumanPosture["limbs"] = Object.fromEntries(

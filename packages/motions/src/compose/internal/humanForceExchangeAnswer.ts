@@ -145,7 +145,7 @@ export function humanForceExchangeAnswer(
         stance.model,
         poseBones(
           body,
-          resolveHumanPosture(body, { ...entry, root }, undefined, {}).pose,
+          resolveHumanPosture(body, { ...entry, root }).pose,
         ),
       );
     }

@@ -77,7 +77,7 @@ export function prepareSupportCorrection(
     if (bearing.length === 0) return posture;
     const model: IAutoMovieMotionHumanBody["massModel"] = body.massModel;
     const solved: IAutoMovieMotionHumanResolveHumanPosture.ISeeded =
-      resolveHumanPosture(body, posture, undefined, undefined);
+      resolveHumanPosture(body, posture);
     const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = frames(solved.pose);
     const hull: IAutoMovieVector3[] = AutoMovieEngineMath.convexHull2D(
       bearing.flatMap((c) => HumanSupportPatch(body, bones, c)),

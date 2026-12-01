@@ -154,8 +154,6 @@ function hangingResolved(
   const resolved: IAutoMoviePose = resolveHumanPosture(
     resolve.body,
     posture,
-    undefined,
-    undefined,
   ).pose;
   const pose: IAutoMoviePose = {
     ...resolved,

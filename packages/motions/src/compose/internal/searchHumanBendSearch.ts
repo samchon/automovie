@@ -7,6 +7,7 @@ import type { IHumanBendChain } from "./IHumanBendChain";
 import type { IHumanBendSearchAngles } from "./IHumanBendSearchAngles";
 import type { IHumanBendSearchCandidate } from "./IHumanBendSearchCandidate";
 import type { IHumanBendSearchScore } from "./IHumanBendSearchScore";
+import { prepareHumanBendTrunk } from "./prepareHumanBendTrunk";
 import { humanBendSearchStrained } from "./humanBendSearchStrained";
 
 /*
@@ -32,7 +33,7 @@ export function searchHumanBendSearch(
  * sweeps.
  */
 function prepareHumanBendSearch(
-  props: Pick<IAutoMovieMotionHumanBend.ISolve, "body" | "posture" | "side">,
+  props: Pick<IAutoMovieMotionHumanBend.ISolve, "body" | "posture" | "trunk" | "side">,
 ): (
   goal: Pick<IAutoMovieMotionHumanBend.ISolve, "point" | "rotation">,
   rank: (
@@ -41,7 +42,7 @@ function prepareHumanBendSearch(
 ) => IHumanBendSearchCandidate | string {
   const chain: IHumanBendChain | null = motionHumanBendChain(
     props.body,
-    props.posture,
+    props.trunk ?? prepareHumanBendTrunk(props.body, props.posture),
     props.side,
   );
   const neutral: IHumanBendSearchAngles | null = props.body.hanging[props.side];

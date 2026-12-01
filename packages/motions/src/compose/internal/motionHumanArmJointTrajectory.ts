@@ -144,8 +144,6 @@ function angles(
       ? resolveHumanPosture(
           body,
           input.posture,
-          undefined,
-          undefined,
         ).pose
       : undefined;
   const carried: IAutoMovieMotionHumanPosture =

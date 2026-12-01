@@ -75,7 +75,7 @@ export namespace GymnasticsFlight {
   ): IAutoMovieMotionHumanPosture {
     return frozenView(
       posture,
-      resolveHumanPosture(body, posture, undefined, undefined).pose,
+      resolveHumanPosture(body, posture).pose,
     );
   }
 
@@ -97,7 +97,7 @@ export namespace GymnasticsFlight {
     posture: IAutoMovieMotionHumanPosture,
     projection?: IAutoMovieMotionHumanPosture.Projection,
   ): IFreezeResult {
-    const pose: IAutoMoviePose = resolveHumanPosture(body, posture, undefined, undefined).pose;
+    const pose: IAutoMoviePose = resolveHumanPosture(body, posture).pose;
     return { posture: frozenView(posture, pose), pose };
   }
 
@@ -124,7 +124,7 @@ export namespace GymnasticsFlight {
       for (const segment of model.segments) massBones.add(segment.bone);
       requested = massBones;
     }
-    const pose: IAutoMoviePose = resolveHumanPosture(body, posture, undefined, undefined).pose;
+    const pose: IAutoMoviePose = resolveHumanPosture(body, posture).pose;
     const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
       body,
       pose,

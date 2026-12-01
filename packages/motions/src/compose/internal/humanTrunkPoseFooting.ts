@@ -24,7 +24,7 @@ export function humanTrunkPoseFooting(
 ): Record<AutoMovieHumanSide, IAutoMovieMotionHumanFoot.IPlacement> {
   const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
     body,
-    resolveHumanPosture(body, posture, undefined, {}).pose,
+    resolveHumanPosture(body, posture).pose,
     HUMAN_BONES_FEET,
   );
   function at(

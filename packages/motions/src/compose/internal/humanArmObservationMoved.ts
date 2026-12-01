@@ -39,7 +39,7 @@ export function humanArmObservationMoved(
   const pose: IAutoMoviePose = resolveHumanPosture(body, {
       ...posture,
       limbs,
-    }, undefined, undefined).pose;
+    }).pose;
   const goal: IAutoMovieHumanLimbGoal = carry.goal(
     posture,
     seconds,

@@ -148,20 +148,27 @@ export function physicalHullTriangles(
     // One new triangle on every horizon edge, each meeting the next at the
     // horizon vertex they share.
     const fan: ITriangle[] = [];
-    const starting: Map<number, ITriangle> = new Map();
-    const ending: Map<number, ITriangle> = new Map();
-    for (const edge of horizon) {
+    for (const [at, edge] of horizon.entries()) {
       const created: ITriangle = triangle(points, edge.from, edge.to, apex);
       join(created, 0, edge.beyond, edge.side);
-      if (starting.has(edge.from) || ending.has(edge.to))
+      if (
+        horizon
+          .slice(0, at)
+          .some(
+            (earlier: IEdge): boolean =>
+              earlier.from === edge.from || earlier.to === edge.to,
+          )
+      )
         throw new Error("A hull horizon must be one closed loop");
-      starting.set(edge.from, created);
-      ending.set(edge.to, created);
       fan.push(created);
     }
     for (const created of fan) {
-      const after: ITriangle | undefined = starting.get(created.corners[1]!);
-      const before: ITriangle | undefined = ending.get(created.corners[0]!);
+      const after: ITriangle | undefined = fan.find(
+        (next: ITriangle): boolean => next.corners[0] === created.corners[1],
+      );
+      const before: ITriangle | undefined = fan.find(
+        (next: ITriangle): boolean => next.corners[1] === created.corners[0],
+      );
       if (after === undefined || before === undefined)
         throw new Error("A hull horizon must be one closed loop");
       created.neighbours[1] = after;

@@ -255,37 +255,17 @@ function query(
     out.z = la.z + dz * t;
     return out;
   }
-  let radius: number = 0;
-  let change: number | undefined;
   function widened(t: number): number {
-    if (taper === undefined) return 0;
-    if (change === undefined) {
-      radius = taper[0];
-      change = taper[1] - taper[0];
-    }
-    return radius + change * t;
+    return taper === undefined ? 0 : taper[0] + (taper[1] - taper[0]) * t;
   }
 
   // The search consumes only a scalar. The same shape owner computes it;
   // point and normal construction belongs to the final contact reading.
-  let hullDistance: IFrame["hullDistance"] = frame.hullDistance;
-  let roundAxis: IAutoMovieVector3 | undefined;
+  const roundAxis: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
   function distance(p: IAutoMovieVector3): number {
-    if (hull !== undefined) {
-      if (hullDistance !== undefined) return hullDistance(p);
-      if (frame.hull === undefined && (point || taper === undefined))
-        return readPhysicalHullFacesPoint(hull, p, false);
-
-      // GodotConvexPolygonShape3D::_setup keeps invariant faces available
-      // for every closest-point query. Bind ours and reuse the plane-distance
-      // scratch across taper probes and across reads of an already fixed hull.
-      hullDistance = readPhysicalHullFacesPoint.prepare(hull);
-      if (frame.hull !== undefined) frame.hullDistance = hullDistance;
-      return hullDistance(p);
-    }
+    if (hull !== undefined) return readPhysicalHullFacesPoint(hull, p, false);
     if (shape.kind === "box") return boxNearest(shape.halfExtents, p, false);
     if (shape.kind === "sphere" || shape.kind === "capsule") {
-      if (roundAxis === undefined) roundAxis = { x: 0, y: 0, z: 0 };
       return roundNearest(
         shape.kind === "capsule" ? shape.halfLength : 0,
         shape.radius,
@@ -298,12 +278,7 @@ function query(
   }
   let parameter: number = 0;
   if (!point && hull !== undefined && taper === undefined) {
-    if (frame.hull === undefined)
-      parameter = physicalHullFacesSegmentPhysics(hull, la, lb);
-    else {
-      frame.hullSegment ??= physicalHullFacesSegmentPhysics.prepare(hull);
-      parameter = frame.hullSegment(la, lb);
-    }
+    parameter = physicalHullFacesSegmentPhysics(hull, la, lb);
   } else if (!point) {
     // Only the scalar is observed before the next probe overwrites this
     // point; full final contacts use a separate interpolation result.
@@ -520,15 +495,6 @@ interface IFrame {
    */
   hull?: IAutoMoviePhysicalHullFaces.IHull;
 
-  /*
-   * Scalar reads for the fixed hull, bound only when a query needs them.
-   */
-  hullDistance?: ReturnType<typeof readPhysicalHullFacesPoint.prepare>;
-
-  /*
-   * Unwidened segment queries reuse the fixed hull's simplex workspace.
-   */
-  hullSegment?: ReturnType<typeof physicalHullFacesSegmentPhysics.prepare>;
 }
 
 interface IPhysicalShapeQueryImplementation {

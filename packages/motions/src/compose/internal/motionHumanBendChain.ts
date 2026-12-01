@@ -15,27 +15,23 @@ import type {
 } from "@automovie/interface";
 
 import type { IHumanBendChain } from "./IHumanBendChain";
-import { humanBendChainTrunkPose } from "./humanBendChainTrunkPose";
 
 /*
  * An arm chain on a posture's trunk, or null when the rig has no such chain.
  * Parameter body: The body.
- * Parameter posture: The root, the heading and the joints that bend the trunk;
- * an absent pitch or roll is 0, absent joints the rig's rest.
+ * Parameter trunk: The trunk of the body's posture, one for both arms.
  * Parameter side: The arm.
- * Parameter source: The bilateral source prepare made for this body and posture,
- * when both arms are prepared together.
- * Returns: The chain, its pose's colliders placed on first use.
  */
 export function motionHumanBendChain(
   body: IAutoMovieMotionHumanBody,
-  posture: IAutoMovieMotionHumanBend.ISolve["posture"],
+  trunk: IAutoMovieMotionHumanBend.ITrunk,
   side: AutoMovieHumanSide,
 ): IHumanBendChain | null {
   const axes: Partial<Record<AutoMovieHumanoidBone, IAutoMovieJointAxes>> =
     body.poseResolution.jointAxes;
-  const pose: IAutoMoviePose = humanBendChainTrunkPose(body, posture);
-    const prepared: IAutoMoviePreparedChainPlant | null = AutoMovieEngineMotionPlanting.prepareChainPlant(
+  const pose: IAutoMoviePose = trunk.pose;
+  const prepared: IAutoMoviePreparedChainPlant | null =
+    AutoMovieEngineMotionPlanting.prepareChainPlant(
       {
         skeleton: body.skeleton,
         pose,
@@ -50,22 +46,22 @@ export function motionHumanBendChain(
       },
       body.poseResolution,
     );
-    if (prepared === null) return null;
-    return {
-      prepared,
-      shoulder: prepared.upper.worldPosition,
-      span:
-        AutoMovieEngineVector3.length(prepared.lowerOffset) +
-        AutoMovieEngineVector3.length(prepared.effectorOffset),
-      axes,
-      hand: pose.joints.find(
-        (joint: IAutoMovieJointPose): boolean => joint.bone === `${side}Hand`,
-      ) ?? {
-        bone: `${side}Hand`,
-        flexion: null,
-        abduction: null,
-        twist: null,
-      },
-      pose,
-    };
+  if (prepared === null) return null;
+  return {
+    prepared,
+    shoulder: prepared.upper.worldPosition,
+    span:
+      AutoMovieEngineVector3.length(prepared.lowerOffset) +
+      AutoMovieEngineVector3.length(prepared.effectorOffset),
+    axes,
+    hand: pose.joints.find(
+      (joint: IAutoMovieJointPose): boolean => joint.bone === `${side}Hand`,
+    ) ?? {
+      bone: `${side}Hand`,
+      flexion: null,
+      abduction: null,
+      twist: null,
+    },
+    trunk,
+  };
 }

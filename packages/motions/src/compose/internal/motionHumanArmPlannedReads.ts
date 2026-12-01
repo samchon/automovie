@@ -174,7 +174,7 @@ export function motionHumanArmPlannedReads(
             : resolveHumanPosture(body, {
                   ...p,
                   limbs: { ...p.limbs, [`${c.side}Arm`]: aimed(a, t) },
-                }, undefined, undefined).pose,
+                }).pose,
         c.side,
       );
       fits[a]!.set(t, found);
@@ -196,7 +196,7 @@ export function motionHumanArmPlannedReads(
         const base: IAutoMoviePose =
           carries.length === 1
             ? at(t).pose
-            : resolveHumanPosture(body, { ...p, limbs }, undefined, undefined).pose;
+            : resolveHumanPosture(body, { ...p, limbs }).pose;
         longest = Math.max(
           longest,
           humanArmObservationLongest(

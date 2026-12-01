@@ -34,7 +34,7 @@ export function humanBalanceReadingPlacement(
   sides?: readonly AutoMovieHumanSide[],
 ): IHumanBalanceReadingPlaced {
   const pose: IAutoMoviePose =
-    resolveHumanPosture(body, posture, undefined, {}).pose;
+    resolveHumanPosture(body, posture).pose;
   const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
     frames === undefined
       ? poseBones(body, pose)

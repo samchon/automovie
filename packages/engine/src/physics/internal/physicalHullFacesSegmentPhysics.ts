@@ -34,19 +34,6 @@ export function physicalHullFacesSegmentPhysics(
   return solve(hull, a, b, workspace());
 }
 
-export namespace physicalHullFacesSegmentPhysics {
-  /*
-   * A fixed hull's synchronous queries reuse their own numeric workspace.
-   */
-  export function prepare(
-    hull: IAutoMoviePhysicalHullFaces.IHull,
-  ): (a: IAutoMovieVector3, b: IAutoMovieVector3) => number {
-    const work: IWorkspace = workspace();
-    return (a: IAutoMovieVector3, b: IAutoMovieVector3): number =>
-      solve(hull, a, b, work);
-  }
-}
-
 function solve(
   hull: IAutoMoviePhysicalHullFaces.IHull,
   a: IAutoMovieVector3,
@@ -79,7 +66,7 @@ function solve(
   direction.x = a.x - centre.x;
   direction.y = a.y - centre.y;
   direction.z = a.z - centre.z;
-  const first: IVertex = (work.supports[0] ??= supportSlot(0));
+  const first: IVertex = work.supports[0]!;
   support(direction, first);
   let simplex: ISimplex = work.first;
   let reduced: ISimplex = work.second;
@@ -91,11 +78,11 @@ function solve(
   for (let step: number = 0; step < limit; step++) {
     const vv: number = dot(v, v);
     if (vv <= hull.tolerance * hull.tolerance)
-      return deepest(hull, a, b, work) ?? parameter;
+      return deepest(hull, a, b) ?? parameter;
     // Keep active support records intact while adding the fourth possible one.
     let free: number = 0;
     while ((used & (1 << free)) !== 0) ++free;
-    const next: IVertex = (work.supports[free] ??= supportSlot(free));
+    const next: IVertex = work.supports[free]!;
     direction.x = -v.x;
     direction.y = -v.y;
     direction.z = -v.z;
@@ -114,7 +101,7 @@ function solve(
     simplex.vertices[simplex.size++] = next;
     if (!nearest(simplex, reduced, work))
       return (
-        deepest(hull, a, b, work) ?? enclosing(simplex.vertices) ?? parameter
+        deepest(hull, a, b) ?? enclosing(simplex.vertices) ?? parameter
       );
     const u: IAutoMovieVector3 = combined(reduced, work.ray);
     if (dot(u, u) >= vv) break;
@@ -169,13 +156,12 @@ interface IWorkspace {
   supports: IVertex[];
   first: ISimplex;
   second: ISimplex;
-  face?: ISimplex;
-  edge?: ISimplex;
+  face: ISimplex;
+  edge: ISimplex;
   direction: IAutoMovieVector3;
   ray: IAutoMovieVector3;
   measure: IAutoMovieVector3;
-  level?: Float64Array;
-  slope?: Float64Array;
+
 }
 
 function vector(): IAutoMovieVector3 {
@@ -192,9 +178,11 @@ function supportSlot(slot: number): IVertex {
 
 function workspace(): IWorkspace {
   return {
-    supports: new Array<IVertex>(4),
+    supports: [0, 1, 2, 3].map(supportSlot),
     first: simplexSlots(),
     second: simplexSlots(),
+    face: simplexSlots(),
+    edge: simplexSlots(),
     direction: vector(),
     ray: vector(),
     measure: vector(),
@@ -285,7 +273,7 @@ function nearest(simplex: ISimplex, out: ISimplex, work: IWorkspace): boolean {
   }
   let found: boolean = false;
   let least: number = Infinity;
-  const face: ISimplex = (work.face ??= simplexSlots());
+  const face: ISimplex = work.face;
   // A face is a candidate when the origin lies beyond it from the fourth
   // vertex; a flat tetrahedron offers every face.
   for (const [i, j, k, other] of TETRAHEDRON_FACES) {
@@ -411,7 +399,7 @@ function triangle(
     edge(p, q, out);
     const first: IAutoMovieVector3 = combined(out, work.measure);
     let least: number = dot(first, first);
-    const candidate: ISimplex = (work.edge ??= simplexSlots());
+    const candidate: ISimplex = work.edge;
     for (const start of [q, p]) {
       edge(start, r, candidate);
       const u: IAutoMovieVector3 = combined(candidate, work.measure);
@@ -437,12 +425,11 @@ function deepest(
   hull: IAutoMoviePhysicalHullFaces.IHull,
   a: IAutoMovieVector3,
   b: IAutoMovieVector3,
-  work: IWorkspace,
 ): number | null {
   const e: IAutoMovieVector3 = minus(b, a);
   const faces: readonly IAutoMoviePhysicalHullFaces.IFace[] = hull.faces;
-  const level: Float64Array = (work.level ??= new Float64Array(faces.length));
-  const slope: Float64Array = (work.slope ??= new Float64Array(faces.length));
+  const level: Float64Array = new Float64Array(faces.length);
+  const slope: Float64Array = new Float64Array(faces.length);
   for (let f: number = 0; f < faces.length; f++) {
     level[f] = dot(faces[f]!.normal, a) - faces[f]!.offset;
     slope[f] = dot(faces[f]!.normal, e);
