@@ -1,9 +1,13 @@
 import type { IAutoMovieIntent, IAutoMovieVector3 } from "@automovie/interface";
-import { AutoMovieMotionHumanChain } from "@automovie/motions";
+import {
+  AutoMovieMotionHumanBoardGame,
+  AutoMovieMotionHumanChain,
+} from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
-import { HumanTabletop } from "../../../../../packages/motions/src/lexicon/internal/HumanTabletop";
 import { compositionIntents } from "../../internal/compositionIntents";
+
+import HumanTabletop = AutoMovieMotionHumanBoardGame.Tabletop;
 
 /** Each intent's capability and its parameters, in order. */
 function steps(

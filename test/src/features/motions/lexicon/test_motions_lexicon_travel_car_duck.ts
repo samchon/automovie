@@ -11,11 +11,13 @@ import {
   AutoMovieMotionHumanObject,
   AutoMovieMotionHumanPerformance,
   AutoMovieMotionHumanRefusal,
+  AutoMovieMotionHumanRide,
 } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
-import { HumanTravelCar } from "../../../../../packages/motions/src/lexicon/internal/HumanTravelCar";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
+
+import HumanTravelCar = AutoMovieMotionHumanRide.travelCar;
 
 /**
  * A car entry ducks within the trunk's and neck's range, and the reaching hand

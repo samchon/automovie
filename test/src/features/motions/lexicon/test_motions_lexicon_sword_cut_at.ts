@@ -1,9 +1,9 @@
-import {
-  HumanSwordTiming
-} from "../../../../../packages/motions/src/lexicon/internal/HumanSwordTiming";
+import { AutoMovieMotionHumanBlade } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
 import { nclose } from "../../internal/nclose";
+
+import HumanSwordTiming = AutoMovieMotionHumanBlade.SwordTiming;
 
 /**
  * The `HumanSwordCutAt` law's timing (`HumanSwordTiming.peak`): every movement
