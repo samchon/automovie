@@ -24,7 +24,7 @@ export namespace hingedSwivelSwept {
     /*
      * Completed refinements, keyed by the step whose bracket they refine.
      */
-    refined: Map<number, T>;
+    refined: (T | undefined)[];
 
     /*
      * Whether every swivel from `low` to `high` degrees is certain to
@@ -120,10 +120,10 @@ export namespace hingedSwivelSwept {
           continue;
         if (props.better(before, at) || props.better(after, at)) continue;
         if (!props.better(at, before) && !props.better(at, after)) continue;
-        let refined: T | undefined = branch.refined.get(step);
+        let refined: T | undefined = branch.refined[step];
         if (refined === undefined) {
           refined = props.refine(branch.probe, step * AutoMovieEngineHingedArmSwivel.STEP);
-          branch.refined.set(step, refined);
+          branch.refined[step] = refined;
         }
         if (props.better(refined, chosen)) chosen = refined;
       }

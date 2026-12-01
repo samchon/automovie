@@ -7,6 +7,7 @@ import type {
   IAutoMoviePose,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieSkeletonPoseResolution,
   IAutoMovieTwoBoneArticulation,
   IAutoMovieTwoBoneChainArticulation,
@@ -19,10 +20,12 @@ import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import { AutoMovieEnginePhysics } from "../physics/AutoMovieEnginePhysics";
 import { segmentBoxBound } from "../physics/internal/segmentBoxBound";
 import { AutoMovieEngineRomTolerance } from "../rom/AutoMovieEngineRomTolerance";
+import { AutoMovieEngineBoneIndex } from "./AutoMovieEngineBoneIndex";
 import { AutoMovieEngineKinematics } from "./AutoMovieEngineKinematics";
 import { aimRotationImplementation } from "./internal/aimRotationImplementation";
 import type { Gap } from "./internal/curlColliderGap";
 import { curlColliderGap } from "./internal/curlColliderGap";
+import { indexResolvedBones } from "./internal/indexResolvedBones";
 
 /** Contact-driven chain closure and two-bone articulation. */
 export namespace AutoMovieEngineKinematicsChains {
@@ -69,18 +72,49 @@ export namespace AutoMovieEngineKinematicsChains {
               )
             : null,
       );
-    const bounds: Float64Array = new Float64Array(count);
-    const joints: Map<AutoMovieHumanoidBone, IAutoMovieJointPose> = new Map(
-      input.pose.joints.map(
-        (
-          j: IAutoMovieJointPose,
-        ): [AutoMovieHumanoidBone, IAutoMovieJointPose] => [j.bone, j],
-      ),
-    );
+    // Each bone's joint, the last record of a repeated bone, and the bones in
+    // the order the pose lists them; a curled joint the pose lacks follows.
+    const joints: (IAutoMovieJointPose | undefined)[] = [];
+    const listed: AutoMovieHumanoidBone[] = [];
+    function set(joint: IAutoMovieJointPose): void {
+      const index: number = AutoMovieEngineBoneIndex[joint.bone];
+      if (joints[index] === undefined) listed.push(joint.bone);
+      joints[index] = joint;
+    }
+    for (const joint of input.pose.joints) set(joint);
     function pose(): IAutoMoviePose {
       return {
         ...input.pose,
-        joints: [...joints.values()],
+        joints: listed.map(
+          (bone: AutoMovieHumanoidBone): IAutoMovieJointPose =>
+            joints[AutoMovieEngineBoneIndex[bone]]!,
+        ),
+      };
+    }
+
+    // The pose with one joint at a trial flexion.
+    function tried(
+      bone: AutoMovieHumanoidBone,
+      flexion: number,
+    ): IAutoMoviePose {
+      const previous: IAutoMovieJointPose | undefined =
+        joints[AutoMovieEngineBoneIndex[bone]];
+      const trial: IAutoMovieJointPose = {
+        bone,
+        flexion,
+        abduction: previous?.abduction ?? 0,
+        twist: previous?.twist ?? 0,
+      };
+      const own: IAutoMovieJointPose[] = pose().joints;
+      return {
+        ...input.pose,
+        joints:
+          previous === undefined
+            ? [...own, trial]
+            : own.map(
+                (joint: IAutoMovieJointPose): IAutoMovieJointPose =>
+                  joint.bone === bone ? trial : joint,
+              ),
       };
     }
     const reports: IAutoMovieCurlChainUntilContact.IChainResult[] = [];
@@ -94,68 +128,50 @@ export namespace AutoMovieEngineKinematicsChains {
           "A curled chain needs one positive radius for each of its bones",
         );
       const flexion: number[] = [];
-      const requested: ReadonlySet<AutoMovieHumanoidBone> = new Set(
-        chain.bones,
-      );
-      let fixed: IAutoMovieSkeletonPoseResolution.IOverlayReader | undefined;
-      const edited: AutoMovieHumanoidBone[] = [];
 
-      // The farthest point of the phalanges from the k-th onward from joint k,
-      // metres, by joint, read with the joint's first trial, once the joints
-      // before it are set. Flexing joint k turns those phalanges rigidly about
-      // it, so the distance is the same at every trial angle.
-      const reaches: number[] = [];
+      // Admit the first actual trial, after its original overwrite. Earlier
+      // admission could expose an initial record that this trial replaces.
+      const opening: AutoMovieHumanoidBone | undefined = chain.bones[0];
+      const fixed: IAutoMovieSkeletonPoseResolution.IOverlayReader | undefined =
+        opening === undefined
+          ? undefined
+          : input.resolution?.preparePose(
+              tried(
+                opening,
+                joints[AutoMovieEngineBoneIndex[opening]]?.flexion ?? 0,
+              ),
+              chain.bones,
+            );
 
       // The gap of the phalanges from the k-th onward under the current angles
-      // with joint k at a trial flexion.
-      function gap(k: number, angle: number): number {
-        const bone: AutoMovieHumanoidBone = chain.bones[k]!;
-        const previous: IAutoMovieJointPose | undefined = joints.get(bone);
-        joints.set(bone, {
-          bone,
-          flexion: angle,
-          abduction: previous?.abduction ?? 0,
-          twist: previous?.twist ?? 0,
-        });
-        let resolved: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone>;
-        if (input.resolution === undefined) {
-          const frames: IAutoMovieResolvedBone[] =
-            AutoMovieEngineKinematics.resolvePose(
-              pose(),
-              input.skeleton,
-              input.jointAxes,
-              input.restFrames,
-              input.topology,
-            );
-          resolved = new Map();
-          for (const frame of frames) resolved.set(frame.bone, frame);
-        } else if (fixed === undefined) {
-          // Admit the first actual trial, after its original overwrite. Earlier
-          // admission could expose an initial record that this trial replaces.
-          fixed = input.resolution.preparePose(pose(), requested);
-          for (const name of joints.keys())
-            if (requested.has(name)) edited.push(name);
-          resolved = fixed.resolveMap([]);
-        } else {
-          // Existing records keep their global map positions; newly encountered
-          // chain joints append there. Never manufacture absent future records.
-          if (!edited.includes(bone)) edited.push(bone);
-          const edits: IAutoMovieJointPose[] = [];
-          for (const name of edited) {
-            const joint: IAutoMovieJointPose | undefined = joints.get(name);
-            if (joint !== undefined) edits.push(joint);
-          }
-          resolved = fixed.resolveMap(edits);
-        }
-        if (previous === undefined) joints.delete(bone);
-        else joints.set(bone, previous);
+      // with joint k at a trial flexion, and the farthest point of those
+      // phalanges from joint k, metres. Flexing joint k turns them rigidly
+      // about it, so that distance is the same at every trial angle.
+      function read(k: number, angle: number): ICurlReading {
+        const trial: IAutoMoviePose = tried(chain.bones[k]!, angle);
+        const resolved: IAutoMovieResolvedBones =
+          fixed === undefined
+            ? indexResolvedBones(
+                AutoMovieEngineKinematics.resolvePose(
+                  trial,
+                  input.skeleton,
+                  input.jointAxes,
+                  input.restFrames,
+                  input.topology,
+                ),
+              )
+            : fixed.resolveMap(
+                trial.joints.filter((joint: IAutoMovieJointPose): boolean =>
+                  chain.bones.includes(joint.bone),
+                ),
+              );
+        const bounds: Float64Array = new Float64Array(count);
         let least: number = Infinity;
         let pivot: IAutoMovieVector3 | undefined;
         let far: number = 0;
         for (let i: number = k; i < chain.bones.length; i++) {
-          const from: IAutoMovieResolvedBone | undefined = resolved.get(
-            chain.bones[i]!,
-          );
+          const from: IAutoMovieResolvedBone | undefined =
+            resolved[AutoMovieEngineBoneIndex[chain.bones[i]!]];
           if (from === undefined)
             throw new Error(
               `A curled chain needs the resolvable bone ${chain.bones[i]}`,
@@ -170,7 +186,8 @@ export namespace AutoMovieEngineKinematicsChains {
                     chain.tip,
                   ),
                 )
-              : (resolved.get(next)?.worldPosition ?? from.worldPosition);
+              : (resolved[AutoMovieEngineBoneIndex[next]]?.worldPosition ??
+                from.worldPosition);
           // Each phalanx stops at its own capsule's surface.
           const radius: number = chain.radii[i]!;
           const a: IAutoMovieVector3 = from.worldPosition;
@@ -197,22 +214,24 @@ export namespace AutoMovieEngineKinematicsChains {
                 least,
                 distances[c]!(chain.bones[i]!, a, to, radius),
               );
-          if (reaches[k] === undefined) {
-            pivot ??= from.worldPosition;
-            far = Math.max(
-              far,
-              AutoMovieEngineVector3.distance(from.worldPosition, pivot),
-              AutoMovieEngineVector3.distance(to, pivot),
-            );
-          }
+          pivot ??= from.worldPosition;
+          far = Math.max(
+            far,
+            AutoMovieEngineVector3.distance(from.worldPosition, pivot),
+            AutoMovieEngineVector3.distance(to, pivot),
+          );
         }
-        reaches[k] ??= far;
-        return least;
+        return { gap: least, reach: far };
+      }
+      function gap(k: number, angle: number): number {
+        return read(k, angle).gap;
       }
 
       for (let k: number = 0; k < chain.bones.length; k++) {
         const bone: AutoMovieHumanoidBone = chain.bones[k]!;
-        const current: IAutoMovieJointPose = joints.get(bone) ?? {
+        const current: IAutoMovieJointPose = joints[
+          AutoMovieEngineBoneIndex[bone]
+        ] ?? {
           bone,
           flexion: 0,
           abduction: 0,
@@ -229,7 +248,8 @@ export namespace AutoMovieEngineKinematicsChains {
           ).flexion ?? start,
         );
         let angle: number = start;
-        let open: number = gap(k, start);
+        const started: ICurlReading = read(k, start);
+        let open: number = started.gap;
         if (open > 0) {
           let lo: number = start;
           let hi: number | undefined;
@@ -239,9 +259,9 @@ export namespace AutoMovieEngineKinematicsChains {
           // rig angle is the clinical one less its neutral, so a degree turns
           // them about the joint by a degree's radians, and a chord is shorter
           // than its arc.
-          const rate: number = (reaches[k]! * Math.PI) / 180;
+          const rate: number = (started.reach * Math.PI) / 180;
           // The last step read, and whether `lo` is a step after it.
-          let read: number = start;
+          let last: number = start;
           let unread: boolean = false;
           for (
             let a: number = Math.min(limit, start + step);
@@ -250,7 +270,7 @@ export namespace AutoMovieEngineKinematicsChains {
           ) {
             // A joint already past its range steps back to it, so the turn
             // is the angle's change either way.
-            if (Math.abs(a - read) * rate < open - CURL_CLEARED) {
+            if (Math.abs(a - last) * rate < open - CURL_CLEARED) {
               lo = a;
               unread = true;
               if (a >= limit) break;
@@ -264,7 +284,7 @@ export namespace AutoMovieEngineKinematicsChains {
             }
             lo = a;
             open = here;
-            read = a;
+            last = a;
             unread = false;
             if (a >= limit) break;
           }
@@ -290,10 +310,13 @@ export namespace AutoMovieEngineKinematicsChains {
           }
           angle = lo;
         }
-        joints.set(bone, { ...current, bone, flexion: angle });
+        set({ ...current, bone, flexion: angle });
         flexion.push(angle);
       }
-      const final: number = gap(0, joints.get(chain.bones[0]!)!.flexion ?? 0);
+      const final: number = gap(
+        0,
+        joints[AutoMovieEngineBoneIndex[chain.bones[0]!]]!.flexion ?? 0,
+      );
       reports.push({ bones: chain.bones, flexion, gap: final });
     }
     return { pose: pose(), chains: reports };
@@ -641,4 +664,19 @@ interface ITwoBoneTarget {
    * Original solveTwoBoneIK lift, degrees.
    */
   lift: number;
+}
+
+/*
+ * One trial reading of a curled chain from one of its joints onward, metres.
+ */
+interface ICurlReading {
+  /*
+   * The least gap between those phalanges and the colliders.
+   */
+  gap: number;
+
+  /*
+   * The farthest of their points from the joint.
+   */
+  reach: number;
 }

@@ -533,10 +533,9 @@ export namespace AutoMovieEngineKinematics {
   }
 
   /**
-   * Fresh clinical tuples indexed in source order, LAST duplicate wins. Null
-   * angles keep their clinical-zero reading. The caller owns the table and
-   * tuples; nothing is retained. O(J) output and the existing entry array
-   * preserve the original map admission, with no per-call mapper closure.
+   * Fresh clinical tuples by bone index, LAST duplicate wins. Null angles keep
+   * their clinical-zero reading. The caller owns the table and tuples; nothing
+   * is retained.
    *
    * @param pose The actual pose whose joint channels are read.
    * @returns Fresh indexed clinical-degree tuples.
@@ -2967,25 +2966,16 @@ export namespace AutoMovieEngineKinematics {
     // A failed refusal pass must still run the whole sweep. Its unchanged
     // branch, step and refinement bracket have already produced the same pure
     // candidates, so retain that completed work for this solve's fallback.
-    const completed: Map<IHingedArmBranch, IHingedArmSweep> = new Map<
-      IHingedArmBranch,
-      IHingedArmSweep
-    >();
-    function record(stop: IHingedArmBranch): IHingedArmSweep {
-      let branch: IHingedArmSweep | undefined = completed.get(stop);
-      if (branch === undefined) {
+    const sweeps: readonly IHingedArmSweep[] = stops.map(
+      (stop: IHingedArmBranch): IHingedArmSweep => {
         const posed: (
           swivel: number,
         ) => AutoMovieEngineHingedArmSwivel.IPoseResult = pose(stop.theta);
-        branch = {
-          posed,
-          probe: prober(stop, posed),
-          steps: [],
-          refined: new Map<number, IHingedArmScored>(),
-        };
-        completed.set(stop, branch);
-      }
-      return branch;
+        return { posed, probe: prober(stop, posed), steps: [], refined: [] };
+      },
+    );
+    function record(stop: IHingedArmBranch): IHingedArmSweep {
+      return sweeps[stops.indexOf(stop)]!;
     }
 
     // The caller's certified refusal on a branch, built once for the solve:
@@ -3189,7 +3179,7 @@ export namespace AutoMovieEngineKinematics {
         )
       )
         return null;
-      const starts: Map<IHingedArmSweep["posed"], number> = new Map();
+      const starts: number[] = [];
       for (const stop of swept) {
         const branch: IHingedArmSweep = record(stop);
         const swivels: readonly number[] | null = least(
@@ -3201,7 +3191,7 @@ export namespace AutoMovieEngineKinematics {
           const candidate: IHingedArmScored = branch.probe(angle);
           if (best === null || better(candidate, best)) best = candidate;
         }
-        starts.set(branch.posed, best!.swivel);
+        starts.push(best!.swivel);
       }
       return hingedSwivelPole.search<IHingedArmScored>({
         branches: swept.map(
@@ -3213,7 +3203,12 @@ export namespace AutoMovieEngineKinematics {
           },
         ),
         pole: (posed: IHingedArmSweep["posed"]): number | null =>
-          starts.get(posed) ?? null,
+          starts[
+            swept.findIndex(
+              (stop: IHingedArmBranch): boolean =>
+                record(stop).posed === posed,
+            )
+          ] ?? null,
         better,
         refine,
         step: AutoMovieEngineHingedArmSwivel.STEP,

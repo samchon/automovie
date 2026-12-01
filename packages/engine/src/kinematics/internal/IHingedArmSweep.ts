@@ -23,7 +23,7 @@ export interface IHingedArmSweep {
   /*
    * Final actual candidate of each already-refined original step bracket.
    */
-  refined: Map<number, IHingedArmScored>;
+  refined: (IHingedArmScored | undefined)[];
 
   /*
    * The caller's certified refusal of swivel intervals on this branch

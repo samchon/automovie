@@ -3,7 +3,6 @@ import type {
   IAutoMovieAngleRange,
   IAutoMovieJointAxes,
   IAutoMovieJointConstraint,
-  IAutoMovieJointPose,
   IAutoMoviePose,
   IAutoMoviePoseJointCodec,
   IAutoMoviePoseRig,
@@ -11,6 +10,7 @@ import type {
   IAutoMovieResolvedJointAngles,
 } from "@automovie/interface";
 
+import { AutoMovieEngineBoneIndex } from "../AutoMovieEngineBoneIndex";
 import { AutoMovieEngineKinematics } from "../AutoMovieEngineKinematics";
 
 /*
@@ -27,7 +27,7 @@ interface IPoseJointCodecImplementation {
   prepare(rig?: IAutoMoviePoseRig): () => IAutoMoviePoseJointCodec.ICodec;
   index(
     pose: IAutoMoviePose,
-  ): Map<AutoMovieHumanoidBone, [number, number, number]>;
+  ): ([number, number, number] | undefined)[];
 }
 
 /*
@@ -68,10 +68,9 @@ function createPoseJointCodec(
           rig.skeleton,
           rig.jointAxes,
         );
-  const declared: Map<AutoMovieHumanoidBone, IAutoMovieJointConstraint | null> =
-    new Map();
+  const declared: (IAutoMovieJointConstraint | null | undefined)[] = [];
   for (const bone of rig?.skeleton.bones ?? [])
-    declared.set(bone.bone, bone.constraint ?? null);
+    declared[AutoMovieEngineBoneIndex[bone.bone]] = bone.constraint ?? null;
   return {
     rotation: (
       bone: AutoMovieHumanoidBone,
@@ -97,7 +96,7 @@ function createPoseJointCodec(
                 bone,
                 constraint: AutoMovieEngineKinematics.getConstraint(
                   bone,
-                  declared.get(bone) ?? null,
+                  declared[AutoMovieEngineBoneIndex[bone]] ?? null,
                 ),
               },
         );
@@ -108,7 +107,7 @@ function createPoseJointCodec(
       const c: IAutoMovieJointConstraint | null =
         AutoMovieEngineKinematics.getConstraint(
           bone,
-          declared.get(bone) ?? null,
+          declared[AutoMovieEngineBoneIndex[bone]] ?? null,
         );
       return (
         c === null ||
@@ -136,17 +135,23 @@ function preparePoseJointCodec(
 }
 
 /*
- * Fresh clinical tuples indexed in source order, LAST duplicate wins. Null
- * angles keep their clinical-zero reading. The caller owns the map and
- * tuples; nothing is retained. O(J) output and the existing entry array
- * preserve the original map admission, with no per-call mapper closure.
+ * Fresh clinical tuples by bone index, LAST duplicate wins. Null angles keep
+ * their clinical-zero reading. The caller owns the table and tuples; nothing
+ * is retained.
  * Parameter pose: The actual pose whose joint channels are read.
  * Returns: Fresh indexed clinical-degree tuples.
  */
 function indexPoseJoints(
   pose: IAutoMoviePose,
-): Map<AutoMovieHumanoidBone, [number, number, number]> {
-  return new Map(pose.joints.map(entry));
+): ([number, number, number] | undefined)[] {
+  const table: ([number, number, number] | undefined)[] = [];
+  for (const joint of pose.joints)
+    table[AutoMovieEngineBoneIndex[joint.bone]] = [
+      joint.flexion ?? 0,
+      joint.abduction ?? 0,
+      joint.twist ?? 0,
+    ];
+  return table;
 }
 
 /*
@@ -155,17 +160,4 @@ function indexPoseJoints(
  */
 function mobile(range: IAutoMovieAngleRange | null): boolean {
   return range !== null && range.max > range.min;
-}
-
-/*
- * One fresh clinical tuple and its bone, preserving the pose's source read
- * order.
- */
-function entry(
-  joint: IAutoMovieJointPose,
-): [AutoMovieHumanoidBone, [number, number, number]] {
-  return [
-    joint.bone,
-    [joint.flexion ?? 0, joint.abduction ?? 0, joint.twist ?? 0],
-  ];
 }

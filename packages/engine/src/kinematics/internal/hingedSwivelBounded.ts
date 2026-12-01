@@ -71,7 +71,7 @@ export namespace hingedSwivelBounded {
     /*
      * Completed refinements, keyed by the step whose bracket they refine.
      */
-    refined: Map<number, T>;
+    refined: (T | undefined)[];
 
     /*
      * Whether every swivel from `low` to `high` degrees is certain to
@@ -188,7 +188,7 @@ export namespace hingedSwivelBounded {
           key(at(k)) > key(hingedSwivelAhead.exact(candidate))
         );
       }
-      const minima: Set<number> = new Set();
+      const minima: boolean[] = [];
       for (const step of order) {
         if (key(bracket[step]!) > best) break;
         const here: T = value(step);
@@ -209,13 +209,13 @@ export namespace hingedSwivelBounded {
         }
         if (ahead(before) || ahead(after)) continue;
         if (!behind(before) && !behind(after)) continue;
-        let refined: T | undefined = branch.refined.get(step);
+        let refined: T | undefined = branch.refined[step];
         if (refined === undefined) {
           refined = props.refine(branch.probe, step * AutoMovieEngineHingedArmSwivel.STEP);
-          branch.refined.set(step, refined);
+          branch.refined[step] = refined;
         }
         note(refined);
-        minima.add(step);
+        minima[step] = true;
       }
 
       // The sweep's own first-of-equals choice over what was read.
@@ -225,8 +225,8 @@ export namespace hingedSwivelBounded {
           : branch.steps[step];
         if (scored === undefined) continue;
         if (chosen === null || props.better(scored, chosen)) chosen = scored;
-        if (minima.has(step)) {
-          const refined: T = branch.refined.get(step)!;
+        if (minima[step] === true) {
+          const refined: T = branch.refined[step]!;
           if (props.better(refined, chosen)) chosen = refined;
         }
       }
