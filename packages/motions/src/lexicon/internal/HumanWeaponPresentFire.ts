@@ -16,7 +16,7 @@ import type {
 
 import { HumanSupportFrame } from "../../carrier/internal/HumanSupportFrame";
 import { motionClock } from "../../compose/internal/motionClock";
-import { AutoMovieMotionHumanArm } from "../../compose/internal/AutoMovieMotionHumanArm";
+import { AutoMovieMotionHumanArmPlanned } from "../../compose/internal/AutoMovieMotionHumanArmPlanned";
 import { motionManner } from "../../compose/internal/motionManner";
 import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
 import { HumanHand } from "../../posture/internal/HumanHand";
@@ -213,7 +213,7 @@ export const HumanWeaponPresentFire: IAutoMovieMotionHumanActionLaw<IAutoMovieMo
           end: shooting.duration,
         },
         // The clock is the law's own, lengthened by a slower tempo.
-        together: AutoMovieMotionHumanArm.together(
+        together: AutoMovieMotionHumanArmPlanned.together(
           context.handover,
           true,
           context.tempo,

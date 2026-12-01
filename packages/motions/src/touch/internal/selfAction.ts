@@ -18,11 +18,13 @@ import type {
   IAutoMovieMotionManner,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanArm } from "../../compose/internal/AutoMovieMotionHumanArm";
 import { AutoMovieMotionHumanArmPlanned } from "../../compose/internal/AutoMovieMotionHumanArmPlanned";
 import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanHand } from "../../compose/internal/AutoMovieMotionHumanHand";
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
+import { AutoMovieMotionHumanArmAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
+import { AutoMovieMotionHumanArmCarry } from "../../compose/internal/AutoMovieMotionHumanArmCarry";
+import { AutoMovieMotionHumanArmTarget } from "../../compose/internal/AutoMovieMotionHumanArmTarget";
 import { AutoMovieMotionHumanJoints } from "../../compose/internal/AutoMovieMotionHumanJoints";
 import { AutoMovieMotionHumanRange } from "../../compose/internal/AutoMovieMotionHumanRange";
 import { AutoMovieMotionHumanTarget } from "../../compose/internal/AutoMovieMotionHumanTarget";
@@ -46,7 +48,7 @@ import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture"
  * travel bound (`AutoMovieMotionHumanArmPlanned.reaching`), or 0.4 s for the
  * head and the shoulders, perform the stroke, hold and return in the rise's
  * time. Each arm's raise, hold and lowering are planned as one trajectory over
- * the clock's instants (`AutoMovieMotionHumanArm.carried`), from the entry's
+ * the clock's instants (`AutoMovieMotionHumanArmCarry.carried`), from the entry's
  * angles to a named place of the air (`AutoMovieMotionHumanTargetGrid.place`):
  * overhead above the shoulders for the stretch, palms up; overhead and outside
  * them for victory, the hands fists, as winners raise their arms above the
@@ -152,7 +154,7 @@ export namespace selfAction {
         posture,
         AutoMovieMotionHumanTargetGrid.place(body, r.side, r.grid),
       );
-      return AutoMovieMotionHumanArm.goal(
+      return AutoMovieMotionHumanArmTarget.goal(
         body,
         r.side,
         AutoMovieMotionHumanTarget.hand(
@@ -195,8 +197,8 @@ export namespace selfAction {
                 body,
                 entry,
                 r.side,
-                AutoMovieMotionHumanArm.angles(context.entry.pose, r.side),
-                AutoMovieMotionHumanArm.angles(
+                AutoMovieMotionHumanArmAngles.angles(context.entry.pose, r.side),
+                AutoMovieMotionHumanArmAngles.angles(
                   resolveHumanPosture(body, {
                     ...entry,
                     limbs: {
@@ -245,13 +247,13 @@ export namespace selfAction {
     function raise(r: IRaised): void {
       const side: AutoMovieHumanSide = r.side;
       primitives.push(
-        AutoMovieMotionHumanArm.carried({
+        AutoMovieMotionHumanArmCarry.carried({
           body,
           side,
           ...(together === undefined ? {} : { beside: together }),
           from: 0,
           to: clock.duration,
-          rest: AutoMovieMotionHumanArm.angles(context.entry.pose, side),
+          rest: AutoMovieMotionHumanArmAngles.angles(context.entry.pose, side),
           weight: (seconds: number): number =>
             clock.envelope(["start", "ready"], ["relax", "end"], seconds),
           // The raise, the hold and the lowering, planned over the clock's

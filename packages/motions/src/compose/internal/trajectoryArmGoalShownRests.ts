@@ -14,7 +14,7 @@ import type {
 import { HumanArmClearance } from "../../posture/internal/HumanArmClearance";
 import { HumanLimbFit } from "../../posture/internal/HumanLimbFit";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
-import { AutoMovieMotionHumanArm } from "./AutoMovieMotionHumanArm";
+import { AutoMovieMotionHumanArmAngles } from "./AutoMovieMotionHumanArmAngles";
 import { AutoMovieMotionHumanArmTrajectory } from "./AutoMovieMotionHumanArmTrajectory";
 import { trajectoryArmGoal } from "./trajectoryArmGoal";
 import { trajectoryLimbSwivels } from "./trajectoryLimbSwivels";
@@ -73,7 +73,7 @@ export function trajectoryArmGoalShownRests(
     const pose: IAutoMoviePose = resolveHumanPosture(body, { ...at, limbs });
     for (const arm of arms)
       if (!written.includes(arm))
-        out.set(limb(arm), AutoMovieMotionHumanArm.angles(pose, arm.side));
+        out.set(limb(arm), AutoMovieMotionHumanArmAngles.angles(pose, arm.side));
   }
   if (written.length === 0) return out;
 
@@ -125,6 +125,6 @@ export function trajectoryArmGoalShownRests(
     near,
   ).pose;
   for (const arm of written)
-    out.set(limb(arm), AutoMovieMotionHumanArm.angles(pose, arm.side));
+    out.set(limb(arm), AutoMovieMotionHumanArmAngles.angles(pose, arm.side));
   return out;
 }

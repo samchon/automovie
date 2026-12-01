@@ -22,7 +22,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
-import { AutoMovieMotionHumanArm } from "../../compose/internal/AutoMovieMotionHumanArm";
+import { AutoMovieMotionHumanArmAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
 import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanHead } from "../../compose/internal/AutoMovieMotionHumanHead";
 import { AutoMovieMotionHumanJoints } from "../../compose/internal/AutoMovieMotionHumanJoints";
@@ -41,6 +41,7 @@ import { stretchCrossBody } from "./stretchCrossBody";
 import { stretchHoldClock } from "./stretchHoldClock";
 import { stretchOverheadPlace } from "./stretchOverheadPlace";
 import { stretchQuadriceps } from "./stretchQuadriceps";
+import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
 
 /*
  * A standing static stretch or yoga pose held and released: the neck side bend,
@@ -236,7 +237,7 @@ export namespace stretch {
     function rest(
       s: AutoMovieHumanSide,
     ): IAutoMovieMotionHumanArmAngles.IAngles {
-      return AutoMovieMotionHumanArm.angles(context.entry.pose, s);
+      return AutoMovieMotionHumanArmAngles.angles(context.entry.pose, s);
     }
     const primitives: IAutoMovieMotionHumanPrimitive[] = [];
     let contacts: IAutoMovieMotionHumanContactWindow[] =
@@ -429,7 +430,7 @@ export namespace stretch {
         });
         const placement: IAutoMovieMotionHumanFoot.IPlacement = {
           ankle,
-          rotation: HumanFoot.rotation(entry.yaw, -60),
+          rotation: HumanFootRotation(entry.yaw, -60),
         };
         primitives.push(
           balance(other),
@@ -472,7 +473,7 @@ export namespace stretch {
           ),
           rotation: AutoMovieEngineQuaternion.multiply(
             AutoMovieEngineQuaternion.fromAxisAngle(forward, sign * 90),
-            HumanFoot.rotation(entry.yaw - sign * 45, 0),
+            HumanFootRotation(entry.yaw - sign * 45, 0),
           ),
         };
         primitives.push(balance(other), lifted(placement));

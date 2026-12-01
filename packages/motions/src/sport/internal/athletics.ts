@@ -20,9 +20,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanArm } from "../../compose/internal/AutoMovieMotionHumanArm";
 import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
+import { AutoMovieMotionHumanArmAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
+import { AutoMovieMotionHumanArmPlanned } from "../../compose/internal/AutoMovieMotionHumanArmPlanned";
 import { AutoMovieMotionHumanLeg } from "../../compose/internal/AutoMovieMotionHumanLeg";
 import { AutoMovieMotionHumanPlaced } from "../../compose/internal/AutoMovieMotionHumanPlaced";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
@@ -396,12 +397,12 @@ export namespace athletics {
           side,
           from: 0,
           to: clock.duration,
-          rest: AutoMovieMotionHumanArm.angles(context.entry.pose, side),
+          rest: AutoMovieMotionHumanArmAngles.angles(context.entry.pose, side),
           weight: (seconds: number): number =>
             into(seconds) * (1 - drive(seconds)),
           span,
           // The clock is the law's own, lengthened by a slower tempo.
-          together: AutoMovieMotionHumanArm.together(
+          together: AutoMovieMotionHumanArmPlanned.together(
             context.handover,
             true,
             context.tempo,

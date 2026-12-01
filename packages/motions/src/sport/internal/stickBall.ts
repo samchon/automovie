@@ -23,9 +23,9 @@ import type {
 } from "@automovie/interface";
 
 import { HumanBall } from "../../ballStrike/internal/HumanBall";
-import { AutoMovieMotionHumanArm } from "../../compose/internal/AutoMovieMotionHumanArm";
 import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
+import { AutoMovieMotionHumanArmAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
 import { AutoMovieMotionHumanPlaced } from "../../compose/internal/AutoMovieMotionHumanPlaced";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { motionClock } from "../../compose/internal/motionClock";
@@ -422,7 +422,7 @@ export namespace stickBall {
           side: hand,
           from: 0,
           to: clock.duration,
-          rest: AutoMovieMotionHumanArm.angles(context.entry.pose, hand),
+          rest: AutoMovieMotionHumanArmAngles.angles(context.entry.pose, hand),
           weight: (at: number): number => (takes ? taking!.progress(at) : 1),
           surface: "grip",
           shape: "fist",

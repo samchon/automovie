@@ -17,7 +17,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanArm } from "../../compose/internal/AutoMovieMotionHumanArm";
+import { AutoMovieMotionHumanArmAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
 import { AutoMovieMotionHumanArmTarget } from "../../compose/internal/AutoMovieMotionHumanArmTarget";
 import { AutoMovieMotionHumanHand } from "../../compose/internal/AutoMovieMotionHumanHand";
 import { AutoMovieMotionHumanTarget } from "../../compose/internal/AutoMovieMotionHumanTarget";
@@ -270,7 +270,7 @@ export function grappleArms(
       plan: goals,
       base,
       side: sides[0]!,
-      rest: AutoMovieMotionHumanArm.angles(start(), sides[0]!),
+      rest: AutoMovieMotionHumanArmAngles.angles(start(), sides[0]!),
       span: { start: reach, ready: take, relax: release, end },
       perceived: scene(sides[0]!),
       ...(sides.length < 2
@@ -279,7 +279,7 @@ export function grappleArms(
             with: [
               {
                 side: sides[1]!,
-                rest: AutoMovieMotionHumanArm.angles(start(), sides[1]!),
+                rest: AutoMovieMotionHumanArmAngles.angles(start(), sides[1]!),
                 perceived: scene(sides[1]!),
               },
             ],

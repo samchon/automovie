@@ -26,7 +26,7 @@ import type {
 
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
-import { AutoMovieMotionHumanArm } from "../../compose/internal/AutoMovieMotionHumanArm";
+import { AutoMovieMotionHumanArmAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
 import { AutoMovieMotionHumanArmObservation } from "../../compose/internal/AutoMovieMotionHumanArmObservation";
 import { AutoMovieMotionHumanArmPlanned } from "../../compose/internal/AutoMovieMotionHumanArmPlanned";
 import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
@@ -419,7 +419,7 @@ export namespace handToFace {
           body,
           atFace,
           side,
-          AutoMovieMotionHumanArm.angles(context.entry.pose, side),
+          AutoMovieMotionHumanArmAngles.angles(context.entry.pose, side),
           { ...laid.goal, reference: laid.reference },
         ),
       );
@@ -474,7 +474,7 @@ export namespace handToFace {
         body,
         clock,
         side,
-        rest: AutoMovieMotionHumanArm.angles(context.entry.pose, side),
+        rest: AutoMovieMotionHumanArmAngles.angles(context.entry.pose, side),
         effector: effector(side),
         region: place,
         kind: row.kind,

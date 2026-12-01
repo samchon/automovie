@@ -207,6 +207,13 @@ export namespace AutoMovieMotionHumanArmPhrase {
   export function oscillate(
     props: IAutoMovieMotionHumanArmPhrase.IOscillateProps,
   ): IAutoMovieMotionHumanPrimitive {
+    const extent: number =
+      props.contact === undefined ? (props.manner?.extent ?? 1) : 1;
+    const wave: (seconds: number) => number = motionClock.prepareWave(
+      props.clock,
+      ["strokeStart", "strokeEnd"],
+      props.cycles,
+    );
     return {
       ...AutoMovieMotionHumanArmMove.move({
         body: props.body,
@@ -218,17 +225,7 @@ export namespace AutoMovieMotionHumanArmPhrase {
           posture: IAutoMovieMotionHumanPosture,
           seconds: number,
         ): IAutoMovieMotionHumanArmTarget.ITarget =>
-          props.pose(
-            posture,
-            seconds,
-            (props.contact === undefined ? (props.manner?.extent ?? 1) : 1) *
-              motionClock.wave(
-                props.clock,
-                ["strokeStart", "strokeEnd"],
-                props.cycles,
-                seconds,
-              ),
-          ),
+          props.pose(posture, seconds, extent * wave(seconds)),
         weight: (seconds: number): number =>
           props.clock.envelope(["start", "ready"], ["relax", "end"], seconds),
         curvature: props.manner?.curvature ?? 0,

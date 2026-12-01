@@ -4,7 +4,7 @@ import type {
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanArm } from "../../compose/internal/AutoMovieMotionHumanArm";
+import { AutoMovieMotionHumanArmTarget } from "../../compose/internal/AutoMovieMotionHumanArmTarget";
 
 /*
  * Arm goals that put hand surfaces on their points, the contact first and the
@@ -12,7 +12,7 @@ import { AutoMovieMotionHumanArm } from "../../compose/internal/AutoMovieMotionH
  *
  * A hand goal names a surface, a point and a hand rotation. Each wrist is
  * placed for the asked rotation and the surface is declared as the goal's
- * contact (`AutoMovieMotionHumanArm.goal`), so where the arm cannot turn the
+ * contact (`AutoMovieMotionHumanArmTarget.goal`), so where the arm cannot turn the
  * hand as asked the posture resolver re-aims the wrist until the surface stays
  * on its point and the rotation gives way.
  * Parameter body: The body.
@@ -29,6 +29,6 @@ export function handGoals(
   if (requests.length === 0) return posture;
   const limbs: IAutoMovieMotionHumanPosture["limbs"] = { ...posture.limbs };
   for (const r of requests)
-    limbs[`${r.side}Arm`] = AutoMovieMotionHumanArm.goal(body, r.side, r);
+    limbs[`${r.side}Arm`] = AutoMovieMotionHumanArmTarget.goal(body, r.side, r);
   return { ...posture, limbs };
 }

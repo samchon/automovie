@@ -25,7 +25,7 @@ import { HumanBoneGroups } from "../../posture/internal/HumanBoneGroups";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { HumanHandTarget } from "../../posture/internal/HumanHandTarget";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
-import { AutoMovieMotionHumanArm } from "./AutoMovieMotionHumanArm";
+import { AutoMovieMotionHumanArmCarry } from "./AutoMovieMotionHumanArmCarry";
 import { AutoMovieMotionHumanHand } from "./AutoMovieMotionHumanHand";
 import { AutoMovieMotionHumanTarget } from "./AutoMovieMotionHumanTarget";
 import { AutoMovieMotionHumanTargetGrid } from "./AutoMovieMotionHumanTargetGrid";
@@ -34,7 +34,7 @@ import { HumanPalmOnSphere } from "./HumanPalmOnSphere";
 /*
  * An arm carried to a place of the air: the hand surface laid on a point with a
  * facing, the arm's reach, hold and return planned as one trajectory over the
- * span the law states (`AutoMovieMotionHumanArm.carried`) and the fingers
+ * span the law states (`AutoMovieMotionHumanArmCarry.carried`) and the fingers
  * shaped by the weight; without a span, the deprecated joint-space carry by the
  * weight. The exercise, stretching, dance and sport laws place their arms this
  * way, at named grid places of the body
@@ -87,7 +87,7 @@ export namespace AutoMovieMotionHumanPlaced {
       (axis: IAutoMovieHumanLimbGoalAxisRange): number => axis.from,
     );
     return [
-      AutoMovieMotionHumanArm.carried({
+      AutoMovieMotionHumanArmCarry.carried({
         body: props.body,
         side: props.side,
         from: props.from,

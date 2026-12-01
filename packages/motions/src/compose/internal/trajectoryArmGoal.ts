@@ -9,6 +9,7 @@ import type {
   IAutoMovieMotionHumanArmCarry,
   IAutoMovieMotionHumanArmPlanned,
   IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanEntryState,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrimitive,
   IAutoMoviePose,
@@ -16,7 +17,8 @@ import type {
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
-import { AutoMovieMotionHumanArm } from "./AutoMovieMotionHumanArm";
+import { AutoMovieMotionHumanArmAngles } from "./AutoMovieMotionHumanArmAngles";
+import { AutoMovieMotionHumanArmCarry } from "./AutoMovieMotionHumanArmCarry";
 import { AutoMovieMotionHumanArmPlanned } from "./AutoMovieMotionHumanArmPlanned";
 import { AutoMovieMotionInterval } from "./AutoMovieMotionInterval";
 import { composeMotionHumanAction } from "./composeMotionHumanAction";
@@ -28,7 +30,7 @@ import { motionHumanArmPlannedChoice } from "./motionHumanArmPlannedChoice";
 /*
  * A law's arm goal, written afresh at every second of its plan, planned instead
  * as one admitted trajectory of the arm over a span
- * (`AutoMovieMotionHumanArm.carried` with the span).
+ * (`AutoMovieMotionHumanArmCarry.carried` with the span).
  *
  * A plan whose posture writes a moving or turning arm goal at each second
  * leaves the limb fit to solve every second alone: where two arm solutions
@@ -66,7 +68,7 @@ import { motionHumanArmPlannedChoice } from "./motionHumanArmPlannedChoice";
  * members.
  * Returns: The plan with the arm written by its planned trajectory.
  * When no arm trajectory meets the trajectory's constraints
- * (`AutoMovieMotionHumanArm.carried`), as the plan is composed.
+ * (`AutoMovieMotionHumanArmCarry.carried`), as the plan is composed.
  * When the plan writes no goal for the arm at an instant the
  * trajectory reads.
  */
@@ -184,7 +186,7 @@ function lay(props: trajectoryArmGoal.IProps): IAutoMovieMotionHumanActionPlan {
   // when the first of them is prepared, each arm on its own hold.
   const group: IAutoMovieMotionHumanArmPlanned.ITogether | undefined =
     props.together ??
-    (arms.length > 1 ? AutoMovieMotionHumanArm.together() : undefined);
+    (arms.length > 1 ? AutoMovieMotionHumanArmPlanned.together() : undefined);
   const beside: IAutoMovieMotionHumanArmPlanned.ITogether | undefined =
     props.beside;
   const kept: Map<trajectoryArmGoal.Limb, IAutoMovieMotionHumanPosture["joints"]> =
@@ -276,7 +278,7 @@ function lay(props: trajectoryArmGoal.IProps): IAutoMovieMotionHumanActionPlan {
         arm.span ?? props.span,
         events,
       );
-      return AutoMovieMotionHumanArm.carried({
+      return AutoMovieMotionHumanArmCarry.carried({
         ...(group === undefined ? {} : { together: group }),
         ...(beside === undefined ? {} : { beside }),
         ...(arm.disc === undefined ? {} : { disc: arm.disc }),
@@ -307,7 +309,7 @@ function lay(props: trajectoryArmGoal.IProps): IAutoMovieMotionHumanActionPlan {
         // (`after: "angles"`), so the seam after the span meets it.
         ...(span.relax < span.end - 1e-9
           ? {
-              back: AutoMovieMotionHumanArm.angles(
+              back: AutoMovieMotionHumanArmAngles.angles(
                 resolveHumanPosture(props.context.body, read(span.end)),
                 arm.side,
               ),
@@ -417,7 +419,7 @@ export namespace trajectoryArmGoal {
      * arm from which the display's trajectory of the plan's own goal runs to a
      * trajectory that starts later, which leaves from where that one shows the arm
      * (`trajectoryArmGoalShownRests`); the arm as the action is entered when absent
-     * (`AutoMovieMotionHumanArm.entered`), the rest every trajectory takes unless
+     * (`AutoMovieMotionHumanArmAngles.angles` of the entry pose), the rest every trajectory takes unless
      * its law states another.
      */
     rest?: IAutoMovieMotionHumanArmAngles.IAngles;
@@ -525,16 +527,22 @@ export namespace trajectoryArmGoal {
    * states none. An action's context is one; a helper that lays a trajectory from
    * another pose (a seed, an address) states that pose as the entry.
    */
-  export interface IContext extends AutoMovieMotionHumanArm.IEntered {
+  export interface IContext {
     /*
      * The body.
      */
     body: IAutoMovieMotionHumanBody;
+
+    /*
+     * The entry: the displayed pose the action is entered with.
+     */
+    entry: Pick<IAutoMovieMotionHumanEntryState, "pose">;
   }
 
   /*
    * An arm's rest: the one its law states, else the arm as the action is
-   * entered (`AutoMovieMotionHumanArm.entered`), so a trajectory plans from the
+   * entered (`AutoMovieMotionHumanArmAngles.angles` of the entry pose), so a
+   * trajectory plans from the
    * entry state (motion laws, law-design.md "Entry state").
    * Parameter context: The action's context.
    * Parameter arm: The arm.
@@ -544,7 +552,10 @@ export namespace trajectoryArmGoal {
     context: IContext,
     arm: Pick<IArm, TrajectoryArmGoalRestArm>,
   ): IAutoMovieMotionHumanArmAngles.IAngles {
-    return arm.rest ?? AutoMovieMotionHumanArm.entered(context, arm.side);
+    return (
+      arm.rest ??
+      AutoMovieMotionHumanArmAngles.angles(context.entry.pose, arm.side)
+    );
   }
 
   /*

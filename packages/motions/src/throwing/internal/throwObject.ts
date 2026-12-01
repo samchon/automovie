@@ -30,7 +30,6 @@ import type {
 
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { HumanSupportFrame } from "../../carrier/internal/HumanSupportFrame";
-import { AutoMovieMotionHumanArm } from "../../compose/internal/AutoMovieMotionHumanArm";
 import { AutoMovieMotionHumanArmTarget } from "../../compose/internal/AutoMovieMotionHumanArmTarget";
 import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
@@ -224,7 +223,7 @@ export namespace throwObject {
       new Set<AutoMovieHumanoidBone>([`${side}Hand`]),
     );
     const origin: IAutoMovieMotionHumanArmTarget.IOrigin =
-      AutoMovieMotionHumanArm.origin(
+      AutoMovieMotionHumanArmTarget.origin(
         body,
         restBones,
         { origin: context.entry.posture.root, yaw: context.entry.posture.yaw },
@@ -249,7 +248,7 @@ export namespace throwObject {
     type GripFrame = Pick<IAutoMovieMotionHumanArmTarget.ITarget, GripFrame2>;
     function restAt(posture: IAutoMovieMotionHumanPosture): GripFrame {
       return {
-        point: AutoMovieMotionHumanArm.point(posture, origin),
+        point: AutoMovieMotionHumanArmTarget.point(posture, origin),
         rotation: AutoMovieEngineQuaternion.multiply(
           HumanFrame.turn(posture.yaw),
           origin.rotation,

@@ -21,7 +21,7 @@ import type {
 } from "@automovie/interface";
 
 import { stand } from "../../compose/locomotion/stand";
-import { AutoMovieMotionHumanArm } from "../../compose/internal/AutoMovieMotionHumanArm";
+import { AutoMovieMotionHumanArmAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
 import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanBound } from "../../law/internal/HumanBound";
@@ -229,12 +229,12 @@ export function HumanSurfaceBoard(
     context,
     plan: carried,
     side: first.side,
-    rest: AutoMovieMotionHumanArm.angles(entry.pose, first.side),
+    rest: AutoMovieMotionHumanArmAngles.angles(entry.pose, first.side),
     span,
     with: others.map(
       ({ side }: IRideGrip): trajectoryArmGoal.IArm => ({
         side,
-        rest: AutoMovieMotionHumanArm.angles(entry.pose, side),
+        rest: AutoMovieMotionHumanArmAngles.angles(entry.pose, side),
       }),
     ),
   });

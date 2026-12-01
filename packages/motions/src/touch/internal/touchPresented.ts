@@ -12,8 +12,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanArm } from "../../compose/internal/AutoMovieMotionHumanArm";
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
+import { AutoMovieMotionHumanArmAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
+import { AutoMovieMotionHumanArmCarry } from "../../compose/internal/AutoMovieMotionHumanArmCarry";
 import { AutoMovieMotionHumanTouchEffector } from "../../compose/internal/AutoMovieMotionHumanTouchEffector";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { poseBones } from "../../posture/internal/poseBones";
@@ -105,12 +106,12 @@ export namespace touchPresented {
     shown: IPresented,
     clock: IAutoMovieMotionClock,
   ): IAutoMovieMotionHumanPrimitive {
-    return AutoMovieMotionHumanArm.carried({
+    return AutoMovieMotionHumanArmCarry.carried({
       body,
       side: shown.side,
       from: 0,
       to: clock.duration,
-      rest: AutoMovieMotionHumanArm.angles(entry, shown.side),
+      rest: AutoMovieMotionHumanArmAngles.angles(entry, shown.side),
       goal: (): IAutoMovieHumanLimbGoal => shown.goal,
       weight: (seconds: number): number =>
         clock.envelope(["start", "ready"], ["relax", "end"], seconds),

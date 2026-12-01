@@ -22,7 +22,9 @@ import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHu
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
-import { AutoMovieMotionHumanArm } from "../../compose/internal/AutoMovieMotionHumanArm";
+import { AutoMovieMotionHumanArmAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
+import { AutoMovieMotionHumanArmTarget } from "../../compose/internal/AutoMovieMotionHumanArmTarget";
+import { AutoMovieMotionHumanArmCarry } from "../../compose/internal/AutoMovieMotionHumanArmCarry";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /* The source's allowed deviation from its asked up direction, degrees. */
@@ -142,7 +144,7 @@ export function pourLipTrajectory(
       handInLip,
     );
     return {
-      ...AutoMovieMotionHumanArm.goal(context.body, side, {
+      ...AutoMovieMotionHumanArmTarget.goal(context.body, side, {
         surface: "wrist",
         shape: "relaxed",
         point,
@@ -184,12 +186,12 @@ export function pourLipTrajectory(
   }
   return AutoMovieMotionHumanAuthoring.part({
     primitives: [
-      AutoMovieMotionHumanArm.carried({
+      AutoMovieMotionHumanArmCarry.carried({
         body: context.body,
         side,
         from: span.start,
         to: span.end,
-        rest: AutoMovieMotionHumanArm.angles(context.entry.pose, side),
+        rest: AutoMovieMotionHumanArmAngles.angles(context.entry.pose, side),
         span,
         goal,
         weight: (seconds) =>

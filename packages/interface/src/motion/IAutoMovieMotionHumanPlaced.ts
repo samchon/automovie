@@ -47,7 +47,7 @@ export namespace IAutoMovieMotionHumanPlaced {
     /**
      * The action's instants the arm's whole action is planned over, the reach
      * to the place, the hold on it and the return
-     * (`AutoMovieMotionHumanArm.carried`'s `span`), in the law's clock instants
+     * (`AutoMovieMotionHumanArmCarry.carried`'s `span`), in the law's clock instants
      * or as the weight states them; the
      * deprecated joint-space carry when absent.
      */

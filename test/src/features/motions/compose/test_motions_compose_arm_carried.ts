@@ -10,8 +10,9 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { AutoMovieMotionHumanArm } from "../../../../../packages/motions/src/compose/internal/AutoMovieMotionHumanArm";
 import { AutoMovieMotionHumanBend } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanBend";
+import { AutoMovieMotionHumanArmAngles } from "../../../../../packages/motions/src/compose/internal/AutoMovieMotionHumanArmAngles";
+import { AutoMovieMotionHumanArmCarry } from "../../../../../packages/motions/src/compose/internal/AutoMovieMotionHumanArmCarry";
 import { composeMotionHumanAction } from "../../../../../packages/motions/src/compose/internal/composeMotionHumanAction";
 import { poseBones } from "../../../../../packages/motions/src/posture/internal/poseBones";
 import { resolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
@@ -34,7 +35,7 @@ const REACH: number = 1e-3;
 const ABDUCTION: number = 15;
 
 /**
- * `AutoMovieMotionHumanArm.carried` writes an arm planned once over its span
+ * `AutoMovieMotionHumanArmCarry.carried` writes an arm planned once over its span
  * (`AutoMovieMotionHumanArmPlanned.planned`, the sampled path refined by
  * sequential convex optimisation) and, off the span, the joint-space carry from
  * its rest by its weight; composed into an action, the plan is made when the
@@ -76,7 +77,7 @@ export async function test_motions_compose_arm_carried(): Promise<void> {
     "rightHand",
   )!.worldPosition;
   const angles: IAutoMovieMotionHumanArmAngles.IAngles =
-    AutoMovieMotionHumanArm.angles(rest, "right");
+    AutoMovieMotionHumanArmAngles.angles(rest, "right");
   const point: IAutoMovieVector3 = {
     x: hang.x,
     y: hang.y + 0.25,
@@ -96,7 +97,7 @@ export async function test_motions_compose_arm_carried(): Promise<void> {
     base: syntheticHumanPlan({ duration: 2, posture: standing }),
     clock,
     primitives: [
-      AutoMovieMotionHumanArm.carried({
+      AutoMovieMotionHumanArmCarry.carried({
         body,
         side: "right",
         from: 0,

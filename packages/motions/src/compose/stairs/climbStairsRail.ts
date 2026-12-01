@@ -19,7 +19,6 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanSignature } from "../../audit/AutoMovieMotionHumanSignature";
-import { AutoMovieMotionHumanArm } from "../internal/AutoMovieMotionHumanArm";
 import { AutoMovieMotionHumanArmTarget } from "../internal/AutoMovieMotionHumanArmTarget";
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { motionHumanArmJointTrajectory } from "../internal/motionHumanArmJointTrajectory";
@@ -29,6 +28,8 @@ import { HumanHandTarget } from "../../posture/internal/HumanHandTarget";
 import { poseBones } from "../../posture/internal/poseBones";
 import { prepareHumanPostureProjection } from "../../posture/internal/prepareHumanPostureProjection";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { AutoMovieMotionHumanArmAngles } from "../internal/AutoMovieMotionHumanArmAngles";
+import { AutoMovieMotionHumanArmCarry } from "../internal/AutoMovieMotionHumanArmCarry";
 import { climbStairsRailLine } from "./climbStairsRailLine";
 
 /*
@@ -95,8 +96,8 @@ export function climbStairsRail(
         side === "left" ? AutoMovieEngineVector3.scale(along, -1) : along,
     });
   const offset: IAutoMovieVector3 = HumanHand.offset(body, side, "grip").point;
-  const entry: Parameters<typeof AutoMovieMotionHumanArm.carry>[2] = {
-    [side]: AutoMovieMotionHumanArm.angles(context.entry.pose, side),
+  const entry: Parameters<typeof AutoMovieMotionHumanArmCarry.carry>[2] = {
+    [side]: AutoMovieMotionHumanArmAngles.angles(context.entry.pose, side),
   };
 
   const duration: number = stairs.duration;

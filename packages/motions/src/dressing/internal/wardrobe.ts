@@ -1,4 +1,7 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineRigidTransform,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieAffordance,
@@ -12,11 +15,10 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanArm } from "../../compose/internal/AutoMovieMotionHumanArm";
+import { AutoMovieMotionHumanArmAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
 import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
 import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
 import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
-import { HumanPropFrame } from "../../perform/internal/HumanPropFrame";
 import { wardrobeCollar } from "./wardrobeCollar";
 import { wardrobeFoot } from "./wardrobeFoot";
 import { wardrobeHands } from "./wardrobeHands";
@@ -128,7 +130,7 @@ function jacket(
     "wear",
     "socket",
   );
-  const target: IAutoMovieRigidTransform = HumanPropFrame.parent(
+  const target: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.parent(
     wardrobeCollar(context),
     wardrobeHands.frame(wear),
   );
@@ -138,7 +140,7 @@ function jacket(
     target,
     side,
   );
-  const kept: IAutoMovieRigidTransform = HumanPropFrame.parent(
+  const kept: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.parent(
     target,
     held.frame,
   );
@@ -279,9 +281,9 @@ function thread(
   // threads without reading the holder, who reads the wearer (`coatPartner`).
   const held: boolean = "held" in params && params.held === true;
   const model: IAutoMovieRigidTransform = held
-    ? HumanPropFrame.parent(wardrobeCollar(context), wardrobeHands.frame(wear))
+    ? AutoMovieEngineRigidTransform.parent(wardrobeCollar(context), wardrobeHands.frame(wear))
     : reader.frame(context.start - 1e-6);
-  const mounted: IAutoMovieRigidTransform = HumanPropFrame.compose(
+  const mounted: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.compose(
     model,
     wardrobeHands.frame(wear),
   );
@@ -363,7 +365,7 @@ function thread(
   return trajectoryArmGoal({
     context,
     side,
-    rest: AutoMovieMotionHumanArm.angles(entry.pose, side),
+    rest: AutoMovieMotionHumanArmAngles.angles(entry.pose, side),
     span: { start: 0, ready: prepare, relax: total, end },
     plan: {
       ...AutoMovieMotionHumanBase.under(context, end),

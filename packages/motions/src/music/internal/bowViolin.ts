@@ -29,7 +29,7 @@ import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBa
 import { AutoMovieMotionHumanCustody } from "../../authoring/AutoMovieMotionHumanCustody";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanVariation } from "../../authoring/AutoMovieMotionHumanVariation";
-import { AutoMovieMotionHumanArm } from "../../compose/internal/AutoMovieMotionHumanArm";
+import { AutoMovieMotionHumanArmMove } from "../../compose/internal/AutoMovieMotionHumanArmMove";
 import { AutoMovieMotionHumanArmTarget } from "../../compose/internal/AutoMovieMotionHumanArmTarget";
 import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
 import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
@@ -209,7 +209,7 @@ function planStroke(
   const grip: (share: number, lift: number) => IAutoMovieVector3 =
     bowViolinGrip(contact, outward, rotation, frog.point, hair);
   const origin: IAutoMovieMotionHumanArmTarget.IOrigin =
-    AutoMovieMotionHumanArm.origin(
+    AutoMovieMotionHumanArmTarget.origin(
       body,
       poseBones(body, entry.pose),
       { origin: entry.posture.root, yaw: entry.posture.yaw },
@@ -220,7 +220,7 @@ function planStroke(
     AutoMovieEngineVector3.length(
       AutoMovieEngineVector3.subtract(
         grip(bowViolinStroke.from(params.direction), BowViolinData.CLEARANCE),
-        AutoMovieMotionHumanArm.point(entry.posture, origin),
+        AutoMovieMotionHumanArmTarget.point(entry.posture, origin),
       ),
     ),
     0.03,
@@ -301,7 +301,7 @@ function planStroke(
       },
     });
   }
-  const arm: IAutoMovieMotionHumanPrimitive = AutoMovieMotionHumanArm.move({
+  const arm: IAutoMovieMotionHumanPrimitive = AutoMovieMotionHumanArmMove.move({
     fixedShape: "relaxed",
     body,
     side: "right",

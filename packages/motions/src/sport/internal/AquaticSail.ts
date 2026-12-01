@@ -19,7 +19,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanArm } from "../../compose/internal/AutoMovieMotionHumanArm";
+import { AutoMovieMotionHumanArmAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
 import { AutoMovieMotionHumanObject } from "../../perform/AutoMovieMotionHumanObject";
 import { blendHumanJoint } from "../../posture/internal/blendHumanJoint";
 import { poseBones } from "../../posture/internal/poseBones";
@@ -498,7 +498,7 @@ export namespace AquaticSail {
         side,
       );
       const to: IAutoMovieMotionHumanArmAngles.IAngles =
-        AutoMovieMotionHumanArm.angles(arrived, side);
+        AutoMovieMotionHumanArmAngles.angles(arrived, side);
       reaches.set(
         side,
         (

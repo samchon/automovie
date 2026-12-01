@@ -24,9 +24,9 @@ import type {
 
 import { stand } from "../../compose/locomotion/stand";
 import { walkDelayed } from "../../compose/locomotion/walkDelayed";
-import { AutoMovieMotionHumanArm } from "../../compose/internal/AutoMovieMotionHumanArm";
 import { AutoMovieMotionHumanArmTrajectory } from "../../compose/internal/AutoMovieMotionHumanArmTrajectory";
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
+import { AutoMovieMotionHumanArmAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
 import { HumanTrunkPose } from "../../compose/internal/HumanTrunkPose";
 import { motionHumanArmJointTrajectory } from "../../compose/internal/motionHumanArmJointTrajectory";
 import { HumanTrunk } from "../../everyday/internal/HumanTrunk";
@@ -46,6 +46,7 @@ import { pushSled } from "./pushSled";
 import { pushSledCarry } from "./pushSledCarry";
 import { pushSledHandles } from "./pushSledHandles";
 import { pushSledStance } from "./pushSledStance";
+import { alignHumanHandSurface } from "../../posture/internal/alignHumanHandSurface";
 
 /*
  * Plan a push.
@@ -218,8 +219,8 @@ export function pushSledPlan(
   function take(side: AutoMovieHumanSide): Held {
     const resolution: ReturnType<typeof prepareHumanPoseResolution> =
       prepareHumanPoseResolution();
-    const align: ReturnType<typeof HumanHand.prepareAlignment> =
-      HumanHand.prepareAlignment(hands[side]);
+    const align: ReturnType<typeof alignHumanHandSurface.prepare> =
+      alignHumanHandSurface.prepare(hands[side]);
     const gripAt: ReturnType<typeof HumanHand.preparePoint> =
       HumanHand.preparePoint(body, side, "grip", "fist");
     const { frame: at, symmetry, length } = grips[side];
@@ -396,7 +397,7 @@ export function pushSledPlan(
       const out: number[] = [];
       for (const side of ["left", "right"] as const) {
         const angles: IAutoMovieMotionHumanArmAngles.IAngles =
-          AutoMovieMotionHumanArm.angles(walked, side);
+          AutoMovieMotionHumanArmAngles.angles(walked, side);
         out.push(...angles.upper, ...angles.lower, ...angles.hand);
       }
       return out;

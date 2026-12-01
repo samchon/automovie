@@ -18,7 +18,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanArm } from "../../compose/internal/AutoMovieMotionHumanArm";
+import { AutoMovieMotionHumanArmAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
+import { AutoMovieMotionHumanArmCarry } from "../../compose/internal/AutoMovieMotionHumanArmCarry";
 import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanLeg } from "../../compose/internal/AutoMovieMotionHumanLeg";
 import { AutoMovieMotionHumanPlaced } from "../../compose/internal/AutoMovieMotionHumanPlaced";
@@ -389,8 +390,8 @@ export function courtStroke(
   }
 
   for (const hand of [side, other]) {
-    const rest: ReturnType<typeof AutoMovieMotionHumanArm.angles> =
-      AutoMovieMotionHumanArm.angles(context.entry.pose, hand);
+    const rest: ReturnType<typeof AutoMovieMotionHumanArmAngles.angles> =
+      AutoMovieMotionHumanArmAngles.angles(context.entry.pose, hand);
     const strikes: boolean = hand === side || profile.paired === true;
     const place: IAutoMovieVector3 = hand === side ? dominant : partner;
     if (hand === side && racket !== undefined) {
@@ -409,7 +410,7 @@ export function courtStroke(
         { name: "contactEnd", seconds: contactEnd },
       ]);
       primitives.push(
-        AutoMovieMotionHumanArm.carried({
+        AutoMovieMotionHumanArmCarry.carried({
           body,
           side: hand,
           from: 0,

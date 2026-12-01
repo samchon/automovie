@@ -16,7 +16,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanArm } from "../../compose/internal/AutoMovieMotionHumanArm";
+import { AutoMovieMotionHumanArmAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
+import { AutoMovieMotionHumanArmPlanned } from "../../compose/internal/AutoMovieMotionHumanArmPlanned";
 import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanLeg } from "../../compose/internal/AutoMovieMotionHumanLeg";
 import { AutoMovieMotionHumanPlaced } from "../../compose/internal/AutoMovieMotionHumanPlaced";
@@ -32,6 +33,8 @@ import { MartialArtStanceForms } from "./MartialArtStanceForms";
 import { martialArtGuardSite } from "./martialArtGuardSite";
 import { martialArtStanceClock } from "./martialArtStanceClock";
 import { martialArtStanceTurn } from "./martialArtStanceTurn";
+import { humanFootOffset } from "../../posture/internal/humanFootOffset";
+import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
 
 /*
  * A lead step into two linked planted weight shifts and a return to entry. The
@@ -72,8 +75,8 @@ export function MartialArtStancePhrase(
   const feet: ReturnType<typeof StrikingTarget.feet> =
     StrikingTarget.feet(entry);
   const sole: Record<AutoMovieHumanSide, IAutoMovieVector3> = {
-    left: HumanFoot.offset(body, "left", "ball"),
-    right: HumanFoot.offset(body, "right", "ball"),
+    left: humanFootOffset(body, "left", "ball"),
+    right: humanFootOffset(body, "right", "ball"),
   };
   const start: IAutoMovieMotionHumanPosture = entry.posture;
   const axis: IAutoMovieMotionHumanFrame = {
@@ -96,7 +99,7 @@ export function MartialArtStancePhrase(
             ? oldLead.z
             : Math.max(oldLead.z, reach),
     }),
-    rotation: HumanFoot.rotation(
+    rotation: HumanFootRotation(
       start.yaw,
       HumanFoot.pitch(feet[lead].rotation),
     ),
@@ -254,12 +257,12 @@ export function MartialArtStancePhrase(
         to: clock.duration,
         span,
         // The clock is the law's own, lengthened by a slower tempo.
-        together: AutoMovieMotionHumanArm.together(
+        together: AutoMovieMotionHumanArmPlanned.together(
           context.handover,
           true,
           context.tempo,
         ),
-        rest: AutoMovieMotionHumanArm.angles(entry.pose, side),
+        rest: AutoMovieMotionHumanArmAngles.angles(entry.pose, side),
         weight: open,
         surface: fist ? "fist" : "palm",
         shape: fist ? "fist" : "flat",

@@ -22,7 +22,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import { AutoMovieMotionHumanArm } from "../../compose/internal/AutoMovieMotionHumanArm";
+import { AutoMovieMotionHumanArmAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
 import { AutoMovieMotionHumanLeg } from "../../compose/internal/AutoMovieMotionHumanLeg";
 import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
 import { motionHumanChannel } from "../../compose/internal/motionHumanChannel";
@@ -38,6 +38,7 @@ import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture"
 import { AquaticCrew } from "./AquaticCrew";
 import { AquaticPosture } from "./AquaticPosture";
 import { AquaticProp } from "./AquaticProp";
+import { humanFootOffset } from "../../posture/internal/humanFootOffset";
 
 /*
  * A rower at a named racing-shell station. The rower's cycle drives its actual
@@ -487,13 +488,13 @@ export namespace AquaticScull {
       context,
       plan: prepared,
       side: "left",
-      rest: AutoMovieMotionHumanArm.angles(first, "left"),
+      rest: AutoMovieMotionHumanArmAngles.angles(first, "left"),
       span: { start: 0, ready: 0, relax: PERIOD, end: PERIOD },
       pace,
       with: [
         {
           side: "right",
-          rest: AutoMovieMotionHumanArm.angles(first, "right"),
+          rest: AutoMovieMotionHumanArmAngles.angles(first, "right"),
         },
       ],
     });
@@ -778,7 +779,7 @@ function stretcher(
       plate.rotation,
       AutoMovieEngineQuaternion.fromAxisAngle(UP, 90),
     );
-  const contact: IAutoMovieVector3 = HumanFoot.offset(body, side, "ball");
+  const contact: IAutoMovieVector3 = humanFootOffset(body, side, "ball");
   return {
     rotation,
     contact,

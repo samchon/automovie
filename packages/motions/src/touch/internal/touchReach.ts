@@ -14,9 +14,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanArm } from "../../compose/internal/AutoMovieMotionHumanArm";
 import { AutoMovieMotionHumanArmPlanned } from "../../compose/internal/AutoMovieMotionHumanArmPlanned";
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
+import { AutoMovieMotionHumanArmAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
 import { motionHumanTiming } from "../../compose/internal/motionHumanTiming";
 import { AutoMovieMotionHumanTouchLaid } from "../../compose/internal/AutoMovieMotionHumanTouchLaid";
 import { HumanHand } from "../../posture/internal/HumanHand";
@@ -228,7 +228,7 @@ function laidReach(
     "arm",
   );
   const arrival: IAutoMovieMotionHumanArmAngles.IAngles =
-    AutoMovieMotionHumanArm.angles(
+    AutoMovieMotionHumanArmAngles.angles(
       resolveHumanPosture.seeded(
         body,
         {
@@ -247,7 +247,7 @@ function laidReach(
     body,
     reached,
     side,
-    AutoMovieMotionHumanArm.angles(entry, side),
+    AutoMovieMotionHumanArmAngles.angles(entry, side),
     arrival,
   );
 }

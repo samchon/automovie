@@ -20,9 +20,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanArm } from "../../compose/internal/AutoMovieMotionHumanArm";
 import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
+import { AutoMovieMotionHumanArmAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
+import { AutoMovieMotionHumanArmPlanned } from "../../compose/internal/AutoMovieMotionHumanArmPlanned";
 import { HumanTrunkPose } from "../../compose/internal/HumanTrunkPose";
 import { AutoMovieMotionHumanLeg } from "../../compose/internal/AutoMovieMotionHumanLeg";
 import { AutoMovieMotionHumanPlaced } from "../../compose/internal/AutoMovieMotionHumanPlaced";
@@ -229,7 +230,7 @@ export namespace martialArt {
     function rest(
       side: AutoMovieHumanSide,
     ): IAutoMovieMotionHumanArmAngles.IAngles {
-      return AutoMovieMotionHumanArm.angles(context.entry.pose, side);
+      return AutoMovieMotionHumanArmAngles.angles(context.entry.pose, side);
     }
     const primitives: IAutoMovieMotionHumanPrimitive[] = [];
     // The right foot stands throughout; the left steps out over the way into
@@ -331,7 +332,7 @@ export namespace martialArt {
             weight: into,
             span,
             // The clock is the law's own, lengthened by a slower tempo.
-            together: AutoMovieMotionHumanArm.together(
+            together: AutoMovieMotionHumanArmPlanned.together(
               context.handover,
               true,
               context.tempo,
@@ -455,7 +456,7 @@ export namespace martialArt {
             rest: rest(side),
             weight: into,
             span,
-            together: AutoMovieMotionHumanArm.together(
+            together: AutoMovieMotionHumanArmPlanned.together(
               context.handover,
               true,
               context.tempo,

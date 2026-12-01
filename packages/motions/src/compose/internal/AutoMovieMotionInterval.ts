@@ -1,8 +1,8 @@
 import { AutoMovieEngineMotionSampling } from "@automovie/engine";
-import type { IAutoMovieMotionClock } from "@automovie/interface";
 
 /*
- * Named clock intervals resolved once for repeated progress reads.
+ * Progress over a window given by its two seconds, and the readers a clock
+ * prepares for a fixed window.
  */
 export namespace AutoMovieMotionInterval {
   /*
@@ -25,32 +25,6 @@ export namespace AutoMovieMotionInterval {
     return AutoMovieEngineMotionSampling.minimumJerkShare(
       linear(from, to, seconds),
     );
-  }
-
-  /*
-   * Resolve a fixed named interval before its repeated reads.
-   * Parameter clock: The unchanged action clock whose own at method admits both
-   * names.
-   * Parameter from: The opening name.
-   * Parameter to: The closing name.
-   * Returns: Uniform and minimum-jerk readers at actual action-local seconds.
-   * Whatever the clock throws for an unknown name.
-   */
-  export function prepare(
-    clock: Pick<IAutoMovieMotionClock, "at">,
-    from: string,
-    to: string,
-  ): IPrepared {
-    const opening: number = clock.at(from);
-    const closing: number = clock.at(to);
-    function read(seconds: number): number {
-      return linear(opening, closing, seconds);
-    }
-    return {
-      linear: read,
-      progress: (seconds: number): number =>
-        AutoMovieEngineMotionSampling.minimumJerkShare(read(seconds)),
-    };
   }
 
   /*

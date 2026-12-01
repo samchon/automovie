@@ -108,7 +108,7 @@ export namespace AutoMovieMotionHumanHead {
     const to: number = clock.at(window[1]);
     const span: readonly [string, string] = [window[0], window[1]];
 
-    const wave: ReturnType<typeof motionClock.prepareWave> =
+    const wave: (seconds: number) => number =
       motionClock.prepareWave(clock, span, cycles);
     return AutoMovieMotionHumanJoints.add({
       channels: ["head"],

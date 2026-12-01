@@ -8,8 +8,9 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { AutoMovieMotionHumanArm } from "../../../../../packages/motions/src/compose/internal/AutoMovieMotionHumanArm";
 import { AutoMovieMotionHumanBend } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanBend";
+import { AutoMovieMotionHumanArmAngles } from "../../../../../packages/motions/src/compose/internal/AutoMovieMotionHumanArmAngles";
+import { AutoMovieMotionHumanArmCarry } from "../../../../../packages/motions/src/compose/internal/AutoMovieMotionHumanArmCarry";
 import { motionHumanArmJointTrajectory } from "../../../../../packages/motions/src/compose/internal/motionHumanArmJointTrajectory";
 import { poseBones } from "../../../../../packages/motions/src/posture/internal/poseBones";
 import { resolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
@@ -24,7 +25,7 @@ const STRETCH: readonly [number, number] = [0, 1];
 
 /**
  * `motionHumanArmJointTrajectory` solves a joint-space carry
- * (`AutoMovieMotionHumanArm.carry`) once at knots AutoKnots places over the
+ * (`AutoMovieMotionHumanArmCarry.carry`) once at knots AutoKnots places over the
  * stretch (`prepareHumanAdaptiveKnots`) and joins each arm's angles through
  * them by the minimum-jerk knot trajectory; a plan's `carrier` carries by the
  * joint-space carry until its `prepare` reads the knots through the plan's own
@@ -67,7 +68,7 @@ export async function test_motions_compose_arm_joint_trajectory(): Promise<void>
   )!.worldPosition;
   const held: Partial<
     Record<AutoMovieHumanSide, IAutoMovieMotionHumanArmAngles.IAngles>
-  > = { left: AutoMovieMotionHumanArm.angles(rest, "left") };
+  > = { left: AutoMovieMotionHumanArmAngles.angles(rest, "left") };
   const reaching: IAutoMovieMotionHumanPosture = {
     ...standing,
     limbs: {
@@ -90,7 +91,7 @@ export async function test_motions_compose_arm_joint_trajectory(): Promise<void>
     [STRETCH],
     input,
   );
-  const carried: IAutoMovieMotionHumanPosture = AutoMovieMotionHumanArm.carry(
+  const carried: IAutoMovieMotionHumanPosture = AutoMovieMotionHumanArmCarry.carry(
     body,
     reaching,
     held,

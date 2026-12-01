@@ -17,7 +17,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanArm } from "../../compose/internal/AutoMovieMotionHumanArm";
 import { AutoMovieMotionHumanArmObservation } from "../../compose/internal/AutoMovieMotionHumanArmObservation";
 import { AutoMovieMotionHumanArmPlanned } from "../../compose/internal/AutoMovieMotionHumanArmPlanned";
 import { AutoMovieMotionHumanArmPlayed } from "../../compose/internal/AutoMovieMotionHumanArmPlayed";
@@ -274,7 +273,7 @@ export namespace gestureHands {
       posture,
       side,
       from,
-      AutoMovieMotionHumanArm.goal(
+      AutoMovieMotionHumanArmTarget.goal(
         body,
         side,
         hand.hand(posture, goal, 1).request,
@@ -338,7 +337,7 @@ export namespace gestureHands {
                 (hand: IAutoMovieMotionHumanArmTarget.ISided): boolean =>
                   hand.side === side,
               )!;
-            return AutoMovieMotionHumanArm.goal(body, side, request);
+            return AutoMovieMotionHumanArmTarget.goal(body, side, request);
           },
           weight: envelope,
         }),

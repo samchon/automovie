@@ -12,7 +12,8 @@ import type {
 import { TestValidator } from "@nestia/e2e";
 
 import { AutoMovieMotionHumanBend } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanBend";
-import { AutoMovieMotionHumanArm } from "../../../../../packages/motions/src/compose/internal/AutoMovieMotionHumanArm";
+import { AutoMovieMotionHumanArmAngles } from "../../../../../packages/motions/src/compose/internal/AutoMovieMotionHumanArmAngles";
+import { AutoMovieMotionHumanArmCarry } from "../../../../../packages/motions/src/compose/internal/AutoMovieMotionHumanArmCarry";
 import { composeMotionHumanAction } from "../../../../../packages/motions/src/compose/internal/composeMotionHumanAction";
 import { HumanHand } from "../../../../../packages/motions/src/posture/internal/HumanHand";
 import { poseBones } from "../../../../../packages/motions/src/posture/internal/poseBones";
@@ -55,9 +56,9 @@ export async function test_motions_compose_arm_entry_fingers(): Promise<void> {
     joints: { ...standing.joints, ...HumanHand.shape("right", "fist") },
   });
   const rest: IAutoMovieMotionHumanArmAngles.IAngles =
-    AutoMovieMotionHumanArm.angles(entry, "right");
+    AutoMovieMotionHumanArmAngles.angles(entry, "right");
   const own: IAutoMovieMotionHumanArmAngles.IAngles =
-    AutoMovieMotionHumanArm.angles(
+    AutoMovieMotionHumanArmAngles.angles(
       resolveHumanPosture(body, standing),
       "right",
     );
@@ -78,7 +79,7 @@ export async function test_motions_compose_arm_entry_fingers(): Promise<void> {
     base: syntheticHumanPlan({ duration: 2, posture: standing }),
     clock,
     primitives: [
-      AutoMovieMotionHumanArm.carried({
+      AutoMovieMotionHumanArmCarry.carried({
         body,
         side: "right",
         from: 0,

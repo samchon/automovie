@@ -32,7 +32,7 @@ import type {
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { HumanBall } from "../../ballStrike/internal/HumanBall";
-import { AutoMovieMotionHumanArm } from "../../compose/internal/AutoMovieMotionHumanArm";
+import { AutoMovieMotionHumanArmMove } from "../../compose/internal/AutoMovieMotionHumanArmMove";
 import { AutoMovieMotionHumanArmTarget } from "../../compose/internal/AutoMovieMotionHumanArmTarget";
 import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanTarget } from "../../compose/internal/AutoMovieMotionHumanTarget";
@@ -824,7 +824,7 @@ export namespace catchObject {
       // The hand is taken from where the reach begins: before it a carrier's
       // arm and fingers stay its own. Palms fitted to a sphere are flat by
       // `prepare` (Lacquaniti and Maioli 1989), before the arm meets the ball.
-      return AutoMovieMotionHumanArm.move({
+      return AutoMovieMotionHumanArmMove.move({
         fixedShape: shape,
         ...(spherical
           ? {
@@ -836,7 +836,7 @@ export namespace catchObject {
         side,
         from: reach,
         to: duration,
-        origin: AutoMovieMotionHumanArm.origin(
+        origin: AutoMovieMotionHumanArmTarget.origin(
           body,
           entryBones,
           {

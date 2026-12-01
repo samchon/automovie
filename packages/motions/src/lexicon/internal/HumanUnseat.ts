@@ -19,7 +19,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanArm } from "../../compose/internal/AutoMovieMotionHumanArm";
+import { AutoMovieMotionHumanArmAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
 import { AutoMovieMotionHumanArmReach } from "../../compose/internal/AutoMovieMotionHumanArmReach";
 import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
@@ -423,7 +423,7 @@ function plan(context: Context): IAutoMovieMotionHumanActionPlan {
     plan: goals,
     side,
     // The trajectory leaves from the arm shown at the release: the carried seat's, not the entry's.
-    rest: AutoMovieMotionHumanArm.angles(
+    rest: AutoMovieMotionHumanArmAngles.angles(
       resolveHumanPosture(context.body, seatedAt(leave)),
       side,
     ),

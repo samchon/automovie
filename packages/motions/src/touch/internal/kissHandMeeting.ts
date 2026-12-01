@@ -20,7 +20,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanArm } from "../../compose/internal/AutoMovieMotionHumanArm";
+import { AutoMovieMotionHumanArmAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
 import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanReach } from "../../compose/internal/AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanTouchEffector } from "../../compose/internal/AutoMovieMotionHumanTouchEffector";
@@ -137,7 +137,7 @@ export namespace kissHandMeeting {
         clock,
         side,
         entry,
-        rest: AutoMovieMotionHumanArm.angles(context.entry.pose, side),
+        rest: AutoMovieMotionHumanArmAngles.angles(context.entry.pose, side),
         effector: hand,
         region: (): IAutoMovieMotionHumanTarget.IPlace => placed,
         kind: "press",

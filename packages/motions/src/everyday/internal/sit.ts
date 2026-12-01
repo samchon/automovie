@@ -23,9 +23,10 @@ import type {
 import { stand } from "../../compose/locomotion/stand";
 import { standUpright } from "../../compose/locomotion/standUpright";
 import { HumanSupportFrame } from "../../carrier/internal/HumanSupportFrame";
-import { AutoMovieMotionHumanArm } from "../../compose/internal/AutoMovieMotionHumanArm";
 import { AutoMovieMotionHumanArmPlanned } from "../../compose/internal/AutoMovieMotionHumanArmPlanned";
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
+import { AutoMovieMotionHumanArmAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
+import { AutoMovieMotionHumanArmCarry } from "../../compose/internal/AutoMovieMotionHumanArmCarry";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { motionManner } from "../../compose/internal/motionManner";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
@@ -490,7 +491,7 @@ export namespace sit {
     }
 
     // Each hand is brought to its rest and the arm's path is the trajectory
-    // planner's (`AutoMovieMotionHumanArm.carried` over a span): a hand with
+    // planner's (`AutoMovieMotionHumanArmCarry.carried` over a span): a hand with
     // an armrest is brought onto it as the seat takes the body, where the
     // lowered shoulder is nearest it; a hand with none hangs while the thighs come up under it and
     // is laid on its thigh from contact to seated.
@@ -511,12 +512,12 @@ export namespace sit {
       const bones: ReadonlySet<AutoMovieHumanoidBone> | undefined = free
         ? new Set<AutoMovieHumanoidBone>([`${side}Hand`, `${side}LowerArm`])
         : undefined;
-      return AutoMovieMotionHumanArm.carried({
+      return AutoMovieMotionHumanArmCarry.carried({
         body,
         side,
         from: 0,
         to: duration,
-        rest: AutoMovieMotionHumanArm.angles(context.entry.pose, side),
+        rest: AutoMovieMotionHumanArmAngles.angles(context.entry.pose, side),
         weight: (seconds: number): number =>
           sitHandSpans.progress(span, seconds),
         goal: (

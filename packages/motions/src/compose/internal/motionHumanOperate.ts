@@ -31,8 +31,8 @@ import { HumanPhysics } from "../../law/internal/HumanPhysics";
 import { HumanPreparedPlayback } from "../../perform/internal/HumanPreparedPlayback";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { poseBones } from "../../posture/internal/poseBones";
-import { AutoMovieMotionHumanArm } from "./AutoMovieMotionHumanArm";
 import { AutoMovieMotionHumanArmPhrase } from "./AutoMovieMotionHumanArmPhrase";
+import { AutoMovieMotionHumanArmTarget } from "./AutoMovieMotionHumanArmTarget";
 import { AutoMovieMotionHumanBase } from "./AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanLeanInto } from "./AutoMovieMotionHumanLeanInto";
 import { AutoMovieMotionHumanReach } from "./AutoMovieMotionHumanReach";
@@ -173,7 +173,7 @@ export namespace motionHumanOperate {
         ? operateInsert.tool(context, mechanism, side)
         : undefined;
     const origin: IAutoMovieMotionHumanArmTarget.IOrigin =
-      AutoMovieMotionHumanArm.origin(
+      AutoMovieMotionHumanArmTarget.origin(
         body,
         poseBones(
           body,
@@ -192,7 +192,7 @@ export namespace motionHumanOperate {
     const distance: number = AutoMovieEngineVector3.length(
       AutoMovieEngineVector3.subtract(
         place.point,
-        AutoMovieMotionHumanArm.point(context.entry.posture, origin),
+        AutoMovieMotionHumanArmTarget.point(context.entry.posture, origin),
       ),
     );
     const reach: number = motionHumanTiming.aimed(
@@ -238,7 +238,7 @@ export namespace motionHumanOperate {
         wrist: hand.wrist,
         // The arm on the part at the stroke's start, as the stroke grips it.
         arm: (posture: IAutoMovieMotionHumanPosture): IAutoMovieHumanLimbGoal =>
-          AutoMovieMotionHumanArm.goal(body, side, target(posture, 0)),
+          AutoMovieMotionHumanArmTarget.goal(body, side, target(posture, 0)),
         refuse: (beyond: number, limit: number): string =>
           `${context.subject}: the ${mechanism.kind} stays ${(1000 * beyond).toFixed(0)} mm beyond the ${side} arm at a lean of ${limit} degrees; a part this far is walked up to first`,
       });
@@ -312,7 +312,7 @@ export namespace motionHumanOperate {
       });
     }
     const plan: IAutoMovieMotionHumanActionPlan = {
-      ...compose(AutoMovieMotionHumanArm.stroke(stroke)),
+      ...compose(AutoMovieMotionHumanArmPhrase.stroke(stroke)),
       ...HumanPhysics.declared(context.params, window),
       ...(part === undefined
         ? {}

@@ -10,7 +10,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanArm } from "../../compose/internal/AutoMovieMotionHumanArm";
+import { AutoMovieMotionHumanArmAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
 import { AutoMovieMotionHumanPlaced } from "../../compose/internal/AutoMovieMotionHumanPlaced";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { poseBones } from "../../posture/internal/poseBones";
@@ -87,7 +87,7 @@ export function workoutLaidHands(
           side,
           from,
           to,
-          rest: AutoMovieMotionHumanArm.angles(rest, side),
+          rest: AutoMovieMotionHumanArmAngles.angles(rest, side),
           weight: props.present,
           place: (): ReturnType<IAutoMovieMotionHumanPlaced.IArm["place"]> => ({
             point,

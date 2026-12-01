@@ -27,7 +27,9 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import { AutoMovieMotionHumanArm } from "../../compose/internal/AutoMovieMotionHumanArm";
+import { AutoMovieMotionHumanArmAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
+import { AutoMovieMotionHumanArmCarry } from "../../compose/internal/AutoMovieMotionHumanArmCarry";
+import { AutoMovieMotionHumanArmPlanned } from "../../compose/internal/AutoMovieMotionHumanArmPlanned";
 import { AutoMovieMotionHumanArmReach } from "../../compose/internal/AutoMovieMotionHumanArmReach";
 import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
 import { AutoMovieMotionInterval } from "../../compose/internal/AutoMovieMotionInterval";
@@ -316,8 +318,8 @@ function planWrite(
   // The whole clock is the law's own, lengthened by a slower tempo. A
   // steadying arm is planned in the stroking arm's group, the two one
   // problem over one span (writeWith.steady).
-  const group: ReturnType<typeof AutoMovieMotionHumanArm.together> =
-    AutoMovieMotionHumanArm.together(context.handover, true, context.tempo);
+  const group: ReturnType<typeof AutoMovieMotionHumanArmPlanned.together> =
+    AutoMovieMotionHumanArmPlanned.together(context.handover, true, context.tempo);
   const steadied: writeWith.ISteadied | undefined =
     p.steady === undefined
       ? undefined
@@ -331,14 +333,14 @@ function planWrite(
           turns?.steady,
           group,
         );
-  const arm: IAutoMovieMotionHumanPrimitive = AutoMovieMotionHumanArm.carried({
+  const arm: IAutoMovieMotionHumanPrimitive = AutoMovieMotionHumanArmCarry.carried({
     body: context.body,
     side,
     from: 0,
     to: clock.duration,
     span: { start: 0, ready, relax: done, end: clock.duration },
     together: group,
-    rest: AutoMovieMotionHumanArm.angles(context.entry.pose, side),
+    rest: AutoMovieMotionHumanArmAngles.angles(context.entry.pose, side),
     // The mark is as wide as the tip that makes it: the stroke's point may
     // land within the radius the tip declares; a tip declaring none is a point.
     disc: site.radius ?? 0,

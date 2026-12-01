@@ -8,7 +8,8 @@ import type {
   IAutoMovieMotionHumanPrimitive,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanArm } from "../../compose/internal/AutoMovieMotionHumanArm";
+import { AutoMovieMotionHumanArmAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
+import { AutoMovieMotionHumanArmCarry } from "../../compose/internal/AutoMovieMotionHumanArmCarry";
 import { motionHumanTiming } from "../../compose/internal/motionHumanTiming";
 import { staggerBounds } from "./staggerBounds";
 import { staggerRecover } from "./staggerRecover";
@@ -41,8 +42,8 @@ export function staggerArms(
     AutoMovieHumanSide,
     IAutoMovieMotionHumanArmAngles.IAngles
   > = {
-    left: AutoMovieMotionHumanArm.angles(entry.pose, "left"),
-    right: AutoMovieMotionHumanArm.angles(entry.pose, "right"),
+    left: AutoMovieMotionHumanArmAngles.angles(entry.pose, "left"),
+    right: AutoMovieMotionHumanArmAngles.angles(entry.pose, "right"),
   };
   const onset: number = motionHumanTiming.seconds(staggerBounds.ONSET);
   function raised(seconds: number): number {
@@ -83,7 +84,7 @@ export function staggerArms(
           ],
         };
       }
-      return AutoMovieMotionHumanArm.carry(
+      return AutoMovieMotionHumanArmCarry.carry(
         body,
         posture,
         { left: abducted("left"), right: abducted("right") },

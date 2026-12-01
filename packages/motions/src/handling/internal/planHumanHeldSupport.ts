@@ -33,7 +33,8 @@ import { AutoMovieMotionHumanAuditSkin } from "../../audit/internal/AutoMovieMot
 import { AutoMovieMotionHumanAuditTangle } from "../../audit/internal/AutoMovieMotionHumanAuditTangle";
 import { AutoMovieMotionHumanAuditTangleModel } from "../../audit/internal/AutoMovieMotionHumanAuditTangleModel";
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import { AutoMovieMotionHumanArm } from "../../compose/internal/AutoMovieMotionHumanArm";
+import { AutoMovieMotionHumanArmAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
+import { AutoMovieMotionHumanArmCarry } from "../../compose/internal/AutoMovieMotionHumanArmCarry";
 import { AutoMovieMotionHumanArmPlanned } from "../../compose/internal/AutoMovieMotionHumanArmPlanned";
 import { motionClock } from "../../compose/internal/motionClock";
 import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
@@ -50,6 +51,7 @@ import { HumanGraspHand } from "./HumanGraspHand";
 import { HumanGraspTarget } from "./HumanGraspTarget";
 import { HumanGrip } from "./HumanGrip";
 import { heldSupportGrip } from "./heldSupportGrip";
+import { humanLimbReference } from "../../posture/internal/humanLimbReference";
 
 /*
  * Plan the support grip while the primary arm holds a tool at its use.
@@ -347,7 +349,7 @@ export function planHumanHeldSupport(
         continue;
       selected = {
         wrist: reached,
-        reference: HumanLimbFit.reference(pose, limb),
+        reference: humanLimbReference(pose, limb),
         miss,
         station,
         reserve,
@@ -425,12 +427,12 @@ export function planHumanHeldSupport(
       true,
       context.tempo,
     );
-  const arm: IAutoMovieMotionHumanPrimitive = AutoMovieMotionHumanArm.carried({
+  const arm: IAutoMovieMotionHumanPrimitive = AutoMovieMotionHumanArmCarry.carried({
     body,
     side: other,
     from: span.start,
     to: span.end,
-    rest: AutoMovieMotionHumanArm.angles(context.entry.pose, other),
+    rest: AutoMovieMotionHumanArmAngles.angles(context.entry.pose, other),
     weight,
     span,
     together: group,

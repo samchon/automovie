@@ -14,7 +14,7 @@ import type {
 } from "@automovie/interface";
 
 import { motionClock } from "../../compose/internal/motionClock";
-import { AutoMovieMotionHumanArm } from "../../compose/internal/AutoMovieMotionHumanArm";
+import { AutoMovieMotionHumanArmTarget } from "../../compose/internal/AutoMovieMotionHumanArmTarget";
 import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
 import { motionHumanFootRelax } from "../../compose/internal/motionHumanFootRelax";
 import { motionHumanFootSwing } from "../../compose/internal/motionHumanFootSwing";
@@ -253,7 +253,7 @@ export namespace DanceFootwork {
             ...(placed.left === undefined
               ? {}
               : {
-                  leftArm: AutoMovieMotionHumanArm.goal(
+                  leftArm: AutoMovieMotionHumanArmTarget.goal(
                     body,
                     "left",
                     placed.left,
@@ -262,7 +262,7 @@ export namespace DanceFootwork {
             ...(placed.right === undefined
               ? {}
               : {
-                  rightArm: AutoMovieMotionHumanArm.goal(
+                  rightArm: AutoMovieMotionHumanArmTarget.goal(
                     body,
                     "right",
                     placed.right,

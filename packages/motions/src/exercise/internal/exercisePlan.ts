@@ -15,7 +15,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanArm } from "../../compose/internal/AutoMovieMotionHumanArm";
+import { AutoMovieMotionHumanArmAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
 import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanLeg } from "../../compose/internal/AutoMovieMotionHumanLeg";
 import { AutoMovieMotionHumanLegPhrase } from "../../compose/internal/AutoMovieMotionHumanLegPhrase";
@@ -404,7 +404,7 @@ export function exercisePlan(
             side,
             from: 0,
             to: clock.duration,
-            rest: AutoMovieMotionHumanArm.angles(context.entry.pose, side),
+            rest: AutoMovieMotionHumanArmAngles.angles(context.entry.pose, side),
             weight: any,
             place: (posture: IAutoMovieMotionHumanPosture) => ({
               point: AutoMovieMotionHumanPlaced.grid(body, posture, side, {

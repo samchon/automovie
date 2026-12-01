@@ -24,7 +24,8 @@ import type {
 
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
-import { AutoMovieMotionHumanArm } from "../../compose/internal/AutoMovieMotionHumanArm";
+import { AutoMovieMotionHumanArmAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
+import { AutoMovieMotionHumanArmPlanned } from "../../compose/internal/AutoMovieMotionHumanArmPlanned";
 import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanPlaced } from "../../compose/internal/AutoMovieMotionHumanPlaced";
 import { AutoMovieMotionHumanTouchEffector } from "../../compose/internal/AutoMovieMotionHumanTouchEffector";
@@ -258,12 +259,12 @@ export namespace ballSport {
     function rest(
       side: AutoMovieHumanSide,
     ): IAutoMovieMotionHumanArmAngles.IAngles {
-      return AutoMovieMotionHumanArm.angles(context.entry.pose, side);
+      return AutoMovieMotionHumanArmAngles.angles(context.entry.pose, side);
     }
     // Each arm's group: the clock is the law's own, lengthened by a slower
     // tempo, so a trajectory too fast for its pace is handed back at once.
     function stretching(): IAutoMovieMotionHumanArmPlanned.ITogether {
-      return AutoMovieMotionHumanArm.together(
+      return AutoMovieMotionHumanArmPlanned.together(
         context.handover,
         true,
         context.tempo,

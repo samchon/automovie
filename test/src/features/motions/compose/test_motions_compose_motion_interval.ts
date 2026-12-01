@@ -1,10 +1,10 @@
 import {
   AutoMovieMotionInterval
 } from "../../../../../packages/motions/src/compose/internal/AutoMovieMotionInterval";
+import { motionClock } from "../../../../../packages/motions/src/compose/internal/motionClock";
 import { TestValidator } from "@nestia/e2e";
 
 import { nclose } from "../../internal/nclose";
-import { linearMotionClock } from "../../internal/synthetic/linearMotionClock";
 
 /** Rounding of one quotient and one quintic, unitless. */
 const ROUNDING: number = 1e-12;
@@ -12,8 +12,8 @@ const ROUNDING: number = 1e-12;
 /**
  * `AutoMovieMotionInterval` reads progress over a window: `linear` is the
  * clamped uniform share, `progress` its minimum-jerk share `10u³ − 15u⁴ + 6u⁵`
- * (Flash and Hogan 1985), and `prepare` reads the same over a clock's named
- * window.
+ * (Flash and Hogan 1985), and `motionClock.prepare` reads the same over a
+ * clock's named window.
  *
  * Scenarios:
  *
@@ -24,7 +24,7 @@ const ROUNDING: number = 1e-12;
  *    same as its seconds.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Names clamping before and after, quarter-window minimum jerk, a zero-length step and a prepared named interval.
- * @evidence contracts/development/testing.md#behavioral-verification Calls AutoMovieMotionInterval linear and progress with authored seconds and queries the prepared named-window reader on one synthetic clock.
+ * @evidence contracts/development/testing.md#behavioral-verification Calls AutoMovieMotionInterval linear and progress with authored seconds and queries motionClock.prepare's named-window reader on one clock.
  * @evidence contracts/development/testing.md#independent-expectations Both interior inputs are one quarter of their windows. The quintic at one quarter gives 0.103515625. Equal endpoints switch to share 1 exactly at the shared second.
  */
 export function test_motions_compose_motion_interval(): void {
@@ -49,15 +49,14 @@ export function test_motions_compose_motion_interval(): void {
   );
 
   // 3. A named window.
-  const named: AutoMovieMotionInterval.IPrepared =
-    AutoMovieMotionInterval.prepare(
-      linearMotionClock(3, [
-        { name: "reach", seconds: 0.5 },
-        { name: "hold", seconds: 2.5 },
-      ]),
-      "reach",
-      "hold",
-    );
+  const named: AutoMovieMotionInterval.IPrepared = motionClock.prepare(
+    motionClock(3, [
+      { name: "reach", seconds: 0.5 },
+      { name: "hold", seconds: 2.5 },
+    ]),
+    "reach",
+    "hold",
+  );
   TestValidator.predicate(
     "a named window reads its seconds",
     nclose(named.linear(1), 0.25, ROUNDING) &&

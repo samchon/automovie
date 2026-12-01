@@ -14,7 +14,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanArm } from "../../compose/internal/AutoMovieMotionHumanArm";
+import { AutoMovieMotionHumanArmAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
 import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
 import { ExerciseKey } from "../../exercise/internal/ExerciseKey";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
@@ -249,12 +249,12 @@ export namespace AquaticPaddle {
       context,
       plan,
       side: "left",
-      rest: AutoMovieMotionHumanArm.angles(start, "left"),
+      rest: AutoMovieMotionHumanArmAngles.angles(start, "left"),
       grasp: ["hand"],
       with: [
         {
           side: "right",
-          rest: AutoMovieMotionHumanArm.angles(start, "right"),
+          rest: AutoMovieMotionHumanArmAngles.angles(start, "right"),
           grasp: ["hand"],
         },
       ],

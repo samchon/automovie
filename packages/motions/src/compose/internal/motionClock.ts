@@ -3,12 +3,11 @@ import type {
   IAutoMovieMotionClock,
   IAutoMovieMotionClockInstant,
   IAutoMovieMotionClockPhase,
+  IAutoMovieMotionEvent,
   IAutoMovieMotionPhraseDurations,
 } from "@automovie/interface";
 
-import type { AutoMovieMotionInterval } from "./AutoMovieMotionInterval";
-import { AutoMovieMotionWave } from "./AutoMovieMotionWave";
-import { motionClockNative } from "./motionClockNative";
+import { AutoMovieMotionInterval } from "./AutoMovieMotionInterval";
 
 /*
  * A clock from a duration and its named instants.
@@ -22,8 +21,71 @@ export function motionClock(
   duration: number,
   instants: readonly IAutoMovieMotionClockInstant[],
 ): IAutoMovieMotionClock {
-  return motionClockNative(duration, instants);
-}
+  if (duration <= 0) throw new Error("A clock lasts a positive time");
+  const times: Map<string, number> = new Map([
+    [motionClock.START, 0],
+    [motionClock.END, duration],
+  ]);
+  for (const instant of instants) {
+    if (times.has(instant.name))
+      throw new Error(`A clock names "${instant.name}" once`);
+    if (instant.seconds < 0 || instant.seconds > duration + 1e-9)
+      throw new Error(
+        `The instant "${instant.name}" lies outside the clock's duration`,
+      );
+    times.set(instant.name, Math.min(duration, instant.seconds));
+  }
+  const sorted: IAutoMovieMotionClockInstant[] = instants
+    .map(
+      (i: IAutoMovieMotionClockInstant): IAutoMovieMotionClockInstant => ({
+        name: i.name,
+        seconds: times.get(i.name)!,
+      }),
+    )
+    .sort(
+      (
+        a: IAutoMovieMotionClockInstant,
+        b: IAutoMovieMotionClockInstant,
+      ): number => a.seconds - b.seconds,
+    );
+  function at(name: string): number {
+    const seconds: number | undefined = times.get(name);
+    if (seconds === undefined)
+      throw new Error(`The clock has no instant "${name}"`);
+    return seconds;
+  }
+  function linear(from: string, to: string, seconds: number): number {
+    return AutoMovieMotionInterval.linear(at(from), at(to), seconds);
+  }
+  function progress(from: string, to: string, seconds: number): number {
+    return AutoMovieEngineMotionSampling.minimumJerkShare(
+      linear(from, to, seconds),
+    );
+  }
+  const envelope: IAutoMovieMotionClock["envelope"] = (
+    rise: readonly [string, string],
+    fall: readonly [string, string],
+    seconds: number,
+  ): number =>
+    Math.max(
+      0,
+      progress(rise[0], rise[1], seconds) - progress(fall[0], fall[1], seconds),
+    );
+  return {
+    duration,
+    instants: sorted,
+    at,
+    linear,
+    progress,
+    envelope,
+    events: (): IAutoMovieMotionEvent[] =>
+      sorted.map(
+        (i: IAutoMovieMotionClockInstant): IAutoMovieMotionEvent => ({
+          name: i.name,
+          share: i.seconds / duration,
+        }),
+      ),
+  };
 
 /*
  * The clock of one action: its duration and its named instants, and the only
@@ -41,34 +103,47 @@ export namespace motionClock {
   /*
    * The instant every clock has at 0 seconds.
    */
-  export const START: string = motionClockNative.START;
+  export const START: string = "start";
 
   /*
    * The instant every clock has at its duration.
    */
-  export const END: string = motionClockNative.END;
+  export const END: string = "end";
 
   /*
-   * A fixed window's uniform and minimum-jerk readers, its two instants
-   * resolved once.
+   * A fixed window's uniform and minimum-jerk readers, read through the
+   * clock's own `linear` and `progress`, so a clock the author supplies keeps
+   * its own timing law.
+   * Parameter clock: The clock.
+   * Parameter from: The window's opening instant.
+   * Parameter to: The window's closing instant.
+   * Returns: The readers.
    */
   export function prepare(
-    clock: IAutoMovieMotionClock,
+    clock: Pick<IAutoMovieMotionClock, "linear" | "progress">,
     from: string,
     to: string,
   ): AutoMovieMotionInterval.IPrepared {
-    return motionClockNative.prepare(clock, from, to);
+    return {
+      linear: (seconds: number): number => clock.linear(from, to, seconds),
+      progress: (seconds: number): number => clock.progress(from, to, seconds),
+    };
   }
 
   /*
-   * A fixed rise and fall's envelope, each window's instants resolved once.
+   * A fixed rise and fall's envelope, read through the clock's own
+   * `envelope`, so a clock the author supplies keeps its own timing law.
+   * Parameter clock: The clock.
+   * Parameter rise: The rise's opening and closing instants.
+   * Parameter fall: The fall's opening and closing instants.
+   * Returns: The envelope at a second.
    */
   export function prepareEnvelope(
-    clock: IAutoMovieMotionClock,
+    clock: Pick<IAutoMovieMotionClock, "envelope">,
     rise: readonly [string, string],
     fall: readonly [string, string],
   ): (seconds: number) => number {
-    return motionClockNative.prepareEnvelope(clock, rise, fall);
+    return (seconds: number): number => clock.envelope(rise, fall, seconds);
   }
 
   /*
@@ -196,17 +271,36 @@ export namespace motionClock {
   }
 
   /*
-   * The original clock-driven oscillation, owned by AutoMovieMotionWave.sample.
+   * Whole cycles of a sine over a window, grown in over the first half cycle
+   * and out over the last by minimum-jerk shares, read through the clock's own
+   * `linear` (a wave, a pump, a nod).
+   * Parameter clock: The clock.
+   * Parameter window: The instants the oscillation opens and closes at.
+   * Parameter cycles: How many cycles; positive.
+   * Returns: The swing in [-1, 1] at seconds since the action's start.
+   * On a count that is not positive.
    */
-  export const wave: typeof AutoMovieMotionWave.sample =
-    AutoMovieMotionWave.sample;
+  export function prepareWave(
+    clock: Pick<IAutoMovieMotionClock, "linear">,
+    window: readonly [string, string],
+    cycles: number,
+  ): (seconds: number) => number {
+    if (cycles <= 0)
+      throw new Error("A movement repeats a positive whole number of times");
+    const from: string = window[0];
+    const to: string = window[1];
+    const half: number = 1 / (2 * cycles);
+    return (seconds: number): number => {
+      const u: number = clock.linear(from, to, seconds);
+      const grown: number =
+        AutoMovieEngineMotionSampling.minimumJerkShare(Math.min(1, u / half)) *
+        AutoMovieEngineMotionSampling.minimumJerkShare(
+          Math.min(1, (1 - u) / half),
+        );
+      return grown * Math.sin(2 * Math.PI * cycles * u);
+    };
+  }
 
-  /*
-   * Fixed wave constants with every actual custom clock.linear callback
-   * preserved.
-   */
-  export const prepareWave: typeof AutoMovieMotionWave.prepare =
-    AutoMovieMotionWave.prepare;
   /*
    * A clock with each of its spans stretched by a factor of its own. A span
    * runs from one instant to the next in time order and is named by the instant

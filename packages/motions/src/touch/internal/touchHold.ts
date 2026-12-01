@@ -183,7 +183,7 @@ export namespace touchHold {
    * them: where the performer saw the person when the touch starts, a reaction
    * time behind its `start`, whatever second the plan reads them at, so no plan
    * reads the person ahead of the second it is made at
-   * (`AutoMovieMotionHumanArm.ICarry.perceived`).
+   * (`IAutoMovieMotionHumanArmCarry.ICarry.perceived`).
    * Parameter context: The action's context.
    * Parameter target: The person and the region the hand is laid on.
    * Parameter clock: The touch's clock.

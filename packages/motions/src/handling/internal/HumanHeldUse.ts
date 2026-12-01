@@ -24,8 +24,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanArm } from "../../compose/internal/AutoMovieMotionHumanArm";
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
+import { AutoMovieMotionHumanArmAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
+import { AutoMovieMotionHumanArmCarry } from "../../compose/internal/AutoMovieMotionHumanArmCarry";
+import { AutoMovieMotionHumanArmPlanned } from "../../compose/internal/AutoMovieMotionHumanArmPlanned";
 import { AutoMovieMotionHumanHand } from "../../compose/internal/AutoMovieMotionHumanHand";
 import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
@@ -223,7 +225,7 @@ export namespace HumanHeldUse {
   /*
    * The other hand on a held tool's other handle: its reach, hold and return
    * planned as one trajectory over the span the act's own weight states
-   * (`AutoMovieMotionHumanArm.stated`), from its entry angles to the grasp of
+   * (`AutoMovieMotionHumanArmPlanned.stated`), from its entry angles to the grasp of
    * that handle where the holding hand's goal puts the tool at each second, so
    * it meets the tool as the tool arrives and leaves it as it goes. The turn
    * about the handle is chosen once, the one the arm reaches best with the tool
@@ -304,14 +306,14 @@ export namespace HumanHeldUse {
     );
     // The other hand's reach, hold and return, as its weight states them.
     const span: IAutoMovieMotionHumanArmPlanned.ISpan | undefined =
-      AutoMovieMotionHumanArm.stated(props.weight, 0, clock.duration);
-    const arm: IAutoMovieMotionHumanPrimitive = AutoMovieMotionHumanArm.carried(
+      AutoMovieMotionHumanArmPlanned.stated(props.weight, 0, clock.duration);
+    const arm: IAutoMovieMotionHumanPrimitive = AutoMovieMotionHumanArmCarry.carried(
       {
         body,
         side: other,
         from: 0,
         to: clock.duration,
-        rest: AutoMovieMotionHumanArm.angles(context.entry.pose, other),
+        rest: AutoMovieMotionHumanArmAngles.angles(context.entry.pose, other),
         weight: props.weight,
         ...(span === undefined ? {} : { span }),
         goal: (

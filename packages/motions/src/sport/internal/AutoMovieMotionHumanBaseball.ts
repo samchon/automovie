@@ -21,11 +21,12 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanArm } from "../../compose/internal/AutoMovieMotionHumanArm";
 import { AutoMovieMotionHumanArmPlanned } from "../../compose/internal/AutoMovieMotionHumanArmPlanned";
 import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanHand } from "../../compose/internal/AutoMovieMotionHumanHand";
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
+import { AutoMovieMotionHumanArmAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
+import { AutoMovieMotionHumanArmCarry } from "../../compose/internal/AutoMovieMotionHumanArmCarry";
 import { AutoMovieMotionHumanLeg } from "../../compose/internal/AutoMovieMotionHumanLeg";
 import { AutoMovieMotionHumanPlaced } from "../../compose/internal/AutoMovieMotionHumanPlaced";
 import { HumanTrunkPose } from "../../compose/internal/HumanTrunkPose";
@@ -180,7 +181,7 @@ export namespace AutoMovieMotionHumanBaseball {
     function rest(
       side: AutoMovieHumanSide,
     ): IAutoMovieMotionHumanArmAngles.IAngles {
-      return AutoMovieMotionHumanArm.angles(context.entry.pose, side);
+      return AutoMovieMotionHumanArmAngles.angles(context.entry.pose, side);
     }
     function crouch(
       depth: number,
@@ -311,7 +312,7 @@ export namespace AutoMovieMotionHumanBaseball {
             "flat",
             "forward",
           ),
-          AutoMovieMotionHumanArm.carried({
+          AutoMovieMotionHumanArmCarry.carried({
             body,
             side: "right",
             from: 0,

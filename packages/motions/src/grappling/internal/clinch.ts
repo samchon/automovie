@@ -25,8 +25,9 @@ import type {
 } from "@automovie/interface";
 
 import { stand } from "../../compose/locomotion/stand";
-import { AutoMovieMotionHumanArm } from "../../compose/internal/AutoMovieMotionHumanArm";
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
+import { AutoMovieMotionHumanArmPhrase } from "../../compose/internal/AutoMovieMotionHumanArmPhrase";
+import { AutoMovieMotionHumanArmTarget } from "../../compose/internal/AutoMovieMotionHumanArmTarget";
 import { AutoMovieMotionHumanTarget } from "../../compose/internal/AutoMovieMotionHumanTarget";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { motionClock } from "../../compose/internal/motionClock";
@@ -242,11 +243,11 @@ export namespace clinch {
       requested,
     );
     function arm(side: AutoMovieHumanSide) {
-      return AutoMovieMotionHumanArm.visit({
+      return AutoMovieMotionHumanArmPhrase.visit({
         body,
         clock,
         side,
-        origin: AutoMovieMotionHumanArm.origin(
+        origin: AutoMovieMotionHumanArmTarget.origin(
           body,
           bones,
           {

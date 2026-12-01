@@ -4,6 +4,7 @@ import {
   AutoMovieEngineMotionSampling,
   AutoMovieEnginePhysics,
   AutoMovieEngineQuaternion,
+  AutoMovieEngineRigidTransform,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
@@ -44,7 +45,8 @@ import type {
 } from "@automovie/interface";
 
 import { operateDrive } from "../affordance/internal/operateDrive";
-import { AutoMovieMotionHumanArm } from "../compose/internal/AutoMovieMotionHumanArm";
+import { AutoMovieMotionHumanArmAngles } from "../compose/internal/AutoMovieMotionHumanArmAngles";
+import { AutoMovieMotionHumanArmCarry } from "../compose/internal/AutoMovieMotionHumanArmCarry";
 import { AutoMovieMotionHumanGripCandidates } from "../compose/internal/AutoMovieMotionHumanGripCandidates";
 import { AutoMovieMotionHumanGripOn } from "../compose/internal/AutoMovieMotionHumanGripOn";
 import { HumanCustody } from "../compose/internal/HumanCustody";
@@ -55,7 +57,6 @@ import { HumanGrip } from "../handling/internal/HumanGrip";
 import { HumanPrehension } from "../handling/internal/HumanPrehension";
 import { HumanPreshape } from "../handling/internal/HumanPreshape";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
-import { HumanPropFrame } from "../perform/internal/HumanPropFrame";
 import { HumanHand } from "../posture/internal/HumanHand";
 import { prepareHumanShapeBlend } from "../posture/internal/prepareHumanShapeBlend";
 import { AutoMovieMotionHumanAuthoring } from "./AutoMovieMotionHumanAuthoring";
@@ -67,6 +68,7 @@ import { AutoMovieMotionHumanSlot } from "./AutoMovieMotionHumanSlot";
 import { AutoMovieMotionHumanVariation } from "./AutoMovieMotionHumanVariation";
 import { humanFrameScope } from "./internal/humanFrameScope";
 import { pendingAuthoringMember } from "./internal/pendingAuthoringMember";
+import { alignHumanHandSurface } from "../posture/internal/alignHumanHandSurface";
 
 /**
  * A hand that grips a site: reaches it, closes the digits on it, moves it
@@ -115,7 +117,7 @@ export namespace AutoMovieMotionHumanGrip {
     // Bind the fixed socket before reading live transforms, as Godot's
     // BoneAttachment3D does in _check_bind and on_skeleton_update.
     const socket = HumanHand.offset(body, side, "grip");
-    const align = HumanHand.prepareAlignment(socket);
+    const align = alignHumanHandSurface.prepare(socket);
     const contact: IAutoMovieVector3 = { ...socket.point };
     return (centre, orientation, slide) => {
       const axis: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
@@ -1096,13 +1098,13 @@ export namespace AutoMovieMotionHumanGrip {
       },
     );
     const end: number = to ?? duration;
-    const arm: IAutoMovieMotionHumanPrimitive = AutoMovieMotionHumanArm.carried(
+    const arm: IAutoMovieMotionHumanPrimitive = AutoMovieMotionHumanArmCarry.carried(
       {
         body: context.body,
         side,
         from: start,
         to: end,
-        rest: AutoMovieMotionHumanArm.angles(context.entry.pose, side),
+        rest: AutoMovieMotionHumanArmAngles.angles(context.entry.pose, side),
         goal: (
           posture: IAutoMovieMotionHumanPosture,
           seconds: number,
@@ -1518,7 +1520,7 @@ function affordance<Instant extends string>(
     target: props.target,
     seconds,
   });
-  let offset: IAutoMovieRigidTransform = HumanPropFrame.relative(site, socket);
+  let offset: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.relative(site, socket);
   let freedom: IAutoMovieMotionContactFreedom | undefined =
     props.freedom ?? held.freedom;
   if (props.along !== undefined && props.along !== "nearest") {
@@ -1556,7 +1558,7 @@ function affordance<Instant extends string>(
     },
     defaults: [setback.use],
     hand: rotation,
-    socket: HumanPropFrame.compose(site, offset),
+    socket: AutoMovieEngineRigidTransform.compose(site, offset),
     prop: AutoMovieMotionHumanFrame.at(context, {
       target: { type: "root", entity: prop },
       seconds,
@@ -1766,11 +1768,11 @@ function carriedBy<Instant extends string>(
     },
   );
   const contact: boolean = (goal.align ?? "frame") === "contact";
-  const laid: IAutoMovieRigidTransform = HumanPropFrame.compose(
-    HumanPropFrame.compose(goal.target.transform, goal.offset ?? IDENTITY),
+  const laid: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.compose(
+    AutoMovieEngineRigidTransform.compose(goal.target.transform, goal.offset ?? IDENTITY),
     contact ? OPPOSED : IDENTITY,
   );
-  return HumanPropFrame.compose(laid, HumanPropFrame.relative(point, IDENTITY));
+  return AutoMovieEngineRigidTransform.compose(laid, AutoMovieEngineRigidTransform.relative(point, IDENTITY));
 }
 
 /** Whether a prop's world motion leaves it where it was. */
@@ -1821,9 +1823,9 @@ function rigid(
     (goal.align ?? (goal.target.type === "site" ? "contact" : "frame")) ===
     "contact";
   // The socket in the point's frame, behind the opposition a contact takes.
-  const carried: IAutoMovieRigidTransform = HumanPropFrame.compose(
+  const carried: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.compose(
     contact ? OPPOSED : IDENTITY,
-    HumanPropFrame.relative(point, grasp.socket),
+    AutoMovieEngineRigidTransform.relative(point, grasp.socket),
   );
   const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
     carried.rotation,
@@ -1831,7 +1833,7 @@ function rigid(
   return {
     ...goal,
     effector: { type: "hand", side: grasp.side, surface: "grip" },
-    offset: HumanPropFrame.compose(goal.offset ?? IDENTITY, carried),
+    offset: AutoMovieEngineRigidTransform.compose(goal.offset ?? IDENTITY, carried),
     align: "frame",
     approach: AutoMovieEngineQuaternion.rotateVector(
       inverse,
@@ -2051,9 +2053,9 @@ function clearPreshape(
               c: IAutoMovieCurlChainUntilContact.ICollider,
             ): IAutoMovieCurlChainUntilContact.ICollider => ({
               ...c,
-              frame: HumanPropFrame.compose(
+              frame: AutoMovieEngineRigidTransform.compose(
                 frame,
-                HumanPropFrame.relative(closing, c.frame),
+                AutoMovieEngineRigidTransform.relative(closing, c.frame),
               ),
             }),
           );
@@ -2470,12 +2472,12 @@ function straight<Instant extends string>(
       ? undefined
       : knotted(
           (progress: number): IAutoMovieRigidTransform =>
-            HumanPropFrame.relative(origin, stroke.frame(progress)),
+            AutoMovieEngineRigidTransform.relative(origin, stroke.frame(progress)),
         );
   function frame(progress: number, film: number): IAutoMovieRigidTransform {
     return local === undefined || progress < 0 || progress > 1
       ? stroke!.frame(progress, film)
-      : HumanPropFrame.compose(reader.frame(film), local(progress));
+      : AutoMovieEngineRigidTransform.compose(reader.frame(film), local(progress));
   }
   const rest: IAutoMovieRigidTransform = frame(0, context.start + at);
   const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(

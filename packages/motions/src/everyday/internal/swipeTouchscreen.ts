@@ -15,7 +15,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanArm } from "../../compose/internal/AutoMovieMotionHumanArm";
+import { AutoMovieMotionHumanArmPhrase } from "../../compose/internal/AutoMovieMotionHumanArmPhrase";
+import { AutoMovieMotionHumanArmTarget } from "../../compose/internal/AutoMovieMotionHumanArmTarget";
 import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanTarget } from "../../compose/internal/AutoMovieMotionHumanTarget";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
@@ -115,7 +116,7 @@ function planSwipeTouchscreen(
       fix: "stage the performer in front of the display",
     });
   const handOrigin: IAutoMovieMotionHumanArmTarget.IOrigin =
-    AutoMovieMotionHumanArm.origin(
+    AutoMovieMotionHumanArmTarget.origin(
       body,
       bones,
       { origin: entry.posture.root, yaw: entry.posture.yaw },
@@ -135,7 +136,7 @@ function planSwipeTouchscreen(
       ),
     ),
   };
-  const rest: IAutoMovieVector3 = AutoMovieMotionHumanArm.point(
+  const rest: IAutoMovieVector3 = AutoMovieMotionHumanArmTarget.point(
     entry.posture,
     origin,
   );
@@ -209,7 +210,7 @@ function planSwipeTouchscreen(
   function weight(seconds: number): number {
     return clock.envelope(["start", "ready"], ["relax", "end"], seconds);
   }
-  const arm: IAutoMovieMotionHumanPrimitive = AutoMovieMotionHumanArm.stroke({
+  const arm: IAutoMovieMotionHumanPrimitive = AutoMovieMotionHumanArmPhrase.stroke({
     body,
     clock,
     side,

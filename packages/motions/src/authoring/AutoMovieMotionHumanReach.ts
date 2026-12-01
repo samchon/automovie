@@ -40,7 +40,9 @@ import type {
   IAutoMovieMotionHumanPreparedPart,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanArm } from "../compose/internal/AutoMovieMotionHumanArm";
+import { AutoMovieMotionHumanArmAngles } from "../compose/internal/AutoMovieMotionHumanArmAngles";
+import { AutoMovieMotionHumanArmCarry } from "../compose/internal/AutoMovieMotionHumanArmCarry";
+import { AutoMovieMotionHumanArmPlanned } from "../compose/internal/AutoMovieMotionHumanArmPlanned";
 import { trajectoryArmGoal } from "../compose/internal/trajectoryArmGoal";
 import { AutoMovieMotionHumanArmPlannedData } from "../compose/internal/AutoMovieMotionHumanArmPlannedData";
 import { AutoMovieMotionHumanHand } from "../compose/internal/AutoMovieMotionHumanHand";
@@ -467,7 +469,7 @@ export namespace AutoMovieMotionHumanReach {
     pose: IAutoMoviePose,
     side: AutoMovieHumanSide,
   ): IAutoMovieMotionHumanArmAngles.IAngles {
-    return AutoMovieMotionHumanArm.angles(pose, side);
+    return AutoMovieMotionHumanArmAngles.angles(pose, side);
   }
 
   /**
@@ -592,7 +594,7 @@ export namespace AutoMovieMotionHumanReach {
         sharedPlace(props.left, props.right)
           ? "together"
           : "beside",
-      plan: AutoMovieMotionHumanArm.together(),
+      plan: AutoMovieMotionHumanArmPlanned.together(),
     };
     // The arm riding the other is fitted after it; on a cycle the left goes
     // first, reading the right as the posture so far holds it, and rides
@@ -1692,12 +1694,12 @@ function planArm(
     props.keep === undefined
       ? undefined
       : motionHumanClearanceSubjects.keeper(context, props.keep);
-  const arm: IAutoMovieMotionHumanPrimitive = AutoMovieMotionHumanArm.carried({
+  const arm: IAutoMovieMotionHumanPrimitive = AutoMovieMotionHumanArmCarry.carried({
     body: context.body,
     side: props.side,
     from: trajectory.start,
     to: trajectory.end ?? props.phases.duration,
-    rest: AutoMovieMotionHumanArm.angles(context.entry.pose, props.side),
+    rest: AutoMovieMotionHumanArmAngles.angles(context.entry.pose, props.side),
     goal:
       kept === undefined
         ? (posture: IAutoMovieMotionHumanPosture, seconds: number) =>

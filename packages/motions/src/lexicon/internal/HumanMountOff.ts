@@ -28,7 +28,7 @@ import type {
 import { stand } from "../../compose/locomotion/stand";
 import { standUpright } from "../../compose/locomotion/standUpright";
 import { HumanSupportFrame } from "../../carrier/internal/HumanSupportFrame";
-import { AutoMovieMotionHumanArm } from "../../compose/internal/AutoMovieMotionHumanArm";
+import { AutoMovieMotionHumanArmPlanned } from "../../compose/internal/AutoMovieMotionHumanArmPlanned";
 import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
 import { trajectoryHumanLegs } from "../../compose/internal/trajectoryHumanLegs";
 import { motionManner } from "../../compose/internal/motionManner";
@@ -772,7 +772,7 @@ export namespace HumanMountOff {
       plan: released,
       side: "left",
       span: release,
-      beside: AutoMovieMotionHumanArm.together(),
+      beside: AutoMovieMotionHumanArmPlanned.together(),
       with: [{ side: "right", span: release }],
     });
 

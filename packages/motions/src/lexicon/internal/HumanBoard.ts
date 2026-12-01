@@ -18,7 +18,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanArm } from "../../compose/internal/AutoMovieMotionHumanArm";
+import { AutoMovieMotionHumanArmAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
 import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanBound } from "../../law/internal/HumanBound";
@@ -373,7 +373,7 @@ function plan(context: Context): IAutoMovieMotionHumanActionPlan {
               with: [
                 {
                   side: handover.side,
-                  rest: AutoMovieMotionHumanArm.angles(
+                  rest: AutoMovieMotionHumanArmAngles.angles(
                     context.entry.pose,
                     handover.side,
                   ),

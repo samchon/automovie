@@ -21,7 +21,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanArm } from "../../compose/internal/AutoMovieMotionHumanArm";
+import { AutoMovieMotionHumanArmAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
 import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
 import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
@@ -319,12 +319,12 @@ export namespace holdInfant {
       context,
       plan,
       side,
-      rest: AutoMovieMotionHumanArm.angles(entry.pose, side),
+      rest: AutoMovieMotionHumanArmAngles.angles(entry.pose, side),
       ...(bottle === undefined ? { grasp: ["hand"] as const } : {}),
       with: [
         {
           side: other,
-          rest: AutoMovieMotionHumanArm.angles(entry.pose, other),
+          rest: AutoMovieMotionHumanArmAngles.angles(entry.pose, other),
           ...(bottle === undefined ? { grasp: ["hand"] as const } : {}),
         },
       ],

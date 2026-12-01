@@ -22,8 +22,8 @@ import type {
 } from "@automovie/interface";
 
 import { HumanSupportFrame } from "../../carrier/internal/HumanSupportFrame";
-import { AutoMovieMotionHumanArm } from "../../compose/internal/AutoMovieMotionHumanArm";
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
+import { AutoMovieMotionHumanArmAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
 import { HumanPhysics } from "../../law/internal/HumanPhysics";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { poseBones } from "../../posture/internal/poseBones";
@@ -152,8 +152,8 @@ export function braceArms(scope: braceArms.IScope): braceArms.IArms {
     AutoMovieHumanSide,
     IAutoMovieMotionHumanArmAngles.IAngles
   > = {
-    left: AutoMovieMotionHumanArm.angles(context.entry.pose, "left"),
-    right: AutoMovieMotionHumanArm.angles(context.entry.pose, "right"),
+    left: AutoMovieMotionHumanArmAngles.angles(context.entry.pose, "left"),
+    right: AutoMovieMotionHumanArmAngles.angles(context.entry.pose, "right"),
   };
   function envelope(at: number): number {
     return AutoMovieEngineMotionSampling.minimumJerkShare(

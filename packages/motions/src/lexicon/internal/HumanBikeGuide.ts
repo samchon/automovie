@@ -26,7 +26,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
-import { AutoMovieMotionHumanArm } from "../../compose/internal/AutoMovieMotionHumanArm";
+import { AutoMovieMotionHumanArmAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
 import { AutoMovieMotionHumanLeg } from "../../compose/internal/AutoMovieMotionHumanLeg";
 import { AutoMovieMotionHumanReach as HumanReachCheck } from "../../compose/internal/AutoMovieMotionHumanReach";
 import { HumanTrunkReach } from "../../compose/internal/HumanTrunkReach";
@@ -45,6 +45,7 @@ import { HumanBikeGuidePath } from "./HumanBikeGuidePath";
 import { HumanBikeGuidePlace } from "./HumanBikeGuidePlace";
 import { HumanBikeGuidePrint } from "./HumanBikeGuidePrint";
 import type { IHumanBikeGuidePrint } from "./IHumanBikeGuidePrint";
+import { humanFootOffset } from "../../posture/internal/humanFootOffset";
 
 /*
  * Wheel a bicycle by hand beside it, as a triathlete does through the
@@ -348,8 +349,8 @@ function planHumanBikeGuide(
 
   // The sole ball in each foot's frame, the axis the heel rises about.
   const balls: Record<AutoMovieHumanSide, IAutoMovieVector3> = {
-    left: HumanFoot.offset(body, "left", "ball"),
-    right: HumanFoot.offset(body, "right", "ball"),
+    left: humanFootOffset(body, "left", "ball"),
+    right: humanFootOffset(body, "right", "ball"),
   };
 
   // The near hand's hold rides the athlete's own pelvis: its place on the
@@ -391,7 +392,7 @@ function planHumanBikeGuide(
   // The outer hand is free: its arm keeps the angles it entered with, in
   // joint space, so it goes with the body.
   const free: IAutoMovieMotionHumanArmAngles.IAngles =
-    AutoMovieMotionHumanArm.entered(context, side);
+    AutoMovieMotionHumanArmAngles.angles(context.entry.pose, side);
   const kept: IAutoMovieMotionHumanPosture["joints"] = {
     [`${side}UpperArm`]: free.upper,
     [`${side}LowerArm`]: free.lower,
@@ -542,7 +543,7 @@ function planHumanBikeGuide(
     context,
     plan,
     side: other,
-    rest: AutoMovieMotionHumanArm.angles(entry.pose, other),
+    rest: AutoMovieMotionHumanArmAngles.angles(entry.pose, other),
     span: {
       start: 0,
       ready: HumanBikeGuideData.REACH,

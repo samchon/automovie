@@ -26,7 +26,7 @@ import { AutoMovieMotionHumanVariation } from "../../authoring/AutoMovieMotionHu
 import { HumanTrunk } from "../../everyday/internal/HumanTrunk";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
-import { AutoMovieMotionHumanArm } from "../internal/AutoMovieMotionHumanArm";
+import { AutoMovieMotionHumanArmPhrase } from "../internal/AutoMovieMotionHumanArmPhrase";
 import { AutoMovieMotionHumanHead } from "../internal/AutoMovieMotionHumanHead";
 import { AutoMovieMotionHumanJoints } from "../internal/AutoMovieMotionHumanJoints";
 
@@ -301,7 +301,7 @@ export namespace surfaceSwimCycle {
       for (const side of ["right", "left"] as const) {
         const offset: number = side === "right" ? 0 : -lag;
         primitives.push(
-          AutoMovieMotionHumanArm.swing(
+          AutoMovieMotionHumanArmPhrase.swing(
             side,
             0,
             duration,
@@ -352,7 +352,7 @@ export namespace surfaceSwimCycle {
     } else {
       for (const side of ["right", "left"] as const)
         primitives.push(
-          AutoMovieMotionHumanArm.swing(
+          AutoMovieMotionHumanArmPhrase.swing(
             side,
             0,
             duration,

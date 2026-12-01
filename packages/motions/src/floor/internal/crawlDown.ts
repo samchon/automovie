@@ -12,7 +12,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanArm } from "../../compose/internal/AutoMovieMotionHumanArm";
+import { AutoMovieMotionHumanArmAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
 import { HumanBalance } from "../../everyday/internal/HumanBalance";
 import { kneelKeys } from "../../everyday/internal/kneelKeys";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
@@ -25,6 +25,7 @@ import { crawlDownTiming } from "./crawlDownTiming";
 import { crawlFeet } from "./crawlFeet";
 import { crawlFrame } from "./crawlFrame";
 import { prepareCrawlDownResolution } from "./prepareCrawlDownResolution";
+import { humanFootOffset } from "../../posture/internal/humanFootOffset";
 
 /*
  * Build the way down.
@@ -55,8 +56,8 @@ export function crawlDown(props: ICrawlDownProps): crawlDown.IDown {
     AutoMovieHumanSide,
     IAutoMovieMotionHumanArmAngles.IAngles
   > = {
-    left: AutoMovieMotionHumanArm.angles(props.entry, "left"),
-    right: AutoMovieMotionHumanArm.angles(props.entry, "right"),
+    left: AutoMovieMotionHumanArmAngles.angles(props.entry, "left"),
+    right: AutoMovieMotionHumanArmAngles.angles(props.entry, "right"),
   };
   function middle(pair: Record<AutoMovieHumanSide, IAutoMovieVector3>) {
     return AutoMovieEngineVector3.lerp(pair.left, pair.right, 0.5);
@@ -353,8 +354,8 @@ export function crawlDown(props: ICrawlDownProps): crawlDown.IDown {
       back: { sat: satBack, leant: leantBack },
       lean,
       angles: {
-        left: AutoMovieMotionHumanArm.angles(solved, "left"),
-        right: AutoMovieMotionHumanArm.angles(solved, "right"),
+        left: AutoMovieMotionHumanArmAngles.angles(solved, "left"),
+        right: AutoMovieMotionHumanArmAngles.angles(solved, "right"),
       },
       ends,
     };
@@ -398,7 +399,7 @@ export function crawlDown(props: ICrawlDownProps): crawlDown.IDown {
           AutoMovieEngineVector3.scale(shorts[side], u),
         ),
         rotation: r.placement.rotation,
-        contact: HumanFoot.offset(body, side, "mtp"),
+        contact: humanFootOffset(body, side, "mtp"),
         bend: AutoMovieEngineVector3.lerp(
           S.limbs[`${side}Leg`]!.bend,
           to.limbs[`${side}Leg`]!.bend,

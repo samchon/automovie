@@ -43,7 +43,8 @@ import { humanPostureHeading } from "../../posture/internal/humanPostureHeading"
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { turnHumanPosture } from "../../posture/internal/turnHumanPosture";
-import { AutoMovieMotionHumanArm } from "./AutoMovieMotionHumanArm";
+import { AutoMovieMotionHumanArmAngles } from "./AutoMovieMotionHumanArmAngles";
+import { AutoMovieMotionHumanArmCarry } from "./AutoMovieMotionHumanArmCarry";
 import { AutoMovieMotionHumanHand } from "./AutoMovieMotionHumanHand";
 import { HumanCarriedCouplingCouple } from "./HumanCarriedCouplingCouple";
 import { HumanCarriedCouplingLoad } from "./HumanCarriedCouplingLoad";
@@ -700,13 +701,13 @@ function bearer(
           clasped !== null || local.forward !== undefined ? "front" : "hang",
         ...(hold.shape === undefined ? {} : { shape: hold.shape }),
       });
-    const arm: IAutoMovieMotionHumanPrimitive = AutoMovieMotionHumanArm.carried(
+    const arm: IAutoMovieMotionHumanPrimitive = AutoMovieMotionHumanArmCarry.carried(
       {
         body,
         side,
         from: at.reach,
         to: at.back,
-        rest: AutoMovieMotionHumanArm.angles(context.entry.pose, side),
+        rest: AutoMovieMotionHumanArmAngles.angles(context.entry.pose, side),
         goal: (
           posture: IAutoMovieMotionHumanPosture,
           _seconds: number,

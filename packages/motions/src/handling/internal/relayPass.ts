@@ -24,7 +24,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanArm } from "../../compose/internal/AutoMovieMotionHumanArm";
+import { AutoMovieMotionHumanArmAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
 import { AutoMovieMotionHumanArmTrajectory } from "../../compose/internal/AutoMovieMotionHumanArmTrajectory";
 import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
 import { motionHumanArmJointTrajectory } from "../../compose/internal/motionHumanArmJointTrajectory";
@@ -202,7 +202,7 @@ export namespace relayPass {
     // resolves no posture.
     function runArm(t: number): number[] {
       const angles: IAutoMovieMotionHumanArmAngles.IAngles =
-        AutoMovieMotionHumanArm.angles(
+        AutoMovieMotionHumanArmAngles.angles(
           resolveHumanPosture.seeded(body, base.posture(t)).pose,
           side,
         );

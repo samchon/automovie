@@ -21,7 +21,8 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
-import { AutoMovieMotionHumanArm } from "../../compose/internal/AutoMovieMotionHumanArm";
+import { AutoMovieMotionHumanArmAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
+import { AutoMovieMotionHumanArmPlanned } from "../../compose/internal/AutoMovieMotionHumanArmPlanned";
 import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanPlaced } from "../../compose/internal/AutoMovieMotionHumanPlaced";
 import { HumanTrunkPose } from "../../compose/internal/HumanTrunkPose";
@@ -160,12 +161,12 @@ export namespace AutoMovieMotionHumanRacket {
         side: hand,
         from: 0,
         to: clock.duration,
-        rest: AutoMovieMotionHumanArm.angles(context.entry.pose, hand),
+        rest: AutoMovieMotionHumanArmAngles.angles(context.entry.pose, hand),
         weight: into,
         span,
         // The clock is the law's own and a slower tempo lengthens it, except
         // a split step's, whose stroke start is fixed.
-        together: AutoMovieMotionHumanArm.together(
+        together: AutoMovieMotionHumanArmPlanned.together(
           context.handover,
           p.kind !== "splitStep",
           context.tempo,

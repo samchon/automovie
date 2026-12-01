@@ -9,7 +9,7 @@ import type {
 } from "@automovie/interface";
 
 import { stand } from "../../compose/locomotion/stand";
-import { AutoMovieMotionHumanArm } from "../../compose/internal/AutoMovieMotionHumanArm";
+import { AutoMovieMotionHumanArmTarget } from "../../compose/internal/AutoMovieMotionHumanArmTarget";
 import { AutoMovieMotionHumanTarget } from "../../compose/internal/AutoMovieMotionHumanTarget";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { HumanHand } from "../../posture/internal/HumanHand";
@@ -123,7 +123,7 @@ export namespace crawlFrame {
         joints: { ...out.joints, ...HumanHand.shape(side, "flat") },
         limbs: {
           ...out.limbs,
-          [`${side}Arm`]: AutoMovieMotionHumanArm.goal(
+          [`${side}Arm`]: AutoMovieMotionHumanArmTarget.goal(
             body,
             side,
             AutoMovieMotionHumanTarget.hand(

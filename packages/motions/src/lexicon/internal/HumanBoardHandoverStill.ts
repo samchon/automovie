@@ -10,7 +10,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuditTangle } from "../../audit/internal/AutoMovieMotionHumanAuditTangle";
-import { AutoMovieMotionHumanArm } from "../../compose/internal/AutoMovieMotionHumanArm";
+import { AutoMovieMotionHumanArmAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
 import { AutoMovieMotionHumanArmPlanned } from "../../compose/internal/AutoMovieMotionHumanArmPlanned";
 import { HumanAuditModel } from "../../posture/internal/HumanAuditModel";
 import { HumanColliders } from "../../posture/internal/HumanColliders";
@@ -90,7 +90,7 @@ export function HumanBoardHandoverStill(
             held: HumanBoardHandover.IHold,
           ): IAutoMovieMotionHumanArmPlanned.IPlanned => ({
             side: held.side,
-            rest: AutoMovieMotionHumanArm.angles(context.entry.pose, held.side),
+            rest: AutoMovieMotionHumanArmAngles.angles(context.entry.pose, held.side),
             weight: (): number => 1,
             goal: (
               _posture: IAutoMovieMotionHumanPosture,

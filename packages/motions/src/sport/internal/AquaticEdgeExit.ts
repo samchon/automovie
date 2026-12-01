@@ -14,7 +14,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanArm } from "../../compose/internal/AutoMovieMotionHumanArm";
+import { AutoMovieMotionHumanArmAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
 import { AutoMovieMotionHumanHand } from "../../compose/internal/AutoMovieMotionHumanHand";
 import { AutoMovieMotionHumanLeg } from "../../compose/internal/AutoMovieMotionHumanLeg";
 import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
@@ -410,11 +410,11 @@ export namespace AquaticEdgeExit {
       context,
       plan,
       side: "left",
-      rest: AutoMovieMotionHumanArm.angles(entry.pose, "left"),
+      rest: AutoMovieMotionHumanArmAngles.angles(entry.pose, "left"),
       with: [
         {
           side: "right",
-          rest: AutoMovieMotionHumanArm.angles(entry.pose, "right"),
+          rest: AutoMovieMotionHumanArmAngles.angles(entry.pose, "right"),
         },
       ],
       span: {

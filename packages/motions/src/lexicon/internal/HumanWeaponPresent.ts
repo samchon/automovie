@@ -1,5 +1,6 @@
 import {
   AutoMovieEngineQuaternion,
+  AutoMovieEngineRigidTransform,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
@@ -14,13 +15,12 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanArm } from "../../compose/internal/AutoMovieMotionHumanArm";
+import { AutoMovieMotionHumanArmPlanned } from "../../compose/internal/AutoMovieMotionHumanArmPlanned";
 import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
 import { motionClock } from "../../compose/internal/motionClock";
 import { motionManner } from "../../compose/internal/motionManner";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanBound } from "../../law/internal/HumanBound";
-import { HumanPropFrame } from "../../perform/internal/HumanPropFrame";
 import { HumanSkill } from "../../skill/internal/HumanSkill";
 import { StrikingBlade } from "../../striking/internal/StrikingBlade";
 import { StrikingHeld } from "../../striking/internal/StrikingHeld";
@@ -305,7 +305,7 @@ export namespace HumanWeaponPresent {
             end: presented.duration,
           },
           // The clock is the law's own, lengthened by a slower tempo.
-          together: AutoMovieMotionHumanArm.together(
+          together: AutoMovieMotionHumanArmPlanned.together(
             context.handover,
             true,
             context.tempo,
@@ -374,7 +374,7 @@ export namespace HumanWeaponPresent {
             const lying: IAutoMovieRigidTransform = ahead
               .prop(p.gun)
               .frame(ahead.start);
-            const frame: IAutoMovieRigidTransform = HumanPropFrame.parent(
+            const frame: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.parent(
               lying,
               s.tool.held!.frame,
             );

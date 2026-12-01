@@ -23,7 +23,6 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import { AutoMovieMotionHumanArm } from "../../compose/internal/AutoMovieMotionHumanArm";
 import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
@@ -44,8 +43,11 @@ import { useToolClock } from "../../tasks/internal/useToolClock";
 import { useToolCycle } from "../../tasks/internal/useToolCycle";
 import { useToolPose } from "../../tasks/internal/useToolPose";
 import { useToolTarget } from "../../tasks/internal/useToolTarget";
+import { AutoMovieMotionHumanArmMove } from "../internal/AutoMovieMotionHumanArmMove";
+import { AutoMovieMotionHumanArmTarget } from "../internal/AutoMovieMotionHumanArmTarget";
 import { ToolCycleData } from "./ToolCycleData";
 import { toolWorkPhase } from "./toolWorkPhase";
+import { alignHumanHandSurface } from "../../posture/internal/alignHumanHandSurface";
 
 /* Prepare a held tool's measured reach, recurring work and return once. */
 export function motionHumanToolCycles(
@@ -134,8 +136,8 @@ export function motionHumanToolCycles(
   const keyed: boolean =
     (kind === "hammer" || kind === "saw") &&
     Math.abs(AutoMovieEngineVector3.dot(face.direction, line)) < 0.95;
-  const align: ReturnType<typeof HumanHand.prepareAlignment> =
-    HumanHand.prepareAlignment({
+  const align: ReturnType<typeof alignHumanHandSurface.prepare> =
+    alignHumanHandSurface.prepare({
       normal: line,
       forward: keyed ? face.direction : PALM,
     });
@@ -178,7 +180,7 @@ export function motionHumanToolCycles(
 
   // The clock: reach, the cycles, return.
   const origin: IAutoMovieMotionHumanArmTarget.IOrigin =
-    AutoMovieMotionHumanArm.origin(
+    AutoMovieMotionHumanArmTarget.origin(
       body,
       poseBones(
         body,
@@ -197,7 +199,7 @@ export function motionHumanToolCycles(
     AutoMovieEngineVector3.length(
       AutoMovieEngineVector3.subtract(
         pose.grip,
-        AutoMovieMotionHumanArm.point(context.entry.posture, origin),
+        AutoMovieMotionHumanArmTarget.point(context.entry.posture, origin),
       ),
     ),
     {
@@ -322,7 +324,7 @@ export function motionHumanToolCycles(
       clock,
       contact: "contact1",
       primitives: [
-        AutoMovieMotionHumanArm.move({
+        AutoMovieMotionHumanArmMove.move({
           fixedShape: "relaxed",
           body,
           side,

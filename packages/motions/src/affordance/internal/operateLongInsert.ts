@@ -25,8 +25,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanArm } from "../../compose/internal/AutoMovieMotionHumanArm";
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
+import { AutoMovieMotionHumanArmAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
+import { AutoMovieMotionHumanArmCarry } from "../../compose/internal/AutoMovieMotionHumanArmCarry";
+import { AutoMovieMotionHumanArmTarget } from "../../compose/internal/AutoMovieMotionHumanArmTarget";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { motionClock } from "../../compose/internal/motionClock";
 import { motionHumanTiming } from "../../compose/internal/motionHumanTiming";
@@ -341,13 +343,13 @@ export function operateLongInsert(
     side: AutoMovieHumanSide,
     goal: (seconds: number) => IAutoMovieMotionHumanArmTarget.ITarget,
   ): IAutoMovieMotionHumanPrimitive {
-    return AutoMovieMotionHumanArm.carried({
+    return AutoMovieMotionHumanArmCarry.carried({
       body,
       side,
       from: 0,
       to: duration,
       span: { start: 0, ready, relax, end: duration },
-      rest: AutoMovieMotionHumanArm.angles(context.entry.pose, side),
+      rest: AutoMovieMotionHumanArmAngles.angles(context.entry.pose, side),
       // The hands carry the rigid staff, so a hand off its site moves the
       // insertion off its line by as much: the hand may land within half the
       // width the insertion is aimed at, the width its movement time reads.
@@ -358,7 +360,7 @@ export function operateLongInsert(
         posture: IAutoMovieMotionHumanPosture,
         seconds: number,
       ): IAutoMovieHumanLimbGoal =>
-        AutoMovieMotionHumanArm.goal(body, side, {
+        AutoMovieMotionHumanArmTarget.goal(body, side, {
           ...goal(seconds),
           bend: AutoMovieMotionHumanBend.hang(body, posture, side),
         }),

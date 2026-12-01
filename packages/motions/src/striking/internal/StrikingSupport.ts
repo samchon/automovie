@@ -9,7 +9,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanArm } from "../../compose/internal/AutoMovieMotionHumanArm";
+import { AutoMovieMotionHumanArmTarget } from "../../compose/internal/AutoMovieMotionHumanArmTarget";
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { StrikingHeld } from "./StrikingHeld";
 
@@ -83,7 +83,7 @@ export namespace StrikingSupport {
     const offset: IAutoMovieVector3 = support.offset;
     const along: boolean = support.handle === "axis";
     return {
-      ...AutoMovieMotionHumanArm.goal(body, other, {
+      ...AutoMovieMotionHumanArmTarget.goal(body, other, {
         surface: "grip",
         shape: "fist",
         ...StrikingHeld.hand(

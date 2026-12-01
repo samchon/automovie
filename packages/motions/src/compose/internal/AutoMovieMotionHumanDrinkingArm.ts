@@ -34,6 +34,7 @@ import { AutoMovieMotionHumanTouchEffector } from "./AutoMovieMotionHumanTouchEf
 import { AutoMovieMotionHumanTouchLaid } from "./AutoMovieMotionHumanTouchLaid";
 import { HumanTouchArmReference } from "./HumanTouchArmReference";
 import { measureDrinkingShoulder } from "./measureDrinkingShoulder";
+import { humanLimbReference } from "../../posture/internal/humanLimbReference";
 
 /*
  * The arm a held vessel is brought to the lips with, read as a person drinks:
@@ -221,7 +222,7 @@ export namespace AutoMovieMotionHumanDrinkingArm {
       arm.reference = HumanTouchArmReference.boundedReference(
         body,
         side,
-        HumanLimbFit.reference(pose, limb),
+        humanLimbReference(pose, limb),
       );
     return arm;
   }
@@ -291,7 +292,7 @@ export namespace AutoMovieMotionHumanDrinkingArm {
 
   /*
    * The hand's world rotation on the way to a vessel's place and back
-   * (`AutoMovieMotionHumanArm.ICarry.attitude`): the hand the carry's blend
+   * (`IAutoMovieMotionHumanArmCarry.ICarry.attitude`): the hand the carry's blend
    * gives, turned by the shortest arc that brings the vessel's axis onto the
    * axis asked at that second. The touch's goal holds the vessel leaned as at
    * the lips, so the arm is carried toward the arm that drinks; the vessel

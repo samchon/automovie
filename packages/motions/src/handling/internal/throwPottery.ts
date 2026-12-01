@@ -23,9 +23,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanArm } from "../../compose/internal/AutoMovieMotionHumanArm";
 import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
+import { AutoMovieMotionHumanArmAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
+import { AutoMovieMotionHumanArmCarry } from "../../compose/internal/AutoMovieMotionHumanArmCarry";
+import { AutoMovieMotionHumanArmPlanned } from "../../compose/internal/AutoMovieMotionHumanArmPlanned";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { motionClock } from "../../compose/internal/motionClock";
 import { motionHumanTiming } from "../../compose/internal/motionHumanTiming";
@@ -194,19 +196,19 @@ function plan(
     side: AutoMovieHumanSide,
     id: string,
   ): IAutoMovieMotionHumanPrimitive {
-    return AutoMovieMotionHumanArm.carried({
+    return AutoMovieMotionHumanArmCarry.carried({
       body: context.body,
       side,
       from: 0,
       to: clock.duration,
       span: { start: 0, ready, relax: done, end: clock.duration },
       // The whole clock is the law's own, lengthened by a slower tempo.
-      together: AutoMovieMotionHumanArm.together(
+      together: AutoMovieMotionHumanArmPlanned.together(
         context.handover,
         true,
         context.tempo,
       ),
-      rest: AutoMovieMotionHumanArm.angles(context.entry.pose, side),
+      rest: AutoMovieMotionHumanArmAngles.angles(context.entry.pose, side),
       weight: (seconds: number): number =>
         clock.envelope(["start", "ready"], ["relax", "end"], seconds),
       goal: (

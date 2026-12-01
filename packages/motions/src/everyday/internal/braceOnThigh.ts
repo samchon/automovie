@@ -19,7 +19,7 @@ import type {
 
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
-import { AutoMovieMotionHumanArm } from "../../compose/internal/AutoMovieMotionHumanArm";
+import { AutoMovieMotionHumanArmCarry } from "../../compose/internal/AutoMovieMotionHumanArmCarry";
 import { AutoMovieMotionHumanArmTarget } from "../../compose/internal/AutoMovieMotionHumanArmTarget";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { handReach } from "./handReach";
@@ -74,7 +74,7 @@ export function braceOnThigh(
     "palm",
     "flat",
   );
-  return AutoMovieMotionHumanArm.carried({
+  return AutoMovieMotionHumanArmCarry.carried({
     body,
     side,
     from: 0,

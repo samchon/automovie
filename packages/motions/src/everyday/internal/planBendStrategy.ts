@@ -22,7 +22,9 @@ import type {
 } from "@automovie/interface";
 
 import { stand } from "../../compose/locomotion/stand";
-import { AutoMovieMotionHumanArm } from "../../compose/internal/AutoMovieMotionHumanArm";
+import { AutoMovieMotionHumanArmAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
+import { AutoMovieMotionHumanArmCarry } from "../../compose/internal/AutoMovieMotionHumanArmCarry";
+import { AutoMovieMotionHumanArmPlanned } from "../../compose/internal/AutoMovieMotionHumanArmPlanned";
 import { AutoMovieMotionHumanHand } from "../../compose/internal/AutoMovieMotionHumanHand";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { motionClock } from "../../compose/internal/motionClock";
@@ -301,7 +303,7 @@ export function planBendStrategy(
   // The measured target and the supporting thigh are each held in their
   // own frames. The arm planner lays their routes on the lowered body.
   const arms: IAutoMovieMotionHumanArmPlanned.ITogether =
-    AutoMovieMotionHumanArm.together();
+    AutoMovieMotionHumanArmPlanned.together();
   const lateral: number = HumanFrame.local(
     { origin: upright.root, yaw: upright.yaw },
     target,
@@ -330,7 +332,7 @@ export function planBendStrategy(
     contactBones === undefined
       ? undefined
       : poseBones.prepare(body, contactBones);
-  const reach: IAutoMovieMotionHumanPrimitive = AutoMovieMotionHumanArm.carried(
+  const reach: IAutoMovieMotionHumanPrimitive = AutoMovieMotionHumanArmCarry.carried(
     {
       body,
       side,
@@ -339,7 +341,7 @@ export function planBendStrategy(
       span: armSpan,
       ...(region === undefined ? {} : { on: region.bone }),
       ...(apart ? { beside: arms } : { together: arms }),
-      rest: AutoMovieMotionHumanArm.angles(context.entry.pose, side),
+      rest: AutoMovieMotionHumanArmAngles.angles(context.entry.pose, side),
       weight: share,
       goal: (
         posture: IAutoMovieMotionHumanPosture,
@@ -398,7 +400,7 @@ export function planBendStrategy(
   const brace: IAutoMovieMotionHumanPrimitive = braceOnThigh(
     context,
     free,
-    AutoMovieMotionHumanArm.angles(context.entry.pose, free),
+    AutoMovieMotionHumanArmAngles.angles(context.entry.pose, free),
     moving,
     share,
     armSpan,

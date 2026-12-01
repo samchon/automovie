@@ -27,7 +27,7 @@ import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBa
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanVariation } from "../../authoring/AutoMovieMotionHumanVariation";
-import { AutoMovieMotionHumanArm } from "../../compose/internal/AutoMovieMotionHumanArm";
+import { AutoMovieMotionHumanArmAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
 import { AutoMovieMotionHumanVariationPlace } from "../../compose/internal/AutoMovieMotionHumanVariationPlace";
 import { motionHumanChannel as HumanChannels } from "../../compose/internal/motionHumanChannel";
 import { motionHumanTiming } from "../../compose/internal/motionHumanTiming";
@@ -330,8 +330,8 @@ export namespace gesture {
       Record<AutoMovieHumanSide, IAutoMovieMotionHumanHand.Shape>
     > = {};
     for (const side of sides) {
-      begin[side] = AutoMovieMotionHumanArm.angles(context.entry.pose, side);
-      rest[side] = AutoMovieMotionHumanArm.angles(restPose!, side);
+      begin[side] = AutoMovieMotionHumanArmAngles.angles(context.entry.pose, side);
+      rest[side] = AutoMovieMotionHumanArmAngles.angles(restPose!, side);
       geometry[side] = gestureTouch.prepare(
         body,
         side,

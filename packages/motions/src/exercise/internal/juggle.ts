@@ -1,5 +1,6 @@
 import {
   AutoMovieEngineGravity,
+  AutoMovieEngineKeyframeSearch,
   AutoMovieEngineMotionSampling,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
@@ -22,14 +23,13 @@ import type {
 
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { HumanBall } from "../../ballStrike/internal/HumanBall";
-import { AutoMovieMotionHumanArm } from "../../compose/internal/AutoMovieMotionHumanArm";
+import { AutoMovieMotionHumanArmTarget } from "../../compose/internal/AutoMovieMotionHumanArmTarget";
 import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { motionClock } from "../../compose/internal/motionClock";
 import { motionHumanElbowPlace } from "../../compose/internal/motionHumanElbowPlace";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanBound } from "../../law/internal/HumanBound";
-import { PreparedHumanIntervals } from "../../perform/internal/PreparedHumanIntervals";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { juggleTiming } from "./juggleTiming";
@@ -338,7 +338,7 @@ export namespace juggle {
       }
       function palm(t: number): IAutoMovieMotionHumanArmTarget.ITarget {
         // The strict upper bound keeps the last event in stable order at a tie.
-        const next: number = PreparedHumanIntervals.upperBound(
+        const next: number = AutoMovieEngineKeyframeSearch.firstAfter(
           events.length,
           eventAt,
           t,
@@ -385,7 +385,7 @@ export namespace juggle {
               body,
               posture,
               side,
-              AutoMovieMotionHumanArm.goal(body, side, palm(t)),
+              AutoMovieMotionHumanArmTarget.goal(body, side, palm(t)),
               elbowPole,
             ),
           },

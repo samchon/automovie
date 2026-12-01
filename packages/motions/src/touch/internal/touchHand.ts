@@ -18,7 +18,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuditSkin } from "../../audit/internal/AutoMovieMotionHumanAuditSkin";
-import { AutoMovieMotionHumanArm } from "../../compose/internal/AutoMovieMotionHumanArm";
+import { AutoMovieMotionHumanArmAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
 import type { AutoMovieMotionHumanTouchContacts } from "../../compose/internal/AutoMovieMotionHumanTouchContacts";
 import { AutoMovieMotionHumanTouchLaid } from "../../compose/internal/AutoMovieMotionHumanTouchLaid";
 import { touchPrimitive } from "../../compose/internal/touchPrimitive";
@@ -143,7 +143,7 @@ export function touchHand(
     body,
     clock,
     side,
-    rest: AutoMovieMotionHumanArm.angles(context.entry.pose, side),
+    rest: AutoMovieMotionHumanArmAngles.angles(context.entry.pose, side),
     effector,
     region: touchHold.region(clock, region(target), felt(target, leaning)),
     kind,

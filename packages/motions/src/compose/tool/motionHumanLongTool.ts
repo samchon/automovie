@@ -19,7 +19,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanArm } from "../../compose/internal/AutoMovieMotionHumanArm";
 import { AutoMovieMotionHumanLeg } from "../../compose/internal/AutoMovieMotionHumanLeg";
 import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
 import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
@@ -29,7 +28,9 @@ import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { poseBones } from "../../posture/internal/poseBones";
 import { LongToolStroke } from "../../tasks/internal/LongToolStroke";
+import { AutoMovieMotionHumanArmAngles } from "../internal/AutoMovieMotionHumanArmAngles";
 import { toolWorkPhase } from "./toolWorkPhase";
+import { alignHumanHandSurface } from "../../posture/internal/alignHumanHandSurface";
 
 /* Prepare both arms as one held tool trajectory over planted feet. */
 export function motionHumanLongTool(
@@ -63,8 +64,8 @@ export function motionHumanLongTool(
     face.point,
     1 / length,
   );
-  const align: ReturnType<typeof HumanHand.prepareAlignment> =
-    HumanHand.prepareAlignment({ normal: line, forward: face.direction });
+  const align: ReturnType<typeof alignHumanHandSurface.prepare> =
+    alignHumanHandSurface.prepare({ normal: line, forward: face.direction });
 
   // The body where it stands.
   const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
@@ -184,8 +185,8 @@ export function motionHumanLongTool(
     lead,
     "grip",
   );
-  const alignLead: ReturnType<typeof HumanHand.prepareAlignment> =
-    HumanHand.prepareAlignment(leadGrip);
+  const alignLead: ReturnType<typeof alignHumanHandSurface.prepare> =
+    alignHumanHandSurface.prepare(leadGrip);
   const leftFoot: ReturnType<typeof AutoMovieMotionHumanLeg.prepareGoal> =
     AutoMovieMotionHumanLeg.prepareGoal(body, "left", entry.feet.left, true);
   const rightFoot: ReturnType<typeof AutoMovieMotionHumanLeg.prepareGoal> =
@@ -242,12 +243,12 @@ export function motionHumanLongTool(
     context,
     plan,
     side: trail,
-    rest: AutoMovieMotionHumanArm.angles(entry.pose, trail),
+    rest: AutoMovieMotionHumanArmAngles.angles(entry.pose, trail),
     grasp: ["hand"],
     with: [
       {
         side: lead,
-        rest: AutoMovieMotionHumanArm.angles(entry.pose, lead),
+        rest: AutoMovieMotionHumanArmAngles.angles(entry.pose, lead),
         grasp: ["hand"],
       },
     ],
@@ -261,7 +262,7 @@ export function motionHumanLongTool(
  */
 function closed(
   contact: IAutoMovieVector3,
-  align: ReturnType<typeof HumanHand.prepareAlignment>,
+  align: ReturnType<typeof alignHumanHandSurface.prepare>,
   point: IAutoMovieVector3,
   line: IAutoMovieVector3,
   chest: IAutoMovieVector3,

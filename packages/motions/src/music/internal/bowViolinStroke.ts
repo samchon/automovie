@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionClock } from "@automovie/interface";
 
-import { AutoMovieMotionInterval } from "../../compose/internal/AutoMovieMotionInterval";
+import { motionClock } from "../../compose/internal/motionClock";
 
 /*
  * Prepare a bow stroke's schedule on its clock: the hair on the sounding point
@@ -22,17 +22,17 @@ export function bowViolinStroke(
 ): (seconds: number) => bowViolinStroke.IStroke {
   const from: number = bowViolinStroke.from(direction);
   const to: number = direction === "up" ? 0.18 : 0.42;
-  const play: (seconds: number) => number = AutoMovieMotionInterval.prepare(
+  const play: (seconds: number) => number = motionClock.prepare(
     clock,
     "contact",
     "lift",
   ).progress;
-  const lower: (seconds: number) => number = AutoMovieMotionInterval.prepare(
+  const lower: (seconds: number) => number = motionClock.prepare(
     clock,
     "ready",
     "contact",
   ).progress;
-  const raise: (seconds: number) => number = AutoMovieMotionInterval.prepare(
+  const raise: (seconds: number) => number = motionClock.prepare(
     clock,
     "lift",
     "end",
