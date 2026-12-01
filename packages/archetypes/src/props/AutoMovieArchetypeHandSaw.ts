@@ -1,5 +1,5 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { type HandToolDraw } from "./internal/HandToolDraw";
+import { HandToolDraw } from "./internal/HandToolDraw";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";

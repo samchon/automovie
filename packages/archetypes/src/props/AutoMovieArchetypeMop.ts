@@ -1,5 +1,5 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { type LongImplementDraw } from "./internal/LongImplementDraw";
+import { LongImplementDraw } from "./internal/LongImplementDraw";
 import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 

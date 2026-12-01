@@ -1,5 +1,5 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { type SmokingPropDraw } from "./internal/SmokingPropDraw";
+import { SmokingPropDraw } from "./internal/SmokingPropDraw";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 

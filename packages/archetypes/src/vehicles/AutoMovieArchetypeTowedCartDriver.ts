@@ -1,6 +1,6 @@
-import { type AutoMovieEngineRigidCarrierSample } from "@automovie/engine";
+import { AutoMovieEngineRigidCarrierSample } from "@automovie/engine";
 import { type AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { type AutoMovieArchetypeCart } from "./AutoMovieArchetypeCart";
+import { AutoMovieArchetypeCart } from "./AutoMovieArchetypeCart";
 import { type AutoMovieArchetypeRide } from "../core/AutoMovieArchetypeRide";
 import type { IAutoMovieMotionPlayback } from "@automovie/interface";
 import type { IAutoMovieRigidTransform } from "@automovie/interface";

@@ -1,5 +1,5 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { type LongImplementDraw } from "./internal/LongImplementDraw";
+import { LongImplementDraw } from "./internal/LongImplementDraw";
 import { ForestAxe } from "./internal/ForestAxe";
 
 /** Public operations for Auto Movie Archetype Forest Axe. */

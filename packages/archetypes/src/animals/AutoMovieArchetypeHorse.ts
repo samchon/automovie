@@ -1,5 +1,5 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeEquine } from "./AutoMovieArchetypeEquine";
+import { AutoMovieArchetypeEquine } from "./AutoMovieArchetypeEquine";
 import type { AutoMovieArchetypeQuadrupedBody } from "./AutoMovieArchetypeQuadrupedBody";
 import { HORSE_BANDS } from "./equine/HORSE_BANDS";
 import { HorseRecipe } from "./horse/HorseRecipe";

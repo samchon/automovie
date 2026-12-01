@@ -1,5 +1,5 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { type LongImplementDraw } from "./internal/LongImplementDraw";
+import { LongImplementDraw } from "./internal/LongImplementDraw";
 import { FIELD_IMPLEMENTS } from "./constants/FIELD_IMPLEMENTS";
 
 /** Public operations for Auto Movie Archetype Stage Sponge Rammer. */

@@ -1,6 +1,6 @@
 import type { IAutoMovieVehicleAckermann } from "@automovie/interface";
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
+import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { CAR_BANDS } from "./constants/CAR_BANDS";
 import type { CarAffordance } from "./internal/CarAffordance";

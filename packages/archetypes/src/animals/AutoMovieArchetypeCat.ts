@@ -1,6 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { type AutoMovieArchetypeQuadrupedBody } from "./AutoMovieArchetypeQuadrupedBody";
-import { type createCohortQuadruped } from "./quadruped/createCohortQuadruped";
+import { createCohortQuadruped } from "./quadruped/createCohortQuadruped";
 import { CatBody } from "./cat/CatBody";
 
 /** Public operations for Auto Movie Archetype Cat. */

@@ -1,5 +1,5 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { type GroomingPropDraw } from "./internal/GroomingPropDraw";
+import { GroomingPropDraw } from "./internal/GroomingPropDraw";
 
 /** Constructs a toothbrush with an upward bristle contact and a handle grip. */
 export namespace AutoMovieArchetypeToothbrush {
