@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineQuaternion,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieJointPose,
@@ -38,7 +41,7 @@ export function swingHumanChain(
             AutoMovieEngineQuaternion.inverse(
               AutoMovieEngineQuaternion.multiply(
                 worlds[i - 1] ?? driver,
-                body.bones.get(bone)!.rest.rotation,
+                body.bones[AutoMovieEngineBoneIndex[bone]]!.rest.rotation,
               ),
             ),
             worlds[i]!,

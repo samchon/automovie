@@ -11,7 +11,7 @@ export interface IPreparedPostureLaid {
   track: IAutoMovieMotionHumanPreparedPosture;
 
   /* What it read at the second. */
-  read: IAutoMovieMotionHumanPreparedPosture.IRead;
+  read: IAutoMovieMotionHumanPosture;
 
   /* Its assembly: every joint clamped and the goals turned with the body. */
   assembled: IAutoMovieMotionHumanPosture.IAssembled;

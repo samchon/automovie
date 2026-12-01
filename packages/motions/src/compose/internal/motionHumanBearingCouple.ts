@@ -1,13 +1,14 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineKinematics,
   AutoMovieEngineMotionStack,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
+  AutoMovieHumanSide,
   AutoMovieHumanoidBone,
   AutoMovieHumanoidRegion,
-  AutoMovieHumanSide,
   AutoMovieMotionHumanChannel,
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionCoupling,
@@ -33,6 +34,7 @@ import type {
   IAutoMoviePose,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -181,7 +183,6 @@ export function motionHumanBearingCouple<Instant extends string>(
       ? borne(context, props, coupling, at, duration, readers, bodyOf)
       : bearer(context, props, coupling, at, duration, weight, bodyOf);
   return prepareHumanPlan(
-    context,
     elbow === undefined
       ? made.plan
       : { ...made.plan, defaults: [...(made.plan.defaults ?? []), elbow.use] },
@@ -210,9 +211,9 @@ function borne(
   );
   // Each bearer is read only at the bones the coupling names on it: the
   // first bearer's anchor and every region a borne hand clings to.
-  function demanded(r: CastRole): ReadonlySet<AutoMovieHumanoidBone> {
-    const set: Set<AutoMovieHumanoidBone> = new Set();
-    if (r === coupling.bearer) set.add(coupling.anchor);
+  function demanded(r: CastRole): readonly AutoMovieHumanoidBone[] {
+    const set: AutoMovieHumanoidBone[] = [];
+    if (r === coupling.bearer && !set.includes(coupling.anchor)) set.push(coupling.anchor);
     for (const contact of coupling.contacts)
       if (contact.kind === "grip" && contact.on.role === r)
         set.add(bodyOf(r).surfaces.regions[contact.on.region].bone);
@@ -221,7 +222,7 @@ function borne(
   const bearers: readonly CastRole[] = (["bearer", "second"] as const).filter(
     (r: CastRole): boolean => readers[r] !== undefined,
   );
-  const sets: Partial<Record<CastRole, ReadonlySet<AutoMovieHumanoidBone>>> =
+  const sets: Partial<Record<CastRole, readonly AutoMovieHumanoidBone[]>> =
     Object.fromEntries(bearers.map((r: CastRole) => [r, demanded(r)]));
   // The ride at a second: the key pose on the bearers' displayed bones.
   function ridden(seconds: number): IAutoMovieMotionHumanPosture { return carried(
@@ -410,8 +411,7 @@ function prepareLift(
 ): ILift {
   const landing: IAutoMovieMotionHumanPosture = ridden(at.from);
   const anchor: IAutoMovieResolvedBone = bearer
-    .bones(context.start + at.from)
-    .get(coupling.anchor)!;
+    .bones(context.start + at.from)[AutoMovieEngineBoneIndex[coupling.anchor]]!;
   const unturn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
     anchor.worldRotation,
   );
@@ -494,8 +494,8 @@ function footloose(
   const hips: IAutoMovieResolvedBone = poseBones(
     body,
     pose,
-    new Set<AutoMovieHumanoidBone>(["hips"]),
-  ).get("hips")!;
+    ["hips"],
+  )[AutoMovieEngineBoneIndex.hips]!;
   const unturn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
     hips.worldRotation,
   );
@@ -556,9 +556,9 @@ function bearer(
       : { incline: 0, depth: 0 };
   const gripStance: IAutoMovieMotionHumanPosture =
     humanCarriedCouplingPoseStance(body, stance);
-  const anchorBones: ReadonlySet<AutoMovieHumanoidBone> = new Set([
+  const anchorBones: readonly AutoMovieHumanoidBone[] = [
     coupled.anchor,
-  ]);
+  ];
   // A hand clasped on the other bearer holds the place that bearer's region
   // has at the key, carried into this bearer's anchor frame through the
   // coupling's frame of the second bearer. Both bearers are upright there,
@@ -581,7 +581,7 @@ function bearer(
     const placed: IAutoMovieMotionHumanCarriedCouplingPose.IHold =
       AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
         surface,
-        poseBones(borne, resolveHumanPosture(borne, keyed).pose).get(surface.bone)!,
+        poseBones(borne, resolveHumanPosture(borne, keyed).pose)[AutoMovieEngineBoneIndex[surface.bone]]!,
       );
     // The key's region in the first bearer's anchor frame, and the world's
     // down there with that bearer in its key stance.
@@ -602,7 +602,7 @@ function bearer(
           coupling.bearers === undefined
             ? coupling.key.stance
             : { incline: 0, depth: 0 },
-        ).get(coupling.anchor)!.worldRotation,
+        )[AutoMovieEngineBoneIndex[coupling.anchor]]!.worldRotation,
       ),
       { x: 0, y: -1, z: 0 },
     );
@@ -626,16 +626,16 @@ function bearer(
     if (grip.at !== undefined) return beneath(grip.at);
     if (grip.type === "own") {
       // The own region where it lies with the bearer in its stance.
-      const bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
+      const bones: IAutoMovieResolvedBones =
         humanCarriedCouplingPoseStood(body, stance);
       const surface: IAutoMovieMotionHumanBody["surfaces"]["regions"][AutoMovieHumanoidRegion] =
         body.surfaces.regions[grip.region];
       const place: IAutoMovieMotionHumanCarriedCouplingPose.IHold =
         AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
           surface,
-          bones.get(surface.bone)!,
+          bones[AutoMovieEngineBoneIndex[surface.bone]]!,
         );
-      const anchored: IAutoMovieResolvedBone = bones.get(coupled.anchor)!;
+      const anchored: IAutoMovieResolvedBone = bones[AutoMovieEngineBoneIndex[coupled.anchor]]!;
       const unturn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
         anchored.worldRotation,
       );
@@ -649,17 +649,15 @@ function bearer(
     }
     if (frame === undefined) return null;
     const other: IAutoMovieMotionHumanBody = bodyOf(grip.role);
-    const bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
+    const bones: IAutoMovieResolvedBones =
       humanCarriedCouplingPoseStood(other, { incline: 0, depth: 0 });
-    const anchored: IAutoMovieResolvedBone = bones.get(
-      grip.role === "bearer" ? coupling.anchor : frame.anchor,
-    )!;
+    const anchored: IAutoMovieResolvedBone = bones[AutoMovieEngineBoneIndex[grip.role === "bearer" ? coupling.anchor : frame.anchor]]!;
     const surface: IAutoMovieMotionHumanBody["surfaces"]["regions"][AutoMovieHumanoidRegion] =
       other.surfaces.regions[grip.region];
     const place: IAutoMovieMotionHumanCarriedCouplingPose.IHold =
       AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
         surface,
-        bones.get(surface.bone)!,
+        bones[AutoMovieEngineBoneIndex[surface.bone]]!,
       );
     const unturn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
       anchored.worldRotation,
@@ -741,7 +739,7 @@ function bearer(
             posture,
             coupled.anchor,
             anchorBones,
-          ).get(coupled.anchor)!;
+          )[AutoMovieEngineBoneIndex[coupled.anchor]]!;
           const inverse: IAutoMovieQuaternion =
             AutoMovieEngineQuaternion.inverse(anchor.worldRotation);
           function toBone(point: IAutoMovieVector3): IAutoMovieVector3 { return AutoMovieEngineQuaternion.rotateVector(

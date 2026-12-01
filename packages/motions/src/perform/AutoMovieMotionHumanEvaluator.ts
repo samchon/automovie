@@ -3,6 +3,7 @@ import type {
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
 
+import type { IPreparedPostureClosed } from "./internal/IPreparedPostureClosed";
 import type { IPreparedPostureLaid } from "./internal/IPreparedPostureLaid";
 import { closePreparedPosture } from "./internal/closePreparedPosture";
 import { layPreparedAim } from "./internal/layPreparedAim";
@@ -12,6 +13,7 @@ import { layPreparedLevel } from "./internal/layPreparedLevel";
 import { layPreparedLimb } from "./internal/layPreparedLimb";
 import { layPreparedPosture } from "./internal/layPreparedPosture";
 import { layPreparedRoot } from "./internal/layPreparedRoot";
+import { plantPreparedPosture } from "./internal/plantPreparedPosture";
 import { readsPreparedTrack } from "./internal/readsPreparedTrack";
 
 /**
@@ -78,6 +80,10 @@ export namespace AutoMovieMotionHumanEvaluator {
       limbs: {},
     };
     const laid: IPreparedPostureLaid[] = [];
+    const closed: IPreparedPostureClosed[] = [];
+    // The body before a transition's offsets, on which a posture's goals
+    // close; none where no offset is laid over a posture.
+    let bare: IAutoMovieMotionHumanPosture | undefined;
     for (const track of props.motion.tracks) {
       if (!readsPreparedTrack(props, track)) continue;
       switch (track.type) {
@@ -86,12 +92,26 @@ export namespace AutoMovieMotionHumanEvaluator {
           break;
         case "goals":
           if (laid[track.slot] !== undefined)
-            closePreparedPosture(props, posture, laid[track.slot]!);
+            closed.push(
+              ...closePreparedPosture(
+                props,
+                posture,
+                laid[track.slot]!,
+                track.fits,
+                bare,
+              ),
+            );
           break;
         case "root":
           layPreparedRoot(props, posture, track);
           break;
         case "joint":
+          if (
+            track.transition === true &&
+            bare === undefined &&
+            laid.length !== 0
+          )
+            bare = { ...posture, joints: { ...posture.joints } };
           layPreparedJoint(props, posture, track);
           break;
         case "aim":
@@ -110,6 +130,7 @@ export namespace AutoMovieMotionHumanEvaluator {
           break;
       }
     }
+    for (const limbs of closed) plantPreparedPosture(props, posture, limbs);
     return posture;
   }
 }

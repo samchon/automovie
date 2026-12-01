@@ -293,12 +293,13 @@ export namespace AutoMovieEngineMotionAudit {
      */
     if (input.end < input.start || input.rate <= 0)
       throw new Error("Invalid motion audit sampling interval or population");
-    const ids: Set<string> = new Set();
-    for (const body of input.bodies) {
+    for (const [index, body] of input.bodies.entries()) {
       const geometry: IAutoMovieMotionGeometry = AutoMovieEngineMotionAudit.geometry(body);
       if (
         !body.id.trim() ||
-        ids.has(body.id) ||
+        input.bodies
+          .slice(0, index)
+          .some((earlier): boolean => earlier.id === body.id) ||
         (body.profile !== undefined &&
           AutoMovieEnginePhysics.validatePhysicalProfile(body.profile).length > 0) ||
         body.jointTolerance < 0 ||
@@ -306,22 +307,19 @@ export namespace AutoMovieEngineMotionAudit {
         body.overlapTolerance < 0
       )
         throw new Error("Invalid motion audit body or acceptance limits");
-      ids.add(body.id);
+
       if (body.geometry !== undefined) AutoMovieEnginePhysics.admitMotionGeometry(body.geometry);
-      const carriers: Set<string> = new Set(
-        geometry.segments.map(
-          (segment: IAutoMovieMotionGeometry["segments"][number]): string =>
-            segment.bone,
-        ),
+      const carriers: string[] = geometry.segments.map(
+        (segment: IAutoMovieMotionGeometry["segments"][number]): string =>
+          segment.bone,
       );
-      const bones: Set<string> = new Set(carriers);
-      for (const witness of geometry.witnesses ?? []) bones.add(witness);
+      const bones: string[] = [...carriers, ...(geometry.witnesses ?? [])];
       for (const [bone, limit] of Object.entries(body.speeds))
-        if (!carriers.has(bone) || limit < 0)
+        if (!carriers.includes(bone) || limit < 0)
           throw new Error("Invalid motion audit speed limit");
       for (const support of body.supports)
         if (
-          !carriers.has(support.bone) ||
+          !carriers.includes(support.bone) ||
           support.end < support.start ||
           support.tolerance < 0
         )
@@ -344,18 +342,18 @@ export namespace AutoMovieEngineMotionAudit {
         for (const input of anchors) {
           const anchor: measurePhysicalMotionConstraint.IAnchor =
             measurePhysicalMotionConstraint.anchor(input);
-          if (!bones.has(anchor.bone))
+          if (!bones.includes(anchor.bone))
             throw new Error("Invalid motion audit point witness");
           if (
             anchor.type === "ray" &&
-            (!bones.has(anchor.ray.from) ||
+            (!bones.includes(anchor.ray.from) ||
               anchor.ray.from === anchor.bone ||
               anchor.ray.distance < 0)
           )
             throw new Error("Invalid motion audit ray witness");
           if (
             anchor.type === "blend" &&
-            (!bones.has(anchor.blend.other) ||
+            (!bones.includes(anchor.blend.other) ||
               anchor.blend.weight < 0 ||
               anchor.blend.weight > 1)
           )

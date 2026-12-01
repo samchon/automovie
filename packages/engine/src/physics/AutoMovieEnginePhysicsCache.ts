@@ -31,12 +31,12 @@ export class AutoMovieEnginePhysicsCache {
   /** Frame zero followed by every completed fixed step. */
   public readonly frames: IAutoMoviePhysicalFrame[] = [];
   /** Complete world snapshots addressed by step index. */
-  public readonly checkpoints: Map<number, Uint8Array> = new Map();
+  public readonly checkpoints: (Uint8Array | undefined)[] = [];
   /** Contact episodes and compliance state are part of a restart checkpoint too. */
-  public readonly controllerCheckpoints: Map<
-    number,
-    IAutoMoviePhysicalControllerCheckpoint
-  > = new Map();
+  public readonly controllerCheckpoints: (
+    | IAutoMoviePhysicalControllerCheckpoint
+    | undefined
+  )[] = [];
   /**
    * Causal native ownership changes; return explicitly uses position-based
    * kinematic authority.
@@ -49,10 +49,10 @@ export class AutoMovieEnginePhysicsCache {
    */
   public readonly supportWrenches: IAutoMoviePhysicalSupportWrench[] = [];
   /** Recovery planner state is restored together with native and contact state. */
-  public readonly balanceCheckpoints: Map<
-    number,
-    Record<string, IAutoMoviePhysicalRecoveryState>
-  > = new Map();
+  public readonly balanceCheckpoints: (
+    | Record<string, IAutoMoviePhysicalRecoveryState>
+    | undefined
+  )[] = [];
   /** Actual recovery requests, exposed to the authored support-plan consumer. */
   public readonly recovery: Record<string, IAutoMoviePhysicalRecoveryState> =
     {};

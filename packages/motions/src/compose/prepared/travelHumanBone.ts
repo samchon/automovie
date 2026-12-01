@@ -1,4 +1,7 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieBone,
@@ -60,7 +63,7 @@ export function travelHumanBone(
         ? limb.lower
         : limb.end;
   }
-  const own: IAutoMovieBone = span.body.bones.get(bone)!;
+  const own: IAutoMovieBone = span.body.bones[AutoMovieEngineBoneIndex[bone]]!;
   const parent: IHumanTravel =
     own.parent === null
       ? travelHumanRoot(span)

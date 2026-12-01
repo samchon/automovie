@@ -3,10 +3,8 @@ import type {
   AutoMovieHumanLimb,
   IAutoMovieJointPose,
   IAutoMovieMotionEvent,
-  IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
-  IAutoMovieMotionHumanPreparedPosture,
+  IAutoMovieMotionHumanPreparedFits,
   IAutoMovieMotionHumanResolveHumanPosture,
   IAutoMovieSwivelNear,
   IAutoMovieSwivelSeed,
@@ -18,61 +16,53 @@ import { motionHumanChannel } from "../internal/motionHumanChannel";
 import type { TrajectoryLimbSwivelsReader } from "../internal/TrajectoryLimbSwivelsReader";
 import { trajectoryLimbSwivelsSwivels } from "../internal/trajectoryLimbSwivelsSwivels";
 import type { IHumanLegSeeds } from "./IHumanLegSeeds";
-import type { IHumanPlan } from "./IHumanPlan";
+import type { IHumanFitted } from "./IHumanFitted";
 import { prepareHumanLegSeeds } from "./prepareHumanLegSeeds";
 
 /*
- * The reader of a planned motion. Its stages:
- *
- * 1. The plan: the leg chain (`prepareHumanLegSeeds`) and the arms' swivel
- *    trajectory (`trajectoryLimbSwivelsSwivels`), whose first knot places each
- *    arm as the entry displays it, so an arm whose goal carries on across a cut
- *    keeps the branch and swivel it was shown with. Over a window in which
- *    nothing a leg's fit reads moves, the legs' fit at its start.
- * 2. `(t)`: the plan's posture and the seeds there.
+ * What a placed act's limb goals are closed from, solved once: the leg chain
+ * (`prepareHumanLegSeeds`), the arms' swivel trajectory
+ * (`trajectoryLimbSwivelsSwivels`), whose first knot places each arm as the
+ * entry displays it, so an arm whose goal carries on across a cut keeps the
+ * branch and swivel it was shown with, and, over a window in which nothing a
+ * leg's fit reads moves, the legs' fit at its start.
  *
  * An arm is placed at its seed in closed form. A leg is only continued from
  * its own, since its plant and its contact's re-aim are its own fit's. An arm
  * the trajectory holds no seed for is fitted on its goal alone.
- * Parameter context: The occurrence's context.
- * Parameter plan: The planned motion.
- * Returns: The posture and the seeds at a second, clamped to the plan.
+ * Parameter act: The composed act with its goals open.
+ * Returns: The seeds at a second, clamped to the act.
  */
-export function prepareHumanPlanReader(
-  context: IAutoMovieMotionHumanActionContext,
-  plan: IHumanPlan,
-): IAutoMovieMotionHumanPreparedPosture["read"] {
-  const body: IAutoMovieMotionHumanBody = context.body;
+export function prepareHumanFits(
+  act: IHumanFitted,
+): IAutoMovieMotionHumanPreparedFits {
   const legs: (seconds: number) => IHumanLegSeeds = prepareHumanLegSeeds(
-    body,
-    plan,
+    act.body,
+    act,
   );
   const arms: TrajectoryLimbSwivelsReader = trajectoryLimbSwivelsSwivels({
-    entry: entered(context),
-    body,
-    posture: plan.posture,
+    entry: entered(act),
+    body: act.body,
+    posture: act.posture,
     limbs: ARMS,
-    span: { start: 0, end: plan.duration },
-    instants: plan.events.map(
-      (event: IAutoMovieMotionEvent): number => event.share * plan.duration,
+    span: { start: 0, end: act.duration },
+    instants: act.events.map(
+      (event: IAutoMovieMotionEvent): number => event.share * act.duration,
     ),
   });
-  function still(seconds: number): boolean {
-    return (
-      plan.legsStill !== undefined &&
-      seconds >= plan.legsStill[0] &&
-      seconds <= plan.legsStill[1]
-    );
-  }
   function near(
-    posture: IAutoMovieMotionHumanPosture,
-    seconds: number,
+    at: number,
   ): IAutoMovieMotionHumanResolveHumanPosture.INear {
+    const seconds: number = Math.min(act.duration, Math.max(0, at));
     const out: Partial<Record<AutoMovieHumanLimb, IAutoMovieSwivelNear>> = {};
     const placed: Readonly<
       Partial<Record<AutoMovieHumanLimb, IAutoMovieSwivelSeed>>
     > = arms(seconds);
-    const continued: IHumanLegSeeds = still(seconds) ? {} : legs(seconds);
+    const still: boolean =
+      act.legsStill !== undefined &&
+      seconds >= act.legsStill[0] &&
+      seconds <= act.legsStill[1];
+    const continued: IHumanLegSeeds = still ? {} : legs(seconds);
     for (const limb of ARMS) {
       const seed: IAutoMovieSwivelSeed | undefined = placed[limb];
       if (seed !== undefined)
@@ -84,7 +74,7 @@ export function prepareHumanPlanReader(
     }
     for (const limb of LEGS) {
       const seed: IAutoMovieSwivelSeed | undefined = continued[limb];
-      if (seed !== undefined && posture.limbs[limb] !== undefined)
+      if (seed !== undefined)
         out[limb] = {
           ...seed,
           tolerance: AutoMovieEngineHingedArmSwivel.RESOLUTION,
@@ -92,28 +82,11 @@ export function prepareHumanPlanReader(
     }
     return out;
   }
-  const kept: IAutoMovieMotionHumanPreparedPosture.ILegs | undefined =
-    plan.legsStill === undefined
+  const kept: IAutoMovieMotionHumanPreparedFits.ILegs | undefined =
+    act.legsStill === undefined
       ? undefined
-      : keep(
-          body,
-          plan.posture(plan.legsStill[0]),
-          near(plan.posture(plan.legsStill[0]), plan.legsStill[0]),
-        );
-  return (at: number): IAutoMovieMotionHumanPreparedPosture.IRead => {
-    const seconds: number = Math.min(plan.duration, Math.max(0, at));
-    const posture: IAutoMovieMotionHumanPosture = plan.posture(seconds);
-    return {
-      posture,
-      near: near(posture, seconds),
-      ...(kept !== undefined &&
-      still(seconds) &&
-      posture.limbs.leftLeg !== undefined &&
-      posture.limbs.rightLeg !== undefined
-        ? { legs: kept }
-        : {}),
-    };
-  };
+      : keep(act, act.legsStill, near(act.legsStill[0]));
+  return { near, ...(kept === undefined ? {} : { legs: kept }) };
 }
 
 /*
@@ -130,13 +103,13 @@ const LEGS: readonly (keyof IHumanLegSeeds)[] = ["leftLeg", "rightLeg"];
  * Each arm's swivel and branch as the entry displays it.
  */
 function entered(
-  context: IAutoMovieMotionHumanActionContext,
+  act: IHumanFitted,
 ): Partial<Record<AutoMovieHumanLimb, IAutoMovieSwivelSeed>> {
   const out: Partial<Record<AutoMovieHumanLimb, IAutoMovieSwivelSeed>> = {};
   for (const limb of ARMS) {
     const seed: IAutoMovieSwivelSeed | null = readHumanLimbSeed(
-      context.body,
-      context.entry.pose,
+      act.body,
+      act.entry,
       limb,
     );
     if (seed !== null) out[limb] = seed;
@@ -145,21 +118,24 @@ function entered(
 }
 
 /*
- * The legs' fit of one posture; none where a leg has no goal there.
+ * The legs' fit at a window's start; none where a leg has no goal there.
  */
 function keep(
-  body: IAutoMovieMotionHumanBody,
-  posture: IAutoMovieMotionHumanPosture,
+  act: IHumanFitted,
+  [from, to]: readonly [number, number],
   near: IAutoMovieMotionHumanResolveHumanPosture.INear,
-): IAutoMovieMotionHumanPreparedPosture.ILegs | undefined {
+): IAutoMovieMotionHumanPreparedFits.ILegs | undefined {
+  const posture: IAutoMovieMotionHumanPosture = act.posture(from);
   if (
     posture.limbs.leftLeg === undefined ||
     posture.limbs.rightLeg === undefined
   )
     return undefined;
   const fitted: IAutoMovieMotionHumanResolveHumanPosture.ISeeded =
-    resolveHumanPosture(body, posture, undefined, near);
+    resolveHumanPosture(act.body, posture, undefined, near);
   return {
+    from,
+    to,
     joints: fitted.pose.joints.map(
       (joint: IAutoMovieJointPose): IAutoMovieJointPose | undefined =>
         motionHumanChannel(joint.bone).endsWith("Leg") ? joint : undefined,

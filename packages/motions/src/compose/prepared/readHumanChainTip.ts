@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineRigidTransform,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
@@ -29,7 +30,7 @@ export function readHumanChainTip(
     ? AutoMovieEngineRigidTransform.point(frameHumanBone(opening, last), {
         x: 0,
         y: AutoMovieEngineVector3.length(
-          body.bones.get(last)!.rest.translation,
+          body.bones[AutoMovieEngineBoneIndex[last]]!.rest.translation,
         ),
         z: 0,
       })

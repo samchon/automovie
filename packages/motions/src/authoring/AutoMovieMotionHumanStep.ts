@@ -341,7 +341,7 @@ export namespace AutoMovieMotionHumanStep {
     >,
     props: IAutoMovieMotionHumanStep.IGait,
   ): IAutoMovieMotionHumanPreparedPart {
-    return prepareHumanPlan(context, planHumanGait(context, props));
+    return prepareHumanPlan(planHumanGait(context, props));
   }
 
   /**
@@ -379,7 +379,6 @@ export namespace AutoMovieMotionHumanStep {
     props: IAutoMovieMotionHumanApproach.IParams,
   ): IAutoMovieMotionHumanPreparedPart {
     return prepareHumanPlan(
-      context,
       planWalkApproach({ ...context, params: props }),
     );
   }
@@ -1097,7 +1096,6 @@ export namespace AutoMovieMotionHumanStep {
       ),
     });
     return prepareHumanPlan(
-      context,
       {
         ...plan,
         variations: durations.map(

@@ -1,7 +1,4 @@
-import {
-  AutoMovieEngineHingedArmSwivel,
-  AutoMovieEngineTransform,
-} from "@automovie/engine";
+import { AutoMovieEngineTransform } from "@automovie/engine";
 import type {
   AutoMovieHumanLimb,
   AutoMovieHumanoidBone,
@@ -10,11 +7,9 @@ import type {
   IAutoMovieJointPose,
   IAutoMovieMotionHumanEvaluator,
   IAutoMovieMotionHumanPosture,
-  IAutoMovieMotionHumanPreparedPosture,
+  IAutoMovieMotionHumanPreparedFits,
   IAutoMovieMotionHumanResolveHumanPosture,
   IAutoMoviePose,
-  IAutoMovieSwivelNear,
-  IAutoMovieSwivelSeed,
 } from "@automovie/interface";
 
 import { motionHumanChannel } from "../../compose/internal/motionHumanChannel";
@@ -22,12 +17,14 @@ import { fitHumanPosture } from "../../posture/internal/fitHumanPosture";
 import { HUMAN_POSTURE_LIMBS } from "../../posture/internal/HUMAN_POSTURE_LIMBS";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { refitHumanPosture } from "../../posture/internal/refitHumanPosture";
+import type { IPreparedPostureClosed } from "./IPreparedPostureClosed";
 import type { IPreparedPostureLaid } from "./IPreparedPostureLaid";
 import { mixPreparedJoint } from "./mixPreparedJoint";
+import { nearPrepared } from "./nearPrepared";
 
 /*
  * Close a laid motion's limb and digit goals on the body as the trunk's tracks
- * left it, from its prepared seeds: an arm placed at its seed in closed form, a
+ * left it, from its prepared fits: an arm placed at its seed in closed form, a
  * leg continued from its own, both arms as one pair, the digits last. Every
  * joint is then clamped, and a planted limb the clamp moved is placed on its
  * goal again at the fit just shown, the last stage of an animation system's
@@ -35,21 +32,32 @@ import { mixPreparedJoint } from "./mixPreparedJoint";
  *
  * Legs that hold still keep their prepared fit while nothing laid since moved
  * the root or the pelvis they hang from.
+ *
+ * Under a transition the goals close on the body without its offsets, which
+ * then move every limb; the planted ones are placed last, over them
+ * (`plantPreparedPosture`).
  */
 export function closePreparedPosture(
   props: IAutoMovieMotionHumanEvaluator.ISample,
   posture: IAutoMovieMotionHumanPosture,
   laid: IPreparedPostureLaid,
-): void {
+  fits: IAutoMovieMotionHumanPreparedFits | undefined,
+  bare: IAutoMovieMotionHumanPosture | undefined,
+): readonly IPreparedPostureClosed[] {
+  const on: IAutoMovieMotionHumanPosture = bare ?? posture;
   const limbs: IAutoMovieMotionHumanPosture["limbs"] = {};
   const open: IAutoMovieMotionHumanPosture["limbs"] = {};
   const plants: IAutoMovieMotionHumanPosture["limbs"] = {};
-  const kept: IAutoMovieMotionHumanPreparedPosture.ILegs | undefined =
-    laid.read.legs !== undefined &&
+  const kept: IAutoMovieMotionHumanPreparedFits.ILegs | undefined =
+    fits?.legs !== undefined &&
+    fits.legs.from <= props.seconds &&
+    props.seconds <= fits.legs.to &&
     laid.share === 1 &&
-    posture.root === laid.root &&
-    posture.joints.hips === laid.hips
-      ? laid.read.legs
+    on.root === laid.root &&
+    on.joints.hips === laid.hips &&
+    laid.assembled.limbs.leftLeg !== undefined &&
+    laid.assembled.limbs.rightLeg !== undefined
+      ? fits.legs
       : undefined;
   for (const limb of HUMAN_POSTURE_LIMBS) {
     const goal: IAutoMovieMotionHumanPosture["limbs"][AutoMovieHumanLimb] =
@@ -61,20 +69,13 @@ export function closePreparedPosture(
     if (goal.planted === true) plants[limb] = goal;
     if (kept === undefined || limb.endsWith("Arm")) open[limb] = goal;
   }
-  if (
-    Object.keys(limbs).length === 0 &&
-    laid.read.posture.digits === undefined
-  )
-    return;
+  if (Object.keys(limbs).length === 0 && laid.read.digits === undefined)
+    return [];
   const fitted: IAutoMovieMotionHumanResolveHumanPosture.ISeeded =
     fitHumanPosture(
       props.body,
-      {
-        posture: laid.read.posture,
-        pose: posed(props, posture, kept),
-        limbs: open,
-      },
-      laid.read.near,
+      { posture: laid.read, pose: posed(props, on, kept), limbs: open },
+      fits?.near(props.seconds) ?? {},
     );
   const seeds: IAutoMovieMotionHumanResolveHumanPosture.ISeeded["seeds"] = {
     ...fitted.seeds,
@@ -82,32 +83,49 @@ export function closePreparedPosture(
   };
   const clamped: IAutoMoviePose = props.body.projection(fitted.pose);
   const shown: IAutoMoviePose =
+    bare !== undefined ||
     Object.keys(plants).length === 0 ||
-    (laid.read.posture.digits === undefined &&
-      laid.read.posture.rotation === undefined &&
+    (laid.read.digits === undefined &&
+      laid.read.rotation === undefined &&
       stands(fitted.pose, clamped, plants, seeds))
       ? clamped
-      : refitHumanPosture(props.body, clamped, plants, shownNear(seeds)).pose;
+      : refitHumanPosture(props.body, clamped, plants, nearPrepared(seeds))
+          .pose;
   for (const joint of shown.joints) {
     const channel: AutoMovieMotionHumanChannel = motionHumanChannel(joint.bone);
     const was: readonly [number, number, number] | undefined =
-      posture.joints[joint.bone];
+      on.joints[joint.bone];
     if (
-      channel !== "trunk" &&
-      channel !== "head" &&
-      laid.track.channels.includes(channel) &&
-      (joint.flexion !== was?.[0] ||
-        joint.abduction !== was?.[1] ||
-        joint.twist !== was?.[2])
+      channel === "trunk" ||
+      channel === "head" ||
+      !laid.track.channels.includes(channel) ||
+      (joint.flexion === was?.[0] &&
+        joint.abduction === was?.[1] &&
+        joint.twist === was?.[2])
     )
-      mixPreparedJoint(
-        props,
-        posture,
-        joint.bone,
-        [joint.flexion ?? 0, joint.abduction ?? 0, joint.twist ?? 0],
-        laid.share,
-      );
+      continue;
+    const angles: readonly [number, number, number] = [
+      joint.flexion ?? 0,
+      joint.abduction ?? 0,
+      joint.twist ?? 0,
+    ];
+    mixPreparedJoint(props, posture, joint.bone, angles, laid.share);
+    if (bare !== undefined)
+      mixPreparedJoint(props, bare, joint.bone, angles, laid.share);
   }
+  return bare === undefined
+    ? []
+    : [
+        {
+          plants,
+          seeds,
+          toes: {
+            leftToes: bare.joints.leftToes,
+            rightToes: bare.joints.rightToes,
+          },
+          share: laid.share,
+        },
+      ];
 }
 
 /*
@@ -116,7 +134,7 @@ export function closePreparedPosture(
 function posed(
   props: IAutoMovieMotionHumanEvaluator.ISample,
   posture: IAutoMovieMotionHumanPosture,
-  kept: IAutoMovieMotionHumanPreparedPosture.ILegs | undefined,
+  kept: IAutoMovieMotionHumanPreparedFits.ILegs | undefined,
 ): IAutoMoviePose {
   return {
     skeleton: props.body.skeleton.id,
@@ -174,24 +192,4 @@ function planted(
     (limb: AutoMovieHumanLimb): boolean =>
       plants[limb] !== undefined && motionHumanChannel(bone) === limb,
   );
-}
-
-/*
- * The seeds just shown as a planted refit's: an arm's placed, a leg's
- * continued.
- */
-function shownNear(
-  seeds: IAutoMovieMotionHumanResolveHumanPosture.ISeeded["seeds"],
-): IAutoMovieMotionHumanResolveHumanPosture.INear {
-  const out: Partial<Record<AutoMovieHumanLimb, IAutoMovieSwivelNear>> = {};
-  for (const limb of HUMAN_POSTURE_LIMBS) {
-    const seed: IAutoMovieSwivelSeed | null | undefined = seeds[limb];
-    if (seed !== undefined && seed !== null)
-      out[limb] = {
-        ...seed,
-        tolerance: AutoMovieEngineHingedArmSwivel.RESOLUTION,
-        ...(limb.endsWith("Arm") ? { prescribed: true } : {}),
-      };
-  }
-  return out;
 }

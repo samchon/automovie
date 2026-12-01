@@ -1,10 +1,11 @@
 import type {
-  IAutoMovieMotionHumanPreparedPosture,
+  IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPreparedTrack,
 } from "@automovie/interface";
 
 import type { IHumanRetiming } from "./IHumanRetiming";
 import { retimeHumanCurve } from "./retimeHumanCurve";
+import { retimeHumanFits } from "./retimeHumanFits";
 import { retimeHumanTrackBase } from "./retimeHumanTrackBase";
 
 /*
@@ -50,12 +51,25 @@ export function retimeHumanTrack(
       return {
         ...track,
         ...retimeHumanTrackBase(track, retiming),
-        read: (
-          seconds: number,
-        ): IAutoMovieMotionHumanPreparedPosture.IRead =>
+        ...(track.legsStill === undefined
+          ? {}
+          : {
+              legsStill: [
+                offset + scale * track.legsStill[0],
+                offset + scale * track.legsStill[1],
+              ] as const,
+            }),
+        read: (seconds: number): IAutoMovieMotionHumanPosture =>
           track.read((seconds - offset) / scale),
       };
     case "goals":
+      return {
+        ...track,
+        ...retimeHumanTrackBase(track, retiming),
+        ...(track.fits === undefined
+          ? {}
+          : { fits: retimeHumanFits(track.fits, retiming) }),
+      };
     case "aim":
     case "level":
       return { ...track, ...retimeHumanTrackBase(track, retiming) };

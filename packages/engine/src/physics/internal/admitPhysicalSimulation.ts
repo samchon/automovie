@@ -38,17 +38,19 @@ export function admitPhysicalSimulation(
     input.yieldEvery <= 0
   )
     throw new Error("Invalid fixed-step settings or work budget");
-  const ids: Set<string> = new Set();
+
   let segments: number = 0;
-  for (const body of input.bodies) {
+  for (const [index, body] of input.bodies.entries()) {
     if (
       !body.id.trim() ||
       body.id.includes("/") ||
       body.id === "floor" ||
-      ids.has(body.id)
+      input.bodies
+        .slice(0, index)
+        .some((earlier): boolean => earlier.id === body.id)
     )
       throw new Error("Invalid physical body id");
-    ids.add(body.id);
+
     const errors: string[] = AutoMovieEnginePhysics.validatePhysicalProfile(body.profile);
     if (errors.length) throw new Error(body.id + ": " + errors.join(", "));
     segments += body.profile.segments.length;

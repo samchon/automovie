@@ -45,7 +45,7 @@ import type { IHumanPlan } from "./IHumanPlan";
  */
 export function prepareHumanLegSeeds(
   body: IAutoMovieMotionHumanBody,
-  plan: IHumanPlan,
+  plan: Pick<IHumanPlan, "duration" | "events" | "contacts" | "posture">,
 ): (seconds: number) => IHumanLegSeeds {
   const step: number = HUMAN_ARM_TRAJECTORY_STEP;
   const count: number = Math.floor(plan.duration / step + 1e-9) + 1;
@@ -184,7 +184,11 @@ interface IRates {
  * last on or before, each of the plan's events and contact window boundaries
  * inside the plan, ascending, without the first frame.
  */
-function boundaries(plan: IHumanPlan, step: number, count: number): number[] {
+function boundaries(
+  plan: Pick<IHumanPlan, "duration" | "events" | "contacts">,
+  step: number,
+  count: number,
+): number[] {
   return [
     ...plan.events.map((event: IAutoMovieMotionEvent): number => event.share),
     ...plan.contacts.flatMap(

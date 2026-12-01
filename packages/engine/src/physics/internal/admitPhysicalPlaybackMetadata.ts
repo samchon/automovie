@@ -16,25 +16,22 @@ import { contactReceiptFault } from "./contactReceiptFault";
 export function admitPhysicalPlaybackMetadata(
   header: IAutoMoviePhysicalPlayback.IHeader,
 ): void {
-  const segments: Set<string> = new Set(
-    header.segments.map(
-      ([body, bone]: (typeof header.segments)[number]): string =>
-        JSON.stringify([body, bone]),
-    ),
-  );
-  const bodies: Set<string> = new Set(
-    header.segments.map(
-      ([body]: (typeof header.segments)[number]): string => body,
-    ),
-  );
-  const ids: Set<string> = new Set();
+  function segmentOf(body: string, bone: string): number {
+    return header.segments.findIndex(
+      (entry: (typeof header.segments)[number]): boolean =>
+        entry[0] === body && entry[1] === bone,
+    );
+  }
+  const bodies: string[] = header.segments
+    .map(([body]: (typeof header.segments)[number]): string => body)
+    .filter((body, index, list) => list.indexOf(body) === index);
   function time(value: number): boolean {
     return value >= 0 && value <= header.duration;
   }
   function identity(side: IAutoMovieContactReceipt["a"]): boolean {
     return (
       (side.body === "floor" && side.bone === "floor") ||
-      segments.has(JSON.stringify([side.body, side.bone]))
+      segmentOf(side.body, side.bone) >= 0
     );
   }
   if (
@@ -42,13 +39,14 @@ export function admitPhysicalPlaybackMetadata(
     (3 * header.duration * header.rate + 1) * header.segments.length
   )
     throw new Error("Malformed physical playback ownership budget");
-  const owners: Map<string, IAutoMoviePhysicalOwnershipEvent> = new Map();
+  const owners: (IAutoMoviePhysicalOwnershipEvent | undefined)[] =
+    header.segments.map((): undefined => undefined);
   for (const entry of header.ownership) {
-    const key: string = JSON.stringify([entry.body, entry.bone]);
+    const segment: number = segmentOf(entry.body, entry.bone);
     const previous: IAutoMoviePhysicalOwnershipEvent | undefined =
-      owners.get(key);
+      owners[segment];
     if (
-      !segments.has(key) ||
+      segment < 0 ||
       !time(entry.seconds) ||
       (entry.stabilization !== undefined &&
         (entry.kind !== "return" || entry.stabilization < 0)) ||
@@ -60,21 +58,27 @@ export function admitPhysicalPlaybackMetadata(
           (entry.kind === "authored" && previous.kind !== "return")))
     )
       throw new Error("Malformed physical playback ownership transition");
-    owners.set(key, entry);
+    owners[segment] = entry;
   }
-  if (owners.size !== segments.size)
+  if (
+    header.segments.some(
+      ([body, bone]: (typeof header.segments)[number]): boolean =>
+        owners[segmentOf(body, bone)] === undefined,
+    )
+  )
     throw new Error("Missing physical playback initial ownership");
   if (
     header.supportWrenches.length >
-    header.duration * header.rate * bodies.size
+    header.duration * header.rate * bodies.length
   )
     throw new Error("Malformed physical playback support-wrench budget");
-  const wrenchTimes: Map<string, number> = new Map();
+  const wrenchTimes: number[] = bodies.map((): number => -1);
   for (const entry of header.supportWrenches) {
+    const body: number = bodies.indexOf(entry.body);
     if (
-      !bodies.has(entry.body) ||
+      body < 0 ||
       !time(entry.seconds) ||
-      entry.seconds <= (wrenchTimes.get(entry.body) ?? -1) ||
+      entry.seconds <= wrenchTimes[body]! ||
       Math.abs(
         entry.seconds * header.rate - Math.round(entry.seconds * header.rate),
       ) > 1e-7 ||
@@ -99,14 +103,16 @@ export function admitPhysicalPlaybackMetadata(
             )
         )
           throw new Error("Inconsistent physical playback allocation residual");
-    wrenchTimes.set(entry.body, entry.seconds);
+    wrenchTimes[body] = entry.seconds;
   }
   for (const impulse of header.impulses)
-    if (!bodies.has(impulse.body) || !time(impulse.seconds))
+    if (!bodies.includes(impulse.body) || !time(impulse.seconds))
       throw new Error("Malformed physical playback impulse");
-  for (const receipt of header.contacts) {
+  for (const [index, receipt] of header.contacts.entries()) {
     if (
-      ids.has(receipt.id) ||
+      header.contacts
+        .slice(0, index)
+        .some((earlier): boolean => earlier.id === receipt.id) ||
       !identity(receipt.a) ||
       !identity(receipt.b) ||
       !time(receipt.seconds) ||
@@ -126,14 +132,14 @@ export function admitPhysicalPlaybackMetadata(
       case null:
         break;
     }
-    ids.add(receipt.id);
+
   }
   for (const [body, state] of Object.entries(header.recovery)) {
     function bone(name: string): boolean {
-      return segments.has(JSON.stringify([body, name]));
+      return segmentOf(body, name) >= 0;
     }
     if (
-      !bodies.has(body) ||
+      !bodies.includes(body) ||
       Object.keys(state.offsets).some((name: string): boolean => !bone(name)) ||
       [state.lostSince, state.outsideSince].some(
         (value: number | undefined): boolean =>

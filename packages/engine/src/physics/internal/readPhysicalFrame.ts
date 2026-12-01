@@ -5,7 +5,6 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieEngineXpbdBody } from "../AutoMovieEngineXpbdBody";
-
 import type {
   IAutoMovieEnginePhysicalBinding,
 } from "../IAutoMovieEnginePhysicalBinding";
@@ -17,22 +16,13 @@ export function readPhysicalFrame(
   bound: IAutoMovieEnginePhysicalBinding,
   seconds: number,
 ): IAutoMoviePhysicalFrame {
-  const bodies: IAutoMoviePhysicalFrame["bodies"] = Object.fromEntries(
-    bound.segments.map(
-      (
-        segments: readonly AutoMovieEngineXpbdBody[],
-        at: number,
-      ): [string, IAutoMoviePhysicalFrame["bodies"][string]] => [
-        bound.ids[at]!,
-        Object.fromEntries(
-          segments.map((rigid: AutoMovieEngineXpbdBody, segment: number) => [
-            bound.bones[at]![segment]!,
-            read(rigid),
-          ]),
-        ),
-      ],
-    ),
-  );
+  const bodies: IAutoMoviePhysicalFrame["bodies"] = {};
+  for (const [at, segments] of bound.segments.entries()) {
+    const placed: IAutoMoviePhysicalFrame["bodies"][string] = {};
+    for (const [segment, rigid] of segments.entries())
+      placed[bound.bones[at]![segment]!] = read(rigid);
+    bodies[bound.ids[at]!] = placed;
+  }
   return { seconds, bodies };
 }
 

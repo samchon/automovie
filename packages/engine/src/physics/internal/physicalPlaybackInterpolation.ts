@@ -45,14 +45,14 @@ export namespace physicalPlaybackInterpolation {
    */
   export interface IBreaks {
     /*
-     * Bones by scene body whose contact episodes include the interval.
+     * The sides of the contact episodes that include the interval.
      */
-    touching: Map<string, Set<string>>;
+    touching: readonly IAutoMovieContactReceipt["a"][];
 
     /*
      * Scene bodies an impulse strikes at the interval's start.
      */
-    struck: Set<string>;
+    struck: readonly string[];
   }
 
   /*
@@ -66,7 +66,7 @@ export namespace physicalPlaybackInterpolation {
     rate: number,
     low: number,
   ): IBreaks {
-    const touching: Map<string, Set<string>> = new Map();
+    const touching: IAutoMovieContactReceipt["a"][] = [];
     const end: number = low + 1;
     for (const receipt of contacts) {
       if (
@@ -74,15 +74,11 @@ export namespace physicalPlaybackInterpolation {
         Math.round(receipt.endSeconds * rate) < end
       )
         continue;
-      for (const side of [receipt.a, receipt.b]) {
-        const bones: Set<string> | undefined = touching.get(side.body);
-        if (bones === undefined) touching.set(side.body, new Set([side.bone]));
-        else bones.add(side.bone);
-      }
+      touching.push(receipt.a, receipt.b);
     }
-    const struck: Set<string> = new Set();
+    const struck: string[] = [];
     for (const impulse of impulses)
-      if (Math.round(impulse.seconds * rate) === low) struck.add(impulse.body);
+      if (Math.round(impulse.seconds * rate) === low) struck.push(impulse.body);
     return { touching, struck };
   }
 
@@ -91,7 +87,10 @@ export namespace physicalPlaybackInterpolation {
    */
   export function broken(breaks: IBreaks, body: string, bone: string): boolean {
     return (
-      breaks.struck.has(body) || breaks.touching.get(body)?.has(bone) === true
+      breaks.struck.includes(body) ||
+      breaks.touching.some(
+        (side): boolean => side.body === body && side.bone === bone,
+      )
     );
   }
 

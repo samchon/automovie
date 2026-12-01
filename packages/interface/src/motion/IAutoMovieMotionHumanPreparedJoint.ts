@@ -16,4 +16,7 @@ export interface IAutoMovieMotionHumanPreparedJoint
 
   /** Whether they replace the angles beneath or add to them. */
   blend: "replace" | "add";
+
+  /** Whether it is a transition's decaying offset; false when absent. */
+  transition?: boolean;
 }

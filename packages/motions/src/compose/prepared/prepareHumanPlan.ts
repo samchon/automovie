@@ -1,8 +1,8 @@
 import type {
   AutoMovieHumanSide,
   AutoMovieMotionHumanChannel,
-  IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanContactWindow,
+  IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPreparedContact,
   IAutoMovieMotionHumanPreparedHold,
   IAutoMovieMotionHumanPreparedPart,
@@ -13,21 +13,18 @@ import { HUMAN_CHANNEL_ORDER } from "../internal/HUMAN_CHANNEL_ORDER";
 import type { IHumanPlan } from "./IHumanPlan";
 import type { IHumanPlanOver } from "./IHumanPlanOver";
 import { prepareHumanPart } from "./prepareHumanPart";
-import { prepareHumanPlanReader } from "./prepareHumanPlanReader";
 
 /*
  * A planner's motion as a part: a posture track and its goals' track, its
  * events and contact windows, and what it takes, reads and ends on. The seeds
- * its limbs are closed from are solved here once (`prepareHumanPlanReader`), so
- * the track's reader only evaluates them and the plan's own function of time.
- * Parameter context: The occurrence's context.
+ * its limbs are closed from are the placed act's, which the performance solves
+ * once (`prepareHumanFits`).
  * Parameter plan: The planner's motion.
  * Parameter over: What of it lies over a base, and when; the whole plan is the
  * base when absent.
  * Returns: The part.
  */
 export function prepareHumanPlan(
-  context: IAutoMovieMotionHumanActionContext,
   plan: IHumanPlan,
   over?: IHumanPlanOver,
 ): IAutoMovieMotionHumanPreparedPart {
@@ -58,7 +55,9 @@ export function prepareHumanPlan(
                 ),
             ),
         ),
-        read: prepareHumanPlanReader(context, plan),
+        ...(plan.legsStill === undefined ? {} : { legsStill: plan.legsStill }),
+        read: (seconds: number): IAutoMovieMotionHumanPosture =>
+          plan.posture(Math.min(plan.duration, Math.max(0, seconds))),
       },
       { type: "goals", of: name, slot: 0, from, to },
     ],

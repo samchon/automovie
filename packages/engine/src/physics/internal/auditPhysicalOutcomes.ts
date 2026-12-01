@@ -16,7 +16,7 @@ export function auditPhysicalOutcomes(
 ): IAutoMovieAuditPhysicalOutcomes.IFinding[] {
   admitPhysicalOutcomes(input);
   const findings: IAutoMovieAuditPhysicalOutcomes.IFinding[] = [];
-  const used: Set<string> = new Set();
+  const used: string[] = [];
   for (const action of input.actions) {
     const contacts: IAutoMovieContactReceipt[] = input.contacts.filter(
       (receipt: (typeof input.contacts)[number]): boolean =>
@@ -47,7 +47,7 @@ export function auditPhysicalOutcomes(
               )
             : (receipt.impulse ?? 0) > 0)),
     );
-    for (const receipt of contacts) used.add(receipt.id);
+    for (const receipt of contacts) used.push(receipt.id);
     if (action.expected === "contact" && contacts.length === 0) {
       const distance: number = input.missDistance(action);
       findings.push({
@@ -82,7 +82,7 @@ export function auditPhysicalOutcomes(
       });
   }
   for (const receipt of input.contacts)
-    if (!used.has(receipt.id) && !input.allowUnplanned(receipt))
+    if (!used.includes(receipt.id) && !input.allowUnplanned(receipt))
       findings.push({
         actionId: receipt.id,
         kind: "unplanned-contact",

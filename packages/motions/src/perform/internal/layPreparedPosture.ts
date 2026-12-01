@@ -26,11 +26,9 @@ export function layPreparedPosture(
   posture: IAutoMovieMotionHumanPosture,
   track: IAutoMovieMotionHumanPreparedPosture,
 ): IPreparedPostureLaid {
-  const read: IAutoMovieMotionHumanPreparedPosture.IRead = track.read(
-    props.seconds,
-  );
+  const read: IAutoMovieMotionHumanPosture = track.read(props.seconds);
   const assembled: IAutoMovieMotionHumanPosture.IAssembled =
-    assembleHumanPosture(props.body, read.posture);
+    assembleHumanPosture(props.body, read);
   const share: number = readPreparedWeight(track, props.seconds);
   if (track.channels.includes("root")) {
     const { translation, rotation } = assembled.pose.root!;
@@ -46,9 +44,9 @@ export function layPreparedPosture(
               share,
             ),
           )
-        : read.posture.rotation !== undefined
+        : read.rotation !== undefined
           ? humanPostureHeadingAngles(rotation)
-          : read.posture;
+          : read;
     posture.root =
       share === 1
         ? translation
@@ -68,12 +66,12 @@ export function layPreparedPosture(
       );
   if (
     track.channels.includes("trunk") &&
-    (read.posture.compression !== undefined ||
+    (read.compression !== undefined ||
       posture.compression !== undefined)
   ) {
     const beneath: number = posture.compression ?? 0;
     posture.compression =
-      beneath + ((read.posture.compression ?? 0) - beneath) * share;
+      beneath + ((read.compression ?? 0) - beneath) * share;
   }
   return {
     track,

@@ -887,7 +887,7 @@ export namespace AutoMovieMotionHumanBase {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanBase.IRide<string>,
   ): IAutoMovieMotionHumanPreparedPart {
-    return prepareHumanPlan(context, planHumanRide(context, props));
+    return prepareHumanPlan(planHumanRide(context, props));
   }
 
   /**
@@ -1131,7 +1131,7 @@ export namespace AutoMovieMotionHumanBase {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanBase.IHang<string>,
   ): IAutoMovieMotionHumanPreparedPart {
-    return prepareHumanPlan(context, planHumanHang(context, props));
+    return prepareHumanPlan(planHumanHang(context, props));
   }
 
   /**
@@ -1276,7 +1276,7 @@ export namespace AutoMovieMotionHumanBase {
     props: IAutoMovieMotionHumanBase.ITravel<Instant>,
   ): IAutoMovieMotionHumanPreparedPart {
     expect(context, "standing");
-    return prepareHumanPlan(context, planHumanTravel(context, props));
+    return prepareHumanPlan(planHumanTravel(context, props));
   }
 
   /**
@@ -1329,7 +1329,7 @@ export namespace AutoMovieMotionHumanBase {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanBase.ILieDown<Instant>,
   ): IAutoMovieMotionHumanPreparedPart {
-    return prepareHumanPlan(context, motionHumanLieDown(context, props));
+    return prepareHumanPlan(motionHumanLieDown(context, props));
   }
 
   /**
@@ -1369,7 +1369,7 @@ export namespace AutoMovieMotionHumanBase {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanBase.ILieOn<Instant>,
   ): IAutoMovieMotionHumanPreparedPart {
-    return prepareHumanPlan(context, motionHumanLieOn(context, props));
+    return prepareHumanPlan(motionHumanLieOn(context, props));
   }
 
   /**
@@ -1400,7 +1400,7 @@ export namespace AutoMovieMotionHumanBase {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanBase.IRoll<Instant>,
   ): IAutoMovieMotionHumanPreparedPart {
-    return prepareHumanPlan(context, planHumanRoll(context, props));
+    return prepareHumanPlan(planHumanRoll(context, props));
   }
 
   /**
@@ -1441,7 +1441,6 @@ export namespace AutoMovieMotionHumanBase {
     props: IAutoMovieMotionHumanCrawl.IParams,
   ): IAutoMovieMotionHumanPreparedPart {
     return prepareHumanPlan(
-      context,
       motionHumanCrawl({ ...context, params: props }),
     );
   }
@@ -1497,7 +1496,7 @@ export namespace AutoMovieMotionHumanBase {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanBase.ICrabWalk<Instant>,
   ): IAutoMovieMotionHumanPreparedPart {
-    return prepareHumanPlan(context, planHumanCrabWalk(context, props));
+    return prepareHumanPlan(planHumanCrabWalk(context, props));
   }
 
   /**
@@ -1551,7 +1550,7 @@ export namespace AutoMovieMotionHumanBase {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanBase.IGetUp<Instant>,
   ): IAutoMovieMotionHumanPreparedPart {
-    return prepareHumanPlan(context, motionHumanGetUp(context, props));
+    return prepareHumanPlan(motionHumanGetUp(context, props));
   }
 
   /**

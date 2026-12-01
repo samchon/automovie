@@ -58,11 +58,11 @@ export async function decodePhysicalPlayback(
     header.segments.some((entry: (typeof header.segments)[number]): boolean =>
       entry.some((name: string): boolean => !name.trim()),
     ) ||
-    new Set(
-      header.segments.map((entry: (typeof header.segments)[number]): string =>
-        JSON.stringify(entry),
-      ),
-    ).size !== header.segments.length
+    header.segments.some(([body, bone], index): boolean =>
+      header.segments
+        .slice(0, index)
+        .some((earlier) => earlier[0] === body && earlier[1] === bone),
+    )
   )
     throw new Error("Incompatible or malformed physical playback metadata");
   const offset: number = Math.ceil((8 + length) / 8) * 8;

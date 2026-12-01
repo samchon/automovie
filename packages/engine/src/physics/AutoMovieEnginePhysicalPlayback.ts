@@ -238,15 +238,17 @@ export class AutoMovieEnginePhysicalPlayback {
       this.rate,
       low,
     );
-    const bodies: IAutoMoviePhysicalFrame["bodies"] = Object.create(null);
-    for (const [index, [body, bone]] of this.header.segments.entries())
-      (bodies[body] ??= Object.create(null))[bone] = physicalPlaybackInterpolation.segment(
+    const bodies: IAutoMoviePhysicalFrame["bodies"] = {};
+    for (const [index, [body, bone]] of this.header.segments.entries()) {
+      if (bodies[body] === undefined) bodies[body] = {};
+      bodies[body][bone] = physicalPlaybackInterpolation.segment(
         read(low, index),
         read(high, index),
         1 / this.rate,
         fraction,
         physicalPlaybackInterpolation.broken(breaks, body, bone),
       );
+    }
     return { seconds, bodies };
   }
 

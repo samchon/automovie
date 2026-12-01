@@ -1,4 +1,6 @@
 import type {
+  IAutoMoviePhysicalControllerCheckpoint,
+  IAutoMoviePhysicalRecoveryState,
   IAutoMoviePhysicalSimulation,
   IAutoMoviePhysicalSimulationInput,
   IAutoMoviePhysicsCache,
@@ -26,44 +28,39 @@ export function restorePhysicalSimulationCheckpoint(
   if (start > 0 && previous) {
     for (let index: number = 0; index <= start; index++)
       cache.frames.push(previous.cache.frames[index]!);
-    for (const [step, bytes] of previous.cache.checkpoints)
-      if (step <= start) cache.checkpoints.set(step, bytes.slice());
-    for (const [step, state] of previous.cache.controllerCheckpoints)
-      if (step <= start)
-        cache.controllerCheckpoints.set(step, structuredClone(state));
-    for (const [step, state] of previous.cache.balanceCheckpoints)
-      if (step <= start)
-        cache.balanceCheckpoints.set(step, structuredClone(state));
+    for (let step: number = 0; step <= start; step++) {
+      const bytes: Uint8Array | undefined = previous.cache.checkpoints[step];
+      const state: IAutoMoviePhysicalControllerCheckpoint | undefined =
+        previous.cache.controllerCheckpoints[step];
+      const recovery:
+        | Record<string, IAutoMoviePhysicalRecoveryState>
+        | undefined = previous.cache.balanceCheckpoints[step];
+      if (bytes) cache.checkpoints[step] = bytes.slice();
+      if (state) cache.controllerCheckpoints[step] = structuredClone(state);
+      if (recovery) cache.balanceCheckpoints[step] = structuredClone(recovery);
+    }
     Object.assign(
       cache.recovery,
-      structuredClone(previous.cache.balanceCheckpoints.get(start) ?? {}),
+      structuredClone(previous.cache.balanceCheckpoints[start] ?? {}),
     );
     for (const state of Object.values(cache.recovery))
       state.offsets = { ...state.offsets };
-    const control: NonNullable<
-      ReturnType<typeof cache.controllerCheckpoints.get>
-    > = previous.cache.controllerCheckpoints.get(start)!;
+    const control: IAutoMoviePhysicalControllerCheckpoint =
+      previous.cache.controllerCheckpoints[start]!;
     for (let index: number = 0; index < (control.ownershipCount ?? 0); index++)
       cache.ownership.push(previous.cache.ownership[index]!);
     for (const entry of previous.cache.supportWrenches)
       if (entry.seconds <= start / input.rate)
         cache.supportWrenches.push(entry);
-    const episodes: Map<string, (typeof control.episodes)[number]> = new Map(
-      control.episodes.map(
-        (
-          episode: (typeof control.episodes)[number],
-        ): [string, (typeof control.episodes)[number]] => [
-          episode.receipt.id,
-          episode,
-        ],
-      ),
-    );
+
     for (const receipt of previous.cache.contacts.slice(
       0,
       control.contactCount,
     )) {
       const episode: (typeof control.episodes)[number] | undefined =
-        episodes.get(receipt.id);
+        control.episodes.findLast(
+          (open): boolean => open.receipt.id === receipt.id,
+        );
       cache.contacts.push(
         episode
           ? {
@@ -80,7 +77,7 @@ export function restorePhysicalSimulationCheckpoint(
     // Finish every fallible prefix copy before building the world.
     // The caller receives sole disposal ownership immediately on return.
     return AutoMovieEngineXpbdWorld.restoreSnapshot(
-      previous.cache.checkpoints.get(start)!,
+      previous.cache.checkpoints[start]!,
     );
   }
   return new AutoMovieEngineXpbdWorld(input.gravity);
