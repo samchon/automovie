@@ -1,6 +1,5 @@
 import type {
   IAutoMovieContactReceipt,
-  IAutoMovieEntry,
   IAutoMoviePhysicsCache,
 } from "@automovie/interface";
 
@@ -17,6 +16,7 @@ export interface IAutoMovieEnginePhysicalSimulationCheckpointCapture {
   bound: Pick<
     IAutoMovieEnginePhysicalBinding,
     | "ids"
+    | "segments"
     | "released"
     | "contactReleased"
     | "planned"
@@ -26,10 +26,8 @@ export interface IAutoMovieEnginePhysicalSimulationCheckpointCapture {
     | "settled"
     | "still"
   >;
-  /** Open contact episodes keyed by pair. */
-  active: readonly IAutoMovieEntry<string, IAutoMovieContactReceipt>[];
-  /** Tracking's softening end seconds keyed by body and bone. */
-  softened: readonly IAutoMovieEntry<string, number>[];
+  /** Open contact episodes. */
+  active: readonly IAutoMovieContactReceipt[];
   /** Completed fixed step that keys the snapshots. */
   step: number;
 }

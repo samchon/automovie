@@ -1,7 +1,10 @@
 import type {
   IAutoMoviePhysicalFrame,
+  IAutoMoviePhysicalSegmentState,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
+import type { AutoMovieEngineXpbdBody } from "../AutoMovieEngineXpbdBody";
 
 import type {
   IAutoMovieEnginePhysicalBinding,
@@ -14,22 +17,34 @@ export function readPhysicalFrame(
   bound: IAutoMovieEnginePhysicalBinding,
   seconds: number,
 ): IAutoMoviePhysicalFrame {
-  const bodies: IAutoMoviePhysicalFrame["bodies"] = Object.create(null);
-  for (const [at, segments] of bound.segments.entries()) {
-    const placed: IAutoMoviePhysicalFrame["bodies"][string] =
-      Object.create(null);
-    for (const { key: bone, value: body } of segments) {
-      const position: IAutoMovieVector3 = { ...body.translation() };
-      placed[bone] = {
-        position,
-        rotation: { ...body.rotation() },
-        velocity: {
-          ...body.velocityAtPoint(position),
-        },
-        angularVelocity: { ...body.angvel() },
-      };
-    }
-    bodies[bound.ids[at]!] = placed;
-  }
+  const bodies: IAutoMoviePhysicalFrame["bodies"] = Object.fromEntries(
+    bound.segments.map(
+      (
+        segments: readonly AutoMovieEngineXpbdBody[],
+        at: number,
+      ): [string, IAutoMoviePhysicalFrame["bodies"][string]] => [
+        bound.ids[at]!,
+        Object.fromEntries(segments.map(read)),
+      ],
+    ),
+  );
   return { seconds, bodies };
+}
+
+/*
+ * One segment's state by its bone.
+ */
+function read(
+  body: AutoMovieEngineXpbdBody,
+): [string, IAutoMoviePhysicalSegmentState] {
+  const position: IAutoMovieVector3 = { ...body.translation() };
+  return [
+    body.bone,
+    {
+      position,
+      rotation: { ...body.rotation() },
+      velocity: { ...body.velocityAtPoint(position) },
+      angularVelocity: { ...body.angvel() },
+    },
+  ];
 }

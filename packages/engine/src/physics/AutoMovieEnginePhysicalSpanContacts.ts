@@ -1,6 +1,5 @@
 import type {
   IAutoMovieContactReceipt,
-  IAutoMovieEntry,
   IAutoMoviePhysicalRecoveryState,
   IAutoMoviePhysicalSimulationInput,
   IAutoMovieVector3,
@@ -146,10 +145,10 @@ export namespace AutoMovieEnginePhysicalSpanContacts {
     step: number;
     /** Receipt collection that receives recorded samples. */
     contacts: IAutoMovieContactReceipt[];
-    /** Open contact receipts by key. */
-    active: IAutoMovieEntry<string, IAutoMovieContactReceipt>[];
-    /** Contact keys touched during this frame. */
-    found: string[];
+    /** Open contact receipts. */
+    active: IAutoMovieContactReceipt[];
+    /** Receipts touched during this frame. */
+    found: IAutoMovieContactReceipt[];
   }
 
   /** The simulation rates and admitted bodies a span reads. */

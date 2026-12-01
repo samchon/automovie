@@ -35,8 +35,9 @@ export function samplePhysicalAuthoredTargets(
     prepared.targets !== target.segments ||
     prepared.rate !== rate ||
     prepared.bones.some(
-      ({ key, value }): boolean =>
-        value.before !== from[key] || value.after !== target.segments[key],
+      ({ before, after }, index): boolean =>
+        before !== from[body.profile.segments[index]!.bone] ||
+        after !== target.segments[body.profile.segments[index]!.bone],
     )
   ) {
     prepared = {
@@ -45,16 +46,13 @@ export function samplePhysicalAuthoredTargets(
       from,
       targets: target.segments,
       bones: body.profile.segments.map(({ bone }) => ({
-        key: bone,
-        value: {
-          before: from[bone]!,
-          after: target.segments[bone]!,
-          sample: preparePhysicalTargetSampler(
-            from[bone]!,
-            target.segments[bone]!,
-            rate,
-          ),
-        },
+        before: from[bone]!,
+        after: target.segments[bone]!,
+        sample: preparePhysicalTargetSampler(
+          from[bone]!,
+          target.segments[bone]!,
+          rate,
+        ),
       })),
     };
     bound.authoredTargets[at] = prepared;
@@ -65,7 +63,7 @@ export function samplePhysicalAuthoredTargets(
   );
   const result: Record<string, IAutoMovieSamplePhysicalTarget.IResult> =
     Object.create(null);
-  for (const { key, value } of prepared.bones)
-    result[key] = value.sample(fraction);
+  for (const [index, { sample }] of prepared.bones.entries())
+    result[body.profile.segments[index]!.bone] = sample(fraction);
   return result;
 }

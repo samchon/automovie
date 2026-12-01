@@ -2,7 +2,6 @@ import type {
   IAutoMovieAdvancePhysicalBalance,
   IAutoMovieCollectPhysicalSupports,
   IAutoMovieContactReceipt,
-  IAutoMovieEntry,
   IAutoMoviePhysicalRecoveryPolicy,
   IAutoMoviePhysicalRecoveryState,
   IAutoMoviePhysicalSimulationInput,
@@ -95,7 +94,7 @@ export namespace AutoMovieEnginePhysicalWorldBalanceTracking {
       recovery[body.id] = {
         last: "supported",
         steps: [],
-        offsets: Object.create(null),
+        offsets: {},
       };
     const assessment: IAutoMovieAdvancePhysicalBalance.IResult | undefined =
       tracked && body.balance
@@ -200,8 +199,8 @@ export namespace AutoMovieEnginePhysicalWorldBalanceTracking {
     /** Whether its root is dynamically owned. */
     rootDynamic: boolean;
 
-    /** The internal actuation's accumulated moments, by joint. */
-    actuation: IAutoMovieEntry<string, IAutoMovieVector3>[] | undefined;
+    /** The internal actuation's accumulated moments, in profile joint order. */
+    actuation: (IAutoMovieVector3 | undefined)[] | undefined;
 
     /** The balance pattern's measured supports. */
     balanceSupports: IAutoMovieCollectPhysicalSupports.ISupport[];

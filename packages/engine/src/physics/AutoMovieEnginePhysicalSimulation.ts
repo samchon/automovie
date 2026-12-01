@@ -1,7 +1,4 @@
-import type {
-  IAutoMovieEntry,
-  IAutoMoviePhysicalControllerCheckpoint,
-} from "@automovie/interface";
+import type { IAutoMoviePhysicalControllerCheckpoint } from "@automovie/interface";
 import {
   type IAutoMovieAuditPhysicalOutcomes,
   type IAutoMovieContactReceipt,
@@ -60,7 +57,7 @@ import { readPhysicalScene } from "./internal/readPhysicalScene";
 import {
   resolvePhysicalPerformanceMode,
 } from "./internal/resolvePhysicalPerformanceMode";
-import { recordPhysicalCoupledFit } from "./internal/recordPhysicalCoupledFit";
+
 import { restorePhysicalSimulationCheckpoint } from "./internal/restorePhysicalSimulationCheckpoint";
 import {
   samplePhysicalAuthoredTargets,
@@ -157,8 +154,7 @@ export class AutoMovieEnginePhysicalSimulation {
    * change them; the sets and lists are copied into new arrays.
    *
    * @param input The run's cache, written; its world and binding after the
-   *   step; the open contact episodes by pair key and the softened tracking's
-   *   end seconds by body/bone key, both read; and the completed step.
+   *   step; the open contact episodes, read; and the completed step.
    */
   public static captureCheckpoint(
     input: IAutoMovieEnginePhysicalSimulationCheckpointCapture,
@@ -402,7 +398,6 @@ export class AutoMovieEnginePhysicalSimulation {
     input: IAutoMoviePhysicalSimulationInput.IInput,
     bound: IAutoMovieEnginePhysicalBinding,
     step: number,
-    softened: IAutoMovieEntry<string, number>[],
     diagnostics: IAutoMoviePhysicalSimulationInput.IDiagnostic[],
     recovery: Record<string, IAutoMoviePhysicalRecoveryState>,
     contacts: readonly IAutoMovieContactReceipt[],
@@ -413,7 +408,6 @@ export class AutoMovieEnginePhysicalSimulation {
       input,
       bound,
       step,
-      softened,
       diagnostics,
       recovery,
       contacts,
@@ -589,10 +583,9 @@ export class AutoMovieEnginePhysicalSimulation {
     const diagnostics: IAutoMoviePhysicalSimulationInput.IDiagnostic[] = [];
 
     // A refit later in the same step replaces that step's report.
-    const fits: IAutoMoviePhysicalCoupledTargetFit.IConverged[] = [];
     const coupling:
       | IAutoMovieEnginePhysicalBinding.ICoupledTargetRun
-      | undefined = schedule && { schedule, fits };
+      | undefined = schedule && { schedule, fits: [] };
 
     // A fully kinematic film constructs no dynamics world and takes no solver steps.
     if (
@@ -613,7 +606,7 @@ export class AutoMovieEnginePhysicalSimulation {
         cache,
         0,
         diagnostics,
-        schedule && coupledSeries(fits),
+        coupling?.fits,
       );
     }
     {
@@ -624,7 +617,7 @@ export class AutoMovieEnginePhysicalSimulation {
           count,
           owned.checkpointEvery,
         );
-      
+
       const world: AutoMovieEngineXpbdWorld =
         restorePhysicalSimulationCheckpoint(
           owned,
@@ -637,20 +630,16 @@ export class AutoMovieEnginePhysicalSimulation {
       bound.coupling = coupling;
 
       // The equal prefix keeps the reports of its completed steps.
-      if (schedule && start > 0)
-        for (const [step, groups] of Object.entries(
-          previous!.coupledTargetFits ?? {},
-        ))
-          if (Number(step) <= start && groups)
-            for (const report of Object.values(groups))
-              if (report) recordPhysicalCoupledFit(fits, report);
+      if (coupling && start > 0)
+        for (const [step, reports] of (
+          previous!.coupledTargetFits ?? []
+        ).entries())
+          if (step <= start && reports) coupling.fits[step] = [...reports];
       if (start === 0) cache.ownership.push(...bound.ownership);
       bound.ownership = cache.ownership;
       bound.supportWrenches = cache.supportWrenches;
       const resumed: IAutoMoviePhysicalControllerCheckpoint | undefined =
-        previous?.cache.controllerCheckpoints.find(
-          (entry) => entry.key === start,
-        )?.value;
+        previous?.cache.controllerCheckpoints[start];
       if (start > 0)
         for (const [id, state] of Object.entries(
           resumed!.handoffs ?? {},
@@ -733,27 +722,25 @@ export class AutoMovieEnginePhysicalSimulation {
       world.contactFrequency = owned.contactFrequency!;
       if (start === 0) {
         cache.frames.push(readPhysicalFrame(bound, 0));
-        cache.checkpoints.push({ key: 0, value: world.takeSnapshot() });
+        cache.checkpoints[0] = world.takeSnapshot();
       }
-      const active: IAutoMovieEntry<string, IAutoMovieContactReceipt>[] = [];
-      const softened: IAutoMovieEntry<string, number>[] = [];
+      const active: IAutoMovieContactReceipt[] = [];
       const filter: AutoMovieEngineXpbdWorld.Filter =
         AutoMovieEnginePhysics.preparePhysicalContactHooks(owned, bound);
       if (start > 0) {
         const state: IAutoMoviePhysicalControllerCheckpoint =
-          cache.controllerCheckpoints.find(
-            (entry) => entry.key === start,
-          )!.value;
-        for (const [key, id] of state.active)
-          active.push({
-            key,
-            value: cache.contacts.find(
+          cache.controllerCheckpoints[start]!;
+        for (const [, id] of state.active)
+          active.push(
+            cache.contacts.find(
               (receipt: (typeof cache.contacts)[number]): boolean =>
                 receipt.id === id,
             )!,
-          });
+          );
         for (const [key, until] of state.softened)
-          softened.push({ key, value: until });
+          for (const [at, body] of bound.ids.entries())
+            for (const rigid of bound.segments[at]!)
+              if (key === `${body}/${rigid.bone}`) rigid.softened = until;
       }
       const settling: settlePhysicalBodies.IContext = {
         world,
@@ -770,7 +757,7 @@ export class AutoMovieEnginePhysicalSimulation {
       for (let step: number = start + 1; step <= count; step++) {
         signal?.throwIfAborted();
         const seconds: number = step / owned.rate;
-        const found: string[] = [];
+        const found: IAutoMovieContactReceipt[] = [];
         let stepped: boolean = false;
         for (let substep: number = 1; substep <= owned.substeps!; substep++) {
           const tick: number = (step - 1) * owned.substeps! + substep;
@@ -789,7 +776,6 @@ export class AutoMovieEnginePhysicalSimulation {
             owned,
             bound,
             step,
-            softened,
             diagnostics,
             cache.recovery,
             cache.contacts,
@@ -805,11 +791,14 @@ export class AutoMovieEnginePhysicalSimulation {
                 )!;
               // The blow acts through the struck body's whole articulation
               // (`AutoMovieEngineXpbdArticulation.impulse`).
+              const struck: AutoMovieEngineXpbdBody = segmentOf(
+                bound,
+                impulse.body,
+                impulse.bone,
+              );
               AutoMovieEngineXpbdArticulation.impulse(
                 world.joints,
-                bound.segments[bound.ids.indexOf(impulse.body)]!.find(
-                  (entry) => entry.key === impulse.bone,
-                )!.value,
+                struck,
                 impulse.point,
                 AutoMovieEngineVector3.scale(
                   impulse.impulse,
@@ -817,11 +806,7 @@ export class AutoMovieEnginePhysicalSimulation {
                 ),
               );
               if (AutoMovieEngineVector3.length(impulse.impulse) > 0)
-                soften(
-                  softened,
-                  `${impulse.body}/${impulse.bone}`,
-                  instant + body.complianceSeconds,
-                );
+                struck.softened = instant + body.complianceSeconds;
             }
           // Settled bodies the predicted poses reach wake before detection.
           world.step(filter, (): void => settlePhysicalBodies.reach(settling));
@@ -832,10 +817,9 @@ export class AutoMovieEnginePhysicalSimulation {
             stepped = true;
           assertPhysicalReturnPath(owned, bound, tick, "after");
           for (const [at, body] of owned.bodies.entries())
-            for (const segment of body.profile.segments) {
-              const rigid: AutoMovieEngineXpbdBody = bound.segments[
-                at
-              ]!.find((entry) => entry.key === segment.bone)!.value;
+            for (const [index, segment] of body.profile.segments.entries()) {
+              const rigid: AutoMovieEngineXpbdBody =
+                bound.segments[at]![index]!;
 
               const pose: IAutoMovieRigidTransform = {
                 position: rigid.translation(),
@@ -888,10 +872,7 @@ export class AutoMovieEnginePhysicalSimulation {
             active,
             found,
           });
-          for (const key of found) {
-            const receipt: IAutoMovieContactReceipt = active.find(
-              (entry) => entry.key === key,
-            )!.value;
+          for (const receipt of found) {
             if (receipt.a.body === "floor" || receipt.b.body === "floor")
               continue;
             for (const side of [receipt.a, receipt.b]) {
@@ -900,18 +881,15 @@ export class AutoMovieEnginePhysicalSimulation {
                   (candidate: (typeof owned.bodies)[number]): boolean =>
                     candidate.id === side.body,
                 )!;
-              soften(
-                softened,
-                `${side.body}/${side.bone}`,
-                instant + body.complianceSeconds,
-              );
+              segmentOf(bound, side.body, side.bone).softened =
+                instant + body.complianceSeconds;
             }
           }
         }
         if (stepped) solved++;
         settlePhysicalBodies.hold(bound, active, found, seconds);
         for (let at: number = active.length - 1; at >= 0; at--)
-          if (!found.includes(active[at]!.key)) active.splice(at, 1);
+          if (!found.includes(active[at]!)) active.splice(at, 1);
         settlePhysicalBodies.settle(settling, step, seconds);
         cache.frames.push(
           settlePhysicalBodies.frame(bound, readPhysicalFrame(bound, seconds)),
@@ -922,7 +900,6 @@ export class AutoMovieEnginePhysicalSimulation {
             world,
             bound,
             active,
-            softened,
             step,
           });
         if (step % owned.yieldEvery === 0 || step === count)
@@ -939,43 +916,23 @@ export class AutoMovieEnginePhysicalSimulation {
         cache,
         solved,
         diagnostics,
-        schedule && coupledSeries(fits),
+        coupling?.fits,
       );
     }
   }
 }
 
 /*
- * The converged reports by output step, then group.
+ * The native segment of a scene body's bone.
  */
-function coupledSeries(
-  fits: readonly IAutoMoviePhysicalCoupledTargetFit.IConverged[],
-): IAutoMoviePhysicalCoupledTargetFit.ISeries {
-  const series: Record<
-    number,
-    Record<string, IAutoMoviePhysicalCoupledTargetFit.IConverged>
-  > = Object.create(null);
-  for (const fit of fits) {
-    const groups: Record<
-      string,
-      IAutoMoviePhysicalCoupledTargetFit.IConverged
-    > = series[fit.step] ?? Object.create(null);
-    groups[fit.group] = fit;
-    series[fit.step] = groups;
-  }
-  return series;
-}
-
-/*
- * Set the second the tracking of one body's bone stays softened until.
- */
-function soften(
-  softened: IAutoMovieEntry<string, number>[],
-  key: string,
-  value: number,
-): void {
-  const at: number = softened.findIndex((entry) => entry.key === key);
-  softened.splice(at < 0 ? softened.length : at, 1, { key, value });
+function segmentOf(
+  bound: IAutoMovieEnginePhysicalBinding,
+  body: string,
+  bone: string,
+): AutoMovieEngineXpbdBody {
+  return bound.segments[bound.ids.indexOf(body)]!.find(
+    (rigid: AutoMovieEngineXpbdBody): boolean => rigid.bone === bone,
+  )!;
 }
 
 interface IAdmittedResult {

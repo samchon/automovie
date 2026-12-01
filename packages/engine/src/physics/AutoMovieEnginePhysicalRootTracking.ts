@@ -80,10 +80,7 @@ export namespace AutoMovieEnginePhysicalRootTracking {
           (input.target.supportStrength?.[limb.bone] ?? 1) > 0,
       );
       const at: number = bound.ids.indexOf(body.id);
-      const segments: readonly IAutoMovieEntry<
-        string,
-        AutoMovieEngineXpbdBody
-      >[] = bound.segments[at]!;
+      const segments: readonly AutoMovieEngineXpbdBody[] = bound.segments[at]!;
 
       // The capture-point controller is initialized whenever its walking state
       // changes, as IHMC initializes it on every new ICP plan
@@ -252,10 +249,10 @@ export namespace AutoMovieEnginePhysicalRootTracking {
      */ desired?: IInputDesired;
     /** Whether an external push lands on the body this control frame. */ pushed?: boolean;
     /** Declared gravity-compensation moment about the root. */ gravity: IAutoMovieVector3;
-    /** Internal Cartesian moments accumulate into bounded joint motors. */ actuation?: IAutoMovieEntry<
-      string,
-      IAutoMovieVector3
-    >[];
+    /** Internal Cartesian moments accumulate into bounded joint motors. */ actuation?: (
+      | IAutoMovieVector3
+      | undefined
+    )[];
     /**
      * Actual solved floor witnesses with their measured impulses and centres of
      * pressure.
@@ -271,10 +268,7 @@ export namespace AutoMovieEnginePhysicalRootTracking {
     /** Enclosing cache interval. */ step: number;
     /** Exact declared native tick time. */ seconds: number;
     /** Native integration duration. */ dt: number;
-    /** The world whose motors' solve takes the root's task. */ world: Pick<
-      AutoMovieEngineXpbdWorld,
-      "rootTasks"
-    >;
+
     /**
      * Every segment's sampled goal, with the balance's root offset; the
      * momentum task's reference pose.
@@ -381,9 +375,9 @@ export namespace AutoMovieEnginePhysicalRootTracking {
  */
 function swingHip(
   body: IAutoMoviePhysicalSimulationInput.IBody,
-  segments: readonly IAutoMovieEntry<string, AutoMovieEngineXpbdBody>[],
+  segments: readonly AutoMovieEngineXpbdBody[],
   swing: string | undefined,
-  torques: readonly IAutoMovieEntry<string, IAutoMovieVector3>[],
+  torques: readonly (IAutoMovieVector3 | undefined)[],
 ): IAutoMovieVector3 {
   const limb: IAutoMovieFootfallPattern["limbs"][number] | undefined = (
     body.supportTracking?.pattern ?? body.balance?.pattern
@@ -398,11 +392,15 @@ function swingHip(
       )
     : undefined;
   const local: IAutoMovieVector3 | undefined = joint
-    ? torques.find((entry) => entry.key === joint.id)?.value
+    ? torques[body.profile.joints.indexOf(joint)]
     : undefined;
   if (!joint || !local) return { x: 0, y: 0, z: 0 };
   const frame: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
-    segments.find((entry) => entry.key === joint.parent)!.value.rotation(),
+    segments
+      .find(
+        (rigid: AutoMovieEngineXpbdBody): boolean => rigid.bone === joint.parent,
+      )!
+      .rotation(),
     joint.parentFrame.rotation,
   );
   return AutoMovieEngineQuaternion.rotateVector(frame, local);
@@ -458,16 +456,7 @@ function submit(
           }),
         ),
     );
-  if (points.length > 0) {
-    const at: number = input.world.rootTasks.findIndex(
-      (entry) => entry.key === input.base,
-    );
-    input.world.rootTasks.splice(
-      at < 0 ? input.world.rootTasks.length : at,
-      1,
-      { key: input.base, value: task },
-    );
-  }
+  if (points.length > 0) input.base.rootTask = task;
   if (
     Math.round(seconds * settings.rate * settings.substeps!) %
       settings.substeps! !==

@@ -7,6 +7,8 @@ import type {
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import { AutoMovieEngineXpbdInertia } from "./AutoMovieEngineXpbdInertia";
+import type { AutoMovieEngineXpbdSupportRows } from "./AutoMovieEngineXpbdSupportRows";
+import type { AutoMovieEngineXpbdWorld } from "./AutoMovieEngineXpbdWorld";
 
 /**
  * One rigid body of the engine's extended position-based dynamics world
@@ -56,6 +58,32 @@ export class AutoMovieEngineXpbdBody {
 
   /** Rotation from the principal inertia frame to the body frame. */
   public inertiaRotation: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
+
+  /**
+   * The profile segment it simulates, by bone; empty for one no profile
+   * declares.
+   */
+  public bone: string = "";
+
+  /**
+   * The film second until which the segment's tracking stays softened after a
+   * contact or a blow; absent, none softened it.
+   */
+  public softened: number | undefined;
+
+  /**
+   * The ground-reaction wrench the root controller asks of the supports this
+   * step, on an articulation's root body: set by the controllers before the
+   * world's step, read by the motors' solve and cleared by the step.
+   */
+  public rootTask: AutoMovieEngineXpbdWorld.IRootTask | undefined;
+
+  /**
+   * The active sets of the last support cascade, on an articulation's root
+   * body: the warm start of the next substep's solve, kept across steps and in
+   * snapshots so a restored world continues bit for bit.
+   */
+  public activeSet: AutoMovieEngineXpbdSupportRows.IWarm | undefined;
 
   /** Multiplier on world gravity. */
   public gravityScale: number = 1;

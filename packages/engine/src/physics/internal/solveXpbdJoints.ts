@@ -1,5 +1,4 @@
 import type {
-  IAutoMovieEntry,
   IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
@@ -16,7 +15,6 @@ import { AutoMovieEngineXpbdMath } from "../AutoMovieEngineXpbdMath";
 import type { AutoMovieEngineXpbdWorld } from "../AutoMovieEngineXpbdWorld";
 import { solveXpbdArticulation } from "./solveXpbdArticulation";
 import { solveXpbdJointTree } from "./solveXpbdJointTree";
-import type { AutoMovieEngineXpbdSupportRows } from "../AutoMovieEngineXpbdSupportRows";
 import { AutoMovieEnginePhysics } from "../AutoMovieEnginePhysics";
 
 /*
@@ -53,7 +51,7 @@ export namespace solveXpbdJoints {
   ): void {
     const kept: AutoMovieEngineXpbdArticulation.IForest =
       solveXpbdArticulation.forest(joints);
-    for (const { value: node } of kept.nodes)
+    for (const node of kept.nodes)
       if (node.parent === undefined && node.children.length !== 0)
         solveXpbdJointTree.project(node, h);
     for (const joint of kept.loops) {
@@ -117,24 +115,16 @@ export namespace solveXpbdJoints {
    * Parameter joints: The joints, in creation order.
    * Parameter h: The substep, seconds.
    * Parameter contacts: The step's contacts, which hold each tree at its supports.
-   * Parameter tasks: The root tasks the trees' supports should meet, by root body.
-   * Parameter warm: Each tree's warm start for its supports' cascade, by root body,
-   * kept across steps.
+   * A root body carries the task its tree's supports should meet
+   * (`AutoMovieEngineXpbdBody.rootTask`) and their cascade's warm start, kept
+   * across steps (`AutoMovieEngineXpbdBody.activeSet`).
    */
   export function motors(
     joints: readonly AutoMovieEngineXpbdJoint[],
     h: number,
     contacts: readonly AutoMovieEngineXpbdWorld.IContact[],
-    tasks: readonly IAutoMovieEntry<
-      AutoMovieEngineXpbdBody,
-      AutoMovieEngineXpbdWorld.IRootTask
-    >[],
-    warm: IAutoMovieEntry<
-      AutoMovieEngineXpbdBody,
-      AutoMovieEngineXpbdSupportRows.IWarm
-    >[],
   ): void {
-    for (const joint of solveXpbdArticulation.motors(joints, h, contacts, tasks, warm)) {
+    for (const joint of solveXpbdArticulation.motors(joints, h, contacts)) {
       const parent: AutoMovieEngineXpbdBody = joint.parent;
       const child: AutoMovieEngineXpbdBody = joint.child;
       if (!parent.dynamic && !child.dynamic) continue;
@@ -143,10 +133,13 @@ export namespace solveXpbdJoints {
         joint.parentFrame().rotation,
       );
       const rows: IMotorRow[] = [];
-      for (const { key: name, value: motor } of joint.motors)
-        if (motor.damping > 0 && motor.maximumTorque > 0)
+      for (const [index, motor] of joint.motors.entries())
+        if (motor !== undefined && motor.damping > 0 && motor.maximumTorque > 0)
           rows.push({
-            axis: AutoMovieEngineQuaternion.rotateVector(base, UNIT[name]!),
+            axis: AutoMovieEngineQuaternion.rotateVector(
+              base,
+              UNIT[joint.joint.axes[index]!.axis]!,
+            ),
             motor,
             fixed: null,
           });

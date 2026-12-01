@@ -5,7 +5,6 @@ import type { IAutoMoviePhysicalImpulseEvent } from "./IAutoMoviePhysicalImpulse
 import type { IAutoMoviePhysicalOwnershipEvent } from "./IAutoMoviePhysicalOwnershipEvent";
 import type { IAutoMoviePhysicalRecoveryState } from "./IAutoMoviePhysicalRecoveryState";
 import type { IAutoMoviePhysicalSupportWrench } from "./IAutoMoviePhysicalSupportWrench";
-import type { IAutoMovieEntry } from "../core/IAutoMovieEntry";
 
 /**
  * Fixed-step display/audit frames and complete state needed to restart the same
@@ -35,14 +34,17 @@ export interface IAutoMoviePhysicsCache {
    * snapshot bytes. List entries and typed arrays are not made immutable by
    * object freezing; consumers must not edit them.
    */
-  readonly checkpoints: IAutoMovieEntry<number, Uint8Array>[];
+  readonly checkpoints: (Uint8Array | undefined)[];
 
   /**
    * Borrowed controller-state list paired with native snapshots at the same
    * cached indices; required to restore contacts, compliance, ownership and
    * target plans.
    */
-  readonly controllerCheckpoints: IAutoMovieEntry<number, IAutoMoviePhysicalControllerCheckpoint>[];
+  readonly controllerCheckpoints: (
+    | IAutoMoviePhysicalControllerCheckpoint
+    | undefined
+  )[];
 
   /**
    * Causal native ownership changes; return explicitly uses position-based
@@ -61,7 +63,10 @@ export interface IAutoMoviePhysicsCache {
    * Borrowed recovery-state list paired with native/controller checkpoints at
    * the same cached indices; preserve its contents for continuation.
    */
-  readonly balanceCheckpoints: IAutoMovieEntry<number, Record<string, IAutoMoviePhysicalRecoveryState>>[];
+  readonly balanceCheckpoints: (
+    | Record<string, IAutoMoviePhysicalRecoveryState>
+    | undefined
+  )[];
 
   /** Actual recovery requests, exposed to the authored support-plan consumer. */
   readonly recovery: Record<string, IAutoMoviePhysicalRecoveryState>;

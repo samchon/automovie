@@ -1,9 +1,8 @@
-import type {
-  IAutoMovieContactReceipt,
-  IAutoMovieEntry,
-} from "@automovie/interface";
+import type { IAutoMovieContactReceipt } from "@automovie/interface";
 
+import type { AutoMovieEngineXpbdBody } from "../AutoMovieEngineXpbdBody";
 import type { IAutoMovieEnginePhysicalSimulationCheckpointCapture } from "../IAutoMovieEnginePhysicalSimulationCheckpointCapture";
+import { physicalContactKey } from "./physicalContactKey";
 
 /*
  * Keep, after one completed fixed step, everything a later edit resumes from
@@ -17,20 +16,19 @@ import type { IAutoMovieEnginePhysicalSimulationCheckpointCapture } from "../IAu
  * Plans, handoffs and recovery state are cloned, so later steps cannot change
  * them; the lists are copied into new arrays.
  * Parameter input: The run's cache, written; its world and binding after the step;
- * the open contact episodes by pair key and the softened tracking's end
- * seconds by body/bone key, both read; and the completed step.
+ * the open contact episodes, read; and the completed step.
  */
 export function capturePhysicalSimulationCheckpoint(
   input: IAutoMovieEnginePhysicalSimulationCheckpointCapture,
 ): void {
-  const { cache, world, bound, active, softened, step } = input;
-  put(cache.checkpoints, step, world.takeSnapshot());
-  put(cache.controllerCheckpoints, step, {
+  const { cache, world, bound, active, step } = input;
+  cache.checkpoints[step] = world.takeSnapshot();
+  cache.controllerCheckpoints[step] = {
     contactCount: cache.contacts.length,
     episodes: active.map(
-      ({
-        value,
-      }: IAutoMovieEntry<string, IAutoMovieContactReceipt>): {
+      (
+        value: IAutoMovieContactReceipt,
+      ): {
         receipt: Omit<IAutoMovieContactReceipt, "samples">;
         sampleCount: number;
       } => {
@@ -42,19 +40,21 @@ export function capturePhysicalSimulationCheckpoint(
       },
     ),
     active: active.map(
-      ({
-        key,
-        value,
-      }: IAutoMovieEntry<string, IAutoMovieContactReceipt>): [
-        string,
-        string,
-      ] => [key, value.id],
-    ),
-    softened: softened.map(
-      ({ key, value }: IAutoMovieEntry<string, number>): [string, number] => [
-        key,
-        value,
+      (receipt: IAutoMovieContactReceipt): [string, string] => [
+        physicalContactKey(receipt),
+        receipt.id,
       ],
+    ),
+    softened: bound.segments.flatMap(
+      (
+        segments: readonly AutoMovieEngineXpbdBody[],
+        body: number,
+      ): [string, number][] =>
+        segments.flatMap((rigid: AutoMovieEngineXpbdBody): [string, number][] =>
+          rigid.softened === undefined
+            ? []
+            : [[`${bound.ids[body]!}/${rigid.bone}`, rigid.softened]],
+        ),
     ),
     released: bound.ids.filter(
       (_: string, body: number): boolean => bound.released[body] === true,
@@ -69,8 +69,8 @@ export function capturePhysicalSimulationCheckpoint(
     still: bound.ids.flatMap((id: string, body: number): [string, number][] =>
       bound.still[body]! > 0 ? [[id, bound.still[body]!]] : [],
     ),
-  });
-  put(cache.balanceCheckpoints, step, structuredClone(cache.recovery));
+  };
+  cache.balanceCheckpoints[step] = structuredClone(cache.recovery);
 }
 
 /*
@@ -86,16 +86,4 @@ function byBody<Value>(
       return value === undefined ? [] : [[id, value]];
     }),
   );
-}
-
-/*
- * Write one step's record, in place of an earlier one of that step.
- */
-function put<Value>(
-  list: IAutoMovieEntry<number, Value>[],
-  step: number,
-  value: Value,
-): void {
-  const at: number = list.findIndex((entry) => entry.key === step);
-  list.splice(at < 0 ? list.length : at, 1, { key: step, value });
 }

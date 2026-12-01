@@ -339,8 +339,8 @@ export namespace AutoMovieEnginePhysicalSpanPose {
       joints: body.profile.joints,
       poses: Object.fromEntries(
         segments.map(
-          ({ key: bone, value: rigid }): [string, IAutoMovieRigidTransform] => [
-            bone,
+          (rigid): [string, IAutoMovieRigidTransform] => [
+            rigid.bone,
             { position: rigid.translation(), rotation: rigid.rotation() },
           ],
         ),

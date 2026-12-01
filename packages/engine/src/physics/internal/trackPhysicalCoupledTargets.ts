@@ -15,7 +15,7 @@ import type {
 import type { IPhysicalContactTargetSeed } from "./IPhysicalContactTargetSeed";
 import { fitPhysicalCoupledTargetGroup } from "./fitPhysicalCoupledTargetGroup";
 import { preparePhysicalContactTargetSeed } from "./preparePhysicalContactTargetSeed";
-import { recordPhysicalCoupledFit } from "./recordPhysicalCoupledFit";
+
 import { AutoMovieEnginePhysicalTracking } from "../AutoMovieEnginePhysicalTracking";
 import { AutoMovieEnginePhysics } from "../AutoMovieEnginePhysics";
 
@@ -29,12 +29,17 @@ export function trackPhysicalCoupledTargets(
 ): void {
   const { input, bound, step } = props;
   const label: string = props.target.coupledGroup!;
-  const group: IAutoMovieEnginePhysicalBinding.ICoupledTargetGroup | undefined = bound.coupling?.schedule
-    .find((entry) => entry.key === step)
-    ?.value.find(
-      (candidate: IAutoMovieEnginePhysicalBinding.ICoupledTargetGroup): boolean =>
-        candidate.group === label,
-    );
+  const groups:
+    | readonly IAutoMovieEnginePhysicalBinding.ICoupledTargetGroup[]
+    | undefined = bound.coupling?.schedule[step];
+  const position: number =
+    groups?.findIndex(
+      (
+        candidate: IAutoMovieEnginePhysicalBinding.ICoupledTargetGroup,
+      ): boolean => candidate.group === label,
+    ) ?? -1;
+  const group: IAutoMovieEnginePhysicalBinding.ICoupledTargetGroup | undefined =
+    groups?.[position];
   if (group === undefined || !group.bodies.includes(props.body))
     throw new AutoMovieEnginePhysicalCoupledTargetError({
       step,
@@ -124,7 +129,9 @@ export function trackPhysicalCoupledTargets(
         targets: fit.targets[member.body.id]!,
     });
   }
-  recordPhysicalCoupledFit(bound.coupling!.fits, fit.report);
+  const { fits } = bound.coupling!;
+  if (fits[step] === undefined) fits[step] = [];
+  fits[step][position] = fit.report;
 }
 type Body = IAutoMoviePhysicalSimulationInput.IBody;
 

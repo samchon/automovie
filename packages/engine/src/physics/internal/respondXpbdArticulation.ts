@@ -1,5 +1,4 @@
 import type {
-  IAutoMovieEntry,
   IAutoMoviePhysicalJointAxis,
   IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
@@ -49,45 +48,52 @@ export function respondXpbdArticulation(
   const kept: AutoMovieEngineXpbdArticulation.IForest =
     solveXpbdArticulation.forest(joints);
 
-  // Each tree a contact touches, prepared once for the pass by its root, and
-  // each of its bodies' root.
-  const prepared: IAutoMovieEntry<
-    AutoMovieEngineXpbdArticulation.INode,
-    IPrepared | null
-  >[] = [];
-  const owners: IAutoMovieEntry<
-    AutoMovieEngineXpbdBody,
-    AutoMovieEngineXpbdArticulation.INode
-  >[] = [];
+  // Each tree a contact touches, prepared once for the pass.
+  const touched: ITouched[] = [];
   for (const contact of contacts)
     for (const body of [contact.a.body, contact.b.body]) {
       const node: AutoMovieEngineXpbdArticulation.INode | undefined =
-        kept.nodes.find((entry) => entry.key === body)?.value;
+        kept.nodes.find(
+          (candidate: AutoMovieEngineXpbdArticulation.INode): boolean =>
+            candidate.body === body,
+        );
       if (node === undefined || !body.dynamic) continue;
       const top: AutoMovieEngineXpbdArticulation.INode =
         AutoMovieEngineXpbdArticulation.root(node);
-      if (prepared.some((entry) => entry.key === top)) continue;
-      const tree: IPrepared | null = prepare(top);
-      prepared.push({ key: top, value: tree });
-      if (tree !== null)
-        for (const state of tree.tree.states)
-          owners.push({ key: state.body, value: top });
+      if (touched.some((tree: ITouched): boolean => tree.top === top)) continue;
+      touched.push({ top, prepared: prepare(top) });
     }
   return {
-    has: (body: AutoMovieEngineXpbdBody): boolean => {
-      const top: AutoMovieEngineXpbdArticulation.INode | undefined =
-        owners.find((entry) => entry.key === body)?.value;
-      return (
-        body.dynamic &&
-        top !== undefined &&
-        prepared.find((entry) => entry.key === top)!.value !== null
-      );
-    },
+    has: (body: AutoMovieEngineXpbdBody): boolean =>
+      body.dynamic &&
+      touched.some((tree: ITouched): boolean => holds(tree, body)),
     respond: (
       impulses: readonly AutoMovieEngineXpbdWorld.IPointImpulse[],
     ): AutoMovieEngineXpbdWorld.IPointResponse | null =>
-      respond(prepared, owners, impulses),
+      respond(touched, impulses),
   };
+}
+
+/*
+ * A tree a contact touches, by its root, and its preparation: null once it
+ * cannot be factored.
+ */
+interface ITouched {
+  top: AutoMovieEngineXpbdArticulation.INode;
+  prepared: IPrepared | null;
+}
+
+/*
+ * Whether a body is one of a tree's, while the tree is factored.
+ */
+function holds(tree: ITouched, body: AutoMovieEngineXpbdBody): boolean {
+  return (
+    tree.prepared !== null &&
+    tree.prepared.tree.states.some(
+      (state: AutoMovieEngineXpbdArticulation.IState): boolean =>
+        state.body === body,
+    )
+  );
 }
 
 /*
@@ -162,7 +168,6 @@ function prepare(top: AutoMovieEngineXpbdArticulation.INode): IPrepared | null {
   return {
     tree,
     joints,
-
     factored,
     coordinates: joints.map(
       (joint: AutoMovieEngineXpbdJoint): (number | null)[] => {
@@ -182,30 +187,19 @@ function prepare(top: AutoMovieEngineXpbdArticulation.INode): IPrepared | null {
  * row's generalised inverse mass read from the sum.
  */
 function respond(
-  prepared: IAutoMovieEntry<
-    AutoMovieEngineXpbdArticulation.INode,
-    IPrepared | null
-  >[],
-  owners: readonly IAutoMovieEntry<
-    AutoMovieEngineXpbdBody,
-    AutoMovieEngineXpbdArticulation.INode
-  >[],
+  touched: readonly ITouched[],
   impulses: readonly AutoMovieEngineXpbdWorld.IPointImpulse[],
 ): AutoMovieEngineXpbdWorld.IPointResponse | null {
   // Each impulse's tree; a body no prepared tree holds has none.
-  const tops: AutoMovieEngineXpbdArticulation.INode[] = [];
+  const trees: number[] = [];
   const ready: IPrepared[] = [];
   for (const impulse of impulses) {
-    const top: AutoMovieEngineXpbdArticulation.INode | undefined = owners.find(
-      (entry) => entry.key === impulse.body,
-    )?.value;
-    if (top === undefined) return null;
-    const tree: IPrepared | null | undefined = prepared.find(
-      (entry) => entry.key === top,
-    )?.value;
-    if (tree === undefined || tree === null) return null;
-    tops.push(top);
-    ready.push(tree);
+    const at: number = touched.findIndex((tree: ITouched): boolean =>
+      holds(tree, impulse.body),
+    );
+    if (at < 0) return null;
+    trees.push(at);
+    ready.push(touched[at]!.prepared!);
   }
   const states: number[] = impulses.map(
     (impulse: AutoMovieEngineXpbdWorld.IPointImpulse, i: number): number =>
@@ -214,10 +208,8 @@ function respond(
           state.body === impulse.body,
       ),
   );
-  const moves: IAutoMovieEntry<
-    AutoMovieEngineXpbdArticulation.INode,
-    IMove
-  >[] = [];
+  // Each touched tree's move, in the trees' order.
+  const moves: (IMove | undefined)[] = touched.map((): undefined => undefined);
   impulses.forEach(
     (impulse: AutoMovieEngineXpbdWorld.IPointImpulse, i: number): void => {
       const response: AutoMovieEngineXpbdArticulation.IResponse =
@@ -231,18 +223,14 @@ function respond(
             impulse.direction,
           ),
         });
-      const at: number = moves.findIndex((entry) => entry.key === tops[i]!);
-      const sum: IMove | undefined = moves[at]?.value;
-      moves.splice(at < 0 ? moves.length : at, 1, {
-        key: tops[i]!,
-        value:
-          sum === undefined
-            ? { change: response.change, rates: response.rates }
-            : {
-                change: add(sum.change, response.change),
-                rates: add(sum.rates, response.rates),
-              },
-      });
+      const sum: IMove | undefined = moves[trees[i]!];
+      moves[trees[i]!] =
+        sum === undefined
+          ? { change: response.change, rates: response.rates }
+          : {
+              change: add(sum.change, response.change),
+              rates: add(sum.rates, response.rates),
+            };
     },
   );
 
@@ -254,7 +242,7 @@ function respond(
       weight += AutoMovieEngineVector3.dot(
         impulse.direction,
         solveXpbdArticulationResponse.pointChange(
-          moves.find((entry) => entry.key === tops[i]!)!.value.change[states[i]!]!,
+          moves[trees[i]!]!.change[states[i]!]!,
           AutoMovieEngineVector3.subtract(impulse.point, ready[i]!.tree.origin),
         ),
       );
@@ -262,14 +250,10 @@ function respond(
   );
   return {
     weight,
-    limit: (scale: number): boolean => limit(prepared, moves, scale),
+    limit: (scale: number): boolean => limit(touched, moves, scale),
     apply: (scale: number): void => {
-      for (const { key: top, value: move } of moves)
-        advance(
-          prepared.find((entry) => entry.key === top)!.value!,
-          move,
-          scale,
-        );
+      for (const [at, move] of moves.entries())
+        if (move !== undefined) advance(touched[at]!.prepared!, move, scale);
     },
   };
 }
@@ -280,20 +264,14 @@ function respond(
  * for the rest of the pass. True when any axis was newly held.
  */
 function limit(
-  prepared: IAutoMovieEntry<
-    AutoMovieEngineXpbdArticulation.INode,
-    IPrepared | null
-  >[],
-  moves: readonly IAutoMovieEntry<
-    AutoMovieEngineXpbdArticulation.INode,
-    IMove
-  >[],
+  touched: readonly ITouched[],
+  moves: readonly (IMove | undefined)[],
   scale: number,
 ): boolean {
   let held: boolean = false;
-  for (const { key: top, value: move } of moves) {
-    const at: number = prepared.findIndex((entry) => entry.key === top);
-    const tree: IPrepared = prepared[at]!.value!;
+  for (const [at, move] of moves.entries()) {
+    if (move === undefined) continue;
+    const tree: IPrepared = touched[at]!.prepared!;
     let newly: boolean = false;
     tree.tree.edges.forEach(
       (edge: AutoMovieEngineXpbdArticulation.IEdge, e: number): void =>
@@ -317,7 +295,7 @@ function limit(
     if (!newly) continue;
     const factored: AutoMovieEngineXpbdArticulation.IFactor | null =
       solveXpbdArticulationResponse.factor(tree.tree, 0);
-    if (factored === null) prepared[at] = { key: top, value: null };
+    if (factored === null) touched[at]!.prepared = null;
     else tree.factored = factored;
     held = true;
   }

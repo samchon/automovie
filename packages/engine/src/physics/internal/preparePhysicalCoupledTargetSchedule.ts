@@ -1,5 +1,4 @@
 import type {
-  IAutoMovieEntry,
   IAutoMoviePhysicalProfile,
   IAutoMoviePhysicalSimulationInput,
 } from "@automovie/interface";
@@ -20,7 +19,7 @@ export function preparePhysicalCoupledTargetSchedule(
   input: IAutoMoviePhysicalSimulationInput.IInput,
 ): IAutoMovieEnginePhysicalBinding.ICoupledTargetSchedule | undefined {
   const end: number = Math.round(input.duration * input.rate);
-  const steps: IAutoMovieEntry<number, IAutoMovieEntry<string, Body[]>[]>[] = [];
+  const steps: (IDeclaredGroup[] | undefined)[] = [];
   for (const body of input.bodies)
     for (const [step, target] of body.targets.entries()) {
       const label: string | undefined = target.coupledGroup;
@@ -44,14 +43,13 @@ export function preparePhysicalCoupledTargetSchedule(
           reason: "membership",
           detail: "An inactive native target cannot request a coupled fit.",
         });
-      const groups: IAutoMovieEntry<string, Body[]>[] =
-        steps.find((entry) => entry.key === step)?.value ?? [];
-      if (groups.length === 0) steps.push({ key: step, value: groups });
-      const members: Body[] | undefined = groups.find(
-        (entry) => entry.key === label,
-      )?.value;
-      if (members === undefined) groups.push({ key: label, value: [body] });
-      else members.push(body);
+      const groups: IDeclaredGroup[] = steps[step] ?? [];
+      steps[step] = groups;
+      const declared: IDeclaredGroup | undefined = groups.find(
+        (group: IDeclaredGroup): boolean => group.label === label,
+      );
+      if (declared === undefined) groups.push({ label, bodies: [body] });
+      else declared.bodies.push(body);
     }
   if (steps.length === 0) return undefined;
 
@@ -62,26 +60,35 @@ export function preparePhysicalCoupledTargetSchedule(
         body.profile,
       ]),
     );
-  return [...steps]
-    .sort((a, b): number => a.key - b.key)
-    .map(({ key: step, value: groups }) => ({
-      key: step,
-      value: [...groups]
-        .sort((a, b): number =>
-          AutoMovieEngineText.compareCodeUnits(a.key, b.key),
+  return steps.map(
+    (
+      groups: IDeclaredGroup[] | undefined,
+      step: number,
+    ): IAutoMovieEnginePhysicalBinding.ICoupledTargetGroup[] | undefined =>
+      groups
+        ?.sort((a: IDeclaredGroup, b: IDeclaredGroup): number =>
+          AutoMovieEngineText.compareCodeUnits(a.label, b.label),
         )
         .map(
           ({
-            key: group,
-            value: bodies,
-          }): IAutoMovieEnginePhysicalBinding.ICoupledTargetGroup =>
-            admitGroup(step, group, bodies, profiles),
+            label,
+            bodies,
+          }: IDeclaredGroup): IAutoMovieEnginePhysicalBinding.ICoupledTargetGroup =>
+            admitGroup(step, label, bodies, profiles),
         ),
-    }));
+  );
 }
 type Body = IAutoMoviePhysicalSimulationInput.IBody;
 
 type Target = IAutoMoviePhysicalSimulationInput.ITarget;
+
+/*
+ * A step's group as its members declare it, in the bodies' order.
+ */
+interface IDeclaredGroup {
+  label: string;
+  bodies: Body[];
+}
 
 /*
  * Establish the group's fixed identities and count its movable coordinates.

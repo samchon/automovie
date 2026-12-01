@@ -2,7 +2,6 @@ import type {
   IAutoMovieAdvancePhysicalBalance,
   IAutoMovieCollectPhysicalSupports,
   IAutoMovieContactReceipt,
-  IAutoMovieEntry,
   IAutoMovieFootfallPattern,
   IAutoMoviePhysicalGravityTorques,
   IAutoMoviePhysicalRecoveryState,
@@ -44,7 +43,6 @@ export function trackPhysicalWorld(
   input: IAutoMoviePhysicalSimulationInput.IInput,
   bound: IAutoMovieEnginePhysicalBinding,
   step: number,
-  softened: IAutoMovieEntry<string, number>[],
   diagnostics: IAutoMoviePhysicalSimulationInput.IDiagnostic[],
   recovery: Record<string, IAutoMoviePhysicalRecoveryState>,
   contacts: readonly IAutoMovieContactReceipt[],
@@ -161,10 +159,7 @@ export function trackPhysicalWorld(
       });
     const rootDynamic: boolean = dynamic.includes(root.bone);
     if (scene) scene = readPhysicalScene(bound, scene, body.id);
-    for (const segment of body.profile.segments) {
-      const rigid: AutoMovieEngineXpbdBody = bound.segments[at]!.find(
-        (entry) => entry.key === segment.bone,
-      )!.value;
+    for (const rigid of bound.segments[at]!) {
       rigid.resetForces();
       rigid.resetTorques();
     }
@@ -179,8 +174,10 @@ export function trackPhysicalWorld(
       AutoMovieEnginePhysicalTracking.release(world, body, bound);
       continue;
     }
-    const actuation: IAutoMovieEntry<string, IAutoMovieVector3>[] | undefined =
-      body.actuation === "internal" ? [] : undefined;
+    const actuation: (IAutoMovieVector3 | undefined)[] | undefined =
+      body.actuation === "internal"
+        ? body.profile.joints.map((): undefined => undefined)
+        : undefined;
     function supportsFor(
       pattern: IAutoMovieFootfallPattern,
     ): IAutoMovieCollectPhysicalSupports.ISupport[] {
@@ -323,8 +320,8 @@ export function trackPhysicalWorld(
       tolerance: input.contactTolerance!,
     });
     const base: AutoMovieEngineXpbdBody = bound.segments[at]!.find(
-        (entry) => entry.key === root.bone,
-      )!.value;
+      (rigid: AutoMovieEngineXpbdBody): boolean => rigid.bone === root.bone,
+    )!;
     // The controllers' states begin with the body's first assessment.
     if (assessment && assessment.state.pressure === undefined)
       assessment.state.pressure = {
@@ -338,7 +335,6 @@ export function trackPhysicalWorld(
       };
     const rooted: AutoMovieEnginePhysicalRootTracking.IResult =
       AutoMovieEnginePhysicalRootTracking.track({
-        world,
         goals,
         settings: input,
         body,
@@ -356,7 +352,6 @@ export function trackPhysicalWorld(
               integral: assessment.state.pressure!,
             }
           : {}),
-
         // A balancing body, whatever its contacts, balances by IHMC's
         // capture-point feedback controller on their hull, its state kept with
         // the recovery's (`AutoMovieEnginePhysicalBipedPressure`).
@@ -443,7 +438,6 @@ export function trackPhysicalWorld(
       input,
       bound,
       step,
-      softened,
       diagnostics,
       recovery,
       seconds,

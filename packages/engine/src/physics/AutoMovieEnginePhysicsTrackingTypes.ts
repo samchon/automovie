@@ -1,7 +1,6 @@
 import type {
   IAutoMovieAdvancePhysicalBalance,
   IAutoMovieContactReceipt,
-  IAutoMovieEntry,
   IAutoMovieFootfallPattern,
   IAutoMoviePhysicalRecoveryState,
   IAutoMoviePhysicalSegment,
@@ -180,8 +179,8 @@ export namespace AutoMovieEnginePhysicsTrackingTypes {
     /** The footfall pattern's limbs. */
     pattern: readonly IAutoMovieFootfallPattern.ILimb[];
 
-    /** The body's native segments by name. */
-    segments: readonly IAutoMovieEntry<string, AutoMovieEngineXpbdBody>[];
+    /** The body's native segments. */
+    segments: readonly AutoMovieEngineXpbdBody[];
 
     /** The planted stance limbs. */
     stance: readonly IAutoMovieFootfallPattern.ILimb[];

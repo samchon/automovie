@@ -48,8 +48,12 @@ export namespace IAutoMoviePhysicalCoupledTargetFit {
     | IAutoMoviePhysicalCoupledTargetFitRefused
     | IAutoMoviePhysicalCoupledTargetFitUnconverged;
 
-  /** Successful target-fit reports indexed by authored step and group. */
-  export type ISeries = Readonly<
-    Partial<Record<number, Readonly<Partial<Record<string, IConverged>>>>>
-  >;
+  /**
+   * Successful target-fit reports by authored step, then in the order of the
+   * step's group names; a step without a fitted group holds none.
+   */
+  export type ISeries = readonly (
+    | readonly (IConverged | undefined)[]
+    | undefined
+  )[];
 }

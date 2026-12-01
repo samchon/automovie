@@ -1,6 +1,5 @@
 import type {
   IAutoMovieContactReceipt,
-  IAutoMovieEntry,
   IAutoMoviePhysicalControllerCheckpoint,
   IAutoMoviePhysicalFrame,
   IAutoMoviePhysicalRecoveryState,
@@ -78,7 +77,6 @@ export namespace settlePhysicalBodies {
      */
     recovery: Record<string, IAutoMoviePhysicalRecoveryState>;
 
-    
   }
 
   /*
@@ -98,8 +96,11 @@ export namespace settlePhysicalBodies {
       context,
       input.bodies
         .filter(
-          (body: IAutoMoviePhysicalSimulationInput.IBody): boolean =>
-            bound.settled[bound.ids.indexOf(body.id)] !== undefined &&
+          (
+            body: IAutoMoviePhysicalSimulationInput.IBody,
+            at: number,
+          ): boolean =>
+            bound.settled[at] !== undefined &&
             (!passive(context, body, step, seconds) ||
               (substep === 1 && struck(input, body.id, step))),
         )
@@ -250,11 +251,8 @@ export namespace settlePhysicalBodies {
         continue;
       const held: Record<string, IAutoMoviePhysicalSegmentState> =
         Object.create(null);
-      for (const segment of body.profile.segments) {
-        const rigid: AutoMovieEngineXpbdBody = bound.segments[at]!.find(
-          (entry) => entry.key === segment.bone,
-        )!.value;
-        held[segment.bone] = {
+      for (const rigid of bound.segments[at]!) {
+        held[rigid.bone] = {
           position: rigid.translation(),
           rotation: rigid.rotation(),
           velocity: { ...ZERO },
@@ -276,8 +274,8 @@ export namespace settlePhysicalBodies {
    */
   export function hold(
     bound: Pick<IAutoMovieEnginePhysicalBinding, "ids" | "settled">,
-    active: readonly IAutoMovieEntry<string, IAutoMovieContactReceipt>[],
-    found: string[],
+    active: readonly IAutoMovieContactReceipt[],
+    found: IAutoMovieContactReceipt[],
     seconds: number,
   ): void {
     function resting(side: IAutoMovieContactReceipt["a"]): boolean {
@@ -286,10 +284,10 @@ export namespace settlePhysicalBodies {
         bound.settled[bound.ids.indexOf(side.body)] !== undefined
       );
     }
-    for (const { key, value: receipt } of active) {
-      if (found.includes(key) || !resting(receipt.a) || !resting(receipt.b))
+    for (const receipt of active) {
+      if (found.includes(receipt) || !resting(receipt.a) || !resting(receipt.b))
         continue;
-      found.push(key);
+      found.push(receipt);
       receipt.endSeconds = seconds;
       // A geometric receipt measures no samples to repeat.
       const last:
@@ -361,8 +359,8 @@ export namespace settlePhysicalBodies {
       const at: number = bound.ids.indexOf(id);
       for (const [bone, state] of Object.entries(bound.settled[at]!)) {
         const rigid: AutoMovieEngineXpbdBody = bound.segments[at]!.find(
-          (entry) => entry.key === bone,
-        )!.value;
+          (segment: AutoMovieEngineXpbdBody): boolean => segment.bone === bone,
+        )!;
         rigid.place(state.position, state.rotation);
         rigid.previousCenter = { ...rigid.center };
         rigid.previousOrientation = { ...rigid.orientation };
@@ -453,10 +451,7 @@ export namespace settlePhysicalBodies {
   ): boolean {
     const { input, bound }: IContext = context;
     const limit: number = input.contactTolerance! * input.rate;
-    for (const segment of body.profile.segments) {
-      const rigid: AutoMovieEngineXpbdBody = bound.segments[
-        bound.ids.indexOf(body.id)
-      ]!.find((entry) => entry.key === segment.bone)!.value;
+    for (const rigid of bound.segments[bound.ids.indexOf(body.id)]!) {
       const centre: IAutoMovieVector3 = rigid.worldCom();
       let reach: number = 0;
       for (const entry of scene) {

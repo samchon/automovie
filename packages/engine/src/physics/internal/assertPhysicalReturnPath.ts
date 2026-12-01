@@ -1,5 +1,4 @@
 import type {
-  IAutoMovieEntry,
   IAutoMoviePhysicalHandoff,
   IAutoMoviePhysicalMaterial,
   IAutoMoviePhysicalSegment,
@@ -46,20 +45,14 @@ export function assertPhysicalReturnPath(
   > = Object.fromEntries(
     bound.segments.map(
       (
-        segments: readonly IAutoMovieEntry<string, AutoMovieEngineXpbdBody>[],
+        segments: readonly AutoMovieEngineXpbdBody[],
         body: number,
       ): [string, Record<string, IAutoMovieRigidTransform>] => [
         bound.ids[body]!,
         Object.fromEntries(
           segments.map(
-            ({
-              key: bone,
-              value: rigid,
-            }: IAutoMovieEntry<string, AutoMovieEngineXpbdBody>): [
-              string,
-              IAutoMovieRigidTransform,
-            ] => [
-              bone,
+            (rigid: AutoMovieEngineXpbdBody): [string, IAutoMovieRigidTransform] => [
+              rigid.bone,
               {
                 position:
                   phase === "before" && rigid.isKinematic()
@@ -101,16 +94,12 @@ export function assertPhysicalReturnPath(
     const transitions: Record<string, IAutoMoviePhysicalHandoff> =
       bound.handoffs[at] ?? {};
     if (!Object.keys(transitions).length) continue;
-    for (const joint of body.profile.joints)
+    for (const [index, joint] of body.profile.joints.entries())
       if (transitions[joint.child] || transitions[joint.parent]) {
         if (
           phase === "before" &&
-          (bound.segments[at]!.find(
-            (entry) => entry.key === joint.parent,
-          )!.value.isDynamic() ||
-            bound.segments[at]!.find(
-              (entry) => entry.key === joint.child,
-            )!.value.isDynamic())
+          (bound.joints[at]![index]!.parent.isDynamic() ||
+            bound.joints[at]![index]!.child.isDynamic())
         )
           continue;
         const transition: IAutoMoviePhysicalHandoff | undefined =

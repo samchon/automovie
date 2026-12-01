@@ -1,5 +1,4 @@
 import type {
-  IAutoMovieEntry,
   IAutoMoviePhysicalJoint,
   IAutoMoviePhysicalShape,
   IAutoMovieQuaternion,
@@ -11,7 +10,6 @@ import { AutoMovieEngineXpbdBody } from "./AutoMovieEngineXpbdBody";
 import { AutoMovieEngineXpbdCollider } from "./AutoMovieEngineXpbdCollider";
 import { AutoMovieEngineXpbdJoint } from "./AutoMovieEngineXpbdJoint";
 import type { AutoMovieEngineXpbdWorld } from "./AutoMovieEngineXpbdWorld";
-import type { AutoMovieEngineXpbdSupportRows } from "./AutoMovieEngineXpbdSupportRows";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 
 /**
@@ -186,14 +184,11 @@ export namespace AutoMovieEngineXpbdSnapshot {
           handle: joint.handle,
           bodies: [joint.parent.handle, joint.child.handle],
           joint: structuredClone(joint.joint),
-          motors: joint.motors.map(
-            ({
-              key,
-              value,
-            }: IAutoMovieEntry<string, AutoMovieEngineXpbdJoint.IMotor>): [
-              string,
-              AutoMovieEngineXpbdJoint.IMotor,
-            ] => [key, { ...value }],
+          motors: joint.motors.flatMap(
+            (motor, axis): [string, AutoMovieEngineXpbdJoint.IMotor][] =>
+              motor === undefined
+                ? []
+                : [[joint.joint.axes[axis]!.axis, { ...motor }]],
           ),
         }),
       ),
@@ -204,18 +199,17 @@ export namespace AutoMovieEngineXpbdSnapshot {
           b: contact.b.handle,
         }),
       ),
-      activeSets: world.activeSets.map(
-        ({
-          key: body,
-          value: warm,
-        }: IAutoMovieEntry<
-          AutoMovieEngineXpbdBody,
-          AutoMovieEngineXpbdSupportRows.IWarm
-        >): IActiveSetState => ({
-          body: body.handle,
-          first: [...warm.first],
-          second: [...warm.second],
-        }),
+      activeSets: world.bodies.flatMap(
+        (body: AutoMovieEngineXpbdBody): IActiveSetState[] =>
+          body.activeSet === undefined
+            ? []
+            : [
+                {
+                  body: body.handle,
+                  first: [...body.activeSet.first],
+                  second: [...body.activeSet.second],
+                },
+              ],
       ),
     };
   }
@@ -274,8 +268,10 @@ export namespace AutoMovieEngineXpbdSnapshot {
         bodies[entry.bodies[1]]!,
         entry.joint,
       );
-      for (const [key, value] of entry.motors)
-        joint.motors.push({ key, value });
+      for (const [axis, motor] of entry.motors)
+        joint.motors[
+          entry.joint.axes.findIndex((declared) => declared.axis === axis)
+        ] = motor;
       world.adoptJoint(joint);
     }
     function colliderOf(handle: number): AutoMovieEngineXpbdCollider {
@@ -294,13 +290,10 @@ export namespace AutoMovieEngineXpbdSnapshot {
       ),
     );
     for (const entry of state.activeSets)
-      world.activeSets.push({
-        key: bodies[entry.body]!,
-        value: {
-          first: [...entry.first],
-          second: [...entry.second],
-        },
-      });
+      bodies[entry.body]!.activeSet = {
+        first: [...entry.first],
+        second: [...entry.second],
+      };
     world.resume(state.settings[3]);
   }
 

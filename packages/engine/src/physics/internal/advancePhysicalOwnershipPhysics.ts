@@ -1,5 +1,4 @@
 import type {
-  IAutoMovieEntry,
   IAutoMoviePhysicalHandoff,
   IAutoMoviePhysicalJoint,
   IAutoMoviePhysicalSegment,
@@ -50,12 +49,8 @@ export function advancePhysicalOwnershipPhysics(
   ).filter((bone, index, list) => list.indexOf(bone) === index);
   const owned: string[] = [];
   const at: number = input.bound.ids.indexOf(input.body.id);
-  const segments: readonly IAutoMovieEntry<string, AutoMovieEngineXpbdBody>[] =
+  const segments: readonly AutoMovieEngineXpbdBody[] =
     input.bound.segments[at]!;
-  const jointByChild: readonly IAutoMovieEntry<
-    string,
-    IAutoMoviePhysicalJoint
-  >[] = input.bound.jointByChild[at]!;
   const transitions: Record<string, IAutoMoviePhysicalHandoff> =
     input.bound.handoffs[at] ?? Object.create(null);
   input.bound.handoffs[at] = transitions;
@@ -75,14 +70,10 @@ export function advancePhysicalOwnershipPhysics(
   const actual: Record<string, IAutoMovieSamplePhysicalTarget.IResult> =
     Object.fromEntries(
       segments.map(
-        ({
-          key: bone,
-          value: rigid,
-        }: IAutoMovieEntry<string, AutoMovieEngineXpbdBody>): [
-          string,
-          IAutoMovieSamplePhysicalTarget.IResult,
-        ] => [
-          bone,
+        (
+          rigid: AutoMovieEngineXpbdBody,
+        ): [string, IAutoMovieSamplePhysicalTarget.IResult] => [
+          rigid.bone,
           {
             pose: { position: rigid.translation(), rotation: rigid.rotation() },
             velocity: rigid.velocityAtPoint(rigid.translation()),
@@ -98,12 +89,10 @@ export function advancePhysicalOwnershipPhysics(
   for (const segment of ordered)
     if (
       !selected.includes(segment.bone) &&
-      segments.find((entry) => entry.key === segment.bone)!.value.isDynamic()
+      rigidOf(segment.bone).isDynamic()
     ) {
       if (!entering.includes(segment.bone)) entering.push(segment.bone);
-      const parent: string | undefined = jointByChild.find(
-        (entry) => entry.key === segment.bone,
-      )?.value.parent;
+      const parent: string | undefined = jointOf(segment.bone)?.parent;
       if (parent !== undefined && !entering.includes(parent))
         entering.push(parent);
     }
@@ -135,9 +124,7 @@ export function advancePhysicalOwnershipPhysics(
     );
   for (const segment of ordered) {
     const bone: string = segment.bone;
-    const rigid: AutoMovieEngineXpbdBody = segments.find(
-      (entry) => entry.key === bone,
-    )!.value;
+    const rigid: AutoMovieEngineXpbdBody = rigidOf(bone);
     if (selected.includes(bone)) {
       delete transitions[bone];
       if (!rigid.isDynamic()) {
@@ -155,9 +142,7 @@ export function advancePhysicalOwnershipPhysics(
       }
       continue;
     }
-    const joint: IAutoMoviePhysicalJoint | undefined = jointByChild.find(
-      (entry) => entry.key === bone,
-    )?.value;
+    const joint: IAutoMoviePhysicalJoint | undefined = jointOf(bone);
     const parent: string | undefined = joint?.parent;
     writable(bone);
     if (rigid.isDynamic()) {
@@ -394,15 +379,31 @@ export function advancePhysicalOwnershipPhysics(
   return selected;
 
   /*
+   * The native segment of a bone.
+   */
+  function rigidOf(bone: string): AutoMovieEngineXpbdBody {
+    return segments.find(
+      (rigid: AutoMovieEngineXpbdBody): boolean => rigid.bone === bone,
+    )!;
+  }
+
+  /*
+   * The joint that carries a bone, none for the root.
+   */
+  function jointOf(bone: string): IAutoMoviePhysicalJoint | undefined {
+    return input.body.profile.joints.find(
+      (joint: IAutoMoviePhysicalJoint): boolean => joint.child === bone,
+    );
+  }
+
+  /*
    * Bone origins follow the same fixed pivots as colliders, including angular
    * transport velocity.
    */
   function author(segment: IAutoMoviePhysicalSegment): void {
     const bone: string = segment.bone;
     const goal: IAutoMovieSamplePhysicalTarget.IResult = writable(bone);
-    const joint: IAutoMoviePhysicalJoint | undefined = jointByChild.find(
-      (entry) => entry.key === bone,
-    )?.value;
+    const joint: IAutoMoviePhysicalJoint | undefined = jointOf(bone);
     if (joint) {
       const parent: IAutoMovieSamplePhysicalTarget.IResult =
         input.goals[joint.parent]!;
@@ -447,9 +448,7 @@ export function advancePhysicalOwnershipPhysics(
   function write(segment: IAutoMoviePhysicalSegment): void {
     const bone: string = segment.bone;
     const goal: IAutoMovieSamplePhysicalTarget.IResult = input.goals[bone]!;
-    const rigid: AutoMovieEngineXpbdBody = segments.find(
-      (entry) => entry.key === bone,
-    )!.value;
+    const rigid: AutoMovieEngineXpbdBody = rigidOf(bone);
     rigid.setNextKinematicTranslation(goal.pose.position);
     rigid.setNextKinematicRotation(goal.pose.rotation);
   }

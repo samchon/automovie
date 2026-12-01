@@ -1,7 +1,4 @@
-import type {
-  IAutoMovieEntry,
-  IAutoMovieVector3,
-} from "@automovie/interface";
+import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMovieEngineXpbdBody } from "./AutoMovieEngineXpbdBody";
 import type { AutoMovieEngineXpbdJoint } from "./AutoMovieEngineXpbdJoint";
@@ -177,7 +174,7 @@ export namespace AutoMovieEngineXpbdArticulation {
   /** Every jointed body's node and the joints outside the articulated forest. */
   export interface IForest {
     /** Every jointed body's node. */
-    nodes: readonly IAutoMovieEntry<AutoMovieEngineXpbdBody, INode>[];
+    nodes: readonly INode[];
     /** The joints outside the forest, in creation order. */
     loops: readonly AutoMovieEngineXpbdJoint[];
   }
@@ -618,25 +615,17 @@ export namespace AutoMovieEngineXpbdArticulation {
    * @param joints The world's joints, in creation order.
    * @param h The substep, seconds.
    * @param contacts The step's contacts, for the trees' supports.
-   * @param tasks The root tasks the trees' supports should meet, by root body.
-   * @param warm Each tree's warm start for its supports' cascade, by root body;
-   *   a tree's entry is created on its first task.
+   *   A root body carries the task they should meet and their cascade's warm
+   *   start (`AutoMovieEngineXpbdBody.rootTask`, `activeSet`), which begins
+   *   with its first task.
    * @returns The joints outside the forest, in creation order.
    */
   export function motors(
     joints: readonly AutoMovieEngineXpbdJoint[],
     h: number,
     contacts: readonly AutoMovieEngineXpbdWorld.IContact[],
-    tasks: readonly IAutoMovieEntry<
-      AutoMovieEngineXpbdBody,
-      AutoMovieEngineXpbdWorld.IRootTask
-    >[],
-    warm: IAutoMovieEntry<
-      AutoMovieEngineXpbdBody,
-      AutoMovieEngineXpbdSupportRows.IWarm
-    >[],
   ): readonly AutoMovieEngineXpbdJoint[] {
-    return solveXpbdArticulation.motors(joints, h, contacts, tasks, warm);
+    return solveXpbdArticulation.motors(joints, h, contacts);
   }
 
   /**

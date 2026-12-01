@@ -1,7 +1,6 @@
 import type {
   IAutoMovieAdvancePhysicalBalance,
   IAutoMovieConfigurePhysicalJointMotor,
-  IAutoMovieEntry,
   IAutoMoviePhysicalGravityTorques,
   IAutoMoviePhysicalRecoveryPolicy,
   IAutoMoviePhysicalRecoveryState,
@@ -14,7 +13,7 @@ import type {
 
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
-import type { AutoMovieEngineXpbdBody } from "./AutoMovieEngineXpbdBody";
+import type { AutoMovieEngineXpbdJoint } from "./AutoMovieEngineXpbdJoint";
 import type { AutoMovieEngineXpbdWorld } from "./AutoMovieEngineXpbdWorld";
 import type {
   IAutoMovieEnginePhysicalBinding,
@@ -42,7 +41,6 @@ export namespace AutoMovieEnginePhysicalWorldJointTracking {
       input,
       bound,
       step,
-      softened,
       diagnostics,
       recovery,
       seconds,
@@ -58,14 +56,10 @@ export namespace AutoMovieEnginePhysicalWorldJointTracking {
       gravity,
     }: AutoMovieEnginePhysicalWorldJointTracking.IScope = scope;
     const at: number = bound.ids.indexOf(body.id);
-    for (const joint of body.profile.joints) {
+    for (const [index, joint] of body.profile.joints.entries()) {
       if (!dynamic.includes(joint.child)) continue;
-      const parent: AutoMovieEngineXpbdBody = bound.segments[at]!.find(
-        (entry) => entry.key === joint.parent,
-      )!.value;
-      const child: AutoMovieEngineXpbdBody = bound.segments[at]!.find(
-        (entry) => entry.key === joint.child,
-      )!.value;
+      const native: AutoMovieEngineXpbdJoint = bound.joints[at]![index]!;
+      const { parent, child }: AutoMovieEngineXpbdJoint = native;
       const parentFrame: IAutoMovieRigidTransform["rotation"] =
         AutoMovieEngineQuaternion.multiply(
           parent.rotation(),
@@ -206,16 +200,14 @@ export namespace AutoMovieEnginePhysicalWorldJointTracking {
             ? target.jointStrength[joint.id]!
             : undefined,
         recovery: moving ? (body.balance!.jointStrength ?? 1) : undefined,
-        softenedUntil: softened.find(
-          (entry) => entry.key === `${body.id}/${joint.child}`,
-        )?.value,
+        softenedUntil: child.softened,
         seconds,
         compliance: body.complianceStrength,
       });
       const result: IAutoMovieConfigurePhysicalJointMotor.IResult =
         AutoMovieEnginePhysics.configurePhysicalJointMotor({
           world,
-          native: bound.joints[at]!.find((entry) => entry.key === joint.id)!.value,
+          native,
           joint,
           current: AutoMovieEngineQuaternion.multiply(inv, childFrame),
           target: reference.target,
@@ -223,8 +215,8 @@ export namespace AutoMovieEnginePhysicalWorldJointTracking {
           targetVelocity,
           strength,
           feedForward: AutoMovieEngineVector3.add(
-            gravity.joints.find((entry) => entry.key === joint.id)?.value ?? { x: 0, y: 0, z: 0 },
-            actuation?.find((entry) => entry.key === joint.id)?.value ?? { x: 0, y: 0, z: 0 },
+            gravity.joints[index] ?? { x: 0, y: 0, z: 0 },
+            actuation?.[index] ?? { x: 0, y: 0, z: 0 },
           ),
         });
       if (
@@ -255,9 +247,6 @@ export namespace AutoMovieEnginePhysicalWorldJointTracking {
     /** The enclosing cache interval. */
     step: number;
 
-    /** The softened tracking's end seconds, by body/bone key. */
-    softened: readonly IAutoMovieEntry<string, number>[];
-
     /** Where saturated motors are recorded. */
     diagnostics: IAutoMoviePhysicalSimulationInput.IDiagnostic[];
 
@@ -287,10 +276,8 @@ export namespace AutoMovieEnginePhysicalWorldJointTracking {
     /** Its dynamically owned segments. */
     dynamic: readonly string[];
 
-    /** The internal actuation's accumulated moments, by joint. */
-    actuation:
-      | readonly IAutoMovieEntry<string, IAutoMovieVector3>[]
-      | undefined;
+    /** The internal actuation's accumulated moments, in profile joint order. */
+    actuation: readonly (IAutoMovieVector3 | undefined)[] | undefined;
 
     /** The balance's assessment, if it ran. */
     assessment: IAutoMovieAdvancePhysicalBalance.IResult | undefined;

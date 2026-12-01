@@ -1,4 +1,3 @@
-import type { IAutoMovieEntry } from "@automovie/interface";
 import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
 import type { AutoMovieEngineXpbdSupportRows } from "../AutoMovieEngineXpbdSupportRows";
 import type { AutoMovieEngineXpbdArticulation } from "../AutoMovieEngineXpbdArticulation";
@@ -9,22 +8,24 @@ function solveXpbdSupportComplementarityImplementation(
   const { k, u, set }: AutoMovieEngineXpbdSupportRows.IComplementarityInput =
     input;
   const size: number = set.rows.length;
-  const held: IAutoMovieEntry<number, number>[] = [];
-  const sliding: IAutoMovieEntry<
-    AutoMovieEngineXpbdArticulation.IPatch,
-    AutoMovieEngineXpbdArticulation.ISlip
-  >[] = [];
+  // The held value of each row and the slip of each patch, while it has one.
+  const held: (number | undefined)[] = set.rows.map((): undefined => undefined);
+  const sliding: (AutoMovieEngineXpbdArticulation.ISlip | undefined)[] =
+    set.patches.map((): undefined => undefined);
   let lambda: number[] | null = null;
   for (let round: number = 0; round <= 2 * size; ++round) {
     const matrix: number[][] = k.map((line: number[]): number[] => [...line]);
     const right: number[] = u.map((value: number): number => -value);
-    for (const { key: r, value } of held) {
+    for (const [r, value] of held.entries()) {
+      if (value === undefined) continue;
       matrix[r] = matrix[r]!.map((_: number, s: number): number =>
         s === r ? 1 : 0,
       );
       right[r] = value;
     }
-    for (const { key: patch, value: slip } of sliding)
+    for (const [index, slip] of sliding.entries()) {
+      if (slip === undefined) continue;
+      const patch: AutoMovieEngineXpbdArticulation.IPatch = set.patches[index]!;
       patch.tangents.forEach((r: number, which: number): void => {
         const along: number = which === 0 ? slip.first : slip.second;
         const prior: number =
@@ -34,6 +35,7 @@ function solveXpbdSupportComplementarityImplementation(
         );
         right[r] = patch.friction * patch.normal * along - prior;
       });
+    }
     lambda = AutoMovieEngineMath.solveLinearSystem(matrix, right);
     if (lambda === null) return null;
     const current: number[] = lambda;
@@ -41,29 +43,25 @@ function solveXpbdSupportComplementarityImplementation(
     set.rows.forEach(
       (row: AutoMovieEngineXpbdArticulation.IRow, r: number): void => {
         if (row.lower === undefined) return;
-        const at: number = held.findIndex((entry) => entry.key === r);
-        if (at < 0 && current[r]! < row.lower) {
-          held.push({ key: r, value: row.lower });
+        if (held[r] === undefined && current[r]! < row.lower) {
+          held[r] = row.lower;
           changed = true;
-        } else if (at >= 0 && velocity(k, u, current, r) < 0) {
-          held.splice(at, 1);
+        } else if (held[r] !== undefined && velocity(k, u, current, r) < 0) {
+          held[r] = undefined;
           changed = true;
         }
       },
     );
-    for (const patch of set.patches) {
-      if (sliding.some((entry) => entry.key === patch)) continue;
+    for (const [index, patch] of set.patches.entries()) {
+      if (sliding[index] !== undefined) continue;
       const t0: number = patch.prior.first + current[patch.tangents[0]!]!;
       const t1: number = patch.prior.second + current[patch.tangents[1]!]!;
       const magnitude: number = Math.hypot(t0, t1);
       if (magnitude > cone(patch, current)) {
-        sliding.push({
-          key: patch,
-          value: {
-            first: t0 / magnitude,
-            second: t1 / magnitude,
-          },
-        });
+        sliding[index] = {
+          first: t0 / magnitude,
+          second: t1 / magnitude,
+        };
         changed = true;
       }
     }

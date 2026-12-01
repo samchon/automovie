@@ -27,7 +27,8 @@ export function readPhysicalScene(
     let current: Record<string, IAutoMovieRigidTransform> =
       result[id] ?? Object.create(null);
     let owned: boolean = previous === undefined || result[id] === undefined;
-    for (const { key: bone, value: rigid } of segments) {
+    for (const rigid of segments) {
+      const bone: string = rigid.bone;
       const position: IAutoMovieRigidTransform["position"] =
         rigid.translation();
       const rotation: IAutoMovieRigidTransform["rotation"] = rigid.rotation();

@@ -1,6 +1,5 @@
 import type {
   IAutoMovieContactReceipt,
-  IAutoMovieEntry,
   IAutoMoviePhysicalCoupledTargetFit,
   IAutoMoviePhysicalHandoff,
   IAutoMoviePhysicalJoint,
@@ -42,11 +41,11 @@ export interface IAutoMovieEnginePhysicalBinding {
   /** The scene bodies' ids, in the input's body order. */
   ids: readonly string[];
 
-  /** Each body's live rigid segments by bone, in profile segment order. */
-  segments: IAutoMovieEntry<string, AutoMovieEngineXpbdBody>[][];
+  /** Each body's live rigid segments, in profile segment order. */
+  segments: AutoMovieEngineXpbdBody[][];
 
-  /** Each body's solver joints by joint id, in profile joint order. */
-  joints: IAutoMovieEntry<string, AutoMovieEngineXpbdJoint>[][];
+  /** Each body's solver joints, in profile joint order. */
+  joints: AutoMovieEngineXpbdJoint[][];
 
   /** Contact source identity indexed by collider handle. */
   colliders: IAutoMovieContactReceipt["a"][];
@@ -126,14 +125,11 @@ export interface IAutoMovieEnginePhysicalBinding {
    */
   order: IAutoMoviePhysicalSegment[][];
 
-  /** Each body's immutable parent joints by child bone. */
-  jointByChild: IAutoMovieEntry<string, IAutoMoviePhysicalJoint>[][];
-
   /**
-   * Each body's exact descendant lists by bone, compiled once for
-   * related-branch coordinate updates.
+   * Each body's exact descendants of each segment, the segment itself first, in
+   * profile segment order, compiled once for related-branch coordinate updates.
    */
-  descendants: IAutoMovieEntry<string, readonly string[]>[][];
+  descendants: (readonly string[])[][];
 
   /** Each body's balance posture bones and required ancestors. */
   posture: (readonly string[])[];
@@ -190,23 +186,27 @@ export namespace IAutoMovieEnginePhysicalBinding {
    */
   export interface ICoupledTargetRun {
     /**
-     * Groups admitted with the run's input, by output step in ascending order; a
-     * step without a group has no entry.
+     * Groups admitted with the run's input, by output step; a step without a
+     * group holds none.
      */
     readonly schedule: ICoupledTargetSchedule;
 
     /**
-     * Converged reports, one per step and group. A later report for the same
-     * step and group replaces the earlier one, as a refit within the step does.
+     * Converged reports by output step and the group's position in the
+     * schedule. A later report replaces the earlier one, as a refit within the
+     * step does.
      */
-    readonly fits: IAutoMoviePhysicalCoupledTargetFit.IConverged[];
+    readonly fits: (
+      | (IAutoMoviePhysicalCoupledTargetFit.IConverged | undefined)[]
+      | undefined
+    )[];
   }
 
-  /** Each sampled step's groups, in step order. */
-  export type ICoupledTargetSchedule = readonly IAutoMovieEntry<
-    number,
-    readonly ICoupledTargetGroup[]
-  >[];
+  /** Each output step's groups, in the order of their names. */
+  export type ICoupledTargetSchedule = readonly (
+    | readonly ICoupledTargetGroup[]
+    | undefined
+  )[];
 
   /**
    * One group of borrowed, already admitted bodies at a sampled step.

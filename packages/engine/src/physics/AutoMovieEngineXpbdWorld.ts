@@ -1,5 +1,4 @@
 import type {
-  IAutoMovieEntry,
   IAutoMoviePhysicalJoint,
   IAutoMoviePhysicalShape,
   IAutoMovieRigidTransform,
@@ -15,7 +14,6 @@ import { AutoMovieEngineXpbdSnapshot } from "./AutoMovieEngineXpbdSnapshot";
 import { respondXpbdArticulation } from "./internal/respondXpbdArticulation";
 import { solveXpbdContactVelocities } from "./internal/solveXpbdContactVelocities";
 import { solveXpbdContacts } from "./internal/solveXpbdContacts";
-import type { AutoMovieEngineXpbdSupportRows } from "./AutoMovieEngineXpbdSupportRows";
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { AutoMovieEnginePhysics } from "./AutoMovieEnginePhysics";
 
@@ -68,26 +66,6 @@ export class AutoMovieEngineXpbdWorld {
    * The last step's contacts, sensors included.
    */
   private found: AutoMovieEngineXpbdWorld.IContact[] = [];
-
-  /**
-   * The ground-reaction wrench each articulation's root controller asks of its
-   * supports this step, keyed by the root body: set by the controllers before
-   * `step`, read by the motors' solve and cleared by `step`.
-   */
-  public readonly rootTasks: IAutoMovieEntry<
-    AutoMovieEngineXpbdBody,
-    AutoMovieEngineXpbdWorld.IRootTask
-  >[] = [];
-
-  /**
-   * Each articulation's active sets from its last support cascade, keyed by the
-   * root body: the warm start of the next substep's solve, kept across steps
-   * and in snapshots so a restored world continues bit for bit.
-   */
-  public readonly activeSets: IAutoMovieEntry<
-    AutoMovieEngineXpbdBody,
-    AutoMovieEngineXpbdSupportRows.IWarm
-  >[] = [];
 
   /*
    * The next handle.
@@ -229,7 +207,7 @@ export class AutoMovieEngineXpbdWorld {
       )
     ) {
       this.found = [];
-      this.rootTasks.length = 0;
+      for (const body of this.bodies) body.rootTask = undefined;
       return;
     }
     this.found = AutoMovieEngineXpbdWorld.detect(
@@ -270,10 +248,8 @@ export class AutoMovieEngineXpbdWorld {
       this.joints,
       h,
       this.found,
-      this.rootTasks,
-      this.activeSets,
     );
-    this.rootTasks.length = 0;
+    for (const body of this.bodies) body.rootTask = undefined;
   }
 
   /**

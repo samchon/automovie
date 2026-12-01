@@ -1,5 +1,4 @@
 import type {
-  IAutoMovieEntry,
   IAutoMoviePhysicalJointAxis,
   IAutoMovieQuaternion,
   IAutoMovieVector3,
@@ -50,38 +49,22 @@ export namespace solveXpbdArticulation {
    * Parameter joints: The world's joints, in creation order.
    * Parameter h: The substep, seconds.
    * Parameter contacts: The step's contacts, for the trees' supports.
-   * Parameter tasks: The root tasks the trees' supports should meet, by root body.
-   * Parameter warm: Each tree's warm start for its supports' cascade, by root body;
-   * a tree's entry is created on its first task.
+   * A root body carries the task its tree's supports should meet and their
+   * cascade's warm start, which begins with its first task.
    * Returns: The joints outside the forest, in creation order.
    */
   export function motors(
     joints: readonly AutoMovieEngineXpbdJoint[],
     h: number,
     contacts: readonly AutoMovieEngineXpbdWorld.IContact[],
-    tasks: readonly IAutoMovieEntry<
-      AutoMovieEngineXpbdBody,
-      AutoMovieEngineXpbdWorld.IRootTask
-    >[],
-    warm: IAutoMovieEntry<
-      AutoMovieEngineXpbdBody,
-      AutoMovieEngineXpbdSupportRows.IWarm
-    >[],
   ): readonly AutoMovieEngineXpbdJoint[] {
     const kept: IForest = forest(joints);
-    for (const { value: node } of kept.nodes)
+    for (const node of kept.nodes)
       if (node.parent === undefined) {
-        const task: AutoMovieEngineXpbdWorld.IRootTask | undefined = tasks.find(
-          (entry) => entry.key === node.body,
-        )?.value;
-        let start: AutoMovieEngineXpbdSupportRows.IWarm | undefined = warm.find(
-          (entry) => entry.key === node.body,
-        )?.value;
-        if (task !== undefined && start === undefined) {
-          start = { first: [], second: [] };
-          warm.push({ key: node.body, value: start });
-        }
-        solveTree(node, h, contacts, task, start);
+        const { body }: INode = node;
+        if (body.rootTask !== undefined && body.activeSet === undefined)
+          body.activeSet = { first: [], second: [] };
+        solveTree(node, h, contacts, body.rootTask, body.activeSet);
       }
     return kept.loops;
   }
@@ -112,7 +95,7 @@ export namespace solveXpbdArticulation {
     if (!body.dynamic) return;
     const kept: IForest = forest(joints);
     const tree: AutoMovieEngineXpbdArticulation.ITree = build(
-      AutoMovieEngineXpbdArticulation.root(kept.nodes.find((entry) => entry.key === body)?.value ?? { body, children: [] }),
+      AutoMovieEngineXpbdArticulation.root(kept.nodes.find((node: INode): boolean => node.body === body) ?? { body, children: [] }),
     );
     // An instant's impulse: no motor's damping acts over it.
     const factored: AutoMovieEngineXpbdArticulation.IFactor | null =
@@ -142,7 +125,7 @@ export namespace solveXpbdArticulation {
     /*
      * Every jointed body's node.
      */
-    nodes: readonly IAutoMovieEntry<AutoMovieEngineXpbdBody, INode>[];
+    nodes: readonly INode[];
 
     /*
      * The joints outside the forest, in creation order.
@@ -157,7 +140,7 @@ export namespace solveXpbdArticulation {
    * Returns: The forest's nodes and the joints outside it.
    */
   export function forest(joints: readonly AutoMovieEngineXpbdJoint[]): IForest {
-    const nodes: IAutoMovieEntry<AutoMovieEngineXpbdBody, INode>[] = [];
+    const nodes: INode[] = [];
     const loops: AutoMovieEngineXpbdJoint[] = [];
     for (const joint of joints) {
       const child: INode = nodeOf(nodes, joint.child);
@@ -278,15 +261,15 @@ export namespace solveXpbdArticulation {
    * The node of a body, created on first use.
    */
   function nodeOf(
-    nodes: IAutoMovieEntry<AutoMovieEngineXpbdBody, INode>[],
+    nodes: INode[],
     body: AutoMovieEngineXpbdBody,
   ): INode {
     let found: INode | undefined = nodes.find(
-      (entry) => entry.key === body,
-    )?.value;
+      (node: INode): boolean => node.body === body,
+    );
     if (found === undefined) {
       found = { body, children: [] };
-      nodes.push({ key: body, value: found });
+      nodes.push(found);
     }
     return found;
   }
@@ -399,6 +382,7 @@ export namespace solveXpbdArticulation {
     return joint.joint.axes.map(
       (
         declared: IAutoMoviePhysicalJointAxis,
+        index: number,
       ): AutoMovieEngineXpbdArticulation.IAxis => {
         const e: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
           frame,
@@ -411,7 +395,7 @@ export namespace solveXpbdArticulation {
           e,
         );
         const motor: AutoMovieEngineXpbdJoint.IMotor | undefined =
-          joint.motors.find((entry) => entry.key === declared.axis)?.value;
+          joint.motors[index];
         const axis: AutoMovieEngineXpbdArticulation.IAxis = {
           column: [e.x, e.y, e.z, moment.x, moment.y, moment.z],
           present: AutoMovieEngineVector3.dot(relative, e),

@@ -309,15 +309,15 @@ export namespace AutoMovieEnginePhysicalTracking {
      * protective joint remains active.
      */
     const at: number = bound.ids.indexOf(body.id);
-    for (const { value: rigid } of bound.segments[at]!) {
+    for (const rigid of bound.segments[at]!) {
       rigid.resetForces();
       rigid.resetTorques();
     }
     if (bound.released[at] === true) return;
-    for (const joint of body.profile.joints)
+    for (const [index, joint] of body.profile.joints.entries())
       configurePhysicalJointMotorPhysics({
         world,
-        native: bound.joints[at]!.find((entry) => entry.key === joint.id)!.value,
+        native: bound.joints[at]![index]!,
         joint,
         current: { x: 0, y: 0, z: 0, w: 1 },
         target: { x: 0, y: 0, z: 0, w: 1 },
