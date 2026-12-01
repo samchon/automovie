@@ -1950,6 +1950,11 @@ export namespace AutoMovieMotionHumanBase {
    * closely as the contacts allow. With `balance: "static"`, the centre of mass
    * stays over the supports at every key.
    *
+   * Cases: a lean on a wall, counter or rail (forearm or back contact, `ends:
+   * "leaning"`); a vault, mantle or handspring (hand contacts, `balance:
+   * "free"`); a plank, push-up or wall sit (one key per stop); work under a
+   * car (back contact); a pommel or beam hold.
+   *
    * Result: every channel over the phases; a contact window per support; an event
    * at each key and at each contact's `from` and `to`. It ends on `ends`, or the
    * base the last supports make. It reports no defaults. Skill and seed change
@@ -1989,6 +1994,9 @@ export namespace AutoMovieMotionHumanBase {
    * The body folds at the hips and knees, the palms land at `palms`, then the
    * knees, then the chest for `prone`. The heading is kept.
    *
+   * Cases: getting down for a crawl (`quadruped`); dropping prone to aim
+   * (`prone`).
+   *
    * Result: every channel over the phases; plants on the feet, palms, knees and
    * chest as each bears; events `palms` and `down`. It ends `crouched` or `lying`.
    * It reports no defaults. Skill and seed change nothing.
@@ -2025,6 +2033,11 @@ export namespace AutoMovieMotionHumanBase {
    * The body rolls without slipping: a `long` roll travels one girth a turn and a
    * `transverse` one the length of the tucked back. A `vertical` spin stays on
    * `on`. The rate falls to rest at `to`.
+   *
+   * Cases: a log roll (`long`, 1 turn); turning over in bed (`long`, 0.5);
+   * stop, drop and roll (`long`, 2 or more); a stair fall (`transverse` with
+   * `slope`); a parkour landing roll (`transverse`, 1); a backspin or headspin
+   * (`vertical`, with `on`).
    *
    * Result: every channel over `[from, to]`; a contact window on each part while
    * the ground bears it; events `turn1`, `turn2` and on at each whole turn. It
@@ -2064,6 +2077,9 @@ export namespace AutoMovieMotionHumanBase {
    * seconds, then rests to `to`. The joints keep the entry posture unless a part
    * over it writes them.
    *
+   * Cases: a feet-first base slide (`seat`); a head-first slide (`front`); a
+   * slide tackle (a hip).
+   *
    * Result: the root and the bearing parts over `[from, to]`; a sliding contact
    * window on `part`; events `slide` and `stopped`. It ends `seated` or `lying`.
    * It reports no defaults. Skill and seed change nothing.
@@ -2099,6 +2115,10 @@ export namespace AutoMovieMotionHumanBase {
    * The soles stay on their sites or runners. The body leans by `atan(v² κ / g)`
    * into a turn of curvature κ, and against a tow's pull. A stroke's foot pushes
    * out and back while the other carries the body.
+   *
+   * Cases: a skateboard, surfboard, snowboard or windsurf ride (`deck`); a
+   * water ski or kite (`deck` with `pull`); roller or ice skating (`runner`
+   * with `strokes`); a carved ski turn or skating edge (`edge`).
    *
    * Result: every channel over the phases, the arms left to the act; a plant per
    * foot while it bears; events `push1`, `push2` and on at each stroke. It ends
@@ -2137,6 +2157,9 @@ export namespace AutoMovieMotionHumanBase {
    * The limbs extend until `push.at`, and the centre of mass then drifts at a
    * constant velocity. At the catch the hands or feet meet their holds and fold
    * until the body stops.
+   *
+   * Cases: a cabin glide (`push` and `catch`); drifting free (neither);
+   * pulling along handrails (one call per rail).
    *
    * Result: every channel over the phases; a contact window per hold; events
    * `pushed`, `caught` and `stopped`. It ends `airborne`, or `hanging` after a
@@ -2209,6 +2232,9 @@ export namespace AutoMovieMotionHumanBase {
    * passes, such as a tap under the bar. With `release` the hands let go at `to`,
    * ready for `AutoMovieMotionHumanFlight.rotate`.
    *
+   * Cases: a trapeze or ring swing (an angle); a bar giant (`giant`); a
+   * fly-away dismount (`release`).
+   *
    * Result: every channel over `[from, to]`; a grip window per hand; events
    * `bottom1`, `bottom2` and on, and `release`. It ends `hanging`, or `airborne`
    * after a release. It reports no defaults. Skill and seed change nothing.
@@ -2275,6 +2301,11 @@ export namespace AutoMovieMotionHumanBase {
    * ladder's `landing` adds the step onto or off it. A hand left out of `hands`
    * keeps its load.
    *
+   * Cases: a ladder (`ladder`, negative `rungs` down); a tree (`branches`,
+   * `ground` down); monkey bars or a rope traverse (`hands`); a ledge shimmy
+   * (`hands`, `still`); a rope, pole or silk (`rope`); a ladder with a load
+   * (one hand in `hands`).
+   *
    * Result: every channel over `[from, to]`; a contact window per hold; events
    * `move1`, `move2` and on at each limb's landing. It ends `hanging`, or
    * `standing` on a landing or the ground. It reports the `ladder.*` and `rope.*`
@@ -2338,6 +2369,9 @@ export namespace AutoMovieMotionHumanBase {
    * The hips follow the path at the stroke's speed, the body pitched to the
    * stroke, and each cycle's limbs sweep the water. A path point under the surface
    * is swum submerged, with the stroke's underwater kick.
+   *
+   * Cases: any stroke of `IAutoMovieMotionHumanSwim.Kind`; treading water
+   * (`treadWater`, no path); an underwater swim (a path under the surface).
    *
    * Result: every channel over `[from, to]`; no contact window; events `stroke1`,
    * `stroke2` and on at each cycle. It ends `immersed`. It reports no defaults.
