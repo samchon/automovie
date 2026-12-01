@@ -1,6 +1,6 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { pointSegmentDistanceSquared } from "../../math/internal/pointSegmentDistance";
+import { pointSegmentDistanceSquared } from "../../math/internal/pointSegmentDistanceSquared";
 
 /*
  * Ramer–Douglas–Peucker simplification of a route polyline.

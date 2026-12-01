@@ -8,7 +8,7 @@ import type {
 
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
-import { pointSegmentDistanceSquared } from "../../math/internal/pointSegmentDistance";
+import { pointSegmentDistanceSquared } from "../../math/internal/pointSegmentDistanceSquared";
 import type { AutoMovieEnginePhysicsPairDistanceTypes } from "../AutoMovieEnginePhysicsPairDistanceTypes";
 import "../internal/physicalHullEdges";
 import { PhysicalShapePairDistanceImplementationData } from "./PhysicalShapePairDistanceImplementationData";

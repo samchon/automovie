@@ -101,10 +101,8 @@ import { orderQuadraticMatrix as orderQuadraticMatrixImplementation } from "./in
 import { overflowsBinary64 as overflowsBinary64Implementation } from "./internal/overflowsBinary64";
 import { pointHullDistance as pointHullDistanceImplementation } from "./internal/pointHullDistance";
 import { pointInHull as pointInHullImplementation } from "./internal/pointInHull";
-import {
-  pointSegmentDistance as pointSegmentDistanceImplementation,
-  pointSegmentDistanceSquared as pointSegmentDistanceSquaredImplementation,
-} from "./internal/pointSegmentDistance";
+import { pointSegmentDistance as pointSegmentDistanceImplementation } from "./internal/pointSegmentDistance";
+import { pointSegmentDistanceSquared as pointSegmentDistanceSquaredImplementation } from "./internal/pointSegmentDistanceSquared";
 import { polishQuadraticProgram as polishQuadraticProgramImplementation } from "./internal/polishQuadraticProgram";
 import { polynomialUnitRoots as polynomialUnitRootsImplementation } from "./internal/polynomialUnitRoots";
 import { positiveModulo as positiveModuloImplementation } from "./internal/positiveModulo";
