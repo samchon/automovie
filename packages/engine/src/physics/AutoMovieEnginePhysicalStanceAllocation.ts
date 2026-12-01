@@ -68,8 +68,7 @@ export namespace AutoMovieEnginePhysicalStanceAllocation {
    *
    * In every branch the pivot lies within the stance hips' hold of the centre
    * of pressure, |u - p| F_y no more than the room their caps leave about the
-   * axis across the offset once their feet's forces are carried (`hipRoom`;
-   * design-4017-edge, E1, rule 2): the moment the ground puts on the body
+   * axis across the offset once their feet's forces are carried (`hipRoom`): the moment the ground puts on the body
    * reaches the trunk through them.
    *
    * Past the support's edge, p sits at the edge nearest xi_eff. A body with a
@@ -93,7 +92,7 @@ export namespace AutoMovieEnginePhysicalStanceAllocation {
     // of pressure along the pivot's own direction from it (rule 2); the
     // branch past the support's edge that took the hip strategy names its
     // outward direction, along which the stance hips release the trunk
-    // (design-4017-edge, E2: when xi_eff is beyond the true edge).
+    // (when xi_eff is beyond the true edge).
     function result(
       pressure: IAutoMovieVector3,
       wanted: IAutoMovieVector3,

@@ -42,7 +42,7 @@ export namespace AutoMovieEnginePhysicalRootDemand {
    * toward the intended attitude at its servo's rate, stiffness over damping,
    * on an error saturated as Feng et al. 2013 saturate theirs (Section III-B),
    * but along the hip strategy's axis while the strategy turns it, where its
-   * spin is left as it is (design-4017-edge, E2). Otherwise the task is the
+   * spin is left as it is. Otherwise the task is the
    * mass centre's servo (`physicalCentroidalTask`). The integral reads the
    * realized centre of pressure from the actual contact points weighted by
    * their normal impulses (Stephens 2011, Eq. 5.31), frozen while the command
@@ -158,8 +158,7 @@ export namespace AutoMovieEnginePhysicalRootDemand {
             // row hold it where the legs leave freedom
             // (`AutoMovieEnginePhysicalStanceJointTarget`). Its heading is the ground's in any
             // support: no joint motion turns the whole body about the vertical,
-            // so its yaw servo is the feet's torsional friction (design-4017-qp3,
-            // Section 1, rule 2; `AutoMovieEngineXpbdSupportRows`).
+            // so its yaw servo is the feet's torsional friction (`AutoMovieEngineXpbdSupportRows`).
             torque: input.moment,
             origin,
             // The trunk's intended attitude, which its hip strategy's angle is
@@ -259,7 +258,7 @@ export namespace AutoMovieEnginePhysicalRootDemand {
         : undefined;
 
     // While the hip strategy turns the trunk, its spin along the strategy's
-    // axis is left as it is (design-4017-edge, E2).
+    // axis is left as it is.
     const release: IAutoMovieVector3 | undefined = stance.release;
     const held: IAutoMovieVector3 | undefined =
       spin && release

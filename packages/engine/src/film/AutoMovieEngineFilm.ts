@@ -498,9 +498,8 @@ export namespace AutoMovieEngineFilm {
    * - Every actor intent belongs to a staged scene node, and its timing anchors
    *   lie inside `[0, duration]` in the order listed, because the list order is
    *   the causal order ("the loose before the hit");
-   * - A node-kind hero camera target names a staged actor, set piece or camera
-   *   (#1294), and the hero intent names a supported framing and move;
-   * - Each optional `coverage` camera (#1187) names a staged camera exactly once,
+   * - A node-kind hero camera target names a staged actor, set piece or camera, and the hero intent names a supported framing and move;
+   * - Each optional `coverage` camera names a staged camera exactly once,
    *   checks staged membership for a node-kind target, and states a supported
    *   framing and move.
    *
@@ -1234,7 +1233,7 @@ export namespace AutoMovieEngineFilm {
    * The root is node-local: its translation is placed by the whole staged
    * transform, scale then rotation then translation, and its rotation follows
    * the staged rotation. Root scale is dropped, as Engine FK and the viewer
-   * drop it (#1052), so the result keeps the staged scale. A null root means
+   * drop it, so the result keeps the staged scale. A null root means
    * the actor stands at its staged base, and `base` itself is returned.
    *
    * The rotation is exact when the staged scale is uniform, which staging gives
@@ -1269,8 +1268,8 @@ export namespace AutoMovieEngineFilm {
    * names a `modelRef`, in which case the imported appearance is gated as
    * below; and `skeleton` is `null`, because a riggable actor goes through
    * `forgeCast` and a prop's moving parts are articulation nodes, not bones.
-   * `validateModel` covers parts, materials, extents, body (#595) and
-   * affordances (#604), with paths remapped onto `$input.model`.
+   * `validateModel` covers parts, materials, extents, body and
+   * affordances, with paths remapped onto `$input.model`.
    *
    * An imported appearance needs a `modelRef`, origin `"imported"`, a non-null
    * `asset`, and a sealed closure: unique non-blank asset paths with `sha256:`
@@ -3890,7 +3889,7 @@ export namespace AutoMovieEngineFilm {
    * child's bone-local offset into the parent's model space, then composes that
    * onto the parent's world frame: its staged placement, or, when the parent
    * itself rides a coupling this shot, its ridden frame from
-   * `parentTransformAt` (#1140):
+   * `parentTransformAt`:
    *
    * - `translation = parentPos + parentRot · childLocal.translation`
    * - `rotation = parentRot ∘ childLocal.rotation`
@@ -3922,7 +3921,7 @@ export namespace AutoMovieEngineFilm {
 
   /**
    * Bake the object couplings a shot carries, the per-beat `attachTo` handoffs
-   * and the persistent staged `mounts` (#674), into follow clips once the
+   * and the persistent staged `mounts`, into follow clips once the
    * parents' poses have compiled.
    *
    * `attachTo`, already validated by `performShot`'s action scan, rides the
@@ -3935,7 +3934,7 @@ export namespace AutoMovieEngineFilm {
    * are validated here, since staging placed the parent without skeletons, and
    * returned as violations.
    *
-   * Couplings chain (#1140): a parent that is itself a coupled child this shot,
+   * Couplings chain: a parent that is itself a coupled child this shot,
    * such as a rider mounted on an animal and carrying a pole, is baked first,
    * and its riders compose onto its baked frame per sample through any depth.
    * That frame is read from all of the parent's baked clips through

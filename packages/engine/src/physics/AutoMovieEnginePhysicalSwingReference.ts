@@ -63,7 +63,7 @@ export namespace AutoMovieEnginePhysicalSwingReference {
    * A lifted swing joint's reference rate: drawn from the joint's actual rate
    * toward the path's over `AutoMovieEnginePhysicalStanceBalance.FADE` after
    * lift-off, as its angle is, so the swing starts from the leg's present
-   * state, position and velocity (design-4017-edge, S1; Khadiv et al. 2017,
+   * state, position and velocity (Khadiv et al. 2017,
    * Section III-B: the swing planned from the foot's present state; TSID
    * `remove_contact`).
    *
@@ -91,7 +91,7 @@ export namespace AutoMovieEnginePhysicalSwingReference {
    * Introduction to Humanoid Robotics, Section 2.5): the planned foot pose
    * places the ankle's centre; the joints above the ankle reach that point, the
    * knee's angle following from the hip-to-ankle distance alone, unique, the
-   * hip's swivel continuing from the seed (design-4017-edge, S1); and the ankle
+   * hip's swivel continuing from the seed; and the ankle
    * takes the foot's remaining rotation relative to the shank, admitted to its
    * axes and limits, the turn it cannot take carried by the hip above it. The
    * chain starts from the seed's joint angles on the base's present pose;
@@ -316,7 +316,7 @@ export namespace AutoMovieEnginePhysicalSwingReference {
    * is raised by. The attitude is the plan's, not the foot's own, since a
    * swing's height and its foot's orientation are specified apart (Pratt et
    * al., M2V2, Section VII-D1): a foot pitched off its plan would otherwise
-   * raise its own goal and chase it (design-4017-edge, Q2). A level swing foot,
+   * raise its own goal and chase it. A level swing foot,
    * planned at its planted attitude, hangs nothing.
    *
    * @param input The profile; the limb's contact carriers; their planned and

@@ -26,8 +26,7 @@ export namespace AutoMovieEnginePhysicalStanceSeat {
    *   `RELEASE` of the weight, has left the holds, and its share is zero; once
    *   it touches again the share ramps toward one over `FADE`, the upper bound
    *   of its normal force ramping in with it, mirrored at lift-off, and the
-   *   foot is added with zero error at the pose it touched in (design-4017-qp3,
-   *   Section 3, rules 2 and 3; Herzog et al. 2016, Section 5.3).
+   *   foot is added with zero error at the pose it touched in (Herzog et al. 2016, Section 5.3).
    *
    * @param input The seat, the sole's present height spread, metres, the
    *   floor's measured normal force on the foot this substep, newtons, whether

@@ -22,8 +22,7 @@ export namespace AutoMovieEnginePhysicalRootServo {
    *
    * Under internal actuation the intended attitude is turned by the stance
    * feet's heading as each was latched when its stance began, so the yaw servo
-   * holds the heading the feet stand at (design-4017-qp3, Section 1, rule 2:
-   * the stance yaw reference latched at touchdown), and the servo acts on an
+   * holds the heading the feet stand at (* the stance yaw reference latched at touchdown), and the servo acts on an
    * error saturated at `AutoMovieEnginePhysicalStanceBalance.TORSO_ERROR`
    * (`AutoMovieEnginePhysicalStanceBalance.saturate`); under an external wrench
    * it tracks the authored attitude itself. The servo is the root's three
@@ -134,7 +133,7 @@ export namespace AutoMovieEnginePhysicalRootServo {
  * The yaw the stance feet stand turned by from their planted poses, as each
  * foot's world rotation was latched when its stance began or it last touched
  * again: their mean heading turn about the vertical, identity without a
- * latched foot (design-4017-qp3, Section 1, rule 2; Pratt et al., M2V2,
+ * latched foot (Pratt et al., M2V2,
  * Section VII-C: a frame fixed to the supporting foot).
  */
 function latchedHeading(

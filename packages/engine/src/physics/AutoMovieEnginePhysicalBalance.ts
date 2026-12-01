@@ -254,8 +254,7 @@ export namespace AutoMovieEnginePhysicalBalance {
    * actually stands when its stance begins, at the first step or on landing,
    * its planted-foot hold (`AutoMovieEnginePhysicalStanceJointTarget`), and
    * latched again when it touches again after leaving the holds, added with
-   * zero error where it stands as a landed foot is (design-4017-qp3, Section 3,
-   * rules 2 and 3).
+   * zero error where it stands as a landed foot is.
    *
    * The sole's spread is how far the highest of the main foot carrier's sole
    * vertices stands above the lowest, actual heights only, the toes (a jointed
@@ -353,7 +352,7 @@ export namespace AutoMovieEnginePhysicalBalance {
    * but once its limb has begun unloading, only its own, its place and time
    * planned again and its limb kept, none when its own has no step. A step is
    * committed at its trigger and adapted, never handed to another limb
-   * (design-4017-landing, decision 2; Khadiv et al. 2017 and Griffin et al.
+   * (Khadiv et al. 2017 and Griffin et al.
    * 2017 adapt throughout but never cancel): moving the request after its load
    * has started to leave bounds both limbs' ramps at once.
    *

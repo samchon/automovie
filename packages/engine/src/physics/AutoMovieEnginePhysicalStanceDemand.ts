@@ -150,7 +150,7 @@ export namespace AutoMovieEnginePhysicalStanceDemand {
     omega: number;
     /**
      * The world axis, unit length, the hip strategy turns the trunk about,
-     * which the stance hips release while it runs (design-4017-edge, E2);
+     * which the stance hips release while it runs;
      * absent without it.
      */
     release?: IAutoMovieVector3;
@@ -285,7 +285,7 @@ export namespace AutoMovieEnginePhysicalStanceDemand {
     // what the two points' offset carries. Its yaw is borne as asked: the
     // feet turn the body only by their friction about the vertical, which the
     // support cascade's torsional rows carry within their levers' cones
-    // (`AutoMovieEngineXpbdSupportRows`; design-4017-qp3, Section 1, rule 2).
+    // (`AutoMovieEngineXpbdSupportRows`).
     const limbs: readonly IAutoMovieFootfallPattern.ILimb[] =
       (body.supportTracking?.pattern ?? body.balance?.pattern)?.limbs ??
       input.stance;

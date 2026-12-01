@@ -135,7 +135,7 @@ export namespace AutoMovieEnginePhysicalProjectile {
 
   /**
    * The error a flight may gather per second, metres: a tenth of the millimetre
-   * within which a flight's arrival is accepted (#3470: an arrow's arrival
+   * within which a flight's arrival is accepted (an arrow's arrival
    * within 1 ms and 1 mm), so a flight of up to ten seconds stays inside it.
    */
   export const DRAG_TOLERANCE: number =

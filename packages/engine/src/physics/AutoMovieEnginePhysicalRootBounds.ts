@@ -7,7 +7,7 @@ export namespace AutoMovieEnginePhysicalRootBounds {
    * et al. 2016, Section 5.3), both feet of a diagonal pair alike; a foot
    * entering the holds, landed or touching again after it left them, has its
    * bound ramp in with the lesser of its bearing and entry shares, mirrored at
-   * lift-off (design-4017-qp3, Section 3, rule 3). A foot fully in has none.
+   * lift-off. A foot fully in has none.
    *
    * @param input The vertical force the stance is asked for, newtons, positive;
    *   the limbs asked to step that have not lifted, in request order; the

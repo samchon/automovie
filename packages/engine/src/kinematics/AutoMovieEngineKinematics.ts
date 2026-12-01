@@ -773,7 +773,7 @@ export namespace AutoMovieEngineKinematics {
   }
 
   /**
-   * What an impulse does to a standing body's balance (#3429): it absorbs it
+   * What an impulse does to a standing body's balance: it absorbs it
    * within its base, catches it with capture steps, or falls.
    *
    * The impulse `J` changes the centre of mass's velocity to `v + J / m` and

@@ -13,7 +13,7 @@ import { AutoMovieEngineConicFieldJet } from "./AutoMovieEngineConicFieldJet";
  * generalized so each quarter's ends stand at the section's actual extreme
  * points (off the chart axes where the section's extremes are) and a quarter
  * may be split into two conic pieces at a further point of the section, each
- * piece with its own shoulder (#3158).
+ * piece with its own shoulder.
  *
  * Control point j is a chart point `P_j` with a tangent direction `T_j`,
  * oriented toward the next point. Arc j runs from `P_j` to `P_{j+1}`: the

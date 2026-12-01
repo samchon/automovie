@@ -187,7 +187,7 @@ export namespace AutoMovieEnginePhysicalStanceHip {
    * joint's limit holds on its whole torque (Herzog et al. 2016, Section 2.1).
    * The ground's moment about the body reaches the trunk through these joints,
    * so the pivot lies at most this over the vertical force from the centre of
-   * pressure (design-4017-edge, E1, rule 2).
+   * pressure.
    *
    * @param input The profile, its segments, each stance limb with the point and
    *   normal force its foot carries, world metres and newtons, and the axis,

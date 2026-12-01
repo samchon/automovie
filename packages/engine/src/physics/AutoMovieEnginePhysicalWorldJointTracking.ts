@@ -66,9 +66,15 @@ export namespace AutoMovieEnginePhysicalWorldJointTracking {
         `${body.id}/${joint.child}`,
       )!;
       const parentFrame: IAutoMovieRigidTransform["rotation"] =
-        AutoMovieEngineQuaternion.multiply(parent.rotation(), joint.parentFrame.rotation);
+        AutoMovieEngineQuaternion.multiply(
+          parent.rotation(),
+          joint.parentFrame.rotation,
+        );
       const childFrame: IAutoMovieRigidTransform["rotation"] =
-        AutoMovieEngineQuaternion.multiply(child.rotation(), joint.childFrame.rotation);
+        AutoMovieEngineQuaternion.multiply(
+          child.rotation(),
+          joint.childFrame.rotation,
+        );
       // Under internal actuation a stance limb, any limb not lifted for a
       // swing, sets its joints' references by their role
       // (`AutoMovieEnginePhysicalStanceJointTarget`): a planted foot holds the world
@@ -142,7 +148,7 @@ export namespace AutoMovieEnginePhysicalWorldJointTracking {
                     spin: authoredGoals[joint.parent]!.angularVelocity,
                   },
                   // The hip strategy's axis, along which the stance hips
-                  // release the trunk (design-4017-edge, E2).
+                  // release the trunk.
                   ...(rooted.release ? { release: rooted.release } : {}),
                 }
               : { role: "posture" as const }),
@@ -156,7 +162,7 @@ export namespace AutoMovieEnginePhysicalWorldJointTracking {
       // A lifted swing starts from the leg's present state, its rates as
       // well as its angles: through the fade its joints' reference rates are
       // drawn from their actual rates toward the path's, as their angles are
-      // (`AutoMovieEnginePhysicalSwingReference`; design-4017-edge, S1), since a swing
+      // (`AutoMovieEnginePhysicalSwingReference`), since a swing
       // trajectory is planned from the foot's present position and velocity
       // (Khadiv et al. 2017, Section III-B; TSID `remove_contact`). A rate
       // reference left at the path's first, near rest, would have the joints'
