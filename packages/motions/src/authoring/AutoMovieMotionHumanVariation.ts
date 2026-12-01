@@ -502,15 +502,17 @@ export namespace AutoMovieMotionHumanVariation {
    * al. 1988, the optimised submovement model).
    *
    * The primary submovement covers the distance less the undershoot
-   * (`MECHANISMS.undershoot`), scattered by impulse variability `k D / T` (Schmidt et
-   * al. 1979; `MECHANISMS.submovements`). While the error left exceeds half
-   * the goal's width, a correction covers it with its own undershoot and
-   * scatter, in the time the performer's aimed movement of that size takes
-   * ({@link accuracy}); the last submovement lands on the goal. The
-   * submovements are laid end to end and scaled into the movement's
-   * duration, each minimum-jerk over its own window, so a novice, with larger
-   * `k` and undershoot, makes more corrections and a less smooth movement
-   * than an elite (Hogan and Sternad 2009).
+   * (`MECHANISMS.undershoot`). While the error left exceeds half the goal's
+   * width, a correction covers it with its own undershoot; the last submovement
+   * lands on the goal. Every submovement, the primary included, takes the time
+   * the performer's aimed movement of its size takes ({@link accuracy}), as the
+   * optimised submovement model times each one, and the submovements are laid
+   * end to end and scaled into the movement's duration, each minimum-jerk over
+   * its own window, so a short movement hurries its primary and its corrections
+   * alike. Each is scattered by impulse variability `k D / T` over its own
+   * aimed time (Schmidt et al. 1979; `MECHANISMS.submovements`). A novice, with
+   * larger `k` and undershoot, makes more corrections and a less smooth
+   * movement than an elite (Hogan and Sternad 2009).
    *
    * @param context The occurrence's context.
    * @param props The movement's key, distance, goal width and duration.
@@ -548,14 +550,15 @@ export namespace AutoMovieMotionHumanVariation {
     if (props.distance === 0)
       return movement([{ amplitude: 0, seconds: props.seconds }], uses);
     // Each submovement aims at the error left, short by the undershoot and
-    // scattered by impulse variability over its own time.
+    // scattered by impulse variability, in the performer's own aimed time for
+    // that error, the primary as every correction (Meyer et al. 1988). Timed
+    // by the whole duration while its corrections took their own times, a
+    // primary was left the smaller share the shorter the duration: a held
+    // mug's 178 mm carry over 0.265 s got 59% of it.
     const strokes: ISpan[] = [];
     let left: number = props.distance;
     for (let i: number = 0; i < STROKES; ++i) {
-      const seconds: number =
-        i === 0
-          ? props.seconds
-          : fitts.seconds(Math.abs(left), props.target);
+      const seconds: number = fitts.seconds(Math.abs(left), props.target);
       if (i === STROKES - 1 || Math.abs(left) <= props.target / 2) {
         strokes.push({ amplitude: left, seconds });
         break;
