@@ -51,18 +51,18 @@ export function prepareHumanFootRotation(
 /*
  * Private unchanged yaw axis shared only as axis-angle scalar preparation.
  */
-const HEADING: ReturnType<typeof AutoMovieEngineQuaternion.prepareAxisAngle> =
+const HEADING: (angleDeg: number) => IAutoMovieQuaternion =
   AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
 
 /*
  * Private unchanged forward roll axis.
  */
-const ROLL: ReturnType<typeof AutoMovieEngineQuaternion.prepareAxisAngle> =
+const ROLL: (angleDeg: number) => IAutoMovieQuaternion =
   AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 });
 
 /*
  * Private unchanged lateral pitch axis; callers supply the original negative
  * pitch.
  */
-const PITCH: ReturnType<typeof AutoMovieEngineQuaternion.prepareAxisAngle> =
+const PITCH: (angleDeg: number) => IAutoMovieQuaternion =
   AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 });

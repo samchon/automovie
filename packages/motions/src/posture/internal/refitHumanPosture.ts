@@ -25,6 +25,7 @@ import { humanLimbGoalWorld } from "./humanLimbGoalWorld";
 import { prepareHumanLimbAt } from "./prepareHumanLimbAt";
 import { humanLimbChain } from "./humanLimbChain";
 import { admitHumanLimbPose } from "./HumanLimbView";
+import type { IHumanLimbPlaced } from "./IHumanLimbPlaced";
 
 /*
  * Fit one person's already placed pose in attachment order, with independent
@@ -219,7 +220,7 @@ function seededAt(
   goal: IAutoMovieHumanLimbGoal,
   seed: NonNullable<IAutoMovieHumanLimbGoal["seed"]>,
 ): IAutoMovieSeededChainFit | null {
-  const place: ReturnType<typeof prepareHumanLimbAt> = prepareHumanLimbAt(
+  const place: ( point: IAutoMovieVector3, swivel: number, branch: number, ) => IHumanLimbPlaced | null = prepareHumanLimbAt(
     body,
     pose,
     limb,

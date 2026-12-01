@@ -10,7 +10,7 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
   IAutoMovieVector3,
-  IAutoMoviePoseResolution,
+  IAutoMoviePoseResolution, IAutoMoviePhysicalShape,
 } from "@automovie/interface";
 
 import { poseBones } from "./poseBones";
@@ -144,7 +144,7 @@ function candidates(
   centre: IAutoMovieVector3,
   rotation: IAutoMovieQuaternion,
   shape: Exclude<
-    Parameters<typeof AutoMovieEnginePhysics.physicalShapeBounds>[1],
+    IAutoMoviePhysicalShape,
     ICandidatesShape
   >,
   out: ICandidate[],

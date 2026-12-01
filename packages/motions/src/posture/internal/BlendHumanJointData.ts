@@ -1,4 +1,4 @@
-import type { AutoMovieHumanoidBone, IAutoMovieJointConstraint, IAutoMovieJointAxes, IAutoMovieBone, IAutoMovieMotionHumanBody, IAutoMovieRestFrame, IAutoMovieJointRotationDomain } from "@automovie/interface";
+import type { AutoMovieHumanoidBone, IAutoMovieJointConstraint, IAutoMovieJointAxes, IAutoMovieBone, IAutoMovieMotionHumanBody, IAutoMovieRestFrame, IAutoMovieJointRotationDomain, IAutoMovieJointRotationFrame } from "@automovie/interface";
 
 import {
   AutoMovieEngineKinematics,
@@ -64,7 +64,7 @@ export namespace BlendHumanJointData {
     );
     const swing: IAutoMovieJointConstraint["swingTwist"] = constraint?.swingTwist;
     const bounded: boolean = swing !== undefined && swing !== null;
-    const joint: ReturnType<typeof AutoMovieEngineSwingTwistRange.fromAxes> = bounded
+    const joint: IAutoMovieJointRotationFrame | undefined = bounded
       ? AutoMovieEngineSwingTwistRange.fromAxes(bone, axes)
       : undefined;
     return {

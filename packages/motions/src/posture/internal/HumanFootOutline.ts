@@ -14,6 +14,7 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
+import type { AutoMovieEnginePhysicsGjkTypes } from "@automovie/engine";
 
 /*
  * A foot's outline on its sole: the corners of the outline of the foot's
@@ -125,7 +126,7 @@ function shapePoints(
   pose: IAutoMovieRigidTransform,
   shape: IAutoMoviePhysicalShape,
 ): readonly IAutoMovieVector3[] {
-  const solid: ReturnType<typeof AutoMovieEnginePhysics.physicalShapeGjkSolid> =
+  const solid: AutoMovieEnginePhysicsGjkTypes.ISolid =
     AutoMovieEnginePhysics.physicalShapeGjkSolid(pose, shape);
   if (shape.kind === "box" || shape.kind === "hull") return solid.points;
 

@@ -1,5 +1,5 @@
 import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { AutoMovieHumanSide, IAutoMovieHumanoidSurfaces, IAutoMovieVector3 } from "@automovie/interface";
+import type { AutoMovieHumanSide, IAutoMovieHumanoidSurfaces, IAutoMovieVector3, IAutoMovieQuaternion } from "@automovie/interface";
 import type { IHumanFootOffsetBody } from "./IHumanFootOffsetBody";
 
 /*
@@ -77,7 +77,7 @@ function articulated(
 /*
  * The private unchanged negative lateral toe-flexion axis.
  */
-const FLEXION: ReturnType<typeof AutoMovieEngineQuaternion.prepareAxisAngle> =
+const FLEXION: (angleDeg: number) => IAutoMovieQuaternion =
   AutoMovieEngineQuaternion.prepareAxisAngle({ x: -1, y: 0, z: 0 });
 
 type HumanFootOffsetPoint = "heel" | "ball" | "toe" | "sole" | "mtp";

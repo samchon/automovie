@@ -46,7 +46,7 @@ export function prepareHumanArticulatedFootHeight(
   side: AutoMovieHumanSide,
   point: PrepareHumanFootHeightArticulatedPoint,
 ): (toes: number) => (foot: IAutoMovieMotionHumanFoot.IPlacement) => number {
-  const offset: ReturnType<typeof prepareHumanFootOffset> =
+  const offset: (toes: number) => IAutoMovieVector3 =
     prepareHumanFootOffset(body, side, point);
   return (
     toes: number,

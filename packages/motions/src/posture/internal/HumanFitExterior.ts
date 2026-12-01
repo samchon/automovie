@@ -11,7 +11,7 @@ import type {
   IAutoMovieMotionHumanQuadraticProgram,
   IAutoMoviePhysicalShape,
   IAutoMoviePhysicalShapePairContact,
-  IAutoMovieRigidTransform,
+  IAutoMovieRigidTransform, IAutoMoviePhysicalShapeBounds,
 } from "@automovie/interface";
 
 import { humanJacobianVelocity } from "./HumanJacobian";
@@ -158,9 +158,7 @@ export namespace HumanFitExterior {
               }
               if (pair.contact.distance < influence) result.push(pair);
             }
-          const bounds: ReturnType<
-            typeof AutoMovieEnginePhysics.physicalShapeBounds
-          > = AutoMovieEnginePhysics.physicalShapeBounds(segment.pose, shape);
+          const bounds: IAutoMoviePhysicalShapeBounds.IResult = AutoMovieEnginePhysics.physicalShapeBounds(segment.pose, shape);
           let solid: AutoMovieEnginePhysicsGjkTypes.ISolid | undefined;
           for (const obstacle of scene) {
             const { min, max }: IObstacle["bounds"] = obstacle.bounds;
@@ -387,7 +385,7 @@ interface IObstacle {
   /*
    * World axis bounds for conservative influence filtering.
    */
-  bounds: ReturnType<typeof AutoMovieEnginePhysics.physicalShapeBounds>;
+  bounds: IAutoMoviePhysicalShapeBounds.IResult;
 
   /*
    * The fixed world core and radius used for GJK.

@@ -6,7 +6,7 @@ import type {
   IAutoMovieMotionHumanJacobian,
   IAutoMovieMotionHumanQuadraticProgram,
   IAutoMovieMotionHumanSequentialConvex,
-  IAutoMovieVector3,
+  IAutoMovieVector3, IAutoMovieClampPose, AutoMovieHumanoidBone, IAutoMovieResolvedBone,
 } from "@automovie/interface";
 
 import { HumanBodyFitMerit } from "./HumanBodyFitMerit";
@@ -34,6 +34,7 @@ import type { IHumanBodyFitMeritEvaluation } from "./IHumanBodyFitMeritEvaluatio
 import type { IHumanBodyFitMeritMerit } from "./IHumanBodyFitMeritMerit";
 import { prepareHumanCollidersPlaced } from "./HumanColliderPlacement";
 import { HumanQuadraticInterior } from "./HumanQuadraticInterior";
+import type { IHumanColliderPlacementPlaced } from "./IHumanColliderPlacementPlaced";
 
 /*
  * A whole-body fit: the static posture nearest a preferred one in which points
@@ -139,7 +140,7 @@ export namespace HumanBodyFit {
       ((exterior.bones.size > 0 && exterior.obstacles.length > 0) ||
         (exterior.contacts?.length ?? 0) > 0)
     ) {
-      const place: ReturnType<typeof prepareHumanCollidersPlaced> =
+      const place: ( bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>, ) => IHumanColliderPlacementPlaced[] =
         prepareHumanCollidersPlaced(body, exterior.bones);
       const read: HumanFitExterior.Reader = HumanFitExterior.prepare(
         exterior.obstacles,
@@ -178,9 +179,7 @@ export namespace HumanBodyFit {
     );
 
     // The joints' projection, prepared once for the fit's whole solve.
-    const projection: ReturnType<
-      typeof AutoMovieEngineKinematics.prepareClampJointToSkeleton
-    > | null = hasJointVariables
+    const projection: IAutoMovieClampPose.IJoints | null = hasJointVariables
       ? AutoMovieEngineKinematics.prepareClampJointToSkeleton(body.skeleton)
       : null;
 

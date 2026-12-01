@@ -48,7 +48,7 @@ export function prepareHumanFloorRest(
     body,
     requested,
   );
-  const minimum: ReturnType<typeof prepareHumanColliderMinima> =
+  const minimum: ( bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>, ) => number[] =
     prepareHumanColliderMinima(body);
   return (
     posture: IAutoMovieMotionHumanPosture,

@@ -1,4 +1,4 @@
-import type { AutoMovieHumanoidBone, IAutoMovieResolvedBone } from "@automovie/interface";
+import type { AutoMovieHumanoidBone, IAutoMovieResolvedBone, IAutoMovieClosestSegmentPoints } from "@automovie/interface";
 import type { IHumanFitPairsPair } from "./IHumanFitPairsPair";
 import type { IHumanFitPairsGap } from "./IHumanFitPairsGap";
 import { AutoMovieEngineMath } from "@automovie/engine";
@@ -13,9 +13,7 @@ export function humanFitPairGap(
   bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
   pair: IHumanFitPairsPair,
 ): IHumanFitPairsGap {
-  const w: ReturnType<
-    typeof AutoMovieEngineMath.closestPointsBetweenSegments
-  > = AutoMovieEngineMath.closestPointsBetweenSegments(
+  const w: IAutoMovieClosestSegmentPoints = AutoMovieEngineMath.closestPointsBetweenSegments(
     bones.get(pair.a.bone)!.worldPosition,
     bones.get(pair.a.end)!.worldPosition,
     bones.get(pair.b.bone)!.worldPosition,

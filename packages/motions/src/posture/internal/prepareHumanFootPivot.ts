@@ -37,7 +37,7 @@ export function prepareHumanFootPivot(
   pitch: number,
   contact?: IAutoMovieVector3,
 ) => IAutoMovieMotionHumanFoot.IPlacement {
-  const turned: ReturnType<typeof prepareHumanFootRotation> =
+  const turned: (pitch: number) => IAutoMovieQuaternion =
     prepareHumanFootRotation(heading, roll);
   const local: IAutoMovieVector3 = humanFootOffset(body, side, pivot, toes);
   return (

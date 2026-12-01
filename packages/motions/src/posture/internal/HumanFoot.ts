@@ -347,5 +347,5 @@ export namespace HumanFoot {
 /*
  * The unchanged world-up axis shared only as axis-angle scalar preparation.
  */
-const YAW: ReturnType<typeof AutoMovieEngineQuaternion.prepareAxisAngle> =
+const YAW: (angleDeg: number) => IAutoMovieQuaternion =
   AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });

@@ -67,7 +67,7 @@ export function prepareLowerHumanPosture(
   posture: IAutoMovieMotionHumanPosture,
   resolution?: IAutoMoviePoseResolution.ISource,
 ) => IAutoMovieMotionHumanPosture {
-  const read: ReturnType<typeof prepareHumanPostureShort> = prepareHumanPostureShort(
+  const read: (hip: IAutoMovieVector3, ankle: IAutoMovieVector3) => number = prepareHumanPostureShort(
     body,
     knee,
     step,
@@ -140,7 +140,7 @@ function lower(
   posture: IAutoMovieMotionHumanPosture,
   knee: number,
   resolution?: IAutoMoviePoseResolution.ISource,
-  readShort?: ReturnType<typeof prepareHumanPostureShort>,
+  readShort?: (hip: IAutoMovieVector3, ankle: IAutoMovieVector3) => number,
   step?: number,
 ): IAutoMovieMotionHumanPosture {
   // Only world-anchored plants are lowered for: a leg goal attached to a

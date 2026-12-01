@@ -16,13 +16,15 @@ import type {
   IAutoMoviePhysicalShape,
   IAutoMovieResolvedBone,
   IAutoMovieRigidTransform,
-  IAutoMovieVector3,
+  IAutoMovieVector3, IAutoMoviePhysicalShapeSurfaceAnchor, IAutoMoviePhysicalShapeNearest,
 } from "@automovie/interface";
 
 import { resolveHumanPosture } from "./resolveHumanPosture";
 import { preparePoseBones } from "./preparePoseBones";
 import type { IHumanPoseBones } from "./IHumanPoseBones";
 import { prepareHumanCollidersPlaced } from "./HumanColliderPlacement";
+import type { AutoMovieEnginePhysicsFaceContactTypes } from "@automovie/engine";
+import type { IHumanColliderPlacementPlaced } from "./IHumanColliderPlacementPlaced";
 
 /*
  * Finite bearing faces and their paired contact with displayed Human shapes.
@@ -249,7 +251,7 @@ export namespace HumanMaterialContact {
     bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
     face: IFace,
   ) => IAutoMovieMotionHumanContactWindow.IMaterial | undefined {
-    const placed: ReturnType<typeof prepareHumanCollidersPlaced> =
+    const placed: ( bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>, ) => IHumanColliderPlacementPlaced[] =
       prepareHumanCollidersPlaced(body, names);
     return (bones, face) => {
       let best: IAutoMovieMotionHumanContactWindow.IMaterial | undefined;
@@ -267,9 +269,7 @@ export namespace HumanMaterialContact {
             ? segment.pose
             : AutoMovieEngineRigidTransform.relative(face.frame, segment.pose);
         for (const shape of segment.shapes) {
-          const candidate: ReturnType<
-            typeof AutoMovieEnginePhysics.physicalShapeFaceContact
-          > = query(pose, shape);
+          const candidate: AutoMovieEnginePhysicsFaceContactTypes.IContact | undefined = query(pose, shape);
           if (
             candidate !== undefined &&
             (best === undefined || candidate.clearance < best.clearance)
@@ -314,7 +314,7 @@ export namespace HumanMaterialContact {
       body,
       names,
     );
-    const placed: ReturnType<typeof prepareHumanCollidersPlaced> =
+    const placed: ( bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>, ) => IHumanColliderPlacementPlaced[] =
       prepareHumanCollidersPlaced(body, names);
     const down: IAutoMovieVector3 = AutoMovieEngineVector3.scale(NORMAL, -1);
     return (posture, height) => {
@@ -328,9 +328,7 @@ export namespace HumanMaterialContact {
         for (const shape of segment.shapes) {
           const {
             point,
-          }: ReturnType<
-            typeof AutoMovieEnginePhysics.physicalShapeSurfaceAnchor
-          > = AutoMovieEnginePhysics.physicalShapeSurfaceAnchor(
+          }: IAutoMoviePhysicalShapeSurfaceAnchor.IResult = AutoMovieEnginePhysics.physicalShapeSurfaceAnchor(
             segment.pose,
             shape,
             direction,
@@ -487,9 +485,9 @@ export namespace HumanMaterialContact {
     otherNormal: IAutoMovieVector3,
     tolerance: number,
   ) => IPair | undefined {
-    const first: ReturnType<typeof prepareHumanCollidersPlaced> =
+    const first: ( bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>, ) => IHumanColliderPlacementPlaced[] =
       prepareHumanCollidersPlaced(body, new Set([own]));
-    const second: ReturnType<typeof prepareHumanCollidersPlaced> =
+    const second: ( bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>, ) => IHumanColliderPlacementPlaced[] =
       prepareHumanCollidersPlaced(partner, new Set([other]));
     return (a, b, ownNormal, otherNormal, tolerance) => {
       if (AutoMovieEngineVector3.dot(ownNormal, otherNormal) >= 0)
@@ -544,17 +542,13 @@ export namespace HumanMaterialContact {
                 ).point;
               // The simplex's overlap witness can lie inside either solid.
               // Recover the actual exterior before publishing either frame.
-              const receiving: ReturnType<
-                typeof AutoMovieEnginePhysics.physicalShapeNearest
-              > = AutoMovieEnginePhysics.physicalShapeNearest(
+              const receiving: IAutoMoviePhysicalShapeNearest.IResult = AutoMovieEnginePhysics.physicalShapeNearest(
                 y.pose,
                 sy,
                 onOther,
                 onOther,
               );
-              const held: ReturnType<
-                typeof AutoMovieEnginePhysics.physicalShapeNearest
-              > = AutoMovieEnginePhysics.physicalShapeNearest(
+              const held: IAutoMoviePhysicalShapeNearest.IResult = AutoMovieEnginePhysics.physicalShapeNearest(
                 x.pose,
                 sx,
                 onOwn,

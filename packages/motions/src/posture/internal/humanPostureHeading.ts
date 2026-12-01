@@ -76,19 +76,19 @@ const GIMBAL: number = 1e-7;
 /*
  * Private world-up yaw geometry.
  */
-const YAW: ReturnType<typeof AutoMovieEngineQuaternion.prepareAxisAngle> =
+const YAW: (angleDeg: number) => IAutoMovieQuaternion =
   AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
 
 /*
  * Private intrinsic left-axis pitch geometry.
  */
-const PITCH: ReturnType<typeof AutoMovieEngineQuaternion.prepareAxisAngle> =
+const PITCH: (angleDeg: number) => IAutoMovieQuaternion =
   AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 });
 
 /*
  * Private intrinsic forward-axis roll geometry.
  */
-const ROLL: ReturnType<typeof AutoMovieEngineQuaternion.prepareAxisAngle> =
+const ROLL: (angleDeg: number) => IAutoMovieQuaternion =
   AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 });
 type HumanPostureHeadingPosture = "yaw" | "pitch" | "roll";
 type HumanPostureHeadingAnglesResult = "yaw" | "pitch" | "roll";
