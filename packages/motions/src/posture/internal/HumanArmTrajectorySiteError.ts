@@ -5,9 +5,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanArmGeometry as G } from "./HumanArmGeometry";
-import type { HumanArmTrajectoryModel as M } from "./HumanArmTrajectoryModel";
-import { HumanArmTrajectoryPairs as P } from "./HumanArmTrajectoryPairs";
+import { HumanArmGeometry } from "./HumanArmGeometry";
+import type { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
+import { HumanArmTrajectoryPairs } from "./HumanArmTrajectoryPairs";
 
 /*
  * A hand's error on its site at a waypoint, the very function the trajectory's
@@ -141,17 +141,17 @@ export namespace HumanArmTrajectorySiteError {
    * Returns: The reading.
    */
   export function read(
-    c: M.IContext,
-    placed: M.IEvaluation["placed"],
+    c: HumanArmTrajectoryModel.IContext,
+    placed: HumanArmTrajectoryModel.IEvaluation["placed"],
     x: readonly (readonly (readonly number[])[])[],
     a: number,
     k: number,
-    site: M.ISite,
+    site: HumanArmTrajectoryModel.ISite,
     index: (a: number, k: number, f: number) => number,
   ): IReading {
     const base: IValue = value(c, placed, x, a, k, site, -1, -1, 0);
     const arms: number[] = [a];
-    const riding: number | undefined = P.located(
+    const riding: number | undefined = HumanArmTrajectoryPairs.located(
       c,
       (arm: number): IAutoMovieMotionHumanArmGeometry.IPlaced =>
         placed[arm]![k]!,
@@ -208,12 +208,12 @@ export namespace HumanArmTrajectorySiteError {
    * axis where the site has no surface).
    */
   function value(
-    c: M.IContext,
-    placed: M.IEvaluation["placed"],
+    c: HumanArmTrajectoryModel.IContext,
+    placed: HumanArmTrajectoryModel.IEvaluation["placed"],
     x: readonly (readonly (readonly number[])[])[],
     a: number,
     k: number,
-    site: M.ISite,
+    site: HumanArmTrajectoryModel.ISite,
     arm: number,
     coordinate: number,
     step: number,
@@ -224,13 +224,13 @@ export namespace HumanArmTrajectorySiteError {
       q[coordinate] = q[coordinate]! + step;
       // The site uses the chain frames. Its finite difference needs no
       // surface probe positions or copies of the other waypoints.
-      moved = G.placed(c.setups[arm]!, c.frames[arm]![k]!, q, false);
+      moved = HumanArmGeometry.placed(c.setups[arm]!, c.frames[arm]![k]!, q, false);
     }
     function read(b: number): IAutoMovieMotionHumanArmGeometry.IPlaced {
       return b === arm && moved !== undefined ? moved : placed[b]![k]!;
     }
-    const at: P.ILocated = P.located(c, read, a, k, site);
-    const contact: IAutoMovieVector3 = P.pad(read(a), site.contact);
+    const at: HumanArmTrajectoryPairs.ILocated = HumanArmTrajectoryPairs.located(c, read, a, k, site);
+    const contact: IAutoMovieVector3 = HumanArmTrajectoryPairs.pad(read(a), site.contact);
     const off: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
       AutoMovieEngineVector3.subtract(contact, at.point),
       1000,
@@ -247,7 +247,7 @@ export namespace HumanArmTrajectorySiteError {
             ),
           );
     const axes: readonly IAutoMovieVector3[] =
-      normal === undefined ? P.AXES : P.tangents(normal);
+      normal === undefined ? HumanArmTrajectoryPairs.AXES : HumanArmTrajectoryPairs.tangents(normal);
     return {
       excess: AutoMovieEngineVector3.length(slide) - 1000 * site.disc,
       offsets: axes.map((e: IAutoMovieVector3): number =>

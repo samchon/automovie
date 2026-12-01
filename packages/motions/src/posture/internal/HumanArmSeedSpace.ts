@@ -1,6 +1,6 @@
 import { HumanArmConnect } from "./HumanArmConnect";
-import { HumanArmGeometry as G } from "./HumanArmGeometry";
-import { HumanArmTrajectoryModel as M } from "./HumanArmTrajectoryModel";
+import { HumanArmGeometry } from "./HumanArmGeometry";
+import { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
 
 /*
  * The arms' coordinate space of a seed (`HumanArmSeed`): OMPL's bounds of each
@@ -31,12 +31,12 @@ export namespace HumanArmSeedSpace {
   /*
    * A coordinate's hard range, as the context holds it.
    */
-  export type Bound = M.IContext["bounds"][number][number];
+  export type Bound = HumanArmTrajectoryModel.IContext["bounds"][number][number];
 
   /*
    * The chart and coordinate intervals a sampler reads.
    */
-  export type Chart = Pick<M.IContext, "rest" | "back" | "free" | "bounds">;
+  export type Chart = Pick<HumanArmTrajectoryModel.IContext, "rest" | "back" | "free" | "bounds">;
 
   /*
    * The arms' coordinates within the space's own bounds, which OMPL's sampler
@@ -51,7 +51,7 @@ export namespace HumanArmSeedSpace {
     const discs: HumanArmConnect.IDisc[] = [];
     const radii: number[] = c.rest.map((rest: number[], a: number): number =>
       Math.max(
-        G.SCALE,
+        HumanArmGeometry.SCALE,
         Math.hypot(rest[0]!, rest[1]!),
         Math.hypot(c.back[a]![0]!, c.back[a]![1]!),
       ),
@@ -60,8 +60,8 @@ export namespace HumanArmSeedSpace {
       const radius: number = radii[a]!;
       if (c.free[a]!.includes(0) && c.free[a]!.includes(1))
         discs.push({
-          x: a * G.DIMENSIONS,
-          y: a * G.DIMENSIONS + 1,
+          x: a * HumanArmGeometry.DIMENSIONS,
+          y: a * HumanArmGeometry.DIMENSIONS + 1,
           radius,
         });
       rest.forEach((v: number, d: number): void => {
@@ -88,8 +88,8 @@ export namespace HumanArmSeedSpace {
    */
   export function split(q: readonly number[]): number[][] {
     const out: number[][] = [];
-    for (let i: number = 0; i < q.length; i += G.DIMENSIONS)
-      out.push(q.slice(i, i + G.DIMENSIONS));
+    for (let i: number = 0; i < q.length; i += HumanArmGeometry.DIMENSIONS)
+      out.push(q.slice(i, i + HumanArmGeometry.DIMENSIONS));
     return out;
   }
 

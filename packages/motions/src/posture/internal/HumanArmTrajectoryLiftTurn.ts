@@ -7,7 +7,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanArmGeometry as G } from "./HumanArmGeometry";
+import { HumanArmGeometry } from "./HumanArmGeometry";
 
 /*
  * Where on a straight transport a hand that starts low over a surface may begin
@@ -37,8 +37,8 @@ export function HumanArmTrajectoryLiftTurn(
   to: IAutoMovieVector3,
 ): number {
   const hand: IAutoMovieVector3[] = [];
-  for (let probe: number = G.SURFACE; probe < start.probes.length; ++probe)
-    if (at.owners[probe - G.SURFACE] === "hand")
+  for (let probe: number = HumanArmGeometry.SURFACE; probe < start.probes.length; ++probe)
+    if (at.owners[probe - HumanArmGeometry.SURFACE] === "hand")
       hand.push(start.probes[probe]![0]);
   if (hand.length === 0) return 0;
 

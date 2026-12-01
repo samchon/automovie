@@ -14,7 +14,7 @@ import type {
 import { HumanArmShapeBox } from "./HumanArmShapeBox";
 import { HumanArmTrajectoryHalfStep } from "./HumanArmTrajectoryHalfStep";
 import type { HumanArmTrajectoryLinks } from "./HumanArmTrajectoryLinks";
-import type { HumanArmTrajectoryModel as M } from "./HumanArmTrajectoryModel";
+import type { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
 import type { HumanArmTrajectorySweep } from "./HumanArmTrajectorySweep";
 
 /*
@@ -38,7 +38,7 @@ import type { HumanArmTrajectorySweep } from "./HumanArmTrajectorySweep";
  * Returns: The deepest probe's sweep past its allowance, or none.
  */
 export function HumanArmTrajectoryDeepestStep(
-  c: M.IContext,
+  c: HumanArmTrajectoryModel.IContext,
   a: number,
   k: number,
   placed: readonly IAutoMovieMotionHumanArmGeometry.IPlaced[],

@@ -10,20 +10,20 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanArmShapes as S } from "./HumanArmShapes";
+import { HumanArmShapes } from "./HumanArmShapes";
 import type { HumanArmSurfaceLift } from "./HumanArmSurfaceLift";
 import { HumanArmSweepGradient } from "./HumanArmSweepGradient";
-import { HumanArmTrajectoryJacobians as J } from "./HumanArmTrajectoryJacobians";
-import { HumanArmTrajectoryLimits as L } from "./HumanArmTrajectoryLimits";
-import { HumanArmTrajectoryModel as M } from "./HumanArmTrajectoryModel";
+import { HumanArmTrajectoryJacobians } from "./HumanArmTrajectoryJacobians";
+import { HumanArmTrajectoryLimits } from "./HumanArmTrajectoryLimits";
+import { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
 import type { HumanArmTrajectoryOverlap } from "./HumanArmTrajectoryOverlap";
-import { HumanArmTrajectoryPairs as P } from "./HumanArmTrajectoryPairs";
+import { HumanArmTrajectoryPairs } from "./HumanArmTrajectoryPairs";
 import { HumanArmTrajectoryRanges } from "./HumanArmTrajectoryRanges";
-import { HumanArmTrajectorySiteError as E } from "./HumanArmTrajectorySiteError";
+import { HumanArmTrajectorySiteError } from "./HumanArmTrajectorySiteError";
 import { HumanArmTrajectorySmooth } from "./HumanArmTrajectorySmooth";
 import type { HumanArmTrajectorySweep } from "./HumanArmTrajectorySweep";
-import { HumanArmTrajectoryTerms as T } from "./HumanArmTrajectoryTerms";
-import { HumanArmTrajectoryTravel as V } from "./HumanArmTrajectoryTravel";
+import { HumanArmTrajectoryTerms } from "./HumanArmTrajectoryTerms";
+import { HumanArmTrajectoryTravel } from "./HumanArmTrajectoryTravel";
 import { HumanContactFreedom } from "./HumanContactFreedom";
 
 /*
@@ -59,14 +59,14 @@ export namespace HumanArmTrajectoryConvex {
    * by waypoint.
    */
   export function convexify(
-    c: M.IContext,
+    c: HumanArmTrajectoryModel.IContext,
     x: readonly (readonly number[])[][],
-    at0: M.IEvaluation,
+    at0: HumanArmTrajectoryModel.IEvaluation,
     mu: number,
     smooth: HumanArmTrajectorySmooth.ISmooth,
     fixSite: boolean | "region" = false,
   ): IAutoMovieMotionHumanQuadraticProgram.IProblem {
-    const at: M.IEvaluation = at0;
+    const at: HumanArmTrajectoryModel.IEvaluation = at0;
     const n: number = c.n;
     const width: number = c.width;
     const { vars, band }: HumanArmTrajectorySmooth.ISmooth = smooth;
@@ -97,11 +97,11 @@ export namespace HumanArmTrajectoryConvex {
       }
     }
     function inner(k: number): boolean {
-      return M.inner(c, k);
+      return HumanArmTrajectoryModel.inner(c, k);
     }
     // The Jacobians of every probe, the contact and the hand's rotation
     // (`HumanArmTrajectoryJacobians`).
-    const jac: J.IJacobian[][] = J(c, x, at);
+    const jac: HumanArmTrajectoryJacobians.IJacobian[][] = HumanArmTrajectoryJacobians(c, x, at);
     function along(
       a: number,
       k: number,
@@ -129,7 +129,7 @@ export namespace HumanArmTrajectoryConvex {
       owner: ConvexifyCarriedOwner,
       p: IAutoMovieVector3,
     ): IAutoMovieVector3[] {
-      return J.carried(at, jac, b, k, owner, p);
+      return HumanArmTrajectoryJacobians.carried(at, jac, b, k, owner, p);
     }
     x.forEach((arm, a: number): void => {
       for (let k: number = 0; k + 1 < n; ++k) {
@@ -141,10 +141,10 @@ export namespace HumanArmTrajectoryConvex {
           c.frames[a]![k]!;
         const after: IAutoMovieMotionHumanArmGeometry.IFrame =
           c.frames[a]![k + 1]!;
-        const turn: IAutoMovieQuaternion = V.back(before, after);
-        for (const probe of c.still ? [] : new Set([...T.PATH, ...T.SPEED])) {
+        const turn: IAutoMovieQuaternion = HumanArmTrajectoryTravel.back(before, after);
+        for (const probe of c.still ? [] : new Set([...HumanArmTrajectoryTerms.PATH, ...HumanArmTrajectoryTerms.SPEED])) {
           const d: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
-            V.step(
+            HumanArmTrajectoryTravel.step(
               before,
               after,
               at.placed[a]![k]!.probes[probe]![0],
@@ -170,19 +170,19 @@ export namespace HumanArmTrajectoryConvex {
                 : []),
             );
           }
-          if (T.PATH.includes(probe))
-            for (const e of P.AXES) {
+          if (HumanArmTrajectoryTerms.PATH.includes(probe))
+            for (const e of HumanArmTrajectoryPairs.AXES) {
               const s: ILinear = step(e);
               if (s.idx.length > 0)
                 square(
-                  T.LENGTH,
+                  HumanArmTrajectoryTerms.LENGTH,
                   AutoMovieEngineVector3.dot(d, e),
                   s.idx,
                   s.coef,
                 );
             }
           const length: number = AutoMovieEngineVector3.length(d);
-          if (T.SPEED.includes(probe) && length > 1e-6) {
+          if (HumanArmTrajectoryTerms.SPEED.includes(probe) && length > 1e-6) {
             const s: ILinear = step(
               AutoMovieEngineVector3.scale(d, 1 / length),
             );
@@ -192,7 +192,7 @@ export namespace HumanArmTrajectoryConvex {
                 index: s.idx,
                 coef: s.coef,
                 l: -Infinity,
-                u: M.stepLimit(c, k) - length,
+                u: HumanArmTrajectoryModel.stepLimit(c, k) - length,
                 weight: mu,
               });
           }
@@ -212,7 +212,7 @@ export namespace HumanArmTrajectoryConvex {
           // A step clear of its allowance gives no row: each of its ends lies
           // no nearer the shape than the step does, the step's distance the
           // least over its points.
-          if (d0 - lower > T.CHECK) continue;
+          if (d0 - lower > HumanArmTrajectoryTerms.CHECK) continue;
 
           // The swept distance's gradient in each end, exact: the distance
           // is the least over the segment of a point's distance, so by the
@@ -245,11 +245,11 @@ export namespace HumanArmTrajectoryConvex {
       }
       for (let k: number = 1; k < n; ++k) {
         if (!inner(k)) continue;
-        const site: M.ISite | undefined = c.sites[a]![k];
+        const site: HumanArmTrajectoryModel.ISite | undefined = c.sites[a]![k];
         const placedK: IAutoMovieMotionHumanArmGeometry.IPlaced =
           at.placed[a]![k]!;
         if (site !== undefined) {
-          const at: P.ILocated = P.located(
+          const at: HumanArmTrajectoryPairs.ILocated = HumanArmTrajectoryPairs.located(
             c,
             (arm: number): IAutoMovieMotionHumanArmGeometry.IPlaced =>
               at0.placed[arm]![k]!,
@@ -257,7 +257,7 @@ export namespace HumanArmTrajectoryConvex {
             k,
             site,
           );
-          const contact0: IAutoMovieVector3 = P.pad(placedK, site.contact);
+          const contact0: IAutoMovieVector3 = HumanArmTrajectoryPairs.pad(placedK, site.contact);
           // The contact's motion, less the riding segment's motion at it: the
           // relative contact; a site that rides nothing has none.
           function relative(dir: IAutoMovieVector3): ILinear {
@@ -284,20 +284,20 @@ export namespace HumanArmTrajectoryConvex {
           // the offsets' squares (`CostFromErrFunc`, squared) and the slide's
           // excess past the region's disc (`ConstraintFromErrFunc`), each by
           // its forward-difference Jacobian.
-          const error: E.IReading = E.read(c, at0.placed, x, a, k, site, index);
+          const error: HumanArmTrajectorySiteError.IReading = HumanArmTrajectorySiteError.read(c, at0.placed, x, a, k, site, index);
           if (fixSite === "region" && site.disc > 0) {
             rows.push(
-              ...E.region(error, 1000 * site.disc, `d|${a}|${k}`, variables),
+              ...HumanArmTrajectorySiteError.region(error, 1000 * site.disc, `d|${a}|${k}`, variables),
             );
             variables += error.offsets.length;
           } else if (fixSite) {
             // Project the contact onto its authored disc. Each tangent
             // coordinate of that choice is fixed in the subproblem, so
             // improving clearance cannot exchange it for a site miss.
-            rows.push(...E.equalities(error, 1000 * site.disc, `d|${a}|${k}`));
+            rows.push(...HumanArmTrajectorySiteError.equalities(error, 1000 * site.disc, `d|${a}|${k}`));
           } else {
             error.offsets.forEach((o: number, i: number): void => {
-              square(T.SITE, o, error.index, error.offsetRows[i]!);
+              square(HumanArmTrajectoryTerms.SITE, o, error.index, error.offsetRows[i]!);
             });
             rows.push({
               key: `d|${a}|${k}`,
@@ -321,23 +321,23 @@ export namespace HumanArmTrajectoryConvex {
               u: Infinity,
               weight: mu,
             });
-            square(T.LIFT, lift, v.idx, v.coef);
+            square(HumanArmTrajectoryTerms.LIFT, lift, v.idx, v.coef);
           }
-          rows.push(...L.rows(c, at0, jac, a, k, site, mu, index));
+          rows.push(...HumanArmTrajectoryLimits.rows(c, at0, jac, a, k, site, mu, index));
           if (site.rotation !== undefined) {
             // Off the asked rotation turned by the hand's twist about the
-            // site's free axis (`P.held`), and only across that axis: the
+            // site's free axis (`HumanArmTrajectoryPairs.held`), and only across that axis: the
             // residual is in the hand's frame, where the axis is the site's
             // own, so a turn about it is no residual to linearise.
-            const r: IAutoMovieVector3 = P.rotationVector(
-              P.held(at, site, placedK.hand)!,
+            const r: IAutoMovieVector3 = HumanArmTrajectoryPairs.rotationVector(
+              HumanArmTrajectoryPairs.held(at, site, placedK.hand)!,
               placedK.hand,
             );
             for (const e of HumanContactFreedom.residual(site.freedom) ??
-              P.AXES) {
+              HumanArmTrajectoryPairs.AXES) {
               const v: ILinear = along(a, k, jac[a]![k]!.hand, e);
               square(
-                T.ROTATION,
+                HumanArmTrajectoryTerms.ROTATION,
                 AutoMovieEngineVector3.dot(r, e),
                 v.idx,
                 v.coef,
@@ -350,14 +350,14 @@ export namespace HumanArmTrajectoryConvex {
         // the closest points); the trajectory between waypoints is the sweeps'
         // rows above, one per frame step.
         for (const pair of (
-          at.pairs[a]?.[k]?.deepest ?? new Map<number, P.IPair>()
+          at.pairs[a]?.[k]?.deepest ?? new Map<number, HumanArmTrajectoryPairs.IPair>()
         ).values()) {
-          if (-pair.short > T.CHECK) continue;
+          if (-pair.short > HumanArmTrajectoryTerms.CHECK) continue;
           const v: ILinear = along(
             a,
             k,
             jac[a]![k]!.probe(pair.probe),
-            S.normal(
+            HumanArmShapes.normal(
               c.frames[a]![k]!,
               pair.shape,
               placedK.probes[pair.probe]![0],
@@ -371,7 +371,7 @@ export namespace HumanArmTrajectoryConvex {
             u: Infinity,
             weight: mu,
           });
-          if (pair.rested) square(T.LIFT, -pair.short, v.idx, v.coef);
+          if (pair.rested) square(HumanArmTrajectoryTerms.LIFT, -pair.short, v.idx, v.coef);
         }
         // The body's corners in the arm's own colliders: only the arm moves,
         // so the corner's distance falls by the shape's motion along its
@@ -380,7 +380,7 @@ export namespace HumanArmTrajectoryConvex {
           at.pairs[a]?.[k]?.embedded ??
           new Map<number, HumanArmTrajectoryOverlap.IEmbedded>()
         ).values()) {
-          if (-pair.short > T.CHECK) continue;
+          if (-pair.short > HumanArmTrajectoryTerms.CHECK) continue;
           const p: IAutoMovieVector3 = pair.point;
           const g: IAutoMovieVector3 =
             AutoMovieEnginePhysics.physicalShapeNormal(
@@ -400,7 +400,7 @@ export namespace HumanArmTrajectoryConvex {
             u: Infinity,
             weight: mu,
           });
-          if (pair.rested) square(T.LIFT, -pair.short, v.idx, v.coef);
+          if (pair.rested) square(HumanArmTrajectoryTerms.LIFT, -pair.short, v.idx, v.coef);
         }
         // The chart and coordinate domains, elastic, have one row owner.
         rows.push(...HumanArmTrajectoryRanges(c, a, k, arm[k]!, index, mu));
@@ -416,7 +416,7 @@ export namespace HumanArmTrajectoryConvex {
               new Map<string, HumanArmTrajectoryOverlap.ICrossing>()
             ).values()
           : []) {
-          if (-pair.short > T.CHECK) continue;
+          if (-pair.short > HumanArmTrajectoryTerms.CHECK) continue;
           const a: number = pair.a;
           const b: number = 1 - a;
           const p: IAutoMovieVector3 = at.placed[a]![k]!.probes[pair.probe]![0];
@@ -441,7 +441,7 @@ export namespace HumanArmTrajectoryConvex {
             u: Infinity,
             weight: mu,
           });
-          if (pair.rested) square(T.LIFT, -pair.short, s.idx, s.coef);
+          if (pair.rested) square(HumanArmTrajectoryTerms.LIFT, -pair.short, s.idx, s.coef);
         }
     if (variables === vars) return { n: vars, band, p, q, rows };
     // A still contact's auxiliary coordinates follow its joint coordinates.

@@ -7,15 +7,15 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanArmGeometry as G } from "./HumanArmGeometry";
+import { HumanArmGeometry } from "./HumanArmGeometry";
 import { HumanArmRefine } from "./HumanArmRefine";
 import { HumanArmShapeBox } from "./HumanArmShapeBox";
-import { HumanArmShapes as S } from "./HumanArmShapes";
+import { HumanArmShapes } from "./HumanArmShapes";
 import { HumanArmTrajectoryHalfStep } from "./HumanArmTrajectoryHalfStep";
-import type { HumanArmTrajectoryModel as M } from "./HumanArmTrajectoryModel";
-import { HumanArmTrajectoryPairs as P } from "./HumanArmTrajectoryPairs";
+import type { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
+import { HumanArmTrajectoryPairs } from "./HumanArmTrajectoryPairs";
 import type { HumanArmTrajectorySweep } from "./HumanArmTrajectorySweep";
-import { HumanArmTrajectoryTerms as T } from "./HumanArmTrajectoryTerms";
+import { HumanArmTrajectoryTerms } from "./HumanArmTrajectoryTerms";
 
 /*
  * Find an interior hand-material violation on a free transport beside the
@@ -34,17 +34,17 @@ import { HumanArmTrajectoryTerms as T } from "./HumanArmTrajectoryTerms";
  * Returns: Confirmed encounters with their relative-chord correction rows.
  */
 export function HumanArmTrajectoryMaterialSweep(
-  c: M.IContext,
+  c: HumanArmTrajectoryModel.IContext,
   a: number,
   k: number,
   n: number,
   from: IAutoMovieMotionHumanArmGeometry.IPlaced,
   to: IAutoMovieMotionHumanArmGeometry.IPlaced,
-  contacts: M.IEvaluation["pairs"][number],
+  contacts: HumanArmTrajectoryModel.IEvaluation["pairs"][number],
   coordinates: readonly (readonly number[])[],
 ): HumanArmTrajectorySweep.ISwept[] {
   const frame: IAutoMovieMotionHumanArmGeometry.IFrame = c.frames[a]![k]!;
-  const material: M.IMaterial | undefined = c.material;
+  const material: HumanArmTrajectoryModel.IMaterial | undefined = c.material;
   const support: number = material?.parts[a] ?? -1;
   if (
     material === undefined ||
@@ -53,13 +53,13 @@ export function HumanArmTrajectoryMaterialSweep(
     c.sites[a]![n] !== undefined
   )
     return [];
-  const active: Map<number, P.IPair> = new Map();
+  const active: Map<number, HumanArmTrajectoryPairs.IPair> = new Map();
   for (const j of [k, n])
     for (const [key, pair] of contacts[j]?.deepest ?? []) {
       if (
         frame.shapes[pair.shape]!.part !== support ||
-        pair.short < -T.CHECK ||
-        frame.owners[pair.probe - G.SURFACE] !== "hand"
+        pair.short < -HumanArmTrajectoryTerms.CHECK ||
+        frame.owners[pair.probe - HumanArmGeometry.SURFACE] !== "hand"
       )
         continue;
       if (
@@ -72,22 +72,22 @@ export function HumanArmTrajectoryMaterialSweep(
   if (active.size === 0) return [];
   const encounters: IEncounter[] = [];
   for (const [key, pair] of active) {
-    const part: number = frame.segments[pair.probe - G.SURFACE]!;
+    const part: number = frame.segments[pair.probe - HumanArmGeometry.SURFACE]!;
     const shape = frame.shapes[pair.shape]!;
     const first: number = contacts[k]?.deepest.get(key)?.short ?? Infinity;
     const last: number = contacts[n]?.deepest.get(key)?.short ?? Infinity;
-    if (first > T.SKIN + T.TOLERANCE || last > T.SKIN + T.TOLERANCE) continue;
-    let worst: number = T.TOLERANCE;
+    if (first > HumanArmTrajectoryTerms.SKIN + HumanArmTrajectoryTerms.TOLERANCE || last > HumanArmTrajectoryTerms.SKIN + HumanArmTrajectoryTerms.TOLERANCE) continue;
+    let worst: number = HumanArmTrajectoryTerms.TOLERANCE;
     let witness: Omit<HumanArmTrajectorySweep.ISwept, "near"> | undefined;
-    const gap: ReturnType<typeof S.prepareGap> = S.prepareGap(
+    const gap: ReturnType<typeof HumanArmShapes.prepareGap> = HumanArmShapes.prepareGap(
       frame,
       pair.shape,
     );
     // HumanArmFrame appends all material corners of each collider together.
-    let start: number = pair.probe - G.SURFACE;
+    let start: number = pair.probe - HumanArmGeometry.SURFACE;
     while (start > 0 && frame.segments[start - 1] === part) --start;
     for (let index: number = start; frame.segments[index] === part; ++index) {
-      const probe: number = G.SURFACE + index;
+      const probe: number = HumanArmGeometry.SURFACE + index;
       const [point, radius] = from.probes[probe]!;
       const moved: ReturnType<typeof HumanArmTrajectoryHalfStep.carry> =
         HumanArmTrajectoryHalfStep.carry(
@@ -104,7 +104,7 @@ export function HumanArmTrajectoryMaterialSweep(
       );
       if (
         travel === 0 ||
-        Math.min(first, last) + 1000 * travel <= T.SKIN + worst
+        Math.min(first, last) + 1000 * travel <= HumanArmTrajectoryTerms.SKIN + worst
       )
         continue;
       const lower: number =
@@ -112,7 +112,7 @@ export function HumanArmTrajectoryMaterialSweep(
           c.allowed(a, k, probe, pair.shape),
           c.allowed(a, n, probe, pair.shape),
         ) -
-        T.SKIN / 1000;
+        HumanArmTrajectoryTerms.SKIN / 1000;
       const centre: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(
         point,
         moved.point,
@@ -182,14 +182,14 @@ export function HumanArmTrajectoryMaterialSweep(
     const obstacle: IAutoMovieMotionHumanArmGeometry.IShape | undefined =
       actual.shapes[sweep.shape];
     if (obstacle?.part !== shape.part || obstacle.bone !== shape.bone) continue;
-    const arm: IAutoMovieMotionHumanArmGeometry.IPlaced = G.placed(
+    const arm: IAutoMovieMotionHumanArmGeometry.IPlaced = HumanArmGeometry.placed(
       c.setups[a]!,
       actual,
       curve(seconds).coordinates,
     );
     const point: IAutoMovieVector3 = arm.probes[sweep.probe]![0];
-    const clear: number = S.gap(actual, sweep.shape, point, point) - radius;
-    if (1000 * (sweep.lower - clear) > T.TOLERANCE) result.push(sweep);
+    const clear: number = HumanArmShapes.gap(actual, sweep.shape, point, point) - radius;
+    if (1000 * (sweep.lower - clear) > HumanArmTrajectoryTerms.TOLERANCE) result.push(sweep);
   }
   return result;
 }

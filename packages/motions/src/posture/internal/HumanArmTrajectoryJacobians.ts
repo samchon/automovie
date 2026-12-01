@@ -10,9 +10,9 @@ import type {
 } from "@automovie/interface";
 
 import { HumanArmJacobian } from "./HumanArmJacobian";
-import { HumanArmShapes as S } from "./HumanArmShapes";
-import { HumanArmTrajectoryModel as M } from "./HumanArmTrajectoryModel";
-import { HumanArmTrajectoryPairs as P } from "./HumanArmTrajectoryPairs";
+import { HumanArmShapes } from "./HumanArmShapes";
+import { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
+import { HumanArmTrajectoryPairs } from "./HumanArmTrajectoryPairs";
 
 /*
  * The Jacobians of every probe, the contact and the hand's rotation of every
@@ -23,9 +23,9 @@ import { HumanArmTrajectoryPairs as P } from "./HumanArmTrajectoryPairs";
  * Returns: Per arm and waypoint, its Jacobians.
  */
 export function HumanArmTrajectoryJacobians(
-  c: M.IContext,
+  c: HumanArmTrajectoryModel.IContext,
   x: readonly (readonly number[])[][],
-  at: M.IEvaluation,
+  at: HumanArmTrajectoryModel.IEvaluation,
 ): HumanArmTrajectoryJacobians.IJacobian[][] {
   return x.map(
     (
@@ -120,9 +120,9 @@ export namespace HumanArmTrajectoryJacobians {
    * Returns: Its Jacobians.
    */
   export function waypoint(
-    c: M.IContext,
+    c: HumanArmTrajectoryModel.IContext,
     x: readonly (readonly number[])[][],
-    at: M.IEvaluation,
+    at: HumanArmTrajectoryModel.IEvaluation,
     a: number,
     k: number,
   ): IJacobian {
@@ -130,7 +130,7 @@ export namespace HumanArmTrajectoryJacobians {
 
     // Each probe's columns as numbers, three a free coordinate, made into
     // vectors only for the probes a row reads (`probe`).
-    const inner: boolean = M.inner(c, k);
+    const inner: boolean = HumanArmTrajectoryModel.inner(c, k);
     const columns: number = c.free[a]!.length;
     const rows: Float64Array | undefined = inner
       ? new Float64Array(at.placed[a]![k]!.probes.length * columns * 3)
@@ -154,23 +154,23 @@ export namespace HumanArmTrajectoryJacobians {
       segments: [],
     };
     if (rows === undefined) return entry;
-    const site: M.ISite | undefined = c.sites[a]![k];
+    const site: HumanArmTrajectoryModel.ISite | undefined = c.sites[a]![k];
     const here: IAutoMovieMotionHumanArmGeometry.IPlaced = at.placed[a]![k]!;
     const frame: IAutoMovieMotionHumanArmGeometry.IFrame = c.frames[a]![k]!;
     const contact: IAutoMovieVector3 | undefined =
       site === undefined
         ? undefined
         : AutoMovieEngineVector3.subtract(
-            P.pad(here, site.contact),
+            HumanArmTrajectoryPairs.pad(here, site.contact),
             here.wrist,
           );
-    // Turned with the hand about the site's free axis (`P.held`): the twist
+    // Turned with the hand about the site's free axis (`HumanArmTrajectoryPairs.held`): the twist
     // leaves the least angle, so the angle's slope is the swing's alone.
     const target: IAutoMovieQuaternion | undefined =
       site?.rotation === undefined
         ? undefined
-        : P.held(
-            P.located(
+        : HumanArmTrajectoryPairs.held(
+            HumanArmTrajectoryPairs.located(
               c,
               (arm: number): IAutoMovieMotionHumanArmGeometry.IPlaced =>
                 at.placed[arm]![k]!,
@@ -205,7 +205,7 @@ export namespace HumanArmTrajectoryJacobians {
     }
     const scratch: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
     for (let i: number = 0; i < here.probes.length; ++i) {
-      const segment: M.Segment = S.segment(frame, i);
+      const segment: HumanArmTrajectoryModel.Segment = HumanArmShapes.segment(frame, i);
       const owner: keyof (typeof entry.segments)[number] =
         segment === "upperArm"
           ? "upper"
@@ -253,7 +253,7 @@ export namespace HumanArmTrajectoryJacobians {
    * coordinate.
    */
   export function carried(
-    at: M.IEvaluation,
+    at: HumanArmTrajectoryModel.IEvaluation,
     jac: readonly (readonly IJacobian[])[],
     b: number,
     k: number,
@@ -299,7 +299,7 @@ export namespace HumanArmTrajectoryJacobians {
       1 / size,
     );
     function read(sign: number): IAutoMovieVector3 {
-      return P.rotationVector(
+      return HumanArmTrajectoryPairs.rotationVector(
         site,
         AutoMovieEngineQuaternion.multiply(
           AutoMovieEngineQuaternion.fromAxisAngle(

@@ -2,7 +2,7 @@ import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
 import type { IAutoMovieMotionHumanQuadraticProgram } from "@automovie/interface";
 
 import { HumanArmRefine } from "./HumanArmRefine";
-import { HumanArmTrajectoryModel as M } from "./HumanArmTrajectoryModel";
+import { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
 import { HumanArmTrajectoryRateProjection } from "./HumanArmTrajectoryRateProjection";
 import { HumanMinimumJerkSpline } from "./HumanMinimumJerkSpline";
 import { HumanQuinticSegment } from "./HumanQuinticSegment";
@@ -361,7 +361,7 @@ export namespace HumanArmTrajectoryKnots {
    * position, velocity and acceleration steps, `3 width` of them a knot.
    */
   export function reduce(
-    c: Pick<M.IContext, "width" | "n" | "open">,
+    c: Pick<HumanArmTrajectoryModel.IContext, "width" | "n" | "open">,
     w: readonly (readonly IWeight[])[],
     model: IAutoMovieMotionHumanQuadraticProgram.IProblem,
   ): IAutoMovieMotionHumanQuadraticProgram.IProblem {
@@ -374,7 +374,7 @@ export namespace HumanArmTrajectoryKnots {
     const spread: [number, number][][] = w.map(
       (row: readonly IWeight[]): [number, number][] =>
         row
-          .filter((v: IWeight): boolean => M.inner(c, v.knot))
+          .filter((v: IWeight): boolean => HumanArmTrajectoryModel.inner(c, v.knot))
           .map((v: IWeight): [number, number] => [
             (v.knot - 1) * stride + v.block * width,
             v.weight,

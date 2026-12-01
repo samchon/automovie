@@ -1,15 +1,15 @@
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { HumanArmTrajectory } from "./HumanArmTrajectory";
-import type { HumanArmTrajectoryModel as M } from "./HumanArmTrajectoryModel";
-import { HumanArmTrajectoryPace as Pace } from "./HumanArmTrajectoryPace";
+import type { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
+import { HumanArmTrajectoryPace } from "./HumanArmTrajectoryPace";
 import { HumanArmTrajectoryRetime } from "./HumanArmTrajectoryRetime";
-import { HumanArmTrajectoryStretch as Stretch } from "./HumanArmTrajectoryStretch";
+import { HumanArmTrajectoryStretch } from "./HumanArmTrajectoryStretch";
 
 /*
  * The refusal for time of a span whose solve the law's own pace holds off: the
  * same problem solved again from the same start with the speed bound lifted
  * (each probe's pace unbounded), and, where that path meets every other term,
- * the span it needs at the law's pace, `Pace.slower` of its played frames,
+ * the span it needs at the law's pace, `HumanArmTrajectoryPace.slower` of its played frames,
  * refused for its duration with the path handed on (`IMirrorTold.state`) so the
  * law re-times its action (TOPP-RA, `HumanArmTrajectoryRetime`) and the replan
  * starts from it: the same path over a longer span moves within the bound
@@ -21,20 +21,20 @@ import { HumanArmTrajectoryStretch as Stretch } from "./HumanArmTrajectoryStretc
  * Returns: The refusal for time; none where the pace is not what binds.
  */
 export function HumanArmTrajectoryPaced(
-  grid: Stretch.IGrid,
-  refused: Stretch.ISolved,
+  grid: HumanArmTrajectoryStretch.IGrid,
+  refused: HumanArmTrajectoryStretch.ISolved,
   told: HumanArmTrajectory.IMirrorTold,
 ): AutoMovieMotionHumanRefusal | undefined {
-  function free(c: M.IContext): M.IContext {
+  function free(c: HumanArmTrajectoryModel.IContext): HumanArmTrajectoryModel.IContext {
     return {
       ...c,
       speed: (): number => Infinity,
     };
   }
-  const loose: Stretch.ISolved = Stretch.optimise(
+  const loose: HumanArmTrajectoryStretch.ISolved = HumanArmTrajectoryStretch.optimise(
     {
       ...grid,
-      contextOf: (...args: Parameters<Stretch.ContextOf>): M.IContext =>
+      contextOf: (...args: Parameters<HumanArmTrajectoryStretch.ContextOf>): HumanArmTrajectoryModel.IContext =>
         free(grid.contextOf(...args)),
       fine: free(grid.fine),
     },
@@ -43,7 +43,7 @@ export function HumanArmTrajectoryPaced(
     undefined,
     refused.pinned,
   );
-  if (!Stretch.met(loose)) return undefined;
+  if (!HumanArmTrajectoryStretch.met(loose)) return undefined;
   const at: readonly number[] = loose.context.times;
   const span: number = at[at.length - 1]! - at[0]!;
   const timing: HumanArmTrajectoryRetime.ITiming =
@@ -57,8 +57,8 @@ export function HumanArmTrajectoryPaced(
     value: span,
     feasible: {
       kind: "range",
-      minimum: Pace.duration(
-        Math.max(least, span * Pace.slower(grid.fine, loose.played.x)),
+      minimum: HumanArmTrajectoryPace.duration(
+        Math.max(least, span * HumanArmTrajectoryPace.slower(grid.fine, loose.played.x)),
       ),
       maximum: null,
       unit: "s",

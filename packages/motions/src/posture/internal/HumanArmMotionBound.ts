@@ -5,10 +5,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanArmGeometry as G } from "./HumanArmGeometry";
+import { HumanArmGeometry } from "./HumanArmGeometry";
 import { HumanArmTrajectoryExcess } from "./HumanArmTrajectoryExcess";
-import { HumanArmTrajectoryModel as M } from "./HumanArmTrajectoryModel";
-import { HumanArmTrajectoryTerms as T } from "./HumanArmTrajectoryTerms";
+import { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
+import { HumanArmTrajectoryTerms } from "./HumanArmTrajectoryTerms";
 import { HumanShapeFraming } from "./HumanShapeFraming";
 import { HumanArmTrajectoryInvalid } from "./HumanArmTrajectoryInvalid";
 
@@ -228,13 +228,13 @@ export namespace HumanArmMotionBound {
    * Parameter state: The configuration.
    * Returns: Null where it is invalid; its reading otherwise.
    */
-  export function read(c: M.IContext, state: IState): IRead | null {
+  export function read(c: HumanArmTrajectoryModel.IContext, state: IState): IRead | null {
     const excess: HumanArmTrajectoryExcess.IExcess =
       HumanArmTrajectoryExcess.create();
     if (
       !(
         HumanArmTrajectoryInvalid(c, state.k, state.q, false, state.tasks, excess).value <=
-        T.TOLERANCE
+        HumanArmTrajectoryTerms.TOLERANCE
       )
     )
       return null;
@@ -251,7 +251,7 @@ export namespace HumanArmMotionBound {
    */
   export function margins(excess: HumanArmTrajectoryExcess.IExcess): number[] {
     return excess.values.map(
-      (value: number): number => T.TOLERANCE + T.SKIN - value,
+      (value: number): number => HumanArmTrajectoryTerms.TOLERANCE + HumanArmTrajectoryTerms.SKIN - value,
     );
   }
 
@@ -269,7 +269,7 @@ export namespace HumanArmMotionBound {
    * within its margin; undefined otherwise.
    */
   export function within(
-    c: M.IContext,
+    c: HumanArmTrajectoryModel.IContext,
     a: number,
     k: number,
     from: IChain,
@@ -300,7 +300,7 @@ export namespace HumanArmMotionBound {
    * Parameter to: The configuration.
    * Returns: Whether it is certified valid.
    */
-  export function covers(c: M.IContext, from: IRead, to: IState): boolean {
+  export function covers(c: HumanArmTrajectoryModel.IContext, from: IRead, to: IState): boolean {
     if (to.tasks || to.k !== from.k) return false;
     if (to.ranged === undefined) {
       let worst: number = -Infinity;
@@ -309,7 +309,7 @@ export namespace HumanArmMotionBound {
           if (value > worst) worst = value;
         }),
       );
-      to.ranged = worst <= T.TOLERANCE;
+      to.ranged = worst <= HumanArmTrajectoryTerms.TOLERANCE;
     }
     if (!to.ranged) return false;
     const mine: IChain[] = chains(c, to);
@@ -335,10 +335,10 @@ export namespace HumanArmMotionBound {
   /*
    * A configuration's chains, read once.
    */
-  function chains(c: M.IContext, state: IState): IChain[] {
+  function chains(c: HumanArmTrajectoryModel.IContext, state: IState): IChain[] {
     state.chains ??= state.q.map(
       (v: readonly number[], a: number): IChain =>
-        G.chain(c.setups[a]!, c.frames[a]![state.k]!, v),
+        HumanArmGeometry.chain(c.setups[a]!, c.frames[a]![state.k]!, v),
     );
     return state.chains;
   }

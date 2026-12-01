@@ -1,5 +1,5 @@
-import { HumanArmGeometry as G } from "./HumanArmGeometry";
-import { HumanArmSeedSpace as Space } from "./HumanArmSeedSpace";
+import { HumanArmGeometry } from "./HumanArmGeometry";
+import { HumanArmSeedSpace } from "./HumanArmSeedSpace";
 
 /*
  * The restarts of a hold instant's inverse kinematics, tried after the caller's
@@ -28,35 +28,35 @@ import { HumanArmSeedSpace as Space } from "./HumanArmSeedSpace";
  * Returns: Each restart, each arm's coordinates.
  */
 export function* HumanArmSeedRestarts(
-  context: Space.Chart,
+  context: HumanArmSeedSpace.Chart,
 ): IterableIterator<number[][]> {
-  const space: Space.ISpace = Space.sampler(context);
+  const space: HumanArmSeedSpace.ISpace = HumanArmSeedSpace.sampler(context);
   const arms: number = context.rest.length;
   for (let i: number = 1; i <= HumanArmSeedRestarts.RESTARTS; ++i) {
       const q: number[] = [...space.low];
       for (let a: number = 0; a < arms; ++a)
-        for (let d: number = 0; d < G.DIMENSIONS; ++d) {
-          const at: number = a * G.DIMENSIONS + d;
+        for (let d: number = 0; d < HumanArmGeometry.DIMENSIONS; ++d) {
+          const at: number = a * HumanArmGeometry.DIMENSIONS + d;
           q[at] =
             space.low[at]! +
-            radical(i, PRIMES[a * (G.DIMENSIONS + 2) + d]!) *
+            radical(i, PRIMES[a * (HumanArmGeometry.DIMENSIONS + 2) + d]!) *
               (space.high[at]! - space.low[at]!);
         }
       for (const disc of space.discs) {
-        const a: number = Math.floor(disc.x / G.DIMENSIONS);
+        const a: number = Math.floor(disc.x / HumanArmGeometry.DIMENSIONS);
         const r: number =
           disc.radius *
           Math.sqrt(
-            radical(i, PRIMES[a * (G.DIMENSIONS + 2) + G.DIMENSIONS]!),
+            radical(i, PRIMES[a * (HumanArmGeometry.DIMENSIONS + 2) + HumanArmGeometry.DIMENSIONS]!),
           );
         const theta: number =
           2 *
           Math.PI *
-          radical(i, PRIMES[a * (G.DIMENSIONS + 2) + G.DIMENSIONS + 1]!);
+          radical(i, PRIMES[a * (HumanArmGeometry.DIMENSIONS + 2) + HumanArmGeometry.DIMENSIONS + 1]!);
         q[disc.x] = r * Math.cos(theta);
         q[disc.y] = r * Math.sin(theta);
       }
-      yield Space.split(q);
+      yield HumanArmSeedSpace.split(q);
   }
 }
 /*

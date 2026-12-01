@@ -7,8 +7,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { HumanArmTrajectoryPairs as P } from "./HumanArmTrajectoryPairs";
-import { HumanArmTrajectoryTerms as T } from "./HumanArmTrajectoryTerms";
+import type { HumanArmTrajectoryPairs } from "./HumanArmTrajectoryPairs";
+import { HumanArmTrajectoryTerms } from "./HumanArmTrajectoryTerms";
 
 /*
  * Read a contact's height above the outward side of its authored surface.
@@ -24,13 +24,13 @@ import { HumanArmTrajectoryTerms as T } from "./HumanArmTrajectoryTerms";
  * @see Li, Luo, Tai and Yang (2021), Theorem 3.1, signed-distance convexity. https://arxiv.org/abs/2003.09600
  */
 export function HumanArmSurfaceLift(
-  at: P.ILocated,
+  at: HumanArmTrajectoryPairs.ILocated,
   contact: IAutoMovieVector3,
 ): HumanArmSurfaceLift.IReading | undefined {
   if (at.normal === undefined || at.shape === undefined) return undefined;
   // Bound after narrowing: the hoisted `point` below reads the normal.
   const normal: IAutoMovieVector3 = at.normal;
-  const shape: NonNullable<P.ILocated["shape"]> = at.shape;
+  const shape: NonNullable<HumanArmTrajectoryPairs.ILocated["shape"]> = at.shape;
   const height: number = at.height ?? at.gap(at.point);
   const nearest: IAutoMoviePhysicalShapeNearest.IResult =
     AutoMovieEnginePhysics.physicalShapeNearest(
@@ -47,7 +47,7 @@ export function HumanArmSurfaceLift(
   }
   // A supporting normal is a subgradient of the convex signed distance.
   if (AutoMovieEngineVector3.dot(normal, nearest.normal) >= 0) return local();
-  const resolution: number = T.TOLERANCE / 1000;
+  const resolution: number = HumanArmTrajectoryTerms.TOLERANCE / 1000;
   let high: number =
     AutoMovieEngineVector3.dot(
       AutoMovieEngineVector3.subtract(shape.centre, contact),

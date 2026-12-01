@@ -7,7 +7,7 @@ import type {
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanArmContactConfigurations } from "./HumanArmContactConfigurations";
 import { HumanArmDifferential } from "./HumanArmDifferential";
-import { HumanArmGeometry as G } from "./HumanArmGeometry";
+import { HumanArmGeometry } from "./HumanArmGeometry";
 import { HumanArmOptimiser } from "./HumanArmOptimiser";
 import type { HumanArmSeed } from "./HumanArmSeed";
 import { HumanArmSeedContinuation } from "./HumanArmSeedContinuation";
@@ -15,8 +15,8 @@ import { HumanArmSeedInstant } from "./HumanArmSeedInstant";
 import { HumanArmSeedRestarts } from "./HumanArmSeedRestarts";
 import { HumanArmSeedStarts } from "./HumanArmSeedStarts";
 import { HumanArmTrajectoryContactCircle } from "./HumanArmTrajectoryContactCircle";
-import { HumanArmTrajectoryModel as M } from "./HumanArmTrajectoryModel";
-import { HumanArmTrajectoryPairs as P } from "./HumanArmTrajectoryPairs";
+import { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
+import { HumanArmTrajectoryPairs } from "./HumanArmTrajectoryPairs";
 import { HumanArmWristShell } from "./HumanArmWristShell";
 import { HumanArmTrajectoryTerms } from "./HumanArmTrajectoryTerms";
 
@@ -34,7 +34,7 @@ import { HumanArmTrajectoryTerms } from "./HumanArmTrajectoryTerms";
  */
 export function HumanArmSeedHold(
   problem: HumanArmSeed.IProblem,
-  context: M.IContext,
+  context: HumanArmTrajectoryModel.IContext,
   k: number,
   given?: readonly (readonly number[])[],
   proposed?: readonly (readonly number[])[],
@@ -45,10 +45,10 @@ export function HumanArmSeedHold(
   const around: number[] = [k - 1, k, Math.min(k + 1, context.n - 1)];
   // The instant's context, its sites the problem's own or, for a
   // continuation (`HumanArmSeedContinuation`), each arm's moved one.
-  function pointAt(moved?: (M.ISite | undefined)[]): M.IContext {
+  function pointAt(moved?: (HumanArmTrajectoryModel.ISite | undefined)[]): HumanArmTrajectoryModel.IContext {
     return HumanArmSeedInstant(problem, around, moved);
   }
-  const point: M.IContext = pointAt();
+  const point: HumanArmTrajectoryModel.IContext = pointAt();
   // One deterministic attempt from each seed the caller has, in turn: the
   // configuration it hands, the law's goal arm, the rest. MoveIt's KDL
   // inverse kinematics makes its first attempt from the caller's seed
@@ -61,7 +61,7 @@ export function HumanArmSeedHold(
   // instant, its hand 13.1 mm off its site from the carried start).
 
   function frame(
-    c: M.IContext,
+    c: HumanArmTrajectoryModel.IContext,
     q: readonly (readonly number[])[],
   ): number[][][] {
     return q.map((v: readonly number[], a: number): number[][] =>
@@ -70,7 +70,7 @@ export function HumanArmSeedHold(
           ? [...c.rest[a]!]
           : k === c.n - 1
             ? [...c.back[a]!]
-            : M.ranged(c, a, v),
+            : HumanArmTrajectoryModel.ranged(c, a, v),
       ),
     );
   }
@@ -78,11 +78,11 @@ export function HumanArmSeedHold(
   // a site farther from its shoulder than the arm and the contact reach, past
   // its disc, is refused at once, as no configuration meets it.
   point.sites.forEach(
-    (sites: readonly (M.ISite | undefined)[], a: number): void => {
-      const site: M.ISite | undefined = sites[1];
+    (sites: readonly (HumanArmTrajectoryModel.ISite | undefined)[], a: number): void => {
+      const site: HumanArmTrajectoryModel.ISite | undefined = sites[1];
       if (site === undefined || site.on !== undefined) return;
       const setup: IAutoMovieMotionHumanArmGeometry.ISetup = point.setups[a]!;
-      const shoulder: IAutoMovieVector3 = G.chain(
+      const shoulder: IAutoMovieVector3 = HumanArmGeometry.chain(
         setup,
         point.frames[a]![1]!,
         point.rest[a]!,
@@ -133,7 +133,7 @@ export function HumanArmSeedHold(
   // before testing the carried or authored poses (Wampler 1986).
   const predicted: number[][] | undefined =
     given === undefined ? undefined : follow(point, given);
-  const anchored: M.IContext =
+  const anchored: HumanArmTrajectoryModel.IContext =
     predicted === undefined ? point : { ...point, anchor: predicted };
   let closest: IInstantAt | undefined;
   function keep(candidate: IInstantAt): void {
@@ -155,7 +155,7 @@ export function HumanArmSeedHold(
     );
     if (continued.every((arm): boolean => arm !== undefined)) {
       const joined: number[][] = continued.map((arm): number[] => arm!);
-      if (M.evaluate(point, frame(point, joined)).worst.value <= HumanArmTrajectoryTerms.TOLERANCE)
+      if (HumanArmTrajectoryModel.evaluate(point, frame(point, joined)).worst.value <= HumanArmTrajectoryTerms.TOLERANCE)
         return joined;
     }
   }
@@ -167,7 +167,7 @@ export function HumanArmSeedHold(
     )
       ? problem.arms.map(
           (arm: HumanArmSeed.IProblem["arms"][number], a: number): number[] =>
-            G.encode(context.setups[a]!, arm.guess!),
+            HumanArmGeometry.encode(context.setups[a]!, arm.guess!),
         )
       : undefined,
     context.rest,
@@ -180,7 +180,7 @@ export function HumanArmSeedHold(
       proposed.map((arm: readonly number[]): number[] => [...arm]),
     );
   function hard(
-    c: M.IContext,
+    c: HumanArmTrajectoryModel.IContext,
     scenario: number[][][],
     contact: true | "region" = true,
   ): IInstantAt {
@@ -196,7 +196,7 @@ export function HumanArmSeedHold(
   }
   function attempt(q: readonly (readonly number[])[]): number[][] | undefined {
     const candidate: number[][][] = frame(point, q);
-    if (M.evaluate(anchored, candidate).worst.value <= HumanArmTrajectoryTerms.TOLERANCE)
+    if (HumanArmTrajectoryModel.evaluate(anchored, candidate).worst.value <= HumanArmTrajectoryTerms.TOLERANCE)
       return candidate.map((arm: number[][]): number[] => arm[1]!);
     const at: IInstantAt = hard(anchored, candidate);
     if (at.evaluation.worst.value <= HumanArmTrajectoryTerms.TOLERANCE)
@@ -214,14 +214,14 @@ export function HumanArmSeedHold(
   for (const reference of starts) {
     const branches: number[][][] = reference.map(
       (q: number[], a: number): number[][] => {
-        const site: M.ISite | undefined = point.sites[a]![1];
+        const site: HumanArmTrajectoryModel.ISite | undefined = point.sites[a]![1];
         return site === undefined || site.on !== undefined
           ? [q]
           : HumanArmTrajectoryContactCircle(point, a, 1, q);
       },
     );
     for (const q of HumanArmContactConfigurations(branches))
-      if (M.evaluate(point, frame(point, q)).worst.value <= HumanArmTrajectoryTerms.TOLERANCE)
+      if (HumanArmTrajectoryModel.evaluate(point, frame(point, q)).worst.value <= HumanArmTrajectoryTerms.TOLERANCE)
         return q;
   }
   // If the nearest projection pins a contact against an obstacle, use the
@@ -250,17 +250,17 @@ export function HumanArmSeedHold(
   // Test contacts at the ends of the disc's tangent diameters when the
   // nearest projection cannot clear. Each alternative fixes its own point
   // exactly. Test the result against the original surface and all sites.
-  const chosen: (M.ISite | undefined)[] = point.sites.map(
-    (sites: readonly (M.ISite | undefined)[]): M.ISite | undefined => sites[1],
+  const chosen: (HumanArmTrajectoryModel.ISite | undefined)[] = point.sites.map(
+    (sites: readonly (HumanArmTrajectoryModel.ISite | undefined)[]): HumanArmTrajectoryModel.ISite | undefined => sites[1],
   );
   for (let a: number = 0; a < chosen.length; ++a) {
-    const site: M.ISite | undefined = chosen[a];
+    const site: HumanArmTrajectoryModel.ISite | undefined = chosen[a];
     const normal: IAutoMovieVector3 | undefined = point.normals[a]![1];
     if (site === undefined || site.on !== undefined || site.disc === 0)
       continue;
-    for (const axis of normal === undefined ? P.AXES : P.tangents(normal))
+    for (const axis of normal === undefined ? HumanArmTrajectoryPairs.AXES : HumanArmTrajectoryPairs.tangents(normal))
       for (const distance of [-site.disc, site.disc]) {
-        const sites: (M.ISite | undefined)[] = [...chosen];
+        const sites: (HumanArmTrajectoryModel.ISite | undefined)[] = [...chosen];
         sites[a] = {
           ...site,
           point: AutoMovieEngineVector3.add(
@@ -269,12 +269,12 @@ export function HumanArmSeedHold(
           ),
           disc: 0,
         };
-        const moved: M.IContext = pointAt(sites);
+        const moved: HumanArmTrajectoryModel.IContext = pointAt(sites);
         const start: number[][][] = closest!.x;
         const exact: IInstantAt = hard(moved, start);
         if (
           exact.evaluation.worst.value <= HumanArmTrajectoryTerms.TOLERANCE &&
-          M.evaluate(point, exact.x).worst.value <= HumanArmTrajectoryTerms.TOLERANCE
+          HumanArmTrajectoryModel.evaluate(point, exact.x).worst.value <= HumanArmTrajectoryTerms.TOLERANCE
         )
           return exact.x.map((arm: number[][]): number[] => arm[1]!);
       }
@@ -286,7 +286,7 @@ export function HumanArmSeedHold(
     point,
     start,
     pointAt,
-    (c: M.IContext, q: readonly (readonly number[])[]) => {
+    (c: HumanArmTrajectoryModel.IContext, q: readonly (readonly number[])[]) => {
       const at: IInstantAt = hard(c, frame(c, q));
       return {
         x: at.x.map((arm: number[][]): number[] => arm[1]!),
@@ -311,7 +311,7 @@ export function HumanArmSeedHold(
 /*
  * The record of `IInstantAt`'s site.
  */
-type IInstantAt = { x: number[][][]; evaluation: M.IEvaluation };
+type IInstantAt = { x: number[][][]; evaluation: HumanArmTrajectoryModel.IEvaluation };
 
 /*
  * Predict the next hold pose using the site and the carried pose in this knot's
@@ -320,7 +320,7 @@ type IInstantAt = { x: number[][][]; evaluation: M.IEvaluation };
  * moves only by its residual.
  */
 function follow(
-  c: M.IContext,
+  c: HumanArmTrajectoryModel.IContext,
   previous: readonly (readonly number[])[],
   nearest: boolean = false,
 ): number[][] {
@@ -329,12 +329,12 @@ function follow(
       q: readonly number[],
       a: number,
     ): IAutoMovieMotionHumanArmGeometry.IPlaced =>
-      G.placed(c.setups[a]!, c.frames[a]![1]!, q, false),
+      HumanArmGeometry.placed(c.setups[a]!, c.frames[a]![1]!, q, false),
   );
   return previous.map((q: readonly number[], a: number): number[] => {
-    const site: M.ISite | undefined = c.sites[a]![1];
+    const site: HumanArmTrajectoryModel.ISite | undefined = c.sites[a]![1];
     if (site === undefined) return [...q];
-    const located: P.ILocated = P.located(
+    const located: HumanArmTrajectoryPairs.ILocated = HumanArmTrajectoryPairs.located(
       c,
       (b: number): IAutoMovieMotionHumanArmGeometry.IPlaced => placed[b]!,
       a,
@@ -343,7 +343,7 @@ function follow(
     );
     const delta: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
       located.point,
-      P.pad(placed[a]!, site.contact),
+      HumanArmTrajectoryPairs.pad(placed[a]!, site.contact),
     );
     const normal: IAutoMovieVector3 | undefined = located.normal;
     const slide: IAutoMovieVector3 =
@@ -368,7 +368,7 @@ function follow(
       site.contact,
       displacement,
     );
-    return M.ranged(
+    return HumanArmTrajectoryModel.ranged(
       c,
       a,
       q.map((v: number, d: number): number => v + step[d]!),

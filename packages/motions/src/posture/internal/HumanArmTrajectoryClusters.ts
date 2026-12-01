@@ -4,7 +4,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanArmTrajectoryTerms as T } from "./HumanArmTrajectoryTerms";
+import { HumanArmTrajectoryTerms } from "./HumanArmTrajectoryTerms";
 
 /*
  * The runs of a frame's body corners that share a part, each with the sphere
@@ -85,7 +85,7 @@ export namespace HumanArmTrajectoryClusters {
   ): boolean {
     return (
       AutoMovieEngineVector3.distance(cluster.centre, centre) - cluster.radius - radius <
-      T.REACH + MARGIN
+      HumanArmTrajectoryTerms.REACH + MARGIN
     );
   }
 }

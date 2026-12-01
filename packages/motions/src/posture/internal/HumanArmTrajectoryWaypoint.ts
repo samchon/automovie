@@ -8,11 +8,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanArmGeometry as G } from "./HumanArmGeometry";
-import { HumanArmShapes as S } from "./HumanArmShapes";
+import { HumanArmGeometry } from "./HumanArmGeometry";
+import { HumanArmShapes } from "./HumanArmShapes";
 import type { HumanArmTrajectoryContext } from "./HumanArmTrajectoryContext";
-import type { HumanArmTrajectoryModel as M } from "./HumanArmTrajectoryModel";
-import { HumanArmTrajectoryTerms as T } from "./HumanArmTrajectoryTerms";
+import type { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
+import { HumanArmTrajectoryTerms } from "./HumanArmTrajectoryTerms";
 
 /*
  * A waypoint's record, built: the arm resting there placed (`resting`) and its
@@ -32,31 +32,31 @@ export function HumanArmTrajectoryWaypoint(
   setups: readonly IAutoMovieMotionHumanArmGeometry.ISetup[],
   resting: readonly (readonly number[])[],
   frames: IAutoMovieMotionHumanArmGeometry.IFrame[],
-  sites: (M.ISite | undefined)[],
+  sites: (HumanArmTrajectoryModel.ISite | undefined)[],
 ): HumanArmTrajectoryWaypoint.IWaypoint {
   const placed: IAutoMovieMotionHumanArmGeometry.IPlaced[] = setups.map(
     (
       setup: IAutoMovieMotionHumanArmGeometry.ISetup,
       a: number,
     ): IAutoMovieMotionHumanArmGeometry.IPlaced =>
-      G.placed(setup, frames[a]!, resting[a]!),
+      HumanArmGeometry.placed(setup, frames[a]!, resting[a]!),
   );
   const colliders: IAutoMovieMotionHumanArmGeometry.IShape[][] = frames.map(
     (
       frame: IAutoMovieMotionHumanArmGeometry.IFrame,
       a: number,
     ): IAutoMovieMotionHumanArmGeometry.IShape[] =>
-      S.colliders(frame, placed[a]!),
+      HumanArmShapes.colliders(frame, placed[a]!),
   );
   const touched: number[] = sites.map((): number => -1);
   const heights: (number | undefined)[] = sites.map((): undefined => undefined);
   const normals: (IAutoMovieVector3 | undefined)[] = sites.map(
-    (site: M.ISite | undefined, a: number): IAutoMovieVector3 | undefined => {
+    (site: HumanArmTrajectoryModel.ISite | undefined, a: number): IAutoMovieVector3 | undefined => {
       // A grip on a held object touches no surface of the body: it is held to
       // its point on every axis, so it has no touched collider.
       if (site === undefined || problem.arms[a]!.grasp !== undefined)
         return undefined;
-      const on: M.ISite["on"] = site.on;
+      const on: HumanArmTrajectoryModel.ISite["on"] = site.on;
       const candidates: IAutoMovieMotionHumanArmGeometry.IShape[] =
         on === undefined ? frames[a]!.shapes : colliders[on.arm]!;
       const owners: NormalsOwnersItem[] =
@@ -112,7 +112,7 @@ export function HumanArmTrajectoryWaypoint(
     normals,
     reachable: frames.map(
       (frame: IAutoMovieMotionHumanArmGeometry.IFrame, a: number): number[] =>
-        S.reachable(frame, placed[a]!, T.REACH),
+        HumanArmShapes.reachable(frame, placed[a]!, HumanArmTrajectoryTerms.REACH),
     ),
   };
 }
@@ -137,7 +137,7 @@ export namespace HumanArmTrajectoryWaypoint {
     /*
      * Each arm's site, on the hold.
      */
-    sites: (M.ISite | undefined)[];
+    sites: (HumanArmTrajectoryModel.ISite | undefined)[];
     /*
      * Each arm resting at the waypoint, placed: the rest arm, or at a fixed
      * last waypoint the arm the action leaves to, which the waypoint holds.

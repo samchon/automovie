@@ -1,5 +1,5 @@
 import type { HumanArmSeed } from "./HumanArmSeed";
-import { HumanArmTrajectoryModel as M } from "./HumanArmTrajectoryModel";
+import { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
 
 /*
  * The iterate after a step of the convex subproblem: each inner waypoint's free
@@ -20,14 +20,14 @@ export function HumanArmTrajectoryStep(
 ): number[][][] {
   return x.map((arm: readonly (readonly number[])[], a: number): number[][] =>
     arm.map((v: readonly number[], k: number): number[] => {
-      if (!M.inner(c, k)) return [...v];
+      if (!HumanArmTrajectoryModel.inner(c, k)) return [...v];
       const held: number[] | undefined = pinned?.get(c.times[k]!)?.[a];
       if (held !== undefined && c.sites[a]![k] !== undefined) return [...held];
       const out: number[] = [...v];
       c.free[a]!.forEach((d: number, f: number): void => {
         out[d] = out[d]! + step[(k - 1) * c.width + c.offset[a]! + f]!;
       });
-      return M.ranged(c, a, out);
+      return HumanArmTrajectoryModel.ranged(c, a, out);
     }),
   );
 }
@@ -36,7 +36,7 @@ export function HumanArmTrajectoryStep(
  * The knot and chart data needed to apply a step.
  */
 type StepContext = Pick<
-  M.IContext,
+  HumanArmTrajectoryModel.IContext,
   | "n"
   | "open"
   | "times"

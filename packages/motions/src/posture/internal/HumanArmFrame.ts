@@ -18,9 +18,9 @@ import type {
 
 import { AutoMovieMotionHumanAuditTangleModel } from "../../audit/internal/AutoMovieMotionHumanAuditTangleModel";
 import { HumanGrip } from "../../handling/internal/HumanGrip";
-import { HumanArmGeometry as G } from "./HumanArmGeometry";
+import { HumanArmGeometry } from "./HumanArmGeometry";
 import { HumanArmShapeBox } from "./HumanArmShapeBox";
-import { HumanArmShapes as S } from "./HumanArmShapes";
+import { HumanArmShapes } from "./HumanArmShapes";
 import { HumanArmTrajectoryTerms } from "./HumanArmTrajectoryTerms";
 import { HumanColliderCorners } from "./HumanColliderCorners";
 import { HumanColliders } from "./HumanColliders";
@@ -44,7 +44,7 @@ import { poseBones } from "./poseBones";
  */
 export function HumanArmFrame(
   setup: IAutoMovieMotionHumanArmGeometry.ISetup,
-  base: G.IBase,
+  base: HumanArmGeometry.IBase,
   alone: boolean,
   prepared?: ReturnType<typeof AutoMovieEngineKinematics.preparePoseResolution>,
 ): IAutoMovieMotionHumanArmGeometry.IFrame {
@@ -56,7 +56,7 @@ export function HumanArmFrame(
     ? "left"
     : "right";
   const parents: ReadonlyMap<string, IAutoMovieResolvedBone> = resolved;
-  const parentBone: string | null = G.parent(body, bones.upper);
+  const parentBone: string | null = HumanArmGeometry.parent(body, bones.upper);
   const parent: IAutoMovieResolvedBone | undefined =
     parentBone === null ? undefined : parents.get(parentBone);
   if (parent === undefined)
@@ -191,7 +191,7 @@ export function HumanArmFrame(
     const part: number = parts.get(segment) ?? own.get(segment.bone) ?? -1;
     for (const shape of segment.shapes)
       shapes.push(
-        S.bounded(
+        HumanArmShapes.bounded(
           segment.bone,
           part,
           segment.pose,
@@ -318,7 +318,7 @@ export function HumanArmFrame(
     (segment: IAutoMovieMotionHumanColliders.IExternal, i: number): void => {
       for (const shape of segment.shapes)
         shapes.push({
-          ...S.bounded(
+          ...HumanArmShapes.bounded(
             `${segment.subject}:${segment.part}`,
             model.parts.length + others.length + i,
             segment.pose,

@@ -1,9 +1,9 @@
 import type { IAutoMovieMotionHumanQuadraticProgram } from "@automovie/interface";
 
-import { HumanArmGeometry as G } from "./HumanArmGeometry";
+import { HumanArmGeometry } from "./HumanArmGeometry";
 import { HumanArmTrajectoryInvalid } from "./HumanArmTrajectoryInvalid";
-import type { HumanArmTrajectoryModel as M } from "./HumanArmTrajectoryModel";
-import { HumanArmTrajectoryTerms as T } from "./HumanArmTrajectoryTerms";
+import type { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
+import { HumanArmTrajectoryTerms } from "./HumanArmTrajectoryTerms";
 
 /*
  * Build the elastic domain rows at one arm's inner waypoint.
@@ -20,7 +20,7 @@ import { HumanArmTrajectoryTerms as T } from "./HumanArmTrajectoryTerms";
  * evaluation reads them (`HumanArmTrajectoryRangeExcess`).
  */
 export function HumanArmTrajectoryRanges(
-  c: M.IContext,
+  c: HumanArmTrajectoryModel.IContext,
   a: number,
   k: number,
   v: readonly number[],
@@ -29,13 +29,13 @@ export function HumanArmTrajectoryRanges(
 ): IAutoMovieMotionHumanQuadraticProgram.IRow[] {
   const rows: IAutoMovieMotionHumanQuadraticProgram.IRow[] = [];
   const xy: number = Math.hypot(v[0]!, v[1]!);
-  if (xy > 0.6 * G.SCALE)
+  if (xy > 0.6 * HumanArmGeometry.SCALE)
     rows.push({
       key: `r|${a}|${k}`,
       index: [index(a, k, 0), index(a, k, 1)],
-      coef: [(T.RANGE * v[0]!) / xy, (T.RANGE * v[1]!) / xy],
+      coef: [(HumanArmTrajectoryTerms.RANGE * v[0]!) / xy, (HumanArmTrajectoryTerms.RANGE * v[1]!) / xy],
       l: -Infinity,
-      u: T.RANGE * (HumanArmTrajectoryInvalid.swing(c, a) - xy),
+      u: HumanArmTrajectoryTerms.RANGE * (HumanArmTrajectoryInvalid.swing(c, a) - xy),
       weight,
     });
   c.free[a]!.forEach((d: number, f: number): void => {
@@ -44,9 +44,9 @@ export function HumanArmTrajectoryRanges(
     rows.push({
       key: `b|${a}|${k}|${d}`,
       index: [index(a, k, f)],
-      coef: [T.RANGE],
-      l: T.RANGE * (bound[0] - v[d]!),
-      u: T.RANGE * (bound[1] - v[d]!),
+      coef: [HumanArmTrajectoryTerms.RANGE],
+      l: HumanArmTrajectoryTerms.RANGE * (bound[0] - v[d]!),
+      u: HumanArmTrajectoryTerms.RANGE * (bound[1] - v[d]!),
       weight,
     });
   });

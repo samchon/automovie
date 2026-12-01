@@ -8,10 +8,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanArmGeometry as G } from "./HumanArmGeometry";
-import { HumanArmShapes as S } from "./HumanArmShapes";
+import { HumanArmGeometry } from "./HumanArmGeometry";
+import { HumanArmShapes } from "./HumanArmShapes";
 import { HumanArmTrajectoryHalfStep } from "./HumanArmTrajectoryHalfStep";
-import type { HumanArmTrajectoryModel as M } from "./HumanArmTrajectoryModel";
+import type { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
 
 /*
  * An arm's parts at a placement with its collider probes.
@@ -22,7 +22,7 @@ import type { HumanArmTrajectoryModel as M } from "./HumanArmTrajectoryModel";
  * Returns: The parts, in the order their probes first appear.
  */
 export function HumanArmTrajectoryLinks(
-  c: M.IContext,
+  c: HumanArmTrajectoryModel.IContext,
   a: number,
   k: number,
   placed: IAutoMovieMotionHumanArmGeometry.IPlaced,
@@ -38,7 +38,7 @@ export function HumanArmTrajectoryLinks(
   // (`grouped`); a placement reads only the sphere about its probes. A
   // placement without its collider probes has no parts.
   const result: HumanArmTrajectoryLinks.ILink[] = (
-    placed.probes.length > G.SURFACE
+    placed.probes.length > HumanArmGeometry.SURFACE
       ? grouped(frame, c.setups[a]!.body.tangle)
       : []
   ).map((group: IGroup): HumanArmTrajectoryLinks.ILink => {
@@ -115,7 +115,7 @@ function grouped(
       };
       groups.set(part, group);
     }
-    group.probes.push(G.SURFACE + i);
+    group.probes.push(HumanArmGeometry.SURFACE + i);
   });
   const out: readonly IGroup[] = [...groups.values()];
   GROUPS.set(frame, out);
@@ -205,7 +205,7 @@ export namespace HumanArmTrajectoryLinks {
   ): Map<number, AutoMovieEnginePhysicsGjkTypes.ISolid[]> {
     // The placement's own solids (`HumanArmShapes.placedColliders`), in the
     // same collider and shape order, built once for every reader.
-    const placedColliders: S.IPlacedColliders = S.placedColliders(
+    const placedColliders: HumanArmShapes.IPlacedColliders = HumanArmShapes.placedColliders(
       frame,
       placed,
     );
@@ -254,7 +254,7 @@ export namespace HumanArmTrajectoryLinks {
    * Returns: The casts, one per solid the part has at the first frame.
    */
   export function cast(
-    c: M.IContext,
+    c: HumanArmTrajectoryModel.IContext,
     a: number,
     k: number,
     part: number,

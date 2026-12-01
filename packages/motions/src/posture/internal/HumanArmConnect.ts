@@ -1,5 +1,5 @@
-import { HumanArmPathSimplify as Simplify } from "./HumanArmPathSimplify";
-import { HumanMersenneTwister as MT } from "./HumanMersenneTwister";
+import { HumanArmPathSimplify } from "./HumanArmPathSimplify";
+import { HumanMersenneTwister } from "./HumanMersenneTwister";
 import { HumanRandomSeeds } from "./HumanRandomSeeds";
 
 /*
@@ -136,10 +136,10 @@ export namespace HumanArmConnect {
     const seeds: HumanRandomSeeds.IState = HumanRandomSeeds.create(
       HumanRandomSeeds.DEFAULT_SEED,
     );
-    const simplifying: MT.IState = MT.create(HumanRandomSeeds.next(seeds));
-    const repairing: MT.IState = MT.create(HumanRandomSeeds.next(seeds));
-    const sampling: MT.IState = MT.create(HumanRandomSeeds.next(seeds));
-    const ptc: Simplify.ITermination = { calls: 0, max: ITERATIONS };
+    const simplifying: HumanMersenneTwister.IState = HumanMersenneTwister.create(HumanRandomSeeds.next(seeds));
+    const repairing: HumanMersenneTwister.IState = HumanMersenneTwister.create(HumanRandomSeeds.next(seeds));
+    const sampling: HumanMersenneTwister.IState = HumanMersenneTwister.create(HumanRandomSeeds.next(seeds));
+    const ptc: HumanArmPathSimplify.ITermination = { calls: 0, max: ITERATIONS };
     if (!query.valid(query.goal)) return null;
     const repaired: boolean = !query.valid(query.start);
     const root: number[] | null = repaired
@@ -150,7 +150,7 @@ export namespace HumanArmConnect {
     const start: ITree = { nodes: [root], parent: [-1], forward: true };
     const goal: ITree = { nodes: [], parent: [], forward: false };
     let startTree: boolean = true;
-    while (!Simplify.fired(ptc)) {
+    while (!HumanArmPathSimplify.fired(ptc)) {
       const tree: ITree = startTree ? start : goal;
       startTree = !startTree;
       const other: ITree = startTree ? start : goal;
@@ -169,7 +169,7 @@ export namespace HumanArmConnect {
       if (grown.state === "trapped") continue;
       const target: number[] = [...tree.nodes[grown.added]!];
       let connected: IGrowth = { state: "advanced", added: -1 };
-      while (!Simplify.fired(ptc) && connected.state === "advanced")
+      while (!HumanArmPathSimplify.fired(ptc) && connected.state === "advanced")
         connected = grow(other, target, space, true);
       if (connected.state !== "reached") continue;
 
@@ -183,7 +183,7 @@ export namespace HumanArmConnect {
         ...branch(start, startEnd).reverse(),
         ...branch(goal, goalEnd),
       ];
-      Simplify.smooth(path, space, simplifying, ptc);
+      HumanArmPathSimplify.smooth(path, space, simplifying, ptc);
       return repaired ? [[...query.start], ...path] : path;
     }
     return null;
@@ -371,20 +371,20 @@ export namespace HumanArmConnect {
       // `sampleUniform` within the space's own bounds: a disc's pair
       // uniformly within the disc (r = R sqrt(u), theta = 2 pi v), every other
       // coordinate within its range, then the time.
-      sample: (rng: MT.IState): number[] => {
+      sample: (rng: HumanMersenneTwister.IState): number[] => {
         const q: number[] = new Array<number>(dims + 1).fill(0);
         for (let i: number = 0; i < dims; ++i) {
           const disc: IDisc | undefined = owner[i];
           if (disc === undefined)
-            q[i] = MT.uniformReal(rng, query.low[i]!, query.high[i]!);
+            q[i] = HumanMersenneTwister.uniformReal(rng, query.low[i]!, query.high[i]!);
           else if (disc.x === i) {
-            const r: number = disc.radius * Math.sqrt(MT.uniform01(rng));
-            const theta: number = 2 * Math.PI * MT.uniform01(rng);
+            const r: number = disc.radius * Math.sqrt(HumanMersenneTwister.uniform01(rng));
+            const theta: number = 2 * Math.PI * HumanMersenneTwister.uniform01(rng);
             q[disc.x] = r * Math.cos(theta);
             q[disc.y] = r * Math.sin(theta);
           }
         }
-        q[dims] = MT.uniformReal(rng, time[0], time[1]);
+        q[dims] = HumanMersenneTwister.uniformReal(rng, time[0], time[1]);
         return q;
       },
       range: RANGE,
@@ -488,7 +488,7 @@ export namespace HumanArmConnect {
    * (`getVariableRandomPositionsNearBy`), keeps it in the state, and stops at
    * the first valid state; the time is kept.
    */
-  function repair(query: IQuery, rng: MT.IState): number[] | null {
+  function repair(query: IQuery, rng: HumanMersenneTwister.IState): number[] | null {
     const dims: number = query.low.length;
     // Each coordinate's disc, read once when the space is prepared.
     const owner: (IDisc | undefined)[] = new Array<IDisc | undefined>(dims);
@@ -500,7 +500,7 @@ export namespace HumanArmConnect {
     for (let c: number = 0; c < ATTEMPTS; ++c)
       for (let i: number = 0; i < dims; ++i) {
         const reach: number = JIGGLE * (query.high[i]! - query.low[i]!);
-        state[i] = MT.uniformReal(
+        state[i] = HumanMersenneTwister.uniformReal(
           rng,
           Math.max(query.low[i]!, query.start[i]! - reach),
           Math.min(query.high[i]!, query.start[i]! + reach),
@@ -512,11 +512,11 @@ export namespace HumanArmConnect {
   /*
    * The compound space as the planner reads it.
    */
-  interface ISpace extends Simplify.ISpace {
+  interface ISpace extends HumanArmPathSimplify.ISpace {
     /*
      * A uniform sample (`CompoundStateSampler::sampleUniform`).
      */
-    sample: (rng: MT.IState) => number[];
+    sample: (rng: HumanMersenneTwister.IState) => number[];
 
     /*
      * Whether a state is valid (`StateValidityChecker::isValid`).

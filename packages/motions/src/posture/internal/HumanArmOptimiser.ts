@@ -4,19 +4,19 @@ import type {
   IAutoMovieMotionHumanSequentialConvex,
 } from "@automovie/interface";
 
-import { HUMAN_ARM_COORDINATE_RATES as RATES } from "./HUMAN_ARM_COORDINATE_RATES";
-import { HumanArmGeometry as G } from "./HumanArmGeometry";
+import { HUMAN_ARM_COORDINATE_RATES } from "./HUMAN_ARM_COORDINATE_RATES";
+import { HumanArmGeometry } from "./HumanArmGeometry";
 import type { HumanArmSeed } from "./HumanArmSeed";
 import { HumanArmSiteStepFeasible } from "./HumanArmSiteStepFeasible";
 import { HumanArmTrajectoryConvex } from "./HumanArmTrajectoryConvex";
 import { HumanArmTrajectoryEvaluate } from "./HumanArmTrajectoryEvaluate";
-import { HumanArmTrajectoryKnots as Knots } from "./HumanArmTrajectoryKnots";
-import { HumanArmTrajectoryModel as M } from "./HumanArmTrajectoryModel";
-import { HumanArmTrajectoryRateProjection as Projection } from "./HumanArmTrajectoryRateProjection";
+import { HumanArmTrajectoryKnots } from "./HumanArmTrajectoryKnots";
+import { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
+import { HumanArmTrajectoryRateProjection } from "./HumanArmTrajectoryRateProjection";
 import { HumanArmTrajectorySmooth } from "./HumanArmTrajectorySmooth";
 import type { HumanQuadraticInteriorSession } from "./HumanQuadraticInteriorSession";
-import { HumanQuadraticProgram as QP } from "./HumanQuadraticProgram";
-import { HumanSequentialConvex as SCO } from "./HumanSequentialConvex";
+import { HumanQuadraticProgram } from "./HumanQuadraticProgram";
+import { HumanSequentialConvex } from "./HumanSequentialConvex";
 import { HumanArmTrajectoryTerms } from "./HumanArmTrajectoryTerms";
 import { HumanArmTrajectoryStep } from "./HumanArmTrajectoryStep";
 
@@ -50,12 +50,12 @@ export namespace HumanArmOptimiser {
      * Each arm's velocity and acceleration at each knot, where the waypoints
      * are knots on a finer frame grid; absent where they are read themselves.
      */
-    rates?: Knots.IRates;
+    rates?: HumanArmTrajectoryKnots.IRates;
 
     /*
      * Their reading, which admits or refuses the path played.
      */
-    evaluation: M.IEvaluation;
+    evaluation: HumanArmTrajectoryModel.IEvaluation;
 
     /*
      * The merit coefficient the solve ended at.
@@ -78,7 +78,7 @@ export namespace HumanArmOptimiser {
    * interpolant, and the steps are the knots' (`HumanArmTrajectoryKnots`);
    * absent, or for a still configuration, the waypoints are read themselves.
    * Parameter rates: The knots' velocities and accelerations to start from; the
-   * minimum-jerk spline's through `start` when absent (`Knots.rates`).
+   * minimum-jerk spline's through `start` when absent (`HumanArmTrajectoryKnots.rates`).
    * Parameter pinned: The hold poses whose positions stay fixed.
    * Parameter fixSite: The hold's hard contact equality, at its projection or a
    * point selected within an inscribed region.
@@ -86,28 +86,28 @@ export namespace HumanArmOptimiser {
    * coefficient it was reached at.
    */
   export function optimise(
-    context: M.IContext,
+    context: HumanArmTrajectoryModel.IContext,
     start: readonly (readonly (readonly number[])[])[],
     from?: number,
-    fine?: M.IContext,
-    rates?: Knots.IRates,
+    fine?: HumanArmTrajectoryModel.IContext,
+    rates?: HumanArmTrajectoryKnots.IRates,
     pinned?: HumanArmSeed.IHolds,
     fixSite: boolean | "region" = false,
   ): IOptimised {
     // With a frame grid finer than the waypoints, the waypoints are knots:
     // the model is read and linearised at every grid instant on their
     // interpolant, and each subproblem is carried onto the knots' steps.
-    const grid: M.IContext | undefined =
+    const grid: HumanArmTrajectoryModel.IContext | undefined =
       fine !== undefined && !context.still && fine.n > context.n
         ? fine
         : undefined;
-    const read: M.IContext = grid ?? context;
-    const weights: Knots.IWeight[][] | undefined =
-      grid === undefined ? undefined : Knots.weights(context.times, grid.times);
+    const read: HumanArmTrajectoryModel.IContext = grid ?? context;
+    const weights: HumanArmTrajectoryKnots.IWeight[][] | undefined =
+      grid === undefined ? undefined : HumanArmTrajectoryKnots.weights(context.times, grid.times);
     function spread(it: IIterate): number[][][] {
       return grid === undefined
         ? it.x
-        : Knots.read(context.times, grid.times, it.x, it.rates);
+        : HumanArmTrajectoryKnots.read(context.times, grid.times, it.x, it.rates);
     }
 
     // The clearance is read at the knots' own instants and over the
@@ -141,9 +141,9 @@ export namespace HumanArmOptimiser {
               q: readonly number[],
               k: number,
             ): IAutoMovieMotionHumanArmGeometry.IPlaced | undefined =>
-              M.inner(read, k)
+              HumanArmTrajectoryModel.inner(read, k)
                 ? undefined
-                : G.placed(read.setups[a]!, read.frames[a]![k]!, q),
+                : HumanArmGeometry.placed(read.setups[a]!, read.frames[a]![k]!, q),
           ),
         )
       : undefined;
@@ -156,10 +156,10 @@ export namespace HumanArmOptimiser {
         x: it.x,
         ...(it.rates === undefined
           ? {}
-          : { rates: Projection(context, it.x, limited(context, it.rates)) }),
+          : { rates: HumanArmTrajectoryRateProjection(context, it.x, limited(context, it.rates)) }),
       }),
       evaluate: (x: IIterate): IReading => {
-        const evaluation: M.IEvaluation = HumanArmTrajectoryEvaluate(
+        const evaluation: HumanArmTrajectoryModel.IEvaluation = HumanArmTrajectoryEvaluate(
           read,
           spread(x),
           undefined,
@@ -188,7 +188,7 @@ export namespace HumanArmOptimiser {
             fixSite,
           );
         return shell(
-          grid === undefined ? built : Knots.reduce(context, weights!, built),
+          grid === undefined ? built : HumanArmTrajectoryKnots.reduce(context, weights!, built),
           x,
           evaluation,
           coefficient,
@@ -253,7 +253,7 @@ export namespace HumanArmOptimiser {
             session.point = undefined;
             scaled.at = coefficient;
           }
-          const solved: Float64Array | undefined = QP.interior(
+          const solved: Float64Array | undefined = HumanQuadraticProgram.interior(
             trusted,
             session,
           )?.x;
@@ -265,7 +265,7 @@ export namespace HumanArmOptimiser {
           // the iterate, its constant, which the iterate's exact objective is.
           return {
             trial: stepped(context, x, solved, grid !== undefined, pinned),
-            merit: evaluation.objective + QP.value(model, solved),
+            merit: evaluation.objective + HumanQuadraticProgram.value(model, solved),
             failed: false,
           };
         },
@@ -276,16 +276,16 @@ export namespace HumanArmOptimiser {
     const solved: IAutoMovieMotionHumanSequentialConvex.IResult<
       IIterate,
       IReading
-    > = SCO.minimise(
+    > = HumanSequentialConvex.minimise(
       problem,
       {
         x: first,
         ...(grid === undefined
           ? {}
-          : { rates: rates ?? Knots.rates(context.times, first) }),
+          : { rates: rates ?? HumanArmTrajectoryKnots.rates(context.times, first) }),
       },
       {
-        ...SCO.DEFAULTS,
+        ...HumanSequentialConvex.DEFAULTS,
         ...TRAJECTORY,
         ...(from === undefined ? {} : { meritErrorCoeff: from }),
       },
@@ -304,13 +304,13 @@ export namespace HumanArmOptimiser {
    * others kept, as the waypoints are projected into their ranges (`closest`),
    * so every trust box holds the step of no change.
    */
-  function limited(c: M.IContext, rates: Knots.IRates): Knots.IRates {
+  function limited(c: HumanArmTrajectoryModel.IContext, rates: HumanArmTrajectoryKnots.IRates): HumanArmTrajectoryKnots.IRates {
     return {
       velocities: rates.velocities.map((arm: number[][]): number[][] =>
         arm.map((v: number[], k: number): number[] =>
-          M.inner(c, k)
+          HumanArmTrajectoryModel.inner(c, k)
             ? v.map((value: number, d: number): number => {
-                const rate: number = RATES[d] ?? Infinity;
+                const rate: number = HUMAN_ARM_COORDINATE_RATES[d] ?? Infinity;
                 return Math.min(rate, Math.max(-rate, value));
               })
             : [...v],
@@ -327,7 +327,7 @@ export namespace HumanArmOptimiser {
    * `HumanArmTrajectoryModel.ranged`, the others kept.
    */
   function closest(
-    c: M.IContext,
+    c: HumanArmTrajectoryModel.IContext,
     x: readonly (readonly (readonly number[])[])[],
     pinned?: HumanArmSeed.IHolds,
   ): number[][][] {
@@ -336,7 +336,7 @@ export namespace HumanArmOptimiser {
         const held: number[] | undefined = pinned?.get(c.times[k]!)?.[a];
         if (held !== undefined && c.sites[a]![k] !== undefined)
           return [...held];
-        return M.inner(c, k) ? M.ranged(c, a, v) : [...v];
+        return HumanArmTrajectoryModel.inner(c, k) ? HumanArmTrajectoryModel.ranged(c, a, v) : [...v];
       }),
     );
   }
@@ -348,7 +348,7 @@ export namespace HumanArmOptimiser {
    * projection after the step).
    */
   function rangesOf(
-    c: M.IContext,
+    c: HumanArmTrajectoryModel.IContext,
     it: IIterate,
     n: number,
     knotted: boolean,
@@ -360,11 +360,11 @@ export namespace HumanArmOptimiser {
     );
     const stride: number = knotted ? 3 * c.width : c.width;
     for (let k: number = 1; k < c.n; ++k) {
-      if (!M.inner(c, k)) continue;
+      if (!HumanArmTrajectoryModel.inner(c, k)) continue;
       const fixed: boolean = pinned?.has(c.times[k]!) === true;
       // A knot's velocity and acceleration are the subproblem's variables in
-      // its own time scale (`Knots.span`), in the positions' units.
-      const span: number = Knots.span(c.times, k);
+      // its own time scale (`HumanArmTrajectoryKnots.span`), in the positions' units.
+      const span: number = HumanArmTrajectoryKnots.span(c.times, k);
       c.free.forEach((free: readonly number[], a: number): void =>
         free.forEach((d: number, f: number): void => {
           const base: number = (k - 1) * stride + c.offset[a]! + f;
@@ -381,7 +381,7 @@ export namespace HumanArmOptimiser {
           // retiming holds it to (`HUMAN_ARM_COORDINATE_RATES`, TOPP-RA's
           // first-order constraint); the acceleration, which the retiming
           // leaves unbounded, only within the trust box.
-          const rate: number = RATES[d] ?? Infinity;
+          const rate: number = HUMAN_ARM_COORDINATE_RATES[d] ?? Infinity;
           const v: number = it.rates.velocities[a]![k]![d]!;
           // An iterate the solver's own tolerance left just past the limit keeps
           // the step of no change in its range.
@@ -408,7 +408,7 @@ export namespace HumanArmOptimiser {
    * (`HumanArmTrajectoryRateProjection`).
    */
   function stepped(
-    c: M.IContext,
+    c: HumanArmTrajectoryModel.IContext,
     it: IIterate,
     solved: Float64Array,
     knotted: boolean,
@@ -431,12 +431,12 @@ export namespace HumanArmOptimiser {
         arm.map((v: number[]): number[] => [...v]),
     );
     for (let k: number = 1; k < c.n; ++k) {
-      if (!M.inner(c, k)) continue;
+      if (!HumanArmTrajectoryModel.inner(c, k)) continue;
       c.free.forEach((free: readonly number[], a: number): void =>
         free.forEach((d: number, f: number): void => {
           const base: number = (k - 1) * 3 * width + c.offset[a]! + f;
-          // The steps are in the knot's own time scale (`Knots.span`).
-          const span: number = Knots.span(c.times, k);
+          // The steps are in the knot's own time scale (`HumanArmTrajectoryKnots.span`).
+          const span: number = HumanArmTrajectoryKnots.span(c.times, k);
           velocities[a]![k]![d] =
             velocities[a]![k]![d]! + solved[base + width]! / span;
           accelerations[a]![k]![d] =
@@ -448,7 +448,7 @@ export namespace HumanArmOptimiser {
     const x: number[][][] = HumanArmTrajectoryStep(c, it.x, positions, pinned);
     return {
       x,
-      rates: Projection(c, x, { velocities, accelerations }),
+      rates: HumanArmTrajectoryRateProjection(c, x, { velocities, accelerations }),
     };
   }
 
@@ -465,13 +465,13 @@ export namespace HumanArmOptimiser {
     /*
      * The knots' rates; absent where the waypoints are read themselves.
      */
-    rates?: Knots.IRates;
+    rates?: HumanArmTrajectoryKnots.IRates;
   }
   /*
    * An iterate's reading for the loop: the model's, with its greatest
    * violation.
    */
-  interface IReading extends M.IEvaluation {
+  interface IReading extends HumanArmTrajectoryModel.IEvaluation {
     /*
      * The worst violation past its slack (`IWorst.value`).
      */
@@ -511,7 +511,7 @@ export namespace HumanArmOptimiser {
   /*
    * A coordinate's hard range, as the context holds it.
    */
-  type Bound = M.IContext["bounds"][number][number];
+  type Bound = HumanArmTrajectoryModel.IContext["bounds"][number][number];
 }
 
 /*

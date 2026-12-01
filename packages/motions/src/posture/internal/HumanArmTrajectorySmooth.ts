@@ -1,5 +1,5 @@
-import { HumanArmTrajectoryModel as M } from "./HumanArmTrajectoryModel";
-import { HumanArmTrajectoryTerms as T } from "./HumanArmTrajectoryTerms";
+import { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
+import { HumanArmTrajectoryTerms } from "./HumanArmTrajectoryTerms";
 
 /*
  * A context's quadratic terms and their curvature.
@@ -7,7 +7,7 @@ import { HumanArmTrajectoryTerms as T } from "./HumanArmTrajectoryTerms";
  * Returns: The record, owned by the caller.
  */
 export function HumanArmTrajectorySmooth(
-  c: M.IContext,
+  c: HumanArmTrajectoryModel.IContext,
 ): HumanArmTrajectorySmooth.ISmooth {
   const n: number = c.n;
   const vars: number = (c.open ? n - 1 : n - 2) * c.width;
@@ -25,7 +25,7 @@ export function HumanArmTrajectorySmooth(
     for (let k: number = c.still ? 2 : 0; k < (c.still ? n - 2 : n); ++k)
       free.forEach((d: number, f: number): void => {
         // An end's neighbour beyond it is the trajectory beyond a stretch
-        // (`M.IContext.beyond`), a constant, or the end itself.
+        // (`HumanArmTrajectoryModel.IContext.beyond`), a constant, or the end itself.
         const before: readonly number[] | undefined =
           k === 0 ? c.beyond?.before?.[a] : undefined;
         const after: readonly number[] | undefined =
@@ -38,7 +38,7 @@ export function HumanArmTrajectorySmooth(
         const index: number[] = [];
         const coef: number[] = [];
         for (const [j, w] of from) {
-          if (!M.inner(c, j)) continue;
+          if (!HumanArmTrajectoryModel.inner(c, j)) continue;
           const at: number = index.indexOf(variable(a, j, f));
           if (at >= 0) coef[at] = coef[at]! + w;
           else {
@@ -48,7 +48,7 @@ export function HumanArmTrajectorySmooth(
         }
         if (index.length > 0)
           terms.push({
-            weight: T.ACCELERATION,
+            weight: HumanArmTrajectoryTerms.ACCELERATION,
             index,
             coef,
             arm: a,
@@ -64,7 +64,7 @@ export function HumanArmTrajectorySmooth(
       for (let k: number = 1; k + 1 < n; ++k)
         free.forEach((d: number, f: number): void => {
           terms.push({
-            weight: T.ACCELERATION,
+            weight: HumanArmTrajectoryTerms.ACCELERATION,
             index: [variable(a, k, f)],
             coef: [1],
             arm: a,

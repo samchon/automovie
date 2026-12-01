@@ -1,7 +1,7 @@
 import { AutoMovieEngineRomTolerance } from "@automovie/engine";
 
-import type { HumanArmTrajectoryKnots as Knots } from "./HumanArmTrajectoryKnots";
-import { HumanArmTrajectoryModel as M } from "./HumanArmTrajectoryModel";
+import type { HumanArmTrajectoryKnots } from "./HumanArmTrajectoryKnots";
+import { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
 import { HumanArmTrajectoryInvalid } from "./HumanArmTrajectoryInvalid";
 
 /*
@@ -21,8 +21,8 @@ import { HumanArmTrajectoryInvalid } from "./HumanArmTrajectoryInvalid";
 export function HumanArmTrajectoryRateProjection(
   c: RangeContext,
   x: readonly (readonly (readonly number[])[])[],
-  rates: Knots.IRates,
-): Knots.IRates {
+  rates: HumanArmTrajectoryKnots.IRates,
+): HumanArmTrajectoryKnots.IRates {
   const velocities: number[][][] = rates.velocities.map(
     (arm: number[][]): number[][] => arm.map((v: number[]): number[] => [...v]),
   );
@@ -30,7 +30,7 @@ export function HumanArmTrajectoryRateProjection(
     (arm: number[][]): number[][] => arm.map((v: number[]): number[] => [...v]),
   );
   for (let k: number = 1; k < c.n; ++k) {
-    if (!M.inner(c, k)) continue;
+    if (!HumanArmTrajectoryModel.inner(c, k)) continue;
     const spans: readonly number[] =
       k + 1 < c.n
         ? [c.times[k - 1]! - c.times[k]!, c.times[k + 1]! - c.times[k]!]
@@ -83,7 +83,7 @@ export function HumanArmTrajectoryRateProjection(
  * Physical ranges and the clock shared by the adjacent quintics.
  */
 type RangeContext = Pick<
-  M.IContext,
+  HumanArmTrajectoryModel.IContext,
   "times" | "n" | "open" | "free" | "bounds" | "rest" | "back"
 >;
 

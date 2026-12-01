@@ -7,7 +7,7 @@ import type {
   IAutoMovieQuaternion,
 } from "@automovie/interface";
 
-import { HumanArmGeometry as G } from "./HumanArmGeometry";
+import { HumanArmGeometry } from "./HumanArmGeometry";
 
 /*
  * A shoulder's clinical triple on the reading nearest another triple.
@@ -46,7 +46,7 @@ export function HumanArmBranch(
       other[k] = wrap(k === middle ? 180 - read[k]! : read[k]! + 180);
     const distance: number = apart(other, near);
     if (distance >= least) continue;
-    const made: IAutoMovieQuaternion = G.rotation(
+    const made: IAutoMovieQuaternion = HumanArmGeometry.rotation(
       setup,
       setup.bones.upper,
       other,

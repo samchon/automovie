@@ -1,13 +1,13 @@
 import type { IAutoMovieMotionHumanArmClearance } from "@automovie/interface";
 
-import { HUMAN_ARM_COORDINATE_RATES as RATES } from "./HUMAN_ARM_COORDINATE_RATES";
+import { HUMAN_ARM_COORDINATE_RATES } from "./HUMAN_ARM_COORDINATE_RATES";
 import { HumanArmConnect } from "./HumanArmConnect";
-import { HumanArmGeometry as G } from "./HumanArmGeometry";
-import { HumanArmMotionBound as Bound } from "./HumanArmMotionBound";
+import { HumanArmGeometry } from "./HumanArmGeometry";
+import { HumanArmMotionBound } from "./HumanArmMotionBound";
 import { HumanArmSeedHold } from "./HumanArmSeedHold";
-import { HumanArmSeedSpace as Space } from "./HumanArmSeedSpace";
+import { HumanArmSeedSpace } from "./HumanArmSeedSpace";
 import type { HumanArmTrajectoryContext } from "./HumanArmTrajectoryContext";
-import { HumanArmTrajectoryModel as M } from "./HumanArmTrajectoryModel";
+import { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
 import { HumanArmTrajectoryInvalid } from "./HumanArmTrajectoryInvalid";
 import { HumanArmTrajectoryTerms } from "./HumanArmTrajectoryTerms";
 
@@ -57,7 +57,7 @@ export namespace HumanArmSeed {
    */
   export function holds(
     problem: IProblem,
-    context: M.IContext,
+    context: HumanArmTrajectoryModel.IContext,
     from?: readonly (readonly (readonly number[])[])[],
     fixed?: IHolds,
   ): IHolds {
@@ -65,9 +65,9 @@ export namespace HumanArmSeed {
     let previous: number[][] | undefined;
     for (let k: number = 1; k < context.n; ++k) {
       if (
-        !M.inner(context, k) ||
+        !HumanArmTrajectoryModel.inner(context, k) ||
         !context.sites.some(
-          (sites: readonly (M.ISite | undefined)[]): boolean =>
+          (sites: readonly (HumanArmTrajectoryModel.ISite | undefined)[]): boolean =>
             sites[k] !== undefined,
         )
       ) {
@@ -97,12 +97,12 @@ export namespace HumanArmSeed {
    * Returns: Each arm's coordinates at every knot.
    */
   export function seed(
-    context: M.IContext,
+    context: HumanArmTrajectoryModel.IContext,
     pinned: IHolds,
-    fine: M.IContext,
+    fine: HumanArmTrajectoryModel.IContext,
   ): number[][][] {
     const times: readonly number[] = context.times;
-    const space: Space.ISpace = Space.sampler(context);
+    const space: HumanArmSeedSpace.ISpace = HumanArmSeedSpace.sampler(context);
     const last: number = context.n - 1;
     const knots: number[][][] = [context.rest];
     let previous: number = 0;
@@ -130,7 +130,7 @@ export namespace HumanArmSeed {
             );
         for (let j: number = previous + 1; j < k; ++j) {
           const share: number = (times[j]! - begin) / (end - begin);
-          knots[j] = Space.split(Space.at(route, share));
+          knots[j] = HumanArmSeedSpace.split(HumanArmSeedSpace.at(route, share));
         }
       }
       knots[k] = destination;
@@ -151,14 +151,14 @@ export namespace HumanArmSeed {
    */
   export function held(
     problem: IProblem,
-    context: M.IContext,
+    context: HumanArmTrajectoryModel.IContext,
     from: readonly (readonly (readonly number[])[])[],
   ): number[][] | undefined {
     for (let k: number = 1; k < context.n; ++k)
       if (
-        M.inner(context, k) &&
+        HumanArmTrajectoryModel.inner(context, k) &&
         context.sites.every(
-          (sites: readonly (M.ISite | undefined)[]): boolean =>
+          (sites: readonly (HumanArmTrajectoryModel.ISite | undefined)[]): boolean =>
             sites[k] !== undefined,
         )
       )
@@ -186,27 +186,27 @@ export namespace HumanArmSeed {
  * VIII-A).
  */
 function path(
-  space: Space.ISpace,
-  scene: M.IContext,
+  space: HumanArmSeedSpace.ISpace,
+  scene: HumanArmTrajectoryModel.IContext,
   from: number[][],
   to: number[][],
   begin: number,
   end: number,
   hold: boolean,
 ): number[][] {
-  const dims: number = from.length * G.DIMENSIONS;
+  const dims: number = from.length * HumanArmGeometry.DIMENSIONS;
   const start: number[] = [...from.flat(), 0];
   const goal: number[] = [...to.flat(), 1];
-  const configuration = (q: readonly number[]): Bound.IState => ({
+  const configuration = (q: readonly number[]): HumanArmMotionBound.IState => ({
     k: nearest(scene.times, begin + q[dims]! * (end - begin)),
-    q: Space.split(q.slice(0, dims)),
+    q: HumanArmSeedSpace.split(q.slice(0, dims)),
     tasks: hold && q[dims]! >= 1,
   });
 
   // A motion's state is compared with the readings on both sides of it: its
   // chains are read once, for the last state compared.
   let compared: readonly number[] | undefined;
-  let state: Bound.IState | undefined;
+  let state: HumanArmMotionBound.IState | undefined;
   return (
     HumanArmConnect.connect({
       start,
@@ -218,12 +218,12 @@ function path(
         HumanArmTrajectoryInvalid(
           scene,
           nearest(scene.times, begin + q[dims]! * (end - begin)),
-          Space.split(q.slice(0, dims)),
+          HumanArmSeedSpace.split(q.slice(0, dims)),
           false,
           hold && q[dims]! >= 1,
         ).value <= HumanArmTrajectoryTerms.TOLERANCE,
       reading: (q: readonly number[]): HumanArmConnect.Cover | null => {
-        const read: Bound.IRead | null = Bound.read(scene, configuration(q));
+        const read: HumanArmMotionBound.IRead | null = HumanArmMotionBound.read(scene, configuration(q));
         return read === null
           ? null
           : (other: readonly number[]): boolean => {
@@ -231,11 +231,11 @@ function path(
                 compared = other;
                 state = configuration(other);
               }
-              return Bound.covers(scene, read, state);
+              return HumanArmMotionBound.covers(scene, read, state);
             };
       },
       seconds: Math.abs(end - begin),
-      velocities: from.flatMap((): readonly number[] => RATES),
+      velocities: from.flatMap((): readonly number[] => HUMAN_ARM_COORDINATE_RATES),
     }) ?? [start, goal]
   );
 }

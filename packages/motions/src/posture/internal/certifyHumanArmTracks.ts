@@ -1,7 +1,7 @@
 import type { IAutoMovieMotionHumanArmTrajectory } from "@automovie/interface";
 
 import { HumanArmGeometry } from "./HumanArmGeometry";
-import { HumanArmTrajectoryKnots as Knots } from "./HumanArmTrajectoryKnots";
+import { HumanArmTrajectoryKnots } from "./HumanArmTrajectoryKnots";
 import { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
 import { HumanArmTrajectoryPlayback } from "./HumanArmTrajectoryPlayback";
 import { HumanArmTrajectoryTerms } from "./HumanArmTrajectoryTerms";
@@ -40,7 +40,7 @@ export function certifyHumanArmTracks(
     HumanArmTrajectoryTerms.TOLERANCE
   )
     return undefined;
-  const rates: Knots.IRates = Knots.bounded(context, coordinates);
+  const rates: HumanArmTrajectoryKnots.IRates = HumanArmTrajectoryKnots.bounded(context, coordinates);
   return tracks.map(
     (
       _: IAutoMovieMotionHumanArmTrajectory.Trajectory,

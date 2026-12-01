@@ -3,7 +3,7 @@ import {
   AutoMovieEngineRomTolerance,
 } from "@automovie/engine";
 
-import { HumanArmGeometry as G } from "./HumanArmGeometry";
+import { HumanArmGeometry } from "./HumanArmGeometry";
 
 /*
  * The weights and bounds of an arms' trajectory (`HumanArmTrajectoryModel`),
@@ -55,12 +55,12 @@ export namespace HumanArmTrajectoryTerms {
    * The probes whose Cartesian steps the objective sums: the elbow and the
    * wrist.
    */
-  export const PATH: readonly number[] = [G.ELBOW, G.WRIST];
+  export const PATH: readonly number[] = [HumanArmGeometry.ELBOW, HumanArmGeometry.WRIST];
 
   /*
    * The probes whose speed is bounded: the elbow, the wrist and the fingertips.
    */
-  export const SPEED: readonly number[] = [G.ELBOW, G.WRIST, G.TIP];
+  export const SPEED: readonly number[] = [HumanArmGeometry.ELBOW, HumanArmGeometry.WRIST, HumanArmGeometry.TIP];
 
   /*
    * How much deeper than its reference a probe may lie in a shape, metres: the

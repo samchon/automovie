@@ -9,15 +9,15 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { HumanArmGeometry as G } from "./HumanArmGeometry";
+import type { HumanArmGeometry } from "./HumanArmGeometry";
 import { HumanArmShapeBox } from "./HumanArmShapeBox";
-import { HumanArmShapes as S } from "./HumanArmShapes";
+import { HumanArmShapes } from "./HumanArmShapes";
 import { HumanArmTrajectoryExcess } from "./HumanArmTrajectoryExcess";
 import { HumanArmTrajectoryHalfStep } from "./HumanArmTrajectoryHalfStep";
 import { HumanArmTrajectoryLinks } from "./HumanArmTrajectoryLinks";
-import type { HumanArmTrajectoryModel as M } from "./HumanArmTrajectoryModel";
+import type { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
 import { HumanArmTrajectoryOverlap } from "./HumanArmTrajectoryOverlap";
-import { HumanArmTrajectoryTerms as T } from "./HumanArmTrajectoryTerms";
+import { HumanArmTrajectoryTerms } from "./HumanArmTrajectoryTerms";
 import { HumanAuditModel } from "./HumanAuditModel";
 import { HumanContactFreedom } from "./HumanContactFreedom";
 import { HumanLinkCertificate } from "./HumanLinkCertificate";
@@ -164,7 +164,7 @@ export namespace HumanArmTrajectoryPairs {
    * @see https://doi.org/10.1177/0278364914528132
    */
   export function deepest(
-    c: M.IContext,
+    c: HumanArmTrajectoryModel.IContext,
     a: number,
     k: number,
     placed: IAutoMovieMotionHumanArmGeometry.IPlaced,
@@ -191,7 +191,7 @@ export namespace HumanArmTrajectoryPairs {
           AutoMovieEngineVector3.distance(link.centre, s.centre) -
           link.radius -
           s.radius;
-        if (apart >= T.REACH) {
+        if (apart >= HumanArmTrajectoryTerms.REACH) {
           HumanArmTrajectoryExcess.note(excess, bucket, -1000 * apart);
           continue;
         }
@@ -206,7 +206,7 @@ export namespace HumanArmTrajectoryPairs {
           const least: number = HumanLinkCertificate.certify(
             link.solids,
             link.offset,
-            S.fixedSolid(frame, shape),
+            HumanArmShapes.fixedSolid(frame, shape),
             floor,
           );
           if (least > floor) {
@@ -226,7 +226,7 @@ export namespace HumanArmTrajectoryPairs {
             continue;
           }
         }
-        const query: ReturnType<typeof S.prepareGap> = S.prepareGap(
+        const query: ReturnType<typeof HumanArmShapes.prepareGap> = HumanArmShapes.prepareGap(
           frame,
           shape,
         );
@@ -283,11 +283,11 @@ export namespace HumanArmTrajectoryPairs {
    * Returns: The site as placed.
    */
   export function located(
-    c: M.IContext,
+    c: HumanArmTrajectoryModel.IContext,
     placed: LocatedPlaced,
     a: number,
     k: number,
-    site: M.ISite,
+    site: HumanArmTrajectoryModel.ISite,
   ): ILocated {
     const where: number = c.touched[a]![k]!;
     if (site.on === undefined) {
@@ -340,7 +340,7 @@ export namespace HumanArmTrajectoryPairs {
               ),
       };
     }
-    const on: NonNullable<M.ISite["on"]> = site.on;
+    const on: NonNullable<HumanArmTrajectoryModel.ISite["on"]> = site.on;
     const theirs: IAutoMovieMotionHumanArmGeometry.IPlaced = placed(on.arm);
     const [origin, turn]: [IAutoMovieVector3, IAutoMovieQuaternion] =
       on.owner === "upper"
@@ -367,7 +367,7 @@ export namespace HumanArmTrajectoryPairs {
         on: { arm: on.arm, owner: on.owner, origin },
       };
     const shape: IAutoMovieMotionHumanArmGeometry.IShape | undefined =
-      where < 0 ? undefined : S.colliders(c.frames[on.arm]![k]!, theirs)[where];
+      where < 0 ? undefined : HumanArmShapes.colliders(c.frames[on.arm]![k]!, theirs)[where];
     const normal: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
       turn,
       on.normal,
@@ -414,7 +414,7 @@ export namespace HumanArmTrajectoryPairs {
    * there from `k + 1`'s frame (the point's derivative in `p`).
    */
   export function relative(
-    c: M.IContext,
+    c: HumanArmTrajectoryModel.IContext,
     a: number,
     k: number,
     shape: number,
@@ -432,7 +432,7 @@ export namespace HumanArmTrajectoryPairs {
    * Returns: The point.
    */
   export function pad(
-    placed: ReturnType<typeof G.chain>,
+    placed: ReturnType<typeof HumanArmGeometry.chain>,
     contact: IAutoMovieVector3,
   ): IAutoMovieVector3 {
     return AutoMovieEngineVector3.add(
@@ -458,7 +458,7 @@ export namespace HumanArmTrajectoryPairs {
   /*
    * The rotation a site holds the hand to at a waypoint: the site's asked
    * rotation where it stands (`ILocated.rotation`, else the site's own),
-   * turned by the hand's free turns (`M.ISite.freedom`,
+   * turned by the hand's free turns (`HumanArmTrajectoryModel.ISite.freedom`,
    * `HumanContactFreedom.held`). None for a site that asks no rotation.
    * Parameter at: The site as placed.
    * Parameter site: The site.
@@ -467,7 +467,7 @@ export namespace HumanArmTrajectoryPairs {
    */
   export function held(
     at: ILocated,
-    site: M.ISite,
+    site: HumanArmTrajectoryModel.ISite,
     hand: IAutoMovieQuaternion,
   ): IAutoMovieQuaternion | undefined {
     const asked: IAutoMovieQuaternion | undefined =

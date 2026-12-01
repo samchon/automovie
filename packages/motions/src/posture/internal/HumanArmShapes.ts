@@ -11,7 +11,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanArmGeometry as G } from "./HumanArmGeometry";
+import { HumanArmGeometry } from "./HumanArmGeometry";
 import { HumanShapeFraming } from "./HumanShapeFraming";
 
 /*
@@ -34,8 +34,8 @@ export namespace HumanArmShapes {
     at: IAutoMovieMotionHumanArmGeometry.IFrame,
     probe: number,
   ): SegmentResult {
-    if (probe >= G.SURFACE) {
-      const owner: SegmentOwner = at.owners[probe - G.SURFACE]!;
+    if (probe >= HumanArmGeometry.SURFACE) {
+      const owner: SegmentOwner = at.owners[probe - HumanArmGeometry.SURFACE]!;
       return owner === "upper"
         ? "upperArm"
         : owner === "lower"
@@ -69,8 +69,8 @@ export namespace HumanArmShapes {
     gaps?: number[],
   ): number[] {
     const [p, r]: readonly [IAutoMovieVector3, number] = placed.probes[probe]!;
-    if (probe < G.SURFACE) return near(at, p, r + reach, gaps);
-    const owner: NearbyOwner = at.owners[probe - G.SURFACE]!;
+    if (probe < HumanArmGeometry.SURFACE) return near(at, p, r + reach, gaps);
+    const owner: NearbyOwner = at.owners[probe - HumanArmGeometry.SURFACE]!;
     const among: readonly number[] = (screened ?? screen(at, placed, reach))[
       owner
     ];
@@ -292,8 +292,8 @@ export namespace HumanArmShapes {
     placed.probes.forEach(
       ([p, r]: readonly [IAutoMovieVector3, number], probe: number): void => {
         const owner: ReachableOwner =
-          probe >= G.SURFACE
-            ? at.owners[probe - G.SURFACE]!
+          probe >= HumanArmGeometry.SURFACE
+            ? at.owners[probe - HumanArmGeometry.SURFACE]!
             : probe < 2
               ? "upper"
               : probe < 6

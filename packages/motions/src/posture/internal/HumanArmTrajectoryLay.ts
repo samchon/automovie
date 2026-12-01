@@ -4,13 +4,13 @@ import {
 } from "@automovie/engine";
 import type { IAutoMovieMotionHumanArmGeometry } from "@automovie/interface";
 
-import { HumanArmGeometry as G } from "./HumanArmGeometry";
+import { HumanArmGeometry } from "./HumanArmGeometry";
 import type { HumanArmTrajectory } from "./HumanArmTrajectory";
 import { HumanArmTrajectoryBridge } from "./HumanArmTrajectoryBridge";
-import { HumanArmTrajectoryClear as Clear } from "./HumanArmTrajectoryClear";
+import { HumanArmTrajectoryClear } from "./HumanArmTrajectoryClear";
 import { HumanArmTrajectoryEffector } from "./HumanArmTrajectoryEffector";
-import { HumanArmTrajectoryModel as M } from "./HumanArmTrajectoryModel";
-import { HumanArmTrajectoryTerms as T } from "./HumanArmTrajectoryTerms";
+import { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
+import { HumanArmTrajectoryTerms } from "./HumanArmTrajectoryTerms";
 
 /*
  * One transport of a laid trajectory between two waypoints already laid
@@ -32,7 +32,7 @@ export function HumanArmTrajectoryLay(
   scope: HumanArmTrajectoryLay.IScope,
   from: number,
   to: number,
-  detours: readonly Clear.IDetour[],
+  detours: readonly HumanArmTrajectoryClear.IDetour[],
   known?: number,
 ): HumanArmTrajectoryLay.ILaid {
   const { context, read, x, times }: HumanArmTrajectoryLay.IScope = scope;
@@ -50,7 +50,7 @@ export function HumanArmTrajectoryLay(
   function path(a: number, share: number): number[] {
     const out: number[] = mix(ends[a]![0], ends[a]![1], share);
     for (const detour of detours) {
-      const w: number = Clear.bump(share, detour.share);
+      const w: number = HumanArmTrajectoryClear.bump(share, detour.share);
       if (w > 0)
         detour.delta[a]!.forEach((v: number, d: number): void => {
           out[d]! += w * v;
@@ -64,10 +64,10 @@ export function HumanArmTrajectoryLay(
         _: [readonly number[], readonly number[]],
         a: number,
       ): IAutoMovieMotionHumanArmGeometry.IPlaced =>
-        G.placed(
+        HumanArmGeometry.placed(
           context.setups[a]!,
           context.frames[a]![from]!,
-          M.ranged(context, a, path(a, share)),
+          HumanArmTrajectoryModel.ranged(context, a, path(a, share)),
           false,
         ),
     );
@@ -79,7 +79,7 @@ export function HumanArmTrajectoryLay(
     let step: number = 0;
     now.forEach(
       (arm: IAutoMovieMotionHumanArmGeometry.IPlaced, a: number): void => {
-        for (const p of T.SPEED)
+        for (const p of HumanArmTrajectoryTerms.SPEED)
           step = Math.max(
             step,
             AutoMovieEngineVector3.length(
@@ -95,7 +95,7 @@ export function HumanArmTrajectoryLay(
     before = now;
   }
   const arc: number = along[ARC]!;
-  const pace: number = known ?? (M.UNIT * arc) / seconds;
+  const pace: number = known ?? (HumanArmTrajectoryModel.UNIT * arc) / seconds;
 
   // A single interval has a pace but no interior waypoint to lay.
   if (to - from === 1) return { shares, pace, effector: false };
@@ -130,7 +130,7 @@ export function HumanArmTrajectoryLay(
           (times[k]! - times[from]!) / seconds,
         );
         x.forEach((arm: number[][], a: number): void => {
-          arm[k] = M.ranged(context, a, tried[a]![k - from]!);
+          arm[k] = HumanArmTrajectoryModel.ranged(context, a, tried[a]![k - from]!);
         });
       }
       return { shares, pace, effector: true };
@@ -139,7 +139,7 @@ export function HumanArmTrajectoryLay(
 
   // The waypoints on the minimum-jerk time law of the arc (Flash and
   // Hogan 1985): the share of the arc reached at a share `w` of the span
-  // is `10 w^3 - 15 w^4 + 6 w^5`, whose peak speed is `M.UNIT` times the
+  // is `10 w^3 - 15 w^4 + 6 w^5`, whose peak speed is `HumanArmTrajectoryModel.UNIT` times the
   // arc over the span, the law's own pace on a straight lay. A detour's
   // longer arc, or a base whose own change adds to a probe's step, can
   // pass the pace; the reading below refuses that stretch to the
@@ -155,7 +155,7 @@ export function HumanArmTrajectoryLay(
       (s - 1 + (span > 1e-12 ? (reached - along[s - 1]!) / span : 0)) / ARC;
     shares[k] = share;
     x.forEach((arm: number[][], a: number): void => {
-      arm[k] = M.ranged(context, a, path(a, share));
+      arm[k] = HumanArmTrajectoryModel.ranged(context, a, path(a, share));
     });
   }
   return { shares, pace, effector: false };
@@ -172,7 +172,7 @@ export namespace HumanArmTrajectoryLay {
     /*
      * The context of the trajectory's waypoints.
      */
-    context: M.IContext;
+    context: HumanArmTrajectoryModel.IContext;
 
     /*
      * The problem as read (in the mirror image where the first arm is left).

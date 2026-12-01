@@ -13,13 +13,13 @@ import type {
 } from "@automovie/interface";
 
 import { HumanArmShapeBox } from "./HumanArmShapeBox";
-import { HumanArmShapes as S } from "./HumanArmShapes";
+import { HumanArmShapes } from "./HumanArmShapes";
 import { HumanArmTrajectoryClusters } from "./HumanArmTrajectoryClusters";
 import { HumanArmTrajectoryExcess } from "./HumanArmTrajectoryExcess";
 import { HumanArmTrajectoryLinks } from "./HumanArmTrajectoryLinks";
-import type { HumanArmTrajectoryModel as M } from "./HumanArmTrajectoryModel";
+import type { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
 import { HumanArmTrajectoryShapeOwners } from "./HumanArmTrajectoryShapeOwners";
-import { HumanArmTrajectoryTerms as T } from "./HumanArmTrajectoryTerms";
+import { HumanArmTrajectoryTerms } from "./HumanArmTrajectoryTerms";
 import { HumanAuditModel } from "./HumanAuditModel";
 import { HumanShapeFraming } from "./HumanShapeFraming";
 import { HumanLinkCertificate } from "./HumanLinkCertificate";
@@ -129,7 +129,7 @@ export namespace HumanArmTrajectoryOverlap {
    * Returns: The pairs by arm, segment and shape.
    */
   export function crossing(
-    c: M.IContext,
+    c: HumanArmTrajectoryModel.IContext,
     k: number,
     first: IAutoMovieMotionHumanArmGeometry.IPlaced,
     second: IAutoMovieMotionHumanArmGeometry.IPlaced,
@@ -141,7 +141,7 @@ export namespace HumanArmTrajectoryOverlap {
     const floor: number = cut / 1000;
     const certifies: boolean = floor < Infinity;
     for (let a: number = 0; a < 2; ++a) {
-      const other: S.IPlacedColliders = S.placedColliders(
+      const other: HumanArmShapes.IPlacedColliders = HumanArmShapes.placedColliders(
         c.frames[1 - a]![k]!,
         placed[1 - a]!,
       );
@@ -196,7 +196,7 @@ export namespace HumanArmTrajectoryOverlap {
         hand: gaps("hand"),
       };
       function near(owner: HumanArmTrajectoryShapeOwners.Owner): boolean[] {
-        return spaced[owner].map((gap: number): boolean => gap < T.REACH);
+        return spaced[owner].map((gap: number): boolean => gap < HumanArmTrajectoryTerms.REACH);
       }
       const screened: Record<HumanArmTrajectoryShapeOwners.Owner, boolean[]> = {
         upper: near("upper"),
@@ -212,7 +212,7 @@ export namespace HumanArmTrajectoryOverlap {
         );
       for (const link of HumanArmTrajectoryLinks(c, a, k, own)) {
         const mine: boolean[] = screened[link.owner];
-        const segment: M.Segment = S.segment(frame, link.probes[0]!);
+        const segment: HumanArmTrajectoryModel.Segment = HumanArmShapes.segment(frame, link.probes[0]!);
         theirs.forEach(
           (shape: IAutoMovieMotionHumanArmGeometry.IShape, i: number): void => {
             if (!mine[i]) {
@@ -278,7 +278,7 @@ export namespace HumanArmTrajectoryOverlap {
                 ) -
                 shape.radius -
                 r;
-              if (apart >= T.REACH) {
+              if (apart >= HumanArmTrajectoryTerms.REACH) {
                 HumanArmTrajectoryExcess.note(
                   excess,
                   HumanArmTrajectoryExcess.CROSSING,
@@ -369,7 +369,7 @@ export namespace HumanArmTrajectoryOverlap {
    * Returns: The pairs by body part and arm shape.
    */
   export function embedded(
-    c: M.IContext,
+    c: HumanArmTrajectoryModel.IContext,
     a: number,
     k: number,
     placed: IAutoMovieMotionHumanArmGeometry.IPlaced,
@@ -378,7 +378,7 @@ export namespace HumanArmTrajectoryOverlap {
   ): Map<number, IEmbedded> {
     const frame: IAutoMovieMotionHumanArmGeometry.IFrame = c.frames[a]![k]!;
     const out: Map<number, IEmbedded> = new Map();
-    const own: S.IPlacedColliders = S.placedColliders(frame, placed);
+    const own: HumanArmShapes.IPlacedColliders = HumanArmShapes.placedColliders(frame, placed);
     const mine: readonly IAutoMovieMotionHumanArmGeometry.IShape[] = own.shapes;
     const owners: readonly HumanArmTrajectoryShapeOwners.Owner[] =
       HumanArmTrajectoryShapeOwners(frame.colliders);
@@ -441,9 +441,9 @@ export namespace HumanArmTrajectoryOverlap {
           ) - frame.bounds.hand.radius,
       };
       const close: Record<HumanArmTrajectoryShapeOwners.Owner, boolean> = {
-        upper: gap.upper < T.REACH,
-        lower: gap.lower < T.REACH,
-        hand: gap.hand < T.REACH,
+        upper: gap.upper < HumanArmTrajectoryTerms.REACH,
+        lower: gap.lower < HumanArmTrajectoryTerms.REACH,
+        hand: gap.hand < HumanArmTrajectoryTerms.REACH,
       };
       // A segment's sphere screens its probes, not its shapes: a shape
       // stands off the corner by the sphere's gap less how far the segment's
@@ -464,7 +464,7 @@ export namespace HumanArmTrajectoryOverlap {
             AutoMovieEngineVector3.length(
               AutoMovieEngineVector3.subtract(corner.point, shape.centre),
             ) - shape.radius;
-          if (apart >= T.REACH) {
+          if (apart >= HumanArmTrajectoryTerms.REACH) {
             HumanArmTrajectoryExcess.note(excess, held[j]!, -1000 * apart);
             return;
           }
@@ -566,7 +566,7 @@ export namespace HumanArmTrajectoryOverlap {
               AutoMovieEngineVector3.distance(s.centre, shape.centre) -
               s.radius -
               shape.radius;
-            if (apart >= T.REACH) {
+            if (apart >= HumanArmTrajectoryTerms.REACH) {
               HumanArmTrajectoryExcess.note(excess, held[j]!, -1000 * apart);
               return;
             }
@@ -579,7 +579,7 @@ export namespace HumanArmTrajectoryOverlap {
                   : "hand";
             const rested: boolean = c.lying(a, k, own, s.bone);
             const allowance: number = Math.min(
-              s.rigid === true || rested ? 0 : -T.DEPTH,
+              s.rigid === true || rested ? 0 : -HumanArmTrajectoryTerms.DEPTH,
               s.pressed !== undefined &&
                 s.pressed.bones.includes(shape.bone as AutoMovieHumanoidBone)
                 ? -s.pressed.depth
@@ -701,7 +701,7 @@ export namespace HumanArmTrajectoryOverlap {
             const prepared: AutoMovieEnginePhysicsGjkTypes.ISolid[] = [];
             for (const [index, shape] of frame.shapes.entries())
               if (shape.part === part)
-                prepared.push(S.fixedSolid(frame, index));
+                prepared.push(HumanArmShapes.fixedSolid(frame, index));
             fixed.solids.set(part, prepared);
             body = prepared;
           }
@@ -738,7 +738,7 @@ export namespace HumanArmTrajectoryOverlap {
    * Returns: Whether it is read as a solid.
    */
   export function exact(
-    c: M.IContext,
+    c: HumanArmTrajectoryModel.IContext,
     a: number,
     k: number,
     s: IAutoMovieMotionHumanArmGeometry.IShape,

@@ -5,12 +5,12 @@ import { HumanArmOptimiser } from "./HumanArmOptimiser";
 import { HumanArmRefine } from "./HumanArmRefine";
 import { HumanArmSeed } from "./HumanArmSeed";
 import type { HumanArmTrajectory } from "./HumanArmTrajectory";
-import type { HumanArmTrajectoryAdmission as Admission } from "./HumanArmTrajectoryAdmission";
+import type { HumanArmTrajectoryAdmission } from "./HumanArmTrajectoryAdmission";
 import { HumanArmTrajectoryContext } from "./HumanArmTrajectoryContext";
-import { HumanArmTrajectoryKnots as Knots } from "./HumanArmTrajectoryKnots";
-import { HumanArmTrajectoryMirror as Mirror } from "./HumanArmTrajectoryMirror";
-import { HumanArmTrajectoryModel as M } from "./HumanArmTrajectoryModel";
-import { HumanArmTrajectoryPace as Pace } from "./HumanArmTrajectoryPace";
+import { HumanArmTrajectoryKnots } from "./HumanArmTrajectoryKnots";
+import { HumanArmTrajectoryMirror } from "./HumanArmTrajectoryMirror";
+import { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
+import { HumanArmTrajectoryPace } from "./HumanArmTrajectoryPace";
 import { HumanArmTrajectoryPlayback } from "./HumanArmTrajectoryPlayback";
 import { HumanArmTrajectoryTerms } from "./HumanArmTrajectoryTerms";
 
@@ -61,7 +61,7 @@ export namespace HumanArmTrajectoryStretch {
     /*
      * The frame grid's context, the admission's reading.
      */
-    fine: M.IContext;
+    fine: HumanArmTrajectoryModel.IContext;
   }
 
   /*
@@ -82,7 +82,7 @@ export namespace HumanArmTrajectoryStretch {
     /*
      * Its context.
      */
-    context: M.IContext;
+    context: HumanArmTrajectoryModel.IContext;
   }
 
   /*
@@ -98,7 +98,7 @@ export namespace HumanArmTrajectoryStretch {
     /*
      * Each arm's velocity and acceleration at each knot, the optimiser's.
      */
-    rates?: Knots.IRates;
+    rates?: HumanArmTrajectoryKnots.IRates;
 
     /*
      * Exact hold positions carried through refinement and pacing.
@@ -108,7 +108,7 @@ export namespace HumanArmTrajectoryStretch {
     /*
      * The optimiser's last evaluation.
      */
-    evaluation: M.IEvaluation;
+    evaluation: HumanArmTrajectoryModel.IEvaluation;
 
     /*
      * The penalty it reached.
@@ -118,7 +118,7 @@ export namespace HumanArmTrajectoryStretch {
     /*
      * The played interpolant's frame-grid reading.
      */
-    played: Admission.IReading;
+    played: HumanArmTrajectoryAdmission.IReading;
   }
 
   /*
@@ -175,7 +175,7 @@ export namespace HumanArmTrajectoryStretch {
     grid: IGrid,
     knots: readonly number[],
     problem: HumanArmTrajectory.IProblem,
-  ): M.IContext {
+  ): HumanArmTrajectoryModel.IContext {
     return (
       HumanArmTrajectoryContext.window(grid.fine, knots, grid.fine.still) ??
       grid.contextOf(problem, grid.fine)
@@ -257,7 +257,7 @@ export namespace HumanArmTrajectoryStretch {
       answer: ReturnType<typeof HumanArmOptimiser.optimise>,
     ): ReturnType<typeof HumanArmOptimiser.optimise> {
       return !dense && !on.context.still && grid.fine.n > on.context.n
-        ? { ...answer, rates: Knots.bounded(on.context, answer.x) }
+        ? { ...answer, rates: HumanArmTrajectoryKnots.bounded(on.context, answer.x) }
         : answer;
     }
     let solved: ReturnType<typeof HumanArmOptimiser.optimise> = knotRates(
@@ -271,20 +271,20 @@ export namespace HumanArmTrajectoryStretch {
         pinned,
       ),
     );
-    let played: Admission.IReading;
+    let played: HumanArmTrajectoryAdmission.IReading;
     for (;;) {
       const knotted: boolean = !at.context.still && grid.fine.n > at.context.n;
       const x: number[][][] = knotted
-        ? Knots.read(at.context.times, grid.fine.times, solved.x, solved.rates)
+        ? HumanArmTrajectoryKnots.read(at.context.times, grid.fine.times, solved.x, solved.rates)
         : solved.x;
       // Read alone, the knots leave the trajectory between them to the frame
       // grid's reading. Read densely, the solve read the trajectory's terms on
       // the grid already and only its pairs at the knots: the grid's
       // reading certifies its point and reverse-corner contacts before it
       // admits the trajectory or attributes a refusal only to its pace.
-      const evaluation: M.IEvaluation =
+      const evaluation: HumanArmTrajectoryModel.IEvaluation =
         knotted && (!dense || solved.evaluation.placement.value <= HumanArmTrajectoryTerms.TOLERANCE)
-          ? M.evaluate(grid.fine, x)
+          ? HumanArmTrajectoryModel.evaluate(grid.fine, x)
           : solved.evaluation;
       played = { x, evaluation };
       if (!knotted || evaluation.worst.value <= HumanArmTrajectoryTerms.TOLERANCE) break;
@@ -309,7 +309,7 @@ export namespace HumanArmTrajectoryStretch {
       // position, velocity and acceleration read on the old knots' quintics,
       // so the solve continues from the trajectory it ended on.
       const before: readonly number[] = at.context.times;
-      const rates: Knots.IRates | undefined = solved.rates;
+      const rates: HumanArmTrajectoryKnots.IRates | undefined = solved.rates;
       const values: number[][][][] = solved.x.map(
         (arm: number[][], a: number): number[][][] => {
           if (rates === undefined) {
@@ -320,7 +320,7 @@ export namespace HumanArmTrajectoryStretch {
             ]);
           }
           return next.knots.map((g: number): number[][] =>
-            Knots.at(
+            HumanArmTrajectoryKnots.at(
               before,
               arm,
               rates.velocities[a]!,
@@ -395,8 +395,8 @@ export namespace HumanArmTrajectoryStretch {
     const at: readonly number[] = last.context.times;
     const n: number = last.context.n;
     const span: number = at[n - 1]! - at[0]!;
-    const reading: M.IEvaluation = last.played.evaluation;
-    const worst: M.IWorst =
+    const reading: HumanArmTrajectoryModel.IEvaluation = last.played.evaluation;
+    const worst: HumanArmTrajectoryModel.IWorst =
       reading.placement.value > HumanArmTrajectoryTerms.TOLERANCE ? reading.placement : reading.worst;
     const arms: string = last.problem.arms
       .map((a: HumanArmTrajectory.IArm): string => a.side)
@@ -417,11 +417,11 @@ export namespace HumanArmTrajectoryStretch {
       value: span,
       feasible: {
         kind: "range",
-        minimum: Pace.duration(
+        minimum: HumanArmTrajectoryPace.duration(
           span *
             Math.max(
-              Pace.slower(last.context, last.x),
-              Pace.slower(grid.fine, last.played.x),
+              HumanArmTrajectoryPace.slower(last.context, last.x),
+              HumanArmTrajectoryPace.slower(grid.fine, last.played.x),
             ),
         ),
         maximum: null,
@@ -438,8 +438,8 @@ export namespace HumanArmTrajectoryStretch {
    * Returns: Each arm's reader, in the problem's order, and the solution.
    */
   export function played(solved: ISolved): HumanArmTrajectory.ISolved {
-    const rates: Knots.IRates =
-      solved.rates ?? Knots.bounded(solved.context, solved.x);
+    const rates: HumanArmTrajectoryKnots.IRates =
+      solved.rates ?? HumanArmTrajectoryKnots.bounded(solved.context, solved.x);
     return {
       trajectories: solved.problem.arms.map(
         (
@@ -485,15 +485,15 @@ export namespace HumanArmTrajectoryStretch {
     read: Reading,
     times: readonly number[],
   ): HumanArmTrajectory.ISolved {
-    const seconds: number[] = Pace.uniform(times[0]!, times[times.length - 1]!);
+    const seconds: number[] = HumanArmTrajectoryPace.uniform(times[0]!, times[times.length - 1]!);
     const author: HumanArmTrajectory.IProblem = read(seconds);
-    const flip: boolean = Mirror.leftFirst(author);
+    const flip: boolean = HumanArmTrajectoryMirror.leftFirst(author);
     const reading: Reading = flip
       ? (t: readonly number[]): HumanArmTrajectory.IProblem =>
-          Mirror.mirrored(read(t))
+          HumanArmTrajectoryMirror.mirrored(read(t))
       : read;
     const problem: HumanArmTrajectory.IProblem = flip
-      ? Mirror.mirrored(author)
+      ? HumanArmTrajectoryMirror.mirrored(author)
       : author;
     const contextOf: ContextOf = HumanArmTrajectoryContext.prepare(
       problem.body,
@@ -508,7 +508,7 @@ export namespace HumanArmTrajectoryStretch {
       fine: contextOf(problem),
     };
     const from: IKnots = on(grid, snap(seconds, times));
-    const c: M.IContext = from.context;
+    const c: HumanArmTrajectoryModel.IContext = from.context;
     const span: number = c.times[c.n - 1]! - c.times[0]!;
     const seed: number[][][] = c.rest.map(
       (rest: number[], a: number): number[][] =>
@@ -524,6 +524,6 @@ export namespace HumanArmTrajectoryStretch {
     const refusal: AutoMovieMotionHumanRefusal = refused(grid, solved, {
       flip,
     });
-    throw flip ? Mirror.refusal(refusal) : refusal;
+    throw flip ? HumanArmTrajectoryMirror.refusal(refusal) : refusal;
   }
 }

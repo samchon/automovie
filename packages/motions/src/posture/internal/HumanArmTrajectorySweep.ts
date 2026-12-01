@@ -10,13 +10,13 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanArmShapes as S } from "./HumanArmShapes";
+import { HumanArmShapes } from "./HumanArmShapes";
 import { HumanArmTrajectoryDeepestStep } from "./HumanArmTrajectoryDeepestStep";
 import { HumanArmTrajectoryHalfStep } from "./HumanArmTrajectoryHalfStep";
 import { HumanArmTrajectoryLinks } from "./HumanArmTrajectoryLinks";
-import type { HumanArmTrajectoryModel as M } from "./HumanArmTrajectoryModel";
+import type { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
 import { HumanArmTrajectorySweepBound } from "./HumanArmTrajectorySweepBound";
-import { HumanArmTrajectoryTerms as T } from "./HumanArmTrajectoryTerms";
+import { HumanArmTrajectoryTerms } from "./HumanArmTrajectoryTerms";
 import { HumanAuditModel } from "./HumanAuditModel";
 import { HumanLinkCertificate } from "./HumanLinkCertificate";
 
@@ -137,7 +137,7 @@ export namespace HumanArmTrajectorySweep {
    * Returns: The sweeps of the physical parts.
    */
   export function links(
-    c: M.IContext,
+    c: HumanArmTrajectoryModel.IContext,
     a: number,
     k: number,
     placed: readonly IAutoMovieMotionHumanArmGeometry.IPlaced[],
@@ -174,7 +174,7 @@ export namespace HumanArmTrajectorySweep {
           AutoMovieEngineVector3.distance(link.centre, s.centre) -
             link.radius -
             s.radius <
-            T.REACH + travelled + moving.shapes[shape]!
+            HumanArmTrajectoryTerms.REACH + travelled + moving.shapes[shape]!
         );
       });
     });
@@ -221,7 +221,7 @@ export namespace HumanArmTrajectorySweep {
         const solid: AutoMovieEnginePhysicsGjkTypes.ISolid | undefined =
           rested || link.solids.length === 0
             ? undefined
-            : S.fixedSolid(frame, shape);
+            : HumanArmShapes.fixedSolid(frame, shape);
 
         // The cast's certified clearance, metres; negative infinity where
         // no cast is read.

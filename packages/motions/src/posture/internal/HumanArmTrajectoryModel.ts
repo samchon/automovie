@@ -12,10 +12,10 @@ import { HumanArmTrajectoryEvaluate } from "./HumanArmTrajectoryEvaluate";
 import { HumanArmTrajectoryInvalid } from "./HumanArmTrajectoryInvalid";
 import type { HumanArmTrajectoryLinks } from "./HumanArmTrajectoryLinks";
 import type { HumanArmTrajectoryOverlap } from "./HumanArmTrajectoryOverlap";
-import { HumanArmTrajectoryPairs as P } from "./HumanArmTrajectoryPairs";
+import { HumanArmTrajectoryPairs } from "./HumanArmTrajectoryPairs";
 import { HumanArmTrajectoryStep } from "./HumanArmTrajectoryStep";
 import { HumanArmTrajectorySweep } from "./HumanArmTrajectorySweep";
-import { HumanArmTrajectoryTerms as T } from "./HumanArmTrajectoryTerms";
+import { HumanArmTrajectoryTerms } from "./HumanArmTrajectoryTerms";
 
 /*
  * The objective and the constraints of an arms' trajectory
@@ -145,7 +145,7 @@ export namespace HumanArmTrajectoryModel {
    */
   export function stepLimit(c: IContext, k: number): number {
     const dt: number = c.times[k + 1]! - c.times[k]!;
-    return 1000 * c.speed((c.times[k]! + c.times[k + 1]!) / 2) * dt - T.TOLERANCE;
+    return 1000 * c.speed((c.times[k]! + c.times[k + 1]!) / 2) * dt - HumanArmTrajectoryTerms.TOLERANCE;
   }
 
   /*
@@ -532,7 +532,7 @@ type InnerC = "n" | "open";
  * The record of `IPairsItemItem`'s site.
  */
 type IPairsItemItem = {
-  deepest: Map<number, P.IPair>;
+  deepest: Map<number, HumanArmTrajectoryPairs.IPair>;
   embedded: Map<number, HumanArmTrajectoryOverlap.IEmbedded>;
 };
 

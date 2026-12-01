@@ -5,17 +5,17 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanArmGeometry as G } from "./HumanArmGeometry";
-import { HumanArmTrajectoryModel as M } from "./HumanArmTrajectoryModel";
-import { HumanArmTrajectoryTerms as T } from "./HumanArmTrajectoryTerms";
-import { HumanArmTrajectoryTravel as V } from "./HumanArmTrajectoryTravel";
+import { HumanArmGeometry } from "./HumanArmGeometry";
+import { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
+import { HumanArmTrajectoryTerms } from "./HumanArmTrajectoryTerms";
+import { HumanArmTrajectoryTravel } from "./HumanArmTrajectoryTravel";
 
 /*
  * The timing readings of an arm trajectory's solve (`HumanArmTrajectory`): the
  * frame grid a span is read on where no trajectory gives its own, a laid trajectory's
  * arms as coordinates on a context's waypoints, and the factor a trajectory's
  * span must grow by to keep every speed-bounded probe within the law's own pace
- * (`M.IContext.speed`).
+ * (`HumanArmTrajectoryModel.IContext.speed`).
  */
 export namespace HumanArmTrajectoryPace {
   /*
@@ -45,16 +45,16 @@ export namespace HumanArmTrajectoryPace {
    * Returns: The factor, at least 1.
    */
   export function slower(
-    c: Pick<M.IContext, "n" | "times" | "frames" | "setups" | "speed">,
+    c: Pick<HumanArmTrajectoryModel.IContext, "n" | "times" | "frames" | "setups" | "speed">,
     x: readonly (readonly number[])[][],
-    placed?: M.IEvaluation["placed"],
+    placed?: HumanArmTrajectoryModel.IEvaluation["placed"],
   ): number {
     let most: number = 1;
     x.forEach((arm: readonly (readonly number[])[], a: number): void => {
       function place(k: number): IAutoMovieMotionHumanArmGeometry.IPlaced {
         return (
           placed?.[a]?.[k] ??
-          G.placed(c.setups[a]!, c.frames[a]![k]!, arm[k]!, false)
+          HumanArmGeometry.placed(c.setups[a]!, c.frames[a]![k]!, arm[k]!, false)
         );
       }
       if (c.n < 2) return;
@@ -66,8 +66,8 @@ export namespace HumanArmTrajectoryPace {
 
         // The arm's own travel, against its base (`HumanArmTrajectoryTravel`):
         // slowing the action slows nothing a carrier does.
-        for (const p of T.SPEED) {
-          const d: IAutoMovieVector3 = V.step(
+        for (const p of HumanArmTrajectoryTerms.SPEED) {
+          const d: IAutoMovieVector3 = HumanArmTrajectoryTravel.step(
             c.frames[a]![k]!,
             c.frames[a]![k + 1]!,
             now.probes[p]![0],
@@ -90,7 +90,7 @@ export namespace HumanArmTrajectoryPace {
    * Returns: Each arm's coordinates at each waypoint.
    */
   export function traced(
-    c: M.IContext,
+    c: HumanArmTrajectoryModel.IContext,
     trajectory: readonly IAutoMovieMotionHumanArmTrajectory.Trajectory[],
   ): number[][][] {
     return trajectory.map(
@@ -103,7 +103,7 @@ export namespace HumanArmTrajectoryPace {
             ? [...c.rest[a]!]
             : k === c.n - 1 && !c.open
               ? [...c.back[a]!]
-              : M.ranged(c, a, G.encode(c.setups[a]!, reader(t))),
+              : HumanArmTrajectoryModel.ranged(c, a, HumanArmGeometry.encode(c.setups[a]!, reader(t))),
         ),
     );
   }

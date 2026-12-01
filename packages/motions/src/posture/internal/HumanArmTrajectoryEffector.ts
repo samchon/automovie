@@ -16,7 +16,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanArmGeometry as G } from "./HumanArmGeometry";
+import { HumanArmGeometry } from "./HumanArmGeometry";
 import { HumanArmTrajectoryDistal } from "./HumanArmTrajectoryDistal";
 import { HumanArmTrajectoryLiftTurn } from "./HumanArmTrajectoryLiftTurn";
 
@@ -44,8 +44,8 @@ export function HumanArmTrajectoryEffector(
   to: HumanArmTrajectoryEffector.IEnd,
   contact?: IAutoMovieVector3,
 ): (progress: number, reference: readonly number[]) => number[] | undefined {
-  const start: Chain = G.chain(setup, from.frame, from.coordinates);
-  const finish: Chain = G.chain(setup, to.frame, to.coordinates);
+  const start: Chain = HumanArmGeometry.chain(setup, from.frame, from.coordinates);
+  const finish: Chain = HumanArmGeometry.chain(setup, to.frame, to.coordinates);
   const away: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
     AutoMovieEngineQuaternion.inverse(to.frame.parent.rotation),
     AutoMovieEngineVector3.subtract(finish.wrist, to.frame.parent.position),
@@ -112,7 +112,7 @@ export function HumanArmTrajectoryEffector(
       ? 0
       : HumanArmTrajectoryLiftTurn(
           from.frame,
-          G.placed(setup, from.frame, from.coordinates),
+          HumanArmGeometry.placed(setup, from.frame, from.coordinates),
           startPoint,
           endPoint,
         );
@@ -141,7 +141,7 @@ export function HumanArmTrajectoryEffector(
       wrist,
       flexion,
     );
-    const wanted: IAutoMovieQuaternion = G.shoulder(setup, reference);
+    const wanted: IAutoMovieQuaternion = HumanArmGeometry.shoulder(setup, reference);
 
     // The branch kept is the one nearest the reference among those whose
     // pose passes the checks below, the first on a tie: the branches are
@@ -168,12 +168,12 @@ export function HumanArmTrajectoryEffector(
       const upper: IAutoMovieQuaternion = root.turn.pose()(
         (2 * Math.atan2(root.sin, root.cos)) / rad,
       ).upper;
-      const arm: IAutoMovieMotionHumanArmClearance.IArm = G.arm(
+      const arm: IAutoMovieMotionHumanArmClearance.IArm = HumanArmGeometry.arm(
         setup,
         reference,
         upper,
       );
-      const c: number[] = G.encode(setup, {
+      const c: number[] = HumanArmGeometry.encode(setup, {
         ...arm,
         lower: [
           (root.theta / rad) * (frame?.sign ?? 1) + (frame?.neutral ?? 0),
@@ -181,11 +181,11 @@ export function HumanArmTrajectoryEffector(
           arm.lower[2],
         ],
       });
-      const placed: Chain = G.chain(setup, from.frame, c);
+      const placed: Chain = HumanArmGeometry.chain(setup, from.frame, c);
       if (AutoMovieEngineVector3.distance(placed.wrist, wrist) > precision) continue;
       if (hand !== undefined) {
         HumanArmTrajectoryDistal(setup, placed.upper, hand, c);
-        const shown: Chain = G.chain(setup, from.frame, c);
+        const shown: Chain = HumanArmGeometry.chain(setup, from.frame, c);
         if (
           1 - Math.abs(dot(hand, shown.hand)) > Math.sqrt(Number.EPSILON) ||
           AutoMovieEngineVector3.distance(shown.wrist, wrist) > precision
@@ -258,4 +258,4 @@ interface IReached {
 /*
  * The geometry of an arm before placing any collision probes.
  */
-type Chain = ReturnType<typeof G.chain>;
+type Chain = ReturnType<typeof HumanArmGeometry.chain>;

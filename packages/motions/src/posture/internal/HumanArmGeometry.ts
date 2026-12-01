@@ -22,7 +22,7 @@ import type {
 } from "@automovie/interface";
 
 import { readHumanBone } from "../../body/internal/readHumanBone";
-import type { HumanArmGeometryTypes as T } from "./HumanArmGeometryTypes";
+import type { HumanArmGeometryTypes } from "./HumanArmGeometryTypes";
 import { placeHumanArmGeometry } from "./placeHumanArmGeometry";
 import { resolveHumanArmChain } from "./resolveHumanArmChain";
 
@@ -71,7 +71,7 @@ export namespace HumanArmGeometry {
    * The shared source pose and external colliders from which an arm frame is
    * built.
    */
-  export interface IBase extends T.IBase {}
+  export interface IBase extends HumanArmGeometryTypes.IBase {}
 
   /*
    * An arm's setup.

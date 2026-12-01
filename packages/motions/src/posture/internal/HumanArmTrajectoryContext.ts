@@ -9,10 +9,10 @@ import type {
 } from "@automovie/interface";
 
 import { HumanArmFrame } from "./HumanArmFrame";
-import { HumanArmGeometry as G } from "./HumanArmGeometry";
+import { HumanArmGeometry } from "./HumanArmGeometry";
 import { HumanArmTrajectoryAllowances } from "./HumanArmTrajectoryAllowances";
-import type { HumanArmTrajectoryModel as M } from "./HumanArmTrajectoryModel";
-import { HumanArmTrajectoryWaypoint as W } from "./HumanArmTrajectoryWaypoint";
+import type { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
+import { HumanArmTrajectoryWaypoint } from "./HumanArmTrajectoryWaypoint";
 
 /*
  * The context of a problem.
@@ -24,8 +24,8 @@ import { HumanArmTrajectoryWaypoint as W } from "./HumanArmTrajectoryWaypoint";
  */
 export function HumanArmTrajectoryContext(
   problem: HumanArmTrajectoryContext.IProblem,
-  previous?: M.IContext,
-): M.IContext {
+  previous?: HumanArmTrajectoryModel.IContext,
+): HumanArmTrajectoryModel.IContext {
   return built(problem, previous);
 }
 
@@ -54,11 +54,11 @@ export namespace HumanArmTrajectoryContext {
     /*
      * What every arm is read against at each waypoint.
      */
-    bases: readonly G.IBase[];
+    bases: readonly HumanArmGeometry.IBase[];
     /*
      * Native body geometry for the authored hand support, when present.
      */
-    material?: M.IMaterialSource;
+    material?: HumanArmTrajectoryModel.IMaterialSource;
 
     /*
      * The arms.
@@ -88,13 +88,13 @@ export namespace HumanArmTrajectoryContext {
   export function prepare(
     body: IAutoMovieMotionHumanBody,
     sides: readonly AutoMovieHumanSide[],
-  ): (problem: IProblem, previous?: M.IContext) => M.IContext {
+  ): (problem: IProblem, previous?: HumanArmTrajectoryModel.IContext) => HumanArmTrajectoryModel.IContext {
     const names: readonly AutoMovieHumanSide[] = [...sides];
     const setups: IAutoMovieMotionHumanArmGeometry.ISetup[] = names.map(
       (side: AutoMovieHumanSide): IAutoMovieMotionHumanArmGeometry.ISetup =>
-        G.prepare(body, side),
+        HumanArmGeometry.prepare(body, side),
     );
-    return (problem: IProblem, previous?: M.IContext): M.IContext =>
+    return (problem: IProblem, previous?: HumanArmTrajectoryModel.IContext): HumanArmTrajectoryModel.IContext =>
       built(
         problem,
         previous,
@@ -120,10 +120,10 @@ export namespace HumanArmTrajectoryContext {
    * Returns: The same geometry on the selected clock, if its references agree.
    */
   export function window(
-    context: M.IContext,
+    context: HumanArmTrajectoryModel.IContext,
     frames: readonly number[],
     still: boolean,
-  ): M.IContext | undefined {
+  ): HumanArmTrajectoryModel.IContext | undefined {
     const last: number = frames.length - 1;
     // A window ending on the context's fixed last waypoint stays fixed there,
     // whatever holds there.
@@ -132,7 +132,7 @@ export namespace HumanArmTrajectoryContext {
       last > 0 &&
       (context.open || frames[last] !== context.n - 1) &&
       context.sites.every(
-        (sites: readonly (M.ISite | undefined)[]): boolean =>
+        (sites: readonly (HumanArmTrajectoryModel.ISite | undefined)[]): boolean =>
           sites[frames[last]!] !== undefined,
       );
     const back: number = context.open ? -1 : context.n - 1;
@@ -172,14 +172,14 @@ export namespace HumanArmTrajectoryContext {
       grasped: (
         a: number,
         k: number,
-        own: M.Segment,
-        other: M.Segment,
+        own: HumanArmTrajectoryModel.Segment,
+        other: HumanArmTrajectoryModel.Segment,
         shape: number,
       ): number | undefined =>
         context.grasped(a, frames[k]!, own, other, shape),
       inside: (a: number, k: number, at: number, shape: number): number =>
         context.inside(a, frames[k]!, at, shape),
-      lying: (a: number, k: number, own: M.Segment, bone: string): boolean =>
+      lying: (a: number, k: number, own: HumanArmTrajectoryModel.Segment, bone: string): boolean =>
         context.lying(a, frames[k]!, own, bone),
       rested: (a: number, k: number, probe: number, bone: string): boolean =>
         context.rested(a, frames[k]!, probe, bone),
@@ -193,9 +193,9 @@ export namespace HumanArmTrajectoryContext {
  */
 function built(
   problem: HumanArmTrajectoryContext.IProblem,
-  previous?: M.IContext,
+  previous?: HumanArmTrajectoryModel.IContext,
   prepared?: IAutoMovieMotionHumanArmGeometry.ISetup[],
-): M.IContext {
+): HumanArmTrajectoryModel.IContext {
   const n: number = problem.times.length;
   const alone: boolean = problem.arms.length === 1;
   const setups: IAutoMovieMotionHumanArmGeometry.ISetup[] =
@@ -204,24 +204,24 @@ function built(
       (
         arm: HumanArmTrajectoryContext.IProblem["arms"][number],
       ): IAutoMovieMotionHumanArmGeometry.ISetup =>
-        G.prepare(problem.body, arm.side),
+        HumanArmGeometry.prepare(problem.body, arm.side),
     );
   const rest: number[][] = problem.arms.map(
     (
       arm: HumanArmTrajectoryContext.IProblem["arms"][number],
       a: number,
-    ): number[] => G.encode(setups[a]!, arm.rest),
+    ): number[] => HumanArmGeometry.encode(setups[a]!, arm.rest),
   );
   const back: number[][] = problem.arms.map(
     (
       arm: HumanArmTrajectoryContext.IProblem["arms"][number],
       a: number,
-    ): number[] => G.encode(setups[a]!, arm.end ?? arm.back ?? arm.rest),
+    ): number[] => HumanArmGeometry.encode(setups[a]!, arm.end ?? arm.back ?? arm.rest),
   );
   const free: number[][] = setups.map(
     (setup: IAutoMovieMotionHumanArmGeometry.ISetup): number[] => {
       const out: number[] = [];
-      for (let d: number = 0; d < G.DIMENSIONS; ++d)
+      for (let d: number = 0; d < HumanArmGeometry.DIMENSIONS; ++d)
         if (setup.free[d]!) out.push(d);
       return out;
     },
@@ -254,8 +254,8 @@ function built(
 
   // Each waypoint's record. A fixed last waypoint holds the arm the action
   // leaves to, so the arm resting there is that one.
-  const points: W.IWaypoint[] = problem.times.map(
-    (_: number, k: number): W.IWaypoint => {
+  const points: HumanArmTrajectoryWaypoint.IWaypoint[] = problem.times.map(
+    (_: number, k: number): HumanArmTrajectoryWaypoint.IWaypoint => {
       const prepared:
         | ReturnType<typeof AutoMovieEngineKinematics.preparePoseResolution>
         | undefined =
@@ -273,12 +273,12 @@ function built(
         ): IAutoMovieMotionHumanArmGeometry.IFrame =>
           HumanArmFrame(setup, base.arms?.[a] ?? base, alone, prepared),
       );
-      const sites: (M.ISite | undefined)[] = problem.arms.map(
+      const sites: (HumanArmTrajectoryModel.ISite | undefined)[] = problem.arms.map(
         (
           arm: HumanArmTrajectoryContext.IProblem["arms"][number],
-        ): M.ISite | undefined => arm.sites[k],
+        ): HumanArmTrajectoryModel.ISite | undefined => arm.sites[k],
       );
-      return W(
+      return HumanArmTrajectoryWaypoint(
         problem,
         setups,
         k === n - 1 && !open ? back : rest,
@@ -293,16 +293,16 @@ function built(
       a: number,
     ): IAutoMovieMotionHumanArmGeometry.IFrame[] =>
       points.map(
-        (p: W.IWaypoint): IAutoMovieMotionHumanArmGeometry.IFrame =>
+        (p: HumanArmTrajectoryWaypoint.IWaypoint): IAutoMovieMotionHumanArmGeometry.IFrame =>
           p.frames[a]!,
       ),
   );
-  const sites: (M.ISite | undefined)[][] = setups.map(
+  const sites: (HumanArmTrajectoryModel.ISite | undefined)[][] = setups.map(
     (
       _: IAutoMovieMotionHumanArmGeometry.ISetup,
       a: number,
-    ): (M.ISite | undefined)[] =>
-      points.map((p: W.IWaypoint): M.ISite | undefined => p.sites[a]),
+    ): (HumanArmTrajectoryModel.ISite | undefined)[] =>
+      points.map((p: HumanArmTrajectoryWaypoint.IWaypoint): HumanArmTrajectoryModel.ISite | undefined => p.sites[a]),
   );
 
   const readers: HumanArmTrajectoryAllowances.IReaders =
@@ -315,7 +315,7 @@ function built(
       sites,
     });
 
-  const context: M.IContext = {
+  const context: HumanArmTrajectoryModel.IContext = {
     ...(problem.material === undefined
       ? {}
       : {
@@ -348,7 +348,7 @@ function built(
             ): number[] | undefined =>
               arm.anchor === undefined
                 ? undefined
-                : G.encode(setups[a]!, arm.anchor),
+                : HumanArmGeometry.encode(setups[a]!, arm.anchor),
           ),
         }
       : {}),
@@ -385,23 +385,23 @@ function built(
         a: number,
       ): (IAutoMovieVector3 | undefined)[] =>
         points.map(
-          (p: W.IWaypoint): IAutoMovieVector3 | undefined => p.normals[a],
+          (p: HumanArmTrajectoryWaypoint.IWaypoint): IAutoMovieVector3 | undefined => p.normals[a],
         ),
     ),
     touched: setups.map(
       (_: IAutoMovieMotionHumanArmGeometry.ISetup, a: number): number[] =>
-        points.map((p: W.IWaypoint): number => p.touched[a]!),
+        points.map((p: HumanArmTrajectoryWaypoint.IWaypoint): number => p.touched[a]!),
     ),
     siteHeights: setups.map(
       (
         _: IAutoMovieMotionHumanArmGeometry.ISetup,
         a: number,
       ): (number | undefined)[] =>
-        points.map((p: W.IWaypoint): number | undefined => p.heights[a]),
+        points.map((p: HumanArmTrajectoryWaypoint.IWaypoint): number | undefined => p.heights[a]),
     ),
     reachable: setups.map(
       (_: IAutoMovieMotionHumanArmGeometry.ISetup, a: number): number[][] =>
-        points.map((p: W.IWaypoint): number[] => p.reachable[a]!),
+        points.map((p: HumanArmTrajectoryWaypoint.IWaypoint): number[] => p.reachable[a]!),
     ),
     rested: readers.rested,
   };
@@ -422,7 +422,7 @@ function boxes(
   rest: readonly number[],
   back: readonly number[],
 ): ([number, number] | null)[] {
-  const out: ([number, number] | null)[] = new Array(G.DIMENSIONS).fill(null);
+  const out: ([number, number] | null)[] = new Array(HumanArmGeometry.DIMENSIONS).fill(null);
   const twist: IBoxesTwist = setup.constraint.upper.swingTwist!.twist;
   out[2] = [
     Math.min(twist.min, rest[2]!, back[2]!),
@@ -476,18 +476,18 @@ type IProblemArmsItem = {
   /*
    * Its site at each waypoint, on the hold.
    */
-  sites: readonly (M.ISite | undefined)[];
+  sites: readonly (HumanArmTrajectoryModel.ISite | undefined)[];
 
   /*
    * Its segments' declared rests over the hold.
    */
-  rests?: readonly M.IRest[];
+  rests?: readonly HumanArmTrajectoryModel.IRest[];
 
   /*
    * Its segments that grasp one object with the other arm over the action
    * (`HumanArmTrajectoryModel.IContext.grasped`); none when absent.
    */
-  grasp?: readonly M.Segment[];
+  grasp?: readonly HumanArmTrajectoryModel.Segment[];
 
   /*
    * The arm the goal's own solution gives at the hold's start, whose grasping

@@ -6,17 +6,17 @@ import type {
   IAutoMovieMotionHumanArmTrajectory,
 } from "@automovie/interface";
 
-import { HumanArmGeometry as G } from "./HumanArmGeometry";
+import { HumanArmGeometry } from "./HumanArmGeometry";
 import type { HumanArmTrajectory } from "./HumanArmTrajectory";
-import { HumanArmTrajectoryClear as Clear } from "./HumanArmTrajectoryClear";
+import { HumanArmTrajectoryClear } from "./HumanArmTrajectoryClear";
 import { HumanArmTrajectoryContext } from "./HumanArmTrajectoryContext";
-import { HumanArmTrajectoryKnots as Knots } from "./HumanArmTrajectoryKnots";
+import { HumanArmTrajectoryKnots } from "./HumanArmTrajectoryKnots";
 import { HumanArmTrajectoryLay } from "./HumanArmTrajectoryLay";
-import { HumanArmTrajectoryMirror as Mirror } from "./HumanArmTrajectoryMirror";
-import { HumanArmTrajectoryModel as M } from "./HumanArmTrajectoryModel";
+import { HumanArmTrajectoryMirror } from "./HumanArmTrajectoryMirror";
+import { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
 import { HumanArmTrajectoryPlayback } from "./HumanArmTrajectoryPlayback";
-import { HumanArmTrajectoryTerms as T } from "./HumanArmTrajectoryTerms";
-import { HumanArmTrajectoryTravel as V } from "./HumanArmTrajectoryTravel";
+import { HumanArmTrajectoryTerms } from "./HumanArmTrajectoryTerms";
+import { HumanArmTrajectoryTravel } from "./HumanArmTrajectoryTravel";
 
 /*
  * An arms' trajectory laid without optimisation and read by the trajectory model
@@ -41,7 +41,7 @@ export namespace HumanArmTrajectoryLaid {
     admitted: boolean;
 
     /*
-     * The model term that refuses the trajectory (`M.IEvaluation.worst.term`);
+     * The model term that refuses the trajectory (`HumanArmTrajectoryModel.IEvaluation.worst.term`);
      * empty when admitted.
      */
     refused: string;
@@ -58,23 +58,23 @@ export namespace HumanArmTrajectoryLaid {
    * A trajectory laid without optimisation, admitted when it meets what a solved
    * trajectory must meet. The caller gives each arm on the hold, where its
    * goal's fit puts it; the reach and the return are laid here, in the model's
-   * own coordinates (`G.encode`: the upper arm on its swing-twist chart, so no
+   * own coordinates (`HumanArmGeometry.encode`: the upper arm on its swing-twist chart, so no
    * clinical alias turns a continuous arm into a jump): every arm of the group
    * blended on one share from its rest to its arm at the hold's first waypoint,
    * and from the hold's last to its return. The share is timed along the arc of
-   * the fastest bounded probe (`T.SPEED`: elbow, wrist, fingertips) of any arm,
+   * the fastest bounded probe (`HumanArmTrajectoryTerms.SPEED`: elbow, wrist, fingertips) of any arm,
    * using minimum jerk (Flash and Hogan 1985). The straight trajectory fixes the
-   * law's own pace, `M.UNIT` times its arc over the transport's seconds. The
+   * law's own pace, `HumanArmTrajectoryModel.UNIT` times its arc over the transport's seconds. The
    * arc is read on the first waypoint's base. The model measures actual speed
    * on each waypoint's own base, including changes such as fingers closing.
    * Where the reading finds a transport inside a shape past what the admission
    * allows, the transport is laid again round a detour of its deepest waypoint
    * (`HumanArmTrajectoryClear`), `DETOURS` rounds at most.
    *
-   * The trajectory is read by the model's own evaluation (`M.evaluate`: every site,
+   * The trajectory is read by the model's own evaluation (`HumanArmTrajectoryModel.evaluate`: every site,
    * range, clearance, crossing and speed bound) at the problem's own waypoints,
    * its first and its returned last waypoint the problem's rest and back, and
-   * admitted only when its worst violation is within `M.TOLERANCE`, the test
+   * admitted only when its worst violation is within `HumanArmTrajectoryModel.TOLERANCE`, the test
    * `solve` refuses by. The caller gives waypoints no more than a frame apart,
    * so the trajectory is read on the frame grid a solved trajectory is admitted
    * on.
@@ -83,7 +83,7 @@ export namespace HumanArmTrajectoryLaid {
    * the problem's order; a waypoint of the reach or the return is not read.
    * Parameter tempo: The explicit replan's duration multiplier. It recovers the
    * original seconds for the law's pace, which is never held below
-   * `M.ENVELOPE`, whether or not the span stretches.
+   * `HumanArmTrajectoryModel.ENVELOPE`, whether or not the span stretches.
    * Parameter inheritedPace: The original action's speed bound in metres per second
    * by time, retained on another contact branch.
    * Returns: The trajectory's readers, its admission with the refusing term, and
@@ -93,13 +93,13 @@ export namespace HumanArmTrajectoryLaid {
     problem: HumanArmTrajectory.IProblem,
     held: IHeld,
     tempo: number = 1,
-    inheritedPace?: M.IContext["speed"],
+    inheritedPace?: HumanArmTrajectoryModel.IContext["speed"],
   ): IAdmitted {
     // Read in the mirror image when the first arm is the left, as `solve`
     // reads it, so a trajectory and its mirror are admitted alike to the bit;
     // clinical triples read the same on either side.
-    const read: HumanArmTrajectory.IProblem = Mirror.leftFirst(problem)
-      ? Mirror.mirrored(problem)
+    const read: HumanArmTrajectory.IProblem = HumanArmTrajectoryMirror.leftFirst(problem)
+      ? HumanArmTrajectoryMirror.mirrored(problem)
       : problem;
     const of: ReturnType<typeof HumanArmTrajectoryContext.prepare> =
       HumanArmTrajectoryContext.prepare(
@@ -155,7 +155,7 @@ export namespace HumanArmTrajectoryLaid {
     /*
      * The context at the trajectory's waypoints, the frame grid of the span.
      */
-    context: M.IContext;
+    context: HumanArmTrajectoryModel.IContext;
 
     /*
      * The trajectory's coordinates at those waypoints, each arm's.
@@ -165,14 +165,14 @@ export namespace HumanArmTrajectoryLaid {
     /*
      * The bounded rates given to the returned trajectory reader.
      */
-    rates?: Knots.IRates;
+    rates?: HumanArmTrajectoryKnots.IRates;
 
     /*
      * The model's reading of the trajectory there; absent for a stretch cut from a
      * refused trajectory (`HumanArmTrajectory.solve`), which is solved from that
      * trajectory alone.
      */
-    evaluation?: M.IEvaluation;
+    evaluation?: HumanArmTrajectoryModel.IEvaluation;
   }
 
   /*
@@ -195,13 +195,13 @@ export namespace HumanArmTrajectoryLaid {
     prepared: IPrepared,
     held: IHeld,
     tempo: number,
-    inheritedPace: M.IContext["speed"] | undefined,
+    inheritedPace: HumanArmTrajectoryModel.IContext["speed"] | undefined,
     earlier?: IRead,
   ): IAdmitted {
     const { problem: read, of } = prepared;
     // A trajectory owns only its pace and candidate coordinates. Its geometry,
     // sites and pair readers are fixed by the canonical problem.
-    const context: M.IContext = { ...prepared.context };
+    const context: HumanArmTrajectoryModel.IContext = { ...prepared.context };
     const n: number = context.n;
     const times: readonly number[] = context.times;
     const hold: number[] = [];
@@ -235,14 +235,14 @@ export namespace HumanArmTrajectoryLaid {
                 ? [...context.back[a]!]
                 : arm === undefined || k < first || k > last
                   ? []
-                  : M.ranged(context, a, G.encode(context.setups[a]!, arm)),
+                  : HumanArmTrajectoryModel.ranged(context, a, HumanArmGeometry.encode(context.setups[a]!, arm)),
         ),
     );
     const scope: HumanArmTrajectoryLay.IScope = { context, read, x, times };
     function lay(
       from: number,
       to: number,
-      detours: readonly Clear.IDetour[],
+      detours: readonly HumanArmTrajectoryClear.IDetour[],
       known?: number,
     ): HumanArmTrajectoryLay.ILaid {
       return HumanArmTrajectoryLay(scope, from, to, detours, known);
@@ -259,7 +259,7 @@ export namespace HumanArmTrajectoryLaid {
     type ITransport = {
       from: number;
       to: number;
-      detours: Clear.IDetour[];
+      detours: HumanArmTrajectoryClear.IDetour[];
       laid: HumanArmTrajectoryLay.ILaid;
       region: number;
       depth?: number;
@@ -275,13 +275,13 @@ export namespace HumanArmTrajectoryLaid {
         to: to!,
         detours: [],
         laid: lay(from!, to!, []),
-        region: Clear.REGION,
+        region: HumanArmTrajectoryClear.REGION,
         last: 0,
         done: false,
       }),
     );
 
-    // The law's own pace at every second (`M.IContext.speed`): each
+    // The law's own pace at every second (`HumanArmTrajectoryModel.IContext.speed`): each
     // transport's, read on its straight trajectory above, and on the hold the
     // fastest of the hold's own motion (the arm on its sites, as the caller
     // gives it) and the two transports'. A transport the law does not move
@@ -302,18 +302,18 @@ export namespace HumanArmTrajectoryLaid {
                 previous =
                   arm[k]!.length === 0
                     ? undefined
-                    : G.placed(
+                    : HumanArmGeometry.placed(
                         context.setups[a]!,
                         context.frames[a]![k]!,
                         arm[k]!,
                         false,
                       );
                 if (before === undefined || previous === undefined) continue;
-                for (const p of T.SPEED)
+                for (const p of HumanArmTrajectoryTerms.SPEED)
                   most = Math.max(
                     most,
                     AutoMovieEngineVector3.length(
-                      V.step(
+                      HumanArmTrajectoryTravel.step(
                         context.frames[a]![k - 1]!,
                         context.frames[a]![k]!,
                         before.probes[p]![0],
@@ -331,14 +331,14 @@ export namespace HumanArmTrajectoryLaid {
     const back: ITransport = transports[1]!;
     const widest: number = Math.max(reach.laid.pace, back.laid.pace, holding);
     // The trajectory may move as fast as a daily reach's fastest hand
-    // (`M.ENVELOPE`) where the law's own pace is slower, whether or not its
+    // (`HumanArmTrajectoryModel.ENVELOPE`) where the law's own pace is slower, whether or not its
     // span stretches: stretching decides only what a refusal for speed
     // does (`HumanArmTrajectory.solve`), never what is fast enough.
     function paced(pace: number): number {
       const own: number = pace > 0 ? pace : widest > 0 ? widest : Infinity;
       // Replanning gives this path more seconds, so the law's pace continues
       // to read the original seconds (current seconds / tempo).
-      return Math.max(own * tempo, M.ENVELOPE);
+      return Math.max(own * tempo, HumanArmTrajectoryModel.ENVELOPE);
     }
     const onHold: number = paced(widest);
     const reachPace: number = paced(reach.laid.pace);
@@ -355,7 +355,7 @@ export namespace HumanArmTrajectoryLaid {
     // The earlier reading shares this exact clock, pace and geometry. Mark
     // any changed coordinate so evaluation also rereads the adjacent sweep
     // windows that use it.
-    let kept: Parameters<typeof M.evaluate>[2] = undefined;
+    let kept: Parameters<typeof HumanArmTrajectoryModel.evaluate>[2] = undefined;
     if (earlier?.evaluation !== undefined) {
       const laid: boolean[] = times.map((_: number, k: number): boolean =>
         x.some((arm: number[][], a: number): boolean => {
@@ -373,7 +373,7 @@ export namespace HumanArmTrajectoryLaid {
       if (laid.some((changed: boolean): boolean => !changed))
         kept = { reading: earlier.evaluation, laid };
     }
-    let reading: M.IEvaluation = M.evaluate(context, x, kept);
+    let reading: HumanArmTrajectoryModel.IEvaluation = HumanArmTrajectoryModel.evaluate(context, x, kept);
     const relaid: boolean[] = new Array<boolean>(n).fill(false);
     for (const t of transports) {
       if (
@@ -385,17 +385,17 @@ export namespace HumanArmTrajectoryLaid {
       for (let k: number = t.from + 1; k < t.to; ++k) relaid[k] = true;
     }
     if (relaid.some(Boolean))
-      reading = M.evaluate(context, x, { reading, laid: relaid });
+      reading = HumanArmTrajectoryModel.evaluate(context, x, { reading, laid: relaid });
     for (
       let round: number = 0;
-      round < DETOURS && reading.worst.value > T.TOLERANCE;
+      round < DETOURS && reading.worst.value > HumanArmTrajectoryTerms.TOLERANCE;
       ++round
     ) {
       let moved: boolean = false;
 
       // The waypoints this round lays again, a transport's inner ones: every
       // other waypoint keeps its coordinates, so the round's reading reads
-      // only these (`M.evaluate`'s `kept`).
+      // only these (`HumanArmTrajectoryModel.evaluate`'s `kept`).
       const laid: boolean[] = new Array<boolean>(n).fill(false);
       function relay(t: ITransport): void {
         t.laid = lay(t.from, t.to, t.detours, t.laid.pace);
@@ -405,7 +405,7 @@ export namespace HumanArmTrajectoryLaid {
         if (t.done) continue;
         // One detour per arm still inside; the transport's depth is the
         // deepest of them, the progress the rule below reads.
-        const found: Clear.IDetour[] = Clear.detour(
+        const found: HumanArmTrajectoryClear.IDetour[] = HumanArmTrajectoryClear.detour(
           context,
           x,
           reading,
@@ -416,7 +416,7 @@ export namespace HumanArmTrajectoryLaid {
         );
         const depth: number = Math.max(
           0,
-          ...found.map((d: Clear.IDetour): number => d.depth),
+          ...found.map((d: HumanArmTrajectoryClear.IDetour): number => d.depth),
         );
         if (found.length > 0 && t.depth !== undefined && depth >= t.depth) {
           t.detours.splice(t.detours.length - t.last, t.last);
@@ -430,7 +430,7 @@ export namespace HumanArmTrajectoryLaid {
           continue;
         }
         if (t.depth !== undefined)
-          t.region = Math.min(Clear.WIDEST, t.region * Clear.EXPAND);
+          t.region = Math.min(HumanArmTrajectoryClear.WIDEST, t.region * HumanArmTrajectoryClear.EXPAND);
         t.depth = depth;
         t.last = found.length;
         t.detours.push(...found);
@@ -438,10 +438,10 @@ export namespace HumanArmTrajectoryLaid {
         moved = true;
       }
       if (!moved) break;
-      reading = M.evaluate(context, x, { reading, laid });
+      reading = HumanArmTrajectoryModel.evaluate(context, x, { reading, laid });
     }
-    const worst: M.IEvaluation["worst"] = reading.worst;
-    const rates: Knots.IRates = Knots.bounded(context, x);
+    const worst: HumanArmTrajectoryModel.IEvaluation["worst"] = reading.worst;
+    const rates: HumanArmTrajectoryKnots.IRates = HumanArmTrajectoryKnots.bounded(context, x);
     return {
       trajectories: read.arms.map(
         (
@@ -456,8 +456,8 @@ export namespace HumanArmTrajectoryLaid {
             rates,
           ),
       ),
-      admitted: worst.value <= T.TOLERANCE,
-      refused: worst.value <= T.TOLERANCE ? "" : worst.term,
+      admitted: worst.value <= HumanArmTrajectoryTerms.TOLERANCE,
+      refused: worst.value <= HumanArmTrajectoryTerms.TOLERANCE ? "" : worst.term,
       read: { problem: read, of, context, x, rates, evaluation: reading },
     };
   }

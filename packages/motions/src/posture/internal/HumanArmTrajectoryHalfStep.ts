@@ -4,9 +4,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanArmGeometry as G } from "./HumanArmGeometry";
-import { HumanArmShapes as S } from "./HumanArmShapes";
-import type { HumanArmTrajectoryModel as M } from "./HumanArmTrajectoryModel";
+import { HumanArmGeometry } from "./HumanArmGeometry";
+import { HumanArmShapes } from "./HumanArmShapes";
+import type { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
 
 /*
  * An arm's trajectory from a read waypoint to the next, as the swept readings take
@@ -88,7 +88,7 @@ export namespace HumanArmTrajectoryHalfStep {
     const known: readonly [IAutoMovieVector3, number] | undefined =
       placed.probes[probe];
     if (known !== undefined) return known[0];
-    const i: number = probe - G.SURFACE;
+    const i: number = probe - HumanArmGeometry.SURFACE;
     const owner: PointOwner = frame.owners[i]!;
     return AutoMovieEngineVector3.add(
       owner === "upper"
@@ -118,7 +118,7 @@ export namespace HumanArmTrajectoryHalfStep {
    * Returns: The bounds.
    */
   export function travel(
-    c: M.IContext,
+    c: HumanArmTrajectoryModel.IContext,
     a: number,
     k: number,
     placed: IAutoMovieMotionHumanArmGeometry.IPlaced,
@@ -206,12 +206,12 @@ export namespace HumanArmTrajectoryHalfStep {
    * Returns: The point in the frame at `from`, and the turn.
    */
   export function relative(
-    c: M.IContext,
+    c: HumanArmTrajectoryModel.IContext,
     a: number,
     from: number,
     shape: number,
     p: IAutoMovieVector3,
-  ): ReturnType<typeof S.relative> {
+  ): ReturnType<typeof HumanArmShapes.relative> {
     return carry(c, a, from, from + 1, shape, p);
   }
 
@@ -228,13 +228,13 @@ export namespace HumanArmTrajectoryHalfStep {
    * Returns: The point in the frame at `here`, and the turn.
    */
   export function carry(
-    c: M.IContext,
+    c: HumanArmTrajectoryModel.IContext,
     a: number,
     here: number,
     there: number,
     shape: number,
     p: IAutoMovieVector3,
-  ): ReturnType<typeof S.relative> {
+  ): ReturnType<typeof HumanArmShapes.relative> {
     const now: IAutoMovieMotionHumanArmGeometry.IShape | undefined =
       c.frames[a]![here]!.shapes[shape];
     const next: IAutoMovieMotionHumanArmGeometry.IShape | undefined =
@@ -247,7 +247,7 @@ export namespace HumanArmTrajectoryHalfStep {
       next.part !== now.part
     )
       return { point: p, turn: AutoMovieEngineQuaternion.identity() };
-    return S.relative(now, next, p);
+    return HumanArmShapes.relative(now, next, p);
   }
 }
 

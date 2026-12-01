@@ -6,10 +6,10 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanArmGeometry as G } from "./HumanArmGeometry";
+import { HumanArmGeometry } from "./HumanArmGeometry";
 import { HumanArmTrajectoryLaid } from "./HumanArmTrajectoryLaid";
-import { HumanArmTrajectoryMirror as Mirror } from "./HumanArmTrajectoryMirror";
-import { HumanArmTrajectoryModel as M } from "./HumanArmTrajectoryModel";
+import { HumanArmTrajectoryMirror } from "./HumanArmTrajectoryMirror";
+import { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
 import { planHumanArmTrajectory } from "./planHumanArmTrajectory";
 
 /*
@@ -63,7 +63,7 @@ export namespace HumanArmTrajectory {
     /*
      * Its site at each waypoint, on the hold.
      */
-    sites: readonly (M.ISite | undefined)[];
+    sites: readonly (HumanArmTrajectoryModel.ISite | undefined)[];
     /*
      * The arm the goal's own solution gives at the hold's start, where its
      * inverse kinematics starts first (`HumanArmSeed`).
@@ -72,12 +72,12 @@ export namespace HumanArmTrajectory {
     /*
      * Its segments' declared rests over the hold (M.IRest).
      */
-    rests?: readonly M.IRest[];
+    rests?: readonly HumanArmTrajectoryModel.IRest[];
     /*
      * Its segments that grasp one object with the other arm over the action
-     * (`M.IContext.grasped`).
+     * (`HumanArmTrajectoryModel.IContext.grasped`).
      */
-    grasp?: readonly M.Segment[];
+    grasp?: readonly HumanArmTrajectoryModel.Segment[];
   }
 
   /*
@@ -96,11 +96,11 @@ export namespace HumanArmTrajectory {
      * What every arm is read against at each waypoint, the arms of the problem
      * left out.
      */
-    bases: readonly G.IBase[];
+    bases: readonly HumanArmGeometry.IBase[];
     /*
      * Native body geometry for the authored hand support, when present.
      */
-    material?: M.IMaterialSource;
+    material?: HumanArmTrajectoryModel.IMaterialSource;
     /*
      * The arms, one or two.
      */
@@ -203,7 +203,7 @@ export namespace HumanArmTrajectory {
       return planHumanArmTrajectory(read, times, trajectory, warm, stretches, told);
     } catch (error) {
       if (told.flip && error instanceof AutoMovieMotionHumanRefusal)
-        throw Mirror.refusal(error);
+        throw HumanArmTrajectoryMirror.refusal(error);
       throw error;
     }
   }

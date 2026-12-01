@@ -1,11 +1,11 @@
 import type { IAutoMovieMotionHumanArmGeometry } from "@automovie/interface";
 
-import { HumanArmGeometry as G } from "./HumanArmGeometry";
+import { HumanArmGeometry } from "./HumanArmGeometry";
 import type { HumanArmTrajectoryExcess } from "./HumanArmTrajectoryExcess";
 import { HumanArmTrajectoryLimits } from "./HumanArmTrajectoryLimits";
-import type { HumanArmTrajectoryModel as M } from "./HumanArmTrajectoryModel";
-import { HumanArmTrajectoryPairs as P } from "./HumanArmTrajectoryPairs";
-import { HumanArmTrajectoryTerms as T } from "./HumanArmTrajectoryTerms";
+import type { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
+import { HumanArmTrajectoryPairs } from "./HumanArmTrajectoryPairs";
+import { HumanArmTrajectoryTerms } from "./HumanArmTrajectoryTerms";
 import { nameArmTrajectoryPair } from "./nameArmTrajectoryPair";
 import { HumanArmTrajectoryOverlap } from "./HumanArmTrajectoryOverlap";
 
@@ -31,7 +31,7 @@ import { HumanArmTrajectoryOverlap } from "./HumanArmTrajectoryOverlap";
  * Returns: The largest excess, millimetres or coordinate units, and what it is.
  */
 export function HumanArmTrajectoryInvalid(
-  c: M.IContext,
+  c: HumanArmTrajectoryModel.IContext,
   k: number,
   q: readonly (readonly number[])[],
   forwardCertified: boolean = false,
@@ -43,20 +43,20 @@ export function HumanArmTrajectoryInvalid(
       v: readonly number[],
       a: number,
     ): IAutoMovieMotionHumanArmGeometry.IPlaced =>
-      G.placed(c.setups[a]!, c.frames[a]![k]!, v),
+      HumanArmGeometry.placed(c.setups[a]!, c.frames[a]![k]!, v),
   );
   let worst: IOfWorst = { value: -Infinity, what: "" };
   function note(value: number, what: () => string): void {
     if (value > worst.value) worst = { value, what: what() };
   }
   q.forEach((v: readonly number[], a: number): void => {
-    const site: M.ISite | undefined = c.sites[a]![k];
+    const site: HumanArmTrajectoryModel.ISite | undefined = c.sites[a]![k];
     if (
       tasks &&
       site !== undefined &&
       (site.limits !== undefined || site.skinDistance !== undefined)
     ) {
-      const at: P.ILocated = P.located(
+      const at: HumanArmTrajectoryPairs.ILocated = HumanArmTrajectoryPairs.located(
         c,
         (arm: number): IAutoMovieMotionHumanArmGeometry.IPlaced => placed[arm]!,
         a,
@@ -78,7 +78,7 @@ export function HumanArmTrajectoryInvalid(
     if (!forwardCertified)
       // Only a pair its bounds cannot show clear is read exactly: a
       // validity reads past the bound alone (`HumanArmTrajectoryPairs.CUT`).
-      for (const pair of P.deepest(
+      for (const pair of HumanArmTrajectoryPairs.deepest(
         c,
         a,
         k,
@@ -88,13 +88,13 @@ export function HumanArmTrajectoryInvalid(
         excess,
       ).values())
         note(
-          pair.short - T.SKIN,
+          pair.short - HumanArmTrajectoryTerms.SKIN,
           () =>
             `${nameArmTrajectoryPair(c, a, k, pair.probe, pair.shape)} ${pair.short.toFixed(1)} mm deep`,
         );
     for (const pair of HumanArmTrajectoryOverlap.embedded(c, a, k, placed[a]!, 0, excess).values())
       note(
-        pair.short - T.SKIN,
+        pair.short - HumanArmTrajectoryTerms.SKIN,
         () =>
           `the body's ${pair.bone} ${pair.short.toFixed(1)} mm inside the arm's ${pair.shape.bone}`,
       );
@@ -110,7 +110,7 @@ export function HumanArmTrajectoryInvalid(
       excess,
     ).values())
       note(
-        pair.short - T.SKIN,
+        pair.short - HumanArmTrajectoryTerms.SKIN,
         () =>
           `probe ${pair.probe} of the ${pair.a === 0 ? "first" : "second"} arm ${pair.short.toFixed(1)} mm inside the other's ${pair.bone}`,
       );
@@ -136,7 +136,7 @@ export namespace HumanArmTrajectoryInvalid {
    * Parameter note: Receives each term, coordinate units, and what it is.
    */
   export function coordinates(
-    c: Pick<M.IContext, "free" | "bounds" | "rest" | "back">,
+    c: Pick<HumanArmTrajectoryModel.IContext, "free" | "bounds" | "rest" | "back">,
     a: number,
     v: readonly number[],
     note: (value: number, what: () => string) => void,
@@ -163,11 +163,11 @@ export namespace HumanArmTrajectoryInvalid {
    * Returns: The radius.
    */
   export function swing(
-    c: Pick<M.IContext, "rest" | "back">,
+    c: Pick<HumanArmTrajectoryModel.IContext, "rest" | "back">,
     a: number,
   ): number {
     return Math.max(
-      G.SCALE,
+      HumanArmGeometry.SCALE,
       Math.hypot(c.rest[a]![0]!, c.rest[a]![1]!),
       Math.hypot(c.back[a]![0]!, c.back[a]![1]!),
     );

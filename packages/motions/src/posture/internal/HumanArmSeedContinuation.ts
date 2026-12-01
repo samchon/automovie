@@ -4,9 +4,9 @@ import {
 } from "@automovie/engine";
 import type { IAutoMovieQuaternion } from "@automovie/interface";
 
-import { HumanArmGeometry as G } from "./HumanArmGeometry";
-import type { HumanArmTrajectoryModel as M } from "./HumanArmTrajectoryModel";
-import { HumanArmTrajectoryPairs as P } from "./HumanArmTrajectoryPairs";
+import { HumanArmGeometry } from "./HumanArmGeometry";
+import type { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
+import { HumanArmTrajectoryPairs } from "./HumanArmTrajectoryPairs";
 import { HumanContactFreedom } from "./HumanContactFreedom";
 
 /*
@@ -30,33 +30,33 @@ import { HumanContactFreedom } from "./HumanContactFreedom";
  * Returns: Each arm's coordinates at the goal; none where a step is not met.
  */
 export function HumanArmSeedContinuation(
-  context: M.IContext,
+  context: HumanArmTrajectoryModel.IContext,
   rest: readonly (readonly number[])[],
-  at: (sites: (M.ISite | undefined)[]) => M.IContext,
-  solve: (c: M.IContext, q: readonly (readonly number[])[]) => ISolved,
+  at: (sites: (HumanArmTrajectoryModel.ISite | undefined)[]) => HumanArmTrajectoryModel.IContext,
+  solve: (c: HumanArmTrajectoryModel.IContext, q: readonly (readonly number[])[]) => ISolved,
 ): number[][] | undefined {
   // Where the arm at rest puts each hand, and the steps the farthest arm
   // needs to cross its coordinates' range at `NEEDLE` a step.
-  const goals: (M.ISite | undefined)[] = context.sites.map(
-    (sites: readonly (M.ISite | undefined)[]): M.ISite | undefined => sites[1],
+  const goals: (HumanArmTrajectoryModel.ISite | undefined)[] = context.sites.map(
+    (sites: readonly (HumanArmTrajectoryModel.ISite | undefined)[]): HumanArmTrajectoryModel.ISite | undefined => sites[1],
   );
   const starts: (IStart | undefined)[] = goals.map(
-    (site: M.ISite | undefined, a: number): IStart | undefined => {
+    (site: HumanArmTrajectoryModel.ISite | undefined, a: number): IStart | undefined => {
       if (site === undefined) return undefined;
-      const placed: ReturnType<typeof G.placed> = G.placed(
+      const placed: ReturnType<typeof HumanArmGeometry.placed> = HumanArmGeometry.placed(
         context.setups[a]!,
         context.frames[a]![1]!,
         rest[a]!,
       );
-      return { point: P.pad(placed, site.contact), rotation: placed.hand };
+      return { point: HumanArmTrajectoryPairs.pad(placed, site.contact), rotation: placed.hand };
     },
   );
   const steps: number = Math.ceil(1 / HumanArmSeedContinuation.NEEDLE);
   let q: number[][] = rest.map((v: readonly number[]): number[] => [...v]);
   for (let s: number = 1; s < steps; ++s) {
     const share: number = s / steps;
-    const sites: (M.ISite | undefined)[] = goals.map(
-      (site: M.ISite | undefined, a: number): M.ISite | undefined => {
+    const sites: (HumanArmTrajectoryModel.ISite | undefined)[] = goals.map(
+      (site: HumanArmTrajectoryModel.ISite | undefined, a: number): HumanArmTrajectoryModel.ISite | undefined => {
         const start: IStart | undefined = starts[a];
         if (site === undefined || start === undefined) return site;
         return {
@@ -124,7 +124,7 @@ interface IStart {
   /*
    * The contact point, world metres.
    */
-  point: ReturnType<typeof P.pad>;
+  point: ReturnType<typeof HumanArmTrajectoryPairs.pad>;
   /*
    * The hand's attitude.
    */

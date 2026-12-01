@@ -1,5 +1,5 @@
 import { HumanArmTrajectoryKnots } from "./HumanArmTrajectoryKnots";
-import { HumanArmTrajectoryModel as M } from "./HumanArmTrajectoryModel";
+import { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
 
 /*
  * The reading of an arms' trajectory as it is played back: the knots'
@@ -24,7 +24,7 @@ export namespace HumanArmTrajectoryAdmission {
     /*
      * The model's evaluation of them on the grid's context.
      */
-    evaluation: M.IEvaluation;
+    evaluation: HumanArmTrajectoryModel.IEvaluation;
   }
 
   /*
@@ -37,8 +37,8 @@ export namespace HumanArmTrajectoryAdmission {
    * Returns: The reading.
    */
   export function read(
-    c: M.IContext,
-    fine: M.IContext,
+    c: HumanArmTrajectoryModel.IContext,
+    fine: HumanArmTrajectoryModel.IContext,
     x: readonly (readonly (readonly number[])[])[],
     rates: HumanArmTrajectoryKnots.IRates,
   ): IReading {
@@ -50,7 +50,7 @@ export namespace HumanArmTrajectoryAdmission {
     );
     return {
       x: at,
-      evaluation: M.evaluate(fine, at),
+      evaluation: HumanArmTrajectoryModel.evaluate(fine, at),
     };
   }
 }

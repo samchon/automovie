@@ -20,11 +20,11 @@ import type {
 } from "@automovie/interface";
 
 import { HumanArmClearance } from "./HumanArmClearance";
-import { HumanArmGeometry as G } from "./HumanArmGeometry";
+import { HumanArmGeometry } from "./HumanArmGeometry";
 import { HumanArmMirror } from "./HumanArmMirror";
 import { HumanArmOptimiser } from "./HumanArmOptimiser";
 import { HumanArmTrajectoryContext } from "./HumanArmTrajectoryContext";
-import { HumanArmTrajectoryModel as M } from "./HumanArmTrajectoryModel";
+import { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
 import { HumanBoneGroups } from "./HumanBoneGroups";
 import { HumanLimbFit } from "./HumanLimbFit";
 import { humanLimbGoalClear } from "./humanLimbGoalClear";
@@ -78,7 +78,7 @@ export namespace HumanLimbPair {
      * Read the complete native model at the returned pair. Consume the
      * evaluation during the call if a stable observation is needed.
      */
-    inspect(reading: Readonly<M.IEvaluation>): void;
+    inspect(reading: Readonly<HumanArmTrajectoryModel.IEvaluation>): void;
     /*
      * Only certified ordinary analytic branches can win a speculative trial.
      */
@@ -313,7 +313,7 @@ function solved(
 
   // The arms meet: one still configuration of both, drawn to their fits,
   // each hand on its goal, the two arms' probes clear of each other.
-  function site(side: AutoMovieHumanSide): M.ISite {
+  function site(side: AutoMovieHumanSide): HumanArmTrajectoryModel.ISite {
     const goal: IAutoMovieHumanLimbGoal = world[side];
     const contact: IAutoMovieVector3 = goal.contact ?? { x: 0, y: 0, z: 0 };
     return {
@@ -345,13 +345,13 @@ function solved(
       ...(goals[side].rests ?? []),
     ],
   );
-  const base: G.IBase = {
+  const base: HumanArmGeometry.IBase = {
     pose,
     others,
     ...(rests.length === 0 ? {} : { rests }),
   };
   const sides: readonly ["right", "left"] = ["right", "left"];
-  const context: M.IContext = HumanArmTrajectoryContext({
+  const context: HumanArmTrajectoryModel.IContext = HumanArmTrajectoryContext({
     body,
     times: [0, 1, 2],
     bases: [base, base, base],
@@ -370,13 +370,13 @@ function solved(
   const start: number[][][] = sides.map(
     (side: AutoMovieHumanSide, a: number): number[][] => [
       [...context.rest[a]!],
-      G.encode(context.setups[a]!, fits[side]),
+      HumanArmGeometry.encode(context.setups[a]!, fits[side]),
       [...context.back[a]!],
     ],
   );
   // The segment clearance precheck is conservative. Admission by the
   // complete posed two-arm model is sufficient at this static instant.
-  const initial: M.IEvaluation = M.evaluate(context, start);
+  const initial: HumanArmTrajectoryModel.IEvaluation = HumanArmTrajectoryModel.evaluate(context, start);
   if (independent || initial.worst.value <= HumanArmTrajectoryTerms.TOLERANCE) {
     assess?.inspect(initial);
     return {
@@ -411,12 +411,12 @@ function solved(
         sides[a] === side
           ? [
               frames[0]!,
-              G.encode(context.setups[a]!, arm(fitted.pose, side)),
+              HumanArmGeometry.encode(context.setups[a]!, arm(fitted.pose, side)),
               frames[2]!,
             ]
           : frames,
     );
-    const checked: M.IEvaluation = M.evaluate(context, candidate);
+    const checked: HumanArmTrajectoryModel.IEvaluation = HumanArmTrajectoryModel.evaluate(context, candidate);
     if (checked.worst.value <= HumanArmTrajectoryTerms.TOLERANCE) {
       assess?.inspect(checked);
       return {
@@ -446,7 +446,7 @@ function solved(
     out = HumanArmClearance.posed(
       out,
       side,
-      G.arm(context.setups[a]!, result.x[a]![1]!),
+      HumanArmGeometry.arm(context.setups[a]!, result.x[a]![1]!),
     );
   });
 

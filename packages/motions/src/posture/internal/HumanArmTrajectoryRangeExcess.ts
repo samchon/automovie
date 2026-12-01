@@ -1,5 +1,5 @@
-import type { HumanArmTrajectoryModel as M } from "./HumanArmTrajectoryModel";
-import { HumanArmTrajectoryTerms as T } from "./HumanArmTrajectoryTerms";
+import type { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
+import { HumanArmTrajectoryTerms } from "./HumanArmTrajectoryTerms";
 
 /*
  * How far one arm's coordinates at a frame pass their hard ranges: each bounded
@@ -17,7 +17,7 @@ import { HumanArmTrajectoryTerms as T } from "./HumanArmTrajectoryTerms";
  * Returns: The largest excess, in tolerance units.
  */
 export function HumanArmTrajectoryRangeExcess(
-  c: Pick<M.IContext, "free" | "bounds">,
+  c: Pick<HumanArmTrajectoryModel.IContext, "free" | "bounds">,
   a: number,
   v: readonly number[],
   swing: number,
@@ -28,5 +28,5 @@ export function HumanArmTrajectoryRangeExcess(
     if (b !== null && b !== undefined)
       excess = Math.max(excess, b[0] - v[d]!, v[d]! - b[1]);
   }
-  return T.RANGE * excess;
+  return HumanArmTrajectoryTerms.RANGE * excess;
 }

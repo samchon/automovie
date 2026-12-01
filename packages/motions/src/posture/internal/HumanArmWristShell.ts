@@ -11,7 +11,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanArmGeometry as G } from "./HumanArmGeometry";
+import { HumanArmGeometry } from "./HumanArmGeometry";
 
 /*
  * The native wrist's inner reach radius. A flexion hinge with locked abduction
@@ -29,7 +29,7 @@ export function HumanArmWristShell(
   const bone: IAutoMovieMotionHumanArmGeometry.ISetup["bones"]["lower"] =
     setup.bones.lower;
   const frame = AutoMovieEngineHumanoidRestFrame[bone];
-  const fixed: number = G.clamped(setup, bone, [0, 0, 0])[1];
+  const fixed: number = HumanArmGeometry.clamped(setup, bone, [0, 0, 0])[1];
   if (AutoMovieEngineKinematics.toRigAngle(fixed, frame?.abduction) !== 0)
     return 0;
   const basis: IAutoMovieJointAxes = setup.basis(bone, "wrist reach shell");

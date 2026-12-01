@@ -4,22 +4,22 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HUMAN_ARM_COORDINATE_ACCELERATIONS as ACCELERATIONS } from "./HUMAN_ARM_COORDINATE_ACCELERATIONS";
-import { HUMAN_ARM_COORDINATE_RATES as RATES } from "./HUMAN_ARM_COORDINATE_RATES";
-import { HumanArmGeometry as G } from "./HumanArmGeometry";
-import { HumanArmTrajectoryKnots as Knots } from "./HumanArmTrajectoryKnots";
-import { HumanArmTrajectoryPace as Pace } from "./HumanArmTrajectoryPace";
-import type { HumanArmTrajectoryModel as M } from "./HumanArmTrajectoryModel";
-import { HumanArmTrajectoryTerms as T } from "./HumanArmTrajectoryTerms";
-import { HumanMinimumJerkSpline as S } from "./HumanMinimumJerkSpline";
-import { HumanPathParameterization as TOPP } from "./HumanPathParameterization";
+import { HUMAN_ARM_COORDINATE_ACCELERATIONS } from "./HUMAN_ARM_COORDINATE_ACCELERATIONS";
+import { HUMAN_ARM_COORDINATE_RATES } from "./HUMAN_ARM_COORDINATE_RATES";
+import { HumanArmGeometry } from "./HumanArmGeometry";
+import { HumanArmTrajectoryKnots } from "./HumanArmTrajectoryKnots";
+import { HumanArmTrajectoryPace } from "./HumanArmTrajectoryPace";
+import type { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
+import { HumanArmTrajectoryTerms } from "./HumanArmTrajectoryTerms";
+import { HumanMinimumJerkSpline } from "./HumanMinimumJerkSpline";
+import { HumanPathParameterization } from "./HumanPathParameterization";
 
 /*
  * A laid trajectory's time-optimal timing along its own path, and the trajectory
  * retimed on it: TOPP-RA (`HumanPathParameterization`, Pham and Pham 2018) on
  * the path the trajectory plays, its parameter the trajectory's own seconds. The joints
  * stay within their velocity and acceleration limits, and each probe against
- * its base within the law's own pace (`M.IContext.speed`). The path's
+ * its base within the law's own pace (`HumanArmTrajectoryModel.IContext.speed`). The path's
  * derivatives at the gridpoints are those of the bounded quintic path the
  * trajectory plays (`HumanArmTrajectoryKnots.bounded`). The paper's premise is a
  * fixed path: a retimed trajectory is read again in full, so whatever moves around
@@ -51,7 +51,7 @@ export namespace HumanArmTrajectoryRetime {
         ...arm[k]!,
       ]),
     );
-    const rates: Knots.IRates = Knots.bounded(c, x);
+    const rates: HumanArmTrajectoryKnots.IRates = HumanArmTrajectoryKnots.bounded(c, x);
     const first: number[][] = s.map((_, k: number): number[] =>
       rates.velocities.flatMap((arm: number[][]): number[] => arm[k]!),
     );
@@ -63,16 +63,16 @@ export namespace HumanArmTrajectoryRetime {
     // that place's path derivative.
     const probes: number[][] = s.map((): number[] => []);
     x.forEach((arm: readonly (readonly number[])[], a: number): void => {
-      const local: number[][][] = T.SPEED.map((): number[][] => []);
+      const local: number[][][] = HumanArmTrajectoryTerms.SPEED.map((): number[][] => []);
       s.forEach((_: number, k: number): void => {
         const frame: IAutoMovieMotionHumanArmGeometry.IFrame = c.frames[a]![k]!;
-        const placed: IAutoMovieMotionHumanArmGeometry.IPlaced = G.placed(
+        const placed: IAutoMovieMotionHumanArmGeometry.IPlaced = HumanArmGeometry.placed(
           c.setups[a]!,
           frame,
           arm[k]!,
           false,
         );
-        T.SPEED.forEach((p: number, i: number): void => {
+        HumanArmTrajectoryTerms.SPEED.forEach((p: number, i: number): void => {
           const at: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
             AutoMovieEngineQuaternion.inverse(frame.parent.rotation),
             AutoMovieEngineVector3.subtract(placed.probes[p]![0], frame.parent.position),
@@ -81,14 +81,14 @@ export namespace HumanArmTrajectoryRetime {
         });
       });
       for (const trajectory of local) {
-        const rate: S.IDerivatives = S.derivatives(s, trajectory);
+        const rate: HumanMinimumJerkSpline.IDerivatives = HumanMinimumJerkSpline.derivatives(s, trajectory);
         s.forEach((_: number, k: number): void => {
           probes[k]!.push(Math.hypot(...rate.velocities[k]!));
         });
       }
     });
 
-    const parametrization: TOPP.IResult = TOPP.parametrize({
+    const parametrization: HumanPathParameterization.IResult = HumanPathParameterization.parametrize({
       path: {
         gridpoints: s,
         first,
@@ -117,10 +117,10 @@ export namespace HumanArmTrajectoryRetime {
       accelerations: [
         {
           lower: coordinates[0]!.map(
-            (_: number, i: number): number => -ACCELERATIONS[i % G.DIMENSIONS]!,
+            (_: number, i: number): number => -HUMAN_ARM_COORDINATE_ACCELERATIONS[i % HumanArmGeometry.DIMENSIONS]!,
           ),
           upper: coordinates[0]!.map(
-            (_: number, i: number): number => ACCELERATIONS[i % G.DIMENSIONS]!,
+            (_: number, i: number): number => HUMAN_ARM_COORDINATE_ACCELERATIONS[i % HumanArmGeometry.DIMENSIONS]!,
           ),
         },
       ],
@@ -129,7 +129,7 @@ export namespace HumanArmTrajectoryRetime {
     });
     return {
       status: parametrization.status,
-      timed: TOPP.timed(s, parametrization.parametrization),
+      timed: HumanPathParameterization.timed(s, parametrization.parametrization),
     };
   }
 
@@ -147,7 +147,7 @@ export namespace HumanArmTrajectoryRetime {
   export function retimed(
     c: IPath,
     x: readonly (readonly (readonly number[])[])[],
-    timed: TOPP.ITimed,
+    timed: HumanPathParameterization.ITimed,
     span: number,
   ): number[][][] {
     const s: readonly number[] = c.times;
@@ -170,10 +170,10 @@ export namespace HumanArmTrajectoryRetime {
         0.5 * dt * dt * timed.accelerations[interval]!
       );
     });
-    const rates: Knots.IRates = Knots.bounded(c, x);
+    const rates: HumanArmTrajectoryKnots.IRates = HumanArmTrajectoryKnots.bounded(c, x);
     return x.map(
       (arm: readonly (readonly number[])[], a: number): number[][] => {
-        const positions: (seconds: number) => Knots.IPosition = Knots.positions(
+        const positions: (seconds: number) => HumanArmTrajectoryKnots.IPosition = HumanArmTrajectoryKnots.positions(
           s,
           arm,
           rates.velocities[a]!,
@@ -202,7 +202,7 @@ export namespace HumanArmTrajectoryRetime {
    * when every failing transport fits its span.
    */
   export function transports(
-    c: M.IContext,
+    c: HumanArmTrajectoryModel.IContext,
     x: readonly (readonly (readonly number[])[])[],
     failing: readonly boolean[],
   ): ITransports {
@@ -237,7 +237,7 @@ export namespace HumanArmTrajectoryRetime {
           // One interval between pinned waypoints, a hold's step: no path is
           // left to retime, and the span its probes need is their speed over
           // the pace (`HumanArmTrajectoryPace.slower`).
-          ratio = Math.max(ratio, Pace.slower(path, own));
+          ratio = Math.max(ratio, HumanArmTrajectoryPace.slower(path, own));
           from = to;
           continue;
         }
@@ -265,7 +265,7 @@ export namespace HumanArmTrajectoryRetime {
    * its coordinate ranges and the law's own pace.
    */
   export type IPath = Pick<
-    M.IContext,
+    HumanArmTrajectoryModel.IContext,
     | "times"
     | "n"
     | "open"
@@ -302,21 +302,21 @@ export namespace HumanArmTrajectoryRetime {
     /*
      * How TOPP-RA ended.
      */
-    status: TOPP.Status;
+    status: HumanPathParameterization.Status;
 
     /*
      * Its time map.
      */
-    timed: TOPP.ITimed;
+    timed: HumanPathParameterization.ITimed;
   }
 }
 
 /*
  * Whether a waypoint is pinned to its instant: an arm holds a site there.
  */
-function pinned(c: Pick<M.IContext, "sites">, k: number): boolean {
+function pinned(c: Pick<HumanArmTrajectoryModel.IContext, "sites">, k: number): boolean {
   return c.sites.some(
-    (sites: readonly (M.ISite | undefined)[]): boolean => sites[k] !== undefined,
+    (sites: readonly (HumanArmTrajectoryModel.ISite | undefined)[]): boolean => sites[k] !== undefined,
   );
 }
 
@@ -324,5 +324,5 @@ function pinned(c: Pick<M.IContext, "sites">, k: number): boolean {
  * A coordinate's velocity limit, the arm's table read by coordinate.
  */
 function rate(i: number): number {
-  return RATES[i % G.DIMENSIONS]!;
+  return HUMAN_ARM_COORDINATE_RATES[i % HumanArmGeometry.DIMENSIONS]!;
 }

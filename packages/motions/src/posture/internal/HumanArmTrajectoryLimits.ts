@@ -8,10 +8,10 @@ import type {
 } from "@automovie/interface";
 
 import { HumanArmShapes } from "./HumanArmShapes";
-import { HumanArmTrajectoryJacobians as J } from "./HumanArmTrajectoryJacobians";
-import type { HumanArmTrajectoryModel as M } from "./HumanArmTrajectoryModel";
-import { HumanArmTrajectoryPairs as P } from "./HumanArmTrajectoryPairs";
-import { HumanArmTrajectoryTerms as T } from "./HumanArmTrajectoryTerms";
+import { HumanArmTrajectoryJacobians } from "./HumanArmTrajectoryJacobians";
+import type { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
+import { HumanArmTrajectoryPairs } from "./HumanArmTrajectoryPairs";
+import { HumanArmTrajectoryTerms } from "./HumanArmTrajectoryTerms";
 
 /*
  * Read each limited point on the actual hand and the site's asked frame.
@@ -23,8 +23,8 @@ import { HumanArmTrajectoryTerms as T } from "./HumanArmTrajectoryTerms";
  * When limits name no asked rotation.
  */
 export function HumanArmTrajectoryLimits(
-  site: M.ISite,
-  at: P.ILocated,
+  site: HumanArmTrajectoryModel.ISite,
+  at: HumanArmTrajectoryPairs.ILocated,
   own: IAutoMovieMotionHumanArmGeometry.IPlaced,
   frame: IAutoMovieMotionHumanArmGeometry.IFrame,
 ): HumanArmTrajectoryLimits.IRead[] {
@@ -34,17 +34,17 @@ export function HumanArmTrajectoryLimits(
       : [skin(frame, own, at.point, site.skinDistance)];
   if (site.limits === undefined) return material;
   // The asked rotation turned with the hand about the site's free axis
-  // (`P.held`): points along the axis keep their places, as they do under
+  // (`HumanArmTrajectoryPairs.held`): points along the axis keep their places, as they do under
   // that turn.
-  const rotation: IAutoMovieQuaternion | undefined = P.held(at, site, own.hand);
+  const rotation: IAutoMovieQuaternion | undefined = HumanArmTrajectoryPairs.held(at, site, own.hand);
   if (rotation === undefined)
     throw new Error("Task point limits require an asked effector rotation");
   return material.concat(
     site.limits.map(
       (
-        limit: NonNullable<M.ISite["limits"]>[number],
+        limit: NonNullable<HumanArmTrajectoryModel.ISite["limits"]>[number],
       ): HumanArmTrajectoryLimits.IRead => {
-        const contact: IAutoMovieVector3 = P.pad(own, limit.contact);
+        const contact: IAutoMovieVector3 = HumanArmTrajectoryPairs.pad(own, limit.contact);
         const point: IAutoMovieVector3 = AutoMovieEngineVector3.add(
           at.point,
           AutoMovieEngineQuaternion.rotateVector(
@@ -56,7 +56,7 @@ export function HumanArmTrajectoryLimits(
           contact,
           point,
           distance: 1000 * AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(contact, point)),
-          allowance: Math.max(0, 1000 * limit.bound - T.TOLERANCE),
+          allowance: Math.max(0, 1000 * limit.bound - HumanArmTrajectoryTerms.TOLERANCE),
         };
       },
     ),
@@ -104,17 +104,17 @@ export namespace HumanArmTrajectoryLimits {
    * Returns: One affine distance row per nonzero task-point residual.
    */
   export function rows(
-    c: M.IContext,
-    at: M.IEvaluation,
-    jac: readonly (readonly J.IJacobian[])[],
+    c: HumanArmTrajectoryModel.IContext,
+    at: HumanArmTrajectoryModel.IEvaluation,
+    jac: readonly (readonly HumanArmTrajectoryJacobians.IJacobian[])[],
     a: number,
     k: number,
-    site: M.ISite,
+    site: HumanArmTrajectoryModel.ISite,
     weight: number,
     index: (a: number, k: number, f: number) => number,
   ): IAutoMovieMotionHumanQuadraticProgram.IRow[] {
     if (site.limits === undefined && site.skinDistance === undefined) return [];
-    const located: P.ILocated = P.located(
+    const located: HumanArmTrajectoryPairs.ILocated = HumanArmTrajectoryPairs.located(
       c,
       (arm: number): IAutoMovieMotionHumanArmGeometry.IPlaced =>
         at.placed[arm]![k]!,
@@ -140,7 +140,7 @@ export namespace HumanArmTrajectoryLimits {
         const variables: number[] = c.free[a]!.map(
           (_: number, f: number): number => index(a, k, f),
         );
-        const coef: number[] = J.carried(
+        const coef: number[] = HumanArmTrajectoryJacobians.carried(
           at,
           jac,
           a,
@@ -149,14 +149,14 @@ export namespace HumanArmTrajectoryLimits {
           limit.contact,
         ).map((column: IAutoMovieVector3): number => AutoMovieEngineVector3.dot(column, dir));
         if (located.on !== undefined) {
-          const parent: NonNullable<P.ILocated["on"]> = located.on;
+          const parent: NonNullable<HumanArmTrajectoryPairs.ILocated["on"]> = located.on;
           variables.push(
             ...c.free[parent.arm]!.map((_: number, f: number): number =>
               index(parent.arm, k, f),
             ),
           );
           coef.push(
-            ...J.carried(at, jac, parent.arm, k, parent.owner, limit.point).map(
+            ...HumanArmTrajectoryJacobians.carried(at, jac, parent.arm, k, parent.owner, limit.point).map(
               (column: IAutoMovieVector3): number => -AutoMovieEngineVector3.dot(column, dir),
             ),
           );
@@ -216,6 +216,6 @@ function skin(
     contact: nearest.point,
     point,
     distance: 1000 * Math.abs(nearest.distance),
-    allowance: Math.max(0, 1000 * bound - T.TOLERANCE),
+    allowance: Math.max(0, 1000 * bound - HumanArmTrajectoryTerms.TOLERANCE),
   };
 }

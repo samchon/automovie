@@ -7,7 +7,7 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { HumanArmTrajectoryHalfStep } from "./HumanArmTrajectoryHalfStep";
 import type { HumanArmTrajectoryLinks } from "./HumanArmTrajectoryLinks";
-import type { HumanArmTrajectoryModel as M } from "./HumanArmTrajectoryModel";
+import type { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
 
 /*
  * The motion bound the arm's sweeps (`HumanArmTrajectorySweep.links`) certify
@@ -35,7 +35,7 @@ export namespace HumanArmTrajectorySweepBound {
    * Returns: The bound in metres over seconds from `k`, or none.
    */
   export function solids(
-    c: M.IContext,
+    c: HumanArmTrajectoryModel.IContext,
     a: number,
     k: number,
     part: number,

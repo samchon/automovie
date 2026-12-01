@@ -1,5 +1,5 @@
 import { HumanArmTrajectoryContext } from "./HumanArmTrajectoryContext";
-import type { HumanArmTrajectoryModel as M } from "./HumanArmTrajectoryModel";
+import type { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
 
 /*
  * A hold instant's still context: the waypoint between its neighbours, read on
@@ -14,8 +14,8 @@ import type { HumanArmTrajectoryModel as M } from "./HumanArmTrajectoryModel";
 export function HumanArmSeedInstant(
   problem: HumanArmTrajectoryContext.IProblem,
   around: readonly number[],
-  moved?: readonly (M.ISite | undefined)[],
-): M.IContext {
+  moved?: readonly (HumanArmTrajectoryModel.ISite | undefined)[],
+): HumanArmTrajectoryModel.IContext {
   return HumanArmTrajectoryContext({
     body: problem.body,
     times: around.map((j: number): number => problem.times[j]!),

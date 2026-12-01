@@ -5,7 +5,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanArmGeometry as G } from "./HumanArmGeometry";
+import { HumanArmGeometry } from "./HumanArmGeometry";
 
 /*
  * Parent-first arm-chain forward kinematics for one set of coordinates.
@@ -21,8 +21,8 @@ export function resolveHumanArmChain(
   setup: IAutoMovieMotionHumanArmGeometry.ISetup,
   at: IAutoMovieMotionHumanArmGeometry.IFrame,
   c: readonly number[],
-  readShoulder: typeof G.shoulder,
-  readRotation: typeof G.rotation,
+  readShoulder: typeof HumanArmGeometry.shoulder,
+  readRotation: typeof HumanArmGeometry.rotation,
 ): Omit<IAutoMovieMotionHumanArmGeometry.IPlaced, "probes"> {
   const rest: IAutoMovieMotionHumanArmGeometry.ISetup["rest"] = setup.rest;
   const parent: IAutoMovieMotionHumanArmGeometry.IFrame["parent"] = at.parent;

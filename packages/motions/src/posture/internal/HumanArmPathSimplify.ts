@@ -1,4 +1,4 @@
-import { HumanMersenneTwister as MT } from "./HumanMersenneTwister";
+import { HumanMersenneTwister } from "./HumanMersenneTwister";
 
 /*
  * A sampling planner's path shortened while it stays valid: the smoothing
@@ -82,7 +82,7 @@ export namespace HumanArmPathSimplify {
   export function smooth(
     path: number[][],
     space: ISpace,
-    rng: MT.IState,
+    rng: HumanMersenneTwister.IState,
     ptc: ITermination,
   ): void {
     let tryMore: boolean = false;
@@ -110,7 +110,7 @@ export namespace HumanArmPathSimplify {
   function reduceVertices(
     states: number[][],
     space: ISpace,
-    rng: MT.IState,
+    rng: HumanMersenneTwister.IState,
   ): boolean {
     if (states.length < 3) return false;
     const maxSteps: number = states.length;
@@ -130,8 +130,8 @@ export namespace HumanArmPathSimplify {
       const count: number = states.length;
       const maxN: number = count - 1;
       const range: number = 1 + Math.floor(0.5 + count * rangeRatio);
-      let p1: number = MT.uniformInt(rng, 0, maxN);
-      let p2: number = MT.uniformInt(
+      let p1: number = HumanMersenneTwister.uniformInt(rng, 0, maxN);
+      let p2: number = HumanMersenneTwister.uniformInt(
         rng,
         Math.max(p1 - range, 0),
         Math.min(maxN, p1 + range),
@@ -214,7 +214,7 @@ export namespace HumanArmPathSimplify {
   function partialShortcutPath(
     states: number[][],
     space: ISpace,
-    rng: MT.IState,
+    rng: HumanMersenneTwister.IState,
   ): boolean {
     if (states.length < 3) return false;
     const maxSteps: number = states.length;
@@ -236,9 +236,9 @@ export namespace HumanArmPathSimplify {
       ++i, ++nochange
     ) {
       const total: number = dists[dists.length - 1]!;
-      const distTo0: number = MT.uniformReal(rng, 0, total);
+      const distTo0: number = HumanMersenneTwister.uniformReal(rng, 0, total);
       const [pos0, index0]: ISnap = snap(dists, distTo0, threshold);
-      const distTo1: number = MT.uniformReal(
+      const distTo1: number = HumanMersenneTwister.uniformReal(
         rng,
         Math.max(0, distTo0 - rd),
         Math.min(distTo0 + rd, total),

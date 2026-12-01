@@ -7,7 +7,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanArmGeometry as G } from "./HumanArmGeometry";
+import { HumanArmGeometry } from "./HumanArmGeometry";
 
 /*
  * Differential inverse kinematics of an arm: the coordinates' step that moves a
@@ -39,7 +39,7 @@ export namespace HumanArmDifferential {
     const out: number[] = new Array(q.length).fill(0);
     if (AutoMovieEngineVector3.length(r) === 0) return out;
     function point(c: readonly number[]): IAutoMovieVector3 {
-      const p: ReturnType<typeof G.chain> = G.chain(setup, frame, c);
+      const p: ReturnType<typeof HumanArmGeometry.chain> = HumanArmGeometry.chain(setup, frame, c);
       return AutoMovieEngineVector3.add(
         p.wrist,
         AutoMovieEngineQuaternion.rotateVector(p.hand, contact),

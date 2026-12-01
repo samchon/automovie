@@ -1,8 +1,8 @@
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import type { HumanArmGeometry as G } from "./HumanArmGeometry";
+import type { HumanArmGeometry } from "./HumanArmGeometry";
 import { HumanArmMirror } from "./HumanArmMirror";
 import type { HumanArmTrajectory } from "./HumanArmTrajectory";
-import type { HumanArmTrajectoryModel as M } from "./HumanArmTrajectoryModel";
+import type { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
 import { HumanContactFreedom } from "./HumanContactFreedom";
 
 /*
@@ -71,7 +71,7 @@ export namespace HumanArmTrajectoryMirror {
         ? {}
         : {
             material: {
-              at: (seconds: number): G.IBase =>
+              at: (seconds: number): HumanArmGeometry.IBase =>
                 HumanArmMirror.mirrored(problem.material!.at(seconds)),
               bones: problem.material.bones.map((bone: string | undefined) =>
                 bone === undefined ? undefined : HumanArmMirror.opposite(bone),
@@ -82,14 +82,14 @@ export namespace HumanArmTrajectoryMirror {
         (arm: HumanArmTrajectory.IArm): HumanArmTrajectory.IArm => ({
           ...arm,
           side: arm.side === "left" ? "right" : "left",
-          sites: arm.sites.map((s: M.ISite | undefined): M.ISite | undefined =>
+          sites: arm.sites.map((s: HumanArmTrajectoryModel.ISite | undefined): HumanArmTrajectoryModel.ISite | undefined =>
             s === undefined ? undefined : mirroredSite(s),
           ),
           ...(arm.rests === undefined
             ? {}
             : {
                 rests: arm.rests.map(
-                  (r: M.IRest): M.IRest => ({
+                  (r: HumanArmTrajectoryModel.IRest): HumanArmTrajectoryModel.IRest => ({
                     ...r,
                     on: HumanArmMirror.opposite(r.on),
                   }),
@@ -104,7 +104,7 @@ export namespace HumanArmTrajectoryMirror {
 /*
  * A site's mirror image across the world's x = 0 plane.
  */
-function mirroredSite(site: M.ISite): M.ISite {
+function mirroredSite(site: HumanArmTrajectoryModel.ISite): HumanArmTrajectoryModel.ISite {
   return {
     ...site,
     point: HumanArmMirror.flip(site.point),
@@ -114,8 +114,8 @@ function mirroredSite(site: M.ISite): M.ISite {
       : {
           limits: site.limits.map(
             (
-              limit: NonNullable<M.ISite["limits"]>[number],
-            ): NonNullable<M.ISite["limits"]>[number] => ({
+              limit: NonNullable<HumanArmTrajectoryModel.ISite["limits"]>[number],
+            ): NonNullable<HumanArmTrajectoryModel.ISite["limits"]>[number] => ({
               ...limit,
               contact: HumanArmMirror.flip(limit.contact),
             }),

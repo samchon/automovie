@@ -19,7 +19,7 @@ import type {
 } from "@automovie/interface";
 
 import { HumanArmFrame } from "./HumanArmFrame";
-import { HumanArmGeometry as G } from "./HumanArmGeometry";
+import { HumanArmGeometry } from "./HumanArmGeometry";
 import { HumanJacobian } from "./HumanJacobian";
 
 /*
@@ -117,7 +117,7 @@ export namespace HumanArmJacobian {
         at.parent.rotation,
         AutoMovieEngineQuaternion.multiply(
           setup.rest.upper.rotation,
-          G.shoulder(setup, moved),
+          HumanArmGeometry.shoulder(setup, moved),
         ),
       );
     }
@@ -183,7 +183,7 @@ export namespace HumanArmJacobian {
     arm: IAutoMovieMotionHumanArmClearance.IArm,
     offset: readonly number[] = [],
   ): IAutoMovieMotionHumanArmJacobian.IReadResult {
-    const setup: IAutoMovieMotionHumanArmGeometry.ISetup = G.prepare(
+    const setup: IAutoMovieMotionHumanArmGeometry.ISetup = HumanArmGeometry.prepare(
       body,
       side,
     );
@@ -192,18 +192,18 @@ export namespace HumanArmJacobian {
       { pose, others: [] },
       true,
     );
-    const c: number[] = G.encode(setup, arm).map(
+    const c: number[] = HumanArmGeometry.encode(setup, arm).map(
       (v: number, d: number): number => v + (offset[d] ?? 0),
     );
     const free: number[] = [];
-    for (let d: number = 0; d < G.DIMENSIONS; ++d)
+    for (let d: number = 0; d < HumanArmGeometry.DIMENSIONS; ++d)
       if (setup.free[d]!) free.push(d);
     return {
       c,
       free,
-      columns: columns(setup, at, c, G.chain(setup, at, c), free),
+      columns: columns(setup, at, c, HumanArmGeometry.chain(setup, at, c), free),
       chain: (q: readonly number[]): IAutoMovieMotionHumanArmJacobian.IChain =>
-        G.chain(setup, at, q),
+        HumanArmGeometry.chain(setup, at, q),
     };
   }
 
