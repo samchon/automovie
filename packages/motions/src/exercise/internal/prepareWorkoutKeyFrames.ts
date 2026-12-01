@@ -32,7 +32,7 @@ export function prepareWorkoutKeyFrames(
   requested?: ReadonlySet<AutoMovieHumanoidBone>,
 ): (
   key: IAutoMovieMotionHumanExerciseKey.IKey,
-) => IPrepareWorkoutKeyFramesResult {
+) => IPrepareWorkoutKeyFramesResult2 {
   const resolution: IAutoMoviePoseResolution.Getter =
     prepareHumanPoseResolution();
   const projection: IAutoMovieMotionHumanPosture.Projection =
@@ -58,14 +58,6 @@ export function prepareWorkoutKeyFrames(
  * The record of `IPrepareWorkoutKeyFramesResult2`'s site.
  */
 type IPrepareWorkoutKeyFramesResult2 = {
-  posture: IAutoMovieMotionHumanPosture;
-  bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone>;
-};
-
-/*
- * The record of `IPrepareWorkoutKeyFramesResult`'s site.
- */
-type IPrepareWorkoutKeyFramesResult = {
   posture: IAutoMovieMotionHumanPosture;
   bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone>;
 };

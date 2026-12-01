@@ -298,14 +298,14 @@ export namespace WorkoutEquipment {
    * A straight body on its hands and toes at a pitch, the arms hanging to the
    * hands.
    */
-  const prone =
-    (body: IAutoMovieMotionHumanBody, elbow: number, drop: number) =>
-    (pitch: number): IAutoMovieMotionHumanExerciseKey.IKey =>
+  function prone(body: IAutoMovieMotionHumanBody, elbow: number, drop: number) {
+    return (pitch: number): IAutoMovieMotionHumanExerciseKey.IKey =>
       ExerciseKey.from(
         body,
         { pitch, neck: -20 },
         { toes: 70, shoulder: pitch - drop, elbow, wrist: -90 },
       );
+  }
 
   /*
    * The hip joints.
@@ -366,7 +366,7 @@ export namespace WorkoutEquipment {
     const backed: number = humanFloorRestHeight(body)(lying) + pivot.y;
     const top: number = edge + backed;
     // The hip joints from the back's joint with the trunk turned down.
-    function hips(angle: number): IThrustHipsResult {
+    function hips(angle: number): IThrustFrom {
       return {
         forth: along * Math.cos(rad(angle)) + up * Math.sin(rad(angle)),
         up: -along * Math.sin(rad(angle)) + up * Math.cos(rad(angle)),
@@ -404,7 +404,7 @@ export namespace WorkoutEquipment {
       else highest = middle;
     }
     const locked: number = (low + highest) / 2;
-    const feet: IThrustFeet = {
+    const feet: IThrustFrom = {
       forth: hips(locked).forth + thigh * Math.cos(rad(locked)),
       up: hips(locked).up - thigh * Math.sin(rad(locked)) - shank,
     };
@@ -456,13 +456,3 @@ export namespace WorkoutEquipment {
  * The record of `IThrustFrom`'s site.
  */
 type IThrustFrom = { forth: number; up: number };
-
-/*
- * The record of `IThrustFeet`'s site.
- */
-type IThrustFeet = { forth: number; up: number };
-
-/*
- * The record of `IThrustHipsResult`'s site.
- */
-type IThrustHipsResult = { forth: number; up: number };

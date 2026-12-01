@@ -13,13 +13,10 @@ export namespace WorkoutGymData {
    * A key from the whole body's part and the limbs' angles, on the body it is
    * built for (`ExerciseKey.from`).
    */
-  export const key =
-    (
-      trunk: IAutoMovieMotionHumanExerciseKey.ITrunk,
-      both: IAutoMovieMotionHumanExerciseKey.ILimb,
-    ): Keyed =>
-    (body: IAutoMovieMotionHumanBody): IAutoMovieMotionHumanExerciseKey.IKey =>
+  export function key(trunk: IAutoMovieMotionHumanExerciseKey.ITrunk, both: IAutoMovieMotionHumanExerciseKey.ILimb): Keyed {
+    return (body: IAutoMovieMotionHumanBody): IAutoMovieMotionHumanExerciseKey.IKey =>
       ExerciseKey.from(body, trunk, both);
+  }
 
   /*
    * A squat's bottom: the trunk pitched, the knees bent over shanks that lean,

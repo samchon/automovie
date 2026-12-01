@@ -17,7 +17,7 @@ import { prepareHumanLegArc } from "../../compose/internal/prepareHumanLegArc";
  * placement and bearing.
  */
 export function prepareDanceFootTrajectory(
-  path: readonly IPrepareDanceFootTrajectoryPathItem[],
+  path: readonly IPrepareDanceFootTrajectoryReadNext[],
   placements: ReadonlyMap<IOffset, IAutoMovieMotionHumanFoot.IPlacement>,
   origin: IOffset,
   period: number,
@@ -25,7 +25,7 @@ export function prepareDanceFootTrajectory(
 ): IPrepareDanceFootTrajectoryResult {
   const offsets: readonly IOffset[] = [
     origin,
-    ...path.map((fall: IPrepareDanceFootTrajectoryOffsetsFall): IOffset => fall.at),
+    ...path.map((fall: IPrepareDanceFootTrajectoryReadNext): IOffset => fall.at),
   ];
   function pair(from: IOffset, at: IOffset): IInterval {
     const ends: IInterval["placements"] = [
@@ -43,7 +43,7 @@ export function prepareDanceFootTrajectory(
     (at: IOffset): IInterval => pair(at, at),
   );
   const moving: IInterval[] = path.map(
-    (fall: IPrepareDanceFootTrajectoryMovingFall, index: number): IInterval =>
+    (fall: IPrepareDanceFootTrajectoryReadNext, index: number): IInterval =>
       pair(offsets[index]!, fall.at),
   );
   function read(seconds: number): IReading {
@@ -141,15 +141,7 @@ interface IReading {
  */
 type IPrepareDanceFootTrajectoryReadNext = { beat: number; at: IOffset };
 
-/*
- * The record of `IPrepareDanceFootTrajectoryMovingFall`'s site.
- */
-type IPrepareDanceFootTrajectoryMovingFall = { beat: number; at: IOffset };
 
-/*
- * The record of `IPrepareDanceFootTrajectoryOffsetsFall`'s site.
- */
-type IPrepareDanceFootTrajectoryOffsetsFall = { beat: number; at: IOffset };
 
 /*
  * The record of `IPrepareDanceFootTrajectoryResult`'s site.
@@ -170,8 +162,3 @@ type IPrepareDanceFootTrajectoryResult = {
    */
   planted: (seconds: number) => boolean;
 };
-
-/*
- * The record of `IPrepareDanceFootTrajectoryPathItem`'s site.
- */
-type IPrepareDanceFootTrajectoryPathItem = { beat: number; at: IOffset };
