@@ -68,8 +68,6 @@ import type { NodeCanvasTypes as N } from "./render/NodeCanvasTypes";
  * - `chords.txt`: every band column's chord, from its first to its last own
  *   vertex, and its least step share, to compare two placements column by
  *   column.
- * - `seams.txt` (hand and foot): each web's plane against both neighbouring
- *   digits' rails (`seams`).
  * - `joins.txt`: the angle each traced join's walls meet at along its trace,
  *   with every point under `GRAZING_DEGREES`.
  *
@@ -982,56 +980,6 @@ namespace FamilyConicNeutral {
     return { name, target, back, right, up, scale, width, height };
   }
 
-  /**
-   * Each web's plane against the rails of the two digits beside it: the plane
-   * the split lays the seam in (the chord between its forks on the end ring and
-   * the heading squared to it, `AutoMovieEngineConstructionSplitSeam`), and
-   * each digit's ring 3 mm past its first station (the fan's `rail`), read
-   * every 2 degrees. A digit's band leaves the seam along the plane's normal
-   * toward that digit's side, so ring points on the far side of the plane are
-   * rail points its seam columns must reach backward. Each line: the seam, the
-   * digit, the share of its ring on the far side and the deepest such point,
-   * mm, and the plane's distance from the digit's ring centre.
-   */
-  function seams(placed: IAutoMovieHumanF1.IAssembly, region: "arm" | "leg"): string[] {
-    const fan = AutoMovieHumanF1.fanSeams(region, placed);
-    const host: IAutoMovieHumanConicLoft.IFamily = AutoMovieHumanF1.sourceScope(placed, region === "arm" ? "hand" : "leg").family;
-    const end: IAutoMovieViewLoft.IResult = AutoMovieHumanConicLoft.create({ ...host, tips: undefined }, host.knots);
-    if (end.chain === null) return ["the " + region + "'s end does not loft"];
-    const names: string[] =
-      region === "arm"
-        ? ["finger.pinky", "finger.ring", "finger.middle", "finger.index"]
-        : ["toe.little", "toe.ring", "toe.middle", "toe.index", "toe.big"];
-    const rings: { centre: number[]; points: number[][] }[] = names.map((name: string) => {
-      const digit: IAutoMovieHumanConicLoft.IFamily = placed.digits.find((d) => d.family.name === name)!.family;
-      const loft: IAutoMovieViewLoft.IResult = AutoMovieHumanConicLoft.create({ ...digit, tips: [null, digit.tips?.[1] ?? null] }, digit.knots);
-      if (loft.chain === null) throw new Error(name + " does not loft");
-      const at: (phase: number) => number[] = AutoMovieEngineLoftChain.sampler(loft.chain, digit.knots[0]! + 3);
-      const points: number[][] = Array.from({ length: 180 }, (_: unknown, k: number): number[] => at((2 * Math.PI * k) / 180));
-      return { centre: [0, 1, 2].map((c: number): number => points.reduce((s: number, p: number[]): number => s + p[c]!, 0) / points.length), points };
-    });
-    const lines: string[] = ["seam  digit  far share  deepest far mm  centre's distance mm"];
-    fan.seams.forEach(([a, b]: [number, number], j: number): void => {
-      const pa: number[] = AutoMovieEngineLoftChain.point(end.chain!, fan.station, a);
-      const pb: number[] = AutoMovieEngineLoftChain.point(end.chain!, fan.station, b);
-      const e1: N.Point = NodeCanvasCamera.unit([pb[0]! - pa[0]!, pb[1]! - pa[1]!, pb[2]! - pa[2]!]);
-      const h: N.Point = fan.headings[j]!;
-      let e2: N.Point = NodeCanvasCamera.unit([0, 1, 2].map((k: number): number => h[k]! - e1[k]! * NodeCanvasCamera.dot(h, e1)) as N.Point);
-      if (NodeCanvasCamera.dot(e2, fan.normal as N.Point) < 0) e2 = [-e2[0], -e2[1], -e2[2]];
-      const normal: N.Point = NodeCanvasCamera.cross(e1, e2);
-      const signed = (p: number[]): number => NodeCanvasCamera.dot([p[0]! - pa[0]!, p[1]! - pa[1]!, p[2]! - pa[2]!], normal);
-      for (const c of [j, j + 1]) {
-        const ring = rings[c]!;
-        const side: number = Math.sign(signed(ring.centre));
-        const far: number[] = ring.points.map((p: number[]): number => side * signed(p)).filter((d: number): boolean => d < 0);
-        lines.push(
-          [j, names[c], (far.length / ring.points.length).toFixed(3), (far.length === 0 ? 0 : -Math.min(...far)).toFixed(2), (side * signed(ring.centre)).toFixed(2)].join("  "),
-        );
-      }
-    });
-    return lines;
-  }
-
   /** The regions `--region` realizes alone. */
   const REGIONS = ["arm", "leg", "ear"] as const;
 
@@ -1625,7 +1573,6 @@ namespace FamilyConicNeutral {
       }
       await fs.writeFile(path.join(out, "columns.txt"), reports.join("\n") + "\n");
       await fs.writeFile(path.join(out, "chords.txt"), chords.join("\n") + "\n");
-      if (region !== "ear") await fs.writeFile(path.join(out, "seams.txt"), seams(neutral, region).join("\n") + "\n");
       // Each traced join: the angle its two walls meet at along the trace (`IAutoMovieSolidIntersection.IPoint.angle`, zero where
       // they touch), its least, and every traced point where they meet within `GRAZING_DEGREES`.
       await fs.writeFile(

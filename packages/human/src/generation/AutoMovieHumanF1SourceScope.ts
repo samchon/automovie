@@ -40,12 +40,13 @@ export namespace AutoMovieHumanF1SourceScope {
   /** Resolve the same cap/kept-wall request for the source producer and its independent reader. */
   export function resolve(family: IAutoMovieHumanConicLoft.IFamily, scope: Scope): IResult {
     const from: number = family.knots[0]!;
+    const last: number = family.knots.at(-1)!;
     const until: number =
       scope.kind === "arm"
-        ? Math.min(family.knots.at(-1)!, scope.until)
+        ? Math.min(last, scope.until)
         : scope.kind === "hand" || scope.kind === "leg"
-          ? (family.tips?.[1]?.from ?? family.knots.at(-1)!)
-          : family.knots.at(-1)!;
+          ? (family.tips?.[1]?.from ?? last)
+          : last;
     if (until <= from)
       throw new Error("production wall scope must be ordered");
     let result: IAutoMovieHumanConicLoft.IFamily = family;

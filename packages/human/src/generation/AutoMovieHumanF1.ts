@@ -1,7 +1,6 @@
 import {
   AutoMovieEngineConstruction,
   AutoMovieEngineLoftChain,
-  AutoMovieEngineLoftViewFullSource,
   AutoMovieEngineNaturalSpline,
 } from "@automovie/engine";
 import type {
@@ -10,10 +9,8 @@ import type {
   IAutoMovieConstructionBandProfile,
   IAutoMovieConstructionFill,
   IAutoMovieConstructionNode,
-  IAutoMovieConstructionPort,
   IAutoMovieConstructionPortLoop,
   IAutoMovieConstructionRealization,
-  IAutoMovieConstructionSplit,
   IAutoMovieHumanBodyIdentity,
   IAutoMovieHumanConicLoft,
   IAutoMovieHumanConicSection,
@@ -24,7 +21,6 @@ import type {
   IAutoMovieHumanSegmentFrame,
   IAutoMovieHumanSegmentJoint,
   IAutoMovieLoftSectionFrame,
-  IAutoMovieLoftViewFullSource,
   IAutoMovieViewAxis,
   IAutoMovieViewLoft,
   IAutoMovieViewPart,
@@ -646,27 +642,30 @@ export namespace AutoMovieHumanF1 {
    *
    * The forks are the trunk's end ring on the median line, 808 mm high, 53.08
    * mm forward and 17.73 mm back; the chord between them is 70.81 mm. Each knot
-   * is `[along, depth]` in metres: the distance from the front fork, `53.08 -
-   * x` for a point `x` mm forward, and how far the reference's midline lies
-   * under the ring, `808 - y`, both read off `FamilyConicScan.ts crotch`
-   * (`midline`) every 10 mm from 30 mm forward to 10 mm back. The midline rises
-   * above the ring toward the front fork (809.4 mm at 40 mm forward), where the
-   * seam must leave the fork down along the trunk, so the knot at 40 mm holds
-   * the ring's level. The bands turn round each fork over 0.6 rad of their
-   * clock.
+   * is `[along, depth]` in metres: the distance from the front fork and how far
+   * the seam lies under the ring. The seam leaves both forks down the trunk's
+   * own slope, 31 degrees in front, and three knots carry that slope through
+   * one arch 6 mm deep. Six knots read off the reference's midline, whose ring
+   * level the loft does not reach at its end, held it at 0 to 3 mm beside that
+   * slope and drew the gap between the thighs as a box with two steps. The
+   * bands turn round each fork over 0.6 rad of their clock.
    */
   const CROTCH: IAutoMovieHumanF1.ICrotchProfile = {
     knots: [
-      { alongM: 0.0131, depthM: 0 },
-      { alongM: 0.0231, depthM: 0.0011 },
-      { alongM: 0.0331, depthM: 0.0028 },
-      { alongM: 0.0431, depthM: 0.0031 },
-      { alongM: 0.0531, depthM: 0.0029 },
-      { alongM: 0.0631, depthM: 0.0018 },
+      { alongM: 0.018, depthM: 0.0045 },
+      { alongM: 0.0355, depthM: 0.006 },
+      { alongM: 0.053, depthM: 0.0045 },
     ],
     corner: 0.6,
-    fair: [0.35, 0.35],
   };
+
+  /**
+   * The trunk's layers below this station, mm, and their spacing there: the
+   * inguinal crease crosses the level rings aslant, and 3 mm apart they drew it
+   * as a stair.
+   */
+  const GROIN_MM: number = 130;
+  const GROIN_LAYER_MM: number = 1.5;
 
   /**
    * The largest turn of a limb's ring between two neighbouring phases, radians
@@ -1014,15 +1013,6 @@ export namespace AutoMovieHumanF1 {
    */
   const THIGH_COLUMNS: number = 288;
   const SHOULDER_COLUMNS: number = 192;
-
-  /**
-   * Grid stations across each arm's band. Each column's ribbons take their own
-   * scale (`ribbons: "column"`), so in front of the armpit and over the cap the
-   * band arches from the trunk to the arm over its whole length instead of
-   * hugging its chord, and its rows must follow that arch as the splits' rows
-   * follow theirs (`IFan.rows`).
-   */
-  const ARMSCYE_ROWS: number = 24;
 
   /**
    * Spacing of the breast's layers, mm. Over the dome a ring moves 1.5 to 4 mm
@@ -2540,8 +2530,8 @@ export namespace AutoMovieHumanF1 {
     function trunkLeaf(): IAutoMovieConstructionNode {
       return leaf(
         sourceScope(placed, "trunk").family,
-        -Infinity,
-        WEB_LAYER_MM,
+        placed.station(trunk, GROIN_MM),
+        GROIN_LAYER_MM,
         layer,
         Infinity,
         placed.station(trunk, CROWN_MM),
