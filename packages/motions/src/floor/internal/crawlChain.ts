@@ -1,15 +1,25 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineFilmTolerance,
+  AutoMovieEnginePhysics,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanColliders,
   IAutoMovieMotionHumanFrame,
   IAutoMovieMotionHumanPosture,
+  IAutoMovieQuaternion,
+  IAutoMovieResolvedBone,
+  IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRange } from "../../compose/internal/AutoMovieMotionHumanRange";
+import { HumanColliders } from "../../posture/internal/HumanColliders";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { poseBones } from "../../posture/internal/poseBones";
@@ -162,9 +172,15 @@ export function crawlChain(
       (x.u * y.u + x.v * y.v) / (Math.hypot(x.u, x.v) * Math.hypot(y.u, y.v));
     return Math.acos(Math.max(-1, Math.min(1, cosine))) * DEG;
   }
+  // The leg's elevation is refined to the angle that moves the hips the
+  // film's position refinement along the leg
+  // (`AutoMovieEngineFilmTolerance.REFINEMENT`), where thirty to forty
+  // halvings had read it to a billionth of a degree.
+  const elevation: number = (AutoMovieEngineFilmTolerance.REFINEMENT / l) * DEG;
   // The first elevation, scanning down by a degree, at which a residual
-  // stops being positive, refined by bisection; the one nearest to it
-  // when none is (the shoulders a hair beyond the straight leg's reach).
+  // stops being positive, refined by bisection to `elevation`; the one
+  // nearest to it when none is (the shoulders a hair beyond the straight
+  // leg's reach).
   function descend(residual: (lam: number) => number, from: number): number {
     let hi: number = from;
     let lo: number | null = null;
@@ -182,7 +198,7 @@ export function crawlChain(
       hi = lam;
     }
     if (lo === null) return nearest.lam;
-    for (let i: number = 0; i < 30; i++) {
+    while (hi - lo > elevation) {
       const mid: number = (lo + hi) / 2;
       if (residual(mid) <= 0) lo = mid;
       else hi = mid;
@@ -194,7 +210,7 @@ export function crawlChain(
   // wrists, and how far before the balls they stand.
   let lo: number = 0;
   let hi: number = 90;
-  for (let i: number = 0; i < 40; i++) {
+  while (hi - lo > elevation) {
     const mid: number = (lo + hi) / 2;
     const geometry: IGeometry = geometryAt(mid);
     const hips: crawlChain.IPlanar = upper(
@@ -231,11 +247,13 @@ export function crawlChain(
   }
 
   // The fold: how far before the balls the wrists stand when the hip
-  // flexes to `SPARE` short of its range. The pelvis turns with the
-  // trunk's line less its upright lean, and the thigh lies off the leg's
-  // line by the bent knee's turn and off the pelvis at rest by its rest
-  // angle, so the flexion is 180 less the hip angle, the lean and the rest
-  // angle, plus the turn; the angle opens as the hands go out.
+  // flexes until the thigh meets the abdomen within the skin's give
+  // (`thighMeetsTrunk`), which comes before the end of the hip's range
+  // with the spine unflexed, so the fold stops at that contact. The pelvis
+  // turns with the trunk's line less its upright lean, and the thigh lies
+  // off the leg's line by the bent knee's turn and off the pelvis at rest by
+  // its rest angle, so the flexion is 180 less the hip angle, the lean and
+  // the rest angle, plus the turn; the angle opens as the hands go out.
   const lean: number = Math.atan2(chest.z, chest.y) * DEG;
   const rest: crawlChain.IPlanar = {
     u: (at("leftLowerLeg").z + at("rightLowerLeg").z) / 2,
@@ -253,16 +271,20 @@ export function crawlChain(
         Math.min(1, (l * l + thigh * thigh - shank * shank) / (2 * l * thigh)),
       ),
     ) * DEG;
+  const range: number =
+    AutoMovieMotionHumanRange.limit("leftUpperLeg", "flexion") ?? 120;
   const fold: number =
     180 -
     lean -
     resting +
     turn -
-    ((AutoMovieMotionHumanRange.limit("leftUpperLeg", "flexion") ?? 120) -
-      crawlChain.SPARE);
+    Math.min(
+      thighMeetsTrunk(body, upright, forward, "left", range),
+      thighMeetsTrunk(body, upright, forward, "right", range),
+    );
   lo = 0;
   hi = plank;
-  for (let i: number = 0; i < 40; i++) {
+  while (hi - lo > crawlChain.REACH) {
     const mid: number = (lo + hi) / 2;
     if (shape(0, mid).hip < fold) lo = mid;
     else hi = mid;
@@ -302,20 +324,29 @@ export function crawlChain(
  * at the higher of the two places (the pike above the line from the feet to the
  * shoulders), so the hip angle (the leg's to the trunk's) opens as the hands go
  * out and closes as the feet come in. The plank is the straight body, the
- * furthest the hands go; the fold is the shape whose hip flexes to `SPARE`
- * short of the end of its range, the flexion read from the hip angle, the
- * trunk's upright lean, the thigh's rest angle and its turn off the leg's line
- * by the bent knee (the spine's own flexion, which would fold further, is not
- * used). A dog's arms in line with the trunk are not reached: the dog and the
+ * furthest the hands go; the fold is the shape whose hip flexes until the
+ * thigh's collider meets the abdomen's within the skin's give, the hip's range
+ * at most, the flexion read from the hip angle, the trunk's upright lean, the
+ * thigh's rest angle and its turn off the leg's line by the bent knee (the
+ * spine's own flexion, which would fold further, is not used). A dog's arms in line with the trunk are not reached: the dog and the
  * plank stand the hands nearly as far from the feet, so the distance cannot
  * tell them apart.
  */
 export namespace crawlChain {
   /*
-   * Degrees the fold keeps short of the end of the hip's flexion range
-   * (provisional).
+   * The resolution of the fold's flexion, degrees: the film's angle
+   * refinement (`AutoMovieEngineFilmTolerance.REFINEMENT_ANGLE`), which moves
+   * a thigh's front about 2 mm against the abdomen.
    */
-  export const SPARE: number = 5;
+  export const RESOLUTION: number =
+    AutoMovieEngineFilmTolerance.REFINEMENT_ANGLE;
+
+  /*
+   * The resolution of the fold's reach from the balls to the wrists, metres:
+   * the film's position refinement (`AutoMovieEngineFilmTolerance.REFINEMENT`),
+   * where forty halvings had read it to nanometres.
+   */
+  export const REACH: number = AutoMovieEngineFilmTolerance.REFINEMENT;
 
   /*
    * The leg's reach from the hip joint to the ankle as a share of the thigh and
@@ -435,3 +466,102 @@ export namespace crawlChain {
  * The record of `IOfDescendNearest`'s site.
  */
 type IOfDescendNearest = { lam: number; residual: number };
+
+/*
+ * The trunk's segments a folding thigh meets: the abdomen's and the chest's.
+ */
+const TRUNK: ReadonlySet<AutoMovieHumanoidBone> = new Set([
+  "spine",
+  "chest",
+]);
+
+/*
+ * The hip flexion, degrees from the upright posture, at which one thigh turned
+ * forward about its hip joint meets the abdomen: the deepest its collider
+ * reaches into the trunk's (`TRUNK`) is the skin's give
+ * (`AutoMovieEngineFilmTolerance.SELF`), the depth the tangle audit
+ * grades as contact. The thigh turns about the axis that carries the knee
+ * toward the heading, the trunk held as it stands; found by bisection to
+ * `crawlChain.RESOLUTION`, the side within the give kept. The hip's range when
+ * the thigh reaches it first.
+ * Parameter body: The body.
+ * Parameter upright: The upright posture's bones, the trunk's and the legs'.
+ * Parameter forward: The heading's unit vector.
+ * Parameter side: The thigh's side.
+ * Parameter range: The hip's flexion range, degrees.
+ * Returns: Degrees.
+ */
+function thighMeetsTrunk(
+  body: IAutoMovieMotionHumanBody,
+  upright: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
+  forward: IAutoMovieVector3,
+  side: AutoMovieHumanSide,
+  range: number,
+): number {
+  const placed: readonly IAutoMovieMotionHumanColliders.IPlaced[] =
+    HumanColliders.placed(body, upright);
+  const trunk: readonly IAutoMovieMotionHumanColliders.IPlaced[] =
+    placed.filter((segment: IAutoMovieMotionHumanColliders.IPlaced): boolean =>
+      TRUNK.has(segment.bone),
+    );
+  const thigh: readonly IAutoMovieMotionHumanColliders.IPlaced[] =
+    placed.filter(
+      (segment: IAutoMovieMotionHumanColliders.IPlaced): boolean =>
+        segment.bone === `${side}UpperLeg`,
+    );
+  const hip: IAutoMovieVector3 = upright.get(`${side}UpperLeg`)!.worldPosition;
+  const axis: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
+    AutoMovieEngineVector3.cross(
+      AutoMovieEngineVector3.subtract(
+        upright.get(`${side}LowerLeg`)!.worldPosition,
+        hip,
+      ),
+      forward,
+    ),
+  );
+  // Whether the thigh flexed by `flexion` stays within the give.
+  function within(flexion: number): boolean {
+    const turn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.fromAxisAngle(
+      axis,
+      flexion,
+    );
+    for (const segment of thigh) {
+      const pose: IAutoMovieRigidTransform = {
+        ...segment.pose,
+        position: AutoMovieEngineVector3.add(
+          hip,
+          AutoMovieEngineQuaternion.rotateVector(
+            turn,
+            AutoMovieEngineVector3.subtract(segment.pose.position, hip),
+          ),
+        ),
+        rotation: AutoMovieEngineQuaternion.multiply(
+          turn,
+          segment.pose.rotation,
+        ),
+      };
+      for (const shape of segment.shapes)
+        for (const other of trunk)
+          for (const against of other.shapes)
+            if (
+              AutoMovieEnginePhysics.shapePairContact(
+                pose,
+                shape,
+                other.pose,
+                against,
+              ).distance < -AutoMovieEngineFilmTolerance.SELF
+            )
+              return false;
+    }
+    return true;
+  }
+  if (within(range)) return range;
+  let lo: number = 0;
+  let hi: number = range;
+  while (hi - lo > crawlChain.RESOLUTION) {
+    const mid: number = (lo + hi) / 2;
+    if (within(mid)) lo = mid;
+    else hi = mid;
+  }
+  return lo;
+}
