@@ -1,7 +1,7 @@
-import {
-  clinch
-} from "../../../../../packages/motions/src/grappling/internal/clinch";
+import { AutoMovieMotionHumanGrapple } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
+
+import clinch = AutoMovieMotionHumanGrapple.clinch;
 
 /**
  * Check the target regions selected for each clinch grip.

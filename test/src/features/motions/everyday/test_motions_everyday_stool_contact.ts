@@ -5,10 +5,10 @@ import type {
   IAutoMovieMotionHumanSeated,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { AutoMovieMotionHumanRefusal } from "@automovie/motions";
 import {
-  seated
-} from "../../../../../packages/motions/src/everyday/internal/seated";
+  AutoMovieMotionHumanRefusal,
+  AutoMovieMotionHumanSeat,
+} from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 import { strict as assert } from "node:assert";
 
@@ -16,6 +16,8 @@ import type { IHumanFixture } from "../../internal/fixtures/IHumanFixture";
 import { humanFixture } from "../../internal/fixtures/humanFixture";
 import { nclose } from "../../internal/nclose";
 import { vclose } from "../../internal/vclose";
+
+import seated = AutoMovieMotionHumanSeat.seated;
 
 /** Sourced seat heights and diameters at the ordinary and high bounds. */
 const DISCS: readonly (readonly [number, number, boolean])[] = [

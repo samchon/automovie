@@ -2,10 +2,12 @@ import type {
   AutoMovieHumanoidBone,
   IAutoMovieBone,
 } from "@automovie/interface";
+import { AutoMovieMotionHumanGrapple } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
-import { HumanForceTrunk } from "../../../../../packages/motions/src/grappling/internal/HumanForceTrunk";
 import { nclose } from "../../internal/nclose";
+
+import HumanForceTrunk = AutoMovieMotionHumanGrapple.forceTrunk;
 
 /** A trunk bone's rig record with a declared side-bending range, degrees. */
 function trunk(

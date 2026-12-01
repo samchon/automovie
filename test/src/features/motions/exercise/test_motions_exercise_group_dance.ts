@@ -1,9 +1,9 @@
-import {
-  groupDance
-} from "../../../../../packages/motions/src/exercise/internal/groupDance";
+import { AutoMovieMotionHumanDance } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
 import { throwsError } from "../../internal/throwsError";
+
+import groupDance = AutoMovieMotionHumanDance.groupDance;
 
 /**
  * The `groupDance` law's count (`groupDance.count`): four beats a conga repeat,

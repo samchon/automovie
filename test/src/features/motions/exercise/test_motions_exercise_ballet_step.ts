@@ -1,9 +1,9 @@
-import {
-  balletStep
-} from "../../../../../packages/motions/src/exercise/internal/balletStep";
+import { AutoMovieMotionHumanDance } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
 import { throwsError } from "../../internal/throwsError";
+
+import balletStep = AutoMovieMotionHumanDance.ballet;
 
 /**
  * The `balletStep` law's admission (`balletStep.admit`): a turnout within the

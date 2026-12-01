@@ -1,11 +1,11 @@
 import { AutoMovieEngineGravity } from "@automovie/engine";
-import {
-  wireArrest
-} from "../../../../../packages/motions/src/reaction/internal/wireArrest";
+import { AutoMovieMotionHumanFall } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
 import { nclose } from "../../internal/nclose";
 import { throwsError } from "../../internal/throwsError";
+
+import wireArrest = AutoMovieMotionHumanFall.wireArrest;
 
 /**
  * Check the free drop and remaining wire-braking room.

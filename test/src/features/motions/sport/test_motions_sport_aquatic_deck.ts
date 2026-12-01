@@ -9,15 +9,15 @@ import type {
 import {
   AutoMovieMotionHumanObject,
   AutoMovieMotionHumanRefusal,
+  AutoMovieMotionHumanSwim,
 } from "@automovie/motions";
 
-import {
-  aquatic
-} from "../../../../../packages/motions/src/sport/internal/aquatic";
 import { TestValidator } from "@nestia/e2e";
 
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
+
+import aquatic = AutoMovieMotionHumanSwim.aquatic;
 
 /**
  * A finite deck ends before the authored receiving points.

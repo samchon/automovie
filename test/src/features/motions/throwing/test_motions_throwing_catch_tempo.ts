@@ -1,8 +1,10 @@
 import type { IAutoMovieMotionClock } from "@automovie/interface";
+import { AutoMovieMotionHumanThrowCatch } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
-import { catchObject } from "../../../../../packages/motions/src/throwing/internal/catchObject";
 import { nclose } from "../../internal/nclose";
+
+import catchObject = AutoMovieMotionHumanThrowCatch.catchObject;
 
 /**
  * The catch clock moves hand phases around a fixed interception.

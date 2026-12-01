@@ -7,13 +7,15 @@ import type {
 } from "@automovie/interface";
 import {
   AutoMovieMotionHumanChain,
+  AutoMovieMotionHumanDress,
   AutoMovieMotionHumanRefusal,
 } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
-import { HumanSheath } from "../../../../../packages/motions/src/handling/internal/HumanSheath";
 import { compositionIntents } from "../../internal/compositionIntents";
 import { vclose } from "../../internal/vclose";
+
+import HumanSheath = AutoMovieMotionHumanDress.Sheath;
 
 /** Rounding of a few sums, metres. */
 const ROUNDING: number = 1e-12;

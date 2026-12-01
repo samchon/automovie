@@ -4,11 +4,13 @@ import type {
   IAutoMovieMotionHumanThrowObject,
   IAutoMovieMotionHumanThrowObjectParams,
 } from "@automovie/interface";
+import { AutoMovieMotionHumanThrowCatch } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
-import { throwObject } from "../../../../../packages/motions/src/throwing/internal/throwObject";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
+
+import throwObject = AutoMovieMotionHumanThrowCatch.throwObject;
 
 /** How far the release may stand from the hip's height, metres. */
 const BAND: number = 0.1;

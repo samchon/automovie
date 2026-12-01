@@ -1,9 +1,9 @@
-import {
-  disarm
-} from "../../../../../packages/motions/src/grappling/internal/disarm";
+import { AutoMovieMotionHumanHostage } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
 import { throwsError } from "../../internal/throwsError";
+
+import disarm = AutoMovieMotionHumanHostage.disarm;
 
 /**
  * Check admission and defaulting of the disarm lever interval.

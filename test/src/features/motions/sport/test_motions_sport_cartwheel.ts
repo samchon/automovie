@@ -1,9 +1,9 @@
-import {
-  cartwheel
-} from "../../../../../packages/motions/src/sport/internal/cartwheel";
+import { AutoMovieMotionHumanAcrobatics } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
 import { nclose } from "../../internal/nclose";
+
+import cartwheel = AutoMovieMotionHumanAcrobatics.cartwheel;
 
 /**
  * The `cartwheel` law's shape (`cartwheel.shapeShare`): the wheel's shape taken

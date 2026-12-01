@@ -1,7 +1,7 @@
-import {
-  defend
-} from "../../../../../packages/motions/src/striking/internal/defend";
+import { AutoMovieMotionHumanDefence } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
+
+import defend = AutoMovieMotionHumanDefence.defend;
 
 /**
  * The `defend` law's telegraph (`defend.telegraph`): how much of an attack's

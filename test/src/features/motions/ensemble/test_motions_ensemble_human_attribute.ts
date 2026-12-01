@@ -1,10 +1,10 @@
 import type { IAutoMovieMotionHumanAttributeEffects } from "@automovie/interface";
-import {
-  HumanAttribute
-} from "../../../../../packages/motions/src/ensemble/internal/HumanAttribute";
+import { AutoMovieMotionHumanEnsemble } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
 import { nclose } from "../../internal/nclose";
+
+import HumanAttribute = AutoMovieMotionHumanEnsemble.Attribute;
 
 namespace part_human_attribute_draw {
   /** Rounding of one product and sum, unitless. */

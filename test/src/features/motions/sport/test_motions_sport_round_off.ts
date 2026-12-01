@@ -1,9 +1,9 @@
-import {
-  roundOff
-} from "../../../../../packages/motions/src/sport/internal/roundOff";
+import { AutoMovieMotionHumanAcrobatics } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
 import { nclose } from "../../internal/nclose";
+
+import roundOff = AutoMovieMotionHumanAcrobatics.roundOff;
 
 /**
  * The `roundOff` law's heading (`roundOff.turned`): a quarter turn toward the

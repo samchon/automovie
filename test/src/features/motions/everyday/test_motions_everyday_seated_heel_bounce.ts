@@ -1,11 +1,11 @@
 import type { IAutoMovieMotionHumanEntryState } from "@automovie/interface";
 import {
-  AutoMovieMotionHumanRefusal
+  AutoMovieMotionHumanRefusal,
+  AutoMovieMotionHumanSeat,
 } from "@automovie/motions";
-import {
-  seatedHeelBounce
-} from "../../../../../packages/motions/src/everyday/internal/seatedHeelBounce";
 import { strict as assert } from "node:assert";
+
+import seatedHeelBounce = AutoMovieMotionHumanSeat.seatedHeelBounce;
 
 /**
  * Four beats at 2 Hz take two seconds and need a seat and two flat feet.

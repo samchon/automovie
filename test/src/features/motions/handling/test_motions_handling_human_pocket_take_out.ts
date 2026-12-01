@@ -2,10 +2,13 @@ import type {
   IAutoMovieComposition,
   IAutoMovieIntent,
 } from "@automovie/interface";
-import { AutoMovieMotionHumanChain } from "@automovie/motions";
+import {
+  AutoMovieMotionHumanChain,
+  AutoMovieMotionHumanPrehension,
+} from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
-import { HumanPocket } from "../../../../../packages/motions/src/handling/internal/HumanPocket";
+import HumanPocket = AutoMovieMotionHumanPrehension.Pocket;
 
 /**
  * `HumanPocket.takeOut` appends a pick-up of the stowed prop by its handle into

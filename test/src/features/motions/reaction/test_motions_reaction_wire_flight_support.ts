@@ -10,16 +10,18 @@ import type {
 } from "@automovie/interface";
 import {
   AutoMovieMotionHumanChain,
+  AutoMovieMotionHumanFall,
   AutoMovieMotionHumanPerformance,
   AutoMovieMotionHumanRefusal,
 } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
-import { wireFlight } from "../../../../../packages/motions/src/reaction/internal/wireFlight";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { nclose } from "../../internal/nclose";
 import { throwsError } from "../../internal/throwsError";
 import { vclose } from "../../internal/vclose";
+
+import wireFlight = AutoMovieMotionHumanFall.wireFlight;
 
 /**
  * Wire flight declares only real support and offers authored aerial routes.

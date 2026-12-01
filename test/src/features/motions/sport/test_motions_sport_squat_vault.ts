@@ -1,10 +1,10 @@
 import { AutoMovieEngineGravity } from "@automovie/engine";
-import {
-  squatVault
-} from "../../../../../packages/motions/src/sport/internal/squatVault";
+import { AutoMovieMotionHumanCrossing } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
 import { nclose } from "../../internal/nclose";
+
+import squatVault = AutoMovieMotionHumanCrossing.squatVault;
 
 /**
  * The `squatVault` law's flight (`squatVault.arc`): the least-speed ballistic
