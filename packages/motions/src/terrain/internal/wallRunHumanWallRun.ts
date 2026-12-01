@@ -260,7 +260,7 @@ function act(
     phases,
     base: {
       ...AutoMovieMotionHumanBase.hang(context, { phases, stances }),
-      base: { kind: "standing" },
+      ends: { kind: "standing" },
     },
     parts: [...parts, AutoMovieMotionHumanAuthoring.part({ defaults: uses })],
   };

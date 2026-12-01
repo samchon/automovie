@@ -1,16 +1,13 @@
 import type {
   AutoMovieHumanSide,
-  AutoMovieMotionHumanChannel,
   IAutoMovieMotionClock,
   IAutoMovieMotionClockInstant,
   IAutoMovieMotionEvent,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
-  IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanClimbStairsFlight,
   IAutoMovieMotionHumanContactWindow,
-  IAutoMovieMotionHumanEvaluation,
   IAutoMovieMotionHumanFoot,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrimitive,
@@ -18,13 +15,14 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
 import { HumanSupportCarry } from "../../carrier/internal/HumanSupportCarry";
 import { swungArms } from "../../carrier/internal/swungArms";
 import { hipJoints } from "../../posture/internal/hipJoints";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { lowerHumanPosture } from "../../posture/internal/lowerHumanPosture";
+import { composeMotionHumanAction } from "../internal/composeMotionHumanAction";
 import { humanBaseStill } from "../internal/humanBaseStill";
+import type { IHumanPlan } from "../prepared/IHumanPlan";
 import { motionClock } from "../internal/motionClock";
 import { climbStairsCarry } from "./climbStairsCarry";
 import { climbStairsFeet } from "./climbStairsFeet";
@@ -150,59 +148,32 @@ export function climbStairsStepTiming(
 }
 
 /*
- * The climb as a part: one primitive that writes the root, the trunk, the
- * legs and the arms over the whole act, the feet's plant windows, the
- * rail's grip window and the steps' events.
+ * The climb's motion: its root, trunk, legs and arms over the whole act, the
+ * feet's plant windows, the rail's grip window and the steps' events, less
+ * those the phases name.
  * Parameter context: The occurrence's context.
  * Parameter props: The flight, the pattern, the lead, the prop and the rail.
  * Parameter values: The defaults read.
- * Returns: The part's fields.
+ * Returns: The plan.
  * When the flight refuses the stairs, or the rail is absent or out of reach.
  */
-export function climbStairsStepPart<Instant extends string>(
+export function planHumanClimb<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanStep.IClimb<Instant>,
   values: IClimbStairsStepValues,
-): Partial<IAutoMovieMotionHumanAuthoring.IPart> {
+): IHumanPlan {
   const plan: IAutoMovieMotionHumanActionPlan = climb(context, props, values);
-  const own: Set<string> = new Set(
-    props.phases
-      .events()
-      .map((event: IAutoMovieMotionEvent): string => event.name),
-  );
-  const channels: AutoMovieMotionHumanChannel[] = [
-    "root",
-    "trunk",
-    "leftLeg",
-    "rightLeg",
-    "leftArm",
-    "rightArm",
-    ...(props.rail === undefined
-      ? []
-      : [`${props.rail.hand}Hand` as AutoMovieMotionHumanChannel]),
-  ];
-  const primitive: IAutoMovieMotionHumanPrimitive = {
-    channels,
-    from: 0,
-    to: plan.duration,
-    write: (
-      _posture: IAutoMovieMotionHumanPosture,
-      seconds: number,
-      _before?: IAutoMovieMotionHumanPrimitive.Reader,
-      projection?: IAutoMovieMotionHumanPosture.Projection,
-      evaluation?: IAutoMovieMotionHumanEvaluation,
-    ): IAutoMovieMotionHumanPosture =>
-      plan.posture(seconds, undefined, projection, evaluation),
-    ...(plan.prepare === undefined
-      ? {}
-      : { ready: (): void => plan.prepare!() }),
-  };
+  const own: readonly string[] = props.phases
+    .events()
+    .map((event: IAutoMovieMotionEvent): string => event.name);
   return {
-    primitives: [primitive],
+    duration: plan.duration,
     contacts: plan.contacts,
     events: plan.events.filter(
-      (event: IAutoMovieMotionEvent): boolean => !own.has(event.name),
+      (event: IAutoMovieMotionEvent): boolean => !own.includes(event.name),
     ),
+    posture: (seconds: number): IAutoMovieMotionHumanPosture =>
+      plan.posture(seconds),
   };
 }
 
@@ -474,18 +445,15 @@ function climb<Instant extends string>(
   // The steps over the standing entry: the plants are the part's own, so
   // the legs' claim leaves them whole, and the steps' instants are its
   // events.
-  const planned: IAutoMovieMotionHumanActionPlan =
-    AutoMovieMotionHumanAuthoring.act(context, {
-      phases: p.phases,
+  const planned: IAutoMovieMotionHumanActionPlan = {
+    ...composeMotionHumanAction({
       base: humanBaseStill(duration, standing),
-      parts: [
-        AutoMovieMotionHumanAuthoring.part({
-          primitives: [legs],
-          contacts,
-          events: clock.events(),
-        }),
-      ],
-    });
+      clock: p.phases.clock,
+      primitives: [legs],
+    }),
+    events: [...p.phases.events(), ...clock.events()],
+    contacts,
+  };
   const railed: IAutoMovieMotionHumanActionPlan =
     p.rail === undefined
       ? planned

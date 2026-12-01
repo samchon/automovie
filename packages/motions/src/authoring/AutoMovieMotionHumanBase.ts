@@ -1,46 +1,22 @@
 import type { AutoMovieEngineMotionKeyCurve } from "@automovie/engine";
 import {
-  AutoMovieEngineGravity,
-  AutoMovieEngineMotionFrame,
-  AutoMovieEngineMotionRide,
   AutoMovieEngineQuaternion,
   AutoMovieEngineRigidTransform,
-  AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
-  AutoMovieHumanSide,
-  AutoMovieMotionHumanChannel,
   IAutoMovieJointPose,
-  IAutoMovieMotionCycle,
-  IAutoMovieMotionEntityReader,
-  IAutoMovieMotionFrameSample,
   IAutoMovieMotionFrameTarget,
-  IAutoMovieMotionFrameTargetSite,
-  IAutoMovieMotionFrameTargetSurface,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionEvent,
   IAutoMovieMotionHumanBase,
-  IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanCrawl,
-  IAutoMovieMotionHumanDefault,
-  IAutoMovieMotionHumanEffectorPelvis,
   IAutoMovieMotionHumanEntryState,
-  IAutoMovieMotionHumanEvaluation,
-  IAutoMovieMotionHumanGait,
-  IAutoMovieMotionHumanPerformanceAim,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPreparedContact,
   IAutoMovieMotionHumanPreparedJoint,
   IAutoMovieMotionHumanPreparedPart,
-  IAutoMovieMotionHumanSupport,
-  IAutoMovieMotionHumanWalkGait,
-  IAutoMovieMotionHumanWalkParams,
-  IAutoMovieMotionRide,
-  IAutoMovieMotionTarget,
   IAutoMoviePose,
-  IAutoMovieQuaternion,
-  IAutoMovieResolvedBone,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -48,26 +24,25 @@ import { motionHumanCrawl } from "../compose/floor/motionHumanCrawl";
 import { motionHumanGetUp } from "../compose/floor/motionHumanGetUp";
 import { motionHumanLieDown } from "../compose/floor/motionHumanLieDown";
 import { motionHumanLieOn } from "../compose/floor/motionHumanLieOn";
+import { planHumanHang } from "../compose/internal/planHumanHang";
+import { planHumanRide } from "../compose/internal/planHumanRide";
+import {
+  planHumanRoute,
+  planHumanTravel,
+} from "../compose/locomotion/planHumanTravel";
+import type { IHumanPlan } from "../compose/prepared/IHumanPlan";
+import { prepareHumanPlan } from "../compose/prepared/prepareHumanPlan";
 import { prepareHumanJointTrack } from "../compose/prepared/prepareHumanJointTrack";
 import { prepareHumanPart } from "../compose/prepared/prepareHumanPart";
 import { prepareHumanRootTrack } from "../compose/prepared/prepareHumanRootTrack";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 import { humanPostureHeading } from "../posture/internal/humanPostureHeading";
-import { poseBones } from "../posture/internal/poseBones";
-import { resolveHumanPosture } from "../posture/internal/resolveHumanPosture";
-import { AutoMovieMotionHumanDefaults } from "./AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanFrame } from "./AutoMovieMotionHumanFrame";
-import { AutoMovieMotionHumanStep } from "./AutoMovieMotionHumanStep";
-import { humanFrameScope } from "./internal/humanFrameScope";
 import { pendingAuthoringMember } from "./internal/pendingAuthoringMember";
-import { planHangBraced } from "../compose/locomotion/hangBraced";
-import { planSupport } from "../compose/locomotion/support";
 import { planHumanRoll } from "../compose/floor/motionHumanRoll";
 import { crabWalkClockCycles } from "../compose/floor/crabWalkClock";
 import { planHumanCrabWalk } from "../compose/floor/motionHumanCrabWalk";
-import { walkWalking } from "../compose/locomotion/walkWalking";
 import { humanPostureHeadingAngles } from "../posture/internal/humanPostureHeadingAngles";
-import { prepareStand } from "../compose/locomotion/prepareStand";
 import { prepareStandPart } from "../compose/locomotion/prepareStandPart";
 import { CRAB_WALK_CLOCK_SETTLE } from "../compose/floor/crabWalkClock";
 import { CRAB_WALK_CLOCK_STRIDE } from "../compose/floor/crabWalkClock";
@@ -79,11 +54,6 @@ import { HUMAN_ROLL_TUCK } from "../compose/floor/motionHumanRoll";
 import { HUMAN_ROLL_CROUCH } from "../compose/floor/motionHumanRoll";
 import { HUMAN_ROLL_TURN } from "../compose/floor/motionHumanRoll";
 import { HUMAN_ROLL_SAMPLES } from "../compose/floor/motionHumanRoll";
-import type { IHangBracedStance } from "../compose/locomotion/hangBraced";
-import type { HangBracedLimb } from "../compose/locomotion/hangBraced";
-import type { IHangBracedHold } from "../compose/locomotion/hangBraced";
-import { RUN_GAITS } from "../compose/locomotion/run";
-import { WALK_FROUDE } from "../compose/locomotion/WALK_FROUDE";
 
 /**
  * What carries the body during an act: the whole-body motion every channel
@@ -916,117 +886,12 @@ export namespace AutoMovieMotionHumanBase {
    * @throws {AutoMovieMotionHumanRefusal} `participant` or `parameter`, as
    *   above.
    * @throws {Error} When the context's scope has no such entity or site.
-   * @todo Returns a stateful part; its body must prepare an
-   *   `IAutoMovieMotionHumanPreparedPart` and return that.
    */
   export function ride(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanBase.IRide<string>,
-  ): IAutoMovieMotionHumanActionPlan {
-    if (props.feet !== undefined && props.posture !== "stand")
-      throw new AutoMovieMotionHumanRefusal({
-        kind: "parameter",
-        axis: "feet",
-        value: props.posture,
-        reason: `two foot sites carry a standing body, not a ${props.posture} one`,
-        fix: "use posture stand with feet, or ride one site without feet",
-      });
-    const scope: IAutoMovieMotionEntityReader.IScope = humanFrameScope(context);
-    const carrier: (film: number) => IAutoMovieRigidTransform = rideFrame(
-      context,
-      scope,
-      props,
-    );
-    const site: IAutoMovieRigidTransform = carrier(context.start);
-    const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
-    // The root's frame in the site's frame at the start: site⁻¹ · root.
-    const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
-      site.rotation,
-    );
-    const offset: IAutoMovieRigidTransform =
-      AutoMovieEngineRigidTransform.relative(site, {
-        position: entry.root,
-        rotation: humanPostureHeading(entry),
-      });
-    // The lean share the law states, or the defaults table's, its use reported.
-    const leaned: IAutoMovieMotionHumanDefault.INumbered | undefined =
-      props.share === undefined
-        ? AutoMovieMotionHumanDefaults.number(context, {
-            key: "ride.leanShare",
-          })
-        : undefined;
-    const share: number = props.share ?? leaned!.value;
-    const h: number = AutoMovieEngineMotionFrame.STEP;
-    return {
-      duration: props.phases.duration,
-      events: [],
-      contacts: rideContacts(context, props),
-      ...(leaned === undefined ? {} : { defaults: [leaned.use] }),
-      posture: (seconds: number): IAutoMovieMotionHumanPosture => {
-        // The carrying frame's motion by central differences of the pure
-        // frame read, so an averaged or two-footed site differentiates alike.
-        const film: number = context.start + seconds;
-        const before: IAutoMovieRigidTransform = carrier(film - h);
-        const now: IAutoMovieRigidTransform = carrier(film);
-        const after: IAutoMovieRigidTransform = carrier(film + h);
-        const sample: IAutoMovieMotionFrameSample = {
-          transform: now,
-          velocity: AutoMovieEngineVector3.scale(
-            AutoMovieEngineVector3.subtract(after.position, before.position),
-            1 / (2 * h),
-          ),
-          angularVelocity: { x: 0, y: 0, z: 0 },
-          acceleration: AutoMovieEngineVector3.scale(
-            AutoMovieEngineVector3.add(
-              AutoMovieEngineVector3.subtract(after.position, now.position),
-              AutoMovieEngineVector3.subtract(before.position, now.position),
-            ),
-            1 / (h * h),
-          ),
-        };
-        const carried: IAutoMovieMotionRide.IResult =
-          AutoMovieEngineMotionRide.base({
-            site: sample,
-            offset,
-            share,
-            gravity: AutoMovieEngineGravity.STANDARD,
-          });
-        // The seat response: the share of the site's tilt since the start the
-        // body leans back against, the tilt being the turn of the world's up.
-        const tilt: IAutoMovieQuaternion =
-          props.attitude === undefined || props.attitude === 0
-            ? IDENTITY_TURN
-            : AutoMovieEngineQuaternion.slerp(
-                IDENTITY_TURN,
-                AutoMovieEngineQuaternion.inverse(
-                  upTilt(
-                    AutoMovieEngineQuaternion.multiply(now.rotation, inverse),
-                  ),
-                ),
-                props.attitude,
-              );
-        const turn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
-          tilt,
-          carried.lean,
-        );
-        // The lean and the response pivot the body about the site's point.
-        const pivot: IAutoMovieVector3 = now.position;
-        const root: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-          pivot,
-          AutoMovieEngineQuaternion.rotateVector(
-            turn,
-            AutoMovieEngineVector3.subtract(carried.root.position, pivot),
-          ),
-        );
-        return {
-          ...entry,
-          root,
-          ...humanPostureHeadingAngles(
-            AutoMovieEngineQuaternion.multiply(turn, carried.root.rotation),
-          ),
-        };
-      },
-    };
+  ): IAutoMovieMotionHumanPreparedPart {
+    return prepareHumanPlan(context, planHumanRide(context, props));
   }
 
   /**
@@ -1265,151 +1130,12 @@ export namespace AutoMovieMotionHumanBase {
    * @param props The phases, the stances and whether the frame is braced.
    * @returns The base plan.
    * @throws {AutoMovieMotionHumanRefusal} `parameter` or `reach`, as above.
-   * @todo Returns a stateful part; its body must prepare an
-   *   `IAutoMovieMotionHumanPreparedPart` and return that.
    */
   export function hang(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanBase.IHang<string>,
-  ): IAutoMovieMotionHumanActionPlan {
-    if (props.stances.length === 0)
-      throw new AutoMovieMotionHumanRefusal({
-        kind: "parameter",
-        axis: "stances",
-        value: 0,
-        reason: "a hang needs a stance to hang in",
-        fix: "give at least one stance with its holds",
-      });
-    // Each hold's place is staged under its own name, read by the frame owner,
-    // so a rung, a rail, a branch (an affordance) or a point offset from one is
-    // aimed at like a named contact point; its outward normal is +Y.
-    const staged: Record<string, IAutoMovieMotionFrameTarget> = {};
-    let opened: number = 0;
-    const stances: IAutoMovieMotionHumanSupport.IStance[] = props.stances.map(
-      (
-        stance: IAutoMovieMotionHumanBase.IHangStance<string>,
-        i: number,
-      ): IAutoMovieMotionHumanSupport.IStance => {
-        const at: number = props.phases.at(stance.at);
-        if (!(at > opened))
-          throw new AutoMovieMotionHumanRefusal({
-            kind: "parameter",
-            axis: `stances[${i}].at`,
-            value: stance.at,
-            feasible: {
-              kind: "range",
-              minimum: opened,
-              maximum: null,
-              unit: "s",
-              open: "minimum",
-            },
-            reason: `"${stance.at}" falls at ${at.toFixed(3)} s, not after ${opened.toFixed(3)} s`,
-            fix: "order the stances by their instants",
-          });
-        if (stance.holds.length === 0)
-          throw new AutoMovieMotionHumanRefusal({
-            kind: "parameter",
-            axis: `stances[${i}].holds`,
-            value: 0,
-            reason: "a stance bears on nothing",
-            fix: "give each stance at least one hold",
-          });
-        const seconds: number = at - opened;
-        opened = at;
-        return {
-          contacts: stance.holds.map(
-            (
-              hold: IAutoMovieMotionHumanBase.IHold,
-              j: number,
-            ): IAutoMovieMotionHumanSupport.IContact =>
-              held(context, hold, `stances[${i}].holds[${j}].target`, staged),
-          ),
-          seconds,
-          event: stance.at,
-          ...(stance.free === undefined
-            ? {}
-            : { free: stance.free.map(holdPart) }),
-          ...(stance.prefer === undefined ? {} : { prefer: stance.prefer }),
-          ...(stance.turn === undefined ? {} : { turn: stance.turn }),
-        };
-      },
-    );
-    // A rigid frame braced by both hands and both feet in every stance is
-    // planned in closed form; any other hang by the support law's keys.
-    if (props.braced === true) {
-      const braced: IHangBracedStance[] | null = bracedStances(
-        context,
-        props,
-        staged,
-      );
-      if (braced !== null)
-        return frictional(
-          context,
-          props,
-          planHangBraced(context, props.phases.clock, braced),
-        );
-    }
-    // The last stance holds to the phases' end as one more stance on the same
-    // holds, so the support law's own clock lasts the phases.
-    const rest: number = props.phases.duration - opened;
-    const last: IAutoMovieMotionHumanSupport.IStance = stances.at(-1)!;
-    return frictional(
-      context,
-      props,
-      planSupport(
-        {
-          ...context,
-          aim: (
-            target: IAutoMovieMotionTarget,
-            seconds: number,
-          ): IAutoMovieMotionHumanPerformanceAim.IResult => {
-            if (target.kind !== "prop") return context.aim(target, seconds);
-            const place: IAutoMovieMotionFrameTarget | undefined =
-              staged[target.point];
-            if (place === undefined) return context.aim(target, seconds);
-            const frame: IAutoMovieRigidTransform =
-              AutoMovieMotionHumanFrame.at(context, {
-                target: place,
-                seconds: seconds - context.start,
-              });
-            return {
-              point: frame.position,
-              normal: AutoMovieEngineQuaternion.rotateVector(
-                frame.rotation,
-                UP,
-              ),
-            };
-          },
-          params: {
-            stances:
-              rest > 0
-                ? [
-                    ...stances,
-                    {
-                      contacts: last.contacts.map(
-                        (
-                          contact: IAutoMovieMotionHumanSupport.IContact,
-                        ): IAutoMovieMotionHumanSupport.IContact => ({
-                          part: contact.part,
-                          target: contact.target,
-                          kind: contact.kind,
-                        }),
-                      ),
-                      seconds: rest,
-                      event: HELD,
-                      ...(last.prefer === undefined
-                        ? {}
-                        : { prefer: last.prefer }),
-                      ...(last.turn === undefined ? {} : { turn: last.turn }),
-                    },
-                  ]
-                : stances,
-          },
-        },
-        undefined,
-        props.braced === true,
-      ),
-    );
+  ): IAutoMovieMotionHumanPreparedPart {
+    return prepareHumanPlan(context, planHumanHang(context, props));
   }
 
   /**
@@ -1460,32 +1186,32 @@ export namespace AutoMovieMotionHumanBase {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanBase.IRouteMeasure,
   ): IAutoMovieMotionHumanBase.IRouted {
-    const walks: IAutoMovieMotionHumanActionPlan[] = legged(
+    const walks: IHumanPlan[] = planHumanRoute(
       context,
       props,
       0,
       (first: number): number => first,
     );
-    const last: IAutoMovieMotionHumanActionPlan = walks.at(-1)!;
+    const last: IHumanPlan = walks.at(-1)!;
     const before: number = walks
       .slice(0, -1)
       .reduce(
-        (sum: number, walk: IAutoMovieMotionHumanActionPlan): number =>
+        (sum: number, walk: IHumanPlan): number =>
           sum + walk.duration,
         0,
       );
     const footfall: number | undefined = last.events.find(
-      (event: IAutoMovieMotionHumanActionPlan["events"][number]): boolean =>
+      (event: IAutoMovieMotionEvent): boolean =>
         event.name === "lastFootfall",
     )?.share;
     return {
       seconds: before + last.duration,
       steps: walks.reduce(
-        (sum: number, walk: IAutoMovieMotionHumanActionPlan): number =>
+        (sum: number, walk: IHumanPlan): number =>
           sum +
           walk.events.filter(
             (
-              event: IAutoMovieMotionHumanActionPlan["events"][number],
+              event: IAutoMovieMotionEvent,
             ): boolean => HEEL_STRIKE.test(event.name),
           ).length,
         0,
@@ -1494,7 +1220,7 @@ export namespace AutoMovieMotionHumanBase {
       ...(walks.length > 1
         ? {
             legs: walks.map(
-              (walk: IAutoMovieMotionHumanActionPlan): number => walk.duration,
+              (walk: IHumanPlan): number => walk.duration,
             ),
           }
         : {}),
@@ -1548,106 +1274,13 @@ export namespace AutoMovieMotionHumanBase {
    * @param props The route, the phases and the window.
    * @returns The base plan.
    * @throws {AutoMovieMotionHumanRefusal} `base` or `parameter`, as above.
-   * @todo Returns a stateful part; its body must prepare an
-   *   `IAutoMovieMotionHumanPreparedPart` and return that.
    */
   export function travel<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanBase.ITravel<Instant>,
-  ): IAutoMovieMotionHumanActionPlan {
+  ): IAutoMovieMotionHumanPreparedPart {
     expect(context, "standing");
-    if (props.pass !== undefined) return passing(context, props, props.pass);
-    const from: number = props.phases.at(props.from);
-    const to: number = props.phases.at(props.to);
-    const walked: IAutoMovieMotionHumanActionPlan = routed(
-      context,
-      props,
-      from,
-    );
-    const seconds: number = walked.duration;
-    if (to - from < seconds - 1e-9)
-      throw new AutoMovieMotionHumanRefusal({
-        kind: "parameter",
-        axis: "from",
-        value: props.from,
-        feasible:
-          to - seconds >= 0
-            ? { kind: "range", minimum: 0, maximum: to - seconds, unit: "s" }
-            : null,
-        reason: `the route takes ${seconds.toFixed(3)} s, but "${String(props.to)}" falls ${(to - from).toFixed(3)} s after "${String(props.from)}"`,
-        fix: "open the travel earlier, or size its phase by AutoMovieMotionHumanBase.route",
-      });
-    const duration: number = props.phases.duration;
-    // A walk share as a share of the act: the walk runs from `from`, and a
-    // window open at the walk's start or end stays open to the act's.
-    function shifted(share: number): number {
-      return (from + share * seconds) / duration;
-    }
-    // From the arrival the body stands quietly on the walk's last plants: the
-    // stand law entered on the walk's final state, so the pelvis settles over
-    // the feet from where the walk left it.
-    const arrival: number = from + seconds;
-    const rest: number = duration - arrival;
-    const settled: IAutoMovieMotionHumanActionPlan | undefined =
-      rest > 0
-        ? prepareStand({
-            ...context,
-            entry: arrived(context, walked.posture(seconds)),
-            params: {},
-          })(rest)
-        : undefined;
-    const variations: NonNullable<
-      IAutoMovieMotionHumanActionPlan["variations"]
-    > = [...(walked.variations ?? []), ...(settled?.variations ?? [])];
-    return {
-      duration,
-      events: walked.events.map(
-        (
-          event: IAutoMovieMotionHumanActionPlan["events"][number],
-        ): IAutoMovieMotionHumanActionPlan["events"][number] => ({
-          ...event,
-          share: shifted(event.share),
-        }),
-      ),
-      contacts: walked.contacts.map(
-        (
-          window: IAutoMovieMotionHumanContactWindow,
-        ): IAutoMovieMotionHumanContactWindow => ({
-          ...window,
-          from: window.from <= 0 ? 0 : shifted(window.from),
-          to: window.to >= 1 ? 1 : shifted(window.to),
-        }),
-      ),
-      base: walked.base ?? { kind: "standing" },
-      ...(walked.defaults === undefined ? {} : { defaults: walked.defaults }),
-      ...(variations.length === 0 ? {} : { variations }),
-      // A walk that reads other performers (a station kept in a formation)
-      // solves them when the performance prepares the plan.
-      ...(walked.prepare === undefined
-        ? {}
-        : { prepare: (): void => walked.prepare!() }),
-      posture: (
-        at: number,
-        channels?: readonly AutoMovieMotionHumanChannel[],
-        projection?: IAutoMovieMotionHumanPosture.Projection,
-        evaluation?: IAutoMovieMotionHumanEvaluation,
-      ): IAutoMovieMotionHumanPosture =>
-        at < from
-          ? context.entry.posture
-          : settled !== undefined && at > arrival
-            ? settled.posture(
-                Math.min(at - arrival, rest),
-                channels,
-                projection,
-                evaluation,
-              )
-            : walked.posture(
-                Math.min(seconds, at - from),
-                channels,
-                projection,
-                evaluation,
-              ),
-    };
+    return prepareHumanPlan(context, planHumanTravel(context, props));
   }
 
   /**
@@ -1695,14 +1328,12 @@ export namespace AutoMovieMotionHumanBase {
    * @param props The phases, the start and the route.
    * @returns The base plan.
    * @throws {AutoMovieMotionHumanRefusal} `parameter` or `base`, as above.
-   * @todo Returns a stateful part; its body must prepare an
-   *   `IAutoMovieMotionHumanPreparedPart` and return that.
    */
   export function lieDown<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanBase.ILieDown<Instant>,
-  ): IAutoMovieMotionHumanActionPlan {
-    return motionHumanLieDown(context, props);
+  ): IAutoMovieMotionHumanPreparedPart {
+    return prepareHumanPlan(context, motionHumanLieDown(context, props));
   }
 
   /**
@@ -1729,7 +1360,7 @@ export namespace AutoMovieMotionHumanBase {
    *
    * @param context The occurrence, including its entry posture and supports.
    * @param props The receiving prop, posture route and named phase instants.
-   * @returns A lying or seated base plan.
+   * @returns The base, ending lying or seated.
    * @throws {AutoMovieMotionHumanRefusal} `base` on `edge` when lying down
    *   starts away from a seat. Sit on the edge first. `affordance` on `edge` or
    *   `surface` when the matching site is missing or the receiving face is
@@ -1737,14 +1368,12 @@ export namespace AutoMovieMotionHumanBase {
    *   `reach` on `length`, `width` or `surface` when the face is too small or
    *   the torso misses it. Use a larger support or move nearer its centre.
    *   `parameter` on `at` when the route has the wrong number of arrivals.
-   * @todo Returns a stateful part; its body must prepare an
-   *   `IAutoMovieMotionHumanPreparedPart` and return that.
    */
   export function lieOn<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanBase.ILieOn<Instant>,
-  ): IAutoMovieMotionHumanActionPlan {
-    return motionHumanLieOn(context, props);
+  ): IAutoMovieMotionHumanPreparedPart {
+    return prepareHumanPlan(context, motionHumanLieOn(context, props));
   }
 
   /**
@@ -1766,18 +1395,16 @@ export namespace AutoMovieMotionHumanBase {
    *
    * @param context The occurrence and the entry on two planted feet.
    * @param props The act's phases, arrival instants and turn direction.
-   * @returns A standing base plan when the turn and rise finish.
+   * @returns The base, ending standing when the turn and rise finish.
    * @throws {AutoMovieMotionHumanRefusal} `parameter` on `risen` for stages
    *   that do not advance. Name four distinct instants in order. `base` on
    *   `base` if either foot is unplanted. Start standing on both feet.
-   * @todo Returns a stateful part; its body must prepare an
-   *   `IAutoMovieMotionHumanPreparedPart` and return that.
    */
   export function roll<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanBase.IRoll<Instant>,
-  ): IAutoMovieMotionHumanActionPlan {
-    return planHumanRoll(context, props);
+  ): IAutoMovieMotionHumanPreparedPart {
+    return prepareHumanPlan(context, planHumanRoll(context, props));
   }
 
   /**
@@ -1806,20 +1433,21 @@ export namespace AutoMovieMotionHumanBase {
    *
    * @param context The occurrence with its entry posture and prepared body.
    * @param props The crawl kind, cycle count, manner and optional balance.
-   * @returns The entire crawl plan, including its final base.
+   * @returns The crawl, lasting its own clock, with the base it ends on.
    * @throws {AutoMovieMotionHumanRefusal} `base` on `base` for an entry outside
    *   standing, kneeling and crouched. Start on one of those bases. `parameter`
    *   on `count` if it rounds below one. Give at least one cycle. The inchworm
    *   also refuses a stance the body cannot bear on. Use a body that can fit
    *   the placed supports.
-   * @todo Returns a stateful part; its body must prepare an
-   *   `IAutoMovieMotionHumanPreparedPart` and return that.
    */
   export function crawl(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanCrawl.IParams,
-  ): IAutoMovieMotionHumanActionPlan {
-    return motionHumanCrawl({ ...context, params: props });
+  ): IAutoMovieMotionHumanPreparedPart {
+    return prepareHumanPlan(
+      context,
+      motionHumanCrawl({ ...context, params: props }),
+    );
   }
 
   /**
@@ -1868,14 +1496,12 @@ export namespace AutoMovieMotionHumanBase {
    *   body's limits. Use the reported range. `parameter` on `backbend` when the
    *   spine cannot reach the arch. Leave the backbend off. `parameter` on
    *   `arrived` for overlapping stages. Order the instants.
-   * @todo Returns a stateful part; its body must prepare an
-   *   `IAutoMovieMotionHumanPreparedPart` and return that.
    */
   export function crabWalk<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanBase.ICrabWalk<Instant>,
-  ): IAutoMovieMotionHumanActionPlan {
-    return planHumanCrabWalk(context, props);
+  ): IAutoMovieMotionHumanPreparedPart {
+    return prepareHumanPlan(context, planHumanCrabWalk(context, props));
   }
 
   /**
@@ -1924,14 +1550,12 @@ export namespace AutoMovieMotionHumanBase {
    * @param props The phases, the start, the route and the leading foot.
    * @returns The base plan.
    * @throws {AutoMovieMotionHumanRefusal} `base` or `parameter`, as above.
-   * @todo Returns a stateful part; its body must prepare an
-   *   `IAutoMovieMotionHumanPreparedPart` and return that.
    */
   export function getUp<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanBase.IGetUp<Instant>,
-  ): IAutoMovieMotionHumanActionPlan {
-    return motionHumanGetUp(context, props);
+  ): IAutoMovieMotionHumanPreparedPart {
+    return prepareHumanPlan(context, motionHumanGetUp(context, props));
   }
 
   /**
@@ -2423,300 +2047,6 @@ export namespace AutoMovieMotionHumanBase {
 }
 
 /*
- * A hang's hold as the support law's contact: its part, its place staged under
- * a name of its own on the entity that owns the site, and how it touches. A
- * hold bears on another entity's site; the performer's own body is no hold.
- */
-function held(
-  context: IAutoMovieMotionHumanActionContext,
-  hold: IAutoMovieMotionHumanBase.IHold,
-  axis: string,
-  staged: Record<string, IAutoMovieMotionFrameTarget>,
-): IAutoMovieMotionHumanSupport.IContact {
-  const kind: "grip" | "bear" =
-    hold.kind ?? (hold.effector.type === "hand" ? "grip" : "bear");
-  const target: IAutoMovieMotionHumanBase.IHoldTarget = hold.target;
-  const anchor: HoldAnchor = holdAnchor(target);
-  // The floor under a point, or a frame offset from it (an inclined plate),
-  // is a fixed world point with its normal, read once.
-  if (anchor.type === "surface") {
-    const ground: IAutoMovieRigidTransform = AutoMovieMotionHumanFrame.at(
-      context,
-      { target, seconds: 0 },
-    );
-    return {
-      part: holdPart(hold.effector),
-      target: {
-        kind: "point",
-        frame: "world",
-        at: ground.position,
-        normal: AutoMovieEngineQuaternion.rotateVector(ground.rotation, UP),
-      },
-      kind,
-      ...(hold.step === true ? { step: true } : {}),
-    };
-  }
-  if (anchor.entity === undefined || anchor.entity === context.subject)
-    throw new AutoMovieMotionHumanRefusal({
-      kind: "parameter",
-      axis,
-      value: anchor.site,
-      reason: "a hang's hold names a site of the performer's own body",
-      fix: "name the entity whose rung, rail, branch or rope the hold takes",
-    });
-  const name: string = stagedName(anchor.site, target);
-  staged[name] = target;
-  return {
-    part: holdPart(hold.effector),
-    target: { kind: "prop", subject: anchor.entity, point: name },
-    kind,
-    ...(hold.step === true ? { step: true } : {}),
-  };
-}
-
-/*
- * A braced hang's stances for the closed-form solver: each limb's hold read
- * once at the action's start (a braced frame is fixed), or null when a stance
- * does not hold both hands and both feet.
- */
-function bracedStances(
-  context: IAutoMovieMotionHumanActionContext,
-  props: IAutoMovieMotionHumanBase.IHang<string>,
-  staged: Readonly<Record<string, IAutoMovieMotionFrameTarget>>,
-): IHangBracedStance[] | null {
-  const out: IHangBracedStance[] = [];
-  for (const stance of props.stances) {
-    const holds: Partial<Record<HangBracedLimb, IHangBracedHold>> = {};
-    for (const hold of stance.holds) {
-      if (hold.effector.type !== "hand" && hold.effector.type !== "foot")
-        return null;
-      const limb: HangBracedLimb = `${hold.effector.side}${hold.effector.type === "hand" ? "Hand" : "Foot"}`;
-      const anchor: HoldAnchor = holdAnchor(hold.target);
-      const name: string | undefined =
-        anchor.type === "site"
-          ? stagedName(anchor.site, hold.target)
-          : undefined;
-      const frame: IAutoMovieRigidTransform = AutoMovieMotionHumanFrame.at(
-        context,
-        {
-          target:
-            name === undefined
-              ? hold.target
-              : (staged[name] ?? hold.target),
-          seconds: 0,
-        },
-      );
-      holds[limb] = {
-        point: frame.position,
-        normal: AutoMovieEngineQuaternion.rotateVector(frame.rotation, UP),
-        along: AutoMovieEngineQuaternion.rotateVector(frame.rotation, {
-          x: 1,
-          y: 0,
-          z: 0,
-        }),
-        floor: hold.target.type === "surface",
-        support:
-          anchor.type === "surface"
-            ? { kind: "ground" }
-            : { kind: "prop", subject: anchor.entity!, point: name! },
-      };
-    }
-    if (
-      holds.leftHand === undefined ||
-      holds.rightHand === undefined ||
-      holds.leftFoot === undefined ||
-      holds.rightFoot === undefined
-    )
-      return null;
-    out.push({
-      seconds: props.phases.at(stance.at),
-      holds: {
-        leftHand: holds.leftHand,
-        rightHand: holds.rightHand,
-        leftFoot: holds.leftFoot,
-        rightFoot: holds.rightFoot,
-      },
-    });
-  }
-  return out;
-}
-
-/*
- * A hold place's staged name: the site id, with an offset's translation for a
- * point offset from it, so one place keeps one name from stance to stance.
- */
-function stagedName(
-  site: string,
-  place: IAutoMovieMotionHumanBase.IHoldTarget,
-): string {
-  if (place.type !== "offset") return site;
-  const at: IAutoMovieVector3 = place.transform.position;
-  return `${site}@${at.x},${at.y},${at.z}:${place.axes ?? "of"}`;
-}
-
-type HoldAnchor =
-  | IAutoMovieMotionFrameTargetSite
-  | IAutoMovieMotionFrameTargetSurface;
-
-function holdAnchor(target: IAutoMovieMotionHumanBase.IHoldTarget): HoldAnchor {
-  return target.type === "offset" ? target.of : target;
-}
-
-/*
- * The support law's part for a hold's effector.
- */
-function holdPart(
-  effector: IAutoMovieMotionHumanBase.IHoldEffector,
-): IAutoMovieMotionHumanSupport.Part {
-  return effector.type === "pelvis"
-    ? "seat"
-    : HOLD_PARTS[effector.type][effector.side];
-}
-
-/*
- * Each sided hold effector's support part, by side.
- */
-const HOLD_PARTS: Readonly<
-  Record<
-    Exclude<IAutoMovieMotionHumanBase.IHoldEffector["type"], "pelvis">,
-    Readonly<Record<AutoMovieHumanSide, IAutoMovieMotionHumanSupport.Part>>
-  >
-> = {
-  hand: { left: "leftHand", right: "rightHand" },
-  foot: { left: "leftFoot", right: "rightFoot" },
-  knee: { left: "leftKnee", right: "rightKnee" },
-};
-
-/*
- * The event of the stance that holds a hang's last holds to the phases' end.
- */
-const HELD: string = "held";
-
-/*
- * A site frame's outward axis.
- */
-const UP: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
-
-/*
- * A hang plan checked against its holds' friction cones: every window of a
- * hold that states a friction, while it bears before any grip takes the body,
- * is read at its middle, and the line from the effector to the hips there must
- * lean off the hold's outward normal by no more than `atan(friction)`.
- * Parameter context: The act's context.
- * Parameter props: The hang.
- * Parameter plan: The planned hang.
- * Returns: The same plan.
- * When a hold leans outside its friction cone.
- */
-function frictional(
-  context: IAutoMovieMotionHumanActionContext,
-  props: IAutoMovieMotionHumanBase.IHang<string>,
-  plan: IAutoMovieMotionHumanActionPlan,
-): IAutoMovieMotionHumanActionPlan {
-  const rubbing: IRubbing[] = props.stances.flatMap(
-    (stance: IAutoMovieMotionHumanBase.IHangStance<string>, i: number) =>
-      stance.holds.flatMap(
-        (hold: IAutoMovieMotionHumanBase.IHold, j: number) =>
-          hold.friction === undefined
-            ? []
-            : [
-                {
-                  at: props.phases.at(stance.at),
-                  hold,
-                  axis: `stances[${i}].holds[${j}].friction`,
-                },
-              ],
-      ),
-  );
-  if (rubbing.length === 0) return plan;
-  // Once a grip holds the body, the line to the hips is no longer the bearing
-  // effector's force.
-  const gripped: number = Math.min(
-    1,
-    ...plan.contacts
-      .filter(
-        (w: IAutoMovieMotionHumanContactWindow): boolean => w.kind === "grip",
-      )
-      .map((w: IAutoMovieMotionHumanContactWindow): number => w.from),
-  );
-  for (const window of plan.contacts) {
-    if (window.kind === "grip" || window.from >= gripped) continue;
-    const middle: number =
-      ((window.from + Math.min(window.to, gripped)) / 2) * plan.duration;
-    // The rubbing hold this window bears: its part's, stanced nearest.
-    const own: IRubbing | undefined = rubbing
-      .filter(
-        (r: IRubbing): boolean =>
-          holdPart(r.hold.effector) === window.part,
-      )
-      .sort(
-        (a: IRubbing, b: IRubbing): number =>
-          Math.abs(a.at - middle) - Math.abs(b.at - middle),
-      )[0];
-    // A seat bears the pelvis itself: no limb leans off its normal.
-    if (own === undefined || own.hold.effector.type === "pelvis") continue;
-    const effector: Exclude<
-      IAutoMovieMotionHumanBase.IHoldEffector,
-      IAutoMovieMotionHumanEffectorPelvis
-    > = own.hold.effector;
-    const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
-      context.body,
-      resolveHumanPosture(context.body, plan.posture(middle)).pose,
-    );
-    const line: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-      bones.get("hips")!.worldPosition,
-      bones.get(FRICTION_BONES[effector.type][effector.side])!.worldPosition,
-    );
-    const frame: IAutoMovieRigidTransform = AutoMovieMotionHumanFrame.at(
-      context,
-      { target: own.hold.target, seconds: middle },
-    );
-    const normal: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-      frame.rotation,
-      UP,
-    );
-    const along: number = AutoMovieEngineVector3.dot(line, normal);
-    const across: number = AutoMovieEngineVector3.length(
-      AutoMovieEngineVector3.subtract(
-        line,
-        AutoMovieEngineVector3.scale(normal, along),
-      ),
-    );
-    const lean: number = (Math.atan2(across, along) * 180) / Math.PI;
-    if (along <= 0 || across / along > own.hold.friction!)
-      throw new AutoMovieMotionHumanRefusal({
-        kind: "base",
-        axis: own.axis,
-        value: own.hold.friction!,
-        feasible: {
-          kind: "range",
-          minimum: across / Math.max(along, Number.MIN_VALUE),
-          maximum: null,
-          unit: "",
-        },
-        reason: `the ${window.part} leans ${lean.toFixed(1)} degrees off its hold's normal, outside its friction cone of ${((Math.atan(own.hold.friction!) * 180) / Math.PI).toFixed(1)} degrees`,
-        fix: "set the hold nearer under the hips, or bear on a rougher surface",
-      });
-  }
-  return plan;
-}
-
-/*
- * The bone each hold effector bears through for its friction cone: the toes'
- * joint of a foot, the shin of a knee, the hand.
- */
-const FRICTION_BONES: Readonly<
-  Record<
-    Exclude<IAutoMovieMotionHumanBase.IHoldEffector["type"], "pelvis">,
-    Readonly<Record<AutoMovieHumanSide, AutoMovieHumanoidBone>>
-  >
-> = {
-  foot: { left: "leftToes", right: "rightToes" },
-  knee: { left: "leftLowerLeg", right: "rightLowerLeg" },
-  hand: { left: "leftHand", right: "rightHand" },
-};
-
-/*
  * A posture given in a frame, placed in the world: its root carried by the
  * frame, and its heading composed after the frame's rotation in the
  * posture's own yaw-pitch-roll convention (`humanPostureHeading`). Joints
@@ -2781,557 +2111,6 @@ function expect(
 }
 
 /*
- * The turn that leaves every direction where it is.
- */
-const IDENTITY_TURN: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
-
-/*
- * The world frame a carried base rides at a film second: the site, the
- * midpoint frame of two foot sites, or either averaged over one period of the
- * carrier's cycle centred on the second. The average is a fixed eight-point
- * midpoint rule over the period, positions arithmetically and rotations by
- * the normalised sum on one hemisphere, so it is a pure function of the
- * second.
- */
-function rideFrame(
-  context: IAutoMovieMotionHumanActionContext,
-  scope: IAutoMovieMotionEntityReader.IScope,
-  props: IAutoMovieMotionHumanBase.IRide<string>,
-): (film: number) => IAutoMovieRigidTransform {
-  function raw(film: number): IAutoMovieRigidTransform {
-    if (props.feet === undefined)
-      return AutoMovieEngineMotionFrame.transform(scope, props.site, film);
-    return mean([
-      AutoMovieEngineMotionFrame.transform(scope, props.feet.left, film),
-      AutoMovieEngineMotionFrame.transform(scope, props.feet.right, film),
-    ]);
-  }
-  if (props.average !== true) return raw;
-  const entity: string = props.site.entity ?? context.subject;
-  const cycle: IAutoMovieMotionCycle | undefined = context
-    .entity?.(entity)
-    ?.cycle("stride");
-  if (cycle === undefined)
-    throw new AutoMovieMotionHumanRefusal({
-      kind: "participant",
-      axis: "average",
-      value: "stride",
-      reason: `${entity} publishes no stride cycle to average over`,
-      fix: "name a cycle the carrier's plan publishes, or ride the site as it moves",
-    });
-  const SAMPLES: number = 8;
-  return (film: number): IAutoMovieRigidTransform => {
-    const period: number = cycle.period(film);
-    // A carrier at rest has an infinite period: nothing to average over.
-    if (period === Infinity) return raw(film);
-    const frames: IAutoMovieRigidTransform[] = [];
-    for (let i: number = 0; i < SAMPLES; i++)
-      frames.push(raw(film + period * ((i + 0.5) / SAMPLES - 0.5)));
-    return mean(frames);
-  };
-}
-
-/*
- * The mean of rigid frames: positions averaged, rotations summed on the first
- * one's hemisphere and normalised (adequate for frames within a quarter turn
- * of each other, as a stride's sway is).
- */
-function mean(
-  frames: readonly IAutoMovieRigidTransform[],
-): IAutoMovieRigidTransform {
-  const first: IAutoMovieQuaternion = frames[0]!.rotation;
-  let x: number = 0;
-  let y: number = 0;
-  let z: number = 0;
-  let w: number = 0;
-  let position: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
-  for (const frame of frames) {
-    position = AutoMovieEngineVector3.add(position, frame.position);
-    const q: IAutoMovieQuaternion = frame.rotation;
-    const sign: number =
-      q.x * first.x + q.y * first.y + q.z * first.z + q.w * first.w < 0
-        ? -1
-        : 1;
-    x += sign * q.x;
-    y += sign * q.y;
-    z += sign * q.z;
-    w += sign * q.w;
-  }
-  return {
-    position: AutoMovieEngineVector3.scale(position, 1 / frames.length),
-    rotation: AutoMovieEngineQuaternion.normalize({ x, y, z, w }),
-  };
-}
-
-/*
- * The tilt part of a turn: the shortest rotation carrying the world's up to
- * where the turn takes it, its heading left out.
- */
-function upTilt(turn: IAutoMovieQuaternion): IAutoMovieQuaternion {
-  const up: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(turn, {
-    x: 0,
-    y: 1,
-    z: 0,
-  });
-  const axis: IAutoMovieVector3 = AutoMovieEngineVector3.cross(
-    { x: 0, y: 1, z: 0 },
-    up,
-  );
-  const sine: number = AutoMovieEngineVector3.length(axis);
-  if (sine === 0) return IDENTITY_TURN;
-  return AutoMovieEngineQuaternion.fromAxisAngle(
-    axis,
-    (Math.atan2(sine, up.y) * 180) / Math.PI,
-  );
-}
-
-/*
- * A carried base's contact windows over the whole act: the seat, the seat and
- * both thighs, both feet on the site or each on its own, or none.
- */
-function rideContacts(
-  context: IAutoMovieMotionHumanActionContext,
-  props: IAutoMovieMotionHumanBase.IRide<string>,
-): IAutoMovieMotionHumanContactWindow[] {
-  function on(
-    site: IAutoMovieMotionFrameTargetSite,
-  ): IAutoMovieMotionHumanContactWindow.ISupport {
-    return {
-      kind: "prop",
-      subject: site.entity ?? context.subject,
-      point: site.site,
-      carries: false,
-    };
-  }
-  function window(
-    part: IAutoMovieMotionHumanContactWindow["part"],
-    kind: IAutoMovieMotionHumanContactWindow["kind"],
-    site: IAutoMovieMotionFrameTargetSite,
-  ): IAutoMovieMotionHumanContactWindow {
-    return { part, kind, from: 0, to: 1, support: on(site) };
-  }
-  switch (props.posture) {
-    case "seat":
-      return [window("seat", "seat", props.site)];
-    case "astride":
-      return [
-        window("seat", "seat", props.site),
-        window("leftUpperLeg", "bear", props.site),
-        window("rightUpperLeg", "bear", props.site),
-      ];
-    case "stand":
-      return [
-        window("leftFoot", "plant", props.feet?.left ?? props.site),
-        window("rightFoot", "plant", props.feet?.right ?? props.site),
-      ];
-    case "hang":
-      return [];
-  }
-}
-
-/*
- * A route's walk or run as the gait law plans it from the entry, or from the
- * stance a measured route states, its target read at `seconds` since the
- * action's start. A law measures the route (`route`) and then travels it
- * (`travel`), so the plan is kept per occurrence and route and planned once.
- */
-function routed(
-  context: IAutoMovieMotionHumanActionContext,
-  props: IAutoMovieMotionHumanBase.IRoute &
-    Pick<IAutoMovieMotionHumanBase.IRouteMeasure, "stance">,
-  seconds: number,
-): IAutoMovieMotionHumanActionPlan {
-  function read(target: IAutoMovieMotionFrameTarget): IAutoMovieRigidTransform {
-    return AutoMovieMotionHumanFrame.at(context, { target, seconds });
-  }
-  const arrival: IAutoMovieRigidTransform = read(props.target);
-  const ahead: IAutoMovieVector3 | undefined =
-    props.arrivalFacing === "path"
-      ? undefined
-      : AutoMovieEngineQuaternion.rotateVector(arrival.rotation, {
-          x: 0,
-          y: 0,
-          z: 1,
-        });
-  const via: IAutoMovieVector3[] | undefined = props.via?.map(
-    (target: IAutoMovieMotionFrameTarget): IAutoMovieVector3 =>
-      read(target).position,
-  );
-  const facing: IAutoMovieMotionHumanWalkParams["facing"] =
-    props.facing === undefined || props.facing === "path"
-      ? undefined
-      : props.facing.type === "yaw"
-        ? props.facing
-        : { type: "toward", toward: read(props.facing).position };
-  const common: Omit<IAutoMovieMotionHumanWalkParams, "pace" | "facing"> = {
-    to: arrival.position,
-    ...(ahead === undefined
-      ? {}
-      : { face: (Math.atan2(ahead.x, ahead.z) * 180) / Math.PI }),
-    ...(via === undefined ? {} : { via }),
-    ...(props.manner === undefined ? {} : { manner: props.manner }),
-    ...(props.station === undefined ? {} : { station: props.station }),
-    ...(props.cadence === undefined ? {} : { cadence: props.cadence }),
-    ...(props.on === undefined ? {} : { on: props.on }),
-    ...(props.elbows === undefined ? {} : { elbows: props.elbows }),
-    ...(props.stride === undefined ? {} : { stride: props.stride }),
-    ...(props.armSwing === undefined ? {} : { armSwing: props.armSwing }),
-  };
-  const pace: IAutoMovieMotionHumanBase.IRoute["pace"] = props.pace;
-  // A walking pace walks in its own gait and a running pace runs in its own,
-  // a styled gait's fields laid over either.
-  const params: Omit<IAutoMovieMotionHumanWalkParams, "pace"> = {
-    ...common,
-    ...(facing === undefined || (pace !== undefined && running(pace))
-      ? {}
-      : { facing }),
-  };
-  const gait: IAutoMovieMotionHumanWalkGait =
-    pace !== undefined && running(pace)
-      ? RUN_GAITS[pace]
-      : walkWalking(WALK_FROUDE[pace ?? "normal"]);
-  return AutoMovieMotionHumanStep.gait(
-    {
-      ...context,
-      ...(props.stance === undefined
-        ? {}
-        : { entry: stood(context, props.stance) }),
-      params,
-    },
-    {
-      gait: { ...gait, ...props.gait },
-      ...(props.on === undefined ? {} : { on: props.on }),
-    },
-  );
-}
-
-/*
- * The entry a measured route sets out from when it states a stance: the body
- * standing at rest in that posture, its solved pose, each foot planted on the
- * ground where the posture puts it, and nothing moving.
- */
-function stood(
-  context: IAutoMovieMotionHumanActionContext,
-  posture: IAutoMovieMotionHumanPosture,
-): IAutoMovieMotionHumanActionContext["entry"] {
-  const entry: IAutoMovieMotionHumanActionContext["entry"] = context.entry;
-  const pose: IAutoMovieMotionHumanActionContext["entry"]["pose"] =
-    resolveHumanPosture(context.body, posture).pose;
-  const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
-    context.body,
-    pose,
-    FEET,
-  );
-  const still: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
-  function foot(
-    side: AutoMovieHumanSide,
-  ): IAutoMovieMotionHumanActionContext["entry"]["feet"][AutoMovieHumanSide] {
-    const bone: IAutoMovieResolvedBone = bones.get(`${side}Foot`)!;
-    return {
-      ...entry.feet[side],
-      ankle: bone.worldPosition,
-      rotation: bone.worldRotation,
-      planted: true,
-      velocity: still,
-      acceleration: still,
-      spin: still,
-    };
-  }
-  return {
-    ...entry,
-    posture,
-    pose,
-    velocity: { ...entry.velocity, linear: still },
-    feet: { left: foot("left"), right: foot("right") },
-    supports: (["left", "right"] as const).map(
-      (
-        side: AutoMovieHumanSide,
-      ): IAutoMovieMotionHumanActionContext["entry"]["supports"][number] => ({
-        part: `${side}Foot`,
-        kind: "plant",
-        support: { kind: "ground" },
-      }),
-    ),
-    base: { kind: "standing" },
-  };
-}
-
-/*
- * A route's walks as the gait law plans them: one to the target, or, for a
- * route that passes a frame, one to that frame (passing the `via` frames) and
- * one on to the target stepped from the stance the first arrived in. The first
- * reads its targets at `seconds`, the second at `seconds` plus `on` of the
- * first's length.
- */
-function legged(
-  context: IAutoMovieMotionHumanActionContext,
-  props: IAutoMovieMotionHumanBase.IRouteMeasure,
-  seconds: number,
-  on: (first: number) => number,
-): IAutoMovieMotionHumanActionPlan[] {
-  if (props.pass === undefined) return [routed(context, props, seconds)];
-  const first: IAutoMovieMotionHumanActionPlan = routed(
-    context,
-    { ...props, target: props.pass },
-    seconds,
-  );
-  const onward: IAutoMovieMotionHumanBase.IRouteMeasure = {
-    ...props,
-    stance: first.posture(first.duration),
-  };
-  delete onward.via;
-  delete onward.pass;
-  return [first, routed(context, onward, seconds + on(first.duration))];
-}
-
-/*
- * A travel that stands on a frame at an instant (`ITravel.pass`): the entry
- * held until `from`, the first leg's walk, its arrival held still until
- * `pass.at`, the second leg's walk from there, and a quiet stand from its
- * arrival. Each leg's events and contact windows move with it; a numbered
- * event of the second leg continues the first's count, and the first leg's
- * unnumbered events the second repeats (`lastFootfall`, `arrive`) are the
- * second's alone. A foot planted at the first leg's end stays planted to
- * `pass.at`, and one planted at the second's start from it.
- */
-function passing<Instant extends string>(
-  context: IAutoMovieMotionHumanActionContext,
-  props: IAutoMovieMotionHumanBase.ITravel<Instant>,
-  pass: IAutoMovieMotionHumanBase.IPass<Instant>,
-): IAutoMovieMotionHumanActionPlan {
-  const from: number = props.phases.at(props.from);
-  const at: number = props.phases.at(pass.at);
-  const to: number = props.phases.at(props.to);
-  const walks: IAutoMovieMotionHumanActionPlan[] = legged(
-    context,
-    { ...props, pass: pass.target },
-    from,
-    (): number => at - from,
-  );
-  const first: IAutoMovieMotionHumanActionPlan = walks[0]!;
-  const second: IAutoMovieMotionHumanActionPlan = walks[1]!;
-  const one: number = first.duration;
-  const two: number = second.duration;
-  if (at - from < one - 1e-9)
-    throw new AutoMovieMotionHumanRefusal({
-      kind: "parameter",
-      axis: "pass.at",
-      value: pass.at,
-      feasible: null,
-      reason: `the walk to the passed frame takes ${one.toFixed(3)} s, but "${String(pass.at)}" falls ${(at - from).toFixed(3)} s after "${String(props.from)}"`,
-      fix: "pass the frame later, or size its phase by AutoMovieMotionHumanBase.route with pass (its first leg)",
-    });
-  if (to - at < two - 1e-9)
-    throw new AutoMovieMotionHumanRefusal({
-      kind: "parameter",
-      axis: "to",
-      value: props.to,
-      feasible: null,
-      reason: `the walk on from the passed frame takes ${two.toFixed(3)} s, but "${String(props.to)}" falls ${(to - at).toFixed(3)} s after "${String(pass.at)}"`,
-      fix: "arrive later, or size its phase by AutoMovieMotionHumanBase.route with pass (its second leg)",
-    });
-  const duration: number = props.phases.duration;
-  const arrival: number = at + two;
-  const rest: number = duration - arrival;
-  const held: IAutoMovieMotionHumanPosture = first.posture(one);
-  const settled: IAutoMovieMotionHumanActionPlan | undefined =
-    rest > 0
-      ? prepareStand({
-          ...context,
-          entry: arrived(context, second.posture(two)),
-          params: {},
-        })(rest)
-      : undefined;
-  // A leg's share as a share of the act.
-  function leg(opening: number, length: number): (share: number) => number {
-    return (share: number): number => (opening + share * length) / duration;
-  }
-  const early: (share: number) => number = leg(from, one);
-  const late: (share: number) => number = leg(at, two);
-  const NUMBERED: RegExp = /^(.*?)(\d+)$/;
-  const counts: Record<string, number> = {};
-  for (const event of first.events) {
-    const numbered: RegExpExecArray | null = NUMBERED.exec(event.name);
-    if (numbered !== null)
-      counts[numbered[1]!] = Math.max(
-        counts[numbered[1]!] ?? 0,
-        Number(numbered[2]),
-      );
-  }
-  const repeated: readonly string[] = second.events
-    .map(
-      (event: IAutoMovieMotionHumanActionPlan["events"][number]): string =>
-        event.name,
-    )
-    .filter((name: string): boolean => !NUMBERED.test(name));
-  const variations: NonNullable<IAutoMovieMotionHumanActionPlan["variations"]> =
-    [
-      ...(first.variations ?? []),
-      ...(second.variations ?? []),
-      ...(settled?.variations ?? []),
-    ];
-  const defaults: NonNullable<IAutoMovieMotionHumanActionPlan["defaults"]> = [
-    ...(first.defaults ?? []),
-    ...(second.defaults ?? []),
-  ];
-  return {
-    duration,
-    events: [
-      ...first.events
-        .filter(
-          (event: IAutoMovieMotionHumanActionPlan["events"][number]): boolean =>
-            !repeated.includes(event.name),
-        )
-        .map(
-          (
-            event: IAutoMovieMotionHumanActionPlan["events"][number],
-          ): IAutoMovieMotionHumanActionPlan["events"][number] => ({
-            ...event,
-            share: early(event.share),
-          }),
-        ),
-      ...second.events.map(
-        (
-          event: IAutoMovieMotionHumanActionPlan["events"][number],
-        ): IAutoMovieMotionHumanActionPlan["events"][number] => {
-          const numbered: RegExpExecArray | null = NUMBERED.exec(event.name);
-          return {
-            ...event,
-            name:
-              numbered === null
-                ? event.name
-                : `${numbered[1]}${Number(numbered[2]) + (counts[numbered[1]!] ?? 0)}`,
-            share: late(event.share),
-          };
-        },
-      ),
-    ],
-    contacts: [
-      ...first.contacts.map(
-        (
-          window: IAutoMovieMotionHumanContactWindow,
-        ): IAutoMovieMotionHumanContactWindow => ({
-          ...window,
-          from: window.from <= 0 ? 0 : early(window.from),
-          to: window.to >= 1 ? at / duration : early(window.to),
-        }),
-      ),
-      ...second.contacts.map(
-        (
-          window: IAutoMovieMotionHumanContactWindow,
-        ): IAutoMovieMotionHumanContactWindow => ({
-          ...window,
-          from: window.from <= 0 ? at / duration : late(window.from),
-          to: window.to >= 1 ? 1 : late(window.to),
-        }),
-      ),
-    ],
-    base: second.base ?? { kind: "standing" },
-    ...(defaults.length === 0 ? {} : { defaults }),
-    ...(variations.length === 0 ? {} : { variations }),
-    ...(first.prepare === undefined && second.prepare === undefined
-      ? {}
-      : {
-          prepare: (): void => {
-            first.prepare?.();
-            second.prepare?.();
-          },
-        }),
-    posture: (
-      seconds: number,
-      channels?: readonly AutoMovieMotionHumanChannel[],
-      projection?: IAutoMovieMotionHumanPosture.Projection,
-      evaluation?: IAutoMovieMotionHumanEvaluation,
-    ): IAutoMovieMotionHumanPosture =>
-      seconds < from
-        ? context.entry.posture
-        : seconds < from + one
-          ? first.posture(
-              seconds - from,
-              channels,
-              projection,
-              evaluation,
-            )
-          : seconds < at
-            ? held
-            : settled !== undefined && seconds > arrival
-              ? settled.posture(
-                  Math.min(seconds - arrival, rest),
-                  channels,
-                  projection,
-                  evaluation,
-                )
-              : second.posture(
-                  Math.min(two, seconds - at),
-                  channels,
-                  projection,
-                  evaluation,
-                ),
-  };
-}
-
-/*
- * The feet a stated stance plants.
- */
-const FEET: ReadonlySet<AutoMovieHumanoidBone> = new Set<AutoMovieHumanoidBone>(
-  ["leftFoot", "rightFoot"],
-);
-
-/*
- * The entry a travel's walk leaves at its arrival, for the stand that follows
- * it: the walk's last posture and its solved pose, each foot planted where
- * the walk put it down, and nothing moving, since a walk ends at rest.
- */
-function arrived(
-  context: IAutoMovieMotionHumanActionContext,
-  posture: IAutoMovieMotionHumanPosture,
-): IAutoMovieMotionHumanActionContext["entry"] {
-  const entry: IAutoMovieMotionHumanActionContext["entry"] = context.entry;
-  const still: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
-  function foot(
-    side: AutoMovieHumanSide,
-  ): IAutoMovieMotionHumanActionContext["entry"]["feet"][AutoMovieHumanSide] {
-    const leg: IAutoMovieMotionHumanPosture["limbs"]["leftLeg"] =
-      posture.limbs[`${side}Leg`];
-    return {
-      ...entry.feet[side],
-      ankle: leg?.point ?? entry.feet[side].ankle,
-      rotation: leg?.rotation ?? entry.feet[side].rotation,
-      planted: true,
-      velocity: still,
-      acceleration: still,
-      spin: still,
-    };
-  }
-  return {
-    ...entry,
-    posture,
-    pose: resolveHumanPosture(context.body, posture).pose,
-    velocity: { ...entry.velocity, linear: still },
-    feet: { left: foot("left"), right: foot("right") },
-  };
-}
-
-/*
- * Whether a route's pace runs; any other pace walks.
- */
-function running(
-  pace: NonNullable<IAutoMovieMotionHumanBase.IRoute["pace"]>,
-): pace is IAutoMovieMotionHumanGait.RunPace {
-  return pace === "jog" || pace === "run" || pace === "sprint";
-}
-
-/*
  * A heel strike's event name (`<side>HeelStrike<n>`).
  */
 const HEEL_STRIKE: RegExp = /HeelStrike\d+$/;
-
-/*
- * A hold whose friction lets it rub along its rail: the second its stance
- * takes it, the hold, and the axis it slides along.
- */
-interface IRubbing {
-  at: number;
-  hold: IAutoMovieMotionHumanBase.IHold;
-  axis: string;
-}

@@ -27,6 +27,7 @@ import { walkStation } from "./walkStation";
 import { standPosture } from "./stand";
 import { walkClearBetween } from "./walkClear";
 import { humanFramePoint } from "../../posture/internal/humanFramePoint";
+import type { IHumanPlan } from "../prepared/IHumanPlan";
 
 /*
  * Plan chest-relative stops and optional pursuit on the common stepping path.
@@ -95,7 +96,7 @@ interface IToStop { at: IAutoMovieVector3; yaw: number }
  */
 export function planWalkApproach(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanApproach.IParams>,
-): IAutoMovieMotionHumanActionPlan {
+): IHumanPlan {
   const target: IAutoMovieMotionTarget = context.params.target;
   const aimed: IAutoMovieMotionHumanApproach.IAim = context.aim(
     target,

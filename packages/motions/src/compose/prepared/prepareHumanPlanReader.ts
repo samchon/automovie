@@ -160,8 +160,9 @@ function keep(
   const fitted: IAutoMovieMotionHumanResolveHumanPosture.ISeeded =
     resolveHumanPosture(body, posture, undefined, near);
   return {
-    joints: fitted.pose.joints.filter((joint: IAutoMovieJointPose): boolean =>
-      motionHumanChannel(joint.bone).endsWith("Leg"),
+    joints: fitted.pose.joints.map(
+      (joint: IAutoMovieJointPose): IAutoMovieJointPose | undefined =>
+        motionHumanChannel(joint.bone).endsWith("Leg") ? joint : undefined,
     ),
     seeds: {
       leftLeg: fitted.seeds.leftLeg ?? null,

@@ -1,7 +1,6 @@
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanContactWindow,
@@ -16,10 +15,9 @@ import { HUMAN_BONES_FEET } from "../../posture/internal/HUMAN_BONES_FEET";
 import { poseBones } from "../../posture/internal/poseBones";
 import { prepareHumanShapeBlend } from "../../posture/internal/prepareHumanShapeBlend";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
 import { floorEntryBothFeet } from "./floorEntry";
 import { humanFramePoint } from "../../posture/internal/humanFramePoint";
+import type { IHumanPlan } from "../prepared/IHumanPlan";
 
 /*
  * A forward or backward roll on the floor: the body crouches into a tuck over
@@ -143,7 +141,7 @@ function heightsOf(
 export function planHumanRoll<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanBase.IRoll<Instant>,
-): IAutoMovieMotionHumanActionPlan {
+): IHumanPlan {
   const body: IAutoMovieMotionHumanBody = context.body;
   const sign: number = props.direction === "backward" ? -1 : 1;
   const duration: number = props.phases.duration;
@@ -313,7 +311,7 @@ export function planHumanRoll<Instant extends string>(
       support: { kind: "ground" },
     },
   ];
-  const planned: IAutoMovieMotionHumanActionPlan = {
+  const planned: IHumanPlan = {
     duration,
     events: [],
     contacts,

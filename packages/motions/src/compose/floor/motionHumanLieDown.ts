@@ -7,7 +7,6 @@ import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionClock,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanContactWindow,
@@ -51,6 +50,7 @@ import { humanFootSockets } from "../../posture/internal/humanFootSockets";
 import type { IMotionIntervalPrepared } from "../internal/IMotionIntervalPrepared";
 import type { IPrepareHumanFloorRestRest } from "../../posture/internal/IPrepareHumanFloorRestRest";
 import type { IAutoMovieResolvedBone } from "@automovie/interface";
+import type { IHumanPlan } from "../prepared/IHumanPlan";
 
 /*
  * The base plan of a lie down onto the floor (`AutoMovieMotionHumanBase.lieDown`):
@@ -78,7 +78,7 @@ import type { IAutoMovieResolvedBone } from "@automovie/interface";
 export function motionHumanLieDown<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanBase.ILieDown<Instant>,
-): IAutoMovieMotionHumanActionPlan {
+): IHumanPlan {
   const body: IAutoMovieMotionHumanBody = context.body;
   const last: IAutoMovieMotionHumanBase.FloorPosture | undefined =
     props.route.at(-1)?.posture;

@@ -6,7 +6,6 @@ import type {
   AutoMovieHumanLimb,
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanContactWindow,
@@ -26,6 +25,7 @@ import { crabWalkClockStep } from "./crabWalkClock";
 import { crabWalkClockContacts } from "./crabWalkClock";
 import { HumanHandShape } from "../../posture/internal/HumanHandShape";
 import type { ICrabWalkClockClock } from "./crabWalkClock";
+import type { IHumanPlan } from "../prepared/IHumanPlan";
 
 /*
  * A supine quadrupedal crawl, the crab walk (`IAutoMovieMotionHumanCrabWalk`).
@@ -133,7 +133,7 @@ interface IShape {
 export function planHumanCrabWalk<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
   params: IAutoMovieMotionHumanBase.ICrabWalk<Instant>,
-): IAutoMovieMotionHumanActionPlan {
+): IHumanPlan {
   const body: IAutoMovieMotionHumanBody = context.body;
   const from: number = params.phases.at(params.from);
   const settled: number = params.phases.at(params.settled);

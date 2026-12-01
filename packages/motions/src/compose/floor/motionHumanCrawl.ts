@@ -5,7 +5,6 @@ import type {
   IAutoMovieMotionClock,
   IAutoMovieMotionClockInstant,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanBalance,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanContactWindow,
@@ -54,6 +53,7 @@ import type { IFloorEntryStart } from "./floorEntry";
 import { humanFrameForward } from "../../posture/internal/humanFrameForward";
 import { humanFrameLocal } from "../../posture/internal/humanFrameLocal";
 import type { IAutoMovieMotionHumanFoot } from "@automovie/interface";
+import type { IHumanPlan } from "../prepared/IHumanPlan";
 
 /*
  * Prepare a prone crawl from standing or an existing floor base. Knees and
@@ -62,7 +62,7 @@ import type { IAutoMovieMotionHumanFoot } from "@automovie/interface";
  */
 export function motionHumanCrawl(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanCrawl.IParams>,
-): IAutoMovieMotionHumanActionPlan {
+): IHumanPlan {
   if (context.params.kind === "inchworm")
     return supportBalance(context, crawlInchworm.plan(context));
   const bear: boolean = context.params.kind === "bear";

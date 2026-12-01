@@ -47,8 +47,8 @@ export namespace IAutoMovieMotionHumanPreparedPosture {
 
   /** The legs' fit over a window in which nothing a leg's fit reads moves. */
   export interface ILegs {
-    /** The legs' joints. */
-    joints: readonly IAutoMovieJointPose[];
+    /** The legs' joints in the skeleton's bone order, none for another bone. */
+    joints: readonly (IAutoMovieJointPose | undefined)[];
 
     /** The legs' seeds. */
     seeds: IAutoMovieMotionHumanResolveHumanPosture.ISeeded["seeds"];

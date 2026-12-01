@@ -125,10 +125,8 @@ function posed(
       humanPostureHeading(posture),
     ),
     joints: props.body.skeleton.bones.map(
-      ({ bone }: IAutoMovieBone): IAutoMovieJointPose =>
-        kept?.joints.find(
-          (joint: IAutoMovieJointPose): boolean => joint.bone === bone,
-        ) ?? {
+      ({ bone }: IAutoMovieBone, i: number): IAutoMovieJointPose =>
+        kept?.joints[i] ?? {
           bone,
           flexion: posture.joints[bone]?.[0] ?? 0,
           abduction: posture.joints[bone]?.[1] ?? 0,

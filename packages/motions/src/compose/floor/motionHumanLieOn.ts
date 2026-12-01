@@ -9,7 +9,6 @@ import type {
   AutoMovieHumanoidRegion,
   IAutoMovieAffordance,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanEntryState,
@@ -38,6 +37,7 @@ import { HUMAN_MATERIAL_CONTACT_NORMAL } from "../../posture/internal/HUMAN_MATE
 import { humanMaterialContactPrepare } from "../../posture/internal/humanMaterialContactPrepare";
 import { humanMaterialContactStill } from "../../posture/internal/humanMaterialContactStill";
 import { humanMaterialContactPreparePosture } from "../../posture/internal/humanMaterialContactPreparePosture";
+import type { IHumanPlan } from "../prepared/IHumanPlan";
 
 /*
  * The base plan of a transition between sitting on a raised surface's long
@@ -68,7 +68,7 @@ import { humanMaterialContactPreparePosture } from "../../posture/internal/human
 export function motionHumanLieOn<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanBase.ILieOn<Instant>,
-): IAutoMovieMotionHumanActionPlan {
+): IHumanPlan {
   const body: IAutoMovieMotionHumanActionContext["body"] = context.body;
   const rise: boolean = props.rise === true;
   const entry: IAutoMovieMotionHumanPosture = context.entry.posture;

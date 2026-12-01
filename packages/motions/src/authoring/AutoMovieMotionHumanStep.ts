@@ -1,5 +1,4 @@
 import {
-  AutoMovieEngineGravity,
   AutoMovieEngineKinematics,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
@@ -18,9 +17,7 @@ import type {
   IAutoMovieMotionEvent,
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionLaw,
-  IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanApproach,
-  IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanEffector,
@@ -35,11 +32,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanSupportCarry } from "../carrier/internal/HumanSupportCarry";
-import { HumanSupportFrame } from "../carrier/internal/HumanSupportFrame";
 import { walkLongestStep } from "../compose/locomotion/walkLongestStep";
-import { walkLevelSupport } from "../compose/locomotion/walkLevelSupport";
-import { walkLocomote } from "../compose/locomotion/walkLocomote";
+import { planHumanGait } from "../compose/locomotion/planHumanGait";
+import type { IHumanPlan } from "../compose/prepared/IHumanPlan";
+import { prepareHumanPlan } from "../compose/prepared/prepareHumanPlan";
 import { type IPlannedWalk, planHumanWalk } from "../compose/locomotion/planHumanWalk";
 import { prepareHumanWalk } from "../compose/locomotion/prepareHumanWalk";
 import { prepareHumanShuffle } from "../compose/prepared/prepareHumanShuffle";
@@ -55,7 +51,6 @@ import { humanFootOffset } from "../posture/internal/humanFootOffset";
 import { humanFrameHeading } from "../posture/internal/humanFrameHeading";
 import { humanPostureHeading } from "../posture/internal/humanPostureHeading";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
-import { AutoMovieMotionHumanAuthoring } from "./AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBase } from "./AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanDefaults } from "./AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanFrame } from "./AutoMovieMotionHumanFrame";
@@ -66,7 +61,7 @@ import { pendingAuthoringMember } from "./internal/pendingAuthoringMember";
 import { walkApproachChest } from "../compose/locomotion/walkApproach";
 import { planWalkApproach } from "../compose/locomotion/walkApproach";
 import { climbStairsStepTiming } from "../compose/stairs/climbStairsStep";
-import { climbStairsStepPart } from "../compose/stairs/climbStairsStep";
+import { planHumanClimb } from "../compose/stairs/climbStairsStep";
 import { walkCuts } from "../compose/locomotion/walkCuts";
 import type { IHumanWalkStep } from "../compose/locomotion/IHumanWalkStep";
 import { WALK_YIELDS } from "../compose/locomotion/WALK_YIELDS";
@@ -305,11 +300,7 @@ export namespace AutoMovieMotionHumanStep {
    * Use this to declare a gait with its own speed, footfalls and relaxed arm
    * carriage. Use {@link toward} for a few steps within an otherwise fixed act,
    * or `AutoMovieMotionHumanBase.travel` to place travel on an act's phased
-   * clock. The command returns a complete `IAutoMovieMotionHumanActionPlan`.
-   * Return it directly from `IAutoMovieMotionHumanActionLaw.plan`. For a law
-   * composed of phases, a base and parts, use
-   * `AutoMovieMotionHumanAuthoring.law`. Use `AutoMovieMotionHumanGait.walk` or
-   * `.run` to inherit the stock pace and style controls.
+   * clock. Its part lasts as long as the walk it plans.
    *
    * The destination and waypoints are in world metres. With `on`, they are read
    * where that support stands at the action's start and the feet travel with
@@ -330,60 +321,27 @@ export namespace AutoMovieMotionHumanStep {
    * those of Perry and Burnfield's _Gait Analysis_, 2nd ed.
    *
    * @example
-   *   const walk = AutoMovieMotionHumanGait.walk;
-   *   const carefulWalk: IAutoMovieMotionHumanActionLaw<
-   *     Pick<IAutoMovieMotionHumanWalkParams, "to" | "armSwing">
-   *   > = {
-   *     name: "carefulWalk",
-   *     family: "walk",
-   *     interrupts: walk.interrupts,
-   *     yields: walk.yields,
-   *     plan(context) {
-   *       const slow = walk.walking(walk.FROUDE.slow);
-   *       return AutoMovieMotionHumanStep.gait(context, {
-   *         gait: { ...slow, swing: 0.7 },
-   *       });
-   *     },
-   *   };
+   *   const part = AutoMovieMotionHumanStep.gait(context, {
+   *     gait: { ...gait, swing: 0.7 },
+   *   });
    *
    * @param context The occurrence, its entry and the route parameters.
    * @param props The gait and optional support.
-   * @returns The prepared gait plan, with foot events and contact windows.
+   * @returns The part, with its foot events and contact windows.
    * @throws {AutoMovieMotionHumanRefusal} `parameter` on a scale outside its
    *   stated range or on an infeasible cadence. Use valid scales or a beat
    *   track the gait can follow. `reach` on `path` when a route is blocked.
    *   Pass through a larger opening or go around the obstacle. `base` on `on`
    *   when a support moves faster than the approach. Slow the support or use a
    *   faster gait.
-   * @todo Returns a stateful part; its body must prepare an
-   *   `IAutoMovieMotionHumanPreparedPart` and return that.
    */
   export function gait(
     context: IAutoMovieMotionHumanActionContext<
       Omit<IAutoMovieMotionHumanWalkParams, "pace">
     >,
     props: IAutoMovieMotionHumanStep.IGait,
-  ): IAutoMovieMotionHumanActionPlan {
-    const support: string | undefined = props.on?.prop;
-    if (support === undefined)
-      return walkLevelSupport(context, undefined, (given) =>
-        walkLocomote(given, props.gait),
-      );
-    const planned: IAutoMovieMotionHumanActionPlan = walkLevelSupport(
-      { ...context, entry: HumanSupportCarry.entry(context, support) },
-      support,
-      (given) => walkLocomote(given, props.gait),
-    );
-    HumanSupportFrame.board(
-      context,
-      support,
-      Math.sqrt(
-        props.gait.froude *
-          AutoMovieEngineGravity.STANDARD *
-          context.body.measure.hipHeight,
-      ),
-    );
-    return HumanSupportCarry.on(context, planned, support);
+  ): IAutoMovieMotionHumanPreparedPart {
+    return prepareHumanPlan(context, planHumanGait(context, props));
   }
 
   /**
@@ -408,21 +366,22 @@ export namespace AutoMovieMotionHumanStep {
    *
    * @param context The action's occurrence and entering stance.
    * @param props The target, stop, route and walk options.
-   * @returns A complete plan with toe-offs, heel strikes, `lastFootfall`,
+   * @returns The part, with its toe-offs, heel strikes, `lastFootfall`,
    *   `arrive`, contact windows and a `depart` event if the walk waits.
    * @throws {AutoMovieMotionHumanRefusal} `parameter` on `at` for a target
    *   closer than the gap, or on `from` or `track` for a non-person target. Ask
    *   for a shorter gap, or omit the side or tracking. A blocked stop or walk
    *   refuses with `reach` on `path`; choose a clear route or side. Compose a
    *   tracked person before the performer that follows them.
-   * @todo Returns a stateful part; its body must prepare an
-   *   `IAutoMovieMotionHumanPreparedPart` and return that.
    */
   export function approach(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanApproach.IParams,
-  ): IAutoMovieMotionHumanActionPlan {
-    return planWalkApproach({ ...context, params: props });
+  ): IAutoMovieMotionHumanPreparedPart {
+    return prepareHumanPlan(
+      context,
+      planWalkApproach({ ...context, params: props }),
+    );
   }
 
   /**
@@ -1101,13 +1060,11 @@ export namespace AutoMovieMotionHumanStep {
    *   `affordance` on `rail.point` when the bar is absent, moves or does not
    *   run along the flight, and `reach` on `rail.point` when the grip misses it
    *   (fix: stage the performer beside a fixed rail).
-   * @todo Returns a stateful part; its body must prepare an
-   *   `IAutoMovieMotionHumanPreparedPart` and return that.
    */
   export function climb<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanStep.IClimb<Instant>,
-  ): IAutoMovieMotionHumanAuthoring.IPart {
+  ): IAutoMovieMotionHumanPreparedPart {
     function read(key: IAutoMovieMotionHumanDefault.Key): IAutoMovieMotionHumanDefault.INumbered {
       return AutoMovieMotionHumanDefaults.number(context, { key });
     }
@@ -1129,31 +1086,44 @@ export namespace AutoMovieMotionHumanStep {
           repeat: j,
         }),
     );
-    return AutoMovieMotionHumanAuthoring.part({
-      ...climbStairsStepPart(context, props, {
-        clearance: clearance.value,
-        edge: edge.value,
-        swing: swing.value,
-        lean: lean.value,
-        start: start.value,
-        durations: durations.map(
-          (d: IAutoMovieMotionHumanVariation.IQuantified): number => d.value,
-        ),
-      }),
-      variations: durations.map(
-        (
-          d: IAutoMovieMotionHumanVariation.IQuantified,
-        ): IAutoMovieMotionHumanVariation.IUse => d.use,
+    const plan: IHumanPlan = planHumanClimb(context, props, {
+      clearance: clearance.value,
+      edge: edge.value,
+      swing: swing.value,
+      lean: lean.value,
+      start: start.value,
+      durations: durations.map(
+        (d: IAutoMovieMotionHumanVariation.IQuantified): number => d.value,
       ),
-      defaults: [
-        clearance.use,
-        edge.use,
-        swing.use,
-        ...(props.direction === "down" ? [] : [lean.use]),
-        settle.use,
-        ...(props.start === undefined ? [start.use] : []),
-      ],
     });
+    return prepareHumanPlan(
+      context,
+      {
+        ...plan,
+        variations: durations.map(
+          (
+            d: IAutoMovieMotionHumanVariation.IQuantified,
+          ): IAutoMovieMotionHumanVariation.IUse => d.use,
+        ),
+        defaults: [
+          clearance.use,
+          edge.use,
+          swing.use,
+          ...(props.direction === "down" ? [] : [lean.use]),
+          settle.use,
+          ...(props.start === undefined ? [start.use] : []),
+        ],
+      },
+      [
+        "root",
+        "trunk",
+        "leftLeg",
+        "rightLeg",
+        "leftArm",
+        "rightArm",
+        ...(props.rail === undefined ? [] : [`${props.rail.hand}Hand` as const]),
+      ],
+    );
   }
 
   /**
