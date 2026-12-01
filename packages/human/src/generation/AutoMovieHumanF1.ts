@@ -33,7 +33,6 @@ import type {
 import { AutoMovieHumanConicLoft } from "./AutoMovieHumanConicLoft";
 import { AutoMovieHumanConicSection } from "./AutoMovieHumanConicSection";
 import { AutoMovieHumanF1Centres } from "./AutoMovieHumanF1Centres";
-import { AutoMovieHumanF1NativeFanControls } from "./AutoMovieHumanF1NativeFanControls";
 import { AutoMovieHumanF1NativeLaw } from "./AutoMovieHumanF1NativeLaw";
 import { AutoMovieHumanF1NeutralThumb } from "./AutoMovieHumanF1NeutralThumb";
 import { AutoMovieHumanF1Placement } from "./AutoMovieHumanF1Placement";
@@ -41,12 +40,14 @@ import { AutoMovieHumanF1Placing } from "./AutoMovieHumanF1Placing";
 import { AutoMovieHumanF1RootRails } from "./AutoMovieHumanF1RootRails";
 import { AutoMovieHumanF1SegmentLengths } from "./AutoMovieHumanF1SegmentLengths";
 import { AutoMovieHumanF1SourceScope } from "./AutoMovieHumanF1SourceScope";
+import { AutoMovieHumanRootMerge } from "./AutoMovieHumanRootMerge";
 import { AutoMovieHumanSegmentFrame as F } from "./AutoMovieHumanSegmentFrame";
 import { AutoMovieHumanF1Antihelix } from "./f1/AutoMovieHumanF1Antihelix";
 import { AutoMovieHumanF1Arm } from "./f1/AutoMovieHumanF1Arm";
 import { AutoMovieHumanF1ArmEnd } from "./f1/AutoMovieHumanF1ArmEnd";
 import { AutoMovieHumanF1Breast } from "./f1/AutoMovieHumanF1Breast";
 import { AutoMovieHumanF1Concha } from "./f1/AutoMovieHumanF1Concha";
+import { AutoMovieHumanF1DigitRoots } from "./f1/AutoMovieHumanF1DigitRoots";
 import { AutoMovieHumanF1FingerIndex } from "./f1/AutoMovieHumanF1FingerIndex";
 import { AutoMovieHumanF1FingerMiddle } from "./f1/AutoMovieHumanF1FingerMiddle";
 import { AutoMovieHumanF1FingerPinky } from "./f1/AutoMovieHumanF1FingerPinky";
@@ -232,11 +233,8 @@ export namespace AutoMovieHumanF1 {
   }
 
   /**
-   * The digits sewn to the body. A knuckled digit is a child of its limb's
-   * split (`FANS`). The thumb is merged onto the hand's side as a capsule:
-   * besides its tip it closes in a point inside the hand (`ROOT_MM`), so it
-   * meets the hand in a closed curve wherever it comes out. A toe's end is a
-   * round dome (`rounded`).
+   * The digits sewn to the body, each merged onto its limb's closed end
+   * (`AutoMovieHumanF1DigitRoots`). A toe's end is a round dome (`rounded`).
    */
   export const DIGITS: readonly IAutoMovieHumanF1.IDigit[] = [
     { family: AutoMovieHumanF1FingerMiddle, limb: "arm", knuckle: true },
@@ -653,264 +651,6 @@ export namespace AutoMovieHumanF1 {
     fair: [0.35, 0.35],
   };
 
-  /** A limb whose open end is split into its knuckled digits. */
-  interface IFan {
-    /**
-     * The digits in the seams' order, from the little finger or the little toe
-     * (`fanSeams`).
-     */
-    digits: string[];
-
-    /**
-     * Each seam's web line, knots `[along, depth]` in metres in its plane
-     * (`IAutoMovieConstructionSplit.IProfile`).
-     */
-    webs: [number, number][][];
-
-    /** The bands' turn at each fork, radians of clock. */
-    corner: number;
-
-    /**
-     * The share of its length each band's ribbon keeps at a fork
-     * (`IAutoMovieConstructionSplit.IProfile.reach`); absent, the whole.
-     */
-    reach?: number;
-
-    /**
-     * Whether the bands leave the limb's end square to its ring
-     * (`IAutoMovieConstructionSplit.IProfile.square`); absent, along its
-     * station lines.
-     */
-    square?: boolean;
-
-    /**
-     * The radius of the skin faired about each fork, as a share of its seam's
-     * chord (`IAutoMovieConstructionSplit.IProfile.fair`), one for both forks
-     * or `[palm or sole, back]`; absent, the forks stay as drawn.
-     */
-    fair?: number | [number, number];
-
-    /** Where each digit's band lands on it, mm past its first station, the web. */
-    rail: number;
-
-    /** Columns round each band, a quarter on each seam it takes. */
-    columns: number;
-
-    /**
-     * Grid stations across each band (`IAutoMovieConstructionSplit.rows`). At
-     * the bands' default 8, rows up to 2 mm apart drew the fork fills as facets
-     * and folded the bands where a column turns, beside the hand's palm forks
-     * (173 degrees on the middle finger's band) and in front of the toes'
-     * plantar forks (179); at 24 the hand's split keeps one edge folding by 90
-     * degrees or more (8 before) and the leg's 22 (51), and the toes' tops are
-     * smooth (`limbview`, a scratch render of one limb's split). At 16 the leg
-     * kept 33.
-     */
-    rows: number;
-  }
-
-  /**
-   * The limbs split at their ends, Birn's hand: the palm lofted on past the
-   * knuckles, its end cut into one opening per finger along the webs, and each
-   * opening bridged to its finger by a band. The hand's end at 595 mm on the
-   * arm's course, which turns at the middle finger's first joint toward the
-   * four fingers' mean direction, faces the fingers, so each band runs on to
-   * its finger. The web lines are `FamilyConicScan.ts webs` every 2 mm along
-   * each seam's chord, depths of 0 left out so the seam leaves its fork along
-   * the host, with the run-out knots it reads beside a palm fork; they were
-   * read again once the palm's net (`arm.palm`) brought the end ring's palm
-   * side onto the skin, where every web now starts at its palm fork instead of
-   * 6 to 10 mm along the chord, and again on the hand's own family
-   * (`AutoMovieHumanF1Hand`) for the ring and middle fingers' seams. They were
-   * read once more after the hand's wall was laid again from its sound knots at
-   * the thumb's web (#3412: the shoulders after anchors 0 and 7 at 552 and 564
-   * mm, and the fullness about anchor 1 at 552 mm), whose refitted palm net
-   * moves the end ring by 0.1 mm at most; the webs moved by 0.1 mm at eight
-   * knots. The little finger's seam keeps the web read on the arm's end ring
-   * (3.0 mm deep): read on the hand's (2.2 mm, from 0.5 mm at 2 mm along) the
-   * ring finger's band folded by 175 degrees over 7 edges beside its palm fork
-   * ([176, 919, 465], band station 6.5 mm), and with that one seam's old web
-   * alone the fold is gone (`limbview`). Each band takes 192 columns: on 96,
-   * 0.5 to 1 mm apart along a seam, its quads stood as a comb of steps along
-   * every seam. The hand's ribbons keep half their length at each fork
-   * (`reach`): the skin's edges folding by more than 90 degrees over the hand
-   * fall from 168 to 119. Both limbs' bands leave the end square to its ring
-   * (`square`): along the station lines, which lean along the ring where the
-   * sections change shape under their polar phase, the toes' bands folded more
-   * (edges folding by 60 degrees or more round the toe roots, 197 against 149),
-   * and the big toe's band drew a dark slit from its top fork; the hand's are
-   * unchanged (62 against 60). Both limbs fair the skin about every fork over a
-   * disc half the seam's chord across (`fair`, `fairAutoMovieSolidMesh`): at a
-   * fork the end and two bands meet in a corner no one surface owns, and the
-   * bands' ribbons turn beside it over the corner window, a share of the seam,
-   * so the marks there run as long as the window (8 to 15 mm along the toes'
-   * top forks, `limbview`, a scratch render of one limb). Discs of 4 and 5 mm
-   * left every mark; at half the chord, 9 to 14 mm, the top forks of the toes
-   * open into a V as the reference's do and the hand's dorsal notches soften.
-   * The backs take 0.7 of the chord and the palm and the sole half: at half
-   * everywhere narrow dark V's stayed at the middle toes' top forks and a bump
-   * at the little finger's; at 0.7 everywhere the fill under the plantar forks
-   * bulged below the sole; at 0.8 on the back the toes read as webbed far up.
-   */
-  /**
-   * Complete original host-end web chords, mm, from the independent accepted
-   * before.payload original split definitions. These are F1 normalization
-   * coefficients, not measured clinical dimensions or new web-depth rules.
-   */
-  const FAN_ORIGINAL_CHORDS_MM: Record<"arm" | "leg", readonly number[]> = {
-    arm: [18.327643019514735, 21.79749807647126, 23.47327039299173],
-    leg: [
-      19.66090552417294, 23.426390030687152, 26.491448765623844,
-      28.780755309631232,
-    ],
-  };
-  const FANS: { arm: IFan; leg: IFan } = {
-    arm: {
-      digits: ["finger.pinky", "finger.ring", "finger.middle", "finger.index"],
-      webs: [
-        [
-          [0.002, 0.0015],
-          [0.004, 0.0029],
-          [0.006, 0.003],
-          [0.008, 0.0015],
-        ],
-        [
-          [0.0012, 0.001],
-          [0.002, 0.0027],
-          [0.004, 0.0058],
-          [0.006, 0.0081],
-          [0.008, 0.0094],
-          [0.01, 0.0097],
-          [0.012, 0.0085],
-          [0.014, 0.006],
-          [0.016, 0.0025],
-        ],
-        [
-          [0.0012, 0.001],
-          [0.002, 0.0027],
-          [0.004, 0.0057],
-          [0.006, 0.0069],
-          [0.008, 0.0066],
-          [0.01, 0.0055],
-          [0.012, 0.0042],
-          [0.014, 0.0025],
-          [0.016, 0.0005],
-        ],
-      ],
-      corner: 0.6,
-      reach: 0.5,
-      square: true,
-      fair: [0.5, 0.7],
-      rail: 3,
-      columns: 192,
-      rows: 24,
-    },
-    // The foot's end at 975 mm on the leg's course, turned at the ball of the foot toward the five toes. Every seam's plane passes through
-    // the gap between its toes' facing skins (`fanSeams`); held midway between the index and the big toe's axes it ran through the big
-    // toe, whose rays from 8 to 18 mm along the chord ran on inside it (31 to 47 mm) and were left out. Beside each fork the web stands up to 10 mm out of the end, on the sole as on top, so each seam first runs out along the foot and
-    // then turns across: the knots before the first web knot and after the last are `FamilyConicScan.ts webs`' run-out readings, rays
-    // along the chord every millimetre out from the end; read only every 2 mm along the chord, the seam turned down within 1 to 2 mm of
-    // its fork and stood a pointed tent between the toes on top. The bands turn over 0.75 rad of clock at each fork, nearly half of a
-    // stretch's 1.57: columns square to the ring and to the seam converge inside a fork's corner within about the turn's window, and the
-    // toe bands, 16 to 20 mm long, folded beside their forks over 185 of 3,840 clocks at 0.6 rad, 110 at 0.75 and 237 at 0.3 (sampled
-    // every 0.008 rad and 1/40 of each band's span, normals flipping between neighbours). Their ribbons keep a quarter of their length at
-    // each fork (`reach`): 110 clocks fold at the whole length, 44 at a half, 24 at a quarter and 28 at a tenth, and the webs' blades on top
-    // become grooves. The hand's bands keep their whole length: theirs fold in 13 clocks of 3,072 at the whole, 48 at a quarter.
-    leg: {
-      digits: ["toe.little", "toe.ring", "toe.middle", "toe.index", "toe.big"],
-      webs: [
-        [
-          [0.0004, 0.001],
-          [0.001, 0.002],
-          [0.002, 0.003],
-          [0.004, 0.0038],
-          [0.006, 0.0038],
-          [0.008, 0.0036],
-          [0.01, 0.0033],
-          [0.012, 0.0023],
-          [0.014, 0.0008],
-        ],
-        [
-          [0.0005, 0.001],
-          [0.0007, 0.002],
-          [0.0009, 0.003],
-          [0.0012, 0.004],
-          [0.0014, 0.005],
-          [0.002, 0.0076],
-          [0.004, 0.0117],
-          [0.006, 0.0129],
-          [0.008, 0.0133],
-          [0.01, 0.013],
-          [0.012, 0.0123],
-          [0.014, 0.0114],
-          [0.016, 0.0102],
-          [0.018, 0.0091],
-          [0.02, 0.0072],
-          [0.022, 0.0036],
-          [0.0225, 0.001],
-        ],
-        [
-          [0.0008, 0.001],
-          [0.001, 0.002],
-          [0.0012, 0.003],
-          [0.0014, 0.004],
-          [0.002, 0.007],
-          [0.004, 0.0144],
-          [0.006, 0.0171],
-          [0.008, 0.0179],
-          [0.01, 0.0182],
-          [0.012, 0.018],
-          [0.014, 0.0176],
-          [0.016, 0.017],
-          [0.018, 0.0162],
-          [0.02, 0.015],
-          [0.022, 0.0136],
-          [0.024, 0.0102],
-          [0.0247, 0.009],
-          [0.025, 0.008],
-          [0.0252, 0.007],
-          [0.0254, 0.006],
-          [0.0256, 0.005],
-          [0.0258, 0.004],
-          [0.0258, 0.003],
-          [0.0258, 0.002],
-          [0.0258, 0.001],
-        ],
-        [
-          [0.0001, 0.001],
-          [0.0001, 0.002],
-          [0.0003, 0.003],
-          [0.0005, 0.004],
-          [0.0008, 0.005],
-          [0.001, 0.006],
-          [0.0012, 0.007],
-          [0.0015, 0.008],
-          [0.002, 0.0098],
-          [0.004, 0.0141],
-          [0.006, 0.0152],
-          [0.008, 0.0156],
-          [0.01, 0.0154],
-          [0.012, 0.0149],
-          [0.014, 0.0141],
-          [0.016, 0.013],
-          [0.018, 0.0117],
-          [0.02, 0.0102],
-          [0.022, 0.0087],
-          [0.024, 0.0061],
-          [0.026, 0.0028],
-          [0.0269, 0.001],
-        ],
-      ],
-      corner: 0.75,
-      reach: 0.25,
-      square: true,
-      fair: [0.5, 0.7],
-      rail: 3,
-      columns: 192,
-      rows: 24,
-    },
-  };
-
   /**
    * The largest turn of a limb's ring between two neighbouring phases, radians
    * (`AutoMovieHumanConicLoft.IFamily.turn`); a limb absent here keeps uniform
@@ -957,30 +697,6 @@ export namespace AutoMovieHumanF1 {
   };
 
   /**
-   * Chord of the thumb's blend on either side of the curve where it meets the
-   * hand, mm: at 1 mm it folds in the acute web beside the index finger.
-   */
-  const THUMB_CHORD_MM: number = 0.5;
-
-  /**
-   * The width of the skin faired about the thumb's blend, mm
-   * (`IAutoMovieConstructionJoin.fair`). The blend, 0.5 mm wide, met the hand
-   * in a crisp ledge round the thumb's dorsal root (`limbview` close to [212,
-   * 972, 425], a scratch render of the arm's split alone). Faired over 1.5 mm
-   * the fill folded the blend itself (edges folding by 90 degrees or more on
-   * the arm's split, 8 to 38); over 3 to 6 mm the ledge softened and a fin
-   * stood in the web beside the index finger; over 8 mm, about the thumb's half
-   * width at its root, the root runs into the hand with no ledge and the web is
-   * clean, with 6 edges folding by 115 to 138 degrees on the hand beside the
-   * root. Those folds, the dark crevice in the web and the thin crease along
-   * the index metacarpal (`hand.left` px 640..650 x 370..405) are the fill's
-   * own rim crossing the root's tight turn: over 11 mm the folds are 106 to 119
-   * degrees, over 14 mm, the thumb's whole root, they are under 91 and the
-   * crease is gone.
-   */
-  const THUMB_FAIR_MM: number = 14;
-
-  /**
    * The width of the skin faired about each of the ear's merges, mm
    * (`IAutoMovieConstructionJoin.fair`): 4 mm round the plate's root on the
    * head, where the auricle leaves the skull in a soft sulcus, and 1 mm about
@@ -1006,12 +722,6 @@ export namespace AutoMovieHumanF1 {
    * more than 22.5 degrees from a walked line.
    */
   const EAR_SEED_LINES: number = 8;
-
-  /**
-   * How far behind its first joint the thumb's root closes in a point, inside
-   * the hand, mm.
-   */
-  const ROOT_MM: number = 10;
 
   /**
    * Station spacing of the layers and derived outlines of a sewn family, mm.
@@ -1216,25 +926,21 @@ export namespace AutoMovieHumanF1 {
   const NOSE_PHASE: number = (4.2416 - 2.0416) / (39 - 3);
 
   /**
-   * Station spacing of the fingers' and the thumb's layers past their roots,
-   * mm. At the body's 4 mm the digits' rings showed as fine level stripes along
-   * the thumb and the fingers under flat shading (`hand.high-oblique` px
-   * 610..660 x 520..580, a fold of 30 degrees at the thumb's [238.8, 942,
-   * 427.7]), where a finger's section turns faster along it than the trunk's
-   * does; at 2 mm they are gone.
+   * Station spacing of a digit's layers, mm. At 4 mm the rings showed as fine
+   * level stripes along the thumb and the fingers under flat shading, and at 2
+   * along the blends at their roots.
    */
-  const FINGER_LAYER_MM: number = 2;
+  const DIGIT_LAYER_MM: number = 1;
 
   /**
-   * The largest turn of a finger's or the thumb's ring between two neighbouring
-   * phases, radians (`AutoMovieHumanConicLoft.IFamily.turn`), as the arm's
-   * (`PHASE_TURN`). On phases set by its girth the thumb's flat side turned
-   * into its edges between few columns and drew a sawtooth of long thin facets
-   * along the thumb (`limbview` close to [236, 945, 427]), the stripes
-   * `hand.high-oblique` showed.
+   * The largest turn of a digit's ring between two neighbouring phases, radians
+   * (`AutoMovieHumanConicLoft.IFamily.turn`), as the arm's (`PHASE_TURN`), and
+   * the largest distance between them, mm (`pitch`). On phases set by its girth
+   * the thumb's flat side turned into its edges between few columns and drew a
+   * sawtooth of long thin facets.
    */
-  const FINGER_TURN: number = 0.1;
-  const WEB_REACH_MM: number = 12;
+  const DIGIT_TURN: number = 0.1;
+  const DIGIT_PITCH_MM: number = 0.8;
 
   /**
    * When a layer is added midway between two of a family that carries reliefs:
@@ -2206,7 +1912,7 @@ export namespace AutoMovieHumanF1 {
 
   /**
    * The root sections of a fanned limb's knuckled digits in the plane of the
-   * limb's end, in the seams' order (`FANS`): what each child of the end's
+   * limb's end, in the order they are merged: what each child of the end's
    * split publishes for a composed end and for an oblique child rail, once the
    * kernel offers them.
    *
@@ -2219,10 +1925,10 @@ export namespace AutoMovieHumanF1 {
   ): { name: string; root: IAutoMovieHumanF1.IRootSection }[] {
     const parent: IAutoMovieHumanConicLoft.IFamily =
       which === "arm" ? placed.body.hand : placed.body.leg;
-    return FANS[which].digits.map(
-      (
-        name: string,
-      ): { name: string; root: IAutoMovieHumanF1.IRootSection } => ({
+    return AutoMovieHumanF1DigitRoots[which].slice(which === "arm" ? 1 : 0).map(
+      ({
+        digit: name,
+      }): { name: string; root: IAutoMovieHumanF1.IRootSection } => ({
         name,
         root: rootSection(
           parent,
@@ -2242,8 +1948,7 @@ export namespace AutoMovieHumanF1 {
    * enclosing the one before; each seam's heading, toward the middle of the gap
    * between the two digits' facing skins
    * (`IAutoMovieConstructionSplit.IProfile.heading`); and the end's station,
-   * outward normal and palm or sole normal. The split of a fanned limb's end
-   * (`FANS`) and `FamilyConicScan.ts webs` read it.
+   * outward normal and palm or sole normal. The study tools and `FamilyConicScan.ts webs` read it.
    *
    * The joints are the datums at the pose. The palm's normal is the vector
    * product of the wrist's lines to the index and the pinky finger's first
@@ -2505,7 +2210,7 @@ export namespace AutoMovieHumanF1 {
       const even: number[] = Array.from(
         { length: count },
         (_: unknown, i: number): number =>
-          from + ((to - from) * i) / (count - 1),
+          i === count - 1 ? to : from + ((to - from) * i) / (count - 1),
       );
 
       // Inside a relief whose net is finer along the station than the layers, each layer interval is cut until it is as fine: rings 4 mm
@@ -2886,194 +2591,48 @@ export namespace AutoMovieHumanF1 {
         fills: [],
       };
 
-    // A limb with its digits: each digit is merged onto the limb's cap before the limb is attached to the trunk, so the engine traces where a
-    // capsule comes out against the limb alone. Merged after the whole body was sewn, every digit was traced against all of it.
+    // A limb with its digits: the limb closes as a dome and each digit, carried back into it, is merged onto it
+    // (`AutoMovieHumanRootMerge`, `AutoMovieHumanF1DigitRoots`) before the limb is attached to the trunk, so the engine traces each digit
+    // against its limb alone.
     function limb(
       which: "arm" | "leg",
       side: 1 | -1,
     ): { node: IAutoMovieConstructionNode; face: string } {
-      // The limb's end stays open and is split into its knuckled digits (`FANS`); the thumb is merged onto the hand's side first, as a
-      // capsule closed `ROOT_MM` behind its first joint, inside the hand.
-      const fanned: IFan = FANS[which];
-      const leaned: IAutoMovieHumanConicLoft.IFamily = sourceScope(
-        placed,
-        which === "arm" ? "hand" : "leg",
-      ).family;
+      const scope = sourceScope(placed, which === "arm" ? "hand" : "leg");
       const family: IAutoMovieHumanConicLoft.IFamily =
-        side > 0 ? leaned : twin(leaned);
-      let node: IAutoMovieConstructionNode = leaf(family);
-      for (const digit of placed.digits.filter(
-        (d: IAutoMovieHumanF1.IDigit): boolean =>
-          d.limb === which && !d.knuckle,
-      )) {
-        const capsule: IAutoMovieHumanConicLoft.IFamily = {
-          ...digit.family,
-          tips: [
-            {
-              from: digit.family.knots[0]!,
-              tip: placed.station(digit.family.name, -ROOT_MM),
-              covered: true,
-            },
-            digit.family.tips?.[1] ?? null,
-          ],
-          ...(which === "arm" ? { turn: FINGER_TURN } : {}),
-        };
-        const part: IAutoMovieHumanConicLoft.IFamily =
-          side > 0 ? capsule : twin(capsule);
-        node = {
-          type: "join",
-          kind: "merge",
-          name: "web." + part.name,
-          host: node,
-          part: leaf(
-            part,
-            placed.station(
-              digit.family.name,
-              stored(digit.family.name).knots[0]! + WEB_REACH_MM,
-            ),
-            WEB_LAYER_MM,
-            which === "arm" ? FINGER_LAYER_MM : layer,
-          ),
-          seed: {
-            type: "search",
-            partFace: part.name,
-            hostFace: family.name,
-            phase: 0,
-            from: 0,
-            to: 0.7,
-          },
-          parameter: { type: "phase" },
-          partWidth: { type: "chord", value: THUMB_CHORD_MM / 1000 },
-          hostWidth: { type: "chord", value: THUMB_CHORD_MM / 1000 },
-          continuity: "G2",
-          count: 48,
-          rows: 4,
-          tolerance: 1e-12,
-          grazing: 0.05,
-          fair: THUMB_FAIR_MM / 1000,
-        };
-      }
-
-      // The split: the end's seams along the valleys between the knuckled digits (`fanSeams`), each curved along its web line (`IFan.webs`)
-      // in the plane that holds the two digits' mean direction. The twin's phases run the other way, so a seam `[a, b]` is `[-b, -a]` there,
-      // read from its other fork: its knots run back along the chord, and its heading is reflected.
-      const fan = fanSeams(which, placed);
-      // The chord belongs to the actual full native host, including palm/sole reliefs.
-      // Primary is declared before its twin; both use the original primary seam clocks.
-      // Reuse that exact leaf source rather than rebuilding on a different grid.
-      const endPart: IAutoMovieViewPart | undefined = sources.get(leaned.name);
-      if (endPart === undefined)
-        throw new Error(
-          "the primary full fan host source was not declared before its seam",
-        );
-      const endSource: IAutoMovieLoftViewFullSource.IReader =
-        AutoMovieEngineLoftViewFullSource.create(endPart);
-      const endPoint = endSource.pointAt(fan.station);
-      function seam(j: number): IAutoMovieConstructionSplit.ISeam {
-        const [a, b]: [number, number] = fan.seams[j]!;
-        const [pa, pb]: number[][] = [endPoint(a), endPoint(b)];
-        const chord: number =
-          Math.hypot(pb[0]! - pa[0]!, pb[1]! - pa[1]!, pb[2]! - pa[2]!) / 1000;
-        const knots: [number, number][] =
-          leaned.native === undefined
-            ? fanned.webs[j]!
-            : AutoMovieHumanF1NativeFanControls.profile(
-                fanned.webs[j]!,
-                FAN_ORIGINAL_CHORDS_MM[which][j]! / 1000,
-                chord,
-              );
-        const h: [number, number, number] = fan.headings[j]!;
-        const tuned: Pick<
-          IAutoMovieConstructionSplit.IProfile,
-          "reach" | "square" | "fair"
-        > = {
-          ...(fanned.reach === undefined ? {} : { reach: fanned.reach }),
-          ...(fanned.square === true ? { square: true } : {}),
-          ...(fanned.fair === undefined
-            ? {}
-            : {
-                fair:
-                  typeof fanned.fair === "number" || side > 0
-                    ? fanned.fair
-                    : [fanned.fair[1], fanned.fair[0]],
-              }),
-        };
-        return side > 0
-          ? {
-              seam: { startPhaseRad: a, endPhaseRad: b },
-              profile: {
-                knots: knots.map(([alongM, depthM]: [number, number]) => ({
-                  alongM,
-                  depthM,
-                })),
-                corner: fanned.corner,
-                heading: h,
-                ...tuned,
-              },
-            }
-          : {
-              seam: { startPhaseRad: -b, endPhaseRad: -a },
-              profile: {
-                knots: knots
-                  .map(([along, depth]: [number, number]) => ({
-                    alongM: chord - along,
-                    depthM: depth,
-                  }))
-                  .reverse(),
-                corner: fanned.corner,
-                heading: [h[0], h[1], -h[2]],
-                ...tuned,
-              },
-            };
-      }
-      const children: IAutoMovieConstructionSplit.IChild[] = fanned.digits.map(
-        (name: string): IAutoMovieConstructionSplit.IChild => {
-          const digit: IAutoMovieHumanF1.IDigit = placed.digits.find(
-            (d: IAutoMovieHumanF1.IDigit): boolean => d.family.name === name,
-          )!;
-          const own: IAutoMovieHumanConicLoft.IFamily =
-            which === "arm"
-              ? { ...digit.family, turn: FINGER_TURN }
-              : digit.family;
-          const part: IAutoMovieHumanConicLoft.IFamily =
-            side > 0 ? own : twin(own);
-          return {
-            band: "band." + part.name,
-            part: leaf(
-              part,
-              -Infinity,
-              WEB_LAYER_MM,
-              which === "arm" ? FINGER_LAYER_MM : layer,
-            ),
-            partFace: part.name,
-            partEnd: "bottom",
-            rail:
-              placed.station(name, stored(name).knots[0]!, fanned.rail) / 1000,
-            correspondence: "length",
-          };
-        },
+        side > 0 ? scope.family : twin(scope.family);
+      let node: IAutoMovieConstructionNode = leaf(
+        family,
+        -Infinity,
+        WEB_LAYER_MM,
+        layer,
+        scope.wallDomain[1],
       );
-      const first: IAutoMovieConstructionSplit.ISeam = seam(0);
-      node = {
-        type: "split",
-        name: "fan." + family.name,
-        host: node,
-        hostFace: family.name,
-        hostEnd: "top",
-        seam: first.seam,
-        ...(first.profile === undefined ? {} : { profile: first.profile }),
-        outer: fan.seams
-          .slice(1)
-          .map(
-            (
-              _: [number, number],
-              j: number,
-            ): IAutoMovieConstructionSplit.ISeam => seam(j + 1),
-          ),
-        count: fanned.columns,
-        rows: fanned.rows,
-        children: children as IAutoMovieConstructionSplit["children"],
-      };
+      for (const { digit, root, chords } of AutoMovieHumanF1DigitRoots[which]) {
+        const own: IAutoMovieHumanConicLoft.IFamily =
+          AutoMovieHumanRootMerge.extend(
+            {
+              ...placed.digits.find(
+                (d: IAutoMovieHumanF1.IDigit): boolean =>
+                  d.family.name === digit,
+              )!.family,
+              turn: DIGIT_TURN,
+              pitch: DIGIT_PITCH_MM,
+            },
+            root,
+          );
+        const part: IAutoMovieHumanConicLoft.IFamily =
+          side > 0 ? own : twin(own);
+        node = AutoMovieHumanRootMerge.merge({
+          name: "root." + part.name,
+          host: node,
+          hostFace: family.name,
+          part: leaf(part, -Infinity, WEB_LAYER_MM, DIGIT_LAYER_MM),
+          partFace: part.name,
+          chords,
+          mirrored: side < 0,
+        });
+      }
       if (which === "leg") return { node, face: family.name };
 
       // The arm ends open before the wrist (`ARM_TO_MM`) and the hand, a family of its own on a wider knuckle turn, continues it across a

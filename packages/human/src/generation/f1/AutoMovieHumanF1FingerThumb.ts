@@ -25,32 +25,36 @@ export const AutoMovieHumanF1FingerThumb: IAutoMovieHumanConicLoft.IFamily = {
   halves: [5,5],
   up: AutoMovieHumanF1Placement.direction("finger.thumb.up"),
   layout: AutoMovieHumanConicSection.limb(0),
-  knots: [43, 51, 62.5, 67.5, 85, 92],
+  // The thumb's ray: from the carpometacarpal joint, through the thenar, to the tip. The four sections to 38 mm are read on the hand's own
+  // skin along this course (`FamilyConicScan`-style rays from each section's centre): its radial and palmar sides stand 0.3 to 0.6 mm
+  // proud of the hand's wall, which ends in a corner at the metacarpophalangeal joint, and the sides toward the palm and the first web stay inside it.
+  // The section fitted at 43 mm crossed the web and is left out.
+  knots: [4, 14, 26, 38, 51, 62.5, 67.5, 85, 92],
   values: [
     // front (+u) extreme: u, mm
-    [8.98, 7.76, 7.88, 7.54, 2.8, 2.97],
+    [12.8, 12.9, 12, 11.2, 7.76, 7.88, 7.54, 2.8, 2.97],
     // front (+u) extreme: v, mm
-    [-2.35, -0.88, -0.43, 0.11, 0.01, 0.17],
+    [-1, -1, -1.2, -1.4, -0.88, -0.43, 0.11, 0.01, 0.17],
     // side (+v) extreme: u, mm
-    [-2.64, -1.97, -0.69, -1.55, -3.55, -3.01],
+    [-3, -4.5, -5, -5, -1.97, -0.69, -1.55, -3.55, -3.01],
     // side (+v) extreme: v, mm
-    [11.28, 9.33, 8.68, 8.98, 7.77, 6.11],
+    [14.6, 16.7, 15.4, 13.7, 9.33, 8.68, 8.98, 7.77, 6.11],
     // back (-u) extreme: u, mm
-    [-13.66, -11.55, -9.77, -10.04, -9.75, -6.86],
+    [-14.5, -15.5, -16, -15.4, -11.55, -9.77, -10.04, -9.75, -6.86],
     // back (-u) extreme: v, mm
-    [-5, -1.69, -2.22, -0.66, -0.32, 0.52],
+    [-2, -3, -3, -3.5, -1.69, -2.22, -0.66, -0.32, 0.52],
     // side (-v) extreme: u, mm
-    [-10.13, -3.41, -2.23, -2.04, -2.18, -1.83],
+    [-2, -2, -3, -4, -3.41, -2.23, -2.04, -2.18, -1.83],
     // side (-v) extreme: v, mm
-    [-11.88, -8.69, -8.96, -9.36, -8.59, -6.73],
+    [-12, -12.5, -12.8, -12.4, -8.69, -8.96, -9.36, -8.59, -6.73],
     // shoulder rho of the arc after anchor 0, share
-    [0.4804, 0.4192, 0.4131, 0.4185, 0.3427, 0.3321],
+    [0.44, 0.44, 0.44, 0.44, 0.4192, 0.4131, 0.4185, 0.3427, 0.3321],
     // shoulder rho of the arc after anchor 1, share
-    [0.4215, 0.3892, 0.4841, 0.4096, 0.395, 0.332],
+    [0.44, 0.44, 0.44, 0.44, 0.3892, 0.4841, 0.4096, 0.395, 0.332],
     // shoulder rho of the arc after anchor 2, share
-    [0.1041, 0.3862, 0.3453, 0.4468, 0.4817, 0.4928],
+    [0.44, 0.44, 0.44, 0.44, 0.3862, 0.3453, 0.4468, 0.4817, 0.4928],
     // shoulder rho of the arc after anchor 3, share
-    [0.3463, 0.4014, 0.4262, 0.4372, 0.3428, 0.3615],
+    [0.44, 0.44, 0.44, 0.44, 0.4014, 0.4262, 0.4372, 0.3428, 0.3615],
   ],
 
   // The part closes in a point at `tip`, the station where the reference's own loop vanishes; its cap starts at `from`.

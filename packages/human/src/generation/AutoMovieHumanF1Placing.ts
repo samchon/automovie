@@ -600,8 +600,8 @@ export namespace AutoMovieHumanF1Placing {
       local: [0.31100636690327543, 22.44668516818797, 7.7],
     },
     handEnd: {
-      frame: "hand",
-      local: [21.254452677411933, -115.82029373153895, -3.41798613547072],
+      frame: "middle.proximal",
+      local: [0.3704110771602309, -39.81059309391737, -3.870332433326309],
     },
     footEnd: {
       frame: "foot",

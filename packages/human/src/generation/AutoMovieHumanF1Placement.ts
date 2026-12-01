@@ -227,6 +227,7 @@ export namespace AutoMovieHumanF1Placement {
       direction(family.name + ".up", at),
       carried,
       locals === undefined ? "pose" : "material",
+      (run: number): boolean => segments[run] === "hand",
     );
     return {
       station: posed.station,

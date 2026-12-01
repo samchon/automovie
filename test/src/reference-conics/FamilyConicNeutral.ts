@@ -1069,9 +1069,10 @@ namespace FamilyConicNeutral {
     const name = (n: IAutoMovieConstructionNode): string => ("name" in n ? String(n.name) : "");
     if (region !== "ear") {
       const face: string = region === "leg" ? placed.body.leg.name : placed.body.hand.name;
-      const split = find(declared.root, (n) => n.type === "split" && name(n) === "fan." + face);
-      if (split === undefined) throw new Error("the construction has no fan." + face);
-      return split;
+      // The limb with every digit on it: the merge that holds the others and is held by none.
+      const last = find(declared.root, (n) => n.type === "join" && n.seed.hostFace === face);
+      if (last === undefined) throw new Error("the construction has no digit merged onto " + face);
+      return last;
     }
     const cut = find(declared.root, (n) => n.type === "join" && name(n) === "cut." + placed.concha.name);
     if (cut === undefined) throw new Error("the construction has no cut." + placed.concha.name);

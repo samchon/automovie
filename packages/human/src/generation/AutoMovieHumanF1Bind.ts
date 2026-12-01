@@ -76,8 +76,8 @@ export namespace AutoMovieHumanF1Bind {
 
   /**
    * The thumb's carpometacarpal: the thumb against the palm, each finger and
-   * the forearm, over the limb's own skin (the hand, its digits, their bands
-   * and blends and the wrist, never the thigh beside it). Its largest turn is
+   * the forearm, over the limb's own skin (the hand, its digits, their
+   * blends and the wrist, never the thigh beside it). Its largest turn is
    * an ESTIMATE: the 60 degree abduction channel (`AutoMovieHumanPoseChannels`)
    * past the 10 degree neutral turn. MakeHuman's CC0 weights give the thumb
    * metacarpal about half of the thenar's root, as this contest does.
@@ -96,7 +96,7 @@ export namespace AutoMovieHumanF1Bind {
       ]),
     ],
     owners:
-      /^(hand|finger\.\w+|band\.finger\.\w+|web\.finger\.thumb|wrist\.arm)(\.mirror)?$/,
+      /^(hand|finger\.\w+|root\.finger\.\w+|wrist\.arm)(\.mirror)?$/,
     largest: (70 * Math.PI) / 180,
     along: false,
   };
@@ -132,9 +132,9 @@ export namespace AutoMovieHumanF1Bind {
   const BODY: RegExp =
     /^(?!(head|nose|plate|helix|antihelix|concha|nostril|ridge\.|root\.plate|cut\.concha|cut\.nostril|band\.nose))/;
 
-  /** The leg's own skin below the trunk: the leg, the toes and their bands. */
+  /** The leg's own skin below the trunk: the leg, the toes and their blends. */
   const FOOT: RegExp =
-    /^(leg|toe\.\w+|band\.toe\.\w+|web\.toe\.\w+)(\.mirror)?$/;
+    /^(leg|toe\.\w+|root\.toe\.\w+)(\.mirror)?$/;
 
   /**
    * The hip: the leg's chain against the trunk's axis, the other leg and both
