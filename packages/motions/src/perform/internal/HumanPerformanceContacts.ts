@@ -233,11 +233,19 @@ export namespace HumanPerformanceContacts {
               return { position, ...(end === undefined ? {} : { tail: end }) };
             },
 
-            // Its own path on the search's grid, read under the search's stops.
+            // The bound its path states in closed form, which a stop only
+            // lowers (the limb then holds still); otherwise its own path on
+            // the search's grid, read under the search's stops.
             speed: (
               grid: IAutoMovieResolveContactEvents.IGrid,
               stops: IAutoMovieResolveContactEvents.IStops,
             ): IAutoMovieResolveContactEvents.Speed => {
+              if (w.speed !== undefined)
+                return HumanPerformanceContactSpeed.stated(
+                  (from: number, to: number): number => w.speed!(from, to),
+                  a,
+                  b,
+                );
               apply(stops);
               return HumanPerformanceContactSpeed.weapon(
                 (t: number): HumanWeapon.IAxis => axis(w, group, t),

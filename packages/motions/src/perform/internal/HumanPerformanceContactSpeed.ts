@@ -20,6 +20,26 @@ import type {
  */
 export namespace HumanPerformanceContactSpeed {
   /*
+   * A weapon's bound on a search's grid from the certified bound its path
+   * states in closed form (`IAutoMovieMotionWeaponPath.speed`): no axis is
+   * read. As with the path's own bound, none is stated before the live start,
+   * where the weapon enters from afar, and 0 from its last live grid second,
+   * after which it only leaves.
+   * Parameter speed: The path's stated bound over film seconds.
+   * Parameter from: The weapon's live start, seconds.
+   * Parameter to: The weapon's live end, seconds.
+   * Returns: The bound between two seconds of the live window.
+   */
+  export function stated(
+    speed: (from: number, to: number) => number,
+    from: number,
+    to: number,
+  ): IAutoMovieResolveContactEvents.Speed {
+    return (at: number, until: number): number | undefined =>
+      at < from ? undefined : at >= to ? 0 : speed(at, Math.min(until, to));
+  }
+
+  /*
    * A weapon's bound on a search's grid, from its own path.
    * Parameter read: The weapon's axis at a second: its centre or first end, and its
    * capsule's other end.

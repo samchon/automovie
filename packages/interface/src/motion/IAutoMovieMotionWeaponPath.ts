@@ -49,6 +49,22 @@ export interface IAutoMovieMotionWeaponPath {
   tail?(seconds: number): IAutoMovieVector3;
 
   /**
+   * A certified bound on how fast any point of the weapon's sphere or capsule
+   * moves on its free path between two film seconds, read in closed form from
+   * the curves the path is prepared on (the derivative's control points of a
+   * Bernstein or Hermite segment, as `AutoMovieEngineMotionBound` reads them).
+   * The contact scan then skips every second a clear gap rules out, by
+   * conservative advancement. A bound some point exceeds lets a contact be
+   * missed, so a path states one only where it is certified. Absent, the scan
+   * reads the path at every grid second.
+   *
+   * @param from Film seconds.
+   * @param to Later film seconds.
+   * @returns Metres per second; zero or more.
+   */
+  speed?(from: number, to: number): number;
+
+  /**
    * The chain of capsules along one limb this weapon is one of, when it is: the
    * chain's axis ends at a film second and this capsule's place among them, so
    * a reader of several capsules of one chain poses the limb once for a second.
