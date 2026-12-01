@@ -26,7 +26,6 @@ import { AutoMovieEngineKinematicsJointRotation } from "../kinematics/AutoMovieE
 import { fitChainToTarget as fitChainToTargetImplementation } from "./internal/fitChainToTarget";
 import { fitHingedChainAt as fitHingedChainAtImplementation } from "./internal/fitHingedChainAt";
 import { fitHingedChainCandidate as fitHingedChainCandidateImplementation } from "./internal/fitHingedChainCandidate";
-import { fitSeededChainToTarget as fitSeededChainToTargetImplementation } from "./internal/fitSeededChainToTarget";
 import { readHingedChainSeed as readHingedChainSeedImplementation } from "./internal/readHingedChainSeed";
 import type { IAutoMovieEngineChainContinuationObserver } from "./IAutoMovieEngineChainContinuationObserver";
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
@@ -35,6 +34,13 @@ import { getConstraint } from "../rom/internal/getConstraint";
 import { AutoMovieEngineMotionDistalTwist } from "./AutoMovieEngineMotionDistalTwist";
 import { AutoMovieEngineMotionJointProjection } from "./AutoMovieEngineMotionJointProjection";
 import { basisOf } from "./internal/basisOf";
+import { bindChainFitOptions } from "./internal/bindChainFitOptions";
+import { continueHingedOrientation } from "./internal/continueHingedOrientation";
+import type { prepareChainFit } from "./internal/prepareChainFit";
+import { prepareChainFitSource } from "./internal/prepareChainFitSource";
+import { prepareChainFitWorkspace } from "./internal/prepareChainFitWorkspace";
+import { solveChainContinuation } from "./internal/solveChainContinuation";
+import { solveChainFit } from "./internal/solveChainFit";
 
 /** Public articulated-chain fitting operations for Auto Movie Engine Motion. */
 export namespace AutoMovieEngineMotionKinematics {
@@ -161,75 +167,20 @@ export namespace AutoMovieEngineMotionKinematics {
   }
 
   /**
-   * A fit operation's borrowed source dependencies and exact chain-frame
-   * reader. Keep the rig, topology, source/reference poses, mappings and
-   * callback dependencies unchanged for this workspace's lifetime. Results
-   * borrow the source root and unrelated joints, which must also remain
-   * unchanged while the workspace is in use. Release the workspace when that
-   * operation ends.
+   * A chain prepared for several independent targets in model metres.
    *
-   * States input stability, borrowed result members, caller-owned lifetime and
-   * the two operations' frames. Fixed source dependencies admit several
-   * independent model-metre targets without making the previous answer a new
-   * source or continuation seed. The contact re-aim consumer needs only another
-   * fit and its actual reached rotation; internal preparation and lazy caches
-   * stay private. fit keeps its source's fixed cold/near policy. Explicit
-   * continued accepts a deterministic curve owner's candidate seed; it does not
-   * certify the cold global winner, curve continuity or current final
-   * orientation/contact.
+   * Keep the rig, topology, source and reference poses, mappings and callbacks
+   * unchanged while it is in use. Results borrow the source root and unrelated
+   * joints, so keep those unchanged too. It holds no target and no answer of an
+   * earlier one: `solveSeededChainFit` fits one target and
+   * `solveContinuedChainFit` continues a curve to one.
    */
   export interface ISeededChainFitWorkspace {
-    /**
-     * Fit one target using the original source pose and unchanged search
-     * policy. Keep that target's coordinate record unchanged until the fit
-     * returns. An optional `near` replaces the source's cold/near mode for this
-     * target only: the fit continues that seed (a later contact re-aim pass
-     * continuing its first pass's answer for a target millimetres away). A
-     * prescribed seed (`IAutoMovieSwivelNear.prescribed`) is placed in closed
-     * form where that placement reaches the target within range and clear of
-     * the obstruction, and refined from otherwise; this call's prescribed
-     * `near` wins over the source's, so a re-aim pass keeps the swivel its
-     * first pass settled on. An optional `incumbent` (ignored with `near`) is a
-     * seed the caller holds for this swept fit: it only starts the bounded
-     * sweep's stop (`IAutoMovieFitChainToTargetProps.incumbent`), so the answer
-     * is the swept fit's either way.
-     *
-     * States model-metre input, fixed source/search meaning and the per-target
-     * continuation. Signature only; prepare owns the fit composition. No body
-     * is declared here. The signature performs no solve. The producer documents
-     * shared preparation and unchanged candidate work. The producer owns
-     * invariant sharing. The signature acquires nothing.
-     */
-    fit(
-      target: IAutoMovieVector3,
-      near?: IAutoMovieSwivelNear,
-      incumbent?: IAutoMovieSwivelSeed,
-      capture?: IChainEffectorReading,
-    ): IAutoMovieSeededChainFit;
+    /** The prepared source: its request, rest geometry and rig. */
+    readonly chain: prepareChainFit.IWorkspace;
 
-    /**
-     * Evaluate an explicit continuous-curve candidate at the current target.
-     * The curve owner supplies a deterministic branch/swivel with positive
-     * degree-valued bracket tolerance and verifies current final effector
-     * orientation, pole side, ROM, contacts/clearance and branch events.
-     * Eligible native two-axis orientation roots first receive actual
-     * post-clamp point, rotation, ROM and pole checks. Unsupported or failed
-     * roots retain near fitting, whose actual post-clamp shell must pass the
-     * ordinary bend residual gate; otherwise the complete cold fit runs on this
-     * same source. The original source/root still receives actual ordered
-     * admission. An explicit rig uses an empty FK demand; a raw source keeps
-     * full authored FK. Only the unchanged fixed source may share successful
-     * admission. Invalid seed numbers also decline the candidate and run cold.
-     * No last query is retained and no global cold-score equivalence is
-     * promised. An optional observer reports actual orientation-root
-     * trials/acceptance and near/cold attempts; its events never control
-     * physical admission.
-     */
-    continued(
-      target: IAutoMovieVector3,
-      near: IAutoMovieSwivelNear,
-      observe?: IAutoMovieEngineChainContinuationObserver,
-    ): IAutoMovieSeededChainFit;
+    /** The placer of the source's prescribed swivels. */
+    readonly placer: IHingedChainPlacer;
 
     /**
      * Read a fit result's actual effector rotation in the same resolved model
@@ -269,6 +220,21 @@ export namespace AutoMovieEngineMotionKinematics {
     IAutoMovieFitChainToTargetProps,
     keyof ISeededChainFitSource | "target"
   >;
+
+  /** A source prepared once for changing fit options (`bindSeededChainFit`). */
+  export interface ISeededChainFitPreparedSource {
+    /** The prepared chain every set of options shares. */
+    readonly chain: prepareChainFit.IWorkspace;
+
+    /** The source pose's frames, when the caller holds them. */
+    readonly readAuthored: ISeededChainReadAuthored | undefined;
+
+    /** The pose-resolution reader every set of options shares. */
+    readonly resolution: ISeededChainFitPoseResolution;
+
+    /** The rig's immutable pose reader, when the caller holds one. */
+    readonly poseResolution: ISeededChainFitSkeletonResolution | undefined;
+  }
 
   /** Authored frame reader admitted by a seeded fit workspace. */
   export type ISeededChainReadAuthored = () => ReadonlyMap<
@@ -310,7 +276,8 @@ export namespace AutoMovieEngineMotionKinematics {
   export function fitSeededChainToTarget(
     input: IAutoMovieFitChainToTargetProps,
   ): IAutoMovieSeededChainFit {
-    return fitSeededChainToTargetImplementation.fit(input);
+    const { target, ...source }: IAutoMovieFitChainToTargetProps = input;
+    return solveChainFit(prepareChainFitWorkspace(source), target);
   }
 
   /** Prepare repeated targets for an unchanged source request. */
@@ -321,7 +288,7 @@ export namespace AutoMovieEngineMotionKinematics {
     poseResolution?: ISeededChainFitSkeletonResolution,
     plant?: ISeededChainPlantReader,
   ): ISeededChainFitWorkspace {
-    return fitSeededChainToTargetImplementation.prepare(
+    return prepareChainFitWorkspace(
       source,
       readAuthored,
       resolution,
@@ -330,14 +297,64 @@ export namespace AutoMovieEngineMotionKinematics {
     );
   }
 
+  /**
+   * Fit one target of a prepared chain.
+   *
+   * The target is in model metres and starts from the workspace's own pose,
+   * whatever was fitted before. Keep its coordinates unchanged until the fit
+   * returns.
+   *
+   * @param workspace The prepared chain.
+   * @param target Where the effector should reach, model metres.
+   * @param near A seed to continue for this target only, in place of the
+   *   source's own. A prescribed seed is placed in closed form where that
+   *   placement reaches the target within range and clear of the obstruction,
+   *   and refined from otherwise; it wins over the source's.
+   * @param incumbent A seed that only starts a swept fit's bounded search and
+   *   never changes its answer; ignored with `near`.
+   * @param capture Reads the oriented effector while the fit has it.
+   */
+  export function solveSeededChainFit(
+    workspace: ISeededChainFitWorkspace,
+    target: IAutoMovieVector3,
+    near?: IAutoMovieSwivelNear,
+    incumbent?: IAutoMovieSwivelSeed,
+    capture?: IChainEffectorReading,
+  ): IAutoMovieSeededChainFit {
+    return solveChainFit(workspace, target, near, incumbent, capture);
+  }
+
+  /**
+   * Continue a smooth curve of fits to one target of a prepared chain.
+   *
+   * The curve's owner supplies the branch and swivel to continue, with a
+   * positive tolerance in degrees, and checks the result's effector turn, pole
+   * side, range, contacts and branch itself. A two-axis effector first tries
+   * its exact orientation roots, then the seed is refined; where neither
+   * reaches the target, or the seed is out of range, the whole fit runs cold.
+   *
+   * @param workspace The prepared chain.
+   * @param target Where the effector should reach, model metres.
+   * @param near The branch and swivel to continue.
+   * @param observe Reports which attempts ran; it never changes the answer.
+   */
+  export function solveContinuedChainFit(
+    workspace: ISeededChainFitWorkspace,
+    target: IAutoMovieVector3,
+    near: IAutoMovieSwivelNear,
+    observe?: IAutoMovieEngineChainContinuationObserver,
+  ): IAutoMovieSeededChainFit {
+    return solveChainContinuation(workspace, target, near, observe);
+  }
+
   /** Prepare a reusable source for changing fit options and targets. */
   export function prepareSeededChainFitSource(
     source: ISeededChainFitSource,
     readAuthored?: ISeededChainReadAuthored,
     resolution: ISeededChainFitPoseResolution = AutoMovieEngineKinematics.preparePoseResolution(),
     poseResolution?: ISeededChainFitSkeletonResolution,
-  ): (options: ISeededChainFitOptions) => ISeededChainFitWorkspace {
-    return fitSeededChainToTargetImplementation.prepareSource(
+  ): ISeededChainFitPreparedSource {
+    return prepareChainFitSource(
       source,
       readAuthored,
       resolution,
@@ -345,11 +362,19 @@ export namespace AutoMovieEngineMotionKinematics {
     );
   }
 
+  /** Prepare one set of fit options over a prepared source. */
+  export function bindSeededChainFit(
+    source: ISeededChainFitPreparedSource,
+    options: ISeededChainFitOptions,
+  ): ISeededChainFitWorkspace {
+    return bindChainFitOptions(source, options);
+  }
+
   /** Read producer-owned orientation-root provenance from one exact fit result. */
   export function seededChainFitOrientationRoot(
     result: IAutoMovieSeededChainFit & IOrientationRooted,
   ): IOrientationRoot | undefined {
-    return fitSeededChainToTargetImplementation.orientationRoot(result);
+    return continueHingedOrientation.root(result);
   }
 
   /** Place a hinged chain at a prescribed swivel and branch without searching. */

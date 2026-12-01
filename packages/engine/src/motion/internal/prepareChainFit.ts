@@ -34,7 +34,7 @@ import { AutoMovieEngineMotionPlanting } from "../AutoMovieEngineMotionPlanting"
  * immutable snapshot of this exact rig, topology and clinical tables. It
  * computes only the chain's demanded frames; omission retains the raw full-FK
  * admission path. The internal fixed workspace is produced only by
- * prepareSource from the same immutable six source fields and no goal fields.
+ * prepareChainFitSource from the same immutable six source fields and no goal fields.
  * It shares source geometry, axes, authored readings, articulation and non-bend
  * pose prefix; each new workspace still owns its reference, continuity and goal
  * policy. Explicit curve continuation can request complete source admission
