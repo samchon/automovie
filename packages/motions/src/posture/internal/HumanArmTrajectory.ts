@@ -52,6 +52,15 @@ export namespace HumanArmTrajectory {
      */
     back?: IAutoMovieMotionHumanArmClearance.IArm;
     /*
+     * The arm at the last waypoint where the course ends as its hold begins and
+     * the law fixes the arm there (its own fit of the hold's first goal, swivel
+     * and branch included, `IAutoMovieMotionHumanArmCarry.ICarry.hold`): with
+     * every arm's given, the last waypoint is fixed there, a boundary condition
+     * no solve moves, so the course meets the hold the law shows; solved on its
+     * site like any waypoint of a hold when absent.
+     */
+    end?: IAutoMovieMotionHumanArmClearance.IArm;
+    /*
      * Its site at each waypoint, on the hold.
      */
     sites: readonly (M.ISite | undefined)[];

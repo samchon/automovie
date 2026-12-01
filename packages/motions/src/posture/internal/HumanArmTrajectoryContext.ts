@@ -125,9 +125,12 @@ export namespace HumanArmTrajectoryContext {
     still: boolean,
   ): M.IContext | undefined {
     const last: number = frames.length - 1;
+    // A window ending on the context's fixed last waypoint stays fixed there,
+    // whatever holds there.
     const open: boolean =
       !still &&
       last > 0 &&
+      (context.open || frames[last] !== context.n - 1) &&
       context.sites.every(
         (sites: readonly (M.ISite | undefined)[]): boolean =>
           sites[frames[last]!] !== undefined,
@@ -213,7 +216,7 @@ function built(
     (
       arm: HumanArmTrajectoryContext.IProblem["arms"][number],
       a: number,
-    ): number[] => G.encode(setups[a]!, arm.back ?? arm.rest),
+    ): number[] => G.encode(setups[a]!, arm.end ?? arm.back ?? arm.rest),
   );
   const free: number[][] = setups.map(
     (setup: IAutoMovieMotionHumanArmGeometry.ISetup): number[] => {
@@ -232,14 +235,21 @@ function built(
   const model: IAutoMovieMotionHumanAuditTangleModel.IModel =
     problem.body.tangle;
 
-  // A hold that lasts to the end leaves the last waypoint to be solved;
-  // a still configuration keeps both its ends.
+  // A hold that lasts to the end leaves the last waypoint to be solved,
+  // unless the law fixes every arm's there (`end`): a boundary condition, as
+  // drake's `KinematicTrajectoryOptimization` fixes a boundary position by a
+  // path position constraint at s = 1 with equal bounds; a still
+  // configuration keeps both its ends.
   const open: boolean =
     problem.still !== true &&
     n > 1 &&
     problem.arms.every(
       (arm: HumanArmTrajectoryContext.IProblem["arms"][number]): boolean =>
         arm.sites[n - 1] !== undefined,
+    ) &&
+    !problem.arms.every(
+      (arm: HumanArmTrajectoryContext.IProblem["arms"][number]): boolean =>
+        arm.end !== undefined,
     );
 
   // Each waypoint's record. A fixed last waypoint holds the arm the action
@@ -455,6 +465,13 @@ type IProblemArmsItem = {
    * the waypoint is fixed; `rest` when absent.
    */
   back?: IAutoMovieMotionHumanArmClearance.IArm;
+
+  /*
+   * The arm at the last waypoint where the course ends on a hold whose arm the
+   * law fixes (`HumanArmTrajectory.IArm.end`): with every arm's given, that
+   * waypoint is fixed there; none when absent.
+   */
+  end?: IAutoMovieMotionHumanArmClearance.IArm;
 
   /*
    * Its site at each waypoint, on the hold.
