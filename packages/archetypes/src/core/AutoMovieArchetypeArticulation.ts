@@ -196,7 +196,7 @@ export namespace AutoMovieArchetypeArticulation {
     const partOwners: Map<string, IAutoMovieAffordance> = new Map();
     for (const contact of rest.affordances) {
       byId.set(contact.id, contact);
-      if (KINDS.has(contact.kind)) {
+      if (KINDS.includes(contact.kind)) {
         articulations.push(contact.id);
         for (const part of contact.parts ?? []) partOwners.set(part, contact);
       }
@@ -259,7 +259,7 @@ export namespace AutoMovieArchetypeArticulation {
         const leader: IAutoMovieAffordance | undefined = byId.get(a.follows.id);
         if (
           leader === undefined ||
-          !KINDS.has(leader.kind) ||
+          !KINDS.includes(leader.kind) ||
           visiting.has(a.id)
         )
           throw new AutoMovieArchetypeRefusal({
@@ -274,7 +274,7 @@ export namespace AutoMovieArchetypeArticulation {
               ),
             },
             reason:
-              leader === undefined || !KINDS.has(leader.kind)
+              leader === undefined || !KINDS.includes(leader.kind)
                 ? `"${a.id}" follows "${a.follows.id}", which is no articulation of this model`
                 : `the chain of leaders from "${a.id}" returns to it`,
             fix: "make the follower follow an articulation that does not follow it",
@@ -294,7 +294,7 @@ export namespace AutoMovieArchetypeArticulation {
         travels.set(a.id, followed);
         return followed;
       }
-      for (const a of rest.affordances) if (KINDS.has(a.kind)) travelOf(a);
+      for (const a of rest.affordances) if (KINDS.includes(a.kind)) travelOf(a);
 
       // Each affordance's motion: its carrier's motion after its own.
       const memo: Map<string, AutoMovieArchetypeFrame.IMotion> = new Map();
@@ -315,7 +315,7 @@ export namespace AutoMovieArchetypeArticulation {
         a: IAutoMovieAffordance,
       ): AutoMovieArchetypeFrame.IMotion {
         // A non-driving site follows the same motion as the part carrying it.
-        if (a.materialPart !== undefined && !KINDS.has(a.kind)) {
+        if (a.materialPart !== undefined && !KINDS.includes(a.kind)) {
           const owner: IAutoMovieAffordance | undefined = partOwners.get(
             a.materialPart,
           );

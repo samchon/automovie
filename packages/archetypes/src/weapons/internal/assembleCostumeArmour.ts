@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
@@ -296,7 +297,8 @@ function restFrame(
 ): IAutoMovieTransform {
   const chain: IAutoMovieQuaternion[] = [];
   for (let current: AutoMovieHumanoidBone | null = bone; current !== null; ) {
-    const record: IAutoMovieBone | undefined = body.bones.get(current);
+    const record: IAutoMovieBone | undefined =
+      body.bones[AutoMovieEngineBoneIndex[current]];
     if (record === undefined) throw missing(current);
     chain.push(record.rest.rotation);
     current = record.parent;
@@ -322,7 +324,8 @@ function restAt(
   body: assembleCostumeArmour.IWearer,
   bone: AutoMovieHumanoidBone,
 ): IAutoMovieVector3 {
-  const at: IAutoMovieVector3 | undefined = body.rest.get(bone);
+  const at: IAutoMovieVector3 | undefined =
+    body.rest[AutoMovieEngineBoneIndex[bone]];
   if (at === undefined) throw missing(bone);
   return at;
 }
