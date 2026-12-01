@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieEntry,
   IAutoMoviePhysicalJoint,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
@@ -34,8 +35,10 @@ export class AutoMovieEngineXpbdJoint {
   /** The profile's joint: frames, axes and limits. */
   public readonly joint: IAutoMoviePhysicalJoint;
   /** Velocity motors by free axis. */
-  public readonly motors: Map<string, AutoMovieEngineXpbdJoint.IMotor> =
-    new Map();
+  public readonly motors: IAutoMovieEntry<
+    string,
+    AutoMovieEngineXpbdJoint.IMotor
+  >[] = [];
 
   /**
    * Join two bodies.
@@ -166,11 +169,14 @@ export namespace AutoMovieEngineXpbdJoint {
     joints: readonly AutoMovieEngineXpbdJoint[],
     h: number,
     contacts: readonly AutoMovieEngineXpbdWorld.IContact[],
-    tasks: ReadonlyMap<
+    tasks: readonly IAutoMovieEntry<
       AutoMovieEngineXpbdBody,
       AutoMovieEngineXpbdWorld.IRootTask
-    >,
-    warm: Map<AutoMovieEngineXpbdBody, AutoMovieEngineXpbdSupportRows.IWarm>,
+    >[],
+    warm: IAutoMovieEntry<
+      AutoMovieEngineXpbdBody,
+      AutoMovieEngineXpbdSupportRows.IWarm
+    >[],
   ): void {
     solveXpbdJoints.motors(joints, h, contacts, tasks, warm);
   }

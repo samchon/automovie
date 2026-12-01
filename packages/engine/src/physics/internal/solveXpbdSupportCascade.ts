@@ -65,11 +65,11 @@ function cascade(
   });
   // A patch is named by its body's state and its order among that body's
   // patches, so the warm start finds its rows again on the next substep.
-  const seen: Map<number, number> = new Map();
+  const seen: (number | undefined)[] = [];
   for (const patch of set.patches) {
     const state: number = set.rows[patch.normals[0]!]!.state;
-    const order: number = seen.get(state) ?? 0;
-    seen.set(state, order + 1);
+    const order: number = seen[state] ?? 0;
+    seen[state] = order + 1;
     const name: string = `${state}.${order}`;
     patch.normals.forEach((r: number, i: number): void =>
       inequality(`n${name}:${i}`, [r], [1], set.rows[r]!.lower!),

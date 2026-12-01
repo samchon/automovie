@@ -1,3 +1,4 @@
+import type { IAutoMovieEntry } from "@automovie/interface";
 import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
 import type { AutoMovieEngineXpbdSupportRows } from "../AutoMovieEngineXpbdSupportRows";
 import type { AutoMovieEngineXpbdArticulation } from "../AutoMovieEngineXpbdArticulation";
@@ -8,22 +9,22 @@ function solveXpbdSupportComplementarityImplementation(
   const { k, u, set }: AutoMovieEngineXpbdSupportRows.IComplementarityInput =
     input;
   const size: number = set.rows.length;
-  const held: Map<number, number> = new Map();
-  const sliding: Map<
+  const held: IAutoMovieEntry<number, number>[] = [];
+  const sliding: IAutoMovieEntry<
     AutoMovieEngineXpbdArticulation.IPatch,
     AutoMovieEngineXpbdArticulation.ISlip
-  > = new Map();
+  >[] = [];
   let lambda: number[] | null = null;
   for (let round: number = 0; round <= 2 * size; ++round) {
     const matrix: number[][] = k.map((line: number[]): number[] => [...line]);
     const right: number[] = u.map((value: number): number => -value);
-    for (const [r, value] of held) {
+    for (const { key: r, value } of held) {
       matrix[r] = matrix[r]!.map((_: number, s: number): number =>
         s === r ? 1 : 0,
       );
       right[r] = value;
     }
-    for (const [patch, slip] of sliding)
+    for (const { key: patch, value: slip } of sliding)
       patch.tangents.forEach((r: number, which: number): void => {
         const along: number = which === 0 ? slip.first : slip.second;
         const prior: number =
@@ -40,24 +41,28 @@ function solveXpbdSupportComplementarityImplementation(
     set.rows.forEach(
       (row: AutoMovieEngineXpbdArticulation.IRow, r: number): void => {
         if (row.lower === undefined) return;
-        if (!held.has(r) && current[r]! < row.lower) {
-          held.set(r, row.lower);
+        const at: number = held.findIndex((entry) => entry.key === r);
+        if (at < 0 && current[r]! < row.lower) {
+          held.push({ key: r, value: row.lower });
           changed = true;
-        } else if (held.has(r) && velocity(k, u, current, r) < 0) {
-          held.delete(r);
+        } else if (at >= 0 && velocity(k, u, current, r) < 0) {
+          held.splice(at, 1);
           changed = true;
         }
       },
     );
     for (const patch of set.patches) {
-      if (sliding.has(patch)) continue;
+      if (sliding.some((entry) => entry.key === patch)) continue;
       const t0: number = patch.prior.first + current[patch.tangents[0]!]!;
       const t1: number = patch.prior.second + current[patch.tangents[1]!]!;
       const magnitude: number = Math.hypot(t0, t1);
       if (magnitude > cone(patch, current)) {
-        sliding.set(patch, {
-          first: t0 / magnitude,
-          second: t1 / magnitude,
+        sliding.push({
+          key: patch,
+          value: {
+            first: t0 / magnitude,
+            second: t1 / magnitude,
+          },
         });
         changed = true;
       }

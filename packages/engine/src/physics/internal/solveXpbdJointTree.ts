@@ -287,7 +287,7 @@ function solve(
   // parent node and the block coupling it there; a joint's parent is its
   // parent body when that is dynamic, else none (the fixed base).
   const nodes: INode[] = [];
-  const bodies: Map<AutoMovieEngineXpbdBody, number> = new Map();
+
   function bodyNode(body: AutoMovieEngineXpbdBody, parent: number): number {
     const index: number = nodes.length;
     const block: number[][] = mass(body);
@@ -299,13 +299,15 @@ function solve(
       body,
       mass: block,
     });
-    bodies.set(body, index);
     return index;
   }
   if (top.body.dynamic) bodyNode(top.body, -1);
   order.forEach((v: solveXpbdJointTree.IVisit, j: number): void => {
     const r: solveXpbdJointTree.IJointRows = rows[j]!;
-    const up: number | undefined = bodies.get(v.parent);
+    const found: number = nodes.findLastIndex(
+      (node: INode): boolean => node.body === v.parent,
+    );
+    const up: number | undefined = found < 0 ? undefined : found;
     const index: number = nodes.length;
     nodes.push({
       matrix: r.right.map((): number[] => r.right.map((): number => 0)),

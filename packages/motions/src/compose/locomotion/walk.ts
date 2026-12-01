@@ -4,7 +4,7 @@ import type {
   IAutoMovieMotionHumanWalkParams,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanStep } from "../../authoring/AutoMovieMotionHumanStep";
+import { planHumanGait } from "./planHumanGait";
 import { WALK_FROUDE } from "./WALK_FROUDE";
 import { walkWalking } from "./walkWalking";
 
@@ -52,7 +52,7 @@ import { walkWalking } from "./walkWalking";
 export function planWalk(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanWalkParams>,
 ): IAutoMovieMotionHumanActionPlan {
-  return AutoMovieMotionHumanStep.gait(context, {
+  return planHumanGait(context, {
     gait: walkWalking(WALK_FROUDE[context.params.pace ?? "normal"]),
     ...(context.params.on === undefined ? {} : { on: context.params.on }),
   });

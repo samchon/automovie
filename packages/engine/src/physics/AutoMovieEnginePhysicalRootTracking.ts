@@ -458,7 +458,16 @@ function submit(
           }),
         ),
     );
-  if (points.length > 0) input.world.rootTasks.set(input.base, task);
+  if (points.length > 0) {
+    const at: number = input.world.rootTasks.findIndex(
+      (entry) => entry.key === input.base,
+    );
+    input.world.rootTasks.splice(
+      at < 0 ? input.world.rootTasks.length : at,
+      1,
+      { key: input.base, value: task },
+    );
+  }
   if (
     Math.round(seconds * settings.rate * settings.substeps!) %
       settings.substeps! !==

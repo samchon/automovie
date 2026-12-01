@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieEntry,
   IAutoMoviePhysicalJoint,
   IAutoMoviePhysicalShape,
   IAutoMovieRigidTransform,
@@ -73,35 +74,25 @@ export class AutoMovieEngineXpbdWorld {
    * supports this step, keyed by the root body: set by the controllers before
    * `step`, read by the motors' solve and cleared by `step`.
    */
-  public readonly rootTasks: Map<
+  public readonly rootTasks: IAutoMovieEntry<
     AutoMovieEngineXpbdBody,
     AutoMovieEngineXpbdWorld.IRootTask
-  > = new Map();
+  >[] = [];
 
   /**
    * Each articulation's active sets from its last support cascade, keyed by the
    * root body: the warm start of the next substep's solve, kept across steps
    * and in snapshots so a restored world continues bit for bit.
    */
-  public readonly activeSets: Map<
+  public readonly activeSets: IAutoMovieEntry<
     AutoMovieEngineXpbdBody,
     AutoMovieEngineXpbdSupportRows.IWarm
-  > = new Map();
+  >[] = [];
 
   /*
    * The next handle.
    */
   private counter: number = 0;
-
-  /*
-   * Each jointed body's joined partners, both directions, recorded once when
-   * a joint joins the world, so a step looks a pair up without rebuilding a
-   * key set every substep.
-   */
-  private readonly joined: Map<
-    AutoMovieEngineXpbdBody,
-    Set<AutoMovieEngineXpbdBody>
-  > = new Map();
 
   /**
    * Create an empty world.
@@ -200,8 +191,7 @@ export class AutoMovieEngineXpbdWorld {
    */
   public adoptJoint(joint: AutoMovieEngineXpbdJoint): void {
     this.joints.push(joint);
-    link(this.joined, joint.parent, joint.child);
-    link(this.joined, joint.child, joint.parent);
+
   }
 
   /**
@@ -239,7 +229,7 @@ export class AutoMovieEngineXpbdWorld {
       )
     ) {
       this.found = [];
-      this.rootTasks.clear();
+      this.rootTasks.length = 0;
       return;
     }
     this.found = AutoMovieEngineXpbdWorld.detect(
@@ -248,7 +238,11 @@ export class AutoMovieEngineXpbdWorld {
         a: AutoMovieEngineXpbdCollider,
         b: AutoMovieEngineXpbdCollider,
       ): boolean =>
-        this.joined.get(a.body)?.has(b.body) !== true &&
+        !this.joints.some(
+          (joint: AutoMovieEngineXpbdJoint): boolean =>
+            (joint.parent === a.body && joint.child === b.body) ||
+            (joint.parent === b.body && joint.child === a.body),
+        ) &&
         (filter === undefined || filter(a, b)),
       this.allowedError,
     );
@@ -279,7 +273,7 @@ export class AutoMovieEngineXpbdWorld {
       this.rootTasks,
       this.activeSets,
     );
-    this.rootTasks.clear();
+    this.rootTasks.length = 0;
   }
 
   /**
@@ -455,7 +449,7 @@ export namespace AutoMovieEngineXpbdWorld {
      * lifted swing foot: the contact passes alone act on them, so the motors
      * move them off the floor.
      */
-    released?: ReadonlySet<AutoMovieEngineXpbdBody>;
+    released?: readonly AutoMovieEngineXpbdBody[];
 
     /**
      * Tree bodies the task keeps as stance supports whether or not they press
@@ -820,17 +814,4 @@ export namespace AutoMovieEngineXpbdWorld {
      */
     return AutoMovieEngineQuaternion.rotateVector(body.orientation, offset);
   }
-}
-
-/*
- * Record `to` among `from`'s joined partners.
- */
-function link(
-  joined: Map<AutoMovieEngineXpbdBody, Set<AutoMovieEngineXpbdBody>>,
-  from: AutoMovieEngineXpbdBody,
-  to: AutoMovieEngineXpbdBody,
-): void {
-  const partners: Set<AutoMovieEngineXpbdBody> | undefined = joined.get(from);
-  if (partners === undefined) joined.set(from, new Set([to]));
-  else partners.add(to);
 }

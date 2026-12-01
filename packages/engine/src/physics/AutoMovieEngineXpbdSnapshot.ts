@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieEntry,
   IAutoMoviePhysicalJoint,
   IAutoMoviePhysicalShape,
   IAutoMovieQuaternion,
@@ -185,11 +186,14 @@ export namespace AutoMovieEngineXpbdSnapshot {
           handle: joint.handle,
           bodies: [joint.parent.handle, joint.child.handle],
           joint: structuredClone(joint.joint),
-          motors: [...joint.motors].map(
-            ([axis, motor]: [string, AutoMovieEngineXpbdJoint.IMotor]): [
+          motors: joint.motors.map(
+            ({
+              key,
+              value,
+            }: IAutoMovieEntry<string, AutoMovieEngineXpbdJoint.IMotor>): [
               string,
               AutoMovieEngineXpbdJoint.IMotor,
-            ] => [axis, { ...motor }],
+            ] => [key, { ...value }],
           ),
         }),
       ),
@@ -200,11 +204,14 @@ export namespace AutoMovieEngineXpbdSnapshot {
           b: contact.b.handle,
         }),
       ),
-      activeSets: [...world.activeSets].map(
-        ([body, warm]: [
+      activeSets: world.activeSets.map(
+        ({
+          key: body,
+          value: warm,
+        }: IAutoMovieEntry<
           AutoMovieEngineXpbdBody,
-          AutoMovieEngineXpbdSupportRows.IWarm,
-        ]): IActiveSetState => ({
+          AutoMovieEngineXpbdSupportRows.IWarm
+        >): IActiveSetState => ({
           body: body.handle,
           first: [...warm.first],
           second: [...warm.second],
@@ -223,7 +230,7 @@ export namespace AutoMovieEngineXpbdSnapshot {
   export function read(state: IState, world: AutoMovieEngineXpbdWorld): void {
     [world.timestep, world.allowedError, world.contactFrequency] =
       state.settings;
-    const bodies: Map<number, AutoMovieEngineXpbdBody> = new Map();
+    const bodies: (AutoMovieEngineXpbdBody | undefined)[] = [];
     for (const entry of state.bodies) {
       const v: number[] = entry.values;
       const body: AutoMovieEngineXpbdBody = new AutoMovieEngineXpbdBody(
@@ -247,13 +254,13 @@ export namespace AutoMovieEngineXpbdSnapshot {
       body.torque = { x: v[35]!, y: v[36]!, z: v[37]! };
       body.next = entry.next ?? undefined;
       world.bodies.push(body);
-      bodies.set(entry.handle, body);
+      bodies[entry.handle] = body;
     }
     for (const entry of state.colliders)
       world.colliders.push(
         new AutoMovieEngineXpbdCollider(
           entry.handle,
-          bodies.get(entry.body)!,
+          bodies[entry.body]!,
           entry.shape,
           entry.material[0],
           entry.material[1],
@@ -263,33 +270,36 @@ export namespace AutoMovieEngineXpbdSnapshot {
     for (const entry of state.joints) {
       const joint: AutoMovieEngineXpbdJoint = new AutoMovieEngineXpbdJoint(
         entry.handle,
-        bodies.get(entry.bodies[0])!,
-        bodies.get(entry.bodies[1])!,
+        bodies[entry.bodies[0]]!,
+        bodies[entry.bodies[1]]!,
         entry.joint,
       );
-      for (const [axis, motor] of entry.motors) joint.motors.set(axis, motor);
+      for (const [key, value] of entry.motors)
+        joint.motors.push({ key, value });
       world.adoptJoint(joint);
     }
-    const colliders: Map<number, AutoMovieEngineXpbdCollider> = new Map(
-      world.colliders.map(
-        (
-          collider: AutoMovieEngineXpbdCollider,
-        ): [number, AutoMovieEngineXpbdCollider] => [collider.handle, collider],
-      ),
-    );
+    function colliderOf(handle: number): AutoMovieEngineXpbdCollider {
+      return world.colliders.findLast(
+        (collider: AutoMovieEngineXpbdCollider): boolean =>
+          collider.handle === handle,
+      )!;
+    }
     world.adoptContacts(
       state.contacts.map(
         (entry: IContactState): AutoMovieEngineXpbdWorld.IContact => ({
           ...entry,
-          a: colliders.get(entry.a)!,
-          b: colliders.get(entry.b)!,
+          a: colliderOf(entry.a),
+          b: colliderOf(entry.b),
         }),
       ),
     );
     for (const entry of state.activeSets)
-      world.activeSets.set(bodies.get(entry.body)!, {
-        first: [...entry.first],
-        second: [...entry.second],
+      world.activeSets.push({
+        key: bodies[entry.body]!,
+        value: {
+          first: [...entry.first],
+          second: [...entry.second],
+        },
       });
     world.resume(state.settings[3]);
   }

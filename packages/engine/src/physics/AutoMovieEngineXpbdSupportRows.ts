@@ -330,7 +330,6 @@ export namespace AutoMovieEngineXpbdSupportRows {
      * One level: the warm active-set solve, else the interior-point solve; the warm
      * keys become the level's active set, or none after the fallback.
      */
-    const known: ReadonlySet<string> = new Set(warm);
     const solved: AutoMovieEnginePhysics.ISolveXpbdDualActiveSetResult | null =
       AutoMovieEnginePhysics.solveXpbdDualActiveSet({
         diagonal,
@@ -338,7 +337,7 @@ export namespace AutoMovieEngineXpbdSupportRows {
         equalities,
         inequalities,
         prefer: keys.flatMap((key: string, i: number): number[] =>
-          known.has(key) ? [i] : [],
+          warm.includes(key) ? [i] : [],
         ),
       });
     warm.length = 0;
@@ -389,7 +388,7 @@ export namespace AutoMovieEngineXpbdSupportRows {
    */
   export function independent(
     set: AutoMovieEngineXpbdSupportRows.ISet,
-  ): Set<number> {
+  ): number[] {
     /*
      * The rows whose holds are independent. A row reads its body's velocity change
      * through its own unit impulse, `(r x d, d)`, so the rows of one patch on one
@@ -399,7 +398,7 @@ export namespace AutoMovieEngineXpbdSupportRows {
      * the ones kept; the others hold with them, and leaving them out keeps the
      * program's equality rows of full rank.
      */
-    const result: Set<number> = new Set();
+    const result: number[] = [];
     for (const patch of set.patches) {
       const basis: number[][] = [];
       for (const r of [...patch.normals, ...patch.tangents]) {
@@ -418,7 +417,7 @@ export namespace AutoMovieEngineXpbdSupportRows {
           solveXpbdSupportLevels.REGULARIZATION * Math.sqrt(AutoMovieEngineXpbdSupportRows.product(functional, functional))
         ) {
           basis.push(rest.map((value: number): number => value / left));
-          result.add(r);
+          if (!result.includes(r)) result.push(r);
         }
       }
     }

@@ -1,4 +1,7 @@
-import type { IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieEntry,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import type { AutoMovieEngineXpbdBody } from "./AutoMovieEngineXpbdBody";
 import type { AutoMovieEngineXpbdJoint } from "./AutoMovieEngineXpbdJoint";
@@ -174,7 +177,7 @@ export namespace AutoMovieEngineXpbdArticulation {
   /** Every jointed body's node and the joints outside the articulated forest. */
   export interface IForest {
     /** Every jointed body's node. */
-    nodes: ReadonlyMap<AutoMovieEngineXpbdBody, INode>;
+    nodes: readonly IAutoMovieEntry<AutoMovieEngineXpbdBody, INode>[];
     /** The joints outside the forest, in creation order. */
     loops: readonly AutoMovieEngineXpbdJoint[];
   }
@@ -624,11 +627,14 @@ export namespace AutoMovieEngineXpbdArticulation {
     joints: readonly AutoMovieEngineXpbdJoint[],
     h: number,
     contacts: readonly AutoMovieEngineXpbdWorld.IContact[],
-    tasks: ReadonlyMap<
+    tasks: readonly IAutoMovieEntry<
       AutoMovieEngineXpbdBody,
       AutoMovieEngineXpbdWorld.IRootTask
-    >,
-    warm: Map<AutoMovieEngineXpbdBody, AutoMovieEngineXpbdSupportRows.IWarm>,
+    >[],
+    warm: IAutoMovieEntry<
+      AutoMovieEngineXpbdBody,
+      AutoMovieEngineXpbdSupportRows.IWarm
+    >[],
   ): readonly AutoMovieEngineXpbdJoint[] {
     return solveXpbdArticulation.motors(joints, h, contacts, tasks, warm);
   }

@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieEntry,
   IAutoMoviePhysicalJointAxis,
   IAutoMovieQuaternion,
   IAutoMovieVector3,
@@ -58,24 +59,27 @@ export namespace solveXpbdArticulation {
     joints: readonly AutoMovieEngineXpbdJoint[],
     h: number,
     contacts: readonly AutoMovieEngineXpbdWorld.IContact[],
-    tasks: ReadonlyMap<
+    tasks: readonly IAutoMovieEntry<
       AutoMovieEngineXpbdBody,
       AutoMovieEngineXpbdWorld.IRootTask
-    >,
-    warm: Map<AutoMovieEngineXpbdBody, AutoMovieEngineXpbdSupportRows.IWarm>,
+    >[],
+    warm: IAutoMovieEntry<
+      AutoMovieEngineXpbdBody,
+      AutoMovieEngineXpbdSupportRows.IWarm
+    >[],
   ): readonly AutoMovieEngineXpbdJoint[] {
     const kept: IForest = forest(joints);
-    for (const node of kept.nodes.values())
+    for (const { value: node } of kept.nodes)
       if (node.parent === undefined) {
-        const task: AutoMovieEngineXpbdWorld.IRootTask | undefined = tasks.get(
-          node.body,
-        );
-        let start: AutoMovieEngineXpbdSupportRows.IWarm | undefined = warm.get(
-          node.body,
-        );
+        const task: AutoMovieEngineXpbdWorld.IRootTask | undefined = tasks.find(
+          (entry) => entry.key === node.body,
+        )?.value;
+        let start: AutoMovieEngineXpbdSupportRows.IWarm | undefined = warm.find(
+          (entry) => entry.key === node.body,
+        )?.value;
         if (task !== undefined && start === undefined) {
           start = { first: [], second: [] };
-          warm.set(node.body, start);
+          warm.push({ key: node.body, value: start });
         }
         solveTree(node, h, contacts, task, start);
       }
@@ -108,7 +112,7 @@ export namespace solveXpbdArticulation {
     if (!body.dynamic) return;
     const kept: IForest = forest(joints);
     const tree: AutoMovieEngineXpbdArticulation.ITree = build(
-      AutoMovieEngineXpbdArticulation.root(kept.nodes.get(body) ?? { body, children: [] }),
+      AutoMovieEngineXpbdArticulation.root(kept.nodes.find((entry) => entry.key === body)?.value ?? { body, children: [] }),
     );
     // An instant's impulse: no motor's damping acts over it.
     const factored: AutoMovieEngineXpbdArticulation.IFactor | null =
@@ -138,7 +142,7 @@ export namespace solveXpbdArticulation {
     /*
      * Every jointed body's node.
      */
-    nodes: ReadonlyMap<AutoMovieEngineXpbdBody, INode>;
+    nodes: readonly IAutoMovieEntry<AutoMovieEngineXpbdBody, INode>[];
 
     /*
      * The joints outside the forest, in creation order.
@@ -153,7 +157,7 @@ export namespace solveXpbdArticulation {
    * Returns: The forest's nodes and the joints outside it.
    */
   export function forest(joints: readonly AutoMovieEngineXpbdJoint[]): IForest {
-    const nodes: Map<AutoMovieEngineXpbdBody, INode> = new Map();
+    const nodes: IAutoMovieEntry<AutoMovieEngineXpbdBody, INode>[] = [];
     const loops: AutoMovieEngineXpbdJoint[] = [];
     for (const joint of joints) {
       const child: INode = nodeOf(nodes, joint.child);
@@ -274,13 +278,15 @@ export namespace solveXpbdArticulation {
    * The node of a body, created on first use.
    */
   function nodeOf(
-    nodes: Map<AutoMovieEngineXpbdBody, INode>,
+    nodes: IAutoMovieEntry<AutoMovieEngineXpbdBody, INode>[],
     body: AutoMovieEngineXpbdBody,
   ): INode {
-    let found: INode | undefined = nodes.get(body);
+    let found: INode | undefined = nodes.find(
+      (entry) => entry.key === body,
+    )?.value;
     if (found === undefined) {
       found = { body, children: [] };
-      nodes.set(body, found);
+      nodes.push({ key: body, value: found });
     }
     return found;
   }
@@ -405,7 +411,7 @@ export namespace solveXpbdArticulation {
           e,
         );
         const motor: AutoMovieEngineXpbdJoint.IMotor | undefined =
-          joint.motors.get(declared.axis);
+          joint.motors.find((entry) => entry.key === declared.axis)?.value;
         const axis: AutoMovieEngineXpbdArticulation.IAxis = {
           column: [e.x, e.y, e.z, moment.x, moment.y, moment.z],
           present: AutoMovieEngineVector3.dot(relative, e),

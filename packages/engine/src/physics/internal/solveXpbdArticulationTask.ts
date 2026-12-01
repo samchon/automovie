@@ -290,15 +290,13 @@ export namespace solveXpbdArticulationTask {
     h: number,
     stance: readonly AutoMovieEngineXpbdBody[],
   ): IActuator[] {
-    const into: Map<number, number> = new Map(
-      tree.edges.map(
-        (
-          edge: AutoMovieEngineXpbdArticulation.IEdge,
-          index: number,
-        ): [number, number] => [edge.child, index],
-      ),
-    );
-    const edges: Set<number> = new Set();
+    function into(state: number): number {
+      return tree.edges.findLastIndex(
+        (edge: AutoMovieEngineXpbdArticulation.IEdge): boolean =>
+          edge.child === state,
+      );
+    }
+    const edges: number[] = [];
     const starts: number[] = [
       ...set.rows.map((row: IRow): number => row.state),
       ...stance
@@ -312,11 +310,11 @@ export namespace solveXpbdArticulationTask {
     ];
     for (const start of starts) {
       let state: number = start;
-      let edge: number | undefined = into.get(state);
-      while (edge !== undefined && !edges.has(edge)) {
-        edges.add(edge);
+      let edge: number = into(state);
+      while (edge >= 0 && !edges.includes(edge)) {
+        edges.push(edge);
         state = tree.edges[edge]!.parent;
-        edge = into.get(state);
+        edge = into(state);
       }
     }
     return [...edges]

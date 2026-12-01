@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieEntry,
   IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
@@ -52,7 +53,7 @@ export namespace solveXpbdJoints {
   ): void {
     const kept: AutoMovieEngineXpbdArticulation.IForest =
       solveXpbdArticulation.forest(joints);
-    for (const node of kept.nodes.values())
+    for (const { value: node } of kept.nodes)
       if (node.parent === undefined && node.children.length !== 0)
         solveXpbdJointTree.project(node, h);
     for (const joint of kept.loops) {
@@ -124,11 +125,14 @@ export namespace solveXpbdJoints {
     joints: readonly AutoMovieEngineXpbdJoint[],
     h: number,
     contacts: readonly AutoMovieEngineXpbdWorld.IContact[],
-    tasks: ReadonlyMap<
+    tasks: readonly IAutoMovieEntry<
       AutoMovieEngineXpbdBody,
       AutoMovieEngineXpbdWorld.IRootTask
-    >,
-    warm: Map<AutoMovieEngineXpbdBody, AutoMovieEngineXpbdSupportRows.IWarm>,
+    >[],
+    warm: IAutoMovieEntry<
+      AutoMovieEngineXpbdBody,
+      AutoMovieEngineXpbdSupportRows.IWarm
+    >[],
   ): void {
     for (const joint of solveXpbdArticulation.motors(joints, h, contacts, tasks, warm)) {
       const parent: AutoMovieEngineXpbdBody = joint.parent;
@@ -139,7 +143,7 @@ export namespace solveXpbdJoints {
         joint.parentFrame().rotation,
       );
       const rows: IMotorRow[] = [];
-      for (const [name, motor] of joint.motors)
+      for (const { key: name, value: motor } of joint.motors)
         if (motor.damping > 0 && motor.maximumTorque > 0)
           rows.push({
             axis: AutoMovieEngineQuaternion.rotateVector(base, UNIT[name]!),

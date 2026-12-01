@@ -45,12 +45,18 @@ export function configurePhysicalJointMotorPhysics(
       ? (declared.reverseTorque ?? declared.maximumTorque)
       : 0;
     const target: number = posture ? posture.axes[index]!.speed : axis.speed;
-    input.native.motors.set(axis.axis, {
-      speed: axis.speed,
-      damping: axis.damping,
-      maximumTorque: forward,
-      ...(reverse !== forward ? { reverseTorque: reverse } : {}),
-      ...(target !== axis.speed ? { target } : {}),
+    const at: number = input.native.motors.findIndex(
+      (entry) => entry.key === axis.axis,
+    );
+    input.native.motors.splice(at < 0 ? input.native.motors.length : at, 1, {
+      key: axis.axis,
+      value: {
+        speed: axis.speed,
+        damping: axis.damping,
+        maximumTorque: forward,
+        ...(reverse !== forward ? { reverseTorque: reverse } : {}),
+        ...(target !== axis.speed ? { target } : {}),
+      },
     });
   }
   return { error: command.error, saturated: command.saturated };

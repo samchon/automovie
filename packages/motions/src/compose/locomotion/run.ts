@@ -9,7 +9,7 @@ import type {
   IAutoMovieMotionHumanWalkGait,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanStep } from "../../authoring/AutoMovieMotionHumanStep";
+import { planHumanGait } from "./planHumanGait";
 import { RUN_BLEND } from "./RUN_BLEND";
 import { RUN_TAKEOFF_BLEND } from "./RUN_TAKEOFF_BLEND";
 import { RUN_CADENCE_BASE } from "./RUN_CADENCE_BASE";
@@ -167,7 +167,7 @@ export interface IRunBody {
 export function planRun(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanRun.IParams>,
 ): IAutoMovieMotionHumanActionPlan {
-  return AutoMovieMotionHumanStep.gait(context, {
+  return planHumanGait(context, {
     gait: RUN_GAITS[context.params.pace ?? "run"],
   });
 }

@@ -14,17 +14,18 @@ export namespace readXpbdArticulationSupportRows {
     h: number,
     torsion: boolean = false,
   ): AutoMovieEngineXpbdArticulation.ISet {
-    const index: Map<AutoMovieEngineXpbdBody, number> = new Map();
-    tree.states.forEach(
-      (state: AutoMovieEngineXpbdArticulation.IState, i: number): void => {
-        if (state.body.dynamic) index.set(state.body, i);
-      },
-    );
+    function stateOf(body: AutoMovieEngineXpbdBody): number | undefined {
+      const at: number = tree.states.findLastIndex(
+        (state: AutoMovieEngineXpbdArticulation.IState): boolean =>
+          state.body.dynamic && state.body === body,
+      );
+      return at < 0 ? undefined : at;
+    }
     const set: AutoMovieEngineXpbdArticulation.ISet = { rows: [], patches: [] };
     for (const patch of AutoMovieEngineXpbdWorld.manifolds(contacts)) {
       const head: AutoMovieEngineXpbdWorld.IContact = patch[0]!;
-      const first: number | undefined = index.get(head.a.body);
-      const second: number | undefined = index.get(head.b.body);
+      const first: number | undefined = stateOf(head.a.body);
+      const second: number | undefined = stateOf(head.b.body);
       const onFirst: boolean = first !== undefined && !head.b.body.dynamic;
       const onSecond: boolean = second !== undefined && !head.a.body.dynamic;
       if (!onFirst && !onSecond) continue;

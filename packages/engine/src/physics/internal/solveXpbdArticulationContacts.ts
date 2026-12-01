@@ -125,15 +125,15 @@ export namespace solveXpbdArticulationContacts {
   function keep(
     tree: AutoMovieEngineXpbdArticulation.ITree,
     set: AutoMovieEngineXpbdArticulation.ISet,
-    released: ReadonlySet<AutoMovieEngineXpbdBody> | undefined,
+    released: readonly AutoMovieEngineXpbdBody[] | undefined,
   ): AutoMovieEngineXpbdArticulation.ISet {
-    if (released === undefined || released.size === 0) return set;
+    if (released === undefined || released.length === 0) return set;
     const kept: AutoMovieEngineXpbdArticulation.ISet = {
       rows: [],
       patches: [],
     };
     for (const patch of set.patches) {
-      if (released.has(tree.states[set.rows[patch.normals[0]!]!.state]!.body))
+      if (released.includes(tree.states[set.rows[patch.normals[0]!]!.state]!.body))
         continue;
       function copy(r: number): number {
         kept.rows.push(set.rows[r]!);
