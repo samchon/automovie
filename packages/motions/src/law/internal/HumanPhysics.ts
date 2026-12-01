@@ -161,23 +161,6 @@ export namespace HumanPhysics {
   }
 
   /*
-   * A registered planner or composite must publish the window it actually
-   * applies when an author requests balance.
-   */
-  export function admitted(
-    params: IBalanced,
-    law: ILaw,
-    plan: IAutoMovieMotionHumanActionPlan,
-  ): void {
-    if (plan.balanceWindow === undefined)
-      fixed(
-        params,
-        "this action did not prepare a correction for its own body and support phase",
-        law,
-      );
-  }
-
-  /*
    * Only a planner which received the option declares its result, including an
    * explicitly inactive window.
    */
@@ -404,29 +387,6 @@ export namespace HumanPhysics {
       ...(bound.index === undefined ? {} : { index: bound.index }),
       ...(bound.offset === undefined ? {} : { offset: bound.offset }),
     };
-  }
-
-  /*
-   * The share of the full balancing shift applied at a film second: the shift's
-   * weight between its two resolved bounds, 0 outside them or where no shift
-   * applies. The shift is one closed-form evaluation scaled by this, never
-   * iterated.
-   * Parameter resolved: The action's shift (`shift`).
-   * Parameter seconds: Film seconds.
-   * Parameter own: This action's id, for bounds that name no action.
-   * Parameter resolve: The scheduled-instant resolver (`AutoMovieMotionHumanPerformance.instant`).
-   * Returns: The weight applied there, 0 to 1.
-   */
-  export function weight(
-    resolved: Shift,
-    seconds: number,
-    own: string,
-    resolve: IAutoMovieMotionHumanActionContext.Instant,
-  ): number {
-    if (resolved === null || resolved.weight === 0) return 0;
-    const from: number = resolve(instant(resolved.from, own));
-    const to: number = resolve(instant(resolved.to, own));
-    return weightAt(HumanPhysicsAdmitWindow(resolved, from, to), seconds);
   }
 
   /*
