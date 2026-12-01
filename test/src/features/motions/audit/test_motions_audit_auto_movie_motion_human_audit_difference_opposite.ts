@@ -1,10 +1,8 @@
-import {
-  AutoMovieMotionHumanAuditDifference
-} from "../../../../../packages/motions/src/audit/internal/AutoMovieMotionHumanAuditDifference";
+import { mirrorHumanBone } from "../../../../../packages/motions/src/audit/internal/mirrorHumanBone";
 import { TestValidator } from "@nestia/e2e";
 
 /**
- * `AutoMovieMotionHumanAuditDifference.opposite` names a bone's twin on the
+ * `mirrorHumanBone` names a bone's twin on the
  * other side of the body, the midline bones their own.
  *
  * Scenarios: the left hand's twin is the right hand, the right thigh's the left
@@ -18,10 +16,10 @@ export function test_motions_audit_auto_movie_motion_human_audit_difference_oppo
   TestValidator.equals(
     "the twins",
     [
-      AutoMovieMotionHumanAuditDifference.opposite("leftHand"),
-      AutoMovieMotionHumanAuditDifference.opposite("rightUpperLeg"),
-      AutoMovieMotionHumanAuditDifference.opposite("leftIndexDistal"),
-      AutoMovieMotionHumanAuditDifference.opposite("hips"),
+      mirrorHumanBone("leftHand"),
+      mirrorHumanBone("rightUpperLeg"),
+      mirrorHumanBone("leftIndexDistal"),
+      mirrorHumanBone("hips"),
     ],
     ["rightHand", "leftUpperLeg", "rightIndexDistal", "hips"],
   );

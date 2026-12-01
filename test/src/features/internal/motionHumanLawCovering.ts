@@ -1,7 +1,5 @@
 import type { IAutoMovieMotionHumanAuditMeasure } from "@automovie/interface";
-import {
-  AutoMovieMotionHumanAuditDifference
-} from "../../../../packages/motions/src/audit/internal/AutoMovieMotionHumanAuditDifference";
+import { measureHumanAuditDifference } from "../../../../packages/motions/src/audit/internal/measureHumanAuditDifference";
 
 import { motionCoveringArray } from "./motionCoveringArray";
 import { motionHumanBody } from "./motionHumanBody";
@@ -330,7 +328,7 @@ export namespace motionHumanLawCovering {
     const out: string[] = [];
     for (const { subject } of scene.people) {
       const m: IAutoMovieMotionHumanAuditMeasure =
-        AutoMovieMotionHumanAuditDifference.measure(left, right, subject, {
+        measureHumanAuditDifference(left, right, subject, {
           mirror: 0,
           rate: 4,
         }).distance;

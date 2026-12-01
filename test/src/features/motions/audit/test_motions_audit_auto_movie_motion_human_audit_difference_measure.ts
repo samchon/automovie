@@ -8,7 +8,7 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { AutoMovieMotionHumanAuditDifference } from "../../../../../packages/motions/src/audit/internal/AutoMovieMotionHumanAuditDifference";
+import { measureHumanAuditDifference } from "../../../../../packages/motions/src/audit/internal/measureHumanAuditDifference";
 import { nclose } from "../../internal/nclose";
 import { throwsError } from "../../internal/throwsError";
 
@@ -16,7 +16,7 @@ import { throwsError } from "../../internal/throwsError";
 const ROUNDING: number = 1e-12;
 
 /**
- * `AutoMovieMotionHumanAuditDifference.measure` reads the largest distance
+ * `measureHumanAuditDifference` reads the largest distance
  * between the same joint centre of two motions at the same second over the
  * shorter one's length, and the difference of their lengths; with `mirror` the
  * second motion is reflected in the plane `x = mirror` and its left bones are
@@ -87,13 +87,13 @@ export function test_motions_audit_auto_movie_motion_human_audit_difference_meas
   }
   const first: IAutoMovieMotionHumanAuditMotion = person(2, 0, null);
   const same: IAutoMovieMotionHumanAuditDifference.IResult =
-    AutoMovieMotionHumanAuditDifference.measure(first, first, "a");
+    measureHumanAuditDifference(first, first, "a");
   TestValidator.predicate(
     "against itself",
     same.distance.value === 0 && same.duration === 0,
   );
   const raised: IAutoMovieMotionHumanAuditDifference.IResult =
-    AutoMovieMotionHumanAuditDifference.measure(
+    measureHumanAuditDifference(
       first,
       person(1.5, 0.1, null),
       "a",
@@ -109,7 +109,7 @@ export function test_motions_audit_auto_movie_motion_human_audit_difference_meas
   TestValidator.predicate(
     "the mirror image",
     nclose(
-      AutoMovieMotionHumanAuditDifference.measure(first, mirrored, "a", {
+      measureHumanAuditDifference(first, mirrored, "a", {
         mirror: 0.5,
         other: "b",
       }).distance.value,
@@ -117,7 +117,7 @@ export function test_motions_audit_auto_movie_motion_human_audit_difference_meas
       ROUNDING,
     ) &&
       nclose(
-        AutoMovieMotionHumanAuditDifference.measure(first, mirrored, "a", {
+        measureHumanAuditDifference(first, mirrored, "a", {
           rate: 4,
         }).distance.value,
         1,
@@ -127,7 +127,7 @@ export function test_motions_audit_auto_movie_motion_human_audit_difference_meas
   TestValidator.predicate(
     "a missing hand",
     throwsError(() =>
-      AutoMovieMotionHumanAuditDifference.measure(
+      measureHumanAuditDifference(
         first,
         person(2, 0, null, false),
         "a",

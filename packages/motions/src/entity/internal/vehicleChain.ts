@@ -12,7 +12,13 @@ import type {
 import { monotoneInverse } from "./monotoneInverse";
 import { vehicleRoll } from "./vehicleRoll";
 import { vehicleWheels } from "./vehicleWheels";
-import { vehicleWindows } from "./vehicleWindows";
+import type { IVehiclePark } from "./IVehiclePark";
+import type { IVehicleWindow } from "./IVehicleWindow";
+import { findVehicleCrossings } from "./findVehicleCrossings";
+import { findVehicleStretchesAbove } from "./findVehicleStretchesAbove";
+import { mergeVehicleWindows } from "./mergeVehicleWindows";
+import { readVehicleParkOffset } from "./readVehicleParkOffset";
+import { wrapVehicleAngle } from "./wrapVehicleAngle";
 
 /*
  * A pedalled chain drive as a rider works it: the crank's angle, its cycle,
@@ -94,8 +100,8 @@ export namespace vehicleChain {
 
     // The stretches the crank stands still: authored coasts, then corners
     // leaned at or past the strike angle, each parking the outside pedal down.
-    const windows: vehicleWindows.IWindow[] = coasts.map(
-      (coast: IAutoMovieMotionVehicleDrive.ICoast): vehicleWindows.IWindow => ({
+    const windows: IVehicleWindow[] = coasts.map(
+      (coast: IAutoMovieMotionVehicleDrive.ICoast): IVehicleWindow => ({
         from: trajectory.when(coast.from),
         to: trajectory.when(coast.to),
         target: null,
@@ -103,7 +109,7 @@ export namespace vehicleChain {
     );
     if (chain.strike !== undefined) {
       const strike: number = chain.strike;
-      for (const [from, to] of vehicleWindows.above(
+      for (const [from, to] of findVehicleStretchesAbove(
         (seconds: number): number => Math.abs(lean(seconds)) - strike,
         edges,
       )) {
@@ -114,15 +120,14 @@ export namespace vehicleChain {
     }
     // The roll at each coast or corner boundary is fixed. Keep it ready for
     // crank sampling and for the inverse searches that locate its instants.
-    const still: IStill[] = vehicleWindows
-      .merge(windows)
-      .map((window: vehicleWindows.IWindow): IStill => {
+    const still: IStill[] = mergeVehicleWindows(windows)
+      .map((window: IVehicleWindow): IStill => {
         const startRoll: number = roll(window.from);
         return { ...window, startRoll, distance: roll(window.to) - startRoll };
       });
     function stopped(seconds: number): boolean {
       return still.some(
-        (window: vehicleWindows.IWindow): boolean =>
+        (window: IVehicleWindow): boolean =>
           seconds > window.from && seconds < window.to,
       );
     }
@@ -151,7 +156,7 @@ export namespace vehicleChain {
       return index;
     }
     const shifts: number[] = thresholds.flatMap((level: number): number[] =>
-      vehicleWindows.crossings(
+      findVehicleCrossings(
         (seconds: number): number => speed(seconds) - level,
         edges,
       ),
@@ -177,13 +182,13 @@ export namespace vehicleChain {
     }
 
     // Park the outside pedal down for each corner the crank stops in.
-    const parks: vehicleWindows.IPark[] = [];
+    const parks: IVehiclePark[] = [];
     let previous: number = start;
     for (const window of still) {
       if (window.target !== null) {
         const before: number =
-          360 * turns(window.from) + vehicleWindows.offset(parks, window.from);
-        const delta: number = vehicleWindows.wrap(window.target - before);
+          360 * turns(window.from) + readVehicleParkOffset(parks, window.from);
+        const delta: number = wrapVehicleAngle(window.target - before);
         const goal: number = 360 * (turns(window.from) - 1);
         const from: number = Math.max(
           previous,
@@ -201,7 +206,7 @@ export namespace vehicleChain {
       previous = window.to;
     }
     function crank(seconds: number): number {
-      return 360 * turns(seconds) + vehicleWindows.offset(parks, seconds);
+      return 360 * turns(seconds) + readVehicleParkOffset(parks, seconds);
     }
 
     const instants: IAutoMovieMotionEntityPlan.IInstant[] = [];
@@ -248,7 +253,7 @@ export namespace vehicleChain {
 }
 
 /* Wheel roll at the start of and across a stretch without pedalling. */
-interface IStill extends vehicleWindows.IWindow {
+interface IStill extends IVehicleWindow {
   startRoll: number;
   distance: number;
 }
