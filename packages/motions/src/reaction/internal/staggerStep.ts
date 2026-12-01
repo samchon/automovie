@@ -169,15 +169,14 @@ export namespace staggerStep {
       );
       const aimed: number = AutoMovieEngineVector3.length(aim);
       const toeLength: number = AutoMovieEngineVector3.length(toes);
-      const share: number =
+      const ratio: number =
         aimed > 0 && toeLength > 0
           ? AutoMovieEngineVector3.dot(aim, toes) / (aimed * toeLength)
           : 0;
-      const lands: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(
+      const lands: IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(
         sole,
-        share >= 0 ? heel : ball,
-        Math.abs(share),
-      );
+        ratio >= 0 ? heel : ball,
+      )(Math.abs(ratio));
       const wanted: IAutoMovieVector3 = AutoMovieEngineVector3.add(
         from.ankle,
         flat(AutoMovieEngineVector3.subtract(goal, lands)),
@@ -289,10 +288,8 @@ export namespace staggerStep {
         const held: IAutoMovieVector3 | undefined = sides.find(landing);
         if (held !== undefined) chosen = held;
         else {
-          const toward: (share: number) => IAutoMovieVector3 = prepareToward(
-            beside,
-            sides[0]!,
-          );
+          const toward: (ratio: number) => IAutoMovieVector3 =
+            AutoMovieEngineVector3.prepareLerp(beside, sides[0]!);
           if (!landing(beside)) return { done: null, crossing, state };
           let lo: number = 0;
           let hi: number = 1;
@@ -327,21 +324,6 @@ export namespace staggerStep {
         state: landed,
       };
     };
-  }
-
-  /*
-   * Prepare the landings along the way back to where the foot stood beside the
-   * stance foot.
-   * Parameter beside: Where the foot stood beside the stance foot.
-   * Parameter aimed: The first aimed landing.
-   * Returns: The reader of the point at a share of the way.
-   */
-  function prepareToward(
-    beside: IAutoMovieVector3,
-    aimed: IAutoMovieVector3,
-  ): (share: number) => IAutoMovieVector3 {
-    return (share: number): IAutoMovieVector3 =>
-      AutoMovieEngineVector3.lerp(beside, aimed, share);
   }
 }
 

@@ -2,12 +2,16 @@ import type {
   AutoMovieMotionHumanActionKey,
   IAutoMovieIntent,
   IAutoMovieIntentTiming,
-  IAutoMovieMotionEvent,
+  IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanEntryState,
   IAutoMovieMotionHumanInterruptRow,
   IAutoMovieMotionHumanPerformanceState,
   IAutoMovieMotionHumanPlaying,
+  IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrepared,
+  IAutoMovieMotionHumanPreparedPosture,
+  IAutoMovieMotionHumanPreparedTrack,
+  IAutoMovieMotionHumanRefusal,
   IAutoMovieMotionHumanSegment,
   IAutoMovieScheduleEntry,
 } from "@automovie/interface";
@@ -16,33 +20,34 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import { HumanPerformanceContacts } from "./HumanPerformanceContacts";
 import { HumanPerformanceOverlays } from "./HumanPerformanceOverlays";
 import { HumanPerformanceRead } from "./HumanPerformanceRead";
+import { HumanPerformanceReadWhere } from "./HumanPerformanceReadWhere";
 import { HumanPerformanceStyle } from "./HumanPerformanceStyle";
 import { HumanSegmentCut } from "./HumanSegmentCut";
 import { admitHumanEvents } from "./admitHumanEvents";
 import { composeHumanPerson } from "./composeHumanPerson";
-import { humanPlacedTiming } from "./humanPlacedTiming";
-import { paceHumanMotion } from "./paceHumanMotion";
-import { prepareHumanContext } from "./prepareHumanContext";
+import { composeHumanSegment } from "./composeHumanSegment";
+import { prepareHumanPlacedTiming } from "./humanPlacedTiming";
+import { preparePaceHumanMotion } from "./paceHumanMotion";
+import { prepareHumanContext, settleHumanContext } from "./prepareHumanContext";
 import { prepareHumanTransition } from "./prepareHumanTransition";
-import { readHumanEntry } from "./readHumanEntry";
+import { prepareReadHumanEntry } from "./readHumanEntry";
 import { readHumanPlaying } from "./readHumanPlaying";
-import { readHumanShare } from "./readHumanShare";
-import { retimeHumanMotion } from "./retimeHumanMotion";
+import { prepareReadHumanShare } from "./readHumanShare";
 
 /*
- * The schedule's timing of one intent: its template prepared once from the
- * state its performer is in, its cut checked against the two motions and its
- * motion added to its performer as data. A trial prepares and returns the
- * timing alone, for an alignment that asks where an event falls; the placement
- * then retimes its own motion to keep that event's lead.
+ * The schedule's timing of one intent: its template prepared from the state its
+ * performer is in, its cut checked against the two motions and its motion added
+ * to its performer as data. A trial prepares and returns the timing alone, for
+ * an alignment that asks where an event falls.
+ * Returns: The timing of the intent at a start, film seconds, which a placement
+ * adds to its performer.
  */
-export function placeHumanIntent(
+export function preparePlaceHumanIntent(
   self: IAutoMovieMotionHumanPerformanceState,
   intent: IAutoMovieIntent,
-  start: number,
   entries: readonly IAutoMovieScheduleEntry[],
   trial: boolean,
-): IAutoMovieIntentTiming {
+): (start: number) => IAutoMovieIntentTiming {
   const person: IAutoMovieMotionHumanSegment.IPerson =
     HumanPerformanceRead.person(self, intent.subject);
   const name: AutoMovieMotionHumanActionKey = intent.capability;
@@ -53,133 +58,281 @@ export function placeHumanIntent(
     person.performer.style,
   );
   const over: boolean = intent.parameters?.over === true;
-  const previous: IAutoMovieMotionHumanSegment | undefined = carrier(
-    person,
-    intent,
-    start,
-    over,
-  );
   const before: IAutoMovieScheduleEntry | undefined = [...entries]
     .reverse()
     .find(
       (entry: IAutoMovieScheduleEntry): boolean =>
         entry.subject === intent.subject && self.riding[entry.index] !== true,
     );
-  if (!over && previous !== undefined && before !== undefined)
-    previous.end = self.clipped[before.index] ?? before.end;
-  admitStart(name, previous, start, over);
-  const entry: IAutoMovieMotionHumanEntryState = readHumanEntry(
-    person,
-    previous,
-    start,
-  );
-  const first: paceHumanMotion.IPaced = paceHumanMotion(
-    prepareHumanContext(self, {
-      intent,
-      person,
-      playing,
-      params,
-      entry,
-      start,
-      entries,
-      previous,
-      over,
-    }),
-    playing.template,
-  );
-  if (over && first.motion.overlay !== true)
-    throw new AutoMovieMotionHumanRefusal({
-      kind: "channel",
-      axis: "over",
-      value: name,
-      reason: `${name} moves the whole body, so it cannot be performed over another action`,
-      fix: `perform ${name} as an action of its own`,
-    });
-  const entered: HumanSegmentCut.IEntered = {
-    subject: intent.subject,
-    previous,
-    before,
-    name,
-    start,
-    accepts: first.motion.accepts ?? {},
-    family: first.motion.family ?? name,
-  };
-  const cut: IAutoMovieMotionHumanInterruptRow | undefined = over
-    ? undefined
-    : trial
-      ? HumanSegmentCut.provisional(entered)
-      : HumanSegmentCut.row(entered);
-  const share: number =
-    cut === undefined ? 0 : readHumanShare(cut.entry, first.motion);
-  // A cut that enters within the action puts its time zero before the cut, and
-  // the action is prepared again there.
-  const placed: paceHumanMotion.IPaced =
-    share > 0
-      ? paceHumanMotion(
-          { ...first.context, start: start - share * first.motion.duration },
-          playing.template,
-        )
-      : first;
-  const motion: IAutoMovieMotionHumanPrepared = aligned(
+  const pace: ReturnType<typeof preparePaceHumanMotion> =
+    preparePaceHumanMotion(playing.template);
+  const carrierAt: (start: number) => ICarrier = prepareCarrier(
     self,
+    person,
     intent,
-    placed.motion,
-    trial,
+    before,
+    over,
   );
-  admitHumanEvents(name, motion);
-  const timing: IAutoMovieIntentTiming = humanPlacedTiming(motion, share);
-  if (trial) return timing;
-
-  // An action aligned into its performer's previous one ends that one where
-  // it starts, as the cut the motions just allowed.
-  if (!over && previous !== undefined && start < previous.end - 1e-9) {
-    previous.end = start;
-    self.clipped[previous.entry] = start;
-    HumanPerformanceContacts.cutHolds(person, previous.entry, start);
-  }
-  const segment: IAutoMovieMotionHumanSegment = {
-    index: over ? person.overlays.length : person.segments.length,
-    entry: entries.length,
-    id: intent.anchor ?? name,
-    name,
-    params,
-    context: { ...placed.context, start: start - share * motion.duration },
-    motion,
-    start: start - share * motion.duration,
-    entryTime: start,
-    end: start + timing.duration,
-    stops: [],
-    composed: { motion, free: motion, inputs: [] },
-  };
-  if (over && previous !== undefined)
-    HumanPerformanceOverlays.place(self, person, previous, segment);
-  else {
-    if (previous !== undefined)
-      segment.transition = prepareHumanTransition(
-        person,
-        previous,
-        segment,
-        cut,
+  const locate: ReturnType<typeof prepareLocate> = prepareLocate(self, intent);
+  return (start: number): IAutoMovieIntentTiming => {
+    const { previous, admit, entry }: ICarrier = carrierAt(start);
+    admit(start);
+    function prepared(blend: number | undefined): preparePaceHumanMotion.IPaced {
+      const entered: IAutoMovieMotionHumanEntryState = entry(start, blend);
+      return pace(
+        prepareHumanContext(self, {
+          intent,
+          person,
+          playing,
+          params,
+          entry: entered,
+          start,
+          entries,
+          previous,
+          over,
+        }),
       );
-    HumanPerformanceContacts.hold(person, segment, false);
-    person.segments.push(segment);
-  }
-  if (intent.anchor !== undefined)
-    self.anchors.push(Object.assign(segment, { subject: intent.subject }));
-  composeHumanPerson(person);
-  return timing;
+    }
+    function entering({
+      accepts,
+      family,
+    }: Pick<
+      IAutoMovieMotionHumanPrepared,
+      "accepts" | "family"
+    >): HumanSegmentCut.IEntered {
+      return {
+        subject: intent.subject,
+        previous,
+        before,
+        name,
+        start,
+        accepts: accepts ?? {},
+        family: family ?? name,
+      };
+    }
+
+    // The entry is read to the blend of the cut as the action left names it,
+    // and again where the entered motion's own table names another one.
+    const meetings: number = self.meetings.length;
+    const timings: number = self.timings.length;
+    const asked: number | undefined = over
+      ? undefined
+      : (HumanSegmentCut.provisional(entering({}))?.blend ?? BLEND);
+    const guess: preparePaceHumanMotion.IPaced = prepared(asked);
+    if (over && guess.motion.overlay !== true)
+      throw new AutoMovieMotionHumanRefusal({
+        kind: "channel",
+        axis: "over",
+        value: name,
+        reason: `${name} moves the whole body, so it cannot be performed over another action`,
+        fix: `perform ${name} as an action of its own`,
+      });
+    const cut: IAutoMovieMotionHumanInterruptRow | undefined = over
+      ? undefined
+      : trial
+        ? HumanSegmentCut.provisional(entering(guess.motion))
+        : HumanSegmentCut.row(entering(guess.motion));
+    const blend: number | undefined = over ? undefined : (cut?.blend ?? BLEND);
+    function again(): preparePaceHumanMotion.IPaced {
+      self.meetings.length = meetings;
+      self.timings.length = timings;
+      return prepared(blend);
+    }
+    const first: preparePaceHumanMotion.IPaced =
+      blend === asked ? guess : again();
+    const ratio: number =
+      cut === undefined ? 0 : prepareReadHumanShare(first.motion)(cut.entry);
+    // A cut that enters within the action puts its time zero before the cut, and
+    // the action is prepared again there.
+    const { context, motion }: preparePaceHumanMotion.IPaced =
+      ratio > 0
+        ? pace({
+            ...first.context,
+            start: start - ratio * first.motion.duration,
+          })
+        : first;
+    admitHumanEvents(name, motion);
+    const timing: IAutoMovieIntentTiming =
+      prepareHumanPlacedTiming(motion)(ratio);
+    if (trial) return timing;
+
+    // An action aligned into its performer's previous one ends that one where
+    // it starts, as the cut the motions just allowed.
+    if (!over && previous !== undefined && start < previous.end - 1e-9) {
+      previous.end = start;
+      self.clipped[previous.entry] = start;
+      HumanPerformanceContacts.cutHolds(person, previous.entry, start);
+    }
+    const located: ReturnType<typeof locate> = locate();
+    const origin: number = start - ratio * motion.duration;
+    const bare: Omit<IAutoMovieMotionHumanSegment, "composed"> = {
+      index: over ? person.overlays.length : person.segments.length,
+      entry: entries.length,
+      id: intent.anchor ?? name,
+      name,
+      params,
+      context: { ...context, start: origin },
+      motion: located(motion),
+      start: origin,
+      entryTime: start,
+      end: start + timing.duration,
+      stops: [],
+      prepare: prepareAgain(self, playing, context, motion, located),
+    };
+    const segment: IAutoMovieMotionHumanSegment = {
+      ...bare,
+      composed: composeHumanSegment(person, bare),
+    };
+    if (over && previous !== undefined)
+      HumanPerformanceOverlays.place(self, person, previous, segment);
+    else {
+      if (previous !== undefined)
+        segment.transition = prepareHumanTransition(
+          person,
+          previous,
+          segment,
+          cut,
+        );
+      HumanPerformanceContacts.hold(person, segment, false);
+      person.segments.push(segment);
+    }
+    if (intent.anchor !== undefined)
+      self.anchors.push(Object.assign(segment, { subject: intent.subject }));
+    composeHumanPerson(person);
+    return timing;
+  };
 }
 
 /*
- * The action an intent follows, or rides when it is performed over one.
+ * The blend of a cut that states none, seconds.
+ */
+const BLEND: number = 0.25;
+
+/*
+ * The action an intent follows, or rides, with its admission of a start and
+ * the state it is left in.
+ */
+interface ICarrier {
+  previous: IAutoMovieMotionHumanSegment | undefined;
+  admit: (start: number) => void;
+  entry: ReturnType<typeof prepareReadHumanEntry>;
+}
+
+/*
+ * An intent follows its performer's last placed action whenever it starts,
+ * which ends where the schedule ended it; one performed over an action rides
+ * the one that carries the body at its start.
+ */
+function prepareCarrier(
+  self: IAutoMovieMotionHumanPerformanceState,
+  person: IAutoMovieMotionHumanSegment.IPerson,
+  intent: IAutoMovieIntent,
+  before: IAutoMovieScheduleEntry | undefined,
+  over: boolean,
+): (start: number) => ICarrier {
+  const name: AutoMovieMotionHumanActionKey = intent.capability;
+  if (over) {
+    const admit: ICarrier["admit"] = prepareAdmitStart(name, undefined, 0);
+    return (start: number): ICarrier => {
+      const previous: IAutoMovieMotionHumanSegment = carrier(
+        person,
+        intent,
+        start,
+      );
+      return {
+        previous,
+        admit,
+        entry: prepareReadHumanEntry(person, previous),
+      };
+    };
+  }
+  const previous: IAutoMovieMotionHumanSegment | undefined =
+    person.segments.at(-1);
+  if (previous !== undefined && before !== undefined)
+    previous.end = self.clipped[before.index] ?? before.end;
+  const followed: ICarrier = {
+    previous,
+    admit: prepareAdmitStart(name, previous, previous?.entryTime ?? 0),
+    entry: prepareReadHumanEntry(person, previous),
+  };
+  return (): ICarrier => followed;
+}
+
+/*
+ * A placed motion whose refusal at a read names its act: its posture tracks,
+ * and the readers they give once a contact stops them, located where the intent
+ * is placed.
+ */
+function prepareLocate(
+  self: IAutoMovieMotionHumanPerformanceState,
+  intent: IAutoMovieIntent,
+): () => (
+  motion: IAutoMovieMotionHumanPrepared,
+) => IAutoMovieMotionHumanPrepared {
+  return () => {
+    const where: IAutoMovieMotionHumanRefusal.IWhere =
+      HumanPerformanceReadWhere(self, intent);
+    function located(read: Read): Read {
+      return (t: number): IAutoMovieMotionHumanPosture =>
+        AutoMovieMotionHumanRefusal.located(
+          where,
+          (): IAutoMovieMotionHumanPosture => read(t),
+        );
+    }
+    return (motion) => ({
+      ...motion,
+      tracks: motion.tracks.map(
+        (
+          track: IAutoMovieMotionHumanPreparedTrack,
+        ): IAutoMovieMotionHumanPreparedTrack => {
+          if (track.type !== "posture") return track;
+          const { stop }: IAutoMovieMotionHumanPreparedPosture = track;
+          return {
+            ...track,
+            read: located(track.read),
+            ...(stop === undefined
+              ? {}
+              : {
+                  stop: (
+                    ...[contacts]: Parameters<typeof stop>
+                  ): Read => located(stop(contacts)),
+                }),
+          };
+        },
+      ),
+    });
+  };
+}
+
+type Read = IAutoMovieMotionHumanPreparedPosture["read"];
+
+/*
+ * A placed action's motion prepared again in its own context on the placed
+ * film, its timing as it was placed.
+ */
+function prepareAgain(
+  self: IAutoMovieMotionHumanPerformanceState,
+  { template }: IAutoMovieMotionHumanPlaying,
+  context: IAutoMovieMotionHumanActionContext,
+  { duration, events, decisive }: IAutoMovieMotionHumanPrepared,
+  located: ReturnType<ReturnType<typeof prepareLocate>>,
+): NonNullable<IAutoMovieMotionHumanSegment["prepare"]> {
+  return (): IAutoMovieMotionHumanPrepared =>
+    located({
+      ...template(settleHumanContext(self, context)),
+      duration,
+      events,
+      ...(decisive === undefined ? {} : { decisive }),
+    });
+}
+/*
+ * The action an intent performed over one rides at its start.
  */
 function carrier(
   person: IAutoMovieMotionHumanSegment.IPerson,
   intent: IAutoMovieIntent,
   start: number,
-  over: boolean,
-): IAutoMovieMotionHumanSegment | undefined {
-  if (!over) return person.segments.at(-1);
+): IAutoMovieMotionHumanSegment {
   const name: AutoMovieMotionHumanActionKey = intent.capability;
   const found: IAutoMovieMotionHumanSegment | undefined =
     [...person.segments].reverse().find(
@@ -200,51 +353,29 @@ function carrier(
 /*
  * An action starts within the film and no earlier than the one before it.
  */
-function admitStart(
+function prepareAdmitStart(
   name: AutoMovieMotionHumanActionKey,
   previous: IAutoMovieMotionHumanSegment | undefined,
-  start: number,
-  over: boolean,
-): void {
-  const floor: number = over ? 0 : (previous?.entryTime ?? 0);
-  if (start >= floor - 1e-9) return;
-  throw new AutoMovieMotionHumanRefusal({
-    kind: "cut",
-    axis: "sync",
-    value: start,
-    feasible: {
-      kind: "range",
-      minimum: Math.max(0, floor),
-      maximum: null,
-      unit: "s",
-    },
-    reason: `${name} would start at ${start.toFixed(2)} s, before ${
-      start < -1e-9 || previous === undefined
-        ? "the film begins"
-        : `${previous.name} begins at ${previous.entryTime.toFixed(2)} s`
-    }`,
-    fix: "align it to a later instant, or give it a smaller negative offset",
-  });
-}
-
-/*
- * A motion whose aligned event keeps the lead the alignment read, by its data's
- * time scale alone.
- */
-function aligned(
-  self: IAutoMovieMotionHumanPerformanceState,
-  intent: IAutoMovieIntent,
-  motion: IAutoMovieMotionHumanPrepared,
-  trial: boolean,
-): IAutoMovieMotionHumanPrepared {
-  const kept: IAutoMovieMotionHumanPerformanceState.IAligned | undefined =
-    trial || self.aligned?.intent !== intent ? undefined : self.aligned;
-  if (kept === undefined) return motion;
-  const event: IAutoMovieMotionEvent | undefined = motion.events.find(
-    (each: IAutoMovieMotionEvent): boolean => each.name === kept.instant,
-  );
-  const own: number = (event?.share ?? 1) * motion.duration;
-  return own <= 0 || kept.lead <= 0
-    ? motion
-    : retimeHumanMotion(motion, kept.lead / own);
+  floor: number,
+): (start: number) => void {
+  return (start: number): void => {
+    if (start >= floor - 1e-9) return;
+    throw new AutoMovieMotionHumanRefusal({
+      kind: "cut",
+      axis: "sync",
+      value: start,
+      feasible: {
+        kind: "range",
+        minimum: Math.max(0, floor),
+        maximum: null,
+        unit: "s",
+      },
+      reason: `${name} would start at ${start.toFixed(2)} s, before ${
+        start < -1e-9 || previous === undefined
+          ? "the film begins"
+          : `${previous.name} begins at ${previous.entryTime.toFixed(2)} s`
+      }`,
+      fix: "align it to a later instant, or give it a smaller negative offset",
+    });
+  };
 }

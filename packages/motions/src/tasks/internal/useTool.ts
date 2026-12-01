@@ -1,9 +1,12 @@
 import type {
   AutoMovieMotionHumanActionName,
+  IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionLaw,
+  IAutoMovieMotionHumanUseTool,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
+import { motionHumanToolCycles } from "../../compose/tool/motionHumanToolCycles";
 
 /* Register the one-handed tool cycles and keep the stock cut table. */
 export namespace useTool {
@@ -39,4 +42,10 @@ export namespace useTool {
    * carries the body: it claims only the parts it moves.
    */
   export const overlay: boolean = true;
+
+  export function plan(
+    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanUseTool.IParams>,
+  ): IAutoMovieMotionHumanUseTool.IPlan {
+    return motionHumanToolCycles(context);
+  }
 }

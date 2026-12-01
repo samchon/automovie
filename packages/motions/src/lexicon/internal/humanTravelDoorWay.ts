@@ -13,16 +13,15 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
  * width, away from where the walker stands.
  * Parameter obstacles: The performance's obstacles.
  * Parameter params: The obstacle and opening to pass through.
- * Parameter here: Where the walker stands, world metres.
- * Returns: The obstacle, its opening, the way out and points along it.
+ * Returns: The obstacle, its opening, the way out and points along it, by where
+ * the walker stands, world metres.
  * When the performance has no such obstacle, the
  * obstacle has no such opening, or several openings and none is named.
  */
-export function humanTravelDoorWay(
+export function prepareHumanTravelDoorWay(
   obstacles: readonly IAutoMovieMotionHumanObstacle[],
   params: Pick<IAutoMovieMotionHumanTravelDoor.IParams, "through" | "aperture">,
-  here: IAutoMovieVector3,
-): humanTravelDoorWay.IWay {
+): (here: IAutoMovieVector3) => humanTravelDoorWay.IWay {
   const obstacle: IAutoMovieMotionHumanObstacle | undefined = obstacles.find(
     (o: IAutoMovieMotionHumanObstacle): boolean => o.subject === params.through,
   );
@@ -62,26 +61,25 @@ export function humanTravelDoorWay(
             : `${params.through} has no opening ${params.aperture}`,
       fix: "name an obstacle of the performance and one of its openings",
     });
-  const side: number =
-    (opening.at.x - here.x) * -opening.across.z +
-      (opening.at.z - here.z) * opening.across.x >=
-    0
-      ? 1
-      : -1;
-  const out: IAutoMovieVector3 = {
-    x: -opening.across.z * side,
-    y: 0,
-    z: opening.across.x * side,
-  };
-  return {
-    obstacle,
-    opening,
-    out,
-    along: (metres: number): IAutoMovieVector3 => ({
-      x: opening.at.x + out.x * metres,
+  const { at, across }: IAutoMovieMotionObstacleAperture = opening;
+  return (here) => {
+    const side: number =
+      (at.x - here.x) * -across.z + (at.z - here.z) * across.x >= 0 ? 1 : -1;
+    const out: IAutoMovieVector3 = {
+      x: -across.z * side,
       y: 0,
-      z: opening.at.z + out.z * metres,
-    }),
+      z: across.x * side,
+    };
+    return {
+      obstacle,
+      opening,
+      out,
+      along: (metres: number): IAutoMovieVector3 => ({
+        x: at.x + out.x * metres,
+        y: 0,
+        z: at.z + out.z * metres,
+      }),
+    };
   };
 }
 

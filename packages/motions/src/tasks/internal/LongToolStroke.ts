@@ -505,7 +505,9 @@ function keyed(
     const b: IKey = keys[Math.min(keys.length - 1, k + 1)]!;
     return {
       a,
-      b,
+      span: b.share - a.share,
+      slide: b.slide - a.slide,
+      reach: b.reach - a.reach,
       line: AutoMovieEngineVector3.prepareLerp(a.line, b.line),
       face: AutoMovieEngineVector3.prepareLerp(a.face, b.face),
     };
@@ -522,12 +524,10 @@ function keyed(
     const after: number = keyBy(s);
     const segment: ISegment =
       segments[after === keys.length ? 0 : Math.max(0, after - 1)]!;
-    const { a, b }: ISegment = segment;
+    const { a, span }: ISegment = segment;
     const u: number =
-      b.share > a.share
-        ? AutoMovieEngineMotionSampling.minimumJerkShare(
-            (s - a.share) / (b.share - a.share),
-          )
+      span > 0
+        ? AutoMovieEngineMotionSampling.minimumJerkShare((s - a.share) / span)
         : 0;
     const line: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
       segment.line(u),
@@ -549,19 +549,22 @@ function keyed(
       ),
       line,
       facing,
-      slide: a.slide + (b.slide - a.slide) * u,
-      reach: a.reach + (b.reach - a.reach) * u,
+      slide: a.slide + segment.slide * u,
+      reach: a.reach + segment.reach * u,
     };
   };
 }
 
 /*
- * A key and the key after it, with the lines between their lines and between
- * their faces by the ratio of the segment.
+ * A key and the key after it: the share, the slide and the reach between them,
+ * and the lines between their lines and between their faces by the ratio of the
+ * segment.
  */
 interface ISegment {
   a: IKey;
-  b: IKey;
+  span: number;
+  slide: number;
+  reach: number;
   line: (ratio: number) => IAutoMovieVector3;
   face: (ratio: number) => IAutoMovieVector3;
 }

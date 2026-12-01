@@ -51,11 +51,10 @@ export function prepareKissCanLower(
   };
   const fits = (one: ISlack, sink: number): boolean =>
     one !== null && one.hip.y - sink >= one.ankle.y && sink <= one.slack;
-  // The left leg is read whatever the descent; the right only where the left
-  // allows it, as the legs were read in turn.
+  // The legs are fixed by the posture and the stance; the descent alone is read.
   const left: ISlack = slackOf("left");
-  return (sink: number): boolean =>
-    fits(left, sink) && fits(slackOf("right"), sink);
+  const right: ISlack = slackOf("right");
+  return (sink: number): boolean => fits(left, sink) && fits(right, sink);
 }
 
 /*

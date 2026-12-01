@@ -7,9 +7,8 @@ import type {
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
 
-import { humanPartnerClearOnto } from "../../compose/internal/humanPartnerClearOnto";
+import { prepareHumanPartnerClearOnto } from "../../compose/internal/humanPartnerClearOnto";
 import { touchHoldRests } from "../../touch/internal/touchHoldRests";
-import { humanColliderBones } from "../../posture/internal/humanColliderBones";
 import { prepareHumanCollidersPlaced } from "../../posture/internal/prepareHumanCollidersPlaced";
 
 /*
@@ -40,7 +39,7 @@ export function placeOverHeadPartner(
   ];
   // The resting surface can ride a bone without a collider. Read those
   // carriers together with the collision bones in one displayed pose.
-  const collision = humanColliderBones(partner.body);
+  const collision = partner.body.colliders.bones;
   const demand = collision.filter(
     (value, at, list): boolean => list.indexOf(value) === at,
   );
@@ -52,6 +51,10 @@ export function placeOverHeadPartner(
       demand.push(carrier);
   const place: ReturnType<typeof prepareHumanCollidersPlaced> =
     prepareHumanCollidersPlaced(partner.body, collision);
+  const onLeft: ReturnType<typeof prepareHumanPartnerClearOnto> =
+    prepareHumanPartnerClearOnto("leftArm");
+  const onRight: ReturnType<typeof prepareHumanPartnerClearOnto> =
+    prepareHumanPartnerClearOnto("rightArm");
   return {
     ...plan,
     posture: (
@@ -89,12 +92,7 @@ export function placeOverHeadPartner(
       const rests: IAutoMovieMotionHumanColliders.IPlaced[] = [];
       for (const segment of segments)
         (resting(segment) ? rests : clear).push(segment);
-      return humanPartnerClearOnto(
-        humanPartnerClearOnto(shown, "leftArm", clear, rests),
-        "rightArm",
-        clear,
-        rests,
-      );
+      return onRight(onLeft(shown, clear, rests), clear, rests);
     },
   };
 }

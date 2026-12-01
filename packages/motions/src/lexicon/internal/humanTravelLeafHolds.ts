@@ -17,16 +17,15 @@ import type {
   IAutoMovieResolvedBone,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
-  IAutoMovieMotionHumanResolveHumanPosture,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
 import { motionHumanGripChoice } from "../../compose/internal/motionHumanGripChoice";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { poseBones } from "../../posture/internal/poseBones";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
-import { humanTrunkPoseTip } from "../../compose/internal/humanTrunkPoseTip";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareHumanTrunkPoseTip } from "../../compose/internal/humanTrunkPoseTip";
 import type { IHumanGripChoiceChosen } from "../../compose/internal/IHumanGripChoiceChosen";
 
 /*
@@ -108,11 +107,9 @@ export namespace humanTravelLeafHolds {
     context: IAutoMovieMotionHumanActionContext,
     props: IProps,
   ): number | undefined {
-    const site = (seconds: number): IAutoMovieRigidTransform =>
-      AutoMovieMotionHumanFrame.at(context, {
-        target: props.handle,
-        seconds,
-      });
+    const left: boolean = props.side === "left";
+    const site: (t: number) => IAutoMovieRigidTransform =
+      AutoMovieMotionHumanFrame.prepareAt(context, { target: props.handle });
     const taken: IAutoMovieRigidTransform = site(props.take);
     const unturned: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
       taken.rotation,
@@ -121,7 +118,7 @@ export namespace humanTravelLeafHolds {
       prop: props.handle.entity ?? context.subject,
       site: props.handle.site,
       side: props.side,
-      seconds: props.take,
+      time: props.take,
     });
     // The wrist in the site's frame at the take, bound there.
     const point: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
@@ -132,8 +129,10 @@ export namespace humanTravelLeafHolds {
       unturned,
       chosen.wrist.rotation,
     );
-    const hand: AutoMovieHumanoidBone = `${props.side}Hand`;
-    const requested: readonly AutoMovieHumanoidBone[] = [hand];
+    const hand: AutoMovieHumanoidBone = left ? "leftHand" : "rightHand";
+    const handAt: number = left
+      ? AutoMovieEngineBoneIndex.leftHand
+      : AutoMovieEngineBoneIndex.rightHand;
     const projection: IAutoMovieMotionHumanPosture.Projection =
       context.body.projection;
     const forearm: number = context.body.measure.forearm;
@@ -144,39 +143,49 @@ export namespace humanTravelLeafHolds {
       chosen.wrist.point,
       AutoMovieEngineQuaternion.rotateVector(
         chosen.wrist.rotation,
-        HumanHand.offset(context.body, props.side, "grip").point,
+        HumanHand.prepareOffset(context.body, props.side, "grip")().point,
       ),
     );
     const reach: IAutoMovieMotionHumanReach.IMeasured =
-      AutoMovieMotionHumanReach.measure(context, {
-        limb: `${props.side}Arm`,
+      AutoMovieMotionHumanReach.prepareMeasure(context, {
+        limb: left ? "leftArm" : "rightArm",
         side: props.side,
         target: {
           type: "world",
           transform: { position: socket, rotation: chosen.wrist.rotation },
         },
-        seconds: props.take,
         effector: { type: "hand", side: props.side, surface: "grip" },
-      });
+      })(props.take);
     const lean: number = reach.slack < 0 ? reach.lean : 0;
-    function base(seconds: number): IAutoMovieMotionHumanPosture {
-      const standing: IAutoMovieMotionHumanPosture = props.standing.posture(
-        seconds,
-        undefined,
-        projection,
-      );
-      return lean > 0
-        ? humanTrunkPoseTip(context.body, standing, lean, 0)
-        : standing;
+    const tip: ReturnType<typeof prepareHumanTrunkPoseTip> =
+      prepareHumanTrunkPoseTip(context.body);
+    function standing(t: number): IAutoMovieMotionHumanPosture {
+      return props.standing.posture(t, undefined, projection);
     }
+    const base: (t: number) => IAutoMovieMotionHumanPosture =
+      lean > 0 ? (t) => tip(standing(t), lean, 0) : standing;
+    const reached: (
+      posture: IAutoMovieMotionHumanPosture,
+      goal: IAutoMovieHumanLimbGoal,
+    ) => IAutoMovieMotionHumanPosture = left
+      ? (posture, goal) => ({
+          ...posture,
+          limbs: { ...posture.limbs, leftArm: goal },
+        })
+      : (posture, goal) => ({
+          ...posture,
+          limbs: { ...posture.limbs, rightArm: goal },
+        });
+    const resolve: ReturnType<typeof prepareResolveHumanPosture> =
+      prepareResolveHumanPosture(context.body, [hand]);
+    const bonesOf: ReturnType<typeof preparePoseBones> = preparePoseBones(
+      context.body,
+      [hand],
+    );
 
     // The arm's fit to the bound grasp at a second, on the standing posture.
-    function fit(seconds: number): {
-      goal: IAutoMovieHumanLimbGoal;
-      bone: IAutoMovieResolvedBone;
-      turn: IAutoMovieQuaternion;
-    } {
-      const now: IAutoMovieRigidTransform = site(seconds);
+    function fit(t: number): IFit {
+      const now: IAutoMovieRigidTransform = site(t);
       const at: IAutoMovieVector3 = AutoMovieEngineVector3.add(
         now.position,
         AutoMovieEngineQuaternion.rotateVector(now.rotation, point),
@@ -188,23 +197,12 @@ export namespace humanTravelLeafHolds {
         // `AutoMovieMotionHumanGrip.at` gives it.
         bend: { x: at.x, y: at.y - forearm, z: at.z },
       };
-      const posture: IAutoMovieMotionHumanPosture = base(seconds);
-      const pose: IAutoMovieMotionHumanResolveHumanPosture.ISeeded["pose"] =
-        resolveHumanPosture(
-          context.body,
-          {
-            ...posture,
-            limbs: { ...posture.limbs, [`${props.side}Arm`]: goal },
-          }, { requested },
-        ).pose;
-      const bone: IAutoMovieResolvedBone = poseBones(
-        context.body,
-        pose,
-        requested,
-      )[AutoMovieEngineBoneIndex[hand]]!;
+      const bone: IAutoMovieResolvedBone = bonesOf(
+        resolve(reached(base(t), goal)).pose,
+      )[handAt]!;
       return { goal, bone, turn: now.rotation };
     }
-    const first = fit(props.take);
+    const first: IFit = fit(props.take);
     const held: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
       AutoMovieEngineQuaternion.inverse(first.turn),
       first.bone.worldRotation,
@@ -221,10 +219,7 @@ export namespace humanTravelLeafHolds {
     // The fit's miss, metres at the hand's far end, and whether it loses the
     // handle there: the wrist farther than `HOLD` past the take's own miss,
     // or the hand turned off the take's attitude carried with the site.
-    function miss(now: ReturnType<typeof fit>): {
-      error: number;
-      lost: boolean;
-    } {
+    function miss(now: IFit): IMiss {
       const off: number = AutoMovieEngineVector3.distance(
         now.bone.worldPosition,
         now.goal.point,
@@ -243,27 +238,20 @@ export namespace humanTravelLeafHolds {
     // no fit: the take, the rest, the largest turn of the leaf (where the
     // grasp's attitude asks most of the wrist) and the handle's farthest
     // point from the shoulder (where it asks most of the arm's reach).
-    const shoulder: IAutoMovieVector3 = shoulderAt(
-      context,
-      props.side,
-      base(props.take),
-    );
-    let largest: { seconds: number; value: number } = {
-      seconds: props.take,
-      value: 0,
-    };
-    let farthest: { seconds: number; value: number } = {
-      seconds: props.take,
-      value: 0,
-    };
+    const shoulder: IAutoMovieVector3 = prepareShoulder(
+      context.body,
+      left,
+    )(base(props.take));
+    let largest: IPeak = { time: props.take, value: 0 };
+    let farthest: IPeak = { time: props.take, value: 0 };
     for (
-      let seconds: number = props.take;
-      seconds <= props.rests + 1e-9;
-      seconds += props.tick
+      let t: number = props.take;
+      t <= props.rests + 1e-9;
+      t += props.tick
     ) {
-      const now: IAutoMovieRigidTransform = site(seconds);
+      const now: IAutoMovieRigidTransform = site(t);
       const turn: number = angle(now.rotation, taken.rotation);
-      if (turn > largest.value) largest = { seconds, value: turn };
+      if (turn > largest.value) largest = { time: t, value: turn };
       const reach: number = AutoMovieEngineVector3.distance(
         AutoMovieEngineVector3.add(
           now.position,
@@ -271,22 +259,22 @@ export namespace humanTravelLeafHolds {
         ),
         shoulder,
       );
-      if (reach > farthest.value) farthest = { seconds, value: reach };
+      if (reach > farthest.value) farthest = { time: t, value: reach };
     }
     const knots: number[] = [
-      ...[props.take, largest.seconds, farthest.seconds, props.rests],
+      ...[props.take, largest.time, farthest.time, props.rests],
     ].sort((a: number, b: number): number => a - b);
 
     // The fit at the knots, and between two knots at the interval's middle
     // wherever the miss there is farther than `HOLD` from the line between
     // its ends (AutoKnots, Vitenti et al. 2024), down to one reading apart.
-    function at(seconds: number): { error: number; lost: boolean } {
-      return miss(seconds === props.take ? first : fit(seconds));
+    function at(t: number): IMiss {
+      return miss(t === props.take ? first : fit(t));
     }
     function refine(a: number, b: number): number | undefined {
       if (b - a <= props.tick) return undefined;
       const middle: number = (a + b) / 2;
-      const value = at(middle);
+      const value: IMiss = at(middle);
       if (value.lost) return middle;
       if (Math.abs(value.error - (at(a).error + at(b).error) / 2) <= HOLD)
         return undefined;
@@ -302,20 +290,48 @@ export namespace humanTravelLeafHolds {
 }
 
 /*
+ * The arm's fit to the bound grasp at a second: its goal, its hand and the
+ * site's rotation.
+ */
+interface IFit {
+  goal: IAutoMovieHumanLimbGoal;
+  bone: IAutoMovieResolvedBone;
+  turn: IAutoMovieQuaternion;
+}
+
+/*
+ * A fit's miss, metres at the hand's far end, and whether it loses the handle.
+ */
+interface IMiss {
+  error: number;
+  lost: boolean;
+}
+
+/*
+ * A reading's greatest value so far and its second.
+ */
+interface IPeak {
+  time: number;
+  value: number;
+}
+
+/*
  * The shoulder joint of a side on a posture, world metres.
  */
-function shoulderAt(
-  context: IAutoMovieMotionHumanActionContext,
-  side: AutoMovieHumanSide,
-  posture: IAutoMovieMotionHumanPosture,
-): IAutoMovieVector3 {
-  const bone: AutoMovieHumanoidBone = `${side}UpperArm`;
-  const requested: readonly AutoMovieHumanoidBone[] = [bone];
-  return poseBones(
-    context.body,
-    resolveHumanPosture(context.body, posture, { requested }).pose,
-    requested,
-  )[AutoMovieEngineBoneIndex[bone]]!.worldPosition;
+function prepareShoulder(
+  body: IAutoMovieMotionHumanActionContext["body"],
+  left: boolean,
+): (posture: IAutoMovieMotionHumanPosture) => IAutoMovieVector3 {
+  const bone: AutoMovieHumanoidBone = left ? "leftUpperArm" : "rightUpperArm";
+  const index: number = left
+    ? AutoMovieEngineBoneIndex.leftUpperArm
+    : AutoMovieEngineBoneIndex.rightUpperArm;
+  const resolve: ReturnType<typeof prepareResolveHumanPosture> =
+    prepareResolveHumanPosture(body, [bone]);
+  const bonesOf: ReturnType<typeof preparePoseBones> = preparePoseBones(body, [
+    bone,
+  ]);
+  return (posture) => bonesOf(resolve(posture).pose)[index]!.worldPosition;
 }
 
 /*

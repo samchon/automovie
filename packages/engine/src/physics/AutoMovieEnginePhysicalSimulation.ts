@@ -800,9 +800,8 @@ export class AutoMovieEnginePhysicalSimulation {
         typeof AutoMovieEnginePhysicalSpanContacts.prepareRecord
       > = AutoMovieEnginePhysicalSpanContacts.prepareRecord(owned, bound);
 
-      // Whether each step keeps a checkpoint.
-      const snapshots: boolean[] = [];
-      for (const step of plan.snapshots) snapshots[step] = true;
+      // The place of the plan's next checkpoint step, which increase.
+      let next: number = 0;
       for (let step: number = start + 1; step <= count; step++) {
         signal?.throwIfAborted();
         // The step's own second; a substep's is `t`.
@@ -895,7 +894,8 @@ export class AutoMovieEnginePhysicalSimulation {
           if (!found.includes(active[at]!)) active.splice(at, 1);
         settle(step, time);
         cache.frames.push(settledFrame(readFrame(time)));
-        if (snapshots[step] === true)
+        if (plan.snapshots[next] === step) {
+          next++;
           AutoMovieEnginePhysicalSimulation.captureCheckpoint({
             cache,
             world,
@@ -903,6 +903,7 @@ export class AutoMovieEnginePhysicalSimulation {
             active,
             step,
           });
+        }
         if (step % owned.yieldEvery === 0 || step === count)
           await yieldPhysicalSimulation(
             step,

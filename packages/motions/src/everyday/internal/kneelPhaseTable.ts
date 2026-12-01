@@ -15,9 +15,9 @@ import { WALK_ROOT_REFERENCE_HIP } from "../../compose/locomotion/walkRoot";
  * Parameter keys: The kneel's key count.
  * Parameter kind: The kneel's kind.
  * Parameter marks: The kind's contact marks at the bottom key.
- * Parameter hold: The hold, seconds.
- * Parameter rise: Whether it rises again.
- * Returns: The phases in order.
+ * Returns: The reader of the phases in order by the hold, seconds, and whether
+ * it rises again: the way down and the marks are made here, and the reader
+ * spreads them before the hold and the way back up.
  */
 export function prepareKneelPhaseTable(
   m: Pick<IAutoMovieBodyMeasure, "hipHeight">,
@@ -38,31 +38,40 @@ export function prepareKneelPhaseTable(
       : kind === "both"
         ? ["kneeOff", "frontUp", "stepForward"]
         : ["seatOff", "kneeOff", "frontUp", "stepForward"];
-  return (hold: number, rise: boolean): kneelPhaseTable.IPhase[] => {
-    const phases: kneelPhaseTable.IPhase[] = [];
-    for (let i: number = 0; i + 1 < keys; i++)
-      phases.push({
-        name: downNames[i]![0],
-        seconds: downNames[i]![1] * scale,
-        from: i,
-        to: i + 1,
-      });
-    const bottom: number = keys - 1;
-    for (const mark of marks)
-      phases.push({ name: mark, seconds: 0, from: bottom, to: bottom });
-    phases.push({ name: "settled", seconds: hold, from: bottom, to: bottom });
-    if (rise) {
-      for (let i: number = bottom; i > 0; i--)
-        phases.push({
-          name: upNames[bottom - i]!,
-          seconds: phases[i - 1]!.seconds,
-          from: i,
-          to: i - 1,
-        });
-      phases.push({ name: "stood", seconds: 0, from: 0, to: 0 });
-    }
-    return phases;
-  };
+  const bottom: number = keys - 1;
+  // The way down through the keys, then the marks at the bottom key.
+  const down: kneelPhaseTable.IPhase[] = [];
+  for (let i: number = 0; i + 1 < keys; i++)
+    down.push({
+      name: downNames[i]![0],
+      seconds: downNames[i]![1] * scale,
+      from: i,
+      to: i + 1,
+    });
+  const marked: kneelPhaseTable.IPhase[] = marks.map(
+    (mark: string): kneelPhaseTable.IPhase => ({
+      name: mark,
+      seconds: 0,
+      from: bottom,
+      to: bottom,
+    }),
+  );
+  // The way back up through the same keys at the same lengths.
+  const up: kneelPhaseTable.IPhase[] = [];
+  for (let i: number = bottom; i > 0; i--)
+    up.push({
+      name: upNames[bottom - i]!,
+      seconds: down[i - 1]!.seconds,
+      from: i,
+      to: i - 1,
+    });
+  up.push({ name: "stood", seconds: 0, from: 0, to: 0 });
+  return (hold: number, rise: boolean): kneelPhaseTable.IPhase[] => [
+    ...down,
+    ...marked,
+    { name: "settled", seconds: hold, from: bottom, to: bottom },
+    ...(rise ? up : []),
+  ];
 }
 
 /*

@@ -76,6 +76,12 @@ export function kissPresentedHand(
     ["relax", "end"],
   );
   // Include all contact-entry and release instants of the original film grid.
+  // The envelope rises, then falls, so each side's values run one way and a
+  // repeat on a side is its neighbour; a value of the fall that the rise has
+  // met is found by walking the rise's values back as the fall's go down.
+  const rising: number[] = [];
+  const falling: number[] = [];
+  const dropping: number = clock.at("relax");
   for (
     let k: number = Math.ceil(heldHand.start * 24);
     k <= Math.floor((heldHand.start + clock.duration) * 24);
@@ -83,7 +89,15 @@ export function kissPresentedHand(
   ) {
     const t: number = k / 24 - heldHand.start;
     const phase: number = envelope(t);
-    if (phase > 0 && !phases.includes(phase)) phases.push(phase);
+    if (phase <= 0 || phase === 1) continue;
+    const side: number[] = t < dropping ? rising : falling;
+    if (side[side.length - 1] !== phase) side.push(phase);
+  }
+  phases.push(...rising);
+  let met: number = rising.length - 1;
+  for (const phase of falling) {
+    while (met >= 0 && rising[met]! > phase) --met;
+    if (met < 0 || rising[met] !== phase) phases.push(phase);
   }
   const hipTurns: number[] = (["leftUpperLeg", "rightUpperLeg"] as const).map(
     (bone) => {

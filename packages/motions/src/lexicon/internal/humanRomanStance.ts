@@ -16,77 +16,58 @@ import type {
  * shank ahead of and above its foot.
  * Parameter measure: The body's heights and shank.
  * Parameter entry: The entry posture the stance keeps the rest of.
- * Parameter left: The left seat's frame.
- * Parameter right: The right seat's frame.
- * Returns: The standing posture.
+ * Returns: The standing posture, by the left and the right seat's frame.
  */
-export function humanRomanStance(
+export function prepareHumanRomanStance(
   measure: Pick<IAutoMovieBodyMeasure, "ankleHeight" | "shank" | "hipHeight">,
   entry: IAutoMovieMotionHumanPosture,
+): (
   left: IAutoMovieRigidTransform,
   right: IAutoMovieRigidTransform,
-): IAutoMovieMotionHumanPosture {
-  const ahead: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-    AutoMovieEngineQuaternion.rotateVector(left.rotation, { x: 0, y: 0, z: 1 }),
-    AutoMovieEngineQuaternion.rotateVector(right.rotation, {
-      x: 0,
-      y: 0,
-      z: 1,
-    }),
-  );
-  const middle: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(
-    left.position,
-    right.position,
-    0.5,
-  );
-  const level: IAutoMovieVector3 = AutoMovieEngineVector3.normalize({
-    x: ahead.x,
-    y: 0,
-    z: ahead.z,
-  });
-  function ankle(p: IAutoMovieVector3): IAutoMovieVector3 {
-    return AutoMovieEngineVector3.add(p, {
-      x: 0,
-      y: measure.ankleHeight,
-      z: 0,
-    });
-  }
-  function knee(p: IAutoMovieVector3): IAutoMovieVector3 {
-    return AutoMovieEngineVector3.add(
-      p,
-      AutoMovieEngineVector3.add(
-        AutoMovieEngineVector3.scale(level, measure.shank),
-        {
-          x: 0,
-          y: measure.shank,
-          z: 0,
-        },
-      ),
+) => IAutoMovieMotionHumanPosture {
+  const { shank }: typeof measure = measure;
+  const forward: IAutoMovieVector3 = { x: 0, y: 0, z: 1 };
+  const hip: IAutoMovieVector3 = { x: 0, y: measure.hipHeight, z: 0 };
+  const ankle: IAutoMovieVector3 = { x: 0, y: measure.ankleHeight, z: 0 };
+  const rise: IAutoMovieVector3 = { x: 0, y: shank, z: 0 };
+  return (left, right) => {
+    const ahead: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+      AutoMovieEngineQuaternion.rotateVector(left.rotation, forward),
+      AutoMovieEngineQuaternion.rotateVector(right.rotation, forward),
     );
-  }
-  return {
-    ...entry,
-    root: AutoMovieEngineVector3.add(middle, {
-      x: 0,
-      y: measure.hipHeight,
-      z: 0,
-    }),
-    yaw: (Math.atan2(ahead.x, ahead.z) * 180) / Math.PI,
-    pitch: 0,
-    roll: 0,
-    joints: {},
-    limbs: {
-      leftLeg: {
-        point: ankle(left.position),
-        bend: knee(left.position),
-        planted: true,
+    const middle: IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(
+      left.position,
+      right.position,
+    )(0.5);
+    const level: IAutoMovieVector3 = AutoMovieEngineVector3.normalize({
+      x: ahead.x,
+      y: 0,
+      z: ahead.z,
+    });
+    const knee: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+      AutoMovieEngineVector3.scale(level, shank),
+      rise,
+    );
+    return {
+      ...entry,
+      root: AutoMovieEngineVector3.add(middle, hip),
+      yaw: (Math.atan2(ahead.x, ahead.z) * 180) / Math.PI,
+      pitch: 0,
+      roll: 0,
+      joints: {},
+      limbs: {
+        leftLeg: {
+          point: AutoMovieEngineVector3.add(left.position, ankle),
+          bend: AutoMovieEngineVector3.add(left.position, knee),
+          planted: true,
+        },
+        rightLeg: {
+          point: AutoMovieEngineVector3.add(right.position, ankle),
+          bend: AutoMovieEngineVector3.add(right.position, knee),
+          planted: true,
+        },
       },
-      rightLeg: {
-        point: ankle(right.position),
-        bend: knee(right.position),
-        planted: true,
-      },
-    },
+    };
   };
 }
 

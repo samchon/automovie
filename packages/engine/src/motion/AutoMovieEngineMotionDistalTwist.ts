@@ -491,7 +491,9 @@ function prepareSolveProjection(
     // so the estimate reads the change from that twist, and for a hand turned
     // about half a turn from it the estimate falls on either side of the
     // barrier between the range's ends, frame by frame.
-    const start: number = clampedAt(request.reference ?? turned).twist ?? 0;
+    const asked: number = request.reference ?? turned;
+    const askedJoint: IAutoMovieJointPose = clampedAt(asked);
+    const start: number = askedJoint.twist ?? 0;
 
     // K: the request seen from the mid bone's articulation before its twist.
     const untwisted: IAutoMovieQuaternion =
@@ -541,7 +543,7 @@ function prepareSolveProjection(
     // The forearm's range, and the clinical twist of each solution inside it.
     const low: number = clampedAt(-1e6).twist ?? 0;
     const high: number = clampedAt(1e6).twist ?? 0;
-    const candidates: number[] = [low, high, start];
+    const candidates: number[] = [low, high];
     for (const r of sinusoidZeros([A!, B!, C!])) {
       const clinical: number = toClinical((r * 180) / Math.PI) ?? 0;
       // The alias of the solution nearest the range's middle.
@@ -551,9 +553,11 @@ function prepareSolveProjection(
 
     // The candidate whose clamped effector misses least; between equals, the
     // nearest to the start.
-    const startJoint: IAutoMovieJointPose = clampedAt(start);
+    const startJoint: IAutoMovieJointPose =
+      start === asked ? askedJoint : clampedAt(start);
     const startRead: IMiss = missed(effectorOf(startJoint));
     let chosen: number = start;
+    let chosenJoint: IAutoMovieJointPose = startJoint;
     let chosenRead: IMiss = startRead;
 
     // A start the effector shows within TIE can be neither beaten, since no
@@ -628,7 +632,8 @@ function prepareSolveProjection(
         // A candidate the chord bound puts beyond the best miss and a second
         // tie width (the candidates' own rounding reserve below) can neither
         // win nor tie, so its projection is not read.
-        const demand: IAutoMovieQuaternion = effectorOf(clampedAt(twist));
+        const joint: IAutoMovieJointPose = clampedAt(twist);
+        const demand: IAutoMovieQuaternion = effectorOf(joint);
         if (chord !== undefined) {
           const outside: number = chosenRead.miss + 2 * TIE;
           if (chord(demand) > outside * outside) continue;
@@ -640,6 +645,7 @@ function prepareSolveProjection(
             Math.abs(twist - start) < Math.abs(chosen - start))
         ) {
           chosen = twist;
+          chosenJoint = joint;
           chosenRead = read;
         }
       }
@@ -653,10 +659,20 @@ function prepareSolveProjection(
       // Dowell and Jarratt (1971) close the bracket from its two known scores.
       const direction: number = Math.sign(chosen - start);
       const travel: number = Math.abs(chosen - start);
+      const readAt = (distance: number): IReading => {
+        const joint: IAutoMovieJointPose = clampedAt(
+          start + direction * distance,
+        );
+        return { distance, joint, read: missed(effectorOf(joint)) };
+      };
+      const inside: IReading[] = [];
       const { high: inBand } = AutoMovieEngineMath.bracketedCrossing({
-        f: (distance: number): number =>
-          missed(effectorOf(clampedAt(start + direction * distance))).miss -
-          ceiling,
+        f: (distance: number): number => {
+          const reading: IReading = readAt(distance);
+          const error: number = reading.read.miss - ceiling;
+          if (error <= 0) inside.push(reading);
+          return error;
+        },
         past: (error: number): boolean => error <= 0,
         low: 0,
         high: travel,
@@ -667,22 +683,18 @@ function prepareSolveProjection(
         tolerance: (TIE * 180) / Math.PI,
       });
       if (inBand === travel)
-        return { joint: clampedAt(chosen), projection: chosenRead.projection };
-      // A boundary short of the travel is a distance the crossing read, and
-      // the same twist reads the same projection.
-      const boundary: IAutoMovieJointPose = clampedAt(
-        start + direction * inBand,
-      );
-      return {
-        joint: boundary,
-        projection: paired ? missed(effectorOf(boundary)).projection : undefined,
-      };
+        return { joint: chosenJoint, projection: chosenRead.projection };
+      // A boundary short of the travel is the last distance the crossing read
+      // inside the band.
+      const last: IReading | undefined = inside[inside.length - 1];
+      const { joint, read }: IReading =
+        last !== undefined && last.distance === inBand ? last : readAt(inBand);
+      return { joint, projection: read.projection };
     }
 
     // A candidate that clamps to a twist already read is the same pose: the
     // same miss, never strictly nearer, so it is not read again.
     const read: number[] = [startJoint.twist ?? 0];
-    let chosenJoint: IAutoMovieJointPose = startJoint;
     for (const twist of candidates) {
       const joint: IAutoMovieJointPose = clampedAt(twist);
       const clamped: number = joint.twist ?? 0;
@@ -794,6 +806,16 @@ type Harmonic = [number, number, number];
 interface IMiss {
   miss: number;
   projection: AutoMovieEngineMotionDistalTwist.IProjection | undefined;
+}
+
+/*
+ * A distance from the start toward the chosen twist, degrees, with the mid
+ * articulation clamped there and its effector miss.
+ */
+interface IReading {
+  distance: number;
+  joint: IAutoMovieJointPose;
+  read: IMiss;
 }
 
 /*

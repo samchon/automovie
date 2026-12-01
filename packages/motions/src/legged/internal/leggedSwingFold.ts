@@ -122,6 +122,9 @@ export namespace leggedSwingFold {
     const q: number = 2 * AutoMovieEngineVector3.dot(local, perpendicular);
     const r: number =
       2 * AutoMovieEngineVector3.dot(local, AutoMovieEngineVector3.cross(k, v));
+    // The same squared length as one sinusoid, for the closed form below.
+    const amplitude: number = Math.hypot(q, r);
+    const phase: number = Math.atan2(r, q);
     function squared(theta: number): number {
       return p + q * Math.cos(theta) + r * Math.sin(theta);
     }
@@ -150,8 +153,6 @@ export namespace leggedSwingFold {
       if (reached < low || reached > high) {
         // Ease the flexion back toward zero to where the segment just closes
         // the triangle: q cos + r sin = bound - p, solved in closed form.
-        const amplitude: number = Math.hypot(q, r);
-        const phase: number = Math.atan2(r, q);
         let best: number | null = null;
         for (const bound2 of [low, high]) {
           const cosine: number = (bound2 - p) / amplitude;

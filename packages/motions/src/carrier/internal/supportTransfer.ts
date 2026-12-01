@@ -240,6 +240,8 @@ export function supportTransfer(
     HumanSupportCarry.prepareOf(from.frame, start);
   const deckCarry: (t: number) => IAutoMovieMotionHumanSupportCarry.ICarry =
     HumanSupportCarry.prepareOf(to.frame, start);
+  const dockedCarry: (t: number) => IAutoMovieMotionHumanSupportCarry.ICarry =
+    HumanSupportCarry.prepareOf(to.frame, start + dockEnd);
   const lowerPosture: (
     posture: IAutoMovieMotionHumanPosture,
   ) => IAutoMovieMotionHumanPosture = prepareLowerHumanPosture(body)();
@@ -391,11 +393,7 @@ export function supportTransfer(
         Math.min(trailOn, held / end),
       );
       if (held <= dockEnd) return posture;
-      // The deck is read only after the dock, as a posture there asks.
-      return HumanSupportCarry.posture(
-        HumanSupportCarry.prepareOf(to.frame, start + dockEnd)(start + held),
-        posture,
-      );
+      return HumanSupportCarry.posture(dockedCarry(start + held), posture);
     },
   };
 }

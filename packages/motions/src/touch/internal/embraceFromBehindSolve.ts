@@ -269,12 +269,12 @@ export namespace embraceFromBehindSolve {
       );
     }
 
-    // A point of the solve: metres and radians, read back in degrees.
     const chestContact: ReturnType<typeof prepareContact> = prepareContact(
       body,
       TORSO,
       surfaces.back,
     );
+    // A point of the solve: metres and radians, read back in degrees.
     function solved(x: readonly number[]): ISolved {
       return {
         advance: x[0]!,

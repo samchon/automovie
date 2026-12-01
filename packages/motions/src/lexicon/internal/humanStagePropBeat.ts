@@ -4,7 +4,7 @@ import type {
 } from "@automovie/interface";
 
 /*
- * A stage prop beat's own blocking (`BEATS`): its fallback mark, its seconds,
+ * A stage prop beat's own blocking (`BEATS`): its fallback mark, its duration,
  * its trunk turn, whether the stance steps, and its silhouette sampled over the
  * beat's normalized span.
  * Parameter beat: The beat.
@@ -13,7 +13,7 @@ import type {
 export function humanStagePropBeat(
   beat: IAutoMovieMotionHumanStageProp["beat"],
 ): humanStagePropBeat.IBeat {
-  return BEATS[beat];
+  return BEATS.find(({ name }: INamed): boolean => name === beat)!;
 }
 
 /*
@@ -54,7 +54,7 @@ export namespace humanStagePropBeat {
     /*
      * Authored duration, seconds.
      */
-    seconds: number;
+    duration: number;
     /*
      * Axial trunk travel, degrees in the beat's authoring frame.
      */
@@ -66,20 +66,27 @@ export namespace humanStagePropBeat {
     /*
      * Read the scene silhouette through a normalized pose span.
      */
-    sample(share: number): IPose;
+    sample(ratio: number): IPose;
   }
 }
 
 /*
  * A common carrier pose path for the rigid and linked prop comparison.
  */
-function sampleOffsetDisplay(share: number): humanStagePropBeat.IPose {
-  const lateral: number = Math.cos(Math.PI * share);
+function sampleOffsetDisplay(ratio: number): humanStagePropBeat.IPose {
+  const lateral: number = Math.cos(Math.PI * ratio);
   return {
-    grip: [0.2 * lateral, 0.26 - 0.34 * share, 0.46],
-    axis: [0.3 * lateral, 0.76 - share, 1],
+    grip: [0.2 * lateral, 0.26 - 0.34 * ratio, 0.46],
+    axis: [0.3 * lateral, 0.76 - ratio, 1],
     roll: [0, 1, 0],
   };
+}
+
+/*
+ * A table entry with the beat an author names it by.
+ */
+interface INamed extends humanStagePropBeat.IBeat {
+  name: IAutoMovieMotionHumanStageProp["beat"];
 }
 
 /*
@@ -88,16 +95,15 @@ function sampleOffsetDisplay(share: number): humanStagePropBeat.IPose {
  * (International Wushu Federation, Taolu). All coordinates and times are
  * authored animation values. The shield rows follow separate visual accents.
  */
-const BEATS: Readonly<
-  Record<IAutoMovieMotionHumanStageProp["beat"], humanStagePropBeat.IBeat>
-> = {
-  figureEight: {
+const BEATS: readonly INamed[] = [
+  {
+    name: "figureEight",
     mark: "tip",
-    seconds: 1.8,
+    duration: 1.8,
     turn: 12,
     advance: "step",
-    sample: (share: number): humanStagePropBeat.IPose => {
-      const angle: number = 2 * Math.PI * share;
+    sample: (ratio: number): humanStagePropBeat.IPose => {
+      const angle: number = 2 * Math.PI * ratio;
       return {
         grip: [0.21 * Math.sin(angle), 0.13 * Math.sin(2 * angle) - 0.12, 0.48],
         axis: [0.7 * Math.sin(angle), 1, 0.55 * Math.cos(angle)],
@@ -105,13 +111,14 @@ const BEATS: Readonly<
       };
     },
   },
-  overheadCircle: {
+  {
+    name: "overheadCircle",
     mark: "tip",
-    seconds: 1.9,
+    duration: 1.9,
     turn: 7,
     advance: "none",
-    sample: (share: number): humanStagePropBeat.IPose => {
-      const angle: number = 2 * Math.PI * share;
+    sample: (ratio: number): humanStagePropBeat.IPose => {
+      const angle: number = 2 * Math.PI * ratio;
       return {
         grip: [0.2 * Math.cos(angle), 0.51, 0.36 + 0.12 * Math.sin(angle)],
         axis: [Math.cos(angle), 0.58, Math.sin(angle)],
@@ -119,62 +126,68 @@ const BEATS: Readonly<
       };
     },
   },
-  block: {
+  {
+    name: "block",
     mark: "face",
-    seconds: 1.05,
+    duration: 1.05,
     turn: -10,
     advance: "none",
-    sample: (share: number): humanStagePropBeat.IPose => ({
-      grip: [-0.18 * share, 0.02, 0.36 + 0.17 * share],
-      axis: [-0.17 + 0.17 * share, 0, 1],
+    sample: (ratio: number): humanStagePropBeat.IPose => ({
+      grip: [-0.18 * ratio, 0.02, 0.36 + 0.17 * ratio],
+      axis: [-0.17 + 0.17 * ratio, 0, 1],
       roll: [0, 1, 0],
     }),
   },
-  yield: {
+  {
+    name: "yield",
     mark: "face",
-    seconds: 1.1,
+    duration: 1.1,
     turn: 15,
     advance: "none",
-    sample: (share: number): humanStagePropBeat.IPose => ({
-      grip: [0.15 * share, -0.13 * share, 0.54 - 0.25 * share],
-      axis: [0.25 * share, 0.14 * share, 1],
+    sample: (ratio: number): humanStagePropBeat.IPose => ({
+      grip: [0.15 * ratio, -0.13 * ratio, 0.54 - 0.25 * ratio],
+      axis: [0.25 * ratio, 0.14 * ratio, 1],
       roll: [0, 1, 0],
     }),
   },
-  boss: {
+  {
+    name: "boss",
     mark: "boss",
-    seconds: 1.05,
+    duration: 1.05,
     turn: -8,
     advance: "step",
-    sample: (share: number): humanStagePropBeat.IPose => ({
-      grip: [-0.04, -0.11, 0.34 + 0.16 * share],
+    sample: (ratio: number): humanStagePropBeat.IPose => ({
+      grip: [-0.04, -0.11, 0.34 + 0.16 * ratio],
       axis: [0, 0.04, 1],
       roll: [0, 1, 0],
     }),
   },
-  rim: {
+  {
+    name: "rim",
     mark: "rim",
-    seconds: 1.35,
+    duration: 1.35,
     turn: -16,
     advance: "step",
-    sample: (share: number): humanStagePropBeat.IPose => ({
-      grip: [0.23 - 0.38 * share, -0.11 + 0.13 * share, 0.46],
-      axis: [0.72 - 0.85 * share, 0.23, 1],
+    sample: (ratio: number): humanStagePropBeat.IPose => ({
+      grip: [0.23 - 0.38 * ratio, -0.11 + 0.13 * ratio, 0.46],
+      axis: [0.72 - 0.85 * ratio, 0.23, 1],
       roll: [0, 1, 0],
     }),
   },
-  offset: {
+  {
+    name: "offset",
     mark: "face",
-    seconds: 1.3,
+    duration: 1.3,
     turn: -8,
     advance: "none",
     sample: sampleOffsetDisplay,
   },
-  linked: {
+  {
+    name: "linked",
     mark: "link",
-    seconds: 1.3,
+    duration: 1.3,
     turn: -8,
     advance: "none",
     sample: sampleOffsetDisplay,
   },
-};
+];

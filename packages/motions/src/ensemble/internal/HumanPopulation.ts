@@ -173,8 +173,9 @@ export namespace HumanPopulation {
 
     // The poses over the stride, moved to the origin facing +Z with the travel taken out.
     const period: number = next.seconds - start.seconds;
-    const first: IAutoMoviePose = performance.pose(template, start.seconds);
-    const last: IAutoMoviePose = performance.pose(template, next.seconds);
+    const shown: (t: number) => IAutoMoviePose = performance.pose(template);
+    const first: IAutoMoviePose = shown(start.seconds);
+    const last: IAutoMoviePose = shown(next.seconds);
     const origin: IAutoMovieVector3 = first.root?.translation ?? {
       x: 0,
       y: 0,
@@ -196,12 +197,7 @@ export namespace HumanPopulation {
     const poses: IAutoMoviePose[] = [];
     for (let i: number = 0; i < samples; ++i) {
       const ratio: number = i / samples;
-      poses.push(
-        travelled(
-          ratio,
-          performance.pose(template, start.seconds + ratio * period),
-        ),
-      );
+      poses.push(travelled(ratio, shown(start.seconds + ratio * period)));
     }
     return {
       gait: segment.name,
@@ -281,7 +277,7 @@ export namespace HumanPopulation {
         fix: "select a stand whose settled pose is displayed on ground",
       });
 
-    const pose: IAutoMoviePose = performance.pose(template, at);
+    const pose: IAutoMoviePose = performance.pose(template)(at);
     const floor: number = HumanSupportFrame.floor(
       segment.context.body,
       segment.context.entry,
@@ -318,9 +314,9 @@ export namespace HumanPopulation {
     segments(subject: string): readonly ISegment[];
 
     /*
-     * The displayed pose at a film second.
+     * Prepare the subject's displayed pose, read by a film second.
      */
-    pose(subject: string, seconds: number): IAutoMoviePose;
+    pose(subject: string): (t: number) => IAutoMoviePose;
   }
 
   /*

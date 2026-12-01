@@ -20,10 +20,10 @@ import type {
   IAutoMovieScheduleEntry,
 } from "@automovie/interface";
 
-import { humanFrameScope } from "../../authoring/internal/humanFrameScope";
+import { prepareHumanFrameScope } from "../../authoring/internal/humanFrameScope";
 import { retimeHumanPart } from "../../compose/prepared/retimeHumanPart";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { poseBones } from "../../posture/internal/poseBones";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { HumanSkill } from "../../skill/internal/HumanSkill";
 import { HumanForce } from "./HumanForce";
 import { prepareHumanCarrier } from "./prepareHumanCarrier";
@@ -61,7 +61,7 @@ export function prepareHumanContext(
   function ownBones(
     requested?: readonly AutoMovieHumanoidBone[],
   ): IAutoMovieResolvedBones {
-    return poseBones(body, entry.pose, requested);
+    return preparePoseBones(body, requested)(entry.pose);
   }
   function named(id: string, otherwise: string): string {
     return (
@@ -70,6 +70,14 @@ export function prepareHumanContext(
       )?.[0] ?? otherwise
     );
   }
+  const aiming: ReturnType<
+    ReturnType<typeof HumanPerformanceAim.prepareFrame>
+  > = HumanPerformanceAim.prepareFrame(body, intent.subject)(
+    entry.posture,
+    ownBones,
+  );
+  const within: ReturnType<typeof HumanForce.prepareWithin> =
+    HumanForce.prepareWithin(self.forces, intent.subject);
   const own: IAutoMovieMotionHumanActionContext = {
     subject: intent.subject,
     body,
@@ -94,16 +102,10 @@ export function prepareHumanContext(
     aim: (
       target: IAutoMovieMotionTarget,
       t: number,
-    ): ReturnType<typeof HumanPerformanceAim.aim> =>
-      HumanPerformanceAim.aim(
-        self,
-        target,
-        t,
-        HumanPerformanceAim.frame(body, entry.posture, ownBones, intent.subject),
-        meetings,
-      ),
+    ): ReturnType<ReturnType<typeof HumanPerformanceAim.prepareAim>> =>
+      HumanPerformanceAim.prepareAim(self, target, meetings)(t, aiming),
     forces: (from: number, to: number): readonly IAutoMovieMotionHumanForce[] =>
-      HumanForce.within(self.forces, intent.subject, start + from, start + to),
+      within(start + from, start + to),
     random: (channel: string): ReturnType<typeof HumanSkill.stream> =>
       HumanSkill.stream(
         person.skill,
@@ -135,6 +137,7 @@ export function prepareHumanContext(
     prop: HumanPerformancePlaceProp(
       self,
       intent.subject,
+      undefined,
       named,
       playing.catching,
     ),
@@ -333,6 +336,8 @@ function prepareEntity(
   playing: IAutoMovieMotionHumanPlaying,
   context: IAutoMovieMotionHumanActionContext,
 ): (id: string) => IAutoMovieMotionEntityReader {
+  const scope: IAutoMovieMotionEntityReader.IScope =
+    prepareHumanFrameScope(context)();
   return (id: string): IAutoMovieMotionEntityReader => {
     const planned: IAutoMovieMotionEntityReader | undefined =
       self.entities.find(
@@ -340,7 +345,7 @@ function prepareEntity(
           each: IAutoMovieMotionHumanPerformanceState.IPlannedEntity,
         ): boolean => each.entity.id === id,
       )?.reader;
-    if (planned === undefined) return humanFrameScope(context).reader(id);
+    if (planned === undefined) return scope.reader(id);
     if (playing.reads !== undefined && !playing.reads.includes(id))
       throw new AutoMovieMotionHumanRefusal({
         kind: "participant",

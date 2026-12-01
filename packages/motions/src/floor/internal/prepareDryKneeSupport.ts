@@ -55,8 +55,8 @@ export function prepareDryKneeSupport(
         window.part === "leftLowerLeg" ? "left" : "right";
       const bone: AutoMovieHumanoidBone = `${side}LowerLeg`;
       const names: readonly AutoMovieHumanoidBone[] = [bone];
-      const from: number = window.from * plan.duration;
-      const to: number = window.to * plan.duration;
+      const start: number = window.from * plan.duration;
+      const end: number = window.to * plan.duration;
       const support: IAutoMovieMotionHumanContactWindow.ISupport =
         window.support;
       if (support.kind === "ground") {
@@ -66,8 +66,8 @@ export function prepareDryKneeSupport(
         return {
           window,
           side,
-          from,
-          to,
+          start,
+          end,
           up: 1,
           sample: (
             posture: IAutoMovieMotionHumanPosture,
@@ -98,8 +98,8 @@ export function prepareDryKneeSupport(
       return {
         window,
         side,
-        from,
-        to,
+        start,
+        end,
         up,
         site,
         sample: (
@@ -117,10 +117,10 @@ export function prepareDryKneeSupport(
   if (contacts.length === 0) return plan;
 
   const first: number = Math.min(
-    ...contacts.map((contact: IContact): number => contact.from),
+    ...contacts.map((contact: IContact): number => contact.start),
   );
   const last: number = Math.max(
-    ...contacts.map((contact: IContact): number => contact.to),
+    ...contacts.map((contact: IContact): number => contact.end),
   );
   const approach: number = Math.min(0.1, first);
   const release: number = Math.min(0.1, plan.duration - last);
@@ -128,14 +128,14 @@ export function prepareDryKneeSupport(
     from: first - approach,
     to: last + release,
     marks: contacts.flatMap((contact: IContact): number[] => [
-      contact.from,
-      contact.to,
+      contact.start,
+      contact.end,
     ]),
     sample: (t: number): readonly number[] => {
       const clamped: number = Math.min(last, Math.max(first, t));
       const active: IContact[] = contacts.filter(
         (contact: IContact): boolean =>
-          contact.from <= clamped && clamped <= contact.to,
+          contact.start <= clamped && clamped <= contact.end,
       );
       const raw: IAutoMovieMotionHumanPosture = plan.posture(
         clamped,
@@ -185,8 +185,8 @@ export function prepareDryKneeSupport(
       const contact: IContact | undefined = candidates[index];
       if (contact === undefined) return [window];
       return humanMaterialContactIntervals(
-        contact.from,
-        contact.to,
+        contact.start,
+        contact.end,
         (t: number): number => {
           const candidate: Measure | undefined = contact.sample(posed(t));
           return candidate === undefined
@@ -301,8 +301,8 @@ interface IContact {
   /*
    * Window bounds on the action clock.
    */
-  from: number;
-  to: number;
+  start: number;
+  end: number;
   /*
    * Read the displayed clearance in the prepared support frame.
    */

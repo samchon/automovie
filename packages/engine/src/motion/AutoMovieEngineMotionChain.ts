@@ -873,17 +873,16 @@ function prepareTwoBone(reacher: IReacher): ISolve {
         AutoMovieEngineVector3.scale(v, a * sine),
       ),
     );
-    // The bend plane's two normals, along which a hinge's axis may stand.
+    // The bend plane's two normals, along which a hinge's axis may stand; one
+    // trial of none without a hinge.
     const normal: IAutoMovieVector3 = AutoMovieEngineVector3.cross(u, v);
-    const trials: IAutoMovieQuaternion[][] =
+    const wanteds: readonly (IAutoMovieVector3 | null)[] =
       second.hinge === null
-        ? [[...rotations]]
-        : [normal, AutoMovieEngineVector3.scale(normal, -1)].map(
-            (): IAutoMovieQuaternion[] => [...rotations],
-          );
+        ? [null]
+        : [normal, AutoMovieEngineVector3.scale(normal, -1)];
     let best: IAutoMovieMotionChain.IReachResult | null = null;
-    for (let k: number = 0; k < trials.length; ++k) {
-      const trial: IAutoMovieQuaternion[] = trials[k]!;
+    for (const wanted of wanteds) {
+      const trial: IAutoMovieQuaternion[] = [...rotations];
       // The first link onto the placed middle joint.
       let placed: IAutoMovieRigidTransform[] = reacher.frames(goal, trial);
       trial[0] = first.spun(
@@ -897,9 +896,7 @@ function prepareTwoBone(reacher: IReacher): ISolve {
           AutoMovieEngineVector3.subtract(knee, placed[0]!.position),
         ),
       );
-      if (second.hinge !== null) {
-        const wanted: IAutoMovieVector3 =
-          k === 0 ? normal : AutoMovieEngineVector3.scale(normal, -1);
+      if (second.hinge !== null && wanted !== null) {
         // Roll the first link about its own segment so the hinge's axis
         // stands along the wanted normal.
         placed = reacher.frames(goal, trial);

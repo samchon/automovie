@@ -24,8 +24,8 @@ import type {
 import { AutoMovieMotionHumanAuditTangleModel } from "../../audit/internal/AutoMovieMotionHumanAuditTangleModel";
 import { prepareHumanArmTargetGoal } from "../../compose/internal/humanArmTargetGoal";
 
-import { assembleHumanPosture } from "../../posture/internal/assembleHumanPosture";
-import { poseBones } from "../../posture/internal/poseBones";
+import { prepareAssembleHumanPosture } from "../../posture/internal/assembleHumanPosture";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { HumanWornItem } from "./HumanWornItem";
 import type { placeOverHeadPath } from "./placeOverHeadPath";
 import { prepareHumanCollidersPlaced } from "../../posture/internal/prepareHumanCollidersPlaced";
@@ -38,9 +38,8 @@ export function placeOverHeadHandGap(
   props: placeOverHeadHandGap.IProps,
 ): placeOverHeadPath.IHandGap {
   const { body, partner, side, other }: placeOverHeadHandGap.IProps = props;
-  const otherBones: IAutoMovieResolvedBones = poseBones(
-    body,
-    assembleHumanPosture(body, {
+  const otherBones: IAutoMovieResolvedBones = preparePoseBones(body)(
+    prepareAssembleHumanPosture(body)({
       ...props.posture,
       limbs: {},
       joints: {

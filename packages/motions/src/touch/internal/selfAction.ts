@@ -8,14 +8,17 @@ import type {
   IAutoMovieMotionHumanActionLaw,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanArmPlanned,
+  IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanHand,
   IAutoMovieMotionHumanJoints,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrimitive,
   IAutoMovieMotionHumanRange,
   IAutoMovieMotionHumanSelfAction,
+  IAutoMovieMotionHumanTarget,
   IAutoMovieMotionHumanTargetGridGrid,
   IAutoMovieMotionManner,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { humanArmPlannedTogether } from "../../compose/internal/AutoMovieMotionHumanArmPlanned";
@@ -113,8 +116,8 @@ export namespace selfAction {
     const p: IAutoMovieMotionHumanSelfAction.IParams = context.params;
     const body = context.body;
     const kind: IAutoMovieMotionHumanSelfAction.Kind = p.kind;
-    const count: number =
-      p.count ?? (kind === "fistPump" ? 3 : kind.endsWith("Roll") ? 2 : 1);
+    const rolls: boolean = kind === "neckRoll" || kind === "shoulderRoll";
+    const count: number = p.count ?? (kind === "fistPump" ? 3 : rolls ? 2 : 1);
     AutoMovieMotionHumanRefusal.Bound.whole("count", count);
     const modifiers: IAutoMovieMotionManner.IModifiers = motionManner(
       context,
@@ -132,69 +135,40 @@ export namespace selfAction {
         ? (["right", "left"] as const).map(
             (side: AutoMovieHumanSide): IRaised => ({
               side,
-              grid: PLACES[kind],
               shape: kind === "victory" ? "fist" : "flat",
               pump: false,
+              placed: preparePlaced(
+                body,
+                side,
+                PLACES[kind],
+                kind === "victory" ? "fist" : "flat",
+                false,
+              ),
             }),
           )
         : kind === "fistPump"
           ? [
               {
                 side: p.hand ?? "right",
-                grid: PLACES.fistPump,
                 shape: "fist",
                 pump: true,
+                placed: preparePlaced(
+                  body,
+                  p.hand ?? "right",
+                  PLACES.fistPump,
+                  "fist",
+                  true,
+                ),
               },
             ]
           : [];
-
-    // An arm's goal on a posture: the hand laid on its place, dropped by
-    // `drop` metres below it.
-    function placed(
-      posture: IAutoMovieMotionHumanPosture,
-      r: IRaised,
-      drop: number,
-    ): IAutoMovieHumanLimbGoal {
-      const place = humanTargetFallback(
-        body,
-        posture,
-        placeHumanTargetGrid(body, r.side, r.grid),
-      );
-      return humanArmTargetGoal(
-        body,
-        r.side,
-        humanTargetHand(
-          body,
-          posture,
-          r.side,
-          {
-            point: { ...place.point, y: place.point.y - drop },
-            normal: r.pump
-              ? AutoMovieEngineVector3.subtract(
-                  humanTargetFallback(
-                    body,
-                    posture,
-                    placeHumanTargetGrid(body, r.side, ELBOW),
-                  ).point,
-                  place.point,
-                )
-              : { x: 0, y: -1, z: 0 },
-          },
-          {
-            surface: r.shape === "fist" ? "fist" : "palm",
-            shape: r.shape,
-            bend: "raised",
-          },
-        ),
-      );
-    }
 
     // The rise lasts the free-space transport of the hand's travel, and at
     // least as long as each raised arm's path needs to keep within the
     // audit's travel bound (`humanArmObservationReaching`), from
     // its arm at the entry to the arm on its place.
     const rise: number =
-      kind === "neckRoll" || kind === "shoulderRoll"
+      rolls
         ? HUMAN_TIMING_PAUSES.beat
         : Math.max(
             humanTimingTransport(arm * 1.5),
@@ -207,10 +181,10 @@ export namespace selfAction {
                 humanArmAnglesAngles(
                   resolveHumanPosture(body, {
                     ...entry,
-                    limbs: {
-                      ...entry.limbs,
-                      [`${r.side}Arm`]: placed(entry, r, 0),
-                    },
+                    limbs:
+                      r.side === "left"
+                        ? { ...entry.limbs, leftArm: r.placed(entry, 0) }
+                        : { ...entry.limbs, rightArm: r.placed(entry, 0) },
                   }).pose,
                   r.side,
                 ),
@@ -234,7 +208,7 @@ export namespace selfAction {
       }),
       modifiers,
     );
-    const primitives: IAutoMovieMotionHumanPrimitive[] = [];
+    const weight = (t: number): number => clock.envelope(RISE, FALL, t);
 
     // Two arms raised over one span are planned on one base, each beside
     // the other at its rest (`IAutoMovieMotionHumanArmCarry.beside`): they
@@ -250,57 +224,47 @@ export namespace selfAction {
         true,
         context.tempo,
       );
-    function raise(r: IRaised): void {
-      const side: AutoMovieHumanSide = r.side;
-      primitives.push(
-        humanArmCarryCarried({
-          body,
-          side,
-          ...(together === undefined ? {} : { beside: together }),
-          from: 0,
-          to: clock.duration,
-          rest: humanArmAnglesAngles(context.entry.pose, side),
-          weight: (seconds: number): number =>
-            clock.envelope(["start", "ready"], ["relax", "end"], seconds),
-          // The raise, the hold and the lowering, planned over the clock's
-          // instants.
-          span: {
-            start: clock.at("start"),
-            ready: clock.at("ready"),
-            relax: clock.at("relax"),
-            end: clock.at("end"),
-          },
-          // The pump's fist drops a fifth of the arm and rises again
-          // `count` times over the stroke.
-          goal: (
-            posture: IAutoMovieMotionHumanPosture,
-            seconds: number,
-          ): IAutoMovieHumanLimbGoal =>
-            placed(
-              posture,
-              r,
-              r.pump
-                ? 0.2 *
-                    arm *
-                    modifiers.extent *
-                    Math.sin(
-                      Math.PI *
-                        count *
-                        clock.linear("strokeStart", "strokeEnd", seconds),
-                    ) **
-                      2
-                : 0,
-            ),
-        }),
-        humanHandForm(
-          clock,
-          side,
-          ["start", "ready"],
-          ["relax", "end"],
-          r.shape,
-        ),
-      );
-    }
+    // The pump's fist drops a fifth of the arm and rises again `count` times
+    // over the stroke.
+    const dip: number = 0.2 * arm * modifiers.extent;
+    const waves: number = Math.PI * count;
+    const raise = (r: IRaised): IAutoMovieMotionHumanPrimitive[] => [
+      humanArmCarryCarried({
+        body,
+        side: r.side,
+        ...(together === undefined ? {} : { beside: together }),
+        from: 0,
+        to: clock.duration,
+        rest: humanArmAnglesAngles(context.entry.pose, r.side),
+        weight,
+        // The raise, the hold and the lowering, planned over the clock's
+        // instants.
+        span: {
+          start: clock.at("start"),
+          ready: clock.at("ready"),
+          relax: clock.at("relax"),
+          end: clock.at("end"),
+        },
+        goal: r.pump
+          ? (
+              posture: IAutoMovieMotionHumanPosture,
+              t: number,
+            ): IAutoMovieHumanLimbGoal =>
+              r.placed(
+                posture,
+                dip *
+                  Math.sin(
+                    waves * clock.linear("strokeStart", "strokeEnd", t),
+                  ) **
+                    2,
+              )
+          : (
+              posture: IAutoMovieMotionHumanPosture,
+            ): IAutoMovieHumanLimbGoal => r.placed(posture, 0),
+      }),
+      humanHandForm(clock, r.side, RISE, FALL, r.shape),
+    ];
+    const turns: number = 2 * Math.PI * count;
     function circle(
       angles: (cos: number, sin: number) => IAutoMovieMotionHumanJoints.Angles,
     ): IAutoMovieMotionHumanPrimitive {
@@ -309,73 +273,54 @@ export namespace selfAction {
         channels: humanJointsChannels(probe),
         from: 0,
         to: clock.duration,
-        delta: (seconds: number): IAutoMovieMotionHumanJoints.Angles => {
-          const w: number = clock.envelope(
-            ["start", "ready"],
-            ["relax", "end"],
-            seconds,
-          );
-          const phase: number =
-            2 *
-            Math.PI *
-            count *
-            clock.linear("strokeStart", "strokeEnd", seconds);
-          return angles(w * Math.cos(phase), w * Math.sin(phase));
+        delta: (t: number): IAutoMovieMotionHumanJoints.Angles => {
+          const w: number = weight(t);
+          const turn: number =
+            turns * clock.linear("strokeStart", "strokeEnd", t);
+          return angles(w * Math.cos(turn), w * Math.sin(turn));
         },
       });
     }
 
-    switch (kind) {
-      case "stretch":
-      case "victory":
-      case "fistPump":
-        raised.forEach(raise);
-        break;
-      case "neckRoll": {
-        const flex: number = humanRangeDegrees(
-          "neck",
-          "flexion",
-          "light",
-        );
-        const side: number = humanRangeDegrees(
-          "neck",
-          "abduction",
-          "light",
-        );
-        primitives.push(
-          circle((c: number, s: number) => ({
-            neck: [flex * c * modifiers.extent, side * s * modifiers.extent, 0],
-          })),
-        );
-        break;
-      }
-      case "shoulderRoll": {
-        function lift(
-          bone: PlanLiftBone,
-          motion: IAutoMovieMotionHumanRange.Motion,
-        ): number {
-          return (
-            humanRangeDegrees(bone, motion, "light") *
-            modifiers.extent
-          );
+    function act(): IAutoMovieMotionHumanPrimitive[] {
+      switch (kind) {
+        case "stretch":
+        case "victory":
+        case "fistPump":
+          return raised.flatMap(raise);
+        case "neckRoll": {
+          const flex: number = humanRangeDegrees("neck", "flexion", "light");
+          const side: number = humanRangeDegrees("neck", "abduction", "light");
+          return [
+            circle((c: number, s: number) => ({
+              neck: [
+                flex * c * modifiers.extent,
+                side * s * modifiers.extent,
+                0,
+              ],
+            })),
+          ];
         }
-        primitives.push(
-          circle((c: number, s: number) => ({
-            leftShoulder: [
-              lift("leftShoulder", "flexion") * c,
-              lift("leftShoulder", "abduction") * s,
-              0,
-            ],
-            rightShoulder: [
-              lift("rightShoulder", "flexion") * c,
-              lift("rightShoulder", "abduction") * s,
-              0,
-            ],
-          })),
-        );
-        break;
+        case "shoulderRoll": {
+          const lift = (
+            bone: PlanLiftBone,
+            motion: IAutoMovieMotionHumanRange.Motion,
+          ): number =>
+            humanRangeDegrees(bone, motion, "light") * modifiers.extent;
+          const leftFlexion: number = lift("leftShoulder", "flexion");
+          const leftAbduction: number = lift("leftShoulder", "abduction");
+          const rightFlexion: number = lift("rightShoulder", "flexion");
+          const rightAbduction: number = lift("rightShoulder", "abduction");
+          return [
+            circle((c: number, s: number) => ({
+              leftShoulder: [leftFlexion * c, leftAbduction * s, 0],
+              rightShoulder: [rightFlexion * c, rightAbduction * s, 0],
+            })),
+          ];
+        }
       }
     }
+    const primitives: IAutoMovieMotionHumanPrimitive[] = act();
     return composeMotionHumanAction({
       base: humanBaseUnder(context, clock.duration),
       clock,
@@ -407,19 +352,84 @@ export namespace selfAction {
   };
 
   /*
-   * An arm a kind raises: its side, its place, the hand's shape and whether its
-   * fist pumps.
+   * The window an action's parts rise over and the one they fall over.
+   */
+  const RISE: readonly [string, string] = ["start", "ready"];
+  const FALL: readonly [string, string] = ["relax", "end"];
+
+  /*
+   * A reader of an arm's goal on a posture: the hand laid on its place, dropped
+   * by `drop` metres below it.
+   */
+  function preparePlaced(
+    body: IAutoMovieMotionHumanBody,
+    side: AutoMovieHumanSide,
+    grid: IAutoMovieMotionHumanTargetGridGrid,
+    shape: IAutoMovieMotionHumanHand.Shape,
+    pump: boolean,
+  ): IRaised["placed"] {
+    const hand: IAutoMovieMotionHumanTarget.IDefault = placeHumanTargetGrid(
+      body,
+      side,
+      grid,
+    );
+    const options: IAutoMovieMotionHumanTarget.IHand = {
+      surface: shape === "fist" ? "fist" : "palm",
+      shape,
+      bend: "raised",
+    };
+    const elbow: IAutoMovieMotionHumanTarget.IDefault | undefined = pump
+      ? placeHumanTargetGrid(body, side, ELBOW)
+      : undefined;
+    const normal: (
+      posture: IAutoMovieMotionHumanPosture,
+      point: IAutoMovieVector3,
+    ) => IAutoMovieVector3 =
+      elbow === undefined
+        ? (): IAutoMovieVector3 => ({ x: 0, y: -1, z: 0 })
+        : (
+            posture: IAutoMovieMotionHumanPosture,
+            point: IAutoMovieVector3,
+          ): IAutoMovieVector3 =>
+            AutoMovieEngineVector3.subtract(
+              humanTargetFallback(body, posture, elbow).point,
+              point,
+            );
+    return (
+      posture: IAutoMovieMotionHumanPosture,
+      drop: number,
+    ): IAutoMovieHumanLimbGoal => {
+      const { point }: IAutoMovieMotionHumanTarget.IPlace = humanTargetFallback(
+        body,
+        posture,
+        hand,
+      );
+      return humanArmTargetGoal(
+        body,
+        side,
+        humanTargetHand(
+          body,
+          posture,
+          side,
+          {
+            point: { ...point, y: point.y - drop },
+            normal: normal(posture, point),
+          },
+          options,
+        ),
+      );
+    };
+  }
+
+  /*
+   * An arm a kind raises: its side, the hand's shape, whether its fist pumps
+   * and its goal on its place.
    */
   interface IRaised {
     /*
      * The arm.
      */
     side: AutoMovieHumanSide;
-
-    /*
-     * The place of the air the hand goes to.
-     */
-    grid: IAutoMovieMotionHumanTargetGridGrid;
 
     /*
      * The hand's shape: flat palms or a fist.
@@ -430,6 +440,15 @@ export namespace selfAction {
      * Whether the fist drops and rises over the stroke.
      */
     pump: boolean;
+
+    /*
+     * The arm's goal on a posture, the hand on its place of the air, dropped by
+     * metres below it.
+     */
+    placed: (
+      posture: IAutoMovieMotionHumanPosture,
+      drop: number,
+    ) => IAutoMovieHumanLimbGoal;
   }
 }
 

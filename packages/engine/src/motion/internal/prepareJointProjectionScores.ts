@@ -12,6 +12,7 @@ import type { IJointProjectionEvaluation } from "./IJointProjectionEvaluation";
 import type { IJointProjectionScorer } from "./IJointProjectionScorer";
 import { prepareAdmitJointProjectionCandidate } from "./admitJointProjectionCandidate";
 import { type IClinicalAxis, prepareClinicalAxis } from "./readClinicalAxisAngle";
+import { sameJointPose } from "./sameJointPose";
 
 /*
  * Rank the analytic box projector's admitted candidates under the
@@ -20,7 +21,7 @@ import { type IClinicalAxis, prepareClinicalAxis } from "./readClinicalAxisAngle
  * the local target.
  *
  * Selected joints and requested raw quaternion copies stay independent. A
- * candidate admitted again scores the same and never replaces the first.
+ * candidate admitted again is skipped before it is composed and scored.
  */
 export function prepareJointProjectionScores(
   mobile: readonly AutoMovieClinicalAxis[],
@@ -62,6 +63,12 @@ export function prepareJointProjectionScores(
         pairs[pair]!,
         pairs[pair + 1]!,
       );
+      if (
+        candidates.some(({ joint }: ICandidate): boolean =>
+          sameJointPose(joint, admitted),
+        )
+      )
+        continue;
       const distance: number = axes.reduce(
         (sum: number, { read, zero }: IClinicalAxis, i: number): number =>
           sum + ((read(admitted) ?? zero) - origins[i]!) ** 2,
@@ -157,14 +164,6 @@ function prepareScore(
     };
   };
 }
-
-/*
-
-/*
-
-/*
-
-/*
 
 /*
  * The absolute dot and its roundoff radius; four least-subnormal units cover

@@ -213,20 +213,20 @@ export namespace stopDropRoll {
       };
     // Each side's way from the hung hand to the face, prepared once.
     const covers: {
-      side: AutoMovieHumanSide;
+      arm: "leftArm" | "rightArm";
       point: (ratio: number) => IAutoMovieVector3;
       bend: (ratio: number) => IAutoMovieVector3;
     }[] = (["left", "right"] as const).map(
       (
         side: AutoMovieHumanSide,
       ): {
-        side: AutoMovieHumanSide;
+        arm: "leftArm" | "rightArm";
         point: (ratio: number) => IAutoMovieVector3;
         bend: (ratio: number) => IAutoMovieVector3;
       } => {
         const to: IAutoMovieHumanLimbGoal = face(body, side);
         return {
-          side,
+          arm: side === "left" ? "leftArm" : "rightArm",
           point: AutoMovieEngineVector3.prepareLerp(hung[side].point, to.point),
           bend: AutoMovieEngineVector3.prepareLerp(hung[side].bend, to.bend),
         };
@@ -238,8 +238,8 @@ export namespace stopDropRoll {
     ): IAutoMovieMotionHumanPosture {
       const limbs: IAutoMovieMotionHumanPosture["limbs"] = { ...posture.limbs };
       const w: number = AutoMovieEngineMotionSampling.minimumJerkShare(weight);
-      for (const { side, point, bend } of covers)
-        limbs[`${side}Arm`] = { point: point(w), bend: bend(w), on: "head" };
+      for (const { arm, point, bend } of covers)
+        limbs[arm] = { point: point(w), bend: bend(w), on: "head" };
       return { ...posture, limbs };
     }
     const events: IAutoMovieMotionEvent[] = timeline.events;

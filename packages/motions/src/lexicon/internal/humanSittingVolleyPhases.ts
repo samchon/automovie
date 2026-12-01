@@ -1,29 +1,29 @@
 import { AutoMovieEngineMotionSampling } from "@automovie/engine";
 
 /*
- * A sitting-volleyball shift's phases over its share (World ParaVolley Rule
+ * A sitting-volleyball shift's phases over its ratio (World ParaVolley Rule
  * 9.4.1, the pelvis kept on the court): the palm reaches to its plant by
  * `PLANT`, the seat scoots on it from `PLANT` to `RELEASE`, the palm lifts and
  * the forearms come to the receive platform by `RECEIVE`, and the platform
  * eases off by the end, each a minimum-jerk share (provisional staging).
- * Parameter share: The shift's progress, 0 to 1.
  * Returns: How far the seat has scooted, the palm reaches, and the platform is
- * formed, each 0 to 1.
+ * formed, each 0 to 1, by the shift's ratio, 0 to 1.
  */
-export function humanSittingVolleyPhases(
-  share: number,
-): humanSittingVolleyPhases.IPhases {
-  const PLANT: number = humanSittingVolleyPhases.PLANT;
-  const RELEASE: number = humanSittingVolleyPhases.RELEASE;
-  const RECEIVE: number = humanSittingVolleyPhases.RECEIVE;
-  return {
-    moving: AutoMovieEngineMotionSampling.minimumJerkShare((share - PLANT) / (RELEASE - PLANT)),
-    reaching:
-      AutoMovieEngineMotionSampling.minimumJerkShare(share / PLANT) *
-      (1 - AutoMovieEngineMotionSampling.minimumJerkShare((share - RELEASE) / (RECEIVE - RELEASE))),
-    platform:
-      AutoMovieEngineMotionSampling.minimumJerkShare((share - RELEASE) / (RECEIVE - RELEASE)) *
-      (1 - AutoMovieEngineMotionSampling.minimumJerkShare((share - RECEIVE) / (1 - RECEIVE))),
+export function prepareHumanSittingVolleyPhases(): (
+  ratio: number,
+) => humanSittingVolleyPhases.IPhases {
+  const { PLANT, RELEASE, RECEIVE } = humanSittingVolleyPhases;
+  const { share: eased } = AutoMovieEngineMotionSampling.prepareMinimumJerk();
+  const scoot: number = RELEASE - PLANT;
+  const lift: number = RECEIVE - RELEASE;
+  const ease: number = 1 - RECEIVE;
+  return (ratio: number): humanSittingVolleyPhases.IPhases => {
+    const lifted: number = eased((ratio - RELEASE) / lift);
+    return {
+      moving: eased((ratio - PLANT) / scoot),
+      reaching: eased(ratio / PLANT) * (1 - lifted),
+      platform: lifted * (1 - eased((ratio - RECEIVE) / ease)),
+    };
   };
 }
 
