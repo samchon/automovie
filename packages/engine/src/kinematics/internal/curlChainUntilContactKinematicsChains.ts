@@ -10,11 +10,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
-import {
-  bracketedCrossingMath,
-} from "../../math/internal/bracketedCrossingMath";
 import { AutoMovieEnginePhysics } from "../../physics/AutoMovieEnginePhysics";
 import { segmentBoxBound } from "../../physics/internal/segmentBoxBound";
 import { AutoMovieEngineRomTolerance } from "../../rom/AutoMovieEngineRomTolerance";
@@ -324,7 +322,7 @@ export namespace curlChainUntilContactKinematicsChains {
             // false position closes it in fewer readings and bisection
             // whatever width that leaves (`bracketedCrossing`); the scan's two
             // end readings are not read again.
-            lo = bracketedCrossingMath({
+            lo = AutoMovieEngineMath.bracketedCrossing({
               f: (a: number): number => gap(k, a),
               past: (here: number): boolean => here <= 0,
               low: lo,

@@ -2,7 +2,6 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { IClosestSegmentParameters } from "./IClosestSegmentParameters";
 import { AutoMovieEngineMath } from "../AutoMovieEngineMath";
-import { overflowsBinary64Math } from "./overflowsBinary64Math";
 
 /*
  * The closest pair's parameters along the two segments, or null when every
@@ -40,7 +39,7 @@ export function solveClosestSegmentParameters(
     scale === Infinity ||
     (Number.isNaN(scale) &&
       [rawUx, rawUy, rawUz, rawVx, rawVy, rawVz, rawRx, rawRy, rawRz].some(
-        overflowsBinary64Math,
+        AutoMovieEngineMath.overflowsBinary64,
       ))
   )
     throw new Error("Segment proximity coordinates or differences overflow.");

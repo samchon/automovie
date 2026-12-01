@@ -16,70 +16,6 @@ import type { IHumanArmBase } from "./IHumanArmBase";
  */
 export namespace HumanArmMirror {
   /*
-   * The reflections of one mirroring: every segment it reflects whose shape
-   * list is one source list gets one reflected list. A frame counts a segment
-   * once however many goals read it, by its bone, its pose and the identity of
-   * its shape list (`HumanArmFrame`); the placement owner hands every reading
-   * of a segment the same list, and a fresh list per reflection made the two
-   * arms' readings of one partner two segments in a mirrored problem, the
-   * region a hand is laid on kept as an obstacle in the other reading.
-   */
-  export interface IReflector {
-    /*
-     * Another body's placed colliders reflected.
-     * Parameter placed: The colliders.
-     * Returns: Their mirror image.
-     */
-    reflected(
-      placed: IAutoMovieMotionHumanColliders.IPlaced,
-    ): IAutoMovieMotionHumanColliders.IPlaced;
-
-    /*
-     * A collider segment's frame and shapes reflected, whatever carries it.
-     * Parameter placed: The segment.
-     * Returns: Its mirror image, its other members unchanged.
-     */
-    framed<T extends IAutoMovieMotionHumanColliders.IFramed>(placed: T): T;
-  }
-
-  /*
-   * The reflector of one mirroring, its shape lists reflected once per source
-   * list while the mirroring lasts.
-   * Returns: The reflector.
-   */
-  export function reflector(): IReflector {
-    const images: Map<IShapes, IShapes> = new Map();
-    function shapesOf(shapes: IShapes): IShapes {
-      let found: IShapes | undefined = images.get(shapes);
-      if (found === undefined)
-        images.set(shapes, (found = reflectShapes(shapes)));
-      return found;
-    }
-    const framedWith: IReflector["framed"] = <
-      T extends IAutoMovieMotionHumanColliders.IFramed,
-    >(
-      placed: T,
-    ): T => ({
-      ...placed,
-      pose: {
-        ...placed.pose,
-        position: flip(placed.pose.position),
-        rotation: turn(placed.pose.rotation),
-      },
-      shapes: shapesOf(placed.shapes),
-    });
-    return {
-      framed: framedWith,
-      reflected: (
-        placed: IAutoMovieMotionHumanColliders.IPlaced,
-      ): IAutoMovieMotionHumanColliders.IPlaced => ({
-        ...framedWith(placed),
-        bone: opposite(placed.bone),
-      }),
-    };
-  }
-
-  /*
    * A base's mirror image: the pose's left and right joints exchanged, their
    * clinical angles mirrored already, a midline joint's lateral bend and twist
    * and the root's turn negated (`ExerciseKey.mirror`); another body's
@@ -90,31 +26,55 @@ export namespace HumanArmMirror {
   export function mirrored(
     base: IHumanArmBase,
   ): IHumanArmBase {
-    return mirroredWith(base, reflector());
+    return {
+      pose: mirroredPose(base.pose),
+      // The pose the speed bound's fingertip is read on, as its mirror image.
+      ...(base.tip === undefined ? {} : { tip: mirroredPose(base.tip) }),
+      ...mirroredOthers(base),
+      // The own segments the hand rests on, as their mirror images.
+      ...(base.restsOwn === undefined
+        ? {}
+        : {
+            restsOwn: base.restsOwn.map(
+              (bone: AutoMovieHumanoidBone): AutoMovieHumanoidBone =>
+                opposite(bone),
+            ),
+          }),
+      // Each arm's own view, in the same arm order: a mirrored problem keeps
+      // its arms' order and turns each to the other side.
+      ...(base.arms === undefined ? {} : { arms: base.arms.map(mirrored) }),
+    };
   }
 
   /*
-   * Another body's placed colliders reflected, by a reflector of their own.
+   * Another body's placed colliders reflected.
    * Parameter placed: The colliders.
    * Returns: Their mirror image.
    */
   export function reflected(
     placed: IAutoMovieMotionHumanColliders.IPlaced,
   ): IAutoMovieMotionHumanColliders.IPlaced {
-    return reflector().reflected(placed);
+    return { ...framed(placed), bone: opposite(placed.bone) };
   }
 
   /*
    * A collider segment's frame and shapes reflected, whatever carries it (a
-   * prop's or an animal's segment, `IAutoMovieMotionHumanColliders.IExternal`),
-   * by a reflector of its own.
+   * prop's or an animal's segment, `IAutoMovieMotionHumanColliders.IExternal`).
    * Parameter placed: The segment.
    * Returns: Its mirror image, its other members unchanged.
    */
   export function framed<T extends IAutoMovieMotionHumanColliders.IFramed>(
     placed: T,
   ): T {
-    return reflector().framed(placed);
+    return {
+      ...placed,
+      pose: {
+        ...placed.pose,
+        position: flip(placed.pose.position),
+        rotation: turn(placed.pose.rotation),
+      },
+      shapes: reflectShapes(placed.shapes),
+    };
   }
 
   /*
@@ -191,40 +151,6 @@ export namespace HumanArmMirror {
   }
 
   /*
-   * A base's mirror image, its colliders reflected by one reflector.
-   */
-  function mirroredWith(
-    base: IHumanArmBase,
-    by: IReflector,
-  ): IHumanArmBase {
-    return {
-      pose: mirroredPose(base.pose),
-      // The pose the speed bound's fingertip is read on, as its mirror image.
-      ...(base.tip === undefined ? {} : { tip: mirroredPose(base.tip) }),
-      ...mirroredOthers(base, by),
-      // The own segments the hand rests on, as their mirror images.
-      ...(base.restsOwn === undefined
-        ? {}
-        : {
-            restsOwn: base.restsOwn.map(
-              (bone: AutoMovieHumanoidBone): AutoMovieHumanoidBone =>
-                opposite(bone),
-            ),
-          }),
-      // Each arm's own view, in the same arm order: a mirrored problem keeps
-      // its arms' order and turns each to the other side.
-      ...(base.arms === undefined
-        ? {}
-        : {
-            arms: base.arms.map(
-              (arm: IHumanArmBase): IHumanArmBase =>
-                mirroredWith(arm, by),
-            ),
-          }),
-    };
-  }
-
-  /*
    * A pose's mirror image: the root reflected, each side's joint read on the
    * other side, and each middle joint's abduction and twist negated.
    */
@@ -259,27 +185,11 @@ export namespace HumanArmMirror {
    */
   function mirroredOthers(
     base: IHumanArmBase,
-    by: IReflector,
   ): Pick<IHumanArmBase, MirroredOthersResult> {
-    const images: Map<
-      IAutoMovieMotionHumanColliders.IPlaced,
-      IAutoMovieMotionHumanColliders.IPlaced
-    > = new Map(
-      base.others.map(
-        (
-          placed: IAutoMovieMotionHumanColliders.IPlaced,
-        ): [
-          IAutoMovieMotionHumanColliders.IPlaced,
-          IAutoMovieMotionHumanColliders.IPlaced,
-        ] => [placed, by.reflected(placed)],
-      ),
-    );
+    const others: IAutoMovieMotionHumanColliders.IPlaced[] =
+      base.others.map(reflected);
     return {
-      others: base.others.map(
-        (
-          placed: IAutoMovieMotionHumanColliders.IPlaced,
-        ): IAutoMovieMotionHumanColliders.IPlaced => images.get(placed)!,
-      ),
+      others,
       ...(base.rests === undefined
         ? {}
         : {
@@ -287,7 +197,7 @@ export namespace HumanArmMirror {
               (
                 placed: IAutoMovieMotionHumanColliders.IPlaced,
               ): IAutoMovieMotionHumanColliders.IPlaced =>
-                images.get(placed) ?? by.reflected(placed),
+                others[base.others.indexOf(placed)] ?? reflected(placed),
             ),
           }),
       ...(base.externals === undefined
@@ -297,11 +207,12 @@ export namespace HumanArmMirror {
               (
                 external: IAutoMovieMotionHumanColliders.IExternal,
               ): IAutoMovieMotionHumanColliders.IExternal =>
-                pressed(by.framed(external)),
+                pressed(framed(external)),
             ),
           }),
     };
   }
+
   /*
    * A segment's shape list reflected, a fresh list.
    */

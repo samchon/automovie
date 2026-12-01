@@ -13,9 +13,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
-import { convexHull2DMath } from "../../math/internal/convexHull2DMath";
 import { physicalShapeBoundsImplementation } from "../../physics/internal/physicalShapeBoundsImplementation";
 import { AutoMovieHumanoidNeutralBounds } from "./AutoMovieHumanoidNeutralBounds";
 import {
@@ -254,7 +254,7 @@ export function measureAutoMovieHumanoidBodyKinematics(
             ),
         ),
     );
-    const hull: IAutoMovieVector3[] = convexHull2DMath(points);
+    const hull: IAutoMovieVector3[] = AutoMovieEngineMath.convexHull2D(points);
     let least: number = foot(side).max.x - foot(side).min.x;
     hull.forEach((point: IAutoMovieVector3, index: number): void => {
       const next: IAutoMovieVector3 = hull[(index + 1) % hull.length]!;

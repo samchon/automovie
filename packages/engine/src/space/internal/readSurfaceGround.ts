@@ -6,7 +6,7 @@ import {
   type IAutoMovieWorldSurface,
 } from "@automovie/interface";
 
-import { lerpEnvelope } from "../../math/internal/lerpEnvelope";
+import { AutoMovieEngineEnvelope } from "../../motion/AutoMovieEngineEnvelope";
 
 /*
  * Evaluate the canonical surface height at XZ without checking footprint
@@ -257,7 +257,7 @@ function mix(from: number, to: number, progress: number): number {
   const difference: number = to - from;
   return Math.abs(difference) < Infinity
     ? from + difference * progress
-    : lerpEnvelope(from, to, progress);
+    : AutoMovieEngineEnvelope.lerp(from, to, progress);
 }
 
 interface ISurfaceHeightAtColumn {

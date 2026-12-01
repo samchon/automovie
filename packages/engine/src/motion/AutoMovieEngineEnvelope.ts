@@ -1,5 +1,4 @@
 import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
-import { lerpEnvelope } from "../math/internal/lerpEnvelope";
 
 /** Stateless scalar envelopes in seconds, normalized progress and radians. */
 export namespace AutoMovieEngineEnvelope {
@@ -9,9 +8,17 @@ export namespace AutoMovieEngineEnvelope {
   export function unit(value: number): number {
     return AutoMovieEngineMath.clampUnitInterval(value);
   }
-  /** Endpoint-exact scalar interpolation; progress may extrapolate. */
+  /**
+   * Linear interpolation of one scalar, `from · (1 − progress) + to · progress`.
+   *
+   * The weighted form reaches finite endpoints without subtraction drift.
+   * Fractions outside `[0, 1]` extrapolate along the same line.
+   * @param from Value at `progress = 0`.
+   * @param to Value at `progress = 1`.
+   * @param progress Interpolation fraction, normally in `[0, 1]`.
+   */
   export function lerp(from: number, to: number, progress: number): number {
-    return lerpEnvelope(from, to, progress);
+    return from * (1 - progress) + to * progress;
   }
   /** Cubic smoothstep has zero endpoint slope. */
   export function smooth(value: number): number {

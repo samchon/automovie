@@ -12,5 +12,5 @@ export interface IHumanArmTrajectoryLinksStep {
   /*
    * The arm's solids there, by part (`shapes`).
    */
-  solids: Map<number, AutoMovieEnginePhysicsGjkTypes.ISolid[]>;
+  solids: readonly (AutoMovieEnginePhysicsGjkTypes.ISolid[] | undefined)[];
 }

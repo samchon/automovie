@@ -6,11 +6,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
-import {
-  cubicHermiteValueMath,
-} from "../../math/internal/cubicHermiteValueMath";
 import {
   AutoMovieEnginePhysicalRotationVector,
 } from "../AutoMovieEnginePhysicalRotationVector";
@@ -152,7 +150,7 @@ export namespace physicalPlaybackInterpolation {
     u: number,
   ): IAutoMoviePhysicalSegmentState {
     function axis(key: "x" | "y" | "z"): [number, number] {
-      const value: number = cubicHermiteValueMath(
+      const value: number = AutoMovieEngineMath.cubicHermiteValue(
         a.position[key],
         a.velocity[key],
         b.position[key],

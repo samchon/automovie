@@ -3,8 +3,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
-import { shortestDegreesMath } from "../math/internal/shortestDegreesMath";
 
 /**
  * A curve through a channel's key values, read in closed form at any time: the
@@ -164,7 +164,10 @@ export namespace AutoMovieEngineMotionKeyCurve {
       values.push(
         k === 0 || options.angle !== true
           ? key.value
-          : values[k - 1]! + shortestDegreesMath(key.value - keys[k - 1]!.value),
+          : values[k - 1]! +
+              AutoMovieEngineMath.shortestDegrees(
+                key.value - keys[k - 1]!.value,
+              ),
       );
     }
     const n: number = keys.length;

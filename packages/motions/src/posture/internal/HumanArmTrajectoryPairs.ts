@@ -175,9 +175,9 @@ export namespace HumanArmTrajectoryPairs {
     cut: number = Infinity,
     stop?: (short: number) => boolean,
     excess?: IHumanArmExcess,
-  ): Map<number, IPair> {
+  ): IPair[] {
     const frame: IAutoMovieMotionHumanArmGeometry.IFrame = c.frames[a]![k]!;
-    const out: Map<number, IPair> = new Map();
+    const out: IPair[] = [];
     const floor: number = cut / 1000;
     const certifies: boolean = floor < Infinity;
     for (const link of HumanArmTrajectoryLinks(c, a, k, placed)) {
@@ -200,8 +200,6 @@ export namespace HumanArmTrajectoryPairs {
           continue;
         }
 
-        // A part of -1 is the arm's own segment's; one number keys the pair.
-        const key: number = (link.part + 1) * frame.shapes.length + shape;
         const rested: boolean = c.rested(a, k, link.probes[0]!, s.bone);
 
         // The link pair's certificate: every allowance is no more than zero,
@@ -215,7 +213,7 @@ export namespace HumanArmTrajectoryPairs {
           );
           if (least > floor) {
             const short: number = -1000 * least;
-            out.set(key, {
+            out.push({
               probe: link.probes[0]!,
               shape,
               short,
@@ -234,10 +232,11 @@ export namespace HumanArmTrajectoryPairs {
           frame,
           shape,
         );
+        // The pair's deepest probe so far, the last of `out` once there is one.
+        let known: IPair | undefined;
         for (const probe of link.probes) {
           const [p, r]: readonly [IAutoMovieVector3, number] =
             placed.probes[probe]!;
-          const known: IPair | undefined = out.get(key);
           const allowance: number = c.allowed(a, k, probe, shape);
 
           // Two closed-form lower bounds on the probe's distance to the
@@ -257,7 +256,8 @@ export namespace HumanArmTrajectoryPairs {
           if (bound < -cut && !rested) {
             noteHumanArmExcess(excess, bucket, bound);
             if (known === undefined) {
-              out.set(key, { probe, shape, short: bound, rested: false });
+              known = { probe, shape, short: bound, rested: false };
+              out.push(known);
               if (stop?.(bound)) return out;
             }
             continue;
@@ -266,7 +266,9 @@ export namespace HumanArmTrajectoryPairs {
           const short: number = 1000 * (allowance - gap);
           noteHumanArmExcessExact(excess, bucket, short, gap);
           if (known === undefined || short > known.short) {
-            out.set(key, { probe, shape, short, rested });
+            if (known !== undefined) out.pop();
+            known = { probe, shape, short, rested };
+            out.push(known);
             if (stop?.(short)) return out;
           }
         }

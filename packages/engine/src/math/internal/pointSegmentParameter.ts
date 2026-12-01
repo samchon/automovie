@@ -1,7 +1,6 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { AutoMovieEngineMath } from "../AutoMovieEngineMath";
-import { overflowsBinary64Math } from "./overflowsBinary64Math";
 
 /*
  * The closest point's parameter along the segment, the start's 0 on a tie.
@@ -26,12 +25,12 @@ export function pointSegmentParameter(
   const ry: number = ay - py;
   const rz: number = az - pz;
   if (
-    overflowsBinary64Math(dx) ||
-    overflowsBinary64Math(dy) ||
-    overflowsBinary64Math(dz) ||
-    overflowsBinary64Math(rx) ||
-    overflowsBinary64Math(ry) ||
-    overflowsBinary64Math(rz)
+    AutoMovieEngineMath.overflowsBinary64(dx) ||
+    AutoMovieEngineMath.overflowsBinary64(dy) ||
+    AutoMovieEngineMath.overflowsBinary64(dz) ||
+    AutoMovieEngineMath.overflowsBinary64(rx) ||
+    AutoMovieEngineMath.overflowsBinary64(ry) ||
+    AutoMovieEngineMath.overflowsBinary64(rz)
   )
     throw new Error("Segment proximity coordinates or differences overflow.");
   const scale: number = Math.max(

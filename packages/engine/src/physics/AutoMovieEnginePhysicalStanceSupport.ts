@@ -4,8 +4,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
-import { convexHull2DMath } from "../math/internal/convexHull2DMath";
 import type { AutoMovieEnginePhysicalBalanceTypes } from "./AutoMovieEnginePhysicalBalanceTypes";
 import { AutoMovieEnginePhysicalStanceBalance } from "./AutoMovieEnginePhysicalStanceBalance";
 import { physicalSupportFootprint } from "./internal/physicalSupportFootprint";
@@ -31,7 +31,7 @@ export namespace AutoMovieEnginePhysicalStanceSupport {
     const pose: AutoMovieEnginePhysicalBalanceTypes.PoseLookup =
       physicalSupportFootprint.lookup(profile, poses);
     return shrink(
-      convexHull2DMath(
+      AutoMovieEngineMath.convexHull2D(
         limbs.flatMap((limb: IAutoMovieFootfallPattern.ILimb) =>
           physicalSupportFootprint(profile, pose, limb, floor),
         ),
@@ -84,7 +84,7 @@ export namespace AutoMovieEnginePhysicalStanceSupport {
     // its own by that share, so the support and the command on it move
     // continuously through the transition (Feng et al. 2015, Section
     // II-B4; Herzog et al. 2016, Section 5.3).
-    const full: IAutoMovieVector3[] = convexHull2DMath(
+    const full: IAutoMovieVector3[] = AutoMovieEngineMath.convexHull2D(
       contacts.filter((_, i: number) => (feet[i]!.bearing ?? 1) >= 1).flat(),
     );
     const points: IAutoMovieVector3[] = contacts.flatMap(
@@ -104,7 +104,7 @@ export namespace AutoMovieEnginePhysicalStanceSupport {
         });
       },
     );
-    const hull: IAutoMovieVector3[] = convexHull2DMath(points);
+    const hull: IAutoMovieVector3[] = AutoMovieEngineMath.convexHull2D(points);
     return {
       feet: drawn,
       polygon: shrink(hull, AutoMovieEnginePhysicalStanceBalance.MARGIN),
@@ -216,7 +216,7 @@ export namespace AutoMovieEnginePhysicalStanceSupport {
       });
     }
     // Collapsed: an inner point lies outside the original's centroid side.
-    const hull: IAutoMovieVector3[] = convexHull2DMath(out);
+    const hull: IAutoMovieVector3[] = AutoMovieEngineMath.convexHull2D(out);
     const inside: boolean = hull.every(
       (point: IAutoMovieVector3) =>
         AutoMovieEngineVector3.length(
@@ -258,7 +258,7 @@ export namespace AutoMovieEnginePhysicalStanceSupport {
         });
       }
     });
-    return convexHull2DMath(kept);
+    return AutoMovieEngineMath.convexHull2D(kept);
   }
 
   /**

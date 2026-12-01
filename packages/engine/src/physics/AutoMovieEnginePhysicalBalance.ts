@@ -16,6 +16,7 @@ import {
   type IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
 import type { AutoMovieEnginePhysicalIcpPlannerTools } from "./AutoMovieEnginePhysicalIcpPlannerTools";
 import type { AutoMovieEnginePhysicalBalanceTypes } from "./AutoMovieEnginePhysicalBalanceTypes";
 import type { AutoMovieEngineXpbdBody } from "./AutoMovieEngineXpbdBody";
@@ -32,23 +33,32 @@ import { physicalBalancePlanImplementation } from "./internal/physicalBalancePla
 import { physicalBalanceSwingImplementation } from "./internal/physicalBalanceSwing";
 import { AutoMovieEnginePhysics } from "./AutoMovieEnginePhysics";
 import { physicalBalanceSettleImplementation } from "./internal/physicalBalanceSettle";
+
 import type { IAutoMovieStepPlanner } from "@automovie/interface";
+
 import { AutoMovieEnginePhysicalStanceSeat } from "./AutoMovieEnginePhysicalStanceSeat";
 import { AutoMovieEnginePhysicalStanceSupport } from "./AutoMovieEnginePhysicalStanceSupport";
-import { convexHull2DMath } from "../math/internal/convexHull2DMath";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import { physicalBalancePair } from "./internal/physicalBalancePair";
 import { physicalBalanceCandidate } from "./internal/physicalBalanceCandidate";
+
 import type { IAutoMoviePhysicalTargetInterval } from "@automovie/interface";
+
 import { AutoMovieEnginePhysicalTargetInterval } from "./AutoMovieEnginePhysicalTargetInterval";
+
 import type { IAutoMovieSamplePhysicalTarget } from "@automovie/interface";
 import type { IAutoMoviePhysicalSegment } from "@automovie/interface";
+
 import { samplePhysicalTarget } from "./internal/samplePhysicalTarget";
+
 import type { IAutoMovieFootfallPattern } from "@automovie/interface";
 import type { IAutoMoviePlanPhysicalFloorSupportTargets } from "@automovie/interface";
+
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { physicalSupportFootprint } from "./internal/physicalSupportFootprint";
+
 import type { IAutoMoviePhysicalShape } from "@automovie/interface";
+
 import { AutoMovieEnginePhysicalStanceBalance } from "./AutoMovieEnginePhysicalStanceBalance";
 import { AutoMovieEnginePhysicalSwingReference } from "./AutoMovieEnginePhysicalSwingReference";
 import { AutoMovieEnginePhysicalTracking } from "./AutoMovieEnginePhysicalTracking";
@@ -672,7 +682,7 @@ export namespace AutoMovieEnginePhysicalBalance {
       y: input.floor,
       z: input.center.z + input.velocity.z / omega + (input.spin?.z ?? 0),
     };
-    const polygon: IAutoMovieVector3[] = convexHull2DMath(
+    const polygon: IAutoMovieVector3[] = AutoMovieEngineMath.convexHull2D(
       input.supports.flatMap(
         (support: (typeof input.supports)[number]): IAutoMovieVector3[] =>
           support.points,

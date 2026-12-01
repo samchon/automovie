@@ -21,28 +21,17 @@ import type {
   IAutoMovieHullEdge,
   IAutoMovieFootContactWindow,
 } from "@automovie/interface";
+
+import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
 import { AutoMovieEngineViolationCollector } from "./AutoMovieEngineViolationCollector";
 import {
   indexSkeletonTopologyKinematics,
 } from "../kinematics/internal/indexSkeletonTopologyKinematics";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
-import {
-  roundToThousandthsMath,
-} from "../math/internal/roundToThousandthsMath";
-import {
-  resolvePoseKinematics,
-} from "../kinematics/internal/resolvePoseKinematics";
 import { AutoMovieEngineMotionSampling } from "../motion/AutoMovieEngineMotionSampling";
-import { pointHullDistanceMath } from "../math/internal/pointHullDistanceMath";
-import { convexHull2DMath } from "../math/internal/convexHull2DMath";
 import { AutoMovieEngineGravity } from "../physics/AutoMovieEngineGravity";
-import { nearestHullEdgeMath } from "../math/internal/nearestHullEdgeMath";
-import {
-  closestPointOnSegmentXZMath,
-} from "../math/internal/closestPointOnSegmentXZMath";
 import { admitMotionSampleRate } from "./internal/admitMotionSampleRate";
 import { AutoMovieEngineKinematics } from "../kinematics";
-import { toValidation } from "./internal/toValidation";
 import { AutoMovieEngineSpace } from "../space";
 import { AutoMovieEngineAir } from "../physics/AutoMovieEngineAir";
 import { CENTER_BONE_EXPECTED } from "./internal/CENTER_BONE_EXPECTED";
@@ -108,8 +97,10 @@ export namespace AutoMovieEngineSupportValidation {
 
     const supported: boolean =
       props.support.length > 0 &&
-      pointHullDistanceMath(props.centerOfMass, convexHull2DMath(props.support)) <=
-        margin;
+      AutoMovieEngineMath.pointHullDistance(
+        props.centerOfMass,
+        AutoMovieEngineMath.convexHull2D(props.support),
+      ) <= margin;
     const expectedToFall: boolean =
       props.body !== null && !supported && !props.attached && !props.falling;
     if (!expectedToFall) return empty(collector);
@@ -182,17 +173,26 @@ export namespace AutoMovieEngineSupportValidation {
       return { validation: collector.toValidation(), events: [], toppling: null };
     }
 
-    const hull: IAutoMovieVector3[] = convexHull2DMath(props.support);
-    const distance: number = pointHullDistanceMath(props.centerOfMass, hull);
+    const hull: IAutoMovieVector3[] = AutoMovieEngineMath.convexHull2D(
+      props.support,
+    );
+    const distance: number = AutoMovieEngineMath.pointHullDistance(
+      props.centerOfMass,
+      hull,
+    );
     if (distance <= margin)
       return { validation: collector.toValidation(), events: [], toppling: null };
 
-    const edge: IAutoMovieHullEdge = nearestHullEdgeMath(props.centerOfMass, hull);
-    const nearest: IAutoMovieVector3 = closestPointOnSegmentXZMath(
+    const edge: IAutoMovieHullEdge = AutoMovieEngineMath.nearestHullEdge(
       props.centerOfMass,
-      edge.start,
-      edge.end,
+      hull,
     );
+    const nearest: IAutoMovieVector3 =
+      AutoMovieEngineMath.closestPointOnSegmentXZ(
+        props.centerOfMass,
+        edge.start,
+        edge.end,
+      );
     const fallDirection: IAutoMovieVector3 = AutoMovieEngineVector3.normalize({
       x: props.centerOfMass.x - nearest.x,
       y: 0,
@@ -222,7 +222,7 @@ export namespace AutoMovieEngineSupportValidation {
     collector.warn(
       "physics",
       `${path}.support.overshoot`,
-      `object${node === null ? "" : ` "${node}"`} center of mass overhangs its support by ${roundToThousandthsMath(overshoot)}m and would topple`,
+      `object${node === null ? "" : ` "${node}"`} center of mass overhangs its support by ${AutoMovieEngineMath.roundToThousandths(overshoot)}m and would topple`,
       overshoot,
       overshoot,
     );
@@ -390,16 +390,21 @@ export namespace AutoMovieEngineSupportValidation {
         // non-convex support list can no longer be misclassified. Handles the
         // 1-/2-/many-point cases uniformly (a lone contact or a collinear pair
         // collapses to a point/segment inside the hull query).
-        const hull: IAutoMovieVector3[] = convexHull2DMath(
+        const hull: IAutoMovieVector3[] = AutoMovieEngineMath.convexHull2D(
           support.supportBones.map(
             (bone: AutoMovieHumanoidBone): IAutoMovieVector3 =>
               resolved.get(bone)!,
           ),
         );
-        const distance: number = pointHullDistanceMath(centerPosition, hull);
+        const distance: number = AutoMovieEngineMath.pointHullDistance(
+          centerPosition,
+          hull,
+        );
         if (distance > margin && !suppressed) {
-          const roundedMargin: number = roundToThousandthsMath(margin);
-          const roundedTime: number = roundToThousandthsMath(time);
+          const roundedMargin: number =
+            AutoMovieEngineMath.roundToThousandths(margin);
+          const roundedTime: number =
+            AutoMovieEngineMath.roundToThousandths(time);
           const overshoot: number = distance - margin;
           const expected: string = `center-of-mass projection must stay within support hull margin ${roundedMargin}m at t=${roundedTime}s (a pose may be deliberately off-balance; mark physicsIntent if it is intended)`;
           const violationPath: string = `${sp}.samples[${sampleIndex}].centerOfMass.supportDistance`;
@@ -462,83 +467,84 @@ export namespace AutoMovieEngineSupportValidation {
     const rateValid: boolean = admitMotionSampleRate(collector, path, sampleRate);
     if (!rateValid) return collector.toValidation();
 
-    AutoMovieEngineMotionSampling.sampleTimes(props.motion.duration, sampleRate).forEach(
-      (time: number, index: number): void => {
-        const resolved: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
-          new Map(
-            AutoMovieEngineKinematics.resolvePose(
-              AutoMovieEngineMotionSampling.samplePose(props.motion, time),
-              props.skeleton,
-              props.jointAxes,
-              props.restFrames,
-              topology,
-            ).map(
-              (
-                bone: IAutoMovieResolvedBone,
-              ): [AutoMovieHumanoidBone, IAutoMovieResolvedBone] => [
-                bone.bone,
-                bone,
-              ],
-            ),
+    AutoMovieEngineMotionSampling.sampleTimes(
+      props.motion.duration,
+      sampleRate,
+    ).forEach((time: number, index: number): void => {
+      const resolved: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
+        new Map(
+          AutoMovieEngineKinematics.resolvePose(
+            AutoMovieEngineMotionSampling.samplePose(props.motion, time),
+            props.skeleton,
+            props.jointAxes,
+            props.restFrames,
+            topology,
+          ).map(
+            (
+              bone: IAutoMovieResolvedBone,
+            ): [AutoMovieHumanoidBone, IAutoMovieResolvedBone] => [
+              bone.bone,
+              bone,
+            ],
+          ),
+        );
+      for (const bone of footBones) {
+        const foot: IAutoMovieResolvedBone | undefined = resolved.get(bone);
+        if (foot === undefined) continue;
+        const y: number = foot.worldPosition.y;
+        const ground: number = groundAt(
+          foot.worldPosition.x,
+          foot.worldPosition.z,
+        );
+        const minY: number = ground - tolerance;
+        if (y < minY && !suppressed)
+          collector.warn(
+            "physics",
+            `${path}.samples[${index}].${bone}.worldPosition.y`,
+            `${bone} world y must stay >= ${minY} at t=${AutoMovieEngineMath.roundToThousandths(time)}s (ground ${ground}, tolerance ${tolerance}; a foot usually should not pass through the ground; mark physicsIntent if it is deliberate)`,
+            y,
+            minY - y,
           );
-        for (const bone of footBones) {
-          const foot: IAutoMovieResolvedBone | undefined = resolved.get(bone);
-          if (foot === undefined) continue;
-          const y: number = foot.worldPosition.y;
-          const ground: number = groundAt(
-            foot.worldPosition.x,
-            foot.worldPosition.z,
-          );
-          const minY: number = ground - tolerance;
-          if (y < minY && !suppressed)
+      }
+
+      capsules.forEach(
+        (capsule: IAutoMovieCapsuleProxy, capsuleIndex: number): void => {
+          if (!capsuleValid[capsuleIndex]) return;
+          // Penetration is linear along a straight capsule over a flat plane or a
+          // linear ramp, so its deepest point is at an endpoint: sampling both
+          // ends against the (possibly sloped) ground finds the worst dip exactly
+          // for a single surface and closely for a heightfield.
+          const worst: IGroundPenetration = [capsule.from, capsule.to].reduce(
+            (
+              deepest: IGroundPenetration | null,
+              endpoint: AutoMovieHumanoidBone,
+            ): IGroundPenetration => {
+              const position: IAutoMovieVector3 =
+                resolved.get(endpoint)!.worldPosition;
+              const surfaceY: number = position.y - capsule.radius;
+              const minY: number = groundAt(position.x, position.z) - tolerance;
+              const candidate: IGroundPenetration = {
+                surfaceY,
+                minY,
+                depth: minY - surfaceY,
+              };
+              return deepest === null || candidate.depth > deepest.depth
+                ? candidate
+                : deepest;
+            },
+            null,
+          )!;
+          if (worst.depth > 0 && !suppressed)
             collector.warn(
               "physics",
-              `${path}.samples[${index}].${bone}.worldPosition.y`,
-              `${bone} world y must stay >= ${minY} at t=${roundToThousandthsMath(time)}s (ground ${ground}, tolerance ${tolerance}; a foot usually should not pass through the ground; mark physicsIntent if it is deliberate)`,
-              y,
-              minY - y,
+              `${path}.samples[${index}].capsules[${capsuleIndex}].lowestY`,
+              `capsule (${capsule.from} to ${capsule.to}) lowest surface y must stay >= ${AutoMovieEngineMath.roundToThousandths(worst.minY)} at t=${AutoMovieEngineMath.roundToThousandths(time)}s (radius ${capsule.radius}, tolerance ${tolerance}; a body part usually should not pass through the ground; mark physicsIntent if it is deliberate)`,
+              worst.surfaceY,
+              worst.depth,
             );
-        }
-
-        capsules.forEach(
-          (capsule: IAutoMovieCapsuleProxy, capsuleIndex: number): void => {
-            if (!capsuleValid[capsuleIndex]) return;
-            // Penetration is linear along a straight capsule over a flat plane or a
-            // linear ramp, so its deepest point is at an endpoint: sampling both
-            // ends against the (possibly sloped) ground finds the worst dip exactly
-            // for a single surface and closely for a heightfield.
-            const worst: IGroundPenetration = [capsule.from, capsule.to].reduce(
-              (
-                deepest: IGroundPenetration | null,
-                endpoint: AutoMovieHumanoidBone,
-              ): IGroundPenetration => {
-                const position: IAutoMovieVector3 =
-                  resolved.get(endpoint)!.worldPosition;
-                const surfaceY: number = position.y - capsule.radius;
-                const minY: number = groundAt(position.x, position.z) - tolerance;
-                const candidate: IGroundPenetration = {
-                  surfaceY,
-                  minY,
-                  depth: minY - surfaceY,
-                };
-                return deepest === null || candidate.depth > deepest.depth
-                  ? candidate
-                  : deepest;
-              },
-              null,
-            )!;
-            if (worst.depth > 0 && !suppressed)
-              collector.warn(
-                "physics",
-                `${path}.samples[${index}].capsules[${capsuleIndex}].lowestY`,
-                `capsule (${capsule.from} to ${capsule.to}) lowest surface y must stay >= ${roundToThousandthsMath(worst.minY)} at t=${roundToThousandthsMath(time)}s (radius ${capsule.radius}, tolerance ${tolerance}; a body part usually should not pass through the ground; mark physicsIntent if it is deliberate)`,
-                worst.surfaceY,
-                worst.depth,
-              );
-          },
-        );
-      },
-    );
+        },
+      );
+    });
 
     return collector.toValidation();
   }
@@ -595,7 +601,8 @@ export namespace AutoMovieEngineSupportValidation {
         // than report the malformed rig. Gate on FK-reachability, not just
         // declaration, and skip sampling when it is unreachable.
         const boneUnreachable: boolean =
-          skeletonBones.has(contact.bone) && !reachableBones.includes(contact.bone);
+          skeletonBones.has(contact.bone) &&
+          !reachableBones.includes(contact.bone);
         if (boneUnreachable)
           collector.push(
             "type",
@@ -643,7 +650,7 @@ export namespace AutoMovieEngineSupportValidation {
             collector.warn(
               "physics",
               `${cp}.samples[${index}].${contact.bone}.horizontalSpeed`,
-              `${contact.bone} planted horizontal speed must stay <= ${maxHorizontalSpeed}m/s between t=${roundToThousandthsMath(previous.time)}s and t=${roundToThousandthsMath(current.time)}s (a planted foot usually should not skate; mark physicsIntent if the slide is deliberate)`,
+              `${contact.bone} planted horizontal speed must stay <= ${maxHorizontalSpeed}m/s between t=${AutoMovieEngineMath.roundToThousandths(previous.time)}s and t=${AutoMovieEngineMath.roundToThousandths(current.time)}s (a planted foot usually should not skate; mark physicsIntent if the slide is deliberate)`,
               speed,
               speed - maxHorizontalSpeed,
             );

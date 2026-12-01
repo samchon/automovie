@@ -3,12 +3,10 @@ import type {
   IAutoMovieViewOutline,
 } from "@automovie/interface";
 
+import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
 import { AutoMovieEngineNaturalSpline } from "./AutoMovieEngineNaturalSpline";
 import { AutoMovieEngineViewHermite } from "./AutoMovieEngineViewHermite";
 import { AutoMovieEngineViewParameter } from "./AutoMovieEngineViewParameter";
-import {
-  fitsBinary64ProductMath,
-} from "../math/internal/fitsBinary64ProductMath";
 
 /** Value and qualified scalar jets of an already admitted original outline. */
 export namespace AutoMovieEngineViewOutlineRead {
@@ -74,10 +72,13 @@ export namespace AutoMovieEngineViewOutlineRead {
           outline.parameter,
           station,
         ) &&
-        fitsBinary64ProductMath(jet[0], change[0]) &&
-        fitsBinary64ProductMath(change[0], change[0]) &&
-        fitsBinary64ProductMath(jet[1], change[0] * change[0]) &&
-        fitsBinary64ProductMath(jet[0], change[1]) &&
+        AutoMovieEngineMath.fitsBinary64Product(jet[0], change[0]) &&
+        AutoMovieEngineMath.fitsBinary64Product(change[0], change[0]) &&
+        AutoMovieEngineMath.fitsBinary64Product(
+          jet[1],
+          change[0] * change[0],
+        ) &&
+        AutoMovieEngineMath.fitsBinary64Product(jet[0], change[1]) &&
         Math.abs(jet[1] * change[0] * change[0]) <=
           Number.MAX_VALUE - Math.abs(jet[0] * change[1]);
       if (representable) {

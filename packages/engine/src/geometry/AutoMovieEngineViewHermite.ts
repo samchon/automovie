@@ -6,7 +6,7 @@ import type {
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
-import { adjacentFloat64Math } from "../math/internal/adjacentFloat64Math";
+import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
 import { AutoMovieEngineConstructionRelativeTolerance } from "./AutoMovieEngineConstructionRelativeTolerance";
 import { AutoMovieEngineConstruction } from "./AutoMovieEngineConstruction";
 
@@ -276,6 +276,8 @@ export namespace AutoMovieEngineViewHermite {
    * changed.
    */
   function lower(factor: number): number {
-    return factor === 0 ? 0 : adjacentFloat64Math(factor, false);
+    return factor === 0
+      ? 0
+      : AutoMovieEngineMath.adjacentFloat64(factor, false);
   }
 }

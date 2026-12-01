@@ -18,20 +18,15 @@ import type {
   IAutoMovieCollisionResponse,
   IAutoMovieContactReceipt,
 } from "@automovie/interface";
+
+import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
 import { AutoMovieEngineViolationCollector } from "./AutoMovieEngineViolationCollector";
 import {
   indexSkeletonTopologyKinematics,
 } from "../kinematics/internal/indexSkeletonTopologyKinematics";
-import {
-  closestPointsBetweenSegmentsMath,
-} from "../math/internal/closestPointsBetweenSegmentsMath";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
-import {
-  roundToThousandthsMath,
-} from "../math/internal/roundToThousandthsMath";
 import { AutoMovieEngineMotionSampling } from "../motion/AutoMovieEngineMotionSampling";
 import { AutoMovieEngineText } from "../text/AutoMovieEngineText";
-import { toValidation } from "./internal/toValidation";
 import { AutoMovieEngineGeometry } from "../geometry/AutoMovieEngineGeometry";
 import { DEFAULT_GAIN } from "./internal/DEFAULT_GAIN";
 import { DEFAULT_SAMPLE_RATE } from "./internal/DEFAULT_SAMPLE_RATE";
@@ -133,7 +128,7 @@ export namespace AutoMovieEngineCollision {
       props.a.capsules.forEach((ca: IAutoMovieCapsuleProxy): void => {
         props.b.capsules.forEach((cb: IAutoMovieCapsuleProxy): void => {
           const closest: IAutoMovieClosestSegmentPoints =
-            closestPointsBetweenSegmentsMath(
+            AutoMovieEngineMath.closestPointsBetweenSegments(
               mapsA[frame]!.get(ca.from)!,
               mapsA[frame]!.get(ca.to)!,
               mapsB[frame]!.get(cb.from)!,
@@ -193,7 +188,7 @@ export namespace AutoMovieEngineCollision {
       collector.warn(
         "physics",
         `${path}.contacts[${i}].distance`,
-        `bodies "${props.a.node}" and "${props.b.node}" overlap by ${roundToThousandthsMath(pen.depth)}m at t=${roundToThousandthsMath(pen.time)}s`,
+        `bodies "${props.a.node}" and "${props.b.node}" overlap by ${AutoMovieEngineMath.roundToThousandths(pen.depth)}m at t=${AutoMovieEngineMath.roundToThousandths(pen.time)}s`,
         pen.depth,
         pen.depth,
       );
@@ -519,7 +514,7 @@ export namespace AutoMovieEngineCollision {
       let witness: IWitness | null;
       try {
         const nearest: IAutoMovieClosestSegmentPoints =
-          closestPointsBetweenSegmentsMath(
+          AutoMovieEngineMath.closestPointsBetweenSegments(
             middle.first[0].value,
             middle.first[1].value,
             middle.second[0].value,

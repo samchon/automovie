@@ -4,9 +4,9 @@ import {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
 import { AutoMovieEngineMatrix4 } from "../../math/AutoMovieEngineMatrix4";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
-import { convexHull2DMath } from "../../math/internal/convexHull2DMath";
 import { AutoMovieEngineSpace } from "../../space/index";
 import { readSurfaceGround } from "../../space/internal/readSurfaceGround";
 import { modelRestParts } from "./modelRestParts";
@@ -187,7 +187,9 @@ function partFaces(
   }
   return groups
     .map((group: IGroup): IOrderedFace => {
-      const hull: IAutoMovieVector3[] = convexHull2DMath(group.points);
+      const hull: IAutoMovieVector3[] = AutoMovieEngineMath.convexHull2D(
+        group.points,
+      );
       const height: IAutoMovieHeightSurface = {
         height: {
           kind: "plane",

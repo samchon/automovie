@@ -3,9 +3,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import {
-  closestPointOnSegmentXZMath,
-} from "../../../math/internal/closestPointOnSegmentXZMath";
+import { AutoMovieEngineMath } from "../../../math/AutoMovieEngineMath";
 
 /*
  * Whether an XZ point lies on a world surface's footprint, its edge included.
@@ -24,11 +22,12 @@ export function surfaceContainsPoint(
   point: IAutoMovieGroundQueryPoint,
 ): boolean {
   for (let index: number = 0; index < polygon.length; ++index) {
-    const nearest: IAutoMovieVector3 = closestPointOnSegmentXZMath(
-      point,
-      polygon[index]!,
-      polygon[(index + 1) % polygon.length]!,
-    );
+    const nearest: IAutoMovieVector3 =
+      AutoMovieEngineMath.closestPointOnSegmentXZ(
+        point,
+        polygon[index]!,
+        polygon[(index + 1) % polygon.length]!,
+      );
     if (Math.hypot(point.x - nearest.x, point.z - nearest.z) <= EDGE_TOLERANCE)
       return true;
   }

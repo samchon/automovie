@@ -11,9 +11,8 @@ import {
   IAutoMovieSpace,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import {
-  roundToThousandthsMath,
-} from "../../math/internal/roundToThousandthsMath";
+
+import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
 import { AutoMovieEnginePopulationFormation } from "../../populationRuntime/AutoMovieEnginePopulationFormation";
 import { engineDiagnostic } from "./engineDiagnostic";
 import { formationGroundEscape } from "./formationGroundEscape";
@@ -199,14 +198,14 @@ export function validateAutoMovieFormationGround(
         // author reads to find a place on a field gains nothing from the digits
         // below that. Only the reading is rounded; the comparison above is not.
         `must stand on the space this shot staged, but ${
-            escape.time === null
-              ? "a member of it stands at"
-              : `at ${roundToThousandthsMath(escape.time)}s its cue takes a member of it to`
-          } (${roundToThousandthsMath(escape.place.x)}, ${roundToThousandthsMath(escape.place.z)}) ${
-            escape.carried === null
-              ? "where no walkable surface carries it"
-              : `at ${roundToThousandthsMath(escape.place.y)}m, below the ${roundToThousandthsMath(escape.carried)}m the surface there stands at`
-          }`,
+          escape.time === null
+            ? "a member of it stands at"
+            : `at ${AutoMovieEngineMath.roundToThousandths(escape.time)}s its cue takes a member of it to`
+        } (${AutoMovieEngineMath.roundToThousandths(escape.place.x)}, ${AutoMovieEngineMath.roundToThousandths(escape.place.z)}) ${
+          escape.carried === null
+            ? "where no walkable surface carries it"
+            : `at ${AutoMovieEngineMath.roundToThousandths(escape.place.y)}m, below the ${AutoMovieEngineMath.roundToThousandths(escape.carried)}m the surface there stands at`
+        }`,
       ),
     );
   }

@@ -1,6 +1,4 @@
-import {
-  bracketedCrossingMath,
-} from "../../math/internal/bracketedCrossingMath";
+import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
 import { AutoMovieEngineRomTolerance } from "../AutoMovieEngineRomTolerance";
 import { swingConeAngleKinematics } from "./swingConeAngleKinematics";
 
@@ -42,7 +40,7 @@ export function swingConeBlendKinematics(
 
   // Under a feasible anchor and monotonic segment, the retained lower end is
   // an admitted cone value.
-  return bracketedCrossingMath({
+  return AutoMovieEngineMath.bracketedCrossing({
     f: (t: number): number => at(t) - swingDeg,
     past: (excess: number): boolean => excess > 0,
     low: 0,

@@ -6,9 +6,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import {
-  solveHalfPlaneProgramMath,
-} from "../../math/internal/solveHalfPlaneProgramMath";
+import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
 import { AutoMovieEngineMotionTrajectory } from "../AutoMovieEngineMotionTrajectory";
 import { steerAutoMovieCrowdGeometry } from "./steerAutoMovieCrowdGeometry";
 import { steerCrowdContacts } from "./steerCrowdContacts";
@@ -497,7 +495,12 @@ export namespace SteerAutoMovieCrowdImplementation {
         }
         // The obstacles' half-planes stay hard when the program is infeasible: walkers may crowd one another but not enter an obstacle.
         const moved: IAutoMovieSolveHalfPlaneProgram.IPoint =
-          solveHalfPlaneProgramMath(lines, top, { x: vx, y: vz }, hard).point;
+          AutoMovieEngineMath.solveHalfPlaneProgram(
+            lines,
+            top,
+            { x: vx, y: vz },
+            hard,
+          ).point;
         dx[4 * k] = moved.x;
         dx[4 * k + 1] = moved.y;
         dx[4 * k + 2] = ax;

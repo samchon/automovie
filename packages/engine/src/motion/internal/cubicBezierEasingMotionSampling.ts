@@ -1,6 +1,4 @@
-import {
-  bracketedCrossingMath,
-} from "../../math/internal/bracketedCrossingMath";
+import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
 
 /*
  * Evaluate a CSS-style cubic Bézier easing `[x1, y1, x2, y2]` at progress `t`.
@@ -46,13 +44,14 @@ export function cubicBezierEasingMotionSampling(
     // The bracket is closed to the width 32 bisections leave
     // (`bracketedCrossing`: false position on the cubic, then bisection for
     // whatever width that leaves), and its middle taken as before.
-    const closed: ICubicBezierEasingClosed = bracketedCrossingMath({
-      f: (at: number): number => bez(x1, x2, at) - x,
-      past: (excess: number): boolean => excess >= 0,
-      low: 0,
-      high: 1,
-      tolerance: 2 ** -HALVINGS,
-    });
+    const closed: ICubicBezierEasingClosed =
+      AutoMovieEngineMath.bracketedCrossing({
+        f: (at: number): number => bez(x1, x2, at) - x,
+        past: (excess: number): boolean => excess >= 0,
+        low: 0,
+        high: 1,
+        tolerance: 2 ** -HALVINGS,
+      });
     s = (closed.low + closed.high) / 2;
   }
   return bez(y1, y2, s);

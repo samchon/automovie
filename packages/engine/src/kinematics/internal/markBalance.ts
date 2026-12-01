@@ -1,6 +1,6 @@
 import type { IAutoMovieMark, IAutoMovieMarkBalance, IAutoMovieVector3 } from "@automovie/interface";
 
-import { convexHull2DMath } from "../../math/internal/convexHull2DMath";
+import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
 import {
   resolveAutoMovieCenterOfMassKinematics,
 } from "./resolveAutoMovieCenterOfMassKinematics";
@@ -37,7 +37,9 @@ export function markBalance(
 ): IAutoMovieMark[] {
   if (props.support.length === 0)
     throw new Error("markAutoMovieBalance: there is no support point");
-  const hull: IAutoMovieVector3[] = convexHull2DMath(props.support);
+  const hull: IAutoMovieVector3[] = AutoMovieEngineMath.convexHull2D(
+    props.support,
+  );
   const margin: number = resolveAutoMovieCenterOfMassKinematics.margin(
     props.centre,
     props.support,

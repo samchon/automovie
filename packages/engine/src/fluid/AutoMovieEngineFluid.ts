@@ -22,8 +22,9 @@ import type {
   IAutoMovieBuiltBoundary,
   IAutoMovieWaterFeature,
 } from "@automovie/interface";
+
+import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
-import { seededValueMath } from "../math/internal/seededValueMath";
 import { AutoMovieEngineValidation } from "../validation/AutoMovieEngineValidation";
 import { AutoMovieEngineViolationCollector } from "../validation/AutoMovieEngineViolationCollector";
 import { AutoMovieEngineFluidMaxCells } from "./AutoMovieEngineFluidMaxCells";
@@ -1210,13 +1211,16 @@ function jitter(
 ): IAutoMovieVector3 {
   const x: number =
     axis.x / axisLength +
-    spray.spread * (2 * seededValueMath(spray.seed, index, JITTER_X) - 1);
+    spray.spread *
+      (2 * AutoMovieEngineMath.seededValue(spray.seed, index, JITTER_X) - 1);
   const y: number =
     axis.y / axisLength +
-    spray.spread * (2 * seededValueMath(spray.seed, index, JITTER_Y) - 1);
+    spray.spread *
+      (2 * AutoMovieEngineMath.seededValue(spray.seed, index, JITTER_Y) - 1);
   const z: number =
     axis.z / axisLength +
-    spray.spread * (2 * seededValueMath(spray.seed, index, JITTER_Z) - 1);
+    spray.spread *
+      (2 * AutoMovieEngineMath.seededValue(spray.seed, index, JITTER_Z) - 1);
   const length: number = Math.sqrt(x * x + y * y + z * z);
   return { x: x / length, y: y / length, z: z / length };
 }

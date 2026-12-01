@@ -24,8 +24,8 @@ import type {
   IAutoMovieShotEffect,
 } from "@automovie/interface";
 
-import { lerpEnvelope } from "../math/internal/lerpEnvelope";
 import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
+import { AutoMovieEngineEnvelope } from "../motion/AutoMovieEngineEnvelope";
 import { AutoMovieEngineText } from "../text/AutoMovieEngineText";
 import { AutoMovieEngineRenderTarget } from "../render/AutoMovieEngineRenderTarget";
 import { AutoMovieEngineCanonicalJson } from "../text/AutoMovieEngineCanonicalJson";
@@ -110,7 +110,7 @@ export namespace AutoMovieEngineEffect {
           ? effect.start
           : effect.start + (regular + 1) / recipe.emission.rate;
       const age: number = sampledTime - spawnTime;
-      const lifetime: number = lerpEnvelope(
+      const lifetime: number = AutoMovieEngineEnvelope.lerp(
         recipe.particle.lifetime.min,
         recipe.particle.lifetime.max,
         effectValue(effect.seed, index, 0x6c696665),
@@ -122,17 +122,17 @@ export namespace AutoMovieEngineEffect {
         continue;
       const ageRatio: number = Math.min(1, age / lifetime);
       const initial: IAutoMovieVector3 = {
-        x: lerpEnvelope(
+        x: AutoMovieEngineEnvelope.lerp(
           effect.bounds.min.x,
           effect.bounds.max.x,
           effectValue(effect.seed, index, 0x706f7358),
         ),
-        y: lerpEnvelope(
+        y: AutoMovieEngineEnvelope.lerp(
           effect.bounds.min.y,
           effect.bounds.max.y,
           effectValue(effect.seed, index, 0x706f7359),
         ),
-        z: lerpEnvelope(
+        z: AutoMovieEngineEnvelope.lerp(
           effect.bounds.min.z,
           effect.bounds.max.z,
           effectValue(effect.seed, index, 0x706f735a),
@@ -180,7 +180,7 @@ export namespace AutoMovieEngineEffect {
       if (age >= lifetime && !settled) continue;
       if (settled && ballistic?.retainStains !== true) continue;
       const travel: number = Math.min(age, landing);
-      const initialSize: number = lerpEnvelope(
+      const initialSize: number = AutoMovieEngineEnvelope.lerp(
         recipe.particle.size.min,
         recipe.particle.size.max,
         effectValue(effect.seed, index, 0x73697a65),
@@ -188,9 +188,13 @@ export namespace AutoMovieEngineEffect {
       const size: number =
         recipe.particle.size.end === undefined
           ? initialSize
-          : lerpEnvelope(initialSize, recipe.particle.size.end, travel / lifetime);
+          : AutoMovieEngineEnvelope.lerp(
+              initialSize,
+              recipe.particle.size.end,
+              travel / lifetime,
+            );
       const opacity: number =
-        lerpEnvelope(
+        AutoMovieEngineEnvelope.lerp(
           recipe.particle.opacity.min,
           recipe.particle.opacity.max,
           effectValue(effect.seed, index, 0x6f706163),

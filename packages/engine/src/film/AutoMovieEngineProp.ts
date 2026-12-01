@@ -31,6 +31,8 @@ import type {
   IAutoMovieFootprint,
   IAutoMovieHeightSurface,
 } from "@automovie/interface";
+
+import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
 import { AutoMovieEngineViolationCollector } from "../validation/AutoMovieEngineViolationCollector";
 import { AutoMovieEngineModelValidation } from "../validation/AutoMovieEngineModelValidation";
 import { AutoMovieEngineMatrix4 } from "../math/AutoMovieEngineMatrix4";
@@ -38,10 +40,6 @@ import { AutoMovieEngineStaging } from "./AutoMovieEngineStaging";
 import { AutoMovieEngineSpace } from "../space";
 import { AutoMovieEngineTransform } from "../math/AutoMovieEngineTransform";
 import { readSurfaceGround } from "../space/internal/readSurfaceGround";
-import {
-  transformedBoxBoundsMath,
-} from "../math/internal/transformedBoxBoundsMath";
-import { convexHull2DMath } from "../math/internal/convexHull2DMath";
 import { propSupportProbes } from "./internal/propSupportProbes";
 import { AutoMovieEngineBuiltEnvironmentWorkflow } from "../architecture/AutoMovieEngineBuiltEnvironmentWorkflow";
 import { AutoMovieEngineBuiltEnvironment } from "../architecture/AutoMovieEngineBuiltEnvironment";
@@ -53,7 +51,6 @@ import type { Props } from "./internal/Props";
 import { createPropPassageBlocker } from "./internal/createPropPassageBlocker";
 import { elementFrame } from "./internal/elementFrame";
 import { facePlane } from "./internal/facePlane";
-import { frame } from "./internal/frame";
 import { gateArticulation } from "./internal/gateArticulation";
 import { gateImportedAppearance } from "./internal/gateImportedAppearance";
 import { indexBy } from "./internal/indexBy";
@@ -349,7 +346,7 @@ export namespace AutoMovieEngineProp {
     return (props.prop.placement?.clearance ?? []).map(
       (clearance: IAutoMovieClearanceBox): IAutoMoviePropClearanceBounds => ({
         id: clearance.id,
-        ...transformedBoxBoundsMath(clearance, matrix),
+        ...AutoMovieEngineMath.transformedBoxBounds(clearance, matrix),
       }),
     );
   }
@@ -381,7 +378,7 @@ export namespace AutoMovieEngineProp {
     const matrix: number[] = AutoMovieEngineStaging.setPieceMatrix(props.piece);
     const footprint: IAutoMoviePropBox | null =
       props.prop.placement?.footprint ?? null;
-    if (footprint !== null) return transformedBoxBoundsMath(footprint, matrix);
+    if (footprint !== null) return AutoMovieEngineMath.transformedBoxBounds(footprint, matrix);
     return AutoMovieEngineFraming.unionSubjectBoxes(AutoMovieEngineBuiltEnvironment.placedPartBoxes(props.prop.model, matrix))!;
   }
 
@@ -511,7 +508,7 @@ export namespace AutoMovieEngineProp {
     return {
       polygon: {
         outer: AutoMovieEngineSpace.footprintRing(
-          convexHull2DMath(
+          AutoMovieEngineMath.convexHull2D(
             affordance.extent.map(
               (corner: IAutoMovieVector3): IAutoMovieVector3 =>
                 AutoMovieEngineMatrix4.transformPoint(matrix, {

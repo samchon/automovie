@@ -342,7 +342,13 @@ export namespace HumanArmTrajectoryStretch {
       );
       at = next;
       if (pinned !== undefined)
-        pinned = HumanArmSeed.holds(at.problem, at.context, carried, pinned);
+        pinned = HumanArmSeed.holds(
+          at.problem,
+          at.context,
+          carried,
+          before,
+          pinned,
+        );
       solved = knotRates(
         at,
         HumanArmOptimiser.optimise(

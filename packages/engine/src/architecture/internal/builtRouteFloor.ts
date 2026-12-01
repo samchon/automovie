@@ -5,9 +5,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import {
-  closestPointOnSegmentXZMath,
-} from "../../math/internal/closestPointOnSegmentXZMath";
+import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
 import { closestSegmentDistanceSquared } from "../../math/internal/closestSegmentDistanceSquared";
 import { AutoMovieEngineFootprintEpsilon } from "../../space/AutoMovieEngineFootprintEpsilon";
 import { readSurfaceGround } from "../../space/internal/readSurfaceGround";
@@ -285,11 +283,8 @@ export namespace builtRouteFloor {
       distance: Infinity,
     };
     for (const edge of floor.edges) {
-      const candidate: IAutoMovieVector3 = closestPointOnSegmentXZMath(
-        point,
-        edge.from,
-        edge.to,
-      );
+      const candidate: IAutoMovieVector3 =
+        AutoMovieEngineMath.closestPointOnSegmentXZ(point, edge.from, edge.to);
       const distance: number = Math.hypot(
         candidate.x - point.x,
         candidate.z - point.z,
@@ -310,11 +305,8 @@ export namespace builtRouteFloor {
     if (!holds(floor, point)) return false;
     const least: number = floor.radius * (1 - SLACK);
     return nearEdges(floor, point, point, (edge: IEdge): boolean => {
-      const near: IAutoMovieVector3 = closestPointOnSegmentXZMath(
-        point,
-        edge.from,
-        edge.to,
-      );
+      const near: IAutoMovieVector3 =
+        AutoMovieEngineMath.closestPointOnSegmentXZ(point, edge.from, edge.to);
       return Math.hypot(near.x - point.x, near.z - point.z) >= least;
     });
   }

@@ -163,8 +163,8 @@ export namespace HumanArmTrajectoryClear {
           at.pairs[a]?.[k];
         if (k > from && pairs !== undefined)
           for (const pair of [
-            ...pairs.deepest.values(),
-            ...pairs.embedded.values(),
+            ...pairs.deepest,
+            ...pairs.embedded,
           ])
             if (!pair.rested && pair.short - HUMAN_ARM_TRAJECTORY_SKIN > excess) {
               excess = pair.short - HUMAN_ARM_TRAJECTORY_SKIN;
@@ -229,7 +229,7 @@ export namespace HumanArmTrajectoryClear {
       });
     }
     // A declared rest is drawn to its contact, not cleared of it.
-    for (const pair of pairs.deepest.values()) {
+    for (const pair of pairs.deepest) {
       if (pair.rested || pair.short < -HUMAN_ARM_TRAJECTORY_TOLERANCE) continue;
       const g: IAutoMovieVector3 = HumanArmShapes.normal(
         frame,
@@ -245,7 +245,7 @@ export namespace HumanArmTrajectoryClear {
         gain: pair.short + HUMAN_ARM_TRAJECTORY_TOLERANCE,
       });
     }
-    for (const pair of pairs.embedded.values()) {
+    for (const pair of pairs.embedded) {
       if (pair.rested || pair.short < -HUMAN_ARM_TRAJECTORY_TOLERANCE) continue;
       const p: IAutoMovieVector3 = pair.point;
       const g: IAutoMovieVector3 = AutoMovieEnginePhysics.physicalShapeNormal(

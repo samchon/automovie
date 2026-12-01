@@ -24,6 +24,8 @@ import type {
   IAutoMoviePointSubjectBox,
   IAutoMovieSampledChannel,
 } from "@automovie/interface";
+
+import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
 import type { AutoMovieEngineFilmTypes } from "./AutoMovieEngineFilmTypes";
 import { AutoMovieEngineSequence } from "../resolve/AutoMovieEngineSequence";
 import { AutoMovieEngineFramingHeightFraction } from "./AutoMovieEngineFramingHeightFraction";
@@ -33,7 +35,6 @@ import { AutoMovieEnginePopulationFormation } from "../populationRuntime/AutoMov
 import { productionRuntimeModelId } from "../model/internal/productionRuntimeModelId";
 import { AutoMovieEngineMinMeasuredSubjectHeight } from "./AutoMovieEngineMinMeasuredSubjectHeight";
 import { AutoMovieEngineDefaultSubjectHeight } from "./AutoMovieEngineDefaultSubjectHeight";
-import { midpointMath } from "../math/internal/midpointMath";
 import type { IInterval } from "./internal/IInterval";
 import type { IGroupNodeFraming } from "./internal/IGroupNodeFraming";
 import { actorAt } from "./internal/actorAt";
@@ -86,9 +87,9 @@ export namespace AutoMovieEngineFraming {
         : Math.hypot(box.max.x - box.min.x, box.max.z - box.min.z) / 2;
     return {
       base: {
-        x: midpointMath(box.min.x, box.max.x),
+        x: AutoMovieEngineMath.midpoint(box.min.x, box.max.x),
         y: box.min.y,
-        z: midpointMath(box.min.z, box.max.z),
+        z: AutoMovieEngineMath.midpoint(box.min.z, box.max.z),
       },
       height: box.max.y - box.min.y,
       radius: halfDiagonal,

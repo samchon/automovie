@@ -10,11 +10,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
-import { convexHull2DMath } from "../../math/internal/convexHull2DMath";
-import { nearestHullEdgeMath } from "../../math/internal/nearestHullEdgeMath";
-import { pointInHullMath } from "../../math/internal/pointInHullMath";
 import { AutoMovieEngineGravity } from "../../physics/AutoMovieEngineGravity";
 import {
   prepareSkeletonPoseResolutionSkeletonPose,
@@ -230,9 +228,14 @@ export namespace resolveAutoMovieCenterOfMassKinematics {
   ): number {
     if (support.length === 0)
       throw new Error("The margin of stability needs a support point");
-    const hull: IAutoMovieVector3[] = convexHull2DMath(support);
-    const distance: number = nearestHullEdgeMath(point, hull).distance;
-    return hull.length >= 3 && pointInHullMath(point, hull) ? distance : -distance;
+    const hull: IAutoMovieVector3[] = AutoMovieEngineMath.convexHull2D(support);
+    const distance: number = AutoMovieEngineMath.nearestHullEdge(
+      point,
+      hull,
+    ).distance;
+    return hull.length >= 3 && AutoMovieEngineMath.pointInHull(point, hull)
+      ? distance
+      : -distance;
   }
 }
 

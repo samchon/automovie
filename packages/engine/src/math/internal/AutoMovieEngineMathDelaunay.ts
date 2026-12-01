@@ -3,8 +3,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieEngineMath } from "../AutoMovieEngineMath";
 import { AutoMovieEngineVector3 } from "../AutoMovieEngineVector3";
-import { seededValueMath } from "./seededValueMath";
 
 /*
  * Delaunay construction and predicates shared by the public math operations.
@@ -41,7 +41,9 @@ export namespace AutoMovieEngineMathDelaunay {
     );
     const amount: number = JOGGLE * Number.EPSILON * largest;
     function jog(i: number, axis: number): number {
-      return amount * (2 * seededValueMath(DOMAIN, i, axis) - 1);
+      return (
+        amount * (2 * AutoMovieEngineMath.seededValue(DOMAIN, i, axis) - 1)
+      );
     }
     const joggled: IAutoMovieVector3[] = points.map(
       (p: IAutoMovieVector3, i: number): IAutoMovieVector3 => ({

@@ -14,10 +14,8 @@ import {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieEngineMath } from "../../../math/AutoMovieEngineMath";
 import { AutoMovieEngineVector3 } from "../../../math/AutoMovieEngineVector3";
-import {
-  overflowsBinary64Math,
-} from "../../../math/internal/overflowsBinary64Math";
 import { AutoMovieEngineSweep } from "../../AutoMovieEngineSweep";
 
 /*
@@ -243,10 +241,16 @@ export function compileSweepSweep(sweep: IAutoMovieSweep): IAutoMovieSweepSurfac
     const x: number = p.x * k;
     const y: number = p.y * k;
     // A finite scale and section point can overflow their product.
-    if (overflowsBinary64Math(x) || overflowsBinary64Math(y))
+    if (
+      AutoMovieEngineMath.overflowsBinary64(x) ||
+      AutoMovieEngineMath.overflowsBinary64(y)
+    )
       throw new Error("scaled sweep section overflows");
     const length: number = Math.hypot(x, y);
-    if ((length === 0 && (p.x !== 0 || p.y !== 0)) || overflowsBinary64Math(length))
+    if (
+      (length === 0 && (p.x !== 0 || p.y !== 0)) ||
+      AutoMovieEngineMath.overflowsBinary64(length)
+    )
       throw new Error("scaled sweep section radius vanishes or overflows");
     return { x, y };
   }
@@ -261,7 +265,11 @@ export function compileSweepSweep(sweep: IAutoMovieSweep): IAutoMovieSweepSurfac
     const shape: number = profile(u, v);
     const value: number = scaleAt(u) * shape;
     // A finite scale and profile can overflow their product.
-    if (value < 0 || (shape > 0 && value === 0) || overflowsBinary64Math(value))
+    if (
+      value < 0 ||
+      (shape > 0 && value === 0) ||
+      AutoMovieEngineMath.overflowsBinary64(value)
+    )
       throw new Error("scaled sweep radius is not positive or overflows");
     return value;
   }

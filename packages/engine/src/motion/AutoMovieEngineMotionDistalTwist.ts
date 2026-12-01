@@ -14,7 +14,6 @@ import { AutoMovieEngineKinematicsJointRotation } from "../kinematics/AutoMovieE
 import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
-import { bracketedCrossingMath } from "../math/internal/bracketedCrossingMath";
 import { AutoMovieEngineClinicalAngle } from "../rom/internal/AutoMovieEngineClinicalAngle";
 import { AutoMovieEngineRigAngle } from "../rom/internal/AutoMovieEngineRigAngle";
 import {
@@ -677,7 +676,7 @@ function solveProjection(
     const travel: number = Math.abs(chosen - start);
     // Each read's projection, by its distance, for the boundary's below.
     const projections: IDistanceProjection[] = [];
-    const { high: inBand } = bracketedCrossingMath({
+    const { high: inBand } = AutoMovieEngineMath.bracketedCrossing({
       f: (distance: number): number => {
         const m: number = missed(start + direction * distance);
         if (paired)

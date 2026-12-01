@@ -369,9 +369,7 @@ export namespace HumanArmTrajectoryConvex {
         // waypoint (TrajOpt's per-link pair at a timestep, its distance at
         // the closest points); the trajectory between waypoints is the sweeps'
         // rows above, one per frame step.
-        for (const pair of (
-          at.pairs[a]?.[k]?.deepest ?? new Map<number, HumanArmTrajectoryPairs.IPair>()
-        ).values()) {
+        for (const pair of at.pairs[a]?.[k]?.deepest ?? []) {
           if (-pair.short > HUMAN_ARM_TRAJECTORY_CHECK) continue;
           const v: ILinear = along(
             a,
@@ -396,10 +394,7 @@ export namespace HumanArmTrajectoryConvex {
         // The body's corners in the arm's own colliders: only the arm moves,
         // so the corner's distance falls by the shape's motion along its
         // outward normal there.
-        for (const pair of (
-          at.pairs[a]?.[k]?.embedded ??
-          new Map<number, HumanArmTrajectoryOverlap.IEmbedded>()
-        ).values()) {
+        for (const pair of at.pairs[a]?.[k]?.embedded ?? []) {
           if (-pair.short > HUMAN_ARM_TRAJECTORY_CHECK) continue;
           const p: IAutoMovieVector3 = pair.point;
           const g: IAutoMovieVector3 =
@@ -430,12 +425,7 @@ export namespace HumanArmTrajectoryConvex {
     // move: the probe's motion less the other segment's motion at the probe.
     if (x.length === 2)
       for (let k: number = 1; k < n; ++k)
-        for (const pair of inner(k)
-          ? (
-              at.crossing[k] ??
-              new Map<string, HumanArmTrajectoryOverlap.ICrossing>()
-            ).values()
-          : []) {
+        for (const pair of inner(k) ? (at.crossing[k] ?? []) : []) {
           if (-pair.short > HUMAN_ARM_TRAJECTORY_CHECK) continue;
           const a: number = pair.a;
           const b: number = 1 - a;

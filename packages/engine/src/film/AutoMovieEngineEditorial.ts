@@ -11,9 +11,9 @@ import type {
   IAutoMovieViolationCollector,
   IAutoMovieTrim,
 } from "@automovie/interface";
-import { adjacentFloat64Math } from "../math/internal/adjacentFloat64Math";
+
+import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
 import { AutoMovieEngineViolationCollector } from "../validation/AutoMovieEngineViolationCollector";
-import { overflowsBinary64Math } from "../math/internal/overflowsBinary64Math";
 import { checkCutPropContinuity } from "./internal/checkCutPropContinuity";
 import { AutoMovieEngineText } from "../text/AutoMovieEngineText";
 import { exactPlaybackHardCut } from "./internal/exactPlaybackHardCut";
@@ -141,7 +141,7 @@ export namespace AutoMovieEngineEditorial {
       let duration: number = end - start;
       // The rounded difference overshoots. Its binary64 predecessor is the
       // largest smaller duration and brings the reconstructed end in bounds.
-      if (start + duration > end) duration = adjacentFloat64Math(duration, false);
+      if (start + duration > end) duration = AutoMovieEngineMath.adjacentFloat64(duration, false);
       return { start, duration };
     }
 
@@ -220,7 +220,8 @@ export namespace AutoMovieEngineEditorial {
               bounds.endEvent,
               `${path}.endEvent`,
             );
-            if (start === undefined || end === undefined) validPlayedSpan = false;
+            if (start === undefined || end === undefined)
+              validPlayedSpan = false;
             else if (end <= start) {
               validPlayedSpan = false;
               out.push(
@@ -275,7 +276,7 @@ export namespace AutoMovieEngineEditorial {
           const start: number = runtime - (entry.transition?.duration ?? 0);
           played /= playbackRate;
           const end: number = start + played;
-          if (played <= 0 || overflowsBinary64Math(played)) {
+          if (played <= 0 || AutoMovieEngineMath.overflowsBinary64(played)) {
             validPlayedSpan = false;
             out.push(
               "range",

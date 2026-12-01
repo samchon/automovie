@@ -4,13 +4,7 @@ import {
   type IAutoMovieViolationAppendSink,
 } from "@automovie/interface";
 
-import {
-  createMeshEdgeKeyMath,
-} from "../../math/internal/createMeshEdgeKeyMath";
-import {
-  resolveMeshPhysicalVerticesMath,
-} from "../../math/internal/resolveMeshPhysicalVerticesMath";
-import { weldMeshVerticesMath } from "../../math/internal/weldMeshVerticesMath";
+import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
 
 /*
  * Append shared welded edge-incidence, winding and optional boundary findings.
@@ -24,7 +18,7 @@ export function appendMeshTopology(
   let physical: IAutoMovieResolvedPhysicalVertices | undefined;
   if (mesh.physicalVertices !== undefined) {
     try {
-      physical = resolveMeshPhysicalVerticesMath(mesh);
+      physical = AutoMovieEngineMath.resolveMeshPhysicalVertices(mesh);
     } catch (error: unknown) {
       collector.push(
         "topology",
@@ -47,9 +41,8 @@ export function appendMeshTopology(
   // Legacy coordinates determine welding on every evaluation. Explicit aliases
   // have already agreed on that grid, while separate contact points stay apart.
   // Coordinate-collapsed triangles remain redundant independently of identity.
-  const coordinate: IAppendMeshTopologyCoordinate = weldMeshVerticesMath(
-    mesh.positions,
-  );
+  const coordinate: IAppendMeshTopologyCoordinate =
+    AutoMovieEngineMath.weldMeshVertices(mesh.positions);
   const { labels, vertices }: { labels: string[]; vertices: number[] } =
     physical ?? coordinate;
   interface Direction {
@@ -65,7 +58,7 @@ export function appendMeshTopology(
     reverse?: Direction;
   }
   const edgeKey: (from: number, to: number) => string | number =
-    createMeshEdgeKeyMath(labels.length);
+    AutoMovieEngineMath.createMeshEdgeKey(labels.length);
   const undirected: Map<string | number, Edge> = new Map<
     number | string,
     Edge

@@ -3,9 +3,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
-import { convexHull2DMath } from "../../math/internal/convexHull2DMath";
-import { pointInHullMath } from "../../math/internal/pointInHullMath";
 import { AutoMovieEngineGravity } from "../../physics/AutoMovieEngineGravity";
 import {
   resolveAutoMovieCenterOfMassKinematics,
@@ -88,7 +87,9 @@ export function resolveBalanceOutcome(
       length,
       gravity,
     );
-  const hull: IAutoMovieVector3[] = convexHull2DMath(props.support);
+  const hull: IAutoMovieVector3[] = AutoMovieEngineMath.convexHull2D(
+    props.support,
+  );
   const push: IAutoMovieVector3 = AutoMovieEngineVector3.horizontal(
     props.impulse,
   );
@@ -213,7 +214,7 @@ function exit(
   point: IAutoMovieVector3,
   direction: IAutoMovieVector3,
 ): number {
-  if (hull.length < 3 || !pointInHullMath(point, hull))
+  if (hull.length < 3 || !AutoMovieEngineMath.pointInHull(point, hull))
     return resolveAutoMovieCenterOfMassKinematics.margin(point, hull);
   let best: number = Number.POSITIVE_INFINITY;
   for (let i: number = 0; i < hull.length; i++) {

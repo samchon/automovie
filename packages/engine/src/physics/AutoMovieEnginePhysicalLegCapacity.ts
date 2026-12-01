@@ -5,9 +5,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
-import { convexHull2DMath } from "../math/internal/convexHull2DMath";
 import type { AutoMovieEngineXpbdBody } from "./AutoMovieEngineXpbdBody";
 import { physicalSegmentIndex } from "./internal/physicalSegmentIndex";
 
@@ -122,13 +122,13 @@ export namespace AutoMovieEnginePhysicalLegCapacity {
     feet: readonly IRegionFeetItem[],
   ): IAutoMovieVector3[] | undefined {
     if (feet.length < 2) return undefined;
-    let out: IAutoMovieVector3[] = convexHull2DMath(
+    let out: IAutoMovieVector3[] = AutoMovieEngineMath.convexHull2D(
       feet.flatMap((foot) => [...foot.points]),
     );
     let bounded: boolean = false;
     feet.forEach((foot, i: number): void => {
       if (foot.share >= 1) return;
-      const others: IAutoMovieVector3[] = convexHull2DMath(
+      const others: IAutoMovieVector3[] = AutoMovieEngineMath.convexHull2D(
         feet.flatMap((other, j: number) => (j === i ? [] : [...other.points])),
       );
       const share: number = Math.max(0, foot.share);
@@ -142,7 +142,10 @@ export namespace AutoMovieEnginePhysicalLegCapacity {
             }),
           ),
       );
-      out = intersect(out, convexHull2DMath([...others, ...drawn]));
+      out = intersect(
+        out,
+        AutoMovieEngineMath.convexHull2D([...others, ...drawn]),
+      );
       bounded = true;
     });
     return bounded && out.length >= 3 ? out : undefined;
@@ -189,7 +192,7 @@ export namespace AutoMovieEnginePhysicalLegCapacity {
           });
         }
       });
-      out = kept.length >= 3 ? convexHull2DMath(kept) : kept;
+      out = kept.length >= 3 ? AutoMovieEngineMath.convexHull2D(kept) : kept;
     });
     return out;
   }

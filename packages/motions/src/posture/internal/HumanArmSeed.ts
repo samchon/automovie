@@ -38,9 +38,10 @@ export namespace HumanArmSeed {
   }
 
   /*
-   * Each hold waypoint's arm coordinates, indexed by its seconds.
+   * Each hold waypoint's arm coordinates, by its place among the context's
+   * waypoints; absent at a waypoint that is no hold.
    */
-  export type IHolds = ReadonlyMap<number, number[][]>;
+  export type IHolds = readonly (number[][] | undefined)[];
 
   /*
    * Solve at each hold knot where an arm has a site. Carry the preceding
@@ -54,7 +55,9 @@ export namespace HumanArmSeed {
    * Parameter problem: The problem.
    * Parameter context: Its context.
    * Parameter from: A proposed trajectory's coordinates at these knots, by arm.
-   * Parameter fixed: Hold poses already solved on a subset of these knots.
+   * Parameter times: The seconds of the knots `fixed` is solved on, a subset of
+   * these.
+   * Parameter fixed: Hold poses already solved on those knots.
    * Returns: The hold poses.
    * When a hold waypoint has no feasible pose.
    */
@@ -62,9 +65,11 @@ export namespace HumanArmSeed {
     problem: IProblem,
     context: HumanArmTrajectoryModel.IContext,
     from?: readonly (readonly (readonly number[])[])[],
-    fixed?: IHolds,
+    times: readonly number[] = [],
+    fixed: IHolds = [],
   ): IHolds {
-    const out: Map<number, number[][]> = new Map(fixed);
+    const out: (number[][] | undefined)[] = [];
+    let solved: number = 0;
     let previous: number[][] | undefined;
     for (let k: number = 1; k < context.n; ++k) {
       if (
@@ -78,15 +83,16 @@ export namespace HumanArmSeed {
         continue;
       }
       const seconds: number = context.times[k]!;
+      while (solved < times.length && times[solved]! < seconds) ++solved;
       const proposed: readonly (readonly number[])[] | undefined = from?.map(
         (arm: readonly (readonly number[])[]): readonly number[] => arm[k]!,
       );
       previous =
-        out.get(seconds) ??
+        (times[solved] === seconds ? fixed[solved] : undefined) ??
         (previous !== undefined && still(problem, k - 1, k)
           ? previous
           : HumanArmSeedHold(problem, context, k, previous, proposed));
-      out.set(seconds, previous);
+      out[k] = previous;
     }
     return out;
   }
@@ -110,7 +116,7 @@ export namespace HumanArmSeed {
     const knots: number[][][] = [context.rest];
     let previous: number = 0;
     for (let k: number = 1; k <= last; ++k) {
-      const held: number[][] | undefined = pinned.get(times[k]!);
+      const held: number[][] | undefined = pinned[k];
       if (held === undefined && k !== last) continue;
       const destination: number[][] = held ?? context.back;
       if (k - previous > 1) {

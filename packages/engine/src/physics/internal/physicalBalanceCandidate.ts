@@ -4,9 +4,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
 import { AutoMovieEnginePhysicalBalance } from "../AutoMovieEnginePhysicalBalance";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
-import { convexHull2DMath } from "../../math/internal/convexHull2DMath";
 import { physicalBalanceAssessment } from "./physicalBalanceAssessment";
 
 /*
@@ -113,7 +113,7 @@ export namespace physicalBalanceCandidate {
     // agree (Khadiv et al. 2017, Section III-B). A step that stops the body
     // puts the foot's centre on that capture point, clamped to the reach.
     const holding: IAutoMovieVector3[] = held(
-      convexHull2DMath(
+      AutoMovieEngineMath.convexHull2D(
         input.supports
           .filter(
             (other: (typeof input.supports)[number]): boolean =>
@@ -169,7 +169,7 @@ export namespace physicalBalanceCandidate {
     // The new support with this limb's patch moved to a target.
     function after(target: IAutoMovieVector3): IAutoMovieVector3[] {
       return held(
-        convexHull2DMath([
+        AutoMovieEngineMath.convexHull2D([
           ...rest,
           ...support.points.map(
             (p: IAutoMovieVector3): IAutoMovieVector3 => ({

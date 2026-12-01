@@ -8,8 +8,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
-import { segmentIndexMath } from "../../math/internal/segmentIndexMath";
 
 /*
  * Bake an admitted in-place gait along an authored world XZ polyline, ignoring
@@ -239,7 +239,7 @@ function segmentIndexAt(segments: readonly ISegment[], s: number): number {
   const last: ISegment = segments[segments.length - 1]!;
   if (s <= 0) return 0;
   if (s >= last.from + last.length) return segments.length - 1;
-  return segmentIndexMath(
+  return AutoMovieEngineMath.segmentIndex(
     segments.length + 1,
     (index: number): number =>
       index === 0 ? 0 : segments[index - 1]!.from + segments[index - 1]!.length,

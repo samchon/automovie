@@ -36,16 +36,14 @@ import {
   type IAutoMovieConstraintViolation,
   type IAutoMovieBuiltPopulation,
 } from "@automovie/interface";
+
+import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
 import { AutoMovieEngineBuiltPlanarEpsilon } from "./AutoMovieEngineBuiltPlanarEpsilon";
 import { AutoMovieEngineMatrix4 } from "../math/AutoMovieEngineMatrix4";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
-import { convexHull2DMath } from "../math/internal/convexHull2DMath";
 import { AutoMovieEngineFraming } from "../film/AutoMovieEngineFraming";
 import { AutoMovieEngineProp } from "../film/AutoMovieEngineProp";
 import { AutoMovieEngineStaging } from "../film/AutoMovieEngineStaging";
-import {
-  transformedBoxBoundsMath,
-} from "../math/internal/transformedBoxBoundsMath";
 import { AutoMovieEngineText } from "../text/AutoMovieEngineText";
 import { modelRestParts } from "../film/internal/modelRestParts";
 import { modelRestFaces } from "../film/internal/modelRestFaces";
@@ -150,7 +148,8 @@ export namespace AutoMovieEngineBuiltEnvironmentWorkflow {
             corners.push(
               AutoMovieEngineMatrix4.transformPoint(matrix, { x, y, z }),
             );
-      const box: IAutoMovieSubjectBox = transformedBoxBoundsMath(rest, matrix);
+      const box: IAutoMovieSubjectBox =
+        AutoMovieEngineMath.transformedBoxBounds(rest, matrix);
       pieces.push({
         node: piece.node,
         box,
@@ -347,7 +346,7 @@ export namespace AutoMovieEngineBuiltEnvironmentWorkflow {
             );
       measured.set(piece.node, {
         node: piece.node,
-        box: transformedBoxBoundsMath(rest.extent, matrix),
+        box: AutoMovieEngineMath.transformedBoxBounds(rest.extent, matrix),
         corners,
         parts: rest.parts,
         matrix,
@@ -1076,7 +1075,7 @@ function determinant(matrix: readonly number[]): number {
 function planarHull(
   points: readonly IAutoMovieVector3[],
 ): IAutoMoviePlanarPoint[] {
-  return convexHull2DMath(points).map(plan);
+  return AutoMovieEngineMath.convexHull2D(points).map(plan);
 }
 
 /*

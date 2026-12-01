@@ -7,13 +7,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import { AutoMovieEnginePhysics } from "../AutoMovieEnginePhysics";
-import { bracketedMinimumMath } from "../../math/internal/bracketedMinimumMath";
-import {
-  closestPointsBetweenSegmentsMath,
-} from "../../math/internal/closestPointsBetweenSegmentsMath";
 import {
   physicalHullFacesSegmentPhysics,
 } from "./physicalHullFacesSegmentPhysics";
@@ -187,8 +184,9 @@ function query(
         rotation,
         shape.kind === "capsule" ? shape.halfLength : 0,
       );
-    const closest: ReturnType<typeof closestPointsBetweenSegmentsMath> =
-      closestPointsBetweenSegmentsMath(a, b, start, end);
+    const closest: ReturnType<
+      typeof AutoMovieEngineMath.closestPointsBetweenSegments
+    > = AutoMovieEngineMath.closestPointsBetweenSegments(a, b, start, end);
     if (!details) return closest.distance - shape.radius;
     const normal: IAutoMovieVector3 =
       closest.distance > 1e-12
@@ -291,7 +289,12 @@ function query(
     // low on the segment, found by Brent's method (`bracketedMinimum`) to
     // `ALONG` of the segment's length and compared with the two ends,
     // which the search does not evaluate.
-    const low: IQueryLow = bracketedMinimumMath(gap, 0, 1, ALONG);
+    const low: IQueryLow = AutoMovieEngineMath.bracketedMinimum(
+      gap,
+      0,
+      1,
+      ALONG,
+    );
     let least: number = gap(0);
     for (const [t, value] of [
       [1, gap(1)],

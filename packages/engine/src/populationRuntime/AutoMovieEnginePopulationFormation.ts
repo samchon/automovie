@@ -29,11 +29,11 @@ import {
 } from "@automovie/interface";
 
 import { IAutoMovieEngineIdentityFormationSlotState } from "../constants/IAutoMovieEngineIdentityFormationSlotState";
+import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
+import { AutoMovieEngineEnvelope } from "../motion/AutoMovieEngineEnvelope";
 import { readGroundHeight } from "../space/world/internal/readGroundHeight";
-import { lerpEnvelope } from "../math/internal/lerpEnvelope";
-import { seededValueMath } from "../math/internal/seededValueMath";
 import { AutoMovieEngineText } from "../text/AutoMovieEngineText";
 import { AutoMovieEngineMotionSampling } from "../motion/AutoMovieEngineMotionSampling";
 
@@ -415,7 +415,11 @@ export namespace AutoMovieEnginePopulationFormation {
       model: formation.model,
       position: member.position,
       facingDeg: formation.facingDeg,
-      motionPhase: seededValueMath(formation.seed, slot, 0x70686173),
+      motionPhase: AutoMovieEngineMath.seededValue(
+        formation.seed,
+        slot,
+        0x70686173,
+      ),
     };
   }
 
@@ -606,22 +610,34 @@ export namespace AutoMovieEnginePopulationFormation {
         );
         return {
           translation: {
-            x: lerpEnvelope(cue.from.translation.x, cue.to.translation.x, progress),
-            y: lerpEnvelope(cue.from.translation.y, cue.to.translation.y, progress),
-            z: lerpEnvelope(cue.from.translation.z, cue.to.translation.z, progress),
+            x: AutoMovieEngineEnvelope.lerp(
+              cue.from.translation.x,
+              cue.to.translation.x,
+              progress,
+            ),
+            y: AutoMovieEngineEnvelope.lerp(
+              cue.from.translation.y,
+              cue.to.translation.y,
+              progress,
+            ),
+            z: AutoMovieEngineEnvelope.lerp(
+              cue.from.translation.z,
+              cue.to.translation.z,
+              progress,
+            ),
           },
-          facingOffsetDeg: lerpEnvelope(
+          facingOffsetDeg: AutoMovieEngineEnvelope.lerp(
             cue.from.facingOffsetDeg,
             cue.to.facingOffsetDeg,
             progress,
           ),
           spacingScale: {
-            lateral: lerpEnvelope(
+            lateral: AutoMovieEngineEnvelope.lerp(
               cue.from.spacingScale.lateral,
               cue.to.spacingScale.lateral,
               progress,
             ),
-            depth: lerpEnvelope(
+            depth: AutoMovieEngineEnvelope.lerp(
               cue.from.spacingScale.depth,
               cue.to.spacingScale.depth,
               progress,
@@ -709,11 +725,23 @@ export namespace AutoMovieEnginePopulationFormation {
         return {
           present: cue.from.present,
           offset: {
-            x: lerpEnvelope(cue.from.offset.x, cue.to.offset.x, progress),
-            y: lerpEnvelope(cue.from.offset.y, cue.to.offset.y, progress),
-            z: lerpEnvelope(cue.from.offset.z, cue.to.offset.z, progress),
+            x: AutoMovieEngineEnvelope.lerp(
+              cue.from.offset.x,
+              cue.to.offset.x,
+              progress,
+            ),
+            y: AutoMovieEngineEnvelope.lerp(
+              cue.from.offset.y,
+              cue.to.offset.y,
+              progress,
+            ),
+            z: AutoMovieEngineEnvelope.lerp(
+              cue.from.offset.z,
+              cue.to.offset.z,
+              progress,
+            ),
           },
-          facingOffsetDeg: lerpEnvelope(
+          facingOffsetDeg: AutoMovieEngineEnvelope.lerp(
             cue.from.facingOffsetDeg,
             cue.to.facingOffsetDeg,
             progress,
@@ -824,8 +852,8 @@ export namespace AutoMovieEnginePopulationFormation {
     progress: number,
   ): ILocalPoint {
     return {
-      x: lerpEnvelope(from.x, to.x, progress),
-      z: lerpEnvelope(from.z, to.z, progress),
+      x: AutoMovieEngineEnvelope.lerp(from.x, to.x, progress),
+      z: AutoMovieEngineEnvelope.lerp(from.z, to.z, progress),
     };
   }
 
@@ -851,7 +879,9 @@ export namespace AutoMovieEnginePopulationFormation {
     function deviation(salt: number, bound: number): number {
       return bound === 0
         ? 0
-        : (seededValueMath(formation.seed, slot, salt) * 2 - 1) * bound;
+        : (AutoMovieEngineMath.seededValue(formation.seed, slot, salt) * 2 -
+            1) *
+            bound;
     }
     return {
       x: point.x + deviation(0x64726573, dressing.lateral),
@@ -899,10 +929,13 @@ export namespace AutoMovieEnginePopulationFormation {
       });
     }
     const radius: number =
-      Math.sqrt(seededValueMath(formation.seed, layout.seed, slot, 0)) *
-      layout.radius;
+      Math.sqrt(
+        AutoMovieEngineMath.seededValue(formation.seed, layout.seed, slot, 0),
+      ) * layout.radius;
     const angle: number =
-      seededValueMath(formation.seed, layout.seed, slot, 1) * Math.PI * 2;
+      AutoMovieEngineMath.seededValue(formation.seed, layout.seed, slot, 1) *
+      Math.PI *
+      2;
     return {
       x: Math.cos(angle) * radius,
       z: Math.sin(angle) * radius,

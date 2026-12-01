@@ -8,13 +8,13 @@ import type {
   IAutoMovieSolidTrim,
 } from "@automovie/interface";
 
+import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
 import { AutoMovieEngineSolidDomain } from "./AutoMovieEngineSolidDomain";
 import { AutoMovieEngineSolidFoot } from "./AutoMovieEngineSolidFoot";
 import { AutoMovieEngineSolidIntersectionTrace } from "./AutoMovieEngineSolidIntersectionTrace";
 import { AutoMovieEngineSolidRibbon } from "./AutoMovieEngineSolidRibbon";
 import { AutoMovieEngineSolidVector } from "./AutoMovieEngineSolidVector";
 import { AutoMovieEngineSplineCurve } from "./AutoMovieEngineSplineCurve";
-import { orient2dMath } from "../math/internal/orient2dMath";
 
 /**
  * A through-cut: an opening in the skin (the palpebral fissure, the oral
@@ -240,8 +240,12 @@ export namespace AutoMovieEngineSolidTrim {
         const c: [number, number] = points[j]!;
         const d: [number, number] = points[(j + 1) % n]!;
         if (
-          orient2dMath(a, b, c) * orient2dMath(a, b, d) < 0 &&
-          orient2dMath(c, d, a) * orient2dMath(c, d, b) < 0
+          AutoMovieEngineMath.orient2d(a, b, c) *
+            AutoMovieEngineMath.orient2d(a, b, d) <
+            0 &&
+          AutoMovieEngineMath.orient2d(c, d, a) *
+            AutoMovieEngineMath.orient2d(c, d, b) <
+            0
         )
           return i;
       }

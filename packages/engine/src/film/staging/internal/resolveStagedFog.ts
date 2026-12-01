@@ -4,9 +4,7 @@ import type {
   IAutoMovieViolationCollector,
 } from "@automovie/interface";
 
-import {
-  overflowsBinary64Math,
-} from "../../../math/internal/overflowsBinary64Math";
+import { AutoMovieEngineMath } from "../../../math/AutoMovieEngineMath";
 import { AutoMovieEngineStaging } from "../../AutoMovieEngineStaging";
 import { AutoMovieEngineValidation } from "../../../validation/AutoMovieEngineValidation";
 
@@ -61,7 +59,7 @@ export function resolveStagedFog(
       : Math.sqrt(-Math.log(transmittance)) / cameraDepthM;
 
   // A depth near the smallest positive double overflows the quotient.
-  if (overflowsBinary64Math(density)) {
+  if (AutoMovieEngineMath.overflowsBinary64(density)) {
     out.push(
       "range",
       path,

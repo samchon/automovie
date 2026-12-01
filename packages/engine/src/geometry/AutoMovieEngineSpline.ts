@@ -1,5 +1,6 @@
 import type { IAutoMovieSpline } from "@automovie/interface";
-import { periodicWidthMath } from "../math/internal/periodicWidthMath";
+
+import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
 
 /**
  * The interpolating spline under tension on caller-owned arrays: one shared
@@ -124,7 +125,7 @@ export namespace AutoMovieEngineSpline {
       period,
       tension,
       low,
-      (x - xs[low]!) / periodicWidthMath(xs, n, period, low),
+      (x - xs[low]!) / AutoMovieEngineMath.periodicWidth(xs, n, period, low),
     );
   }
 
@@ -159,7 +160,7 @@ export namespace AutoMovieEngineSpline {
     t: number,
   ): number {
     const l: number = (k + 1) % n;
-    const h: number = periodicWidthMath(xs, n, period, k);
+    const h: number = AutoMovieEngineMath.periodicWidth(xs, n, period, k);
     const y0: number = ys[k]!;
     const y1: number = ys[l]!;
     const m0: number = m[k]!;
@@ -223,8 +224,18 @@ export namespace AutoMovieEngineSpline {
       const i: number = first + r;
       const before: number = (i + segments - 1) % segments;
       const after: number = i % segments;
-      const hb: number = periodicWidthMath(xs, n, period, before);
-      const ha: number = periodicWidthMath(xs, n, period, after);
+      const hb: number = AutoMovieEngineMath.periodicWidth(
+        xs,
+        n,
+        period,
+        before,
+      );
+      const ha: number = AutoMovieEngineMath.periodicWidth(
+        xs,
+        n,
+        period,
+        after,
+      );
       scratch[r] = across(hb, tension);
       scratch[n + r] = own(hb, tension) + own(ha, tension);
       scratch[2 * n + r] = across(ha, tension);
@@ -326,7 +337,7 @@ export namespace AutoMovieEngineSpline {
       for (let j: number = k - 2; j <= k + 2; ++j)
         variation = Math.max(variation, rise(ys, n, segments, period, j));
       const allowed: number = BOUND * variation;
-      const h: number = periodicWidthMath(xs, n, period, k);
+      const h: number = AutoMovieEngineMath.periodicWidth(xs, n, period, k);
       const scale: number =
         tension < CUBIC ? (h * h) / 6 : (h * h) / (tension * tension);
       for (let j: number = 1; j < SAMPLES; ++j) {

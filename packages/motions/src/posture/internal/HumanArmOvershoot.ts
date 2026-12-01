@@ -85,9 +85,15 @@ export function prepareHumanArmOvershoot(
     rests,
     side,
   );
-  const shared: IQueries = {};
+  const readers: readonly IDistanceReader[] = room.shapes.map(
+    (shape: IHumanArmOvershootRoomShape): IDistanceReader =>
+      AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(
+        shape.pose,
+        shape.shape,
+      ),
+  );
   return (elbow: IAutoMovieVector3, wrist: IAutoMovieVector3): number =>
-    evaluate(body, room, elbow, wrist, goal, rival, hint, shared);
+    evaluate(body, room, elbow, wrist, goal, rival, hint, readers);
 }
 
 /*
@@ -98,20 +104,10 @@ type IDistanceReader = ReturnType<
 >;
 
 /*
- * Operation-local holder, populated only when a candidate needs exact geometry.
- */
-interface IQueries {
-  /*
-   * Readers for unchanged shapes, without queried points or results.
-   */
-  readers?: Map<IHumanArmOvershootRoomShape, IDistanceReader>;
-}
-
-/*
  * Evaluate one candidate, sharing only operation-owned unchanged geometry. A
  * hinged fit calls it at every candidate: the near shapes and the axis samples
- * are the call's own, and the shapes' distance readers are prepared once per
- * operation (`IQueries`).
+ * are the call's own, and the fit's distance readers are prepared once, one a
+ * shape of the room in the room's order.
  */
 function evaluate(
   body: IAutoMovieMotionHumanBody,
@@ -121,7 +117,7 @@ function evaluate(
   goal: boolean,
   rival: IAutoMovieVector3 | undefined,
   hint: IAutoMovieVector3 | undefined,
-  shared?: IQueries,
+  readers?: readonly IDistanceReader[],
 ): number {
   const radius: number = body.measure.forearmRadius;
 
@@ -161,8 +157,10 @@ function evaluate(
   // A shape whose bounding sphere the forearm's axis stays a radius from
   // cannot be within a radius of any axis point, so it is not sampled.
   const near: IHumanArmOvershootRoomShape[] = [];
+  const queries: IDistanceReader[] = [];
   let count: number = 0;
-  for (const shape of room.shapes) {
+  for (let i: number = 0; i < room.shapes.length; i++) {
+    const shape: IHumanArmOvershootRoomShape = room.shapes[i]!;
     const bound: IHumanShapeFramingFramed = shape.framed;
 
     // The cheap point-to-segment distance decides where it clears the bound by more than `MARGIN` either way; the exact query decides the rest, so the choice is the exact query's.
@@ -183,10 +181,15 @@ function evaluate(
       )
         continue;
     }
+    queries[count] =
+      readers?.[i] ??
+      AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(
+        shape.pose,
+        shape.shape,
+      );
     near[count++] = shape;
   }
   if (count === 0) return degrees(depth, body.measure.upperArm);
-  const queries: IQueries = shared ?? {};
 
   // The wrist's own signed clearance when the goal puts it inside a shape,
   // which no elbow place changes; 0 for a wrist outside the body. A shape
@@ -202,7 +205,7 @@ function evaluate(
       !shape.free &&
       !humanShapeFramingBeyond(wrist, shape.framed, MARGIN)
     )
-      grazing = Math.min(grazing, distance(shape, wrist, queries));
+      grazing = Math.min(grazing, queries[n]!(wrist, wrist));
   }
 
   // The wrist's shortfall from the room it needs from a shape the goal
@@ -221,7 +224,7 @@ function evaluate(
     )
       resting = Math.min(
         resting,
-        distance(shape, wrist, queries) -
+        queries[n]!(wrist, wrist) -
           (radius - AutoMovieEngineFilmTolerance.SELF),
       );
   }
@@ -252,7 +255,7 @@ function evaluate(
         depth,
         needed +
           (shape.rest ? resting * s : shape.free ? 0 : grazing * s) -
-          distance(shape, at, queries),
+          queries[n]!(at, at),
       );
     }
   }
@@ -280,28 +283,6 @@ function own(
  */
 function degrees(metres: number, upperArm: number): number {
   return ((metres / upperArm) * 180) / Math.PI;
-}
-
-/*
- * A shape's signed distance to a point, its fixed-geometry reader made once per
- * operation.
- */
-function distance(
-  shape: IHumanArmOvershootRoomShape,
-  point: IAutoMovieVector3,
-  shared: IQueries,
-): number {
-  const queries: Map<IHumanArmOvershootRoomShape, IDistanceReader> =
-    (shared.readers ??= new Map());
-  let query: IDistanceReader | undefined = queries.get(shape);
-  if (query === undefined) {
-    query = AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(
-      shape.pose,
-      shape.shape,
-    );
-    queries.set(shape, query);
-  }
-  return query(point, point);
 }
 
 /*

@@ -33,7 +33,7 @@ import {
   type IAutoMoviePlantingSupport,
   type IAutoMoviePlantingIrrigation,
 } from "@automovie/interface";
-import { seededValueMath } from "../math/internal/seededValueMath";
+
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
 import { AutoMovieEngineViolationCollector } from "../validation/AutoMovieEngineViolationCollector";
@@ -96,11 +96,25 @@ export namespace AutoMovieEnginePlanting {
       ) {
         const x: number =
           cluster.anchor.x +
-          (2 * seededValueMath(cluster.seed, slot, attempt, SALT_PLACE_X) - 1) *
+          (2 *
+            AutoMovieEngineMath.seededValue(
+              cluster.seed,
+              slot,
+              attempt,
+              SALT_PLACE_X,
+            ) -
+            1) *
             cluster.extent.x;
         const z: number =
           cluster.anchor.z +
-          (2 * seededValueMath(cluster.seed, slot, attempt, SALT_PLACE_Z) - 1) *
+          (2 *
+            AutoMovieEngineMath.seededValue(
+              cluster.seed,
+              slot,
+              attempt,
+              SALT_PLACE_Z,
+            ) -
+            1) *
             cluster.extent.z;
         if (
           occupied !== null &&
@@ -121,24 +135,39 @@ export namespace AutoMovieEnginePlanting {
           slot,
           translation: { x, y: cluster.anchor.y, z },
           rotation: plantingYaw(
-            seededValueMath(cluster.seed, slot, SALT_PLACE_YAW),
+            AutoMovieEngineMath.seededValue(cluster.seed, slot, SALT_PLACE_YAW),
             cluster.yawJitter,
           ),
           scale: {
             x: between(
               cluster.scale.min.x,
               cluster.scale.max.x,
-              seededValueMath(cluster.seed, slot, SALT_PLACE_SCALE, 0),
+              AutoMovieEngineMath.seededValue(
+                cluster.seed,
+                slot,
+                SALT_PLACE_SCALE,
+                0,
+              ),
             ),
             y: between(
               cluster.scale.min.y,
               cluster.scale.max.y,
-              seededValueMath(cluster.seed, slot, SALT_PLACE_SCALE, 1),
+              AutoMovieEngineMath.seededValue(
+                cluster.seed,
+                slot,
+                SALT_PLACE_SCALE,
+                1,
+              ),
             ),
             z: between(
               cluster.scale.min.z,
               cluster.scale.max.z,
-              seededValueMath(cluster.seed, slot, SALT_PLACE_SCALE, 2),
+              AutoMovieEngineMath.seededValue(
+                cluster.seed,
+                slot,
+                SALT_PLACE_SCALE,
+                2,
+              ),
             ),
           },
         });
@@ -1413,7 +1442,12 @@ function bearLeaves(props: IBearLeavesProps): void {
       );
     const along: number = ((index + 0.5) / count) * props.length;
     const roll: IAutoMovieQuaternion = AutoMovieEnginePlanting.plantingYaw(
-      seededValueMath(props.domain.seed, props.key, SALT_LEAF_ROLL, index),
+      AutoMovieEngineMath.seededValue(
+        props.domain.seed,
+        props.key,
+        SALT_LEAF_ROLL,
+        index,
+      ),
       foliage.rollJitter,
     );
     const factor: number = jitter(
@@ -1478,13 +1512,37 @@ function childAxis(
     {
       x:
         bent.x +
-        spread * (2 * seededValueMath(domain.seed, key, SALT_DIRECTION, 0) - 1),
+        spread *
+          (2 *
+            AutoMovieEngineMath.seededValue(
+              domain.seed,
+              key,
+              SALT_DIRECTION,
+              0,
+            ) -
+            1),
       y:
         bent.y +
-        spread * (2 * seededValueMath(domain.seed, key, SALT_DIRECTION, 1) - 1),
+        spread *
+          (2 *
+            AutoMovieEngineMath.seededValue(
+              domain.seed,
+              key,
+              SALT_DIRECTION,
+              1,
+            ) -
+            1),
       z:
         bent.z +
-        spread * (2 * seededValueMath(domain.seed, key, SALT_DIRECTION, 2) - 1),
+        spread *
+          (2 *
+            AutoMovieEngineMath.seededValue(
+              domain.seed,
+              key,
+              SALT_DIRECTION,
+              2,
+            ) -
+            1),
     },
     bent,
   );
@@ -1539,7 +1597,10 @@ function jitter(
   amount: number,
   index: number = 0,
 ): number {
-  return 1 + amount * (2 * seededValueMath(seed, key, salt, index) - 1);
+  return (
+    1 +
+    amount * (2 * AutoMovieEngineMath.seededValue(seed, key, salt, index) - 1)
+  );
 }
 
 /*

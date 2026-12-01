@@ -6,7 +6,7 @@ import type {
   IAutoMovieLoftSectionFrame,
 } from "@automovie/interface";
 
-import { overflowsBinary64Math } from "../math/internal/overflowsBinary64Math";
+import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
 import { AutoMovieEngineLoftAdmissionError } from "./AutoMovieEngineLoftAdmissionError";
 
 /**
@@ -102,9 +102,10 @@ export namespace AutoMovieEngineConstructionProfilePhase {
       // Detects overflow of this code's own world placement, not an invalid
       // input.
       if (
-        result.p.some(overflowsBinary64Math) ||
-        result.t.some(overflowsBinary64Math) ||
-        (result.tt !== null && result.tt.some(overflowsBinary64Math))
+        result.p.some(AutoMovieEngineMath.overflowsBinary64) ||
+        result.t.some(AutoMovieEngineMath.overflowsBinary64) ||
+        (result.tt !== null &&
+          result.tt.some(AutoMovieEngineMath.overflowsBinary64))
       )
         AutoMovieEngineLoftAdmissionError.refuse(
           "Original phase query has an unrepresentable world result.",

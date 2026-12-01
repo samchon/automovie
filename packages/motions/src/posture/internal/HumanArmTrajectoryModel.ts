@@ -425,7 +425,7 @@ export namespace HumanArmTrajectoryModel {
      * them; no entry at a waypoint that is not solved for, and none for one
      * arm.
      */
-    crossing: Map<string, HumanArmTrajectoryOverlap.ICrossing>[];
+    crossing: HumanArmTrajectoryOverlap.ICrossing[][];
     /*
      * Whether each waypoint takes part in a violation past its slack and
      * `TOLERANCE`, the test a trajectory is refused by: the waypoint a site, a
@@ -500,8 +500,8 @@ type InnerC = "n" | "open";
  * The record of `IPairsItemItem`'s site.
  */
 type IPairsItemItem = {
-  deepest: Map<number, HumanArmTrajectoryPairs.IPair>;
-  embedded: Map<number, HumanArmTrajectoryOverlap.IEmbedded>;
+  deepest: HumanArmTrajectoryPairs.IPair[];
+  embedded: HumanArmTrajectoryOverlap.IEmbedded[];
 };
 
 /*

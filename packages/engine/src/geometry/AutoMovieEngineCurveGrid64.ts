@@ -7,8 +7,9 @@ import type {
   AutoMovieVector3Tuple,
   IAutoMovieMesh,
 } from "@automovie/interface";
+
+import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
 import { AutoMovieEngineCurveMath64 } from "./AutoMovieEngineCurveMath64";
-import { overflowsBinary64Math } from "../math/internal/overflowsBinary64Math";
 import { AutoMovieEngineBernsteinAlgebra64 } from "./AutoMovieEngineBernsteinAlgebra64";
 import { AutoMovieEngineBernsteinSubdivision64 } from "./AutoMovieEngineBernsteinSubdivision64";
 import { AutoMovieEnginePchipField64 } from "./AutoMovieEnginePchipField64";
@@ -106,9 +107,9 @@ export namespace AutoMovieEngineCurveGrid64 {
       // Detects overflow of this code's own edges and products, not an invalid
       // input.
       if (
-        a.some(overflowsBinary64Math) ||
-        b.some(overflowsBinary64Math) ||
-        products.some(overflowsBinary64Math)
+        a.some(AutoMovieEngineMath.overflowsBinary64) ||
+        b.some(AutoMovieEngineMath.overflowsBinary64) ||
+        products.some(AutoMovieEngineMath.overflowsBinary64)
       )
         return null;
       return [
@@ -394,7 +395,9 @@ export namespace AutoMovieEngineCurveGrid64 {
           normalSums[index * 3 + axis]! += n[axis]!;
           // Detects overflow of this code's own normal sum, not an invalid
           // input, before an opposite infinity can meet it.
-          if (overflowsBinary64Math(normalSums[index * 3 + axis]!))
+          if (
+            AutoMovieEngineMath.overflowsBinary64(normalSums[index * 3 + axis]!)
+          )
             overflowedNormalSums[index] = 1;
         }
       }

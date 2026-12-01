@@ -56,9 +56,21 @@ export function HumanArmTrajectoryMaterialSweep(
     c.sites[a]![n] !== undefined
   )
     return [];
-  const active: Map<number, HumanArmTrajectoryPairs.IPair> = new Map();
+  // The pair of a part and a shape at a waypoint.
+  function found(
+    j: number,
+    of: HumanArmTrajectoryPairs.IPair,
+  ): HumanArmTrajectoryPairs.IPair | undefined {
+    return contacts[j]?.deepest.find(
+      (pair: HumanArmTrajectoryPairs.IPair): boolean =>
+        pair.shape === of.shape &&
+        frame.segments[pair.probe - HUMAN_ARM_SURFACE_PROBE] ===
+          frame.segments[of.probe - HUMAN_ARM_SURFACE_PROBE],
+    );
+  }
+  const active: HumanArmTrajectoryPairs.IPair[] = [];
   for (const j of [k, n])
-    for (const [key, pair] of contacts[j]?.deepest ?? []) {
+    for (const pair of contacts[j]?.deepest ?? []) {
       if (
         frame.shapes[pair.shape]!.part !== support ||
         pair.short < -HUMAN_ARM_TRAJECTORY_CHECK ||
@@ -70,15 +82,21 @@ export function HumanArmTrajectoryMaterialSweep(
         c.frames[a]![n]!.resting.includes(frame.shapes[pair.shape]!.part)
       )
         continue;
-      active.set(key, pair);
+      // A pair of both waypoints is read by its probe at the last.
+      const before: number = active.findIndex(
+        (other: HumanArmTrajectoryPairs.IPair): boolean =>
+          found(j, other) === pair,
+      );
+      if (before < 0) active.push(pair);
+      else active[before] = pair;
     }
-  if (active.size === 0) return [];
+  if (active.length === 0) return [];
   const encounters: IEncounter[] = [];
-  for (const [key, pair] of active) {
+  for (const pair of active) {
     const part: number = frame.segments[pair.probe - HUMAN_ARM_SURFACE_PROBE]!;
     const shape = frame.shapes[pair.shape]!;
-    const first: number = contacts[k]?.deepest.get(key)?.short ?? Infinity;
-    const last: number = contacts[n]?.deepest.get(key)?.short ?? Infinity;
+    const first: number = found(k, pair)?.short ?? Infinity;
+    const last: number = found(n, pair)?.short ?? Infinity;
     if (first > HUMAN_ARM_TRAJECTORY_SKIN + HUMAN_ARM_TRAJECTORY_TOLERANCE || last > HUMAN_ARM_TRAJECTORY_SKIN + HUMAN_ARM_TRAJECTORY_TOLERANCE) continue;
     let worst: number = HUMAN_ARM_TRAJECTORY_TOLERANCE;
     let witness: Omit<HumanArmTrajectorySweep.ISwept, "near"> | undefined;

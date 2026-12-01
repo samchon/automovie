@@ -88,13 +88,13 @@ export function HumanArmTrajectoryInvalid(
         0,
         undefined,
         excess,
-      ).values())
+      ))
         note(
           pair.short - HUMAN_ARM_TRAJECTORY_SKIN,
           () =>
             `${nameArmTrajectoryPair(c, a, k, pair.probe, pair.shape)} ${pair.short.toFixed(1)} mm deep`,
         );
-    for (const pair of HumanArmTrajectoryOverlap.embedded(c, a, k, placed[a]!, 0, excess).values())
+    for (const pair of HumanArmTrajectoryOverlap.embedded(c, a, k, placed[a]!, 0, excess))
       note(
         pair.short - HUMAN_ARM_TRAJECTORY_SKIN,
         () =>
@@ -110,7 +110,7 @@ export function HumanArmTrajectoryInvalid(
       placed[1]!,
       0,
       excess,
-    ).values())
+    ))
       note(
         pair.short - HUMAN_ARM_TRAJECTORY_SKIN,
         () =>

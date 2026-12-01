@@ -1,5 +1,7 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineQuaternion,
+  AutoMovieEngineRigidTransform,
   AutoMovieEngineSweepRotation,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
@@ -20,6 +22,7 @@ import type {
   IAutoMoviePhysicalShape,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -30,6 +33,8 @@ import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import type { IHumanColliderPlacementPlaced } from "../../posture/internal/IHumanColliderPlacementPlaced";
 import { humanCollidersCast } from "../../posture/internal/humanCollidersCast";
+import { pointHumanLink } from "./pointHumanLink";
+import { readHumanCarrier } from "./readHumanCarrier";
 
 /*
  * The entities an action context sees, as the engine's frame reader takes them
@@ -81,8 +86,8 @@ export namespace humanFrameScope {
   export function posed(
     body: IAutoMovieMotionHumanBody,
     posture: IAutoMovieMotionHumanPosture,
-    requested?: ReadonlySet<AutoMovieHumanoidBone>,
-  ): ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone> {
+    requested?: readonly AutoMovieHumanoidBone[],
+  ): IAutoMovieResolvedBones {
     return posedOf(body, posture, requested);
   }
 
@@ -108,14 +113,14 @@ export namespace humanFrameScope {
       seconds: number;
       before?: (seconds: number) => IAutoMovieMotionHumanPosture;
       delay?: number;
-      without?: ReadonlySet<AutoMovieHumanoidBone>;
+      without?: readonly AutoMovieHumanoidBone[];
     },
   ): IAutoMovieCurlChainUntilContact.ICollider[] {
     const { body, bones } = placedBody(context, props);
     return HumanColliderPlacement(body, bones)
       .filter(
         (part: IHumanColliderPlacementPlaced): boolean =>
-          props.without?.has(part.bone) !== true,
+          props.without?.includes(part.bone) !== true,
       )
       .flatMap((part: IHumanColliderPlacementPlaced) =>
         part.shapes.map(
@@ -153,13 +158,16 @@ export namespace humanFrameScope {
     },
   ): IAutoMovieMotionHumanColliders.IHit | undefined {
     const { body, bones } = placedBody(context, props);
-    const tested: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
+    const tested: IAutoMovieResolvedBones =
       props.links === undefined
         ? bones
-        : new Map(
-            props.links
-              .filter((link: AutoMovieHumanoidBone): boolean => bones.has(link))
-              .map((link: AutoMovieHumanoidBone) => [link, bones.get(link)!]),
+        : bones.map(
+            (
+              bone: IAutoMovieResolvedBone | undefined,
+            ): IAutoMovieResolvedBone | undefined =>
+              bone !== undefined && props.links!.includes(bone.bone)
+                ? bone
+                : undefined,
           );
     return humanCollidersCast(
       body,
@@ -185,15 +193,15 @@ export namespace humanFrameScope {
   ): IAutoMovieMotionEntityReader {
     function bones(
       film: number,
-      names: ReadonlySet<AutoMovieHumanoidBone>,
-    ): ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone> {
-      return performer.bones(film, new Set(names));
+      names: readonly AutoMovieHumanoidBone[],
+    ): IAutoMovieResolvedBones {
+      return performer.bones(film, names);
     }
     function bone(
       film: number,
       name: AutoMovieHumanoidBone,
     ): IAutoMovieResolvedBone {
-      return bones(film, new Set([name])).get(name)!;
+      return bones(film, [name])[AutoMovieEngineBoneIndex[name]]!;
     }
     return {
       entity,
@@ -216,12 +224,14 @@ export namespace humanFrameScope {
         face: IAutoMovieMotionFrameTargetSegment["face"],
         film: number,
       ): IAutoMovieRigidTransform =>
-        segmented(
-          performer.body,
-          (names: ReadonlySet<AutoMovieHumanoidBone>) => bones(film, names),
-          link as AutoMovieHumanoidBone,
-          share,
-          face,
+        AutoMovieEngineRigidTransform.compose(
+          placed(bone(film, link as AutoMovieHumanoidBone)),
+          pointHumanLink(
+            performer.body,
+            link as AutoMovieHumanoidBone,
+            share,
+            face,
+          ),
         ),
       site: (site: string, film: number): IAutoMovieRigidTransform => {
         const surface: IAutoMovieHumanoidSurfaces.IFrame = region(
@@ -255,7 +265,7 @@ function placedBody(
   },
 ): {
   body: IAutoMovieMotionHumanBody;
-  bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>;
+  bones: IAutoMovieResolvedBones;
 } {
   const entity: string = props.entity ?? context.subject;
   if (entity === context.subject) {
@@ -271,7 +281,7 @@ function placedBody(
       bones: posedOf(
         context.body,
         posture,
-        props.links === undefined ? undefined : new Set(props.links),
+        props.links,
       ),
     };
   }
@@ -296,8 +306,8 @@ function placedBody(
 function posedOf(
   body: IAutoMovieMotionHumanBody,
   posture: IAutoMovieMotionHumanPosture,
-  requested: ReadonlySet<AutoMovieHumanoidBone> | undefined,
-): ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone> {
+  requested: readonly AutoMovieHumanoidBone[] | undefined,
+): IAutoMovieResolvedBones {
   return requested === undefined
     ? poseBones(body, resolveHumanPosture(body, posture).pose)
     : poseBones(
@@ -318,8 +328,7 @@ function postureOf(
   seconds: number,
 ): IAutoMovieMotionHumanPosture {
   if (before !== undefined) return before(seconds);
-  if (context.carrier !== undefined) return context.carrier.posture(seconds);
-  return context.entry.posture;
+  return readHumanCarrier(context, seconds);
 }
 
 /*
@@ -334,15 +343,15 @@ function acting(
   }
   function posed(
     film: number,
-    names: ReadonlySet<AutoMovieHumanoidBone>,
-  ): ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone> {
+    names: readonly AutoMovieHumanoidBone[],
+  ): IAutoMovieResolvedBones {
     return posedOf(context.body, posture(film), names);
   }
   function bone(
     film: number,
     name: AutoMovieHumanoidBone,
   ): IAutoMovieResolvedBone {
-    return posed(film, new Set([name])).get(name)!;
+    return posed(film, [name])[AutoMovieEngineBoneIndex[name]]!;
   }
   return {
     entity: context.subject,
@@ -355,12 +364,14 @@ function acting(
       face: IAutoMovieMotionFrameTargetSegment["face"],
       film: number,
     ): IAutoMovieRigidTransform =>
-      segmented(
-        context.body,
-        (names: ReadonlySet<AutoMovieHumanoidBone>) => posed(film, names),
-        link as AutoMovieHumanoidBone,
-        share,
-        face,
+      AutoMovieEngineRigidTransform.compose(
+        placed(bone(film, link as AutoMovieHumanoidBone)),
+        pointHumanLink(
+          context.body,
+          link as AutoMovieHumanoidBone,
+          share,
+          face,
+        ),
       ),
     site: (site: string, film: number): IAutoMovieRigidTransform => {
       const surface: IAutoMovieHumanoidSurfaces.IFrame = region(
@@ -369,15 +380,7 @@ function acting(
       );
       return surfaced(surface, bone(film, surface.bone));
     },
-    rate: (
-      target: IAutoMovieMotionEntityReader.ITarget,
-      film: number,
-    ): IAutoMovieMotionFrameSample | null =>
-      target.type === "root" &&
-      before === undefined &&
-      context.carrier?.frame !== undefined
-        ? context.carrier.frame(film - context.start)
-        : null,
+    rate: (): null => null,
     cycle: (): undefined => undefined,
     instant: (): undefined => undefined,
     claims: (): [] => [],
@@ -481,148 +484,6 @@ function region(
   if (found === undefined)
     throw new Error(`The body has no region or socket ${site}`);
   return found;
-}
-
-/*
- * How far outside a link's colliders a ray starts to find their surface or
- * tip, metres: wider than any limb or trunk segment.
- */
-const OUTSIDE: number = 1;
-
-/*
- * A point along a link of a posed body (`IAutoMovieMotionFrameTargetSegment`).
- *
- * The link runs from its joint to its child's joint, the child the link's
- * longest at rest (the forearm of an upper arm, the middle finger's base of a
- * hand); a terminal link runs to its tip, where a ray along its own direction
- * from its parent meets its colliders' far end. On the axis the frame is the
- * link's own. On a face the origin is where a ray from outside along the
- * face's axis of the link's frame (front +Z, back −Z, left +X, right −X) first
- * meets the link's own colliders, +Y their outward normal there, +Z the link's
- * axis made square to it.
- */
-function segmented(
-  body: IAutoMovieMotionHumanBody,
-  posed: (
-    names: ReadonlySet<AutoMovieHumanoidBone>,
-  ) => ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
-  link: AutoMovieHumanoidBone,
-  share: number,
-  face: IAutoMovieMotionFrameTargetSegment["face"],
-): IAutoMovieRigidTransform {
-  let child: AutoMovieHumanoidBone | undefined;
-  let longest: number = -1;
-  for (const bone of body.topology.childrenByParent.get(link) ?? []) {
-    // The topology also groups null-parent roots under a reserved key.
-    if (bone.parent !== link) continue;
-    const length: number = AutoMovieEngineVector3.length(bone.rest.translation);
-    if (length > longest) {
-      longest = length;
-      child = bone.bone;
-    }
-  }
-  const bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
-    posed(new Set(child === undefined ? [link] : [link, child]));
-  const own: IAutoMovieResolvedBone = bones.get(link)!;
-  const only: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
-    new Map([[link, own]]);
-  const end: IAutoMovieVector3 =
-    child !== undefined
-      ? bones.get(child)!.worldPosition
-      : tip(body, link, only, own, body.bones.get(link)!.rest.translation);
-  const point: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-    own.worldPosition,
-    AutoMovieEngineVector3.scale(
-      AutoMovieEngineVector3.subtract(end, own.worldPosition),
-      share,
-    ),
-  );
-  if (face === undefined)
-    return { position: point, rotation: own.worldRotation };
-  const out: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-    own.worldRotation,
-    face === "front"
-      ? { x: 0, y: 0, z: 1 }
-      : face === "back"
-        ? { x: 0, y: 0, z: -1 }
-        : face === "left"
-          ? { x: 1, y: 0, z: 0 }
-          : { x: -1, y: 0, z: 0 },
-  );
-  const hit: IAutoMovieMotionHumanColliders.IHit | undefined =
-    humanCollidersCast(
-      body,
-      only,
-      AutoMovieEngineVector3.add(
-        point,
-        AutoMovieEngineVector3.scale(out, OUTSIDE),
-      ),
-      AutoMovieEngineVector3.scale(out, -1),
-      OUTSIDE,
-    );
-  if (hit === undefined)
-    throw new Error(`The ${link}'s colliders have no ${face} face at ${share}`);
-  const y: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(hit.normal);
-  const axis: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-    end,
-    own.worldPosition,
-  );
-  const z: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-    AutoMovieEngineVector3.subtract(
-      axis,
-      AutoMovieEngineVector3.scale(y, AutoMovieEngineVector3.dot(axis, y)),
-    ),
-  );
-  const x: IAutoMovieVector3 = AutoMovieEngineVector3.cross(y, z);
-  const rotation: number[] = [0, 0, 0, 1];
-  AutoMovieEngineSweepRotation.fromBasis(
-    [x.x, x.y, x.z, y.x, y.y, y.z, z.x, z.y, z.z],
-    0,
-    3,
-    6,
-    rotation,
-    0,
-  );
-  return {
-    position: hit.point,
-    rotation: {
-      x: rotation[0]!,
-      y: rotation[1]!,
-      z: rotation[2]!,
-      w: rotation[3]!,
-    },
-  };
-}
-
-/*
- * A terminal link's tip: where a ray along the link's own direction from its
- * parent (its rest offset, turned with it) meets the far end of its colliders.
- */
-function tip(
-  body: IAutoMovieMotionHumanBody,
-  link: AutoMovieHumanoidBone,
-  only: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
-  own: IAutoMovieResolvedBone,
-  rest: IAutoMovieVector3,
-): IAutoMovieVector3 {
-  const along: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-    own.worldRotation,
-    AutoMovieEngineVector3.normalize(rest),
-  );
-  const hit: IAutoMovieMotionHumanColliders.IHit | undefined =
-    humanCollidersCast(
-      body,
-      only,
-      AutoMovieEngineVector3.add(
-        own.worldPosition,
-        AutoMovieEngineVector3.scale(along, OUTSIDE),
-      ),
-      AutoMovieEngineVector3.scale(along, -1),
-      OUTSIDE,
-    );
-  if (hit === undefined)
-    throw new Error(`The ${link} has no colliders to end at`);
-  return hit.point;
 }
 
 /*

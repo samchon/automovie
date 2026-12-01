@@ -5,8 +5,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
-import { bracketedRootMath } from "../../math/internal/bracketedRootMath";
 import { MotionTrajectoryRead } from "./trajectory/MotionTrajectoryRead";
 import { MotionTrajectoryRotation } from "./trajectory/MotionTrajectoryRotation";
 import { MotionTrajectoryStepper } from "./trajectory/MotionTrajectoryStepper";
@@ -288,7 +288,7 @@ export namespace integrateMotionTrajectoryMotionTrajectory {
             const root: number =
               now === 0
                 ? next
-                : bracketedRootMath(
+                : AutoMovieEngineMath.bracketedRoot(
                     (time: number): number => e.g(time, hermite(time)),
                     t,
                     next,

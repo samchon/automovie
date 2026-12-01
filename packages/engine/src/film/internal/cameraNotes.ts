@@ -4,10 +4,9 @@ import {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import type { IAutoMovieResolvedCamera } from "@automovie/interface";
+
+import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
-import {
-  roundToThousandthsMath,
-} from "../../math/internal/roundToThousandthsMath";
 import { AutoMovieEngineCamera } from "../AutoMovieEngineCamera";
 import type { ICameraNotesProps } from "./ICameraNotesProps";
 import { inFrame } from "./inFrame";
@@ -46,7 +45,7 @@ export function cameraNotes(props: ICameraNotesProps): IAutoMovieReviewNote[] {
       notes.push({
         beat: props.beat,
         tier: "visual",
-        issue: `subject "${actor.name}" leaves the camera frame at t=${roundToThousandthsMath(props.times[off]!)}s (drifts off-screen or behind the camera)`,
+        issue: `subject "${actor.name}" leaves the camera frame at t=${AutoMovieEngineMath.roundToThousandths(props.times[off]!)}s (drifts off-screen or behind the camera)`,
         suggestion: `keep "${actor.name}" in shot, widen or re-aim camera "${camera.id}", or restage the action within the frame`,
       });
   });
@@ -86,7 +85,7 @@ export function cameraNotes(props: ICameraNotesProps): IAutoMovieReviewNote[] {
       notes.push({
         beat: props.beat,
         tier: "visual",
-        issue: `subjects "${a}" and "${b}" merge in silhouette at t=${roundToThousandthsMath(props.times[merge]!)}s (they overlap into one blob from this camera)`,
+        issue: `subjects "${a}" and "${b}" merge in silhouette at t=${AutoMovieEngineMath.roundToThousandths(props.times[merge]!)}s (they overlap into one blob from this camera)`,
         suggestion: `separate "${a}" and "${b}" on screen, stagger their depth, re-block, or move the camera off the line that stacks them`,
       });
     }

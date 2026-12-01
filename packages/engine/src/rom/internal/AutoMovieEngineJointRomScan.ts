@@ -19,9 +19,7 @@ import {
 import {
   normalizeJointAxesKinematics,
 } from "../../kinematics/internal/normalizeJointAxesKinematics";
-import {
-  nearestAngleAliasMath,
-} from "../../math/internal/nearestAngleAliasMath";
+import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
 import { abductionRangeKinematics } from "./abductionRangeKinematics";
 import { swingConeAngleKinematics } from "./swingConeAngleKinematics";
 
@@ -305,7 +303,10 @@ export namespace AutoMovieEngineJointRomScan {
     );
     const swingExcess: number = Math.max(0, reading.swing - reach);
     const twist: IAutoMovieAngleRange = swingTwist.twist;
-    const turned: number = nearestAngleAliasMath(reading.twist, twist);
+    const turned: number = AutoMovieEngineMath.nearestAngleAlias(
+      reading.twist,
+      twist,
+    );
     const twistExcess: number = Math.max(
       0,
       twist.min - turned,

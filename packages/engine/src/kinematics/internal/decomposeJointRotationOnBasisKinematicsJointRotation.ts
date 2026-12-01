@@ -8,10 +8,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
-import {
-  nearestAngleAliasMath,
-} from "../../math/internal/nearestAngleAliasMath";
 import { AutoMovieEngineClinicalAngle } from "../../rom/internal/AutoMovieEngineClinicalAngle";
 import {
   alternateRigJointAnglesKinematics,
@@ -335,9 +333,18 @@ function align(
   constraint: IAutoMovieJointConstraint,
 ): IAutoMovieResolvedJointAngles {
   return {
-    flexion: nearestAngleAliasMath(candidate.flexion, constraint.flexion),
-    abduction: nearestAngleAliasMath(candidate.abduction, constraint.abduction),
-    twist: nearestAngleAliasMath(candidate.twist, constraint.twist),
+    flexion: AutoMovieEngineMath.nearestAngleAlias(
+      candidate.flexion,
+      constraint.flexion,
+    ),
+    abduction: AutoMovieEngineMath.nearestAngleAlias(
+      candidate.abduction,
+      constraint.abduction,
+    ),
+    twist: AutoMovieEngineMath.nearestAngleAlias(
+      candidate.twist,
+      constraint.twist,
+    ),
   };
 }
 

@@ -21,7 +21,7 @@ export function HumanArmTrajectoryStep(
   return x.map((arm: readonly (readonly number[])[], a: number): number[][] =>
     arm.map((v: readonly number[], k: number): number[] => {
       if (!HumanArmTrajectoryModel.inner(c, k)) return [...v];
-      const held: number[] | undefined = pinned?.get(c.times[k]!)?.[a];
+      const held: number[] | undefined = pinned?.[k]?.[a];
       if (held !== undefined && c.sites[a]![k] !== undefined) return [...held];
       const out: number[] = [...v];
       c.free[a]!.forEach((d: number, f: number): void => {

@@ -1,3 +1,4 @@
+import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
 import { heightAtSpace } from "./internal/heightAtSpace";
 import { isWalkableSpace } from "./internal/isWalkableSpace";
 import { spaceGroundSpace } from "./internal/spaceGroundSpace";
@@ -20,11 +21,8 @@ import {
   type IAutoMoviePlanarPoint,
   type IAutoMovieTransform,
 } from "@automovie/interface";
+
 import { AutoMovieEnginePlanarRegion } from "../geometry/AutoMovieEnginePlanarRegion";
-import { convexHull2DMath } from "../math/internal/convexHull2DMath";
-import {
-  closestPointOnSegmentXZMath,
-} from "../math/internal/closestPointOnSegmentXZMath";
 import { AutoMovieEngineFootprintEpsilon } from "./AutoMovieEngineFootprintEpsilon";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
@@ -71,7 +69,9 @@ export namespace AutoMovieEngineSpace {
     if (failure !== null) return [];
     if (footprint.outer.doubleArea === 0) return [];
     if (footprint.holes.length === 0 && isConvexRing(footprint.outer)) {
-      const hull: IAutoMovieVector3[] = convexHull2DMath(footprint.outer.points);
+      const hull: IAutoMovieVector3[] = AutoMovieEngineMath.convexHull2D(
+        footprint.outer.points,
+      );
       return [hull];
     }
     return slabPieces(footprint);
@@ -133,11 +133,12 @@ export namespace AutoMovieEngineSpace {
     if (ring.points.length < 3) return "outside";
     const probe: IFootprintRingPlacementProbe = { x, y: 0, z };
     for (let index: number = 0; index < ring.points.length; ++index) {
-      const near: IAutoMovieVector3 = closestPointOnSegmentXZMath(
-        probe,
-        ring.points[index]!,
-        ring.points[(index + 1) % ring.points.length]!,
-      );
+      const near: IAutoMovieVector3 =
+        AutoMovieEngineMath.closestPointOnSegmentXZ(
+          probe,
+          ring.points[index]!,
+          ring.points[(index + 1) % ring.points.length]!,
+        );
       if (Math.hypot(x - near.x, z - near.z) <= AutoMovieEngineFootprintEpsilon)
         return "boundary";
     }

@@ -10,10 +10,11 @@ import {
   type IAutoMoviePatternZoneQuantities,
   type IAutoMoviePatternQuantities,
 } from "@automovie/interface";
+
+import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
 import { AutoMovieEngineMaxPatternCells } from "./AutoMovieEngineMaxPatternCells";
 import { positive } from "../geometry/internal/positive";
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
-import { seededValueMath } from "../math/internal/seededValueMath";
 import { AutoMovieEngineArchitecture } from "./AutoMovieEngineArchitecture";
 
 /*
@@ -346,7 +347,11 @@ function variantOf(pattern: IAutoMovieSurfacePattern, id: string): number {
   return Math.min(
     pattern.variants - 1,
     Math.floor(
-      seededValueMath(pattern.seed, hashOf(id), VARIANT_DOMAIN) * pattern.variants,
+      AutoMovieEngineMath.seededValue(
+        pattern.seed,
+        hashOf(id),
+        VARIANT_DOMAIN,
+      ) * pattern.variants,
     ),
   );
 }

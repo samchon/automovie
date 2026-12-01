@@ -1,4 +1,4 @@
-import { adjacentFloat64Math } from "../../math/internal/adjacentFloat64Math";
+import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
 import type { AirborneQuadratureAggregateTypes } from "./AirborneQuadratureAggregateTypes";
 
 /*
@@ -126,7 +126,7 @@ export function AirborneQuadratureAggregate<
         const bound: number =
           product === Number.MAX_VALUE
             ? Infinity
-            : adjacentFloat64Math(product, true);
+            : AutoMovieEngineMath.adjacentFloat64(product, true);
         total = upperSum(total, bound);
       }
       return total;
@@ -225,6 +225,6 @@ function upperSum(a: number, b: number): number {
   return lost > 0
     ? sum === Number.MAX_VALUE
       ? Infinity
-      : adjacentFloat64Math(sum, true)
+      : AutoMovieEngineMath.adjacentFloat64(sum, true)
     : sum;
 }

@@ -11,7 +11,6 @@ import type {
 
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
-import { nearestAngleAliasMath } from "../math/internal/nearestAngleAliasMath";
 import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
 import { AutoMovieEngineClinicalAngle } from "../rom/internal/AutoMovieEngineClinicalAngle";
 import { AutoMovieEngineRigAngle } from "../rom/internal/AutoMovieEngineRigAngle";
@@ -513,7 +512,7 @@ function reached(
   const projected: IAutoMovieVector3 = flat(direction, basis.a);
   for (const f of [first, 180 - first]) {
     // A branch outside the flexion interval is unreachable for every abduction.
-    const clinical: number = nearestAngleAliasMath(
+    const clinical: number = AutoMovieEngineMath.nearestAngleAlias(
       AutoMovieEngineClinicalAngle.toClinicalAngle(f, frame?.flexion)!,
       flexion,
     );
@@ -571,7 +570,7 @@ function admits(
   f: number,
   rigAbduction: number,
 ): boolean {
-  const a: number = nearestAngleAliasMath(
+  const a: number = AutoMovieEngineMath.nearestAngleAlias(
     AutoMovieEngineClinicalAngle.toClinicalAngle(
       rigAbduction,
       frame?.abduction,

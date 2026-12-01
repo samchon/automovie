@@ -144,8 +144,8 @@ export namespace HumanArmTrajectoryOverlap {
     second: IAutoMovieMotionHumanArmGeometry.IPlaced,
     cut: number = Infinity,
     excess?: IHumanArmExcess,
-  ): Map<string, ICrossing> {
-    const out: Map<string, ICrossing> = new Map();
+  ): ICrossing[] {
+    const out: ICrossing[] = [];
     const placed: IAutoMovieMotionHumanArmGeometry.IPlaced[] = [first, second];
     const floor: number = cut / 1000;
     const certifies: boolean = floor < Infinity;
@@ -219,6 +219,9 @@ export namespace HumanArmTrajectoryOverlap {
             ? other.solid(i)
             : undefined,
         );
+      // Where each pair of a segment and a shape lies in `out`.
+      const places: Partial<Record<HumanArmTrajectoryModel.Segment, number>>[] =
+        theirs.map(() => ({}));
       for (const link of HumanArmTrajectoryLinks(c, a, k, own)) {
         const mine: boolean[] = screened[link.owner];
         const segment: HumanArmTrajectoryModel.Segment = HumanArmShapes.segment(frame, link.probes[0]!);
@@ -247,7 +250,11 @@ export namespace HumanArmTrajectoryOverlap {
               i,
             );
             if (grip === Infinity) return;
-            const key: string = `${a}|${segment}|${i}`;
+            function keep(pair: ICrossing): void {
+              const at: number = places[i]![segment] ?? out.length;
+              places[i]![segment] = at;
+              out[at] = pair;
+            }
             const rested: boolean = c.rested(a, k, link.probes[0]!, shape.bone);
 
             // The link pair's certificate: every allowance is no more than
@@ -260,8 +267,8 @@ export namespace HumanArmTrajectoryOverlap {
                 floor,
               );
               if (least > floor) {
-                if (!out.has(key))
-                  out.set(key, {
+                if (places[i]![segment] === undefined)
+                  keep({
                     a,
                     probe: link.probes[0]!,
                     shape,
@@ -295,7 +302,8 @@ export namespace HumanArmTrajectoryOverlap {
                 );
                 continue;
               }
-              const known: ICrossing | undefined = out.get(key);
+              const known: ICrossing | undefined =
+                out[places[i]![segment] ?? -1];
               const allowance: number = c.between(a, k, probe, i) - (grip ?? 0);
 
               // Bounded as `deepest`: the bounding sphere and the hull's box
@@ -312,7 +320,7 @@ export namespace HumanArmTrajectoryOverlap {
                   bound,
                 );
                 if (known === undefined)
-                  out.set(key, {
+                  keep({
                     a,
                     probe,
                     shape,
@@ -338,7 +346,7 @@ export namespace HumanArmTrajectoryOverlap {
                 distance - r,
               );
               if (known === undefined || short > known.short)
-                out.set(key, {
+                keep({
                   a,
                   probe,
                   shape,
@@ -384,9 +392,16 @@ export namespace HumanArmTrajectoryOverlap {
     placed: IAutoMovieMotionHumanArmGeometry.IPlaced,
     cut: number = Infinity,
     excess?: IHumanArmExcess,
-  ): Map<number, IEmbedded> {
+  ): IEmbedded[] {
     const frame: IAutoMovieMotionHumanArmGeometry.IFrame = c.frames[a]![k]!;
-    const out: Map<number, IEmbedded> = new Map();
+    const out: IEmbedded[] = [];
+    // Where each pair of an obstacle's part and an arm's shape lies in `out`.
+    const places: (number | undefined)[] = [];
+    function keep(key: number, pair: IEmbedded): void {
+      const at: number = places[key] ?? out.length;
+      places[key] = at;
+      out[at] = pair;
+    }
     const own: HumanArmShapes.IPlacedColliders = HumanArmShapes.placedColliders(frame, placed);
     const mine: readonly IAutoMovieMotionHumanArmGeometry.IShape[] = own.shapes;
     const owners: readonly HumanArmTrajectoryShapeOwnersOwner[] =
@@ -489,8 +504,8 @@ export namespace HumanArmTrajectoryOverlap {
 
           const least: number | undefined = rested ? undefined : certified[j];
           if (least !== undefined && least > floor) {
-            if (!out.has(key))
-              out.set(key, {
+            if (places[key] === undefined)
+              keep(key, {
                 corner: i,
                 point: corner.point,
                 shape,
@@ -507,7 +522,7 @@ export namespace HumanArmTrajectoryOverlap {
             );
             return;
           }
-          const known: IEmbedded | undefined = out.get(key);
+          const known: IEmbedded | undefined = out[places[key] ?? -1];
           const allowance: number = c.inside(a, k, i, j);
 
           // Bounded as `deepest`: the bounding sphere and the hull's box
@@ -521,7 +536,7 @@ export namespace HumanArmTrajectoryOverlap {
           if (bound < -cut && !rested) {
             noteHumanArmExcess(excess, held[j]!, bound);
             if (known === undefined)
-              out.set(key, {
+              keep(key, {
                 corner: i,
                 point: corner.point,
                 shape,
@@ -543,7 +558,7 @@ export namespace HumanArmTrajectoryOverlap {
           const short: number = 1000 * (allowance - distance);
           noteHumanArmExcessExact(excess, held[j]!, short, distance);
           if (known === undefined || short > known.short) {
-            out.set(key, {
+            keep(key, {
               corner: i,
               point: corner.point,
               shape,
@@ -594,7 +609,7 @@ export namespace HumanArmTrajectoryOverlap {
                 ? -s.pressed.depth
                 : 0,
             );
-            const known: IEmbedded | undefined = out.get(key);
+            const known: IEmbedded | undefined = out[places[key] ?? -1];
             const corner: number = frame.body.length + index;
 
             // The bounding spheres bound the distance from below, as the
@@ -604,7 +619,7 @@ export namespace HumanArmTrajectoryOverlap {
             if (bound < -cut && !rested) {
               noteHumanArmExcess(excess, held[j]!, bound);
               if (known === undefined)
-                out.set(key, {
+                keep(key, {
                   corner,
                   point: s.centre,
                   shape,
@@ -631,7 +646,7 @@ export namespace HumanArmTrajectoryOverlap {
               contact.distance,
             );
             if (known === undefined || short > known.short)
-              out.set(key, {
+              keep(key, {
                 corner,
                 point: contact.pointA,
                 shape,
@@ -703,17 +718,10 @@ export namespace HumanArmTrajectoryOverlap {
             : [],
         );
         if (candidates.length > 0) {
-          let body:
-            | readonly AutoMovieEnginePhysicsGjkTypes.ISolid[]
-            | undefined = fixed.solids.get(part);
-          if (body === undefined) {
-            const prepared: AutoMovieEnginePhysicsGjkTypes.ISolid[] = [];
-            for (const [index, shape] of frame.shapes.entries())
-              if (shape.part === part)
-                prepared.push(HumanArmShapes.fixedSolid(frame, index));
-            fixed.solids.set(part, prepared);
-            body = prepared;
-          }
+          const body: AutoMovieEnginePhysicsGjkTypes.ISolid[] = [];
+          for (const [index, shape] of frame.shapes.entries())
+            if (shape.part === part)
+              body.push(HumanArmShapes.fixedSolid(frame, index));
           for (const j of candidates)
             if (body.length !== 0)
               certificates[j] = Math.min(
@@ -757,12 +765,10 @@ export namespace HumanArmTrajectoryOverlap {
 }
 
 /*
- * Fixed body corners and obstacle supports belong to the prepared waypoint.
- * The moving arm's solids and every candidate certificate are still read live.
+ * Fixed body corners belong to the prepared waypoint. The moving arm's solids and every candidate certificate are still read live.
  */
 interface IReverseFrame {
   clusters: readonly IHumanArmTrajectoryClustersCluster[];
-  solids: Map<number, readonly AutoMovieEnginePhysicsGjkTypes.ISolid[]>;
   /*
    * How far each segment's shapes reach past its screening sphere
    * (`IFrame.bounds`, a sphere about its probes), metres; zero where every
@@ -795,7 +801,6 @@ function reverseFrame(
     }
   return {
     clusters: HumanArmTrajectoryClusters(frame.body),
-    solids: new Map(),
     overhang,
   };
 }

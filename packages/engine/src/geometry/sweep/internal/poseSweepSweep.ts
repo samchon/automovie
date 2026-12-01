@@ -9,10 +9,8 @@ import {
   type IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieEngineMath } from "../../../math/AutoMovieEngineMath";
 import { AutoMovieEngineQuaternion } from "../../../math/AutoMovieEngineQuaternion";
-import {
-  quaternionFromBasisMath,
-} from "../../../math/internal/quaternionFromBasisMath";
 import { compileSweepSweep } from "./compileSweepSweep";
 import { createBoneMotion } from "./createBoneMotion";
 import { AutoMovieEngineSweep } from "../../AutoMovieEngineSweep";
@@ -96,11 +94,8 @@ export function poseSweepSweep(props: IAutoMoviePoseSweep.IProps): IAutoMovieSwe
       k: number,
     ): IAutoMovieSweep.IStation => {
       const f: IAutoMovieSweepFrame = rest.frame(station.at);
-      const plane: IAutoMovieQuaternion = quaternionFromBasisMath(
-        f.x,
-        f.y,
-        f.normal,
-      );
+      const plane: IAutoMovieQuaternion =
+        AutoMovieEngineMath.quaternionFromBasis(f.x, f.y, f.normal);
       const turned: IAutoMovieQuaternion[] = binding.stations[k]!.map(
         (bone: AutoMovieHumanoidBone): IAutoMovieQuaternion =>
           AutoMovieEngineQuaternion.normalize(

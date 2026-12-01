@@ -12,18 +12,14 @@ import type {
   IAutoMovieWorldRoute,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
+import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
 import { readGroundHeight } from "./world/internal/readGroundHeight";
 import { AutoMovieEngineSupportTolerance } from "../architecture/AutoMovieEngineSupportTolerance";
 import { productionRuntimeModelId } from "../model/internal/productionRuntimeModelId";
-import {
-  srgbHexToLinearColorMath,
-} from "../math/internal/srgbHexToLinearColorMath";
 import { AutoMovieEngineTransform } from "../math/AutoMovieEngineTransform";
 import { surfaceContainsPoint } from "./world/internal/surfaceContainsPoint";
 import { clipAxisAlignedInterval } from "../math/internal/clipAxisAlignedInterval";
-import {
-  closestPointOnSegmentXZMath,
-} from "../math/internal/closestPointOnSegmentXZMath";
 import { readSurfaceGround } from "./internal/readSurfaceGround";
 import { AutoMovieEnginePlanarGeometry } from "../architecture/AutoMovieEnginePlanarGeometry";
 
@@ -111,7 +107,7 @@ export namespace AutoMovieEngineWorld {
         {
           id: "structure",
           name: "structure",
-          baseColor: srgbHexToLinearColorMath(input.color),
+          baseColor: AutoMovieEngineMath.srgbHexToLinearColor(input.color),
           metallic: 0,
           roughness: 0.7,
           emissive: null,
@@ -357,11 +353,12 @@ export namespace AutoMovieEngineWorld {
                 point: IAutoMovieWorldRoute["waypoints"][number],
                 index: number,
               ): boolean => {
-                const nearest: IAutoMovieVector3 = closestPointOnSegmentXZMath(
-                  landmark.position,
-                  route.waypoints[index]!,
-                  point,
-                );
+                const nearest: IAutoMovieVector3 =
+                  AutoMovieEngineMath.closestPointOnSegmentXZ(
+                    landmark.position,
+                    route.waypoints[index]!,
+                    point,
+                  );
                 return (
                   Math.hypot(
                     landmark.position.x - nearest.x,

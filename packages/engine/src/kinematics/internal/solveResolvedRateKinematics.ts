@@ -1,7 +1,4 @@
 import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
-import {
-  addQuadraticProductMath,
-} from "../../math/internal/addQuadraticProductMath";
 import type { AutoMovieEngineKinematicsTypes } from "../AutoMovieEngineKinematicsTypes";
 
 /*
@@ -198,9 +195,14 @@ function dot(
   scratch[0] = constant;
   if (magnitude) scratch[2] = Math.abs(constant);
   for (let column: number = 0; column < row.length; ++column) {
-    addQuadraticProductMath(scratch, 0, row[column]!, values[column]!);
+    AutoMovieEngineMath.addQuadraticProduct(
+      scratch,
+      0,
+      row[column]!,
+      values[column]!,
+    );
     if (magnitude)
-      addQuadraticProductMath(
+      AutoMovieEngineMath.addQuadraticProduct(
         scratch,
         1,
         Math.abs(row[column]!),

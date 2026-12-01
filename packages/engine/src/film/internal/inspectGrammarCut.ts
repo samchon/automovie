@@ -5,10 +5,9 @@ import type {
   IAutoMovieInspectGrammarCut,
   IAutoMovieNormalizedGrammarShot,
 } from "@automovie/interface";
+
+import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
-import {
-  roundToThousandthsMath,
-} from "../../math/internal/roundToThousandthsMath";
 import { cameraBearingAngleDegrees } from "./cameraBearingAngleDegrees";
 import { inspectAxis } from "./inspectAxis";
 import { inspectEyeline } from "./inspectEyeline";
@@ -87,7 +86,7 @@ export function inspectGrammarCut(
         severity: "warning",
         shot: incoming.id,
         previousShot: previous.id,
-        fact: `cut "${previous.id}" -> "${incoming.id}" keeps ${subjectId} at ${incomingSize} size while camera bearing changes ${roundToThousandthsMath(cutAngle)} degrees`,
+        fact: `cut "${previous.id}" -> "${incoming.id}" keeps ${subjectId} at ${incomingSize} size while camera bearing changes ${AutoMovieEngineMath.roundToThousandths(cutAngle)} degrees`,
         impact:
           "the small same-size spatial change can read as an accidental jump",
         recovery: `move camera "${incoming.id}" at least ${thresholds.minimumCutAngleDegrees} degrees around "${subjectId}", change shot size, insert a neutral cutaway, or mark jump-cut`,
@@ -106,7 +105,7 @@ export function inspectGrammarCut(
         severity: "warning",
         shot: incoming.id,
         previousShot: previous.id,
-        fact: `"${subjectId}" moves ${roundToThousandthsMath(displacement)}m across the cut into a ${incomingSize} shot`,
+        fact: `"${subjectId}" moves ${AutoMovieEngineMath.roundToThousandths(displacement)}m across the cut into a ${incomingSize} shot`,
         impact:
           "the audience loses the subject's new spatial relation without a wide orientation view",
         recovery: `make "${incoming.id}" wide, insert a neutral establishing shot before it, or mark tight-reestablish`,

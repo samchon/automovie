@@ -196,9 +196,9 @@ export function HumanArmTrajectoryEvaluate(
     if (
       term !== "site" &&
       term !== "limit" &&
-      v - slack > (bearing.get(here)?.value ?? -Infinity)
+      v - slack > (bearing[here]?.value ?? -Infinity)
     )
-      bearing.set(here, { value: v - slack, what });
+      bearing[here] = { value: v - slack, what };
     if (v - slack > HUMAN_ARM_TRAJECTORY_TOLERANCE) {
       failing[here] = true;
       if (interval >= 0) failing[interval] = true;
@@ -217,7 +217,7 @@ export function HumanArmTrajectoryEvaluate(
     if (over) worst = noted;
     if (placing) placement = noted;
   }
-  const bearing: Map<number, IBearing> = new Map();
+  const bearing: (IBearing | undefined)[] = [];
   const n: number = c.n;
   const times: readonly number[] = c.times;
   x.forEach((arm: readonly (readonly number[])[], a: number): void => {
@@ -422,14 +422,14 @@ export function HumanArmTrajectoryEvaluate(
       const known: HumanArmTrajectoryModel.IEvaluation["pairs"][number][number] | undefined = same(k)
         ? kept!.reading.pairs[a]![k]
         : undefined;
-      const deepest: Map<number, HumanArmTrajectoryPairs.IPair> = !reads(k)
-        ? new Map()
+      const deepest: HumanArmTrajectoryPairs.IPair[] = !reads(k)
+        ? []
         : (known?.deepest ?? HumanArmTrajectoryPairs.deepest(c, a, k, placed[a]![k]!, HUMAN_ARM_TRAJECTORY_CHECK));
-      const embedded: Map<number, HumanArmTrajectoryOverlap.IEmbedded> =
+      const embedded: HumanArmTrajectoryOverlap.IEmbedded[] =
         known?.embedded ??
-        (reads(k) ? HumanArmTrajectoryOverlap.embedded(c, a, k, placed[a]![k]!, HUMAN_ARM_TRAJECTORY_CHECK) : new Map());
+        (reads(k) ? HumanArmTrajectoryOverlap.embedded(c, a, k, placed[a]![k]!, HUMAN_ARM_TRAJECTORY_CHECK) : []);
       pairs[a]![k] = { deepest, embedded };
-      for (const pair of deepest.values()) {
+      for (const pair of deepest) {
         note(
           pair.short,
           "probe",
@@ -440,7 +440,7 @@ export function HumanArmTrajectoryEvaluate(
         // A declared rest is drawn to where its segments meet.
         if (pair.rested) objective += HUMAN_ARM_TRAJECTORY_LIFT * pair.short * pair.short;
       }
-      for (const pair of embedded.values()) {
+      for (const pair of embedded) {
         note(
           pair.short,
           "embedded",
@@ -489,8 +489,8 @@ export function HumanArmTrajectoryEvaluate(
         (same(k) ? kept!.reading.crossing[k] : undefined) ??
         (reads(k)
           ? HumanArmTrajectoryOverlap.crossing(c, k, placed[0]![k]!, placed[1]![k]!, HUMAN_ARM_TRAJECTORY_CHECK)
-          : new Map());
-      for (const pair of crossing[k]!.values()) {
+          : []);
+      for (const pair of crossing[k]!) {
         here = k;
         note(
           pair.short,
@@ -506,7 +506,7 @@ export function HumanArmTrajectoryEvaluate(
   // obstacle, a speed or another arm, as read at the same waypoint.
   function held(w: HumanArmTrajectoryModel.IWorst): HumanArmTrajectoryModel.IWorst {
     const by: IBearing | undefined =
-      w.term === "site" || w.term === "limit" ? bearing.get(w.at) : undefined;
+      w.term === "site" || w.term === "limit" ? bearing[w.at] : undefined;
     return by === undefined
       ? w
       : { ...w, what: `${w.what}, held off by ${by.what()}` };

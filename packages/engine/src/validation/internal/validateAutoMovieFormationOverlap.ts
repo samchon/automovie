@@ -14,9 +14,8 @@ import {
   IAutoMovieModel,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import {
-  roundToThousandthsMath,
-} from "../../math/internal/roundToThousandthsMath";
+
+import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
 import { AutoMovieEnginePopulationFormation } from "../../populationRuntime/AutoMovieEnginePopulationFormation";
 import { engineDiagnostic } from "./engineDiagnostic";
 import { formationOverlapClearance } from "./formationOverlapClearance";
@@ -209,17 +208,17 @@ export function validateAutoMovieFormationOverlap(
         // Reported to the millimetre and the millisecond, the same as every other
         // reading a shot's author reads to find a place on a field. Only the
         // reading is rounded; the comparison above is not.
-        `must not stand a member where another body already is, but at ${roundToThousandthsMath(
-            overlap.time,
-          )}s ${
-            overlap.left.unit === overlap.right.unit
-              ? `its slots ${overlap.left.slot} and ${overlap.right.slot}`
-              : `its slot ${overlap.left.slot} and slot ${overlap.right.slot} of "${overlap.right.unit.formation.id}"`
-          } stand ${roundToThousandthsMath(overlap.apart)}m apart at (${roundToThousandthsMath(
-            (overlap.left.point.x + overlap.right.point.x) / 2,
-          )}, ${roundToThousandthsMath(
-            (overlap.left.point.z + overlap.right.point.z) / 2,
-          )}), inside the ${roundToThousandthsMath(overlap.clearance)}m their bodies fill`,
+        `must not stand a member where another body already is, but at ${AutoMovieEngineMath.roundToThousandths(
+          overlap.time,
+        )}s ${
+          overlap.left.unit === overlap.right.unit
+            ? `its slots ${overlap.left.slot} and ${overlap.right.slot}`
+            : `its slot ${overlap.left.slot} and slot ${overlap.right.slot} of "${overlap.right.unit.formation.id}"`
+        } stand ${AutoMovieEngineMath.roundToThousandths(overlap.apart)}m apart at (${AutoMovieEngineMath.roundToThousandths(
+          (overlap.left.point.x + overlap.right.point.x) / 2,
+        )}, ${AutoMovieEngineMath.roundToThousandths(
+          (overlap.left.point.z + overlap.right.point.z) / 2,
+        )}), inside the ${AutoMovieEngineMath.roundToThousandths(overlap.clearance)}m their bodies fill`,
       ),
   );
 }

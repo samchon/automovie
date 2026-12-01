@@ -1,7 +1,6 @@
 import { IAutoMovieModel } from "@automovie/interface";
-import {
-  overflowsBinary64Math,
-} from "../../math/internal/overflowsBinary64Math";
+
+import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
 
 /*
  * Longest root-to-bone translation sum over the bones geometry rides.
@@ -26,7 +25,10 @@ export function maximumRigReach(model: IAutoMovieModel): number {
     );
     const reach: number =
       step + (bone.parent === null ? 0 : resolve(bone.parent));
-    if (overflowsBinary64Math(step) || overflowsBinary64Math(reach))
+    if (
+      AutoMovieEngineMath.overflowsBinary64(step) ||
+      AutoMovieEngineMath.overflowsBinary64(reach)
+    )
       throw new Error(
         `camera clearance rig "${skeletonId}" chain to bone "${name}" overflows`,
       );

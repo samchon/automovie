@@ -4,9 +4,10 @@ import type {
   IAutoMovieMeshCrossingOptions,
   IAutoMovieMeshQueryHierarchy,
 } from "@automovie/interface";
+
+import { AutoMovieEngineMath } from "../../../math/AutoMovieEngineMath";
 import { AutoMovieMeshCrossingGeometry } from "./AutoMovieMeshCrossingGeometry";
 import type { IAutoMovieMeshCrossingTriangle } from "./IAutoMovieMeshCrossingTriangle";
-import { orient2dMath } from "../../../math/internal/orient2dMath";
 import { AutoMovieEngineGeometry } from "../../AutoMovieEngineGeometry";
 
 /*
@@ -236,7 +237,11 @@ function flatten(point: number[], drop: number): number[] {
  */
 function within(triangle: number[][], point: number[]): boolean {
   const signs: number[] = [0, 1, 2].map((corner: number): number =>
-    orient2dMath(triangle[corner]!, triangle[(corner + 1) % 3]!, point),
+    AutoMovieEngineMath.orient2d(
+      triangle[corner]!,
+      triangle[(corner + 1) % 3]!,
+      point,
+    ),
   );
   return (
     signs.every((value: number): boolean => value > 0) ||
@@ -254,8 +259,12 @@ function segmentsMeet(
   d: number[],
 ): boolean {
   return (
-    orient2dMath(a, b, c) * orient2dMath(a, b, d) < 0 &&
-    orient2dMath(c, d, a) * orient2dMath(c, d, b) < 0
+    AutoMovieEngineMath.orient2d(a, b, c) *
+      AutoMovieEngineMath.orient2d(a, b, d) <
+      0 &&
+    AutoMovieEngineMath.orient2d(c, d, a) *
+      AutoMovieEngineMath.orient2d(c, d, b) <
+      0
   );
 }
 

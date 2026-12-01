@@ -71,6 +71,7 @@ import {
   type IAutoMovieWarmPhysicalSupportTargets,
 } from "@automovie/interface";
 
+import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
 import type { AutoMovieEnginePhysicalBalanceTypes } from "./AutoMovieEnginePhysicalBalanceTypes";
 import { AutoMovieEnginePhysicalJointChart } from "./AutoMovieEnginePhysicalJointChart";
 import type { AutoMovieEnginePhysicsContactTypes } from "./AutoMovieEnginePhysicsContactTypes";
@@ -121,60 +122,67 @@ import {
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { AutoMovieEnginePhysicalHullFaces } from "./AutoMovieEnginePhysicalHullFaces";
+
 import { IAutoMovieTransform } from "@automovie/interface";
+
 import { AutoMovieEngineTransform } from "../math/AutoMovieEngineTransform";
 import { AutoMovieEnginePhysicalInertiaTensor } from "./AutoMovieEnginePhysicalInertiaTensor";
+
 import type { IAutoMoviePhysicalShapeSphere } from "@automovie/interface";
 import type { IAutoMoviePhysicalShapeCapsule } from "@automovie/interface";
+
 import { physicalShapeFrame } from "./internal/physicalShapeFrame";
+
 import type { IAutoMovieClosestSegmentPoints } from "@automovie/interface";
-import {
-  closestPointsBetweenSegmentsMath,
-} from "../math/internal/closestPointsBetweenSegmentsMath";
+
 import { segmentBoxBound } from "./internal/segmentBoxBound";
 import { physicalShapePenetration } from "./internal/physicalShapePenetration";
+
 import type { IAutoMoviePhysicalMaterial } from "@automovie/interface";
-import {
-  quaternionFromBasisMath,
-} from "../math/internal/quaternionFromBasisMath";
 import type { IAutoMovieBone } from "@automovie/interface";
+
 import { AutoMovieEngineSwingTwistRange } from "../kinematics/AutoMovieEngineSwingTwistRange";
 import { fitPhysicalCoupledTargetGroup } from "./internal/fitPhysicalCoupledTargetGroup";
 import { AutoMovieEnginePhysicalCoupledTargetError } from "./AutoMovieEnginePhysicalCoupledTargetError";
 import { samplePhysicalTarget } from "./internal/samplePhysicalTarget";
+
 import type { IAutoMovieJointAxes } from "@automovie/interface";
+
 import {
   normalizeJointAxesKinematics,
 } from "../kinematics/internal/normalizeJointAxesKinematics";
 import { AutoMovieEngineHumanoidJointAxes } from "../kinematics/AutoMovieEngineHumanoidJointAxes";
 import { AutoMovieEngineDefaultJointAxes } from "../kinematics/AutoMovieEngineDefaultJointAxes";
+
 import type { IAutoMovieJointConstraint } from "@automovie/interface";
+
 import {
   getConstraintKinematics,
 } from "../rom/internal/getConstraintKinematics";
 import { AutoMovieEnginePhysicalRotationVector } from "./AutoMovieEnginePhysicalRotationVector";
+
 import type { IAutoMovieSwingTwistRange } from "@automovie/interface";
 import type { IAutoMovieAngleRange } from "@automovie/interface";
-import { nearestAngleAliasMath } from "../math/internal/nearestAngleAliasMath";
+
 import { solvePhysicalTargetForest } from "./internal/solvePhysicalTargetForest";
 import { seedPhysicalChainTarget } from "./internal/seedPhysicalChainTarget";
 import { AutoMovieEngineMatrix3 } from "../math/AutoMovieEngineMatrix3";
+
 import type { IAutoMovieSingularDecomposition } from "@automovie/interface";
-import {
-  decomposeSingularMatrixMath,
-} from "../math/internal/decomposeSingularMatrixMath";
+
 import { AutoMovieEnginePhysicalSingularBudget } from "./AutoMovieEnginePhysicalSingularBudget";
 import { isPhysicalActuatorChain } from "./internal/isPhysicalActuatorChain";
+
 import type { IAutoMoviePerformanceMode } from "@automovie/interface";
 import type { IAutoMovieEffectRecipe } from "@automovie/interface";
+
 import { AutoMovieEngineRenderTarget } from "../render/AutoMovieEngineRenderTarget";
 import { AutoMovieEngineCanonicalJson } from "../text/AutoMovieEngineCanonicalJson";
 import { AutoMovieEngineEffect } from "../effectRuntime/AutoMovieEngineEffect";
+
 import type { IAutoMovieQuadraticRow } from "@automovie/interface";
 import type { IAutoMovieSolveQuadraticProgram } from "@automovie/interface";
-import {
-  solveQuadraticProgramMath,
-} from "../math/internal/solveQuadraticProgramMath";
+
 import { preparePhysicalContactBindingRows } from "./internal/preparePhysicalContactBindingRows";
 import type { IPhysicalContactPoseReference } from "./internal/IPhysicalContactPoseReference";
 import { AutoMovieEnginePhysicalRecoverySupportGoals } from "./AutoMovieEnginePhysicalRecoverySupportGoals";
@@ -182,20 +190,28 @@ import { preparePhysicalContactTargetRows } from "./internal/preparePhysicalCont
 import { physicalContactTargetBones } from "./internal/physicalContactTargetBones";
 import { AutoMovieEnginePhysicalFloorChainTarget } from "./AutoMovieEnginePhysicalFloorChainTarget";
 import type { AutoMovieEngineXpbdCollider } from "./AutoMovieEngineXpbdCollider";
+
 import type { AutoMovieImpactKind } from "@automovie/interface";
+
 import { contactReceiptFault } from "./internal/contactReceiptFault";
 import { AutoMovieEngineStepPlanner } from "./AutoMovieEngineStepPlanner";
+
 import type { IAutoMovieJointPose } from "@automovie/interface";
+
 import {
   clampJointRomKinematics,
 } from "../rom/internal/clampJointRomKinematics";
+
 import type { IAutoMovieTrackPhysicalBalanceTargets } from "@automovie/interface";
 import type { IAutoMoviePhysicalBalanceReference } from "@automovie/interface";
+
 import { AutoMovieEnginePhysicalBalance } from "./AutoMovieEnginePhysicalBalance";
 import { AutoMovieEnginePhysicalSupportFit } from "./AutoMovieEnginePhysicalSupportFit";
 import { AutoMovieEnginePhysicalSwingReference } from "./AutoMovieEnginePhysicalSwingReference";
 import { AutoMovieEnginePhysicalStanceBalance } from "./AutoMovieEnginePhysicalStanceBalance";
+
 import type { IAutoMoviePhysicalTargetInterval } from "@automovie/interface";
+
 import { AutoMovieEnginePhysicalTargetInterval } from "./AutoMovieEnginePhysicalTargetInterval";
 import { AutoMovieEnginePhysicalTracking } from "./AutoMovieEnginePhysicalTracking";
 import { AutoMovieEnginePhysicalRootBounds } from "./AutoMovieEnginePhysicalRootBounds";
@@ -2223,7 +2239,7 @@ export namespace AutoMovieEnginePhysics {
         y: tensor[secondIndex]![secondIndex]! * scale,
         z: tensor[thirdIndex]![thirdIndex]! * scale,
       },
-      rotation: quaternionFromBasisMath(first, second, third),
+      rotation: AutoMovieEngineMath.quaternionFromBasis(first, second, third),
     };
   }
 
@@ -3559,24 +3575,33 @@ export namespace AutoMovieEnginePhysics {
             segment.bone === bone.bone,
         )!;
         const source: IAutoMovieJointAxes = normalizeJointAxesKinematics(
-          bone.axes ?? AutoMovieEngineHumanoidJointAxes[bone.bone] ?? AutoMovieEngineDefaultJointAxes,
+          bone.axes ??
+            AutoMovieEngineHumanoidJointAxes[bone.bone] ??
+            AutoMovieEngineDefaultJointAxes,
           `physical.${bone.bone}`,
         );
-        const x: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(source.flexion);
-        const y: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(source.twist);
+        const x: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
+          source.flexion,
+        );
+        const y: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
+          source.twist,
+        );
         const z: IAutoMovieVector3 = AutoMovieEngineVector3.cross(x, y);
-        const abduction: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(source.abduction);
+        const abduction: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
+          source.abduction,
+        );
         if (
           Math.abs(AutoMovieEngineVector3.dot(x, y)) > 1e-6 ||
-          Math.abs(Math.abs(AutoMovieEngineVector3.dot(z, abduction)) - 1) > 1e-6
+          Math.abs(Math.abs(AutoMovieEngineVector3.dot(z, abduction)) - 1) >
+            1e-6
         )
-          throw new Error(`Physical model axes are not orthogonal: ${bone.bone}`);
+          throw new Error(
+            `Physical model axes are not orthogonal: ${bone.bone}`,
+          );
         const basis: IAutoMovieRigidTransform["rotation"] =
-          quaternionFromBasisMath(x, y, z);
-        const constraint: IAutoMovieJointConstraint | null = getConstraintKinematics(
-          bone.bone,
-          bone.constraint,
-        );
+          AutoMovieEngineMath.quaternionFromBasis(x, y, z);
+        const constraint: IAutoMovieJointConstraint | null =
+          getConstraintKinematics(bone.bone, bone.constraint);
         const inertia: number = Math.max(
           child.inertia.x,
           child.inertia.y,
@@ -3593,7 +3618,10 @@ export namespace AutoMovieEnginePhysics {
               constraint?.[name];
             if (constraint && range === null) return [];
             const sign: 1 | -1 =
-              name === "abduction" && AutoMovieEngineVector3.dot(z, abduction) < 0 ? -1 : 1;
+              name === "abduction" &&
+              AutoMovieEngineVector3.dot(z, abduction) < 0
+                ? -1
+                : 1;
             const minimum: number = ((range?.min ?? -180) * Math.PI) / 180;
             const maximum: number = ((range?.max ?? 180) * Math.PI) / 180;
             return [
@@ -3605,7 +3633,8 @@ export namespace AutoMovieEnginePhysics {
                 sourceDomain: { minimum, maximum },
                 channel: `${bone.bone}.${name}`,
                 stiffness: inertia * actuator.frequency ** 2,
-                damping: 2 * actuator.dampingRatio * inertia * actuator.frequency,
+                damping:
+                  2 * actuator.dampingRatio * inertia * actuator.frequency,
                 maximumTorque: child.mass * actuator.torquePerKg,
               },
             ];
@@ -3618,7 +3647,10 @@ export namespace AutoMovieEnginePhysics {
           parentFrame: {
             position: AutoMovieEngineQuaternion.rotateVector(
               AutoMovieEngineQuaternion.inverse(parent.neutral.rotation),
-              AutoMovieEngineVector3.subtract(child.neutral.position, parent.neutral.position),
+              AutoMovieEngineVector3.subtract(
+                child.neutral.position,
+                parent.neutral.position,
+              ),
             ),
             rotation: AutoMovieEngineQuaternion.multiply(
               AutoMovieEngineQuaternion.multiply(
@@ -3860,7 +3892,10 @@ export namespace AutoMovieEnginePhysics {
       const reading: IAutoMovieSwingTwistRange.IReading =
         AutoMovieEngineSwingTwistRange.read(own, gate.frame);
       const interval: IAutoMovieAngleRange = gate.constraint.swingTwist!.twist;
-      const turned: number = nearestAngleAliasMath(reading.twist, interval);
+      const turned: number = AutoMovieEngineMath.nearestAngleAlias(
+        reading.twist,
+        interval,
+      );
       const radian: number = Math.PI / 180;
       return [
         {
@@ -4826,7 +4861,7 @@ export namespace AutoMovieEnginePhysics {
         free.map((index: number): number => input.columns[index]![row]!),
       );
       const decomposition: IAutoMovieSingularDecomposition =
-        decomposeSingularMatrixMath(
+        AutoMovieEngineMath.decomposeSingularMatrix(
           design,
           AutoMovieEnginePhysicalSingularBudget.DEFAULTS,
         );
@@ -5560,8 +5595,8 @@ export namespace AutoMovieEnginePhysics {
     // small explicit penalty on the forces and on each support's own moment to
     // select among redundant contact forces. Its resulting wrench bias remains
     // measured in the returned SI residual.
-    const result: IAutoMovieSolveQuadraticProgram.IResult = solveQuadraticProgramMath(
-      {
+    const result: IAutoMovieSolveQuadraticProgram.IResult =
+      AutoMovieEngineMath.solveQuadraticProgram({
         diagonal: [
           ...new Array<number>(size).fill(Math.sqrt(Number.EPSILON)),
           ...new Array<number>(6).fill(1),
@@ -5571,8 +5606,7 @@ export namespace AutoMovieEnginePhysics {
         ],
         linear: new Array<number>(size + 6 + 3 * supports.length).fill(0),
         rows,
-      },
-    );
+      });
     if (result.status !== 1 || result.maximumViolation > 1e-6)
       throw new Error(
         `Support wrench solve failed: ${result.status}/${result.maximumViolation}`,
@@ -7083,7 +7117,7 @@ export namespace AutoMovieEnginePhysics {
       columns.map((column: number[]): number => column[row]!),
     );
     const decomposition: IAutoMovieSingularDecomposition =
-      decomposeSingularMatrixMath(
+      AutoMovieEngineMath.decomposeSingularMatrix(
         design,
         AutoMovieEnginePhysicalSingularBudget.DEFAULTS,
       );
@@ -9832,12 +9866,8 @@ function roundPair(
   const b: physicalShapeFrame.IFrame = physicalShapeFrame(poseB, shapeB);
   const [a0, a1]: [IAutoMovieVector3, IAutoMovieVector3] = axis(a, shapeA);
   const [b0, b1]: [IAutoMovieVector3, IAutoMovieVector3] = axis(b, shapeB);
-  const closest: IAutoMovieClosestSegmentPoints = closestPointsBetweenSegmentsMath(
-    a0,
-    a1,
-    b0,
-    b1,
-  );
+  const closest: IAutoMovieClosestSegmentPoints =
+    AutoMovieEngineMath.closestPointsBetweenSegments(a0, a1, b0, b1);
   let normal: IAutoMovieVector3;
   if (closest.distance > 1e-12)
     normal = AutoMovieEngineVector3.scale(

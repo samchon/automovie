@@ -3,10 +3,8 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
+import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
 import { AutoMovieEngineConstructionRelativeTolerance } from "./AutoMovieEngineConstructionRelativeTolerance";
-import {
-  fitsBinary64ProductMath,
-} from "../math/internal/fitsBinary64ProductMath";
 
 /**
  * Source parameter arithmetic shared by radial outlines and nonzero
@@ -266,10 +264,13 @@ export namespace AutoMovieEngineViewParameter {
       inverse === null ||
       forward === null ||
       !jetRepresentable(source, station) ||
-      !fitsBinary64ProductMath(forward[0], inverse[0]) ||
-      !fitsBinary64ProductMath(inverse[0], inverse[0]) ||
-      !fitsBinary64ProductMath(forward[1], inverse[0] * inverse[0]) ||
-      !fitsBinary64ProductMath(forward[0], inverse[1]) ||
+      !AutoMovieEngineMath.fitsBinary64Product(forward[0], inverse[0]) ||
+      !AutoMovieEngineMath.fitsBinary64Product(inverse[0], inverse[0]) ||
+      !AutoMovieEngineMath.fitsBinary64Product(
+        forward[1],
+        inverse[0] * inverse[0],
+      ) ||
+      !AutoMovieEngineMath.fitsBinary64Product(forward[0], inverse[1]) ||
       Math.abs(forward[1] * inverse[0] * inverse[0]) >
         Number.MAX_VALUE - Math.abs(forward[0] * inverse[1])
     )
@@ -302,7 +303,7 @@ function shared(
   if (!divides(shift, other) || !divides(Math.sqrt(common), root)) return null;
   const ratio: number = shift / other / 2;
   const roots: number = Math.sqrt(common) / root;
-  if (!fitsBinary64ProductMath(ratio, roots)) return null;
+  if (!AutoMovieEngineMath.fitsBinary64Product(ratio, roots)) return null;
   return [Math.sqrt(reach) / root, ratio * roots];
 }
 

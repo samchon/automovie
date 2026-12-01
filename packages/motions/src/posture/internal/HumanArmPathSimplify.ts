@@ -163,20 +163,13 @@ export namespace HumanArmPathSimplify {
     const maxSteps: number = states.length;
     const maxEmptySteps: number = states.length;
 
-    // Pairwise distances, the states keyed by identity as OMPL keys them.
-    const distances: Map<
-      readonly number[],
-      Map<readonly number[], number>
-    > = new Map();
-    function pairDistance(a: readonly number[], b: readonly number[]): number {
-      return distances.get(a)!.get(b)!;
-    }
-    for (let i: number = 0; i < states.length; ++i) {
-      const row: Map<readonly number[], number> = new Map();
-      for (let j: number = i + 2; j < states.length; ++j)
-        row.set(states[j]!, space.distance(states[i]!, states[j]!));
-      distances.set(states[i]!, row);
-    }
+    // Pairwise distances by the vertices' places in the path, cut with them.
+    const distances: number[][] = states.map(
+      (a: readonly number[], i: number): number[] =>
+        states.map((b: readonly number[], j: number): number =>
+          j < i + 2 ? Infinity : space.distance(a, b),
+        ),
+    );
     let result: boolean = false;
     let nochange: number = 0;
     for (
@@ -189,7 +182,7 @@ export namespace HumanArmPathSimplify {
       let p2: number = -1;
       for (let i: number = 0; i < states.length; ++i)
         for (let j: number = i + 2; j < states.length; ++j) {
-          const d: number = pairDistance(states[i]!, states[j]!);
+          const d: number = distances[i]![j]!;
           if (d < minDist) {
             minDist = d;
             p1 = i;
@@ -199,9 +192,11 @@ export namespace HumanArmPathSimplify {
       if (p1 < 0 || p2 < 0) break;
       if (space.checkMotion(states[p1]!, states[p2]!)) {
         states.splice(p1 + 1, p2 - p1 - 1);
+        distances.splice(p1 + 1, p2 - p1 - 1);
+        for (const row of distances) row.splice(p1 + 1, p2 - p1 - 1);
         result = true;
         nochange = 0;
-      } else distances.get(states[p1]!)!.set(states[p2]!, Infinity);
+      } else distances[p1]![p2] = Infinity;
     }
     return result;
   }

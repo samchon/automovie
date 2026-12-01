@@ -5,12 +5,10 @@ import type {
 
 import { AutoMovieEngineFilmTolerance } from "../../constants/AutoMovieEngineFilmTolerance";
 import { gaussLegendre8 } from "../../geometry/internal/gaussLegendre8";
+import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import { shortestArcBetween } from "../../math/internal/shortestArcBetween";
-import {
-  quaternionFromBasisMath,
-} from "../../math/internal/quaternionFromBasisMath";
 import type { IPathCubic } from "./catmullRomSegment";
 
 /*
@@ -180,7 +178,7 @@ export function facing(
   const right: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
     AutoMovieEngineVector3.cross(up, tangent),
   );
-  return quaternionFromBasisMath(
+  return AutoMovieEngineMath.quaternionFromBasis(
     right,
     AutoMovieEngineVector3.cross(tangent, right),
     tangent,

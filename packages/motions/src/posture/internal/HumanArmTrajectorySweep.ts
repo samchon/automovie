@@ -191,22 +191,15 @@ export namespace HumanArmTrajectorySweep {
     );
 
     // The first cast frame uses the same part solids that screened the cast.
+    const screened: AutoMovieEnginePhysicsGjkTypes.ISolid[][] = [];
+    for (const link of parts) screened[link.part] = link.solids;
     const steps: IHumanArmTrajectoryLinksStep[] = casts
       ? frames.map(
           (at: number, i: number): IHumanArmTrajectoryLinksStep => ({
             at,
             solids:
               i === 0
-                ? new Map<number, AutoMovieEnginePhysicsGjkTypes.ISolid[]>(
-                    parts.map(
-                      (
-                        link: IHumanArmTrajectoryLinksLink,
-                      ): [number, AutoMovieEnginePhysicsGjkTypes.ISolid[]] => [
-                        link.part,
-                        link.solids,
-                      ],
-                    ),
-                  )
+                ? screened
                 : humanArmLinkShapes(
                     c.frames[a]![at]!,
                     placed[at]!,

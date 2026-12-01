@@ -6,9 +6,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
-import { convexHull2DMath } from "../math/internal/convexHull2DMath";
 import { AutoMovieEnginePhysicalBipedPressure } from "./AutoMovieEnginePhysicalBipedPressure";
 import type { AutoMovieEnginePhysicalIcpController } from "./AutoMovieEnginePhysicalIcpController";
 import { AutoMovieEnginePhysicalLegCapacity } from "./AutoMovieEnginePhysicalLegCapacity";
@@ -188,7 +188,7 @@ export namespace AutoMovieEnginePhysicalStanceDemand {
     const outlines: IDemandOutline[] = input.stance
       .map((limb: IAutoMovieFootfallPattern.ILimb) => ({
         limb,
-        outline: convexHull2DMath(
+        outline: AutoMovieEngineMath.convexHull2D(
           physicalSupportFootprint(
             body.profile,
             (bone: string): IAutoMovieRigidTransform | undefined =>
@@ -204,7 +204,9 @@ export namespace AutoMovieEnginePhysicalStanceDemand {
     // now (`support`).
     const planted: IAutoMovieVector3[] =
       AutoMovieEnginePhysicalStanceSupport.shrink(
-        convexHull2DMath(outlines.flatMap((entry) => entry.outline)),
+        AutoMovieEngineMath.convexHull2D(
+          outlines.flatMap((entry) => entry.outline),
+        ),
         AutoMovieEnginePhysicalStanceBalance.MARGIN,
       );
     const bearable = AutoMovieEnginePhysicalStanceSupport.support(

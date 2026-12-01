@@ -8,9 +8,7 @@ import type {
   IAutoMovieTrack,
 } from "@automovie/interface";
 
-import {
-  cubicHermiteValueMath,
-} from "../../math/internal/cubicHermiteValueMath";
+import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
 import { AutoMovieEngineLightChannelProperties } from "../../resolve/AutoMovieEngineLightChannelProperties";
 import { channelValueWidth } from "./channelValueWidth";
 import { lightClipChannelGate } from "./lightClipChannelGate";
@@ -260,7 +258,7 @@ function appendCubicLightValueBounds(
         -6 * left - 4 * span * outTangent + 6 * right - 2 * span * inTangent;
       const c: number = span * outTangent;
       for (const t of interiorQuadraticRoots(a, b, c)) {
-        const value: number = cubicHermiteValueMath(
+        const value: number = AutoMovieEngineMath.cubicHermiteValue(
           left,
           outTangent,
           right,

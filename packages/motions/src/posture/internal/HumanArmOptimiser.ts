@@ -336,7 +336,7 @@ export namespace HumanArmOptimiser {
   ): number[][][] {
     return x.map((arm: readonly (readonly number[])[], a: number): number[][] =>
       arm.map((v: readonly number[], k: number): number[] => {
-        const held: number[] | undefined = pinned?.get(c.times[k]!)?.[a];
+        const held: number[] | undefined = pinned?.[k]?.[a];
         if (held !== undefined && c.sites[a]![k] !== undefined)
           return [...held];
         return HumanArmTrajectoryModel.inner(c, k) ? HumanArmTrajectoryModel.ranged(c, a, v) : [...v];
@@ -364,7 +364,7 @@ export namespace HumanArmOptimiser {
     const stride: number = knotted ? 3 * c.width : c.width;
     for (let k: number = 1; k < c.n; ++k) {
       if (!HumanArmTrajectoryModel.inner(c, k)) continue;
-      const fixed: boolean = pinned?.has(c.times[k]!) === true;
+      const fixed: boolean = pinned?.[k] !== undefined;
       // A knot's velocity and acceleration are the subproblem's variables in
       // its own time scale (`HumanArmTrajectoryKnots.span`), in the positions' units.
       const span: number = HumanArmTrajectoryKnots.span(c.times, k);

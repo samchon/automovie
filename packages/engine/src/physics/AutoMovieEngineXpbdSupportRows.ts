@@ -1,5 +1,6 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
+import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
 import { AutoMovieEnginePhysics } from "./AutoMovieEnginePhysics";
 import { AutoMovieEngineXpbdArticulation } from "./AutoMovieEngineXpbdArticulation";
 import type { AutoMovieEngineXpbdWorld } from "./AutoMovieEngineXpbdWorld";
@@ -9,11 +10,10 @@ import {
 import { solveXpbdSupportLevels } from "./internal/solveXpbdSupportLevels";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import { solveXpbdArticulationResponse } from "./internal/solveXpbdArticulationResponse";
+
 import type { IAutoMovieSolveQuadraticProgram } from "@automovie/interface";
-import {
-  solveQuadraticProgramMath,
-} from "../math/internal/solveQuadraticProgramMath";
 import type { IAutoMovieQuadraticRow } from "@automovie/interface";
+
 import { solveXpbdSupportCascadeImplementation } from "./internal/solveXpbdSupportCascade";
 import { solveXpbdSupportComplementarityImplementation } from "./internal/solveXpbdSupportComplementarity";
 
@@ -346,7 +346,7 @@ export namespace AutoMovieEngineXpbdSupportRows {
       return solved.primal;
     }
     const result: IAutoMovieSolveQuadraticProgram.IResult =
-      solveQuadraticProgramMath({
+      AutoMovieEngineMath.solveQuadraticProgram({
         diagonal,
         linear,
         rows: [

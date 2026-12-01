@@ -356,9 +356,9 @@ export function HumanArmTrajectoryContactCircle(
       placed,
       refuses,
       rejectsPair,
-    ).values())
+    ))
       if (rejectsPair(pair.short)) return undefined;
-    for (const pair of HumanArmTrajectoryOverlap.embedded(c, a, k, placed, refuses).values())
+    for (const pair of HumanArmTrajectoryOverlap.embedded(c, a, k, placed, refuses))
       if (rejectsPair(pair.short)) return undefined;
     // One frame step, its colliders' cast, as the frame grid reads it.
     if (start !== undefined && end !== undefined) {

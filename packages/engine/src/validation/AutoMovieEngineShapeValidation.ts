@@ -17,22 +17,17 @@ import type {
   IAutoMovieResolvedBone,
   IAutoMovieCapsuleProxyPair,
 } from "@automovie/interface";
+
+import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
 import { appendMeshTopology } from "./internal/appendMeshTopology";
 import { AutoMovieEngineViolationCollector } from "./AutoMovieEngineViolationCollector";
 import {
   indexSkeletonTopologyKinematics,
 } from "../kinematics/internal/indexSkeletonTopologyKinematics";
 import { closestSegmentDistanceSquared } from "../math/internal/closestSegmentDistanceSquared";
-import {
-  roundToThousandthsMath,
-} from "../math/internal/roundToThousandthsMath";
-import {
-  resolvePoseKinematics,
-} from "../kinematics/internal/resolvePoseKinematics";
 import { AutoMovieEngineMotionSampling } from "../motion/AutoMovieEngineMotionSampling";
 import { admitMotionSampleRate } from "./internal/admitMotionSampleRate";
 import { AutoMovieEngineKinematics } from "../kinematics";
-import { toValidation } from "./internal/toValidation";
 import { DEFAULT_SAMPLE_RATE } from "./internal/DEFAULT_SAMPLE_RATE";
 import type { ISegment } from "./internal/ISegment";
 import { endpoint } from "./internal/endpoint";
@@ -402,52 +397,47 @@ export namespace AutoMovieEngineShapeValidation {
           collector,
         );
         if (firstValid && secondValid) {
-          AutoMovieEngineMotionSampling.sampleTimes(props.motion.duration, sampleRate).forEach(
-            (time: number, sampleIndex: number): void => {
-              const resolved: Map<AutoMovieHumanoidBone, IAutoMovieVector3> =
-                new Map(
-                  AutoMovieEngineKinematics.resolvePose(
-                    AutoMovieEngineMotionSampling.samplePose(props.motion, time),
-                    props.skeleton,
-                    props.jointAxes,
-                    props.restFrames,
-                    topology,
-                  ).map(
-                    (
-                      bone: IAutoMovieResolvedBone,
-                    ): [AutoMovieHumanoidBone, IAutoMovieVector3] => [
-                      bone.bone,
-                      bone.worldPosition,
-                    ],
-                  ),
-                );
-              const first: ISegment = resolveCapsule(
-                pair.first,
-                resolved,
+          AutoMovieEngineMotionSampling.sampleTimes(
+            props.motion.duration,
+            sampleRate,
+          ).forEach((time: number, sampleIndex: number): void => {
+            const resolved: Map<AutoMovieHumanoidBone, IAutoMovieVector3> =
+              new Map(
+                AutoMovieEngineKinematics.resolvePose(
+                  AutoMovieEngineMotionSampling.samplePose(props.motion, time),
+                  props.skeleton,
+                  props.jointAxes,
+                  props.restFrames,
+                  topology,
+                ).map(
+                  (
+                    bone: IAutoMovieResolvedBone,
+                  ): [AutoMovieHumanoidBone, IAutoMovieVector3] => [
+                    bone.bone,
+                    bone.worldPosition,
+                  ],
+                ),
               );
-              const second: ISegment = resolveCapsule(
-                pair.second,
-                resolved,
+            const first: ISegment = resolveCapsule(pair.first, resolved);
+            const second: ISegment = resolveCapsule(pair.second, resolved);
+            const squared: number = closestSegmentDistanceSquared(
+              first.from,
+              first.to,
+              second.from,
+              second.to,
+            );
+            const minimum: number = pair.first.radius + pair.second.radius;
+            if (squared < minimum * minimum && !suppressed) {
+              const distance: number = Math.sqrt(squared);
+              collector.warn(
+                "physics",
+                `${pp}.samples[${sampleIndex}].distance`,
+                `capsule centerline distance must stay >= ${AutoMovieEngineMath.roundToThousandths(minimum)}m at t=${AutoMovieEngineMath.roundToThousandths(time)}s (body parts may legitimately near-contact in close choreography; mark physicsIntent if it is deliberate)`,
+                distance,
+                minimum - distance,
               );
-              const squared: number = closestSegmentDistanceSquared(
-                first.from,
-                first.to,
-                second.from,
-                second.to,
-              );
-              const minimum: number = pair.first.radius + pair.second.radius;
-              if (squared < minimum * minimum && !suppressed) {
-                const distance: number = Math.sqrt(squared);
-                collector.warn(
-                  "physics",
-                  `${pp}.samples[${sampleIndex}].distance`,
-                  `capsule centerline distance must stay >= ${roundToThousandthsMath(minimum)}m at t=${roundToThousandthsMath(time)}s (body parts may legitimately near-contact in close choreography; mark physicsIntent if it is deliberate)`,
-                  distance,
-                  minimum - distance,
-                );
-              }
-            },
-          );
+            }
+          });
         }
       },
     );

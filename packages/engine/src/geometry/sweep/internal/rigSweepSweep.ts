@@ -12,12 +12,7 @@ import {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import {
-  overflowsBinary64Math,
-} from "../../../math/internal/overflowsBinary64Math";
-import {
-  quaternionFromBasisMath,
-} from "../../../math/internal/quaternionFromBasisMath";
+import { AutoMovieEngineMath } from "../../../math/AutoMovieEngineMath";
 import { AutoMovieEngineSweepRotation } from "../../AutoMovieEngineSweepRotation";
 import { compileSweepSweep } from "./compileSweepSweep";
 import { AutoMovieEngineSweep } from "../../AutoMovieEngineSweep";
@@ -171,7 +166,11 @@ export function rigSweepSweep(props: IAutoMovieRigSweep.IProps): IAutoMovieSweep
           positive ||= wu! > 0 && wv! > 0 && value > 0;
           r += wu! * wv! * value;
         }
-        if (r < 0 || (positive && r === 0) || overflowsBinary64Math(r))
+        if (
+          r < 0 ||
+          (positive && r === 0) ||
+          AutoMovieEngineMath.overflowsBinary64(r)
+        )
           throw new Error("averaged sweep radius is not representable");
         slots.push(scale(at));
         xs.push(r * Math.cos(angle));
@@ -197,7 +196,7 @@ export function rigSweepSweep(props: IAutoMovieRigSweep.IProps): IAutoMovieSweep
         px += tx;
         py += ty;
         // Finite scales and section points can overflow their products.
-        if ([tx, ty, px, py].some(overflowsBinary64Math))
+        if ([tx, ty, px, py].some(AutoMovieEngineMath.overflowsBinary64))
           throw new Error("scaled sweep sample is not representable");
       }
       if (positive && px === 0 && py === 0)
@@ -206,7 +205,11 @@ export function rigSweepSweep(props: IAutoMovieRigSweep.IProps): IAutoMovieSweep
         const across: number = rig.frames[f + 3 + c]! * px;
         const normal: number = rig.frames[f + 6 + c]! * py;
         const value: number = rig.frames[f + c]! + (across + normal);
-        if ([across, normal, across + normal, value].some(overflowsBinary64Math))
+        if (
+          [across, normal, across + normal, value].some(
+            AutoMovieEngineMath.overflowsBinary64,
+          )
+        )
           throw new Error("scaled sweep sample is not representable");
         out[at + c] = value;
       }
@@ -261,7 +264,7 @@ export function rigSweepSweep(props: IAutoMovieRigSweep.IProps): IAutoMovieSweep
         const ny: number = rz * ax - rx * az;
         const nz: number = rx * ay - ry * ax;
         const size: number = Math.hypot(nx, ny, nz);
-        if (size <= 0 || overflowsBinary64Math(size))
+        if (size <= 0 || AutoMovieEngineMath.overflowsBinary64(size))
           throw new Error("sweep probe is not representable");
         const o: number = 6 * p;
         out[o] = nx / size;
@@ -319,7 +322,7 @@ export function rigSweepSweep(props: IAutoMovieRigSweep.IProps): IAutoMovieSweep
       if (g <= 0)
         throw new Error(`girth factor at u ${scaleU[k]} is not positive`);
       const value: number = surface.scale(scaleU[k]!) * g;
-      if (value <= 0 || overflowsBinary64Math(value))
+      if (value <= 0 || AutoMovieEngineMath.overflowsBinary64(value))
         throw new Error("girth scale is not positive or overflows");
       girthWork[k] = g;
       girthWork[scaleU.length + k] = value;
@@ -368,7 +371,11 @@ export function rigSweepSweep(props: IAutoMovieRigSweep.IProps): IAutoMovieSweep
     const planes: Float64Array = new Float64Array(4 * s);
     sweep.stations.forEach((st: IAutoMovieSweep.IStation, k: number): void => {
       const f: IAutoMovieSweepFrame = surface.frame(st.at);
-      const q: IAutoMovieQuaternion = quaternionFromBasisMath(f.x, f.y, f.normal);
+      const q: IAutoMovieQuaternion = AutoMovieEngineMath.quaternionFromBasis(
+        f.x,
+        f.y,
+        f.normal,
+      );
       planes.set([q.x, q.y, q.z, q.w], 4 * k);
     });
     const turned: Float64Array = new Float64Array(8);

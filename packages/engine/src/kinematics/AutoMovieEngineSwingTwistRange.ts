@@ -17,7 +17,6 @@ import type {
 import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
-import { nearestAngleAliasMath } from "../math/internal/nearestAngleAliasMath";
 import { AutoMovieEngineDefaultHumanoidRom } from "../rom/AutoMovieEngineDefaultHumanoidRom";
 import { AutoMovieEngineHumanoidRestFrame } from "../rom/AutoMovieEngineHumanoidRestFrame";
 import { AutoMovieEngineClinicalAngle } from "../rom/internal/AutoMovieEngineClinicalAngle";
@@ -214,7 +213,10 @@ export namespace AutoMovieEngineSwingTwistRange {
     reading: IAutoMovieSwingTwistRange.IReading = read(q, joint),
   ): number {
     const twist: IAutoMovieAngleRange = constraint.swingTwist!.twist;
-    const turned: number = nearestAngleAliasMath(reading.twist, twist);
+    const turned: number = AutoMovieEngineMath.nearestAngleAlias(
+      reading.twist,
+      twist,
+    );
     return (
       Math.max(0, reading.swing - radius(joint, reading.azimuth)) +
       Math.max(0, twist.min - turned, turned - twist.max)
@@ -243,7 +245,10 @@ export namespace AutoMovieEngineSwingTwistRange {
     const basis: IAutoMovieSwingTwistBasis.IBasis =
       AutoMovieEngineSwingTwistBasis.of(joint.axes);
     const interval: IAutoMovieAngleRange = constraint.swingTwist!.twist;
-    const turned: number = nearestAngleAliasMath(reading.twist, interval);
+    const turned: number = AutoMovieEngineMath.nearestAngleAlias(
+      reading.twist,
+      interval,
+    );
     const twist: number = AutoMovieEngineSwingTwistBasis.clamp(
       turned,
       interval.min,
@@ -297,7 +302,10 @@ export namespace AutoMovieEngineSwingTwistRange {
     return {
       x: k * Math.cos(turn),
       y: k * Math.sin(turn),
-      twist: nearestAngleAliasMath(reading.twist, constraint.swingTwist!.twist),
+      twist: AutoMovieEngineMath.nearestAngleAlias(
+        reading.twist,
+        constraint.swingTwist!.twist,
+      ),
     };
   }
 

@@ -31,8 +31,10 @@ export function HumanArmTrajectoryLinks(
   placed: IAutoMovieMotionHumanArmGeometry.IPlaced,
 ): IHumanArmTrajectoryLinksLink[] {
   const frame: IAutoMovieMotionHumanArmGeometry.IFrame = c.frames[a]![k]!;
-  const solids: Map<number, AutoMovieEnginePhysicsGjkTypes.ISolid[]> =
-    humanArmLinkShapes(frame, placed);
+  const solids: readonly (
+    | AutoMovieEnginePhysicsGjkTypes.ISolid[]
+    | undefined
+  )[] = humanArmLinkShapes(frame, placed);
   // Each part's probes, segment and offset belong to the frame, grouped once
   // (`grouped`); a placement reads only the sphere about its probes. A
   // placement without its collider probes has no parts.
@@ -69,7 +71,7 @@ export function HumanArmTrajectoryLinks(
       centre,
       radius,
       offset: group.offset,
-      solids: solids.get(group.part) ?? [],
+      solids: solids[group.part] ?? [],
     };
   });
   return result;
@@ -99,21 +101,22 @@ function grouped(
   frame: IAutoMovieMotionHumanArmGeometry.IFrame,
   model: IAutoMovieMotionHumanAuditTangleModel.IModel,
 ): readonly IGroup[] {
-  const groups: Map<number, IGroup> = new Map();
+  const groups: IGroup[] = [];
   frame.segments.forEach((part: number, i: number): void => {
-    let group: IGroup | undefined = groups.get(part);
-    if (group === undefined) {
+    // The frame lists a part's probes together.
+    let group: IGroup | undefined = groups[groups.length - 1];
+    if (group?.part !== part) {
       group = {
         part,
         owner: frame.owners[i]!,
         probes: [],
         offset: model.parts[part]!.offset,
       };
-      groups.set(part, group);
+      groups.push(group);
     }
     group.probes.push(HUMAN_ARM_SURFACE_PROBE + i);
   });
-  return [...groups.values()];
+  return groups;
 }
 
 /*
@@ -126,21 +129,20 @@ function grouped(
 export function humanArmLinkShapes(
   frame: IAutoMovieMotionHumanArmGeometry.IFrame,
   placed: IAutoMovieMotionHumanArmGeometry.IPlaced,
-): Map<number, AutoMovieEnginePhysicsGjkTypes.ISolid[]> {
+): (AutoMovieEnginePhysicsGjkTypes.ISolid[] | undefined)[] {
   // The placement's own solids (`HumanArmShapes.placedColliders`), in the
   // same collider and shape order, built once for every reader.
   const placedColliders: HumanArmShapes.IPlacedColliders = HumanArmShapes.placedColliders(
     frame,
     placed,
   );
-  const out: Map<number, AutoMovieEnginePhysicsGjkTypes.ISolid[]> = new Map();
+  const out: (AutoMovieEnginePhysicsGjkTypes.ISolid[] | undefined)[] = [];
   let index: number = 0;
   for (const collider of frame.colliders) {
-    let list: AutoMovieEnginePhysicsGjkTypes.ISolid[] | undefined = out.get(
-      collider.part,
-    );
+    let list: AutoMovieEnginePhysicsGjkTypes.ISolid[] | undefined =
+      out[collider.part];
     for (let s: number = 0; s < collider.shapes.length; ++s) {
-      if (list === undefined) out.set(collider.part, (list = []));
+      if (list === undefined) out[collider.part] = list = [];
       list.push(placedColliders.solid(index++));
     }
   }
@@ -171,7 +173,7 @@ export function castHumanArmLink(
   shape: number,
 ): AutoMovieEnginePhysicsGjkTypes.ISolid[] {
   const first: readonly AutoMovieEnginePhysicsGjkTypes.ISolid[] =
-    steps[0]?.solids.get(part) ?? [];
+    steps[0]?.solids[part] ?? [];
   return first.map(
     (
       _: AutoMovieEnginePhysicsGjkTypes.ISolid,
@@ -181,7 +183,7 @@ export function castHumanArmLink(
       let radius: number = 0;
       for (const step of steps) {
         const at: AutoMovieEnginePhysicsGjkTypes.ISolid | undefined =
-          step.solids.get(part)?.[i];
+          step.solids[part]?.[i];
         if (at === undefined) continue;
         radius = Math.max(radius, at.radius);
         for (const p of at.points)

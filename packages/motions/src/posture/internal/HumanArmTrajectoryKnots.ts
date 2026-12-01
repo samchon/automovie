@@ -441,22 +441,24 @@ export namespace HumanArmTrajectoryKnots {
     }
     const rows: IAutoMovieMotionHumanQuadraticProgram.IRow[] = [];
     for (const row of model.rows) {
-      const sum: Map<number, number> = new Map();
+      const sum: number[] = [];
       row.index.forEach((r: number, at: number): void => {
         const slot: number = r % width;
         for (const [j, weight] of spread[Math.floor(r / width) + 1]!) {
           const a: number = j + slot;
-          sum.set(a, (sum.get(a) ?? 0) + weight * row.coef[at]!);
+          sum[a] = (sum[a] ?? 0) + weight * row.coef[at]!;
         }
       });
-      if (sum.size === 0) continue;
-      const index: number[] = [...sum.keys()].sort(
-        (a: number, b: number): number => a - b,
-      );
+      // Only the variables the row reads have a place in `sum`.
+      const index: number[] = [];
+      sum.forEach((_: number, a: number): void => {
+        index.push(a);
+      });
+      if (index.length === 0) continue;
       rows.push({
         ...row,
         index,
-        coef: index.map((a: number): number => sum.get(a)!),
+        coef: index.map((a: number): number => sum[a]!),
       });
     }
 

@@ -4,9 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieEngineMeshWeldGrid } from "../../constants/AutoMovieEngineMeshWeldGrid";
-import {
-  resolveMeshPhysicalVerticesMath,
-} from "../../math/internal/resolveMeshPhysicalVerticesMath";
+import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
 import { AutoMovieEngineGeometry } from "../AutoMovieEngineGeometry";
 
 /*
@@ -35,7 +33,7 @@ export function weldMeshCorners(
   const physical: IAutoMovieResolvedPhysicalVertices | undefined =
     mesh.physicalVertices === undefined
       ? undefined
-      : resolveMeshPhysicalVerticesMath(mesh);
+      : AutoMovieEngineMath.resolveMeshPhysicalVertices(mesh);
   const cells: Map<string, number> = new Map();
   function key(at: number): string {
     return [0, 1, 2]

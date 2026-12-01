@@ -1,8 +1,6 @@
 import { IAutoMovieClip } from "@automovie/interface";
-import { adjacentFloat64Math } from "../../math/internal/adjacentFloat64Math";
-import {
-  quaternionInterpolationCriticalRatiosMath,
-} from "../../math/internal/quaternionInterpolationCriticalRatiosMath";
+
+import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
 import { keyQuaternion } from "./keyQuaternion";
 
 /**
@@ -38,21 +36,20 @@ export function authoredRotationCriticalTimes(
       for (let index: number = 0; index + 1 < track.times.length; index++) {
         const start: number = track.times[index]!;
         const end: number = track.times[index + 1]!;
-        for (const ratio of quaternionInterpolationCriticalRatiosMath(
+        for (const ratio of AutoMovieEngineMath.quaternionInterpolationCriticalRatios(
           keyQuaternion(track, index),
           keyQuaternion(track, index + 1),
-        ))
-          {
-            const value: number = start * (1 - ratio) + end * ratio;
-            if (!phases.includes(value)) phases.push(value);
-          }
+        )) {
+          const value: number = start * (1 - ratio) + end * ratio;
+          if (!phases.includes(value)) phases.push(value);
+        }
       }
     }
     for (const time of phases) {
       if (time < 0 || time > shotDuration) continue;
       keep(time);
-      if (time > 0) keep(adjacentFloat64Math(time, false));
-      if (time < shotDuration) keep(adjacentFloat64Math(time, true));
+      if (time > 0) keep(AutoMovieEngineMath.adjacentFloat64(time, false));
+      if (time < shotDuration) keep(AutoMovieEngineMath.adjacentFloat64(time, true));
     }
   }
   return times;

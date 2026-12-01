@@ -4,7 +4,8 @@ import type {
   IAutoMovieAffordanceTravelRange,
   IAutoMovieViolationAppendRotationSink,
 } from "@automovie/interface";
-import { convexHull2DMath } from "../math/internal/convexHull2DMath";
+
+import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
 import { interpolateAffordanceTravel } from "./internal/interpolateAffordanceTravel";
 import { DIMENSIONS } from "./internal/DIMENSIONS";
 import { REVERSIBLE } from "./internal/REVERSIBLE";
@@ -92,7 +93,10 @@ export namespace AutoMovieEngineAffordanceValidation {
         `a stack-top extent needs at least 3 points, but had ${extent.length}`,
         extent.length,
       );
-    if (extent.length >= 3 && convexHull2DMath(extent).length < 3)
+    if (
+      extent.length >= 3 &&
+      AutoMovieEngineMath.convexHull2D(extent).length < 3
+    )
       collector.push(
         "type",
         `${path}.extent`,

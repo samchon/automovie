@@ -1,8 +1,7 @@
 import { IAutoMovieModel } from "@automovie/interface";
 import type { IAutoMovieCameraClearanceDeformationRadius } from "@automovie/interface";
-import {
-  overflowsBinary64Math,
-} from "../../math/internal/overflowsBinary64Math";
+
+import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
 import { maximumRigReach } from "./maximumRigReach";
 import { originRadius } from "./originRadius";
 
@@ -33,7 +32,10 @@ export function cameraClearanceDeformationRadius(
 ): number {
   const doubled: number = 2 * maximumRigReach(model);
   const radius: number = originRadius(extent) + doubled;
-  if (overflowsBinary64Math(doubled) || overflowsBinary64Math(radius))
+  if (
+    AutoMovieEngineMath.overflowsBinary64(doubled) ||
+    AutoMovieEngineMath.overflowsBinary64(radius)
+  )
     throw new Error(
       `camera clearance deformation radius for model "${model.id}" overflows`,
     );

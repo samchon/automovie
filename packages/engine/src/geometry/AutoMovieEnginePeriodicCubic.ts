@@ -1,6 +1,6 @@
 import type { IAutoMoviePeriodicCubic } from "@automovie/interface";
 
-import { adjacentFloat64Math } from "../math/internal/adjacentFloat64Math";
+import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
 
 /**
  * The existing periodic cubic's value reader and a local outward range.
@@ -107,14 +107,20 @@ function point(value: number): Interval {
  * rounding.
  */
 function add(a: Interval, b: Interval): Interval {
-  return finite(adjacentFloat64Math(a[0] + b[0], false), adjacentFloat64Math(a[1] + b[1], true));
+  return finite(
+    AutoMovieEngineMath.adjacentFloat64(a[0] + b[0], false),
+    AutoMovieEngineMath.adjacentFloat64(a[1] + b[1], true),
+  );
 }
 
 /*
  * Ordered endpoint subtraction preserves both signs.
  */
 function subtract(a: Interval, b: Interval): Interval {
-  return finite(adjacentFloat64Math(a[0] - b[1], false), adjacentFloat64Math(a[1] - b[0], true));
+  return finite(
+    AutoMovieEngineMath.adjacentFloat64(a[0] - b[1], false),
+    AutoMovieEngineMath.adjacentFloat64(a[1] - b[0], true),
+  );
 }
 
 /*
@@ -128,8 +134,8 @@ function multiply(a: Interval, b: Interval): Interval {
     a[1] * b[1],
   ];
   return finite(
-    adjacentFloat64Math(Math.min(...products), false),
-    adjacentFloat64Math(Math.max(...products), true),
+    AutoMovieEngineMath.adjacentFloat64(Math.min(...products), false),
+    AutoMovieEngineMath.adjacentFloat64(Math.max(...products), true),
   );
 }
 
@@ -145,8 +151,8 @@ function divide(a: Interval, b: Interval): Interval {
     a[1] / b[1],
   ];
   return finite(
-    adjacentFloat64Math(Math.min(...quotients), false),
-    adjacentFloat64Math(Math.max(...quotients), true),
+    AutoMovieEngineMath.adjacentFloat64(Math.min(...quotients), false),
+    AutoMovieEngineMath.adjacentFloat64(Math.max(...quotients), true),
   );
 }
 
@@ -232,12 +238,12 @@ function enclose(
     Math.max(Math.abs(domain[0]), Math.abs(domain[1])),
   );
   return finite(
-    adjacentFloat64Math(
+    AutoMovieEngineMath.adjacentFloat64(
       Math.min(...controls.map((control: Interval): number => control[0])) -
         error,
       false,
     ),
-    adjacentFloat64Math(
+    AutoMovieEngineMath.adjacentFloat64(
       Math.max(...controls.map((control: Interval): number => control[1])) +
         error,
       true,

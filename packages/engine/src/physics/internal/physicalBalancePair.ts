@@ -4,9 +4,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
 import { AutoMovieEnginePhysicalBalance } from "../AutoMovieEnginePhysicalBalance";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
-import { convexHull2DMath } from "../../math/internal/convexHull2DMath";
 import { physicalBalanceAssessment } from "./physicalBalanceAssessment";
 
 /*
@@ -80,7 +80,9 @@ export namespace physicalBalancePair {
         (other: (typeof input.supports)[number]): IAutoMovieVector3[] =>
           other.points,
       );
-    const holding: IAutoMovieVector3[] = held(convexHull2DMath(rest));
+    const holding: IAutoMovieVector3[] = held(
+      AutoMovieEngineMath.convexHull2D(rest),
+    );
     function moved(
       support: IAutoMoviePhysicalSupportPatch,
       d: IAutoMovieVector3,
@@ -95,7 +97,11 @@ export namespace physicalBalancePair {
     }
     function after(d: IAutoMovieVector3): IAutoMovieVector3[] {
       return held(
-        convexHull2DMath([...rest, ...moved(lead, d), ...moved(partner, d)]),
+        AutoMovieEngineMath.convexHull2D([
+          ...rest,
+          ...moved(lead, d),
+          ...moved(partner, d),
+        ]),
       );
     }
     const still: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
