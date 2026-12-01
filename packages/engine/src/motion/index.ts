@@ -26,6 +26,7 @@ export * from "./AutoMovieEngineMotionSlot";
 export * from "./AutoMovieEngineMotionLead";
 export * from "./AutoMovieEngineMotionRide";
 export * from "./AutoMovieEngineMotionSampling";
+export * from "./AutoMovieEngineMotionKeyCurve";
 export * from "./AutoMovieEngineMotionSecondary";
 export * from "./AutoMovieEngineMotionSuspension";
 export * from "./AutoMovieEngineMotionOscillator";
