@@ -4,8 +4,8 @@ import {
 } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanAuthoring,
-  IAutoMovieMotionHumanModifier,
+  IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieMotionHumanPreparedTrack,
   IAutoMovieMotionHumanSkill,
   IAutoMovieMotionHumanVariation,
   IAutoMovieMotionHumanVariationProfile,
@@ -15,6 +15,7 @@ import type {
 
 import { AutoMovieMotionHumanVariationDraw } from "../compose/internal/AutoMovieMotionHumanVariationDraw";
 import { motionHumanReaction } from "../compose/internal/motionHumanReaction";
+import { prepareHumanCurve } from "../compose/prepared/prepareHumanCurve";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 import { HumanSkill } from "../skill/internal/HumanSkill";
 import { pendingAuthoringMember } from "./internal/pendingAuthoringMember";
@@ -396,8 +397,8 @@ export namespace AutoMovieMotionHumanVariation {
 
   /**
    * A discipline's fault, weighed for this performer and occurrence: the
-   * fault's shape, a part of modifiers, scaled by how strongly and whether
-   * the fault appears.
+   * fault's shape, a part of tracks, scaled by how strongly and whether the
+   * fault appears.
    *
    * Use it for every movement that marks a lack of skill in a discipline (a
    * guard that drops after a punch, a head lifted to breathe): build the
@@ -405,8 +406,8 @@ export namespace AutoMovieMotionHumanVariation {
    * law never sees the weight. The weight is the fault's `weight` range read
    * at the skill and moved by the performer's style (the same in every
    * repeat), times 0 or 1 by the instance's draw against its `chance` range;
-   * every modifier's influence peak is multiplied by it, and at 0 the part has
-   * no modifier. The part reports `<key>.weight` and `<key>.chance` in its
+   * every track's weight is multiplied by it, and at 0 the part has no
+   * track. The part reports `<key>.weight` and `<key>.chance` in its
    * variations. Feasibility is judged on the part at full weight, so no
    * refusal depends on the seed.
    *
@@ -416,16 +417,15 @@ export namespace AutoMovieMotionHumanVariation {
    * @returns The weighed part.
    * @throws {AutoMovieMotionHumanRefusal} `parameter` on a key the discipline
    *   does not declare (axis `key`; declare the fault in the discipline's
-   *   `faults`), or a part with primitives, claims, attachments, leans,
-   *   events, weapons or cues, which cannot be weighed (axis `part`; build the
-   *   fault from modifiers only).
-   * @todo Returns a stateful part; its body must prepare an
-   *   `IAutoMovieMotionHumanPreparedPart` and return that.
+   *   `faults`), or a part with anything but tracks and their inputs (events,
+   *   contacts, claims, holds, wears, mounts, drives, launches, cues, weapons,
+   *   forces or an end), which cannot be weighed (axis `part`; build the fault
+   *   from tracks only).
    */
   export function fault(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanVariation.IFaultProps,
-  ): IAutoMovieMotionHumanAuthoring.IPart {
+  ): IAutoMovieMotionHumanPreparedPart {
     const declared: readonly IAutoMovieMotionHumanVariation.IFault[] =
       (props.discipline ?? context.discipline)?.faults ?? [];
     const found: IAutoMovieMotionHumanVariation.IFault | undefined =
@@ -447,22 +447,27 @@ export namespace AutoMovieMotionHumanVariation {
         reason: `the discipline declares no fault "${props.key}"`,
         fix: "declare the fault in the discipline's faults, or name a declared one",
       });
-    const part: IAutoMovieMotionHumanAuthoring.IPart = props.part;
+    const part: IAutoMovieMotionHumanPreparedPart = props.part;
     if (
-      part.primitives.length !== 0 ||
-      part.claims.length !== 0 ||
-      part.attachments.length !== 0 ||
-      part.leans.length !== 0 ||
       part.events.length !== 0 ||
-      (part.weapons?.length ?? 0) !== 0 ||
-      (part.cues?.length ?? 0) !== 0
+      part.contacts.length !== 0 ||
+      part.claims.length !== 0 ||
+      part.holds.length !== 0 ||
+      part.wears.length !== 0 ||
+      part.mounts.length !== 0 ||
+      part.drives.length !== 0 ||
+      part.launches.length !== 0 ||
+      part.cues.length !== 0 ||
+      part.weapons.length !== 0 ||
+      part.forces.length !== 0 ||
+      part.ends !== undefined
     )
       throw new AutoMovieMotionHumanRefusal({
         kind: "parameter",
         axis: "part",
         value: props.key,
-        reason: `the fault "${props.key}" carries more than modifiers, which a weight cannot scale`,
-        fix: "build the fault's shape from modifiers only",
+        reason: `the fault "${props.key}" carries more than tracks, which a weight cannot scale`,
+        fix: "build the fault's shape from tracks only",
       });
     const skill: IAutoMovieMotionHumanSkill = props.skill ?? context.skill;
     const strength: number = Math.min(
@@ -478,24 +483,35 @@ export namespace AutoMovieMotionHumanVariation {
     const appears: boolean =
       context.random(`variation/${props.key}/chance`).float(0) < chance;
     const weight: number = appears ? strength : 0;
+    // A weight scales a track's weight curve, a polynomial, coefficient by
+    // coefficient; a track at full weight takes the weight as one held key.
     return {
       ...part,
-      modifiers:
+      tracks:
         weight === 0
           ? []
-          : part.modifiers.map(
+          : part.tracks.map(
               (
-                modifier: IAutoMovieMotionHumanModifier,
-              ): IAutoMovieMotionHumanModifier => ({
-                ...modifier,
-                influence: {
-                  ...modifier.influence,
-                  peak: modifier.influence.peak * weight,
-                },
+                track: IAutoMovieMotionHumanPreparedTrack,
+              ): IAutoMovieMotionHumanPreparedTrack => ({
+                ...track,
+                weight:
+                  track.weight === undefined
+                    ? prepareHumanCurve({
+                        type: "scalar",
+                        keys: [{ type: "stop", time: track.from, value: weight }],
+                      })
+                    : {
+                        ...track.weight,
+                        coefficients: track.weight.coefficients.map(
+                          (value: number): number => value * weight,
+                        ),
+                      },
               }),
             ),
+      inputs: weight === 0 ? [] : part.inputs,
       variations: [
-        ...(part.variations ?? []),
+        ...part.variations,
         {
           key: `${props.key}.weight`,
           value: weight,

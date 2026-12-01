@@ -1,6 +1,7 @@
 import type { IAutoMovieMotionHumanActionContext } from "./IAutoMovieMotionHumanActionContext";
 import type { IAutoMovieMotionHumanAuthoring } from "./IAutoMovieMotionHumanAuthoring";
 import type { IAutoMovieMotionHumanDefault } from "./IAutoMovieMotionHumanDefault";
+import type { IAutoMovieMotionHumanPreparedPart } from "./IAutoMovieMotionHumanPreparedPart";
 import type { IAutoMovieMotionHumanSkill } from "./IAutoMovieMotionHumanSkill";
 import type { IAutoMovieProficiency } from "./IAutoMovieProficiency";
 
@@ -177,10 +178,10 @@ export namespace IAutoMovieMotionHumanVariation {
     key: string;
 
     /**
-     * The fault's shape: a part of modifiers only, built by owner commands,
-     * which the fault's weight scales.
+     * The fault's shape: a part of tracks only, built by owner commands,
+     * whose weights the fault's weight scales.
      */
-    part: IAutoMovieMotionHumanAuthoring.IPart;
+    part: IAutoMovieMotionHumanPreparedPart;
 
     /** The discipline; the context's when absent. */
     discipline?: IDiscipline;
