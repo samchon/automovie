@@ -20,6 +20,7 @@ import { AutoMovieHumanTrunkAxis } from "./AutoMovieHumanTrunkAxis";
 import { AutoMovieHumanTrunkConnection } from "./AutoMovieHumanTrunkConnection";
 import { AutoMovieHumanTrunkSectionFamily } from "./AutoMovieHumanTrunkSectionFamily";
 import { AutoMovieHumanSiteDefinition } from "./AutoMovieHumanSiteDefinition";
+import { AutoMovieHumanSiteControls } from "./AutoMovieHumanSiteControls";
 
 /**
  * The trunk base as a part lofted from its own views (campaign #3044,
@@ -303,7 +304,7 @@ export namespace AutoMovieHumanTrunkViewPart {
     const axisResult: IAutoMovieResult<IAutoMovieHumanTrunkAxis.IResult> =
       AutoMovieHumanTrunkAxis.create(
         back,
-        AutoMovieHumanSiteDefinition.outline(definition, 0),
+        AutoMovieHumanSiteControls.outline(definition, 0),
         {
           bottom: views.perineum.y,
           ...(top === undefined ? {} : { top: top.y }),

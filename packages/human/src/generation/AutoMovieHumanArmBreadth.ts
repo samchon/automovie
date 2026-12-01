@@ -12,7 +12,7 @@ import type {
   IAutoMovieRootSearch,
   IAutoMovieViewOutline,
 } from "@automovie/interface";
-import { AutoMovieHumanSiteDefinition } from "./AutoMovieHumanSiteDefinition";
+import { AutoMovieHumanSiteControls } from "./AutoMovieHumanSiteControls";
 
 /**
  * The bideltoid owner in an explicitly straight, arms-down measuring frame.
@@ -41,7 +41,7 @@ export namespace AutoMovieHumanArmBreadth {
             : { top: pole.station };
     const curveResult: IAutoMovieViewOutline.IResult =
       AutoMovieEngineViewOutline.create(
-        AutoMovieHumanSiteDefinition.outline(input, quarter),
+        AutoMovieHumanSiteControls.outline(input, quarter),
         ends,
       );
     if (!curveResult.success) return fail(curveResult.detail);
