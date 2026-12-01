@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineKinematics,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
@@ -15,9 +16,8 @@ import type {
   IAutoMovieMotionHumanFrame,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanRoot,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
-  AutoMovieHumanoidBone,
-  IAutoMovieResolvedBone,
 } from "@automovie/interface";
 
 import { HumanSupportFrame } from "../../carrier/internal/HumanSupportFrame";
@@ -116,9 +116,15 @@ function plan(
   };
   const frontLocal: IAutoMovieVector3 = humanFrameLocal(frame, front.ankle);
   const rearLocal: IAutoMovieVector3 = humanFrameLocal(frame, rearEntry.ankle);
-  const frontSole: IAutoMovieVector3[] = prepareHumanFootSole(body, lead)(front);
-  const rearSole: IAutoMovieVector3[] = prepareHumanFootSole(body, rear)(rearEntry);
-  const entryBones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(body, entry.pose);
+  const frontSole: IAutoMovieVector3[] = prepareHumanFootSole(
+    body,
+    lead,
+  )(front);
+  const rearSole: IAutoMovieVector3[] = prepareHumanFootSole(
+    body,
+    rear,
+  )(rearEntry);
+  const entryBones: IAutoMovieResolvedBones = poseBones(body, entry.pose);
   const entryLead: IAutoMovieVector3[] = solePoints(body, entryBones, lead);
   const entryRear: IAutoMovieVector3[] = solePoints(body, entryBones, rear);
   const sockets: IAutoMovieMotionHumanFoot.ISocket[] = [
@@ -184,26 +190,16 @@ function plan(
     offset: IAutoMovieVector3,
     trailing: IAutoMovieMotionHumanFoot.IPlacement,
   ): number {
-    const carried: IAutoMovieMotionHumanPosture =
-      placeHumanRoot(entry.posture, { point: offset, yaw: 0 });
+    const carried: IAutoMovieMotionHumanPosture = placeHumanRoot(
+      entry.posture,
+      { point: offset, yaw: 0 },
+    );
     const ready: IAutoMovieMotionHumanPosture = lowerHumanPosture(body, {
       ...carried,
       limbs: {
         ...carried.limbs,
-        [`${lead}Leg`]: humanLegGoal(
-          body,
-          carried,
-          lead,
-          front,
-          true,
-        ),
-        [`${rear}Leg`]: humanLegGoal(
-          body,
-          carried,
-          rear,
-          trailing,
-          true,
-        ),
+        [`${lead}Leg`]: humanLegGoal(body, carried, lead, front, true),
+        [`${rear}Leg`]: humanLegGoal(body, carried, rear, trailing, true),
       },
     });
     return ready.root.y - carried.root.y;
@@ -264,8 +260,12 @@ function plan(
   }
   function rearAt(seconds: number): IAutoMovieMotionHumanFoot.IPlacement {
     const share: number = stepping(seconds);
-    const arc: IAutoMovieMotionHumanFoot.IPlacement =
-      humanLegArc(rearEntry, crossed, 0.2 * length, share);
+    const arc: IAutoMovieMotionHumanFoot.IPlacement = humanLegArc(
+      rearEntry,
+      crossed,
+      0.2 * length,
+      share,
+    );
     return {
       ...arc,
       ankle: AutoMovieEngineVector3.subtract(
@@ -351,7 +351,7 @@ function plan(
     witnesses.push((witnesses[i - 1]! + witnesses[i]!) / 2);
   for (const seconds of witnesses) {
     const sample: IAutoMovieMotionHumanPosture = planned.posture(seconds);
-    const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
+    const bones: IAutoMovieResolvedBones = poseBones(
       body,
       resolveHumanPosture(body, {
         ...sample,
@@ -395,7 +395,7 @@ function plan(
  */
 function solePoints(
   body: IAutoMovieMotionHumanBody,
-  bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
+  bones: IAutoMovieResolvedBones,
   side: AutoMovieHumanSide,
 ): IAutoMovieVector3[] {
   return [
@@ -406,7 +406,7 @@ function solePoints(
       (frame): IAutoMovieVector3 =>
         AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
           frame,
-          bones.get(frame.bone)!,
+          bones[AutoMovieEngineBoneIndex[frame.bone]]!,
         ).point,
     ),
   ];
@@ -428,7 +428,8 @@ function fitsFoot(
       point.y >= floor - CurtsyData.FIT &&
       (swinging
         ? point.y > floor
-        : i >= HUMAN_FOOT_SOCKETS.length || point.y <= floor + CurtsyData.FIT) &&
+        : i >= HUMAN_FOOT_SOCKETS.length ||
+          point.y <= floor + CurtsyData.FIT) &&
       AutoMovieEngineVector3.length(
         AutoMovieEngineVector3.subtract(
           point,

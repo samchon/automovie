@@ -1,13 +1,12 @@
 import type {
   AutoMovieHumanSide,
-  AutoMovieHumanoidBone,
   IAutoMovieJointPose,
   IAutoMovieMotionHumanAuditTangleModel,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanColliders,
   IAutoMovieMotionHumanPosture,
   IAutoMoviePose,
-  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuditTangleMargin } from "../../audit/internal/AutoMovieMotionHumanAuditTangleMargin";
@@ -176,7 +175,7 @@ function firstMeets(
       ...posture,
       joints: { ...posture.joints, ...arms },
     }).pose;
-    const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
+    const bones: IAutoMovieResolvedBones = poseBones(
       body,
       pose,
     );
@@ -226,7 +225,7 @@ interface ILowering extends Omit<sitHandMeet.IProps, "side"> {
   /*
    * The hands with no armrest, each read once.
    */
-  sides: ReadonlySet<AutoMovieHumanSide>;
+  sides: readonly AutoMovieHumanSide[];
 }
 
 /*

@@ -46,8 +46,8 @@ export function bendLowerFold(
     poseBones(body, resolveHumanPosture(body, key).pose),
   ))
     if (
-      (TRUNK.has(pair.a) && HUMAN_BONES_THIGHS.has(pair.b)) ||
-      (TRUNK.has(pair.b) && HUMAN_BONES_THIGHS.has(pair.a))
+      (TRUNK.includes(pair.a) && HUMAN_BONES_THIGHS.includes(pair.b)) ||
+      (TRUNK.includes(pair.b) && HUMAN_BONES_THIGHS.includes(pair.a))
     )
       deepest = Math.max(deepest, pair.depth);
   return deepest;
@@ -58,5 +58,8 @@ export function bendLowerFold(
  * pelvis, which shares the hip joints with the thighs and so overlaps them by
  * its build.
  */
-const TRUNK: ReadonlySet<AutoMovieHumanoidBone> =
-  new Set<AutoMovieHumanoidBone>(["spine", "chest", "upperChest"]);
+const TRUNK: readonly AutoMovieHumanoidBone[] = [
+  "spine",
+  "chest",
+  "upperChest",
+];

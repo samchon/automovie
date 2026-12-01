@@ -1,4 +1,7 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -105,7 +108,6 @@ export namespace gestureTouch {
      * The eye and shoulder reader of a pointing hand.
      */
     readonly point?: ReturnType<typeof prepareHumanTrunkResolve>;
-
   }
 
   /*
@@ -137,17 +139,12 @@ export namespace gestureTouch {
     );
     const bones: ReturnType<typeof resolveHumanTrunk> =
       fixed?.point === undefined
-        ? resolveHumanTrunk(
-            body,
-            input.base,
-            undefined,
-            POINT_FRAMES[side],
-          )
+        ? resolveHumanTrunk(body, input.base, undefined, POINT_FRAMES[side])
         : fixed.point(input.base);
-    const eye: IAutoMovieVector3 = bones.get(`${side}Eye`)!.worldPosition;
-    const shoulder: IAutoMovieVector3 = bones.get(
-      `${side}UpperArm`,
-    )!.worldPosition;
+    const eye: IAutoMovieVector3 =
+      bones[AutoMovieEngineBoneIndex[`${side}Eye`]]!.worldPosition;
+    const shoulder: IAutoMovieVector3 =
+      bones[AutoMovieEngineBoneIndex[`${side}UpperArm`]]!.worldPosition;
     const line: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
       AutoMovieEngineVector3.subtract(input.target, eye),
     );
@@ -158,7 +155,10 @@ export namespace gestureTouch {
     const b: number = AutoMovieEngineVector3.dot(w, line);
     const c: number = AutoMovieEngineVector3.dot(w, w) - reach * reach;
     const s: number = -b + Math.sqrt(Math.max(0, b * b - c));
-    const distance: number = Math.min(s, AutoMovieEngineVector3.distance(input.target, eye));
+    const distance: number = Math.min(
+      s,
+      AutoMovieEngineVector3.distance(input.target, eye),
+    );
     const palm: IAutoMovieVector3 =
       Math.abs(line.y) > STEEP
         ? humanFramePoint(
@@ -200,8 +200,11 @@ export namespace gestureTouch {
       side,
       kind,
     );
-    const surface: IHumanTrunkSurface =
-      solveHumanTrunkRegion({ body, posture: input.base, region });
+    const surface: IHumanTrunkSurface = solveHumanTrunkRegion({
+      body,
+      posture: input.base,
+      region,
+    });
     const up: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
       AutoMovieEngineVector3.subtract(
         { x: 0, y: 1, z: 0 },
@@ -257,10 +260,10 @@ type TouchKind = "touchFace" | "pushGlasses" | "scratchHead";
  * A pointing hand reads its eye and shoulder, without evaluating other limbs.
  */
 const POINT_FRAMES: Readonly<
-  Record<AutoMovieHumanSide, ReadonlySet<AutoMovieHumanoidBone>>
+  Record<AutoMovieHumanSide, readonly AutoMovieHumanoidBone[]>
 > = {
-  left: new Set<AutoMovieHumanoidBone>(["leftEye", "leftUpperArm"]),
-  right: new Set<AutoMovieHumanoidBone>(["rightEye", "rightUpperArm"]),
+  left: ["leftEye", "leftUpperArm"],
+  right: ["rightEye", "rightUpperArm"],
 };
 
 /*

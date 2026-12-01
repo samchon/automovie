@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineFilmTolerance,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
@@ -8,9 +9,8 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanHand,
   IAutoMovieMotionHumanPosture,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
-  AutoMovieHumanoidBone,
-  IAutoMovieResolvedBone,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
@@ -38,13 +38,14 @@ export function admitBendBrace(
   free: AutoMovieHumanSide,
 ): IAutoMovieMotionHumanPosture {
   const held: IAutoMovieMotionHumanPosture = trajectory.posture(down);
-  const shown: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
+  const shown: IAutoMovieResolvedBones = poseBones(
     body,
     resolveHumanPosture(body, held).pose,
   );
-  const knee: IAutoMovieVector3 = shown.get(`${free}LowerLeg`)!.worldPosition;
+  const knee: IAutoMovieVector3 =
+    shown[AutoMovieEngineBoneIndex[`${free}LowerLeg`]]!.worldPosition;
   const femur: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-    shown.get(`${free}UpperLeg`)!.worldPosition,
+    shown[AutoMovieEngineBoneIndex[`${free}UpperLeg`]]!.worldPosition,
     knee,
   );
   const axis: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(femur);
@@ -55,9 +56,16 @@ export function admitBendBrace(
     "palm",
     "flat",
   );
-  const delta: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(contact.point, knee);
+  const delta: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    contact.point,
+    knee,
+  );
   const station: number = AutoMovieEngineVector3.dot(delta, axis);
-  const radial: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(delta, axis, -station);
+  const radial: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
+    delta,
+    axis,
+    -station,
+  );
   const margin: number =
     body.measure.hand / 2 - AutoMovieEngineFilmTolerance.SELF;
   if (

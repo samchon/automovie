@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineKinematics,
   AutoMovieEngineMotionSampling,
   AutoMovieEngineQuaternion,
@@ -6,7 +7,6 @@ import {
 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
-  AutoMovieHumanoidBone,
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionLaw,
@@ -17,6 +17,7 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanSeatedHeelBounce,
   IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -137,7 +138,7 @@ export namespace seatedHeelBounce {
           s.part === "seat" && s.kind === "seat",
       );
     const floor: number = seated.floor(body, entry);
-    const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
+    const bones: IAutoMovieResolvedBones = poseBones(
       body,
       entry.pose,
     );
@@ -163,7 +164,7 @@ export namespace seatedHeelBounce {
 
     const neutral: IAutoMovieMotionHumanPosture = entry.posture;
     const foot: IAutoMovieMotionHumanFoot.IPlacement = entry.feet[side];
-    const bend: IAutoMovieVector3 = bones.get(`${side}LowerLeg`)!.worldPosition;
+    const bend: IAutoMovieVector3 = bones[AutoMovieEngineBoneIndex[`${side}LowerLeg`]]!.worldPosition;
     const ball: IAutoMovieVector3 = prepareHumanFootPoint(body, side, "ball")(foot);
     const heading: number = humanFootHeading(foot.rotation);
     const pitch: number = humanFootPitch(foot.rotation);
@@ -277,9 +278,9 @@ export namespace seatedHeelBounce {
       const posture: IAutoMovieMotionHumanPosture = at(angle);
       const toeAngle: number = posture.joints[toes]![0];
       if (toeAngle > (toeRange?.max ?? 0)) return false;
-      const shown: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
+      const shown: IAutoMovieResolvedBones =
         poseBones(body, resolveHumanPosture(body, posture).pose);
-      const actual: IAutoMovieResolvedBone = shown.get(part)!;
+      const actual: IAutoMovieResolvedBone = shown[AutoMovieEngineBoneIndex[part]]!;
       const sockets: IAutoMovieMotionHumanFoot.ISocket[] = humanFootSockets(
         body,
         shown,

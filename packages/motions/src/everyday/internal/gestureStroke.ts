@@ -1,4 +1,8 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
@@ -174,7 +178,7 @@ export namespace gestureStroke {
     // 5.8 mm inside the waving hand): that bend is measured once per plan, on
     // the posture the gesture is entered on (`bend`), and carried in the
     // heading frame. Pointing and self-touch already read the posed trunk.
-    if (TRUNK_POSED.has(kind)) return goal;
+    if (TRUNK_POSED.includes(kind)) return goal;
     const heading: IAutoMovieQuaternion = humanPostureHeading(input.base);
     const tilt: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
       heading,
@@ -182,14 +186,20 @@ export namespace gestureStroke {
     );
     const bent: gestureStroke.IBend | undefined = input.bend;
     if (
-      AutoMovieEngineQuaternion.angle(tilt, AutoMovieEngineQuaternion.identity()) < 1e-9 &&
+      AutoMovieEngineQuaternion.angle(
+        tilt,
+        AutoMovieEngineQuaternion.identity(),
+      ) < 1e-9 &&
       bent === undefined
     )
       return goal;
     const root: IAutoMovieVector3 = input.base.root;
     let point: IAutoMovieVector3 = AutoMovieEngineVector3.add(
       root,
-      AutoMovieEngineQuaternion.rotateVector(tilt, AutoMovieEngineVector3.subtract(goal.point, root)),
+      AutoMovieEngineQuaternion.rotateVector(
+        tilt,
+        AutoMovieEngineVector3.subtract(goal.point, root),
+      ),
     );
     let rotation: IAutoMovieQuaternion | undefined =
       goal.rotation === undefined
@@ -248,7 +258,7 @@ export namespace gestureStroke {
       posture,
       undefined,
       HUMAN_BONES_CHEST,
-    ).get("chest")!;
+    )[AutoMovieEngineBoneIndex.chest]!;
     const straight: IAutoMovieResolvedBone = resolveHumanTrunk(
       body,
       posture,
@@ -259,20 +269,27 @@ export namespace gestureStroke {
         chest: reference.chest ?? STRAIGHT.chest,
       },
       HUMAN_BONES_CHEST,
-    ).get("chest")!;
+    )[AutoMovieEngineBoneIndex.chest]!;
     const turn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
       posed.worldRotation,
       AutoMovieEngineQuaternion.inverse(straight.worldRotation),
     );
     if (
-      AutoMovieEngineQuaternion.angle(turn, AutoMovieEngineQuaternion.identity()) < 1e-9 &&
-      AutoMovieEngineVector3.distance(posed.worldPosition, straight.worldPosition) < 1e-9
+      AutoMovieEngineQuaternion.angle(
+        turn,
+        AutoMovieEngineQuaternion.identity(),
+      ) < 1e-9 &&
+      AutoMovieEngineVector3.distance(
+        posed.worldPosition,
+        straight.worldPosition,
+      ) < 1e-9
     )
       return undefined;
     const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
       humanPostureHeading(posture),
     );
-    const heading: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(inverse);
+    const heading: IAutoMovieQuaternion =
+      AutoMovieEngineQuaternion.inverse(inverse);
     return {
       rotation: AutoMovieEngineQuaternion.multiply(
         AutoMovieEngineQuaternion.multiply(inverse, turn),
@@ -321,11 +338,10 @@ export namespace gestureStroke {
   /*
    * The gesture kinds whose hand goals read the posed trunk already.
    */
-  const TRUNK_POSED: ReadonlySet<IAutoMovieMotionHumanGestureStroke.Kind> =
-    new Set<IAutoMovieMotionHumanGestureStroke.Kind>([
-      "point",
-      "touchFace",
-      "pushGlasses",
-      "scratchHead",
-    ]);
+  const TRUNK_POSED: readonly IAutoMovieMotionHumanGestureStroke.Kind[] = [
+    "point",
+    "touchFace",
+    "pushGlasses",
+    "scratchHead",
+  ];
 }

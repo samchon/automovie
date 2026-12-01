@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineMath,
   AutoMovieEngineMotionSampling,
 } from "@automovie/engine";
@@ -222,7 +223,7 @@ export namespace sit {
     if (crossed)
       AutoMovieMotionHumanRefusal.Bound.least("hold", hold, CROSS, "s");
     const apart: number = Math.abs(
-      body.rest.get("leftFoot")!.x - body.rest.get("rightFoot")!.x,
+      body.rest[AutoMovieEngineBoneIndex.leftFoot]!.x - body.rest[AutoMovieEngineBoneIndex.rightFoot]!.x,
     );
     const crossing: IAutoMovieVector3 = {
       x:
@@ -507,8 +508,8 @@ export namespace sit {
       const span: IAutoMovieMotionHumanArmPlanned.ISpan = free
         ? { start: 0, ready: contact, relax: duration, end: duration }
         : spans.span(side);
-      const bones: ReadonlySet<AutoMovieHumanoidBone> | undefined = free
-        ? new Set<AutoMovieHumanoidBone>([`${side}Hand`, `${side}LowerArm`])
+      const bones: readonly AutoMovieHumanoidBone[] | undefined = free
+        ? [`${side}Hand`, `${side}LowerArm`]
         : undefined;
       return humanArmCarryCarried({
         body,
@@ -544,10 +545,10 @@ export namespace sit {
             resolveHumanPosture(body, clear, undefined, undefined).pose,
             bones,
           );
-          const hand = resolved.get(`${side}Hand`)!;
+          const hand = resolved[AutoMovieEngineBoneIndex[`${side}Hand`]]!;
           return {
             point: hand.worldPosition,
-            bend: resolved.get(`${side}LowerArm`)!.worldPosition,
+            bend: resolved[AutoMovieEngineBoneIndex[`${side}LowerArm`]]!.worldPosition,
             rotation: hand.worldRotation,
           };
         },

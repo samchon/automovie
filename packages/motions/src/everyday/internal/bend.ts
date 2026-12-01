@@ -142,16 +142,20 @@ export namespace bend {
       target,
       requested,
     );
-    const candidates: ReadonlySet<AutoMovieBendStrategy> =
-      new Set<AutoMovieBendStrategy>(
-        requested === "auto"
-          ? [nominal, "stoop", "semiSquat", "squat"]
-          : [nominal],
-      );
+    const candidates: readonly AutoMovieBendStrategy[] = (
+      requested === "auto"
+        ? [nominal, "stoop", "semiSquat", "squat"]
+        : [nominal]
+    ).filter(
+      (
+        value: AutoMovieBendStrategy,
+        at: number,
+        list: readonly AutoMovieBendStrategy[],
+      ): boolean => list.indexOf(value) === at,
+    );
     const side: AutoMovieHumanSide = context.params.hand ?? "right";
     const elbow: number =
-      ((context.body.relaxed[`${side}LowerArm`]?.[0] ?? 0) * Math.PI) /
-      180;
+      ((context.body.relaxed[`${side}LowerArm`]?.[0] ?? 0) * Math.PI) / 180;
     const upper: number = context.body.measure.upperArm;
     const lower: number = context.body.measure.forearm;
     // Voluntary trunk recruitment begins before anatomical extension runs
@@ -170,7 +174,7 @@ export namespace bend {
       (alignTrunk: boolean): bend.ICandidate[] =>
         [...candidates].flatMap(
           (strategy: AutoMovieBendStrategy): bend.ICandidate[] =>
-            [...new Set([comfortable, Math.max(comfortable, available)])].map(
+            [...[comfortable, Math.max(comfortable, available)]].map(
               (reach: number): bend.ICandidate => ({
                 alignTrunk,
                 strategy,

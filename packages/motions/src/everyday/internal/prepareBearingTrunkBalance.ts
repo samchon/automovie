@@ -40,11 +40,9 @@ export function prepareBearingTrunkBalance(
       (HumanContactWindow.BEARING.includes(contact.kind) ||
         contact.load !== undefined),
   );
-  const bones: Set<AutoMovieHumanoidBone> = new Set(
-    bearing.map(
-      (contact: IAutoMovieMotionHumanContactWindow): AutoMovieHumanoidBone =>
-        humanSupportPatchFrame(body, contact).bone,
-    ),
+  const bones: AutoMovieHumanoidBone[] = bearing.map(
+    (contact: IAutoMovieMotionHumanContactWindow): AutoMovieHumanoidBone =>
+      humanSupportPatchFrame(body, contact).bone,
   );
   const trunk: ReturnType<typeof prepareHumanTrunkBalance> =
     prepareHumanTrunkBalance(body, {
@@ -68,12 +66,6 @@ export function prepareBearingTrunkBalance(
     const [posture, seconds, , resolution, projection] = args;
     const weight: number = HumanPhysics.weightAt(window, seconds);
     if (weight === 0) return posture;
-    return trunk(
-      posture,
-      weight,
-      projection,
-      undefined,
-      seconds / duration,
-    );
+    return trunk(posture, weight, projection, undefined, seconds / duration);
   };
 }

@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineKinematics,
   AutoMovieEngineMath,
   AutoMovieEnginePhysics,
@@ -11,7 +12,7 @@ import type {
   IAutoMovieAngleRange,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
-  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
 } from "@automovie/interface";
 
 import { HumanHand } from "../../posture/internal/HumanHand";
@@ -46,20 +47,16 @@ export function bendFloorThumb(
   const range: IAutoMovieAngleRange | null | undefined =
     AutoMovieEngineKinematics.getConstraint(
       thumb,
-      body.bones.get(thumb)?.constraint ?? null,
+      body.bones[AutoMovieEngineBoneIndex[thumb]]?.constraint ?? null,
     )?.twist;
   if (range === null || range === undefined) return 0;
-  const requested: ReadonlySet<AutoMovieHumanoidBone> =
-    new Set<AutoMovieHumanoidBone>([
-      `${side}Hand`,
-      thumb,
-      `${side}ThumbProximal`,
-      `${side}ThumbDistal`,
-    ]);
-  const read: IHumanPoseBones = preparePoseBones(
-    body,
-    requested,
-  );
+  const requested: readonly AutoMovieHumanoidBone[] = [
+    `${side}Hand`,
+    thumb,
+    `${side}ThumbProximal`,
+    `${side}ThumbDistal`,
+  ];
+  const read: IHumanPoseBones = preparePoseBones(body, requested);
   const place: ReturnType<typeof prepareHumanCollidersPlaced> =
     prepareHumanCollidersPlaced(body, requested);
   const straight: ReturnType<typeof HumanHandShape> = HumanHandShape(
@@ -73,16 +70,9 @@ export function bendFloorThumb(
       limbs: {},
       joints: { ...straight, [thumb]: [base[0], base[1], twist] },
     };
-    const bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
-      read(
-        resolveHumanPosture(
-          body,
-          pose,
-          undefined,
-          {},
-          requested,
-        ).pose,
-      );
+    const bones: IAutoMovieResolvedBones = read(
+      resolveHumanPosture(body, pose, undefined, {}, requested).pose,
+    );
     const palm: ReturnType<typeof HumanHand.frame> = HumanHand.frame(
       body,
       bones,

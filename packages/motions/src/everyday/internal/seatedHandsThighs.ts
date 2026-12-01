@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineDefaultHumanoidRom,
   AutoMovieEnginePhysics,
   AutoMovieEngineQuaternion,
@@ -14,6 +15,7 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -47,15 +49,15 @@ export namespace seatedHandsThighs {
     body: IAutoMovieMotionHumanBody,
     shaped: IAutoMovieMotionHumanPosture,
     side: AutoMovieHumanSide,
-    bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
+    bones: IAutoMovieResolvedBones,
     point: IAutoMovieVector3,
     rotation: IAutoMovieQuaternion,
   ): IAutoMovieVector3 {
     const bone: AutoMovieHumanoidBone = `${side}UpperLeg`;
-    const thigh: IAutoMovieResolvedBone = bones.get(bone)!;
+    const thigh: IAutoMovieResolvedBone = bones[AutoMovieEngineBoneIndex[bone]]!;
     const axis: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
       AutoMovieEngineVector3.subtract(
-        bones.get(`${side}LowerLeg`)!.worldPosition,
+        bones[AutoMovieEngineBoneIndex[`${side}LowerLeg`]]!.worldPosition,
         thigh.worldPosition,
       ),
     );
@@ -70,7 +72,7 @@ export namespace seatedHandsThighs {
     );
     if (AutoMovieEngineVector3.length(radial) === 0) return point;
     const normal: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(radial);
-    const only: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
+    const only: IAutoMovieResolvedBones =
       new Map([[bone, thigh]]);
     let surface: number = -Infinity;
     for (const placed of HumanColliderPlacement(body, only))
@@ -119,7 +121,7 @@ export namespace seatedHandsThighs {
   export function thighs(
     body: IAutoMovieMotionHumanBody,
     posture: IAutoMovieMotionHumanPosture,
-    bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
+    bones: IAutoMovieResolvedBones,
     sides: readonly AutoMovieHumanSide[],
     skin?: PalmRests,
     fixed?: Slides,
@@ -148,21 +150,21 @@ export namespace seatedHandsThighs {
    */
   export function entered(
     body: IAutoMovieMotionHumanBody,
-    bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
+    bones: IAutoMovieResolvedBones,
     side: AutoMovieHumanSide,
   ): number {
     const frame: IAutoMovieMotionHumanBody["surfaces"]["regions"][AutoMovieHumanoidRegion] =
       body.surfaces.regions[
         `thighFront${side === "left" ? "Left" : "Right"}` as AutoMovieHumanoidRegion
       ];
-    const thigh: IAutoMovieResolvedBone = bones.get(frame.bone)!;
+    const thigh: IAutoMovieResolvedBone = bones[AutoMovieEngineBoneIndex[frame.bone]]!;
     const region: IAutoMovieVector3 = AutoMovieEngineVector3.add(
       thigh.worldPosition,
       AutoMovieEngineQuaternion.rotateVector(thigh.worldRotation, frame.point),
     );
     const toward: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
       AutoMovieEngineVector3.subtract(
-        bones.get(`${side}LowerLeg`)!.worldPosition,
+        bones[AutoMovieEngineBoneIndex[`${side}LowerLeg`]]!.worldPosition,
         thigh.worldPosition,
       ),
     );
@@ -182,7 +184,7 @@ export namespace seatedHandsThighs {
   function restOn(
     body: IAutoMovieMotionHumanBody,
     posture: IAutoMovieMotionHumanPosture,
-    bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
+    bones: IAutoMovieResolvedBones,
     side: AutoMovieHumanSide,
     skin: PalmRests | undefined,
     slide: number,
@@ -191,7 +193,7 @@ export namespace seatedHandsThighs {
       body.surfaces.regions[
         `thighFront${side === "left" ? "Left" : "Right"}` as AutoMovieHumanoidRegion
       ];
-    const thigh: IAutoMovieResolvedBone = bones.get(frame.bone)!;
+    const thigh: IAutoMovieResolvedBone = bones[AutoMovieEngineBoneIndex[frame.bone]]!;
     const region: IAutoMovieVector3 = AutoMovieEngineVector3.add(
       thigh.worldPosition,
       AutoMovieEngineQuaternion.rotateVector(thigh.worldRotation, frame.point),
@@ -201,7 +203,7 @@ export namespace seatedHandsThighs {
       frame.normal,
     );
     const along: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-      bones.get(`${side}LowerLeg`)!.worldPosition,
+      bones[AutoMovieEngineBoneIndex[`${side}LowerLeg`]]!.worldPosition,
       thigh.worldPosition,
     );
     const toward: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(along);
@@ -218,7 +220,7 @@ export namespace seatedHandsThighs {
     // fit met at the range's end with the forearm folded into the trunk.
     const reach: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
       point,
-      bones.get(`${side}UpperArm`)!.worldPosition,
+      bones[AutoMovieEngineBoneIndex[`${side}UpperArm`]]!.worldPosition,
     );
     const laidReach: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
       reach,

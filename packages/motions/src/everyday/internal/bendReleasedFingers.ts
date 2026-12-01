@@ -1,4 +1,7 @@
-import { AutoMovieEngineKinematics } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineKinematics,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -21,8 +24,7 @@ export function bendReleasedFingers(
   floor: number,
   travel: number,
 ): IAutoMovieMotionHumanPrimitive {
-  const handOnly: ReadonlySet<AutoMovieHumanoidBone> =
-    new Set<AutoMovieHumanoidBone>([`${side}Hand`]);
+  const handOnly: readonly AutoMovieHumanoidBone[] = [`${side}Hand`];
   const readWrist = preparePoseBones(body, handOnly);
   const fingers: readonly AutoMovieHumanoidBone[] = [
     `${side}IndexProximal`,
@@ -39,7 +41,13 @@ export function bendReleasedFingers(
       const w = weight(seconds);
       const joints = { ...shown.joints };
       if (travel * (1 - w) <= body.measure.hand) {
-        const pose = resolveHumanPosture(body, shown, undefined, {}, handOnly).pose;
+        const pose = resolveHumanPosture(
+          body,
+          shown,
+          undefined,
+          {},
+          handOnly,
+        ).pose;
         const hand = HumanHand.frame(
           body,
           readWrist(pose),
@@ -59,8 +67,10 @@ export function bendReleasedFingers(
           for (const bone of fingers) {
             const original = joints[bone]!;
             const minimum =
-              AutoMovieEngineKinematics.getConstraint(bone, body.bones.get(bone)?.constraint ?? null)
-                ?.flexion?.min ?? original[0];
+              AutoMovieEngineKinematics.getConstraint(
+                bone,
+                body.bones[AutoMovieEngineBoneIndex[bone]]?.constraint ?? null,
+              )?.flexion?.min ?? original[0];
             joints[bone] = [
               Math.max(minimum, original[0] - extension),
               original[1],

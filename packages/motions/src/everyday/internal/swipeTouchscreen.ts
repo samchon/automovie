@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
@@ -12,8 +13,8 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrimitive,
   IAutoMovieMotionHumanSwipeTouchscreen,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
-  IAutoMovieResolvedBone,
 } from "@automovie/interface";
 
 import { humanArmPhraseStroke } from "../../compose/internal/humanArmPhraseStroke";
@@ -92,14 +93,14 @@ function planSwipeTouchscreen(
     params,
     start,
   );
-  const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(body, entry.pose);
+  const bones: IAutoMovieResolvedBones = poseBones(body, entry.pose);
   const tip: IAutoMovieVector3 = HumanHand.frame(
     body,
     bones,
     side,
     "indexTip",
   ).point;
-  const entryWrist: IAutoMovieVector3 = bones.get(`${side}Hand`)!.worldPosition;
+  const entryWrist: IAutoMovieVector3 = bones[AutoMovieEngineBoneIndex[`${side}Hand`]]!.worldPosition;
   if (
     AutoMovieEngineVector3.dot(
       AutoMovieEngineVector3.subtract(tip, center),
@@ -173,9 +174,7 @@ function planSwipeTouchscreen(
     target.rotation,
     target.shape,
   ).point;
-  const shoulder: IAutoMovieVector3 = bones.get(
-    `${side}UpperArm`,
-  )!.worldPosition;
+  const shoulder: IAutoMovieVector3 = bones[AutoMovieEngineBoneIndex[`${side}UpperArm`]]!.worldPosition;
   const nearStart: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
     wrist,
     shoulder,
@@ -208,7 +207,7 @@ function planSwipeTouchscreen(
       fix: "place the screen and stance so the acting hand can reach the full swipe",
     });
 
-  const elbow: IAutoMovieVector3 = bones.get(`${side}LowerArm`)!.worldPosition;
+  const elbow: IAutoMovieVector3 = bones[AutoMovieEngineBoneIndex[`${side}LowerArm`]]!.worldPosition;
   function weight(seconds: number): number {
     return clock.envelope(["start", "ready"], ["relax", "end"], seconds);
   }

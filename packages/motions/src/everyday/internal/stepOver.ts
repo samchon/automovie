@@ -1,4 +1,7 @@
-import { AutoMovieEngineMotionSampling } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineMotionSampling,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanLimb,
   AutoMovieHumanoidBone,
@@ -182,7 +185,7 @@ export namespace stepOver {
       {
         x: (restX("left") + restX("right")) / 2,
         y: 0,
-        z: (body.rest.get("leftFoot")!.z + body.rest.get("rightFoot")!.z) / 2,
+        z: (body.rest[AutoMovieEngineBoneIndex.leftFoot]!.z + body.rest[AutoMovieEngineBoneIndex.rightFoot]!.z) / 2,
       },
     );
     const startRoot: IAutoMovieVector3 = context.entry.posture.root;
@@ -247,12 +250,12 @@ export namespace stepOver {
       ReturnType<typeof humanFramePreparePoint>
     > = {
       left: humanFramePreparePoint(yaw, {
-        ...body.rest.get("leftLowerLeg")!,
-        z: body.rest.get("leftLowerLeg")!.z + 1,
+        ...body.rest[AutoMovieEngineBoneIndex.leftLowerLeg]!,
+        z: body.rest[AutoMovieEngineBoneIndex.leftLowerLeg]!.z + 1,
       }),
       right: humanFramePreparePoint(yaw, {
-        ...body.rest.get("rightLowerLeg")!,
-        z: body.rest.get("rightLowerLeg")!.z + 1,
+        ...body.rest[AutoMovieEngineBoneIndex.rightLowerLeg]!,
+        z: body.rest[AutoMovieEngineBoneIndex.rightLowerLeg]!.z + 1,
       }),
     };
     const contacts: Record<AutoMovieHumanSide, IAutoMovieVector3> = {
@@ -261,19 +264,19 @@ export namespace stepOver {
     };
     function sockets(
       side: AutoMovieHumanSide,
-    ): ReadonlySet<AutoMovieHumanoidBone> {
-      return new Set(
-        HUMAN_FOOT_SOCKETS.map(
+    ): readonly AutoMovieHumanoidBone[] {
+      return HUMAN_FOOT_SOCKETS.map(
           (socket): AutoMovieHumanoidBone =>
             body.surfaces.sockets[
               `${socket}${side === "left" ? "Left" : "Right"}`
             ].bone,
-        ),
-      );
+        ).filter(
+(value: AutoMovieHumanoidBone, at: number, list: readonly AutoMovieHumanoidBone[]): boolean => list.indexOf(value) === at,
+);
     }
     const requested: Record<
       AutoMovieHumanSide,
-      ReadonlySet<AutoMovieHumanoidBone>
+      readonly AutoMovieHumanoidBone[]
     > = {
       left: sockets("left"),
       right: sockets("right"),

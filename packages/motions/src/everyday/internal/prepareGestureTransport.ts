@@ -5,8 +5,8 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanGestureStroke,
   IAutoMoviePose,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
-  IAutoMovieResolvedBone,
 } from "@automovie/interface";
 
 import { HumanHand } from "../../posture/internal/HumanHand";
@@ -31,8 +31,8 @@ export function prepareGestureTransport(
     side: AutoMovieHumanSide,
   ) => IAutoMovieMotionHumanGestureStroke.IHand,
 ) => number {
-  const requested: Set<AutoMovieHumanoidBone> = new Set();
-  let reference: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> | undefined;
+  const requested: AutoMovieHumanoidBone[] = [];
+  let reference: IAutoMovieResolvedBones | undefined;
   return (
     stroke: (
       side: AutoMovieHumanSide,
@@ -48,8 +48,8 @@ export function prepareGestureTransport(
     let changed: boolean = reference === undefined;
     for (const { side, hand } of goals)
       for (const bone of HumanHand.frameBones(body, side, hand.surface))
-        if (!requested.has(bone)) {
-          requested.add(bone);
+        if (!requested.includes(bone)) {
+          requested.push(bone);
           changed = true;
         }
     if (changed) reference = poseBones(body, entry, requested);
@@ -64,7 +64,9 @@ export function prepareGestureTransport(
       ).point;
       farthest = Math.max(
         farthest,
-        AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(hand.point, from)),
+        AutoMovieEngineVector3.length(
+          AutoMovieEngineVector3.subtract(hand.point, from),
+        ),
       );
     }
     return farthest;

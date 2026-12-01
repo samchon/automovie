@@ -1,12 +1,9 @@
-import {
-
-  AutoMovieEnginePhysics,
-} from "@automovie/engine";
+import { AutoMovieEnginePhysics } from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
   IAutoMoviePhysicalShape,
-  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
@@ -51,10 +48,8 @@ export namespace fitSeatedAnkleCrossShape {
    */
   export function readShapes(
     body: IAutoMovieMotionHumanBody,
-    bones: ReadonlySet<AutoMovieHumanoidBone>,
-  ): (
-    frames: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
-  ) => IShape[] {
+    bones: readonly AutoMovieHumanoidBone[],
+  ): (frames: IAutoMovieResolvedBones) => IShape[] {
     const place = prepareHumanCollidersPlaced(body, bones);
     return (frames) =>
       place(frames).flatMap(({ bone, pose, shapes }) =>

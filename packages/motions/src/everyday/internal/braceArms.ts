@@ -1,11 +1,12 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineKinematics,
   AutoMovieEngineMotionSampling,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
-  AutoMovieHumanoidBone,
   AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
   AutoMovieMotionHumanChannel,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
@@ -19,7 +20,7 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMoviePose,
   IAutoMovieQuaternion,
-  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -87,12 +88,8 @@ export function braceArms(scope: braceArms.IScope): braceArms.IArms {
   };
   const region: IAutoMovieMotionHumanBody["surfaces"]["regions"]["sternum"] =
     body.surfaces.regions.sternum;
-  const sternumBones: ReadonlySet<AutoMovieHumanoidBone> =
-    new Set<AutoMovieHumanoidBone>([region.bone]);
-  const readSternum: IHumanPoseBones = preparePoseBones(
-    body,
-    sternumBones,
-  );
+  const sternumBones: readonly AutoMovieHumanoidBone[] = [region.bone];
+  const readSternum: IHumanPoseBones = preparePoseBones(body, sternumBones);
   const leftOffsets: Record<AutoMovieHumanSide, IAutoMovieVector3> = {
     left: AutoMovieEngineVector3.scale(left, m.shoulderHalfWidth * SPREAD),
     right: AutoMovieEngineVector3.scale(
@@ -112,14 +109,18 @@ export function braceArms(scope: braceArms.IScope): braceArms.IArms {
     posture: IAutoMovieMotionHumanPosture,
     projection?: IAutoMovieMotionHumanPosture.Projection,
   ): IAutoMovieMotionHumanArmTarget.ISided[] {
-    const pose: IAutoMoviePose = resolveHumanPosture(body, posture, undefined, {}, sternumBones).pose;
-    const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = readSternum(
-      pose,
-    );
+    const pose: IAutoMoviePose = resolveHumanPosture(
+      body,
+      posture,
+      undefined,
+      {},
+      sternumBones,
+    ).pose;
+    const bones: IAutoMovieResolvedBones = readSternum(pose);
     const sternum: IAutoMovieVector3 =
       AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
         region,
-        bones.get(region.bone)!,
+        bones[AutoMovieEngineBoneIndex[region.bone]]!,
       ).point;
     return (["left", "right"] as const).map(
       (side: AutoMovieHumanSide): IAutoMovieMotionHumanArmTarget.ISided => ({

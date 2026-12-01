@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineMotionSampling,
   AutoMovieEnginePhysics,
   AutoMovieEngineQuaternion,
@@ -20,7 +21,7 @@ import type {
   IAutoMovieMotionHumanTypeText,
   IAutoMoviePhysicalShape,
   IAutoMovieQuaternion,
-  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -253,11 +254,11 @@ export namespace typeText {
 
     // Fit: the home row near elbow height and within the arms' reach of the
     // shoulders, both read on the entry pose's own shoulder joints.
-    const joints: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
+    const joints: IAutoMovieResolvedBones =
       poseBones(body, context.entry.pose, HUMAN_BONES_SHOULDERS);
     const shoulders: Record<AutoMovieHumanSide, IAutoMovieVector3> = {
-      left: joints.get("leftUpperArm")!.worldPosition,
-      right: joints.get("rightUpperArm")!.worldPosition,
+      left: joints[AutoMovieEngineBoneIndex.leftUpperArm]!.worldPosition,
+      right: joints[AutoMovieEngineBoneIndex.rightUpperArm]!.worldPosition,
     };
     const elbow: number =
       (shoulders.left.y + shoulders.right.y) / 2 - m.upperArm;
@@ -490,13 +491,13 @@ function requireKeyboardClearance(
 ): void {
   // A moving cover can obstruct a stroke. The fixed deck is the intended
   // bearing surface and the modeled key travel goes below its face.
-  const driven: ReadonlySet<string> = new Set(
-    (read.prop.affordances ?? []).flatMap(
+  const driven: readonly string[] = (read.prop.affordances ?? []).flatMap(
       (affordance: IAutoMovieAffordance): string[] =>
         affordance.kind === "hinge" ? (affordance.parts ?? []) : [],
-    ),
-  );
-  if (driven.size === 0) return;
+    ).filter(
+(value: string, at: number, list: readonly string[]): boolean => list.indexOf(value) === at,
+);
+  if (driven.length === 0) return;
 
   const snapshot: IAutoMovieMotionHumanPropReader.ISnapshot | undefined =
     read.snapshot?.(seconds);
@@ -508,7 +509,7 @@ function requireKeyboardClearance(
       read.prop
     ).shapes ?? [];
   const covers: IAutoMoviePhysicalShape[] = shapes.filter(
-    (shape: IAutoMoviePhysicalShape): boolean => driven.has(shape.id),
+    (shape: IAutoMoviePhysicalShape): boolean => driven.includes(shape.id),
   );
   if (covers.length === 0) return;
 

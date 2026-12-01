@@ -1,15 +1,15 @@
 import { AutoMovieEngineVector3, AutoMovieEngineMath } from "@automovie/engine";
 import type {
   AutoMovieHumanLimb,
-  AutoMovieHumanoidBone,
   AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
   AutoMovieMotionHumanChannel,
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanResolveHumanPosture,
   IAutoMovieQuaternion,
-  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { hipJoints } from "../../posture/internal/hipJoints";
@@ -151,7 +151,7 @@ export function stepOverSwing(
     for (let round: number = 0; round < 6; round++) {
       const posed: IAutoMovieMotionHumanResolveHumanPosture.ISeeded["pose"] =
         resolveHumanPosture(body, posture, undefined, {}, requested[side]).pose;
-      const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = observe[side](
+      const bones: IAutoMovieResolvedBones = observe[side](
         posed,
       );
       let deficit: number = -Infinity;
@@ -267,7 +267,7 @@ export namespace stepOverSwing {
     /*
      * Each foot's socket bones.
      */
-    requested: Record<AutoMovieHumanSide, ReadonlySet<AutoMovieHumanoidBone>>;
+    requested: Record<AutoMovieHumanSide, readonly AutoMovieHumanoidBone[]>;
 
     /*
      * Each foot's socket bones' reader.

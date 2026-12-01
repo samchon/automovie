@@ -1,5 +1,6 @@
 import {
   AutoMovieEngineAnkleDorsiflexion,
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineKinematics,
   AutoMovieEngineQuaternion,
   AutoMovieEngineRomTolerance,
@@ -12,9 +13,9 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
-  IAutoMovieResolvedBone,
-  IAutoMovieVector3,
   IAutoMovieMotionHumanResolveHumanPosture,
+  IAutoMovieResolvedBones,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { HumanHand } from "../../posture/internal/HumanHand";
@@ -51,9 +52,7 @@ export function prepareBendSquat(
   wrist: Wrist,
 ): Trajectory | undefined {
   const body: IAutoMovieMotionHumanBody = context.body;
-  function native(
-    p: IAutoMovieMotionHumanPosture,
-  ): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> {
+  function native(p: IAutoMovieMotionHumanPosture): IAutoMovieResolvedBones {
     return poseBones(body, resolveHumanPosture(body, p).pose);
   }
   const depths = SIDES.map((s: AutoMovieHumanSide) =>
@@ -80,7 +79,7 @@ export function prepareBendSquat(
   function clinical(bone: AutoMovieHumanoidBone): IAutoMovieJointConstraint {
     return AutoMovieEngineKinematics.getConstraint(
       bone,
-      body.bones.get(bone)?.constraint ?? null,
+      body.bones[AutoMovieEngineBoneIndex[bone]]?.constraint ?? null,
     )!;
   }
   const spine = clinical("spine"),
@@ -126,7 +125,12 @@ export function prepareBendSquat(
   const targets = SIDES.map((s) => {
     const g = nominal.limbs[`${s}Leg`]!;
     return humanFootSockets(body, upright, s).map(({ socket }) =>
-      prepareHumanFootPoint(body, s, socket, nominal.joints[`${s}Toes`]?.[0] ?? 0)({ ankle: g.point, rotation: g.rotation! }),
+      prepareHumanFootPoint(
+        body,
+        s,
+        socket,
+        nominal.joints[`${s}Toes`]?.[0] ?? 0,
+      )({ ankle: g.point, rotation: g.rotation! }),
     );
   });
   function meanStanding(
@@ -134,8 +138,8 @@ export function prepareBendSquat(
     b: AutoMovieHumanoidBone,
   ): IAutoMovieVector3 {
     return AutoMovieEngineVector3.lerp(
-      upright.get(a)!.worldPosition,
-      upright.get(b)!.worldPosition,
+      upright[AutoMovieEngineBoneIndex[a]]!.worldPosition,
+      upright[AutoMovieEngineBoneIndex[b]]!.worldPosition,
       0.5,
     );
   }
@@ -205,10 +209,7 @@ export function prepareBendSquat(
     const p: IAutoMovieMotionHumanPosture = trunk(legs, q);
     const seeded: IAutoMovieMotionHumanResolveHumanPosture.ISeeded =
       fitHumanPosture(body, assembleHumanPosture(body, p), undefined);
-    const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
-      body,
-      seeded.pose,
-    );
+    const bones: IAutoMovieResolvedBones = poseBones(body, seeded.pose);
     const placed = HumanColliderPlacement(body, bones);
     const site: braceOnThigh.IBrace = braced(p, 0);
     const braceWrist = AutoMovieEngineVector3.subtract(
@@ -219,14 +220,14 @@ export function prepareBendSquat(
       Math.max(
         0,
         AutoMovieEngineVector3.distance(
-          bones.get(`${side}UpperArm`)!.worldPosition,
+          bones[AutoMovieEngineBoneIndex[`${side}UpperArm`]]!.worldPosition,
           wrist(p, bones),
         ) - span,
       ),
       Math.max(
         0,
         AutoMovieEngineVector3.distance(
-          bones.get(`${other}UpperArm`)!.worldPosition,
+          bones[AutoMovieEngineBoneIndex[`${other}UpperArm`]]!.worldPosition,
           braceWrist,
         ) - span,
       ),
@@ -234,7 +235,7 @@ export function prepareBendSquat(
     ];
     rows.push(...crossed.map((depth) => depth(placed)));
     SIDES.forEach((s, i) => {
-      const foot = bones.get(`${s}Foot`)!,
+      const foot = bones[AutoMovieEngineBoneIndex[`${s}Foot`]]!,
         g = p.limbs[`${s}Leg`]!,
         c = g.contact ?? { x: 0, y: 0, z: 0 };
       const sockets = humanFootSockets(body, bones, s);
@@ -401,7 +402,7 @@ type Strategy = Exclude<keyof typeof BEND_LOWER_KNEE, "stoop">;
  */
 type Wrist = (
   posture: IAutoMovieMotionHumanPosture,
-  bones?: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
+  bones?: IAutoMovieResolvedBones,
 ) => IAutoMovieVector3;
 type Trajectory = (
   posture: IAutoMovieMotionHumanPosture,

@@ -132,13 +132,7 @@ export function gesturePlanned(
       }
       const hand: IPlanPriorHand = hands[side]!.hand(
         posture,
-        gestureStroke.hand(
-          p.kind,
-          side,
-          u,
-          cycles,
-          input(posture, t, side),
-        ),
+        gestureStroke.hand(p.kind, side, u, cycles, input(posture, t, side)),
         envelope,
         joints,
       );
@@ -166,11 +160,7 @@ export function gesturePlanned(
           ): gestureHands.IPrior => prior(at, true, projection),
           weight,
           // The gesture's span is its own, timed by its tempo.
-          humanArmPlannedTogether(
-            context.handover,
-            true,
-            context.tempo,
-          ),
+          humanArmPlannedTogether(context.handover, true, context.tempo),
         );
 
   const planned: IAutoMovieMotionHumanActionPlan = {
@@ -193,7 +183,7 @@ export function gesturePlanned(
               ),
           ),
           channels: HUMAN_CHANNEL_ORDER.filter(
-            (c: AutoMovieMotionHumanChannel): boolean => claimed.has(c),
+            (c: AutoMovieMotionHumanChannel): boolean => claimed.includes(c),
           ),
         }),
     posture: (seconds, _channels, projection) => {
@@ -224,11 +214,7 @@ export function gesturePlanned(
     t: number,
     projection: IAutoMovieMotionHumanPosture.Projection | undefined,
   ): IAutoMovieMotionHumanPosture {
-    const { posture }: gestureHands.IPrior = prior(
-      t,
-      false,
-      projection,
-    );
+    const { posture }: gestureHands.IPrior = prior(t, false, projection);
     return arms === undefined
       ? posture
       : gestureHands.written(posture, arms, t);
@@ -377,7 +363,7 @@ export namespace gesturePlanned {
     /*
      * The channels the gesture claims from its carrier.
      */
-    claimed: Set<AutoMovieMotionHumanChannel>;
+    claimed: AutoMovieMotionHumanChannel[];
   }
 }
 /*

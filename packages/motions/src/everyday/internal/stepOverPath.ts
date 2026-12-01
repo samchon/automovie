@@ -23,6 +23,7 @@ import { WALK_ROOT_REFERENCE_HIP } from "../../compose/locomotion/walkRoot";
 import { humanFramePrepare } from "../../posture/internal/humanFramePrepare";
 import type { IHumanFramePrepared } from "../../posture/internal/IHumanFramePrepared";
 import { STAND_TOE_OUT } from "../../compose/locomotion/STAND_TOE_OUT";
+import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 
 /*
  * The footprints, timing and swings of a step over.
@@ -119,8 +120,8 @@ export function stepOverPath(
   // Footprints: each foot from its start to beside the other beyond the
   // obstacle, on the floor it left or on the named landing surface.
   const rest: Record<AutoMovieHumanSide, number> = {
-    left: body.rest.get("leftFoot")!.x,
-    right: body.rest.get("rightFoot")!.x,
+    left: body.rest[AutoMovieEngineBoneIndex.leftFoot]!.x,
+    right: body.rest[AutoMovieEngineBoneIndex.rightFoot]!.x,
   };
   const restX: stepOverPath.IPlan["restX"] = (
     side: AutoMovieHumanSide,

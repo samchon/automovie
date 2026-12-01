@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineHingedArmSwivel,
   AutoMovieEngineHumanoidRestFrame,
   AutoMovieEngineKinematics,
@@ -45,7 +46,7 @@ export function fitSeatedAnkleCross(
   if (upperAxes?.rotationOrder !== "flexion-abduction-twist") return undefined;
 
   const before = poseBones(body, entry.pose);
-  const bearing = before.get(otherLower)!.worldPosition;
+  const bearing = before[AutoMovieEngineBoneIndex[otherLower]]!.worldPosition;
   const chain = AutoMovieEngineMotionPlanting.prepareChainPlant(
     {
       skeleton: body.skeleton,
@@ -80,28 +81,29 @@ export function fitSeatedAnkleCross(
     hip: startHip,
     knee: startKnee,
   };
-  const carry = fitSeatedAnkleCrossShape.readShapes(
-    body,
-    new Set<AutoMovieHumanoidBone>([
-      otherUpper,
-      otherLower,
-      `${carried}Foot`,
-      `${carried}Toes`,
-    ]),
-  )(before);
+  const carry = fitSeatedAnkleCrossShape.readShapes(body, [
+    otherUpper,
+    otherLower,
+    `${carried}Foot`,
+    `${carried}Toes`,
+  ])(before);
   const surface = upperSurface(
     carry.filter(
       (item) => item.bone === otherUpper || item.bone === otherLower,
     ),
     bearing,
   );
-  const moving: ReadonlySet<AutoMovieHumanoidBone> =
-    new Set<AutoMovieHumanoidBone>([upper, lower, foot, `${side}Toes`]);
+  const moving: readonly AutoMovieHumanoidBone[] = [
+    upper,
+    lower,
+    foot,
+    `${side}Toes`,
+  ];
   const readMoving = fitSeatedAnkleCrossShape.readShapes(body, moving);
   const standingFoot = readMoving(before).filter(({ bone }) => bone === foot);
   if (!surface || standingFoot.length === 0) return undefined;
   const outlineHeight =
-    before.get(foot)!.worldPosition.y -
+    before[AutoMovieEngineBoneIndex[foot]]!.worldPosition.y -
     Math.min(
       ...standingFoot.map(
         ({ pose, shape }) =>
@@ -141,10 +143,10 @@ export function fitSeatedAnkleCross(
     );
     return {
       moving: readMoving(frames),
-      ankle: frames.get(foot)!.worldPosition,
+      ankle: frames[AutoMovieEngineBoneIndex[foot]]!.worldPosition,
       order: AutoMovieEngineVector3.dot(
         AutoMovieEngineVector3.subtract(
-          frames.get(lower)!.worldPosition,
+          frames[AutoMovieEngineBoneIndex[lower]]!.worldPosition,
           bearing,
         ),
         outward,
@@ -237,7 +239,7 @@ export function fitSeatedAnkleCross(
     );
   }
   const neutral = readMoving(before);
-  const ankleAtEntry = before.get(foot)!.worldPosition;
+  const ankleAtEntry = before[AutoMovieEngineBoneIndex[foot]]!.worldPosition;
   const footRadius = Math.max(
     ...neutral
       .filter(({ bone }) => bone === foot || bone === `${side}Toes`)
@@ -247,13 +249,17 @@ export function fitSeatedAnkleCross(
     AutoMovieEngineVector3.length(chain.effectorOffset) + footRadius,
     ...neutral
       .filter(({ bone }) => bone === lower)
-      .map((row) => radius(before.get(lower)!.worldPosition, row)),
+      .map((row) =>
+        radius(before[AutoMovieEngineBoneIndex[lower]]!.worldPosition, row),
+      ),
   );
   const hipRadius = Math.max(
     AutoMovieEngineVector3.length(chain.lowerOffset) + kneeRadius,
     ...neutral
       .filter(({ bone }) => bone === upper)
-      .map((row) => radius(before.get(upper)!.worldPosition, row)),
+      .map((row) =>
+        radius(before[AutoMovieEngineBoneIndex[upper]]!.worldPosition, row),
+      ),
   );
   // The single-turn hip swing cap is a convex region: log(cos(flexion / 2))
   // + log(cos(abduction / 2)) is concave. Linear angles between admitted

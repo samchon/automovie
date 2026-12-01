@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineMotionSampling,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
@@ -10,8 +11,8 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanRise,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
-  IAutoMovieResolvedBone,
 } from "@automovie/interface";
 
 import { humanArmChainContinued } from "../../compose/internal/AutoMovieMotionHumanArmChain";
@@ -192,23 +193,19 @@ export function riseBody(scope: riseBody.IScope): riseBody.IBody {
       yaw,
       0,
     );
-    const drawnBones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
+    const drawnBones: IAutoMovieResolvedBones = poseBones(
       body,
       resolveHumanPosture(body, lowered).pose,
     );
     for (const side of sides) {
-      const shoulder: IAutoMovieVector3 = drawnBones.get(
-        `${side}UpperArm`,
-      )!.worldPosition;
-      const elbow: IAutoMovieVector3 = drawnBones.get(
-        `${side}LowerArm`,
-      )!.worldPosition;
+      const shoulder: IAutoMovieVector3 = drawnBones[AutoMovieEngineBoneIndex[`${side}UpperArm`]]!.worldPosition;
+      const elbow: IAutoMovieVector3 = drawnBones[AutoMovieEngineBoneIndex[`${side}LowerArm`]]!.worldPosition;
       const span: number =
         SOFTEN *
         (AutoMovieEngineVector3.distance(shoulder, elbow) +
           AutoMovieEngineVector3.distance(
             elbow,
-            drawnBones.get(`${side}Hand`)!.worldPosition,
+            drawnBones[AutoMovieEngineBoneIndex[`${side}Hand`]]!.worldPosition,
           ));
       // Whether the wrist laid at a slide lies beyond the softened reach.
       const far = (slide: number): boolean =>

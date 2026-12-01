@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineFilmTolerance,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
@@ -9,7 +10,7 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
   IAutoMoviePose,
-  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
 } from "@automovie/interface";
 
 import { humanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
@@ -89,33 +90,28 @@ export namespace easeHumanArms {
     laid: IAutoMovieMotionHumanPosture,
     shown: IAutoMoviePose,
   ): ISettling {
-    const hands: ReadonlySet<AutoMovieHumanoidBone> = new Set([
-      "leftHand",
-      "rightHand",
-    ]);
-    const trajectory: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
+    const hands: readonly AutoMovieHumanoidBone[] = ["leftHand", "rightHand"];
+    const trajectory: IAutoMovieResolvedBones = poseBones(
       body,
       resolveHumanPosture(body, laid).pose,
       hands,
     );
-    const entry: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
-      body,
-      shown,
-      hands,
-    );
+    const entry: IAutoMovieResolvedBones = poseBones(body, shown, hands);
     const sides: Partial<Record<AutoMovieHumanSide, true>> = {};
     const joints: IAutoMovieMotionHumanPosture["joints"] = {};
     for (const side of ["left", "right"] as const) {
       if (
         AutoMovieEngineVector3.distance(
-          trajectory.get(`${side}Hand`)!.worldPosition,
-          entry.get(`${side}Hand`)!.worldPosition,
+          trajectory[AutoMovieEngineBoneIndex[`${side}Hand`]]!.worldPosition,
+          entry[AutoMovieEngineBoneIndex[`${side}Hand`]]!.worldPosition,
         ) <= AutoMovieEngineFilmTolerance.SELF
       )
         continue;
       sides[side] = true;
-      const arm: IAutoMovieMotionHumanArmAngles.IAngles =
-        humanArmAnglesAngles(shown, side);
+      const arm: IAutoMovieMotionHumanArmAngles.IAngles = humanArmAnglesAngles(
+        shown,
+        side,
+      );
       joints[`${side}UpperArm`] = arm.upper;
       joints[`${side}LowerArm`] = arm.lower;
       joints[`${side}Hand`] = arm.hand;

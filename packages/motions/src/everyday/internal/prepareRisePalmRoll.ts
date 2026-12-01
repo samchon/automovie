@@ -1,4 +1,8 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieHumanLimbGoal,
@@ -6,9 +10,8 @@ import type {
   IAutoMovieMotionHumanHand,
   IAutoMovieMotionHumanPosture,
   IAutoMovieQuaternion,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
-  AutoMovieHumanoidBone,
-  IAutoMovieResolvedBone,
 } from "@automovie/interface";
 
 import { HumanHand } from "../../posture/internal/HumanHand";
@@ -32,7 +35,7 @@ export function prepareRisePalmRoll(
 ) => IAutoMovieMotionHumanPosture {
   const rolls: IRoll[] = [];
   if (sides.length > 0) {
-    const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
+    const bones: IAutoMovieResolvedBones = poseBones(
       body,
       resolveHumanPosture(body, peak).pose,
     );
@@ -49,8 +52,8 @@ export function prepareRisePalmRoll(
         "flat",
       );
       const along: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-        bones.get(`${side}Hand`)!.worldPosition,
-        bones.get(`${side}LowerArm`)!.worldPosition,
+        bones[AutoMovieEngineBoneIndex[`${side}Hand`]]!.worldPosition,
+        bones[AutoMovieEngineBoneIndex[`${side}LowerArm`]]!.worldPosition,
       );
       const tangent: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
         along,

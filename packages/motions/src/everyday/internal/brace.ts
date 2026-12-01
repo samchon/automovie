@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineMotionSampling,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
@@ -253,9 +254,15 @@ export namespace brace {
     const centre: IAutoMovieVector3 = humanFramePoint(
       { origin: { x: 0, y: 0, z: 0 }, yaw },
       {
-        x: (body.rest.get("leftFoot")!.x + body.rest.get("rightFoot")!.x) / 2,
+        x:
+          (body.rest[AutoMovieEngineBoneIndex.leftFoot]!.x +
+            body.rest[AutoMovieEngineBoneIndex.rightFoot]!.x) /
+          2,
         y: 0,
-        z: (body.rest.get("leftFoot")!.z + body.rest.get("rightFoot")!.z) / 2,
+        z:
+          (body.rest[AutoMovieEngineBoneIndex.leftFoot]!.z +
+            body.rest[AutoMovieEngineBoneIndex.rightFoot]!.z) /
+          2,
       },
     );
     const settled: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(
@@ -286,10 +293,8 @@ export namespace brace {
 
     // The geometric set root is lowered over the middle of the final stance.
     const goal: IAutoMovieVector3 = ((): IAutoMovieVector3 => {
-      const tilt: ReturnType<typeof humanTrunkPoseIncline> = humanTrunkPoseIncline(
-        relaxed,
-        lean * bearing,
-      );
+      const tilt: ReturnType<typeof humanTrunkPoseIncline> =
+        humanTrunkPoseIncline(relaxed, lean * bearing);
       function setAt(root: IAutoMovieVector3): IAutoMovieMotionHumanPosture {
         return lowerHumanPosture(
           body,

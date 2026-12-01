@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineKinematics,
   AutoMovieEngineMath,
   AutoMovieEngineRomTolerance,
@@ -41,7 +42,7 @@ export function seatedLumbarTransfer(
   const maximum: number =
     AutoMovieEngineKinematics.getConstraint(
       "chest",
-      body.bones.get("chest")?.constraint ?? null,
+      body.bones[AutoMovieEngineBoneIndex.chest]?.constraint ?? null,
     )?.flexion?.max ?? chest[0];
   const limit: number = Math.min(spine[0], maximum - chest[0]);
   if (limit <= 0) return 0;
@@ -64,7 +65,7 @@ export function seatedLumbarTransfer(
   const spineIndex: number = placed.findIndex(
     (part): boolean => part.bone === "spine",
   );
-  const requested: ReadonlySet<AutoMovieHumanoidBone> = new Set(["spine"]);
+  const requested: readonly AutoMovieHumanoidBone[] = ["spine"];
   const readSpine: IHumanPoseBones = preparePoseBones(
     body,
     requested,

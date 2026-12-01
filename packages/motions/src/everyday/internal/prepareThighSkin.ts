@@ -1,9 +1,9 @@
 import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
-  AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
   IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -31,7 +31,7 @@ export function prepareThighSkin(
     z: 0,
     w: 1,
   };
-  const neutral: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
+  const neutral: IAutoMovieResolvedBones =
     new Map([
       [
         frame.bone,
@@ -65,7 +65,7 @@ export namespace prepareThighSkin {
    */
   export function cast(
     body: IAutoMovieMotionHumanBody,
-    bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
+    bones: IAutoMovieResolvedBones,
     point: IAutoMovieVector3,
     normal: IAutoMovieVector3,
   ): IAutoMovieVector3 {

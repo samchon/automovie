@@ -44,9 +44,9 @@ export function sitHandSpans(props: sitHandSpans.IProps): sitHandSpans.ISpans {
     posture: (seconds: number): IAutoMovieMotionHumanPosture =>
       legs(props.lowered(seconds), seconds),
     entry: props.entry,
-    sides: new Set<AutoMovieHumanSide>(
-      SIDES.filter((side: AutoMovieHumanSide): boolean => !braced[side]),
-    ),
+    sides: SIDES.filter((side: AutoMovieHumanSide): boolean => !braced[side]).filter(
+(value: AutoMovieHumanSide, at: number, list: readonly AutoMovieHumanSide[]): boolean => list.indexOf(value) === at,
+),
     until: contact,
   });
   function span(

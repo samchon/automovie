@@ -1,12 +1,11 @@
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPropReader,
   IAutoMovieMotionHumanSeated,
-  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -48,11 +47,11 @@ export function prepareSeatedMaterial(
     PrepareSeatedMaterialData.SEATED,
   );
   const pelvis: ReturnType<typeof humanMaterialContactPrepareBody> =
-    humanMaterialContactPrepareBody(context.body, new Set(["hips"]));
+    humanMaterialContactPrepareBody(context.body, ["hips"]);
   const left: ReturnType<typeof humanMaterialContactPrepareBody> =
-    humanMaterialContactPrepareBody(context.body, new Set(["leftUpperLeg"]));
+    humanMaterialContactPrepareBody(context.body, ["leftUpperLeg"]);
   const right: ReturnType<typeof humanMaterialContactPrepareBody> =
-    humanMaterialContactPrepareBody(context.body, new Set(["rightUpperLeg"]));
+    humanMaterialContactPrepareBody(context.body, ["rightUpperLeg"]);
   const backFit:
     | ReturnType<typeof humanMaterialContactPreparePosture>
     | undefined =
@@ -60,7 +59,7 @@ export function prepareSeatedMaterial(
       ? undefined
       : humanMaterialContactPreparePosture(
           context.body,
-          new Set(["spine", "chest"]),
+          ["spine", "chest"],
         );
   const first: IHumanMaterialContactFace = site.at(context.start);
   const vertical: number = AutoMovieEngineQuaternion.rotateVectorY(
@@ -75,7 +74,7 @@ export function prepareSeatedMaterial(
       posture: IAutoMovieMotionHumanPosture,
       seconds: number = context.start,
     ): IAutoMovieMotionHumanContactWindow.IMaterial | undefined => {
-      const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = placed(
+      const bones: IAutoMovieResolvedBones = placed(
         resolveHumanPosture(context.body, posture).pose,
       );
       const face: IHumanMaterialContactFace =

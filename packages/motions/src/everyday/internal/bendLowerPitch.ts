@@ -1,4 +1,7 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -51,7 +54,7 @@ export function bendLowerPitch(
 ): number {
   const name: AutoMovieHumanoidBone = `${side}UpperArm`;
   const shoulderAt: ReturnType<typeof prepareHumanTrunkResolve> =
-    prepareHumanTrunkResolve(body, new Set([name]));
+    prepareHumanTrunkResolve(body, [name]);
   const lowerAt: ReturnType<typeof prepareBendLower> = prepareBendLower(
     body,
     strategy,
@@ -65,9 +68,8 @@ export function bendLowerPitch(
       lean * Math.sin((deg * Math.PI) / 180),
       lateral,
     );
-    const shoulder: IAutoMovieVector3 = shoulderAt(lowered).get(
-      name,
-    )!.worldPosition;
+    const shoulder: IAutoMovieVector3 =
+      shoulderAt(lowered)[AutoMovieEngineBoneIndex[name]]!.worldPosition;
     const point: IAutoMovieVector3 =
       wristAt === undefined ? target : wristAt(lowered);
     const across: number = Math.hypot(

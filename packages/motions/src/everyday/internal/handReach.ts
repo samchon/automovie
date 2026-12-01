@@ -1,4 +1,9 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEnginePhysics } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEnginePhysics,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -6,8 +11,8 @@ import type {
   IAutoMovieMotionHumanHand,
   IAutoMovieMotionHumanPosture,
   IAutoMovieQuaternion,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
-  IAutoMovieResolvedBone,
 } from "@automovie/interface";
 
 import { HumanHand } from "../../posture/internal/HumanHand";
@@ -43,15 +48,14 @@ export function handReach(
   surface: IAutoMovieMotionHumanHand.Surface,
   shape?: IAutoMovieMotionHumanHand.Shape,
 ): (direction: IAutoMovieVector3) => number {
-  const requested: ReadonlySet<AutoMovieHumanoidBone> = new Set(
-    [...humanColliderBones(body)].filter(
-      (bone: AutoMovieHumanoidBone): boolean =>
-        bone === `${side}Hand` ||
-        (bone.startsWith(side) &&
-          /(Thumb|Index|Middle|Ring|Little)/.test(bone)),
-    ),
+  const requested: readonly AutoMovieHumanoidBone[] = [
+    ...humanColliderBones(body),
+  ].filter(
+    (bone: AutoMovieHumanoidBone): boolean =>
+      bone === `${side}Hand` ||
+      (bone.startsWith(side) && /(Thumb|Index|Middle|Ring|Little)/.test(bone)),
   );
-  const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
+  const bones: IAutoMovieResolvedBones = poseBones(
     body,
     resolveHumanPosture(
       body,
@@ -62,7 +66,13 @@ export function handReach(
             joints: { ...posture.joints, ...HumanHandShape(side, shape) },
           },
     ).pose,
-    new Set([...requested, ...HumanHand.frameBones(body, side, surface)]),
+    [...requested, ...HumanHand.frameBones(body, side, surface)].filter(
+      (
+        value: AutoMovieHumanoidBone,
+        at: number,
+        list: readonly AutoMovieHumanoidBone[],
+      ): boolean => list.indexOf(value) === at,
+    ),
   );
   const placed: ReturnType<typeof HumanColliderPlacement> =
     HumanColliderPlacement(body, bones);
@@ -75,14 +85,20 @@ export function handReach(
   ).point;
   return (direction: IAutoMovieVector3): number => {
     const axis: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-      bones.get(`${side}Hand`)!.worldRotation,
-      AutoMovieEngineQuaternion.rotateVector(AutoMovieEngineQuaternion.inverse(rotation), direction),
+      bones[AutoMovieEngineBoneIndex[`${side}Hand`]]!.worldRotation,
+      AutoMovieEngineQuaternion.rotateVector(
+        AutoMovieEngineQuaternion.inverse(rotation),
+        direction,
+      ),
     );
     let high: number = -Infinity;
     for (const segment of placed)
-      if (requested.has(segment.bone))
+      if (requested.includes(segment.bone))
         for (const s of segment.shapes)
-          high = Math.max(high, AutoMovieEnginePhysics.physicalShapeSpan(segment.pose, s, axis)[1]);
+          high = Math.max(
+            high,
+            AutoMovieEnginePhysics.physicalShapeSpan(segment.pose, s, axis)[1],
+          );
     return high - AutoMovieEngineVector3.dot(point, axis);
   };
 }

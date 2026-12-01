@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
@@ -217,7 +218,7 @@ export namespace seated {
     seat: IAutoMovieMotionHumanSeated.ISeat,
   ): IAutoMovieVector3 {
     const socket: IAutoMovieVector3 = offset(body);
-    const hipJoint: IAutoMovieVector3 = body.rest.get("leftUpperLeg")!;
+    const hipJoint: IAutoMovieVector3 = body.rest[AutoMovieEngineBoneIndex.leftUpperLeg]!;
     let back: number = body.measure.thigh - KNEE_CLEAR + hipJoint.z - socket.z;
     if (seat.depth !== undefined)
       back = Math.min(back, seat.depth - DEPTH_CLEAR);
@@ -251,7 +252,7 @@ export namespace seated {
    */
   export function offset(body: IRest): IAutoMovieVector3 {
     return AutoMovieEngineVector3.add(
-      body.rest.get("hips")!,
+      body.rest[AutoMovieEngineBoneIndex.hips]!,
       body.surfaces.sockets.seat.point,
     );
   }

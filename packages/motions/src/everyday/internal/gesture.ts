@@ -413,8 +413,7 @@ export namespace gesture {
       humanVariationDuration(source, "prepare", timed),
       arcs(0, begin),
     );
-    const stroke: number =
-      T * cycles * humanTimingSeconds(rhythm.period);
+    const stroke: number = T * cycles * humanTimingSeconds(rhythm.period);
     const phases: IAutoMovieMotionHumanPhases<Instant> =
       AutoMovieMotionHumanPhases.sequence(context, {
         phases: [
@@ -448,16 +447,16 @@ export namespace gesture {
     const direct: readonly AutoMovieHumanoidBone[] = Object.keys(
       gestureJoints.at(p.kind, 0, cycles, 1, 1),
     ) as AutoMovieHumanoidBone[];
-    const claimed: Set<AutoMovieMotionHumanChannel> = new Set(
-      direct.map(motionHumanChannel),
-    );
+    const claimed: AutoMovieMotionHumanChannel[] = [
+      ...direct.map(motionHumanChannel),
+    ];
     for (const side of sides) {
-      claimed.add(`${side}Arm`);
-      claimed.add(`${side}Hand`);
+      if (!claimed.includes(`${side}Arm`)) claimed.push(`${side}Arm`);
+      if (!claimed.includes(`${side}Hand`)) claimed.push(`${side}Hand`);
     }
     if (p.kind === "bow") {
-      claimed.add("root");
-      claimed.add("trunk");
+      if (!claimed.includes("root")) claimed.push("root");
+      if (!claimed.includes("trunk")) claimed.push("trunk");
     }
 
     return gesturePlanned({

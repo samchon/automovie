@@ -19,8 +19,8 @@ import type {
   IAutoMovieMotionHumanPrimitive,
   IAutoMovieMotionManner,
   IAutoMovieQuaternion,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
-  IAutoMovieResolvedBone,
 } from "@automovie/interface";
 
 import { humanArmPhraseOscillate } from "../../compose/internal/humanArmPhraseOscillate";
@@ -169,14 +169,20 @@ export namespace armPhrase {
       context,
       p.manner,
     );
-    const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
+    const bones: IAutoMovieResolvedBones = poseBones(
       body,
       context.entry.pose,
-      new Set(
-        sides.flatMap((side: AutoMovieHumanSide): AutoMovieHumanoidBone[] => [
+      sides
+        .flatMap((side: AutoMovieHumanSide): AutoMovieHumanoidBone[] => [
           ...HumanHand.frameBones(body, side, surface),
-        ]),
-      ),
+        ])
+        .filter(
+          (
+            value: AutoMovieHumanoidBone,
+            at: number,
+            list: readonly AutoMovieHumanoidBone[],
+          ): boolean => list.indexOf(value) === at,
+        ),
     );
 
     // The target where it is at the phrase's start, for one arm: a target
@@ -242,10 +248,7 @@ export namespace armPhrase {
         const named: IPlanArmsNamed | null =
           p.point === undefined || p.held === undefined
             ? null
-            : humanHeldPoint(
-                motionHumanHeld(context, side, p.held),
-                p.point,
-              );
+            : humanHeldPoint(motionHumanHeld(context, side, p.held), p.point);
         // The elbow hangs as the entry posture hangs it, the target being read
         // where it is at the phrase's start: one hint for the whole phrase.
         const bend: IAutoMovieVector3 = AutoMovieMotionHumanBend.hang(
@@ -254,14 +257,8 @@ export namespace armPhrase {
           side,
           HANG_OUT,
         );
-        const emit: ReturnType<
-          typeof prepareHumanArmTargetTarget
-        > = prepareHumanArmTargetTarget(
-          body,
-          side,
-          surface,
-          shape,
-        );
+        const emit: ReturnType<typeof prepareHumanArmTargetTarget> =
+          prepareHumanArmTargetTarget(body, side, surface, shape);
         // The working point's offset from the surface in the hand's rest axes:
         // both offsets are from the wrist joint, the prop's read from the grip
         // socket it rides.
@@ -290,10 +287,7 @@ export namespace armPhrase {
                   const aligned: IAutoMovieQuaternion = alignHumanHandSurface(
                     {
                       normal: named.direction,
-                      forward: humanTouchEffectorAxis(
-                        side,
-                        "fingers",
-                      ),
+                      forward: humanTouchEffectorAxis(side, "fingers"),
                     },
                     {
                       normal: AutoMovieEngineVector3.scale(aimed.normal, -1),
@@ -339,10 +333,7 @@ export namespace armPhrase {
             bend,
           });
         }
-        const start: IAutoMovieVector3 = humanArmTargetPoint(
-          hold,
-          origin,
-        );
+        const start: IAutoMovieVector3 = humanArmTargetPoint(hold, origin);
 
         // A stroke begins at its path's start, `from` away from the place it
         // ends on, so its preparation travels there and its retraction from
@@ -504,7 +495,6 @@ type IPlanArmsNamed = {
  * The record of `IPlanArmsAimed`'s site.
  */
 type IPlanArmsAimed = { point: IAutoMovieVector3; normal: IAutoMovieVector3 };
-
 
 /*
  * An oscillation's swing when none is given, a share of the arm's length to

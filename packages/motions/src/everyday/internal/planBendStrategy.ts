@@ -17,9 +17,9 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrimitive,
-  IAutoMovieResolvedBone,
-  IAutoMovieVector3,
   IAutoMovieMotionHumanResolveHumanPosture,
+  IAutoMovieResolvedBones,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 import { humanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
 import { humanArmCarryCarried } from "../../compose/internal/humanArmCarryCarried";
@@ -106,9 +106,8 @@ export function planBendStrategy(
     region === undefined ? goal(upright).point : undefined;
   const wristAt: BendLowerWristAt =
     fixedWrist === undefined
-      ? (
-          lowered: IAutoMovieMotionHumanPosture,
-        ): IAutoMovieVector3 => goal(lowered).point
+      ? (lowered: IAutoMovieMotionHumanPosture): IAutoMovieVector3 =>
+          goal(lowered).point
       : () => fixedWrist;
   // The time of a movement that stops on a target, for the hand's travel
   // (`humanTimingAimed`), scaled by skill.
@@ -189,12 +188,8 @@ export function planBendStrategy(
           fixedWrist === undefined
             ? (
                 posture: IAutoMovieMotionHumanPosture,
-                placed?: ReadonlyMap<
-                  AutoMovieHumanoidBone,
-                  IAutoMovieResolvedBone
-                >,
-              ): IAutoMovieVector3 =>
-                goal(posture, undefined, placed).point
+                placed?: IAutoMovieResolvedBones,
+              ): IAutoMovieVector3 => goal(posture, undefined, placed).point
             : (): IAutoMovieVector3 => fixedWrist,
         );
   const base: IAutoMovieMotionHumanActionPlan =
@@ -270,13 +265,7 @@ export function planBendStrategy(
         if (shift !== null && shift !== 0)
           lowered =
             squat === undefined
-              ? lowerAt(
-                  standing,
-                  angle,
-                  s,
-                  back - weight * shift,
-                  lateralTilt,
-                )
+              ? lowerAt(standing, angle, s, back - weight * shift, lateralTilt)
               : lowerHumanPosture(
                   body,
                   {
@@ -307,73 +296,69 @@ export function planBendStrategy(
     target,
   ).x;
   const apart: boolean = side === "left" ? lateral > 0 : lateral < 0;
-  const lowerLegs: ReadonlySet<AutoMovieHumanoidBone> = new Set([
+  const lowerLegs: readonly AutoMovieHumanoidBone[] = [
     "leftLowerLeg",
     "rightLowerLeg",
-  ]);
-  const readShins: IHumanPoseBones = preparePoseBones(
-    body,
-    lowerLegs,
-  );
+  ];
+  const readShins: IHumanPoseBones = preparePoseBones(body, lowerLegs);
   const placeShins: ReturnType<typeof prepareHumanCollidersPlaced> =
     prepareHumanCollidersPlaced(body, lowerLegs);
   // The contact read's bones and their reader, prepared once with the plan.
-  const contactBones: ReadonlySet<AutoMovieHumanoidBone> | undefined =
+  const contactBones: readonly AutoMovieHumanoidBone[] | undefined =
     region === undefined
       ? undefined
-      : new Set<AutoMovieHumanoidBone>([
-          ...lowerLegs,
-          region.bone,
-          `${side}UpperArm`,
-        ]);
+      : [...lowerLegs, region.bone, `${side}UpperArm`].filter(
+          (
+            value: AutoMovieHumanoidBone,
+            at: number,
+            list: readonly AutoMovieHumanoidBone[],
+          ): boolean => list.indexOf(value) === at,
+        );
   const readContact: IHumanPoseBones | undefined =
     contactBones === undefined
       ? undefined
       : preparePoseBones(body, contactBones);
-  const reach: IAutoMovieMotionHumanPrimitive = humanArmCarryCarried(
-    {
-      body,
-      side,
-      from: 0,
-      to: moving,
-      span: armSpan,
-      ...(region === undefined ? {} : { on: region.bone }),
-      ...(apart ? { beside: arms } : { together: arms }),
-      rest: humanArmAnglesAngles(context.entry.pose, side),
-      weight: share,
-      goal: (
-        posture: IAutoMovieMotionHumanPosture,
-        _seconds: number,
-        projection?: IAutoMovieMotionHumanPosture.Projection | undefined,
-      ): IAutoMovieHumanLimbGoal => {
-        // Native target and shin readers observe one posture with no edit between them.
-        // The union requests every chain required by either observation. Bind it only
-        // after checking the actual body and loan, since binding itself is observable.
-        if (
-          strategy !== "stoop" &&
-          region !== undefined &&
-          contactBones !== undefined &&
-          readContact !== undefined &&
-          (projection === undefined || projection === body.projection)
-        ) {
-          const frame: IAutoMovieMotionHumanResolveHumanPosture.ISeeded =
-            resolveHumanPosture(body, posture, undefined, {}, contactBones);
-
-          const placed: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
-            readContact(frame.pose);
-          return {
-            ...goal(posture, projection, placed),
-            clear: placeShins(placed),
-          };
-        }
-        const site: IAutoMovieHumanLimbGoal = goal(posture, projection);
-        if (strategy === "stoop") return site;
+  const reach: IAutoMovieMotionHumanPrimitive = humanArmCarryCarried({
+    body,
+    side,
+    from: 0,
+    to: moving,
+    span: armSpan,
+    ...(region === undefined ? {} : { on: region.bone }),
+    ...(apart ? { beside: arms } : { together: arms }),
+    rest: humanArmAnglesAngles(context.entry.pose, side),
+    weight: share,
+    goal: (
+      posture: IAutoMovieMotionHumanPosture,
+      _seconds: number,
+      projection?: IAutoMovieMotionHumanPosture.Projection | undefined,
+    ): IAutoMovieHumanLimbGoal => {
+      // Native target and shin readers observe one posture with no edit between them.
+      // The union requests every chain required by either observation. Bind it only
+      // after checking the actual body and loan, since binding itself is observable.
+      if (
+        strategy !== "stoop" &&
+        region !== undefined &&
+        contactBones !== undefined &&
+        readContact !== undefined &&
+        (projection === undefined || projection === body.projection)
+      ) {
         const frame: IAutoMovieMotionHumanResolveHumanPosture.ISeeded =
-          resolveHumanPosture(body, posture, undefined, {}, lowerLegs);
-        return { ...site, clear: placeShins(readShins(frame.pose)) };
-      },
+          resolveHumanPosture(body, posture, undefined, {}, contactBones);
+
+        const placed: IAutoMovieResolvedBones = readContact(frame.pose);
+        return {
+          ...goal(posture, projection, placed),
+          clear: placeShins(placed),
+        };
+      }
+      const site: IAutoMovieHumanLimbGoal = goal(posture, projection);
+      if (strategy === "stoop") return site;
+      const frame: IAutoMovieMotionHumanResolveHumanPosture.ISeeded =
+        resolveHumanPosture(body, posture, undefined, {}, lowerLegs);
+      return { ...site, clear: placeShins(readShins(frame.pose)) };
     },
-  );
+  });
   const brace: IAutoMovieMotionHumanPrimitive = braceOnThigh(
     context,
     free,
@@ -401,12 +386,13 @@ export function planBendStrategy(
     { name: "deepest", seconds: down },
     { name: "upright", seconds: moving },
   ]);
-  const armTrajectory: IAutoMovieMotionHumanActionPlan = composeMotionHumanAction({
-    base,
-    clock: travel,
-    contact: "contact",
-    primitives: [sink, reach, brace, fingers(side), fingers(free)],
-  });
+  const armTrajectory: IAutoMovieMotionHumanActionPlan =
+    composeMotionHumanAction({
+      base,
+      clock: travel,
+      contact: "contact",
+      primitives: [sink, reach, brace, fingers(side), fingers(free)],
+    });
   const trajectory: IAutoMovieMotionHumanActionPlan = floorContact
     ? composeMotionHumanAction({
         base: armTrajectory,
@@ -419,7 +405,9 @@ export function planBendStrategy(
     : armTrajectory;
   // A bracing palm must bear on the front of its thigh (`admitBendBrace`).
   const braced: IAutoMovieMotionHumanPosture | undefined =
-    region === undefined ? undefined : admitBendBrace(body, trajectory, down, free);
+    region === undefined
+      ? undefined
+      : admitBendBrace(body, trajectory, down, free);
   if (hold === 0 || window !== null)
     return { ...trajectory, ...HumanPhysics.declared(context.params, window) };
 
@@ -454,6 +442,6 @@ export function planBendStrategy(
 function bones(
   body: IAutoMovieMotionHumanBody,
   posture: IAutoMovieMotionHumanPosture,
-): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> {
+): IAutoMovieResolvedBones {
   return poseBones(body, resolveHumanPosture(body, posture).pose);
 }
