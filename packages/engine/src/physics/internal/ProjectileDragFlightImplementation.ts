@@ -36,10 +36,10 @@ export namespace ProjectileDragFlightImplementation {
    * The halving stops at the 52 bits of a double's mantissa, past which a step
    * cannot shrink.
    *
-   * The flight is integrated in chunks of `CHUNK` steps, each started from the
-   * previous chunk's end, so a read far along the flight integrates only up to
-   * its chunk, and every chunk depends on the launch alone: reads in any order
-   * give the same values. Times before launch read the launch state; an
+   * The flight is integrated in chunks of `CHUNK` steps, the first one here and
+   * a later one by the read past it, each started from the previous chunk's
+   * end: every chunk depends on the launch alone, so reads in any order give
+   * the same values. Times before launch read the launch state; an
    * unbounded request throws before any chunks are allocated. Projectile data
    * must remain unchanged while its reader is used.
    * Parameter projectile: A projectile with drag.
@@ -150,27 +150,32 @@ export namespace ProjectileDragFlightImplementation {
       h /= 2;
     }
 
-    // Chunks integrated on demand, in order, each from its predecessor's end.
+    // The launch's own chunk is integrated here; a read past it integrates the
+    // chunks between, each from its predecessor's end.
     const span: number = DRAG_CHUNK * h;
-    const chunks: IAutoMovieIntegrateMotionTrajectory.ITrajectory[] = [];
+    function integrate(
+      index: number,
+      start: number[],
+    ): IAutoMovieIntegrateMotionTrajectory.ITrajectory {
+      return AutoMovieEngineMotionTrajectory.integrateMotionTrajectory({
+        f,
+        x0: start,
+        t0: index * span,
+        t1: (index + 1) * span,
+        h,
+      });
+    }
+    const launch: IAutoMovieIntegrateMotionTrajectory.ITrajectory = integrate(
+      0,
+      x0,
+    );
     function chunk(
       index: number,
     ): IAutoMovieIntegrateMotionTrajectory.ITrajectory {
-      while (chunks.length <= index) {
-        const c: number = chunks.length;
-        const start: number[] =
-          c === 0 ? x0 : chunks[c - 1]!.at(chunks[c - 1]!.t1).x;
-        chunks.push(
-          AutoMovieEngineMotionTrajectory.integrateMotionTrajectory({
-            f,
-            x0: start,
-            t0: c * span,
-            t1: (c + 1) * span,
-            h,
-          }),
-        );
-      }
-      return chunks[index]!;
+      let trajectory: IAutoMovieIntegrateMotionTrajectory.ITrajectory = launch;
+      for (let c: number = 1; c <= index; c++)
+        trajectory = integrate(c, trajectory.at(trajectory.t1).x);
+      return trajectory;
     }
     const flight: IAutoMovieProjectileFlight = {
       step: h,

@@ -336,6 +336,20 @@ export namespace AutoMovieEnginePhysicalProjectile {
         );
     }
 
+    // The flight is solved once and read at every second of the scan.
+    const flown: IAutoMovieProjectile =
+      projectile.drag === undefined || projectile.flight !== undefined
+        ? projectile
+        : {
+            ...projectile,
+            flight:
+              ProjectileDragFlightImplementation.projectileDragFlight(
+                projectile,
+              ),
+          };
+    const at: (seconds: number) => IAutoMovieProjectileState =
+      AutoMovieEngineAir.prepareProjectile(flown);
+
     // The resolver's weapon needs an owner no collider is named after.
     const ids: string[] = colliders.map(
       (c: IAutoMovieProjectileFirstContact.ICollider): string => c.id,
@@ -343,7 +357,7 @@ export namespace AutoMovieEnginePhysicalProjectile {
     let owner: string = "projectile";
     while (ids.includes(owner)) owner = `${owner}'`;
 
-    const step: number = AutoMovieEnginePhysicalProjectile.contactStep(projectile, span, options);
+    const step: number = AutoMovieEnginePhysicalProjectile.contactStep(flown, span, options);
 
     function tail(
       state: IAutoMovieProjectileState,
@@ -359,10 +373,7 @@ export namespace AutoMovieEnginePhysicalProjectile {
           );
     }
     function segment(seconds: number): [IAutoMovieVector3, IAutoMovieVector3] {
-      const state: IAutoMovieProjectileState = AutoMovieEngineAir.projectileAt(
-        projectile,
-        seconds,
-      );
+      const state: IAutoMovieProjectileState = at(seconds);
       return [state.position, tail(state) ?? state.position];
     }
     const events: IAutoMovieResolveContactEvents.IEvent[] =
@@ -373,28 +384,25 @@ export namespace AutoMovieEnginePhysicalProjectile {
             owner,
             radius: options.radius,
             position: (seconds: number): IAutoMovieVector3 =>
-              AutoMovieEngineAir.projectileAt(projectile, seconds).position,
+              at(seconds).position,
             sample: (
               seconds: number,
             ): IAutoMovieResolveContactEvents.IWeaponFrame => {
-              const state: IAutoMovieProjectileState = AutoMovieEngineAir.projectileAt(
-                projectile,
-                seconds,
-              );
+              const state: IAutoMovieProjectileState = at(seconds);
               return { position: state.position, tail: tail(state) };
             },
             ...(options.tail === undefined
               ? {}
               : {
                   tail: (seconds: number): IAutoMovieVector3 =>
-                    tail(AutoMovieEngineAir.projectileAt(projectile, seconds))!,
+                    tail(at(seconds))!,
                 }),
             // Every point of the flight moves no faster over a window than the
             // step's own bound reads over it (`projectileContactSpeed`).
             speed:
               (): IAutoMovieResolveContactEvents.Speed =>
               (from: number, to: number): number =>
-                AutoMovieEnginePhysicalProjectile.contactSpeed(projectile, { from, to }, options),
+                AutoMovieEnginePhysicalProjectile.contactSpeed(flown, { from, to }, options),
           },
         ],
         bodies: colliders.map(
@@ -436,7 +444,7 @@ export namespace AutoMovieEnginePhysicalProjectile {
                     departure: (
                       contact: IAutoMovieResolveContactEvents.IInitialContact,
                     ): IAutoMovieResolveContactEvents.IDeparture | undefined =>
-                      departure.call(c, projectile, options, contact),
+                      departure.call(c, flown, options, contact),
                   }),
             };
           },
@@ -804,11 +812,13 @@ export namespace AutoMovieEnginePhysicalProjectile {
     if (steps < 1)
       throw new RangeError(`projectile hit steps must be >= 1, but was ${steps}`);
 
+    const at: (seconds: number) => IAutoMovieProjectileState =
+      AutoMovieEngineAir.prepareProjectile(projectile);
     const dt: number = tMax / steps;
-    let prev: IAutoMovieVector3 = AutoMovieEngineAir.projectileAt(projectile, 0).position;
+    let prev: IAutoMovieVector3 = at(0).position;
     for (let i: number = 1; i <= steps; ++i) {
       const t: number = i * dt;
-      const cur: IAutoMovieVector3 = AutoMovieEngineAir.projectileAt(projectile, t).position;
+      const cur: IAutoMovieVector3 = at(t).position;
       const s: number | null = AutoMovieEnginePhysicalProjectile.segmentSphere(
         prev,
         cur,
