@@ -153,8 +153,14 @@ export namespace AutoMovieEngineQuaternion {
 
   /**
    * Rotates a vector by a unit quaternion into a caller's record, allocating
-   * nothing (ozz-animation 744eb9d,
-   * `include/ozz/animation/runtime/local_to_model_job.h`, MIT).
+   * nothing.
+   *
+   * Use it inside a loop that rotates many vectors. Elsewhere use
+   * `rotateVector`. No refusal.
+   *
+   * Follows ozz-animation 744eb9d,
+   * `include/ozz/animation/runtime/local_to_model_job.h`, MIT, whose caller
+   * owns the buffers.
    *
    * @param q The unit quaternion.
    * @param v The vector.

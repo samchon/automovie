@@ -1335,8 +1335,14 @@ export namespace AutoMovieEngineMath {
   }
 
   /**
-   * The square of `segmentSegmentDistance`, square metres, without its root
-   * (fcl ae86ecd, `capsule_capsule-inl.h`, `closestPtSegmentSegment`, BSD-3).
+   * Reads the square of the distance between two segments, square metres.
+   *
+   * Use it to compare a distance with a radius: compare this with the radius
+   * squared. Where the distance itself is needed use `segmentSegmentDistance`.
+   * No refusal.
+   *
+   * Follows fcl ae86ecd, `capsule_capsule-inl.h`, `closestPtSegmentSegment`,
+   * BSD-3.
    *
    * @param a The first segment's start, metres.
    * @param b Its end.
@@ -1360,8 +1366,13 @@ export namespace AutoMovieEngineMath {
   }
 
   /**
-   * The square of `pointSegmentDistance`, square metres, without its root (fcl
-   * ae86ecd, `capsule_capsule-inl.h`, BSD-3).
+   * Reads the square of the distance from a point to a segment, square metres.
+   *
+   * Use it to compare a distance with a radius: compare this with the radius
+   * squared. Where the distance itself is needed use `pointSegmentDistance`. No
+   * refusal.
+   *
+   * Follows fcl ae86ecd, `capsule_capsule-inl.h`, BSD-3.
    *
    * @param point The point, metres.
    * @param start The segment's start.

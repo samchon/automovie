@@ -575,8 +575,16 @@ export namespace AutoMovieEngineMotionSampling {
   }
 
   /**
-   * Smooths a cut by carrying the outgoing pose on at a decaying rate and
-   * fading it into the incoming one (Holden 2023, "Dead Blending").
+   * Smooths a cut into a motion whose rate at the cut is unknown.
+   *
+   * The outgoing pose runs on at a decaying rate while the incoming one fades
+   * in, so pose and rate are continuous at the cut. Use it for an interruption.
+   * Where the incoming rate is known use `inertializePose`. Apply plants and
+   * grips after it. No refusal.
+   *
+   * Skill and seed change nothing here.
+   *
+   * Follows Holden 2023, "Dead Blending".
    *
    * @param props The outgoing state, the fade and the halflife.
    * @returns The pose for the seconds since the cut and the incoming pose then.
@@ -591,8 +599,14 @@ export namespace AutoMovieEngineMotionSampling {
   }
 
   /**
-   * Smooths one rigid frame's cut as `prepareDeadBlend` does a pose's (Holden
-   * 2023, "Dead Blending").
+   * Smooths one rigid frame's cut as `prepareDeadBlend` smooths a pose's.
+   *
+   * Use it for a prop or a root. Where the incoming rate is known use
+   * `prepareInertialTransform`. No refusal.
+   *
+   * Skill and seed change nothing here.
+   *
+   * Follows Holden 2023, "Dead Blending".
    *
    * @param props The outgoing state, the fade and the halflife.
    * @returns The frame for the seconds since the cut and the incoming frame

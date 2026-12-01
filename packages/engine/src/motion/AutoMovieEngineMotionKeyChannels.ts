@@ -11,9 +11,13 @@ import type { IAutoMovieEngineMotionKeyChannelScalar } from "./IAutoMovieEngineM
 import type { IAutoMovieEngineMotionKeyChannelVector } from "./IAutoMovieEngineMotionKeyChannelVector";
 
 /**
- * Several channels on shared key times, each read as
- * `AutoMovieEngineMotionKeyCurve` reads it alone, with closed-form bounds per
- * segment.
+ * Several channels on one set of key times, read by second and bounded per
+ * segment without sampling.
+ *
+ * Use it for an act's joints, hand path and root together. For one channel
+ * alone use `AutoMovieEngineMotionKeyCurve`, whose reads these equal.
+ *
+ * Skill and seed change nothing here.
  */
 export namespace AutoMovieEngineMotionKeyChannels {
   /** One channel, by its value's kind. */
@@ -106,15 +110,24 @@ export namespace AutoMovieEngineMotionKeyChannels {
   export type RefusalKind = "times" | "count" | "velocity";
 
   /**
-   * Prepares channels on shared key times (Godot 7c97c29,
-   * `scene/resources/animation.cpp`; drake a09e193,
-   * `kinematic_trajectory_optimization.cc`, `AddPositionBounds`; fcl ae86ecd,
-   * `spline_motion-inl.h`, `computeTBound`).
+   * Prepares channels once, so a read costs one binary search and one
+   * polynomial per channel.
+   *
+   * `peak`, `range`, `box`, `within` and `travel` are closed forms over segment
+   * `i`, from `times[i]` to `times[i + 1]`. Use `within` for joint limits
+   * between keys and `travel` to certify clearance.
+   *
+   * Follows Godot 7c97c29, `scene/resources/animation.cpp`, MIT, for the reads.
+   * The bounds follow drake a09e193, `kinematic_trajectory_optimization.cc`,
+   * `AddPositionBounds`, and fcl ae86ecd, `spline_motion-inl.h`,
+   * `computeTBound`, both BSD-3.
    *
    * @param props The key times and channels.
-   * @returns The channels, or a refusal: `times` that do not increase; `count`
-   *   for a channel without one key per time; `velocity` for a declared rate
-   *   that turns a segment back.
+   * @returns The channels, or a refusal: `times` (axis `times[i]`) that do not
+   *   increase: merge or move the key; `count` (axis `channels.<name>`) without
+   *   one key per time: add the missing keys; `velocity` (axis
+   *   `channels.<name>.keys[i]`) for a rate that turns a segment back: use one
+   *   in `feasible`, or add a key there.
    * @todo Not implemented: the call throws until its body lands.
    */
   export function prepare(

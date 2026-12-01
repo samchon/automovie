@@ -8,7 +8,16 @@ import { pendingKernel } from "../internal/pendingKernel";
 import type { IAutoMovieEnginePrepared } from "./IAutoMovieEnginePrepared";
 import type { IAutoMovieEngineRefusal } from "./IAutoMovieEngineRefusal";
 
-/** Places a two-bone limb on a target in closed form, for any rig. */
+/**
+ * Places a two-bone limb, such as an arm, a leg or a boom, so its end meets a
+ * target, in closed form.
+ *
+ * Use it at every sample for a limb that has a goal. For a longer chain use
+ * `AutoMovieEngineMotionChain.reach`. For a swivel chosen against joint limits
+ * use `AutoMovieEngineHingedArmSwivel`.
+ *
+ * Skill and seed change nothing here.
+ */
 export namespace AutoMovieEngineMotionTwoBone {
   /** A limb prepared for many targets. */
   export interface IJob {
@@ -80,12 +89,22 @@ export namespace AutoMovieEngineMotionTwoBone {
   export type RefusalKind = "length" | "hinge";
 
   /**
-   * Prepares a limb's lengths and hinge (ozz-animation 744eb9d,
-   * `src/animation/runtime/ik_two_bone_job.cc`, MIT).
+   * Prepares a limb once, so each target costs one law-of-cosines solve.
+   *
+   * The end lands on a target within reach. A farther target is approached
+   * along the same line without the limb snapping straight, as `soften` says. A
+   * target along the pole keeps the base's bend side.
+   *
+   * Joint limits are not read: project the result with
+   * `AutoMovieEngineMotionJointProjection`.
+   *
+   * Follows ozz-animation 744eb9d, `src/animation/runtime/ik_two_bone_job.cc`,
+   * MIT.
    *
    * @param job The limb and its pose before the job.
-   * @returns The limb, or a refusal: `length` for a bone of no length; `hinge`
-   *   for an axis along a bone.
+   * @returns The limb, or a refusal: `length` (axis `mid` or `end`) for a bone
+   *   of no length: give it one; `hinge` (axis `hinge`) for an axis along a
+   *   bone: give one across it.
    * @todo Not implemented: the call throws until its body lands.
    */
   export function prepare(

@@ -161,14 +161,27 @@ export namespace AutoMovieEngineMotionFrame {
   export type AttachRefusal = "parents" | "opposed";
 
   /**
-   * Attaches a frame to parents whose weights change over time, each with a
-   * fixed offset (Blender 93044e1, `blenkernel/intern/constraint.cc`, Child
-   * Of, for its behaviour only; MoveIt 2 5399d29,
-   * `moveit_core/robot_state/src/attached_body.cpp`, BSD-3).
+   * Holds a frame in parents whose weights change over time, each at a fixed
+   * offset.
+   *
+   * Use it for a prop passed between hands, an object two people carry, or a
+   * hand sliding on a rail. For one rigid parent use an `offset` target with
+   * `transform`.
+   *
+   * Positions blend by weight, and rotations by the weighted mean quaternion.
+   * Where the weights sum to 0 the child's own frame holds. A weight that steps
+   * makes the frame jump: ramp it.
+   *
+   * Skill and seed change nothing here.
+   *
+   * Follows MoveIt 2 5399d29, `moveit_core/robot_state/src/attached_body.cpp`,
+   * BSD-3, for the fixed offset, and Markley 2007, "Averaging quaternions", for
+   * the blend.
    *
    * @param attachment The child, the second and the parents.
-   * @returns The attached frame, or a refusal: `parents` for none; `opposed`
-   *   for parents half a turn apart at equal weight.
+   * @returns The attached frame, or a refusal: `parents` (axis `parents`) for
+   *   none: give one; `opposed` (axis `parents[i].offset`) for parents half a
+   *   turn apart at `second`: give the offset.
    * @todo Not implemented: the call throws until its body lands.
    */
   export function attach(

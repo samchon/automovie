@@ -172,16 +172,26 @@ export namespace AutoMovieEngineMotionProfile {
     | "phase";
 
   /**
-   * Takes joints between any two states within speed, acceleration and jerk
-   * limits (ruckig 14c9814, `src/ruckig/position_third_step1.cpp`,
-   * `position_third_step2.cpp` and `include/ruckig/calculator_target.hpp`,
-   * MIT).
+   * Takes one or more joints from any state to any other in the least time,
+   * within speed, acceleration and jerk limits.
+   *
+   * Use it for a robot arm, a crane or a stroke that starts or ends moving. For
+   * a move from rest to rest in a stated window use a `minimum-jerk` profile
+   * with `prepare`. For a path already drawn use
+   * `AutoMovieEngineMotionTrajectoryPlanner`.
+   *
+   * Skill and seed change nothing here.
+   *
+   * Follows ruckig 14c9814, `src/ruckig/position_third_step1.cpp`,
+   * `position_third_step2.cpp` and `include/ruckig/calculator_target.hpp`, MIT.
    *
    * @param transfer The joints, start, duration and synchronization.
-   * @returns The plan, or a refusal: `joints` for none; `state` for an end
-   *   state past its limits; `bounds` for a position range the move leaves;
-   *   `duration` for one no joint profile meets; `phase` for joints that share
-   *   no straight line.
+   * @returns The plan, or a refusal: `joints` (axis `joints`) for none: give
+   *   one; `state` (axis `joints[i].from` or `.to`) past its limits: slow it
+   *   into `feasible`; `bounds` (axis `joints[i]`) for a move that leaves its
+   *   range: widen it; `duration` (axis `duration`) too short: use one in
+   *   `feasible`; `phase` (axis `synchronize`) for joints on no straight line:
+   *   use `time`.
    * @todo Not implemented: the call throws until its body lands.
    */
   export function transfer(
