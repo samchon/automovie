@@ -1,3 +1,4 @@
+import type { AutoMovieEngineMotionKeyCurve } from "@automovie/engine";
 import {
   AutoMovieEngineMotionSampling,
   AutoMovieEngineQuaternion,
@@ -7,43 +8,49 @@ import type {
   AutoMovieHumanSide,
   IAutoMovieMotionEvent,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanFoot,
-  IAutoMovieMotionHumanModifier,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPosture,
-  IAutoMovieMotionHumanPrimitive,
+  IAutoMovieMotionHumanPreparedContact,
+  IAutoMovieMotionHumanPreparedLimb,
+  IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieMotionHumanPreparedRoot,
   IAutoMovieMotionHumanStep,
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { readPreparedVector } from "../../perform/internal/readPreparedCurve";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
-import { placeHumanLeg, prepareHumanLegArc } from "./AutoMovieMotionHumanLeg";
+import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
-import type { IHumanShuffleResult } from "./IHumanShuffleResult";
+import {
+  type IHumanLegKey,
+  prepareHumanLegTrack,
+} from "./prepareHumanLegTrack";
+import { prepareHumanPart } from "./prepareHumanPart";
+import { prepareHumanRootTrack } from "./prepareHumanRootTrack";
 
 /*
- * The primitives of fighting-stance steps (`AutoMovieMotionHumanStep.shuffle`).
+ * Fighting-stance steps as tracks (`AutoMovieMotionHumanStep.shuffle`).
  *
  * Every step moves the stance rigidly, closed form: each foot's place is
  * turned about the pivot's ball (or the middle of the two ankles) by the turn
  * and moved by the travel; on a last step that changes lead, each foot lands
  * on the mirror, across the facing through the stance's middle, of the other
- * foot's place instead. A swinging foot rides `humanLegArc`
- * from its place to the next on minimum-jerk progress over its window
- * (Flash and Hogan 1985), lifted by the clearance when it steps and not at
- * all when it is dragged; a pivot foot turns about its ball on the floor. The
- * root follows the mean of the two ankles' displacement and turns its heading
- * with the stance. Each foot holds its last place to the end of the act, so
- * the base never takes it back.
+ * foot's place instead. A swinging foot is keyed at quarters of its window on
+ * minimum-jerk progress (Flash and Hogan 1985), lifted by the clearance when
+ * it steps and not at all when it is dragged; a pivot foot turns about its
+ * ball on the floor. The root follows the mean of the two ankles' displacement
+ * from the entry's and turns its heading with the stance. Each foot holds its
+ * last place to the end of the act.
  */
-export function motionHumanShuffle<Instant extends string>(
+export function prepareHumanShuffle<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanStep.IShuffle<Instant>,
   clearance: number,
-): IHumanShuffleResult {
+): IAutoMovieMotionHumanPreparedPart {
   const phases: IAutoMovieMotionHumanPhases<Instant> = props.phases;
   const travel: IAutoMovieVector3 = { x: props.travel.x, y: 0, z: props.travel.z };
   const turn: number = props.turn ?? 0;
@@ -223,151 +230,213 @@ export function motionHumanShuffle<Instant extends string>(
     if (side === first) return [lift + shift, land + shift];
     return trail === undefined ? undefined : [trail[0] + shift, trail[1] + shift];
   }
-  // A foot's place at a second: held between windows, on its arc within one.
-  function place(side: AutoMovieHumanSide): (seconds: number) => IAutoMovieMotionHumanFoot.IPlacement {
-    const rise: number =
-      side === props.pivot ||
-      (side === second && follow?.type === "drag")
-        ? 0
-        : clearance;
-    const arcs: ((progress: number) => IAutoMovieMotionHumanFoot.IPlacement)[] =
-      Array.from({ length: count }, (_: unknown, k: number) =>
-        side === props.pivot
-          ? (progress: number): IAutoMovieMotionHumanFoot.IPlacement =>
-              HumanFoot.pivot(
-                context.body,
-                side,
-                { type: "socket", socket: "ball" },
-                prepareHumanFootPoint(context.body, side, "ball")(places[side][k]!),
-                HumanFoot.heading(places[side][k]!.rotation) + turn * progress,
-                HumanFoot.pitch(places[side][k]!.rotation),
-              )
-          : turn !== 0 && !(swap && k === count - 1)
-            ? (progress: number): IAutoMovieMotionHumanFoot.IPlacement => {
-                const s: number = Math.min(1, Math.max(0, progress));
-                const at: IAutoMovieMotionHumanFoot.IPlacement = turned(
-                  places[side][k]!,
-                  centres[k]!,
-                  turn * s,
-                  AutoMovieEngineVector3.scale(travel, s),
-                );
-                // The drop of a landing airborne foot, spread over the arc.
-                const drop: number = places[side][k + 1]!.ankle.y - places[side][k]!.ankle.y;
-                return {
-                  ankle: { ...at.ankle, y: at.ankle.y + drop * s + 4 * rise * s * (1 - s) },
-                  rotation: at.rotation,
-                };
-              }
-            : prepareHumanLegArc(places[side][k]!, places[side][k + 1]!, rise),
+  // A foot's place part of the way through its k-th step, read at keys alone.
+  function between(
+    side: AutoMovieHumanSide,
+    k: number,
+    share: number,
+  ): IAutoMovieMotionHumanFoot.IPlacement {
+    const start: IAutoMovieMotionHumanFoot.IPlacement = places[side][k]!;
+    const end: IAutoMovieMotionHumanFoot.IPlacement = places[side][k + 1]!;
+    if (side === props.pivot)
+      return HumanFoot.pivot(
+        context.body,
+        side,
+        { type: "socket", socket: "ball" },
+        prepareHumanFootPoint(context.body, side, "ball")(start),
+        HumanFoot.heading(start.rotation) + turn * share,
+        HumanFoot.pitch(start.rotation),
       );
-    return (seconds: number): IAutoMovieMotionHumanFoot.IPlacement => {
-      for (let k: number = 0; k < count; ++k) {
-        const w: readonly [number, number] | undefined = windowOf(side, k);
-        if (w === undefined) return places[side][0]!;
-        if (seconds < w[0]) return places[side][k]!;
-        if (seconds <= w[1]) return arcs[k]!(progress(w, seconds));
-      }
-      return places[side][count]!;
+    const rise: number =
+      side === second && follow?.type === "drag" ? 0 : clearance;
+    const swung: IAutoMovieMotionHumanFoot.IPlacement =
+      turn !== 0 && !(swap && k === count - 1)
+        ? turned(
+            start,
+            centres[k]!,
+            turn * share,
+            AutoMovieEngineVector3.scale(travel, share),
+          )
+        : {
+            ankle: AutoMovieEngineVector3.lerp(start.ankle, end.ankle, share),
+            rotation: AutoMovieEngineQuaternion.slerp(
+              start.rotation,
+              end.rotation,
+              share,
+            ),
+          };
+    return {
+      ankle: {
+        ...swung.ankle,
+        y:
+          start.ankle.y +
+          (end.ankle.y - start.ankle.y) * share +
+          4 * rise * share * (1 - share),
+      },
+      rotation: swung.rotation,
     };
   }
-  const placed: Record<AutoMovieHumanSide, (seconds: number) => IAutoMovieMotionHumanFoot.IPlacement> = {
-    left: place("left"),
-    right: place("right"),
-  };
-  // Whether a foot bears on the floor: outside its swings, and through a
-  // pivot.
-  function bearing(side: AutoMovieHumanSide, seconds: number): boolean {
-    if (side === props.pivot) return true;
-    for (let k: number = 0; k < count; ++k) {
-      const w: readonly [number, number] | undefined = windowOf(side, k);
-      if (w === undefined) return true;
-      if (seconds > w[0] && seconds < w[1]) return false;
-    }
-    return true;
-  }
-  // A free foot is another part's: neither written nor planted here.
+  // A free foot is another part's: neither keyed nor planted here.
   const free: AutoMovieHumanSide | undefined =
-    props.free === true && props.pivot !== undefined ? other(props.pivot) : undefined;
-  function leg(side: AutoMovieHumanSide): IAutoMovieMotionHumanPrimitive[] {
-    if (side === free || windowOf(side, 0) === undefined) return [];
-    const primitive: IAutoMovieMotionHumanPrimitive = placeHumanLeg({
-      body: context.body,
-      side,
-      from: lift,
-      to: duration,
-      placement: (
-        _: IAutoMovieMotionHumanPosture,
-        seconds: number,
-      ): IAutoMovieMotionHumanFoot.IPlacement => placed[side](seconds),
-      planted: (seconds: number): boolean => bearing(side, seconds),
-    });
-    return [{ ...primitive, reads: ["root", `${side}Leg`] }];
+    props.free === true && props.pivot !== undefined
+      ? other(props.pivot)
+      : undefined;
+  // Each window's ends are stops, and the keys between them keep a turning
+  // foot on its arc and a stepping one clear of the floor.
+  function keys(side: AutoMovieHumanSide): IHumanLegKey[] {
+    return places[side].slice(0, count).flatMap(
+      (_place: IAutoMovieMotionHumanFoot.IPlacement, k: number): IHumanLegKey[] => {
+        const window: readonly [number, number] | undefined = windowOf(side, k);
+        return window === undefined
+          ? []
+          : SHARES.map(
+              (share: number): IHumanLegKey => ({
+                type: share === 0 || share === 1 ? "stop" : "pass",
+                time: window[0] + (window[1] - window[0]) * share,
+                ...(share === 0
+                  ? placement(places[side][k]!)
+                  : share === 1
+                    ? placement(places[side][k + 1]!)
+                    : between(
+                        side,
+                        k,
+                        AutoMovieEngineMotionSampling.minimumJerkShare(share),
+                      )),
+              }),
+            );
+      },
+    ).filter(
+      (key: IHumanLegKey, i: number, all: readonly IHumanLegKey[]): boolean =>
+        i === 0 || key.time > all[i - 1]!.time,
+    );
   }
-  function displaced(side: AutoMovieHumanSide, seconds: number): IAutoMovieVector3 {
-    return AutoMovieEngineVector3.subtract(placed[side](seconds).ankle, entry[side].ankle);
-  }
-  // The stance's turn so far: each repetition's share of its whole span.
-  function turnedBy(seconds: number): number {
-    let sum: number = 0;
-    for (let k: number = 0; k < count; ++k)
-      sum += progress([lift + k * span, lift + (k + 1) * span], seconds);
-    return turn * sum;
-  }
-  // The root's carry is added to whatever places the root beneath (the
-  // entry, a flight's arc), so it claims no channel.
-  const root: IAutoMovieMotionHumanModifier = {
-    name: "shuffle.root",
-    stage: "warp",
-    channels: ["root"],
-    influence: { from: lift, to: duration, rise: 0, fall: 0, peak: 1 },
-    write: (write: IAutoMovieMotionHumanModifier.IWrite): IAutoMovieMotionHumanPosture => {
-      const mean: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
-        AutoMovieEngineVector3.add(
-          displaced("left", write.seconds),
-          displaced("right", write.seconds),
-        ),
-        0.5,
-      );
-      return {
-        ...write.posture,
-        root: AutoMovieEngineVector3.add(write.posture.root, { x: mean.x, y: 0, z: mean.z }),
-        yaw: write.posture.yaw + turnedBy(write.seconds),
-      };
-    },
-  };
-  // Each foot's plants, as shares of the act: between its swings, and
-  // through a pivot.
-  const ground = { kind: "ground" } as const;
-  function plants(side: AutoMovieHumanSide): IAutoMovieMotionHumanContactWindow[] {
-    if (side === free) return [];
-    const out: IAutoMovieMotionHumanContactWindow[] = [];
-    let open: number = 0;
-    for (let k: number = 0; k < count && side !== props.pivot; ++k) {
-      const w: readonly [number, number] | undefined = windowOf(side, k);
-      if (w === undefined) break;
-      // A foot in the air at the entry bears nothing before it lands.
-      if (w[0] > open && !(k === 0 && side === airborne))
-        out.push({ part: `${side}Foot`, kind: "plant", from: open / duration, to: w[0] / duration, support: ground });
-      open = w[1];
-    }
-    out.push({ part: `${side}Foot`, kind: "plant", from: open / duration, to: 1, support: ground });
-    return out;
-  }
-  const events: IAutoMovieMotionEvent[] = Array.from(
-    { length: count },
-    (_: unknown, k: number): IAutoMovieMotionEvent => ({
-      name: `step${k + 1}`,
-      share: (lift + (k + 1) * span) / duration,
-    }),
+  const legs: readonly IAutoMovieMotionHumanPreparedLimb[] = SIDES.filter(
+    (side: AutoMovieHumanSide): boolean =>
+      side !== free && windowOf(side, 0) !== undefined,
+  ).map(
+    (side: AutoMovieHumanSide): IAutoMovieMotionHumanPreparedLimb =>
+      prepareHumanLegTrack(context, {
+        side,
+        keys: keys(side),
+        from: lift,
+        to: duration,
+      }),
   );
-  return {
-    primitives: [...leg("left"), ...leg("right")],
-    modifiers: [root],
-    contacts: [...plants("left"), ...plants("right")],
-    events,
-    first,
-  };
+  // The root follows the mean of the two ankles' displacement and turns with
+  // the stance, keyed wherever a foot is.
+  const times: readonly number[] = [
+    ...new Set<number>([
+      lift,
+      ...legs.flatMap(
+        (leg: IAutoMovieMotionHumanPreparedLimb): readonly number[] =>
+          leg.position.times,
+      ),
+      lift + count * span,
+    ]),
+  ].sort((a: number, b: number): number => a - b);
+  function carried(seconds: number): IAutoMovieVector3 {
+    return legs.reduce(
+      (
+        sum: IAutoMovieVector3,
+        leg: IAutoMovieMotionHumanPreparedLimb,
+      ): IAutoMovieVector3 =>
+        AutoMovieEngineVector3.add(
+          sum,
+          AutoMovieEngineVector3.horizontal(
+            AutoMovieEngineVector3.scale(
+              AutoMovieEngineVector3.subtract(
+                readPreparedVector(leg.position, seconds),
+                entry[leg.limb === "leftLeg" ? "left" : "right"].ankle,
+              ),
+              0.5,
+            ),
+          ),
+        ),
+      { x: 0, y: 0, z: 0 },
+    );
+  }
+  const posture: IAutoMovieMotionHumanPosture = context.entry.posture;
+  function rests(i: number): "stop" | "pass" {
+    return i === 0 || i === times.length - 1 ? "stop" : "pass";
+  }
+  const root: IAutoMovieMotionHumanPreparedRoot = prepareHumanRootTrack({
+    from: lift,
+    to: duration,
+    position: times.map(
+      (time: number, i: number): AutoMovieEngineMotionKeyCurve.IVectorKey => ({
+        type: rests(i),
+        time,
+        value: AutoMovieEngineVector3.add(posture.root, carried(time)),
+      }),
+    ),
+    rotation: Array.from(
+      { length: count + 1 },
+      (_unused: unknown, k: number): AutoMovieEngineMotionKeyCurve.IRotationKey => ({
+        type: "stop",
+        time: lift + k * span,
+        value: humanPostureHeading({ ...posture, yaw: posture.yaw + turn * k }),
+      }),
+    ),
+  });
+  // Each foot's plants, as shares of the act: between its swings, and through
+  // a pivot.
+  function plants(side: AutoMovieHumanSide): IAutoMovieMotionHumanPreparedContact[] {
+    if (side === free) return [];
+    const windows: readonly (readonly [number, number])[] = Array.from(
+      { length: count },
+      (_unused: unknown, k: number): readonly [number, number] | undefined =>
+        side === props.pivot ? undefined : windowOf(side, k),
+    ).filter(
+      (
+        window: readonly [number, number] | undefined,
+      ): window is readonly [number, number] => window !== undefined,
+    );
+    return [-1, ...windows.keys()]
+      .map(
+        (k: number): IAutoMovieMotionHumanPreparedContact => ({
+          part: `${side}Foot`,
+          kind: "plant",
+          from: (windows[k]?.[1] ?? 0) / duration,
+          to: (windows[k + 1]?.[0] ?? duration) / duration,
+          support: { kind: "ground" },
+        }),
+      )
+      .filter(
+        (contact: IAutoMovieMotionHumanPreparedContact, k: number): boolean =>
+          contact.to > contact.from && !(k === 0 && side === airborne),
+      );
+  }
+  return prepareHumanPart({
+    tracks: [root, ...legs],
+    contacts: SIDES.flatMap(plants),
+    events: Array.from(
+      { length: count },
+      (_unused: unknown, k: number): IAutoMovieMotionEvent => ({
+        name: `step${k + 1}`,
+        share: (lift + (k + 1) * span) / duration,
+      }),
+    ),
+  });
 }
+
+/*
+ * A foot's place alone.
+ */
+function placement(
+  foot: IAutoMovieMotionHumanFoot.IPlacement,
+): IAutoMovieMotionHumanFoot.IPlacement {
+  return { ankle: foot.ankle, rotation: foot.rotation };
+}
+
+/*
+ * Both sides.
+ */
+const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];
+
+/*
+ * The shares of a foot's window its keys stand at.
+ */
+const SHARES: readonly number[] = [0, 0.25, 0.5, 0.75, 1];
 
 /*
  * Refuses a window that does not close after it opens, on its axis.
@@ -382,15 +451,6 @@ function ordered(axis: string, value: string, from: number, to: number): void {
       reason: `the window closes at ${to} s, not after it opens at ${from} s`,
       fix: "close the window at an instant after the one that opens it",
     });
-}
-
-/*
- * The minimum-jerk progress over a window at a second, held at both ends.
- */
-function progress(window: readonly [number, number], seconds: number): number {
-  return AutoMovieEngineMotionSampling.minimumJerkShare(
-    Math.min(1, Math.max(0, (seconds - window[0]) / (window[1] - window[0]))),
-  );
 }
 
 /*

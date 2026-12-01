@@ -27,7 +27,6 @@ import type {
 
 import { HumanSupportCarry } from "../carrier/internal/HumanSupportCarry";
 import { HumanSupportFrame } from "../carrier/internal/HumanSupportFrame";
-import { motionHumanShuffle } from "../compose/internal/motionHumanShuffle";
 import { humanSteppingCapture, humanSteppingToward } from "../compose/internal/motionHumanStepping";
 import { walk } from "../compose/locomotion/walk";
 import { walkLevelSupport } from "../compose/locomotion/walkLevelSupport";
@@ -36,6 +35,7 @@ import { walkPlayback } from "../compose/locomotion/walkPlayback";
 import type { IHumanWalkPlan } from "../compose/locomotion/IHumanWalkPlan";
 import { type IPlannedWalk, planHumanWalk } from "../compose/locomotion/planHumanWalk";
 import { prepareHumanWalk } from "../compose/locomotion/prepareHumanWalk";
+import { prepareHumanShuffle } from "../compose/prepared/prepareHumanShuffle";
 import { joinHumanParts } from "../compose/prepared/joinHumanParts";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanAuthoring } from "./AutoMovieMotionHumanAuthoring";
@@ -629,9 +629,8 @@ export namespace AutoMovieMotionHumanStep {
    * to the end of the act. A stepping foot is lifted on a parabola peaking at
    * `step.clearance`; a dragged foot slides on the floor; a pivot foot turns
    * about its ball. The root is carried by the mean of the two ankles'
-   * displacement and turned with the stance, a `warp`-stage modifier added over
-   * whatever places it (the entry, a flight's arc), so the pelvis stays over
-   * the base. Each foot's plants are contact windows between its swings; a foot
+   * displacement from where it entered and turned with the stance, so the
+   * pelvis stays over the base. Each foot's plants are contact windows between its swings; a foot
    * that stays or pivots bears throughout, and a dragged foot bears no plant
    * while it slides. The events `step<k>` close each step.
    *
@@ -656,30 +655,20 @@ export namespace AutoMovieMotionHumanStep {
    * @param context The occurrence's context, whose entry stands the feet.
    * @param props The phases, the travel, the first foot, its window and the
    *   follow.
-   * @returns The part: the moving legs' primitives, the root's modifier, the
-   *   plants and the default it read.
+   * @returns The part: the moving legs' tracks, the root's, the plants and the
+   *   default it read.
    * @throws {AutoMovieMotionHumanRefusal} `parameter`, as above.
-   * @todo Returns a stateful part; its body must prepare an
-   *   `IAutoMovieMotionHumanPreparedPart` and return that.
    */
   export function shuffle<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanStep.IShuffle<Instant>,
-  ): IAutoMovieMotionHumanAuthoring.IPart {
+  ): IAutoMovieMotionHumanPreparedPart {
     const clearance: IAutoMovieMotionHumanDefault.INumbered =
       AutoMovieMotionHumanDefaults.number(context, { key: "step.clearance" });
-    const stepped: motionHumanShuffle.IResult = motionHumanShuffle(
-      context,
-      props,
-      clearance.value,
-    );
-    return AutoMovieMotionHumanAuthoring.part({
-      primitives: stepped.primitives,
-      modifiers: stepped.modifiers,
-      contacts: stepped.contacts,
-      events: stepped.events,
+    return {
+      ...prepareHumanShuffle(context, props, clearance.value),
       defaults: [clearance.use],
-    });
+    };
   }
 
   /**

@@ -8,20 +8,16 @@ import type {
   IAutoMovieMotionEvent,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPreparedContact,
-  IAutoMovieMotionHumanPreparedLimb,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanPreparedRoot,
   IAutoMovieMotionHumanPreparedTrack,
   IAutoMovieMotionHumanStep,
-  IAutoMovieResolvedBone,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { IPreparedLimbGoal } from "../../perform/internal/IPreparedLimbGoal";
-import { readPreparedLimb } from "../../perform/internal/readPreparedLimb";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
-import { prepareHumanCurve } from "../prepared/prepareHumanCurve";
 import { prepareHumanJointTrack } from "../prepared/prepareHumanJointTrack";
+import { type IHumanLegKey, prepareHumanLegTrack } from "../prepared/prepareHumanLegTrack";
 import { prepareHumanPart } from "../prepared/prepareHumanPart";
 import { prepareHumanRootTrack } from "../prepared/prepareHumanRootTrack";
 import type { IHumanWalkFootKey } from "./IHumanWalkFootKey";
@@ -62,7 +58,20 @@ export function prepareHumanWalk(
       root(context, plan, feet, from, to),
       ...SIDES.flatMap(
         (side: AutoMovieHumanSide): IAutoMovieMotionHumanPreparedTrack[] => [
-          leg(context, side, feet[side], from, to),
+          prepareHumanLegTrack(context, {
+            side,
+            keys: feet[side].map(
+              (key: IHumanWalkFootKey): IHumanLegKey => ({
+                type: key.type,
+                time: from + key.time,
+                ankle: key.ankle,
+                rotation: key.rotation,
+              }),
+            ),
+            from,
+            to,
+            settled: from + feet[side][1]!.time,
+          }),
           prepareHumanJointTrack({
             from,
             to,
@@ -250,94 +259,6 @@ function before(
   return keys.reduce(
     (last: IHumanWalkFootKey, key: IHumanWalkFootKey): IHumanWalkFootKey =>
       key.time <= time ? key : last,
-  );
-}
-
-/*
- * A leg on its foot's keys.
- */
-function leg(
-  context: IAutoMovieMotionHumanActionContext,
-  side: AutoMovieHumanSide,
-  keys: readonly IHumanWalkFootKey[],
-  from: number,
-  to: number,
-): IAutoMovieMotionHumanPreparedLimb {
-  const hips: IAutoMovieResolvedBone = context.body.poseResolution
-    .resolveMap(context.entry.pose, undefined, new Set(["hips"] as const))
-    .get("hips")!;
-  const entered: IPreparedLimbGoal = readPreparedLimb(
-    context.body,
-    `${side}Leg`,
-    { position: hips.worldPosition, rotation: hips.worldRotation },
-    {
-      upper: jointOf(context, `${side}UpperLeg`),
-      lower: jointOf(context, `${side}LowerLeg`),
-      end: jointOf(context, `${side}Foot`),
-    },
-  );
-  const settled: number = keys[Math.min(2, keys.length - 1)]!.time;
-  return {
-    type: "limb",
-    limb: `${side}Leg`,
-    from,
-    to,
-    position: prepareHumanCurve({
-      type: "vector",
-      keys: keys.map(
-        (key: IHumanWalkFootKey): AutoMovieEngineMotionKeyCurve.IVectorKey => ({
-          type: key.type,
-          time: from + key.time,
-          value: key.ankle,
-        }),
-      ),
-    }),
-    rotation: prepareHumanCurve({
-      type: "rotation",
-      keys: keys.map(
-        (
-          key: IHumanWalkFootKey,
-        ): AutoMovieEngineMotionKeyCurve.IRotationKey => ({
-          type: key.type,
-          time: from + key.time,
-          value: key.rotation,
-        }),
-      ),
-    }),
-    swivel: settling(entered.swivel, from, settled),
-    twist: settling(entered.twist, from, settled),
-  };
-}
-
-/*
- * A value that settles to 0 from its entry.
- */
-function settling(
-  value: number,
-  from: number,
-  seconds: number,
-): IAutoMovieMotionHumanPreparedLimb["swivel"] {
-  return prepareHumanCurve({
-    type: "scalar",
-    keys: [
-      { type: "stop", time: from, value },
-      { type: "stop", time: from + seconds, value: 0 },
-    ],
-  });
-}
-
-/*
- * An entry joint's record.
- */
-function jointOf(
-  context: IAutoMovieMotionHumanActionContext,
-  bone: `${AutoMovieHumanSide}${"UpperLeg" | "LowerLeg" | "Foot"}`,
-): IAutoMovieMotionHumanActionContext["entry"]["pose"]["joints"][number] {
-  return (
-    context.entry.pose.joints.find(
-      (joint: IAutoMovieMotionHumanActionContext["entry"]["pose"]["joints"][number]): boolean =>
-        joint.bone === bone,
-    ) ?? { bone, flexion: 0, abduction: 0, twist: 0 }
   );
 }
 
