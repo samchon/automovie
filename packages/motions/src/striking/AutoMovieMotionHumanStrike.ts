@@ -312,14 +312,17 @@ export namespace AutoMovieMotionHumanStrike {
       },
       least: 0.12,
     });
+    const recovery: number = AutoMovieMotionHumanVariation.quantity(context, {
+      range: STRIKING_RANGES.punchRecovery,
+    }).value;
     const phases: IAutoMovieMotionHumanPhases<
       "deliver" | "drive" | "impact" | "return" | "start" | "end" | "launch" | "recovered"
     > = AutoMovieMotionHumanPhases.sequence(context, {
       phases: [
         { name: "deliver", length: delivery / 2, event: false },
         { name: "drive", length: delivery / 2, event: false },
-        { name: "impact", length: { type: "range", range: STRIKING_RANGES.punchRecovery } },
-        { name: "return", length: { type: "range", range: STRIKING_RANGES.punchRecovery }, event: false },
+        { name: "impact", length: recovery / 2 },
+        { name: "return", length: recovery / 2, event: false },
       ],
       names: { start: "launch", end: "recovered" },
     });

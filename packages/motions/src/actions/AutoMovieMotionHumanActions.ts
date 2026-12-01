@@ -49,7 +49,6 @@ import { closeStrike } from "../striking/internal/closeStrike";
 import { defend } from "../striking/internal/defend";
 import { footStrike } from "../striking/internal/footStrike";
 import { kick } from "../striking/internal/kick";
-import { punch } from "../striking/internal/punch";
 import { step } from "../striking/internal/step";
 import { useTool } from "../tasks/internal/useTool";
 import { wipe } from "../tasks/internal/wipe";
@@ -80,7 +79,6 @@ export const AutoMovieMotionHumanActions: Readonly<
   approach,
   gesture,
   rest,
-  punch,
   kick,
   step,
   defend,
