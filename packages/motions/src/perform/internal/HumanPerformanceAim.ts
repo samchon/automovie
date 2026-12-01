@@ -101,7 +101,7 @@ export namespace HumanPerformanceAim {
             self,
             target.subject,
             perceived,
-            new Set([region.bone]),
+            [region.bone],
           ).get(region.bone)!,
         );
         return { point: placed.point, normal: placed.normal };

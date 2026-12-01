@@ -10,6 +10,8 @@ import type {
 } from "@automovie/interface";
 
 import type { IHumanHoldCarrier } from "./IHumanHoldCarrier";
+import type { IHumanHoldMoved } from "./IHumanHoldMoved";
+import { prepareHumanHoldCarrier } from "./prepareHumanHoldCarrier";
 import { solveHumanHoldSeat } from "./solveHumanHoldSeat";
 
 /*
@@ -22,20 +24,10 @@ import { solveHumanHoldSeat } from "./solveHumanHoldSeat";
  * other span keeps its seat (`solveHumanHoldSeat`).
  */
 export function solveHumanHoldMoved(
-  self: IAutoMovieMotionHumanPerformanceState,
-  subject: string,
-  grips: readonly IAutoMovieMotionHumanPerformanceState.IGrip[],
-  carrier: IHumanHoldCarrier,
-  w: IAutoMovieMotionHumanPerformanceState.IGrip,
-  at: number,
+  input: IHumanHoldMoved,
 ): IAutoMovieRigidTransform {
-  const kept: IAutoMovieRigidTransform = solveHumanHoldSeat(
-    self,
-    subject,
-    grips,
-    carrier,
-    w,
-  );
+  const { grips, grip: w, at }: IHumanHoldMoved = input;
+  const kept: IAutoMovieRigidTransform = solveHumanHoldSeat(input);
   const next: IAutoMovieMotionHumanPerformanceState.IGrip | undefined =
     w.bone === undefined && w.mount === undefined
       ? grips.find(
@@ -44,15 +36,18 @@ export function solveHumanHoldMoved(
         )
       : undefined;
   if (next === undefined || w.to <= w.from) return kept;
+  const carrier: IHumanHoldCarrier = prepareHumanHoldCarrier(
+    input.state,
+    input.prop,
+    input.seconds,
+    input.path,
+  );
   const hand: IAutoMovieRigidTransform = carrier(w, w.to);
   const receiving: IAutoMovieRigidTransform = carrier(next, next.from);
-  const set: IAutoMovieRigidTransform = solveHumanHoldSeat(
-    self,
-    subject,
-    grips,
-    carrier,
-    next,
-  );
+  const set: IAutoMovieRigidTransform = solveHumanHoldSeat({
+    ...input,
+    grip: next,
+  });
   const socketed: IAutoMovieRigidTransform = {
     position: AutoMovieEngineVector3.add(
       receiving.position,

@@ -165,13 +165,14 @@ export namespace HumanPerformanceHold {
     grips: readonly IAutoMovieMotionHumanPerformanceState.IGrip[],
     w: IAutoMovieMotionHumanPerformanceState.IGrip,
   ): IAutoMovieRigidTransform {
-    return solveHumanHoldSeat(
-      self,
-      subject,
+    return solveHumanHoldSeat({
+      state: self,
+      prop: subject,
       grips,
-      prepareHumanHoldCarrier(self, subject, w.from, []),
-      w,
-    );
+      grip: w,
+      seconds: w.from,
+      path: [],
+    });
   }
 
   /* Index independent paths before the placed actions read them. */
@@ -336,7 +337,15 @@ export namespace HumanPerformanceHold {
       ) {
         const hand: IAutoMovieRigidTransform = carrier(w, at, own);
         return {
-          offset: solveHumanHoldMoved(self, subject, grips, carrier, w, at),
+          offset: solveHumanHoldMoved({
+          state: self,
+          prop: subject,
+          grips,
+          grip: w,
+          seconds,
+          path: path ?? [],
+          at,
+        }),
           hand,
         };
       }
@@ -354,7 +363,15 @@ export namespace HumanPerformanceHold {
         w,
       );
       return {
-        offset: solveHumanHoldMoved(self, subject, grips, carrier, w, at),
+        offset: solveHumanHoldMoved({
+          state: self,
+          prop: subject,
+          grips,
+          grip: w,
+          seconds,
+          path: path ?? [],
+          at,
+        }),
         hand,
       };
     }

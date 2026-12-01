@@ -12,6 +12,8 @@ import type {
 import { HumanPerformanceCustody } from "./HumanPerformanceCustody";
 import { HumanPerformanceHold } from "./HumanPerformanceHold";
 import type { IHumanHoldCarrier } from "./IHumanHoldCarrier";
+import type { IHumanHoldSeat } from "./IHumanHoldSeat";
+import { prepareHumanHoldCarrier } from "./prepareHumanHoldCarrier";
 
 /*
  * The offset a span keeps its prop at from its carrier.
@@ -26,12 +28,9 @@ import type { IHumanHoldCarrier } from "./IHumanHoldCarrier";
  * a flight or taken from a shared carry.
  */
 export function solveHumanHoldSeat(
-  self: IAutoMovieMotionHumanPerformanceState,
-  subject: string,
-  grips: readonly IAutoMovieMotionHumanPerformanceState.IGrip[],
-  carrier: IHumanHoldCarrier,
-  w: IAutoMovieMotionHumanPerformanceState.IGrip,
+  input: IHumanHoldSeat,
 ): IAutoMovieRigidTransform {
+  const { state: self, prop: subject, grips, grip: w }: IHumanHoldSeat = input;
   if (w.offset !== undefined) return w.offset;
   // A hand that takes the prop over from another carrier (a socket it rode,
   // a bone it was worn on: a blade the scabbard's slide guided out) holds it
@@ -76,12 +75,18 @@ export function solveHumanHoldSeat(
             ),
         );
   if (earlier !== undefined)
-    return solveHumanHoldSeat(self, subject, grips, carrier, earlier);
+    return solveHumanHoldSeat({ ...input, grip: earlier });
 
   const before: IAutoMovieRigidTransform = HumanPerformanceHold.prop(
     self,
     subject,
     w.caught === undefined && !afterSharedCarry ? w.from - 1e-6 : w.from,
+  );
+  const carrier: IHumanHoldCarrier = prepareHumanHoldCarrier(
+    self,
+    subject,
+    input.seconds,
+    input.path,
   );
   const hand: IAutoMovieRigidTransform = carrier(w, w.from);
   const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(

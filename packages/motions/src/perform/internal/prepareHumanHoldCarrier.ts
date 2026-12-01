@@ -47,7 +47,7 @@ export function prepareHumanHoldCarrier(
       self,
       w.subject,
       at,
-      new Set([w.bone]),
+      [w.bone],
     ).get(w.bone)!;
     return { position: bone.worldPosition, rotation: bone.worldRotation };
   };

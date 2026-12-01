@@ -95,7 +95,7 @@ export namespace HumanPerformanceRead {
     self: IAutoMovieMotionHumanPerformanceState,
     subject: string,
     seconds: number,
-    requested?: ReadonlySet<AutoMovieHumanoidBone>,
+    requested?: Iterable<AutoMovieHumanoidBone>,
     axis?: BonesAxis,
     met?: number,
   ): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> {
@@ -393,13 +393,13 @@ export namespace HumanPerformanceRead {
   function placedBones(
     person: IAutoMovieMotionHumanSegment.IPerson,
     seconds: number,
-    requested?: ReadonlySet<AutoMovieHumanoidBone>,
+    requested?: Iterable<AutoMovieHumanoidBone>,
   ): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> {
     return poseBones(
       person.performer.body,
       readHumanFrame(person, seconds).pose,
       undefined,
-      requested,
+      requested === undefined ? undefined : new Set(requested),
     );
   }
 }

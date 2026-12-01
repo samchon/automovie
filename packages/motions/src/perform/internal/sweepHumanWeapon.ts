@@ -37,7 +37,7 @@ export function sweepHumanWeapon(
               self,
               subject,
               seconds,
-              new Set([weapon.bone]),
+              [weapon.bone],
             ).get(weapon.bone)!,
           )
         : HumanPerformanceRead.prop(self, weapon.prop, seconds);

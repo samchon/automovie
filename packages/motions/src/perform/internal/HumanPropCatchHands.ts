@@ -116,7 +116,7 @@ export namespace HumanPropCatchHands {
       .performer.body;
     const hand: AutoMovieHumanoidBone = `${side}Hand`;
     const fitted: IAutoMovieResolvedBone | undefined =
-      HumanPerformanceRead.bones(self, subject, seconds, new Set([hand])).get(
+      HumanPerformanceRead.bones(self, subject, seconds, [hand]).get(
         hand,
       );
     if (fitted === undefined || !humanColliderBones(body).has(hand))
