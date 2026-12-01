@@ -5,12 +5,10 @@ import {
   IAutoMovieTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
-import { realizeGeometry } from "../../geometry/internal/realizeGeometry";
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
-import { placeTransformedPoint } from "./placeTransformedPoint";
-import { skeletonRestFrames } from "./skeletonRestFrames";
+import { AutoMovieEngineFilm } from "../AutoMovieEngineFilm";
+import { AutoMovieEngineGeometry } from "../../geometry/AutoMovieEngineGeometry";
 
 /*
  * Every part of a model realized once and placed at rest in model space: its
@@ -31,10 +29,10 @@ export function modelRestParts(model: IAutoMovieModel): modelRestParts.IPart[] {
     AutoMovieHumanoidBone,
     Pick<IAutoMovieTransform, "translation" | "rotation">
   > | null =
-    model.skeleton === null ? null : skeletonRestFrames(model.skeleton);
+    model.skeleton === null ? null : AutoMovieEngineFilm.skeletonRestFrames(model.skeleton);
   const parts: modelRestParts.IPart[] = [];
   for (const part of model.parts) {
-    const mesh: IAutoMovieMesh = realizeGeometry(part.geometry).mesh;
+    const mesh: IAutoMovieMesh = AutoMovieEngineGeometry.realizeGeometry(part.geometry).mesh;
     const local: IAutoMovieTransform | null = part.transform;
     const frame:
       | Pick<IAutoMovieTransform, "translation" | "rotation">
@@ -48,7 +46,7 @@ export function modelRestParts(model: IAutoMovieModel): modelRestParts.IPart[] {
         z: mesh.positions[index + 2]!,
       };
       const placed: IAutoMovieVector3 =
-        local === null ? point : placeTransformedPoint(local, point);
+        local === null ? point : AutoMovieEngineFilm.placeTransformedPoint(local, point);
       points.push(
         frame === undefined
           ? placed

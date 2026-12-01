@@ -8,8 +8,8 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieEngineMatrix4 } from "../math/AutoMovieEngineMatrix4";
-import { assertCurveBoundary64 } from "./curve/internal/assertCurveBoundary64";
 import { freezeCurveBoundary } from "./curve/internal/freezeCurveBoundary";
+import { AutoMovieEngineCurve } from "./AutoMovieEngineCurve";
 
 /**
  * Resolve a parent-first proper rigid hierarchy before constructing controls,
@@ -232,7 +232,7 @@ export class AutoMovieEngineCurveParentContext {
     bone: string,
     boundary: IAutoMovieCurveBoundary64,
   ): AutoMovieEngineCurveParentContext.IPublication {
-    assertCurveBoundary64(boundary);
+    AutoMovieEngineCurve.assertCurveBoundary64(boundary);
     const edge: IAutoMovieCurveBoundaryEdge64 | undefined = this.edges.get(
       boundary.id,
     );

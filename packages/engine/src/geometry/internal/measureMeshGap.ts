@@ -2,10 +2,8 @@ import type {
   IAutoMovieMesh,
   IAutoMovieMeshQueryHierarchy,
 } from "@automovie/interface";
-
-import { buildMeshQueryHierarchy } from "./buildMeshQueryHierarchy";
-import { triangleIndicesOf } from "./triangleIndicesOf";
 import { clampUnitInterval } from "../../math/internal/clampUnitInterval";
+import { AutoMovieEngineGeometry } from "../AutoMovieEngineGeometry";
 
 /*
  * The least Euclidean distance between two triangle surfaces in one metre
@@ -74,7 +72,7 @@ export namespace measureMeshGap {
    * without triangles.
    */
   export function surface(mesh: IAutoMovieMesh, label: string): ISurface {
-    const indices: number[] = triangleIndicesOf(mesh, label);
+    const indices: number[] = AutoMovieEngineGeometry.triangleIndicesOf(mesh, label);
     if (indices.length === 0)
       throw new Error(`${label} needs at least one triangle`);
     const triangles: ITriangle[] = [];
@@ -99,7 +97,7 @@ export namespace measureMeshGap {
         ),
       });
     }
-    return { root: buildMeshQueryHierarchy(triangles) };
+    return { root: AutoMovieEngineGeometry.buildMeshQueryHierarchy(triangles) };
   }
 }
 

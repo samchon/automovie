@@ -14,9 +14,8 @@ import { AutoMovieEngineBernsteinAlgebra64 } from "./AutoMovieEngineBernsteinAlg
 import { AutoMovieEngineBernsteinGrid64 } from "./AutoMovieEngineBernsteinGrid64";
 import { AutoMovieEngineCanonicalBoundary64 } from "./AutoMovieEngineCanonicalBoundary64";
 import { AutoMovieEngineCurveMath64 } from "./AutoMovieEngineCurveMath64";
-import { bicubicAtlasVertex64 } from "./curve/internal/bicubicAtlasVertex64";
-import { triangulateParameterCell64 } from "./curve/internal/triangulateParameterCell64";
 import { addLineStation } from "./curve/internal/addLineStation";
+import { AutoMovieEngineCurve } from "./AutoMovieEngineCurve";
 
 /**
  * Emit planned atlas patches with unchanged yield, allocation and cleanup
@@ -261,7 +260,7 @@ export namespace AutoMovieEngineCurveBicubicAtlasEmit64 {
           ),
         );
         const local: Map<string, IAutoMovieBicubicAtlas64.IVertex> = new Map();
-        const vertex: (sample: IAutoMovieBicubicAtlas64.ISample) => IAutoMovieBicubicAtlas64.IVertex = bicubicAtlasVertex64(
+        const vertex: (sample: IAutoMovieBicubicAtlas64.ISample) => IAutoMovieBicubicAtlas64.IVertex = AutoMovieEngineCurve.bicubicAtlasVertex64(
           input,
           prepared,
           registered,
@@ -318,7 +317,7 @@ export namespace AutoMovieEngineCurveBicubicAtlasEmit64 {
             },
           );
           let counted: boolean = false;
-          for (const samples of triangulateParameterCell64(
+          for (const samples of AutoMovieEngineCurve.triangulateParameterCell64(
             boundary,
             (sample: IAutoMovieBicubicAtlas64.ISample): [number, number] => [sample.u, sample.v],
           )) {

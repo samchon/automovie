@@ -10,8 +10,8 @@ import type {
 import { AutoMovieEngineConstructionPortField } from "./AutoMovieEngineConstructionPortField";
 import { AutoMovieEngineSolidCycle } from "./AutoMovieEngineSolidCycle";
 import { AutoMovieEngineSolidVector } from "./AutoMovieEngineSolidVector";
-import { constructionPortAddress } from "./construction/internal/constructionPortAddress";
 import { AutoMovieEngineConstructionSplitBand } from "./AutoMovieEngineConstructionSplitBand";
+import { AutoMovieEngineConstruction } from "./AutoMovieEngineConstruction";
 
 /** The existing radial port chart and angle/length clock correspondence. */
 export namespace AutoMovieEngineConstructionPortCurve {
@@ -35,7 +35,7 @@ export namespace AutoMovieEngineConstructionPortCurve {
       { length: count },
       (_: unknown, k: number): [number, number] => {
         const share: number = loop.shape?.[k] ?? 1;
-        return constructionPortAddress(loop, clock(k), share);
+        return AutoMovieEngineConstruction.constructionPortAddress(loop, clock(k), share);
       },
     );
     const inward: [number, number][] = Array.from(

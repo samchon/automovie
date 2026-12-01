@@ -9,10 +9,9 @@ import type {
 import { AutoMovieEngineBernsteinAlgebra64 } from "../../AutoMovieEngineBernsteinAlgebra64";
 import { AutoMovieEngineBernsteinGrid64 } from "../../AutoMovieEngineBernsteinGrid64";
 import { AutoMovieEngineCurveMath64 } from "../../AutoMovieEngineCurveMath64";
-import { planLocalHermite64 } from "./planLocalHermite64";
-import { triangulateParameterCell64 } from "./triangulateParameterCell64";
 import { addLineStation } from "./addLineStation";
 import { AutoMovieEngineSolidVector } from "../../AutoMovieEngineSolidVector";
+import { AutoMovieEngineCurve } from "../../AutoMovieEngineCurve";
 
 /*
  * Stream a conforming open mesh of the local linear physical Hermite field.
@@ -51,7 +50,7 @@ export function* tessellateLocalHermite64(
   void
 > {
   const prepared: IAutoMoviePlanLocalHermite64.IResult =
-    planLocalHermite64(input);
+    AutoMovieEngineCurve.planLocalHermite64(input);
   const field: IAutoMovieLocalHermiteField64.IPrepared = prepared.field;
   const plan: (interval: number) => Plan = prepared.plan;
   function norm(p: AutoMovieVector3Tuple): number {
@@ -249,7 +248,7 @@ export function* tessellateLocalHermite64(
             .slice(1, -1)
             .map((t: number): [number, number] => [cell.u0, t]),
         ];
-        for (const samples of triangulateParameterCell64(
+        for (const samples of AutoMovieEngineCurve.triangulateParameterCell64(
           boundary,
           (sample: [number, number]): [number, number] => sample,
         )) {

@@ -1,18 +1,16 @@
-import {
-  type IAutoMovieColor,
-  type IAutoMovieFlameCue,
-  type IAutoMovieMesh,
-  type IAutoMoviePerformShotProps,
-  type IAutoMovieSceneNode,
-  type IAutoMovieViolationAppendSink,
+import type {
+  IAutoMovieColor,
+  IAutoMovieFlameCue,
+  IAutoMovieMesh,
+  IAutoMoviePerformShotProps,
+  IAutoMovieSceneNode,
+  IAutoMovieViolationAppendSink,
+  IAutoMovieProfilePoint,
 } from "@automovie/interface";
 
-import { admitPerformShotFlames as admitPerformShotFlamesImplementation } from "./flame/internal/admitPerformShotFlames";
-import { blackbodyColor as blackbodyColorImplementation } from "./flame/internal/blackbodyColor";
-import { compileFlameFlicker as compileFlameFlickerImplementation } from "./flame/internal/compileFlameFlicker";
-import { heskestadFlameHeight as heskestadFlameHeightImplementation } from "./flame/internal/heskestadFlameHeight";
-import { puffingFrequency as puffingFrequencyImplementation } from "./flame/internal/puffingFrequency";
-import { sampleFlame as sampleFlameImplementation } from "./flame/internal/sampleFlame";
+import { appendFlamesArtifact } from "../validation/internal/appendFlamesArtifact";
+import { AutoMovieEngineRandom } from "../random/AutoMovieEngineRandom";
+import { AutoMovieEngineGeometry } from "../geometry/AutoMovieEngineGeometry";
 
 /** Public operations for Auto Movie Engine Flame. */
 export namespace AutoMovieEngineFlame {
@@ -41,7 +39,15 @@ export namespace AutoMovieEngineFlame {
     duration: number,
     out: IAutoMovieViolationAppendSink.IPositiveRangeItems,
   ): IAutoMovieFlameCue[] | undefined {
-    return admitPerformShotFlamesImplementation(props, nodes, duration, out);
+    if (props.flames === undefined) return undefined;
+    appendFlamesArtifact(props.flames, nodes, duration, out, {
+      models: props.models ?? [],
+      bindings: props.practicalLights ?? [],
+    });
+    if (out.items.length > 0) return undefined;
+    return props.flames.map(
+      (cue: IAutoMovieFlameCue): IAutoMovieFlameCue => structuredClone(cue),
+    );
   }
 
   /**
@@ -61,7 +67,46 @@ export namespace AutoMovieEngineFlame {
    * @throws {RangeError} When `kelvin` is not positive.
    */
   export function blackbodyAutoMovieColor(kelvin: number): IAutoMovieColor {
-    return blackbodyColorImplementation(kelvin);
+    if (kelvin <= 0)
+      throw new RangeError(
+        `blackbody temperature must be positive, got ${kelvin}`,
+      );
+    let x: number = 0;
+    let y: number = 0;
+    let z: number = 0;
+    for (let nm: number = 360; nm <= 830; ++nm) {
+      const metres: number = nm * 1e-9;
+      const radiance: number =
+        1 /
+        (Math.pow(metres, 5) *
+          (Math.exp(SECOND_RADIATION / (metres * kelvin)) - 1));
+      x +=
+        radiance *
+        (1.056 * lobe(nm, 599.8, 37.9, 31.0) +
+          0.362 * lobe(nm, 442.0, 16.0, 26.7) -
+          0.065 * lobe(nm, 501.1, 20.4, 26.2));
+      y +=
+        radiance *
+        (0.821 * lobe(nm, 568.8, 46.9, 40.5) +
+          0.286 * lobe(nm, 530.9, 16.3, 31.1));
+      z +=
+        radiance *
+        (1.217 * lobe(nm, 437.0, 11.8, 36.0) +
+          0.681 * lobe(nm, 459.0, 26.0, 13.8));
+    }
+    const rgb: number[] = [
+      3.2406 * x - 1.5372 * y - 0.4986 * z,
+      -0.9689 * x + 1.8758 * y + 0.0415 * z,
+      0.0557 * x - 0.204 * y + 1.057 * z,
+    ].map((channel: number): number => Math.max(0, channel));
+    const peak: number = Math.max(...rgb);
+    return {
+      r: rgb[0]! / peak,
+      g: rgb[1]! / peak,
+      b: rgb[2]! / peak,
+      a: null,
+      hex: null,
+    };
   }
 
   /**
@@ -81,7 +126,29 @@ export namespace AutoMovieEngineFlame {
     cue: Pick<IAutoMovieFlameCue, "id" | "seed" | "size" | "on">,
     duration: number,
   ): ICompileAutoMovieFlameFlickerResult {
-    return compileFlameFlickerImplementation(cue, duration);
+    const count: number = Math.floor(duration * KEY_RATE + 1e-9);
+    const set: Set<number> = new Set([
+      duration,
+      ...(cue.on === undefined ? [] : [cue.on.start, cue.on.end]),
+    ]);
+    for (let k: number = 0; k <= count; ++k) set.add(k / KEY_RATE);
+    const times: number[] = [...set]
+      .filter((time: number): boolean => time >= 0 && time <= duration)
+      .sort((a: number, b: number): number => a - b);
+    const areas: number[] = times.map(
+      (time: number): number => sampleAutoMovieFlame(cue, time).area,
+    );
+    const inside: boolean[] = times.map((time: number): boolean =>
+      cue.on === undefined ? true : cue.on.start <= time && time < cue.on.end,
+    );
+    let sum: number = 0;
+    let keys: number = 0;
+    areas.forEach((area: number, index: number): void => {
+      if (!inside[index]) return;
+      sum += area;
+      keys += 1;
+    });
+    return { times, areas, inside, mean: sum / keys };
   }
 
   /**
@@ -98,7 +165,7 @@ export namespace AutoMovieEngineFlame {
     heatRelease: number,
     diameter: number,
   ): number {
-    return heskestadFlameHeightImplementation(heatRelease, diameter);
+    return 0.235 * Math.pow(heatRelease, 0.4) - 1.02 * diameter;
   }
 
   /**
@@ -108,7 +175,7 @@ export namespace AutoMovieEngineFlame {
    * Flame 93, 1993): 0.5 m gives 2.12 Hz.
    */
   export function puffingFrequency(diameter: number): number {
-    return puffingFrequencyImplementation(diameter);
+    return 1.5 / Math.sqrt(diameter);
   }
 
   /**
@@ -147,7 +214,86 @@ export namespace AutoMovieEngineFlame {
     cue: Pick<IAutoMovieFlameCue, "id" | "seed" | "size">,
     seconds: number,
   ): ISampleAutoMovieFlameResult {
-    return sampleFlameImplementation(cue, seconds);
+    const noise: (x: number, y: number, z: number) => number =
+      AutoMovieEngineRandom.createGradientNoise3(
+        AutoMovieEngineRandom.deriveSeed(String(cue.seed), "flame"),
+      );
+    const size: IAutoMovieFlameCue["size"] = cue.size;
+
+    if (size.kind === "ember") {
+      const glow: number = 1 + EMBER_GLOW * noise(SMALL_RATE * seconds, 0.5, 0.5);
+      return {
+        mesh: AutoMovieEngineGeometry.revolveProfile({
+          profile: [
+            { x: 0, y: 0 },
+            { x: size.radius, y: 0 },
+          ],
+          segments: SEGMENTS,
+        }),
+        area: Math.PI * size.radius * size.radius * glow,
+      };
+    }
+
+    // Height, base radius law, ripple depth and the rate features rise at.
+    let height: number;
+    let radius: (s: number) => number;
+    let ripple: number;
+    let rate: number;
+    let sway: number;
+    if (size.kind === "small") {
+      height = size.height;
+      const peak: number = Math.pow(1 / 3.4, 0.5) * Math.pow(2.4 / 3.4, 1.2);
+      radius = (s: number): number =>
+        (size.radius * Math.pow(s, 0.5) * Math.pow(1 - s, 1.2)) / peak;
+      ripple = SMALL_RIPPLE;
+      rate = SMALL_RATE;
+      sway = SMALL_SWAY * height;
+    } else {
+      const frequency: number = puffingFrequency(size.diameter);
+      const phase: number = Math.PI * (1 + noise(0.5, 0.5, 7.5));
+      height =
+        heskestadFlameHeight(size.heatRelease, size.diameter) *
+        (1 + PUFF_DEPTH * Math.sin(2 * Math.PI * frequency * seconds + phase));
+      radius = (s: number): number => (size.diameter / 2) * Math.pow(1 - s, 0.8);
+      ripple = OPEN_RIPPLE;
+      rate = frequency;
+      sway = 0;
+    }
+
+    // The meridian closes on the axis at the tip; an open fire's base is a disc.
+    const profile: IAutoMovieProfilePoint[] = [];
+    if (size.kind === "open") profile.push({ x: 0, y: 0 });
+    for (let i: number = 0; i <= MERIDIAN; ++i) {
+      const s: number = i / MERIDIAN;
+      const displaced: number =
+        radius(s) *
+        (1 + ripple * noise(CELLS_PER_HEIGHT * s - rate * seconds, 0.5, 0.5));
+      profile.push({
+        x: i === MERIDIAN ? 0 : Math.max(0, displaced),
+        y: s * height,
+      });
+    }
+
+    let area: number = 0;
+    for (let i: number = 1; i < profile.length; ++i)
+      area +=
+        (profile[i - 1]!.x + profile[i]!.x) * (profile[i]!.y - profile[i - 1]!.y);
+
+    // Sway bends each ring sideways in proportion to the square of its height.
+    const mesh: IAutoMovieMesh = AutoMovieEngineGeometry.revolveProfile({
+      profile,
+      segments: SEGMENTS,
+    });
+    if (sway > 0) {
+      const leanX: number = sway * noise(SMALL_RATE * seconds, 3.5, 0.5);
+      const leanZ: number = sway * noise(SMALL_RATE * seconds, 5.5, 0.5);
+      for (let v: number = 0; v < mesh.positions.length; v += 3) {
+        const s: number = mesh.positions[v + 1]! / height;
+        mesh.positions[v] = mesh.positions[v]! + leanX * s * s;
+        mesh.positions[v + 2] = mesh.positions[v + 2]! + leanZ * s * s;
+      }
+    }
+    return { mesh, area };
   }
 
   /** The result of `compileAutoMovieFlameFlicker`. */
@@ -171,6 +317,99 @@ export namespace AutoMovieEngineFlame {
     mesh: IAutoMovieMesh;
 
     /** Silhouette area at the sampled instant, square metres. */
+    area: number;
+  }
+
+  /*
+   * Planck's constant times the speed of light over Boltzmann's constant, m·K.
+   */
+  const SECOND_RADIATION: number = 1.438776877e-2;
+
+  /*
+   * One piecewise Gaussian lobe of the fit: width `below` left of `mean`, `above`
+   * right of it.
+   */
+  function lobe(nm: number, mean: number, below: number, above: number): number {
+    const t: number = (nm - mean) / (nm < mean ? below : above);
+    return Math.exp(-0.5 * t * t);
+  }
+
+  /*
+   * Keys per second of a flame-bound light's intensity track.
+   */
+  const KEY_RATE: number = 120;
+
+  interface ICompileFlameFlickerResult {
+    /*
+     * Strictly increasing key times, seconds.
+     */
+    times: number[];
+
+    /*
+     * Silhouette area at each key, square metres.
+     */
+    areas: number[];
+
+    /*
+     * Whether each key lies inside the cue's `[start, end)` interval.
+     */
+    inside: boolean[];
+
+    /*
+     * Mean area over the keys inside the interval, square metres.
+     */
+    mean: number;
+  }
+
+  /*
+   * Meridian samples from the flame's base to its tip.
+   */
+  const MERIDIAN: number = 16;
+
+  /*
+   * Angular segments of the revolved flame surface.
+   */
+  const SEGMENTS: number = 24;
+
+  /*
+   * Highest rate, cycles per second, at which a small flame's sway and an ember's
+   * glow advance their noise: a provisional estimate that keeps them inside the
+   * practical light key grid's 7.5 Hz limit.
+   */
+  const SMALL_RATE: number = 2;
+
+  /*
+   * Provisional estimate: a small flame's radius varies by up to 8 %.
+   */
+  const SMALL_RIPPLE: number = 0.08;
+
+  /*
+   * Provisional estimate: a small flame's tip sways by up to 10 % of its height.
+   */
+  const SMALL_SWAY: number = 0.1;
+
+  /*
+   * Provisional estimate: an open fire's height swings by 25 % each puff.
+   */
+  const PUFF_DEPTH: number = 0.25;
+
+  /*
+   * Provisional estimate: an open fire's radius varies by up to 15 %.
+   */
+  const OPEN_RIPPLE: number = 0.15;
+
+  /*
+   * Provisional estimate: an ember's glow varies by up to 10 %.
+   */
+  const EMBER_GLOW: number = 0.1;
+
+  /*
+   * Noise lattice cells per flame height, so features are a few per flame.
+   */
+  const CELLS_PER_HEIGHT: number = 3;
+
+  interface ISampleFlameResult {
+    mesh: IAutoMovieMesh;
     area: number;
   }
 }

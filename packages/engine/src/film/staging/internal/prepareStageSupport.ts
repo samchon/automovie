@@ -5,11 +5,9 @@ import type {
   IAutoMovieSurface,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
-import { prepareSurface } from "../../../space/internal/prepareSurface";
-import { preparedSurfaceContains } from "../../../space/internal/preparedSurfaceContains";
 import { surfaceHeightAt } from "../../../space/internal/surfaceHeightAt";
 import type { IStageGround } from "../IStageGround";
+import { AutoMovieEngineSpace } from "../../../space/AutoMovieEngineSpace";
 
 /*
  * Prepare each cited footprint once for actor-scoped staging and performance
@@ -38,7 +36,7 @@ export function prepareStageSupport(
             const existing: IAutoMoviePreparedSurface | undefined =
               prepared.get(id);
             if (existing !== undefined) return existing;
-            const entry: IAutoMoviePreparedSurface = prepareSurface(
+            const entry: IAutoMoviePreparedSurface = AutoMovieEngineSpace.prepareSurface(
               source.get(id)!,
             );
             prepared.set(id, entry);
@@ -81,7 +79,7 @@ export function prepareStageSupport(
             for (const entry of scope) {
               if (
                 time < (entry.surface.availableFrom ?? 0) ||
-                !preparedSurfaceContains(entry, point.x, point.z)
+                !AutoMovieEngineSpace.preparedSurfaceContains(entry, point.x, point.z)
               )
                 continue;
               const value: number = surfaceHeightAt(

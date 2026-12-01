@@ -13,13 +13,10 @@ import {
 } from "@automovie/interface";
 
 import { AutoMovieEngineVector3 } from "../../../math/AutoMovieEngineVector3";
-import { emptyMeshTarget } from "../../internal/emptyMeshTarget";
-import { meshOf } from "../../internal/meshOf";
-import { pushFlatTriangle } from "../../internal/pushFlatTriangle";
-import { signedArea } from "../../internal/signedArea";
 import { canonicalRegion } from "../../planar-region/internal/canonicalRegion";
 import { trianglesOf } from "../../planar-region/internal/trianglesOf";
 import { compileSweep } from "./compileSweep";
+import { AutoMovieEngineGeometry } from "../../AutoMovieEngineGeometry";
 
 /*
  * Triangulate a sweep directly into a closed mesh, for hard-edged members such
@@ -110,7 +107,7 @@ export function meshSweep(props: IAutoMovieMeshSweep.IProps): IAutoMovieMesh {
       frame,
       along: u * length,
       winding: loops.map((loop: IAutoMovieProfilePoint[]): number =>
-        Math.sign(signedArea(loop)),
+        Math.sign(AutoMovieEngineGeometry.signedArea(loop)),
       ),
       plan,
       points: plan.points.map(
@@ -196,7 +193,7 @@ function chordShare(points: IAutoMovieVector3[], k: number): number {
  * Walls whose triangles own their corners and plane normals.
  */
 function flatWalls(rings: IRing[]): IAutoMovieMesh {
-  const target: IAutoMovieMeshTarget = emptyMeshTarget();
+  const target: IAutoMovieMeshTarget = AutoMovieEngineGeometry.emptyMeshTarget();
   for (const span of rings[0]!.plan.rings)
     for (let leg: number = 0; leg + 1 < rings.length; ++leg) {
       const near: IRing = rings[leg]!;
@@ -216,8 +213,8 @@ function flatWalls(rings: IRing[]): IAutoMovieMesh {
           [near.points[tail]!, nearAround + nearLength, near.along],
           [far.points[tail]!, farAround + farLength, far.along],
         ];
-        pushFlatTriangle(target, [corners[0]!, corners[1]!, corners[2]!]);
-        pushFlatTriangle(target, [corners[0]!, corners[2]!, corners[3]!]);
+        AutoMovieEngineGeometry.pushFlatTriangle(target, [corners[0]!, corners[1]!, corners[2]!]);
+        AutoMovieEngineGeometry.pushFlatTriangle(target, [corners[0]!, corners[2]!, corners[3]!]);
         nearAround += nearLength;
         farAround += farLength;
       }
@@ -263,7 +260,7 @@ function smoothWalls(rings: IRing[]): IAutoMovieMesh {
         );
       }
   }
-  return meshOf(positions, indices, uvs, groups);
+  return AutoMovieEngineGeometry.meshOf(positions, indices, uvs, groups);
 }
 
 /*

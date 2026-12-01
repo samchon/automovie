@@ -6,9 +6,7 @@ import {
   IAutoMovieSoftTethers,
   type IAutoMovieViolationAppendSink,
 } from "@automovie/interface";
-
-import { validateSoftInteger } from "./validateSoftInteger";
-import { validateSoftNumeric } from "./validateSoftNumeric";
+import { AutoMovieEngineSoftBody } from "../AutoMovieEngineSoftBody";
 
 /*
  * Admit a domain's tethers and skin.
@@ -35,7 +33,7 @@ export function validateSoftSkin(
 ): void {
   const tethers: IAutoMovieSoftTethers | null = domain.tethers ?? null;
   if (tethers !== null)
-    validateSoftNumeric(
+    AutoMovieEngineSoftBody.validateSoftNumeric(
       out,
       `${root}.tethers.stretch`,
       "tether stretch",
@@ -61,7 +59,7 @@ export function validateSoftSkin(
   skin.particles.forEach(
     (entry: IAutoMovieSoftSkin.IParticle, index: number): void => {
       const path: string = `${root}.skin.particles[${index}]`;
-      validateSoftInteger(
+      AutoMovieEngineSoftBody.validateSoftInteger(
         out,
         `${path}.particle`,
         "skinned particle",
@@ -96,7 +94,7 @@ export function validateSoftSkin(
       let sum: number = 0;
       entry.weights.forEach(
         (weight: IAutoMovieSoftSkin.IWeight, at: number): void => {
-          validateSoftNumeric(
+          AutoMovieEngineSoftBody.validateSoftNumeric(
             out,
             `${path}.weights[${at}].weight`,
             "skin weight",
@@ -125,7 +123,7 @@ export function validateSoftSkin(
           Math.abs(sum - 1),
         );
 
-      validateSoftNumeric(
+      AutoMovieEngineSoftBody.validateSoftNumeric(
         out,
         `${path}.maxDistance`,
         "skin max distance",
@@ -137,7 +135,7 @@ export function validateSoftSkin(
       const backStop: IAutoMovieSoftSkin.IBackStop | null =
         entry.backStop ?? null;
       if (backStop === null) return;
-      validateSoftNumeric(
+      AutoMovieEngineSoftBody.validateSoftNumeric(
         out,
         `${path}.backStop.distance`,
         "back-stop distance",
@@ -146,7 +144,7 @@ export function validateSoftSkin(
         false,
         Infinity,
       );
-      validateSoftNumeric(
+      AutoMovieEngineSoftBody.validateSoftNumeric(
         out,
         `${path}.backStop.radius`,
         "back-stop radius",

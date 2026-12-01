@@ -9,14 +9,9 @@ import type {
 
 import { AutoMovieEngineSolidMeshConstraints } from "./AutoMovieEngineSolidMeshConstraints";
 import { AutoMovieEngineSolidMeshIncidence } from "./AutoMovieEngineSolidMeshIncidence";
-import { insertSolidMeshPoints } from "./construction/internal/insertSolidMeshPoints";
 import { isOnSolidChartSegment } from "./construction/internal/isOnSolidChartSegment";
-import { legalizeSolidMesh } from "./construction/internal/legalizeSolidMesh";
-import { orientSolidChart } from "./construction/internal/orientSolidChart";
-import { probeSolidMesh } from "./construction/internal/probeSolidMesh";
 import { regionSolidMesh } from "./construction/internal/regionSolidMesh";
-import { triangulateSolidBoundary } from "./construction/internal/triangulateSolidBoundary";
-import { witnessSolidChartTriangle } from "./construction/internal/witnessSolidChartTriangle";
+import { AutoMovieEngineConstruction } from "./AutoMovieEngineConstruction";
 
 /**
  * A finite visibility triangulation of an indexed native-chart partition.
@@ -140,7 +135,7 @@ export namespace AutoMovieEngineSolidMeshPlan {
     const triangles: IAutoMovieSolidMeshPlan.ITriangle[] = [];
     for (const component of boundaries) {
       const made: IAutoMovieResult<IAutoMovieSolidMeshPlan.ITriangle[]> =
-        triangulateSolidBoundary(
+        AutoMovieEngineConstruction.triangulateSolidBoundary(
           vertices,
           component.walk,
           period,
@@ -173,10 +168,10 @@ export namespace AutoMovieEngineSolidMeshPlan {
       }
     }
     const inserted: IAutoMovieResult<IAutoMovieSolidMeshPlan.ITriangle[]> =
-      insertSolidMeshPoints(vertices, split, triangles, keeps, period, indexed);
+      AutoMovieEngineConstruction.insertSolidMeshPoints(vertices, split, triangles, keeps, period, indexed);
     if (!inserted.success) return refused(inserted.reason);
     const legalized: IAutoMovieResult<IAutoMovieSolidMeshPlan.ITriangle[]> =
-      legalizeSolidMesh(
+      AutoMovieEngineConstruction.legalizeSolidMesh(
         vertices,
         split,
         inserted.value,
@@ -273,7 +268,7 @@ function components(
       walk.winding === 0 &&
       points.length === 3 &&
       new Set(walk.vertices).size === 3 &&
-      orientSolidChart(points[0]!, points[1]!, points[2]!) > 0
+      AutoMovieEngineConstruction.orientSolidChart(points[0]!, points[1]!, points[2]!) > 0
     ) {
       const strict: IAutoMovieResult<Readonly<AutoMovieVector2Tuple>> =
         centroid(points);
@@ -284,7 +279,7 @@ function components(
         };
     }
     const probed: IAutoMovieResult<Readonly<AutoMovieVector2Tuple>> =
-      probeSolidMesh(vertices, edges, walk, period);
+      AutoMovieEngineConstruction.probeSolidMesh(vertices, edges, walk, period);
     if (!probed.success) return probed;
     const probe: Readonly<AutoMovieVector2Tuple> = probed.value;
     if (!keeps(probe[0], probe[1])) continue;
@@ -296,7 +291,7 @@ function components(
           points[(k + 1) % points.length]!;
         if (
           a[1] > probe[1] !== b[1] > probe[1] &&
-          orientSolidChart(a, b, probe) * (b[1] > a[1] ? 1 : -1) > 0
+          AutoMovieEngineConstruction.orientSolidChart(a, b, probe) * (b[1] > a[1] ? 1 : -1) > 0
         )
           inside = !inside;
       }
@@ -439,7 +434,7 @@ function bridge(
       )
         continue;
       if (!isOnSolidChartSegment(first, end, middle)) {
-        const witness: IAutoMovieResult<boolean> = witnessSolidChartTriangle(
+        const witness: IAutoMovieResult<boolean> = AutoMovieEngineConstruction.witnessSolidChartTriangle(
           vertices,
           edges,
           candidate,
@@ -505,7 +500,7 @@ function centroid(
   ];
   return points.every(
     (corner: Readonly<AutoMovieVector2Tuple>, index: number): boolean =>
-      orientSolidChart(corner, points[(index + 1) % 3]!, point) > 0,
+      AutoMovieEngineConstruction.orientSolidChart(corner, points[(index + 1) % 3]!, point) > 0,
   )
     ? { success: true, value: point }
     : {
@@ -576,8 +571,8 @@ function clear(
         last[1] + (turn + edge.turn) * (period ?? 0),
       ];
       if (
-        orientSolidChart(a, b, c) * orientSolidChart(a, b, d) < 0 &&
-        orientSolidChart(c, d, a) * orientSolidChart(c, d, b) < 0
+        AutoMovieEngineConstruction.orientSolidChart(a, b, c) * AutoMovieEngineConstruction.orientSolidChart(a, b, d) < 0 &&
+        AutoMovieEngineConstruction.orientSolidChart(c, d, a) * AutoMovieEngineConstruction.orientSolidChart(c, d, b) < 0
       )
         return { success: true, value: false };
     }

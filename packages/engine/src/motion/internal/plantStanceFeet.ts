@@ -14,7 +14,6 @@ import type {
 import { AutoMovieEngineKinematics } from "../../kinematics/AutoMovieEngineKinematics";
 import { indexSkeletonTopology } from "../../kinematics/internal/indexSkeletonTopology";
 import type { prepareSkeletonPoseResolution } from "../../kinematics/internal/prepareSkeletonPoseResolution";
-import { groundFunction } from "../../space/internal/groundFunction";
 import { AutoMovieEngineHumanoidLegChains } from "../AutoMovieEngineHumanoidLegChains";
 import { AutoMovieEngineMotionSampling } from "../AutoMovieEngineMotionSampling";
 import { assemblePlantedFeet } from "./assemblePlantedFeet";
@@ -23,6 +22,7 @@ import { rekeyPlantedFeet } from "./rekeyPlantedFeet";
 import { resolveBoneMap } from "./resolveBoneMap";
 import { sampleStanceTimes } from "./sampleStanceTimes";
 import type { AutoMovieEngineMotionPlanting } from "../AutoMovieEngineMotionPlanting";
+import { AutoMovieEngineSpace } from "../../space/AutoMovieEngineSpace";
 
 /*
  * Sample admitted motion on a fixed clock plus any authored support boundaries.
@@ -34,7 +34,7 @@ import type { AutoMovieEngineMotionPlanting } from "../AutoMovieEngineMotionPlan
 export function plantStanceFeet(
   props: AutoMovieEngineMotionPlanting.IPlantStanceFeetProps,
 ): IAutoMoviePlantedFeet {
-  const groundAt: (x: number, z: number) => number = groundFunction(
+  const groundAt: (x: number, z: number) => number = AutoMovieEngineSpace.groundFunction(
     props.groundY ?? DEFAULT_GROUND_Y,
   );
   const tolerance: number = props.tolerance ?? DEFAULT_TOLERANCE;

@@ -11,7 +11,7 @@ import type {
 import { AutoMovieEngineSolidDomain } from "./AutoMovieEngineSolidDomain";
 import { AutoMovieEngineSolidVector } from "./AutoMovieEngineSolidVector";
 import { AutoMovieSolidTraceObservation } from "./construction/AutoMovieSolidTraceObservation";
-import { solidTraceTrial } from "./construction/internal/solidTraceTrial";
+import { AutoMovieEngineConstruction } from "./AutoMovieEngineConstruction";
 
 /**
  * The meeting points of an intersection trace
@@ -482,7 +482,7 @@ export namespace AutoMovieEngineSolidTraceSolve {
       return AutoMovieSolidTraceObservation.fail(observation, "part-jet-unavailable", x, face, {
         budget: budget.left,
       });
-    const initialB: IAutoMovieSolidTraceTrialTrial | null = solidTraceTrial(
+    const initialB: IAutoMovieSolidTraceTrialTrial | null = AutoMovieEngineConstruction.solidTraceTrial(
       host,
       face,
       x[2],
@@ -554,7 +554,7 @@ export namespace AutoMovieEngineSolidTraceSolve {
           );
           continue;
         }
-        const by: IAutoMovieSolidTraceTrialTrial | null = solidTraceTrial(
+        const by: IAutoMovieSolidTraceTrialTrial | null = AutoMovieEngineConstruction.solidTraceTrial(
           host,
           currentFace,
           y[2],
@@ -613,7 +613,7 @@ export namespace AutoMovieEngineSolidTraceSolve {
       ];
       const ay: IAutoMovieSolidSurface.IJet | null = AutoMovieEngineSolidDomain.jet(part, y[0], y[1]);
       if (ay !== null) {
-        const by: IAutoMovieSolidTraceTrialTrial | null = solidTraceTrial(
+        const by: IAutoMovieSolidTraceTrialTrial | null = AutoMovieEngineConstruction.solidTraceTrial(
           host,
           currentFace,
           y[2],

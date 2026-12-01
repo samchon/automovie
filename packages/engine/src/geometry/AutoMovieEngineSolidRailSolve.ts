@@ -9,7 +9,7 @@ import type {
 
 import { AutoMovieEngineSolidDomain } from "./AutoMovieEngineSolidDomain";
 import { AutoMovieEngineSolidVector } from "./AutoMovieEngineSolidVector";
-import { solidTraceTrial } from "./construction/internal/solidTraceTrial";
+import { AutoMovieEngineConstruction } from "./AutoMovieEngineConstruction";
 
 /** Local normal-section/chord rail solves on owned surface charts. */
 export namespace AutoMovieEngineSolidRailSolve {
@@ -63,7 +63,7 @@ export namespace AutoMovieEngineSolidRailSolve {
     if (width <= 0 || AutoMovieEngineSolidVector.norm(m) <= 0)
       return fail("no positive chord or no section plane");
     let left: number = switches;
-    let current: IAutoMovieSolidTraceTrialTrial | null = solidTraceTrial(
+    let current: IAutoMovieSolidTraceTrialTrial | null = AutoMovieEngineConstruction.solidTraceTrial(
       host,
       face,
       start[0],
@@ -122,7 +122,7 @@ export namespace AutoMovieEngineSolidRailSolve {
           (held && !host.kept(foot.face, u1, v1))
         )
           continue;
-        const next: IAutoMovieSolidTraceTrialTrial | null = solidTraceTrial(
+        const next: IAutoMovieSolidTraceTrialTrial | null = AutoMovieEngineConstruction.solidTraceTrial(
           host,
           foot.face,
           u1,
@@ -192,7 +192,7 @@ export namespace AutoMovieEngineSolidRailSolve {
             "solved on a trimmed-away part of a face with no neighbour across",
             here,
           );
-        current = solidTraceTrial(host, next.face, next.u, next.v, false);
+        current = AutoMovieEngineConstruction.solidTraceTrial(host, next.face, next.u, next.v, false);
         if (current === null)
           return fail("the neighbour's foot lies on no face", {
             ...here,
@@ -255,7 +255,7 @@ export namespace AutoMovieEngineSolidRailSolve {
           }
           if (lo > 0) {
             const clipped: IAutoMovieSolidTraceTrialTrial | null =
-              solidTraceTrial(
+              AutoMovieEngineConstruction.solidTraceTrial(
                 host,
                 face0,
                 current.u + lo * dx[0],
@@ -278,11 +278,11 @@ export namespace AutoMovieEngineSolidRailSolve {
           const reached: IAutoMovieSolidTraceTrialTrial | null =
             beyond === null
               ? null
-              : solidTraceTrial(host, beyond.face, beyond.u, beyond.v, false);
+              : AutoMovieEngineConstruction.solidTraceTrial(host, beyond.face, beyond.u, beyond.v, false);
           const crossed: IAutoMovieSolidTraceTrialTrial | null =
             reached !== null
               ? { ...reached, crossed: true }
-              : solidTraceTrial(host, face0, u1, v1, true);
+              : AutoMovieEngineConstruction.solidTraceTrial(host, face0, u1, v1, true);
           if (crossed !== null && !crossed.crossed) continue;
           if (crossed === null || crossed.face === came) continue;
           // The crossing is judged by where the solve goes on the neighbour, not by its foot: the foot is mapped by the boundary's chord
@@ -303,7 +303,7 @@ export namespace AutoMovieEngineSolidRailSolve {
           }
           continue;
         }
-        const next: IAutoMovieSolidTraceTrialTrial | null = solidTraceTrial(
+        const next: IAutoMovieSolidTraceTrialTrial | null = AutoMovieEngineConstruction.solidTraceTrial(
           host,
           face0,
           u1,

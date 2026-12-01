@@ -4,8 +4,7 @@ import {
 } from "@automovie/interface";
 
 import { AutoMovieEngineSoftBodyNeighbours } from "../AutoMovieEngineSoftBodyNeighbours";
-import { softBodyNeighbourOf } from "./softBodyNeighbourOf";
-import { softBodyParticleDistance } from "./softBodyParticleDistance";
+import { AutoMovieEngineSoftBody } from "../AutoMovieEngineSoftBody";
 
 /*
  * Tether every free particle to its geodesically nearest held particle, with
@@ -60,11 +59,11 @@ export function softBodyTethers(
       ++at
     ) {
       if (AutoMovieEngineSoftBodyNeighbours[at][2] === 2) continue;
-      const other: number = softBodyNeighbourOf(columns, rows, column, row, at);
+      const other: number = AutoMovieEngineSoftBody.softBodyNeighbourOf(columns, rows, column, row, at);
       if (other < 0) continue;
       const next: number =
         current.distance +
-        softBodyParticleDistance(domain.rest, current.particle, other);
+        AutoMovieEngineSoftBody.softBodyParticleDistance(domain.rest, current.particle, other);
       if (next < distance[other]) {
         distance[other] = next;
         root[other] = root[current.particle];
@@ -81,7 +80,7 @@ export function softBodyTethers(
       tethers.stretch *
       (tethers.distance === "geodesic"
         ? distance[particle]
-        : softBodyParticleDistance(domain.rest, root[particle], particle));
+        : AutoMovieEngineSoftBody.softBodyParticleDistance(domain.rest, root[particle], particle));
   }
 }
 

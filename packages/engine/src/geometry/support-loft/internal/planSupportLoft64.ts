@@ -7,9 +7,9 @@ import type {
 
 import { determinantMatrix3 } from "../../../math/internal/determinantMatrix3";
 import { AutoMovieEngineBernsteinAlgebra64 } from "../../AutoMovieEngineBernsteinAlgebra64";
-import { rootsCubicBernstein64 } from "../../curve/internal/rootsCubicBernstein64";
-import { createSupportSectionQuery } from "../../internal/createSupportSectionQuery";
 import type { IAutoMovieSupportLoftPlan64 } from "./IAutoMovieSupportLoftPlan64";
+import { AutoMovieEngineCurve } from "../../AutoMovieEngineCurve";
+import { AutoMovieEngineGeometry } from "../../AutoMovieEngineGeometry";
 
 /*
  * Plan continuous plane-pair boundary curves and feasible incidence events.
@@ -38,7 +38,7 @@ export function planSupportLoft64(
     tolerance,
   };
   const query: IAutoMovieCreateSupportSectionQuery.IResult =
-    createSupportSectionQuery({
+    AutoMovieEngineGeometry.createSupportSectionQuery({
       normals,
       minimumDirectionSine,
     });
@@ -186,7 +186,7 @@ export function planSupportLoft64(
             span.continuities.push([i, j, k]);
             continue;
           }
-          for (const phase of rootsCubicBernstein64(
+          for (const phase of AutoMovieEngineCurve.rootsCubicBernstein64(
             slack.map((value: number): number => value / magnitude),
           ))
             if (feasible(pair, phase, [i, j, k]))

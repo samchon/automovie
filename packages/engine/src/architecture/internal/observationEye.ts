@@ -5,8 +5,8 @@ import {
 } from "@automovie/interface";
 
 import { ObservationGeometry } from "./ObservationGeometry";
-import { builtSpaceContainsPoint } from "./builtSpaceContainsPoint";
 import { builtSpaceSliceBoundary } from "./builtSpaceSliceBoundary";
+import { AutoMovieEngineBuiltEnvironment } from "../AutoMovieEngineBuiltEnvironment";
 
 /*
  * The placeable eye nearest `from` on the level segment from `from` toward
@@ -84,13 +84,13 @@ export function observationEye(
   ].sort((left: number, right: number): number => left - right);
   const spans: IInterval[] = [];
   if (reach === 0) {
-    if (builtSpaceContainsPoint(props.space, from))
+    if (AutoMovieEngineBuiltEnvironment.spaceContainsPoint(props.space, from))
       spans.push({ lo: 0, hi: 0 });
   } else
     for (let index: number = 0; index + 1 < cuts.length; ++index) {
       const lo: number = cuts[index]!;
       const hi: number = cuts[index + 1]!;
-      if (hi > lo && builtSpaceContainsPoint(props.space, at((lo + hi) / 2)))
+      if (hi > lo && AutoMovieEngineBuiltEnvironment.spaceContainsPoint(props.space, at((lo + hi) / 2)))
         spans.push({ lo, hi });
     }
 

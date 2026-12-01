@@ -13,9 +13,7 @@ import { AutoMovieEngineQuaternion } from "../../../math/AutoMovieEngineQuaterni
 import { quaternionFromBasis } from "../../../math/internal/quaternionFromBasis";
 import { compileSweep } from "./compileSweep";
 import { createBoneMotion } from "./createBoneMotion";
-import { interpolateSpline } from "./interpolateSpline";
-import { measureSweepVolume } from "./measureSweepVolume";
-import { settleSweepVolume } from "./settleSweepVolume";
+import { AutoMovieEngineSweep } from "../../AutoMovieEngineSweep";
 
 /*
  * Re-sweep a sweep in a pose: move its spine and section planes with the bones
@@ -145,11 +143,11 @@ export function poseSweep(props: IAutoMoviePoseSweep.IProps): IAutoMovieSweep {
     !joints.some((j: boolean): boolean => j)
   )
     return posed;
-  const target: number = measureSweepVolume(rest);
+  const target: number = AutoMovieEngineSweep.measureSweepVolume(rest);
   const previous: ((u: number) => number) | null =
     sweep.scale === undefined
       ? null
-      : interpolateSpline({
+      : AutoMovieEngineSweep.interpolateSpline({
           knots: sweep.scale.map((k: IAutoMovieSweep.IKnot): number => k.at),
           values: sweep.scale.map(
             (k: IAutoMovieSweep.IKnot): number => k.value,
@@ -180,9 +178,9 @@ export function poseSweep(props: IAutoMoviePoseSweep.IProps): IAutoMovieSweep {
     };
   }
   function volume(factor: number): number {
-    return measureSweepVolume(compileSweep(scaled(factor)));
+    return AutoMovieEngineSweep.measureSweepVolume(compileSweep(scaled(factor)));
   }
-  return scaled(settleSweepVolume(target, volume));
+  return scaled(AutoMovieEngineSweep.settleSweepVolume(target, volume));
 }
 
 interface IPoseSweepMotionResult {

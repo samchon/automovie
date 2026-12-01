@@ -1,10 +1,7 @@
 import type { IAutoMovieMesh } from "@automovie/interface";
-
-import { buildMeshQueryHierarchy } from "../../internal/buildMeshQueryHierarchy";
-import { refitMeshQueryHierarchy } from "../../internal/refitMeshQueryHierarchy";
-import { triangleIndicesOf } from "../../internal/triangleIndicesOf";
 import type { IAutoMovieMeshCrossingSnapshot } from "./IAutoMovieMeshCrossingSnapshot";
 import type { IAutoMovieMeshCrossingTriangle } from "./IAutoMovieMeshCrossingTriangle";
+import { AutoMovieEngineGeometry } from "../../AutoMovieEngineGeometry";
 
 /*
  * Internal geometry ownership for immutable crossing snapshots and refits. The
@@ -20,7 +17,7 @@ export namespace AutoMovieMeshCrossingGeometry {
   ): IAutoMovieMeshCrossingTriangle[] {
     return read(
       mesh.positions,
-      triangleIndicesOf(mesh, "Mesh crossings (complete triangle buffers)"),
+      AutoMovieEngineGeometry.triangleIndicesOf(mesh, "Mesh crossings (complete triangle buffers)"),
     );
   }
 
@@ -30,7 +27,7 @@ export namespace AutoMovieMeshCrossingGeometry {
   export function prepare(
     mesh: IAutoMovieMesh,
   ): IAutoMovieMeshCrossingSnapshot {
-    const indices: readonly number[] = triangleIndicesOf(
+    const indices: readonly number[] = AutoMovieEngineGeometry.triangleIndicesOf(
       mesh,
       "Mesh crossings (complete triangle buffers)",
     ).slice();
@@ -45,7 +42,7 @@ export namespace AutoMovieMeshCrossingGeometry {
       hierarchy:
         triangles.length === 0
           ? undefined
-          : buildMeshQueryHierarchy([...triangles]),
+          : AutoMovieEngineGeometry.buildMeshQueryHierarchy([...triangles]),
     };
   }
 
@@ -73,7 +70,7 @@ export namespace AutoMovieMeshCrossingGeometry {
       hierarchy:
         source.hierarchy === undefined
           ? undefined
-          : refitMeshQueryHierarchy(
+          : AutoMovieEngineGeometry.refitMeshQueryHierarchy(
               source.hierarchy,
               (
                 triangle: IAutoMovieMeshCrossingTriangle,

@@ -2,10 +2,8 @@ import {
   IAutoMovieMesh,
   type IAutoMovieResolvedPhysicalVertices,
 } from "@automovie/interface";
-
-import { triangleIndicesOf } from "../../geometry/internal/triangleIndicesOf";
-import { weldedDegenerateTriangles } from "../../geometry/internal/weldedDegenerateTriangles";
 import { resolveMeshPhysicalVertices } from "./resolveMeshPhysicalVertices";
+import { AutoMovieEngineGeometry } from "../../geometry/AutoMovieEngineGeometry";
 
 /*
  * Capture mesh connectivity, physical source meaning and the legacy partition
@@ -32,13 +30,13 @@ export function createMeshPhysicalPartitionMatcher(
       throw new Error(
         "A mesh physical partition needs positions in whole xyz triples.",
       );
-    const indices: number[] = triangleIndicesOf(
+    const indices: number[] = AutoMovieEngineGeometry.triangleIndicesOf(
       input,
       "mesh physical partition",
     ).slice();
     const resolved: IAutoMovieResolvedPhysicalVertices =
       resolveMeshPhysicalVertices(input);
-    const degenerate: number[] = weldedDegenerateTriangles(input);
+    const degenerate: number[] = AutoMovieEngineGeometry.weldedDegenerateTriangles(input);
     const sources: (string | null)[] = resolved.vertices.map(
       (identity: number, vertex: number): string | null =>
         input.physicalVertices === undefined ||

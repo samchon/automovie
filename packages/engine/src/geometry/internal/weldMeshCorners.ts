@@ -5,7 +5,7 @@ import type {
 
 import { AutoMovieEngineMeshWeldGrid } from "../../constants/AutoMovieEngineMeshWeldGrid";
 import { resolveMeshPhysicalVertices } from "../../math/internal/resolveMeshPhysicalVertices";
-import { triangleIndicesOf } from "./triangleIndicesOf";
+import { AutoMovieEngineGeometry } from "../AutoMovieEngineGeometry";
 
 /*
  * Weld a mesh's triangle corners into the identities its topology is measured
@@ -29,7 +29,7 @@ export function weldMeshCorners(
   mesh: IAutoMovieMesh,
   label: string,
 ): weldMeshCorners.IResult {
-  const indices: number[] = triangleIndicesOf(mesh, label);
+  const indices: number[] = AutoMovieEngineGeometry.triangleIndicesOf(mesh, label);
   const physical: IAutoMovieResolvedPhysicalVertices | undefined =
     mesh.physicalVertices === undefined
       ? undefined

@@ -8,9 +8,8 @@ import type {
 import { closestPointOnSegmentXZ } from "../../math/internal/closestPointOnSegmentXZ";
 import { closestSegmentDistanceSquared } from "../../math/internal/closestPointsBetweenSegments";
 import { AutoMovieEngineFootprintEpsilon } from "../../space/AutoMovieEngineFootprintEpsilon";
-import { footprintRing } from "../../space/internal/footprintRing";
-import { footprintRingPlacement } from "../../space/internal/footprintRingPlacement";
 import { surfaceHeightAt } from "../../space/internal/surfaceHeightAt";
+import { AutoMovieEngineSpace } from "../../space/AutoMovieEngineSpace";
 
 /*
  * Where a disc of one radius can stand on one walkable surface, with the
@@ -85,10 +84,10 @@ export function builtRouteFloor(
     surface: props.surface,
     radius: props.radius,
     headroom: props.headroom,
-    outer: footprintRing(outer),
+    outer: AutoMovieEngineSpace.footprintRing(outer),
     cuts: cuts.map(
       (ring: IAutoMovieVector3[]): IAutoMovieFootprintRing =>
-        footprintRing(ring),
+        AutoMovieEngineSpace.footprintRing(ring),
     ),
     rimmed: rimmed.length,
     edges,
@@ -256,11 +255,11 @@ export namespace builtRouteFloor {
    * query reads them; an obstacle's rim is off it.
    */
   export function holds(floor: IFloor, point: IAutoMovieVector3): boolean {
-    if (footprintRingPlacement(floor.outer, point.x, point.z) === "outside")
+    if (AutoMovieEngineSpace.footprintRingPlacement(floor.outer, point.x, point.z) === "outside")
       return false;
     return floor.cuts.every(
       (ring: IAutoMovieFootprintRing, index: number): boolean => {
-        const placement: AutoMovieRingPlacement = footprintRingPlacement(
+        const placement: AutoMovieRingPlacement = AutoMovieEngineSpace.footprintRingPlacement(
           ring,
           point.x,
           point.z,
@@ -551,7 +550,7 @@ function wound(
       z: point.z,
     }),
   );
-  return footprintRing(plan).doubleArea > 0 === positive
+  return AutoMovieEngineSpace.footprintRing(plan).doubleArea > 0 === positive
     ? plan
     : plan.reverse();
 }

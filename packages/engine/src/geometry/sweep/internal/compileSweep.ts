@@ -16,16 +16,7 @@ import {
 
 import { AutoMovieEngineVector3 } from "../../../math/AutoMovieEngineVector3";
 import { overflowsBinary64 } from "../../../math/internal/overflowsBinary64";
-import { checkSweepFeature } from "./checkSweepFeature";
-import { compileSweepFeature } from "./compileSweepFeature";
-import { compileSweepGuide } from "./compileSweepGuide";
-import { compileSweepProfile } from "./compileSweepProfile";
-import { interpolateSpline } from "./interpolateSpline";
-import { loadSweepSpine } from "./loadSweepSpine";
-import { orientSweep } from "./orientSweep";
-import { parameterizeSweepSection } from "./parameterizeSweepSection";
-import { pathSweepTransport } from "./pathSweepTransport";
-import { sampleSweepSection } from "./sampleSweepSection";
+import { AutoMovieEngineSweep } from "../../AutoMovieEngineSweep";
 
 /*
  * Compile a sweep into an evaluable surface.
@@ -93,8 +84,8 @@ import { sampleSweepSection } from "./sampleSweepSection";
  * query is non-positive or not finite.
  */
 export function compileSweep(sweep: IAutoMovieSweep): IAutoMovieSweepSurface {
-  const transport: IAutoMovieSweepTransport = loadSweepSpine(sweep.spine, true);
-  const path: IAutoMovieSweepPath = pathSweepTransport(transport);
+  const transport: IAutoMovieSweepTransport = AutoMovieEngineSweep.loadSweepSpine(sweep.spine, true);
+  const path: IAutoMovieSweepPath = AutoMovieEngineSweep.pathSweepTransport(transport);
   const stations: IAutoMovieSweep.IStation[] = sweep.stations;
   if (stations.length === 0)
     throw new Error("sweep needs at least one station");
@@ -141,20 +132,20 @@ export function compileSweep(sweep: IAutoMovieSweep): IAutoMovieSweepSurface {
   const radii: number[][] = byParameter
     ? []
     : stations.map((s: IAutoMovieSweep.IStation): number[] =>
-        sampleSweepSection({ section: s.section, count: DIRECTIONS }),
+        AutoMovieEngineSweep.sampleSweepSection({ section: s.section, count: DIRECTIONS }),
       );
   const profiles: Array<(u: number) => number> = byParameter
     ? []
     : Array.from(
         { length: DIRECTIONS },
         (_: unknown, d: number): ((u: number) => number) =>
-          interpolateSpline({
+          AutoMovieEngineSweep.interpolateSpline({
             knots,
             values: radii.map((r: number[]): number => r[d]!),
           }),
       );
   const guides: IAutoMovieCompileSweepGuideOutput[] = (sweep.guides ?? [])
-    .map(compileSweepGuide)
+    .map(AutoMovieEngineSweep.compileSweepGuide)
     .sort((a: IAutoMovieCompileSweepGuideOutput, b: IAutoMovieCompileSweepGuideOutput): number => a.angle - b.angle);
   guides.forEach((g: IAutoMovieCompileSweepGuideOutput, k: number): void => {
     if (k > 0 && g.angle === guides[k - 1]!.angle)
@@ -163,8 +154,8 @@ export function compileSweep(sweep: IAutoMovieSweep): IAutoMovieSweepSurface {
   const scale: ((u: number) => number) | null =
     sweep.scale === undefined
       ? null
-      : compileSweepProfile(sweep.scale, "sweep scale");
-  (sweep.features ?? []).forEach(checkSweepFeature);
+      : AutoMovieEngineSweep.compileSweepProfile(sweep.scale, "sweep scale");
+  (sweep.features ?? []).forEach(AutoMovieEngineSweep.checkSweepFeature);
   const featureRadius: number =
     (sweep.features?.length ?? 0) === 0
       ? 0
@@ -180,7 +171,7 @@ export function compileSweep(sweep: IAutoMovieSweep): IAutoMovieSweepSurface {
     sweep.features ?? []
   ).map(
     (f: IAutoMovieSweep.IFeature): IAutoMovieCompileSweepFeatureOutput =>
-      compileSweepFeature(f, {
+      AutoMovieEngineSweep.compileSweepFeature(f, {
         length: path.length,
         // the sweep's mean station radius, which spaces a feature's knots in metres
         radius: featureRadius,
@@ -274,7 +265,7 @@ export function compileSweep(sweep: IAutoMovieSweep): IAutoMovieSweepSurface {
   }
 
   // each station's plane, turned relative to the carried frame by the orientation kernel
-  const orientation: IAutoMovieSweepOrientation = orientSweep({
+  const orientation: IAutoMovieSweepOrientation = AutoMovieEngineSweep.orientSweep({
     transport,
     knots: Float64Array.from(knots),
     fixed: sweep.orientation === "fixed",
@@ -404,7 +395,7 @@ function compileLoop(
           `sweep station ${k} loop ${loop} must be a polygon of ${count} corners like station 0, or a curve like it`,
         );
       const curve: IAutoMovieParameterizeSweepSection.IResult =
-        parameterizeSweepSection(section);
+        AutoMovieEngineSweep.parameterizeSweepSection(section);
       return Array.from(
         { length: count },
         (_: unknown, j: number): IAutoMovieSweepSection.IPoint =>
@@ -416,7 +407,7 @@ function compileLoop(
     return Array.from(
       { length: count },
       (_: unknown, j: number): ((u: number) => number) =>
-        interpolateSpline({
+        AutoMovieEngineSweep.interpolateSpline({
           knots,
           values: samples.map(
             (s: IAutoMovieSweepSection.IPoint[]): number => s[j]![key],
@@ -461,7 +452,7 @@ function guide(
     const t: number = x - Math.floor(x);
     return base[d]! * (1 - t) + base[(d + 1) % n]! * t;
   }
-  const correction: (angle: number) => number = interpolateSpline({
+  const correction: (angle: number) => number = AutoMovieEngineSweep.interpolateSpline({
     knots: guides.map((g: IAutoMovieCompileSweepGuideOutput): number => g.angle),
     values: guides.map(
       (g: IAutoMovieCompileSweepGuideOutput): number => g.radius(u) - at(g.angle),

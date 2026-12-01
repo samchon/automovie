@@ -10,8 +10,7 @@ import { AutoMovieEngineBernsteinAlgebra64 } from "./AutoMovieEngineBernsteinAlg
 import { AutoMovieEngineBernsteinGrid64 } from "./AutoMovieEngineBernsteinGrid64";
 import { AutoMovieEngineBernsteinSubdivision64 } from "./AutoMovieEngineBernsteinSubdivision64";
 import { AutoMovieEngineCurveMath64 } from "./AutoMovieEngineCurveMath64";
-import { assertCurve64 } from "./curve/internal/assertCurve64";
-import { compileNormalizedPhases64 } from "./curve/internal/compileNormalizedPhases64";
+import { AutoMovieEngineCurve } from "./AutoMovieEngineCurve";
 
 /**
  * Local physical-station cubic Hermite fields from complete normalized open
@@ -55,7 +54,7 @@ export namespace AutoMovieEngineLocalHermiteField64 {
       );
     const knots: number[][] = paths.map(
       (path: IAutoMovieCubicBezierCurve64): number[] => {
-        assertCurve64(path);
+        AutoMovieEngineCurve.assertCurve64(path);
         if (
           path.type !== "cubicBezier" ||
           path.closed ||
@@ -63,7 +62,7 @@ export namespace AutoMovieEngineLocalHermiteField64 {
           path.unit !== "mm"
         )
           throw new Error("Open normalized millimetre cubic paths required");
-        const out: number[] = compileNormalizedPhases64(
+        const out: number[] = AutoMovieEngineCurve.compileNormalizedPhases64(
           path.phaseIntervals,
           path.spans.length,
         );

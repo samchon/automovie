@@ -17,8 +17,8 @@ import { AutoMovieEngineLoftReliefCompose } from "./AutoMovieEngineLoftReliefCom
 import { AutoMovieEngineLoftSection } from "./AutoMovieEngineLoftSection";
 import { AutoMovieEngineSplineCurve } from "./AutoMovieEngineSplineCurve";
 import { AutoMovieEngineStationHermite } from "./AutoMovieEngineStationHermite";
-import { loftWorldJet } from "./construction/internal/loftWorldJet";
 import { AutoMovieEngineSolidVector } from "./AutoMovieEngineSolidVector";
+import { AutoMovieEngineConstruction } from "./AutoMovieEngineConstruction";
 
 /**
  * A chain's surface point with its exact first and second derivatives in
@@ -86,7 +86,7 @@ export namespace AutoMovieEngineLoftJet {
       station.native === null
         ? section(station.controls!, n, t)
         : station.native(t);
-    const jet: IAutoMovieLoftSurfaceJet = loftWorldJet(local, f);
+    const jet: IAutoMovieLoftSurfaceJet = AutoMovieEngineConstruction.loftWorldJet(local, f);
 
     // The lift a shape law writes moves points along w = v x u by the station
     // Hermite of its values, quintic where it carries curvatures, as in AutoMovieEngineLoftChain.ring.

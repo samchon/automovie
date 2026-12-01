@@ -28,7 +28,7 @@ import { AutoMovieEngineSolidChain } from "./AutoMovieEngineSolidChain";
 import { AutoMovieEngineSplineCurve } from "./AutoMovieEngineSplineCurve";
 import { AutoMovieEngineViewChain } from "./AutoMovieEngineViewChain";
 import { AutoMovieEngineViewSection } from "./AutoMovieEngineViewSection";
-import { viewLoftInputs } from "./construction/internal/viewLoftInputs";
+import { AutoMovieEngineConstruction } from "./AutoMovieEngineConstruction";
 
 /**
  * Loft a view part through its four signed source outlines and fullness owner.
@@ -146,7 +146,7 @@ export namespace AutoMovieEngineViewLoft {
     }
     const direct: IAutoMovieLoftViewSource.ISource | null =
       admitted?.source ?? null;
-    const inputs: IAutoMovieViewLoftInputsInputs | null = viewLoftInputs(
+    const inputs: IAutoMovieViewLoftInputsInputs | null = AutoMovieEngineConstruction.viewLoftInputs(
       part,
       direct,
       report,

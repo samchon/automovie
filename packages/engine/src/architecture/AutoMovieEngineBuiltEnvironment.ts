@@ -33,55 +33,105 @@ import {
   type IAutoMovieSubjectBox,
   type IAutoMovieVector3,
   type IAutoMovieViolationAppendSink,
+  type IAutoMovieWallOpening,
+  type IAutoMovieQuaternion,
+  type IAutoMovieConnectorState,
+  type IAutoMovieCarriageValue,
+  type IAutoMovieConnectorCarriage,
+  type IAutoMovieConnectorStation,
+  type IAutoMovieConnectorLanding,
+  type IAutoMovieConnectorLandingAt,
+  type IAutoMovieConnectorSection,
+  type IAutoMovieBuildingUnit,
+  type IAutoMovieBuiltOpening,
+  type IAutoMovieBoundaryFace,
+  type IAutoMovieBuiltPlacementBody,
+  type IAutoMovieBuiltPlacementBodyLocator,
+  type IAutoMovieBuiltPlacementOverlapPair,
+  type IAutoMovieBuiltSurface,
+  type IAutoMoviePropSupportFace,
+  type AutoMovieBuiltPlacementBasis,
+  type IAutoMovieBuiltPlacementSupportLocator,
+  type IAutoMovieFootprint,
+  type IAutoMovieBuiltFloatingBody,
+  type IAutoMovieOperationState,
+  type IAutoMovieMovablePanel,
+  type IAutoMoviePanelValue,
+  type IAutoMovieTravelMotion,
+  type IAutoMovieInstanceSetLayoutGrid,
+  type IAutoMovieInstanceSetLayoutLattice,
+  type IAutoMovieViolationCollector,
+  type IAutoMovieConstraintViolation,
+  type IAutoMovieExplicitInstanceTransform,
+  type IAutoMovieModelPart,
+  type IAutoMovieMeshWinding,
+  type IAutoMovieHalfSpacePlane,
 } from "@automovie/interface";
-
-import { builtBoundaryWallCut } from "./internal/builtBoundaryWallCut";
-import { builtConnectorCarriagePlacements } from "./internal/builtConnectorCarriagePlacements";
-import { builtConnectorGeometry } from "./internal/builtConnectorGeometry";
 import { builtConnectorSection } from "./internal/builtConnectorSection";
 import { builtConnectorSectionAt } from "./internal/builtConnectorSectionAt";
-import { builtConnectorStops } from "./internal/builtConnectorStops";
-import { builtConvexCellVertices } from "./internal/builtConvexCellVertices";
-import { builtElementSubtree } from "./internal/builtElementSubtree";
-import { builtEnvelopeFaceCorners } from "./internal/builtEnvelopeFaceCorners";
 import { builtEnvironmentAdjacentSpaces } from "./internal/builtEnvironmentAdjacentSpaces";
-import { builtEnvironmentBuildingCensus } from "./internal/builtEnvironmentBuildingCensus";
-import { builtEnvironmentBuildingOfSpace } from "./internal/builtEnvironmentBuildingOfSpace";
 import { builtEnvironmentContainsPoint } from "./internal/builtEnvironmentContainsPoint";
-import { builtEnvironmentDescendantSpaces } from "./internal/builtEnvironmentDescendantSpaces";
 import { builtEnvironmentElementBounds } from "./internal/builtEnvironmentElementBounds";
 import { builtEnvironmentElementPartBounds } from "./internal/builtEnvironmentElementPartBounds";
 import { builtEnvironmentEnvelopeCorners } from "./internal/builtEnvironmentEnvelopeCorners";
 import { builtEnvironmentEnvelopeFaces } from "./internal/builtEnvironmentEnvelopeFaces";
 import { builtEnvironmentPartBoxes } from "./internal/builtEnvironmentPartBoxes";
-import { builtEnvironmentPlacementBounds } from "./internal/builtEnvironmentPlacementBounds";
-import { builtEnvironmentPlacementOverlap } from "./internal/builtEnvironmentPlacementOverlap";
-import { builtEnvironmentPlacementOverlapSweep } from "./internal/builtEnvironmentPlacementOverlapSweep";
-import { builtEnvironmentSpaceBoundaries } from "./internal/builtEnvironmentSpaceBoundaries";
 import { builtEnvironmentSpaceConnectors } from "./internal/builtEnvironmentSpaceConnectors";
 import { builtEnvironmentSpaceContentBounds } from "./internal/builtEnvironmentSpaceContentBounds";
 import { builtEnvironmentSpaceFidelity } from "./internal/builtEnvironmentSpaceFidelity";
 import { builtEnvironmentSpaceNodes } from "./internal/builtEnvironmentSpaceNodes";
 import { builtEnvironmentSpacePopulations } from "./internal/builtEnvironmentSpacePopulations";
-import { builtEnvironmentSpaceSurfaces } from "./internal/builtEnvironmentSpaceSurfaces";
 import { builtEnvironmentSupportStatus } from "./internal/builtEnvironmentSupportStatus";
-import { builtEnvironmentSupportSweep } from "./internal/builtEnvironmentSupportSweep";
-import { builtEnvironmentUnclaimedElements } from "./internal/builtEnvironmentUnclaimedElements";
 import { builtEnvironmentWorldMatrices } from "./internal/builtEnvironmentWorldMatrices";
-import { builtFootprintsOverlap } from "./internal/builtFootprintsOverlap";
 import { builtInstanceSetPlacementBounds } from "./internal/builtInstanceSetPlacementBounds";
-import { builtOpeningPanelPlacements } from "./internal/builtOpeningPanelPlacements";
-import { builtOpeningSweepEnvelope } from "./internal/builtOpeningSweepEnvelope";
-import { builtOutlineIsClosed } from "./internal/builtOutlineIsClosed";
-import { builtPlacedPartBoxes } from "./internal/builtPlacedPartBoxes";
-import { builtPointBounds } from "./internal/builtPointBounds";
 import { builtSpaceContainsPoint } from "./internal/builtSpaceContainsPoint";
-import { builtSpaceIsConvex } from "./internal/builtSpaceIsConvex";
-import { builtSpaceObservationStations } from "./internal/builtSpaceObservationStations";
-import { builtSpaceShellVolume } from "./internal/builtSpaceShellVolume";
-import { builtSpaceStatesVolume } from "./internal/builtSpaceStatesVolume";
-import { builtSpaceSubtree } from "./internal/builtSpaceSubtree";
-import { builtSpaceVolumeBounds } from "./internal/builtSpaceVolumeBounds";
+import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
+import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
+import { AutoMovieEngineMatrix4 } from "../math/AutoMovieEngineMatrix4";
+import { ObservationGeometry } from "./internal/ObservationGeometry";
+import { AutoMovieEngineRenderTarget } from "../render/AutoMovieEngineRenderTarget";
+import { AutoMovieEngineFilm } from "../film/AutoMovieEngineFilm";
+import { AutoMovieEngineEnvelopeFacadeLimit } from "./AutoMovieEngineEnvelopeFacadeLimit";
+import { AutoMovieEngineSpace } from "../space";
+import { AutoMovieEngineSupportTolerance } from "./AutoMovieEngineSupportTolerance";
+import { AutoMovieEngineViolationCollector } from "../validation/AutoMovieEngineViolationCollector";
+import { AutoMovieEngineFullTurnEpsilon } from "./AutoMovieEngineFullTurnEpsilon";
+import { AutoMovieEngineBuiltPlanarEpsilon } from "./AutoMovieEngineBuiltPlanarEpsilon";
+import { builtSpaceContainmentSlack } from "./internal/builtSpaceContainmentSlack";
+import { observationEye } from "./internal/observationEye";
+import { AutoMovieEnginePlanarGeometry } from "./AutoMovieEnginePlanarGeometry";
+import { AutoMovieEngineBuiltEnvironmentWorkflow } from "./AutoMovieEngineBuiltEnvironmentWorkflow";
+import { AutoMovieEngineArchitecture } from "./AutoMovieEngineArchitecture";
+import { AutoMovieEngineGeometry } from "../geometry/AutoMovieEngineGeometry";
+
+/*
+ * The world up axis every population heading turns about.
+ */
+const UP: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
+
+/*
+ * The four outward centre views, along world `-x`, `+x`, `-z` and `+z`.
+ */
+const CENTRE_VIEWS: readonly (readonly [string, IAutoMovieVector3])[] = [
+  ["center-x-minus", { x: -1, y: 0, z: 0 }],
+  ["center-x-plus", { x: 1, y: 0, z: 0 }],
+  ["center-z-minus", { x: 0, y: 0, z: -1 }],
+  ["center-z-plus", { x: 0, y: 0, z: 1 }],
+];
+
+/*
+ * The four inward corner views, by which box corner each starts from.
+ */
+const CORNER_VIEWS: readonly (readonly [
+  string,
+  "min" | "max",
+  "min" | "max",
+])[] = [
+  ["corner-x-minus-z-minus", "min", "min"],
+  ["corner-x-minus-z-plus", "min", "max"],
+  ["corner-x-plus-z-minus", "max", "min"],
+  ["corner-x-plus-z-plus", "max", "max"],
+];
 
 /** Public operations for Auto Movie Engine Built Environment. */
 export namespace AutoMovieEngineBuiltEnvironment {
@@ -110,7 +160,51 @@ export namespace AutoMovieEngineBuiltEnvironment {
     environment: IAutoMovieBuiltEnvironment,
     boundaryId: string,
   ): IAutoMovieBoundaryWallCut {
-    return builtBoundaryWallCut(environment, boundaryId);
+    const boundary: IAutoMovieBuiltBoundary | undefined =
+      environment.boundaries.find(
+        (candidate: IAutoMovieBuiltBoundary): boolean =>
+          candidate.id === boundaryId,
+      );
+    if (boundary === undefined)
+      throw new Error(
+        `built environment "${environment.id}" has no boundary "${boundaryId}"`,
+      );
+    const face: IAutoMovieBuiltBoundary["face"] = boundary.face;
+    if (face === undefined)
+      throw new Error(
+        `boundary "${boundaryId}" of built environment "${environment.id}" declares no face to cut`,
+      );
+    const bounds: IBuiltBoundaryWallCutBounds = AutoMovieEnginePlanarGeometry.polygonBounds(face.outline);
+    const openings: IAutoMovieWallOpening[] = [];
+    for (const opening of environment.openings) {
+      if (opening.boundary !== boundaryId || opening.profile === undefined)
+        continue;
+      const hole: IBuiltBoundaryWallCutHole = AutoMovieEnginePlanarGeometry.polygonBounds(
+        AutoMovieEnginePlanarGeometry.outlineHull(opening.profile),
+      );
+      openings.push({
+        id: opening.id,
+        x: hole.min.x - bounds.min.x,
+        y: hole.min.y - bounds.min.y,
+        width: hole.max.x - hole.min.x,
+        height: hole.max.y - hole.min.y,
+      });
+    }
+    return {
+      width: bounds.max.x - bounds.min.x,
+      height: bounds.max.y - bounds.min.y,
+      depth: face.thickness,
+      origin: AutoMovieEngineVector3.add(
+        face.origin,
+        AutoMovieEngineQuaternion.rotateVector(face.rotation, {
+          x: (bounds.min.x + bounds.max.x) / 2,
+          y: (bounds.min.y + bounds.max.y) / 2,
+          z: 0,
+        }),
+      ),
+      rotation: face.rotation,
+      openings,
+    };
   }
 
   /**
@@ -137,10 +231,48 @@ export namespace AutoMovieEngineBuiltEnvironment {
     connectorId: string,
     stateId?: string,
   ): IAutoMovieConnectorCarriagePlacement[] {
-    return builtConnectorCarriagePlacements(
+    const connector: IAutoMovieBuiltConnector = AutoMovieEngineBuiltEnvironmentWorkflow.requireConnector(
       environment,
       connectorId,
+    );
+    const operation: IAutoMovieBuiltConnector["operation"] = connector.operation;
+    if (operation === undefined) return [];
+    const wanted: string = stateId ?? operation.state;
+    const state: IAutoMovieConnectorState | undefined = operation.states.find(
+      (candidate: IAutoMovieConnectorState): boolean => candidate.id === wanted,
+    );
+    if (stateId !== undefined && state === undefined)
+      throw new Error(
+        `connector "${connectorId}" of built environment "${environment.id}" has no operating state "${stateId}"`,
+      );
+    const matrices: Map<string, number[]> = environmentWorldMatrices(
+      environment,
       stateId,
+    );
+    const values: Map<string, IAutoMovieCarriageValue> = new Map();
+    for (const entry of state?.carriages ?? [])
+      if (!values.has(entry.carriage)) values.set(entry.carriage, entry);
+    return operation.carriages.map(
+      (
+        carriage: IAutoMovieConnectorCarriage,
+      ): IAutoMovieConnectorCarriagePlacement => {
+        const matrix: number[] | undefined = matrices.get(carriage.element);
+        if (matrix === undefined)
+          throw new Error(
+            `built environment "${environment.id}" has no element "${carriage.element}" for carriage "${carriage.id}"`,
+          );
+        const world: IBuiltConnectorCarriagePlacementsWorld =
+          AutoMovieEngineMatrix4.decompose(matrix);
+        return {
+          carriage: carriage.id,
+          element: carriage.element,
+          node: `${environment.id}/${carriage.element}`,
+          position: world.position,
+          rotation: AutoMovieEngineQuaternion.normalize(world.rotation),
+          scale: world.scale,
+          serves: values.get(carriage.id)?.serves ?? null,
+        };
+      },
     );
   }
 
@@ -164,7 +296,50 @@ export namespace AutoMovieEngineBuiltEnvironment {
     environment: IAutoMovieBuiltEnvironment,
     connectorId: string,
   ): IAutoMovieConnectorGeometry {
-    return builtConnectorGeometry(environment, connectorId);
+    const connector: IAutoMovieBuiltConnector = AutoMovieEngineBuiltEnvironmentWorkflow.requireConnector(
+      environment,
+      connectorId,
+    );
+    const route: readonly IAutoMovieVector3[] = connector.route;
+    const cumulative: number[] = [0];
+    let run: number = 0;
+    for (let index: number = 0; index + 1 < route.length; ++index) {
+      const delta: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+        route[index + 1]!,
+        route[index]!,
+      );
+      run += Math.hypot(delta.x, delta.z);
+      cumulative.push(cumulative[index]! + AutoMovieEngineVector3.length(delta));
+    }
+    const total: number = cumulative[cumulative.length - 1]!;
+    if (route.length < 2 || total === 0)
+      throw new Error(
+        `connector "${connectorId}" of built environment "${environment.id}" has no measurable route`,
+      );
+    const rise: number = route[route.length - 1]!.y - route[0]!.y;
+    return {
+      rise,
+      run,
+      length: total,
+      slope: Math.atan2(Math.abs(rise), run),
+      stations: route.map(
+        (
+          position: IAutoMovieVector3,
+          index: number,
+        ): IAutoMovieConnectorStation => ({
+          position,
+          rotation: connector.orientations?.[index] ?? null,
+          at: cumulative[index]! / total,
+        }),
+      ),
+      landings: (connector.landings ?? []).map(
+        (landing: IAutoMovieConnectorLanding): IAutoMovieConnectorLandingAt => ({
+          space: landing.space,
+          at: landing.at,
+          position: routePointAt(route, cumulative, landing.at * total),
+        }),
+      ),
+    };
   }
 
   /**
@@ -189,7 +364,23 @@ export namespace AutoMovieEngineBuiltEnvironment {
     connector: IAutoMovieBuiltConnector,
     at: number,
   ): IAutoMovieConnectorSectionAt | null {
-    return builtConnectorSection(connector, at);
+    const sections: readonly IAutoMovieConnectorSection[] =
+      connector.sections ?? [];
+    if (sections.length === 0)
+      return connector.width === undefined || connector.clearHeight === undefined
+        ? null
+        : { width: connector.width, clearHeight: connector.clearHeight };
+    let index: number = 0;
+    while (index + 1 < sections.length && sections[index + 1]!.at <= at)
+      index += 1;
+    const from: IAutoMovieConnectorSection = sections[index]!;
+    const to: IAutoMovieConnectorSection = sections[index + 1] ?? from;
+    const span: number = to.at - from.at;
+    const ratio: number = span <= 0 ? 0 : (at - from.at) / span;
+    return {
+      width: from.width + (to.width - from.width) * ratio,
+      clearHeight: from.clearHeight + (to.clearHeight - from.clearHeight) * ratio,
+    };
   }
 
   /**
@@ -209,7 +400,23 @@ export namespace AutoMovieEngineBuiltEnvironment {
     connectorId: string,
     at: number,
   ): IAutoMovieConnectorSectionAt {
-    return builtConnectorSectionAt(environment, connectorId, at);
+    const connector: IAutoMovieBuiltConnector = AutoMovieEngineBuiltEnvironmentWorkflow.requireConnector(
+      environment,
+      connectorId,
+    );
+    if (at < 0 || at > 1)
+      throw new Error(
+        `connector "${connectorId}" of built environment "${environment.id}" can only be sectioned within [0, 1], but was asked at ${at}`,
+      );
+    const section: IAutoMovieConnectorSectionAt | null = connectorSection(
+      connector,
+      at,
+    );
+    if (section === null)
+      throw new Error(
+        `connector "${connectorId}" of built environment "${environment.id}" states no usable section`,
+      );
+    return section;
   }
 
   /**
@@ -224,7 +431,13 @@ export namespace AutoMovieEngineBuiltEnvironment {
   export function connectorStops(
     connector: IAutoMovieBuiltConnector,
   ): string[] {
-    return builtConnectorStops(connector);
+    return [
+      connector.from,
+      ...(connector.landings ?? []).map(
+        (landing: IAutoMovieConnectorLanding): string => landing.space,
+      ),
+      connector.to,
+    ];
   }
 
   /**
@@ -247,7 +460,50 @@ export namespace AutoMovieEngineBuiltEnvironment {
   export function convexCellVertices(
     cell: IAutoMovieConvexSpaceCell,
   ): IAutoMovieVector3[] {
-    return builtConvexCellVertices(cell);
+    const planes: IPlane[] = [];
+    for (const plane of cell.planes) {
+      const unit: IPlane | null = unitPlane(plane);
+      if (unit !== null) planes.push(unit);
+    }
+    const vertices: IAutoMovieVector3[] = [];
+    for (let i: number = 0; i < planes.length; i++)
+      for (let j: number = i + 1; j < planes.length; j++)
+        for (let k: number = j + 1; k < planes.length; k++) {
+          const a: IPlane = planes[i]!;
+          const b: IPlane = planes[j]!;
+          const c: IPlane = planes[k]!;
+          const bc: IAutoMovieVector3 = AutoMovieEngineVector3.cross(b.normal, c.normal);
+          const determinant: number = AutoMovieEngineVector3.dot(a.normal, bc);
+          if (Math.abs(determinant) <= ObservationGeometry.Epsilon) continue;
+          const point: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+            AutoMovieEngineVector3.add(
+              AutoMovieEngineVector3.add(
+                AutoMovieEngineVector3.scale(bc, a.offset),
+                AutoMovieEngineVector3.scale(AutoMovieEngineVector3.cross(c.normal, a.normal), b.offset),
+              ),
+              AutoMovieEngineVector3.scale(AutoMovieEngineVector3.cross(a.normal, b.normal), c.offset),
+            ),
+            1 / determinant,
+          );
+          if (
+            planes.some(
+              (plane: IPlane): boolean =>
+                AutoMovieEngineVector3.dot(plane.normal, point) >
+                plane.offset + ObservationGeometry.Epsilon,
+            )
+          )
+            continue;
+          if (
+            vertices.some(
+              (known: IAutoMovieVector3): boolean =>
+                AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(known, point)) <=
+                ObservationGeometry.Epsilon,
+            )
+          )
+            continue;
+          vertices.push(point);
+        }
+    return vertices;
   }
 
   /**
@@ -268,7 +524,22 @@ export namespace AutoMovieEngineBuiltEnvironment {
     elements: readonly IAutoMovieBuiltElement[],
     roots: readonly string[],
   ): Set<string> {
-    return builtElementSubtree(elements, roots);
+    const children: Map<string, string[]> = new Map();
+    for (const element of elements) {
+      if (element.parent === null) continue;
+      const siblings: string[] | undefined = children.get(element.parent);
+      if (siblings === undefined) children.set(element.parent, [element.id]);
+      else siblings.push(element.id);
+    }
+    const included: Set<string> = new Set(roots);
+    const queue: string[] = [...included];
+    for (let index: number = 0; index < queue.length; ++index)
+      for (const child of children.get(queue[index]!) ?? [])
+        if (!included.has(child)) {
+          included.add(child);
+          queue.push(child);
+        }
+    return included;
   }
 
   /**
@@ -290,7 +561,74 @@ export namespace AutoMovieEngineBuiltEnvironment {
   export function envelopeFaceCorners(
     faces: readonly IAutoMovieBuiltEnvelopeFace[],
   ): IAutoMovieBuiltEnvelopeCorner[] {
-    return builtEnvelopeFaceCorners(faces);
+    const facades: IAutoMovieBuiltEnvelopeFace[] = faces.filter(
+      (face: IAutoMovieBuiltEnvelopeFace): boolean => face.aspect === "facade",
+    );
+    const corners: IAutoMovieBuiltEnvelopeCorner[] = [];
+    for (let i: number = 0; i < facades.length; i++)
+      for (let j: number = i + 1; j < facades.length; j++) {
+        const ordered: boolean =
+          AutoMovieEngineRenderTarget.compareAutoMovieRenderIds(facades[i]!.boundary, facades[j]!.boundary) <=
+          0;
+        const a: IAutoMovieBuiltEnvelopeFace = ordered
+          ? facades[i]!
+          : facades[j]!;
+        const b: IAutoMovieBuiltEnvelopeFace = ordered
+          ? facades[j]!
+          : facades[i]!;
+        if (a.building !== b.building) continue;
+        if (
+          AutoMovieEngineVector3.length(AutoMovieEngineVector3.cross(a.normal, b.normal)) <=
+          ObservationGeometry.Epsilon
+        )
+          continue;
+        const tolerance: number =
+          Math.max(a.thickness, b.thickness) + ObservationGeometry.Epsilon;
+        // Average approximately nearest vertex-pair midpoints as the corner proxy.
+        // Proximity alone does not establish a shared geometric edge.
+        let best: number = Number.POSITIVE_INFINITY;
+        const meetings: IAutoMovieVector3[] = [];
+        for (const left of a.vertices)
+          for (const right of b.vertices) {
+            const gap: number = AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(left, right));
+            if (gap > Math.min(tolerance, best + ObservationGeometry.Epsilon))
+              continue;
+            if (gap < best - ObservationGeometry.Epsilon) {
+              best = gap;
+              meetings.length = 0;
+            }
+            meetings.push(AutoMovieEngineVector3.scale(AutoMovieEngineVector3.add(left, right), 0.5));
+          }
+        if (meetings.length === 0) continue;
+        const meeting: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+          meetings.reduce(
+            (
+              sum: IAutoMovieVector3,
+              point: IAutoMovieVector3,
+            ): IAutoMovieVector3 => AutoMovieEngineVector3.add(sum, point),
+            { x: 0, y: 0, z: 0 },
+          ),
+          1 / meetings.length,
+        );
+        const toB: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(b.centroid, meeting);
+        if (AutoMovieEngineVector3.length(toB) <= ObservationGeometry.Epsilon) continue;
+        const turn: number = AutoMovieEngineVector3.dot(a.normal, AutoMovieEngineVector3.normalize(toB));
+        if (Math.abs(turn) <= ObservationGeometry.Epsilon) continue;
+        corners.push({
+          id: `${a.boundary}+${b.boundary}`,
+          building: a.building,
+          facades: [a.boundary, b.boundary],
+          kind: turn < 0 ? "exterior" : "reentrant",
+          position: meeting,
+          normal: AutoMovieEngineVector3.normalize(AutoMovieEngineVector3.add(a.normal, b.normal)),
+        });
+      }
+    return corners.sort(
+      (
+        left: IAutoMovieBuiltEnvelopeCorner,
+        right: IAutoMovieBuiltEnvelopeCorner,
+      ): number => AutoMovieEngineRenderTarget.compareAutoMovieRenderIds(left.id, right.id),
+    );
   }
 
   /**
@@ -312,7 +650,22 @@ export namespace AutoMovieEngineBuiltEnvironment {
     environment: IAutoMovieBuiltEnvironment,
     spaceId: string,
   ): string[] {
-    return builtEnvironmentAdjacentSpaces(environment, spaceId);
+    const space: IAutoMovieBuiltSpace = AutoMovieEngineBuiltEnvironmentWorkflow.requireSpace(environment, spaceId);
+    const adjacent: Set<string> = new Set();
+    for (const boundary of environment.boundaries)
+      if (boundary.spaces.includes(space.id))
+        for (const candidate of boundary.spaces)
+          if (candidate !== space.id) adjacent.add(candidate);
+    for (const connector of environment.connectors) {
+      const stops: string[] = connectorStops(connector);
+      const here: number = stops.indexOf(space.id);
+      if (here === -1) continue;
+      stops.forEach((stop: string, index: number): void => {
+        if (index !== here && (connector.bidirectional || index > here))
+          adjacent.add(stop);
+      });
+    }
+    return [...adjacent];
   }
 
   /**
@@ -337,7 +690,81 @@ export namespace AutoMovieEngineBuiltEnvironment {
   export function environmentBuildingCensus(
     environment: IAutoMovieBuiltEnvironment,
   ): IAutoMovieBuildingObservationCensus[] {
-    return builtEnvironmentBuildingCensus(environment);
+    const faces: IAutoMovieBuiltEnvelopeFace[] =
+      environmentEnvelopeFaces(environment);
+    const corners: IAutoMovieBuiltEnvelopeCorner[] =
+      envelopeFaceCorners(faces);
+    return environment.buildings
+      .map(
+        (
+          building: IAutoMovieBuildingUnit,
+        ): IAutoMovieBuildingObservationCensus => {
+          const owned: Set<string> = spaceSubtree(
+            environment.spaces,
+            AutoMovieEngineBuiltEnvironmentWorkflow.requireSpace(environment, building.space).id,
+          );
+          const mine: IAutoMovieBuiltEnvelopeFace[] = faces.filter(
+            (face: IAutoMovieBuiltEnvelopeFace): boolean =>
+              face.building === building.id,
+          );
+          const envelope: Set<string> = new Set(
+            mine.map(
+              (face: IAutoMovieBuiltEnvelopeFace): string => face.boundary,
+            ),
+          );
+          return {
+            building: building.id,
+            facades: mine.filter(
+              (face: IAutoMovieBuiltEnvelopeFace): boolean =>
+                face.aspect === "facade",
+            ),
+            roofs: mine.filter(
+              (face: IAutoMovieBuiltEnvelopeFace): boolean =>
+                face.aspect === "roof",
+            ),
+            undersides: mine.filter(
+              (face: IAutoMovieBuiltEnvelopeFace): boolean =>
+                face.aspect === "underside",
+            ),
+            corners: corners.filter(
+              (corner: IAutoMovieBuiltEnvelopeCorner): boolean =>
+                corner.building === building.id,
+            ),
+            entrances: environment.openings
+              .filter((opening: IAutoMovieBuiltOpening): boolean =>
+                envelope.has(opening.boundary),
+              )
+              .map((opening: IAutoMovieBuiltOpening): string => opening.id)
+              .sort(AutoMovieEngineRenderTarget.compareAutoMovieRenderIds),
+            spaces: environment.spaces
+              .filter(
+                (space: IAutoMovieBuiltSpace): boolean =>
+                  owned.has(space.id) && spaceStatesVolume(space),
+              )
+              .map((space: IAutoMovieBuiltSpace): string => space.id)
+              .sort(AutoMovieEngineRenderTarget.compareAutoMovieRenderIds),
+            connectors: [
+              ...new Set(
+                environment.connectors
+                  .filter((connector: IAutoMovieBuiltConnector): boolean =>
+                    connectorStops(connector).some((stop: string): boolean =>
+                      owned.has(stop),
+                    ),
+                  )
+                  .map(
+                    (connector: IAutoMovieBuiltConnector): string => connector.id,
+                  ),
+              ),
+            ].sort(AutoMovieEngineRenderTarget.compareAutoMovieRenderIds),
+          };
+        },
+      )
+      .sort(
+        (
+          left: IAutoMovieBuildingObservationCensus,
+          right: IAutoMovieBuildingObservationCensus,
+        ): number => AutoMovieEngineRenderTarget.compareAutoMovieRenderIds(left.building, right.building),
+      );
   }
 
   /**
@@ -361,7 +788,24 @@ export namespace AutoMovieEngineBuiltEnvironment {
     environment: IAutoMovieBuiltEnvironment,
     spaceId: string,
   ): string {
-    return builtEnvironmentBuildingOfSpace(environment, spaceId);
+    AutoMovieEngineBuiltEnvironmentWorkflow.requireSpace(environment, spaceId);
+    const roots: Map<string, string> = new Map();
+    for (const building of environment.buildings)
+      if (!roots.has(building.space)) roots.set(building.space, building.id);
+    const parents: Map<string, string | null> = new Map();
+    for (const space of environment.spaces)
+      if (!parents.has(space.id)) parents.set(space.id, space.parent);
+    const visited: Set<string> = new Set();
+    let current: string | null | undefined = spaceId;
+    while (current !== null && current !== undefined && !visited.has(current)) {
+      const owner: string | undefined = roots.get(current);
+      if (owner !== undefined) return owner;
+      visited.add(current);
+      current = parents.get(current);
+    }
+    throw new Error(
+      `built environment "${environment.id}" has no building unit owning logical space "${spaceId}"`,
+    );
   }
 
   /**
@@ -378,10 +822,11 @@ export namespace AutoMovieEngineBuiltEnvironment {
     spaceId: string,
     point: IAutoMovieVector3,
   ): boolean {
-    return builtEnvironmentContainsPoint(
-      environment,
-      spaceId,
-      point,
+    AutoMovieEngineBuiltEnvironmentWorkflow.requireSpace(environment, spaceId);
+    const included: Set<string> = spaceSubtree(environment.spaces, spaceId);
+    return environment.spaces.some(
+      (space: IAutoMovieBuiltSpace): boolean =>
+        included.has(space.id) && spaceContainsPoint(space, point),
     );
   }
 
@@ -402,7 +847,10 @@ export namespace AutoMovieEngineBuiltEnvironment {
     environment: IAutoMovieBuiltEnvironment,
     spaceId: string,
   ): string[] {
-    return builtEnvironmentDescendantSpaces(environment, spaceId);
+    AutoMovieEngineBuiltEnvironmentWorkflow.requireSpace(environment, spaceId);
+    return [...spaceSubtree(environment.spaces, spaceId)].sort(
+      AutoMovieEngineRenderTarget.compareAutoMovieRenderIds,
+    );
   }
 
   /**
@@ -442,7 +890,9 @@ export namespace AutoMovieEngineBuiltEnvironment {
     environment: IAutoMovieBuiltEnvironment,
     elementId: string,
   ): IAutoMovieSubjectBox | null {
-    return builtEnvironmentElementBounds(environment, elementId);
+    const parts: IAutoMovieSubjectBox[] | null =
+      environmentElementPartBounds(environment, elementId);
+    return parts === null ? null : AutoMovieEngineFilm.unionSubjectBoxes(parts);
   }
 
   /**
@@ -478,9 +928,17 @@ export namespace AutoMovieEngineBuiltEnvironment {
     environment: IAutoMovieBuiltEnvironment,
     elementId: string,
   ): IAutoMovieSubjectBox[] | null {
-    return builtEnvironmentElementPartBounds(
-      environment,
-      elementId,
+    const element: IAutoMovieBuiltElement | undefined = environment.elements.find(
+      (candidate: IAutoMovieBuiltElement): boolean => candidate.id === elementId,
+    );
+    if (element === undefined || element.model === null) return null;
+    const modelId: string = element.model;
+    const model: IAutoMovieModel | undefined = environment.models.find(
+      (candidate: IAutoMovieModel): boolean => candidate.id === modelId,
+    );
+    return placedPartBoxes(
+      model,
+      environmentWorldMatrices(environment).get(element.id)!,
     );
   }
 
@@ -504,7 +962,7 @@ export namespace AutoMovieEngineBuiltEnvironment {
   export function environmentEnvelopeCorners(
     environment: IAutoMovieBuiltEnvironment,
   ): IAutoMovieBuiltEnvelopeCorner[] {
-    return builtEnvironmentEnvelopeCorners(environment);
+    return envelopeFaceCorners(environmentEnvelopeFaces(environment));
   }
 
   /**
@@ -524,7 +982,74 @@ export namespace AutoMovieEngineBuiltEnvironment {
   export function environmentEnvelopeFaces(
     environment: IAutoMovieBuiltEnvironment,
   ): IAutoMovieBuiltEnvelopeFace[] {
-    return builtEnvironmentEnvelopeFaces(environment);
+    const spaces: Map<string, IAutoMovieBuiltSpace> = new Map(
+      environment.spaces.map(
+        (space: IAutoMovieBuiltSpace): [string, IAutoMovieBuiltSpace] => [
+          space.id,
+          space,
+        ],
+      ),
+    );
+    const owners: Map<string, string> = new Map();
+    const faces: IAutoMovieBuiltEnvelopeFace[] = [];
+    for (const boundary of environment.boundaries) {
+      const face: IAutoMovieBuiltBoundary["face"] = boundary.face;
+      if (face === undefined || boundary.spaces.length !== 1) continue;
+      const space: IAutoMovieBuiltSpace | undefined = spaces.get(
+        boundary.spaces[0]!,
+      );
+      if (space === undefined) continue;
+      const centroid: IAutoMovieVector3 = placeOnFace(
+        face,
+        AutoMovieEnginePlanarGeometry.outlineCentroid(face.outline),
+      );
+      const authored: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
+        AutoMovieEngineQuaternion.rotateVector(face.rotation, {
+          x: 0,
+          y: 0,
+          z: 1,
+        }),
+      );
+      const normal: IAutoMovieVector3 = spaceContainsPoint(
+        space,
+        AutoMovieEngineVector3.add(
+          centroid,
+          AutoMovieEngineVector3.scale(authored, ObservationGeometry.ProbeMeters),
+        ),
+      )
+        ? AutoMovieEngineVector3.scale(authored, -1)
+        : authored;
+      let building: string | undefined = owners.get(space.id);
+      if (building === undefined) {
+        building = environmentBuildingOfSpace(environment, space.id);
+        owners.set(space.id, building);
+      }
+      faces.push({
+        boundary: boundary.id,
+        building,
+        space: space.id,
+        kind: boundary.kind,
+        aspect:
+          normal.y > AutoMovieEngineEnvelopeFacadeLimit
+            ? "roof"
+            : normal.y < -AutoMovieEngineEnvelopeFacadeLimit
+              ? "underside"
+              : "facade",
+        normal,
+        centroid,
+        vertices: face.outline.map(
+          (point: IAutoMoviePlanarPoint): IAutoMovieVector3 =>
+            placeOnFace(face, point),
+        ),
+        thickness: face.thickness,
+      });
+    }
+    return faces.sort(
+      (
+        left: IAutoMovieBuiltEnvelopeFace,
+        right: IAutoMovieBuiltEnvelopeFace,
+      ): number => AutoMovieEngineRenderTarget.compareAutoMovieRenderIds(left.boundary, right.boundary),
+    );
   }
 
   /**
@@ -549,7 +1074,24 @@ export namespace AutoMovieEngineBuiltEnvironment {
   export function environmentPartBoxes(
     environment: IAutoMovieBuiltEnvironment,
   ): Map<string, IAutoMovieSubjectBox[]> {
-    return builtEnvironmentPartBoxes(environment);
+    const matrices: Map<string, number[]> =
+      environmentWorldMatrices(environment);
+    const models: Map<string, IAutoMovieModel> = new Map(
+      environment.models.map(
+        (model: IAutoMovieModel): [string, IAutoMovieModel] => [model.id, model],
+      ),
+    );
+    const boxes: Map<string, IAutoMovieSubjectBox[]> = new Map();
+    for (const element of environment.elements)
+      if (element.model !== null)
+        boxes.set(
+          element.id,
+          placedPartBoxes(
+            models.get(element.model),
+            matrices.get(element.id)!,
+          ),
+        );
+    return boxes;
   }
 
   /**
@@ -582,7 +1124,13 @@ export namespace AutoMovieEngineBuiltEnvironment {
   export function environmentPlacementBounds(
     props: IAutoMovieBuiltEnvironmentPlacementBounds.IProps,
   ): IAutoMovieBuiltPlacementBounds | null {
-    return builtEnvironmentPlacementBounds(props);
+    const body: IAutoMovieBuiltPlacementBody | null = AutoMovieEngineBuiltEnvironmentWorkflow.resolvePlacementBody({
+      environment: props.environment,
+      target: props.target,
+      parts: (elementId: string): IAutoMovieSubjectBox[] | null =>
+        environmentElementPartBounds(props.environment, elementId),
+    });
+    return body === null ? null : body.bounds;
   }
 
   /**
@@ -607,7 +1155,37 @@ export namespace AutoMovieEngineBuiltEnvironment {
   export function environmentPlacementOverlap(
     props: IAutoMovieBuiltEnvironmentPlacementOverlap.IProps,
   ): IAutoMovieBuiltPlacementOverlapResult {
-    return builtEnvironmentPlacementOverlap(props);
+    function parts(elementId: string): IAutoMovieSubjectBox[] | null {
+      return environmentElementPartBounds(props.environment, elementId);
+    }
+    const left: IAutoMovieBuiltPlacementBody | null = AutoMovieEngineBuiltEnvironmentWorkflow.resolvePlacementBody({
+      environment: props.environment,
+      target: props.left,
+      parts,
+    });
+    const right: IAutoMovieBuiltPlacementBody | null = AutoMovieEngineBuiltEnvironmentWorkflow.resolvePlacementBody({
+      environment: props.environment,
+      target: props.right,
+      parts,
+    });
+    const unresolved: ("left" | "right")[] = [];
+    if (left === null) unresolved.push("left");
+    if (right === null) unresolved.push("right");
+    return {
+      status:
+        left === null || right === null
+          ? "unresolved"
+          : left.solids.some((leftPart: IAutoMovieSubjectBox): boolean =>
+                right.solids.some((rightPart: IAutoMovieSubjectBox): boolean =>
+                  AutoMovieEngineFilm.propBoundsOverlap(leftPart, rightPart),
+                ),
+              )
+            ? "overlapping"
+            : "separate",
+      unresolved,
+      leftBasis: left?.bounds.basis ?? null,
+      rightBasis: right?.bounds.basis ?? null,
+    };
   }
 
   /**
@@ -636,7 +1214,98 @@ export namespace AutoMovieEngineBuiltEnvironment {
   export function environmentPlacementOverlapSweep(
     props: IAutoMovieBuiltEnvironmentPlacementOverlapSweep.IProps,
   ): IAutoMovieBuiltPlacementOverlapReport {
-    return builtEnvironmentPlacementOverlapSweep(props);
+    const boxes: Map<string, IAutoMovieSubjectBox[]> = environmentPartBoxes(
+      props.environment,
+    );
+    const locators: IAutoMovieBuiltPlacementBodyLocator[] = [
+      ...props.environment.elements.map(
+        (
+          element: IAutoMovieBuiltElement,
+        ): IAutoMovieBuiltPlacementBodyLocator => ({
+          kind: "element",
+          id: element.id,
+        }),
+      ),
+      ...(props.environment.populations ?? []).map(
+        (
+          population: IAutoMovieBuiltPopulation,
+        ): IAutoMovieBuiltPlacementBodyLocator => ({
+          kind: "population",
+          id: population.set.id,
+        }),
+      ),
+    ];
+    const resolved: ISweptBody[] = [];
+    const unresolved: IAutoMovieBuiltPlacementBodyLocator[] = [];
+    for (const locator of locators) {
+      const body: IAutoMovieBuiltPlacementBody | null = AutoMovieEngineBuiltEnvironmentWorkflow.resolvePlacementBody(
+        {
+          environment: props.environment,
+          target: locator,
+          parts: (elementId: string): IAutoMovieSubjectBox[] | undefined =>
+            boxes.get(elementId),
+        },
+      );
+      if (body === null) unresolved.push(locator);
+      else resolved.push({ ...body, locator, index: resolved.length });
+    }
+    const order: ISweptBody[] = resolved
+      .slice()
+      .sort((left: ISweptBody, right: ISweptBody): number =>
+        left.bounds.min.x === right.bounds.min.x
+          ? left.index - right.index
+          : left.bounds.min.x - right.bounds.min.x,
+      );
+    const pairs: IAutoMovieBuiltPlacementOverlapPair[] = [];
+    const active: ISweptBody[] = [];
+    let compared: number = 0;
+    for (const subject of order) {
+      // Anything whose right edge is behind this body's left edge can meet neither
+      // it nor anything after it, because the sweep only ever moves right.
+      for (let index: number = active.length - 1; index >= 0; --index)
+        if (active[index]!.bounds.max.x <= subject.bounds.min.x)
+          active.splice(index, 1);
+      for (const candidate of active) {
+        ++compared;
+        if (AutoMovieEngineFilm.propBoundsOverlap(candidate.bounds, subject.bounds) === false)
+          continue;
+        const first: ISweptBody =
+          candidate.index < subject.index ? candidate : subject;
+        const second: ISweptBody =
+          candidate.index < subject.index ? subject : candidate;
+        let volume: number = 0;
+        for (const left of first.solids)
+          for (const right of second.solids) volume += sharedVolume(left, right);
+        if (volume <= 0) continue;
+        const smaller: number = Math.min(
+          solidVolume(first.solids),
+          solidVolume(second.solids),
+        );
+        pairs.push({
+          left: first.locator,
+          right: second.locator,
+          leftBasis: first.bounds.basis,
+          rightBasis: second.bounds.basis,
+          volume,
+          fraction: smaller === 0 ? 0 : Math.min(1, volume / smaller),
+        });
+      }
+      active.push(subject);
+    }
+    return {
+      measured: resolved.length,
+      compared,
+      pairs: pairs.sort(
+        (
+          left: IAutoMovieBuiltPlacementOverlapPair,
+          right: IAutoMovieBuiltPlacementOverlapPair,
+        ): number =>
+          right.fraction === left.fraction
+            ? right.volume - left.volume
+            : right.fraction - left.fraction,
+      ),
+      unresolved,
+    };
   }
 
   /**
@@ -665,7 +1334,11 @@ export namespace AutoMovieEngineBuiltEnvironment {
     environment: IAutoMovieBuiltEnvironment,
     spaceId: string,
   ): IAutoMovieBuiltBoundary[] {
-    return builtEnvironmentSpaceBoundaries(environment, spaceId);
+    AutoMovieEngineBuiltEnvironmentWorkflow.requireSpace(environment, spaceId);
+    return environment.boundaries.filter(
+      (boundary: IAutoMovieBuiltBoundary): boolean =>
+        boundary.spaces.includes(spaceId),
+    );
   }
 
   /**
@@ -691,7 +1364,11 @@ export namespace AutoMovieEngineBuiltEnvironment {
     environment: IAutoMovieBuiltEnvironment,
     spaceId: string,
   ): IAutoMovieBuiltConnector[] {
-    return builtEnvironmentSpaceConnectors(environment, spaceId);
+    AutoMovieEngineBuiltEnvironmentWorkflow.requireSpace(environment, spaceId);
+    return environment.connectors.filter(
+      (connector: IAutoMovieBuiltConnector): boolean =>
+        connectorStops(connector).includes(spaceId),
+    );
   }
 
   /**
@@ -743,10 +1420,37 @@ export namespace AutoMovieEngineBuiltEnvironment {
     environment: IAutoMovieBuiltEnvironment,
     spaceId: string,
   ): IAutoMovieSubjectBox | null {
-    return builtEnvironmentSpaceContentBounds(
-      environment,
-      spaceId,
+    AutoMovieEngineBuiltEnvironmentWorkflow.requireSpace(environment, spaceId);
+    const included: Set<string> = spaceSubtree(environment.spaces, spaceId);
+    const matrices: Map<string, number[]> =
+      environmentWorldMatrices(environment);
+    const models: Map<string, IAutoMovieModel> = new Map(
+      environment.models.map(
+        (model: IAutoMovieModel): [string, IAutoMovieModel] => [model.id, model],
+      ),
     );
+    const boxes: IAutoMovieSubjectBox[] = [];
+    for (const element of environment.elements)
+      if (
+        element.model !== null &&
+        element.space !== null &&
+        included.has(element.space)
+      )
+        boxes.push(
+          ...placedPartBoxes(
+            models.get(element.model),
+            matrices.get(element.id)!,
+          ),
+        );
+    for (const population of environment.populations ?? [])
+      if (included.has(population.space))
+        boxes.push(
+          instanceSetPlacementBounds(
+            population.set,
+            population.prototypeBounds,
+          ),
+        );
+    return AutoMovieEngineFilm.unionSubjectBoxes(boxes);
   }
 
   /**
@@ -775,7 +1479,15 @@ export namespace AutoMovieEngineBuiltEnvironment {
     environment: IAutoMovieBuiltEnvironment,
     spaceId: string,
   ): "exact" | "faceted" | "unstated" {
-    return builtEnvironmentSpaceFidelity(environment, spaceId);
+    AutoMovieEngineBuiltEnvironmentWorkflow.requireSpace(environment, spaceId);
+    const included: Set<string> = spaceSubtree(environment.spaces, spaceId);
+    let stated: boolean = false;
+    for (const space of environment.spaces) {
+      if (!included.has(space.id) || !spaceStatesVolume(space)) continue;
+      if (space.fidelity === "faceted") return "faceted";
+      stated = true;
+    }
+    return stated ? "exact" : "unstated";
   }
 
   /**
@@ -812,7 +1524,29 @@ export namespace AutoMovieEngineBuiltEnvironment {
     environment: IAutoMovieBuiltEnvironment,
     spaceId: string,
   ): string[] {
-    return builtEnvironmentSpaceNodes(environment, spaceId);
+    AutoMovieEngineBuiltEnvironmentWorkflow.requireSpace(environment, spaceId);
+    const included: Set<string> = spaceSubtree(environment.spaces, spaceId);
+    return [
+      ...environment.elements
+        .filter(
+          (element: IAutoMovieBuiltElement): boolean =>
+            element.model !== null &&
+            element.space !== null &&
+            included.has(element.space),
+        )
+        .map(
+          (element: IAutoMovieBuiltElement): string =>
+            `${environment.id}/${element.id}`,
+        ),
+      ...(environment.populations ?? [])
+        .filter((population: IAutoMovieBuiltPopulation): boolean =>
+          included.has(population.space),
+        )
+        .map(
+          (population: IAutoMovieBuiltPopulation): string =>
+            `instance-set:${population.set.id}`,
+        ),
+    ];
   }
 
   /**
@@ -837,7 +1571,12 @@ export namespace AutoMovieEngineBuiltEnvironment {
     environment: IAutoMovieBuiltEnvironment,
     spaceId: string,
   ): IAutoMovieBuiltPopulation[] {
-    return builtEnvironmentSpacePopulations(environment, spaceId);
+    AutoMovieEngineBuiltEnvironmentWorkflow.requireSpace(environment, spaceId);
+    const included: Set<string> = spaceSubtree(environment.spaces, spaceId);
+    return (environment.populations ?? []).filter(
+      (population: IAutoMovieBuiltPopulation): boolean =>
+        included.has(population.space),
+    );
   }
 
   /**
@@ -861,7 +1600,22 @@ export namespace AutoMovieEngineBuiltEnvironment {
     environment: IAutoMovieBuiltEnvironment,
     spaceId: string,
   ): IAutoMovieBuiltEnvironment.ISpaceSurface[] {
-    return builtEnvironmentSpaceSurfaces(environment, spaceId);
+    AutoMovieEngineBuiltEnvironmentWorkflow.requireSpace(environment, spaceId);
+    const included: Set<string> = spaceSubtree(environment.spaces, spaceId);
+    const walkable: Set<string> = new Set(environment.walkable);
+    return environment.surfaces
+      .filter((entry: IAutoMovieBuiltSurface): boolean =>
+        included.has(entry.space),
+      )
+      .map(
+        (
+          entry: IAutoMovieBuiltSurface,
+        ): IAutoMovieBuiltEnvironment.ISpaceSurface => ({
+          space: entry.space,
+          surface: entry.surface.id,
+          walkable: walkable.has(entry.surface.id),
+        }),
+      );
   }
 
   /**
@@ -908,7 +1662,59 @@ export namespace AutoMovieEngineBuiltEnvironment {
   export function environmentSupportStatus(
     props: IAutoMovieBuiltEnvironmentSupportStatus.IProps,
   ): IAutoMovieBuiltSupportResult {
-    return builtEnvironmentSupportStatus(props);
+    const tolerance: number =
+      props.query.tolerance ?? AutoMovieEngineSupportTolerance;
+    if (tolerance < 0)
+      throw new RangeError(
+        `building support tolerance must be non-negative, but was ${String(tolerance)}`,
+      );
+    const subject: IAutoMovieBuiltPlacementBounds | null =
+      environmentPlacementBounds({
+        environment: props.environment,
+        target: props.query.subject,
+      });
+    const support: IResolvedSupport | null = resolveSupport(
+      props.environment,
+      props.query.support,
+      subject,
+    );
+    const unresolved: ("subject" | "support")[] = [];
+    if (subject === null) unresolved.push("subject");
+    if (support === null) unresolved.push("support");
+    if (subject === null || support === null)
+      return {
+        status: "unresolved",
+        gap: null,
+        unresolved,
+        subjectBasis: subject?.basis ?? null,
+        supportBasis: support?.basis ?? null,
+      };
+    if (props.query.kind === "suspended")
+      return {
+        status: "suspended",
+        gap: null,
+        unresolved,
+        subjectBasis: subject.basis,
+        supportBasis: support.basis,
+      };
+    const gap: number | null = AutoMovieEngineFilm.propSupportGap({
+      face: support.face,
+      bounds: subject,
+    });
+    return {
+      status:
+        gap === null
+          ? "not-over-support"
+          : Math.abs(gap) <= tolerance
+            ? "resting"
+            : gap > 0
+              ? "floating"
+              : "sunk",
+      gap,
+      unresolved,
+      subjectBasis: subject.basis,
+      supportBasis: support.basis,
+    };
   }
 
   /**
@@ -954,7 +1760,76 @@ export namespace AutoMovieEngineBuiltEnvironment {
   export function environmentSupportSweep(
     props: IAutoMovieBuiltEnvironmentSupportSweep.IProps,
   ): IAutoMovieBuiltSupportSweepReport {
-    return builtEnvironmentSupportSweep(props);
+    const tolerance: number = props.tolerance ?? AutoMovieEngineSupportTolerance;
+    if (tolerance < 0)
+      throw new RangeError(
+        `building support tolerance must be non-negative, but was ${String(tolerance)}`,
+      );
+    const groundY: number = props.groundY ?? 0;
+
+    const {
+      resolved,
+      unresolved,
+    }: {
+      resolved: IResolvedBody[];
+      unresolved: IAutoMovieBuiltPlacementBodyLocator[];
+    } = resolveBodies(props.environment);
+    // Descending top heights make the first footprint hit below the slack-adjusted
+    // ceiling the nearest admitted candidate.
+    const descending: ICandidateSolid[] = resolved
+      .flatMap((owner: IResolvedBody): ICandidateSolid[] =>
+        owner.body.solids.map(
+          (solid: IAutoMovieSubjectBox): ICandidateSolid => ({ solid, owner }),
+        ),
+      )
+      .sort(
+        (left: ICandidateSolid, right: ICandidateSolid): number =>
+          right.solid.max.y - left.solid.max.y,
+      );
+    const floating: IAutoMovieBuiltFloatingBody[] = [];
+    let grounded: number = 0;
+    let borne: number = 0;
+    let compared: number = 0;
+    for (const subject of resolved) {
+      const bounds: IAutoMovieSubjectBox = subject.body.bounds;
+      if (bounds.min.y <= groundY + tolerance) {
+        ++grounded;
+        continue;
+      }
+      let nearest: IAutoMovieBuiltFloatingBody["below"] = null;
+      for (
+        let index: number = firstAtOrBelow(descending, bounds.min.y + tolerance);
+        index < descending.length;
+        ++index
+      ) {
+        const candidate: ICandidateSolid = descending[index]!;
+        if (candidate.owner === subject) continue;
+        ++compared;
+        if (footprintsOverlap(bounds, candidate.solid) === false) continue;
+        nearest = {
+          body: candidate.owner.locator,
+          clearance: bounds.min.y - candidate.solid.max.y,
+        };
+        break;
+      }
+      if (nearest !== null && nearest.clearance <= tolerance) {
+        ++borne;
+        continue;
+      }
+      floating.push({
+        body: subject.locator,
+        basis: subject.body.bounds.basis,
+        below: nearest,
+      });
+    }
+    return {
+      measured: resolved.length,
+      compared,
+      grounded,
+      borne,
+      floating,
+      unresolved,
+    };
   }
 
   /**
@@ -988,7 +1863,15 @@ export namespace AutoMovieEngineBuiltEnvironment {
   export function environmentUnclaimedElements(
     environment: IAutoMovieBuiltEnvironment,
   ): string[] {
-    return builtEnvironmentUnclaimedElements(environment);
+    return environment.elements
+      .filter(
+        (element: IAutoMovieBuiltElement): boolean =>
+          element.space === null && element.parent === null,
+      )
+      .map(
+        (element: IAutoMovieBuiltElement): string =>
+          `${environment.id}/${element.id}`,
+      );
   }
 
   /**
@@ -1017,7 +1900,37 @@ export namespace AutoMovieEngineBuiltEnvironment {
     environment: IAutoMovieBuiltEnvironment,
     stateId?: IAutoMovieBuiltEnvironment.StateSelection,
   ): Map<string, number[]> {
-    return builtEnvironmentWorldMatrices(environment, stateId);
+    const joints: Map<string, number[]> = operationDeltas(environment, stateId);
+    const byId: Map<string, IAutoMovieBuiltElement> = new Map(
+      environment.elements.map(
+        (element: IAutoMovieBuiltElement): [string, IAutoMovieBuiltElement] => [
+          element.id,
+          element,
+        ],
+      ),
+    );
+    const matrices: Map<string, number[]> = new Map();
+    function read(id: string): number[] {
+      const cached: number[] | undefined = matrices.get(id);
+      if (cached !== undefined) return cached;
+      const element: IAutoMovieBuiltElement = byId.get(id)!;
+      const rest: number[] = AutoMovieEngineMatrix4.compose(
+        element.transform.translation,
+        element.transform.rotation,
+        element.transform.scale,
+      );
+      const joint: number[] | undefined = joints.get(id);
+      const local: number[] =
+        joint === undefined ? rest : AutoMovieEngineMatrix4.multiply(rest, joint);
+      const world: number[] =
+        element.parent === null
+          ? local
+          : AutoMovieEngineMatrix4.multiply(read(element.parent), local);
+      matrices.set(id, world);
+      return world;
+    }
+    for (const element of environment.elements) read(element.id);
+    return matrices;
   }
 
   /**
@@ -1036,7 +1949,10 @@ export namespace AutoMovieEngineBuiltEnvironment {
     left: IAutoMovieSubjectBox,
     right: IAutoMovieSubjectBox,
   ): boolean {
-    return builtFootprintsOverlap(left, right);
+    return (
+      Math.max(left.min.x, right.min.x) < Math.min(left.max.x, right.max.x) &&
+      Math.max(left.min.z, right.min.z) < Math.min(left.max.z, right.max.z)
+    );
   }
 
   /**
@@ -1070,7 +1986,77 @@ export namespace AutoMovieEngineBuiltEnvironment {
     set: IAutoMovieInstanceSetDesign,
     prototypeBounds: IAutoMovieBuiltPopulation["prototypeBounds"],
   ): IAutoMovieSubjectBox {
-    return builtInstanceSetPlacementBounds(set, prototypeBounds);
+    const layout: IAutoMovieInstanceSetDesign["layout"] = set.layout;
+    if (layout.kind === "along-route")
+      throw new Error(
+        `instance set "${set.id}" is placed along world route "${layout.route}", which a built environment carries no field to resolve`,
+      );
+    const collector: IAutoMovieViolationCollector =
+      new AutoMovieEngineViolationCollector();
+    AutoMovieEngineArchitecture.validateBuiltPopulation({ set, prototypeBounds }, "$input", collector);
+    const first: IAutoMovieConstraintViolation | undefined = collector.items[0];
+    if (first !== undefined)
+      throw new RangeError(
+        `instance set "${set.id}" cannot be bounded: ${first.path} ${first.expected}`,
+      );
+    const corners: IAutoMovieVector3[] = prototypeBoxCorners(prototypeBounds);
+    if (layout.kind === "explicit")
+      return pointBounds(
+        layout.transforms
+          .slice(0, set.count)
+          .flatMap(
+            (
+              transform: IAutoMovieExplicitInstanceTransform,
+            ): IAutoMovieVector3[] => {
+              const position: IAutoMovieVector3 = placeInstancePoint(
+                set,
+                transform.translation,
+              );
+              const rotation: IAutoMovieQuaternion =
+                AutoMovieEngineQuaternion.normalize(
+                  AutoMovieEngineQuaternion.multiply(
+                    AutoMovieEngineQuaternion.fromAxisAngle(UP, set.facingDeg),
+                    transform.rotation,
+                  ),
+                );
+              return corners.map(
+                (corner: IAutoMovieVector3): IAutoMovieVector3 =>
+                  AutoMovieEngineVector3.add(
+                    position,
+                    AutoMovieEngineQuaternion.rotateVector(
+                      rotation,
+                      scaled(corner, transform.scale),
+                    ),
+                  ),
+              );
+            },
+          ),
+      )!;
+    const placement: IAutoMovieSubjectBox =
+      layout.kind === "scatter"
+        ? {
+            min: {
+              x: set.anchor.x - layout.radius,
+              y: set.anchor.y,
+              z: set.anchor.z - layout.radius,
+            },
+            max: {
+              x: set.anchor.x + layout.radius,
+              y: set.anchor.y,
+              z: set.anchor.z + layout.radius,
+            },
+          }
+        : pointBounds(
+            instanceSetExtremeSlots(set, layout).map(
+              (point: IAutoMovieVector3): IAutoMovieVector3 =>
+                placeInstancePoint(set, point),
+            ),
+          )!;
+    const offset: IAutoMovieSubjectBox = prototypeOffsetBounds(set, corners);
+    return {
+      min: AutoMovieEngineVector3.add(placement.min, offset.min),
+      max: AutoMovieEngineVector3.add(placement.max, offset.max),
+    };
   }
 
   /**
@@ -1105,10 +2091,43 @@ export namespace AutoMovieEngineBuiltEnvironment {
     openingId: string,
     stateId?: string,
   ): IAutoMovieOpeningPanelPlacement[] {
-    return builtOpeningPanelPlacements(
+    const opening: IAutoMovieBuiltOpening = AutoMovieEngineBuiltEnvironmentWorkflow.requireOpening(
       environment,
       openingId,
+    );
+    const operation: IAutoMovieBuiltOpening["operation"] = opening.operation;
+    if (operation === undefined) return [];
+    if (
+      stateId !== undefined &&
+      !operation.states.some(
+        (state: IAutoMovieOperationState): boolean => state.id === stateId,
+      )
+    )
+      throw new Error(
+        `opening "${openingId}" of built environment "${environment.id}" has no operating state "${stateId}"`,
+      );
+    const matrices: Map<string, number[]> = environmentWorldMatrices(
+      environment,
       stateId,
+    );
+    return operation.panels.map(
+      (panel: IAutoMovieMovablePanel): IAutoMovieOpeningPanelPlacement => {
+        const matrix: number[] | undefined = matrices.get(panel.element);
+        if (matrix === undefined)
+          throw new Error(
+            `built environment "${environment.id}" has no element "${panel.element}" for panel "${panel.id}"`,
+          );
+        const world: IBuiltOpeningPanelPlacementsWorld =
+          AutoMovieEngineMatrix4.decompose(matrix);
+        return {
+          panel: panel.id,
+          element: panel.element,
+          node: `${environment.id}/${panel.element}`,
+          position: world.position,
+          rotation: AutoMovieEngineQuaternion.normalize(world.rotation),
+          scale: world.scale,
+        };
+      },
     );
   }
 
@@ -1148,7 +2167,46 @@ export namespace AutoMovieEngineBuiltEnvironment {
     environment: IAutoMovieBuiltEnvironment,
     openingId: string,
   ): IAutoMovieOpeningSweep[] {
-    return builtOpeningSweepEnvelope(environment, openingId);
+    const opening: IAutoMovieBuiltOpening = AutoMovieEngineBuiltEnvironmentWorkflow.requireOpening(
+      environment,
+      openingId,
+    );
+    const operation: IAutoMovieBuiltOpening["operation"] = opening.operation;
+    if (operation === undefined) return [];
+    const staged: Map<string, number[]> =
+      environmentWorldMatrices(environment);
+    const elements: Map<string, IAutoMovieBuiltElement> = new Map(
+      environment.elements.map(
+        (element: IAutoMovieBuiltElement): [string, IAutoMovieBuiltElement] => [
+          element.id,
+          element,
+        ],
+      ),
+    );
+    return operation.panels.map(
+      (panel: IAutoMovieMovablePanel): IAutoMovieOpeningSweep => {
+        requireEnumerableTravel(environment, panel);
+        const base: number[] = restingFrame(environment, elements, staged, panel);
+        const corners: IAutoMovieVector3[] = [
+          { x: 0, y: 0, z: 0 },
+          { x: panel.width, y: 0, z: 0 },
+          { x: panel.width, y: panel.height, z: 0 },
+          { x: 0, y: panel.height, z: 0 },
+        ];
+        const swept: IAutoMovieSubjectBox = AutoMovieEngineFilm.unionSubjectBoxes(
+          corners.map(
+            (corner: IAutoMovieVector3): IAutoMovieSubjectBox =>
+              sweptCornerBounds(base, panel.motion, corner),
+          ),
+        )!;
+        return {
+          panel: panel.id,
+          element: panel.element,
+          min: swept.min,
+          max: swept.max,
+        };
+      },
+    );
   }
 
   /**
@@ -1177,13 +2235,26 @@ export namespace AutoMovieEngineBuiltEnvironment {
     label: string,
     collector: IAutoMovieViolationAppendSink,
   ): boolean {
-    return builtOutlineIsClosed(
-      outline,
-      least,
-      path,
-      label,
-      collector,
-    );
+    if (outline.length < least) {
+      collector.push(
+        "range",
+        path,
+        `${label} needs at least ${least} points, but had ${outline.length}`,
+        outline.length,
+      );
+      return false;
+    }
+
+    if (AutoMovieEnginePlanarGeometry.polygonShortestEdge(outline) <= AutoMovieEngineBuiltPlanarEpsilon) {
+      collector.push(
+        "range",
+        path,
+        `${label} must not repeat a point at consecutive corners`,
+        outline,
+      );
+      return false;
+    }
+    return true;
   }
 
   /**
@@ -1213,7 +2284,14 @@ export namespace AutoMovieEngineBuiltEnvironment {
     model: IAutoMovieModel | undefined,
     world: number[],
   ): IAutoMovieSubjectBox[] {
-    return builtPlacedPartBoxes(model, world);
+    const boxes: IAutoMovieSubjectBox[] = [];
+    for (const part of model?.parts ?? []) {
+      const box: IAutoMovieSubjectBox | null = placedPartBox(part, world);
+      if (box !== null) boxes.push(box);
+    }
+    if (boxes.length !== 0) return boxes;
+    const origin: IAutoMovieVector3 = AutoMovieEngineMatrix4.position(world);
+    return [{ min: { ...origin }, max: { ...origin } }];
   }
 
   /**
@@ -1229,7 +2307,19 @@ export namespace AutoMovieEngineBuiltEnvironment {
   export function pointBounds(
     points: readonly IAutoMovieVector3[],
   ): IAutoMovieSubjectBox | null {
-    return builtPointBounds(points);
+    const first: IAutoMovieVector3 | undefined = points[0];
+    if (first === undefined) return null;
+    const min: IAutoMovieVector3 = { ...first };
+    const max: IAutoMovieVector3 = { ...first };
+    for (const point of points) {
+      min.x = Math.min(min.x, point.x);
+      min.y = Math.min(min.y, point.y);
+      min.z = Math.min(min.z, point.z);
+      max.x = Math.max(max.x, point.x);
+      max.y = Math.max(max.y, point.y);
+      max.z = Math.max(max.z, point.z);
+    }
+    return { min, max };
   }
 
   /**
@@ -1256,7 +2346,17 @@ export namespace AutoMovieEngineBuiltEnvironment {
     space: IAutoMovieBuiltSpace,
     point: IAutoMovieVector3,
   ): boolean {
-    return builtSpaceContainsPoint(space, point);
+    if (space.shell !== undefined)
+      return spaceShellContainsPoint(space.shell, point);
+    return space.cells.some((cell: IAutoMovieConvexSpaceCell): boolean =>
+      cell.planes.every(
+        (plane: IAutoMovieHalfSpacePlane): boolean =>
+          plane.normal.x * point.x +
+            plane.normal.y * point.y +
+            plane.normal.z * point.z <=
+          plane.offset + builtSpaceContainmentSlack,
+      ),
+    );
   }
 
   /**
@@ -1275,7 +2375,7 @@ export namespace AutoMovieEngineBuiltEnvironment {
    * @returns True only for a shell-less space with exactly one cell.
    */
   export function spaceIsConvex(space: IAutoMovieBuiltSpace): boolean {
-    return builtSpaceIsConvex(space);
+    return space.shell === undefined && space.cells.length === 1;
   }
 
   /**
@@ -1328,13 +2428,113 @@ export namespace AutoMovieEngineBuiltEnvironment {
   export function spaceObservationStations(
     environment: IAutoMovieBuiltEnvironment,
     spaceId: string,
-    options?: IAutoMovieSpaceObservationStation.IOptions,
+    options: IAutoMovieSpaceObservationStation.IOptions = {},
   ): IAutoMovieSpaceObservationStation[] {
-    return builtSpaceObservationStations(
-      environment,
-      spaceId,
-      options,
+    const space: IAutoMovieBuiltSpace = AutoMovieEngineBuiltEnvironmentWorkflow.requireSpace(environment, spaceId);
+    if (spaceStatesVolume(space) === false) return [];
+    const obstacles: readonly IAutoMovieSubjectBox[] = options.obstacles ?? [];
+    const bounds: IAutoMovieSubjectBox | null = spaceVolumeBounds(space);
+    const interior: IAutoMovieVector3 | null =
+      bounds === null ? null : interiorCentre(space, bounds);
+    const anchor: IAutoMovieVector3 | null =
+      bounds === null || interior === null
+        ? null
+        : readingAnchor(space, bounds, interior);
+    // The centre eye is the anchor itself or nothing: moving it would leave the
+    // stated reading height or the point every station aims at.
+    const centre: IAutoMovieVector3 | null =
+      anchor === null
+        ? null
+        : observationEye({
+            space,
+            obstacles,
+            from: anchor,
+            to: anchor,
+            reach: 0,
+          });
+    // The eye nearest its start on the way to the anchor, aimed at the anchor.
+    function settledPose(
+      from: IAutoMovieVector3,
+      to: IAutoMovieVector3,
+    ): IStationPose {
+      const eye: IAutoMovieVector3 | null = observationEye({
+        space,
+        obstacles,
+        from,
+        to,
+        reach: ObservationGeometry.ReachFraction,
+      });
+      return eye === null ? null : aim(eye, to);
+    }
+    const stations: IAutoMovieSpaceObservationStation[] = [];
+    for (const [id, direction] of CENTRE_VIEWS)
+      stations.push({
+        id,
+        role: "center",
+        opening: null,
+        pose:
+          bounds === null || centre === null
+            ? null
+            : aim(
+                centre,
+                AutoMovieEngineVector3.add(
+                  centre,
+                  AutoMovieEngineVector3.scale(
+                    direction,
+                    Math.max(
+                      bounds.max.x - bounds.min.x,
+                      bounds.max.z - bounds.min.z,
+                      ObservationGeometry.ProbeMeters,
+                    ),
+                  ),
+                ),
+              ),
+      });
+    for (const [id, sx, sz] of CORNER_VIEWS)
+      stations.push({
+        id,
+        role: "corner",
+        opening: null,
+        pose:
+          bounds === null || anchor === null
+            ? null
+            : settledPose(
+                { x: bounds[sx].x, y: anchor.y, z: bounds[sz].z },
+                anchor,
+              ),
+      });
+    const boundaries: Map<string, IAutoMovieBuiltBoundary> = new Map(
+      environment.boundaries.map(
+        (
+          boundary: IAutoMovieBuiltBoundary,
+        ): [string, IAutoMovieBuiltBoundary] => [boundary.id, boundary],
+      ),
     );
+    const openings: IAutoMovieBuiltOpening[] = environment.openings
+      .filter(
+        (opening: IAutoMovieBuiltOpening): boolean =>
+          boundaries.get(opening.boundary)?.spaces.includes(spaceId) === true,
+      )
+      .sort(
+        (left: IAutoMovieBuiltOpening, right: IAutoMovieBuiltOpening): number =>
+          AutoMovieEngineRenderTarget.compareAutoMovieRenderIds(left.id, right.id),
+      );
+    for (const opening of openings) {
+      const mouth: IAutoMovieVector3 | null =
+        anchor === null
+          ? null
+          : openingCentre(boundaries.get(opening.boundary)!, opening);
+      stations.push({
+        id: `threshold-${opening.id}`,
+        role: "threshold",
+        opening: opening.id,
+        pose:
+          anchor === null || mouth === null
+            ? null
+            : settledPose({ ...mouth, y: anchor.y }, anchor),
+      });
+    }
+    return stations;
   }
 
   /**
@@ -1358,7 +2558,21 @@ export namespace AutoMovieEngineBuiltEnvironment {
    *   winding.
    */
   export function spaceShellVolume(shell: IAutoMovieSpaceShell): number {
-    return builtSpaceShellVolume(shell);
+    let sum: number = 0;
+    for (let face: number = 0; face + 2 < shell.triangles.length; face += 3) {
+      const a: IAutoMovieVector3 | undefined =
+        shell.vertices[shell.triangles[face]!];
+      const b: IAutoMovieVector3 | undefined =
+        shell.vertices[shell.triangles[face + 1]!];
+      const c: IAutoMovieVector3 | undefined =
+        shell.vertices[shell.triangles[face + 2]!];
+      if (a === undefined || b === undefined || c === undefined) continue;
+      sum +=
+        a.x * (b.y * c.z - b.z * c.y) +
+        a.y * (b.z * c.x - b.x * c.z) +
+        a.z * (b.x * c.y - b.y * c.x);
+    }
+    return sum / 6;
   }
 
   /**
@@ -1376,7 +2590,7 @@ export namespace AutoMovieEngineBuiltEnvironment {
    * @returns True when the space states at least one cell or a shell.
    */
   export function spaceStatesVolume(space: IAutoMovieBuiltSpace): boolean {
-    return builtSpaceStatesVolume(space);
+    return space.cells.length !== 0 || space.shell !== undefined;
   }
 
   /**
@@ -1392,7 +2606,22 @@ export namespace AutoMovieEngineBuiltEnvironment {
     spaces: readonly IAutoMovieBuiltSpace[],
     root: string,
   ): Set<string> {
-    return builtSpaceSubtree(spaces, root);
+    const children: Map<string, string[]> = new Map();
+    for (const space of spaces) {
+      if (space.parent === null) continue;
+      const siblings: string[] | undefined = children.get(space.parent);
+      if (siblings === undefined) children.set(space.parent, [space.id]);
+      else siblings.push(space.id);
+    }
+    const included: Set<string> = new Set([root]);
+    const queue: string[] = [root];
+    for (let index: number = 0; index < queue.length; ++index)
+      for (const child of children.get(queue[index]!) ?? [])
+        if (!included.has(child)) {
+          included.add(child);
+          queue.push(child);
+        }
+    return included;
   }
 
   /**
@@ -1413,6 +2642,993 @@ export namespace AutoMovieEngineBuiltEnvironment {
   export function spaceVolumeBounds(
     space: IAutoMovieBuiltSpace,
   ): IAutoMovieSubjectBox | null {
-    return builtSpaceVolumeBounds(space);
+    return pointBounds(
+      space.shell !== undefined
+        ? space.shell.vertices
+        : space.cells.flatMap(
+            (cell: IAutoMovieConvexSpaceCell): IAutoMovieVector3[] =>
+              convexCellVertices(cell),
+          ),
+    );
   }
+}
+
+interface IBuiltBoundaryWallCutBounds {
+  min: IAutoMoviePlanarPoint;
+  max: IAutoMoviePlanarPoint;
+}
+
+interface IBuiltBoundaryWallCutHole {
+  min: IAutoMoviePlanarPoint;
+  max: IAutoMoviePlanarPoint;
+}
+
+interface IBuiltConnectorCarriagePlacementsWorld {
+  position: IAutoMovieVector3;
+  rotation: IAutoMovieQuaternion;
+  scale: IAutoMovieVector3;
+}
+
+/*
+ * The point an arc length reaches along a route polyline.
+ *
+ * The caller has already refused a route with no measurable length, so the
+ * segment the length falls in always exists; a length past the end is
+ * extrapolated along the last segment.
+ */
+function routePointAt(
+  route: readonly IAutoMovieVector3[],
+  cumulative: readonly number[],
+  target: number,
+): IAutoMovieVector3 {
+  let index: number = 0;
+  while (index + 2 < route.length && cumulative[index + 1]! < target)
+    index += 1;
+  const span: number = cumulative[index + 1]! - cumulative[index]!;
+  const ratio: number = span <= 0 ? 0 : (target - cumulative[index]!) / span;
+  const from: IAutoMovieVector3 = route[index]!;
+  const to: IAutoMovieVector3 = route[index + 1]!;
+  return {
+    x: from.x + (to.x - from.x) * ratio,
+    y: from.y + (to.y - from.y) * ratio,
+    z: from.z + (to.z - from.z) * ratio,
+  };
+}
+
+/*
+ * A half-space `dot(normal, point) <= offset`.
+ */
+interface IPlane {
+  /*
+   * Outward normal; unit length once read through unitPlane.
+   */
+  normal: IAutoMovieVector3;
+
+  /*
+   * Offset along the normal, scaled with it.
+   */
+  offset: number;
+}
+
+/*
+ * Read a plane as a unit normal and its matching offset, or null if degenerate.
+ */
+function unitPlane(plane: IPlane): IPlane | null {
+  const length: number = AutoMovieEngineVector3.length(plane.normal);
+  if (length <= ObservationGeometry.Epsilon) return null;
+  return {
+    normal: AutoMovieEngineVector3.scale(plane.normal, 1 / length),
+    offset: plane.offset / length,
+  };
+}
+
+/*
+ * Place a point of a face's planar outline in world space.
+ */
+function placeOnFace(
+  face: IAutoMovieBoundaryFace,
+  point: IAutoMoviePlanarPoint,
+): IAutoMovieVector3 {
+  return AutoMovieEngineVector3.add(
+    face.origin,
+    AutoMovieEngineQuaternion.rotateVector(face.rotation, {
+      x: point.x,
+      y: point.y,
+      z: 0,
+    }),
+  );
+}
+
+/*
+ * One resolved body with its locator and its position in body order.
+ */
+interface ISweptBody extends IAutoMovieBuiltPlacementBody {
+  /*
+   * The locator the body was resolved from.
+   */
+  locator: IAutoMovieBuiltPlacementBodyLocator;
+
+  /*
+   * Position among resolved bodies, which breaks ties and orders each pair.
+   */
+  index: number;
+}
+
+/*
+ * The volume of one box, zero when any extent is flat.
+ */
+function boxVolume(box: IAutoMovieSubjectBox): number {
+  return (
+    Math.max(0, box.max.x - box.min.x) *
+    Math.max(0, box.max.y - box.min.y) *
+    Math.max(0, box.max.z - box.min.z)
+  );
+}
+
+/*
+ * How much solid a body's parts hold, which is not the volume of its box.
+ */
+function solidVolume(parts: readonly IAutoMovieSubjectBox[]): number {
+  return parts.reduce(
+    (total: number, part: IAutoMovieSubjectBox): number =>
+      total + boxVolume(part),
+    0,
+  );
+}
+
+/*
+ * The volume two boxes share, zero when they only touch or miss.
+ */
+function sharedVolume(
+  left: IAutoMovieSubjectBox,
+  right: IAutoMovieSubjectBox,
+): number {
+  return (
+    Math.max(
+      0,
+      Math.min(left.max.x, right.max.x) - Math.max(left.min.x, right.min.x),
+    ) *
+    Math.max(
+      0,
+      Math.min(left.max.y, right.max.y) - Math.max(left.min.y, right.min.y),
+    ) *
+    Math.max(
+      0,
+      Math.min(left.max.z, right.max.z) - Math.max(left.min.z, right.min.z),
+    )
+  );
+}
+
+/*
+ * A resolved support: the face it bears on and how that face was derived.
+ */
+interface IResolvedSupport {
+  /*
+   * Polygon and height rule sampled by the gap query.
+   */
+  face: IAutoMoviePropSupportFace;
+
+  /*
+   * Provenance of the support's measured proxy.
+   */
+  basis: AutoMovieBuiltPlacementBasis;
+}
+
+/*
+ * The face a support bears on, or null when it does not resolve.
+ *
+ * A support's union box puts the bearing face at the highest point of the whole
+ * body, which for a shelf is the back panel rather than the board an object
+ * rests on, so a correctly seated object would read as floating by the height
+ * of a part it is nowhere near. The face is therefore the top of the part
+ * bearingSolid picks.
+ */
+function resolveSupport(
+  environment: IAutoMovieBuiltEnvironment,
+  locator: IAutoMovieBuiltPlacementSupportLocator,
+  subject: IAutoMovieBuiltPlacementBounds | null,
+): IResolvedSupport | null {
+  if (locator.kind === "surface") {
+    const entry: IAutoMovieBuiltSurface | undefined = environment.surfaces.find(
+      (candidate: IAutoMovieBuiltSurface): boolean =>
+        candidate.surface.id === locator.id,
+    );
+    if (entry === undefined) return null;
+    const polygon: IAutoMovieFootprint = AutoMovieEngineSpace.surfaceFootprint(
+      entry.surface,
+    );
+    if (AutoMovieEngineSpace.footprintConvexPieces(polygon).length === 0)
+      return null;
+    return {
+      face: { polygon, height: entry.surface },
+      basis: "surface-height-rule",
+    };
+  }
+  const body: IAutoMovieBuiltPlacementBody | null = AutoMovieEngineBuiltEnvironmentWorkflow.resolvePlacementBody({
+    environment,
+    target: locator,
+    parts: (elementId: string): IAutoMovieSubjectBox[] | null =>
+      AutoMovieEngineBuiltEnvironment.environmentElementPartBounds(environment, elementId),
+  });
+  if (body === null) return null;
+  const { min, max }: IAutoMovieSubjectBox = bearingSolid(body, subject);
+  return {
+    face: {
+      polygon: {
+        outer: AutoMovieEngineSpace.footprintRing([
+          { x: min.x, y: max.y, z: min.z },
+          { x: max.x, y: max.y, z: min.z },
+          { x: max.x, y: max.y, z: max.z },
+          { x: min.x, y: max.y, z: max.z },
+        ]),
+        holes: [],
+      },
+      height: { height: { kind: "constant", value: max.y } },
+    },
+    basis: body.bounds.basis,
+  };
+}
+
+/*
+ * The solid a subject bears on, chosen from the solids it stands over.
+ *
+ * Nearest underside rather than highest: a subject resting on a low board and a
+ * subject sunk into a high one are different answers, and choosing the highest
+ * part would report the first as floating by the height of the second.
+ *
+ * A subject over none of the solids gets the first of them rather than the
+ * union. It is over no part, so any part answers `not-over-support`, which is
+ * the truth; the union would have said it stands over the body, and a notch in
+ * an L-shaped body is exactly where that reappears. A single-solid body, and a
+ * subject that did not resolve, yield the body's own box.
+ */
+function bearingSolid(
+  body: IAutoMovieBuiltPlacementBody,
+  subject: IAutoMovieBuiltPlacementBounds | null,
+): IAutoMovieSubjectBox {
+  if (subject === null || body.solids.length < 2) return body.bounds;
+  const over: IAutoMovieSubjectBox[] = body.solids.filter(
+    (solid: IAutoMovieSubjectBox): boolean =>
+      AutoMovieEngineBuiltEnvironment.footprintsOverlap(solid, subject),
+  );
+  if (over.length === 0) return body.solids[0]!;
+  return over.reduce(
+    (
+      best: IAutoMovieSubjectBox,
+      solid: IAutoMovieSubjectBox,
+    ): IAutoMovieSubjectBox =>
+      Math.abs(solid.max.y - subject.min.y) <
+      Math.abs(best.max.y - subject.min.y)
+        ? solid
+        : best,
+  );
+}
+
+/*
+ * One resolved body of the building, with the locator that names it.
+ */
+interface IResolvedBody {
+  /*
+   * Declared identity retained in the report.
+   */
+  locator: IAutoMovieBuiltPlacementBodyLocator;
+
+  /*
+   * Resolved CPU bounds and part-box proxies.
+   */
+  body: IAutoMovieBuiltPlacementBody;
+}
+
+/*
+ * One solid a body fills, with the body that owns it.
+ */
+interface ICandidateSolid {
+  /*
+   * Axis-aligned part box whose top is considered for support.
+   */
+  solid: IAutoMovieSubjectBox;
+
+  /*
+   * Body excluded when the subject would otherwise support itself.
+   */
+  owner: IResolvedBody;
+}
+
+/*
+ * Every element and population of one building, resolved once.
+ *
+ * The building is staged once for every element's parts, and each body is then
+ * resolved from that table. Resolving an element means tessellating its model
+ * and walking its transform chain, so repeating it per body is the cost that
+ * would make a whole-building sweep unusable.
+ */
+function resolveBodies(
+  environment: IAutoMovieBuiltEnvironment,
+): IResolveBodiesResult {
+  const parts: Map<string, IAutoMovieSubjectBox[]> =
+    AutoMovieEngineBuiltEnvironment.environmentPartBoxes(environment);
+  const locators: IAutoMovieBuiltPlacementBodyLocator[] = [
+    ...environment.elements.map(
+      (
+        element: IAutoMovieBuiltElement,
+      ): IAutoMovieBuiltPlacementBodyLocator => ({
+        kind: "element",
+        id: element.id,
+      }),
+    ),
+    ...(environment.populations ?? []).map(
+      (
+        population: IAutoMovieBuiltPopulation,
+      ): IAutoMovieBuiltPlacementBodyLocator => ({
+        kind: "population",
+        id: population.set.id,
+      }),
+    ),
+  ];
+  const resolved: IResolvedBody[] = [];
+  const unresolved: IAutoMovieBuiltPlacementBodyLocator[] = [];
+  for (const locator of locators) {
+    const body: IAutoMovieBuiltPlacementBody | null = AutoMovieEngineBuiltEnvironmentWorkflow.resolvePlacementBody(
+      {
+        environment,
+        target: locator,
+        parts: (elementId: string): IAutoMovieSubjectBox[] | undefined =>
+          parts.get(elementId),
+      },
+    );
+    if (body === null) unresolved.push(locator);
+    else resolved.push({ locator, body });
+  }
+  return { resolved, unresolved };
+}
+
+/*
+ * The first index of a top-height-descending list at or below one height.
+ *
+ * A binary search rather than a scan, because the bodies above a subject are
+ * the many in a tall building and reading past them is the cost this ordering
+ * exists to avoid.
+ */
+function firstAtOrBelow(
+  descending: readonly ICandidateSolid[],
+  ceiling: number,
+): number {
+  let low: number = 0;
+  let high: number = descending.length;
+  while (low < high) {
+    const middle: number = (low + high) >>> 1;
+    if (descending[middle]!.solid.max.y > ceiling) low = middle + 1;
+    else high = middle;
+  }
+  return low;
+}
+
+interface IResolveBodiesResult {
+  resolved: IResolvedBody[];
+  unresolved: IAutoMovieBuiltPlacementBodyLocator[];
+}
+
+/*
+ * The element-local displacement every moving member carries in one state.
+ */
+function operationDeltas(
+  environment: IAutoMovieBuiltEnvironment,
+  stateId: IAutoMovieBuiltEnvironment.StateSelection | undefined,
+): Map<string, number[]> {
+  function choose(
+    member: IAutoMovieBuiltEnvironment.IOperatingMember,
+    current: string,
+  ): string | null {
+    return typeof stateId === "function"
+      ? stateId(member)
+      : (stateId ?? current);
+  }
+  const deltas: Map<string, number[]> = new Map();
+  for (const opening of environment.openings) {
+    const operation: IAutoMovieBuiltOpening["operation"] = opening.operation;
+    if (operation === undefined) continue;
+    const wanted: string | null = choose(opening, operation.state);
+    const state: IAutoMovieOperationState | undefined = operation.states.find(
+      (candidate: IAutoMovieOperationState): boolean => candidate.id === wanted,
+    );
+    if (state !== undefined) applyPanelState(operation.panels, state, deltas);
+  }
+  for (const connector of environment.connectors) {
+    const operation: IAutoMovieBuiltConnector["operation"] =
+      connector.operation;
+    if (operation === undefined) continue;
+    const wanted: string | null = choose(connector, operation.state);
+    const state: IAutoMovieConnectorState | undefined = operation.states.find(
+      (candidate: IAutoMovieConnectorState): boolean => candidate.id === wanted,
+    );
+    if (state !== undefined)
+      applyCarriageState(operation.carriages, state, deltas);
+  }
+  return deltas;
+}
+
+/*
+ * Place every panel of one opening at the travel a state gives it.
+ */
+function applyPanelState(
+  panels: readonly IAutoMovieMovablePanel[],
+  state: IAutoMovieOperationState,
+  deltas: Map<string, number[]>,
+): void {
+  const values: Map<string, IAutoMoviePanelValue> = new Map();
+  for (const entry of state.panels)
+    if (!values.has(entry.panel)) values.set(entry.panel, entry);
+  for (const panel of panels) {
+    const entry: IAutoMoviePanelValue | undefined = values.get(panel.id);
+    if (entry !== undefined)
+      deltas.set(panel.element, travelDelta(panel.motion, entry.value));
+  }
+}
+
+/*
+ * Place every carriage of one run at the travel a state gives it.
+ */
+function applyCarriageState(
+  carriages: readonly IAutoMovieConnectorCarriage[],
+  state: IAutoMovieConnectorState,
+  deltas: Map<string, number[]>,
+): void {
+  const values: Map<string, IAutoMovieCarriageValue> = new Map();
+  for (const entry of state.carriages)
+    if (!values.has(entry.carriage)) values.set(entry.carriage, entry);
+  for (const carriage of carriages) {
+    const entry: IAutoMovieCarriageValue | undefined = values.get(carriage.id);
+    if (entry !== undefined)
+      deltas.set(carriage.element, travelDelta(carriage.motion, entry.value));
+  }
+}
+
+/*
+ * The element-local displacement one moving member carries at one value.
+ */
+function travelDelta(motion: IAutoMovieTravelMotion, value: number): number[] {
+  const axis: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(motion.axis);
+  const unit: IAutoMovieVector3 = { x: 1, y: 1, z: 1 };
+  if (motion.kind === "prismatic")
+    return AutoMovieEngineMatrix4.compose(
+      AutoMovieEngineVector3.scale(axis, value),
+      { x: 0, y: 0, z: 0, w: 1 },
+      unit,
+    );
+  const sine: number = Math.sin(value / 2);
+  const rotation: IAutoMovieQuaternion = {
+    x: axis.x * sine,
+    y: axis.y * sine,
+    z: axis.z * sine,
+    w: Math.cos(value / 2),
+  };
+  // Turning about a pivot is a turn about the origin plus the offset that puts
+  // the pivot back where it was.
+  return AutoMovieEngineMatrix4.compose(
+    AutoMovieEngineVector3.subtract(
+      motion.pivot,
+      AutoMovieEngineQuaternion.rotateVector(rotation, motion.pivot),
+    ),
+    rotation,
+    unit,
+  );
+}
+
+/*
+ * A grid or lattice layout, the two kinds bounded by their hull slots.
+ */
+type IGridLayout =
+  | IAutoMovieInstanceSetLayoutGrid
+  | IAutoMovieInstanceSetLayoutLattice;
+
+/*
+ * Place one layout-local point under the set's anchor and base heading.
+ */
+function placeInstancePoint(
+  set: IAutoMovieInstanceSetDesign,
+  point: IAutoMovieVector3,
+): IAutoMovieVector3 {
+  const radians: number = (set.facingDeg * Math.PI) / 180;
+  const cosine: number = Math.cos(radians);
+  const sine: number = Math.sin(radians);
+  return {
+    x: set.anchor.x + point.x * cosine + point.z * sine,
+    y: set.anchor.y + point.y,
+    z: set.anchor.z - point.x * sine + point.z * cosine,
+  };
+}
+
+/*
+ * Scale one model-local point per axis.
+ */
+function scaled(
+  point: IAutoMovieVector3,
+  scale: IAutoMovieVector3,
+): IAutoMovieVector3 {
+  return {
+    x: point.x * scale.x,
+    y: point.y * scale.y,
+    z: point.z * scale.z,
+  };
+}
+
+/*
+ * The eight corners of one model-local box, duplicates included when flat.
+ */
+function prototypeBoxCorners(
+  bounds: IAutoMovieBuiltPopulation["prototypeBounds"],
+): IAutoMovieVector3[] {
+  return AutoMovieEngineVector3.boxCorners(bounds.min, bounds.max);
+}
+
+/*
+ * The prototype offset shared by every compact, non-explicit layout slot.
+ */
+function prototypeOffsetBounds(
+  set: IAutoMovieInstanceSetDesign,
+  corners: readonly IAutoMovieVector3[],
+): IAutoMovieSubjectBox {
+  const scaleRange: IAutoMovieInstanceSetDesign["variation"]["scale3"] =
+    set.variation.scale3;
+  const scales: IAutoMovieVector3[] =
+    scaleRange === undefined
+      ? [set.variation.scale.min, set.variation.scale.max].map(
+          (scale: number): IAutoMovieVector3 => ({
+            x: scale,
+            y: scale,
+            z: scale,
+          }),
+        )
+      : AutoMovieEngineVector3.boxCorners(scaleRange.min, scaleRange.max);
+  const rotationRange: IAutoMovieInstanceSetDesign["variation"]["rotationDeg"] =
+    set.variation.rotationDeg;
+  const rotationVaries: boolean =
+    rotationRange !== undefined &&
+    (rotationRange.x.min !== rotationRange.x.max ||
+      rotationRange.y.min !== rotationRange.y.max ||
+      rotationRange.z.min !== rotationRange.z.max);
+  if (rotationVaries) {
+    let radius: number = 0;
+    for (const corner of corners)
+      for (const scale of scales) {
+        const reach: IAutoMovieVector3 = scaled(corner, scale);
+        radius = Math.max(radius, Math.hypot(reach.x, reach.y, reach.z));
+      }
+    return {
+      min: { x: -radius, y: -radius, z: -radius },
+      max: { x: radius, y: radius, z: radius },
+    };
+  }
+  const variationRotation: IAutoMovieQuaternion =
+    rotationRange === undefined
+      ? AutoMovieEngineQuaternion.identity()
+      : AutoMovieEngineQuaternion.fromEuler({
+          x: rotationRange.x.min,
+          y: rotationRange.y.min,
+          z: rotationRange.z.min,
+          order: "XYZ",
+        });
+  const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.normalize(
+    AutoMovieEngineQuaternion.multiply(
+      AutoMovieEngineQuaternion.fromAxisAngle(UP, set.facingDeg),
+      variationRotation,
+    ),
+  );
+  return AutoMovieEngineBuiltEnvironment.pointBounds(
+    corners.flatMap((corner: IAutoMovieVector3): IAutoMovieVector3[] =>
+      scales.map(
+        (scale: IAutoMovieVector3): IAutoMovieVector3 =>
+          AutoMovieEngineQuaternion.rotateVector(
+            rotation,
+            scaled(corner, scale),
+          ),
+      ),
+    ),
+  )!;
+}
+
+/*
+ * The set-local points that can carry a deterministic layout's extremes.
+ *
+ * A rotated point set's world box is the box of its convex hull's corners, so a
+ * lattice needs its corners rather than its slots. The last row of a grid may
+ * be short, which is why the corner list is not simply four: the hull then has
+ * the full rows' far corner and the short row's own end, and taking the full
+ * rectangle instead would report a column of slate nobody laid. A lattice's top
+ * layer reuses the full layer's corners; the heading turns only about the
+ * vertical, so the full layer below already sets the horizontal extent.
+ */
+function instanceSetExtremeSlots(
+  set: IAutoMovieInstanceSetDesign,
+  layout: IGridLayout,
+): IAutoMovieVector3[] {
+  const perLayer: number = layout.rows * layout.columns;
+  const layers: number =
+    layout.kind === "lattice" ? Math.ceil(set.count / perLayer) : 1;
+  const withinLayer: number =
+    layers > 1 ? perLayer : Math.min(set.count, perLayer);
+  const top: number =
+    layout.kind === "lattice" ? (layers - 1) * layout.spacing.y : 0;
+  const heights: number[] = top === 0 ? [0] : [0, top];
+  return gridExtremeCells(withinLayer, layout.columns).flatMap(
+    (cell: { column: number; row: number }): IAutoMovieVector3[] =>
+      heights.map(
+        (y: number): IAutoMovieVector3 => ({
+          x: (cell.column - (layout.columns - 1) / 2) * layout.spacing.x,
+          y,
+          z: cell.row * layout.spacing.z,
+        }),
+      ),
+  );
+}
+
+/*
+ * The hull corners of `count` slots laid row-major into `columns` columns.
+ */
+function gridExtremeCells(
+  count: number,
+  columns: number,
+): Array<IGridExtremeCellsResultItem> {
+  const rows: number = Math.ceil(count / columns);
+  const last: number = count - (rows - 1) * columns;
+  if (rows === 1)
+    return [
+      { column: 0, row: 0 },
+      { column: last - 1, row: 0 },
+    ];
+  return [
+    { column: 0, row: 0 },
+    { column: columns - 1, row: 0 },
+    { column: 0, row: rows - 1 },
+    { column: last - 1, row: rows - 1 },
+    ...(last === columns ? [] : [{ column: columns - 1, row: rows - 2 }]),
+  ];
+}
+
+interface IGridExtremeCellsResultItem {
+  column: number;
+  row: number;
+}
+
+interface IBuiltOpeningPanelPlacementsWorld {
+  position: IAutoMovieVector3;
+  rotation: IAutoMovieQuaternion;
+  scale: IAutoMovieVector3;
+}
+
+/*
+ * The world frame a panel's leaf stands in with its own travel at rest.
+ *
+ * The panel's own displacement is the last factor of its local matrix and moves
+ * nothing above it, so its parent's staged matrix times its rest transform is
+ * exactly the staging with that one joint removed.
+ */
+function restingFrame(
+  environment: IAutoMovieBuiltEnvironment,
+  elements: ReadonlyMap<string, IAutoMovieBuiltElement>,
+  staged: ReadonlyMap<string, number[]>,
+  panel: IAutoMovieMovablePanel,
+): number[] {
+  const element: IAutoMovieBuiltElement | undefined = elements.get(
+    panel.element,
+  );
+  if (element === undefined)
+    throw new Error(
+      `built environment "${environment.id}" has no element "${panel.element}" for panel "${panel.id}"`,
+    );
+  const rest: number[] = AutoMovieEngineMatrix4.compose(
+    element.transform.translation,
+    element.transform.rotation,
+    element.transform.scale,
+  );
+  return element.parent === null
+    ? rest
+    : AutoMovieEngineMatrix4.multiply(staged.get(element.parent)!, rest);
+}
+
+/*
+ * Refuse a panel whose travel the swept envelope could not enumerate.
+ *
+ * Travel must be ordered, nonempty and contain rest at zero, as
+ * `validateBuiltEnvironment` requires. Together with the revolute full-turn cap
+ * this bounds the absolute critical-angle indices, so incrementing an index
+ * cannot stall at a large finite floating-point value. Direct callers receive a
+ * named refusal instead of entering an enumeration outside those premises.
+ */
+function requireEnumerableTravel(
+  environment: IAutoMovieBuiltEnvironment,
+  panel: IAutoMovieMovablePanel,
+): void {
+  const { min, max }: IAutoMovieTravelMotion = panel.motion;
+  if (
+    min > 0 ||
+    max < 0 ||
+    max <= min ||
+    (panel.motion.kind === "revolute" &&
+      max - min > 2 * Math.PI + AutoMovieEngineFullTurnEpsilon)
+  )
+    throw new Error(
+      `panel "${panel.id}" of built environment "${environment.id}" travels [${min}, ${max}], which no swept envelope can enumerate`,
+    );
+}
+
+/*
+ * Apply a column-major matrix to a point.
+ */
+function applyMatrix(
+  matrix: readonly number[],
+  point: IAutoMovieVector3,
+): IAutoMovieVector3 {
+  const moved: IAutoMovieVector3 = AutoMovieEngineMatrix4.transformDirection(
+    matrix,
+    point,
+  );
+  return {
+    x: moved.x + matrix[12]!,
+    y: moved.y + matrix[13]!,
+    z: moved.z + matrix[14]!,
+  };
+}
+
+/*
+ * The world bounds one leaf corner reaches across a panel's whole travel.
+ */
+function sweptCornerBounds(
+  base: readonly number[],
+  motion: IAutoMovieTravelMotion,
+  corner: IAutoMovieVector3,
+): IAutoMovieSubjectBox {
+  const axis: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(motion.axis);
+  if (motion.kind === "prismatic")
+    return AutoMovieEngineBuiltEnvironment.pointBounds(
+      [motion.min, motion.max].map(
+        (value: number): IAutoMovieVector3 =>
+          applyMatrix(
+            base,
+            AutoMovieEngineVector3.add(
+              corner,
+              AutoMovieEngineVector3.scale(axis, value),
+            ),
+          ),
+      ),
+    )!;
+  const offset: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    corner,
+    motion.pivot,
+  );
+  const along: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+    axis,
+    AutoMovieEngineVector3.dot(axis, offset),
+  );
+  const center: IAutoMovieVector3 = applyMatrix(
+    base,
+    AutoMovieEngineVector3.add(motion.pivot, along),
+  );
+  const cosine: IAutoMovieVector3 = AutoMovieEngineMatrix4.transformDirection(
+    base,
+    AutoMovieEngineVector3.subtract(offset, along),
+  );
+  const sine: IAutoMovieVector3 = AutoMovieEngineMatrix4.transformDirection(
+    base,
+    AutoMovieEngineVector3.cross(axis, offset),
+  );
+  function reach(component: "x" | "y" | "z"): ISweptCornerBoundsReachResult {
+    const phase: number = Math.atan2(sine[component], cosine[component]);
+    const angles: number[] = [motion.min, motion.max];
+    const first: number = Math.ceil((motion.min - phase) / Math.PI);
+    const last: number = Math.floor((motion.max - phase) / Math.PI);
+    for (let step: number = first; step <= last; ++step)
+      angles.push(phase + step * Math.PI);
+    const values: number[] = angles.map(
+      (angle: number): number =>
+        center[component] +
+        cosine[component] * Math.cos(angle) +
+        sine[component] * Math.sin(angle),
+    );
+    return { low: Math.min(...values), high: Math.max(...values) };
+  }
+  const x: { low: number; high: number } = reach("x");
+  const y: { low: number; high: number } = reach("y");
+  const z: { low: number; high: number } = reach("z");
+  return {
+    min: { x: x.low, y: y.low, z: z.low },
+    max: { x: x.high, y: y.high, z: z.high },
+  };
+}
+
+interface ISweptCornerBoundsReachResult {
+  low: number;
+  high: number;
+}
+
+/*
+ * The world box one drawn part fills, or null when it has no vertex.
+ */
+function placedPartBox(
+  part: IAutoMovieModelPart,
+  world: number[],
+): IAutoMovieSubjectBox | null {
+  const positions: readonly number[] = AutoMovieEngineGeometry.realizeGeometry(part.geometry).mesh
+    .positions;
+  if (positions.length < 3) return null;
+  const m: number[] =
+    part.transform === null
+      ? world
+      : AutoMovieEngineMatrix4.multiply(
+          world,
+          AutoMovieEngineMatrix4.compose(
+            part.transform.translation,
+            part.transform.rotation,
+            part.transform.scale,
+          ),
+        );
+  const box: IAutoMovieSubjectBox = {
+    min: { x: Infinity, y: Infinity, z: Infinity },
+    max: { x: -Infinity, y: -Infinity, z: -Infinity },
+  };
+  for (let index: number = 0; index + 2 < positions.length; index += 3) {
+    const px: number = positions[index]!;
+    const py: number = positions[index + 1]!;
+    const pz: number = positions[index + 2]!;
+    const x: number = m[0]! * px + m[4]! * py + m[8]! * pz + m[12]!;
+    const y: number = m[1]! * px + m[5]! * py + m[9]! * pz + m[13]!;
+    const z: number = m[2]! * px + m[6]! * py + m[10]! * pz + m[14]!;
+    box.min.x = Math.min(box.min.x, x);
+    box.min.y = Math.min(box.min.y, y);
+    box.min.z = Math.min(box.min.z, z);
+    box.max.x = Math.max(box.max.x, x);
+    box.max.y = Math.max(box.max.y, y);
+    box.max.z = Math.max(box.max.z, z);
+  }
+  return box;
+}
+
+/*
+ * Is a point inside or on a closed shell?
+ *
+ * The shell is not validated here, so its triples are admitted as the
+ * arithmetic can read them: a triple naming a missing vertex and
+ * a trailing incomplete triple are dropped before the winding query, which
+ * would refuse them, and a shell with no triangle left contains nothing. For a
+ * closed consistently wound shell, inward void walls cancel the outer winding
+ * in the void, so the void reads empty.
+ */
+function spaceShellContainsPoint(
+  shell: IAutoMovieSpaceShell,
+  point: IAutoMovieVector3,
+): boolean {
+  const positions: number[] = [];
+  for (let face: number = 0; face + 2 < shell.triangles.length; face += 3) {
+    const corners: IAutoMovieVector3[] = [];
+    for (let corner: number = 0; corner < 3; ++corner) {
+      const vertex: IAutoMovieVector3 | undefined =
+        shell.vertices[shell.triangles[face + corner]!];
+      if (vertex === undefined) break;
+      corners.push(vertex);
+    }
+    if (corners.length < 3) continue;
+    for (const corner of corners) positions.push(corner.x, corner.y, corner.z);
+  }
+  if (positions.length === 0) return false;
+  const answer: IAutoMovieMeshWinding = AutoMovieEngineGeometry.createMeshWindingQuery({
+    positions,
+    normals: null,
+    uvs: null,
+    indices: null,
+    skin: null,
+  })([point.x, point.y, point.z]);
+  return answer.surface || answer.inside;
+}
+
+/*
+ * A station's aimed pose, or null when it could not be placed.
+ */
+type IStationPose = IAutoMovieSpaceObservationStation["pose"];
+
+/*
+ * The point every interior station is measured against, at reading height.
+ *
+ * The eye stands at reading height above the space's own floor, and a space
+ * whose stated volume narrows with height can leave that point outside itself,
+ * so the interior point it was derived from is kept as the fallback.
+ */
+function readingAnchor(
+  space: IAutoMovieBuiltSpace,
+  bounds: IAutoMovieSubjectBox,
+  interior: IAutoMovieVector3,
+): IAutoMovieVector3 {
+  const eye: IAutoMovieVector3 = {
+    ...interior,
+    y:
+      bounds.min.y +
+      Math.min(
+        ObservationGeometry.EyeHeightMeters,
+        (bounds.max.y - bounds.min.y) / 2,
+      ),
+  };
+  return AutoMovieEngineBuiltEnvironment.spaceContainsPoint(space, eye) ? eye : interior;
+}
+
+/*
+ * An interior point of the space, or null when none is found.
+ */
+function interiorCentre(
+  space: IAutoMovieBuiltSpace,
+  bounds: IAutoMovieSubjectBox,
+): IAutoMovieVector3 | null {
+  const middle: IAutoMovieVector3 = {
+    x: (bounds.min.x + bounds.max.x) / 2,
+    y: (bounds.min.y + bounds.max.y) / 2,
+    z: (bounds.min.z + bounds.max.z) / 2,
+  };
+  if (AutoMovieEngineBuiltEnvironment.spaceContainsPoint(space, middle)) return middle;
+  // Cell means are candidate interiors; numerical enumeration/averaging does
+  // not replace checking the candidate through the space's own predicate.
+  for (const cell of space.cells) {
+    const vertices: IAutoMovieVector3[] = AutoMovieEngineBuiltEnvironment.convexCellVertices(cell);
+    if (vertices.length === 0) continue;
+    const centre: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+      vertices.reduce(
+        (
+          sum: IAutoMovieVector3,
+          vertex: IAutoMovieVector3,
+        ): IAutoMovieVector3 => AutoMovieEngineVector3.add(sum, vertex),
+        { x: 0, y: 0, z: 0 },
+      ),
+      1 / vertices.length,
+    );
+    if (AutoMovieEngineBuiltEnvironment.spaceContainsPoint(space, centre)) return centre;
+  }
+  return null;
+}
+
+/*
+ * Aim one station at a target, or refuse it when the two coincide.
+ */
+function aim(
+  position: IAutoMovieVector3,
+  target: IAutoMovieVector3,
+): IStationPose {
+  const offset: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    target,
+    position,
+  );
+  const length: number = AutoMovieEngineVector3.length(offset);
+  if (length <= ObservationGeometry.Epsilon) return null;
+  return {
+    position,
+    direction: AutoMovieEngineVector3.scale(offset, 1 / length),
+    target,
+  };
+}
+
+/*
+ * World centre of one opening's void, or of its host face when uncut, or null
+ * when the host boundary states no face to place it on.
+ */
+function openingCentre(
+  boundary: IAutoMovieBuiltBoundary,
+  opening: IAutoMovieBuiltOpening,
+): IAutoMovieVector3 | null {
+  const face: IAutoMovieBuiltBoundary["face"] = boundary.face;
+  if (face === undefined) return null;
+  let planar: IAutoMoviePlanarPoint;
+  if (opening.profile === undefined) planar = AutoMovieEnginePlanarGeometry.outlineCentroid(face.outline);
+  else {
+    const box: IOpeningCentreBox = AutoMovieEnginePlanarGeometry.polygonBounds(AutoMovieEnginePlanarGeometry.outlineHull(opening.profile));
+    planar = { x: (box.min.x + box.max.x) / 2, y: (box.min.y + box.max.y) / 2 };
+  }
+  return AutoMovieEngineVector3.add(
+    face.origin,
+    AutoMovieEngineQuaternion.rotateVector(face.rotation, {
+      x: planar.x,
+      y: planar.y,
+      z: 0,
+    }),
+  );
+}
+
+interface IOpeningCentreBox {
+  min: IAutoMoviePlanarPoint;
+  max: IAutoMoviePlanarPoint;
 }

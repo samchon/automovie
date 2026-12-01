@@ -1,13 +1,17 @@
-import type {
+import {
   IAutoMovieGait,
-  IAutoMovieModel,
   IAutoMovieModelPart,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+import type {
+  IAutoMovieModel,
   IAutoMovieModelPartPoints,
+  IAutoMovieResolvedBone,
 } from "@automovie/interface";
 
-import { modelGaits } from "../internal/modelGaits";
-import { modelPartMatrices } from "../internal/modelPartMatrices";
-import { modelPartPoints } from "../internal/modelPartPoints";
+import { AutoMovieEngineMatrix4 } from "../math/AutoMovieEngineMatrix4";
+import { resolvePose } from "../kinematics/internal/resolvePose";
+import { AutoMovieEngineGeometry } from "../geometry/AutoMovieEngineGeometry";
 
 /** Reads the motion repertoire and rest-frame geometry of an admitted model. */
 export namespace AutoMovieEngineModel {
@@ -34,7 +38,11 @@ export namespace AutoMovieEngineModel {
   export function gaits(
     model: Pick<IAutoMovieModel, "profiles">,
   ): readonly IAutoMovieGait[] {
-    return modelGaits(model);
+    for (const profile of model.profiles ?? []) {
+      const gaits: readonly IAutoMovieGait[] = profile.gaits ?? [];
+      if (gaits.length !== 0) return gaits;
+    }
+    return [];
   }
 
   /**
@@ -55,7 +63,42 @@ export namespace AutoMovieEngineModel {
   export function partMatrices(
     model: IAutoMovieModel,
   ): Map<IAutoMovieModelPart, number[] | null> {
-    return modelPartMatrices(model);
+    // Resolved on the first attached part, so a model without one never pays.
+    let bones: IAutoMovieResolvedBone[] | null = null;
+    const matrices: Map<IAutoMovieModelPart, number[] | null> = new Map();
+    for (const part of model.parts) {
+      let matrix: number[] | null =
+        part.transform === null
+          ? null
+          : AutoMovieEngineMatrix4.compose(
+              part.transform.translation,
+              part.transform.rotation,
+              part.transform.scale,
+            );
+      if (part.attachedBone !== null && model.skeleton !== null)
+        bones ??= resolvePose(
+          { skeleton: model.skeleton.id, root: null, joints: [] },
+          model.skeleton,
+        );
+      const bone: IAutoMovieResolvedBone | undefined =
+        part.attachedBone === null || bones === null
+          ? undefined
+          : bones.find(
+              (candidate: IAutoMovieResolvedBone): boolean =>
+                candidate.bone === part.attachedBone,
+            );
+      if (bone !== undefined)
+        matrix = AutoMovieEngineMatrix4.multiply(
+          AutoMovieEngineMatrix4.compose(bone.worldPosition, bone.worldRotation, {
+            x: 1,
+            y: 1,
+            z: 1,
+          }),
+          matrix ?? AutoMovieEngineMatrix4.identity(),
+        );
+      matrices.set(part, matrix);
+    }
+    return matrices;
   }
 
   /**
@@ -75,7 +118,29 @@ export namespace AutoMovieEngineModel {
    * @param model Model whose parts are placed.
    * @returns Each part's model-frame points, and all of them together.
    */
-  export function partPoints(model: IAutoMovieModel): IAutoMovieModelPartPoints.IResult {
-    return modelPartPoints(model);
+  export function partPoints(
+    model: IAutoMovieModel,
+  ): IAutoMovieModelPartPoints.IResult {
+    const matrices: Map<IAutoMovieModelPart, number[] | null> =
+      partMatrices(model);
+    const parts: Map<IAutoMovieModelPart, IAutoMovieVector3[]> = new Map();
+    const all: IAutoMovieVector3[] = [];
+    for (const part of model.parts) {
+      const positions: readonly number[] = AutoMovieEngineGeometry.realizeGeometry(part.geometry)
+        .mesh.positions;
+      const matrix: number[] = matrices.get(part) ?? AutoMovieEngineMatrix4.identity();
+      const points: IAutoMovieVector3[] = [];
+      for (let index: number = 0; index + 2 < positions.length; index += 3) {
+        const point: IAutoMovieVector3 = AutoMovieEngineMatrix4.transformPoint(matrix, {
+          x: positions[index]!,
+          y: positions[index + 1]!,
+          z: positions[index + 2]!,
+        });
+        points.push(point);
+        all.push(point);
+      }
+      parts.set(part, points);
+    }
+    return { parts, all };
   }
 }

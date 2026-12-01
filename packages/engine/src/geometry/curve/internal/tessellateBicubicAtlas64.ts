@@ -6,8 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieEngineCurveBicubicAtlasEmit64 } from "../../AutoMovieEngineCurveBicubicAtlasEmit64";
-import { bicubicAtlasPlan64 } from "./bicubicAtlasPlan64";
-import { bicubicAtlasRegistry64 } from "./bicubicAtlasRegistry64";
+import { AutoMovieEngineCurve } from "../../AutoMovieEngineCurve";
 
 /*
  * Tessellate complete bicubic patches with explicit shared control identities.
@@ -72,13 +71,13 @@ export function* tessellateBicubicAtlas64(
   IAutoMovieBicubicAtlasTessellation64.ISummary,
   void
 > {
-  const prepared: IAutoMovieBicubicAtlasPlan64.IResult = bicubicAtlasPlan64(
+  const prepared: IAutoMovieBicubicAtlasPlan64.IResult = AutoMovieEngineCurve.bicubicAtlasPlan64(
     input,
     SIDES,
     CORNERS,
   );
   const registered: IAutoMovieBicubicAtlasRegistry64.IResult =
-    bicubicAtlasRegistry64(input, prepared, SIDES, CORNERS);
+    AutoMovieEngineCurve.bicubicAtlasRegistry64(input, prepared, SIDES, CORNERS);
   const summary: IAutoMovieBicubicAtlasTessellation64.ISummary =
     yield* AutoMovieEngineCurveBicubicAtlasEmit64.emit(
       input,

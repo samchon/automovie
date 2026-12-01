@@ -7,16 +7,26 @@ import type {
   IAutoMovieWorldRamp,
   IAutoMovieWorldSurface,
   IAutoMovieWorldTerrain,
+  IAutoMovieModel,
+  IAutoMoviePlanarPoint,
+  IAutoMovieWorldRoute,
+  IAutoMovieVector3,
 } from "@automovie/interface";
-
-import { bakeHeightfield } from "./world/internal/bakeHeightfield";
-import { buildBlock } from "./world/internal/buildBlock";
-import { buildRamp } from "./world/internal/buildRamp";
-import { buildTerrain } from "./world/internal/buildTerrain";
-import { checkPlacements } from "./world/internal/checkPlacements";
 import { readGroundHeight } from "./world/internal/readGroundHeight";
-import { readSurfaceHeight } from "./world/internal/readSurfaceHeight";
-import { selectGroundSurface } from "./world/internal/selectGroundSurface";
+import { AutoMovieEngineSupportTolerance } from "../architecture/AutoMovieEngineSupportTolerance";
+import { productionRuntimeModelId } from "../model/internal/productionRuntimeModelId";
+import { srgbHexToLinearColor } from "../math/internal/srgbHexToLinearColor";
+import { AutoMovieEngineTransform } from "../math/AutoMovieEngineTransform";
+import { surfaceContainsPoint } from "./world/internal/surfaceContainsPoint";
+import { clipAxisAlignedInterval } from "../math/internal/clipAxisAlignedInterval";
+import { closestPointOnSegmentXZ } from "../math/internal/closestPointOnSegmentXZ";
+import { surfaceHeightAt } from "./internal/surfaceHeightAt";
+import { AutoMovieEnginePlanarGeometry } from "../architecture/AutoMovieEnginePlanarGeometry";
+
+/*
+ * Largest vertical gap, in metres, between a block base and its support.
+ */
+const SUPPORT_TOLERANCE: number = 1e-6;
 
 /** Construct, query, and check authored world geometry in metres with Y up. */
 export namespace AutoMovieEngineWorld {
@@ -28,7 +38,105 @@ export namespace AutoMovieEngineWorld {
   export function block(
     input: IAutoMovieWorldBlock.IInput,
   ): IAutoMovieWorldBlock {
-    return buildBlock(input);
+    for (const [name, value] of Object.entries(input.size))
+      if (value <= 0)
+        throw new Error(
+          `World block "${input.id}" size.${name} must be positive.`,
+        );
+    const halfHeight: number = input.size.y / 2;
+    const centerY: number = input.base.y + halfHeight;
+    const bounds: IAutoMovieWorldBlock["bounds"] = {
+      min: {
+        x: input.base.x - input.size.x / 2,
+        y: centerY - halfHeight,
+        z: input.base.z - input.size.z / 2,
+      },
+      max: {
+        x: input.base.x + input.size.x / 2,
+        y: centerY + halfHeight,
+        z: input.base.z + input.size.z / 2,
+      },
+    };
+    for (const axis of ["x", "y", "z"] as const) {
+      const span: number = bounds.max[axis] - bounds.min[axis];
+      if (span <= 0 || span >= Infinity)
+        throw new Error(
+          `World block "${input.id}" bounds must span a representable positive distance on ${axis}.`,
+        );
+    }
+    if (
+      input.base.y >= centerY ||
+      centerY >= input.base.y + input.size.y ||
+      bounds.min.y >= centerY ||
+      centerY >= bounds.max.y
+    )
+      throw new Error(
+        `World block "${input.id}" needs a representable center above its base and below its top.`,
+      );
+    if (Math.abs(bounds.min.y - input.base.y) > AutoMovieEngineSupportTolerance)
+      throw new Error(
+        `World block "${input.id}" cannot place its bottom within ${AutoMovieEngineSupportTolerance} m of its base.`,
+      );
+    if (/^#[0-9a-f]{6}$/i.test(input.color) === false)
+      throw new Error(`World block "${input.id}" color must be #RRGGBB.`);
+    const model: IAutoMovieModel = {
+      id: productionRuntimeModelId(input.id),
+      name: null,
+      origin: "generated",
+      parts: [
+        {
+          id: "primitive",
+          name: "primitive",
+          geometry: {
+            type: "primitive",
+            shape: {
+              type: "box",
+              width: input.size.x,
+              height: input.size.y,
+              depth: input.size.z,
+            },
+          },
+          material: "structure",
+          attachedBone: null,
+          transform: null,
+        },
+      ],
+      skeleton: null,
+      body: null,
+      materials: [
+        {
+          id: "structure",
+          name: "structure",
+          baseColor: srgbHexToLinearColor(input.color),
+          metallic: 0,
+          roughness: 0.7,
+          emissive: null,
+          opacity: 1,
+          baseColorTexture: null,
+        },
+      ],
+      asset: null,
+    };
+    return {
+      id: input.id,
+      kind: input.kind,
+      model,
+      node: {
+        id: input.id,
+        model: model.id,
+        transform: AutoMovieEngineTransform.of(
+          {
+            x: input.base.x,
+            y: centerY,
+            z: input.base.z,
+          },
+          { x: 0, y: 0, z: 0, w: 1 },
+        ),
+        motion: null,
+        pose: null,
+      },
+      bounds,
+    };
   }
 
   /**
@@ -39,7 +147,64 @@ export namespace AutoMovieEngineWorld {
   export function heightfield(
     input: IAutoMovieWorldHeightfield.IInput,
   ): IAutoMovieWorldSurface {
-    return bakeHeightfield(input);
+    const { columns, rows }: IAutoMovieWorldHeightfield.IInput = input;
+    const {
+      x: originX,
+      z: originZ,
+    }: IAutoMovieWorldHeightfield.IInput["origin"] = input.origin;
+    const {
+      x: spacingX,
+      z: spacingZ,
+    }: IAutoMovieWorldHeightfield.IInput["spacing"] = input.spacing;
+    if (spacingX <= 0 || spacingZ <= 0)
+      throw new Error(
+        `World heightfield "${input.id}" requires an origin and positive spacing.`,
+      );
+    if (columns < 2 || rows < 2)
+      throw new Error(
+        `World heightfield "${input.id}" requires at least two sample columns and rows.`,
+      );
+
+    let x: number[];
+    let z: number[];
+    let samples: number[];
+    try {
+      x = new Array<number>(columns);
+      z = new Array<number>(rows);
+      samples = new Array<number>(columns * rows);
+    } catch (cause: unknown) {
+      throw new RangeError(
+        `World heightfield "${input.id}" requires at least two sample columns and rows that fit its rectangular lattice.`,
+        { cause },
+      );
+    }
+    prepareAxis(x, originX, spacingX, input.id);
+    prepareAxis(z, originZ, spacingZ, input.id);
+
+    for (let row: number = 0; row < rows; ++row)
+      for (let column: number = 0; column < columns; ++column) {
+        const height: number = input.height({ x: x[column]!, z: z[row]! });
+        if (Math.abs(height) >= Infinity)
+          throw new Error(
+            `World heightfield "${input.id}" sampled an overflowed height at column ${column}, row ${row}.`,
+          );
+        samples[row * columns + column] = height;
+      }
+    return {
+      id: input.id,
+      polygon: structuredClone(input.polygon),
+      height: {
+        kind: "heightfield",
+        originX,
+        originZ,
+        spacingX,
+        spacingZ,
+        columns,
+        rows,
+        samples,
+      },
+      walkable: input.walkable,
+    };
   }
 
   /**
@@ -50,14 +215,90 @@ export namespace AutoMovieEngineWorld {
   export function ramp(
     input: IAutoMovieWorldRamp.IInput,
   ): IAutoMovieWorldSurface {
-    return buildRamp(input);
+    const dx: number = input.to.x - input.from.x;
+    const dz: number = input.to.z - input.from.z;
+    const length: number = Math.hypot(dx, dz);
+    const halfWidth: number = input.width / 2;
+    // A ramp's surface mesh needs bounded geometry, so an infinite width is refused.
+    if (
+      input.id.trim().length <= 0 ||
+      length <= 0 ||
+      length >= Infinity ||
+      halfWidth <= 0 ||
+      halfWidth >= Infinity
+    )
+      throw new Error(
+        `World ramp "${input.id}" requires an id, distinct endpoints a representable distance apart, and a positive bounded width.`,
+      );
+
+    // Unit directions keep the width and slope independent of a squared span
+    // that can overflow or underflow despite representable geometry.
+    const ux: number = dx / length;
+    const uz: number = dz / length;
+    const ox: number = -uz * halfWidth;
+    const oz: number = ux * halfWidth;
+    const fromLeft: IAutoMovieWorldRamp.IInput["from"] = {
+      x: input.from.x + ox,
+      z: input.from.z + oz,
+    };
+    const toLeft: IAutoMovieWorldRamp.IInput["to"] = {
+      x: input.to.x + ox,
+      z: input.to.z + oz,
+    };
+    const toRight: IAutoMovieWorldRamp.IInput["to"] = {
+      x: input.to.x - ox,
+      z: input.to.z - oz,
+    };
+    const fromRight: IAutoMovieWorldRamp.IInput["from"] = {
+      x: input.from.x - ox,
+      z: input.from.z - oz,
+    };
+
+    const fromWidth: number =
+      (fromRight.x - fromLeft.x) * uz + (fromLeft.z - fromRight.z) * ux;
+    const toWidth: number =
+      (toRight.x - toLeft.x) * uz + (toLeft.z - toRight.z) * ux;
+    const grade: number = input.rise / length;
+    const slopeX: number = grade * ux;
+    const slopeZ: number = grade * uz;
+    const originHeight: number =
+      input.baseHeight - (slopeX * input.from.x + slopeZ * input.from.z);
+    if (
+      fromWidth <= 0 ||
+      fromWidth >= Infinity ||
+      toWidth <= 0 ||
+      toWidth >= Infinity ||
+      (grade === 0 && input.rise !== 0) ||
+      Math.abs(originHeight) >= Infinity ||
+      Math.abs(input.baseHeight + input.rise) >= Infinity
+    )
+      throw new Error(
+        `World ramp "${input.id}" requires representable footprint widths and plane heights.`,
+      );
+
+    return {
+      id: input.id,
+      polygon: [fromLeft, toLeft, toRight, fromRight],
+      height: {
+        kind: "plane",
+        originHeight,
+        slopeX,
+        slopeZ,
+      },
+      walkable: input.walkable,
+    };
   }
 
   /** Build a flat surface at the supplied height, cloning its XZ footprint. */
   export function terrain(
     input: IAutoMovieWorldTerrain.IInput,
   ): IAutoMovieWorldSurface {
-    return buildTerrain(input);
+    return {
+      id: input.id,
+      polygon: structuredClone(input.polygon),
+      height: { kind: "constant", value: input.height },
+      walkable: input.walkable,
+    };
   }
 
   /**
@@ -68,7 +309,70 @@ export namespace AutoMovieEngineWorld {
   export function assertPlacements(
     input: IAutoMovieAssertWorldPlacements.IInput,
   ): void {
-    checkPlacements(input);
+    for (let left: number = 0; left < input.blocks.length; ++left)
+      for (let right: number = left + 1; right < input.blocks.length; ++right)
+        if (overlaps(input.blocks[left]!, input.blocks[right]!))
+          throw new Error(
+            `World blocks "${input.blocks[left]!.id}" and "${input.blocks[right]!.id}" overlap.`,
+          );
+    for (const block of input.blocks)
+      if (
+        input.surfaces.some((surface: IAutoMovieWorldSurface): boolean =>
+          surfaceSupportsBlock(surface, block),
+        ) === false
+      )
+        throw new Error(
+          `World block "${block.id}" floats or lacks a supporting surface at its base.`,
+        );
+    for (const route of input.routes)
+      for (let index: number = 1; index < route.waypoints.length; ++index)
+        for (const block of input.blocks)
+          if (
+            segmentIntersectsBounds(
+              route.waypoints[index - 1]!,
+              route.waypoints[index]!,
+              block.bounds,
+              route.allowedFormationWidth / 2,
+            )
+          )
+            throw new Error(
+              `World route "${route.id}" is blocked by "${block.id}".`,
+            );
+    for (const landmark of input.landmarks) {
+      const onWalkable: boolean = input.surfaces.some(
+        (surface: IAutoMovieWorldSurface): boolean =>
+          surface.walkable &&
+          surfaceContainsPoint(surface.polygon, landmark.position),
+      );
+      const byRoute: boolean = input.routes.some(
+        (route: IAutoMovieWorldRoute): boolean =>
+          route.waypoints
+            .slice(1)
+            .some(
+              (
+                point: IAutoMovieWorldRoute["waypoints"][number],
+                index: number,
+              ): boolean => {
+                const nearest: IAutoMovieVector3 = closestPointOnSegmentXZ(
+                  landmark.position,
+                  route.waypoints[index]!,
+                  point,
+                );
+                return (
+                  Math.hypot(
+                    landmark.position.x - nearest.x,
+                    landmark.position.z - nearest.z,
+                  ) <=
+                  landmark.radius + route.allowedFormationWidth / 2
+                );
+              },
+            ),
+      );
+      if (onWalkable === false && byRoute === false)
+        throw new Error(
+          `World landmark "${landmark.id}" is unreachable from walkable terrain and declared routes.`,
+        );
+    }
   }
 
   /**
@@ -79,7 +383,11 @@ export namespace AutoMovieEngineWorld {
     surfaces: readonly IAutoMovieWorldSurface[],
     point: IAutoMovieGroundQueryPoint,
   ): IAutoMovieWorldSurface | null {
-    return selectGroundSurface(surfaces, point);
+    return (
+      surfaces.find((surface: IAutoMovieWorldSurface): boolean =>
+        surfaceContainsPoint(surface.polygon, point),
+      ) ?? null
+    );
   }
 
   /**
@@ -119,6 +427,133 @@ export namespace AutoMovieEngineWorld {
     surface: IAutoMovieWorldSurface,
     point: IAutoMovieGroundQueryPoint,
   ): number {
-    return readSurfaceHeight(surface, point);
+    return surfaceHeightAt(surface, point.x, point.z);
   }
+}
+
+/*
+ * Write the world coordinates one axis can actually sample in order.
+ */
+function prepareAxis(
+  coordinates: number[],
+  origin: number,
+  spacing: number,
+  id: string,
+): void {
+  for (let index: number = 0; index < coordinates.length; ++index) {
+    const point: number = origin + index * spacing;
+    if (
+      Math.abs(point) >= Infinity ||
+      (index > 0 && point <= coordinates[index - 1]!)
+    )
+      throw new Error(
+        `World heightfield "${id}" requires an origin and positive representable spacing.`,
+      );
+    coordinates[index] = point;
+  }
+}
+
+/*
+ * Whether two boxes share interior volume; touching faces do not count.
+ */
+function overlaps(
+  left: IAutoMovieWorldBlock,
+  right: IAutoMovieWorldBlock,
+): boolean {
+  return (
+    left.bounds.min.x < right.bounds.max.x &&
+    left.bounds.max.x > right.bounds.min.x &&
+    left.bounds.min.y < right.bounds.max.y &&
+    left.bounds.max.y > right.bounds.min.y &&
+    left.bounds.min.z < right.bounds.max.z &&
+    left.bounds.max.z > right.bounds.min.z
+  );
+}
+
+/*
+ * Whether a surface carries a block's whole footprint at the block's base.
+ */
+function surfaceSupportsBlock(
+  surface: IAutoMovieWorldSurface,
+  block: IAutoMovieWorldBlock,
+): boolean {
+  const footprint: IAutoMovieGroundQueryPoint[] = [
+    { x: block.bounds.min.x, z: block.bounds.min.z },
+    { x: block.bounds.max.x, z: block.bounds.min.z },
+    { x: block.bounds.max.x, z: block.bounds.max.z },
+    { x: block.bounds.min.x, z: block.bounds.max.z },
+  ];
+  if (
+    footprint.some(
+      (point: IAutoMovieGroundQueryPoint): boolean =>
+        surfaceContainsPoint(surface.polygon, point) === false ||
+        Math.abs(AutoMovieEngineWorld.surfaceHeight(surface, point) - block.bounds.min.y) >
+          SUPPORT_TOLERANCE,
+    )
+  )
+    return false;
+
+  // Four contained corners are insufficient for a concave surface whose notch
+  // cuts through the block. A simple polygon has no holes, so a notch must
+  // either put one of its vertices inside the rectangle or properly cross a
+  // footprint edge.
+  if (
+    surface.polygon.some(
+      (point: IAutoMovieGroundQueryPoint): boolean =>
+        point.x > block.bounds.min.x &&
+        point.x < block.bounds.max.x &&
+        point.z > block.bounds.min.z &&
+        point.z < block.bounds.max.z,
+    )
+  )
+    return false;
+  for (let index: number = 0; index < footprint.length; ++index)
+    for (
+      let surfaceIndex: number = 0;
+      surfaceIndex < surface.polygon.length;
+      ++surfaceIndex
+    )
+      if (
+        AutoMovieEnginePlanarGeometry.segmentsCross(
+          toPlanarPoint(footprint[index]!),
+          toPlanarPoint(footprint[(index + 1) % footprint.length]!),
+          toPlanarPoint(surface.polygon[surfaceIndex]!),
+          toPlanarPoint(
+            surface.polygon[(surfaceIndex + 1) % surface.polygon.length]!,
+          ),
+        )
+      )
+        return false;
+  return true;
+}
+
+/*
+ * Whether a plan segment enters a block footprint widened by `padding`, by
+ * clipping the segment's parameter range against the X and Z slabs.
+ */
+function segmentIntersectsBounds(
+  from: IAutoMovieGroundQueryPoint,
+  to: IAutoMovieGroundQueryPoint,
+  bounds: IAutoMovieWorldBlock["bounds"],
+  padding: number,
+): boolean {
+  return (
+    clipAxisAlignedInterval<"x" | "z">(["x", "z"], from, to, bounds, {
+      vector: "endpoint",
+      limit: 1,
+      padding,
+      parallelTolerance: Number.EPSILON,
+      parallelEquality: true,
+      acceptsTouch: true,
+    }) !== null
+  );
+}
+
+/*
+ * Read world XZ in the planar ring predicate's XY coordinates.
+ */
+function toPlanarPoint(
+  point: IAutoMovieGroundQueryPoint,
+): IAutoMoviePlanarPoint {
+  return { x: point.x, y: point.z };
 }

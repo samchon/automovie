@@ -4,8 +4,7 @@ import type {
   IAutoMovieSolidMeshConstraints,
   IAutoMovieSolidMeshIncidence,
 } from "@automovie/interface";
-
-import { orientSolidChart } from "./construction/internal/orientSolidChart";
+import { AutoMovieEngineConstruction } from "./AutoMovieEngineConstruction";
 
 /**
  * Native-chart halfedge incidence after shared constraint subdivision.
@@ -199,5 +198,5 @@ function order(
   const halfB: number =
     b[1] > origin[1] || (b[1] === origin[1] && b[0] >= origin[0]) ? 0 : 1;
   if (halfA !== halfB) return halfA - halfB;
-  return -orientSolidChart(origin, a, b);
+  return -AutoMovieEngineConstruction.orientSolidChart(origin, a, b);
 }

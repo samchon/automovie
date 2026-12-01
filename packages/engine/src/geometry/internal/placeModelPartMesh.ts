@@ -1,7 +1,7 @@
 import type { IAutoMovieMesh, IAutoMovieVector3 } from "@automovie/interface";
 
 import { AutoMovieEngineMatrix4 } from "../../math/AutoMovieEngineMatrix4";
-import { triangleIndicesOf } from "./triangleIndicesOf";
+import { AutoMovieEngineGeometry } from "../AutoMovieEngineGeometry";
 
 /*
  * Carry one part's realized mesh into its model's frame.
@@ -23,7 +23,7 @@ export function placeModelPartMesh(
   matrix: readonly number[] | null,
   label: string,
 ): IAutoMovieMesh {
-  triangleIndicesOf(mesh, label);
+  AutoMovieEngineGeometry.triangleIndicesOf(mesh, label);
   if (matrix === null) return mesh;
   const positions: number[] = [];
   for (let at: number = 0; at < mesh.positions.length; at += 3) {

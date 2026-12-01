@@ -40,12 +40,7 @@ import { AutoMovieEngineSolidIntersection } from "../../AutoMovieEngineSolidInte
 import { AutoMovieEngineSolidMesh } from "../../AutoMovieEngineSolidMesh";
 import { AutoMovieEngineSolidTrim } from "../../AutoMovieEngineSolidTrim";
 import { AutoMovieEngineViewLoft } from "../../AutoMovieEngineViewLoft";
-import { constructionContinuationRealize } from "./constructionContinuationRealize";
-import { constructionPortRealize } from "./constructionPortRealize";
-import { constructionProfileRealize } from "./constructionProfileRealize";
-import { constructionProfileSkin } from "./constructionProfileSkin";
-import { constructionSplitRealize } from "./constructionSplitRealize";
-import { fairSolidMesh } from "./fairSolidMesh";
+import { AutoMovieEngineConstruction } from "../../AutoMovieEngineConstruction";
 
 /*
  * Realize operator and boundary records with no final skin when explicitly
@@ -388,7 +383,7 @@ export function realizeConstruction(
    * realized.
    */
   function continuation(node: IAutoMovieConstructionContinuation): void {
-    constructionContinuationRealize(node, body, state, walk, report);
+    AutoMovieEngineConstruction.constructionContinuationRealize(node, body, state, walk, report);
   }
 
   /*
@@ -467,7 +462,7 @@ export function realizeConstruction(
       case "source":
         return view(node);
       case "profile":
-        return constructionProfileRealize(
+        return AutoMovieEngineConstruction.constructionProfileRealize(
           node,
           props.profiles,
           body,
@@ -479,9 +474,9 @@ export function realizeConstruction(
       case "continue":
         return continuation(node);
       case "split":
-        return constructionSplitRealize(node, body, state, walk, report);
+        return AutoMovieEngineConstruction.constructionSplitRealize(node, body, state, walk, report);
       case "port":
-        return constructionPortRealize(node, body, state, walk, report);
+        return AutoMovieEngineConstruction.constructionPortRealize(node, body, state, walk, report);
       case "trim":
         return trim(node);
     }
@@ -495,7 +490,7 @@ export function realizeConstruction(
         report(face, "face triangulation", detail),
     );
     AutoMovieEngineConstructionSkin.close(body, state, open);
-    constructionProfileSkin(body, state.profileEnds ?? [], open, report);
+    AutoMovieEngineConstruction.constructionProfileSkin(body, state.profileEnds ?? [], open, report);
 
     // The fills a split or a merge declares, and the construction's own fills about its datum points (`IAutoMovieConstruction.fills`), once
     // every face is drawn and closed, so each region reads the whole skin round it. A region about a surface (a merge's blend) starts from
@@ -553,7 +548,7 @@ export function realizeConstruction(
       }
       regions.push({ vertices: [nearest], radius });
     }
-    fairSolidMesh(body.mesh, regions);
+    AutoMovieEngineConstruction.fairSolidMesh(body.mesh, regions);
   }
   const published: IAutoMovieSolidBody.IPublished =
     AutoMovieEngineSolidBody.publish(body);

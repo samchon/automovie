@@ -10,9 +10,9 @@ import type {
 import { AutoMovieEngineBernsteinSubdivision64 } from "./AutoMovieEngineBernsteinSubdivision64";
 import { AutoMovieEngineContourSlit64 } from "./AutoMovieEngineContourSlit64";
 import { AutoMovieEngineCurveMath64 } from "./AutoMovieEngineCurveMath64";
-import { assertCurve64 } from "./curve/internal/assertCurve64";
 import { AutoMovieContourLoftCurves64Data } from "./internal/AutoMovieContourLoftCurves64Data";
 import { AutoMovieEngineSolidVector } from "./AutoMovieEngineSolidVector";
+import { AutoMovieEngineCurve } from "./AutoMovieEngineCurve";
 
 /**
  * Curve sampling and oriented slit construction for a generic closed-section
@@ -267,7 +267,7 @@ export namespace AutoMovieEngineContourLoftCurves64 {
     primitive: IAutoMovieCubicBezierCurve64,
     toleranceMm: number,
   ): IAutoMovieContourLoftCurves64.IKnot[] {
-    assertCurve64(primitive);
+    AutoMovieEngineCurve.assertCurve64(primitive);
     if (!primitive.closed || toleranceMm <= 0)
       throw new Error(
         "Closed cubic and positive physical chord tolerance required",

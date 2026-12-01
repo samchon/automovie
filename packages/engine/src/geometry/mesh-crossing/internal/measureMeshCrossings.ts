@@ -4,11 +4,10 @@ import type {
   IAutoMovieMeshCrossingOptions,
   IAutoMovieMeshQueryHierarchy,
 } from "@automovie/interface";
-
-import { collectSpatialQueryCandidates } from "../../internal/collectSpatialQueryCandidates";
 import { AutoMovieMeshCrossingGeometry } from "./AutoMovieMeshCrossingGeometry";
 import type { IAutoMovieMeshCrossingTriangle } from "./IAutoMovieMeshCrossingTriangle";
 import { orient2d } from "../../../math/internal/orient2d";
+import { AutoMovieEngineGeometry } from "../../AutoMovieEngineGeometry";
 
 /*
  * Walk the same candidates and predicates for a full census or one witness.
@@ -34,7 +33,7 @@ export function measureMeshCrossings(
   const crossings: IAutoMovieMeshCrossing[] = [];
   for (const triangle of ours) {
     const candidates: IAutoMovieMeshCrossingTriangle[] =
-      collectSpatialQueryCandidates(hierarchy, triangle, cell, "overlap");
+      AutoMovieEngineGeometry.collectSpatialQueryCandidates(hierarchy, triangle, cell, "overlap");
     let pierced: IAutoMovieMeshCrossingTriangle | undefined;
     let flat: IAutoMovieMeshCrossingTriangle | undefined;
     for (const candidate of candidates) {

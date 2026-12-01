@@ -5,7 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import { isOnSolidChartSegment } from "./construction/internal/isOnSolidChartSegment";
-import { orientSolidChart } from "./construction/internal/orientSolidChart";
+import { AutoMovieEngineConstruction } from "./AutoMovieEngineConstruction";
 
 /**
  * Partition existing indexed chart constraints without inventing or welding a
@@ -338,8 +338,8 @@ export namespace AutoMovieEngineSolidMeshConstraints {
           const c: Readonly<AutoMovieVector2Tuple> = [other.a[0], cy];
           const d: Readonly<AutoMovieVector2Tuple> = [other.target[0], dy];
           const crosses: boolean =
-            orientSolidChart(a, b, c) * orientSolidChart(a, b, d) < 0 &&
-            orientSolidChart(c, d, a) * orientSolidChart(c, d, b) < 0;
+            AutoMovieEngineConstruction.orientSolidChart(a, b, c) * AutoMovieEngineConstruction.orientSolidChart(a, b, d) < 0 &&
+            AutoMovieEngineConstruction.orientSolidChart(c, d, a) * AutoMovieEngineConstruction.orientSolidChart(c, d, b) < 0;
           if (crosses)
             return {
               success: false,

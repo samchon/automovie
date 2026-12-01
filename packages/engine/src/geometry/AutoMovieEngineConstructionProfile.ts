@@ -12,7 +12,7 @@ import type {
 import { AutoMovieEngineConstructionProfilePhase } from "./AutoMovieEngineConstructionProfilePhase";
 import { AutoMovieEngineConstructionProfileTopology } from "./AutoMovieEngineConstructionProfileTopology";
 import { AutoMovieEngineLoftAdmissionError } from "./AutoMovieEngineLoftAdmissionError";
-import { constructionProfileSurface } from "./construction/internal/constructionProfileSurface";
+import { AutoMovieEngineConstruction } from "./AutoMovieEngineConstruction";
 
 /**
  * Evaluate original piecewise sections through the existing surface/atlas
@@ -114,7 +114,7 @@ export namespace AutoMovieEngineConstructionProfile {
           piece,
           loop,
           curve: curve!,
-          surface: constructionProfileSurface(
+          surface: AutoMovieEngineConstruction.constructionProfileSurface(
             source,
             definition.name,
             loop,
@@ -188,7 +188,7 @@ export namespace AutoMovieEngineConstructionProfile {
     const originals: Map<string, IAutoMovieSolidSurface> = new Map(
       records.map((record: Piece): [string, IAutoMovieSolidSurface] => [
         record.piece.id,
-        constructionProfileSurface(
+        AutoMovieEngineConstruction.constructionProfileSurface(
           source,
           definition.name,
           record.loop,

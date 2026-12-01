@@ -5,8 +5,6 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
-import { triangulatePolygon } from "../../drawing/internal/triangulatePolygon";
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import type { AutoMovieEnginePhysicsFaceContactTypes } from "../AutoMovieEnginePhysicsFaceContactTypes";
@@ -15,6 +13,7 @@ import { PhysicalShapeFaceContactImplementationData } from "./PhysicalShapeFaceC
 import { physicalShapeGjkWitness } from "./physicalShapeGjkWitness";
 import { physicalShapeHull } from "./physicalShapeHull";
 import { physicalShapeSupport } from "./physicalShapeSupport";
+import { AutoMovieEngineDrawing } from "../../drawing/AutoMovieEngineDrawing";
 
 /*
  * Internal implementations shared by the one-function entry modules.
@@ -203,7 +202,7 @@ function partition(
   const points: readonly IAutoMoviePlanarPoint[] = outline.map(
     ({ x, z }: IAutoMovieVector3): IAutoMoviePlanarPoint => ({ x, y: z }),
   );
-  return triangulatePolygon(points)
+  return AutoMovieEngineDrawing.triangulateAutoMoviePolygon(points)
     .map((triangle): ISide[] =>
       polygon(triangle.map((i: number): IAutoMovieVector3 => outline[i]!)),
     )

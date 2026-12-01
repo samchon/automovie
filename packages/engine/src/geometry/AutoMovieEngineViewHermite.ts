@@ -8,7 +8,7 @@ import type {
 
 import { adjacentFloat64 } from "../math/internal/adjacentFloat64";
 import { AutoMovieEngineConstructionRelativeTolerance } from "./AutoMovieEngineConstructionRelativeTolerance";
-import { rootsViewPolynomial } from "./construction/internal/rootsViewPolynomial";
+import { AutoMovieEngineConstruction } from "./AutoMovieEngineConstruction";
 
 /**
  * Explicit C2 source jets and sufficient scalar-range filtering of shared
@@ -246,7 +246,7 @@ export namespace AutoMovieEngineViewHermite {
         const scale: number = Math.max(...c.map(Math.abs));
         return scale === 0
           ? []
-          : rootsViewPolynomial(
+          : AutoMovieEngineConstruction.rootsViewPolynomial(
               c.map((v: number, j: number): number => (j + 1) * (v / scale)),
             ).map(
               (t: number): number =>

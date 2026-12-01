@@ -17,18 +17,9 @@ import {
   type IAutoMovieSweepRig,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
-import { bufferBones } from "./bufferBones";
-import { holdSurfaceGirths } from "./holdSurfaceGirths";
-import { planSurfaceRigPatches } from "./planSurfaceRigPatches";
-import { prepareSurfaceConstruction } from "./prepareSurfaceConstruction";
-import { reachSurfaceCell } from "./reachSurfaceCell";
-import { registerSurfaceVertices } from "./registerSurfaceVertices";
-import { rigSurfaceCurve } from "./rigSurfaceCurve";
 import { rigSweep } from "./rigSweep";
-import { solveSubdivisionLimit } from "./solveSubdivisionLimit";
-import { stencilSubdivisionLimit } from "./stencilSubdivisionLimit";
 import { checkBindingNames } from "./checkBindingNames";
+import { AutoMovieEngineSweep } from "../../AutoMovieEngineSweep";
 
 /*
  * Compile a surface network at one tier into its rest cage and a per-pose
@@ -132,7 +123,7 @@ export function rigSurfaceNetwork(
   if (bound && props.rest === undefined)
     throw new Error("a rig with bindings needs the rest bones");
   const bones: IAutoMovieBoneBuffer | null =
-    props.rest === undefined ? null : bufferBones(props.rest);
+    props.rest === undefined ? null : AutoMovieEngineSweep.bufferBones(props.rest);
   function boneOf(bone: AutoMovieHumanoidBone | undefined): number {
     return bone === undefined || bones === null ? -1 : bones.index(bone);
   }
@@ -251,7 +242,7 @@ export function rigSurfaceNetwork(
   ): IAutoMovieSurfaceCurveRig {
     let r: IAutoMovieSurfaceCurveRig | undefined = curves.get(name);
     if (r === undefined) {
-      r = rigSurfaceCurve({
+      r = AutoMovieEngineSweep.rigSurfaceCurve({
         name,
         curve,
         from: node(curve.from),
@@ -264,7 +255,7 @@ export function rigSurfaceNetwork(
     return r;
   }
 
-  const registry: IAutoMovieSurfaceRegistry = registerSurfaceVertices(sweepRig);
+  const registry: IAutoMovieSurfaceRegistry = AutoMovieEngineSweep.registerSurfaceVertices(sweepRig);
   const { writers, existing }: IAutoMovieSurfaceRegistry = registry;
   function sample(
     edge: IAutoMovieSurfaceNetwork.IEdge,
@@ -284,12 +275,12 @@ export function rigSurfaceNetwork(
             i === n
               ? edge.to.v
               : edge.from.v + ((edge.to.v - edge.from.v) * i) / n;
-          const [ub, ua]: [number, number] = reachSurfaceCell(
+          const [ub, ua]: [number, number] = AutoMovieEngineSweep.reachSurfaceCell(
             (edge.to.u - edge.from.u) / n,
             i === 0,
             i === n,
           );
-          const [vb, va]: [number, number] = reachSurfaceCell(
+          const [vb, va]: [number, number] = AutoMovieEngineSweep.reachSurfaceCell(
             (edge.to.v - edge.from.v) / n,
             i === 0,
             i === n,
@@ -365,7 +356,7 @@ export function rigSurfaceNetwork(
   }
 
   const { layout, blend }: IAutoMoviePlanSurfaceRigPatchesOutput =
-    planSurfaceRigPatches({
+    AutoMovieEngineSweep.planSurfaceRigPatches({
       network,
       registry,
       sweepRig,
@@ -402,7 +393,7 @@ export function rigSurfaceNetwork(
     rings[ring.name] = members;
   }
   const inspect: () => IAutoMovieSurfaceConstruction[] =
-    prepareSurfaceConstruction({
+    AutoMovieEngineSweep.prepareSurfaceConstruction({
       network,
       sweepRig,
       curveRig,
@@ -413,7 +404,7 @@ export function rigSurfaceNetwork(
 
   const fit: boolean = props.fit ?? true;
   const stencil: IAutoMovieSubdivisionStencil | null = fit
-    ? stencilSubdivisionLimit(faces, vertices)
+    ? AutoMovieEngineSweep.stencilSubdivisionLimit(faces, vertices)
     : null;
   // blend vertices are controls of their own construction, not samples of a surface to pass through
   const free: Uint8Array = Uint8Array.from(
@@ -437,7 +428,7 @@ export function rigSurfaceNetwork(
       positions.set(targets);
       return 0;
     }
-    return solveSubdivisionLimit({
+    return AutoMovieEngineSweep.solveSubdivisionLimit({
       stencil,
       targets,
       free,
@@ -447,7 +438,7 @@ export function rigSurfaceNetwork(
   }
 
   const restPositions: Float64Array = new Float64Array(3 * vertices);
-  holdSurfaceGirths({
+  AutoMovieEngineSweep.holdSurfaceGirths({
     network,
     rings,
     faces,

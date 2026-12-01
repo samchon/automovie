@@ -6,9 +6,7 @@ import type {
   IAutoMovieStagedSetSuccess,
   IAutoMovieViolationCollector,
 } from "@automovie/interface";
-
-import { prepareSurface } from "../../../space/internal/prepareSurface";
-import { preparedSurfaceContains } from "../../../space/internal/preparedSurfaceContains";
+import { AutoMovieEngineSpace } from "../../../space/AutoMovieEngineSpace";
 
 /*
  * Admit actors' optional support windows against the prepared walkable set.
@@ -34,7 +32,7 @@ export function admitStageSupport(
       .filter((surface): boolean => walkable.has(surface.id))
       .map((surface): [string, IAutoMoviePreparedSurface] => [
         surface.id,
-        prepareSurface(surface),
+        AutoMovieEngineSpace.prepareSurface(surface),
       ]),
   );
   actors.forEach((actor: IAutoMovieStageActor, i: number): void => {
@@ -105,7 +103,7 @@ export function admitStageSupport(
         const entry: IAutoMoviePreparedSurface = surfaces.get(id)!;
         return (
           (entry.surface.availableFrom ?? 0) === 0 &&
-          preparedSurfaceContains(entry, actor.position.x, actor.position.z)
+          AutoMovieEngineSpace.preparedSurfaceContains(entry, actor.position.x, actor.position.z)
         );
       })
     ) {

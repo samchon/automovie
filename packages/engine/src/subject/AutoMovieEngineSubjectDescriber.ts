@@ -5,26 +5,19 @@ import {
   IAutoMovieCompiledInstanceSet,
   IAutoMovieModel,
   IAutoMovieModelPart,
-  type IAutoMovieModelPartPoints,
   IAutoMovieSubjectArtifact,
   IAutoMovieSubjectBox,
   IAutoMovieSubjectDescription,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
-import { builtEnvironmentPartBoxes } from "../architecture/internal/builtEnvironmentPartBoxes";
-import { builtPointBounds } from "../architecture/internal/builtPointBounds";
+import type { IAutoMovieModelPartPoints } from "@automovie/interface";
 import { AutoMovieEngineModel } from "../model/AutoMovieEngineModel";
-import { instanceAddressSlot } from "../populationRuntime/internal/instanceAddressSlot";
-import { compareRenderIds } from "../render/internal/compareRenderIds";
-import { describeBuildingSubject } from "./internal/describeBuildingSubject";
-import { describeInstanceSetSubject } from "./internal/describeInstanceSetSubject";
-import { describeInstanceSubject } from "./internal/describeInstanceSubject";
-import { describeSpaceSubject } from "./internal/describeSpaceSubject";
-import { subjectAddress } from "./internal/subjectAddress";
 import { subjectMaterials } from "./internal/subjectMaterials";
-import { subjectMemberSummary } from "./internal/subjectMemberSummary";
 import { subjectPlacedBounds } from "./internal/subjectPlacedBounds";
+import { AutoMovieEngineSubjects } from "./AutoMovieEngineSubjects";
+import { AutoMovieEnginePopulationRuntime } from "../populationRuntime/AutoMovieEnginePopulationRuntime";
+import { AutoMovieEngineRenderTarget } from "../render/AutoMovieEngineRenderTarget";
+import { AutoMovieEngineBuiltEnvironment } from "../architecture/AutoMovieEngineBuiltEnvironment";
 
 /**
  * Describes the subjects of one compiled shot artifact, sharing every index and
@@ -84,7 +77,7 @@ export class AutoMovieEngineSubjectDescriber {
       for (const population of environment.populations ?? [])
         this.populationSpaces.set(
           population.set.id,
-          subjectAddress("space", environment.id, population.space),
+          AutoMovieEngineSubjects.address("space", environment.id, population.space),
         );
     }
   }
@@ -102,33 +95,33 @@ export class AutoMovieEngineSubjectDescriber {
    */
   public describe(subjectId: string): IAutoMovieSubjectDescription {
     for (const model of this.models.values()) {
-      if (subjectAddress("prototype", model.id) === subjectId)
+      if (AutoMovieEngineSubjects.address("prototype", model.id) === subjectId)
         return this.prototype(model);
       for (const part of model.parts)
-        if (subjectAddress("prototype-part", model.id, part.id) === subjectId)
+        if (AutoMovieEngineSubjects.address("prototype-part", model.id, part.id) === subjectId)
           return this.prototypePart(model, part);
     }
     const nodes: ISceneNode[] = this.artifact.compiled.scene.nodes;
     for (const node of nodes)
-      if (subjectAddress("element", node.id) === subjectId)
+      if (AutoMovieEngineSubjects.address("element", node.id) === subjectId)
         return this.element(node);
     for (const [node, entry] of this.builtElements)
       if (
         entry.element.model === null &&
-        subjectAddress("element", node) === subjectId
+        AutoMovieEngineSubjects.address("element", node) === subjectId
       )
         return this.elementGroup(node, entry.element);
     for (const node of nodes) {
       const model: IAutoMovieModel | undefined = this.models.get(node.model);
       for (const part of model?.parts ?? [])
-        if (subjectAddress("element-part", node.id, part.id) === subjectId)
+        if (AutoMovieEngineSubjects.address("element-part", node.id, part.id) === subjectId)
           return this.elementPart(node, model!, part);
     }
     const sets: IAutoMovieCompiledInstanceSet[] =
       this.artifact.compiled.instanceSets;
     for (const set of sets)
-      if (subjectAddress("instance-set", set.id) === subjectId)
-        return describeInstanceSetSubject(
+      if (AutoMovieEngineSubjects.address("instance-set", set.id) === subjectId)
+        return AutoMovieEngineSubjects.describeInstanceSet(
           set,
           this.models,
           this.populationSpaces.get(set.id) ?? null,
@@ -136,9 +129,9 @@ export class AutoMovieEngineSubjectDescriber {
           this.memberOffset,
         );
     for (const set of sets) {
-      const slot: number | null = instanceAddressSlot(set, subjectId);
+      const slot: number | null = AutoMovieEnginePopulationRuntime.autoMovieInstanceAddressSlot(set, subjectId);
       if (slot !== null)
-        return describeInstanceSubject(
+        return AutoMovieEngineSubjects.describeInstance(
           set,
           slot,
           this.models,
@@ -150,8 +143,8 @@ export class AutoMovieEngineSubjectDescriber {
     }
     for (const environment of this.artifact.compiled.builtEnvironments ?? []) {
       for (const space of environment.spaces)
-        if (subjectAddress("space", environment.id, space.id) === subjectId)
-          return describeSpaceSubject(
+        if (AutoMovieEngineSubjects.address("space", environment.id, space.id) === subjectId)
+          return AutoMovieEngineSubjects.describeSpace(
             environment,
             space,
             this.artifact.revision,
@@ -159,7 +152,7 @@ export class AutoMovieEngineSubjectDescriber {
           );
       for (const building of environment.buildings)
         if (
-          subjectAddress("building", environment.id, building.id) === subjectId
+          AutoMovieEngineSubjects.address("building", environment.id, building.id) === subjectId
         )
           return this.building(environment, building);
     }
@@ -188,7 +181,7 @@ export class AutoMovieEngineSubjectDescriber {
       descriptions.push(this.element(node));
     for (const set of this.artifact.compiled.instanceSets)
       descriptions.push(
-        describeInstanceSetSubject(
+        AutoMovieEngineSubjects.describeInstanceSet(
           set,
           this.models,
           this.populationSpaces.get(set.id) ?? null,
@@ -204,7 +197,7 @@ export class AutoMovieEngineSubjectDescriber {
     for (const environment of this.artifact.compiled.builtEnvironments ?? []) {
       for (const space of environment.spaces)
         descriptions.push(
-          describeSpaceSubject(
+          AutoMovieEngineSubjects.describeSpace(
             environment,
             space,
             this.artifact.revision,
@@ -219,26 +212,26 @@ export class AutoMovieEngineSubjectDescriber {
       (
         left: IAutoMovieSubjectDescription,
         right: IAutoMovieSubjectDescription,
-      ): number => compareRenderIds(left.id, right.id),
+      ): number => AutoMovieEngineRenderTarget.compareAutoMovieRenderIds(left.id, right.id),
     );
   }
 
   private prototype(model: IAutoMovieModel): IAutoMovieSubjectDescription {
     return this.record({
-      id: subjectAddress("prototype", model.id),
+      id: AutoMovieEngineSubjects.address("prototype", model.id),
       kind: "prototype",
       semanticKind: model.skeleton === null ? "object" : "actor",
       name: model.name,
       model: model.id,
       bounds: {
         declared: null,
-        content: builtPointBounds(this.geometryOf(model).all),
+        content: AutoMovieEngineBuiltEnvironment.pointBounds(this.geometryOf(model).all),
         coordinateSpace: "model",
       },
       materials: subjectMaterials(model),
       members: this.summarize(
         model.parts.map((part: IAutoMovieModelPart): string =>
-          subjectAddress("prototype-part", model.id, part.id),
+          AutoMovieEngineSubjects.address("prototype-part", model.id, part.id),
         ),
       ),
     });
@@ -249,17 +242,17 @@ export class AutoMovieEngineSubjectDescriber {
     part: IAutoMovieModelPart,
   ): IAutoMovieSubjectDescription {
     return this.record({
-      id: subjectAddress("prototype-part", model.id, part.id),
+      id: AutoMovieEngineSubjects.address("prototype-part", model.id, part.id),
       kind: "part",
       semanticKind: part.geometry.type,
       name: part.name,
-      owner: subjectAddress("prototype", model.id),
+      owner: AutoMovieEngineSubjects.address("prototype", model.id),
       model: model.id,
       transform:
         part.transform === null ? null : structuredClone(part.transform),
       bounds: {
         declared: null,
-        content: builtPointBounds(this.geometryOf(model).parts.get(part)!),
+        content: AutoMovieEngineBuiltEnvironment.pointBounds(this.geometryOf(model).parts.get(part)!),
         coordinateSpace: "model",
       },
       materials: subjectMaterials(model, part),
@@ -268,14 +261,14 @@ export class AutoMovieEngineSubjectDescriber {
 
   private element(node: ISceneNode): IAutoMovieSubjectDescription {
     const model: IAutoMovieModel | undefined = this.models.get(node.model);
-    const address: string = subjectAddress("element", node.id);
+    const address: string = AutoMovieEngineSubjects.address("element", node.id);
     return this.record({
       id: address,
       kind: "element",
       semanticKind:
         this.builtElements.get(node.id)?.element.kind ?? "scene-node",
       name: model?.name ?? null,
-      prototype: subjectAddress("prototype", node.model),
+      prototype: AutoMovieEngineSubjects.address("prototype", node.model),
       placement: address,
       ...this.builtLinks(node.id),
       model: node.model,
@@ -294,7 +287,7 @@ export class AutoMovieEngineSubjectDescriber {
       // only way down to an element no space claims.
       members: this.summarize([
         ...(model?.parts.map((part: IAutoMovieModelPart): string =>
-          subjectAddress("element-part", node.id, part.id),
+          AutoMovieEngineSubjects.address("element-part", node.id, part.id),
         ) ?? []),
         ...this.childAddresses(node.id),
       ]),
@@ -311,7 +304,7 @@ export class AutoMovieEngineSubjectDescriber {
     node: string,
     element: IAutoMovieBuiltElement,
   ): IAutoMovieSubjectDescription {
-    const address: string = subjectAddress("element", node);
+    const address: string = AutoMovieEngineSubjects.address("element", node);
     return this.record({
       id: address,
       kind: "element",
@@ -328,15 +321,15 @@ export class AutoMovieEngineSubjectDescriber {
     model: IAutoMovieModel,
     part: IAutoMovieModelPart,
   ): IAutoMovieSubjectDescription {
-    const address: string = subjectAddress("element-part", node.id, part.id);
+    const address: string = AutoMovieEngineSubjects.address("element-part", node.id, part.id);
     return this.record({
       id: address,
       kind: "part",
       semanticKind: part.geometry.type,
       name: part.name,
-      prototype: subjectAddress("prototype-part", model.id, part.id),
+      prototype: AutoMovieEngineSubjects.address("prototype-part", model.id, part.id),
       placement: address,
-      owner: subjectAddress("element", node.id),
+      owner: AutoMovieEngineSubjects.address("element", node.id),
       model: model.id,
       space: this.builtLinks(node.id).space,
       transform: structuredClone(node.transform),
@@ -359,10 +352,10 @@ export class AutoMovieEngineSubjectDescriber {
     let boxes: Map<string, IAutoMovieSubjectBox[]> | undefined =
       this.partBoxes.get(environment.id);
     if (boxes === undefined) {
-      boxes = builtEnvironmentPartBoxes(environment);
+      boxes = AutoMovieEngineBuiltEnvironment.environmentPartBoxes(environment);
       this.partBoxes.set(environment.id, boxes);
     }
-    return describeBuildingSubject(
+    return AutoMovieEngineSubjects.describeBuilding(
       environment,
       building,
       boxes,
@@ -400,12 +393,12 @@ export class AutoMovieEngineSubjectDescriber {
   private summarize(
     ids: readonly string[],
   ): IAutoMovieSubjectDescription["members"] {
-    return subjectMemberSummary(ids, this.memberOffset);
+    return AutoMovieEngineSubjects.memberSummary(ids, this.memberOffset);
   }
 
   private childAddresses(node: string): string[] {
     return (this.elementChildren.get(node) ?? []).map((child: string): string =>
-      subjectAddress("element", child),
+      AutoMovieEngineSubjects.address("element", child),
     );
   }
 
@@ -421,11 +414,11 @@ export class AutoMovieEngineSubjectDescriber {
       owner:
         element.parent === null
           ? null
-          : subjectAddress("element", `${environment.id}/${element.parent}`),
+          : AutoMovieEngineSubjects.address("element", `${environment.id}/${element.parent}`),
       space:
         element.space === null
           ? null
-          : subjectAddress("space", environment.id, element.space),
+          : AutoMovieEngineSubjects.address("space", environment.id, element.space),
     };
   }
 

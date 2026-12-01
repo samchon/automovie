@@ -9,9 +9,7 @@ import {
 import { AutoMovieEngineSoftMaxAnchors } from "../AutoMovieEngineSoftMaxAnchors";
 import { AutoMovieEngineSoftMaxStates } from "../AutoMovieEngineSoftMaxStates";
 import { validateSoftBounded } from "./validateSoftBounded";
-import { validateSoftIdentity } from "./validateSoftIdentity";
-import { validateSoftInteger } from "./validateSoftInteger";
-import { validateSoftVector } from "./validateSoftVector";
+import { AutoMovieEngineSoftBody } from "../AutoMovieEngineSoftBody";
 
 /*
  * Validate a soft-body domain's anchors and its named states: the anchors'
@@ -43,8 +41,8 @@ export function validateSoftAnchors(
   domain.anchors.forEach(
     (anchor: IAutoMovieSoftAnchor, index: number): void => {
       const path: string = `${root}.anchors[${index}]`;
-      validateSoftIdentity(out, path, "anchor", anchor.id, anchorIds);
-      validateSoftInteger(
+      AutoMovieEngineSoftBody.validateSoftIdentity(out, path, "anchor", anchor.id, anchorIds);
+      AutoMovieEngineSoftBody.validateSoftInteger(
         out,
         `${path}.particle`,
         "anchor particle",
@@ -61,7 +59,7 @@ export function validateSoftAnchors(
         );
       anchoredParticles.add(anchor.particle);
       if (anchor.position !== null)
-        validateSoftVector(out, `${path}.position`, anchor.position);
+        AutoMovieEngineSoftBody.validateSoftVector(out, `${path}.position`, anchor.position);
       if (anchor.binding !== undefined) {
         if (anchor.position !== null)
           out.push(
@@ -70,7 +68,7 @@ export function validateSoftAnchors(
             "a moving anchor must leave its static world position null",
             anchor.position,
           );
-        validateSoftVector(out, `${path}.binding.offset`, anchor.binding.offset);
+        AutoMovieEngineSoftBody.validateSoftVector(out, `${path}.binding.offset`, anchor.binding.offset);
       }
     },
   );
@@ -86,7 +84,7 @@ export function validateSoftAnchors(
   domain.states.forEach(
     (state: IAutoMovieSoftNamedState, index: number): void => {
       const path: string = `${root}.states[${index}]`;
-      validateSoftIdentity(out, path, "named state", state.id, stateIds);
+      AutoMovieEngineSoftBody.validateSoftIdentity(out, path, "named state", state.id, stateIds);
       const posed: Set<string> = new Set<string>();
       state.anchors.forEach(
         (pose: IAutoMovieSoftAnchorPose, at: number): void => {
@@ -106,7 +104,7 @@ export function validateSoftAnchors(
               pose.anchor,
             );
           posed.add(pose.anchor);
-          validateSoftVector(out, `${posePath}.position`, pose.position);
+          AutoMovieEngineSoftBody.validateSoftVector(out, `${posePath}.position`, pose.position);
         },
       );
     },

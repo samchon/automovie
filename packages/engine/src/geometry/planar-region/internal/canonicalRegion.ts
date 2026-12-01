@@ -3,9 +3,8 @@ import type {
   IAutoMovieRegionRing,
   IAutoMovieRegionTriangulation,
 } from "@automovie/interface";
-
-import { signedArea } from "../../internal/signedArea";
-import { regionFailure } from "./regionFailure";
+import { AutoMovieEnginePlanarRegion } from "../../AutoMovieEnginePlanarRegion";
+import { AutoMovieEngineGeometry } from "../../AutoMovieEngineGeometry";
 
 /*
  * Validate one planar region and lay its rings out canonically, without cutting
@@ -32,7 +31,7 @@ export function canonicalRegion(
   holes: ReadonlyArray<readonly IAutoMovieProfilePoint[]>,
   label: string,
 ): Omit<IAutoMovieRegionTriangulation, "triangles"> {
-  const failure: string | null = regionFailure({ outer, holes }, label);
+  const failure: string | null = AutoMovieEnginePlanarRegion.failure({ outer, holes }, label);
   if (failure !== null) throw new Error(failure);
   const points: IAutoMovieProfilePoint[] = [];
   const sourceIndices: number[] = [];
@@ -52,7 +51,7 @@ export function canonicalRegion(
       // Reversal maps corner k to corner size - 1 - k. A loft refuses sections
       // whose rings disagree in winding, so every section is reversed or none
       // is, and corner k of one section still answers to corner k of the next.
-      if (signedArea(copy) > 0 !== (index === 0)) {
+      if (AutoMovieEngineGeometry.signedArea(copy) > 0 !== (index === 0)) {
         copy.reverse();
         local.reverse();
       }
@@ -62,7 +61,7 @@ export function canonicalRegion(
         points.push(point);
         sourceIndices.push(start + local[at]!);
       });
-      area += signedArea(copy);
+      area += AutoMovieEngineGeometry.signedArea(copy);
     },
   );
   return { points, sourceIndices, rings, area };

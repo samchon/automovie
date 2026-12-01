@@ -20,10 +20,10 @@ import { indexSkeletonTopology } from "../../kinematics/internal/indexSkeletonTo
 import { reachableBoneNames } from "../../kinematics/internal/reachableBoneNames";
 import { resolvePose } from "../../kinematics/internal/resolvePose";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
-import { groundFunction } from "../../space/internal/groundFunction";
 import { AutoMovieEngineHumanoidLegChains } from "../AutoMovieEngineHumanoidLegChains";
 import { contactMask } from "./contactMask";
 import { fitSeededChainToTarget } from "./fitSeededChainToTarget";
+import { AutoMovieEngineSpace } from "../../space/AutoMovieEngineSpace";
 
 /*
  * Correct a root-scaled retarget clip at its existing authored key times using
@@ -36,7 +36,7 @@ export function preserveRetargetContacts(
   props: IAutoMoviePreserveRetargetContacts.IProps,
 ): IAutoMovieMotion {
   const contacts: IAutoMovieRetargetContactProps = props.contacts ?? {};
-  const groundAt: (x: number, z: number) => number = groundFunction(
+  const groundAt: (x: number, z: number) => number = AutoMovieEngineSpace.groundFunction(
     contacts.groundY ?? props.sourceFloor,
   );
   const tolerance: number = contacts.tolerance ?? DEFAULT_TOLERANCE;

@@ -50,52 +50,144 @@ import {
   type IAutoMovieSweepSpine,
   type IAutoMovieSweepSurface,
   type IAutoMovieSweepTransport,
+  type IAutoMovieSurfaceSample,
+  type AutoMovieHumanoidBone,
+  type IAutoMovieVector3,
+  type IAutoMovieSweepFrame,
+  type IAutoMovieSurfacePoint,
 } from "@automovie/interface";
-
-import { bufferBones as bufferBonesImplementation } from "./sweep/internal/bufferBones";
-import { checkSweepFeature as checkSweepFeatureImplementation } from "./sweep/internal/checkSweepFeature";
 import { compileSweep as compileSweepImplementation } from "./sweep/internal/compileSweep";
-import { compileSweepFeature as compileSweepFeatureImplementation } from "./sweep/internal/compileSweepFeature";
-import { compileSweepGuide as compileSweepGuideImplementation } from "./sweep/internal/compileSweepGuide";
-import { compileSweepProfile as compileSweepProfileImplementation } from "./sweep/internal/compileSweepProfile";
-import { fitSubdivisionLimit as fitSubdivisionLimitImplementation } from "./sweep/internal/fitSubdivisionLimit";
-import { frameSweepSpine as frameSweepSpineImplementation } from "./sweep/internal/frameSweepSpine";
-import { holdSurfaceGirths as holdSurfaceGirthsImplementation } from "./sweep/internal/holdSurfaceGirths";
-import { integrateSweepVolume as integrateSweepVolumeImplementation } from "./sweep/internal/integrateSweepVolume";
-import { interpolateMonotone as interpolateMonotoneImplementation } from "./sweep/internal/interpolateMonotone";
-import { interpolateSpline as interpolateSplineImplementation } from "./sweep/internal/interpolateSpline";
-import { layoutSurfacePatches as layoutSurfacePatchesImplementation } from "./sweep/internal/layoutSurfacePatches";
-import { layoutSurfaceTransition as layoutSurfaceTransitionImplementation } from "./sweep/internal/layoutSurfaceTransition";
-import { loadSweepSpine as loadSweepSpineImplementation } from "./sweep/internal/loadSweepSpine";
-import { locateSurfaceCoordinate as locateSurfaceCoordinateImplementation } from "./sweep/internal/locateSurfaceCoordinate";
-import { locateSurfaceVertices as locateSurfaceVerticesImplementation } from "./sweep/internal/locateSurfaceVertices";
-import { locateSweepPoint as locateSweepPointImplementation } from "./sweep/internal/locateSweepPoint";
-import { mapSurfaceTier as mapSurfaceTierImplementation } from "./sweep/internal/mapSurfaceTier";
-import { measureSweepVolume as measureSweepVolumeImplementation } from "./sweep/internal/measureSweepVolume";
 import { meshSweep as meshSweepImplementation } from "./sweep/internal/meshSweep";
-import { momentSweepSections as momentSweepSectionsImplementation } from "./sweep/internal/momentSweepSections";
-import { orientSweep as orientSweepImplementation } from "./sweep/internal/orientSweep";
-import { parameterizeSweepSection as parameterizeSweepSectionImplementation } from "./sweep/internal/parameterizeSweepSection";
-import { pathSweepTransport as pathSweepTransportImplementation } from "./sweep/internal/pathSweepTransport";
-import { planSurfaceRigPatches as planSurfaceRigPatchesImplementation } from "./sweep/internal/planSurfaceRigPatches";
 import { poseSurfaceNetwork as poseSurfaceNetworkImplementation } from "./sweep/internal/poseSurfaceNetwork";
 import { poseSweep as poseSweepImplementation } from "./sweep/internal/poseSweep";
-import { prepareSurfaceConstruction as prepareSurfaceConstructionImplementation } from "./sweep/internal/prepareSurfaceConstruction";
-import { preserveSweepVolume as preserveSweepVolumeImplementation } from "./sweep/internal/preserveSweepVolume";
-import { reachSurfaceCell as reachSurfaceCellImplementation } from "./sweep/internal/reachSurfaceCell";
-import { registerSurfaceVertices as registerSurfaceVerticesImplementation } from "./sweep/internal/registerSurfaceVertices";
-import { rigSurfaceBridge as rigSurfaceBridgeImplementation } from "./sweep/internal/rigSurfaceBridge";
-import { rigSurfaceCoons as rigSurfaceCoonsImplementation } from "./sweep/internal/rigSurfaceCoons";
-import { rigSurfaceCurve as rigSurfaceCurveImplementation } from "./sweep/internal/rigSurfaceCurve";
 import { rigSurfaceNetwork as rigSurfaceNetworkImplementation } from "./sweep/internal/rigSurfaceNetwork";
 import { rigSweep as rigSweepImplementation } from "./sweep/internal/rigSweep";
-import { sampleParameterSweep as sampleParameterSweepImplementation } from "./sweep/internal/sampleParameterSweep";
 import { sampleSurfaceNetwork as sampleSurfaceNetworkImplementation } from "./sweep/internal/sampleSurfaceNetwork";
-import { sampleSweepSection as sampleSweepSectionImplementation } from "./sweep/internal/sampleSweepSection";
-import { settleSweepVolume as settleSweepVolumeImplementation } from "./sweep/internal/settleSweepVolume";
-import { solveSubdivisionLimit as solveSubdivisionLimitImplementation } from "./sweep/internal/solveSubdivisionLimit";
-import { stencilSubdivisionLimit as stencilSubdivisionLimitImplementation } from "./sweep/internal/stencilSubdivisionLimit";
-import { transportSweepSpine as transportSweepSpineImplementation } from "./sweep/internal/transportSweepSpine";
+import { AutoMovieEngineSpline } from "./AutoMovieEngineSpline";
+import { overflowsBinary64 } from "../math/internal/overflowsBinary64";
+import { AutoMovieEngineSweepRotation } from "./AutoMovieEngineSweepRotation";
+import { AutoMovieEngineMonotone } from "./AutoMovieEngineMonotone";
+import { readSurfaceFaceCoordinates } from "./sweep/internal/readSurfaceFaceCoordinates";
+
+/*
+ * Curve samples per segment when bracketing a polar angle.
+ */
+const DENSITY: number = 64;
+
+/*
+ * Fewest curve samples whatever the segment count.
+ */
+const MINIMUM_SAMPLES: number = 1024;
+
+/*
+ * Bisection steps that place a radius on the curve, each halving the parameter
+ * interval.
+ */
+const BISECTIONS: number = 40;
+
+/*
+ * Dense samples per curve segment that seed the nearest-point search.
+ */
+const COMPILE_SWEEP_FEATURE_DENSITY: number = 16;
+
+/*
+ * Newton steps that refine the nearest point on the curve.
+ */
+const NEWTON: number = 4;
+
+/*
+ * Most rest fits the girth solve runs.
+ */
+const MAX_ITERATIONS: number = 24;
+
+/*
+ * Largest perimeter error the solve accepts, relative to the perimeter.
+ */
+const TOLERANCE: number = 1e-9;
+
+/*
+ * Gauss-Legendre nodes on 0 to 1 and their weights, five points: exact for
+ * polynomials of degree nine.
+ */
+const GAUSS: ReadonlyArray<readonly [number, number]> = [
+  [0.5 - 0.453089922969332, 0.118463442528095],
+  [0.5 - 0.269234655052841, 0.239314335249683],
+  [0.5, 0.284444444444444],
+  [0.5 + 0.269234655052841, 0.239314335249683],
+  [0.5 + 0.453089922969332, 0.118463442528095],
+];
+
+/*
+ * Newton steps that invert one face's bilinear map; each roughly squares the
+ * error of a convex quad.
+ */
+const LOCATE_SURFACE_COORDINATE_NEWTON: number = 30;
+
+/*
+ * How far outside a face its local coordinates may fall and still count as
+ * inside, for points on a shared edge.
+ */
+const SLACK: number = 1e-9;
+
+/*
+ * At smaller scales, solve in axis-relative coordinates to keep products
+ * of two chart derivatives inside the working range.
+ */
+const NORMALIZE_BELOW: number = 2 ** -450;
+
+/*
+ * Even samples of the spine parameter a sign change of the plane distance is
+ * bracketed between.
+ */
+const SAMPLES: number = 128;
+
+/*
+ * Bisection steps that place the plane on the point; each halves the bracket.
+ */
+const LOCATE_SWEEP_POINT_BISECTIONS: number = 48;
+
+/*
+ * Spine samples of the midpoint rule.
+ */
+const STEPS: number = 400;
+
+/*
+ * Directions of each section's area.
+ */
+const DIRECTIONS: number = 256;
+
+/*
+ * Shortest tangent part a curve keeps in a sweep's tangent plane before it is
+ * refused as meeting the sweep along its normal.
+ */
+const FLAT: number = 1e-9;
+
+/*
+ * Secant steps that settle the joint scale of volume preservation.
+ */
+const ROUNDS: number = 8;
+
+/*
+ * Relative volume error at which volume preservation stops.
+ */
+const SETTLE_SWEEP_VOLUME_TOLERANCE: number = 1e-6;
+
+/*
+ * Most Jacobi sweeps one solve runs.
+ */
+const SOLVE_SUBDIVISION_LIMIT_MAX_ITERATIONS: number = 2000;
+
+/*
+ * Convergence threshold on the largest residual, relative to the targets'
+ * extent.
+ */
+const SOLVE_SUBDIVISION_LIMIT_TOLERANCE: number = 1e-10;
+
+/*
+ * Transport samples per spine segment; the frame between samples takes one more
+ * reflection step.
+ */
+const TRANSPORT_SWEEP_SPINE_DENSITY: number = 64;
 
 /** Public operations for Auto Movie Engine Sweep. */
 export namespace AutoMovieEngineSweep {
@@ -112,7 +204,26 @@ export namespace AutoMovieEngineSweep {
     f: IAutoMovieSweep.IFeature,
     index: number,
   ): void {
-    checkSweepFeatureImplementation(f, index);
+    if (f.width <= 0)
+      throw new Error(`sweep feature ${index} width must be positive`);
+    if (f.points.length < 2)
+      throw new Error(`sweep feature ${index} needs at least two points`);
+    const relative: boolean = f.points[0]!.offset !== undefined;
+    f.points.forEach((p: IAutoMovieSweep.IFeaturePoint): void => {
+      if (p.at < 0 || p.at > 1)
+        throw new Error(
+          `sweep feature ${index} point lies off the surface's domain`,
+        );
+      if (
+        (p.offset !== undefined) !== relative ||
+        (p.radius !== undefined) === relative
+      )
+        throw new Error(
+          `sweep feature ${index} must give every point either a radius or an offset`,
+        );
+      if (!relative && p.radius! <= 0)
+        throw new Error(`sweep feature ${index} radius must be positive`);
+    });
   }
 
   /**
@@ -127,7 +238,10 @@ export namespace AutoMovieEngineSweep {
     guide: IAutoMovieSweep.IGuide,
     index: number,
   ): IAutoMovieCompileSweepGuideOutput {
-    return compileSweepGuideImplementation(guide, index);
+    return {
+      angle: ((guide.angle % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI),
+      radius: compileSweepProfile(guide.radii, `sweep guide ${index}`),
+    };
   }
 
   /**
@@ -149,7 +263,24 @@ export namespace AutoMovieEngineSweep {
     entries: readonly IAutoMovieSweep.IKnot[],
     what: string,
   ): (u: number) => number {
-    return compileSweepProfileImplementation(entries, what);
+    if (
+      entries.length < 2 ||
+      entries[0]!.at !== 0 ||
+      entries[entries.length - 1]!.at !== 1
+    )
+      throw new Error(`${what} must span the spine from at 0 to at 1`);
+    entries.forEach((knot: IAutoMovieSweep.IKnot): void => {
+      if (knot.value <= 0) throw new Error(`${what} values must be positive`);
+    });
+    const curve: (u: number) => number = interpolateSpline({
+      knots: entries.map((knot: IAutoMovieSweep.IKnot): number => knot.at),
+      values: entries.map((knot: IAutoMovieSweep.IKnot): number => knot.value),
+    });
+    return (u: number): number => {
+      const value: number = curve(u);
+      if (value <= 0) throw new Error(`${what} is not positive at u ${u}`);
+      return value;
+    };
   }
 
   /**
@@ -167,7 +298,298 @@ export namespace AutoMovieEngineSweep {
   export function planSurfaceRigPatches(
     props: IAutoMoviePlanSurfaceRigPatches.IProps,
   ): IAutoMoviePlanSurfaceRigPatchesOutput {
-    return planSurfaceRigPatchesImplementation(props);
+    const {
+      network,
+      registry,
+      sweepRig,
+      count,
+      sweepKey,
+      sample,
+      loop,
+    }: typeof props = props;
+    const { writers, reserve, admit, existing }: IAutoMovieSurfaceRegistry =
+      registry;
+    // a bridge may run along a network curve no patch samples, but a sweep point it names must be one a patch made
+    function joined(point: IAutoMovieSurfaceSample, what: string): number {
+      return point.key.startsWith("s|")
+        ? existing(point.key, what)
+        : admit(point);
+    }
+    const blend: Set<number> = new Set();
+    const layout: IAutoMovieSurfaceLayout = layoutSurfacePatches(network);
+    const { emit }: IAutoMovieSurfaceLayout = layout;
+    const names: Set<string> = new Set();
+
+    const order: number[] = network.patches
+      .map((_: IAutoMovieSurfaceNetwork.IPatch, p: number): number => p)
+      .sort(
+        (a: number, b: number): number =>
+          Number(network.patches[a]!.type === "bridge") -
+            Number(network.patches[b]!.type === "bridge") || a - b,
+      );
+    for (const p of order) {
+      const patch: IAutoMovieSurfaceNetwork.IPatch = network.patches[p]!;
+      const what: string = `patch ${patch.name}`;
+      if (names.has(patch.name))
+        throw new Error(`patch name ${patch.name} repeats`);
+      names.add(patch.name);
+      if (patch.type === "sweep") {
+        const columns: number = count(patch.columns, what);
+        const rows: number = count(patch.rows, what);
+        const { start: u0, end: u1 } = patch.u;
+        const { start: v0, end: v1 } = patch.v;
+        if (u0 < 0 || u1 > 1 || u1 <= u0)
+          throw new Error(`${what} u range must increase within 0 to 1`);
+        if (v1 <= v0 || v1 - v0 > 1)
+          throw new Error(`${what} v range must increase by at most one turn`);
+        sweepRig(patch.sweep);
+        const grid: number[][] = Array.from(
+          { length: rows + 1 },
+          (_: unknown, j: number): number[] => {
+            const u: number = j === rows ? u1 : u0 + ((u1 - u0) * j) / rows;
+            return Array.from(
+              { length: columns + 1 },
+              (__: unknown, i: number): number => {
+                const v: number =
+                  i === columns ? v1 : v0 + ((v1 - v0) * i) / columns;
+                const [ub, ua]: [number, number] = reachSurfaceCell(
+                  (u1 - u0) / rows,
+                  j === 0,
+                  j === rows,
+                );
+                const [vb, va]: [number, number] = reachSurfaceCell(
+                  (v1 - v0) / columns,
+                  i === 0,
+                  i === columns,
+                );
+                return admit({
+                  key: sweepKey(patch.sweep, u, v),
+                  writer: (): ((out: Float64Array, at: number) => void) =>
+                    sweepRig(patch.sweep).sample(u, v, [0, 0, 0, 0]),
+                  point: { sweep: patch.sweep, u, v, cell: [ub, ua, vb, va] },
+                  sweep: null,
+                  curve: null,
+                });
+              },
+            );
+          },
+        );
+        emit(p, grid, columns, rows, false);
+      } else if (patch.type === "transition") {
+        const { start: u0, end: u1 } = patch.u;
+        const { start: v0, end: v1 } = patch.v;
+        if (u0 < 0 || u1 > 1 || u1 <= u0)
+          throw new Error(`${what} u range must increase within 0 to 1`);
+        if (v1 <= v0 || v1 - v0 > 1)
+          throw new Error(`${what} v range must increase by at most one turn`);
+        const start: number = count(patch.start, what);
+        const end: number = count(patch.end, what);
+        const rows: number = count(patch.rows, what);
+        const fine: number = Math.max(start, end);
+        // every corner is a sweep point; its cell reaches the finer ring's spacing round and half a row along
+        const quads: Array<Array<[number, number, number]>> =
+          layoutSurfaceTransition(start, end, rows).map(
+            (
+              quad: Array<
+                [
+                  Pick<IAutoMovieSurfaceCoordinate, "s" | "t">,
+                  Pick<IAutoMovieSurfaceCoordinate, "s" | "t">,
+                  Pick<IAutoMovieSurfaceCoordinate, "s" | "t">,
+                  Pick<IAutoMovieSurfaceCoordinate, "s" | "t">,
+                ]
+              >[number],
+            ): Array<[number, number, number]> =>
+              quad.map(
+                ({
+                  s,
+                  t,
+                }: Array<
+                  [
+                    Pick<IAutoMovieSurfaceCoordinate, "s" | "t">,
+                    Pick<IAutoMovieSurfaceCoordinate, "s" | "t">,
+                    Pick<IAutoMovieSurfaceCoordinate, "s" | "t">,
+                    Pick<IAutoMovieSurfaceCoordinate, "s" | "t">,
+                  ]
+                >[number][number]): [number, number, number] => {
+                  const u: number = t === 1 ? u1 : u0 + (u1 - u0) * t;
+                  const v: number = s === 1 ? v1 : v0 + (v1 - v0) * s;
+                  const across: number = (v1 - v0) / fine;
+                  const along: number = (u1 - u0) / (2 * rows);
+                  return [
+                    admit({
+                      key: sweepKey(patch.sweep, u, v),
+                      writer: (): ((out: Float64Array, at: number) => void) =>
+                        sweepRig(patch.sweep).sample(u, v, [0, 0, 0, 0]),
+                      point: {
+                        sweep: patch.sweep,
+                        u,
+                        v,
+                        cell: [
+                          t === 0 ? Infinity : along,
+                          t === 1 ? Infinity : along,
+                          across,
+                          across,
+                        ],
+                      },
+                      sweep: null,
+                      curve: null,
+                    }),
+                    s,
+                    t,
+                  ];
+                },
+              ),
+          );
+        layout.emitFaces(p, quads, fine, rows);
+      } else if (patch.type === "coons") {
+        const [bottom, right, top, left]: [
+          IAutoMovieSurfaceSample[],
+          IAutoMovieSurfaceSample[],
+          IAutoMovieSurfaceSample[],
+          IAutoMovieSurfaceSample[],
+        ] = patch.sides.map(
+          (
+            e: IAutoMovieSurfaceNetwork.IEdge,
+            k: number,
+          ): IAutoMovieSurfaceSample[] => sample(e, `${what} side ${k}`),
+        ) as [
+          IAutoMovieSurfaceSample[],
+          IAutoMovieSurfaceSample[],
+          IAutoMovieSurfaceSample[],
+          IAutoMovieSurfaceSample[],
+        ];
+        const columns: number = bottom.length - 1;
+        const rows: number = right.length - 1;
+        if (top.length !== bottom.length || left.length !== right.length)
+          throw new Error(`${what} opposite sides differ in count`);
+        const ends: Array<
+          [IAutoMovieSurfaceSample[], IAutoMovieSurfaceSample[]]
+        > = [
+          [bottom, right],
+          [right, top],
+          [top, left],
+          [left, bottom],
+        ];
+        ends.forEach(
+          (
+            [a, b]: [IAutoMovieSurfaceSample[], IAutoMovieSurfaceSample[]],
+            k: number,
+          ): void => {
+            if (a[a.length - 1]!.key !== b[0]!.key)
+              throw new Error(
+                `${what} side ${k} does not end where side ${(k + 1) % 4} starts`,
+              );
+          },
+        );
+        function edgeAt(i: number, j: number): IAutoMovieSurfaceSample | null {
+          return j === 0
+            ? bottom[i]!
+            : j === rows
+              ? top[columns - i]!
+              : i === 0
+                ? left[rows - j]!
+                : i === columns
+                  ? right[j]!
+                  : null;
+        }
+        const grid: number[][] = Array.from(
+          { length: rows + 1 },
+          (_: unknown, j: number): number[] =>
+            Array.from(
+              { length: columns + 1 },
+              (__: unknown, i: number): number => {
+                const e: IAutoMovieSurfaceSample | null = edgeAt(i, j);
+                return e === null ? -1 : admit(e);
+              },
+            ),
+        );
+        for (let j: number = 1; j < rows; ++j)
+          for (let i: number = 1; i < columns; ++i) {
+            grid[j]![i] = reserve(`p|${p}|${i}|${j}`);
+            blend.add(grid[j]![i]!);
+          }
+        writers.push(rigSurfaceCoons(grid));
+        emit(p, grid, columns, rows, false);
+      } else {
+        const rows: number = count(patch.rows, what);
+        const a: IAutoMovieSurfaceSample[] = loop(
+          patch.from.edges,
+          `${what} from loop`,
+        );
+        const b: IAutoMovieSurfaceSample[] = loop(
+          patch.to.edges,
+          `${what} to loop`,
+        );
+        if (a.length !== b.length)
+          throw new Error(
+            `${what} loops differ in count, ${a.length} and ${b.length}`,
+          );
+        const tension: number = patch.tension ?? 1;
+        if (tension <= 0) throw new Error(`${what} tension must be positive`);
+        const n: number = a.length;
+        const fromIndex: number[] = a.map((x: IAutoMovieSurfaceSample): number =>
+          joined(x, `${what} from loop`),
+        );
+        const toIndex: number[] = b.map((x: IAutoMovieSurfaceSample): number =>
+          joined(x, `${what} to loop`),
+        );
+        const probes: number[] = new Array<number>(2 * n).fill(-1);
+        [...a, ...b].forEach(
+          (point: IAutoMovieSurfaceSample, slot: number): void => {
+            if (point.sweep === null) return;
+            const sweep: NonNullable<IAutoMovieSurfaceSample["sweep"]> =
+              point.sweep;
+            registry.bindSweep(
+              point.key,
+              (resolved: IAutoMovieSurfaceRegistry.ISweep | null): void => {
+                if (resolved === null)
+                  throw new Error(
+                    "a bridge probe needs a registered geometric sweep sample",
+                  );
+                probes[slot] = sweep.rig.probe(
+                  resolved.u,
+                  resolved.v,
+                  resolved.cell,
+                );
+              },
+            );
+          },
+        );
+        const grid: number[][] = Array.from(
+          { length: rows + 1 },
+          (): number[] => new Array<number>(n),
+        );
+        const interior: number[] = [];
+        for (let k: number = 0; k < n; ++k) {
+          grid[0]![k] = fromIndex[k]!;
+          grid[rows]![k] = toIndex[k]!;
+          for (let j: number = 1; j < rows; ++j) {
+            const target: number = reserve(`p|${p}|${k}|${j}`);
+            grid[j]![k] = target;
+            interior.push(target);
+            blend.add(target);
+          }
+        }
+        writers.push(
+          rigSurfaceBridge({
+            from: a,
+            to: b,
+            fromIndex,
+            toIndex,
+            fromRule: patch.from.tangent,
+            toRule: patch.to.tangent,
+            probes,
+            rows,
+            tension,
+            interior,
+          }),
+        );
+        emit(p, grid, n, rows, true);
+      }
+    }
+
+    layout.check();
+    return { layout, blend };
   }
 
   /**
@@ -191,7 +613,125 @@ export namespace AutoMovieEngineSweep {
   export function prepareSurfaceConstruction(
     props: IAutoMoviePrepareSurfaceConstruction.IProps,
   ): () => IAutoMovieSurfaceConstruction[] {
-    return prepareSurfaceConstructionImplementation(props);
+    const samples: IAutoMovieSurfaceConstruction.ISamples | undefined =
+      props.samples;
+    if (samples === undefined) return (): IAutoMovieSurfaceConstruction[] => [];
+    const kinds: readonly (keyof IAutoMovieSurfaceConstruction.ISamples)[] = [
+      "station",
+      "line",
+      "feature",
+      "curve",
+    ];
+    for (const kind of kinds) {
+      const count: number = samples[kind];
+      if (count < (kind === "station" ? 3 : 1))
+        throw new Error(
+          `construction ${kind} count must be a positive safe integer${kind === "station" ? " of at least three" : ""}`,
+        );
+    }
+    for (const key of Object.keys(samples))
+      if (
+        !kinds.some(
+          (kind: keyof IAutoMovieSurfaceConstruction.ISamples): boolean =>
+            kind === key,
+        )
+      )
+        throw new Error(`unknown construction sample count ${key}`);
+    const entries: IEntry[] = [];
+    function add(
+      kind: IAutoMovieSurfaceConstruction["kind"],
+      name: string,
+      closed: boolean,
+      count: number,
+      make: (t: number) => (out: Float64Array, at: number) => void,
+    ): void {
+      entries.push({
+        kind,
+        name,
+        closed,
+        writers: Array.from(
+          { length: count + (closed ? 0 : 1) },
+          (_: unknown, i: number): IWriter => make(i / count),
+        ),
+      });
+    }
+    for (const [name, sweep] of Object.entries(props.network.sweeps)) {
+      const rig: IAutoMovieSweepRig = props.sweepRig(name);
+      function point(
+        u: number,
+        v: number,
+      ): (out: Float64Array, at: number) => void {
+        return rig.sample(u, v, [0, 0, 0, 0]);
+      }
+      add("spine", name, false, samples.line, (u: number): IWriter => {
+        const frame: number = 12 * rig.frame(u);
+        return (out: Float64Array, at: number): void => {
+          for (let c: number = 0; c < 3; ++c)
+            out[at + c] = rig.frames[frame + c]!;
+        };
+      });
+      for (const station of sweep.stations)
+        add(
+          "station",
+          name,
+          true,
+          samples.station,
+          (v: number): IWriter => point(station.at, v),
+        );
+      for (const guide of sweep.guides ?? [])
+        add(
+          "guide",
+          name,
+          false,
+          samples.line,
+          (u: number): IWriter => point(u, guide.angle / (2 * Math.PI)),
+        );
+      for (let index: number = 0; index < (sweep.features?.length ?? 0); ++index)
+        add(
+          "feature",
+          name,
+          false,
+          samples.feature *
+            Math.max(1, sweep.features![index]!.points.length - 1),
+          (t: number): IWriter => {
+            const domain: IPrepareSurfaceConstructionDomain = rig.surface.feature(
+              index,
+              t,
+            );
+            return point(domain.u, domain.v);
+          },
+        );
+    }
+    for (const [name, curve] of Object.entries(props.network.curves ?? {})) {
+      const rig: IAutoMovieSurfaceCurveRig = props.curveRig(name, curve);
+      add(
+        "curve",
+        name,
+        false,
+        samples.curve,
+        (t: number): IWriter =>
+          (out: Float64Array, at: number): void =>
+            rig.point(t, out, at),
+      );
+    }
+    return (): IAutoMovieSurfaceConstruction[] => {
+      const result: IAutoMovieSurfaceConstruction[] = entries.map(
+        (entry: IEntry): IAutoMovieSurfaceConstruction => {
+          const points: Float64Array = new Float64Array(3 * entry.writers.length);
+          entry.writers.forEach((write: IWriter, i: number): void =>
+            write(points, 3 * i),
+          );
+          return {
+            kind: entry.kind,
+            name: entry.name,
+            closed: entry.closed,
+            points: Array.from(points),
+          };
+        },
+      );
+      entries.length = 0;
+      return result;
+    };
   }
 
   /**
@@ -219,7 +759,102 @@ export namespace AutoMovieEngineSweep {
   export function preserveSweepVolume(
     props: IAutoMoviePreserveSweepVolume.IProps,
   ): () => void {
-    return preserveSweepVolumeImplementation(props);
+    const {
+      surface,
+      orientation,
+      joints,
+      scaleU,
+      girth,
+      scales,
+      writeFrame,
+    }: typeof props = props;
+    const sweep: IAutoMovieSweep = surface.sweep;
+    const moments: Float64Array = momentSweepSections(surface);
+    const steps: number = moments.length / 3;
+    const planes: Float64Array = new Float64Array(12 * (2 * steps + 1));
+    const middles: Float64Array = new Float64Array(steps);
+    // the rest volume, from the same moments with the rest planes and scale, as `measureSweepVolume` sums it
+    for (let j: number = 0; j <= 2 * steps; ++j)
+      writeFrame(surface.frame(j / (2 * steps)), planes, 12 * j);
+    for (let i: number = 0; i < steps; ++i)
+      middles[i] = surface.scale((i + 0.5) / steps);
+    const target: number = integrateSweepVolume(moments, middles, planes);
+    const previous: ((u: number) => number) | null =
+      sweep.scale === undefined
+        ? null
+        : interpolateSpline({
+            knots: sweep.scale.map((k: IAutoMovieSweep.IKnot): number => k.at),
+            values: sweep.scale.map(
+              (k: IAutoMovieSweep.IKnot): number => k.value,
+            ),
+          });
+    const knots: Float64Array = Float64Array.from(
+      [
+        ...new Set([
+          0,
+          1,
+          ...sweep.stations.map((st: IAutoMovieSweep.IStation): number => st.at),
+          ...(sweep.scale ?? []).map((k: IAutoMovieSweep.IKnot): number => k.at),
+        ]),
+      ].sort((a: number, b: number): number => a - b),
+    );
+    const jointAt: Set<number> = new Set(
+      sweep.stations
+        .filter((_: IAutoMovieSweep.IStation, k: number): boolean => joints[k]!)
+        .map((st: IAutoMovieSweep.IStation): number => st.at),
+    );
+    const base: Float64Array = Float64Array.from(
+      knots,
+      (at: number): number => previous?.(at) ?? 1,
+    );
+    const joint: Uint8Array = Uint8Array.from(knots, (at: number): number =>
+      jointAt.has(at) ? 1 : 0,
+    );
+    const values: Float64Array = new Float64Array(knots.length);
+    const curvature: Float64Array = new Float64Array(knots.length);
+    const work: Float64Array = new Float64Array(7 * knots.length + 17);
+    const settled: Float64Array = new Float64Array(scaleU.length);
+    let tension: number = 0;
+    function profile(factor: number): void {
+      for (let k: number = 0; k < knots.length; ++k)
+        values[k] = base[k]! * (joint[k] === 1 ? factor : 1);
+      tension = AutoMovieEngineSpline.fit(
+        knots,
+        values,
+        knots.length,
+        0,
+        curvature,
+        work,
+      );
+    }
+    function at(u: number): number {
+      return AutoMovieEngineSpline.evaluate(
+        knots,
+        values,
+        curvature,
+        knots.length,
+        0,
+        tension,
+        u,
+      );
+    }
+    function volume(factor: number): number {
+      profile(factor);
+      for (let i: number = 0; i < steps; ++i) middles[i] = at((i + 0.5) / steps);
+      return integrateSweepVolume(moments, middles, planes);
+    }
+    return (): void => {
+      for (let j: number = 0; j <= 2 * steps; ++j)
+        orientation.frame(j / (2 * steps), planes, 12 * j);
+      profile(settleSweepVolume(target, volume));
+      for (let k: number = 0; k < scaleU.length; ++k) {
+        const value: number = at(scaleU[k]!) * girth[k]!;
+        if (value <= 0 || overflowsBinary64(value))
+          throw new Error("posed sweep scale is not positive or overflows");
+        settled[k] = value;
+      }
+      scales.set(settled);
+    };
   }
 
   /**
@@ -236,7 +871,11 @@ export namespace AutoMovieEngineSweep {
     first: boolean,
     last: boolean,
   ): [number, number] {
-    return reachSurfaceCellImplementation(step, first, last);
+    const size: number = Math.abs(step);
+    if (step === 0) return [Infinity, Infinity];
+    const back: number = first ? Infinity : size;
+    const ahead: number = last ? Infinity : size;
+    return step > 0 ? [back, ahead] : [ahead, back];
   }
 
   /**
@@ -267,7 +906,63 @@ export namespace AutoMovieEngineSweep {
   export function sampleParameterSweep(
     props: IAutoMovieSampleParameterSweep.IProps,
   ): (out: Float64Array, offset: number) => void {
-    return sampleParameterSweepImplementation(props);
+    const us: Array<[number, number]> = tent(props.cell[0], props.cell[1]);
+    const vs: Array<[number, number]> = tent(props.cell[2], props.cell[3]);
+    const slots: Int32Array = new Int32Array(us.length);
+    const xs: Float64Array = new Float64Array(us.length);
+    const ys: Float64Array = new Float64Array(us.length);
+    const weights: Float64Array = new Float64Array(us.length);
+    const vx: Float64Array = new Float64Array(vs.length);
+    const vy: Float64Array = new Float64Array(vs.length);
+    const vw: Float64Array = Float64Array.from(
+      vs,
+      (entry: [number, number]): number => entry[1],
+    );
+    const mean: Float64Array = new Float64Array(2);
+    for (let k: number = 0; k < us.length; k++) {
+      const at: number = Math.min(1, Math.max(0, props.u + us[k]![0]));
+      slots[k] = props.scale(at);
+      weights[k] = us[k]![1];
+      for (let j: number = 0; j < vs.length; j++) {
+        const point: ReturnType<IAutoMovieSweepSurface["shape"]> =
+          props.surface.shape(at, props.v + vs[j]![0]);
+        vx[j] = point.x;
+        vy[j] = point.y;
+      }
+      average(vx, vy, vw, mean);
+      xs[k] = mean[0]!;
+      ys[k] = mean[1]!;
+    }
+    const sx: Float64Array = new Float64Array(us.length);
+    const sy: Float64Array = new Float64Array(us.length);
+    return (out: Float64Array, offset: number): void => {
+      for (let k: number = 0; k < slots.length; k++) {
+        const scale: number = props.readScale(slots[k]!);
+        const x: number = xs[k]! * scale,
+          y: number = ys[k]! * scale;
+        if (
+          scale <= 0 ||
+          ((xs[k] !== 0 || ys[k] !== 0) && x === 0 && y === 0) ||
+          overflowsBinary64(x) ||
+          overflowsBinary64(y)
+        )
+          throw new Error("scaled parameter sweep sample is not representable");
+        sx[k] = x;
+        sy[k] = y;
+      }
+      average(sx, sy, weights, mean);
+      const frame: Float64Array = props.frames();
+      const at: number = props.frame;
+      const x: number =
+        frame[at]! + (frame[at + 3]! * mean[0]! + frame[at + 6]! * mean[1]!);
+      const y: number =
+        frame[at + 1]! + (frame[at + 4]! * mean[0]! + frame[at + 7]! * mean[1]!);
+      const z: number =
+        frame[at + 2]! + (frame[at + 5]! * mean[0]! + frame[at + 8]! * mean[1]!);
+      out[offset] = x;
+      out[offset + 1] = y;
+      out[offset + 2] = z;
+    };
   }
 
   /**
@@ -323,7 +1018,121 @@ export namespace AutoMovieEngineSweep {
   export function sampleSweepSection(
     props: IAutoMovieSampleSweepSection.IProps,
   ): number[] {
-    return sampleSweepSectionImplementation(props);
+    const { section, count }: typeof props = props;
+    if (count < 3)
+      throw new Error("section sampling needs an integer count of at least 3");
+    const angles: number[] = Array.from(
+      { length: count },
+      (_: unknown, k: number): number => (2 * Math.PI * k) / count,
+    );
+    if (section.type === "radial") {
+      const m: number = section.radii.length;
+      if (m < 3) throw new Error("radial section needs at least three radii");
+      section.radii.forEach((r: number, k: number): void => {
+        if (r <= 0)
+          throw new Error(`radial section radius ${k} must be positive`);
+      });
+      const radius: (angle: number) => number = interpolateSpline({
+        knots: section.radii.map(
+          (_: number, k: number): number => (2 * Math.PI * k) / m,
+        ),
+        values: section.radii,
+        period: 2 * Math.PI,
+      });
+      return angles.map((angle: number): number => {
+        const value: number = radius(angle);
+        if (value <= 0)
+          throw new Error(`radial section is not positive at angle ${angle}`);
+        return value;
+      });
+    }
+    const curve: ISampleSweepSectionCurve = parameterizeSweepSection(section);
+    if (
+      section.type === "superellipse" &&
+      (section.centre?.x ?? 0) === 0 &&
+      (section.centre?.y ?? 0) === 0
+    ) {
+      // a centred superellipse's quadrant is |x / a|^n + |y / b|^n = 1, so its polar radius is closed-form
+      const half: number[] = [
+        section.right,
+        section.up,
+        section.left,
+        section.down,
+      ];
+      const exponents: number[] = [
+        section.exponents.upperRight,
+        section.exponents.upperLeft,
+        section.exponents.lowerLeft,
+        section.exponents.lowerRight,
+      ];
+      return angles.map((angle: number): number => {
+        const q: number = Math.min(3, Math.floor(angle / (Math.PI / 2)));
+        const n: number = exponents[q]!;
+        const a: number = half[q % 2 === 0 ? q : (q + 1) % 4]!;
+        const b: number = half[q % 2 === 0 ? q + 1 : q]!;
+        return (
+          (Math.abs(Math.cos(angle) / a) ** n +
+            Math.abs(Math.sin(angle) / b) ** n) **
+          (-1 / n)
+        );
+      });
+    }
+    const samples: number = Math.max(MINIMUM_SAMPLES, DENSITY * curve.segments);
+    // unwrapped polar angle at each walk parameter, strictly increasing by one turn
+    const ts: number[] = [];
+    const phis: number[] = [];
+    let previous: number = 0;
+    let previousRaw: number = 0;
+    for (let i: number = 0; i <= samples; ++i) {
+      const t: number = i / samples;
+      const p: IAutoMovieSweepSection.IPoint = curve.point(t);
+      if (Math.hypot(p.x, p.y) === 0)
+        throw new Error("section curve passes through its origin");
+      const raw: number = Math.atan2(p.y, p.x);
+      let phi: number = raw;
+      if (i > 0) {
+        let step: number = raw - previousRaw;
+        step -= 2 * Math.PI * Math.round(step / (2 * Math.PI));
+        if (step <= 0)
+          throw new Error(
+            "section curve must be star-shaped about its origin and counterclockwise",
+          );
+        phi = previous + step;
+      }
+      ts.push(t);
+      phis.push(phi);
+      previous = phi;
+      previousRaw = raw;
+    }
+    if (Math.abs(phis[samples]! - phis[0]! - 2 * Math.PI) > 1e-6)
+      throw new Error("section curve must turn once about its origin");
+    function angleAt(t: number, near: number): number {
+      const p: IAutoMovieSweepSection.IPoint = curve.point(t);
+      let phi: number = Math.atan2(p.y, p.x);
+      phi += 2 * Math.PI * Math.round((near - phi) / (2 * Math.PI));
+      return phi;
+    }
+    return angles.map((target: number): number => {
+      // the target on the walk's unwrapped scale
+      const goal: number =
+        target + 2 * Math.PI * Math.ceil((phis[0]! - target) / (2 * Math.PI));
+      let low: number = 0;
+      let high: number = samples;
+      while (high - low > 1) {
+        const middle: number = (low + high) >> 1;
+        if (phis[middle]! <= goal) low = middle;
+        else high = middle;
+      }
+      let a: number = ts[low]!;
+      let b: number = ts[high]!;
+      for (let step: number = 0; step < BISECTIONS; ++step) {
+        const middle: number = (a + b) / 2;
+        if (angleAt(middle, goal) <= goal) a = middle;
+        else b = middle;
+      }
+      const p: IAutoMovieSweepSection.IPoint = curve.point((a + b) / 2);
+      return Math.hypot(p.x, p.y);
+    });
   }
 
   /**
@@ -343,7 +1152,140 @@ export namespace AutoMovieEngineSweep {
   export function bufferBones(
     rest: readonly IAutoMovieResolvedBone[],
   ): IAutoMovieBoneBuffer {
-    return bufferBonesImplementation(rest);
+    const count: number = rest.length;
+    const bones: AutoMovieHumanoidBone[] = rest.map(
+      (b: IAutoMovieResolvedBone): AutoMovieHumanoidBone => b.bone,
+    );
+    const names: Map<AutoMovieHumanoidBone, number> = new Map(
+      bones.map(
+        (
+          b: AutoMovieHumanoidBone,
+          i: number,
+        ): [AutoMovieHumanoidBone, number] => [b, i],
+      ),
+    );
+    // rest rotations inverted, rest origins, posed origins, rotations from rest to pose
+    const inverse: Float64Array = new Float64Array(4 * count);
+    const origins: Float64Array = new Float64Array(3 * count);
+    const posed: Float64Array = new Float64Array(3 * count);
+    const rotations: Float64Array = new Float64Array(4 * count);
+    rest.forEach((b: IAutoMovieResolvedBone, i: number): void => {
+      inverse.set(
+        [
+          b.worldRotation.x,
+          b.worldRotation.y,
+          b.worldRotation.z,
+          b.worldRotation.w,
+        ],
+        4 * i,
+      );
+      AutoMovieEngineSweepRotation.normalize(inverse, 4 * i);
+      AutoMovieEngineSweepRotation.conjugate(inverse, 4 * i, inverse, 4 * i);
+      origins.set(
+        [b.worldPosition.x, b.worldPosition.y, b.worldPosition.z],
+        3 * i,
+      );
+    });
+    // at rest every motion is the identity, applied as an exact copy
+    let resting: boolean = true;
+    function reset(): void {
+      resting = true;
+      for (let i: number = 0; i < count; ++i) {
+        rotations[4 * i] = 0;
+        rotations[4 * i + 1] = 0;
+        rotations[4 * i + 2] = 0;
+        rotations[4 * i + 3] = 1;
+        for (let a: number = 0; a < 3; ++a)
+          posed[3 * i + a] = origins[3 * i + a]!;
+      }
+    }
+    reset();
+    function update(list: readonly IAutoMovieResolvedBone[]): void {
+      if (list.length !== count)
+        throw new Error(`posed bones number ${list.length}, rest bones ${count}`);
+      resting = false;
+      for (let i: number = 0; i < count; ++i) {
+        const b: IAutoMovieResolvedBone = list[i]!;
+        if (b.bone !== bones[i])
+          throw new Error(`posed bone ${i} is ${b.bone}, rest bone ${bones[i]}`);
+        const o: number = 4 * i;
+        rotations[o] = b.worldRotation.x;
+        rotations[o + 1] = b.worldRotation.y;
+        rotations[o + 2] = b.worldRotation.z;
+        rotations[o + 3] = b.worldRotation.w;
+        AutoMovieEngineSweepRotation.multiply(
+          rotations,
+          o,
+          inverse,
+          o,
+          rotations,
+          o,
+        );
+        AutoMovieEngineSweepRotation.normalize(rotations, o);
+        posed[3 * i] = b.worldPosition.x;
+        posed[3 * i + 1] = b.worldPosition.y;
+        posed[3 * i + 2] = b.worldPosition.z;
+      }
+    }
+    function copy(
+      v: ArrayLike<number>,
+      vi: number,
+      out: Float64Array,
+      oi: number,
+    ): void {
+      out[oi] = v[vi]!;
+      out[oi + 1] = v[vi + 1]!;
+      out[oi + 2] = v[vi + 2]!;
+    }
+    function turn(
+      bone: number,
+      v: ArrayLike<number>,
+      vi: number,
+      out: Float64Array,
+      oi: number,
+    ): void {
+      return resting
+        ? copy(v, vi, out, oi)
+        : AutoMovieEngineSweepRotation.rotate(
+            rotations,
+            4 * bone,
+            v,
+            vi,
+            out,
+            oi,
+          );
+    }
+    function apply(
+      bone: number,
+      p: ArrayLike<number>,
+      pi: number,
+      out: Float64Array,
+      oi: number,
+    ): void {
+      if (resting) return copy(p, pi, out, oi);
+      const o: number = 3 * bone;
+      out[oi] = p[pi]! - origins[o]!;
+      out[oi + 1] = p[pi + 1]! - origins[o + 1]!;
+      out[oi + 2] = p[pi + 2]! - origins[o + 2]!;
+      AutoMovieEngineSweepRotation.rotate(rotations, 4 * bone, out, oi, out, oi);
+      out[oi] = out[oi]! + posed[o]!;
+      out[oi + 1] = out[oi + 1]! + posed[o + 1]!;
+      out[oi + 2] = out[oi + 2]! + posed[o + 2]!;
+    }
+    return {
+      bones,
+      index: (bone: AutoMovieHumanoidBone): number => {
+        const i: number | undefined = names.get(bone);
+        if (i === undefined)
+          throw new Error(`bone ${bone} is missing from the rest or posed bones`);
+        return i;
+      },
+      update,
+      reset,
+      apply,
+      turn,
+      rotations,
+    };
   }
 
   /**
@@ -455,7 +1397,217 @@ export namespace AutoMovieEngineSweep {
     feature: IAutoMovieSweep.IFeature,
     scale: IAutoMovieCompileSweepFeature.IScale,
   ): IAutoMovieCompileSweepFeatureOutput {
-    return compileSweepFeatureImplementation(feature, scale);
+    // unwrap the angles so consecutive points take the shorter way round, and drop repeats
+    const relative: boolean = feature.points[0]!.offset !== undefined;
+    const points: Array<ICompileSweepFeaturePoint> = [];
+    for (const p of feature.points) {
+      const last: ICompileSweepFeatureLast | undefined =
+        points[points.length - 1];
+      const a: number =
+        last === undefined
+          ? p.angle
+          : last.angle +
+            (p.angle -
+              last.angle -
+              2 * Math.PI * Math.round((p.angle - last.angle) / (2 * Math.PI)));
+      if (last !== undefined && last.at === p.at && last.angle === a) continue;
+      points.push({
+        at: p.at,
+        angle: a,
+        value: relative ? p.offset! : p.radius!,
+      });
+    }
+    const n: number = points.length;
+    const xs: Float64Array = Float64Array.from(
+      points,
+      (p: { at: number }): number => p.at,
+    );
+    const ys: Float64Array = Float64Array.from(
+      points,
+      (p: { angle: number }): number => p.angle,
+    );
+    // the point k in the domain, or a phantom point continuing the curve straight beyond its ends
+    function at(array: Float64Array, k: number): number {
+      return n === 1
+        ? array[0]!
+        : k < 0
+          ? 2 * array[0]! - array[1]!
+          : k >= n
+            ? 2 * array[n - 1]! - array[n - 2]!
+            : array[k]!;
+    }
+    // centripetal spacing: the square root of a chord in metres, phantom chords included
+    function spacing(k: number): number {
+      return Math.sqrt(
+        Math.hypot(
+          (at(xs, k + 1) - at(xs, k)) * scale.length,
+          (at(ys, k + 1) - at(ys, k)) * scale.radius,
+        ),
+      );
+    }
+    const knots: Float64Array = new Float64Array(n);
+    for (let k: number = 1; k < n; ++k) knots[k] = knots[k - 1]! + spacing(k - 1);
+    const end: number = knots[n - 1]!;
+    // each segment's Hermite end derivatives per unit of its local parameter, both axes
+    const tangents: Float64Array = new Float64Array(4 * Math.max(0, n - 1));
+    function slope(
+      array: Float64Array,
+      k: number,
+      before: number,
+      after: number,
+    ): number {
+      return (
+        (at(array, k) - at(array, k - 1)) / before -
+        (at(array, k + 1) - at(array, k - 1)) / (before + after) +
+        (at(array, k + 1) - at(array, k)) / after
+      );
+    }
+    for (let k: number = 0; k + 1 < n; ++k) {
+      const span: number = spacing(k);
+      const b0: number = spacing(k - 1);
+      const b1: number = spacing(k + 1);
+      tangents[4 * k] = slope(xs, k, b0, span) * span;
+      tangents[4 * k + 1] = slope(ys, k, b0, span) * span;
+      tangents[4 * k + 2] = slope(xs, k + 1, span, b1) * span;
+      tangents[4 * k + 3] = slope(ys, k + 1, span, b1) * span;
+    }
+    const value: (s: number) => number =
+      n === 1
+        ? (): number => points[0]!.value
+        : interpolateSpline({
+            knots: Array.from(knots),
+            values: points.map((p: { value: number }): number => p.value),
+          });
+    // the curve's coordinate, or its first or second derivative in the knot parameter, along one axis
+    function curve(
+      array: Float64Array,
+      axis: number,
+      s: number,
+      order: number,
+    ): number {
+      if (n === 1) return order === 0 ? array[0]! : 0;
+      let k: number = 0;
+      let upper: number = n - 2;
+      while (k < upper) {
+        const middle: number = Math.ceil((k + upper) / 2);
+        if (knots[middle]! <= s) k = middle;
+        else upper = middle - 1;
+      }
+      const width: number = knots[k + 1]! - knots[k]!;
+      const t: number = (s - knots[k]!) / width;
+      const p0: number = array[k]!;
+      const p1: number = array[k + 1]!;
+      const m0: number = tangents[4 * k + axis]!;
+      const m1: number = tangents[4 * k + 2 + axis]!;
+      if (order === 0)
+        return (
+          (2 * t ** 3 - 3 * t * t + 1) * p0 +
+          (t ** 3 - 2 * t * t + t) * m0 +
+          (-2 * t ** 3 + 3 * t * t) * p1 +
+          (t ** 3 - t * t) * m1
+        );
+      if (order === 1)
+        return (
+          ((6 * t * t - 6 * t) * p0 +
+            (3 * t * t - 4 * t + 1) * m0 +
+            (-6 * t * t + 6 * t) * p1 +
+            (3 * t * t - 2 * t) * m1) /
+          width
+        );
+      return (
+        ((12 * t - 6) * p0 +
+          (6 * t - 4) * m0 +
+          (-12 * t + 6) * p1 +
+          (6 * t - 2) * m1) /
+        (width * width)
+      );
+    }
+    const samples: number = COMPILE_SWEEP_FEATURE_DENSITY * Math.max(1, n - 1);
+    const seedS: Float64Array = Float64Array.from(
+      { length: samples + 1 },
+      (_: unknown, j: number): number => (end * j) / samples,
+    );
+    const seedU: Float64Array = Float64Array.from(seedS, (s: number): number =>
+      curve(xs, 0, s, 0),
+    );
+    const seedA: Float64Array = Float64Array.from(seedS, (s: number): number =>
+      curve(ys, 1, s, 0),
+    );
+    const low: number = Math.min(...seedU);
+    const high: number = Math.max(...seedU);
+    function wrap(a: number): number {
+      return a - 2 * Math.PI * Math.round(a / (2 * Math.PI));
+    }
+    function displacement(
+      u: number,
+      angle: number,
+      local: number,
+      length: number,
+      guided: (u: number, angle: number) => number,
+    ): number {
+      // the band reaches no further along the spine than its width
+      if (
+        (low - u) * length >= feature.width ||
+        (u - high) * length >= feature.width
+      )
+        return 0;
+      let best: number = Infinity;
+      let seed: number = 0;
+      for (let j: number = 0; j <= samples; ++j) {
+        const d: number = Math.hypot(
+          (u - seedU[j]!) * length,
+          wrap(angle - seedA[j]!) * local,
+        );
+        if (d < best) {
+          best = d;
+          seed = j;
+        }
+      }
+      // refine on the curve: minimize the metric distance's square over the knot parameter near the seed
+      const floor: number = seedS[Math.max(0, seed - 1)]!;
+      const ceiling: number = seedS[Math.min(samples, seed + 1)]!;
+      let s: number = seedS[seed]!;
+      for (let k: number = 0; k < NEWTON && n > 1; ++k) {
+        const ex: number = (u - curve(xs, 0, s, 0)) * length;
+        const ey: number = wrap(angle - curve(ys, 1, s, 0)) * local;
+        const dx: number = curve(xs, 0, s, 1) * length;
+        const dy: number = curve(ys, 1, s, 1) * local;
+        const gradient: number = -(ex * dx + ey * dy);
+        const hessian: number =
+          dx * dx +
+          dy * dy -
+          (ex * curve(xs, 0, s, 2) * length + ey * curve(ys, 1, s, 2) * local);
+        if (hessian <= 0) break;
+        s = Math.min(ceiling, Math.max(floor, s - gradient / hessian));
+      }
+      // keep the seed should the refinement wander off a nearer point
+      if (
+        Math.hypot(
+          (u - curve(xs, 0, s, 0)) * length,
+          wrap(angle - curve(ys, 1, s, 0)) * local,
+        ) > best
+      )
+        s = seedS[seed]!;
+      const on: number = curve(xs, 0, s, 0);
+      const direction: number = curve(ys, 1, s, 0);
+      const distance: number = Math.hypot(
+        (u - on) * length,
+        wrap(angle - direction) * local,
+      );
+      if (distance >= feature.width) return 0;
+      const x: number = distance / feature.width;
+      const residual: number = relative
+        ? value(s)
+        : value(s) - guided(on, direction);
+      return residual * (1 - x * x) ** 3;
+    }
+    return {
+      displacement,
+      point: (t: number): ICompileSweepFeaturePointResult => {
+        const s: number = Math.min(1, Math.max(0, t)) * end;
+        return { u: curve(xs, 0, s, 0), v: curve(ys, 1, s, 0) / (2 * Math.PI) };
+      },
+    };
   }
 
   /**
@@ -499,7 +1651,24 @@ export namespace AutoMovieEngineSweep {
   export function fitSubdivisionLimit(
     props: IAutoMovieFitSubdivisionLimit.IProps,
   ): IAutoMovieFitSubdivisionLimit.IResult {
-    return fitSubdivisionLimitImplementation(props);
+    const count: number = props.targets.length / 3;
+    const stencil: IAutoMovieSubdivisionStencil = stencilSubdivisionLimit(
+      props.faces,
+      count,
+    );
+    const free: Uint8Array = Uint8Array.from(
+      { length: count },
+      (_: unknown, i: number): number => ((props.pinned?.[i] ?? false) ? 0 : 1),
+    );
+    const positions: number[] = new Array<number>(3 * count).fill(0);
+    const residual: number = solveSubdivisionLimit({
+      stencil,
+      targets: props.targets,
+      free,
+      positions,
+      scratch: new Float64Array(3 * count),
+    });
+    return { positions, residual };
   }
 
   /**
@@ -540,7 +1709,7 @@ export namespace AutoMovieEngineSweep {
   export function frameSweepSpine(
     spine: IAutoMovieSweepSpine,
   ): IAutoMovieSweepPath {
-    return frameSweepSpineImplementation(spine);
+    return pathSweepTransport(loadSweepSpine(spine, true));
   }
 
   /**
@@ -593,7 +1762,266 @@ export namespace AutoMovieEngineSweep {
   export function holdSurfaceGirths(
     props: IAutoMovieHoldSurfaceGirths.IProps,
   ): void {
-    holdSurfaceGirthsImplementation(props);
+    const declared: IAutoMovieSurfaceNetwork.IRing[] = (
+      props.network.rings ?? []
+    ).filter(
+      (ring: IAutoMovieSurfaceNetwork.IRing): boolean =>
+        ring.perimeter !== undefined,
+    );
+    if (declared.length === 0) return;
+
+    // the sweep and u of a ring running round one sweep at one u, or null
+    function level(
+      ring: IAutoMovieSurfaceNetwork.IRing,
+    ): IHoldSurfaceGirthsLevelResult | null {
+      const first: IAutoMovieSurfaceNetwork.IEdge | undefined = ring.edges[0];
+      if (first === undefined || first.type !== "sweep") return null;
+      let turn: number = 0;
+      for (const edge of ring.edges) {
+        if (
+          edge.type !== "sweep" ||
+          edge.sweep !== first.sweep ||
+          edge.from.u !== first.from.u ||
+          edge.to.u !== first.from.u
+        )
+          return null;
+        turn += edge.to.v - edge.from.v;
+      }
+      return { sweep: first.sweep, u: first.from.u, turn };
+    }
+
+    // each vertex's neighbours, faces and boundary edges
+    const neighbours: Array<Set<number>> = Array.from(
+      { length: props.vertices },
+      (): Set<number> => new Set(),
+    );
+    const valence: Int32Array = new Int32Array(props.vertices);
+    const directed: Set<string> = new Set();
+    const together: Set<string> = new Set();
+    for (const face of props.faces)
+      for (let k: number = 0; k < face.length; ++k) {
+        const a: number = face[k]!;
+        const b: number = face[(k + 1) % face.length]!;
+        neighbours[a]!.add(b);
+        neighbours[b]!.add(a);
+        ++valence[a]!;
+        directed.add(`${a},${b}`);
+        for (const c of face) if (c !== a) together.add(`${a},${c}`);
+      }
+    function regular(v: number): boolean {
+      if (valence[v] !== 4 || neighbours[v]!.size !== 4) return false;
+      for (const w of neighbours[v]!)
+        if (!directed.has(`${v},${w}`) || !directed.has(`${w},${v}`))
+          return false;
+      return true;
+    }
+
+    interface IGirth {
+      name: string;
+      sweep: string;
+      u: number;
+      perimeter: number;
+      members: number[];
+      across: Int32Array;
+      value: number;
+    }
+    const girths: IGirth[] = declared.map(
+      (ring: IAutoMovieSurfaceNetwork.IRing): IGirth => {
+        const perimeter: number = ring.perimeter!;
+        if (perimeter <= 0)
+          throw new Error(`ring ${ring.name} perimeter must be positive`);
+        if (ring.positions !== undefined)
+          throw new Error(
+            `ring ${ring.name} cannot hold both positions and a perimeter`,
+          );
+        const at: { sweep: string; u: number; turn: number } | null = level(ring);
+        if (at === null || Math.abs(Math.abs(at.turn) - 1) > 1e-9)
+          throw new Error(
+            `ring ${ring.name} must run once round one sweep at one u to hold a perimeter`,
+          );
+        const members: number[] = props.rings[ring.name]!;
+        const m: number = members.length;
+        const across: Int32Array = new Int32Array(2 * m);
+        members.forEach((v: number, k: number): void => {
+          const before: number = members[(k + m - 1) % m]!;
+          const after: number = members[(k + 1) % m]!;
+          if (
+            !regular(v) ||
+            !neighbours[v]!.has(before) ||
+            !neighbours[v]!.has(after) ||
+            together.has(`${before},${after}`)
+          )
+            throw new Error(
+              `ring ${ring.name} runs through vertex ${v}, which is not a regular interior vertex of a straight row`,
+            );
+          const others: number[] = [...neighbours[v]!].filter(
+            (w: number): boolean => w !== before && w !== after,
+          );
+          for (const w of others)
+            if (!regular(w))
+              throw new Error(
+                `ring ${ring.name} runs beside vertex ${w}, which is not a regular interior vertex`,
+              );
+          across[2 * k] = others[0]!;
+          across[2 * k + 1] = others[1]!;
+        });
+        return {
+          name: ring.name,
+          sweep: at.sweep,
+          u: at.u,
+          perimeter,
+          members,
+          across,
+          value: 1,
+        };
+      },
+    );
+
+    // anchors: the other rings that run round a girth's sweep at one u
+    const anchors: Map<string, number[]> = new Map();
+    for (const ring of props.network.rings ?? []) {
+      if (ring.perimeter !== undefined) continue;
+      const at: { sweep: string; u: number; turn: number } | null = level(ring);
+      if (
+        at !== null &&
+        girths.some((g: IGirth): boolean => g.sweep === at.sweep)
+      )
+        anchors.set(at.sweep, [...(anchors.get(at.sweep) ?? []), at.u]);
+    }
+    const sweeps: string[] = [
+      ...new Set(girths.map((g: IGirth): string => g.sweep)),
+    ];
+    for (const sweep of sweeps) {
+      const us: number[] = [
+        ...(anchors.get(sweep) ?? []),
+        ...girths
+          .filter((g: IGirth): boolean => g.sweep === sweep)
+          .map((g: IGirth): number => g.u),
+      ];
+      if (new Set(us).size !== us.length)
+        throw new Error(`two rings of sweep ${sweep} share one u`);
+    }
+
+    // the limit perimeter along a girth ring: the periodic cubic B-spline of the row-averaged controls
+    function measure(g: IGirth): number {
+      const m: number = g.members.length;
+      const q: Float64Array = new Float64Array(3 * m);
+      g.members.forEach((v: number, k: number): void => {
+        const a: number = g.across[2 * k]!;
+        const b: number = g.across[2 * k + 1]!;
+        for (let c: number = 0; c < 3; ++c)
+          q[3 * k + c] =
+            (props.positions[3 * a + c]! +
+              4 * props.positions[3 * v + c]! +
+              props.positions[3 * b + c]!) /
+            6;
+      });
+      let length: number = 0;
+      for (let k: number = 0; k < m; ++k)
+        for (const [t, w] of GAUSS) {
+          // derivative of the uniform cubic B-spline span from control k - 1 to k + 2
+          const d0: number = -((1 - t) ** 2) / 2;
+          const d1: number = (3 * t * t - 4 * t) / 2;
+          const d2: number = (-3 * t * t + 2 * t + 1) / 2;
+          const d3: number = (t * t) / 2;
+          let dx: number = 0;
+          let dy: number = 0;
+          let dz: number = 0;
+          [d0, d1, d2, d3].forEach((d: number, j: number): void => {
+            const i: number = 3 * ((k - 1 + j + m) % m);
+            dx += d * q[i]!;
+            dy += d * q[i + 1]!;
+            dz += d * q[i + 2]!;
+          });
+          length += w * Math.hypot(dx, dy, dz);
+        }
+      return length;
+    }
+
+    // Broyden's method on the residuals F(g) = measured - declared over the girth values g
+    const n: number = girths.length;
+    const jacobian: Float64Array = new Float64Array(n * n);
+    const residual: Float64Array = new Float64Array(n);
+    const previous: Float64Array = new Float64Array(n);
+    const step: Float64Array = new Float64Array(n);
+    for (let iteration: number = 0; iteration < MAX_ITERATIONS; ++iteration) {
+      for (const sweep of sweeps) {
+        const knots: Array<[number, number]> = [
+          ...(anchors.get(sweep) ?? []).map((u: number): [number, number] => [
+            u,
+            1,
+          ]),
+          ...girths
+            .filter((g: IGirth): boolean => g.sweep === sweep)
+            .map((g: IGirth): [number, number] => [g.u, g.value]),
+        ].sort((a: [number, number], b: [number, number]): number => a[0] - b[0]);
+        props.sweepRig(sweep).girth(
+          interpolateSpline({
+            knots: knots.map((k: [number, number]): number => k[0]),
+            values: knots.map((k: [number, number]): number => k[1]),
+          }),
+        );
+      }
+      props.rest(props.positions);
+      let worst: number = 0;
+      girths.forEach((g: IGirth, i: number): void => {
+        const measured: number = measure(g);
+        if (measured <= 0 || overflowsBinary64(measured))
+          throw new Error(
+            `ring ${g.name} measured perimeter is not positive or overflows`,
+          );
+        worst = Math.max(worst, Math.abs(measured - g.perimeter) / g.perimeter);
+        previous[i] = residual[i]!;
+        residual[i] = measured - g.perimeter;
+        if (iteration === 0) jacobian[i * n + i] = measured / g.value;
+      });
+      if (worst <= TOLERANCE) return;
+      if (iteration !== 0) {
+        // the rank-one update that makes the Jacobian map the last step onto the last change of the residuals
+        let length: number = 0;
+        for (let j: number = 0; j < n; ++j) length += step[j]! * step[j]!;
+        if (length <= 0 || overflowsBinary64(length))
+          throw new Error("girth rings made no progress");
+        for (let i: number = 0; i < n; ++i) {
+          let miss: number = residual[i]! - previous[i]!;
+          for (let j: number = 0; j < n; ++j)
+            miss -= jacobian[i * n + j]! * step[j]!;
+          for (let j: number = 0; j < n; ++j)
+            jacobian[i * n + j]! += (miss * step[j]!) / length;
+        }
+      }
+      solve(jacobian, residual, step, n);
+      // A quasi-Newton step of finite residuals can overflow binary64.
+      if (step.some(overflowsBinary64))
+        throw new Error("girth ring solve step overflows");
+      let scale: number = 1;
+      while (
+        girths.some((g: IGirth, i: number): boolean => {
+          const candidate: number = g.value - scale * step[i]!;
+          return candidate <= 0 || overflowsBinary64(candidate);
+        })
+      ) {
+        scale /= 2;
+        if (scale === 0)
+          throw new Error(
+            "girth rings cannot take a positive representable step",
+          );
+      }
+      if (
+        girths.every(
+          (g: IGirth, i: number): boolean =>
+            g.value - scale * step[i]! === g.value,
+        )
+      )
+        throw new Error("girth rings made no representable progress");
+      girths.forEach((g: IGirth, i: number): void => {
+        step[i] = -scale * step[i]!;
+        g.value += step[i]!;
+      });
+    }
+    throw new Error(
+      `girth rings ${girths.map((g: IGirth): string => g.name).join(", ")} did not converge`,
+    );
   }
 
   /**
@@ -620,7 +2048,22 @@ export namespace AutoMovieEngineSweep {
     scales: Float64Array,
     frames: Float64Array,
   ): number {
-    return integrateSweepVolumeImplementation(moments, scales, frames);
+    const steps: number = scales.length;
+    let volume: number = 0;
+    for (let i: number = 0; i < steps; ++i) {
+      const a: number = 24 * i;
+      const m: number = a + 12;
+      const b: number = a + 24;
+      const s: number = scales[i]!;
+      volume +=
+        s * s * moments[3 * i]! * change(frames, a, b, m, 0) +
+        s *
+          s *
+          s *
+          (moments[3 * i + 1]! * change(frames, a, b, m, 3) +
+            moments[3 * i + 2]! * change(frames, a, b, m, 6));
+    }
+    return volume;
   }
 
   /**
@@ -660,7 +2103,27 @@ export namespace AutoMovieEngineSweep {
   export function interpolateMonotone(
     props: IAutoMovieInterpolateMonotone.IProps,
   ): (x: number) => number {
-    return interpolateMonotoneImplementation(props);
+    const n: number = props.knots.length;
+    if (n === 0)
+      throw new Error("monotone interpolation needs at least one knot");
+    if (props.values.length !== n)
+      throw new Error("monotone interpolation needs one value per knot");
+    const xs: number[] = [...props.knots];
+    const ys: number[] = [...props.values];
+    for (let k: number = 0; k < n; ++k) {
+      if (k > 0 && xs[k]! <= xs[k - 1]!)
+        throw new Error(`monotone interpolation knot ${k} does not increase`);
+    }
+    const period: number | undefined = props.period;
+    if (period !== undefined) {
+      if (xs[0]! < 0 || xs[n - 1]! >= period)
+        throw new Error("periodic knots must lie in [0, period)");
+    }
+    const slopes: Float64Array = new Float64Array(n);
+    const width: number = period ?? 0;
+    AutoMovieEngineMonotone.slope(xs, ys, n, width, slopes);
+    return (x: number): number =>
+      AutoMovieEngineMonotone.evaluate(xs, ys, slopes, n, width, x);
   }
 
   /**
@@ -693,7 +2156,30 @@ export namespace AutoMovieEngineSweep {
   export function interpolateSpline(
     props: IAutoMovieInterpolateSpline.IProps,
   ): (x: number) => number {
-    return interpolateSplineImplementation(props);
+    const n: number = props.knots.length;
+    if (n === 0) throw new Error("spline interpolation needs at least one knot");
+    if (props.values.length !== n)
+      throw new Error("spline interpolation needs one value per knot");
+    const xs: Float64Array = Float64Array.from(props.knots);
+    const ys: Float64Array = Float64Array.from(props.values);
+    for (let k: number = 0; k < n; ++k) {
+      if (k > 0 && xs[k]! <= xs[k - 1]!)
+        throw new Error(`spline interpolation knot ${k} does not increase`);
+    }
+    const period: number = props.period ?? 0;
+    if (props.period !== undefined && (xs[0]! < 0 || xs[n - 1]! >= period))
+      throw new Error("periodic knots must lie in [0, period)");
+    const m: Float64Array = new Float64Array(n);
+    const tension: number = AutoMovieEngineSpline.fit(
+      xs,
+      ys,
+      n,
+      period,
+      m,
+      new Float64Array(7 * n + 17),
+    );
+    return (x: number): number =>
+      AutoMovieEngineSpline.evaluate(xs, ys, m, n, period, tension, x);
   }
 
   /**
@@ -709,7 +2195,165 @@ export namespace AutoMovieEngineSweep {
   export function layoutSurfacePatches(
     network: IAutoMovieSurfaceNetwork,
   ): IAutoMovieSurfaceLayout {
-    return layoutSurfacePatchesImplementation(network);
+    const faces: number[][] = [];
+    const corners: IAutoMovieSurfaceCage["corners"] = [];
+    const uvs: number[] = [];
+    const uvFaces: number[][] = [];
+    const grids: IAutoMovieSurfaceCage.IPatch[] = [];
+    const total: number = network.patches.length;
+    function patchAt(index: number): IAutoMovieSurfaceNetwork.IPatch {
+      const patch: IAutoMovieSurfaceNetwork.IPatch | undefined =
+        network.patches[index];
+      if (patch === undefined)
+        throw new Error(`surface layout lacks patch ${index}`);
+      return patch;
+    }
+    function rectFor(
+      patch: IAutoMovieSurfaceNetwork.IPatch,
+      index: number,
+    ): IAutoMovieSurfaceNetwork.IUvRect {
+      return (
+        patch.uv ?? {
+          s: { atZero: 0, atOne: 1 },
+          t: { atZero: index / total, atOne: (index + 1) / total },
+        }
+      );
+    }
+    function emit(
+      p: number,
+      grid: number[][],
+      columns: number,
+      rows: number,
+      wrap: boolean,
+    ): void {
+      const patch: IAutoMovieSurfaceNetwork.IPatch = patchAt(p);
+      if (columns <= 0 || rows <= 0)
+        throw new Error("surface layout grid counts must be positive");
+      const used: number = wrap ? columns : columns + 1;
+      for (let j: number = 0; j <= rows; j++) {
+        const row: number[] | undefined = grid[j];
+        if (row === undefined || row.length < used)
+          throw new Error(`surface layout grid row ${j} is incomplete`);
+        for (let i: number = 0; i < used; i++)
+          if (row[i]! < 0)
+            throw new Error(`surface layout grid vertex ${i},${j} is negative`);
+      }
+      const rect: IAutoMovieSurfaceNetwork.IUvRect = rectFor(patch, p);
+      const uv: number[][] = Array.from(
+        { length: rows + 1 },
+        (_: unknown, j: number): number[] =>
+          Array.from(
+            { length: columns + 1 },
+            (__: unknown, i: number): number => {
+              uvs.push(blendUv(rect.s, i, columns), blendUv(rect.t, j, rows));
+              return uvs.length / 2 - 1;
+            },
+          ),
+      );
+      function at(i: number, j: number): number {
+        return grid[j]![wrap ? i % columns : i]!;
+      }
+      const faceList: number[] = [];
+      for (let j: number = 0; j < rows; ++j)
+        for (let i: number = 0; i < columns; ++i) {
+          const quad: Array<[number, number]> = [
+            [i, j],
+            [i + 1, j],
+            [i + 1, j + 1],
+            [i, j + 1],
+          ];
+          faceList.push(faces.length);
+          faces.push(quad.map(([a, b]: [number, number]): number => at(a, b)));
+          uvFaces.push(
+            quad.map(([a, b]: [number, number]): number => uv[b]![a]!),
+          );
+          corners.push(
+            quad.map(
+              ([a, b]: [number, number]): IAutoMovieSurfaceCoordinate => ({
+                patch: p,
+                s: a / columns,
+                t: b / rows,
+              }),
+            ) as IAutoMovieSurfaceCage["corners"][number],
+          );
+        }
+      grids[p] = { name: patch.name, columns, rows, grid: true, faces: faceList };
+    }
+    function emitFaces(
+      p: number,
+      quads: Array<Array<[number, number, number]>>,
+      columns: number,
+      rows: number,
+    ): void {
+      const patch: IAutoMovieSurfaceNetwork.IPatch = patchAt(p);
+      if (columns < 0 || rows < 0)
+        throw new Error("surface layout counts must be nonnegative");
+      for (const quad of quads) {
+        if (quad.length !== 4)
+          throw new Error("surface layout requires four chart corners per quad");
+        for (const corner of quad) {
+          if (corner.length !== 3)
+            throw new Error(
+              "surface layout requires complete ordinal, s and t triples",
+            );
+          const [vertex, s, t] = corner;
+          if (vertex < 0 || s < 0 || s > 1 || t < 0 || t > 1)
+            throw new Error(
+              "surface layout requires a vertex and chart coordinates in 0 to 1",
+            );
+        }
+      }
+      const rect: IAutoMovieSurfaceNetwork.IUvRect = rectFor(patch, p);
+      const shared: Map<string, number> = new Map();
+      function uv(s: number, t: number): number {
+        const key: string = `${s},${t}`;
+        let i: number | undefined = shared.get(key);
+        if (i === undefined) {
+          uvs.push(blendUv(rect.s, s, 1), blendUv(rect.t, t, 1));
+          shared.set(key, (i = uvs.length / 2 - 1));
+        }
+        return i;
+      }
+      const faceList: number[] = [];
+      for (const quad of quads) {
+        faceList.push(faces.length);
+        faces.push(quad.map(([v]: [number, number, number]): number => v));
+        uvFaces.push(
+          quad.map(([, s, t]: [number, number, number]): number => uv(s, t)),
+        );
+        corners.push(
+          quad.map(
+            ([, s, t]: [
+              number,
+              number,
+              number,
+            ]): IAutoMovieSurfaceCoordinate => ({ patch: p, s, t }),
+          ) as IAutoMovieSurfaceCage["corners"][number],
+        );
+      }
+      grids[p] = {
+        name: patch.name,
+        columns,
+        rows,
+        grid: false,
+        faces: faceList,
+      };
+    }
+    function check(): void {
+      // every directed edge once: patches neither overlap nor disagree in winding
+      const directed: Set<string> = new Set();
+      faces.forEach((quad: number[]): void => {
+        for (let k: number = 0; k < 4; ++k) {
+          const key: string = `${quad[k]},${quad[(k + 1) % 4]}`;
+          if (directed.has(key))
+            throw new Error(
+              `patches overlap or wind inconsistently at edge ${key}`,
+            );
+          directed.add(key);
+        }
+      });
+    }
+    return { faces, uvs, uvFaces, corners, grids, emit, emitFaces, check };
   }
 
   /**
@@ -768,7 +2412,98 @@ export namespace AutoMovieEngineSweep {
       Pick<IAutoMovieSurfaceCoordinate, "s" | "t">,
     ]
   > {
-    return layoutSurfaceTransitionImplementation(start, end, rows);
+    for (const n of [start, end, rows])
+      if (n < 1)
+        throw new Error(`transition counts must be positive integers, not ${n}`);
+    const fine: number = Math.max(start, end);
+    const coarse: number = Math.min(start, end);
+    if ((fine - coarse) % 2 !== 0)
+      throw new Error(
+        `transition counts ${start} and ${end} must differ by an even number`,
+      );
+    if (fine > 2 * coarse)
+      throw new Error(
+        `transition count ${fine} is more than twice ${coarse}; chain two bands`,
+      );
+    const quads: Array<[ICorner, ICorner, ICorner, ICorner]> = [];
+    const middle: number = Math.floor(rows / 2);
+    // the plain rows: start count before the middle row, end count after it
+    for (let r: number = 0; r < rows; ++r) {
+      if (r === middle) continue;
+      const n: number = r < middle ? start : end;
+      for (let i: number = 0; i < n; ++i)
+        quads.push([
+          { s: i / n, t: r / rows },
+          { s: (i + 1) / n, t: r / rows },
+          { s: (i + 1) / n, t: (r + 1) / rows },
+          { s: i / n, t: (r + 1) / rows },
+        ]);
+    }
+    const blocks: number = (fine - coarse) / 2;
+    const items: number = coarse - blocks;
+    // items that are blocks: each block's centre, rounded toward the row's middle
+    const holds: Set<number> = new Set();
+    for (let i: number = 0; i < blocks; ++i) {
+      const centre: number = ((i + 0.5) * items) / blocks;
+      holds.add(
+        centre < items / 2
+          ? Math.floor(centre)
+          : centre > items / 2
+            ? Math.ceil(centre) - 1
+            : Math.floor(centre),
+      );
+    }
+    // in canonical orientation the fine ring is at the row's bottom; a band that grows is the mirror across the row
+    const flip: boolean = start < end;
+    function at(s: number, tau: number): ICorner {
+      return {
+        s,
+        t: (middle + (flip ? 1 - tau : tau)) / rows,
+      };
+    }
+    function push(q: [ICorner, ICorner, ICorner, ICorner]): void {
+      quads.push(flip ? [q[3], q[2], q[1], q[0]] : q);
+    }
+    let f: number = 0;
+    let c: number = 0;
+    for (let item: number = 0; item < items; ++item) {
+      if (!holds.has(item)) {
+        push([
+          at(f / fine, 0),
+          at((f + 1) / fine, 0),
+          at((c + 1) / coarse, 1),
+          at(c / coarse, 1),
+        ]);
+        f += 1;
+        c += 1;
+        continue;
+      }
+      const b: ICorner[] = [0, 1, 2, 3, 4].map(
+        (k: number): ICorner => at((f + k) / fine, 0),
+      );
+      const t: ICorner[] = [0, 1, 2].map(
+        (k: number): ICorner => at((c + k) / coarse, 1),
+      );
+      function half(k: number, top: number): ICorner {
+        return at(((f + k) / fine + (c + top) / coarse) / 2, 0.5);
+      }
+      const i1: ICorner = half(1, 0.5);
+      const m: ICorner = half(2, 1);
+      const i2: ICorner = half(3, 1.5);
+      push([b[0]!, b[1]!, i1, t[0]!]);
+      push([b[1]!, b[2]!, m, i1]);
+      push([b[2]!, b[3]!, i2, m]);
+      push([b[3]!, b[4]!, t[2]!, i2]);
+      push([i1, m, t[1]!, t[0]!]);
+      push([m, i2, t[2]!, t[1]!]);
+      f += 4;
+      c += 2;
+    }
+    if (f !== fine || c !== coarse)
+      throw new Error(
+        `transition blocks cover ${f} of ${fine} fine and ${c} of ${coarse} coarse columns`,
+      );
+    return quads;
   }
 
   /**
@@ -785,7 +2520,34 @@ export namespace AutoMovieEngineSweep {
     spine: IAutoMovieSweepSpine,
     frames: boolean,
   ): IAutoMovieSweepTransport {
-    return loadSweepSpineImplementation(spine, frames);
+    const transport: IAutoMovieSweepTransport = transportSweepSpine(
+      spine.points.length,
+      frames,
+    );
+    spine.points.forEach((p: IAutoMovieVector3, k: number): void => {
+      transport.points[3 * k] = p.x;
+      transport.points[3 * k + 1] = p.y;
+      transport.points[3 * k + 2] = p.z;
+    });
+    function write(
+      target: Float64Array,
+      v: IAutoMovieVector3 | undefined,
+      what: string,
+    ): void {
+      if (v === undefined) return;
+      if (Math.hypot(v.x, v.y, v.z) === 0)
+        throw new Error(`sweep spine ${what} tangent must not be zero`);
+      target[0] = v.x;
+      target[1] = v.y;
+      target[2] = v.z;
+    }
+    transport.normal[0] = spine.normal.x;
+    transport.normal[1] = spine.normal.y;
+    transport.normal[2] = spine.normal.z;
+    write(transport.start, spine.tangents?.start, "start");
+    write(transport.end, spine.tangents?.end, "end");
+    transport.update();
+    return transport;
   }
 
   /**
@@ -801,7 +2563,36 @@ export namespace AutoMovieEngineSweep {
   export function locateSurfaceCoordinate(
     props: IAutoMovieLocateSurfaceCoordinate.IProps,
   ): IAutoMovieSubdivisionParameter {
-    return locateSurfaceCoordinateImplementation(props);
+    const { patch, s, t }: typeof props.coordinate = props.coordinate;
+    const grid: IAutoMovieSurfaceCage.IPatch | undefined =
+      props.cage.patches[patch];
+    if (grid === undefined)
+      throw new Error(
+        `surface coordinate names patch ${patch}, which the cage lacks`,
+      );
+    if (s < 0 || s > 1 || t < 0 || t > 1)
+      throw new Error("surface coordinate s and t must lie in 0 to 1");
+    if (!grid.grid) return within(props.cage, patch, grid, s, t);
+    if (
+      grid.columns <= 0 ||
+      grid.rows <= 0 ||
+      grid.faces.length !== grid.columns * grid.rows
+    )
+      throw new Error("surface patch has an incomplete regular grid");
+    const i: number = Math.min(grid.columns - 1, Math.floor(s * grid.columns));
+    const j: number = Math.min(grid.rows - 1, Math.floor(t * grid.rows));
+    const face: number = grid.faces[j * grid.columns + i]!;
+    if (
+      readSurfaceFaceCoordinates(props.cage, face, "surface coordinate")[0]
+        .patch !== patch
+    )
+      throw new Error(`surface coordinate face ${face} belongs to another patch`);
+    return {
+      face,
+      corner: null,
+      u: s * grid.columns - i,
+      v: t * grid.rows - j,
+    };
   }
 
   /**
@@ -817,7 +2608,74 @@ export namespace AutoMovieEngineSweep {
   export function locateSurfaceVertices(
     props: IAutoMovieLocateSurfaceVertices.IProps,
   ): IAutoMovieSurfaceLocation[] {
-    return locateSurfaceVerticesImplementation(props);
+    const patches: IAutoMovieSurfaceNetwork.IPatch[] = props.network.patches;
+    if (
+      patches.length !== props.cage.patches.length ||
+      patches.findIndex(
+        (p: IAutoMovieSurfaceNetwork.IPatch, k: number): boolean =>
+          p.name !== props.cage.patches[k]!.name,
+      ) !== -1
+    )
+      throw new Error("the cage was not sampled from this network");
+    return Array.from(
+      props.parameters,
+      (
+        at: IAutoMovieSubdivisionParameter,
+        index: number,
+      ): IAutoMovieSurfaceLocation => {
+        const corners: IAutoMovieSurfaceCage["corners"][number] =
+          readSurfaceFaceCoordinates(props.cage, at.face, `vertex ${index}`);
+        if (at.corner !== null)
+          throw new Error(
+            `vertex ${index} lies on face ${at.face}, which is not a quad`,
+          );
+        const { u, v }: typeof at = at;
+        if (u < 0 || u > 1 || v < 0 || v > 1)
+          throw new Error(`vertex ${index} has face coordinates outside 0 to 1`);
+        const w0: number = (1 - u) * (1 - v);
+        const w1: number = u * (1 - v);
+        const w2: number = u * v;
+        const w3: number = (1 - u) * v;
+        const coordinate: IAutoMovieSurfaceCoordinate = {
+          patch: corners[0].patch,
+          s: Math.min(
+            1,
+            w0 * corners[0].s +
+              w1 * corners[1].s +
+              w2 * corners[2].s +
+              w3 * corners[3].s,
+          ),
+          t: Math.min(
+            1,
+            w0 * corners[0].t +
+              w1 * corners[1].t +
+              w2 * corners[2].t +
+              w3 * corners[3].t,
+          ),
+        };
+        const patch: IAutoMovieSurfaceNetwork.IPatch = patches[coordinate.patch]!;
+        if (patch.type !== "sweep" && patch.type !== "transition")
+          return { coordinate, name: patch.name, sweep: null };
+        const rangeU: number = patch.u.end - patch.u.start,
+          rangeV: number = patch.v.end - patch.v.start;
+        const sweepU: number = patch.u.start + coordinate.t * rangeU,
+          sweepV: number = patch.v.start + coordinate.s * rangeV;
+        // Detects overflow of this code's own chart mapping, not an invalid
+        // input, with each range tested before a zero coordinate meets it.
+        if (
+          overflowsBinary64(rangeU) ||
+          overflowsBinary64(rangeV) ||
+          overflowsBinary64(sweepU) ||
+          overflowsBinary64(sweepV)
+        )
+          throw new Error(`vertex ${index} has an overflowed sweep coordinate`);
+        return {
+          coordinate,
+          name: patch.name,
+          sweep: { name: patch.sweep, u: sweepU, v: sweepV },
+        };
+      },
+    );
   }
 
   /**
@@ -845,7 +2703,60 @@ export namespace AutoMovieEngineSweep {
   export function locateSweepPoint(
     props: IAutoMovieLocateSweepPoint.IProps,
   ): IAutoMovieLocateSweepPoint.IResult {
-    return locateSweepPointImplementation(props);
+    const { surface, point }: typeof props = props;
+    if (surface.sweep.correspondence === "parameter")
+      throw new Error("sweep point location requires direction correspondence");
+    function plane(u: number): number {
+      const f: IAutoMovieSweepFrame = surface.frame(u);
+      return (
+        (point.x - f.origin.x) * f.normal.x +
+        (point.y - f.origin.y) * f.normal.y +
+        (point.z - f.origin.z) * f.normal.z
+      );
+    }
+    const candidates: number[] = [];
+    let previous: number = plane(0);
+    for (let k: number = 1; k <= SAMPLES; ++k) {
+      const u: number = k / SAMPLES;
+      const value: number = plane(u);
+      if (previous === 0) candidates.push((k - 1) / SAMPLES);
+      else if (previous * value < 0) {
+        let a: number = (k - 1) / SAMPLES;
+        let b: number = u;
+        let fa: number = previous;
+        for (let step: number = 0; step < LOCATE_SWEEP_POINT_BISECTIONS; ++step) {
+          const middle: number = (a + b) / 2;
+          const fm: number = plane(middle);
+          if (fa * fm <= 0) b = middle;
+          else {
+            a = middle;
+            fa = fm;
+          }
+        }
+        candidates.push((a + b) / 2);
+      }
+      previous = value;
+    }
+    if (previous === 0) candidates.push(1);
+    if (candidates.length === 0)
+      candidates.push(Math.abs(plane(0)) <= Math.abs(plane(1)) ? 0 : 1);
+    let best: ILocateSweepPointBest | null = null;
+    for (const u of candidates) {
+      const f: IAutoMovieSweepFrame = surface.frame(u);
+      const d: IAutoMovieVector3 = {
+        x: point.x - f.origin.x,
+        y: point.y - f.origin.y,
+        z: point.z - f.origin.z,
+      };
+      const x: number = d.x * f.x.x + d.y * f.x.y + d.z * f.x.z;
+      const y: number = d.x * f.y.x + d.y * f.y.y + d.z * f.y.z;
+      const turn: number = Math.atan2(y, x) / (2 * Math.PI);
+      const v: number = turn - Math.floor(turn);
+      const offset: number = Math.hypot(x, y) - surface.radius(u, v);
+      if (best === null || Math.abs(offset) < Math.abs(best.offset))
+        best = { u, v, offset };
+    }
+    return best!;
   }
 
   /**
@@ -871,7 +2782,38 @@ export namespace AutoMovieEngineSweep {
   export function mapSurfaceTier(
     props: IAutoMovieMapSurfaceTier.IProps,
   ): IAutoMovieMapSurfaceTier.IResult {
-    return mapSurfaceTierImplementation(props);
+    function names(c: IAutoMovieSurfaceCage): string {
+      return c.patches
+        .map((p: IAutoMovieSurfaceCage.IPatch): string => p.name)
+        .join("\u0000");
+    }
+    if (names(props.from) !== names(props.to))
+      throw new Error("tiers must come from the same network");
+    const corners: IAutoMovieSurfaceCage["corners"][number] | undefined =
+      props.from.corners[props.at.face];
+    if (corners === undefined)
+      throw new Error(`face ${props.at.face} is out of range`);
+    const { u, v }: typeof props.at = props.at;
+    if (u < 0 || u > 1 || v < 0 || v > 1)
+      throw new Error("face coordinates must lie in 0 to 1");
+    const w: number[] = [(1 - u) * (1 - v), u * (1 - v), u * v, (1 - u) * v];
+    const coordinate: IAutoMovieSurfaceCoordinate = {
+      patch: corners[0].patch,
+      s: corners.reduce(
+        (sum: number, c: IAutoMovieSurfaceCoordinate, k: number): number =>
+          sum + w[k]! * c.s,
+        0,
+      ),
+      t: corners.reduce(
+        (sum: number, c: IAutoMovieSurfaceCoordinate, k: number): number =>
+          sum + w[k]! * c.t,
+        0,
+      ),
+    };
+    return {
+      at: locateSurfaceCoordinate({ cage: props.to, coordinate }),
+      coordinate,
+    };
   }
 
   /**
@@ -902,7 +2844,23 @@ export namespace AutoMovieEngineSweep {
    * @returns Cubic metres.
    */
   export function measureSweepVolume(surface: IAutoMovieSweepSurface): number {
-    return measureSweepVolumeImplementation(surface);
+    const moments: Float64Array = momentSweepSections(surface);
+    const steps: number = moments.length / 3;
+    const scales: Float64Array = Float64Array.from(
+      { length: steps },
+      (_: unknown, i: number): number => surface.scale((i + 0.5) / steps),
+    );
+    const frames: Float64Array = new Float64Array(12 * (2 * steps + 1));
+    for (let j: number = 0; j <= 2 * steps; ++j) {
+      const f: IAutoMovieSweepFrame = surface.frame(j / (2 * steps));
+      frames.set(
+        [f.origin, f.x, f.y, f.normal].flatMap(
+          (v: IAutoMovieVector3): number[] => [v.x, v.y, v.z],
+        ),
+        12 * j,
+      );
+    }
+    return integrateSweepVolume(moments, scales, frames);
   }
 
   /**
@@ -968,7 +2926,33 @@ export namespace AutoMovieEngineSweep {
   export function momentSweepSections(
     surface: IAutoMovieSweepSurface,
   ): Float64Array {
-    return momentSweepSectionsImplementation(surface);
+    const out: Float64Array = new Float64Array(3 * STEPS);
+    const cos: Float64Array = Float64Array.from(
+      { length: DIRECTIONS },
+      (_: unknown, d: number): number =>
+        Math.cos((2 * Math.PI * (d + 0.5)) / DIRECTIONS),
+    );
+    const sin: Float64Array = Float64Array.from(
+      { length: DIRECTIONS },
+      (_: unknown, d: number): number =>
+        Math.sin((2 * Math.PI * (d + 0.5)) / DIRECTIONS),
+    );
+    for (let i: number = 0; i < STEPS; ++i) {
+      const u: number = (i + 0.5) / STEPS;
+      let area: number = 0;
+      let mx: number = 0;
+      let my: number = 0;
+      for (let d: number = 0; d < DIRECTIONS; ++d) {
+        const r: number = surface.profile(u, (d + 0.5) / DIRECTIONS);
+        area += r * r;
+        mx += r * r * r * cos[d]!;
+        my += r * r * r * sin[d]!;
+      }
+      out[3 * i] = (area * Math.PI) / DIRECTIONS;
+      out[3 * i + 1] = (mx * 2 * Math.PI) / (3 * DIRECTIONS);
+      out[3 * i + 2] = (my * 2 * Math.PI) / (3 * DIRECTIONS);
+    }
+    return out;
   }
 
   /**
@@ -995,7 +2979,110 @@ export namespace AutoMovieEngineSweep {
   export function orientSweep(
     props: IAutoMovieOrientSweep.IProps,
   ): IAutoMovieSweepOrientation {
-    return orientSweepImplementation(props);
+    const { transport, knots, fixed } = props;
+    const count: number = knots.length;
+    const rotations: Float64Array = new Float64Array(4 * count);
+    const given: Uint8Array = new Uint8Array(count);
+    const offsets: Float64Array = new Float64Array(4 * count);
+    // the first frame for the fixed orientation; scratch holds a carried frame and quaternions in turn
+    const first: Float64Array = new Float64Array(12);
+    const scratch: Float64Array = new Float64Array(28);
+    let turned: boolean = false;
+
+    function carried(u: number, out: Float64Array, at: number): void {
+      transport.frame(u, out, at);
+      if (fixed) for (let a: number = 3; a < 12; ++a) out[at + a] = first[a]!;
+    }
+    function update(): void {
+      if (fixed) transport.frame(0, first, 0);
+      turned = false;
+      for (let k: number = 0; k < count; ++k) {
+        const o: number = 4 * k;
+        if (given[k] === 0) {
+          offsets[o] = 0;
+          offsets[o + 1] = 0;
+          offsets[o + 2] = 0;
+          offsets[o + 3] = 1;
+          continue;
+        }
+        turned = true;
+        carried(knots[k]!, scratch, 0);
+        AutoMovieEngineSweepRotation.fromBasis(scratch, 3, 6, 9, scratch, 12);
+        AutoMovieEngineSweepRotation.conjugate(scratch, 12, scratch, 12);
+        for (let a: number = 0; a < 4; ++a) scratch[16 + a] = rotations[o + a]!;
+        AutoMovieEngineSweepRotation.normalize(scratch, 16);
+        AutoMovieEngineSweepRotation.multiply(
+          scratch,
+          12,
+          scratch,
+          16,
+          offsets,
+          o,
+        );
+        AutoMovieEngineSweepRotation.normalize(offsets, o);
+      }
+    }
+    // the interpolated turn at u, written at scratch[16]
+    function offset(u: number): void {
+      const last: number = count - 1;
+      if (u <= knots[0]! || u >= knots[last]!) {
+        const k: number = u <= knots[0]! ? 0 : last;
+        for (let a: number = 0; a < 4; ++a) scratch[16 + a] = offsets[4 * k + a]!;
+        return;
+      }
+      let k: number = 0;
+      while (knots[k + 1]! < u) ++k;
+      const t: number = (u - knots[k]!) / (knots[k + 1]! - knots[k]!);
+      const a: number = 4 * k;
+      const b: number = 4 * (k + 1);
+      const dot: number =
+        offsets[a]! * offsets[b]! +
+        offsets[a + 1]! * offsets[b + 1]! +
+        offsets[a + 2]! * offsets[b + 2]! +
+        offsets[a + 3]! * offsets[b + 3]!;
+      const sign: number = dot < 0 ? -1 : 1;
+      for (let c: number = 0; c < 4; ++c)
+        scratch[16 + c] =
+          offsets[a + c]! + (sign * offsets[b + c]! - offsets[a + c]!) * t;
+      AutoMovieEngineSweepRotation.normalize(scratch, 16);
+    }
+    function frame(input: number, out: Float64Array, at: number): void {
+      const u: number = Math.min(1, Math.max(0, input));
+      carried(u, out, at);
+      if (!turned) return;
+      AutoMovieEngineSweepRotation.fromBasis(
+        out,
+        at + 3,
+        at + 6,
+        at + 9,
+        scratch,
+        12,
+      );
+      offset(u);
+      AutoMovieEngineSweepRotation.multiply(
+        scratch,
+        12,
+        scratch,
+        16,
+        scratch,
+        20,
+      );
+      // the turned plane's axes are the rotation's columns
+      for (let axis: number = 0; axis < 3; ++axis) {
+        scratch[24] = axis === 0 ? 1 : 0;
+        scratch[25] = axis === 1 ? 1 : 0;
+        scratch[26] = axis === 2 ? 1 : 0;
+        AutoMovieEngineSweepRotation.rotate(
+          scratch,
+          20,
+          scratch,
+          24,
+          out,
+          at + 3 + 3 * axis,
+        );
+      }
+    }
+    return { rotations, given, update, frame };
   }
 
   /**
@@ -1022,7 +3109,129 @@ export namespace AutoMovieEngineSweep {
   export function parameterizeSweepSection(
     section: Exclude<IAutoMovieSweepSection, IAutoMovieSweepSectionRadial>,
   ): IAutoMovieParameterizeSweepSection.IResult {
-    return parameterizeSweepSectionImplementation(section);
+    if (section.type === "superellipse") {
+      const half: number[] = [
+        section.right,
+        section.up,
+        section.left,
+        section.down,
+      ];
+      half.forEach((h: number): void => {
+        if (h <= 0) throw new Error("superellipse half-axes must be positive");
+      });
+      const exponents: number[] = [
+        section.exponents.upperRight,
+        section.exponents.upperLeft,
+        section.exponents.lowerLeft,
+        section.exponents.lowerRight,
+      ];
+      exponents.forEach((n: number): void => {
+        if (n < 1 || n > 20)
+          throw new Error("superellipse exponents must lie in [1, 20]");
+      });
+      const cx: number = section.centre?.x ?? 0;
+      const cy: number = section.centre?.y ?? 0;
+      return {
+        segments: 4,
+        point: (t: number): IAutoMovieSweepSection.IPoint => {
+          const p: number = 2 * Math.PI * (t - Math.floor(t));
+          const q: number = Math.min(3, Math.floor(p / (Math.PI / 2)));
+          const n: number = exponents[q]!;
+          const c: number = Math.cos(p);
+          const s: number = Math.sin(p);
+          const a: number = c >= 0 ? section.right : section.left;
+          const b: number = s >= 0 ? section.up : section.down;
+          return {
+            x: cx + a * Math.sign(c) * Math.pow(Math.abs(c), 2 / n),
+            y: cy + b * Math.sign(s) * Math.pow(Math.abs(s), 2 / n),
+          };
+        },
+      };
+    }
+    const points: IAutoMovieSweepSection.IPoint[] = section.points;
+    const m: number = points.length;
+    function at(k: number): IAutoMovieSweepSection.IPoint {
+      return points[((k % m) + m) % m]!;
+    }
+    if (section.type === "polygon") {
+      if (m < 3) throw new Error("polygon section needs at least three points");
+      return {
+        segments: m,
+        point: (t: number): IAutoMovieSweepSection.IPoint => {
+          const x: number = (t - Math.floor(t)) * m;
+          const i: number = Math.min(m - 1, Math.floor(x));
+          const s: number = x - i;
+          const a: IAutoMovieSweepSection.IPoint = at(i);
+          const b: IAutoMovieSweepSection.IPoint = at(i + 1);
+          return s === 0
+            ? { x: a.x, y: a.y }
+            : { x: a.x + (b.x - a.x) * s, y: a.y + (b.y - a.y) * s };
+        },
+      };
+    }
+    if (section.type === "bspline") {
+      if (m < 3)
+        throw new Error("B-spline section needs at least three control points");
+      return {
+        segments: m,
+        point: (t: number): IAutoMovieSweepSection.IPoint => {
+          const x: number = (t - Math.floor(t)) * m;
+          const i: number = Math.min(m - 1, Math.floor(x));
+          const s: number = x - i;
+          const w: number[] = [
+            (1 - s) ** 3 / 6,
+            (3 * s ** 3 - 6 * s ** 2 + 4) / 6,
+            (-3 * s ** 3 + 3 * s ** 2 + 3 * s + 1) / 6,
+            s ** 3 / 6,
+          ];
+          const p: IAutoMovieSweepSection.IPoint[] = [
+            at(i - 1),
+            at(i),
+            at(i + 1),
+            at(i + 2),
+          ];
+          return {
+            x: w.reduce(
+              (sum: number, wk: number, k: number): number => sum + wk * p[k]!.x,
+              0,
+            ),
+            y: w.reduce(
+              (sum: number, wk: number, k: number): number => sum + wk * p[k]!.y,
+              0,
+            ),
+          };
+        },
+      };
+    }
+    if (m < 3 || m % 3 !== 0)
+      throw new Error("Bezier section needs a positive multiple of three points");
+    const segments: number = m / 3;
+    return {
+      segments,
+      point: (t: number): IAutoMovieSweepSection.IPoint => {
+        const x: number = (t - Math.floor(t)) * segments;
+        const i: number = Math.min(segments - 1, Math.floor(x));
+        const s: number = x - i;
+        const r: number = 1 - s;
+        const w: number[] = [r * r * r, 3 * r * r * s, 3 * r * s * s, s * s * s];
+        const p: IAutoMovieSweepSection.IPoint[] = [
+          at(3 * i),
+          at(3 * i + 1),
+          at(3 * i + 2),
+          at(3 * i + 3),
+        ];
+        return {
+          x: w.reduce(
+            (sum: number, wk: number, k: number): number => sum + wk * p[k]!.x,
+            0,
+          ),
+          y: w.reduce(
+            (sum: number, wk: number, k: number): number => sum + wk * p[k]!.y,
+            0,
+          ),
+        };
+      },
+    };
   }
 
   /**
@@ -1037,7 +3246,34 @@ export namespace AutoMovieEngineSweep {
   export function pathSweepTransport(
     transport: IAutoMovieSweepTransport,
   ): IAutoMovieSweepPath {
-    return pathSweepTransportImplementation(transport);
+    const out: Float64Array = new Float64Array(12);
+    function vector(at: number): IAutoMovieVector3 {
+      return {
+        x: out[at]!,
+        y: out[at + 1]!,
+        z: out[at + 2]!,
+      };
+    }
+    return {
+      length: transport.length(),
+      point: (u: number): IAutoMovieVector3 => {
+        transport.point(u, out, 0);
+        return vector(0);
+      },
+      tangent: (u: number): IAutoMovieVector3 => {
+        transport.tangent(u, out, 0);
+        return vector(0);
+      },
+      frame: (u: number): IAutoMovieSweepFrame => {
+        transport.frame(u, out, 0);
+        return {
+          origin: vector(0),
+          x: vector(3),
+          y: vector(6),
+          normal: vector(9),
+        };
+      },
+    };
   }
 
   /**
@@ -1135,7 +3371,101 @@ export namespace AutoMovieEngineSweep {
   export function registerSurfaceVertices(
     sweepRig: (name: string) => IAutoMovieSweepRig,
   ): IAutoMovieSurfaceRegistry {
-    return registerSurfaceVerticesImplementation(sweepRig);
+    const index: Map<string, number> = new Map();
+    const writers: Array<(targets: Float64Array) => void> = [];
+    let vertices: number = 0;
+    let finalized: boolean = false;
+    const bindings: Array<IRegisterSurfaceVerticesBinding> = [];
+    function open(): void {
+      if (finalized) throw new Error("surface registry is already finalized");
+    }
+    function reserve(key: string): number {
+      open();
+      const i: number = vertices++;
+      index.set(key, i);
+      return i;
+    }
+    function vertex(
+      key: string,
+      make: () => (out: Float64Array, at: number) => void,
+    ): number {
+      open();
+      let i: number | undefined = index.get(key);
+      if (i === undefined) {
+        const write: (out: Float64Array, at: number) => void = make();
+        const at: number = 3 * (i = reserve(key));
+        writers.push((targets: Float64Array): void => write(targets, at));
+      }
+      return i;
+    }
+    const pending: Map<string, IPending> = new Map();
+    function admit(sample: IAutoMovieSurfaceSample): number {
+      open();
+      const point: IAutoMovieSurfaceSample["point"] = sample.point;
+      if (point === null) return vertex(sample.key, sample.writer);
+      let entry: IPending | undefined = pending.get(sample.key);
+      if (entry === undefined) {
+        const at: number = 3 * reserve(sample.key);
+        const created: IPending = {
+          sweep: point.sweep,
+          u: point.u,
+          v: point.v,
+          cell: [Infinity, Infinity, Infinity, Infinity],
+          write: (): void => undefined,
+        };
+        writers.push((targets: Float64Array): void => created.write(targets, at));
+        pending.set(sample.key, (entry = created));
+      }
+      for (let k: number = 0; k < 4; ++k)
+        entry.cell[k] = Math.min(entry.cell[k]!, point.cell[k]!);
+      return index.get(sample.key)!;
+    }
+    function finalize(): void {
+      open();
+      finalized = true;
+      try {
+        for (const entry of pending.values()) {
+          const cell: [number, number, number, number] = [0, 0, 0, 0];
+          for (const axis of [0, 2]) {
+            const below: number = entry.cell[axis]!;
+            const above: number = entry.cell[axis + 1]!;
+            // An unbounded side keeps the initial Infinity sentinel.
+            cell[axis] =
+              below !== Infinity ? below : above !== Infinity ? above : 0;
+            cell[axis + 1] = above !== Infinity ? above : cell[axis]!;
+          }
+          entry.cell = cell;
+          entry.write = sweepRig(entry.sweep).sample(entry.u, entry.v, cell);
+        }
+        for (const request of bindings)
+          request.bind(pending.get(request.key) ?? null);
+      } finally {
+        bindings.length = 0;
+        pending.clear();
+      }
+    }
+    function bindSweep(
+      key: string,
+      bind: (sample: IAutoMovieSurfaceRegistry.ISweep | null) => void,
+    ): void {
+      open();
+      bindings.push({ key, bind });
+    }
+    function existing(key: string, what: string): number {
+      const i: number | undefined = index.get(key);
+      if (i === undefined) throw new Error(`${what} names a point no patch made`);
+      return i;
+    }
+    return {
+      writers,
+      count: (): number => vertices,
+      reserve,
+      vertex,
+      admit,
+      finalize,
+      bindSweep,
+      existing,
+    };
   }
 
   /**
@@ -1177,7 +3507,162 @@ export namespace AutoMovieEngineSweep {
   export function rigSurfaceBridge(
     props: IAutoMovieRigSurfaceBridge.IProps,
   ): (targets: Float64Array) => void {
-    return rigSurfaceBridgeImplementation(props);
+    const { rows, tension, interior, probes } = props;
+    const n: number = props.from.length;
+    const ia: Int32Array = Int32Array.from(props.fromIndex);
+    const ib: Int32Array = Int32Array.from(props.toIndex);
+    const arcA: Float64Array = new Float64Array(n + 1);
+    const arcB: Float64Array = new Float64Array(n + 1);
+    // Hermite weights h00, h10, h01, h11 of each interior row
+    const basis: Float64Array = new Float64Array(4 * rows);
+    for (let j: number = 1; j < rows; ++j) {
+      const t: number = j / rows;
+      basis.set(
+        [
+          2 * t ** 3 - 3 * t ** 2 + 1,
+          t ** 3 - 2 * t ** 2 + t,
+          -2 * t ** 3 + 3 * t ** 2,
+          t ** 3 - t ** 2,
+        ],
+        4 * j,
+      );
+    }
+    // directions at the two loop points, a chord's ends and a base vector in turn
+    const scratch: Float64Array = new Float64Array(15);
+
+    function arcs(
+      targets: Float64Array,
+      index: Int32Array,
+      arc: Float64Array,
+    ): void {
+      arc[0] = 0;
+      for (let k: number = 1; k <= n; ++k) {
+        const a: number = 3 * index[k % n]!;
+        const b: number = 3 * index[k - 1]!;
+        arc[k] =
+          arc[k - 1]! +
+          Math.hypot(
+            targets[a]! - targets[b]!,
+            targets[a + 1]! - targets[b + 1]!,
+            targets[a + 2]! - targets[b + 2]!,
+          );
+      }
+    }
+    // the loop's point at a distance along it, closed, written at scratch[at]
+    function along(
+      targets: Float64Array,
+      index: Int32Array,
+      arc: Float64Array,
+      distance: number,
+      at: number,
+    ): void {
+      const total: number = arc[n]!;
+      const d: number = ((distance % total) + total) % total;
+      let k: number = 0;
+      while (k < n - 1 && arc[k + 1]! <= d) ++k;
+      const span: number = arc[k + 1]! - arc[k]!;
+      const w: number = span > 0 ? (d - arc[k]!) / span : 0;
+      const a: number = 3 * index[k]!;
+      const b: number = 3 * index[(k + 1) % n]!;
+      for (let c: number = 0; c < 3; ++c)
+        scratch[at + c] =
+          targets[a + c]! + (targets[b + c]! - targets[a + c]!) * w;
+    }
+    // the unit direction a column leaves or reaches loop point k along, written at scratch[at]
+    function direction(
+      targets: Float64Array,
+      loop: IAutoMovieSurfaceSample[],
+      index: Int32Array,
+      arc: Float64Array,
+      probe: number,
+      k: number,
+      reach: number,
+      rule: IAutoMovieSurfaceNetwork.ILoop["tangent"],
+      at: number,
+    ): void {
+      const point: IAutoMovieSurfaceSample = loop[k]!;
+      if (point.sweep !== null) {
+        const p: Float64Array = point.sweep.rig.probes;
+        const o: number = 6 * probe;
+        if (rule === "forward" || rule === "backward") {
+          const size: number =
+            Math.hypot(p[o + 3]!, p[o + 4]!, p[o + 5]!) *
+            (rule === "forward" ? 1 : -1);
+          for (let c: number = 0; c < 3; ++c)
+            scratch[at + c] = p[o + 3 + c]! / size;
+        } else
+          for (let c: number = 0; c < 3; ++c)
+            scratch[at + c] = p[o + c]! * (rule === "inward" ? -1 : 1);
+      } else if (rule === "across")
+        point.curve!.rig.normal(point.curve!.t, scratch, at);
+      else point.curve!.rig.direction(scratch, at);
+      if (rule !== "across") return;
+      const before: number =
+        arc[k]! - arc[(k + n - 1) % n]! + (k === 0 ? arc[n]! : 0);
+      const step: number = Math.max(reach, arc[k + 1]! - arc[k]!, before);
+      along(targets, index, arc, arc[k]! + step, 6);
+      along(targets, index, arc, arc[k]! - step, 9);
+      const cx: number = scratch[6]! - scratch[9]!;
+      const cy: number = scratch[7]! - scratch[10]!;
+      const cz: number = scratch[8]! - scratch[11]!;
+      const nx: number = scratch[at]!;
+      const ny: number = scratch[at + 1]!;
+      const nz: number = scratch[at + 2]!;
+      const x: number = ny * cz - nz * cy;
+      const y: number = nz * cx - nx * cz;
+      const z: number = nx * cy - ny * cx;
+      const size: number = Math.hypot(x, y, z);
+      scratch[at] = x / size;
+      scratch[at + 1] = y / size;
+      scratch[at + 2] = z / size;
+    }
+    return (targets: Float64Array): void => {
+      arcs(targets, ia, arcA);
+      arcs(targets, ib, arcB);
+      for (let k: number = 0; k < n; ++k) {
+        const a: number = 3 * ia[k]!;
+        const b: number = 3 * ib[k]!;
+        const m: number =
+          tension *
+          Math.hypot(
+            targets[b]! - targets[a]!,
+            targets[b + 1]! - targets[a + 1]!,
+            targets[b + 2]! - targets[a + 2]!,
+          );
+        direction(
+          targets,
+          props.from,
+          ia,
+          arcA,
+          probes[k]!,
+          k,
+          m / rows,
+          props.fromRule,
+          0,
+        );
+        direction(
+          targets,
+          props.to,
+          ib,
+          arcB,
+          probes[n + k]!,
+          k,
+          m / rows,
+          props.toRule,
+          3,
+        );
+        for (let j: number = 1; j < rows; ++j) {
+          const o: number = 3 * interior[k * (rows - 1) + j - 1]!;
+          const h: number = 4 * j;
+          for (let c: number = 0; c < 3; ++c)
+            targets[o + c] =
+              targets[a + c]! * basis[h]! +
+              scratch[c]! * m * basis[h + 1]! +
+              (targets[b + c]! * basis[h + 2]! +
+                scratch[3 + c]! * m * basis[h + 3]!);
+        }
+      }
+    };
   }
 
   /**
@@ -1198,7 +3683,47 @@ export namespace AutoMovieEngineSweep {
   export function rigSurfaceCoons(
     grid: number[][],
   ): (targets: Float64Array) => void {
-    return rigSurfaceCoonsImplementation(grid);
+    const rows: number = grid.length - 1;
+    const columns: number = grid[0]!.length - 1;
+    const terms: number[] = [];
+    for (let j: number = 1; j < rows; ++j)
+      for (let i: number = 1; i < columns; ++i) {
+        const s: number = i / columns;
+        const t: number = j / rows;
+        terms.push(
+          grid[j]![i]!,
+          grid[0]![i]!,
+          1 - t,
+          grid[rows]![i]!,
+          t,
+          grid[j]![0]!,
+          1 - s,
+          grid[j]![columns]!,
+          s,
+        );
+        terms.push(
+          grid[0]![0]!,
+          -(1 - s) * (1 - t),
+          grid[0]![columns]!,
+          -s * (1 - t),
+          grid[rows]![0]!,
+          -(1 - s) * t,
+          grid[rows]![columns]!,
+          -s * t,
+        );
+      }
+    const coons: Float64Array = Float64Array.from(terms);
+    return (targets: Float64Array): void => {
+      for (let k: number = 0; k < coons.length; k += 17) {
+        const o: number = 3 * coons[k]!;
+        for (let c: number = 0; c < 3; ++c) {
+          let sum: number = 0;
+          for (let w: number = k + 1; w < k + 17; w += 2)
+            sum += targets[3 * coons[w]! + c]! * coons[w + 1]!;
+          targets[o + c] = sum;
+        }
+      }
+    };
   }
 
   /**
@@ -1228,7 +3753,108 @@ export namespace AutoMovieEngineSweep {
   export function rigSurfaceCurve(
     props: IAutoMovieRigSurfaceCurve.IProps,
   ): IAutoMovieSurfaceCurveRig {
-    return rigSurfaceCurveImplementation(props);
+    const { name, curve, from, to, bone, bones } = props;
+    const through: IAutoMovieVector3[] = curve.through ?? [];
+    const n: number = through.length + 2;
+    const transport: IAutoMovieSweepTransport = transportSweepSpine(n, false);
+    const rest: Float64Array = Float64Array.from(
+      through.flatMap((p: IAutoMovieVector3): number[] => [p.x, p.y, p.z]),
+    );
+    // the declared normal and direction at rest, then as turned for the current pose
+    const declared: Float64Array = new Float64Array(6);
+    if (curve.normal !== undefined)
+      declared.set([curve.normal.x, curve.normal.y, curve.normal.z], 0);
+    if (curve.direction !== undefined)
+      declared.set([curve.direction.x, curve.direction.y, curve.direction.z], 3);
+    const turned: Float64Array = declared.slice();
+    const scratch: Float64Array = new Float64Array(9);
+    const moving: boolean = bone >= 0 && bones !== null;
+
+    // an end on a sweep: the spline's own direction there less its part along the sweep's normal
+    function flatten(
+      end: IAutoMovieSurfacePoint,
+      u: number,
+      target: Float64Array,
+    ): void {
+      if (end.probe === null) return;
+      transport.tangent(u, scratch, 0);
+      const p: number = 6 * end.probe.slot;
+      const normal: Float64Array = end.probe.rig.probes;
+      const dot: number =
+        scratch[0]! * normal[p]! +
+        scratch[1]! * normal[p + 1]! +
+        scratch[2]! * normal[p + 2]!;
+      for (let a: number = 0; a < 3; ++a)
+        target[a] = scratch[a]! - normal[p + a]! * dot;
+      if (Math.hypot(target[0]!, target[1]!, target[2]!) <= FLAT)
+        throw new Error(`curve ${name} meets a sweep along its normal`);
+    }
+    function update(): void {
+      from.write(transport.points, 0);
+      to.write(transport.points, 3 * (n - 1));
+      for (let k: number = 0; k < through.length; ++k)
+        if (moving)
+          bones!.apply(bone, rest, 3 * k, transport.points, 3 * (k + 1));
+        else
+          for (let a: number = 0; a < 3; ++a)
+            transport.points[3 * (k + 1) + a] = rest[3 * k + a]!;
+      if (moving) {
+        bones!.turn(bone, declared, 0, turned, 0);
+        bones!.turn(bone, declared, 3, turned, 3);
+      }
+      transport.start.fill(0);
+      transport.end.fill(0);
+      transport.update();
+      if (from.probe === null && to.probe === null) return;
+      flatten(from, 0, transport.start);
+      flatten(to, 1, transport.end);
+      transport.update();
+    }
+    // the unit normal at a node: its sweep's, or the declared one off a sweep
+    function endNormal(end: IAutoMovieSurfacePoint, at: number): void {
+      if (end.probe === null)
+        for (let a: number = 0; a < 3; ++a) scratch[at + a] = turned[a]!;
+      else
+        for (let a: number = 0; a < 3; ++a)
+          scratch[at + a] = end.probe.rig.probes[6 * end.probe.slot + a]!;
+    }
+    function normal(t: number, out: Float64Array, at: number): void {
+      if (curve.normal === undefined)
+        throw new Error(
+          `curve ${name} needs a normal to be part of this bridge loop`,
+        );
+      const size: number = Math.hypot(turned[0]!, turned[1]!, turned[2]!);
+      // the declared normal holds at mid-curve; toward an end on a sweep it turns to that sweep's own normal there
+      for (let a: number = 0; a < 3; ++a) scratch[a] = turned[a]! / size;
+      endNormal(t < 0.5 ? from : to, 3);
+      if (from.probe === null && t < 0.5)
+        for (let a: number = 0; a < 3; ++a) scratch[3 + a] = scratch[a]!;
+      if (to.probe === null && t >= 0.5)
+        for (let a: number = 0; a < 3; ++a) scratch[3 + a] = scratch[a]!;
+      const w: number = t < 0.5 ? t / 0.5 : (t - 0.5) / 0.5;
+      for (let a: number = 0; a < 3; ++a)
+        out[at + a] =
+          t < 0.5
+            ? scratch[3 + a]! + (scratch[a]! - scratch[3 + a]!) * w
+            : scratch[a]! + (scratch[3 + a]! - scratch[a]!) * w;
+      const length: number = Math.hypot(out[at]!, out[at + 1]!, out[at + 2]!);
+      for (let a: number = 0; a < 3; ++a) out[at + a] = out[at + a]! / length;
+    }
+    function direction(out: Float64Array, at: number): void {
+      if (curve.direction === undefined)
+        throw new Error(
+          `curve ${name} needs a direction to be part of this bridge loop`,
+        );
+      const size: number = Math.hypot(turned[3]!, turned[4]!, turned[5]!);
+      for (let a: number = 0; a < 3; ++a) out[at + a] = turned[3 + a]! / size;
+    }
+    return {
+      update,
+      point: (t: number, out: Float64Array, at: number): void =>
+        transport.point(t, out, at),
+      normal,
+      direction,
+    };
   }
 
   /**
@@ -1375,7 +4001,19 @@ export namespace AutoMovieEngineSweep {
     target: number,
     volume: (factor: number) => number,
   ): number {
-    return settleSweepVolumeImplementation(target, volume);
+    let a: number = 1;
+    let va: number = volume(a);
+    let b: number = Math.sqrt(target / va);
+    let vb: number = volume(b);
+    for (let round: number = 0; round < ROUNDS; ++round) {
+      if (Math.abs(vb - target) <= SETTLE_SWEEP_VOLUME_TOLERANCE * target || vb === va) break;
+      const next: number = b + ((target - vb) * (b - a)) / (vb - va);
+      a = b;
+      va = vb;
+      b = Math.max(0.1, next);
+      vb = volume(b);
+    }
+    return b;
   }
 
   /**
@@ -1402,7 +4040,66 @@ export namespace AutoMovieEngineSweep {
   export function solveSubdivisionLimit(
     props: IAutoMovieSolveSubdivisionLimit.IProps,
   ): number {
-    return solveSubdivisionLimitImplementation(props);
+    const { stencil, targets, free } = props;
+    const count: number = stencil.count;
+    let extent: number = 0;
+    for (let axis: number = 0; axis < 3; ++axis) {
+      let low: number = Infinity;
+      let high: number = -Infinity;
+      for (let i: number = 0; i < count; ++i) {
+        low = Math.min(low, targets[3 * i + axis]!);
+        high = Math.max(high, targets[3 * i + axis]!);
+      }
+      extent = Math.max(extent, high - low);
+    }
+    let positions: ISolveSubdivisionLimitPositions = props.positions;
+    let next: ISolveSubdivisionLimitNext = props.scratch;
+    for (let k: number = 0; k < 3 * count; ++k) {
+      positions[k] = targets[k]!;
+      next[k] = targets[k]!;
+    }
+    let residual: number = 0;
+    for (let iteration: number = 0; iteration <= SOLVE_SUBDIVISION_LIMIT_MAX_ITERATIONS; ++iteration) {
+      residual = 0;
+      for (let i: number = 0; i < count; ++i) {
+        if (free[i] === 0) continue;
+        let x: number = 0;
+        let y: number = 0;
+        let z: number = 0;
+        for (
+          let k: number = stencil.offsets[i]!;
+          k < stencil.offsets[i + 1]!;
+          ++k
+        ) {
+          const j: number = stencil.indices[k]!;
+          const w: number = stencil.weights[k]!;
+          x += w * positions[3 * j]!;
+          y += w * positions[3 * j + 1]!;
+          z += w * positions[3 * j + 2]!;
+        }
+        const dx: number = targets[3 * i]! - x;
+        const dy: number = targets[3 * i + 1]! - y;
+        const dz: number = targets[3 * i + 2]! - z;
+        residual = Math.max(residual, Math.hypot(dx, dy, dz));
+        next[3 * i] = positions[3 * i]! + dx;
+        next[3 * i + 1] = positions[3 * i + 1]! + dy;
+        next[3 * i + 2] = positions[3 * i + 2]! + dz;
+      }
+      // Measure the returned controls after the last permitted update as well.
+      if (
+        residual <= SOLVE_SUBDIVISION_LIMIT_TOLERANCE * Math.max(extent, Number.MIN_VALUE) ||
+        iteration === SOLVE_SUBDIVISION_LIMIT_MAX_ITERATIONS
+      )
+        break;
+      const swap: ISolveSubdivisionLimitSwap = positions;
+      positions = next;
+      next = swap;
+    }
+    // the converged sweep read `positions`; the caller's buffer receives it
+    if (positions !== props.positions)
+      for (let k: number = 0; k < 3 * count; ++k)
+        props.positions[k] = positions[k]!;
+    return residual;
   }
 
   /**
@@ -1429,7 +4126,74 @@ export namespace AutoMovieEngineSweep {
     faces: ReadonlyArray<readonly number[]>,
     count: number,
   ): IAutoMovieSubdivisionStencil {
-    return stencilSubdivisionLimitImplementation(faces, count);
+    // edge neighbours and quad diagonals of each vertex, and its boundary neighbours
+    const edges: Array<Set<number>> = Array.from(
+      { length: count },
+      (): Set<number> => new Set(),
+    );
+    const diagonals: number[][] = Array.from(
+      { length: count },
+      (): number[] => [],
+    );
+    const valence: number[] = new Array<number>(count).fill(0);
+    const directed: Map<string, number> = new Map();
+    faces.forEach((face: readonly number[], f: number): void => {
+      if (face.length !== 4) throw new Error(`fit face ${f} is not a quad`);
+      for (let k: number = 0; k < 4; ++k) {
+        const a: number = face[k]!;
+        if (a < 0 || a >= count)
+          throw new Error(`fit face ${f} names vertex ${a} out of range`);
+        const b: number = face[(k + 1) % 4]!;
+        const d: number = face[(k + 2) % 4]!;
+        edges[a]!.add(b);
+        edges[b]!.add(a);
+        diagonals[a]!.push(d);
+        ++valence[a]!;
+        directed.set(`${a},${b}`, (directed.get(`${a},${b}`) ?? 0) + 1);
+      }
+    });
+    const boundary: number[][] = Array.from(
+      { length: count },
+      (): number[] => [],
+    );
+    for (const key of directed.keys()) {
+      const [a, b] = key.split(",").map(Number) as [number, number];
+      if (!directed.has(`${b},${a}`)) {
+        boundary[a]!.push(b);
+        boundary[b]!.push(a);
+      }
+    }
+    const indices: number[] = [];
+    const weights: number[] = [];
+    const offsets: Int32Array = new Int32Array(count + 1);
+    for (let i: number = 0; i < count; ++i) {
+      if (valence[i] === 0) throw new Error(`fit vertex ${i} belongs to no face`);
+      const b: number[] = boundary[i]!;
+      if (b.length === 2) {
+        indices.push(b[0]!, i, b[1]!);
+        weights.push(1 / 6, 4 / 6, 1 / 6);
+      } else if (b.length === 0) {
+        const n: number = valence[i]!;
+        const scale: number = 1 / (n * (n + 5));
+        indices.push(i);
+        weights.push(n * n * scale);
+        for (const e of edges[i]!) {
+          indices.push(e);
+          weights.push(4 * scale);
+        }
+        for (const d of diagonals[i]!) {
+          indices.push(d);
+          weights.push(scale);
+        }
+      } else throw new Error(`fit vertex ${i} has ${b.length} boundary edges`);
+      offsets[i + 1] = indices.length;
+    }
+    return {
+      count,
+      offsets,
+      indices: Int32Array.from(indices),
+      weights: Float64Array.from(weights),
+    };
   }
 
   /**
@@ -1466,6 +4230,654 @@ export namespace AutoMovieEngineSweep {
     count: number,
     frames: boolean,
   ): IAutoMovieSweepTransport {
-    return transportSweepSpineImplementation(count, frames);
+    if (count < 2) throw new Error("sweep spine needs at least two points");
+    const n: number = count;
+    const points: Float64Array = new Float64Array(3 * n);
+    const normal: Float64Array = new Float64Array(3);
+    const start: Float64Array = new Float64Array(3);
+    const end: Float64Array = new Float64Array(3);
+    const knots: Float64Array = new Float64Array(n);
+    // per segment: p0, p1, m0, m1
+    const segments: Float64Array = new Float64Array(12 * (n - 1));
+    const samples: number = TRANSPORT_SWEEP_SPINE_DENSITY * (n - 1);
+    // per entry: origin, first axis, normal
+    const table: Float64Array = new Float64Array(frames ? 9 * (samples + 1) : 0);
+    const scratch: Float64Array = new Float64Array(6);
+    let length: number = 0;
+
+    // the point k, or a phantom point beyond either end
+    function at(k: number, axis: number): number {
+      return k < 0
+        ? 2 * points[axis]! - points[3 + axis]!
+        : k >= n
+          ? 2 * points[3 * (n - 1) + axis]! - points[3 * (n - 2) + axis]!
+          : points[3 * k + axis]!;
+    }
+    // centripetal spacing: the square root of a chord, phantom chords included
+    function spacing(k: number): number {
+      return Math.sqrt(
+        Math.hypot(
+          at(k + 1, 0) - at(k, 0),
+          at(k + 1, 1) - at(k, 1),
+          at(k + 1, 2) - at(k, 2),
+        ),
+      );
+    }
+    // the spline's derivative at point k per unit of centripetal parameter, one axis
+    function slope(
+      k: number,
+      axis: number,
+      before: number,
+      after: number,
+    ): number {
+      return (
+        (at(k, axis) - at(k - 1, axis)) / before -
+        (at(k + 1, axis) - at(k - 1, axis)) / (before + after) +
+        (at(k + 1, axis) - at(k, axis)) / after
+      );
+    }
+    // a declared end direction replaces the derivative's own and keeps its speed
+    function steer(base: number, direction: Float64Array): void {
+      const size: number = Math.hypot(
+        direction[0]!,
+        direction[1]!,
+        direction[2]!,
+      );
+      if (size === 0) return;
+      const speed: number = Math.hypot(
+        segments[base]!,
+        segments[base + 1]!,
+        segments[base + 2]!,
+      );
+      for (let a: number = 0; a < 3; ++a)
+        segments[base + a] = (direction[a]! * speed) / size;
+    }
+    function locate(c: number): number {
+      let k: number = 0;
+      while (k < n - 2 && knots[k + 1]! <= c) ++k;
+      return k;
+    }
+    function clamp(u: number): number {
+      return Math.min(1, Math.max(0, u));
+    }
+    function point(u: number, out: Float64Array, offset: number): void {
+      const c: number = clamp(u);
+      const k: number = locate(c);
+      const s: number = (c - knots[k]!) / (knots[k + 1]! - knots[k]!);
+      const g: number = 12 * k;
+      if (s === 0 || s === 1) {
+        for (let a: number = 0; a < 3; ++a)
+          out[offset + a] = segments[g + (s === 0 ? 0 : 3) + a]!;
+        return;
+      }
+      const s2: number = s * s;
+      const s3: number = s2 * s;
+      const h00: number = 2 * s3 - 3 * s2 + 1;
+      const h10: number = s3 - 2 * s2 + s;
+      const h01: number = -2 * s3 + 3 * s2;
+      const h11: number = s3 - s2;
+      for (let a: number = 0; a < 3; ++a)
+        out[offset + a] =
+          segments[g + a]! * h00 +
+          segments[g + 6 + a]! * h10 +
+          (segments[g + 3 + a]! * h01 + segments[g + 9 + a]! * h11);
+    }
+    function tangent(u: number, out: Float64Array, offset: number): void {
+      const c: number = clamp(u);
+      const k: number = locate(c);
+      const s: number = (c - knots[k]!) / (knots[k + 1]! - knots[k]!);
+      const g: number = 12 * k;
+      const s2: number = s * s;
+      let size: number = 0;
+      for (let a: number = 0; a < 3; ++a) {
+        const d: number =
+          segments[g + a]! * (6 * s2 - 6 * s) +
+          segments[g + 6 + a]! * (3 * s2 - 4 * s + 1) +
+          (segments[g + 3 + a]! * (-6 * s2 + 6 * s) +
+            segments[g + 9 + a]! * (3 * s2 - 2 * s));
+        out[offset + a] = d;
+        size += d * d;
+      }
+      size = Math.sqrt(size);
+      if (size <= 0) throw new Error(`sweep spine tangent vanishes at u = ${c}`);
+      for (let a: number = 0; a < 3; ++a)
+        out[offset + a] = out[offset + a]! / size;
+    }
+    // the first axis carried from table entry i to a point with the given origin and normal, written at out[offset]
+    function reflect(
+      i: number,
+      origin: Float64Array,
+      o: number,
+      unit: Float64Array,
+      t: number,
+      out: Float64Array,
+      offset: number,
+    ): void {
+      const e: number = 9 * i;
+      const v1x: number = origin[o]! - table[e]!;
+      const v1y: number = origin[o + 1]! - table[e + 1]!;
+      const v1z: number = origin[o + 2]! - table[e + 2]!;
+      const c1: number = v1x * v1x + v1y * v1y + v1z * v1z;
+      if (c1 === 0) {
+        for (let a: number = 0; a < 3; ++a) out[offset + a] = table[e + 3 + a]!;
+        return;
+      }
+      const kx: number =
+        (2 / c1) *
+        (v1x * table[e + 3]! + v1y * table[e + 4]! + v1z * table[e + 5]!);
+      const xlx: number = table[e + 3]! - v1x * kx;
+      const xly: number = table[e + 4]! - v1y * kx;
+      const xlz: number = table[e + 5]! - v1z * kx;
+      const kt: number =
+        (2 / c1) *
+        (v1x * table[e + 6]! + v1y * table[e + 7]! + v1z * table[e + 8]!);
+      const v2x: number = unit[t]! - (table[e + 6]! - v1x * kt);
+      const v2y: number = unit[t + 1]! - (table[e + 7]! - v1y * kt);
+      const v2z: number = unit[t + 2]! - (table[e + 8]! - v1z * kt);
+      const c2: number = v2x * v2x + v2y * v2y + v2z * v2z;
+      const k2: number =
+        c2 === 0 ? 0 : (2 / c2) * (v2x * xlx + v2y * xly + v2z * xlz);
+      let x: number = xlx - v2x * k2;
+      let y: number = xly - v2y * k2;
+      let z: number = xlz - v2z * k2;
+      // remove the rounding drift off the plane before the next step
+      const along: number = x * unit[t]! + y * unit[t + 1]! + z * unit[t + 2]!;
+      x -= unit[t]! * along;
+      y -= unit[t + 1]! * along;
+      z -= unit[t + 2]! * along;
+      const size: number = Math.hypot(x, y, z);
+      out[offset] = x / size;
+      out[offset + 1] = y / size;
+      out[offset + 2] = z / size;
+    }
+
+    function update(): void {
+      let total: number = 0;
+      knots[0] = 0;
+      for (let k: number = 1; k < n; ++k) {
+        const ax: number = points[3 * k]! - points[3 * k - 3]!;
+        const ay: number = points[3 * k + 1]! - points[3 * k - 2]!;
+        const az: number = points[3 * k + 2]! - points[3 * k - 1]!;
+        const chord: number = Math.hypot(ax, ay, az);
+        if (chord === 0)
+          throw new Error(`sweep spine points ${k - 1} and ${k} coincide`);
+        total += chord;
+        knots[k] = total;
+        if (k >= 2) {
+          const bx: number = points[3 * k - 3]! - points[3 * k - 6]!;
+          const by: number = points[3 * k - 2]! - points[3 * k - 5]!;
+          const bz: number = points[3 * k - 1]! - points[3 * k - 4]!;
+          // a path reversing at a point has no direction there
+          if (
+            bx * ax + by * ay + bz * az <=
+            -(1 - 1e-12) * Math.hypot(bx, by, bz) * chord
+          )
+            throw new Error(`sweep spine doubles back at point ${k - 1}`);
+        }
+      }
+      length = total;
+      for (let k: number = 0; k < n; ++k) knots[k] = knots[k]! / total;
+      for (let k: number = 0; k + 1 < n; ++k) {
+        const span: number = spacing(k);
+        const g: number = 12 * k;
+        const b0: number = spacing(k - 1);
+        const b1: number = spacing(k + 1);
+        for (let a: number = 0; a < 3; ++a) {
+          segments[g + a] = at(k, a);
+          segments[g + 3 + a] = at(k + 1, a);
+          segments[g + 6 + a] = slope(k, a, b0, span) * span;
+          segments[g + 9 + a] = slope(k + 1, a, span, b1) * span;
+        }
+      }
+      steer(6, start);
+      steer(12 * (n - 2) + 9, end);
+      if (!frames) return;
+      tangent(0, scratch, 3);
+      const dot: number =
+        normal[0]! * scratch[3]! +
+        normal[1]! * scratch[4]! +
+        normal[2]! * scratch[5]!;
+      const fx: number = normal[0]! - scratch[3]! * dot;
+      const fy: number = normal[1]! - scratch[4]! * dot;
+      const fz: number = normal[2]! - scratch[5]! * dot;
+      const size: number = Math.hypot(fx, fy, fz);
+      if (
+        size <=
+        1e-9 * Math.max(1, Math.hypot(normal[0]!, normal[1]!, normal[2]!))
+      )
+        throw new Error(
+          "sweep spine normal must not be parallel to its first tangent",
+        );
+      point(0, table, 0);
+      table[3] = fx / size;
+      table[4] = fy / size;
+      table[5] = fz / size;
+      for (let a: number = 0; a < 3; ++a) table[6 + a] = scratch[3 + a]!;
+      for (let i: number = 1; i <= samples; ++i) {
+        const u: number = i / samples;
+        const e: number = 9 * i;
+        point(u, table, e);
+        tangent(u, table, e + 6);
+        reflect(i - 1, table, e, table, e + 6, table, e + 3);
+      }
+    }
+    function frame(u: number, out: Float64Array, offset: number): void {
+      if (!frames) throw new Error("this spine transport carries no frames");
+      const c: number = clamp(u);
+      const i: number = Math.min(samples, Math.floor(c * samples));
+      point(c, out, offset);
+      tangent(c, out, offset + 9);
+      if (i / samples === c)
+        for (let a: number = 0; a < 3; ++a)
+          out[offset + 3 + a] = table[9 * i + 3 + a]!;
+      else reflect(i, out, offset, out, offset + 9, out, offset + 3);
+      // second axis: normal crossed with the first
+      const nx: number = out[offset + 9]!;
+      const ny: number = out[offset + 10]!;
+      const nz: number = out[offset + 11]!;
+      const xx: number = out[offset + 3]!;
+      const xy: number = out[offset + 4]!;
+      const xz: number = out[offset + 5]!;
+      out[offset + 6] = ny * xz - nz * xy;
+      out[offset + 7] = nz * xx - nx * xz;
+      out[offset + 8] = nx * xy - ny * xx;
+    }
+    return {
+      count: n,
+      points,
+      normal,
+      start,
+      end,
+      update,
+      length: (): number => length,
+      point,
+      tangent,
+      frame,
+    };
   }
+}
+
+/*
+ * One pre-registered point writer.
+ */
+type IWriter = (out: Float64Array, at: number) => void;
+
+/*
+ * One observation's metadata and generating writers.
+ */
+interface IEntry {
+  kind: IAutoMovieSurfaceConstruction["kind"];
+  name: string;
+  closed: boolean;
+  writers: IWriter[];
+}
+
+interface IPrepareSurfaceConstructionDomain {
+  u: number;
+  v: number;
+}
+
+/*
+ * Nonzero reaches carry positive representable trapezoid weights.
+ */
+function tent(below: number, above: number): Array<[number, number]> {
+  if (below < 0 || above < 0)
+    throw new Error("parameter sweep cell must be nonnegative");
+  const total: number = below + above;
+  if (total === 0) return [[0, 1]];
+  const left: number = below / total / 2,
+    right: number = above / total / 2;
+  if (
+    (below > 0 && (left === 0 || below / 2 === 0)) ||
+    (above > 0 && (right === 0 || above / 2 === 0))
+  )
+    throw new Error("parameter sweep cell weight is not representable");
+  return [
+    [-below / 2, left],
+    [0, 0.5],
+    [above / 2, right],
+  ].filter((entry: number[]): entry is [number, number] => entry[1]! > 0);
+}
+
+/*
+ * Stable signed mean; an exact cancelling zero is valid in Cartesian space.
+ */
+function average(
+  xs: Float64Array,
+  ys: Float64Array,
+  weights: Float64Array,
+  out: Float64Array,
+): void {
+  let maximumX: number = 0,
+    maximumY: number = 0,
+    total: number = 0;
+  for (let k: number = 0; k < xs.length; k++) {
+    if (weights[k]! <= 0)
+      throw new Error("parameter sweep average input overflows");
+    maximumX = Math.max(maximumX, Math.abs(xs[k]!));
+    maximumY = Math.max(maximumY, Math.abs(ys[k]!));
+    total += weights[k]!;
+  }
+  // Divide by the coordinate magnitude before applying fractional weights: an
+  // ordinary positive subnormal constant then averages to itself, not zero.
+  let normalizedX: number = 0,
+    normalizedY: number = 0;
+  for (let k: number = 0; k < xs.length; k++) {
+    normalizedX += weights[k]! * (maximumX === 0 ? 0 : xs[k]! / maximumX);
+    normalizedY += weights[k]! * (maximumY === 0 ? 0 : ys[k]! / maximumY);
+  }
+  normalizedX /= total;
+  normalizedY /= total;
+  const x: number = maximumX * normalizedX,
+    y: number = maximumY * normalizedY;
+  if ((normalizedX !== 0 || normalizedY !== 0) && x === 0 && y === 0)
+    throw new Error("parameter sweep average is not representable");
+  out[0] = x;
+  out[1] = y;
+}
+
+interface ISampleSweepSectionCurve {
+  point: (t: number) => IAutoMovieSweepSection.IPoint;
+  segments: number;
+}
+
+interface ICompileSweepFeaturePoint {
+  at: number;
+  angle: number;
+  value: number;
+}
+
+interface ICompileSweepFeatureLast {
+  at: number;
+  angle: number;
+  value: number;
+}
+
+interface ICompileSweepFeaturePointResult {
+  u: number;
+  v: number;
+}
+
+/*
+ * Solve the dense system `a x = b` of order `n` by Gaussian elimination with
+ * partial pivoting, into `x`; `a` and `b` are left intact.
+ */
+function solve(
+  a: Float64Array,
+  b: Float64Array,
+  x: Float64Array,
+  n: number,
+): void {
+  const m: Float64Array = a.slice();
+  const r: Float64Array = b.slice();
+  for (let c: number = 0; c < n; ++c) {
+    let pivot: number = c;
+    for (let i: number = c + 1; i < n; ++i)
+      if (Math.abs(m[i * n + c]!) > Math.abs(m[pivot * n + c]!)) pivot = i;
+    if (Math.abs(m[pivot * n + c]!) <= 0)
+      throw new Error("girth rings are not independent");
+    if (pivot !== c) {
+      for (let j: number = 0; j < n; ++j) {
+        const t: number = m[c * n + j]!;
+        m[c * n + j] = m[pivot * n + j]!;
+        m[pivot * n + j] = t;
+      }
+      const t: number = r[c]!;
+      r[c] = r[pivot]!;
+      r[pivot] = t;
+    }
+    for (let i: number = c + 1; i < n; ++i) {
+      const f: number = m[i * n + c]! / m[c * n + c]!;
+      for (let j: number = c; j < n; ++j) m[i * n + j]! -= f * m[c * n + j]!;
+      r[i]! -= f * r[c]!;
+    }
+  }
+  for (let i: number = n - 1; i >= 0; --i) {
+    let s: number = r[i]!;
+    for (let j: number = i + 1; j < n; ++j) s -= m[i * n + j]! * x[j]!;
+    x[i] = s / m[i * n + i]!;
+  }
+}
+
+interface IHoldSurfaceGirthsLevelResult {
+  sweep: string;
+  u: number;
+  turn: number;
+}
+
+/*
+ * The change from frame `a` to frame `b` of the vector at offset `k`, the
+ * origin or an axis, against frame `m`'s normal.
+ */
+function change(
+  frames: Float64Array,
+  a: number,
+  b: number,
+  m: number,
+  k: number,
+): number {
+  return (
+    frames[m + 9]! * (frames[b + k]! - frames[a + k]!) +
+    frames[m + 10]! * (frames[b + k + 1]! - frames[a + k + 1]!) +
+    frames[m + 11]! * (frames[b + k + 2]! - frames[a + k + 2]!)
+  );
+}
+
+/* Keep the ordinary directed UV interpolation and recover finite convex values. */
+function blendUv(
+  axis: IAutoMovieSurfaceNetwork.IUvAxisMapping,
+  numerator: number,
+  denominator: number,
+): number {
+  if (numerator === 0) return axis.atZero;
+  if (numerator === denominator) return axis.atOne;
+  const difference: number = axis.atOne - axis.atZero;
+  const ordinary: number = axis.atZero + (difference * numerator) / denominator;
+  // These infinity tests detect overflow of this code's own interpolation, not
+  // an invalid input, and select the reordered forms.
+  if (!overflowsBinary64(ordinary)) return ordinary;
+  const fraction: number = numerator / denominator;
+  const reordered: number = axis.atZero + difference * fraction;
+  return !overflowsBinary64(reordered)
+    ? reordered
+    : axis.atZero * (1 - fraction) + axis.atOne * fraction;
+}
+
+/*
+ * A corner of a band quad in the band's own coordinates.
+ */
+type ICorner = Pick<IAutoMovieSurfaceCoordinate, "s" | "t">;
+
+type IPoint = Pick<IAutoMovieSurfaceCoordinate, "s" | "t">;
+
+function within(
+  cage: IAutoMovieSurfaceCage,
+  patch: number,
+  grid: IAutoMovieSurfaceCage.IPatch,
+  s: number,
+  t: number,
+): IAutoMovieSubdivisionParameter {
+  for (const face of grid.faces) {
+    const corners = readSurfaceFaceCoordinates(
+      cage,
+      face,
+      "surface coordinate",
+    );
+    if (corners[0].patch !== patch)
+      throw new Error(
+        `surface coordinate face ${face} belongs to another patch`,
+      );
+    const minS: number = Math.min(
+        corners[0].s,
+        corners[1].s,
+        corners[2].s,
+        corners[3].s,
+      ),
+      maxS: number = Math.max(
+        corners[0].s,
+        corners[1].s,
+        corners[2].s,
+        corners[3].s,
+      ),
+      minT: number = Math.min(
+        corners[0].t,
+        corners[1].t,
+        corners[2].t,
+        corners[3].t,
+      ),
+      maxT: number = Math.max(
+        corners[0].t,
+        corners[1].t,
+        corners[2].t,
+        corners[3].t,
+      );
+    const width: number = maxS - minS,
+      height: number = maxT - minT;
+    if (width === 0 || height === 0) continue;
+    const relativeS: number = (s - minS) / width,
+      relativeT: number = (t - minT) / height;
+    if (!inFace(relativeS) || !inFace(relativeT)) continue;
+    const scaled: boolean = width < NORMALIZE_BELOW || height < NORMALIZE_BELOW;
+    const c: readonly IPoint[] = scaled
+      ? corners.map(
+          (p): IPoint => ({
+            s: (p.s - minS) / width,
+            t: (p.t - minT) / height,
+          }),
+        )
+      : corners;
+    const found = invert(
+      c,
+      scaled ? relativeS : s,
+      scaled ? relativeT : t,
+      scaled ? 1 : width,
+      scaled ? 1 : height,
+    );
+    if (found !== null) return { face, corner: null, ...found };
+  }
+  throw new Error(
+    `surface coordinate (${s}, ${t}) lies on no face of patch ${grid.name}`,
+  );
+}
+
+/* The Jacobian determinant of a bilinear chart is affine on the square. */
+function invert(
+  c: readonly IPoint[],
+  s: number,
+  t: number,
+  width: number,
+  height: number,
+): IInvertResult | null {
+  const bottomS: number = c[1]!.s - c[0]!.s,
+    bottomT: number = c[1]!.t - c[0]!.t,
+    topS: number = c[2]!.s - c[3]!.s,
+    topT: number = c[2]!.t - c[3]!.t,
+    leftS: number = c[3]!.s - c[0]!.s,
+    leftT: number = c[3]!.t - c[0]!.t,
+    rightS: number = c[2]!.s - c[1]!.s,
+    rightT: number = c[2]!.t - c[1]!.t;
+  const determinants: number[] = [
+    bottomS * leftT - leftS * bottomT,
+    bottomS * rightT - rightS * bottomT,
+    topS * rightT - rightS * topT,
+    topS * leftT - leftS * topT,
+  ];
+  const lo: number = Math.min(...determinants),
+    hi: number = Math.max(...determinants);
+  if ((lo === 0 && hi === 0) || (lo < 0 && hi > 0)) return null;
+
+  let a: number = 0.5,
+    b: number = 0.5;
+  for (let k: number = 0; k < LOCATE_SURFACE_COORDINATE_NEWTON; ++k) {
+    const fs: number = sample(c, "s", a, b) - s,
+      ft: number = sample(c, "t", a, b) - t;
+    const sa: number = (1 - b) * bottomS + b * topS,
+      ta: number = (1 - b) * bottomT + b * topT,
+      sb: number = (1 - a) * leftS + a * rightS,
+      tb: number = (1 - a) * leftT + a * rightT;
+    const det: number = sa * tb - sb * ta;
+    // Chart coordinates lie in the unit square, so only the division by a
+    // tiny determinant can overflow this code's own Newton step.
+    if (det === 0) return null;
+    const nextA: number = a - (fs * tb - sb * ft) / det,
+      nextB: number = b - (sa * ft - fs * ta) / det;
+    if (overflowsBinary64(nextA) || overflowsBinary64(nextB)) return null;
+    if (nextA === a && nextB === b) break;
+    a = nextA;
+    b = nextB;
+  }
+  if (!inFace(a) || !inFace(b)) return null;
+  const u: number = Math.min(1, Math.max(0, a)),
+    v: number = Math.min(1, Math.max(0, b));
+  const finalDet: number =
+    ((1 - v) * bottomS + v * topS) * ((1 - u) * leftT + u * rightT) -
+    ((1 - u) * leftS + u * rightS) * ((1 - v) * bottomT + v * topT);
+  if (
+    finalDet === 0 ||
+    Math.abs(sample(c, "s", u, v) - s) / width > SLACK ||
+    Math.abs(sample(c, "t", u, v) - t) / height > SLACK
+  )
+    return null;
+  return { u, v };
+}
+
+function inFace(value: number): boolean {
+  return value >= -SLACK && value <= 1 + SLACK;
+}
+
+function sample(
+  c: readonly IPoint[],
+  axis: keyof IPoint,
+  u: number,
+  v: number,
+): number {
+  return (
+    (1 - u) * (1 - v) * c[0]![axis] +
+    u * (1 - v) * c[1]![axis] +
+    u * v * c[2]![axis] +
+    (1 - u) * v * c[3]![axis]
+  );
+}
+
+interface IInvertResult {
+  u: number;
+  v: number;
+}
+
+interface ILocateSweepPointBest {
+  u: number;
+  v: number;
+  offset: number;
+}
+
+/*
+ * A sweep point awaiting its writer: the sweep, domain point, the finest
+ * spacing reported on each side, and the writer once made.
+ */
+interface IPending {
+  sweep: string;
+  u: number;
+  v: number;
+  cell: [number, number, number, number];
+  write: (out: Float64Array, at: number) => void;
+}
+
+interface IRegisterSurfaceVerticesBinding {
+  key: string;
+  bind: (sample: IAutoMovieSurfaceRegistry.ISweep | null) => void;
+}
+
+interface ISolveSubdivisionLimitPositions {
+  [index: number]: number;
+  length: number;
+}
+
+interface ISolveSubdivisionLimitNext {
+  [index: number]: number;
+  length: number;
+}
+
+interface ISolveSubdivisionLimitSwap {
+  [index: number]: number;
+  length: number;
 }

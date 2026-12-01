@@ -16,10 +16,7 @@ import { overflowsBinary64 } from "../../../math/internal/overflowsBinary64";
 import { quaternionFromBasis } from "../../../math/internal/quaternionFromBasis";
 import { AutoMovieEngineSweepRotation } from "../../AutoMovieEngineSweepRotation";
 import { compileSweep } from "./compileSweep";
-import { orientSweep } from "./orientSweep";
-import { preserveSweepVolume } from "./preserveSweepVolume";
-import { sampleParameterSweep } from "./sampleParameterSweep";
-import { transportSweepSpine } from "./transportSweepSpine";
+import { AutoMovieEngineSweep } from "../../AutoMovieEngineSweep";
 
 /*
  * Compile one sweep of a surface rig: its rest surface, and, when it rides
@@ -129,7 +126,7 @@ export function rigSweep(props: IAutoMovieRigSweep.IProps): IAutoMovieSweepRig {
   ): (out: Float64Array, at: number) => void {
     const f: number = 12 * frame(u);
     if (sweep.correspondence === "parameter")
-      return sampleParameterSweep({
+      return AutoMovieEngineSweep.sampleParameterSweep({
         surface,
         u,
         v,
@@ -337,12 +334,12 @@ export function rigSweep(props: IAutoMovieRigSweep.IProps): IAutoMovieSweepRig {
   ): (motion: IAutoMovieBoneBuffer | null) => void {
     const n: number = sweep.spine.points.length;
     const s: number = sweep.stations.length;
-    const transport: IAutoMovieSweepTransport = transportSweepSpine(n, true);
+    const transport: IAutoMovieSweepTransport = AutoMovieEngineSweep.transportSweepSpine(n, true);
     const knots: Float64Array = Float64Array.from(
       sweep.stations,
       (st: IAutoMovieSweep.IStation): number => st.at,
     );
-    const orientation: IAutoMovieSweepOrientation = orientSweep({
+    const orientation: IAutoMovieSweepOrientation = AutoMovieEngineSweep.orientSweep({
       transport,
       knots,
       fixed: sweep.orientation === "fixed",
@@ -376,7 +373,7 @@ export function rigSweep(props: IAutoMovieRigSweep.IProps): IAutoMovieSweepRig {
     );
     const volume: (() => void) | null =
       props.preserveVolume && joints.some((j: boolean): boolean => j)
-        ? preserveSweepVolume({
+        ? AutoMovieEngineSweep.preserveSweepVolume({
             surface,
             orientation,
             joints,

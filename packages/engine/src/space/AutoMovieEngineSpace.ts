@@ -1,31 +1,43 @@
-import { affordanceSupportContacts as affordanceSupportContactsImplementation } from "./internal/affordanceSupportContacts";
-import { groundFunction as groundFunctionImplementation } from "./internal/groundFunction";
 import { heightAt as heightAtImplementation } from "./internal/heightAt";
 import { isWalkable as isWalkableImplementation } from "./internal/isWalkable";
-import { prepareSpace as prepareSpaceImplementation } from "./internal/prepareSpace";
-import { prepareSurface as prepareSurfaceImplementation } from "./internal/prepareSurface";
-import { preparedSurfaceContains as preparedSurfaceContainsImplementation } from "./internal/preparedSurfaceContains";
 import { spaceGround as spaceGroundImplementation } from "./internal/spaceGround";
 import { supportContactsFor as supportContactsForImplementation } from "./internal/supportContactsFor";
 import { surfaceAt as surfaceAtImplementation } from "./internal/surfaceAt";
-import { surfaceContains as surfaceContainsImplementation } from "./internal/surfaceContains";
 import { surfaceHeightAt as surfaceHeightAtImplementation } from "./internal/surfaceHeightAt";
 
-import { type AutoMovieRingPlacement, type IAutoMovieFootprint, type IAutoMovieFootprintInteriorPoint, type IAutoMovieFootprintRing, type IAutoMovieSurface, type IAutoMovieVector3, type IAutoMovieAffordanceSupportContacts, type IAutoMovieSpace, type IAutoMoviePreparedSpace, type IAutoMoviePreparedSurface, type IAutoMovieHeightSurface } from "@automovie/interface";
-
-import { footprintArea as _footprintArea } from "./internal/footprintArea";
-import { footprintContains as _footprintContains } from "./internal/footprintContains";
-import { footprintConvexPieces as _footprintConvexPieces } from "./internal/footprintConvexPieces";
-import { footprintInteriorPoint as _footprintInteriorPoint } from "./internal/footprintInteriorPoint";
-import { footprintRing as _footprintRing } from "./internal/footprintRing";
-import { footprintRingPlacement as _footprintRingPlacement } from "./internal/footprintRingPlacement";
-import { surfaceFootprint as _surfaceFootprint } from "./internal/surfaceFootprint";
+import {
+  type AutoMovieRingPlacement,
+  type IAutoMovieFootprint,
+  type IAutoMovieFootprintInteriorPoint,
+  type IAutoMovieFootprintRing,
+  type IAutoMovieSurface,
+  type IAutoMovieVector3,
+  type IAutoMovieAffordanceSupportContacts,
+  type IAutoMovieSpace,
+  type IAutoMoviePreparedSpace,
+  type IAutoMoviePreparedSurface,
+  type IAutoMovieHeightSurface,
+  type IAutoMoviePlanarPoint,
+  type IAutoMovieTransform,
+} from "@automovie/interface";
+import { AutoMovieEnginePlanarRegion } from "../geometry/AutoMovieEnginePlanarRegion";
+import { convexHull2D } from "../math/internal/convexHull2D";
+import { closestPointOnSegmentXZ } from "../math/internal/closestPointOnSegmentXZ";
+import { AutoMovieEngineFootprintEpsilon } from "./AutoMovieEngineFootprintEpsilon";
+import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
+import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
+import { AutoMovieEnginePlanarGeometry } from "../architecture/AutoMovieEnginePlanarGeometry";
+import { AutoMovieEngineGeometry } from "../geometry/AutoMovieEngineGeometry";
 
 /** Canonical operations over authored space footprints. */
 export namespace AutoMovieEngineSpace {
   /** Plan area in square metres, with hole areas subtracted. */
   export function footprintArea(footprint: IAutoMovieFootprint): number {
-    return _footprintArea(footprint);
+    return footprint.holes.reduce(
+      (area: number, hole: IAutoMovieFootprintRing): number =>
+        area - Math.abs(hole.doubleArea) / 2,
+      Math.abs(footprint.outer.doubleArea) / 2,
+    );
   }
   /** Test whether an XZ point lies on the closed footprint surface. */
   export function footprintContains(
@@ -33,25 +45,82 @@ export namespace AutoMovieEngineSpace {
     x: number,
     z: number,
   ): boolean {
-    return _footprintContains(footprint, x, z);
+    if (footprint.outer.doubleArea === 0) return false;
+    if (footprintRingPlacement(footprint.outer, x, z) === "outside") return false;
+    return footprint.holes.every(
+      (hole: IAutoMovieFootprintRing): boolean =>
+        footprintRingPlacement(hole, x, z) !== "inside",
+    );
   }
   /** Decompose a footprint into the existing ordered convex pieces. */
   export function footprintConvexPieces(
     footprint: IAutoMovieFootprint,
   ): IAutoMovieVector3[][] {
-    return _footprintConvexPieces(footprint);
+    const failure: string | null = AutoMovieEnginePlanarRegion.failure(
+      {
+        outer: footprint.outer.plan,
+        holes: footprint.holes.map(
+          (hole: IAutoMovieFootprintRing): readonly IAutoMoviePlanarPoint[] =>
+            hole.plan,
+        ),
+      },
+      "footprint",
+    );
+    if (failure !== null) return [];
+    if (footprint.outer.doubleArea === 0) return [];
+    if (footprint.holes.length === 0 && isConvexRing(footprint.outer)) {
+      const hull: IAutoMovieVector3[] = convexHull2D(footprint.outer.points);
+      return [hull];
+    }
+    return slabPieces(footprint);
   }
   /** Choose an anchor from the widest convex piece. */
   export function footprintInteriorPoint(
     footprint: IAutoMovieFootprint,
   ): IAutoMovieFootprintInteriorPoint.IResult {
-    return _footprintInteriorPoint(footprint);
+    let best: IAutoMovieVector3[] | null = null;
+    let bestArea: number = 0;
+    for (const piece of footprintConvexPieces(footprint)) {
+      const area: number = Math.abs(footprintRing(piece).doubleArea);
+      if (area > bestArea) {
+        best = piece;
+        bestArea = area;
+      }
+    }
+    if (best === null) return null;
+    const sum: IFootprintInteriorPointSum = best.reduce(
+      (
+        total: { x: number; z: number },
+        point: IAutoMovieVector3,
+      ): { x: number; z: number } => ({
+        x: total.x + point.x,
+        z: total.z + point.z,
+      }),
+      { x: 0, z: 0 },
+    );
+    return { x: sum.x / best.length, z: sum.z / best.length };
   }
   /** Prepare a borrowed world ring and its owned XZ projection. */
   export function footprintRing(
     points: readonly IAutoMovieVector3[],
   ): IAutoMovieFootprintRing {
-    return _footprintRing(points);
+    const plan: IAutoMoviePlanarPoint[] = points.map(
+      (point: IAutoMovieVector3): IAutoMoviePlanarPoint => ({
+        x: point.x,
+        y: point.z,
+      }),
+    );
+    // Not `AutoMovieEnginePlanarArea`: that sum is translated to the first
+    // corner and rounds differently. The exact zero and sign of this untranslated
+    // shoelace decide whether a ring covers anything and which way it winds, so
+    // a near-degenerate ring would change coverage.
+    let doubleArea: number = 0;
+    for (let index: number = 0; index < plan.length; ++index) {
+      const current: IAutoMoviePlanarPoint = plan[index]!;
+      const next: IAutoMoviePlanarPoint = plan[(index + 1) % plan.length]!;
+      doubleArea += current.x * next.y - next.x * current.y;
+    }
+    return { points, plan, doubleArea };
   }
   /** Classify an XZ query against a ring, including its rim. */
   export function footprintRingPlacement(
@@ -59,13 +128,30 @@ export namespace AutoMovieEngineSpace {
     x: number,
     z: number,
   ): AutoMovieRingPlacement {
-    return _footprintRingPlacement(ring, x, z);
+    if (ring.points.length < 3) return "outside";
+    const probe: IFootprintRingPlacementProbe = { x, y: 0, z };
+    for (let index: number = 0; index < ring.points.length; ++index) {
+      const near: IAutoMovieVector3 = closestPointOnSegmentXZ(
+        probe,
+        ring.points[index]!,
+        ring.points[(index + 1) % ring.points.length]!,
+      );
+      if (Math.hypot(x - near.x, z - near.z) <= AutoMovieEngineFootprintEpsilon)
+        return "boundary";
+    }
+    return AutoMovieEnginePlanarGeometry.pointInPolygon({ x, y: z }, ring.plan) ? "inside" : "outside";
   }
   /** Project a surface's outer ring and holes into a footprint record. */
   export function surfaceFootprint(
     surface: IAutoMovieSurface,
   ): IAutoMovieFootprint {
-    return _surfaceFootprint(surface);
+    return {
+      outer: footprintRing(surface.polygon),
+      holes: (surface.holes ?? []).map(
+        (hole: IAutoMovieSurface["polygon"]): IAutoMovieFootprintRing =>
+          footprintRing(hole),
+      ),
+    };
   }
 
   /**
@@ -88,13 +174,43 @@ export namespace AutoMovieEngineSpace {
    * support judgment is a mis-wired pipeline, not a skippable frame
    * ({@link validateModel} rejects such data before it gets here).
    */
-  export function affordanceSupportContacts(props: IAutoMovieAffordanceSupportContacts.IProps): IAutoMovieVector3[] {
-    return affordanceSupportContactsImplementation(props);
+  export function affordanceSupportContacts(
+    props: IAutoMovieAffordanceSupportContacts.IProps,
+  ): IAutoMovieVector3[] {
+    const { affordance, parentWorld }: typeof props = props;
+    if (affordance.kind !== "stack-top")
+      throw new Error(
+        `affordanceSupportContacts: "${affordance.id}" is a "${affordance.kind}", not a "stack-top"`,
+      );
+    if (affordance.extent === null)
+      throw new Error(
+        `affordanceSupportContacts: stack-top "${affordance.id}" has no extent`,
+      );
+
+    const frame: IAutoMovieTransform = affordance.frame;
+    return affordance.extent.map(
+      (corner: IAutoMovieVector3): IAutoMovieVector3 => {
+        const inModel: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+          frame.translation,
+          AutoMovieEngineQuaternion.rotateVector(frame.rotation, {
+            x: corner.x,
+            y: 0,
+            z: corner.z,
+          }),
+        );
+        return AutoMovieEngineVector3.add(
+          parentWorld.translation,
+          AutoMovieEngineQuaternion.rotateVector(parentWorld.rotation, inModel),
+        );
+      },
+    );
   }
 
   /** Adapt a scalar ground height or preserve a supplied ground callback. */
-  export function groundFunction(ground: number | ((x: number, z: number) => number)): ((x: number, z: number) => number) {
-    return groundFunctionImplementation(ground);
+  export function groundFunction(
+    ground: number | ((x: number, z: number) => number),
+  ): (x: number, z: number) => number {
+    return typeof ground === "number" ? (): number => ground : ground;
   }
 
   /** Read the topmost walkable surface height, or null over absent or no-go tops. */
@@ -109,17 +225,29 @@ export namespace AutoMovieEngineSpace {
 
   /** Prepare every authored surface's rings and areas for repeated space queries. */
   export function prepareSpace(space: IAutoMovieSpace): IAutoMoviePreparedSpace {
-    return prepareSpaceImplementation(space);
+    return {
+      space,
+      surfaces: space.surfaces.map(prepareSurface),
+    } satisfies IAutoMoviePreparedSpace;
   }
 
   /** Prepare one borrowed surface and its actual outer-and-hole footprint. */
-  export function prepareSurface(surface: IAutoMovieSurface): IAutoMoviePreparedSurface {
-    return prepareSurfaceImplementation(surface);
+  export function prepareSurface(
+    surface: IAutoMovieSurface,
+  ): IAutoMoviePreparedSurface {
+    return {
+      surface,
+      footprint: surfaceFootprint(surface),
+    };
   }
 
   /** Query membership in an already prepared surface footprint. */
-  export function preparedSurfaceContains(prepared: IAutoMoviePreparedSurface, x: number, z: number): boolean {
-    return preparedSurfaceContainsImplementation(prepared, x, z);
+  export function preparedSurfaceContains(
+    prepared: IAutoMoviePreparedSurface,
+    x: number,
+    z: number,
+  ): boolean {
+    return footprintContains(prepared.footprint, x, z);
   }
 
   /** Prepare a space once and expose its walking height as a ground callback. */
@@ -138,8 +266,12 @@ export namespace AutoMovieEngineSpace {
   }
 
   /** Query a surface's actual outer-and-hole footprint in the horizontal plane. */
-  export function surfaceContains(surface: IAutoMovieSurface, x: number, z: number): boolean {
-    return surfaceContainsImplementation(surface, x, z);
+  export function surfaceContains(
+    surface: IAutoMovieSurface,
+    x: number,
+    z: number,
+  ): boolean {
+    return preparedSurfaceContains(prepareSurface(surface), x, z);
   }
 
   /**
@@ -154,4 +286,184 @@ export namespace AutoMovieEngineSpace {
   export function surfaceHeightAt(surface: IAutoMovieHeightSurface, x: number, z: number): number {
     return surfaceHeightAtImplementation(surface, x, z);
   }
+}
+
+/*
+ * An admitted simple ring is convex when every nonzero turn follows its
+ * winding.
+ */
+function isConvexRing(ring: IAutoMovieFootprintRing): boolean {
+  for (let index: number = 0; index < ring.plan.length; ++index) {
+    const turn: number = AutoMovieEngineGeometry.planarCross(
+      ring.plan[index]!,
+      ring.plan[(index + 1) % ring.plan.length]!,
+      ring.plan[(index + 2) % ring.plan.length]!,
+    );
+    if (ring.doubleArea > 0 ? turn < 0 : turn > 0) return false;
+  }
+  return true;
+}
+
+/*
+ * One ring edge crossing a slab, kept with the edge that produced it.
+ */
+interface ISlabCrossing {
+  /*
+   * Plan `z` where the edge crosses the slab's own mid-abscissa.
+   */
+  z: number;
+
+  /*
+   * The crossing edge's start, in world XZ.
+   */
+  from: IAutoMovieVector3;
+
+  /*
+   * The crossing edge's end, in world XZ.
+   */
+  to: IAutoMovieVector3;
+}
+
+/*
+ * Decompose a region into trapezoids by sweeping vertical slabs.
+ *
+ * No vertex falls strictly inside a slab, so every edge that crosses the slab's
+ * midline spans the whole slab, and the band between two consecutive crossings
+ * is bounded left and right by those two edges alone. Sorting the crossings by
+ * `z` and taking them in pairs is the even-odd rule, which is why a hole needs
+ * no separate treatment: its two rims are simply the crossings that close one
+ * band and open the next.
+ */
+function slabPieces(footprint: IAutoMovieFootprint): IAutoMovieVector3[][] {
+  const rings: IAutoMovieFootprintRing[] = [
+    footprint.outer,
+    ...footprint.holes,
+  ];
+  const cuts: number[] = [
+    ...new Set(
+      rings.flatMap((ring: IAutoMovieFootprintRing): number[] =>
+        ring.points.map((point: IAutoMovieVector3): number => point.x),
+      ),
+    ),
+  ].sort((left: number, right: number): number => left - right);
+  const pieces: IAutoMovieVector3[][] = [];
+  for (let index: number = 0; index + 1 < cuts.length; ++index) {
+    const left: number = cuts[index]!;
+    const right: number = cuts[index + 1]!;
+    if (right <= left) continue;
+    const middle: number = left / 2 + right / 2;
+    const crossings: ISlabCrossing[] = [];
+    for (const ring of rings)
+      for (let edge: number = 0; edge < ring.points.length; ++edge) {
+        const from: IAutoMovieVector3 = ring.points[edge]!;
+        const to: IAutoMovieVector3 =
+          ring.points[(edge + 1) % ring.points.length]!;
+        if (Math.min(from.x, to.x) >= middle) continue;
+        if (Math.max(from.x, to.x) <= middle) continue;
+        crossings.push({ z: edgeZAt(from, to, middle), from, to });
+      }
+    crossings.sort((a: ISlabCrossing, b: ISlabCrossing): number => a.z - b.z);
+    for (let pair: number = 0; pair + 1 < crossings.length; pair += 2) {
+      const piece: IAutoMovieVector3[] = slabPiece(
+        crossings[pair]!,
+        crossings[pair + 1]!,
+        left,
+        right,
+      );
+      if (piece.length >= 3) pieces.push(piece);
+    }
+  }
+  return pieces;
+}
+
+/*
+ * Plan z of the edge from its first point to its second at abscissa x, which it
+ * spans.
+ */
+function edgeZAt(
+  from: IAutoMovieVector3,
+  to: IAutoMovieVector3,
+  x: number,
+): number {
+  return x === from.x
+    ? from.z
+    : x === to.x
+      ? to.z
+      : from.z + ((x - from.x) / (to.x - from.x)) * (to.z - from.z);
+}
+
+/*
+ * The trapezoid between two crossings over one slab, wound positively.
+ *
+ * Either vertical side collapses when the two edges meet at that abscissa (the
+ * apex of a triangle), so the duplicated corner is dropped rather than emitted
+ * as a zero-length edge no consumer could clip against. A band that collapses
+ * at both ends encloses nothing and comes back as the two points it is, which
+ * the sweep drops.
+ */
+function slabPiece(
+  lower: ISlabCrossing,
+  upper: ISlabCrossing,
+  left: number,
+  right: number,
+): IAutoMovieVector3[] {
+  const lowerLeft: ISlabPieceLowerLeft = {
+    x: left,
+    y: 0,
+    z: edgeZAt(lower.from, lower.to, left),
+  };
+  const lowerRight: ISlabPieceLowerRight = {
+    x: right,
+    y: 0,
+    z: edgeZAt(lower.from, lower.to, right),
+  };
+  const upperRight: ISlabPieceUpperRight = {
+    x: right,
+    y: 0,
+    z: edgeZAt(upper.from, upper.to, right),
+  };
+  const upperLeft: ISlabPieceUpperLeft = {
+    x: left,
+    y: 0,
+    z: edgeZAt(upper.from, upper.to, left),
+  };
+  const piece: IAutoMovieVector3[] = [lowerLeft, lowerRight];
+  if (upperRight.z !== lowerRight.z) piece.push(upperRight);
+  if (upperLeft.z !== lowerLeft.z) piece.push(upperLeft);
+  return piece;
+}
+
+interface ISlabPieceLowerLeft {
+  x: number;
+  y: number;
+  z: number;
+}
+
+interface ISlabPieceLowerRight {
+  x: number;
+  y: number;
+  z: number;
+}
+
+interface ISlabPieceUpperRight {
+  x: number;
+  y: number;
+  z: number;
+}
+
+interface ISlabPieceUpperLeft {
+  x: number;
+  y: number;
+  z: number;
+}
+
+interface IFootprintInteriorPointSum {
+  x: number;
+  z: number;
+}
+
+interface IFootprintRingPlacementProbe {
+  x: number;
+  y: number;
+  z: number;
 }

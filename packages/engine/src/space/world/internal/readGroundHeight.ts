@@ -5,8 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import { surfaceHeightAt } from "../../internal/surfaceHeightAt";
-import { readSurfaceHeight } from "./readSurfaceHeight";
-import { selectGroundSurface } from "./selectGroundSurface";
+import { AutoMovieEngineWorld } from "../../AutoMovieEngineWorld";
 
 /*
  * Read the selected world terrain height, retaining null for absent support.
@@ -15,11 +14,11 @@ export function readGroundHeight(
   surfaces: readonly IAutoMovieWorldSurface[],
   point: IAutoMovieGroundQueryPoint,
 ): number | null {
-  const surface: IAutoMovieWorldSurface | null = selectGroundSurface(
+  const surface: IAutoMovieWorldSurface | null = AutoMovieEngineWorld.groundSurface(
     surfaces,
     point,
   );
-  return surface === null ? null : readSurfaceHeight(surface, point);
+  return surface === null ? null : AutoMovieEngineWorld.surfaceHeight(surface, point);
 }
 
 export namespace readGroundHeight {
@@ -29,7 +28,7 @@ export namespace readGroundHeight {
     surfaces: readonly IAutoMovieWorldSurface[],
     point: IAutoMovieGroundQueryPoint,
   ): IAutoMovieWorldGroundSample | null {
-    const surface: IAutoMovieWorldSurface | null = selectGroundSurface(
+    const surface: IAutoMovieWorldSurface | null = AutoMovieEngineWorld.groundSurface(
       surfaces,
       point,
     );
