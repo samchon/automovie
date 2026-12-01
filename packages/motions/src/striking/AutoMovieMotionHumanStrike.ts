@@ -269,13 +269,16 @@ export namespace AutoMovieMotionHumanStrike {
    * stance's turn, square and past, a lead hook by that turn the other way. A
    * rear hand thrown in place pivots the rear foot on its ball. A target out of
    * the arm's reach is met by the lead foot stepping in and the rear dragged
-   * after it, the stepping jab; a feint never steps.
+   * after it, the stepping jab; a feint never steps. A foot the entry leaves in
+   * the air lands by mid-delivery when no step takes it.
    *
    * The elbow at the contact follows the technique (IBA coaching manual, pp. 42
    * to 45): level for a hook, tucked for an uppercut, in front for a hammerfist
    * and at the least strain for the rest. The delivery is
    * `AutoMovieMotionHumanGuard.delivery`'s and the recovery the skill's
-   * (`STRIKING_RANGES`); a miss passes 0.15 m clear (Liles, stage combat).
+   * (`STRIKING_RANGES`); a combination leaves a punch at least 0.12 s
+   * (provisional, missing: a measured shortest delivery in a combination), and a
+   * miss passes 0.15 m clear (Liles, stage combat).
    *
    * Events: `launch` (`start`), `impact`, the decisive instant, and
    * `recovered` (`end`).
@@ -284,14 +287,23 @@ export namespace AutoMovieMotionHumanStrike {
    *   `hand` (`rear` for an uppercut and `lead` otherwise when absent), the
    *   `accuracy` and a `feint` share.
    * @returns The prepared motion.
-   * @throws {AutoMovieMotionHumanRefusal} `parameter` (axis `outcome.share`) for
-   *   a feint outside (0, 1); show part of the delivery, such as 0.4. Otherwise
-   *   as `AutoMovieMotionHumanWeapon.strike` refuses.
+   * @throws {AutoMovieMotionHumanRefusal} `parameter` (axis `feint`) for a feint
+   *   outside (0, 1); show part of the delivery, such as 0.4. Otherwise as
+   *   `AutoMovieMotionHumanWeapon.strike` refuses.
    */
   export function punch(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanPunch.IParams>,
   ): IAutoMovieMotionHumanPrepared {
     const p: IAutoMovieMotionHumanPunch.IParams = context.params;
+    if (p.feint !== undefined && !(p.feint > 0 && p.feint < 1))
+      throw new AutoMovieMotionHumanRefusal({
+        kind: "parameter",
+        axis: "feint",
+        value: p.feint,
+        feasible: { kind: "range", minimum: 0, maximum: 1, unit: "", open: "both" },
+        reason: `a feint shows ${p.feint} of the delivery`,
+        fix: "give a feint share between 0 and 1",
+      });
     const stance: IAutoMovieMotionHumanGuard.IStance = AutoMovieMotionHumanGuard.stance(context);
     const hand: IAutoMovieMotionHumanPunch.Hand =
       p.hand ?? (p.technique === "uppercut" ? "rear" : "lead");
@@ -345,11 +357,9 @@ export namespace AutoMovieMotionHumanStrike {
       p.feint === undefined
         ? AutoMovieMotionHumanGuard.advance(context, { side, effector, target })
         : { x: 0, y: 0, z: 0 };
-    const steps: boolean =
-      travel.x !== 0 ||
-      travel.z !== 0 ||
-      !context.entry.feet.left.planted ||
-      !context.entry.feet.right.planted;
+    const steps: boolean = travel.x !== 0 || travel.z !== 0;
+    const airborne: boolean =
+      !context.entry.feet.left.planted || !context.entry.feet.right.planted;
     const base: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanBase.entered(context, {
       phases,
     });
@@ -365,7 +375,16 @@ export namespace AutoMovieMotionHumanStrike {
               follow: { type: "drag", from: "drive", to: "return" },
             }),
           ]
-        : []),
+        : airborne
+          ? [
+              AutoMovieMotionHumanStep.shuffle(context, {
+                phases,
+                travel,
+                from: "start",
+                to: "drive",
+              }),
+            ]
+          : []),
       ...(hand === "rear" || p.technique === "hook"
         ? [
             AutoMovieMotionHumanTrunk.turn(context, {
@@ -383,7 +402,7 @@ export namespace AutoMovieMotionHumanStrike {
             }),
           ]
         : []),
-      ...(hand === "rear" && !steps
+      ...(hand === "rear" && !steps && !airborne
         ? [
             AutoMovieMotionHumanFoot.pivot(context, {
               phases,
@@ -450,7 +469,9 @@ export namespace AutoMovieMotionHumanStrike {
                 : p.technique === "hammerfist"
                   ? { type: "preset", preset: "front" }
                   : { type: "strain" },
-          ...(typeof p.accuracy === "object" ? { aim: p.accuracy } : {}),
+          ...(typeof p.accuracy === "object"
+            ? { aim: { x: p.accuracy.x, z: p.accuracy.z } }
+            : {}),
         }),
         AutoMovieMotionHumanGuard.hold(over, {
           phases,
