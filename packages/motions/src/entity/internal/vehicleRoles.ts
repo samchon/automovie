@@ -53,6 +53,7 @@ export function vehicleRoles<Link extends string>(
       }
       break;
     case "differential":
+    case "tracked":
       break;
   }
   return list;

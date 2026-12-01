@@ -3,6 +3,7 @@ import type { IAutoMovieMotionSuspension } from "../motion/IAutoMovieMotionSuspe
 import type { IAutoMovieVehicleAckermann } from "./IAutoMovieVehicleAckermann";
 import type { IAutoMovieVehicleDifferential } from "./IAutoMovieVehicleDifferential";
 import type { IAutoMovieVehicleHull } from "./IAutoMovieVehicleHull";
+import type { IAutoMovieVehicleTracked } from "./IAutoMovieVehicleTracked";
 import type { IAutoMovieVehicleTwoWheel } from "./IAutoMovieVehicleTwoWheel";
 
 /**
@@ -25,6 +26,8 @@ import type { IAutoMovieVehicleTwoWheel } from "./IAutoMovieVehicleTwoWheel";
  * - `two-wheel`: a single-track vehicle that leans into its turns and steers by
  *   its fork (Cossalter, Motorcycle Dynamics, 2006, chapter 1), such as a
  *   bicycle or a motorcycle.
+ * - `tracked`: a vehicle steered by the speed difference of two belts, such as
+ *   a tank, a bulldozer or an excavator.
  * - `hull`: a displacement hull floated on still water or a sea, optionally
  *   rowed, such as a rowboat, a canoe or a ship.
  *
@@ -34,6 +37,7 @@ export type IAutoMovieVehicle<Link extends string = string> =
   | IAutoMovieVehicleAckermann<Link>
   | IAutoMovieVehicleDifferential<Link>
   | IAutoMovieVehicleTwoWheel<Link>
+  | IAutoMovieVehicleTracked<Link>
   | IAutoMovieVehicleHull<Link>;
 
 /** The variants and companion types of {@link IAutoMovieVehicle}. */

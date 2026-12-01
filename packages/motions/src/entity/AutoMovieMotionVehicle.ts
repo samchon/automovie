@@ -201,6 +201,8 @@ function prepare<Link extends string>(
       return driveDifferential(props, props.vehicle);
     case "two-wheel":
       return driveTwoWheel(props, props.vehicle);
+    case "tracked":
+      throw new Error("A tracked vehicle is not implemented");
     case "hull":
       return driveHull(props, props.vehicle);
   }

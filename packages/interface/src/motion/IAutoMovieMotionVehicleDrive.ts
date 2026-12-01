@@ -48,6 +48,14 @@ export namespace IAutoMovieMotionVehicleDrive {
     coasts?: readonly ICoast[];
 
     /**
+     * Stretches an `ackermann` vehicle drifts or skids along, increasing and
+     * not overlapping; none when absent.
+     *
+     * @todo Not implemented: the ride does not read them yet.
+     */
+    slips?: readonly ISlip[];
+
+    /**
      * The rider's preferred pedalling cadence, revolutions a minute; positive.
      * A chain drive with several gears is shifted to the gear whose cadence is
      * nearest it. 80 when absent: the cadence active recreational cyclists
@@ -102,6 +110,33 @@ export namespace IAutoMovieMotionVehicleDrive {
 
     /** The film second the tow ends, after `from`; it holds its last pose after. */
     to: number;
+  }
+
+  /** A stretch an `ackermann` vehicle slides along. */
+  export interface ISlip {
+    /** Where it begins, trajectory metres from the start; nonnegative. */
+    from: number;
+
+    /** Where it ends, after `from`. */
+    to: number;
+
+    /** The body's angle from the path at its greatest, degrees, left positive. */
+    angle: number;
+
+    /** Metres the angle takes to grow and to fade, not negative. */
+    ramp: number;
+
+    /** Whether the handbrake locks the rear wheels; false when absent. */
+    handbrake?: boolean;
+
+    /** The tyres' friction, dimensionless, positive. */
+    friction: number;
+
+    /** The slip angle a tyre's side force peaks at, degrees, positive. */
+    peak: number;
+
+    /** From the front axle to the centre of mass, metres, positive. */
+    front: number;
   }
 
   /** A freewheeling stretch of the trajectory. */

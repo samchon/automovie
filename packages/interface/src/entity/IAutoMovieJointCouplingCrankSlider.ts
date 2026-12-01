@@ -20,4 +20,10 @@ export interface IAutoMovieJointCouplingCrankSlider {
 
   /** The crank's value where the slider is farthest, degrees; 0 absent. */
   dead?: number;
+
+  /**
+   * Whether a pose may set the slider and derive the crank, on the half turn
+   * after the dead centre; false when absent.
+   */
+  reversible?: boolean;
 }
