@@ -8,6 +8,9 @@ import type {
  * quaternion rotates v in its frame without normalization. When the direct
  * computation overflows, split the vector into an exactly rescalable part and
  * its subnormal remainder. The synchronous visitor owns its result.
+ * A non-finite component of either input is refused: no rescaling makes a NaN
+ * or an infinity finite, so the recovery would recurse on it forever.
+ * When a component of the quaternion or the vector is not finite.
  */
 export function readRotatedVector<Result, Context>(
   q: IAutoMovieQuaternion,
@@ -53,6 +56,21 @@ function recoverRotation(
   q: IAutoMovieQuaternion,
   v: IAutoMovieVector3,
 ): IAutoMovieVector3 | null {
+  // Only finite inputs overflow into a recoverable result; once they are
+  // finite, the rescaled vector's direct computation is finite, so the
+  // recovery recurses at most once more.
+  if (
+    !Number.isFinite(q.x) ||
+    !Number.isFinite(q.y) ||
+    !Number.isFinite(q.z) ||
+    !Number.isFinite(q.w) ||
+    !Number.isFinite(v.x) ||
+    !Number.isFinite(v.y) ||
+    !Number.isFinite(v.z)
+  )
+    throw new Error(
+      `A quaternion rotation of a vector needs finite inputs: quaternion (${q.x}, ${q.y}, ${q.z}, ${q.w}), vector (${v.x}, ${v.y}, ${v.z})`,
+    );
   if (Math.max(Math.abs(q.x), Math.abs(q.y), Math.abs(q.z), Math.abs(q.w)) > 1)
     return null;
 
