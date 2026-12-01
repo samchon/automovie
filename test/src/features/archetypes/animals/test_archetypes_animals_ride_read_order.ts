@@ -45,7 +45,8 @@ export function test_archetypes_animals_ride_read_order(): void {
     const model: IAutoMovieTransform[] = [];
     function parts(): void {
       for (const part of ride.at(at).archetype.parts as IAutoMovieModelPart[])
-        if (part.transform !== undefined) model.push(part.transform);
+        if (part.transform !== undefined && part.transform !== null)
+          model.push(part.transform);
     }
     if (modelFirst) parts();
     const frames: IAutoMovieTransform[] = [
