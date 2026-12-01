@@ -8,15 +8,15 @@ Place joint centres from the person's inputs in the parent's anatomical frame. D
 
 ## Body construction
 
-Use one parameterized body definition for the supported population. Human authors the anatomical nodes and their relative frames. The interface declares the construction, and the engine realizes its chains, connections and skin. Add missing shared operations at that owner with an independent operator test.
+Use one parameterized body definition for the supported population. Human authors the anatomical nodes and their relative frames. The interface declares the construction, and the engine realizes its chains, connections and skin. Add a missing shared operation at that owner with an independent operator test.
 
 Use conic families for the body's lofted regions. Choose the representation for folds, openings and other features under [3D modeling](../3d-modeling/crafting/lofting.md#composition-before-lofting). Build bilateral regions from the same law and reflect their frames with consistent orientation. Keep the same realized atlas for binding, appearance and export. Keep the modelled skin free of genitals and nipples.
 
-Derive production curves from the person's inputs with a method that meets [research](research.md). Use the fewest curves and simplest rules that satisfy the anatomical form and connections. Use reference observations to investigate laws and check generalization. [Mesh recovery](../3d-modeling/crafting/recovery.md).
+Derive production curves from the person's inputs by a method that meets [research](research.md). Use the fewest curves and simplest rules that satisfy the anatomical form and connections. Use reference observations to investigate laws and check generalization. [Mesh recovery](../3d-modeling/crafting/recovery.md).
 
 ## Connections
 
-Use [Lofting](../3d-modeling/crafting/lofting.md#connections) for the common connection rules. Choose the Human operator by anatomy and topology.
+Apply the common rules of [lofting connections](../3d-modeling/crafting/lofting.md#connections), and choose the Human operator by anatomy and topology.
 
 | Connection | Human operator |
 | --- | --- |
@@ -28,10 +28,10 @@ Use [Lofting](../3d-modeling/crafting/lofting.md#connections) for the common con
 
 The parent owns its shared loop and publishes the original curve and available transverse derivatives. The child starts at those values under the declared frame and parameter maps. Correct the source line where the band reveals a gap or a turn the source cannot support.
 
-For a port, cut the parent's field with a surface defined in the relevant skeletal frame and check the loop against its defining landmarks. For a split, end the parent at its last regular common section and follow each measured web from the fork to its saddle. [Armscye](../../../packages/human/docs/techniques/armscye-join.md) · [Joint logic](../../../packages/human/docs/techniques/joint-logic.md).
+For a port, cut the parent's field with a surface defined in the port bone's skeletal frame and check the loop against its defining landmarks. For a split, end the parent at its last regular common section and follow each measured web from the fork to its saddle. [Armscye](../../../packages/human/docs/techniques/armscye-join.md) · [Joint logic](../../../packages/human/docs/techniques/joint-logic.md).
 
 ### Changing a connection
 
 Start from the accepted assembly. Inspect each proposed joint law on it before changing the surrounding source shape, and hold the neighbouring form. Change only the source curves the connection needs, and record the unaffected neighbours in the same views.
 
-Treat the parameterization of regional form as separate work, ordered by the geometry dependencies. When a connection depends on a regional parameter, derive that parameter first and verify the two changes separately.
+Parameterize regional form as separate work, ordered by the geometry dependencies. When a connection depends on a regional parameter, derive that parameter first and verify the two changes separately.
