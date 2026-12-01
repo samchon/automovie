@@ -21,6 +21,7 @@ import {
   AutoMovieEngineViewChain as Q,
 } from "@automovie/engine";
 import {
+  AutoMovieHumanConicLoft,
   AutoMovieHumanConicSection as S,
   AutoMovieHumanPathRuns,
   AutoMovieHumanF1,
@@ -541,21 +542,32 @@ export namespace FamilyConicBody {
     );
   }
 
-  /** The plate's path, halves, fitted stations and thickness (`--plate=<json>`, `--plate-halves`, `--plate-domain`, `--plate-thickness`). */
-  const PLATE: R.V[] = JSON.parse(
-    process.argv
-      .find((a: string): boolean => a.startsWith("--plate="))
-      ?.slice("--plate=".length) ?? "[[12,1538,80],[12,1604,80]]",
-  );
+  /**
+   * The plate's path, halves, fitted stations and thickness (`--plate=<json>`, `--plate-halves`, `--plate-domain`, `--plate-thickness`).
+   * `--plate=stored` takes the stored plate's (`AutoMovieHumanF1.BODY.ear`): its path, its halves, its knots' span as the domain and its
+   * roll as stored (already turned for the lens layout), so a refit changes only what its other flags name.
+   */
+  const PLATE_STORED: boolean = process.argv.includes("--plate=stored");
+  const PLATE: R.V[] = PLATE_STORED
+    ? AutoMovieHumanF1.BODY.ear.centres.map((p): R.V => [p[0], p[1], p[2]])
+    : JSON.parse(
+        process.argv
+          .find((a: string): boolean => a.startsWith("--plate="))
+          ?.slice("--plate=".length) ?? "[[12,1538,80],[12,1604,80]]",
+      );
   const PLATE_HALVES: number[] = JSON.parse(
     process.argv
       .find((a: string): boolean => a.startsWith("--plate-halves="))
-      ?.slice("--plate-halves=".length) ?? "[]",
+      ?.slice("--plate-halves=".length) ??
+      (PLATE_STORED ? JSON.stringify(AutoMovieHumanF1.BODY.ear.halves) : "[]"),
   );
   const PLATE_DOMAIN: number[] = (
     process.argv
       .find((a: string): boolean => a.startsWith("--plate-domain="))
-      ?.slice("--plate-domain=".length) ?? "6,58"
+      ?.slice("--plate-domain=".length) ??
+    (PLATE_STORED
+      ? AutoMovieHumanF1.BODY.ear.knots[0] + "," + AutoMovieHumanF1.BODY.ear.knots.at(-1)
+      : "6,58")
   )
     .split(",")
     .map(Number);
@@ -586,6 +598,94 @@ export namespace FamilyConicBody {
       .find((a: string): boolean => a.startsWith("--plate-rim="))
       ?.slice("--plate-rim=".length) ?? 3,
   );
+  /**
+   * The helix's crus, the front limb rising out of the concha to the helix's top (`--crus=stored`): its path is the stored helix's
+   * first four centres (`AutoMovieHumanF1Joints.helix`, from inside the head under the crus to the top), its sections read along rays
+   * from that path on the auricle's skin. The plate cannot carry it: carried from the plate's top down the front limb, the plate's
+   * path would turn about 150 degrees at a radius near 6.5 mm while its sections reach 16 mm or more to either side, and planar
+   * sections cross inside any turn tighter than their half width. `--crus-domain=<from>,<to>`: its fitted stations, mm.
+   */
+  // `--crus-sink=<mm>`: the path moved that far further into the limb along the ear frame's normal, from the crest's 1.8 mm toward the
+  // limb's middle, so the path stands inside the limb's skin and its sections are star-shaped about it.
+  const CRUS_SINK: number = Number(process.argv.find((a: string): boolean => a.startsWith("--crus-sink="))?.slice("--crus-sink=".length) ?? 0);
+  // `--crus=<json>`: the path as world points, such as the limb's middles read by `FamilyConicJoints.ts --limb`.
+  const CRUS_GIVEN: string | undefined = process.argv.find((a: string): boolean => a.startsWith("--crus=[") )?.slice("--crus=".length);
+  const CRUS: R.V[] = CRUS_GIVEN !== undefined
+    ? (JSON.parse(CRUS_GIVEN) as R.V[])
+    : process.argv.includes("--crus=stored")
+    ? (AutoMovieHumanF1.FAMILIES.find((m: IAutoMovieHumanF1.IMember): boolean => m.family.name === "helix")?.family.centres ?? [])
+        .slice(0, 4)
+        .map((p): R.V => {
+          const normal: readonly number[] = AutoMovieHumanF1Placement.REFERENCE.get("ear")!.axes[2]!;
+          return [p[0] - CRUS_SINK * normal[0]!, p[1] - CRUS_SINK * normal[1]!, p[2] - CRUS_SINK * normal[2]!];
+        })
+    : [];
+  const CRUS_DOMAIN: number[] = (
+    process.argv.find((a: string): boolean => a.startsWith("--crus-domain="))?.slice("--crus-domain=".length) ?? "4,30"
+  )
+    .split(",")
+    .map(Number);
+
+  /**
+   * The crus's clip: the skin the plate owns is cut away from the crus's sections, every point inside the plate's lens or within
+   * `CRUS_CLEAR_MM` outside its face (positive, cut away), so a section square to the crus's path holds the limb's own skin and not the
+   * plate's front or the concha's wall beside it. The head is already left out by the auricle's excursion. The plate's signed distance is
+   * read off its own loft (`AutoMovieHumanF1.BODY.ear`) sampled every 0.5 mm of station and every degree, through a 2 mm grid, each
+   * sample signed by its outward normal (the cross product of its neighbours along the station and the phase).
+   */
+  const CRUS_CLEAR_MM: number = 1.5;
+  let crusPlate: { points: R.V[]; normals: R.V[]; cells: Map<string, number[]> } | null = null;
+  function crusClip(p: R.V): number {
+    if (crusPlate === null) {
+      const plate = AutoMovieHumanF1.BODY.ear;
+      const [from, to]: number[] = [plate.knots[0]!, plate.knots.at(-1)!];
+      const stations: number[] = Array.from({ length: Math.round((to - from) / 0.5) + 1 }, (_: unknown, i: number): number => from + i * 0.5);
+      const loft = AutoMovieHumanConicLoft.create(plate, stations);
+      if (loft.chain === null) throw new Error("crus clip: the plate does not loft");
+      const chain = loft.chain;
+      const grid: R.V[][] = stations.map((s: number): R.V[] => {
+        const at = AutoMovieEngineLoftPoint.sampler(chain, s);
+        return Array.from({ length: 360 }, (_: unknown, j: number): R.V => at((2 * Math.PI * j) / 360) as R.V);
+      });
+      const points: R.V[] = [];
+      const normals: R.V[] = [];
+      const cells: Map<string, number[]> = new Map();
+      grid.forEach((ring: R.V[], i: number): void => {
+        const [before, after] = [grid[Math.max(0, i - 1)]!, grid[Math.min(grid.length - 1, i + 1)]!];
+        ring.forEach((q: R.V, j: number): void => {
+          const ds: R.V = [0, 1, 2].map((k: number): number => after[j]![k]! - before[j]![k]!) as R.V;
+          const dt: R.V = [0, 1, 2].map((k: number): number => ring[(j + 1) % 360]![k]! - ring[(j + 359) % 360]![k]!) as R.V;
+          const n: R.V = [dt[1] * ds[2] - dt[2] * ds[1], dt[2] * ds[0] - dt[0] * ds[2], dt[0] * ds[1] - dt[1] * ds[0]];
+          const length: number = Math.hypot(n[0], n[1], n[2]) || 1;
+          const key: string = q.map((x: number): number => Math.floor(x / 2)).join(",");
+          cells.set(key, [...(cells.get(key) ?? []), points.length]);
+          points.push(q);
+          normals.push([n[0] / length, n[1] / length, n[2] / length]);
+        });
+      });
+      // The normals' sign: outward, away from the lens's middle at the path.
+      const centre: R.V = [0, 1, 2].map((k: number): number => points.reduce((sum: number, q: R.V): number => sum + q[k]!, 0) / points.length) as R.V;
+      const outward: number = normals.reduce((sum: number, n: R.V, i: number): number => sum + n[0] * (points[i]![0] - centre[0]) + n[1] * (points[i]![1] - centre[1]) + n[2] * (points[i]![2] - centre[2]), 0) >= 0 ? 1 : -1;
+      crusPlate = { points, normals: normals.map((n: R.V): R.V => [outward * n[0], outward * n[1], outward * n[2]]), cells };
+    }
+    const { points, normals, cells } = crusPlate;
+    let best: number = -1;
+    let least: number = Infinity;
+    const [cx, cy, cz] = p.map((x: number): number => Math.floor(x / 2));
+    for (let a: number = -2; a <= 2; ++a)
+      for (let b: number = -2; b <= 2; ++b)
+        for (let c: number = -2; c <= 2; ++c)
+          for (const i of cells.get(`${cx! + a},${cy! + b},${cz! + c}`) ?? []) {
+            const d: number = Math.hypot(p[0] - points[i]![0], p[1] - points[i]![1], p[2] - points[i]![2]);
+            if (d < least) [least, best] = [d, i];
+          }
+    if (best < 0) return -1;
+    const n: R.V = normals[best]!;
+    const q: R.V = points[best]!;
+    const signed: number = (p[0] - q[0]) * n[0] + (p[1] - q[1]) * n[1] + (p[2] - q[2]) * n[2];
+    return CRUS_CLEAR_MM - signed;
+  }
+
   /** The plate's deepest floor, mm (`--plate-deepest`, `FamilyConicExcursion.plate`). */
   const PLATE_DEEPEST: number = Number(
     process.argv
@@ -635,7 +735,13 @@ export namespace FamilyConicBody {
   const PLATE_ROLL: K.IStored["roll"] = ((
     text: string | undefined,
   ): K.IStored["roll"] => {
-    if (text === undefined) return undefined;
+    if (text === undefined)
+      return PLATE_STORED && AutoMovieHumanF1.BODY.ear.roll !== undefined
+        ? {
+            knots: [...AutoMovieHumanF1.BODY.ear.roll.knots],
+            values: [...AutoMovieHumanF1.BODY.ear.roll.values],
+          }
+        : undefined;
     const pairs: number[][] = text
       .split(",")
       .map((pair: string): number[] => pair.split(":").map(Number));
@@ -1557,6 +1663,13 @@ export namespace FamilyConicBody {
     mirrored: boolean;
 
     /**
+     * For a part read on its skin, the share past which a concavity of a section is a pocket (`FamilyConicExcursion.pockets`): a cavity
+     * another owner opens (the nose's nostrils, its cutters' skin), whose readings are no observation of the part, which carries its own
+     * fields across the pocket's mouth.
+     */
+    pockets?: number;
+
+    /**
      * Whether the family crosses the median plane along its path and is symmetric about it there (the face's lips, from corner to
      * corner): its domain starts at the median's station, only that half is read and fitted, its fields even about the median
      * (`FamilyConicFit.fit` with `even`), and it is stored whole (`FamilyConicFit.mirror`), so both halves are one law.
@@ -1792,6 +1905,22 @@ export namespace FamilyConicBody {
     const FACE_FISSURE_BRIDGE_MM: number = 15;
     // `--face-depth=<n>`: the bilateral parts' median depth (`C.bilateral`); absent, `BILATERAL`'s.
     const FACE_DEPTH: number | undefined = process.argv.find((a: string): boolean => a.startsWith("--face-depth="))?.slice(13) === undefined ? undefined : Number(process.argv.find((a: string): boolean => a.startsWith("--face-depth="))!.slice(13));
+    /**
+     * A concavity of the nose's section at least this share as deep as its hull mouth is a pocket (`IPart.pockets`). A nostril is a cavity
+     * whose vestibule runs far deeper than its opening is wide, while the valley beside the nose's flank is shallow and wide. Read on
+     * f1 over all 122 sections (`--hull-depths`), the deepest concavity under one hull edge against that edge's length, depth / mouth:
+     *
+     * | Stations, mm | Where | Depth, mm | Mouth, mm | Share |
+     * | --- | --- | --- | --- | --- |
+     * | 8 | Nostrils, at the alar base's level | 4.27 | 17.28 | 0.25 |
+     * | 9 to 11 | Nostrils | 6.36 to 9.25 | 16.13 to 14.64 | 0.39 to 0.63 |
+     * | 12 | Nostrils, their top | 9.59 | 11.90 | 0.81 |
+     * | 17 to 33 | The flank's valley | 2.16 to 4.73 | 17.44 to 28.71 | 0.07 to 0.17 |
+     * | Elsewhere | The base, the dorsum, the root | at most 1.29 | 1.7 to 17 | at most 0.13 |
+     *
+     * 0.2 lies between the two classes. One person's measure: it is checked on the other references when the nose's law is.
+     */
+    const NOSTRIL_POCKET: number = 0.2;
     const FACE_AROUND: number = Number(process.argv.find((a: string): boolean => a.startsWith("--face-around="))?.slice(14) ?? 0.5);
     function faceParts(): IPart[] {
       const L = AutoMovieHumanF1Landmarks;
@@ -1815,10 +1944,12 @@ export namespace FamilyConicBody {
           // is fitted from there on and stored whole by reflection (`IPart.even`).
           const [z0, z1]: number[] = [part.centres[0][2], part.centres[1][2]];
           const median: number | null = part.domain[1] !== null && z0 * z1 < 0 ? (part.domain[1] * z0) / (z0 - z1) : null;
-          // Such a family ends at the mouth's corners, where its section closes to cheilion: its sections are fitted to one fitting step
-          // short of the corner and its cap closes them there (`IPart.tip`), the groove with them (`test_human_conic_groove_tip`). Fitted
-          // to the corner itself, the lips' last 4 mm held the margins every grown family was refused on (its arc 2 at 40 and 44 mm) and
-          // the native path refused their corner section, its phase not advancing round the path.
+          // Such a family ends at the mouth's corners, where its section closes to cheilion: its sections are fitted to `STEP_MM` (4 mm)
+          // short of the corner, the stretch every refusal there stood in, and its cap closes them there (`IPart.tip`), the groove with
+          // them (`test_human_conic_groove_tip`). The cap shrinks the whole section, from under the nose to the labiomental sulcus, so drawn
+          // alone it is a blunt end: the design buries it in the cheek, and the mouth's corner seen is the lips' line ending in its groove
+          // where the lips join the wall. Fitted to the corner itself, the lips' last 4 mm held the margins every grown family was refused
+          // on (its arc 2 at 40 and 44 mm) and the native path refused their corner section, its phase not advancing round the path.
           const corner: number | null = median === null ? null : part.domain[1];
           return {
           name: "face." + part.name,
@@ -1829,12 +1960,23 @@ export namespace FamilyConicBody {
           domain: part.domain[1] === null ? "auto" : [median ?? part.domain[0], corner === null ? part.domain[1] : corner - STEP_MM],
           ...(median === null || corner === null ? {} : { even: true, tip: corner }),
           head: true,
-          step: 1,
-          gap: 3,
+          // The eye, the nose and the lips carry fine lines (the lid margins, the alar groove, the lips' line), so their knots may stand
+          // 3 mm apart and their sections are fitted every millimetre. The wall carries the vault, the forehead, the cheeks and the jaw,
+          // the parts its fine features, so it takes every wall's knot gap (`GAP_MM`) and section spacing (`STEP_MM`), three fitting
+          // sections a knot interval: fitted every millimetre, its 413 sections cost about 5 minutes a candidate and an hour a fit, the
+          // cost growing with the rows each round's finite-difference Jacobian reads (rows x 11 chains x 720 rays).
+          // `--face-wall-step=<mm>`: the wall's sections that spacing apart, to read a stored wall (`--wall`) on sections denser than it
+          // was fitted on, so misfit between its fitting sections shows.
+          step: part.name === "head" ? Number(process.argv.find((a: string): boolean => a.startsWith("--face-wall-step="))?.slice(17) ?? STEP_MM) : 1,
+          gap: part.name === "head" ? GAP_MM : 3,
           mirrored: false,
           skin: "outer",
           layouts: part.layout === "bilateral" ? (FACE_DEPTH === undefined ? BILATERAL : [{ layout: C.bilateral(FACE_DEPTH), depth: FACE_DEPTH }]) : part.name === "lips" ? [{ layout: C.inflected(1, FACE_LIPS_GROOVE.length > 0 ? FACE_LIPS_GROOVE : [0]), depth: 1 }] : LIMB,
           clip: part.outside,
+          // The nose's nostrils are pockets of its sections, its cutters' skin (`NOSTRIL_POCKET`, with its measure). Read as skin, they
+          // pulled the family's sections in across them: a straight run from the columella to the alae that stood 4.5 mm short of the
+          // columella, and a shelf at the base.
+          ...(part.name === "nose" ? { pockets: NOSTRIL_POCKET } : {}),
           // A part on the wall's side keeps only its face; behind it each section closes round its path point across the wall it
           // stands on (`opening` with `around`), a closure that is no observation (the joints' shared-loop join, step 2).
           ...(part.name === "head" ? { tip: true, bridge: FACE_FISSURE_BRIDGE_MM } : { opening: part.outside, around: FACE_AROUND }),
@@ -1907,6 +2049,9 @@ export namespace FamilyConicBody {
         // same excursion as the pinna, on a path along the auricle's long axis through the plates' middles; the helix and the antihelix
         // are tubes merged on it and the hollows are the spaces between them.
         { name: "plate", centres: PLATE, path: "J.plate", halves: PLATE_HALVES, up: [0, 0, 1], ...(PLATE_ROLL === undefined ? {} : { roll: PLATE_ROLL }), domain: [PLATE_DOMAIN[0]!, PLATE_DOMAIN[1]!], head: true, step: 1, gap: PINNA_GAP, tip: true, foot: 3, mirrored: true, excursion: "auricle", plate: { thickness: PLATE_THICKNESS, into: 6, deepest: plateDeepest, rim: PLATE_RIM }, skin: "inner", layouts: [{ layout: PLATE_LENS ? C.lens(PLATE_DEPTH) : C.limb(PLATE_DEPTH), depth: PLATE_DEPTH }], reliefs: [], pitch: EAR_PITCH },
+
+        // The helix's crus (`--crus=stored`): its own lens along the front limb, read on the auricle's outer skin round its path.
+        ...(CRUS.length === 0 ? [] : [{ name: "crus", centres: CRUS, path: "J.crus", halves: CRUS.slice(1, -1).map((): number => 3), up: [0, 0, 1] as R.V, domain: [CRUS_DOMAIN[0]!, CRUS_DOMAIN[1]!] as [number, number], head: true, step: 1, gap: PINNA_GAP, tip: true, mirrored: true, excursion: "auricle", skin: "outer" as const, clip: crusClip, layouts: LIMB, reliefs: [] as IWindow[], pitch: EAR_PITCH }]),
 
         // The nose's free end as a short loft straight forward out of the face, closed at its tip.
         // Its path starts 5 mm behind the box's frontal plane, so its first section, half a millimetre into the box, lies on the wings.
@@ -2107,9 +2252,9 @@ export namespace FamilyConicBody {
     // in the chin and the throat together and the tape bridges them: hollows of 46 to 81 mm against 4 mm on level planes, and no loop
     // round the path above the mouth. Level planes are the head's; only the 25 mm under the jaw change fast along them.
     // `--frames-of=<directory>`: rendering only. For each named part whose fitted family stands in the directory (`<part>.family.json`),
-    // the part alone framed on its own box from six sides: its kept skin in clay and its free closure (where its face stands on a
-    // neighbour's side of a dividing surface, `IPart.clip` positive) in a darker shade, beside the reference's skin cut to the same box
-    // and a frame with both, the reference lighter. A digit's root, its closure and its splice cannot be judged on a whole-figure frame,
+    // the part alone from six sides: its kept skin in clay and its free closure (where its face stands on a neighbour's side of a
+    // dividing surface, `IPart.clip` positive) in a darker shade, beside the reference's skin cut to the same box, a frame with both, the
+    // reference lighter, and its construction curves over its clay. A digit's root, its closure and its splice cannot be judged on a whole-figure frame,
     // where a finger is 60 px long.
     const framesOf: string | undefined = process.argv.find((argument: string): boolean => argument.startsWith("--frames-of="))?.slice("--frames-of=".length);
     if (framesOf !== undefined) {
@@ -2130,37 +2275,116 @@ export namespace FamilyConicBody {
           continue;
         }
         const chain: NonNullable<IAutoMovieViewLoft.IResult["chain"]> = loft.chain;
-        const rings: R.V[][] = stations.map((s: number): R.V[] => Array.from({ length: 128 }, (_: unknown, j: number): R.V => AutoMovieEngineLoftPoint.point(chain, s, (2 * Math.PI * j) / 128) as R.V));
+        // `--frames-phases=<n>`: phases a drawn ring holds (128 by default). Each quad is flat-shaded, so a ring of 128 draws the surface
+        // in columns 2.8 degrees wide, 4 mm on the face's wall: drawn finer, a band that is only that faceting vanishes and a surface
+        // ripple stays.
+        const P: number = Number(process.argv.find((a: string): boolean => a.startsWith("--frames-phases="))?.slice(16) ?? 128);
+        const rings: R.V[][] = stations.map((s: number): R.V[] => Array.from({ length: P }, (_: unknown, j: number): R.V => AutoMovieEngineLoftPoint.point(chain, s, (2 * Math.PI * j) / P) as R.V));
+        // `--frames-ripple`: how far each drawn ring's point stands off the middle of its neighbours' at the same phase (the second
+        // difference along the stations, mm), against the same on the stored family read straight along its rays (`Q.radius`): a band of
+        // light and dark rings is a ripple of the drawn surface, and the two readings tell a ripple of the family's own sections from one
+        // of its realization.
+        if (process.argv.includes("--frames-ripple")) {
+          const read: (s: number) => number[] = K.reader(definition);
+          const polar: number[][] = stations.map((s: number): number[] => {
+            const section: IAutoMovieViewChain.ISection = C.chain(read(Math.min(lastKnot, Math.max(firstKnot, s))), definition.layout);
+            return Array.from({ length: P }, (_: unknown, j: number): number => (section.fault === null ? Q.radius(section, (2 * Math.PI * j) / P) : NaN));
+          });
+          const worst: { s: number; deg: number; drawn: number; family: number }[] = [];
+          for (let i: number = 1; i + 1 < rings.length; ++i)
+            for (let j: number = 0; j < P; ++j) {
+              const drawn: number = Math.hypot(...[0, 1, 2].map((k: number): number => rings[i - 1]![j]![k]! - 2 * rings[i]![j]![k]! + rings[i + 1]![j]![k]!));
+              const family: number = Math.abs(polar[i - 1]![j]! - 2 * polar[i]![j]! + polar[i + 1]![j]!);
+              worst.push({ s: stations[i]!, deg: Math.round((360 * j) / P), drawn: round(drawn), family: round(family) });
+            }
+          // A ripple, not a curvature: the radius's second difference turning sign from one ring to the next, both turns past 0.05 mm,
+          // counted by station and by 30 degrees of phase.
+          const zig: Map<string, number> = new Map();
+          for (let i: number = 1; i + 2 < rings.length; ++i)
+            for (let j: number = 0; j < P; ++j) {
+              const [a, b]: number[] = [i, i + 1].map((k: number): number => polar[k - 1]![j]! - 2 * polar[k]![j]! + polar[k + 1]![j]!);
+              if (!(a! * b! < 0 && Math.min(Math.abs(a!), Math.abs(b!)) > 0.05)) continue;
+              for (const key of [`s${stations[i]}`, `deg${30 * Math.floor((360 * j) / P / 30)}`]) zig.set(key, (zig.get(key) ?? 0) + 1);
+            }
+          // And each ring's anchors, phase in degrees @ radius in mm, with its arcs' shoulders: where an anchor sweeps across the skin
+          // between knots.
+          log("family-body-anchors", { part: part.name, rings: stations.map((s: number): string => {
+            const t: number[] = read(Math.min(lastKnot, Math.max(firstKnot, s)));
+            const input = C.resolve(t, definition.layout).input;
+            return `${s}: ` + (input.points as number[][]).map((p: number[]): string => `${Math.round((Math.atan2(p[1]!, p[0]!) * 180) / Math.PI)}@${Math.hypot(p[0]!, p[1]!).toFixed(1)}`).join(" ") + " | " + (input.shoulders as number[]).map((x: number): string => x.toFixed(2)).join(" ");
+          }) });
+          log("family-body-zigzag", { part: part.name, byStation: Object.fromEntries([...zig].filter(([k]): boolean => k.startsWith("s"))), byPhase: Object.fromEntries([...zig].filter(([k]): boolean => k.startsWith("deg"))) });
+          const count = (key: "drawn" | "family", least: number): number => worst.filter((w): boolean => w[key] > least).length;
+          log("family-body-ripple", { part: part.name, rings: rings.length, phases: P, drawnOver: { "0.05": count("drawn", 0.05), "0.1": count("drawn", 0.1), "0.2": count("drawn", 0.2) }, familyOver: { "0.05": count("family", 0.05), "0.1": count("family", 0.1), "0.2": count("family", 0.2) }, worstDrawn: [...worst].sort((a, b): number => b.drawn - a.drawn).slice(0, 12), worstFamily: [...worst].sort((a, b): number => b.family - a.family).slice(0, 12) });
+          continue;
+        }
         const positions: number[] = rings.flatMap((ring: R.V[]): number[] => ring.flatMap((p: R.V): number[] => [p[0] / 1000, p[1] / 1000, p[2] / 1000]));
         const [kept, closed]: number[][] = [[], []];
         let [free, all]: [number, number] = [0, 0];
         for (let i: number = 0; i + 1 < rings.length; ++i)
-          for (let j: number = 0; j < 128; ++j) {
-            const [a, b]: [number, number] = [i * 128 + j, i * 128 + ((j + 1) % 128)];
-            const middle: R.V = [0, 1, 2].map((k: number): number => (rings[i]![j]![k]! + rings[i + 1]![j]![k]! + rings[i]![(j + 1) % 128]![k]! + rings[i + 1]![(j + 1) % 128]![k]!) / 4) as R.V;
+          for (let j: number = 0; j < P; ++j) {
+            const [a, b]: [number, number] = [i * P + j, i * P + ((j + 1) % P)];
+            const middle: R.V = [0, 1, 2].map((k: number): number => (rings[i]![j]![k]! + rings[i + 1]![j]![k]! + rings[i]![(j + 1) % P]![k]! + rings[i + 1]![(j + 1) % P]![k]!) / 4) as R.V;
             const invented: boolean = part.clip !== undefined && part.clip(middle) > 0;
-            (invented ? closed : kept)!.push(a, a + 128, b, b, a + 128, b + 128);
+            (invented ? closed : kept)!.push(a, a + P, b, b, a + P, b + P);
             ++all;
             if (invented) ++free;
           }
         // The part's box, 8 mm wider each way, and the reference's triangles with a corner inside it.
         const low: number[] = [0, 1, 2].map((k: number): number => Math.min(...rings.flat().map((p: R.V): number => p[k]!)) - 8);
         const high: number[] = [0, 1, 2].map((k: number): number => Math.max(...rings.flat().map((p: R.V): number => p[k]!)) + 8);
-        function inside(v: number): boolean {
-          return [0, 1, 2].every((k: number): boolean => source.all.positions[3 * v + k]! >= low[k]! && source.all.positions[3 * v + k]! <= high[k]!);
+        function inside(v: number, mesh: { positions: ArrayLike<number> } = source.all): boolean {
+          return [0, 1, 2].every((k: number): boolean => mesh.positions[3 * v + k]! >= low[k]! && mesh.positions[3 * v + k]! <= high[k]!);
         }
+        // A part read on the face's outer skin (`IPart.skin` on the head) is drawn against that skin, the only one it is fitted to: drawn
+        // against every piece of the head's mesh, the eye's frames showed the lashes as shards floating over the lids.
+        const drawn: { positions: ArrayLike<number>; indices: ArrayLike<number> } = part.head === true && part.skin === "outer" ? faceSkin() : source.all;
         const cut: number[] = [];
-        for (let i: number = 0; i + 2 < source.all.indices.length; i += 3) if (inside(source.all.indices[i]!) || inside(source.all.indices[i + 1]!) || inside(source.all.indices[i + 2]!)) cut.push(source.all.indices[i]!, source.all.indices[i + 1]!, source.all.indices[i + 2]!);
-        const reference: N.Mesh = { id: "reference", positions: Array.from(source.all.positions, (x: number): number => x / 1000), indices: cut, colour: [0.64, 0.65, 0.67] };
+        for (let i: number = 0; i + 2 < drawn.indices.length; i += 3) if (inside(drawn.indices[i]!, drawn) || inside(drawn.indices[i + 1]!, drawn) || inside(drawn.indices[i + 2]!, drawn)) cut.push(drawn.indices[i]!, drawn.indices[i + 1]!, drawn.indices[i + 2]!);
+        const reference: N.Mesh = { id: "reference", positions: Array.from(drawn.positions, (x: number): number => x / 1000), indices: cut, colour: [0.64, 0.65, 0.67] };
         const fitted: N.Mesh[] = [
           { id: part.name, positions, indices: kept!, colour: [0.64, 0.65, 0.67] },
           { id: part.name + ".closure", positions, indices: closed!, colour: [0.3, 0.42, 0.62] },
         ];
-        const bounds: N.Point[] = rings.flat().map((p: R.V): N.Point => [p[0] / 1000, p[1] / 1000, p[2] / 1000]);
+        // A part with a clip is framed on the reference's skin its clip keeps inside its box, which no fit moves, so two fits of one part
+        // are drawn from the same cameras and can be laid side by side; a part with none on its own rings.
+        const framed: N.Point[] = [];
+        if (part.clip !== undefined)
+          for (let v: number = 0; v < drawn.positions.length / 3; ++v) {
+            const p: R.V = [drawn.positions[3 * v]!, drawn.positions[3 * v + 1]!, drawn.positions[3 * v + 2]!];
+            if (inside(v, drawn) && part.clip(p) <= 0) framed.push([p[0] / 1000, p[1] / 1000, p[2] / 1000]);
+          }
+        const bounds: N.Point[] = framed.length > 0 ? framed : rings.flat().map((p: R.V): N.Point => [p[0] / 1000, p[1] / 1000, p[2] / 1000]);
+        // The construction curves drawn over the clay: every fourth station's section and the lines at eight phases along the stations.
+        const curves: N.Curve[] = [
+          ...rings.filter((_: R.V[], i: number): boolean => i % 4 === 0).map((ring: R.V[], i: number): N.Curve => ({ id: `section.${i}`, points: ring.map((p: R.V): N.Point => [p[0] / 1000, p[1] / 1000, p[2] / 1000]), closed: true, colour: "1f5fbf" })),
+          ...[0, 1, 2, 3, 4, 5, 6, 7].map((k: number): number => Math.round((k * P) / 8)).map((j: number): N.Curve => ({ id: `line.${j}`, points: rings.map((ring: R.V[]): N.Point => [ring[j]![0] / 1000, ring[j]![1] / 1000, ring[j]![2] / 1000]), closed: false, colour: "c0392b" })),
+        ];
+        const light: N.Mesh = { ...reference, id: "reference.light", colour: [0.86, 0.8, 0.62] };
+        // `shape`: the family in one shade, its kept skin and its closure alike, so the shading alone shows the surface: the `family`
+        // stage colours each drawn quad by its centre's side of the clip, which draws their border as a staircase a section deep.
+        const whole: N.Mesh = { id: part.name + ".shape", positions, indices: [...kept!, ...closed!], colour: [0.64, 0.65, 0.67] };
+        const stages: [string, N.Mesh[], N.Curve[]][] = [["reference", [reference], []], ["family", fitted, []], ["shape", [whole], []], ["both", [...fitted, light], []], ["curves", fitted, curves]];
         for (const view of ["front", "back", "left", "right", "high-oblique", "low-oblique"]) {
           const camera: N.Camera = NodeCanvasCamera.fit(view, bounds, 900, 900);
-          for (const [stage, shown] of [["reference", [reference]], ["family", fitted], ["both", [...fitted, { ...reference, id: "reference.light", colour: [0.86, 0.8, 0.62] }]]] as [string, N.Mesh[]][])
-            await fs.writeFile(nodePath.join(framesOf, `${part.name}.own.${view}.${stage}.png`), NodeCanvasRaster.render(camera, shown, [], "depth", `f1 | ${part.name} alone, ${stage}; closure blue | ${view}`).png);
+          for (const [stage, shown, lines] of stages)
+            await fs.writeFile(nodePath.join(framesOf, `${part.name}.own.${view}.${stage}.png`), NodeCanvasRaster.render(camera, shown, lines, "depth", `f1 | ${part.name} alone, ${stage}; closure blue | ${view}`).png);
+        }
+        // `--frames-close=<name>:<x,y,z>:<radius>[;...]`: close frames on the reference's skin within the radius of a point, mm (the nasal
+        // root at nasion, a mouth's corner at cheilion), from the front, the side and below, by the same stages.
+        for (const close of (process.argv.find((a: string): boolean => a.startsWith("--frames-close="))?.slice("--frames-close=".length) ?? "").split(";").filter((x: string): boolean => x.length > 0)) {
+          const [name, at, radius]: string[] = close.split(":");
+          const centre: number[] = at!.split(",").map(Number);
+          const near: N.Point[] = [];
+          for (let v: number = 0; v < source.all.positions.length / 3; ++v)
+            if (Math.hypot(source.all.positions[3 * v]! - centre[0]!, source.all.positions[3 * v + 1]! - centre[1]!, source.all.positions[3 * v + 2]! - centre[2]!) <= Number(radius))
+              near.push([source.all.positions[3 * v]! / 1000, source.all.positions[3 * v + 1]! / 1000, source.all.positions[3 * v + 2]! / 1000]);
+          if (near.length === 0) continue;
+          for (const view of ["front", "left", "low-oblique"]) {
+            const camera: N.Camera = NodeCanvasCamera.fit(view, near, 900, 900);
+            for (const [stage, shown, lines] of stages)
+              await fs.writeFile(nodePath.join(framesOf, `${part.name}.${name}.${view}.${stage}.png`), NodeCanvasRaster.render(camera, shown, lines, "depth", `f1 | ${part.name}, ${name} close, ${stage} | ${view}`).png);
+          }
         }
         log("family-body-frames", { part: part.name, stations: [first, last], closureShare: Math.round((1000 * free) / all) / 1000, box: [low.map(Math.round), high.map(Math.round)] });
       }
@@ -2500,7 +2724,10 @@ export namespace FamilyConicBody {
           });
           // A plate is read only off a piece closed across its root: a free loop (the lobule's free edge, the helix's top over the head) has
           // no cranial face, and the plate ends where the pieces do.
-          const read: C.P[] | null = section === null ? null : part.plate === undefined ? section.points : section.kind === "excursion" ? X.plate(section.points, part.plate.thickness, part.plate.into, typeof part.plate.deepest === "number" ? part.plate.deepest : part.plate.deepest(s), part.plate.rim ?? 0) : null;
+          // A part with its own clip (the crus beside the plate) keeps only its side of it, as a skin-read part does; the plate is narrowed
+          // by its own reading (`X.plate`) instead. Returned before the clip, a part's excursion sections held the plate's front and the
+          // concha's wall beside the crus, and its clip changed nothing.
+          const read: C.P[] | null = section === null ? null : part.plate === undefined ? (part.clip === undefined ? section.points : without(section.points, frame, part.clip)) : section.kind === "excursion" ? X.plate(section.points, part.plate.thickness, part.plate.into, typeof part.plate.deepest === "number" ? part.plate.deepest : part.plate.deepest(s), part.plate.rim ?? 0) : null;
           if (read === null || part.roll === undefined) return read;
           const angle: number = AutoMovieEngineNaturalSpline.evaluate(AutoMovieEngineNaturalSpline.create(part.roll.knots, part.roll.values), s);
           const [c, n]: [number, number] = [Math.cos(angle), Math.sin(angle)];
@@ -2682,8 +2909,70 @@ export namespace FamilyConicBody {
           continue;
         }
         const cutLoop: C.P[] | null = cut(frame, s);
-        const starred: { points: C.P[]; folds: number } | null = part.skin === undefined || cutLoop === null ? null : X.star(cutLoop, SKIN_RAYS, part.skin);
+        const starred: { points: C.P[]; folds: number; folded: boolean[] } | null = part.skin === undefined || cutLoop === null ? null : X.star(cutLoop, SKIN_RAYS, part.skin);
         if (part.skin !== undefined && cutLoop !== null) star.push({ s, folds: starred === null ? -1 : starred.folds });
+        // `--hull-depths`: each section's readings by their depth inside the section's convex hull along their own ray, the deepest with
+        // its phase and how many stand deeper than 2, 4 and 6 mm, to tell a cavity (a nostril) from the skin's own concavities.
+        if (process.argv.includes("--hull-depths") && starred !== null) {
+          const hull: C.P[] = R.hull(starred.points);
+          const depths: number[] = starred.points.map((p: C.P): number => C.radius(hull, Math.atan2(p[1], p[0])) - Math.hypot(p[0], p[1]));
+          const deepest: number = depths.reduce((m: number, d: number, k: number): number => (d > depths[m]! ? k : m), 0);
+          // Each concavity under one hull edge: its depth square to the edge and the edge's length, its mouth; a pocket is deep against
+          // its mouth, a valley shallow.
+          const pockets: { depth: number; mouth: number; atDeg: number }[] = hull.map((a: C.P, k: number): { depth: number; mouth: number; atDeg: number } => {
+            const b: C.P = hull[(k + 1) % hull.length]!;
+            const mouth: number = Math.hypot(b[0] - a[0], b[1] - a[1]);
+            const [pa, pb]: number[] = [Math.atan2(a[1], a[0]), Math.atan2(b[1], b[0])];
+            const span: number = (((pb - pa) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
+            let depth: number = 0;
+            let at: number = pa;
+            for (const p of starred.points) {
+              const phi: number = Math.atan2(p[1], p[0]);
+              const off: number = (((phi - pa) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
+              if (off <= 0 || off >= span) continue;
+              const d: number = Math.abs((b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0])) / (mouth || 1);
+              if (d > depth) [depth, at] = [d, phi];
+            }
+            return { depth, mouth, atDeg: Math.round((at * 180) / Math.PI) };
+          });
+          const pocket = pockets.reduce((m, q) => (q.depth / (q.mouth || 1) > m.depth / (m.mouth || 1) ? q : m));
+          log("family-body-hull-depth", { part: part.name, s, deepestMm: round(depths[deepest]!), atDeg: Math.round((Math.atan2(starred.points[deepest]![1], starred.points[deepest]![0]) * 180) / Math.PI), over2: depths.filter((d: number): boolean => d > 2).length, over4: depths.filter((d: number): boolean => d > 4).length, over6: depths.filter((d: number): boolean => d > 6).length, pocket: { depthMm: round(pocket.depth), mouthMm: round(pocket.mouth), ratio: round(pocket.depth / (pocket.mouth || 1)), atDeg: pocket.atDeg } });
+        }
+        // `--draw-sections=<directory>@<s>,<s>...`: those stations' sections in the part's chart, one frame each
+        // (`<part>.section.<s>.png`): the cut loop (grey), the reading the fit takes (black) with each folded ray's reading in red, and a
+        // 5 mm tick from the path point along +u (orange), to see what a skin reading keeps where its rays cross the skin more than once.
+        const drawSections: string | undefined = process.argv.find((a: string): boolean => a.startsWith("--draw-sections="))?.slice("--draw-sections=".length);
+        if (drawSections !== undefined && cutLoop !== null && starred !== null) {
+          const [directory, list]: string[] = drawSections.split("@");
+          if (list!.split(",").map(Number).some((x: number): boolean => Math.abs(x - s) < 1e-6)) {
+            NodeCanvasRaster.initialize();
+            const metre = (p: readonly number[]): N.Point => [0, p[1]! / 1000, p[0]! / 1000];
+            const dots = (points: readonly C.P[], id: string, colour: string): N.Curve[] => points.map((p: C.P, k: number): N.Curve => ({ id: `${id}.${k}`, points: [metre([p[0] - 0.1, p[1]]), metre([p[0] + 0.1, p[1]]), metre([p[0], p[1] + 0.1]), metre([p[0], p[1] - 0.1])], closed: true, colour }));
+            // A part's pockets (`IPart.pockets`) in green: the readings the fit takes no observation of.
+            const pocket: boolean[] = part.pockets === undefined ? starred.points.map((): boolean => false) : X.pockets(starred.points, part.pockets);
+            const curves: N.Curve[] = [
+              { id: "loop", points: cutLoop.map(metre), closed: true, colour: "9a9a9a" },
+              ...dots(starred.points.filter((_: C.P, k: number): boolean => !starred.folded[k] && !pocket[k]), "reading", "202020"),
+              ...dots(starred.points.filter((_: C.P, k: number): boolean => starred.folded[k] === true && !pocket[k]), "folded", "d02020"),
+              ...dots(starred.points.filter((_: C.P, k: number): boolean => pocket[k] === true), "pocket", "1f9d3a"),
+              { id: "u", points: [metre([0, 0]), metre([5, 0])], closed: false, colour: "e08a1c" },
+            ];
+            // `--draw-family=<directory>`: that directory's stored family of the part, its section at this station drawn over it (blue).
+            const familyDir: string | undefined = process.argv.find((a: string): boolean => a.startsWith("--draw-family="))?.slice("--draw-family=".length);
+            if (familyDir !== undefined) {
+              const stored: K.IStored = await storedWall(familyDir, part.name);
+              const section: IAutoMovieViewChain.ISection = C.chain(K.reader(stored)(s), stored.layout);
+              if (section.fault === null)
+                curves.push({ id: "family", points: Array.from({ length: 360 }, (_: unknown, j: number): N.Point => {
+                  const phi: number = (2 * Math.PI * j) / 360;
+                  const r: number = Q.radius(section, phi);
+                  return metre([r * Math.cos(phi), r * Math.sin(phi)]);
+                }), closed: true, colour: "2f62c8" });
+            }
+            const camera: N.Camera = NodeCanvasCamera.fit("front", [...cutLoop, ...starred.points].map(metre), 900, 900);
+            await fs.writeFile(nodePath.join(directory!, `${part.name}.section.${s}.png`), NodeCanvasRaster.render(camera, [], curves, "xray", `f1 | ${part.name} section at ${s} mm in its chart; loop grey, reading black, folded rays red, +u orange; ${starred.folds} of ${SKIN_RAYS} rays folded`).png);
+          }
+        }
         // `--kernels`: each section's kernel point (the centre of its largest inscribed circle) in the world, and how many of 720 rays from
         // it and from the path point cross the section more than once, to lay a path through the kernels before fitting the skin.
         if (process.argv.includes("--kernels") && cutLoop !== null) {
@@ -2740,9 +3029,32 @@ export namespace FamilyConicBody {
           // A plate is a long thin lens, read square to its wall (`FamilyConicFit.IRow.normal`).
           // The phases a closure across the part's opening spans at this station (`without`): not skin, so no extreme is read there.
           const opening: [number, number][] = closures.filter((c): boolean => c.s === s && c.span !== undefined).map((c): [number, number] => c.span!);
-          rows.push({ s, points: loop, heldout: i % 2 === 1, ...(behind === null ? {} : { free: (p: C.P): boolean => p[0] < behind - 0.01 }), ...(part.plate === undefined ? {} : { normal: true }), ...(opening.length === 0 ? {} : { opening }), ...(part.fairMm === undefined ? {} : { fairMm: part.fairMm }) });
+          // A wall's section across a part cut out of it (a clip with no `around`: the face's wall under the eyes, the nose and the lips)
+          // crosses the gap by the straight run between its ends (`without`). That is no skin: the wall carries its own fields across (the
+          // design's surface under the parts), so its readings there are no observations. Read as skin, the run across the nose's root,
+          // whose ends stand at the medial canthi behind the face, drew a notch into the wall's profile, 15.5 mm at its front.
+          const bridged: boolean = part.clip !== undefined && part.around === undefined && opening.length > 0;
+          function spanned(p: C.P): boolean {
+            const phi: number = Math.atan2(p[1], p[0]);
+            return opening.some(([a, b]: [number, number]): boolean => {
+              const span: number = (((b - a) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
+              const off: number = (((phi - a) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
+              return off > 1e-9 && off < span - 1e-9;
+            });
+          }
+          // A part's pockets (`IPart.pockets`, the nose's nostrils) are another owner's skin: their readings are no observations either.
+          const flags: boolean[] | null = part.pockets === undefined ? null : X.pockets(loop, part.pockets);
+          // A pocket's readings stand on the hull edge across its mouth, the rim its owner opens, so a section's own seed reads the part's
+          // surface closed there (`FamilyConicSection.seedAll`): read in the pocket, f1's nostrils were the strongest inflection pair of
+          // every section from 8 to 12 mm (0.91 to 1.68 rad), and a feature line seeded on them dived into the cavity no reading holds.
+          const read: C.P[] = flags === null ? loop : X.mouthed(loop, flags);
+          const pocketed: Set<C.P> = new Set(flags === null ? [] : read.filter((_: C.P, k: number): boolean => flags[k] === true));
+          const free: ((p: C.P) => boolean) | null = behind === null && !bridged && pocketed.size === 0 ? null : (p: C.P): boolean => (behind !== null && p[0] < behind - 0.01) || (bridged && spanned(p)) || pocketed.has(p);
+          rows.push({ s, points: read, heldout: i % 2 === 1, ...(free === null ? {} : { free }), ...(part.plate === undefined ? {} : { normal: true }), ...(opening.length === 0 ? {} : { opening }), ...(part.fairMm === undefined ? {} : { fairMm: part.fairMm }) });
           invented.push(part.air === undefined ? null : inventedOf(loop));
-          skins.push(loop);
+          // The skin the family is measured against is the one it is fitted to, its pockets closed on their mouths and read as no
+          // observation: measured against the cut loop, the nostrils' cavities read as a misfit of 4.7 to 10.2 mm at 8 to 12 mm.
+          skins.push(read);
           loops.push(loop);
         } else {
           // The family is the tape wall: it reads the section's convex hull. How far the skin lies inside that hull is measured apart, as relief.
@@ -5057,7 +5369,16 @@ export namespace FamilyConicBody {
       opened[out.length - 1] = values[i]! <= 0 && opening !== undefined && opening(world(loop[j]!)) > 0;
     }
     if (out.length < 3) return null;
-    if (round === undefined && opening === undefined) return out;
+    // A part with no closure of its own crosses each gap a neighbour's skin leaves by the straight run from the exit to the next entry,
+    // which is no skin: each such span is reported, from the exit's phase to the entry's, so its readings are not taken for skin. The face's
+    // wall read the chord across the nose's root, from medial canthus to medial canthus behind the face, as its front: 15.5 mm there.
+    if (round === undefined && opening === undefined) {
+      out.forEach((p: C.P, k: number): void => {
+        const n: number = (k + 1) % out.length;
+        if (kinds[k] === "exit" && kinds[n] === "entry") report?.("chord", "across a neighbour's gap", [Math.atan2(p[1], p[0]), Math.atan2(out[n]![1], out[n]![0])]);
+      });
+      return out;
+    }
 
     // Across a part's opening (`opening`) the loop closes by the opening's own closure through its two ends, with the skin's values and
     // tangents there (construction.md, Ports: the parent's field across the hole is its own extension, which the port removes), not by the

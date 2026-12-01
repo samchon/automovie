@@ -188,11 +188,16 @@ export namespace AutoMovieHumanConicPose {
    * holds that angle exactly: one natural cubic through every knot stood 1e-9 rad off zero on the thigh of a leg whose foot alone
    * had turned, and a root whose planes must agree to 64 machine epsilons refused it. Absent when no run's angle reaches `NO_TWIST`.
    *
+   * A run whose segment does not turn about its own axis on the one before it (`stiff`), as a hand does not on the radius, holds its own
+   * angle along its whole length, and the run before it, the forearm that does pronate, ends at that angle: spread along the hand, the
+   * wrist's 19 degrees at f1's neutral wrung the palm against the thumb's bone by 5 mm at the thenar.
+   *
    * @param reference The family as stored, in the reference pose.
    * @param posed Its centres, halves and `up` at the pose, without a roll.
    * @param carried A direction of the reference pose on run `k`, as that run's segment carries it to the pose.
+   * @param stiff Whether run `k`'s segment has no axial turn on the run before it.
    */
-  export function twist(reference: IAutoMovieHumanConicLoft.IFamily, posed: Pick<IAutoMovieHumanConicLoft.IFamily, "centres" | "halves" | "up">, carried: (run: number, direction: AutoMovieVector3Tuple) => AutoMovieVector3Tuple): IAutoMovieHumanConicLoft.IRoll | undefined {
+  export function twist(reference: IAutoMovieHumanConicLoft.IFamily, posed: Pick<IAutoMovieHumanConicLoft.IFamily, "centres" | "halves" | "up">, carried: (run: number, direction: AutoMovieVector3Tuple) => AutoMovieVector3Tuple, stiff: (run: number) => boolean = (): boolean => false): IAutoMovieHumanConicLoft.IRoll | undefined {
     // A posed path the engine does not admit has no chart to read; the family is refused with the engine's own rule when it is lofted.
     if (!AutoMovieEngineViewJointedPath.prepare(posed.centres, posed.halves).success)
       return undefined;
@@ -213,6 +218,7 @@ export namespace AutoMovieHumanConicPose {
       turned.push(Math.abs(branch) < NO_TWIST ? 0 : branch);
     }
     if (turned.every((angle: number): boolean => angle === 0)) return undefined;
+    for (let k: number = turned.length - 1; k > 0; --k) if (stiff(k)) turned[k - 1] = turned[k]!;
     const knots: number[] = [];
     const values: number[] = [];
     const eases: number[] = [];
@@ -248,10 +254,10 @@ export namespace AutoMovieHumanConicPose {
    * mapped here and `station` is null. The pose map must not carry a length: it puts a bone's whole change of length into the span of
    * the turn before it, and refuses a bone shortened by more than that span.
    */
-  export function repose(family: IAutoMovieHumanConicLoft.IFamily, centres: AutoMovieVector3Tuple[], up: AutoMovieVector3Tuple, carried: IAutoMovieHumanConicPose.ReposeCarried, stations: "pose" | "material" = "pose"): IAutoMovieHumanConicPose.IReposeResult {
+  export function repose(family: IAutoMovieHumanConicLoft.IFamily, centres: AutoMovieVector3Tuple[], up: AutoMovieVector3Tuple, carried: IAutoMovieHumanConicPose.ReposeCarried, stations: "pose" | "material" = "pose", stiff?: (run: number) => boolean): IAutoMovieHumanConicPose.IReposeResult {
     const posed: number[] = halves(family.centres, family.halves, centres);
     const station: ((station: number) => number) | null = centres.length < 3 || stations === "material" ? null : map(path(family.centres, family.halves), path(centres, posed));
-    const twisted: IAutoMovieHumanConicLoft.IRoll | undefined = centres.length < 3 ? undefined : twist(family, { centres, halves: posed, up }, carried);
+    const twisted: IAutoMovieHumanConicLoft.IRoll | undefined = centres.length < 3 ? undefined : twist(family, { centres, halves: posed, up }, carried, stiff);
     if (twisted !== undefined && family.roll !== undefined) throw new Error("pose: " + family.name + " rolls its chart and its joints twist");
     function tip(end: IAutoMovieHumanConicLoft.ITip | null): IAutoMovieHumanConicLoft.ITip | null {
       return (end === null || station === null ? end : { ...end, from: station(end.from), tip: station(end.tip) });

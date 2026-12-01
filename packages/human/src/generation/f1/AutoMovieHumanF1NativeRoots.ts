@@ -234,7 +234,9 @@ export namespace AutoMovieHumanF1NativeRoots {
         const prior: IAutoMovieHumanConicLoft.IFamily = original.body[name],
           placed: IAutoMovieHumanConicLoft.IFamily = bone.body[name];
         const rootRatio: AutoMovieVector2Tuple = rootScale(name);
-        const rail: number = prior.knots[0]! + AutoMovieHumanF1NativeCalibration.RAIL[name];
+        // The limb's first own section: the arm's is its second knot, past the section that carries it into the trunk.
+        const first: number = prior.knots[name === "arm" ? 1 : 0]!;
+        const rail: number = first + AutoMovieHumanF1NativeCalibration.RAIL[name];
         const originalRange: readonly [number, number] =
           name === "arm" || name === "nose"
             ? AutoMovieHumanPeriodicRailRange.of(
@@ -243,8 +245,8 @@ export namespace AutoMovieHumanF1NativeRoots {
                   : AutoMovieHumanF1RootRails.nose,
               )
             : [AutoMovieHumanF1NativeCalibration.RAIL[name], AutoMovieHumanF1NativeCalibration.RAIL[name]];
-        const originalMinimum: number = prior.knots[0]! + originalRange[0],
-          originalMaximum: number = prior.knots[0]! + originalRange[1];
+        const originalMinimum: number = first + originalRange[0],
+          originalMaximum: number = first + originalRange[1];
         const prepared: IAutoMovieHumanF1NativeRoot.IPrepared | undefined =
           name === "leg" ? undefined : prepareRoot(name, 1);
         const priorAxis: IAutoMovieViewAxis.IAxis = AutoMovieHumanConicLoft.axis(prior);
@@ -359,16 +361,18 @@ export namespace AutoMovieHumanF1NativeRoots {
           maximumRail: number = originalMaximum;
         // Tape candidates request these same native source controls, not a port.
         // Their original material junction/range is independent of the parent cut solve.
-        if (prepared !== undefined && request.scope === "all") {
+        // The arm has no port: its loft crosses the trunk's where they meet (`AutoMovieHumanRootMerge`).
+        if (
+          prepared !== undefined &&
+          request.scope === "all" &&
+          name !== "arm"
+        ) {
           const primary: IAutoMovieHumanF1NativeRoot.IRootSpec =
             prepared.resolve(rootTargets.get(prior.name)!);
           rootPorts.set(prior.name, primary);
           minimumRail = primary.range[0];
           maximumRail = primary.range[1];
-          if (
-            request.scope === "all" &&
-            (name === "arm" || name === "breast")
-          ) {
+          if (name === "breast") {
             const mirrored: IAutoMovieHumanF1NativeRoot.IPrepared = prepareRoot(
               name,
               -1,
@@ -536,7 +540,7 @@ export namespace AutoMovieHumanF1NativeRoots {
      * Every native port reads the same resolved original-control root definition.
      */
     function rootLoop(
-      name: "arm" | "breast" | "nose",
+      name: "breast" | "nose",
       side: 1 | -1,
     ): IAutoMovieConstructionPortLoop {
       const key: string =
@@ -658,7 +662,7 @@ interface IResult {
    * Strict loop lookup from this same invocation's completed root definitions.
    */
   rootLoop: (
-    name: "arm" | "breast" | "nose",
+    name: "breast" | "nose",
     side: 1 | -1,
   ) => IAutoMovieConstructionPortLoop;
   /*

@@ -128,6 +128,15 @@ export interface IAutoMovieConstructionJoin {
   grazing: number;
 
   /**
+   * Whether the widths give way where they do not fit, as a bevel's clamped
+   * overlap does: where a rail cannot be placed or crosses itself, or the blend
+   * folds, both chords shrink about that place by one smooth factor round the
+   * loop, until the blend stands or the factor falls under a tenth. Absent or
+   * false, a width that does not fit is refused.
+   */
+  clamp?: boolean;
+
+  /**
    * The width, metres, of the band about the blend over which the drawn skin is
    * faired: every vertex whose path along the mesh from the nearest of the
    * blend's own vertices is shorter than it, the blend's included, moves to the

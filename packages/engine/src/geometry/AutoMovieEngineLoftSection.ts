@@ -90,27 +90,24 @@ export namespace AutoMovieEngineLoftSection {
       );
     const mixed: IAutoMovieLoftSectionConnectSpanMixed = span.span;
     const w: Weight = weight(mixed, station);
-    if (w[0] === 0 && station === mixed.basis.binding.station)
+    if (
+      w[0] === 0 &&
+      mixed.basis.kind === "endpoint" &&
+      station === mixed.basis.binding.station
+    )
       return familyPhase(mixed.basis.field);
-    const native: (phi: number) => IAutoMovieLoftSectionPhase =
-      AutoMovieEngineLoftSectionNative.phase(
-        admitted(
-          AutoMovieEngineLoftSectionBoundary.values(mixed.native, station),
-        ),
-      );
-    if (w[0] === 1 && (station === mixed.from || station === mixed.to))
-      return native;
-    const basis: IAutoMovieLoftSectionLegacy.IPrepared = extension(
+    if (w[1] === 0) return nativePhase(mixed, station);
+    const other: (phi: number) => IAutoMovieLoftSectionPhase = otherPhase(
       mixed,
       station,
-      0,
+    );
+    if (w[0] === 0) return other;
+    const native: (phi: number) => IAutoMovieLoftSectionPhase = nativePhase(
+      mixed,
+      station,
     );
     return (phi: number): IAutoMovieLoftSectionPhase =>
-      phaseProduct(
-        native(phi),
-        AutoMovieEngineLoftSectionLegacy.phase(basis, phi),
-        w,
-      );
+      phaseProduct(native(phi), other(phi), w);
   }
 
   /** Prepare actual physical station2 and phase total2 of the same generator. */
@@ -134,24 +131,101 @@ export namespace AutoMovieEngineLoftSection {
       );
     const mixed: IAutoMovieLoftSectionConnectSpanMixed = selected.span;
     const w: Weight = weight(mixed, station);
-    if (w[0] === 0 && station === mixed.basis.binding.station)
+    if (
+      w[0] === 0 &&
+      mixed.basis.kind === "endpoint" &&
+      station === mixed.basis.binding.station
+    )
       return familyJet(mixed.basis.field);
-    const native: (phi: number) => IAutoMovieLoftSectionJet =
-      AutoMovieEngineLoftSectionNative.jet(
-        admitted(
-          AutoMovieEngineLoftSectionBoundary.read(mixed.native, station),
-        ),
-      );
-    if (w[0] === 1 && (station === mixed.from || station === mixed.to))
-      return native;
-    const basis: IAutoMovieLoftSectionLegacy.IPrepared = extension(
+    // A weight held at one end, flat, reads that law alone: its station derivatives carry no blend term.
+    if (w[1] === 0 && w[2] === 0 && w[3] === 0)
+      return nativeJet(mixed, station);
+    const other: (phi: number) => IAutoMovieLoftSectionJet = otherJet(
       mixed,
       station,
-      2,
+    );
+    if (w[0] === 0 && w[2] === 0 && w[3] === 0) return other;
+    const native: (phi: number) => IAutoMovieLoftSectionJet = nativeJet(
+      mixed,
+      station,
     );
     return (phi: number): IAutoMovieLoftSectionJet =>
-      product(native(phi), AutoMovieEngineLoftSectionLegacy.jet(basis, phi), w);
+      product(native(phi), other(phi), w);
   }
+}
+
+/*
+ * The native law of a mixed span at a station: its scalar bridge, or the view
+ * source it names, read by the native section reader.
+ */
+function nativePhase(
+  span: IAutoMovieLoftSectionConnectSpanMixed,
+  station: number,
+): (phi: number) => IAutoMovieLoftSectionPhase {
+  return AutoMovieEngineLoftSectionNative.phase(
+    admitted(
+      span.native.kind === "view"
+        ? AutoMovieEngineLoftViewRead.values(span.native, station)
+        : AutoMovieEngineLoftSectionBoundary.values(span.native, station),
+    ),
+  );
+}
+
+/*
+ * The native law's station jets, as `nativePhase` reads its values.
+ */
+function nativeJet(
+  span: IAutoMovieLoftSectionConnectSpanMixed,
+  station: number,
+): (phi: number) => IAutoMovieLoftSectionJet {
+  return AutoMovieEngineLoftSectionNative.jet(
+    admitted(
+      span.native.kind === "view"
+        ? AutoMovieEngineLoftViewRead.jets(span.native, station)
+        : AutoMovieEngineLoftSectionBoundary.read(span.native, station),
+    ),
+  );
+}
+
+/*
+ * The opposite law of a mixed span at a station: its bound basis endpoint's
+ * quadratic station extension, or the view source it names.
+ */
+function otherPhase(
+  span: IAutoMovieLoftSectionConnectSpanMixed,
+  station: number,
+): (phi: number) => IAutoMovieLoftSectionPhase {
+  if (span.basis.kind === "view")
+    return AutoMovieEngineLoftSectionNative.phase(
+      admitted(AutoMovieEngineLoftViewRead.values(span.basis, station)),
+    );
+  const basis: IAutoMovieLoftSectionLegacy.IPrepared = extension(
+    span,
+    station,
+    0,
+  );
+  return (phi: number): IAutoMovieLoftSectionPhase =>
+    AutoMovieEngineLoftSectionLegacy.phase(basis, phi);
+}
+
+/*
+ * The opposite law's station jets, as `otherPhase` reads its values.
+ */
+function otherJet(
+  span: IAutoMovieLoftSectionConnectSpanMixed,
+  station: number,
+): (phi: number) => IAutoMovieLoftSectionJet {
+  if (span.basis.kind === "view")
+    return AutoMovieEngineLoftSectionNative.jet(
+      admitted(AutoMovieEngineLoftViewRead.jets(span.basis, station)),
+    );
+  const basis: IAutoMovieLoftSectionLegacy.IPrepared = extension(
+    span,
+    station,
+    2,
+  );
+  return (phi: number): IAutoMovieLoftSectionJet =>
+    AutoMovieEngineLoftSectionLegacy.jet(basis, phi);
 }
 
 /*
@@ -306,24 +380,50 @@ function extension(
   station: number,
   order: 0 | 2,
 ): IAutoMovieLoftSectionLegacy.IPrepared {
-  const field: Family = span.basis.field;
-  if (field.kind !== "basis")
+  const endpoint: IAutoMovieLoftSectionConnectSpanMixed["basis"] = span.basis;
+  if (endpoint.kind !== "endpoint" || endpoint.field.kind !== "basis")
     throw new Error("The mixed extension has no actual basis endpoint2.");
   return AutoMovieEngineLoftSectionLegacy.extend(
-    field.rows,
-    field.order,
-    station - span.basis.binding.station,
+    endpoint.field.rows,
+    endpoint.field.order,
+    station - endpoint.binding.station,
     order,
   );
 }
 
 /*
  * Quintic flat weight has zero first/second derivatives at both exact ends.
+ * Inside, the native law owns the core and the weight ramps over each taper
+ * from the span's end inward by the same quintic, flat at all four joints.
  */
 function weight(
   span: IAutoMovieLoftSectionConnectSpanMixed,
   station: number,
 ): Weight {
+  if (span.nativeEnd === "inside") {
+    const taper: number | undefined = span.taper;
+    if (
+      taper === undefined ||
+      taper <= 0 ||
+      2 * taper > span.to - span.from
+    )
+      throw new Error(
+        "An inside mixed law needs a positive taper of at most half its span.",
+      );
+    const low: number = (station - span.from) / taper;
+    const high: number = (span.to - station) / taper;
+    const u: number = Math.min(1, Math.max(0, Math.min(low, high)));
+    if (u >= 1) return [1, 0, 0, 0];
+    const q: number = u * u * u * (10 - 15 * u + 6 * u * u);
+    // The share runs up from the bottom end and down from the top end.
+    const sign: number = low <= high ? 1 : -1;
+    return [
+      q,
+      1 - q,
+      (sign * 30 * u * u * (1 - u) * (1 - u)) / taper,
+      (60 * u * (1 - u) * (1 - 2 * u)) / taper / taper,
+    ];
+  }
   const h: number = span.to - span.from;
   const u: number = (station - span.from) / h;
   const v: number = (span.to - station) / h;

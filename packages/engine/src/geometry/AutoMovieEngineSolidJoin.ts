@@ -14,6 +14,7 @@ import type {
 
 import { AutoMovieEngineSolidIntersection } from "./AutoMovieEngineSolidIntersection";
 import { AutoMovieEngineSolidIntersectionTrace } from "./AutoMovieEngineSolidIntersectionTrace";
+import { AutoMovieEngineSolidJoinClamp } from "./AutoMovieEngineSolidJoinClamp";
 import { AutoMovieEngineSolidRail } from "./AutoMovieEngineSolidRail";
 import { AutoMovieEngineSolidRibbon } from "./AutoMovieEngineSolidRibbon";
 import { AutoMovieEngineSolidVector } from "./AutoMovieEngineSolidVector";
@@ -52,6 +53,22 @@ export namespace AutoMovieEngineSolidJoin {
     input: IAutoMovieSolidJoin.IInput,
     keep: IAutoMovieSolidRail.Keep,
   ): IAutoMovieSolidJoin.IResult {
+    return input.clamp === true
+      ? AutoMovieEngineSolidJoinClamp.create(
+          input,
+          (clamped: IAutoMovieSolidJoin.IInput): IAutoMovieSolidJoin.IResult =>
+            compose(clamped, keep),
+        )
+      : compose(input, keep);
+  }
+
+  /*
+   * Compose one join at the widths given.
+   */
+  function compose(
+    input: IAutoMovieSolidJoin.IInput,
+    keep: IAutoMovieSolidRail.Keep,
+  ): IAutoMovieSolidJoin.IResult {
     const traced: IAutoMovieSolidIntersection.IResult =
       input.curve !== undefined
         ? { curve: input.curve, diagnostics: [] }
@@ -71,9 +88,10 @@ export namespace AutoMovieEngineSolidJoin {
     function fail(
       contract: string,
       detail: string,
+      faults: number[] = [],
     ): IAutoMovieSolidJoin.IResult {
       diagnostics.push({ producer, level: 6, contract, detail });
-      return { join: null, diagnostics };
+      return { join: null, diagnostics, faults };
     }
     if (traced.curve === null) return { join: null, diagnostics };
     if (diagnostics.length !== 0) return { join: null, diagnostics };
@@ -83,7 +101,9 @@ export namespace AutoMovieEngineSolidJoin {
     const mode: IAutoMovieSolidRail.Mode =
       input.parameter === undefined || input.parameter.kind === "phase"
         ? "station"
-        : "square";
+        : input.parameter.kind === "arc" && input.parameter.lean === true
+          ? "lean"
+          : "square";
     const width: IAutoMovieSolidJoin.IPartWidth = input.width.part;
     const partWidth: IAutoMovieSolidJoinWidthLaw | IAutoMovieSolidRailStation =
       typeof width === "function"
@@ -130,6 +150,7 @@ export namespace AutoMovieEngineSolidJoin {
               input.width.host(t),
               mode,
               sides,
+              input.width.lean?.(t),
             );
       rails.set(t, solved);
       return solved;
@@ -153,6 +174,7 @@ export namespace AutoMovieEngineSolidJoin {
             input.width.host(t),
             mode,
             input.toward?.(p) ?? undefined,
+            input.width.lean?.(t),
           );
     };
 
@@ -206,12 +228,18 @@ export namespace AutoMovieEngineSolidJoin {
 
     // Every traced point carries both rails.
     const columns: IAutoMovieSolidJoin.IColumn[] = [];
-    for (const p of curve.points) {
+    for (const [index, p] of curve.points.entries()) {
       const c: IAutoMovieSolidJoin.IColumn | null = column(p.t);
       if (c === null)
         return fail(
           "rails",
           `no rail at t ${p.t} (host width ${input.width.host(p.t)} mm): ${missing(p.t)}`,
+          input.clamp === true
+            ? curve.points.flatMap(
+                (q: IAutoMovieSolidIntersection.IPoint, k: number): number[] =>
+                  column(q.t) === null ? [k] : [],
+              )
+            : [index],
         );
       const partDomain: IAutoMovieResult<undefined> =
         AutoMovieEngineSolidIntersectionTrace.beyond(input.part, c.rail.s);
@@ -225,6 +253,7 @@ export namespace AutoMovieEngineSolidJoin {
         return fail(
           "inside the layers",
           `the rails at t ${p.t}: ${domain.reason}`,
+          [index],
         );
       columns.push(c);
     }
@@ -235,18 +264,64 @@ export namespace AutoMovieEngineSolidJoin {
       (c: IAutoMovieSolidJoin.IColumn): boolean =>
         c.rail.hostFace === columns[0]!.rail.hostFace,
     );
-    const crossing: string | null = !single
-      ? null
-      : solidJoinCrossing(
-          columns.map(
-            (c: IAutoMovieSolidJoin.IColumn): [number, number] => c.rail.host,
-          ),
-          curve.winding === 0,
-        );
+
+    /*
+     * The points a crossing loop encloses: the shorter way between its two
+     * edges.
+     */
+    function between(pair: [number, number]): number[] {
+      const n: number = columns.length;
+      const span: number = pair[1] - pair[0];
+      return span <= n / 2
+        ? Array.from(
+            { length: span + 1 },
+            (_: unknown, k: number): number => pair[0] + k,
+          )
+        : Array.from(
+            { length: n - span + 1 },
+            (_: unknown, k: number): number => (pair[1] + k) % n,
+          );
+    }
+    const crossing: [number, number] | null =
+      !single && input.clamp !== true
+        ? null
+        : solidJoinCrossing(
+            columns.map(
+              (c: IAutoMovieSolidJoin.IColumn): [number, number] => c.rail.host,
+            ),
+            curve.winding === 0,
+            (a: number, b: number): boolean => {
+              const n: number = columns.length;
+              const face: number = columns[a]!.rail.hostFace;
+              return [a + 1, b, b + 1].every(
+                (k: number): boolean =>
+                  columns[k % n]!.rail.hostFace === face,
+              );
+            },
+          );
     if (crossing !== null)
       return fail(
         "simple rail",
-        `the host's rail crosses itself ${crossing}; a width passes the rail's radius of curvature`,
+        `the host's rail crosses itself between edges ${crossing[0]} and ${crossing[1]}; a width passes the rail's radius of curvature`,
+        between(crossing),
+      );
+    const parts: [number, number] | null =
+      input.clamp !== true
+        ? null
+        : solidJoinCrossing(
+            columns.map(
+              (c: IAutoMovieSolidJoin.IColumn): [number, number] => [
+                c.rail.s,
+                c.rail.phi,
+              ],
+            ),
+            false,
+          );
+    if (parts !== null)
+      return fail(
+        "simple rail",
+        `the part's rail crosses itself between edges ${parts[0]} and ${parts[1]}; a width passes the rail's radius of curvature`,
+        between(parts),
       );
 
     // Preserve the sampled predicate while reporting its already read operands.
@@ -261,7 +336,26 @@ export namespace AutoMovieEngineSolidJoin {
         mode,
       );
     if (normalCheck !== null)
-      return fail(normalCheck.contract, normalCheck.detail);
+      return fail(
+        normalCheck.contract,
+        normalCheck.detail,
+        input.clamp === true
+          ? columns.flatMap(
+              (c: IAutoMovieSolidJoin.IColumn, k: number): number[] =>
+                solidJoinNormalCheck(
+                  [c],
+                  column,
+                  period,
+                  curve,
+                  FOLD_SHARES,
+                  keep,
+                  mode,
+                ) === null
+                  ? []
+                  : [k],
+            )
+          : [],
+      );
 
     /*
      * Read the original chord laws; a fixed-station part has no varying part

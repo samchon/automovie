@@ -193,6 +193,43 @@ export function test_human_feature_template_widening(): void {
   TestValidator.error("a host-standing template needs the host's normal", () =>
     T.direction(wrapped),
   );
+
+  // 5. Sizes that change along the ridge: landmark heights 1, 2, 3 mm and half widths 3, 4, 5 mm at arc lengths 0, 20 and 40 are
+  // linear in the arc length, which the natural cubic reproduces exactly, so at `x` from the middle the crest stands `2 + x / 20` and
+  // the half width is `4 + x / 20`; on the plateau (`flat` 0.2) a point at half the half width reads the ramp's share at 0.5.
+  const varying: T.ITemplate = {
+    ...T.curve(
+      [
+        [-20, 0, 0],
+        [0, 0, 0],
+        [20, 0, 0],
+      ],
+      { name: "varying", class: "pad", segment: "made", outward: [0, 0, 1], half: 5, height: 3, flat: 0.2 },
+    ),
+    varying: {
+      heights: [1, 2, 3],
+      sides: [
+        [3, 3],
+        [4, 4],
+        [5, 5],
+      ],
+    },
+  };
+  for (const x of [-12, -5, 0, 7.5, 12]) {
+    const crest: number = 2 + x / 20;
+    const half: number = 4 + x / 20;
+    TestValidator.predicate(
+      `the varying ridge's crest at ${x} stands 2 + x / 20`,
+      Math.abs(T.height(varying, x, 0) - crest) < 1e-12,
+    );
+    TestValidator.predicate(
+      `the varying ridge at half its half width at ${x} reads the ramp at 0.5`,
+      Math.abs(T.height(varying, x, -half / 2) - crest * (1 - smoothstep((0.5 - 0.2) / 0.8))) < 1e-12,
+    );
+  }
+  TestValidator.error("a varying ridge needs a size at every landmark", () =>
+    T.height({ ...varying, varying: { heights: [1, 2], sides: varying.varying!.sides } }, 0, 0),
+  );
 }
 
 /*

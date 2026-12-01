@@ -126,6 +126,14 @@ export namespace FamilyConicFit {
   const DENSE_MM: number = 0.25;
 
   /**
+   * How far inside (0, 1) every share of an admissible candidate stands raw, the room the stored rounding needs (as stored, a share
+   * need only stand inside (0, 1)), as `ADMISSIBLE_MARGIN` is the tangent meetings'. Held only strictly inside, a share the fit's step held at its wall (`descend`) left a grown start no room:
+   * rounded as stored, the spline between its new knots dipped past 0 (f1's eye, share field 8 at 4.5 mm), and every grown start of
+   * the eye was refused there.
+   */
+  const SHARE_ROOM: number = 1e-3;
+
+  /**
    * A section number as a family's text stores it: millimetres to 0.01, shares and angles to 1e-4. A share lives in the open interval
    * (0, 1), so it is stored at the nearest step inside it: rounded plainly, a share within 5e-5 of an end was stored on that end and the
    * chain refused. The face's wall, fitted at three knots, held a share 5e-5 short of 1 at its crown end, and every start grown from it
@@ -298,6 +306,94 @@ export namespace FamilyConicFit {
     );
   }
 
+  /** A feature line on its own station domain (`lined`). */
+  export interface ILine {
+    /** The line's featured layout. */
+    layout: C.ILayout;
+
+    /** The first station the line stands on, mm: the blend's weight is 0 here and before. */
+    from: number;
+
+    /** The last station the line stands on, mm: the blend's weight is 0 here and after. */
+    to: number;
+
+    /** The taper at each end of the domain, mm, over which the weight rises from 0 to 1. */
+    taper: number;
+
+    /** The line family's knots, on the domain's core (`from + taper` to `to - taper`), mm. */
+    knots: number[];
+  }
+
+  /** A plain family and a line on its own domain, fitted and read blended (`lined`). */
+  export interface ILined {
+    /** The plain family, over the whole path. */
+    plain: IResult;
+
+    /** The line's family, over its domain's core. */
+    line: IResult;
+
+    /** Each row's largest radial miss of the blended surface, mm. */
+    rows: { s: number; heldout: boolean; maximumMm: number }[];
+  }
+
+  /**
+   * The line's weight at station `s`: 0 outside its domain, 1 on its core, and over each taper the quintic `10u^3 - 15u^4 + 6u^5` of
+   * the share `u` crossed, whose first and second derivatives vanish at both ends (the engine's mixed span's weight,
+   * `IAutoMovieLoftSectionConnectSpanMixed`), so the blended surface is C2 along the stations wherever both families are.
+   */
+  export function blend(line: Pick<ILine, "from" | "to" | "taper">, s: number): number {
+    const u: number = Math.min(1, Math.max(0, Math.min(s - line.from, line.to - s) / line.taper));
+    return u * u * u * (10 - 15 * u + 6 * u * u);
+  }
+
+  /**
+   * A plain family and a feature line on its own station domain, fitted and read blended. A conic arc keeps one curvature sign, and
+   * between a groove's concave arcs and the convex skin where the groove is gone lies a straight arc, whose tangent lines meet nowhere
+   * ahead and which no conic joins; a groove carried by one family over stations where it fades must pass there, and is refused on every
+   * station between. So the line ends, as a feature that fades out is ended in surface modelling: a variable fillet reaches zero size
+   * only at an edge's endpoint, split there for it (SolidWorks' split line), a width-controlled blend fails where its dihedral goes to
+   * zero (Onshape), and a feature that washes into a face is closed by a transition patch tangent to both sides, never by a degenerate
+   * feature (SolidWorks surfacing practice). Here the line's family carries its domain's core and the plain family the whole path, and
+   * over each taper the transition patch is their blend along every ray, `r = w r_line + (1 - w) r_plain` (`blend`): both sections are
+   * star-shaped about the one path point, so the blend is, and it is no conic chain and needs none of a chain's admissibility.
+   *
+   * The plain family is fitted to every row the weight does not give wholly to the line, the line's to the rows on its core, where its
+   * groove lives at every station; over the tapers its fields run on by the natural cubic's straight extension, the groove kept, and the
+   * blend takes it to the plain section.
+   */
+  export function lined(
+    rows: readonly IRow[],
+    plainKnots: readonly number[],
+    plainLayout: C.ILayout,
+    line: ILine,
+    margin: number = ADMISSIBLE_MARGIN,
+  ): ILined {
+    const plain: IResult = fit(rows.filter((row: IRow): boolean => blend(line, row.s) < 1), plainKnots, plainLayout, 2, undefined, margin);
+    const own: IResult = fit(rows.filter((row: IRow): boolean => blend(line, row.s) === 1), line.knots, line.layout, 2, undefined, margin);
+    function section(result: IResult, s: number): IAutoMovieViewChain.ISection | null {
+      if (result.fault !== null) return null;
+      const read: IAutoMovieViewChain.ISection = C.chain(at(result.knots, result.values, s), result.layout);
+      return read.fault === null ? read : null;
+    }
+    return {
+      plain,
+      line: own,
+      rows: rows.map((row: IRow): { s: number; heldout: boolean; maximumMm: number } => {
+        const w: number = blend(line, row.s);
+        const [a, b]: (IAutoMovieViewChain.ISection | null)[] = [w < 1 ? section(plain, row.s) : null, w > 0 ? section(own, row.s) : null];
+        if ((w < 1 && a === null) || (w > 0 && b === null)) return { s: row.s, heldout: row.heldout, maximumMm: Infinity };
+        let most: number = 0;
+        for (const p of row.points) {
+          if (row.free?.(p) === true) continue;
+          const phi: number = Math.atan2(p[1], p[0]);
+          const r: number = (w < 1 ? (1 - w) * Q.radius(a!, phi) : 0) + (w > 0 ? w * Q.radius(b!, phi) : 0);
+          most = Math.max(most, Math.abs(r - Math.hypot(p[0], p[1])));
+        }
+        return { s: row.s, heldout: row.heldout, maximumMm: most };
+      }),
+    };
+  }
+
   /**
    * The radial misfit of a given family at every row's observed points, with no fitting: the skin's and the invented points' apart
    * (`IRow.free`), and the worst skin point's phase.
@@ -410,8 +506,10 @@ export namespace FamilyConicFit {
     const train: IRow[] = rows.filter((row: IRow): boolean => !row.heldout);
     // The sections' own seeds, in station order, their feature lines tracked along the stations (`FamilyConicSection.seedAll`). A feature's
     // heading is an angle read on each section alone; carried along the stations it is unwrapped onto one branch, so the projection onto
-    // the knots does not average two readings a turn apart.
-    const seeds: number[][] = ownSeeds(train, layout, margin);
+    // the knots does not average two readings a turn apart. A fit given its start (`initial`) reads none of them unless `--seeds` asks:
+    // read anyway, every growth and prune trial converted all its sections first, and the nose's 14 prune trials, each refused at its
+    // given start, cost 50 to 90 s apiece and the whole fit 32 minutes.
+    const seeds: number[][] = initial === undefined || process.argv.includes("--seeds") ? ownSeeds(train, layout, margin) : train.map((): number[] => []);
     for (let f: number = 0; f < F; ++f) {
       if (units[f] !== "angle") continue;
       for (let i: number = 1; i < seeds.length; ++i) {
@@ -424,7 +522,7 @@ export namespace FamilyConicFit {
     // `--adaptive-knots`: the start's knots placed from the data (`adaptiveKnots`), and a section whose own seed is refused left out of the
     // projection as an outlier.
     const seedWeights: number[] = seeds.map((t: number[]): number =>
-      !ADAPTIVE || C.chain(t, layout).fault === null ? 1 : 0,
+      !ADAPTIVE || t.length === 0 || C.chain(t, layout).fault === null ? 1 : 0,
     );
     const knots: number[] =
       ADAPTIVE && initial === undefined
@@ -536,6 +634,14 @@ export namespace FamilyConicFit {
             (end: C.IEnd): boolean =>
               phase(end) >= 0 && (end.strength ?? 0) < C.FEATURE_LEAST / 2,
           ).length;
+          // `--inflections`: each section's inflections on the +Z side, degrees of phase (strength, radians), to read where a line lives.
+          if (process.argv.includes("--inflections"))
+            process.stderr.write(
+              `inflections at ${row.s}: ${ends
+                .filter((end: C.IEnd): boolean => phase(end) >= 0)
+                .map((end: C.IEnd): string => `${Math.round((phase(end) * 180) / Math.PI)}(${(end.strength ?? 0).toFixed(2)})`)
+                .join(" ")}\n`,
+            );
         } catch (error) {
           cell.out.push(
             `${row.s.toFixed(1)}: ${(error as Error).message.replace(/\): Numerical adaptation.*$/, ")")}`,
@@ -561,7 +667,8 @@ export namespace FamilyConicFit {
       );
     }
 
-    // Start from each section's own geometric reading, projected onto the shared knots by linear least squares.
+    // Start from each section's own geometric reading, projected onto the shared knots by linear least squares. A given start replaces
+    // it below; its knots are still checked for the stations' support, the projection's own system with no seeds read.
     const gram: number[][] = zeros(M, M);
     B.forEach((b: number[], i: number): void => {
       for (let m: number = 0; m < M; ++m)
@@ -573,7 +680,7 @@ export namespace FamilyConicFit {
       const right: number[] = new Array<number>(M).fill(0);
       for (let i: number = 0; i < train.length; ++i)
         for (let m: number = 0; m < M; ++m)
-          right[m]! += seedWeights[i]! * B[i]![m]! * seeds[i]![f]!;
+          right[m]! += seedWeights[i]! * B[i]![m]! * (initial === undefined ? seeds[i]![f]! : 0);
       const solved: number[] | null = solve(
         gram.map((r: number[]): number[] => [...r]),
         right,
@@ -717,13 +824,16 @@ export namespace FamilyConicFit {
       const least: number = Math.min(...leastMeetings(t, layout));
       return Number.isFinite(least) ? least : -Infinity;
     }
-    // Every share strictly inside (0, 1) as the engine reads it, unclamped: the share barrier (`EDGE`) is a residual, not a wall, and f1's
+    // Every share at least `SHARE_ROOM` inside (0, 1) as the engine reads it, unclamped: the share barrier (`EDGE`) is a residual, not a wall, and f1's
     // slit cutter, fitted on the corrected trunk, stored a shoulder whose spline between knots fell to -0.010 ("shoulder outside (0, 1)").
     const shares: number[] = units
       .map((unit: C.Unit, f: number): number => (unit === "share" ? f : -1))
       .filter((f: number): boolean => f >= 0);
-    function inside(t: number[]): boolean {
-      return shares.every((f: number): boolean => t[f]! > 0 && t[f]! < 1);
+    // The room is the raw candidate's: as stored, a share needs only stand inside (0, 1), as the engine reads it. Checked against the
+    // room again, a share the fit held on the room's wall was rounded onto it (f1's wall at its crown end, 0.9990) and every grown start
+    // was refused there.
+    function inside(t: number[], room: number = SHARE_ROOM): boolean {
+      return shares.every((f: number): boolean => t[f]! > room && t[f]! < 1 - room);
     }
     function admissible(values: number[][]): boolean {
       return judge(values).admitted;
@@ -754,7 +864,7 @@ export namespace FamilyConicFit {
         if (!plain) admitted = false;
         else if (admitted) {
           const r: number[] = theta(rounded, b);
-          admitted = C.chain(r, layout).fault === null && meeting(r) >= margin && inside(r);
+          admitted = C.chain(r, layout).fault === null && meeting(r) >= margin && inside(r, 0);
         }
       });
       return { admitted, raw, fault, margins: read };
@@ -782,7 +892,7 @@ export namespace FamilyConicFit {
       }
       out.push(phases[0]! + 2 * Math.PI - phases[K - 1]!);
       for (const least of leastMeetings(t, layout)) out.push(least - margin);
-      for (const f of shares) out.push(t[f]!, 1 - t[f]!);
+      for (const f of shares) out.push(t[f]! - SHARE_ROOM, 1 - SHARE_ROOM - t[f]!);
       return out.every(Number.isFinite) ? out : null;
     }
     let mu: number = 0;
@@ -827,6 +937,13 @@ export namespace FamilyConicFit {
       .map((_: C.IAnchor, k: number): number => k)
       .filter((k: number): boolean => layout.anchors[k]!.kind === "f");
     const held: Set<number> = new Set<number>();
+    // `--hold-fields=<field>,...` on a fit started from a given wall (`--seed`): those fields stay at the start's values, so a refit for
+    // one side of the section (the ear's plate carried out to the rim, its lens's -v end) leaves the rest of the wall as accepted.
+    const holding: string | undefined = process.argv
+      .find((argument: string): boolean => argument.startsWith("--hold-fields="))
+      ?.slice("--hold-fields=".length);
+    if (holding !== undefined && initial !== undefined)
+      for (const field of holding.split(",").map(Number)) held.add(field);
     if (featured.length > 0 && initial === undefined) {
       const { at }: { at: number[]; shoulders: number } = C.offsets(layout);
       for (const k of featured)
@@ -1026,6 +1143,22 @@ export namespace FamilyConicFit {
             : "; first " + refused[0] + "; last " + refused.at(-1)) +
           "\n",
       );
+      // And by 5 mm of stations, refused of read, with each band's refusals by kind (the refused arc, or the phases' order), so a refusal
+      // is placed where a line is born or fades.
+      const bands: Map<number, { refused: number; total: number; kinds: Map<string, number> }> = new Map();
+      dense.forEach((b: number[], d: number): void => {
+        const key: number = Math.floor((knots[0]! + d * DENSE_MM) / 5) * 5;
+        const band = bands.get(key) ?? { refused: 0, total: 0, kinds: new Map<string, number>() };
+        ++band.total;
+        const fault: string | null = C.chain(theta(Y, b), layout).fault;
+        if (fault !== null) {
+          ++band.refused;
+          const kind: string = fault.startsWith("the points' phases") ? "phases" : fault.split(":")[0]!;
+          band.kinds.set(kind, (band.kinds.get(kind) ?? 0) + 1);
+        }
+        bands.set(key, band);
+      });
+      process.stderr.write(`lines held by 5 mm: ${[...bands].map(([k, v]): string => `${k}-${k + 5}: ${v.refused}/${v.total}${v.kinds.size === 0 ? "" : ` (${[...v.kinds].map(([a, n]): string => `${a} ${n}`).join(", ")})`}`).join(" | ")}\n`);
       // And by stretch of the path, 100 mm at a time, with each stretch's first fault, so a refusal is placed by region.
       const stretches: Map<
         number,
@@ -1055,6 +1188,16 @@ export namespace FamilyConicFit {
           "\n",
       );
     }
+    // `--seeds`: each fitting section's own seed against its own section, its largest radial miss: what a start can reach at best there.
+    if (process.argv.includes("--seeds"))
+      process.stderr.write(
+        `own seeds' misfit: ${train
+          .map((row: IRow, i: number): string => {
+            const r: number[] | null = residual(seeds[i]!, i);
+            return `${row.s}:${r === null ? "x" : Math.max(...r.slice(0, samples[i]!.phases.length).map(Math.abs)).toFixed(2)}`;
+          })
+          .join(" ")}\n`,
+      );
     let current: { total: number; residuals: number[][] } | null = cost(Y);
     // A projection of sections' own seeds onto few knots can leave stations whose chain is no conic chain, where features appear and
     // fade along the part. One section's seed held at every knot is the same admissible chain at every station; the joint fit starts from
@@ -1148,7 +1291,7 @@ export namespace FamilyConicFit {
                   at: `${s.toFixed(2)} ${form} arc ${worst.arc} ${side}`,
                 };
               const outside: number[] = shares.filter(
-                (f: number): boolean => !(t[f]! > 0 && t[f]! < 1),
+                (f: number): boolean => !(t[f]! > SHARE_ROOM && t[f]! < 1 - SHARE_ROOM),
               );
               if (fault !== null || !(value >= margin) || outside.length > 0) {
                 const key: number = Math.floor(s / 20) * 20;
@@ -1731,7 +1874,7 @@ export namespace FamilyConicFit {
       if (
         !shares.every(
           (f: number): boolean =>
-            t[f]! > 0 && t[f]! < 1 && r[f]! > 0 && r[f]! < 1,
+            t[f]! > SHARE_ROOM && t[f]! < 1 - SHARE_ROOM && r[f]! > 0 && r[f]! < 1,
         )
       )
         return -Infinity;
@@ -1982,7 +2125,7 @@ export namespace FamilyConicFit {
       if (
         !shares.every(
           (f: number): boolean =>
-            t[f]! > 0 && t[f]! < 1 && r[f]! > 0 && r[f]! < 1,
+            t[f]! > SHARE_ROOM && t[f]! < 1 - SHARE_ROOM && r[f]! > 0 && r[f]! < 1,
         )
       )
         return false;

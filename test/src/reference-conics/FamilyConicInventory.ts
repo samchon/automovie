@@ -111,13 +111,10 @@ namespace FamilyConicInventory {
     arm: { features: "axillary hollow; deltopectoral groove; cubital fossa; olecranon's hollows; wrist", concave: "the front line from the armpit to the cubital fossa; the elbow's posterior hollows; the forearm's flexor-extensor groove; the wrist's narrowing in the silhouettes" },
     hand: { features: "palm's hollow; thenar and hypothenar eminences; dorsal metacarpal valleys; knuckles; finger bases", concave: "the palm's cup; the dorsal valleys between the metacarpals up to the fingers' split" },
     leg: { features: "upper thigh's hollow; popliteal fossa; patella's borders; Achilles tendon's hollows; malleoli; sole's arch", concave: "the knee's back; the tendon's hollows either side of the heel; the ankle's narrowing; the sole's arch; the calf's single belly in the side silhouette" },
-    plate: { features: "scapha; triangular fossa", concave: "the plate's floor between the helix and the antihelix" },
-    helix: { features: "helix rim", concave: "the rim's curl" },
-    antihelix: { features: "antihelix and its crura", concave: "beside the ridge" },
+    auricle: { features: "helix rim; scapha; triangular fossa; antihelix and its crura; concha; tragus; lobule; retroauricular sulcus", concave: "the scapha, the fossa and the concha's bowl inside the rim; the sulcus behind" },
     nose: { features: "alar creases; supra-alar creases; nostril sills; columella; tip", concave: "the supra-alar crease; the alar-facial groove at the root" },
     breast: { features: "breast's mound; its fold below", concave: "the inframammary fold at the join" },
     axilla: { features: "the axillary slit", concave: "the slit itself" },
-    concha: { features: "concha", concave: "the bowl" },
     nostril: { features: "nostrils", concave: "the nostril cavities" },
   };
 
@@ -127,13 +124,10 @@ namespace FamilyConicInventory {
     arm: "arm (upper arm, forearm, wrist)",
     hand: "hand",
     leg: "leg (thigh, shank, foot)",
-    plate: "ear's plate (scapha and fossa floor)",
-    helix: "ear's helix rim",
-    antihelix: "ear's antihelix ridge",
+    auricle: "ear (one loft of rings from the head to the concha)",
     nose: "nose",
     breast: "breast",
     axilla: "armpit's cutter (the axillary slit)",
-    concha: "ear's concha (cutter)",
     nostril: "nostril (cutter)",
   };
 

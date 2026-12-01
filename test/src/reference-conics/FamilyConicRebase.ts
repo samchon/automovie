@@ -102,8 +102,9 @@ namespace FamilyConicRebase {
    *   were read on, although the arm's path starts through the first two.
    * - `axisFloor` in the pelvis and `axisCrown` in the head: the trunk is one family on one straight path whose ends stand in the
    *   tree's first and last trunk frames.
-   * - `handEnd` and `footEnd`, where a limb's path runs on past its knuckles toward its digits: the hand and the foot, since the palm's
-   *   and the forefoot's sections are read about that path, not a digit's.
+   * - `handEnd`, where the hand's path runs on past its knuckles in the fingers' mean direction: the middle finger's first phalanx, so the
+   *   palm's end and its webs follow the fingers as they straighten. On the hand the end stayed flexed by its reference 24 degrees at the
+   *   neutral and stood out of the straight fingers' palmar side. `footEnd`, the same of the foot: the foot, whose toes keep their mounts.
    * - a digit's pad and its path's end past the pad: its distal phalanx.
    * - the concha's path: the ear, as the auricle's bowl, although its cutter ends inside the head.
    * - nasion and pronasale: the nose, whose frame they set with subnasale; tragion: the ear, whose origin it is.
@@ -121,7 +122,7 @@ namespace FamilyConicRebase {
       axisCrown: "head",
       footBall: "foot",
       footEnd: "foot",
-      handEnd: "hand",
+      handEnd: "middle.proximal",
       armpit: "thorax",
       armRoot: "thorax",
       armTurn: "thorax",
