@@ -1,10 +1,9 @@
 /**
  * Something the solver noticed that does not invalidate the result.
  *
- * Warnings exist only on a solved run, and a metric's status is never derived
- * from them. The code set is open; the engine solvers currently emit
- * `target-unit-mismatch`, `target-key-unknown`, `reverse-heat-flow` and
- * `luminaire-on-workplane`.
+ * Warnings exist only on solved runs, and no metric status derives from them.
+ * The code set is open; the engine currently emits `target-unit-mismatch`,
+ * `target-key-unknown`, `reverse-heat-flow` and `luminaire-on-workplane`.
  */
 export interface IAutoMovieAnalysisWarning {
   /** Non-blank stable warning code such as `target-unit-mismatch`. */

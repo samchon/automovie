@@ -1,15 +1,10 @@
 /**
  * How one metric came out.
  *
- * `meets` and `misses` are the only two that mean a number was produced and
- * compared. `untargeted` means a number exists but no target applied to it.
- * `unsupported` and `not-run` mean there is no number at all, and the metric
- * carries the reason in its gap instead.
- *
- * Run validation ties the status to the metric's other fields: `meets` and
- * `misses` must agree with the value compared against the target in its
- * direction, `untargeted` carries neither target nor comparison, and the two
- * value-less statuses require a gap.
+ * `meets` and `misses` produced and compared a number; `untargeted` has a
+ * number but no target; `unsupported` and `not-run` have no number and carry
+ * the reason in the metric's gap. Validation requires `meets` and `misses` to
+ * agree with the comparison direction.
  */
 export type AutoMovieAnalysisMetricStatus =
   | "meets"

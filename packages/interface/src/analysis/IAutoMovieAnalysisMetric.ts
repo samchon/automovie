@@ -5,9 +5,8 @@ import type { IAutoMovieAnalysisMetricGap } from "./IAutoMovieAnalysisMetricGap"
 /**
  * One measured quantity, or one explicit gap where a measurement is not.
  *
- * {@link value} is `null` exactly when {@link gap} is present, and zero never
- * stands in for a missing value: zero reverberation and unmeasured
- * reverberation are different facts.
+ * `value` is `null` exactly when `gap` is present; zero never stands in for a
+ * missing value.
  */
 export interface IAutoMovieAnalysisMetric {
   /**

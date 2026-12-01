@@ -3,14 +3,10 @@ import type { IAutoMovieHalfSpacePlane } from "../architecture/IAutoMovieHalfSpa
 /**
  * One neighbouring mass, as the intersection of its half-spaces.
  *
- * A convex mass is all a shading study needs and all this record allows. It is
- * a blocker, so it carries no material, no interior and no ownership: a
- * neighbour that could carry those would be a second building the work does not
- * own.
- *
- * Each plane keeps the points where `dot(normal, point) <= offset`, so normals
- * point out of the mass. Validation checks the plane count and non-zero normals
- * only; it does not prove the intersection is non-empty or bounded.
+ * It is a blocker only, with no material, interior or ownership. Each plane
+ * keeps the points where `dot(normal, point) <= offset`, so normals point out
+ * of the mass. Validation checks the plane count and non-zero normals, not that
+ * the intersection is non-empty or bounded.
  */
 export interface IAutoMovieContextOccluder {
   /**

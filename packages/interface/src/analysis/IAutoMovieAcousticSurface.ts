@@ -2,9 +2,9 @@
  * One absorbing surface of a room.
  *
  * Contributes `area * absorption` to the Sabine absorption area. When every
- * surface absorbs nothing, or every surface absorbs completely, the room has no
- * finite diffuse field, and the reverberation time and room constant are
- * reported as gaps.
+ * surface absorbs nothing, or every surface absorbs completely, there is no
+ * finite diffuse field and the reverberation time and room constant become
+ * gaps.
  */
 export interface IAutoMovieAcousticSurface {
   /** Stable surface identity, unique among the request's surfaces. */

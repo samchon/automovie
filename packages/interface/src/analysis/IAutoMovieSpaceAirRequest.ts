@@ -3,11 +3,9 @@ import type { IAutoMovieAnalysisTarget } from "./IAutoMovieAnalysisTarget";
 /**
  * Everything one ventilation study is configured with.
  *
- * `analyzeSpaceAir` throws on a blank id, subject or revision, a non-positive
- * volume, a negative flow, a non-integer or negative occupancy, a negative
- * carbon dioxide input, or a malformed target. A null flow makes every
- * ventilation metric a gap; a zero flow gives a zero air change rate and a
- * steady-state carbon dioxide gap.
+ * Throws on a blank id, subject or revision, a non-positive volume, a negative
+ * flow, a non-integer or negative occupancy, a negative carbon dioxide input,
+ * or a malformed target.
  */
 export interface IAutoMovieSpaceAirRequest {
   /** Stable run identity; non-blank. */
@@ -23,14 +21,14 @@ export interface IAutoMovieSpaceAirRequest {
   volume: number;
 
   /**
-   * Mechanical outdoor-air supply in m^3/s, at or above zero, or null when none
-   * is declared.
+   * Mechanical outdoor-air supply in m^3/s, at or above zero, or `null` when
+   * none is declared.
    */
   supplyFlow: number | null;
 
   /**
-   * Occupants the space is designed for; a whole number at or above zero, where
-   * zero makes the per-person rate a gap.
+   * Design occupant count; a whole number at or above zero, where zero makes
+   * the per-person rate a gap.
    */
   occupants: number;
 

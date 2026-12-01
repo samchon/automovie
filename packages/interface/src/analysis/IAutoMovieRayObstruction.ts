@@ -6,10 +6,8 @@ export namespace IAutoMovieRayObstruction {
   /**
    * Whether any of the given convex solids stops a ray before `maxDistance`.
    *
-   * Solids are tried in list order and the first one that blocks ends the test;
-   * an empty list never obstructs. A ray that starts inside a solid is
-   * obstructed at once, and one leaving a point exactly on a face is not (see
-   * `solidBlocks`).
+   * An empty list never obstructs; a ray starting inside a solid is obstructed
+   * at once.
    */
   export interface IProps {
     /** World-space ray origin in metres. */

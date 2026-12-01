@@ -7,16 +7,13 @@ import type { IAutoMovieSunPosition } from "./IAutoMovieSunPosition";
  */
 export namespace IAutoMovieSunDirection {
   /**
-   * The site's orientation and the sun position to orient.
-   *
-   * Only the context's `north` and `ground.up` are read, so a production that
-   * stages a sun without an analysis study supplies just those two directions.
+   * The site's orientation and the sun position to orient. Only the context's
+   * `north` and `ground.up` are read.
    */
   export interface IProps {
     /**
-     * World north and ground up of the site. Both non-zero, as
-     * `validateEnvironmentContext` admits them; `north` must not be parallel to
-     * `ground.up`.
+     * World north and ground up of the site; both non-zero. `north` must not be
+     * parallel to `ground.up`.
      */
     context: Pick<IAutoMovieEnvironmentContext, "north" | "ground">;
 

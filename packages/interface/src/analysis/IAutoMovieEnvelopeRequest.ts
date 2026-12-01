@@ -10,8 +10,7 @@ import type { IAutoMovieIndoorCondition } from "./IAutoMovieIndoorCondition";
  * `analyzeEnvelope` throws on a blank id, subject or revision, an invalid
  * context, an undeclared instant, an indoor humidity outside `[0, 1]`, no
  * assembly or more than `AutoMovieEngineAnalysisMaxSamples`, a malformed
- * assembly, layer or bridge, or a malformed target. A null instant, or one
- * without an outdoor air temperature, yields two `not-run` runs.
+ * assembly, layer or bridge, or a malformed target.
  */
 export interface IAutoMovieEnvelopeRequest {
   /** Stable study identity; the runs are `<id>.thermal` and `<id>.moisture`. */
@@ -27,7 +26,7 @@ export interface IAutoMovieEnvelopeRequest {
   context: IAutoMovieEnvironmentContext;
 
   /**
-   * Instant of {@link context} supplying the exterior air temperature, or null
+   * Instant of the context supplying the exterior air temperature, or `null`
    * when none is studied.
    */
   instant: string | null;
@@ -37,16 +36,13 @@ export interface IAutoMovieEnvelopeRequest {
 
   /**
    * Envelope build-ups; at least one, at most
-   * `AutoMovieEngineAnalysisMaxSamples`, ids unique.
+   * `AutoMovieEngineAnalysisMaxSamples`, with unique ids.
    */
   assemblies: readonly IAutoMovieEnvelopeAssembly[];
 
   /** Linear thermal bridges; may be empty, ids unique. */
   bridges: readonly IAutoMovieEnvelopeBridge[];
 
-  /**
-   * Targets the production declares for this study, matched against the union
-   * of both runs' metric keys.
-   */
+  /** Targets matched against the union of both runs' metric keys. */
   targets: readonly IAutoMovieAnalysisTarget[];
 }
