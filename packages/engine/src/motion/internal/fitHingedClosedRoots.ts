@@ -230,7 +230,8 @@ export function fitHingedClosedRoots(
     for (const angle of roots(posed)) {
       const turn: number = angle - near.swivel;
       const delta: number = turn - 360 * Math.round(turn / 360);
-      if (Math.abs(delta) >= AutoMovieEngineHingedArmSwivel.STEP) continue;
+      if (Math.abs(delta) >= AutoMovieEngineHingedArmSwivel.reach(near))
+        continue;
       probe(
         posed,
         stop,

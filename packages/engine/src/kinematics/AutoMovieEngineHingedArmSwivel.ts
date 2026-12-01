@@ -60,6 +60,21 @@ export namespace AutoMovieEngineHingedArmSwivel {
   export const RESOLUTION: number = 2 * STEP * GOLDEN ** REFINEMENTS;
 
   /**
+   * How far either way of its seed a continued fit may move the swivel,
+   * degrees: `STEP` for each of the seed's `steps`
+   * (`IAutoMovieSwivelNear.steps`), exactly `STEP` where absent. A course
+   * continuing a fit across several frames passes one step a frame, so the
+   * swivel's speed is bounded by a rate, one step a frame, rather than by one
+   * step a fit.
+   *
+   * @param near The continued seed.
+   * @returns The bracket's half-width, degrees.
+   */
+  export function reach(near: { steps?: number }): number {
+    return near.steps === undefined ? STEP : STEP * near.steps;
+  }
+
+  /**
    * Find the hinge angles that bring a two-bone chain to the target's distance.
    *
    * Within the span, the larger unwrapped bend angle comes first. Outside the

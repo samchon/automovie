@@ -317,6 +317,7 @@ const NEAR: Write<IAutoMovieSwivelNear> = fields<IAutoMovieSwivelNear>({
   unreached: FLAG,
   aim: VECTOR,
   tolerance: NUMBER,
+  steps: NUMBER,
   prescribed: FLAG,
 });
 const GOAL: Write<IAutoMovieHumanLimbGoal> = fields<IAutoMovieHumanLimbGoal>({

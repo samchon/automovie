@@ -4,7 +4,8 @@ import { hingedSwivelAhead } from "./hingedSwivelAhead";
 import type { hingedSwivelBounded } from "./hingedSwivelBounded";
 
 /*
- * Refine one swivel bracket, a step either way of `angle`, by Brent's method
+ * Refine one swivel bracket, `half` either way of `angle` (one step unless a
+ * continued fit spans more, `AutoMovieEngineHingedArmSwivel.reach`), by Brent's method
  * for a bracketed one-dimensional extremum (Brent 1973, "Algorithms for
  * Minimization without Derivatives", chapter 5, `localmin`;
  * `bracketedMinimum.ordered`), under the caller's complete candidate order.
@@ -15,14 +16,15 @@ import type { hingedSwivelBounded } from "./hingedSwivelBounded";
  * exact deviation where it is legal and its overshoot past every deviation
  * where it is not, reach it in fewer probes where the score is smooth; where
  * it is not, Brent takes golden steps. It stops when the bracket is no wider
- * than golden section's after `passes` passes, `2 STEP GOLDEN^passes`, so the
+ * than golden section's after `passes` passes, `2 half GOLDEN^passes`, so the
  * answer lies as near the least candidate as golden section's did. The
  * returned candidate is one of the probes.
  * Parameter probe: Actual scorer at a swivel angle, degrees.
  * Parameter better: Whether the first candidate is strictly ahead of the second.
- * Parameter angle: Centre of the two-step bracket, degrees.
+ * Parameter angle: Centre of the bracket, degrees.
  * Parameter passes: The golden-section passes whose bracket width the search
  * reaches, including a near fit's tolerance-derived count.
+ * Parameter half: The bracket's half-width, degrees; one step when absent.
  * Returns: The best candidate probed.
  */
 export function refineHingedSwivel<T extends hingedSwivelBounded.IScore>(
@@ -30,10 +32,11 @@ export function refineHingedSwivel<T extends hingedSwivelBounded.IScore>(
   better: (a: T, b: T) => boolean,
   angle: number,
   passes: number,
+  half: number = STEP,
 ): T {
   // Brent's search stops once its bracket is at most four times its
   // tolerance, so a quarter of golden section's final width keeps it no wider.
-  const width: number = 2 * STEP * GOLDEN ** passes;
+  const width: number = 2 * half * GOLDEN ** passes;
   return bracketedMinimum.ordered<T>({
     probe,
     better,
@@ -41,8 +44,8 @@ export function refineHingedSwivel<T extends hingedSwivelBounded.IScore>(
       hingedSwivelAhead.legal(candidate)
         ? hingedSwivelAhead.exact(candidate)
         : ILLEGAL + candidate.overshoot,
-    low: angle - STEP,
-    high: angle + STEP,
+    low: angle - half,
+    high: angle + half,
     tolerance: width / 4,
     limit: LIMIT,
   });

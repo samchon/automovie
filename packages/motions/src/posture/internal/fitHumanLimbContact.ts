@@ -81,8 +81,9 @@ export function fitHumanLimbContact(
 
 /*
  * Whether a continued fit's seed lies on its seed's branch strictly inside the
- * one-step bracket the continuation refines (`hingedSwivelNear`), clear of
- * its edges by the refinement's resolution.
+ * bracket the continuation refines (`hingedSwivelNear`, a step either way for
+ * each frame it spans, `AutoMovieEngineHingedArmSwivel.reach`), clear of its
+ * edges by the refinement's resolution.
  */
 function inside(
   seed: IAutoMovieSeededChainFit["seed"],
@@ -92,7 +93,7 @@ function inside(
   const turn: number = seed.swivel - continuing.swivel;
   return (
     Math.abs(turn - 360 * Math.round(turn / 360)) <
-    AutoMovieEngineHingedArmSwivel.STEP -
+    AutoMovieEngineHingedArmSwivel.reach(continuing) -
       2 * AutoMovieEngineHingedArmSwivel.RESOLUTION
   );
 }

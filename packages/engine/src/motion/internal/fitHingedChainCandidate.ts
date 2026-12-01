@@ -821,7 +821,7 @@ export function fitHingedChainCandidate(
   // unreached as well where the nearest swivel is the box's alone, which
   // `distalEndSwivelNearest` returns only when no swivel admits the
   // rotation. A seed admitted in no arc follows an admitted swivel only
-  // within the refinement's own step.
+  // within the refinement's own bracket (`AutoMovieEngineHingedArmSwivel.reach`).
   function admittedStart(
     posed: ReturnType<typeof AutoMovieEngineHingedArmSwivel.pose>,
     swivel: number,
@@ -836,7 +836,7 @@ export function fitHingedChainCandidate(
     if (held === undefined) {
       const turn: number = start - swivel;
       return Math.abs(turn - 360 * Math.round(turn / 360)) <=
-        AutoMovieEngineHingedArmSwivel.STEP
+        AutoMovieEngineHingedArmSwivel.reach(props.near ?? {})
         ? start
         : swivel;
     }
