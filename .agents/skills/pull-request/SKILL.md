@@ -13,13 +13,13 @@ Create a `<type>/<scope>` branch from `master` in the current checkout and stage
 
 ### Body
 
-In the opening body, explain the intent, scope, deferred work, local verification and skipped checks.
+State the intent, scope, deferred work, local verification and skipped checks in the opening body.
 
 Write pull requests, issues and comments under the [writing rules](../prompting/documentation.md). Save each text as UTF-8, pass the file with `--body-file` and read back the published text.
 
 ## Updating a pull request
 
-Record later fixes and each [self-review](../review/SKILL.md) round in a `COMMENT` review, with findings attached to the relevant lines. For a change to documents or skills only, review only its diff.
+Record later fixes and each [self-review](../review/SKILL.md) round in a `COMMENT` review, with findings attached to the lines they concern.
 
 While the current head's `test.yml` runs, prepare and commit the next batch locally. Push only after that run finishes and its full log is available for review.
 
