@@ -11,6 +11,9 @@ Read each clock time you write from the system clock in the same step, with its 
 1. Inspect the work.
    - Read the actual diff, commits, new files and live process state.
    - Compare scope, decisions and method with the user's rules and skills.
+   - Grep each [template](../motion/templates.md#missing-primitives) worker's diff for logic:
+     - loops over geometry, trigonometry, square roots, hand-built rotations;
+     - solves, searches, fits and local tolerances.
    - List requests to approve or confirm anything within a worker's scope.
    - Check the roster, each shared source's writer and run times.
    - Read the latest completed checks, logs and artifacts.
@@ -26,4 +29,4 @@ Read each clock time you write from the system clock in the same step, with its 
    - Give the revision, findings, fixes, roster changes and check status.
    - Give the clock time, and for a late audit the scheduled time and reason.
 
-Push a revision only after an audit has read every commit in it and its validation results.
+Push a revision only after an audit has read every commit in it and its validation results. Push only a HEAD that compiles by itself: a clean type-watch cycle checks the working tree, not HEAD. When a commit reads a declaration still uncommitted in another worker's tree, have that owner commit it first.
