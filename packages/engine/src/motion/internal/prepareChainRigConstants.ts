@@ -17,7 +17,8 @@ import { AutoMovieEngineDefaultJointAxes } from "../../kinematics/AutoMovieEngin
 import { AutoMovieEngineHumanoidJointAxes } from "../../kinematics/AutoMovieEngineHumanoidJointAxes";
 import { AutoMovieEngineKinematics } from "../../kinematics/AutoMovieEngineKinematics";
 import { AutoMovieEngineSwingTwistRange } from "../../kinematics/AutoMovieEngineSwingTwistRange";
-import { hingedArmSpan } from "../../kinematics/internal/hingedArmSpan";
+import { emptyHingedArmSpan } from "../../kinematics/internal/emptyHingedArmSpan";
+import { prepareHingedArmSpan } from "../../kinematics/internal/prepareHingedArmSpan";
 import { jointToQuaternionOnBasis } from "../../kinematics/internal/jointToQuaternionOnBasis";
 import { normalizeJointAxes } from "../../kinematics/internal/normalizeJointAxes";
 import { prepareJointRomOvershoot } from "../../kinematics/internal/prepareJointRomOvershoot";
@@ -173,8 +174,8 @@ export function prepareChainRigConstants(
   const rig: IAutoMoviePrepareChainRigConstants.IRig = {
     span:
       fixed === null
-        ? hingedArmSpan.empty()
-        : hingedArmSpan.prepare({
+        ? emptyHingedArmSpan()
+        : prepareHingedArmSpan({
             midOffset: fixed.lowerOffset,
             midRest: fixed.lowerRotation,
             endOffset: fixed.effectorOffset,

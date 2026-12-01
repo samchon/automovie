@@ -13,7 +13,8 @@ import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import { AutoMovieEngineRomTolerance } from "../rom/AutoMovieEngineRomTolerance";
 import { aimRotationImplementation } from "./internal/aimRotationImplementation";
-import { hingedArmSpan } from "./internal/hingedArmSpan";
+import { prepareHingedArmSpan } from "./internal/prepareHingedArmSpan";
+import { readHingedArmSpan } from "./internal/readHingedArmSpan";
 
 /**
  * The geometry of a two-bone chain whose mid joint bends only about its own
@@ -274,7 +275,7 @@ export namespace AutoMovieEngineHingedArmSwivel {
     };
     const computed: IAutoMovieHingedArmSpan.ISpan =
       shared?.valid === undefined || shared.geometry === undefined
-        ? hingedArmSpan.prepare(fixed)
+        ? prepareHingedArmSpan(fixed)
         : shared;
     const coefficients: IAutoMovieHingedArmSpan.IGeometry | null | undefined =
       shared?.geometry === undefined ? computed.geometry : shared.geometry;
@@ -472,7 +473,7 @@ export namespace AutoMovieEngineHingedArmSwivel {
     if (distance < 1e-6) return null;
     const fixed: IAutoMovieHingedArmSpan.IGeometry | null =
       source?.geometry === undefined
-        ? hingedArmSpan.of(chain)
+        ? readHingedArmSpan(chain)
         : source.geometry;
     if (fixed === null) return null;
     const { k, alpha, beta, span, phase }: IAutoMovieHingedArmSpan.IGeometry = fixed;
