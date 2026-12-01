@@ -24,7 +24,7 @@ export function truePeakBetween(
   let quarter: number = 0;
   let half: number = 0;
   let threeQuarters: number = 0;
-  for (let tap: number = 0; tap < TAPS; ++tap) {
+  for (let tap: number = 0; tap < QUARTER.length; ++tap) {
     const x: number = samples[start + tap * stride]!;
     quarter += x * QUARTER[tap]!;
     half += x * HALF[tap]!;
@@ -47,8 +47,3 @@ const HALF: Float64Array = AUTOMOVIE_TRUE_PEAK_PHASES[1]!;
  * The three-quarter-sample phase.
  */
 const THREE_QUARTERS: Float64Array = AUTOMOVIE_TRUE_PEAK_PHASES[2]!;
-
-/*
- * Taps per phase.
- */
-const TAPS: number = QUARTER.length;

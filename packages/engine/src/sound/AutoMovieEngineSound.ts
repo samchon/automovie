@@ -75,7 +75,7 @@ import { AUTOMOVIE_TRUE_PEAK_LIMITER } from "./constants/AUTOMOVIE_TRUE_PEAK_LIM
 import { analyzeProductionSound } from "./internal/analyzeProductionSound";
 import { AutoMovieEngineLipSync } from "./AutoMovieEngineLipSync";
 import { AUTOMOVIE_IPA_VISEMES } from "./constants/AUTOMOVIE_IPA_VISEMES";
-import { productionContactVoice } from "./internal/productionContactVoice";
+import { productionContactTone, productionContactVoice } from "./internal/productionContactVoice";
 import { AutoMovieEngineProductionSoundEvidenceRasters } from "./AutoMovieEngineProductionSoundEvidenceRasters";
 import { setPixel } from "./internal/setPixel";
 import { resolveProductionLoudness } from "./internal/resolveProductionLoudness";
@@ -935,7 +935,7 @@ export namespace AutoMovieEngineSound {
   ): number {
     switch (kind) {
       case "contact":
-        return productionContactVoice.tone(
+        return productionContactTone(
           productionContactVoice(undefined, Infinity),
           t,
           noise,
@@ -1773,7 +1773,7 @@ export namespace AutoMovieEngineSound {
         base =
           soundEventTone(event.kind, t, normalized, noise) *
           Math.exp(-5 * normalized);
-      } else base = productionContactVoice.tone(voice, t, noise);
+      } else base = productionContactTone(voice, t, noise);
       const impulse: number = index === 0 ? 1 : 0;
       const dry: number = level * (base * 0.28 + impulse * 0.5);
       filtered += spectralGain * (dry - filtered);
@@ -1858,25 +1858,22 @@ export namespace AutoMovieEngineSound {
     /*
      * Exclusive sample-frame interval on the master presentation clock.
      */
-    presentation: IRenderProductionSoundCueSampleRanges.IPresentation;
+    presentation: IRenderProductionSoundCueSampleRangesPresentation;
 
     /*
      * Exclusive sample-frame trim on the adopted mono asset's clock.
      */
-    source: IRenderProductionSoundCueSampleRanges.ISource;
+    source: IRenderProductionSoundCueSampleRangesSource;
   }
 
-  /** Named shapes of `ICueSampleRanges`. */
-  namespace IRenderProductionSoundCueSampleRanges {
-    export interface IPresentation {
-      start: number;
-      end: number;
-    }
+  interface IRenderProductionSoundCueSampleRangesPresentation {
+    start: number;
+    end: number;
+  }
 
-    export interface ISource {
-      start: number;
-      end: number;
-    }
+  interface IRenderProductionSoundCueSampleRangesSource {
+    start: number;
+    end: number;
   }
 
   /*

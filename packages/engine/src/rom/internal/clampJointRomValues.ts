@@ -41,79 +41,7 @@ export function clampJointRomValues(
   twist: number | null,
   constraint: IAutoMovieJointConstraint,
   rig?: AutoMovieEngineSwingTwistRange.IPrepared,
-): IAutoMovieJointPose {
-  return clampJointRomValues.into(
-    bone,
-    flexion,
-    abduction,
-    twist,
-    constraint,
-    rig,
-    undefined,
-  );
-}
-
-/*
- * The record form's entry.
- */
-export namespace clampJointRomValues {
-  /*
-   * The same projection, handing back `input`, the record the angles were read
-   * from, where the projected angles are its own (`Object.is` each): a clamp
-   * output is a value, as an admitted record is, so a record already in range
-   * is its own clamp. Absent, a fresh record is returned.
-   * Parameter bone: The joint's bone.
-   * Parameter flexion: Its flexion, degrees, or null at rest.
-   * Parameter abduction: Its abduction, degrees, or null at rest.
-   * Parameter twist: Its twist, degrees, or null at rest.
-   * Parameter constraint: Its resolved range.
-   * Parameter rig: The bone's frame as the caller's rig resolves it.
-   * Parameter input: The record of these angles, when the caller has one.
-   * Returns: The record in range: `input` itself when nothing moved.
-   */
-  export function into(
-    bone: AutoMovieHumanoidBone,
-    flexion: number | null,
-    abduction: number | null,
-    twist: number | null,
-    constraint: IAutoMovieJointConstraint,
-    rig: AutoMovieEngineSwingTwistRange.IPrepared | undefined,
-    input: IAutoMovieJointPose | undefined,
-  ): IAutoMovieJointPose {
-    return project(bone, flexion, abduction, twist, constraint, rig, input);
-  }
-}
-
-/*
- * The input record where the projected angles are its own, else a fresh record
- * of them.
- */
-function record(
-  bone: AutoMovieHumanoidBone,
-  flexion: number | null,
-  abduction: number | null,
-  twist: number | null,
-  input: IAutoMovieJointPose | undefined,
-): IAutoMovieJointPose {
-  return input !== undefined &&
-    Object.is(input.flexion, flexion) &&
-    Object.is(input.abduction, abduction) &&
-    Object.is(input.twist, twist)
-    ? input
-    : { bone, flexion, abduction, twist };
-}
-
-/*
- * The projection of `clampJointRomValues`, with the record form's input.
- */
-function project(
-  bone: AutoMovieHumanoidBone,
-  flexion: number | null,
-  abduction: number | null,
-  twist: number | null,
-  constraint: IAutoMovieJointConstraint,
-  rig: AutoMovieEngineSwingTwistRange.IPrepared | undefined,
-  input: IAutoMovieJointPose | undefined,
+  input?: IAutoMovieJointPose,
 ): IAutoMovieJointPose {
   // A ball joint gated by swing and twist is brought into its range as a
   // rotation (`AutoMovieEngineSwingTwistRange.project`) and read back in the reading the
@@ -197,6 +125,26 @@ function project(
   }
   return record(bone, f, a, t, input);
 }
+
+/*
+ * The input record where the projected angles are its own, else a fresh record
+ * of them.
+ */
+function record(
+  bone: AutoMovieHumanoidBone,
+  flexion: number | null,
+  abduction: number | null,
+  twist: number | null,
+  input: IAutoMovieJointPose | undefined,
+): IAutoMovieJointPose {
+  return input !== undefined &&
+    Object.is(input.flexion, flexion) &&
+    Object.is(input.abduction, abduction) &&
+    Object.is(input.twist, twist)
+    ? input
+    : { bone, flexion, abduction, twist };
+}
+
 
 /*
  * One axis into its interval: null rest stays null, an immobile axis (no

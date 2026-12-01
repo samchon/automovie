@@ -14,7 +14,6 @@ import type {
   AutoMovieBuiltinTexturePurpose,
 } from "@automovie/interface";
 
-import { materialTextureBinding } from "./internal/materialTextureBinding";
 import { AutoMovieEngineValidation } from "../validation/AutoMovieEngineValidation";
 import { AutoMovieEngineRenderTarget } from "./AutoMovieEngineRenderTarget";
 import { AutoMovieEngineRenderMaterial } from "./AutoMovieEngineRenderMaterial";
@@ -27,7 +26,7 @@ export namespace AutoMovieEngineRenderTexture {
    * the same id, and no slot default is needed to read it.
    */
   export function bindingAsset(binding: AutoMovieTextureBinding): string {
-    return materialTextureBinding.asset(binding);
+    return typeof binding === "string" ? binding : binding.asset;
   }
 
   /**
@@ -41,7 +40,9 @@ export namespace AutoMovieEngineRenderTexture {
     binding: AutoMovieTextureBinding,
     colorSpace: IAutoMovieTextureReference["colorSpace"],
   ): IAutoMovieTextureReference {
-    return materialTextureBinding.normalize(binding, colorSpace);
+    return typeof binding === "string"
+      ? { asset: binding, texCoord: 0, colorSpace }
+      : binding;
   }
 
   /**

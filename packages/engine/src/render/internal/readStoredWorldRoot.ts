@@ -1,6 +1,6 @@
 import type {
   IAutoMovieCaptureRecord,
-  IAutoMovieRetainedWorldRootComparison as Root,
+  IAutoMovieRetainedWorldRootComparison,
 } from "@automovie/interface";
 
 /*
@@ -12,12 +12,12 @@ import type {
 export function readStoredWorldRoot(
   value: Fields,
   comparison: IAutoMovieCaptureRecord.IComparison,
-): Root.IAdmittedRecord | null {
+): IAutoMovieRetainedWorldRootComparison.IAdmittedRecord | null {
   const subject: Fields | undefined = fields(value.subject);
   const source: unknown = fields(value.section)?.worldRoot;
-  const admitted: Root.ISource | null | undefined =
+  const admitted: IAutoMovieRetainedWorldRootComparison.ISource | null | undefined =
     source === undefined ? undefined : readSource(source);
-  const cue: Root.ICue | null | undefined =
+  const cue: IAutoMovieRetainedWorldRootComparison.ICue | null | undefined =
     value.playedCue === undefined ? undefined : readCue(value.playedCue);
   const files: unknown = value.files;
   if (
@@ -45,7 +45,7 @@ export function readStoredWorldRoot(
 
 type Fields = Readonly<Record<string, unknown>>;
 
-function readSource(value: unknown): Root.ISource | null {
+function readSource(value: unknown): IAutoMovieRetainedWorldRootComparison.ISource | null {
   const source: Fields | undefined = fields(value);
   if (
     source === undefined ||
@@ -75,15 +75,15 @@ const KINDS: ReadonlySet<string> = new Set([
   "attach",
   "detach",
   "fall",
-] satisfies Root.ICue["kind"][]);
+] satisfies IAutoMovieRetainedWorldRootComparison.ICue["kind"][]);
 const SOURCES: ReadonlySet<string> = new Set([
   "collisionSolver",
   "scriptedCue",
   "sampledProximity",
   "impactOutput",
-] satisfies Root.ICue["source"][]);
+] satisfies IAutoMovieRetainedWorldRootComparison.ICue["source"][]);
 
-function readCue(value: unknown): Root.ICue | null {
+function readCue(value: unknown): IAutoMovieRetainedWorldRootComparison.ICue | null {
   const cue: Fields | undefined = fields(value);
   if (
     cue === undefined ||
@@ -111,8 +111,8 @@ function readCue(value: unknown): Root.ICue | null {
     shot: cue.shot,
     entry: cue.entry,
     actor: cue.actor,
-    kind: cue.kind as Root.ICue["kind"],
-    source: cue.source as Root.ICue["source"],
+    kind: cue.kind as IAutoMovieRetainedWorldRootComparison.ICue["kind"],
+    source: cue.source as IAutoMovieRetainedWorldRootComparison.ICue["source"],
     shotTime: cue.shotTime,
     globalTime: cue.globalTime,
   };

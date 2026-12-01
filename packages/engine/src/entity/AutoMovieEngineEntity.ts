@@ -215,14 +215,8 @@ export namespace AutoMovieEngineEntity {
     prepared: IAutoMovieEntity.IPrepared<Link, Site>,
     pose: IAutoMovieMotionPose<Link>,
   ): IAutoMovieModel {
-    let rest: Readonly<Record<Link, IAutoMovieRigidTransform>> | undefined =
-      RESTS.get(prepared) as
-        | Readonly<Record<Link, IAutoMovieRigidTransform>>
-        | undefined;
-    if (rest === undefined) {
-      rest = prepared.pose({ root: ORIGIN, links: {}, travels: {} }).links;
-      RESTS.set(prepared, rest);
-    }
+    const rest: Readonly<Record<Link, IAutoMovieRigidTransform>> =
+      prepared.pose({ root: ORIGIN, links: {}, travels: {} }).links;
     const now: Readonly<Record<Link, IAutoMovieRigidTransform>> = prepared.pose(
       {
         root: ORIGIN,
@@ -837,12 +831,6 @@ const ORIGIN: IAutoMovieRigidTransform = {
   position: { x: 0, y: 0, z: 0 },
   rotation: { x: 0, y: 0, z: 0, w: 1 },
 };
-
-/* Each prepared entity's link frames at rest, the root at the origin. */
-const RESTS: WeakMap<
-  IAutoMovieEntity.IPrepared<string, string>,
-  Readonly<Record<string, IAutoMovieRigidTransform>>
-> = new WeakMap();
 
 /*
  * A frame at rest re-expressed in its link's rest frame: base⁻¹ · frame,

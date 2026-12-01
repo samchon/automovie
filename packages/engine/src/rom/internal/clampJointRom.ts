@@ -30,7 +30,7 @@ export function clampJointRom(
   constraint: IAutoMovieJointConstraint,
   rig?: AutoMovieEngineSwingTwistRange.IPrepared,
 ): IAutoMovieJointPose {
-  return clampJointRomValues.into(
+  return clampJointRomValues(
     joint.bone,
     joint.flexion,
     joint.abduction,

@@ -63,7 +63,7 @@ export namespace AutoMovieEngineClampJointToSkeleton {
   export function prepareClampJointToSkeleton(
     skeleton: IAutoMovieSkeleton,
     resolvedAxes?: Partial<Record<AutoMovieHumanoidBone, IAutoMovieJointAxes>>,
-  ): IClampJointToSkeletonPrepared {
+  ): IAutoMovieClampPose.IJoints {
     let bones: Map<AutoMovieHumanoidBone, IAutoMovieBone> | undefined;
     let axes:
       | Partial<Record<AutoMovieHumanoidBone, IAutoMovieJointAxes>>
@@ -251,12 +251,6 @@ export namespace AutoMovieEngineClampJointToSkeleton {
     return clamp.owned?.constraint === constraint;
   }
 
-  /*
-   * The interface contract (`IAutoMovieClampPose.IJoints`): the record clamp
-   * with its angle-taking form as its own member, carried by the pose
-   * projection `AutoMovieEngineKinematics.prepareClampPose` builds.
-   */
-  export type IClampJointToSkeletonPrepared = IAutoMovieClampPose.IJoints;
 }
 
 type IClamp = {

@@ -50,7 +50,7 @@ import {
   IAutoMovieAssetUse,
 } from "@automovie/interface";
 import type {
-  IAutoMovieSceneCollision as Collision,
+  IAutoMovieSceneCollision,
   IAutoMovieAffordanceCoupling,
   IAutoMovieAffordanceTravelRange,
   IAutoMovieBodyCollisionResult,
@@ -106,7 +106,7 @@ import type {
   IAutoMovieViolationAppendRangeSink,
   IAutoMovieViolationAppendRotationSink,
   IAutoMovieViolationAppendSink,
-  IAutoMovieSweptCapsuleCollision as Sweep,
+  IAutoMovieSweptCapsuleCollision,
   IAutoMovieViolationCollector,
   IAutoMovieSkeletonTopology,
   IAutoMovieClosestSegmentPoints,
@@ -153,6 +153,7 @@ import { appendMeshTopology } from "./internal/appendMeshTopology";
 import { AutoMovieEngineExpressionPresets } from "./AutoMovieEngineExpressionPresets";
 import { AutoMovieEngineArkitChannels } from "./AutoMovieEngineArkitChannels";
 import { AutoMovieEngineViolationCollector } from "./AutoMovieEngineViolationCollector";
+import { AutoMovieEngineRenderTexture } from "../render/AutoMovieEngineRenderTexture";
 import { pushViolation } from "./internal/pushViolation";
 import { indexSkeletonTopology } from "../kinematics/internal/indexSkeletonTopology";
 import { sampleTimes } from "../motion/internal/sampleTimes";
@@ -162,7 +163,6 @@ import {
 } from "../math/internal/closestPointsBetweenSegments";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import { roundToThousandths } from "../math/internal/roundToThousandths";
-import { fkReachableBones } from "./internal/fkReachableBones";
 import { suggestCollisionResponse } from "../physics/internal/suggestCollisionResponse";
 import { resolvePose } from "../kinematics/internal/resolvePose";
 import { AutoMovieEngineMotionSampling } from "../motion/AutoMovieEngineMotionSampling";
@@ -207,7 +207,6 @@ import { appendSurfaceGraphicsArtifact } from "./internal/appendSurfaceGraphicsA
 import { appendShotMetadataArtifact } from "./internal/appendShotMetadataArtifact";
 import { toValidation } from "./internal/toValidation";
 import { AutoMovieEngineSpace } from "../space";
-import { materialTextureBinding } from "../render/internal/materialTextureBinding";
 import { channelValueWidth } from "./internal/channelValueWidth";
 import { AutoMovieEnginePlanarGeometry } from "../architecture/AutoMovieEnginePlanarGeometry";
 import { AutoMovieEngineGeometry } from "../geometry/AutoMovieEngineGeometry";
@@ -1119,8 +1118,8 @@ export namespace AutoMovieEngineValidation {
    *   coverage.
    */
   export function measureSceneCollision(
-    props: Collision.IProps,
-  ): Collision.IResult {
+    props: IAutoMovieSceneCollision.IProps,
+  ): IAutoMovieSceneCollision.IResult {
     if (props.maxComparisons < 0)
       throw new Error("Invalid scene collision time or comparison budget");
 
@@ -1130,7 +1129,7 @@ export namespace AutoMovieEngineValidation {
     );
     const unboundedParts: string[] = [];
     const proxyParts: string[] = [];
-    const internalGroups: Map<string, Collision.IGroup> = new Map();
+    const internalGroups: Map<string, IAutoMovieSceneCollision.IGroup> = new Map();
     const groups: IGroup[] = prepareGroups(
       props.parts,
       props.refinement === "region",
@@ -1138,7 +1137,7 @@ export namespace AutoMovieEngineValidation {
       proxyParts,
       internalGroups,
     );
-    const findings: Collision.IFinding[] = [];
+    const findings: IAutoMovieSceneCollision.IFinding[] = [];
     const unavailablePairs: IMeasureSceneCollisionUnavailablePair[] = [];
     const compared: IMeasureSceneCollisionCompared = {
       groups: 0,
@@ -1176,8 +1175,8 @@ export namespace AutoMovieEngineValidation {
               : [b, a];
           const allowance: number | null =
             allowances.get(pairKey(first.source.id, second.source.id)) ?? null;
-          const firstShape: Collision.IPart["geometry"] = first.source.geometry;
-          const secondShape: Collision.IPart["geometry"] = second.source.geometry;
+          const firstShape: IAutoMovieSceneCollision.IPart["geometry"] = first.source.geometry;
+          const secondShape: IAutoMovieSceneCollision.IPart["geometry"] = second.source.geometry;
           if (firstShape?.kind !== "shape" || secondShape?.kind !== "shape") {
             findings.push({
               first: first.source.id,
@@ -1218,7 +1217,7 @@ export namespace AutoMovieEngineValidation {
               : "proxy";
           const penetration: number = -contact.separation;
           const limit: number = allowance ?? 0;
-          let status: Collision.IFinding["status"] = "candidate";
+          let status: IAutoMovieSceneCollision.IFinding["status"] = "candidate";
           if (basis === "proxy") {
             if (penetration > margin) status = "proxy";
           } else if (penetration - margin > limit) status = "confirmed";
@@ -1277,7 +1276,7 @@ export namespace AutoMovieEngineValidation {
       proxyParts: proxyParts.sort(AutoMovieEngineText.compareCodeUnits),
       unavailablePairs: unavailablePairs.sort(comparePairs),
       internalGroups: [...internalGroups.values()].sort(
-        (a: Collision.IGroup, b: Collision.IGroup): number =>
+        (a: IAutoMovieSceneCollision.IGroup, b: IAutoMovieSceneCollision.IGroup): number =>
           AutoMovieEngineText.compareCodeUnits(a.id, b.id) ||
           AutoMovieEngineText.compareCodeUnits(a.kind, b.kind),
       ),
@@ -1303,8 +1302,8 @@ export namespace AutoMovieEngineValidation {
    *   explicitly incomplete coverage.
    */
   export function measureSweptCapsuleCollision(
-    props: Sweep.IProps,
-  ): Sweep.IResult {
+    props: IAutoMovieSweptCapsuleCollision.IProps,
+  ): IAutoMovieSweptCapsuleCollision.IResult {
     if (
       props.endSeconds <= props.startSeconds ||
       props.maxPenetration < 0 ||
@@ -2929,7 +2928,7 @@ export namespace AutoMovieEngineValidation {
     const topology: IAutoMovieSkeletonTopology = indexSkeletonTopology(
       props.skeleton,
     );
-    const reachableBones: Set<AutoMovieHumanoidBone> = fkReachableBones(
+    const reachableBones: Set<AutoMovieHumanoidBone> = AutoMovieEngineKinematics.reachableBoneNames(
       props.skeleton,
       topology,
     );
@@ -3368,7 +3367,7 @@ export namespace AutoMovieEngineValidation {
     const topology: IAutoMovieSkeletonTopology = indexSkeletonTopology(
       props.skeleton,
     );
-    const reachableBones: Set<AutoMovieHumanoidBone> = fkReachableBones(
+    const reachableBones: Set<AutoMovieHumanoidBone> = AutoMovieEngineKinematics.reachableBoneNames(
       props.skeleton,
       topology,
     );
@@ -3490,7 +3489,7 @@ export namespace AutoMovieEngineValidation {
         (bone: IAutoMovieBone): AutoMovieHumanoidBone => bone.bone,
       ),
     );
-    const reachableBones: Set<AutoMovieHumanoidBone> = fkReachableBones(
+    const reachableBones: Set<AutoMovieHumanoidBone> = AutoMovieEngineKinematics.reachableBoneNames(
       props.skeleton,
       topology,
     );
@@ -4521,7 +4520,7 @@ export namespace AutoMovieEngineValidation {
     const topology: IAutoMovieSkeletonTopology = indexSkeletonTopology(
       props.skeleton,
     );
-    const reachableBones: Set<AutoMovieHumanoidBone> = fkReachableBones(
+    const reachableBones: Set<AutoMovieHumanoidBone> = AutoMovieEngineKinematics.reachableBoneNames(
       props.skeleton,
       topology,
     );
@@ -5161,7 +5160,7 @@ export namespace AutoMovieEngineValidation {
   ): void {
     if (binding === undefined || binding === null) return;
     validateTextureReference(
-      materialTextureBinding.normalize(binding, expectedColorSpace),
+      AutoMovieEngineRenderTexture.normalizeBinding(binding, expectedColorSpace),
       path,
       expectedColorSpace,
       collector,
@@ -5366,7 +5365,7 @@ export namespace AutoMovieEngineValidation {
       if (binding !== null && binding !== undefined)
         slots.push({
           path,
-          reference: materialTextureBinding.normalize(binding, colorSpace),
+          reference: AutoMovieEngineRenderTexture.normalizeBinding(binding, colorSpace),
           colorSpace,
         });
     }
@@ -5847,7 +5846,7 @@ export namespace AutoMovieEngineValidation {
         (bone: IAutoMovieBone): AutoMovieHumanoidBone => bone.bone,
       ),
     );
-    const reachable: Set<AutoMovieHumanoidBone> = fkReachableBones(
+    const reachable: Set<AutoMovieHumanoidBone> = AutoMovieEngineKinematics.reachableBoneNames(
       actor.skeleton,
       topology,
     );
@@ -6304,7 +6303,7 @@ export namespace AutoMovieEngineValidation {
     /*
      * Borrowed evaluated geometry and stable path.
      */
-    source: Collision.IPart;
+    source: IAutoMovieSceneCollision.IPart;
     /*
      * Conservative box used only to reject candidate pairs.
      */
@@ -6348,11 +6347,11 @@ export namespace AutoMovieEngineValidation {
    * Prepare one reusable envelope per admitted leaf and group.
    */
   function prepareGroups(
-    parts: readonly Collision.IPart[],
+    parts: readonly IAutoMovieSceneCollision.IPart[],
     refine: boolean,
     unbounded: string[],
     proxyParts: string[],
-    internal: Map<string, Collision.IGroup>,
+    internal: Map<string, IAutoMovieSceneCollision.IGroup>,
   ): IGroup[] {
     const byGroup: Map<string, IPreparedPart[]> = new Map();
     const ids: Set<string> = new Set();
@@ -6363,7 +6362,7 @@ export namespace AutoMovieEngineValidation {
       if (part.region !== undefined && part.group === undefined)
         throw new Error("Scene collision regions need a managed group");
 
-      const group: Collision.IGroup | undefined = part.group;
+      const group: IAutoMovieSceneCollision.IGroup | undefined = part.group;
       const id: string = JSON.stringify(
         group === undefined ? ["part", part.id] : [group.kind, group.id],
       );
@@ -6434,8 +6433,8 @@ export namespace AutoMovieEngineValidation {
   /*
    * Apply the native query's coordinate-scale allowance before culling.
    */
-  function preparePart(part: Collision.IPart): IPreparedPart | null {
-    const source: Collision.IPart["geometry"] = part.geometry;
+  function preparePart(part: IAutoMovieSceneCollision.IPart): IPreparedPart | null {
+    const source: IAutoMovieSceneCollision.IPart["geometry"] = part.geometry;
     if (
       source === null ||
       (source.kind === "shape" &&
@@ -6497,7 +6496,7 @@ export namespace AutoMovieEngineValidation {
    * pair.
    */
   function activeAllowances(
-    entries: readonly Collision.IAllowance[],
+    entries: readonly IAutoMovieSceneCollision.IAllowance[],
     seconds: number,
   ): Map<string, number> {
     const active: Map<string, number> = new Map();
@@ -6657,7 +6656,7 @@ export namespace AutoMovieEngineValidation {
   /*
    * Check the positive-radius geometry supplied by the source.
    */
-  function admissible(span: Sweep.ISpan): boolean {
+  function admissible(span: IAutoMovieSweptCapsuleCollision.ISpan): boolean {
     return (
       (span.basis === "displayed" || span.basis === "proxy") && span.radius > 0
     );
@@ -6666,7 +6665,7 @@ export namespace AutoMovieEngineValidation {
   /*
    * Enclose an affine read once for both endpoints of each segment.
    */
-  function sample(first: Sweep.ISpan, second: Sweep.ISpan, at: number): ISample {
+  function sample(first: IAutoMovieSweptCapsuleCollision.ISpan, second: IAutoMovieSweptCapsuleCollision.ISpan, at: number): ISample {
     return {
       at,
       first: [
@@ -7542,7 +7541,7 @@ export namespace AutoMovieEngineValidation {
     /*
      * Where each measured member stands at rest, with the slot it is.
      */
-    members: ReadonlyArray<IValidateAutoMovieFormationOverlapFormationOverlapUnit.IMember>;
+    members: ReadonlyArray<IValidateAutoMovieFormationOverlapFormationOverlapUnitMember>;
 
     /*
      * Columns of every runtime one of its members may be drawn as.
@@ -7550,12 +7549,9 @@ export namespace AutoMovieEngineValidation {
     tiers: ReadonlyArray<readonly IAutoMovieModelColumn[]>;
   }
 
-  /** Named shapes of `IFormationOverlapUnit`. */
-  namespace IValidateAutoMovieFormationOverlapFormationOverlapUnit {
-    export interface IMember {
-      slot: number;
-      point: IAutoMovieVector3;
-    }
+  interface IValidateAutoMovieFormationOverlapFormationOverlapUnitMember {
+    slot: number;
+    point: IAutoMovieVector3;
   }
 
   /*

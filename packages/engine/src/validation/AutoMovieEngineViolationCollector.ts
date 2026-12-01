@@ -8,7 +8,7 @@ import {
 } from "@automovie/interface";
 
 import { describeInvalidValue } from "./internal/describeInvalidValue";
-import { directionLength } from "./internal/directionLength";
+import { DIRECTION_MINIMUM, directionLength } from "./internal/directionLength";
 import { toValidation } from "./internal/toValidation";
 import { violation } from "./internal/violation";
 
@@ -96,7 +96,7 @@ export class AutoMovieEngineViolationCollector implements IAutoMovieViolationCol
       this.push(
         "range",
         path,
-        `${label} must have a normalizable length greater than ${directionLength.MINIMUM}`,
+        `${label} must have a normalizable length greater than ${DIRECTION_MINIMUM}`,
         value,
       );
   }

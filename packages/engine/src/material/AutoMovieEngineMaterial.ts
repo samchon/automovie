@@ -414,9 +414,6 @@ export namespace AutoMovieEngineMaterial {
     ];
   }
 
-  type IProceduralFrameImplementationResult =
-    AutoMovieEngineMaterial.IProceduralFrame;
-
   /*
    * Linear interpolation from `a` to `b` by `t`.
    */

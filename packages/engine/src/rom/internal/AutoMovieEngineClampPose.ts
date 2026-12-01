@@ -41,12 +41,12 @@ export namespace AutoMovieEngineClampPose {
    * result is retained between calls.
    * Parameter skeleton: The unchanged rig used by every pose of this operation.
    * Returns: A full-pose clamp borrowing only operation-scoped rig metadata,
-   * carrying its one-joint clamp (`IClampPosePrepared.joints`) and that clamp's
-   * angle-taking form (`IClampPosePrepared.values`) as its own members.
+   * carrying its one-joint clamp (`IAutoMovieClampPose.IPrepared.joints`) and that clamp's
+   * angle-taking form (`IAutoMovieClampPose.IPrepared.values`) as its own members.
    */
   export function prepareClampPose(
     skeleton: IAutoMovieSkeleton,
-  ): IClampPosePrepared {
+  ): IAutoMovieClampPose.IPrepared {
     const clamp: AutoMovieEngineClampJointToSkeleton.IClampJointToSkeletonPrepared =
       AutoMovieEngineClampJointToSkeleton.prepareClampJointToSkeleton(skeleton);
     function project(pose: IAutoMoviePose): IAutoMoviePose {
@@ -63,10 +63,4 @@ export namespace AutoMovieEngineClampPose {
     return Object.assign(project, { joints: clamp, values: clamp.values });
   }
 
-  /*
-   * The interface contract (`IAutoMovieClampPose.IPrepared`): the pose clamp
-   * with its one-joint clamp (`joints`) and that clamp's angle-taking form
-   * (`values`) as its own members.
-   */
-  export type IClampPosePrepared = IAutoMovieClampPose.IPrepared;
 }
