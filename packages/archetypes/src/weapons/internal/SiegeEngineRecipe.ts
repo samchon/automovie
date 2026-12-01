@@ -1,4 +1,3 @@
-import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import type { AutoMovieArchetypeSiegeEngine } from "../AutoMovieArchetypeSiegeEngine";
 import { SIEGE_BANDS } from "../constants/SIEGE_BANDS";
@@ -8,34 +7,6 @@ import { SIEGE_BANDS } from "../constants/SIEGE_BANDS";
  * no builder imports the owner that imports it.
  */
 export namespace SiegeEngineRecipe {
-  /* Every kind, for a caller that reads one at run time. */
-  export const KINDS: readonly AutoMovieArchetypeSiegeEngine.Kind[] = [
-    "trebuchet",
-    "mangonel",
-  ];
-
-  /* Each dimension's unit. */
-  export const UNITS: Readonly<
-    Record<
-      AutoMovieArchetypeSiegeEngine.Dimension,
-      AutoMovieArchetypeDrawSession.Unit
-    >
-  > = {
-    armLength: "m",
-    shortArm: "m",
-    armMass: "kg",
-    counterweight: "kg",
-    projectile: "kg",
-    axleHeight: "m",
-    frameWidth: "m",
-    cocked: "degrees",
-    reach: "degrees",
-    release: "degrees",
-    winchRadius: "m",
-    winchRatio: "",
-    mass: "kg",
-  };
-
   /* The band of each dimension, by kind. */
   export const BANDS: Readonly<
     Record<

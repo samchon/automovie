@@ -1,5 +1,4 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { StageFootwearRecipe } from "./internal/StageFootwearRecipe";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
@@ -171,7 +170,7 @@ export namespace AutoMovieArchetypeStageFootwear {
   }
 
   /** The fixed profile identifiers. */
-  export const KINDS = StageFootwearRecipe.KINDS;
+  export const KINDS = ["shoe", "sock"] as const;
 
   /** The selected coarse footwear form. */
   export type Kind = "shoe" | "sock";

@@ -1,21 +1,5 @@
-import { AutoMovieArchetypeCigarette } from "../AutoMovieArchetypeCigarette";
-import { AutoMovieArchetypeLighter } from "../AutoMovieArchetypeLighter";
-import type { AutoMovieArchetypeSmoking } from "../AutoMovieArchetypeSmoking";
-import { SmokingPropDraw } from "./SmokingPropDraw";
-
 /*
  * The recipe values AutoMovieArchetypeSmoking publishes. Its builders read them here, so
  * no builder imports the owner that imports it.
  */
-export namespace SmokingRecipe {
-  /* The original kinds for the saved smoking prop recipe. */
-  export const KINDS: typeof SmokingPropDraw.KINDS = SmokingPropDraw.KINDS;
-
-  /* The named producer selected by each saved kind. */
-  export const PRODUCERS = {
-    cigarette: AutoMovieArchetypeCigarette.create,
-    lighter: AutoMovieArchetypeLighter.create,
-  } as const satisfies Readonly<
-    Record<AutoMovieArchetypeSmoking.Kind, unknown>
-  >;
-}
+export namespace SmokingRecipe {}

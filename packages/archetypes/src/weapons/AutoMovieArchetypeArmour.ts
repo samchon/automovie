@@ -18,6 +18,7 @@ import { AutoMovieArchetypeCostumeMail } from "./AutoMovieArchetypeCostumeMail";
 import { AutoMovieArchetypeCostumeVambrace } from "./AutoMovieArchetypeCostumeVambrace";
 import { ArmourRecipe } from "./internal/ArmourRecipe";
 import { assembleCostumeArmour as assembleCostumeArmourImplementation } from "./internal/assembleCostumeArmour";
+import { AutoMovieArchetypeArmourData } from "./internal/AutoMovieArchetypeArmourData";
 
 /** Creates catalogue armour pieces and binds separate pieces to a wearer. */
 export namespace AutoMovieArchetypeArmour {
@@ -398,8 +399,18 @@ export namespace AutoMovieArchetypeArmour {
 
   /** Uses metres for lengths and kilograms for mass in bands and records. */
   export const UNITS: Readonly<
-    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = ArmourRecipe.UNITS;
+    Record<
+      AutoMovieArchetypeArmour.Dimension,
+      AutoMovieArchetypeDrawSession.Unit
+    >
+  > = {
+    height: "m",
+    width: "m",
+    depth: "m",
+    thickness: "m",
+    pad: "m",
+    mass: "kg",
+  };
 
   /**
    * Each kind's read pieces whole, the default first, as the Metropolitan
@@ -426,10 +437,54 @@ export namespace AutoMovieArchetypeArmour {
    *   854 g).
    */
   export const MODELS: Readonly<{
-    [K in Kind]: Readonly<
-      Record<IKindModels[K], Readonly<Partial<Record<Dimension, number>>>>
+    [ArmourRecipe.K in AutoMovieArchetypeArmour.Kind]: Readonly<
+      Record<
+        AutoMovieArchetypeArmour.IKindModels[ArmourRecipe.K],
+        Readonly<Partial<Record<AutoMovieArchetypeArmour.Dimension, number>>>
+      >
     >;
-  }> = ArmourRecipe.MODELS;
+  }> = {
+    openHelmet: {
+      met26453: AutoMovieArchetypeArmourData.read(24.1, 28.6, 33.7, 2984),
+      met25388: AutoMovieArchetypeArmourData.read(26.7, 23.5, 39.37, 2769),
+    },
+    closedHelmet: {
+      met23232: AutoMovieArchetypeArmourData.read(29.2, 21.6, 28.6, 2749),
+      met26508: AutoMovieArchetypeArmourData.read(29.8, 22.2, 33.7, 2656),
+    },
+    brimmedHelmet: {
+      met26512: AutoMovieArchetypeArmourData.read(27, 23.81, 34.3, 1449),
+      met21972: AutoMovieArchetypeArmourData.read(25.4, 23.2, 33.5, 1701),
+    },
+    cuirass: {
+      met22359: AutoMovieArchetypeArmourData.read(36.2, 30.5, 30.5, 4536),
+      met23084: AutoMovieArchetypeArmourData.read(
+        37.5,
+        37.5,
+        19.5,
+        3112 + 2340,
+      ),
+    },
+    mail: {
+      met34324: AutoMovieArchetypeArmourData.read(91.5, 143, 62, 9071.9),
+      met22415: AutoMovieArchetypeArmourData.read(84, 132, 62, 9869),
+      met633538: AutoMovieArchetypeArmourData.read(86.4, 144.8, 62, 7520.6),
+      met27635: AutoMovieArchetypeArmourData.read(81, 137, 62, 5562),
+    },
+    gauntlet: {
+      met23255: AutoMovieArchetypeArmourData.read(29.4, 14.6, 15.9, 793.8),
+      met23256: AutoMovieArchetypeArmourData.read(21, 12.7, 12.4, 300.5),
+      met23199: AutoMovieArchetypeArmourData.read(26.7, 12.7, 11.1, 581.2),
+    },
+    vambrace: {
+      met24896: AutoMovieArchetypeArmourData.read(21, 11.4, 8.9, 351),
+      met35850: AutoMovieArchetypeArmourData.read(46.1, 16.8, 13.2, 1089),
+    },
+    greave: {
+      met22970: AutoMovieArchetypeArmourData.read(35.3, 12.7, 11.4, 669),
+      met22276: AutoMovieArchetypeArmourData.read(38.3, 11.7, 14.3, 854),
+    },
+  };
 
   /**
    * A plate piece's glance angle, degrees from the plate's normal, a
@@ -452,7 +507,7 @@ export namespace AutoMovieArchetypeArmour {
    * (author-hosted primary PDF,
    * https://www.researchgate.net/profile/Pawel-Zochowski/publication/320288999_NUMERICAL_ANALYSIS_OF_ENGLISH_BOWS_USED_IN_BATTLE_OF_CRECY/links/59ef29ae458515ec0c7a1284/NUMERICAL-ANALYSIS-OF-ENGLISH-BOWS-USED-IN-BATTLE-OF-CRECY.pdf).
    */
-  export const GLANCE: number = ArmourRecipe.GLANCE;
+  export const GLANCE: number = 60;
 
   /**
    * The band of each free dimension a piece's record leaves, by kind: the
@@ -460,8 +515,48 @@ export namespace AutoMovieArchetypeArmour {
    * provisional for them, and a helmet's padding.
    */
   export const BANDS: Readonly<
-    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieArchetypeBand>>>>
-  > = ArmourRecipe.BANDS;
+    Record<
+      AutoMovieArchetypeArmour.Kind,
+      Readonly<
+        Partial<
+          Record<AutoMovieArchetypeArmour.Dimension, IAutoMovieArchetypeBand>
+        >
+      >
+    >
+  > = {
+    openHelmet: {
+      thickness: AutoMovieArchetypeArmourData.thickness,
+      pad: AutoMovieArchetypeArmourData.pad,
+    },
+    closedHelmet: {
+      thickness: AutoMovieArchetypeArmourData.thickness,
+      pad: AutoMovieArchetypeArmourData.pad,
+    },
+    brimmedHelmet: {
+      thickness: AutoMovieArchetypeArmourData.thickness,
+      pad: AutoMovieArchetypeArmourData.pad,
+    },
+    cuirass: { thickness: AutoMovieArchetypeArmourData.thickness },
+    mail: {},
+    gauntlet: {
+      thickness: {
+        ...AutoMovieArchetypeArmourData.thickness,
+        provisional: true,
+      },
+    },
+    vambrace: {
+      thickness: {
+        ...AutoMovieArchetypeArmourData.thickness,
+        provisional: true,
+      },
+    },
+    greave: {
+      thickness: {
+        ...AutoMovieArchetypeArmourData.thickness,
+        provisional: true,
+      },
+    },
+  };
 
   /**
    * Chooses the covered bone by kind, using the left side for omitted limb

@@ -10,6 +10,14 @@ import { AutoMovieArchetypeStageSpongeRammer } from "./AutoMovieArchetypeStageSp
 import { AutoMovieArchetypeStageTrailHandspike } from "./AutoMovieArchetypeStageTrailHandspike";
 import { AutoMovieArchetypeStageWorm } from "./AutoMovieArchetypeStageWorm";
 import { LongImplementDraw } from "./internal/LongImplementDraw";
+import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
+import { Throwers } from "./internal/Throwers";
+import { FIELD_IMPLEMENTS } from "./constants/FIELD_IMPLEMENTS";
+import { ForestAxe } from "./internal/ForestAxe";
+import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
+import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
+import { LongImplementDrawData } from "./internal/LongImplementDrawData";
+import { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 
 /** Constructs the long tool archetype from its recipe. */
 export namespace AutoMovieArchetypeLongTool {
@@ -52,23 +60,34 @@ export namespace AutoMovieArchetypeLongTool {
   export type Kind = LongImplementDraw.Kind;
 
   /** The original kinds for the saved long implement recipe. */
-  export const KINDS: typeof LongImplementDraw.KINDS = LongImplementDraw.KINDS;
+  export const KINDS: readonly LongImplementDraw.Kind[] = [
+    "broom",
+    "mop",
+    "shovel",
+    "forestAxe",
+    "fishingRod",
+    "spongeRammer",
+    "worm",
+    "trailHandspike",
+    "sling",
+    "atlatl",
+  ];
 
   /** The original rod_grip for the saved long implement recipe. */
-  export const ROD_GRIP: typeof LongImplementDraw.ROD_GRIP =
-    LongImplementDraw.ROD_GRIP;
+  export const ROD_GRIP: number =
+    0.12;
 
   /** The original head_width for the saved long implement recipe. */
-  export const HEAD_WIDTH: typeof LongImplementDraw.HEAD_WIDTH =
-    LongImplementDraw.HEAD_WIDTH;
+  export const HEAD_WIDTH: number =
+    0.3;
 
   /** The original blade_width for the saved long implement recipe. */
-  export const BLADE_WIDTH: typeof LongImplementDraw.BLADE_WIDTH =
-    LongImplementDraw.BLADE_WIDTH;
+  export const BLADE_WIDTH: number =
+    0.22;
 
   /** The original d_grip for the saved long implement recipe. */
-  export const D_GRIP: typeof LongImplementDraw.D_GRIP =
-    LongImplementDraw.D_GRIP;
+  export const D_GRIP: number =
+    0.11;
 
   /**
    * The affordance ids across the long tools; each kind builds the subset its
@@ -94,7 +113,22 @@ export namespace AutoMovieArchetypeLongTool {
   export type Dimension = LongImplementDraw.Dimension;
 
   /** The original units for the saved long implement recipe. */
-  export const UNITS: typeof LongImplementDraw.UNITS = LongImplementDraw.UNITS;
+  export const UNITS: Readonly<
+    Record<LongImplementDraw.Dimension, AutoMovieArchetypeDrawSession.Unit>
+  > = {
+    length: "m",
+    shaftDiameter: "m",
+    edge: "m",
+    headLength: "m",
+    headMass: "kg",
+    pouchLength: "m",
+    pouchWidth: "m",
+    width: "m",
+    spurSetback: "m",
+    gripSetback: "m",
+    launchSpeed: "m/s",
+    mass: "kg",
+  };
 
   /** The original iparams for the saved long implement recipe. */
   export type IParams = LongImplementDraw.IParams;
@@ -106,11 +140,103 @@ export namespace AutoMovieArchetypeLongTool {
   export type Model = LongImplementDraw.Model;
 
   /** The original models for the saved long implement recipe. */
-  export const MODELS: typeof LongImplementDraw.MODELS =
-    LongImplementDraw.MODELS;
+  export const MODELS: Readonly<{
+    [LongImplementDraw.K in LongImplementDraw.Kind]?: Readonly<Record<LongImplementDraw.IKindModels[LongImplementDraw.K], LongImplementDraw.Figures>>;
+  }> =
+    {
+    fishingRod: {
+      NJX602MLFS: { length: 1.83, mass: 0.106 },
+      NJX702MLFS: { length: 2.13, mass: 0.131 },
+      NJX702MHFS: { length: 2.13, mass: 0.133 },
+      NJX802MLFS: { length: 2.44, mass: 0.141 },
+      NJX802MHFS: { length: 2.44, mass: 0.157 },
+      NJX802HFS: { length: 2.44, mass: 0.165 },
+      NJX902MLFS: { length: 2.74, mass: 0.178 },
+    },
+  };
 
   /** The original bands for the saved long implement recipe. */
-  export const BANDS: typeof LongImplementDraw.BANDS = LongImplementDraw.BANDS;
+  export const BANDS: Readonly<
+    Record<LongImplementDraw.Kind, Readonly<Partial<Record<LongImplementDraw.Dimension, IAutoMovieArchetypeBand>>>>
+  > = {
+    sling: Throwers.BANDS.sling,
+    atlatl: Throwers.BANDS.atlatl,
+    spongeRammer: FIELD_IMPLEMENTS.BANDS.spongeRammer,
+    worm: FIELD_IMPLEMENTS.BANDS.worm,
+    trailHandspike: FIELD_IMPLEMENTS.BANDS.trailHandspike,
+    forestAxe: ForestAxe.BANDS,
+    fishingRod: {
+      shaftDiameter: AutoMovieArchetypeBand.metres(
+        0.032,
+        0.038,
+        "no rod grip diameter was found; the lower end of the 32 to 51 mm power grip band of NIOSH 2004-164 (https://www.cdc.gov/niosh/docs/2004-164/pdfs/2004-164.pdf), applied to a rod's grip",
+        true,
+      ),
+    },
+    broom: {
+      length: AutoMovieArchetypeBand.metres(
+        60 * AutoMovieArchetypeUnits.INCH,
+        60 * AutoMovieArchetypeUnits.INCH + 0.08,
+        `${LongImplementDrawData.HANDLES}; the head adds 8 cm`,
+        true,
+      ),
+      shaftDiameter: AutoMovieArchetypeBand.metres(
+        (15 / 16) * AutoMovieArchetypeUnits.INCH,
+        AutoMovieArchetypeUnits.INCH,
+        LongImplementDrawData.HANDLES,
+        true,
+      ),
+      mass: AutoMovieArchetypeBand.of(
+        "kg",
+        0.5,
+        0.9,
+        AutoMovieArchetypeBand.TYPICAL_MASS,
+        true,
+      ),
+    },
+    mop: {
+      length: AutoMovieArchetypeBand.metres(
+        54 * AutoMovieArchetypeUnits.INCH,
+        54 * AutoMovieArchetypeUnits.INCH + 0.03,
+        `${LongImplementDrawData.HANDLES}; the head adds 3 cm`,
+        true,
+      ),
+      shaftDiameter: AutoMovieArchetypeBand.metres(
+        (15 / 16) * AutoMovieArchetypeUnits.INCH,
+        AutoMovieArchetypeUnits.INCH,
+        LongImplementDrawData.HANDLES,
+        true,
+      ),
+      mass: AutoMovieArchetypeBand.of(
+        "kg",
+        0.5,
+        0.9,
+        AutoMovieArchetypeBand.TYPICAL_MASS,
+        true,
+      ),
+    },
+    shovel: {
+      length: AutoMovieArchetypeBand.metres(
+        41.5 * AutoMovieArchetypeUnits.INCH,
+        46 * AutoMovieArchetypeUnits.INCH,
+        LongImplementDrawData.SHOVEL,
+        true,
+      ),
+      shaftDiameter: AutoMovieArchetypeBand.metres(
+        0.032,
+        0.038,
+        "no shovel shaft diameter was found; the lower end of the 32 to 51 mm power grip band of NIOSH 2004-164 (https://www.cdc.gov/niosh/docs/2004-164/pdfs/2004-164.pdf)",
+        true,
+      ),
+      mass: AutoMovieArchetypeBand.of(
+        "kg",
+        4.5 * AutoMovieArchetypeUnits.POUND,
+        5.6 * AutoMovieArchetypeUnits.POUND,
+        LongImplementDrawData.SHOVEL,
+        true,
+      ),
+    },
+  };
 
   /** The named producer selected by each saved kind. */
   export const PRODUCERS = {

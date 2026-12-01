@@ -3,6 +3,7 @@ import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import { LongImplementDraw } from "./internal/LongImplementDraw";
+import { AutoMovieArchetypeLongTool } from "./AutoMovieArchetypeLongTool";
 
 /** Creates a Daiwa Ninja X spinning rod archetype standing on its butt. */
 export namespace AutoMovieArchetypeFishingRod {
@@ -50,14 +51,18 @@ export namespace AutoMovieArchetypeFishingRod {
       kind: "handle",
       symmetry: "round",
       frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieEngineVector3.create(0, LongImplementDraw.ROD_GRIP / 2, 0),
+        AutoMovieEngineVector3.create(
+          0,
+          AutoMovieArchetypeLongTool.ROD_GRIP / 2,
+          0,
+        ),
         AutoMovieEngineVector3.create(0, 0, -1),
         AutoMovieEngineVector3.create(0, 1, 0),
       ),
       extent: null,
       grip: "power",
       aperture: 2 * radius,
-      length: LongImplementDraw.ROD_GRIP,
+      length: AutoMovieArchetypeLongTool.ROD_GRIP,
     });
     builder.affordance({
       id: "tip",

@@ -5,7 +5,6 @@ import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder"
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeTightrope } from "../AutoMovieArchetypeTightrope";
-import { TightropeRecipe } from "./TightropeRecipe";
 
 /*
  * A tightrope or slackline: a wire stretched level between two anchor posts.
@@ -30,12 +29,12 @@ export function createTightrope(
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeTightrope.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeTightrope.Dimension>(
       "tightrope",
-      TightropeRecipe.UNITS,
+      AutoMovieArchetypeTightrope.UNITS,
       seed,
       params,
     );
   const d: Record<AutoMovieArchetypeTightrope.Dimension, number> =
-    draw.dimensions(TightropeRecipe.BANDS);
+    draw.dimensions(AutoMovieArchetypeTightrope.BANDS);
   const half: number = d.span / 2;
   const height: number = d.height;
   const builder: AutoMovieArchetypeBuilder<
@@ -57,10 +56,14 @@ export function createTightrope(
   for (const side of [1, -1] as const)
     builder.rod(
       side === 1 ? "post-left" : "post-right",
-      TightropeRecipe.POST,
-      AutoMovieEngineVector3.create(side * (half + TightropeRecipe.POST), 0, 0),
+      AutoMovieArchetypeTightrope.POST,
       AutoMovieEngineVector3.create(
-        side * (half + TightropeRecipe.POST),
+        side * (half + AutoMovieArchetypeTightrope.POST),
+        0,
+        0,
+      ),
+      AutoMovieEngineVector3.create(
+        side * (half + AutoMovieArchetypeTightrope.POST),
         height + 0.1,
         0,
       ),

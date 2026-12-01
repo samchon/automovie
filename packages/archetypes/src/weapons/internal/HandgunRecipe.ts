@@ -1,5 +1,4 @@
-import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
+
 import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import type { AutoMovieArchetypeHandgun } from "../AutoMovieArchetypeHandgun";
 import { HANDGUN_BANDS } from "../constants/HANDGUN_BANDS";
@@ -10,63 +9,6 @@ import { HANDGUN_MODELS } from "../constants/HANDGUN_MODELS";
  * no builder imports the owner that imports it.
  */
 export namespace HandgunRecipe {
-  /* Every frame, for a caller that reads one at run time. */
-  export const FRAMES: readonly AutoMovieArchetypeHandgun.Frame[] = [
-    "fullSize",
-    "compact",
-    "revolver",
-    "flintlock",
-  ];
-
-  /* Each frame's model name. */
-  export const NAMES: Readonly<
-    Record<AutoMovieArchetypeHandgun.Frame, string>
-  > = {
-    fullSize: "full-size handgun",
-    compact: "compact handgun",
-    revolver: "revolver",
-    flintlock: "flintlock pistol",
-  };
-
-  /*
-   * What a load adds, kilograms: a full magazine, the loaded mass less the mass
-   * with an empty magazine, GLOCK G17 Gen5 (945 less 708 g) and G19 Gen5 (855
-   * less 670 g); a revolver's five rounds, Gun Tests' Single Action Army loaded
-   * at 46.02 oz less its 40.8 oz; a flintlock's ball and charge, the Graz
-   * pistol's 14.45 g and 5.00 g, borrowed.
-   */
-  export const AMMUNITION: Readonly<
-    Record<AutoMovieArchetypeHandgun.Frame, number>
-  > = {
-    fullSize: 0.237,
-    compact: 0.185,
-    revolver: (46.02 - 40.8) * AutoMovieArchetypeUnits.OUNCE,
-    flintlock: 0.01445 + 0.005,
-  };
-
-  /* How far the slide is drawn back, metres: an estimate, not published. */
-  export const RACK: number = 0.04;
-
-  /* Each dimension's unit, which its band and any model's figure for it share. */
-  export const UNITS: Readonly<
-    Record<
-      AutoMovieArchetypeHandgun.Dimension,
-      AutoMovieArchetypeDrawSession.Unit
-    >
-  > = {
-    length: "m",
-    height: "m",
-    width: "m",
-    sightRadius: "m",
-    triggerReach: "m",
-    triggerTravel: "m",
-    gripDepth: "m",
-    barrel: "m",
-    muzzleVelocity: "m/s",
-    lockTime: "s",
-    ball: "m",
-    mass: "kg",
-  };
 
   /*
    * Each frame's pistols whole, the default first, each from its own maker's
@@ -106,38 +48,6 @@ export namespace HandgunRecipe {
       >
     >;
   }> = HANDGUN_MODELS;
-
-  /*
-   * A GLOCK's sight radius by its sights, the maker's tables: G17 Gen5 165, 164
-   * and 163 mm, G19 Gen5 153, 152 and 151 mm for polymer, steel and GNS. A SIG
-   * SAUER's is its model's.
-   */
-  export const SIGHTS: Readonly<
-    Partial<
-      Record<
-        AutoMovieArchetypeHandgun.Model,
-        Readonly<
-          Record<
-            AutoMovieArchetypeHandgun.Sights,
-            Readonly<
-              Partial<Record<AutoMovieArchetypeHandgun.Dimension, number>>
-            >
-          >
-        >
-      >
-    >
-  > = {
-    g17: {
-      polymer: { sightRadius: 0.165 },
-      steel: { sightRadius: 0.164 },
-      gns: { sightRadius: 0.163 },
-    },
-    g19: {
-      polymer: { sightRadius: 0.153 },
-      steel: { sightRadius: 0.152 },
-      gns: { sightRadius: 0.151 },
-    },
-  };
 
   /* The band of each free dimension a model leaves, by frame. */
   export const BANDS: Readonly<

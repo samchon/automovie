@@ -1,5 +1,4 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { JerseyBarrierRecipe } from "./internal/JerseyBarrierRecipe";
 import { ObstacleDraw } from "./internal/ObstacleDraw";
 import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
@@ -49,7 +48,8 @@ export namespace AutoMovieArchetypeJerseyBarrier {
       base -
       (2 * lower) /
         Math.tan(
-          JerseyBarrierRecipe.LOWER_FACE * AutoMovieArchetypeUnits.DEGREE,
+          AutoMovieArchetypeJerseyBarrier.LOWER_FACE *
+            AutoMovieArchetypeUnits.DEGREE,
         );
     const centre: number = base / 2;
     builder.box(
@@ -109,5 +109,5 @@ export namespace AutoMovieArchetypeJerseyBarrier {
   }
 
   /** Lower-face slope above the ground, degrees, per FHWA-RD-89-036 Figure 1. */
-  export const LOWER_FACE: number = JerseyBarrierRecipe.LOWER_FACE;
+  export const LOWER_FACE: number = 55;
 }

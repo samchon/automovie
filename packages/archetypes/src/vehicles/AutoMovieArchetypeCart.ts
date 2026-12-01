@@ -24,6 +24,8 @@ import { cartTowed } from "./internal/cartTowed";
 import { createCartMeasures } from "./internal/createCartMeasures";
 import { createCartParts } from "./internal/createCartParts";
 import { towingAxle } from "../core/internal/towingAxle";
+import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
+import { EquineHarness } from "../animals/equine/EquineHarness";
 
 /** Constructs the cart archetype from its recipe. */
 export namespace AutoMovieArchetypeCart {
@@ -241,7 +243,16 @@ export namespace AutoMovieArchetypeCart {
   ];
 
   /** Each kind's model name. */
-  export const NAMES: Readonly<Record<Kind, string>> = CartRecipe.NAMES;
+  export const NAMES: Readonly<Record<AutoMovieArchetypeCart.Kind, string>> = {
+    trolley: "shopping trolley",
+    wheelbarrow: "wheelbarrow",
+    cart: "two-wheeled cart",
+    rickshaw: "rickshaw",
+    chariot: "chariot",
+    limber: "limber",
+    wagon: "wagon",
+    carriage: "brougham",
+  };
 
   /**
    * What each kind rests on and on what ground, for its body's friction
@@ -252,75 +263,104 @@ export namespace AutoMovieArchetypeCart {
    * rickshaw's (the Hong Kong rules of 1882 give its tyre's width only), the
    * chariot's (rawhide or wood) and the limber's.
    */
-  export const RESTS: Readonly<Record<Kind, IRestsEntry>> = CartRecipe.RESTS;
+  export const RESTS: Readonly<
+    Record<AutoMovieArchetypeCart.Kind, AutoMovieArchetypeCart.IRestsEntry>
+  > = {
+    trolley: {},
+    wheelbarrow: { rests: "rubber" },
+    cart: {},
+    rickshaw: {},
+    chariot: {},
+    limber: {},
+    wagon: { rests: "steel", ground: "stone" },
+    carriage: {},
+  };
 
   /**
    * A wheelbarrow handgrip's length, metres: the 130 mm of the Matador M-130-L4
    * data sheet.
    */
-  export const GRIP: typeof createCartMeasures.GRIP = CartRecipe.GRIP;
+  export const GRIP: number = 0.13;
   /**
    * How far a cart's single tree stands ahead of its axle, metres, an estimate
    * no source gives. It sets how far the coupling stands ahead of the axle, so
    * a towing ride reads it.
    */
-  export const SINGLE_TREE: typeof createCartMeasures.SINGLE_TREE =
-    CartRecipe.SINGLE_TREE;
+  export const SINGLE_TREE: number = 0.9;
   /**
    * The rest shape of a cart's driving lines, metres: `elbow`, the height above
    * the seat that each line's held run is laid toward, the mean elbow rest
    * height of ANSUR II's women and men. It shapes the lines at rest only.
    */
-  export const REST: typeof createCartMeasures.REST = CartRecipe.REST;
+  export const REST: Readonly<createCartMeasures.IRest> = {
+    elbow: (0.2324 + 0.245) / 2,
+  };
   /**
    * A single horse's driving lines' length from the bit, metres: the 14 ft of
    * stock horse lines.
    */
-  export const LINES: typeof createCartMeasures.LINES = CartRecipe.LINES;
+  export const LINES: number = 14 * AutoMovieArchetypeUnits.FOOT;
   /** A single horse's driving line's width, metres: 3/4 in leather reins. */
-  export const LINE: typeof createCartMeasures.LINE = CartRecipe.LINE;
+  export const LINE: number = (3 / 4) * AutoMovieArchetypeUnits.INCH;
   /**
    * A trace's radius, metres: the harness's own strap, a construction estimate
    * that no act reads.
    */
-  export const TRACE: typeof createCartMeasures.TRACE = CartRecipe.TRACE;
+  export const TRACE: number = EquineHarness.ESTIMATES.strap;
   /**
    * A rickshaw seat's height above the ground, metres, an estimate no source
    * gives.
    */
-  export const RICKSHAW_SEAT: typeof createCartMeasures.RICKSHAW_SEAT =
-    CartRecipe.RICKSHAW_SEAT;
+  export const RICKSHAW_SEAT: number = 0.9;
   /**
    * How far apart a rickshaw's shafts stand at the runner's hands, centre to
    * centre, metres, an estimate no source gives.
    */
-  export const RICKSHAW_SHAFTS: typeof createCartMeasures.RICKSHAW_SHAFTS =
-    CartRecipe.RICKSHAW_SHAFTS;
+  export const RICKSHAW_SHAFTS: number = 0.55;
   /**
    * A rickshaw seat's width, metres: 21 in, from the Hong Kong public rickshaw
    * rules of 1882.
    */
-  export const RICKSHAW_SEAT_WIDTH: typeof createCartMeasures.RICKSHAW_SEAT_WIDTH =
-    CartRecipe.RICKSHAW_SEAT_WIDTH;
+  export const RICKSHAW_SEAT_WIDTH: number = 21 * AutoMovieArchetypeUnits.INCH;
   /**
    * A rickshaw footboard's distance ahead of the seat, metres: 23 in from the
    * seat to the footboard's front, from the same rules.
    */
-  export const RICKSHAW_FOOTBOARD: typeof createCartMeasures.RICKSHAW_FOOTBOARD =
-    CartRecipe.RICKSHAW_FOOTBOARD;
+  export const RICKSHAW_FOOTBOARD: number = 23 * AutoMovieArchetypeUnits.INCH;
 
   /**
    * A limber's frame, measured and derived from The Ordnance Manual (1861), pp.
    * 74 and 77.
    */
-  export const LIMBER: typeof createCartParts.LIMBER = CartRecipe.LIMBER;
+  export const LIMBER: Readonly<createCartParts.ILimber> = {
+    rear: (28.5 - 11.88) * AutoMovieArchetypeUnits.INCH,
+    chest: {
+      length: 40 * AutoMovieArchetypeUnits.INCH,
+      width: 18 * AutoMovieArchetypeUnits.INCH,
+      depth: 14.75 * AutoMovieArchetypeUnits.INCH,
+    },
+    board: 0.025,
+    pintle: 28.5 * AutoMovieArchetypeUnits.INCH,
+  };
   /**
    * A wagon's places beyond its dimension bands, from the Army's specification
    * where it gives them.
    */
-  export const WAGON: typeof createCartParts.WAGON = CartRecipe.WAGON;
+  export const WAGON: Readonly<createCartParts.IWagon> = {
+    drop: 24 * AutoMovieArchetypeUnits.INCH,
+    bed: 0.15,
+    lock: 35,
+  };
   /** A carriage's places that no museum record gives, each an estimate. */
-  export const CARRIAGE: typeof createCartParts.CARRIAGE = CartRecipe.CARRIAGE;
+  export const CARRIAGE: Readonly<createCartParts.ICarriage> = {
+    hubs: 0.25,
+    floor: 0.55,
+    seat: 0.4,
+    box: 1.6,
+    door: { width: 0.6, height: 1.2, swing: 90 },
+    pole: 2.8,
+    lock: 40,
+  };
 
   /**
    * The affordance ids; a kind lacks the ids of the parts it does not have:
@@ -502,8 +542,31 @@ export namespace AutoMovieArchetypeCart {
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
-    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = CartRecipe.UNITS;
+    Record<AutoMovieArchetypeCart.Dimension, AutoMovieArchetypeDrawSession.Unit>
+  > = {
+    length: "m",
+    width: "m",
+    handleHeight: "m",
+    handleSpacing: "m",
+    gripDiameter: "m",
+    wheelDiameter: "m",
+    track: "m",
+    shaftLength: "m",
+    clearance: "m",
+    seatHeight: "m",
+    gripHeight: "m",
+    floorWidth: "m",
+    floorDepth: "m",
+    railHeight: "m",
+    poleLength: "m",
+    withersHeight: "m",
+    girth: "m",
+    height: "m",
+    bedDepth: "m",
+    frontWheelDiameter: "m",
+    wheelbase: "m",
+    mass: "kg",
+  };
 
   /**
    * The parameters: the kind, its read model and options, and any free

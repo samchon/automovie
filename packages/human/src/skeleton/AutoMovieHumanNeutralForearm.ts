@@ -7,6 +7,7 @@ import type {
 
 import { AutoMovieHumanNeutralTurn } from "./AutoMovieHumanNeutralTurn";
 import { AutoMovieHumanSkeletonMath } from "./AutoMovieHumanSkeletonMath";
+import { AutoMovieHumanNeutral } from "./AutoMovieHumanNeutral";
 
 /**
  * The forearm's neutral: thumb forward.
@@ -18,9 +19,6 @@ import { AutoMovieHumanSkeletonMath } from "./AutoMovieHumanSkeletonMath";
  * the wrist end of the one forearm bone.
  */
 export namespace AutoMovieHumanNeutralForearm {
-  /** Share of the forearm's twist the wrist carries. */
-  export const WRIST_TWIST: number = 0.5;
-
   /**
    * Derive one forearm's neutral.
    *
@@ -52,14 +50,26 @@ export namespace AutoMovieHumanNeutralForearm {
       ),
     );
     const rotation: number = Math.atan2(
-      AutoMovieHumanNeutralTurn.dot(AutoMovieHumanNeutralTurn.cross(radial, AutoMovieHumanNeutralTurn.FORWARD), down),
+      AutoMovieHumanNeutralTurn.dot(
+        AutoMovieHumanNeutralTurn.cross(
+          radial,
+          AutoMovieHumanNeutralTurn.FORWARD,
+        ),
+        down,
+      ),
       AutoMovieHumanNeutralTurn.dot(radial, AutoMovieHumanNeutralTurn.FORWARD),
     );
     function twist(share: number): AutoMovieQuaternionTuple {
-      return AutoMovieHumanSkeletonMath.fromAxisAngle(down, (rotation * share * 180) / Math.PI);
+      return AutoMovieHumanSkeletonMath.fromAxisAngle(
+        down,
+        (rotation * share * 180) / Math.PI,
+      );
     }
     return {
-      lower: AutoMovieHumanSkeletonMath.multiply(twist(1 - WRIST_TWIST), straight),
+      lower: AutoMovieHumanSkeletonMath.multiply(
+        twist(1 - AutoMovieHumanNeutral.WRIST_TWIST),
+        straight,
+      ),
       hand: AutoMovieHumanSkeletonMath.multiply(twist(1), bent),
       pronation: (s * rotation * 180) / Math.PI,
     };

@@ -85,7 +85,7 @@ export namespace AutoMovieArchetypeOvalBall {
       radius,
       AutoMovieEngineVector3.create(-half, radius, 0),
       AutoMovieEngineVector3.create(half, radius, 0),
-      { color: BallBuild.COLORS[kind], round: true },
+      { color: AutoMovieArchetypeBall.COLORS[kind], round: true },
     );
     BallBuild.contacts(builder, diameter, diameter);
     return builder.build(d.mass!);

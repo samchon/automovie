@@ -1,8 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBow } from "./AutoMovieArchetypeBow";
-import { StageHandBowPropRecipe } from "./internal/StageHandBowPropRecipe";
 import { StageBowConstruction } from "./internal/StageBowConstruction";
-import { BowRecipe } from "./internal/BowRecipe";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import type { IAutoMovieAffordanceCoupling } from "@automovie/interface";
@@ -36,7 +34,8 @@ export namespace AutoMovieArchetypeStageHandBowProp {
       // The string a brace height clear of the belly; each limb a straight rod from the grip to its nock, lifted so the lower limb's tilted collider, a capsule as long as the rod, rests on the floor.
       const length: number = d.length!;
       const r: number = d.depth! / 2;
-      const string: number = r + (d.brace ?? length * BowRecipe.BRACE);
+      const string: number =
+        r + (d.brace ?? length * AutoMovieArchetypeBow.BRACE);
       const limb: number = Math.hypot(length / 2, string);
       const floor: number = r * (1 - length / 2 / limb);
       const centre: number = floor + length / 2;
@@ -53,7 +52,7 @@ export namespace AutoMovieArchetypeStageHandBowProp {
       builder.ball("grip", r, grip, { color: "#8a5a2b", ...wood });
       builder.ball(
         "nockingPoint",
-        BowRecipe.STRING,
+        AutoMovieArchetypeBow.STRING,
         AutoMovieEngineVector3.create(0, centre, string),
         {
           color: "#c9a227",
@@ -61,7 +60,7 @@ export namespace AutoMovieArchetypeStageHandBowProp {
       );
 
       // The string: its nocking point slides back along `+Z` from brace to the draw length from the grip.
-      const travel: number = BowRecipe.DRAW_LENGTH[kind] - string;
+      const travel: number = AutoMovieArchetypeBow.DRAW_LENGTH[kind] - string;
       builder.affordance({
         id: "string",
         kind: "slider",
@@ -127,7 +126,7 @@ export namespace AutoMovieArchetypeStageHandBowProp {
           id,
           { type: "part", part, at: AutoMovieEngineVector3.create(0, at, 0) },
           { type: "affordance", affordance: "nock" },
-          BowRecipe.STRING,
+          AutoMovieArchetypeBow.STRING,
           { color: "#e8e1cf" },
         );
       builder.affordance({
@@ -198,7 +197,7 @@ export namespace AutoMovieArchetypeStageHandBowProp {
   export type Affordance = AutoMovieArchetypeBow.Affordance;
 
   /** Accepted profiles sharing this producer's geometry and actor contacts. */
-  export const KINDS = StageHandBowPropRecipe.KINDS;
+  export const KINDS = ["longbow", "recurve", "horseBow"] as const;
 
   /** The selected profile within this form. */
   export type Kind = "longbow" | "recurve" | "horseBow";

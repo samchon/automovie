@@ -12,6 +12,7 @@ import { AutoMovieArchetypePullingBoat } from "./AutoMovieArchetypePullingBoat";
 import { AutoMovieArchetypeRowboat } from "./AutoMovieArchetypeRowboat";
 import { BoatOars } from "./internal/BoatOars";
 import { BoatRecipe } from "./internal/BoatRecipe";
+import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
 
 /** The canonical producer and authoring contract for boats. */
 export namespace AutoMovieArchetypeBoat {
@@ -119,7 +120,7 @@ export namespace AutoMovieArchetypeBoat {
    * construction estimate, read by the grasp as the bar's width. Searched for
    * #3497 without a read figure, with the thwart's width below.
    */
-  export const RAIL: number = BoatRecipe.RAIL;
+  export const RAIL: number = 0.04;
 
   /**
    * A thwart's depth fore and aft, metres: a construction estimate. Searched
@@ -127,13 +128,13 @@ export namespace AutoMovieArchetypeBoat {
    * widths; the one plan found (a sea skiff's on Scribd) is garbled past
    * confirming, and forum posts are no measurement.
    */
-  export const THWART: number = BoatRecipe.THWART;
+  export const THWART: number = 0.23;
 
   /**
    * A transom's width as a share of the beam: a construction estimate no act
    * reads beyond the stern seat's width.
    */
-  export const TRANSOM: number = BoatRecipe.TRANSOM;
+  export const TRANSOM: number = 0.6;
 
   /**
    * The hull's other construction estimates, which no plan read gives (searched
@@ -154,7 +155,22 @@ export namespace AutoMovieArchetypeBoat {
    *   rowboat's rowing and forward thwarts, a canoe's bow and stern seats, and
    *   a launch's thwarts.
    */
-  export const ESTIMATES: Readonly<IEstimates> = BoatRecipe.ESTIMATES;
+  export const ESTIMATES: Readonly<AutoMovieArchetypeBoat.IEstimates> = {
+    bottom: { beam: 0.6, length: 0.85, thickness: 0.03 },
+    floor: { beam: 0.5, length: 0.6, thickness: 0.02 },
+    post: 0.04,
+    plank: 0.025,
+    transom: 0.03,
+    seat: 0.03,
+    ledge: 0.1,
+    seats: {
+      rowing: 0.95,
+      forward: 0.8,
+      canoeBow: 0.6,
+      canoeStern: 0.7,
+      launch: 0.9,
+    },
+  };
 
   /**
    * The oar's pivot above the gunwale, metres, a provisional value: the
@@ -166,7 +182,7 @@ export namespace AutoMovieArchetypeBoat {
    * Perko) give the shank's length, the horns' opening and the socket's size,
    * not the throat's height above the socket.
    */
-  export const LOCK: number = BoatRecipe.LOCK;
+  export const LOCK: number = 0.05;
 
   /**
    * A canoe's and a launch's draft, metres, a provisional value each: no source
@@ -179,7 +195,11 @@ export namespace AutoMovieArchetypeBoat {
    * boat of its size, since the Peake boat's is not given. A rowboat draws its
    * own band.
    */
-  export const DRAFT: Readonly<Record<Kind, number>> = BoatRecipe.DRAFT;
+  export const DRAFT: Readonly<Record<AutoMovieArchetypeBoat.Kind, number>> = {
+    rowboat: 0.15,
+    canoe: 0.1,
+    launch: 18 * AutoMovieArchetypeUnits.INCH,
+  };
 
   /**
    * A rowboat's places no source read gives, each provisional: the forward
@@ -192,7 +212,10 @@ export namespace AutoMovieArchetypeBoat {
    * Llynholm and livery Whitehalls, Selway-Fisher) list the sheets and the
    * hull's dimensions only.
    */
-  export const ROWBOAT: Readonly<IRowboat> = BoatRecipe.ROWBOAT;
+  export const ROWBOAT: Readonly<AutoMovieArchetypeBoat.IRowboat> = {
+    forward: 32 * AutoMovieArchetypeUnits.INCH,
+    stern: 0.6,
+  };
 
   /**
    * A canoe's seats' front edges from its middle, metres, each provisional: the
@@ -204,13 +227,20 @@ export namespace AutoMovieArchetypeBoat {
    * solo seats only, and the tandem rule they quote (the stern seat's front
    * edge as far aft as the bow seat's is forward) is no measurement.
    */
-  export const CANOE: Readonly<ICanoe> = BoatRecipe.CANOE;
+  export const CANOE: Readonly<AutoMovieArchetypeBoat.ICanoe> = {
+    bow: 40 * AutoMovieArchetypeUnits.INCH,
+    stern: 50 * AutoMovieArchetypeUnits.INCH,
+  };
 
   /**
    * The launch's thwarts: five, 28 in apart and 7 in below the gunwale, the
    * Peake boat's (USNI Proceedings, June 1890).
    */
-  export const LAUNCH: Readonly<ILaunch> = BoatRecipe.LAUNCH;
+  export const LAUNCH: Readonly<AutoMovieArchetypeBoat.ILaunch> = {
+    thwarts: 5,
+    room: 28 * AutoMovieArchetypeUnits.INCH,
+    below: 7 * AutoMovieArchetypeUnits.INCH,
+  };
 
   /**
    * The affordance ids; a kind lacks the ids of the parts it does not have:
@@ -293,8 +323,18 @@ export namespace AutoMovieArchetypeBoat {
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
-    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = BoatRecipe.UNITS;
+    Record<AutoMovieArchetypeBoat.Dimension, AutoMovieArchetypeDrawSession.Unit>
+  > = {
+    length: "m",
+    beam: "m",
+    depth: "m",
+    draft: "m",
+    endHeight: "m",
+    seatHeight: "m",
+    bladeLength: "m",
+    bladeWidth: "m",
+    mass: "kg",
+  };
 
   /**
    * The read hulls, each picked whole:
@@ -396,7 +436,7 @@ export namespace AutoMovieArchetypeBoat {
       oars: {
         sweep: ["leftOarlock", "rightOarlock"],
         lift: ["leftOar", "rightOar"],
-        stroke: BoatRecipe.STROKE,
+        stroke: AutoMovieArchetypeBoat.STROKE,
         catch: BoatOars.ARC.catch,
         finish: BoatOars.ARC.finish,
         touch: g.touch,
@@ -405,8 +445,8 @@ export namespace AutoMovieArchetypeBoat {
         rhythm: {
           slope: BoatRecipe.RHYTHM.slope,
           intercept: BoatRecipe.RHYTHM.intercept,
-          minimum: BoatRecipe.RATES[0],
-          maximum: BoatRecipe.RATES[1],
+          minimum: AutoMovieArchetypeBoat.RATES[0],
+          maximum: AutoMovieArchetypeBoat.RATES[1],
         },
       },
     };
@@ -437,13 +477,13 @@ export namespace AutoMovieArchetypeBoat {
    * only; USNI Proceedings June 1890, Navy Boats, which gives no speed under
    * oars.
    */
-  export const STROKE: number = BoatRecipe.STROKE;
+  export const STROKE: number = 3;
 
   /**
    * The stroke rate's range inside which Kleshnev measured the drive's share,
    * strokes a minute (ISBS 1996, p. 321).
    */
-  export const RATES: readonly [number, number] = BoatRecipe.RATES;
+  export const RATES: readonly [number, number] = [26, 36.5];
 
   /**
    * The stroke rate at a speed.

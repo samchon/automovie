@@ -9,7 +9,6 @@ import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import type { AutoMovieArchetypeCar } from "../AutoMovieArchetypeCar";
 import { CarBody } from "./CarBody";
-import { CarRecipe } from "./CarRecipe";
 
 /*
  * A car's cabin: its doors with their windows and openings, its seats with
@@ -122,7 +121,9 @@ export namespace CarCabin {
         AutoMovieEngineVector3.create(
           0,
           l.surface,
-          l.door - CarRecipe.REAR_DOOR + CarRecipe.REAR_SGRP,
+          l.door -
+            AutoMovieArchetypeCar.REAR_DOOR +
+            AutoMovieArchetypeCar.REAR_SGRP,
         ),
         l.d.width! - 0.3,
       );
@@ -239,9 +240,9 @@ export namespace CarCabin {
     // Share the accelerator heel's longitudinal station in the front row.
     // The floor never travels, so these points bind no part.
     for (const [id, x] of [
-      ["driverLeftRest", sx + CarRecipe.FOOT],
-      ["passengerLeftRest", -sx + CarRecipe.FOOT],
-      ["passengerRightRest", -sx - CarRecipe.FOOT],
+      ["driverLeftRest", sx + AutoMovieArchetypeCar.FOOT],
+      ["passengerLeftRest", -sx + AutoMovieArchetypeCar.FOOT],
+      ["passengerRightRest", -sx - AutoMovieArchetypeCar.FOOT],
     ] as const)
       builder.affordance({
         id,
@@ -260,7 +261,7 @@ export namespace CarCabin {
       -Math.sin(slope),
     );
     const at: IAutoMovieVector3 = AutoMovieEngineVector3.create(
-      sx - CarRecipe.FOOT,
+      sx - AutoMovieArchetypeCar.FOOT,
       l.ball.y,
       l.ball.z,
     );
@@ -366,8 +367,8 @@ function door(
   );
   const handle: IAutoMovieVector3 = AutoMovieEngineVector3.create(
     x + sign * 0.03,
-    l.belt - CarRecipe.HANDLE.drop,
-    end + CarRecipe.HANDLE.aft,
+    l.belt - AutoMovieArchetypeCar.HANDLE.drop,
+    end + AutoMovieArchetypeCar.HANDLE.aft,
   );
   builder.rod(
     `door-handle-${PART[role]}`,
@@ -375,12 +376,12 @@ function door(
     AutoMovieEngineVector3.create(
       handle.x,
       handle.y,
-      handle.z + CarRecipe.HANDLE.length / 2,
+      handle.z + AutoMovieArchetypeCar.HANDLE.length / 2,
     ),
     AutoMovieEngineVector3.create(
       handle.x,
       handle.y,
-      handle.z - CarRecipe.HANDLE.length / 2,
+      handle.z - AutoMovieArchetypeCar.HANDLE.length / 2,
     ),
     { color: METAL },
   );
@@ -416,7 +417,7 @@ function door(
     extent: null,
     grip: "hook",
     aperture: 0.02,
-    length: CarRecipe.HANDLE.length,
+    length: AutoMovieArchetypeCar.HANDLE.length,
     rides: `${role}Door`,
   });
   builder.affordance({

@@ -2,6 +2,7 @@ import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { type WornPropDraw } from "./internal/WornPropDraw";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
+import { AutoMovieArchetypeWearable } from "./AutoMovieArchetypeWearable";
 
 /** Constructs spectacles with a front bridge pinch and rear nose socket. */
 export namespace AutoMovieArchetypeSpectacles {
@@ -43,7 +44,11 @@ export namespace AutoMovieArchetypeSpectacles {
     // The front standing on its lenses' bottom edge, the temples back from its ends.
     builder.box(
       "front",
-      AutoMovieEngineVector3.create(d.width, d.height, WornPropDraw.THIN),
+      AutoMovieEngineVector3.create(
+        d.width,
+        d.height,
+        AutoMovieArchetypeWearable.THIN,
+      ),
       AutoMovieEngineVector3.create(0, d.height / 2, 0),
       {
         color: "#1d1f22",
@@ -55,14 +60,14 @@ export namespace AutoMovieArchetypeSpectacles {
     ] as const)
       builder.rod(
         id,
-        WornPropDraw.THIN / 2,
+        AutoMovieArchetypeWearable.THIN / 2,
         AutoMovieEngineVector3.create(
-          (sign * (d.width - WornPropDraw.THIN)) / 2,
+          (sign * (d.width - AutoMovieArchetypeWearable.THIN)) / 2,
           d.height * 0.7,
-          -WornPropDraw.THIN / 2,
+          -AutoMovieArchetypeWearable.THIN / 2,
         ),
         AutoMovieEngineVector3.create(
-          (sign * (d.width - WornPropDraw.THIN)) / 2,
+          (sign * (d.width - AutoMovieArchetypeWearable.THIN)) / 2,
           d.height * 0.7,
           -d.depth,
         ),
@@ -79,7 +84,7 @@ export namespace AutoMovieArchetypeSpectacles {
       ),
       extent: null,
       grip: "precision",
-      aperture: WornPropDraw.THIN,
+      aperture: AutoMovieArchetypeWearable.THIN,
     });
     builder.affordance({
       id: "wear",
@@ -88,7 +93,7 @@ export namespace AutoMovieArchetypeSpectacles {
         AutoMovieEngineVector3.create(
           0,
           d.height * 0.4,
-          -WornPropDraw.THIN / 2,
+          -AutoMovieArchetypeWearable.THIN / 2,
         ),
         AutoMovieEngineVector3.create(0, 0, -1),
         AutoMovieEngineVector3.create(1, 0, 0),

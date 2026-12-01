@@ -55,7 +55,7 @@ export namespace StreetFixtureDraw {
     const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeStreetFixture.Dimension> =
       new AutoMovieArchetypeDrawSession(
         "streetFixture",
-        FixtureDraw.streetFixture,
+        AutoMovieArchetypeStreetFixture.UNITS,
         seed,
         params,
       );

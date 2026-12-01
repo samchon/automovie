@@ -32,7 +32,7 @@ export namespace AutoMovieArchetypeWashbasin {
     >(
       "sanitary",
       "washbasin",
-      FixtureDraw.sanitary,
+      AutoMovieArchetypeSanitary.UNITS,
       SANITARY_BANDS.washbasin,
       SANITARY_BANDS,
       params,

@@ -3,6 +3,8 @@ import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { AutoMovieArchetypeEquine } from "./AutoMovieArchetypeEquine";
 import { MuleRecipe } from "./internal/MuleRecipe";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
+import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
+import { HORSE_BANDS } from "./equine/HORSE_BANDS";
 
 /** Public operations for Auto Movie Archetype Mule. */
 export namespace AutoMovieArchetypeMule {
@@ -40,7 +42,7 @@ export namespace AutoMovieArchetypeMule {
   > {
     const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeEquine.Dimension> =
       new AutoMovieArchetypeDrawSession<AutoMovieArchetypeEquine.Dimension>(
-        MuleRecipe.ARCHETYPE,
+        AutoMovieArchetypeMule.ARCHETYPE,
         AutoMovieArchetypeEquine.UNITS,
         seed,
         params,
@@ -51,7 +53,7 @@ export namespace AutoMovieArchetypeMule {
     > = draw.model<AutoMovieArchetypeMule.Sex>(
       "sex",
       params.sex,
-      MuleRecipe.MEASURES,
+      AutoMovieArchetypeMule.MEASURES,
     );
     return AutoMovieArchetypeEquine.equid(
       MuleRecipe.profile(sex.figures, sex.name!),
@@ -61,7 +63,7 @@ export namespace AutoMovieArchetypeMule {
   }
 
   /** The producer's name. */
-  export const ARCHETYPE: string = MuleRecipe.ARCHETYPE;
+  export const ARCHETYPE: string = "mule";
 
   /** The mule's sex, which selects its read body figures. */
   export type Sex = "female" | "male";
@@ -76,10 +78,21 @@ export namespace AutoMovieArchetypeMule {
    */
   export const MEASURES: Readonly<
     Record<
-      Sex,
+      AutoMovieArchetypeMule.Sex,
       Readonly<Partial<Record<AutoMovieArchetypeEquine.Dimension, number>>>
     >
-  > = MuleRecipe.MEASURES;
+  > = {
+    female: {
+      withersHeight: 130.4 * AutoMovieArchetypeUnits.CENTIMETRE,
+      girth: 147.85 * AutoMovieArchetypeUnits.CENTIMETRE,
+      mass: 275.36,
+    },
+    male: {
+      withersHeight: 135.28 * AutoMovieArchetypeUnits.CENTIMETRE,
+      girth: 152.58 * AutoMovieArchetypeUnits.CENTIMETRE,
+      mass: 298.88,
+    },
+  };
 
   /**
    * The parameters: the sex, the tack, and any free dimension fixed to a value
@@ -97,7 +110,12 @@ export namespace AutoMovieArchetypeMule {
    */
   export const BANDS: Readonly<
     Partial<Record<AutoMovieArchetypeEquine.Free, IAutoMovieArchetypeBand>>
-  > = MuleRecipe.BANDS;
+  > = {
+    stirrupDrop: HORSE_BANDS.stirrupDrop,
+    stirrupWidth: HORSE_BANDS.stirrupWidth,
+    tempo: HORSE_BANDS.tempo,
+    breechingDrop: HORSE_BANDS.breechingDrop,
+  };
 
   /**
    * A mule sex's profile: unchanged read body/mass and explicitly transferred

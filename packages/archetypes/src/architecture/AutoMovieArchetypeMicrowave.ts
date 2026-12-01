@@ -34,7 +34,7 @@ export namespace AutoMovieArchetypeMicrowave {
     >(
       "appliance",
       "microwave",
-      FixtureDraw.appliance,
+      AutoMovieArchetypeAppliance.UNITS,
       APPLIANCE_BANDS.microwave,
       APPLIANCE_BANDS,
       params,

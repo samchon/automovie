@@ -2,7 +2,11 @@ import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { ArchetypeDraw } from "../core/internal/ArchetypeDraw";
 import { AutoMovieArchetypeBaseballBat } from "../sport/AutoMovieArchetypeBaseballBat";
 import { AutoMovieArchetypePracticeBaton } from "./AutoMovieArchetypePracticeBaton";
-import { ClubBuild } from "./internal/ClubBuild";
+import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
+import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
+import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
+import { ClubBuildData } from "./internal/ClubBuildData";
+import { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 
 /** Constructs the club archetype from its recipe. */
 export namespace AutoMovieArchetypeClub {
@@ -81,33 +85,32 @@ export namespace AutoMovieArchetypeClub {
    * A bat's barrel length, metres: about 10 in (Nathan, Smith and Russell 2026,
    * Introduction).
    */
-  export const BARREL: typeof ClubBuild.BARREL = ClubBuild.BARREL;
+  export const BARREL: number = 10 * AutoMovieArchetypeUnits.INCH;
 
   /**
    * The striking place from the tip, metres: a bat's sweet spot, 5 to 6 in from
    * the barrel's tip (Nathan, Smith and Russell 2026, Introduction).
    */
-  export const SWEET: typeof ClubBuild.SWEET = ClubBuild.SWEET;
+  export const SWEET: number = 5.5 * AutoMovieArchetypeUnits.INCH;
 
   /**
    * A bat's knob diameter, metres: about 2.0 in, read off the profile plotted
    * in Nathan, Smith and Russell 2026, Figure 2, not a stated number.
    */
-  export const KNOB: typeof ClubBuild.KNOB = ClubBuild.KNOB;
+  export const KNOB: number = 2 * AutoMovieArchetypeUnits.INCH;
 
   /**
    * A bat's knob length along the bat, metres. An estimate, not read at a
    * source.
    */
-  export const KNOB_LENGTH: typeof ClubBuild.KNOB_LENGTH =
-    ClubBuild.KNOB_LENGTH;
+  export const KNOB_LENGTH: number = 0.02;
 
   /**
    * The run of a bat's handle two hands take, one above the other, metres. An
    * estimate, not read at a source; a handle shorter than this above the knob
    * is held over all of it.
    */
-  export const HANDS: typeof ClubBuild.HANDS = ClubBuild.HANDS;
+  export const HANDS: number = 0.25;
 
   /**
    * The affordance ids:
@@ -133,7 +136,14 @@ export namespace AutoMovieArchetypeClub {
   export type Dimension = "length" | "diameter" | "handleDiameter" | "mass";
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
-  export const UNITS: typeof ClubBuild.UNITS = ClubBuild.UNITS;
+  export const UNITS: Readonly<
+    Record<AutoMovieArchetypeClub.Dimension, AutoMovieArchetypeDrawSession.Unit>
+  > = {
+    length: "m",
+    diameter: "m",
+    handleDiameter: "m",
+    mass: "kg",
+  };
 
   /**
    * The read model names each kind selects from in `MODELS`, `never` for a kind
@@ -159,14 +169,30 @@ export namespace AutoMovieArchetypeClub {
    * (https://baseball.physics.illinois.edu/ISEA2026-Torpedo-v7.pdf), and the
    * batons' lengths (https://www.defense-technology.com/?p=2138).
    */
-  export const MODELS: Readonly<{
-    [K in Kind]: Readonly<
-      Record<
-        IKindModels[K],
-        Readonly<Partial<Record<AutoMovieArchetypeClub.Dimension, number>>>
-      >
-    >;
-  }> = ClubBuild.MODELS;
+  export const MODELS: typeof AutoMovieArchetypeClub.MODELS = {
+    bat: {
+      s154: {
+        length: 35.2 * AutoMovieArchetypeUnits.INCH,
+        mass: 33.9 * AutoMovieArchetypeUnits.OUNCE,
+      },
+      s155: {
+        length: 35.1 * AutoMovieArchetypeUnits.INCH,
+        mass: 34 * AutoMovieArchetypeUnits.OUNCE,
+      },
+      t153: {
+        length: 35.2 * AutoMovieArchetypeUnits.INCH,
+        mass: 34 * AutoMovieArchetypeUnits.OUNCE,
+      },
+      t156: {
+        length: 35.1 * AutoMovieArchetypeUnits.INCH,
+        mass: 34.5 * AutoMovieArchetypeUnits.OUNCE,
+      },
+    },
+    baton: {
+      mp24: { length: 24 * AutoMovieArchetypeUnits.INCH },
+      mp26: { length: 26 * AutoMovieArchetypeUnits.INCH },
+    },
+  };
 
   /**
    * The parameters: the kind, the model, and any free dimension fixed to a
@@ -191,7 +217,45 @@ export namespace AutoMovieArchetypeClub {
   }
 
   /** The band of each free dimension a kind's model leaves, by kind. */
-  export const BANDS: typeof ClubBuild.BANDS = ClubBuild.BANDS;
+  export const BANDS: Readonly<
+    Record<
+      AutoMovieArchetypeClub.Kind,
+      Readonly<
+        Partial<
+          Record<AutoMovieArchetypeClub.Dimension, IAutoMovieArchetypeBand>
+        >
+      >
+    >
+  > = {
+    bat: {
+      diameter: AutoMovieArchetypeBand.metres(
+        2.5 * AutoMovieArchetypeUnits.INCH,
+        2.61 * AutoMovieArchetypeUnits.INCH,
+        `${ClubBuildData.RULE}; the lower end, 2.5 in, is an estimate`,
+        true,
+      ),
+      handleDiameter: AutoMovieArchetypeBand.metres(
+        0.9 * AutoMovieArchetypeUnits.INCH,
+        0.025,
+        "about 0.9 in at the handle's thinnest, read off the profile plotted in Nathan, Smith and Russell 2026, Figure 2 (https://baseball.physics.illinois.edu/ISEA2026-Torpedo-v7.pdf), not a stated number",
+        true,
+      ),
+    },
+    baton: {
+      diameter: AutoMovieArchetypeBand.metres(
+        1.25 * AutoMovieArchetypeUnits.INCH,
+        1.25 * AutoMovieArchetypeUnits.INCH,
+        ClubBuildData.BATON,
+      ),
+      mass: AutoMovieArchetypeBand.of(
+        "kg",
+        13 * AutoMovieArchetypeUnits.OUNCE,
+        21.6 * AutoMovieArchetypeUnits.OUNCE,
+        "Monadnock 26 in wood baton, 13 oz, and MP26 polycarbonate baton, 21.6 oz, retailer listings",
+        true,
+      ),
+    },
+  };
 
   /** Each saved selector's named producer. */
   export interface IProducers {

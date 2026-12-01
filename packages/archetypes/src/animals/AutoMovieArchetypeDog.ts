@@ -14,6 +14,8 @@ import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 import { AutoMovieArchetypeQuadrupedHeadAttachment } from "./AutoMovieArchetypeQuadrupedHeadAttachment";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
+import { measureDogNeckLength } from "./dog/measureDogNeckLength";
 
 /** Creates Husky stock bodies from Pet, Show and Sled cohort measurements. */
 export namespace AutoMovieArchetypeDog {
@@ -42,10 +44,15 @@ export namespace AutoMovieArchetypeDog {
   > {
     DogRecipe.positive("mass", params.mass, "kg");
     if (params.collar !== undefined)
-      for (const key of DogRecipe.COLLAR_DIMENSIONS)
+      for (const key of AutoMovieArchetypeDog.COLLAR_DIMENSIONS)
         DogRecipe.positive(`collar.${key}`, params.collar[key], "m");
     const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeQuadrupedBody.Dimension> =
-      new AutoMovieArchetypeDrawSession("dog", DogRecipe.UNITS, seed, params);
+      new AutoMovieArchetypeDrawSession(
+        "dog",
+        AutoMovieArchetypeDog.UNITS,
+        seed,
+        params,
+      );
     const model: AutoMovieArchetypeDrawSession.IModel<
       DogCohort,
       AutoMovieArchetypeQuadrupedBody.Dimension
@@ -60,10 +67,10 @@ export namespace AutoMovieArchetypeDog {
         params.collar.width,
         "m",
         params.cohort === undefined
-          ? Math.min(...Object.values(DogRecipe.NECK_LENGTHS))
-          : DogRecipe.NECK_LENGTHS[cohort],
+          ? Math.min(...Object.values(AutoMovieArchetypeDog.NECK_LENGTHS))
+          : AutoMovieArchetypeDog.NECK_LENGTHS[cohort],
       );
-    draw.dimensions({ tempo: DogRecipe.TEMPO });
+    draw.dimensions({ tempo: AutoMovieArchetypeDog.TEMPO });
     draw.derive("mass", params.mass);
     return QuadrupedAnimal({
       kind: "dog",
@@ -157,7 +164,12 @@ export namespace AutoMovieArchetypeDog {
       AutoMovieArchetypeQuadrupedBody.Dimension,
       AutoMovieArchetypeDrawSession.Unit
     >
-  > = DogRecipe.UNITS;
+  > = {
+    withersHeight: "m",
+    girth: "m",
+    mass: "kg",
+    tempo: "",
+  };
 
   /**
    * Preserves each cohort's measured withers-height and girth pair in metres.
@@ -180,7 +192,12 @@ export namespace AutoMovieArchetypeDog {
    * The seedless midpoint is zero. The provenance retains the pooled canine
    * stride-time standard deviation of 0.13 s.
    */
-  export const TEMPO: IAutoMovieArchetypeBand = DogRecipe.TEMPO;
+  export const TEMPO: IAutoMovieArchetypeBand = AutoMovieArchetypeBand.of(
+    "",
+    -1,
+    1,
+    "one standard deviation around the pooled Labrador stride time: Light et al. 2010, AJVR 71:997, doi:10.2460/ajvr.71.9.997",
+  );
 
   /**
    * Distances from neck to poll on the three generated neutral rigs, in metres.
@@ -188,10 +205,13 @@ export namespace AutoMovieArchetypeDog {
    * A named cohort uses its own clearance. An unrestricted cohort draw uses the
    * shortest of these measured rig lengths.
    */
-  export const NECK_LENGTHS: Readonly<Record<DogCohort, number>> =
-    DogRecipe.NECK_LENGTHS;
+  export const NECK_LENGTHS: Readonly<Record<DogCohort, number>> = {
+    pet: measureDogNeckLength("pet", DogRecipe.MODELS.pet),
+    show: measureDogNeckLength("show", DogRecipe.MODELS.show),
+    sled: measureDogNeckLength("sled", DogRecipe.MODELS.sled),
+  };
 
   /** Admission checks `width`, `thickness`, `leadLength` and `leadRadius`. */
-  export const COLLAR_DIMENSIONS: readonly (keyof ICollar)[] =
-    DogRecipe.COLLAR_DIMENSIONS;
+  export const COLLAR_DIMENSIONS: readonly (keyof AutoMovieArchetypeDog.ICollar)[] =
+    ["width", "thickness", "leadLength", "leadRadius"];
 }

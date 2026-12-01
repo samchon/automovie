@@ -5,7 +5,6 @@ import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder"
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeExerciseMat } from "../AutoMovieArchetypeExerciseMat";
-import { ExerciseMatRecipe } from "./ExerciseMatRecipe";
 
 /*
  * An exercise mat laid on the floor: a thin yoga mat or a thicker gym mat.
@@ -32,7 +31,7 @@ export function createExerciseMat(
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeExerciseMat.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeExerciseMat.Dimension>(
       "exerciseMat",
-      ExerciseMatRecipe.UNITS,
+      AutoMovieArchetypeExerciseMat.UNITS,
       seed,
       params,
     );
@@ -41,10 +40,13 @@ export function createExerciseMat(
     draw.model<AutoMovieArchetypeExerciseMat.Size>(
       "size",
       params.size,
-      ExerciseMatRecipe.SIZES[kind],
+      AutoMovieArchetypeExerciseMat.SIZES[kind],
     );
   const d: Partial<Record<AutoMovieArchetypeExerciseMat.Dimension, number>> = {
-    ...draw.dimensions(ExerciseMatRecipe.BANDS[kind], ExerciseMatRecipe.BANDS),
+    ...draw.dimensions(
+      AutoMovieArchetypeExerciseMat.BANDS[kind],
+      AutoMovieArchetypeExerciseMat.BANDS,
+    ),
     ...size.figures,
   };
   const length: number = d.length!;

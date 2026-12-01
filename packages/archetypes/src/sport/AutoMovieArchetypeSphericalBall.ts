@@ -101,7 +101,7 @@ export namespace AutoMovieArchetypeSphericalBall {
       diameter / 2,
       AutoMovieEngineVector3.create(0, diameter / 2, 0),
       {
-        color: BallBuild.COLORS[kind],
+        color: AutoMovieArchetypeBall.COLORS[kind],
       },
     );
     BallBuild.contacts(builder, diameter, diameter);

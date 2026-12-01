@@ -8,7 +8,7 @@ import { AutoMovieArchetypeSignPost } from "./AutoMovieArchetypeSignPost";
 import { AutoMovieArchetypeTrafficCone } from "./AutoMovieArchetypeTrafficCone";
 import { STREET_FIXTURE_BANDS } from "./constants/STREET_FIXTURE_BANDS";
 import { STREET_FIXTURE_MODELS } from "./constants/STREET_FIXTURE_MODELS";
-import { FixtureDraw } from "./internal/FixtureDraw";
+import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 
 /**
  * Creates a deterministic street fixture fixture and exposes its construction
@@ -161,8 +161,23 @@ export namespace AutoMovieArchetypeStreetFixture {
     | "headHeight"
     | "mass";
   /** Each dimension's unit, which its band and any model's figure for it share. */
-  export const UNITS: typeof FixtureDraw.streetFixture =
-    FixtureDraw.streetFixture;
+  export const UNITS: Readonly<
+    Record<
+      AutoMovieArchetypeStreetFixture.Dimension,
+      AutoMovieArchetypeDrawSession.Unit
+    >
+  > = {
+    height: "m",
+    diameter: "m",
+    nozzleHeight: "m",
+    pumperReach: "m",
+    hoseReach: "m",
+    base: "m",
+    baseHeight: "m",
+    head: "m",
+    headHeight: "m",
+    mass: "kg",
+  };
   /**
    * The read model names each kind selects from in `MODELS`, `never` for a kind
    * without read models.

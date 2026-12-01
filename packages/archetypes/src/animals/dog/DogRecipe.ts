@@ -1,28 +1,12 @@
-import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
 import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
-import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import type { AutoMovieArchetypeDog } from "../AutoMovieArchetypeDog";
 import type { AutoMovieArchetypeQuadrupedBody } from "../AutoMovieArchetypeQuadrupedBody";
 import { AutoMovieArchetypeQuadrupedLead } from "../AutoMovieArchetypeQuadrupedLead";
 import { dogModelDimensions } from "./dogModelDimensions";
-import { measureDogNeckLength } from "./measureDogNeckLength";
 import type { DogCohort } from "./typings/DogCohort";
 
 export namespace DogRecipe {
-  export const UNITS: Readonly<
-    Record<
-      AutoMovieArchetypeQuadrupedBody.Dimension,
-      AutoMovieArchetypeDrawSession.Unit
-    >
-  > = {
-    withersHeight: "m",
-    girth: "m",
-    mass: "kg",
-    tempo: "",
-  };
-
   export const MODELS: Readonly<
     Record<
       DogCohort,
@@ -35,22 +19,6 @@ export namespace DogRecipe {
     show: dogModelDimensions("show"),
     sled: dogModelDimensions("sled"),
   };
-
-  export const TEMPO: IAutoMovieArchetypeBand = AutoMovieArchetypeBand.of(
-    "",
-    -1,
-    1,
-    "one standard deviation around the pooled Labrador stride time: Light et al. 2010, AJVR 71:997, doi:10.2460/ajvr.71.9.997",
-  );
-
-  export const NECK_LENGTHS: Readonly<Record<DogCohort, number>> = {
-    pet: measureDogNeckLength("pet", MODELS.pet),
-    show: measureDogNeckLength("show", MODELS.show),
-    sled: measureDogNeckLength("sled", MODELS.sled),
-  };
-
-  export const COLLAR_DIMENSIONS: readonly (keyof AutoMovieArchetypeDog.ICollar)[] =
-    ["width", "thickness", "leadLength", "leadRadius"];
 
   export function positive(
     axis: string,

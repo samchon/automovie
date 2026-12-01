@@ -1,49 +1,7 @@
-import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
-
 /*
  * The model dimensions of the cart family's three frame assemblies.
  */
 export namespace createCartParts {
-  /*
-   * A limber's frame, read and derived from The Ordnance Manual (1861), p. 74 and
-   * p. 77 (https://archive.org/details/cu31924031187887/page/74).
-   */
-  export const LIMBER: Readonly<ILimber> = {
-    rear: (28.5 - 11.88) * AutoMovieArchetypeUnits.INCH,
-    chest: {
-      length: 40 * AutoMovieArchetypeUnits.INCH,
-      width: 18 * AutoMovieArchetypeUnits.INCH,
-      depth: 14.75 * AutoMovieArchetypeUnits.INCH,
-    },
-    board: 0.025,
-    pintle: 28.5 * AutoMovieArchetypeUnits.INCH,
-  };
-
-  /*
-   * A wagon's places beyond its bands, from the Army's specification
-   * (https://archive.org/details/specificationsf02deptgoog/page/n13) where read.
-   */
-  export const WAGON: Readonly<IWagon> = {
-    drop: 24 * AutoMovieArchetypeUnits.INCH,
-    bed: 0.15,
-    lock: 35,
-  };
-
-  /*
-   * A carriage's places no museum record read gives, each a provisional value:
-   * the source to read is a carriage builder's draft of a brougham (The Hub, the
-   * Carriage Journal's drafts) or a museum record with these measurements.
-   */
-  export const CARRIAGE: Readonly<ICarriage> = {
-    hubs: 0.25,
-    floor: 0.55,
-    seat: 0.4,
-    box: 1.6,
-    door: { width: 0.6, height: 1.2, swing: 90 },
-    pole: 2.8,
-    lock: 40,
-  };
-
   /** The limber's ammunition chest inside, `chest` of `LIMBER`. */
   export interface ILimberChest {
     /** The chest's inside length across the limber, metres. */

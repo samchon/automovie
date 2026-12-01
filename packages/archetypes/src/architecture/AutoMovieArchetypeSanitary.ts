@@ -5,8 +5,8 @@ import { AutoMovieArchetypeShower } from "./AutoMovieArchetypeShower";
 import { AutoMovieArchetypeToilet } from "./AutoMovieArchetypeToilet";
 import { AutoMovieArchetypeWashbasin } from "./AutoMovieArchetypeWashbasin";
 import { SANITARY_BANDS } from "./constants/SANITARY_BANDS";
-import { FixtureDraw } from "./internal/FixtureDraw";
 import { SanitaryConstruction } from "./internal/SanitaryConstruction";
+import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 
 /** Constructs the sanitary archetype from its recipe. */
 export namespace AutoMovieArchetypeSanitary {
@@ -132,7 +132,36 @@ export namespace AutoMovieArchetypeSanitary {
     | "mass";
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
-  export const UNITS: typeof FixtureDraw.sanitary = FixtureDraw.sanitary;
+  export const UNITS: Readonly<
+    Record<
+      AutoMovieArchetypeSanitary.Dimension,
+      AutoMovieArchetypeDrawSession.Unit
+    >
+  > = {
+    rim: "m",
+    basinDepth: "m",
+    width: "m",
+    depth: "m",
+    length: "m",
+    bowlWidth: "m",
+    bowlDepth: "m",
+    tapHeight: "m",
+    tapReach: "m",
+    tapOutlet: "m",
+    seat: "m",
+    seatDepth: "m",
+    tankWidth: "m",
+    tankDepth: "m",
+    tankTop: "m",
+    wellLength: "m",
+    wellWidth: "m",
+    waterDepth: "m",
+    interior: "m",
+    wallHeight: "m",
+    threshold: "m",
+    control: "m",
+    mass: "kg",
+  };
 
   /**
    * The parameters: the kind, and any free dimension fixed to a value inside
@@ -150,7 +179,7 @@ export namespace AutoMovieArchetypeSanitary {
    * A toilet lid's travel, degrees: the quarter turn about its level hinge that
    * lays the lid, upright at rest, flat on the ring.
    */
-  export const LIFT: number = SanitaryConstruction.LIFT;
+  export const LIFT: number = 90;
 
   /**
    * The construction sizes no source gives, metres, each an estimate that no
@@ -158,8 +187,12 @@ export namespace AutoMovieArchetypeSanitary {
    * `wall`, a shower stall's wall thickness; `seatThickness`, a shower's
    * folding seat's thickness.
    */
-  export const ESTIMATES: typeof SanitaryConstruction.ESTIMATES =
-    SanitaryConstruction.ESTIMATES;
+  export const ESTIMATES: Readonly<SanitaryConstruction.IEstimates> = {
+    ring: 0.025,
+    lid: 0.02,
+    wall: 0.05,
+    seatThickness: 0.03,
+  };
 
   /** The band of each free dimension, by kind. */
   export const BANDS: Readonly<

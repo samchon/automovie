@@ -13,43 +13,6 @@ import { GoalBuildData } from "./GoalBuildData";
  */
 export namespace GoalBuild {
   /*
-   * The recorded dimension units, metres for lengths and kilograms for mass.
-   */
-  export const UNITS: Readonly<
-    Record<AutoMovieArchetypeGoal.Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = {
-    width: "m",
-    height: "m",
-    bar: "m",
-    board: "m",
-    thickness: "m",
-    ring: "m",
-    offset: "m",
-    post: "m",
-    mass: "kg",
-  };
-
-  /*
-   * The display names retained from the saved goal dispatcher.
-   */
-  export const NAMES: Readonly<Record<AutoMovieArchetypeGoal.Kind, string>> = {
-    footballGoal: "football goal",
-    fieldHockeyGoal: "field hockey goal",
-    iceHockeyGoal: "ice hockey goal",
-    lacrosseGoal: "lacrosse goal",
-    handballGoal: "handball goal",
-    basketballHoop: "basketball hoop",
-    volleyballNet: "volleyball net",
-    tennisNet: "tennis net",
-  };
-
-  /*
-   * The fixed FIVB top heights for the men's and women's volleyball nets.
-   */
-  export const NETS: typeof AutoMovieArchetypeGoal.NETS = {
-    volleyballNet: { men: { height: 2.43 }, women: { height: 2.24 } },
-  };
-  /*
    * The bands declared for the original goal and net kinds.
    */
   export const BANDS: typeof GOAL_BANDS = GOAL_BANDS;
@@ -79,11 +42,16 @@ export namespace GoalBuild {
     seed: number | undefined,
   ): IDrawResult<Id> {
     const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeGoal.Dimension> =
-      new AutoMovieArchetypeDrawSession("goal", UNITS, seed, params);
+      new AutoMovieArchetypeDrawSession(
+        "goal",
+        AutoMovieArchetypeGoal.UNITS,
+        seed,
+        params,
+      );
     const net: AutoMovieArchetypeDrawSession.IModel<
       AutoMovieArchetypeGoal.Net,
       AutoMovieArchetypeGoal.Dimension
-    > = draw.model("net", params.net, NETS[kind]);
+    > = draw.model("net", params.net, AutoMovieArchetypeGoal.NETS[kind]);
     const d: Partial<Record<AutoMovieArchetypeGoal.Dimension, number>> = {
       ...draw.dimensions(BANDS[kind], BANDS),
       ...net.figures,
@@ -96,7 +64,9 @@ export namespace GoalBuild {
       acoustic: "metal",
       id: params.id,
       name:
-        net.name === undefined ? NAMES[kind] : `${net.name}'s ${NAMES[kind]}`,
+        net.name === undefined
+          ? AutoMovieArchetypeGoal.NAMES[kind]
+          : `${net.name}'s ${AutoMovieArchetypeGoal.NAMES[kind]}`,
       draw,
     });
     return { builder, d };

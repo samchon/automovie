@@ -8,6 +8,7 @@ import { AutoMovieArchetypeLantern } from "./AutoMovieArchetypeLantern";
 import { AutoMovieArchetypePendantLamp } from "./AutoMovieArchetypePendantLamp";
 import { AutoMovieArchetypeStandingLamp } from "./AutoMovieArchetypeStandingLamp";
 import { LightRecipe } from "./internal/LightRecipe";
+import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
 
 /** Replays saved practical-light recipes as props with local emitter sockets. */
 export namespace AutoMovieArchetypeLight {
@@ -129,24 +130,28 @@ export namespace AutoMovieArchetypeLight {
   ];
 
   /** Dietz globe upper diameter in metres, converted from 2 3/8 inches. */
-  export const GLOBE_TOP: number = LightRecipe.GLOBE_TOP;
+  export const GLOBE_TOP: number = (2 + 3 / 8) * AutoMovieArchetypeUnits.INCH;
 
   /**
    * Provisionally sets a burner height of 0.09 metres, bail wire diameter of
    * 0.003 metres and globe opacity of 0.15. The blended globe leaves a staged
    * emitter visible through the glass.
    */
-  export const LANTERN_ESTIMATES: Readonly<ILanternEstimates> =
-    LightRecipe.LANTERN_ESTIMATES;
+  export const LANTERN_ESTIMATES: Readonly<AutoMovieArchetypeLight.ILanternEstimates> =
+    {
+      fount: 0.09,
+      wire: 0.003,
+      globe: 0.15,
+    };
 
   /** Authored pendant cord radius, 0.003 metres. */
-  export const CORD: number = LightRecipe.CORD;
+  export const CORD: number = 0.003;
 
   /** Standing lamp base plate thickness as 0.1 times the base diameter. */
-  export const BASE: number = LightRecipe.BASE;
+  export const BASE: number = 0.1;
 
   /** Standing lamp stem radius as 0.04 times the base diameter. */
-  export const STEM: number = LightRecipe.STEM;
+  export const STEM: number = 0.04;
 
   /**
    * Shade masses in kilograms for the RINGSTA table and floor forms. The
@@ -155,7 +160,10 @@ export namespace AutoMovieArchetypeLight {
    */
   export const SHADE_MASS: Readonly<
     Record<AutoMovieArchetypeStandingLamp.Kind, number>
-  > = LightRecipe.SHADE_MASS;
+  > = {
+    tableLamp: 0.19,
+    floorLamp: 0.49,
+  };
 
   /**
    * Holding `grip`, pendant or lantern mounting `hook` and `light` socket. The
@@ -190,8 +198,23 @@ export namespace AutoMovieArchetypeLight {
 
   /** Common units for the saved practical-light measurement tables. */
   export const UNITS: Readonly<
-    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = LightRecipe.UNITS;
+    Record<
+      AutoMovieArchetypeLight.Dimension,
+      AutoMovieArchetypeDrawSession.Unit
+    >
+  > = {
+    length: "m",
+    diameter: "m",
+    headDiameter: "m",
+    height: "m",
+    shade: "m",
+    cord: "m",
+    overall: "m",
+    stem: "m",
+    base: "m",
+    bail: "m",
+    mass: "kg",
+  };
 
   /** Saved kind, optional scene ID and measurements admitted by that form. */
   export interface IParams extends Partial<Record<Dimension, number>> {

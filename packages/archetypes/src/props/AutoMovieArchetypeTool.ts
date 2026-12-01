@@ -8,6 +8,7 @@ import { AutoMovieArchetypeSpoon } from "./AutoMovieArchetypeSpoon";
 import { AutoMovieArchetypeStagePrimingWire } from "./AutoMovieArchetypeStagePrimingWire";
 import { AutoMovieArchetypeTableKnife } from "./AutoMovieArchetypeTableKnife";
 import { HandToolDraw } from "./internal/HandToolDraw";
+import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 
 /** Constructs the tool archetype from its recipe. */
 export namespace AutoMovieArchetypeTool {
@@ -48,24 +49,34 @@ export namespace AutoMovieArchetypeTool {
   export type Kind = HandToolDraw.Kind;
 
   /** The original kinds for the saved tool recipe. */
-  export const KINDS: typeof HandToolDraw.KINDS = HandToolDraw.KINDS;
+  export const KINDS: readonly HandToolDraw.Kind[] = [
+    "hammer",
+    "saw",
+    "screwdriver",
+    "spoon",
+    "fork",
+    "ladle",
+    "knife",
+    "primingWire",
+  ];
 
   /** The original knife_thickness for the saved tool recipe. */
-  export const KNIFE_THICKNESS: typeof HandToolDraw.KNIFE_THICKNESS =
-    HandToolDraw.KNIFE_THICKNESS;
+  export const KNIFE_THICKNESS: number = 0.1;
 
   /** The original tines for the saved tool recipe. */
-  export const TINES: typeof HandToolDraw.TINES = HandToolDraw.TINES;
+  export const TINES: Readonly<HandToolDraw.ITines> = {
+    width: 0.025,
+    length: 0.045,
+  };
 
   /** The original blade_depth for the saved tool recipe. */
-  export const BLADE_DEPTH: typeof HandToolDraw.BLADE_DEPTH =
-    HandToolDraw.BLADE_DEPTH;
+  export const BLADE_DEPTH: number = 0.1;
 
   /** The original grip for the saved tool recipe. */
-  export const GRIP: typeof HandToolDraw.GRIP = HandToolDraw.GRIP;
+  export const GRIP: number = 0.12;
 
   /** The original bowl for the saved tool recipe. */
-  export const BOWL: typeof HandToolDraw.BOWL = HandToolDraw.BOWL;
+  export const BOWL: number = 0.02;
 
   /**
    * The affordance ids every kind builds; each kind's own producer states its
@@ -84,7 +95,16 @@ export namespace AutoMovieArchetypeTool {
   export type Dimension = HandToolDraw.Dimension;
 
   /** The original units for the saved tool recipe. */
-  export const UNITS: typeof HandToolDraw.UNITS = HandToolDraw.UNITS;
+  export const UNITS: Readonly<
+    Record<HandToolDraw.Dimension, AutoMovieArchetypeDrawSession.Unit>
+  > = {
+    length: "m",
+    gripDiameter: "m",
+    blade: "m",
+    bladeWidth: "m",
+    bowl: "m",
+    mass: "kg",
+  };
 
   /** The original iparams for the saved tool recipe. */
   export type IParams = HandToolDraw.IParams;
@@ -96,7 +116,26 @@ export namespace AutoMovieArchetypeTool {
   export type Model = HandToolDraw.Model;
 
   /** The original models for the saved tool recipe. */
-  export const MODELS: typeof HandToolDraw.MODELS = HandToolDraw.MODELS;
+  export const MODELS: Readonly<{
+    [HandToolDraw.K in HandToolDraw.Kind]?: Readonly<
+      Record<HandToolDraw.IKindModels[HandToolDraw.K], HandToolDraw.Figures>
+    >;
+  }> = {
+    knife: {
+      eichenlaub: {
+        length: 0.225,
+        blade: 0.125,
+        bladeWidth: 0.017,
+        mass: 0.06,
+      },
+      robertWelch: {
+        length: 0.246,
+        blade: 0.12,
+        bladeWidth: 0.021,
+        mass: 0.13,
+      },
+    },
+  };
 
   /** The original bands for the saved tool recipe. */
   export const BANDS: typeof HandToolDraw.BANDS = HandToolDraw.BANDS;

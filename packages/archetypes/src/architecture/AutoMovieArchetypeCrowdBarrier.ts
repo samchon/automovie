@@ -1,5 +1,4 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { CrowdBarrierRecipe } from "./internal/CrowdBarrierRecipe";
 import { ObstacleDraw } from "./internal/ObstacleDraw";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
@@ -40,7 +39,7 @@ export namespace AutoMovieArchetypeCrowdBarrier {
     const length: number = d.length!;
     const height: number = d.height!;
     const r: number = d.tube! / 2;
-    const z: number = CrowdBarrierRecipe.ESTIMATES.foot / 2;
+    const z: number = AutoMovieArchetypeCrowdBarrier.ESTIMATES.foot / 2;
     const rail: number = height - r;
     for (const [side, sign] of [
       ["left", 1],
@@ -51,7 +50,11 @@ export namespace AutoMovieArchetypeCrowdBarrier {
         `foot-${side}`,
         r,
         AutoMovieEngineVector3.create(x, r, 0),
-        AutoMovieEngineVector3.create(x, r, CrowdBarrierRecipe.ESTIMATES.foot),
+        AutoMovieEngineVector3.create(
+          x,
+          r,
+          AutoMovieArchetypeCrowdBarrier.ESTIMATES.foot,
+        ),
         {
           color: "#a7abb0",
         },
@@ -80,12 +83,12 @@ export namespace AutoMovieArchetypeCrowdBarrier {
       r,
       AutoMovieEngineVector3.create(
         -length / 2 + r,
-        CrowdBarrierRecipe.ESTIMATES.bottomRail,
+        AutoMovieArchetypeCrowdBarrier.ESTIMATES.bottomRail,
         z,
       ),
       AutoMovieEngineVector3.create(
         length / 2 - r,
-        CrowdBarrierRecipe.ESTIMATES.bottomRail,
+        AutoMovieArchetypeCrowdBarrier.ESTIMATES.bottomRail,
         z,
       ),
       { color: "#a7abb0" },
@@ -96,10 +99,10 @@ export namespace AutoMovieArchetypeCrowdBarrier {
       const x: number = -span / 2 + (span * k) / (count + 1);
       builder.rod(
         `picket-${k}`,
-        CrowdBarrierRecipe.ESTIMATES.picket / 2,
+        AutoMovieArchetypeCrowdBarrier.ESTIMATES.picket / 2,
         AutoMovieEngineVector3.create(
           x,
-          CrowdBarrierRecipe.ESTIMATES.bottomRail,
+          AutoMovieArchetypeCrowdBarrier.ESTIMATES.bottomRail,
           z,
         ),
         AutoMovieEngineVector3.create(x, rail, z),
@@ -144,7 +147,12 @@ export namespace AutoMovieArchetypeCrowdBarrier {
   }
 
   /** The estimated feet, bottom-rail height and picket diameter, metres. */
-  export const ESTIMATES: Readonly<IEstimates> = CrowdBarrierRecipe.ESTIMATES;
+  export const ESTIMATES: Readonly<AutoMovieArchetypeCrowdBarrier.IEstimates> =
+    {
+      foot: 0.6,
+      bottomRail: 0.15,
+      picket: 0.016,
+    };
 
   /** The barrier's estimated construction sizes, the shape of `ESTIMATES`. */
   export interface IEstimates {

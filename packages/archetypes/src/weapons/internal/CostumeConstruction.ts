@@ -8,7 +8,6 @@ import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 import type { AutoMovieArchetypeArmour } from "../AutoMovieArchetypeArmour";
 import { ArmourProfile } from "./ArmourProfile";
-import { ArmourRecipe } from "./ArmourRecipe";
 
 /*
  * Fit a digital costume piece from its admitted record.
@@ -36,7 +35,7 @@ export function CostumeConstruction(
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeArmour.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeArmour.Dimension>(
       "armour",
-      ArmourRecipe.UNITS,
+      AutoMovieArchetypeArmour.UNITS,
       seed,
       params,
     );
@@ -47,10 +46,10 @@ export function CostumeConstruction(
   > = draw.model<AutoMovieArchetypeArmour.Model>(
     "model",
     params.model,
-    ArmourRecipe.MODELS[kind],
+    AutoMovieArchetypeArmour.MODELS[kind],
   );
   const d: Partial<Record<AutoMovieArchetypeArmour.Dimension, number>> = {
-    ...draw.dimensions(ArmourRecipe.BANDS[kind], ArmourRecipe.BANDS),
+    ...draw.dimensions(AutoMovieArchetypeArmour.BANDS[kind], AutoMovieArchetypeArmour.BANDS),
     ...model.figures,
   };
   const builder: AutoMovieArchetypeBuilder<
@@ -113,7 +112,7 @@ export function CostumeConstruction(
   // Plate publishes provisional glance metadata; current flight/melee outcomes do not consume it. Mail declares none.
   return builder.build(d.mass!, {
     rests: "steel",
-    ...(kind === "mail" ? {} : { outcome: { glance: ArmourRecipe.GLANCE } }),
+    ...(kind === "mail" ? {} : { outcome: { glance: AutoMovieArchetypeArmour.GLANCE } }),
   });
 }
 

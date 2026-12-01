@@ -2,6 +2,7 @@ import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { type LongImplementDraw } from "./internal/LongImplementDraw";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
+import { AutoMovieArchetypeLongTool } from "./AutoMovieArchetypeLongTool";
 
 /** Public operations for Auto Movie Archetype Shovel. */
 export namespace AutoMovieArchetypeShovel {
@@ -43,7 +44,7 @@ export namespace AutoMovieArchetypeShovel {
     LongImplementDraw.groundTool(
       builder,
       {
-        width: LongImplementDraw.BLADE_WIDTH,
+        width: AutoMovieArchetypeLongTool.BLADE_WIDTH,
         height: 0.29,
         depth: 0.004,
         color: "#6c7076",
@@ -57,12 +58,12 @@ export namespace AutoMovieArchetypeShovel {
       "grip",
       radius,
       AutoMovieEngineVector3.create(
-        -LongImplementDraw.D_GRIP / 2,
+        -AutoMovieArchetypeLongTool.D_GRIP / 2,
         length - radius,
         0,
       ),
       AutoMovieEngineVector3.create(
-        LongImplementDraw.D_GRIP / 2,
+        AutoMovieArchetypeLongTool.D_GRIP / 2,
         length - radius,
         0,
       ),
@@ -84,7 +85,7 @@ export namespace AutoMovieArchetypeShovel {
       extent: null,
       grip: "power",
       aperture: 2 * radius,
-      length: LongImplementDraw.D_GRIP,
+      length: AutoMovieArchetypeLongTool.D_GRIP,
     });
     return builder.build(d.mass!);
   }

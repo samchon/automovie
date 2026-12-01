@@ -8,6 +8,7 @@ import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import { DOOR_BANDS } from "./constants/DOOR_BANDS";
 import { DOOR_SIZES } from "./constants/DOOR_SIZES";
 import { createDoorMeasures } from "./internal/createDoorMeasures";
+import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
 
 /** Creates framed doors with articulated leaves and named hand contacts. */
 export namespace AutoMovieArchetypeDoor {
@@ -343,23 +344,36 @@ export namespace AutoMovieArchetypeDoor {
   }
 
   /** Prototype impact threshold in joules for releasing a hinged leaf. */
-  export const BREAKING: typeof createDoorMeasures.BREAKING = createDoorMeasures.BREAKING;
+  export const BREAKING: number = 80;
   /** Chooses rotation about a hinge or translation along the frame. */
   export type Kind = createDoorMeasures.Kind;
   /** Lists the leaf motions accepted by the factory. */
-  export const KINDS: typeof createDoorMeasures.KINDS = createDoorMeasures.KINDS;
+  export const KINDS: readonly createDoorMeasures.Kind[] = [
+    "hinged",
+    "sliding",
+  ];
   /** Chooses a lever, knob, or push plate and pull bar for a hinged leaf. */
   export type Hardware = createDoorMeasures.Hardware;
   /** Lists the hardware choices accepted for a hinged leaf. */
-  export const HARDWARE: typeof createDoorMeasures.HARDWARE = createDoorMeasures.HARDWARE;
+  export const HARDWARE: readonly createDoorMeasures.Hardware[] = [
+    "lever",
+    "knob",
+    "plate",
+  ];
   /** Default pull bar centre above the threshold, in metres. */
-  export const PULL_HEIGHT: typeof createDoorMeasures.PULL_HEIGHT = createDoorMeasures.PULL_HEIGHT;
+  export const PULL_HEIGHT: number = 42 * AutoMovieArchetypeUnits.INCH;
   /** Push plate centre above the threshold, in metres. */
-  export const PLATE_HEIGHT: typeof createDoorMeasures.PLATE_HEIGHT = createDoorMeasures.PLATE_HEIGHT;
+  export const PLATE_HEIGHT: number = 45 * AutoMovieArchetypeUnits.INCH;
   /** Model push plate width and height, in metres. */
-  export const PLATE: typeof createDoorMeasures.PLATE = createDoorMeasures.PLATE;
+  export const PLATE: Readonly<createDoorMeasures.IPlate> = {
+    width: 4 * AutoMovieArchetypeUnits.INCH,
+    height: 16 * AutoMovieArchetypeUnits.INCH,
+  };
   /** Estimated pull bar length and clearance from the leaf, in metres. */
-  export const PULL: typeof createDoorMeasures.PULL = createDoorMeasures.PULL;
+  export const PULL: Readonly<createDoorMeasures.IPull> = {
+    length: 0.2,
+    clearance: 0.038,
+  };
 
   /**
    * The affordance ids:

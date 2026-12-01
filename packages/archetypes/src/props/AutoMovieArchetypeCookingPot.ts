@@ -1,6 +1,5 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { type AutoMovieArchetypeVessel } from "./AutoMovieArchetypeVessel";
-import { CookingPotRecipe } from "./internal/CookingPotRecipe";
 import { VesselConstruction } from "./internal/VesselConstruction";
 
 /** Constructs an open steel saucepan or stockpot with usable handles. */
@@ -68,5 +67,6 @@ export namespace AutoMovieArchetypeCookingPot {
   }
 
   /** The two cooking-pot shapes in saucepan then stockpot order. */
-  export const KINDS: readonly IParams["kind"][] = CookingPotRecipe.KINDS;
+  export const KINDS: readonly AutoMovieArchetypeCookingPot.IParams["kind"][] =
+    ["saucepan", "stockpot"];
 }

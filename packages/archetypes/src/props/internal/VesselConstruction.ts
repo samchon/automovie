@@ -6,7 +6,6 @@ import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDraw
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { ArchetypeShapes } from "../../core/internal/ArchetypeShapes";
 import type { AutoMovieArchetypeVessel } from "../AutoMovieArchetypeVessel";
-import { AutoMovieArchetypeVesselData } from "./AutoMovieArchetypeVesselData";
 
 /*
  * Shared floor and wall geometry with distinct food, ash and display grips.
@@ -107,15 +106,15 @@ export namespace VesselConstruction {
     if (kind === "saucepan") {
       builder.rod(
         "handle",
-        AutoMovieArchetypeVesselData.GRIP / 2,
+        AutoMovieArchetypeVessel.GRIP / 2,
         AutoMovieEngineVector3.create(
           r,
-          d.height - AutoMovieArchetypeVesselData.GRIP,
+          d.height - AutoMovieArchetypeVessel.GRIP,
           0,
         ),
         AutoMovieEngineVector3.create(
-          r + AutoMovieArchetypeVesselData.HANDLE,
-          d.height - AutoMovieArchetypeVesselData.GRIP,
+          r + AutoMovieArchetypeVessel.HANDLE,
+          d.height - AutoMovieArchetypeVessel.GRIP,
           0,
         ),
         {
@@ -128,8 +127,8 @@ export namespace VesselConstruction {
         symmetry: "none",
         frame: AutoMovieArchetypeFrame.facing(
           AutoMovieEngineVector3.create(
-            r + AutoMovieArchetypeVesselData.HANDLE / 2,
-            d.height - AutoMovieArchetypeVesselData.GRIP,
+            r + AutoMovieArchetypeVessel.HANDLE / 2,
+            d.height - AutoMovieArchetypeVessel.GRIP,
             0,
           ),
           AutoMovieEngineVector3.create(0, 1, 0),
@@ -137,8 +136,8 @@ export namespace VesselConstruction {
         ),
         extent: null,
         grip: "power",
-        aperture: AutoMovieArchetypeVesselData.GRIP,
-        length: AutoMovieArchetypeVesselData.HANDLE,
+        aperture: AutoMovieArchetypeVessel.GRIP,
+        length: AutoMovieArchetypeVessel.HANDLE,
       });
     } else {
       for (const [id, sign] of [
@@ -148,15 +147,15 @@ export namespace VesselConstruction {
         const x: number = sign * (r + 0.03);
         builder.rod(
           id,
-          AutoMovieArchetypeVesselData.GRIP / 2,
+          AutoMovieArchetypeVessel.GRIP / 2,
           AutoMovieEngineVector3.create(
             x,
-            d.height - AutoMovieArchetypeVesselData.GRIP,
+            d.height - AutoMovieArchetypeVessel.GRIP,
             -0.05,
           ),
           AutoMovieEngineVector3.create(
             x,
-            d.height - AutoMovieArchetypeVesselData.GRIP,
+            d.height - AutoMovieArchetypeVessel.GRIP,
             0.05,
           ),
           {
@@ -170,7 +169,7 @@ export namespace VesselConstruction {
           frame: AutoMovieArchetypeFrame.facing(
             AutoMovieEngineVector3.create(
               x,
-              d.height - AutoMovieArchetypeVesselData.GRIP,
+              d.height - AutoMovieArchetypeVessel.GRIP,
               0,
             ),
             AutoMovieEngineVector3.create(0, 1, 0),
@@ -178,7 +177,7 @@ export namespace VesselConstruction {
           ),
           extent: null,
           grip: "hook",
-          aperture: AutoMovieArchetypeVesselData.GRIP,
+          aperture: AutoMovieArchetypeVessel.GRIP,
           length: 0.1,
         });
       }
@@ -188,18 +187,18 @@ export namespace VesselConstruction {
         ["rightHandleFront", -1, 1],
         ["rightHandleBack", -1, -1],
       ] as const) {
-        const z: number = end * (0.05 - AutoMovieArchetypeVesselData.GRIP / 2);
+        const z: number = end * (0.05 - AutoMovieArchetypeVessel.GRIP / 2);
         builder.rod(
           id,
-          AutoMovieArchetypeVesselData.GRIP / 2,
+          AutoMovieArchetypeVessel.GRIP / 2,
           AutoMovieEngineVector3.create(
-            side * (r - AutoMovieArchetypeVesselData.WALL / 2),
-            d.height - AutoMovieArchetypeVesselData.GRIP,
+            side * (r - AutoMovieArchetypeVessel.WALL / 2),
+            d.height - AutoMovieArchetypeVessel.GRIP,
             z,
           ),
           AutoMovieEngineVector3.create(
             side * (r + 0.03),
-            d.height - AutoMovieArchetypeVesselData.GRIP,
+            d.height - AutoMovieArchetypeVessel.GRIP,
             z,
           ),
           { color: "#2c2f33" },
@@ -222,17 +221,17 @@ function draw<Id extends AutoMovieArchetypeVessel.Affordance>(
   const session: AutoMovieArchetypeDrawSession<AutoMovieArchetypeVessel.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeVessel.Dimension>(
       "vessel",
-      AutoMovieArchetypeVesselData.UNITS,
+      AutoMovieArchetypeVessel.UNITS,
       seed,
       params,
     );
   const drawn: Partial<Record<AutoMovieArchetypeVessel.Dimension, number>> =
-    session.dimensions(AutoMovieArchetypeVesselData.BANDS[kind]);
+    session.dimensions(AutoMovieArchetypeVessel.BANDS[kind]);
   // A bowl or an ashtray is one of the read models whole.
   const model: IDrawModel = session.model<AutoMovieArchetypeVessel.Model>(
     "model",
     params.model,
-    AutoMovieArchetypeVesselData.MODELS[kind],
+    AutoMovieArchetypeVessel.MODELS[kind],
   );
   const read: Partial<Record<AutoMovieArchetypeVessel.Dimension, number>> = {
     ...drawn,
@@ -255,12 +254,12 @@ function draw<Id extends AutoMovieArchetypeVessel.Affordance>(
     draw: session,
   });
   const r: number = d.diameter / 2;
-  const color: string = AutoMovieArchetypeVesselData.COLORS[kind];
+  const color: string = AutoMovieArchetypeVessel.COLORS[kind];
   builder.rod(
     "floor",
     r,
     AutoMovieEngineVector3.create(0, 0, 0),
-    AutoMovieEngineVector3.create(0, AutoMovieArchetypeVesselData.WALL, 0),
+    AutoMovieEngineVector3.create(0, AutoMovieArchetypeVessel.WALL, 0),
     { color },
   );
   for (const [id, size, at] of [
@@ -268,51 +267,51 @@ function draw<Id extends AutoMovieArchetypeVessel.Affordance>(
       "wallFront",
       AutoMovieEngineVector3.create(
         d.diameter,
-        d.height - AutoMovieArchetypeVesselData.WALL,
-        AutoMovieArchetypeVesselData.WALL,
+        d.height - AutoMovieArchetypeVessel.WALL,
+        AutoMovieArchetypeVessel.WALL,
       ),
       AutoMovieEngineVector3.create(
         0,
-        (d.height + AutoMovieArchetypeVesselData.WALL) / 2,
-        r - AutoMovieArchetypeVesselData.WALL / 2,
+        (d.height + AutoMovieArchetypeVessel.WALL) / 2,
+        r - AutoMovieArchetypeVessel.WALL / 2,
       ),
     ],
     [
       "wallBack",
       AutoMovieEngineVector3.create(
         d.diameter,
-        d.height - AutoMovieArchetypeVesselData.WALL,
-        AutoMovieArchetypeVesselData.WALL,
+        d.height - AutoMovieArchetypeVessel.WALL,
+        AutoMovieArchetypeVessel.WALL,
       ),
       AutoMovieEngineVector3.create(
         0,
-        (d.height + AutoMovieArchetypeVesselData.WALL) / 2,
-        -r + AutoMovieArchetypeVesselData.WALL / 2,
+        (d.height + AutoMovieArchetypeVessel.WALL) / 2,
+        -r + AutoMovieArchetypeVessel.WALL / 2,
       ),
     ],
     [
       "wallLeft",
       AutoMovieEngineVector3.create(
-        AutoMovieArchetypeVesselData.WALL,
-        d.height - AutoMovieArchetypeVesselData.WALL,
-        d.diameter - 2 * AutoMovieArchetypeVesselData.WALL,
+        AutoMovieArchetypeVessel.WALL,
+        d.height - AutoMovieArchetypeVessel.WALL,
+        d.diameter - 2 * AutoMovieArchetypeVessel.WALL,
       ),
       AutoMovieEngineVector3.create(
-        r - AutoMovieArchetypeVesselData.WALL / 2,
-        (d.height + AutoMovieArchetypeVesselData.WALL) / 2,
+        r - AutoMovieArchetypeVessel.WALL / 2,
+        (d.height + AutoMovieArchetypeVessel.WALL) / 2,
         0,
       ),
     ],
     [
       "wallRight",
       AutoMovieEngineVector3.create(
-        AutoMovieArchetypeVesselData.WALL,
-        d.height - AutoMovieArchetypeVesselData.WALL,
-        d.diameter - 2 * AutoMovieArchetypeVesselData.WALL,
+        AutoMovieArchetypeVessel.WALL,
+        d.height - AutoMovieArchetypeVessel.WALL,
+        d.diameter - 2 * AutoMovieArchetypeVessel.WALL,
       ),
       AutoMovieEngineVector3.create(
-        -r + AutoMovieArchetypeVesselData.WALL / 2,
-        (d.height + AutoMovieArchetypeVesselData.WALL) / 2,
+        -r + AutoMovieArchetypeVessel.WALL / 2,
+        (d.height + AutoMovieArchetypeVessel.WALL) / 2,
         0,
       ),
     ],
@@ -330,14 +329,14 @@ function draw<Id extends AutoMovieArchetypeVessel.Affordance>(
   });
   // Keep the rectangular site inside both the walls and the round floor hull.
   const supportedSpan: number = Math.min(
-    d.diameter - 2 * AutoMovieArchetypeVesselData.WALL,
+    d.diameter - 2 * AutoMovieArchetypeVessel.WALL,
     d.diameter * Math.cos(Math.PI / ArchetypeShapes.SIDES) * Math.SQRT1_2,
   );
   builder.affordance({
     id: "inside",
     kind: "surface",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(0, AutoMovieArchetypeVesselData.WALL, 0),
+      AutoMovieEngineVector3.create(0, AutoMovieArchetypeVessel.WALL, 0),
     ),
     extent: null,
     materialPart: "floor",
@@ -356,17 +355,13 @@ function dishGrip(builder: IDishGripBuilder, grip: DishGripGrip): void {
     kind: "handle",
     symmetry: "round",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(
-        0,
-        AutoMovieArchetypeVesselData.WALL / 2,
-        0,
-      ),
+      AutoMovieEngineVector3.create(0, AutoMovieArchetypeVessel.WALL / 2, 0),
       AutoMovieEngineVector3.create(0, -1, 0),
       AutoMovieEngineVector3.create(1, 0, 0),
     ),
     extent: null,
     grip,
-    aperture: AutoMovieArchetypeVesselData.WALL,
+    aperture: AutoMovieArchetypeVessel.WALL,
   });
 }
 

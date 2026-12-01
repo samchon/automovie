@@ -113,7 +113,7 @@ function draw<Id extends AutoMovieArchetypeStorage.Affordance>(
   const session: AutoMovieArchetypeDrawSession<AutoMovieArchetypeStorage.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeStorage.Dimension>(
       "storage",
-      StorageRecipe.UNITS,
+      AutoMovieArchetypeStorage.UNITS,
       seed,
       params,
     );

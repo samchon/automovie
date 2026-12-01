@@ -1,10 +1,10 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { WeaponRackRecipe } from "./internal/WeaponRackRecipe";
 import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
+import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
 
 /** Public operations for Auto Movie Archetype Weapon Rack. */
 export namespace AutoMovieArchetypeWeaponRack {
@@ -37,7 +37,7 @@ export namespace AutoMovieArchetypeWeaponRack {
     const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeWeaponRack.Dimension> =
       new AutoMovieArchetypeDrawSession<AutoMovieArchetypeWeaponRack.Dimension>(
         "weaponRack",
-        WeaponRackRecipe.UNITS,
+        AutoMovieArchetypeWeaponRack.UNITS,
         seed,
         params,
       );
@@ -46,10 +46,10 @@ export namespace AutoMovieArchetypeWeaponRack {
       draw.model<AutoMovieArchetypeWeaponRack.Model>(
         "model",
         params.model,
-        WeaponRackRecipe.MODELS,
+        AutoMovieArchetypeWeaponRack.MODELS,
       );
     const d: Partial<Record<AutoMovieArchetypeWeaponRack.Dimension, number>> = {
-      ...draw.dimensions(WeaponRackRecipe.BANDS),
+      ...draw.dimensions(AutoMovieArchetypeWeaponRack.BANDS),
       ...model.figures,
     };
     const builder: AutoMovieArchetypeBuilder<
@@ -64,20 +64,20 @@ export namespace AutoMovieArchetypeWeaponRack {
     const half: number = d.width! / 2;
     builder.box(
       "base",
-      AutoMovieEngineVector3.create(d.width!, WeaponRackRecipe.BASE, d.depth!),
-      AutoMovieEngineVector3.create(0, WeaponRackRecipe.BASE / 2, 0),
+      AutoMovieEngineVector3.create(d.width!, AutoMovieArchetypeWeaponRack.BASE, d.depth!),
+      AutoMovieEngineVector3.create(0, AutoMovieArchetypeWeaponRack.BASE / 2, 0),
       {
         color: "#5a3e2b",
       },
     );
     for (const [id, x] of [
-      ["leftPost", -half + WeaponRackRecipe.POST / 2],
-      ["rightPost", half - WeaponRackRecipe.POST / 2],
+      ["leftPost", -half + AutoMovieArchetypeWeaponRack.POST / 2],
+      ["rightPost", half - AutoMovieArchetypeWeaponRack.POST / 2],
     ] as const)
       builder.rod(
         id,
-        WeaponRackRecipe.POST / 2,
-        AutoMovieEngineVector3.create(x, WeaponRackRecipe.BASE, 0),
+        AutoMovieArchetypeWeaponRack.POST / 2,
+        AutoMovieEngineVector3.create(x, AutoMovieArchetypeWeaponRack.BASE, 0),
         AutoMovieEngineVector3.create(x, d.height!, 0),
         {
           color: "#5a3e2b",
@@ -87,19 +87,19 @@ export namespace AutoMovieArchetypeWeaponRack {
       "rail",
       AutoMovieEngineVector3.create(
         d.width!,
-        WeaponRackRecipe.POST,
-        WeaponRackRecipe.POST,
+        AutoMovieArchetypeWeaponRack.POST,
+        AutoMovieArchetypeWeaponRack.POST,
       ),
       AutoMovieEngineVector3.create(
         0,
-        d.height! - WeaponRackRecipe.POST / 2,
+        d.height! - AutoMovieArchetypeWeaponRack.POST / 2,
         0,
       ),
       {
         color: "#5a3e2b",
       },
     );
-    const inner: number = d.width! - 2 * WeaponRackRecipe.POST;
+    const inner: number = d.width! - 2 * AutoMovieArchetypeWeaponRack.POST;
     for (const [slot, rail, k] of [
       ["slot1", "rail1", 0],
       ["slot2", "rail2", 1],
@@ -109,15 +109,15 @@ export namespace AutoMovieArchetypeWeaponRack {
       ["slot6", "rail6", 5],
     ] as const) {
       const x: number =
-        -inner / 2 + (inner * (k + 0.5)) / WeaponRackRecipe.SLOTS;
+        -inner / 2 + (inner * (k + 0.5)) / AutoMovieArchetypeWeaponRack.SLOTS;
       builder.affordance({
         id: slot,
         kind: "surface",
         frame: AutoMovieArchetypeFrame.upright(
-          AutoMovieEngineVector3.create(x, WeaponRackRecipe.BASE, 0),
+          AutoMovieEngineVector3.create(x, AutoMovieArchetypeWeaponRack.BASE, 0),
         ),
         extent: null,
-        width: inner / WeaponRackRecipe.SLOTS,
+        width: inner / AutoMovieArchetypeWeaponRack.SLOTS,
         depth: d.depth!,
       });
       builder.affordance({
@@ -126,8 +126,8 @@ export namespace AutoMovieArchetypeWeaponRack {
         frame: AutoMovieArchetypeFrame.facing(
           AutoMovieEngineVector3.create(
             x,
-            d.height! - WeaponRackRecipe.POST / 2,
-            WeaponRackRecipe.POST / 2,
+            d.height! - AutoMovieArchetypeWeaponRack.POST / 2,
+            AutoMovieArchetypeWeaponRack.POST / 2,
           ),
           AutoMovieEngineVector3.create(0, 0, 1),
           AutoMovieEngineVector3.create(1, 0, 0),
@@ -142,13 +142,13 @@ export namespace AutoMovieArchetypeWeaponRack {
    * The base's height, metres: Medieval Extreme's read 3 cm, applied to
    * Gladney's, whose page gives none; an estimate.
    */
-  export const BASE: number = WeaponRackRecipe.BASE;
+  export const BASE: number = 0.03;
 
   /** The slots along the base: the makers' six. */
-  export const SLOTS: number = WeaponRackRecipe.SLOTS;
+  export const SLOTS: number = 6;
 
   /** The posts' and the rail's section, metres: an estimate. */
-  export const POST: number = WeaponRackRecipe.POST;
+  export const POST: number = 0.04;
 
   /**
    * The affordance ids:
@@ -183,8 +183,16 @@ export namespace AutoMovieArchetypeWeaponRack {
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
-    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = WeaponRackRecipe.UNITS;
+    Record<
+      AutoMovieArchetypeWeaponRack.Dimension,
+      AutoMovieArchetypeDrawSession.Unit
+    >
+  > = {
+    width: "m",
+    depth: "m",
+    height: "m",
+    mass: "kg",
+  };
 
   /**
    * The read six-slot floor sword stands: `medievalExtreme`, Medieval
@@ -200,8 +208,14 @@ export namespace AutoMovieArchetypeWeaponRack {
    * (https://www.shein.tw/gladney-Adjustable-6-Slot-Floor-Sword-Stand-Bamboo-Rack-Matte-Black-Vertical-Display-For-Katanas-Tantos-Replicas-Up-To-55lbs-p-389724431.html).
    */
   export const MODELS: Readonly<
-    Record<Model, Readonly<Partial<Record<Dimension, number>>>>
-  > = WeaponRackRecipe.MODELS;
+    Record<
+      AutoMovieArchetypeWeaponRack.Model,
+      Readonly<Partial<Record<AutoMovieArchetypeWeaponRack.Dimension, number>>>
+    >
+  > = {
+    medievalExtreme: { width: 0.66, depth: 0.23, height: 0.84 },
+    gladney: { width: 0.695, depth: 0.22, height: 0.66 },
+  };
 
   /** The parameters: the model, and the mass fixed to a value inside its band. */
   export interface IParams extends Partial<Record<Dimension, number>> {
@@ -214,8 +228,18 @@ export namespace AutoMovieArchetypeWeaponRack {
 
   /** The band of the dimension a stand leaves. */
   export const BANDS: Readonly<
-    Partial<Record<Dimension, IAutoMovieArchetypeBand>>
-  > = WeaponRackRecipe.BANDS;
+    Partial<
+      Record<AutoMovieArchetypeWeaponRack.Dimension, IAutoMovieArchetypeBand>
+    >
+  > = {
+    mass: AutoMovieArchetypeBand.of(
+      "kg",
+      8,
+      20,
+      "the stands' pages read give no weight",
+      true,
+    ),
+  };
 }
 
 interface ICreateWeaponRackModel {

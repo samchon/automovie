@@ -212,7 +212,7 @@ function draw<Id extends AutoMovieArchetypeBed.Affordance>(
   const session: AutoMovieArchetypeDrawSession<AutoMovieArchetypeBed.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeBed.Dimension>(
       "bed",
-      BedRecipe.UNITS,
+      AutoMovieArchetypeBed.UNITS,
       seed,
       params,
     );

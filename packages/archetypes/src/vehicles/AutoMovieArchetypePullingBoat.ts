@@ -1,7 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBoat } from "./AutoMovieArchetypeBoat";
 import { BoatConstruction } from "./internal/BoatConstruction";
-import { BoatRecipe } from "./internal/BoatRecipe";
 import { BoatHull } from "./internal/BoatHull";
 
 /** Public operations for Auto Movie Archetype Pulling Boat. */
@@ -57,7 +56,7 @@ function outfit(
   builder: Parameters<BoatConstruction.Outfit>[0],
   { beam, gunwale }: BoatConstruction.IHull,
 ): void {
-  const seat: number = gunwale - BoatRecipe.LAUNCH.below;
+  const seat: number = gunwale - AutoMovieArchetypeBoat.LAUNCH.below;
   const thwarts: readonly AutoMovieArchetypeBoat.Affordance[] = [
     "thwart0",
     "thwart1",
@@ -65,14 +64,15 @@ function outfit(
     "thwart3",
     "thwart4",
   ];
-  for (let k: number = 0; k < BoatRecipe.LAUNCH.thwarts; k++)
+  for (let k: number = 0; k < AutoMovieArchetypeBoat.LAUNCH.thwarts; k++)
     BoatHull.thwart(
       builder,
       thwarts[k]!,
       seat,
-      (k - (BoatRecipe.LAUNCH.thwarts - 1) / 2) * BoatRecipe.LAUNCH.room -
-        BoatRecipe.THWART / 2,
-      beam * BoatRecipe.ESTIMATES.seats.launch,
+      (k - (AutoMovieArchetypeBoat.LAUNCH.thwarts - 1) / 2) *
+        AutoMovieArchetypeBoat.LAUNCH.room -
+        AutoMovieArchetypeBoat.THWART / 2,
+      beam * AutoMovieArchetypeBoat.ESTIMATES.seats.launch,
       -1,
     );
 }

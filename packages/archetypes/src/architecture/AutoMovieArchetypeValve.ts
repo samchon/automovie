@@ -1,8 +1,8 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { ValveRecipe } from "./internal/ValveRecipe";
 import { createValve } from "./internal/createValve";
+import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
 
 /** Public operations for Auto Movie Archetype Valve. */
 export namespace AutoMovieArchetypeValve {
@@ -54,8 +54,14 @@ export namespace AutoMovieArchetypeValve {
    * dimension C (https://cdn.bath1.com/pdf/nibco/FT617ONBI.pdf).
    */
   export const MODELS: Readonly<
-    Record<Model, Readonly<Partial<Record<Dimension, number>>>>
-  > = ValveRecipe.MODELS;
+    Record<
+      AutoMovieArchetypeValve.Model,
+      Readonly<Partial<Record<AutoMovieArchetypeValve.Dimension, number>>>
+    >
+  > = {
+    "4in": { bore: 0.1, height: 0.61, wheel: 0.254 },
+    "6in": { bore: 0.15, height: 0.789, wheel: 0.305 },
+  };
 
   /** The affordance id: `wheel`, the handwheel turned about `+Y`. */
   export type Affordance = "wheel";
@@ -72,8 +78,16 @@ export namespace AutoMovieArchetypeValve {
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
-    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = ValveRecipe.UNITS;
+    Record<
+      AutoMovieArchetypeValve.Dimension,
+      AutoMovieArchetypeDrawSession.Unit
+    >
+  > = {
+    bore: "m",
+    height: "m",
+    wheel: "m",
+    mass: "kg",
+  };
 
   /**
    * The parameters: the model, and any free dimension fixed to a value inside
@@ -88,6 +102,13 @@ export namespace AutoMovieArchetypeValve {
   }
 
   /** The band of the free dimension. */
-  export const BANDS: Readonly<Record<"mass", IAutoMovieArchetypeBand>> =
-    ValveRecipe.BANDS;
+  export const BANDS: Readonly<Record<"mass", IAutoMovieArchetypeBand>> = {
+    mass: AutoMovieArchetypeBand.of(
+      "kg",
+      40,
+      90,
+      AutoMovieArchetypeBand.TYPICAL_MASS,
+      true,
+    ),
+  };
 }

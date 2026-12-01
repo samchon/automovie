@@ -1,13 +1,10 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
-
-import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import { CARE_ITEM_BANDS } from "../constants/CARE_ITEM_BANDS";
-import { GroomingPropDrawData } from "./GroomingPropDrawData";
+import { AutoMovieArchetypeCareItem } from "../AutoMovieArchetypeCareItem";
 
 /** Admits personal-care measurements and builds the shared handle and head. */
 export namespace GroomingPropDraw {
@@ -23,16 +20,6 @@ export namespace GroomingPropDraw {
     | "razor"
     | "lipstick";
 
-  /** Accepted selectors shared by replay, named producers and gallery order. */
-  export const KINDS: readonly Kind[] = [
-    "tissue",
-    "comb",
-    "toothbrush",
-    "tube",
-    "razor",
-    "lipstick",
-  ];
-
   /** Metric footprint of the authored razor cartridge. */
   export interface ICartridge {
     /** Cartridge span across model X, in metres. */
@@ -41,15 +28,6 @@ export namespace GroomingPropDraw {
     /** Cartridge extent along model Z, in metres. */
     depth: number;
   }
-
-  /** Estimated 0.04 by 0.015 metre XZ footprint of the razor cartridge. */
-  export const CARTRIDGE: Readonly<ICartridge> = {
-    width: 0.04,
-    depth: 0.015,
-  };
-
-  /** Estimated exposed Z length of the lipstick bullet, 0.015 metres. */
-  export const BULLET: number = 0.015;
 
   /**
    * The care items' affordance ids: `grip`, where the hand holds the item;
@@ -64,16 +42,6 @@ export namespace GroomingPropDraw {
    * Geometry uses metres and mass uses kilograms.
    */
   export type Dimension = "length" | "width" | "thickness" | "mass";
-
-  /** Units used consistently in applicable bands and complete model records. */
-  export const UNITS: Readonly<
-    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = {
-    length: "m",
-    width: "m",
-    thickness: "m",
-    mass: "kg",
-  };
 
   /**
    * Saved kind and optional scene ID, finite band settings and applicable
@@ -133,94 +101,6 @@ export namespace GroomingPropDraw {
   export type Model = IKindModels[Kind];
 
   /**
-   * Recorded Alltub widths and paired razor lengths and masses. Each kind uses
-   * its first row when model and seed are omitted.
-   *
-   * @see https://www.alltub.com/wp-content/uploads/2024/04/ft-tubes-lamines-en.pdf
-   * @see https://www.edwinjagger.co.uk/edwin-jagger-grey-chrome-mach-3-razor.html
-   * @see https://www.toolsofmen.com/?p=46812
-   */
-  export const MODELS: Readonly<{
-    [K in Kind]?: Readonly<Record<IKindModels[K], Figures>>;
-  }> = {
-    tube: {
-      alltub13_5: { width: 0.0135 },
-      alltub19: { width: 0.019 },
-      alltub22: { width: 0.022 },
-      alltub25: { width: 0.025 },
-      alltub28: { width: 0.028 },
-      alltub30: { width: 0.03 },
-      alltub35: { width: 0.035 },
-      alltub38: { width: 0.038 },
-      alltub40: { width: 0.04 },
-      alltub50: { width: 0.05 },
-    },
-    razor: {
-      edwinJagger: { length: 0.129, mass: 0.087 },
-      gilletteMach3: {
-        length: 5.4 * AutoMovieArchetypeUnits.INCH,
-        mass: 0.035,
-      },
-    },
-  };
-
-  /** Metre-valued length bands indexed by the selected Alltub diameter model. */
-  export const TUBE_LENGTHS: Readonly<
-    Partial<Record<Model, IAutoMovieArchetypeBand>>
-  > = {
-    alltub13_5: AutoMovieArchetypeBand.metres(
-      0.045,
-      0.16,
-      `${GroomingPropDrawData.ALLTUB}: the 13.5 mm tube's lengths`,
-    ),
-    alltub19: AutoMovieArchetypeBand.metres(
-      0.045,
-      0.16,
-      `${GroomingPropDrawData.ALLTUB}: the 19 mm tube's lengths`,
-    ),
-    alltub22: AutoMovieArchetypeBand.metres(
-      0.075,
-      0.125,
-      `${GroomingPropDrawData.ALLTUB}: the 22 mm tube's lengths`,
-    ),
-    alltub25: AutoMovieArchetypeBand.metres(
-      0.075,
-      0.16,
-      `${GroomingPropDrawData.ALLTUB}: the 25 mm tube's lengths`,
-    ),
-    alltub28: AutoMovieArchetypeBand.metres(
-      0.075,
-      0.19,
-      `${GroomingPropDrawData.ALLTUB}: the 28 mm tube's lengths`,
-    ),
-    alltub30: AutoMovieArchetypeBand.metres(
-      0.075,
-      0.19,
-      `${GroomingPropDrawData.ALLTUB}: the 30 mm tube's lengths`,
-    ),
-    alltub35: AutoMovieArchetypeBand.metres(
-      0.075,
-      0.181,
-      `${GroomingPropDrawData.ALLTUB}: the 35 mm tube's lengths`,
-    ),
-    alltub38: AutoMovieArchetypeBand.metres(
-      0.075,
-      0.205,
-      `${GroomingPropDrawData.ALLTUB}: the 38 mm tube's lengths`,
-    ),
-    alltub40: AutoMovieArchetypeBand.metres(
-      0.06,
-      0.2,
-      `${GroomingPropDrawData.ALLTUB}: the 40 mm tube's lengths`,
-    ),
-    alltub50: AutoMovieArchetypeBand.metres(
-      0.06,
-      0.2,
-      `${GroomingPropDrawData.ALLTUB}: the 50 mm tube's lengths`,
-    ),
-  };
-
-  /**
    * Applicable free measurements by kind. A selected tube model supplies the
    * length band.
    */
@@ -262,7 +142,7 @@ export namespace GroomingPropDraw {
     const draw: AutoMovieArchetypeDrawSession<Dimension> =
       new AutoMovieArchetypeDrawSession<Dimension>(
         "careItem",
-        UNITS,
+        AutoMovieArchetypeCareItem.UNITS,
         seed,
         params,
       );
@@ -270,11 +150,13 @@ export namespace GroomingPropDraw {
     const model: IPrepareModel = draw.model<Model>(
       "model",
       params.model,
-      MODELS[kind],
+      AutoMovieArchetypeCareItem.MODELS[kind],
     );
     // The model's own range bands its length, so the author's length is checked in it.
     const range: IAutoMovieArchetypeBand | undefined =
-      model.name === undefined ? undefined : TUBE_LENGTHS[model.name];
+      model.name === undefined
+        ? undefined
+        : AutoMovieArchetypeCareItem.TUBE_LENGTHS[model.name];
     const d: Partial<Record<Dimension, number>> = {
       ...draw.dimensions(
         range === undefined ? BANDS[kind] : { ...BANDS[kind], length: range },

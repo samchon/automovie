@@ -4,7 +4,6 @@ import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBui
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeCar } from "../AutoMovieArchetypeCar";
 import { CarBody } from "./CarBody";
-import { CarRecipe } from "./CarRecipe";
 
 /*
  * What a car carries behind its cabin, built on `CarBody`'s layout: a sedan's
@@ -262,7 +261,7 @@ export namespace CarRear {
         AutoMovieEngineVector3.create(0, 1, 0),
       ),
       extent: null,
-      travel: CarRecipe.TAILGATE,
+      travel: AutoMovieArchetypeCar.TAILGATE,
       parts: ["tailgate"],
     });
     builder.affordance({

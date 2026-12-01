@@ -1,5 +1,4 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { PaletteRecipe } from "./internal/PaletteRecipe";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
@@ -99,7 +98,11 @@ export namespace AutoMovieArchetypePalette {
   export type Kind = "palette" | "cloth" | "ribbon";
 
   /** Both kinds. */
-  export const KINDS: readonly Kind[] = PaletteRecipe.KINDS;
+  export const KINDS: readonly AutoMovieArchetypePalette.Kind[] = [
+    "palette",
+    "cloth",
+    "ribbon",
+  ];
 
   /**
    * The affordance ids. The board lies flat in `XZ`, centred on the origin with

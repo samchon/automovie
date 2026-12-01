@@ -1,5 +1,4 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { ChessPieceRecipe } from "./internal/ChessPieceRecipe";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
@@ -102,13 +101,23 @@ export namespace AutoMovieArchetypeChessPiece {
   export type Kind = "king" | "queen" | "bishop" | "knight" | "rook" | "pawn";
 
   /** The six admitted piece kinds in descending model height. */
-  export const KINDS: readonly Kind[] = ChessPieceRecipe.KINDS;
+  export const KINDS: readonly AutoMovieArchetypeChessPiece.Kind[] = [
+    "king",
+    "queen",
+    "bishop",
+    "knight",
+    "rook",
+    "pawn",
+  ];
 
   /** Selects the light `white` or dark `black` render finish. */
   export type Side = "white" | "black";
 
   /** The two accepted side labels, with `white` as the default. */
-  export const SIDES: readonly Side[] = ChessPieceRecipe.SIDES;
+  export const SIDES: readonly AutoMovieArchetypeChessPiece.Side[] = [
+    "white",
+    "black",
+  ];
 
   /** Upper precision `grip` and upright `base` at the bottom centre. */
   export type Affordance = "grip" | "base";

@@ -1,8 +1,8 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { TightropeRecipe } from "./internal/TightropeRecipe";
 import { createTightrope } from "./internal/createTightrope";
+import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
 
 /** Public operations for Auto Movie Archetype Tightrope. */
 export namespace AutoMovieArchetypeTightrope {
@@ -31,7 +31,7 @@ export namespace AutoMovieArchetypeTightrope {
   }
 
   /** A post's radius, metres. An estimate, not read at a source. */
-  export const POST: number = TightropeRecipe.POST;
+  export const POST: number = 0.06;
 
   /**
    * The affordance ids: `bar`, the wire's middle on its axis, `+Y` up, stood on
@@ -51,8 +51,16 @@ export namespace AutoMovieArchetypeTightrope {
 
   /** Each dimension's unit. */
   export const UNITS: Readonly<
-    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = TightropeRecipe.UNITS;
+    Record<
+      AutoMovieArchetypeTightrope.Dimension,
+      AutoMovieArchetypeDrawSession.Unit
+    >
+  > = {
+    height: "m",
+    span: "m",
+    diameter: "m",
+    mass: "kg",
+  };
 
   /** The parameters: any free dimension fixed to a value inside its band. */
   export interface IParams extends Partial<Record<Dimension, number>> {
@@ -61,6 +69,33 @@ export namespace AutoMovieArchetypeTightrope {
   }
 
   /** The band of each free dimension. */
-  export const BANDS: Readonly<Record<Dimension, IAutoMovieArchetypeBand>> =
-    TightropeRecipe.BANDS;
+  export const BANDS: Readonly<
+    Record<AutoMovieArchetypeTightrope.Dimension, IAutoMovieArchetypeBand>
+  > = {
+    height: AutoMovieArchetypeBand.metres(
+      0.3,
+      3,
+      "an estimate: from a park slackline to a circus low wire; no rigging sheet was read",
+      true,
+    ),
+    span: AutoMovieArchetypeBand.metres(
+      3,
+      30,
+      "an estimate: a training wire to a long slackline; no rigging sheet was read",
+      true,
+    ),
+    diameter: AutoMovieArchetypeBand.metres(
+      0.012,
+      0.025,
+      "an estimate: a walking cable's thickness, or a flat line's width; no rigging sheet was read",
+      true,
+    ),
+    mass: AutoMovieArchetypeBand.of(
+      "kg",
+      20,
+      200,
+      "an estimate, posts included",
+      true,
+    ),
+  };
 }

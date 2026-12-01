@@ -7,6 +7,7 @@ import { type QuadrupedProportions } from "./quadruped/QuadrupedProportions";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import { EquineIcelandicProfile } from "./equine/EquineIcelandicProfile";
 import { AutoMovieArchetypeEquineGaitedProfile } from "./AutoMovieArchetypeEquineGaitedProfile";
+import { AutoMovieArchetypeEquineGait } from "./AutoMovieArchetypeEquineGait";
 
 /** Public operations for Auto Movie Archetype Horse. */
 export namespace AutoMovieArchetypeHorse {
@@ -80,7 +81,7 @@ export namespace AutoMovieArchetypeHorse {
   > {
     const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeEquine.Dimension> =
       new AutoMovieArchetypeDrawSession(
-        HorseRecipe.PROFILE.archetype,
+        AutoMovieArchetypeHorse.PROFILE.archetype,
         AutoMovieArchetypeEquine.UNITS,
         seed,
         params,
@@ -99,11 +100,11 @@ export namespace AutoMovieArchetypeHorse {
           }).name;
     const profile: AutoMovieArchetypeEquine.IProfile =
       breed === "icelandic"
-        ? EquineIcelandicProfile.shape(HorseRecipe.PROFILE)
+        ? EquineIcelandicProfile.shape(AutoMovieArchetypeHorse.PROFILE)
         : breed === undefined || breed === "warmblood"
-          ? HorseRecipe.PROFILE
+          ? AutoMovieArchetypeHorse.PROFILE
           : AutoMovieArchetypeEquineGaitedProfile.shape(
-              HorseRecipe.PROFILE,
+              AutoMovieArchetypeHorse.PROFILE,
               breed,
             );
     return AutoMovieArchetypeEquine.equid(profile, params, draw);
@@ -202,5 +203,22 @@ export namespace AutoMovieArchetypeHorse {
    * The horse's profile: its girth in the warmbloods' proportion to its height,
    * so its mass is their mean mass times the cube of its height's ratio.
    */
-  export const PROFILE: AutoMovieArchetypeEquine.IProfile = HorseRecipe.PROFILE;
+  export const PROFILE: AutoMovieArchetypeEquine.IProfile = {
+    archetype: "horse",
+    names: {
+      saddle: "saddle horse",
+      harness: "driving horse",
+      both: "postilion horse",
+      pack: "pack horse",
+      bare: "untacked horse",
+      bareback: "bareback horse",
+      sidesaddle: "side-saddle horse",
+      surcingle: "vaulting horse",
+    },
+    bands: HORSE_BANDS,
+    girth: (HorseRecipe.withers: number): number =>
+      (HorseRecipe.withers * HorseRecipe.JENSEN.girth) / HorseRecipe.JENSEN.withers,
+    body: HorseRecipe.BODY,
+    table: AutoMovieArchetypeEquineGait.TABLE,
+  };
 }

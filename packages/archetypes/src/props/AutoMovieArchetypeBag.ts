@@ -43,7 +43,7 @@ export namespace AutoMovieArchetypeBag {
     const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeBag.Dimension> =
       new AutoMovieArchetypeDrawSession<AutoMovieArchetypeBag.Dimension>(
         "bag",
-        BagRecipe.UNITS,
+        AutoMovieArchetypeBag.UNITS,
         seed,
         params,
       );
@@ -70,12 +70,12 @@ export namespace AutoMovieArchetypeBag {
     const model: ICreateBagModel = draw.model<AutoMovieArchetypeBag.Model>(
       "model",
       params.model,
-      BagRecipe.MODELS[kind],
+      AutoMovieArchetypeBag.MODELS[kind],
     );
     const pull: ICreateBagPull = draw.model<AutoMovieArchetypeBag.Pull>(
       "pull",
       params.pull,
-      BagRecipe.PULLS[kind],
+      AutoMovieArchetypeBag.PULLS[kind],
     );
     const d: Partial<Record<AutoMovieArchetypeBag.Dimension, number>> = {
       ...drawn,
@@ -105,36 +105,44 @@ export namespace AutoMovieArchetypeBag {
     if (kind === "tote") {
       builder.box(
         "body",
-        AutoMovieEngineVector3.create(width, BagRecipe.WALL, depth),
-        AutoMovieEngineVector3.create(0, BagRecipe.WALL / 2, 0),
+        AutoMovieEngineVector3.create(width, AutoMovieArchetypeBag.WALL, depth),
+        AutoMovieEngineVector3.create(0, AutoMovieArchetypeBag.WALL / 2, 0),
         { color },
       );
       for (const [id, z] of [
-        ["wall-front", depth / 2 - BagRecipe.WALL / 2],
-        ["wall-back", -depth / 2 + BagRecipe.WALL / 2],
+        ["wall-front", depth / 2 - AutoMovieArchetypeBag.WALL / 2],
+        ["wall-back", -depth / 2 + AutoMovieArchetypeBag.WALL / 2],
       ] as const)
         builder.box(
           id,
           AutoMovieEngineVector3.create(
             width,
-            height - BagRecipe.WALL,
-            BagRecipe.WALL,
+            height - AutoMovieArchetypeBag.WALL,
+            AutoMovieArchetypeBag.WALL,
           ),
-          AutoMovieEngineVector3.create(0, (height + BagRecipe.WALL) / 2, z),
+          AutoMovieEngineVector3.create(
+            0,
+            (height + AutoMovieArchetypeBag.WALL) / 2,
+            z,
+          ),
           { color },
         );
       for (const [id, x] of [
-        ["wall-left", width / 2 - BagRecipe.WALL / 2],
-        ["wall-right", -width / 2 + BagRecipe.WALL / 2],
+        ["wall-left", width / 2 - AutoMovieArchetypeBag.WALL / 2],
+        ["wall-right", -width / 2 + AutoMovieArchetypeBag.WALL / 2],
       ] as const)
         builder.box(
           id,
           AutoMovieEngineVector3.create(
-            BagRecipe.WALL,
-            height - BagRecipe.WALL,
-            depth - 2 * BagRecipe.WALL,
+            AutoMovieArchetypeBag.WALL,
+            height - AutoMovieArchetypeBag.WALL,
+            depth - 2 * AutoMovieArchetypeBag.WALL,
           ),
-          AutoMovieEngineVector3.create(x, (height + BagRecipe.WALL) / 2, 0),
+          AutoMovieEngineVector3.create(
+            x,
+            (height + AutoMovieArchetypeBag.WALL) / 2,
+            0,
+          ),
           { color },
         );
       builder.affordance({
@@ -146,18 +154,18 @@ export namespace AutoMovieArchetypeBag {
           AutoMovieEngineVector3.create(1, 0, 0),
         ),
         extent: null,
-        width: width - 2 * BagRecipe.WALL,
-        height: depth - 2 * BagRecipe.WALL,
+        width: width - 2 * AutoMovieArchetypeBag.WALL,
+        height: depth - 2 * AutoMovieArchetypeBag.WALL,
       });
       builder.affordance({
         id: "inside",
         kind: "surface",
         frame: AutoMovieArchetypeFrame.upright(
-          AutoMovieEngineVector3.create(0, BagRecipe.WALL, 0),
+          AutoMovieEngineVector3.create(0, AutoMovieArchetypeBag.WALL, 0),
         ),
         extent: null,
-        width: width - 2 * BagRecipe.WALL,
-        depth: depth - 2 * BagRecipe.WALL,
+        width: width - 2 * AutoMovieArchetypeBag.WALL,
+        depth: depth - 2 * AutoMovieArchetypeBag.WALL,
       });
     } else
       builder.box(
@@ -167,7 +175,7 @@ export namespace AutoMovieArchetypeBag {
         { color },
       );
     const bar: number = d.handleDiameter! / 2;
-    const lift: number = BagRecipe.HANDLE.clearance + bar;
+    const lift: number = AutoMovieArchetypeBag.HANDLE.clearance + bar;
 
     /*
      * A carrying bar along +X at a height, gripped from above, on a riser at each
@@ -245,13 +253,17 @@ export namespace AutoMovieArchetypeBag {
       kind === "toolbox" ||
       kind === "duffel"
     ) {
-      carry("handle", height + lift, BagRecipe.HANDLE.length);
+      carry("handle", height + lift, AutoMovieArchetypeBag.HANDLE.length);
     } else if (kind === "handbag") {
       // The handle's top stands the read drop above the bag's top.
-      carry("handle", height + d.handleDrop! - bar, BagRecipe.HANDLE.length);
+      carry(
+        "handle",
+        height + d.handleDrop! - bar,
+        AutoMovieArchetypeBag.HANDLE.length,
+      );
     } else {
       // A suitcase: a carry handle on top, and a pull bar on two posts that slide up out of the back.
-      carry("handle", height + lift, BagRecipe.HANDLE.length);
+      carry("handle", height + lift, AutoMovieArchetypeBag.HANDLE.length);
       const z: number = -depth / 2 + 0.03;
       const travel: number = d.pullHeight! - (height + 0.02);
       builder.rod(
@@ -309,7 +321,7 @@ export namespace AutoMovieArchetypeBag {
    * An open tote's wall and bottom thickness, metres (provisional: a stiff
    * canvas or leather panel).
    */
-  export const WALL: number = BagRecipe.WALL;
+  export const WALL: number = 0.006;
 
   /**
    * The kinds of bag:
@@ -332,7 +344,15 @@ export namespace AutoMovieArchetypeBag {
     | "duffel";
 
   /** Every kind, for a caller that reads one at run time. */
-  export const KINDS: readonly Kind[] = BagRecipe.KINDS;
+  export const KINDS: readonly AutoMovieArchetypeBag.Kind[] = [
+    "tote",
+    "backpack",
+    "suitcase",
+    "briefcase",
+    "toolbox",
+    "handbag",
+    "duffel",
+  ];
 
   /**
    * The Revised NIOSH Lifting Equation's optimal handle's length and clearance,
@@ -341,7 +361,10 @@ export namespace AutoMovieArchetypeBag {
    * 30, https://stacks.cdc.gov/view/cdc/209665/cdc_209665_DS1.pdf): at least
    * 11.5 cm long, 5 cm clear of the top.
    */
-  export const HANDLE: Readonly<IHandle> = BagRecipe.HANDLE;
+  export const HANDLE: Readonly<AutoMovieArchetypeBag.IHandle> = {
+    length: 0.115,
+    clearance: 0.05,
+  };
 
   /**
    * The affordance ids:
@@ -397,8 +420,17 @@ export namespace AutoMovieArchetypeBag {
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
-    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = BagRecipe.UNITS;
+    Record<AutoMovieArchetypeBag.Dimension, AutoMovieArchetypeDrawSession.Unit>
+  > = {
+    width: "m",
+    height: "m",
+    depth: "m",
+    handleDrop: "m",
+    strapDrop: "m",
+    pullHeight: "m",
+    handleDiameter: "m",
+    mass: "kg",
+  };
 
   /**
    * The parameters: the kind, the load, and any free dimension fixed to a value
@@ -443,8 +475,20 @@ export namespace AutoMovieArchetypeBag {
    * (https://www.iata.org/en/programs/ops-infra/baggage/passenger-baggage-rules/).
    */
   export const MODELS: Readonly<
-    Partial<Record<Kind, Readonly<Record<Model, Figures>>>>
-  > = BagRecipe.MODELS;
+    Partial<
+      Record<
+        AutoMovieArchetypeBag.Kind,
+        Readonly<
+          Record<AutoMovieArchetypeBag.Model, AutoMovieArchetypeBag.Figures>
+        >
+      >
+    >
+  > = {
+    suitcase: {
+      lufthansa: { height: 0.55, width: 0.4, depth: 0.23 },
+      iata: { height: 0.56, width: 0.45, depth: 0.25 },
+    },
+  };
 
   /** The pull heights read: the two a luggage-pulling study tested. */
   export type Pull = "pull100" | "pull110";
@@ -455,8 +499,20 @@ export namespace AutoMovieArchetypeBag {
    * (https://www.jstage.jst.go.jp/article/indhealth/45/6/45_6_756/_article).
    */
   export const PULLS: Readonly<
-    Partial<Record<Kind, Readonly<Record<Pull, Figures>>>>
-  > = BagRecipe.PULLS;
+    Partial<
+      Record<
+        AutoMovieArchetypeBag.Kind,
+        Readonly<
+          Record<AutoMovieArchetypeBag.Pull, AutoMovieArchetypeBag.Figures>
+        >
+      >
+    >
+  > = {
+    suitcase: {
+      pull100: { pullHeight: 1 },
+      pull110: { pullHeight: 1.1 },
+    },
+  };
 
   /** The band of each free dimension, by kind. */
   export const BANDS: Readonly<

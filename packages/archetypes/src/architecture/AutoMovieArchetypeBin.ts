@@ -4,7 +4,7 @@ import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
-import { AutoMovieArchetypeBinData } from "./internal/AutoMovieArchetypeBinData";
+import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
 
 /** Constructs the bin archetype from its recipe. */
 export namespace AutoMovieArchetypeBin {
@@ -252,8 +252,60 @@ export namespace AutoMovieArchetypeBin {
   };
 
   /** Each kind's models with their figures, its default first. */
-  export const MODELS: typeof AutoMovieArchetypeBinData.BIN_MODELS =
-    AutoMovieArchetypeBinData.BIN_MODELS;
+  export const MODELS: Readonly<
+    Record<
+      AutoMovieArchetypeBin.Kind,
+      Readonly<
+        Partial<
+          Record<
+            AutoMovieArchetypeBin.Model,
+            Readonly<Partial<Record<AutoMovieArchetypeBin.Dimension, number>>>
+          >
+        >
+      >
+    >
+  > = {
+    wheelieBin: {
+      "240L": {
+        width: 0.585,
+        depth: 0.66,
+        height: 0.99,
+        top: 1.06,
+        reach: 0.73,
+        handle: 0.4,
+        wheel: 0.2,
+        mass: 12.5,
+      },
+      "360L": {
+        width: 0.68,
+        depth: 0.77,
+        height: 1.028,
+        top: 1.1,
+        reach: 0.848,
+        handle: 0.52,
+        wheel: 0.25,
+        mass: 17,
+      },
+    },
+    dumpster: {
+      "2yd": {
+        width: (81 + 7 / 8) * AutoMovieArchetypeUnits.INCH,
+        depth: (39 + 3 / 4) * AutoMovieArchetypeUnits.INCH,
+        height: (40 + 15 / 16) * AutoMovieArchetypeUnits.INCH,
+        top: (45 + 1 / 4) * AutoMovieArchetypeUnits.INCH,
+        reach: 34 * AutoMovieArchetypeUnits.INCH,
+        mass: 505 * AutoMovieArchetypeUnits.POUND,
+      },
+      "3yd": {
+        width: (82 + 7 / 16) * AutoMovieArchetypeUnits.INCH,
+        depth: (46 + 3 / 4) * AutoMovieArchetypeUnits.INCH,
+        height: (48 + 1 / 2) * AutoMovieArchetypeUnits.INCH,
+        top: (52 + 11 / 16) * AutoMovieArchetypeUnits.INCH,
+        reach: 42 * AutoMovieArchetypeUnits.INCH,
+        mass: 602 * AutoMovieArchetypeUnits.POUND,
+      },
+    },
+  };
 
   /** The parameters: the kind, and the model if fixed. */
   export type IParams = IWheelieBinParams | IDumpsterParams;

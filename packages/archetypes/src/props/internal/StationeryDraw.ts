@@ -1,11 +1,8 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
-
-import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
-import { StationeryDrawData } from "./StationeryDrawData";
+import { AutoMovieArchetypeStationery } from "../AutoMovieArchetypeStationery";
 
 /**
  * Shared measurement records, geometry preparation and panel contacts for
@@ -18,15 +15,6 @@ export namespace StationeryDraw {
    * map).
    */
   export type Kind = "book" | "paper" | "pen" | "clipboard" | "map";
-
-  /** Saved selectors used by the stationery gallery and replay entry. */
-  export const KINDS: readonly Kind[] = [
-    "book",
-    "paper",
-    "pen",
-    "clipboard",
-    "map",
-  ];
 
   /**
    * The stationery affordance ids: `grip` and `face` on every kind; a book's
@@ -51,16 +39,6 @@ export namespace StationeryDraw {
    * uses length and barrel diameter as `thickness`. Mass is in kilograms.
    */
   export type Dimension = "width" | "length" | "thickness" | "mass";
-
-  /** Units shared by each kind's bands and catalogue measurements. */
-  export const UNITS: Readonly<
-    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = {
-    width: "m",
-    length: "m",
-    thickness: "m",
-    mass: "kg",
-  };
 
   /**
    * Saved kind, optional scene ID and compatible fixed dimensions or clipboard
@@ -106,125 +84,6 @@ export namespace StationeryDraw {
   export type Model = IKindModels[Kind];
 
   /**
-   * Whole board dimensions and mass for the two Esselte clipboards. Both bodies
-   * share a 232 by 349 millimetre face and 3 millimetre thickness. `56055`
-   * comes first and has the seedless default mass.
-   *
-   * @see https://docs.rs-online.com/6055/A700000015150044.pdf
-   * @see https://docs.rs-online.com/86b9/A700000015142764.pdf
-   */
-  export const MODELS: Readonly<{
-    [K in Kind]?: Readonly<Record<IKindModels[K], Figures>>;
-  }> = {
-    clipboard: {
-      "56055": { width: 0.232, length: 0.349, thickness: 0.003, mass: 0.168 },
-      "604037": { width: 0.232, length: 0.349, thickness: 0.003, mass: 0.19 },
-    },
-  };
-
-  /**
-   * Free dimensions by saved kind. Clipboard geometry and mass come from the
-   * catalogue.
-   */
-  export const BANDS: Readonly<
-    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieArchetypeBand>>>>
-  > = {
-    book: {
-      width: AutoMovieArchetypeBand.metres(
-        0.11,
-        0.156,
-        StationeryDrawData.BOOK,
-        true,
-      ),
-      length: AutoMovieArchetypeBand.metres(
-        0.178,
-        0.234,
-        StationeryDrawData.BOOK,
-        true,
-      ),
-      thickness: AutoMovieArchetypeBand.metres(
-        0.009,
-        0.039,
-        StationeryDrawData.THICKNESS,
-        true,
-      ),
-      mass: AutoMovieArchetypeBand.of(
-        "kg",
-        0.17,
-        0.34,
-        "mass-market paperback mass, bookseller figures seen only in search results",
-        true,
-      ),
-    },
-    paper: {
-      width: AutoMovieArchetypeBand.metres(
-        0.21,
-        0.216,
-        StationeryDrawData.PAPER,
-        true,
-      ),
-      length: AutoMovieArchetypeBand.metres(
-        0.279,
-        0.297,
-        StationeryDrawData.PAPER,
-        true,
-      ),
-      thickness: AutoMovieArchetypeBand.metres(
-        0.0001,
-        0.0001,
-        "80 g/m2 office paper is about 0.1 mm thick, not read at a source",
-        true,
-      ),
-      mass: AutoMovieArchetypeBand.of(
-        "kg",
-        0.0048,
-        0.005,
-        "80 g/m2 over the sheet's area, the grammage not read at a source",
-        true,
-      ),
-    },
-    pen: {
-      length: AutoMovieArchetypeBand.metres(
-        0.1445,
-        0.149,
-        StationeryDrawData.PEN,
-        true,
-      ),
-      thickness: AutoMovieArchetypeBand.metres(
-        0.006,
-        0.013,
-        StationeryDrawData.PEN,
-        true,
-      ),
-      mass: AutoMovieArchetypeBand.of(
-        "kg",
-        0.005,
-        0.01,
-        AutoMovieArchetypeBand.TYPICAL_MASS,
-        true,
-      ),
-    },
-    clipboard: {},
-    map: {
-      width: AutoMovieArchetypeBand.metres(0.11, 0.11, StationeryDrawData.MAP),
-      length: AutoMovieArchetypeBand.metres(0.25, 0.25, StationeryDrawData.MAP),
-      thickness: AutoMovieArchetypeBand.metres(
-        0.007,
-        0.007,
-        StationeryDrawData.MAP,
-        true,
-      ),
-      mass: AutoMovieArchetypeBand.of(
-        "kg",
-        0.089,
-        0.09,
-        StationeryDrawData.MAP,
-        true,
-      ),
-    },
-  };
-
-  /**
    * The applicable admitted dimensions and a builder carrying the same draw
    * provenance.
    */
@@ -253,19 +112,19 @@ export namespace StationeryDraw {
     const draw: AutoMovieArchetypeDrawSession<Dimension> =
       new AutoMovieArchetypeDrawSession<Dimension>(
         "stationery",
-        UNITS,
+        AutoMovieArchetypeStationery.UNITS,
         seed,
         params,
       );
     const drawn: Partial<Record<Dimension, number>> = draw.dimensions(
-      BANDS[kind],
-      BANDS,
+      AutoMovieArchetypeStationery.BANDS[kind],
+      AutoMovieArchetypeStationery.BANDS,
     );
     // A clipboard is one of Esselte's two models whole.
     const model: IPrepareModel = draw.model<Model>(
       "model",
       params.model,
-      MODELS[kind],
+      AutoMovieArchetypeStationery.MODELS[kind],
     );
     const d: Partial<Record<Dimension, number>> = {
       ...drawn,

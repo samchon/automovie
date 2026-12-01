@@ -5,7 +5,6 @@ import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder"
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeKerb } from "../AutoMovieArchetypeKerb";
-import { KerbRecipe } from "./KerbRecipe";
 
 /*
  * A single raised step a foot goes up or over: a road kerb or a free-standing
@@ -33,13 +32,13 @@ export function createKerb(
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeKerb.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeKerb.Dimension>(
       "kerb",
-      KerbRecipe.UNITS,
+      AutoMovieArchetypeKerb.UNITS,
       seed,
       params,
     );
   const kind: AutoMovieArchetypeKerb.Kind = params.kind;
   const d: Record<AutoMovieArchetypeKerb.Dimension, number> = draw.dimensions(
-    KerbRecipe.BANDS[kind],
+    AutoMovieArchetypeKerb.BANDS[kind],
   );
   const builder: AutoMovieArchetypeBuilder<
     AutoMovieArchetypeKerb.Affordance,

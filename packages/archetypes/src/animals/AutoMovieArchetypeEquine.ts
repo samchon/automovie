@@ -474,7 +474,11 @@ export namespace AutoMovieArchetypeEquine {
    * The paper reports no relation between the measures, so the relation is
    * `mass`'s law.
    */
-  export const JENSEN: Readonly<IMeans> = HorseRecipe.JENSEN;
+  export const JENSEN: Readonly<AutoMovieArchetypeEquine.IMeans> = {
+    withers: 1.72,
+    girth: 2.04,
+    mass: 640,
+  };
 
   /**
    * An equid's mass from its height at the withers and its heart girth, where

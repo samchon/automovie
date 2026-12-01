@@ -33,7 +33,7 @@ export namespace AutoMovieArchetypeRefrigerator {
     >(
       "appliance",
       "fridge-freezer",
-      FixtureDraw.appliance,
+      AutoMovieArchetypeAppliance.UNITS,
       APPLIANCE_BANDS.refrigerator,
       APPLIANCE_BANDS,
       params,

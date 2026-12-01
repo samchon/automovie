@@ -3,7 +3,6 @@ import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder"
 import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import type { AutoMovieArchetypeQuadruped } from "../AutoMovieArchetypeQuadruped";
 import { AutoMovieArchetypeQuadrupedBody } from "../AutoMovieArchetypeQuadrupedBody";
-import { QuadrupedRecipe } from "../internal/QuadrupedRecipe";
 
 /*
  * Build a non-equid prototype from its declared dimensions and coarse body.
@@ -37,7 +36,7 @@ export function QuadrupedAnimal<Id extends string>(
   builder.publish({
     kind: "quadruped",
     species: {
-      ...QuadrupedRecipe.SPECIES[props.kind],
+      ...AutoMovieArchetypeQuadruped.SPECIES[props.kind],
       stance: props.body.stance,
     },
     barrel: AutoMovieArchetypeQuadrupedBody.lay(

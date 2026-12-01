@@ -9,7 +9,6 @@ import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import type { AutoMovieArchetypeBoat } from "../AutoMovieArchetypeBoat";
 import { BOAT_MODELS } from "../constants/BOAT_MODELS";
-import { BoatRecipe } from "./BoatRecipe";
 
 /*
  * A rowboat's oars: their sizes from the oarlocks' span, their places in the
@@ -166,7 +165,7 @@ export namespace BoatOars {
     d: Readonly<Partial<Record<AutoMovieArchetypeBoat.Dimension, number>>>,
   ): IGeometry {
     const span: number = d.beam!;
-    const pivot: number = d.depth! - d.draft! + BoatRecipe.LOCK;
+    const pivot: number = d.depth! - d.draft! + AutoMovieArchetypeBoat.LOCK;
     const inboard: number = span / 2 + INBOARD;
     const outboard: number = inboard * RATIO - inboard;
     const half: number = d.bladeWidth! / 2;

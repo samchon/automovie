@@ -5,6 +5,9 @@ import { AutoMovieArchetypeCane } from "./AutoMovieArchetypeCane";
 import { AutoMovieArchetypeInfusionStand } from "./AutoMovieArchetypeInfusionStand";
 import { AutoMovieArchetypeWalker } from "./AutoMovieArchetypeWalker";
 import { MobilityAidRecipe } from "./internal/MobilityAidRecipe";
+import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
+import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
+import { AutoMovieArchetypeMobilityAidData } from "./internal/AutoMovieArchetypeMobilityAidData";
 
 /** Constructs the mobility aid archetype from its recipe. */
 export namespace AutoMovieArchetypeMobilityAid {
@@ -78,7 +81,14 @@ export namespace AutoMovieArchetypeMobilityAid {
    * five legs are counted in the catalogue's photographs of the stand (pp. 13
    * and 16), as its text states no count.
    */
-  export const STAND: Readonly<IStand> = MobilityAidRecipe.STAND;
+  export const STAND: Readonly<AutoMovieArchetypeMobilityAid.IStand> = {
+    legs: 5,
+    castor: 0.075,
+    leg: 0.0337,
+    outer: 1.2,
+    inner: 0.025,
+    base: 8.9,
+  };
 
   /**
    * The cane's offset handle, forward of the shaft, metres: the 120 mm CCOHS
@@ -86,7 +96,7 @@ export namespace AutoMovieArchetypeMobilityAid {
    * (https://www.ccohs.ca/oshanswers/ergonomics/handtools/tooldesign.html), the
    * length a hand closes round.
    */
-  export const HANDLE: number = MobilityAidRecipe.HANDLE;
+  export const HANDLE: number = 0.12;
 
   /**
    * The affordance ids:
@@ -114,8 +124,17 @@ export namespace AutoMovieArchetypeMobilityAid {
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
-    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = MobilityAidRecipe.UNITS;
+    Record<
+      AutoMovieArchetypeMobilityAid.Dimension,
+      AutoMovieArchetypeDrawSession.Unit
+    >
+  > = {
+    height: "m",
+    diameter: "m",
+    width: "m",
+    depth: "m",
+    mass: "kg",
+  };
 
   /**
    * The parameters: the kind, and any free dimension fixed to a value inside
@@ -169,21 +188,116 @@ export namespace AutoMovieArchetypeMobilityAid {
    * (https://shop.drivemedical.com/us/en/products/mobility/walkers/push-button/deluxe-folding-walker-two-button-with-5-wheels/p/10210-1/downloadPdf).
    */
   export const MODELS: Readonly<{
-    [K in Kind]?: Readonly<Record<IKindModels[K], Figures>>;
-  }> = MobilityAidRecipe.MODELS;
+    [MobilityAidRecipe.K in AutoMovieArchetypeMobilityAid.Kind]?: Readonly<
+      Record<
+        AutoMovieArchetypeMobilityAid.IKindModels[MobilityAidRecipe.K],
+        AutoMovieArchetypeMobilityAid.Figures
+      >
+    >;
+  }> = {
+    walker: {
+      adult: { mass: 7.5 * AutoMovieArchetypeUnits.POUND },
+      junior: { mass: 7 * AutoMovieArchetypeUnits.POUND },
+    },
+  };
 
   /**
    * Each walker model's own handle height range, metres: the sheet's 32 to 39
    * in for the adult and 25 to 32.25 in for the junior.
    */
   export const HANDLE_HEIGHTS: Readonly<
-    Partial<Record<Model, IAutoMovieArchetypeBand>>
-  > = MobilityAidRecipe.HANDLE_HEIGHTS;
+    Partial<
+      Record<AutoMovieArchetypeMobilityAid.Model, IAutoMovieArchetypeBand>
+    >
+  > = {
+    adult: AutoMovieArchetypeBand.metres(
+      32 * AutoMovieArchetypeUnits.INCH,
+      39 * AutoMovieArchetypeUnits.INCH,
+      `${AutoMovieArchetypeMobilityAidData.WALKER}: the adult handle heights`,
+    ),
+    junior: AutoMovieArchetypeBand.metres(
+      25 * AutoMovieArchetypeUnits.INCH,
+      32.25 * AutoMovieArchetypeUnits.INCH,
+      `${AutoMovieArchetypeMobilityAidData.WALKER}: the junior handle heights`,
+    ),
+  };
 
   /** The band of each free dimension, by kind. */
   export const BANDS: Readonly<
-    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieArchetypeBand>>>>
-  > = MobilityAidRecipe.BANDS;
+    Record<
+      AutoMovieArchetypeMobilityAid.Kind,
+      Readonly<
+        Partial<
+          Record<
+            AutoMovieArchetypeMobilityAid.Dimension,
+            IAutoMovieArchetypeBand
+          >
+        >
+      >
+    >
+  > = {
+    cane: {
+      height: AutoMovieArchetypeBand.metres(
+        30 * AutoMovieArchetypeUnits.INCH,
+        39 * AutoMovieArchetypeUnits.INCH,
+        AutoMovieArchetypeMobilityAidData.CANE,
+      ),
+      diameter: AutoMovieArchetypeBand.metres(
+        0.75 * AutoMovieArchetypeUnits.INCH,
+        0.75 * AutoMovieArchetypeUnits.INCH,
+        AutoMovieArchetypeMobilityAidData.CANE,
+      ),
+      mass: AutoMovieArchetypeBand.of(
+        "kg",
+        0.85 * AutoMovieArchetypeUnits.POUND,
+        0.85 * AutoMovieArchetypeUnits.POUND,
+        AutoMovieArchetypeMobilityAidData.CANE_MASS,
+        true,
+      ),
+    },
+    walker: {
+      width: AutoMovieArchetypeBand.metres(
+        24 * AutoMovieArchetypeUnits.INCH,
+        24 * AutoMovieArchetypeUnits.INCH,
+        AutoMovieArchetypeMobilityAidData.WALKER,
+      ),
+      depth: AutoMovieArchetypeBand.metres(
+        18 * AutoMovieArchetypeUnits.INCH,
+        18 * AutoMovieArchetypeUnits.INCH,
+        AutoMovieArchetypeMobilityAidData.WALKER,
+        true,
+      ),
+      diameter: AutoMovieArchetypeBand.metres(
+        0.03,
+        0.04,
+        AutoMovieArchetypeMobilityAidData.POWER,
+        true,
+      ),
+    },
+    infusionStand: {
+      height: AutoMovieArchetypeBand.metres(
+        1.43,
+        2.26,
+        AutoMovieArchetypeMobilityAidData.PROVITA,
+      ),
+      diameter: AutoMovieArchetypeBand.metres(
+        0.0337,
+        0.0337,
+        AutoMovieArchetypeMobilityAidData.PROVITA,
+      ),
+      width: AutoMovieArchetypeBand.metres(
+        0.63,
+        0.63,
+        AutoMovieArchetypeMobilityAidData.PROVITA,
+      ),
+      mass: AutoMovieArchetypeBand.of(
+        "kg",
+        12,
+        12,
+        AutoMovieArchetypeMobilityAidData.PROVITA,
+      ),
+    },
+  };
 
   /** The infusion stand's measured construction, the shape of `STAND`. */
   export interface IStand {

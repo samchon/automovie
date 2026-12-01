@@ -1,6 +1,5 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
-import { DraggedRecipe } from "./internal/DraggedRecipe";
 import { AutoMovieArchetypeRefusal } from "../core/AutoMovieArchetypeRefusal";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
@@ -36,15 +35,15 @@ export namespace AutoMovieArchetypeDragged {
     AutoMovieArchetypeDragged.Dimension
   > {
     const d: Record<AutoMovieArchetypeDragged.Dimension, number> = {
-      ...DraggedRecipe.SIZES[params.kind],
+      ...AutoMovieArchetypeDragged.SIZES[params.kind],
     };
     const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeDragged.Dimension> =
       new AutoMovieArchetypeDrawSession<AutoMovieArchetypeDragged.Dimension>(
         "dragged",
-        DraggedRecipe.UNITS,
+        AutoMovieArchetypeDragged.UNITS,
         undefined,
       );
-    for (const key of DraggedRecipe.DIMENSIONS) {
+    for (const key of AutoMovieArchetypeDragged.DIMENSIONS) {
       const value: number = params[key] ?? d[key];
       d[key] = value;
       if (value <= 0)
@@ -209,7 +208,14 @@ export namespace AutoMovieArchetypeDragged {
     | "mass";
 
   /** Every dimension, in declaration order. */
-  export const DIMENSIONS: readonly Dimension[] = DraggedRecipe.DIMENSIONS;
+  export const DIMENSIONS: readonly AutoMovieArchetypeDragged.Dimension[] = [
+    "length",
+    "width",
+    "height",
+    "handleHeight",
+    "handleSpread",
+    "mass",
+  ];
 
   /** The parameters: the kind and any dimension fixed. */
   export interface IParams extends Partial<Record<Dimension, number>> {
@@ -221,8 +227,18 @@ export namespace AutoMovieArchetypeDragged {
 
   /** Each dimension's unit. */
   export const UNITS: Readonly<
-    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = DraggedRecipe.UNITS;
+    Record<
+      AutoMovieArchetypeDragged.Dimension,
+      AutoMovieArchetypeDrawSession.Unit
+    >
+  > = {
+    length: "m",
+    width: "m",
+    height: "m",
+    handleHeight: "m",
+    handleSpread: "m",
+    mass: "kg",
+  };
 
   /**
    * Construction estimates per kind, none read from a maker: a walking plough
@@ -231,8 +247,44 @@ export namespace AutoMovieArchetypeDragged {
    * 1.5 m harrow; a 4 m log 0.4 m through; a 2 m by 0.9 m sledge.
    */
   export const SIZES: Readonly<
-    Record<Kind, Readonly<Record<Dimension, number>>>
-  > = DraggedRecipe.SIZES;
+    Record<
+      AutoMovieArchetypeDragged.Kind,
+      Readonly<Record<AutoMovieArchetypeDragged.Dimension, number>>
+    >
+  > = {
+    plough: {
+      length: 2.4,
+      width: 0.25,
+      height: 0.45,
+      handleHeight: 1.15,
+      handleSpread: 0.45,
+      mass: 60,
+    },
+    harrow: {
+      length: 1.5,
+      width: 1.2,
+      height: 0.15,
+      handleHeight: 1,
+      handleSpread: 1,
+      mass: 50,
+    },
+    log: {
+      length: 4,
+      width: 0.4,
+      height: 0.2,
+      handleHeight: 1,
+      handleSpread: 1,
+      mass: 300,
+    },
+    sledge: {
+      length: 2,
+      width: 0.9,
+      height: 0.35,
+      handleHeight: 1,
+      handleSpread: 1,
+      mass: 80,
+    },
+  };
 }
 
 /*

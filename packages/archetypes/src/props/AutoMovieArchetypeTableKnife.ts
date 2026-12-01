@@ -3,6 +3,7 @@ import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import { HandToolDraw } from "./internal/HandToolDraw";
+import { AutoMovieArchetypeTool } from "./AutoMovieArchetypeTool";
 
 /**
  * Constructs a table knife proxy with a precision grip and a food-side edge
@@ -48,7 +49,7 @@ export namespace AutoMovieArchetypeTableKnife {
     builder.box(
       "blade",
       AutoMovieEngineVector3.create(
-        width * HandToolDraw.KNIFE_THICKNESS,
+        width * AutoMovieArchetypeTool.KNIFE_THICKNESS,
         d.blade!,
         width,
       ),

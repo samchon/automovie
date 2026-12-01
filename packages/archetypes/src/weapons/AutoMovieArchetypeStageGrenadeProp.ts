@@ -1,7 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeProjectile } from "./AutoMovieArchetypeProjectile";
 import { StageTokenConstruction } from "./internal/StageTokenConstruction";
-import { ProjectileRecipe } from "./internal/ProjectileRecipe";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import { stageTokenSphere } from "./internal/stageTokenSphere";
 
@@ -36,7 +35,7 @@ export namespace AutoMovieArchetypeStageGrenadeProp {
         const top: number = d.length!;
         builder.rod(
           "fuze",
-          d.diameter! * ProjectileRecipe.FUZE,
+          d.diameter! * AutoMovieArchetypeProjectile.FUZE,
           AutoMovieEngineVector3.create(0, d.diameter!, 0),
           AutoMovieEngineVector3.create(0, top, 0),
           { color: "#3f4a3a" },

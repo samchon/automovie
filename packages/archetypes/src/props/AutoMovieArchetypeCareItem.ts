@@ -7,6 +7,11 @@ import { AutoMovieArchetypeSqueezeTube } from "./AutoMovieArchetypeSqueezeTube";
 import { AutoMovieArchetypeTissue } from "./AutoMovieArchetypeTissue";
 import { AutoMovieArchetypeToothbrush } from "./AutoMovieArchetypeToothbrush";
 import { GroomingPropDraw } from "./internal/GroomingPropDraw";
+import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
+import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
+import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
+import { GroomingPropDrawData } from "./internal/GroomingPropDrawData";
+import { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 
 /** Replays six saved personal-care recipes through their named producers. */
 export namespace AutoMovieArchetypeCareItem {
@@ -100,14 +105,23 @@ export namespace AutoMovieArchetypeCareItem {
   export type Kind = GroomingPropDraw.Kind;
 
   /** The six accepted saved selectors in gallery order. */
-  export const KINDS: typeof GroomingPropDraw.KINDS = GroomingPropDraw.KINDS;
+  export const KINDS: readonly GroomingPropDraw.Kind[] = [
+    "tissue",
+    "comb",
+    "toothbrush",
+    "tube",
+    "razor",
+    "lipstick",
+  ];
 
   /** Estimated razor head size in metres, 0.04 across X and 0.015 along Z. */
-  export const CARTRIDGE: typeof GroomingPropDraw.CARTRIDGE =
-    GroomingPropDraw.CARTRIDGE;
+  export const CARTRIDGE: Readonly<GroomingPropDraw.ICartridge> = {
+    width: 0.04,
+    depth: 0.015,
+  };
 
   /** Exposed length of the lipstick bullet in metres, 0.015. */
-  export const BULLET: typeof GroomingPropDraw.BULLET = GroomingPropDraw.BULLET;
+  export const BULLET: number = 0.015;
 
   /**
    * The affordance ids across the six kinds; each kind's own producer documents
@@ -132,7 +146,14 @@ export namespace AutoMovieArchetypeCareItem {
   export type Dimension = GroomingPropDraw.Dimension;
 
   /** Units for the saved recipe's dimensions and model figures. */
-  export const UNITS: typeof GroomingPropDraw.UNITS = GroomingPropDraw.UNITS;
+  export const UNITS: Readonly<
+    Record<GroomingPropDraw.Dimension, AutoMovieArchetypeDrawSession.Unit>
+  > = {
+    length: "m",
+    width: "m",
+    thickness: "m",
+    mass: "kg",
+  };
 
   /**
    * Saved selector, optional scene ID, applicable finite measurements and tube
@@ -150,11 +171,90 @@ export namespace AutoMovieArchetypeCareItem {
    * Tube diameters and whole razor measurements, with the default record first
    * for each kind.
    */
-  export const MODELS: typeof GroomingPropDraw.MODELS = GroomingPropDraw.MODELS;
+  export const MODELS: Readonly<{
+    [GroomingPropDraw.K in GroomingPropDraw.Kind]?: Readonly<
+      Record<
+        GroomingPropDraw.IKindModels[GroomingPropDraw.K],
+        GroomingPropDraw.Figures
+      >
+    >;
+  }> = {
+    tube: {
+      alltub13_5: { width: 0.0135 },
+      alltub19: { width: 0.019 },
+      alltub22: { width: 0.022 },
+      alltub25: { width: 0.025 },
+      alltub28: { width: 0.028 },
+      alltub30: { width: 0.03 },
+      alltub35: { width: 0.035 },
+      alltub38: { width: 0.038 },
+      alltub40: { width: 0.04 },
+      alltub50: { width: 0.05 },
+    },
+    razor: {
+      edwinJagger: { length: 0.129, mass: 0.087 },
+      gilletteMach3: {
+        length: 5.4 * AutoMovieArchetypeUnits.INCH,
+        mass: 0.035,
+      },
+    },
+  };
 
   /** Allowed length bands in metres for each Alltub diameter. */
-  export const TUBE_LENGTHS: typeof GroomingPropDraw.TUBE_LENGTHS =
-    GroomingPropDraw.TUBE_LENGTHS;
+  export const TUBE_LENGTHS: Readonly<
+    Partial<Record<GroomingPropDraw.Model, IAutoMovieArchetypeBand>>
+  > = {
+    alltub13_5: AutoMovieArchetypeBand.metres(
+      0.045,
+      0.16,
+      `${GroomingPropDrawData.ALLTUB}: the 13.5 mm tube's lengths`,
+    ),
+    alltub19: AutoMovieArchetypeBand.metres(
+      0.045,
+      0.16,
+      `${GroomingPropDrawData.ALLTUB}: the 19 mm tube's lengths`,
+    ),
+    alltub22: AutoMovieArchetypeBand.metres(
+      0.075,
+      0.125,
+      `${GroomingPropDrawData.ALLTUB}: the 22 mm tube's lengths`,
+    ),
+    alltub25: AutoMovieArchetypeBand.metres(
+      0.075,
+      0.16,
+      `${GroomingPropDrawData.ALLTUB}: the 25 mm tube's lengths`,
+    ),
+    alltub28: AutoMovieArchetypeBand.metres(
+      0.075,
+      0.19,
+      `${GroomingPropDrawData.ALLTUB}: the 28 mm tube's lengths`,
+    ),
+    alltub30: AutoMovieArchetypeBand.metres(
+      0.075,
+      0.19,
+      `${GroomingPropDrawData.ALLTUB}: the 30 mm tube's lengths`,
+    ),
+    alltub35: AutoMovieArchetypeBand.metres(
+      0.075,
+      0.181,
+      `${GroomingPropDrawData.ALLTUB}: the 35 mm tube's lengths`,
+    ),
+    alltub38: AutoMovieArchetypeBand.metres(
+      0.075,
+      0.205,
+      `${GroomingPropDrawData.ALLTUB}: the 38 mm tube's lengths`,
+    ),
+    alltub40: AutoMovieArchetypeBand.metres(
+      0.06,
+      0.2,
+      `${GroomingPropDrawData.ALLTUB}: the 40 mm tube's lengths`,
+    ),
+    alltub50: AutoMovieArchetypeBand.metres(
+      0.06,
+      0.2,
+      `${GroomingPropDrawData.ALLTUB}: the 50 mm tube's lengths`,
+    ),
+  };
 
   /**
    * Dimensions by saved kind. The selected tube diameter supplies its own

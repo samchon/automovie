@@ -1,8 +1,9 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { KerbRecipe } from "./internal/KerbRecipe";
 import { createKerb } from "./internal/createKerb";
+import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
+import { AutoMovieArchetypeKerbData } from "./internal/AutoMovieArchetypeKerbData";
 
 /** Public operations for Auto Movie Archetype Kerb. */
 export namespace AutoMovieArchetypeKerb {
@@ -72,15 +73,74 @@ export namespace AutoMovieArchetypeKerb {
   }
 
   /** Every kind, for a caller that reads one at run time. */
-  export const KINDS: readonly Kind[] = KerbRecipe.KINDS;
+  export const KINDS: readonly AutoMovieArchetypeKerb.Kind[] = ["kerb", "step"];
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
-    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = KerbRecipe.UNITS;
+    Record<AutoMovieArchetypeKerb.Dimension, AutoMovieArchetypeDrawSession.Unit>
+  > = {
+    height: "m",
+    depth: "m",
+    length: "m",
+    mass: "kg",
+  };
 
   /** The band of each free dimension, by kind. */
   export const BANDS: Readonly<
-    Record<Kind, Readonly<Record<Dimension, IAutoMovieArchetypeBand>>>
-  > = KerbRecipe.BANDS;
+    Record<
+      AutoMovieArchetypeKerb.Kind,
+      Readonly<
+        Record<AutoMovieArchetypeKerb.Dimension, IAutoMovieArchetypeBand>
+      >
+    >
+  > = {
+    kerb: {
+      height: AutoMovieArchetypeBand.metres(
+        0.1,
+        0.15,
+        AutoMovieArchetypeKerbData.UPSTAND,
+      ),
+      depth: AutoMovieArchetypeBand.metres(
+        0.125,
+        0.125,
+        AutoMovieArchetypeKerbData.HB2,
+      ),
+      length: AutoMovieArchetypeBand.metres(
+        0.915,
+        0.915,
+        AutoMovieArchetypeKerbData.HB2,
+      ),
+      mass: AutoMovieArchetypeBand.of(
+        "kg",
+        72,
+        72,
+        `${AutoMovieArchetypeKerbData.HB2}: the whole unit, its bedded part below the road not modelled`,
+      ),
+    },
+    step: {
+      height: AutoMovieArchetypeBand.metres(
+        0.196,
+        0.196,
+        `${AutoMovieArchetypeKerbData.IRC}: the riser's limit, which the model takes`,
+      ),
+      depth: AutoMovieArchetypeBand.metres(
+        0.254,
+        0.254,
+        `${AutoMovieArchetypeKerbData.IRC}: the tread's limit, which the model takes`,
+      ),
+      length: AutoMovieArchetypeBand.metres(
+        0.9,
+        1.2,
+        "a step's width; the code read sets the riser and the tread only",
+        true,
+      ),
+      mass: AutoMovieArchetypeBand.of(
+        "kg",
+        40,
+        150,
+        "a concrete or timber step; no source read gives a weight",
+        true,
+      ),
+    },
+  };
 }

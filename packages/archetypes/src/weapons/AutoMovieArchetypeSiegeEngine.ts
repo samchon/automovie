@@ -55,7 +55,7 @@ export namespace AutoMovieArchetypeSiegeEngine {
     const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeSiegeEngine.Dimension> =
       new AutoMovieArchetypeDrawSession<AutoMovieArchetypeSiegeEngine.Dimension>(
         "siegeEngine",
-        SiegeEngineRecipe.UNITS,
+        AutoMovieArchetypeSiegeEngine.UNITS,
         seed,
         params,
       );
@@ -90,7 +90,10 @@ export namespace AutoMovieArchetypeSiegeEngine {
   export type Kind = "trebuchet" | "mangonel";
 
   /** Every kind, for a caller that reads one at run time. */
-  export const KINDS: readonly Kind[] = SiegeEngineRecipe.KINDS;
+  export const KINDS: readonly AutoMovieArchetypeSiegeEngine.Kind[] = [
+    "trebuchet",
+    "mangonel",
+  ];
 
   /**
    * The affordance ids:
@@ -146,8 +149,25 @@ export namespace AutoMovieArchetypeSiegeEngine {
 
   /** Each dimension's unit. */
   export const UNITS: Readonly<
-    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = SiegeEngineRecipe.UNITS;
+    Record<
+      AutoMovieArchetypeSiegeEngine.Dimension,
+      AutoMovieArchetypeDrawSession.Unit
+    >
+  > = {
+    armLength: "m",
+    shortArm: "m",
+    armMass: "kg",
+    counterweight: "kg",
+    projectile: "kg",
+    axleHeight: "m",
+    frameWidth: "m",
+    cocked: "degrees",
+    reach: "degrees",
+    release: "degrees",
+    winchRadius: "m",
+    winchRatio: "",
+    mass: "kg",
+  };
 
   /**
    * The parameters: the kind, and any dimension fixed to a value inside its

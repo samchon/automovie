@@ -44,7 +44,6 @@ import { AutoMovieHumanF1SourceScope } from "./AutoMovieHumanF1SourceScope";
 import { AutoMovieHumanSegmentFrame } from "./AutoMovieHumanSegmentFrame";
 import { AutoMovieHumanF1Antihelix } from "./f1/AutoMovieHumanF1Antihelix";
 import { AutoMovieHumanF1Arm } from "./f1/AutoMovieHumanF1Arm";
-import { AutoMovieHumanF1ArmEnd } from "./f1/AutoMovieHumanF1ArmEnd";
 import { AutoMovieHumanF1Breast } from "./f1/AutoMovieHumanF1Breast";
 import { AutoMovieHumanF1Concha } from "./f1/AutoMovieHumanF1Concha";
 import { AutoMovieHumanF1FingerIndex } from "./f1/AutoMovieHumanF1FingerIndex";
@@ -939,7 +938,7 @@ export namespace AutoMovieHumanF1 {
    * turn still follows, and the arm stops 3 mm before it so that the band
    * starts on the arm's own surface, not on a ring the hand's fit also claims.
    */
-  export const ARM_TO_MM: number = AutoMovieHumanF1ArmEnd.TO_MM;
+  export const ARM_TO_MM: number = 445;
 
   /**
    * The band joining the arm's end to the hand
@@ -1070,8 +1069,10 @@ export namespace AutoMovieHumanF1 {
    * 5 to 8 mm in, the farther the higher, so its loop, 2.5 mm outside this
    * curve, stays on the face's own skin.
    */
-  export const NOSE_RAILS_MM: readonly number[] =
-    AutoMovieHumanF1RootRails.nose;
+  export const NOSE_RAILS_MM: number[] = [
+    10, 9.5, 8, 7, 6, 5, 3.5, 2.5, 2, 2, 1.5, 1.5, 3, 5.5, 8, 8.5, 9, 8.5, 8,
+    5.5, 3, 1.5, 1.5, 2, 2, 2.5, 3.5, 5, 6, 7, 8, 9.5,
+  ];
 
   /**
    * The nose's band's cross profiles (`IAutoMovieConstructionPort.IProfile`),

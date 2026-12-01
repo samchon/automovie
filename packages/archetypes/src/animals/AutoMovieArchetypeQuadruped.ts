@@ -23,6 +23,18 @@ import { QuadrupedRecord } from "./quadruped/QuadrupedRecord";
 import type { QuadrupedTimedCues } from "./quadruped/QuadrupedTimedCues";
 import type { createCohortQuadruped } from "./quadruped/createCohortQuadruped";
 import { rideQuadruped } from "./quadruped/rideQuadruped";
+import { AutoMovieArchetypeEquineGait } from "./AutoMovieArchetypeEquineGait";
+import { buildDogBody } from "./dog/buildDogBody";
+import { DogGait } from "./dog/DogGait";
+import { AnnularFitting } from "./fittings/AnnularFitting";
+import { CatBody } from "./cat/CatBody";
+import { CatGait } from "./cat/CatGait";
+import { buildOxBody } from "./ox/buildOxBody";
+import { OxGait } from "./ox/OxGait";
+import { buildCamelBody } from "./camel/buildCamelBody";
+import { CamelGait } from "./camel/CamelGait";
+import { buildDeerBody } from "./deer/buildDeerBody";
+import { DeerGait } from "./deer/DeerGait";
 
 /**
  * Constructs the quadruped archetype from its recipe.
@@ -97,7 +109,17 @@ export namespace AutoMovieArchetypeQuadruped {
     | "deer";
 
   /** Every kind, for a caller that reads one at run time. */
-  export const KINDS: readonly Kind[] = QuadrupedRecipe.KINDS;
+  export const KINDS: readonly AutoMovieArchetypeQuadruped.Kind[] = [
+    "horse",
+    "pony",
+    "donkey",
+    "mule",
+    "dog",
+    "cat",
+    "ox",
+    "camel",
+    "deer",
+  ];
 
   /** The four existing equids, which share the horse tack contract. */
   export const EQUIDS: readonly ("horse" | "pony" | "donkey" | "mule")[] = [
@@ -274,8 +296,121 @@ export namespace AutoMovieArchetypeQuadruped {
    * mass. For the donkey and the mule the table is an estimate: no study gives
    * their duty factors, limb phases or transitions.
    */
-  export const SPECIES: Readonly<Record<Kind, ISpecies>> =
-    QuadrupedRecipe.SPECIES;
+  export const SPECIES: Readonly<
+    Record<
+      AutoMovieArchetypeQuadruped.Kind,
+      AutoMovieArchetypeQuadruped.ISpecies
+    >
+  > = {
+    horse: {
+      archetype: AutoMovieArchetypeHorse.PROFILE.archetype,
+      stance: AutoMovieArchetypeHorse.STANCE,
+      table: AutoMovieArchetypeEquineGait.TABLE,
+      foot: "hoof",
+      nodding: QuadrupedRecipe.BRIDLED,
+      noddingContacts: [],
+    },
+    pony: {
+      archetype: AutoMovieArchetypePony.ARCHETYPE,
+      stance: AutoMovieArchetypeHorse.STANCE,
+      table: AutoMovieArchetypeEquineGait.TABLE,
+      foot: "hoof",
+      nodding: QuadrupedRecipe.BRIDLED,
+      noddingContacts: [],
+    },
+    donkey: {
+      archetype: AutoMovieArchetypeDonkey.ARCHETYPE,
+      stance: AutoMovieArchetypeHorse.STANCE,
+      table: AutoMovieArchetypeEquineGait.TABLE,
+      foot: "hoof",
+      nodding: QuadrupedRecipe.BRIDLED,
+      noddingContacts: [],
+    },
+    mule: {
+      archetype: AutoMovieArchetypeMule.ARCHETYPE,
+      stance: AutoMovieArchetypeHorse.STANCE,
+      table: AutoMovieArchetypeEquineGait.TABLE,
+      foot: "hoof",
+      nodding: QuadrupedRecipe.BRIDLED,
+      noddingContacts: [],
+    },
+    dog: {
+      archetype: "dog",
+
+      // The pet cohort's stance; each built dog publishes its own cohort's.
+      stance: buildDogBody("pet").stance,
+      table: DogGait.TABLE,
+      foot: "paw",
+      nodding: [
+        "neck",
+        "head",
+        "leftEar",
+        "rightEar",
+        ...AnnularFitting.ids("collar"),
+        "lead",
+      ],
+      noddingContacts: ["lead"],
+    },
+    cat: {
+      archetype: "cat",
+      stance: CatBody().stance,
+      table: CatGait.TABLE,
+      foot: "paw",
+      nodding: ["neck", "head", "leftEar", "rightEar"],
+    },
+    ox: {
+      archetype: "ox",
+      stance: buildOxBody().stance,
+      table: OxGait.TABLE,
+      foot: "hoof",
+      nodding: [
+        "neck",
+        "head",
+        "leftEar",
+        "rightEar",
+        "leftHorn",
+        "rightHorn",
+        ...AnnularFitting.ids("collar"),
+        "lead",
+        "yoke-beam",
+        "yoke-bearing",
+        "yoke-bearing-link",
+        "yoke-hitch-link",
+        "yoke-hitch-base",
+        "yoke-hitch-upright--1",
+        "yoke-hitch-upright-1",
+      ],
+      // The roper's head and horns targets ride the head with the nod; the heel target between the hocks keeps trunk carriage.
+      noddingContacts: ["lead", "hitch", "head", "horns"],
+    },
+    camel: {
+      archetype: "camel",
+      stance: buildCamelBody().stance,
+      table: CamelGait.TABLE,
+      foot: "paw",
+      nodding: ["neck", "head", ...AnnularFitting.ids("collar"), "lead"],
+      noddingContacts: ["lead"],
+    },
+    deer: {
+      archetype: "deer",
+      stance: buildDeerBody().stance,
+      table: DeerGait.TABLE,
+      foot: "hoof",
+      nodding: [
+        "neck",
+        "head",
+        "leftAntler",
+        "rightAntler",
+        "leftAntlerTine1",
+        "leftAntlerTine2",
+        "rightAntlerTine1",
+        "rightAntlerTine2",
+        ...AnnularFitting.ids("collar"),
+        "lead",
+      ],
+      noddingContacts: ["lead"],
+    },
+  };
 
   /**
    * What a quadruped's producer publishes with it

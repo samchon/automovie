@@ -3,6 +3,7 @@ import { type HandToolDraw } from "./internal/HandToolDraw";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
+import { AutoMovieArchetypeTool } from "./AutoMovieArchetypeTool";
 
 /** Constructs a hand-saw proxy with a heel grip and a full-length tooth edge. */
 export namespace AutoMovieArchetypeHandSaw {
@@ -55,7 +56,7 @@ export namespace AutoMovieArchetypeHandSaw {
       AutoMovieEngineVector3.create(
         0,
         handle + d.blade! / 2,
-        HandToolDraw.BLADE_DEPTH / 2,
+        AutoMovieArchetypeTool.BLADE_DEPTH / 2,
       ),
       centre,
     );
@@ -67,11 +68,11 @@ export namespace AutoMovieArchetypeHandSaw {
       radius,
       AutoMovieEngineVector3.subtract(
         centre,
-        AutoMovieEngineVector3.scale(across, HandToolDraw.GRIP / 2),
+        AutoMovieEngineVector3.scale(across, AutoMovieArchetypeTool.GRIP / 2),
       ),
       AutoMovieEngineVector3.add(
         centre,
-        AutoMovieEngineVector3.scale(across, HandToolDraw.GRIP / 2),
+        AutoMovieEngineVector3.scale(across, AutoMovieArchetypeTool.GRIP / 2),
       ),
       { color: "#8a5a35" },
     );
@@ -87,18 +88,22 @@ export namespace AutoMovieArchetypeHandSaw {
       extent: null,
       grip: "power",
       aperture: 2 * radius,
-      length: HandToolDraw.GRIP,
+      length: AutoMovieArchetypeTool.GRIP,
     });
 
     builder.box(
       "blade",
-      AutoMovieEngineVector3.create(0.001, d.blade!, HandToolDraw.BLADE_DEPTH),
+      AutoMovieEngineVector3.create(
+        0.001,
+        d.blade!,
+        AutoMovieArchetypeTool.BLADE_DEPTH,
+      ),
       AutoMovieEngineVector3.create(0, handle + d.blade! / 2, 0),
       { color: "#b9bcc0", density: 11 },
     );
     // The heel cheeks close the rigid loop between the grip and the blade root.
     const heelRadius: number = radius / 2;
-    const heelReach: number = HandToolDraw.GRIP / 2 - radius;
+    const heelReach: number = AutoMovieArchetypeTool.GRIP / 2 - radius;
     for (const [part, side] of [
       ["heelFront", 1],
       ["heelBack", -1],
@@ -110,7 +115,7 @@ export namespace AutoMovieArchetypeHandSaw {
         AutoMovieEngineVector3.create(
           0,
           handle + heelRadius,
-          (side * HandToolDraw.BLADE_DEPTH) / 3,
+          (side * AutoMovieArchetypeTool.BLADE_DEPTH) / 3,
         ),
         { color: "#8a5a35" },
       );
@@ -122,7 +127,7 @@ export namespace AutoMovieArchetypeHandSaw {
         AutoMovieEngineVector3.create(
           0,
           handle + d.blade! / 2,
-          HandToolDraw.BLADE_DEPTH / 2,
+          AutoMovieArchetypeTool.BLADE_DEPTH / 2,
         ),
         AutoMovieEngineVector3.create(0, 0, 1),
         AutoMovieEngineVector3.create(0, 1, 0),

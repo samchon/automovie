@@ -1,8 +1,6 @@
-import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
-import { SmokingPropDrawData } from "./SmokingPropDrawData";
+import { AutoMovieArchetypeSmoking } from "../AutoMovieArchetypeSmoking";
 
 /*
  * The seeded recipes originally published as `createSmoking`.
@@ -12,11 +10,6 @@ export namespace SmokingPropDraw {
    * The kinds.
    */
   export type Kind = "cigarette" | "lighter";
-
-  /*
-   * Every kind, for a caller that reads one at run time.
-   */
-  export const KINDS: readonly Kind[] = ["cigarette", "lighter"];
 
   /*
    * The affordance ids:
@@ -43,19 +36,6 @@ export namespace SmokingPropDraw {
    * - `mass`: kilograms.
    */
   export type Dimension = "length" | "diameter" | "width" | "filter" | "mass";
-
-  /*
-   * Each dimension's unit, which its band and any model's figure for it share.
-   */
-  export const UNITS: Readonly<
-    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = {
-    length: "m",
-    diameter: "m",
-    width: "m",
-    filter: "m",
-    mass: "kg",
-  };
 
   /*
    * The parameters: the kind, and any free dimension fixed to a value inside
@@ -105,58 +85,6 @@ export namespace SmokingPropDraw {
   export type Model = IKindModels[Kind];
 
   /*
-   * Each kind's models whole, the default first: a lighter's height (length),
-   * thickness (diameter), width and mass, 8.2 x 1.5 x 2.5 cm and 24.667 g for
-   * the J26 and 6.2 x 1.1 x 2.2 cm and 13 g for the J25
-   * (https://bicgraphic.com/gb/bic-j26-lighter-3460002320.html,
-   * https://www.bicgraphic.com/fi/bic-j25-lighter-3460002360.html).
-   */
-  export const MODELS: Readonly<{
-    [K in Kind]?: Readonly<Record<IKindModels[K], Figures>>;
-  }> = {
-    lighter: {
-      J26: { length: 0.082, diameter: 0.015, width: 0.025, mass: 0.024667 },
-      J25: { length: 0.062, diameter: 0.011, width: 0.022, mass: 0.013 },
-    },
-  };
-
-  /*
-   * The band of each free dimension, by kind; a lighter's are its model's.
-   */
-  export const BANDS: Readonly<
-    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieArchetypeBand>>>>
-  > = {
-    cigarette: {
-      length: AutoMovieArchetypeBand.metres(
-        0.07,
-        0.1,
-        SmokingPropDrawData.CIGARETTE,
-        true,
-      ),
-      diameter: AutoMovieArchetypeBand.metres(
-        0.0079,
-        0.0079,
-        SmokingPropDrawData.CIGARETTE,
-        true,
-      ),
-      filter: AutoMovieArchetypeBand.metres(
-        0.02,
-        0.027,
-        SmokingPropDrawData.CIGARETTE,
-        true,
-      ),
-      mass: AutoMovieArchetypeBand.of(
-        "kg",
-        0.0008,
-        0.001,
-        AutoMovieArchetypeBand.TYPICAL_MASS,
-        true,
-      ),
-    },
-    lighter: {},
-  };
-
-  /*
    * What prepare prepares for its caller.
    */
   export interface IPrepareResult<Id extends Affordance> {
@@ -190,19 +118,19 @@ export namespace SmokingPropDraw {
     const draw: AutoMovieArchetypeDrawSession<Dimension> =
       new AutoMovieArchetypeDrawSession<Dimension>(
         "smoking",
-        UNITS,
+        AutoMovieArchetypeSmoking.UNITS,
         seed,
         params,
       );
     const drawn: Partial<Record<Dimension, number>> = draw.dimensions(
-      BANDS[kind],
-      BANDS,
+      AutoMovieArchetypeSmoking.BANDS[kind],
+      AutoMovieArchetypeSmoking.BANDS,
     );
     // A lighter is one of BIC's two models whole.
     const model: IPrepareModel = draw.model<Model>(
       "model",
       params.model,
-      MODELS[kind],
+      AutoMovieArchetypeSmoking.MODELS[kind],
     );
     const d: Partial<Record<Dimension, number>> = {
       ...drawn,

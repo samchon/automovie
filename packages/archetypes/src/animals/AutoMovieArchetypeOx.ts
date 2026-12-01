@@ -1,7 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { type AutoMovieArchetypeQuadrupedBody } from "./AutoMovieArchetypeQuadrupedBody";
 import { AutoMovieArchetypeQuadrupedEquipment } from "./AutoMovieArchetypeQuadrupedEquipment";
-import { OxRecipe } from "./internal/OxRecipe";
 import { createCohortQuadruped } from "./quadruped/createCohortQuadruped";
 import { OX_BODY_MEASURES } from "./ox/constants/OX_BODY_MEASURES";
 import { buildOxBody } from "./ox/buildOxBody";
@@ -71,7 +70,8 @@ export namespace AutoMovieArchetypeOx {
             const x: number = (sign * rig.headRadius) / 2;
             const y: number = rig.poll.y + rig.headRadius / 2;
             const hornRadius: number =
-              OX_BODY_MEASURES.horn * OxRecipe.CONSTRUCTION.hornRadius;
+              OX_BODY_MEASURES.horn *
+              AutoMovieArchetypeOx.CONSTRUCTION.hornRadius;
             const horn: IAutoMovieVector3 =
               AutoMovieArchetypeQuadrupedHeadAttachment.attach(
                 rig,
@@ -91,7 +91,8 @@ export namespace AutoMovieArchetypeOx {
               { color: "#c0ac7a" },
             );
             const earRadius: number =
-              OX_BODY_MEASURES.ear * OxRecipe.CONSTRUCTION.earRadius;
+              OX_BODY_MEASURES.ear *
+              AutoMovieArchetypeOx.CONSTRUCTION.earRadius;
             const ear: IAutoMovieVector3 =
               AutoMovieArchetypeQuadrupedHeadAttachment.attach(
                 rig,
@@ -174,7 +175,10 @@ export namespace AutoMovieArchetypeOx {
    * Radius/length ratios of coarse identifying rods; not anatomical
    * measurements.
    */
-  export const CONSTRUCTION: Readonly<IConstruction> = OxRecipe.CONSTRUCTION;
+  export const CONSTRUCTION: Readonly<AutoMovieArchetypeOx.IConstruction> = {
+    hornRadius: 0.06,
+    earRadius: 0.07,
+  };
 
   /**
    * The coarse horn and ear rods' proportions, the shape of `CONSTRUCTION`; not

@@ -1,4 +1,3 @@
-import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import { SCENIC_CONTAINER_BANDS } from "../constants/SCENIC_CONTAINER_BANDS";
 import type { createScenicContainer } from "./createScenicContainer";
@@ -9,18 +8,6 @@ import type { createScenicContainer } from "./createScenicContainer";
  * imports it.
  */
 export namespace ScenicContainerRecipe {
-  /*
-   * Units used by the dimension draw.
-   */
-  export const UNITS: Readonly<
-    Record<createScenicContainer.Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = {
-    width: "m",
-    depth: "m",
-    height: "m",
-    mass: "kg",
-  };
-
   /*
    * Illustrative sizing bands and their sources by kind.
    */

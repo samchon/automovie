@@ -2,6 +2,7 @@ import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { type GroomingPropDraw } from "./internal/GroomingPropDraw";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
+import { AutoMovieArchetypeCareItem } from "./AutoMovieArchetypeCareItem";
 
 /** Constructs an exposed lipstick tip and a precision grip on its case. */
 export namespace AutoMovieArchetypeLipstick {
@@ -49,7 +50,7 @@ export namespace AutoMovieArchetypeLipstick {
       AutoMovieEngineVector3.create(
         0,
         width / 2,
-        length - GroomingPropDraw.BULLET,
+        length - AutoMovieArchetypeCareItem.BULLET,
       ),
       { color: "#1d1f22" },
     );
@@ -59,7 +60,7 @@ export namespace AutoMovieArchetypeLipstick {
       AutoMovieEngineVector3.create(
         0,
         width / 2,
-        length - GroomingPropDraw.BULLET,
+        length - AutoMovieArchetypeCareItem.BULLET,
       ),
       AutoMovieEngineVector3.create(0, width / 2, length),
       { color: "#b22234" },
@@ -72,7 +73,7 @@ export namespace AutoMovieArchetypeLipstick {
         AutoMovieEngineVector3.create(
           0,
           width / 2,
-          (length - GroomingPropDraw.BULLET) / 2,
+          (length - AutoMovieArchetypeCareItem.BULLET) / 2,
         ),
         AutoMovieEngineVector3.create(0, 1, 0),
         AutoMovieEngineVector3.create(0, 0, 1),
@@ -80,7 +81,7 @@ export namespace AutoMovieArchetypeLipstick {
       extent: null,
       grip: "precision",
       aperture: width,
-      length: length - GroomingPropDraw.BULLET,
+      length: length - AutoMovieArchetypeCareItem.BULLET,
     });
     builder.affordance({
       id: "face",

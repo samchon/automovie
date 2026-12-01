@@ -5,7 +5,6 @@ import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder"
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeTray } from "../AutoMovieArchetypeTray";
-import { TrayRecipe } from "./TrayRecipe";
 
 /*
  * Open hand carriers with shared floor and wall geometry and separate gripping
@@ -33,7 +32,7 @@ export namespace TrayConstruction {
     const { builder, d }: ReturnType<typeof draw<ServingTrayContact>> =
       draw<ServingTrayContact>("tray", params, seed);
     const hx: number = d.width / 2;
-    const up: number = (d.height + TrayRecipe.WALL) / 2;
+    const up: number = (d.height + AutoMovieArchetypeTray.WALL) / 2;
     for (const [id, sign] of [
       ["leftHandle", 1],
       ["rightHandle", -1],
@@ -44,7 +43,7 @@ export namespace TrayConstruction {
         symmetry: "none",
         frame: AutoMovieArchetypeFrame.facing(
           AutoMovieEngineVector3.create(
-            sign * (hx - TrayRecipe.WALL / 2),
+            sign * (hx - AutoMovieArchetypeTray.WALL / 2),
             up,
             0,
           ),
@@ -53,7 +52,7 @@ export namespace TrayConstruction {
         ),
         extent: null,
         grip: "hook",
-        aperture: TrayRecipe.WALL,
+        aperture: AutoMovieArchetypeTray.WALL,
         length: d.depth / 2,
       });
     // A waiter's flat hand under the floor's centre, fingers spread
@@ -69,14 +68,14 @@ export namespace TrayConstruction {
       ),
       extent: null,
       grip: "hook",
-      aperture: TrayRecipe.WALL,
+      aperture: AutoMovieArchetypeTray.WALL,
       length: d.depth / 2,
     });
     builder.affordance({
       id: "rest",
       kind: "socket",
       frame: AutoMovieArchetypeFrame.upright(
-        AutoMovieEngineVector3.create(0, TrayRecipe.WALL, 0),
+        AutoMovieEngineVector3.create(0, AutoMovieArchetypeTray.WALL, 0),
       ),
       extent: null,
     });
@@ -98,31 +97,39 @@ export namespace TrayConstruction {
     const { builder, d }: ReturnType<typeof draw<BasketContact>> =
       draw<BasketContact>("basket", params, seed);
     const hz: number = d.depth / 2;
-    const bar: number = d.height + TrayRecipe.CLEARANCE;
+    const bar: number = d.height + AutoMovieArchetypeTray.CLEARANCE;
     for (const [id, sign] of [
       ["frontPost", 1],
       ["backPost", -1],
     ] as const)
       builder.rod(
         id,
-        TrayRecipe.GRIP / 2,
+        AutoMovieArchetypeTray.GRIP / 2,
         AutoMovieEngineVector3.create(
           0,
           d.height,
-          sign * (hz - TrayRecipe.WALL / 2),
+          sign * (hz - AutoMovieArchetypeTray.WALL / 2),
         ),
         AutoMovieEngineVector3.create(
           0,
           bar,
-          sign * (hz - TrayRecipe.WALL / 2),
+          sign * (hz - AutoMovieArchetypeTray.WALL / 2),
         ),
         { color: "#b08d57" },
       );
     builder.rod(
       "handle",
-      TrayRecipe.GRIP / 2,
-      AutoMovieEngineVector3.create(0, bar, -hz + TrayRecipe.WALL / 2),
-      AutoMovieEngineVector3.create(0, bar, hz - TrayRecipe.WALL / 2),
+      AutoMovieArchetypeTray.GRIP / 2,
+      AutoMovieEngineVector3.create(
+        0,
+        bar,
+        -hz + AutoMovieArchetypeTray.WALL / 2,
+      ),
+      AutoMovieEngineVector3.create(
+        0,
+        bar,
+        hz - AutoMovieArchetypeTray.WALL / 2,
+      ),
       { color: "#b08d57" },
     );
     builder.affordance({
@@ -136,8 +143,8 @@ export namespace TrayConstruction {
       ),
       extent: null,
       grip: "power",
-      aperture: TrayRecipe.GRIP,
-      length: d.depth - 2 * TrayRecipe.WALL,
+      aperture: AutoMovieArchetypeTray.GRIP,
+      length: d.depth - 2 * AutoMovieArchetypeTray.WALL,
     });
     return builder.build(d.mass);
   }
@@ -154,17 +161,17 @@ function draw<Id extends AutoMovieArchetypeTray.Affordance>(
   const session: AutoMovieArchetypeDrawSession<AutoMovieArchetypeTray.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeTray.Dimension>(
       "tray",
-      TrayRecipe.UNITS,
+      AutoMovieArchetypeTray.UNITS,
       seed,
       params,
     );
   const drawn: Partial<Record<AutoMovieArchetypeTray.Dimension, number>> =
-    session.dimensions(TrayRecipe.BANDS[kind]);
+    session.dimensions(AutoMovieArchetypeTray.BANDS[kind]);
   // A tray or a basket is one of IKEA's read models whole.
   const model: IDrawModel = session.model<AutoMovieArchetypeTray.Model>(
     "model",
     params.model,
-    TrayRecipe.MODELS[kind],
+    AutoMovieArchetypeTray.MODELS[kind],
   );
   const read: Partial<Record<AutoMovieArchetypeTray.Dimension, number>> = {
     ...drawn,
@@ -186,42 +193,62 @@ function draw<Id extends AutoMovieArchetypeTray.Affordance>(
   const color: string = kind === "tray" ? "#6b4a2f" : "#b08d57";
   const hx: number = d.width / 2;
   const hz: number = d.depth / 2;
-  const up: number = (d.height + TrayRecipe.WALL) / 2;
-  const tall: number = d.height - TrayRecipe.WALL;
+  const up: number = (d.height + AutoMovieArchetypeTray.WALL) / 2;
+  const tall: number = d.height - AutoMovieArchetypeTray.WALL;
   builder.box(
     "floor",
-    AutoMovieEngineVector3.create(d.width, TrayRecipe.WALL, d.depth),
-    AutoMovieEngineVector3.create(0, TrayRecipe.WALL / 2, 0),
+    AutoMovieEngineVector3.create(
+      d.width,
+      AutoMovieArchetypeTray.WALL,
+      d.depth,
+    ),
+    AutoMovieEngineVector3.create(0, AutoMovieArchetypeTray.WALL / 2, 0),
     { color },
   );
   for (const [id, size, at] of [
     [
       "wallFront",
-      AutoMovieEngineVector3.create(d.width, tall, TrayRecipe.WALL),
-      AutoMovieEngineVector3.create(0, up, hz - TrayRecipe.WALL / 2),
+      AutoMovieEngineVector3.create(d.width, tall, AutoMovieArchetypeTray.WALL),
+      AutoMovieEngineVector3.create(
+        0,
+        up,
+        hz - AutoMovieArchetypeTray.WALL / 2,
+      ),
     ],
     [
       "wallBack",
-      AutoMovieEngineVector3.create(d.width, tall, TrayRecipe.WALL),
-      AutoMovieEngineVector3.create(0, up, -hz + TrayRecipe.WALL / 2),
+      AutoMovieEngineVector3.create(d.width, tall, AutoMovieArchetypeTray.WALL),
+      AutoMovieEngineVector3.create(
+        0,
+        up,
+        -hz + AutoMovieArchetypeTray.WALL / 2,
+      ),
     ],
     [
       "wallLeft",
       AutoMovieEngineVector3.create(
-        TrayRecipe.WALL,
+        AutoMovieArchetypeTray.WALL,
         tall,
-        d.depth - 2 * TrayRecipe.WALL,
+        d.depth - 2 * AutoMovieArchetypeTray.WALL,
       ),
-      AutoMovieEngineVector3.create(hx - TrayRecipe.WALL / 2, up, 0),
+      AutoMovieEngineVector3.create(
+        hx - AutoMovieArchetypeTray.WALL / 2,
+        up,
+        0,
+      ),
     ],
     [
       "wallRight",
       AutoMovieEngineVector3.create(
-        TrayRecipe.WALL,
+        AutoMovieArchetypeTray.WALL,
         tall,
-        d.depth - 2 * TrayRecipe.WALL,
+        d.depth - 2 * AutoMovieArchetypeTray.WALL,
       ),
-      AutoMovieEngineVector3.create(-hx + TrayRecipe.WALL / 2, up, 0),
+      AutoMovieEngineVector3.create(
+        -hx + AutoMovieArchetypeTray.WALL / 2,
+        up,
+        0,
+      ),
     ],
   ] as const)
     builder.box(id, size, at, { color });
@@ -229,11 +256,11 @@ function draw<Id extends AutoMovieArchetypeTray.Affordance>(
     id: "inside",
     kind: "surface",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(0, TrayRecipe.WALL, 0),
+      AutoMovieEngineVector3.create(0, AutoMovieArchetypeTray.WALL, 0),
     ),
     extent: null,
-    width: d.width - 2 * TrayRecipe.WALL,
-    depth: d.depth - 2 * TrayRecipe.WALL,
+    width: d.width - 2 * AutoMovieArchetypeTray.WALL,
+    depth: d.depth - 2 * AutoMovieArchetypeTray.WALL,
   });
   return { builder, d };
 }

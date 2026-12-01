@@ -2,6 +2,7 @@ import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { type WornPropDraw } from "./internal/WornPropDraw";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
+import { AutoMovieArchetypeWearable } from "./AutoMovieArchetypeWearable";
 
 /** Constructs a circular-brim hat with a crown socket. */
 export namespace AutoMovieArchetypeHat {
@@ -44,7 +45,7 @@ export namespace AutoMovieArchetypeHat {
       "brim",
       d.width / 2,
       AutoMovieEngineVector3.create(0, 0, 0),
-      AutoMovieEngineVector3.create(0, WornPropDraw.THIN, 0),
+      AutoMovieEngineVector3.create(0, AutoMovieArchetypeWearable.THIN, 0),
       {
         color: "#3a3d42",
       },
@@ -52,7 +53,7 @@ export namespace AutoMovieArchetypeHat {
     builder.rod(
       "crown",
       d.depth / 2,
-      AutoMovieEngineVector3.create(0, WornPropDraw.THIN, 0),
+      AutoMovieEngineVector3.create(0, AutoMovieArchetypeWearable.THIN, 0),
       AutoMovieEngineVector3.create(0, d.height, 0),
       {
         color: "#3a3d42",
@@ -65,7 +66,7 @@ export namespace AutoMovieArchetypeHat {
       frame: AutoMovieArchetypeFrame.facing(
         AutoMovieEngineVector3.create(
           -(d.width / 2 - 0.02),
-          WornPropDraw.THIN / 2,
+          AutoMovieArchetypeWearable.THIN / 2,
           0,
         ),
         AutoMovieEngineVector3.create(0, 1, 0),
@@ -73,7 +74,7 @@ export namespace AutoMovieArchetypeHat {
       ),
       extent: null,
       grip: "precision",
-      aperture: WornPropDraw.THIN,
+      aperture: AutoMovieArchetypeWearable.THIN,
     });
     // The head goes in from the brim's opening as far as the crown's
     // inside top, which rests on the head's crown.
@@ -81,7 +82,11 @@ export namespace AutoMovieArchetypeHat {
       id: "wear",
       kind: "socket",
       frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieEngineVector3.create(0, d.height - WornPropDraw.THIN, 0),
+        AutoMovieEngineVector3.create(
+          0,
+          d.height - AutoMovieArchetypeWearable.THIN,
+          0,
+        ),
         AutoMovieEngineVector3.create(0, -1, 0),
         AutoMovieEngineVector3.create(0, 0, 1),
       ),

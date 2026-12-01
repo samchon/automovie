@@ -16,26 +16,6 @@ import { AutoMovieArchetypeTap } from "../AutoMovieArchetypeTap";
  */
 export namespace SanitaryConstruction {
   /*
-   * The construction sizes no source read gives, metres, each an estimate no
-   * act reads and no band declares: `ring` and `lid`, a toilet seat ring's and
-   * lid's thickness under and over the seat's cited height; `wall`, a shower
-   * stall's wall thickness outside its cited inside; `seatThickness`, its
-   * folding seat's under the seat's cited height.
-   */
-  export const ESTIMATES: Readonly<IEstimates> = {
-    ring: 0.025,
-    lid: 0.02,
-    wall: 0.05,
-    seatThickness: 0.03,
-  };
-
-  /*
-   * A toilet lid's travel, degrees: the quarter turn about its level hinge that
-   * lays the lid, upright at rest, flat on the level ring.
-   */
-  export const LIFT: number = 90;
-
-  /*
    * A basin mixer lever's turn to either side of the middle and its lift from
    * closed to full flow, degrees: GROHE Eurosmart basin mixer technical guide,
    * 50 degrees each side in plan and 39 degrees in elevation
@@ -200,7 +180,7 @@ export namespace SanitaryConstruction {
     const hinge: number = front - d.seatDepth!;
     const tankBack: number = 0.019;
     const tankFront: number = tankBack + d.tankDepth!;
-    const bowlTop: number = seat - ESTIMATES.ring;
+    const bowlTop: number = seat - AutoMovieArchetypeSanitary.ESTIMATES.ring;
     builder.box(
       "bowl",
       AutoMovieEngineVector3.create(width, bowlTop, front - tankBack),
@@ -209,10 +189,14 @@ export namespace SanitaryConstruction {
     );
     builder.box(
       "ring",
-      AutoMovieEngineVector3.create(width, ESTIMATES.ring, d.seatDepth!),
+      AutoMovieEngineVector3.create(
+        width,
+        AutoMovieArchetypeSanitary.ESTIMATES.ring,
+        d.seatDepth!,
+      ),
       AutoMovieEngineVector3.create(
         0,
-        seat - ESTIMATES.ring / 2,
+        seat - AutoMovieArchetypeSanitary.ESTIMATES.ring / 2,
         (front + hinge) / 2,
       ),
       { color: CHINA },
@@ -221,11 +205,15 @@ export namespace SanitaryConstruction {
     // The lid stands open, upright on the hinge line just in front of the tank, and its travel lays it on the ring.
     builder.box(
       "lid",
-      AutoMovieEngineVector3.create(width, d.seatDepth!, ESTIMATES.lid),
+      AutoMovieEngineVector3.create(
+        width,
+        d.seatDepth!,
+        AutoMovieArchetypeSanitary.ESTIMATES.lid,
+      ),
       AutoMovieEngineVector3.create(
         0,
         seat + d.seatDepth! / 2,
-        hinge - ESTIMATES.lid / 2,
+        hinge - AutoMovieArchetypeSanitary.ESTIMATES.lid / 2,
       ),
       { color: CHINA },
     );
@@ -262,7 +250,7 @@ export namespace SanitaryConstruction {
         AutoMovieEngineVector3.create(0, 1, 0),
       ),
       extent: null,
-      travel: LIFT,
+      travel: AutoMovieArchetypeSanitary.LIFT,
       parts: ["lid"],
     });
   }
@@ -407,7 +395,7 @@ export namespace SanitaryConstruction {
    */
   export function shower(builder: Builder, d: Drawn): void {
     const inside: number = d.interior!;
-    const wall: number = ESTIMATES.wall;
+    const wall: number = AutoMovieArchetypeSanitary.ESTIMATES.wall;
     const height: number = d.wallHeight!;
     const step: number = d.threshold!;
     const outer: number = inside + 2 * wall;
@@ -448,10 +436,14 @@ export namespace SanitaryConstruction {
     const out: number = half - d.seatDepth!;
     builder.box(
       "seat",
-      AutoMovieEngineVector3.create(d.seatDepth!, ESTIMATES.seatThickness, run),
+      AutoMovieEngineVector3.create(
+        d.seatDepth!,
+        AutoMovieArchetypeSanitary.ESTIMATES.seatThickness,
+        run,
+      ),
       AutoMovieEngineVector3.create(
         (half + out) / 2,
-        seat - ESTIMATES.seatThickness / 2,
+        seat - AutoMovieArchetypeSanitary.ESTIMATES.seatThickness / 2,
         wall + run / 2,
       ),
       { color: "#d8d4cc" },

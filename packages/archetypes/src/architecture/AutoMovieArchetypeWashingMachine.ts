@@ -36,7 +36,7 @@ export namespace AutoMovieArchetypeWashingMachine {
     >(
       "appliance",
       "washing machine",
-      FixtureDraw.appliance,
+      AutoMovieArchetypeAppliance.UNITS,
       APPLIANCE_BANDS.washingMachine,
       APPLIANCE_BANDS,
       params,

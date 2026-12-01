@@ -174,8 +174,20 @@ export namespace AutoMovieArchetypeStorage {
    * provenance.
    */
   export const UNITS: Readonly<
-    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = StorageRecipe.UNITS;
+    Record<
+      AutoMovieArchetypeStorage.Dimension,
+      AutoMovieArchetypeDrawSession.Unit
+    >
+  > = {
+    width: "m",
+    height: "m",
+    depth: "m",
+    pullHeight: "m",
+    swing: "degrees",
+    travel: "m",
+    legs: "m",
+    mass: "kg",
+  };
 
   /**
    * Catalogue choices by saved storage kind.

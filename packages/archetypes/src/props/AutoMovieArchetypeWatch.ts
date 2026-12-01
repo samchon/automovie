@@ -2,6 +2,7 @@ import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { type WornPropDraw } from "./internal/WornPropDraw";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
+import { AutoMovieArchetypeWearable } from "./AutoMovieArchetypeWearable";
 
 /** Constructs a wristwatch laid flat with an upward readable dial. */
 export namespace AutoMovieArchetypeWatch {
@@ -43,17 +44,21 @@ export namespace AutoMovieArchetypeWatch {
     builder.box(
       "strap",
       AutoMovieEngineVector3.create(
-        WornPropDraw.STRAP,
-        WornPropDraw.THIN,
+        AutoMovieArchetypeWearable.STRAP,
+        AutoMovieArchetypeWearable.THIN,
         d.depth,
       ),
-      AutoMovieEngineVector3.create(0, WornPropDraw.THIN / 2, 0),
+      AutoMovieEngineVector3.create(0, AutoMovieArchetypeWearable.THIN / 2, 0),
       { color: "#2c2f33" },
     );
     builder.box(
       "case",
       AutoMovieEngineVector3.create(d.width, d.height, d.width),
-      AutoMovieEngineVector3.create(0, WornPropDraw.THIN + d.height / 2, 0),
+      AutoMovieEngineVector3.create(
+        0,
+        AutoMovieArchetypeWearable.THIN + d.height / 2,
+        0,
+      ),
       { color: "#b9bcc0" },
     );
     builder.affordance({
@@ -61,7 +66,11 @@ export namespace AutoMovieArchetypeWatch {
       kind: "handle",
       symmetry: "none",
       frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieEngineVector3.create(0, WornPropDraw.THIN + d.height / 2, 0),
+        AutoMovieEngineVector3.create(
+          0,
+          AutoMovieArchetypeWearable.THIN + d.height / 2,
+          0,
+        ),
         AutoMovieEngineVector3.create(1, 0, 0),
         AutoMovieEngineVector3.create(0, 0, 1),
       ),
@@ -74,7 +83,11 @@ export namespace AutoMovieArchetypeWatch {
       kind: "surface",
       direction: "normal",
       frame: AutoMovieArchetypeFrame.upright(
-        AutoMovieEngineVector3.create(0, WornPropDraw.THIN + d.height, 0),
+        AutoMovieEngineVector3.create(
+          0,
+          AutoMovieArchetypeWearable.THIN + d.height,
+          0,
+        ),
       ),
       extent: null,
       width: d.width,

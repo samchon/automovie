@@ -53,10 +53,15 @@ export namespace AutoMovieArchetypeBaseballBat {
 
     const slim: number = d.handleDiameter! / 2;
     const handle: number = 0.3 * length;
-    const barrel: number = length - ClubBuild.BARREL;
+    const barrel: number = length - AutoMovieArchetypeClub.BARREL;
     const step: number = (barrel - handle) / 3;
-    rod("knob", ClubBuild.KNOB / 2, 0, ClubBuild.KNOB_LENGTH);
-    rod("handle", slim, ClubBuild.KNOB_LENGTH, handle);
+    rod(
+      "knob",
+      AutoMovieArchetypeClub.KNOB / 2,
+      0,
+      AutoMovieArchetypeClub.KNOB_LENGTH,
+    );
+    rod("handle", slim, AutoMovieArchetypeClub.KNOB_LENGTH, handle);
     for (let k: number = 0; k < 3; k++)
       rod(
         `taper-${k + 1}`,
@@ -68,10 +73,10 @@ export namespace AutoMovieArchetypeBaseballBat {
 
     // The grasp begins at the top of the knob and ends before the first taper step.
     const span: number = Math.min(
-      ClubBuild.HANDS,
-      handle - ClubBuild.KNOB_LENGTH,
+      AutoMovieArchetypeClub.HANDS,
+      handle - AutoMovieArchetypeClub.KNOB_LENGTH,
     );
-    const middle: number = ClubBuild.KNOB_LENGTH + span / 2;
+    const middle: number = AutoMovieArchetypeClub.KNOB_LENGTH + span / 2;
     ClubBuild.contacts(builder, length, thick, slim, middle, span, "two-hand");
     return builder.build(d.mass!);
   }

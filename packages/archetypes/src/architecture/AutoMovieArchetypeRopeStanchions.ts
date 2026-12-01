@@ -1,5 +1,4 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { RopeStanchionsRecipe } from "./internal/RopeStanchionsRecipe";
 import { ObstacleDraw } from "./internal/ObstacleDraw";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
@@ -56,7 +55,7 @@ export namespace AutoMovieArchetypeRopeStanchions {
         AutoMovieEngineVector3.create(x, 0, z),
         AutoMovieEngineVector3.create(
           x,
-          RopeStanchionsRecipe.BASE_THICKNESS,
+          AutoMovieArchetypeRopeStanchions.BASE_THICKNESS,
           z,
         ),
         {
@@ -68,7 +67,7 @@ export namespace AutoMovieArchetypeRopeStanchions {
         r,
         AutoMovieEngineVector3.create(
           x,
-          RopeStanchionsRecipe.BASE_THICKNESS,
+          AutoMovieArchetypeRopeStanchions.BASE_THICKNESS,
           z,
         ),
         AutoMovieEngineVector3.create(x, height, z),
@@ -148,5 +147,5 @@ export namespace AutoMovieArchetypeRopeStanchions {
   }
 
   /** The estimated round base thickness, metres. */
-  export const BASE_THICKNESS: number = RopeStanchionsRecipe.BASE_THICKNESS;
+  export const BASE_THICKNESS: number = 0.03;
 }

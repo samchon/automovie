@@ -1,7 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBoat } from "./AutoMovieArchetypeBoat";
 import { BoatConstruction } from "./internal/BoatConstruction";
-import { BoatRecipe } from "./internal/BoatRecipe";
 import { BoatOars } from "./internal/BoatOars";
 import { BoatHull } from "./internal/BoatHull";
 
@@ -72,7 +71,7 @@ function outfit(
   { d, length, beam, gunwale, stern }: BoatConstruction.IHull,
 ): void {
   const span: number = beam;
-  const pivot: number = gunwale + BoatRecipe.LOCK;
+  const pivot: number = gunwale + AutoMovieArchetypeBoat.LOCK;
   const seat: number = pivot - BoatOars.HEIGHT * span;
   const aft: number = BoatOars.AFT * span;
   // The rowing station's height comes from the oarlock geometry rather
@@ -82,7 +81,7 @@ function outfit(
     "thwart0",
     seat,
     aft,
-    beam * BoatRecipe.ESTIMATES.seats.rowing,
+    beam * AutoMovieArchetypeBoat.ESTIMATES.seats.rowing,
     -1,
     true,
   );
@@ -90,15 +89,15 @@ function outfit(
     builder,
     "thwart1",
     seat,
-    aft + BoatRecipe.ROWBOAT.forward,
-    beam * BoatRecipe.ESTIMATES.seats.forward,
+    aft + AutoMovieArchetypeBoat.ROWBOAT.forward,
+    beam * AutoMovieArchetypeBoat.ESTIMATES.seats.forward,
     -1,
   );
   BoatHull.thwart(
     builder,
     "sternSeat",
     seat,
-    -length / 2 + BoatRecipe.ROWBOAT.stern,
+    -length / 2 + AutoMovieArchetypeBoat.ROWBOAT.stern,
     2 * stern,
     1,
   );

@@ -6,8 +6,7 @@ import type {
   IAutoMovieHumanBranchSplit,
   IAutoMovieLoftChain,
 } from "@automovie/interface";
-
-import { AutoMovieHumanArmBones } from "./AutoMovieHumanArmBones";
+import { AutoMovieHumanTrunkLandmarks } from "./AutoMovieHumanTrunkLandmarks";
 
 /**
  * The glenohumeral centre from the shoulders the trunk builds, by the same
@@ -42,7 +41,8 @@ export namespace AutoMovieHumanArmShoulder {
     const lo: number = upper.layers[0]!.y;
     const hi: number = upper.layers[upper.layers.length - 1]!.y;
     const radius: number = rootRadius(upper, calibration, side);
-    const below: number = AutoMovieHumanArmBones.ACROMION * acromionRadiale;
+    const below: number =
+      AutoMovieHumanTrunkLandmarks.GLENOHUMERAL * acromionRadiale;
     function deltoid(y: number): AutoMovieVector3Tuple {
       const cap: AutoMovieVector3Tuple[] = AutoMovieEngineLoftChain.ring(
         upper,
@@ -69,10 +69,12 @@ export namespace AutoMovieHumanArmShoulder {
     function top(x: number, z: number, from: number): number {
       let a: number = Math.max(lo, from);
       let b: number = hi;
-      if (!inside(AutoMovieEngineLoftChain.ring(upper, a, PHASES), x, z)) return a;
+      if (!inside(AutoMovieEngineLoftChain.ring(upper, a, PHASES), x, z))
+        return a;
       for (let i: number = 0; i < STEPS; i++) {
         const m: number = (a + b) / 2;
-        if (inside(AutoMovieEngineLoftChain.ring(upper, m, PHASES), x, z)) a = m;
+        if (inside(AutoMovieEngineLoftChain.ring(upper, m, PHASES), x, z))
+          a = m;
         else b = m;
       }
       return (a + b) / 2;

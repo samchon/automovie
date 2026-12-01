@@ -1,8 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeHolster } from "./AutoMovieArchetypeHolster";
-import { StageBladeCarrierRecipe } from "./internal/StageBladeCarrierRecipe";
 import { StageCarrierConstruction } from "./internal/StageCarrierConstruction";
-import { HolsterRecipe } from "./internal/HolsterRecipe";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 
@@ -33,17 +31,17 @@ export namespace AutoMovieArchetypeStageBladeCarrier {
     const kind: AutoMovieArchetypeStageBladeCarrier.Kind = params.kind;
     return StageCarrierConstruction(kind, params, seed, (builder, d) => {
       const length: number = d.length!;
-      const thick: number = d.thickness! + HolsterRecipe.THROAT_LIP;
+      const thick: number = d.thickness! + AutoMovieArchetypeHolster.THROAT_LIP;
       builder.box(
         "body",
         AutoMovieEngineVector3.create(
           d.thickness!,
-          length - HolsterRecipe.THROAT,
+          length - AutoMovieArchetypeHolster.THROAT,
           d.width!,
         ),
         AutoMovieEngineVector3.create(
           0,
-          (length - HolsterRecipe.THROAT) / 2,
+          (length - AutoMovieArchetypeHolster.THROAT) / 2,
           0,
         ),
         { color: "#4a3426" },
@@ -52,10 +50,14 @@ export namespace AutoMovieArchetypeStageBladeCarrier {
         "throat",
         AutoMovieEngineVector3.create(
           thick,
-          HolsterRecipe.THROAT,
-          d.width! + HolsterRecipe.THROAT_LIP,
+          AutoMovieArchetypeHolster.THROAT,
+          d.width! + AutoMovieArchetypeHolster.THROAT_LIP,
         ),
-        AutoMovieEngineVector3.create(0, length - HolsterRecipe.THROAT / 2, 0),
+        AutoMovieEngineVector3.create(
+          0,
+          length - AutoMovieArchetypeHolster.THROAT / 2,
+          0,
+        ),
         { color: "#8a8d91" },
       );
       builder.affordance({
@@ -72,7 +74,7 @@ export namespace AutoMovieArchetypeStageBladeCarrier {
         frame: StageCarrierConstruction.facingWearer(
           AutoMovieEngineVector3.create(
             -thick / 2,
-            length - HolsterRecipe.THROAT / 2,
+            length - AutoMovieArchetypeHolster.THROAT / 2,
             0,
           ),
         ),
@@ -95,7 +97,7 @@ export namespace AutoMovieArchetypeStageBladeCarrier {
   export type Affordance = AutoMovieArchetypeHolster.Affordance;
 
   /** Accepted profiles sharing this producer's geometry and actor contacts. */
-  export const KINDS = StageBladeCarrierRecipe.KINDS;
+  export const KINDS = ["scabbard", "sheath"] as const;
 
   /** The selected profile within this form. */
   export type Kind = "scabbard" | "sheath";

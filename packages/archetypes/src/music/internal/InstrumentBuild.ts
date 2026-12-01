@@ -9,46 +9,6 @@ import { INSTRUMENT_BANDS } from "../constants/INSTRUMENT_BANDS";
  */
 export namespace InstrumentBuild {
   /*
-   * The original units of the instrument dimensions.
-   */
-  export const UNITS: Readonly<
-    Record<
-      AutoMovieArchetypeInstrument.Dimension,
-      AutoMovieArchetypeDrawSession.Unit
-    >
-  > = {
-    height: "m",
-    width: "m",
-    depth: "m",
-    keyHeight: "m",
-    octave: "m",
-    keyLength: "m",
-    blackLength: "m",
-    dip: "m",
-    blackRise: "m",
-    scale: "m",
-    nut: "m",
-    saddle: "m",
-    bodyLength: "m",
-    bodyWidth: "m",
-    bodyDepth: "m",
-    neck: "m",
-    upperBout: "m",
-    waist: "m",
-    lowerBout: "m",
-    rib: "m",
-    neckThickness: "m",
-    fingerboard: "m",
-    nutSpacing: "m",
-    bridgeSpacing: "m",
-    bridgeHeight: "m",
-    length: "m",
-    diameter: "m",
-    bell: "m",
-    mass: "kg",
-  };
-
-  /*
    * The recorded bands for each instrument.
    */
   export const BANDS: typeof INSTRUMENT_BANDS = INSTRUMENT_BANDS;
@@ -75,7 +35,12 @@ export namespace InstrumentBuild {
     ) => void,
   ): AutoMovieArchetype<Id, AutoMovieArchetypeInstrument.Dimension> {
     const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeInstrument.Dimension> =
-      new AutoMovieArchetypeDrawSession("instrument", UNITS, seed, params);
+      new AutoMovieArchetypeDrawSession(
+        "instrument",
+        AutoMovieArchetypeInstrument.UNITS,
+        seed,
+        params,
+      );
     const dimensions: Partial<
       Record<AutoMovieArchetypeInstrument.Dimension, number>
     > = draw.dimensions(BANDS[kind], BANDS);

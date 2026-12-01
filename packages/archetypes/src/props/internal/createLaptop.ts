@@ -10,6 +10,7 @@ import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import type { AutoMovieArchetypeLaptop } from "../AutoMovieArchetypeLaptop";
 import { KeyboardHardware } from "./KeyboardHardware";
+import { AutoMovieArchetypeKeyboard } from "../AutoMovieArchetypeKeyboard";
 
 /*
  * Construct the laptop's open geometry once for both entry points. A named
@@ -41,7 +42,8 @@ export function createLaptop<Extra extends string = never>(
     params,
     seed,
   );
-  const rad: number = KeyboardHardware.LID * AutoMovieArchetypeUnits.DEGREE;
+  const rad: number =
+    AutoMovieArchetypeKeyboard.LID * AutoMovieArchetypeUnits.DEGREE;
   // The bottom edge rests on the rear of the deck. The lid leans back from it.
   const up: IAutoMovieVector3 = AutoMovieEngineVector3.create(
     0,
@@ -78,14 +80,14 @@ export function createLaptop<Extra extends string = never>(
       color: "#8a8d91",
       rotation: AutoMovieEngineQuaternion.fromAxisAngle(
         AutoMovieEngineVector3.create(1, 0, 0),
-        90 - KeyboardHardware.LID,
+        90 - AutoMovieArchetypeKeyboard.LID,
       ),
     },
   );
   const carrier: string | undefined = articulate?.(
     builder,
     pivot,
-    KeyboardHardware.LID,
+    AutoMovieArchetypeKeyboard.LID,
   );
   const ride: ICreateLaptopRide =
     carrier === undefined ? {} : { rides: carrier };

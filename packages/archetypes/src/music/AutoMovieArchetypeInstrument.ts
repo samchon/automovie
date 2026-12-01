@@ -8,6 +8,7 @@ import { InstrumentBuild } from "./internal/InstrumentBuild";
 import { createCymbal as createCymbalImplementation } from "./internal/createCymbal";
 import { createDrumstick as createDrumstickImplementation } from "./internal/createDrumstick";
 import { createViolinBow as createViolinBowImplementation } from "./internal/createViolinBow";
+import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 
 /** Constructs the instrument archetype from its recipe. */
 export namespace AutoMovieArchetypeInstrument {
@@ -190,7 +191,42 @@ export namespace AutoMovieArchetypeInstrument {
     | "mass";
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
-  export const UNITS: typeof InstrumentBuild.UNITS = InstrumentBuild.UNITS;
+  export const UNITS: Readonly<
+    Record<
+      AutoMovieArchetypeInstrument.Dimension,
+      AutoMovieArchetypeDrawSession.Unit
+    >
+  > = {
+    height: "m",
+    width: "m",
+    depth: "m",
+    keyHeight: "m",
+    octave: "m",
+    keyLength: "m",
+    blackLength: "m",
+    dip: "m",
+    blackRise: "m",
+    scale: "m",
+    nut: "m",
+    saddle: "m",
+    bodyLength: "m",
+    bodyWidth: "m",
+    bodyDepth: "m",
+    neck: "m",
+    upperBout: "m",
+    waist: "m",
+    lowerBout: "m",
+    rib: "m",
+    neckThickness: "m",
+    fingerboard: "m",
+    nutSpacing: "m",
+    bridgeSpacing: "m",
+    bridgeHeight: "m",
+    length: "m",
+    diameter: "m",
+    bell: "m",
+    mass: "kg",
+  };
 
   /**
    * The parameters: the kind, and any free dimension fixed to a value inside

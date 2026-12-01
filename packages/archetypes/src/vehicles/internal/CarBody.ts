@@ -163,48 +163,48 @@ export namespace CarBody {
     // A model whose front overhang was read stands on it; any other takes the measured sedan's share of its overhangs.
     const front: number =
       d.frontOverhang === undefined
-        ? wheelbase / 2 + (d.length! - wheelbase) * CarRecipe.OVERHANG
+        ? wheelbase / 2 + (d.length! - wheelbase) * AutoMovieArchetypeCar.OVERHANG
         : wheelbase / 2 + d.frontOverhang;
     const rear: number = front - d.length!;
-    const floor: number = kind === "van" ? d.sideStep! : CarRecipe.FLOOR;
+    const floor: number = kind === "van" ? d.sideStep! : AutoMovieArchetypeCar.FLOOR;
 
     // The front doors from the front axle, the middle pillar their span behind, and the seating reference point just ahead of the pillar, as the measured sedans have them; a pickup takes the same cabin. A van's middle pillar is its bulkhead, which its sheet places by the load length ahead of the rear doors' inner face, their 0.04 m panel inside the rear: a van's cab partition is its B-pillar line, and no source read gives the Transit's front-door or B-pillar station (three searches recorded), so the station is derived from the bulkhead rather than borrowed from the sedans, whose door chain would put the pillar 75.6 mm behind the read bulkhead.
-    const door: number = wheelbase / 2 - CarRecipe.DOOR_AXLE;
+    const door: number = wheelbase / 2 - AutoMovieArchetypeCar.DOOR_AXLE;
     // A van's rear doors' inner face, their 0.04 m panel inside the rear.
     const inside: number = rear + 0.04;
     const pillar: number =
-      kind === "van" ? inside + d.loadLength! : door - CarRecipe.DOOR_SPAN;
-    const sz: number = pillar + CarRecipe.PILLAR_SGRP;
+      kind === "van" ? inside + d.loadLength! : door - AutoMovieArchetypeCar.DOOR_SPAN;
+    const sz: number = pillar + AutoMovieArchetypeCar.PILLAR_SGRP;
     const sy: number = floor + d.seatHeight!;
-    const sx: number = side * CarRecipe.OCCUPANT;
+    const sx: number = side * AutoMovieArchetypeCar.OCCUPANT;
 
     // SAE J1516: the ball of foot lies its tool reference distance ahead of the seating reference point, and the heel point 203 mm back down the pedal plane from it.
     const pedal: number = CarRecipe.pedalPlane(d.seatHeight!);
     const slope: number = pedal * AutoMovieArchetypeUnits.DEGREE;
     const ball: IAutoMovieVector3 = AutoMovieEngineVector3.create(
       sx,
-      floor + CarRecipe.BALL * Math.sin(slope),
+      floor + AutoMovieArchetypeCar.BALL * Math.sin(slope),
       sz + CarRecipe.seatAft(d.seatHeight!),
     );
     const heel: IAutoMovieVector3 = AutoMovieEngineVector3.create(
       sx,
       floor,
-      ball.z - CarRecipe.BALL * Math.cos(slope),
+      ball.z - AutoMovieArchetypeCar.BALL * Math.cos(slope),
     );
 
     // The steering wheel from the ball of foot and the heel point; the firewall ahead of the front doors.
     const wheel: IAutoMovieVector3 = AutoMovieEngineVector3.create(
       sx,
-      heel.y + CarRecipe.WHEEL_HEIGHT,
-      ball.z - CarRecipe.WHEEL_AFT,
+      heel.y + AutoMovieArchetypeCar.WHEEL_HEIGHT,
+      ball.z - AutoMovieArchetypeCar.WHEEL_AFT,
     );
-    const firewall: number = door + CarRecipe.DOOR_LEAD;
+    const firewall: number = door + AutoMovieArchetypeCar.DOOR_LEAD;
 
     // The belt line from the rocker's lower edge and the windows' top above it, as the measured sedan has them; a pickup's belt is its bed's rail.
     const belt: number =
       kind === "pickup"
         ? d.bedFloor! + d.bedDepth!
-        : CarRecipe.ROCKER + CarRecipe.BELT;
+        : AutoMovieArchetypeCar.ROCKER + AutoMovieArchetypeCar.BELT;
     return {
       kind,
       side,
@@ -214,7 +214,7 @@ export namespace CarBody {
       rear,
       floor,
       belt,
-      window: belt + CarRecipe.WINDOW,
+      window: belt + AutoMovieArchetypeCar.WINDOW,
       top: d.height!,
       firewall,
       pillar,
@@ -223,14 +223,14 @@ export namespace CarBody {
           ? inside
           : kind === "pickup"
             ? rear + d.bedLength!
-            : door - CarRecipe.REAR_DOOR,
+            : door - AutoMovieArchetypeCar.REAR_DOOR,
       reference: AutoMovieEngineVector3.create(sx, sy, sz),
       heel,
       ball,
       pedal,
       wheel,
       door,
-      surface: sy - CarRecipe.HIP,
+      surface: sy - AutoMovieArchetypeCar.HIP,
     };
   }
 
@@ -260,7 +260,7 @@ export namespace CarBody {
     // its belt, and the bonnet rising from it to the belt at the
     // windscreen's foot.
     const lead: number =
-      l.belt - (CarRecipe.ROCKER + CarRecipe.BELT - CarBody.LEADING);
+      l.belt - (AutoMovieArchetypeCar.ROCKER + AutoMovieArchetypeCar.BELT - CarBody.LEADING);
     const x: number = width / 2;
     builder.box(
       "bumper",
@@ -411,7 +411,7 @@ export namespace CarBody {
         }
 
         // Rows each side of straight, so straight ahead is a row and gives straight wheels exactly.
-        const rows: number = Math.ceil(lock / ratio / CarRecipe.STEER_STEP);
+        const rows: number = Math.ceil(lock / ratio / AutoMovieArchetypeCar.STEER_STEP);
         builder.affordance({
           id: steer,
           kind: "wheel",

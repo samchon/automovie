@@ -2,6 +2,7 @@ import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { type HandToolDraw } from "./internal/HandToolDraw";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
+import { AutoMovieArchetypeTool } from "./AutoMovieArchetypeTool";
 
 /** Constructs a steel fork with a precision grip and axial tines contact. */
 export namespace AutoMovieArchetypeFork {
@@ -40,7 +41,7 @@ export namespace AutoMovieArchetypeFork {
     const length: number = d.length!;
     const radius: number = d.gripDiameter! / 2;
 
-    const handle: number = length - HandToolDraw.TINES.length;
+    const handle: number = length - AutoMovieArchetypeTool.TINES.length;
     HandToolDraw.handle(builder, handle, radius, {
       steel: true,
       precision: true,
@@ -48,13 +49,13 @@ export namespace AutoMovieArchetypeFork {
     builder.box(
       "tines",
       AutoMovieEngineVector3.create(
-        HandToolDraw.TINES.width,
-        HandToolDraw.TINES.length,
+        AutoMovieArchetypeTool.TINES.width,
+        AutoMovieArchetypeTool.TINES.length,
         0.002,
       ),
       AutoMovieEngineVector3.create(
         0,
-        handle + HandToolDraw.TINES.length / 2,
+        handle + AutoMovieArchetypeTool.TINES.length / 2,
         0,
       ),
       { color: "#b9bcc0", surface: "steel" },

@@ -10,6 +10,8 @@ import { AutoMovieArchetypeStageShaftToken } from "./AutoMovieArchetypeStageShaf
 import { AutoMovieArchetypeStageStoneProp } from "./AutoMovieArchetypeStageStoneProp";
 import { ProjectileRecipe } from "./internal/ProjectileRecipe";
 import { projectileFlight } from "./internal/projectileFlight";
+import { AutoMovieArchetypeDensity } from "../core/AutoMovieArchetypeDensity";
+import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
 
 /** Constructs the projectile archetype from its recipe. */
 export namespace AutoMovieArchetypeProjectile {
@@ -184,7 +186,7 @@ export namespace AutoMovieArchetypeProjectile {
    * estimate that no act reads and no band declares; the fuze's height is the
    * data sheet's length less the body.
    */
-  export const FUZE: number = ProjectileRecipe.FUZE;
+  export const FUZE: number = 0.25;
 
   /**
    * European ash's density at 12 % moisture, kilograms per cubic metre (The
@@ -197,7 +199,8 @@ export namespace AutoMovieArchetypeProjectile {
    * A bolt's steel head's density (`AutoMovieArchetypeDensity.STEEL`) over its
    * ash shaft's, which places the bolt's balance toward its head.
    */
-  export const STEEL_OVER_ASH: number = ProjectileRecipe.STEEL_OVER_ASH;
+  export const STEEL_OVER_ASH: number =
+    AutoMovieArchetypeDensity.STEEL / ProjectileRecipe.ASH;
 
   /**
    * How each launched kind is held in flight: `velocity`, its axis along its
@@ -223,8 +226,18 @@ export namespace AutoMovieArchetypeProjectile {
    * has none.
    */
   export const OUTCOME: Readonly<
-    Record<Exclude<Kind, "cartridge">, "stick" | "bounce" | "roll">
-  > = ProjectileRecipe.OUTCOME;
+    Record<
+      Exclude<AutoMovieArchetypeProjectile.Kind, "cartridge">,
+      "stick" | "bounce" | "roll"
+    >
+  > = {
+    ball: "stick",
+    arrow: "stick",
+    bolt: "stick",
+    roundShot: "bounce",
+    grenade: "roll",
+    stone: "bounce",
+  };
 
   /**
    * The flight data read, each with its source, metres and dimensionless
@@ -277,7 +290,17 @@ export namespace AutoMovieArchetypeProjectile {
    * spread end, not its size; MIL-F-63446B's 1 to 8 lb is for the M230 and M231
    * practice fuzes).
    */
-  export const FLIGHT: Readonly<IFlight> = ProjectileRecipe.FLIGHT;
+  export const FLIGHT: Readonly<AutoMovieArchetypeProjectile.IFlight> = {
+    sphere: 0.47,
+    arrow: 1.5,
+    ballEmbed: 0.75 * AutoMovieArchetypeUnits.INCH,
+    arrowEmbed: 2 * AutoMovieArchetypeUnits.INCH,
+    shotEmbed: {
+      sixPounder: 3.5 * AutoMovieArchetypeUnits.FOOT,
+      twelvePounder: 8.5 * AutoMovieArchetypeUnits.FOOT,
+    },
+    ground: 0.3,
+  };
 
   /**
    * A launched kind's flight data for its body, from its read object and its
@@ -374,10 +397,42 @@ export namespace AutoMovieArchetypeProjectile {
    *   3.58 in and 6.1 lb, the 12-pdr.'s 4.52 in and 12.3 lb.
    */
   export const MODELS: Readonly<{
-    [K in Kind]?: Readonly<
-      Record<IKindModels[K], Readonly<Partial<Record<Dimension, number>>>>
+    [ProjectileRecipe.K in AutoMovieArchetypeProjectile.Kind]?: Readonly<
+      Record<
+        AutoMovieArchetypeProjectile.IKindModels[ProjectileRecipe.K],
+        Readonly<
+          Partial<Record<AutoMovieArchetypeProjectile.Dimension, number>>
+        >
+      >
     >;
-  }> = ProjectileRecipe.MODELS;
+  }> = {
+    arrow: {
+      westminster: { diameter: 0.011, mass: 0.05 },
+      az472: { mass: 0.0625 },
+    },
+    bolt: {
+      nmm11461: {
+        length: 0.36,
+        head: 0.077,
+        diameter: 0.0136,
+        headWidth: 0.0136,
+        mass:
+          Math.PI * (0.0136 / 2) ** 2 * (0.36 - 0.077) * ProjectileRecipe.ASH +
+          ((0.0136 ** 2 * 0.077) / 3) * AutoMovieArchetypeDensity.STEEL,
+      },
+      met33754: { length: 0.437, head: 0.066, headWidth: 0.019, mass: 0.074 },
+    },
+    roundShot: {
+      sixPounder: {
+        diameter: 3.58 * AutoMovieArchetypeUnits.INCH,
+        mass: 6.1 * AutoMovieArchetypeUnits.POUND,
+      },
+      twelvePounder: {
+        diameter: 4.52 * AutoMovieArchetypeUnits.INCH,
+        mass: 12.3 * AutoMovieArchetypeUnits.POUND,
+      },
+    },
+  };
 
   /**
    * The affordance ids:
@@ -424,8 +479,18 @@ export namespace AutoMovieArchetypeProjectile {
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
-    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = ProjectileRecipe.UNITS;
+    Record<
+      AutoMovieArchetypeProjectile.Dimension,
+      AutoMovieArchetypeDrawSession.Unit
+    >
+  > = {
+    diameter: "m",
+    length: "m",
+    head: "m",
+    headWidth: "m",
+    gravity: "",
+    mass: "kg",
+  };
 
   /**
    * The parameters: the kind, the read object, and any free dimension fixed to

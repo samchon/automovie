@@ -56,7 +56,7 @@ export namespace ObstacleDraw {
     const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeObstacle.Dimension> =
       new AutoMovieArchetypeDrawSession(
         "obstacle",
-        FixtureDraw.obstacle,
+        AutoMovieArchetypeObstacle.UNITS,
         seed,
         params,
       );

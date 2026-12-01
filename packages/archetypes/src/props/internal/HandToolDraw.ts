@@ -5,6 +5,7 @@ import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDraw
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import { TOOL_BANDS } from "../constants/TOOL_BANDS";
+import { AutoMovieArchetypeTool } from "../AutoMovieArchetypeTool";
 
 /** Admits shared hand-tool measurements and prepares their straight grips. */
 export namespace HandToolDraw {
@@ -23,21 +24,6 @@ export namespace HandToolDraw {
     | "knife"
     | "primingWire";
 
-  /** Accepted saved tool selectors in gallery order. */
-  export const KINDS: readonly Kind[] = [
-    "hammer",
-    "saw",
-    "screwdriver",
-    "spoon",
-    "fork",
-    "ladle",
-    "knife",
-    "primingWire",
-  ];
-
-  /** Authored table-knife thickness as 0.1 times the blade width. */
-  export const KNIFE_THICKNESS: number = 0.1;
-
   /**
    * Metric width and axial length of the single plate representing the fork
    * tines.
@@ -49,26 +35,6 @@ export namespace HandToolDraw {
     /** Extent of the tines plate along model Y, in metres. */
     length: number;
   }
-
-  /** Estimated tines plate size, 0.025 metres across X and 0.045 metres along Y. */
-  export const TINES: Readonly<ITines> = {
-    width: 0.025,
-    length: 0.045,
-  };
-
-  /** Estimated hand-saw blade depth from back to tooth edge along Z, in metres. */
-  export const BLADE_DEPTH: number = 0.1;
-
-  /**
-   * Upper gripping length limited to 0.12 metres. Shorter handles use their own
-   * length.
-   *
-   * @see https://www.ccohs.ca/oshanswers/ergonomics/handtools/tooldesign.html
-   */
-  export const GRIP: number = 0.12;
-
-  /** Estimated spoon bowl disc radius, 0.02 metres. */
-  export const BOWL: number = 0.02;
 
   /**
    * A hand tool's affordance ids: `grip`, where the hand holds it, and `face`,
@@ -88,18 +54,6 @@ export namespace HandToolDraw {
     | "bladeWidth"
     | "bowl"
     | "mass";
-
-  /** Units shared by the hand-tool bands and whole table-knife model records. */
-  export const UNITS: Readonly<
-    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = {
-    length: "m",
-    gripDiameter: "m",
-    blade: "m",
-    bladeWidth: "m",
-    bowl: "m",
-    mass: "kg",
-  };
 
   /**
    * Saved selector, optional scene ID, applicable finite measurements and
@@ -148,32 +102,6 @@ export namespace HandToolDraw {
   export type Model = IKindModels[Kind];
 
   /**
-   * Whole table-knife records. The first row provides the seedless Eichenlaub
-   * option. Both record dimensions with each knife's own mass.
-   *
-   * @see https://www.scharferladen.de/en/eichenlaub-series-altdeutsch-table-knife-houndwood
-   * @see https://www.johnlewis.com/robert-welch-malvern-stainless-steel-table-knife-12cm/p707599
-   */
-  export const MODELS: Readonly<{
-    [K in Kind]?: Readonly<Record<IKindModels[K], Figures>>;
-  }> = {
-    knife: {
-      eichenlaub: {
-        length: 0.225,
-        blade: 0.125,
-        bladeWidth: 0.017,
-        mass: 0.06,
-      },
-      robertWelch: {
-        length: 0.246,
-        blade: 0.12,
-        bladeWidth: 0.021,
-        mass: 0.13,
-      },
-    },
-  };
-
-  /**
    * Finite applicable hand-tool measurements by kind. Knife shape and mass come
    * from a model row.
    */
@@ -206,7 +134,12 @@ export namespace HandToolDraw {
     seed?: number,
   ): IPrepareResult<Id> {
     const draw: AutoMovieArchetypeDrawSession<Dimension> =
-      new AutoMovieArchetypeDrawSession<Dimension>("tool", UNITS, seed, params);
+      new AutoMovieArchetypeDrawSession<Dimension>(
+        "tool",
+        AutoMovieArchetypeTool.UNITS,
+        seed,
+        params,
+      );
     const drawn: Partial<Record<Dimension, number>> = draw.dimensions(
       BANDS[kind],
       BANDS,
@@ -215,7 +148,7 @@ export namespace HandToolDraw {
     const model: IPrepareModel = draw.model<Model>(
       "model",
       params.model,
-      MODELS[kind],
+      AutoMovieArchetypeTool.MODELS[kind],
     );
     const d: Partial<Record<Dimension, number>> = {
       ...drawn,
@@ -262,7 +195,7 @@ export namespace HandToolDraw {
         ? { color: "#b9bcc0", surface: "steel" }
         : { color: "#8a5a35" },
     );
-    const held: number = Math.min(length, GRIP);
+    const held: number = Math.min(length, AutoMovieArchetypeTool.GRIP);
     builder.affordance({
       id: "grip",
       kind: "handle",

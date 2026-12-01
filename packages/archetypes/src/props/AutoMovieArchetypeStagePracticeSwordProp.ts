@@ -1,7 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { type AutoMovieArchetypeStageBladeProp } from "./AutoMovieArchetypeStageBladeProp";
 import { StageBladeConstruction } from "./internal/StageBladeConstruction";
-import { StagePracticeSwordPropRecipe } from "./internal/StagePracticeSwordPropRecipe";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
 /** Public operations for Auto Movie Archetype Stage Practice Sword Prop. */
@@ -44,7 +43,7 @@ export namespace AutoMovieArchetypeStagePracticeSwordProp {
           { color: "#fff0b2" },
         );
       },
-      StagePracticeSwordPropRecipe.EDGE,
+      AutoMovieArchetypeStagePracticeSwordProp.EDGE,
     );
   }
 
@@ -75,8 +74,7 @@ export namespace AutoMovieArchetypeStagePracticeSwordProp {
    * of Kendo Shiai and Shinpan, 2023 revision, Article 13: the datotsu-bu is
    * the jin-bu of the monouchi).
    */
-  export const EDGE: StageBladeConstruction.Span =
-    StagePracticeSwordPropRecipe.EDGE;
+  export const EDGE: StageBladeConstruction.Span = [0.77, 1];
 
   /** The model's scene id and an override of the prop's length, metres. */
   export type IParams = Pick<

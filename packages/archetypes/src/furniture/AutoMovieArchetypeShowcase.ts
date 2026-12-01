@@ -1,6 +1,5 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
-import { ShowcaseRecipe } from "./internal/ShowcaseRecipe";
 import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
@@ -32,14 +31,14 @@ export namespace AutoMovieArchetypeShowcase {
     const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeShowcase.Dimension> =
       new AutoMovieArchetypeDrawSession<AutoMovieArchetypeShowcase.Dimension>(
         "showcase",
-        ShowcaseRecipe.UNITS,
+        AutoMovieArchetypeShowcase.UNITS,
         seed,
       );
     const model: ICreateShowcaseModel =
       draw.model<AutoMovieArchetypeShowcase.Model>(
         "model",
         params.model,
-        ShowcaseRecipe.MODELS,
+        AutoMovieArchetypeShowcase.MODELS,
       );
     const builder: AutoMovieArchetypeBuilder<
       AutoMovieArchetypeShowcase.Affordance,
@@ -97,8 +96,14 @@ export namespace AutoMovieArchetypeShowcase {
 
   /** Uses metres for catalogue length and kilograms for catalogue mass. */
   export const UNITS: Readonly<
-    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = ShowcaseRecipe.UNITS;
+    Record<
+      AutoMovieArchetypeShowcase.Dimension,
+      AutoMovieArchetypeDrawSession.Unit
+    >
+  > = {
+    length: "m",
+    mass: "kg",
+  };
 
   /**
    * Recorded Econoco Full Vision length and mass pairs in SI units. The 48 inch
@@ -108,8 +113,20 @@ export namespace AutoMovieArchetypeShowcase {
    * @see https://www.econoco.com/media/contentmanager/content/brochure/Showcases_and_Counters_-_2025_1.pdf
    */
   export const MODELS: Readonly<
-    Record<Model, Readonly<Partial<Record<Dimension, number>>>>
-  > = ShowcaseRecipe.MODELS;
+    Record<
+      AutoMovieArchetypeShowcase.Model,
+      Readonly<Partial<Record<AutoMovieArchetypeShowcase.Dimension, number>>>
+    >
+  > = {
+    "PW/SC482": {
+      length: 48 * AutoMovieArchetypeUnits.INCH,
+      mass: 170 * AutoMovieArchetypeUnits.POUND,
+    },
+    "PW/SC702": {
+      length: 70 * AutoMovieArchetypeUnits.INCH,
+      mass: 190 * AutoMovieArchetypeUnits.POUND,
+    },
+  };
 
   /** The upward `top` surface and its customer-side `edge` along model X. */
   export type Affordance = "top" | "edge";

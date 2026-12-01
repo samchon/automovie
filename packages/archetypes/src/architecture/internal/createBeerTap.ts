@@ -6,7 +6,6 @@ import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDraw
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import type { AutoMovieArchetypeBeerTap } from "../AutoMovieArchetypeBeerTap";
-import { BeerTapRecipe } from "./BeerTapRecipe";
 
 /*
  * A two-faucet beer tower on a bar counter: a column on a round base under a
@@ -37,12 +36,12 @@ export function createBeerTap(
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeBeerTap.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeBeerTap.Dimension>(
       "beerTap",
-      BeerTapRecipe.UNITS,
+      AutoMovieArchetypeBeerTap.UNITS,
       seed,
       params,
     );
   const d: Record<AutoMovieArchetypeBeerTap.Dimension, number> =
-    draw.dimensions(BeerTapRecipe.BANDS);
+    draw.dimensions(AutoMovieArchetypeBeerTap.BANDS);
   const builder: AutoMovieArchetypeBuilder<
     AutoMovieArchetypeBeerTap.Affordance,
     AutoMovieArchetypeBeerTap.Dimension

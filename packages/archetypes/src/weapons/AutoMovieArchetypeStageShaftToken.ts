@@ -1,9 +1,7 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeProjectile } from "./AutoMovieArchetypeProjectile";
-import { StageShaftTokenRecipe } from "./internal/StageShaftTokenRecipe";
 import { StageTokenConstruction } from "./internal/StageTokenConstruction";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
-import { ProjectileRecipe } from "./internal/ProjectileRecipe";
 import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import { projectileFlight } from "./internal/projectileFlight";
 
@@ -53,7 +51,7 @@ export namespace AutoMovieArchetypeStageShaftToken {
           AutoMovieEngineVector3.create(0, length, 0),
           {
             color: "#55595f",
-            density: ProjectileRecipe.STEEL_OVER_ASH,
+            density: AutoMovieArchetypeProjectile.STEEL_OVER_ASH,
             surface: "steel",
           },
         );
@@ -134,7 +132,7 @@ export namespace AutoMovieArchetypeStageShaftToken {
   export type Affordance = AutoMovieArchetypeProjectile.Affordance;
 
   /** Accepted profiles sharing this producer's geometry and actor contacts. */
-  export const KINDS = StageShaftTokenRecipe.KINDS;
+  export const KINDS = ["arrow", "bolt"] as const;
 
   /** The selected profile within this form. */
   export type Kind = "arrow" | "bolt";

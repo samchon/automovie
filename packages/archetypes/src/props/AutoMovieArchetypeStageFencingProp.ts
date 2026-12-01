@@ -1,7 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { type AutoMovieArchetypeStageBladeProp } from "./AutoMovieArchetypeStageBladeProp";
 import { StageBladeConstruction } from "./internal/StageBladeConstruction";
-import { StageFencingPropRecipe } from "./internal/StageFencingPropRecipe";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
 /** Public operations for Auto Movie Archetype Stage Fencing Prop. */
@@ -52,7 +51,9 @@ export namespace AutoMovieArchetypeStageFencingProp {
           );
         }
       },
-      kind === "sabre" ? StageFencingPropRecipe.SABRE_EDGE : undefined,
+      kind === "sabre"
+        ? AutoMovieArchetypeStageFencingProp.SABRE_EDGE
+        : undefined,
     );
   }
 
@@ -83,11 +84,10 @@ export namespace AutoMovieArchetypeStageFencingProp {
    * Technical Rules, the sabre's valid hit), taken from the guard's end at
    * 0.2.
    */
-  export const SABRE_EDGE: StageBladeConstruction.Span =
-    StageFencingPropRecipe.SABRE_EDGE;
+  export const SABRE_EDGE: StageBladeConstruction.Span = [0.2, 1];
 
   /** Accepted profiles sharing this producer's geometry and actor contacts. */
-  export const KINDS = StageFencingPropRecipe.KINDS;
+  export const KINDS = ["foil", "epee", "sabre"] as const;
 
   /** The selected profile within this form. */
   export type Kind = "foil" | "epee" | "sabre";

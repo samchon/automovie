@@ -1,5 +1,4 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { CraftToolRecipe } from "./internal/CraftToolRecipe";
 import { createCraftTool } from "./internal/createCraftTool";
 
 /** Public operations for Auto Movie Archetype Craft Tool. */
@@ -40,7 +39,12 @@ export namespace AutoMovieArchetypeCraftTool {
   export type Kind = "paintbrush" | "baton" | "needle" | "knittingNeedle";
 
   /** Every kind. */
-  export const KINDS: readonly Kind[] = CraftToolRecipe.KINDS;
+  export const KINDS: readonly AutoMovieArchetypeCraftTool.Kind[] = [
+    "paintbrush",
+    "baton",
+    "needle",
+    "knittingNeedle",
+  ];
 
   /**
    * The affordance ids. The tool runs along `+Z` from its butt at the origin to
