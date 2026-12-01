@@ -29,7 +29,9 @@ export interface IAutoMovieHumanSectionSite {
   jets?: IAutoMovieViewPart.IQuarters<IAutoMovieViewPart.IKnot["jet"]>;
 }
 
+/** Variants of a site's fullness. */
 export namespace IAutoMovieHumanSectionSite {
+  /** A solved girth or a sourced shoulder. */
   export type IFullness =
     | IAutoMovieHumanSectionSiteGirth
     | IAutoMovieHumanSectionSiteShoulder;

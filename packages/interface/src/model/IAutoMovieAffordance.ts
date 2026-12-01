@@ -9,24 +9,19 @@ import type { IAutoMovieAffordanceCoupling } from "./IAutoMovieAffordanceCouplin
  * where another body may rest, grab, plug, or hang, independent of any bone.
  *
  * Bone attachments couple to a posed skeleton; an affordance instead marks a
- * model-local contact used by prop anchoring and support consumers.
- * propSupportFace transforms a stack-top footprint through the full affordance
- * and staged matrices for placement support. The separate rigid-only
- * affordanceSupportContacts helper currently has no product caller and does not
- * establish a wired toppling pipeline.
+ * model-local contact used by prop anchoring and support consumers. Placement
+ * support transforms a stack-top footprint through the affordance and staged
+ * matrices.
  *
  * The optional `grip`, `aperture`, `depth`, `back`, `astride`, `mount`,
  * `length`, `width`, `height`, `radius`, `load`, `travel` and `reverse` are the
  * few dimensions and seat flags human action laws read from an environment
- * contact (#3201 A8, the grasping section; #3368); each names the kinds that
- * read it, and the rest ignore it. `direction` states what a held object's
+ * contact. Each names the kinds that read it, and the rest ignore it. `direction` states what a held object's
  * working point's `+Y` is, for the grasp that presents the object for its use.
  * `parts` and `rides` declare articulation on the model: which parts and which
- * other affordances move with an articulation's travel (#3365 decision 6);
- * `follows` couples one articulation's travel to another's (#3475). They are
- * flat optional fields of this existing record, the additive form an authored
- * contact can grow without rewriting every affordance; engine admission owns
- * the dimensions' positivity and the references' resolution.
+ * other affordances move with an articulation's travel;
+ * `follows` couples one articulation's travel to another's. Engine admission
+ * checks the dimensions' positivity and resolves the references.
  */
 export interface IAutoMovieAffordance<Id extends string = string> {
   /** Stable id, unique within the model; action targets cite it by this. */

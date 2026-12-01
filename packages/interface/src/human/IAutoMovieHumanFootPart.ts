@@ -92,6 +92,7 @@ export namespace IAutoMovieHumanFootPart {
     transverseScale: number;
   }
 
+  /** Regional across support maxima of the bare forefoot host. */
   export interface IInputMetatarsalSupports {
     /**
      * Lateral support magnitude of the bare host after the common group

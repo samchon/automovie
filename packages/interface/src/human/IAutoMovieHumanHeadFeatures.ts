@@ -73,6 +73,7 @@ export namespace IAutoMovieHumanHeadFeatures {
     search?: IFeatureSearch;
   }
 
+  /** A head part's dimensions, mm. */
   export interface IFeatureSize {
     /** The part's height. */
     height: number;

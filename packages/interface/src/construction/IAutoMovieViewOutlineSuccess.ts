@@ -4,5 +4,6 @@ import type { IAutoMovieViewOutline } from "./IAutoMovieViewOutline";
 export interface IAutoMovieViewOutlineSuccess {
   /** Discriminator of a prepared outline. */
   success: true;
+  /** The prepared outline. */
   value: IAutoMovieViewOutline.IOutline;
 }

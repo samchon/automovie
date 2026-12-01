@@ -165,8 +165,12 @@ export namespace IAutoMovieHumanBodyLane {
 
   /** A digit's input and its web's fold. */
   export interface IDigit {
+    /** Discriminator of a finger or thumb lane. */
     type: "digit";
+
+    /** Absent: a digit lane carries no toe input. */
     toe?: never;
+
     /**
      * Same prepared original consumed by both the selected reader and
      * production raw loft.
@@ -191,8 +195,12 @@ export namespace IAutoMovieHumanBodyLane {
    * The definition caller owns the record and its source input.
    */
   export interface IToe {
+    /** Discriminator of a toe lane. */
     type: "toe";
+
+    /** Absent: a toe lane carries no digit input. */
     digit?: never;
+
     /**
      * Same final fixed-chart original consumed by production and selected
      * readers.

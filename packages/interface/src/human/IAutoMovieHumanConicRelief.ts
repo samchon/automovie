@@ -5,21 +5,26 @@ import type { IAutoMovieHumanConicReliefReflected } from "./IAutoMovieHumanConic
 
 /**
  * Named reflected relief nets whose phase window and directions belong to the
- * reflected instance. Runtime construction and admission remain with
- * AutoMovieHumanConicRelief in Human.
+ * reflected instance. Human's `AutoMovieHumanConicRelief` builds and admits
+ * them.
  */
 export namespace IAutoMovieHumanConicRelief {
+  /** One named relief net: given directly or reflected from its twin. */
   export type IEntry =
     | IAutoMovieHumanConicReliefDirect
     | IAutoMovieHumanConicReliefReflected;
 
+  /** One relief net saved before the `type` tag, read by its fields. */
   export type ILegacyEntry =
     | IAutoMovieHumanConicReliefLegacyDirect
     | IAutoMovieHumanConicReliefLegacyReflected;
 
   /** An increasing phase range, radians. */
   export interface IPhaseRange {
+    /** Phase where the range begins, radians. */
     start: number;
+
+    /** Phase where the range ends, radians; greater than `start`. */
     end: number;
   }
 

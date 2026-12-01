@@ -122,6 +122,7 @@ export namespace IAutoMovieHumanFootPrior {
     medial: IPriorMalleoliMedial;
   }
 
+  /** Medial-malleolus relief window. */
   export interface IPriorMalleoliMedial {
     /**
      * Malleolus centre height divided by the lateral-malleolus height; the
@@ -137,6 +138,7 @@ export namespace IAutoMovieHumanFootPrior {
     radius: number;
   }
 
+  /** Lateral-malleolus relief window, which defines the height datum. */
   export interface IPriorMalleoliLateral {
     /**
      * Malleolus centre height divided by the lateral-malleolus height; the

@@ -211,12 +211,24 @@ export namespace IAutoMovieHumanF1NativeRoot {
     qualification: string;
   }
 
+  /** One control of a cutter search with its world residual. */
   export interface ISeedTransportControl {
+    /** Original cutter coordinate `[station mm, phase radians]`. */
     original: [number, number];
+
+    /** Transported cutter coordinate `[station mm, phase radians]`. */
     actual: [number, number];
+
+    /** Point the control should reach, world mm. */
     target: AutoMovieVector3Tuple;
+
+    /** Point the control reaches, world mm. */
     point: AutoMovieVector3Tuple;
+
+    /** `point` minus `target`, world mm. */
     residual: AutoMovieVector3Tuple;
+
+    /** Original root clock of the control, radians; null for a derived seed. */
     sourceClock: number | null;
   }
 
@@ -255,29 +267,50 @@ export namespace IAutoMovieHumanF1NativeRoot {
    */
   export type IProjection = IAutoMovieHumanF1NativeRootProjectedResidual | IAutoMovieHumanF1NativeRootUnavailableProjection;
 
-  /** The finalResidual object of {@link IAutoMovieHumanF1NativeRootInspected}. */
+  /** Target residuals of the final source at one root column, world mm. */
   export interface IInspectedFinalResidual {
+    /** Parent point minus its target, world mm. */
     eC: AutoMovieVector3Tuple;
+
+    /** Final child point minus its target, world mm. */
     eQ: AutoMovieVector3Tuple;
+
+    /** `eQ` minus `eC`, world mm. */
     pairedGap: AutoMovieVector3Tuple;
   }
 
-  /** The candidateResidual object of {@link IAutoMovieHumanF1NativeRootInspected}. */
+  /** Target residuals of the candidate source at one root column, world mm. */
   export interface IInspectedCandidateResidual {
+    /** Parent point minus its target, world mm. */
     eC: AutoMovieVector3Tuple;
+
+    /** Candidate child point minus its target, world mm. */
     eQ: AutoMovieVector3Tuple;
+
+    /** `eQ` minus `eC`, world mm. */
     pairedGap: AutoMovieVector3Tuple;
   }
 
-  /** The normalAndTangent object of {@link IAutoMovieHumanF1NativeRootInspected}. */
+  /** Residuals split on each source's own normal and tangent plane. */
   export interface IInspectedNormalAndTangent {
+    /** Parent residual `eC` on the parent source. */
     parent: IProjection;
+
+    /** Candidate residual `eQ` on the candidate source. */
     candidate: IProjection;
+
+    /** Final residual `eQ` on the final source. */
     final: IProjection;
   }
 
-  /** The targetClock2 object of {@link IAutoMovieHumanF1NativeRootInspected}. */
-  export interface IInspectedTargetClock2 { parent: IClockJet; child: IClockJet }
+  /** Target curve jets at a column's original root clock. */
+  export interface IInspectedTargetClock2 {
+    /** Jet of the parent's target curve. */
+    parent: IClockJet;
+
+    /** Jet of the child's target curve. */
+    child: IClockJet;
+  }
 
   /** The closed outcome of reading one emitted root column. */
   export type IInspection = IAutoMovieHumanF1NativeRootInspected | IAutoMovieHumanF1NativeRootUnavailable;

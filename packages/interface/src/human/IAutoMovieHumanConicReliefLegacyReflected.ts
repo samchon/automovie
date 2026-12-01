@@ -5,5 +5,7 @@ export interface IAutoMovieHumanConicReliefLegacyReflected
   extends IAutoMovieHumanConicRelief.ITwin {
   /** Absent from a record saved before the tag. */
   type?: never;
+
+  /** Absent: a reflected net takes its heights from its twin. */
   heights?: never;
 }

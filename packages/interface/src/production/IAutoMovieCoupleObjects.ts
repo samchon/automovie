@@ -14,7 +14,7 @@ import type { IAutoMovieStagedSet } from "./IAutoMovieStagedSet";
 export namespace IAutoMovieCoupleObjects {
   /**
    * Bake the object couplings a shot carries, the per-beat `attachTo` handoffs
-   * and the persistent staged `mounts` (#674), into follow clips once the
+   * and the persistent staged `mounts`, into follow clips once the
    * parents' poses have compiled.
    *
    * `attachTo`, already validated by `performShot`'s action scan, rides the
@@ -27,7 +27,7 @@ export namespace IAutoMovieCoupleObjects {
    * are validated here, since staging placed the parent without skeletons, and
    * returned as violations.
    *
-   * Couplings chain (#1140): a parent that is itself a coupled child this shot,
+   * Couplings chain: a parent that is itself a coupled child this shot,
    * such as a rider mounted on an animal and carrying a pole, is baked first,
    * and its riders compose onto its baked frame per sample through any depth.
    * That frame is read from all of the parent's baked clips through

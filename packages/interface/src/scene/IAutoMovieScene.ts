@@ -37,11 +37,8 @@ export interface IAutoMovieScene {
   environment?: IAutoMovieSceneEnvironment | null;
 
   /**
-   * The scene's space: standable surfaces and walkability (#605). Absent or
-   * `null` means no declared space: the engine falls back to the scalar ground
-   * plane it assumed before the space layer existed. Optional (`?`) rather than
-   * required so every pre-space scene stays valid, the evolving-schema pattern
-   * {@link IAutoMovieShot.events} uses.
+   * The scene's space: standable surfaces and walkability. Absent or `null`
+   * means no declared space, and the engine uses the scalar ground plane.
    *
    * Staging authors it ({@link IAutoMovieStage.space}); the low-level viewer
    * builder tessellates each nondegenerate patch for structural passes. Its

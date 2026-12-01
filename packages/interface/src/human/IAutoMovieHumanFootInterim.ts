@@ -14,6 +14,7 @@ import type { IAutoMovieHumanFootToeSources } from "./IAutoMovieHumanFootToeSour
  * remains in Human.
  */
 export namespace IAutoMovieHumanFootInterim {
+  /** The ankle a foot hangs from: a leg definition or a standalone source. */
   export type IAnkleInput =
     | IAutoMovieHumanLegWalk.IDefinition
     | IAutoMovieHumanFootInterimAnkleSource;

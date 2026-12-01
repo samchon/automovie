@@ -55,9 +55,11 @@ export namespace IAutoMovieHumanTrunkSectionFamily {
     diagnostics: IAutoMovieLoftContract.IDiagnostic[];
   }
 
-  /** The fullness object of {@link IFullness}. */
+  /** The shoulder a section solve chose. */
   export interface IFullnessFullness {
+    /** Discriminator of a shoulder fullness. */
     type: "shoulder";
+
     /**
      * Dimensionless native conic shoulder controlling section fullness; the
      * owning section builder admits its range.

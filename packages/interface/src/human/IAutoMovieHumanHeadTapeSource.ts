@@ -22,6 +22,7 @@ export namespace IAutoMovieHumanHeadTapeSource {
     range: IPlaneRange;
   }
 
+  /** Closed station interval of a tape plane, mm. */
   export interface IPlaneRange {
     /** Lower physical station. */
     start: number;

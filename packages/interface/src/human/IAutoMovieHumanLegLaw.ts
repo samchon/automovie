@@ -55,13 +55,19 @@ export namespace IAutoMovieHumanLegLaw {
 
   /** A point in the canonical X/Z plane: forward X and lateral Z, millimetres. */
   export interface ICanonicalPlanePoint {
+    /** Forward X coordinate, mm. */
     forward: number;
+
+    /** Lateral Z coordinate, mm. */
     lateral: number;
   }
 
   /** A displacement in the canonical X/Z plane, millimetres. */
   export interface ICanonicalPlaneOffset {
+    /** Forward X component, mm. */
     forward: number;
+
+    /** Lateral Z component, mm. */
     lateral: number;
   }
 

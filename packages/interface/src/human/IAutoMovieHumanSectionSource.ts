@@ -80,11 +80,14 @@ export interface IAutoMovieHumanSectionSource {
   gap: number;
 }
 
+/** Pole variants and end jets of a section source. */
 export namespace IAutoMovieHumanSectionSource {
+  /** A closing point below or above the sites, or one at each end. */
   export type IPole =
     | IAutoMovieHumanSectionSourceSinglePole
     | IAutoMovieHumanSectionSourceDoublePole;
 
+  /** Jets at the closing knots of a source. */
   export interface IPoleJets<T> {
     /**
      * Optional jets at the lower pole, in the whole source's normalized

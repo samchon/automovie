@@ -54,19 +54,40 @@ export namespace IAutoMovieHumanF1Engineering {
     qualification: string[];
   }
 
-  /** The resolution object of {@link IResolvedCase}. */
+  /** How a case's bust girth target was resolved. */
   export interface IResolvedCaseResolution {
+    /**
+     * `resolved` for a case given directly as fields, `infeasible` when the
+     * measured bust misses its target, `unavailable` when no target or
+     * measurement exists.
+     */
     status: "resolved" | "infeasible" | "unavailable";
+
+    /** Bust girth the ratios ask for, mm; null without an F1 baseline tape. */
     target: number | null;
+
+    /** Measured bust girth of the case's fields, mm; null when not measured. */
     actual: number | null;
+
+    /** `actual` minus `target`, mm; null when either is null. */
     residual: number | null;
+
+    /** Why the case is not resolved; null when resolved. */
     reason: string | null;
   }
 
-  /** The rawDrivers object of {@link IResolvedCase}. */
+  /** The hypothesis a case was derived from. */
   export interface IResolvedCaseRawDrivers {
+    /**
+     * `f1` for the reference figure, `bust-only` or `all-site` for scaled
+     * tapes, `support` or `full-field` for directly given fields.
+     */
     mode: "f1" | "bust-only" | "all-site" | "support" | "full-field";
+
+    /** Tape ratios against F1; all 1 for a directly given case. */
     ratios: IRatios;
+
+    /** Distance between the two hip joint centres, mm. */
     hipJointCentreBreadth: number;
   }
 }

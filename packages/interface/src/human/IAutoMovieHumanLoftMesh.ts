@@ -20,6 +20,7 @@ export namespace IAutoMovieHumanLoftMesh {
     groups: IGroup[];
   }
 
+  /** A named triangle range of the mesh. */
   export interface IGroup {
     /** Chain identity used to address this mesh interval. */
     name: string;
@@ -61,6 +62,7 @@ export namespace IAutoMovieHumanLoftMesh {
    */
   export type FansCaps = readonly (IFanCap | undefined)[];
 
+  /** A triangle fan closing one end of a chain at its apex. */
   export interface IFanCap {
     /** Which end of the chain receives this fan cap. */
     end: "bottom" | "top";

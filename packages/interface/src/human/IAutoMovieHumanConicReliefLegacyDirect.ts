@@ -4,5 +4,7 @@ import type { IAutoMovieLoftRelief } from "../construction/IAutoMovieLoftRelief"
 export interface IAutoMovieHumanConicReliefLegacyDirect extends IAutoMovieLoftRelief {
   /** Absent from a record saved before the tag. */
   type?: never;
+
+  /** Absent: a direct net reflects no twin. */
   twin?: never;
 }

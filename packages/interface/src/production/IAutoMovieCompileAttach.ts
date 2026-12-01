@@ -19,7 +19,7 @@ export namespace IAutoMovieCompileAttach {
    * child's bone-local offset into the parent's model space, then composes that
    * onto the parent's world frame: its staged placement, or, when the parent
    * itself rides a coupling this shot, its ridden frame from
-   * `parentTransformAt` (#1140):
+   * `parentTransformAt`:
    *
    * - `translation = parentPos + parentRot · childLocal.translation`
    * - `rotation = parentRot ∘ childLocal.rotation`

@@ -10,9 +10,8 @@ import type { IAutoMovieHumanVisemeWeights } from "../human/IAutoMovieHumanVisem
 export interface IAutoMovieDialogueMouth {
   /**
    * Jaw opening in millimetres at the incisors, from the speaking line's own
-   * frame level: what the Human and the polygon man receive until viseme shapes
-   * resolve for them (#3185). Between 0 and the envelope jaw's maximum speech
-   * opening.
+   * frame level. The Human and the polygon man read it instead of viseme
+   * weights. Between 0 and the envelope jaw's maximum speech opening.
    */
   jaw: number;
 

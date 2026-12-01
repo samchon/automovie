@@ -4,7 +4,12 @@ import type { IAutoMovieHumanSourceRealization } from "./IAutoMovieHumanSourceRe
 export interface IAutoMovieHumanToePartSourceFailure extends IAutoMovieHumanSourceRealization {
   /** Discriminator of a refused source. */
   success: false;
+  /** No view part: the source was refused. */
   part: null;
+
+  /** No loft: the source was refused. */
   loft: null;
+
+  /** No view record: the source was refused. */
   view: null;
 }

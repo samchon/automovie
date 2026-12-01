@@ -2,6 +2,7 @@
 export interface IAutoMovieHumanHeadCanonicalClosureFailed {
   /** The closure failed; this branch retains its thrown error. */
   readonly success: false;
+  /** Discriminator of a failed closure. */
   readonly type: "failed";
   /**
    * Original thrown failure retained after the closure attempt; no retry

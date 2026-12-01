@@ -20,7 +20,7 @@ import type { IAutoMovieHumanTrunkConnection } from "./IAutoMovieHumanTrunkConne
  * The trunk is drawn without its protrusions: at the chest the front profile is
  * the chest wall's (the breasts are parts of their own), and at the buttock the
  * back profile is the base's (the gluteal masses are parts of their own), so no
- * measure is counted twice (#3047).
+ * measure is counted twice.
  */
 export interface IAutoMovieHumanTrunkViews {
   /**
@@ -96,6 +96,7 @@ export namespace IAutoMovieHumanTrunkViews {
     fullness: IFullness;
   }
 
+  /** A solved girth or a sourced shoulder, without derivatives. */
   export type IFullness =
     | Omit<IAutoMovieHumanSectionSiteGirth, "jet">
     | Omit<IAutoMovieHumanSectionSiteShoulder, "jet">;

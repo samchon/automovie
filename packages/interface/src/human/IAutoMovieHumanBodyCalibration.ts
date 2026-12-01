@@ -32,9 +32,7 @@ import type { IAutoMovieHumanTrunkLandmarks } from "./IAutoMovieHumanTrunkLandma
  * of that ring along the parent's phases, so the chains share those vertices. A
  * chain end with no event closes at an {@link IAutoMovieHumanSurfacePole}.
  *
- * Calibration is one stage of the campaign plan: the coefficients first
- * reproduce one specimen, then are replaced by laws in the public inputs
- * identified across all references.
+ * The coefficients reproduce one calibration specimen.
  */
 export interface IAutoMovieHumanBodyCalibration {
   /** Achieved stature input of the calibration specimen in mm. */

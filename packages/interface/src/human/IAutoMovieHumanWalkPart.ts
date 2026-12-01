@@ -121,6 +121,7 @@ export namespace IAutoMovieHumanWalkPart {
     up: AutoMovieVector3Tuple;
   }
 
+  /** Distal end of a roll interval on the centre chain. */
   export interface IInputRollTo {
     /** Zero-based segment index in the proximal-to-distal centre chain. */
     bone: number;
@@ -128,6 +129,7 @@ export namespace IAutoMovieHumanWalkPart {
     share: number;
   }
 
+  /** Proximal end of a roll interval on the centre chain. */
   export interface IInputRollFrom {
     /** Zero-based segment index in the proximal-to-distal centre chain. */
     bone: number;

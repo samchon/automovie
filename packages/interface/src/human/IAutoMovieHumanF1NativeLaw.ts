@@ -129,8 +129,12 @@ export namespace IAutoMovieHumanF1NativeLaw {
     tapeFamilies: (fields: ITapeFields) => ITapeFamilies;
   }
 
+  /** The source families a tape is measured on. */
   export interface ITapeFamilies {
+    /** The trunk's conic family. */
     trunk: IAutoMovieHumanConicLoft.IFamily;
+
+    /** The breast's conic family. */
     breast: IAutoMovieHumanConicLoft.IFamily;
   }
 

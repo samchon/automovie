@@ -22,14 +22,12 @@ export namespace IAutoMovieValidateGroundContact {
     footBones?: readonly AutoMovieHumanoidBone[];
 
     /**
-     * Whole-body capsule proxies swept against the ground (#1185): each is a
-     * `from → to` bone segment with a radius, and its lowest surface point
+     * Whole-body capsule proxies swept against the ground. Each is a
+     * `from → to` bone segment with a radius. Its lowest surface point
      * (`min(from.y, to.y) − radius`, sampled per endpoint against a
-     * heightfield) must stay above the ground, so a hand, hip, elbow, or prop
-     * clipping through the floor is no longer invisible the way the foot-point
-     * check leaves it. A capsule on a missing or detached bone is a `type`
-     * error, not a silent skip (the totality contract the point check does not
-     * carry). Omit to check only `footBones`.
+     * heightfield) must stay above the ground, so a hand, hip, elbow or prop
+     * clipping through the floor is reported. A capsule on a missing or
+     * detached bone is a `type` error. Omit to check only `footBones`.
      */
     capsules?: readonly IAutoMovieCapsuleProxy[];
 

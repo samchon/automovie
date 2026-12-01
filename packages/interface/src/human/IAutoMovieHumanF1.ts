@@ -323,13 +323,21 @@ export namespace IAutoMovieHumanF1 {
     up: number[];
   }
 
+  /** One digit's skin cut on its host's last section plane. */
   export interface IFanRoot {
+    /** Chain name of the digit. */
     name: string;
+
+    /** The digit's cut on the host plane. */
     root: IRootSection;
   }
 
+  /** One control of the crotch seam's chord-plane profile. */
   export interface ICrotchKnot {
+    /** Distance along the chord from its start, metres. */
     alongM: number;
+
+    /** Depth off the chord in the chord plane, metres. */
     depthM: number;
   }
 
@@ -378,11 +386,18 @@ export namespace IAutoMovieHumanF1 {
     loop: [number, number][];
   }
 
-  /** The plane object of {@link IRootSection}. */
+  /** The parent's path frame at its last knot, world mm. */
   export interface IRootSectionPlane {
+    /** The path point at the last knot, world mm. */
     origin: [number, number, number];
+
+    /** Unit first chart axis in the plane. */
     u: [number, number, number];
+
+    /** Unit second chart axis in the plane. */
     v: [number, number, number];
+
+    /** Unit plane normal, along the parent's path. */
     normal: [number, number, number];
   }
 

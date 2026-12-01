@@ -226,8 +226,14 @@ export namespace IAutoMovieHumanNail {
     profile: INailProfileItem[];
   }
 
-  /** The outline object of {@link INail}. */
-  export interface INailOutline { centre: [number, number]; semi: [number, number] }
+  /** The ellipse a declared nail loop is written about, on the digit's chart. */
+  export interface INailOutline {
+    /** Middle of the outline, `[station mm, phase radians]`. */
+    centre: [number, number];
+
+    /** Half extents along the station (mm) and the phase (radians). */
+    semi: [number, number];
+  }
 
   /** The outline of the plate in its own distal and transverse axes. */
   export interface IPlan {
@@ -259,12 +265,24 @@ export namespace IAutoMovieHumanNail {
     floor: number;
   }
 
-  /** One element of `profile` of `INail`. */
+  /** The digit's dorsal skin at one plate station, in the nail's frame. */
   export interface INailProfileItem {
+    /** Station along the plate, mm. */
     along: number;
+
+    /** Middle of the skin's breadth across, mm. */
     middle: number;
+
+    /** Skin height at the middle, mm. */
     height: number;
+
+    /** The plate's half width, mm. */
     edge: number;
+
+    /**
+     * Turn about the long axis that levels the skin's two edges at this
+     * station alone, radians.
+     */
     turn: number;
   }
 }
