@@ -1,12 +1,15 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
-  AutoMovieHumanoidBone,
   IAutoMovieAffordance,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanProp,
   IAutoMovieMotionHumanPropReader,
-  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -75,12 +78,15 @@ export namespace HumanGlove {
     const frame: IAutoMovieRigidTransform = read.frame(context.start);
     const at: IAutoMovieVector3 = AutoMovieEngineVector3.add(
       frame.position,
-      AutoMovieEngineQuaternion.rotateVector(frame.rotation, pocket.frame.translation),
+      AutoMovieEngineQuaternion.rotateVector(
+        frame.rotation,
+        pocket.frame.translation,
+      ),
     );
-    const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
+    const bones: IAutoMovieResolvedBones = poseBones(
       context.body,
       context.entry.pose,
-      new Set<AutoMovieHumanoidBone>([`${side}Hand`]),
+      [`${side}Hand`],
     );
     const palm: IAutoMovieVector3 = HumanHand.preparePoint(
       context.body,
@@ -88,7 +94,9 @@ export namespace HumanGlove {
       "palm",
     )(bones);
     return AutoMovieEngineQuaternion.rotateVector(
-      AutoMovieEngineQuaternion.inverse(bones.get(`${side}Hand`)!.worldRotation),
+      AutoMovieEngineQuaternion.inverse(
+        bones[AutoMovieEngineBoneIndex[`${side}Hand`]]!.worldRotation,
+      ),
       AutoMovieEngineVector3.subtract(at, palm),
     );
   }

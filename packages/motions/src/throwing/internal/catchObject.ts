@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineMotionSampling,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
@@ -24,11 +25,11 @@ import type {
   IAutoMovieMotionHumanHand,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrimitive,
+  IAutoMovieMotionHumanTrunk,
   IAutoMovieQuaternion,
+  IAutoMovieResolvedBones,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
-  IAutoMovieResolvedBone,
-  IAutoMovieMotionHumanTrunk,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
@@ -269,8 +270,10 @@ export namespace catchObject {
       context.start,
       "ball",
     ).radius;
-    const neutral: IAutoMovieMotionHumanPosture = planStand({ ...context, params: { hold: 1 } })
-      .posture(0);
+    const neutral: IAutoMovieMotionHumanPosture = planStand({
+      ...context,
+      params: { hold: 1 },
+    }).posture(0);
     const frame: IAutoMovieMotionHumanFrame = {
       origin: { ...neutral.root, y: 0 },
       yaw: neutral.yaw,
@@ -315,24 +318,18 @@ export namespace catchObject {
         AutoMovieEngineVector3.subtract(timing.speed, body),
       );
     })();
-    const shoulderBones: ReadonlySet<AutoMovieHumanoidBone> = new Set([
+    const shoulderBones: readonly AutoMovieHumanoidBone[] = [
       "leftUpperArm",
       "rightUpperArm",
-    ]);
-    const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
+    ];
+    const bones: IAutoMovieResolvedBones = poseBones(
       body,
-      resolveHumanPosture(
-        body,
-        standing,
-        undefined,
-        {},
-        shoulderBones,
-      ).pose,
+      resolveHumanPosture(body, standing, undefined, {}, shoulderBones).pose,
       shoulderBones,
     );
     const shoulders: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(
-      bones.get("leftUpperArm")!.worldPosition,
-      bones.get("rightUpperArm")!.worldPosition,
+      bones[AutoMovieEngineBoneIndex.leftUpperArm]!.worldPosition,
+      bones[AutoMovieEngineBoneIndex.rightUpperArm]!.worldPosition,
       0.5,
     );
     if (
@@ -479,11 +476,12 @@ export namespace catchObject {
     function chestward(
       posture: IAutoMovieMotionHumanPosture,
     ): IAutoMovieVector3 {
-      const sternum: IAutoMovieMotionHumanTrunk.IRegionResult = solveHumanTrunkRegion({
-        body,
-        posture,
-        region: "sternum",
-      });
+      const sternum: IAutoMovieMotionHumanTrunk.IRegionResult =
+        solveHumanTrunkRegion({
+          body,
+          posture,
+          region: "sternum",
+        });
       const palms: number = m.forearm + m.hand / 2 - m.chestDepth / 2;
       const one: boolean = sides.length === 1;
       return AutoMovieEngineVector3.add(
@@ -518,14 +516,18 @@ export namespace catchObject {
       context.params.glove === undefined
         ? undefined
         : HumanGlove.pocket(context, context.params.glove, sides);
-    const entryBones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
+    const entryBones: IAutoMovieResolvedBones = poseBones(
       body,
       context.entry.pose,
-      new Set(
-        sides.map(
-          (side: AutoMovieHumanSide): AutoMovieHumanoidBone => `${side}Hand`,
+      sides
+        .map((side: AutoMovieHumanSide): AutoMovieHumanoidBone => `${side}Hand`)
+        .filter(
+          (
+            value: AutoMovieHumanoidBone,
+            at: number,
+            list: readonly AutoMovieHumanoidBone[],
+          ): boolean => list.indexOf(value) === at,
         ),
-      ),
     );
     // The hand on the ball: its palm's target, or with a glove the palm's
     // turn moved so the pocket meets the ball.
@@ -733,16 +735,15 @@ export namespace catchObject {
       const shape: IAutoMovieMotionHumanHand.Shape = spherical
         ? "flat"
         : "relaxed";
-      const prepared: ReturnType<
-        typeof prepareHumanHandTarget
-      > = prepareHumanHandTarget(body, side, outward, {
-        surface: "palm",
-        shape,
-        forward: fingers,
-        // The elbow hangs below the catching hand, a named place, so a read
-        // of the moving target never sweeps the elbow afresh.
-        bend: "hang",
-      });
+      const prepared: ReturnType<typeof prepareHumanHandTarget> =
+        prepareHumanHandTarget(body, side, outward, {
+          surface: "palm",
+          shape,
+          forward: fingers,
+          // The elbow hangs below the catching hand, a named place, so a read
+          // of the moving target never sweeps the elbow afresh.
+          bend: "hang",
+        });
       const made: IGrip = {
         outward,
         support: supports.get(side)!,
@@ -752,12 +753,7 @@ export namespace catchObject {
         corrected:
           pocket === undefined
             ? undefined
-            : prepareHumanArmTargetTarget(
-                body,
-                side,
-                "palm",
-                "relaxed",
-              ),
+            : prepareHumanArmTargetTarget(body, side, "palm", "relaxed"),
         meeting0: prepared(standing, meet).rotation,
       };
       grips.set(key, made);
@@ -1066,8 +1062,10 @@ export namespace catchObject {
       };
     }
 
-    const base: IAutoMovieMotionHumanActionPlan =
-      humanBaseUnder(context, duration);
+    const base: IAutoMovieMotionHumanActionPlan = humanBaseUnder(
+      context,
+      duration,
+    );
     // The arm before the catch: the carrier's own as the reach begins,
     // its goal for this arm stripped, or the entry's when nothing carries
     // or the reach begins as the catch is entered. Entered there, the arm is
@@ -1099,13 +1097,18 @@ export namespace catchObject {
         plan: IAutoMovieMotionHumanActionPlan,
         side: AutoMovieHumanSide,
       ): IAutoMovieMotionHumanActionPlan =>
-        trajectoryArmAtPace({ body, entry: { pose: before(side) } }, plan, side, {
-          start: reach,
-          ready: contact,
-          relax: duration,
-          end: duration,
-          knots,
-        }),
+        trajectoryArmAtPace(
+          { body, entry: { pose: before(side) } },
+          plan,
+          side,
+          {
+            start: reach,
+            ready: contact,
+            relax: duration,
+            end: duration,
+            knots,
+          },
+        ),
       composeMotionHumanAction({
         base,
         clock,
@@ -1118,10 +1121,7 @@ export namespace catchObject {
     // The ball only needs the composed posture once it follows the sternum.
     function path(seconds: number): IAutoMovieVector3 {
       if (seconds <= secured) return throughGive(seconds);
-      return object(
-        seconds,
-        composed.posture(seconds, undefined),
-      );
+      return object(seconds, composed.posture(seconds, undefined));
     }
     return {
       ...composed,
@@ -1142,8 +1142,6 @@ interface IGrip {
   support: number;
   shape: IAutoMovieMotionHumanHand.Shape;
   prepared: ReturnType<typeof prepareHumanHandTarget>;
-  corrected:
-    | ReturnType<typeof prepareHumanArmTargetTarget>
-    | undefined;
+  corrected: ReturnType<typeof prepareHumanArmTargetTarget> | undefined;
   meeting0: IAutoMovieQuaternion;
 }

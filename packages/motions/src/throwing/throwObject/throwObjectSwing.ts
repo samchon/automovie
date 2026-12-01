@@ -1,7 +1,9 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
-  AutoMovieHumanoidBone,
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
@@ -40,8 +42,8 @@ export function throwObjectSwing(
       const chest: IAutoMovieVector3 = poseBones(
         body,
         resolveHumanPosture(body, { ...posture, limbs: {} }).pose,
-        new Set<AutoMovieHumanoidBone>(["chest"]),
-      ).get("chest")!.worldPosition;
+        ["chest"],
+      )[AutoMovieEngineBoneIndex.chest]!.worldPosition;
 
       // The trunk and the head above it stand as one upright column about
       // the chest, up to the crown and the hand's clearance over it: the
@@ -57,7 +59,10 @@ export function throwObjectSwing(
               1,
               Math.max(
                 0,
-                AutoMovieEngineVector3.dot(AutoMovieEngineVector3.subtract(chest, from), flat) / span,
+                AutoMovieEngineVector3.dot(
+                  AutoMovieEngineVector3.subtract(chest, from),
+                  flat,
+                ) / span,
               ),
             )
           : 0;
@@ -76,7 +81,8 @@ export function throwObjectSwing(
         body.measure.chestHeight +
         2 * body.measure.forearmRadius;
       const depth: number = radius - AutoMovieEngineVector3.length(away);
-      if (depth <= 0 || nearest.y > crown) return AutoMovieEngineVector3.lerp(from, to, u);
+      if (depth <= 0 || nearest.y > crown)
+        return AutoMovieEngineVector3.lerp(from, to, u);
 
       // The detour leaves the column across the floor, at the height the
       // line has there, around the front: an arm carries its hand past the
@@ -88,10 +94,16 @@ export function throwObjectSwing(
         { origin: { x: 0, y: 0, z: 0 }, yaw: posture.yaw },
         { x: 0, y: 0, z: 1 },
       );
-      const behind: number = Math.min(0, AutoMovieEngineVector3.dot(away, ahead));
+      const behind: number = Math.min(
+        0,
+        AutoMovieEngineVector3.dot(away, ahead),
+      );
       const out: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
         AutoMovieEngineVector3.add(
-          AutoMovieEngineVector3.subtract(away, AutoMovieEngineVector3.scale(ahead, 2 * behind)),
+          AutoMovieEngineVector3.subtract(
+            away,
+            AutoMovieEngineVector3.scale(ahead, 2 * behind),
+          ),
           AutoMovieEngineVector3.scale(ahead, depth),
         ),
       );

@@ -5,7 +5,6 @@ import {
 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
-  AutoMovieHumanoidBone,
   AutoMovieMotionHumanActionName,
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionClock,
@@ -24,8 +23,8 @@ import type {
   IAutoMovieMotionManner,
   IAutoMovieProjectile,
   IAutoMovieQuaternion,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
-  IAutoMovieResolvedBone,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
@@ -204,8 +203,10 @@ export namespace throwObject {
     const cockedAt: number = clock.at("cocked");
     const releasedAt: number = clock.at("release");
     const followedAt: number = clock.at("followThrough");
-    const base: IAutoMovieMotionHumanActionPlan =
-      humanBaseUnder(context, duration);
+    const base: IAutoMovieMotionHumanActionPlan = humanBaseUnder(
+      context,
+      duration,
+    );
 
     const still: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
     const accelerating: number = releasedAt - throwObjectForm.CARRY - cockedAt;
@@ -219,19 +220,18 @@ export namespace throwObject {
       still,
       following,
     );
-    const restBones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
+    const restBones: IAutoMovieResolvedBones = poseBones(
       body,
       context.entry.pose,
-      new Set<AutoMovieHumanoidBone>([`${side}Hand`]),
+      [`${side}Hand`],
     );
-    const origin: IAutoMovieMotionHumanArmTarget.IOrigin =
-      humanArmTargetOrigin(
-        body,
-        restBones,
-        { origin: context.entry.posture.root, yaw: context.entry.posture.yaw },
-        side,
-        "grip",
-      );
+    const origin: IAutoMovieMotionHumanArmTarget.IOrigin = humanArmTargetOrigin(
+      body,
+      restBones,
+      { origin: context.entry.posture.root, yaw: context.entry.posture.yaw },
+      side,
+      "grip",
+    );
     // Carry uses the lever's rotation, or the held orientation without an implement.
     const cocking: IAutoMovieQuaternion = lever.rotation(
       -throwObjectForm.CARRY,
@@ -348,18 +348,17 @@ export namespace throwObject {
           posture,
           seconds,
         );
-        const goal: IAutoMovieHumanLimbGoal =
-          humanArmTargetFromWrist(
-            wrist,
-            AutoMovieMotionHumanBend.solve({
-              body,
-              posture,
-              side,
-              ...wrist,
-              fallback: "hang",
-            }),
-            { ...gripOffset! },
-          );
+        const goal: IAutoMovieHumanLimbGoal = humanArmTargetFromWrist(
+          wrist,
+          AutoMovieMotionHumanBend.solve({
+            body,
+            posture,
+            side,
+            ...wrist,
+            fallback: "hang",
+          }),
+          { ...gripOffset! },
+        );
         const arm: IAutoMovieHumanLimbGoal = swing.elbow(posture, goal);
         return { ...posture, limbs: { ...posture.limbs, [`${side}Arm`]: arm } };
       },

@@ -1,4 +1,7 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -49,21 +52,14 @@ export function throwObjectAim(
       : planStand({ ...context, params: { hold: 1 } }).posture(0);
   const yaw: number = probe.yaw;
   const frame: IAutoMovieMotionHumanFrame = { origin: probe.root, yaw };
-  const shoulderBones: ReadonlySet<AutoMovieHumanoidBone> =
-    new Set<AutoMovieHumanoidBone>([`${side}UpperArm`]);
+  const shoulderBones: readonly AutoMovieHumanoidBone[] = [`${side}UpperArm`];
   const shoulder: IAutoMovieVector3 = humanFrameLocal(
     frame,
     poseBones(
       body,
-      resolveHumanPosture(
-        body,
-        probe,
-        undefined,
-        {},
-        shoulderBones,
-      ).pose,
+      resolveHumanPosture(body, probe, undefined, {}, shoulderBones).pose,
       shoulderBones,
-    ).get(`${side}UpperArm`)!.worldPosition,
+    )[AutoMovieEngineBoneIndex[`${side}UpperArm`]]!.worldPosition,
   );
   function place(share: IAutoMovieVector3): IAutoMovieVector3 {
     return humanFramePoint(frame, {

@@ -1,4 +1,7 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -7,8 +10,8 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanThrowObjectForm,
   IAutoMovieQuaternion,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
-  IAutoMovieResolvedBone,
 } from "@automovie/interface";
 
 import { HumanHand } from "../../posture/internal/HumanHand";
@@ -107,11 +110,16 @@ export namespace throwObjectRelease {
     };
     const upperArm: AutoMovieHumanoidBone = `${side}UpperArm`;
     const upperLeg: AutoMovieHumanoidBone = `${side}UpperLeg`;
-    const requested: ReadonlySet<AutoMovieHumanoidBone> =
-      new Set<AutoMovieHumanoidBone>(
-        style === "underarm" ? [upperArm, upperLeg] : [upperArm],
-      );
-    const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
+    const requested: readonly AutoMovieHumanoidBone[] = (
+      style === "underarm" ? [upperArm, upperLeg] : [upperArm]
+    ).filter(
+      (
+        value: AutoMovieHumanoidBone,
+        at: number,
+        list: readonly AutoMovieHumanoidBone[],
+      ): boolean => list.indexOf(value) === at,
+    );
+    const bones: IAutoMovieResolvedBones = poseBones(
       body,
       resolveHumanPosture(
         body,
@@ -127,7 +135,7 @@ export namespace throwObjectRelease {
     );
     const shoulder: IAutoMovieVector3 = humanFrameLocal(
       frame,
-      bones.get(upperArm)!.worldPosition,
+      bones[AutoMovieEngineBoneIndex[upperArm]]!.worldPosition,
     );
     const outward: number = side === "left" ? 1 : -1;
     const share: IAutoMovieVector3 = throwObjectForm.PLACES[style].release;
@@ -140,7 +148,10 @@ export namespace throwObjectRelease {
         z: shoulder.z + share.z * arm,
       });
       return style === "underarm"
-        ? { ...point, y: bones.get(upperLeg)!.worldPosition.y }
+        ? {
+            ...point,
+            y: bones[AutoMovieEngineBoneIndex[upperLeg]]!.worldPosition.y,
+          }
         : point;
     }
     const along: IAutoMovieVector3 = AutoMovieEngineVector3.normalize({

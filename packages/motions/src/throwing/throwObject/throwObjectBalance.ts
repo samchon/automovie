@@ -1,4 +1,8 @@
-import { AutoMovieEngineVector3, AutoMovieEngineMotionSampling } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -50,11 +54,7 @@ export function throwObjectBalance(
       to: clock.duration,
       origin: humanArmTargetOrigin(
         body,
-        poseBones(
-          body,
-          context.entry.pose,
-          new Set<AutoMovieHumanoidBone>([handBone]),
-        ),
+        poseBones(body, context.entry.pose, [handBone]),
         {
           origin: context.entry.posture.root,
           yaw: context.entry.posture.yaw,
@@ -68,8 +68,8 @@ export function throwObjectBalance(
         const shoulder: IAutoMovieVector3 = poseBones(
           body,
           resolveHumanPosture(body, { ...posture, limbs: {} }).pose,
-          new Set<AutoMovieHumanoidBone>([shoulderBone]),
-        ).get(shoulderBone)!.worldPosition;
+          [shoulderBone],
+        )[AutoMovieEngineBoneIndex[shoulderBone]]!.worldPosition;
         const point: IAutoMovieVector3 = humanFramePoint(
           { origin: shoulder, yaw: posture.yaw },
           {
@@ -101,8 +101,13 @@ export function throwObjectBalance(
         };
       },
       weight: (seconds: number): number =>
-        AutoMovieEngineMotionSampling.minimumJerkShare(clock.linear("windup", "cocked", seconds)) *
-        (1 - AutoMovieEngineMotionSampling.minimumJerkShare(clock.linear("recover", "end", seconds))),
+        AutoMovieEngineMotionSampling.minimumJerkShare(
+          clock.linear("windup", "cocked", seconds),
+        ) *
+        (1 -
+          AutoMovieEngineMotionSampling.minimumJerkShare(
+            clock.linear("recover", "end", seconds),
+          )),
     }),
   ];
 }

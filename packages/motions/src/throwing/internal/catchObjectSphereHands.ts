@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineKinematics,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
@@ -10,6 +11,7 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanHand,
   IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -65,7 +67,7 @@ export namespace catchObjectSphereHands {
     shape: IAutoMovieMotionHumanHand.Shape,
   ): number | undefined {
     const socket: ReturnType<typeof palm> = palm(body, side);
-    if (!humanColliderBones(body).has(socket.bone)) return undefined;
+    if (!humanColliderBones(body).includes(socket.bone)) return undefined;
     const joints: IAutoMovieJointPose[] = Object.entries(
       HumanHandShape(side, shape),
     ).map(
@@ -76,18 +78,19 @@ export namespace catchObjectSphereHands {
         twist: a![2],
       }),
     );
-    const posed: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
-      body,
-      { skeleton: body.skeleton.id, root: null, joints },
-    );
-    const hand: IAutoMovieResolvedBone | undefined = posed.get(socket.bone);
+    const posed: IAutoMovieResolvedBones = poseBones(body, {
+      skeleton: body.skeleton.id,
+      root: null,
+      joints,
+    });
+    const hand: IAutoMovieResolvedBone | undefined =
+      posed[AutoMovieEngineBoneIndex[socket.bone]];
     if (hand === undefined) return undefined;
-    const held: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
-      new Map(
-        [...posed].filter(([name]: [AutoMovieHumanoidBone, unknown]): boolean =>
-          part(name, side),
-        ),
-      );
+    const held: IAutoMovieResolvedBones = new Map(
+      [...posed].filter(([name]: [AutoMovieHumanoidBone, unknown]): boolean =>
+        part(name, side),
+      ),
+    );
     const point: IAutoMovieVector3 = AutoMovieEngineVector3.add(
       hand.worldPosition,
       AutoMovieEngineQuaternion.rotateVector(hand.worldRotation, socket.point),
@@ -133,11 +136,9 @@ export namespace catchObjectSphereHands {
   export function parts(
     body: IAutoMovieMotionHumanBody,
     side: AutoMovieHumanSide,
-  ): ReadonlySet<AutoMovieHumanoidBone> {
-    return new Set(
-      [...humanColliderBones(body)].filter(
-        (name: AutoMovieHumanoidBone): boolean => part(name, side),
-      ),
+  ): readonly AutoMovieHumanoidBone[] {
+    return [...humanColliderBones(body)].filter(
+      (name: AutoMovieHumanoidBone): boolean => part(name, side),
     );
   }
 
@@ -150,11 +151,12 @@ export namespace catchObjectSphereHands {
     side: AutoMovieHumanSide,
     centre: IAutoMovieVector3,
     radius: number,
-    bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
+    bones: IAutoMovieResolvedBones,
   ): number | undefined {
     const socket: ReturnType<typeof palm> = palm(body, side);
-    const hand: IAutoMovieResolvedBone | undefined = bones.get(socket.bone);
-    if (hand === undefined || !humanColliderBones(body).has(socket.bone))
+    const hand: IAutoMovieResolvedBone | undefined =
+      bones[AutoMovieEngineBoneIndex[socket.bone]];
+    if (hand === undefined || !humanColliderBones(body).includes(socket.bone))
       return undefined;
     const pad: ReturnType<
       typeof AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace
@@ -196,22 +198,21 @@ function palmOffset(
   radius: number,
 ): number | undefined {
   const socket: ReturnType<typeof palm> = palm(body, side);
-  if (!humanColliderBones(body).has(socket.bone)) return undefined;
+  if (!humanColliderBones(body).includes(socket.bone)) return undefined;
   const identity: ReturnType<typeof AutoMovieEngineQuaternion.identity> =
     AutoMovieEngineQuaternion.identity();
   const zero: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
-  const bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
-    new Map([
-      [
-        socket.bone,
-        {
-          bone: socket.bone,
-          localRotation: identity,
-          worldPosition: zero,
-          worldRotation: identity,
-        },
-      ],
-    ]);
+  const bones: IAutoMovieResolvedBones = new Map([
+    [
+      socket.bone,
+      {
+        bone: socket.bone,
+        localRotation: identity,
+        worldPosition: zero,
+        worldRotation: identity,
+      },
+    ],
+  ]);
   const sample: ReturnType<typeof humanCollidersReading> =
     humanCollidersReading(body, bones);
   let inside: number = -radius;
@@ -243,12 +244,11 @@ function palm(
 
 function gap(
   body: IAutoMovieMotionHumanBody,
-  bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
+  bones: IAutoMovieResolvedBones,
   centre: IAutoMovieVector3,
   radius: number,
 ): number {
   return humanCollidersDistance(body, bones, centre).distance - radius;
 }
-
 
 const CONTACT_PRECISION: number = HUMAN_ARM_TRAJECTORY_TOUCH / 1000;
