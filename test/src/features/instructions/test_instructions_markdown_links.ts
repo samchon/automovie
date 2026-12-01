@@ -92,21 +92,19 @@ export function test_instructions_markdown_links(): void {
   );
 
   // 2. The repository's skills and AGENTS.md files.
-  TestValidator.equals(
+  expectNone(
     "broken links in the repository's instructions",
     broken(repositoryTree()),
-    [],
   );
 
   // 3. The installed trees.
-  TestValidator.equals(
+  expectNone(
     "broken links in a production",
     broken(
       mapTree(
         AutoMovieTemplateScaffold.create({ kind: "production", name: "links" }),
       ),
     ),
-    [],
   );
   const workspace: Record<string, string> = {
     ...AutoMovieTemplateScaffold.create({ kind: "workspace", name: "links" }),
@@ -118,11 +116,24 @@ export function test_instructions_markdown_links(): void {
     }),
   ))
     workspace[`movies/shorts/member/${file}`] = text;
-  TestValidator.equals(
+  expectNone(
     "broken links in a workspace and its member",
     broken(mapTree(workspace)),
-    [],
   );
+}
+
+/** Fail with every broken link named, one per line. */
+function expectNone(title: string, found: IBroken[]): void {
+  if (found.length !== 0)
+    throw new Error(
+      [
+        `${title}:`,
+        ...found.map(
+          (link: IBroken): string =>
+            `  ${link.page}:${link.line} ${link.url} (${link.reason})`,
+        ),
+      ].join("\n"),
+    );
 }
 
 /**
