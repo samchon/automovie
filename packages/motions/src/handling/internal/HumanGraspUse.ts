@@ -1,5 +1,4 @@
 import {
-  AutoMovieEngineHingedArmSwivel,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
@@ -16,7 +15,6 @@ import type {
   IAutoMovieResolvedBone,
   IAutoMovieRigidTransform,
   IAutoMovieSeededChainFit,
-  IAutoMovieSwivelSeed,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -347,11 +345,17 @@ export namespace HumanGraspUse {
 
     // Each roll fitted once, however often the search comes back to it: the
     // arm alone, on the entry's pose resolved once without it for every
-    // candidate (it reads no wrist), each roll continued from the fit of the
-    // roll before (adjacent rolls turn the hand a step), never the whole body
-    // fitted cold per roll.
+    // candidate (it reads no wrist), never the whole body. Each arm fit is
+    // solved cold, so a roll's miss is a function of the roll alone: the arm's
+    // fit has several local optima, and one continued from another roll's
+    // swivel lands where that roll left it. The chooser visits rolls an eighth
+    // of a turn apart before it refines, so a continued fit made the miss
+    // depend on the visiting order and on where the act's entry left the tool
+    // (a camera carried turned at the side was presented aimed upward, its
+    // upright roll judged 60.5 mm off where a cold fit holds it within 3.8 mm).
+    // Even a roll continued from its neighbour a refinement step away moved
+    // its miss by 0.5 mm.
     const fitted: Map<number, number> = new Map();
-    let previous: IAutoMovieSwivelSeed | null = null;
     function missed(roll: number): number {
       const known: number | undefined = fitted.get(roll);
       if (known !== undefined) return known;
@@ -381,15 +385,7 @@ export namespace HumanGraspUse {
         `${props.side}Arm`,
         limbs[`${props.side}Arm`]!,
         ["left", "right"],
-        undefined,
-        previous === null
-          ? undefined
-          : {
-              ...previous,
-              tolerance: AutoMovieEngineHingedArmSwivel.RESOLUTION,
-            },
       );
-      previous = arm.seed;
       // Both judges read the hand bone alone (the grip socket and the held
       // point ride it), so only the hand is placed.
       const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
