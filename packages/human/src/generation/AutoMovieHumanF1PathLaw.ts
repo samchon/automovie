@@ -1,9 +1,9 @@
-import { AutoMovieHumanConicLoft as H } from "./AutoMovieHumanConicLoft";
-import { AutoMovieHumanConicSection as S } from "./AutoMovieHumanConicSection";
-import { AutoMovieHumanSegmentFrame as F } from "./AutoMovieHumanSegmentFrame";
-import { AutoMovieHumanF1Centres as Centres } from "./AutoMovieHumanF1Centres";
-import { AutoMovieHumanF1Placement as Placement } from "./AutoMovieHumanF1Placement";
-import { AutoMovieHumanF1Placing as T } from "./AutoMovieHumanF1Placing";
+import { AutoMovieHumanConicLoft } from "./AutoMovieHumanConicLoft";
+import { AutoMovieHumanConicSection } from "./AutoMovieHumanConicSection";
+import { AutoMovieHumanSegmentFrame } from "./AutoMovieHumanSegmentFrame";
+import { AutoMovieHumanF1Centres } from "./AutoMovieHumanF1Centres";
+import { AutoMovieHumanF1Placement } from "./AutoMovieHumanF1Placement";
+import { AutoMovieHumanF1Placing } from "./AutoMovieHumanF1Placing";
 import { AutoMovieEngineViewChain, AutoMovieEngineViewJointedPath } from "@automovie/engine";
 import type {
   AutoMovieVector3Tuple,
@@ -103,9 +103,9 @@ export namespace AutoMovieHumanF1PathLaw {
     const preparedResult = AutoMovieEngineViewJointedPath.prepare(family.centres, family.halves);
     if (!preparedResult.success) throw new Error("path of " + family.name + ": " + preparedResult.reason);
     const prepared = preparedResult.value;
-    const names: readonly string[] = T.PATHS[family.name] ?? [];
-    const axis: IAutoMovieViewAxis.IAxis = H.axis(family);
-    const read: (s: number) => number[] = H.reader(family);
+    const names: readonly string[] = AutoMovieHumanF1Placing.PATHS[family.name] ?? [];
+    const axis: IAutoMovieViewAxis.IAxis = AutoMovieHumanConicLoft.axis(family);
+    const read: (s: number) => number[] = AutoMovieHumanConicLoft.reader(family);
     return prepared.turns
       .filter((turn: IAutoMovieViewJointedPath.ITurn): boolean => turn.angle > 0)
       .map((turn: IAutoMovieViewJointedPath.ITurn): IFold => {
@@ -117,7 +117,7 @@ export namespace AutoMovieHumanF1PathLaw {
           function dot(a: readonly number[], b: readonly number[]): number {
             return a[0]! * b[0]! + a[1]! * b[1]! + a[2]! * b[2]!;
           }
-          const section: IAutoMovieViewChain.ISection = S.chain(read(station), family.layout);
+          const section: IAutoMovieViewChain.ISection = AutoMovieHumanConicSection.chain(read(station), family.layout);
           if (section.fault !== null) throw new Error("section of " + family.name + " at " + station + ": " + section.fault);
           concave = AutoMovieEngineViewChain.radius(section, Math.atan2(dot(bend, jet.value.v), dot(bend, jet.value.u)));
         }
@@ -141,22 +141,22 @@ export namespace AutoMovieHumanF1PathLaw {
     const line: ISkeletonLine | undefined = SKELETON[family.name];
     const bones: AutoMovieVector3Tuple[] =
       line === undefined
-        ? (T.PATHS[family.name] ?? []).filter((name: string): boolean => Centres.describe(name).kind === "joint").map((name: string): AutoMovieVector3Tuple => Placement.point(name))
-        : [...(line.points ?? []).map((name: string): AutoMovieVector3Tuple => Placement.point(name)), ...(line.frames ?? []).map((name: string): AutoMovieVector3Tuple => Placement.frame(name).origin)];
-    const axis: IAutoMovieViewAxis.IAxis = H.axis(family);
+        ? (AutoMovieHumanF1Placing.PATHS[family.name] ?? []).filter((name: string): boolean => AutoMovieHumanF1Centres.describe(name).kind === "joint").map((name: string): AutoMovieVector3Tuple => AutoMovieHumanF1Placement.point(name))
+        : [...(line.points ?? []).map((name: string): AutoMovieVector3Tuple => AutoMovieHumanF1Placement.point(name)), ...(line.frames ?? []).map((name: string): AutoMovieVector3Tuple => AutoMovieHumanF1Placement.frame(name).origin)];
+    const axis: IAutoMovieViewAxis.IAxis = AutoMovieHumanConicLoft.axis(family);
     return family.knots.map((station: number): [number, number] | null => {
       const frame: ReturnType<IAutoMovieViewAxis.IAxis["at"]> = axis.at(station);
       const [o, u, v]: AutoMovieVector3Tuple[] = [[...frame.origin] as AutoMovieVector3Tuple, [...frame.u] as AutoMovieVector3Tuple, [...frame.v] as AutoMovieVector3Tuple];
-      const n: AutoMovieVector3Tuple = F.cross(v!, u!);
+      const n: AutoMovieVector3Tuple = AutoMovieHumanSegmentFrame.cross(v!, u!);
       let best: [number, number] | null = null;
       for (let k: number = 1; k < bones.length; ++k) {
         const [a, b]: AutoMovieVector3Tuple[] = [bones[k - 1]!, bones[k]!];
-        const along: number = F.dot(n, F.sub(b!, a!));
+        const along: number = AutoMovieHumanSegmentFrame.dot(n, AutoMovieHumanSegmentFrame.sub(b!, a!));
         if (along === 0) continue;
-        const share: number = F.dot(n, F.sub(o!, a!)) / along;
+        const share: number = AutoMovieHumanSegmentFrame.dot(n, AutoMovieHumanSegmentFrame.sub(o!, a!)) / along;
         if (share < 0 || share > 1) continue;
-        const q: AutoMovieVector3Tuple = F.sub(F.add(a!, F.scale(F.sub(b!, a!), share)), o!);
-        const at: [number, number] = [F.dot(q, u!), F.dot(q, v!)];
+        const q: AutoMovieVector3Tuple = AutoMovieHumanSegmentFrame.sub(AutoMovieHumanSegmentFrame.add(a!, AutoMovieHumanSegmentFrame.scale(AutoMovieHumanSegmentFrame.sub(b!, a!), share)), o!);
+        const at: [number, number] = [AutoMovieHumanSegmentFrame.dot(q, u!), AutoMovieHumanSegmentFrame.dot(q, v!)];
         if (best === null || Math.hypot(at[0], at[1]) < Math.hypot(best[0], best[1])) best = at;
       }
       return best;
@@ -182,15 +182,15 @@ export namespace AutoMovieHumanF1PathLaw {
    */
   export function centreLine(family: IAutoMovieHumanConicLoft.IFamily, choice: "path" | "sections", scale?: number): IAutoMovieHumanConicRecentre.ILine {
     if (choice === "path") return { u: family.knots.map((): number => 0), v: family.knots.map((): number => 0) };
-    const read: (s: number) => number[] = H.reader(family);
+    const read: (s: number) => number[] = AutoMovieHumanConicLoft.reader(family);
     function reach(s: number): number {
-      const chain: IAutoMovieHumanConicSection.IChain = S.resolve(read(s), family.layout);
+      const chain: IAutoMovieHumanConicSection.IChain = AutoMovieHumanConicSection.resolve(read(s), family.layout);
       return chain.guides.reduce((sum: number, k: number): number => sum + Math.hypot(chain.input.points[k]![0], chain.input.points[k]![1]), 0) / chain.guides.length;
     }
     const knots: readonly number[] = family.knots;
     const width: number = scale ?? knots.reduce((sum: number, s: number): number => sum + reach(s), 0) / knots.length;
     if (width < 0) throw new Error("centre line needs a nonnegative smoothing scale");
-    const centres: [number, number][] = Centres.offsets(family).map((o: Centres.IOffset): [number, number] => o.centroid);
+    const centres: [number, number][] = AutoMovieHumanF1Centres.offsets(family).map((o: AutoMovieHumanF1Centres.IOffset): [number, number] => o.centroid);
     const median: boolean = family.layout.mirror || family.layout.anchors.some((anchor: IAutoMovieHumanConicSection.IAnchor): boolean => anchor.mid === true);
 
     // Each knot stands for half the path to each neighbour, so unevenly spaced knots average as the path they sample.

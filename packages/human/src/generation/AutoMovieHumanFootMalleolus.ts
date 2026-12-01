@@ -8,7 +8,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieHumanFootPrior } from "./AutoMovieHumanFootPrior";
-import { AutoMovieHumanFootGeometry as G } from "./AutoMovieHumanFootGeometry";
+import { AutoMovieHumanFootGeometry } from "./AutoMovieHumanFootGeometry";
 import { AutoMovieHumanFootMalleolusBump } from "./AutoMovieHumanFootMalleolusBump";
 import { AutoMovieHumanFootMalleolusWindow } from "./AutoMovieHumanFootMalleolusWindow";
 
@@ -58,12 +58,12 @@ export namespace AutoMovieHumanFootMalleolus {
     const bump: IAutoMovieHumanFootMalleolusBump.IBump =
       AutoMovieHumanFootMalleolusBump.of(m.prominence);
     const outward: AutoMovieVector3Tuple =
-      which === "lateral" ? frame.lateral : G.scale(frame.lateral, -1);
+      which === "lateral" ? frame.lateral : AutoMovieHumanFootGeometry.scale(frame.lateral, -1);
     return {
       name: `foot.${side}.malleolus.${which}`,
       stations: { start: place.stations[0], end: place.stations[1] },
       phases: { start: place.phases[0], end: place.phases[1] },
-      axis: G.sided(outward, sign),
+      axis: AutoMovieHumanFootGeometry.sided(outward, sign),
       rows: bump.rows,
       columns: bump.columns,
       heights: bump.heights,

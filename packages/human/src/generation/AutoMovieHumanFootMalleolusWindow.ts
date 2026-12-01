@@ -4,7 +4,7 @@ import type {
   IAutoMovieHumanFootMalleolusWindow,
 } from "@automovie/interface";
 
-import { AutoMovieHumanFootGeometry as G } from "./AutoMovieHumanFootGeometry";
+import { AutoMovieHumanFootGeometry } from "./AutoMovieHumanFootGeometry";
 import { AutoMovieHumanFootMalleolusBump } from "./AutoMovieHumanFootMalleolusBump";
 
 /**
@@ -43,22 +43,22 @@ export namespace AutoMovieHumanFootMalleolusWindow {
       input.which,
       Math.min(body.fan.end, station + 1),
     );
-    const perMm: number = 1 / Math.max(1e-3, Math.hypot(...G.sub(near, at)));
+    const perMm: number = 1 / Math.max(1e-3, Math.hypot(...AutoMovieHumanFootGeometry.sub(near, at)));
 
     // The reach round the section, in phase, from the section's perimeter.
     const section: IAutoMovieHumanFootBody.ISection = body.section(station);
     const ring: Vec3[] = section.ring;
     let perimeter: number = 0;
     ring.forEach((p: Vec3, i: number): void => {
-      perimeter += Math.hypot(...G.sub(ring[(i + 1) % ring.length]!, p));
+      perimeter += Math.hypot(...AutoMovieHumanFootGeometry.sub(ring[(i + 1) % ring.length]!, p));
     });
     const reach: number = AutoMovieHumanFootMalleolusBump.WINDOW * input.radius;
     const centre: number =
       input.which === "lateral" ? section.lateral : section.medial;
-    const half: number = (reach / perimeter) * G.TWO_PI;
+    const half: number = (reach / perimeter) * AutoMovieHumanFootGeometry.TWO_PI;
     const left: [number, number] = [
-      G.wrap(centre - half),
-      G.wrap(centre + half),
+      AutoMovieHumanFootGeometry.wrap(centre - half),
+      AutoMovieHumanFootGeometry.wrap(centre + half),
     ];
 
     return {
@@ -66,7 +66,7 @@ export namespace AutoMovieHumanFootMalleolusWindow {
       phases:
         input.sign === 1
           ? left
-          : [G.wrap(G.TWO_PI - left[1]), G.wrap(G.TWO_PI - left[0])],
+          : [AutoMovieHumanFootGeometry.wrap(AutoMovieHumanFootGeometry.TWO_PI - left[1]), AutoMovieHumanFootGeometry.wrap(AutoMovieHumanFootGeometry.TWO_PI - left[0])],
     };
   }
 }

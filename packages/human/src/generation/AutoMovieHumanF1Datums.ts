@@ -1,4 +1,4 @@
-import { AutoMovieHumanSkinDatum as Skin } from "./AutoMovieHumanSkinDatum";
+import { AutoMovieHumanSkinDatum } from "./AutoMovieHumanSkinDatum";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanSegmentFrame,
@@ -47,10 +47,10 @@ export namespace AutoMovieHumanF1Datums {
    * @evidence contracts/development/implementation.md#reuse-equivalent-work An unchanged wall borrows the given chain.
    * @evidence contracts/development/implementation.md#bound-retention-and-release-resources Returns the given chain or one edited array.
    */
-  export function ear(chain: readonly IAutoMovieHumanSegmentJoint[], frames: ReadonlyMap<string, IAutoMovieHumanSegmentFrame>, wall: Skin.IWall): readonly IAutoMovieHumanSegmentJoint[] {
+  export function ear(chain: readonly IAutoMovieHumanSegmentJoint[], frames: ReadonlyMap<string, IAutoMovieHumanSegmentFrame>, wall: AutoMovieHumanSkinDatum.IWall): readonly IAutoMovieHumanSegmentJoint[] {
     const ear: IAutoMovieHumanSegmentFrame | undefined = frames.get("ear");
     if (ear === undefined) throw new Error("the ear's attachment needs the ear's frame");
-    return Skin.attach(chain, frames, "ear", Skin.skin(ear.origin, wall));
+    return AutoMovieHumanSkinDatum.attach(chain, frames, "ear", AutoMovieHumanSkinDatum.skin(ear.origin, wall));
   }
 
   /**
@@ -73,7 +73,7 @@ export namespace AutoMovieHumanF1Datums {
    * @evidenceExclude contracts/development/implementation.md#reuse-equivalent-work A pure map coordinates no shared work.
    * @evidence contracts/development/implementation.md#bound-retention-and-release-resources Returns the given point or one new point.
    */
-  export function point(name: string, placed: AutoMovieVector3Tuple, wall: Skin.IWall): AutoMovieVector3Tuple {
-    return SKIN[name] === undefined ? placed : Skin.skin(placed, wall);
+  export function point(name: string, placed: AutoMovieVector3Tuple, wall: AutoMovieHumanSkinDatum.IWall): AutoMovieVector3Tuple {
+    return SKIN[name] === undefined ? placed : AutoMovieHumanSkinDatum.skin(placed, wall);
   }
 }

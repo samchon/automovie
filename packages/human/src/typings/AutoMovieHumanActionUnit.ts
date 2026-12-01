@@ -1,5 +1,3 @@
-import type { AutoMovieHumanActionUnit as AutoMovieHumanActionUnitContract } from "@automovie/interface";
-
 /**
  * Serialized names for facial action units.
  *
@@ -10,90 +8,90 @@ import type { AutoMovieHumanActionUnit as AutoMovieHumanActionUnitContract } fro
  */
 export namespace AutoMovieHumanActionUnit {
   /** AU1 lifts the medial brow. */
-  export const InnerBrowRaiser: "innerBrowRaiser" = "innerBrowRaiser" satisfies
-    AutoMovieHumanActionUnitContract;
+  export const InnerBrowRaiser: "innerBrowRaiser" =
+    "innerBrowRaiser" satisfies import("@automovie/interface").AutoMovieHumanActionUnit;
   /** AU2 lifts the lateral brow. */
-  export const OuterBrowRaiser: "outerBrowRaiser" = "outerBrowRaiser" satisfies
-    AutoMovieHumanActionUnitContract;
+  export const OuterBrowRaiser: "outerBrowRaiser" =
+    "outerBrowRaiser" satisfies import("@automovie/interface").AutoMovieHumanActionUnit;
   /** AU4 lowers the brows and draws them together. */
-  export const BrowLowerer: "browLowerer" = "browLowerer" satisfies
-    AutoMovieHumanActionUnitContract;
+  export const BrowLowerer: "browLowerer" =
+    "browLowerer" satisfies import("@automovie/interface").AutoMovieHumanActionUnit;
   /** AU5 raises the upper eyelid. */
-  export const UpperLidRaiser: "upperLidRaiser" = "upperLidRaiser" satisfies
-    AutoMovieHumanActionUnitContract;
+  export const UpperLidRaiser: "upperLidRaiser" =
+    "upperLidRaiser" satisfies import("@automovie/interface").AutoMovieHumanActionUnit;
   /** AU6 raises the cheek toward the eye. */
-  export const CheekRaiser: "cheekRaiser" = "cheekRaiser" satisfies
-    AutoMovieHumanActionUnitContract;
+  export const CheekRaiser: "cheekRaiser" =
+    "cheekRaiser" satisfies import("@automovie/interface").AutoMovieHumanActionUnit;
   /** AU7 tightens the eyelids. */
-  export const LidTightener: "lidTightener" = "lidTightener" satisfies
-    AutoMovieHumanActionUnitContract;
+  export const LidTightener: "lidTightener" =
+    "lidTightener" satisfies import("@automovie/interface").AutoMovieHumanActionUnit;
   /** AU9 wrinkles the nose. */
-  export const NoseWrinkler: "noseWrinkler" = "noseWrinkler" satisfies
-    AutoMovieHumanActionUnitContract;
+  export const NoseWrinkler: "noseWrinkler" =
+    "noseWrinkler" satisfies import("@automovie/interface").AutoMovieHumanActionUnit;
   /** AU10 raises the upper lip. */
-  export const UpperLipRaiser: "upperLipRaiser" = "upperLipRaiser" satisfies
-    AutoMovieHumanActionUnitContract;
+  export const UpperLipRaiser: "upperLipRaiser" =
+    "upperLipRaiser" satisfies import("@automovie/interface").AutoMovieHumanActionUnit;
   /** AU11 deepens the nasolabial furrow. */
-  export const NasolabialDeepener: "nasolabialDeepener" = "nasolabialDeepener" satisfies
-    AutoMovieHumanActionUnitContract;
+  export const NasolabialDeepener: "nasolabialDeepener" =
+    "nasolabialDeepener" satisfies import("@automovie/interface").AutoMovieHumanActionUnit;
   /** AU12 draws the mouth corner upward and back. */
-  export const LipCornerPuller: "lipCornerPuller" = "lipCornerPuller" satisfies
-    AutoMovieHumanActionUnitContract;
+  export const LipCornerPuller: "lipCornerPuller" =
+    "lipCornerPuller" satisfies import("@automovie/interface").AutoMovieHumanActionUnit;
   /** AU13 lifts the mouth corner sharply. */
-  export const SharpLipPuller: "sharpLipPuller" = "sharpLipPuller" satisfies
-    AutoMovieHumanActionUnitContract;
+  export const SharpLipPuller: "sharpLipPuller" =
+    "sharpLipPuller" satisfies import("@automovie/interface").AutoMovieHumanActionUnit;
   /** AU14 draws the mouth corner inward to form a dimple. */
-  export const Dimpler: "dimpler" = "dimpler" satisfies
-    AutoMovieHumanActionUnitContract;
+  export const Dimpler: "dimpler" =
+    "dimpler" satisfies import("@automovie/interface").AutoMovieHumanActionUnit;
   /** AU15 lowers the mouth corner. */
-  export const LipCornerDepressor: "lipCornerDepressor" = "lipCornerDepressor" satisfies
-    AutoMovieHumanActionUnitContract;
+  export const LipCornerDepressor: "lipCornerDepressor" =
+    "lipCornerDepressor" satisfies import("@automovie/interface").AutoMovieHumanActionUnit;
   /** AU16 lowers the lower lip. */
-  export const LowerLipDepressor: "lowerLipDepressor" = "lowerLipDepressor" satisfies
-    AutoMovieHumanActionUnitContract;
+  export const LowerLipDepressor: "lowerLipDepressor" =
+    "lowerLipDepressor" satisfies import("@automovie/interface").AutoMovieHumanActionUnit;
   /** AU17 lifts the chin skin and lower lip. */
-  export const ChinRaiser: "chinRaiser" = "chinRaiser" satisfies
-    AutoMovieHumanActionUnitContract;
+  export const ChinRaiser: "chinRaiser" =
+    "chinRaiser" satisfies import("@automovie/interface").AutoMovieHumanActionUnit;
   /** AU18 gathers the lips and pushes them forward. */
-  export const LipPucker: "lipPucker" = "lipPucker" satisfies
-    AutoMovieHumanActionUnitContract;
+  export const LipPucker: "lipPucker" =
+    "lipPucker" satisfies import("@automovie/interface").AutoMovieHumanActionUnit;
   /** AU20 stretches the mouth corner sideways. */
-  export const LipStretcher: "lipStretcher" = "lipStretcher" satisfies
-    AutoMovieHumanActionUnitContract;
+  export const LipStretcher: "lipStretcher" =
+    "lipStretcher" satisfies import("@automovie/interface").AutoMovieHumanActionUnit;
   /** AU21 tightens the neck. */
-  export const NeckTightener: "neckTightener" = "neckTightener" satisfies
-    AutoMovieHumanActionUnitContract;
+  export const NeckTightener: "neckTightener" =
+    "neckTightener" satisfies import("@automovie/interface").AutoMovieHumanActionUnit;
   /** AU22 forms an outward lip funnel. */
-  export const LipFunneler: "lipFunneler" = "lipFunneler" satisfies
-    AutoMovieHumanActionUnitContract;
+  export const LipFunneler: "lipFunneler" =
+    "lipFunneler" satisfies import("@automovie/interface").AutoMovieHumanActionUnit;
   /** AU23 narrows and tightens the lips. */
-  export const LipTightener: "lipTightener" = "lipTightener" satisfies
-    AutoMovieHumanActionUnitContract;
+  export const LipTightener: "lipTightener" =
+    "lipTightener" satisfies import("@automovie/interface").AutoMovieHumanActionUnit;
   /** AU24 presses the lips together. */
-  export const LipPressor: "lipPressor" = "lipPressor" satisfies
-    AutoMovieHumanActionUnitContract;
+  export const LipPressor: "lipPressor" =
+    "lipPressor" satisfies import("@automovie/interface").AutoMovieHumanActionUnit;
   /** AU25 parts the lips. */
-  export const LipsPart: "lipsPart" = "lipsPart" satisfies
-    AutoMovieHumanActionUnitContract;
+  export const LipsPart: "lipsPart" =
+    "lipsPart" satisfies import("@automovie/interface").AutoMovieHumanActionUnit;
   /** AU26 lowers the jaw to open the mouth. */
-  export const JawDrop: "jawDrop" = "jawDrop" satisfies
-    AutoMovieHumanActionUnitContract;
+  export const JawDrop: "jawDrop" =
+    "jawDrop" satisfies import("@automovie/interface").AutoMovieHumanActionUnit;
   /** AU27 opens the mouth wide. */
-  export const MouthStretch: "mouthStretch" = "mouthStretch" satisfies
-    AutoMovieHumanActionUnitContract;
+  export const MouthStretch: "mouthStretch" =
+    "mouthStretch" satisfies import("@automovie/interface").AutoMovieHumanActionUnit;
   /** AU28 draws the lips inward over the teeth. */
-  export const LipSuck: "lipSuck" = "lipSuck" satisfies
-    AutoMovieHumanActionUnitContract;
+  export const LipSuck: "lipSuck" =
+    "lipSuck" satisfies import("@automovie/interface").AutoMovieHumanActionUnit;
   /** AU38 flares the nostrils. */
-  export const NostrilDilator: "nostrilDilator" = "nostrilDilator" satisfies
-    AutoMovieHumanActionUnitContract;
+  export const NostrilDilator: "nostrilDilator" =
+    "nostrilDilator" satisfies import("@automovie/interface").AutoMovieHumanActionUnit;
   /** AU39 narrows the nostrils. */
-  export const NostrilCompressor: "nostrilCompressor" = "nostrilCompressor" satisfies
-    AutoMovieHumanActionUnitContract;
+  export const NostrilCompressor: "nostrilCompressor" =
+    "nostrilCompressor" satisfies import("@automovie/interface").AutoMovieHumanActionUnit;
   /** AU41 lets the upper eyelid droop. */
-  export const LidDroop: "lidDroop" = "lidDroop" satisfies
-    AutoMovieHumanActionUnitContract;
+  export const LidDroop: "lidDroop" =
+    "lidDroop" satisfies import("@automovie/interface").AutoMovieHumanActionUnit;
   /** AU43 closes the eye on the selected side. */
-  export const EyesClosed: "eyesClosed" = "eyesClosed" satisfies
-    AutoMovieHumanActionUnitContract;
+  export const EyesClosed: "eyesClosed" =
+    "eyesClosed" satisfies import("@automovie/interface").AutoMovieHumanActionUnit;
 }

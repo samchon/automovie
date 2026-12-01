@@ -1,8 +1,8 @@
-import { AutoMovieHumanSegmentFrame as F } from "./AutoMovieHumanSegmentFrame";
-import { AutoMovieHumanSegmentScaling as Scaling } from "./AutoMovieHumanSegmentScaling";
-import { AutoMovieHumanF1Placement as Placement } from "./AutoMovieHumanF1Placement";
-import { AutoMovieHumanF1Placing as T } from "./AutoMovieHumanF1Placing";
-import { AutoMovieHumanF1TrunkLength as Trunk } from "./AutoMovieHumanF1TrunkLength";
+import { AutoMovieHumanSegmentFrame } from "./AutoMovieHumanSegmentFrame";
+import { AutoMovieHumanSegmentScaling } from "./AutoMovieHumanSegmentScaling";
+import { AutoMovieHumanF1Placement } from "./AutoMovieHumanF1Placement";
+import { AutoMovieHumanF1Placing } from "./AutoMovieHumanF1Placing";
+import { AutoMovieHumanF1TrunkLength } from "./AutoMovieHumanF1TrunkLength";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanF1Placing,
@@ -54,7 +54,7 @@ export namespace AutoMovieHumanF1SegmentLengths {
                   AutoMovieHumanF1SegmentLengthsData.joint(b!).offset,
                 ),
                 AutoMovieHumanF1SegmentLengthsData.norm(
-                  T.POINTS[digit + "End"]!.local,
+                  AutoMovieHumanF1Placing.POINTS[digit + "End"]!.local,
                 ),
               ],
             ];
@@ -80,21 +80,21 @@ export namespace AutoMovieHumanF1SegmentLengths {
       thoraxToHead: AutoMovieHumanF1SegmentLengthsData.norm(
         AutoMovieHumanF1SegmentLengthsData.joint("head").offset,
       ),
-      headHeight: T.POINTS["axisCrown"]!.local[1]!,
-      handLength: F.dot(
+      headHeight: AutoMovieHumanF1Placing.POINTS["axisCrown"]!.local[1]!,
+      handLength: AutoMovieHumanSegmentFrame.dot(
         AutoMovieHumanF1SegmentLengthsData.joint("middle.proximal").offset,
         hand[0],
       ),
-      handBreadth: F.dot(
-        F.sub(
+      handBreadth: AutoMovieHumanSegmentFrame.dot(
+        AutoMovieHumanSegmentFrame.sub(
           AutoMovieHumanF1SegmentLengthsData.joint("index.proximal").offset,
           AutoMovieHumanF1SegmentLengthsData.joint("pinky.proximal").offset,
         ),
         hand[1],
       ),
-      footLength: F.dot(T.POINTS["footEnd"]!.local, foot[0]),
-      footBreadth: F.dot(
-        F.sub(
+      footLength: AutoMovieHumanSegmentFrame.dot(AutoMovieHumanF1Placing.POINTS["footEnd"]!.local, foot[0]),
+      footBreadth: AutoMovieHumanSegmentFrame.dot(
+        AutoMovieHumanSegmentFrame.sub(
           AutoMovieHumanF1SegmentLengthsData.joint("bigtoe.proximal").offset,
           AutoMovieHumanF1SegmentLengthsData.joint("littletoe.proximal").offset,
         ),
@@ -123,23 +123,23 @@ export namespace AutoMovieHumanF1SegmentLengths {
    */
   export function chain(
     fields: IAutoMovieHumanF1SegmentLengths.IFields,
-    base: readonly IAutoMovieHumanSegmentJoint[] = T.CHAIN,
+    base: readonly IAutoMovieHumanSegmentJoint[] = AutoMovieHumanF1Placing.CHAIN,
   ): readonly IAutoMovieHumanSegmentJoint[] {
     const k = ratios(fields);
     const { hand, foot } = axes();
-    const spreadHand: Scaling.IOffset = {
+    const spreadHand: AutoMovieHumanSegmentScaling.IOffset = {
       type: "offset",
-      transform: Scaling.spread(hand[0], hand[1], k.handLength, k.handBreadth),
+      transform: AutoMovieHumanSegmentScaling.spread(hand[0], hand[1], k.handLength, k.handBreadth),
     };
-    const spreadFoot: Scaling.IOffset = {
+    const spreadFoot: AutoMovieHumanSegmentScaling.IOffset = {
       type: "offset",
-      transform: Scaling.spread(foot[0], foot[1], k.footLength, k.footBreadth),
+      transform: AutoMovieHumanSegmentScaling.spread(foot[0], foot[1], k.footLength, k.footBreadth),
     };
-    function uniform(ratio: number): Scaling.IUniform {
+    function uniform(ratio: number): AutoMovieHumanSegmentScaling.IUniform {
       return { type: "uniform", ratio };
     }
     // The upper arm moves the elbow along the arm path's run from its shoulder turn, not along the humerus (`elbow`).
-    function upper(ratio: number, length: number): Scaling.IScale {
+    function upper(ratio: number, length: number): AutoMovieHumanSegmentScaling.IScale {
       return ratio === 1
         ? uniform(1)
         : {
@@ -153,16 +153,16 @@ export namespace AutoMovieHumanF1SegmentLengths {
       segment: "thorax" | "head",
       ratio: number,
       length: number,
-    ): Scaling.IScale {
+    ): AutoMovieHumanSegmentScaling.IScale {
       return ratio === 1
         ? uniform(1)
         : {
             type: "offset",
             transform: (offset: AutoMovieVector3Tuple): AutoMovieVector3Tuple =>
-              Trunk.offset(segment, offset, length),
+              AutoMovieHumanF1TrunkLength.offset(segment, offset, length),
           };
     }
-    const scales: Map<string, Scaling.IScale> = new Map<string, Scaling.IScale>(
+    const scales: Map<string, AutoMovieHumanSegmentScaling.IScale> = new Map<string, AutoMovieHumanSegmentScaling.IScale>(
       [
         ["forearm", upper(k.upperArm, fields.upperArm)],
         ["hand", uniform(k.forearm)],
@@ -186,7 +186,7 @@ export namespace AutoMovieHumanF1SegmentLengths {
     }
     // The thorax's children below suprasternale ride the trunk's wall, not suprasternale (`AutoMovieHumanF1TrunkLength.carry`), and the
     // whole figure stands on the floor (`stand`).
-    return stand(Trunk.carry(Scaling.chain(base, scales)));
+    return stand(AutoMovieHumanF1TrunkLength.carry(AutoMovieHumanSegmentScaling.chain(base, scales)));
   }
 
   /**
@@ -201,10 +201,10 @@ export namespace AutoMovieHumanF1SegmentLengths {
   export function stand(
     chain: readonly IAutoMovieHumanSegmentJoint[],
   ): readonly IAutoMovieHumanSegmentJoint[] {
-    if (chain === T.CHAIN) return chain;
+    if (chain === AutoMovieHumanF1Placing.CHAIN) return chain;
     const drop: number =
       ANKLE -
-      Placement.frame("foot", Placement.frames(undefined, chain)).origin[1]!;
+      AutoMovieHumanF1Placement.frame("foot", AutoMovieHumanF1Placement.frames(undefined, chain)).origin[1]!;
     if (drop === 0) return chain;
     return chain.map(
       (joint: IAutoMovieHumanSegmentJoint): IAutoMovieHumanSegmentJoint =>
@@ -235,19 +235,19 @@ export namespace AutoMovieHumanF1SegmentLengths {
     fields: IAutoMovieHumanF1SegmentLengths.IFields,
     name: string,
   ): AutoMovieVector3Tuple {
-    const placed: IAutoMovieHumanF1Placing.IPlaced | undefined = T.POINTS[name];
+    const placed: IAutoMovieHumanF1Placing.IPlaced | undefined = AutoMovieHumanF1Placing.POINTS[name];
     if (placed === undefined) throw new Error("f1 has no datum " + name);
     const k = ratios(fields);
     const { hand, foot } = axes();
     if (placed.frame === "hand")
-      return Scaling.spread(
+      return AutoMovieHumanSegmentScaling.spread(
         hand[0],
         hand[1],
         k.handLength,
         k.handBreadth,
       )(placed.local);
     if (placed.frame === "foot")
-      return Scaling.spread(
+      return AutoMovieHumanSegmentScaling.spread(
         foot[0],
         foot[1],
         k.footLength,
@@ -263,7 +263,7 @@ export namespace AutoMovieHumanF1SegmentLengths {
       const ratio: number = TOES.includes(end[1]!)
         ? k.footLength
         : (k.phalanges[end[1]!]?.[2] ?? 1);
-      return ratio === 1 ? placed.local : F.scale(placed.local, ratio);
+      return ratio === 1 ? placed.local : AutoMovieHumanSegmentFrame.scale(placed.local, ratio);
     }
     return placed.local;
   }
@@ -287,30 +287,30 @@ export namespace AutoMovieHumanF1SegmentLengths {
     offset: AutoMovieVector3Tuple,
     length: number,
   ): AutoMovieVector3Tuple {
-    const run: AutoMovieVector3Tuple = F.sub(offset, TURN);
-    const a: number = F.dot(run, run);
-    const b: number = 2 * F.dot(TURN, run);
-    const c: number = F.dot(TURN, TURN) - length * length;
+    const run: AutoMovieVector3Tuple = AutoMovieHumanSegmentFrame.sub(offset, TURN);
+    const a: number = AutoMovieHumanSegmentFrame.dot(run, run);
+    const b: number = 2 * AutoMovieHumanSegmentFrame.dot(TURN, run);
+    const c: number = AutoMovieHumanSegmentFrame.dot(TURN, TURN) - length * length;
     const disc: number = b * b - 4 * a * c;
     if (disc < 0)
       throw new Error(
         "upper arm " + length + " mm cannot reach the shoulder turn's run",
       );
-    return F.add(TURN, F.scale(run, (-b + Math.sqrt(disc)) / (2 * a)));
+    return AutoMovieHumanSegmentFrame.add(TURN, AutoMovieHumanSegmentFrame.scale(run, (-b + Math.sqrt(disc)) / (2 * a)));
   }
 
   /*
    * The arm path's shoulder turn in the humerus's frame on f1.
    */
-  const TURN: AutoMovieVector3Tuple = F.toLocal(
-    Placement.frame("humerus"),
-    Placement.point("armTurn"),
+  const TURN: AutoMovieVector3Tuple = AutoMovieHumanSegmentFrame.toLocal(
+    AutoMovieHumanF1Placement.frame("humerus"),
+    AutoMovieHumanF1Placement.point("armTurn"),
   );
 
   /*
    * f1's ankle centre's height over the floor, mm: the foot's origin in the reference.
    */
-  const ANKLE: number = Placement.frame("foot").origin[1]!;
+  const ANKLE: number = AutoMovieHumanF1Placement.frame("foot").origin[1]!;
 
   /*
    * The toes, whose later joints follow the foot's length (no source gives a toe's bones).
@@ -329,24 +329,24 @@ export namespace AutoMovieHumanF1SegmentLengths {
    * (`leg.fan.up`), across from the fifth toe's first joint to the first, square to both. The limb law's `extremityAxes`.
    */
   function axes(): IAxesResult {
-    const handAlong: AutoMovieVector3Tuple = F.unit(
+    const handAlong: AutoMovieVector3Tuple = AutoMovieHumanSegmentFrame.unit(
       AutoMovieHumanF1SegmentLengthsData.joint("middle.proximal").offset,
     );
-    const handAcross: AutoMovieVector3Tuple = F.perpendicular(
-      F.sub(
+    const handAcross: AutoMovieVector3Tuple = AutoMovieHumanSegmentFrame.perpendicular(
+      AutoMovieHumanSegmentFrame.sub(
         AutoMovieHumanF1SegmentLengthsData.joint("index.proximal").offset,
         AutoMovieHumanF1SegmentLengthsData.joint("pinky.proximal").offset,
       ),
       handAlong,
     );
-    const up: AutoMovieVector3Tuple = F.unit(T.DIRECTIONS["leg.fan.up"]!.local);
-    const footAlong: AutoMovieVector3Tuple = F.perpendicular(
-      T.POINTS["footEnd"]!.local,
+    const up: AutoMovieVector3Tuple = AutoMovieHumanSegmentFrame.unit(AutoMovieHumanF1Placing.DIRECTIONS["leg.fan.up"]!.local);
+    const footAlong: AutoMovieVector3Tuple = AutoMovieHumanSegmentFrame.perpendicular(
+      AutoMovieHumanF1Placing.POINTS["footEnd"]!.local,
       up,
     );
-    const footAcross: AutoMovieVector3Tuple = F.perpendicular(
-      F.perpendicular(
-        F.sub(
+    const footAcross: AutoMovieVector3Tuple = AutoMovieHumanSegmentFrame.perpendicular(
+      AutoMovieHumanSegmentFrame.perpendicular(
+        AutoMovieHumanSegmentFrame.sub(
           AutoMovieHumanF1SegmentLengthsData.joint("bigtoe.proximal").offset,
           AutoMovieHumanF1SegmentLengthsData.joint("littletoe.proximal").offset,
         ),

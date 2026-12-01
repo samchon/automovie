@@ -1,8 +1,8 @@
 import {
   AutoMovieEnginePeriodicCubic,
-  AutoMovieEngineLoftViewFullSource as Full,
-  AutoMovieEngineConstructionPortCurve as PortCurve,
-  AutoMovieEngineSolidVector as Vector,
+  AutoMovieEngineLoftViewFullSource,
+  AutoMovieEngineConstructionPortCurve,
+  AutoMovieEngineSolidVector,
 } from "@automovie/engine";
 import type {
   AutoMovieVector3Tuple,
@@ -14,9 +14,9 @@ import type {
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
-import { AutoMovieHumanF1NativeRootClock as Clock } from "./AutoMovieHumanF1NativeRootClock";
-import { AutoMovieHumanF1NativeRootControl as Control } from "./AutoMovieHumanF1NativeRootControl";
-import { AutoMovieHumanF1NativeRootLevel as Level } from "./AutoMovieHumanF1NativeRootLevel";
+import { AutoMovieHumanF1NativeRootClock } from "./AutoMovieHumanF1NativeRootClock";
+import { AutoMovieHumanF1NativeRootControl } from "./AutoMovieHumanF1NativeRootControl";
+import { AutoMovieHumanF1NativeRootLevel } from "./AutoMovieHumanF1NativeRootLevel";
 
 /*
  * Resolve F1 native root operator correspondences.
@@ -31,8 +31,8 @@ export namespace AutoMovieHumanF1NativeRootResolve {
     input: IInput,
   ): IAutoMovieHumanF1NativeRoot.IRootSpec {
     const { original, parent, scale, reader, candidate }: IInput = input;
-    const child: IAutoMovieLoftViewFullSource.IReader = Full.create(candidate);
-    const cut: IAutoMovieHumanF1NativeRoot.ILevelResult = Level.create({
+    const child: IAutoMovieLoftViewFullSource.IReader = AutoMovieEngineLoftViewFullSource.create(candidate);
+    const cut: IAutoMovieHumanF1NativeRoot.ILevelResult = AutoMovieHumanF1NativeRootLevel.create({
       original,
       prepared: original.level,
       parent,
@@ -52,7 +52,7 @@ export namespace AutoMovieHumanF1NativeRootResolve {
       );
     const railAt: (phase: number) => number =
       periodic === undefined ? (): number => rails[0]! : periodic.at;
-    const chart: [number, number][] = PortCurve.chart(
+    const chart: [number, number][] = AutoMovieEngineConstructionPortCurve.chart(
       cut.loop,
       original.input.count,
     ).addresses;
@@ -76,7 +76,7 @@ export namespace AutoMovieHumanF1NativeRootResolve {
       into: 1,
       along: railAt,
     };
-    const phasesResult = PortCurve.correspondence(
+    const phasesResult = AutoMovieEngineConstructionPortCurve.correspondence(
       side,
       points,
       original.input.correspondence,
@@ -111,17 +111,17 @@ export namespace AutoMovieHumanF1NativeRootResolve {
       ([s, t]: [number, number]): V =>
         point(reader, parent.name, "discarded-target-original-address", s, t),
     );
-    const diagnostic: IAutoMovieHumanF1NativeRoot.ICurves = Control.targets({
+    const diagnostic: IAutoMovieHumanF1NativeRoot.ICurves = AutoMovieHumanF1NativeRootControl.targets({
       parent: original.parent,
       child: original.child,
       wall,
       basis: original.input.basis,
       scale,
     });
-    const clockParent: ReturnType<typeof Clock.vectorJet> = Clock.vectorJet(
+    const clockParent: ReturnType<typeof AutoMovieHumanF1NativeRootClock.vectorJet> = AutoMovieHumanF1NativeRootClock.vectorJet(
       diagnostic.parent,
     );
-    const clockChild: ReturnType<typeof Clock.vectorJet> = Clock.vectorJet(
+    const clockChild: ReturnType<typeof AutoMovieHumanF1NativeRootClock.vectorJet> = AutoMovieHumanF1NativeRootClock.vectorJet(
       diagnostic.child,
     );
     const rows: IAutoMovieHumanF1NativeRoot.IRootRow[] = phases.map(
@@ -139,8 +139,8 @@ export namespace AutoMovieHumanF1NativeRootResolve {
           address[1],
         );
         jet(child, candidate.name, "issued-child-physical2", station, phase);
-        const eC: V = Vector.sub(points[k]!, diagnostic.parent[k]!);
-        const eQ: V = Vector.sub(childPoints[k]!, diagnostic.child[k]!);
+        const eC: V = AutoMovieEngineSolidVector.sub(points[k]!, diagnostic.parent[k]!);
+        const eQ: V = AutoMovieEngineSolidVector.sub(childPoints[k]!, diagnostic.child[k]!);
         return {
           level: cut.columns[k]!,
           clock: (turn * k) / original.input.count,
@@ -153,7 +153,7 @@ export namespace AutoMovieHumanF1NativeRootResolve {
           actualChild: childPoints[k]!,
           eC,
           eQ,
-          pairedGap: Vector.sub(eQ, eC),
+          pairedGap: AutoMovieEngineSolidVector.sub(eQ, eC),
         };
       },
     );
@@ -165,7 +165,7 @@ export namespace AutoMovieHumanF1NativeRootResolve {
     const inspect: IAutoMovieHumanF1NativeRoot.IRootSpec["inspect"] = (
       part: IAutoMovieViewPart,
     ): IAutoMovieHumanF1NativeRoot.IInspection[] => {
-      const final: IAutoMovieLoftViewFullSource.IReader = Full.create(part);
+      const final: IAutoMovieLoftViewFullSource.IReader = AutoMovieEngineLoftViewFullSource.create(part);
       return rows.map(
         (
           row: IAutoMovieHumanF1NativeRoot.IRootRow,
@@ -192,14 +192,14 @@ export namespace AutoMovieHumanF1NativeRootResolve {
               s,
               phase,
             );
-            const eQ: V = Vector.sub(actual2.p, row.targetChild);
+            const eQ: V = AutoMovieEngineSolidVector.sub(actual2.p, row.targetChild);
             const signed: IAutoMovieSolidSurface.IJet = {
-              p: Vector.sub(actual2.p, candidate2.p),
-              u: Vector.sub(actual2.u, candidate2.u),
-              v: Vector.sub(actual2.v, candidate2.v),
-              uu: Vector.sub(actual2.uu, candidate2.uu),
-              uv: Vector.sub(actual2.uv, candidate2.uv),
-              vv: Vector.sub(actual2.vv, candidate2.vv),
+              p: AutoMovieEngineSolidVector.sub(actual2.p, candidate2.p),
+              u: AutoMovieEngineSolidVector.sub(actual2.u, candidate2.u),
+              v: AutoMovieEngineSolidVector.sub(actual2.v, candidate2.v),
+              uu: AutoMovieEngineSolidVector.sub(actual2.uu, candidate2.uu),
+              uv: AutoMovieEngineSolidVector.sub(actual2.uv, candidate2.uv),
+              vv: AutoMovieEngineSolidVector.sub(actual2.vv, candidate2.vv),
             };
             return {
               ...row,
@@ -226,7 +226,7 @@ export namespace AutoMovieHumanF1NativeRootResolve {
               finalResidual: {
                 eC: row.eC,
                 eQ,
-                pairedGap: Vector.sub(eQ, row.eC),
+                pairedGap: AutoMovieEngineSolidVector.sub(eQ, row.eC),
               },
               units:
                 "actual physical2: station-mm/phase-radians; affine-target clock2 and eC/eQ/g are discarded-hypothesis diagnostics, not the new source-membership residual",
@@ -252,8 +252,8 @@ export namespace AutoMovieHumanF1NativeRootResolve {
       )
         throw new Error("original seed window must be ordered");
       const before: IAutoMovieLoftViewFullSource.IReader =
-        Full.create(beforePart);
-      const after: IAutoMovieLoftViewFullSource.IReader = Full.create(afterPart);
+        AutoMovieEngineLoftViewFullSource.create(beforePart);
+      const after: IAutoMovieLoftViewFullSource.IReader = AutoMovieEngineLoftViewFullSource.create(afterPart);
       const controls: IAutoMovieHumanF1NativeRoot.ISeedTransport["controls"] = [
         old.from,
         (old.from + old.to) / 2,
@@ -283,7 +283,7 @@ export namespace AutoMovieHumanF1NativeRootResolve {
             actual: [s, old.phase],
             target: p,
             point: q,
-            residual: Vector.sub(q, p),
+            residual: AutoMovieEngineSolidVector.sub(q, p),
             sourceClock: 0,
           };
         },
@@ -372,11 +372,11 @@ function components(
   error: V,
   jet: IAutoMovieSolidSurface.IJet,
 ): IAutoMovieHumanF1NativeRoot.IProjection {
-  const n: V = Vector.cross(jet.u, jet.v);
+  const n: V = AutoMovieEngineSolidVector.cross(jet.u, jet.v);
   const length: number = Math.hypot(...n);
   if (Math.abs(length) === Infinity || length <= 0)
     return { unavailable: "actual physical source normal is singular" };
-  const normal: number = Vector.dot(error, n) / length;
+  const normal: number = AutoMovieEngineSolidVector.dot(error, n) / length;
   return {
     normal,
     tangent: error.map(

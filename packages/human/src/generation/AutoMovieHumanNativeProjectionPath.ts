@@ -1,4 +1,4 @@
-import { AutoMovieEngineViewAxisJet as AxisJet, AutoMovieEngineSolidVector as V, AutoMovieEngineMath } from "@automovie/engine";
+import { AutoMovieEngineViewAxisJet, AutoMovieEngineSolidVector, AutoMovieEngineMath } from "@automovie/engine";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieConstructionOutlineParameter,
@@ -69,7 +69,7 @@ export namespace AutoMovieHumanNativeProjectionPath {
     const start: AutoMovieVector3Tuple = original.axis.at(rail).origin;
     point0ReadAttempts++;
     const end: AutoMovieVector3Tuple = original.axis.at(tip).origin;
-    const projection: number = Math.hypot(...V.sub(end, start));
+    const projection: number = Math.hypot(...AutoMovieEngineSolidVector.sub(end, start));
     if (Math.abs(projection) === Infinity || projection <= 0)
       throw new Error(
         "Native projection original has no positive endpoint chord",
@@ -144,7 +144,7 @@ export namespace AutoMovieHumanNativeProjectionPath {
       map(original.stations[0]!),
       map(original.stations.at(-1)!),
     ];
-    const first: AutoMovieVector3Tuple = V.scale(direction, lambda);
+    const first: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.scale(direction, lambda);
 
     // An outward-rounded bound that lands on an integer N would let the sampler cut each interval into
     // exactly N rows, whose rounded spans exceed span/N by an ulp; the next float keeps it a strict bound.
@@ -161,7 +161,7 @@ export namespace AutoMovieHumanNativeProjectionPath {
     const zero: AutoMovieVector3Tuple = [0, 0, 0];
     function placed(station: number): IAutoMovieLoftSectionFrame {
       const frame: IAutoMovieLoftSectionFrame = currentAxis.at(map(station));
-      return still ? frame : { ...frame, origin: V.add(frame.origin, shift) };
+      return still ? frame : { ...frame, origin: AutoMovieEngineSolidVector.add(frame.origin, shift) };
     }
     const axis: IAutoMovieViewAxis.IAxis = {
       at: placed,
@@ -169,8 +169,8 @@ export namespace AutoMovieHumanNativeProjectionPath {
         station: number,
         parameter?: IAutoMovieConstructionOutlineParameter,
       ): IAutoMovieViewAxisJet.IJet | null =>
-        AxisJet.parameter(
-          AxisJet.fixed(placed(station), first, zero),
+        AutoMovieEngineViewAxisJet.parameter(
+          AutoMovieEngineViewAxisJet.fixed(placed(station), first, zero),
           parameter,
           station,
         ),

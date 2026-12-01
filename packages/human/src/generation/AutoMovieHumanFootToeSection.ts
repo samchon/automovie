@@ -5,7 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieHumanFootArc } from "./AutoMovieHumanFootArc";
-import { AutoMovieHumanFootGeometry as G } from "./AutoMovieHumanFootGeometry";
+import { AutoMovieHumanFootGeometry } from "./AutoMovieHumanFootGeometry";
 import { AutoMovieHumanFootJunction } from "./AutoMovieHumanFootJunction";
 import { AutoMovieHumanFootSectors } from "./AutoMovieHumanFootSectors";
 
@@ -57,7 +57,7 @@ export namespace AutoMovieHumanFootToeSection {
     return Array.from(
       { length: count },
       (_: unknown, m: number): AutoMovieVector2Tuple =>
-        sectors.at((G.TWO_PI * m) / count),
+        sectors.at((AutoMovieHumanFootGeometry.TWO_PI * m) / count),
     );
   }
 }

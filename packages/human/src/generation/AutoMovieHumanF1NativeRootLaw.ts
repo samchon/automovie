@@ -1,17 +1,17 @@
 import {
-  AutoMovieHumanF1NativeRootClock as Clock,
+  AutoMovieHumanF1NativeRootClock,
 } from "./f1/AutoMovieHumanF1NativeRootClock";
 import {
-  AutoMovieHumanF1NativeRootControl as Control,
+  AutoMovieHumanF1NativeRootControl,
 } from "./f1/AutoMovieHumanF1NativeRootControl";
 import {
-  AutoMovieHumanF1NativeRootLevel as Level,
+  AutoMovieHumanF1NativeRootLevel,
 } from "./f1/AutoMovieHumanF1NativeRootLevel";
 import { AutoMovieHumanF1NativeRootResolve } from "./f1/AutoMovieHumanF1NativeRootResolve";
 import {
-  AutoMovieEngineConstructionPortCurve as PortCurve,
-  AutoMovieEngineLoftViewFullSource as Full,
-  AutoMovieEngineNaturalSpline as Natural,
+  AutoMovieEngineConstructionPortCurve,
+  AutoMovieEngineLoftViewFullSource,
+  AutoMovieEngineNaturalSpline,
   AutoMovieEngineSolidVector,
 } from "@automovie/engine";
 import type {
@@ -32,7 +32,7 @@ export namespace AutoMovieHumanF1NativeRootLaw {
   export function targets(
     input: IAutoMovieHumanF1NativeRoot.ITargets,
   ): IAutoMovieHumanF1NativeRoot.ICurves {
-    return Control.targets(input);
+    return AutoMovieHumanF1NativeRootControl.targets(input);
   }
   /** Original-residual-preserving native coordinate increment. */
   export function address(
@@ -40,22 +40,22 @@ export namespace AutoMovieHumanF1NativeRootLaw {
     target: readonly [number, number],
     baseline: readonly [number, number],
   ): [number, number] {
-    return Control.address(original, target, baseline);
+    return AutoMovieHumanF1NativeRootControl.address(original, target, baseline);
   }
   /** Actual admitted periodic phase graph and original-clock inverse. */
   export function phaseCurve(
     values: readonly (readonly [number, number])[],
     sense: 1 | -1,
     what: string,
-  ): Clock.IGraph {
-    return Clock.phaseCurve(values, sense, what);
+  ): AutoMovieHumanF1NativeRootClock.IGraph {
+    return AutoMovieHumanF1NativeRootClock.phaseCurve(values, sense, what);
   }
   /** Existing-pole positive radial graph, retaining original target inverse addresses. */
   export function reclock(
     loop: IAutoMovieConstructionPortLoop,
     addresses: readonly (readonly [number, number])[],
-  ): Clock.IReclock {
-    return Clock.reclock(loop, addresses);
+  ): AutoMovieHumanF1NativeRootClock.IReclock {
+    return AutoMovieHumanF1NativeRootClock.reclock(loop, addresses);
   }
   /** Original source controls and exact existing operator correspondence, prepared once without lofting. */
   export function calibrate(input: IAutoMovieHumanF1NativeRoot.IOriginal): IAutoMovieHumanF1NativeRoot.ICalibration {
@@ -66,9 +66,9 @@ export namespace AutoMovieHumanF1NativeRootLaw {
       throw new Error(
         "complete original root clock/rail required: " + input.name,
       );
-    const parentReader: IAutoMovieLoftViewFullSource.IReader = Full.create(input.parent);
-    const childReader: IAutoMovieLoftViewFullSource.IReader = Full.create(input.child);
-    const charts: [number, number][] = PortCurve.chart(
+    const parentReader: IAutoMovieLoftViewFullSource.IReader = AutoMovieEngineLoftViewFullSource.create(input.parent);
+    const childReader: IAutoMovieLoftViewFullSource.IReader = AutoMovieEngineLoftViewFullSource.create(input.child);
+    const charts: [number, number][] = AutoMovieEngineConstructionPortCurve.chart(
       input.loop,
       input.count,
     ).addresses;
@@ -78,14 +78,14 @@ export namespace AutoMovieHumanF1NativeRootLaw {
     const childRail: (phase: number) => number =
       input.rails.length === 1
         ? (): number => input.rails[0]!
-        : Natural.periodic([...input.rails]);
+        : AutoMovieEngineNaturalSpline.periodic([...input.rails]);
     const side: IAutoMovieConstructionSplitBand.ISide = {
       surface: surface(input.child.name, childReader),
       station: input.rails[0]!,
       into: 1,
       along: childRail,
     };
-    const phasesResult = PortCurve.correspondence(
+    const phasesResult = AutoMovieEngineConstructionPortCurve.correspondence(
       side,
       parent,
       input.correspondence,
@@ -96,7 +96,7 @@ export namespace AutoMovieHumanF1NativeRootLaw {
     const child: AutoMovieVector3Tuple[] = phases.map(
       (phase: number): AutoMovieVector3Tuple => childReader.point(childRail(phase), phase),
     );
-    const level: IAutoMovieHumanF1NativeRoot.ILevelOriginal = Level.original(input, parentReader, charts, parent);
+    const level: IAutoMovieHumanF1NativeRoot.ILevelOriginal = AutoMovieHumanF1NativeRootLevel.original(input, parentReader, charts, parent);
     return { input, charts, parent, child, childPhases: phases, childRail, level };
   }
 
@@ -110,14 +110,14 @@ export namespace AutoMovieHumanF1NativeRootLaw {
       !scale.every((value: number): boolean => value > 0)
     )
       throw new Error("root caliper factors must be positive");
-    const reader: IAutoMovieLoftViewFullSource.IReader = Full.create(parent);
+    const reader: IAutoMovieLoftViewFullSource.IReader = AutoMovieEngineLoftViewFullSource.create(parent);
     const anchor: AutoMovieVector3Tuple = original.parent[0]!,
       at: [number, number] = original.charts[0]!;
     const delta: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.sub(
       reader.point(at[0], at[1]),
       anchor,
     );
-    const mapper: Control.IAffine = Control.create(
+    const mapper: AutoMovieHumanF1NativeRootControl.IAffine = AutoMovieHumanF1NativeRootControl.create(
       original.input.basis,
       scale,
       anchor,

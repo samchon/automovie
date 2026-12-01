@@ -1,4 +1,4 @@
-import { AutoMovieHumanSegmentFrame as F } from "./AutoMovieHumanSegmentFrame";
+import { AutoMovieHumanSegmentFrame } from "./AutoMovieHumanSegmentFrame";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanSegmentFrame,
@@ -54,10 +54,10 @@ export namespace AutoMovieHumanSkinDatum {
       throw new Error("skin datum ratios must be positive");
     if (a === 1 && b === 1) return point;
     const frame: IFrame = wall.at(station);
-    const q: AutoMovieVector3Tuple = F.sub(point, [frame.origin[0]!, frame.origin[1]!, frame.origin[2]!]);
+    const q: AutoMovieVector3Tuple = AutoMovieHumanSegmentFrame.sub(point, [frame.origin[0]!, frame.origin[1]!, frame.origin[2]!]);
     const u: AutoMovieVector3Tuple = [frame.u[0]!, frame.u[1]!, frame.u[2]!];
     const v: AutoMovieVector3Tuple = [frame.v[0]!, frame.v[1]!, frame.v[2]!];
-    return F.add(point, F.add(F.scale(u, (a - 1) * F.dot(q, u)), F.scale(v, (b - 1) * F.dot(q, v))));
+    return AutoMovieHumanSegmentFrame.add(point, AutoMovieHumanSegmentFrame.add(AutoMovieHumanSegmentFrame.scale(u, (a - 1) * AutoMovieHumanSegmentFrame.dot(q, u)), AutoMovieHumanSegmentFrame.scale(v, (b - 1) * AutoMovieHumanSegmentFrame.dot(q, v))));
   }
 
   /**
@@ -79,6 +79,6 @@ export namespace AutoMovieHumanSkinDatum {
     const own: IAutoMovieHumanSegmentFrame | undefined = frames.get(joint);
     if (parent === undefined || own === undefined) throw new Error("skin datum needs the frames of " + joint + " and its parent");
     if (own.origin.every((x: number, k: number): boolean => Object.is(x, origin[k]))) return chain;
-    return chain.map((entry: IAutoMovieHumanSegmentJoint, k: number): IAutoMovieHumanSegmentJoint => (k === index ? { ...entry, offset: F.toLocal(parent, origin) } : entry));
+    return chain.map((entry: IAutoMovieHumanSegmentJoint, k: number): IAutoMovieHumanSegmentJoint => (k === index ? { ...entry, offset: AutoMovieHumanSegmentFrame.toLocal(parent, origin) } : entry));
   }
 }

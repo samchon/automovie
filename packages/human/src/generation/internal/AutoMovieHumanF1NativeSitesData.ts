@@ -1,5 +1,5 @@
 import type { AutoMovieHumanF1NativeSites } from "../AutoMovieHumanF1NativeSites";
-import { AutoMovieHumanF1Placing as T } from "../AutoMovieHumanF1Placing";
+import { AutoMovieHumanF1Placing } from "../AutoMovieHumanF1Placing";
 
 export namespace AutoMovieHumanF1NativeSitesData {
   /*
@@ -23,10 +23,10 @@ export namespace AutoMovieHumanF1NativeSitesData {
    * path centres as `AutoMovieHumanF1Placing.PATHS` names them (the arm and the hand share one path).
    */
   export const ENDS: Record<AutoMovieHumanF1NativeSites.ISite["family"], readonly string[]> = {
-    trunk: [T.PATHS["trunk"]![0]!, "pelvis", "thorax", "head", T.PATHS["trunk"]![1]!],
-    arm: T.PATHS["arm"]!,
-    hand: T.PATHS["hand"]!,
-    leg: T.PATHS["leg"]!,
+    trunk: [AutoMovieHumanF1Placing.PATHS["trunk"]![0]!, "pelvis", "thorax", "head", AutoMovieHumanF1Placing.PATHS["trunk"]![1]!],
+    arm: AutoMovieHumanF1Placing.PATHS["arm"]!,
+    hand: AutoMovieHumanF1Placing.PATHS["hand"]!,
+    leg: AutoMovieHumanF1Placing.PATHS["leg"]!,
   };
 
   /*

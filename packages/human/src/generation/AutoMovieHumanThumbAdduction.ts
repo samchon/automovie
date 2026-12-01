@@ -1,6 +1,6 @@
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
-import { AutoMovieHumanSegmentFrame as F } from "./AutoMovieHumanSegmentFrame";
+import { AutoMovieHumanSegmentFrame } from "./AutoMovieHumanSegmentFrame";
 
 /**
  * The thumb's Neutral-0 line at the carpometacarpal joint, whatever skin
@@ -51,8 +51,8 @@ export namespace AutoMovieHumanThumbAdduction {
     const steps: number = Math.round(1 / STEP);
     for (let k: number = steps; k > 0; k--) {
       const share: number = k / steps;
-      const along: AutoMovieVector3Tuple = F.unit(
-        F.add(F.scale(own, 1 - share), F.scale(index, share)),
+      const along: AutoMovieVector3Tuple = AutoMovieHumanSegmentFrame.unit(
+        AutoMovieHumanSegmentFrame.add(AutoMovieHumanSegmentFrame.scale(own, 1 - share), AutoMovieHumanSegmentFrame.scale(index, share)),
       );
       if (clear(along)) return { share, along };
     }

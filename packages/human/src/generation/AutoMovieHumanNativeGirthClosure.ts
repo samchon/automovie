@@ -1,4 +1,4 @@
-import { AutoMovieHumanConicSection as S } from "./AutoMovieHumanConicSection";
+import { AutoMovieHumanConicSection } from "./AutoMovieHumanConicSection";
 import { AutoMovieEnginePlanarHull, AutoMovieEngineViewChain } from "@automovie/engine";
 import type {
   AutoMovieVector2Tuple,
@@ -52,7 +52,7 @@ export namespace AutoMovieHumanNativeGirthClosure {
    * @evidenceExclude contracts/development/implementation.md#bound-retention-and-release-resources Owns nothing past the call.
    */
   export function tape(values: readonly number[], layout: IAutoMovieHumanConicSection.ILayout): number {
-    const section: IAutoMovieViewChain.ISection = S.chain(values, layout);
+    const section: IAutoMovieViewChain.ISection = AutoMovieHumanConicSection.chain(values, layout);
     if (section.fault !== null) throw new Error("girth closure: the section is not admitted: " + section.fault);
     const points: AutoMovieVector2Tuple[] = Array.from({ length: PHASES }, (_: unknown, k: number): AutoMovieVector2Tuple => {
       const phi: number = (2 * Math.PI * k) / PHASES;
@@ -79,11 +79,11 @@ export namespace AutoMovieHumanNativeGirthClosure {
    * @evidenceExclude contracts/development/implementation.md#bound-retention-and-release-resources Returns one fresh array.
    */
   export function shift(values: readonly number[], layout: IAutoMovieHumanConicSection.ILayout, fullness: number): number[] {
-    const { at, shoulders }: { at: number[]; shoulders: number } = S.offsets(layout);
+    const { at, shoulders }: { at: number[]; shoulders: number } = AutoMovieHumanConicSection.offsets(layout);
     const arcs: number = layout.mirror ? layout.anchors.length - 1 : layout.anchors.length;
     if (values.length < shoulders + arcs) throw new Error("girth closure: the field vector has " + values.length + " numbers, its layout " + (shoulders + arcs));
     function moved(share: number): number {
-      const held: number = S.clamp(share);
+      const held: number = AutoMovieHumanConicSection.clamp(share);
       return 1 / (1 + Math.exp(-(Math.log(held / (1 - held)) + fullness)));
     }
     const out: number[] = [...values];
@@ -115,7 +115,7 @@ export namespace AutoMovieHumanNativeGirthClosure {
     if (given === girth) return { fullness: 0, values, tape: given };
 
     // Past this shift every share stands at one of the model's bounds, whatever it was: the bracket holds every reachable section.
-    const edge: number = S.clamp(0);
+    const edge: number = AutoMovieHumanConicSection.clamp(0);
     const limit: number = 2 * Math.log((1 - edge) / edge);
     let [low, high]: [number, number] = [-limit, limit];
     const [least, most]: [number, number] = [tape(shift(values, layout, low), layout), tape(shift(values, layout, high), layout)];

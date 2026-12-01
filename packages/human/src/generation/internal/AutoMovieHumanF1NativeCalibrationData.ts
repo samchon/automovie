@@ -1,8 +1,8 @@
-import { AutoMovieHumanF1NativeSites as Sites } from "../AutoMovieHumanF1NativeSites";
+import { AutoMovieHumanF1NativeSites } from "../AutoMovieHumanF1NativeSites";
 
 export namespace AutoMovieHumanF1NativeCalibrationData {
   /*
    * F1's sites by their definitions, from their one owner.
    */
-  export const SITES: Sites.ISites = Sites.REFERENCE;
+  export const SITES: AutoMovieHumanF1NativeSites.ISites = AutoMovieHumanF1NativeSites.REFERENCE;
 }

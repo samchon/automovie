@@ -1,11 +1,9 @@
 import type {
-  AutoMovieHumanSex as AutoMovieHumanSexType,
+  AutoMovieHumanSex,
   IAutoMovieAffineCoefficients,
   IAutoMovieHumanHeadArcs,
   IAutoMovieHumanHeadIdentity,
 } from "@automovie/interface";
-
-import { AutoMovieHumanSex } from "../typings/AutoMovieHumanSex";
 
 /**
  * The head's surface arcs over the head from tragion to tragion and the
@@ -87,9 +85,9 @@ export namespace AutoMovieHumanHeadArcs {
    */
   export function of(
     head: IAutoMovieHumanHeadIdentity,
-    sex: AutoMovieHumanSexType,
+    sex: AutoMovieHumanSex,
   ): IAutoMovieHumanHeadArcs.IArcs {
-    const k: 0 | 1 = sex === AutoMovieHumanSex.Female ? 0 : 1;
+    const k: 0 | 1 = sex === "female" ? 0 : 1;
     function arc(name: keyof IAutoMovieHumanHeadArcs.IArcs): number {
       const fit: IAutoMovieAffineCoefficients = ARCS[name][k];
       return (
@@ -119,11 +117,11 @@ export namespace AutoMovieHumanHeadArcs {
    */
   export function tragionDrop(
     head: IAutoMovieHumanHeadIdentity,
-    sex: AutoMovieHumanSexType,
+    sex: AutoMovieHumanSex,
   ): number {
     if (head.tragionTopOfHead !== undefined) return head.tragionTopOfHead;
     const fit: IAutoMovieAffineCoefficients =
-      TRAGION_DROP_ON_CIRCUMFERENCE[sex === AutoMovieHumanSex.Female ? 0 : 1];
+      TRAGION_DROP_ON_CIRCUMFERENCE[sex === "female" ? 0 : 1];
     return fit.a + fit.b * head.circumference;
   }
 }

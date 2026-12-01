@@ -1,11 +1,11 @@
-import { AutoMovieHumanConicLoft as H } from "./AutoMovieHumanConicLoft";
-import { AutoMovieHumanConicSection as S } from "./AutoMovieHumanConicSection";
-import { AutoMovieHumanSegmentFrame as F } from "./AutoMovieHumanSegmentFrame";
-import { AutoMovieHumanF1Placement as Placement } from "./AutoMovieHumanF1Placement";
-import { AutoMovieHumanF1Placing as T } from "./AutoMovieHumanF1Placing";
-import { AutoMovieHumanF1TrunkLength as Trunk } from "./AutoMovieHumanF1TrunkLength";
+import { AutoMovieHumanConicLoft } from "./AutoMovieHumanConicLoft";
+import { AutoMovieHumanConicSection } from "./AutoMovieHumanConicSection";
+import { AutoMovieHumanSegmentFrame } from "./AutoMovieHumanSegmentFrame";
+import { AutoMovieHumanF1Placement } from "./AutoMovieHumanF1Placement";
+import { AutoMovieHumanF1Placing } from "./AutoMovieHumanF1Placing";
+import { AutoMovieHumanF1TrunkLength } from "./AutoMovieHumanF1TrunkLength";
 import {
-  AutoMovieHumanF1SegmentLengths as Lengths,
+  AutoMovieHumanF1SegmentLengths,
 } from "./AutoMovieHumanF1SegmentLengths";
 import { AutoMovieEngineViewJointedPath } from "@automovie/engine";
 import type {
@@ -138,8 +138,8 @@ export namespace AutoMovieHumanF1Centres {
     const point: IAutoMovieHumanF1Placing.IPlaced = placed(name);
     const origin: boolean = point.local.every((x: number): boolean => x === 0);
     const frame: string = point.frame;
-    const parent: string | null = joint(T.CHAIN, frame).parent;
-    if (origin && Placement.ARTICULATED.includes(frame))
+    const parent: string | null = joint(AutoMovieHumanF1Placing.CHAIN, frame).parent;
+    if (origin && AutoMovieHumanF1Placement.ARTICULATED.includes(frame))
       return {
         name,
         frame,
@@ -195,7 +195,7 @@ export namespace AutoMovieHumanF1Centres {
    */
   export function inventory(): Record<string, ICentre[]> {
     return Object.fromEntries(
-      Object.entries(T.PATHS).map(([family, names]: [string, string[]]): [string, ICentre[]] => [family, names.map(describe)]),
+      Object.entries(AutoMovieHumanF1Placing.PATHS).map(([family, names]: [string, string[]]): [string, ICentre[]] => [family, names.map(describe)]),
     );
   }
 
@@ -211,14 +211,14 @@ export namespace AutoMovieHumanF1Centres {
    * @evidence contracts/development/implementation.md#reuse-equivalent-work The stored coordinates are borrowed when nothing moves.
    * @evidence contracts/development/implementation.md#bound-retention-and-release-resources Returns the stored triple or one new triple.
    */
-  export function local(name: string, fields: IAutoMovieHumanF1SegmentLengths.IFields = Lengths.F1, chain: readonly IAutoMovieHumanSegmentJoint[] = T.CHAIN): AutoMovieVector3Tuple {
-    const base: AutoMovieVector3Tuple = Lengths.local(fields, name);
+  export function local(name: string, fields: IAutoMovieHumanF1SegmentLengths.IFields = AutoMovieHumanF1SegmentLengths.F1, chain: readonly IAutoMovieHumanSegmentJoint[] = AutoMovieHumanF1Placing.CHAIN): AutoMovieVector3Tuple {
+    const base: AutoMovieVector3Tuple = AutoMovieHumanF1SegmentLengths.local(fields, name);
     const anchor: string | undefined = ANCHORS[name];
-    if (anchor === undefined) return placed(name).frame === "thorax" ? Trunk.local(name, base, chain) : base;
-    const [own, stored]: IAutoMovieHumanSegmentJoint[] = [joint(chain, anchor), joint(T.CHAIN, anchor)];
+    if (anchor === undefined) return placed(name).frame === "thorax" ? AutoMovieHumanF1TrunkLength.local(name, base, chain) : base;
+    const [own, stored]: IAutoMovieHumanSegmentJoint[] = [joint(chain, anchor), joint(AutoMovieHumanF1Placing.CHAIN, anchor)];
     if (own!.parent !== placed(name).frame) throw new Error("the anchor " + anchor + " does not stand in the frame of " + name);
     if (own!.offset.every((x: number, k: number): boolean => Object.is(x, stored!.offset[k]))) return base;
-    return F.add(base, F.sub(own!.offset, stored!.offset));
+    return AutoMovieHumanSegmentFrame.add(base, AutoMovieHumanSegmentFrame.sub(own!.offset, stored!.offset));
   }
 
   /**
@@ -235,14 +235,14 @@ export namespace AutoMovieHumanF1Centres {
    */
   export function path(
     family: string,
-    fields: IAutoMovieHumanF1SegmentLengths.IFields = Lengths.F1,
-    chain: readonly IAutoMovieHumanSegmentJoint[] = Lengths.chain(fields),
+    fields: IAutoMovieHumanF1SegmentLengths.IFields = AutoMovieHumanF1SegmentLengths.F1,
+    chain: readonly IAutoMovieHumanSegmentJoint[] = AutoMovieHumanF1SegmentLengths.chain(fields),
     pose?: IAutoMovieHumanF1Placement.IPose,
   ): AutoMovieVector3Tuple[] {
-    const names: string[] | undefined = T.PATHS[family];
+    const names: string[] | undefined = AutoMovieHumanF1Placing.PATHS[family];
     if (names === undefined) throw new Error("f1 has no path for " + family);
-    const frames: IAutoMovieHumanF1Placement.IFrames = Placement.frames(pose, chain);
-    return names.map((name: string): AutoMovieVector3Tuple => F.toWorld(Placement.frame(placed(name).frame, frames), local(name, fields, chain)));
+    const frames: IAutoMovieHumanF1Placement.IFrames = AutoMovieHumanF1Placement.frames(pose, chain);
+    return names.map((name: string): AutoMovieVector3Tuple => AutoMovieHumanSegmentFrame.toWorld(AutoMovieHumanF1Placement.frame(placed(name).frame, frames), local(name, fields, chain)));
   }
 
   /**
@@ -260,9 +260,9 @@ export namespace AutoMovieHumanF1Centres {
     const preparedResult = AutoMovieEngineViewJointedPath.prepare(family.centres, family.halves);
     if (!preparedResult.success) throw new Error("path of " + family.name + ": " + preparedResult.reason);
     const prepared = preparedResult.value;
-    const names: readonly string[] = T.PATHS[family.name] ?? [];
-    const axis: IAutoMovieViewAxis.IAxis = H.axis(family);
-    const read: (s: number) => number[] = H.reader(family);
+    const names: readonly string[] = AutoMovieHumanF1Placing.PATHS[family.name] ?? [];
+    const axis: IAutoMovieViewAxis.IAxis = AutoMovieHumanConicLoft.axis(family);
+    const read: (s: number) => number[] = AutoMovieHumanConicLoft.reader(family);
     return prepared.turns.map((turn: IAutoMovieViewJointedPath.ITurn): ITurn => {
       const station: number = turn.start + turn.half;
       const centre: readonly number[] = family.centres[turn.centre]!;
@@ -292,16 +292,16 @@ export namespace AutoMovieHumanF1Centres {
    */
   export function offsets(family: IAutoMovieHumanConicLoft.IFamily): IOffset[] {
     const names: readonly string[] =
-      BONES[family.name] ?? (T.PATHS[family.name] ?? []).filter((name: string): boolean => describe(name).kind === "joint");
-    const bones: AutoMovieVector3Tuple[] = names.map((name: string): AutoMovieVector3Tuple => Placement.point(name));
-    const axis: IAutoMovieViewAxis.IAxis = H.axis(family);
-    const read: (s: number) => number[] = H.reader(family);
+      BONES[family.name] ?? (AutoMovieHumanF1Placing.PATHS[family.name] ?? []).filter((name: string): boolean => describe(name).kind === "joint");
+    const bones: AutoMovieVector3Tuple[] = names.map((name: string): AutoMovieVector3Tuple => AutoMovieHumanF1Placement.point(name));
+    const axis: IAutoMovieViewAxis.IAxis = AutoMovieHumanConicLoft.axis(family);
+    const read: (s: number) => number[] = AutoMovieHumanConicLoft.reader(family);
 
     // The distance to one bone and the point's share along it; a share outside [0, 1] on an end bone lies past the bone line.
     function toSegment(p: AutoMovieVector3Tuple, a: AutoMovieVector3Tuple, b: AutoMovieVector3Tuple): [number, number] {
-      const ab: AutoMovieVector3Tuple = F.sub(b, a);
-      const share: number = F.dot(F.sub(p, a), ab) / F.dot(ab, ab);
-      const q: AutoMovieVector3Tuple = F.sub(p, F.add(a, F.scale(ab, Math.min(1, Math.max(0, share)))));
+      const ab: AutoMovieVector3Tuple = AutoMovieHumanSegmentFrame.sub(b, a);
+      const share: number = AutoMovieHumanSegmentFrame.dot(AutoMovieHumanSegmentFrame.sub(p, a), ab) / AutoMovieHumanSegmentFrame.dot(ab, ab);
+      const q: AutoMovieVector3Tuple = AutoMovieHumanSegmentFrame.sub(p, AutoMovieHumanSegmentFrame.add(a, AutoMovieHumanSegmentFrame.scale(ab, Math.min(1, Math.max(0, share)))));
       return [Math.hypot(q[0], q[1], q[2]), share];
     }
     return family.knots.map((station: number): IOffset => {
@@ -335,7 +335,7 @@ export namespace AutoMovieHumanF1Centres {
   }
 
   function placed(name: string): IAutoMovieHumanF1Placing.IPlaced {
-    const found: IAutoMovieHumanF1Placing.IPlaced | undefined = T.POINTS[name];
+    const found: IAutoMovieHumanF1Placing.IPlaced | undefined = AutoMovieHumanF1Placing.POINTS[name];
     if (found === undefined) throw new Error("f1 has no point " + name);
     return found;
   }
@@ -344,7 +344,7 @@ export namespace AutoMovieHumanF1Centres {
    * The mean reach of a section's four guides and their mean point in the chart, from the family's fields at one station.
    */
   function section(family: IAutoMovieHumanConicLoft.IFamily, read: (s: number) => number[], station: number): ISectionResult {
-    const chain: IAutoMovieHumanConicSection.IChain = S.resolve(read(station), family.layout);
+    const chain: IAutoMovieHumanConicSection.IChain = AutoMovieHumanConicSection.resolve(read(station), family.layout);
     const guides: [number, number][] = chain.guides.map((k: number): [number, number] => [chain.input.points[k]![0], chain.input.points[k]![1]]);
     if (guides.length !== 4) throw new Error("a section of " + family.name + " has " + guides.length + " guides, four expected");
     return {

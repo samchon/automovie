@@ -21,10 +21,10 @@ import type {
   IAutoMoviePhysicalShape,
   IAutoMovieQuaternion,
   IAutoMovieVector3,
-  IAutoMoviePhysicalProfile as P,
+  IAutoMoviePhysicalProfile,
 } from "@automovie/interface";
 
-import { AutoMovieHumanCanonicalSolids as Solids } from "./AutoMovieHumanCanonicalSolids";
+import { AutoMovieHumanCanonicalSolids } from "./AutoMovieHumanCanonicalSolids";
 import { AutoMovieHumanJointStrength } from "./internal/AutoMovieHumanJointStrength";
 
 /**
@@ -97,7 +97,7 @@ export namespace AutoMovieHumanCanonicalProfile {
     mass: number,
     id: string,
     person: AutoMovieHumanJointStrength.IPerson,
-  ): P {
+  ): IAutoMoviePhysicalProfile {
     function j(name: string): IAutoMovieHumanCanonicalSolids.IJoint {
       const found: IAutoMovieHumanCanonicalSolids.IJoint | undefined =
         joints.get(name);
@@ -120,7 +120,7 @@ export namespace AutoMovieHumanCanonicalProfile {
     function put(bone: AutoMovieHumanoidBone, part: IPart): void {
       parts.set(bone, [...(parts.get(bone) ?? []), part]);
     }
-    for (const solid of Solids.build(joints))
+    for (const solid of AutoMovieHumanCanonicalSolids.build(joints))
       put(solid.carrier, {
         shape: hulls.shape(
           solid.id,

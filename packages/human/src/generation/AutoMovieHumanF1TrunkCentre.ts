@@ -1,8 +1,8 @@
-import { AutoMovieHumanConicLoft as H } from "./AutoMovieHumanConicLoft";
+import { AutoMovieHumanConicLoft } from "./AutoMovieHumanConicLoft";
 import {
-  AutoMovieHumanConicRecentre as Recentre,
+  AutoMovieHumanConicRecentre,
 } from "./AutoMovieHumanConicRecentre";
-import { AutoMovieHumanConicSection as S } from "./AutoMovieHumanConicSection";
+import { AutoMovieHumanConicSection } from "./AutoMovieHumanConicSection";
 import { AutoMovieHumanF1Trunk } from "./f1/AutoMovieHumanF1Trunk";
 import { AutoMovieEngineViewChain } from "@automovie/engine";
 import type {
@@ -110,11 +110,11 @@ export namespace AutoMovieHumanF1TrunkCentre {
   export function line(family: IAutoMovieHumanConicLoft.IFamily = AutoMovieHumanF1Trunk, share: number = SCALE_SHARE): IAutoMovieHumanConicRecentre.ILine {
     if (share < 0) throw new Error("trunk centre: the smoothing share must be nonnegative");
     const knots: readonly number[] = family.knots;
-    const read: (s: number) => number[] = H.reader(family);
+    const read: (s: number) => number[] = AutoMovieHumanConicLoft.reader(family);
     const centres: [number, number][] = [];
     let reach: number = 0;
     for (const s of knots) {
-      const chain: IAutoMovieHumanConicSection.IChain = S.resolve(read(s), family.layout);
+      const chain: IAutoMovieHumanConicSection.IChain = AutoMovieHumanConicSection.resolve(read(s), family.layout);
       centres.push(centroid(AutoMovieEngineViewChain.of(chain.input)));
       reach += chain.guides.reduce((sum: number, k: number): number => sum + Math.hypot(chain.input.points[k]![0], chain.input.points[k]![1]), 0) / chain.guides.length;
     }
@@ -152,7 +152,7 @@ export namespace AutoMovieHumanF1TrunkCentre {
    * @evidence contracts/development/implementation.md#bound-retention-and-release-resources Returns fresh rows; the path retains the base path and two knot-sized splines.
    */
   export function recentre(family: IAutoMovieHumanConicLoft.IFamily = AutoMovieHumanF1Trunk, origin: IAutoMovieHumanConicRecentre.ILine = line(family)): IRecentred {
-    return { line: origin, knots: family.knots, layout: family.layout, values: Recentre.shift(family, origin), axis: Recentre.axis(H.axis(family), family.knots, origin) };
+    return { line: origin, knots: family.knots, layout: family.layout, values: AutoMovieHumanConicRecentre.shift(family, origin), axis: AutoMovieHumanConicRecentre.axis(AutoMovieHumanConicLoft.axis(family), family.knots, origin) };
   }
 
   /*

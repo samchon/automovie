@@ -1,5 +1,5 @@
-import { AutoMovieHumanPathRuns as Runs } from "./AutoMovieHumanPathRuns";
-import { AutoMovieEngineViewAxisJet as AxisJet } from "@automovie/engine";
+import { AutoMovieHumanPathRuns } from "./AutoMovieHumanPathRuns";
+import { AutoMovieEngineViewAxisJet } from "@automovie/engine";
 import type {
   IAutoMovieConstructionOutlineParameter,
   IAutoMovieLoftSectionFrame,
@@ -25,7 +25,7 @@ import type {
  */
 export namespace AutoMovieHumanMaterialPath {
   export type IPath = {
-    centres: readonly Runs.V3[];
+    centres: readonly AutoMovieHumanPathRuns.V3[];
     halves: readonly number[];
   };
 
@@ -48,8 +48,8 @@ export namespace AutoMovieHumanMaterialPath {
    * @evidence contracts/development/implementation.md#bound-retention-and-release-resources The returned path retains the given path and map only.
    * @evidence contracts/development/common.md#meaningful-documentation States the composition, its derivatives, the speed's meaning and the identity case.
    */
-  export function create(axis: IAutoMovieViewAxis.IAxis, map: Runs.IMap): IAutoMovieViewAxis.IAxis {
-    if (map === Runs.identity) return axis;
+  export function create(axis: IAutoMovieViewAxis.IAxis, map: AutoMovieHumanPathRuns.IMap): IAutoMovieViewAxis.IAxis {
+    if (map === AutoMovieHumanPathRuns.identity) return axis;
     const base: NonNullable<IAutoMovieViewAxis.IAxis["jet"]> | undefined = axis.jet;
     return {
       at: (station: number): IAutoMovieLoftSectionFrame => axis.at(map(station)),
@@ -68,7 +68,7 @@ export namespace AutoMovieHumanMaterialPath {
                   order === 1 ? jet.first[key][k]! * first : jet.second[key][k]! * first * first + jet.first[key][k]! * second,
                 ) as [number, number, number];
               }
-              return AxisJet.parameter(
+              return AutoMovieEngineViewAxisJet.parameter(
                 {
                   value: jet.value,
                   first: { origin: moved("origin", 1), u: moved("u", 1), v: moved("v", 1) },
@@ -102,14 +102,14 @@ export namespace AutoMovieHumanMaterialPath {
     reference: IPath,
     person: IPath,
     hold?: IHold,
-  ): Runs.IMap {
+  ): AutoMovieHumanPathRuns.IMap {
     if (reference.centres.length !== person.centres.length) throw new Error("material path: the two paths name different centres");
     const [from, to]: number[][] =
       reference.centres.length < 3
-        ? [[0, Runs.length(reference.centres)], [0, Runs.length(person.centres)]]
-        : [Runs.joints(reference.centres, reference.halves), Runs.joints(person.centres, person.halves)];
+        ? [[0, AutoMovieHumanPathRuns.length(reference.centres)], [0, AutoMovieHumanPathRuns.length(person.centres)]]
+        : [AutoMovieHumanPathRuns.joints(reference.centres, reference.halves), AutoMovieHumanPathRuns.joints(person.centres, person.halves)];
     const halves: readonly number[] = reference.centres.length < 3 ? [] : reference.halves;
-    if (hold === undefined) return Runs.smooth(from!, to!, halves);
+    if (hold === undefined) return AutoMovieHumanPathRuns.smooth(from!, to!, halves);
     // A root may hold past interior run ends (the arm's, past its shoulder turn); those ends stand at the same stations on both
     // paths, since everything before the held end is the host's and does not move with the bone.
     const kept: number = from!.findIndex((s: number, k: number): boolean => k > 0 && s > hold.station);
@@ -121,7 +121,7 @@ export namespace AutoMovieHumanMaterialPath {
 
     // The held root is a run of its own with the same end on both paths. Its map is cornered, not solved across the windows, so the
     // root keeps every station exactly up to its window: a solved map lends each run a little of its neighbours' ratios.
-    return Runs.cornered([0, hold.station, ...from!.slice(kept)], [0, hold.station, ...to!.slice(kept)], [hold.window, ...halves.slice(kept - 1)]);
+    return AutoMovieHumanPathRuns.cornered([0, hold.station, ...from!.slice(kept)], [0, hold.station, ...to!.slice(kept)], [hold.window, ...halves.slice(kept - 1)]);
   }
 
   /**

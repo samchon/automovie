@@ -1,5 +1,5 @@
 import type {
-  AutoMovieHumanSex as AutoMovieHumanSexType,
+  AutoMovieHumanSex,
   IAutoMovieHumanBodyFrame,
   IAutoMovieHumanBodySources,
   IAutoMovieHumanHeadLane,
@@ -49,7 +49,7 @@ export namespace AutoMovieHumanBodySources {
   export function create(
     input: IAutoMovieHumanBodySources.IInput,
   ): IAutoMovieHumanBodySources.IOriginal {
-    const sex: AutoMovieHumanSexType = AutoMovieHumanBodyAnatomy.sexOf(
+    const sex: AutoMovieHumanSex = AutoMovieHumanBodyAnatomy.sexOf(
       input.params,
     );
     const scale: number = input.limbs.legs.scale;

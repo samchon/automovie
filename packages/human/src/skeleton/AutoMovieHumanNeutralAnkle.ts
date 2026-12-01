@@ -4,7 +4,7 @@ import type {
   IAutoMovieHumanNeutralBody,
 } from "@automovie/interface";
 
-import { AutoMovieHumanNeutralTurn as Turn } from "./AutoMovieHumanNeutralTurn";
+import { AutoMovieHumanNeutralTurn } from "./AutoMovieHumanNeutralTurn";
 
 /**
  * The ankle's neutral: the foot keeps the floor and points straight ahead.
@@ -33,6 +33,6 @@ export namespace AutoMovieHumanNeutralAnkle {
     const d: AutoMovieVector3Tuple = body.direction(`${side}Foot`);
     const heading: AutoMovieVector3Tuple = [d[0], 0, d[2]];
     if (Math.hypot(heading[0], heading[2]) <= 1e-9) return [0, 0, 0, 1];
-    return Turn.arc(heading, Turn.FORWARD);
+    return AutoMovieHumanNeutralTurn.arc(heading, AutoMovieHumanNeutralTurn.FORWARD);
   }
 }

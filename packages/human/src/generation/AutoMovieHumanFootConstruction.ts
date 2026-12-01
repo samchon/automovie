@@ -21,7 +21,7 @@ import { AutoMovieHumanFootBody } from "./AutoMovieHumanFootBody";
 import { AutoMovieHumanFootBodyChain } from "./AutoMovieHumanFootBodyChain";
 import { AutoMovieHumanFootBones } from "./AutoMovieHumanFootBones";
 import { AutoMovieHumanFootCrestForefoot } from "./AutoMovieHumanFootCrestForefoot";
-import { AutoMovieHumanFootGeometry as G } from "./AutoMovieHumanFootGeometry";
+import { AutoMovieHumanFootGeometry } from "./AutoMovieHumanFootGeometry";
 import { AutoMovieHumanFootKnots } from "./AutoMovieHumanFootKnots";
 import { AutoMovieHumanFootMalleolus } from "./AutoMovieHumanFootMalleolus";
 import { AutoMovieHumanFootReflection } from "./AutoMovieHumanFootReflection";
@@ -217,7 +217,7 @@ export namespace AutoMovieHumanFootConstruction {
         {
           parent: name("leg.{side}"),
           direction: "down",
-          splits: [{ child: name("foot.{side}"), arcs: [[0, G.TWO_PI]] }],
+          splits: [{ child: name("foot.{side}"), arcs: [[0, AutoMovieHumanFootGeometry.TWO_PI]] }],
         },
         {
           parent: name("foot.{side}"),
@@ -231,7 +231,7 @@ export namespace AutoMovieHumanFootConstruction {
           chain: name(t.name),
           end: "bottom",
           critical: true,
-          point: G.sided(t.pole, sign),
+          point: AutoMovieHumanFootGeometry.sided(t.pole, sign),
         }),
       ),
       nails: toes.map(

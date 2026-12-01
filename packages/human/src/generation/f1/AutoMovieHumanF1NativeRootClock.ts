@@ -1,4 +1,4 @@
-import { AutoMovieEngineSplineCurve as Spline, AutoMovieEngineMath } from "@automovie/engine";
+import { AutoMovieEngineSplineCurve, AutoMovieEngineMath } from "@automovie/engine";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieConstructionPortLoop,
@@ -70,7 +70,7 @@ export namespace AutoMovieHumanF1NativeRootClock {
               values[k - 1]![1]) <= 0
       )
         throw new Error(what + " phase is not a single monotone graph");
-    const coefficients: number[] = Spline.interpolate(
+    const coefficients: number[] = AutoMovieEngineSplineCurve.interpolate(
       values.map(
         (
           [value, angle]: readonly [number, number],
@@ -78,8 +78,8 @@ export namespace AutoMovieHumanF1NativeRootClock {
         ): [number, number] => [value, angle - (sense * turn * k) / n],
       ),
     );
-    function read(c: number): ReturnType<typeof Spline.jet> {
-      return Spline.jet(coefficients, n, c);
+    function read(c: number): ReturnType<typeof AutoMovieEngineSplineCurve.jet> {
+      return AutoMovieEngineSplineCurve.jet(coefficients, n, c);
     }
     for (let k: number = 0; k < n; k++) {
       const a: number = (turn * k) / n,
@@ -176,7 +176,7 @@ export namespace AutoMovieHumanF1NativeRootClock {
         angles[k]!,
       ],
     );
-    const coefficients: number[] = Spline.interpolate(
+    const coefficients: number[] = AutoMovieEngineSplineCurve.interpolate(
       values.map(([r, angle]: [number, number]): [number, number] => [
         r,
         angle,
@@ -209,15 +209,15 @@ export namespace AutoMovieHumanF1NativeRootClock {
    * source-surface pullback.
    */
   export function vectorCurve(values: readonly V[]): (clock: number) => V {
-    const xy: number[] = Spline.interpolate(
+    const xy: number[] = AutoMovieEngineSplineCurve.interpolate(
       values.map((point: V): [number, number] => [point[0], point[1]]),
     );
-    const zz: number[] = Spline.interpolate(
+    const zz: number[] = AutoMovieEngineSplineCurve.interpolate(
       values.map((point: V): [number, number] => [point[2], 0]),
     );
     return (c: number): V => {
-      const p: ReturnType<typeof Spline.jet> = Spline.jet(xy, values.length, c);
-      return [p[0], p[1], Spline.jet(zz, values.length, c)[0]];
+      const p: ReturnType<typeof AutoMovieEngineSplineCurve.jet> = AutoMovieEngineSplineCurve.jet(xy, values.length, c);
+      return [p[0], p[1], AutoMovieEngineSplineCurve.jet(zz, values.length, c)[0]];
     };
   }
 
@@ -228,15 +228,15 @@ export namespace AutoMovieHumanF1NativeRootClock {
   export function vectorJet(
     values: readonly V[],
   ): (clock: number) => IVectorJetResult {
-    const xy: number[] = Spline.interpolate(
+    const xy: number[] = AutoMovieEngineSplineCurve.interpolate(
       values.map((point: V): [number, number] => [point[0], point[1]]),
     );
-    const zz: number[] = Spline.interpolate(
+    const zz: number[] = AutoMovieEngineSplineCurve.interpolate(
       values.map((point: V): [number, number] => [point[2], 0]),
     );
     return (c: number): { p: V; first: V; second: V } => {
-      const a: ReturnType<typeof Spline.jet> = Spline.jet(xy, values.length, c),
-        b: ReturnType<typeof Spline.jet> = Spline.jet(zz, values.length, c);
+      const a: ReturnType<typeof AutoMovieEngineSplineCurve.jet> = AutoMovieEngineSplineCurve.jet(xy, values.length, c),
+        b: ReturnType<typeof AutoMovieEngineSplineCurve.jet> = AutoMovieEngineSplineCurve.jet(zz, values.length, c);
       return {
         p: [a[0], a[1], b[0]],
         first: [a[2], a[3], b[2]],

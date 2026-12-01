@@ -3,7 +3,7 @@ import type {
   IAutoMovieHumanBindingLimb,
 } from "@automovie/interface";
 
-import { AutoMovieHumanSkeletonMath as Math3D } from "./AutoMovieHumanSkeletonMath";
+import { AutoMovieHumanSkeletonMath } from "./AutoMovieHumanSkeletonMath";
 
 /**
  * Capsule geometry of the binding's limbs: how far a point stands from a
@@ -102,7 +102,7 @@ export namespace AutoMovieHumanLimbCapsule {
    * @returns Distance from its start to its end, metres.
    */
   export function length(limb: IAutoMovieHumanBindingLimb): number {
-    return Math.hypot(...Math3D.sub(limb.to, limb.from));
+    return Math.hypot(...AutoMovieHumanSkeletonMath.sub(limb.to, limb.from));
   }
 
   /**

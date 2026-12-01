@@ -1,5 +1,5 @@
 import { AutoMovieHumanSkinCutLoop } from "./AutoMovieHumanSkinCutLoop";
-import { AutoMovieEngineLoftViewFullSource as Full } from "@automovie/engine";
+import { AutoMovieEngineLoftViewFullSource } from "@automovie/engine";
 import type {
   IAutoMovieConstructionChartPoint,
   IAutoMovieConstructionPortLoop,
@@ -125,7 +125,7 @@ export namespace AutoMovieHumanJoinLoop {
    * @evidence contracts/development/common.md#meaningful-documentation States the inputs' premises, the units and each refusal.
    */
   export function create(host: IAutoMovieViewPart, part: IAutoMovieViewPart, count: number, side: (p: readonly number[]) => number): IContact {
-    const [onto, from]: IAutoMovieLoftViewFullSource.IReader[] = [Full.create(host), Full.create(part)];
+    const [onto, from]: IAutoMovieLoftViewFullSource.IReader[] = [AutoMovieEngineLoftViewFullSource.create(host), AutoMovieEngineLoftViewFullSource.create(part)];
 
     function chart(p: readonly number[], guess: number): [number, number] {
       return address(host, onto!.domain, p, guess);

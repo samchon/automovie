@@ -13,7 +13,7 @@ import type {
   IAutoMovieViewSection,
 } from "@automovie/interface";
 
-import { AutoMovieHumanHandVector as V } from "./AutoMovieHumanHandVector";
+import { AutoMovieHumanHandVector } from "./AutoMovieHumanHandVector";
 
 /**
  * Original parent-coordinate and native-section reads shared by hand
@@ -31,15 +31,15 @@ export namespace AutoMovieHumanHandParentRead {
     const roots: number[] = [];
     function residual(station: number): number {
       const frame: Frame = parent.part.axis.at(station);
-      return V.dot(V.sub(point, frame.origin), AutoMovieEngineViewAxis.normal(frame));
+      return AutoMovieHumanHandVector.dot(AutoMovieHumanHandVector.sub(point, frame.origin), AutoMovieEngineViewAxis.normal(frame));
     }
     for (let index: number = 1; index < parent.stations.length; index++) {
       const before: IAutoMovieHumanHandParent.IOutput["stations"][number] =
         parent.stations[index - 1]!;
       const after: IAutoMovieHumanHandParent.IOutput["stations"][number] =
         parent.stations[index]!;
-      const a: number = V.dot(V.sub(point, before.frame.origin), before.normal);
-      const b: number = V.dot(V.sub(point, after.frame.origin), after.normal);
+      const a: number = AutoMovieHumanHandVector.dot(AutoMovieHumanHandVector.sub(point, before.frame.origin), before.normal);
+      const b: number = AutoMovieHumanHandVector.dot(AutoMovieHumanHandVector.sub(point, after.frame.origin), after.normal);
       if (a === 0) roots.push(before.station);
       if (b === 0) roots.push(after.station);
       if (a * b < 0) {
@@ -61,8 +61,8 @@ export namespace AutoMovieHumanHandParentRead {
     let distance: number = Infinity;
     for (const station of roots) {
       const frame: Frame = parent.part.axis.at(station);
-      const delta: AutoMovieVector3Tuple = V.sub(point, frame.origin);
-      const squared: number = V.dot(delta, delta);
+      const delta: AutoMovieVector3Tuple = AutoMovieHumanHandVector.sub(point, frame.origin);
+      const squared: number = AutoMovieHumanHandVector.dot(delta, delta);
       if (squared >= distance) continue;
       const valuesResult = AutoMovieEngineLoftViewRead.values(parent.source, station);
       if (!valuesResult.success) throw new Error(valuesResult.reason);
@@ -85,8 +85,8 @@ export namespace AutoMovieHumanHandParentRead {
           );
       }
       const local: [number, number] = [
-        V.dot(delta, frame.u),
-        V.dot(delta, frame.v),
+        AutoMovieHumanHandVector.dot(delta, frame.u),
+        AutoMovieHumanHandVector.dot(delta, frame.v),
       ];
       const angle: number = Math.atan2(local[1], local[0]);
       const phase: number = angle < 0 ? angle + 2 * Math.PI : angle;

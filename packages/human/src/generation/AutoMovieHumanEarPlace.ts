@@ -1,11 +1,9 @@
 import type {
-  AutoMovieHumanSex as AutoMovieHumanSexType,
+  AutoMovieHumanSex,
   IAutoMovieHumanEar,
   IAutoMovieHumanEarPlace,
   IAutoMovieHumanHeadIdentity,
 } from "@automovie/interface";
-
-import { AutoMovieHumanSex } from "../typings/AutoMovieHumanSex";
 
 /**
  * The ear's place on the head: how far the auricle's top stands above the
@@ -57,10 +55,10 @@ export namespace AutoMovieHumanEarPlace {
    */
   export function aboveTragion(
     ear: IAutoMovieHumanEar,
-    sex: AutoMovieHumanSexType,
+    sex: AutoMovieHumanSex,
   ): number {
     const fit: IAboveTragionFit =
-      ABOVE_TRAGION_ON_LENGTH[sex === AutoMovieHumanSex.Female ? 0 : 1];
+      ABOVE_TRAGION_ON_LENGTH[sex === "female" ? 0 : 1];
     return fit.a + fit.b * ear.length;
   }
 
@@ -125,5 +123,8 @@ export namespace AutoMovieHumanEarPlace {
     return CONCHA_ON_PROTRUSION * ear.protrusion;
   }
 
-  interface IAboveTragionFit { readonly a: number; readonly b: number }
+  interface IAboveTragionFit {
+    readonly a: number;
+    readonly b: number;
+  }
 }

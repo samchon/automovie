@@ -9,7 +9,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieHumanMouthArch } from "./AutoMovieHumanMouthArch";
-import { AutoMovieHumanMouthPrior as Prior } from "./AutoMovieHumanMouthPrior";
+import { AutoMovieHumanMouthPrior } from "./AutoMovieHumanMouthPrior";
 
 /**
  * The mouth of one person: the oral fissure the skin is opened along, and the
@@ -51,20 +51,20 @@ export namespace AutoMovieHumanMouth {
     // front, their edges the rest display below it.
     const share: number = (1 + Math.max(-1, Math.min(1, inputs.sex))) / 2;
     const display: number =
-      Prior.DISPLAY_MASCULINE +
-      share * (Prior.DISPLAY_FEMININE - Prior.DISPLAY_MASCULINE);
-    const cant: number = Math.tan((Prior.OCCLUSAL_CANT * Math.PI) / 180);
-    const labial: number = labrale - Prior.LIP_THICKNESS;
+      AutoMovieHumanMouthPrior.DISPLAY_MASCULINE +
+      share * (AutoMovieHumanMouthPrior.DISPLAY_FEMININE - AutoMovieHumanMouthPrior.DISPLAY_MASCULINE);
+    const cant: number = Math.tan((AutoMovieHumanMouthPrior.OCCLUSAL_CANT * Math.PI) / 180);
+    const labial: number = labrale - AutoMovieHumanMouthPrior.LIP_THICKNESS;
     const edge: [number, number] = [labial, inputs.stomion - display];
 
     // The cusp line runs a quarter of each crown's depth inside its labial or
     // buccal face; the upper's passes through the central incisors' edges.
     const upperArch: IAutoMovieHumanMouthArch.IArch =
-      AutoMovieHumanMouthArch.arch(Prior.UPPER);
-    const start: number = labial - Prior.UPPER[0]!.depth / 4;
+      AutoMovieHumanMouthArch.arch(AutoMovieHumanMouthPrior.UPPER);
+    const start: number = labial - AutoMovieHumanMouthPrior.UPPER[0]!.depth / 4;
     const teeth: IAutoMovieHumanToothPlacement[] = [
       ...AutoMovieHumanMouthArch.place(
-        Prior.UPPER,
+        AutoMovieHumanMouthPrior.UPPER,
         upperArch,
         0,
         start,
@@ -73,9 +73,9 @@ export namespace AutoMovieHumanMouth {
         "upper",
       ),
       ...AutoMovieHumanMouthArch.place(
-        Prior.LOWER,
+        AutoMovieHumanMouthPrior.LOWER,
         upperArch,
-        Prior.OVERJET,
+        AutoMovieHumanMouthPrior.OVERJET,
         start,
         edge,
         cant,
@@ -121,27 +121,27 @@ export namespace AutoMovieHumanMouth {
       return t.neck[2] + (t.out[2] * t.crown.depth) / 2;
     }
     const upperReach: number =
-      Prior.UPPER[0]!.height + Prior.GINGIVA + Prior.MUCOSA;
+      AutoMovieHumanMouthPrior.UPPER[0]!.height + AutoMovieHumanMouthPrior.GINGIVA + AutoMovieHumanMouthPrior.MUCOSA;
     const lowerReach: number =
-      Prior.LOWER[0]!.height - Prior.OVERBITE + Prior.GINGIVA + Prior.MUCOSA;
-    const centre: number = edge[1] + Prior.OVERBITE / 2;
-    const vestibuleX: number = labial + Prior.MUCOSA;
-    const vestibuleWidth: number = outer(canine) + Prior.MUCOSA;
+      AutoMovieHumanMouthPrior.LOWER[0]!.height - AutoMovieHumanMouthPrior.OVERBITE + AutoMovieHumanMouthPrior.GINGIVA + AutoMovieHumanMouthPrior.MUCOSA;
+    const centre: number = edge[1] + AutoMovieHumanMouthPrior.OVERBITE / 2;
+    const vestibuleX: number = labial + AutoMovieHumanMouthPrior.MUCOSA;
+    const vestibuleWidth: number = outer(canine) + AutoMovieHumanMouthPrior.MUCOSA;
     const vestibule: IAutoMovieHumanOralCavitySection = {
       x: vestibuleX,
       y: centre,
       width: vestibuleWidth,
       up: upperReach,
       down: lowerReach,
-      sweep: vestibuleX - (canine.neck[0] + Prior.MUCOSA),
+      sweep: vestibuleX - (canine.neck[0] + AutoMovieHumanMouthPrior.MUCOSA),
     };
     const molarY: number = centre + cant * (edge[0] - molar.neck[0]);
     const floor: number = (inputs.stomion - inputs.menton) / 2;
     const molars: IAutoMovieHumanOralCavitySection = {
       x: molar.neck[0],
       y: molarY,
-      width: outer(molar) + Prior.MUCOSA,
-      up: Prior.UPPER[5]!.height + Prior.PALATE + Prior.MUCOSA,
+      width: outer(molar) + AutoMovieHumanMouthPrior.MUCOSA,
+      up: AutoMovieHumanMouthPrior.UPPER[5]!.height + AutoMovieHumanMouthPrior.PALATE + AutoMovieHumanMouthPrior.MUCOSA,
       down: floor,
       sweep: 0,
     };
@@ -156,14 +156,14 @@ export namespace AutoMovieHumanMouth {
       lowerMolar.neck[2] - (lowerMolar.out[2] * lowerMolar.crown.depth) / 2;
     const lowerEdge: number = lowerIncisor.neck[1] + lowerIncisor.crown.height;
     const tongue: IAutoMovieHumanTongueRest = {
-      tip: lowerIncisor.neck[0] - lowerIncisor.crown.depth / 2 - Prior.MUCOSA,
-      back: pharynx[0] + Prior.MUCOSA,
-      tipTop: lowerEdge - Prior.MUCOSA,
+      tip: lowerIncisor.neck[0] - lowerIncisor.crown.depth / 2 - AutoMovieHumanMouthPrior.MUCOSA,
+      back: pharynx[0] + AutoMovieHumanMouthPrior.MUCOSA,
+      tipTop: lowerEdge - AutoMovieHumanMouthPrior.MUCOSA,
       // At rest the dorsum lies just under the palate, a lining's thickness
       // on each.
-      dorsum: molarY + molars.up - 3 * Prior.MUCOSA,
-      floor: molarY - floor + Prior.MUCOSA,
-      width: lingual - Prior.MUCOSA / 2,
+      dorsum: molarY + molars.up - 3 * AutoMovieHumanMouthPrior.MUCOSA,
+      floor: molarY - floor + AutoMovieHumanMouthPrior.MUCOSA,
+      width: lingual - AutoMovieHumanMouthPrior.MUCOSA / 2,
       molars: lowerMolar.neck[0],
     };
     // The oropharynx holds the tongue's base: its section is the tongue's at
@@ -174,9 +174,9 @@ export namespace AutoMovieHumanMouth {
     const oropharynx: IAutoMovieHumanOralCavitySection = {
       x: pharynx[0],
       y: occlusalBack,
-      width: tongue.width + 2 * Prior.MUCOSA,
-      up: (tongue.dorsum + tongue.floor) / 2 - occlusalBack + 2 * Prior.MUCOSA,
-      down: occlusalBack - tongue.floor + 2 * Prior.MUCOSA,
+      width: tongue.width + 2 * AutoMovieHumanMouthPrior.MUCOSA,
+      up: (tongue.dorsum + tongue.floor) / 2 - occlusalBack + 2 * AutoMovieHumanMouthPrior.MUCOSA,
+      down: occlusalBack - tongue.floor + 2 * AutoMovieHumanMouthPrior.MUCOSA,
       sweep: 0,
     };
     const mouth: IAutoMovieHumanOralAnatomy = {
@@ -195,12 +195,12 @@ export namespace AutoMovieHumanMouth {
       vestibule,
       molars,
       oropharynx,
-      pharynx: [pharynx[0] - 2 * Prior.MUCOSA, occlusalBack],
+      pharynx: [pharynx[0] - 2 * AutoMovieHumanMouthPrior.MUCOSA, occlusalBack],
       ridge: [
         upperIncisor.neck[0] - upperIncisor.crown.depth,
-        upperIncisor.neck[1] - Prior.MUCOSA,
+        upperIncisor.neck[1] - AutoMovieHumanMouthPrior.MUCOSA,
       ],
-      palate: [molar.neck[0], molars.y + molars.up - Prior.MUCOSA],
+      palate: [molar.neck[0], molars.y + molars.up - AutoMovieHumanMouthPrior.MUCOSA],
       tongue,
     };
     return { mouth, aperture: aperture(mouth, inputs) };

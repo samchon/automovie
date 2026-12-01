@@ -10,7 +10,7 @@ import type {
 import { AutoMovieHumanFootPrior } from "./AutoMovieHumanFootPrior";
 import { AutoMovieHumanFootColumn } from "./AutoMovieHumanFootColumn";
 import { AutoMovieHumanFootFrame } from "./AutoMovieHumanFootFrame";
-import { AutoMovieHumanFootGeometry as G } from "./AutoMovieHumanFootGeometry";
+import { AutoMovieHumanFootGeometry } from "./AutoMovieHumanFootGeometry";
 import { AutoMovieHumanFootHeads } from "./AutoMovieHumanFootHeads";
 import { AutoMovieHumanFootToeJoints } from "./AutoMovieHumanFootToeJoints";
 import { AutoMovieHumanFootToeLines } from "./AutoMovieHumanFootToeLines";
@@ -42,7 +42,7 @@ export namespace AutoMovieHumanFootBones {
     const lines: IAutoMovieHumanFootToeLines.ILine[] =
       AutoMovieHumanFootToeLines.of(frame, heads.heads);
     function sided(p: AutoMovieVector3Tuple): AutoMovieVector3Tuple {
-      return G.sided(p, sign);
+      return AutoMovieHumanFootGeometry.sided(p, sign);
     }
 
     return {

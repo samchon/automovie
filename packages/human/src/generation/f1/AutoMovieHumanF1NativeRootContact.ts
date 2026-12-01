@@ -1,9 +1,9 @@
 import {
-  AutoMovieHumanNativeRadialContact as Radial,
+  AutoMovieHumanNativeRadialContact,
 } from "../AutoMovieHumanNativeRadialContact";
 import {
-  AutoMovieEngineLoftViewFullSource as Full,
-  AutoMovieEngineSolidVector as Vector,
+  AutoMovieEngineLoftViewFullSource,
+  AutoMovieEngineSolidVector,
 } from "@automovie/engine";
 import type {
   AutoMovieVector3Tuple,
@@ -53,8 +53,8 @@ export namespace AutoMovieHumanF1NativeRootContact {
           observation,
         };
     }
-    const source: IAutoMovieLoftViewFullSource.IReader = Full.create(current);
-    const oldSource: IAutoMovieLoftViewFullSource.IReader = Full.create(before);
+    const source: IAutoMovieLoftViewFullSource.IReader = AutoMovieEngineLoftViewFullSource.create(current);
+    const oldSource: IAutoMovieLoftViewFullSource.IReader = AutoMovieEngineLoftViewFullSource.create(before);
     if (host.name !== hostFace)
       throw new Error("named contact host source identity mismatch");
     return derived(current, source, oldSource, old, hostFace, host);
@@ -73,9 +73,9 @@ export namespace AutoMovieHumanF1NativeRootContact {
   ): IResult {
     if (old.from < 0 || old.to > 1 || old.to <= old.from)
       throw new Error("cutter seed window must be ordered");
-    const hostSource: IAutoMovieLoftViewFullSource.IReader = Full.create(host);
+    const hostSource: IAutoMovieLoftViewFullSource.IReader = AutoMovieEngineLoftViewFullSource.create(host);
     const span: number = source.domain[1] - source.domain[0];
-    const found: Radial.IResult = Radial.seed(
+    const found: AutoMovieHumanNativeRadialContact.IResult = AutoMovieHumanNativeRadialContact.seed(
       (s: number): readonly number[] => source.point(s, old.phase),
       source.domain[0] + old.from * span,
       source.domain[0] + old.to * span,
@@ -97,10 +97,10 @@ export namespace AutoMovieHumanF1NativeRootContact {
         seed: { ...old }, unchanged: false, pointSeed: seed,
         controls: [{
           original: [found.part, old.phase], actual: [found.part, old.phase],
-          target: found.target, point: found.point, residual: Vector.sub(found.point, found.target), sourceClock: null,
+          target: found.target, point: found.point, residual: AutoMovieEngineSolidVector.sub(found.point, found.target), sourceClock: null,
         }, {
           original: [found.part, old.phase], actual: [found.part, old.phase],
-          target: original, point: found.point, residual: Vector.sub(found.point, original), sourceClock: null,
+          target: original, point: found.point, residual: AutoMovieEngineSolidVector.sub(found.point, original), sourceClock: null,
         }],
         qualification: "derived radial seed: the cutter's declared seed line (phase, material window shares) entering the host source's star-shaped sections about its straight path; first control residual = part point minus host chart point, second = current minus original cutter point at the same material coordinate; convergence/contact remains independently observed",
       },

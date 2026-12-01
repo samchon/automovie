@@ -8,7 +8,7 @@ import type {
 import { AutoMovieHumanNeutral } from "./AutoMovieHumanNeutral";
 import { AutoMovieHumanPelvicShare } from "./AutoMovieHumanPelvicShare";
 import { AutoMovieHumanPoseChannels } from "./AutoMovieHumanPoseChannels";
-import { AutoMovieHumanSkeletonMath as Math3D } from "./AutoMovieHumanSkeletonMath";
+import { AutoMovieHumanSkeletonMath } from "./AutoMovieHumanSkeletonMath";
 
 /**
  * Each joint's largest turn from its parent between the bind and the ends of
@@ -51,8 +51,8 @@ export namespace AutoMovieHumanJointTurn {
       const parent: string | null = parentOf.get(bone) ?? null;
       const p: AutoMovieQuaternionTuple =
         parent === null ? [0, 0, 0, 1] : neutral.turns.get(parent)!;
-      const r: AutoMovieQuaternionTuple = Math3D.multiply(
-        Math3D.multiply([-p[0], -p[1], -p[2], p[3]], q),
+      const r: AutoMovieQuaternionTuple = AutoMovieHumanSkeletonMath.multiply(
+        AutoMovieHumanSkeletonMath.multiply([-p[0], -p[1], -p[2], p[3]], q),
         neutral.turns.get(bone)!,
       );
       return 2 * Math.acos(Math.min(1, Math.abs(r[3])));
@@ -85,9 +85,9 @@ export namespace AutoMovieHumanJointTurn {
         const own: IAutoMovieHumanJointCentres.IJoint | undefined =
           standing.get(bone);
         if (own === undefined) continue;
-        const axes: IAutoMovieHumanSkeletonMath.IAxes = Math3D.boneAxes(
+        const axes: IAutoMovieHumanSkeletonMath.IAxes = AutoMovieHumanSkeletonMath.boneAxes(
           bone,
-          Math3D.unit(Math3D.sub(own.toward, own.position)),
+          AutoMovieHumanSkeletonMath.unit(AutoMovieHumanSkeletonMath.sub(own.toward, own.position)),
           standing,
         );
         const forearm: boolean = bone.endsWith("LowerArm") && axis === "twist";
@@ -104,7 +104,7 @@ export namespace AutoMovieHumanJointTurn {
             bone,
             relative(
               bone,
-              Math3D.fromAxisAngle(axes[axis], sign * turned * share),
+              AutoMovieHumanSkeletonMath.fromAxisAngle(axes[axis], sign * turned * share),
             ),
           );
           if (forearm)
@@ -112,7 +112,7 @@ export namespace AutoMovieHumanJointTurn {
               `${side}Hand`,
               relative(
                 `${side}Hand`,
-                Math3D.fromAxisAngle(
+                AutoMovieHumanSkeletonMath.fromAxisAngle(
                   axes.twist,
                   sign * value * AutoMovieHumanNeutral.WRIST_TWIST,
                 ),

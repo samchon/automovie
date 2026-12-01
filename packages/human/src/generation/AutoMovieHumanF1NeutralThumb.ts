@@ -1,4 +1,4 @@
-import { AutoMovieEngineSolidFoot as AutoMovieSolidFoot, AutoMovieEngineViewLoft as AutoMovieViewLoft } from "@automovie/engine";
+import { AutoMovieEngineSolidFoot, AutoMovieEngineViewLoft } from "@automovie/engine";
 import type {
   AutoMovieMatrix3Tuple,
   AutoMovieVector3Tuple,
@@ -9,7 +9,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieHumanConicLoft } from "./AutoMovieHumanConicLoft";
-import { AutoMovieHumanSegmentFrame as F } from "./AutoMovieHumanSegmentFrame";
+import { AutoMovieHumanSegmentFrame } from "./AutoMovieHumanSegmentFrame";
 import { AutoMovieHumanThumbAdduction } from "./AutoMovieHumanThumbAdduction";
 import { AutoMovieHumanF1Placement } from "./AutoMovieHumanF1Placement";
 
@@ -65,10 +65,10 @@ export namespace AutoMovieHumanF1NeutralThumb {
         digit.family.name === "finger.thumb",
     );
     if (thumb === undefined) throw new Error("f1 has no thumb");
-    const thumbLoft: IAutoMovieViewLoft.IResult = AutoMovieViewLoft.create(
+    const thumbLoft: IAutoMovieViewLoft.IResult = AutoMovieEngineViewLoft.create(
       AutoMovieHumanConicLoft.source(thumb.family),
     );
-    const handLoft: IAutoMovieViewLoft.IResult = AutoMovieViewLoft.create(
+    const handLoft: IAutoMovieViewLoft.IResult = AutoMovieEngineViewLoft.create(
       AutoMovieHumanConicLoft.source(placed.body.hand),
     );
     const thumbSheet: IAutoMovieSolidSurface | null = thumbLoft.surface;
@@ -108,7 +108,7 @@ export namespace AutoMovieHumanF1NeutralThumb {
       let least: number = Infinity;
       rings.forEach((r: AutoMovieVector3Tuple[], i: number): void =>
         r.forEach((p: AutoMovieVector3Tuple, j: number): void => {
-          const d: number = F.dot(F.sub(p, q), F.sub(p, q));
+          const d: number = AutoMovieHumanSegmentFrame.dot(AutoMovieHumanSegmentFrame.sub(p, q), AutoMovieHumanSegmentFrame.sub(p, q));
           if (d < least) {
             least = d;
             k = i;
@@ -116,7 +116,7 @@ export namespace AutoMovieHumanF1NeutralThumb {
           }
         }),
       );
-      const foot: IAutoMovieSolidFoot.IFoot | null = AutoMovieSolidFoot.of(
+      const foot: IAutoMovieSolidFoot.IFoot | null = AutoMovieEngineSolidFoot.of(
         handSheet,
         q,
         [stations[k]!, (2 * Math.PI * m) / phases],
@@ -124,19 +124,19 @@ export namespace AutoMovieHumanF1NeutralThumb {
       );
       if (foot === null) return false;
       const jet: IAutoMovieSolidSurface.IJet = handSheet.jet(foot.u, foot.v);
-      const normal: AutoMovieVector3Tuple = F.unit(F.cross(jet.u, jet.v));
+      const normal: AutoMovieVector3Tuple = AutoMovieHumanSegmentFrame.unit(AutoMovieHumanSegmentFrame.cross(jet.u, jet.v));
       const outward: number =
-        F.dot(F.sub(jet.p, centres[k]!), normal) >= 0 ? 1 : -1;
-      return outward * F.dot(F.sub(q, jet.p), normal) < 0;
+        AutoMovieHumanSegmentFrame.dot(AutoMovieHumanSegmentFrame.sub(jet.p, centres[k]!), normal) >= 0 ? 1 : -1;
+      return outward * AutoMovieHumanSegmentFrame.dot(AutoMovieHumanSegmentFrame.sub(q, jet.p), normal) < 0;
     };
 
     // The thumb's reference direction and the index metacarpal's line.
     const at = (name: string): AutoMovieVector3Tuple =>
       AutoMovieHumanF1Placement.point(name, placed.frames);
     const joint: AutoMovieVector3Tuple = at("thumb1");
-    const own: AutoMovieVector3Tuple = F.unit(F.sub(at("thumb2"), joint));
-    const index: AutoMovieVector3Tuple = F.unit(
-      F.sub(at("index1"), at("hand")),
+    const own: AutoMovieVector3Tuple = AutoMovieHumanSegmentFrame.unit(AutoMovieHumanSegmentFrame.sub(at("thumb2"), joint));
+    const index: AutoMovieVector3Tuple = AutoMovieHumanSegmentFrame.unit(
+      AutoMovieHumanSegmentFrame.sub(at("index1"), at("hand")),
     );
     const { along } = AutoMovieHumanThumbAdduction.line(
       own,
@@ -145,15 +145,15 @@ export namespace AutoMovieHumanF1NeutralThumb {
         const turn: AutoMovieMatrix3Tuple = arc(own, candidate);
         return skin.every(
           (p: AutoMovieVector3Tuple): boolean =>
-            !inside(F.add(joint, F.multiplyVector(turn, F.sub(p, joint)))),
+            !inside(AutoMovieHumanSegmentFrame.add(joint, AutoMovieHumanSegmentFrame.multiplyVector(turn, AutoMovieHumanSegmentFrame.sub(p, joint)))),
         );
       },
     );
-    return F.multiply(
-      F.transpose(F.matrix(placed.frames.get("hand")!)),
-      F.multiply(
+    return AutoMovieHumanSegmentFrame.multiply(
+      AutoMovieHumanSegmentFrame.transpose(AutoMovieHumanSegmentFrame.matrix(placed.frames.get("hand")!)),
+      AutoMovieHumanSegmentFrame.multiply(
         arc(own, along),
-        F.matrix(placed.frames.get("thumb.metacarpal")!),
+        AutoMovieHumanSegmentFrame.matrix(placed.frames.get("thumb.metacarpal")!),
       ),
     );
   }
@@ -185,12 +185,12 @@ export namespace AutoMovieHumanF1NeutralThumb {
   function centroid(
     points: readonly AutoMovieVector3Tuple[],
   ): AutoMovieVector3Tuple {
-    return F.scale(
+    return AutoMovieHumanSegmentFrame.scale(
       points.reduce(
         (
           s: AutoMovieVector3Tuple,
           p: AutoMovieVector3Tuple,
-        ): AutoMovieVector3Tuple => F.add(s, p),
+        ): AutoMovieVector3Tuple => AutoMovieHumanSegmentFrame.add(s, p),
         [0, 0, 0],
       ),
       1 / points.length,
@@ -202,11 +202,11 @@ export namespace AutoMovieHumanF1NeutralThumb {
     a: AutoMovieVector3Tuple,
     b: AutoMovieVector3Tuple,
   ): AutoMovieMatrix3Tuple {
-    const c: AutoMovieVector3Tuple = F.cross(a, b);
-    const k: number = 1 / (1 + F.dot(a, b));
+    const c: AutoMovieVector3Tuple = AutoMovieHumanSegmentFrame.cross(a, b);
+    const k: number = 1 / (1 + AutoMovieHumanSegmentFrame.dot(a, b));
     const column = (e: AutoMovieVector3Tuple): AutoMovieVector3Tuple =>
-      F.add(F.add(e, F.cross(c, e)), F.scale(F.cross(c, F.cross(c, e)), k));
-    return F.matrix({
+      AutoMovieHumanSegmentFrame.add(AutoMovieHumanSegmentFrame.add(e, AutoMovieHumanSegmentFrame.cross(c, e)), AutoMovieHumanSegmentFrame.scale(AutoMovieHumanSegmentFrame.cross(c, AutoMovieHumanSegmentFrame.cross(c, e)), k));
+    return AutoMovieHumanSegmentFrame.matrix({
       origin: [0, 0, 0],
       axes: [column([1, 0, 0]), column([0, 1, 0]), column([0, 0, 1])],
     });

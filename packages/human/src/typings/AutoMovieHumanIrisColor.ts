@@ -1,5 +1,3 @@
-import type { AutoMovieHumanIrisColor as AutoMovieHumanIrisColorContract } from "@automovie/interface";
-
 /**
  * Iris color categories for the pigmentation record.
  *
@@ -8,22 +6,24 @@ import type { AutoMovieHumanIrisColor as AutoMovieHumanIrisColorContract } from 
  */
 export namespace AutoMovieHumanIrisColor {
   /** The blue iris category. */
-  export const Blue: "blue" = "blue" satisfies AutoMovieHumanIrisColorContract;
+  export const Blue: "blue" =
+    "blue" satisfies import("@automovie/interface").AutoMovieHumanIrisColor;
   /** The gray iris category. */
-  export const Gray: "gray" = "gray" satisfies AutoMovieHumanIrisColorContract;
+  export const Gray: "gray" =
+    "gray" satisfies import("@automovie/interface").AutoMovieHumanIrisColor;
   /** The green iris category. */
-  export const Green: "green" = "green" satisfies
-    AutoMovieHumanIrisColorContract;
+  export const Green: "green" =
+    "green" satisfies import("@automovie/interface").AutoMovieHumanIrisColor;
   /** The hazel iris category. */
-  export const Hazel: "hazel" = "hazel" satisfies
-    AutoMovieHumanIrisColorContract;
+  export const Hazel: "hazel" =
+    "hazel" satisfies import("@automovie/interface").AutoMovieHumanIrisColor;
   /** The light brown iris category. */
-  export const LightBrown: "lightBrown" = "lightBrown" satisfies
-    AutoMovieHumanIrisColorContract;
+  export const LightBrown: "lightBrown" =
+    "lightBrown" satisfies import("@automovie/interface").AutoMovieHumanIrisColor;
   /** The unqualified brown iris category. */
-  export const Brown: "brown" = "brown" satisfies
-    AutoMovieHumanIrisColorContract;
+  export const Brown: "brown" =
+    "brown" satisfies import("@automovie/interface").AutoMovieHumanIrisColor;
   /** The dark brown iris category. */
-  export const DarkBrown: "darkBrown" = "darkBrown" satisfies
-    AutoMovieHumanIrisColorContract;
+  export const DarkBrown: "darkBrown" =
+    "darkBrown" satisfies import("@automovie/interface").AutoMovieHumanIrisColor;
 }

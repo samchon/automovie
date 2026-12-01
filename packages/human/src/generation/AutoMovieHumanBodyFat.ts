@@ -1,9 +1,7 @@
 import type {
-  AutoMovieHumanSex as AutoMovieHumanSexType,
+  AutoMovieHumanSex,
   IAutoMovieHumanBodyFat,
 } from "@automovie/interface";
-
-import { AutoMovieHumanSex } from "../typings/AutoMovieHumanSex";
 
 /**
  * The default of an omitted body fat percentage: the US Navy circumference
@@ -38,7 +36,7 @@ export namespace AutoMovieHumanBodyFat {
    * @returns Body fat percentage, held inside the typed field's bounds, 3 to 70.
    */
   export function navy(
-    sex: AutoMovieHumanSexType,
+    sex: AutoMovieHumanSex,
     stature: number,
     neckGirth: number,
     waist: number,
@@ -49,7 +47,7 @@ export namespace AutoMovieHumanBodyFat {
     }
     const neck: number = cm(neckGirth);
     const percent: number =
-      sex === AutoMovieHumanSex.Female
+      sex === "female"
         ? 495 /
             (1.29579 -
               0.35004 * Math.log10(cm(waist + hip) - neck) +

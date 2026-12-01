@@ -1,4 +1,4 @@
-import { AutoMovieEngineLoftChain as Loft } from "@automovie/engine";
+import { AutoMovieEngineLoftChain } from "@automovie/engine";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanFootPath,
@@ -35,7 +35,7 @@ export namespace AutoMovieHumanFootPath {
     address: IAutoMovieHumanFootPath.IAddress,
     score: IAutoMovieHumanFootPath.MinimumScore,
   ): IAutoMovieHumanFootPath.IMinimum {
-    const sample: (phase: number) => AutoMovieVector3Tuple = Loft.sampler(
+    const sample: (phase: number) => AutoMovieVector3Tuple = AutoMovieEngineLoftChain.sampler(
       address.chain,
       address.station,
     );
@@ -84,7 +84,7 @@ export namespace AutoMovieHumanFootPath {
     phases: number[],
     scale: number,
   ): IAutoMovieHumanFootSurface.IPath {
-    const points: AutoMovieVector3Tuple[] = Loft.ring(
+    const points: AutoMovieVector3Tuple[] = AutoMovieEngineLoftChain.ring(
       address.chain,
       address.station,
       phases,
@@ -95,11 +95,11 @@ export namespace AutoMovieHumanFootPath {
         point[2] * scale,
       ],
     );
-    const centre: AutoMovieVector3Tuple = Loft.axis(
+    const centre: AutoMovieVector3Tuple = AutoMovieEngineLoftChain.axis(
       address.chain,
       address.station,
     ).map((value: number): number => value * scale) as AutoMovieVector3Tuple;
-    const frame: ReturnType<typeof Loft.frame> = Loft.frame(
+    const frame: ReturnType<typeof AutoMovieEngineLoftChain.frame> = AutoMovieEngineLoftChain.frame(
       address.chain,
       address.station,
     );

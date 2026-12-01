@@ -1,4 +1,4 @@
-import { AutoMovieEngineLoftChain as Loft } from "@automovie/engine";
+import { AutoMovieEngineLoftChain } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieVector3Tuple,
@@ -306,13 +306,13 @@ function crossing(
   for (let index: number = 0; index + 1 < chain.layers.length; index++) {
     let low: number = chain.layers[index]!.y;
     let high: number = chain.layers[index + 1]!.y;
-    const left: number = along(Loft.axis(chain, low)) - target;
-    const right: number = along(Loft.axis(chain, high)) - target;
+    const left: number = along(AutoMovieEngineLoftChain.axis(chain, low)) - target;
+    const right: number = along(AutoMovieEngineLoftChain.axis(chain, high)) - target;
     if (left === 0) return low;
     if (left * right > 0) continue;
     for (let step: number = 0; step < 48; step++) {
       const middle: number = (low + high) / 2;
-      if ((along(Loft.axis(chain, middle)) - target) * left > 0) low = middle;
+      if ((along(AutoMovieEngineLoftChain.axis(chain, middle)) - target) * left > 0) low = middle;
       else high = middle;
     }
     return (low + high) / 2;

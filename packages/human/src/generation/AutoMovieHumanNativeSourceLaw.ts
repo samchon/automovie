@@ -12,9 +12,9 @@ import type {
   IAutoMovieViewPartTop,
 } from "@automovie/interface";
 
-import { AutoMovieHumanNativeScaleCentre as Centre } from "./AutoMovieHumanNativeScaleCentre";
-import { AutoMovieHumanNativeScaleProfile as Profile } from "./AutoMovieHumanNativeScaleProfile";
-import { AutoMovieHumanNativeSourceAuthority as A } from "./conic/AutoMovieHumanNativeSourceAuthority";
+import { AutoMovieHumanNativeScaleCentre } from "./AutoMovieHumanNativeScaleCentre";
+import { AutoMovieHumanNativeScaleProfile } from "./AutoMovieHumanNativeScaleProfile";
+import { AutoMovieHumanNativeSourceAuthority } from "./conic/AutoMovieHumanNativeSourceAuthority";
 
 /**
  * One directional native source definition from complete native source
@@ -63,9 +63,9 @@ export namespace AutoMovieHumanNativeSourceLaw {
   export function create(
     original: IAutoMovieViewPart,
     axis: IAutoMovieViewAxis.IAxis,
-    scale: AutoMovieVector2Tuple | Profile.IScale,
+    scale: AutoMovieVector2Tuple | AutoMovieHumanNativeScaleProfile.IScale,
     features: IAutoMovieLoftRelief[],
-    centre?: Profile.ICentre,
+    centre?: AutoMovieHumanNativeScaleProfile.ICentre,
   ): IAutoMovieViewPart {
     if (!Array.isArray(scale) && scale.constant === null)
       return varying(original, axis, scale, features, centre);
@@ -78,7 +78,7 @@ export namespace AutoMovieHumanNativeSourceLaw {
       return varying(
         original,
         axis,
-        Array.isArray(scale) ? Profile.constant(scale) : scale,
+        Array.isArray(scale) ? AutoMovieHumanNativeScaleProfile.constant(scale) : scale,
         features,
         centre,
       );
@@ -260,9 +260,9 @@ interface IScaleJet {
 function varying(
   original: IAutoMovieViewPart,
   axis: IAutoMovieViewAxis.IAxis,
-  scale: Profile.IScale,
+  scale: AutoMovieHumanNativeScaleProfile.IScale,
   features: IAutoMovieLoftRelief[],
-  centre?: Profile.ICentre,
+  centre?: AutoMovieHumanNativeScaleProfile.ICentre,
 ): IAutoMovieViewPart {
   if (original.fullness.kind !== "top")
     throw new Error(
@@ -276,7 +276,7 @@ function varying(
 
   // A radial outline closes at the part's poles, and the engine reads it in the pole's root or angle parameter; the scaled knots are
   // read and written in that same parameter. Angles and shoulders are not radial and stay open.
-  const radial: IAutoMovieViewOutline.IEnds = A.ends(original);
+  const radial: IAutoMovieViewOutline.IEnds = AutoMovieHumanNativeSourceAuthority.ends(original);
 
   // Without a centre the coordinate is c·f about the path point. With one it is e + c·(f - e), e the centre's coordinate along the
   // same chart direction with its jet in the same parameter (AutoMovieHumanNativeScaleCentre.apply).
@@ -290,7 +290,7 @@ function varying(
             c.second[k] * f + 2 * c.first[k] * fx + c.value[k] * fxx,
           ]
         : [
-            ...Centre.apply(
+            ...AutoMovieHumanNativeScaleCentre.apply(
               [c.value[k], c.first[k], c.second[k]],
               [f, fx, fxx],
               [e.value[k], e.first[k], e.second[k]],
@@ -373,7 +373,7 @@ function varying(
         const read = result.value;
         const [sx, sxx]: [number, number] = inverse;
         // A station jet in the outline's own parameter x: g_x = g' s_x and g_xx = g'' s_x^2 + g' s_xx.
-        function own(g: Profile.IJet): IScaleJet {
+        function own(g: AutoMovieHumanNativeScaleProfile.IJet): IScaleJet {
           return ({
           value: g.value,
           first: [g.first[0] * sx, g.first[1] * sx],

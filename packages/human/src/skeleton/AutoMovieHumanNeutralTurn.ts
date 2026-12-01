@@ -5,7 +5,7 @@ import type {
   IAutoMovieHumanNeutralBody,
 } from "@automovie/interface";
 
-import { AutoMovieHumanSkeletonMath as Math3D } from "./AutoMovieHumanSkeletonMath";
+import { AutoMovieHumanSkeletonMath } from "./AutoMovieHumanSkeletonMath";
 
 /**
  * The turns every piece of the neutral posture is made of: the shortest turn
@@ -44,10 +44,10 @@ export namespace AutoMovieHumanNeutralTurn {
       byBone,
       direction: (bone: string): AutoMovieVector3Tuple => {
         const j: IAutoMovieHumanJointCentres.IJoint = byBone.get(bone)!;
-        return Math3D.unit(Math3D.sub(j.toward, j.position));
+        return AutoMovieHumanSkeletonMath.unit(AutoMovieHumanSkeletonMath.sub(j.toward, j.position));
       },
       between: (from: string, to: string): AutoMovieVector3Tuple =>
-        Math3D.sub(byBone.get(to)!.position, byBone.get(from)!.position),
+        AutoMovieHumanSkeletonMath.sub(byBone.get(to)!.position, byBone.get(from)!.position),
     };
   }
 
@@ -76,7 +76,7 @@ export namespace AutoMovieHumanNeutralTurn {
     a: AutoMovieVector3Tuple,
     b: AutoMovieVector3Tuple,
   ): number {
-    return Math.hypot(...Math3D.sub(a, b));
+    return Math.hypot(...AutoMovieHumanSkeletonMath.sub(a, b));
   }
 
   /** The part of v square to unit n. */
@@ -84,7 +84,7 @@ export namespace AutoMovieHumanNeutralTurn {
     v: AutoMovieVector3Tuple,
     n: AutoMovieVector3Tuple,
   ): AutoMovieVector3Tuple {
-    return Math3D.sub(v, Math3D.times(n, dot(v, n)));
+    return AutoMovieHumanSkeletonMath.sub(v, AutoMovieHumanSkeletonMath.times(n, dot(v, n)));
   }
 
   /**
@@ -98,8 +98,8 @@ export namespace AutoMovieHumanNeutralTurn {
     from: AutoMovieVector3Tuple,
     to: AutoMovieVector3Tuple,
   ): AutoMovieQuaternionTuple {
-    const a: AutoMovieVector3Tuple = Math3D.unit(from);
-    const b: AutoMovieVector3Tuple = Math3D.unit(to);
+    const a: AutoMovieVector3Tuple = AutoMovieHumanSkeletonMath.unit(from);
+    const b: AutoMovieVector3Tuple = AutoMovieHumanSkeletonMath.unit(to);
     const c: AutoMovieVector3Tuple = cross(a, b);
     const q: AutoMovieQuaternionTuple = [c[0], c[1], c[2], 1 + dot(a, b)];
     const n: number = Math.hypot(...q);
@@ -121,8 +121,8 @@ export namespace AutoMovieHumanNeutralTurn {
     previous: AutoMovieQuaternionTuple,
     line: AutoMovieVector3Tuple,
   ): AutoMovieQuaternionTuple {
-    return Math3D.multiply(
-      arc(Math3D.rotate(previous, body.direction(bone)), line),
+    return AutoMovieHumanSkeletonMath.multiply(
+      arc(AutoMovieHumanSkeletonMath.rotate(previous, body.direction(bone)), line),
       previous,
     );
   }
@@ -143,18 +143,18 @@ export namespace AutoMovieHumanNeutralTurn {
     toSide: AutoMovieVector3Tuple,
   ): AutoMovieQuaternionTuple {
     const first: AutoMovieQuaternionTuple = arc(from, to);
-    const carried: AutoMovieVector3Tuple = Math3D.unit(
-      perpendicular(Math3D.rotate(first, side), to),
+    const carried: AutoMovieVector3Tuple = AutoMovieHumanSkeletonMath.unit(
+      perpendicular(AutoMovieHumanSkeletonMath.rotate(first, side), to),
     );
-    const wanted: AutoMovieVector3Tuple = Math3D.unit(
+    const wanted: AutoMovieVector3Tuple = AutoMovieHumanSkeletonMath.unit(
       perpendicular(toSide, to),
     );
     const angle: number = Math.atan2(
       dot(cross(carried, wanted), to),
       dot(carried, wanted),
     );
-    return Math3D.multiply(
-      Math3D.fromAxisAngle(to, (angle * 180) / Math.PI),
+    return AutoMovieHumanSkeletonMath.multiply(
+      AutoMovieHumanSkeletonMath.fromAxisAngle(to, (angle * 180) / Math.PI),
       first,
     );
   }

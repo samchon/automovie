@@ -4,7 +4,7 @@ import type {
   IAutoMovieHumanToothPlacement,
 } from "@automovie/interface";
 
-import { AutoMovieHumanMouthPrior as Prior } from "./AutoMovieHumanMouthPrior";
+import { AutoMovieHumanMouthPrior } from "./AutoMovieHumanMouthPrior";
 
 /**
  * The dental arch of the mouth: the beta curve one quadrant's crowns stand
@@ -61,7 +61,7 @@ export namespace AutoMovieHumanMouthArch {
       const r: number = (lo + hi) / 2;
 
       // A deeper arch for the same length is narrower at the molars.
-      if (walk(sized(r), cusp).lateral * 2 > Prior.INTERMOLAR) lo = r;
+      if (walk(sized(r), cusp).lateral * 2 > AutoMovieHumanMouthPrior.INTERMOLAR) lo = r;
       else hi = r;
     }
     return sized((lo + hi) / 2);
@@ -112,7 +112,7 @@ export namespace AutoMovieHumanMouthArch {
         const tip: number =
           edge[1] +
           cant * (edge[0] - x) +
-          (jaw === "lower" ? Prior.OVERBITE * overlap : 0);
+          (jaw === "lower" ? AutoMovieHumanMouthPrior.OVERBITE * overlap : 0);
         const neck: number =
           jaw === "upper" ? tip + crown.height : tip - crown.height;
         out.push({
@@ -141,7 +141,7 @@ export namespace AutoMovieHumanMouthArch {
   ): number {
     const s: number = lateral / a.width;
     const q: number = Math.max(0, (0.5 + s) * (0.5 - s));
-    return BETA * a.depth * q ** Prior.ARCH_POWER;
+    return BETA * a.depth * q ** AutoMovieHumanMouthPrior.ARCH_POWER;
   }
 
   /*

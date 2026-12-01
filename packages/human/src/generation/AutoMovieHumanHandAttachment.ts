@@ -12,7 +12,7 @@ import type {
 
 import { AutoMovieHumanHandParent } from "./AutoMovieHumanHandParent";
 import { AutoMovieHumanHandParentRead } from "./AutoMovieHumanHandParentRead";
-import { AutoMovieHumanHandVector as V } from "./AutoMovieHumanHandVector";
+import { AutoMovieHumanHandVector } from "./AutoMovieHumanHandVector";
 
 /**
  * Parent-owned hand attachments, before either side is lofted.
@@ -57,11 +57,11 @@ export namespace AutoMovieHumanHandAttachment {
   ): IAutoMovieHumanHandAttachment.IAttached {
     const joint: AutoMovieVector3Tuple = input.centres[0]!;
     const first: AutoMovieVector3Tuple = input.centres[1]!;
-    const length: number = V.norm(V.sub(first, joint));
+    const length: number = AutoMovieHumanHandVector.norm(AutoMovieHumanHandVector.sub(first, joint));
     if (length <= 0)
       throw new Error(`The ${input.name} first bone has no direction`);
-    const tangent: AutoMovieVector3Tuple = V.scale(
-      V.sub(first, joint),
+    const tangent: AutoMovieVector3Tuple = AutoMovieHumanHandVector.scale(
+      AutoMovieHumanHandVector.sub(first, joint),
       1 / length,
     );
     const { root, section, jointSection }: Placement = inside(
@@ -72,13 +72,13 @@ export namespace AutoMovieHumanHandAttachment {
       input.name,
     );
     const chordV: [number, number] = chord(section);
-    const u: AutoMovieVector3Tuple = V.across(input.dorsal, tangent);
-    if (V.norm(u) <= 0)
+    const u: AutoMovieVector3Tuple = AutoMovieHumanHandVector.across(input.dorsal, tangent);
+    if (AutoMovieHumanHandVector.norm(u) <= 0)
       throw new Error(`No actual dorsal frame for ${input.name}`);
-    const v: AutoMovieVector3Tuple = V.cross(u, tangent);
+    const v: AutoMovieVector3Tuple = AutoMovieHumanHandVector.cross(u, tangent);
     const dorsalChord: IAutoMovieHumanHandAttachment.IConnection["dorsalChord"] =
       {
-        lower: edge(parent, root, V.scale(u, -1), section, -1),
+        lower: edge(parent, root, AutoMovieHumanHandVector.scale(u, -1), section, -1),
         upper: edge(parent, root, u, section, 1),
       };
     const lower: number = dorsalChord.lower.ordinate;
@@ -90,9 +90,9 @@ export namespace AutoMovieHumanHandAttachment {
     const quarterRays: IAutoMovieHumanHandAttachment.IConnection["quarterRays"] =
       [0, 1, 2, 3].map((q: number): IAutoMovieHumanHandAttachment.IEdge => {
         const phi: number = ((q + 0.5) * Math.PI) / 2;
-        const direction: AutoMovieVector3Tuple = V.plus(
-          V.scale(u, Math.cos(phi)),
-          V.scale(v, Math.sin(phi)),
+        const direction: AutoMovieVector3Tuple = AutoMovieHumanHandVector.plus(
+          AutoMovieHumanHandVector.scale(u, Math.cos(phi)),
+          AutoMovieHumanHandVector.scale(v, Math.sin(phi)),
         );
         return edge(parent, root, direction, section, 1);
       }) as IAutoMovieHumanHandAttachment.IConnection["quarterRays"];
@@ -264,7 +264,7 @@ function edge(
   function at(distance: number): IAutoMovieHumanHandAttachment.ISection | null {
     return AutoMovieHumanHandAttachment.locate(
       parent,
-      V.plus(root, V.scale(direction, distance)),
+      AutoMovieHumanHandVector.plus(root, AutoMovieHumanHandVector.scale(direction, distance)),
     );
   }
   let low: number = 0;
@@ -287,12 +287,12 @@ function edge(
           parent.part.axis.at(station).origin,
         );
       if (pole?.kind !== "pole") continue;
-      const delta: AutoMovieVector3Tuple = V.sub(pole.frame.origin, root);
-      const distance: number = V.dot(delta, direction);
+      const delta: AutoMovieVector3Tuple = AutoMovieHumanHandVector.sub(pole.frame.origin, root);
+      const distance: number = AutoMovieHumanHandVector.dot(delta, direction);
       if (
         distance >= low &&
         distance <= high &&
-        V.norm(V.sub(delta, V.scale(direction, distance))) <= 1e-9
+        AutoMovieHumanHandVector.norm(AutoMovieHumanHandVector.sub(delta, AutoMovieHumanHandVector.scale(direction, distance))) <= 1e-9
       ) {
         high = distance;
         outside = pole;
@@ -334,7 +334,7 @@ function edge(
     }
   }
   return {
-    direction: V.scale(direction, sign),
+    direction: AutoMovieHumanHandVector.scale(direction, sign),
     ordinate: (sign * (low + high)) / 2,
     bracket: [sign * low, sign * high],
     inside,
@@ -361,9 +361,9 @@ function inside(
   let chosen: IAutoMovieHumanHandAttachment.ISection | null = null;
   let margin: number = 0;
   for (let index: number = 1; index <= 64; index++) {
-    const point: AutoMovieVector3Tuple = V.plus(
+    const point: AutoMovieVector3Tuple = AutoMovieHumanHandVector.plus(
       joint,
-      V.scale(tangent, (-length * index) / 64),
+      AutoMovieHumanHandVector.scale(tangent, (-length * index) / 64),
     );
     const section: IAutoMovieHumanHandAttachment.ISection | null =
       AutoMovieHumanHandAttachment.locate(parent, point);

@@ -41,7 +41,7 @@ import { AutoMovieHumanF1Placing } from "./AutoMovieHumanF1Placing";
 import { AutoMovieHumanF1RootRails } from "./AutoMovieHumanF1RootRails";
 import { AutoMovieHumanF1SegmentLengths } from "./AutoMovieHumanF1SegmentLengths";
 import { AutoMovieHumanF1SourceScope } from "./AutoMovieHumanF1SourceScope";
-import { AutoMovieHumanSegmentFrame as F } from "./AutoMovieHumanSegmentFrame";
+import { AutoMovieHumanSegmentFrame } from "./AutoMovieHumanSegmentFrame";
 import { AutoMovieHumanF1Antihelix } from "./f1/AutoMovieHumanF1Antihelix";
 import { AutoMovieHumanF1Arm } from "./f1/AutoMovieHumanF1Arm";
 import { AutoMovieHumanF1ArmEnd } from "./f1/AutoMovieHumanF1ArmEnd";
@@ -379,7 +379,7 @@ export namespace AutoMovieHumanF1 {
           (segment: IAutoMovieHumanSegmentJoint): boolean =>
             segment.name === name,
         )!.rotation;
-      if (AutoMovieHumanF1Placement.BOUND.includes(name)) return F.IDENTITY;
+      if (AutoMovieHumanF1Placement.BOUND.includes(name)) return AutoMovieHumanSegmentFrame.IDENTITY;
       throw new Error("f1 neutral: " + name + " is not a bound joint");
     };
   }
@@ -1404,24 +1404,24 @@ export namespace AutoMovieHumanF1 {
       "pelvis",
       placed.frames,
     );
-    const floor: AutoMovieVector3Tuple = F.toLocal(
+    const floor: AutoMovieVector3Tuple = AutoMovieHumanSegmentFrame.toLocal(
       pelvis,
       placed.body.trunk.centres[0]!,
     );
-    const t: AutoMovieVector3Tuple = F.unit(
-      F.sub(F.toLocal(pelvis, placed.body.trunk.centres[1]!), floor),
+    const t: AutoMovieVector3Tuple = AutoMovieHumanSegmentFrame.unit(
+      AutoMovieHumanSegmentFrame.sub(AutoMovieHumanSegmentFrame.toLocal(pelvis, placed.body.trunk.centres[1]!), floor),
     );
-    const u: AutoMovieVector3Tuple = F.perpendicular(
-      F.toLocalDirection(pelvis, placed.body.trunk.up),
+    const u: AutoMovieVector3Tuple = AutoMovieHumanSegmentFrame.perpendicular(
+      AutoMovieHumanSegmentFrame.toLocalDirection(pelvis, placed.body.trunk.up),
       t,
     );
-    const v: AutoMovieVector3Tuple = F.cross(u, t);
+    const v: AutoMovieVector3Tuple = AutoMovieHumanSegmentFrame.cross(u, t);
     return (p: readonly number[]): IChart => {
-      const q: AutoMovieVector3Tuple = F.sub(
-        F.toLocal(pelvis, [p[0]!, p[1]!, p[2]!]),
+      const q: AutoMovieVector3Tuple = AutoMovieHumanSegmentFrame.sub(
+        AutoMovieHumanSegmentFrame.toLocal(pelvis, [p[0]!, p[1]!, p[2]!]),
         floor,
       );
-      return { station: F.dot(q, t), u: F.dot(q, u), v: F.dot(q, v) };
+      return { station: AutoMovieHumanSegmentFrame.dot(q, t), u: AutoMovieHumanSegmentFrame.dot(q, u), v: AutoMovieHumanSegmentFrame.dot(q, v) };
     };
   }
 

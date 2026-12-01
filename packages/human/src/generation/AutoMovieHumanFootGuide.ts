@@ -8,7 +8,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieHumanFootFan } from "./AutoMovieHumanFootFan";
-import { AutoMovieHumanFootGeometry as G } from "./AutoMovieHumanFootGeometry";
+import { AutoMovieHumanFootGeometry } from "./AutoMovieHumanFootGeometry";
 import { AutoMovieHumanFootGuideSmoothing } from "./AutoMovieHumanFootGuideSmoothing";
 
 /**
@@ -50,7 +50,7 @@ export namespace AutoMovieHumanFootGuide {
 
     return knots.map(
       (q: IAutoMovieHumanFootGuide.IFanKnot): AutoMovieVector3Tuple => {
-        const w: number = G.smooth((q[0] - square) / (1 - square));
+        const w: number = AutoMovieHumanFootGeometry.smooth((q[0] - square) / (1 - square));
 
         return frame.at(
           q[1],
@@ -87,9 +87,9 @@ export namespace AutoMovieHumanFootGuide {
         line,
         station,
       );
-      const r: AutoMovieVector3Tuple = G.sub(p, f.origin);
+      const r: AutoMovieVector3Tuple = AutoMovieHumanFootGeometry.sub(p, f.origin);
 
-      return { station, across: G.dot(r, f.v), up: G.dot(r, f.u) };
+      return { station, across: AutoMovieHumanFootGeometry.dot(r, f.v), up: AutoMovieHumanFootGeometry.dot(r, f.u) };
     });
 
     // A knot behind a plane its predecessor already passed would turn the
@@ -160,7 +160,7 @@ export namespace AutoMovieHumanFootGuide {
       station,
     );
 
-    return G.plus(f.origin, G.plus(G.scale(f.v, q[0]), G.scale(f.u, q[1])));
+    return AutoMovieHumanFootGeometry.plus(f.origin, AutoMovieHumanFootGeometry.plus(AutoMovieHumanFootGeometry.scale(f.v, q[0]), AutoMovieHumanFootGeometry.scale(f.u, q[1])));
   }
 
   /*

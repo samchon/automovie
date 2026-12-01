@@ -2,8 +2,8 @@ import {
   AutoMovieEngineLoftChain,
   AutoMovieEngineNaturalSpline,
   AutoMovieEngineViewAxisJet,
-  AutoMovieEngineViewAxis as AutoMovieViewAxis,
-  AutoMovieEngineViewLoft as AutoMovieViewLoft,
+  AutoMovieEngineViewAxis,
+  AutoMovieEngineViewLoft,
 } from "@automovie/engine";
 import type {
   AutoMovieVector2Tuple,
@@ -198,7 +198,7 @@ export namespace AutoMovieHumanConicLoft {
     >,
   ): IAutoMovieViewAxis.IAxis {
     const madeResult: IAutoMovieResult<IAutoMovieViewAxis.IAxis> =
-      AutoMovieViewAxis.jointed(family.centres, family.halves, family.up);
+      AutoMovieEngineViewAxis.jointed(family.centres, family.halves, family.up);
     if (!madeResult.success) throw new Error("path: " + madeResult.reason);
     const made: IAutoMovieViewAxis.IAxis = madeResult.value;
     if (family.roll === undefined) return made;
@@ -766,7 +766,7 @@ export namespace AutoMovieHumanConicLoft {
     // Phases spaced by turn: read on the part's own lofted chain, whose phase is its sections' B-spline parameter, not their conics' polar
     // angle. Read on the conics, the phases of a flat section 40 by 5 mm clustered where its conics turn and its rings still turned by
     // 0.46 rad between two of them, against 0.1 asked.
-    const loft: IAutoMovieViewLoft.IResult = AutoMovieViewLoft.create(made);
+    const loft: IAutoMovieViewLoft.IResult = AutoMovieEngineViewLoft.create(made);
     if (loft.chain === null) return made;
     const finest: number = Math.min(
       family.phase ?? Infinity,
@@ -1149,7 +1149,7 @@ export namespace AutoMovieHumanConicLoft {
     family: IAutoMovieHumanConicLoft.IFamily,
     stations: number[],
   ): IAutoMovieViewLoft.IResult {
-    return AutoMovieViewLoft.create(part(family, stations));
+    return AutoMovieEngineViewLoft.create(part(family, stations));
   }
 
   /*

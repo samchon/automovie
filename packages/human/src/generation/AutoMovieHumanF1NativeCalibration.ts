@@ -11,14 +11,14 @@ import type {
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
-import { AutoMovieHumanNativeCalipers as Calipers } from "./AutoMovieHumanNativeCalipers";
-import { AutoMovieHumanNativeProjectionPath as Path } from "./AutoMovieHumanNativeProjectionPath";
-import { AutoMovieHumanNativeScaleProfile as Profile } from "./AutoMovieHumanNativeScaleProfile";
-import { AutoMovieHumanSegmentFrame as F } from "./AutoMovieHumanSegmentFrame";
+import { AutoMovieHumanNativeCalipers } from "./AutoMovieHumanNativeCalipers";
+import { AutoMovieHumanNativeProjectionPath } from "./AutoMovieHumanNativeProjectionPath";
+import { AutoMovieHumanNativeScaleProfile } from "./AutoMovieHumanNativeScaleProfile";
+import { AutoMovieHumanSegmentFrame } from "./AutoMovieHumanSegmentFrame";
 import "./AutoMovieHumanF1NativeSites";
 
 import { AutoMovieHumanF1RootRails } from "./AutoMovieHumanF1RootRails";
-import { AutoMovieHumanF1SegmentLengths as Lengths } from "./AutoMovieHumanF1SegmentLengths";
+import { AutoMovieHumanF1SegmentLengths } from "./AutoMovieHumanF1SegmentLengths";
 import { AutoMovieHumanF1NativeCalibrationData } from "./internal/AutoMovieHumanF1NativeCalibrationData";
 
 /**
@@ -137,8 +137,8 @@ export namespace AutoMovieHumanF1NativeCalibration {
    */
   export function profile(
     anchors: readonly (readonly [number, AutoMovieVector2Tuple])[],
-  ): Profile.IScale {
-    return Profile.create(anchors);
+  ): AutoMovieHumanNativeScaleProfile.IScale {
+    return AutoMovieHumanNativeScaleProfile.create(anchors);
   }
 
   /**
@@ -156,7 +156,7 @@ export namespace AutoMovieHumanF1NativeCalibration {
      * untouched.
      */
     function frame(f: IAutoMovieLoftSectionFrame): IAutoMovieLoftSectionFrame {
-      return { ...f, origin: F.add(f.origin, delta) };
+      return { ...f, origin: AutoMovieHumanSegmentFrame.add(f.origin, delta) };
     }
     return {
       at: (s: number): IAutoMovieLoftSectionFrame => frame(axis.at(s)),
@@ -206,7 +206,7 @@ export namespace AutoMovieHumanF1NativeCalibration {
       if (part === undefined)
         throw new Error("actual native calibration source absent: " + name);
       onRead?.();
-      return Calipers.read(part, station);
+      return AutoMovieHumanNativeCalipers.read(part, station);
     }
 
     /*
@@ -277,9 +277,9 @@ export namespace AutoMovieHumanF1NativeCalibration {
     if (breastSource === undefined)
       throw new Error("original breast projection source absent");
     const projectionOwner: IAutoMovieHumanNativeProjectionPath.IProjectionOwner =
-      Path.prepare(breastSource, breastRail);
+      AutoMovieHumanNativeProjectionPath.prepare(breastSource, breastRail);
     const fields: IFields = {
-      hipJointCentreBreadth: 2 * F.toLocal(pelvis, femur.origin)[2],
+      hipJointCentreBreadth: 2 * AutoMovieHumanSegmentFrame.toLocal(pelvis, femur.origin)[2],
       wall: Object.fromEntries(
         WALL.map(
           ([name, station]: [keyof IFields["wall"], number]): [
@@ -325,7 +325,7 @@ export namespace AutoMovieHumanF1NativeCalibration {
       },
 
       // f1's own joint-centre lengths, read from her stored chain: the reference every length ratio is taken against.
-      lengths: Lengths.F1,
+      lengths: AutoMovieHumanF1SegmentLengths.F1,
     };
     return { fields, projectionOwner };
   }

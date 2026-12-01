@@ -1,6 +1,6 @@
 import { AutoMovieHumanJoinLoop } from "./AutoMovieHumanJoinLoop";
 import { AutoMovieHumanLandmarkSurface } from "./AutoMovieHumanLandmarkSurface";
-import { AutoMovieEngineLoftViewFullSource as Full } from "@automovie/engine";
+import { AutoMovieEngineLoftViewFullSource } from "@automovie/engine";
 import type {
   IAutoMovieConstructionChartPoint,
   IAutoMovieConstructionPortLoop,
@@ -158,7 +158,7 @@ export namespace AutoMovieHumanF1Armscye {
   export function create(trunk: IAutoMovieViewPart, arm: IAutoMovieViewPart, count: number, rule: IRule = { type: "ring", ring: RING_MM, near: NEAR_MM }): IContact {
     // By the dividing surface the loop is both skins cut by it, which is one generator for every part on a host's side.
     if (rule.type === "surface") return AutoMovieHumanJoinLoop.create(trunk, arm, count, rule.side);
-    const [host, part]: IAutoMovieLoftViewFullSource.IReader[] = [Full.create(trunk), Full.create(arm)];
+    const [host, part]: IAutoMovieLoftViewFullSource.IReader[] = [AutoMovieEngineLoftViewFullSource.create(trunk), AutoMovieEngineLoftViewFullSource.create(arm)];
     if (rule.type === "ring" && part!.domain[0] > rule.ring - rule.near)
       throw new Error("armscye: the arm's face starts at " + part!.domain[0] + " mm, past the contact's reach");
     function sub(a: readonly number[], b: readonly number[]): V {

@@ -1,5 +1,5 @@
 import type {
-  AutoMovieHumanSex as AutoMovieHumanSexType,
+  AutoMovieHumanSex,
   IAutoMovieHumanEyeSeat,
   IAutoMovieHumanHeadComposer,
   IAutoMovieHumanHeadInputs,
@@ -64,7 +64,7 @@ export namespace AutoMovieHumanHeadLane {
    */
   export function create(
     inputs: IAutoMovieHumanHeadInputs,
-    sex: AutoMovieHumanSexType,
+    sex: AutoMovieHumanSex,
     neck: IAutoMovieHumanNeckSource.IOutput,
     prepared?: IAutoMovieHumanHeadLane.IPrepared,
   ): IAutoMovieHumanHeadLane.IOutput {
@@ -107,7 +107,7 @@ export namespace AutoMovieHumanHeadLane {
    */
   export function prepare(
     inputs: IAutoMovieHumanHeadInputs,
-    sex: AutoMovieHumanSexType,
+    sex: AutoMovieHumanSex,
     neck: IAutoMovieHumanNeckSource.IOutput,
     shared?: IAutoMovieHumanHeadPlacement.IOutput,
   ): IAutoMovieHumanHeadLane.IPrepared {

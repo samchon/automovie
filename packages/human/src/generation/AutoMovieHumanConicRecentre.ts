@@ -1,4 +1,4 @@
-import { AutoMovieHumanConicSection as S } from "./AutoMovieHumanConicSection";
+import { AutoMovieHumanConicSection } from "./AutoMovieHumanConicSection";
 import {
   AutoMovieEngineNaturalSpline,
   AutoMovieEngineViewAxisJet,
@@ -56,7 +56,7 @@ export namespace AutoMovieHumanConicRecentre {
     if (line.u.length !== knots.length || line.v.length !== knots.length) throw new Error("recentre: the origin line needs one shift per knot");
     const median: boolean = layout.mirror || layout.anchors.some((anchor: IAutoMovieHumanConicSection.IAnchor): boolean => anchor.mid === true);
     if (median && line.v.some((x: number): boolean => x !== 0)) throw new Error("recentre: a family on its median line moves its origin along u only");
-    const { at }: { at: number[] } = S.offsets(layout);
+    const { at }: { at: number[] } = AutoMovieHumanConicSection.offsets(layout);
     const values: number[][] = family.values.map((row: readonly number[]): number[] => [...row]);
     layout.anchors.forEach((anchor: IAutoMovieHumanConicSection.IAnchor, k: number): void => {
       if (anchor.kind !== "u" && anchor.kind !== "v") return;
@@ -74,7 +74,7 @@ export namespace AutoMovieHumanConicRecentre {
     const [cu, cv] = [spline(knots, line.u), spline(knots, line.v)];
     for (const s of stations) {
       const [old, own] = [before(s), after(s)];
-      const [a, b] = [S.resolve(old, layout).input, S.resolve(own, layout).input];
+      const [a, b] = [AutoMovieHumanConicSection.resolve(old, layout).input, AutoMovieHumanConicSection.resolve(own, layout).input];
       const move: AutoMovieVector2Tuple = [AutoMovieEngineNaturalSpline.evaluate(cu, s), AutoMovieEngineNaturalSpline.evaluate(cv, s)];
       const same: boolean = a.points.every((p: readonly number[], k: number): boolean => {
         const q: readonly number[] = b.points[k]!;
@@ -152,7 +152,7 @@ export namespace AutoMovieHumanConicRecentre {
    */
   export function phase(family: IAutoMovieHumanConicRecentre.IFields, line: IAutoMovieHumanConicRecentre.ILine, station: number, phase: number): number {
     const values: number[] = family.values.map((row: readonly number[]): number => AutoMovieEngineNaturalSpline.evaluate(spline(family.knots, row), station));
-    const section: IAutoMovieViewChain.ISection = S.chain(values, family.layout);
+    const section: IAutoMovieViewChain.ISection = AutoMovieHumanConicSection.chain(values, family.layout);
     if (section.fault !== null) throw new Error("recentre: the base section at " + station + " is not admitted: " + section.fault);
     const r: number = AutoMovieEngineViewChain.radius(section, phase);
     const [cu, cv] = [

@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineLoftViewFullSource as Full,
-  AutoMovieEngineNaturalSpline as Natural,
-  AutoMovieEngineConstructionPortCurve as PortCurve,
+  AutoMovieEngineLoftViewFullSource,
+  AutoMovieEngineNaturalSpline,
+  AutoMovieEngineConstructionPortCurve,
 } from "@automovie/engine";
 import type {
   AutoMovieVector3Tuple,
@@ -12,7 +12,7 @@ import type {
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
-import { AutoMovieHumanSegmentFrame as F } from "./AutoMovieHumanSegmentFrame";
+import { AutoMovieHumanSegmentFrame } from "./AutoMovieHumanSegmentFrame";
 
 /**
  * How the breast's projection
@@ -100,7 +100,7 @@ export namespace AutoMovieHumanF1BreastProjection {
       throw new Error(
         "breast projection: f1's original trunk source is absent",
       );
-    const reader: IAutoMovieLoftViewFullSource.IReader = Full.create(trunk);
+    const reader: IAutoMovieLoftViewFullSource.IReader = AutoMovieEngineLoftViewFullSource.create(trunk);
     // The breast's path runs from its root on the chest wall to its tip.
     const centres: AutoMovieVector3Tuple[] = original.body.breast.centres;
     if (centres.length < 2)
@@ -109,9 +109,9 @@ export namespace AutoMovieHumanF1BreastProjection {
       );
     const root: AutoMovieVector3Tuple = centres[0]!;
     const tip: AutoMovieVector3Tuple = centres[1]!;
-    const a: AutoMovieVector3Tuple = F.unit(F.sub(tip, root));
+    const a: AutoMovieVector3Tuple = AutoMovieHumanSegmentFrame.unit(AutoMovieHumanSegmentFrame.sub(tip, root));
     function height(s: number, t: number): number {
-      return F.dot(F.sub(reader.point(s, t) as AutoMovieVector3Tuple, root), a);
+      return AutoMovieHumanSegmentFrame.dot(AutoMovieHumanSegmentFrame.sub(reader.point(s, t) as AutoMovieVector3Tuple, root), a);
     }
     const loop: IAutoMovieConstructionPortLoop = original.roots.breast[0];
     const count: number | undefined = loop.shape?.length;
@@ -120,7 +120,7 @@ export namespace AutoMovieHumanF1BreastProjection {
         "breast projection: f1's breast loop has no column shares",
       );
     const origin: number = Math.min(
-      ...PortCurve.chart(loop, count).addresses.map(
+      ...AutoMovieEngineConstructionPortCurve.chart(loop, count).addresses.map(
         ([s, t]: [number, number]): number => height(s, t),
       ),
     );
@@ -139,7 +139,7 @@ export namespace AutoMovieHumanF1BreastProjection {
       left,
       "trunk.breast.projection.twin",
     );
-    const first: [number, number] = PortCurve.chart(loop, count).addresses[0]!;
+    const first: [number, number] = AutoMovieEngineConstructionPortCurve.chart(loop, count).addresses[0]!;
     const prepared: IPrepared = {
       origin,
       anchor: height(first[0], first[1]) - origin,
@@ -164,7 +164,7 @@ export namespace AutoMovieHumanF1BreastProjection {
     axis: AutoMovieVector3Tuple,
   ): IAutoMovieLoftRelief[] {
     if (lambda === 1) return [];
-    const a: AutoMovieVector3Tuple = F.unit(axis);
+    const a: AutoMovieVector3Tuple = AutoMovieHumanSegmentFrame.unit(axis);
     return prepared.nets.map(
       (net: IAutoMovieLoftRelief, k: number): IAutoMovieLoftRelief => ({
         ...net,
@@ -190,7 +190,7 @@ export namespace AutoMovieHumanF1BreastProjection {
   ): AutoMovieVector3Tuple {
     return lambda === 1
       ? [0, 0, 0]
-      : F.scale(F.unit(axis), -(lambda - 1) * prepared.anchor);
+      : AutoMovieHumanSegmentFrame.scale(AutoMovieHumanSegmentFrame.unit(axis), -(lambda - 1) * prepared.anchor);
   }
 
   /** Control spacing of the nets along the station, mm. */
@@ -217,7 +217,7 @@ export namespace AutoMovieHumanF1BreastProjection {
     const as: number = loop.semi.stationMetres * 1000;
     const at: number = loop.sense * loop.semi.phaseRadians;
     const share: (c: number) => number =
-      loop.shape === undefined ? (): number => 1 : Natural.periodic(loop.shape);
+      loop.shape === undefined ? (): number => 1 : AutoMovieEngineNaturalSpline.periodic(loop.shape);
     return (s: number, t: number): number => {
       const x: number = (s - s0) / as;
       const y: number = (t - t0) / at;

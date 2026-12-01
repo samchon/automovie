@@ -1,4 +1,4 @@
-import { AutoMovieEngineViewAxisJet as AxisJet, AutoMovieEngineMath } from "@automovie/engine";
+import { AutoMovieEngineViewAxisJet, AutoMovieEngineMath } from "@automovie/engine";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieConstructionOutlineParameter,
@@ -179,7 +179,7 @@ export namespace AutoMovieHumanF1NativeRootControl {
             prior.jet?.(s) ?? null;
           return value === null
             ? null
-            : AxisJet.parameter(
+            : AutoMovieEngineViewAxisJet.parameter(
                 {
                   value: frame(value.value),
                   first: { ...value.first, origin: linear(value.first.origin) },

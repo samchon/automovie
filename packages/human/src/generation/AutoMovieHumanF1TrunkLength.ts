@@ -5,9 +5,9 @@ import type {
   IAutoMovieLoftRelief,
 } from "@automovie/interface";
 
-import { AutoMovieHumanPathRuns as Runs } from "./AutoMovieHumanPathRuns";
-import { AutoMovieHumanF1Placement as Placement } from "./AutoMovieHumanF1Placement";
-import { AutoMovieHumanSegmentFrame as F } from "./AutoMovieHumanSegmentFrame";
+import { AutoMovieHumanPathRuns } from "./AutoMovieHumanPathRuns";
+import { AutoMovieHumanF1Placement } from "./AutoMovieHumanF1Placement";
+import { AutoMovieHumanSegmentFrame } from "./AutoMovieHumanSegmentFrame";
 
 /**
  * How the trunk's length from the hip centres' midpoint to suprasternale
@@ -101,34 +101,34 @@ export namespace AutoMovieHumanF1TrunkLength {
   export const WINDOW_MM: number = 20;
 
   /** F1's trunk path: its start, its unit direction and its length. */
-  const FLOOR: AutoMovieVector3Tuple = Placement.point("axisFloor");
-  const TANGENT: AutoMovieVector3Tuple = F.unit(
-    F.sub(Placement.point("axisCrown"), FLOOR),
+  const FLOOR: AutoMovieVector3Tuple = AutoMovieHumanF1Placement.point("axisFloor");
+  const TANGENT: AutoMovieVector3Tuple = AutoMovieHumanSegmentFrame.unit(
+    AutoMovieHumanSegmentFrame.sub(AutoMovieHumanF1Placement.point("axisCrown"), FLOOR),
   );
 
   /**
    * F1's station of the hip centres' midpoint (the pelvis's origin) on the
    * trunk path, mm.
    */
-  export const HIP: number = F.dot(
-    F.sub(Placement.frame("pelvis").origin, FLOOR),
+  export const HIP: number = AutoMovieHumanSegmentFrame.dot(
+    AutoMovieHumanSegmentFrame.sub(AutoMovieHumanF1Placement.frame("pelvis").origin, FLOOR),
     TANGENT,
   );
 
   /** F1's station of suprasternale (the thorax's origin), mm. */
-  export const SUPRASTERNALE: number = F.dot(
-    F.sub(Placement.frame("thorax").origin, FLOOR),
+  export const SUPRASTERNALE: number = AutoMovieHumanSegmentFrame.dot(
+    AutoMovieHumanSegmentFrame.sub(AutoMovieHumanF1Placement.frame("thorax").origin, FLOOR),
     TANGENT,
   );
 
   /** F1's station of the bitragion midpoint (the head's origin), mm. */
-  export const BITRAGION: number = F.dot(
-    F.sub(Placement.frame("head").origin, FLOOR),
+  export const BITRAGION: number = AutoMovieHumanSegmentFrame.dot(
+    AutoMovieHumanSegmentFrame.sub(AutoMovieHumanF1Placement.frame("head").origin, FLOOR),
     TANGENT,
   );
 
   /** F1's trunk path length, mm. */
-  export const END: number = Runs.length([FLOOR, Placement.point("axisCrown")]);
+  export const END: number = AutoMovieHumanPathRuns.length([FLOOR, AutoMovieHumanF1Placement.point("axisCrown")]);
 
   /**
    * The head's underside on f1, where the neck's ramp ends and the head stands
@@ -193,16 +193,16 @@ export namespace AutoMovieHumanF1TrunkLength {
     offset: AutoMovieVector3Tuple,
     length: number,
   ): AutoMovieVector3Tuple {
-    const tangent: AutoMovieVector3Tuple = F.toLocalDirection(
-      Placement.frame(segment === "thorax" ? "pelvis" : "thorax"),
+    const tangent: AutoMovieVector3Tuple = AutoMovieHumanSegmentFrame.toLocalDirection(
+      AutoMovieHumanF1Placement.frame(segment === "thorax" ? "pelvis" : "thorax"),
       TANGENT,
     );
-    const along: number = F.dot(offset, tangent);
-    const square: AutoMovieVector3Tuple = F.sub(
+    const along: number = AutoMovieHumanSegmentFrame.dot(offset, tangent);
+    const square: AutoMovieVector3Tuple = AutoMovieHumanSegmentFrame.sub(
       offset,
-      F.scale(tangent, along),
+      AutoMovieHumanSegmentFrame.scale(tangent, along),
     );
-    const across: number = F.dot(square, square);
+    const across: number = AutoMovieHumanSegmentFrame.dot(square, square);
     if (length * length <= across)
       throw new Error(
         segment +
@@ -211,7 +211,7 @@ export namespace AutoMovieHumanF1TrunkLength {
           " mm is shorter than its offset square to the trunk path",
       );
     const next: number = Math.sqrt(length * length - across);
-    return next === along ? offset : F.add(square, F.scale(tangent, next));
+    return next === along ? offset : AutoMovieHumanSegmentFrame.add(square, AutoMovieHumanSegmentFrame.scale(tangent, next));
   }
 
   /**
@@ -233,9 +233,9 @@ export namespace AutoMovieHumanF1TrunkLength {
   export function map(
     frames: IAutoMovieHumanF1Placement.IFrames,
     crown?: AutoMovieVector3Tuple,
-  ): Runs.IMap {
-    if (frames === Placement.REFERENCE && crown === undefined)
-      return Runs.identity;
+  ): AutoMovieHumanPathRuns.IMap {
+    if (frames === AutoMovieHumanF1Placement.REFERENCE && crown === undefined)
+      return AutoMovieHumanPathRuns.identity;
     const read: IReading = reading(frames, crown);
     if (
       read.shift === 0 &&
@@ -243,7 +243,7 @@ export namespace AutoMovieHumanF1TrunkLength {
       read.neck === 0 &&
       read.head === 0
     )
-      return Runs.identity;
+      return AutoMovieHumanPathRuns.identity;
     function jet(s: number): [number, number, number] {
       const t: [number, number, number] = trunkMove(s);
       const n: [number, number, number] = neckMove(s);
@@ -272,7 +272,7 @@ export namespace AutoMovieHumanF1TrunkLength {
   export function reliefs(
     frames: IAutoMovieHumanF1Placement.IFrames,
   ): IAutoMovieLoftRelief[] {
-    if (frames === Placement.REFERENCE) return [];
+    if (frames === AutoMovieHumanF1Placement.REFERENCE) return [];
     const read: IReading = reading(frames);
     if (read.neck === 0) return [];
     return unitNets().map(
@@ -292,8 +292,8 @@ export namespace AutoMovieHumanF1TrunkLength {
    * @param station A station on the person's path, mm.
    * @returns F1's station that the map carries there, mm, within 1e-9 mm.
    */
-  export function preimage(m: Runs.IMap, station: number): number {
-    if (m === Runs.identity) return station;
+  export function preimage(m: AutoMovieHumanPathRuns.IMap, station: number): number {
+    if (m === AutoMovieHumanPathRuns.identity) return station;
     let [lo, hi]: [number, number] = [
       Math.min(0, station) - END,
       Math.max(END, station) + END,
@@ -318,21 +318,21 @@ export namespace AutoMovieHumanF1TrunkLength {
   export function carry(
     chain: readonly IAutoMovieHumanSegmentJoint[],
   ): readonly IAutoMovieHumanSegmentJoint[] {
-    const frames: IAutoMovieHumanF1Placement.IFrames = Placement.frames(
+    const frames: IAutoMovieHumanF1Placement.IFrames = AutoMovieHumanF1Placement.frames(
       undefined,
       chain,
     );
-    const m: Runs.IMap = map(frames);
-    if (m === Runs.identity) return chain;
+    const m: AutoMovieHumanPathRuns.IMap = map(frames);
+    if (m === AutoMovieHumanPathRuns.identity) return chain;
     return chain.map(
       (joint: IAutoMovieHumanSegmentJoint): IAutoMovieHumanSegmentJoint =>
         joint.parent !== "thorax" || joint.name === "head"
           ? joint
           : {
               ...joint,
-              offset: F.add(
+              offset: AutoMovieHumanSegmentFrame.add(
                 joint.offset,
-                lag(frames, m, Placement.frame(joint.name).origin),
+                lag(frames, m, AutoMovieHumanF1Placement.frame(joint.name).origin),
               ),
             },
     );
@@ -353,14 +353,14 @@ export namespace AutoMovieHumanF1TrunkLength {
     local: AutoMovieVector3Tuple,
     chain: readonly IAutoMovieHumanSegmentJoint[],
   ): AutoMovieVector3Tuple {
-    const frames: IAutoMovieHumanF1Placement.IFrames = Placement.frames(
+    const frames: IAutoMovieHumanF1Placement.IFrames = AutoMovieHumanF1Placement.frames(
       undefined,
       chain,
     );
-    const m: Runs.IMap = map(frames);
-    return m === Runs.identity
+    const m: AutoMovieHumanPathRuns.IMap = map(frames);
+    return m === AutoMovieHumanPathRuns.identity
       ? local
-      : F.add(local, lag(frames, m, Placement.point(name)));
+      : AutoMovieHumanSegmentFrame.add(local, lag(frames, m, AutoMovieHumanF1Placement.point(name)));
   }
 
   /**
@@ -372,15 +372,15 @@ export namespace AutoMovieHumanF1TrunkLength {
    */
   function lag(
     frames: IAutoMovieHumanF1Placement.IFrames,
-    m: Runs.IMap,
+    m: AutoMovieHumanPathRuns.IMap,
     point: AutoMovieVector3Tuple,
   ): AutoMovieVector3Tuple {
     const read: IReading = reading(frames);
-    const s: number = F.dot(F.sub(point, FLOOR), TANGENT);
+    const s: number = AutoMovieHumanSegmentFrame.dot(AutoMovieHumanSegmentFrame.sub(point, FLOOR), TANGENT);
     const short: number = m(s) - s - (read.shift + read.trunk);
-    return F.toLocalDirection(
-      Placement.frame("thorax", frames),
-      F.scale(read.tangent, short),
+    return AutoMovieHumanSegmentFrame.toLocalDirection(
+      AutoMovieHumanF1Placement.frame("thorax", frames),
+      AutoMovieHumanSegmentFrame.scale(read.tangent, short),
     );
   }
 
@@ -417,7 +417,7 @@ export namespace AutoMovieHumanF1TrunkLength {
         k + 1 < CORNERS.length
           ? (MOVES[k + 1]! - MOVES[k]!) / (CORNERS[k + 1]! - CORNERS[k]!)
           : 0;
-      const r: [number, number, number] = Runs.rounded(
+      const r: [number, number, number] = AutoMovieHumanPathRuns.rounded(
         s,
         CORNERS[k]!,
         WINDOW_MM,
@@ -450,8 +450,8 @@ export namespace AutoMovieHumanF1TrunkLength {
    * top up.
    */
   function neckMove(s: number): [number, number, number] {
-    const a: [number, number, number] = Runs.rounded(s, NECK_START, WINDOW_MM);
-    const b: [number, number, number] = Runs.rounded(s, NECK_END, WINDOW_MM);
+    const a: [number, number, number] = AutoMovieHumanPathRuns.rounded(s, NECK_START, WINDOW_MM);
+    const b: [number, number, number] = AutoMovieHumanPathRuns.rounded(s, NECK_END, WINDOW_MM);
     const run: number = NECK_END - NECK_START;
     return [(a[0] - b[0]) / run, (a[1] - b[1]) / run, (a[2] - b[2]) / run];
   }
@@ -469,7 +469,7 @@ export namespace AutoMovieHumanF1TrunkLength {
    * to 1 at the crown.
    */
   function headMove(s: number): [number, number, number] {
-    const r: [number, number, number] = Runs.rounded(s, VAULT, WINDOW_MM);
+    const r: [number, number, number] = AutoMovieHumanPathRuns.rounded(s, VAULT, WINDOW_MM);
     const run: number = END - VAULT;
     return [r[0] / run, r[1] / run, r[2] / run];
   }
@@ -511,19 +511,19 @@ export namespace AutoMovieHumanF1TrunkLength {
     frames: IAutoMovieHumanF1Placement.IFrames,
     vertex?: AutoMovieVector3Tuple,
   ): IReading {
-    const floor: AutoMovieVector3Tuple = Placement.point("axisFloor", frames);
+    const floor: AutoMovieVector3Tuple = AutoMovieHumanF1Placement.point("axisFloor", frames);
     const crown: AutoMovieVector3Tuple =
-      vertex ?? Placement.point("axisCrown", frames);
-    const tangent: AutoMovieVector3Tuple = F.unit(F.sub(crown, floor));
+      vertex ?? AutoMovieHumanF1Placement.point("axisCrown", frames);
+    const tangent: AutoMovieVector3Tuple = AutoMovieHumanSegmentFrame.unit(AutoMovieHumanSegmentFrame.sub(crown, floor));
     function station(p: AutoMovieVector3Tuple): number {
-      return F.dot(F.sub(p, floor), tangent);
+      return AutoMovieHumanSegmentFrame.dot(AutoMovieHumanSegmentFrame.sub(p, floor), tangent);
     }
-    const hip: number = station(Placement.frame("pelvis", frames).origin);
+    const hip: number = station(AutoMovieHumanF1Placement.frame("pelvis", frames).origin);
     const suprasternale: number = station(
-      Placement.frame("thorax", frames).origin,
+      AutoMovieHumanF1Placement.frame("thorax", frames).origin,
     );
-    const bitragion: number = station(Placement.frame("head", frames).origin);
-    const end: number = Runs.length([floor, crown]);
+    const bitragion: number = station(AutoMovieHumanF1Placement.frame("head", frames).origin);
+    const end: number = AutoMovieHumanPathRuns.length([floor, crown]);
     return {
       tangent,
       end,

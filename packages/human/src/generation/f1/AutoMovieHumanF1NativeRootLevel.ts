@@ -1,4 +1,4 @@
-import { AutoMovieEngineSolidVector as Vector, AutoMovieEngineMath, AutoMovieEngineConstruction } from "@automovie/engine";
+import { AutoMovieEngineSolidVector, AutoMovieEngineMath, AutoMovieEngineConstruction } from "@automovie/engine";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieConstructionPortLoop,
@@ -37,17 +37,17 @@ export namespace AutoMovieHumanF1NativeRootLevel {
       try {
         const jet: IAutoMovieSolidSurface.IJet = reader.jet(at[0], at[1]);
         const c: number = (2 * Math.PI * k) / input.count;
-        const ray: V = Vector.add(
-          Vector.scale(
+        const ray: V = AutoMovieEngineSolidVector.add(
+          AutoMovieEngineSolidVector.scale(
             jet.u,
             input.loop.semi.stationMetres * 1000 * Math.cos(c),
           ),
-          Vector.scale(
+          AutoMovieEngineSolidVector.scale(
             jet.v,
             input.loop.sense * input.loop.semi.phaseRadians * Math.sin(c),
           ),
         );
-        derivatives.push(Vector.dot(field.gradient(points[k]!), ray));
+        derivatives.push(AutoMovieEngineSolidVector.dot(field.gradient(points[k]!), ray));
         unavailable.push(null);
       } catch (error: unknown) {
         derivatives.push(null);
@@ -217,14 +217,14 @@ export namespace AutoMovieHumanF1NativeRootLevel {
             address[0],
             address[1],
           );
-          const ray: V = Vector.add(
-            Vector.scale(jet.u, ds),
-            Vector.scale(jet.v, dt),
+          const ray: V = AutoMovieEngineSolidVector.add(
+            AutoMovieEngineSolidVector.scale(jet.u, ds),
+            AutoMovieEngineSolidVector.scale(jet.v, dt),
           );
           observation.ray = ray;
           const gradient: V = field.gradient(point);
           observation.gradient = gradient;
-          const g: number = Vector.dot(gradient, ray);
+          const g: number = AutoMovieEngineSolidVector.dot(gradient, ray);
           observation.currentGq = g;
           observation.operation = "original-direction-guard";
           if (Math.abs(g) === Infinity || direction * g <= 0)
@@ -417,19 +417,19 @@ export namespace AutoMovieHumanF1NativeRootLevel {
     if (a <= 0 || b <= 0) throw new Error("root level caliper half underflow");
     return {
       value: (point: V): number => {
-        const q: V = Vector.sub(point, frame.origin);
-        const u: number = Vector.dot(q, frame.u) / a;
-        const v: number = Vector.dot(q, frame.v) / b;
+        const q: V = AutoMovieEngineSolidVector.sub(point, frame.origin);
+        const u: number = AutoMovieEngineSolidVector.dot(q, frame.u) / a;
+        const v: number = AutoMovieEngineSolidVector.dot(q, frame.v) / b;
         const result: number = u * u + v * v;
         if (Math.abs(result) === Infinity)
           throw new Error("root radius level overflowed");
         return result;
       },
       gradient: (point: V): V => {
-        const q: V = Vector.sub(point, frame.origin);
-        return Vector.add(
-          Vector.scale(frame.u, (2 * (Vector.dot(q, frame.u) / a)) / a),
-          Vector.scale(frame.v, (2 * (Vector.dot(q, frame.v) / b)) / b),
+        const q: V = AutoMovieEngineSolidVector.sub(point, frame.origin);
+        return AutoMovieEngineSolidVector.add(
+          AutoMovieEngineSolidVector.scale(frame.u, (2 * (AutoMovieEngineSolidVector.dot(q, frame.u) / a)) / a),
+          AutoMovieEngineSolidVector.scale(frame.v, (2 * (AutoMovieEngineSolidVector.dot(q, frame.v) / b)) / b),
         );
       },
     };

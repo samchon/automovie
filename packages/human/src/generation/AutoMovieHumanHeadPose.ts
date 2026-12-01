@@ -1,5 +1,5 @@
 import type {
-  AutoMovieHumanSex as AutoMovieHumanSexType,
+  AutoMovieHumanSex,
   IAutoMovieHumanEar,
   IAutoMovieHumanHeadInputs,
   IAutoMovieHumanHeadNeckLayout,
@@ -30,7 +30,7 @@ export namespace AutoMovieHumanHeadPose {
    */
   export function create(
     inputs: IAutoMovieHumanHeadInputs,
-    sex: AutoMovieHumanSexType,
+    sex: AutoMovieHumanSex,
     source: IAutoMovieHumanNeckSource.IOutput,
   ): IAutoMovieHumanHeadPlacement.IOutput {
     const layout: ReturnType<typeof AutoMovieHumanHeadLayout.create> =

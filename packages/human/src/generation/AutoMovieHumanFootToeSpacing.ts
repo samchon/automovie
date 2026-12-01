@@ -3,7 +3,7 @@ import type {
   IAutoMovieHumanFootToeLines,
 } from "@automovie/interface";
 
-import { AutoMovieHumanFootGeometry as G } from "./AutoMovieHumanFootGeometry";
+import { AutoMovieHumanFootGeometry } from "./AutoMovieHumanFootGeometry";
 
 /**
  * The spacing between neighbouring toes: they touch. A toe's own breadth,
@@ -27,9 +27,9 @@ export namespace AutoMovieHumanFootToeSpacing {
   ): number {
     let w: number = FILL * own;
     for (const n of neighbours)
-      w = G.softMin(
+      w = AutoMovieHumanFootGeometry.softMin(
         w,
-        0.5 * G.segmentDistance(p, n.head, n.tip) - 0.5 * GAP,
+        0.5 * AutoMovieHumanFootGeometry.segmentDistance(p, n.head, n.tip) - 0.5 * GAP,
         SOFT,
       );
 

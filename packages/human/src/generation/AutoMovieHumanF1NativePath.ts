@@ -1,9 +1,9 @@
-import { AutoMovieHumanConicLoft as H } from "./AutoMovieHumanConicLoft";
-import { AutoMovieHumanPathRuns as Runs } from "./AutoMovieHumanPathRuns";
+import { AutoMovieHumanConicLoft } from "./AutoMovieHumanConicLoft";
+import { AutoMovieHumanPathRuns } from "./AutoMovieHumanPathRuns";
 import {
-  AutoMovieHumanMaterialPath as Material,
+  AutoMovieHumanMaterialPath,
 } from "./AutoMovieHumanMaterialPath";
-import { AutoMovieHumanF1TrunkLength as Trunk } from "./AutoMovieHumanF1TrunkLength";
+import { AutoMovieHumanF1TrunkLength } from "./AutoMovieHumanF1TrunkLength";
 import type {
   IAutoMovieHumanConicLoft,
   IAutoMovieHumanF1Placement,
@@ -35,8 +35,8 @@ export namespace AutoMovieHumanF1NativePath {
    * @evidence contracts/development/implementation.md#bound-retention-and-release-resources The returned path retains the placed path and its map.
    * @evidence contracts/development/common.md#meaningful-documentation Names both families' roles and the identity case.
    */
-  export function create(prior: IAutoMovieHumanConicLoft.IFamily, placed: IAutoMovieHumanConicLoft.IFamily, hold?: Material.IHold): IAutoMovieViewAxis.IAxis {
-    return Material.create(H.axis(placed), Material.map(prior, placed, hold));
+  export function create(prior: IAutoMovieHumanConicLoft.IFamily, placed: IAutoMovieHumanConicLoft.IFamily, hold?: AutoMovieHumanMaterialPath.IHold): IAutoMovieViewAxis.IAxis {
+    return AutoMovieHumanMaterialPath.create(AutoMovieHumanConicLoft.axis(placed), AutoMovieHumanMaterialPath.map(prior, placed, hold));
   }
 
   /**
@@ -51,7 +51,7 @@ export namespace AutoMovieHumanF1NativePath {
    * @evidence contracts/development/common.md#meaningful-documentation States what unchanged means.
    */
   export function unchanged(prior: IAutoMovieHumanConicLoft.IFamily, placed: IAutoMovieHumanConicLoft.IFamily): boolean {
-    return Material.map(prior, placed) === Runs.identity;
+    return AutoMovieHumanMaterialPath.map(prior, placed) === AutoMovieHumanPathRuns.identity;
   }
 
   /**
@@ -65,9 +65,9 @@ export namespace AutoMovieHumanF1NativePath {
    * @returns The path in material stations; the placed path itself at f1's trunk.
    */
   export function trunk(placed: IAutoMovieHumanConicLoft.IFamily, frames: IAutoMovieHumanF1Placement.IFrames): IAutoMovieViewAxis.IAxis {
-    return Material.create(
-      H.axis(placed),
-      Trunk.map(frames, placed.centres[1]! as [number, number, number]),
+    return AutoMovieHumanMaterialPath.create(
+      AutoMovieHumanConicLoft.axis(placed),
+      AutoMovieHumanF1TrunkLength.map(frames, placed.centres[1]! as [number, number, number]),
     );
   }
 }

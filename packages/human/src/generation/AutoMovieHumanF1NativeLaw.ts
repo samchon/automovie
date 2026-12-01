@@ -1,6 +1,6 @@
-import { AutoMovieHumanF1NativeBuild as Build } from "./f1/AutoMovieHumanF1NativeBuild";
+import { AutoMovieHumanF1NativeBuild } from "./f1/AutoMovieHumanF1NativeBuild";
 import {
-  AutoMovieHumanF1NativeCalibration as Calibration,
+  AutoMovieHumanF1NativeCalibration,
 } from "./AutoMovieHumanF1NativeCalibration";
 import type {
   IAutoMovieHumanF1,
@@ -27,7 +27,7 @@ export namespace AutoMovieHumanF1NativeLaw {
     figure: IAutoMovieHumanF1.IAssembly,
     originals: ReadonlyMap<string, IAutoMovieViewPart>,
   ): IAutoMovieHumanF1NativeLaw.IFields {
-    return Calibration.reference(figure, originals);
+    return AutoMovieHumanF1NativeCalibration.reference(figure, originals);
   }
 
   /**
@@ -47,7 +47,7 @@ export namespace AutoMovieHumanF1NativeLaw {
   ): IAutoMovieHumanF1NativeLaw.IPrepared {
     const began: number = performance.now();
     let nativeSourceReadAttempts: number = 0;
-    const { fields, projectionOwner }: Calibration.IReference = Calibration.readReference(
+    const { fields, projectionOwner }: AutoMovieHumanF1NativeCalibration.IReference = AutoMovieHumanF1NativeCalibration.readReference(
       original,
       originals,
       (): void => {
@@ -63,7 +63,7 @@ export namespace AutoMovieHumanF1NativeLaw {
         milliseconds: performance.now() - began,
       },
       apply: (next: IAutoMovieHumanF1NativeLaw.IFields, bone: IAutoMovieHumanF1.IAssembly): IAutoMovieHumanF1.IAssembly => {
-        const result: Build.Result = Build.create(
+        const result: AutoMovieHumanF1NativeBuild.Result = AutoMovieHumanF1NativeBuild.create(
           { scope: "all", fields: next },
           original,
           bone,
@@ -79,7 +79,7 @@ export namespace AutoMovieHumanF1NativeLaw {
       tapeFamilies: (
         next: IAutoMovieHumanF1NativeLaw.ITapeFields,
         ): IAutoMovieHumanF1NativeLaw.ITapeFamilies => {
-        const result: Build.Result = Build.create(
+        const result: AutoMovieHumanF1NativeBuild.Result = AutoMovieHumanF1NativeBuild.create(
           { scope: "tapes", fields: next },
           original,
           original,

@@ -1,5 +1,5 @@
 import { AutoMovieHumanF1NativeCalibration } from "./AutoMovieHumanF1NativeCalibration";
-import { AutoMovieEngineLoftViewFullSource as Full, AutoMovieEngineMath, AutoMovieEngineConstruction } from "@automovie/engine";
+import { AutoMovieEngineLoftViewFullSource, AutoMovieEngineMath, AutoMovieEngineConstruction } from "@automovie/engine";
 import type {
   IAutoMovieHumanF1Engineering,
   IAutoMovieLoftViewFullSource,
@@ -76,7 +76,7 @@ export namespace AutoMovieHumanF1NativeTape {
         };
       }
       // The trunk rings read the bare wall; every relief stays excluded so the wall tapes scale exactly.
-      const skin: IAutoMovieLoftViewFullSource.IReader = Full.create({
+      const skin: IAutoMovieLoftViewFullSource.IReader = AutoMovieEngineLoftViewFullSource.create({
         ...parts.trunk,
         reliefs: undefined,
       });

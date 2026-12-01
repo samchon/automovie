@@ -1,5 +1,3 @@
-import type { AutoMovieHumanHairColor as AutoMovieHumanHairColorContract } from "@automovie/interface";
-
 /**
  * Appearance categories shared by scalp hair, brows and lashes.
  *
@@ -8,28 +6,30 @@ import type { AutoMovieHumanHairColor as AutoMovieHumanHairColorContract } from 
  */
 export namespace AutoMovieHumanHairColor {
   /** The black hair color category. */
-  export const Black: "black" = "black" satisfies
-    AutoMovieHumanHairColorContract;
+  export const Black: "black" =
+    "black" satisfies import("@automovie/interface").AutoMovieHumanHairColor;
   /** The dark brown hair color category. */
-  export const DarkBrown: "darkBrown" = "darkBrown" satisfies
-    AutoMovieHumanHairColorContract;
+  export const DarkBrown: "darkBrown" =
+    "darkBrown" satisfies import("@automovie/interface").AutoMovieHumanHairColor;
   /** The unqualified brown hair color category. */
-  export const Brown: "brown" = "brown" satisfies
-    AutoMovieHumanHairColorContract;
+  export const Brown: "brown" =
+    "brown" satisfies import("@automovie/interface").AutoMovieHumanHairColor;
   /** The light brown hair color category. */
-  export const LightBrown: "lightBrown" = "lightBrown" satisfies
-    AutoMovieHumanHairColorContract;
+  export const LightBrown: "lightBrown" =
+    "lightBrown" satisfies import("@automovie/interface").AutoMovieHumanHairColor;
   /** The blond hair color category. */
-  export const Blond: "blond" = "blond" satisfies
-    AutoMovieHumanHairColorContract;
+  export const Blond: "blond" =
+    "blond" satisfies import("@automovie/interface").AutoMovieHumanHairColor;
   /** The auburn hair color category. */
-  export const Auburn: "auburn" = "auburn" satisfies
-    AutoMovieHumanHairColorContract;
+  export const Auburn: "auburn" =
+    "auburn" satisfies import("@automovie/interface").AutoMovieHumanHairColor;
   /** The red hair color category. */
-  export const Red: "red" = "red" satisfies AutoMovieHumanHairColorContract;
+  export const Red: "red" =
+    "red" satisfies import("@automovie/interface").AutoMovieHumanHairColor;
   /** The gray hair color category. */
-  export const Gray: "gray" = "gray" satisfies AutoMovieHumanHairColorContract;
+  export const Gray: "gray" =
+    "gray" satisfies import("@automovie/interface").AutoMovieHumanHairColor;
   /** The white hair color category. */
-  export const White: "white" = "white" satisfies
-    AutoMovieHumanHairColorContract;
+  export const White: "white" =
+    "white" satisfies import("@automovie/interface").AutoMovieHumanHairColor;
 }

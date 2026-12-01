@@ -20,8 +20,8 @@ import { AutoMovieHumanNeckSurface } from "../generation/AutoMovieHumanNeckSurfa
 import { AutoMovieHumanBindingInputs } from "./AutoMovieHumanBindingInputs";
 import { AutoMovieHumanJointCentres } from "./AutoMovieHumanJointCentres";
 import { AutoMovieHumanNeutral } from "./AutoMovieHumanNeutral";
-import { AutoMovieHumanPreparedKinematics as Kinematics } from "./AutoMovieHumanPreparedKinematics";
-import { AutoMovieHumanSkeletonMath as Math3D } from "./AutoMovieHumanSkeletonMath";
+import { AutoMovieHumanPreparedKinematics } from "./AutoMovieHumanPreparedKinematics";
+import { AutoMovieHumanSkeletonMath } from "./AutoMovieHumanSkeletonMath";
 
 /**
  * Lightweight Human forward kinematics in a +X forward, +Y up and +Z
@@ -90,13 +90,13 @@ export namespace AutoMovieHumanSkeleton {
       );
     const joints: IAutoMovieHumanJointCentres.IJoint[] = neutral.joints;
     const kinematics: IAutoMovieHumanPreparedKinematics.IPrepared =
-      Kinematics.prepare(joints, neutral, scale, mmScale);
+      AutoMovieHumanPreparedKinematics.prepare(joints, neutral, scale, mmScale);
     const rest: IAutoMovieHumanBindBone[] = bind.map(
       (joint: IAutoMovieHumanJointCentres.IJoint): IAutoMovieHumanBindBone => ({
         bone: joint.bone,
         parent: joint.parent,
-        position: Math3D.times(joint.position, scale),
-        tip: joint.tip === null ? null : Math3D.times(joint.tip, scale),
+        position: AutoMovieHumanSkeletonMath.times(joint.position, scale),
+        tip: joint.tip === null ? null : AutoMovieHumanSkeletonMath.times(joint.tip, scale),
         radius: joint.radius * scale,
       }),
     );

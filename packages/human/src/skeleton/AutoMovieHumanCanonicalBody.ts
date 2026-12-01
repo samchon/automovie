@@ -26,7 +26,7 @@ import { AutoMovieHumanArmConstruction } from "../generation/AutoMovieHumanArmCo
 import { AutoMovieHumanBodyAnatomy } from "../generation/AutoMovieHumanBodyAnatomy";
 import { AutoMovieHumanSex } from "../typings/AutoMovieHumanSex";
 import { AutoMovieHumanCanonicalBind } from "./AutoMovieHumanCanonicalBind";
-import { AutoMovieHumanCanonicalProfile as Profile } from "./AutoMovieHumanCanonicalProfile";
+import { AutoMovieHumanCanonicalProfile } from "./AutoMovieHumanCanonicalProfile";
 import type { AutoMovieHumanJointStrength } from "./internal/AutoMovieHumanJointStrength";
 
 /**
@@ -645,7 +645,7 @@ function canonical(
   }
   return {
     skeleton: { id: options.id, bones },
-    profile: Profile.build(
+    profile: AutoMovieHumanCanonicalProfile.build(
       new Map(
         bind.map(
           (bone: IBind): [string, IAutoMovieHumanCanonicalSolids.IJoint] => {

@@ -1,4 +1,4 @@
-import { AutoMovieHumanSegmentFrame as F } from "./AutoMovieHumanSegmentFrame";
+import { AutoMovieHumanSegmentFrame } from "./AutoMovieHumanSegmentFrame";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanSegmentJoint,
@@ -45,11 +45,11 @@ export namespace AutoMovieHumanSegmentScaling {
   export function spread(a: AutoMovieVector3Tuple, b: AutoMovieVector3Tuple, along: number, across: number): (p: AutoMovieVector3Tuple) => AutoMovieVector3Tuple {
     if (along <= 0 || across <= 0)
       throw new Error("segment scaling ratios must be positive");
-    if (Math.abs(F.dot(a, a) - 1) > 1e-9 || Math.abs(F.dot(b, b) - 1) > 1e-9 || Math.abs(F.dot(a, b)) > 1e-9)
+    if (Math.abs(AutoMovieHumanSegmentFrame.dot(a, a) - 1) > 1e-9 || Math.abs(AutoMovieHumanSegmentFrame.dot(b, b) - 1) > 1e-9 || Math.abs(AutoMovieHumanSegmentFrame.dot(a, b)) > 1e-9)
       throw new Error("segment scaling axes must be unit and square");
     return (p: AutoMovieVector3Tuple): AutoMovieVector3Tuple => {
       if (along === 1 && across === 1) return p;
-      const [pa, pb]: number[] = [F.dot(p, a), F.dot(p, b)];
+      const [pa, pb]: number[] = [AutoMovieHumanSegmentFrame.dot(p, a), AutoMovieHumanSegmentFrame.dot(p, b)];
       return [0, 1, 2].map((c: number): number => p[c]! + (along - 1) * pa! * a[c]! + (across - 1) * pb! * b[c]!) as AutoMovieVector3Tuple;
     };
   }
@@ -81,7 +81,7 @@ export namespace AutoMovieHumanSegmentScaling {
         throw new Error(`segment length ratio must be positive: ${joint.name}`);
       if (scale.type === "uniform" && scale.ratio === 1) return joint;
       const offset: AutoMovieVector3Tuple = scale.type === "uniform"
-        ? F.scale(joint.offset, scale.ratio)
+        ? AutoMovieHumanSegmentFrame.scale(joint.offset, scale.ratio)
         : scale.transform(joint.offset);
       if (offset === joint.offset) return joint;
       changed = true;

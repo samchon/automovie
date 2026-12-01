@@ -6,8 +6,8 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieHumanThumbAdduction } from "../generation/AutoMovieHumanThumbAdduction";
-import { AutoMovieHumanNeutralTurn as Turn } from "./AutoMovieHumanNeutralTurn";
-import { AutoMovieHumanSkeletonMath as Math3D } from "./AutoMovieHumanSkeletonMath";
+import { AutoMovieHumanNeutralTurn } from "./AutoMovieHumanNeutralTurn";
+import { AutoMovieHumanSkeletonMath } from "./AutoMovieHumanSkeletonMath";
 
 /**
  * The thumb's carpometacarpal neutral: the metacarpal turned from the bind
@@ -47,7 +47,7 @@ export namespace AutoMovieHumanNeutralThumbCmc {
     side: "left" | "right",
     hand: AutoMovieQuaternionTuple,
   ): AutoMovieVector3Tuple {
-    const index: AutoMovieVector3Tuple = Math3D.unit(
+    const index: AutoMovieVector3Tuple = AutoMovieHumanSkeletonMath.unit(
       body.between(`${side}Hand`, `${side}IndexProximal`),
     );
     const bind: AutoMovieVector3Tuple = body.direction(
@@ -60,7 +60,7 @@ export namespace AutoMovieHumanNeutralThumbCmc {
       (r: IAutoMovieHumanChainRings): boolean => r.chain === `hand.${side}.1`,
     );
     if (thumb === undefined || palm === undefined)
-      return Math3D.unit(Math3D.rotate(hand, index));
+      return AutoMovieHumanSkeletonMath.unit(AutoMovieHumanSkeletonMath.rotate(hand, index));
 
     // The thumb's skin past its root ring, in the bind.
     const joint: AutoMovieVector3Tuple = body.byBone.get(
@@ -68,7 +68,7 @@ export namespace AutoMovieHumanNeutralThumbCmc {
     )!.position;
     const rows: AutoMovieVector3Tuple[][] = ringsOf(thumb);
     const depth: number[] = rows.map((r: AutoMovieVector3Tuple[]): number =>
-      Turn.length(centroid(r), joint),
+      AutoMovieHumanNeutralTurn.length(centroid(r), joint),
     );
     const root: number = depth.indexOf(Math.min(...depth));
     const skin: AutoMovieVector3Tuple[] = rows
@@ -81,17 +81,17 @@ export namespace AutoMovieHumanNeutralThumbCmc {
       bind,
       index,
       (candidate: AutoMovieVector3Tuple): boolean => {
-        const turn: AutoMovieQuaternionTuple = Turn.arc(bind, candidate);
+        const turn: AutoMovieQuaternionTuple = AutoMovieHumanNeutralTurn.arc(bind, candidate);
         return skin.every(
           (p: AutoMovieVector3Tuple): boolean =>
             !inside(
               hull,
-              Math3D.add(joint, Math3D.rotate(turn, Math3D.sub(p, joint))),
+              AutoMovieHumanSkeletonMath.add(joint, AutoMovieHumanSkeletonMath.rotate(turn, AutoMovieHumanSkeletonMath.sub(p, joint))),
             ),
         );
       },
     );
-    return Math3D.unit(Math3D.rotate(hand, along));
+    return AutoMovieHumanSkeletonMath.unit(AutoMovieHumanSkeletonMath.rotate(hand, along));
   }
 
   /**
@@ -109,7 +109,7 @@ export namespace AutoMovieHumanNeutralThumbCmc {
     hand: AutoMovieQuaternionTuple,
     along: AutoMovieVector3Tuple,
   ): AutoMovieQuaternionTuple {
-    return Turn.straighten(body, `${side}ThumbMetacarpal`, hand, along);
+    return AutoMovieHumanNeutralTurn.straighten(body, `${side}ThumbMetacarpal`, hand, along);
   }
 
   /*
@@ -136,12 +136,12 @@ export namespace AutoMovieHumanNeutralThumbCmc {
   function centroid(
     points: readonly AutoMovieVector3Tuple[],
   ): AutoMovieVector3Tuple {
-    return Math3D.times(
+    return AutoMovieHumanSkeletonMath.times(
       points.reduce(
         (
           s: AutoMovieVector3Tuple,
           p: AutoMovieVector3Tuple,
-        ): AutoMovieVector3Tuple => Math3D.add(s, p),
+        ): AutoMovieVector3Tuple => AutoMovieHumanSkeletonMath.add(s, p),
         [0, 0, 0],
       ),
       1 / points.length,
@@ -197,21 +197,21 @@ export namespace AutoMovieHumanNeutralThumbCmc {
       const a: AutoMovieVector3Tuple = centres[Math.max(0, k - 1)]!;
       const b: AutoMovieVector3Tuple =
         centres[Math.min(rings.length - 1, k + 1)]!;
-      const normal: AutoMovieVector3Tuple = Math3D.unit(Math3D.sub(b, a));
+      const normal: AutoMovieVector3Tuple = AutoMovieHumanSkeletonMath.unit(AutoMovieHumanSkeletonMath.sub(b, a));
       const centre: AutoMovieVector3Tuple = centres[k]!;
-      const e1: AutoMovieVector3Tuple = Math3D.unit(
-        Turn.perpendicular(Math3D.sub(ring[0]!, centre), normal),
+      const e1: AutoMovieVector3Tuple = AutoMovieHumanSkeletonMath.unit(
+        AutoMovieHumanNeutralTurn.perpendicular(AutoMovieHumanSkeletonMath.sub(ring[0]!, centre), normal),
       );
-      const e2: AutoMovieVector3Tuple = Turn.cross(normal, e1);
+      const e2: AutoMovieVector3Tuple = AutoMovieHumanNeutralTurn.cross(normal, e1);
       return {
         centre,
         normal,
-        half: Turn.length(a, b) / (k === 0 || k === rings.length - 1 ? 2 : 4),
+        half: AutoMovieHumanNeutralTurn.length(a, b) / (k === 0 || k === rings.length - 1 ? 2 : 4),
         e1,
         e2,
         outline: ring.map((q: AutoMovieVector3Tuple): [number, number] => [
-          Turn.dot(Math3D.sub(q, centre), e1),
-          Turn.dot(Math3D.sub(q, centre), e2),
+          AutoMovieHumanNeutralTurn.dot(AutoMovieHumanSkeletonMath.sub(q, centre), e1),
+          AutoMovieHumanNeutralTurn.dot(AutoMovieHumanSkeletonMath.sub(q, centre), e2),
         ]),
       };
     });
@@ -227,7 +227,7 @@ export namespace AutoMovieHumanNeutralThumbCmc {
     let least: number = Infinity;
     for (const slab of hull) {
       const offset: number = Math.abs(
-        Turn.dot(Math3D.sub(p, slab.centre), slab.normal),
+        AutoMovieHumanNeutralTurn.dot(AutoMovieHumanSkeletonMath.sub(p, slab.centre), slab.normal),
       );
       if (offset <= slab.half && offset < least) {
         least = offset;
@@ -237,9 +237,9 @@ export namespace AutoMovieHumanNeutralThumbCmc {
     if (best === null) return false;
 
     // The point in the ring's plane against its outline.
-    const d: AutoMovieVector3Tuple = Math3D.sub(p, best.centre);
-    const x: number = Turn.dot(d, best.e1);
-    const y: number = Turn.dot(d, best.e2);
+    const d: AutoMovieVector3Tuple = AutoMovieHumanSkeletonMath.sub(p, best.centre);
+    const x: number = AutoMovieHumanNeutralTurn.dot(d, best.e1);
+    const y: number = AutoMovieHumanNeutralTurn.dot(d, best.e2);
     const outline: [number, number][] = best.outline;
     let crossings: number = 0;
     outline.forEach((a: [number, number], i: number): void => {

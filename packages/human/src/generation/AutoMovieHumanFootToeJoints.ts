@@ -5,7 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieHumanFootPrior } from "./AutoMovieHumanFootPrior";
-import { AutoMovieHumanFootGeometry as G } from "./AutoMovieHumanFootGeometry";
+import { AutoMovieHumanFootGeometry } from "./AutoMovieHumanFootGeometry";
 
 /**
  * The joints of each toe along its line: its phalanges' spans. The hallux has
@@ -35,7 +35,7 @@ export namespace AutoMovieHumanFootToeJoints {
         return [
           head,
           ...t.joints.map(
-            (f: number): AutoMovieVector3Tuple => G.lerp(head, tip, f),
+            (f: number): AutoMovieVector3Tuple => AutoMovieHumanFootGeometry.lerp(head, tip, f),
           ),
           tip,
         ];

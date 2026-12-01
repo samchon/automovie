@@ -5,7 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieHumanSeamUnion } from "../lofting/AutoMovieHumanSeamUnion";
-import { AutoMovieHumanFootGeometry as G } from "./AutoMovieHumanFootGeometry";
+import { AutoMovieHumanFootGeometry } from "./AutoMovieHumanFootGeometry";
 
 /**
  * Where a toe's own sections start: from the toe's own anatomy alone, never
@@ -35,7 +35,7 @@ export namespace AutoMovieHumanFootToeRoot {
   ): number {
     const parting: number = Math.max(
       ...clefts.map((c: AutoMovieVector3Tuple): number =>
-        G.dot(G.sub(c, breadth.head), breadth.tangent),
+        AutoMovieHumanFootGeometry.dot(AutoMovieHumanFootGeometry.sub(c, breadth.head), breadth.tangent),
       ),
     );
     const first: number =

@@ -1,5 +1,3 @@
-import type { AutoMovieHumanHairCurl as AutoMovieHumanHairCurlContract } from "@automovie/interface";
-
 /**
  * The eight L'Oréal fiber-shape labels for scalp hair.
  *
@@ -9,19 +7,27 @@ import type { AutoMovieHumanHairCurl as AutoMovieHumanHairCurlContract } from "@
  */
 export namespace AutoMovieHumanHairCurl {
   /** Class I, the straight end of the L'Oréal scale. */
-  export const I: "I" = "I" satisfies AutoMovieHumanHairCurlContract;
+  export const I: "I" =
+    "I" satisfies import("@automovie/interface").AutoMovieHumanHairCurl;
   /** Class II in the curve-diameter group. */
-  export const II: "II" = "II" satisfies AutoMovieHumanHairCurlContract;
+  export const II: "II" =
+    "II" satisfies import("@automovie/interface").AutoMovieHumanHairCurl;
   /** Class III in the curve-diameter group. */
-  export const III: "III" = "III" satisfies AutoMovieHumanHairCurlContract;
+  export const III: "III" =
+    "III" satisfies import("@automovie/interface").AutoMovieHumanHairCurl;
   /** Class IV in the curve-diameter group. */
-  export const IV: "IV" = "IV" satisfies AutoMovieHumanHairCurlContract;
+  export const IV: "IV" =
+    "IV" satisfies import("@automovie/interface").AutoMovieHumanHairCurl;
   /** Class V in the curly and coily group. */
-  export const V: "V" = "V" satisfies AutoMovieHumanHairCurlContract;
+  export const V: "V" =
+    "V" satisfies import("@automovie/interface").AutoMovieHumanHairCurl;
   /** Class VI in the curly and coily group. */
-  export const VI: "VI" = "VI" satisfies AutoMovieHumanHairCurlContract;
+  export const VI: "VI" =
+    "VI" satisfies import("@automovie/interface").AutoMovieHumanHairCurl;
   /** Class VII in the curly and coily group. */
-  export const VII: "VII" = "VII" satisfies AutoMovieHumanHairCurlContract;
+  export const VII: "VII" =
+    "VII" satisfies import("@automovie/interface").AutoMovieHumanHairCurl;
   /** Class VIII, the tightly coiled end of the scale. */
-  export const VIII: "VIII" = "VIII" satisfies AutoMovieHumanHairCurlContract;
+  export const VIII: "VIII" =
+    "VIII" satisfies import("@automovie/interface").AutoMovieHumanHairCurl;
 }

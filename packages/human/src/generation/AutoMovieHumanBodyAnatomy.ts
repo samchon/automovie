@@ -1,7 +1,7 @@
 import { AutoMovieEngineGeometry } from "@automovie/engine";
 import type {
   AutoMovieHumanSexPair,
-  AutoMovieHumanSex as AutoMovieHumanSexType,
+  AutoMovieHumanSex,
   IAutoMovieAffineCoefficients,
   IAutoMovieHumanBodyAnatomy,
   IAutoMovieHumanBodyAnthropometry,
@@ -11,7 +11,6 @@ import type {
   IAutoMovieHumanParameters,
 } from "@automovie/interface";
 
-import { AutoMovieHumanSex } from "../typings/AutoMovieHumanSex";
 import { AutoMovieHumanBodyBox } from "./AutoMovieHumanBodyBox";
 import { AutoMovieHumanBodyBreadths } from "./AutoMovieHumanBodyBreadths";
 import { AutoMovieHumanBodyPaths } from "./AutoMovieHumanBodyPaths";
@@ -50,8 +49,8 @@ export namespace AutoMovieHumanBodyAnatomy {
     params: IAutoMovieHumanParameters,
   ): IAutoMovieHumanBodyMeasures {
     const given: IAutoMovieHumanBodyAnatomy = params.body.anatomy;
-    const sex: AutoMovieHumanSexType = sexOf(params);
-    const k: 0 | 1 = sex === AutoMovieHumanSex.Female ? 0 : 1;
+    const sex: AutoMovieHumanSex = sexOf(params);
+    const k: 0 | 1 = sex === "female" ? 0 : 1;
     function line(
       fit: readonly [
         IAutoMovieAffineCoefficients,
@@ -314,10 +313,8 @@ export namespace AutoMovieHumanBodyAnatomy {
    *
    * @param params Public input.
    */
-  export function sexOf(
-    params: IAutoMovieHumanParameters,
-  ): AutoMovieHumanSexType {
-    return params.body.anatomy.sex ?? AutoMovieHumanSex.Female;
+  export function sexOf(params: IAutoMovieHumanParameters): AutoMovieHumanSex {
+    return params.body.anatomy.sex ?? "female";
   }
 
   /**
@@ -333,7 +330,7 @@ export namespace AutoMovieHumanBodyAnatomy {
    * @returns Adiposity coordinate, -1 to 1.
    */
   export function adiposity(measures: IAutoMovieHumanBodyMeasures): number {
-    const k: 0 | 1 = measures.sex === AutoMovieHumanSex.Female ? 0 : 1;
+    const k: 0 | 1 = measures.sex === "female" ? 0 : 1;
     const bmi: number =
       (measures.bodyFatPercentage - 0.23 * MEAN_AGE[k] + 10.8 * k + 5.4) / 1.2;
     return Math.max(-1, Math.min(1, (bmi - BMI[k][0]) / BMI[k][1] / 2.326));
@@ -346,7 +343,7 @@ export namespace AutoMovieHumanBodyAnatomy {
    * @param measures The person's resolved measures.
    */
   export function sexCoordinate(measures: IAutoMovieHumanBodyMeasures): number {
-    return measures.sex === AutoMovieHumanSex.Female ? 1 : -1;
+    return measures.sex === "female" ? 1 : -1;
   }
 
   /** Mean age by sex, years; ANSUR 1988, 26.2 and 27.2 (`docs/sources/ansur-1988.md`). */
