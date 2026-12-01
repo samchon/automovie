@@ -43,7 +43,21 @@ export function walkCarriage(
     for (let k: number = 0; k < HumanArmSwing.PHASES; k++)
       times.push(a + ((b - a) * k) / HumanArmSwing.PHASES);
   }
-  return HumanArmSwing.carriage(
+  // And each footfall's toe-off and heel strike with the middle between
+  // successive ones, where a swinging thigh rises furthest: a stepping turn
+  // or a closing step lasts less than a stride and its swing can fall between
+  // the stride's phases (a run's turning step lifted the thigh into a hanging
+  // hand there, 12.6 mm).
+  const footfalls: number[] = events
+    .filter((e: IOfBoundsE): boolean => /(HeelStrike|ToeOff)\d+$/.test(e.name))
+    .map((e: IOfBoundsE2): number => e.seconds)
+    .filter((s: number): boolean => s > 0 && s < duration)
+    .sort((x: number, y: number): number => x - y);
+  footfalls.forEach((s: number, i: number): void => {
+    times.push(s);
+    const next: number = footfalls[i + 1] ?? duration;
+    times.push((s + next) / 2);
+  });  return HumanArmSwing.carriage(
     body,
     times,
     posture,
