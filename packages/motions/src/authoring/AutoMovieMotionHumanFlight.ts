@@ -686,6 +686,138 @@ export namespace AutoMovieMotionHumanFlight {
       [context, props],
     );
   }
+
+  /**
+   * Launch a body by an impulse or at a velocity, and land it on one of its parts.
+   *
+   * Use it for a vehicle's hit, a blast, a throw's victim, a dive to the floor or
+   * a stunt fall. Follow it with `AutoMovieMotionHumanBase.tumble` or `slide`. For
+   * a landing on the feet alone use `land`.
+   *
+   * An impulse J moves the body at `J / m` and turns it when it acts off centre.
+   * The centre of mass then rides its parabola to the surface, and the landing
+   * part gives until the body rests or rolls on.
+   *
+   * Result: every channel over `[from, to]`; a contact window on the landing part
+   * from `at`; events `launched` and `landed`. It ends `lying`, `crouched` or
+   * `standing` by the part. It reports no defaults. Skill and seed change nothing.
+   *
+   * Modeled on JoltPhysics `7f019b7`, `Jolt/Physics/Ragdoll/Ragdoll.h`: an impulse,
+   * then pose tracking.
+   *
+   * @param context The occurrence's context.
+   * @param props The phases, launch, instants, landing part, surface and postures.
+   * @returns The prepared part.
+   * @throws {AutoMovieMotionHumanRefusal} `parameter` on `at` off the flight's
+   *   landing, with that second: move the instant; `reach` on `target` off the
+   *   flight's path: aim the launch at it.
+   * @todo Not implemented: the call throws until its body lands.
+   */
+  export function impact<Instant extends string>(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IAutoMovieMotionHumanFlight.IImpact<Instant>,
+  ): IAutoMovieMotionHumanPreparedPart {
+    // Calls AutoMovieEngineMotionBallistic.prepare, AutoMovieEngineMotionAirborneRotation and the powered ragdoll window.
+    return pendingAuthoringMember("AutoMovieMotionHumanFlight.impact", [
+      context,
+      props,
+    ]);
+  }
+
+  /**
+   * Leave a moving support at its own velocity, fly and land standing.
+   *
+   * Read the landing from `measureLeap`. Use it to jump from a swing, a horse or a
+   * moving vehicle. For leaving fixed ground use `takeoff`.
+   *
+   * The body keeps the seat's velocity at `from`, adds `push` and rides the
+   * parabola. It lands on both feet and absorbs into a stand by `to`.
+   *
+   * Result: every channel over `[from, to]`; a plant per foot from `at`; events
+   * `left`, `touchdown` and `stood`. It ends `standing`. It reports no defaults.
+   * Skill and seed change nothing.
+   *
+   * Modeled on JoltPhysics `7f019b7`, `Jolt/Physics/Character/CharacterBase.h`:
+   * ground velocity at a jump.
+   *
+   * @param context The occurrence's context.
+   * @param props The phases, seat, push and instants.
+   * @returns The prepared part.
+   * @throws {AutoMovieMotionHumanRefusal} `base` on `seat` the body is not on: ride
+   *   it first; `parameter` on `at` off the leap's landing: take it from
+   *   `measureLeap`.
+   * @todo Not implemented: the call throws until its body lands.
+   */
+  export function leap<Instant extends string>(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IAutoMovieMotionHumanFlight.ILeap<Instant>,
+  ): IAutoMovieMotionHumanPreparedPart {
+    // Calls AutoMovieEngineMotionBallistic.prepare.
+    return pendingAuthoringMember("AutoMovieMotionHumanFlight.leap", [
+      context,
+      props,
+    ]);
+  }
+
+  /**
+   * Read a leap's flight seconds, its release velocity and its landing point.
+   *
+   * Use it to time `leap` and to choose the instant that lands where the story
+   * needs. Skill and seed change nothing.
+   *
+   * Modeled on JoltPhysics `7f019b7`, `Jolt/Physics/Character/CharacterBase.h`.
+   *
+   * @param context The occurrence's context.
+   * @param props The seat, the second it is left and the push.
+   * @returns The measure, or why it cannot be taken: `base` on `seat` when no
+   *   ground lies under the flight.
+   * @todo Not implemented: the call throws until its body lands.
+   */
+  export function measureLeap(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IAutoMovieMotionHumanFlight.IMeasureLeap,
+  ): IAutoMovieMotionHumanFlight.ILeapMeasure {
+    // Calls AutoMovieEngineMotionBallistic.prepare.
+    return pendingAuthoringMember("AutoMovieMotionHumanFlight.measureLeap", [
+      context,
+      props,
+    ]);
+  }
+
+  /**
+   * Fall on an elastic cord and oscillate under it, as in a bungee jump.
+   *
+   * Read the lowest point from `measureTether`. For a stop at a chosen height use
+   * `arrest`; for a rope that does not stretch use `swing`.
+   *
+   * The body falls free until the cord is taut, then oscillates on it as a damped
+   * spring that never pushes.
+   *
+   * Result: the root over `[from, to]`; no contact window; events `taut`, `lowest`
+   * and `rebound`. It ends `airborne`. It reports no defaults. Skill and seed
+   * change nothing.
+   *
+   * Modeled on MuJoCo `da8449a`, `src/engine/engine_passive.c`: a tendon spring with
+   * slack.
+   *
+   * @param context The occurrence's context.
+   * @param props The phases, anchor, cord, window and velocity.
+   * @returns The prepared part.
+   * @throws {AutoMovieMotionHumanRefusal} `parameter` on `length` or `stiffness`
+   *   not positive: give a positive one; `reach` on `anchor` when the lowest point
+   *   passes the ground, with the greatest length: shorten or stiffen the cord.
+   * @todo Not implemented: the call throws until its body lands.
+   */
+  export function tether<Instant extends string>(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IAutoMovieMotionHumanFlight.ITether<Instant>,
+  ): IAutoMovieMotionHumanPreparedPart {
+    // Calls AutoMovieEngineMotionBallistic.prepare and AutoMovieEngineMotionOscillator.
+    return pendingAuthoringMember("AutoMovieMotionHumanFlight.tether", [
+      context,
+      props,
+    ]);
+  }
 }
 
 /*
