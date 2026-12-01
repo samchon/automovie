@@ -1,7 +1,4 @@
-import {
-  AutoMovieEngineChain,
-  AutoMovieEngineScheduleCut,
-} from "@automovie/engine";
+import { AutoMovieEngineChain } from "@automovie/engine";
 import type {
   IAutoMovieChain,
   IAutoMovieComposition,
@@ -23,8 +20,7 @@ import { TestValidator } from "@nestia/e2e";
  * 2. `next` after `with` nests: the parallel group becomes the sequence's first
  *    part rather than being flattened into it.
  * 3. A subclass adding its own verb keeps that verb after `next` and `with`.
- * 4. A human chain keeps the canonical cut it is given, and the retained-data
- *    adapter still reads an exact legacy cut.
+ * 4. A human chain keeps the canonical cut it is given.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Describes persistent chain extension, flattening by matching group type, the retained parallel subtree and the subclass verb.
  * @evidence contracts/development/testing.md#behavioral-verification Builds chains from typed intents, reads their returned composition nodes and invokes a subclass verb after both forms of extension.
@@ -96,7 +92,6 @@ export function test_engine_composition_chain(): void {
   const human: AutoMovieMotionHumanChain =
     AutoMovieMotionHumanChain.subject("a").stand();
   const share: IAutoMovieIntentUntilShare = { type: "share", share: 0.5 };
-  const legacy: ILegacyShare = { share: 0.5 };
   const cut: IAutoMovieComposition = human.until(share).node;
   const firstCut: IAutoMovieComposition | undefined =
     cut.type === "sequence" ? cut.parts[0] : undefined;
@@ -104,13 +99,4 @@ export function test_engine_composition_chain(): void {
     "the chain keeps the canonical cut it is given",
     firstCut?.type === "intent" && firstCut.intent.until === share,
   );
-  TestValidator.equals(
-    "the retained-data adapter still reads a legacy share",
-    AutoMovieEngineScheduleCut.normalize(legacy),
-    share,
-  );
-}
-
-interface ILegacyShare {
-  share: number;
 }

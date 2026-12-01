@@ -7,9 +7,9 @@ import type {
 } from "@automovie/interface";
 
 /*
- * Normalize an authored cut or one of the exact legacy cut shapes.
- * Parameter value: A canonical tagged cut or a supported legacy cut object.
- * Returns: Its canonical tagged form.
+ * Read a saved cut as its tagged form.
+ * Parameter value: A saved tagged cut.
+ * Returns: The same cut.
  * When the value is malformed, mixed, or ambiguous.
  */
 export function normalizeScheduleCut(value: unknown): IAutoMovieIntent.IUntil {
@@ -96,65 +96,42 @@ export function normalizeScheduleCut(value: unknown): IAutoMovieIntent.IUntil {
   function owns(key: string): boolean {
     return Object.hasOwn(record, key);
   }
-  const tagged: boolean = owns("type");
-  let variant: string | undefined;
-  if (tagged && typeof record.type === "string") variant = record.type;
-  else if (!tagged && owns("share")) variant = "share";
-  else if (!tagged && owns("proximity")) variant = "proximity";
-  else if (!tagged && owns("event"))
-    variant = owns("of") ? "anchor-event" : "event";
+  const variant: string | undefined =
+    owns("type") && typeof record.type === "string" ? record.type : undefined;
   switch (variant) {
     case undefined:
       break;
     case "share":
       if (
-        hasKeys(record, tagged ? ["type", "share"] : ["share"]) &&
+        hasKeys(record, ["type", "share"]) &&
         typeof record.share === "number"
       )
-        return tagged
-          ? (record as unknown as IAutoMovieIntentUntilShare)
-          : { type: "share", share: record.share };
+        return record as unknown as IAutoMovieIntentUntilShare;
       break;
     case "event":
       if (
-        hasKeys(record, tagged ? ["type", "event"] : ["event"]) &&
+        hasKeys(record, ["type", "event"]) &&
         typeof record.event === "string"
       )
-        return tagged
-          ? (record as unknown as IAutoMovieIntentUntilEvent)
-          : { type: "event", event: record.event };
+        return record as unknown as IAutoMovieIntentUntilEvent;
       break;
     case "anchor-event":
       if (
-        hasKeys(record, tagged ? ["type", "event", "of"] : ["event", "of"], [
-          "index",
-        ]) &&
+        hasKeys(record, ["type", "event", "of"], ["index"]) &&
         typeof record.event === "string" &&
         typeof record.of === "string" &&
         (record.index === undefined || typeof record.index === "number")
       )
-        return tagged
-          ? (record as unknown as IAutoMovieIntentUntilAnchorEvent)
-          : {
-              type: "anchor-event",
-              of: record.of,
-              event: record.event,
-              ...(record.index === undefined ? {} : { index: record.index }),
-            };
+        return record as unknown as IAutoMovieIntentUntilAnchorEvent;
       break;
     case "proximity":
       if (
-        hasKeys(record, tagged ? ["type", "proximity"] : ["proximity"]) &&
+        hasKeys(record, ["type", "proximity"]) &&
         isProximity(record.proximity)
       )
-        return tagged
-          ? (record as unknown as IAutoMovieIntentUntilProximity)
-          : {
-              type: "proximity",
-              proximity: record.proximity as IAutoMovieIntent.IProximity,
-            };
+        return record as unknown as IAutoMovieIntentUntilProximity;
   }
   throw new TypeError(
-    "Invalid schedule cut: expected one exact tagged or legacy variant",
+    "Invalid schedule cut: expected one exact tagged variant",
   );
 }

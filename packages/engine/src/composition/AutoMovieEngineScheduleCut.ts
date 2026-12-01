@@ -12,10 +12,10 @@ import { resolveScheduleCut as resolveImplementation } from "./scheduleCut/inter
 /** Normalization and placement of intent schedule cuts. */
 export namespace AutoMovieEngineScheduleCut {
   /**
-   * Normalize an authored cut or one of the exact legacy cut shapes.
+   * Read a saved cut, admitting only its exact tagged form.
    *
-   * @param value A canonical tagged cut or a supported legacy cut object.
-   * @returns Its canonical tagged form.
+   * @param value A saved cut.
+   * @returns The same cut.
    * @throws {TypeError} When the value is malformed, mixed, or ambiguous.
    */
   export function normalize(value: unknown): IAutoMovieIntent.IUntil {

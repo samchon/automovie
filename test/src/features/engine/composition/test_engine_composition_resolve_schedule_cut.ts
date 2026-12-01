@@ -26,7 +26,7 @@ import { TestValidator } from "@nestia/e2e";
  *    times the duration. The contact (1.0 s) survives a cut at or after it.
  * 4. A cut at an unknown event throws a message listing the action's events; a
  *    share outside [0, 1] throws. The raw saved-cut reader keeps a canonical
- *    cut, adapts exact legacy shapes and rejects mixed or unknown ones.
+ *    cut and rejects untagged, mixed or unknown ones.
  * 5. An uncut sequence and a cut last part record no interrupter.
  * 6. A cut at another subject's event: a 2 s guard of subject b, placed in
  *    parallel with a's kick anchored "k", cut `{ of: "k", event: "impact" }`
@@ -49,7 +49,7 @@ import { TestValidator } from "@nestia/e2e";
  *     1.5013939301699017 s, so a contact kept in seconds against a cut's length
  *     was dropped there (campaign #4329).
  *
- * @evidence contracts/development/common.md#meaningful-documentation Distinguishes fixed, event, anchored and proximity cuts, exact legacy variant admission, contact retention, and same-subject and cross-subject resume.
+ * @evidence contracts/development/common.md#meaningful-documentation Distinguishes fixed, event, anchored and proximity cuts, exact tagged variant admission, contact retention, and same-subject and cross-subject resume.
  * @evidence contracts/development/testing.md#behavioral-verification Resolves small typed sequences and parallel compositions with prepared timing and proximity laws. Reads start and end times, cut and interruption fields, refusal details and recorded normalized intent identities.
  * @evidence contracts/development/testing.md#independent-expectations A 2 s kick maps cut share to twice its value and retains its 1 s contact from share 0.5. The 0.5 s advance starts the guard's replacement at 0.5 s, so its one-second span resumes at 1.5 s for the same subject and 2 s otherwise. A saved quarter-share cut gives two successive 0.25 s step spans.
  */
@@ -255,23 +255,14 @@ export function test_engine_composition_resolve_schedule_cut(): void {
     "the saved-cut reader keeps a canonical variant",
     AutoMovieEngineScheduleCut.normalize(canonical) === canonical,
   );
-  TestValidator.equals(
-    "the saved-cut reader adapts exact legacy shapes",
-    [
-      AutoMovieEngineScheduleCut.normalize({ share: 0.25 }),
-      AutoMovieEngineScheduleCut.normalize({ event: "chamber" }),
-      AutoMovieEngineScheduleCut.normalize({ of: "k", event: "impact" }),
-    ],
-    [
-      { type: "share", share: 0.25 },
-      { type: "event", event: "chamber" },
-      { type: "anchor-event", of: "k", event: "impact" },
-    ],
+  TestValidator.error(
+    "the saved-cut reader rejects an untagged share",
+    (): unknown => AutoMovieEngineScheduleCut.normalize({ share: 0.25 }),
   );
   TestValidator.error(
-    "the saved-cut reader rejects a mixed legacy shape",
+    "the saved-cut reader rejects an untagged anchored event",
     (): unknown =>
-      AutoMovieEngineScheduleCut.normalize({ share: 0.25, event: "chamber" }),
+      AutoMovieEngineScheduleCut.normalize({ of: "k", event: "impact" }),
   );
   TestValidator.error(
     "the saved-cut reader rejects wrong tagged fields",
