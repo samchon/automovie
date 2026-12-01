@@ -203,7 +203,7 @@ export namespace AutoMovieMotionHumanAuditTangleMargin {
     readonly model: IAutoMovieMotionHumanAuditTangleModel.IModel;
     readonly placed: readonly IAutoMovieMotionHumanColliders.IPlaced[];
     readonly centres: readonly IAutoMovieVector3[];
-    target(index: number): ReturnType<typeof prepareMotionHumanAuditDepths>;
+    readonly targets: readonly ReturnType<typeof prepareMotionHumanAuditDepths>[];
   }
 
   /*
@@ -221,15 +221,11 @@ export namespace AutoMovieMotionHumanAuditTangleMargin {
         i: number,
       ): IAutoMovieVector3 => AutoMovieMotionHumanAuditTangleModel.centre(p, model.parts[i]!),
     );
-    const targets: NonNullable<Parameters<typeof AutoMovieMotionHumanAuditTangleModel.beyond>[4]> = [];
     return {
       model,
       placed,
       centres,
-      target: (
-        index: number,
-      ): ReturnType<typeof prepareMotionHumanAuditDepths> =>
-        (targets[index] ??= prepareMotionHumanAuditDepths(placed[index]!)),
+      targets: placed.map(prepareMotionHumanAuditDepths),
     };
   }
 
@@ -290,7 +286,7 @@ export namespace AutoMovieMotionHumanAuditTangleMargin {
       read?.heard(index, clear, true, 0);
       return 0;
     }
-    const reading: IEnteringReading = across(a.probes, mine, to.target(j));
+    const reading: IEnteringReading = across(a.probes, mine, to.targets[j]!);
     read?.heard(index, reading.base, false, reading.depth);
     return reading.depth;
   }

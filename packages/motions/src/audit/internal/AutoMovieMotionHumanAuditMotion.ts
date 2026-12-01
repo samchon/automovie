@@ -97,16 +97,20 @@ export namespace AutoMovieMotionHumanAuditMotion {
     const bearing: IAutoMovieMotionHumanAuditMotion.IWindow[] = windows(
       motion,
       subject,
-    ).filter((w: IAutoMovieMotionHumanAuditMotion.IWindow): boolean =>
-      BEARING.includes(w.contact.kind),
+    ).filter(
+      (w: IAutoMovieMotionHumanAuditMotion.IWindow): boolean =>
+        BEARING.includes(w.contact.kind) &&
+        // A raised rest a sole point bears on (a stirrup's tread, a footrest:
+        // a declared socket at a declared height) holds that point, not a
+        // plane: the toes of a foot standing on a stirrup by its ball hang past
+        // the tread, so the floor stays the ground the person stood on.
+        !rest(w),
     );
     return (seconds: number): number | null => {
       let lowest: number | null = null;
       let borne: boolean = false;
       let last: IAutoMovieMotionHumanAuditMotion.IWindow | undefined;
       for (const w of bearing) {
-        // A raised rest a sole point bears on (a stirrup's tread, a footrest: a declared socket at a declared height) holds that point, not a plane: the toes of a foot standing on a stirrup by its ball hang past the tread, so the floor stays the ground the person stood on.
-        if (rest(w)) continue;
         if (w.from <= seconds + 1e-9 && seconds <= w.to + 1e-9) {
           if (w.contact.support.kind === "ground")
             lowest = Math.min(
