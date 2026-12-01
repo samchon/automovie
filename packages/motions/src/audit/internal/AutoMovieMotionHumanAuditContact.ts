@@ -15,7 +15,7 @@ import type {
 
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { AutoMovieMotionHumanAuditGround } from "./AutoMovieMotionHumanAuditGround";
-import { AutoMovieMotionHumanAuditMotion as HumanAuditMotion } from "./AutoMovieMotionHumanAuditMotion";
+import { AutoMovieMotionHumanAuditMotion } from "./AutoMovieMotionHumanAuditMotion";
 
 /*
  * Whether the feet's contact with the floor, inferred from the displayed motion
@@ -100,9 +100,9 @@ export namespace AutoMovieMotionHumanAuditContact {
       loose: none(),
       afloat: none(),
     };
-    const frames: number[] = HumanAuditMotion.grid(0, motion.duration, rate);
+    const frames: number[] = AutoMovieMotionHumanAuditMotion.grid(0, motion.duration, rate);
     const windows: IAutoMovieMotionHumanAuditMotion.IWindow[] =
-      HumanAuditMotion.windows(motion, subject);
+      AutoMovieMotionHumanAuditMotion.windows(motion, subject);
     const skated: boolean[] = frames.map((): boolean => false);
     // A socket's point in a support's frame at an instant: the world point
     // itself on the ground or on a motion that moves no support.
@@ -124,7 +124,7 @@ export namespace AutoMovieMotionHumanAuditContact {
       // Each foot is read against the floor under it, so a foot on one
       // tread is not read against the other foot's.
       const floors: (number | null)[] = frames.map(
-        HumanAuditMotion.feet(motion, subject, side),
+        AutoMovieMotionHumanAuditMotion.feet(motion, subject, side),
       );
       const declared: IAutoMovieMotionHumanAuditMotion.IWindow[] =
         windows.filter(

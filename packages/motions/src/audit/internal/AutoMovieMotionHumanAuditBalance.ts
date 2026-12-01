@@ -4,7 +4,7 @@ import type { AutoMovieHumanSide, IAutoMovieMotionHumanAuditMeasure, IAutoMovieM
 
 import { HumanPhysics } from "../../law/internal/HumanPhysics";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
-import { AutoMovieMotionHumanAuditMotion as HumanAuditMotion } from "./AutoMovieMotionHumanAuditMotion";
+import { AutoMovieMotionHumanAuditMotion } from "./AutoMovieMotionHumanAuditMotion";
 import { HumanSupportPatch } from "../../posture/internal/HumanSupportPatch";
 import { readHumanFoot } from "../../posture/internal/readHumanFoot";
 
@@ -20,7 +20,7 @@ import { readHumanFoot } from "../../posture/internal/readHumanFoot";
  * reading resolves no pose the audit's other checks have not, and over `2 *
  * STEP` when one instant is asked for alone. The margin is its distance inside
  * the base of support, the convex hull of the outlines of both feet where they
- * bear on the floor (`HumanFoot.base`, Winter's definition). A person whose
+ * bear on the floor (`readHumanFoot`, Winter's definition). A person whose
  * extrapolated centre leaves that hull must step or fall, so a motion that
  * keeps both feet planted while it lies outside shows a body no one could hold.
  * While a part other than a foot bears on the ground (a `bear` window, a knee
@@ -72,7 +72,7 @@ export namespace AutoMovieMotionHumanAuditBalance {
     // any support geometry or mass data.
     const spans: readonly HumanPhysics.ISpan[] = motion.segments(subject);
     const candidates: ISampledInterval[] = [];
-    const times: HumanAuditMotion.IGrid = HumanAuditMotion.lattice(
+    const times: AutoMovieMotionHumanAuditMotion.IGrid = AutoMovieMotionHumanAuditMotion.lattice(
       0,
       motion.duration,
       rate,
@@ -96,7 +96,7 @@ export namespace AutoMovieMotionHumanAuditBalance {
       (a: ISampledInterval, b: ISampledInterval): number => a.from - b.from,
     );
     const windows: IAutoMovieMotionHumanAuditMotion.IWindow[] =
-      HumanAuditMotion.windows(motion, subject);
+      AutoMovieMotionHumanAuditMotion.windows(motion, subject);
     const model: IAutoMovieResolveCenterOfMass.IModel = body.massModel;
     const hold: number =
       1 /
@@ -188,7 +188,7 @@ export namespace AutoMovieMotionHumanAuditBalance {
   ): number {
     return marginAt(
       body,
-      HumanAuditMotion.windows(motion, subject),
+      AutoMovieMotionHumanAuditMotion.windows(motion, subject),
       motion.bones(subject, seconds),
       (at: number, bones?: Bones): IAutoMovieVector3 =>
         AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassPlace(
@@ -293,7 +293,7 @@ export namespace AutoMovieMotionHumanAuditBalance {
    * Locate the first sample at (or strictly after) a second on the film grid.
    */
   function locate(
-    times: HumanAuditMotion.IGrid,
+    times: AutoMovieMotionHumanAuditMotion.IGrid,
     seconds: number,
     strict: boolean,
   ): number {

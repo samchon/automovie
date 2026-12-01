@@ -13,7 +13,7 @@ import { AutoMovieMotionHumanAuditBalance } from "./AutoMovieMotionHumanAuditBal
 import { AutoMovieMotionHumanAuditContinuity } from "./AutoMovieMotionHumanAuditContinuity";
 import { AutoMovieMotionHumanAuditGround } from "./AutoMovieMotionHumanAuditGround";
 import { AutoMovieMotionHumanAuditLimits } from "./AutoMovieMotionHumanAuditLimits";
-import { AutoMovieMotionHumanAuditMotion as HumanAuditMotion } from "./AutoMovieMotionHumanAuditMotion";
+import { AutoMovieMotionHumanAuditMotion } from "./AutoMovieMotionHumanAuditMotion";
 import { AutoMovieMotionHumanAuditTangle } from "./AutoMovieMotionHumanAuditTangle";
 
 /*
@@ -177,7 +177,7 @@ function prepareFrames(
     number,
     Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone>
   > = new Map(
-    HumanAuditMotion.grid(0, source.duration, rate).map(
+    AutoMovieMotionHumanAuditMotion.grid(0, source.duration, rate).map(
       (
         seconds: number,
       ): [number, Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone>] => [

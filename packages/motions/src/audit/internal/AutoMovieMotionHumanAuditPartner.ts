@@ -7,8 +7,8 @@ import type {
 } from "@automovie/interface";
 
 import { HumanColliders } from "../../posture/internal/HumanColliders";
-import { AutoMovieMotionHumanAuditMotion as HumanAuditMotion } from "./AutoMovieMotionHumanAuditMotion";
-import { AutoMovieMotionHumanAuditTangleMargin as Margin } from "./AutoMovieMotionHumanAuditTangleMargin";
+import { AutoMovieMotionHumanAuditMotion } from "./AutoMovieMotionHumanAuditMotion";
+import { AutoMovieMotionHumanAuditTangleMargin } from "./AutoMovieMotionHumanAuditTangleMargin";
 
 /*
  * How deep two people's bodies pass into one another: the hand that sinks into
@@ -53,7 +53,7 @@ export namespace AutoMovieMotionHumanAuditPartner {
   ): IAutoMovieMotionHumanAuditPartner.IResult {
     const deepest: Map<string, IAutoMovieMotionHumanAuditPartner.IPair> =
       new Map();
-    const times: number[] = HumanAuditMotion.grid(0, motion.duration, rate);
+    const times: number[] = AutoMovieMotionHumanAuditMotion.grid(0, motion.duration, rate);
 
     // Each person's placed segments at every instant and each segment's
     // travel to it: a directed pair read at an instant is next read at the
@@ -62,9 +62,9 @@ export namespace AutoMovieMotionHumanAuditPartner {
       (person: IAutoMovieMotionHumanAuditPartner.IPerson): IPerson => {
         const model: IAutoMovieMotionHumanAuditTangleModel.IModel =
           person.body.tangle;
-        const frames: Margin.IEnteringFrame[] = times.map(
-          (t: number): Margin.IEnteringFrame =>
-            Margin.enteringFrame(
+        const frames: AutoMovieMotionHumanAuditTangleMargin.IEnteringFrame[] = times.map(
+          (t: number): AutoMovieMotionHumanAuditTangleMargin.IEnteringFrame =>
+            AutoMovieMotionHumanAuditTangleMargin.enteringFrame(
               model,
               HumanColliders.placed(
                 person.body,
@@ -76,7 +76,7 @@ export namespace AutoMovieMotionHumanAuditPartner {
           person,
           model,
           frames,
-          travelled: Margin.travel(
+          travelled: AutoMovieMotionHumanAuditTangleMargin.travel(
             model,
             frames.map((frame) => frame.placed),
           ),
@@ -93,13 +93,13 @@ export namespace AutoMovieMotionHumanAuditPartner {
         due: new Int32Array(from!.model.parts.length * to!.model.parts.length),
         recorded: new Float64Array(
           from!.model.parts.length * to!.model.parts.length,
-        ).fill(Margin.NANOMETRE),
+        ).fill(AutoMovieMotionHumanAuditTangleMargin.NANOMETRE),
       }),
     );
     for (let k: number = 0; k < times.length; k++)
       for (const { from, to, due, recorded } of directions) {
         const count: number = to.model.parts.length;
-        for (const pair of Margin.enteringPrepared(
+        for (const pair of AutoMovieMotionHumanAuditTangleMargin.enteringPrepared(
           from.frames[k]!,
           to.frames[k]!,
           {
@@ -185,7 +185,7 @@ export namespace AutoMovieMotionHumanAuditPartner {
 interface IPerson {
   person: IAutoMovieMotionHumanAuditPartner.IPerson;
   model: IAutoMovieMotionHumanAuditTangleModel.IModel;
-  frames: Margin.IEnteringFrame[];
+  frames: AutoMovieMotionHumanAuditTangleMargin.IEnteringFrame[];
   travelled: Float64Array[];
 }
 

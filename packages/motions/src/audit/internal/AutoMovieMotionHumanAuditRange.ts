@@ -10,7 +10,7 @@ import type {
   IAutoMovieScanJointRom,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuditMotion as HumanAuditMotion } from "./AutoMovieMotionHumanAuditMotion";
+import { AutoMovieMotionHumanAuditMotion } from "./AutoMovieMotionHumanAuditMotion";
 
 /*
  * Whether every joint of a displayed motion stays inside its anatomical range
@@ -44,7 +44,7 @@ export namespace AutoMovieMotionHumanAuditRange {
       overshoot: { value: 0, seconds: 0, where: "none" },
       share: 0,
     };
-    const frames: number[] = HumanAuditMotion.grid(0, motion.duration, rate);
+    const frames: number[] = AutoMovieMotionHumanAuditMotion.grid(0, motion.duration, rate);
     let past: number = 0;
     for (const t of frames) {
       let faulted: boolean = false;
@@ -109,9 +109,9 @@ export namespace AutoMovieMotionHumanAuditRange {
       overshoot: { value: 0, seconds: 0, where: "none" },
       share: 0,
     };
-    const frames: number[] = HumanAuditMotion.grid(0, posed.duration, rate);
+    const frames: number[] = AutoMovieMotionHumanAuditMotion.grid(0, posed.duration, rate);
     const plants: IAutoMovieMotionHumanAuditMotion.IWindow[] =
-      HumanAuditMotion.windows(motion, subject).filter(
+      AutoMovieMotionHumanAuditMotion.windows(motion, subject).filter(
         (w: IAutoMovieMotionHumanAuditMotion.IWindow): boolean =>
           w.contact.kind === "plant" ||
           w.contact.kind === "pivot" ||

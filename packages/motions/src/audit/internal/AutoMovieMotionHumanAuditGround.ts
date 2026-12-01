@@ -19,7 +19,7 @@ import type {
 import { contactWindowSocket } from "../../law/internal/contactWindowSocket";
 import { HumanColliders } from "../../posture/internal/HumanColliders";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
-import { AutoMovieMotionHumanAuditMotion as HumanAuditMotion } from "./AutoMovieMotionHumanAuditMotion";
+import { AutoMovieMotionHumanAuditMotion } from "./AutoMovieMotionHumanAuditMotion";
 
 /*
  * How a displayed body meets the floor: whether any collider sinks below it,
@@ -69,7 +69,7 @@ export namespace AutoMovieMotionHumanAuditGround {
       seconds: 0,
       where: "none",
     };
-    const under: (seconds: number) => number | null = HumanAuditMotion.floors(
+    const under: (seconds: number) => number | null = AutoMovieMotionHumanAuditMotion.floors(
       motion,
       subject,
     );
@@ -78,10 +78,10 @@ export namespace AutoMovieMotionHumanAuditGround {
     // one leg over each.
     const legs: Record<AutoMovieHumanSide, (seconds: number) => number | null> =
       {
-        left: HumanAuditMotion.feet(motion, subject, "left"),
-        right: HumanAuditMotion.feet(motion, subject, "right"),
+        left: AutoMovieMotionHumanAuditMotion.feet(motion, subject, "left"),
+        right: AutoMovieMotionHumanAuditMotion.feet(motion, subject, "right"),
       };
-    for (const t of HumanAuditMotion.grid(0, motion.duration, rate)) {
+    for (const t of AutoMovieMotionHumanAuditMotion.grid(0, motion.duration, rate)) {
       const floor: number | null = under(t);
       if (floor === null) continue;
       const leg: Record<AutoMovieHumanSide, number | null> = {
@@ -233,8 +233,8 @@ function plants(
     seconds: 0,
     where: "none",
   };
-  const frames: number[] = HumanAuditMotion.grid(0, motion.duration, rate);
-  for (const window of HumanAuditMotion.windows(motion, subject)) {
+  const frames: number[] = AutoMovieMotionHumanAuditMotion.grid(0, motion.duration, rate);
+  for (const window of AutoMovieMotionHumanAuditMotion.windows(motion, subject)) {
     const part: string = window.contact.part;
     if (
       window.contact.kind !== "plant" ||

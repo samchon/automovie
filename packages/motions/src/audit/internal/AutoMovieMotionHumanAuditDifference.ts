@@ -7,7 +7,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuditMotion as HumanAuditMotion } from "./AutoMovieMotionHumanAuditMotion";
+import { AutoMovieMotionHumanAuditMotion } from "./AutoMovieMotionHumanAuditMotion";
 
 /*
  * How far two displayed motions are apart: the largest distance between the
@@ -49,7 +49,7 @@ export namespace AutoMovieMotionHumanAuditDifference {
       seconds: 0,
       where: "none",
     };
-    for (const t of HumanAuditMotion.grid(
+    for (const t of AutoMovieMotionHumanAuditMotion.grid(
       0,
       Math.min(a.duration, b.duration),
       options.rate ?? 24,

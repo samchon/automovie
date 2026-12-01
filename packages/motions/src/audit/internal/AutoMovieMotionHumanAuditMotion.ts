@@ -1,6 +1,6 @@
 import type {
   AutoMovieHumanSide,
-  IAutoMovieMotionHumanAuditMotion as IAutoMovieMotionHumanAuditMotionContract,
+  IAutoMovieMotionHumanAuditMotion,
   IAutoMovieMotionHumanContactWindow,
 } from "@automovie/interface";
 
@@ -36,11 +36,11 @@ export namespace AutoMovieMotionHumanAuditMotion {
    * Returns: The windows, in action order.
    */
   export function windows(
-    motion: IAutoMovieMotionHumanAuditMotionContract,
+    motion: IAutoMovieMotionHumanAuditMotion,
     subject: string,
-  ): IAutoMovieMotionHumanAuditMotionContract.IWindow[] {
-    const out: IAutoMovieMotionHumanAuditMotionContract.IWindow[] = [];
-    const spans: readonly IAutoMovieMotionHumanAuditMotionContract.ISpan[] =
+  ): IAutoMovieMotionHumanAuditMotion.IWindow[] {
+    const out: IAutoMovieMotionHumanAuditMotion.IWindow[] = [];
+    const spans: readonly IAutoMovieMotionHumanAuditMotion.ISpan[] =
       motion.segments(subject);
     let final: number = -Infinity;
     for (const span of spans) final = Math.max(final, span.end);
@@ -82,11 +82,11 @@ export namespace AutoMovieMotionHumanAuditMotion {
    * person.
    */
   export function floors(
-    motion: IAutoMovieMotionHumanAuditMotionContract,
+    motion: IAutoMovieMotionHumanAuditMotion,
     subject: string,
   ): (seconds: number) => number | null {
     function rest(
-      w: IAutoMovieMotionHumanAuditMotionContract.IWindow,
+      w: IAutoMovieMotionHumanAuditMotion.IWindow,
     ): boolean {
       return (
         w.contact.support.kind === "ground" &&
@@ -94,16 +94,16 @@ export namespace AutoMovieMotionHumanAuditMotion {
         w.contact.support.height !== undefined
       );
     }
-    const bearing: IAutoMovieMotionHumanAuditMotionContract.IWindow[] = windows(
+    const bearing: IAutoMovieMotionHumanAuditMotion.IWindow[] = windows(
       motion,
       subject,
-    ).filter((w: IAutoMovieMotionHumanAuditMotionContract.IWindow): boolean =>
+    ).filter((w: IAutoMovieMotionHumanAuditMotion.IWindow): boolean =>
       BEARING.includes(w.contact.kind),
     );
     return (seconds: number): number | null => {
       let lowest: number | null = null;
       let borne: boolean = false;
-      let last: IAutoMovieMotionHumanAuditMotionContract.IWindow | undefined;
+      let last: IAutoMovieMotionHumanAuditMotion.IWindow | undefined;
       for (const w of bearing) {
         // A raised rest a sole point bears on (a stirrup's tread, a footrest: a declared socket at a declared height) holds that point, not a plane: the toes of a foot standing on a stirrup by its ball hang past the tread, so the floor stays the ground the person stood on.
         if (rest(w)) continue;
@@ -142,21 +142,21 @@ export namespace AutoMovieMotionHumanAuditMotion {
    * person.
    */
   export function feet(
-    motion: IAutoMovieMotionHumanAuditMotionContract,
+    motion: IAutoMovieMotionHumanAuditMotion,
     subject: string,
     side: AutoMovieHumanSide,
   ): (seconds: number) => number | null {
     const person: (seconds: number) => number | null = floors(motion, subject);
     const part: FeetPart = `${side}Foot`;
-    const own: IAutoMovieMotionHumanAuditMotionContract.IWindow[] = windows(
+    const own: IAutoMovieMotionHumanAuditMotion.IWindow[] = windows(
       motion,
       subject,
     ).filter(
-      (w: IAutoMovieMotionHumanAuditMotionContract.IWindow): boolean =>
+      (w: IAutoMovieMotionHumanAuditMotion.IWindow): boolean =>
         w.contact.part === part && BEARING.includes(w.contact.kind),
     );
     function ground(
-      w: IAutoMovieMotionHumanAuditMotionContract.IWindow | undefined,
+      w: IAutoMovieMotionHumanAuditMotion.IWindow | undefined,
     ): number | undefined {
       return w?.contact.support.kind === "ground"
         ? (w.contact.support.height ?? 0)
@@ -165,8 +165,8 @@ export namespace AutoMovieMotionHumanAuditMotion {
     return (seconds: number): number | null => {
       const floor: number | null = person(seconds);
       if (floor === null) return null;
-      let last: IAutoMovieMotionHumanAuditMotionContract.IWindow | undefined;
-      let next: IAutoMovieMotionHumanAuditMotionContract.IWindow | undefined;
+      let last: IAutoMovieMotionHumanAuditMotion.IWindow | undefined;
+      let next: IAutoMovieMotionHumanAuditMotion.IWindow | undefined;
       for (const w of own) {
         if (w.from <= seconds + 1e-9 && seconds <= w.to + 1e-9)
           return Math.min(floor, ground(w) ?? floor);

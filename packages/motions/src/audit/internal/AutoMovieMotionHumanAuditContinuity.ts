@@ -6,7 +6,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuditMotion as HumanAuditMotion } from "./AutoMovieMotionHumanAuditMotion";
+import { AutoMovieMotionHumanAuditMotion } from "./AutoMovieMotionHumanAuditMotion";
 
 /*
  * Whether every joint centre of a displayed motion travels a continuous,
@@ -84,7 +84,7 @@ export namespace AutoMovieMotionHumanAuditContinuity {
     limit: number = 0.005,
     floor: number = 0,
   ): IAutoMovieMotionHumanAuditContinuity.IResult {
-    const times: number[] = HumanAuditMotion.grid(0, motion.duration, rate);
+    const times: number[] = AutoMovieMotionHumanAuditMotion.grid(0, motion.duration, rate);
     const frames: IPoints[] = times.map(
       (t: number): IPoints => points(motion, subject, t),
     );

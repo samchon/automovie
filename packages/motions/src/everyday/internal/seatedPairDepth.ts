@@ -5,7 +5,7 @@ import type {
   IAutoMovieMotionHumanColliders,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuditTangleModel as Tangle } from "../../audit/internal/AutoMovieMotionHumanAuditTangleModel";
+import { AutoMovieMotionHumanAuditTangleModel } from "../../audit/internal/AutoMovieMotionHumanAuditTangleModel";
 
 /*
  * Measure one pair of seated-body segments beyond their built-in overlap. Use
@@ -31,8 +31,8 @@ export function seatedPairDepth(
   ): number => {
     if (a < 0 || b < 0) return 0;
     return Math.max(
-      Tangle.excess(model, placed, a, b),
-      Tangle.excess(model, placed, b, a),
+      AutoMovieMotionHumanAuditTangleModel.excess(model, placed, a, b),
+      AutoMovieMotionHumanAuditTangleModel.excess(model, placed, b, a),
     );
   };
 }

@@ -14,7 +14,7 @@ import type {
 } from "@automovie/interface";
 
 import { HumanLinkCertificate } from "../../posture/internal/HumanLinkCertificate";
-import { AutoMovieMotionHumanAuditTangleModel as M } from "./AutoMovieMotionHumanAuditTangleModel";
+import { AutoMovieMotionHumanAuditTangleModel } from "./AutoMovieMotionHumanAuditTangleModel";
 import { prepareMotionHumanAuditDepths } from "./prepareMotionHumanAuditDepths";
 
 /*
@@ -94,11 +94,11 @@ export namespace AutoMovieMotionHumanAuditTangleMargin {
       (
         p: IAutoMovieMotionHumanColliders.IPlaced,
         i: number,
-      ): IAutoMovieVector3 => M.centre(p, m.parts[i]!),
+      ): IAutoMovieVector3 => AutoMovieMotionHumanAuditTangleModel.centre(p, m.parts[i]!),
     );
 
     // Each segment read in is prepared once for this placement.
-    const targets: NonNullable<Parameters<typeof M.beyond>[4]> = [];
+    const targets: NonNullable<Parameters<typeof AutoMovieMotionHumanAuditTangleModel.beyond>[4]> = [];
     for (let i: number = 0; i < placed.length; i++)
       for (let j: number = i + 1; j < placed.length; j++) {
         if (m.related[i]![j]!) continue;
@@ -219,9 +219,9 @@ export namespace AutoMovieMotionHumanAuditTangleMargin {
       (
         p: IAutoMovieMotionHumanColliders.IPlaced,
         i: number,
-      ): IAutoMovieVector3 => M.centre(p, model.parts[i]!),
+      ): IAutoMovieVector3 => AutoMovieMotionHumanAuditTangleModel.centre(p, model.parts[i]!),
     );
-    const targets: NonNullable<Parameters<typeof M.beyond>[4]> = [];
+    const targets: NonNullable<Parameters<typeof AutoMovieMotionHumanAuditTangleModel.beyond>[4]> = [];
     return {
       model,
       placed,
@@ -315,11 +315,11 @@ export namespace AutoMovieMotionHumanAuditTangleMargin {
     placed: readonly IAutoMovieMotionHumanColliders.IPlaced[],
     i: number,
     j: number,
-    targets: Parameters<typeof M.beyond>[4],
+    targets: Parameters<typeof AutoMovieMotionHumanAuditTangleModel.beyond>[4],
   ): IOwnResult {
     const room: Float64Array = new Float64Array(m.parts[i]!.probes.length);
-    const over: Float64Array = M.beyond(m, placed, i, j, targets, room);
-    const reference: Float64Array = M.reference(m, i, j);
+    const over: Float64Array = AutoMovieMotionHumanAuditTangleModel.beyond(m, placed, i, j, targets, room);
+    const reference: Float64Array = AutoMovieMotionHumanAuditTangleModel.reference(m, i, j);
     let excess: number = 0;
     let grows: number = -Infinity;
     for (let k: number = 0; k < over.length; k++) {

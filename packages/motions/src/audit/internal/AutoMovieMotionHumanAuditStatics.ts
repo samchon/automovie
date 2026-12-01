@@ -16,7 +16,7 @@ import type {
 
 import { HumanContactWindow } from "../../law/internal/HumanContactWindow";
 import { HumanSupportPatch } from "../../posture/internal/HumanSupportPatch";
-import { AutoMovieMotionHumanAuditMotion as HumanAuditMotion } from "./AutoMovieMotionHumanAuditMotion";
+import { AutoMovieMotionHumanAuditMotion } from "./AutoMovieMotionHumanAuditMotion";
 
 /*
  * Whether the loads a motion declares on its contacts can hold the body still.
@@ -29,7 +29,7 @@ import { AutoMovieMotionHumanAuditMotion as HumanAuditMotion } from "./AutoMovie
  * The reading is how far, horizontally, the centre of mass lies outside that
  * region, zero inside.
  *
- * A foot's patch is the outline of its sole where it bears (`HumanFoot.base`,
+ * A foot's patch is the outline of its sole where it bears (`readHumanFoot`,
  * the base of support's own owner); every other contact's patch is its point,
  * the engine's point of its `region` or of its part's default region
  * (`HumanContactWindow.REGIONS`), on the displayed bones. An instant is read
@@ -64,7 +64,7 @@ export namespace AutoMovieMotionHumanAuditStatics {
     rate: number = 24,
   ): IAutoMovieMotionHumanAuditMeasure {
     const windows: IAutoMovieMotionHumanAuditMotion.IWindow[] =
-      HumanAuditMotion.windows(motion, subject);
+      AutoMovieMotionHumanAuditMotion.windows(motion, subject);
     const lead: number =
       1 /
       AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassFrequency(
@@ -73,7 +73,7 @@ export namespace AutoMovieMotionHumanAuditStatics {
         ),
       );
     const bound: number = SHARE * body.measure.stature;
-    const times: number[] = HumanAuditMotion.grid(0, motion.duration, rate);
+    const times: number[] = AutoMovieMotionHumanAuditMotion.grid(0, motion.duration, rate);
 
     // Each grid instant's centre placed once within this measure:
     // consecutive held instants share their neighbours' centres.

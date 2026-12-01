@@ -6,7 +6,7 @@ import type {
   IAutoMovieResolvedBone,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuditMotion as HumanAuditMotion } from "./AutoMovieMotionHumanAuditMotion";
+import { AutoMovieMotionHumanAuditMotion } from "./AutoMovieMotionHumanAuditMotion";
 
 /*
  * Whether every bone turns continuously: the orientation counterpart of the
@@ -62,7 +62,7 @@ export namespace AutoMovieMotionHumanAuditSpin {
     rate: number = 24,
     limit: number = SNAP,
   ): IAutoMovieMotionHumanAuditSpin.IResult {
-    const times: number[] = HumanAuditMotion.grid(0, motion.duration, rate);
+    const times: number[] = AutoMovieMotionHumanAuditMotion.grid(0, motion.duration, rate);
     const frames: IBones[] = times.map(
       (t: number): IBones => motion.bones(subject, t),
     );

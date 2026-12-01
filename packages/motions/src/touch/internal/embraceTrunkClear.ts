@@ -7,8 +7,8 @@ import type {
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuditTangleMargin as Margin } from "../../audit/internal/AutoMovieMotionHumanAuditTangleMargin";
-import { AutoMovieMotionHumanAuditTangleModel as M } from "../../audit/internal/AutoMovieMotionHumanAuditTangleModel";
+import { AutoMovieMotionHumanAuditTangleMargin } from "../../audit/internal/AutoMovieMotionHumanAuditTangleMargin";
+import { AutoMovieMotionHumanAuditTangleModel } from "../../audit/internal/AutoMovieMotionHumanAuditTangleModel";
 import { HumanColliders } from "../../posture/internal/HumanColliders";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
@@ -95,22 +95,22 @@ export function embraceTrunkClear(
     // its row order for the solver, with zero in pairs outside this mask.
     const enabled: boolean[] = segments.map(
       ({ bone }): boolean =>
-        !ARMS.test(M.group(bone)) && (head || !HEAD.test(bone)),
+        !ARMS.test(AutoMovieMotionHumanAuditTangleModel.group(bone)) && (head || !HEAD.test(bone)),
     );
     function heard(): void {}
-    const incoming: NonNullable<Parameters<typeof Margin.entering>[4]> = {
+    const incoming: NonNullable<Parameters<typeof AutoMovieMotionHumanAuditTangleMargin.entering>[4]> = {
       due: (index: number): boolean => enabled[index % segments.length] === true,
       heard,
     };
     for (const frame of placed) {
-      const outgoing: NonNullable<Parameters<typeof Margin.entering>[4]> = {
+      const outgoing: NonNullable<Parameters<typeof AutoMovieMotionHumanAuditTangleMargin.entering>[4]> = {
         due: (index: number): boolean =>
           enabled[Math.floor(index / frame.length)] === true,
         heard,
       };
-      for (const pair of Margin.entering(mine, segments, theirs, frame, outgoing))
+      for (const pair of AutoMovieMotionHumanAuditTangleMargin.entering(mine, segments, theirs, frame, outgoing))
         record(pair.a, pair.b, pair.depth);
-      for (const pair of Margin.entering(theirs, frame, mine, segments, incoming))
+      for (const pair of AutoMovieMotionHumanAuditTangleMargin.entering(theirs, frame, mine, segments, incoming))
         record(pair.b, pair.a, pair.depth);
     }
     return deepest;
