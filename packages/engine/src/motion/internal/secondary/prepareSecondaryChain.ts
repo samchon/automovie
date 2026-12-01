@@ -7,7 +7,7 @@ import type {
 
 import { AutoMovieEngineQuaternion } from "../../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../../../math/AutoMovieEngineVector3";
-import { AutoMovieEngineMathRotation } from "../../../math/internal/AutoMovieEngineMathRotation";
+import { shortestArcBetween } from "../../../math/internal/shortestArcBetween";
 import { dampedOscillator } from "./dampedOscillator";
 import { projectSecondaryCollider } from "./projectSecondaryCollider";
 
@@ -159,7 +159,7 @@ export function prepareSecondaryChain(
         segments.push({
           base,
           tip,
-          swing: AutoMovieEngineMathRotation.rotationBetween(
+          swing: shortestArcBetween(
             rest,
             AutoMovieEngineVector3.subtract(tip, base),
           ),

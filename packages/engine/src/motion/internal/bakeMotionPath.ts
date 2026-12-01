@@ -7,7 +7,7 @@ import { AutoMovieEngineFilmTolerance } from "../../constants/AutoMovieEngineFil
 import { gaussLegendre8 } from "../../geometry/internal/gaussLegendre8";
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
-import { AutoMovieEngineMathRotation } from "../../math/internal/AutoMovieEngineMathRotation";
+import { shortestArcBetween } from "../../math/internal/shortestArcBetween";
 import { quaternionFromBasis } from "../../math/internal/quaternionFromBasis";
 import type { IPathCubic } from "./catmullRomSegment";
 
@@ -162,7 +162,7 @@ export function carry(
 ): IAutoMovieQuaternion {
   return AutoMovieEngineQuaternion.normalize(
     AutoMovieEngineQuaternion.multiply(
-      AutoMovieEngineMathRotation.rotationBetween(from, to),
+      shortestArcBetween(from, to),
       frame,
     ),
   );
