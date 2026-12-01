@@ -1,11 +1,12 @@
 import { AutoMovieEngineRomTolerance } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanDefaultProvisional,
+  IAutoMovieMotionHumanPreparedPart,
 } from "@automovie/interface";
 
+import { prepareHumanPart } from "../compose/prepared/prepareHumanPart";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 
 /**
@@ -821,7 +822,7 @@ export namespace AutoMovieMotionHumanDefaults {
    *
    * Call it wherever a law or a command needs a number the scene does not
    * give, and put the returned `use` in the part the command returns
-   * (`IAutoMovieMotionHumanAuthoring.IPart.defaults`); a value read and not
+   * (`IAutoMovieMotionHumanPreparedPart.defaults`); a value read and not
    * reported leaves the plan's defaults report incomplete. The value is:
    *
    * - the act's override, where `override` declared one for this key in this
@@ -932,21 +933,19 @@ export namespace AutoMovieMotionHumanDefaults {
    * @param props `overrides`, each a `key`, the `value` in that key's unit
    *   (`ENTRIES[key].unit`), and a `citation` (author, year and table or
    *   figure) that must not be empty; each key at most once.
-   * @returns A part with no channel writers, events, claims, leans or
-   *   attachments; its `defaults` hold one use per override, cited by its
-   *   citation and marked overridden.
+   * @returns A part with no track, event, contact or claim; its `defaults`
+   *   hold one use per override, cited by its citation and marked
+   *   overridden.
    * @throws {AutoMovieMotionHumanRefusal} `parameter` on
    *   `overrides[i].citation` when a citation is empty or blank (fix: cite the
    *   study or measurement the overriding value comes from), and on
    *   `overrides[i].key` when a key appears twice (fix: override each default
    *   once).
-   * @todo Returns a stateful part; its body must prepare an
-   *   `IAutoMovieMotionHumanPreparedPart` and return that.
    */
   export function override(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanDefault.IOverrides,
-  ): IAutoMovieMotionHumanAuthoring.IPart {
+  ): IAutoMovieMotionHumanPreparedPart {
     const declared: Map<
       IAutoMovieMotionHumanDefault.Key,
       IAutoMovieMotionHumanDefault.IOverride
@@ -975,21 +974,17 @@ export namespace AutoMovieMotionHumanDefaults {
       },
     );
     OVERRIDES.set(context, declared);
-    return {
-      primitives: [],
-      modifiers: [],
-      events: [],
-      claims: [],
+    return prepareHumanPart({
       defaults: [...declared.values()].map(
-        (item: IAutoMovieMotionHumanDefault.IOverride) =>
+        (
+          item: IAutoMovieMotionHumanDefault.IOverride,
+        ): IAutoMovieMotionHumanDefault.IUse =>
           valued(ENTRIES[item.key], item.value, true, {
             type: "cited",
             citation: item.citation,
           }).use,
       ),
-      leans: [],
-      attachments: [],
-    };
+    });
   }
 }
 

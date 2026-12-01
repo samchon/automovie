@@ -1,6 +1,6 @@
 import type {
-  IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanDefault,
+  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanRefusal,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
@@ -17,8 +17,9 @@ import { motionActionContext } from "../../internal/motionActionContext";
  * Scenarios:
  *
  * 1. Overriding the hand-over overlap with 0.4 s returns a part with no
- *    writers whose one use is the override, cited and overridden; a later
- *    reading in the same occurrence reads 0.4 s with the same basis.
+ *    track, event, contact or claim whose one use is the override, cited and
+ *    overridden; a later reading in the same occurrence reads 0.4 s with the
+ *    same basis.
  * 2. Another occurrence's reading still reads the entry.
  * 3. An empty citation is refused on `overrides[0].citation`, and a key given
  *    twice on `overrides[1].key`, each with one repair.
@@ -32,7 +33,7 @@ export async function test_motions_authoring_defaults_override(): Promise<void> 
   const context = motionActionContext(body, {}, { seed: "one" });
   const other = motionActionContext(body, {}, { seed: "two" });
   const citation: string = "test: a slower partner";
-  const part: IAutoMovieMotionHumanAuthoring.IPart =
+  const part: IAutoMovieMotionHumanPreparedPart =
     AutoMovieMotionHumanDefaults.override(context, {
       overrides: [{ key: "handover.overlap", value: 0.4, citation }],
     });
@@ -40,8 +41,10 @@ export async function test_motions_authoring_defaults_override(): Promise<void> 
     AutoMovieMotionHumanDefaults.value(context, { key: "handover.overlap" });
   TestValidator.predicate(
     "the override's part reports it and a later reading takes it",
-    part.primitives.length === 0 &&
-      part.modifiers.length === 0 &&
+    part.tracks.length === 0 &&
+      part.events.length === 0 &&
+      part.contacts.length === 0 &&
+      part.claims.length === 0 &&
       part.defaults.length === 1 &&
       part.defaults[0]!.key === "handover.overlap" &&
       part.defaults[0]!.value === 0.4 &&
