@@ -4,7 +4,7 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeFriction } from "../../core/AutoMovieArchetypeFriction";
-import type { AutoMovieArchetypeCart } from "../AutoMovieArchetypeCart";
+import { AutoMovieArchetypeCart } from "../AutoMovieArchetypeCart";
 import { CartRecipe } from "./CartRecipe";
 import { CartWheel } from "./CartWheel";
 
@@ -292,7 +292,7 @@ export namespace CartCoach {
         frame: AutoMovieArchetypeFrame.facing(
           AutoMovieEngineVector3.create(
             (sign * BOX_HANDS.apart) / 2,
-            CartRecipe.CARRIAGE.box + CartRecipe.REST.elbow,
+            CartRecipe.CARRIAGE.box + AutoMovieArchetypeCart.REST.elbow,
             wheelbase + 0.225 + BOX_HANDS.ahead,
           ),
           AutoMovieEngineVector3.create(0, 1, 0),
@@ -300,7 +300,7 @@ export namespace CartCoach {
         ),
         extent: null,
         grip: "power",
-        aperture: CartRecipe.LINE,
+        aperture: AutoMovieArchetypeCart.LINE,
       });
   }
 }

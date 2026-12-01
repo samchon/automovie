@@ -21,9 +21,11 @@ import { AutoMovieArchetypeWheelbarrow } from "./AutoMovieArchetypeWheelbarrow";
 import { CartFit } from "./internal/CartFit";
 import { CartRecipe } from "./internal/CartRecipe";
 import { cartTowed } from "./internal/cartTowed";
-import { createCartMeasures } from "./internal/createCartMeasures";
+import type { ICartRest } from "./internal/ICartRest";
 import { createCartParts } from "./internal/createCartParts";
 import { towingAxle } from "../core/internal/towingAxle";
+import { EquineHarness } from "../animals/equine/EquineHarness";
+import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
 
 /** Constructs the cart archetype from its recipe. */
 export namespace AutoMovieArchetypeCart {
@@ -258,56 +260,53 @@ export namespace AutoMovieArchetypeCart {
    * A wheelbarrow handgrip's length, metres: the 130 mm of the Matador M-130-L4
    * data sheet.
    */
-  export const GRIP: typeof createCartMeasures.GRIP = CartRecipe.GRIP;
+  export const GRIP: number = 0.13;
   /**
    * How far a cart's single tree stands ahead of its axle, metres, an estimate
    * no source gives. It sets how far the coupling stands ahead of the axle, so
    * a towing ride reads it.
    */
-  export const SINGLE_TREE: typeof createCartMeasures.SINGLE_TREE =
-    CartRecipe.SINGLE_TREE;
+  export const SINGLE_TREE: number = 0.9;
   /**
    * The rest shape of a cart's driving lines, metres: `elbow`, the height above
    * the seat that each line's held run is laid toward, the mean elbow rest
    * height of ANSUR II's women and men. It shapes the lines at rest only.
    */
-  export const REST: typeof createCartMeasures.REST = CartRecipe.REST;
+  export const REST: Readonly<ICartRest> = {
+    elbow: (0.2324 + 0.245) / 2,
+  };
   /**
    * A single horse's driving lines' length from the bit, metres: the 14 ft of
    * stock horse lines.
    */
-  export const LINES: typeof createCartMeasures.LINES = CartRecipe.LINES;
+  export const LINES: number = 14 * AutoMovieArchetypeUnits.FOOT;
   /** A single horse's driving line's width, metres: 3/4 in leather reins. */
-  export const LINE: typeof createCartMeasures.LINE = CartRecipe.LINE;
+  export const LINE: number = (3 / 4) * AutoMovieArchetypeUnits.INCH;
   /**
    * A trace's radius, metres: the harness's own strap, a construction estimate
    * that no act reads.
    */
-  export const TRACE: typeof createCartMeasures.TRACE = CartRecipe.TRACE;
+  export const TRACE: number = EquineHarness.ESTIMATES.strap;
   /**
    * A rickshaw seat's height above the ground, metres, an estimate no source
    * gives.
    */
-  export const RICKSHAW_SEAT: typeof createCartMeasures.RICKSHAW_SEAT =
-    CartRecipe.RICKSHAW_SEAT;
+  export const RICKSHAW_SEAT: number = 0.9;
   /**
    * How far apart a rickshaw's shafts stand at the runner's hands, centre to
    * centre, metres, an estimate no source gives.
    */
-  export const RICKSHAW_SHAFTS: typeof createCartMeasures.RICKSHAW_SHAFTS =
-    CartRecipe.RICKSHAW_SHAFTS;
+  export const RICKSHAW_SHAFTS: number = 0.55;
   /**
    * A rickshaw seat's width, metres: 21 in, from the Hong Kong public rickshaw
    * rules of 1882.
    */
-  export const RICKSHAW_SEAT_WIDTH: typeof createCartMeasures.RICKSHAW_SEAT_WIDTH =
-    CartRecipe.RICKSHAW_SEAT_WIDTH;
+  export const RICKSHAW_SEAT_WIDTH: number = 21 * AutoMovieArchetypeUnits.INCH;
   /**
    * A rickshaw footboard's distance ahead of the seat, metres: 23 in from the
    * seat to the footboard's front, from the same rules.
    */
-  export const RICKSHAW_FOOTBOARD: typeof createCartMeasures.RICKSHAW_FOOTBOARD =
-    CartRecipe.RICKSHAW_FOOTBOARD;
+  export const RICKSHAW_FOOTBOARD: number = 23 * AutoMovieArchetypeUnits.INCH;
 
   /**
    * A limber's frame, measured and derived from The Ordnance Manual (1861), pp.
