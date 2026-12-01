@@ -7,8 +7,8 @@ import type {
 
 import { AutoMovieEngineQuaternion } from "../../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineMotionAirborneRotation } from "../../AutoMovieEngineMotionAirborneRotation";
+import { AutoMovieEngineMotionAirborneTakeoff } from "../../AutoMovieEngineMotionAirborneTakeoff";
 import { isNativeAirborneHistory } from "./isNativeAirborneHistory";
-import { AirborneTakeoffAngles } from "./AirborneTakeoffAngles";
 import { AirborneTakeoffJacobian } from "./AirborneTakeoffJacobian";
 import { MotionTrajectoryPartition } from "../trajectory/MotionTrajectoryPartition";
 
@@ -99,7 +99,7 @@ export function AirborneTakeoffTrial(
           partition,
         });
       const end: IAutoMovieSolveAirborneTakeoff.IAngles =
-        AirborneTakeoffAngles.unwrapped(
+        AutoMovieEngineMotionAirborneTakeoff.unwrapped(
           {
             ...flight,
             orientation: (seconds: number): IAutoMovieQuaternion =>

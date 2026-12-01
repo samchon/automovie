@@ -233,7 +233,7 @@ export namespace AirborneMomentumDefect {
    * message also carries the complete numeric context when a reporter truncates
    * nested properties. Error identity, stack and rejection survive. Read the
    * unresolved interval's start, rejected endpoint and failed physical probe;
-   * the pure history shares cached instants, and secondary failures are
+   * the pure history answers each again, and secondary failures are
    * recorded. Neither the original rejection nor any successful numerical path
    * changes.
    */

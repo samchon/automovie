@@ -7,6 +7,7 @@ import type {
 
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
+import { AutoMovieEngineMotionTrajectory } from "./AutoMovieEngineMotionTrajectory";
 import { AirborneQuadratureAggregate } from "./internal/AirborneQuadratureAggregate";
 import type { AirborneQuadratureAggregateTypes } from "./internal/AirborneQuadratureAggregateTypes";
 import { AirborneTakeoffAngles } from "./internal/airborne/AirborneTakeoffAngles";
@@ -554,18 +555,47 @@ export namespace AutoMovieEngineMotionAirborneTakeoff {
   }
 
   /**
-   * Read touchdown attitude with somersault and twist unwrapped across flight
-   * knots.
+   * Accumulate whole turns on the same nearest-angle branches as the public
+   * takeoff reader. A turn between observations must remain below pi radians.
+   * @param flight The actual solved numeric flight.
+   * @param frame Unit reference orientation, inverted once for this pass.
+   * @returns Unwrapped endpoint angles, radians.
    *
-   * @param flight The body's orientation through flight.
-   * @param frame The take-off frame.
-   * @returns The unwrapped touchdown attitude in radians.
+   * States observations, units, reference ownership and winding premise. The
+   * nearest principal branch follows continuity under the stated pi bound.
+   * Invert once, read the existing chart, accumulate the two cyclic angles.
+   * Observes on the default step without a new angle tolerance.
+   * Linear reads in flight duration over the original observation step. Both
+   * public and shooting paths share this unchanged branch calculation. Only
+   * current numeric angles survive each read; no history is retained.
    */
   export function unwrapped(
     flight: IAutoMovieIntegrateAirborneRotation.IFlight,
     frame: IAutoMovieQuaternion,
   ): IAutoMovieSolveAirborneTakeoff.IAngles {
-    return AirborneTakeoffAngles.unwrapped(flight, frame);
+    const into: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(frame);
+    let somersault: number = 0;
+    let twist: number = 0;
+    let tilt: number = 0;
+    const step: number =
+      AutoMovieEngineMotionTrajectory.integrateMotionTrajectoryStep();
+    const count: number = Math.ceil((flight.t1 - flight.t0) / step) + 1;
+    for (let k: number = 0; k < count; k++) {
+      const seconds: number =
+        k === count - 1 ? flight.t1 : flight.t0 + k * step;
+      const angles: IAutoMovieSolveAirborneTakeoff.IAngles =
+        AirborneTakeoffAngles(into, flight.orientation(seconds));
+      somersault =
+        angles.somersault +
+        2 *
+          Math.PI *
+          Math.round((somersault - angles.somersault) / (2 * Math.PI));
+      twist =
+        angles.twist +
+        2 * Math.PI * Math.round((twist - angles.twist) / (2 * Math.PI));
+      tilt = angles.tilt;
+    }
+    return { somersault, tilt, twist };
   }
   /** A vector integrand and the error budget {@link quadrature} meets. */
   export interface IQuadratureProps {
@@ -615,6 +645,3 @@ export namespace AutoMovieEngineMotionAirborneTakeoff {
     weights: (value: readonly number[]) => readonly number[];
   }
 }
-
-type IAirborneTakeoffQuadratureProps =
-  AutoMovieEngineMotionAirborneTakeoff.IQuadratureProps;

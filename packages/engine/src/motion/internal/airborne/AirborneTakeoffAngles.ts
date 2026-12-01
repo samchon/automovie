@@ -1,12 +1,10 @@
 import type {
-  IAutoMovieIntegrateAirborneRotation,
   IAutoMovieQuaternion,
   IAutoMovieSolveAirborneTakeoff,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { AutoMovieEngineQuaternion } from "../../../math/AutoMovieEngineQuaternion";
-import { AutoMovieEngineMotionTrajectory } from "../../AutoMovieEngineMotionTrajectory";
 import { AirborneTakeoffAnglesData } from "./internal/AirborneTakeoffAnglesData";
 
 /*
@@ -41,52 +39,4 @@ export function AirborneTakeoffAngles(
     AirborneTakeoffAnglesData.LATERAL,
   );
   return { somersault, tilt, twist: Math.atan2(-lateral.z, lateral.x) };
-}
-
-/*
- * The shared angle chart's continuous branch reader.
- */
-export namespace AirborneTakeoffAngles {
-  /*
-   * Accumulate whole turns on the same nearest-angle branches as the public
-   * takeoff reader. A turn between observations must remain below pi radians.
-   * Parameter flight: The actual solved numeric flight.
-   * Parameter frame: Unit reference orientation, inverted once for this pass.
-   * Returns: Unwrapped endpoint angles, radians.
-   *
-   * States observations, units, reference ownership and winding premise. The
-   * nearest principal branch follows continuity under the stated pi bound.
-   * Invert once, read the existing chart, accumulate the two cyclic angles.
-   * Retains the original default-step observer without a new angle tolerance.
-   * Linear reads in flight duration over the original observation step. Both
-   * public and shooting paths share this unchanged branch calculation. Only
-   * current numeric angles survive each read; no history is retained.
-   */
-  export function unwrapped(
-    flight: IAutoMovieIntegrateAirborneRotation.IFlight,
-    frame: IAutoMovieQuaternion,
-  ): IAutoMovieSolveAirborneTakeoff.IAngles {
-    const into: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(frame);
-    let somersault: number = 0;
-    let twist: number = 0;
-    let tilt: number = 0;
-    const step: number = AutoMovieEngineMotionTrajectory.integrateMotionTrajectoryStep();
-    const count: number = Math.ceil((flight.t1 - flight.t0) / step) + 1;
-    for (let k: number = 0; k < count; k++) {
-      const seconds: number =
-        k === count - 1 ? flight.t1 : flight.t0 + k * step;
-      const angles: IAutoMovieSolveAirborneTakeoff.IAngles =
-        AirborneTakeoffAngles(into, flight.orientation(seconds));
-      somersault =
-        angles.somersault +
-        2 *
-          Math.PI *
-          Math.round((somersault - angles.somersault) / (2 * Math.PI));
-      twist =
-        angles.twist +
-        2 * Math.PI * Math.round((twist - angles.twist) / (2 * Math.PI));
-      tilt = angles.tilt;
-    }
-    return { somersault, tilt, twist };
-  }
 }
