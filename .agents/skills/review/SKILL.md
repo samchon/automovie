@@ -7,11 +7,13 @@ description: Runs automovie's self-review of a change.
 
 ## Review rules
 
-Read the declared scope as a whole in the current checkout each round. Review every feature in it, including those already considered done. Trace the scope through consumers, tests, generated output, CI and supported platforms.
+Read the declared scope as a whole in the current checkout each round. Review every feature in it, including those already considered done. Trace the scope through consumers, tests, generated output, CI and supported platforms. For a change to documents or skills only, review only its diff.
 
 Judge a change by the laws it must satisfy and its measured cost, never by identity with the output it replaces.
 
-Fix defects introduced, worsened or already present within the scope. Report defects outside it. For a finding based on the [writing rules](../prompting/documentation.md), name the misreading it causes. Discard unsupported preferences.
+Fix defects introduced, worsened or already present within the scope. Report defects outside it.
+
+For a finding based on the [writing rules](../prompting/documentation.md), name the misreading it causes. Discard unsupported preferences.
 
 Review Evidence-covered code once under [contracts](../contracts/SKILL.md). Check that each answer is true and complete, and verify each fix at its cause.
 
@@ -29,4 +31,4 @@ Review the base-to-head diff and uncommitted work. Report:
 
 ## Individual self-review
 
-In an issue campaign, review one pushed commit's diff. The whole change still needs an overall self-review.
+In an issue campaign, review one pushed commit's diff.
