@@ -6,9 +6,9 @@ import type { IAutoMovieSolidSurface } from "./IAutoMovieSolidSurface";
 
 /**
  * What a split derives from its declared planes
- * (`IAutoMovieConstructionSplit.ICut`, `ICompose`): a child's rail as its skin
- * cut by planes written in a named frame, and from a composed end the forks on
- * the host's ring, the seam planes and every child's rail.
+ * (`IAutoMovieConstructionSplit.ICut`, `ICompose`). A cut gives a child's rail
+ * as its skin cut by planes written in a named frame. A composed end gives the
+ * forks on the host's ring, the seam planes and every child's rail.
  */
 export namespace IAutoMovieConstructionSplitCompose {
   /**
@@ -105,9 +105,9 @@ export namespace IAutoMovieConstructionSplitCompose {
 
     /**
      * Each seam's valley as the seam's knots `[along, depth]`, mm, in the
-     * seam's own plane coordinates from its first fork on the host's ring
-     * (`AutoMovieEngineConstructionSplitSeam.create`): at each place along the
-     * chord the deeper of the two children's cuts by the seam plane.
+     * seam's plane coordinates from its first fork on the host's ring
+     * (`AutoMovieEngineConstructionSplitSeam.create`). At each place along the
+     * chord, it is the deeper of the two children's cuts by the seam plane.
      */
     valleys: [number, number][][];
 

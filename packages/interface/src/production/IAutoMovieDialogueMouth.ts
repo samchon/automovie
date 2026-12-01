@@ -17,8 +17,8 @@ export interface IAutoMovieDialogueMouth {
 
   /**
    * MPEG-4 viseme weights, each in [0, 1] and summing to 1, for a VRM or
-   * imported model. A line with phoneme chunks gives its coarticulated visemes;
-   * a line without them gives `aa` at the jaw's fraction of the maximum speech
+   * imported model. A line with phoneme chunks gives its coarticulated visemes.
+   * A line without them gives `aa` at the jaw's fraction of the maximum speech
    * opening and `sil` for the rest.
    */
   visemes: IAutoMovieHumanVisemeWeights;

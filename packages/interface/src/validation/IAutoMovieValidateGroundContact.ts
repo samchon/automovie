@@ -22,12 +22,12 @@ export namespace IAutoMovieValidateGroundContact {
     footBones?: readonly AutoMovieHumanoidBone[];
 
     /**
-     * Whole-body capsule proxies swept against the ground. Each is a
-     * `from → to` bone segment with a radius. Its lowest surface point
-     * (`min(from.y, to.y) − radius`, sampled per endpoint against a
-     * heightfield) must stay above the ground, so a hand, hip, elbow or prop
-     * clipping through the floor is reported. A capsule on a missing or
-     * detached bone is a `type` error. Omit to check only `footBones`.
+     * Whole-body capsule proxies swept against the ground. Each is a `from →
+     * to` bone segment with a radius. Its lowest surface point, `min(from.y,
+     * to.y) − radius`, must stay above the ground. It is sampled per endpoint
+     * against a heightfield, so a hand, hip, elbow or prop clipping through the
+     * floor is reported. A capsule on a missing or detached bone is a `type`
+     * error. Omit to check only `footBones`.
      */
     capsules?: readonly IAutoMovieCapsuleProxy[];
 
@@ -50,9 +50,9 @@ export namespace IAutoMovieValidateGroundContact {
     restFrames?: Partial<Record<AutoMovieHumanoidBone, IAutoMovieRestFrame>>;
 
     /**
-     * Marker that opts the clip out of the ground-contact expectation: a
-     * deliberate pass-through (a phasing ghost, a stylized float) sets this and
-     * the matching warnings are suppressed.
+     * Marker that opts the clip out of the ground-contact expectation. Set it
+     * for a deliberate pass-through, such as a phasing ghost or a stylized
+     * float, to suppress the matching warnings.
      */
     physicsIntent?: string;
   }

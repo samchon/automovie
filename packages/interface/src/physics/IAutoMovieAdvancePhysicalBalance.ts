@@ -9,9 +9,9 @@ export namespace IAutoMovieAdvancePhysicalBalance {
   /**
    * Advance one body's generic recovery controller from actual floor manifolds.
    * Root tracking is withdrawn on unrecoverable support loss. Recovery requests
-   * use the shared support-swing interpolator and bounded endpoint motors;
-   * their completed placements remain offsets on subsequent authored goals, so
-   * the planner and physical support do not snap apart at landing.
+   * use the shared support-swing interpolator and bounded endpoint motors.
+   * Their completed placements remain offsets on later authored goals, so the
+   * planner and physical support do not snap apart at landing.
    */
   export interface IResult {
     /**
@@ -35,11 +35,10 @@ export namespace IAutoMovieAdvancePhysicalBalance {
      */
     goals: Record<string, IAutoMovieVector3>;
     /**
-     * A lifted swing's path as its drive takes it, metres: the clearance it
-     * rises by and how much further its lowest point hangs below its endpoint
-     * than when planted, so the joints' reference is fit to the same path.
-     * Absent while no limb swings. A second lifted swing, as a quadruped's gait
-     * swings two legs at once, has its own, as `pair`.
+     * A lifted swing's path as its drive takes it, metres, so the joints'
+     * reference is fit to the same path. Absent while no limb swings. A second
+     * lifted swing, as a quadruped's gait swings two legs at once, has its own,
+     * as `pair`.
      */
     swing?: IResultSwing;
   }
