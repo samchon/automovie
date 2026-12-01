@@ -27,10 +27,8 @@ import { prepareHumanChange } from "../compose/prepared/prepareHumanChange";
 import { prepareHumanPart } from "../compose/prepared/prepareHumanPart";
 import { mixHumanPosture } from "../posture/internal/mixHumanPosture";
 import { AutoMovieMotionHumanFrame } from "./AutoMovieMotionHumanFrame";
-import {
-  type IInfluenceKeyTime,
-  influenceKeyTimes,
-} from "./internal/influenceKeyTimes";
+import type { IInfluenceKeyTime } from "./internal/IInfluenceKeyTime";
+import { influenceKeyTimes } from "./internal/influenceKeyTimes";
 import { readHumanStance } from "./internal/readHumanStance";
 
 /**

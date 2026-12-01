@@ -53,10 +53,8 @@ import type { IHumanChangeKey } from "../compose/prepared/IHumanChangeKey";
 import { joinHumanParts } from "../compose/prepared/joinHumanParts";
 import { prepareHumanChange } from "../compose/prepared/prepareHumanChange";
 import { prepareHumanPart } from "../compose/prepared/prepareHumanPart";
-import {
-  type IInfluenceKeyTime,
-  influenceKeyTimes,
-} from "./internal/influenceKeyTimes";
+import type { IInfluenceKeyTime } from "./internal/IInfluenceKeyTime";
+import { influenceKeyTimes } from "./internal/influenceKeyTimes";
 import { readHumanStance } from "./internal/readHumanStance";
 import type { IHumanTrunkPoseSpinal } from "../compose/internal/IHumanTrunkPoseSpinal";
 import type { IHumanTrunkPoseKneeAngles } from "../compose/internal/IHumanTrunkPoseKneeAngles";

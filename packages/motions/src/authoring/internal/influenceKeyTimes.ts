@@ -1,5 +1,7 @@
 import type { IAutoMovieMotionInfluence } from "@automovie/interface";
 
+import type { IInfluenceKeyTime } from "./IInfluenceKeyTime";
+
 /*
  * The seconds a change under an influence is keyed at: its opening and closing,
  * the ends of its ramps and, where `live`, every tenth of a second between them
@@ -32,21 +34,6 @@ export function influenceKeyTimes(
       keys: readonly IInfluenceKeyTime[],
     ): boolean => i === 0 || key.time > keys[i - 1]!.time,
   );
-}
-
-/*
- * One keyed second.
- */
-export interface IInfluenceKeyTime {
-  /*
-   * Whether the change rests here or passes through.
-   */
-  type: "stop" | "pass";
-
-  /*
-   * The motion's second.
-   */
-  time: number;
 }
 
 /*

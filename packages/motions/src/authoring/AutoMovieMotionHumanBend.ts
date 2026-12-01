@@ -28,7 +28,7 @@ import { searchHumanBendSearch } from "../compose/internal/searchHumanBendSearch
 import type { IHumanBendSearchCandidate } from "../compose/internal/IHumanBendSearchCandidate";
 import type { IHumanBendSearchScore } from "../compose/internal/IHumanBendSearchScore";
 import { motionHumanBendChain } from "../compose/internal/motionHumanBendChain";
-import { prepareHumanBendSide } from "../compose/internal/motionHumanBendSide";
+import { prepareHumanBendSide } from "../compose/internal/prepareHumanBendSide";
 import { motionHumanBendSweep } from "../compose/internal/motionHumanBendSweep";
 import { standPosture } from "../compose/locomotion/stand";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";

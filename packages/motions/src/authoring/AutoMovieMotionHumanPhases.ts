@@ -23,12 +23,10 @@ import type {
 import { motionManner } from "../compose/internal/motionManner";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanVariation } from "./AutoMovieMotionHumanVariation";
-import {
-  MOTION_CLOCK_END,
-  MOTION_CLOCK_START,
-  motionClockPhrase,
-  motionClockSequence,
-} from "../compose/internal/motionClock";
+import { MOTION_CLOCK_END } from "../compose/internal/MOTION_CLOCK_END";
+import { MOTION_CLOCK_START } from "../compose/internal/MOTION_CLOCK_START";
+import { motionClockPhrase } from "../compose/internal/motionClockPhrase";
+import { motionClockSequence } from "../compose/internal/motionClockSequence";
 import { HUMAN_TIMING_PAUSES } from "../compose/internal/HUMAN_TIMING_PAUSES";
 import { motionMannerTime } from "../compose/internal/motionMannerTime";
 
