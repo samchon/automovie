@@ -17,6 +17,7 @@ import {
   AutoMovieMotionHumanObject,
   AutoMovieMotionHumanPerformance,
   AutoMovieMotionHumanRefusal,
+  AutoMovieMotionHumanVerdicts,
 } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
@@ -24,7 +25,7 @@ import people from "../../internal/MOTION_HUMAN_PEOPLE.json";
 
 /**
  * A withdrawn or declined offer keeps the mug with the giver and signals no
- * handover.
+ * handover, and the receiver's hand keeps out of its own thigh.
  *
  * Scenarios:
  *
@@ -37,6 +38,9 @@ import people from "../../internal/MOTION_HUMAN_PEOPLE.json";
  * 2. Decline: the receiver's hand stays where it is and publishes no event; the
  *    giver pulls the offer back after the shared hold, with the same signals
  *    and custody.
+ * 3. In both, the take's verdicts over the receiver's action read no tangle on the
+ *    receiver: the withdrawn reach leaves and regains the hang without sweeping
+ *    the fingertips into the thigh they hang against.
  */
 export function test_motions_handling_receive_kept_offer(): void {
   const fixture = people["f-average"];
@@ -218,5 +222,21 @@ export function test_motions_handling_receive_kept_offer(): void {
             0.02,
       );
     }
+
+    // The receiver's own body over its action: a reach that leaves and
+    // regains the hang keeps the fingers out of the thigh they hang against.
+    TestValidator.equals(
+      `${outcome}: the receiver's action reads no tangle`,
+      AutoMovieMotionHumanVerdicts.read(performance, 24, {
+        from: receiving.start,
+        to: receiving.end,
+      })
+        .findings.filter(
+          (finding) =>
+            finding.subject === "receiver" && finding.check === "tangle",
+        )
+        .map((finding) => finding.where),
+      [],
+    );
   }
 }

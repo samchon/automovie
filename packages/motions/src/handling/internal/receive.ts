@@ -511,8 +511,13 @@ export namespace receive {
     };
     // Prepare the arm once from the displayed entry through the shared grip
     // and carry. Independent fits could change elbow branches during the reach
-    // and give custody preparation a different hand at the same instant.
-    return takes
+    // and give custody preparation a different hand at the same instant. A
+    // withdrawn offer's reach is coursed the same way, so its hand leaves and
+    // regains the hang around the thigh it hangs against: fitted at each
+    // second on the straight transport instead, the fingertips swept 19.7 mm
+    // into the thigh leaving and 19.3 mm coming back. A declined offer makes
+    // no reach.
+    return shared.outcome !== "decline"
       ? courseArmAtPace({ body, entry: context.entry }, plan, side, {
           start: shared.reachStart,
           ready: shared.gripClosed,
