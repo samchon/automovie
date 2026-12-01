@@ -23,7 +23,6 @@ import type {
 } from "@automovie/interface";
 
 import {
-  humanBendSearchHanging,
   humanBendSearchStrainOf,
   humanBendSearchStrained,
   searchHumanBendSearch,
@@ -31,6 +30,8 @@ import {
 import type { IHumanBendSearchCandidate, IHumanBendSearchScore } from "../compose/internal/AutoMovieMotionHumanBendSearch";
 import { motionHumanBendChain } from "../compose/internal/motionHumanBendChain";
 import { prepareHumanBendSide } from "../compose/internal/motionHumanBendSide";
+import { motionHumanBendSweep } from "../compose/internal/motionHumanBendSweep";
+import { StandData } from "../compose/locomotion/StandData";
 import { standPosture } from "../compose/locomotion/stand";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../posture/internal/HumanHand";
@@ -644,10 +645,42 @@ export namespace AutoMovieMotionHumanBend {
     body: IAutoMovieMotionHumanBody,
     side: AutoMovieHumanSide,
   ): IAutoMovieResolvedJointAngles | null {
-    return humanBendSearchHanging(
+    const chain: IHumanBendChain | null = motionHumanBendChain(
       body,
+      { root: { x: 0, y: 0, z: 0 }, yaw: 0 },
       side,
-      arm(body, { root: { x: 0, y: 0, z: 0 }, yaw: 0 }, side, "hang"),
+    );
+    if (chain === null) return null;
+    // The wrist under the elbow a standing posture relaxes the arm to
+    // (`StandData.ELBOW`): the law of cosines on the two segments, as a share
+    // of the straight arm.
+    const upper: number = body.measure.upperArm;
+    const fore: number = body.measure.forearm;
+    const flexion: number = (StandData.ELBOW * Math.PI) / 180;
+    const share: number =
+      Math.sqrt(
+        upper * upper + fore * fore + 2 * upper * fore * Math.cos(flexion),
+      ) /
+      (upper + fore);
+    const point: IAutoMovieVector3 = {
+      x: chain.shoulder.x,
+      y: chain.shoulder.y - share * chain.span,
+      z: chain.shoulder.z,
+    };
+    return (
+      motionHumanBendSweep(
+        chain,
+        body,
+        side,
+        point,
+        undefined,
+        null,
+        prepareHumanBendSide(
+          chain.shoulder,
+          point,
+          arm(body, { root: { x: 0, y: 0, z: 0 }, yaw: 0 }, side, "hang"),
+        ),
+      )?.candidate.angles ?? null
     );
   }
 }
