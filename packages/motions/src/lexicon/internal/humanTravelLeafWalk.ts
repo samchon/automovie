@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineGravity,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
@@ -8,9 +9,11 @@ import type {
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanWalkFacing,
+  IAutoMovieMotionHumanWalkGait,
   IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
@@ -50,7 +53,14 @@ import { humanTravelLeafHolds } from "./humanTravelLeafHolds";
  * (`walkPaced`): at each second the body has gone the share of its own way that
  * the stance has gone of its own, setting off as the leaf does, never stepping
  * faster than the walk's fastest cadence (`HURRY`), and closing at its own pace
- * once the leaf rests. The cap bounds the plan's clock rate as TOTG bounds a
+ * once the leaf rests. The walk is the gait of the speed the leaf carries the
+ * stance at (`gaitFor`): a slower leaf asks shorter steps, a step's length
+ * growing as the 0.577th power of the speed, and a swing drawn out at most
+ * 1.5 times, the rest of each step in double support, as a person walking
+ * very slowly does (Wu, Simpson, van Asseldonk, van der Kooij and Ijspeert
+ * 2019, Sci Rep 9:18079). Where the leaf runs slower than that gait, the body
+ * waits for the stance in double support and takes each swing at its own pace
+ * or faster once the stance reaches it. The cap bounds the plan's clock rate as TOTG bounds a
  * path's velocity by its velocity-limit curve (moveit2,
  * `moveit_core/trajectory_processing/src/time_optimal_trajectory_generation.cpp`,
  * `getVelocityMaxPathVelocity`). Humanoid loco-manipulation plans the feet the
@@ -103,13 +113,34 @@ export namespace humanTravelLeafWalk {
   export const TURN: number = 1;
 
   /*
-   * The most the handle may hurry the walk, a multiple of its own cadence: the
-   * walking gait's cadence at the walk-to-run transition, Froude 0.5 (Kram,
-   * Domingo and Ferris 1997, J Exp Biol 200:821), over its normal pace's, since
-   * `walk.walking`'s cadence grows as the fourth root of the Froude number; the
-   * footprints are the walk's own, so only the cadence can rise.
+   * The Froude number of the walk-to-run transition, 0.5 (Kram, Domingo and
+   * Ferris 1997, J Exp Biol 200:821).
    */
-  export const HURRY: number = (0.5 / walk.FROUDE.normal) ** 0.25;
+  export const RUN: number = 0.5;
+
+  /*
+   * The most the handle may hurry the normal walk, a multiple of its own
+   * cadence: the walking gait's cadence at the walk-to-run transition (`RUN`)
+   * over its normal pace's, since `walk.walking`'s cadence grows as the fourth
+   * root of the Froude number; the footprints are the walk's own, so only the
+   * cadence can rise. A slower gait's is its own (`gaitFor`).
+   */
+  export const HURRY: number = (RUN / walk.FROUDE.normal) ** 0.25;
+
+  /*
+   * How a step's length grows with the walk's speed, a power of it, down to a
+   * tenth of a metre a second: 0.577 (Wu, Simpson, van Asseldonk, van der Kooij
+   * and Ijspeert 2019, "Mechanics of very slow human walking", Sci Rep
+   * 9:18079, Table 1, the step length's fit `l ∝ v^β`).
+   */
+  export const STEP_POWER: number = 0.577;
+
+  /*
+   * The most a slow walk draws its swing out past its own pace's: single
+   * support lasted 1.5 times longer at 0.1 m/s than at a person's own speed,
+   * where double support lasted nearly five times longer (Wu et al. 2019).
+   */
+  export const STRETCH: number = 1.5;
 
   /*
    * The walk that keeps the take's stance in the leaf's frame, on the act's
@@ -213,6 +244,25 @@ export namespace humanTravelLeafWalk {
         entry.posture.yaw,
       ),
     };
+    // The stance's way, metres from its start at each tick, and the gait for
+    // the speed the leaf carries it at.
+    const stance: number[] = [0];
+    for (let i: number = 1; i <= rests; ++i)
+      stance.push(
+        stance[i - 1]! + horizontal(readings[i]!.at, readings[i - 1]!.at),
+      );
+    // The gait keeps up with the leaf at its fastest, read over the way
+    // points' spacing; where the leaf is slower the walk waits for it.
+    let fastestStance: number = 0;
+    for (let i: number = 0; i < rests; ++i) {
+      const to: number = Math.min(rests, i + every);
+      fastestStance = Math.max(
+        fastestStance,
+        (stance[to]! - stance[i]!) / ((to - i) * TICK),
+      );
+    }
+    const paced: IPaced = gaitFor(context.body, fastestStance);
+    const hurry: number = paced.hurry;
     // The walk keeps the level its entry stands on (`walkLevelSupport`), a
     // raised sill included.
     const walked: walkStation.IPlan = AutoMovieMotionHumanStep.gait(
@@ -225,17 +275,12 @@ export namespace humanTravelLeafWalk {
           armSwing: 0,
         },
       },
-      { gait: walk.walking(walk.FROUDE.normal) },
+      { gait: paced.gait },
     );
 
     // The person drives the door, so the walk keeps pace with it, not behind
     // it: at each second the body has gone the share of its way the stance
     // has gone of its own.
-    const stance: number[] = [0];
-    for (let i: number = 1; i <= rests; ++i)
-      stance.push(
-        stance[i - 1]! + horizontal(readings[i]!.at, readings[i - 1]!.at),
-      );
     const resolution:
       | ReturnType<typeof prepareHumanPoseResolution>
       | undefined =
@@ -273,13 +318,24 @@ export namespace humanTravelLeafWalk {
     // A leaf that asks the stance to go faster than the walk's fastest
     // cadence carries it leaves the walk behind, and the stance the hand
     // holds the handle from is lost. The walk's own speed is its cruising
-    // speed, the median of its root's, as `walkStation` reads it; its start
-    // and its stop are slower by its own plan, not by the person's limit.
-    const rates: number[] = went
-      .slice(1)
-      .map((length: number, i: number): number => (length - went[i]!) / TICK)
-      .sort((a: number, b: number): number => a - b);
-    const fastest: number = HURRY * (rates[rates.length >> 1] ?? 0);
+    // speed; its start and its stop are slower by its own plan, not by the
+    // person's limit.
+    // The walk's cruising speed is its fastest over one stride, the pelvis's
+    // own sway averaged out: a short slow walk spends most of its time
+    // gathering and shedding speed and turning, so a median of its speeds
+    // read those, not its cruise.
+    const strideTicks: number = Math.max(
+      1,
+      Math.round((2 * paced.period) / TICK),
+    );
+    let cruise: number = 0;
+    for (let i: number = 0; i + strideTicks < went.length; ++i)
+      cruise = Math.max(
+        cruise,
+        (went[i + strideTicks]! - went[i]!) / (strideTicks * TICK),
+      );
+    if (strideTicks >= went.length) cruise = total / walked.duration;
+    const fastest: number = hurry * cruise;
     for (let i: number = 1; i < stance.length; ++i) {
       const asked: number =
         ((stance[i]! - stance[i - 1]!) / TICK) * (total / span);
@@ -301,21 +357,208 @@ export namespace humanTravelLeafWalk {
         });
       }
     }
-    // The clock: the share of its way the stance has gone, never stepping
-    // faster than the fastest cadence, so where the walk's own start or stop
-    // is slower it trails the stance a little and closes on it.
-    const clock: number[] = [];
+    // Where the stance asks the body to be, walk seconds at each tick: the
+    // share of its way the stance has gone, never stepping faster than the
+    // fastest cadence, so where the walk's own start or stop is slower it
+    // trails the stance a little and closes on it; once the leaf rests, the
+    // walk's own pace.
+    const ideal: number[] = [];
     for (let i: number = 0; i < stance.length; ++i)
-      clock.push(
+      ideal.push(
         Math.min(
           reached((stance[i]! / span) * total),
-          i === 0 ? 0 : clock[i - 1]! + HURRY * TICK,
+          i === 0 ? 0 : ideal[i - 1]! + hurry * TICK,
         ),
       );
-    // Once the leaf rests the walk closes at its own pace.
-    for (let at: number = clock.at(-1)!; at < walked.duration; )
-      clock.push((at = Math.min(walked.duration, at + TICK)));
+    function wanted(seconds: number): number {
+      const at: number = seconds / TICK;
+      if (at >= rests)
+        return Math.min(
+          walked.duration,
+          ideal[rests]! + (seconds - rests * TICK),
+        );
+      const i: number = Math.floor(at);
+      return ideal[i]! + (ideal[i + 1]! - ideal[i]!) * (at - i);
+    }
+    // The clock: the body follows the stance in double support, and takes
+    // each swing once the stance reaches it at the swing's own pace or faster,
+    // never slower, waiting after it for the stance; a slow walk's swing is
+    // already drawn out as far as a person's is (`gaitFor`), its steps short
+    // enough that the stance soon catches up.
+    const swings: readonly ISwing[] = swingsOf(walked);
+    const clock: number[] = [0];
+    const limit: number =
+      rests + 2 * Math.ceil(walked.duration / TICK) + stance.length;
+    for (
+      let i: number = 1, k: number = 0;
+      clock[i - 1]! < walked.duration;
+      ++i
+    ) {
+      const was: number = clock[i - 1]!;
+      if (i > limit) {
+        clock.push(walked.duration);
+        break;
+      }
+      while (k < swings.length && swings[k]!.on <= was) ++k;
+      const inside: boolean = k < swings.length && was >= swings[k]!.off;
+      clock.push(
+        Math.min(
+          walked.duration,
+          Math.max(
+            inside ? was + TICK : was,
+            Math.min(
+              wanted(i * TICK),
+              was + (inside ? paced.swingHurry : paced.supportHurry) * TICK,
+            ),
+          ),
+        ),
+      );
+    }
     return over(walkPaced(walked, TICK, clock), props.duration);
+  }
+
+  /*
+   * A walk's gait for the speed a leaf carries the stance at, and the most the
+   * leaf may hurry it.
+   */
+  interface IPaced {
+    /* The gait. */
+    gait: IAutoMovieMotionHumanWalkGait;
+
+    /*
+     * The most the walk's clock may run ahead of its own, a multiple: the
+     * cadence at the walk-to-run transition over the gait's own.
+     */
+    hurry: number;
+
+    /*
+     * The most a swing may be hurried past its own pace: to its normal share
+     * of the step period at the walk-to-run transition.
+     */
+    swingHurry: number;
+
+    /*
+     * The most double support may be hurried past its own pace: to the rest of
+     * that step period.
+     */
+    supportHurry: number;
+
+    /* The gait's step period, seconds. */
+    period: number;
+  }
+
+  /*
+   * The gait a person walks at a leaf's speed. At or above the normal pace,
+   * the normal gait, hurried at most `HURRY`. Slower, the gait of that speed:
+   * its steps shortened as the 0.577th power of the speed (`STEP_POWER`, Wu et
+   * al. 2019), the normal step at the normal pace; its swing keeping its share
+   * of the longer step period until it is `STRETCH` times the normal pace's
+   * swing, the rest of each step in double support (Wu et al. 2019: from a
+   * person's own speed to 0.1 m/s double support lasted nearly five times
+   * longer and single support 1.5 times); and hurried at most to the step
+   * period of the walk-to-run transition (Froude 0.5), its footprints its own,
+   * shedding its double support first: each phase is hurried no shorter than
+   * it lasts at that transition.
+   * Parameter body: The walker.
+   * Parameter speed: The stance's mean speed while the leaf swings, m/s.
+   * Returns: The gait and its hurry.
+   */
+  function gaitFor(body: IAutoMovieMotionHumanBody, speed: number): IPaced {
+    const normal: IAutoMovieMotionHumanWalkGait = walk.walking(
+      walk.FROUDE.normal,
+    );
+    const l: number = body.measure.hipHeight;
+    const g: number = AutoMovieEngineGravity.STANDARD;
+    const cruise: number = Math.sqrt(normal.froude * g * l);
+    if (!(speed > 0) || speed >= cruise)
+      return {
+        gait: normal,
+        hurry: HURRY,
+        swingHurry: HURRY,
+        supportHurry: HURRY,
+        period: (normal.step(normal.froude) * l) / cruise,
+      };
+    // Each gait's step period at a Froude number, seconds: its step over its
+    // speed.
+    const stepOf = (fr: number): number =>
+      normal.step(normal.froude) * (fr / normal.froude) ** (STEP_POWER / 2);
+    const periodOf = (fr: number, step: number): number =>
+      (step * l) / Math.sqrt(fr * g * l);
+    const froude: number = speed ** 2 / (g * l);
+    const period: number = periodOf(froude, stepOf(froude));
+    const run: number = periodOf(RUN, normal.step(RUN));
+    const swing: number = Math.min(
+      normal.swing * period,
+      STRETCH *
+        normal.swing *
+        periodOf(normal.froude, normal.step(normal.froude)),
+    );
+    return {
+      gait: {
+        ...normal,
+        froude,
+        step: (fr: number): number => Math.min(walk.longestStep(), stepOf(fr)),
+        swing: swing / period,
+      },
+      // The step period at the walk-to-run transition, its step the normal
+      // gait's there, over which the gait's own footprints may be hurried; a
+      // hurried step sheds its double support first, each phase at most as
+      // short as at that transition, the swing its normal share of the step.
+      hurry: period / run,
+      swingHurry: swing / (normal.swing * run),
+      supportHurry: (period - swing) / ((1 - normal.swing) * run),
+      period,
+    };
+  }
+
+  /*
+   * A foot's swing in the walk's own time: from leaving the floor to landing,
+   * walk seconds.
+   */
+  interface ISwing {
+    /* The second the foot leaves the floor. */
+    off: number;
+
+    /* The second it lands. */
+    on: number;
+  }
+
+  /*
+   * Both feet's swings in order: each foot's gaps between its contact
+   * windows, overlapping swings joined.
+   */
+  function swingsOf(plan: IAutoMovieMotionHumanActionPlan): ISwing[] {
+    const all: ISwing[] = [];
+    for (const part of FEET) {
+      const held: [number, number][] = plan.contacts
+        .filter(
+          (window: IAutoMovieMotionHumanContactWindow): boolean =>
+            window.part === part,
+        )
+        .map((window: IAutoMovieMotionHumanContactWindow): [number, number] => [
+          window.from * plan.duration,
+          window.to * plan.duration,
+        ])
+        .sort(
+          (a: [number, number], b: [number, number]): number => a[0] - b[0],
+        );
+      let end: number = 0;
+      for (const [from, to] of held) {
+        if (from > end + GAP_SECONDS) all.push({ off: end, on: from });
+        end = Math.max(end, to);
+      }
+      if (held.length > 0 && end < plan.duration - GAP_SECONDS)
+        all.push({ off: end, on: plan.duration });
+    }
+    all.sort((a: ISwing, b: ISwing): number => a.off - b.off);
+    const joined: ISwing[] = [];
+    for (const swing of all) {
+      const last: ISwing | undefined = joined.at(-1);
+      if (last !== undefined && swing.off < last.on)
+        last.on = Math.max(last.on, swing.on);
+      else joined.push({ ...swing });
+    }
+    return joined;
   }
 
   /*
@@ -332,6 +575,17 @@ export namespace humanTravelLeafWalk {
  * The world's up.
  */
 const UP: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
+
+/*
+ * The feet whose contact windows bound a walk's swings.
+ */
+const FEET: readonly ["leftFoot", "rightFoot"] = ["leftFoot", "rightFoot"];
+
+/*
+ * The longest seam between two contact windows of one foot that is not a
+ * swing, seconds: a numeric tolerance, a microsecond.
+ */
+const GAP_SECONDS: number = 1e-6;
 
 /*
  * The pelvis alone, the bone a stance is read by.
