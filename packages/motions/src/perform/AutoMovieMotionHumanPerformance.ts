@@ -5,7 +5,6 @@ import type {
   AutoMovieMotionHumanScheduledInstant,
   IAutoMovieInteractionEvent,
   IAutoMovieMotionEntityReader,
-  IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanBallPlay,
   IAutoMovieMotionHumanForce,
   IAutoMovieMotionHumanObject,
@@ -40,13 +39,13 @@ import { HumanPerformanceHits } from "./internal/HumanPerformanceHits";
 import { HumanPerformanceLayers } from "./internal/HumanPerformanceLayers";
 import { HumanPerformanceObject } from "./internal/HumanPerformanceObject";
 import { HumanPerformanceRead } from "./internal/HumanPerformanceRead";
+import { HumanPerformanceReadMissing } from "./internal/HumanPerformanceReadMissing";
 import { HumanPerformanceSimulation } from "./internal/HumanPerformanceSimulation";
 import { HumanPerformanceSite } from "./internal/HumanPerformanceSite";
 import { HumanPerformanceSoft } from "./internal/HumanPerformanceSoft";
 import { HumanPerformanceState } from "./internal/HumanPerformanceState";
 import { HumanPerformanceTether } from "./internal/HumanPerformanceTether";
 import { HumanPropFlight } from "./internal/HumanPropFlight";
-import { HumanSegment } from "./internal/HumanSegment";
 import { HumanSegmentClock } from "./internal/HumanSegmentClock";
 import { fractureHumanPerformanceProp } from "./internal/fractureHumanPerformanceProp";
 
@@ -355,7 +354,7 @@ export class AutoMovieMotionHumanPerformance
     const prop: IAutoMovieMotionHumanProp | undefined =
       this.resolved.props.get(subject);
     if (prop === undefined)
-      throw HumanPerformanceRead.missing("prop", subject, [
+      throw HumanPerformanceReadMissing("prop", subject, [
         ...this.resolved.props.keys(),
       ]);
     return HumanPerformanceObject.state(this.resolved, prop, seconds);
@@ -538,20 +537,4 @@ export namespace AutoMovieMotionHumanPerformance {
    * entering velocity, a carrier's root velocity at a contact).
    */
   export const STEP: number = HumanSegmentClock.STEP;
-
-  /**
-   * Whether a plan drives a hand, so that a hold, overlay or playback on that
-   * hand yields to it: the plan has a contact window on the hand, or names its
-   * side in `hands`.
-   *
-   * @param plan The plan's contact windows and declared hands.
-   * @param side The hand.
-   * @returns Whether the plan drives it.
-   */
-  export function drives(
-    plan: Pick<IAutoMovieMotionHumanActionPlan, "contacts" | "hands">,
-    side: AutoMovieHumanSide,
-  ): boolean {
-    return HumanSegment.drives(plan, side);
-  }
 }

@@ -4,7 +4,6 @@ import type {
   IAutoMovieMotionHumanSegment,
 } from "@automovie/interface";
 
-import { humanPreparationReads } from "./humanPreparationReads";
 
 /*
  * Every grip and worn/mounted span on one prop in film order: the spans the
@@ -82,11 +81,10 @@ function collect(
       ...person.segments,
       ...person.overlays,
     ];
-    const spans: number = out.length + worn.length;
     for (const segment of segments)
-      for (const w of segment.plan.wears ?? [])
+      for (const w of segment.motion.wears)
         if (w.prop === subject) {
-          const from: number = segment.start + w.from * segment.plan.duration;
+          const from: number = segment.start + w.from * segment.motion.duration;
           if (from >= segment.entryTime - 1e-9 && from <= segment.end + 1e-9)
             worn.push({
               subject: w.wearer ?? person.performer.subject,
@@ -99,9 +97,9 @@ function collect(
 
     // A prop set on another prop's socket rides it like a worn one.
     for (const segment of segments)
-      for (const m of segment.plan.mounts ?? [])
+      for (const m of segment.motion.mounts)
         if (m.prop === subject) {
-          const from: number = segment.start + m.from * segment.plan.duration;
+          const from: number = segment.start + m.from * segment.motion.duration;
           if (from >= segment.entryTime - 1e-9 && from <= segment.end + 1e-9)
             worn.push({
               subject: person.performer.subject,
@@ -123,13 +121,13 @@ function collect(
           side: held.side,
           from: held.from,
           to: held.until,
-          ...(held.capture === undefined ? {} : { capture: held.capture }),
+          ...(held.caught === undefined ? {} : { caught: held.caught }),
           // A prop held from the film's start keeps the offset its grasp
           // resolved; any other is seated where the hand closed on it.
           ...(held.offset === undefined ? {} : { offset: held.offset }),
         });
     for (const segment of segments)
-      for (const c of segment.plan.contacts)
+      for (const c of segment.motion.contacts)
         if (
           c.kind === "grip" &&
           c.support.kind === "prop" &&
@@ -139,11 +137,11 @@ function collect(
         ) {
           const from: number = Math.max(
             segment.entryTime,
-            segment.start + c.from * segment.plan.duration,
+            segment.start + c.from * segment.motion.duration,
           );
           const to: number = Math.min(
             segment.end,
-            segment.start + c.to * segment.plan.duration,
+            segment.start + c.to * segment.motion.duration,
           );
           if (to >= from)
             out.push({
@@ -151,13 +149,8 @@ function collect(
               side: c.part === "leftHand" ? "left" : "right",
               from,
               to,
-              ...(c.inHand === undefined ? {} : { inHand: c.inHand }),
             });
         }
-    // A span is that performer's action as placed: a read of them for the
-    // preparation that traces its readers.
-    if (out.length + worn.length !== spans)
-      humanPreparationReads.performer(self, person.performer.subject);
   }
 
   // A worn span lasts until the first grip, wear or mount that starts

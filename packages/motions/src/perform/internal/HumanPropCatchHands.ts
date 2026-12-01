@@ -61,11 +61,9 @@ export namespace HumanPropCatchHands {
   ): readonly IApproach[] {
     if (capturedAt === undefined || launch.sphere === undefined) return [];
     return grips.flatMap((grip): IApproach[] => {
-      const from: number | undefined = grip.capture?.handContactFrom;
       return grip.from === capturedAt &&
-        grip.capture?.launch === launch &&
-        from !== undefined
-        ? [{ subject: grip.subject, side: grip.side, from, until: capturedAt }]
+        grip.caught === launch
+        ? [{ subject: grip.subject, side: grip.side, from: capturedAt, until: capturedAt }]
         : [];
     });
   }
@@ -101,27 +99,6 @@ export namespace HumanPropCatchHands {
 
     if (capture.reception !== "palms")
       return touches(self, grip.subject, grip.side, grip.from, frame, sphere);
-    const body: ReturnType<
-      typeof HumanPerformanceRead.person
-    >["performer"]["body"] = HumanPerformanceRead.person(self, grip.subject)
-      .performer.body;
-    const parts: ReadonlySet<AutoMovieHumanoidBone> =
-      catchObjectSphereHands.parts(body, grip.side);
-    const bones: ReturnType<typeof HumanPerformanceRead.bones> =
-      HumanPerformanceRead.bones(self, grip.subject, grip.from, parts);
-    const centre: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-      frame.position,
-      AutoMovieEngineQuaternion.rotateVector(frame.rotation, sphere.centre),
-    );
-    return (
-      catchObjectSphereHands.inspect(
-        body,
-        grip.side,
-        centre,
-        sphere.radius,
-        bones,
-      ) !== undefined
-    );
   }
 
   /*

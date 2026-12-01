@@ -15,7 +15,6 @@ import type {
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanPerformanceGrips } from "./HumanPerformanceGrips";
 import { HumanPerformanceObject } from "./HumanPerformanceObject";
-import { humanPreparationReads } from "./humanPreparationReads";
 import { humanTetherCatenary } from "./humanTetherCatenary";
 import { humanTetherReach } from "./humanTetherReach";
 
@@ -255,13 +254,12 @@ function begun(
   // preparation that traces its readers.
   for (const person of self.people.values())
     for (const segment of [...person.segments, ...person.overlays])
-      for (const drive of segment.plan.drives ?? [])
+      for (const drive of segment.motion.drives)
         if (
           drive.prop === owner.subject &&
           drive.articulation === articulation
         ) {
-          humanPreparationReads.performer(self, person.performer.subject);
-          if (segment.start + drive.from * segment.plan.duration <= seconds)
+          if (segment.start + drive.travel.times[0]! <= seconds)
             return true;
         }
   return false;

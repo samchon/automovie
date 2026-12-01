@@ -1,18 +1,15 @@
 import type {
   AutoMovieMotionHumanActionKey,
   AutoMovieMotionHumanChannelClaim,
-  IAutoMovieIntent,
-  IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanActionLaw,
-  IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanPerformanceState,
   IAutoMovieMotionHumanSegment,
   IAutoMovieScheduleEntry,
 } from "@automovie/interface";
 
-import { motionHumanChannel as HumanChannels } from "../../compose/internal/motionHumanChannel";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { humanMotionChannels } from "./humanMotionChannels";
 import { HumanPerformanceContacts } from "./HumanPerformanceContacts";
+import { humanChannelClaims } from "../../compose/internal/motionHumanChannel";
 
 /*
  * A planned action placed over its carrier: the channels it claims checked
@@ -23,94 +20,23 @@ import { HumanPerformanceContacts } from "./HumanPerformanceContacts";
  */
 export namespace HumanPerformanceOverlays {
   /*
-   * A planned action as `HumanPerformancePlace.place` hands it over.
-   */
-  export interface IPlanned {
-    /*
-     * The action's name.
-     */
-    name: AutoMovieMotionHumanActionKey;
-
-    /*
-     * The parameters it was planned from.
-     */
-    params: object;
-
-    /*
-     * Its law.
-     */
-    law: IAutoMovieMotionHumanActionLaw<never>;
-
-    /*
-     * The context it was planned in.
-     */
-    context: IAutoMovieMotionHumanActionContext<never>;
-
-    /*
-     * Its plan.
-     */
-    plan: IAutoMovieMotionHumanActionPlan;
-
-    /*
-     * Film second it starts.
-     */
-    start: number;
-  }
-
-  /*
-   * Place a planned action over its carrier.
-   * Parameter self: The performance's state.
-   * Parameter person: The performer.
-   * Parameter carrier: The action that carries the body at the overlay's start.
-   * Parameter intent: The intent placed.
-   * Parameter entries: The schedule entries placed so far.
-   * Parameter planned: The planned action.
-   * Returns: The overlay's timing for the schedule: its duration, its contact
-   * instant when it has one, and its events.
-   * When the carrier keeps a claimed channel or a held
-   * prop prevents the overlay from using its hand.
+   * Place a prepared overlay on its carrier: the carrier must yield every
+   * channel its tracks write.
    */
   export function place(
     self: IAutoMovieMotionHumanPerformanceState,
     person: IAutoMovieMotionHumanSegment.IPerson,
     carrier: IAutoMovieMotionHumanSegment,
-    intent: IAutoMovieIntent,
-    entries: readonly IAutoMovieScheduleEntry[],
-    planned: IPlanned,
-  ): IPlaceResult {
-    const { name, params, law, context, plan, start }: IPlanned = planned;
-    // The carrier must yield the channels claimed at entry.
-    const channels: readonly AutoMovieMotionHumanChannelClaim[] =
-      plan.channels ?? [];
-    requireYielded(carrier, name, channels);
-    const end: number = start + plan.duration;
-    const overlay: IAutoMovieMotionHumanSegment.IOverlay = {
-      index: person.overlays.length,
-      entry: entries.length,
-      id: intent.anchor ?? name,
-      name,
-      params,
-      law,
-      context,
-      plan,
-      start,
-      entryTime: start,
-      end,
-      channels,
-    };
+    segment: IAutoMovieMotionHumanSegment,
+  ): void {
+    const overlay: IAutoMovieMotionHumanSegment.IOverlay = Object.assign(
+      segment,
+      { channels: humanMotionChannels(segment.motion) },
+    );
+    requireYielded(carrier, overlay.name, overlay.channels);
     HumanPerformanceContacts.hold(person, overlay, true);
-    self.riding.add(entries.length);
+    self.riding.add(overlay.entry);
     person.overlays.push(overlay);
-    if (intent.anchor !== undefined)
-      self.anchors.set(
-        intent.anchor,
-        Object.assign(overlay, { subject: intent.subject }),
-      );
-    return {
-      duration: plan.duration,
-      ...(plan.contact === undefined ? {} : { contact: plan.contact }),
-      events: plan.events.map((e) => ({ name: e.name, share: e.share })),
-    };
   }
 
   /*
@@ -137,10 +63,10 @@ export namespace HumanPerformanceOverlays {
       const shared: AutoMovieMotionHumanChannelClaim[] =
         overlay.channels.filter(
           (c: AutoMovieMotionHumanChannelClaim): boolean =>
-            HumanChannels.claims(other.channels, c) ||
+            humanChannelClaims(other.channels, c) ||
             other.channels.some(
               (o: AutoMovieMotionHumanChannelClaim): boolean =>
-                HumanChannels.claims([c], o),
+                humanChannelClaims([c], o),
             ),
         );
       if (shared.length !== 0)
@@ -175,7 +101,7 @@ export namespace HumanPerformanceOverlays {
     let cursor: number = 0;
     for (const [index, carrier] of person.segments.entries()) {
       const next: number = person.segments[index + 1]?.entryTime ?? Infinity;
-      if (next <= carrier.entryTime || carrier.plan.yields === undefined)
+      if (next <= carrier.entryTime || carrier.motion.yields === undefined)
         continue;
 
       while (cursor < overlays.length && overlays[cursor]!.entryTime < next) {
@@ -232,13 +158,13 @@ export namespace HumanPerformanceOverlays {
     channels: readonly AutoMovieMotionHumanChannelClaim[],
   ): void {
     const yielded: readonly AutoMovieMotionHumanChannelClaim[] =
-      carrier.plan.yields ?? carrier.law.yields ?? [];
+      carrier.motion.yields ?? carrier.descriptor.yields ?? [];
 
     // A yielded hand covers its digits. Yielding one digit does not give
     // up the rest of the hand.
     const kept: AutoMovieMotionHumanChannelClaim[] = channels.filter(
       (c: AutoMovieMotionHumanChannelClaim): boolean =>
-        !HumanChannels.claims(yielded, c),
+        !humanChannelClaims(yielded, c),
     );
     if (kept.length !== 0)
       throw new AutoMovieMotionHumanRefusal({
@@ -255,13 +181,7 @@ export namespace HumanPerformanceOverlays {
 /*
  * The record of `IPlaceResult`'s site.
  */
-type IPlaceResult = {
-  duration: number;
-  contact?: string;
-  events: IPlaceEventsItemResult[];
-};
 
 /*
  * The record of `IPlaceEventsItemResult`'s site.
  */
-type IPlaceEventsItemResult = { name: string; share: number };

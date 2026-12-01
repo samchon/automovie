@@ -18,6 +18,7 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import { HumanPerformanceCustody } from "./HumanPerformanceCustody";
 import { HumanPerformanceHoldKit } from "./HumanPerformanceHoldKit";
 import { HumanPerformanceRead } from "./HumanPerformanceRead";
+import { HumanPerformanceReadMissing } from "./HumanPerformanceReadMissing";
 import { HumanPropFlight } from "./HumanPropFlight";
 import { HumanPropHold } from "./HumanPropHold";
 
@@ -276,7 +277,7 @@ export namespace HumanPerformanceHold {
 
     const prop: IAutoMovieMotionHumanProp | undefined = self.props.get(subject);
     if (prop === undefined)
-      throw HumanPerformanceRead.missing("prop", subject, [
+      throw HumanPerformanceReadMissing("prop", subject, [
         ...self.props.keys(),
       ]);
     if (prop.motion !== undefined) return prop.motion(seconds);
@@ -320,7 +321,7 @@ export namespace HumanPerformanceHold {
         w.subject !== own.subject
       ) {
         const hand: IAutoMovieRigidTransform = carrier(w, at, own);
-        return { offset: moved(w, at, hand), hand };
+        return { offset: moved(w, at), hand };
       }
       const body: IAutoMovieMotionHumanBody = HumanPerformanceRead.person(
         self,
@@ -335,7 +336,7 @@ export namespace HumanPerformanceHold {
         own.bones(new Set([bone])),
         w,
       );
-      return { offset: moved(w, at, hand), hand };
+      return { offset: moved(w, at), hand };
     }
     // Taken in both of the performer's hands at once, it is one rigid thing
     // between the two fists; a hand closing on it later only steadies it.

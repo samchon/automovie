@@ -20,6 +20,7 @@ import { HumanPerformanceCustody } from "./HumanPerformanceCustody";
 import { HumanPerformanceHold } from "./HumanPerformanceHold";
 import { HumanPerformanceObject } from "./HumanPerformanceObject";
 import { HumanPerformanceRead } from "./HumanPerformanceRead";
+import { HumanPerformanceReadMissing } from "./HumanPerformanceReadMissing";
 
 /*
  * The readers one prop read shares: the carrier of a span, the offset it seats
@@ -56,13 +57,9 @@ export function HumanPerformanceHoldKit(
         if (times.size === 0) visited.delete(subject);
       }
     }
-    // A held one rides the hand as the performance displays it at the second:
-    // its prepared trajectory once the performance is prepared, so no read of the
-    // prop evaluates the holder's live posture.
+    // A held one rides the hand as the performance displays it at the second.
     if (w.bone === undefined)
-      return (
-        w.hand?.(at) ?? HumanPerformanceRead.hand(self, w.subject, w.side, at)
-      );
+      return HumanPerformanceRead.hand(self, w.subject, w.side, at);
     const bone: IAutoMovieResolvedBone = HumanPerformanceRead.bones(
       self,
       w.subject,
@@ -96,7 +93,7 @@ export function HumanPerformanceHoldKit(
     const earlier: IAutoMovieMotionHumanPerformanceState.IGrip | undefined =
       w.bone !== undefined ||
       w.mount !== undefined ||
-      w.capture !== undefined ||
+      w.caught !== undefined ||
       taken
         ? undefined
         : grips.find(
@@ -115,109 +112,8 @@ export function HumanPerformanceHoldKit(
                   g.from < episode.to,
               ),
           );
-    if (earlier !== undefined) return inHand(earlier, earlier.to);
+    if (earlier !== undefined) return seat(earlier);
 
-    // At closure the previous carrier supplies the frame on a separate path.
-    const before: IAutoMovieRigidTransform = HumanPerformanceHold.prop(
-      self,
-      subject,
-      w.capture === undefined && !afterSharedCarry ? w.from - 1e-6 : w.from,
-    );
-    const hand: IAutoMovieRigidTransform = carrier(w, w.from);
-    const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
-      hand.rotation,
-    );
-    return {
-      position: AutoMovieEngineQuaternion.rotateVector(
-        inverse,
-        AutoMovieEngineVector3.subtract(before.position, hand.position),
-      ),
-      rotation: AutoMovieEngineQuaternion.multiply(inverse, before.rotation),
-    };
-  }
-  // The offset at a second, with the grip's in-hand motion composed
-  // before the stored one: R_d p + t_d and R_d R.
-  function moved(
-    w: IAutoMovieMotionHumanPerformanceState.IGrip,
-    at: number,
-    displayed: IAutoMovieRigidTransform,
-  ): IAutoMovieRigidTransform {
-    const kept: IAutoMovieRigidTransform = inHand(w, at, displayed);
-    // A hand that sets the prop exactly on a socket at its grip's end
-    // brings it there over the grip, on a minimum-jerk share: its offset
-    // moves from the one it holds to the one that puts the prop on the
-    // socket as the grip ends, so the place shows no step however far the
-    // hand's fit lies from its site.
-    const next: IAutoMovieMotionHumanPerformanceState.IGrip | undefined =
-      w.bone === undefined && w.mount === undefined
-        ? grips.find(
-            (g: IAutoMovieMotionHumanPerformanceState.IGrip): boolean =>
-              g.mount?.seated === true && Math.abs(g.from - w.to) <= 1e-6,
-          )
-        : undefined;
-    if (next === undefined || w.to <= w.from) return kept;
-    const hand: IAutoMovieRigidTransform = carrier(w, w.to);
-    const receiving: IAutoMovieRigidTransform = carrier(next, next.from);
-    const set: IAutoMovieRigidTransform = seat(next);
-    const socketed: IAutoMovieRigidTransform = {
-      position: AutoMovieEngineVector3.add(
-        receiving.position,
-        AutoMovieEngineQuaternion.rotateVector(
-          receiving.rotation,
-          set.position,
-        ),
-      ),
-      rotation: AutoMovieEngineQuaternion.multiply(
-        receiving.rotation,
-        set.rotation,
-      ),
-    };
-    const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
-      hand.rotation,
-    );
-    const k: number = AutoMovieEngineMotionSampling.minimumJerkShare(
-      Math.min(1, Math.max(0, (at - w.from) / (w.to - w.from))),
-    );
-    return {
-      position: AutoMovieEngineVector3.lerp(
-        kept.position,
-        AutoMovieEngineQuaternion.rotateVector(
-          inverse,
-          AutoMovieEngineVector3.subtract(socketed.position, hand.position),
-        ),
-        k,
-      ),
-      rotation: AutoMovieEngineQuaternion.slerp(
-        kept.rotation,
-        AutoMovieEngineQuaternion.multiply(inverse, socketed.rotation),
-        k,
-      ),
-    };
-  }
-  // The grip's offset at a second with its in-hand motion composed.
-  function inHand(
-    w: IAutoMovieMotionHumanPerformanceState.IGrip,
-    at: number,
-    displayed?: IAutoMovieRigidTransform,
-  ): IAutoMovieRigidTransform {
-    const stored: IAutoMovieRigidTransform = seat(w);
-    if (w.inHand === undefined) return stored;
-    const span: number = w.to - w.from;
-    const d: IAutoMovieRigidTransform = w.inHand(
-      span > 0 ? Math.min(1, Math.max(0, (at - w.from) / span)) : 1,
-      displayed,
-      w.hand,
-    );
-    return {
-      position: AutoMovieEngineVector3.add(
-        d.position,
-        AutoMovieEngineQuaternion.rotateVector(d.rotation, stored.position),
-      ),
-      rotation: AutoMovieEngineQuaternion.normalize(
-        AutoMovieEngineQuaternion.multiply(d.rotation, stored.rotation),
-      ),
-    };
-  }
   return { carrier, seat, moved };
 }
 
@@ -245,7 +141,6 @@ export namespace HumanPerformanceHoldKit {
               grip.to > episode.from &&
               (grip.bone !== undefined ||
                 grip.mount !== undefined ||
-                grip.inHand !== undefined ||
                 !episode.roles.some(
                   (role) =>
                     role.subject === grip.subject &&
@@ -261,7 +156,7 @@ export namespace HumanPerformanceHoldKit {
           );
         if (
           segments.some((segment) =>
-            segment.plan.launches?.some((launch) => {
+            segment.motion.launches.some((launch) => {
               const seconds: number = segment.start + launch.seconds;
               return (
                 launch.prop === episode.prop &&
@@ -363,7 +258,7 @@ function socket(
     mount.prop,
   );
   if (onto === undefined)
-    throw HumanPerformanceRead.missing("prop", mount.prop, [
+    throw HumanPerformanceReadMissing("prop", mount.prop, [
       ...self.props.keys(),
     ]);
 
@@ -391,7 +286,7 @@ function socket(
     (a: IAutoMovieAffordance): boolean => a.id === mount.point,
   );
   if (at === undefined)
-    throw HumanPerformanceRead.missing(
+    throw HumanPerformanceReadMissing(
       "prop",
       `${mount.prop}.${mount.point}`,
       affordances.map((a: IAutoMovieAffordance): string => a.id),
@@ -431,7 +326,6 @@ function admitRole(
   if (
     matches.length !== 1 ||
     segment === undefined ||
-    segment.plan.verifyDisplayed === undefined ||
     role.from < segment.entryTime - SHARED_CLOCK ||
     role.to > segment.end + SHARED_CLOCK
   )
@@ -439,7 +333,7 @@ function admitRole(
       episode,
       "play each named role through its complete grip and displayed verification",
     );
-  const contacts = segment.plan.contacts.filter(
+  const contacts = segment.motion.contacts.filter(
     (contact) =>
       contact.kind === "grip" &&
       contact.part === `${role.hand}Hand` &&
@@ -450,14 +344,14 @@ function admitRole(
       sameSharedSecond(
         Math.max(
           segment.entryTime,
-          segment.start + contact.from * segment.plan.duration,
+          segment.start + contact.from * segment.motion.duration,
         ),
         role.from,
       ) &&
       sameSharedSecond(
         Math.min(
           segment.end,
-          segment.start + contact.to * segment.plan.duration,
+          segment.start + contact.to * segment.motion.duration,
         ),
         role.to,
       ),
@@ -471,11 +365,11 @@ function admitRole(
     contacts.length !== 1 ||
     cues.some(
       ([name, seconds]) =>
-        segment.plan.events.filter(
+        segment.motion.events.filter(
           (event) =>
             event.name === name &&
             sameSharedSecond(
-              segment.start + event.share * segment.plan.duration,
+              segment.start + event.share * segment.motion.duration,
               seconds,
             ),
         ).length !== 1,

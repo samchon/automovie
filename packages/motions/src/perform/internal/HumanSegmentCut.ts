@@ -1,17 +1,17 @@
 import type {
   AutoMovieMotionHumanActionKey,
-  IAutoMovieMotionHumanActionLaw,
+  IAutoMovieMotionHumanDescriptor,
   IAutoMovieMotionHumanInterruptRow,
   IAutoMovieMotionHumanSegment,
   IAutoMovieScheduleEntry,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanSegment } from "./HumanSegment";
+import { readHumanShare } from "./readHumanShare";
 
 /*
  * Whether one placed action may be cut into the next: the interrupt row that
- * legalises the cut, read from the two laws' cancel tables.
+ * legalises the cut, read from the two descriptors' cancel tables.
  */
 export namespace HumanSegmentCut {
   /*
@@ -28,23 +28,11 @@ export namespace HumanSegmentCut {
    * listing them.
    */
   export function row(
-    subject: string,
-    previous: IPrevious | undefined,
-    before: IBefore | undefined,
-    name: AutoMovieMotionHumanActionKey,
-    start: number,
-    accepts: IAutoMovieMotionHumanActionLaw["accepts"] = {},
-    family: AutoMovieMotionHumanActionKey = name,
+    props: IEntered,
   ): IAutoMovieMotionHumanInterruptRow | undefined {
+    const { subject, previous, before, name }: IEntered = props;
     if (previous === undefined || before === undefined) return undefined;
-    const cut: ICut | undefined = find(
-      previous,
-      before,
-      name,
-      start,
-      accepts,
-      family,
-    );
+    const cut: ICut | undefined = find(previous, before, props);
     if (cut === undefined || cut.row !== undefined) return cut?.row;
     const { rows, share } = cut;
     const legal: string =
@@ -56,7 +44,7 @@ export namespace HumanSegmentCut {
                 `[${r.window.start}, ${r.window.end}] (${r.kind})`,
             )
             .join(", ");
-    const next: string[] = Object.keys(previous.law.interrupts);
+    const next: string[] = Object.keys(previous.descriptor.interrupts);
     throw new AutoMovieMotionHumanRefusal({
       kind: "cut",
       performer: subject,
@@ -104,29 +92,33 @@ export namespace HumanSegmentCut {
     accepts: IAutoMovieMotionHumanActionLaw["accepts"] = {},
     family: AutoMovieMotionHumanActionKey = name,
   ): IAutoMovieMotionHumanInterruptRow | undefined {
+    const { previous, before }: IEntered = props;
     return previous === undefined || before === undefined
       ? undefined
-      : find(previous, before, name, start, accepts, family)?.row;
+      : find(previous, before, props)?.row;
   }
 
   /*
-   * What `row` reads of the previous action: its name, its span, its plan's
-   * duration and events, and its law's interrupt table and family.
+   * An entry to admit: the person, their previous action and its schedule entry,
+   * the action entered, its second and the cuts it accepts.
+   */
+  export interface IEntered {
+    subject: string;
+    previous: IPrevious | undefined;
+    before: IBefore | undefined;
+    name: AutoMovieMotionHumanActionKey;
+    start: number;
+    accepts: IAutoMovieMotionHumanDescriptor.Cuts;
+    family: AutoMovieMotionHumanActionKey;
+  }
+
+  /*
+   * What a cut reads of the action it leaves.
    */
   export type IPrevious = Pick<
     IAutoMovieMotionHumanSegment,
-    "name" | "start" | "end"
-  > & {
-    /*
-     * The plan's duration and events.
-     */
-    plan: Pick<IAutoMovieMotionHumanSegment["plan"], "duration" | "events">;
-
-    /*
-     * The law's interrupt table and family.
-     */
-    law: Pick<IAutoMovieMotionHumanActionLaw, "interrupts" | "family">;
-  };
+    "name" | "start" | "end" | "motion" | "descriptor"
+  >;
 
   /*
    * What `row` reads of the previous action's schedule entry: its cut and end.
@@ -151,11 +143,9 @@ interface ICut {
 function find(
   previous: HumanSegmentCut.IPrevious,
   before: HumanSegmentCut.IBefore,
-  name: AutoMovieMotionHumanActionKey,
-  start: number,
-  accepts: IAutoMovieMotionHumanActionLaw["accepts"],
-  family: AutoMovieMotionHumanActionKey,
+  props: HumanSegmentCut.IEntered,
 ): ICut | undefined {
+  const { name, start, accepts, family }: HumanSegmentCut.IEntered = props;
   // An action aligned to an instant may start while the previous one still
   // runs; that ends the previous one there, which is a cut like any other.
   const into: boolean = start < previous.end - 1e-9;
@@ -164,23 +154,23 @@ function find(
     (before.cut === undefined || Math.abs(before.end - start) > 1e-9)
   )
     return undefined;
-  const D: number = previous.plan.duration;
+  const D: number = previous.motion.duration;
   const share: number = ((into ? start : previous.end) - previous.start) / D;
   // The source's row for this action, then what the entered action accepts
   // from this source, then either side's rule for every action. A row of
   // an action is read under its own name first and its family's after.
   const rows: readonly IAutoMovieMotionHumanInterruptRow[] =
-    previous.law.interrupts[name] ??
-    previous.law.interrupts[family] ??
-    accepts?.[previous.name] ??
-    accepts?.[previous.law.family ?? previous.name] ??
-    previous.law.interrupts.any ??
-    accepts?.any ??
+    previous.descriptor.interrupts[name] ??
+    previous.descriptor.interrupts[family] ??
+    accepts[previous.name] ??
+    accepts[previous.descriptor.family ?? previous.name] ??
+    previous.descriptor.interrupts.any ??
+    accepts.any ??
     [];
   const row: IAutoMovieMotionHumanInterruptRow | undefined = rows.find(
     (r: IAutoMovieMotionHumanInterruptRow): boolean => {
-      const a: number = HumanSegment.share(r.window.start, previous.plan);
-      const b: number = HumanSegment.share(r.window.end, previous.plan);
+      const a: number = readHumanShare(r.window.start, previous.motion);
+      const b: number = readHumanShare(r.window.end, previous.motion);
       return share >= a - 1e-9 && share <= b + 1e-9;
     },
   );

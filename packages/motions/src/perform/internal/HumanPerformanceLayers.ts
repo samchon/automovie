@@ -12,7 +12,7 @@ import type {
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanPerformanceActionEvents } from "./HumanPerformanceActionEvents";
-import { HumanSegment } from "./HumanSegment";
+import { HumanSegmentClock } from "./HumanSegmentClock";
 
 /*
  * The instants of a performance and the windows of its layers: an instant named
@@ -160,7 +160,7 @@ export namespace HumanPerformanceLayers {
    * A layer window's own named instants: it starts coming in at `onset`, is
    * fully in at `full`, starts going out at `offset` and is gone at `end`. The
    * fade is the one the window is displayed with: the one asked, an overlay's
-   * (`HumanSegment.FADE`) when none is, and never more than half the window.
+   * (`HumanSegmentClock.FADE`) when none is, and never more than half the window.
    */
   export function instants(
     from: number,
@@ -169,7 +169,7 @@ export namespace HumanPerformanceLayers {
   ): IAutoMovieScheduleCue[] {
     const ramp: number = Math.max(
       0,
-      Math.min(fade ?? HumanSegment.FADE, (to - from) / 2),
+      Math.min(fade ?? HumanSegmentClock.FADE, (to - from) / 2),
     );
     return [
       { name: "onset", seconds: from },
@@ -219,12 +219,12 @@ export namespace HumanPerformanceLayers {
         fix: "end the layer after it starts",
       });
     const fade: number = Math.min(
-      scheduled.fade ?? HumanSegment.FADE,
+      scheduled.fade ?? HumanSegmentClock.FADE,
       (to - from) / 2,
     );
     for (const segment of person.segments) {
-      const D: number = segment.plan.duration;
-      for (const contact of segment.plan.contacts) {
+      const D: number = segment.motion.duration;
+      for (const contact of segment.motion.contacts) {
         const held: AutoMovieMotionHumanChannel[] =
           contact.part === "leftHand" || contact.part === "rightHand"
             ? contact.part === "leftHand"

@@ -72,7 +72,7 @@ export function prepareHumanPerformance(
 ): void {
   for (const person of self.people.values())
     for (const segment of [...person.segments, ...person.overlays])
-      HumanPreparedPlayback.prepare(segment.plan);
+      HumanPreparedPlayback.prepare(segment.motion);
 
   for (const prop of self.props.values())
     self.writers.set(prop.subject, HumanPerformanceObject.collect(self, prop));
@@ -119,7 +119,7 @@ export function prepareHumanPerformance(
 
   for (const person of self.people.values())
     for (const segment of [...person.segments, ...person.overlays])
-      segment.plan.verifyDisplayed?.(
+      segment.motion.verifyDisplayed?.(
         (seconds, requested) =>
           HumanPerformanceRead.bones(
             self,

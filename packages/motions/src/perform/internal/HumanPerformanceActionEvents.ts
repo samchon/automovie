@@ -1,6 +1,6 @@
 import type {
   IAutoMovieMotionEvent,
-  IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanLayer,
   IAutoMovieMotionHumanSegment,
   IAutoMovieScheduleCue,
@@ -27,7 +27,7 @@ export namespace HumanPerformanceActionEvents {
       if (segment.entry !== entry.index) continue;
       // A genuine shallow copy keeps the placed clock. String-keyed and JSON
       // projections keep the ordinary segment fields and use the plan clock.
-      segment[PLACEMENT] = { entry, plan: segment.plan, start: segment.start };
+      segment[PLACEMENT] = { entry, motion: segment.motion, start: segment.start };
       return;
     }
   }
@@ -35,7 +35,7 @@ export namespace HumanPerformanceActionEvents {
   /*
    * The planned events within the segment's entry and `end`, in plan order.
    * Parameter recorded: The schedule entry's events, when known; otherwise
-   * the plan's events on the segment's clock.
+   * the motion's events on the segment's clock.
    */
   export function played(
     segment: IAutoMovieMotionHumanSegment,
@@ -107,7 +107,7 @@ export namespace HumanPerformanceActionEvents {
     const record: IPlacement | undefined = segment[PLACEMENT];
     const entry: IAutoMovieScheduleEntry | undefined =
       record !== undefined &&
-      record.plan === segment.plan &&
+      record.motion === segment.motion &&
       record.start === segment.start &&
       record.entry.index === segment.entry &&
       record.entry.subject === segment.context.subject &&
@@ -120,11 +120,11 @@ export namespace HumanPerformanceActionEvents {
       entry === undefined ? segment.end : Math.min(segment.end, entry.end);
     return {
       name: segment.name,
-      family: segment.law.family ?? segment.name,
+      family: segment.descriptor.family ?? segment.name,
       from: segment.entryTime,
       to: end,
       events: played(segment, end, entry?.events),
-      contacts: segment.plan.contacts,
+      contacts: segment.motion.contacts,
     };
   }
 }
@@ -133,7 +133,7 @@ const PLACEMENT: unique symbol = Symbol("played action placement");
 
 interface IPlacement {
   entry: IAutoMovieScheduleEntry;
-  plan: IAutoMovieMotionHumanActionPlan;
+  motion: IAutoMovieMotionHumanPrepared;
   start: number;
 }
 
@@ -141,14 +141,14 @@ interface IRecordedSegment extends IAutoMovieMotionHumanSegment {
   [PLACEMENT]?: IPlacement;
 }
 
-// The plan's events on the segment's film clock.
+// The motion's events on the segment's film clock.
 function planned(
   segment: IAutoMovieMotionHumanSegment,
 ): IAutoMovieScheduleCue[] {
-  return segment.plan.events.map(
+  return segment.motion.events.map(
     (event: IAutoMovieMotionEvent): IAutoMovieScheduleCue => ({
       name: event.name,
-      seconds: segment.start + event.share * segment.plan.duration,
+      seconds: segment.start + event.share * segment.motion.duration,
     }),
   );
 }

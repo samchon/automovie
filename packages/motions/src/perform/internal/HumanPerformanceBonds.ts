@@ -21,11 +21,10 @@ import type {
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { admitHumanBinding } from "../../law/internal/admitHumanBinding";
-import { HumanLimbFit } from "../../posture/internal/HumanLimbFit";
 import { HumanPerformanceGrips } from "./HumanPerformanceGrips";
 import { HumanPerformanceLayers } from "./HumanPerformanceLayers";
 import { HumanPerformanceRead } from "./HumanPerformanceRead";
-import { HumanSegment } from "./HumanSegment";
+import { HumanSegmentClock } from "./HumanSegmentClock";
 import { humanLimbReference } from "../../posture/internal/humanLimbReference";
 
 /*
@@ -47,10 +46,10 @@ export namespace HumanPerformanceBonds {
   export function attach(self: IAutoMovieMotionHumanPerformanceState): void {
     for (const person of self.people.values())
       for (const segment of [...person.segments, ...person.overlays])
-        for (const wear of segment.plan.wears ?? []) {
+        for (const wear of segment.motion.wears) {
           if (wear.link === undefined) continue;
           const from: number =
-            segment.start + wear.from * segment.plan.duration;
+            segment.start + wear.from * segment.motion.duration;
           if (from < segment.entryTime - 1e-9 || from > segment.end + 1e-9)
             continue;
           const wearer: string = wear.wearer ?? person.performer.subject;
@@ -76,7 +75,7 @@ export namespace HumanPerformanceBonds {
               // A binding no grip takes off holds to the film's end, not
               // fading out before it as a window ending there would.
               to: span?.to ?? Infinity,
-              fade: HumanSegment.FADE,
+              fade: HumanSegmentClock.FADE,
             }),
           );
         }

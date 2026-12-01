@@ -6,7 +6,6 @@ import type {
 
 import { HumanPerformanceGrips } from "./HumanPerformanceGrips";
 import { HumanPerformanceObject } from "./HumanPerformanceObject";
-import { humanPreparationReads } from "./humanPreparationReads";
 
 /*
  * Prove that a prop stays as placed until a film second
@@ -53,9 +52,8 @@ export function HumanPerformanceRest(
   // that traces its readers.
   for (const person of self.people.values())
     for (const segment of [...person.segments, ...person.overlays])
-      for (const launch of segment.plan.launches ?? [])
+      for (const launch of segment.motion.launches)
         if (launch.prop === subject) {
-          humanPreparationReads.performer(self, person.performer.subject);
           if (segment.start + launch.seconds <= through) return false;
         }
   if (

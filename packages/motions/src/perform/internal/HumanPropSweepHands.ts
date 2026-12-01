@@ -29,7 +29,7 @@ export namespace HumanPropSweepHands {
     for (const person of self.people.values())
       for (const segment of [...person.segments, ...person.overlays])
         if (
-          (segment.plan.launches ?? []).some(
+          segment.motion.launches.some(
             (l: IAutoMovieMotionPropLaunch): boolean => l.prop === subject,
           )
         )

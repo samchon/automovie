@@ -1,0 +1,194 @@
+import { AutoMovieEngineCompositionContact } from "@automovie/engine";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieMotionHumanPerformanceState,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPreparedWeapon,
+  IAutoMovieMotionHumanSegment,
+  IAutoMovieResolveContactEvents,
+  IAutoMovieResolvedBone,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
+import { motionHumanChannel } from "../../compose/internal/motionHumanChannel";
+import { HumanColliders } from "../../posture/internal/HumanColliders";
+import { HumanPerformanceRead } from "./HumanPerformanceRead";
+import { composeHumanPerson } from "./composeHumanPerson";
+import { humanMotionChannels } from "./humanMotionChannels";
+import { readHumanFrame } from "./readHumanFrame";
+import { sweepHumanWeapon } from "./sweepHumanWeapon";
+
+/*
+ * Where each striking limb first meets another body, and its arrest there as
+ * data: the limb holds the joints it met the contact with. Found once on the
+ * placed motions, whose paths an arrest only shortens, so no motion is prepared
+ * again.
+ */
+export function arrestHumanStrikes(
+  self: IAutoMovieMotionHumanPerformanceState,
+): void {
+  const strikes: readonly IStriking[] = [...self.people.values()].flatMap(
+    (person: IAutoMovieMotionHumanSegment.IPerson): IStriking[] =>
+      person.segments.flatMap(
+        (segment: IAutoMovieMotionHumanSegment): IStriking[] =>
+          segment.motion.weapons.map(
+            (weapon: IAutoMovieMotionHumanPreparedWeapon): IStriking => ({
+              person,
+              segment,
+              weapon,
+              swept: sweepHumanWeapon(
+                self,
+                person.performer.subject,
+                segment,
+                weapon,
+              ),
+            }),
+          ),
+      ),
+  );
+  if (strikes.length === 0) return;
+  const bodies: readonly IAutoMovieResolveContactEvents.IBody[] = [
+    ...self.people.values(),
+  ].map(
+    (
+      person: IAutoMovieMotionHumanSegment.IPerson,
+    ): IAutoMovieResolveContactEvents.IBody => body(self, person),
+  );
+  const events: readonly IAutoMovieResolveContactEvents.IEvent[] =
+    AutoMovieEngineCompositionContact.resolveEvents({
+      weapons: strikes.map(
+        (strike: IStriking): IAutoMovieResolveContactEvents.IWeapon =>
+          strike.swept,
+      ),
+      bodies: [...bodies],
+      from: Math.min(...strikes.map((s: IStriking): number => s.swept.from)),
+      to: Math.max(...strikes.map((s: IStriking): number => s.swept.to)),
+      step: STEP,
+    });
+  for (const event of events) {
+    const strike: IStriking = strikes.find(
+      (each: IStriking): boolean => each.swept.id === event.weapon,
+    )!;
+    strike.segment.stops = [
+      ...strike.segment.stops,
+      {
+        weapon: strike.weapon.id,
+        against: event.against,
+        seconds: event.seconds,
+        joints: limb(strike, event.seconds),
+      },
+    ];
+    self.strikes.push({
+      subject: strike.person.performer.subject,
+      segment: strike.segment,
+      weapon: strike.weapon,
+      against: event.against,
+      seconds: event.seconds,
+    });
+  }
+  for (const person of new Set(
+    strikes.map(
+      (strike: IStriking): IAutoMovieMotionHumanSegment.IPerson =>
+        strike.person,
+    ),
+  ))
+    composeHumanPerson(person);
+}
+
+/*
+ * The contact search's grid, seconds.
+ */
+const STEP: number = 1 / 120;
+
+/*
+ * One weapon of one placed action.
+ */
+interface IStriking {
+  person: IAutoMovieMotionHumanSegment.IPerson;
+  segment: IAutoMovieMotionHumanSegment;
+  weapon: IAutoMovieMotionHumanPreparedWeapon;
+  swept: IAutoMovieResolveContactEvents.IWeapon;
+}
+
+/*
+ * A person's body as the contact search measures it. A body that shows no
+ * motion between two seconds holds still there.
+ */
+function body(
+  self: IAutoMovieMotionHumanPerformanceState,
+  person: IAutoMovieMotionHumanSegment.IPerson,
+): IAutoMovieResolveContactEvents.IBody {
+  const requested: ReadonlySet<AutoMovieHumanoidBone> = new Set(
+    person.performer.body.bones.keys(),
+  );
+  function bones(
+    seconds: number,
+  ): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> {
+    return HumanPerformanceRead.bones(
+      self,
+      person.performer.subject,
+      seconds,
+      requested,
+    );
+  }
+  return {
+    id: person.performer.subject,
+    distance: (point: IAutoMovieVector3, seconds: number): number =>
+      HumanColliders.distance(person.performer.body, bones(seconds), point)
+        .distance,
+    axis: (
+      a: IAutoMovieVector3,
+      b: IAutoMovieVector3,
+      seconds: number,
+      _stops: IAutoMovieResolveContactEvents.IStops,
+      taper?: readonly [number, number],
+    ): number =>
+      HumanColliders.distanceToSegment(
+        person.performer.body,
+        bones(seconds),
+        a,
+        b,
+        taper,
+      ).distance,
+    speed:
+      (): IAutoMovieResolveContactEvents.Speed =>
+      (from: number, to: number): number | undefined =>
+        still(person, from, to) ? 0 : undefined,
+  };
+}
+
+/*
+ * Whether a person's composed motion has no key between two seconds and no
+ * live input, so their pose holds.
+ */
+function still(
+  person: IAutoMovieMotionHumanSegment.IPerson,
+  from: number,
+  to: number,
+): boolean {
+  return (
+    person.segments.every(
+      (segment: IAutoMovieMotionHumanSegment): boolean =>
+        segment.entryTime > to ||
+        (segment.start + segment.motion.duration < from &&
+          segment.motion.inputs.length === 0 &&
+          humanMotionChannels(segment.composed).length === 0),
+    ) && person.layers.length === 0
+  );
+}
+
+/*
+ * A striking limb's joints at a film second.
+ */
+function limb(
+  strike: IStriking,
+  seconds: number,
+): IAutoMovieMotionHumanPosture["joints"] {
+  return Object.fromEntries(
+    Object.entries(readHumanFrame(strike.person, seconds).posture.joints).filter(
+      ([bone]): boolean =>
+        motionHumanChannel(bone as AutoMovieHumanoidBone) ===
+        motionHumanChannel(strike.weapon.bone),
+    ),
+  );
+}

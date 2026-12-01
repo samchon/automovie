@@ -450,12 +450,12 @@ export namespace HumanPerformanceSimulation {
     to: number,
   ): boolean {
     return segments.some((segment: IAutoMovieMotionHumanSegment): boolean =>
-      segment.plan.contacts.some(
+      segment.motion.contacts.some(
         (
-          contact: IAutoMovieMotionHumanSegment["plan"]["contacts"][number],
+          contact: IAutoMovieMotionHumanSegment["motion"]["contacts"][number],
         ): boolean => {
           const opens: number =
-            segment.start + contact.from * segment.plan.duration;
+            segment.start + contact.from * segment.motion.duration;
           return (
             contact.kind === "lie" &&
             segment.entryTime <= opens &&

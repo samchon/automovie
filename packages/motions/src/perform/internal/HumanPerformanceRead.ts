@@ -12,19 +12,15 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { poseBones } from "../../posture/internal/poseBones";
 import { HumanPerformanceGrips } from "./HumanPerformanceGrips";
 import { HumanPerformanceHold } from "./HumanPerformanceHold";
 import { HumanPerformanceReadMissing } from "./HumanPerformanceReadMissing";
-import { HumanPerformanceReadWhere } from "./HumanPerformanceReadWhere";
 import { HumanPerformanceTether } from "./HumanPerformanceTether";
 import { HumanPropHold } from "./HumanPropHold";
-import { HumanSegment } from "./HumanSegment";
-import { HumanSegmentShown } from "./HumanSegmentShown";
-import { humanPreparationReads } from "./humanPreparationReads";
+import type { IHumanFrame } from "./IHumanFrame";
+import { readHumanFrame } from "./readHumanFrame";
 import { placeDemandedHumanPerformer } from "./placeDemandedHumanPerformer";
-import { prepareHumanSegmentPose } from "./prepareHumanSegmentPose";
-import { readPlacedHumanPosture } from "./readPlacedHumanPosture";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 
 /*
  * What a performance is read by: a person's pose, posture and bones, a prop's
@@ -32,6 +28,18 @@ import { preparePoseBones } from "../../posture/internal/preparePoseBones";
  * floor plan, and the refusals for what is missing.
  */
 export namespace HumanPerformanceRead {
+  /*
+   * A person's one evaluated frame at a film second, which every reader of that
+   * person and second takes.
+   */
+  export function frame(
+    self: IAutoMovieMotionHumanPerformanceState,
+    subject: string,
+    seconds: number,
+  ): IHumanFrame {
+    return readHumanFrame(HumanPerformanceRead.person(self, subject), seconds);
+  }
+
   /*
    * A person's displayed canonical pose at a film second.
    * Parameter subject: The person.
@@ -42,15 +50,8 @@ export namespace HumanPerformanceRead {
     self: IAutoMovieMotionHumanPerformanceState,
     subject: string,
     seconds: number,
-    requested?: ReadonlySet<AutoMovieHumanoidBone>,
-    prepared?: prepareHumanSegmentPose.IPrepared,
   ): IAutoMoviePose {
-    return HumanSegment.displayed(
-      HumanPerformanceRead.person(self, subject),
-      seconds,
-      requested,
-      prepared,
-    );
+    return frame(self, subject, seconds).pose;
   }
 
   /*
@@ -71,13 +72,13 @@ export namespace HumanPerformanceRead {
     met?: number,
   ): IAutoMovieMotionHumanPosture {
     if (axis === undefined)
-      return readPlacedHumanPosture(
+      return readHumanFrame(
         HumanPerformanceRead.person(self, subject),
         seconds,
         channels,
-      );
+      ).posture;
     const read: IAvailable = available(self, subject, seconds, axis, met);
-    return readPlacedHumanPosture(read.person, read.seconds, channels);
+    return readHumanFrame(read.person, read.seconds, channels).posture;
   }
 
   /*
@@ -110,33 +111,6 @@ export namespace HumanPerformanceRead {
     // their first pose.
     const read: IAvailable = available(self, subject, seconds, axis, met);
     return placedBones(read.person, read.seconds, requested);
-  }
-
-  /*
-   * Prepare fixed actor/body and requested names for one synchronous contact
-   * scan. Keep this actor registry entry and body unchanged until releasing the
-   * reader; each queried second still observes current plans, stops and
-   * invalidation.
-   */
-  export function prepareBones(
-    self: IAutoMovieMotionHumanPerformanceState,
-    subject: string,
-    requested?: ReadonlySet<AutoMovieHumanoidBone>,
-  ): (seconds: number) => Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> {
-    const person: IAutoMovieMotionHumanSegment.IPerson =
-      HumanPerformanceRead.person(self, subject);
-    const names: ReadonlySet<AutoMovieHumanoidBone> | undefined =
-      requested === undefined ? undefined : new Set(requested);
-    const read: Parameters<typeof HumanSegmentShown.bones>[4] =
-      names === undefined
-        ? undefined
-        : { pose: preparePoseBones(person.performer.body, names) };
-    const prepare: ReturnType<typeof prepareHumanSegmentPose.queries> =
-      prepareHumanSegmentPose.queries(person.performer.body);
-    return (
-      seconds: number,
-    ): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =>
-      placedBones(person, seconds, names, read, prepare());
   }
 
   /*
@@ -283,11 +257,7 @@ export namespace HumanPerformanceRead {
     met?: number,
   ): IAutoMovieMotionHumanActionContext.IRoot {
     const read: IAvailable = available(self, subject, seconds, axis, met);
-    const posture: IAutoMovieMotionHumanPosture = readPlacedHumanPosture(
-      read.person,
-      read.seconds,
-      ["root"],
-    );
+    const posture: IAutoMovieMotionHumanPosture = readHumanFrame(read.person, read.seconds, ["root"]).posture;
     return { position: posture.root, yaw: posture.yaw };
   }
 
@@ -326,26 +296,11 @@ export namespace HumanPerformanceRead {
     const person: IAutoMovieMotionHumanSegment.IPerson | undefined =
       self.people.get(subject);
     if (person === undefined)
-      throw HumanPerformanceRead.missing("performer", subject, [
+      throw HumanPerformanceReadMissing("performer", subject, [
         ...self.people.keys(),
       ]);
-    humanPreparationReads.performer(self, subject);
     return person;
   }
-
-  /*
-   * Locate an intent by performer, action and next occurrence of its id
-   * (`HumanPerformanceReadWhere`).
-   */
-  export const where: typeof HumanPerformanceReadWhere =
-    HumanPerformanceReadWhere;
-
-  /*
-   * The missing-performer or missing-prop refusal with alternatives
-   * (`HumanPerformanceReadMissing`).
-   */
-  export const missing: typeof HumanPerformanceReadMissing =
-    HumanPerformanceReadMissing;
 
   /*
    * Read the same raw root for projectile broad-phase rejection.
@@ -355,10 +310,7 @@ export namespace HumanPerformanceRead {
     subject: string,
     seconds: number,
   ): IAutoMovieMotionHumanPosture["root"] {
-    return readPlacedHumanPosture(
-      HumanPerformanceRead.person(self, subject),
-      seconds,
-    ).root;
+    return readHumanFrame(HumanPerformanceRead.person(self, subject), seconds).posture.root;
   }
 
   /*
@@ -454,12 +406,13 @@ export namespace HumanPerformanceRead {
     person: IAutoMovieMotionHumanSegment.IPerson,
     seconds: number,
     requested?: ReadonlySet<AutoMovieHumanoidBone>,
-    bound?: Parameters<typeof HumanSegmentShown.bones>[4],
-    prepared: prepareHumanSegmentPose.IPrepared = prepareHumanSegmentPose(
-      person.performer.body,
-    ),
   ): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> {
-    return HumanSegmentShown.bones(person, seconds, requested, prepared, bound);
+    return poseBones(
+      person.performer.body,
+      readHumanFrame(person, seconds).pose,
+      undefined,
+      requested,
+    );
   }
 }
 

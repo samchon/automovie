@@ -355,5 +355,5 @@ function tracks(
 function given(
   segment: IAutoMovieMotionHumanSegment,
 ): readonly IAutoMovieMotionHumanAuthoring.ICue[] {
-  return segment.plan.cues ?? [];
+  return segment.motion.cues;
 }

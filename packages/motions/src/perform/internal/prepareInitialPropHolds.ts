@@ -16,8 +16,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanGrasp } from "../../handling/internal/HumanGrasp";
-import { HumanGrip } from "../../handling/internal/HumanGrip";
+import { humanGraspAt, humanGraspHand } from "../../compose/internal/HumanGrasp";
+import { closeHumanGrip } from "../../compose/internal/HumanGrip";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
 
@@ -29,7 +29,7 @@ import { HumanHand } from "../../posture/internal/HumanHand";
  * own frame's origin, gives the prop's frame in the hand's grip frame (the
  * grip socket's point with the hand's rotation, the frame a held prop rides),
  * and the digits closed on the prop's solids at that wrist (Miller and Allen
- * 2004's stopping rule, `HumanGrip.close`). Both depend only on where the prop
+ * 2004's stopping rule, `closeHumanGrip`). Both depend only on where the prop
  * lies in the hand, so neither reads the performer's pose or the second.
  *
  * Refuses with `parameter` (axis `props.<subject>.held`) a held prop that also
@@ -100,18 +100,18 @@ export function prepareInitialPropHolds(
       });
     // The grasp with the prop at its own frame's origin: the wrist is then
     // the hand in the prop's frame.
-    const target: IAutoMovieMotionHumanGrasp.ITarget = HumanGrasp.at(
+    const target: IAutoMovieMotionHumanGrasp.ITarget = humanGraspAt(
       prop,
       held.site,
       ORIGIN,
     );
-    const wrist: IAutoMovieMotionHumanHand.IWrist = HumanGrasp.hand(
+    const wrist: IAutoMovieMotionHumanHand.IWrist = humanGraspHand(
       body,
       held.side,
       target,
     );
     const grip: AutoMovieGripKind = held.grip ?? target.grip;
-    const closed: IAutoMovieMotionHumanGrip.ICloseResult = HumanGrip.close(
+    const closed: IAutoMovieMotionHumanGrip.ICloseResult = closeHumanGrip(
       body,
       held.side,
       grip,

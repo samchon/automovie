@@ -8,13 +8,14 @@ import type {
   IAutoMovieMotionHumanSegment,
   IAutoMovieMotionPropLaunch,
   IAutoMovieRigidTransform,
+  IAutoMovieResolvedBone,
 } from "@automovie/interface";
 
-import { poseBones } from "../../posture/internal/poseBones";
 import { HumanPerformanceHold } from "./HumanPerformanceHold";
 import { HumanPerformanceObject } from "./HumanPerformanceObject";
 import { HumanPerformancePropSnapshot } from "./HumanPerformancePropSnapshot";
 import { HumanPerformanceRead } from "./HumanPerformanceRead";
+import { HumanPerformanceReadMissing } from "./HumanPerformanceReadMissing";
 import { HumanPerformanceRest } from "./HumanPerformanceRest";
 import { HumanPerformanceSite } from "./HumanPerformanceSite";
 import type { HumanPropCatchHands } from "./HumanPropCatchHands";
@@ -52,7 +53,7 @@ export function HumanPerformancePlaceProp(
     const found: IAutoMovieMotionHumanProp | undefined =
       self.props.get(subject);
     if (found === undefined)
-      throw HumanPerformanceRead.missing(
+      throw HumanPerformanceReadMissing(
         "prop",
         subject,
         [...self.props.keys()],
@@ -72,11 +73,11 @@ export function HumanPerformancePlaceProp(
               subject: own,
               bones: (
                 requested?: ReadonlySet<AutoMovieHumanoidBone>,
-              ): ReturnType<typeof poseBones> =>
+              ): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =>
                 HumanSegmentShown.laid(
                   person,
                   laid,
-                  (): ReturnType<typeof poseBones> =>
+                  (): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =>
                     HumanSegmentShown.bones(person, seconds, requested),
                 ),
             }

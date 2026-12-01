@@ -240,14 +240,14 @@ export namespace HumanPerformanceMeeting {
           s.entryTime <= seconds && seconds < s.end,
       ) ?? segments[segments.length - 1];
     if (active === undefined) return false;
-    const duration: number = active.plan.duration;
+    const duration: number = active.motion.duration;
     const placed: number = Math.min(
       active.start + duration,
       Math.max(active.start, seconds),
     );
     // Compare on the film clock so a rounded share at the inclusive edge
     // cannot lose a contact that starts or ends at that film second.
-    return active.plan.contacts.some(
+    return active.motion.contacts.some(
       (w: IAutoMovieMotionHumanContactWindow): boolean =>
         w.kind === "seat" &&
         active.start + w.from * duration <= placed &&

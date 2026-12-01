@@ -19,7 +19,6 @@ import { HumanPropCatchHands } from "./HumanPropCatchHands";
 import { HumanPropFlightFrame } from "./HumanPropFlightFrame";
 import { HumanPropOutcome } from "./HumanPropOutcome";
 import { HumanPropSweep } from "./HumanPropSweep";
-import { humanPreparationReads } from "./humanPreparationReads";
 import { launchPropProjectile } from "./launchPropProjectile";
 
 /*
@@ -113,11 +112,8 @@ export namespace HumanPropFlight {
     for (const person of self.people.values())
       for (const segment of [...person.segments, ...person.overlays]) {
         if (self.resolving) filmEnd = Math.max(filmEnd, segment.end);
-        for (const launch of segment.plan.launches ?? []) {
+        for (const launch of segment.motion.launches) {
           if (launch.prop !== subject) continue;
-          // The launch is its performer's action as placed: a read of them
-          // for the preparation that traces its readers.
-          humanPreparationReads.performer(self, person.performer.subject);
           const seconds: number = segment.start + launch.seconds;
           if (
             seconds < segment.entryTime - 1e-9 ||
@@ -281,8 +277,8 @@ export namespace HumanPropFlight {
   ): void {
     let next: number = 0;
     for (const grip of HumanPerformanceRead.grips(self, subject)) {
-      const capture: typeof grip.capture = grip.capture;
-      if (capture === undefined) continue;
+      const caught: IAutoMovieMotionPropLaunch | undefined = grip.caught;
+      if (caught === undefined) continue;
 
       // Both lists are in film order. The latest launch owns a tie, and
       // an earlier launch cannot regain custody after a later launch.
@@ -291,7 +287,7 @@ export namespace HumanPropFlight {
       const flight: IAutoMovieMotionHumanPropFlight.IFlight | undefined =
         flights[next - 1];
       if (
-        flight?.published === capture.launch &&
+        flight?.published === caught &&
         grip.from <= (flight.supersededAt ?? Infinity) &&
         flight.capturedAt === grip.from
       ) {
@@ -301,7 +297,6 @@ export namespace HumanPropFlight {
           grip.from,
         );
         if (
-          capture.matches(displayed) &&
           HumanPropCatchHands.closes(self, grip, displayed)
         )
           continue;
@@ -311,7 +306,7 @@ export namespace HumanPropFlight {
       const held: IAutoMovieMotionHumanSegment.IHeld =
         HumanPerformanceRead.person(self, grip.subject).holds.find(
           (h: IAutoMovieMotionHumanSegment.IHeld): boolean =>
-            h.prop === subject && h.from === grip.from && h.capture === capture,
+            h.prop === subject && h.from === grip.from && h.caught === caught,
         )!;
       throw new AutoMovieMotionHumanRefusal({
         kind: "reach",
@@ -460,7 +455,7 @@ export namespace HumanPropFlight {
       )
         break;
       superseded = grip.from;
-      if (grip.capture?.launch === launch) capture = grip.from;
+      if (grip.caught === launch) capture = grip.from;
     }
     const shown: IAutoMovieRigidTransform = HumanPerformanceRead.prop(
       self,

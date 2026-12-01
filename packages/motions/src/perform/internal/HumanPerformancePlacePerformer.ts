@@ -4,10 +4,11 @@ import type {
   IAutoMovieMotionHumanPerformanceState,
   IAutoMovieMotionHumanPerformerReader,
   IAutoMovieMotionHumanPosture,
+  IAutoMovieResolvedBone,
 } from "@automovie/interface";
 
-import { poseBones } from "../../posture/internal/poseBones";
 import { HumanPerformanceRead } from "./HumanPerformanceRead";
+import { HumanPerformanceReadMissing } from "./HumanPerformanceReadMissing";
 
 /*
  * The reader of another performer a placed action's context gives
@@ -30,13 +31,13 @@ export function HumanPerformancePlacePerformer(
   own: string,
   ownBones: (
     requested?: ReadonlySet<AutoMovieHumanoidBone>,
-  ) => ReturnType<typeof poseBones>,
+  ) => Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
   meetings: ReadonlyMap<string, number>,
   named: (id: string, otherwise: string) => string,
 ): (subject: string) => IAutoMovieMotionHumanPerformerReader {
   return (subject: string): IAutoMovieMotionHumanPerformerReader => {
     if (!self.people.has(subject))
-      throw HumanPerformanceRead.missing(
+      throw HumanPerformanceReadMissing(
         "performer",
         subject,
         [...self.people.keys()],
@@ -53,7 +54,7 @@ export function HumanPerformancePlacePerformer(
       bones: (
         seconds: number,
         requested?: ReadonlySet<AutoMovieHumanoidBone>,
-      ): ReturnType<typeof poseBones> =>
+      ): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =>
         subject === own
           ? ownBones(requested)
           : HumanPerformanceRead.bones(

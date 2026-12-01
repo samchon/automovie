@@ -28,7 +28,6 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanActions } from "../../actions/AutoMovieMotionHumanActions";
-import { motionPrepared } from "../../compose/internal/motionPrepared";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanForce } from "./HumanForce";
 import { HumanPerformanceBonds } from "./HumanPerformanceBonds";
@@ -46,12 +45,12 @@ import { HumanPerformanceTether } from "./HumanPerformanceTether";
 import { anchorHumanPerformanceLayers } from "./anchorHumanPerformanceLayers";
 import { canTraceHumanPreparation } from "./canTraceHumanPreparation";
 import { createHumanPerformancePerson } from "./createHumanPerformancePerson";
-import { humanPreparationReads } from "./humanPreparationReads";
 import { humanPreparationSwitches } from "./humanPreparationSwitches";
 import { normalizeHumanPerformanceLayers } from "./normalizeHumanPerformanceLayers";
 import { prepareHumanPerformance } from "./prepareHumanPerformance";
 import { prepareHumanPerformancePlans } from "./prepareHumanPerformancePlans";
 import { validateInitialPropMounts } from "./validateInitialPropMounts";
+import { motionPreparedEvaluate } from "../../compose/internal/motionPrepared";
 
 /*
  * Everything a performance resolves and its readers share: the people with
@@ -418,7 +417,7 @@ export class HumanPerformanceState {
     const tracked: boolean = traceable && humanPreparationSwitches.trace;
     const reuse: boolean = traceable && humanPreparationSwitches.reuse;
     if (tracked) humanPreparationReads.begin(this);
-    this.schedule = motionPrepared.evaluate(
+    this.schedule = motionPreparedEvaluate(
       (): IAutoMovieSchedule => HumanPerformanceSchedule.resolve(this, input),
       reuse,
     );

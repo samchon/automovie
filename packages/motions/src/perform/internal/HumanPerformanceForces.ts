@@ -78,7 +78,7 @@ function exerted(
   const result: IAutoMovieMotionHumanSustainedForce[] = [];
   for (const [subject, person] of state.people)
     for (const segment of [...person.segments, ...person.overlays])
-      (segment.plan.forces ?? []).forEach(
+      segment.motion.forces.forEach(
         (force: IAutoMovieMotionHumanForceSustainedInput, k: number): void => {
           if (!performers.includes(force.subject))
             throw new AutoMovieMotionHumanRefusal({

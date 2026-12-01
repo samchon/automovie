@@ -206,8 +206,8 @@ function checkPhysicalFlights(
   for (const person of performance.performers)
     for (const segment of performance.segments(person.subject))
       if (
-        segment.plan.airborne !== undefined &&
-        segment.plan.flight?.momentum.kind === "momentum"
+        segment.motion.airborne !== undefined &&
+        segment.motion.flight?.momentum.kind === "momentum"
       )
         refuse(
           `supplied angular momentum for ${person.subject}/${segment.id} requires a different continuation route`,

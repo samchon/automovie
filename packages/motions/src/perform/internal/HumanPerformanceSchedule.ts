@@ -23,7 +23,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { motionPrepared } from "../../compose/internal/motionPrepared";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanResponse } from "../../skill/internal/HumanResponse";
 import { HumanSkill } from "../../skill/internal/HumanSkill";
@@ -31,8 +30,9 @@ import { HumanHitTrack } from "./HumanHitTrack";
 import { HumanPerformanceActionEvents } from "./HumanPerformanceActionEvents";
 import { HumanPerformanceContacts } from "./HumanPerformanceContacts";
 import { HumanPerformanceOverlays } from "./HumanPerformanceOverlays";
-import { HumanPerformancePlace } from "./HumanPerformancePlace";
+import { placeHumanIntent } from "./placeHumanIntent";
 import { HumanPerformanceRead } from "./HumanPerformanceRead";
+import { HumanPerformanceReadWhere } from "./HumanPerformanceReadWhere";
 import { HumanScheduleRefusal } from "./HumanScheduleRefusal";
 
 /*
@@ -58,7 +58,7 @@ export namespace HumanPerformanceSchedule {
           context: IAutoMovieScheduleContext,
         ): IAutoMovieIntentTiming => {
           const where: IAutoMovieMotionHumanRefusal.IWhere =
-            HumanPerformanceRead.where(self, intent);
+            HumanPerformanceReadWhere(self, intent);
           // A read of a person whose actions a later part of an open group
           // holds places that part first, through the resolver's demand;
           // the previous timing's demand comes back after a nested one.
@@ -78,12 +78,13 @@ export namespace HumanPerformanceSchedule {
             return AutoMovieMotionHumanRefusal.located(
               where,
               (): IAutoMovieIntentTiming =>
-                HumanPerformancePlace.place(
+                placeHumanIntent(
                   self,
                   intent,
                   context.start,
                   context.entries,
                   where,
+                  false,
                 ),
             );
           } finally {
@@ -109,7 +110,6 @@ export namespace HumanPerformanceSchedule {
           if (recordsLayerEvents)
             HumanPerformanceActionEvents.record(person, entry);
           if (!overlay && entry.cut === undefined) return;
-          motionPrepared.invalidate();
           if (overlay) HumanPerformanceOverlays.finish(person, entry);
           if (entry.cut !== undefined)
             HumanPerformanceContacts.cutHolds(person, entry.index, entry.end);
@@ -133,7 +133,7 @@ export namespace HumanPerformanceSchedule {
           context: IAutoMovieScheduleAlignment,
         ): number => {
           const where: IAutoMovieMotionHumanRefusal.IWhere =
-            HumanPerformanceRead.where(self, intent);
+            HumanPerformanceReadWhere(self, intent);
           return AutoMovieMotionHumanRefusal.located(where, (): number =>
             HumanPerformanceSchedule.align(
               self,
@@ -152,7 +152,7 @@ export namespace HumanPerformanceSchedule {
         ? HumanScheduleRefusal(
             error,
             (subject: string, capability: string): number =>
-              HumanPerformanceRead.where(self, { subject, capability })
+              HumanPerformanceReadWhere(self, { subject, capability })
                 .instance,
             (of: string, event: string): string | undefined => {
               const placed:
@@ -197,110 +197,44 @@ export namespace HumanPerformanceSchedule {
     const previous: IAutoMovieMotionHumanSegment | undefined =
       intent.parameters?.over === true ? undefined : person.segments.at(-1);
     const floor: number = Math.max(0, previous?.entryTime ?? 0);
-    function leadAt(start: number): number {
-      // Planning a mutual action records its meeting; a trial must not.
-      const meetings: [string, IAlignMeetingsItem][] = [...self.meetings];
-      const timing: IAutoMovieIntentTiming = HumanPerformancePlace.place(
-        self,
-        intent,
-        start,
-        entries,
-        where,
-        true,
-      );
-
-      // The meetings this planning recorded go with its kept plan, for the
-      // placement that takes it (`IAutoMovieMotionHumanPerformanceTrial`).
-      if (self.trial !== undefined)
-        self.trial.meetings = [...self.meetings].filter(
-          ([key, value]: [string, IAlign]): boolean =>
-            !meetings.some(
-              ([before, kept]: [string, IAlign2]): boolean =>
-                before === key && kept === value,
-            ),
-        );
-      self.meetings.clear();
-      for (const [key, value] of meetings) self.meetings.set(key, value);
-      const share: number | undefined =
-        (timing.events ?? []).find(
-          (e: IAutoMovieMotionEvent): boolean => e.name === instant,
-        )?.share ??
-        (instant === "start" ? 0 : instant === "end" ? 1 : undefined);
-      if (share === undefined)
-        throw new AutoMovieMotionHumanRefusal({
-          kind: "parameter",
-          axis: "sync",
-          value: instant,
-          feasible: {
-            kind: "alternatives",
-            values: [
-              "start",
-              ...(timing.events ?? []).map(
-                (e: IAutoMovieMotionEvent): string => e.name,
-              ),
-              "end",
-            ],
-          },
-          reason: `${intent.capability} has no instant named ${instant}`,
-          fix: "align one of the instants the action has",
-        });
-      return share * timing.duration;
-    }
-    let start: number = target;
-    let planned: number = target;
-    let lead: number = 0;
-    let early: number | undefined;
-    let late: number | undefined;
-
-    // Start with the fixed point: try the target minus the lead the previous
-    // plan gave. Keep a measured bracket within the legal starts.
-    const rounds: number =
-      Math.ceil(Math.log2(Math.max(1, Math.abs(target - floor) / CUT))) + 1;
-    let moved: number = Infinity;
-    for (let round: number = 0; round < rounds; ++round) {
-      planned = Math.max(floor, start);
-      lead = leadAt(planned);
-      start = target - lead;
-      moved = Math.abs(Math.max(floor, start) - planned);
-      if (moved === 0) break;
-      if (planned < start && (late === undefined || planned < late))
-        early = Math.max(early ?? planned, planned);
-      if (planned > start && (early === undefined || planned > early))
-        late = Math.min(late ?? planned, planned);
-    }
-    if (moved > CUT && early !== undefined && late !== undefined) {
-      function errorAt(seconds: number): number {
-        return seconds + leadAt(seconds) - target;
-      }
-      const before: number = errorAt(early);
-      if (Math.abs(before) <= CUT) return early;
-      const after: number = errorAt(late);
-      if (Math.abs(after) <= CUT) return late;
-      if (before < 0 && after > 0) {
-        const candidate: number = AutoMovieEngineMath.bracketedRoot(
-          (seconds: number): number => {
-            const error: number = errorAt(seconds);
-            return Math.abs(error) <= CUT ? 0 : error;
-          },
-          early,
-          late,
-          Number.EPSILON * Math.max(1, Math.abs(late)),
-          rounds,
-        );
-        // A narrow sign bracket can enclose a discontinuity. Keep only the
-        // exact trial whose recomputed event reaches the named instant.
-        if (Math.abs(errorAt(candidate)) <= CUT) return candidate;
-      }
-    }
-    if (moved > CUT)
+    // One preparation reads the lead; the placement retimes its own prepared
+    // motion to keep it, so nothing is prepared toward the start.
+    const meetings: [string, IAlignMeetingsItem][] = [...self.meetings];
+    const timing: IAutoMovieIntentTiming = placeHumanIntent(
+      self,
+      intent,
+      Math.max(floor, target),
+      entries,
+      where,
+      true,
+    );
+    self.meetings.clear();
+    for (const [key, value] of meetings) self.meetings.set(key, value);
+    const share: number | undefined =
+      (timing.events ?? []).find(
+        (e: IAutoMovieMotionEvent): boolean => e.name === instant,
+      )?.share ??
+      (instant === "start" ? 0 : instant === "end" ? 1 : undefined);
+    if (share === undefined)
       throw new AutoMovieMotionHumanRefusal({
-        kind: "cut",
+        kind: "parameter",
         axis: "sync",
-        value: target,
-        feasible: null,
-        reason: `${intent.capability}'s time to its ${instant} changes with its start and did not settle: after ${rounds} rounds its start still moved ${moved.toExponential(2)} s`,
-        fix: "sync it to an instant its performer reaches at rest, or give the action before it more time",
+        value: instant,
+        feasible: {
+          kind: "alternatives",
+          values: [
+            "start",
+            ...(timing.events ?? []).map(
+              (e: IAutoMovieMotionEvent): string => e.name,
+            ),
+            "end",
+          ],
+        },
+        reason: `${intent.capability} has no instant named ${instant}`,
+        fix: "align one of the instants the action has",
       });
+    const lead: number = share * timing.duration;
+    const start: number = target - lead;
     if (start < floor - 1e-9) {
       // The instants of the same name the anchor or track still offers: the
       // first one late enough is what the author can sync to instead.
@@ -339,7 +273,8 @@ export namespace HumanPerformanceSchedule {
               : `sync it to ${anchor.event} index ${earliest} of ${anchor.of} (${same[earliest]!.seconds.toFixed(3)} s), the earliest it can meet, or shorten what its performer does before it`,
       });
     }
-    return planned;
+    self.aligned = { intent, instant, lead };
+    return Math.max(floor, start);
   }
 
   /*
@@ -497,12 +432,10 @@ type IProximityPlaced = { start: number; duration: number };
 /*
  * The record of `IAlign2`'s site.
  */
-type IAlign2 = IAutoMovieMotionHumanPerformanceState.IMeetingEntry;
 
 /*
  * The record of `IAlign`'s site.
  */
-type IAlign = IAutoMovieMotionHumanPerformanceState.IMeetingEntry;
 
 /*
  * The record of `IAlignMeetingsItem`'s site.

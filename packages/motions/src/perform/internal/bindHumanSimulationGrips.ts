@@ -53,7 +53,7 @@ export function bindHumanSimulationGrips(
   const grips: bindHumanSimulationGrips.IGrip[] = [];
   for (const subject of bodies.keys())
     for (const segment of performance.segments(subject))
-      for (const window of segment.plan.contacts) {
+      for (const window of segment.motion.contacts) {
         const support: IAutoMovieMotionHumanContactWindow.ISupport =
           window.support;
         if (
@@ -231,11 +231,11 @@ function steps(
 ): readonly [number, number] {
   const begin: number = Math.max(
     segment.entryTime,
-    segment.start + window.from * segment.plan.duration,
+    segment.start + window.from * segment.motion.duration,
   );
   const end: number = Math.min(
     segment.end,
-    segment.start + window.to * segment.plan.duration,
+    segment.start + window.to * segment.motion.duration,
   );
   const first: number = Math.max(
     1,
