@@ -12,10 +12,16 @@ Put each solver, search, fit and optimization in one of these owners. [Package b
 
 When a template needs a capability the primitives lack, implement it first at its owner. Give it a typed interface, tests and its stated cost per preparation and per sample.
 
-Export the function and its types from the package entry point. Check from the installed entry points that the SDK runs motions, composes them and authors new ones through the public API alone.
+Export the function and its types from the package entry point, and document it under [public JSDoc](../../development/convention.md#public-jsdoc). Check from the installed entry points that the SDK runs motions, composes them and authors new ones through the public API alone.
 
 ## Sources
 
-Before designing a primitive, read how the repositories in `D:/github/contributions` solve the same problem, including their unit tests. Adapt the verified algorithm and its tests under [algorithms](../../development/convention.md#algorithms).
+Take each algorithm from the first source that solves the problem:
+
+1. `D:/github/contributions`: port the implementation and its unit tests.
+2. The web: clone a repository that solves it into that folder.
+3. A design under the skills, recording the searches that came up empty.
+
+Port it under [algorithms](../../development/convention.md#algorithms). Cite the repository, commit and file, or the web source, beside the code and in the commit message.
 
 Prefer the methods game engines use, because motion serves film, not physics simulation.

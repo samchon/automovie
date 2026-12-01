@@ -10,7 +10,7 @@ Derive each channel's pose offset x0 and velocity offset v0 at the cut. Decay bo
 
 Keep the goals of planted feet and gripping hands, and let only the free joints carry the decay.
 
-Blend unwrapped angles on the shortest arc, ((b − a + 180) mod 360 − 180), or use quaternions.
+Blend a joint with several rotation axes through its swing and twist or as a quaternion, never axis by axis in clinical angles. Blend a single angle on its shortest arc, ((b − a + 180) mod 360 − 180).
 
 ## Changing target within an action
 

@@ -1,6 +1,6 @@
 # Fitting
 
-Fit only at keys, under [real-time evaluation](evaluation.md#solving-at-keys). Fit each key from its own inputs, including its entry state. Never start a key's fit from a neighboring key's solution.
+Fit only at keys, under [real-time evaluation](evaluation.md#solving-at-keys). Fit each key and each candidate from its own inputs, including its entry state. Never start a fit from another key's or candidate's solution.
 
 ## Limbs
 
@@ -19,6 +19,8 @@ The natural swivel of a free reach follows Kim, Li, Milutinović and Rosen (2012
 Where `f′` vanishes, as with the wrist at the head, that angle is undefined. Take the act's own pole there, and keep the swivel continuous as `f′` shrinks.
 
 Then take the admissible swivel nearest the pole's (Tolani, Goswami and Badler 2000). An admissible swivel keeps the joint limits and clears the body within the skin's give. Refuse the key when no swivel is admissible.
+
+When neighboring keys take swivels on different admissible arcs, certify the swivel curve between them under [curves between keys](evaluation.md#curves-between-keys), or refuse the later key.
 
 ## Fit order
 

@@ -20,4 +20,8 @@ Give each reader a template test needs, such as displayed bones, hand surfaces a
 
 ## Cost
 
-When a change moves cost, measure each affected case on the same inputs before and after. Report CPU time of preparation plus sampling every frame against the take's duration, the [real-time budget](../laws/law-design.md#pose-by-time).
+Measure every change to a primitive on each case it affects, with the same inputs and the same tree before and after. Report the CPU time of preparation, of sampling every frame, and of both against the take's duration, the [real-time budget](../laws/law-design.md#pose-by-time). Fix an unexplained increase at its cause before the change lands.
+
+Time compile and module loading, fixture and scene preparation, motion preparation and sampling apart. When a fixture is the cost, shrink it to the smallest test that keeps the public behavior and its coverage. When product computation is the cost, count each solve and fit by caller and instant. Remove calls away from key instants before making a kernel faster or a tolerance looser.
+
+A change made for speed keeps every result within a stated film tolerance of the baseline, never a tuned number, and reports the measured difference. A change beyond that tolerance is accepted only as one that moves a plan.

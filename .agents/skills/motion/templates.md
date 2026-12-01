@@ -30,7 +30,7 @@ A family's templates must express every movement of its domain. When a productio
 
 ## Missing primitives
 
-When a template needs a capability that no primitive provides, the capability lands first at its owner under [primitive ownership](primitives/ownership.md#missing-capabilities). Until then the template waits, with its reason recorded in the family's sub-issue.
+When a template needs a capability that no primitive provides, the capability lands first at its owner under [primitive ownership](primitives/ownership.md#missing-capabilities). Record the reason the template waits in the family's sub-issue.
 
 ## Template checks
 
@@ -51,6 +51,6 @@ Check each template on these points under [motion verification](laws/verificatio
 
 Check data and timing on the plan alone, with every row's data in one table-driven case per family. Cover a family's rows with a pairwise covering array of the decisions they select, `test/src/features/internal/motionCoveringArray.ts`, rather than one take per row.
 
-Give each template a whole-take test: a performance that plays the template and asserts the motion audit, `AutoMovieMotionHumanVerdicts`, reports no finding. `test/src/features/internal/assertTakeClean.ts` makes that assertion. The test catches the crashes and audit failures that unit tests let through.
+Give each template a whole-take test: a performance that plays the template and asserts the motion audit, `AutoMovieMotionHumanVerdicts`, reports no finding. `test/src/features/internal/assertTakeClean.ts` makes that assertion. The test catches the crashes and audit failures that unit tests let through. Build the take once per test, and read every assertion from it.
 
-Keep any feature test that exposes a defect outside the template. Fix that defect at its owner in the same pull request, and record failed measurements and remaining failures in the family's sub-issue.
+Keep a feature test that exposes a defect. Fix the defect at its owner in the same pull request, never by a workaround in the template. Record failed measurements and remaining failures in the family's sub-issue.
