@@ -3,9 +3,8 @@ import type { IAutoMovieBuildup } from "./IAutoMovieBuildup";
 /**
  * What exists once one stage of a build-up has completed.
  *
- * Every part of the build-up appears in exactly one of the two lists, in input
- * order and as the input record itself, so a caller can match the answer back
- * to its own parts by identity.
+ * Every part appears in exactly one list, in input order and as the input
+ * record itself, so callers can match it back by identity.
  */
 export interface IAutoMovieBuildupState {
   /** The completed stage. */
