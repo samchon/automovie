@@ -18,7 +18,7 @@ pnpm install
 
 The package name is `--name` when given and otherwise comes from the directory name. When the target is the current directory, `create` asks for a name. A non-empty target is refused unless `--force` is given. It then replaces only AutoMovie's `AGENTS.md` and `.agents/`, writes missing files and keeps every other existing file, so your configuration and project files survive.
 
-The new production holds the instructions, the contracts, the configuration and an inspector page over an empty starter film. It holds no screenplay and no scene. Its configuration files, such as `vite.config.ts`, are plain tool configs that import nothing from AutoMovie; change them as in any project. AutoMovie's commands apply what their own pages need when they start Vite.
+The new production holds the instructions, the contracts, the configuration and an inspector page over an empty starter film. It holds no screenplay and no scene. Its `vite.config.ts` is a plain Vite config that imports nothing from AutoMovie; change it as in any project. AutoMovie's commands apply what their own pages need when they start Vite.
 
 ## A workspace
 

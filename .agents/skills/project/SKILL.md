@@ -97,7 +97,7 @@ Productions live in [automovie-examples](https://github.com/samchon/automovie-ex
 
 A production owns every file the scaffold writes, except AutoMovie's shipped agent instructions, `AGENTS.md` and `.agents/**`. The scaffold writes each production file once, and no AutoMovie command overwrites, regenerates or merges into it. An AutoMovie update bumps package versions, refreshes the shipped instructions and adds missing catalog entries.
 
-The packages own every behavior a production needs, such as bundling setup, checks, the test runner and the capture and render hosts. Each ships as an exported function, plugin, preset or CLI command. A production's configuration files are plain tool configs that import nothing from AutoMovie. An AutoMovie command applies a requirement only it has through the tool's API. Fix any other requirement at its packaging or owner package.
+The packages own every behavior a production needs, such as bundling setup, checks, the test runner and the capture and render hosts. Each ships as an exported function, plugin, preset or CLI command. A production's `vite.config.ts` is a plain Vite config that imports nothing from AutoMovie. An AutoMovie command that starts Vite applies what its own pages need through Vite's API. Fix any other Vite requirement at its packaging or owner package.
 
 The scaffold ships no machinery, tests of AutoMovie's own code or unused fixtures. Nothing in a production reveals this repository: no release version, license, private catalog name or build policy for a package the production does not use. AutoMovie commands read a production's configuration the way its tool does, so a rename or customization the tool accepts is never dropped.
 
