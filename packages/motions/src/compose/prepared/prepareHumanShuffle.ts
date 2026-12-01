@@ -34,8 +34,8 @@ export function prepareHumanShuffle<Instant extends string>(
   const feet: IHumanShuffleFeet[] = [
     { left: shuffle.entry.left, right: shuffle.entry.right },
   ];
-  for (let k: number = 0; k < shuffle.count; ++k)
-    feet.push(stepHumanShuffle(context.body, shuffle, feet[k]!, k));
+  for (let step: number = 0; step < shuffle.count; ++step)
+    feet.push(stepHumanShuffle(context.body, shuffle, feet[step]!, step));
   const legs: readonly IAutoMovieMotionHumanPreparedLimb[] = (
     ["left", "right"] as const
   )

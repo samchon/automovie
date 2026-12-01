@@ -33,6 +33,12 @@ export function planHumanShuffle<Instant extends string>(
     : !feet.right.planted
       ? "right"
       : undefined;
+  const free: AutoMovieHumanSide | undefined =
+    props.free !== true || props.pivot === undefined
+      ? undefined
+      : props.pivot === "left"
+        ? "right"
+        : "left";
   const choices: Pick<
     IHumanShuffle,
     | "entry"
@@ -52,9 +58,7 @@ export function planHumanShuffle<Instant extends string>(
     turn: props.turn ?? 0,
     swap: props.lead !== undefined && props.lead !== lead,
     ...(props.pivot === undefined ? {} : { pivot: props.pivot }),
-    ...(props.free !== true || props.pivot === undefined
-      ? {}
-      : { free: props.pivot === "left" ? "right" : "left" }),
+    ...(free === undefined ? {} : { free }),
     ...(airborne === undefined ? {} : { airborne }),
   };
   admitHumanShuffle(props, choices);

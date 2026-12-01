@@ -1,5 +1,5 @@
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HUMAN_KEY_FINEST } from "./HUMAN_KEY_FINEST";
+import { HUMAN_PATH_FINEST } from "./HUMAN_PATH_FINEST";
 import type { IHumanKeyPlacement } from "./IHumanKeyPlacement";
 
 /*
@@ -30,7 +30,7 @@ export function placeHumanKeys(props: IHumanKeyPlacement): number[] {
     const after: number = times.findIndex(
       (time: number): boolean => time > placed,
     );
-    if (times[after]! - times[after - 1]! < 2 * HUMAN_KEY_FINEST)
+    if (times[after]! - times[after - 1]! < 2 * HUMAN_PATH_FINEST)
       throw new AutoMovieMotionHumanRefusal({
         kind: "parameter",
         axis: "to",
@@ -43,8 +43,8 @@ export function placeHumanKeys(props: IHumanKeyPlacement): number[] {
       after,
       0,
       Math.min(
-        Math.max(placed, times[after - 1]! + HUMAN_KEY_FINEST),
-        times[after]! - HUMAN_KEY_FINEST,
+        Math.max(placed, times[after - 1]! + HUMAN_PATH_FINEST),
+        times[after]! - HUMAN_PATH_FINEST,
       ),
     );
   }

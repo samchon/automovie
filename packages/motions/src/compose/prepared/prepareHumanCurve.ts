@@ -48,10 +48,10 @@ export function prepareHumanCurve(
   const origins: number[] = [];
   const coefficients: number[] = [];
   const segments: number = Math.max(1, times.length - 1);
-  for (let i: number = 0; i < segments; ++i) {
-    const start: number = times[i]!;
-    const span: number = times.length === 1 ? 0 : times[i + 1]! - start;
-    const own: number = times.length === 1 ? 0 : quintic[i]! ? 5 : 3;
+  for (let s: number = 0; s < segments; ++s) {
+    const start: number = times[s]!;
+    const span: number = times.length === 1 ? 0 : times[s + 1]! - start;
+    const own: number = times.length === 1 ? 0 : quintic[s]! ? 5 : 3;
     const origin: readonly number[] = read(start);
     if (width === 4) origins.push(...origin);
     const reads: (readonly number[])[] = [];
@@ -62,8 +62,9 @@ export function prepareHumanCurve(
       reads.push(width === 4 ? relateHumanRotation(origin, value) : value);
     }
     for (let v: number = 0; v < values; ++v) {
+      const component: number = v;
       const polynomial: number[] = polynomialThroughReads(
-        reads.map((value: readonly number[]): number => value[v]!),
+        reads.map((value: readonly number[]): number => value[component]!),
         span,
       );
       for (let p: number = 0; p <= degree; ++p)
