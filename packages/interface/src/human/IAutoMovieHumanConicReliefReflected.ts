@@ -1,6 +1,9 @@
 import type { IAutoMovieHumanConicRelief } from "./IAutoMovieHumanConicRelief";
 
-/** A relief net reflected from its twin's phase window and directions. */
+/**
+ * A reflection of an earlier net, with its own phase window and direction of
+ * height.
+ */
 export interface IAutoMovieHumanConicReliefReflected
   extends IAutoMovieHumanConicRelief.ITwin {
   /** Discriminator of a reflected net. */

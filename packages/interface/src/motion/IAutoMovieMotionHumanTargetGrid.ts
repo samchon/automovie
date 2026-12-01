@@ -78,7 +78,7 @@ export namespace IAutoMovieMotionHumanTargetGrid {
   /** How far ahead of the root's vertical axis. */
   export type Distance = "close" | "near" | "mid" | "far";
 
-  /** Excludes the grid coordinates from a target given another way. */
+  /** Excludes `height`, `lateral`, `distance` and `facing`. */
   export interface IWithoutGrid {
     height?: never;
     lateral?: never;
@@ -86,7 +86,7 @@ export namespace IAutoMovieMotionHumanTargetGrid {
     facing?: never;
   }
 
-  /** Excludes the between, share and nudge fields from a target. */
+  /** Excludes `at`, `between`, `share` and `nudge`. */
   export interface IWithoutAdjustment {
     at?: never;
     between?: never;
@@ -94,7 +94,7 @@ export namespace IAutoMovieMotionHumanTargetGrid {
     nudge?: never;
   }
 
-  /** Excludes the explicit point from a target given another way. */
+  /** Excludes `explicit` and `source`. */
   export interface IWithoutExplicit {
     explicit?: never;
     source?: never;

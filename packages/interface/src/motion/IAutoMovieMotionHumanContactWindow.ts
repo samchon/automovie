@@ -172,7 +172,7 @@ export namespace IAutoMovieMotionHumanContactWindow {
     rotation: IAutoMovieQuaternion;
   }
 
-  /** Excludes a bare point's coordinates from a named socket. */
+  /** Keeps a tagged socket selection apart from a bare `x`, `y`, `z` point. */
   export interface ISocketSelection {
     x?: never;
     y?: never;

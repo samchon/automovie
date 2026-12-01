@@ -252,7 +252,10 @@ export namespace IAutoMovieMotionHumanLayer {
     seconds: number;
   }
 
-  /** Excludes the window and factory fields from a whole-film layer. */
+  /**
+   * Excludes `from`, `to`, `fade`, `anchor` and `factory` from a whole-film
+   * layer.
+   */
   export interface IWholeFilmOptions {
     from?: never;
     to?: never;
@@ -261,7 +264,9 @@ export namespace IAutoMovieMotionHumanLayer {
     factory?: never;
   }
 
-  /** When a scheduled layer runs and how it fades. */
+  /**
+   * When a scheduled layer runs, how it fades and what its instants are named.
+   */
   export interface IWindowTiming {
     /** When it starts; the film's start when absent. */
     from?: AutoMovieMotionHumanScheduledInstant;

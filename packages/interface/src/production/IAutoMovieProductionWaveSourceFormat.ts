@@ -71,7 +71,7 @@ export namespace IAutoMovieProductionWaveSourceFormat {
     sampleRate: number;
   }
 
-  /** A legacy `WAVEFORMATEX` header, which has no SubFormat GUID. */
+  /** A legacy `WAVEFORMATEX` header. */
   export interface ILegacyHeader {
     /** Format-envelope spelling for a legacy tag. */
     header: "wave-format-ex";

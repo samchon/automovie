@@ -140,7 +140,7 @@ export namespace IAutoMovieMotionHumanObject {
   }
 
   /**
-   * A placement given as a floor point and heading, without the rigid fields.
+   * A placement given as a floor point and yaw, without the rigid fields.
    */
   export interface IFloorPlacementFields extends IPlacementOptions {
     position?: never;

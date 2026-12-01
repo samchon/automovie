@@ -1,6 +1,6 @@
 import type { IAutoMovieLoftRelief } from "../construction/IAutoMovieLoftRelief";
 
-/** A relief net given directly, with no reflected twin. */
+/** A relief net given directly rather than reflected. */
 export interface IAutoMovieHumanConicReliefDirect {
   /** Discriminator of a directly given net. */
   type: "direct";
