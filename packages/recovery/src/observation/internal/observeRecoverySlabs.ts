@@ -12,11 +12,9 @@ import type {
   IAutoMovieRecoverySlabsInput,
 } from "@automovie/interface";
 
+import { AutoMovieRecoveryGeometry } from "../../geometry/AutoMovieRecoveryGeometry";
 import { AutoMovieRecoveryScalarIndex } from "../../geometry/AutoMovieRecoveryScalarIndex";
-import { bindRecoverySavedSectionCuts } from "../../geometry/internal/bindRecoverySavedSectionCuts";
-import { observeRecoverySourceSlabs } from "../../geometry/internal/observeRecoverySourceSlabs";
-import { planeFrame } from "../../geometry/internal/planeFrame";
-import { prepareRecoveryMeshIncidence } from "../../geometry/internal/prepareRecoveryMeshIncidence";
+import { AutoMovieRecoveryShape } from "../../geometry/AutoMovieRecoveryShape";
 import { prepareCutExact } from "../../internal/mesh-observations/prepareCutExact";
 import {
   type IRecoveryCancellation,
@@ -73,7 +71,7 @@ export function observeRecoverySlabs(
       options.onProgress?.(phase, done, total);
       checkpoint();
     }
-    const frame: IAutoMoviePlaneFrame = planeFrame(
+    const frame: IAutoMoviePlaneFrame = AutoMovieRecoveryGeometry.planeFrame(
       [0, 0, 0],
       input.axis,
       input.reference,
@@ -112,7 +110,7 @@ export function observeRecoverySlabs(
         };
     progress("source-slab-cuts", 0, input.savedSections.length);
     const prepared: IAutoMovieRecoveryMeshIncidencePreparation.IResult =
-      prepareRecoveryMeshIncidence(input, input.verticesMm);
+      AutoMovieRecoveryShape.prepareMeshIncidence(input, input.verticesMm);
     const heights: number[] = input.verticesMm.map(
       (point: [number, number, number]): number =>
         point[0] * frame.n[0] + point[1] * frame.n[1] + point[2] * frame.n[2],
@@ -143,7 +141,7 @@ export function observeRecoverySlabs(
         index.cut(saved.coordinateMm),
       );
       const bound: IAutoMovieRecoverySavedSectionCutsBinding.IResult =
-        bindRecoverySavedSectionCuts({ saved, contours, prepared, checkpoint });
+        AutoMovieRecoveryShape.bindSavedSectionCuts({ saved, contours, prepared, checkpoint });
       if (!bound.success)
         return {
           operator,
@@ -168,7 +166,7 @@ export function observeRecoverySlabs(
     let completed: number = 0;
     progress("source-slabs", 0, input.slabPairs.length);
     const slabs: IAutoMovieRecoverySlabObservation[] =
-      observeRecoverySourceSlabs({
+      AutoMovieRecoveryShape.observeSourceSlabs({
         prepared,
         heights,
         axis: frame.n,

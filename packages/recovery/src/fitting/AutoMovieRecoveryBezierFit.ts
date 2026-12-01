@@ -1,7 +1,7 @@
 import {
   AutoMovieEngineBernsteinAlgebra64,
   AutoMovieEngineBernsteinSubdivision64,
-  AutoMovieEngineCurveMath64 as M,
+  AutoMovieEngineCurveMath64,
 } from "@automovie/engine";
 import type {
   AutoMovieBernsteinPolynomial64,
@@ -84,10 +84,10 @@ export namespace AutoMovieRecoveryBezierFit {
       polylineUpperEstimateMm: number = 0;
     let handleFallbacks: number = 0;
     function tangent(at: number): AutoMovieVector3Tuple {
-      if (!input.closed && at === 0) return unit(M.sub(points[1]!, points[0]!));
+      if (!input.closed && at === 0) return unit(AutoMovieEngineCurveMath64.sub(points[1]!, points[0]!));
       if (!input.closed && at === n - 1)
-        return unit(M.sub(points[n - 1]!, points[n - 2]!));
-      return unit(M.sub(source[(at + 1) % n]!, source[(at + n - 1) % n]!));
+        return unit(AutoMovieEngineCurveMath64.sub(points[n - 1]!, points[n - 2]!));
+      return unit(AutoMovieEngineCurveMath64.sub(source[(at + 1) % n]!, source[(at + n - 1) % n]!));
     }
     const work: IFitWorkItem[] = [];
     for (let k: number = ordered.length - 2; k >= 0; k--) {
@@ -97,11 +97,11 @@ export namespace AutoMovieRecoveryBezierFit {
         first,
         last,
         left: declared.has(first % n)
-          ? unit(M.sub(points[first + 1]!, points[first]!))
+          ? unit(AutoMovieEngineCurveMath64.sub(points[first + 1]!, points[first]!))
           : tangent(first),
         right: declared.has(last % n)
-          ? unit(M.sub(points[last - 1]!, points[last]!))
-          : M.scale(tangent(last % n), -1),
+          ? unit(AutoMovieEngineCurveMath64.sub(points[last - 1]!, points[last]!))
+          : AutoMovieEngineCurveMath64.scale(tangent(last % n), -1),
       });
     }
     while (work.length > 0) {
@@ -142,7 +142,7 @@ export namespace AutoMovieRecoveryBezierFit {
             AutoMovieEngineBernsteinAlgebra64.tangent(d);
         const next: number[] = u.slice();
         for (let i: number = 1; i < u.length - 1; i++) {
-          const q: AutoMovieVector3Tuple = M.sub(
+          const q: AutoMovieVector3Tuple = AutoMovieEngineCurveMath64.sub(
             AutoMovieEngineBernsteinAlgebra64.value(controls, u[i]!),
             p[i]!,
           );
@@ -191,12 +191,12 @@ export namespace AutoMovieRecoveryBezierFit {
       } else {
         const split: number =
           job.first + Math.max(1, Math.min(p.length - 2, errors.split));
-        let center: AutoMovieVector3Tuple = M.sub(
+        let center: AutoMovieVector3Tuple = AutoMovieEngineCurveMath64.sub(
           points[split + 1]!,
           points[split - 1]!,
         );
         if (Math.hypot(...center) === 0)
-          center = M.sub(points[split]!, points[split - 1]!);
+          center = AutoMovieEngineCurveMath64.sub(points[split]!, points[split - 1]!);
         center = unit(center);
         work.push({
           first: split,
@@ -208,7 +208,7 @@ export namespace AutoMovieRecoveryBezierFit {
           first: job.first,
           last: split,
           left: job.left,
-          right: M.scale(center, -1),
+          right: AutoMovieEngineCurveMath64.scale(center, -1),
         });
       }
     }
@@ -253,13 +253,13 @@ export namespace AutoMovieRecoveryBezierFit {
     for (let i: number = 0; i < p.length; i++) {
       const t: number = u[i]!,
         s: number = 1 - t;
-      const a: AutoMovieVector3Tuple = M.scale(left, 3 * t * s * s),
-        b: AutoMovieVector3Tuple = M.scale(right, 3 * t * t * s);
-      const residual: AutoMovieVector3Tuple = M.sub(
+      const a: AutoMovieVector3Tuple = AutoMovieEngineCurveMath64.scale(left, 3 * t * s * s),
+        b: AutoMovieVector3Tuple = AutoMovieEngineCurveMath64.scale(right, 3 * t * t * s);
+      const residual: AutoMovieVector3Tuple = AutoMovieEngineCurveMath64.sub(
         p[i]!,
-        M.add(
-          M.scale(start, s * s * s + 3 * t * s * s),
-          M.scale(end, t * t * t + 3 * t * t * s),
+        AutoMovieEngineCurveMath64.add(
+          AutoMovieEngineCurveMath64.scale(start, s * s * s + 3 * t * s * s),
+          AutoMovieEngineCurveMath64.scale(end, t * t * t + 3 * t * t * s),
         ),
       );
       const weight: number = weights[i]!;
@@ -285,8 +285,8 @@ export namespace AutoMovieRecoveryBezierFit {
     return {
       controls: [
         start,
-        M.add(start, M.scale(left, alpha)),
-        M.add(end, M.scale(right, beta)),
+        AutoMovieEngineCurveMath64.add(start, AutoMovieEngineCurveMath64.scale(left, alpha)),
+        AutoMovieEngineCurveMath64.add(end, AutoMovieEngineCurveMath64.scale(right, beta)),
         end,
       ],
       fallback,
@@ -363,7 +363,7 @@ export namespace AutoMovieRecoveryBezierFit {
     // Detects overflow of this code's own arithmetic, so no NaN reaches the solvers.
     if (length <= 0 || length === Infinity)
       throw new Error("Observation tangent is unresolved");
-    return M.scale(a, 1 / length);
+    return AutoMovieEngineCurveMath64.scale(a, 1 / length);
   }
 
   interface IFitWorkItem {

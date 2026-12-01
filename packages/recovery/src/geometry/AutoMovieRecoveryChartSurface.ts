@@ -6,9 +6,9 @@ import type {
   IAutoMovieRecoveryChartSurface,
 } from "@automovie/interface";
 
-import { AutoMovieRecoveryBezierFit as F } from "../fitting/AutoMovieRecoveryBezierFit";
-import { RecoveryChartLeafFit as L } from "../observation/internal/RecoveryChartLeafFit";
-import { AutoMovieRecoveryChartMap as M } from "./AutoMovieRecoveryChartMap";
+import { AutoMovieRecoveryBezierFit } from "../fitting/AutoMovieRecoveryBezierFit";
+import { AutoMovieRecoveryObservation } from "../observation/AutoMovieRecoveryObservation";
+import { AutoMovieRecoveryChartMap } from "./AutoMovieRecoveryChartMap";
 
 /**
  * Private four-sided disk observations to a jointly fitted bicubic coefficient
@@ -96,7 +96,7 @@ export namespace AutoMovieRecoveryChartSurface {
         )
           corners.push(i);
       }
-      const fitted: IAutoMoviePolylineFit = F.fit(
+      const fitted: IAutoMoviePolylineFit = AutoMovieRecoveryBezierFit.fit(
         {
           name: `${input.name}.boundary.${side}`,
           pointsMm: points,
@@ -163,7 +163,7 @@ export namespace AutoMovieRecoveryChartSurface {
         fixed.set(vertex, { vertex, u: pair[0], v: pair[1] });
       }),
     );
-    const map: IAutoMovieRecoveryChartMap.IResult = M.parameterize({
+    const map: IAutoMovieRecoveryChartMap.IResult = AutoMovieRecoveryChartMap.parameterize({
       vertices: input.verticesMm.length,
       triangles: input.triangles,
       fixed: [...fixed.values()],
@@ -178,7 +178,7 @@ export namespace AutoMovieRecoveryChartSurface {
       maximumRefinements: number = input.maxRefinements ?? 4;
     if (maximumRows < 49 || maximumRefinements < 0)
       throw new Error("Area-observation and refinement budgets are required");
-    const fitted: IAutoMovieRecoveryChartLeafFit.IResult = L({
+    const fitted: IAutoMovieRecoveryChartLeafFit.IResult = AutoMovieRecoveryObservation.fitChartLeaf({
       name: input.name,
       verticesMm: input.verticesMm,
       triangles: input.triangles,

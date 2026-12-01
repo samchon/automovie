@@ -4,7 +4,7 @@ import type {
   IAutoMovieRecoveryCameraView,
 } from "@automovie/interface";
 
-import { createRecoveryCameraChart } from "./createRecoveryCameraChart";
+import { AutoMovieRecoveryCameraMap } from "../AutoMovieRecoveryCameraMap";
 
 /*
  * Admit shared scene assertions and the ordered resident view set. Apply both
@@ -40,7 +40,7 @@ export function prepareRecoveryCameraViewSet(
         "camera-admission: aggregate pixels exceed the pixel budget",
       );
   }
-  return { charts: input.views.map(createRecoveryCameraChart), pixels };
+  return { charts: input.views.map(AutoMovieRecoveryCameraMap.createCameraChart), pixels };
 }
 
 /** Named shapes and data of `prepareRecoveryCameraViewSet`. */

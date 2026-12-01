@@ -10,12 +10,12 @@ import type {
   IAutoMovieRecoverySourceLineage,
 } from "@automovie/interface";
 
-import { convertRecoveryCurves } from "../../curves/internal/convertRecoveryCurves";
-import { AutoMovieRecoveryMeshSections } from "../AutoMovieRecoveryMeshSections";
+import { AutoMovieRecoveryCurveConversion } from "../../curves/AutoMovieRecoveryCurveConversion";
 import {
   type IRecoveryCancellation,
   pollRecoveryCancellation,
 } from "../../internal/pollRecoveryCancellation";
+import { AutoMovieRecoveryMeshSections } from "../AutoMovieRecoveryMeshSections";
 
 /*
  * Observe a registered mesh and return source-free cubic coefficients and
@@ -114,7 +114,7 @@ export function observeRecovery(
       value:
         options.curveFormat === undefined || options.curveFormat === "bezier"
           ? value
-          : convertRecoveryCurves(value, options.curveFormat),
+          : AutoMovieRecoveryCurveConversion.convertBundle(value, options.curveFormat),
       diagnostics: value.diagnostics.slice(),
     };
   } catch (failure: unknown) {

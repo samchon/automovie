@@ -1,6 +1,6 @@
 import {
   AutoMovieEngineBernsteinAlgebra64,
-  AutoMovieEngineCurveMath64 as V,
+  AutoMovieEngineCurveMath64,
 } from "@automovie/engine";
 import type {
   AutoMovieCubicBezierControls3,
@@ -12,7 +12,6 @@ import type {
 } from "@automovie/interface";
 
 import { readRecoveryEventCurveControls } from "./internal/readRecoveryEventCurveControls";
-import { readRecoveryEventCurveParent } from "./internal/readRecoveryEventCurveParent";
 
 /**
  * Named cubic occurrences retain native coefficient owners and oriented
@@ -41,7 +40,16 @@ export namespace AutoMovieRecoveryEventCurve {
   export function fullparentControls(
     source: IAutoMovieRecoveryEventCurveSource,
   ): AutoMovieCubicBezierControls3 {
-    return readRecoveryEventCurveParent(source);
+    const curve: IAutoMovieRecoveryEventCurveSource["curve"] = source.curve;
+    if (
+      curve.spans.length !== 1 ||
+      curve.phaseIntervals.length !== 1 ||
+      curve.phaseIntervals[0]! <= 0
+    )
+      throw new Error(
+        "A native event authority requires one millimetre cubic and its original positive phase width",
+      );
+    return curve.spans[0]!;
   }
 
   /**
@@ -358,8 +366,8 @@ export namespace AutoMovieRecoveryEventCurve {
   ): IAutoMovieRecoveryEventCurveArc {
     const width: number = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
     if (width <= 0) throw new Error("A named line needs positive length");
-    const ma: AutoMovieVector3Tuple = V.clone(a),
-      mb: AutoMovieVector3Tuple = V.clone(b);
+    const ma: AutoMovieVector3Tuple = AutoMovieEngineCurveMath64.clone(a),
+      mb: AutoMovieVector3Tuple = AutoMovieEngineCurveMath64.clone(b);
     return fromCurve({
       type: "cubicBezier",
       name: id,
@@ -367,7 +375,7 @@ export namespace AutoMovieRecoveryEventCurve {
       unit: "mm",
       phaseUnit: "mm",
       phaseIntervals: [width],
-      spans: [[a, V.mix(ma, mb, 1 / 3), V.mix(ma, mb, 2 / 3), b]],
+      spans: [[a, AutoMovieEngineCurveMath64.mix(ma, mb, 1 / 3), AutoMovieEngineCurveMath64.mix(ma, mb, 2 / 3), b]],
     });
   }
 

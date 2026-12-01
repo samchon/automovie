@@ -6,7 +6,7 @@ import type {
   IAutoMovieRecoveryResult,
 } from "@automovie/interface";
 
-import { assertRecoveryImageChart } from "../../geometry/internal/assertRecoveryImageChart";
+import { AutoMovieRecoveryShape } from "../../geometry/AutoMovieRecoveryShape";
 import {
   type IRecoveryCancellation,
   pollRecoveryCancellation,
@@ -87,7 +87,7 @@ export function observeRecoveryImages(
         throw new Error(
           "invalid-capture: RGB8 length must equal three bytes per pixel",
         );
-      charts.push(assertRecoveryImageChart(view));
+      charts.push(AutoMovieRecoveryShape.assertImageChart(view));
     }
 
     const [red, green, blue]: typeof rgb = rgb;

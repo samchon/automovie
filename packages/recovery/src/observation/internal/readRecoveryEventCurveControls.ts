@@ -9,7 +9,7 @@ import type {
   IAutoMovieRecoveryEventCurvePiece,
 } from "@automovie/interface";
 
-import { readRecoveryEventCurveParent } from "./readRecoveryEventCurveParent";
+import { AutoMovieRecoveryEventCurve } from "../AutoMovieRecoveryEventCurve";
 
 /*
  * Derive oriented occurrence controls directly from their sole native curve.
@@ -21,7 +21,7 @@ export function readRecoveryEventCurveControls(
   piece: IAutoMovieRecoveryEventCurvePiece,
   nativeEndpoints: boolean = false,
 ): AutoMovieCubicBezierControls3 {
-  const parent: AutoMovieCubicBezierControls3 = readRecoveryEventCurveParent(
+  const parent: AutoMovieCubicBezierControls3 = AutoMovieRecoveryEventCurve.fullparentControls(
     piece.source,
   );
   const start: number = piece.source.start,

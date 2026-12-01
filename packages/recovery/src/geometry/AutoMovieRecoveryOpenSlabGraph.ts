@@ -5,7 +5,7 @@ import type {
   IAutoMovieRecoverySlabGraph,
 } from "@automovie/interface";
 
-import { AutoMovieRecoverySlabGraph as G } from "./AutoMovieRecoverySlabGraph";
+import { AutoMovieRecoverySlabGraph } from "./AutoMovieRecoverySlabGraph";
 
 /** Observes ordinary open-arc transport between saved cuts. */
 export namespace AutoMovieRecoveryOpenSlabGraph {
@@ -52,7 +52,7 @@ export namespace AutoMovieRecoveryOpenSlabGraph {
         IAutoMovieRecoverySlabGraph.IObserveInput,
         "triangles" | "canon" | "heights"
       >,
-    ) => IAutoMovieRecoverySlabConnectivityGroup[] = G.prepare(source);
+    ) => IAutoMovieRecoverySlabConnectivityGroup[] = AutoMovieRecoverySlabGraph.prepare(source);
     const invalid: Set<number> = new Set();
     const invalidVertices: Set<number> = new Set();
     const invalidEdges: Set<string> = new Set();

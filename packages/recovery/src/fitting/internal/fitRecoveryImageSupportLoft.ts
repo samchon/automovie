@@ -18,12 +18,12 @@ import type {
   IAutoMovieSupportSectionVertex,
 } from "@automovie/interface";
 
-import { prepareRecoveryImageSupports } from "../../geometry/internal/prepareRecoveryImageSupports";
-import { AutoMovieRecoveryProfileFitting } from "../AutoMovieRecoveryProfileFitting";
+import { AutoMovieRecoveryShape } from "../../geometry/AutoMovieRecoveryShape";
 import {
   type IRecoveryCancellation,
   pollRecoveryCancellation,
 } from "../../internal/pollRecoveryCancellation";
+import { AutoMovieRecoveryProfileFitting } from "../AutoMovieRecoveryProfileFitting";
 
 /*
  * Fit compact continuous support profiles from supplied-camera image envelopes.
@@ -69,7 +69,7 @@ export function fitRecoveryImageSupportLoft(
         "invalid-support-fit: explicit family, residual/rank and generation budgets required",
       );
     const prepared: IAutoMovieRecoveryImageSupportsPreparation.IResult =
-      prepareRecoveryImageSupports(observation, policy);
+      AutoMovieRecoveryShape.prepareImageSupports(observation, policy);
     if (2 * observation.views.length > policy.generation.maxPlanes)
       throw new Error(
         "support-plane-budget-exhausted: every view retains both oriented supports",

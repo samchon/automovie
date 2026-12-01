@@ -5,9 +5,9 @@ import type {
   IAutoMovieRecoveryChartSurface,
 } from "@automovie/interface";
 
-import { AutoMovieRecoveryChartSurface as F } from "../../geometry/AutoMovieRecoveryChartSurface";
-import { refineRecoveryChartBoundaryChords as R } from "../../geometry/internal/refineRecoveryChartBoundaryChords";
-import { RecoveryChartBoundaryNetwork as N } from "./RecoveryChartBoundaryNetwork";
+import { AutoMovieRecoveryChartSurface } from "../../geometry/AutoMovieRecoveryChartSurface";
+import { AutoMovieRecoveryShape } from "../../geometry/AutoMovieRecoveryShape";
+import { AutoMovieRecoveryObservation } from "../AutoMovieRecoveryObservation";
 
 /*
  * Fit a selected private chart batch after one common boundary-network pass.
@@ -24,7 +24,7 @@ export function* RecoveryChartBatch(
   let network: IAutoMovieRecoveryChartBoundaryNetwork.IResult,
     sharedBoundaryQualified: boolean = true;
   try {
-    network = N({ charts: input.charts, owner: input.owner });
+    network = AutoMovieRecoveryObservation.reconcileChartBoundaryNetwork({ charts: input.charts, owner: input.owner });
   } catch (failure: unknown) {
     sharedBoundaryQualified = false;
     network = {
@@ -36,7 +36,7 @@ export function* RecoveryChartBatch(
     };
     for (const prepared of input.charts)
       try {
-        const independent: IAutoMovieRecoveryChartBoundaryNetwork.IResult = N({
+        const independent: IAutoMovieRecoveryChartBoundaryNetwork.IResult = AutoMovieRecoveryObservation.reconcileChartBoundaryNetwork({
           charts: [prepared],
           owner: input.owner,
         });
@@ -63,13 +63,13 @@ export function* RecoveryChartBatch(
   for (const chart of network.charts)
     try {
       const refined: IAutoMovieRecoveryChartBoundaryChordsRefinement.IResult =
-        R({
+        AutoMovieRecoveryShape.refineChartBoundaryChords({
           verticesMm: chart.verticesMm,
           triangles: chart.triangles,
           vertexKeys: chart.physicalKeys,
           sides: chart.sides,
         });
-      const fit: IAutoMovieRecoveryChartSurface.IFitResult = F.fit({
+      const fit: IAutoMovieRecoveryChartSurface.IFitResult = AutoMovieRecoveryChartSurface.fit({
         ...input.fit,
         name: chart.name,
         verticesMm: refined.verticesMm,

@@ -12,13 +12,13 @@ import type {
   IAutoMovieRecoveryResult,
 } from "@automovie/interface";
 
-import { prepareRecoveryImageSupports } from "../../geometry/internal/prepareRecoveryImageSupports";
-import { createRecoveryImageDirectionSolver } from "../../observation/internal/createRecoveryImageDirectionSolver";
-import { AutoMovieRecoveryProfileFitting } from "../AutoMovieRecoveryProfileFitting";
+import { AutoMovieRecoveryShape } from "../../geometry/AutoMovieRecoveryShape";
 import {
   type IRecoveryCancellation,
   pollRecoveryCancellation,
 } from "../../internal/pollRecoveryCancellation";
+import { AutoMovieRecoveryCameraMap } from "../../observation/AutoMovieRecoveryCameraMap";
+import { AutoMovieRecoveryProfileFitting } from "../AutoMovieRecoveryProfileFitting";
 
 /*
  * Infer aligned elliptical sections from calibrated horizontal silhouette
@@ -82,7 +82,7 @@ export function fitRecoveryImageLoft(
       stations,
       supports,
     }: IAutoMovieRecoveryImageSupportsPreparation.IResult =
-      prepareRecoveryImageSupports(observation, policy);
+      AutoMovieRecoveryShape.prepareImageSupports(observation, policy);
     const unique: number[] = [];
     for (const direction of directions) {
       const squared: number = direction.c * direction.c;
@@ -99,7 +99,7 @@ export function fitRecoveryImageLoft(
         "insufficient-directions: three separated squared-support directions are needed to test the family",
       );
     const radiiSolver: IAutoMovieRecoveryImageDirectionSolverCreation.IResult =
-      createRecoveryImageDirectionSolver(
+      AutoMovieRecoveryCameraMap.createImageDirectionSolver(
         directions.map(
           (direction: (typeof directions)[number]): [number, number] => [
             direction.c ** 2,
@@ -109,7 +109,7 @@ export function fitRecoveryImageLoft(
         policy.minimumDirectionRatio,
       );
     const centreSolver: IAutoMovieRecoveryImageDirectionSolverCreation.IResult =
-      createRecoveryImageDirectionSolver(
+      AutoMovieRecoveryCameraMap.createImageDirectionSolver(
         directions.map(
           (direction: (typeof directions)[number]): [number, number] => [
             direction.c,

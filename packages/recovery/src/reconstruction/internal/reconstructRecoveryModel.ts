@@ -8,13 +8,13 @@ import type {
   IAutoMovieRecoveryTensorFamiliesInput,
 } from "@automovie/interface";
 
-import { convertRecoveryCurves } from "../../curves/internal/convertRecoveryCurves";
-import { describeRecoveryDomains } from "./describeRecoveryDomains";
-import { reconstructRecovery } from "./reconstructRecovery";
+import { AutoMovieRecoveryCurveConversion } from "../../curves/AutoMovieRecoveryCurveConversion";
 import {
   type IRecoveryCancellation,
   pollRecoveryCancellation,
 } from "../../internal/pollRecoveryCancellation";
+import { AutoMovieRecoveryReconstruction } from "../AutoMovieRecoveryReconstruction";
+import { reconstructRecovery } from "./reconstructRecovery";
 
 /*
  * Reconstruct saved cubic and domain coefficients without access to source
@@ -55,7 +55,7 @@ export function reconstructRecoveryModel(
       };
 
     const canonical: IAutoMovieRecoveryTensorFamiliesInput =
-      convertRecoveryCurves(input, "bezier");
+      AutoMovieRecoveryCurveConversion.convertBundle(input, "bezier");
     options.onProgress?.("reconstruction", 0, 1);
     if (pollRecoveryCancellation(cancellation))
       return {
@@ -83,7 +83,7 @@ export function reconstructRecoveryModel(
         type: "cancelled",
         diagnostics: ["Cancelled before publication"],
       };
-    const membership: IAutoMovieRecoveryDomainLedger = describeRecoveryDomains(
+    const membership: IAutoMovieRecoveryDomainLedger = AutoMovieRecoveryReconstruction.describeDomains(
       canonical,
       value,
     );

@@ -4,7 +4,7 @@ import type {
   IAutoMovieRecoverySourceLineage,
 } from "@automovie/interface";
 
-import { extractRecoveryMeshSections } from "../geometry/internal/extractRecoveryMeshSections";
+import { AutoMovieRecoveryShape } from "../geometry/AutoMovieRecoveryShape";
 
 /** Automatic section extraction and source-independent cubic publication. */
 export namespace AutoMovieRecoveryMeshSections {
@@ -21,7 +21,7 @@ export namespace AutoMovieRecoveryMeshSections {
     sectionLimit?: number,
     onSourceLineage?: (observation: IAutoMovieRecoverySourceLineage) => void,
   ): IAutoMovieRecoveryMeshSections {
-    return extractRecoveryMeshSections(
+    return AutoMovieRecoveryShape.extractMeshSections(
       input,
       progress,
       sectionLimit,

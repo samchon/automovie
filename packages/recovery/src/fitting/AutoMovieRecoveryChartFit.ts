@@ -5,10 +5,7 @@ import type {
   IAutoMovieRecoveryChartFitSystem,
 } from "@automovie/interface";
 
-import { RecoveryChartFitPrepare } from "../observation/internal/RecoveryChartFitPrepare";
-import { RecoveryChartFitReport } from "../observation/internal/RecoveryChartFitReport";
-import { RecoveryChartFitSolve } from "../observation/internal/RecoveryChartFitSolve";
-import { RecoveryChartFitSystem } from "../observation/internal/RecoveryChartFitSystem";
+import { AutoMovieRecoveryObservation } from "../observation/AutoMovieRecoveryObservation";
 
 /**
  * Joint Bernstein fitting with fixed shared coefficients and explicit box
@@ -28,11 +25,11 @@ export namespace AutoMovieRecoveryChartFit {
     input: IAutoMovieRecoveryChartFit.IInput,
   ): IAutoMovieRecoveryChartFit.IResult {
     const prepared: IAutoMovieRecoveryChartFitPrepare.IResult =
-      RecoveryChartFitPrepare(input);
+      AutoMovieRecoveryObservation.prepareChartFit(input);
     const system: IAutoMovieRecoveryChartFitSystem.IResult =
-      RecoveryChartFitSystem(input, prepared);
+      AutoMovieRecoveryObservation.createChartFitSystem(input, prepared);
     const solution: IAutoMovieRecoveryChartFitSolve.IResult =
-      RecoveryChartFitSolve(input, prepared, system);
-    return RecoveryChartFitReport(input, prepared, system, solution);
+      AutoMovieRecoveryObservation.solveChartFit(input, prepared, system);
+    return AutoMovieRecoveryObservation.createChartFitReport(input, prepared, system, solution);
   }
 }

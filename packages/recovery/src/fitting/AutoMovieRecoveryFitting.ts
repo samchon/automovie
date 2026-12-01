@@ -8,8 +8,8 @@ import type {
   IAutoMovieRecoverySupportFitPolicy,
 } from "@automovie/interface";
 
-import { fitRecoveryImageLoft as fitImageLoftOperation } from "./internal/fitRecoveryImageLoft";
-import { fitRecoveryImageSupportLoft as fitSupportLoftOperation } from "./internal/fitRecoveryImageSupportLoft";
+import { fitRecoveryImageLoft } from "./internal/fitRecoveryImageLoft";
+import { fitRecoveryImageSupportLoft } from "./internal/fitRecoveryImageSupportLoft";
 
 /** Fits measured image supports to saved lateral loft recipes. */
 export namespace AutoMovieRecoveryFitting {
@@ -33,7 +33,7 @@ export namespace AutoMovieRecoveryFitting {
     policy: IAutoMovieRecoveryImageFitPolicy,
     options: IAutoMovieRecoveryOptions = {},
   ): IAutoMovieRecoveryResult<IAutoMovieRecoveryImageFit> {
-    return fitImageLoftOperation(observation, policy, options);
+    return fitRecoveryImageLoft(observation, policy, options);
   }
 
   /**
@@ -55,6 +55,6 @@ export namespace AutoMovieRecoveryFitting {
     policy: IAutoMovieRecoverySupportFitPolicy,
     options: IAutoMovieRecoveryOptions = {},
   ): IAutoMovieRecoveryResult<IAutoMovieRecoverySupportFit> {
-    return fitSupportLoftOperation(observation, policy, options);
+    return fitRecoveryImageSupportLoft(observation, policy, options);
   }
 }

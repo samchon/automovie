@@ -13,10 +13,9 @@ import type {
   IAutoMovieRecoveryScalarIndex,
 } from "@automovie/interface";
 
-import { AutoMovieRecoveryOpenSlabGraph as O } from "../geometry/AutoMovieRecoveryOpenSlabGraph";
-import { AutoMovieRecoveryScalarIndex as S } from "../geometry/AutoMovieRecoveryScalarIndex";
-import { critical } from "../geometry/internal/critical";
-import { planeFrame } from "../geometry/internal/planeFrame";
+import { AutoMovieRecoveryGeometry } from "../geometry/AutoMovieRecoveryGeometry";
+import { AutoMovieRecoveryOpenSlabGraph } from "../geometry/AutoMovieRecoveryOpenSlabGraph";
+import { AutoMovieRecoveryScalarIndex } from "../geometry/AutoMovieRecoveryScalarIndex";
 import { prepareCutExact } from "../internal/mesh-observations/prepareCutExact";
 
 /** Observes open-curve continuation for previously fitted sections. */
@@ -61,7 +60,7 @@ export namespace AutoMovieRecoveryOpenContinuation {
       triangles: input.triangles,
       canon,
     };
-    const frame: IAutoMoviePlaneFrame = planeFrame(
+    const frame: IAutoMoviePlaneFrame = AutoMovieRecoveryGeometry.planeFrame(
       [0, 0, 0],
       input.axis,
       input.reference,
@@ -70,7 +69,7 @@ export namespace AutoMovieRecoveryOpenContinuation {
       (p: Readonly<AutoMovieVector3Tuple>): number =>
         p[0] * frame.n[0] + p[1] * frame.n[1] + p[2] * frame.n[2],
     );
-    const index: IAutoMovieRecoveryScalarIndex.ICreateResult = S.create(
+    const index: IAutoMovieRecoveryScalarIndex.ICreateResult = AutoMovieRecoveryScalarIndex.create(
       mesh.triangles,
       heights,
     );
@@ -82,7 +81,7 @@ export namespace AutoMovieRecoveryOpenContinuation {
     ) => IAutoMovieMeshPlaneContour[] = prepareCutExact(mesh, heights);
     const open: (
       input: IAutoMovieRecoveryOpenSlabGraph.IQuery,
-    ) => IAutoMovieRecoveryOpenSlabGraph.IResult = O.prepare({
+    ) => IAutoMovieRecoveryOpenSlabGraph.IResult = AutoMovieRecoveryOpenSlabGraph.prepare({
       vertices,
       triangles: mesh.triangles,
       canon,
@@ -109,7 +108,7 @@ export namespace AutoMovieRecoveryOpenContinuation {
         }
       },
     );
-    const events: IAutoMovieMeshCriticalVertex[] = critical(
+    const events: IAutoMovieMeshCriticalVertex[] = AutoMovieRecoveryGeometry.critical(
       mesh,
       frame.n,
       heights,
@@ -318,6 +317,6 @@ export namespace AutoMovieRecoveryOpenContinuation {
   ): (
     input: IAutoMovieRecoveryOpenSlabGraph.IQuery,
   ) => IAutoMovieRecoveryOpenSlabGraph.IResult {
-    return O.prepare(source);
+    return AutoMovieRecoveryOpenSlabGraph.prepare(source);
   }
 }
