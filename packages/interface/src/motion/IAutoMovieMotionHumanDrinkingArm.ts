@@ -68,7 +68,7 @@ export namespace IAutoMovieMotionHumanDrinkingArm {
    * the source's are the laboratory's; the points are the joints' centres,
    * where the source's are skin markers; and the source's own caution holds,
    * that these "are not the true joint angles". Result returned by
-   * AutoMovieMotionHumanDrinkingArm.measured. The flexion and the abduction,
+   * measureDrinkingShoulder. The flexion and the abduction,
    * degrees, unsigned.
    */
   export type IMeasuredResult = {
