@@ -1969,13 +1969,17 @@ function digitTracks(
   from: number,
   to: number,
 ): IAutoMovieMotionHumanPreparedJoint[] {
-  const bones: ReadonlySet<AutoMovieHumanoidBone> = new Set(
-    shapes.flatMap(
-      (shape: IDigitKey): AutoMovieHumanoidBone[] =>
-        Object.keys(shape.joints) as AutoMovieHumanoidBone[],
-    ),
+  // Every shape sets the same digit bones but for a flat hand's opening, so
+  // each bone is taken at its first appearance.
+  const all: readonly AutoMovieHumanoidBone[] = shapes.flatMap(
+    (shape: IDigitKey): AutoMovieHumanoidBone[] =>
+      Object.keys(shape.joints) as AutoMovieHumanoidBone[],
   );
-  return [...bones].map(
+  const bones: readonly AutoMovieHumanoidBone[] = all.filter(
+    (bone: AutoMovieHumanoidBone, i: number): boolean =>
+      all.indexOf(bone) === i,
+  );
+  return bones.map(
     (bone: AutoMovieHumanoidBone): IAutoMovieMotionHumanPreparedJoint =>
       prepareHumanJointTrack({
         from,
