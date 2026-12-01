@@ -5,7 +5,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
 import type { IWalkFootEnd } from "./walkFoot";
 

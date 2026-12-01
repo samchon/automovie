@@ -6,10 +6,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanFoot } from "../../posture/internal/HumanFoot";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { StandData } from "./StandData";
 import { humanFootOffset } from "../../posture/internal/humanFootOffset";
+import { humanFramePoint } from "../../posture/internal/HumanFrame";
+import { humanFrameTurn } from "../../posture/internal/HumanFrame";
 
 /*
  * Write the standing law's planted leg goals, either directly for one query or
@@ -40,9 +40,9 @@ export function standingLegs(
       point: feet[side],
       bend:
         prepared === undefined
-          ? HumanFrame.point(
+          ? humanFramePoint(
               {
-                origin: HumanFrame.point(
+                origin: humanFramePoint(
                   { origin: root, yaw },
                   body.rest.get(`${side}LowerLeg`)!,
                 ),
@@ -53,7 +53,7 @@ export function standingLegs(
           : prepared.knee(root),
       rotation:
         prepared === undefined
-          ? HumanFrame.turn(heading)
+          ? humanFrameTurn(heading)
           : { ...prepared.rotation },
       planted: true,
       contact:

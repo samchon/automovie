@@ -7,10 +7,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { standRoot } from "./standRoot";
 import { standingLegs } from "./standingLegs";
 import { readUpright } from "./standUpright";
+import { humanFramePoint } from "../../posture/internal/HumanFrame";
 
 export function standStance(
   body: IAutoMovieMotionHumanBody,
@@ -23,7 +23,7 @@ export function standStance(
   const frame: IAutoMovieMotionHumanFrame = { origin: at, yaw };
   function foot(side: AutoMovieHumanSide): IAutoMovieVector3 {
     const rest: IAutoMovieVector3 = body.rest.get(`${side}Foot`)!;
-    return HumanFrame.point(frame, {
+    return humanFramePoint(frame, {
       x: rest.x,
       y: body.measure.ankleHeight,
       z: rest.z,

@@ -201,20 +201,17 @@ export function climbStairsRail(
         " m",
       fix: "stage the performer nearer the named rail or choose a nearer grip",
     });
+  // The grip's two transits, the stretches the arm is carried on.
+  carrier.prepare(
+    [
+      [0, transit],
+      [release, duration],
+    ],
+    posture,
+  );
   return {
     ...stairs,
     posture,
-    prepare: (): void => {
-      stairs.prepare?.();
-      // The grip's two transits, the stretches the arm is carried on.
-      carrier.prepare(
-        [
-          [0, transit],
-          [release, duration],
-        ],
-        posture,
-      );
-    },
     yields: stairs.yields?.filter(
       (channel) => channel !== arm && channel !== side + "Hand",
     ) ?? [

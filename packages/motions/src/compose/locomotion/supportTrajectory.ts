@@ -10,7 +10,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { prepareSupportFootTrajectory } from "./prepareSupportFootTrajectory";
@@ -20,6 +19,7 @@ import { supportContactOnFloor } from "./supportContactOnFloor";
 import { supportContactSame } from "./supportContact";
 import type { SupportWindowsObserve } from "./supportWindows";
 import type { PrepareSupportIntervalMaterial } from "./prepareSupportInterval";
+import { humanFootHeading } from "../../posture/internal/humanFootHeading";
 
 /*
  * The fixed-geometry requirements a staged route hands the support law: world
@@ -423,7 +423,7 @@ export function supportTrajectoryFootHeading(
   foot: AutoMovieHumanSide,
 ): number {
   const bone: AutoMovieHumanoidBone = `${foot}Foot`;
-  return HumanFoot.heading(
+  return humanFootHeading(
     poseBones(
       body,
       resolveHumanPosture(body, posture).pose,

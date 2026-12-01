@@ -7,13 +7,13 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { walkFootStance } from "./walkFootStance";
 import { humanFootOffset } from "../../posture/internal/humanFootOffset";
 import { StandData } from "./StandData";
 import { walkFootStanceInstants } from "./walkFootStance";
 import { WALK_REACH_TWIST } from "./walkReach";
 import { WALK_FOOT_STIFF_PUSH } from "./walkFoot";
+import { humanFootHeading } from "../../posture/internal/humanFootHeading";
 
 /*
  * Each foot's schedule in a walk's footstep plan (`walkSteps`): from its
@@ -286,7 +286,7 @@ export function walkStepFootPushed(
   }
   for (const side of ["left", "right"] as const) {
     const other: AutoMovieHumanSide = side === "left" ? "right" : "left";
-    let leaving: number = HumanFoot.heading(start[side].rotation);
+    let leaving: number = humanFootHeading(start[side].rotation);
     let from: IAutoMovieVector3 = start[side].ankle;
     for (const step of steps.filter((x: IWalkStepFootStep): boolean => x.side === side)) {
       const turned: number = AutoMovieEngineMath.wrapDegrees(
@@ -405,7 +405,7 @@ export function walkStepFootSchedule(
     const flat: IAutoMovieMotionHumanFoot.IPlacement =
       previous?.flat ?? start;
     const facing: number =
-      previous?.heading ?? HumanFoot.heading(start.rotation);
+      previous?.heading ?? humanFootHeading(start.rotation);
     const strike: number = previous?.heelStrike ?? -Infinity;
 
     // The opening stance follows its first step's direction; later ones

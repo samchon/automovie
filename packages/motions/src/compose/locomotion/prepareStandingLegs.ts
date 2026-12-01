@@ -6,11 +6,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanFoot } from "../../posture/internal/HumanFoot";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { StandData } from "./StandData";
 import { standingLegs } from "./standingLegs";
 import { humanFootOffset } from "../../posture/internal/humanFootOffset";
+import { humanFramePreparePoint } from "../../posture/internal/humanFramePreparePoint";
+import { humanFrameTurn } from "../../posture/internal/HumanFrame";
 
 /*
  * Prepare a standing body's two toe-out headings and metatarsophalangeal
@@ -32,13 +32,13 @@ export function prepareStandingLegs(
    */
   function foot(side: AutoMovieHumanSide): IFootResult {
     const heading: number = yaw + (side === "left" ? StandData.TOE_OUT : -StandData.TOE_OUT);
-    const rest: ReturnType<typeof HumanFrame.preparePoint> =
-      HumanFrame.preparePoint(yaw, body.rest.get(`${side}LowerLeg`)!);
-    const ahead: ReturnType<typeof HumanFrame.preparePoint> =
-      HumanFrame.preparePoint(heading, { x: 0, y: 0, z: 1 });
+    const rest: ReturnType<typeof humanFramePreparePoint> =
+      humanFramePreparePoint(yaw, body.rest.get(`${side}LowerLeg`)!);
+    const ahead: ReturnType<typeof humanFramePreparePoint> =
+      humanFramePreparePoint(heading, { x: 0, y: 0, z: 1 });
     return {
       yaw: heading,
-      rotation: HumanFrame.turn(heading),
+      rotation: humanFrameTurn(heading),
       contact: humanFootOffset(body, side, "mtp"),
       knee: (root: IAutoMovieVector3): IAutoMovieVector3 => ahead(rest(root)),
     };

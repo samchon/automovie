@@ -5,7 +5,6 @@ import type {
   IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
-import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { hipJoints } from "../../posture/internal/hipJoints";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
@@ -19,6 +18,7 @@ import type { IJumpPushProps } from "./jumpPush";
 import { JUMP_PUSH_HEEL } from "./jumpPush";
 import { WALK_LEG_ROCKER } from "../locomotion/walkLeg";
 import { humanFramePoint } from "../../posture/internal/HumanFrame";
+import { humanFootPivot } from "../../posture/internal/humanFootPivot";
 
 /*
  * The raw end of the planted push, shared with the airborne initial state. All
@@ -60,7 +60,7 @@ export function jumpPushEnd(
   const asked: number = Math.min(props.supportPitch, 0, -JUMP_PUSH_HEEL);
   const stood: IAutoMovieVector3 | undefined = jumpPushStanding(
     hip,
-    HumanFoot.pivot(
+    humanFootPivot(
       props.body,
       props.takeoff,
       { type: "socket", socket: "mtp" },
@@ -82,7 +82,7 @@ export function jumpPushEnd(
           asked,
           WALK_LEG_ROCKER,
         );
-  const foot: IAutoMovieMotionHumanFoot.IPlacement = HumanFoot.pivot(
+  const foot: IAutoMovieMotionHumanFoot.IPlacement = humanFootPivot(
     props.body,
     props.takeoff,
     { type: "socket", socket: "mtp" },

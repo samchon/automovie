@@ -8,11 +8,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanFoot } from "../../posture/internal/HumanFoot";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { IHumanFootOffsetBody } from "../../posture/internal/IHumanFootOffsetBody";
+import { humanFrameLocal } from "../../posture/internal/HumanFrame";
+import { humanFrameTurn } from "../../posture/internal/HumanFrame";
 
 /*
  * The flight of stairs a climb is planned on: its shape as the author gives it,
@@ -123,7 +123,7 @@ export function climbStairsFlightFlight(
         ankle: goal.point,
         toe: prepareHumanFootPoint(body, side, "toe")({
           ankle: goal.point,
-          rotation: goal.rotation ?? HumanFrame.turn(yaw),
+          rotation: goal.rotation ?? humanFrameTurn(yaw),
         }),
       };
     },
@@ -135,7 +135,7 @@ export function climbStairsFlightFlight(
   };
   const frame: IAutoMovieMotionHumanFrame = { origin, yaw };
   const toe: number = Math.max(
-    ...feet.map((f: IFlightToeF): number => HumanFrame.local(frame, f.toe).z),
+    ...feet.map((f: IFlightToeF): number => humanFrameLocal(frame, f.toe).z),
   );
   return {
     frame,

@@ -15,7 +15,6 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { JumpData } from "./JumpData";
 import { jumpCapture } from "./jumpCapture";
 import { jumpEndpoints } from "./jumpEndpoints";
@@ -35,70 +34,9 @@ import type { IJumpEndpointsEnds } from "./jumpEndpoints";
 import type { IJumpStateState } from "./jumpState";
 import type { IJumpCaptureCapture } from "./jumpCapture";
 import { humanFramePoint } from "../../posture/internal/HumanFrame";
-
-/*
- * A jump to a floor point: a push-off from a planted foot, a ballistic flight
- * and a two-footed landing that absorbs and rises to standing.
- *
- * The push starts from the entry's position, velocity and acceleration on a
- * quintic Hermite root path. It uses the leading planted foot in the entered
- * body's frame, lowering a heel rocker before rising about the metatarsal
- * joint. The requested heel rise is 40 degrees; the actual pitch follows the
- * body's ankle/reach rule and can be steeper. The declared floor contact is the
- * heel during that rocker, then the metatarsal joint. The free ankle withdraws
- * to 0.3 hip heights while the shoulders rise to 60 degrees, the arm action
- * that contributes to takeoff velocity (Ashby and Heegaard 2002, "Role of arm
- * motion in the standing long jump", J. Biomech. 35).
- *
- * The push's carried entry rates and acceleration use the existing engine bases
- * and available floor room (`jumpPush`). Its pure terminal writer is shared
- * with endpoint preparation: lowering and ordinary canonical fitting supply the
- * actual root, feet, knee planes and toes to flight, instead of reconstructing
- * a nominal 40-degree pose. Shared endpoint values do not establish world COM
- * or angular C1 across takeoff.
- *
- * Flight is ballistic in the centre of mass, the one point gravity alone moves
- * while airborne: from the apex height `apex` above take-off (0.06 hip heights
- * plus a tenth of the jump's length when absent, provisional), the vertical
- * take-off speed is `sqrt(2 g apex)`, the flight time solves the centre's
- * landing height, and the horizontal speed covers its distance in that time,
- * the closed form of a drag-free projectile (`v = d / T - g T / 2`, as the
- * engine's ballistic solvers). At each airborne instant the root is placed so
- * the body's centre of mass, read by the engine's mass model from the posture
- * there, lies on that parabola, so moving the limbs in flight shifts the trunk
- * the way it would. The free legs travel between achieved endpoints with the
- * existing sine arch of a tenth of hip height; original planted and landing
- * targets remain unchanged. Requested turns follow the performance's staged
- * authored-turn clock by default. Explicit physical mode instead derives
- * rotation from the composed body's angular momentum; that conservation claim
- * does not apply to staged rotation. Both policies retain the same ballistic
- * COM and limb goals. Both feet land flat on footprints at the destination and
- * at its height (a box's top, a step; the flight's default apex then also
- * clears that rise, and an apex that does not is refused), at the body's rest
- * separation, turned out by the stance angle; the root lands 0.03 hip heights
- * low with the flight's velocity, absorbs toward 0.12 hip heights low on a
- * quintic path that brings that velocity to rest over `ABSORB` seconds, then
- * rises to the upright stand (standUpright) over `RISE` seconds, both
- * scaled by the manner's tempo as the push is. Planted legs are kept reachable
- * by the shared `lowerHumanPosture` rule. The push-off is drawn by `jumpPush`,
- * the landing's places by `jumpLanding` and the paths by `jumpPath`. A
- * fractional twist may finish upright on level floor with both footprints
- * facing the terminal heading. The signed winding still belongs to flight,
- * which must hand back a touchdown inside the continuity budget. The turned
- * absorption follows the measured depth available to both planted feet.
- *
- * The phase boundaries separate ground propulsion, airborne shape and impact.
- * [Bobbert and van Ingen Schenau
- * (1988)](https://pubmed.ncbi.nlm.nih.gov/3379084/) describe push-off in terms
- * of the energy transferred to the centre of mass. The [MIT Cheetah jump
- * planner](https://dspace.mit.edu/entities/publication/8cfc87cf-d85a-466e-9471-66ca6923035d)
- * likewise prepares distinct approach and push-off phases.
- */
-
-/*
- * The action's name.
- */
-export const JUMP_NAME: AutoMovieMotionHumanActionName = "jump";
+import { humanFootHeading } from "../../posture/internal/humanFootHeading";
+import { humanFootPivot } from "../../posture/internal/humanFootPivot";
+import { humanFootPitch } from "../../posture/internal/HumanFoot";
 
 /*
  * A jump's content is a take-off, a flight and a landing, so its balance is
@@ -128,19 +66,6 @@ export const JUMP_INTERRUPTS: IAutoMovieMotionHumanActionLaw["interrupts"] = {
     },
   ],
 };
-
-/*
- * The trunk, arms and hands a layup, a jump throw, a spike or a block takes
- * while the jump carries the body by its root and legs; the jump's own trunk
- * and momentum swing show only where no overlay claims them.
- */
-export const JUMP_YIELDS: IAutoMovieMotionHumanActionLaw["yields"] = [
-  "trunk",
-  "leftArm",
-  "leftHand",
-  "rightArm",
-  "rightHand",
-];
 
 /*
  * Push-off duration, seconds (provisional; take-off contact of a one-foot
@@ -244,14 +169,14 @@ export function planJump(
     ankle: entry.feet[takeoff].ankle,
     rotation: entry.feet[takeoff].rotation,
   };
-  const supportHeading: number = HumanFoot.heading(support.rotation);
-  const supportPitch: number = HumanFoot.pitch(support.rotation);
+  const supportHeading: number = humanFootHeading(support.rotation);
+  const supportPitch: number = humanFootPitch(support.rotation);
   // A foot still in its heel rocker comes down about its heel first; the
   // push then rises about the toes' joint of the flat foot.
   const heel: IAutoMovieVector3 = prepareHumanFootPoint(body, takeoff, "heel")(support);
   const flat: IAutoMovieMotionHumanFoot.IPlacement =
     supportPitch > 0
-      ? HumanFoot.pivot(
+      ? humanFootPivot(
           body,
           takeoff,
           { type: "socket", socket: "heel" },
@@ -294,8 +219,8 @@ export function planJump(
     IAutoMovieMotionHumanFoot.IPlacement
   > = landed.feet;
   const landingYaw: Record<AutoMovieHumanSide, number> = {
-    left: HumanFoot.heading(landing.left.rotation),
-    right: HumanFoot.heading(landing.right.rotation),
+    left: humanFootHeading(landing.left.rotation),
+    right: humanFootHeading(landing.right.rotation),
   };
   const landingContact: Record<AutoMovieHumanSide, IAutoMovieVector3> = {
     left: humanFootOffset(body, "left", "mtp"),

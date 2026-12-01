@@ -10,7 +10,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanFoot } from "../../posture/internal/HumanFoot";
 import type { WalkPath } from "./WalkPath";
 import { humanFootOffset } from "../../posture/internal/humanFootOffset";
 import { prepareHumanFootAt } from "../../posture/internal/prepareHumanFootAt";
@@ -26,6 +25,8 @@ import type { IWalkStrideFlight } from "./walkStride";
 import { WALK_FOOT_STANCE_WALKING_SWING } from "./walkFootStance";
 import { WALK_STEP_FOOT_PUSH } from "./walkStepFoot";
 import { humanFramePoint } from "../../posture/internal/HumanFrame";
+import { humanFootHeading } from "../../posture/internal/humanFootHeading";
+import { humanFootPitch } from "../../posture/internal/HumanFoot";
 
 /*
  * A walk's footprints (`walkSteps.plan`): each footfall's side, heel strike,
@@ -156,7 +157,7 @@ export function walkStepsFootprints(
     // does not face leans the leg the other way.
     const footHeading: number =
       inherited !== undefined
-        ? HumanFoot.heading(inherited.placement.rotation)
+        ? humanFootHeading(inherited.placement.rotation)
         : !inPlace && j < n
           ? walkHeadingLeaned(
               toward + toeOut,
@@ -178,7 +179,7 @@ export function walkStepsFootprints(
           : toward + toeOut;
     const socket: "heel" | "mtp" =
       inherited === undefined ||
-      HumanFoot.pitch(inherited.placement.rotation) >= 0
+      humanFootPitch(inherited.placement.rotation) >= 0
         ? "heel"
         : "mtp";
     const contact: IAutoMovieVector3 | undefined =

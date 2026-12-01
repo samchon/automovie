@@ -7,9 +7,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanFrame } from "../../posture/internal/HumanFrame";
 import type { IHumanStandSettle } from "./IHumanStandSettle";
 import { standFeetOffset, writeStandFeet } from "./writeStandFeet";
+import { humanFramePoint } from "../../posture/internal/HumanFrame";
 
 /*
  * A stance's posture at a share of its settling, displaced by its sway and
@@ -56,7 +56,7 @@ export function swayStand(
   across: number,
   along: number,
 ): IAutoMovieVector3 {
-  return HumanFrame.point(
+  return humanFramePoint(
     { origin: { x: 0, y: 0, z: 0 }, yaw: stand.feet.yaw },
     {
       x: (side === "left" ? -1 : 1) * stand.sway * Math.SQRT2 * across,

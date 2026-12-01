@@ -13,10 +13,10 @@ import type {
   IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
-import { HumanColliders } from "../../posture/internal/HumanColliders";
 import { poseBones } from "../../posture/internal/poseBones";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { humanCollidersLowest } from "../../posture/internal/humanCollidersLowest";
 
 /*
  * Start a static support solve from its predecessor aligned onto the new keyed
@@ -114,7 +114,7 @@ export function prepareSupportSeed(
         x: axes.includes("x") ? target.goal.x - current.x : 0,
         y:
           effector.floor === true
-            ? -HumanColliders.lowest(
+            ? -humanCollidersLowest(
                 body,
                 new Map([
                   [target.bone, frame],

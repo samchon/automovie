@@ -1,6 +1,6 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { HumanFoot } from "../../posture/internal/HumanFoot";
+import { HUMAN_FOOT_BEARING } from "../../posture/internal/HUMAN_FOOT_BEARING";
 
 /*
  * Whether the support contact lies on the floor under its existing bearing
@@ -11,5 +11,5 @@ import { HumanFoot } from "../../posture/internal/HumanFoot";
 export function supportContactOnFloor(
   aimed: IAutoMovieVector3 | null,
 ): boolean {
-  return (aimed ?? { x: 0, y: 0, z: 0 }).y <= HumanFoot.BEARING;
+  return (aimed ?? { x: 0, y: 0, z: 0 }).y <= HUMAN_FOOT_BEARING;
 }

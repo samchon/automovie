@@ -11,7 +11,6 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { AutoMovieMotionHumanAuditLimits } from "../../audit/internal/AutoMovieMotionHumanAuditLimits";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
 import type { IJumpLandingLanding } from "./jumpLanding";
@@ -88,4 +87,3 @@ export function jumpTouchdownRotation(
 /*
  * Geometry and read-back for a planted touchdown on the native jump's clock.
  */
-export namespace jumpTouchdownRotation {}

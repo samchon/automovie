@@ -15,9 +15,9 @@ import type {
 } from "@automovie/interface";
 
 import { HumanArmMirror } from "../../posture/internal/HumanArmMirror";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { humanFrameForward } from "../../posture/internal/humanFrameForward";
 
 /*
  * When both hands and feet take homologous, fully placed sites, transfer the
@@ -55,7 +55,7 @@ export function prepareBilateralSupport(
     )
   )
     return undefined;
-  const forward: IAutoMovieVector3 = HumanFrame.forward(from.yaw);
+  const forward: IAutoMovieVector3 = humanFrameForward(from.yaw);
   const across: IAutoMovieVector3 = { x: forward.z, y: 0, z: -forward.x };
   const targetAt: TargetAt = (
     part: IAutoMovieMotionHumanSupport.Part,

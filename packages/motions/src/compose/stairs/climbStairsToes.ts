@@ -8,13 +8,14 @@ import type {
   IAutoMoviePoseResolution,
 } from "@automovie/interface";
 import { HUMAN_ARM_TRAJECTORY_STEP } from "../internal/AutoMovieMotionHumanArmTrajectory";
-import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { prepareHumanSampledTrajectory } from "../../posture/internal/prepareHumanSampledTrajectory";
 import type { climbStairsRocker } from "./climbStairsRocker";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
 import { walkLegDorsal } from "../locomotion/walkLeg";
 import type { IHumanFootOffsetBody } from "../../posture/internal/IHumanFootOffsetBody";
+import { humanFootPivot } from "../../posture/internal/humanFootPivot";
+import { humanFootHeadingPitch } from "../../posture/internal/HumanFoot";
 
 /*
  * A stair climb's toe extension at each second: as the other foot takes the
@@ -172,9 +173,9 @@ export function placeClimbStairsToes(
   flexion: number,
 ): IAutoMovieMotionHumanFoot.IPlacement {
   if (flexion === 0) return scheduled;
-  const turned: ReturnType<typeof HumanFoot.headingPitch> =
-    HumanFoot.headingPitch(scheduled.rotation);
-  return HumanFoot.pivot(
+  const turned: ReturnType<typeof humanFootHeadingPitch> =
+    humanFootHeadingPitch(scheduled.rotation);
+  return humanFootPivot(
     body,
     side,
     { type: "socket", socket: "mtp" },

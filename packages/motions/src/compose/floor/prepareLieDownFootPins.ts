@@ -8,8 +8,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { humanFootOffset } from "../../posture/internal/humanFootOffset";
+import { humanFootSockets } from "../../posture/internal/humanFootSockets";
+import { humanFootPitch } from "../../posture/internal/HumanFoot";
 
 /*
  * Keep both soles fixed while a standing body lowers before it lies down. Each
@@ -27,7 +28,7 @@ export function prepareLieDownFootPins(
   landing: Bones,
 ): Write {
   const feet: IPin[] = SIDES.map((side: AutoMovieHumanSide): IPin => {
-    const socket: IAutoMovieMotionHumanFoot.Socket = HumanFoot.sockets(
+    const socket: IAutoMovieMotionHumanFoot.Socket = humanFootSockets(
       body,
       landing,
       side,
@@ -48,7 +49,7 @@ export function prepareLieDownFootPins(
               body.bones.get(`${side}Toes`)?.constraint ?? null,
             )?.flexion?.max ?? 0)
           : 0,
-      point: HumanFoot.sockets(body, standing, side).find(
+      point: humanFootSockets(body, standing, side).find(
         (s: IAutoMovieMotionHumanFoot.ISocket): boolean => s.socket === socket,
       )!.point,
     };
@@ -70,7 +71,7 @@ export function prepareLieDownFootPins(
         // ankle retains its actual world rotation about the material toe.
         const toes: number = Math.min(
           extension,
-          Math.max(0, -HumanFoot.pitch(ankle.worldRotation)),
+          Math.max(0, -humanFootPitch(ankle.worldRotation)),
         );
         const local: IAutoMovieVector3 = humanFootOffset(
           body,
@@ -90,7 +91,7 @@ export function prepareLieDownFootPins(
         };
         continue;
       }
-      const placed: IAutoMovieVector3 = HumanFoot.sockets(
+      const placed: IAutoMovieVector3 = humanFootSockets(
         body,
         bones,
         side,
@@ -114,7 +115,7 @@ export function prepareLieDownFootPins(
 /*
  * Posed bones of the ankles, knees and actual sole sockets.
  */
-type Bones = Parameters<typeof HumanFoot.sockets>[1];
+type Bones = Parameters<typeof humanFootSockets>[1];
 
 /*
  * One retained point of a sole, selected by the posture it bears on.

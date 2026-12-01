@@ -8,8 +8,8 @@ import type {
 
 import { humanClearancePath } from "../internal/AutoMovieMotionHumanClearance";
 import type { IHumanClearancePath } from "../internal/AutoMovieMotionHumanClearance";
-import type { HumanFrame } from "../../posture/internal/HumanFrame";
-import { HumanFoot } from "../../posture/internal/HumanFoot";
+import type { IHumanFramePrepared } from "../../posture/internal/HumanFrame";
+import { HUMAN_FOOT_BEARING } from "../../posture/internal/HUMAN_FOOT_BEARING";
 
 /*
  * Prepare a stair climb's swings (`climbStairs`): each swinging foot takes the
@@ -17,7 +17,7 @@ import { HumanFoot } from "../../posture/internal/HumanFoot";
  * travelled on minimum-jerk progress, and lifts before it travels, as a walking
  * foot does (`walkFoot`): its travel along the flight is held until the path
  * has lifted it over the floor's contact height
- * (`HumanFoot.BEARING`) and released over as much arc
+ * (`HUMAN_FOOT_BEARING`) and released over as much arc
  * again on a minimum-jerk weight, so no sole slides while it is still on the
  * floor. Holding the foot back only keeps it farther from the riser it must
  * clear.
@@ -27,7 +27,7 @@ import { HumanFoot } from "../../posture/internal/HumanFoot";
  * 1].
  */
 export function climbStairsSwing(
-  framed: HumanFrame.IPrepared,
+  framed: IHumanFramePrepared,
   required: (side: AutoMovieHumanSide) => (z: number) => number,
 ): (
   side: AutoMovieHumanSide,
@@ -49,7 +49,7 @@ export function climbStairsSwing(
         { z: to.z, y: b.ankle.y },
         required(side),
       );
-    const lifted: number = path.lifted(HumanFoot.BEARING);
+    const lifted: number = path.lifted(HUMAN_FOOT_BEARING);
     const span: number = Math.max(1e-9, Math.min(lifted, 1 - lifted));
     return (s: number): IAutoMovieMotionHumanFoot.IPlacement => {
       const share: number = AutoMovieEngineMotionSampling.minimumJerkShare(Math.min(1, Math.max(0, s)));

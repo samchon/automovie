@@ -5,9 +5,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { humanFootOffset } from "../../posture/internal/humanFootOffset";
 import type { IHumanStandFoot } from "./IHumanStandFoot";
+import { humanFootPivot } from "../../posture/internal/humanFootPivot";
 
 /*
  * A stance foot at a share of its settling, 0 at the entry and 1 flat: its
@@ -24,7 +24,7 @@ export function placeStandFoot(
   const left: number = 1 - share;
   const toes: number = foot.toes * left;
   return {
-    ...HumanFoot.pivot(
+    ...humanFootPivot(
       body,
       side,
       { type: "socket", socket: foot.pivot.socket },

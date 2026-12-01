@@ -12,7 +12,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { WalkPace } from "./WalkPace";
 import { WalkPath } from "./WalkPath";
 import { WalkTurn } from "./WalkTurn";
@@ -43,6 +42,7 @@ import type { IWalkStepsFootprintsFootprints } from "./walkStepsFootprints";
 import type { IWalkStepsPelvisPelvis } from "./walkStepsPelvis";
 import { humanFramePoint } from "../../posture/internal/HumanFrame";
 import { humanFrameLocal } from "../../posture/internal/HumanFrame";
+import { humanFootHeading } from "../../posture/internal/humanFootHeading";
 
 /*
  * The footstep plan of a walk: footprints, their heel-strike and toe-off times,
@@ -142,7 +142,7 @@ export function planWalkSteps(
     return {
       ankle: { ...input.entry.feet[side].ankle, y: m.ankleHeight },
       rotation: HumanFootRotation(
-        HumanFoot.heading(input.entry.feet[side].rotation),
+        humanFootHeading(input.entry.feet[side].rotation),
         0,
       ),
     };
@@ -302,8 +302,8 @@ export function planWalkSteps(
   // swing first turns about in place, and the pelvis sets off after those
   // footfalls at the same cadence (`walkHeading.opening`).
   const facings: Record<AutoMovieHumanSide, number> = {
-    left: HumanFoot.heading(start.left.rotation) - StandData.TOE_OUT,
-    right: HumanFoot.heading(start.right.rotation) + StandData.TOE_OUT,
+    left: humanFootHeading(start.left.rotation) - StandData.TOE_OUT,
+    right: humanFootHeading(start.right.rotation) + StandData.TOE_OUT,
   };
   // The foot behind sets off, unless its first footprint would cross the
   // standing foot (`walkHeading.uncrossed`): then the inside foot steps

@@ -21,8 +21,6 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanFoot } from "../../posture/internal/HumanFoot";
-import { HumanMaterialContact } from "../../posture/internal/HumanMaterialContact";
 import { carryHumanPosture } from "../../posture/internal/carryHumanPosture";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { prepareHumanSampledTrajectory } from "../../posture/internal/prepareHumanSampledTrajectory";
@@ -33,6 +31,13 @@ import { lieOnSurfaceSeatKey } from "./lieOnSurfaceSeat";
 import { humanPostureHeadingAngles } from "../../posture/internal/humanPostureHeading";
 import type { ILieOnSurfaceSeatKey } from "./lieOnSurfaceSeat";
 import { LIE_DOWN_POSES_POSES } from "./lieDownPoses";
+import { HUMAN_FOOT_BEARING } from "../../posture/internal/HUMAN_FOOT_BEARING";
+import type { IHumanMaterialContactFace } from "../../posture/internal/IHumanMaterialContactFace";
+import type { IHumanMaterialContactSite } from "../../posture/internal/IHumanMaterialContactSite";
+import { HUMAN_MATERIAL_CONTACT_NORMAL } from "../../posture/internal/HUMAN_MATERIAL_CONTACT_NORMAL";
+import { humanMaterialContactPrepare } from "../../posture/internal/humanMaterialContactPrepare";
+import { humanMaterialContactStill } from "../../posture/internal/humanMaterialContactStill";
+import { humanMaterialContactPreparePosture } from "../../posture/internal/humanMaterialContactPreparePosture";
 
 /*
  * The base plan of a transition between sitting on a raised surface's long
@@ -89,8 +94,8 @@ export function motionHumanLieOn<Instant extends string>(
     props.edge,
     "seat",
   );
-  const prepared: HumanMaterialContact.ISite | undefined =
-    HumanMaterialContact.prepare(reader, surface.id, context.start);
+  const prepared: IHumanMaterialContactSite | undefined =
+    humanMaterialContactPrepare(reader, surface.id, context.start);
   if (prepared === undefined)
     throw new AutoMovieMotionHumanRefusal({
       kind: "affordance",
@@ -99,13 +104,13 @@ export function motionHumanLieOn<Instant extends string>(
       reason: "the site does not declare a lying face",
       fix: "use a dimensioned bed or bench surface",
     });
-  const material: HumanMaterialContact.ISite = HumanMaterialContact.still(
+  const material: IHumanMaterialContactSite = humanMaterialContactStill(
     reader,
     prepared,
     context.start,
     context.start + props.phases.duration,
   );
-  const face: HumanMaterialContact.IFace = material.at(context.start);
+  const face: IHumanMaterialContactFace = material.at(context.start);
   const bed: IAutoMovieRigidTransform = face.frame;
   const seat: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.compose(
     reader.frame(context.start),
@@ -255,21 +260,21 @@ export function motionHumanLieOn<Instant extends string>(
         ): ((weight: number) => IAutoMovieMotionHumanPosture["joints"]) =>
           prepareHumanShapeBlend(keys[i]!.pose.joints, k.pose.joints),
       );
-  const exterior: ReturnType<typeof HumanMaterialContact.preparePosture> =
-    HumanMaterialContact.preparePosture(body);
-  const torso: ReturnType<typeof HumanMaterialContact.preparePosture> =
-    HumanMaterialContact.preparePosture(
+  const exterior: ReturnType<typeof humanMaterialContactPreparePosture> =
+    humanMaterialContactPreparePosture(body);
+  const torso: ReturnType<typeof humanMaterialContactPreparePosture> =
+    humanMaterialContactPreparePosture(
       body,
       new Set<AutoMovieHumanoidBone>(["hips", "spine", "chest"]),
     );
-  const headContact: ReturnType<typeof HumanMaterialContact.preparePosture> =
-    HumanMaterialContact.preparePosture(
+  const headContact: ReturnType<typeof humanMaterialContactPreparePosture> =
+    humanMaterialContactPreparePosture(
       body,
       new Set<AutoMovieHumanoidBone>(["head"]),
     );
   const vertical: number = AutoMovieEngineQuaternion.rotateVectorY(
     bed.rotation,
-    HumanMaterialContact.NORMAL,
+    HUMAN_MATERIAL_CONTACT_NORMAL,
   );
   if (vertical < 1 - 1e-12)
     throw new AutoMovieMotionHumanRefusal({
@@ -402,7 +407,7 @@ export function motionHumanLieOn<Instant extends string>(
     ): bearing is IAutoMovieMotionHumanContactWindow.IMaterial {
       return (
         bearing !== undefined &&
-        Math.abs(bearing.clearance) <= HumanFoot.BEARING
+        Math.abs(bearing.clearance) <= HUMAN_FOOT_BEARING
       );
     }
     return [

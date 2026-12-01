@@ -14,10 +14,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { supportContactOnFloor } from "./supportContactOnFloor";
+import { humanFootSockets } from "../../posture/internal/humanFootSockets";
+import { HUMAN_FOOT_BEARING } from "../../posture/internal/HUMAN_FOOT_BEARING";
 
 /*
  * Keep the horizontal heel datum of a foot already on an unnamed floor
@@ -91,7 +92,7 @@ import { supportContactOnFloor } from "./supportContactOnFloor";
         bones.get(foot.frame.bone)!,
       );
     const toes: IAutoMovieVector3 = bones.get(foot.toes)!.worldPosition;
-    const current: ReturnType<typeof HumanFoot.sockets> = HumanFoot.sockets(
+    const current: ReturnType<typeof humanFootSockets> = humanFootSockets(
       body,
       bones,
       foot.side,
@@ -101,14 +102,14 @@ import { supportContactOnFloor } from "./supportContactOnFloor";
         miss / 1000 &&
       current.some(
         (socket: (typeof current)[number]): boolean =>
-          Math.abs(socket.point.y - foot.target.y) <= HumanFoot.BEARING,
+          Math.abs(socket.point.y - foot.target.y) <= HUMAN_FOOT_BEARING,
       );
     // A retained floor target carries its actual bearing surface forward.
     // A requested new foot placement uses the preferred posture's sole.
-    const sole: ReturnType<typeof HumanFoot.sockets> =
+    const sole: ReturnType<typeof humanFootSockets> =
       planted || intended === bones
         ? current
-        : HumanFoot.sockets(body, intended, foot.side);
+        : humanFootSockets(body, intended, foot.side);
     // A planted foot keeps its heading. A foot set down anew under a stated
     // stance posture takes that posture's heading, which carries the
     // stance's turn: the swing otherwise leaves the foot at whatever heading
@@ -134,7 +135,7 @@ import { supportContactOnFloor } from "./supportContactOnFloor";
     );
     // A foot supported on the ball or toe can carry its heel above the
     // floor in quadruped or half kneel. Place the supporting skin itself.
-    if (sole[0]!.point.y > lowest.point.y + HumanFoot.BEARING) {
+    if (sole[0]!.point.y > lowest.point.y + HUMAN_FOOT_BEARING) {
       const socket: IAutoMovieHumanoidSurfaces.IFrame =
         body.surfaces.sockets[
           `${lowest.socket}${foot.side === "left" ? "Left" : "Right"}`

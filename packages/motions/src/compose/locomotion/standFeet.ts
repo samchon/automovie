@@ -9,8 +9,6 @@ import type {
   IAutoMovieResolvedBone,
 } from "@automovie/interface";
 
-import { HumanFoot } from "../../posture/internal/HumanFoot";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { poseBones } from "../../posture/internal/poseBones";
 import { StandData } from "./StandData";
 import type { IHumanStandFeet } from "./IHumanStandFeet";
@@ -18,6 +16,11 @@ import type { IHumanStandFoot } from "./IHumanStandFoot";
 import { placeStandFoot } from "./placeStandFoot";
 import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
 import { humanFootOffset } from "../../posture/internal/humanFootOffset";
+import { humanFramePoint } from "../../posture/internal/HumanFrame";
+import { humanFootSockets } from "../../posture/internal/humanFootSockets";
+import { humanFootRoll } from "../../posture/internal/humanFootRoll";
+import { humanFootHeading } from "../../posture/internal/humanFootHeading";
+import { humanFootPitch } from "../../posture/internal/HumanFoot";
 
 /*
  * A quiet stance's feet from the displayed entry, flattened by rolling about the
@@ -55,7 +58,7 @@ export function standFeet(
     Record<AutoMovieHumanSide, IAutoMovieMotionHumanFoot.ISocket[]>
   > = {};
   for (const side of planted)
-    socketsBySide[side] = HumanFoot.sockets(body, bones, side);
+    socketsBySide[side] = humanFootSockets(body, bones, side);
   const floor: number =
     planted.length === 0
       ? 0
@@ -71,7 +74,7 @@ export function standFeet(
       return {
         type: "placed",
         placement: {
-          ankle: HumanFrame.point(
+          ankle: humanFramePoint(
             { origin: { ...entry.posture.root, y: floor }, yaw },
             body.rest.get(`${side}Foot`)!,
           ),
@@ -95,9 +98,9 @@ export function standFeet(
         ): IAutoMovieMotionHumanFoot.ISocket =>
           next.point.y < low.point.y ? next : low,
       ),
-      heading: HumanFoot.heading(rotation),
-      pitch: HumanFoot.pitch(rotation),
-      roll: HumanFoot.roll(rotation),
+      heading: humanFootHeading(rotation),
+      pitch: humanFootPitch(rotation),
+      roll: humanFootRoll(rotation),
       toes:
         entry.pose.joints.find(
           (j: IAutoMovieJointPose): boolean => j.bone === `${side}Toes`,

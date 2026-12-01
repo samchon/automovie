@@ -6,8 +6,8 @@ import type {
   IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
-import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { StrikingBody } from "../../striking/internal/StrikingBody";
+import { humanFootSockets } from "../../posture/internal/humanFootSockets";
 
 /*
  * The sole socket each foot bears on at the first phase's end: the lowest of
@@ -34,7 +34,7 @@ export function lieDownBearing(
     function lowest(
       side: AutoMovieHumanSide,
     ): IAutoMovieMotionHumanFoot.Socket {
-      return HumanFoot.sockets(body, end, side).reduce(
+      return humanFootSockets(body, end, side).reduce(
         (
           a: IAutoMovieMotionHumanFoot.ISocket,
           b: IAutoMovieMotionHumanFoot.ISocket,

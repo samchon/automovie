@@ -11,12 +11,13 @@ import type {
 } from "@automovie/interface";
 
 import { walk } from "./walk";
-import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { WALK_TICK } from "./WALK_TICK";
 import { prepareWalkFootSwing } from "./walkFoot";
 import type { IWalkFootEnd } from "./walkFoot";
 import type { IWalkLocomoteSwingsSwing } from "./walkLocomoteSwings";
 import { WALK_STEPS_WIDTH } from "./walkSteps";
+import { humanFootHeading } from "../../posture/internal/humanFootHeading";
+import { humanFootPitch } from "../../posture/internal/HumanFoot";
 
 /*
  * Prepare every swing of a plan from the stance reader that owns its endpoints:
@@ -159,7 +160,7 @@ function prepare(
     ),
     rates: {
       pitch:
-        (HumanFoot.pitch(before.rotation) - HumanFoot.pitch(earlier.rotation)) /
+        (humanFootPitch(before.rotation) - humanFootPitch(earlier.rotation)) /
         WALK_TICK,
       toes: (before.toes - earlier.toes) / WALK_TICK,
     },
@@ -202,7 +203,7 @@ function passing(
   to: IAutoMovieVector3,
   stance: IWalkFootEnd,
 ): IAutoMovieVector3 | undefined {
-  const heading: number = HumanFoot.heading(stance.rotation);
+  const heading: number = humanFootHeading(stance.rotation);
   const r: number = (heading * Math.PI) / 180;
   const forward: IAutoMovieVector3 = { x: Math.sin(r), y: 0, z: Math.cos(r) };
   // The swinging foot's own side of the stance foot.

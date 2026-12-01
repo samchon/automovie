@@ -8,12 +8,14 @@ import type {
   IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
-import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { hipJoints } from "../../posture/internal/hipJoints";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
 import { walkLegHeelRise } from "./walkLeg";
 import { WALK_LEG_ROCKER } from "./walkLeg";
+import { humanFootRoll } from "../../posture/internal/humanFootRoll";
+import { humanFootPivot } from "../../posture/internal/humanFootPivot";
+import { humanFootHeadingPitch } from "../../posture/internal/HumanFoot";
 
 /*
  * Keep the forefoot on its authored path as the heel rises within the ankle's
@@ -42,8 +44,8 @@ export function rangeSteppingFoot(
     ankle: goal.point,
     rotation: goal.rotation!,
   };
-  const direction: ReturnType<typeof HumanFoot.headingPitch> =
-    HumanFoot.headingPitch(placement.rotation);
+  const direction: ReturnType<typeof humanFootHeadingPitch> =
+    humanFootHeadingPitch(placement.rotation);
   const forefoot: IAutoMovieVector3 = prepareHumanFootPoint(body, side, "mtp")(placement);
   const pitch: number =
     solved ??
@@ -58,7 +60,7 @@ export function rangeSteppingFoot(
       dorsal,
     );
   if (pitch === direction.pitch) return posture;
-  const foot: IAutoMovieMotionHumanFoot.IPlacement = HumanFoot.pivot(
+  const foot: IAutoMovieMotionHumanFoot.IPlacement = humanFootPivot(
     body,
     side,
     { type: "socket", socket: "mtp" },
@@ -66,7 +68,7 @@ export function rangeSteppingFoot(
     direction.heading,
     pitch,
     0,
-    HumanFoot.roll(placement.rotation),
+    humanFootRoll(placement.rotation),
   );
   const toes: readonly [number, number, number] = posture.joints[
     `${side}Toes`
@@ -130,8 +132,8 @@ export function rangeSteppingFootPitch(
     ankle: goal.point,
     rotation: goal.rotation!,
   };
-  const direction: ReturnType<typeof HumanFoot.headingPitch> =
-    HumanFoot.headingPitch(placement.rotation);
+  const direction: ReturnType<typeof humanFootHeadingPitch> =
+    humanFootHeadingPitch(placement.rotation);
   return walkLegHeelRise(
     body,
     side,

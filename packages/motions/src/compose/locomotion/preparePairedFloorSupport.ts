@@ -10,11 +10,12 @@ import type {
 } from "@automovie/interface";
 
 import { HumanArmMirror } from "../../posture/internal/HumanArmMirror";
-import { HumanBodyFit } from "../../posture/internal/HumanBodyFit";
-import { HumanFitVariables } from "../../posture/internal/HumanFitVariables";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { HUMAN_BODY_FIT_TOLERANCE } from "../../posture/internal/HUMAN_BODY_FIT_TOLERANCE";
 import type { IHumanBodyFitMeritMerit } from "../../posture/internal/IHumanBodyFitMeritMerit";
+import { humanFrameForward } from "../../posture/internal/humanFrameForward";
+import { humanFitVariablesVector } from "../../posture/internal/humanFitVariablesVector";
+import { HUMAN_FIT_VARIABLES_BODY } from "../../posture/internal/HumanFitVariables";
+import { humanBodyFitFit } from "../../posture/internal/HumanBodyFit";
 
 /*
  * Solve one side of a bilaterally specified hands-on-surface, feet-on-floor
@@ -55,7 +56,7 @@ export function preparePairedFloorSupport(
     feet[0]!.kind !== feet[1]!.kind
   )
     return undefined;
-  const forward: IAutoMovieVector3 = HumanFrame.forward(preferred.yaw);
+  const forward: IAutoMovieVector3 = humanFrameForward(preferred.yaw);
   const across: IAutoMovieVector3 = { x: forward.z, y: 0, z: -forward.x };
   const mid: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(
     targets[contacts.indexOf(hands[0]!)]!.goal,
@@ -110,7 +111,7 @@ export function preparePairedFloorSupport(
       return undefined;
   }
   const variables: IAutoMovieMotionHumanJacobian.IVariable[] =
-    HumanFitVariables.BODY.filter(
+    HUMAN_FIT_VARIABLES_BODY.filter(
       (v: IAutoMovieMotionHumanJacobian.IVariable): boolean => {
         if (v.kind === "heading") return v.axis === "pitch";
         if (v.kind === "place") return v.axis === "y" || forward[v.axis] !== 0;
@@ -120,7 +121,7 @@ export function preparePairedFloorSupport(
         );
       },
     );
-  const half: IAutoMovieMotionHumanPosture = HumanBodyFit.fit({
+  const half: IAutoMovieMotionHumanPosture = humanBodyFitFit({
     body,
     posture: preferred,
     start: from,
@@ -154,7 +155,7 @@ export function preparePairedFloorSupport(
     limbs: {},
   };
   return merit.holds(
-    merit.evaluate(HumanFitVariables.vector(HumanFitVariables.BODY, pose))
+    merit.evaluate(humanFitVariablesVector(HUMAN_FIT_VARIABLES_BODY, pose))
       .misses,
   )
     ? pose

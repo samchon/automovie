@@ -5,8 +5,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { readUpright } from "./standUpright";
+import { humanFramePoint } from "../../posture/internal/HumanFrame";
 
 /*
  * The root of a quiet stance over two ankle points : the pelvis
@@ -40,7 +40,7 @@ export function standRoot(
       AutoMovieEngineVector3.add(rested, hip),
       quiet[side],
     );
-    const turned: IAutoMovieVector3 = HumanFrame.point(
+    const turned: IAutoMovieVector3 = humanFramePoint(
       { origin: placed, yaw },
       hip,
     );
@@ -69,11 +69,11 @@ function level(
 ): IAutoMovieVector3 {
   const l: IAutoMovieVector3 = body.rest.get("leftFoot")!;
   const r: IAutoMovieVector3 = body.rest.get("rightFoot")!;
-  const mid: IAutoMovieVector3 = HumanFrame.point(
+  const mid: IAutoMovieVector3 = humanFramePoint(
     { origin: { x: 0, y: 0, z: 0 }, yaw },
     { x: (l.x + r.x) / 2, y: 0, z: (l.z + r.z) / 2 },
   );
-  const lean: IAutoMovieVector3 = HumanFrame.point(
+  const lean: IAutoMovieVector3 = humanFramePoint(
     { origin: { x: 0, y: 0, z: 0 }, yaw },
     { x: 0, y: 0, z: readUpright(body).lean },
   );

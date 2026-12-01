@@ -12,8 +12,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanPosturePreparation } from "../../posture/internal/HumanPosturePreparation";
 import { createHumanPostureRotation } from "../../posture/internal/createHumanPostureRotation";
+import type { IHumanPosturePreparationPlaced } from "../../posture/internal/IHumanPosturePreparationPlaced";
+import { humanPosturePreparationTurned } from "../../posture/internal/humanPosturePreparationTurned";
 
 /*
  * A flight's turns as plan members: the somersault signed by its way, a side
@@ -110,14 +111,14 @@ export function jumpAirborneTurning(
     to,
     declared,
     turned: (
-      placed: HumanPosturePreparation.IPlaced,
+      placed: IHumanPosturePreparationPlaced,
       t: number,
-    ): HumanPosturePreparation.IPlaced =>
+    ): IHumanPosturePreparationPlaced =>
       // At touchdown itself the flight's turn still holds, so the landing's
       // decaying offset starts from exactly the pose the flight ends on.
       rotated === null || t <= from || t > to
         ? placed
-        : HumanPosturePreparation.turned(placed, rotated(t)),
+        : humanPosturePreparationTurned(placed, rotated(t)),
     landed: (
       posture: IAutoMovieMotionHumanPosture,
       t: number,
@@ -187,9 +188,9 @@ export interface IJumpAirborneTurningTurning {
    * Returns: The posture and its solve, turned.
    */
   turned(
-    placed: HumanPosturePreparation.IPlaced,
+    placed: IHumanPosturePreparationPlaced,
     seconds: number,
-  ): HumanPosturePreparation.IPlaced;
+  ): IHumanPosturePreparationPlaced;
 
   /*
    * A landing posture carrying the flight's touchdown attitude away: the

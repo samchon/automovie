@@ -7,11 +7,12 @@ import type {
   IAutoMovieMotionHumanSupport,
 } from "@automovie/interface";
 
-import { HumanBodyFit } from "../../posture/internal/HumanBodyFit";
-import { HumanFitVariables } from "../../posture/internal/HumanFitVariables";
 import { HUMAN_BODY_FIT_TOLERANCE } from "../../posture/internal/HUMAN_BODY_FIT_TOLERANCE";
 import type { IHumanBodyFitMeritEvaluation } from "../../posture/internal/IHumanBodyFitMeritEvaluation";
 import type { IHumanBodyFitMeritMerit } from "../../posture/internal/IHumanBodyFitMeritMerit";
+import { humanFitVariablesVector } from "../../posture/internal/humanFitVariablesVector";
+import { HUMAN_FIT_VARIABLES_BODY } from "../../posture/internal/HumanFitVariables";
+import { humanBodyFitFit } from "../../posture/internal/HumanBodyFit";
 
 /*
  * Construct a diagonal support tripod before closing the remaining hand. The
@@ -72,19 +73,19 @@ export function prepareRaisedKneeSupport(
       )
     ]!;
   const lower: IAutoMovieMotionHumanJacobian.IVariable[] =
-    HumanFitVariables.BODY.filter(
+    HUMAN_FIT_VARIABLES_BODY.filter(
       (v: IAutoMovieMotionHumanJacobian.IVariable): boolean =>
         v.kind !== "angle" || /Leg|Foot|Toes/.test(v.bone),
     );
   const tripod: IAutoMovieMotionHumanJacobian.IVariable[] =
-    HumanFitVariables.BODY.filter(
+    HUMAN_FIT_VARIABLES_BODY.filter(
       (v: IAutoMovieMotionHumanJacobian.IVariable): boolean =>
         v.kind !== "angle" ||
         (v.bone !== "head" &&
           v.bone !== "neck" &&
           !(v.bone.startsWith(side) && /Arm|Hand/.test(v.bone))),
     );
-  const legs: IAutoMovieMotionHumanPosture = HumanBodyFit.fit({
+  const legs: IAutoMovieMotionHumanPosture = humanBodyFitFit({
     body,
     posture: preferred,
     start: from,
@@ -92,7 +93,7 @@ export function prepareRaisedKneeSupport(
     targets: base,
     bearing,
   }).posture;
-  const diagonal: IAutoMovieMotionHumanPosture = HumanBodyFit.fit({
+  const diagonal: IAutoMovieMotionHumanPosture = humanBodyFitFit({
     body,
     posture: legs,
     start: legs,
@@ -100,7 +101,7 @@ export function prepareRaisedKneeSupport(
     targets: [...base, hand],
     bearing,
   }).posture;
-  const complete: IAutoMovieMotionHumanPosture = HumanBodyFit.fit({
+  const complete: IAutoMovieMotionHumanPosture = humanBodyFitFit({
     body,
     posture: preferred,
     start: diagonal,
@@ -123,7 +124,7 @@ function supportHeight(
   merit: IHumanBodyFitMeritMerit,
 ): Candidate {
   const reading: IHumanBodyFitMeritEvaluation = merit.evaluate(
-    HumanFitVariables.vector(HumanFitVariables.BODY, pose),
+    humanFitVariablesVector(HUMAN_FIT_VARIABLES_BODY, pose),
   );
   if (merit.holds(reading.misses)) return pose;
   const tolerance: number = HUMAN_BODY_FIT_TOLERANCE;
@@ -145,7 +146,7 @@ function supportHeight(
     root: { ...pose.root, y },
   };
   return merit.holds(
-    merit.evaluate(HumanFitVariables.vector(HumanFitVariables.BODY, moved))
+    merit.evaluate(humanFitVariablesVector(HUMAN_FIT_VARIABLES_BODY, moved))
       .misses,
   )
     ? moved

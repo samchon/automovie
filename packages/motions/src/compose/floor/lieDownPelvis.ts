@@ -11,9 +11,9 @@ import type {
   IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
-import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { StrikingBody } from "../../striking/internal/StrikingBody";
+import { humanFootSockets } from "../../posture/internal/humanFootSockets";
 
 /*
  * The pelvis's place that keeps a standing entry's bearing sockets where they
@@ -44,7 +44,7 @@ export function lieDownPelvis(
       bearing!;
     const bones: LieDownPelvisFeet = current ?? readFeet(posed, read, project);
     function socket(side: AutoMovieHumanSide): IAutoMovieVector3 {
-      return HumanFoot.sockets(body, bones, side).find(
+      return humanFootSockets(body, bones, side).find(
         (s: IAutoMovieMotionHumanFoot.ISocket): boolean =>
           s.socket === bearer[side],
       )!.point;

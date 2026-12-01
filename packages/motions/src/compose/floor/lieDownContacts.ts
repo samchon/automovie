@@ -6,8 +6,8 @@ import type {
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
 
-import { HumanFoot } from "../../posture/internal/HumanFoot";
-import { HumanMaterialContact } from "../../posture/internal/HumanMaterialContact";
+import { HUMAN_FOOT_BEARING } from "../../posture/internal/HUMAN_FOOT_BEARING";
+import { humanMaterialContactPrepareFloor } from "../../posture/internal/humanMaterialContactPrepareFloor";
 
 /*
  * The lie's base window from the settled instant: the seat bearing for a seated
@@ -48,16 +48,16 @@ export function lieDownContacts(
           ? "ribsRight"
           : "upperBack";
   const torso: IAutoMovieMotionHumanContactWindow.IMaterial | undefined =
-    HumanMaterialContact.prepareFloor(
+    humanMaterialContactPrepareFloor(
       body,
       new Set(["hips", "spine", "chest"]),
     )(posture, 0);
   const head: IAutoMovieMotionHumanContactWindow.IMaterial | undefined =
-    HumanMaterialContact.prepareFloor(body, new Set(["head"]))(posture, 0);
+    humanMaterialContactPrepareFloor(body, new Set(["head"]))(posture, 0);
   function near(
     data: IAutoMovieMotionHumanContactWindow.IMaterial | undefined,
   ): data is IAutoMovieMotionHumanContactWindow.IMaterial {
-    return data !== undefined && Math.abs(data.clearance) <= HumanFoot.BEARING;
+    return data !== undefined && Math.abs(data.clearance) <= HUMAN_FOOT_BEARING;
   }
   return [
     ...(near(torso)
