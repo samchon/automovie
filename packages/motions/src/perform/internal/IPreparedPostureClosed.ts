@@ -15,9 +15,9 @@ export interface IPreparedPostureClosed {
   seeds: IAutoMovieMotionHumanResolveHumanPosture.ISeeded["seeds"];
 
   /* The toes as the goals were closed. */
-  toes: Pick<
-    IAutoMovieMotionHumanPosture["joints"],
-    "leftToes" | "rightToes"
+  toes: Record<
+    "leftToes" | "rightToes",
+    readonly [number, number, number] | undefined
   >;
 
   /* The weight of its track. */

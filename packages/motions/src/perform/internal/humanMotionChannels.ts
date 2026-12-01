@@ -12,7 +12,12 @@ import { motionHumanChannel } from "../../compose/internal/motionHumanChannel";
 export function humanMotionChannels(
   motion: Pick<IAutoMovieMotionHumanPreparedPart, "tracks">,
 ): AutoMovieMotionHumanChannel[] {
-  return [...new Set(motion.tracks.flatMap(written))];
+  const channels: readonly AutoMovieMotionHumanChannel[] =
+    motion.tracks.flatMap(written);
+  return channels.filter(
+    (channel: AutoMovieMotionHumanChannel, i: number): boolean =>
+      channels.indexOf(channel) === i,
+  );
 }
 
 /*
