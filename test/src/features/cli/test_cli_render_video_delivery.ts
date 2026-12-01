@@ -189,10 +189,10 @@ export async function test_cli_render_video_delivery(): Promise<void> {
       "a published attempt removes the refused cut its report no longer names",
       [
         approved.candidate,
-        await fs.access(refusedCut).then(
-          () => true,
-          () => false,
-        ),
+        await fs
+          .access(refusedCut)
+          .then(() => true)
+          .catch(() => false),
       ],
       [null, false],
     );
