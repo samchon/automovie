@@ -209,7 +209,7 @@ export namespace StrikingRoll {
         }
         if (tilt === 0) break;
       }
-    candidates.sort((a: IHandA, b: IHandB): number => a.rank - b.rank);
+    candidates.sort((a: IHandB, b: IHandB): number => a.rank - b.rank);
     return chosen(context, tool, {
       frame,
       tried: candidates
@@ -437,10 +437,6 @@ type IHandCandidate = { values: number[] };
  */
 type IHandB = { rank: number };
 
-/*
- * The record of `IHandA`'s site.
- */
-type IHandA = { rank: number };
 
 /*
  * The record of `IHandCandidatesItem`'s site.

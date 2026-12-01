@@ -117,7 +117,7 @@ export namespace StrikingHeld {
       side,
       tip: { x: 0, y: 0, z: 0 },
       axis,
-      edge: square(axis, AutoMovieEngineVector3.scale(grip.forward, -1)),
+      edge: StrikingHeldFrame.square(axis, AutoMovieEngineVector3.scale(grip.forward, -1)),
       rolls: false,
       length: 0,
       span: null,
@@ -337,7 +337,7 @@ export namespace StrikingHeld {
     const along: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(axis);
     return alignHumanHandSurface(
       { normal: tool.axis, forward: tool.edge },
-      { normal: along, forward: square(along, edge) },
+      { normal: along, forward: StrikingHeldFrame.square(along, edge) },
     );
   }
 
@@ -354,7 +354,6 @@ export namespace StrikingHeld {
   /*
    * The perpendicular axis construction shared with the held-point reader.
    */
-  const square: typeof StrikingHeldFrame.square = StrikingHeldFrame.square;
 }
 
 /*

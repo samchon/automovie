@@ -181,7 +181,7 @@ export namespace defendGoals {
      * This exact body's fixed region/tangent frame, when already prepared by
      * the defence's geometry.
      */
-    frame?: ReturnType<typeof StrikingBody.frame>;
+    frame?: IAutoMovieHumanoidSurfaces.IFrame;
   }
 
   /*

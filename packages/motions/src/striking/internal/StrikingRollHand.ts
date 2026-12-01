@@ -98,14 +98,14 @@ export function StrikingRollHand(
         throw error;
       }
     }
-    const candidates: IStrikingRollHandCandidatesItem[] = grid.map(
+    const candidates: IStrikingRollHandCandidatesResult[] = grid.map(
       (values: number[]): IStrikingRollHandCandidatesResult => ({
         values: [...values],
         rank: rank(values) + (0.1 * values[0]! * Math.PI) / 180,
       }),
     );
     candidates.sort(
-      (a: IStrikingRollHandA, b: IStrikingRollHandB): number => a.rank - b.rank,
+      (a: IStrikingRollHandB, b: IStrikingRollHandB): number => a.rank - b.rank,
     );
     return StrikingRoll.chosen(context, tool, {
       frame,
@@ -208,17 +208,8 @@ type IStrikingRollHandCandidate = { values: number[] };
  */
 type IStrikingRollHandB = { rank: number };
 
-/*
- * The record of `IStrikingRollHandA`'s site.
- */
-type IStrikingRollHandA = { rank: number };
 
 /*
  * The record of `IStrikingRollHandCandidatesResult`'s site.
  */
 type IStrikingRollHandCandidatesResult = { values: number[]; rank: number };
-
-/*
- * The record of `IStrikingRollHandCandidatesItem`'s site.
- */
-type IStrikingRollHandCandidatesItem = { values: number[]; rank: number };

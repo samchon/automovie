@@ -191,9 +191,7 @@ export namespace defendGeometry {
       timing.region,
       aimed,
     );
-    const regionAt: ReturnType<
-      typeof AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace
-    > = AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
+    const regionAt: IAutoMovieHumanoidSurfaces.IPlaceResult = AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
       frame,
       own.get(frame.bone)!,
     );
