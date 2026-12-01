@@ -1,6 +1,5 @@
 import {
   AutoMovieEngineMotionSampling,
-  AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
@@ -11,7 +10,6 @@ import type {
   IAutoMovieMotionHumanExerciseKey,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionPropLaunch,
-  IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -49,13 +47,19 @@ export namespace AquaticPolo {
     const release: number = 1.28;
     const draw: number = 0.94;
     const relax: number = 1.57;
+    // The eggbeater stance: the legs kicking, both hands sculling under the
+    // surface.
+    const stance: IAutoMovieMotionHumanExerciseKey.ILimb = {
+      hip: 53,
+      spread: 23,
+      knee: 90,
+      shoulder: 35,
+      raise: 45,
+      elbow: 65,
+    };
     const base: IAutoMovieMotionHumanPosture = AquaticPosture.key(
       entry.posture,
-      ExerciseKey.from(
-        body,
-        { neck: -5 },
-        { hip: 53, spread: 23, knee: 90, shoulder: 35, raise: 45, elbow: 65 },
-      ),
+      ExerciseKey.from(body, { neck: -5 }, stance),
     );
     const mouth: number =
       HumanTrunk.region(body, base, "mouth").point.y - base.root.y;
@@ -74,20 +78,49 @@ export namespace AquaticPolo {
         ankle: 6 + 14 * Math.cos(phase - 0.5),
       };
     }
+    // The throwing arm cocked with the ball held up by the ear: the upper arm
+    // out to the side, the elbow bent near a right angle and the shoulder
+    // turned out a quarter turn, the late-cocking position of an overhead
+    // throw (Fleisig et al. 1995, Am J Sports Med 23:233), so the forearm
+    // stands up from the elbow. Without the turn the forearm lay level at the
+    // elbow's height, which held the ball under the surface.
+    const cocked: IAutoMovieMotionHumanExerciseKey.ILimb = {
+      shoulder: -10,
+      raise: 95,
+      elbow: 82,
+      twist: 90,
+    };
     const tuck: IAutoMovieMotionHumanPosture = AquaticPosture.key(
       entry.posture,
       ExerciseKey.from(
         body,
         { yaw: -handed * 8, spine: [-8, 0, -handed * 18], neck: -8 },
         { shoulder: 30, raise: 65, elbow: 55 },
-        side === "left" && attack
-          ? { shoulder: -10, raise: 95, elbow: 82 }
-          : {},
-        side === "right" && attack
-          ? { shoulder: -10, raise: 95, elbow: 82 }
-          : {},
+        side === "left" && attack ? cocked : {},
+        side === "right" && attack ? cocked : {},
       ),
     );
+    // A passer holds the ball out of the water from the first instant, on its
+    // cocked throwing arm, while the other hand sculls: a shot's preparation
+    // lifts the ball out of the water before the backswing (swimswam.com,
+    // "The Biomechanics of a Water Polo Shot"), a player picks the ball up
+    // from underneath (swimoutlet.com, "How to Throw a Water Polo Ball"), and
+    // a ball held under water is a foul (Water Polo Canada, "Water Polo Basic
+    // Rules", ordinary fouls: "hold the ball under water when tackled"). The
+    // stance's sculling arm, under the surface, holds no ball. The elbow
+    // leaves the water as the kick lifts the body into the throw (`rise`).
+    const hold: IAutoMovieMotionHumanPosture = attack
+      ? AquaticPosture.key(
+          entry.posture,
+          ExerciseKey.from(
+            body,
+            { neck: -5 },
+            stance,
+            side === "left" ? cocked : {},
+            side === "right" ? cocked : {},
+          ),
+        )
+      : base;
     const attackArm: IAutoMovieMotionHumanExerciseKey.ILimb = {
       shoulder: 132,
       raise: 24,
@@ -122,14 +155,17 @@ export namespace AquaticPolo {
       ),
     );
     const a: ReturnType<typeof AquaticPosture.blend> = AquaticPosture.blend(
-      base,
+      body,
+      hold,
       tuck,
     );
     const b: ReturnType<typeof AquaticPosture.blend> = AquaticPosture.blend(
+      body,
       tuck,
       reach,
     );
     const c: ReturnType<typeof AquaticPosture.blend> = AquaticPosture.blend(
+      body,
       reach,
       base,
     );
@@ -189,12 +225,9 @@ export namespace AquaticPolo {
           { side },
         );
       }
-      const first: IAutoMovieRigidTransform = grip(0);
-      const last: IAutoMovieRigidTransform = grip(release);
       const ballProp: ReturnType<typeof context.prop> = context.prop(
         params.prop,
       );
-      const ball: IAutoMovieRigidTransform = ballProp.frame(context.start);
       // A round grip whose aperture is the ball's diameter, centred on the
       // model origin, declares the collision sphere the flight owner and the
       // goal rule read. There the origin is the centre, so the aimed origin
@@ -209,17 +242,13 @@ export namespace AquaticPolo {
             (site.aperture ?? 0) > 0 &&
             AutoMovieEngineVector3.length(site.frame.translation) === 0,
         );
-      const turn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
-        last.rotation,
-        AutoMovieEngineQuaternion.inverse(first.rotation),
-      );
-      const point: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-        last.position,
-        AutoMovieEngineQuaternion.rotateVector(
-          turn,
-          AutoMovieEngineVector3.subtract(ball.position, first.position),
-        ),
-      );
+      // The flight is timed from where the ball leaves: the grip at the
+      // release, so the aim's speed is the throw's own from the hand. Carried
+      // instead from the law's own grip at the action's start, it read the
+      // ball's offset from a hand the ball was never in (the hand a catch
+      // hands it from is another), 0.3 to 0.6 m from the displayed release,
+      // and timed the flight longer than the throw's speed gives.
+      const point: IAutoMovieVector3 = grip(release).position;
       const target: IAutoMovieVector3 | undefined = params.at;
       const velocity: IAutoMovieVector3 | undefined =
         target === undefined

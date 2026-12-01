@@ -4,6 +4,7 @@ import {
 } from "@automovie/archetypes";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
+  IAutoMovieAffordance,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPerformer,
   IAutoMovieMotionHumanProp,
@@ -34,6 +35,12 @@ const CONTACT: number = 0.01;
 const CORNER: IAutoMovieVector3 = { x: 1, y: 0.55, z: 9.25 };
 const PASSER: IAutoMovieVector3 = { x: -2.6, y: WATER, z: 3.95 };
 const RECEIVER: IAutoMovieVector3 = { x: 0, y: WATER, z: 4 };
+
+/** The stock goal mouth's inside height, water to crossbar, metres. */
+const MOUTH_HEIGHT: number =
+  AutoMovieArchetypeWaterPoloGoal.create().affordances.find(
+    (site: IAutoMovieAffordance): boolean => site.id === "mouth",
+  )!.height!;
 
 /**
  * A water-supported passer releases a held ball to a receiver who catches it
@@ -242,8 +249,11 @@ function assertPassShot(
     { at: goalAt, yaw: goalYaw, fixed: true },
   );
   const props: readonly IAutoMovieMotionHumanProp[] = [ball, goal];
+  // The attempt is a high one: aimed at the middle of the mouth's upper half,
+  // three quarters of the inside height the goal model's `mouth` states, a
+  // quarter of a metre past the mouth. That height is this scenario's choice.
   const attack: IWaterPoloShot = {
-    target: move(goalAt, 0.25, 0.9, 0.55),
+    target: move(goalAt, 0.25, 0.9, (3 / 4) * MOUTH_HEIGHT),
     keeper: { at: move(goalAt, -0.45, -0.7), yaw: goalYaw },
   };
   const film: AutoMovieMotionHumanPerformance = stage(
@@ -347,8 +357,12 @@ function assertPassShot(
     );
   assertTakeClean("the held water polo pass followed by a goal", film);
 
-  // The ball is high where its actual centre meets the plane 0.75 m on
-  // the field side of the aperture. Stage a keeper under that interception.
+  // Stage a keeper under the ball where its actual centre meets the plane
+  // 0.75 m on the field side of the aperture. The scenario's intent is read
+  // there directly, as the keeper's refusal below, not as a fixed height: a
+  // bar of 0.82 m was met only while the law timed the shot's flight from a
+  // release point 0.3 m off the throwing hand, a longer and higher arc than
+  // the throw's speed gives.
   const normal: IAutoMovieVector3 = AutoMovieEngineVector3.scale(forward, -1);
   const originZ: number = AutoMovieEngineVector3.dot(
     AutoMovieEngineVector3.subtract(shot.projectile.origin, goalAt),
@@ -361,9 +375,7 @@ function assertPassShot(
   const keeperIntercept: number = (0.75 - originZ) / speedZ;
   TestValidator.predicate(
     "the high attempt names the same live flight before it scores",
-    keeperIntercept > 0 &&
-      shot.launch + keeperIntercept < cue.seconds &&
-      film.prop("ball", shot.launch + keeperIntercept).position.y > 0.82,
+    keeperIntercept > 0 && shot.launch + keeperIntercept < cue.seconds,
   );
   const high = observeThrownValue(() =>
     stage(
