@@ -72,7 +72,7 @@ import { humanLimbBeneath } from "./internal/humanLimbBeneath";
 import { humanLimbBeneathGoal } from "./internal/humanLimbBeneathGoal";
 import { humanNaturalBend } from "./internal/humanNaturalBend";
 import { pendingAuthoringMember } from "./internal/pendingAuthoringMember";
-import { humanTrunkPoseTip } from "../compose/internal/HumanTrunkPose";
+import { humanTrunkPoseTip } from "../compose/internal/humanTrunkPoseTip";
 import { humanTrunkReachLower } from "../compose/internal/HumanTrunkReach";
 import { humanClearanceSubjectsKeeper } from "../compose/internal/humanClearanceSubjectsKeeper";
 import type { HumanReachTrajectoryRead } from "../compose/internal/HumanReachTrajectoryRead";

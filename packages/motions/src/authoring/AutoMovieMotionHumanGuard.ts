@@ -172,8 +172,14 @@ export namespace AutoMovieMotionHumanGuard {
     };
     const window: { from: number; to: number } = { from, to: until };
     const rest: readonly number[] = [
-      ...new Set([from, to, ...bounces(to, until, stood.bounce), until]),
-    ];
+      from,
+      to,
+      ...bounces(to, until, stood.bounce),
+      until,
+    ].filter(
+      (seconds: number, i: number, all: readonly number[]): boolean =>
+        all.indexOf(seconds) === i,
+    );
     const root: IAutoMovieMotionHumanPreparedTrack = prepareHumanRootTrack({
       ...window,
       position: rest.map(
@@ -191,7 +197,10 @@ export namespace AutoMovieMotionHumanGuard {
         }),
       ),
     });
-    const held: readonly number[] = [...new Set([from, to, until])];
+    const held: readonly number[] = [from, to, until].filter(
+      (seconds: number, i: number, all: readonly number[]): boolean =>
+        all.indexOf(seconds) === i,
+    );
     const head: IAutoMovieMotionHumanPreparedTrack[] = (
       ["neck", "head"] as const
     ).map(

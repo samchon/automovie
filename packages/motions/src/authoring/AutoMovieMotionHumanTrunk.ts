@@ -37,7 +37,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanHeadShare } from "../compose/internal/AutoMovieMotionHumanHead";
+import { humanHeadShare } from "../compose/internal/humanHeadShare";
 import { placeHumanRoot } from "../compose/internal/placeHumanRoot";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 import { authoredHumanTrunkPose } from "../posture/internal/authoredHumanTrunkPose";
@@ -62,29 +62,27 @@ import type { IHumanTrunkPoseSpinal } from "../compose/internal/IHumanTrunkPoseS
 import type { IHumanTrunkPoseKneeAngles } from "../compose/internal/IHumanTrunkPoseKneeAngles";
 import type { HumanTrunkPoseKneeAtShare } from "../compose/internal/HumanTrunkPoseKneeAtShare";
 import type { IHumanTrunkPoseWrist } from "../compose/internal/IHumanTrunkPoseWrist";
-import {
-  HUMAN_TRUNK_POSE_RHYTHM,
-  humanTrunkPoseAbout,
-  humanTrunkPoseBalanced,
-  humanTrunkPoseBend,
-  humanTrunkPoseBendRoom,
-  humanTrunkPoseHingeNearest,
-  humanTrunkPoseHingeNeeded,
-  humanTrunkPoseHingeRoom,
-  humanTrunkPoseHingeWithin,
-  humanTrunkPoseKneeAngles,
-  humanTrunkPoseKneeInclineReach,
-  humanTrunkPoseKneeLegs,
-  humanTrunkPoseLean,
-  humanTrunkPosePelvisPitch,
-  humanTrunkPosePelvisRoom,
-  humanTrunkPosePivot,
-  humanTrunkPoseSettle,
-  humanTrunkPoseTip,
-  humanTrunkPoseTwist,
-  humanTrunkPoseTwistRoom,
-  prepareHumanTrunkPoseCrouch,
-} from "../compose/internal/HumanTrunkPose";
+import { HUMAN_TRUNK_POSE_RHYTHM } from "../compose/internal/HUMAN_TRUNK_POSE_RHYTHM";
+import { humanTrunkPoseAbout } from "../compose/internal/humanTrunkPoseAbout";
+import { humanTrunkPoseBalanced } from "../compose/internal/humanTrunkPoseBalanced";
+import { humanTrunkPoseBend } from "../compose/internal/humanTrunkPoseBend";
+import { humanTrunkPoseBendRoom } from "../compose/internal/humanTrunkPoseBendRoom";
+import { humanTrunkPoseHingeNearest } from "../compose/internal/humanTrunkPoseHingeNearest";
+import { humanTrunkPoseHingeNeeded } from "../compose/internal/humanTrunkPoseHingeNeeded";
+import { humanTrunkPoseHingeRoom } from "../compose/internal/humanTrunkPoseHingeRoom";
+import { humanTrunkPoseHingeWithin } from "../compose/internal/humanTrunkPoseHingeWithin";
+import { humanTrunkPoseKneeAngles } from "../compose/internal/humanTrunkPoseKneeAngles";
+import { humanTrunkPoseKneeInclineReach } from "../compose/internal/humanTrunkPoseKneeInclineReach";
+import { humanTrunkPoseKneeLegs } from "../compose/internal/humanTrunkPoseKneeLegs";
+import { humanTrunkPoseLean } from "../compose/internal/humanTrunkPoseLean";
+import { humanTrunkPosePelvisPitch } from "../compose/internal/humanTrunkPosePelvisPitch";
+import { humanTrunkPosePelvisRoom } from "../compose/internal/humanTrunkPosePelvisRoom";
+import { humanTrunkPosePivot } from "../compose/internal/humanTrunkPosePivot";
+import { humanTrunkPoseSettle } from "../compose/internal/humanTrunkPoseSettle";
+import { humanTrunkPoseTip } from "../compose/internal/humanTrunkPoseTip";
+import { humanTrunkPoseTwist } from "../compose/internal/humanTrunkPoseTwist";
+import { humanTrunkPoseTwistRoom } from "../compose/internal/humanTrunkPoseTwistRoom";
+import { prepareHumanTrunkPoseCrouch } from "../compose/internal/prepareHumanTrunkPoseCrouch";
 import type { IHumanChainPrepared } from "../compose/internal/IHumanChainPrepared";
 import type { IHumanChainPlaced } from "../compose/internal/IHumanChainPlaced";
 import { humanChainBetween } from "../compose/internal/humanChainBetween";
@@ -93,7 +91,7 @@ import { humanChainWrite } from "../compose/internal/humanChainWrite";
 import { prepareHumanChain } from "../compose/internal/prepareHumanChain";
 import type { HumanReachTrajectoryRead } from "../compose/internal/HumanReachTrajectoryRead";
 import { humanReachTrajectoryArm } from "../compose/internal/motionHumanReachTrajectory";
-import { humanTrunkPoseCrouched } from "../compose/internal/HumanTrunkPose";
+import { humanTrunkPoseCrouched } from "../compose/internal/humanTrunkPoseCrouched";
 import type { IHumanTrunkPoseCrouchFit } from "../compose/internal/IHumanTrunkPoseCrouchFit";
 import { humanFrameLocal } from "../posture/internal/HumanFrame";
 import type { IMinimizeHumanBrentMinimum } from "../posture/internal/IMinimizeHumanBrentMinimum";

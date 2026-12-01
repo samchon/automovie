@@ -27,7 +27,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanHeadShare } from "../compose/internal/AutoMovieMotionHumanHead";
+import { humanHeadShare } from "../compose/internal/humanHeadShare";
 import { motionHumanChannel } from "../compose/internal/motionHumanChannel";
 import type { IHumanTrackKeys } from "../compose/prepared/IHumanTrackKeys";
 import { prepareHumanJointTrack } from "../compose/prepared/prepareHumanJointTrack";
@@ -275,9 +275,14 @@ export namespace AutoMovieMotionHumanLook {
     // The gaze fitted once at each key, the target read there, the turn kept
     // on the side the opening's measure took: a target straight behind, whose
     // yaw crosses from +180 to -180, keeps the turn on that side.
-    const fitted: Map<number, IAutoMovieMotionHumanPosture> = new Map(
-      [...new Set([eyes, head, trunk].flatMap(keyed))].map(
-        (seconds: number): [number, IAutoMovieMotionHumanPosture] => {
+    const times: readonly number[] = [eyes, head, trunk]
+      .flatMap(keyed)
+      .filter(
+        (seconds: number, i: number, all: readonly number[]): boolean =>
+          all.indexOf(seconds) === i,
+      );
+    const fitted: readonly IAutoMovieMotionHumanPosture[] = times.map(
+        (seconds: number): IAutoMovieMotionHumanPosture => {
           const target: IAutoMovieVector3 = AutoMovieMotionHumanFrame.at(
             context,
             { target: props.target, seconds, delay: props.delay },
@@ -297,14 +302,10 @@ export namespace AutoMovieMotionHumanLook {
             },
             read.shares,
           );
-          return [
-            seconds,
-            hanging.length === 0
-              ? aimed
-              : HumanArmSwing(context.body, aimed, hanging),
-          ];
+          return hanging.length === 0
+            ? aimed
+            : HumanArmSwing(context.body, aimed, hanging);
         },
-      ),
     );
     // One joint track per bone over a part's ramps, its angles keyed at the
     // part's keys: replacing those beneath, or added to them as the change
@@ -324,7 +325,7 @@ export namespace AutoMovieMotionHumanLook {
             angles: keyed(ramp).map(
               (seconds: number): AutoMovieEngineMotionKeyCurve.IVectorKey => {
                 const to: readonly [number, number, number] =
-                  fitted.get(seconds)!.joints[bone] ?? ZERO;
+                  fitted[times.indexOf(seconds)]!.joints[bone] ?? ZERO;
                 const from: readonly [number, number, number] =
                   blend === "add" ? (entry.joints[bone] ?? ZERO) : ZERO;
                 return {
@@ -341,9 +342,8 @@ export namespace AutoMovieMotionHumanLook {
           }),
       );
     }
-    const arms: AutoMovieHumanoidBone[] = [
-      ...new Set(
-        [...fitted.values()].flatMap(
+    const arms: AutoMovieHumanoidBone[] = fitted
+      .flatMap(
           (
             posture: IAutoMovieMotionHumanPosture,
           ): AutoMovieHumanoidBone[] =>

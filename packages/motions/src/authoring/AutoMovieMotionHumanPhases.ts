@@ -30,7 +30,7 @@ import {
   motionClockSequence,
 } from "../compose/internal/motionClock";
 import { HUMAN_TIMING_PAUSES } from "../compose/internal/HUMAN_TIMING_PAUSES";
-import { motionMannerTime } from "../compose/internal/motionManner";
+import { motionMannerTime } from "../compose/internal/motionMannerTime";
 
 /**
  * Times a person's action: lays out its phases on one clock, so every part of
