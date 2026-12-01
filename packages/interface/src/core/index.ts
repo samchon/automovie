@@ -25,7 +25,6 @@ export type * from "./IAutoMovieParentDriver";
 export type * from "./IAutoMoviePointerChannel";
 export type * from "./IAutoMovieProfile";
 export type * from "./IAutoMovieProfileBinding";
-export type * from "./IAutoMovieProfileTrait";
 export type * from "./IAutoMovieRandom";
 export type * from "./IAutoMovieResult";
 export type * from "./IAutoMovieResultFailure";
