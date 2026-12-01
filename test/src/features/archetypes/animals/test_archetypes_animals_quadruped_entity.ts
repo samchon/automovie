@@ -1,4 +1,5 @@
 import {
+  type AutoMovieArchetype,
   AutoMovieArchetypeDog,
   AutoMovieArchetypeHorse,
   AutoMovieArchetypeQuadrupedEntity,
@@ -41,6 +42,10 @@ import { vclose } from "../../internal/vclose";
  *    rigidly with it.
  * 6. The link bodies weigh the whole horse, every model part rides exactly one
  *    link, and the model drawn at rest keeps every part where it is.
+ * 7. A dog's pasterns stand upright at rest, their lower ends level: each sole
+ *    lies at its end's centre, straight below the pastern joint, so the left
+ *    and right soles mirror across the midline. A horse's sloping pasterns
+ *    put each sole on its rim's lowest point, and its soles mirror as well.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Names the effectors, the soles at rest, the chains, the sites' frames and the rigid root placement checked.
  * @evidence contracts/development/testing.md#behavioral-verification Derives real entities from a built horse and dog and poses them through the engine's entity reader.
@@ -206,4 +211,60 @@ export function test_archetypes_animals_quadruped_entity(): void {
       );
     }),
   );
+
+  // 7. Soles at the paws' centres and on the hooves' rims.
+  soles(
+    "dog",
+    AutoMovieArchetypeDog.create({ mass: 22, cohort: "pet", tempo: 0 }, 43),
+    true,
+  );
+  soles("horse", horse, false);
+}
+
+/*
+ * Check an animal's soles at rest: the left and right ones mirror across the
+ * midline and, for upright pasterns, each lies straight below its joint.
+ */
+function soles<Affordance extends string, Dimension extends string>(
+  name: string,
+  model: AutoMovieArchetype<Affordance, Dimension>,
+  upright: boolean,
+): void {
+  const rest: IAutoMovieEntity.IPosed<AutoMovieQuadrupedLink, string> =
+    AutoMovieEngineEntity.prepare(
+      AutoMovieArchetypeQuadrupedEntity.of(model),
+    ).pose({
+      root: {
+        position: { x: 0, y: 0, z: 0 },
+        rotation: { x: 0, y: 0, z: 0, w: 1 },
+      },
+      links: {},
+      travels: {},
+    });
+  const limbs: readonly [AutoMovieQuadrupedLink, string][] = [
+    ["leftForePastern", "leftFore"],
+    ["rightForePastern", "rightFore"],
+    ["leftHindPastern", "leftHind"],
+    ["rightHindPastern", "rightHind"],
+  ];
+  for (const k of [0, 2]) {
+    const left: IAutoMovieVector3 = rest.effectors[limbs[k]![1]]!.position;
+    const right: IAutoMovieVector3 =
+      rest.effectors[limbs[k + 1]![1]]!.position;
+    TestValidator.predicate(
+      `the ${name}'s ${k === 0 ? "fore" : "hind"} soles mirror across the midline`,
+      vclose(left, { x: -right.x, y: right.y, z: right.z }, 1e-12),
+    );
+  }
+  if (!upright) return;
+  // An upright bar's lowest end is level: the sole is its centre, straight
+  // below the pastern joint.
+  for (const [pastern, limb] of limbs) {
+    const joint: IAutoMovieVector3 = rest.links[pastern].position;
+    const sole: IAutoMovieVector3 = rest.effectors[limb]!.position;
+    TestValidator.predicate(
+      `the ${name}'s ${limb} sole lies at its paw's centre (${sole.x - joint.x} m across)`,
+      nclose(sole.x, joint.x, 1e-12) && nclose(sole.z, joint.z, 1e-12),
+    );
+  }
 }

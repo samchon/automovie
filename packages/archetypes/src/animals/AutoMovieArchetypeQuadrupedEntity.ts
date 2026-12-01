@@ -50,7 +50,8 @@ export namespace AutoMovieArchetypeQuadrupedEntity {
    *   `leftHind`, `rightHind`, the gait table's limbs), of the species' foot
    *   kind (`ISpecies.foot`), on the limb's pastern. Its contact is the sole:
    *   the lowest point of the pastern bar's lower end at rest, on the floor the
-   *   animal stands on (a tilted cylinder's rim, a capsule's cap), with `+Y`
+   *   animal stands on (a tilted cylinder's rim, an upright cylinder's end
+   *   centre on its axis, a capsule's cap), with `+Y`
    *   the sole's outward normal, down at rest, and `+Z` forward. Its chain runs
    *   from the shoulder blade (fore) or the femur (hind) down to the pastern.
    *   The cannon folds along positive flexion at the carpus and negative
@@ -273,7 +274,11 @@ const SOLE: IAutoMovieQuaternion = { x: 0, y: 0, z: 1, w: 0 };
  * The lowest point of a bar's lower end at rest: the end's centre, moved by a
  * capsule's cap radius straight down, or for a tilted cylinder to the point of
  * its end rim that sits lowest, so a standing animal's sole is the point on
- * the floor.
+ * the floor. An upright cylinder's end is level, every point of it lowest, and
+ * its sole is the end's centre on the bar's axis: a half turn's quaternion
+ * leaves its axis a rounding of about 1e-16 off vertical, whose direction
+ * would otherwise pick a rim point a whole radius off the axis, the same way
+ * for a left and a right paw.
  */
 function lowest(
   part: IAutoMovieModelPart,
@@ -295,13 +300,21 @@ function lowest(
     AutoMovieEngineVector3.scale(axis, -axis.y),
   );
   const length: number = AutoMovieEngineVector3.length(across);
-  return length === 0
+  return length <= LEVEL
     ? end
     : AutoMovieEngineVector3.add(
         end,
         AutoMovieEngineVector3.scale(across, shape.shape.radius / length),
       );
 }
+
+/*
+ * The sine of a cylinder's tilt below which its end counts as level: its rim's
+ * lowest point then lies less than a billionth of the radius, under a
+ * nanometre for any limb, below the end's centre, far under every film bound,
+ * while rounding leaves an upright bar's sine near 1e-16.
+ */
+const LEVEL: number = 1e-9;
 
 /* A model-frame transform re-expressed in a link's rest frame. */
 function local(
