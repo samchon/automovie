@@ -1,6 +1,7 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeCart } from "./AutoMovieArchetypeCart";
-import { createCarriage } from "./cart/createCarriage";
+import { buildCartCarriage } from "./internal/buildCartCarriage";
+import { buildCartConstruction } from "./internal/buildCartConstruction";
 
 /** Canonical producer and authoring contract for Carriage. */
 export namespace AutoMovieArchetypeCarriage {
@@ -25,7 +26,7 @@ export namespace AutoMovieArchetypeCarriage {
     AutoMovieArchetypeCarriage.Affordance,
     AutoMovieArchetypeCarriage.Dimension
   > {
-    return createCarriage(params, seed);
+    return buildCartConstruction("carriage", params, seed, buildCartCarriage);
   }
 
   /**
