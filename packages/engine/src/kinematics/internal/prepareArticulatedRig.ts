@@ -15,7 +15,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { pendingKernel } from "../../internal/pendingKernel";
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import { jointToQuaternionOnBasis } from "./jointToQuaternionOnBasis";
@@ -358,8 +357,15 @@ function copyCoupling(
       throw new RangeError(`Articulated ${label} reverses a zero ratio`);
     return { ...coupling };
   }
-  if (coupling.type === "crankSlider")
-    return pendingKernel("A crank-slider coupling", [coupling, label]);
+  if (coupling.type === "crankSlider") {
+    if (coupling.crank <= 0)
+      throw new RangeError(`Articulated ${label} needs a positive crank`);
+    if (coupling.rod <= coupling.crank + Math.abs(coupling.offset ?? 0))
+      throw new RangeError(
+        `Articulated ${label} needs a rod longer than its crank and offset`,
+      );
+    return { ...coupling };
+  }
   if (coupling.points.length < 2)
     throw new RangeError(`Articulated ${label} needs two table points`);
   for (let i: number = 1; i < coupling.points.length; i++) {
@@ -493,7 +499,12 @@ function apply(coupling: IAutoMovieJointCoupling, leader: number): number {
   if (coupling.type === "ratio")
     return coupling.ratio * leader + (coupling.offset ?? 0);
   if (coupling.type === "crankSlider")
-    return pendingKernel("A crank-slider coupling", [coupling, leader]);
+    return crankSliderTravel(
+      coupling.crank,
+      coupling.rod,
+      coupling.offset ?? 0,
+      (leader - (coupling.dead ?? 0)) * AutoMovieEngineQuaternion.DEG2RAD,
+    );
   return interpolate(
     coupling.points.map(
       (p: IAutoMovieJointCoupling.IPoint): number => p.leader,
@@ -506,6 +517,68 @@ function apply(coupling: IAutoMovieJointCoupling, leader: number): number {
 }
 
 /*
+ * A crank-slider's slider, metres from its farthest place, with the crank
+ * turned `turn` radians past its dead centre; r is the crank's throw, l the
+ * rod's length and e the slider line's offset from the crank's axis.
+ *
+ * The slider's pin lies where the rod reaches the slider's line from the
+ * crank pin, so with the crank at φ from that line it sits at
+ * `x(φ) = r cos φ + sqrt(l² − (r sin φ − e)²)` (MuJoCo da8449a,
+ * `model/slider_crank/slider_crank.xml`, Apache-2.0, closes this loop by its
+ * equality constraint). It is farthest, `sqrt((l + r)² − e²)`, where crank and
+ * rod are collinear, at φ0 = asin(e / (l + r)), the dead centre.
+ */
+function crankSliderTravel(
+  r: number,
+  l: number,
+  e: number,
+  turn: number,
+): number {
+  const phi: number = turn + Math.asin(e / (l + r));
+  const lift: number = r * Math.sin(phi) - e;
+  return (
+    r * Math.cos(phi) +
+    Math.sqrt(l * l - lift * lift) -
+    Math.sqrt((l + r) * (l + r) - e * e)
+  );
+}
+
+/*
+ * A crank-slider's crank, radians past its dead centre, from its slider, on
+ * the half turn from the farthest place to the nearest. The crank pin is where
+ * the crank's circle about the axis meets the rod's circle about the slider's
+ * pin S = (x, e): with d = |S| and α its angle,
+ * cos(φ − α) = (r² + d² − l²) / (2 r d), and that half turn takes φ − α in
+ * [0, π].
+ */
+function crankSliderTurn(
+  r: number,
+  l: number,
+  e: number,
+  slider: number,
+): number {
+  const far: number = Math.sqrt((l + r) * (l + r) - e * e);
+  const x: number = slider + far;
+  const d: number = Math.hypot(x, e);
+  const cosine: number = (r * r + d * d - l * l) / (2 * r * d);
+  // A slider within its stroke gives a cosine within ±1 in exact arithmetic.
+  // The expression's few roundings can carry a dead centre's ±1 a few units
+  // of the last place past it, so only a cosine beyond that rounding lies
+  // outside the stroke.
+  if (Math.abs(cosine) - 1 > 8 * Number.EPSILON)
+    throw new RangeError(
+      `Crank-slider value ${slider} lies outside its stroke [${
+        Math.sqrt((l - r) * (l - r) - e * e) - far
+      }, 0]`,
+    );
+  return (
+    Math.atan2(e, x) +
+    Math.acos(Math.min(1, Math.max(-1, cosine))) -
+    Math.asin(e / (l + r))
+  );
+}
+
+/*
  * The leader's value from a reversible follower's: the inverse ratio, or the
  * table read backward along its strictly monotone outputs.
  */
@@ -513,7 +586,16 @@ function invert(coupling: IAutoMovieJointCoupling, follower: number): number {
   if (coupling.type === "ratio")
     return (follower - (coupling.offset ?? 0)) / coupling.ratio;
   if (coupling.type === "crankSlider")
-    return pendingKernel("A crank-slider coupling", [coupling, follower]);
+    return (
+      crankSliderTurn(
+        coupling.crank,
+        coupling.rod,
+        coupling.offset ?? 0,
+        follower,
+      ) /
+        AutoMovieEngineQuaternion.DEG2RAD +
+      (coupling.dead ?? 0)
+    );
   const leaders: number[] = coupling.points.map(
     (p: IAutoMovieJointCoupling.IPoint): number => p.leader,
   );

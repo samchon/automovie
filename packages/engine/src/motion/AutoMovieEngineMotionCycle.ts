@@ -3,11 +3,12 @@ import type {
   IAutoMovieSpeedProfile,
 } from "@automovie/interface";
 
-import { pendingKernel } from "../internal/pendingKernel";
 import type { IAutoMovieEnginePrepared } from "./IAutoMovieEnginePrepared";
 import type { IAutoMovieEngineRefusal } from "./IAutoMovieEngineRefusal";
 import { bracketedBisection } from "../math/internal/bracketedBisection";
+import { positiveModulo } from "../math/internal/positiveModulo";
 import { motionCycleDistance } from "./internal/motionCycleDistance";
+import { refuseKernel } from "./internal/refuseKernel";
 
 /**
  * Periodic clocks an entity's plan publishes, for any entity: the engine's
@@ -172,21 +173,90 @@ export namespace AutoMovieEngineMotionCycle {
    *
    * Skill and seed change nothing here.
    *
-   * Follows Wilson 1966, "Insect walking", Annu. Rev. Entomol. 11:103, and towr
-   * d6c6787, `towr/include/towr/initialization/gait_generator.h`, BSD-3.
+   * The hind pair's left foot lands at 0, each pair ahead lands `lag` later,
+   * and each right foot `opposition` after its left, all modulo one stride.
+   * Every foot stands for `duty`. Two pairs with a lag of 0.5 and an opposition
+   * of 0.5 trot; three pairs with the same give the tripod, and a smaller lag
+   * the slower wave gaits Wilson's model passes through.
+   *
+   * Follows Wilson 1966, "Insect walking", Annu. Rev. Entomol. 11:103, for the
+   * back-to-front wave, and Cheetah-Software c71c5a1,
+   * `user/MIT_Controller/Controllers/convexMPC/Gait.cpp` (`OffsetDurationGait`),
+   * MIT, for footfalls as an offset and a duration per foot.
    *
    * @param props The pairs, the duty factor and the lags.
    * @returns The footfalls, front pair first and left before right, or a
-   *   refusal: `pairs` (axis `pairs[i]`) with no foot: give one; `duty` or
-   *   `lag` (those axes) out of range: use one in `feasible`.
-   * @todo Not implemented: the call throws until its body lands.
+   *   refusal: `pairs` (axis `pairs`, or `pairs[i]` with no foot): give one;
+   *   `duty` or `lag` (those axes, `lag` also for `opposition`) out of range:
+   *   use one in `feasible`.
    */
   export function metachronal(
     props: IMetachronal,
   ):
     | IAutoMovieEnginePrepared<IAutoMovieMotionCycle.IFootfall[]>
     | IAutoMovieEngineRefusal<MetachronalRefusal> {
-    return pendingKernel("AutoMovieEngineMotionCycle.metachronal", [props]);
+    const count: number = props.pairs.length;
+    if (count === 0)
+      return refuseKernel("pairs", "pairs", 0, "give at least one pair", {
+        minimum: 1,
+        unit: "pairs",
+      });
+    const bare: number = props.pairs.findIndex(
+      (pair: IMetachronalPair): boolean =>
+        pair.left === undefined && pair.right === undefined,
+    );
+    if (bare >= 0)
+      return refuseKernel(
+        "pairs",
+        `pairs[${bare}]`,
+        0,
+        "give the pair a left or a right foot",
+        { minimum: 1, maximum: 2, unit: "feet" },
+      );
+    if (!(props.duty > 0 && props.duty < 1))
+      return refuseKernel(
+        "duty",
+        "duty",
+        props.duty,
+        "use a duty factor above 0 and under 1",
+        { minimum: 0, maximum: 1, unit: "stride" },
+      );
+    if (!(props.lag >= 0 && props.lag < 1))
+      return refuseKernel(
+        "lag",
+        "lag",
+        props.lag,
+        "use a lag from 0 and under 1",
+        { minimum: 0, maximum: 1, unit: "stride" },
+      );
+    const opposition: number = props.opposition ?? 0.5;
+    if (!(opposition >= 0 && opposition < 1))
+      return refuseKernel(
+        "lag",
+        "opposition",
+        opposition,
+        "use an opposition from 0 and under 1",
+        { minimum: 0, maximum: 1, unit: "stride" },
+      );
+    const footfalls: IAutoMovieMotionCycle.IFootfall[] = [];
+    props.pairs.forEach((pair: IMetachronalPair, index: number): void => {
+      // Wilson's wave runs from the hind pair forward: pair `index` lands
+      // (count - 1 - index) lags after the hind pair.
+      const left: number = positiveModulo((count - 1 - index) * props.lag, 1);
+      if (pair.left !== undefined)
+        footfalls.push({
+          effector: pair.left,
+          touchdown: left,
+          duty: props.duty,
+        });
+      if (pair.right !== undefined)
+        footfalls.push({
+          effector: pair.right,
+          touchdown: positiveModulo(left + opposition, 1),
+          duty: props.duty,
+        });
+    });
+    return { success: true, value: footfalls };
   }
 }
 

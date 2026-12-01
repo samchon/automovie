@@ -8,6 +8,7 @@ import { pendingKernel } from "../internal/pendingKernel";
 import type { IAutoMovieEngineMotionPlan } from "../motion/IAutoMovieEngineMotionPlan";
 import type { IAutoMovieEnginePrepared } from "../motion/IAutoMovieEnginePrepared";
 import type { IAutoMovieEngineRefusal } from "../motion/IAutoMovieEngineRefusal";
+import { preparePropSlide } from "./internal/preparePropSlide";
 
 /**
  * A loose prop rolling, sliding, spinning down or fluttering to the ground.
@@ -220,14 +221,15 @@ export namespace AutoMovieEnginePhysicalProp {
    *
    * @param props The prop, its start and the surface.
    * @returns The slide, or a refusal: `surface` (axis `surface.friction`)
-   *   negative: raise it to 0; `leaving` (axis `velocity`) the surface: use a
+   *   negative: raise it to 0; `surface` (axis `surface.normal`) facing down,
+   *   so gravity does not press the prop on it: turn it up; `leaving` (axis
+   *   `velocity`) the surface by more than 1 mm over the window: use a
    *   velocity along it.
-   * @todo Not implemented: the call throws until its body lands.
    */
   export function slide(
     props: ISlide,
   ): IAutoMovieEnginePrepared<ISlidePlan> | IAutoMovieEngineRefusal<RefusalKind> {
-    return pendingKernel("AutoMovieEnginePhysicalProp.slide", [props]);
+    return preparePropSlide(props);
   }
 
   /**

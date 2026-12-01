@@ -3,6 +3,7 @@ import type { IAutoMovieVector3, IAutoMovieWind } from "@automovie/interface";
 import { pendingKernel } from "../internal/pendingKernel";
 import type { IAutoMovieEnginePrepared } from "../motion/IAutoMovieEnginePrepared";
 import type { IAutoMovieEngineRefusal } from "../motion/IAutoMovieEngineRefusal";
+import { AutoMovieEngineAir } from "./AutoMovieEngineAir";
 
 /**
  * The wind a scene shares, and what it does to surfaces and plants.
@@ -124,10 +125,48 @@ export namespace AutoMovieEngineWind {
    *
    * @param element The element and the air.
    * @returns The force, newtons, world.
-   * @todo Not implemented: the call throws until its body lands.
    */
   export function force(element: IElement): IAutoMovieVector3 {
-    return pendingKernel("AutoMovieEngineWind.force", [element]);
+    // bullet3 d3afe76, src/BulletSoftBody/btSoftBody.cpp:797,
+    // `addAeroForceToFace`, the `F_TwoSidedLiftDrag` model, zlib: drag
+    // ½ C_D ρ |v|² A (n·v̂) against the relative velocity v̂, and lift
+    // ½ C_L ρ |v|² A sin across it, sin = |n − (n·v̂) v̂|, while the flow
+    // meets the face more than 10° off its normal. Bullet scales its lift by
+    // |v| alone; a lift coefficient is defined over ½ ρ |v|², so lift takes
+    // |v|² here as drag does. A one-sided element feels only flow onto its
+    // normal's face (Bullet's `F_OneSided` test, dvn > 0).
+    const vx: number = element.velocity.x - element.air.x;
+    const vy: number = element.velocity.y - element.air.y;
+    const vz: number = element.velocity.z - element.air.z;
+    const speed: number = Math.sqrt(vx * vx + vy * vy + vz * vz);
+    const facing: number =
+      speed === 0
+        ? 0
+        : (element.normal.x * vx +
+            element.normal.y * vy +
+            element.normal.z * vz) /
+          speed;
+    if (facing === 0 || (facing < 0 && element.twoSided === false))
+      return { x: 0, y: 0, z: 0 };
+    // Two-sided, the normal turns to face the flow, so n·v̂ = |facing|.
+    const sense: number = facing < 0 ? -1 : 1;
+    const along: number = Math.abs(facing);
+    const pressure: number =
+      0.5 *
+      (element.density ?? AutoMovieEngineAir.DENSITY) *
+      speed *
+      element.area;
+    const drag: number = -element.drag * pressure * along;
+    // (n × v̂) × v̂ = (n·v̂) v̂ − n, of length sin, scaled by sin.
+    const lift: number =
+      along < Math.cos((10 * Math.PI) / 180)
+        ? element.lift * pressure * Math.sqrt(1 - along * along)
+        : 0;
+    return {
+      x: drag * vx + lift * (along * vx - sense * element.normal.x * speed),
+      y: drag * vy + lift * (along * vy - sense * element.normal.y * speed),
+      z: drag * vz + lift * (along * vz - sense * element.normal.z * speed),
+    };
   }
 
   /**

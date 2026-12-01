@@ -3,9 +3,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { pendingKernel } from "../internal/pendingKernel";
 import type { IAutoMovieEnginePrepared } from "./IAutoMovieEnginePrepared";
 import type { IAutoMovieEngineRefusal } from "./IAutoMovieEngineRefusal";
+import { coordinatedAttitude } from "./internal/coordinatedAttitude";
+import { limitAngularSpeed } from "./internal/limitAngularSpeed";
+import { slewAttitude } from "./internal/slewAttitude";
 
 /**
  * How a body is turned: banked by its acceleration, slewed from one attitude to
@@ -45,7 +47,10 @@ export namespace AutoMovieEngineMotionAttitude {
     /** The angle of +Y from straight against gravity, degrees, 0 to 180. */
     tilt: number;
 
-    /** The bank about the nose, degrees, positive toward the body's left. */
+    /**
+     * The bank about the nose, degrees, positive toward the body's left; 0 with
+     * the nose along gravity.
+     */
     bank: number;
 
     /** The carrying force over the weight; 1 in level unaccelerated flight. */
@@ -68,14 +73,13 @@ export namespace AutoMovieEngineMotionAttitude {
    * @returns The attitude, or a refusal: `freefall` when the acceleration is
    *   gravity's own, which leaves no force (keep the attitude before it);
    *   `forward` when the nose lies along the force (give another direction).
-   * @todo Not implemented: the call throws until its body lands.
    */
   export function coordinated(
     props: ICoordinated,
   ):
     | IAutoMovieEnginePrepared<ICoordinatedResult>
     | IAutoMovieEngineRefusal<CoordinatedRefusal> {
-    return pendingKernel("AutoMovieEngineMotionAttitude.coordinated", [props]);
+    return coordinatedAttitude(props);
   }
 
   /** A rest-to-rest turn from one attitude to another. */
@@ -143,10 +147,9 @@ export namespace AutoMovieEngineMotionAttitude {
    *
    * @param props The two attitudes, the start and the limits.
    * @returns The prepared turn.
-   * @todo Not implemented: the call throws until its body lands.
    */
   export function slew(props: ISlew): ISlewPlan {
-    return pendingKernel("AutoMovieEngineMotionAttitude.slew", [props]);
+    return slewAttitude(props);
   }
 
   /** Rotations held to a greatest turning speed over a window. */
@@ -203,9 +206,8 @@ export namespace AutoMovieEngineMotionAttitude {
    *
    * @param props The asked rotations, their caps and the window.
    * @returns The limited rotations and each joint's lag.
-   * @todo Not implemented: the call throws until its body lands.
    */
   export function limit(props: ILimit): ILimited {
-    return pendingKernel("AutoMovieEngineMotionAttitude.limit", [props]);
+    return limitAngularSpeed(props);
   }
 }

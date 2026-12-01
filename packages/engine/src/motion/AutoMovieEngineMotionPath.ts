@@ -4,9 +4,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { pendingKernel } from "../internal/pendingKernel";
 import type { IAutoMovieEnginePrepared } from "./IAutoMovieEnginePrepared";
 import type { IAutoMovieEngineRefusal } from "./IAutoMovieEngineRefusal";
+import { motionPathFromPlan } from "./internal/motionPathFromPlan";
+import { prepareMotionPath } from "./internal/prepareMotionPath";
 
 /**
  * A curve in space read by arc length, such as a rail, a lane, a flight line
@@ -109,22 +110,27 @@ export namespace AutoMovieEngineMotionPath {
    * Prepares a path through points, measured by arc length.
    *
    * Every distance lies within `AutoMovieEngineFilmTolerance`'s position
-   * refinement of the curve's own. A read costs one binary search and one cubic.
+   * refinement of the curve's own. A read costs one binary search and one cubic,
+   * and `nearest` the roots of one quintic per segment near the point. Between
+   * two points the tilt changes linearly.
    *
-   * Follows Godot's `Curve3D` baking and `sample_baked_with_rotation` (Godot
-   * 7c97c29, `scene/resources/curve.cpp`, MIT).
+   * A smooth path is the centripetal Catmull-Rom curve of three.js
+   * `CatmullRomCurve3` (r160, `src/extras/curves/CatmullRomCurve3.js`, MIT). Its
+   * lengths and frames follow Godot's `Curve3D` baking and
+   * `sample_baked_with_rotation` (Godot 7c97c29, `scene/resources/curve.cpp`,
+   * MIT). A closed path's frame returns to its start, its leftover twist spread
+   * evenly along the length.
    *
    * @param props The points, their join, closing, up direction and tilts.
    * @returns The path, or a refusal: `points` for fewer than two, or fewer than
    *   three when closed (give more); `coincident` for equal consecutive points
    *   (drop one); `tilt` for tilts not one per point (give one each); `up` for
    *   an up along the first tangent (give one across it).
-   * @todo Not implemented: the call throws until its body lands.
    */
   export function prepare(
     props: IProps,
   ): IAutoMovieEnginePrepared<IPrepared> | IAutoMovieEngineRefusal<RefusalKind> {
-    return pendingKernel("AutoMovieEngineMotionPath.prepare", [props]);
+    return prepareMotionPath(props);
   }
 
   /**
@@ -138,9 +144,8 @@ export namespace AutoMovieEngineMotionPath {
    *
    * @param plan The planned trajectory.
    * @returns The path under the plan, its frame pitched with the grade.
-   * @todo Not implemented: the call throws until its body lands.
    */
   export function fromPlan(plan: IAutoMovieMotionTrajectory.IPlan): IPrepared {
-    return pendingKernel("AutoMovieEngineMotionPath.fromPlan", [plan]);
+    return motionPathFromPlan(plan);
   }
 }
