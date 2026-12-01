@@ -7,7 +7,6 @@ import { listFiles } from "./listFiles";
 import { removeMarkdownReferences } from "./removeMarkdownReferences";
 import { renderWorkspace } from "./renderWorkspace";
 import { sharedSkillPath } from "./sharedSkillPath";
-import { transcludeMarkdownSection } from "./transcludeMarkdownSection";
 
 /*
  * Create the files of a new AutoMovie installation as a `{ posixPath: content
@@ -33,10 +32,7 @@ import { transcludeMarkdownSection } from "./transcludeMarkdownSection";
  * `automovie` catalog, which ranges this package's own version, and
  * third-party packages use pnpm's default catalog (`catalog:`), which carries
  * the ranges the build read from the repository's `pnpm-workspace.yaml`.
- *
- * A standalone `## ${Continuing}` in scaffold skill Markdown inserts the same
- * path's root skill section from `generated/sections`. Instruction Markdown
- * omits reserved source-reference comments.
+ * Instruction Markdown omits reserved source-reference comments.
  */
 export function create(
   props: IAutoMovieTemplateScaffoldProps,
@@ -93,40 +89,8 @@ function readLayer(
   /*
    * Strip the source note while keeping one of its surrounding blank lines.
    */
-  function read(file: string, scaffoldRelative?: string): string {
-    let text: string = fs.readFileSync(file, "utf8");
-    if (
-      layer === "instructions" &&
-      scaffoldRelative !== undefined &&
-      file.endsWith(".md")
-    ) {
-      const sectionSource: string | null = transcludeMarkdownSection.sourcePath(
-        text,
-        scaffoldRelative,
-      );
-      if (sectionSource !== null) {
-        const sectionRoot: string = path.resolve(PACKAGE, "generated/sections");
-        const source: string = path.resolve(sectionRoot, sectionSource);
-        const sourceWithinRoot: string = path.relative(sectionRoot, source);
-        if (
-          sourceWithinRoot === ".." ||
-          sourceWithinRoot.startsWith(`..${path.sep}`) ||
-          path.isAbsolute(sourceWithinRoot)
-        )
-          throw new Error(
-            `section source "${sectionSource}" escapes the prepared sections directory`,
-          );
-        if (!fs.lstatSync(source, { throwIfNoEntry: false })?.isFile())
-          throw new Error(
-            `prepared section source "${sectionSource}" is missing; prepare the template package first`,
-          );
-        text = transcludeMarkdownSection.expand(
-          text,
-          scaffoldRelative,
-          fs.readFileSync(source, "utf8"),
-        );
-      }
-    }
+  function read(file: string): string {
+    const text: string = fs.readFileSync(file, "utf8");
     return layer === "instructions" && file.endsWith(".md")
       ? removeMarkdownReferences.strip(text)
       : text;
@@ -137,7 +101,7 @@ function readLayer(
     if (shared === null) {
       add(
         relative === "_gitignore" ? ".gitignore" : toPosix(relative),
-        read(path.join(root, relative), relative),
+        read(path.join(root, relative)),
       );
       continue;
     }

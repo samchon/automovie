@@ -6,7 +6,7 @@
 
 Edit the shipped `AGENTS.md` and skills, written for production agents, in `scaffold/instructions/`. Edit starter files in `scaffold/production/` or `scaffold/workspace/`. `build/prepare.ts` builds the published `generated/` from `scaffold/` and the root skills and catalog, so edit those sources, never `generated/`.
 
-Follow [scaffold prompting](../../.agents/skills/scaffold-prompting/SKILL.md) for `$` placeholders and `## ${Continuing}`. Name a shipped root ignore file `_gitignore`; the installer writes it as `.gitignore`. Write dependencies as `catalog:` references; the installer takes their ranges from `pnpm-workspace.yaml`.
+Follow [scaffold prompting](../../.agents/skills/scaffold-prompting/SKILL.md) for `$` placeholders. Name a shipped root ignore file `_gitignore`; the installer writes it as `.gitignore`. Write dependencies as `catalog:` references; the installer takes their ranges from `pnpm-workspace.yaml`.
 
 ## What a production owns
 

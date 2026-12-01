@@ -9,7 +9,7 @@ Write shipped instructions under [prompting](../prompting/SKILL.md). Keep produc
 
 ## Shared skills
 
-Follow the [shared skill rules](../prompting/structure.md#shared-skills). Ship a repository skill file or folder through an empty `$<name>` placeholder at the same path under the scaffold's `.agents/skills`. A standalone `## ${Continuing}` line inserts the `## Continuing` section of the repository skill at the same path.
+Follow the [shared skill rules](../prompting/structure.md#shared-skills). Ship a repository skill file or folder through an empty `$<name>` placeholder at the same path under the scaffold's `.agents/skills`.
 
 ## References
 
