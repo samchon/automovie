@@ -115,11 +115,13 @@ export function humanArmFollowFollower(
     return c.every((v: number): boolean => v === 0);
   }
 
-  // One more frame of the grid: the correction stepped toward its target.
-  function next(
-    source?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[2],
-    projection?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[3],
-  ): void {
+  // The grid, filled once here in order from `start`, frame by frame: the
+  // correction stepped toward its target. The posture so far is read with
+  // one FK source and the body's own ROM projector.
+  const resolution: IAutoMoviePoseResolution.Getter =
+    prepareHumanPoseResolution();
+  const project: IAutoMovieMotionHumanPosture.Projection = body.projection;
+  while (!settled && at(corrections.length) <= span.end) {
     const j: number = corrections.length;
     const t: number = at(j);
     const previous: number[] = corrections[j - 1]!;
@@ -137,12 +139,8 @@ export function humanArmFollowFollower(
     ) {
       corrections.push(zero);
       if (t >= span.relax) settled = true;
-      return;
+      continue;
     }
-    const resolution: IAutoMoviePoseResolution.Getter =
-      prepareHumanPoseResolution(source);
-    const project: IAutoMovieMotionHumanPosture.Projection =
-      projection ?? body.projection;
     const posture: IAutoMovieMotionHumanPosture = before(
       t,
       undefined,
@@ -171,7 +169,7 @@ export function humanArmFollowFollower(
     ) {
       aimed = { x: 0, y: 0, z: 0 };
       corrections.push(zero);
-      return;
+      continue;
     }
     const context: HumanArmTrajectoryModel.IContext = contextOf({
       body,
@@ -327,9 +325,6 @@ export function humanArmFollowFollower(
     )
       settled = true;
   }
-  // The whole grid is filled here, in order from `start`, so the arm read
-  // after is a closed-form evaluation of it.
-  while (!settled && at(corrections.length) <= span.end) next();
   const ended: boolean = settled;
   return (seconds: number): IAutoMovieMotionHumanArmClearance.IArm => {
     if (seconds <= span.start) return trajectory(seconds);

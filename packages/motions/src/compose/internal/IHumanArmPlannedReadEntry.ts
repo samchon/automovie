@@ -1,6 +1,13 @@
-import type { IAutoMovieMotionHumanPosture, IAutoMoviePose } from "@automovie/interface";
+import type {
+  IAutoMovieHumanLimbGoal,
+  IAutoMovieMotionHumanPosture,
+  IAutoMoviePose,
+} from "@automovie/interface";
 
 export interface IHumanArmPlannedReadEntry {
   posture: IAutoMovieMotionHumanPosture;
   pose: IAutoMoviePose;
+
+  /* Each planned arm's goal there as the plan perceives it, in the carries' order. */
+  goals: readonly IAutoMovieHumanLimbGoal[];
 }

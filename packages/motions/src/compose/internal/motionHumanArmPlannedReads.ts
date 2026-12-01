@@ -18,7 +18,7 @@ import { humanArmObservationLongest } from "./humanArmObservationLongest";
 import { HUMAN_ARM_PLANNED_STEP } from "./HUMAN_ARM_PLANNED_STEP";
 import { humanArmPlayedGrasp } from "./humanArmPlayedGrasp";
 import { prepareHumanArmPlayed } from "./prepareHumanArmPlayed";
-import { motionHumanArmAimed } from "./motionHumanArmAimed";
+import { aimHumanArms } from "./aimHumanArms";
 import { motionHumanArmBase } from "./motionHumanArmBase";
 import { fitHumanLimb } from "../../posture/internal/fitHumanLimb";
 import type { IHumanArmPlannedAtResult } from "./IHumanArmPlannedAtResult";
@@ -67,7 +67,7 @@ export function motionHumanArmPlannedReads(
   // Each instant's posture so far and its pose with the planned arms left
   // out, the base each arm is read against, and each arm's goal there as
   // the plan perceives it, each read once however often the plan and its
-  // refinement ask (each arm's goal by motionHumanArmAimed).
+  // refinement ask (each arm's goals by aimHumanArms, with the posture).
   const read: Map<number, IHumanArmPlannedReadEntry> = scope.known ?? new Map();
   // The instant resolved last and its limbs' seeds: an instant within a
   // frame of it continues those fits instead of sweeping every swivel
@@ -92,28 +92,29 @@ export function motionHumanArmPlannedReads(
           : {};
       const solved: IAutoMovieMotionHumanResolveHumanPosture.ISeeded =
         resolveHumanPosture(body, without(posture), undefined, near, resolution);
-      found = { posture, pose: solved.pose };
+      found = {
+        posture,
+        pose: solved.pose,
+        goals: aimHumanArms(carries, posture, t, resolution, projection),
+      };
       latest = { seconds: t, seeds: solved.seeds };
       read.set(t, found);
     }
     return found;
   }
-  const written: (a: number, t: number) => IAutoMovieHumanLimbGoal =
-    motionHumanArmAimed(carries, at, resolution, projection);
   // A goal family read at the values the planner chose for its key.
   const choice: ReadonlyMap<string, readonly number[]> | undefined =
     scope.choice;
-  const aimed: (a: number, t: number) => IAutoMovieHumanLimbGoal =
-    choice === undefined
-      ? written
-      : (a: number, t: number): IAutoMovieHumanLimbGoal => {
-          const goal: IAutoMovieHumanLimbGoal = written(a, t);
-          const family: IAutoMovieHumanLimbGoal.IFamily | undefined =
-            goal.family;
-          if (family === undefined) return goal;
-          const values: readonly number[] | undefined = choice.get(family.key);
-          return values === undefined ? goal : family.at(values);
-        };
+  // Arm `a`'s goal at second `t`: the goal solved with the instant's
+  // posture, its family read at the chosen values.
+  function aimed(a: number, t: number): IAutoMovieHumanLimbGoal {
+    const goal: IAutoMovieHumanLimbGoal = at(t).goals[a]!;
+    if (choice === undefined) return goal;
+    const family: IAutoMovieHumanLimbGoal.IFamily | undefined = goal.family;
+    if (family === undefined) return goal;
+    const values: readonly number[] | undefined = choice.get(family.key);
+    return values === undefined ? goal : family.at(values);
+  }
   const fits: Map<number, IAutoMovieMotionHumanArmAngles.IAngles>[] =
     carries.map(
       (): Map<number, IAutoMovieMotionHumanArmAngles.IAngles> => new Map(),
@@ -368,6 +369,7 @@ export function motionHumanArmPlannedReads(
 interface IHumanArmPlannedAtFound {
   posture: IAutoMovieMotionHumanPosture;
   pose: IAutoMoviePose;
+  goals: readonly IAutoMovieHumanLimbGoal[];
 }
 
 /*

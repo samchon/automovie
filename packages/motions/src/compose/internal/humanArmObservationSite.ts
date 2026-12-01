@@ -6,16 +6,16 @@ import {
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieHumanLimbGoal,
+  IAutoMovieMotionHumanArmPlanned,
   IAutoMovieMotionHumanBody,
   IAutoMoviePose,
-  IAutoMovieResolvedBone,
   IAutoMoviePoseResolution,
+  IAutoMovieResolvedBone,
 } from "@automovie/interface";
 import { HumanArmTrajectoryModel } from "../../posture/internal/HumanArmTrajectoryModel";
 import { poseBones } from "../../posture/internal/poseBones";
 import { humanLimbGoalWorld } from "../../posture/internal/humanLimbGoalWorld";
 import { readHumanPoseResolution } from "../../posture/internal/readHumanPoseResolution";
-import type { IHumanArmObservationSited } from "./IHumanArmObservationSited";
 
 /*
  * Convert an arm goal to its physical contact site on the actual pose.
@@ -23,7 +23,10 @@ import type { IHumanArmObservationSited } from "./IHumanArmObservationSited";
 export function humanArmObservationSite(
   body: IAutoMovieMotionHumanBody,
   pose: IAutoMoviePose,
-  carry: IHumanArmObservationSited,
+  carry: Pick<
+    IAutoMovieMotionHumanArmPlanned.IPlanned,
+    "side" | "skinDistance" | "disc"
+  >,
   goal: IAutoMovieHumanLimbGoal,
   source?: IAutoMoviePoseResolution.ISource,
 ): HumanArmTrajectoryModel.ISite {

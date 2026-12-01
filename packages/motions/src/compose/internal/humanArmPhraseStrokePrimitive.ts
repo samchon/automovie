@@ -7,14 +7,15 @@ import type {
 import { humanArmMoveMove } from "./AutoMovieMotionHumanArmMove";
 import { extendHumanArmPhrase } from "./extendHumanArmPhrase";
 import { humanArmPhraseBearing } from "./humanArmPhraseBearing";
-import { prepareHumanArmPhrasedStroke } from "./prepareHumanArmPhrasedStroke";
 
 /*
  * Keep one hand transport and clock for both native and general paths.
  */
 export function humanArmPhraseStrokePrimitive(
   props: IAutoMovieMotionHumanArmPhrase.IStrokeProps,
-  validateOnset: Parameters<typeof prepareHumanArmPhrasedStroke>[1],
+  validateOnset:
+    | ((posture: IAutoMovieMotionHumanPosture, seconds: number) => void)
+    | undefined,
   prepared: boolean,
 ): IAutoMovieMotionHumanPrimitive {
   function target(

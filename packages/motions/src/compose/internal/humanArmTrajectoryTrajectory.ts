@@ -52,7 +52,12 @@ export function humanArmTrajectoryTrajectory(
   }
   const trajectory: Map<number, IAutoMovieMotionHumanArmClearance.IArm[]> =
     new Map();
-  const fit: ReturnType<typeof solver> = solver(props);
+  const fit: (
+    t: number,
+    goals: readonly IAutoMovieHumanLimbGoal[],
+    near: IAutoMovieMotionHumanResolveHumanPosture.INear,
+    before?: readonly IAutoMovieMotionHumanArmClearance.IArm[],
+  ) => ISolved = solver(props);
 
   if (!times.some(holding)) return undefined;
 
