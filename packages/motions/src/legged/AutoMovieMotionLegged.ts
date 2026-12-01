@@ -220,7 +220,6 @@ export namespace AutoMovieMotionLegged {
     // Calls AutoMovieEngineMotionChain, AutoMovieEngineMotionKeyCurve and AutoMovieEngineMotionGroundFit.
     return pendingAuthoringMember(
       "AutoMovieMotionLegged.pose",
-      "engine-primitives",
       [props],
     );
   }
