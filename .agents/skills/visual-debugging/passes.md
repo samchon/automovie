@@ -12,7 +12,7 @@ A pass specifies what a still draws.
 | An overlay on the picture | Where joints, contacts, targets and paths are |
 | Guide channel read through its receiver | The input a receiver sees |
 
-Verify the structural quantity's range and convention. Inspect optional fields only for their required uses.
+Verify a structural quantity's range and convention. Inspect optional fields only for their required uses.
 
 ## Matched passes
 
@@ -22,7 +22,7 @@ An overlay shares its underlying pass's camera. Label marks drawn through surfac
 
 ## Marking what a measurement found
 
-Draw measured defect locations in a reserved color and identify the finding in the legend. The measurement owner supplies locations as marks, so adding a finding requires no new pass.
+Draw measured defect locations in a reserved color and identify each finding in the legend. The measurement owner supplies the locations as marks, so a new finding needs no new pass.
 
 Draw each kind of thing in one color throughout a capture. Show labels to establish identity, and hide them where they cover what is judged.
 
