@@ -15,6 +15,10 @@ import type {
 import { prepareRecoveryImageSupports } from "../../geometry/internal/prepareRecoveryImageSupports";
 import { createRecoveryImageDirectionSolver } from "../../observation/internal/createRecoveryImageDirectionSolver";
 import { AutoMovieRecoveryProfileFitting } from "../AutoMovieRecoveryProfileFitting";
+import {
+  type IRecoveryCancellation,
+  pollRecoveryCancellation,
+} from "../../internal/pollRecoveryCancellation";
 
 /*
  * Infer aligned elliptical sections from calibrated horizontal silhouette
@@ -37,21 +41,14 @@ export function fitRecoveryImageLoft(
 ): IAutoMovieRecoveryResult<IAutoMovieRecoveryImageFit> {
   const operator: IAutoMovieRecoveryResult<unknown>["operator"] =
     "image-elliptic-loft-v1";
-  let cancellationRequested: boolean = false;
-  let cancellationCallback: boolean = false;
+  const cancellation: IRecoveryCancellation = {
+    probe: options.cancelled,
+    requested: false,
+    callback: false,
+  };
   let callback: boolean = false;
-  let probe: (() => boolean) | undefined;
-  function cancelled(): boolean {
-    cancellationCallback = true;
-    const requested: boolean | undefined = probe?.();
-    cancellationCallback = false;
-    cancellationRequested = requested === true;
-    return cancellationRequested;
-  }
   try {
-    probe = options.cancelled;
-
-    if (cancelled())
+    if (pollRecoveryCancellation(cancellation))
       return {
         operator,
         success: false,
@@ -221,7 +218,7 @@ export function fitRecoveryImageLoft(
       spans <= policy.maxSpans && spans + 3 <= samples.length;
       spans++
     ) {
-      if (cancelled())
+      if (pollRecoveryCancellation(cancellation))
         return {
           operator,
           success: false,
@@ -270,7 +267,7 @@ export function fitRecoveryImageLoft(
       callback = true;
       options.onProgress?.("image-profile-candidate", spans, policy.maxSpans);
       callback = false;
-      if (cancelled())
+      if (pollRecoveryCancellation(cancellation))
         return {
           operator,
           success: false,
@@ -339,9 +336,9 @@ export function fitRecoveryImageLoft(
     return {
       operator,
       success: false,
-      type: cancellationRequested
+      type: cancellation.requested
         ? "cancelled"
-        : cancellationCallback || callback
+        : cancellation.callback || callback
           ? "failed"
           : "refused",
       diagnostics: [

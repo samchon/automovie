@@ -27,6 +27,10 @@ import { planeFrame } from "../../geometry/internal/planeFrame";
 import { prepareRecoveryMeshIncidence } from "../../geometry/internal/prepareRecoveryMeshIncidence";
 import { sourceOrientation } from "../../geometry/internal/sourceOrientation";
 import { prepareCutExact } from "../../internal/mesh-observations/prepareCutExact";
+import {
+  type IRecoveryCancellation,
+  pollRecoveryCancellation,
+} from "../../internal/pollRecoveryCancellation";
 
 /*
  * Observe all source contours at a finite collection of caller-defined physical
@@ -57,17 +61,13 @@ export function observeRecoverySections<
 > {
   const operator: IAutoMovieRecoveryResult<never>["operator"] =
     "physical-sections-v1";
-  let cancellationRequested: boolean = false;
-  let probe: (() => boolean) | undefined;
-  function cancelled(): boolean {
-    const requested: boolean | undefined = probe?.();
-    cancellationRequested = requested === true;
-    return cancellationRequested;
-  }
+  const cancellation: IRecoveryCancellation = {
+    probe: options.cancelled,
+    requested: false,
+    callback: false,
+  };
   try {
-    probe = options.cancelled;
-
-    if (cancelled())
+    if (pollRecoveryCancellation(cancellation))
       return {
         operator,
         success: false,
@@ -123,7 +123,8 @@ export function observeRecoverySections<
     )
       throw new Error("Section frame has no nonzero axis");
     options.onProgress?.("fixed-sections", 0, input.coordinatesMm.length);
-    if (cancelled()) throw new Error("Section observation cancelled");
+    if (pollRecoveryCancellation(cancellation))
+      throw new Error("Section observation cancelled");
     const prepared: IAutoMovieRecoveryMeshIncidencePreparation.IResult =
       prepareRecoveryMeshIncidence(input, input.verticesMm);
     const heights: number[] = input.verticesMm.map(
@@ -162,7 +163,8 @@ export function observeRecoverySections<
       planeIndex++
     ) {
       const coordinateMm: number = coordinates[planeIndex]!;
-      if (cancelled()) throw new Error("Section observation cancelled");
+      if (pollRecoveryCancellation(cancellation))
+        throw new Error("Section observation cancelled");
       const plane: IAutoMoviePlaneFrame = {
         ...frame,
         origin: [
@@ -186,7 +188,7 @@ export function observeRecoverySections<
             input.slabPairs === undefined
               ? undefined
               : (record: IAutoMovieRecoverySourceLineage): void => {
-                  if (cancelled())
+                  if (pollRecoveryCancellation(cancellation))
                     throw new Error("Section observation cancelled");
                   if (input.slabPairs !== undefined)
                     publications.push({
@@ -202,7 +204,7 @@ export function observeRecoverySections<
                       publication: { ...record.publication },
                     });
                   options.onSourceLineage?.(record);
-                  if (cancelled())
+                  if (pollRecoveryCancellation(cancellation))
                     throw new Error("Section observation cancelled");
                 },
         });
@@ -240,7 +242,8 @@ export function observeRecoverySections<
           axis: frame.n,
           seeds: seedObservations,
           checkpoint: (): void => {
-            if (cancelled()) throw new Error("Terminal observation cancelled");
+            if (pollRecoveryCancellation(cancellation))
+              throw new Error("Terminal observation cancelled");
           },
         });
         const present: Set<number> = new Set(coordinates);
@@ -267,10 +270,12 @@ export function observeRecoverySections<
         sectionCoordinatesMm: coordinates,
         publications,
         checkpoint: (): void => {
-          if (cancelled()) throw new Error("Source slab observation cancelled");
+          if (pollRecoveryCancellation(cancellation))
+            throw new Error("Source slab observation cancelled");
         },
         observe: (slab: IAutoMovieRecoverySlabObservation): void => {
-          if (cancelled()) throw new Error("Source slab observation cancelled");
+          if (pollRecoveryCancellation(cancellation))
+            throw new Error("Source slab observation cancelled");
           slabPartial ||=
             slab.issues.length > 0 ||
             slab.events.some(
@@ -287,11 +292,13 @@ export function observeRecoverySections<
                 component.topology.orientable !== true,
             );
           options.onSourceSlab?.(slab);
-          if (cancelled()) throw new Error("Source slab observation cancelled");
+          if (pollRecoveryCancellation(cancellation))
+            throw new Error("Source slab observation cancelled");
         },
       });
     }
-    if (cancelled()) throw new Error("Section observation cancelled");
+    if (pollRecoveryCancellation(cancellation))
+      throw new Error("Section observation cancelled");
     const partial: boolean =
       slabPartial ||
       reports.some(
@@ -348,7 +355,7 @@ export function observeRecoverySections<
     return {
       operator,
       success: false,
-      type: cancellationRequested ? "cancelled" : "failed",
+      type: cancellation.requested ? "cancelled" : "failed",
       diagnostics: [error instanceof Error ? error.message : String(error)],
     };
   }

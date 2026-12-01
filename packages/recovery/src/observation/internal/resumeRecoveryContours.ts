@@ -23,6 +23,10 @@ import { planeFrame } from "../../geometry/internal/planeFrame";
 import { prepareRecoveryMeshIncidence } from "../../geometry/internal/prepareRecoveryMeshIncidence";
 import { sourceOrientation } from "../../geometry/internal/sourceOrientation";
 import { prepareCutExact } from "../../internal/mesh-observations/prepareCutExact";
+import {
+  type IRecoveryCancellation,
+  pollRecoveryCancellation,
+} from "../../internal/pollRecoveryCancellation";
 
 /*
  * Fit only explicitly failed, rebound raw source contours into a new patch.
@@ -57,13 +61,13 @@ export function resumeRecoveryContours<
 ): IAutoMovieRecoveryResult<IAutoMovieRecoveryContourResume<Format>> {
   const operator: IAutoMovieRecoveryResult<never>["operator"] =
     "contour-resume-v1";
-  let cancellationRequested: boolean = false;
-  function cancelled(): boolean {
-    cancellationRequested = options.cancelled?.() === true;
-    return cancellationRequested;
-  }
+  const cancellation: IRecoveryCancellation = {
+    probe: options.cancelled,
+    requested: false,
+    callback: false,
+  };
   try {
-    if (cancelled())
+    if (pollRecoveryCancellation(cancellation))
       return {
         operator,
         success: false,
@@ -72,7 +76,8 @@ export function resumeRecoveryContours<
       };
 
     function checkpoint(): void {
-      if (cancelled()) throw new Error("Contour resume cancelled");
+      if (pollRecoveryCancellation(cancellation))
+        throw new Error("Contour resume cancelled");
     }
     function progress(phase: string, done: number, total: number): void {
       checkpoint();
@@ -395,7 +400,7 @@ export function resumeRecoveryContours<
     return {
       operator,
       success: false,
-      type: cancellationRequested ? "cancelled" : "failed",
+      type: cancellation.requested ? "cancelled" : "failed",
       diagnostics: [
         failure instanceof Error ? failure.message : String(failure),
       ],

@@ -12,6 +12,10 @@ import type {
 
 import { convertRecoveryCurves } from "../../curves/internal/convertRecoveryCurves";
 import { AutoMovieRecoveryMeshSections } from "../AutoMovieRecoveryMeshSections";
+import {
+  type IRecoveryCancellation,
+  pollRecoveryCancellation,
+} from "../../internal/pollRecoveryCancellation";
 
 /*
  * Observe a registered mesh and return source-free cubic coefficients and
@@ -53,17 +57,13 @@ export function observeRecovery(
 ): IAutoMovieRecoveryResult<unknown> {
   const operator: IAutoMovieRecoveryResult<never>["operator"] =
     "legacy-contour-v1";
-  let cancellationRequested: boolean = false;
-  let probe: (() => boolean) | undefined;
-  function cancelled(): boolean {
-    const requested: boolean | undefined = probe?.();
-    cancellationRequested = requested === true;
-    return cancellationRequested;
-  }
+  const cancellation: IRecoveryCancellation = {
+    probe: options.cancelled,
+    requested: false,
+    callback: false,
+  };
   try {
-    probe = options.cancelled;
-
-    if (cancelled())
+    if (pollRecoveryCancellation(cancellation))
       return {
         operator,
         success: false,
@@ -75,19 +75,22 @@ export function observeRecovery(
       AutoMovieRecoveryMeshSections.extract(
         input,
         (phase: string, completed: number, total: number): void => {
-          if (cancelled()) throw new Error("Observation cancelled");
+          if (pollRecoveryCancellation(cancellation))
+            throw new Error("Observation cancelled");
           options.onProgress?.(phase, completed, total);
         },
         options.sectionLimit,
         options.onSourceLineage === undefined
           ? undefined
           : (observation: IAutoMovieRecoverySourceLineage): void => {
-              if (cancelled()) throw new Error("Observation cancelled");
+              if (pollRecoveryCancellation(cancellation))
+                throw new Error("Observation cancelled");
               options.onSourceLineage!(observation);
-              if (cancelled()) throw new Error("Observation cancelled");
+              if (pollRecoveryCancellation(cancellation))
+                throw new Error("Observation cancelled");
             },
       );
-    if (cancelled())
+    if (pollRecoveryCancellation(cancellation))
       return {
         operator,
         success: false,
@@ -118,7 +121,7 @@ export function observeRecovery(
     return {
       operator,
       success: false,
-      type: cancellationRequested ? "cancelled" : "failed",
+      type: cancellation.requested ? "cancelled" : "failed",
       diagnostics: [
         failure instanceof Error ? failure.message : String(failure),
       ],

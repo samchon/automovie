@@ -18,6 +18,10 @@ import { observeRecoverySourceSlabs } from "../../geometry/internal/observeRecov
 import { planeFrame } from "../../geometry/internal/planeFrame";
 import { prepareRecoveryMeshIncidence } from "../../geometry/internal/prepareRecoveryMeshIncidence";
 import { prepareCutExact } from "../../internal/mesh-observations/prepareCutExact";
+import {
+  type IRecoveryCancellation,
+  pollRecoveryCancellation,
+} from "../../internal/pollRecoveryCancellation";
 
 /*
  * Observe exact source slabs without reading, converting or fitting
@@ -46,13 +50,13 @@ export function observeRecoverySlabs(
 ): IAutoMovieRecoveryResult<IAutoMovieRecoverySlabs> {
   const operator: IAutoMovieRecoveryResult<never>["operator"] =
     "source-slabs-v1";
-  let cancellationRequested: boolean = false;
-  function cancelled(): boolean {
-    cancellationRequested = options.cancelled?.() === true;
-    return cancellationRequested;
-  }
+  const cancellation: IRecoveryCancellation = {
+    probe: options.cancelled,
+    requested: false,
+    callback: false,
+  };
   try {
-    if (cancelled())
+    if (pollRecoveryCancellation(cancellation))
       return {
         operator,
         success: false,
@@ -61,7 +65,8 @@ export function observeRecoverySlabs(
       };
 
     function checkpoint(): void {
-      if (cancelled()) throw new Error("Source slab observation cancelled");
+      if (pollRecoveryCancellation(cancellation))
+        throw new Error("Source slab observation cancelled");
     }
     function progress(phase: string, done: number, total: number): void {
       checkpoint();
@@ -230,7 +235,7 @@ export function observeRecoverySlabs(
     return {
       operator,
       success: false,
-      type: cancellationRequested ? "cancelled" : "failed",
+      type: cancellation.requested ? "cancelled" : "failed",
       diagnostics: [
         failure instanceof Error ? failure.message : String(failure),
       ],

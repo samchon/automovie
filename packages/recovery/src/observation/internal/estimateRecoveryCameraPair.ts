@@ -13,6 +13,10 @@ import { admitRecoveryCameraPair } from "./admitRecoveryCameraPair";
 import { createRecoveryCameraEstimate } from "./createRecoveryCameraEstimate";
 import { extractRecoveryImageFeatures } from "./extractRecoveryImageFeatures";
 import { matchRecoveryImageFeatures } from "./matchRecoveryImageFeatures";
+import {
+  type IRecoveryCancellation,
+  pollRecoveryCancellation,
+} from "../../internal/pollRecoveryCancellation";
 
 /*
  * Observe automatic image correspondences and estimate a calibrated relative
@@ -41,16 +45,13 @@ export function estimateRecoveryCameraPair(
   const cancellation: Error = new Error(
     "Camera observation cancelled at a cooperative checkpoint",
   );
+  const polling: IRecoveryCancellation = {
+    probe: options.cancelled,
+    requested: false,
+    callback: false,
+  };
   try {
-    const probe: typeof options.cancelled = options.cancelled;
-    const observer: typeof options.onProgress = options.onProgress;
-    function cancelled(): boolean {
-      callback = true;
-      const requested: boolean = probe?.() === true;
-      callback = false;
-      return requested;
-    }
-    if (cancelled()) throw cancellation;
+    if (pollRecoveryCancellation(polling)) throw cancellation;
     const prepared: IAutoMovieRecoveryCameraPairAdmission.IResult =
       admitRecoveryCameraPair(input);
     const stable: IAutoMovieRecoveryCameraPairInput = {
@@ -70,11 +71,11 @@ export function estimateRecoveryCameraPair(
     };
     admitted = true;
     function checkpoint(phase: string, completed: number, total: number): void {
-      if (cancelled()) throw cancellation;
+      if (pollRecoveryCancellation(polling)) throw cancellation;
       callback = true;
-      observer?.(phase, completed, total);
+      options.onProgress?.(phase, completed, total);
       callback = false;
-      if (cancelled()) throw cancellation;
+      if (pollRecoveryCancellation(polling)) throw cancellation;
     }
     const features: IAutoMovieRecoveryImageFeaturesExtraction.IResult[] = [];
     checkpoint("image-features", 0, 2);
@@ -116,7 +117,7 @@ export function estimateRecoveryCameraPair(
       ],
     };
   } catch (error: unknown) {
-    if (error === cancellation && !callback)
+    if (error === cancellation && !callback && !polling.callback)
       return {
         operator,
         success: false,
@@ -126,7 +127,7 @@ export function estimateRecoveryCameraPair(
     return {
       operator,
       success: false,
-      type: admitted || callback ? "failed" : "refused",
+      type: admitted || callback || polling.callback ? "failed" : "refused",
       diagnostics: [error instanceof Error ? error.message : String(error)],
     };
   }

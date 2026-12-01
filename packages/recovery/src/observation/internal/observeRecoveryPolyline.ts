@@ -9,6 +9,10 @@ import type {
 
 import { convertRecoveryCurves } from "../../curves/internal/convertRecoveryCurves";
 import { AutoMovieRecoveryBezierFit } from "../../fitting/AutoMovieRecoveryBezierFit";
+import {
+  type IRecoveryCancellation,
+  pollRecoveryCancellation,
+} from "../../internal/pollRecoveryCancellation";
 
 /*
  * Fit one caller-ordered polyline through the shared tangent-constrained cubic
@@ -31,17 +35,13 @@ export function observeRecoveryPolyline<
 > {
   const operator: IAutoMovieRecoveryResult<never>["operator"] =
     "ordered-polyline-v1";
-  let cancellationRequested: boolean = false;
-  let probe: (() => boolean) | undefined;
-  function cancelled(): boolean {
-    const requested: boolean | undefined = probe?.();
-    cancellationRequested = requested === true;
-    return cancellationRequested;
-  }
+  const cancellation: IRecoveryCancellation = {
+    probe: options.cancelled,
+    requested: false,
+    callback: false,
+  };
   try {
-    probe = options.cancelled;
-
-    if (cancelled())
+    if (pollRecoveryCancellation(cancellation))
       return {
         operator,
         success: false,
@@ -59,7 +59,7 @@ export function observeRecoveryPolyline<
       };
 
     options.onProgress?.("polyline-fit", 0, 1);
-    if (cancelled())
+    if (pollRecoveryCancellation(cancellation))
       return {
         operator,
         success: false,
@@ -69,7 +69,7 @@ export function observeRecoveryPolyline<
     const fit: IAutoMoviePolylineFit = AutoMovieRecoveryBezierFit.fit(input);
     const value: AutoMovieRecoveryCurveData<IAutoMoviePolylineFit, Format> =
       convertRecoveryCurves(fit, options.curveFormat);
-    if (cancelled())
+    if (pollRecoveryCancellation(cancellation))
       return {
         operator,
         success: false,
@@ -77,7 +77,7 @@ export function observeRecoveryPolyline<
         diagnostics: ["Cancelled before coefficient return"],
       };
     options.onProgress?.("polyline-fit", 1, 1);
-    if (cancelled())
+    if (pollRecoveryCancellation(cancellation))
       return {
         operator,
         success: false,
@@ -97,7 +97,7 @@ export function observeRecoveryPolyline<
     return {
       operator,
       success: false,
-      type: cancellationRequested ? "cancelled" : "failed",
+      type: cancellation.requested ? "cancelled" : "failed",
       diagnostics: [error instanceof Error ? error.message : String(error)],
     };
   }

@@ -7,6 +7,10 @@ import type {
 } from "@automovie/interface";
 
 import { assertRecoveryImageChart } from "../../geometry/internal/assertRecoveryImageChart";
+import {
+  type IRecoveryCancellation,
+  pollRecoveryCancellation,
+} from "../../internal/pollRecoveryCancellation";
 
 /*
  * Measure opaque row supports using a supplied fixed RGB background and
@@ -23,18 +27,14 @@ export function observeRecoveryImages(
 ): IAutoMovieRecoveryResult<IAutoMovieRecoveryImageObservation> {
   const operator: IAutoMovieRecoveryResult<unknown>["operator"] =
     "orthographic-images-v1";
-  let cancellationRequested: boolean = false;
-  let cancellationCallback: boolean = false;
+  const cancellation: IRecoveryCancellation = {
+    probe: options.cancelled,
+    requested: false,
+    callback: false,
+  };
   let callback: boolean = false;
-  function cancelled(): boolean {
-    cancellationCallback = true;
-    const requested: boolean = options.cancelled?.() === true;
-    cancellationCallback = false;
-    cancellationRequested = requested;
-    return cancellationRequested;
-  }
   try {
-    if (cancelled())
+    if (pollRecoveryCancellation(cancellation))
       return {
         operator,
         success: false,
@@ -102,7 +102,7 @@ export function observeRecoveryImages(
     const views: IAutoMovieRecoveryImageObservation["views"] = [];
     let retained: number = 0;
     for (const [index, view] of input.views.entries()) {
-      if (cancelled())
+      if (pollRecoveryCancellation(cancellation))
         return {
           operator,
           success: false,
@@ -182,7 +182,7 @@ export function observeRecoveryImages(
       options.onProgress?.("image-support", views.length, input.views.length);
       callback = false;
     }
-    if (cancelled())
+    if (pollRecoveryCancellation(cancellation))
       return {
         operator,
         success: false,
@@ -206,9 +206,9 @@ export function observeRecoveryImages(
     return {
       operator,
       success: false,
-      type: cancellationRequested
+      type: cancellation.requested
         ? "cancelled"
-        : cancellationCallback || callback
+        : cancellation.callback || callback
           ? "failed"
           : "refused",
       diagnostics: [

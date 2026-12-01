@@ -20,6 +20,10 @@ import type {
 
 import { prepareRecoveryImageSupports } from "../../geometry/internal/prepareRecoveryImageSupports";
 import { AutoMovieRecoveryProfileFitting } from "../AutoMovieRecoveryProfileFitting";
+import {
+  type IRecoveryCancellation,
+  pollRecoveryCancellation,
+} from "../../internal/pollRecoveryCancellation";
 
 /*
  * Fit compact continuous support profiles from supplied-camera image envelopes.
@@ -37,21 +41,14 @@ export function fitRecoveryImageSupportLoft(
 ): IAutoMovieRecoveryResult<IAutoMovieRecoverySupportFit> {
   const operator: IAutoMovieRecoveryResult<unknown>["operator"] =
     "image-support-loft-v1";
-  let cancellationRequested: boolean = false;
-  let cancellationCallback: boolean = false;
+  const cancellation: IRecoveryCancellation = {
+    probe: options.cancelled,
+    requested: false,
+    callback: false,
+  };
   let callback: boolean = false;
-  let probe: (() => boolean) | undefined;
-  function cancelled(): boolean {
-    cancellationCallback = true;
-    const requested: boolean | undefined = probe?.();
-    cancellationCallback = false;
-    cancellationRequested = requested === true;
-    return cancellationRequested;
-  }
   try {
-    probe = options.cancelled;
-
-    if (cancelled())
+    if (pollRecoveryCancellation(cancellation))
       return {
         operator,
         success: false,
@@ -122,7 +119,7 @@ export function fitRecoveryImageSupportLoft(
       count <= policy.maxSpans && count + 3 <= samples.length;
       count++
     ) {
-      if (cancelled())
+      if (pollRecoveryCancellation(cancellation))
         return {
           operator,
           success: false,
@@ -222,7 +219,7 @@ export function fitRecoveryImageSupportLoft(
           loft,
           topologyDomain: `support-fit:${observation.objectId}`,
         });
-      if (cancelled())
+      if (pollRecoveryCancellation(cancellation))
         return {
           operator,
           success: false,
@@ -285,9 +282,9 @@ export function fitRecoveryImageSupportLoft(
     return {
       operator,
       success: false,
-      type: cancellationRequested
+      type: cancellation.requested
         ? "cancelled"
-        : cancellationCallback || callback
+        : cancellation.callback || callback
           ? "failed"
           : "refused",
       diagnostics: [
