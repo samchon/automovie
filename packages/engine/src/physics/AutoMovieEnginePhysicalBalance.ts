@@ -58,6 +58,7 @@ import { AutoMovieEnginePhysicalDisturbanceResponse } from "./AutoMovieEnginePhy
 import { AutoMovieEnginePhysicalDisturbanceFollow } from "./AutoMovieEnginePhysicalDisturbanceFollow";
 import { AutoMovieEnginePhysicalDisturbanceBranches } from "./AutoMovieEnginePhysicalDisturbanceBranches";
 import { AutoMovieEnginePhysicalDisturbanceForm } from "./AutoMovieEnginePhysicalDisturbanceForm";
+import { physicalSegmentIndex } from "./internal/physicalSegmentIndex";
 
 /**
  * Linear-inverted-pendulum capture-point balance over an arbitrary support
@@ -349,7 +350,7 @@ export namespace AutoMovieEnginePhysicalBalance {
           torques: input.actuation,
         });
       else
-        input.segments.get(drive.bone)!.addForceAtPoint(drive.force, drive.point);
+        input.segments[physicalSegmentIndex(input.profile, drive.bone)]!.addForceAtPoint(drive.force, drive.point);
     const settled: AutoMovieEnginePhysicalBalance.ISettleResult =
       physicalBalanceSettleImplementation({
         state: swing.state,
@@ -435,11 +436,7 @@ export namespace AutoMovieEnginePhysicalBalance {
     }
     for (const bone of input.unavailable ?? [])
       if (state.offsets[bone]) {
-        // The offsets keep the null prototype the state starts them with.
-        const offsets: Record<string, IAutoMovieVector3> = Object.assign(
-          Object.create(null) as Record<string, IAutoMovieVector3>,
-          state.offsets,
-        );
+        const offsets: Record<string, IAutoMovieVector3> = { ...state.offsets };
         delete offsets[bone];
         state = {
           ...state,
@@ -1219,8 +1216,8 @@ export namespace AutoMovieEnginePhysicalBalance {
       input.policy.pattern.limbs;
     let center: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
     let velocity: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
-    for (const segment of input.profile.segments) {
-      const rigid: AutoMovieEngineXpbdBody = input.segments.get(segment.bone)!;
+    for (const [index, segment] of input.profile.segments.entries()) {
+      const rigid: AutoMovieEngineXpbdBody = input.segments[index]!;
       center = AutoMovieEngineVector3.add(
         center,
         AutoMovieEngineVector3.scale(
@@ -1267,7 +1264,8 @@ export namespace AutoMovieEnginePhysicalBalance {
       return AutoMovieEnginePhysics.physicalSupportPoint(input.targets[bone]!, limb(bone).localPoint);
     }
     function actual(bone: string): IAutoMovieVector3 {
-      const rigid: AutoMovieEngineXpbdBody = input.segments.get(bone)!;
+      const rigid: AutoMovieEngineXpbdBody =
+        input.segments[physicalSegmentIndex(input.profile, bone)]!;
       return AutoMovieEnginePhysics.physicalSupportPoint(
         { position: rigid.translation(), rotation: rigid.rotation() },
         limb(bone).localPoint,
@@ -1306,7 +1304,7 @@ export namespace AutoMovieEnginePhysicalBalance {
                     rotation: pose.rotation,
                   };
             }
-          : physicalSupportFootprint.native(input.segments),
+          : physicalSupportFootprint.native(input.profile, input.segments),
         of,
         input.floor,
       );
@@ -1336,7 +1334,7 @@ export namespace AutoMovieEnginePhysicalBalance {
       center,
       velocity,
       weight: input.profile.mass * input.gravity,
-      root: { segment: root, body: input.segments.get(root.bone)! },
+      root: { segment: root, body: input.segments[physicalSegmentIndex(input.profile, root.bone)]! },
       limb,
       load: (bone: string): number =>
         (input.supports.find(
@@ -1351,7 +1349,7 @@ export namespace AutoMovieEnginePhysicalBalance {
       grounded: (of: AutoMovieEnginePhysicalBalanceTypes.ILimb): boolean =>
         physicalSupportFootprint.grounded(
           input.profile,
-          physicalSupportFootprint.native(input.segments),
+          physicalSupportFootprint.native(input.profile, input.segments),
           of,
           input.floor,
         ),
@@ -1363,7 +1361,7 @@ export namespace AutoMovieEnginePhysicalBalance {
           );
         const goal: IAutoMovieRigidTransform | undefined = input.targets[bone];
         const rigid: AutoMovieEngineXpbdBody | undefined =
-          input.segments.get(bone);
+          input.segments[physicalSegmentIndex(input.profile, bone)];
         if (!segment || !goal || !rigid) return 0;
         const vertices: IAutoMovieVector3[] = physicalSupportFootprint
           .colliders(segment)
@@ -1399,10 +1397,12 @@ export namespace AutoMovieEnginePhysicalBalance {
         of: AutoMovieEnginePhysicalBalanceTypes.ILimb,
       ): NonNullable<AutoMovieEnginePhysicalStanceSeat.ISeat["anchor"]> => ({
         point: actual(of.bone),
-        rotation: { ...input.segments.get(of.bone)!.rotation() },
+        rotation: { ...input.segments[physicalSegmentIndex(input.profile, of.bone)]!.rotation() },
       }),
       legMass: (of: AutoMovieEnginePhysicalBalanceTypes.ILimb): number =>
-        [...new Set([...of.chain, ...(of.contacts ?? [])])].reduce(
+        [...of.chain, ...(of.contacts ?? [])]
+          .filter((bone, index, list) => list.indexOf(bone) === index)
+          .reduce(
           (sum: number, bone: string): number =>
             sum +
             (input.profile.segments.find(
@@ -1505,8 +1505,8 @@ export namespace AutoMovieEnginePhysicalBalance {
     let velocity: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
     let planned: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
     let plannedVelocity: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
-    for (const segment of input.profile.segments) {
-      const rigid: AutoMovieEngineXpbdBody = input.segments.get(segment.bone)!;
+    for (const [index, segment] of input.profile.segments.entries()) {
+      const rigid: AutoMovieEngineXpbdBody = input.segments[index]!;
       const goal: IAutoMovieSamplePhysicalTarget.IResult =
         input.goals[segment.bone]!;
       const at: IAutoMovieVector3 = rigid.worldCom();
@@ -2001,10 +2001,10 @@ export namespace AutoMovieEnginePhysicalBalance {
     profile: IAutoMoviePhysicalProfile;
 
     /** The body's current world segments by name. */
-    segments: ReadonlyMap<string, AutoMovieEngineXpbdBody>;
+    segments: readonly AutoMovieEngineXpbdBody[];
 
     /** Shape identities by collider, the explicit floor included. */
-    colliders: ReadonlyMap<number, IAutoMovieContactReceipt["a"]>;
+    colliders: readonly (IAutoMovieContactReceipt["a"] | undefined)[];
 
     /** The completed step's surface impulses, compliant support included. */
     contacts: readonly IAutoMovieContactReceipt[];
@@ -2046,7 +2046,7 @@ export namespace AutoMovieEnginePhysicalBalance {
      * Bounded joint motor demands by joint, which the Cartesian endpoint
      * demands accumulate into; absent, none are written.
      */
-    actuation?: Map<string, IAutoMovieVector3>;
+    actuation?: (IAutoMovieVector3 | undefined)[];
 
     /**
      * The supports already collected, with their measured load authority;

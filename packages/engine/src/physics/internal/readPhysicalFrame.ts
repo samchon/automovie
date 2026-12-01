@@ -24,7 +24,12 @@ export function readPhysicalFrame(
         at: number,
       ): [string, IAutoMoviePhysicalFrame["bodies"][string]] => [
         bound.ids[at]!,
-        Object.fromEntries(segments.map(read)),
+        Object.fromEntries(
+          segments.map((rigid: AutoMovieEngineXpbdBody, segment: number) => [
+            bound.bones[at]![segment]!,
+            read(rigid),
+          ]),
+        ),
       ],
     ),
   );
@@ -32,19 +37,16 @@ export function readPhysicalFrame(
 }
 
 /*
- * One segment's state by its bone.
+ * One segment's state.
  */
 function read(
   body: AutoMovieEngineXpbdBody,
-): [string, IAutoMoviePhysicalSegmentState] {
+): IAutoMoviePhysicalSegmentState {
   const position: IAutoMovieVector3 = { ...body.translation() };
-  return [
-    body.bone,
-    {
-      position,
-      rotation: { ...body.rotation() },
-      velocity: { ...body.velocityAtPoint(position) },
-      angularVelocity: { ...body.angvel() },
-    },
-  ];
+  return {
+    position,
+    rotation: { ...body.rotation() },
+    velocity: { ...body.velocityAtPoint(position) },
+    angularVelocity: { ...body.angvel() },
+  };
 }

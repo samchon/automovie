@@ -8,6 +8,7 @@ import type {
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import type { AutoMovieEngineXpbdBody } from "../AutoMovieEngineXpbdBody";
+import { physicalSegmentIndex } from "./physicalSegmentIndex";
 
 /*
  * Map a Cartesian actuator demand through virtual work, tau=J^T wrench (Pratt
@@ -20,23 +21,23 @@ import type { AutoMovieEngineXpbdBody } from "../AutoMovieEngineXpbdBody";
 export function accumulatePhysicalMotorTorquesPhysics(
   input: IAccumulatePhysicalMotorTorquesInput,
 ): void {
-  const ancestors: Set<string> = new Set();
+  const ancestors: string[] = [];
   let carrier: string | undefined = input.carrier;
   while (carrier) {
-    ancestors.add(carrier);
+    ancestors.push(carrier);
     carrier = input.profile.joints.find(
       (joint: IAutoMoviePhysicalJoint): boolean => joint.child === carrier,
     )?.parent;
   }
   for (const bone of input.chain) {
-    if (!ancestors.has(bone)) continue;
-    const joint: IAutoMoviePhysicalJoint | undefined =
-      input.profile.joints.find(
-        (candidate: IAutoMoviePhysicalJoint): boolean =>
-          candidate.child === bone,
-      );
-    if (!joint) continue;
-    const parent: AutoMovieEngineXpbdBody = input.segments.get(joint.parent)!;
+    if (!ancestors.includes(bone)) continue;
+    const index: number = input.profile.joints.findIndex(
+      (candidate: IAutoMoviePhysicalJoint): boolean => candidate.child === bone,
+    );
+    if (index < 0) continue;
+    const joint: IAutoMoviePhysicalJoint = input.profile.joints[index]!;
+    const parent: AutoMovieEngineXpbdBody =
+      input.segments[physicalSegmentIndex(input.profile, joint.parent)]!;
     const frame: IAutoMovieRigidTransform["rotation"] =
       AutoMovieEngineQuaternion.multiply(
         parent.rotation(),
@@ -60,12 +61,9 @@ export function accumulatePhysicalMotorTorquesPhysics(
       AutoMovieEngineQuaternion.inverse(frame),
       AutoMovieEngineVector3.scale(moment, input.reverse ? -1 : 1),
     );
-    input.torques.set(
-      joint.id,
-      AutoMovieEngineVector3.add(
-        input.torques.get(joint.id) ?? { x: 0, y: 0, z: 0 },
-        local,
-      ),
+    input.torques[index] = AutoMovieEngineVector3.add(
+      input.torques[index] ?? { x: 0, y: 0, z: 0 },
+      local,
     );
   }
 }
@@ -76,7 +74,7 @@ interface IAccumulatePhysicalMotorTorquesInput {
    */ profile: IAutoMoviePhysicalProfile;
   /*
    * Current actual native segments.
-   */ segments: ReadonlyMap<string, AutoMovieEngineXpbdBody>;
+   */ segments: readonly AutoMovieEngineXpbdBody[];
   /*
    * Actuator path from proximal to distal.
    */ chain: readonly string[];
@@ -97,6 +95,7 @@ interface IAccumulatePhysicalMotorTorquesInput {
    * Control the proximal root relative to a distal support when true.
    */ reverse: boolean;
   /*
-   * Existing joint-frame feed-forward demands to accumulate.
-   */ torques: Map<string, IAutoMovieVector3>;
+   * Existing joint-frame feed-forward demands to accumulate, in the profile's
+   * joint order.
+   */ torques: (IAutoMovieVector3 | undefined)[];
 }

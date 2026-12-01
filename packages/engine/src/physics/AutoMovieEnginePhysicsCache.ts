@@ -55,7 +55,7 @@ export class AutoMovieEnginePhysicsCache {
   > = new Map();
   /** Actual recovery requests, exposed to the authored support-plan consumer. */
   public readonly recovery: Record<string, IAutoMoviePhysicalRecoveryState> =
-    Object.create(null);
+    {};
   /** Contact episodes, in start-time order. */
   public readonly contacts: IAutoMovieContactReceipt[] = [];
   /**
@@ -102,10 +102,10 @@ export class AutoMovieEnginePhysicsCache {
       this.rate,
       low,
     );
-    const bodies: IAutoMoviePhysicalFrame["bodies"] = Object.create(null);
+    const bodies: IAutoMoviePhysicalFrame["bodies"] = {};
     for (const [id, segments] of Object.entries(a.bodies)) {
       const out: Record<string, IAutoMoviePhysicalSegmentState> = (bodies[id] =
-        Object.create(null));
+        {});
       for (const [bone, state] of Object.entries(segments))
         out[bone] = physicalPlaybackInterpolation.segment(
           state,

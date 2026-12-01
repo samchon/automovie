@@ -51,8 +51,11 @@ export function assertPhysicalReturnPath(
         bound.ids[body]!,
         Object.fromEntries(
           segments.map(
-            (rigid: AutoMovieEngineXpbdBody): [string, IAutoMovieRigidTransform] => [
-              rigid.bone,
+            (
+              rigid: AutoMovieEngineXpbdBody,
+              segment: number,
+            ): [string, IAutoMovieRigidTransform] => [
+              bound.bones[body]![segment]!,
               {
                 position:
                   phase === "before" && rigid.isKinematic()

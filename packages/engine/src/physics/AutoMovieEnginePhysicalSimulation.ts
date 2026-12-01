@@ -739,8 +739,9 @@ export class AutoMovieEnginePhysicalSimulation {
           );
         for (const [key, until] of state.softened)
           for (const [at, body] of bound.ids.entries())
-            for (const rigid of bound.segments[at]!)
-              if (key === `${body}/${rigid.bone}`) rigid.softened = until;
+            for (const [segment, bone] of bound.bones[at]!.entries())
+              if (key === `${body}/${bone}`)
+                bound.segments[at]![segment]!.softened = until;
       }
       const settling: settlePhysicalBodies.IContext = {
         world,
@@ -754,6 +755,15 @@ export class AutoMovieEnginePhysicalSimulation {
           body.mode.kind !== "kinematic",
       ).length;
       let solved: number = 0;
+      // The segment each impulse strikes.
+      const blows: AutoMovieEngineXpbdBody[] = owned.impulses.map(
+        (impulse): AutoMovieEngineXpbdBody => {
+          const body: number = bound.ids.indexOf(impulse.body);
+          return bound.segments[body]![
+            bound.bones[body]!.indexOf(impulse.bone)
+          ]!;
+        },
+      );
       for (let step: number = start + 1; step <= count; step++) {
         signal?.throwIfAborted();
         const seconds: number = step / owned.rate;
@@ -782,7 +792,7 @@ export class AutoMovieEnginePhysicalSimulation {
             instant,
           );
           assertPhysicalReturnPath(owned, bound, tick, "before");
-          for (const impulse of owned.impulses)
+          for (const [index, impulse] of owned.impulses.entries())
             if (impulse.step === step && substep === 1) {
               const body: IAutoMoviePhysicalSimulationInput.IBody =
                 owned.bodies.find(
@@ -791,11 +801,7 @@ export class AutoMovieEnginePhysicalSimulation {
                 )!;
               // The blow acts through the struck body's whole articulation
               // (`AutoMovieEngineXpbdArticulation.impulse`).
-              const struck: AutoMovieEngineXpbdBody = segmentOf(
-                bound,
-                impulse.body,
-                impulse.bone,
-              );
+              const struck: AutoMovieEngineXpbdBody = blows[index]!;
               AutoMovieEngineXpbdArticulation.impulse(
                 world.joints,
                 struck,
@@ -876,12 +882,11 @@ export class AutoMovieEnginePhysicalSimulation {
             if (receipt.a.body === "floor" || receipt.b.body === "floor")
               continue;
             for (const side of [receipt.a, receipt.b]) {
+              const at: number = bound.ids.indexOf(side.body);
               const body: IAutoMoviePhysicalSimulationInput.IBody =
-                owned.bodies.find(
-                  (candidate: (typeof owned.bodies)[number]): boolean =>
-                    candidate.id === side.body,
-                )!;
-              segmentOf(bound, side.body, side.bone).softened =
+                owned.bodies[at]!;
+              const segment: number = bound.bones[at]!.indexOf(side.bone);
+              bound.segments[at]![segment]!.softened =
                 instant + body.complianceSeconds;
             }
           }
@@ -920,19 +925,6 @@ export class AutoMovieEnginePhysicalSimulation {
       );
     }
   }
-}
-
-/*
- * The native segment of a scene body's bone.
- */
-function segmentOf(
-  bound: IAutoMovieEnginePhysicalBinding,
-  body: string,
-  bone: string,
-): AutoMovieEngineXpbdBody {
-  return bound.segments[bound.ids.indexOf(body)]!.find(
-    (rigid: AutoMovieEngineXpbdBody): boolean => rigid.bone === bone,
-  )!;
 }
 
 interface IAdmittedResult {

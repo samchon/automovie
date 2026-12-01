@@ -175,6 +175,9 @@ export namespace AutoMovieEngineXpbdArticulation {
   export interface IForest {
     /** Every jointed body's node. */
     nodes: readonly INode[];
+
+    /** The same nodes by their bodies' handles. */
+    byHandle: readonly (INode | undefined)[];
     /** The joints outside the forest, in creation order. */
     loops: readonly AutoMovieEngineXpbdJoint[];
   }

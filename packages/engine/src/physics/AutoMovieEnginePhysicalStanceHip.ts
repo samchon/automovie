@@ -11,6 +11,7 @@ import { AutoMovieEnginePhysicalRotationVector } from "./AutoMovieEnginePhysical
 import { AutoMovieEnginePhysicalStanceBalance } from "./AutoMovieEnginePhysicalStanceBalance";
 import type { AutoMovieEngineXpbdBody } from "./AutoMovieEngineXpbdBody";
 import { AutoMovieEnginePhysicalBalance } from "./AutoMovieEnginePhysicalBalance";
+import { physicalSegmentIndex } from "./internal/physicalSegmentIndex";
 
 /**
  * The stance's hip strategy (`AutoMovieEnginePhysicalStanceBalance`): the
@@ -26,7 +27,7 @@ export namespace AutoMovieEnginePhysicalStanceHip {
    */
   export function inertia(
     profile: IAutoMoviePhysicalProfile,
-    segments: ReadonlyMap<string, AutoMovieEngineXpbdBody>,
+    segments: readonly AutoMovieEngineXpbdBody[],
     center: IAutoMovieVector3,
   ): number {
     let total: number = 0;
@@ -34,10 +35,8 @@ export namespace AutoMovieEnginePhysicalStanceHip {
       { x: 1, y: 0, z: 0 },
       { x: 0, y: 0, z: 1 },
     ])
-      for (const segment of profile.segments) {
-        const rigid: AutoMovieEngineXpbdBody | undefined = segments.get(
-          segment.bone,
-        );
+      for (const [index, segment] of profile.segments.entries()) {
+      const rigid: AutoMovieEngineXpbdBody | undefined = segments[index];
         if (!rigid) continue;
         const local: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
           AutoMovieEngineQuaternion.inverse(
@@ -125,19 +124,19 @@ export namespace AutoMovieEnginePhysicalStanceHip {
       ),
       1 / hips.length,
     );
-    const legs: Set<string> = new Set(
-      input.limbs.flatMap((limb: IAutoMovieFootfallPattern.ILimb): string[] => [
+    const legs: string[] = input.limbs.flatMap(
+      (limb: IAutoMovieFootfallPattern.ILimb): string[] => [
         ...limb.chain,
         ...(limb.contacts ?? []),
-      ]),
+      ],
     );
     let inertia: number = 0;
     let root: Pick<AutoMovieEngineXpbdBody, "rotation" | "angvel"> | undefined;
-    for (const segment of input.profile.segments) {
+    for (const [index, segment] of input.profile.segments.entries()) {
       const rigid:
         | Pick<AutoMovieEngineXpbdBody, "rotation" | "worldCom" | "angvel">
-        | undefined = input.segments.get(segment.bone);
-      if (!rigid || legs.has(segment.bone)) continue;
+        | undefined = input.segments[index];
+      if (!rigid || legs.includes(segment.bone)) continue;
       if (!input.profile.joints.some((joint) => joint.child === segment.bone))
         root = rigid;
       const local: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
@@ -279,13 +278,10 @@ export namespace AutoMovieEnginePhysicalStanceHip {
     profile: Pick<IAutoMoviePhysicalProfile, "joints" | "segments">;
 
     /** Each segment's rigid body, by bone. */
-    segments: ReadonlyMap<
-      string,
-      Pick<
-        AutoMovieEngineXpbdBody,
-        "translation" | "rotation" | "worldCom" | "angvel"
-      >
-    >;
+    segments: readonly Pick<
+      AutoMovieEngineXpbdBody,
+      "translation" | "rotation" | "worldCom" | "angvel"
+    >[];
 
     /** Every support limb of the body's pattern; the rest is the trunk. */
     limbs: readonly IAutoMovieFootfallPattern.ILimb[];
@@ -318,13 +314,13 @@ export namespace AutoMovieEnginePhysicalStanceHip {
   /** The `input` argument of `hipRoom`. */
   export interface IHipRoomInput {
     /** The body's physical profile: its joints. */
-    profile: Pick<IAutoMoviePhysicalProfile, "joints">;
+    profile: Pick<IAutoMoviePhysicalProfile, "joints" | "segments">;
 
     /** Each segment's rigid body, by bone. */
-    segments: ReadonlyMap<
-      string,
-      Pick<AutoMovieEngineXpbdBody, "translation" | "rotation">
-    >;
+    segments: readonly Pick<
+      AutoMovieEngineXpbdBody,
+      "translation" | "rotation"
+    >[];
 
     /** Each stance limb with the point and normal force its foot carries. */
     stance: readonly IHipRoomInputStanceItem[];
@@ -407,11 +403,11 @@ export namespace AutoMovieEnginePhysicalStanceHip {
  * joint or its parent.
  */
 function stanceHip(
-  profile: Pick<IAutoMoviePhysicalProfile, "joints">,
-  segments: ReadonlyMap<
-    string,
-    Pick<AutoMovieEngineXpbdBody, "translation" | "rotation">
-  >,
+  profile: Pick<IAutoMoviePhysicalProfile, "joints" | "segments">,
+  segments: readonly Pick<
+      AutoMovieEngineXpbdBody,
+      "translation" | "rotation"
+    >[],
   limb: IAutoMovieFootfallPattern.ILimb,
   axis: IAutoMovieVector3,
   carried?: IStanceHipCarried,
@@ -421,7 +417,7 @@ function stanceHip(
   );
   const parent:
     | Pick<AutoMovieEngineXpbdBody, "translation" | "rotation">
-    | undefined = joint ? segments.get(joint.parent) : undefined;
+    | undefined = joint ? segments[physicalSegmentIndex(profile, joint.parent)] : undefined;
   if (!joint || !parent) return undefined;
   const frame: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
     parent.rotation(),

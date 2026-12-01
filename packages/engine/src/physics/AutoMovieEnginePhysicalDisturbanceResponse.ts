@@ -83,11 +83,8 @@ export namespace AutoMovieEnginePhysicalDisturbanceResponse {
     /** The ICP controller's across gain. */
     across: number;
 
-    /** Where each foot stands, by bone. */
-    placed: Map<
-      string,
-      AutoMovieEnginePhysicalBalanceTypes.IPrepareDisturbanceSpanFoot
-    >;
+    /** Where each foot stands. */
+    placed: AutoMovieEnginePhysicalBalanceTypes.IPrepareDisturbanceSpanFoot[];
 
     /** Each swing's cubic. */
     swings: AutoMovieEnginePhysicalDisturbanceFollow.ISwing[];
@@ -204,16 +201,7 @@ export namespace AutoMovieEnginePhysicalDisturbanceResponse {
 
       // The feet: where each stands from when, each swing's cubic, and which
       // stand on the floor from when.
-      placed: new Map(
-        input.feet.map(
-          (
-            foot: AutoMovieEnginePhysicalBalanceTypes.IPrepareDisturbanceSpanFoot,
-          ): [
-            string,
-            AutoMovieEnginePhysicalBalanceTypes.IPrepareDisturbanceSpanFoot,
-          ] => [foot.bone, foot],
-        ),
-      ),
+      placed: [...input.feet],
       swings: [],
       contacts: [
         {
@@ -255,7 +243,7 @@ export namespace AutoMovieEnginePhysicalDisturbanceResponse {
       (
         bone: string,
       ): AutoMovieEnginePhysicalBalanceTypes.IPrepareDisturbanceSpanFoot =>
-        scope.placed.get(bone)!,
+        scope.placed.find((foot): boolean => foot.bone === bone)!,
     );
   }
 
@@ -486,7 +474,7 @@ export namespace AutoMovieEnginePhysicalDisturbanceResponse {
       scope.trigger = undefined;
       return;
     }
-    scope.outside ??= scope.t;
+    if (scope.outside === undefined) scope.outside = scope.t;
     scope.trigger = {
       at: Math.max(scope.t, scope.outside + scope.reaction),
       swing: choose(scope, feet),

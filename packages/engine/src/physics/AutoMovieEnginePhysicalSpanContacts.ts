@@ -134,7 +134,7 @@ export namespace AutoMovieEnginePhysicalSpanContacts {
     /** Simulation rates and admitted bodies. */
     settings: ISettings;
     /** Native geometry and current recorded span bindings. */
-    bound: Pick<IAutoMovieEnginePhysicalBinding, "ids" | "colliders" | "supportWrenches" | "spans" | "segments">;
+    bound: Pick<IAutoMovieEnginePhysicalBinding, "ids" | "bones" | "colliders" | "supportWrenches" | "spans" | "segments">;
     /** Disturbance recovery states keyed by body. */
     recovery: Readonly<Record<string, IAutoMoviePhysicalRecoveryState>>;
     /** Current substep time in seconds. */

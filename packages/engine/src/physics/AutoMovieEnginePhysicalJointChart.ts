@@ -263,7 +263,7 @@ export namespace AutoMovieEnginePhysicalJointChart {
       (axis: IAutoMoviePhysicalJointAxis["axis"]): number =>
         axis === "x" ? 0 : axis === "y" ? 1 : 2,
     );
-    if (result.length !== 3 || new Set(result).size !== 3)
+    if (result.length !== 3 || result.some((axis, index): boolean => result.indexOf(axis) !== index))
       throw new Error("A joint chart needs three distinct axes");
     return result;
   }

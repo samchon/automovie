@@ -109,7 +109,9 @@ export namespace AutoMovieEnginePhysicalDisturbanceBranches {
    * @returns Whether the response fell.
    */
   export function trigger(scope: AutoMovieEnginePhysicalDisturbanceResponse.IResponse): boolean {
-    const swing: Foot = scope.placed.get(scope.trigger!.swing)!;
+    const swing: Foot = scope.placed.find(
+      (foot: Foot): boolean => foot.bone === scope.trigger!.swing,
+    )!;
     const stance: Foot[] = AutoMovieEnginePhysicalDisturbanceResponse.planted(scope).filter(
       (foot: Foot): boolean => foot.bone !== swing.bone,
     );
@@ -252,7 +254,9 @@ export namespace AutoMovieEnginePhysicalDisturbanceBranches {
       ...s.swing,
       frame: { origin: s.target, forward: s.swing.frame.forward },
     };
-    scope.placed.set(landing.bone, landing);
+    scope.placed[
+      scope.placed.findIndex((foot: Foot): boolean => foot.bone === landing.bone)
+    ] = landing;
     scope.contacts.push({
       start: scope.t,
       bones: [...s.stance.map((foot: Foot): string => foot.bone), landing.bone],

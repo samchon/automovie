@@ -191,7 +191,7 @@ export namespace AutoMovieEnginePhysicalSpanPose {
    *   body may be handed to authored poses (`admissible`), else undefined.
    */
   export function play(
-    bound: Pick<IAutoMovieEnginePhysicalBinding, "ids" | "spans" | "segments">,
+    bound: Pick<IAutoMovieEnginePhysicalBinding, "ids" | "bones" | "spans" | "segments">,
     body: IBody,
     state: IAutoMoviePhysicalRecoveryState | undefined,
     seconds: number,
@@ -331,16 +331,17 @@ export namespace AutoMovieEnginePhysicalSpanPose {
   /*
    * The body's actual poses judged by `admissible`.
    */
-  function handable(bound: Pick<IAutoMovieEnginePhysicalBinding, "ids" | "segments">, body: IBody): boolean {
-    const segments = bound.segments?.[bound.ids.indexOf(body.id)];
+  function handable(bound: Pick<IAutoMovieEnginePhysicalBinding, "ids" | "bones" | "segments">, body: IBody): boolean {
+    const at: number = bound.ids.indexOf(body.id);
+    const segments = bound.segments?.[at];
     const limit: number | undefined = body.handoffLimits?.maximumLinearError;
     if (!segments || limit === undefined) return true;
     return admissible({
       joints: body.profile.joints,
       poses: Object.fromEntries(
         segments.map(
-          (rigid): [string, IAutoMovieRigidTransform] => [
-            rigid.bone,
+          (rigid, segment): [string, IAutoMovieRigidTransform] => [
+            bound.bones[at]![segment]!,
             { position: rigid.translation(), rotation: rigid.rotation() },
           ],
         ),

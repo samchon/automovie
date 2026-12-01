@@ -104,8 +104,8 @@ export async function decodePhysicalPlayback(
       throw new Error("Invalid physical playback rotation");
   }
   admitPhysicalPlaybackMetadata(header);
-  header.recovery = Object.assign(Object.create(null), header.recovery);
+  header.recovery = { ...header.recovery };
   for (const state of Object.values(header.recovery))
-    state.offsets = Object.assign(Object.create(null), state.offsets);
+    state.offsets = { ...state.offsets };
   return { bytes, header, offset };
 }

@@ -12,8 +12,7 @@ import { AutoMovieEngineRenderTarget } from "../../render/AutoMovieEngineRenderT
 export function physicalInputDigest(
   input: IAutoMoviePhysicalSimulationInput.IInput,
 ): string {
-  const targets: Map<IAutoMoviePhysicalSimulationInput.ITarget, string> =
-    new Map();
+
   const bodies: object[] = input.bodies.map(
     (body: (typeof input.bodies)[number]): object => ({
       ...body,
@@ -24,18 +23,7 @@ export function physicalInputDigest(
         maximumLinearError: input.contactTolerance ?? 0.0001,
         maximumJointViolation: 64 * Number.EPSILON,
       },
-      targets: body.targets.map(
-        (target: (typeof body.targets)[number]): string => {
-          let digest: string | undefined = targets.get(target);
-          if (!digest) {
-            digest = AutoMovieEngineRenderTarget.autoMovieRenderDigest(
-              AutoMovieEngineCanonicalJson.canonicalize(target),
-            );
-            targets.set(target, digest);
-          }
-          return digest;
-        },
-      ),
+      targets: targetDigests(body.targets),
     }),
   );
   return AutoMovieEngineRenderTarget.autoMovieRenderDigest(
@@ -52,4 +40,24 @@ export function physicalInputDigest(
       },
     }),
   );
+}
+
+/*
+ * The targets' digests in order; a target that repeats an earlier one takes its
+ * digest.
+ */
+function targetDigests(
+  targets: readonly IAutoMoviePhysicalSimulationInput.ITarget[],
+): string[] {
+  const digests: string[] = [];
+  for (const target of targets) {
+    const first: number = targets.indexOf(target);
+    digests.push(
+      digests[first] ??
+        AutoMovieEngineRenderTarget.autoMovieRenderDigest(
+          AutoMovieEngineCanonicalJson.canonicalize(target),
+        ),
+    );
+  }
+  return digests;
 }

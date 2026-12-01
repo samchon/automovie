@@ -13,10 +13,7 @@ function physicalBalanceSettleImplementation(
   input: AutoMovieEnginePhysicalBalance.ISettleInput,
 ): AutoMovieEnginePhysicalBalance.ISettleResult {
   const { sense } = input;
-  const goals: Record<string, IAutoMovieVector3> = Object.assign(
-    Object.create(null) as Record<string, IAutoMovieVector3>,
-    input.goals,
-  );
+  const goals: Record<string, IAutoMovieVector3> = { ...input.goals };
   for (const [bone, offset] of Object.entries(input.state.offsets))
     if (!AutoMovieEnginePhysics.physicalRecoveryLimbSwing(input.state, bone))
       goals[bone] = AutoMovieEngineVector3.add(sense.authored(bone), offset);

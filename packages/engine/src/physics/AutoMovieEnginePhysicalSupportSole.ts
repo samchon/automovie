@@ -10,6 +10,7 @@ import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import {
   AutoMovieEnginePhysicalPlanarPolygon,
 } from "./AutoMovieEnginePhysicalPlanarPolygon";
+import { physicalSegmentIndex } from "./internal/physicalSegmentIndex";
 
 /**
  * A planted limb as the capture-point planner reads it, for a body of any
@@ -52,7 +53,7 @@ export namespace AutoMovieEnginePhysicalSupportSole {
   ): AutoMovieEnginePhysicalPlanarPolygon.IFrame {
     const rotation: IAutoMovieQuaternion =
       state.seating?.[bone]?.anchor?.rotation ??
-      sense.segments.get(bone)!.rotation();
+      sense.segments[physicalSegmentIndex(sense.profile, bone)]!.rotation();
     const turned: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
       AutoMovieEngineQuaternion.multiply(
         rotation,

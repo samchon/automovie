@@ -12,6 +12,7 @@ import { AutoMovieEnginePhysicalStanceBalance } from "../AutoMovieEnginePhysical
 import type { AutoMovieEngineXpbdBody } from "../AutoMovieEngineXpbdBody";
 import { physicalShapeBoundsImplementation } from "./physicalShapeBoundsImplementation";
 import { AutoMovieEnginePhysics } from "../AutoMovieEnginePhysics";
+import { physicalSegmentIndex } from "./physicalSegmentIndex";
 
 /*
  * The floor-plane outline of a limb's support patch: its contact carriers'
@@ -87,21 +88,25 @@ export namespace physicalSupportFootprint {
   export type PoseSource = AutoMovieEnginePhysicalBalanceTypes.PoseSource;
 
   /*
-   * Old complete records and native body maps are admitted at the public
-   * boundary. A readonly map may be a structural adapter, so it is recognized by
-   * its callable `get` rather than by `instanceof Map`.
+   * Complete records and lists of native bodies are admitted at the public
+   * boundary.
    */
-  export function lookup(source: PoseSource): PoseLookup {
+  export function lookup(
+    profile: IAutoMoviePhysicalProfile,
+    source: PoseSource,
+  ): PoseLookup {
     if (typeof source === "function") return source;
-    if (isMap(source)) return native(source);
+    if (isBodies(source)) return native(profile, source);
     return (bone: string): IAutoMovieRigidTransform | undefined => source[bone];
   }
 
   export function native(
-    segments: ReadonlyMap<string, AutoMovieEngineXpbdBody>,
+    profile: IAutoMoviePhysicalProfile,
+    segments: readonly AutoMovieEngineXpbdBody[],
   ): PoseLookup {
     return (bone: string): IAutoMovieRigidTransform | undefined => {
-      const body: AutoMovieEngineXpbdBody | undefined = segments.get(bone);
+      const body: AutoMovieEngineXpbdBody | undefined =
+        segments[physicalSegmentIndex(profile, bone)];
       return body === undefined
         ? undefined
         : {
@@ -175,13 +180,13 @@ export namespace physicalSupportFootprint {
   }
 }
 
-function isMap(
+function isBodies(
   source: Exclude<
     physicalSupportFootprint.PoseSource,
     physicalSupportFootprint.PoseLookup
   >,
-): source is ReadonlyMap<string, AutoMovieEngineXpbdBody> {
-  return typeof source.get === "function";
+): source is readonly AutoMovieEngineXpbdBody[] {
+  return Array.isArray(source);
 }
 
 const LOCAL: IAutoMovieRigidTransform = {

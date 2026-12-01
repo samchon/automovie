@@ -62,7 +62,7 @@ export function samplePhysicalAuthoredTargets(
     Math.min(1, seconds * rate - (step - 1)),
   );
   const result: Record<string, IAutoMovieSamplePhysicalTarget.IResult> =
-    Object.create(null);
+    {};
   for (const [index, { sample }] of prepared.bones.entries())
     result[body.profile.segments[index]!.bone] = sample(fraction);
   return result;

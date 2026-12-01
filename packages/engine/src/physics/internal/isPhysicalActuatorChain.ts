@@ -17,7 +17,7 @@ export function isPhysicalActuatorChain(
     chain.length >= 1 &&
     chain.length <= 32 &&
     chain.at(-1) === source &&
-    new Set(chain).size === chain.length &&
+    chain.every((bone, index) => chain.indexOf(bone) === index) &&
     chain.every(
       (bone: string, index: number): boolean =>
         profile.segments.some(

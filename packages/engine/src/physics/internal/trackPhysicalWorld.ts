@@ -108,7 +108,8 @@ export function trackPhysicalWorld(
         authoredGoals,
         seconds,
       );
-    const root: IAutoMoviePhysicalSegment = bound.order[at]![0]!;
+    const rootAt: number = bound.order[at]![0]!;
+    const root: IAutoMoviePhysicalSegment = body.profile.segments[rootAt]!;
     const earlyFit: boolean =
       body.mode.kind === "kinematic" ||
       target.dynamicSegments !== undefined ||
@@ -297,6 +298,7 @@ export function trackPhysicalWorld(
         ? AutoMovieEnginePhysics.physicalGravityTorques(
             body.profile,
             bound.gravityOrder[at]!,
+            bound.links[at]!,
             bound.segments[at]!,
             AutoMovieEngineVector3.scale(
               input.gravity,
@@ -319,9 +321,7 @@ export function trackPhysicalWorld(
       floor: input.floor,
       tolerance: input.contactTolerance!,
     });
-    const base: AutoMovieEngineXpbdBody = bound.segments[at]!.find(
-      (rigid: AutoMovieEngineXpbdBody): boolean => rigid.bone === root.bone,
-    )!;
+    const base: AutoMovieEngineXpbdBody = bound.segments[at]![rootAt]!;
     // The controllers' states begin with the body's first assessment.
     if (assessment && assessment.state.pressure === undefined)
       assessment.state.pressure = {

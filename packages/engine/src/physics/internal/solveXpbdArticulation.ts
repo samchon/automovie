@@ -95,7 +95,7 @@ export namespace solveXpbdArticulation {
     if (!body.dynamic) return;
     const kept: IForest = forest(joints);
     const tree: AutoMovieEngineXpbdArticulation.ITree = build(
-      AutoMovieEngineXpbdArticulation.root(kept.nodes.find((node: INode): boolean => node.body === body) ?? { body, children: [] }),
+      AutoMovieEngineXpbdArticulation.root(kept.byHandle[body.handle] ?? { body, children: [] }),
     );
     // An instant's impulse: no motor's damping acts over it.
     const factored: AutoMovieEngineXpbdArticulation.IFactor | null =
@@ -128,6 +128,11 @@ export namespace solveXpbdArticulation {
     nodes: readonly INode[];
 
     /*
+     * The same nodes by their bodies' handles.
+     */
+    byHandle: readonly (INode | undefined)[];
+
+    /*
      * The joints outside the forest, in creation order.
      */
     loops: readonly AutoMovieEngineXpbdJoint[];
@@ -141,10 +146,19 @@ export namespace solveXpbdArticulation {
    */
   export function forest(joints: readonly AutoMovieEngineXpbdJoint[]): IForest {
     const nodes: INode[] = [];
+    const byHandle: (INode | undefined)[] = [];
     const loops: AutoMovieEngineXpbdJoint[] = [];
+    function nodeOf(body: AutoMovieEngineXpbdBody): INode {
+      const known: INode | undefined = byHandle[body.handle];
+      if (known !== undefined) return known;
+      const created: INode = { body, children: [] };
+      byHandle[body.handle] = created;
+      nodes.push(created);
+      return created;
+    }
     for (const joint of joints) {
-      const child: INode = nodeOf(nodes, joint.child);
-      const parent: INode = nodeOf(nodes, joint.parent);
+      const child: INode = nodeOf(joint.child);
+      const parent: INode = nodeOf(joint.parent);
       if (
         !joint.child.dynamic ||
         child.edge !== undefined ||
@@ -157,7 +171,7 @@ export namespace solveXpbdArticulation {
       child.parent = parent;
       parent.children.push(child);
     }
-    return { nodes, loops };
+    return { nodes, byHandle, loops };
   }
 
   /*
@@ -255,23 +269,6 @@ export namespace solveXpbdArticulation {
   interface IVisit {
     node: INode;
     state: number;
-  }
-
-  /*
-   * The node of a body, created on first use.
-   */
-  function nodeOf(
-    nodes: INode[],
-    body: AutoMovieEngineXpbdBody,
-  ): INode {
-    let found: INode | undefined = nodes.find(
-      (node: INode): boolean => node.body === body,
-    );
-    if (found === undefined) {
-      found = { body, children: [] };
-      nodes.push(found);
-    }
-    return found;
   }
 
   /*

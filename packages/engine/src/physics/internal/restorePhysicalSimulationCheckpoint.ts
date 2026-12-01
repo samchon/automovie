@@ -39,7 +39,7 @@ export function restorePhysicalSimulationCheckpoint(
       structuredClone(previous.cache.balanceCheckpoints.get(start) ?? {}),
     );
     for (const state of Object.values(cache.recovery))
-      state.offsets = Object.assign(Object.create(null), state.offsets);
+      state.offsets = { ...state.offsets };
     const control: NonNullable<
       ReturnType<typeof cache.controllerCheckpoints.get>
     > = previous.cache.controllerCheckpoints.get(start)!;

@@ -20,15 +20,15 @@ export function readPhysicalScene(
     string,
     Record<string, IAutoMovieRigidTransform>
   > = (previous as Record<string, Record<string, IAutoMovieRigidTransform>>) ??
-  Object.create(null);
+  {};
   for (const [at, segments] of bound.segments.entries()) {
     const id: string = bound.ids[at]!;
     if (body !== undefined && id !== body) continue;
     let current: Record<string, IAutoMovieRigidTransform> =
-      result[id] ?? Object.create(null);
+      result[id] ?? {};
     let owned: boolean = previous === undefined || result[id] === undefined;
-    for (const rigid of segments) {
-      const bone: string = rigid.bone;
+    for (const [segment, rigid] of segments.entries()) {
+      const bone: string = bound.bones[at]![segment]!;
       const position: IAutoMovieRigidTransform["position"] =
         rigid.translation();
       const rotation: IAutoMovieRigidTransform["rotation"] = rigid.rotation();

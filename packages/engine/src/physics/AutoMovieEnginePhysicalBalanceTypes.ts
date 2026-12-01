@@ -27,14 +27,12 @@ export namespace AutoMovieEnginePhysicalBalanceTypes {
   ) => IAutoMovieRigidTransform | undefined;
 
   /**
-   * The carrier poses a support footprint reads: a lookup callback, native
-   * segment bodies by bone, or fixed world transforms by bone. Any structural
-   * `ReadonlyMap` with a callable `get` is read as a body map, whether or not
-   * it is a JavaScript `Map`.
+   * The carrier poses a support footprint reads: a lookup callback, a list of
+   * native segment bodies, or fixed world transforms by bone.
    */
   export type PoseSource =
     | AutoMovieEnginePhysicalBalanceTypes.PoseLookup
-    | ReadonlyMap<string, AutoMovieEngineXpbdBody>
+    | readonly AutoMovieEngineXpbdBody[]
     | Readonly<Record<string, IAutoMovieRigidTransform>>;
 
   /** Inputs and readings for the balance sensing phase. */
@@ -47,7 +45,7 @@ export namespace AutoMovieEnginePhysicalBalanceTypes {
     /** The body's provider profile. */
     profile: IAutoMoviePhysicalProfile;
     /** The world segment wrappers, by bone, read before this step's integration. */
-    segments: ReadonlyMap<string, AutoMovieEngineXpbdBody>;
+    segments: readonly AutoMovieEngineXpbdBody[];
     /** The numerical support and motor policy. */
     policy: IAutoMoviePhysicalRecoveryPolicy;
     /** The authored world placements, by bone. */
@@ -186,7 +184,7 @@ export namespace AutoMovieEnginePhysicalBalanceTypes {
     profile: IAutoMoviePhysicalProfile;
 
     /** The body's rigid segments by bone. */
-    segments: ReadonlyMap<string, AutoMovieEngineXpbdBody>;
+    segments: readonly AutoMovieEngineXpbdBody[];
 
     /** Every segment's sampled goal. */
     goals: Readonly<Record<string, IAutoMovieSamplePhysicalTarget.IResult>>;

@@ -16,6 +16,7 @@ export interface IAutoMovieEnginePhysicalSimulationCheckpointCapture {
   bound: Pick<
     IAutoMovieEnginePhysicalBinding,
     | "ids"
+    | "bones"
     | "segments"
     | "released"
     | "contactReleased"

@@ -9,13 +9,14 @@ import type { AutoMovieEnginePhysicalBalance } from "../AutoMovieEnginePhysicalB
 import type { AutoMovieEnginePhysicalBalanceTypes } from "../AutoMovieEnginePhysicalBalanceTypes";
 import { AutoMovieEnginePhysicalStanceSwing } from "../AutoMovieEnginePhysicalStanceSwing";
 import { AutoMovieEnginePhysics } from "../AutoMovieEnginePhysics";
+import { physicalSegmentIndex } from "./physicalSegmentIndex";
 
 function physicalBalanceSwingImplementation(
   input: AutoMovieEnginePhysicalBalance.ISwingInput,
 ): AutoMovieEnginePhysicalBalance.ISwingResult {
   const { sense } = input;
   const state: IAutoMoviePhysicalRecoveryState = input.state;
-  const goals: Record<string, IAutoMovieVector3> = Object.create(null);
+  const goals: Record<string, IAutoMovieVector3> = {};
   const drives: AutoMovieEnginePhysicalBalance.IDrive[] = [];
   const lifted: IAutoMovieStepPlanner.IStep[] = AutoMovieEnginePhysics.physicalRecoverySwing(
     state,
@@ -82,7 +83,7 @@ function physicalBalanceSwingImplementation(
       goal: { ...point },
       at: { ...position },
       goalVelocity: { ...motion.velocity },
-      velocity: sense.segments.get(swing.bone)!.velocityAtPoint(position),
+      velocity: sense.segments[physicalSegmentIndex(sense.profile, swing.bone)]!.velocityAtPoint(position),
       force: { ...force },
     });
   }

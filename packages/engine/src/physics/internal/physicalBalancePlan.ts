@@ -19,10 +19,9 @@ function physicalBalancePlanImplementation(
 ): AutoMovieEnginePhysicalBalance.IPlanResult {
   const { sense, stance } = input;
   const state: IAutoMoviePhysicalRecoveryState = { ...input.state };
-  const omega: number = (state.omega ??= AutoMovieEnginePhysicalBalance.planOmega(
-    sense,
-    state,
-  ));
+  const omega: number =
+    state.omega ?? AutoMovieEnginePhysicalBalance.planOmega(sense, state);
+  state.omega = omega;
   state.desired = physicalAuthoredCapture(sense, state, omega);
   const capture: IAutoMovieVector3 = {
     x: sense.center.x + sense.velocity.x / omega,
@@ -77,7 +76,7 @@ function physicalBalancePlanImplementation(
   });
   return {
     state,
-    goals: Object.create(null) as Record<string, IAutoMovieVector3>,
+    goals: {} as Record<string, IAutoMovieVector3>,
     assessment,
   };
 }

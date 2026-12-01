@@ -52,10 +52,14 @@ export function advancePhysicalOwnershipPhysics(
   const segments: readonly AutoMovieEngineXpbdBody[] =
     input.bound.segments[at]!;
   const transitions: Record<string, IAutoMoviePhysicalHandoff> =
-    input.bound.handoffs[at] ?? Object.create(null);
+    input.bound.handoffs[at] ?? {};
   input.bound.handoffs[at] = transitions;
   const previous: string[] = input.bound.dynamic[at]!;
-  const ordered: readonly IAutoMoviePhysicalSegment[] = input.bound.order[at]!;
+  const ordered: readonly number[] = input.bound.order[at]!;
+  const bones: readonly string[] = input.bound.bones[at]!;
+  const links: readonly IAutoMovieEnginePhysicalBinding.ILink[] =
+    input.bound.links[at]!;
+  const carriers: readonly number[] = input.bound.carriers[at]!;
   input.bound.dynamic[at] = selected;
   if (
     (selected === previous ||
@@ -64,7 +68,7 @@ export function advancePhysicalOwnershipPhysics(
     !hasPhysicalHandoff(transitions)
   ) {
     for (const segment of ordered)
-      if (!selected.includes(segment.bone)) author(segment);
+      if (!selected.includes(bones[segment]!)) author(segment);
     return selected;
   }
   const actual: Record<string, IAutoMovieSamplePhysicalTarget.IResult> =
@@ -72,8 +76,9 @@ export function advancePhysicalOwnershipPhysics(
       segments.map(
         (
           rigid: AutoMovieEngineXpbdBody,
+          segment: number,
         ): [string, IAutoMovieSamplePhysicalTarget.IResult] => [
-          rigid.bone,
+          bones[segment]!,
           {
             pose: { position: rigid.translation(), rotation: rigid.rotation() },
             velocity: rigid.velocityAtPoint(rigid.translation()),
@@ -88,13 +93,14 @@ export function advancePhysicalOwnershipPhysics(
   const entering: string[] = [];
   for (const segment of ordered)
     if (
-      !selected.includes(segment.bone) &&
-      rigidOf(segment.bone).isDynamic()
+      !selected.includes(bones[segment]!) &&
+      segments[segment]!.isDynamic()
     ) {
-      if (!entering.includes(segment.bone)) entering.push(segment.bone);
-      const parent: string | undefined = jointOf(segment.bone)?.parent;
-      if (parent !== undefined && !entering.includes(parent))
-        entering.push(parent);
+      if (!entering.includes(bones[segment]!)) entering.push(bones[segment]!);
+      const link: IAutoMovieEnginePhysicalBinding.ILink | undefined =
+        links[carriers[segment]!];
+      if (link && !entering.includes(bones[link.parent]!))
+        entering.push(bones[link.parent]!);
     }
   const before: Record<string, IAutoMovieSamplePhysicalTarget.IResult> =
     Object.fromEntries(
@@ -123,8 +129,8 @@ export function advancePhysicalOwnershipPhysics(
       ),
     );
   for (const segment of ordered) {
-    const bone: string = segment.bone;
-    const rigid: AutoMovieEngineXpbdBody = rigidOf(bone);
+    const bone: string = bones[segment]!;
+    const rigid: AutoMovieEngineXpbdBody = segments[segment]!;
     if (selected.includes(bone)) {
       delete transitions[bone];
       if (!rigid.isDynamic()) {
@@ -142,7 +148,8 @@ export function advancePhysicalOwnershipPhysics(
       }
       continue;
     }
-    const joint: IAutoMoviePhysicalJoint | undefined = jointOf(bone);
+    const joint: IAutoMoviePhysicalJoint | undefined =
+      input.body.profile.joints[carriers[segment]!];
     const parent: string | undefined = joint?.parent;
     writable(bone);
     if (rigid.isDynamic()) {
@@ -379,31 +386,14 @@ export function advancePhysicalOwnershipPhysics(
   return selected;
 
   /*
-   * The native segment of a bone.
-   */
-  function rigidOf(bone: string): AutoMovieEngineXpbdBody {
-    return segments.find(
-      (rigid: AutoMovieEngineXpbdBody): boolean => rigid.bone === bone,
-    )!;
-  }
-
-  /*
-   * The joint that carries a bone, none for the root.
-   */
-  function jointOf(bone: string): IAutoMoviePhysicalJoint | undefined {
-    return input.body.profile.joints.find(
-      (joint: IAutoMoviePhysicalJoint): boolean => joint.child === bone,
-    );
-  }
-
-  /*
    * Bone origins follow the same fixed pivots as colliders, including angular
    * transport velocity.
    */
-  function author(segment: IAutoMoviePhysicalSegment): void {
-    const bone: string = segment.bone;
+  function author(segment: number): void {
+    const bone: string = bones[segment]!;
     const goal: IAutoMovieSamplePhysicalTarget.IResult = writable(bone);
-    const joint: IAutoMoviePhysicalJoint | undefined = jointOf(bone);
+    const joint: IAutoMoviePhysicalJoint | undefined =
+      input.body.profile.joints[carriers[segment]!];
     if (joint) {
       const parent: IAutoMovieSamplePhysicalTarget.IResult =
         input.goals[joint.parent]!;
@@ -445,10 +435,10 @@ export function advancePhysicalOwnershipPhysics(
   /*
    * Hand the same actual collider/display trajectory to the solver.
    */
-  function write(segment: IAutoMoviePhysicalSegment): void {
-    const bone: string = segment.bone;
-    const goal: IAutoMovieSamplePhysicalTarget.IResult = input.goals[bone]!;
-    const rigid: AutoMovieEngineXpbdBody = rigidOf(bone);
+  function write(segment: number): void {
+    const goal: IAutoMovieSamplePhysicalTarget.IResult =
+      input.goals[bones[segment]!]!;
+    const rigid: AutoMovieEngineXpbdBody = segments[segment]!;
     rigid.setNextKinematicTranslation(goal.pose.position);
     rigid.setNextKinematicRotation(goal.pose.rotation);
   }

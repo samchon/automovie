@@ -37,7 +37,7 @@ export namespace AutoMovieEnginePhysicalStanceDemand {
     /** The body. */
     body: IAutoMoviePhysicalSimulationInput.IBody;
     /** Its native segments. */
-    segments: ReadonlyMap<string, AutoMovieEngineXpbdBody>;
+    segments: readonly AutoMovieEngineXpbdBody[];
     /** The planted stance limbs, whose outlines bound the command. */
     stance: readonly IAutoMovieFootfallPattern.ILimb[];
     /**
@@ -226,8 +226,8 @@ export namespace AutoMovieEnginePhysicalStanceDemand {
     const polygon: IAutoMovieVector3[] = bearable.polygon;
     let center: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
     let velocity: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
-    for (const segment of body.profile.segments) {
-      const rigid: AutoMovieEngineXpbdBody = segments.get(segment.bone)!;
+    for (const [index, segment] of body.profile.segments.entries()) {
+      const rigid: AutoMovieEngineXpbdBody = segments[index]!;
       const at: IAutoMovieVector3 = AutoMovieEngineVector3.add(
         rigid.translation(),
         AutoMovieEngineQuaternion.rotateVector(

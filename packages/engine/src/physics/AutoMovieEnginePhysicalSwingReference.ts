@@ -36,7 +36,7 @@ export namespace AutoMovieEnginePhysicalSwingReference {
     input: AutoMovieEnginePhysicalSwingReference.IInput,
   ): Record<string, IAutoMovieRigidTransform> {
     const share: number = Math.max(0, Math.min(1, input.share));
-    const out: Record<string, IAutoMovieRigidTransform> = Object.create(null);
+    const out: Record<string, IAutoMovieRigidTransform> = {};
     for (const joint of input.joints) {
       const parent: IAutoMovieRigidTransform = out[joint.parent] ?? input.base;
       const turn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.slerp(
@@ -145,11 +145,11 @@ export namespace AutoMovieEnginePhysicalSwingReference {
    */
   export function pose(input: IPoseInput): IPoseResult {
     const foot: string = input.chain[input.chain.length - 1]!;
-    const subtree: Set<string> = new Set([input.chain[0]!]);
+    const subtree: string[] = [input.chain[0]!];
     const joints: IAutoMoviePhysicalJoint[] = [];
     for (const joint of input.profile.joints)
-      if (subtree.has(joint.child) || subtree.has(joint.parent)) {
-        subtree.add(joint.child);
+      if (subtree.includes(joint.child) || subtree.includes(joint.parent)) {
+        subtree.push(joint.child);
         joints.push(joint);
       }
     const parent: string = joints[0]!.parent;

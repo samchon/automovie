@@ -11,6 +11,7 @@ import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import type { AutoMovieEngineXpbdBody } from "./AutoMovieEngineXpbdBody";
 import type { AutoMovieEngineXpbdWorld } from "./AutoMovieEngineXpbdWorld";
 import { AutoMovieEnginePhysics } from "./AutoMovieEnginePhysics";
+import { physicalSegmentIndex } from "./internal/physicalSegmentIndex";
 
 /**
  * The input {@link AutoMovieEnginePhysicalSupportCollector.collect} reads: one
@@ -52,16 +53,16 @@ export namespace AutoMovieEnginePhysicalSupportCollector {
       ): IAutoMovieCollectPhysicalSupports.ISupport[] => {
         const patches: readonly string[] = limb.contacts ?? [limb.bone];
         const samples: IAutoMovieCollectPhysicalSupports.IPoint[] = [];
-        const seen: Set<string> = new Set();
+
         let loaded: boolean = false;
         let impulse: number = 0;
         let pressure: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
         let weighted: number = 0;
         for (const manifold of input.world.manifolds()) {
           const first: IAutoMovieContactReceipt["a"] | undefined =
-            input.colliders.get(manifold.a.handle);
+            input.colliders[manifold.a.handle];
           const second: IAutoMovieContactReceipt["a"] | undefined =
-            input.colliders.get(manifold.b.handle);
+            input.colliders[manifold.b.handle];
           const ours: boolean = owns(first) && second?.body === "floor";
           if (!ours && !(owns(second) && first?.body === "floor")) continue;
 
@@ -141,7 +142,8 @@ export namespace AutoMovieEnginePhysicalSupportCollector {
             first ? receipt.a.bone : receipt.b.bone,
           );
         }
-        const rigid: AutoMovieEngineXpbdBody = input.segments.get(limb.bone)!;
+        const rigid: AutoMovieEngineXpbdBody =
+          input.segments[physicalSegmentIndex(input.profile, limb.bone)]!;
         return samples.length
           ? [
               {
@@ -193,10 +195,13 @@ export namespace AutoMovieEnginePhysicalSupportCollector {
           friction: number,
           carrier: string,
         ): void {
-          const key: string = `${carrier}/${point.x}/${point.z}`;
-          if (seen.has(key)) return;
-          seen.add(key);
-          samples.push({ point: { ...point }, friction, carrier });
+          const known: boolean = samples.some(
+            (sample: IAutoMovieCollectPhysicalSupports.IPoint): boolean =>
+              sample.carrier === carrier &&
+              sample.point.x === point.x &&
+              sample.point.z === point.z,
+          );
+          if (!known) samples.push({ point: { ...point }, friction, carrier });
         }
       },
     );
@@ -217,10 +222,10 @@ export namespace AutoMovieEnginePhysicalSupportCollector {
     pattern: IAutoMovieFootfallPattern;
 
     /** The body's segment bodies by bone. */
-    segments: ReadonlyMap<string, AutoMovieEngineXpbdBody>;
+    segments: readonly AutoMovieEngineXpbdBody[];
 
     /** Scene identity of every bound collider, by handle. */
-    colliders: ReadonlyMap<number, IAutoMovieContactReceipt["a"]>;
+    colliders: readonly (IAutoMovieContactReceipt["a"] | undefined)[];
 
     /** The run's completed contact receipts. */
     contacts: readonly IAutoMovieContactReceipt[];

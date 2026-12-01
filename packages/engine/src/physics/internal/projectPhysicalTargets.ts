@@ -21,19 +21,19 @@ export function projectPhysicalTargets(
   profile: IAutoMoviePhysicalProfile,
   authored: Readonly<Record<string, IAutoMovieRigidTransform>>,
 ): IAutoMovieProjectPhysicalTargets.IResult {
-  const targets: Record<string, IAutoMovieRigidTransform> = Object.create(null);
-  const children: Set<string> = new Set(
-    profile.joints.map((joint: IAutoMoviePhysicalJoint): string => joint.child),
+  const targets: Record<string, IAutoMovieRigidTransform> = {};
+  const children: string[] = profile.joints.map(
+    (joint: IAutoMoviePhysicalJoint): string => joint.child,
   );
   for (const segment of profile.segments)
-    if (!children.has(segment.bone))
+    if (!children.includes(segment.bone))
       targets[segment.bone] = structuredClone(authored[segment.bone]!);
-  const pending: Set<IAutoMoviePhysicalJoint> = new Set(profile.joints);
+  const pending: IAutoMoviePhysicalJoint[] = [...profile.joints];
   let maximumTranslation: number = 0;
   let maximumRotation: number = 0;
-  while (pending.size) {
-    const before: number = pending.size;
-    for (const joint of pending) {
+  while (pending.length) {
+    const before: number = pending.length;
+    for (const joint of [...pending]) {
       const parent: IAutoMovieRigidTransform | undefined =
         targets[joint.parent];
       if (!parent) continue;
@@ -85,9 +85,9 @@ export function projectPhysicalTargets(
         2 *
           Math.atan2(Math.hypot(delta.x, delta.y, delta.z), Math.abs(delta.w)),
       );
-      pending.delete(joint);
+      pending.splice(pending.indexOf(joint), 1);
     }
-    if (before === pending.size)
+    if (before === pending.length)
       throw new Error("Physical target tree has no reachable parent");
   }
   return { targets, maximumTranslation, maximumRotation };

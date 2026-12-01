@@ -29,7 +29,7 @@ export namespace AutoMovieEnginePhysicalStanceSupport {
     floor: number,
   ): IAutoMovieVector3[] {
     const pose: AutoMovieEnginePhysicalBalanceTypes.PoseLookup =
-      physicalSupportFootprint.lookup(poses);
+      physicalSupportFootprint.lookup(profile, poses);
     return shrink(
       convexHull2DMath(
         limbs.flatMap((limb: IAutoMovieFootfallPattern.ILimb) =>

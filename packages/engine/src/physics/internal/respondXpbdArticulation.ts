@@ -53,10 +53,7 @@ export function respondXpbdArticulation(
   for (const contact of contacts)
     for (const body of [contact.a.body, contact.b.body]) {
       const node: AutoMovieEngineXpbdArticulation.INode | undefined =
-        kept.nodes.find(
-          (candidate: AutoMovieEngineXpbdArticulation.INode): boolean =>
-            candidate.body === body,
-        );
+        kept.byHandle[body.handle];
       if (node === undefined || !body.dynamic) continue;
       const top: AutoMovieEngineXpbdArticulation.INode =
         AutoMovieEngineXpbdArticulation.root(node);

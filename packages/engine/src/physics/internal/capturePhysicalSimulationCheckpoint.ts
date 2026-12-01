@@ -50,10 +50,19 @@ export function capturePhysicalSimulationCheckpoint(
         segments: readonly AutoMovieEngineXpbdBody[],
         body: number,
       ): [string, number][] =>
-        segments.flatMap((rigid: AutoMovieEngineXpbdBody): [string, number][] =>
-          rigid.softened === undefined
-            ? []
-            : [[`${bound.ids[body]!}/${rigid.bone}`, rigid.softened]],
+        segments.flatMap(
+          (
+            { softened }: AutoMovieEngineXpbdBody,
+            segment: number,
+          ): [string, number][] =>
+            softened === undefined
+              ? []
+              : [
+                  [
+                    `${bound.ids[body]!}/${bound.bones[body]![segment]!}`,
+                    softened,
+                  ],
+                ],
         ),
     ),
     released: bound.ids.filter(

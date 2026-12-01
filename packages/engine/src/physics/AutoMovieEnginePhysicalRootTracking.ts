@@ -18,6 +18,7 @@ import { AutoMovieEnginePhysicalRootServo } from "./AutoMovieEnginePhysicalRootS
 import type { AutoMovieEnginePhysicalStanceBalance } from "./AutoMovieEnginePhysicalStanceBalance";
 import { AutoMovieEnginePhysics } from "./AutoMovieEnginePhysics";
 import type { AutoMovieEngineXpbdBody } from "./AutoMovieEngineXpbdBody";
+import type { AutoMovieEngineXpbdJoint } from "./AutoMovieEngineXpbdJoint";
 import type { AutoMovieEngineXpbdWorld } from "./AutoMovieEngineXpbdWorld";
 import type { IAutoMovieEnginePhysicalBalanceTrace } from "./IAutoMovieEnginePhysicalBalanceTrace";
 import type {
@@ -100,7 +101,7 @@ export namespace AutoMovieEnginePhysicalRootTracking {
           body,
           segments,
           base,
-          root: bound.order[at]![0]!.bone,
+          root: bound.bones[at]![bound.order[at]![0]!]!,
           rootIntent,
           rootGoal,
           strength,
@@ -126,7 +127,7 @@ export namespace AutoMovieEnginePhysicalRootTracking {
             trunk: servo.orientation,
             swings: swinging.map(
               (bone: string): IAutoMovieVector3 =>
-                swingHip(body, segments, bone, actuation),
+                swingHip(body, bound.joints[at]!, bone, actuation),
             ),
           }),
           orientation: servo.orientation,
@@ -375,7 +376,7 @@ export namespace AutoMovieEnginePhysicalRootTracking {
  */
 function swingHip(
   body: IAutoMoviePhysicalSimulationInput.IBody,
-  segments: readonly AutoMovieEngineXpbdBody[],
+  joints: readonly AutoMovieEngineXpbdJoint[],
   swing: string | undefined,
   torques: readonly (IAutoMovieVector3 | undefined)[],
 ): IAutoMovieVector3 {
@@ -385,23 +386,18 @@ function swingHip(
     (candidate: IAutoMovieFootfallPattern["limbs"][number]): boolean =>
       candidate.bone === swing,
   );
-  const joint: IAutoMoviePhysicalJoint | undefined = limb
-    ? body.profile.joints.find(
+  const index: number = limb
+    ? body.profile.joints.findIndex(
         (candidate: IAutoMoviePhysicalJoint): boolean =>
           candidate.child === limb.chain[0],
       )
-    : undefined;
-  const local: IAutoMovieVector3 | undefined = joint
-    ? torques[body.profile.joints.indexOf(joint)]
-    : undefined;
-  if (!joint || !local) return { x: 0, y: 0, z: 0 };
+    : -1;
+  const native: AutoMovieEngineXpbdJoint | undefined = joints[index];
+  const local: IAutoMovieVector3 | undefined = torques[index];
+  if (!native || !local) return { x: 0, y: 0, z: 0 };
   const frame: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
-    segments
-      .find(
-        (rigid: AutoMovieEngineXpbdBody): boolean => rigid.bone === joint.parent,
-      )!
-      .rotation(),
-    joint.parentFrame.rotation,
+    native.parent.rotation(),
+    native.joint.parentFrame.rotation,
   );
   return AutoMovieEngineQuaternion.rotateVector(frame, local);
 }

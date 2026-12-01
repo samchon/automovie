@@ -17,6 +17,7 @@ import type { AutoMovieEngineXpbdBody } from "./AutoMovieEngineXpbdBody";
 import {
   physicalShapeBoundsImplementation,
 } from "./internal/physicalShapeBoundsImplementation";
+import { physicalSegmentIndex } from "./internal/physicalSegmentIndex";
 
 /**
  * The input {@link AutoMovieEnginePhysicalSupportTracking.track} reads for one
@@ -64,10 +65,11 @@ export namespace AutoMovieEnginePhysicalSupportTracking {
       if (
         strength === 0 ||
         (input.recoveryBones?.includes(limb.bone) ?? false) ||
-        (input.dynamic && !input.dynamic.has(limb.bone))
+        (input.dynamic && !input.dynamic.includes(limb.bone))
       )
         continue;
-      const rigid: AutoMovieEngineXpbdBody = input.segments.get(limb.bone)!;
+      const rigid: AutoMovieEngineXpbdBody =
+        input.segments[physicalSegmentIndex(input.body.profile, limb.bone)]!;
       const actual: IAutoMovieVector3 = AutoMovieEnginePhysics.physicalSupportPoint(
         { position: rigid.translation(), rotation: rigid.rotation() },
         limb.localPoint,
@@ -93,7 +95,7 @@ export namespace AutoMovieEnginePhysicalSupportTracking {
       // joints return a lifted one; only a moving or off-floor goal is tracked.
       if (
         input.actuation &&
-        (input.constrained?.has(limb.bone) || !!input.body.balance) &&
+        (input.constrained?.includes(limb.bone) || !!input.body.balance) &&
         !input.target.unavailableSupports?.includes(limb.bone) &&
         AutoMovieEngineVector3.length(velocity) <=
           64 *
@@ -220,7 +222,7 @@ export namespace AutoMovieEnginePhysicalSupportTracking {
     goals: Readonly<Record<string, IAutoMovieSamplePhysicalTarget.IResult>>;
 
     /** The body's segment bodies by bone. */
-    segments: ReadonlyMap<string, AutoMovieEngineXpbdBody>;
+    segments: readonly AutoMovieEngineXpbdBody[];
 
     /** The solver substep, seconds. */
     dt: number;
@@ -235,16 +237,16 @@ export namespace AutoMovieEnginePhysicalSupportTracking {
      * Joint torques by joint, N m, that internal actuation accumulates into;
      * absent, forces act on the carriers directly.
      */
-    actuation?: Map<string, IAutoMovieVector3>;
+    actuation?: (IAutoMovieVector3 | undefined)[];
 
     /** Limbs a real floor constraint holds this substep. */
-    constrained?: ReadonlySet<string>;
+    constrained?: readonly string[];
 
     /**
      * Bones the solver owns; an authored segment gets no endpoint force.
      * Absent, every bone may.
      */
-    dynamic?: ReadonlySet<string>;
+    dynamic?: readonly string[];
 
     /** Declared horizontal floor height, metres. */
     floor: number;

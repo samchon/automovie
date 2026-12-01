@@ -60,12 +60,6 @@ export class AutoMovieEngineXpbdBody {
   public inertiaRotation: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
 
   /**
-   * The profile segment it simulates, by bone; empty for one no profile
-   * declares.
-   */
-  public bone: string = "";
-
-  /**
    * The film second until which the segment's tracking stays softened after a
    * contact or a blow; absent, none softened it.
    */

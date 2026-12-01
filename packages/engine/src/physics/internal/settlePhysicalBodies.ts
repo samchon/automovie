@@ -249,10 +249,9 @@ export namespace settlePhysicalBodies {
         (fewest[name] ?? 0) <= input.settleSeconds! * input.rate
       )
         continue;
-      const held: Record<string, IAutoMoviePhysicalSegmentState> =
-        Object.create(null);
-      for (const rigid of bound.segments[at]!) {
-        held[rigid.bone] = {
+      const held: Record<string, IAutoMoviePhysicalSegmentState> = {};
+      for (const [segment, rigid] of bound.segments[at]!.entries()) {
+        held[bound.bones[at]![segment]!] = {
           position: rigid.translation(),
           rotation: rigid.rotation(),
           velocity: { ...ZERO },
@@ -326,10 +325,7 @@ export namespace settlePhysicalBodies {
   ): void {
     for (const [body, held] of Object.entries(checkpoint.settled ?? {})) {
       const at: number = bound.ids.indexOf(body);
-      bound.settled[at] = Object.assign(
-        Object.create(null),
-        structuredClone(held),
-      );
+      bound.settled[at] = structuredClone(held);
       for (const bone of Object.keys(held))
         if (!bound.dynamic[at]!.includes(bone)) bound.dynamic[at]!.push(bone);
     }
@@ -357,10 +353,11 @@ export namespace settlePhysicalBodies {
     const { bound }: IContext = context;
     for (const id of ids) {
       const at: number = bound.ids.indexOf(id);
-      for (const [bone, state] of Object.entries(bound.settled[at]!)) {
-        const rigid: AutoMovieEngineXpbdBody = bound.segments[at]!.find(
-          (segment: AutoMovieEngineXpbdBody): boolean => segment.bone === bone,
-        )!;
+      const held: Readonly<Record<string, IAutoMoviePhysicalSegmentState>> =
+        bound.settled[at]!;
+      for (const [segment, rigid] of bound.segments[at]!.entries()) {
+        const state: IAutoMoviePhysicalSegmentState =
+          held[bound.bones[at]![segment]!]!;
         rigid.place(state.position, state.rotation);
         rigid.previousCenter = { ...rigid.center };
         rigid.previousOrientation = { ...rigid.orientation };

@@ -10,6 +10,7 @@ import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import type { AutoMovieEngineXpbdBody } from "./AutoMovieEngineXpbdBody";
 import { physicalBalanceAssessment } from "./internal/physicalBalanceAssessment";
+import { physicalSegmentIndex } from "./internal/physicalSegmentIndex";
 
 /**
  * The stance's swing terms (`AutoMovieEnginePhysicalStanceBalance`): the reach
@@ -91,10 +92,10 @@ export namespace AutoMovieEnginePhysicalStanceSwing {
    */
   export function swingMass(
     profile: IAutoMoviePhysicalProfile,
-    poses: ReadonlyMap<
-      string,
-      Pick<AutoMovieEngineXpbdBody, "translation" | "rotation">
-    >,
+    poses: readonly Pick<
+      AutoMovieEngineXpbdBody,
+      "translation" | "rotation"
+    >[],
     limb: IAutoMovieFootfallPattern.ILimb,
   ): number {
     return swingLeg(profile, poses, limb).mass;
@@ -107,16 +108,16 @@ export namespace AutoMovieEnginePhysicalStanceSwing {
    */
   export function swingLeg(
     profile: IAutoMoviePhysicalProfile,
-    poses: ReadonlyMap<
-      string,
-      Pick<AutoMovieEngineXpbdBody, "translation" | "rotation">
-    >,
+    poses: readonly Pick<
+      AutoMovieEngineXpbdBody,
+      "translation" | "rotation"
+    >[],
     limb: IAutoMovieFootfallPattern.ILimb,
   ): ISwingLegResult {
     function pose(bone: string): IAutoMovieRigidTransform | undefined {
       const rigid:
         | Pick<AutoMovieEngineXpbdBody, "translation" | "rotation">
-        | undefined = poses.get(bone);
+        | undefined = poses[physicalSegmentIndex(profile, bone)];
       return rigid
         ? { position: rigid.translation(), rotation: rigid.rotation() }
         : undefined;
@@ -147,7 +148,9 @@ export namespace AutoMovieEnginePhysicalStanceSwing {
     );
     if (length <= 0) return { mass: 0, length: 0, torque: 0 };
     let moment: number = 0;
-    for (const bone of new Set([...limb.chain, ...(limb.contacts ?? [])])) {
+    for (const bone of [...limb.chain, ...(limb.contacts ?? [])].filter(
+      (bone, index, list) => list.indexOf(bone) === index,
+    )) {
       const segment = profile.segments.find((s): boolean => s.bone === bone);
       const at: IAutoMovieRigidTransform | undefined = pose(bone);
       if (!segment || !at) continue;
@@ -196,14 +199,12 @@ export namespace AutoMovieEnginePhysicalStanceSwing {
    */
   export function momentum(
     profile: IAutoMoviePhysicalProfile,
-    segments: ReadonlyMap<string, AutoMovieEngineXpbdBody>,
+    segments: readonly AutoMovieEngineXpbdBody[],
     center: IAutoMovieVector3,
   ): IAutoMovieVector3 {
     let total: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
-    for (const segment of profile.segments) {
-      const rigid: AutoMovieEngineXpbdBody | undefined = segments.get(
-        segment.bone,
-      );
+    for (const [index, segment] of profile.segments.entries()) {
+      const rigid: AutoMovieEngineXpbdBody | undefined = segments[index];
       if (!rigid) continue;
       const axes: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
         rigid.rotation(),

@@ -24,7 +24,7 @@ export function preparePhysicalContactTargetSeed(
   scene: Readonly<Record<string, IAutoMoviePoses>>,
 ): IPhysicalContactTargetSeed {
   const at: number = bound.ids.indexOf(body.id);
-  const root: string = bound.order[at]![0]!.bone;
+  const root: string = bound.bones[at]![bound.order[at]![0]!]!;
   const authoredRoot: boolean =
     body.mode.kind === "kinematic" ||
     (target.dynamicSegments !== undefined &&

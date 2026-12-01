@@ -195,11 +195,11 @@ export function planPhysicalCoupledTargets(input: IInput): IResult {
       detail: "Coupled target coordinate budget exceeded.",
     };
 
-  const initial: Record<string, IAutoMovieRigidTransform> = Object.create(null);
+  const initial: Record<string, IAutoMovieRigidTransform> = {};
   const localReaders: Record<
     string,
     ReturnType<typeof localView>
-  > = Object.create(null);
+  > = {};
   const prepared: ReturnType<typeof preparePhysicalContactTargetRows>[] = [];
   let scalarRows: number = 0;
   try {

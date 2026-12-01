@@ -2,6 +2,7 @@ import type {
   IAutoMovieCollectPhysicalSupports,
   IAutoMovieFootfallPattern,
   IAutoMoviePhysicalJoint,
+  IAutoMoviePhysicalProfile,
   IAutoMoviePhysicalSimulationInput,
   IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
@@ -21,6 +22,7 @@ import type { AutoMovieEngineXpbdWorld } from "./AutoMovieEngineXpbdWorld";
 import type { IAutoMovieEnginePhysicalBalanceTrace } from "./IAutoMovieEnginePhysicalBalanceTrace";
 import { physicalSupportFootprint } from "./internal/physicalSupportFootprint";
 import { AutoMovieEnginePhysicalBalance } from "./AutoMovieEnginePhysicalBalance";
+import { physicalSegmentIndex } from "./internal/physicalSegmentIndex";
 
 /** The demands {@link physicalRootDemand} computes. */
 export namespace AutoMovieEnginePhysicalRootDemand {
@@ -76,7 +78,8 @@ export namespace AutoMovieEnginePhysicalRootDemand {
         (candidate: IAutoMoviePhysicalJoint): boolean =>
           candidate.child === limb.bone,
       )!;
-      const parent: AutoMovieEngineXpbdBody = segments.get(joint.parent)!;
+      const parent: AutoMovieEngineXpbdBody =
+        segments[physicalSegmentIndex(body.profile, joint.parent)]!;
       return AutoMovieEngineVector3.add(
         parent.translation(),
         AutoMovieEngineQuaternion.rotateVector(
@@ -101,7 +104,7 @@ export namespace AutoMovieEnginePhysicalRootDemand {
               : {
                   edge: physicalSupportFootprint(
                     body.profile,
-                    physicalSupportFootprint.native(segments),
+                    physicalSupportFootprint.native(body.profile, segments),
                     limb,
                     settings.floor,
                   ),
@@ -114,11 +117,11 @@ export namespace AutoMovieEnginePhysicalRootDemand {
     // The body's centroidal angular momentum, and the capture point's shift
     // for it (`AutoMovieEnginePhysicalStanceSwing.momentum`, `spin`).
     let whole: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
-    for (const segment of body.profile.segments)
+    for (const [index, segment] of body.profile.segments.entries())
       whole = AutoMovieEngineVector3.add(
         whole,
         AutoMovieEngineVector3.scale(
-          segments.get(segment.bone)!.worldCom(),
+          segments[index]!.worldCom(),
           segment.mass / body.profile.mass,
         ),
       );
@@ -286,6 +289,7 @@ export namespace AutoMovieEnginePhysicalRootDemand {
                     ...(stance.objective.pressure.bone !== undefined
                       ? {
                           bodies: bodiesOf(
+                            body.profile,
                             limbs,
                             segments,
                             stance.objective.pressure.bone,
@@ -321,7 +325,7 @@ export namespace AutoMovieEnginePhysicalRootDemand {
     /** Admitted body and physical controller settings. */
     body: IAutoMoviePhysicalSimulationInput.IBody;
     /** Native segments keyed by bone. */
-    segments: ReadonlyMap<string, AutoMovieEngineXpbdBody>;
+    segments: readonly AutoMovieEngineXpbdBody[];
     /** Native body at the root. */
     base: AutoMovieEngineXpbdBody;
     /** Root bone identifier. */
@@ -543,8 +547,9 @@ export namespace AutoMovieEnginePhysicalRootDemand {
  * A stance limb's contact bodies: its endpoint's and its contacts'.
  */
 function bodiesOf(
+  profile: IAutoMoviePhysicalProfile,
   limbs: readonly IAutoMovieFootfallPattern["limbs"][number][],
-  segments: ReadonlyMap<string, AutoMovieEngineXpbdBody>,
+  segments: readonly AutoMovieEngineXpbdBody[],
   bone: string,
 ): AutoMovieEngineXpbdBody[] {
   const limb: IAutoMovieFootfallPattern["limbs"][number] | undefined =
@@ -554,7 +559,8 @@ function bodiesOf(
     );
   return [bone, ...(limb?.contacts ?? [])].flatMap(
     (name: string): AutoMovieEngineXpbdBody[] => {
-      const body: AutoMovieEngineXpbdBody | undefined = segments.get(name);
+      const body: AutoMovieEngineXpbdBody | undefined =
+        segments[physicalSegmentIndex(profile, name)];
       return body ? [body] : [];
     },
   );

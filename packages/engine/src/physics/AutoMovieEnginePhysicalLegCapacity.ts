@@ -9,6 +9,7 @@ import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import { convexHull2DMath } from "../math/internal/convexHull2DMath";
 import type { AutoMovieEngineXpbdBody } from "./AutoMovieEngineXpbdBody";
+import { physicalSegmentIndex } from "./internal/physicalSegmentIndex";
 
 /** The centre-of-pressure region the feet's capacities leave. */
 export namespace AutoMovieEnginePhysicalLegCapacity {
@@ -42,7 +43,7 @@ export namespace AutoMovieEnginePhysicalLegCapacity {
         );
       const parent:
         | Pick<AutoMovieEngineXpbdBody, "translation" | "rotation">
-        | undefined = joint ? input.segments.get(joint.parent) : undefined;
+        | undefined = joint ? input.segments[physicalSegmentIndex(input.profile, joint.parent)] : undefined;
       if (!joint || !parent) continue;
       const frame: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
         parent.rotation(),
@@ -84,13 +85,13 @@ export namespace AutoMovieEnginePhysicalLegCapacity {
   /** The leg, its pose and the point its force acts at. */
   export interface IInput {
     /** The profile whose joint limits bound the force. */
-    profile: Pick<IAutoMoviePhysicalProfile, "joints">;
+    profile: Pick<IAutoMoviePhysicalProfile, "joints" | "segments">;
 
     /** Each body segment's pose by name, world metres. */
-    segments: ReadonlyMap<
-      string,
-      Pick<AutoMovieEngineXpbdBody, "translation" | "rotation">
-    >;
+    segments: readonly Pick<
+      AutoMovieEngineXpbdBody,
+      "translation" | "rotation"
+    >[];
 
     /** The leg's chain of segment names, root to foot. */
     chain: readonly string[];

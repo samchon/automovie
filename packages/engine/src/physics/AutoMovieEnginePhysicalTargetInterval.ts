@@ -63,14 +63,14 @@ export namespace AutoMovieEnginePhysicalTargetInterval {
     plan: IAutoMoviePhysicalTargetInterval.IPlan,
     seconds: number,
     rate: number,
-    selection?: ReadonlySet<string>,
+    selection?: readonly string[],
   ): Record<string, IAutoMovieSamplePhysicalTarget.IResult> {
     const result: Record<string, IAutoMovieSamplePhysicalTarget.IResult> =
-      Object.create(null);
+      {};
     const portion: number = fraction(plan, seconds, rate);
     const speed: number = 1 / (plan.step / rate - plan.start);
     for (const [bone, pose] of Object.entries(plan.targets))
-      if (selection === undefined || selection.has(bone))
+      if (selection === undefined || selection.includes(bone))
         result[bone] = preparePhysicalTargetSampler(
           plan.from[bone]!,
           pose,

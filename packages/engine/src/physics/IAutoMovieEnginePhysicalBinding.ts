@@ -2,11 +2,9 @@ import type {
   IAutoMovieContactReceipt,
   IAutoMoviePhysicalCoupledTargetFit,
   IAutoMoviePhysicalHandoff,
-  IAutoMoviePhysicalJoint,
   IAutoMoviePhysicalOwnershipEvent,
   IAutoMoviePhysicalProfile,
   IAutoMoviePhysicalRecoveryState,
-  IAutoMoviePhysicalSegment,
   IAutoMoviePhysicalSegmentState,
   IAutoMoviePhysicalSimulationInput,
   IAutoMoviePhysicalSupportWrench,
@@ -40,6 +38,9 @@ export interface IAutoMovieEnginePhysicalBinding {
 
   /** The scene bodies' ids, in the input's body order. */
   ids: readonly string[];
+
+  /** Each body's segments' bones, in profile segment order. */
+  bones: string[][];
 
   /** Each body's live rigid segments, in profile segment order. */
   segments: AutoMovieEngineXpbdBody[][];
@@ -116,14 +117,29 @@ export interface IAutoMovieEnginePhysicalBinding {
    */
   supportPlanned: (IAutoMoviePhysicalTargetInterval.IPlan | undefined)[];
 
-  /** Each body's joint postorder for linear-work downstream gravity moments. */
-  gravityOrder: IAutoMoviePhysicalJoint[][];
+  /**
+   * Each body's joints' parent and child segments, by their positions in the
+   * profile, in profile joint order.
+   */
+  links: IAutoMovieEnginePhysicalBinding.ILink[][];
 
   /**
-   * Each body's stable parent-before-child segment order for coherent
-   * authored reconstruction.
+   * The joint that carries each body's segment, by its position in the profile,
+   * -1 for the root, in profile segment order.
    */
-  order: IAutoMoviePhysicalSegment[][];
+  carriers: number[][];
+
+  /**
+   * Each body's joint postorder for linear-work downstream gravity moments, by
+   * the joints' positions in the profile.
+   */
+  gravityOrder: number[][];
+
+  /**
+   * Each body's stable parent-before-child segment order for coherent authored
+   * reconstruction, by the segments' positions in the profile, the root first.
+   */
+  order: number[][];
 
   /**
    * Each body's exact descendants of each segment, the segment itself first, in
@@ -164,6 +180,15 @@ export interface IAutoMovieEnginePhysicalBinding {
 
 /** Named shapes of `IAutoMovieEnginePhysicalBinding`. */
 export namespace IAutoMovieEnginePhysicalBinding {
+  /** A joint's two segments, by their positions in the profile. */
+  export interface ILink {
+    /** The segment that carries the joint. */
+    parent: number;
+
+    /** The segment the joint carries. */
+    child: number;
+  }
+
   /** One body's recovery motor goals for a cached interval. */
   export interface IPlannedRecovery
     extends IAutoMoviePhysicalTargetInterval.IPlan {
