@@ -14,9 +14,9 @@ import { HumanArmClearance } from "../../posture/internal/HumanArmClearance";
 import { clearHumanLimbGoal } from "../../posture/internal/humanLimbGoalClear";
 import { humanArmAnglesAngles } from "./AutoMovieMotionHumanArmAngles";
 import { blendHumanJointBetween } from "../../posture/internal/blendHumanJoint";
-import { clearHumanArmTrajectory } from "../../posture/internal/HumanArmClearing";
-import { HUMAN_ARM_CLEARING_BESIDE } from "../../posture/internal/HumanArmClearing";
-import { prepareHumanArmClearing } from "../../posture/internal/HumanArmClearing";
+import { HUMAN_ARM_CLEARING_BESIDE } from "../../posture/internal/HUMAN_ARM_CLEARING_BESIDE";
+import { prepareHumanArmClearing } from "../../posture/internal/prepareHumanArmClearing";
+import { solveHumanArmClearingAt } from "../../posture/internal/solveHumanArmClearingAt";
 
 /*
  * Build the arm trajectories from the exact goals and plan pose. With fixed input
@@ -142,7 +142,7 @@ export function humanArmCarryTrajectoryArms(
     trajectories[side] = fixed
       ? prepareHumanArmClearing({ plain, planned: plan, clear })
       : (share: number): IAutoMovieMotionHumanArmClearance.IArm =>
-          clearHumanArmTrajectory({ plain, planned: plan, clear, share });
+          solveHumanArmClearingAt({ plain, planned: plan, clear, share });
   }
   return trajectories;
 }

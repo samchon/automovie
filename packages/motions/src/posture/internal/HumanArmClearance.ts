@@ -1,7 +1,7 @@
 import type { AutoMovieHumanSide, AutoMovieHumanoidBone, IAutoMovieJointPose, IAutoMovieMotionHumanArmClearance, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanColliders, IAutoMoviePose, IAutoMovieResolvedBone, IAutoMoviePoseResolution } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuditTangle } from "../../audit/internal/AutoMovieMotionHumanAuditTangle";
-import { HumanArmClearing } from "./HumanArmClearing";
+import { solveHumanArmClearing } from "./solveHumanArmClearing";
 import { HumanArmObstacleBones } from "./HumanArmObstacleBones";
 import { HumanArmOvershoot } from "./HumanArmOvershoot";
 import { poseBones } from "./poseBones";
@@ -271,7 +271,7 @@ export namespace HumanArmClearance {
     }
     const outside: ReturnType<typeof prepareHumanJointRom> =
       prepareHumanJointRom(body);
-    return HumanArmClearing({
+    return solveHumanArmClearing({
       arm,
       over,
       range: (of: IAutoMovieMotionHumanArmClearance.IArm): number =>
