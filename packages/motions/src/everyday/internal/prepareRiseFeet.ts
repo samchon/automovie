@@ -4,7 +4,7 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { prepareStandLegs } from "../../compose/locomotion/stand";
+import { prepareStandingLegs } from "../../compose/locomotion/prepareStandingLegs";
 
 /*
  * Prepare the two feet drawn beneath a seated body before rising. Each foot has
@@ -106,5 +106,5 @@ type IPrepareRiseFeetProps = {
   /*
    * Fixed-yaw standing geometry with current-root knee goals.
    */
-  legged: ReturnType<typeof prepareStandLegs>;
+  legged: ReturnType<typeof prepareStandingLegs>;
 };

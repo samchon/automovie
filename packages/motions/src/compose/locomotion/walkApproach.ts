@@ -71,16 +71,6 @@ export namespace walkApproach {
   export const REST_TURN: number = 0.1;
 
   /*
-   * How far a tracked person's way must leave the straight line for the
-   * follower to take it by their places, and how near either end such a place
-   * is dropped, metres: the lateral clearance walkers keep from a person
-   * (`CLEARANCE`, Gerin-Lajoie et al. 2005), under which taking the leader's
-   * turn would not change the follower's path by more than its own personal
-   * space.
-   */
-  export const BEND: number = CLEARANCE;
-
-  /*
    * How long after a tracked person has stopped a walk that waited for them
    * arrives, seconds: a follower's visual-motor delay, the mean optimal delay
    * between a leader's and a follower's acceleration (420 ms; Rio, Rhea and
@@ -178,7 +168,7 @@ export function planWalkApproach(
   }
   const here: IAutoMovieVector3 = context.entry.posture.root;
   const bent: boolean = passed.some(
-    (p: IAutoMovieVector3): boolean => off(p) > walkApproach.BEND,
+    (p: IAutoMovieVector3): boolean => off(p) > walkApproach.CLEARANCE,
   );
 
   // A place within `BEND` of where the follower stops, the requested gap
@@ -193,9 +183,9 @@ export function planWalkApproach(
     : passed
         .filter(
           (p: IAutoMovieVector3): boolean =>
-            Math.hypot(p.x - here.x, p.z - here.z) > walkApproach.BEND &&
+            Math.hypot(p.x - here.x, p.z - here.z) > walkApproach.CLEARANCE &&
             Math.hypot(p.x - last.position.x, p.z - last.position.z) >
-              walkApproach.BEND + gap,
+              walkApproach.CLEARANCE + gap,
         )
         .map((p: IAutoMovieVector3): IAutoMovieVector3 => ({ ...p, y: 0 }));
 

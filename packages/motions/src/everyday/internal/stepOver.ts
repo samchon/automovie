@@ -13,18 +13,13 @@ import type {
   IAutoMovieVector3,
   IAutoMoviePoseResolution,
 } from "@automovie/interface";
-
-import { stand } from "../../compose/locomotion/stand";
-import { standUpright } from "../../compose/locomotion/standUpright";
 import { HumanSupportFrame } from "../../carrier/internal/HumanSupportFrame";
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
-import { HumanTrunkPose } from "../../compose/internal/HumanTrunkPose";
 import { StandData } from "../../compose/locomotion/StandData";
 import { walk } from "../../compose/locomotion/walk";
 import { walkFootStance } from "../../compose/locomotion/walkFootStance";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
-import { lowerHumanPosture } from "../../posture/internal/lowerHumanPosture";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { HumanTrunk } from "./HumanTrunk";
 import { stepOverPath } from "./stepOverPath";
@@ -32,6 +27,12 @@ import { stepOverSwing } from "./stepOverSwing";
 import { humanFootOffset } from "../../posture/internal/humanFootOffset";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
+import { HUMAN_POSTURE_KNEE } from "../../posture/internal/HUMAN_POSTURE_KNEE";
+import { prepareLowerHumanPosture } from "../../posture/internal/lowerHumanPosture";
+import { prepareHumanPostureShort } from "../../posture/internal/lowerHumanPosture";
+import { humanTrunkPosePivot } from "../../compose/internal/HumanTrunkPose";
+import { readUpright } from "../../compose/locomotion/standUpright";
+import { standRelaxed } from "../../compose/locomotion/standRelaxed";
 
 /*
  * Stepping over a low obstacle placed in the scene, a kerb or a hurdle
@@ -231,16 +232,16 @@ export namespace stepOver {
     }
 
     const inclined: ReturnType<typeof HumanTrunk.incline> = HumanTrunk.incline(
-      standUpright.of(body).joints,
+      readUpright(body).joints,
       walk.LEAN,
     );
-    const relaxed: IAutoMovieMotionHumanPosture["joints"] = stand.relaxed(body);
+    const relaxed: IAutoMovieMotionHumanPosture["joints"] = standRelaxed(body);
     // The lowering a swinging leg needs to reach its landing with the knee
     // flexed no less than a planted leg's least flexion.
-    const lower: ReturnType<typeof lowerHumanPosture.prepare> =
-      lowerHumanPosture.prepare(body);
-    const short: ReturnType<typeof lowerHumanPosture.prepareShort> =
-      lowerHumanPosture.prepareShort(body, lowerHumanPosture.KNEE);
+    const lower: ReturnType<typeof prepareLowerHumanPosture> =
+      prepareLowerHumanPosture(body);
+    const short: ReturnType<typeof prepareHumanPostureShort> =
+      prepareHumanPostureShort(body, HUMAN_POSTURE_KNEE);
     const knees: Record<
       AutoMovieHumanSide,
       ReturnType<typeof HumanFrame.preparePoint>
@@ -407,7 +408,7 @@ export namespace stepOver {
         const resolution: IAutoMoviePoseResolution.Getter =
           prepareHumanPoseResolution(source);
         const posture: IAutoMovieMotionHumanPosture = lower(
-          HumanTrunkPose.pivot(
+          humanTrunkPosePivot(
             body,
             {
               root,

@@ -19,11 +19,11 @@ import {
 import { TestValidator } from "@nestia/e2e";
 
 import { AutoMovieMotionHumanDefaults } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanDefaults";
-import { stand } from "../../../../../packages/motions/src/compose/locomotion/stand";
 import { HumanColliders } from "../../../../../packages/motions/src/posture/internal/HumanColliders";
 import { panToss } from "../../../../../packages/motions/src/tasks/internal/panToss";
 import { assertTakeClean } from "../../internal/assertTakeClean";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
+import { standRelaxed } from "../../../../../packages/motions/src/compose/locomotion/standRelaxed";
 
 /**
  * A performer holding a prop from the film's start stands in the carrying
@@ -47,7 +47,7 @@ import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
  */
 export async function test_motions_perform_initial_hold_stance(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-  const relaxed: ReturnType<typeof stand.relaxed> = stand.relaxed(body);
+  const relaxed: ReturnType<typeof standRelaxed> = standRelaxed(body);
   const carry = AutoMovieMotionHumanDefaults.ENTRIES["carry.elbow"].value;
   const elbow: number = typeof carry === "number" ? carry : NaN;
 

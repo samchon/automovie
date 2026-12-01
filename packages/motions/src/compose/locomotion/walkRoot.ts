@@ -10,8 +10,8 @@ import type {
 } from "@automovie/interface";
 
 import { HumanFrame } from "../../posture/internal/HumanFrame";
-import { lowerHumanPosture } from "../../posture/internal/lowerHumanPosture";
 import { WalkPace } from "./WalkPace";
+import { HUMAN_POSTURE_KNEE } from "../../posture/internal/HUMAN_POSTURE_KNEE";
 
 /*
  * Prepare the fixed body/phase terms of a stepping take's root and gait amount.
@@ -53,7 +53,7 @@ export function walkRoot(
   const bobScale: number = similar * pendulum;
 
   // The planned root sits as far under the entry root as the stance knee's
-  // least flexion (`lowerHumanPosture.KNEE`) shortens the leg, so no
+  // least flexion (`HUMAN_POSTURE_KNEE`) shortens the leg, so no
   // planted leg is planned at full stretch: the hip-to-ankle chord of a knee
   // bent `KNEE` is `sqrt(a^2 + b^2 + 2 a b cos KNEE)` against `a + b`.
   const thigh: number = props.body.measure.thigh;
@@ -62,7 +62,7 @@ export function walkRoot(
     Math.sqrt(
       thigh * thigh +
         shank * shank +
-        2 * thigh * shank * Math.cos((lowerHumanPosture.KNEE * Math.PI) / 180),
+        2 * thigh * shank * Math.cos((HUMAN_POSTURE_KNEE * Math.PI) / 180),
     ) -
     (thigh + shank);
   const gathers: number = props.first + T;
@@ -159,7 +159,7 @@ export function walkRoot(
     amount,
     root: (t: number): IAutoMovieVector3 => {
       const fade: number =
-        1 - AutoMovieEngineMotionSampling.minimumJerkShare(t / walkRoot.FADE);
+        1 - AutoMovieEngineMotionSampling.minimumJerkShare(t / WalkPace.FIRST);
       const point: IAutoMovieVector3 = planned(t);
       return {
         x: point.x + offset.x * fade,
@@ -218,13 +218,6 @@ export namespace walkRoot {
    * phases of gait).
    */
   export const LOADING: number = 0.1;
-
-  /*
-   * Seconds over which the entry root's offset from the planned path fades: the
-   * gait's initiation (`WalkPace.FIRST`, Brenière, Do and Bouisset 1987), over
-   * which the body leaves its standing root.
-   */
-  export const FADE: number = WalkPace.FIRST;
 }
 interface IPropsBob { mean: number; amplitude: number }
 

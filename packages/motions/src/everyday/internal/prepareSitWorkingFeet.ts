@@ -12,21 +12,20 @@ import type {
   IAutoMovieMotionHumanSit,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
-import { stand } from "../../compose/locomotion/stand";
 import { HumanSupportFrame } from "../../carrier/internal/HumanSupportFrame";
 import { unloadedFoot } from "../../carrier/internal/unloadedFoot";
 import { StandData } from "../../compose/locomotion/StandData";
 import { walk } from "../../compose/locomotion/walk";
 import { hipJoints } from "../../posture/internal/hipJoints";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
-import { lowerHumanPosture } from "../../posture/internal/lowerHumanPosture";
 import { seated } from "./seated";
 import { sitPlace } from "./sitPlace";
 import { walkLongestStep } from "../../compose/locomotion/walk";
-import { prepareStandLegs } from "../../compose/locomotion/stand";
 import { walkWalking } from "../../compose/locomotion/walk";
 import { prepareWalkFootSwing } from "../../compose/locomotion/walkFoot";
+import { prepareLowerHumanPosture } from "../../posture/internal/lowerHumanPosture";
+import { prepareStandingLegs } from "../../compose/locomotion/prepareStandingLegs";
+import { standRoot } from "../../compose/locomotion/standRoot";
 
 /*
  * A fixed work seat may need a short stance adjustment before lowering. Find
@@ -125,12 +124,12 @@ export function prepareSitWorkingFeet(
     right: AutoMovieEngineVector3.add(initial.right, displacement),
   };
   const yaw: number = entry.posture.yaw;
-  const legs: ReturnType<typeof prepareStandLegs> = prepareStandLegs(
+  const legs: ReturnType<typeof prepareStandingLegs> = prepareStandingLegs(
     body,
     yaw,
   );
-  const fromRoot: IAutoMovieVector3 = stand.root(body, initial, yaw);
-  const toRoot: IAutoMovieVector3 = stand.root(body, feet, yaw);
+  const fromRoot: IAutoMovieVector3 = standRoot(body, initial, yaw);
+  const toRoot: IAutoMovieVector3 = standRoot(body, feet, yaw);
   const next: IAutoMovieMotionHumanPosture = {
     root: toRoot,
     yaw,
@@ -174,8 +173,8 @@ export function prepareSitWorkingFeet(
         lift: gait.lift,
       }),
   );
-  const lower: ReturnType<typeof lowerHumanPosture.prepare> =
-    lowerHumanPosture.prepare(body);
+  const lower: ReturnType<typeof prepareLowerHumanPosture> =
+    prepareLowerHumanPosture(body);
   const contacts: IAutoMovieMotionHumanContactWindow[] = [
     plant(order[1]!, 0, step / duration),
     plant(order[0]!, step / duration, 1),
@@ -200,7 +199,7 @@ export function prepareSitWorkingFeet(
         // The pelvis progresses over the ankle midpoint. A lifted ankle
         // must not raise the pelvis above the stance ankle's floor.
         const root: IAutoMovieVector3 = {
-          ...stand.root(body, ankles, yaw),
+          ...standRoot(body, ankles, yaw),
           y: fromRoot.y + ((toRoot.y - fromRoot.y) * time) / duration,
         };
         const limbs: IAutoMovieMotionHumanPosture["limbs"] = legs(root, ankles);

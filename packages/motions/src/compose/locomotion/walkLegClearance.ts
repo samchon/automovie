@@ -1,18 +1,6 @@
-import {
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
-import type {
-  AutoMovieHumanoidBone,
-  IAutoMovieMotionHumanAuditTangleModel,
-  IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanColliders,
-  IAutoMovieMotionHumanWalkLegClearance,
-  IAutoMovieVector3,
-} from "@automovie/interface";
+import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import type { AutoMovieHumanoidBone, IAutoMovieMotionHumanAuditTangleModel, IAutoMovieMotionHumanColliders, IAutoMovieMotionHumanWalkLegClearance, IAutoMovieVector3 } from "@automovie/interface";
 import { walkLegCapsules } from "./walkLegCapsules";
-import { prepareWalkLegCapsules } from "./walkLegCapsules";
 import { walkLegCapsulesToes } from "./walkLegCapsules";
 import { prepareWalkLegCapsulesApart } from "./walkLegCapsules";
 import { walkLegCapsulesBones } from "./walkLegCapsules";
@@ -31,25 +19,6 @@ import { prepareWalkLegBindingRelative } from "./walkLegBinding";
  * the audit would find them run through each other.
  */
 export namespace walkLegClearance {
-  /*
-   * How far two legs may pass into each other beyond their reference depths,
-   * metres: the skin's give, the tangle audit's own limit
-   * (`AutoMovieEngineFilmTolerance.SELF`).
-   */
-  export const BOUND: number = AutoMovieEngineFilmTolerance.SELF;
-}
-
-/*
- * Prepare one body's leg-collider geometry for a search that reads its legs'
- * clearance many times (`walkLegCapsules.prepare`).
- * Parameter body: The body, whose rest joints and profile stay fixed while the
- * preparation is used.
- * Returns: The preparation `excess` reads.
- */
-export function prepareWalkLegClearance(
-  body: IAutoMovieMotionHumanBody,
-): walkLegCapsules.IPrepared {
-  return prepareWalkLegCapsules(body);
 }
 
 /*

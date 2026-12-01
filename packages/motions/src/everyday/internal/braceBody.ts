@@ -16,7 +16,6 @@ import { rangeSteppingFoot } from "../../compose/locomotion/rangeSteppingFoot";
 import { HUMAN_ARM_TRAJECTORY_STEP } from "../../compose/internal/AutoMovieMotionHumanArmTrajectory";
 import { AutoMovieMotionHumanHand } from "../../compose/internal/AutoMovieMotionHumanHand";
 import { prepareHumanPostureCorrection } from "../../compose/internal/prepareHumanPostureCorrection";
-import { lowerHumanPosture } from "../../posture/internal/lowerHumanPosture";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { prepareHumanSampledTrajectory } from "../../posture/internal/prepareHumanSampledTrajectory";
 import { HumanBalance } from "./HumanBalance";
@@ -24,7 +23,8 @@ import { HumanTrunk } from "./HumanTrunk";
 import type { prepareGroundedBalance } from "./prepareGroundedBalance";
 import { rangeSteppingFootPitch } from "../../compose/locomotion/rangeSteppingFoot";
 import { walkLegDorsal } from "../../compose/locomotion/walkLeg";
-import { prepareStandLegs } from "../../compose/locomotion/stand";
+import { prepareLowerHumanPosture } from "../../posture/internal/lowerHumanPosture";
+import { prepareStandingLegs } from "../../compose/locomotion/prepareStandingLegs";
 
 /*
  * A brace's posture without its arms at a second (`brace.plan`): the root, lean
@@ -55,8 +55,8 @@ export function braceBody(scope: braceBody.IScope): braceBody.BodyAt {
   }: braceBody.IScope = scope;
   // The posture without its arms at a second: the root, lean and legs on
   // the set curve, and the hands opened flat once the brace begins.
-  const lower: ReturnType<typeof lowerHumanPosture.prepare> =
-    lowerHumanPosture.prepare(body);
+  const lower: ReturnType<typeof prepareLowerHumanPosture> =
+    prepareLowerHumanPosture(body);
 
   // The posture on the set curve before the grounded balance.
   function rawAt(
@@ -250,7 +250,7 @@ export namespace braceBody {
     /*
      * The legs' goals on a root (`stand.prepareLegs`).
      */
-    legsAt: ReturnType<typeof prepareStandLegs>;
+    legsAt: ReturnType<typeof prepareStandingLegs>;
 
     /*
      * The grounded balance's adjustment.

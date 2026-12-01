@@ -7,17 +7,17 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
-import { stand } from "../../compose/locomotion/stand";
 import { humanArmTargetGoal } from "../../compose/internal/AutoMovieMotionHumanArmTarget";
 import { humanTargetHand } from "../../compose/internal/AutoMovieMotionHumanTarget";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { blendHumanJoint } from "../../posture/internal/blendHumanJoint";
 import { hipJoints } from "../../posture/internal/hipJoints";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { prepareHumanShapeBlend } from "../../posture/internal/prepareHumanShapeBlend";
 import { prepareCrawlPalms } from "./prepareCrawlPalms";
+import { blendHumanJointBetween } from "../../posture/internal/blendHumanJoint";
+import { prepareBlendHumanJoint } from "../../posture/internal/blendHumanJoint";
+import { standRelaxed } from "../../compose/locomotion/standRelaxed";
 
 /*
  * The pieces the crawls on the hands share: where a wrist stands over its flat
@@ -202,19 +202,19 @@ export namespace crawlFrame {
   ) => IAutoMovieMotionHumanPosture {
     function arm(side: AutoMovieHumanSide): IArmReaders["left"] {
       return {
-        upper: blendHumanJoint.between(
+        upper: blendHumanJointBetween(
           body,
           `${side}UpperArm`,
           held[side].upper,
           toward[side].upper,
         ),
-        lower: blendHumanJoint.between(
+        lower: blendHumanJointBetween(
           body,
           `${side}LowerArm`,
           held[side].lower,
           toward[side].lower,
         ),
-        hand: blendHumanJoint.between(
+        hand: blendHumanJointBetween(
           body,
           `${side}Hand`,
           held[side].hand,
@@ -258,7 +258,7 @@ export namespace crawlFrame {
       pitch: degrees * share,
       roll: 0,
       joints: {
-        ...stand.relaxed(body),
+        ...standRelaxed(body),
         neck: [neck * share, 0, 0],
         hips: [0, 0, hike],
         spine: [0, 0, -(1 - CHEST) * hike],
@@ -355,10 +355,10 @@ export namespace crawlFrame {
       ...posture.joints,
     };
     const limbs: IAutoMovieMotionHumanPosture["limbs"] = { ...posture.limbs };
-    const blend: ReturnType<typeof blendHumanJoint.prepare> | undefined =
+    const blend: ReturnType<typeof prepareBlendHumanJoint> | undefined =
       prepared !== undefined || share <= 0 || share >= 1
         ? undefined
-        : blendHumanJoint.prepare(body);
+        : prepareBlendHumanJoint(body);
     for (const side of ["left", "right"] as const) {
       const from: IAutoMovieMotionHumanArmAngles.IAngles = held[side];
       const to: IAutoMovieMotionHumanArmAngles.IAngles = toward[side];
@@ -417,7 +417,7 @@ export namespace crawlFrame {
    */
   type IArmReaders = Record<
     AutoMovieHumanSide,
-    Record<ArmReadersEntryEntry, ReturnType<typeof blendHumanJoint.between>>
+    Record<ArmReadersEntryEntry, ReturnType<typeof blendHumanJointBetween>>
   >;
 }
 

@@ -24,9 +24,6 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
-import { stand } from "../../compose/locomotion/stand";
-import { standUpright } from "../../compose/locomotion/standUpright";
 import { HumanSupportFrame } from "../../carrier/internal/HumanSupportFrame";
 import { humanArmPlannedTogether } from "../../compose/internal/AutoMovieMotionHumanArmPlanned";
 import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
@@ -41,7 +38,6 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import { HumanArmSwing } from "../../posture/internal/HumanArmSwing";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
-import { blendHumanJoint } from "../../posture/internal/blendHumanJoint";
 import { hipJoints } from "../../posture/internal/hipJoints";
 import { humanHangingGoals } from "../../posture/internal/humanHangingGoals";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
@@ -51,7 +47,13 @@ import { HumanMountPush } from "./HumanMountPush";
 import { HumanSwungLeg } from "./HumanSwungLeg";
 import { prepareMountHang } from "./prepareMountHang";
 import { prepareMountOffFloor } from "./prepareMountOffFloor";
-import { prepareStandLegs } from "../../compose/locomotion/stand";
+import { blendHumanJointBetween } from "../../posture/internal/blendHumanJoint";
+import { humanPostureHeadingAngles } from "../../posture/internal/humanPostureHeading";
+import { prepareStandingLegs } from "../../compose/locomotion/prepareStandingLegs";
+import { standRoot } from "../../compose/locomotion/standRoot";
+import { standRelaxed } from "../../compose/locomotion/standRelaxed";
+import { readUpright } from "../../compose/locomotion/standUpright";
+import type { TrajectoryHumanLegsSeeded } from "../../compose/internal/TrajectoryHumanLegsSeeded";
 
 /*
  * Getting off a high seat onto the floor: what `rise` plans where a foot is off
@@ -148,11 +150,11 @@ export namespace HumanMountOff {
           )
         : undefined;
     const exitHeading:
-      | ReturnType<typeof humanPostureHeading.angles>
+      | ReturnType<typeof humanPostureHeadingAngles>
       | undefined =
       carriedSeat === undefined
         ? undefined
-        : humanPostureHeading.angles(carriedSeat.end.rotation);
+        : humanPostureHeadingAngles(carriedSeat.end.rotation);
     const yaw: number = exitHeading?.yaw ?? entry.posture.yaw;
     const start: IAutoMovieVector3 =
       carriedSeat === undefined || exitHeading === undefined
@@ -162,7 +164,7 @@ export namespace HumanMountOff {
             ...exitHeading,
             root: carriedSeat.end.position,
           });
-    const legged: ReturnType<typeof prepareStandLegs> = prepareStandLegs(
+    const legged: ReturnType<typeof prepareStandingLegs> = prepareStandingLegs(
       body,
       yaw,
     );
@@ -206,7 +208,7 @@ export namespace HumanMountOff {
       right: floorPlace("right"),
     };
     const goal: IAutoMovieVector3 = seated.socket(body, {
-      root: stand.root(body, landing, yaw),
+      root: standRoot(body, landing, yaw),
       yaw,
       pitch: 0,
       roll: 0,
@@ -218,8 +220,8 @@ export namespace HumanMountOff {
     const standing: number = 0.9 * duration;
     const hop: number = sideways ? HumanMount.HOP * m.thigh : 0;
     const relaxed: IAutoMovieMotionHumanPosture["joints"] = {
-      ...stand.relaxed(body),
-      ...standUpright.of(body).joints,
+      ...standRelaxed(body),
+      ...readUpright(body).joints,
     };
     const crossing: readonly [number, number] = sideways
       ? [0.3 * duration, 0.8 * duration]
@@ -243,7 +245,7 @@ export namespace HumanMountOff {
         ? []
         : TRUNK.map((bone: AutoMovieHumanoidBone) => ({
             bone,
-            read: blendHumanJoint.between(
+            read: blendHumanJointBetween(
               body,
               bone,
               enteredJoints[bone] ?? [0, 0, 0],
@@ -260,7 +262,7 @@ export namespace HumanMountOff {
         const frame: IAutoMovieRigidTransform = carriedSeat.at(t);
         return {
           root: frame.position,
-          ...humanPostureHeading.angles(frame.rotation),
+          ...humanPostureHeadingAngles(frame.rotation),
           joints: enteredJoints,
         };
       }
@@ -293,13 +295,13 @@ export namespace HumanMountOff {
         const root: IAutoMovieVector3 = seated.root(
           body,
           socket,
-          humanPostureHeading.angles(rotation),
+          humanPostureHeadingAngles(rotation),
         );
         const moving: IAutoMovieRigidTransform | undefined = seatMotion?.(
           t - seatOff,
         );
-        const heading: ReturnType<typeof humanPostureHeading.angles> =
-          humanPostureHeading.angles(
+        const heading: ReturnType<typeof humanPostureHeadingAngles> =
+          humanPostureHeadingAngles(
             moving === undefined
               ? rotation
               : AutoMovieEngineQuaternion.multiply(moving.rotation, rotation),
@@ -649,7 +651,7 @@ export namespace HumanMountOff {
       }
       return at;
     }
-    const legs: trajectoryHumanLegs.Seeded = trajectoryHumanLegs({
+    const legs: TrajectoryHumanLegsSeeded = trajectoryHumanLegs({
       body,
       posture: flying,
       span: { start: 0, end: lastLanding },

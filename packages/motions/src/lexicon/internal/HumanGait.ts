@@ -31,6 +31,7 @@ import { walkCadencePeriod } from "../../compose/locomotion/walkCadence";
 import { walkStationResolve } from "../../compose/locomotion/walkStation";
 import { walkStationRests } from "../../compose/locomotion/walkStation";
 import { walkWalking } from "../../compose/locomotion/walk";
+import { walkCuts } from "../../compose/locomotion/walkCuts";
 
 /*
  * Named ways of going somewhere on foot; the composition gives the destination.
@@ -372,7 +373,7 @@ export namespace HumanGait {
     {
       name: "drunk",
       family: walk.name,
-      interrupts: walk.interrupts,
+      interrupts: walkCuts,
       yields: walk.yields,
       plan: (
         context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanGait.IParams>,

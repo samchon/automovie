@@ -23,7 +23,6 @@ import { HumanSupportCarry } from "../../carrier/internal/HumanSupportCarry";
 import { swungArms } from "../../carrier/internal/swungArms";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
-import { HumanTrunkPose } from "../internal/HumanTrunkPose";
 import { hipJoints } from "../../posture/internal/hipJoints";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { lowerHumanPosture } from "../../posture/internal/lowerHumanPosture";
@@ -31,7 +30,6 @@ import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanP
 import { humanBaseStill } from "../internal/AutoMovieMotionHumanBase";
 import { motionClock } from "../internal/motionClock";
 import { stand } from "../locomotion/stand";
-import { standUpright } from "../locomotion/standUpright";
 import { walk } from "../locomotion/walk";
 import { walkRoot } from "../locomotion/walkRoot";
 import { climbStairsBounds } from "./climbStairsBounds";
@@ -53,6 +51,9 @@ import { climbStairsFlightFlight } from "./climbStairsFlight";
 import { prepareClimbStairsPrints } from "./climbStairsPrints";
 import { placeClimbStairsToes } from "./climbStairsToes";
 import { climbStairsCarryBoarded } from "./climbStairsCarry";
+import { humanTrunkPoseIncline, humanTrunkPosePivot } from "../internal/HumanTrunkPose";
+import { standRoot } from "../locomotion/standRoot";
+import { readUpright } from "../locomotion/standUpright";
 
 /*
  * The solver behind `AutoMovieMotionHumanStep.climbing` and `climb`: a flight
@@ -320,7 +321,7 @@ function climb<Instant extends string>(
       const footprint: climbStairsPrints.IPrint = print(side, level);
       now[side] = footprint;
       prints[side].push({ print: footprint, step: index + 1 });
-      const root: IAutoMovieVector3 = stand.root(
+      const root: IAutoMovieVector3 = standRoot(
         body,
         { left: now.left.placement.ankle, right: now.right.placement.ankle },
         yaw,
@@ -369,9 +370,9 @@ function climb<Instant extends string>(
 
   // The trunk inclines forward over the climb, more ascending than on the
   // level, shared by the pelvis and the spine.
-  const inclined: ReturnType<typeof HumanTrunkPose.incline> =
-    HumanTrunkPose.incline(
-      standUpright.of(body).joints,
+  const inclined: ReturnType<typeof humanTrunkPoseIncline> =
+    humanTrunkPoseIncline(
+      readUpright(body).joints,
       p.direction === "down" ? walk.LEAN : values.lean,
     );
   const contact: Record<AutoMovieHumanSide, IAutoMovieVector3> = {
@@ -385,7 +386,7 @@ function climb<Instant extends string>(
     seconds: number,
     read: IAutoMoviePoseResolution.Getter,
   ): climbStairsToes.IFrame => {
-    const placed: IAutoMovieMotionHumanPosture = HumanTrunkPose.pivot(
+    const placed: IAutoMovieMotionHumanPosture = humanTrunkPosePivot(
       body,
       {
         ...posture,

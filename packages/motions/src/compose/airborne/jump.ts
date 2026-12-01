@@ -27,11 +27,11 @@ import type { jumpPush } from "./jumpPush";
 import type { jumpPushEnd } from "./jumpPushEnd";
 import type { jumpState } from "./jumpState";
 import { jumpTakeoff } from "./jumpTakeoff";
-import { standUpright } from "../locomotion/standUpright";
 import { humanFootOffset } from "../../posture/internal/humanFootOffset";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
 import { jumpPathUnwrap } from "./jumpPath";
 import { jumpAirborneKnee } from "./jumpAirborne";
+import { readUpright } from "../locomotion/standUpright";
 
 /*
  * A jump to a floor point: a push-off from a planted foot, a ballistic flight
@@ -260,7 +260,7 @@ export function planJump(
       : support;
   const ball: IAutoMovieVector3 = prepareHumanFootPoint(body, takeoff, "mtp")(flat);
   const upright: IAutoMovieMotionHumanStandUpright.IAlignment =
-    standUpright.of(body);
+    readUpright(body);
   const model: IAutoMovieResolveCenterOfMass.IModel = body.massModel;
   // Take-off and touchdown roots. The take-off foot rises about its toes'
   // joint, which carries its ankle toward the toes, so the root leads the

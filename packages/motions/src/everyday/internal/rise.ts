@@ -27,7 +27,6 @@ import { HUMAN_ARM_TRAJECTORY_STEP } from "../../compose/internal/AutoMovieMotio
 import { motionManner } from "../../compose/internal/motionManner";
 import { prepareHumanPostureCorrection } from "../../compose/internal/prepareHumanPostureCorrection";
 import { stand } from "../../compose/locomotion/stand";
-import { standUpright } from "../../compose/locomotion/standUpright";
 import { HumanPhysics } from "../../law/internal/HumanPhysics";
 import { HumanMountOff } from "../../lexicon/internal/HumanMountOff";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
@@ -42,7 +41,10 @@ import { riseBody } from "./riseBody";
 import { riseSeatOff } from "./riseSeatOff";
 import { seated } from "./seated";
 import { seatedTrajectory } from "./seatedTrajectory";
-import { prepareStandLegs } from "../../compose/locomotion/stand";
+import { prepareStandingLegs } from "../../compose/locomotion/prepareStandingLegs";
+import { standRelaxed } from "../../compose/locomotion/standRelaxed";
+import { readUpright } from "../../compose/locomotion/standUpright";
+import { standRoot } from "../../compose/locomotion/standRoot";
 
 /*
  * Standing up from a seat, in the four phases of sit-to-stand (Schenkman,
@@ -186,7 +188,7 @@ export namespace rise {
       seatedTrajectory.descent(r) *
       motionManner(context, context.params.manner).tempo;
     const yaw: number = context.entry.posture.yaw;
-    const legged: ReturnType<typeof prepareStandLegs> = prepareStandLegs(
+    const legged: ReturnType<typeof prepareStandingLegs> = prepareStandingLegs(
       body,
       yaw,
     );
@@ -210,8 +212,8 @@ export namespace rise {
       yaw,
     );
     const relaxed: IAutoMovieMotionHumanPosture["joints"] = {
-      ...stand.relaxed(body),
-      ...standUpright.of(body).joints,
+      ...standRelaxed(body),
+      ...readUpright(body).joints,
     };
 
     // Shallow sitting first: the pelvis edges forward on the seat until the
@@ -334,7 +336,7 @@ export namespace rise {
     });
 
     // The standing posture the rise ends in: the stand law's pelvis over the drawn feet.
-    const standRoot: IAutoMovieVector3 = stand.root(body, drawn, yaw);
+    const standRoot: IAutoMovieVector3 = standRoot(body, drawn, yaw);
     const goal: IAutoMovieVector3 = seated.socket(body, {
       root: standRoot,
       yaw,

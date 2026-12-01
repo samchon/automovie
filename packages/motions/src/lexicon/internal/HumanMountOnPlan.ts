@@ -47,7 +47,9 @@ import type { prepareCoupledMount } from "./prepareCoupledMount";
 import { prepareMountHang } from "./prepareMountHang";
 import { prepareMountMaterialSeat } from "./prepareMountMaterialSeat";
 import { prepareMountTransfer } from "./prepareMountTransfer";
-import { prepareStandLegs } from "../../compose/locomotion/stand";
+import { humanPostureHeadingAngles } from "../../posture/internal/humanPostureHeading";
+import { prepareStandingLegs } from "../../compose/locomotion/prepareStandingLegs";
+import type { TrajectoryHumanLegsSeeded } from "../../compose/internal/TrajectoryHumanLegsSeeded";
 
 /*
  * Plan getting onto a seat.
@@ -121,7 +123,7 @@ export function HumanMountOnPlan(
           2 * (1 + 0.6 * Math.max(0, seated.ratio(body, seat, under) - 1)),
         )) * motionManner(context, context.params.manner).tempo;
   const duration: number = climb + hold;
-  const legged: ReturnType<typeof prepareStandLegs> = prepareStandLegs(
+  const legged: ReturnType<typeof prepareStandingLegs> = prepareStandingLegs(
     body,
     yaw0,
   );
@@ -772,7 +774,7 @@ export function HumanMountOnPlan(
     body,
     context.entry.posture,
   );
-  const legs: trajectoryHumanLegs.Seeded = trajectoryHumanLegs({
+  const legs: TrajectoryHumanLegsSeeded = trajectoryHumanLegs({
     body,
     posture: support,
     span: { start: 0, end: duration },
@@ -817,7 +819,7 @@ export function HumanMountOnPlan(
     return {
       ...posture,
       root: carried.position,
-      ...humanPostureHeading.angles(carried.rotation),
+      ...humanPostureHeadingAngles(carried.rotation),
     };
   }
   function supported(t: number): IAutoMovieMotionHumanPosture {

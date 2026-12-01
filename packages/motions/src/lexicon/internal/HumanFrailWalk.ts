@@ -13,6 +13,7 @@ import { walk } from "../../compose/locomotion/walk";
 import { walkSteps } from "../../compose/locomotion/walkSteps";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { walkWalking } from "../../compose/locomotion/walk";
+import { walkCuts } from "../../compose/locomotion/walkCuts";
 
 /*
  * The walk of a frail older person, graded by `severity` from the ordinary walk
@@ -109,7 +110,7 @@ export namespace HumanFrailWalk {
   export const frailWalk: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanFrailWalk> =
     {
       name: "frailWalk",
-      interrupts: walk.interrupts,
+      interrupts: walkCuts,
       plan: (
         context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanFrailWalk>,
       ): IAutoMovieMotionHumanActionPlan => {

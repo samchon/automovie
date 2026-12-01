@@ -29,7 +29,7 @@ import { HumanMount } from "./HumanMount";
 import { admitCarExitSill } from "./admitCarExitSill";
 import { carExitAnkleAt } from "./carExitAnkleAt";
 import { verifyCarExitSill } from "./verifyCarExitSill";
-import { standLegs } from "../../compose/locomotion/stand";
+import { standingLegs } from "../../compose/locomotion/standingLegs";
 
 /*
  * Static rear-seat egress via the adjacent, already-open door. Shippen (2012,
@@ -217,7 +217,7 @@ export namespace HumanTravelCarExit {
           yaw,
           limbs: {},
         };
-        poseAtEdge.limbs = standLegs(body, poseAtEdge.root, yaw, ankles);
+        poseAtEdge.limbs = standingLegs(body, poseAtEdge.root, yaw, ankles);
         function planted(side: AutoMovieHumanSide): Feet["left"] {
           return {
             ...entry.feet[side],

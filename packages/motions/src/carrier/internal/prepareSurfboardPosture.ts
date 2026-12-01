@@ -21,7 +21,7 @@ import { HumanSurfaceBoardContact } from "./HumanSurfaceBoardContact";
 import type { HumanSurfaceBoardData } from "./HumanSurfaceBoardData";
 import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
-import { standLegs } from "../../compose/locomotion/stand";
+import { standingLegs } from "../../compose/locomotion/standingLegs";
 
 /*
  * The posture of a staged surfboard phrase (`prepareSurfboardPhrase`) at a
@@ -195,7 +195,7 @@ export function prepareSurfboardPosture(
       left: goals.left?.point ?? hip,
       right: goals.right?.point ?? hip,
     };
-    const legs: IAutoMovieMotionHumanPosture["limbs"] = standLegs(
+    const legs: IAutoMovieMotionHumanPosture["limbs"] = standingLegs(
       body,
       root,
       yaw,

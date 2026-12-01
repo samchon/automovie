@@ -25,7 +25,7 @@ import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
  * Parameter body: The body.
  * Returns: Its alignment.
  */
-function readUpright(
+export function readUpright(
   body: IAutoMovieMotionHumanBody,
 ): IAutoMovieMotionHumanStandUpright.IAlignment {
   return body.upright;
@@ -53,8 +53,6 @@ function readUpright(
  * preserve the posture's proportions across rigs.
  */
 export namespace standUpright {
-  /* The alignment of a body's quiet stance (`readUpright`). */
-  export const of: typeof readUpright = readUpright;
 
   /*
    * Hip midpoint ahead of the ankle midpoint, metres, at the planted entry. Di

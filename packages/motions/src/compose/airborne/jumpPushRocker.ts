@@ -10,18 +10,18 @@ import type {
 } from "@automovie/interface";
 
 import { HUMAN_ARM_TRAJECTORY_STEP } from "../internal/AutoMovieMotionHumanArmTrajectory";
-import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { hipJoints } from "../../posture/internal/hipJoints";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
-import { lowerHumanPosture } from "../../posture/internal/lowerHumanPosture";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { prepareHumanSampledTrajectory } from "../../posture/internal/prepareHumanSampledTrajectory";
 import { jumpPush } from "./jumpPush";
 import { walkLeg } from "../locomotion/walkLeg";
 import { prepareHumanFootPivot } from "../../posture/internal/prepareHumanFootPivot";
-import { humanFootOffset } from "../../posture/internal/humanFootOffset";
 import { prepareWalkLegHeelRise } from "../locomotion/walkLeg";
 import { jumpPushStanding } from "./jumpPush";
+import { prepareHumanFootOffset } from "../../posture/internal/humanFootOffset";
+import { HUMAN_POSTURE_KNEE } from "../../posture/internal/HUMAN_POSTURE_KNEE";
+import { prepareHumanPostureShort } from "../../posture/internal/lowerHumanPosture";
 
 /*
  * A jump push's take-off foot rocker (`jumpPush`): a foot entered on its heel
@@ -71,10 +71,10 @@ export function jumpPushRocker(
       : undefined;
   const ballAt: ReturnType<typeof prepareHumanFootPivot> =
     prepareHumanFootPivot(body, takeoff, "mtp", ball, supportHeading);
-  const heelContact: ReturnType<typeof humanFootOffset.prepare> | undefined =
-    lowered > 0 ? humanFootOffset.prepare(body, takeoff, "heel") : undefined;
-  const ballContact: ReturnType<typeof humanFootOffset.prepare> =
-    humanFootOffset.prepare(body, takeoff, "mtp");
+  const heelContact: ReturnType<typeof prepareHumanFootOffset> | undefined =
+    lowered > 0 ? prepareHumanFootOffset(body, takeoff, "heel") : undefined;
+  const ballContact: ReturnType<typeof prepareHumanFootOffset> =
+    prepareHumanFootOffset(body, takeoff, "mtp");
   const heelRise: ReturnType<typeof prepareWalkLegHeelRise> =
     prepareWalkLegHeelRise(
       body,
@@ -87,8 +87,8 @@ export function jumpPushRocker(
   // asked from flat to its take-off pitch, and no later than the ankle's
   // dorsal limit asks. A foot the walk held by that rule is met by it.
   // The rule reads the hip the planted leg stands from (`standing`).
-  const short: ReturnType<typeof lowerHumanPosture.prepareShort> =
-    lowerHumanPosture.prepareShort(body, lowerHumanPosture.KNEE);
+  const short: ReturnType<typeof prepareHumanPostureShort> =
+    prepareHumanPostureShort(body, HUMAN_POSTURE_KNEE);
   function ruled(
     phase: jumpPush.IPhase,
     resolution?: IAutoMoviePoseResolution.Getter,
@@ -143,7 +143,7 @@ export function jumpPushRocker(
       from: lowered,
       to: lowered + span,
       sample: (t: number): number[] => [ruled(sample(t), read)],
-      tolerance: { kind: "absolute", absolute: jumpPushRocker.TOLERANCE },
+      tolerance: { kind: "absolute", absolute: AutoMovieEngineRomTolerance },
       step: HUMAN_ARM_TRAJECTORY_STEP,
     });
   })();
@@ -181,11 +181,6 @@ export function jumpPushRocker(
  * What a jump push's rocker reads and what it is.
  */
 export namespace jumpPushRocker {
-  /*
-   * A heel rise's tolerance, degrees: the angular resolution its rule reads
-   * flat to (`AutoMovieEngineRomTolerance`), the bound AutoKnots places the rise's knots to.
-   */
-  export const TOLERANCE: number = AutoMovieEngineRomTolerance;
 
   /*
    * What a jump push builds its rocker from.
@@ -264,12 +259,12 @@ export namespace jumpPushRocker {
     /*
      * The heel's contact offset, while the foot comes flat.
      */
-    heelContact: ReturnType<typeof humanFootOffset.prepare> | undefined;
+    heelContact: ReturnType<typeof prepareHumanFootOffset> | undefined;
 
     /*
      * The toes' joint's contact offset.
      */
-    ballContact: ReturnType<typeof humanFootOffset.prepare>;
+    ballContact: ReturnType<typeof prepareHumanFootOffset>;
 
     /*
      * The take-off foot's pitch at a push sample.

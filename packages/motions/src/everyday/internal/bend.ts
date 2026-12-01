@@ -12,13 +12,12 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
-import { stand } from "../../compose/locomotion/stand";
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { chooseHumanTouchStance } from "../../compose/internal/AutoMovieMotionHumanTouchStance";
 import { bendLower } from "./bendLower";
 import { bendLowerSolve } from "./bendLowerSolve";
 import { planBendStrategy } from "./planBendStrategy";
+import { standRelaxed } from "../../compose/locomotion/standRelaxed";
 
 /*
  * Bending down to bring a hand to a low point (the floor, a low shelf, a note
@@ -151,7 +150,7 @@ export namespace bend {
       );
     const side: AutoMovieHumanSide = context.params.hand ?? "right";
     const elbow: number =
-      ((stand.relaxed(context.body)[`${side}LowerArm`]?.[0] ?? 0) * Math.PI) /
+      ((standRelaxed(context.body)[`${side}LowerArm`]?.[0] ?? 0) * Math.PI) /
       180;
     const upper: number = context.body.measure.upperArm;
     const lower: number = context.body.measure.forearm;

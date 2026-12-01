@@ -32,7 +32,9 @@ import { kneelWrite } from "./kneelWrite";
 import { prepareKneelBalance } from "./prepareKneelBalance";
 import { prepareKneelClock } from "./prepareKneelClock";
 import { prepareKneelPhases } from "./prepareKneelPhases";
-import { standPrepare } from "../../compose/locomotion/stand";
+import { motionClockSequence } from "../../compose/internal/motionClock";
+import { prepareStand } from "../../compose/locomotion/prepareStand";
+import { motionMannerTime } from "../../compose/internal/motionManner";
 
 /*
  * Kneeling from standing: on one knee (half kneel), on both knees upright, or
@@ -165,7 +167,7 @@ export namespace kneel {
       context,
       context.params.manner,
     );
-    const standAtDuration: ReturnType<typeof standPrepare> = standPrepare(
+    const standAtDuration: ReturnType<typeof prepareStand> = prepareStand(
       { ...context, params: {} },
       k,
     );
@@ -210,8 +212,8 @@ export namespace kneel {
       hold,
       rise,
     );
-    const display: IAutoMovieMotionClock = motionManner.time(
-      motionClock.sequence(
+    const display: IAutoMovieMotionClock = motionMannerTime(
+      motionClockSequence(
         phases.map(
           (p: kneelPhaseTable.IPhase): IPlanDisplayResult => ({
             name: p.name,

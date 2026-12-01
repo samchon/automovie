@@ -24,9 +24,6 @@ import type {
   IAutoMovieResolvedBone,
   IAutoMoviePoseResolution,
 } from "@automovie/interface";
-
-import { stand } from "../../compose/locomotion/stand";
-import { standUpright } from "../../compose/locomotion/standUpright";
 import { support } from "../../compose/locomotion/support";
 import type { supportTrajectory } from "../../compose/locomotion/supportTrajectory";
 import { humanRangeLimit } from "../../compose/internal/AutoMovieMotionHumanRange";
@@ -44,6 +41,8 @@ import { HumanMountRider } from "./HumanMountRider";
 import { supportContactOnFloors } from "../../compose/locomotion/supportContact";
 import { planSupport } from "../../compose/locomotion/support";
 import { readHumanLimbSeed } from "../../posture/internal/readHumanLimbSeed";
+import { standRelaxed } from "../../compose/locomotion/standRelaxed";
+import { readUpright } from "../../compose/locomotion/standUpright";
 
 /*
  * Getting into a car through its door, leg first: standing beside the door,
@@ -340,8 +339,8 @@ export namespace HumanTravelCar {
           pitch: sitPlace.BACKS.upright.pitch,
           roll: 0,
           joints: {
-            ...stand.relaxed(body),
-            ...standUpright.of(body).joints,
+            ...standRelaxed(body),
+            ...readUpright(body).joints,
             leftUpperLeg: [SEATED, 0, 0],
             rightUpperLeg: [SEATED, 0, 0],
             leftLowerLeg: [SEATED, 0, 0],

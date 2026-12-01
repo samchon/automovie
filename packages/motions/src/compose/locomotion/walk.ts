@@ -9,7 +9,6 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanStep } from "../../authoring/AutoMovieMotionHumanStep";
-import { walkCuts } from "./walkCuts";
 import { walkReach } from "./walkReach";
 import { walkRoot } from "./walkRoot";
 
@@ -51,12 +50,6 @@ export namespace walk {
    * The action's name.
    */
   export const name: AutoMovieMotionHumanActionName = "walk";
-
-  /*
-   * Cancel table (`walkCuts`).
-   */
-  export const interrupts: IAutoMovieMotionHumanActionLaw["interrupts"] =
-    walkCuts;
 
   /*
    * What a gait lets an overlay take: the arms it would swing, the hands and

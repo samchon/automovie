@@ -23,12 +23,9 @@ import type {
 } from "@automovie/interface";
 
 import { StandData } from "../../compose/locomotion/StandData";
-import { stand } from "../../compose/locomotion/stand";
-import { standUpright } from "../../compose/locomotion/standUpright";
 import { HumanSupportFrame } from "../../carrier/internal/HumanSupportFrame";
 import { humanBaseStill } from "../../compose/internal/AutoMovieMotionHumanBase";
 import { humanJointsAdd } from "../../compose/internal/AutoMovieMotionHumanJoints";
-import { HumanTrunkPose } from "../../compose/internal/HumanTrunkPose";
 import { placeHumanRoot } from "../../compose/internal/AutoMovieMotionHumanRoot";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { motionClock } from "../../compose/internal/motionClock";
@@ -40,6 +37,10 @@ import { wireFlightRoute } from "./wireFlightRoute";
 import { wireFlightTouches } from "./wireFlightTouches";
 import { wrapReactionDegrees } from "./wrapReactionDegrees";
 import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
+import { humanTrunkPoseTilt } from "../../compose/internal/HumanTrunkPose";
+import { standRelaxed } from "../../compose/locomotion/standRelaxed";
+import { readUpright } from "../../compose/locomotion/standUpright";
+import { standRoot } from "../../compose/locomotion/standRoot";
 
 /*
  * A wire flight along an authored route (`IAutoMovieMotionHumanWireFlight`).
@@ -241,8 +242,8 @@ export namespace wireFlight {
     // (`stand.relaxed`). The shape's authored angles are blended toward from
     // it, so a bone the shape does not name keeps its hanging angle.
     const quiet: IAutoMovieMotionHumanPosture["joints"] = {
-      ...stand.relaxed(context.body),
-      ...standUpright.of(context.body).joints,
+      ...standRelaxed(context.body),
+      ...readUpright(context.body).joints,
     };
 
     // An end within the stance's own drop of the quiet standing height over
@@ -252,7 +253,7 @@ export namespace wireFlight {
       AutoMovieHumanSide,
       IAutoMovieMotionHumanFoot.IPlacement
     > = floorFeet(context.body, params.to, endYaw);
-    const standing: number = stand.root(
+    const standing: number = standRoot(
       context.body,
       { left: floor.left.ankle, right: floor.right.ankle },
       endYaw,
@@ -381,7 +382,7 @@ export namespace wireFlight {
             });
           },
         },
-        HumanTrunkPose.tilt({
+        humanTrunkPoseTilt({
           from: 0,
           to: seconds,
           angles: (t: number): IAutoMovieMotionHumanLean.IAngles => ({

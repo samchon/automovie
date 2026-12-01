@@ -11,18 +11,18 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanTrunkPose } from "../internal/HumanTrunkPose";
 import { HumanTrunk } from "../../everyday/internal/HumanTrunk";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { prepareWalkSwingSeams } from "./prepareWalkSwingSeams";
-import { stand } from "./stand";
-import { standUpright } from "./standUpright";
 import type { walkFoot } from "./walkFoot";
 import type { walkLocomoteSwings } from "./walkLocomoteSwings";
 import { walkReach } from "./walkReach";
 import { standAbduction } from "./stand";
+import { humanTrunkPosePivot } from "../internal/HumanTrunkPose";
+import { readUpright } from "./standUpright";
+import { standRelaxed } from "./standRelaxed";
 
 /*
  * Prepare one stepping take's standing alignment and assemble its posture
@@ -59,8 +59,8 @@ export function walkPosture(
   resolution?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[2],
 ) => IAutoMovieMotionHumanPosture {
   const upright: IAutoMovieMotionHumanStandUpright.IAlignment =
-    standUpright.of(body);
-  const relaxed: IAutoMovieMotionHumanPosture["joints"] = stand.relaxed(body);
+    readUpright(body);
+  const relaxed: IAutoMovieMotionHumanPosture["joints"] = standRelaxed(body);
   const abduction: number = standAbduction(body);
   const shapes: Record<
     AutoMovieHumanSide,
@@ -110,7 +110,7 @@ export function walkPosture(
       hips,
       leftToes: [reached.left.toes, 0, 0],
       rightToes: [reached.right.toes, 0, 0],
-      chest: [inclined.joints.chest?.[0] ?? 0, 0, -walkPosture.CHEST * swing],
+      chest: [inclined.joints.chest?.[0] ?? 0, 0, -walkPosture.PELVIS * swing],
     };
     if (swinging) {
       // The arms hang their standing clearance out from the body plus the
@@ -157,7 +157,7 @@ export function walkPosture(
       if (flight !== undefined && adjust !== undefined)
         adjust(side, flight, limbs[`${side}Leg`]!, joints);
     }
-    return HumanTrunkPose.pivot(
+    return humanTrunkPosePivot(
       body,
       { root, yaw, pitch: 0, roll: 0, joints, limbs },
       { pitch: inclined.pitch, roll: 0 },
@@ -207,13 +207,4 @@ export namespace walkPosture {
    * Burnfield, normal gait kinematics: about 4° each).
    */
   export const PELVIS: number = 4;
-
-  /*
-   * The chest's counter-rotation against the stride at full gait, degrees: the
-   * pelvis's own turn, mirrored. The thorax turns against the pelvis at
-   * ordinary walking speeds (relative phase about -140° at 1.5 m/s, Lamoth et
-   * al. 2002, Spine 27:E92); its equal amplitude, keeping the shoulders square
-   * to the way, is the provisional part, no thorax amplitude having been read.
-   */
-  export const CHEST: number = PELVIS;
 }

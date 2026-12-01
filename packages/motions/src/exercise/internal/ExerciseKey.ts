@@ -1,9 +1,8 @@
 import { AutoMovieEngineKinematics, AutoMovieEngineVector3 } from "@automovie/engine";
 import type { AutoMovieHumanoidBone, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanExerciseKey, IAutoMovieMotionHumanJoints, IAutoMovieMotionHumanPosture, IAutoMoviePose, IAutoMovieResolvedBone, IAutoMovieVector3 } from "@automovie/interface";
-
-import { stand } from "../../compose/locomotion/stand";
 import { StrikingBody } from "../../striking/internal/StrikingBody";
 import { prepareExerciseKeyBlend } from "./prepareExerciseKeyBlend";
+import { standRelaxed } from "../../compose/locomotion/standRelaxed";
 
 /*
  * A keyed whole-body posture of an exercise: the body's tilt, its turn and its
@@ -31,7 +30,7 @@ export namespace ExerciseKey {
       roll: 0,
       yaw: 0,
       lift: 0,
-      joints: stand.relaxed(body),
+      joints: standRelaxed(body),
     };
   }
 

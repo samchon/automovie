@@ -17,7 +17,6 @@ import type {
 } from "@automovie/interface";
 
 import { stand } from "../../compose/locomotion/stand";
-import { standUpright } from "../../compose/locomotion/standUpright";
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { StandData } from "../../compose/locomotion/StandData";
 import { HumanPhysics } from "../../law/internal/HumanPhysics";
@@ -30,7 +29,10 @@ import { braceArms } from "./braceArms";
 import { braceBody } from "./braceBody";
 import { gestureHands } from "./gestureHands";
 import { prepareGroundedBalance } from "./prepareGroundedBalance";
-import { prepareStandLegs } from "../../compose/locomotion/stand";
+import { HUMAN_POSTURE_KNEE } from "../../posture/internal/HUMAN_POSTURE_KNEE";
+import { readUpright } from "../../compose/locomotion/standUpright";
+import { standRelaxed } from "../../compose/locomotion/standRelaxed";
+import { prepareStandingLegs } from "../../compose/locomotion/prepareStandingLegs";
 
 /*
  * Bracing for an expected impact, push or a falling body: the stance widens and
@@ -274,12 +276,12 @@ export namespace brace {
     const forward: number =
       (Math.atan2(toward.x, toward.z) * 180) / Math.PI - yaw;
     const upright: IAutoMovieMotionHumanPosture["joints"] =
-      standUpright.of(body).joints;
+      readUpright(body).joints;
     const relaxed: IAutoMovieMotionHumanPosture["joints"] = {
-      ...stand.relaxed(body),
+      ...standRelaxed(body),
       ...upright,
     };
-    const legsAt: ReturnType<typeof prepareStandLegs> = prepareStandLegs(
+    const legsAt: ReturnType<typeof prepareStandingLegs> = prepareStandingLegs(
       body,
       yaw,
     );
@@ -307,7 +309,7 @@ export namespace brace {
               right: back === "right" ? placed : feet.right,
             }),
           },
-          lowerHumanPosture.KNEE,
+          HUMAN_POSTURE_KNEE,
           resolution,
         );
       }

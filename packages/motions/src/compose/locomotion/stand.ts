@@ -16,12 +16,9 @@ import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { StandData } from "./StandData";
 import { prepareStand } from "./prepareStand";
-import { prepareStandingLegs } from "./prepareStandingLegs";
 import { standFeet } from "./standFeet";
 import { standRelaxed } from "./standRelaxed";
-import { standRoot } from "./standRoot";
 import { standStance } from "./standStance";
-import { standingLegs } from "./standingLegs";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /*
@@ -80,26 +77,6 @@ export namespace stand {
   export const SECONDS: number = 1.5;
 
   /*
-   * A body's relaxed hanging arms, clinical degrees: 12 degrees of elbow
-   * flexion, each hand in its position of rest (`HumanHand.shape`, relaxed),
-   * and the least shoulder abduction at which those relaxed hands lie beside
-   * the thighs, every digit clear of the rest of the body
-   * (`HumanDigitFit.depth` no more than zero) in the quiet stance. The
-   * abduction is found once per body by bisection between none and the
-   * shoulder's range, the depth falling as the arm swings out, until the
-   * bracket is no wider than the resolution to which a solver resolves a
-   * joint's angle (`AutoMovieEngineRomTolerance`, the engine's range owner, as the limb fits
-   * resolve theirs), and kept: a wider build hangs its arms wider.
-   * Parameter body: The body.
-   * Returns: Angles for both arms and hands.
-   */
-  export function relaxed(
-    body: IAutoMovieMotionHumanBody,
-  ): Partial<Record<AutoMovieHumanoidBone, readonly [number, number, number]>> {
-    return standRelaxed(body);
-  }
-
-  /*
    * Relaxed hanging arms with no body, clinical degrees: 5 degrees of shoulder
    * abduction, 12 of elbow flexion and the hands at rest. Kept only for the
    * laws whose key tables do not yet take the body; each is moving to
@@ -136,48 +113,6 @@ export namespace stand {
   ): Record<AutoMovieHumanSide, IAutoMovieVector3> {
     return standFeet(body, entry, yaw).flat;
   }
-
-  /*
-   * The root of a quiet stance over two ankle points: the pelvis over the
-   * feet's midpoint as it stands over its rest feet, shifted forward by the
-   * upright alignment's lean (`standUpright`), and `DROP` below its rest height
-   * above the mean ankle plane so the planted legs are not at full extension,
-   * and lowered where feet set wider or staggered than the rest feet would need
-   * a hip farther from its ankle than the quiet stance's, so each leg spans its
-   * foot with the quiet stance's knee. The single owner of standing root
-   * placement: any law that ends or rests standing on its feet places its root
-   * here.
-   * Parameter body: The body.
-   * Parameter feet: Ankle points, world metres.
-   * Parameter yaw: The heading, degrees.
-   * Returns: The root, world metres.
-   */
-  export function root(
-    body: IAutoMovieMotionHumanBody,
-    feet: Readonly<Record<AutoMovieHumanSide, IAutoMovieVector3>>,
-    yaw: number,
-  ): IAutoMovieVector3 {
-    return standRoot(body, feet, yaw, StandData.DROP);
-  }
-
-  /*
-   * The standing posture of a body with given arms, as `posture` stands it.
-   * Parameter body: The body.
-   * Parameter at: The floor point under the body, world metres.
-   * Parameter yaw: The heading, degrees.
-   * Parameter arms: The arms' and hands' angles, clinical degrees.
-   * Returns: The posture.
-   */
-  export function stance(
-    body: IAutoMovieMotionHumanBody,
-    at: IAutoMovieVector3,
-    yaw: number,
-    arms: Partial<
-      Record<AutoMovieHumanoidBone, readonly [number, number, number]>
-    >,
-  ): IAutoMovieMotionHumanPosture {
-    return standStance(body, at, yaw, arms);
-  }
 }
 
 /*
@@ -196,18 +131,7 @@ export function planStand(
 ): IAutoMovieMotionHumanActionPlan {
   const duration: number = context.params.hold ?? stand.SECONDS;
   AutoMovieMotionHumanRefusal.Bound.above("hold", duration, 0, "s");
-  return standPrepare(context, side)(duration);
-}
-
-/*
- * Prepare fixed entry geometry for probe and final-duration standing plans;
- * each positive duration retains its own settle, sway and streams.
- */
-export function standPrepare(
-  context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanStand.IParams>,
-  side: AutoMovieHumanSide = "right",
-): ReturnType<typeof prepareStand> {
-  return prepareStand(context, side);
+  return prepareStand(context, side)(duration);
 }
 
 /*
@@ -217,35 +141,7 @@ export function standPrepare(
  * Returns: Degrees.
  */
 export function standAbduction(body: IAutoMovieMotionHumanBody): number {
-  return stand.relaxed(body).leftUpperArm![1];
-}
-
-/*
- * Planted leg goals on given ankle points, knees bending forward.
- * Parameter body: The body.
- * Parameter root: The root, world metres.
- * Parameter yaw: The heading, degrees.
- * Parameter feet: Ankle points, world metres.
- * Returns: The leg goals.
- */
-export function standLegs(
-  body: IAutoMovieMotionHumanBody,
-  root: IAutoMovieVector3,
-  yaw: number,
-  feet: Record<AutoMovieHumanSide, IAutoMovieVector3>,
-): IAutoMovieMotionHumanPosture["limbs"] {
-  return standingLegs(body, root, yaw, feet, StandData.TOE_OUT);
-}
-
-/*
- * Prepare the invariant foot rotations and contacts of this body's fixed
- * heading; roots and ankle points remain per-query world-metre inputs.
- */
-export function prepareStandLegs(
-  body: IAutoMovieMotionHumanBody,
-  yaw: number,
-): ReturnType<typeof prepareStandingLegs> {
-  return prepareStandingLegs(body, yaw, StandData.TOE_OUT);
+  return standRelaxed(body).leftUpperArm![1];
 }
 
 /*
@@ -261,7 +157,7 @@ export function standPosture(
   at: IAutoMovieVector3,
   yaw: number,
 ): IAutoMovieMotionHumanPosture {
-  return stand.stance(body, at, yaw, stand.relaxed(body));
+  return standStance(body, at, yaw, standRelaxed(body));
 }
 
 /*

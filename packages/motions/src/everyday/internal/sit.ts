@@ -21,7 +21,6 @@ import type {
 } from "@automovie/interface";
 
 import { stand } from "../../compose/locomotion/stand";
-import { standUpright } from "../../compose/locomotion/standUpright";
 import { HumanSupportFrame } from "../../carrier/internal/HumanSupportFrame";
 import { humanArmPlannedTogether } from "../../compose/internal/AutoMovieMotionHumanArmPlanned";
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
@@ -48,7 +47,9 @@ import { sitCarried } from "./sitCarried";
 import { sitHandSpans } from "./sitHandSpans";
 import { sitHands } from "./sitHands";
 import { sitPlace } from "./sitPlace";
-import { standLegs } from "../../compose/locomotion/stand";
+import { standRelaxed } from "../../compose/locomotion/standRelaxed";
+import { readUpright } from "../../compose/locomotion/standUpright";
+import { standingLegs } from "../../compose/locomotion/standingLegs";
 
 /*
  * Sitting down on a chair, bench or stool from standing in front of it: the
@@ -192,8 +193,8 @@ export namespace sit {
     let goal: IAutoMovieVector3 = seated.point(body, seat);
     let final: (typeof sitPlace.BACKS)[typeof back] = sitPlace.BACKS[back];
     const relaxed: IAutoMovieMotionHumanPosture["joints"] = {
-      ...stand.relaxed(body),
-      ...standUpright.of(body).joints,
+      ...standRelaxed(body),
+      ...readUpright(body).joints,
     };
     const adjusted: ReturnType<typeof prepareSitWorkingFeet> =
       prepareSitWorkingFeet(context, entered, goal, final.pitch, relaxed);
@@ -243,7 +244,7 @@ export namespace sit {
       const share: number = crossed
         ? AutoMovieEngineMotionSampling.minimumJerkShare((t - descent) / CROSS)
         : 0;
-      const limbs: IAutoMovieMotionHumanPosture["limbs"] = standLegs(
+      const limbs: IAutoMovieMotionHumanPosture["limbs"] = standingLegs(
         body,
         root,
         yaw,

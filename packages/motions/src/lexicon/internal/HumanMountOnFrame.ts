@@ -6,12 +6,11 @@ import type {
   IAutoMovieMotionHumanSeated,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
-import { stand } from "../../compose/locomotion/stand";
-import { standUpright } from "../../compose/locomotion/standUpright";
 import { HumanTrunk } from "../../everyday/internal/HumanTrunk";
 import { seated } from "../../everyday/internal/seated";
 import { HumanMount } from "./HumanMount";
+import { standRelaxed } from "../../compose/locomotion/standRelaxed";
+import { readUpright } from "../../compose/locomotion/standUpright";
 
 /*
  * The trajectory's reader.
@@ -31,8 +30,8 @@ export function HumanMountOnFrame(
     final,
   }: HumanMountOnFrame.IClimb = c;
   const relaxed: IAutoMovieMotionHumanPosture["joints"] = {
-    ...stand.relaxed(body),
-    ...standUpright.of(body).joints,
+    ...standRelaxed(body),
+    ...readUpright(body).joints,
   };
   const finish: [AutoMovieHumanoidBone, readonly [number, number, number]][] =
     Object.entries(final.joints) as [

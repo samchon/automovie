@@ -16,7 +16,7 @@ import { HumanMount } from "./HumanMount";
 import { HumanMountOnFrame } from "./HumanMountOnFrame";
 import { HumanMountPlace } from "./HumanMountPlace";
 import { HumanMountPush } from "./HumanMountPush";
-import { prepareStandLegs } from "../../compose/locomotion/stand";
+import { prepareStandingLegs } from "../../compose/locomotion/prepareStandingLegs";
 
 /*
  * The flight's reader.
@@ -177,7 +177,7 @@ export namespace HumanMountFlight {
     /*
      * The standing legs over a pelvis root.
      */
-    legged: ReturnType<typeof prepareStandLegs>;
+    legged: ReturnType<typeof prepareStandingLegs>;
 
     /*
      * Each foot's floor place, world metres.

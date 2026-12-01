@@ -10,8 +10,8 @@ import type {
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { StandData } from "./StandData";
 import { standRoot } from "./standRoot";
-import { standUpright } from "./standUpright";
 import { standingLegs } from "./standingLegs";
+import { readUpright } from "./standUpright";
 
 export function standStance(
   body: IAutoMovieMotionHumanBody,
@@ -40,7 +40,7 @@ export function standStance(
     yaw,
     pitch: 0,
     roll: 0,
-    joints: { ...arms, ...standUpright.of(body).joints },
+    joints: { ...arms, ...readUpright(body).joints },
     limbs: standingLegs(body, placed, yaw, feet, StandData.TOE_OUT),
   };
 }

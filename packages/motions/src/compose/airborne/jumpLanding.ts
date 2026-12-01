@@ -7,9 +7,9 @@ import type {
 
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
-import { stand } from "../locomotion/stand";
 import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
 import { StandData } from "../locomotion/StandData";
+import { standRoot } from "../locomotion/standRoot";
 
 /*
  * The landing's places at a destination.
@@ -66,7 +66,7 @@ export function jumpLanding(
   // The landing ends in the quiet stance over these feet, so it ends at
   // the root the standing law places there; touchdown and absorption are
   // offsets from that root with its lean taken out.
-  const stood: IAutoMovieVector3 = stand.root(
+  const stood: IAutoMovieVector3 = standRoot(
     body,
     { left: feet.left.ankle, right: feet.right.ankle },
     heading,

@@ -4,6 +4,8 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
+  IAutoMovieMotionHumanMeasureFailure,
+  IAutoMovieMotionHumanPreparedContact,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionLaw,
   IAutoMovieMotionHumanActionPlan,
@@ -31,8 +33,13 @@ import { walk } from "../compose/locomotion/walk";
 import { walkLevelSupport } from "../compose/locomotion/walkLevelSupport";
 import { walkLocomote } from "../compose/locomotion/walkLocomote";
 import { walkPlayback } from "../compose/locomotion/walkPlayback";
+import type { IHumanWalkPlan } from "../compose/locomotion/IHumanWalkPlan";
+import { type IPlannedWalk, planHumanWalk } from "../compose/locomotion/planHumanWalk";
+import { prepareHumanWalk } from "../compose/locomotion/prepareHumanWalk";
+import { joinHumanParts } from "../compose/prepared/joinHumanParts";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanAuthoring } from "./AutoMovieMotionHumanAuthoring";
+import { AutoMovieMotionHumanBase } from "./AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanDefaults } from "./AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanFrame } from "./AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanReach } from "./AutoMovieMotionHumanReach";
@@ -42,6 +49,7 @@ import { walkApproachChest } from "../compose/locomotion/walkApproach";
 import { planWalkApproach } from "../compose/locomotion/walkApproach";
 import { climbStairsStepTiming } from "../compose/stairs/climbStairsStep";
 import { climbStairsStepPart } from "../compose/stairs/climbStairsStep";
+import { walkCuts } from "../compose/locomotion/walkCuts";
 
 /**
  * Moves the body's support in whole steps: travelling to a root frame, catching
@@ -63,7 +71,7 @@ export namespace AutoMovieMotionHumanStep {
    * @todo Delete once a template's descriptor declares its cuts and yields.
    */
   export function cuts(): IAutoMovieMotionHumanActionLaw["interrupts"] {
-    return walk.interrupts;
+    return walkCuts;
   }
 
   /**
@@ -863,17 +871,50 @@ export namespace AutoMovieMotionHumanStep {
    *   beyond the mode's, with the feasible range: change it or the mode; `reach`
    *   on `ground` where no foothold fits a step: choose another path; `parameter`
    *   on `to` shorter than the travel, with the earliest second: end it later.
-   * @todo Not implemented: the call throws until its body lands.
+   * @todo Not implemented: any mode but `walk`, a live `facing`, a `turn`, a
+   *   `moving` start or stop, `ground`, `medium`, `load` and `profile` throw, and
+   *   skill and seed are not read yet.
    */
   export function locomote<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanStep.ILocomote<Instant>,
   ): IAutoMovieMotionHumanPreparedPart {
-    // Calls AutoMovieEngineMotionStride, AutoMovieEngineMotionGroundFit, AutoMovieEngineMotionHydrodynamics, AutoMovieEngineMotionHop.prepare, AutoMovieEngineMotionFoothold.find and AutoMovieEngineWind.force.
-    return pendingAuthoringMember(
-      "AutoMovieMotionHumanStep.locomote",
-      [context, props],
+    if (!walksPlainly(props))
+      return pendingAuthoringMember("AutoMovieMotionHumanStep.locomote", [
+        context,
+        props,
+      ]);
+    const { plan }: IPlannedWalk = AutoMovieMotionHumanRefusal.unwrap(
+      planHumanWalk(context, props),
     );
+    const from: number = props.phases.at(props.from);
+    const to: number = props.phases.at(props.to);
+    if (to - from < plan.seconds)
+      throw new AutoMovieMotionHumanRefusal({
+        kind: "parameter",
+        axis: "to",
+        value: to,
+        feasible: {
+          kind: "range",
+          minimum: from + plan.seconds,
+          maximum: null,
+          unit: "s",
+        },
+        reason: `the walk takes ${plan.seconds} s from ${from} s, and its window ends at ${to} s`,
+        fix: "end the window later, by the seconds measureLocomote reads",
+      });
+    const entered: IAutoMovieMotionHumanPreparedPart =
+      AutoMovieMotionHumanBase.entered(context, { phases: props.phases });
+    return joinHumanParts([
+      {
+        ...entered,
+        contacts: entered.contacts.filter(
+          (contact: IAutoMovieMotionHumanPreparedContact): boolean =>
+            contact.part !== "leftFoot" && contact.part !== "rightFoot",
+        ),
+      },
+      prepareHumanWalk(context, plan, from, to, props.phases.duration),
+    ]);
   }
 
   /**
@@ -889,17 +930,36 @@ export namespace AutoMovieMotionHumanStep {
    * @param props The mode, path, speed, medium and load.
    * @returns The measure, or why it cannot be taken: `parameter` on `speed`, or
    *   `reach` on `ground` where no foothold fits a step.
-   * @todo Not implemented: the call throws until its body lands.
+   * @todo Not implemented: any mode but `walk`, a live `facing`, a `turn`, a
+   *   `moving` start or stop, `ground`, `medium`, `load` and `profile` throw, and
+   *   skill and seed are not read yet.
    */
   export function measureLocomote(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanStep.IMeasureLocomote,
   ): IAutoMovieMotionHumanStep.ILocomoteMeasure {
-    // Calls AutoMovieEngineMotionStride and AutoMovieEngineMotionFoothold.find.
-    return pendingAuthoringMember(
-      "AutoMovieMotionHumanStep.measureLocomote",
-      [context, props],
-    );
+    if (!walksPlainly(props))
+      return pendingAuthoringMember("AutoMovieMotionHumanStep.measureLocomote", [
+        context,
+        props,
+      ]);
+    const planned: IPlannedWalk | IAutoMovieMotionHumanMeasureFailure =
+      planHumanWalk(context, props);
+    return planned.success
+      ? {
+          success: true,
+          seconds: planned.plan.seconds,
+          footfalls: planned.plan.steps.map(
+            (
+              step: IHumanWalkPlan.IStep,
+            ): IAutoMovieMotionHumanStep.ILocomoteFootfall => ({
+              side: step.side,
+              seconds: step.lands,
+              point: AutoMovieEngineVector3.horizontal(step.ankle),
+            }),
+          ),
+        }
+      : planned;
   }
 
   /**
@@ -1006,4 +1066,24 @@ function limbOf(
     reason: `a ${effector.type} goal is carried by no limb a stance can bring within reach`,
     fix: "give stance hand, foot, knee, elbow, forearm or held-prop goals",
   });
+}
+
+/*
+ * Whether a locomotion is a walk over level ground, unburdened, whose heading
+ * is the path's or a fixed one: the locomotion `planHumanWalk` plans.
+ */
+function walksPlainly(
+  props: IAutoMovieMotionHumanStep.IMeasureLocomote,
+): boolean {
+  return (
+    props.mode === "walk" &&
+    (typeof props.facing !== "object" || props.facing.type === "yaw") &&
+    props.turn === undefined &&
+    props.start !== "moving" &&
+    props.stop !== "moving" &&
+    props.ground === undefined &&
+    props.medium === undefined &&
+    props.load === undefined &&
+    props.profile === undefined
+  );
 }

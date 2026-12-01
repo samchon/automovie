@@ -67,13 +67,14 @@ import { AutoMovieMotionHumanFrame } from "./AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanStep } from "./AutoMovieMotionHumanStep";
 import { humanFrameScope } from "./internal/humanFrameScope";
 import { pendingAuthoringMember } from "./internal/pendingAuthoringMember";
-import { standPrepare } from "../compose/locomotion/stand";
 import { planHangBraced } from "../compose/locomotion/hangBraced";
 import { planSupport } from "../compose/locomotion/support";
 import { planHumanRoll } from "../compose/floor/motionHumanRoll";
 import { crabWalkClockCycles } from "../compose/floor/crabWalkClock";
 import { planHumanCrabWalk } from "../compose/floor/motionHumanCrabWalk";
 import { walkWalking } from "../compose/locomotion/walk";
+import { humanPostureHeadingAngles } from "../posture/internal/humanPostureHeading";
+import { prepareStand } from "../compose/locomotion/prepareStand";
 
 /**
  * What carries the body during an act: the whole-body motion every channel
@@ -742,7 +743,7 @@ export namespace AutoMovieMotionHumanBase {
     // The stand law's own instants (its settle) are not the act's: a base
     // names no events, so the act's parts own every event name.
     return {
-      ...standPrepare(
+      ...prepareStand(
         {
           ...context,
           params: {
@@ -1022,7 +1023,7 @@ export namespace AutoMovieMotionHumanBase {
         return {
           ...entry,
           root,
-          ...humanPostureHeading.angles(
+          ...humanPostureHeadingAngles(
             AutoMovieEngineQuaternion.multiply(turn, carried.root.rotation),
           ),
         };
@@ -1613,7 +1614,7 @@ export namespace AutoMovieMotionHumanBase {
     const rest: number = duration - arrival;
     const settled: IAutoMovieMotionHumanActionPlan | undefined =
       rest > 0
-        ? standPrepare({
+        ? prepareStand({
             ...context,
             entry: arrived(context, walked.posture(seconds)),
             params: {},
@@ -2767,7 +2768,7 @@ function expressed(
       y: frame.position.y + turned.y,
       z: frame.position.z + turned.z,
     },
-    ...humanPostureHeading.angles(
+    ...humanPostureHeadingAngles(
       AutoMovieEngineQuaternion.multiply(
         frame.rotation,
         humanPostureHeading(posture),
@@ -3190,7 +3191,7 @@ function passing<Instant extends string>(
   const held: IAutoMovieMotionHumanPosture = first.posture(one);
   const settled: IAutoMovieMotionHumanActionPlan | undefined =
     rest > 0
-      ? standPrepare({
+      ? prepareStand({
           ...context,
           entry: arrived(context, second.posture(two)),
           params: {},

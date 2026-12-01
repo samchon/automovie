@@ -27,7 +27,8 @@ import { HumanSupportCarry } from "./HumanSupportCarry";
 import { HumanSurfaceBoardData } from "./HumanSurfaceBoardData";
 import { prepareSkateboardPhrase } from "./prepareSkateboardPhrase";
 import { prepareSurfboardPhrase } from "./prepareSurfboardPhrase";
-import { standLegs } from "../../compose/locomotion/stand";
+import { standingLegs } from "../../compose/locomotion/standingLegs";
+import type { ITrajectoryArmGoalArm } from "../../compose/internal/trajectoryArmGoal";
 
 /*
  * Carry a two-foot stance on the actual board's film-clock trajectory. Either
@@ -132,7 +133,7 @@ export function HumanSurfaceBoard(
     right: entry.feet.right.ankle,
   };
   const placed: IAutoMovieMotionHumanPosture = entry.posture;
-  const knee: IAutoMovieMotionHumanPosture["limbs"] = standLegs(
+  const knee: IAutoMovieMotionHumanPosture["limbs"] = standingLegs(
     body,
     placed.root,
     placed.yaw,
@@ -230,7 +231,7 @@ export function HumanSurfaceBoard(
     rest: humanArmAnglesAngles(entry.pose, first.side),
     span,
     with: others.map(
-      ({ side }: IRideGrip): trajectoryArmGoal.IArm => ({
+      ({ side }: IRideGrip): ITrajectoryArmGoalArm => ({
         side,
         rest: humanArmAnglesAngles(entry.pose, side),
       }),

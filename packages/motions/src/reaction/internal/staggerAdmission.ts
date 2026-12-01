@@ -18,7 +18,6 @@ import { walkLegCapsules } from "../../compose/locomotion/walkLegCapsules";
 import { walkReach } from "../../compose/locomotion/walkReach";
 import { walkReachGround } from "../../compose/locomotion/walkReachGround";
 import { readHumanBone } from "../../body/internal/readHumanBone";
-import { walkLegClearance } from "../../compose/locomotion/walkLegClearance";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { HumanLegChain } from "../../posture/internal/HumanLegChain";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
@@ -28,11 +27,12 @@ import { staggerDorsal } from "./staggerDorsal";
 import { staggerKnots } from "./staggerKnots";
 import { staggerLean } from "./staggerLean";
 import type { staggerRecover } from "./staggerRecover";
-import { prepareWalkLegClearance } from "../../compose/locomotion/walkLegClearance";
 import { walkReachPelvis } from "../../compose/locomotion/walkReach";
 import { walkLegTrailing } from "../../compose/locomotion/walkLeg";
 import { walkReachSwing } from "../../compose/locomotion/walkReach";
 import { walkLegClearanceExcess } from "../../compose/locomotion/walkLegClearance";
+import { prepareWalkLegCapsules } from "../../compose/locomotion/walkLegCapsules";
+import { AutoMovieEngineFilmTolerance } from "@automovie/engine";
 
 /*
  * Whether a stagger's legs hold its recovery at the given instants
@@ -105,7 +105,7 @@ export function staggerAdmission(
   // plane of its hint, which the fit's own hint asks of it.
   // Only a crossed double support needs the leg collision geometry.
   const clearance: walkLegCapsules.IPrepared | undefined = crossing
-    ? prepareWalkLegClearance(body)
+    ? prepareWalkLegCapsules(body)
     : undefined;
   function segment(
     p: IAutoMovieVector3,
@@ -350,7 +350,7 @@ export function staggerAdmission(
       }
       if (
         walkLegClearanceExcess(clearance, legs[0]!, legs[1]!) >
-        walkLegClearance.BOUND
+        AutoMovieEngineFilmTolerance.SELF
       )
         return false;
     }

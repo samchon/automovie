@@ -21,7 +21,6 @@ import type {
 import { HUMAN_ARM_TRAJECTORY_STEP } from "../internal/AutoMovieMotionHumanArmTrajectory";
 import { motionManner } from "../internal/motionManner";
 import { HumanPreparedPlayback } from "../../perform/internal/HumanPreparedPlayback";
-import { lowerHumanPosture } from "../../posture/internal/lowerHumanPosture";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { prepareHumanSampledTrajectory } from "../../posture/internal/prepareHumanSampledTrajectory";
 import { fitJumpAbsorption } from "./fitJumpAbsorption";
@@ -33,7 +32,6 @@ import { jumpJoints } from "./jumpJoints";
 import type { jumpLanding } from "./jumpLanding";
 import { jumpPush } from "./jumpPush";
 import { jumpPushPosture } from "./jumpPushPosture";
-import { jumpPushRocker } from "./jumpPushRocker";
 import { jumpTouchdownRotation } from "./jumpTouchdownRotation";
 import { prepareJumpPosture } from "./prepareJumpPosture";
 import { prepareJumpPath } from "./jumpPath";
@@ -41,6 +39,8 @@ import { prepareJumpJoints } from "./jumpJoints";
 import { rangeSteppingFootPitch } from "../locomotion/rangeSteppingFoot";
 import { jumpGroundPostureTrajectory } from "./jumpGroundPosture";
 import { jumpGroundPostureSample } from "./jumpGroundPosture";
+import { prepareLowerHumanPosture } from "../../posture/internal/lowerHumanPosture";
+import { AutoMovieEngineRomTolerance } from "@automovie/engine";
 
 /*
  * A jump's timed phases and its plan (`jump.plan`): the push, the flight, the
@@ -170,7 +170,7 @@ export function jumpPhases(
   const push: jumpPush.IPush = jumpPush(pushProps);
   const writers: NonNullable<Parameters<typeof jumpPushPosture>[4]> = {
     joints: prepareJumpJoints(body, upright.joints),
-    lower: lowerHumanPosture.prepare(body),
+    lower: prepareLowerHumanPosture(body),
   };
   // The reaching foot's heel rise over the push, the one search of a push
   // read, solved at knots AutoKnots places to the rise's tolerance
@@ -191,7 +191,7 @@ export function jumpPhases(
           read,
         ),
       ],
-      tolerance: { kind: "absolute", absolute: jumpPushRocker.TOLERANCE },
+      tolerance: { kind: "absolute", absolute: AutoMovieEngineRomTolerance },
       step: HUMAN_ARM_TRAJECTORY_STEP,
     });
   })();

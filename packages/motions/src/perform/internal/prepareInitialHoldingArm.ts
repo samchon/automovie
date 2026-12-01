@@ -12,12 +12,11 @@ import type {
   IAutoMovieResolvedBone,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
-import { stand } from "../../compose/locomotion/stand";
 import { HumanColliders } from "../../posture/internal/HumanColliders";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { standPosture } from "../../compose/locomotion/stand";
+import { standRelaxed } from "../../compose/locomotion/standRelaxed";
 
 /*
  * The upper arm of an arm that holds a prop from the film's start, its elbow
@@ -53,7 +52,7 @@ export function prepareInitialHoldingArm(
   if (known !== undefined) return known;
 
   const upper: AutoMovieHumanoidBone = `${side}UpperArm`;
-  const relaxed: readonly [number, number, number] = stand.relaxed(body)[
+  const relaxed: readonly [number, number, number] = standRelaxed(body)[
     upper
   ] ?? [0, 0, 0];
   const standing: IAutoMovieMotionHumanPosture = standPosture(

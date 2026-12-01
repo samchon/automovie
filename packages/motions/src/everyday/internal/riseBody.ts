@@ -29,7 +29,8 @@ import { riseRested } from "./riseRested";
 import { seated } from "./seated";
 import { seatedHands } from "./seatedHands";
 import type { seatedHandsThighs } from "./seatedHandsThighs";
-import { prepareStandLegs } from "../../compose/locomotion/stand";
+import { prepareStandingLegs } from "../../compose/locomotion/prepareStandingLegs";
+import type { TrajectoryHumanLegsSeeded } from "../../compose/internal/TrajectoryHumanLegsSeeded";
 
 /*
  * A rise's body at a second (`rise.plan`): the edging forward and the feet
@@ -138,7 +139,7 @@ export function riseBody(scope: riseBody.IScope): riseBody.IBody {
   // The legs planned once over the rise from the legs it is entered with,
   // on the lowered body the hands rest on (`trajectoryHumanLegs`): every reader
   // places the thighs the hands lie on alike.
-  const legs: trajectoryHumanLegs.Seeded = trajectoryHumanLegs({
+  const legs: TrajectoryHumanLegsSeeded = trajectoryHumanLegs({
     body,
     posture: (t: number): IAutoMovieMotionHumanPosture =>
       lowerHumanPosture(body, bodyAt(t)),
@@ -420,7 +421,7 @@ export namespace riseBody {
     /*
      * The legs' goals on a root over set feet (`stand.prepareLegs`).
      */
-    legged: ReturnType<typeof prepareStandLegs>;
+    legged: ReturnType<typeof prepareStandingLegs>;
 
     /*
      * The legs while the feet are drawn back (`prepareRiseFeet`).

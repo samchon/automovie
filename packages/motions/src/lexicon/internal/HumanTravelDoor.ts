@@ -11,6 +11,7 @@ import { humanTravelDoorWay } from "./humanTravelDoorWay";
 import { planReducedOpening } from "./planReducedOpening";
 import { walkWalking } from "../../compose/locomotion/walk";
 import { planWalk } from "../../compose/locomotion/walk";
+import { walkCuts } from "../../compose/locomotion/walkCuts";
 
 /*
  * Going through a doorway: travel that squares up before a named opening of one
@@ -38,7 +39,7 @@ export namespace HumanTravelDoor {
   export const passThrough: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanTravelDoor.IParams> =
     {
       name: "passThrough",
-      interrupts: walk.interrupts,
+      interrupts: walkCuts,
       yields: walk.yields,
       plan: (
         context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanTravelDoor.IParams>,

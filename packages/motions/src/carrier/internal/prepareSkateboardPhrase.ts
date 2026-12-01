@@ -17,7 +17,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
-import { lowerHumanPosture } from "../../posture/internal/lowerHumanPosture";
 import { HumanSupportCarry } from "./HumanSupportCarry";
 import { HumanSurfaceBoardContact } from "./HumanSurfaceBoardContact";
 import { HumanSurfaceBoardData } from "./HumanSurfaceBoardData";
@@ -25,7 +24,8 @@ import { PrepareSkateboardPhraseData } from "./PrepareSkateboardPhraseData";
 import { humanFootOffset } from "../../posture/internal/humanFootOffset";
 import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { standLegs } from "../../compose/locomotion/stand";
+import { prepareLowerHumanPosture } from "../../posture/internal/lowerHumanPosture";
+import { standingLegs } from "../../compose/locomotion/standingLegs";
 
 /*
  * Transfer the entered stance between street and deck, then follow the authored
@@ -225,8 +225,8 @@ export function prepareSkateboardPhrase(
     HumanSurfaceBoardContact.plant(leadFoot, phases.land, 1, support),
     HumanSurfaceBoardContact.plant(pushFoot, phases.land, 1, support),
   ];
-  const lowerForPush: ReturnType<typeof lowerHumanPosture.prepare> =
-    lowerHumanPosture.prepare(body);
+  const lowerForPush: ReturnType<typeof prepareLowerHumanPosture> =
+    prepareLowerHumanPosture(body);
 
   function posture(seconds: number): IAutoMovieMotionHumanPosture {
     const share: number = Math.max(0, Math.min(1, seconds / duration));
@@ -357,7 +357,7 @@ export function prepareSkateboardPhrase(
       });
       root.y += inStreet * (lowered.root.y - root.y);
     }
-    const limbs: IAutoMovieMotionHumanPosture["limbs"] = standLegs(
+    const limbs: IAutoMovieMotionHumanPosture["limbs"] = standingLegs(
       body,
       root,
       moving.yaw,

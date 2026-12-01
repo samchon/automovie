@@ -27,7 +27,7 @@ import { StandData } from "./StandData";
 import { standClearArms } from "./standClearArms";
 import { standFeet } from "./standFeet";
 import { standRoot } from "./standRoot";
-import { standUpright } from "./standUpright";
+import { readUpright } from "./standUpright";
 
 /*
  * Prepare a quiet standing entry once when its owning action discovers its
@@ -44,7 +44,7 @@ export function prepareStand(
   const yaw: number = context.entry.posture.yaw;
   const trajectory: standFeet.ITrajectory = standFeet(context.body, context.entry, yaw);
   const initial: IAutoMovieVector3 = trajectory.offset(0);
-  const upright: IAutoMovieMotionHumanStandUpright.IAlignment = standUpright.of(
+  const upright: IAutoMovieMotionHumanStandUpright.IAlignment = readUpright(
     context.body,
   );
   const middle: IAutoMovieVector3 = standRoot(

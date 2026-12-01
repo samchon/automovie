@@ -168,13 +168,6 @@ export namespace walkReach {
   export const TWIST: number = walkHipTwist(AutoMovieEngineDefaultHumanoidRom);
 
   /*
-   * The furthest a swinging leg's line leans to the side of its foot, degrees:
-   * the ankle's inversion and eversion (`walkReachStance.SIDE`), the same bound
-   * a stance stands inside, so a swing joins its stances where they are.
-   */
-  export const SIDE: number = walkReachStance.SIDE;
-
-  /*
    * Pitch, degrees toes-down, at which a planted foot's heel is far enough up
    * to take the whole pivot turn on its toe pad (provisional).
    */
@@ -334,7 +327,7 @@ export function walkReachPrepareSwing(
   return prepareWalkReachSwing(body, side, {
     knee: walkReachShort.KNEE,
     extension: walkReach.EXTENSION,
-    side: walkReach.SIDE,
+    side: walkReachStance.SIDE,
     twist: walkReach.TWIST,
     fade: walkReach.FADE,
   });
