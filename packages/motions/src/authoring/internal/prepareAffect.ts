@@ -50,7 +50,7 @@ function display(
     "s",
   );
   const amplitude: number = shown.amplitude ?? 1;
-  return PULSES[shown.kind]({
+  return pulses(shown.kind, {
     length,
     amplitude,
     random: AutoMovieEngineRandom.createRandom(
@@ -80,6 +80,33 @@ function display(
           }),
       ),
   );
+}
+
+/* A display's pulses. */
+function pulses(
+  kind: IAutoMovieMotionHumanAffect.Kind,
+  shape: IShape,
+): readonly IPulse[] {
+  switch (kind) {
+    case "laugh":
+      return laugh(shape);
+    case "sigh":
+      return sigh(shape);
+    case "yawn":
+      return yawn(shape);
+    case "cough":
+      return cough(shape);
+    case "sneeze":
+      return sneeze(shape);
+    case "shiver":
+      return shiver(shape);
+    case "sob":
+      return sob(shape);
+    case "weep":
+      return weep(shape);
+    case "gasp":
+      return gasp(shape);
+  }
 }
 
 /*
@@ -417,14 +444,6 @@ interface IShape {
   amplitude: number;
   random: IAutoMovieRandom;
 }
-
-/* Each display's pulses. */
-const PULSES: Readonly<
-  Record<
-    IAutoMovieMotionHumanAffect.Kind,
-    (shape: IShape) => readonly IPulse[]
-  >
-> = { laugh, sigh, yawn, cough, sneeze, shiver, sob, weep, gasp };
 
 /* Each display's own length, seconds. */
 const LENGTH: Readonly<Record<IAutoMovieMotionHumanAffect.Kind, number>> = {
