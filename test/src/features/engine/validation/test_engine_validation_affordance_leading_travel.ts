@@ -125,6 +125,7 @@ export function test_engine_validation_affordance_leading_travel(): void {
     "a finite midpoint survives an overflowing interpolation product",
     AutoMovieEngineValidation.affordanceLeadingTravel(
       {
+        type: "table",
         id: "wide-product",
         table: [
           { leader: 0, follower: 0 },
@@ -142,6 +143,7 @@ export function test_engine_validation_affordance_leading_travel(): void {
   const smallLeader: number | null =
     AutoMovieEngineValidation.affordanceLeadingTravel(
       {
+        type: "table",
         id: "small-product",
         table: [
           { leader: 0, follower: 0 },
@@ -153,6 +155,7 @@ export function test_engine_validation_affordance_leading_travel(): void {
   const roundedLeader: number | null =
     AutoMovieEngineValidation.affordanceLeadingTravel(
       {
+        type: "table",
         id: "subnormal-product",
         table: [
           { leader: 0, follower: 0 },
@@ -164,6 +167,7 @@ export function test_engine_validation_affordance_leading_travel(): void {
   const steepLeader: number | null =
     AutoMovieEngineValidation.affordanceLeadingTravel(
       {
+        type: "table",
         id: "small-fraction",
         table: [
           { leader: 0, follower: 0 },
@@ -256,7 +260,7 @@ export function test_engine_validation_affordance_leading_travel(): void {
     "non-invertible tables refuse even a request inside their overall range",
     invalid.map((table: (typeof invalid)[number]): number | null =>
       AutoMovieEngineValidation.affordanceLeadingTravel(
-        { id: "cam", table },
+        { type: "table", id: "cam", table },
         2,
       ),
     ),

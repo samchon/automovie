@@ -98,7 +98,7 @@ function door(hinge: number): IAutoMovieMotionHumanObject.IModel {
         travel: 100,
       }),
       testAffordance("mirror", "hinge", { x: 0, y: 1, z: 0 }, undefined, {
-        follows: { id: "hinge", ratio: -1 },
+        follows: { type: "ratio", id: "hinge", ratio: -1 },
       }),
       testAffordance("pull", "handle", { x: hinge, y: 1, z: 0 }),
     ],

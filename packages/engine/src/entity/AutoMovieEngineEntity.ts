@@ -903,15 +903,15 @@ function articulationJoint(affordance: IAutoMovieAffordance): IAutoMovieJoint {
 }
 
 /*
- * An affordance coupling, tagged or in its earlier untagged form, as a joint
- * coupling keyed by the leader articulation's link (its id).
+ * An affordance coupling as a joint coupling keyed by the leader
+ * articulation's link (its id).
  */
 function couplingOf(
-  input: IAutoMovieAffordanceCoupling.IInput,
+  input: IAutoMovieAffordanceCoupling,
 ): IAutoMovieJointCoupling {
   const reversible: { reversible?: boolean } =
     input.reversible === undefined ? {} : { reversible: input.reversible };
-  if (input.ratio !== undefined)
+  if (input.type === "ratio")
     return {
       type: "ratio",
       leader: input.id,
@@ -921,7 +921,7 @@ function couplingOf(
   return {
     type: "table",
     leader: input.id,
-    points: input.table!.map(
+    points: input.table.map(
       (
         point: IAutoMovieAffordanceCoupling.IPoint,
       ): IAutoMovieJointCoupling.IPoint => ({

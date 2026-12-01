@@ -261,5 +261,5 @@ export interface IAutoMovieAffordance<Id extends string = string> {
    * follower whose coupling explicitly permits `reversible` driving. Absent,
    * the articulation is set on its own.
    */
-  follows?: IAutoMovieAffordanceCoupling.IInput;
+  follows?: IAutoMovieAffordanceCoupling;
 }

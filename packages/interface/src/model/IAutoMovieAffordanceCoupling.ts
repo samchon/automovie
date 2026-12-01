@@ -23,29 +23,6 @@ export type IAutoMovieAffordanceCoupling =
   | IAutoMovieAffordanceCoupling.ITable;
 
 export namespace IAutoMovieAffordanceCoupling {
-  /**
-   * A coupling as authored: tagged, or an earlier untagged record.
-   *
-   * An untagged record is read as a `ratio` when it supplies `ratio` and as a
-   * `table` otherwise; the two members exclude each other.
-   */
-  export type IInput =
-    | IAutoMovieAffordanceCoupling
-    | ILegacyRatio
-    | ILegacyTable;
-
-  /** An earlier untagged ratio coupling, read as `IRatio`. */
-  export interface ILegacyRatio extends Omit<IRatio, "type"> {
-    /** Absent: the supplied `ratio` identifies the variant. */
-    type?: undefined;
-  }
-
-  /** An earlier untagged table coupling, read as `ITable`. */
-  export interface ILegacyTable extends Omit<ITable, "type"> {
-    /** Absent: the supplied `table` identifies the variant. */
-    type?: undefined;
-  }
-
   /** A follower whose travel is a constant multiple of its leader's. */
   export interface IRatio {
     /** Discriminant of the ratio coupling. */

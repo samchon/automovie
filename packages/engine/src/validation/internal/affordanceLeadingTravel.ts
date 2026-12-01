@@ -5,7 +5,6 @@ import type {
 
 import { affordanceFollowedTravel } from "./affordanceFollowedTravel";
 import { interpolateAffordanceTravel } from "./interpolateAffordanceTravel";
-import { readAffordanceCoupling } from "./readAffordanceCoupling";
 
 /*
  * The unique leader travel that gives a requested follower travel.
@@ -20,11 +19,10 @@ import { readAffordanceCoupling } from "./readAffordanceCoupling";
  * that at the state boundary.
  */
 export function affordanceLeadingTravel(
-  input: IAutoMovieAffordanceCoupling.IInput,
+  follows: IAutoMovieAffordanceCoupling,
   follower: number,
   domain?: IAutoMovieAffordanceTravelRange.IResult,
 ): number | null {
-  const follows: IAutoMovieAffordanceCoupling = readAffordanceCoupling(input);
   if (follows.type === "ratio") {
     if (follows.ratio === 0) return null;
     if (domain !== undefined) {

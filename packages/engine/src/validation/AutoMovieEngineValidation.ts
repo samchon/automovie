@@ -497,7 +497,7 @@ export namespace AutoMovieEngineValidation {
    * @returns The follower's travel, in its kind's unit.
    */
   export function affordanceFollowedTravel(
-    follows: IAutoMovieAffordanceCoupling.IInput,
+    follows: IAutoMovieAffordanceCoupling,
     leader: number,
   ): number {
     return affordanceFollowedTravelImplementation(follows, leader);
@@ -517,7 +517,7 @@ export namespace AutoMovieEngineValidation {
    *   follower; `reversible` grants that at the state boundary.
    */
   export function affordanceLeadingTravel(
-    follows: IAutoMovieAffordanceCoupling.IInput,
+    follows: IAutoMovieAffordanceCoupling,
     follower: number,
     domain?: IAutoMovieAffordanceTravelRange.IResult,
   ): number | null {

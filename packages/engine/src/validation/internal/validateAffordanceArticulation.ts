@@ -8,7 +8,6 @@ import { AutoMovieEngineAffordanceArticulation } from "../AutoMovieEngineAfforda
 import { affordanceFollowedTravel } from "./affordanceFollowedTravel";
 import { affordanceLeadingTravel } from "./affordanceLeadingTravel";
 import { affordanceTravelRange } from "./affordanceTravelRange";
-import { readAffordanceCoupling } from "./readAffordanceCoupling";
 
 /*
  * Admit a model's articulation references: every `parts` id names a part of the
@@ -143,27 +142,27 @@ function admitFollows(
   fp: string,
   collector: IAutoMovieViolationAppendSink,
 ): void {
-  const input: IAutoMovieAffordanceCoupling.IInput = follower.follows!;
+  const follows: IAutoMovieAffordanceCoupling = follower.follows!;
   if (!ARTICULATIONS.has(follower.kind)) {
     collector.push(
       "type",
       fp,
       `a "${follower.kind}" affordance does not travel and cannot follow another`,
-      input,
+      follows,
     );
     return;
   }
-  const leader: IAutoMovieAffordance | undefined = byId.get(input.id);
+  const leader: IAutoMovieAffordance | undefined = byId.get(follows.id);
   if (
     leader === undefined ||
-    input.id === follower.id ||
+    follows.id === follower.id ||
     !ARTICULATIONS.has(leader.kind)
   ) {
     collector.push(
       "type",
       `${fp}.id`,
-      `follows "${input.id}" does not resolve to another articulation of the model`,
-      input.id,
+      `follows "${follows.id}" does not resolve to another articulation of the model`,
+      follows.id,
     );
     return;
   }
@@ -171,7 +170,6 @@ function admitFollows(
   // One rule, with a table's leader travels rising over the leader's whole range.
   const lead: IAdmitFollowsLead = affordanceTravelRange(leader);
   const own: IAdmitFollowsOwn = affordanceTravelRange(follower);
-  const follows: IAutoMovieAffordanceCoupling = readAffordanceCoupling(input);
   if (
     follows.reversible === true &&
     affordanceLeadingTravel(follows, follows.table?.[0]?.follower ?? 0) === null

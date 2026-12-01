@@ -54,6 +54,7 @@ export function test_engine_validation_affordance_followed_travel(): void {
     nclose(
       AutoMovieEngineValidation.affordanceFollowedTravel(
         {
+          type: "table",
           id: "small",
           table: [
             { leader: 0, follower: 0 },
@@ -71,6 +72,7 @@ export function test_engine_validation_affordance_followed_travel(): void {
     nclose(
       AutoMovieEngineValidation.affordanceFollowedTravel(
         {
+          type: "table",
           id: "steep",
           table: [
             { leader: 0, follower: 0 },
@@ -89,6 +91,7 @@ export function test_engine_validation_affordance_followed_travel(): void {
       nclose(
         AutoMovieEngineValidation.affordanceFollowedTravel(
           {
+            type: "table",
             id: "wide",
             table: [
               { leader: -high, follower: high },

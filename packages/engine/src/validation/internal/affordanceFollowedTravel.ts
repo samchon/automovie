@@ -1,7 +1,6 @@
 import type { IAutoMovieAffordanceCoupling } from "@automovie/interface";
 
 import { interpolateAffordanceTravel } from "./interpolateAffordanceTravel";
-import { readAffordanceCoupling } from "./readAffordanceCoupling";
 
 /*
  * A follower's travel at its leader's travel, by the rule its `follows`
@@ -17,10 +16,9 @@ import { readAffordanceCoupling } from "./readAffordanceCoupling";
  * Returns: The follower's travel, in its kind's unit.
  */
 export function affordanceFollowedTravel(
-  input: IAutoMovieAffordanceCoupling.IInput,
+  follows: IAutoMovieAffordanceCoupling,
   leader: number,
 ): number {
-  const follows: IAutoMovieAffordanceCoupling = readAffordanceCoupling(input);
   if (follows.type === "ratio") return follows.ratio * leader;
   const table: IAutoMovieAffordanceCoupling.IPoint[] = follows.table;
   if (leader <= table[0]!.leader) return table[0]!.follower;

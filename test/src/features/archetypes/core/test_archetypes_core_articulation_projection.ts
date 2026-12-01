@@ -44,7 +44,7 @@ export function test_archetypes_core_articulation_projection(): void {
     extent: null,
     travel: 2,
     reverse: 2,
-    follows: { id: crank.id, ratio: -1 / 64, reversible: true },
+    follows: { type: "ratio", id: crank.id, ratio: -1 / 64, reversible: true },
   };
   const pedal: IAutoMovieAffordance = {
     id: "pedal",
