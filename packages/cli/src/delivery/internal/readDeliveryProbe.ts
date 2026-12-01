@@ -52,11 +52,11 @@ export async function readDeliveryProbe(
     start: 0,
     end: movie.length,
   };
-  const movieTimescale: number = clock(
+  const movieTimescale: number = AutoMovieMp4Boxes.clock(
     movie,
-    only(movie, root, "mvhd"),
+    AutoMovieMp4Boxes.only(movie, root, "mvhd"),
   ).timescale;
-  const tracks: AutoMovieMp4Boxes.IBox[] = children(
+  const tracks: AutoMovieMp4Boxes.IBox[] = AutoMovieMp4Boxes.children(
     movie,
     0,
     movie.length,
@@ -75,18 +75,6 @@ export async function readDeliveryProbe(
         : readAudio(movie, audio[0], movieTimescale),
   };
 }
-
-/*
- * The box readers the probe walks the movie box with.
- */
-const {
-  children,
-  clock,
-  edits,
-  field,
-  handler,
-  only,
-}: typeof AutoMovieMp4Boxes = AutoMovieMp4Boxes;
 
 /*
  * MPEG-4 audio sampling-frequency table, by `samplingFrequencyIndex` (ISO/IEC
@@ -138,30 +126,43 @@ interface ITrackClock {
  * Read a track's header, media header, edit list and sample description.
  */
 function trackClock(movie: Buffer, track: AutoMovieMp4Boxes.IBox): ITrackClock {
-  const media: AutoMovieMp4Boxes.IBox = only(movie, track, "mdia");
-  const mediaHeader: ITrackClockMediaHeader = clock(
+  const media: AutoMovieMp4Boxes.IBox = AutoMovieMp4Boxes.only(
     movie,
-    only(movie, media, "mdhd"),
+    track,
+    "mdia",
   );
-  const table: AutoMovieMp4Boxes.IBox = only(
+  const mediaHeader: ITrackClockMediaHeader = AutoMovieMp4Boxes.clock(
     movie,
-    only(movie, media, "minf"),
+    AutoMovieMp4Boxes.only(movie, media, "mdhd"),
+  );
+  const table: AutoMovieMp4Boxes.IBox = AutoMovieMp4Boxes.only(
+    movie,
+    AutoMovieMp4Boxes.only(movie, media, "minf"),
     "stbl",
   );
-  const description: AutoMovieMp4Boxes.IBox = only(movie, table, "stsd");
+  const description: AutoMovieMp4Boxes.IBox = AutoMovieMp4Boxes.only(
+    movie,
+    table,
+    "stsd",
+  );
 
   // `stsd` is a full box with an entry count before its sample entries.
-  const entry: AutoMovieMp4Boxes.IBox | undefined = children(
+  const entry: AutoMovieMp4Boxes.IBox | undefined = AutoMovieMp4Boxes.children(
     movie,
-    field(description, 8, 0),
+    AutoMovieMp4Boxes.field(description, 8, 0),
     description.end,
   )[0];
   if (entry === undefined) throw new Error("the stsd box has no sample entry");
   return {
-    movieDuration: safe(clock(movie, only(movie, track, "tkhd")).duration),
+    movieDuration: safe(
+      AutoMovieMp4Boxes.clock(
+        movie,
+        AutoMovieMp4Boxes.only(movie, track, "tkhd"),
+      ).duration,
+    ),
     mediaTimescale: mediaHeader.timescale,
     mediaDuration: safe(mediaHeader.duration),
-    edits: edits(movie, track).map(
+    edits: AutoMovieMp4Boxes.edits(movie, track).map(
       (
         edit: AutoMovieMp4Boxes.IEdit,
       ): IAutoMovieProductionVideoProbe["presentation"]["edits"][number] => ({
@@ -194,37 +195,52 @@ function readVideo(
   // VisualSampleEntry: 8 bytes of SampleEntry, 16 of reserved and
   // pre-defined fields, then the 16-bit coded width and height; its child
   // boxes start after the fixed 78 bytes.
-  const width: number = movie.readUInt16BE(field(entry, 24, 2));
-  const height: number = movie.readUInt16BE(field(entry, 26, 2));
+  const width: number = movie.readUInt16BE(
+    AutoMovieMp4Boxes.field(entry, 24, 2),
+  );
+  const height: number = movie.readUInt16BE(
+    AutoMovieMp4Boxes.field(entry, 26, 2),
+  );
   const extensions: AutoMovieMp4Boxes.IBox = {
     type: entry.type,
-    start: field(entry, 78, 0),
+    start: AutoMovieMp4Boxes.field(entry, 78, 0),
     end: entry.end,
   };
-  const aspect: AutoMovieMp4Boxes.IBox | undefined = only(
+  const aspect: AutoMovieMp4Boxes.IBox | undefined = AutoMovieMp4Boxes.only(
     movie,
     extensions,
     "pasp",
     true,
   );
-  const colour: AutoMovieMp4Boxes.IBox | undefined = children(
+  const colour: AutoMovieMp4Boxes.IBox | undefined = AutoMovieMp4Boxes.children(
     movie,
     extensions.start,
     extensions.end,
   ).find(
     (box: AutoMovieMp4Boxes.IBox): boolean =>
       box.type === "colr" &&
-      movie.toString("latin1", field(box, 0, 4), box.start + 4) === "nclx",
+      movie.toString(
+        "latin1",
+        AutoMovieMp4Boxes.field(box, 0, 4),
+        box.start + 4,
+      ) === "nclx",
   );
 
   // tkhd: the matrix follows the duration, two reserved words, layer,
   // alternate group, volume and a reserved half-word; width and height follow
   // the matrix as 16.16 values.
-  const header: AutoMovieMp4Boxes.IBox = only(movie, track, "tkhd");
-  const matrixAt: number = movie[field(header, 0, 1)] === 1 ? 52 : 40;
+  const header: AutoMovieMp4Boxes.IBox = AutoMovieMp4Boxes.only(
+    movie,
+    track,
+    "tkhd",
+  );
+  const matrixAt: number =
+    movie[AutoMovieMp4Boxes.field(header, 0, 1)] === 1 ? 52 : 40;
   const matrix: number[] = [];
   for (let k: number = 0; k < 9; k++)
-    matrix.push(movie.readInt32BE(field(header, matrixAt + k * 4, 4)));
+    matrix.push(
+      movie.readInt32BE(AutoMovieMp4Boxes.field(header, matrixAt + k * 4, 4)),
+    );
 
   const samples: ISampleTiming = sampleTiming(movie, timing.table);
   const container: IAutoMovieProductionVideoProbe["color"]["container"] =
@@ -232,10 +248,11 @@ function readVideo(
       ? { kind: "absent" }
       : {
           kind: "nclx",
-          primaries: movie.readUInt16BE(field(colour, 4, 2)),
-          transfer: movie.readUInt16BE(field(colour, 6, 2)),
-          matrix: movie.readUInt16BE(field(colour, 8, 2)),
-          fullRange: (movie[field(colour, 10, 1)]! & 0x80) !== 0,
+          primaries: movie.readUInt16BE(AutoMovieMp4Boxes.field(colour, 4, 2)),
+          transfer: movie.readUInt16BE(AutoMovieMp4Boxes.field(colour, 6, 2)),
+          matrix: movie.readUInt16BE(AutoMovieMp4Boxes.field(colour, 8, 2)),
+          fullRange:
+            (movie[AutoMovieMp4Boxes.field(colour, 10, 1)]! & 0x80) !== 0,
         };
   const brands: string[] = [];
   if (fileType !== undefined)
@@ -261,8 +278,12 @@ function readVideo(
     },
     coded: { width, height },
     trackDisplay: {
-      width16_16: movie.readUInt32BE(field(header, matrixAt + 36, 4)),
-      height16_16: movie.readUInt32BE(field(header, matrixAt + 40, 4)),
+      width16_16: movie.readUInt32BE(
+        AutoMovieMp4Boxes.field(header, matrixAt + 36, 4),
+      ),
+      height16_16: movie.readUInt32BE(
+        AutoMovieMp4Boxes.field(header, matrixAt + 40, 4),
+      ),
     },
     trackMatrix: matrix as IAutoMovieProductionVideoProbe["trackMatrix"],
     pixelAspect:
@@ -270,8 +291,8 @@ function readVideo(
         ? { kind: "implicit-square" }
         : {
             kind: "explicit",
-            hSpacing: movie.readUInt32BE(field(aspect, 0, 4)),
-            vSpacing: movie.readUInt32BE(field(aspect, 4, 4)),
+            hSpacing: movie.readUInt32BE(AutoMovieMp4Boxes.field(aspect, 0, 4)),
+            vSpacing: movie.readUInt32BE(AutoMovieMp4Boxes.field(aspect, 4, 4)),
           },
     presentation: {
       movieTimescale,
@@ -310,14 +331,20 @@ function sampleTiming(
   movie: Buffer,
   table: AutoMovieMp4Boxes.IBox,
 ): ISampleTiming {
-  const decode: AutoMovieMp4Boxes.IBox = only(movie, table, "stts");
-  const runs: number = movie.readUInt32BE(field(decode, 4, 4));
+  const decode: AutoMovieMp4Boxes.IBox = AutoMovieMp4Boxes.only(
+    movie,
+    table,
+    "stts",
+  );
+  const runs: number = movie.readUInt32BE(
+    AutoMovieMp4Boxes.field(decode, 4, 4),
+  );
   const deltas: number[] = [];
   let count: number = 0;
   let lastDts: number = 0;
   let time: number = 0;
   for (let run: number = 0; run < runs; run++) {
-    const at: number = field(decode, 8 + run * 8, 8);
+    const at: number = AutoMovieMp4Boxes.field(decode, 8 + run * 8, 8);
     const samples: number = movie.readUInt32BE(at);
     const delta: number = movie.readUInt32BE(at + 4);
     if (samples === 0) continue;
@@ -334,21 +361,20 @@ function sampleTiming(
   // every offset is zero.
   let firstCts: number = 0;
   let lastCts: number = lastDts;
-  const composition: AutoMovieMp4Boxes.IBox | undefined = only(
-    movie,
-    table,
-    "ctts",
-    true,
-  );
+  const composition: AutoMovieMp4Boxes.IBox | undefined =
+    AutoMovieMp4Boxes.only(movie, table, "ctts", true);
   if (composition !== undefined) {
-    const signed: boolean = movie[field(composition, 0, 1)] === 1;
-    const entries: number = movie.readUInt32BE(field(composition, 4, 4));
+    const signed: boolean =
+      movie[AutoMovieMp4Boxes.field(composition, 0, 1)] === 1;
+    const entries: number = movie.readUInt32BE(
+      AutoMovieMp4Boxes.field(composition, 4, 4),
+    );
     const dts: number[] = decodeTimes(movie, decode, runs);
     firstCts = Infinity;
     lastCts = -Infinity;
     let sample: number = 0;
     for (let entry: number = 0; entry < entries; entry++) {
-      const at: number = field(composition, 8 + entry * 8, 8);
+      const at: number = AutoMovieMp4Boxes.field(composition, 8 + entry * 8, 8);
       const repeat: number = movie.readUInt32BE(at);
       const offset: number = signed
         ? movie.readInt32BE(at + 4)
@@ -384,7 +410,7 @@ function decodeTimes(
   const times: number[] = [];
   let time: number = 0;
   for (let run: number = 0; run < runs; run++) {
-    const at: number = field(decode, 8 + run * 8, 8);
+    const at: number = AutoMovieMp4Boxes.field(decode, 8 + run * 8, 8);
     const samples: number = movie.readUInt32BE(at);
     const delta: number = movie.readUInt32BE(at + 4);
     for (let k: number = 0; k < samples; k++, time += delta) times.push(time);
@@ -406,13 +432,20 @@ function readAudio(
   // AudioSampleEntry: 8 bytes of SampleEntry, 8 reserved, then the channel
   // count, sample size, two reserved half-words and the 16.16 sample rate;
   // child boxes start after the fixed 28 bytes.
-  const channels: number = movie.readUInt16BE(field(entry, 16, 2));
-  const sampleRate: number = movie.readUInt32BE(field(entry, 24, 4)) >>> 16;
+  const channels: number = movie.readUInt16BE(
+    AutoMovieMp4Boxes.field(entry, 16, 2),
+  );
+  const sampleRate: number =
+    movie.readUInt32BE(AutoMovieMp4Boxes.field(entry, 24, 4)) >>> 16;
   const description: IAutoMovieProductionAacDescription =
     entry.type === "mp4a"
       ? aacDescription(
           movie,
-          only(movie, { ...entry, start: field(entry, 28, 0) }, "esds"),
+          AutoMovieMp4Boxes.only(
+            movie,
+            { ...entry, start: AutoMovieMp4Boxes.field(entry, 28, 0) },
+            "esds",
+          ),
         )
       : {
           codec: entry.type,
@@ -420,11 +453,19 @@ function readAudio(
           sampleRate: 0,
           channelCount: 0,
         };
-  const decode: AutoMovieMp4Boxes.IBox = only(movie, timing.table, "stts");
-  const runs: number = movie.readUInt32BE(field(decode, 4, 4));
+  const decode: AutoMovieMp4Boxes.IBox = AutoMovieMp4Boxes.only(
+    movie,
+    timing.table,
+    "stts",
+  );
+  const runs: number = movie.readUInt32BE(
+    AutoMovieMp4Boxes.field(decode, 4, 4),
+  );
   let sampleCount: number = 0;
   for (let run: number = 0; run < runs; run++)
-    sampleCount += movie.readUInt32BE(field(decode, 8 + run * 8, 4));
+    sampleCount += movie.readUInt32BE(
+      AutoMovieMp4Boxes.field(decode, 8 + run * 8, 4),
+    );
   const edit:
     | IAutoMovieProductionAudioProbe["timebase"]["edits"][number]
     | undefined = timing.edits.length === 1 ? timing.edits[0] : undefined;
@@ -465,7 +506,7 @@ function aacDescription(
   movie: Buffer,
   esds: AutoMovieMp4Boxes.IBox,
 ): IAutoMovieProductionAacDescription {
-  let at: number = field(esds, 4, 0);
+  let at: number = AutoMovieMp4Boxes.field(esds, 4, 0);
   function descriptor(tag: number): number {
     if (movie[at] !== tag)
       throw new Error(`the esds box lacks descriptor tag ${tag}`);
@@ -537,7 +578,8 @@ function byHandler(
   kind: string,
 ): AutoMovieMp4Boxes.IBox[] {
   return tracks.filter(
-    (track: AutoMovieMp4Boxes.IBox): boolean => handler(movie, track) === kind,
+    (track: AutoMovieMp4Boxes.IBox): boolean =>
+      AutoMovieMp4Boxes.handler(movie, track) === kind,
   );
 }
 

@@ -39,18 +39,6 @@ export async function readDeliveryAudioTrack(
 }
 
 /*
- * The box readers the reader walks the movie box with.
- */
-const {
-  children,
-  clock,
-  edits,
-  field,
-  handler,
-  only,
-}: typeof AutoMovieMp4Boxes = AutoMovieMp4Boxes;
-
-/*
  * Combines the selected track's edit list and sample table.
  */
 function presentation(
@@ -63,9 +51,10 @@ function presentation(
     end: movie.length,
   };
   const movieClock: bigint = BigInt(
-    clock(movie, only(movie, root, "mvhd")).timescale,
+    AutoMovieMp4Boxes.clock(movie, AutoMovieMp4Boxes.only(movie, root, "mvhd"))
+      .timescale,
   );
-  const track: AutoMovieMp4Boxes.IBox | undefined = children(
+  const track: AutoMovieMp4Boxes.IBox | undefined = AutoMovieMp4Boxes.children(
     movie,
     root.start,
     root.end,
@@ -74,29 +63,40 @@ function presentation(
   ];
   if (track === undefined)
     return { success: false, reason: "The audio track is not listed" };
-  if (handler(movie, track) !== "soun")
+  if (AutoMovieMp4Boxes.handler(movie, track) !== "soun")
     return { success: false, reason: "The selected track is not audio" };
-  const media: AutoMovieMp4Boxes.IBox = only(movie, track, "mdia");
+  const media: AutoMovieMp4Boxes.IBox = AutoMovieMp4Boxes.only(
+    movie,
+    track,
+    "mdia",
+  );
   const mediaClock: bigint = BigInt(
-    clock(movie, only(movie, media, "mdhd")).timescale,
+    AutoMovieMp4Boxes.clock(movie, AutoMovieMp4Boxes.only(movie, media, "mdhd"))
+      .timescale,
   );
 
-  const table: AutoMovieMp4Boxes.IBox = only(
+  const table: AutoMovieMp4Boxes.IBox = AutoMovieMp4Boxes.only(
     movie,
-    only(movie, only(movie, media, "minf"), "stbl"),
+    AutoMovieMp4Boxes.only(
+      movie,
+      AutoMovieMp4Boxes.only(movie, media, "minf"),
+      "stbl",
+    ),
     "stts",
   );
-  const entries: number = movie.readUInt32BE(field(table, 4, 4));
+  const entries: number = movie.readUInt32BE(
+    AutoMovieMp4Boxes.field(table, 4, 4),
+  );
   let mediaEnd: bigint = 0n;
   for (let entry: number = 0; entry < entries; ++entry) {
-    const at: number = field(table, 8 + entry * 8, 8);
+    const at: number = AutoMovieMp4Boxes.field(table, 8 + entry * 8, 8);
     mediaEnd +=
       BigInt(movie.readUInt32BE(at)) * BigInt(movie.readUInt32BE(at + 4));
   }
 
   let skipped: bigint = 0n;
   let end: bigint = mediaEnd;
-  const list: AutoMovieMp4Boxes.IEdit[] = edits(movie, track);
+  const list: AutoMovieMp4Boxes.IEdit[] = AutoMovieMp4Boxes.edits(movie, track);
   if (list.length !== 0) {
     if (list.length !== 1)
       return {

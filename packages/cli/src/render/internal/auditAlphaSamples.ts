@@ -33,18 +33,18 @@ export async function auditAlphaSamples(
     );
     if (file.movie === undefined) throw new Error("missing moov box");
     const movie: Buffer = file.movie;
-    const tracks: AutoMovieMp4Boxes.IBox[] = children(
+    const tracks: AutoMovieMp4Boxes.IBox[] = AutoMovieMp4Boxes.children(
       movie,
       0,
       movie.length,
     ).filter((box: AutoMovieMp4Boxes.IBox): boolean => box.type === "trak");
     audio = tracks.some(
       (track: AutoMovieMp4Boxes.IBox): boolean =>
-        handler(movie, track) === "soun",
+        AutoMovieMp4Boxes.handler(movie, track) === "soun",
     );
     const videos: AutoMovieMp4Boxes.IBox[] = tracks.filter(
       (track: AutoMovieMp4Boxes.IBox): boolean =>
-        handler(movie, track) === "vide",
+        AutoMovieMp4Boxes.handler(movie, track) === "vide",
     );
     if (videos.length !== 1)
       throw new Error(`${videos.length} video tracks where one is required`);
@@ -108,12 +108,6 @@ export async function auditAlphaSamples(
 }
 
 /*
- * The box readers the audit walks the movie box with.
- */
-const { children, field, handler, only }: typeof AutoMovieMp4Boxes =
-  AutoMovieMp4Boxes;
-
-/*
  * Every sample's file offset and size from a track's `stsz`, `stsc` and `stco`
  * or `co64`.
  */
@@ -121,32 +115,42 @@ function sampleTable(
   movie: Buffer,
   track: AutoMovieMp4Boxes.IBox,
 ): ISampleTableResultItem[] {
-  const table: AutoMovieMp4Boxes.IBox = only(
+  const table: AutoMovieMp4Boxes.IBox = AutoMovieMp4Boxes.only(
     movie,
-    only(movie, only(movie, track, "mdia"), "minf"),
+    AutoMovieMp4Boxes.only(
+      movie,
+      AutoMovieMp4Boxes.only(movie, track, "mdia"),
+      "minf",
+    ),
     "stbl",
   );
 
   // Sizes: one shared size, or one per sample.
-  const stsz: AutoMovieMp4Boxes.IBox = only(movie, table, "stsz");
-  const shared: number = movie.readUInt32BE(field(stsz, 4, 4));
-  const count: number = movie.readUInt32BE(field(stsz, 8, 4));
+  const stsz: AutoMovieMp4Boxes.IBox = AutoMovieMp4Boxes.only(
+    movie,
+    table,
+    "stsz",
+  );
+  const shared: number = movie.readUInt32BE(
+    AutoMovieMp4Boxes.field(stsz, 4, 4),
+  );
+  const count: number = movie.readUInt32BE(AutoMovieMp4Boxes.field(stsz, 8, 4));
   const sizes: number[] = Array.from(
     { length: count },
     (_: unknown, index: number): number =>
       shared !== 0
         ? shared
-        : movie.readUInt32BE(field(stsz, 12 + index * 4, 4)),
+        : movie.readUInt32BE(AutoMovieMp4Boxes.field(stsz, 12 + index * 4, 4)),
   );
 
   // Chunk offsets, 32- or 64-bit.
-  const stco: AutoMovieMp4Boxes.IBox | undefined = only(
+  const stco: AutoMovieMp4Boxes.IBox | undefined = AutoMovieMp4Boxes.only(
     movie,
     table,
     "stco",
     true,
   );
-  const co64: AutoMovieMp4Boxes.IBox | undefined = only(
+  const co64: AutoMovieMp4Boxes.IBox | undefined = AutoMovieMp4Boxes.only(
     movie,
     table,
     "co64",
@@ -154,24 +158,44 @@ function sampleTable(
   );
   const chunks: number[] = [];
   if (stco !== undefined) {
-    const entries: number = movie.readUInt32BE(field(stco, 4, 4));
+    const entries: number = movie.readUInt32BE(
+      AutoMovieMp4Boxes.field(stco, 4, 4),
+    );
     for (let index: number = 0; index < entries; index++)
-      chunks.push(movie.readUInt32BE(field(stco, 8 + index * 4, 4)));
+      chunks.push(
+        movie.readUInt32BE(AutoMovieMp4Boxes.field(stco, 8 + index * 4, 4)),
+      );
   } else if (co64 !== undefined) {
-    const entries: number = movie.readUInt32BE(field(co64, 4, 4));
+    const entries: number = movie.readUInt32BE(
+      AutoMovieMp4Boxes.field(co64, 4, 4),
+    );
     for (let index: number = 0; index < entries; index++)
-      chunks.push(Number(movie.readBigUInt64BE(field(co64, 8 + index * 8, 8))));
+      chunks.push(
+        Number(
+          movie.readBigUInt64BE(
+            AutoMovieMp4Boxes.field(co64, 8 + index * 8, 8),
+          ),
+        ),
+      );
   } else throw new Error("missing stco or co64 box");
 
   // Samples per chunk: each `stsc` run applies from its first chunk (1-based)
   // until the next run's.
-  const stsc: AutoMovieMp4Boxes.IBox = only(movie, table, "stsc");
-  const runs: number = movie.readUInt32BE(field(stsc, 4, 4));
+  const stsc: AutoMovieMp4Boxes.IBox = AutoMovieMp4Boxes.only(
+    movie,
+    table,
+    "stsc",
+  );
+  const runs: number = movie.readUInt32BE(AutoMovieMp4Boxes.field(stsc, 4, 4));
   const firsts: number[] = [];
   const perChunk: number[] = [];
   for (let index: number = 0; index < runs; index++) {
-    firsts.push(movie.readUInt32BE(field(stsc, 8 + index * 12, 4)));
-    perChunk.push(movie.readUInt32BE(field(stsc, 12 + index * 12, 4)));
+    firsts.push(
+      movie.readUInt32BE(AutoMovieMp4Boxes.field(stsc, 8 + index * 12, 4)),
+    );
+    perChunk.push(
+      movie.readUInt32BE(AutoMovieMp4Boxes.field(stsc, 12 + index * 12, 4)),
+    );
   }
   const samples: ISampleTableSample[] = [];
   let run: number = 0;
