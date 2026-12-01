@@ -23,7 +23,7 @@ import { PrepareSkateboardPhraseData } from "./PrepareSkateboardPhraseData";
 import { humanFootOffset } from "../../posture/internal/humanFootOffset";
 import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { prepareLowerHumanPosture } from "../../posture/internal/lowerHumanPosture";
+import { prepareLowerHumanPosture } from "../../posture/internal/prepareLowerHumanPosture";
 import { standingLegs } from "../../compose/locomotion/standingLegs";
 
 /*

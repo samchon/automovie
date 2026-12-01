@@ -10,7 +10,7 @@ import type {
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
 
-import { HumanPosture } from "../../posture/internal/HumanPosture";
+import { HUMAN_POSTURE_DIGITS } from "../../posture/internal/HUMAN_POSTURE_DIGITS";
 
 /*
  * The channel that owns a bone's joint.
@@ -146,12 +146,12 @@ export function prepareHumanChannelMerge(
   const fixed: readonly AutoMovieMotionHumanChannelClaim[] = [...channels];
   const owned: ReadonlySet<AutoMovieMotionHumanChannelClaim> = new Set(fixed);
   const digits: ReadonlySet<AutoMovieHumanDigit> = new Set(
-    HumanPosture.DIGITS.filter((digit: AutoMovieHumanDigit): boolean =>
+    HUMAN_POSTURE_DIGITS.filter((digit: AutoMovieHumanDigit): boolean =>
       humanChannelClaims(fixed, digit),
     ),
   );
   const turn: boolean = owned.has("trunkTurn");
-  const individualDigits: boolean = HumanPosture.DIGITS.some(
+  const individualDigits: boolean = HUMAN_POSTURE_DIGITS.some(
     (digit: AutoMovieHumanDigit): boolean => owned.has(digit),
   );
   function coversBone(bone: AutoMovieHumanoidBone): boolean {
@@ -203,7 +203,7 @@ function merged(
   // Each digit's goal goes with its digit; a posture that has none keeps
   // none, so a merge without digit goals is the merge it always was.
   let digits: NonNullable<IAutoMovieMotionHumanPosture["digits"]> | undefined;
-  for (const d of HumanPosture.DIGITS) {
+  for (const d of HUMAN_POSTURE_DIGITS) {
     const goal: IAutoMovieHumanDigitGoal | undefined = (
       ownsDigit(d) ? written : base
     ).digits?.[d];

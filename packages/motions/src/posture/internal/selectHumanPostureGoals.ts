@@ -6,7 +6,7 @@ import type {
   IAutoMoviePlantChain,
 } from "@automovie/interface";
 
-import { HumanPosture } from "./HumanPosture";
+import { HUMAN_POSTURE_LIMBS } from "./HUMAN_POSTURE_LIMBS";
 import { humanLimbChain } from "./humanLimbChain";
 
 /*
@@ -22,7 +22,7 @@ export function selectHumanPostureGoals(
 ): IAutoMovieMotionHumanPosture["limbs"] {
   const limbs: IAutoMovieMotionHumanPosture["limbs"] = posture.limbs;
   if (posture.digits !== undefined) return limbs;
-  for (const limb of HumanPosture.LIMBS) {
+  for (const limb of HUMAN_POSTURE_LIMBS) {
     const goal: IAutoMovieHumanLimbGoal | undefined = limbs[limb];
     if (goal !== undefined && !simple(goal, limb.endsWith("Leg"))) return limbs;
   }
@@ -39,7 +39,7 @@ export function selectHumanPostureGoals(
     }
   }
   const selected: IAutoMovieMotionHumanPosture["limbs"] = {};
-  for (const limb of HumanPosture.LIMBS) {
+  for (const limb of HUMAN_POSTURE_LIMBS) {
     const goal: IAutoMovieHumanLimbGoal | undefined = limbs[limb];
     if (goal === undefined) continue;
     const chain: IAutoMoviePlantChain = humanLimbChain(limb);

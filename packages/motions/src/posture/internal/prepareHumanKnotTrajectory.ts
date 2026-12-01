@@ -1,6 +1,8 @@
 import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
 
-import { HumanKnot } from "./HumanKnot";
+import type { IHumanKnot } from "./IHumanKnot";
+import type { IHumanKnotPiece } from "./IHumanKnotPiece";
+import { splitHumanKnots } from "./splitHumanKnots";
 import { HumanKnotTiming } from "./HumanKnotTiming";
 import type { IPrepareHumanKnotTrajectoryTiming } from "./IPrepareHumanKnotTrajectoryTiming";
 import type { IPrepareHumanKnotTrajectoryTrajectory } from "./IPrepareHumanKnotTrajectoryTrajectory";
@@ -15,7 +17,7 @@ import { humanMinimumJerkSplineDerivatives } from "./HumanMinimumJerkSpline";
 /*
  * Prepare a movement curve through knots and return its pure reader.
  *
- * The knots' holds (`HumanKnot.pieces`) split the curve into rest-to-rest
+ * The knots' holds (`splitHumanKnots`) split the curve into rest-to-rest
  * pieces, each joined by minimum-jerk quintics through its knots (Flash and
  * Hogan 1985, J. Neurosci. 5(7):1688; `HumanMinimumJerkSpline`,
  * `HumanQuinticSegment`). A fixed timing gives each knot's arrival second; an
@@ -31,15 +33,15 @@ import { humanMinimumJerkSplineDerivatives } from "./HumanMinimumJerkSpline";
  * (`HumanKnotTiming.parametrize`).
  */
 export function prepareHumanKnotTrajectory(
-  knots: readonly HumanKnot.IKnot[],
+  knots: readonly IHumanKnot[],
   timing: IPrepareHumanKnotTrajectoryTiming,
 ): IPrepareHumanKnotTrajectoryTrajectory {
   const spans: ISpan[] = [];
-  const pieces: HumanKnot.IPiece[] = HumanKnot.pieces(knots);
+  const pieces: IHumanKnotPiece[] = splitHumanKnots(knots);
   const zero: number[] = knots[0]!.position.map((): number => 0);
   let clock: number = timing.kind === "fixed" ? timing.times[0]! : 0;
   function hold(k: number): void {
-    const knot: HumanKnot.IKnot = knots[k]!;
+    const knot: IHumanKnot = knots[k]!;
     if (knot.dwell > 0) {
       spans.push({
         kind: "hold",
@@ -53,7 +55,7 @@ export function prepareHumanKnotTrajectory(
   for (const piece of pieces) {
     const positions: (readonly number[])[] = knots
       .slice(piece.first, piece.last + 1)
-      .map((knot: HumanKnot.IKnot): readonly number[] => knot.position);
+      .map((knot: IHumanKnot): readonly number[] => knot.position);
     if (timing.kind === "fixed") {
       // The piece leaves its first knot when that knot's hold ends and
       // reaches each later knot at its given second.

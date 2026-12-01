@@ -22,7 +22,7 @@ import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanP
 import { HUMAN_TRUNK_POSE_RHYTHM } from "./HumanTrunkPose";
 import { humanFootOffset } from "../../posture/internal/humanFootOffset";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
-import { prepareLowerHumanPosture } from "../../posture/internal/lowerHumanPosture";
+import { prepareLowerHumanPosture } from "../../posture/internal/prepareLowerHumanPosture";
 import { humanTrunkPoseIncline } from "./HumanTrunkPose";
 import { humanTrunkPosePelvisLimit } from "./HumanTrunkPose";
 import { humanFramePoint } from "../../posture/internal/HumanFrame";

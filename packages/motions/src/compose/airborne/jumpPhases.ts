@@ -32,7 +32,7 @@ import { prepareJumpPath } from "./jumpPath";
 import { prepareJumpJoints } from "./jumpJoints";
 import { rangeSteppingFootPitch } from "../locomotion/rangeSteppingFoot";
 import { jumpGroundPostureTrajectory } from "./jumpGroundPosture";
-import { prepareLowerHumanPosture } from "../../posture/internal/lowerHumanPosture";
+import { prepareLowerHumanPosture } from "../../posture/internal/prepareLowerHumanPosture";
 import { AutoMovieEngineRomTolerance } from "@automovie/engine";
 import type { IJumpPushProps } from "./jumpPush";
 import type { IJumpPushPush } from "./jumpPush";

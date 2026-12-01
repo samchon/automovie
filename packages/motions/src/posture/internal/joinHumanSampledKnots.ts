@@ -1,7 +1,7 @@
 import type { IPrepareHumanSampledTrajectoryKnot } from "./IPrepareHumanSampledTrajectoryKnot";
 import { HUMAN_SAMPLED_GAP } from "./HUMAN_SAMPLED_GAP";
 import { prepareHumanKnotTrajectory } from "./prepareHumanKnotTrajectory";
-import type { HumanKnot } from "./HumanKnot";
+import type { IHumanKnot } from "./IHumanKnot";
 import type { IPrepareHumanKnotTrajectoryTrajectory } from "./IPrepareHumanKnotTrajectoryTrajectory";
 
 /*
@@ -24,7 +24,7 @@ export function joinHumanSampledKnots(
   }
   const trajectory: IPrepareHumanKnotTrajectoryTrajectory = prepareHumanKnotTrajectory(
     kept.map(
-      (knot: IPrepareHumanSampledTrajectoryKnot): HumanKnot.IKnot => ({
+      (knot: IPrepareHumanSampledTrajectoryKnot): IHumanKnot => ({
         position: [...knot.position],
         dwell: 0,
       }),

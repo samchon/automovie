@@ -13,7 +13,7 @@ import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
 import { jumpPushStanding } from "./jumpPush";
 import { walkLegHeelRise } from "../locomotion/walkLeg";
 import { HUMAN_POSTURE_KNEE } from "../../posture/internal/HUMAN_POSTURE_KNEE";
-import { prepareHumanPostureShort } from "../../posture/internal/lowerHumanPosture";
+import { prepareHumanPostureShort } from "../../posture/internal/prepareHumanPostureShort";
 import type { IJumpPushProps } from "./jumpPush";
 import { JUMP_PUSH_HEEL } from "./jumpPush";
 import { WALK_LEG_ROCKER } from "../locomotion/walkLeg";

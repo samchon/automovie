@@ -42,7 +42,7 @@ import { planStand } from "../locomotion/stand";
 import { prepareFloorSeat } from "./floorSeat";
 import { prepareFloorArmRoom } from "./floorArmRoom";
 import { floorArmRoomCount } from "./floorArmRoom";
-import { prepareLowerHumanPosture } from "../../posture/internal/lowerHumanPosture";
+import { prepareLowerHumanPosture } from "../../posture/internal/prepareLowerHumanPosture";
 import type { IPrepareHumanPostureTrajectoryKnot } from "../../posture/internal/IPrepareHumanPostureTrajectoryKnot";
 import { prepareMotionClock } from "../internal/motionClock";
 import type { IFloorEntryStart } from "./floorEntry";

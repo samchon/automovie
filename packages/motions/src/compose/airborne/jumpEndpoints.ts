@@ -13,7 +13,7 @@ import { jumpPushEnd } from "./jumpPushEnd";
 import { jumpState } from "./jumpState";
 import { humanFootOffset } from "../../posture/internal/humanFootOffset";
 import { prepareJumpStateLegs } from "./jumpState";
-import { prepareLowerHumanPosture } from "../../posture/internal/lowerHumanPosture";
+import { prepareLowerHumanPosture } from "../../posture/internal/prepareLowerHumanPosture";
 import { JUMP_JOINTS_TAKEOFF } from "./jumpJoints";
 import type { IJumpStateState } from "./jumpState";
 import { JUMP_JOINTS_LANDING } from "./jumpJoints";

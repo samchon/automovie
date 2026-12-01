@@ -11,7 +11,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanPosture } from "./HumanPosture";
+import { HUMAN_POSTURE_DIGITS } from "./HUMAN_POSTURE_DIGITS";
 
 /*
  * A posture part of the way from one to another: the weight of an additive
@@ -82,7 +82,7 @@ export function mixHumanPosture(
   let digits: IAutoMovieMotionHumanPosture["digits"];
   if (from.digits !== undefined || to.digits !== undefined) {
     digits = {};
-    for (const digit of HumanPosture.DIGITS) {
+    for (const digit of HUMAN_POSTURE_DIGITS) {
       const a: IAutoMovieHumanDigitGoal | undefined = from.digits?.[digit];
       const b: IAutoMovieHumanDigitGoal | undefined = to.digits?.[digit];
       const goal: IAutoMovieHumanDigitGoal | undefined =

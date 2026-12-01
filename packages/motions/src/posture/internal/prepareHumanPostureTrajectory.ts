@@ -11,7 +11,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { HumanKnot } from "./HumanKnot";
+import type { IHumanKnot } from "./IHumanKnot";
 import { prepareHumanKnotTrajectory } from "./prepareHumanKnotTrajectory";
 import type { IPrepareHumanKnotTrajectoryTrajectory } from "./IPrepareHumanKnotTrajectoryTrajectory";
 import type { IPrepareHumanPostureTrajectoryKnot } from "./IPrepareHumanPostureTrajectoryKnot";
@@ -130,7 +130,7 @@ export function prepareHumanPostureTrajectory(
   );
   const trajectory: IPrepareHumanKnotTrajectoryTrajectory = prepareHumanKnotTrajectory(
     positions.map(
-      (position: number[]): HumanKnot.IKnot => ({ position, dwell: 0 }),
+      (position: number[]): IHumanKnot => ({ position, dwell: 0 }),
     ),
     { kind: "fixed", times },
   );

@@ -10,8 +10,8 @@ import type {
 } from "@automovie/interface";
 
 import { readHumanBone } from "../../body/internal/readHumanBone";
-import { resolveHumanTrunk } from "../../compose/internal/HumanTrunk";
-import { humanPostureShort } from "../../posture/internal/lowerHumanPosture";
+import { resolveHumanTrunk } from "../../compose/internal/resolveHumanTrunk";
+import { humanPostureShort } from "../../posture/internal/humanPostureShort";
 
 /*
  * Test the available vertical leg travel above the two original ankle plants.

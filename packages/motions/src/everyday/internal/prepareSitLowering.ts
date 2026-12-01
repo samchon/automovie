@@ -10,7 +10,7 @@ import type {
 
 import { seated } from "./seated";
 import { seatedLumbarTransfer } from "./seatedLumbarTransfer";
-import { prepareLowerHumanPosture } from "../../posture/internal/lowerHumanPosture";
+import { prepareLowerHumanPosture } from "../../posture/internal/prepareLowerHumanPosture";
 import { humanTrunkPoseIncline } from "../../compose/internal/HumanTrunkPose";
 import { humanTrunkPosePelvisLimit } from "../../compose/internal/HumanTrunkPose";
 

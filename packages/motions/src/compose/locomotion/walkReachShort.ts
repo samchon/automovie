@@ -3,8 +3,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanPostureShort } from "../../posture/internal/lowerHumanPosture";
-import { humanPostureShort } from "../../posture/internal/lowerHumanPosture";
+import { prepareHumanPostureShort } from "../../posture/internal/prepareHumanPostureShort";
+import { humanPostureShort } from "../../posture/internal/humanPostureShort";
 
 /*
  * The lowering a stepping leg asks of the root (`walkReach.ground`): the drop

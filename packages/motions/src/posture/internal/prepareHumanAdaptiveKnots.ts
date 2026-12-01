@@ -1,4 +1,4 @@
-import type { HumanKnot } from "./HumanKnot";
+import type { IHumanKnot } from "./IHumanKnot";
 import { prepareHumanKnotTrajectory } from "./prepareHumanKnotTrajectory";
 import type { IPrepareHumanAdaptiveKnotsPoint } from "./IPrepareHumanAdaptiveKnotsPoint";
 import type { IPrepareHumanAdaptiveKnotsSeededProps } from "./IPrepareHumanAdaptiveKnotsSeededProps";
@@ -320,7 +320,7 @@ function join(
 ): IPrepareHumanKnotTrajectoryTrajectory {
   return prepareHumanKnotTrajectory(
     values.map(
-      (position: readonly number[]): HumanKnot.IKnot => ({
+      (position: readonly number[]): IHumanKnot => ({
         position: [...position],
         dwell: 0,
       }),

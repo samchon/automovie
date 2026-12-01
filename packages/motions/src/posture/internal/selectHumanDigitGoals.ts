@@ -9,7 +9,7 @@ import type {
 } from "@automovie/interface";
 
 import { HumanDigitFit } from "./HumanDigitFit";
-import { HumanPosture } from "./HumanPosture";
+import { HUMAN_POSTURE_DIGITS } from "./HUMAN_POSTURE_DIGITS";
 
 /*
  * Select independent world digit goals that can change requested bone frames.
@@ -39,7 +39,7 @@ export function selectHumanDigitGoals(
     }
     const selected: NonNullable<IAutoMovieMotionHumanPosture["digits"]> = {};
     let omitted: boolean = false;
-    for (const digit of HumanPosture.DIGITS) {
+    for (const digit of HUMAN_POSTURE_DIGITS) {
       const goal: IAutoMovieHumanDigitGoal | undefined = digits[digit];
       if (goal === undefined) continue;
       if (

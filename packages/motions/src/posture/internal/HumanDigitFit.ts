@@ -30,7 +30,7 @@ import type {
 
 import { humanGripChain } from "../../compose/internal/HumanGrip";
 import { HumanDigitReach } from "./HumanDigitReach";
-import { HumanPosture } from "./HumanPosture";
+import { HUMAN_POSTURE_DIGITS } from "./HUMAN_POSTURE_DIGITS";
 import { poseBones } from "./poseBones";
 import { prepareHumanPoseResolution } from "./prepareHumanPoseResolution";
 import { selectHumanDigitGoals } from "./selectHumanDigitGoals";
@@ -40,7 +40,7 @@ import type { HumanSideLabel } from "./HumanSideLabel";
 
 /*
  * A posture's digit goals fitted on a pose whose arms are already placed: each
- * digit with a goal, in `HumanPosture.DIGITS` order, brings its tip or pad to
+ * digit with a goal, in `HUMAN_POSTURE_DIGITS` order, brings its tip or pad to
  * its point by the engine's digit inverse kinematics (`fitDigitToTarget`), the
  * rest of the body held as the pose has it.
  *
@@ -98,7 +98,7 @@ export namespace HumanDigitFit {
       }
     }
     let out: IAutoMoviePose = pose;
-    for (const digit of HumanPosture.DIGITS) {
+    for (const digit of HUMAN_POSTURE_DIGITS) {
       const goal: IAutoMovieHumanDigitGoal | undefined = digits[digit];
       if (goal === undefined) continue;
       const workspace: IAutoMoviePoseResolution = prepared();

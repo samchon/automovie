@@ -27,7 +27,7 @@ import { prepareHumanLegArc, prepareHumanLegPlacement } from "../internal/AutoMo
 import { hangHands } from "./hangHands";
 import { prepareHumanFootAt } from "../../posture/internal/prepareHumanFootAt";
 import { HUMAN_POSTURE_KNEE } from "../../posture/internal/HUMAN_POSTURE_KNEE";
-import { prepareHumanPostureShort } from "../../posture/internal/lowerHumanPosture";
+import { prepareHumanPostureShort } from "../../posture/internal/prepareHumanPostureShort";
 import { humanFootHeading } from "../../posture/internal/humanFootHeading";
 import type { IAutoMovieHumanLimbGoal } from "@automovie/interface";
 

@@ -22,7 +22,7 @@ import { HUMAN_BALANCE_TOLERANCE } from "../../compose/internal/HumanBalance";
 import type { prepareGroundedBalance } from "./prepareGroundedBalance";
 import { rangeSteppingFootPitch } from "../../compose/locomotion/rangeSteppingFoot";
 import { walkLegDorsal } from "../../compose/locomotion/walkLeg";
-import { prepareLowerHumanPosture } from "../../posture/internal/lowerHumanPosture";
+import { prepareLowerHumanPosture } from "../../posture/internal/prepareLowerHumanPosture";
 import { prepareStandingLegs } from "../../compose/locomotion/prepareStandingLegs";
 import { humanTrunkPoseIncline } from "../../compose/internal/HumanTrunkPose";
 

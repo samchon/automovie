@@ -20,7 +20,7 @@ import type { stepOverPath } from "./stepOverPath";
 import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
 import { prepareWalkLegAnkleRange } from "../../compose/locomotion/walkLeg";
-import { prepareHumanPostureShort } from "../../posture/internal/lowerHumanPosture";
+import { prepareHumanPostureShort } from "../../posture/internal/prepareHumanPostureShort";
 import { humanFootSockets } from "../../posture/internal/humanFootSockets";
 import { humanFootHeading } from "../../posture/internal/humanFootHeading";
 import { humanFootPitch } from "../../posture/internal/HumanFoot";
