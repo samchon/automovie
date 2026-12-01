@@ -193,41 +193,6 @@ export namespace AutoMovieMotionHumanBase {
   }
 
   /**
-   * Keep a body that nothing supports for the whole act: weightless, the entry
-   * posture held where it was entered, with no support of any kind.
-   *
-   * Use it for a body adrift with no gravity to answer, such as an astronaut
-   * in a spacecraft's cabin; key its root with `AutoMovieMotionHumanPose.root`
-   * (a push leaving it coasting at a declared velocity) and move its limbs with
-   * the act's parts. A body falling under gravity is
-   * `AutoMovieMotionHumanFlight`'s, and a body on its feet `stand`'s.
-   *
-   * Inputs: `phases`, the act's phases; the base lasts their duration.
-   *
-   * Result: the entry posture at every second, under an overlay the carrier's,
-   * with no contact window, so nothing bears the body; it declares the
-   * `airborne` base, which the next action is entered on. No event, no
-   * defaults. Refusals: none. Variation: none.
-   *
-   * Modeled on a body with gravity switched off and no collider beneath it (Unity `Rigidbody.useGravity`).
-   *
-   * @param context The occurrence's context.
-   * @param props The act's phases.
-   * @returns The base plan.
-   * @todo Returns a stateful part; its body must prepare an
-   *   `IAutoMovieMotionHumanPreparedPart` and return that.
-   */
-  export function float(
-    context: IAutoMovieMotionHumanActionContext,
-    props: IAutoMovieMotionHumanBase.IProps<string>,
-  ): IAutoMovieMotionHumanActionPlan {
-    return {
-      ...HeldBase.under(context, props.phases.duration, []),
-      base: { kind: "airborne" },
-    };
-  }
-
-  /**
    * Sit down from standing onto a seat.
    *
    * The working feet set first, the seat bones touch at `at.contact`, the body
@@ -2150,9 +2115,8 @@ export namespace AutoMovieMotionHumanBase {
   /**
    * Push off a surface, drift without weight and catch a hold.
    *
-   * Use it in a spacecraft or under water at neutral buoyancy. For a weightless
-   * body that stays in place use `float`; for a flight under gravity use
-   * `AutoMovieMotionHumanFlight`.
+   * Use it in a spacecraft or under water at neutral buoyancy. For a flight
+   * under gravity use `AutoMovieMotionHumanFlight`.
    *
    * The limbs extend until `push.at`, and the centre of mass then drifts at a
    * constant velocity. At the catch the hands or feet meet their holds and fold
@@ -2363,7 +2327,7 @@ export namespace AutoMovieMotionHumanBase {
    * Swim a stroke along a path or in place, on the water or under it.
    *
    * Read the seconds from `measureSwim`. Enter the water with
-   * `AutoMovieMotionHumanFlight.arc`; to float without a stroke use `float`; to
+   * `AutoMovieMotionHumanFlight.arc`; to float without a stroke use `coast` without a push or a catch; to
    * wade use `AutoMovieMotionHumanStep.locomote` with water.
    *
    * The hips follow the path at the stroke's speed, the body pitched to the
