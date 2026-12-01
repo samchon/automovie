@@ -382,17 +382,16 @@ export namespace IAutoMovieMotionHumanBase {
   }
 
   /** One base kind. */
-  export type Kind = (readonly [
-    "standing",
-    "seated",
-    "kneeling",
-    "crouched",
-    "lying",
-    "leaning",
-    "hanging",
-    "airborne",
-    "immersed",
-  ])[number];
+  export type Kind =
+    | "standing"
+    | "seated"
+    | "kneeling"
+    | "crouched"
+    | "lying"
+    | "leaning"
+    | "hanging"
+    | "airborne"
+    | "immersed";
 
   /**
    * The base a body is on as it leaves an action at a share of it. Input props

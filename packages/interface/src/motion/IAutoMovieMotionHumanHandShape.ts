@@ -24,17 +24,16 @@ export namespace IAutoMovieMotionHumanHandShape {
    * - `snap`: the middle finger's tip on the thumb's, as before a snap.
    * - `quotes`: the forefinger and the middle finger hooked, the others folded.
    */
-  export type Emblem = (readonly [
-    "thumbUp",
-    "ok",
-    "victory",
-    "crossed",
-    "count1",
-    "count2",
-    "count3",
-    "count4",
-    "count5",
-    "snap",
-    "quotes",
-  ])[number];
+  export type Emblem =
+    | "thumbUp"
+    | "ok"
+    | "victory"
+    | "crossed"
+    | "count1"
+    | "count2"
+    | "count3"
+    | "count4"
+    | "count5"
+    | "snap"
+    | "quotes";
 }

@@ -71,7 +71,7 @@ export namespace IAutoMovieMotionHumanObstacle {
      * Why: a solid with no opening on the path, an opening narrower than the
      * body, or one lower than it.
      */
-    cause: (readonly ["solid", "narrow", "headroom"])[number];
+    cause: "solid" | "narrow" | "headroom";
 
     /** The opening the path goes through, for `narrow` and `headroom`. */
     aperture?: string;

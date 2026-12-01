@@ -24,38 +24,29 @@ export interface IAutoMovieMotionHumanContactWindow {
    * The body part in contact; head and chest bear through their egion, as a
    * head resting on a partner's shoulder (#4012).
    */
-  part: (readonly [
-    "leftFoot",
-    "rightFoot",
-    "leftHand",
-    "rightHand",
-    "seat",
-    "back",
-    "leftUpperArm",
-    "rightUpperArm",
-    "leftLowerArm",
-    "rightLowerArm",
-    "leftUpperLeg",
-    "rightUpperLeg",
-    "leftLowerLeg",
-    "rightLowerLeg",
-    "head",
-    "chest",
-  ])[number];
+  part:
+    | "leftFoot"
+    | "rightFoot"
+    | "leftHand"
+    | "rightHand"
+    | "seat"
+    | "back"
+    | "leftUpperArm"
+    | "rightUpperArm"
+    | "leftLowerArm"
+    | "rightLowerArm"
+    | "leftUpperLeg"
+    | "rightUpperLeg"
+    | "leftLowerLeg"
+    | "rightLowerLeg"
+    | "head"
+    | "chest";
 
   /**
    * How it bears: fixed, turning about the contact, holding, sitting, lying or
    * striking.
    */
-  kind: (readonly [
-    "plant",
-    "pivot",
-    "grip",
-    "seat",
-    "lie",
-    "strike",
-    "bear",
-  ])[number];
+  kind: "plant" | "pivot" | "grip" | "seat" | "lie" | "strike" | "bear";
 
   /** Start share. */
   from: number;

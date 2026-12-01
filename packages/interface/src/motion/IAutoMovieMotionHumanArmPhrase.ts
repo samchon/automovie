@@ -82,7 +82,7 @@ export namespace IAutoMovieMotionHumanArmPhrase {
   }
 
   /** The phrase. */
-  export type Phrase = (readonly ["visit", "stroke", "oscillate"])[number];
+  export type Phrase = "visit" | "stroke" | "oscillate";
 
   /** A point offset in the performer's frame by shares of the arm's length. */
   export interface IOffset {

@@ -95,29 +95,23 @@ export namespace IAutoMovieMotionHumanTargetGrid {
    * A height of the standing body, read from its measure: the floor, six
    * joints, the crown, and `overhead`, where a raised hand stands.
    */
-  export type Height = (readonly [
-    "floor",
-    "knee",
-    "hip",
-    "waist",
-    "chest",
-    "shoulder",
-    "neck",
-    "eye",
-    "crown",
-    "overhead",
-  ])[number];
+  export type Height =
+    | "floor"
+    | "knee"
+    | "hip"
+    | "waist"
+    | "chest"
+    | "shoulder"
+    | "neck"
+    | "eye"
+    | "crown"
+    | "overhead";
 
   /** How far to the acting hand's side of the midline. */
-  export type Lateral = (readonly [
-    "centre",
-    "inside",
-    "shoulder",
-    "outside",
-  ])[number];
+  export type Lateral = "centre" | "inside" | "shoulder" | "outside";
 
   /** How far ahead of the root's vertical axis. */
-  export type Distance = (readonly ["close", "near", "mid", "far"])[number];
+  export type Distance = "close" | "near" | "mid" | "far";
 
   /** A named place with a nudge. */
   export interface INudged extends IWithoutGrid, IWithoutExplicit {

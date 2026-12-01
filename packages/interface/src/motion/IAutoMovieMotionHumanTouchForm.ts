@@ -13,19 +13,18 @@ import type { IAutoMovieMotionHumanTiming } from "./IAutoMovieMotionHumanTiming"
  */
 export namespace IAutoMovieMotionHumanTouchForm {
   /** How the effector moves on the region. */
-  export type Kind = (readonly [
-    "tap",
-    "pat",
-    "stroke",
-    "rub",
-    "press",
-    "squeeze",
-    "hold",
-    "scratch",
-  ])[number];
+  export type Kind =
+    | "tap"
+    | "pat"
+    | "stroke"
+    | "rub"
+    | "press"
+    | "squeeze"
+    | "hold"
+    | "scratch";
 
   /** Which way the travel runs on the region: up its surface, or across it. */
-  export type Tangent = (readonly ["up", "across"])[number];
+  export type Tangent = "up" | "across";
 
   /** One kind's movement. */
   export interface IForm {

@@ -25,23 +25,16 @@
  */
 export namespace IAutoMovieMotionHumanRange {
   /** How far, as a named share. */
-  export type Level = (readonly [
-    "slight",
-    "light",
-    "half",
-    "deep",
-    "full",
-  ])[number];
+  export type Level = "slight" | "light" | "half" | "deep" | "full";
 
   /** A direction a joint turns in, by its clinical name. */
-  export type Motion = (readonly [
-    "flexion",
-    "extension",
-    "abduction",
-    "adduction",
-    "external",
-    "internal",
-  ])[number];
+  export type Motion =
+    | "flexion"
+    | "extension"
+    | "abduction"
+    | "adduction"
+    | "external"
+    | "internal";
 
   /** A named level alone. */
   export interface ILevel {

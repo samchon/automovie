@@ -36,13 +36,7 @@ import type { AutoMovieHumanSide } from "../human/AutoMovieHumanSide";
  */
 export namespace IAutoMovieMotionHumanManipulate {
   /** A digit of a hand. */
-  export type Finger = (readonly [
-    "thumb",
-    "index",
-    "middle",
-    "ring",
-    "little",
-  ])[number];
+  export type Finger = "thumb" | "index" | "middle" | "ring" | "little";
 
   /** One contact of the sequence. */
   export interface IContact {

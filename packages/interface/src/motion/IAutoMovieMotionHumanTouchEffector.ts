@@ -103,16 +103,15 @@ export namespace IAutoMovieMotionHumanTouchEffector {
    * the little finger's side to the index finger's knuckle (Napier 1956), so
    * its axis is the thumb's leaned toward the fingers.
    */
-  export type Axis = (readonly [
-    "fingers",
-    "palm",
-    "thumb",
-    "grasp",
-    "-fingers",
-    "-palm",
-    "-thumb",
-    "-grasp",
-  ])[number];
+  export type Axis =
+    | "fingers"
+    | "palm"
+    | "thumb"
+    | "grasp"
+    | "-fingers"
+    | "-palm"
+    | "-thumb"
+    | "-grasp";
 
   /**
    * The effector's point relative to the wrist joint and its facing and along

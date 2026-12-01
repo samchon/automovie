@@ -9,14 +9,13 @@
  * each leg owns its limb goal and the joints of its thigh, shank, foot and
  * toes.
  */
-export type AutoMovieMotionHumanChannel = (readonly [
-  "root",
-  "trunk",
-  "head",
-  "leftLeg",
-  "rightLeg",
-  "leftHand",
-  "rightHand",
-  "leftArm",
-  "rightArm",
-])[number];
+export type AutoMovieMotionHumanChannel =
+  | "root"
+  | "trunk"
+  | "head"
+  | "leftLeg"
+  | "rightLeg"
+  | "leftHand"
+  | "rightHand"
+  | "leftArm"
+  | "rightArm";

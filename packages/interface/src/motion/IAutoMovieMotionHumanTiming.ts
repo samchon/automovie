@@ -22,7 +22,7 @@
  */
 export namespace IAutoMovieMotionHumanTiming {
   /** A named length of a pause or of a short phase. */
-  export type Pause = (readonly ["none", "brief", "beat", "long"])[number];
+  export type Pause = "none" | "brief" | "beat" | "long";
 
   /** A movement whose time follows from how far it goes. */
   export interface ITravel {

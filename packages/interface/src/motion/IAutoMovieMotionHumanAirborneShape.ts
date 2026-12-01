@@ -20,12 +20,11 @@
  */
 export namespace IAutoMovieMotionHumanAirborneShape {
   /** A shape as a layer. One shape. */
-  export type Shape = (readonly [
-    "tuck",
-    "pike",
-    "layout",
-    "straddle",
-    "armsIn",
-    "armsUp",
-  ])[number];
+  export type Shape =
+    | "tuck"
+    | "pike"
+    | "layout"
+    | "straddle"
+    | "armsIn"
+    | "armsUp";
 }

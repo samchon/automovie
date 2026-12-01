@@ -116,16 +116,15 @@ export namespace IAutoMovieMotionHumanRefusal {
    *   the seat, the heading); change what precedes it.
    * - `rule`: the placed performance breaks a production rule it was given.
    */
-  export type Kind = (readonly [
-    "parameter",
-    "reach",
-    "affordance",
-    "channel",
-    "cut",
-    "participant",
-    "base",
-    "rule",
-  ])[number];
+  export type Kind =
+    | "parameter"
+    | "reach"
+    | "affordance"
+    | "channel"
+    | "cut"
+    | "participant"
+    | "base"
+    | "rule";
 
   /** What an axis accepts: a numeric range or a list of alternatives. */
   export type Feasible =

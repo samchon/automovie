@@ -130,7 +130,7 @@ export namespace IAutoMovieMotionHumanFoot {
   }
 
   /** A sole socket that bears on the floor. */
-  export type Socket = (readonly ["heel", "ball", "toe"])[number];
+  export type Socket = "heel" | "ball" | "toe";
 
   /**
    * The foot point that stays fixed on the floor while the foot pivots: a named

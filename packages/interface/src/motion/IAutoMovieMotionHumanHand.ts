@@ -442,36 +442,29 @@ export namespace IAutoMovieMotionHumanHand {
   }
 
   /** A surface of the hand brought to a target. */
-  export type Surface = (readonly [
-    "palm",
-    "grip",
-    "fist",
-    "handBack",
-    "indexTip",
-    "wrist",
-    "thumbTip",
-    "thumbPad",
-    "indexPad",
-    "middleTip",
-    "middlePad",
-    "ringTip",
-    "ringPad",
-    "littleTip",
-    "littlePad",
-  ])[number];
+  export type Surface =
+    | "palm"
+    | "grip"
+    | "fist"
+    | "handBack"
+    | "indexTip"
+    | "wrist"
+    | "thumbTip"
+    | "thumbPad"
+    | "indexPad"
+    | "middleTip"
+    | "middlePad"
+    | "ringTip"
+    | "ringPad"
+    | "littleTip"
+    | "littlePad";
 
   /**
    * The finger joints of a hand on its way to a shape. A hand shape: `relaxed`,
    * `flat`, `point`, `fist`, or `bridge`, a sprinter's set hand on its
    * fingertips with the thumb at its neutral beside the forefinger.
    */
-  export type Shape = (readonly [
-    "relaxed",
-    "flat",
-    "point",
-    "fist",
-    "bridge",
-  ])[number];
+  export type Shape = "relaxed" | "flat" | "point" | "fist" | "bridge";
 
   /** A wrist goal: the point and the rotation the arm solver takes. */
   export interface IWrist {
@@ -512,18 +505,17 @@ export namespace IAutoMovieMotionHumanHand {
   }
 
   /** A surface on a digit's distal phalanx: its tip or its pad. */
-  export type DigitSurface = (readonly [
-    "thumbTip",
-    "thumbPad",
-    "indexTip",
-    "indexPad",
-    "middleTip",
-    "middlePad",
-    "ringTip",
-    "ringPad",
-    "littleTip",
-    "littlePad",
-  ])[number];
+  export type DigitSurface =
+    | "thumbTip"
+    | "thumbPad"
+    | "indexTip"
+    | "indexPad"
+    | "middleTip"
+    | "middlePad"
+    | "ringTip"
+    | "ringPad"
+    | "littleTip"
+    | "littlePad";
 
   /** A frame: a point with an outward unit normal and a unit forward across it. */
   export interface IFrame {
@@ -557,14 +549,7 @@ export namespace IAutoMovieMotionHumanHand {
    * on the acting hand's side and `in` toward it, so one name serves both
    * hands.
    */
-  export type Axis = (readonly [
-    "out",
-    "in",
-    "up",
-    "down",
-    "forward",
-    "back",
-  ])[number];
+  export type Axis = "out" | "in" | "up" | "down" | "forward" | "back";
 
   /**
    * A direction on one of three rungs: an axis, a share of the way between two
