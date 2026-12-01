@@ -36,7 +36,10 @@ import { AutoMovieMotionHumanDefaults } from "./AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanFrame } from "./AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanReach } from "./AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanVariation } from "./AutoMovieMotionHumanVariation";
+import type { IHumanLimbBeneath } from "./internal/IHumanLimbBeneath";
+import type { IHumanLimbBeneathGoal } from "./internal/IHumanLimbBeneathGoal";
 import { humanLimbBeneath } from "./internal/humanLimbBeneath";
+import { humanLimbBeneathGoal } from "./internal/humanLimbBeneathGoal";
 import { humanNaturalBend } from "./internal/humanNaturalBend";
 import { pendingAuthoringMember } from "./internal/pendingAuthoringMember";
 
@@ -348,7 +351,7 @@ export namespace AutoMovieMotionHumanIntercept {
  */
 interface IHeld {
   side: AutoMovieHumanSide;
-  beneath: humanLimbBeneath.IBeneath;
+  beneath: IHumanLimbBeneath;
 }
 
 /*
@@ -361,7 +364,7 @@ function heldAt(
   index: number,
   seconds: number,
 ): IHeld {
-  const beneath: humanLimbBeneath.IBeneath | undefined = humanLimbBeneath(
+  const beneath: IHumanLimbBeneath | undefined = humanLimbBeneath(
     context,
     `${side}Arm`,
     seconds,
@@ -387,7 +390,7 @@ function given(
   hand: IHeld,
   props: { seconds: number; first: boolean; shift: IAutoMovieVector3 },
 ): prepareHumanLimbTrack.IKey {
-  const held: humanLimbBeneath.IGoal = humanLimbBeneath.goal(
+  const held: IHumanLimbBeneathGoal = humanLimbBeneathGoal(
     context,
     hand.beneath,
     props.seconds,

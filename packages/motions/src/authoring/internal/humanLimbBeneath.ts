@@ -1,4 +1,3 @@
-import { AutoMovieEngineRigidTransform } from "@automovie/engine";
 import type {
   AutoMovieHumanLimb,
   IAutoMovieMotionHumanActionContext,
@@ -6,16 +5,9 @@ import type {
   IAutoMovieMotionHumanPreparedLimb,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanPreparedTrack,
-  IAutoMovieQuaternion,
-  IAutoMovieRigidTransform,
-  IAutoMovieVector3,
 } from "@automovie/interface";
 
-import {
-  readPreparedRotation,
-  readPreparedVector,
-} from "../../perform/internal/readPreparedCurve";
-import { AutoMovieMotionHumanFrame } from "../AutoMovieMotionHumanFrame";
+import type { IHumanLimbBeneath } from "./IHumanLimbBeneath";
 
 /*
  * The limb track a part beneath writes for a limb at a second: the last of
@@ -30,7 +22,7 @@ export function humanLimbBeneath(
   context: IAutoMovieMotionHumanActionContext,
   limb: AutoMovieHumanLimb,
   seconds: number,
-): humanLimbBeneath.IBeneath | undefined {
+): IHumanLimbBeneath | undefined {
   const parts: readonly IAutoMovieMotionHumanPreparedPart[] =
     context.beneath ?? [];
   const track: IAutoMovieMotionHumanPreparedLimb | undefined = parts
@@ -64,62 +56,4 @@ export function humanLimbBeneath(
               input.name === track.input,
           );
   return { track, ...(input === undefined ? {} : { input }) };
-}
-export namespace humanLimbBeneath {
-  /* A limb track beneath and the live input its goal is held in. */
-  export interface IBeneath {
-    /* The track. */
-    track: IAutoMovieMotionHumanPreparedLimb;
-
-    /* The input its goal is held in; the world when absent. */
-    input?: IAutoMovieMotionHumanPreparedInput;
-  }
-
-  /* The goal a track beneath holds at a second. */
-  export interface IGoal {
-    /* The wrist's or ankle's place in the input's frame, metres. */
-    point: IAutoMovieVector3;
-
-    /* The hand's or foot's rotation in that frame. */
-    rotation: IAutoMovieQuaternion;
-
-    /* The input's world frame at the second; absent in the world. */
-    frame?: IAutoMovieRigidTransform;
-
-    /* The wrist's or ankle's place in the world, metres. */
-    world: IAutoMovieVector3;
-  }
-
-  /*
-   * The goal a track beneath holds at a second: its curves read there, and
-   * its input's frame read as the evaluator reads it, its delay behind.
-   */
-  export function goal(
-    context: IAutoMovieMotionHumanActionContext,
-    beneath: IBeneath,
-    seconds: number,
-  ): IGoal {
-    const point: IAutoMovieVector3 = readPreparedVector(
-      beneath.track.position,
-      seconds,
-    );
-    const rotation: IAutoMovieQuaternion = readPreparedRotation(
-      beneath.track.rotation,
-      seconds,
-    );
-    if (beneath.input === undefined) return { point, rotation, world: point };
-    const frame: IAutoMovieRigidTransform = AutoMovieMotionHumanFrame.at(
-      context,
-      {
-        target: beneath.input.target,
-        seconds: seconds - (beneath.input.delay ?? 0),
-      },
-    );
-    return {
-      point,
-      rotation,
-      frame,
-      world: AutoMovieEngineRigidTransform.point(frame, point),
-    };
-  }
 }
