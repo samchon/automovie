@@ -8,6 +8,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { prepareHumanBendTrunk } from "../../compose/internal/prepareHumanBendTrunk";
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { prepareHumanHandMovingTarget } from "../../posture/internal/HumanHandTarget";
 import { humanFramePoint } from "../../posture/internal/humanFramePoint";
@@ -59,6 +60,10 @@ export function catchObjectFingers(
       surface: "palm",
       shape: "relaxed",
     });
+  const trunk: IAutoMovieMotionHumanBend.ITrunk = prepareHumanBendTrunk(
+    body,
+    standing,
+  );
   for (const roll of rolls) {
     // A turn about the palm's normal mirrors to the opposite turn about
     // the mirrored normal, so the left hand reads the list negated: of
@@ -78,6 +83,7 @@ export function catchObjectFingers(
     const solve: IAutoMovieMotionHumanBend.ISolve = {
       body,
       posture: standing,
+      trunk,
       side,
       point: frame.place(point).point,
       rotation: frame.rotation,

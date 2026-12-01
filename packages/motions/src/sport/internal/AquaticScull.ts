@@ -23,6 +23,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { prepareHumanBendTrunk } from "../../compose/internal/prepareHumanBendTrunk";
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { humanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
 
@@ -277,6 +278,12 @@ export namespace AquaticScull {
         ...posture,
         limbs: { ...posture.limbs },
       };
+      const trunk: IAutoMovieMotionHumanBend.ITrunk | undefined =
+        channels === undefined ||
+        channels.includes("leftArm") ||
+        channels.includes("rightArm")
+          ? prepareHumanBendTrunk(body, trunkOnly)
+          : undefined;
       for (const [side, title] of SIDES) {
         if (channels === undefined || channels.includes(`${side}Leg`)) {
           const foot = stretcher(
@@ -303,6 +310,7 @@ export namespace AquaticScull {
             bend: AutoMovieMotionHumanBend.solve({
               body,
               posture: trunkOnly,
+              trunk,
               side,
               point: held.point,
               rotation: held.rotation,

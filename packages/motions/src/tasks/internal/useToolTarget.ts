@@ -136,10 +136,13 @@ export namespace useToolTarget {
     phaseAt: (seconds: number) => number;
 
     /*
-     * The body, the entry trunk and the arm the elbow is solved on, also
+     * The body, the entry trunk both arms share and the arm the elbow is solved on, also
      * used to choose the saw slope.
      */
-    arm: Pick<IAutoMovieMotionHumanBend.ISolve, "body" | "posture" | "side">;
+    arm: Pick<
+      IAutoMovieMotionHumanBend.ISolve,
+      "body" | "posture" | "trunk" | "side"
+    >;
 
     /*
      * The grip's offset in the hand's frame.

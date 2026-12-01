@@ -58,6 +58,7 @@ import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal"
 import { HumanHand } from "../posture/internal/HumanHand";
 import { HumanHandShape } from "../posture/internal/HumanHandShape";
 import { poseBones } from "../posture/internal/poseBones";
+import { prepareHumanBendTrunk } from "../compose/internal/prepareHumanBendTrunk";
 import { AutoMovieMotionHumanBend } from "./AutoMovieMotionHumanBend";
 import { AutoMovieMotionHumanDefaults } from "./AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanFoot } from "./AutoMovieMotionHumanFoot";
@@ -886,6 +887,10 @@ export namespace AutoMovieMotionHumanReach {
   ): AutoMovieHumanSide {
     const seconds: number = props.seconds ?? 0;
     const posture: IAutoMovieMotionHumanPosture = context.entry.posture;
+    const trunk: IAutoMovieMotionHumanBend.ITrunk = prepareHumanBendTrunk(
+      context.body,
+      posture,
+    );
     function strain(side: AutoMovieHumanSide): number {
       const goal: IAutoMovieHumanLimbGoal = humanReachTrajectoryArm(
         context,
@@ -903,6 +908,7 @@ export namespace AutoMovieMotionHumanReach {
       const request: IAutoMovieMotionHumanBend.ISolve = {
         body: context.body,
         posture,
+        trunk,
         side,
         point: goal.point,
         ...(goal.rotation === undefined ? {} : { rotation: goal.rotation }),

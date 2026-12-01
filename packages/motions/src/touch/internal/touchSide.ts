@@ -22,6 +22,7 @@ import type {
 import { readHumanBone } from "../../body/internal/readHumanBone";
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { humanTouchLaidRest } from "../../compose/internal/humanTouchLaidRest";
+import { prepareHumanBendTrunk } from "../../compose/internal/prepareHumanBendTrunk";
 import { poseBones } from "../../posture/internal/poseBones";
 import { touchHold } from "./touchHold";
 import { touchRegion } from "./touchRegion";
@@ -76,6 +77,12 @@ export function touchSide(
   if (barred("left") !== barred("right"))
     return barred("right") ? "left" : "right";
 
+  // The trunk both hands are weighed on.
+  const trunk: IAutoMovieMotionHumanBend.ITrunk = prepareHumanBendTrunk(
+    body,
+    entry,
+  );
+
   // The strain of one hand laid on one region, as the plan lays it.
   function strain(
     side: AutoMovieHumanSide,
@@ -108,6 +115,7 @@ export function touchSide(
     const solve: IAutoMovieMotionHumanBend.ISolve = {
       body,
       posture: entry,
+      trunk,
       side,
       point: goal.point,
       ...(goal.rotation === undefined ? {} : { rotation: goal.rotation }),
