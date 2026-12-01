@@ -5,7 +5,15 @@ import type { IAutoMovieEngineMotionPlan } from "./IAutoMovieEngineMotionPlan";
 import type { IAutoMovieEnginePrepared } from "./IAutoMovieEnginePrepared";
 import type { IAutoMovieEngineRefusal } from "./IAutoMovieEngineRefusal";
 
-/** Swimming by pulsed jets: a jellyfish's bell or a squid's mantle. */
+/**
+ * Swimming by pulsed jets, as a jellyfish's bell or a squid's mantle does.
+ *
+ * Use it for the body's advance and the bell's closing. For a body that
+ * undulates use `AutoMovieEngineMotionChain.wave`, and for a hull
+ * `AutoMovieEngineMotionHydrodynamics`.
+ *
+ * Skill and seed change nothing here.
+ */
 export namespace AutoMovieEngineMotionJet {
   /** A jetting body. */
   export interface IProps {
@@ -68,12 +76,20 @@ export namespace AutoMovieEngineMotionJet {
   export type RefusalKind = "size" | "shares" | "drag";
 
   /**
-   * Plans a run of jet pulses with coasts between them (Alben, Miller and Peng
-   * 2013, "Efficient kinematics for jet-propelled swimming", J. Fluid Mech.).
+   * Plans a run of pulses, each a contraction, a refill and a coast.
+   *
+   * It claims the body's frame, +Z ahead, and instants `contract<k>`,
+   * `refill<k>` and `coast<k>`. The coast is the drag coast of
+   * `AutoMovieEngineMotionBallistic.dragCoast`.
+   *
+   * Follows Alben, Miller and Peng 2013, "Efficient kinematics for
+   * jet-propelled swimming", J. Fluid Mech. 733:100.
    *
    * @param props The body, its pulse and the run.
-   * @returns The swim, or a refusal: `size` for a figure not positive;
-   *   `shares` whose sum passes 1; `drag` not positive.
+   * @returns The swim, or a refusal: `size` (axis `radius`, `depth`, `opening`,
+   *   `period` or `mass`) not positive: give one that is; `shares` (axis
+   *   `refill`) whose sum with `contraction` passes 1: shorten one; `drag`
+   *   (axis `drag`) not positive: give one that is.
    * @todo Not implemented: the call throws until its body lands.
    */
   export function prepare(

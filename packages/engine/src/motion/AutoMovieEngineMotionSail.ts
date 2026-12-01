@@ -4,7 +4,16 @@ import { pendingKernel } from "../internal/pendingKernel";
 import type { IAutoMovieEnginePrepared } from "./IAutoMovieEnginePrepared";
 import type { IAutoMovieEngineRefusal } from "./IAutoMovieEngineRefusal";
 
-/** A sailing hull's speed, heel and trim, and a planing hull's attitude. */
+/**
+ * A sailing hull's speed, heel and manoeuvres, and a motorboat's planing
+ * attitude and wake.
+ *
+ * Use it to choose a hull's speed and tilt, then drive it with a `hull`
+ * vehicle. For waves under it use `AutoMovieEngineWaterSurface`, and for
+ * buoyancy `AutoMovieEngineMotionHydrodynamics`.
+ *
+ * Skill and seed change nothing here.
+ */
 export namespace AutoMovieEngineMotionSail {
   /** One sail. */
   export interface ISailPlan {
@@ -183,13 +192,17 @@ export namespace AutoMovieEngineMotionSail {
     | "porpoise";
 
   /**
-   * Solves a hull's steady speed, leeway and heel under sail (hrosailing
-   * c5ac757, Apache-2.0, for the polar's conventions; Larsson and Eliasson,
-   * Principles of Yacht Design, chapters 5 to 8, for the forces).
+   * Solves the speed, leeway and heel a hull settles at on one heading.
+   *
+   * Follows hrosailing c5ac757, Apache-2.0, for the polar's conventions, and
+   * Larsson and Eliasson, Principles of Yacht Design, chapters 5 to 8, for the
+   * forces.
    *
    * @param props The hull, sails, wind and heading.
-   * @returns The steady state, or a refusal: `size` not positive; `luff` for a
-   *   heading too close to the wind; `capsize` past the vanishing angle.
+   * @returns The steady state, or a refusal: `size` (axis `hull` or `sails[i]`)
+   *   with a figure not positive: give one that is; `luff` (axis `heading`) too
+   *   close to the wind: use one in `feasible`; `capsize` (axis `sails`) past
+   *   `vanishing`: reef the sails or bear away.
    * @todo Not implemented: the call throws until its body lands.
    */
   export function steady(
@@ -199,11 +212,17 @@ export namespace AutoMovieEngineMotionSail {
   }
 
   /**
-   * Plans a tack or a jibe between two headings (hrosailing c5ac757,
-   * Apache-2.0, for the polar's conventions).
+   * Plans a tack or a jibe from one heading to another.
+   *
+   * The heading runs on `AutoMovieEngineMotionProfile`, and the boom crosses as
+   * the wind passes the bow or the stern.
+   *
+   * Follows hrosailing c5ac757, Apache-2.0, for the polar's conventions.
    *
    * @param props The state before, the heading after and the turn.
-   * @returns The manoeuvre, or a refusal: `capsize` past the vanishing angle.
+   * @returns The manoeuvre, or a refusal: `luff` (axis `heading`) too close to
+   *   the wind: use one in `feasible`; `capsize` (axis `rate`) past
+   *   `vanishing`: turn slower.
    * @todo Not implemented: the call throws until its body lands.
    */
   export function turn(
@@ -213,12 +232,16 @@ export namespace AutoMovieEngineMotionSail {
   }
 
   /**
-   * Solves a planing hull's trim and rise (Savitsky 1964, "Hydrodynamic design
-   * of planing hulls", Marine Technology 1:71). No permissive source was found.
+   * Solves the trim, rise and resistance of a hard-chine hull at speed.
+   *
+   * Follows Savitsky 1964, "Hydrodynamic design of planing hulls", Marine
+   * Technology 1:71. No open source under a usable licence was found.
    *
    * @param props The hull and its speed.
-   * @returns The attitude, or a refusal: `size` not positive; `speed` under
-   *   planing's range; `porpoise` for a trim past its stable bound.
+   * @returns The attitude, or a refusal: `size` (axis `mass`, `beam`,
+   *   `deadrise` or `centre`) out of range: fix it; `speed` (axis `speed`)
+   *   outside planing's range: use one in `feasible`; `porpoise` (axis
+   *   `centre`) for an unstable trim: move the mass ahead.
    * @todo Not implemented: the call throws until its body lands.
    */
   export function plane(
@@ -228,12 +251,17 @@ export namespace AutoMovieEngineMotionSail {
   }
 
   /**
-   * Reads a Kelvin wake's height behind a hull, inside `asin(1 / 3)` each side
-   * (Thomson 1887, "On ship waves"; Lighthill 1978, Waves in Fluids, 3.10).
+   * Reads the water's height in a hull's wake at one point.
+   *
+   * The pattern lies within `asin(1 / 3)`, 19.47 degrees, each side of the
+   * track at every speed. No refusal.
+   *
+   * Follows Thomson 1887, "On ship waves", and Lighthill 1978, Waves in Fluids,
+   * section 3.10.
    *
    * @param props The hull and its speed.
    * @param point A point in the hull's frame, metres, +Z ahead.
-   * @returns The water's height over its rest, metres.
+   * @returns The height over still water, metres.
    * @todo Not implemented: the call throws until its body lands.
    */
   export function wake(props: IWake, point: IAutoMovieVector3): number {

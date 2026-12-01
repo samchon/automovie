@@ -8,7 +8,15 @@ import type { IAutoMovieEngineMotionPlan } from "./IAutoMovieEngineMotionPlan";
 import type { IAutoMovieEnginePrepared } from "./IAutoMovieEnginePrepared";
 import type { IAutoMovieEngineRefusal } from "./IAutoMovieEngineRefusal";
 
-/** Spacecraft motion: orbits, ascent, landing and docking. */
+/**
+ * A spacecraft's path: orbit, launch, powered landing and docking.
+ *
+ * Positions are metres from the central body for an orbit, and world metres for
+ * a launch or a landing. For a turn of the craft in place use
+ * `AutoMovieEngineMotionAttitude.slew`.
+ *
+ * Skill and seed change nothing here.
+ */
 export namespace AutoMovieEngineMotionOrbit {
   /** Classical elements about a central body at the world origin. */
   export interface IElements {
@@ -202,12 +210,18 @@ export namespace AutoMovieEngineMotionOrbit {
     | "corridor";
 
   /**
-   * Prepares an orbit in closed form through Kepler's equation (poliastro
-   * 21fd771, `core/propagation/`, MIT).
+   * Prepares an orbit in closed form through Kepler's equation.
+   *
+   * It claims the craft's point, +Z along its velocity, and instants
+   * `periapsis<k>` and `apoapsis<k>` of the first revolution.
+   *
+   * Follows poliastro 21fd771, `src/poliastro/core/propagation/`, MIT.
    *
    * @param orbit The elements, epoch and central body.
-   * @returns The orbit, or a refusal: `eccentricity` of 1 or negative;
-   *   `semiMajor` whose sign does not fit it.
+   * @returns The orbit, or a refusal: `eccentricity` (axis
+   *   `elements.eccentricity`) negative or 1: use one in `feasible`;
+   *   `semiMajor` (axis `elements.semiMajor`) of the wrong sign: positive below
+   *   an eccentricity of 1, negative above.
    * @todo Not implemented: the call throws until its body lands.
    */
   export function prepare(
@@ -217,12 +231,17 @@ export namespace AutoMovieEngineMotionOrbit {
   }
 
   /**
-   * Reads the elements of an orbit from a state (poliastro 21fd771,
-   * `core/elements.py`, `rv2coe`, MIT).
+   * Reads the orbit a position and velocity give.
+   *
+   * Use it after a burn: take the state from the first orbit, add the burn, and
+   * prepare the orbit this returns.
+   *
+   * Follows poliastro 21fd771, `src/poliastro/core/elements.py`, `rv2coe`, MIT.
    *
    * @param state The position and velocity.
    * @param mu The gravitational parameter, cubic metres per second squared.
-   * @returns The elements, or a refusal: `parabolic` for an escape exactly.
+   * @returns The elements, or a refusal: `parabolic` (axis `velocity`) for an
+   *   exact escape: change the speed.
    * @todo Not implemented: the call throws until its body lands.
    */
   export function elements(
@@ -233,13 +252,20 @@ export namespace AutoMovieEngineMotionOrbit {
   }
 
   /**
-   * Plans a staged ascent with a gravity turn (Tsiolkovsky's equation; Culler
-   * and Fried 1957, "Universal gravity turn trajectories"). No permissive
-   * source was found: JSBSim c5858b8 is LGPL.
+   * Plans a launch through its stages with a gravity turn.
+   *
+   * It claims the rocket's frame, nose +Y along its thrust, and instants
+   * `ignition`, `pitch`, `burnout<k>` and `separation<k>`. Air drag is not
+   * modelled.
+   *
+   * Follows Tsiolkovsky's rocket equation and Culler and Fried 1957, "Universal
+   * gravity turn trajectories". No open source under a usable licence was
+   * found: JSBSim c5858b8 is LGPL.
    *
    * @param props The pad, stages, payload and pitch-over.
-   * @returns The ascent, or a refusal: `thrust` under the weight; `ground` for
-   *   a path that meets it.
+   * @returns The ascent, or a refusal: `thrust` (axis `stages[i].thrust`) under
+   *   the weight: raise it into `feasible`; `ground` (axis `pitch`) for a path
+   *   that meets the ground: pitch later or less.
    * @todo Not implemented: the call throws until its body lands.
    */
   export function ascend(
@@ -249,12 +275,19 @@ export namespace AutoMovieEngineMotionOrbit {
   }
 
   /**
-   * Plans a powered landing by Apollo's quadratic guidance (Klumpp 1974,
-   * "Apollo lunar descent guidance", Automatica 10:133).
+   * Plans a powered landing onto a pad.
+   *
+   * The thrust acceleration is quadratic in time, so position and velocity meet
+   * the pad at `touchdown`. It claims the craft's frame, +Y along its thrust,
+   * and instants `ignition` and `touchdown`.
+   *
+   * Follows Klumpp 1974, "Apollo lunar descent guidance", Automatica 10:133.
    *
    * @param props The burn, the pad and the limits.
-   * @returns The landing, or a refusal: `thrust` or `tilt` past its limits;
-   *   `ground` for a path under the pad; `seconds` that do not increase.
+   * @returns The landing, or a refusal: `thrust` or `tilt` (axis `touchdown`)
+   *   past its limits: use a second in `feasible`; `ground` (axis `from`) for a
+   *   path under the pad: start higher; `seconds` (axis `touchdown`) not after
+   *   `start`: move it later.
    * @todo Not implemented: the call throws until its body lands.
    */
   export function land(
@@ -264,12 +297,18 @@ export namespace AutoMovieEngineMotionOrbit {
   }
 
   /**
-   * Plans a docking approach by the Clohessy-Wiltshire closed form (Clohessy
-   * and Wiltshire 1960, J. Aerospace Sci. 27:653).
+   * Plans an approach to a docking port and a straight run along its axis.
+   *
+   * It claims the chaser's frame in the target's frame, and instants `corridor`
+   * and `contact`. Carry it on the target's orbit to place it in the world.
+   *
+   * Follows Clohessy and Wiltshire 1960, "Terminal guidance system for
+   * satellite rendezvous", J. Aerospace Sci. 27:653.
    *
    * @param props The chaser, the port, the corridor and the seconds.
-   * @returns The approach in the target's frame, or a refusal: `corridor` not
-   *   before the port; `seconds` that do not increase.
+   * @returns The approach, or a refusal: `corridor` (axis `corridor`) not
+   *   before the port: lengthen it; `seconds` (axis `corridorSecond` or `end`)
+   *   that do not increase: move it later.
    * @todo Not implemented: the call throws until its body lands.
    */
   export function dock(
