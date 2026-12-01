@@ -465,13 +465,29 @@ export namespace AutoMovieMotionHumanFlight {
   }
 
   /**
-   * Crouch, push off and leave the ground at a velocity, from one foot or both.
+   * Crouch, push off and leave the ground at a given velocity, from one foot or
+   * both.
    *
-   * Modeled on Cheetah-Software `c71c5a1`, `FSM_State_BackFlip.cpp`: a keyed push to a take-off velocity.
+   * Take the velocity from `solve`, then fly with `arc` or `rotate` and end with
+   * `land`. For leaving a moving seat use `leap`.
+   *
+   * The pushing feet stay planted until they roll off the toes at `at`. The hips,
+   * knees and ankles extend together and reach the velocity exactly then.
+   *
+   * Result: every channel over `[from, at]`; a plant per pushing foot; an event
+   * `takeoff`. It ends `airborne`. It reports no defaults. Skill and seed change
+   * nothing.
+   *
+   * Modeled on Cheetah-Software `c71c5a1`, `FSM_State_BackFlip.cpp`: a keyed push to
+   * a take-off velocity.
    *
    * @param context The occurrence's context.
-   * @param props The inputs.
-   * @returns The result.
+   * @param props The phases, instants, feet, velocity, depth and arms.
+   * @returns The prepared part.
+   * @throws {AutoMovieMotionHumanRefusal} `base` on `feet` not planted: stand on
+   *   them first; `parameter` on `velocity` beyond the push, with the feasible
+   *   range: jump lower or push longer; `parameter` on `depth` outside 0 to 130
+   *   degrees: give one inside.
    * @todo Not implemented: the call throws until its body lands.
    */
   export function takeoff<Instant extends string>(
@@ -488,11 +504,26 @@ export namespace AutoMovieMotionHumanFlight {
   /**
    * Touch down on one foot or both and absorb the landing into a stand.
    *
-   * Modeled on Cheetah-Software `c71c5a1`, `FSM_State_BackFlip.cpp`: the landing after a flip.
+   * Use it after `arc`, `rotate` or `leap`. For a landing on the back, side or
+   * hands use `impact`.
+   *
+   * The feet meet their targets at the flight's velocity. The hips sink by the
+   * depth that stops the body and rise to a stand by `to`.
+   *
+   * Result: every channel over `[at, to]`; a plant per foot from its touch; events
+   * `touchdown` and `stood`. It ends `standing`. It reports no defaults. Skill and
+   * seed change nothing.
+   *
+   * Modeled on Cheetah-Software `c71c5a1`, `FSM_State_BackFlip.cpp`: the landing
+   * after a flip.
    *
    * @param context The occurrence's context.
-   * @param props The inputs.
-   * @returns The result.
+   * @param props The phases, instants, feet, targets and depth.
+   * @returns The prepared part.
+   * @throws {AutoMovieMotionHumanRefusal} `base` on `base` when not entered
+   *   airborne: fly first; `reach` on `target` beyond the legs at `at`: move it
+   *   under the flight's end; `parameter` on `to` too soon to stop, with the
+   *   earliest second: end it later.
    * @todo Not implemented: the call throws until its body lands.
    */
   export function land<Instant extends string>(
@@ -507,13 +538,30 @@ export namespace AutoMovieMotionHumanFlight {
   }
 
   /**
-   * Fly with somersaults and twists, closing into a shape and opening to land.
+   * Fly with somersaults and twists: leave, close into a shape, open and touch.
+   *
+   * Read the seconds and momentum from `measureRotate`. Use it for saltos,
+   * handsprings, dives and skating jumps. For a flight that does not turn use
+   * `arc`.
+   *
+   * The centre of mass rides its parabola and the body's angular momentum stays
+   * constant, so a tighter shape turns faster. A twist comes from the tilt the
+   * arms set as they close.
+   *
+   * Result: every channel over `[from, to]`; no contact window; events `closed`,
+   * `apex` and `opened`. It ends `airborne`. It reports no defaults. Skill and
+   * seed change nothing.
    *
    * Modeled on bullet3 `d3afe76`, `btRigidBody.cpp`: gyroscopic free rotation.
+   * Source: Yeadon 1990 (aerial twist by tilt); no open source solves a take-off
+   * for a twisting somersault.
    *
    * @param context The occurrence's context.
-   * @param props The inputs.
-   * @returns The result.
+   * @param props The phases, turns, shape, velocity, instants and landing.
+   * @returns The prepared part.
+   * @throws {AutoMovieMotionHumanRefusal} `parameter` on `somersaults` beyond the
+   *   flight's time, with the feasible range: turn less or fly longer; `parameter`
+   *   on `to` off the flight's landing: take the seconds from `measureRotate`.
    * @todo Not implemented: the call throws until its body lands.
    */
   export function rotate<Instant extends string>(
@@ -528,13 +576,17 @@ export namespace AutoMovieMotionHumanFlight {
   }
 
   /**
-   * Read a turning flight's seconds, momentum and apex.
+   * Read a turning flight's seconds, angular momentum and apex for this body.
    *
-   * Modeled on bullet3 `d3afe76`, `btRigidBody.cpp`.
+   * Use it to time the phases `rotate` takes and to check that a take-off can give
+   * the momentum. Skill and seed change nothing.
+   *
+   * Modeled on bullet3 `d3afe76`, `btRigidBody.cpp`. Source: Yeadon 1990.
    *
    * @param context The occurrence's context.
-   * @param props The inputs.
-   * @returns The result.
+   * @param props The turns, shape, velocity and landing.
+   * @returns The measure, or why it cannot be taken: `parameter` on `somersaults`
+   *   or `twists` beyond the flight's time, or `reach` on `land` off its path.
    * @todo Not implemented: the call throws until its body lands.
    */
   export function measureRotate(
