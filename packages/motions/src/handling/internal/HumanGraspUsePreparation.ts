@@ -5,7 +5,6 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
-  AutoMovieHumanoidBone,
   AutoMovieHumanoidRegion,
   IAutoMovieAffordance,
   IAutoMovieMotionHumanBody,
@@ -107,13 +106,7 @@ export function HumanGraspUsePreparation(
       `${props.side}LowerArm`,
       `${props.side}Hand`,
       ...(region === undefined ? [] : [region.bone]),
-    ].filter(
-      (
-        value: AutoMovieHumanoidBone,
-        at: number,
-        list: readonly AutoMovieHumanoidBone[],
-      ): boolean => list.indexOf(value) === at,
-    ),
+    ],
   );
   const bearer: IAutoMovieResolvedBone | undefined =
     region === undefined

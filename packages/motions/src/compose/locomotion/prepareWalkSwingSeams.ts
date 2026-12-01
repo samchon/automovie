@@ -54,7 +54,7 @@ export function prepareWalkSwingSeams(
       const toe: AutoMovieHumanoidBone = `${side}Toes`;
       const demand: readonly AutoMovieHumanoidBone[] = [foot];
       const { pose }: IAutoMovieMotionHumanResolveHumanPosture.ISeeded =
-        resolveHumanPosture(body, source, undefined, {}, demand);
+        resolveHumanPosture(body, source, { requested: demand });
       const bones: IAutoMovieResolvedBones = poseBones(body, pose, [
         foot,
         knee,

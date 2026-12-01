@@ -91,7 +91,7 @@ export function prepareSupportHeldFrames(
   }
   const frames: IHumanPoseBones = preparePoseBones(body, requested);
   function resolved(posture: IAutoMovieMotionHumanPosture): IAutoMoviePose {
-    return resolveHumanPosture(body, posture, undefined, undefined, requested)
+    return resolveHumanPosture(body, posture, { requested })
       .pose;
   }
   const poses: readonly [IAutoMoviePose, IAutoMoviePose] = [

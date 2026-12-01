@@ -58,7 +58,7 @@ export function prepareSupportHeldLegs(
     ): number =>
       minimum(
         placed(
-          resolveHumanPosture(body, posture, undefined, near, requested).pose,
+          resolveHumanPosture(body, posture, { near, requested }).pose,
         ),
       )[0]!,
     seeds: (
@@ -67,10 +67,7 @@ export function prepareSupportHeldLegs(
       const seeds: IAutoMovieMotionHumanResolveHumanPosture.ISeeded["seeds"] =
         resolveHumanPosture(
           body,
-          posture,
-          undefined,
-          undefined,
-          requested,
+          posture, { requested },
         ).seeds;
       const out: Partial<
         Record<PrepareSupportHeldLegsHeldLeg, IAutoMovieSwivelNear>

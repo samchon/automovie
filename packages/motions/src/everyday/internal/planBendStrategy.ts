@@ -307,13 +307,7 @@ export function planBendStrategy(
   const contactBones: readonly AutoMovieHumanoidBone[] | undefined =
     region === undefined
       ? undefined
-      : [...lowerLegs, region.bone, `${side}UpperArm`].filter(
-          (
-            value: AutoMovieHumanoidBone,
-            at: number,
-            list: readonly AutoMovieHumanoidBone[],
-          ): boolean => list.indexOf(value) === at,
-        );
+      : [...lowerLegs, region.bone, `${side}UpperArm`];
   const readContact: IHumanPoseBones | undefined =
     contactBones === undefined
       ? undefined
@@ -344,7 +338,7 @@ export function planBendStrategy(
         (projection === undefined || projection === body.projection)
       ) {
         const frame: IAutoMovieMotionHumanResolveHumanPosture.ISeeded =
-          resolveHumanPosture(body, posture, undefined, {}, contactBones);
+          resolveHumanPosture(body, posture, { requested: contactBones });
 
         const placed: IAutoMovieResolvedBones = readContact(frame.pose);
         return {
@@ -355,7 +349,7 @@ export function planBendStrategy(
       const site: IAutoMovieHumanLimbGoal = goal(posture, projection);
       if (strategy === "stoop") return site;
       const frame: IAutoMovieMotionHumanResolveHumanPosture.ISeeded =
-        resolveHumanPosture(body, posture, undefined, {}, lowerLegs);
+        resolveHumanPosture(body, posture, { requested: lowerLegs });
       return { ...site, clear: placeShins(readShins(frame.pose)) };
     },
   });

@@ -377,8 +377,6 @@ export namespace StrikingBlade {
             },
           },
         },
-        undefined,
-        {},
       ).pose;
       const elbow: IAutoMovieVector3 = poseBones(body, posed, elbowBones)[
         AutoMovieEngineBoneIndex[`${tool.side}LowerArm`]

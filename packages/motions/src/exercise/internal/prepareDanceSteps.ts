@@ -69,16 +69,13 @@ export function prepareDanceSteps({
     right: falls.filter((fall: IFall): boolean => fall.foot === "right"),
   };
   const origin: IOffset = { x: 0, z: 0 };
-  const placements: Record<
-    AutoMovieHumanSide,
-    Map<IOffset, IAutoMovieMotionHumanFoot.IPlacement>
-  > = { left: new Map(), right: new Map() };
-  for (const foot of ["left", "right"] as const)
-    for (const at of [
-      origin,
-      ...paths[foot].map((fall: IFall): IOffset => fall.at),
-    ]) {
-      const placement: IAutoMovieMotionHumanFoot.IPlacement = {
+  // Each foot's placement at the origin and at its falls, in their order.
+  function placed(
+    foot: AutoMovieHumanSide,
+  ): IAutoMovieMotionHumanFoot.IPlacement[] {
+    return [origin, ...paths[foot].map((fall: IFall): IOffset => fall.at)].map(
+      (at: IOffset): IAutoMovieMotionHumanFoot.IPlacement => {
+        const placement: IAutoMovieMotionHumanFoot.IPlacement = {
         ankle: AutoMovieEngineVector3.add(
           stance[foot].ankle,
           AutoMovieEngineVector3.add(
@@ -88,25 +85,24 @@ export function prepareDanceSteps({
         ),
         rotation: stance[foot].rotation,
       };
-      placements[foot].set(
-        at,
-        rotate?.(placement, at.seconds ?? 0) ?? placement,
-      );
-    }
+        return rotate?.(placement, at.seconds ?? 0) ?? placement;
+      },
+    );
+  }
   const trajectories: Record<
     AutoMovieHumanSide,
     ReturnType<typeof prepareDanceFootTrajectory>
   > = {
     left: prepareDanceFootTrajectory(
       paths.left,
-      placements.left,
+      placed("left"),
       origin,
       period,
       clearance,
     ),
     right: prepareDanceFootTrajectory(
       paths.right,
-      placements.right,
+      placed("right"),
       origin,
       period,
       clearance,

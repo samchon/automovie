@@ -281,8 +281,6 @@ export namespace handspring {
 
     // The release: the centre and its change with the angle, per degree.
     const launch: IOverLaunch = ((): IOverLaunchResult => {
-      const projection: IAutoMovieMotionHumanPosture.Projection =
-        body.projection;
       const centre: IAutoMovieVector3 = GymnasticsFlight.centre(
         body,
         model,

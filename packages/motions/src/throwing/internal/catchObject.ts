@@ -324,7 +324,7 @@ export namespace catchObject {
     ];
     const bones: IAutoMovieResolvedBones = poseBones(
       body,
-      resolveHumanPosture(body, standing, undefined, {}, shoulderBones).pose,
+      resolveHumanPosture(body, standing, { requested: shoulderBones }).pose,
       shoulderBones,
     );
     const shoulders: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(

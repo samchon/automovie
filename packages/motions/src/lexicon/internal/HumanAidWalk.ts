@@ -307,7 +307,6 @@ export const HumanAidWalk: IAutoMovieMotionHumanAidWalk.ILaw = {
             ),
             share,
             hand.digits,
-            projection,
           );
         limbs[`${hand.side}Arm`] = held.arm;
         Object.assign(joints, held.fingers);

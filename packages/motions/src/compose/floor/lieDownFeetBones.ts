@@ -27,13 +27,7 @@ export function lieDownFeetBones(
         body.surfaces.sockets[`${socket}Right`].bone,
       ],
     ),
-  ].filter(
-    (
-      value: AutoMovieHumanoidBone,
-      at: number,
-      list: readonly AutoMovieHumanoidBone[],
-    ): boolean => list.indexOf(value) === at,
-  );
+  ];
 }
 
 /*

@@ -149,7 +149,7 @@ export function stepOverSwing(
     let point: IAutoMovieVector3 = start;
     for (let round: number = 0; round < 6; round++) {
       const posed: IAutoMovieMotionHumanResolveHumanPosture.ISeeded["pose"] =
-        resolveHumanPosture(body, posture, undefined, {}, requested[side]).pose;
+        resolveHumanPosture(body, posture, { requested: requested[side] }).pose;
       const bones: IAutoMovieResolvedBones = observe[side](
         posed,
       );

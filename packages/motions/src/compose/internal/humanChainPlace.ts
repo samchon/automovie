@@ -35,7 +35,7 @@ export function humanChainPlace(
     (limb: AutoMovieHumanLimb): boolean => posture.limbs[limb] !== undefined,
   );
   const pose: IAutoMoviePose = fitted
-    ? resolveHumanPosture(body, posture, undefined, {}, chain.requested).pose
+    ? resolveHumanPosture(body, posture, { requested: chain.requested }).pose
     : authoredHumanTrunkPose(body, posture, posture.joints);
   const bones: IAutoMovieResolvedBones = poseBones(body, pose, chain.requested);
   const records: (IAutoMovieJointPose | undefined)[] = [];

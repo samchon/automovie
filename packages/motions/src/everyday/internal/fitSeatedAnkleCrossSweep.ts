@@ -4,7 +4,6 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
-  IAutoMoviePhysicalShape,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -29,23 +28,9 @@ export function fitSeatedAnkleCrossSweep(
   moving: fitSeatedAnkleCrossShape.IShape,
   sweep: number,
 ) => number {
-  const contact = new Map(
-    carrying.map((shape) => [shape, sweepPlane(contactNormal, shape)] as const),
-  );
-  const witnesses = new Map<
-    fitSeatedAnkleCrossShape.IShape,
-    Map<IAutoMoviePhysicalShape, ISweepPlane>
-  >();
+  const contact = carrying.map((shape) => sweepPlane(contactNormal, shape));
   return (fixed, moving, sweep) => {
-    let pair = witnesses.get(fixed);
-    if (pair === undefined) {
-      pair = new Map();
-      witnesses.set(fixed, pair);
-    }
-    const retained = Math.max(
-      projectedGap(contact.get(fixed), moving),
-      projectedGap(pair.get(moving.shape), moving),
-    );
+    const retained = projectedGap(contact[carrying.indexOf(fixed)], moving);
     if (retained > sweep) return retained;
 
     const center = AutoMovieEngineVector3.scale(
@@ -60,10 +45,7 @@ export function fitSeatedAnkleCrossSweep(
     );
     const candidate = sweepPlane(witness.normal, fixed);
     const separation = projectedGap(candidate, moving);
-    if (candidate !== undefined && separation > sweep) {
-      pair.set(moving.shape, candidate);
-      return separation;
-    }
+    if (candidate !== undefined && separation > sweep) return separation;
     return fitSeatedAnkleCrossShape.distance(fixed, moving);
   };
 }

@@ -61,8 +61,6 @@ export function prepareGymnasticsLaunch(
       const pose: IAutoMoviePose = resolveHumanPosture(
         body,
         raw,
-        undefined,
-        undefined,
       ).pose;
       return AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassPlace(
         model,

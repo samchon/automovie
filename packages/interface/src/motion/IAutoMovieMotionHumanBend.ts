@@ -127,7 +127,8 @@ export namespace IAutoMovieMotionHumanBend {
      * posture's own joints pose them, as the arm's fit does. Joints left out
      * stand the trunk at the rig's rest.
      */
-    posture: IAutoMovieMotionHumanPosture;
+    posture: Pick<IAutoMovieMotionHumanPosture, "root" | "yaw"> &
+      Partial<Pick<IAutoMovieMotionHumanPosture, "pitch" | "roll" | "joints">>;
 
     /**
      * The trunk of `body` and `posture`, when one is shared by several requests,

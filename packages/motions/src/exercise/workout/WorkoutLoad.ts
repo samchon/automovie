@@ -285,7 +285,6 @@ export function WorkoutLoad(
           body,
           posture,
           [`${other}UpperArm`],
-          projection,
         )[AutoMovieEngineBoneIndex[`${other}UpperArm`]]!.worldPosition;
         let maximum: number = AutoMovieEngineVector3.distance(
           shoulder,

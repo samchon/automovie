@@ -29,7 +29,7 @@ export function diveAnkleMid(
     posture: IAutoMovieMotionHumanPosture,
   ): IAutoMovieVector3 => {
     const bones: IAutoMovieResolvedBones = readAnkles(
-      resolveHumanPosture(body, posture, undefined, undefined, HUMAN_BONES_FEET)
+      resolveHumanPosture(body, posture, { requested: HUMAN_BONES_FEET })
         .pose,
     );
     const l: IAutoMovieVector3 =

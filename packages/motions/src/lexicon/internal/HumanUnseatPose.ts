@@ -360,10 +360,7 @@ export namespace HumanUnseatPose {
       body,
       resolveHumanPosture(
         body,
-        { ...posture, limbs: {} },
-        undefined,
-        {},
-        requested,
+        { ...posture, limbs: {} }, { requested },
       ).pose,
       requested,
     )[AutoMovieEngineBoneIndex[bone]]!.worldPosition;

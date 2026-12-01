@@ -271,7 +271,7 @@ export namespace ExerciseKey {
       pin,
       requested === undefined && projection === undefined
         ? undefined
-        : StrikingBody.trunk(body, free, requested, projection),
+        : StrikingBody.trunk(body, free, requested),
     );
     return {
       ...free,

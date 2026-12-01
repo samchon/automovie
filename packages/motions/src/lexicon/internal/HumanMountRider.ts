@@ -196,7 +196,6 @@ export namespace HumanMountRider {
     grip: IAutoMovieMotionHumanMountRider.IHoldGrip,
     share: number,
     closed: IAutoMovieMotionHumanPosture["joints"],
-    projection?: IAutoMovieMotionHumanPosture.Projection,
   ): IAutoMovieMotionHumanMountRider.IHoldResult {
     return held(
       body,

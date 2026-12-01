@@ -38,7 +38,7 @@ export function staggerRocking(
   body: IAutoMovieMotionHumanActionContext["body"],
   entered: IAutoMovieMotionHumanActionContext["entry"],
   recovery: staggerRecover.IRecovery,
-  landing: ReadonlyMap<staggerRecover.IStep, IAutoMovieHumanLimbReference>,
+  landing: readonly IAutoMovieHumanLimbReference[],
 ): (frame: IFrame) => IAutoMovieMotionHumanPosture {
   const entry: IAutoMovieMotionHumanPosture = entered.posture;
   const entryLegs: IAutoMovieMotionHumanPosture["limbs"] = entry.limbs;
@@ -130,7 +130,7 @@ export function staggerRocking(
         );
       }
       const reference: IAutoMovieHumanLimbReference | undefined =
-        step === undefined ? undefined : landing.get(step);
+        step === undefined ? undefined : landing[recovery.steps.indexOf(step)];
       if (reference !== undefined && step !== undefined)
         goal.reference = {
           ...reference,

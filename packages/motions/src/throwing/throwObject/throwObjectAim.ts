@@ -57,7 +57,7 @@ export function throwObjectAim(
     frame,
     poseBones(
       body,
-      resolveHumanPosture(body, probe, undefined, {}, shoulderBones).pose,
+      resolveHumanPosture(body, probe, { requested: shoulderBones }).pose,
       shoulderBones,
     )[AutoMovieEngineBoneIndex[`${side}UpperArm`]]!.worldPosition,
   );

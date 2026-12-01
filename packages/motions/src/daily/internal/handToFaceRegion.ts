@@ -89,10 +89,7 @@ export function handToFaceRegion(
           body,
           resolveHumanPosture(
             body,
-            lateral ? posture : { ...posture, limbs: {} },
-            undefined,
-            undefined,
-            asked,
+            lateral ? posture : { ...posture, limbs: {} }, { requested: asked },
           ).pose,
           asked,
         ));
@@ -132,7 +129,7 @@ export function handToFaceRegion(
   // on the collider only where it leaves every shape of it behind; the
   // region's own normal is kept where none does, or the bone carries none.
   function seated(
-    name: AutoMovieHumanoidRegion,
+    _name: AutoMovieHumanoidRegion,
     place: Place,
     part: IAutoMovieMotionHumanColliders.IPlaced | undefined,
   ): IAutoMovieVector3 {

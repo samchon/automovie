@@ -111,7 +111,7 @@ export function manipulatePlan(
           limbs: { ...hold.limbs, [`${side}Arm`]: goal },
         };
         const achieved: IAutoMovieResolvedBone = handFrame(
-          resolveHumanPosture(body, posed, undefined, {}, bones).pose,
+          resolveHumanPosture(body, posed, { requested: bones }).pose,
         )[AutoMovieEngineBoneIndex[handBone]]!;
         const shape: IAutoMovieMotionHumanHand.IPressShaped =
           AutoMovieMotionHumanHand.pressShape(

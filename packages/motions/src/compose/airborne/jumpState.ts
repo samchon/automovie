@@ -24,8 +24,6 @@ import { AutoMovieEngineBoneIndex } from "@automovie/engine";
  * Parameter posture: The law's already lowered raw endpoint.
  * Parameter legs: The knee/ankle FK reader `prepareLegs` built for this body by the
  * caller.
- * Parameter projection: Optional genuine same-body ROM projector borrowed only
- * through this endpoint's canonical solve and final clamp.
  * Returns: Owned canonical joint values and root-local achieved foot/knee
  * geometry.
  * When preparation is attempted after a whole-body flight
@@ -35,7 +33,6 @@ export function jumpState(
   body: IAutoMovieMotionHumanBody,
   posture: IAutoMovieMotionHumanPosture,
   legs: IHumanPoseBones,
-  projection?: IAutoMovieMotionHumanPosture.Projection,
 ): IJumpStateState {
   if (posture.rotation !== undefined)
     throw new Error(
@@ -44,8 +41,6 @@ export function jumpState(
   const resolved: IAutoMoviePose = resolveHumanPosture(
     body,
     posture,
-    undefined,
-    undefined,
   ).pose;
   const clamped: IAutoMoviePose = body.projection(resolved);
   const pose: IAutoMoviePose = HumanSegmentPlant.fit(

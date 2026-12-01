@@ -142,17 +142,20 @@ export namespace bend {
       target,
       requested,
     );
-    const candidates: readonly AutoMovieBendStrategy[] = (
+    const lowering: readonly AutoMovieBendStrategy[] = [
+      "stoop",
+      "semiSquat",
+      "squat",
+    ];
+    const candidates: readonly AutoMovieBendStrategy[] =
       requested === "auto"
-        ? [nominal, "stoop", "semiSquat", "squat"]
-        : [nominal]
-    ).filter(
-      (
-        value: AutoMovieBendStrategy,
-        at: number,
-        list: readonly AutoMovieBendStrategy[],
-      ): boolean => list.indexOf(value) === at,
-    );
+        ? [
+            nominal,
+            ...lowering.filter(
+              (one: AutoMovieBendStrategy): boolean => one !== nominal,
+            ),
+          ]
+        : [nominal];
     const side: AutoMovieHumanSide = context.params.hand ?? "right";
     const elbow: number =
       ((context.body.relaxed[`${side}LowerArm`]?.[0] ?? 0) * Math.PI) / 180;

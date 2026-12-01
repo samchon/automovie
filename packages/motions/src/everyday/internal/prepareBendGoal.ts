@@ -65,7 +65,7 @@ export function prepareBendGoal(
       let bones: Bones | undefined = placed;
       if (bones === undefined) {
         const resolved: IAutoMovieMotionHumanResolveHumanPosture.ISeeded =
-          resolveHumanPosture(body, posture, undefined, {}, regionBones);
+          resolveHumanPosture(body, posture, { requested: regionBones });
         bones = readRegion(resolved.pose);
       }
       const skin: IAutoMovieHumanoidSurfaces.IPlaceResult =

@@ -126,9 +126,7 @@ export function trajectoryArmGoalShownRests(
   }
   const pose: IAutoMoviePose = resolveHumanPosture(
     body,
-    at,
-    undefined,
-    near,
+    at, { near },
   ).pose;
   for (const arm of written)
     out.set(limb(arm), humanArmAnglesAngles(pose, arm.side));

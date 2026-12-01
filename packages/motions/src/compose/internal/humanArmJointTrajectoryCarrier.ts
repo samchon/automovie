@@ -30,7 +30,6 @@ export function humanArmJointTrajectoryCarrier(body: IAutoMovieMotionHumanBody):
     carry: (
       seconds: number,
       input: IHumanArmJointTrajectoryInput,
-      projection?: IAutoMovieMotionHumanPosture.Projection,
     ): IAutoMovieMotionHumanPosture => {
       if (recording) {
         recorded = input;

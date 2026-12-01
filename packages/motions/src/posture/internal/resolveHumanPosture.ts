@@ -34,22 +34,13 @@ import { fitHumanPosture } from "./fitHumanPosture";
  * for its reader to take instead of resolving it here.
  * Parameter body: The performer's body.
  * Parameter posture: The posture.
- * Parameter base: A pose whose joints replace clinical zero for unset bones, such
- * as a transition's displayed pose; its root is ignored.
- * Parameter near: Each limb's nearby fit to continue; a limb not named is solved
- * cold.
- * Parameter requested: Optional observational bone demand: only these frames
- * equal full resolution; unneeded world limb goals may remain at clamped
- * authored joints. Foot contacts retain re-aim/toe correction; continued,
- * unsupported or arm-dependent context keeps full resolution.
+ * Parameter options: What the fit starts from and what is asked of it.
  * Returns: The canonical pose and each fitted limb's seed and value.
  */
 export function resolveHumanPosture(
   body: IAutoMovieMotionHumanBody,
   posture: IAutoMovieMotionHumanPosture,
-  base?: IAutoMoviePose,
-  near: IAutoMovieMotionHumanResolveHumanPosture.INear = {},
-  requested?: readonly AutoMovieHumanoidBone[],
+  { base, near = {}, requested }: IOptions = {},
 ): IAutoMovieMotionHumanResolveHumanPosture.ISeeded {
   // A base's records are not the assembly's own, so only a base-free assembly
   // skips the fits' admission.
@@ -70,4 +61,28 @@ export function resolveHumanPosture(
         ...seeded,
         pose: { ...seeded.pose, compression: posture.compression },
       };
+}
+
+/*
+ * What a fit starts from and what is asked of it.
+ */
+interface IOptions {
+  /*
+   * A pose whose joints replace clinical zero for unset bones, such as a
+   * transition's displayed pose; its root is ignored.
+   */
+  base?: IAutoMoviePose | undefined;
+
+  /*
+   * Each limb's nearby fit to continue; a limb not named is solved cold.
+   */
+  near?: IAutoMovieMotionHumanResolveHumanPosture.INear | undefined;
+
+  /*
+   * Observational bone demand: only these frames equal full resolution;
+   * unneeded world limb goals may remain at clamped authored joints. Foot
+   * contacts retain re-aim/toe correction; continued, unsupported or
+   * arm-dependent context keeps full resolution.
+   */
+  requested?: readonly AutoMovieHumanoidBone[] | undefined;
 }

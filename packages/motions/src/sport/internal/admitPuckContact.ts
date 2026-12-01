@@ -56,7 +56,7 @@ export function admitPuckContact(
   function fittedHands(at: number): IAutoMovieResolvedBones {
     return poseBones(
       body,
-      resolveHumanPosture(body, action.posture(at), undefined, {}, requested)
+      resolveHumanPosture(body, action.posture(at), { requested })
         .pose,
       requested,
     );

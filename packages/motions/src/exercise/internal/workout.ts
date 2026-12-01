@@ -249,31 +249,27 @@ export namespace workout {
     ): IAutoMovieMotionHumanPosture {
       return ExerciseKey.pinned(body, key, yaw, kind.pin, at, pins, project);
     }
-    const far: Map<IAutoMovieMotionHumanExerciseKey.IKey, number> = new Map();
+    const far: number[] = [];
     const emptyBar =
       p.load === undefined && (p.kind === "snatch" || p.kind === "cleanAndJerk")
         ? WorkoutGym.prepareEmptyBar(body, p.kind)
         : undefined;
     // A fixed key on this action's fixed anchor needs one pin observation.
     // Godot similarly reads one-key tracks directly (animation.cpp, _interpolate).
-    const heldRoots: Map<
-      IAutoMovieMotionHumanExerciseKey.IKey,
-      IAutoMovieVector3
-    > = new Map();
+    const heldRoots: (IAutoMovieVector3 | undefined)[] = [];
     {
       const project: IAutoMovieMotionHumanPosture.Projection = body.projection;
       spans.forEach((span: workoutSpans.ISpan, index: number): void => {
         const length: number = (starts[index + 1] ?? duration) - starts[index]!;
-        if (span.a === span.b && length > 1e-9 && !heldRoots.has(span.a)) {
+        if (span.a === span.b && length > 1e-9) {
           const key: IAutoMovieMotionHumanExerciseKey.IKey = blends[index]!(1);
-          heldRoots.set(span.a, pin(emptyBar?.(key) ?? key, project).root);
+          heldRoots[index] = pin(emptyBar?.(key) ?? key, project).root;
         }
         if (floorClearance === null || (span.a !== stood && span.b !== stood))
           return;
         const endpoint: IAutoMovieMotionHumanExerciseKey.IKey =
           span.a === stood ? span.b : span.a;
-        if (!far.has(endpoint))
-          far.set(endpoint, floorClearance(pin(endpoint, project), project));
+        far[index] = floorClearance(pin(endpoint, project), project);
       });
     }
     function posture(
@@ -302,7 +298,7 @@ export namespace workout {
       const key: IAutoMovieMotionHumanExerciseKey.IKey =
         emptyBar?.(blended) ?? blended;
       const heldRoot: IAutoMovieVector3 | undefined =
-        s.a === s.b ? heldRoots.get(s.a) : undefined;
+        s.a === s.b ? heldRoots[index] : undefined;
       const placed: IAutoMovieMotionHumanPosture =
         heldRoot === undefined
           ? pin(key, project)
@@ -332,9 +328,7 @@ export namespace workout {
       // sinks itself, so the way meets that posture continuously. Hands laid
       // on the floor are placed by the arm's solve after this, so a kind
       // that lays them is read without its keyed arms.
-      const endpoint: IAutoMovieMotionHumanExerciseKey.IKey =
-        s.a === stood ? s.b : s.a;
-      const supported: number = far.get(endpoint)!;
+      const supported: number = far[index]!;
       const rise: number = Math.max(
         0,
         floorClearance(carried, project) - down * supported,

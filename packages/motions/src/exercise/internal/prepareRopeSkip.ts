@@ -5,16 +5,7 @@ import {
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
-import type {
-  AutoMovieHumanSide,
-  IAutoMovieHumanoidSurfaces,
-  IAutoMovieMotionHumanHand,
-  IAutoMovieMotionHumanRopeSkipPresentation,
-  IAutoMovieMotionHumanSegment,
-  IAutoMovieResolvedBones,
-  IAutoMovieRigidTransform,
-  IAutoMovieVector3,
-} from "@automovie/interface";
+import type { AutoMovieHumanSide, IAutoMovieHumanoidSurfaces, IAutoMovieMotionHumanHand, IAutoMovieMotionHumanRopeSkipPresentation, IAutoMovieMotionHumanSegment, IAutoMovieResolvedBones, IAutoMovieRigidTransform, IAutoMovieVector3, IAutoMovieMotionEvent } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
@@ -77,7 +68,7 @@ export function prepareRopeSkip(
     matches.length === 1 ? matches[0] : undefined;
   function share(name: string): number | undefined {
     return anchored?.plan.events.find(
-      (event): boolean => event.name === name,
+      (event: IAutoMovieMotionEvent): boolean => event.name === name,
     )?.share;
   }
   const lift: number | undefined = share("takeoff");

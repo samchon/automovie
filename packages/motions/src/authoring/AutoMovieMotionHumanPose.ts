@@ -126,7 +126,7 @@ export namespace AutoMovieMotionHumanPose {
     posture: IAutoMovieMotionHumanPosture,
     base?: IAutoMoviePose,
   ): IAutoMoviePose {
-    return resolveHumanPosture(context.body, posture, base).pose;
+    return resolveHumanPosture(context.body, posture, { base }).pose;
   }
 
   /**

@@ -29,7 +29,7 @@ export function humanBalanceCentre(
     body.massModel,
     body.colliderBones.map(
       resolved ??
-        resolveHumanPosture(body, posture, undefined, {}).pose,
+        resolveHumanPosture(body, posture).pose,
     ),
   );
 }

@@ -177,7 +177,7 @@ export namespace AquaticHeld {
       }
       const posture: IAutoMovieMotionHumanPosture = props.posture(seconds);
       const solved: IAutoMovieMotionHumanResolveHumanPosture.ISeeded =
-        resolveHumanPosture(body, posture, undefined, near);
+        resolveHumanPosture(body, posture, { near });
       const goal: IAutoMovieHumanLimbGoal | undefined =
         under === undefined ? undefined : posture.limbs[under];
       if (under !== undefined && goal !== undefined) {

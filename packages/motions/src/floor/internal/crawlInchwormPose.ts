@@ -127,7 +127,6 @@ export namespace crawlInchwormPose {
     return (
       feet: Record<AutoMovieHumanSide, number>,
       wrists: Record<AutoMovieHumanSide, number>,
-      projector?: IAutoMovieMotionHumanPosture.Projection,
     ): IAutoMovieMotionHumanLieDown.IPose => {
       const shape: crawlChain.IShape = chain.shape(
         (feet.left + feet.right) / 2,

@@ -105,7 +105,6 @@ export function HumanSeesawRide(
     left: low("left"),
     right: low("right"),
   };
-  seen.clear();
   function reader(side: AutoMovieHumanSide): IHumanSeesawRideReaderResult {
     const phases: ILow[] = lows[side];
     const held: (time: number) => ILow | undefined =

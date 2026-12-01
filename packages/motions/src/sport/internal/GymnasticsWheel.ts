@@ -61,8 +61,6 @@ export namespace GymnasticsWheel {
         resolveHumanPosture(
           props.body,
           { ...shaped, limbs: {} },
-          undefined,
-          undefined,
         ).pose,
       );
       const middles: IAutoMovieVector3[] = props.spokes.map(

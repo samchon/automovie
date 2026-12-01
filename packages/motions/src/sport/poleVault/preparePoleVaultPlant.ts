@@ -51,8 +51,6 @@ export function preparePoleVaultPlant(
     const pose: IAutoMoviePose = resolveHumanPosture(
       props.body,
       posture,
-      undefined,
-      undefined,
     ).pose;
     return { posture, pose, bones: readGrip(pose) };
   }

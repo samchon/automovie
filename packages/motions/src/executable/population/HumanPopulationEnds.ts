@@ -167,7 +167,13 @@ export namespace HumanPopulationEnds {
   ): Record<HumanPopulationSurvey.Variable, number> {
     const sex: HumanPopulationSurvey.Sex = end.sex;
     const d: IDrivers = end.drivers;
-    const known: Map<number, number> = new Map();
+    const known: HumanPopulationConditional.IKnown[] = [];
+    function value(index: number): number | undefined {
+      return known.find(
+        (one: HumanPopulationConditional.IKnown): boolean =>
+          one.index === index,
+      )?.value;
+    }
     function fix(
       v: HumanPopulationSurvey.Variable,
       z: number | undefined,
@@ -179,23 +185,30 @@ export namespace HumanPopulationEnds {
           known,
           HumanPopulationConditional.index(v),
         );
-      known.set(HumanPopulationConditional.index(v), at.mean + z * at.sd);
+      known.push({
+        index: HumanPopulationConditional.index(v),
+        value: at.mean + z * at.sd,
+      });
     }
 
     fix("stature", d.stature);
     if (d.bmi !== undefined) {
       const stature: number =
-        known.get(HumanPopulationConditional.index("stature")) ??
+        value(HumanPopulationConditional.index("stature")) ??
         HumanPopulationSurvey.SURVEY[sex].mean[
           HumanPopulationConditional.index("stature")
         ];
       const [mean, sd]: readonly [number, number] =
         HumanPopulationSurvey.BMI[sex];
-      known.set(HumanPopulationConditional.index("stature"), stature);
-      known.set(
-        HumanPopulationConditional.index("mass"),
-        (mean + d.bmi * sd) * (stature / 1000) ** 2,
-      );
+      if (d.stature === undefined)
+        known.push({
+          index: HumanPopulationConditional.index("stature"),
+          value: stature,
+        });
+      known.push({
+        index: HumanPopulationConditional.index("mass"),
+        value: (mean + d.bmi * sd) * (stature / 1000) ** 2,
+      });
     }
     fix("bicepsFlexed", d.muscle);
     fix("crotchHeight", d.crotchHeight);
@@ -210,12 +223,12 @@ export namespace HumanPopulationEnds {
     for (let round: number = 0; ; round++) {
       const x: number[] = HumanPopulationSurvey.VARIABLES.map(
         (_v: HumanPopulationSurvey.Variable, i: number): number =>
-          known.get(i) ??
+          value(i) ??
           HumanPopulationConditional.moments(sex, known, i).mean,
       );
       const out: [number, number, number][] = bounds.filter(
         ([i, lo, hi]: [number, number, number]): boolean =>
-          !known.has(i) && (x[i]! < lo || x[i]! > hi),
+          value(i) === undefined && (x[i]! < lo || x[i]! > hi),
       );
       if (out.length === 0 || round === HumanPopulationSurvey.VARIABLES.length)
         return Object.fromEntries(
@@ -227,7 +240,7 @@ export namespace HumanPopulationEnds {
           ),
         ) as Record<HumanPopulationSurvey.Variable, number>;
       for (const [i, lo, hi] of out)
-        known.set(i, Math.min(hi, Math.max(lo, x[i]!)));
+        known.push({ index: i, value: Math.min(hi, Math.max(lo, x[i]!)) });
     }
   }
 

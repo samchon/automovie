@@ -200,7 +200,7 @@ export namespace legTouch {
     );
     function hip(by: IAutoMovieVector3): IAutoMovieVector3 {
       return frames(
-        resolveHumanPosture(body, moved(entry, by), undefined, {}).pose,
+        resolveHumanPosture(body, moved(entry, by)).pose,
       )[AutoMovieEngineBoneIndex[`${side}UpperLeg`]]!.worldPosition;
     }
     let shift: IAutoMovieVector3 = over;

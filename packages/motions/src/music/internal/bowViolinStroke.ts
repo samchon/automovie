@@ -16,7 +16,7 @@ import { prepareMotionClock } from "../../compose/internal/prepareMotionClock";
  * Returns: The share and the lift at seconds since the action's start.
  */
 export function bowViolinStroke(
-  clock: Pick<IAutoMovieMotionClock, "at">,
+  clock: Pick<IAutoMovieMotionClock, "linear" | "progress">,
   direction: BowViolinDirection | undefined,
   clearance: number,
 ): (seconds: number) => bowViolinStroke.IStroke {

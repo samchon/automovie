@@ -103,13 +103,13 @@ export namespace HumanPopulation {
   /*
    * Conditional mean and standard deviation of one measure given known values.
    * Parameter sex: The surveyed sex.
-   * Parameter known: Known values by measure index.
+   * Parameter known: The known measures, in the order they were fixed.
    * Parameter target: Index of the measure sought.
    * Returns: Its moments given the known values.
    */
   export function conditional(
     sex: HumanPopulationSurvey.Sex,
-    known: ReadonlyMap<number, number>,
+    known: readonly HumanPopulationConditional.IKnown[],
     target: number,
   ): HumanPopulationConditional.IMoments {
     return HumanPopulationConditional.moments(sex, known, target);

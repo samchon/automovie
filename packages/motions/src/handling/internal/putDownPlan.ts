@@ -83,10 +83,7 @@ export function putDownPlan(
     body,
     resolveHumanPosture(
       body,
-      { ...held, limbs: hanging },
-      undefined,
-      {},
-      handBones,
+      { ...held, limbs: hanging }, { requested: handBones },
     ).pose,
     handBones,
   )[AutoMovieEngineBoneIndex[`${side}Hand`]]!;

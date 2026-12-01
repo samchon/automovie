@@ -692,10 +692,12 @@ function phaseMarks(
       )
       .sort((x, y): number => x[1] - y[1]);
   }
-  const right: Map<string, number> = new Map(events(b));
+  const right: readonly [string, number][] = events(b);
   const result: IPhaseMark[] = [{ name: "start", seconds: [0, 0] }];
   for (const [name, x] of events(a)) {
-    const y: number | undefined = right.get(name);
+    const y: number | undefined = right.find(
+      ([other]: [string, number]): boolean => other === name,
+    )?.[1];
     const previous: IPhaseMark = result[result.length - 1]!;
     if (
       y === undefined ||

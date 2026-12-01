@@ -67,34 +67,28 @@ export function* strikingCases(
     }
 
   // Every person those cases draw, prepared once for all of them.
-  const people: ReadonlyMap<string, IPerson> = new Map(
-    [
-      ...kept
-        .flatMap((c: IKept): string[] => [c.who, c.partner])
-        .filter(
-          (value: string, at: number, list: readonly string[]): boolean =>
-            list.indexOf(value) === at,
-        ),
-    ].map((name: string): [string, IPerson] => {
-      const man: humanPolygonMan.IPolygonMan = MotionBodies.population(name);
-      return [
-        name,
-        {
+  const names: string[] = kept
+    .flatMap((c: IKept): string[] => [c.who, c.partner])
+    .filter(
+      (value: string, at: number, list: readonly string[]): boolean =>
+        list.indexOf(value) === at,
+    );
+  const people: IPerson[] = names.map((name: string): IPerson => {
+    const man: humanPolygonMan.IPolygonMan = MotionBodies.population(name);
+    return {
           man,
           body: AutoMovieMotionHumanBody.create(
             man.body.skeleton,
             man.body.profile,
           ),
-        },
-      ];
-    }),
-  );
+        };
+  });
   for (const c of kept)
     yield build(
       c.name,
       c.scenario,
-      people.get(c.who)!,
-      people.get(c.partner)!,
+      people[names.indexOf(c.who)]!,
+      people[names.indexOf(c.partner)]!,
       c.partner,
     );
 }

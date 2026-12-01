@@ -1,12 +1,4 @@
-import type {
-  AutoMovieHumanSide,
-  IAutoMovieMotionHumanArmTarget,
-  IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanHand,
-  IAutoMovieMotionHumanTarget,
-  IAutoMovieQuaternion,
-  IAutoMovieVector3,
-} from "@automovie/interface";
+import type { AutoMovieHumanSide, IAutoMovieMotionHumanArmTarget, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanHand, IAutoMovieMotionHumanTarget, IAutoMovieQuaternion, IAutoMovieVector3, IAutoMovieMotionHumanBend } from "@automovie/interface";
 
 import type { prepareHumanArmTargetTarget } from "../../compose/internal/prepareHumanArmTargetTarget";
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
@@ -16,7 +8,7 @@ import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBe
  */
 export function assembleHumanHandTarget(
   body: IAutoMovieMotionHumanBody,
-  posture: Parameters<typeof AutoMovieMotionHumanBend.arm>[1],
+  posture: IAutoMovieMotionHumanBend.ISolve["posture"],
   side: AutoMovieHumanSide,
   point: IAutoMovieVector3,
   options: IAutoMovieMotionHumanTarget.IHand,

@@ -83,7 +83,6 @@ export function jumpEndpoints(
     props.body,
     jumpGroundPosture(props.body, pushed, props.reaching),
     legs,
-    projection,
   );
   const limbs: IAutoMovieMotionHumanPosture["limbs"] = {};
   for (const side of ["left", "right"] as const)
@@ -113,7 +112,6 @@ export function jumpEndpoints(
     props.body,
     jumpGroundPosture(props.body, landed, "landing"),
     legs,
-    projection,
   );
   return { start, end };
 }

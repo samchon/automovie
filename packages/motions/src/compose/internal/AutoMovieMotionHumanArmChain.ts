@@ -111,7 +111,7 @@ export function humanArmChainContinued(
     near: IAutoMovieMotionHumanResolveHumanPosture.INear,
   ): IInstant {
     const solved: IAutoMovieMotionHumanResolveHumanPosture.ISeeded =
-      resolveHumanPosture(body, at, undefined, near);
+      resolveHumanPosture(body, at, { near });
     const arms: Partial<
       Record<AutoMovieHumanSide, IAutoMovieMotionHumanArmAngles.IAngles>
     > = {};

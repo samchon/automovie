@@ -81,7 +81,7 @@ export namespace wardrobeHands {
   ): IAutoMovieRigidTransform {
     const requested: readonly AutoMovieHumanoidBone[] = [name];
     const resolution: IAutoMovieMotionHumanResolveHumanPosture.ISeeded =
-      resolveHumanPosture(body, posture, undefined, {}, requested);
+      resolveHumanPosture(body, posture, { requested });
     return AutoMovieEngineRigidTransform.bone(
       poseBones(body, resolution.pose, requested)[
         AutoMovieEngineBoneIndex[name]
@@ -101,7 +101,7 @@ export namespace wardrobeHands {
       ...HumanHand.frameBones(body, side, "grip"),
     ];
     const resolution: IAutoMovieMotionHumanResolveHumanPosture.ISeeded =
-      resolveHumanPosture(body, posture, undefined, {}, selected);
+      resolveHumanPosture(body, posture, { requested: selected });
     const posed: IAutoMovieResolvedBones = poseBones(
       body,
       resolution.pose,

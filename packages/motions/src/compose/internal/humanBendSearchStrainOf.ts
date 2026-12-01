@@ -36,14 +36,7 @@ export function humanBendSearchStrainOf(
   | null {
   const chain: IHumanBendChain | null = motionHumanBendChain(
     body,
-    prepareHumanBendTrunk(body, {
-      root: { x: 0, y: 0, z: 0 },
-      yaw: 0,
-      pitch: 0,
-      roll: 0,
-      joints: {},
-      limbs: {},
-    }),
+    prepareHumanBendTrunk(body, { root: { x: 0, y: 0, z: 0 }, yaw: 0 }),
     side,
   );
   const neutral: IHumanBendSearchAngles | null = body.hanging[side];

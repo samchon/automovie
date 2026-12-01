@@ -49,19 +49,12 @@ export function drawFromCarrierJudge(
     const t: number = (duration * k) / drawFromCarrierJudge.JUDGED;
     const pose: IAutoMoviePose = resolveHumanPosture(
       context.body,
-      plan.posture(t),
-      context.entry.pose,
+      plan.posture(t), { base: context.entry.pose },
     ).pose;
     const hands: IAutoMovieResolvedBones = poseBones(
       context.body,
       pose,
-      (pulled === null ? [bone] : [bone, `${pulled.side}Hand`]).filter(
-        (
-          value: AutoMovieHumanoidBone,
-          at: number,
-          list: readonly AutoMovieHumanoidBone[],
-        ): boolean => list.indexOf(value) === at,
-      ),
+      (pulled === null ? [bone] : [bone, `${pulled.side}Hand`]),
     );
     const off: number = Math.max(
       AutoMovieEngineVector3.distance(

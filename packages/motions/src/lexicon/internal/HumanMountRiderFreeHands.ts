@@ -54,7 +54,7 @@ export function HumanMountRiderFreeHands(
   ];
   const bones: IAutoMovieResolvedBones = poseBones(
     body,
-    resolveHumanPosture(body, { ...posture, limbs }, undefined, undefined, rest)
+    resolveHumanPosture(body, { ...posture, limbs }, { requested: rest })
       .pose,
     elbows,
   );

@@ -5,7 +5,7 @@ import { HumanPhysics } from "../../law/internal/HumanPhysics";
 import type { IHumanTrunkPoseShape } from "./IHumanTrunkPoseShape";
 import type { IHumanTrunkPoseCrouchFit } from "./IHumanTrunkPoseCrouchFit";
 import { humanTrunkPoseFooting } from "./humanTrunkPoseFooting";
-import { humanTrunkPoseCrouched } from "./humanTrunkPoseCrouched";
+import { humanTrunkPoseCrouchBack } from "./humanTrunkPoseCrouchBack";
 
 /*
  * Prepare one crouch's planted feet and full-depth balance shift so repeated
@@ -46,7 +46,7 @@ export function prepareHumanTrunkPoseCrouch(
         back: humanBalanceShift(
           props.body,
           (back: number): IAutoMovieMotionHumanPosture =>
-            humanTrunkPoseCrouched(fit, props.standing, 1, back),
+            humanTrunkPoseCrouchBack(fit, props.standing, 1, back),
         ),
       };
 }

@@ -299,37 +299,36 @@ export function locomotionCase(
     speeds.push(`${names[i]} ${speed.toFixed(2)}/${froude.toFixed(2)} m/s`);
     if (Math.abs(speed / froude - 1) > 0.1) speedOk = false;
     // Continuity of every displayed channel at every contact event.
-    function channels(seconds: number): Map<string, number> {
+    function channels(seconds: number): IChannel[] {
       const pose: IAutoMoviePose = performance.pose(subject, seconds);
       const r: IAutoMovieVector3 = pose.root?.translation ?? {
         x: 0,
         y: 0,
         z: 0,
       };
-      const out: Map<string, number> = new Map([
-        ["root.tx", r.x * 1000],
-        ["root.ty", r.y * 1000],
-        ["root.tz", r.z * 1000],
-      ]);
-      for (const j of pose.joints) {
-        out.set(`${j.bone}.flexion`, j.flexion ?? 0);
-        out.set(`${j.bone}.abduction`, j.abduction ?? 0);
-        out.set(`${j.bone}.twist`, j.twist ?? 0);
-      }
-      return out;
+      return [
+        { name: "root.tx", value: r.x * 1000 },
+        { name: "root.ty", value: r.y * 1000 },
+        { name: "root.tz", value: r.z * 1000 },
+        ...pose.joints.flatMap((j): IChannel[] => [
+          { name: `${j.bone}.flexion`, value: j.flexion ?? 0 },
+          { name: `${j.bone}.abduction`, value: j.abduction ?? 0 },
+          { name: `${j.bone}.twist`, value: j.twist ?? 0 },
+        ]),
+      ];
     }
     for (const e of segment.plan.events) {
       if (!/HeelStrike|ToeOff/.test(e.name)) continue;
       const t: number = at(e.name);
       if (t <= 1e-3 || t >= end - 1e-3) continue;
-      const before: Map<string, number> = channels(t - 1e-6);
-      const after: Map<string, number> = channels(t + 1e-6);
-      for (const [key, x] of before) {
-        const d: number = Math.abs((after.get(key) ?? 0) - x);
+      const before: IChannel[] = channels(t - 1e-6);
+      const after: IChannel[] = channels(t + 1e-6);
+      for (const [i, { name: key, value: x }] of before.entries()) {
+        const d: number = Math.abs((after[i]?.value ?? 0) - x);
         if (d > pop.value)
           pop = {
             value: d,
-            where: `${names[i]} ${e.name} t=${t.toFixed(3)} ${key} ${x.toFixed(2)}->${(after.get(key) ?? 0).toFixed(2)}`,
+            where: `${names[i]} ${e.name} t=${t.toFixed(3)} ${key} ${x.toFixed(2)}->${(after[i]?.value ?? 0).toFixed(2)}`,
           };
       }
     }
@@ -545,3 +544,11 @@ type LocomotionCaseOne = "slow" | "normal" | "fast";
  * The alternatives of `LocomotionCaseInputExtra`'s site.
  */
 type LocomotionCaseInputExtra = "to" | "pace";
+
+/*
+ * A displayed channel of a pose: the root translation or a clinical angle.
+ */
+interface IChannel {
+  name: string;
+  value: number;
+}

@@ -179,10 +179,6 @@ export function operateLongInsert(
     });
   // Each step's walk, from the entry for the first, then from the legs the
   // walk before it ended on, read once per walk (`operateLongInsertStep`).
-  const ended: Map<
-    IAutoMovieMotionHumanActionPlan,
-    IAutoMovieMotionHumanPosture
-  > = new Map();
   let last: IAutoMovieMotionHumanPosture | undefined;
   function stepped(from: number, to: number): IAutoMovieMotionHumanActionPlan {
     const walk: IAutoMovieMotionHumanActionPlan = operateLongInsertStep(
@@ -192,7 +188,7 @@ export function operateLongInsert(
       to,
       last,
     );
-    ended.set(walk, (last = walk.posture(walk.duration)));
+    last = walk.posture(walk.duration);
     return walk;
   }
 
@@ -294,7 +290,7 @@ export function operateLongInsert(
       context.entry.posture,
       toward,
       done?.to ?? 0,
-      done === undefined ? undefined : ended.get(done.plan),
+      done?.plan.posture(done.plan.duration),
     );
   }
   // The feet stand on the entry's supports between the steps, and on each

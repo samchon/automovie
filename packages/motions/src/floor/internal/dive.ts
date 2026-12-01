@@ -376,17 +376,14 @@ export namespace dive {
       resolveHumanPosture(body, landedShape).pose,
     );
     let lowest: number = Infinity;
-    for (const bone of landedBones.values())
-      lowest = Math.min(lowest, bone.worldPosition.y);
+    for (const bone of landedBones)
+      if (bone !== undefined) lowest = Math.min(lowest, bone.worldPosition.y);
     const readHips: IHumanPoseBones = preparePoseBones(body, HUMAN_BONES_HIPS);
     function hips(posture: IAutoMovieMotionHumanPosture): IAutoMovieVector3 {
       return readHips(
         resolveHumanPosture(
           body,
-          posture,
-          undefined,
-          undefined,
-          HUMAN_BONES_HIPS,
+          posture, { requested: HUMAN_BONES_HIPS },
         ).pose,
       )[AutoMovieEngineBoneIndex.hips]!.worldPosition;
     }

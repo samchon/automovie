@@ -1,4 +1,3 @@
-import type { IAutoMovieMotionHumanBody } from "@automovie/interface";
 
 import type { IHumanWeaponGirthArmRadiiBody } from "./IHumanWeaponGirthArmRadiiBody";
 import type { HumanWeaponGirthGirthRadii } from "./HumanWeaponGirthGirthRadii";
@@ -15,7 +14,7 @@ import type { HumanWeaponGirthGirthRadii } from "./HumanWeaponGirthGirthRadii";
 export function humanWeaponGirthArmRadii(
   body: IHumanWeaponGirthArmRadiiBody,
 ): [HumanWeaponGirthGirthRadii, HumanWeaponGirthGirthRadii, HumanWeaponGirthGirthRadii] {
-  const m: IAutoMovieMotionHumanBody["measure"] = body.measure;
+  const m: IHumanWeaponGirthArmRadiiBody["measure"] = body.measure;
   return [
     [m.upperArmRadius, m.forearmRadius],
     [m.forearmRadius, m.forearmRadius],

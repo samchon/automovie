@@ -139,7 +139,7 @@ export namespace touchRegion {
                           ? {}
                           : { rightLeg: posture.limbs.rightLeg }),
                       },
-                    }, undefined, {}, requested).pose,
+                    }, { requested }).pose,
                 )
               : bones,
         );

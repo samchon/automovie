@@ -48,7 +48,7 @@ export function humanTouchArmReference(
       : resolveHumanPosture(body, {
             ...posture,
             limbs: { ...posture.limbs, [limb]: goal },
-          }, undefined, undefined).pose,
+          }).pose,
     limb,
   );
 

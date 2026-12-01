@@ -43,10 +43,7 @@ export function humanDrinkingSwivelRanged(
     body,
     resolveHumanPosture(
       body,
-      { ...posture, limbs: {} },
-      undefined,
-      undefined,
-      requested,
+      { ...posture, limbs: {} }, { requested },
     ).pose,
     requested,
   );

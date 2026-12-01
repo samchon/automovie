@@ -313,16 +313,10 @@ export function createPrecisionSportStroke<P extends Stroke>(
       };
       const requested: readonly AutoMovieHumanoidBone[] = (
         bridge === undefined ? [`${side}Hand`] : [`${side}Hand`, `${guide}Hand`]
-      ).filter(
-        (
-          value: AutoMovieHumanoidBone,
-          at: number,
-          list: readonly AutoMovieHumanoidBone[],
-        ): boolean => list.indexOf(value) === at,
       );
       const posed: IAutoMovieResolvedBones = poseBones(
         body,
-        resolveHumanPosture(body, posture(impact), undefined, {}, requested)
+        resolveHumanPosture(body, posture(impact), { requested })
           .pose,
         requested,
       );

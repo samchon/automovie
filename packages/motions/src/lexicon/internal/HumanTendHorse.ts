@@ -252,7 +252,6 @@ function planHumanTendHorse(
           grip,
           1,
           closures[side] ?? {},
-          projection,
         );
       const fingers: IAutoMovieMotionHumanPosture["joints"] = {
         ...gripped,
@@ -279,10 +278,7 @@ function planHumanTendHorse(
         const pose: IAutoMovieMotionHumanResolveHumanPosture.ISeeded =
           resolveHumanPosture(
             context.body,
-            shown,
-            undefined,
-            undefined,
-            requested,
+            shown, { requested },
           );
         const actual: IAutoMovieResolvedBone = poseBones(
           context.body,

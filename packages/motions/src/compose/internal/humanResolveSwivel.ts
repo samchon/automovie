@@ -2,7 +2,7 @@ import {
   AutoMovieEngineBoneIndex,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
-import type { IAutoMovieMotionHumanBend, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanResolve, IAutoMovieMotionHumanTarget, IAutoMovieMotionHumanTargetGrid, IAutoMovieMotionHumanTargetGridGrid, IAutoMovieVector3, IAutoMovieMotionHumanPosture } from "@automovie/interface";
+import type { IAutoMovieMotionHumanBend, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanResolve, IAutoMovieMotionHumanTarget, IAutoMovieMotionHumanTargetGrid, IAutoMovieMotionHumanTargetGridGrid, IAutoMovieVector3 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
@@ -44,14 +44,7 @@ export function humanResolveSwivel(
     body: IAutoMovieMotionHumanBody,
     place: IAutoMovieMotionHumanTargetGrid.Place,
   ): string {
-    const posture: IAutoMovieMotionHumanPosture = {
-      root: { x: 0, y: 0, z: 0 },
-      yaw: 0,
-      pitch: 0,
-      roll: 0,
-      joints: {},
-      limbs: {},
-    };
+    const posture = { root: { x: 0, y: 0, z: 0 }, yaw: 0 };
     const shoulder: IAutoMovieVector3 =
       body.rest[AutoMovieEngineBoneIndex.leftUpperArm]!;
     const props: IAutoMovieMotionHumanBend.ISolve = {

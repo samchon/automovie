@@ -43,10 +43,7 @@ export function bendReleasedFingers(
       if (travel * (1 - w) <= body.measure.hand) {
         const pose = resolveHumanPosture(
           body,
-          shown,
-          undefined,
-          {},
-          handOnly,
+          shown, { requested: handOnly },
         ).pose;
         const hand = HumanHand.frame(
           body,

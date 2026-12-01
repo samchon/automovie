@@ -110,7 +110,6 @@ export namespace manipulate {
     const read: IAutoMovieMotionHumanPropReader = context.prop(params.prop);
     const frame: IAutoMovieRigidTransform = read.frame(context.start);
     const side: AutoMovieHumanSide = params.hand === "left" ? "left" : "right";
-    const sites: Map<string, ISequenceGivenPlaced> = new Map();
 
     // A text on a keyboard: each key's site from typing's layout and its
     // digit from the touch-typing chart.
@@ -121,13 +120,11 @@ export namespace manipulate {
             (
               c: IAutoMovieMotionHumanManipulate.IContact,
             ): IAutoMovieMotionHumanManipulate.IContactAt => {
-              let placed: ISequenceGivenPlaced | undefined = sites.get(c.site);
-              if (placed === undefined) {
-                const affordance: IAutoMovieAffordance = site(
+              const affordance: IAutoMovieAffordance = site(
                   read.prop,
                   c.site,
                 );
-                placed = {
+                const placed: ISequenceGivenPlaced = {
                   point: AutoMovieEngineVector3.add(
                     frame.position,
                     AutoMovieEngineQuaternion.rotateVector(
@@ -144,8 +141,6 @@ export namespace manipulate {
                   ),
                   travel: affordance.travel,
                 };
-                sites.set(c.site, placed);
-              }
               return {
                 ...c,
                 ...((c.digit ?? params.digit) === undefined

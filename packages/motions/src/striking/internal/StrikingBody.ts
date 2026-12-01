@@ -60,7 +60,6 @@ export namespace StrikingBody {
     body: IAutoMovieMotionHumanBody,
     posture: IAutoMovieMotionHumanPosture,
     requested?: readonly AutoMovieHumanoidBone[],
-    projection?: IAutoMovieMotionHumanPosture.Projection,
   ): IAutoMovieResolvedBones {
     const pose: IAutoMoviePose = trunkPose(body, posture);
     return poseBones(body, pose, requested);
@@ -87,7 +86,6 @@ export namespace StrikingBody {
       requested === undefined ? undefined : preparePoseBones(body, requested);
     return (
       posture: IAutoMovieMotionHumanPosture,
-      projection?: IAutoMovieMotionHumanPosture.Projection,
     ): IAutoMovieResolvedBones => {
       const pose: IAutoMoviePose = trunkPose(body, posture);
       return frames === undefined ? poseBones(body, pose) : frames(pose);

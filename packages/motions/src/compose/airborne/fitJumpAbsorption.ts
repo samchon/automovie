@@ -96,7 +96,6 @@ export function fitJumpAbsorption(
         body,
         jumpGroundPosture(body, demand(path(t), t), "landing"),
         legs,
-        projection,
       );
       const placed: ReturnType<typeof bones> = bones(posed.pose);
       for (const side of ["left", "right"] as const) {

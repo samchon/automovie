@@ -1,8 +1,4 @@
-import {
-  AutoMovieEngineMotionSampling,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+import { AutoMovieEngineMotionSampling, AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineBoneIndex } from "@automovie/engine";
 import type {
   IAutoMovieAffordance,
   IAutoMovieMotionHumanActionContext,
@@ -156,7 +152,7 @@ function plan(
   );
   const shoulder: IAutoMovieVector3 = context.body.poseResolution.resolveMap(
     context.entry.pose,
-  ).get(`${p.hand}UpperArm`)!.worldPosition;
+  )[AutoMovieEngineBoneIndex[`${p.hand}UpperArm`]]!.worldPosition;
   const departureWrist: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
     AutoMovieEngineVector3.subtract(start, gripOffset),
     shoulder,

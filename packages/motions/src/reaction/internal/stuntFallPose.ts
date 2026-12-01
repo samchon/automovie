@@ -143,13 +143,7 @@ export namespace stuntFallPose {
       "hips",
     )
       ? colliders
-      : [...colliders, "hips"].filter(
-          (
-            value: AutoMovieHumanoidBone,
-            at: number,
-            list: readonly AutoMovieHumanoidBone[],
-          ): boolean => list.indexOf(value) === at,
-        );
+      : [...colliders, "hips"];
     const frames: ReturnType<typeof prepareAtOrigin> = prepareAtOrigin(
       body,
       requested,
@@ -264,13 +258,7 @@ export namespace stuntFallPose {
         "rightFoot",
         "leftLowerLeg",
         "rightLowerLeg",
-      ].filter(
-        (
-          value: AutoMovieHumanoidBone,
-          at: number,
-          list: readonly AutoMovieHumanoidBone[],
-        ): boolean => list.indexOf(value) === at,
-      ),
+      ],
     );
     const lowestY: ReturnType<typeof prepareHumanColliderMinima> =
       prepareHumanColliderMinima(body);
@@ -421,7 +409,7 @@ function prepareAtOrigin(
       ...posture,
       root: { x: 0, y: 0, z: 0 },
     };
-    return frames(resolveHumanPosture(body, placed, undefined, undefined).pose);
+    return frames(resolveHumanPosture(body, placed).pose);
   };
 }
 

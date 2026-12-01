@@ -38,7 +38,7 @@ export function prepareHumanDrinkingArmRead(
       delete limbs[`${side}Arm`];
       based = {
         posture,
-        pose: resolveHumanPosture(body, { ...posture, limbs }, undefined, undefined).pose,
+        pose: resolveHumanPosture(body, { ...posture, limbs }).pose,
       };
     }
     return based.pose;

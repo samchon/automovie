@@ -443,8 +443,6 @@ export function planHumanHeldSupport(
       const shown: IAutoMoviePose = resolveHumanPosture(
         body,
         posture,
-        undefined,
-        undefined,
       ).pose;
       const frame: IAutoMovieRigidTransform = tool(
         readLead(shown)[AutoMovieEngineBoneIndex[leadBone]]!,

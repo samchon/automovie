@@ -309,7 +309,6 @@ export function motionHumanLieDown<Instant extends string>(
         (w: number): IAutoMovieMotionHumanPosture =>
           keyed(index, w, projectAtPlan),
     ),
-    projectAtPlan,
   );
   // A stage's exact posture at a second, every constraint solved: the floor
   // rest, the feet's pins, the rolling heel, each arm's room and a folded

@@ -553,10 +553,7 @@ function restore(
         body,
         resolveHumanPosture(
           body,
-          now,
-          undefined,
-          {},
-          scope.requested,
+          now, { requested: scope.requested },
         ).pose,
         scope.requested,
       ),

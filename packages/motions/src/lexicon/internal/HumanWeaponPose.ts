@@ -363,7 +363,7 @@ export function HumanWeaponPose(
         ];
         const shown: IAutoMovieResolvedBones = poseBones(
           context.body,
-          resolveHumanPosture(context.body, bladed, undefined, undefined, names)
+          resolveHumanPosture(context.body, bladed, { requested: names })
             .pose,
           names,
         );

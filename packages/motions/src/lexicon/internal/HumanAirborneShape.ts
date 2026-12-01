@@ -202,10 +202,7 @@ export namespace HumanAirborneShape {
             ? undefined
             : resolveHumanPosture(
                 context.body,
-                posture,
-                undefined,
-                undefined,
-                requested,
+                posture, { requested },
               ).pose;
         for (const limb of claimed) {
           for (const bone of CHAIN[limb]) {
@@ -254,7 +251,7 @@ export namespace HumanAirborneShape {
           : undefined;
       const pose: IAutoMoviePose =
         direct?.pose ??
-        resolveHumanPosture(context.body, still, undefined, undefined, observed)
+        resolveHumanPosture(context.body, still, { requested: observed })
           .pose;
       const bones: IAutoMovieResolvedBones = poseBones(
         context.body,

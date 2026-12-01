@@ -215,7 +215,6 @@ function planHumanLunge(context: Context): IAutoMovieMotionHumanActionPlan {
     posture(
       at,
       _channels,
-      projection,
     ): IAutoMovieMotionHumanPosture {
       const time: number = Math.max(0, Math.min(seconds, at));
       const shown: IAutoMovieMotionHumanPosture = stance(time);
@@ -258,7 +257,6 @@ function planHumanLunge(context: Context): IAutoMovieMotionHumanActionPlan {
             grip,
             1,
             {},
-            projection,
           );
         limbs[`${side}Arm`] = held.arm;
         const share: number = HumanLungeChange.closing(timeline, side, time);

@@ -110,7 +110,7 @@ export namespace HumanHandAttitude {
     function bones(
       at: IAutoMovieMotionHumanPosture,
     ): IAutoMovieResolvedBones {
-      const pose: IAutoMoviePose = resolveHumanPosture(body, at, undefined, undefined, requested).pose;
+      const pose: IAutoMoviePose = resolveHumanPosture(body, at, { requested }).pose;
       return poseBones(body, pose, requested);
     }
     const readWrist: ReturnType<typeof wrist> = wrist(body, hand);

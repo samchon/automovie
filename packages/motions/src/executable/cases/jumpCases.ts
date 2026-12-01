@@ -3,7 +3,7 @@ import {
   AutoMovieEngineGravity,
   AutoMovieEngineKinematics,
 } from "@automovie/engine";
-import type { IAutoMovieMotionHumanBody, IAutoMovieMotionHumanFoot, IAutoMovieMotionHumanPerformance, IAutoMoviePose, IAutoMovieResolvedBones, IAutoMovieVector3, AutoMovieHumanSide } from "@automovie/interface";
+import type { IAutoMovieMotionHumanBody, IAutoMovieMotionHumanFoot, IAutoMovieMotionHumanPerformance, IAutoMoviePose, IAutoMovieResolvedBones, IAutoMovieVector3, AutoMovieHumanSide, AutoMovieHumanoidBone } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBody } from "../../body/AutoMovieMotionHumanBody";
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
@@ -84,18 +84,18 @@ export function jumpCases(who: string): IMotionCaptureCase[] {
   let jumpRatio: IJumpCasesSink = { value: 0, where: "none" };
   let pop: IJumpCasesSink = { value: 0, where: "none" };
   // A displayed pose's channels: the root translation and every clinical angle.
-  function channels(pose: IAutoMoviePose): Map<string, number> {
-    const out: Map<string, number> = new Map();
+  function channels(pose: IAutoMoviePose): IChannel[] {
     const r: IAutoMovieVector3 = pose.root?.translation ?? { x: 0, y: 0, z: 0 };
-    out.set("root.tx", r.x);
-    out.set("root.ty", r.y);
-    out.set("root.tz", r.z);
-    for (const j of pose.joints) {
-      out.set(`${j.bone}.flexion`, j.flexion ?? 0);
-      out.set(`${j.bone}.abduction`, j.abduction ?? 0);
-      out.set(`${j.bone}.twist`, j.twist ?? 0);
-    }
-    return out;
+    return [
+      { name: "root.tx", value: r.x },
+      { name: "root.ty", value: r.y },
+      { name: "root.tz", value: r.z },
+      ...pose.joints.flatMap((j): IChannel[] => [
+        { name: `${j.bone}.flexion`, value: j.flexion ?? 0 },
+        { name: `${j.bone}.abduction`, value: j.abduction ?? 0 },
+        { name: `${j.bone}.twist`, value: j.twist ?? 0 },
+      ]),
+    ];
   }
   let flight: IJumpCasesSink = { value: 0, where: "none" };
   let sink: IJumpCasesSink = { value: 0, where: "none" };
@@ -198,10 +198,11 @@ export function jumpCases(who: string): IMotionCaptureCase[] {
       const a = bones(t - h);
       const b = bones(t + h);
       const out: (IAutoMovieVector3 | undefined)[] = [];
-      for (const [bone, r] of a) {
+      for (const r of a) {
+        if (r === undefined) continue;
         const q: IAutoMovieVector3 =
-          b[AutoMovieEngineBoneIndex[bone]]!.worldPosition;
-        out[AutoMovieEngineBoneIndex[bone]] = {
+          b[AutoMovieEngineBoneIndex[r.bone]]!.worldPosition;
+        out[AutoMovieEngineBoneIndex[r.bone]] = {
           x: (q.x - r.worldPosition.x) / (2 * h),
           y: (q.y - r.worldPosition.y) / (2 * h),
           z: (q.z - r.worldPosition.z) / (2 * h),
@@ -214,7 +215,12 @@ export function jumpCases(who: string): IMotionCaptureCase[] {
     const after = velocity(at + 2 * h, h);
     let change: number = 0;
     let jumped: string = "";
-    for (const [bone, v] of before) {
+    for (const bone of Object.keys(
+      AutoMovieEngineBoneIndex,
+    ) as AutoMovieHumanoidBone[]) {
+      const v: IAutoMovieVector3 | undefined =
+        before[AutoMovieEngineBoneIndex[bone]];
+      if (v === undefined) continue;
       const w: IAutoMovieVector3 = after[AutoMovieEngineBoneIndex[bone]]!;
       const c: number = Math.hypot(w.x - v.x, w.y - v.y, w.z - v.z);
       if (c > change) {
@@ -226,28 +232,32 @@ export function jumpCases(who: string): IMotionCaptureCase[] {
     // root translation (m/s) and every clinical angle (deg/s), by symmetric
     // difference at the cut -/+ 1/240 s.
     function channel(cut: number): string {
-      function rate(t: number): Map<string, number> {
-        const a = channels(performance.pose("a", t - h));
-        const b = channels(performance.pose("a", t + h));
-        return new Map(
-          [...a].map(([key, x]): [string, number] => [
-            key,
-            ((b.get(key) ?? 0) - x) / (2 * h),
-          ]),
+      function rate(t: number): IChannel[] {
+        const a: IChannel[] = channels(performance.pose("a", t - h));
+        const b: IChannel[] = channels(performance.pose("a", t + h));
+        return a.map(
+          ({ name, value }: IChannel, i: number): IChannel => ({
+            name,
+            value: ((b[i]?.value ?? 0) - value) / (2 * h),
+          }),
         );
       }
       const v0 = rate(cut - 2 * h);
       const v1 = rate(cut + 2 * h);
-      let best: IJumpCasesChannelBest = { key: "", score: -1 };
-      for (const [key, x] of v0) {
+      let best: number = -1;
+      let score: number = -1;
+      v0.forEach(({ name, value }: IChannel, i: number): void => {
         // Metres against degrees: 1 m/s weighs as 100 deg/s, a 1 m segment's turn.
         const d: number =
-          Math.abs((v1.get(key) ?? 0) - x) *
-          (key.startsWith("root.t") ? 100 : 1);
-        if (d > best.score) best = { key, score: d };
-      }
-      const unit: string = best.key.startsWith("root.t") ? "m/s" : "deg/s";
-      return `channel ${best.key} ${v0.get(best.key)!.toFixed(2)}->${(v1.get(best.key) ?? 0).toFixed(2)} ${unit}`;
+          Math.abs((v1[i]?.value ?? 0) - value) *
+          (name.startsWith("root.t") ? 100 : 1);
+        if (d <= score) return;
+        best = i;
+        score = d;
+      });
+      const worst: IChannel = v0[best]!;
+      const unit: string = worst.name.startsWith("root.t") ? "m/s" : "deg/s";
+      return `channel ${worst.name} ${worst.value.toFixed(2)}->${(v1[best]?.value ?? 0).toFixed(2)} ${unit}`;
     }
     let peak: number = 0;
     for (
@@ -255,8 +265,8 @@ export function jumpCases(who: string): IMotionCaptureCase[] {
       t <= Math.min(end - h, at + 0.5);
       t += 1 / 60
     )
-      for (const v of velocity(t, h).values())
-        peak = Math.max(peak, Math.hypot(v.x, v.y, v.z));
+      for (const v of velocity(t, h))
+        if (v !== undefined) peak = Math.max(peak, Math.hypot(v.x, v.y, v.z));
     if (change / peak > jumpRatio.value)
       jumpRatio = {
         value: change / peak,
@@ -266,13 +276,13 @@ export function jumpCases(who: string): IMotionCaptureCase[] {
     // Continuity of every displayed channel at the cut itself.
     const before0 = channels(performance.pose("a", at - 1e-6));
     const after0 = channels(performance.pose("a", at + 1e-6));
-    for (const [key, x] of before0) {
-      const d: number = Math.abs((after0.get(key) ?? 0) - x);
+    for (const [i, { name: key, value: x }] of before0.entries()) {
+      const d: number = Math.abs((after0[i]?.value ?? 0) - x);
       const scaled: number = key.startsWith("root.t") ? d * 1000 : d;
       if (scaled > pop.value)
         pop = {
           value: scaled,
-          where: `k=${k} ${key} ${x.toFixed(key.startsWith("root.t") ? 4 : 2)}->${(after0.get(key) ?? 0).toFixed(key.startsWith("root.t") ? 4 : 2)}`,
+          where: `k=${k} ${key} ${x.toFixed(key.startsWith("root.t") ? 4 : 2)}->${(after0[i]?.value ?? 0).toFixed(key.startsWith("root.t") ? 4 : 2)}`,
         };
     }
 
@@ -422,11 +432,14 @@ export function jumpCases(who: string): IMotionCaptureCase[] {
 type IFitValueS = { t: number; p: IAutoMovieVector3 };
 
 /*
- * The record of `IJumpCasesChannelBest`'s site.
- */
-type IJumpCasesChannelBest = { key: string; score: number };
-
-/*
  * The record of `IJumpCasesSink`'s site.
  */
 type IJumpCasesSink = { value: number; where: string };
+
+/*
+ * A displayed channel of a pose: the root translation or a clinical angle.
+ */
+interface IChannel {
+  name: string;
+  value: number;
+}

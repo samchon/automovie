@@ -166,10 +166,7 @@ export function createHumanPerformancePerson(
                 body,
                 resolveHumanPosture(
                   body,
-                  posture,
-                  undefined,
-                  undefined,
-                  requested,
+                  posture, { requested },
                 ).pose,
                 requested,
               ),

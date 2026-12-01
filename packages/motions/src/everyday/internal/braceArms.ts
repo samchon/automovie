@@ -110,10 +110,7 @@ export function braceArms(scope: braceArms.IScope): braceArms.IArms {
   ): IAutoMovieMotionHumanArmTarget.ISided[] {
     const pose: IAutoMoviePose = resolveHumanPosture(
       body,
-      posture,
-      undefined,
-      {},
-      sternumBones,
+      posture, { requested: sternumBones },
     ).pose;
     const bones: IAutoMovieResolvedBones = readSternum(pose);
     const sternum: IAutoMovieVector3 =
@@ -157,7 +154,6 @@ export function braceArms(scope: braceArms.IScope): braceArms.IArms {
       (
         at: number,
         _channels?: readonly AutoMovieMotionHumanChannel[],
-        projection?: IAutoMovieMotionHumanPosture.Projection,
       ): gestureHands.IPrior => {
         const posture: IAutoMovieMotionHumanPosture = bodyAt(at);
         return {

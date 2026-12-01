@@ -199,12 +199,12 @@ function build(data: IMotionCaptureProps): IAutoMovieRenderDrawScene {
   function key(seconds: number): number {
     return Math.round(seconds * MICRO);
   }
-  const index: Map<number, number> = new Map(
-    data.seconds.map((seconds: number, at: number): [number, number] => [
-      key(seconds),
-      at,
-    ]),
-  );
+  function pose(second: number): number | undefined {
+    const at: number = data.seconds.findIndex(
+      (seconds: number): boolean => key(seconds) === key(second),
+    );
+    return at < 0 ? undefined : at;
+  }
   return {
     scene,
     camera,
@@ -221,9 +221,9 @@ function build(data: IMotionCaptureProps): IAutoMovieRenderDrawScene {
         Math.round(data.durationSeconds * data.fps) - 1,
       );
       const at: number | undefined =
-        index.get(key(seconds)) ??
+        pose(seconds) ??
         (frame >= 0 && seconds <= data.durationSeconds
-          ? index.get(key(frame / data.fps))
+          ? pose(frame / data.fps)
           : undefined);
       if (at === undefined)
         throw new Error(

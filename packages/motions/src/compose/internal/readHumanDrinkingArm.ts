@@ -115,10 +115,7 @@ export function readHumanDrinkingArm(
           {
             ...posture,
             limbs: { ...posture.limbs, [limb]: attached },
-          },
-          undefined,
-          undefined,
-          requested,
+          }, { requested },
         ).pose;
   const bones: IAutoMovieResolvedBones = poseBones(body, pose, requested);
   const shoulder: IAutoMovieMotionHumanDrinkingArm.IMeasuredResult = measureDrinkingShoulder(

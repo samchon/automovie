@@ -55,10 +55,7 @@ export function HumanWeaponBones(
   const solved: IAutoMovieMotionHumanResolveHumanPosture.ISeeded =
     resolveHumanPosture(
       body,
-      trajectory(seconds, channels, projection),
-      undefined,
-      near ?? {},
-      requested,
+      trajectory(seconds, channels, projection), { near: near ?? {}, requested },
     );
   kept?.(solved.seeds);
   return frames(solved.pose);

@@ -460,7 +460,7 @@ function supportedReach(
       0,
       AutoMovieEngineVector3.dot(difference, difference) - along ** 2,
     );
-    const geometry = body.chains[`${side}Leg`]?.rig?.span.geometry;
+    const geometry = body.chains[`${side}Leg`]?.rig?.span?.geometry;
     const [minimum, maximum] = sitPlace.band(body, side);
     const lower =
       geometry === undefined || geometry === null

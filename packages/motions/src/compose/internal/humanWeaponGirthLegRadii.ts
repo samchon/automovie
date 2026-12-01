@@ -1,4 +1,3 @@
-import type { IAutoMovieMotionHumanBody } from "@automovie/interface";
 
 import type { IHumanWeaponGirthLegRadiiBody } from "./IHumanWeaponGirthLegRadiiBody";
 import type { HumanWeaponGirthGirthRadii } from "./HumanWeaponGirthGirthRadii";
@@ -20,7 +19,7 @@ import type { HumanWeaponGirthGirthRadii } from "./HumanWeaponGirthGirthRadii";
 export function humanWeaponGirthLegRadii(
   body: IHumanWeaponGirthLegRadiiBody,
 ): [HumanWeaponGirthGirthRadii, HumanWeaponGirthGirthRadii, HumanWeaponGirthGirthRadii] {
-  const m: IAutoMovieMotionHumanBody["measure"] = body.measure;
+  const m: IHumanWeaponGirthLegRadiiBody["measure"] = body.measure;
   const foot: number = FOOT_RADIUS_SHARE * m.ankleHeight;
   return [
     [m.thighRadius, m.shankRadius],

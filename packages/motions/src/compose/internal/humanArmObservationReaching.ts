@@ -40,6 +40,6 @@ export function humanArmObservationReaching(
   const base: IAutoMoviePose = resolveHumanPosture(body, {
       ...posture,
       limbs,
-    }, undefined, undefined).pose;
+    }).pose;
   return humanArmObservationReachingPose(body, base, side, from, to);
 }

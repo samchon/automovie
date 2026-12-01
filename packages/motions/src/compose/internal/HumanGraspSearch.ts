@@ -99,10 +99,7 @@ export function HumanGraspSearch(
               ...(anchored === undefined ? {} : { reference: anchored }),
             },
           },
-        },
-        undefined,
-        undefined,
-        partial ? chain : undefined,
+        }, { requested: partial ? chain : undefined },
       );
     const pose: IAutoMoviePose = resolved.pose;
     const bones: IAutoMovieResolvedBones = partial

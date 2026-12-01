@@ -61,7 +61,6 @@ export function sprintStartSet(
     "leftUpperLeg",
     "rightUpperLeg",
   ];
-  const projector: IAutoMovieMotionHumanPosture.Projection = body.projection;
   const m: IAutoMovieMotionHumanBody["measure"] = body.measure;
   const frame: IAutoMovieMotionHumanFrame = sprintStartSetHands.frame(
     body,
@@ -206,7 +205,7 @@ export function sprintStartSet(
       };
       const bones: IAutoMovieResolvedBones = poseBones(
         body,
-        resolveHumanPosture(body, turned, undefined, undefined).pose,
+        resolveHumanPosture(body, turned).pose,
         trunkBones,
       );
       function mid(
@@ -322,8 +321,6 @@ export function sprintStartSet(
       ...posture,
       limbs,
     },
-    undefined,
-    undefined,
   ).pose;
   const solved: IAutoMovieMotionHumanBodyFitTypes.IResult = sprintStartSetFit({
     body,

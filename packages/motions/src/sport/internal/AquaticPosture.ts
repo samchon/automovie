@@ -219,7 +219,7 @@ export namespace AquaticPosture {
       return read(
         Object.keys(asked.limbs).length === 0 && asked.digits === undefined
           ? assembleHumanPosture(body, asked).pose
-          : resolveHumanPosture(body, asked, undefined, {}, requested).pose,
+          : resolveHumanPosture(body, asked, { requested }).pose,
       );
     };
   }

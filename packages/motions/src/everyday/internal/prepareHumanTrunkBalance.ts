@@ -52,13 +52,7 @@ export function prepareHumanTrunkBalance(
         segment: IAutoMovieResolveCenterOfMass.ISegment,
       ): AutoMovieHumanoidBone => segment.bone,
     ),
-  ].filter(
-    (
-      value: AutoMovieHumanoidBone,
-      at: number,
-      list: readonly AutoMovieHumanoidBone[],
-    ): boolean => list.indexOf(value) === at,
-  );
+  ];
   const readPose: IHumanPoseBones = preparePoseBones(body, names);
   return (
     posture: IAutoMovieMotionHumanPosture,
@@ -69,7 +63,7 @@ export function prepareHumanTrunkBalance(
   ): IAutoMovieMotionHumanPosture => {
     if (weight <= 0) return posture;
     const bones: IAutoMovieResolvedBones = readPose(
-      resolveHumanPosture(body, posture, undefined, undefined, names).pose,
+      resolveHumanPosture(body, posture, { requested: names }).pose,
     );
     const hull: IAutoMovieVector3[] = AutoMovieEngineMath.convexHull2D(
       support === undefined

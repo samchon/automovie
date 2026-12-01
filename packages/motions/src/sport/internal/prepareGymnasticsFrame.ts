@@ -105,7 +105,7 @@ function preparePlacement(
       root: { ...raw.root, y: 0 },
     };
     const bones: IAutoMovieResolvedBones = readBones(
-      resolveHumanPosture(body, source, undefined, undefined).pose,
+      resolveHumanPosture(body, source).pose,
     );
     const com: IAutoMovieVector3 =
       AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassPlace(model, bones);

@@ -81,10 +81,7 @@ export function seatedLumbarTransfer(
     const native: IAutoMovieMotionHumanResolveHumanPosture.ISeeded =
       resolveHumanPosture(
         body,
-        { ...pose, joints },
-        undefined,
-        {},
-        requested,
+        { ...pose, joints }, { requested },
       );
     placed[spineIndex] = placeSpine(readSpine(native.pose))[0]!;
     return Math.max(left(placed), right(placed)) > 0;

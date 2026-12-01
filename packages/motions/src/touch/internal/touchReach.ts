@@ -222,7 +222,7 @@ function laidReach(
       resolveHumanPosture(body, {
           ...reached,
           limbs: { ...reached.limbs, [`${side}Arm`]: goal },
-        }, undefined, undefined).pose,
+        }).pose,
       side,
     );
   return humanArmObservationReaching(

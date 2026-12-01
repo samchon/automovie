@@ -186,15 +186,20 @@ export namespace HumanPopulationAnchors {
 
     return (
       refs.reduce((s: number, p: IAutoMovieHumanParameters): number => {
-        const known: Map<number, number> = new Map(
-          a.given.map((v: HumanPopulationSurvey.Variable): [number, number] => [
-            HumanPopulationConditional.index(v),
-            surveyed(p, v),
-          ]),
+        const known: HumanPopulationConditional.IKnown[] = a.given.map(
+          (
+            v: HumanPopulationSurvey.Variable,
+          ): HumanPopulationConditional.IKnown => ({
+            index: HumanPopulationConditional.index(v),
+            value: surveyed(p, v),
+          }),
         );
         const target: number = HumanPopulationConditional.index(a.proxy);
         const expected: number =
-          known.get(target) ??
+          known.find(
+            ({ index }: HumanPopulationConditional.IKnown): boolean =>
+              index === target,
+          )?.value ??
           HumanPopulationConditional.moments(sex, known, target).mean;
 
         return s + a.read(p) / expected;

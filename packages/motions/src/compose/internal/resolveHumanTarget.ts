@@ -1,3 +1,4 @@
+import { solveHumanTrunkRegion } from "./solveHumanTrunkRegion";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanActionContext,
@@ -48,7 +49,11 @@ export function resolveHumanTarget(
           fix: "aim at a region of the trunk or the head",
         });
       return {
-        ...HumanTrunk.region(context.body, posture, target.region),
+        ...solveHumanTrunkRegion({
+          body: context.body,
+          posture,
+          region: target.region,
+        }),
         solid: true,
       };
     }

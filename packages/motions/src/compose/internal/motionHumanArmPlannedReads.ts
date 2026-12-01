@@ -89,7 +89,7 @@ export function motionHumanArmPlannedReads(
           ? continuing(latest.seeds)
           : {};
       const solved: IAutoMovieMotionHumanResolveHumanPosture.ISeeded =
-        resolveHumanPosture(body, without(posture), undefined, near);
+        resolveHumanPosture(body, without(posture), { near });
       found = {
         posture,
         pose: solved.pose,

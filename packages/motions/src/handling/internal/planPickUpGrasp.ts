@@ -655,10 +655,7 @@ function plan(
         const demand = wristOnly ? wristDemand : handDemand;
         const at = resolveHumanPosture(
           body,
-          posture(share * reach),
-          undefined,
-          undefined,
-          demand,
+          posture(share * reach), { requested: demand },
         ).pose;
         return (wristOnly ? readWrist : readHand)(at);
       }

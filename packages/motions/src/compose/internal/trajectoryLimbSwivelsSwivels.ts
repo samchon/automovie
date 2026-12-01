@@ -548,9 +548,7 @@ export function trajectoryLimbSwivelsSwivels(
         humanArmAnglesAngles(
           resolveHumanPosture(
             body,
-            goals(times[k]!),
-            undefined,
-            near(knot.seeds, true),
+            goals(times[k]!), { near: near(knot.seeds, true) },
           ).pose,
           trajectoryHumanElbowPathSide(limb),
         ),

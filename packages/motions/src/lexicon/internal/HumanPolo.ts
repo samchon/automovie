@@ -154,10 +154,7 @@ function plan(context: Context): IAutoMovieMotionHumanActionPlan {
     context.body,
     resolveHumanPosture(
       context.body,
-      { ...upright, limbs: {} },
-      undefined,
-      {},
-      HUMAN_BONES_RIGHT_SHOULDER,
+      { ...upright, limbs: {} }, { requested: HUMAN_BONES_RIGHT_SHOULDER },
     ).pose,
     HUMAN_BONES_RIGHT_SHOULDER,
   )[AutoMovieEngineBoneIndex.rightUpperArm]!.worldPosition;

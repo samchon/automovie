@@ -45,8 +45,6 @@ export function humanArmObservationReachingGoal(
       ...posture,
       limbs,
     },
-    undefined,
-    undefined,
   ).pose;
   const fitted: IAutoMoviePose = isHumanArmAlone(posture.limbs, side)
     ? fitHumanLimb(
@@ -64,8 +62,6 @@ export function humanArmObservationReachingGoal(
           ...posture,
           limbs: { ...posture.limbs, [limb]: goal },
         },
-        undefined,
-        undefined,
       ).pose;
   return humanArmObservationReachingPose(
     body,

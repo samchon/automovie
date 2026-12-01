@@ -58,23 +58,14 @@ export namespace HumanClaspClearance {
     body: IAutoMovieMotionHumanBody,
     side: AutoMovieHumanSide,
   ): (bones: IAutoMovieResolvedBones) => readonly IPhalanx[] {
-    const chains: Map<
-      IAutoMovieMotionHumanGrip.Digit,
-      IAutoMovieCurlChainUntilContact.IChain
-    > = new Map();
-    function chain(
-      digit: IAutoMovieMotionHumanGrip.Digit,
-    ): IAutoMovieCurlChainUntilContact.IChain {
-      let current: IAutoMovieCurlChainUntilContact.IChain | undefined =
-        chains.get(digit);
-      if (current === undefined) {
-        current = humanGripChain(body, side, digit);
-        chains.set(digit, current);
-      }
-      return current;
-    }
     return (bones: IAutoMovieResolvedBones): readonly IPhalanx[] =>
-      placedDigits(bones, chain);
+      placedDigits(
+        bones,
+        (
+          digit: IAutoMovieMotionHumanGrip.Digit,
+        ): IAutoMovieCurlChainUntilContact.IChain =>
+          humanGripChain(body, side, digit),
+      );
   }
 
   /*

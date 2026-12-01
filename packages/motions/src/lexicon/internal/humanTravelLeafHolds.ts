@@ -195,10 +195,7 @@ export namespace humanTravelLeafHolds {
           {
             ...posture,
             limbs: { ...posture.limbs, [`${props.side}Arm`]: goal },
-          },
-          undefined,
-          {},
-          requested,
+          }, { requested },
         ).pose;
       const bone: IAutoMovieResolvedBone = poseBones(
         context.body,
@@ -316,7 +313,7 @@ function shoulderAt(
   const requested: readonly AutoMovieHumanoidBone[] = [bone];
   return poseBones(
     context.body,
-    resolveHumanPosture(context.body, posture, undefined, {}, requested).pose,
+    resolveHumanPosture(context.body, posture, { requested }).pose,
     requested,
   )[AutoMovieEngineBoneIndex[bone]]!.worldPosition;
 }

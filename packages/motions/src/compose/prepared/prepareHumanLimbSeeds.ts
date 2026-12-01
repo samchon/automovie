@@ -132,7 +132,7 @@ function keep(
   )
     return undefined;
   const fitted: IAutoMovieMotionHumanResolveHumanPosture.ISeeded =
-    resolveHumanPosture(act.body, posture, undefined, near);
+    resolveHumanPosture(act.body, posture, { near });
   return {
     from,
     to,

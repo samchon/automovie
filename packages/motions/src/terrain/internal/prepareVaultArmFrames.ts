@@ -46,7 +46,7 @@ export function prepareVaultArmFrames(
         undefined,
       );
       const bones: IAutoMovieResolvedBones = select.map(
-        resolveHumanPosture(body, raw, undefined, undefined, ARMS).pose,
+        resolveHumanPosture(body, raw, { requested: ARMS }).pose,
       );
       function frame(side: AutoMovieHumanSide): number[] {
         const wrist: IAutoMovieResolvedBone =

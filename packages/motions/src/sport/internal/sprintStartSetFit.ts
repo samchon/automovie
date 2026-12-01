@@ -274,7 +274,7 @@ export namespace sprintStartSetFit {
   ): ISet {
     const bones: IAutoMovieResolvedBones = poseBones(
       body,
-      resolveHumanPosture(body, posture, undefined, undefined).pose,
+      resolveHumanPosture(body, posture).pose,
       ["hips", "leftHand", "rightHand", "leftFoot", "rightFoot"],
     );
     function palm(side: AutoMovieHumanSide): IPalm {

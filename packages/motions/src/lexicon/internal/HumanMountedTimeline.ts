@@ -1,4 +1,4 @@
-import type { HumanMountedMembers } from "./HumanMountedMembers";
+import { HumanMountedMembers } from "./HumanMountedMembers";
 import { AutoMovieEngineMotionSampling } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,

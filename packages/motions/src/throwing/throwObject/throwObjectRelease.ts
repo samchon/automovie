@@ -126,10 +126,7 @@ export namespace throwObjectRelease {
         {
           ...standing,
           joints: trunk(standing.joints, 0, throwObjectForm.TILT[style]),
-        },
-        undefined,
-        {},
-        requested,
+        }, { requested },
       ).pose,
       requested,
     );

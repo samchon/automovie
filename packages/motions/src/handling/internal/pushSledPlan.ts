@@ -185,7 +185,7 @@ export function pushSledPlan(
     const limbs: IAutoMovieMotionHumanPosture["limbs"] = { ...posture.limbs };
     limbs[`${side}Arm`] = goal(side, hold);
     return readHand[side](
-      resolveHumanPosture(body, { ...posture, limbs }, undefined, undefined)
+      resolveHumanPosture(body, { ...posture, limbs })
         .pose,
     );
   }

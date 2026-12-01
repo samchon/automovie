@@ -40,8 +40,6 @@ export function prepareWorkoutKeyFrames(
     const pose: IAutoMoviePose = resolveHumanPosture(
       body,
       posture,
-      undefined,
-      undefined,
     ).pose;
     return {
       posture,

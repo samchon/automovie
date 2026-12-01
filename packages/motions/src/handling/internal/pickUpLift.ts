@@ -279,8 +279,6 @@ export namespace pickUpLift {
         resolveHumanPosture(
           body,
           plan.posture(seconds, undefined),
-          undefined,
-          undefined,
         ).pose,
       )[AutoMovieEngineBoneIndex[`${side}Hand`]]!.worldPosition.y;
     }

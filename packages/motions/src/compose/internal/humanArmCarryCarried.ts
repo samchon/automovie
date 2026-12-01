@@ -386,7 +386,7 @@ export function humanArmCarryCarried(
       function hand(at: IAutoMovieMotionHumanPosture): IAutoMovieQuaternion {
         return poseBones(
           props.body,
-          resolveHumanPosture(props.body, at, undefined, undefined, requested)
+          resolveHumanPosture(props.body, at, { requested })
             .pose,
           requested,
         )[AutoMovieEngineBoneIndex[`${props.side}Hand`]]!.worldRotation;

@@ -542,7 +542,7 @@ export namespace sit {
           );
           const resolved = poseBones(
             body,
-            resolveHumanPosture(body, clear, undefined, undefined).pose,
+            resolveHumanPosture(body, clear).pose,
             bones,
           );
           const hand = resolved[AutoMovieEngineBoneIndex[`${side}Hand`]]!;

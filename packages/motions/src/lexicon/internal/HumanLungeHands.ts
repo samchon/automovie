@@ -130,7 +130,7 @@ export namespace HumanLungeHands {
     const wrist: AutoMovieHumanoidBone = `${side}Hand`;
     const requested: readonly AutoMovieHumanoidBone[] = [wrist];
     const pose: IAutoMovieMotionHumanResolveHumanPosture.ISeeded =
-      resolveHumanPosture(body, posture, undefined, undefined, requested);
+      resolveHumanPosture(body, posture, { requested });
     const actual: IAutoMovieResolvedBone = poseBones(
       body,
       pose.pose,

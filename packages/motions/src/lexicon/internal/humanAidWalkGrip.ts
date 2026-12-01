@@ -171,8 +171,6 @@ export namespace humanAidWalkGrip {
           stance = resolveHumanPosture(
             body,
             posture,
-            undefined,
-            undefined,
           ).pose;
           stances.set(posture, stance);
         }
@@ -186,8 +184,6 @@ export namespace humanAidWalkGrip {
         pose = resolveHumanPosture(
           body,
           { ...posture, limbs: { ...limbs, [`${side}Arm`]: arm } },
-          undefined,
-          undefined,
         ).pose;
       return place(pose)[AutoMovieEngineBoneIndex[hand]]!;
     };

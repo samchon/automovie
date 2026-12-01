@@ -1,3 +1,5 @@
+import { humanTrunkPoseCrouched } from "./humanTrunkPoseCrouched";
+import type { IHumanTrunkPoseCrouchFit } from "./IHumanTrunkPoseCrouchFit";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBalance,
@@ -38,7 +40,7 @@ export function humanTrunkPoseCrouch(
       window.by,
       "the crouch prescribes the trunk pitch and moves the hips under it",
     );
-  const lower: (posture: IAutoMovieMotionHumanPosture, share: number, weight?: number) => IAutoMovieMotionHumanPosture = prepareHumanTrunkPoseCrouch(
+  const fit: IHumanTrunkPoseCrouchFit = prepareHumanTrunkPoseCrouch(
     props,
     window,
   );
@@ -55,7 +57,8 @@ export function humanTrunkPoseCrouch(
       posture: IAutoMovieMotionHumanPosture,
       seconds: number,
     ): IAutoMovieMotionHumanPosture =>
-      lower(
+      humanTrunkPoseCrouched(
+        fit,
         posture,
         props.clock.envelope(props.rise, props.fall, seconds),
         HumanPhysics.weightAt(window, seconds),

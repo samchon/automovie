@@ -278,10 +278,6 @@ export namespace staggerRecover {
      * One exactly shared foot-order prefix: its pendulum state and, once read,
      * its admission.
      */
-    type IPrefix = {
-      done: boolean | null;
-      state: IState;
-    };
     // Admitted, each candidate step is read on the pendulum's trajectory so far.
     const admit: Parameters<typeof staggerStep.take>[4] = admitted
       ? (

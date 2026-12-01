@@ -286,7 +286,7 @@ function planHumanFloatBeside(
         support: { kind: "prop", subject: on },
       },
     ],
-    posture(at, _channels, projection): IAutoMovieMotionHumanPosture {
+    posture(at, _channels): IAutoMovieMotionHumanPosture {
       const time: number = Math.max(0, Math.min(seconds, at));
       const film: number = context.start + time;
       const frame: IAutoMovieRigidTransform = support.frame(film);
@@ -382,7 +382,6 @@ function planHumanFloatBeside(
           seated,
           1,
           closures[near] ?? {},
-          projection,
         );
       const shown: IAutoMovieMotionHumanPosture = {
         ...torso,
@@ -390,7 +389,7 @@ function planHumanFloatBeside(
         joints: { ...torso.joints, ...hand.fingers },
       };
       const pose: IAutoMovieMotionHumanResolveHumanPosture.ISeeded =
-        resolveHumanPosture(body, shown, undefined, undefined, requested);
+        resolveHumanPosture(body, shown, { requested });
       const bones: IAutoMovieResolvedBones = poseBones(
         body,
         pose.pose,

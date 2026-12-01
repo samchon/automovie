@@ -491,13 +491,15 @@ export namespace AutoMovieMotionHumanSignature {
     const mine = bones(reader, seconds);
     const theirs = bones(partner, seconds);
     let least: number = Infinity;
-    for (const [, bone] of mine)
+    for (const bone of mine)
+      if (bone !== undefined)
       least = Math.min(
         least,
         humanCollidersDistance(partner.body, theirs, bone.worldPosition)
           .distance,
       );
-    for (const [, bone] of theirs)
+    for (const bone of theirs)
+      if (bone !== undefined)
       least = Math.min(
         least,
         humanCollidersDistance(reader.body, mine, bone.worldPosition).distance,

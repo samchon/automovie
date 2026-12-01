@@ -1,4 +1,3 @@
-import type { IHumanQuadraticWorkspaceWork } from "./IHumanQuadraticWorkspaceWork";
 
 /*
  * Equilibrated data: `P̄ = c D P D`, `q̄ = c D q`, `Ā = E A D`, `l̄ = E l`,
@@ -132,8 +131,6 @@ export interface IHumanQuadraticBandScaled {
    */
   unscale: Float64Array;
 }
-
-type PolishProductsResult = "rows" | "transpose";
 
 interface IScaledTranspose {
   /*

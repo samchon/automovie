@@ -47,7 +47,7 @@ export function poleVaultTakeoffFrame(
   );
   const bones: IAutoMovieResolvedBones = poseBones(
     body,
-    resolveHumanPosture(body, raw, undefined, undefined, shoulderBones).pose,
+    resolveHumanPosture(body, raw, { requested: shoulderBones }).pose,
     shoulderBones,
   );
   const shoulders: Partial<Record<AutoMovieHumanSide, IAutoMovieVector3>> = {};

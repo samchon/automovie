@@ -162,13 +162,7 @@ export namespace handshakeMeeting {
             ...HumanSeatedReach.SPINE,
           ] as const)
         : []),
-    ].filter(
-      (
-        value: AutoMovieHumanoidBone,
-        at: number,
-        list: readonly AutoMovieHumanoidBone[],
-      ): boolean => list.indexOf(value) === at,
-    );
+    ];
     const bones: IAutoMovieResolvedBones = poseBones(
       context.body,
       context.entry.pose,

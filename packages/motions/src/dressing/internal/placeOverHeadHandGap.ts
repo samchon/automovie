@@ -282,13 +282,7 @@ const UPPER: readonly AutoMovieHumanoidBone[] = [
   ...SHOULDERS,
   "neck",
   "head",
-].filter(
-  (
-    value: AutoMovieHumanoidBone,
-    at: number,
-    list: readonly AutoMovieHumanoidBone[],
-  ): boolean => list.indexOf(value) === at,
-);
+];
 
 /*
  * The tangle model's own hand and digit probes in the wrist's frame.

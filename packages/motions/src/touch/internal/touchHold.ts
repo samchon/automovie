@@ -118,8 +118,7 @@ export namespace touchHold {
     return (
       posture: IAutoMovieMotionHumanPosture,
       seconds: number,
-      _resolution?: Parameters<IAutoMovieMotionHumanTouch.ITouch["region"]>[2],
-      projection?: Parameters<IAutoMovieMotionHumanTouch.ITouch["region"]>[3],
+      projection?: Parameters<IAutoMovieMotionHumanTouch.ITouch["region"]>[2],
     ): IAutoMovieMotionHumanTouchSite.IFrame =>
       seconds > ready && seconds < relax
         ? held(posture, seconds, projection)
@@ -210,8 +209,7 @@ export namespace touchHold {
       region: (
         posture: IAutoMovieMotionHumanPosture,
         _seconds: number,
-        _resolution?: Parameters<IAutoMovieMotionHumanTouch.ITouch["region"]>[2],
-        projection?: Parameters<IAutoMovieMotionHumanTouch.ITouch["region"]>[3],
+        projection?: Parameters<IAutoMovieMotionHumanTouch.ITouch["region"]>[2],
       ): IAutoMovieMotionHumanTouchSite.IFrame =>
         perceived(posture, at, projection),
       others: (posture: IAutoMovieMotionHumanPosture): IPerceivedResult2 =>

@@ -50,7 +50,6 @@ export function workoutLaidHands(
           project,
         ),
         handBones,
-        project,
       );
   const restored: IAutoMoviePose | undefined = props.restored;
   for (const side of ["left", "right"] as const) {

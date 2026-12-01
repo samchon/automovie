@@ -224,13 +224,7 @@ function planEmbraceFromBehind(
       "rightHand",
       ...tipsBySide.left.map((tip) => tip.bone),
       ...tipsBySide.right.map((tip) => tip.bone),
-    ].filter(
-      (
-        value: AutoMovieHumanoidBone,
-        at: number,
-        list: readonly AutoMovieHumanoidBone[],
-      ): boolean => list.indexOf(value) === at,
-    ),
+    ],
   )({
     ...HumanHandShape("left", "flat"),
     ...HumanHandShape("right", "flat"),

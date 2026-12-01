@@ -87,16 +87,14 @@ export function prepareMountOffFloor(
               ),
             },
           },
-        },
-        undefined,
-        previous === null
+        }, { near: previous === null
           ? undefined
           : {
               [limb]: {
                 ...previous,
                 tolerance: AutoMovieEngineHingedArmSwivel.RESOLUTION,
               },
-            },
+            } },
       );
     const joints: IAutoMovieMotionHumanPosture["joints"] = {};
     for (const joint of placed.pose.joints)

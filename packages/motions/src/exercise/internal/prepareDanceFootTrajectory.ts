@@ -8,8 +8,8 @@ import { prepareHumanLegArc } from "../../compose/internal/prepareHumanLegArc";
  * bearing and lateral offsets retain their separate readers.
  * Parameter path: Ordered footfalls with unchanged second-valued beats and
  * local-metre offsets.
- * Parameter placements: The unchanged actual world placement of each path/origin
- * offset.
+ * Parameter placements: The unchanged actual world placement of the origin and of
+ * each fall of the path, in their order.
  * Parameter origin: The initial local offset, present in placements.
  * Parameter period: The existing beat period, seconds.
  * Parameter clearance: The original swing height, metres.
@@ -18,7 +18,7 @@ import { prepareHumanLegArc } from "../../compose/internal/prepareHumanLegArc";
  */
 export function prepareDanceFootTrajectory(
   path: readonly IPrepareDanceFootTrajectoryReadNext[],
-  placements: ReadonlyMap<IOffset, IAutoMovieMotionHumanFoot.IPlacement>,
+  placements: readonly IAutoMovieMotionHumanFoot.IPlacement[],
   origin: IOffset,
   period: number,
   clearance: number,
@@ -27,24 +27,21 @@ export function prepareDanceFootTrajectory(
     origin,
     ...path.map((fall: IPrepareDanceFootTrajectoryReadNext): IOffset => fall.at),
   ];
-  function pair(from: IOffset, at: IOffset): IInterval {
-    const ends: IInterval["placements"] = [
-      placements.get(from)!,
-      placements.get(at)!,
-    ];
+  function pair(from: number, to: number): IInterval {
+    const ends: IInterval["placements"] = [placements[from]!, placements[to]!];
     return {
-      from,
-      at,
+      from: offsets[from]!,
+      at: offsets[to]!,
       placements: ends,
       arc: prepareHumanLegArc(ends[0], ends[1], clearance),
     };
   }
   const held: IInterval[] = offsets.map(
-    (at: IOffset): IInterval => pair(at, at),
+    (_: IOffset, index: number): IInterval => pair(index, index),
   );
   const moving: IInterval[] = path.map(
-    (fall: IPrepareDanceFootTrajectoryReadNext, index: number): IInterval =>
-      pair(offsets[index]!, fall.at),
+    (_: IPrepareDanceFootTrajectoryReadNext, index: number): IInterval =>
+      pair(index, index + 1),
   );
   function read(seconds: number): IReading {
     let lo: number = 0;

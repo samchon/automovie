@@ -318,10 +318,7 @@ export function motionHumanGripChoice(
                 elbow: "strain",
               },
             },
-          },
-          undefined,
-          undefined,
-          ARM[props.side],
+          }, { requested: ARM[props.side] },
         ).pose,
       );
       const lower: IAutoMovieResolvedBone =

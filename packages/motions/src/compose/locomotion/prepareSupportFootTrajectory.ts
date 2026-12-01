@@ -13,7 +13,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { prepareHumanFootAt } from "../../posture/internal/prepareHumanFootAt";
-import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
 import { humanFootOffset } from "../../posture/internal/humanFootOffset";
 import { humanLegGoal } from "../internal/humanLegGoal";
 import type { SupportTrajectoryWrite } from "./supportTrajectory";

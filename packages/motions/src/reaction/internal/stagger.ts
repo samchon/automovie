@@ -229,8 +229,8 @@ export namespace stagger {
       recovery,
       fixed.bend,
     );
-    const landing: Map<staggerRecover.IStep, IAutoMovieHumanLimbReference> =
-      new Map();
+    // Each step's landing reference, by its place among the steps.
+    const landing: IAutoMovieHumanLimbReference[] = [];
     const rocking: ReturnType<typeof staggerRocking> = staggerRocking(
       body,
       context.entry,
@@ -401,8 +401,8 @@ export namespace stagger {
         ["root", "trunk", key],
       );
       const solved: IAutoMovieMotionHumanResolveHumanPosture.ISeeded =
-        resolveHumanPosture(body, posture, undefined, undefined, wanted);
-      landing.set(step, humanLimbReference(solved.pose, key));
+        resolveHumanPosture(body, posture, { requested: wanted });
+      landing[recovery.steps.indexOf(step)] = humanLimbReference(solved.pose, key);
     }
     const contacts: IAutoMovieMotionHumanContactWindow[] = staggerContacts(
       recovery,

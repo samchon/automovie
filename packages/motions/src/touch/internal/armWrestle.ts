@@ -296,8 +296,6 @@ export namespace armWrestle {
     // that slides its elbow along the top has left it too.
     const asked: number = p.pin ?? PIN;
     AutoMovieMotionHumanRefusal.Bound.within("pin", asked, 0, 90);
-    const projection: IAutoMovieMotionHumanPosture.Projection =
-      body.projection;
     const elbows: IHumanPoseBones = preparePoseBones(
       body,
       elbowBones,
@@ -305,7 +303,7 @@ export namespace armWrestle {
     function off(degrees: number): number {
       return AutoMovieEngineVector3.distance(
         elbows(
-          resolveHumanPosture(body, set(entry, degrees, 1), undefined, {}).pose,
+          resolveHumanPosture(body, set(entry, degrees, 1)).pose,
         )[AutoMovieEngineBoneIndex[`${side}LowerArm`]]!.worldPosition,
         elbow,
       );
@@ -318,7 +316,7 @@ export namespace armWrestle {
       // clinical angles, upright and at the asked angle.
       function read(degrees: number): string {
         const pose: IAutoMoviePose =
-          resolveHumanPosture(body, set(entry, degrees, 1), undefined, {}).pose;
+          resolveHumanPosture(body, set(entry, degrees, 1)).pose;
         const shoulder: IAutoMovieVector3 = poseBones(
           body,
           pose,

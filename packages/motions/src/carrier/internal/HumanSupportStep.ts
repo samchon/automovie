@@ -534,10 +534,3 @@ function translate(dy: number): IAutoMovieMotionHumanSupportCarry.ICarry {
   };
 }
 
-/*
- * A plant keyed by its planned window.
- */
-type WindowPlant = [
-  IAutoMovieMotionHumanContactWindow,
-  HumanSupportStepPlants.IPlant,
-];

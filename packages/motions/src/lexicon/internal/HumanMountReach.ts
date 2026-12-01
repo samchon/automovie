@@ -236,8 +236,6 @@ export namespace HumanMountReach {
         const pose: IAutoMoviePose = resolveHumanPosture(
           body,
           { ...bow(degrees), limbs: {} },
-          undefined,
-          undefined,
         ).pose;
         return (index === 0 ? measuredRead : shoulderRead)(pose);
       },

@@ -90,7 +90,8 @@ function plan(
     left: [],
     right: [],
   };
-  const byKey: Map<string, number> = new Map();
+  // Until when each key of the keyboard is held, in the order of its sites.
+  const until: number[] = [];
   const sites: readonly IAutoMovieAffordance[] = piano.prop.affordances ?? [];
   const state: Readonly<Record<string, number>> =
     piano.state?.(context.start) ?? {};
@@ -168,7 +169,7 @@ function plan(
           "assign a different digit to each key of the chord",
         );
     }
-    if ((byKey.get(score.key) ?? 0) >= score.from)
+    if ((until[sites.findIndex((site): boolean => site.id === score.key)] ?? 0) >= score.from)
       refuse(
         "notes.key",
         score.key,
@@ -197,7 +198,7 @@ function plan(
     notes.push(note);
     if (simultaneous) group!.push(note);
     else groups[score.hand].push([note]);
-    byKey.set(score.key, score.to);
+    until[sites.findIndex((site): boolean => site.id === score.key)] = score.to;
     duration = Math.max(duration, score.to);
   }
 
@@ -253,7 +254,7 @@ function plan(
 
   // Simultaneous boundaries share a single arm fit, with the same pair of
   // goals as the displayed pose. Transport uses these actual contact angles.
-  const boundaries: Map<number, Array<IBoundariesItemEntry>> = new Map();
+  const boundaries: IBoundary[] = [];
   for (const side of hands)
     for (const voicing of byHand[side]) {
       const { from, at, release, to } = voicing.score;
@@ -267,12 +268,15 @@ function plan(
       }
       for (const { seconds, end } of checked) {
         const contacts: Array<IPlanContactsItem> =
-          boundaries.get(seconds) ?? [];
+          boundaries.find(
+            (boundary: IBoundary): boolean => boundary.seconds === seconds,
+          )?.contacts ?? [];
         contacts.push(end === undefined ? { voicing } : { voicing, end });
-        boundaries.set(seconds, contacts);
+        if (!boundaries.some((one: IBoundary): boolean => one.contacts === contacts))
+          boundaries.push({ seconds, contacts });
       }
     }
-  for (const [seconds, contacts] of boundaries) {
+  for (const { seconds, contacts } of boundaries) {
     const arms: IAutoMovieMotionHumanPosture["limbs"] = {
       leftArm: entry.posture.limbs.leftArm,
       rightArm: entry.posture.limbs.rightArm,
@@ -492,3 +496,11 @@ type EndItemEntry = 0 | 1;
  * The alternatives of `RefuseValue`'s site.
  */
 type RefuseValue = string | number;
+
+/*
+ * A boundary's second and the contacts checked at it.
+ */
+interface IBoundary {
+  seconds: number;
+  contacts: Array<IBoundariesItemEntry>;
+}

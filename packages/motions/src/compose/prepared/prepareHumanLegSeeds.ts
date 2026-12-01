@@ -246,7 +246,7 @@ function fitted(
   }
   if (limbs.leftLeg === undefined && limbs.rightLeg === undefined) return {};
   const solved: IAutoMovieMotionHumanResolveHumanPosture.ISeeded["seeds"] =
-    resolveHumanPosture(body, { ...posture, limbs }, undefined, near).seeds;
+    resolveHumanPosture(body, { ...posture, limbs }, { near }).seeds;
   const out: IHumanLegSeeds = {};
   for (const leg of LEGS) {
     const seed: IAutoMovieSwivelSeed | null | undefined = solved[leg];

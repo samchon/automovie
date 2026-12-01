@@ -334,7 +334,7 @@ export function prepareSupportContactPoints(
     posture: IAutoMovieMotionHumanPosture,
   ): IAutoMovieVector3[] => {
     const bones: IAutoMovieResolvedBones = frames(
-      resolveHumanPosture(body, posture, undefined, undefined, requested).pose,
+      resolveHumanPosture(body, posture, { requested }).pose,
     );
     return targets.map(
       (
@@ -387,7 +387,7 @@ function pinnedMany(
   );
   const bones: IAutoMovieResolvedBones = poseBones(
     body,
-    resolveHumanPosture(body, posture, undefined, undefined, requested).pose,
+    resolveHumanPosture(body, posture, { requested }).pose,
     requested,
   );
   return names.map(

@@ -142,10 +142,7 @@ function planHumanSabre(context: Context): IAutoMovieMotionHumanActionPlan {
     context.body,
     resolveHumanPosture(
       context.body,
-      { ...local, limbs: {} },
-      undefined,
-      {},
-      HUMAN_BONES_RIGHT_SHOULDER,
+      { ...local, limbs: {} }, { requested: HUMAN_BONES_RIGHT_SHOULDER },
     ).pose,
     HUMAN_BONES_RIGHT_SHOULDER,
   )[AutoMovieEngineBoneIndex.rightUpperArm]!.worldPosition;

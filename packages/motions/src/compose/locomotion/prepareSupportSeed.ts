@@ -96,7 +96,7 @@ export function prepareSupportSeed(
   }
   const bones: IAutoMovieResolvedBones = poseBones(
     body,
-    resolveHumanPosture(body, from, undefined, undefined, names).pose,
+    resolveHumanPosture(body, from, { requested: names }).pose,
     names,
   );
   const correction: IAutoMovieVector3[] = effectors.map(

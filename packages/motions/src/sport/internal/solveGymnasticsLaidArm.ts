@@ -78,9 +78,7 @@ export function solveGymnasticsLaidArm(
             ? { ...goal, point: { ...goal.point, y: goal.point.y + depth } }
             : goal,
       },
-    },
-    undefined,
-    seed === null
+    }, { near: seed === null
       ? {}
       : {
           [limb]: {
@@ -88,7 +86,7 @@ export function solveGymnasticsLaidArm(
             tolerance: AutoMovieEngineHingedArmSwivel.RESOLUTION,
             prescribed: true,
           },
-        },
+        } },
   ).pose;
   const before: (IAutoMovieJointPose | undefined)[] = [];
   for (const j of shown.joints) before[AutoMovieEngineBoneIndex[j.bone]] = j;

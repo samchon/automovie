@@ -71,7 +71,7 @@ export function bendFloorThumb(
       joints: { ...straight, [thumb]: [base[0], base[1], twist] },
     };
     const bones: IAutoMovieResolvedBones = read(
-      resolveHumanPosture(body, pose, undefined, {}, requested).pose,
+      resolveHumanPosture(body, pose, { requested }).pose,
     );
     const palm: ReturnType<typeof HumanHand.frame> = HumanHand.frame(
       body,

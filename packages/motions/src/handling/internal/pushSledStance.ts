@@ -147,10 +147,7 @@ export namespace pushSledStance {
       body,
       resolveHumanPosture(
         body,
-        humanTrunkPoseSunk(body, standing, 0, inclined, 0),
-        undefined,
-        {},
-        requested,
+        humanTrunkPoseSunk(body, standing, 0, inclined, 0), { requested },
       ).pose,
       requested,
     );

@@ -206,7 +206,7 @@ export namespace AutoMovieMotionHumanAuditGround {
     /*
      * The socket's name, or `contact` for a declared rest-frame point.
      */
-    key: "contact" | IAutoMovieMotionHumanContactWindow.Socket;
+    key: "contact" | IAutoMovieMotionHumanFoot.ISocket["socket"];
 
     /*
      * Where it is, world metres.

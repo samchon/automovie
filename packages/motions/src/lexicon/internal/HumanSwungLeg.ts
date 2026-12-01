@@ -256,7 +256,7 @@ export namespace HumanSwungLeg {
               tolerance: AutoMovieEngineHingedArmSwivel.RESOLUTION,
             };
       const solved: IAutoMovieMotionHumanResolveHumanPosture.ISeeded =
-        resolveHumanPosture(body, posture, undefined, near);
+        resolveHumanPosture(body, posture, { near });
       seeds = solved.seeds;
       lows.push(
         Math.min(

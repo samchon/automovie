@@ -63,13 +63,12 @@ export class StaggerFeet {
   /*
    * Each step's bow around the standing foot.
    */
-  private readonly bows: Map<staggerRecover.IStep, number> = new Map();
+  private readonly bows: number[] = [];
 
   /*
    * One fixed swing reader and nonzero-travel direction per recovery step.
    */
-  private readonly swings: Map<staggerRecover.IStep, ISwingOfResult> =
-    new Map();
+  private readonly swings: ISwingOfResult[] = [];
 
   /*
    * The entry's posture.
@@ -382,8 +381,8 @@ export class StaggerFeet {
    * endpoint settled as the pose settles it.
    */
   private prepareSteps(): void {
-    this.swings.clear();
-    this.bows.clear();
+    this.swings.length = 0;
+    this.bows.length = 0;
     const end = (side: AutoMovieHumanSide, seconds: number): IWalkFootEnd =>
       this.settle(
         seconds,
@@ -391,7 +390,7 @@ export class StaggerFeet {
         undefined,
         this.shift?.(seconds),
       ).feet[side];
-    for (const step of this.recovery.steps) {
+    for (const [place, step] of this.recovery.steps.entries()) {
       const from: IWalkFootEnd = end(step.side, step.start);
       const to: IWalkFootEnd = end(step.side, step.land);
       const raised: IWalkFootEnd = {
@@ -404,7 +403,7 @@ export class StaggerFeet {
         z: to.ankle.z - from.ankle.z,
       };
       const size: number = AutoMovieEngineVector3.length(travel);
-      this.swings.set(step, {
+      this.swings[place] = {
         from,
         normal:
           size > 1e-9
@@ -417,15 +416,13 @@ export class StaggerFeet {
           seconds: (1 - this.rising) * (step.land - step.start),
           lift: staggerBounds.LIFT,
         }),
-      });
+      };
 
       // The step's closed-form bow around the foot standing through its swing
       // (`staggerSwingBow`).
       const stance: AutoMovieHumanSide =
         step.side === "left" ? "right" : "left";
-      this.bows.set(
-        step,
-        staggerSwingBow(
+      this.bows[place] = staggerSwingBow(
           this.body,
           step,
           this.standing(step.start)[stance].placement,
@@ -435,8 +432,7 @@ export class StaggerFeet {
             lateral: number,
           ): IAutoMovieMotionHumanWalkFoot.IScheduled =>
             this.swungAt(step, seconds, lateral),
-        ),
-      );
+        );
     }
   }
 
@@ -444,14 +440,14 @@ export class StaggerFeet {
    * A step's prepared swing (`prepareSteps`).
    */
   private swingOf(step: staggerRecover.IStep): ISwingOfResult {
-    return this.swings.get(step)!;
+    return this.swings[this.recovery.steps.indexOf(step)]!;
   }
 
   /*
    * A step's prepared bow (`prepareSteps`).
    */
   private bowOf(step: staggerRecover.IStep): number {
-    return this.bows.get(step)!;
+    return this.bows[this.recovery.steps.indexOf(step)]!;
   }
 }
 
