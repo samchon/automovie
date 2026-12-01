@@ -208,15 +208,6 @@ export namespace IAutoMovieMotionHumanBend {
     elbow: IAutoMovieMotionFrameTarget;
   }
 
-  /**
-   * A knee hint prepared for a fixed foot heading
-   * (`AutoMovieMotionHumanBend.prepareKnee`): the point the knee bends
-   * toward on a posture's root and heading, world metres.
-   */
-  export interface IKneeHint {
-    (posture: Pick<IAutoMovieMotionHumanPosture, "root" | "yaw">): IAutoMovieVector3;
-  }
-
   /** A hand goal an arm's prepared elbow search reads (`IPreparedArm`). */
   export type IElbowGoal = Pick<ISolve, "point" | "rotation" | "fallback">;
 
