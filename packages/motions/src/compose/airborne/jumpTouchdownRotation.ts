@@ -6,14 +6,13 @@ import type {
   IAutoMovieHumanPostureRotation,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanFlight,
-  IAutoMovieMotionHumanFoot,
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanAuditLimits } from "../../audit/internal/AutoMovieMotionHumanAuditLimits";
-import { humanFootOffset } from "../../posture/internal/humanFootOffset";
+import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
 import type { IJumpLandingLanding } from "./jumpLanding";
 import { humanFrameTurn } from "../../posture/internal/humanFrameTurn";
 
@@ -41,18 +40,20 @@ export function prepareJumpTouchdownRotation(
   for (const point of ["heel", "ball", "toe"] as const) {
     radius = Math.max(
       radius,
-      soleRadius(
-        centre,
-        landed.feet.left,
-        humanFootOffset(body, "left", point),
+      AutoMovieEngineVector3.length(
+        AutoMovieEngineVector3.subtract(
+          centre,
+          prepareHumanFootPoint(body, "left", point)(landed.feet.left),
+        ),
       ),
     );
     radius = Math.max(
       radius,
-      soleRadius(
-        centre,
-        landed.feet.right,
-        humanFootOffset(body, "right", point),
+      AutoMovieEngineVector3.length(
+        AutoMovieEngineVector3.subtract(
+          centre,
+          prepareHumanFootPoint(body, "right", point)(landed.feet.right),
+        ),
       ),
     );
   }
@@ -90,25 +91,6 @@ export function prepareJumpTouchdownRotation(
         });
     },
   };
-}
-
-/*
- * How far a planted foot's point lies from the centre, metres.
- */
-function soleRadius(
-  centre: IAutoMovieVector3,
-  foot: IAutoMovieMotionHumanFoot.IPlacement,
-  offset: IAutoMovieVector3,
-): number {
-  return AutoMovieEngineVector3.length(
-    AutoMovieEngineVector3.subtract(
-      centre,
-      AutoMovieEngineVector3.add(
-        foot.ankle,
-        AutoMovieEngineQuaternion.rotateVector(foot.rotation, offset),
-      ),
-    ),
-  );
 }
 
 /*

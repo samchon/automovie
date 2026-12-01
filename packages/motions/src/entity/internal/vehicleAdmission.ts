@@ -1,5 +1,6 @@
 import {
   AutoMovieEngineGravity,
+  AutoMovieEngineKeyframeSearch,
   AutoMovieEngineMotionVehicle,
 } from "@automovie/engine";
 import type {
@@ -179,13 +180,14 @@ export namespace vehicleAdmission {
   export function forward(
     trajectory: IAutoMovieMotionTrajectory.IPlan,
   ): IAutoMovieMotionVehicleDriveFailure | null {
+    const axis: (distance: number) => string = prepareField(trajectory);
     for (let i: number = 1; i < trajectory.knots.length; ++i) {
       const middle: number = (trajectory.knots[i - 1]! + trajectory.knots[i]!) / 2;
       const state: IAutoMovieMotionTrajectory.IState = trajectory.at(middle);
       if (state.reverse && state.speed > 0)
         return {
           success: false,
-          axis: field(trajectory, state.distance),
+          axis: axis(state.distance),
           value: 1,
           feasible: null,
           reason:
@@ -296,13 +298,20 @@ function ideal(vehicle: IAutoMovieVehicleTwoWheel): number {
  * The trajectory field a distance falls on: the leg whose span holds it, or the
  * samples of a timed trajectory.
  */
-function field(trajectory: IAutoMovieMotionTrajectory.IPlan, distance: number): string {
-  if (trajectory.profile === null) return "trajectory.samples";
-  let index: number = 0;
-  trajectory.legSpans.forEach(
-    (span: IAutoMovieMotionTrajectory.ILegSpan, i: number): void => {
-      if (span.from <= distance) index = i;
-    },
-  );
-  return `trajectory.legs[${index}].reverse`;
+function prepareField(
+  trajectory: IAutoMovieMotionTrajectory.IPlan,
+): (distance: number) => string {
+  if (trajectory.profile === null)
+    return (): string => "trajectory.samples";
+  return (distance: number): string => {
+    const index: number = Math.max(
+      0,
+      AutoMovieEngineKeyframeSearch.firstAfter(
+        trajectory.legSpans.length,
+        (at: number): number => trajectory.legSpans[at]!.from,
+        distance,
+      ) - 1,
+    );
+    return `trajectory.legs[${index}].reverse`;
+  };
 }

@@ -52,10 +52,10 @@ import { humanCollidersReading } from "../../posture/internal/HumanColliders";
  */
 
 /*
- * Half the lag behind the shown second, seconds: half the 1/120 s step of the
- * performance's contact resolution, so the lag is one resolution step.
+ * The lag behind the shown second, seconds: one 1/120 s step of the
+ * performance's contact resolution.
  */
-const HUMAN_WEAPON_RIDE_STEP: number = 1 / 240;
+const HUMAN_WEAPON_RIDE_LAG: number = 2 / 240;
 
 /*
  * Build a ride: the contact at the stop, the met segment's frame there and
@@ -67,57 +67,65 @@ export function humanWeaponRideCreate(
   props: IHumanWeaponRideProps,
 ): IHumanWeaponRide {
   const met: IHumanWeaponRideContact | null = contact(props);
-  if (met === null) return { carry: unchanged };
+  if (met === null)
+    return {
+      carry:
+        (): ((
+          posture: IAutoMovieMotionHumanPosture,
+        ) => IAutoMovieMotionHumanPosture) =>
+        (posture: IAutoMovieMotionHumanPosture): IAutoMovieMotionHumanPosture =>
+          posture,
+    };
   // Bound after narrowing: the hoisted `frame` below reads it.
-  const bone: AutoMovieHumanoidBone = met.bone;
-  const requested: readonly AutoMovieHumanoidBone[] = [bone];
-  function frame(seconds: number): IHumanWeaponRideFrame {
-    const resolved: IAutoMovieResolvedBone = props
-      .other()
-      .bones(seconds, requested)[AutoMovieEngineBoneIndex[bone]]!;
+  const bone: number = AutoMovieEngineBoneIndex[met.bone];
+  const requested: readonly AutoMovieHumanoidBone[] = [met.bone];
+  const other: IAutoMovieMotionHumanPerformerReader = props.other();
+  function frame(t: number): IHumanWeaponRideFrame {
+    const resolved: IAutoMovieResolvedBone = other.bones(t, requested)[bone]!;
     return {
       position: resolved.worldPosition,
       rotation: resolved.worldRotation,
     };
   }
-  const first: IHumanWeaponRideFrame = frame(props.stop);
+  const pushed: (now: IHumanWeaponRideFrame, withdrawn: number) => number =
+    prepareHumanWeaponRidePush(met, frame(props.stop));
   const held: IAutoMovieVector3 = props.goal(props.stop);
+  const stop: number = props.stop;
   return {
-    carry: (
-      posture: IAutoMovieMotionHumanPosture,
-      limb: AutoMovieHumanLimb,
-      seconds: number,
-    ): IAutoMovieMotionHumanPosture => {
-      const goal: IAutoMovieHumanLimbGoal | undefined = posture.limbs[limb];
-      const lagged: number = seconds - 2 * HUMAN_WEAPON_RIDE_STEP;
-      if (goal === undefined || goal.on !== undefined || lagged <= props.stop)
-        return posture;
-      const pushed: number = humanWeaponRidePush(
-        met,
-        first,
-        frame(lagged),
-        AutoMovieEngineVector3.dot(
-          AutoMovieEngineVector3.subtract(goal.point, held),
+    carry:
+      (limb: AutoMovieHumanLimb) =>
+      (
+        posture: IAutoMovieMotionHumanPosture,
+        t: number,
+      ): IAutoMovieMotionHumanPosture => {
+        const goal: IAutoMovieHumanLimbGoal | undefined = posture.limbs[limb];
+        const lagged: number = t - HUMAN_WEAPON_RIDE_LAG;
+        if (goal === undefined || goal.on !== undefined || lagged <= stop)
+          return posture;
+        const push: number = pushed(
+          frame(lagged),
+          AutoMovieEngineVector3.dot(
+            AutoMovieEngineVector3.subtract(goal.point, held),
+            met.normal,
+          ),
+        );
+        if (push === 0) return posture;
+        const shift: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
           met.normal,
-        ),
-      );
-      if (pushed === 0) return posture;
-      const shift: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
-        met.normal,
-        pushed,
-      );
-      return {
-        ...posture,
-        limbs: {
-          ...posture.limbs,
-          [limb]: {
-            ...goal,
-            point: AutoMovieEngineVector3.add(goal.point, shift),
-            bend: AutoMovieEngineVector3.add(goal.bend, shift),
+          push,
+        );
+        return {
+          ...posture,
+          limbs: {
+            ...posture.limbs,
+            [limb]: {
+              ...goal,
+              point: AutoMovieEngineVector3.add(goal.point, shift),
+              bend: AutoMovieEngineVector3.add(goal.bend, shift),
+            },
           },
-        },
-      };
-    },
+        };
+      },
   };
 }
 
@@ -128,33 +136,35 @@ export function humanWeaponRideCreate(
  * own goal has withdrawn along it, and never negative.
  * Parameter met: The contact at the stop.
  * Parameter first: The met segment's frame at the stop.
- * Parameter now: Its frame at the read second.
- * Parameter withdrawn: How far the law's goal has moved out along the normal
- * since the stop, metres.
- * Returns: The push, metres, zero or more.
+ * Returns: The push, metres, zero or more, at the segment's frame of a second
+ * and how far the law's goal has moved out along the normal since the stop,
+ * metres.
  */
-function humanWeaponRidePush(
+function prepareHumanWeaponRidePush(
   met: Pick<IHumanWeaponRideContact, "point" | "normal">,
   first: IHumanWeaponRideFrame,
-  now: IHumanWeaponRideFrame,
-  withdrawn: number,
-): number {
-  const turn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
-    now.rotation,
-    AutoMovieEngineQuaternion.inverse(first.rotation),
+): (now: IHumanWeaponRideFrame, withdrawn: number) => number {
+  const unturn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+    first.rotation,
   );
-  const carried: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-    now.position,
-    AutoMovieEngineQuaternion.rotateVector(
-      turn,
-      AutoMovieEngineVector3.subtract(met.point, first.position),
-    ),
+  const reach: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    met.point,
+    first.position,
   );
-  const advanced: number = AutoMovieEngineVector3.dot(
-    AutoMovieEngineVector3.subtract(carried, met.point),
-    met.normal,
-  );
-  return Math.max(0, advanced - withdrawn);
+  return (now: IHumanWeaponRideFrame, withdrawn: number): number => {
+    const carried: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+      now.position,
+      AutoMovieEngineQuaternion.rotateVector(
+        AutoMovieEngineQuaternion.multiply(now.rotation, unturn),
+        reach,
+      ),
+    );
+    const advanced: number = AutoMovieEngineVector3.dot(
+      AutoMovieEngineVector3.subtract(carried, met.point),
+      met.normal,
+    );
+    return Math.max(0, advanced - withdrawn);
+  };
 }
 
 /*
@@ -229,11 +239,3 @@ function contact(props: IHumanWeaponRideProps): IHumanWeaponRideContact | null {
   };
 }
 
-/*
- * A posture no ride carries.
- */
-function unchanged(
-  posture: IAutoMovieMotionHumanPosture,
-): IAutoMovieMotionHumanPosture {
-  return posture;
-}

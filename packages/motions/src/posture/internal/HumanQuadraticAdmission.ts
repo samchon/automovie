@@ -55,7 +55,6 @@ export function HumanQuadraticAdmission(
     }
   }
   let entries: number = 0;
-  let lastIndices: readonly number[] | undefined;
   for (let r: number = 0; r < rows.length; ++r) {
     const row: IAutoMovieMotionHumanQuadraticProgram.IRow = rows[r]!;
     const indices: readonly number[] = row.index;
@@ -71,7 +70,7 @@ export function HumanQuadraticAdmission(
 
     // Consecutive rows may share one readonly variable domain. Its data and
     // n/band stay fixed for this call; no borrowed fact survives the return.
-    const sharedIndices: boolean = indices === lastIndices;
+    const sharedIndices: boolean = r > 0 && indices === rows[r - 1]!.index;
     let first: number = Infinity;
     let last: number = -Infinity;
     let at: number = topology ? prepared!.core.start[r]! : 0;
@@ -111,13 +110,10 @@ export function HumanQuadraticAdmission(
     }
 
     // Preserve the original band contract even when a distant entry is zero.
-    if (!sharedIndices) {
-      if (last - first > band)
-        throw new RangeError(
-          `Quadratic row ${r} couples variables beyond the band`,
-        );
-      lastIndices = indices;
-    }
+    if (!sharedIndices && last - first > band)
+      throw new RangeError(
+        `Quadratic row ${r} couples variables beyond the band`,
+      );
   }
   if (entries > MAX_CSR)
     throw new RangeError("Quadratic rows exceed Int32 storage");

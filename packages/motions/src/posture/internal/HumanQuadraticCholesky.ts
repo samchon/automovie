@@ -56,6 +56,8 @@ export function HumanQuadraticCholesky(
 
   const offsets: Int32Array = new Int32Array(band);
   const terms: Float64Array = new Float64Array(band);
+  const updateContiguous: IHumanQuadraticCholeskyUpdate =
+    prepareUpdateContiguous(k);
   for (let i: number = 0; i < n; ++i) {
     const row: Float64Array = k[i]!;
     const diagonal: number = row[0]!;
@@ -91,7 +93,7 @@ export function HumanQuadraticCholesky(
       count >= CONTIGUOUS_TERMS &&
       offsets[count - 1]! - offsets[0]! + 1 === count
     ) {
-      updateContiguous(k, row, i, offsets[0]!, offsets[count - 1]! + 1);
+      updateContiguous(row, i, offsets[0]!, offsets[count - 1]! + 1);
     } else {
       for (let x: number = 0; x < count; ++x) {
         const from: number = offsets[x]!;
@@ -108,20 +110,30 @@ export function HumanQuadraticCholesky(
 }
 
 /* The same trailing update over consecutive nonzero offsets. */
-function updateContiguous(
+function prepareUpdateContiguous(
   system: readonly Float64Array[],
+): IHumanQuadraticCholeskyUpdate {
+  return (
+    row: Float64Array,
+    pivot: number,
+    first: number,
+    end: number,
+  ): void => {
+    for (let d: number = first; d < end; ++d) {
+      const target: Float64Array = system[pivot + d]!;
+      const left: number = row[d]!;
+      for (let offset: number = 0; offset < end - d; ++offset)
+        target[offset] = target[offset]! - row[d + offset]! * left;
+    }
+  };
+}
+
+type IHumanQuadraticCholeskyUpdate = (
   row: Float64Array,
   pivot: number,
   first: number,
   end: number,
-): void {
-  for (let d: number = first; d < end; ++d) {
-    const target: Float64Array = system[pivot + d]!;
-    const left: number = row[d]!;
-    for (let offset: number = 0; offset < end - d; ++offset)
-      target[offset] = target[offset]! - row[d + offset]! * left;
-  }
-}
+) => void;
 
 /* Inner products for systems with negative zero in the off-diagonal band. */
 function factorWithSignedZeros(

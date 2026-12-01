@@ -15,19 +15,19 @@ export function prepareMotionClockWave(
   clock: Pick<IAutoMovieMotionClock, "linear">,
   window: readonly [string, string],
   cycles: number,
-): (seconds: number) => number {
+): (t: number) => number {
   if (cycles <= 0)
     throw new Error("A movement repeats a positive whole number of times");
-  const from: string = window[0];
-  const to: string = window[1];
+  const linear: (t: number) => number = clock.linear(window[0], window[1]);
   const half: number = 1 / (2 * cycles);
-  return (seconds: number): number => {
-    const u: number = clock.linear(from, to, seconds);
+  const turn: number = 2 * Math.PI * cycles;
+  return (t: number): number => {
+    const u: number = linear(t);
     const grown: number =
       AutoMovieEngineMotionSampling.minimumJerkShare(Math.min(1, u / half)) *
       AutoMovieEngineMotionSampling.minimumJerkShare(
         Math.min(1, (1 - u) / half),
       );
-    return grown * Math.sin(2 * Math.PI * cycles * u);
+    return grown * Math.sin(turn * u);
   };
 }

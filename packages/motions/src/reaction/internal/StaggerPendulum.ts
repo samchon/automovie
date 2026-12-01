@@ -2,16 +2,14 @@ import { AutoMovieEngineMath, AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanFoot,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { staggerNearest } from "./staggerNearest";
-import { staggerPendulumTrajectories } from "./staggerPendulumTrajectories";
-import { staggerPendulumEntry } from "./staggerPendulumEntry";
+import { prepareStaggerPendulumTrajectories } from "./staggerPendulumTrajectories";
+import type { staggerPendulumEntry } from "./staggerPendulumEntry";
 import type { staggerRecover } from "./staggerRecover";
-import { staggerTransfer } from "./staggerTransfer";
-import { prepareHumanFootSole } from "../../posture/internal/prepareHumanFootSole";
+import { prepareStaggerTransfer } from "./staggerTransfer";
 
 /*
  * A pushed body's centre of mass over the floor as Hof's inverted pendulum
@@ -24,244 +22,64 @@ import { prepareHumanFootSole } from "../../posture/internal/prepareHumanFootSol
  * feet reach, and is integrated in closed form; the spans are kept as phases
  * the trajectories read.
  *
- * The entry's fixed geometry (`prepare`: the centre, root, heading, feet and
- * soles' extents) is read once per search and shared by every speed and foot
- * order it probes. This instance owns the actual state and phases; private
- * source-footprint and integration helpers serve the public support and advance
- * operations. Exact footprint snapshots retain at most one outline per side,
- * alongside the actual phases and steps, until reset or release. Prefix
- * snapshots remain owned by the same complete body/entry/push/speed search.
+ * The entry's fixed geometry (`staggerPendulumEntry.prepare`: the centre, root,
+ * heading, feet and soles' extents) is read once per search and shared by every
+ * speed and foot order it probes. The pendulum prepared on it holds what a push
+ * fixes and reads and advances a state (`staggerRecover.IState`) that each
+ * operation takes and returns whole, so no state stays in the pendulum.
  */
-export class StaggerPendulum {
+export interface StaggerPendulum extends staggerPendulumEntry.IFixed {
   /*
    * The body.
    */
-  public readonly body: IAutoMovieMotionHumanActionContext["body"];
+  readonly body: IAutoMovieMotionHumanActionContext["body"];
 
   /*
    * The posture the push meets.
    */
-  public readonly entry: IAutoMovieMotionHumanActionContext["entry"];
+  readonly entry: IAutoMovieMotionHumanActionContext["entry"];
 
   /*
    * The push's horizontal unit direction, world.
    */
-  public readonly push: IAutoMovieVector3;
+  readonly push: IAutoMovieVector3;
 
   /*
-   * The centre of mass's speed after the blow, m/s.
-   */
-  public readonly speed: number;
-
-  /*
-   * The pendulum's eigenfrequency, radians per second (`staggerBounds.omega`).
-   */
-  public readonly w: number;
-
-  /*
-   * The entry's centre of mass, world metres.
-   */
-  public readonly centre: IAutoMovieVector3;
-
-  /*
-   * The entry's root, world metres.
-   */
-  public readonly root: IAutoMovieVector3;
-
-  /*
-   * The entry's heading's forward unit, world.
-   */
-  public readonly forward: IAutoMovieVector3;
-
-  /*
-   * The entry's heading's unit across, to the body's left.
-   */
-  public readonly across: IAutoMovieVector3;
-
-  /*
-   * The feet as the entry stands them.
-   */
-  public readonly entered: Record<
-    AutoMovieHumanSide,
-    IAutoMovieMotionHumanFoot.IPlacement
-  >;
-
-  /*
-   * The narrowest the feet stand, ankle to ankle across the heading, side by
-   * side with their outlines touching.
-   */
-  public readonly width: number;
-
-  /*
-   * A sole's length along the heading.
-   */
-  public readonly length: number;
-
-  /*
-   * The centre of mass's shift per sine of the trunk's pitch and roll on the
-   * entry's feet, metres (`staggerKnots.bending`).
-   */
-  public readonly bend: Record<StaggerPendulumBendEntry, IAutoMovieVector3>;
-
-  /*
-   * The feet as the steps so far placed them.
-   */
-  public feet: Record<AutoMovieHumanSide, IAutoMovieMotionHumanFoot.IPlacement>;
-
-  /*
-   * The spans so far: each start, its centre of pressure and the state it
-   * started from.
-   */
-  public phases: staggerRecover.IPhase[] = [];
-
-  /*
-   * The steps so far.
-   */
-  public steps: staggerRecover.IStep[] = [];
-
-  /*
-   * The centre of mass's travel from the entry's, horizontal.
-   */
-  public s: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
-
-  /*
-   * The centre of mass's velocity, horizontal.
-   */
-  public v: IAutoMovieVector3;
-
-  /*
-   * Seconds since the push.
-   */
-  public t: number = 0;
-
-  /*
-   * One exact placement snapshot per foot; the body's sole geometry is fixed.
-   */
-  private readonly footprints: Partial<
-    Record<AutoMovieHumanSide, IFootprintResult>
-  > = {};
-
-  /*
-   * Start one push's pendulum on its entry's fixed geometry.
-   * Parameter body: The body.
-   * Parameter entry: The posture the push meets.
-   * Parameter push: The push's horizontal unit direction, world.
+   * The state of the push at its start: the feet as the entry stands them, no
+   * spans or steps, no travel, the centre of mass's speed after the blow along
+   * the push, and no second gone.
    * Parameter speed: The centre of mass's speed after the blow, m/s.
-   * Parameter fixed: The entry's geometry (`prepare`) for this same body and entry,
-   * shared by every speed one search probes; read here when absent.
    */
-  public constructor(
-    body: IAutoMovieMotionHumanActionContext["body"],
-    entry: IAutoMovieMotionHumanActionContext["entry"],
-    push: IAutoMovieVector3,
-    speed: number,
-    fixed: ReturnType<
-      typeof staggerPendulumEntry.prepare
-    > = staggerPendulumEntry.prepare(body, entry),
-  ) {
-    this.body = body;
-    this.entry = entry;
-    this.push = push;
-    this.speed = speed;
-    this.w = fixed.w;
-    this.centre = fixed.centre;
-    this.root = fixed.root;
-    this.forward = fixed.forward;
-    this.across = fixed.across;
-    this.entered = fixed.entered;
-    this.feet = { ...this.entered };
-    this.v = AutoMovieEngineVector3.scale(StaggerPendulum.flat(push), speed);
-    this.width = fixed.width;
-    this.length = fixed.length;
-    this.bend = fixed.bend;
-  }
-
-  /*
-   * A point on the floor.
-   */
-  public static flat(p: IAutoMovieVector3): IAutoMovieVector3 {
-    return { x: p.x, y: 0, z: p.z };
-  }
-
-  /*
-   * The state back to the push.
-   */
-  public reset(): void {
-    this.feet = { ...this.entered };
-    this.phases = [];
-    this.steps = [];
-    this.s = { x: 0, y: 0, z: 0 };
-    this.v = AutoMovieEngineVector3.scale(
-      StaggerPendulum.flat(this.push),
-      this.speed,
-    );
-    this.t = 0;
-  }
-
-  /*
-   * The state, to take up again with restore.
-   */
-  public snapshot(): staggerRecover.IState {
-    return {
-      feet: { ...this.feet },
-      phases: [...this.phases],
-      steps: [...this.steps],
-      s: this.s,
-      v: this.v,
-      t: this.t,
-    };
-  }
-
-  /*
-   * Take up a state snapshot kept.
-   */
-  public restore(state: staggerRecover.IState): void {
-    this.feet = { ...state.feet };
-    this.phases = [...state.phases];
-    this.steps = [...state.steps];
-    this.s = state.s;
-    this.v = state.v;
-    this.t = state.t;
-  }
+  readonly start: (speed: number) => staggerRecover.IState;
 
   /*
    * The extrapolated centre of mass, from the entry's centre of mass.
    */
-  public xi(): IAutoMovieVector3 {
-    return AutoMovieEngineVector3.add(
-      this.s,
-      AutoMovieEngineVector3.scale(this.v, 1 / this.w),
-    );
-  }
+  readonly xi: (state: staggerRecover.IState) => IAutoMovieVector3;
 
   /*
    * The bearing feet's convex outline from the entry's centre of mass.
    */
-  public bearing(sides: readonly AutoMovieHumanSide[]): IAutoMovieVector3[] {
-    return AutoMovieEngineMath.convexHull2D(
-      sides.flatMap(
-        (side: AutoMovieHumanSide): IAutoMovieVector3[] =>
-          this.footprint(side, this.feet[side]).relative,
-      ),
-    );
-  }
+  readonly bearing: (
+    state: staggerRecover.IState,
+    sides: readonly AutoMovieHumanSide[],
+  ) => IAutoMovieVector3[];
 
   /*
    * Whether xi lies inside both feet's base, Koolen's zero-step capture region.
    */
-  public captured(): boolean {
-    const base: IAutoMovieVector3[] = this.bearing(["left", "right"]);
-    return base.length >= 3 && AutoMovieEngineMath.pointInHull(this.xi(), base);
-  }
+  readonly captured: (state: staggerRecover.IState) => boolean;
 
   /*
    * A span of the pendulum: the centre of pressure as near the extrapolated
    * centre of mass as the bearing feet reach (on it, which holds it, or at the
    * nearest point of their outline).
    */
-  public bear(sides: readonly AutoMovieHumanSide[], seconds: number): void {
-    this.advance(staggerNearest(this.bearing(sides), this.xi()), seconds);
-  }
+  readonly bear: (
+    state: staggerRecover.IState,
+    sides: readonly AutoMovieHumanSide[],
+    seconds: number,
+  ) => staggerRecover.IState;
 
   /*
    * The centre of pressure where the last span left it, from the entry's centre
@@ -269,12 +87,7 @@ export class StaggerPendulum {
    * point of both feet's outline nearest the extrapolated centre of mass, where
    * the push's first span holds it.
    */
-  public pressure(): IAutoMovieVector3 {
-    const last: staggerRecover.IPhase | undefined = this.phases.at(-1);
-    return last === undefined
-      ? staggerNearest(this.bearing(["left", "right"]), this.xi())
-      : (last.to ?? last.p);
-  }
+  readonly pressure: (state: staggerRecover.IState) => IAutoMovieVector3;
 
   /*
    * The weight's transfer onto the stance foot before a step: a foot cannot
@@ -300,57 +113,11 @@ export class StaggerPendulum {
    * ms), and the projection onto the convex outline does not expand distances,
    * so the rule contracts and is iterated to `FIXED`.
    */
-  public transfer(stance: AutoMovieHumanSide, seconds: number): void {
-    // It leaves from where the centre of pressure stands, so the weight
-    // reaches a foot that has just landed over this transfer, its loading,
-    // and never at its touch-down.
-    const p0: IAutoMovieVector3 = this.pressure();
-
-    // It ends where the swing holds it: the stance foot's point nearest the
-    // extrapolated centre of mass at the shift's end, the fixed point of a
-    // contraction.
-    const outline: IAutoMovieVector3[] = this.bearing([stance]);
-    const lifted = (q: IAutoMovieVector3): IAutoMovieVector3 => {
-      const end: ReturnType<typeof staggerTransfer> = staggerTransfer(
-        { p: p0, s: this.s, v: this.v },
-        q,
-        seconds,
-        this.w,
-        seconds,
-      );
-      return AutoMovieEngineVector3.add(
-        end.s,
-        AutoMovieEngineVector3.scale(end.v, 1 / this.w),
-      );
-    };
-    let p1: IAutoMovieVector3 = staggerNearest(outline, this.xi());
-    for (let k: number = 0; k < StaggerPendulum.PASSES; k++) {
-      const next: IAutoMovieVector3 = staggerNearest(outline, lifted(p1));
-      const moved: number = AutoMovieEngineVector3.distance(next, p1);
-      p1 = next;
-      if (moved <= StaggerPendulum.FIXED) break;
-    }
-
-    // One span in closed form over the whole shift (`staggerTransfer`).
-    this.phases.push({
-      from: this.t,
-      p: p0,
-      s: this.s,
-      v: this.v,
-      to: p1,
-      span: seconds,
-    });
-    const end: ReturnType<typeof staggerTransfer> = staggerTransfer(
-      { p: p0, s: this.s, v: this.v },
-      p1,
-      seconds,
-      this.w,
-      seconds,
-    );
-    this.s = end.s;
-    this.v = end.v;
-    this.t += seconds;
-  }
+  readonly transfer: (
+    state: staggerRecover.IState,
+    stance: AutoMovieHumanSide,
+    seconds: number,
+  ) => staggerRecover.IState;
 
   /*
    * Where a landing foot must take the centre of pressure for the body to be
@@ -366,157 +133,306 @@ export class StaggerPendulum {
    * Parameter seconds: The weight shift's span.
    * Returns: The point, from the entry's centre of mass, on the floor.
    */
-  public loaded(seconds: number): IAutoMovieVector3 {
-    const p0: IAutoMovieVector3 = this.pressure();
-    const xiAt = (q: IAutoMovieVector3): IAutoMovieVector3 => {
-      const end: ReturnType<typeof staggerTransfer> = staggerTransfer(
-        { p: p0, s: this.s, v: this.v },
-        q,
-        seconds,
-        this.w,
-        seconds,
-      );
-      return StaggerPendulum.flat(
-        AutoMovieEngineVector3.add(
-          end.s,
-          AutoMovieEngineVector3.scale(end.v, 1 / this.w),
-        ),
-      );
-    };
-    const a: IAutoMovieVector3 = xiAt({ x: 0, y: 0, z: 0 });
-    const c: number = xiAt({ x: 1, y: 0, z: 0 }).x - a.x;
-    return AutoMovieEngineVector3.scale(a, 1 / (1 - c));
-  }
+  readonly loaded: (
+    state: staggerRecover.IState,
+    seconds: number,
+  ) => IAutoMovieVector3;
 
   /*
    * The pendulum over a span with its centre of pressure held where the last
    * span left it (`pressure`): a swing's, on the stance foot where the weight
    * shift put it.
    */
-  public hold(seconds: number): void {
-    this.advance(this.pressure(), seconds);
-  }
+  readonly hold: (
+    state: staggerRecover.IState,
+    seconds: number,
+  ) => staggerRecover.IState;
 
   /*
    * The pendulum over a span with its centre of pressure held.
    */
-  public advance(p: IAutoMovieVector3, seconds: number): void {
-    const w: number = this.w;
-    const ch: number = Math.cosh(w * seconds);
-    const sh: number = Math.sinh(w * seconds);
-    this.phases.push({ from: this.t, p, s: this.s, v: this.v });
-    const next: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-      AutoMovieEngineVector3.add(
-        p,
-        AutoMovieEngineVector3.scale(
-          AutoMovieEngineVector3.subtract(this.s, p),
-          ch,
-        ),
-      ),
-      AutoMovieEngineVector3.scale(this.v, sh / w),
-    );
-    this.v = AutoMovieEngineVector3.add(
-      AutoMovieEngineVector3.scale(
-        AutoMovieEngineVector3.subtract(this.s, p),
-        w * sh,
-      ),
-      AutoMovieEngineVector3.scale(this.v, ch),
-    );
-    this.s = next;
-    this.t += seconds;
-  }
+  readonly advance: (
+    state: staggerRecover.IState,
+    p: IAutoMovieVector3,
+    seconds: number,
+  ) => staggerRecover.IState;
 
   /*
-   * The current spans as world-metre, action-local-second trajectory readers.
+   * The state's spans as world-metre, action-local-second trajectory readers.
    */
-  public trajectories(): staggerRecover.ITrajectories {
-    return staggerPendulumTrajectories(this.phases, this.w, this.centre);
-  }
+  readonly trajectories: (
+    state: staggerRecover.IState,
+  ) => staggerRecover.ITrajectories;
 
   /*
    * A step's measured bound in its direction from the performer's heading:
    * between the forward, sideways and backward values on an ellipse.
    */
-  public bound(
+  readonly bound: (
     direction: IAutoMovieVector3,
     of: Readonly<Record<OfEntryItem, number>>,
-  ): number {
-    const length: number = AutoMovieEngineVector3.length(direction);
-    if (length <= 0) return of.side;
-    const ahead: number =
-      AutoMovieEngineVector3.dot(direction, this.forward) / length;
-    const aside: number =
-      AutoMovieEngineVector3.dot(direction, this.across) / length;
-    const along: number = ahead >= 0 ? of.forward : of.backward;
-    return 1 / Math.sqrt((ahead / along) ** 2 + (aside / of.side) ** 2);
+  ) => number;
+}
+
+export namespace StaggerPendulum {
+  /*
+   * A point on the floor.
+   */
+  export function flat(p: IAutoMovieVector3): IAutoMovieVector3 {
+    return { x: p.x, y: 0, z: p.z };
   }
 
   /*
-   * Read the actual centre-relative sole, reusing only exact Object.is
-   * agreement on every ankle/quaternion scalar under the fixed body/centre.
-   * Each side retains one copied placement snapshot and latest outline;
-   * replacing a slot never mutates an earlier outline record.
+   * Prepare one push's pendulum on its entry's fixed geometry.
+   * Parameter body: The body.
+   * Parameter entry: The posture the push meets.
+   * Parameter push: The push's horizontal unit direction, world.
+   * Parameter fixed: The entry's geometry (`staggerPendulumEntry.prepare`) for
+   * this same body and entry, shared by every speed one search probes.
+   * Returns: The pendulum, whose operations read and advance a state.
    */
-  private footprint(
-    side: AutoMovieHumanSide,
-    placement: IAutoMovieMotionHumanFoot.IPlacement,
-  ): IFootprintResult {
-    const known: (typeof this.footprints)["left"] = this.footprints[side];
-    if (
-      known !== undefined &&
-      Object.is(known.placement.ankle.x, placement.ankle.x) &&
-      Object.is(known.placement.ankle.y, placement.ankle.y) &&
-      Object.is(known.placement.ankle.z, placement.ankle.z) &&
-      Object.is(known.placement.rotation.x, placement.rotation.x) &&
-      Object.is(known.placement.rotation.y, placement.rotation.y) &&
-      Object.is(known.placement.rotation.z, placement.rotation.z) &&
-      Object.is(known.placement.rotation.w, placement.rotation.w)
-    )
-      return known;
-    const world: IAutoMovieVector3[] = prepareHumanFootSole(this.body, side)(placement);
-    const made: NonNullable<(typeof this.footprints)["left"]> = {
-      placement: {
-        ankle: { ...placement.ankle },
-        rotation: { ...placement.rotation },
-      },
-      relative: world.map(
-        (q: IAutoMovieVector3): IAutoMovieVector3 =>
-          StaggerPendulum.flat(AutoMovieEngineVector3.subtract(q, this.centre)),
-      ),
+  export function prepare(
+    body: IAutoMovieMotionHumanActionContext["body"],
+    entry: IAutoMovieMotionHumanActionContext["entry"],
+    push: IAutoMovieVector3,
+    fixed: staggerPendulumEntry.IFixed,
+  ): StaggerPendulum {
+    const { w, centre, soles }: staggerPendulumEntry.IFixed = fixed;
+    const pushed: IAutoMovieVector3 = flat(push);
+
+    function start(speed: number): staggerRecover.IState {
+      return {
+        feet: { ...fixed.entered },
+        phases: [],
+        steps: [],
+        s: { x: 0, y: 0, z: 0 },
+        v: AutoMovieEngineVector3.scale(pushed, speed),
+        t: 0,
+      };
+    }
+    function xi(state: staggerRecover.IState): IAutoMovieVector3 {
+      return AutoMovieEngineVector3.add(
+        state.s,
+        AutoMovieEngineVector3.scale(state.v, 1 / w),
+      );
+    }
+
+    // The actual centre-relative soles of the bearing feet.
+    function bearing(
+      state: staggerRecover.IState,
+      sides: readonly AutoMovieHumanSide[],
+    ): IAutoMovieVector3[] {
+      return AutoMovieEngineMath.convexHull2D(
+        sides.flatMap(
+          (side: AutoMovieHumanSide): IAutoMovieVector3[] =>
+            soles[side](state.feet[side]).map(
+              (q: IAutoMovieVector3): IAutoMovieVector3 =>
+                flat(AutoMovieEngineVector3.subtract(q, centre)),
+            ),
+        ),
+      );
+    }
+    function captured(state: staggerRecover.IState): boolean {
+      const base: IAutoMovieVector3[] = bearing(state, ["left", "right"]);
+      return (
+        base.length >= 3 && AutoMovieEngineMath.pointInHull(xi(state), base)
+      );
+    }
+    function pressure(state: staggerRecover.IState): IAutoMovieVector3 {
+      const last: staggerRecover.IPhase | undefined = state.phases.at(-1);
+      return last === undefined
+        ? staggerNearest.prepare(bearing(state, ["left", "right"]))(xi(state))
+        : (last.to ?? last.p);
+    }
+    function advance(
+      state: staggerRecover.IState,
+      p: IAutoMovieVector3,
+      seconds: number,
+    ): staggerRecover.IState {
+      const ch: number = Math.cosh(w * seconds);
+      const sh: number = Math.sinh(w * seconds);
+      return {
+        feet: state.feet,
+        phases: [
+          ...state.phases,
+          { from: state.t, p, s: state.s, v: state.v },
+        ],
+        steps: state.steps,
+        s: AutoMovieEngineVector3.add(
+          AutoMovieEngineVector3.add(
+            p,
+            AutoMovieEngineVector3.scale(
+              AutoMovieEngineVector3.subtract(state.s, p),
+              ch,
+            ),
+          ),
+          AutoMovieEngineVector3.scale(state.v, sh / w),
+        ),
+        v: AutoMovieEngineVector3.add(
+          AutoMovieEngineVector3.scale(
+            AutoMovieEngineVector3.subtract(state.s, p),
+            w * sh,
+          ),
+          AutoMovieEngineVector3.scale(state.v, ch),
+        ),
+        t: state.t + seconds,
+      };
+    }
+    function hold(
+      state: staggerRecover.IState,
+      seconds: number,
+    ): staggerRecover.IState {
+      return advance(state, pressure(state), seconds);
+    }
+    function bear(
+      state: staggerRecover.IState,
+      sides: readonly AutoMovieHumanSide[],
+      seconds: number,
+    ): staggerRecover.IState {
+      return advance(
+        state,
+        staggerNearest.prepare(bearing(state, sides))(xi(state)),
+        seconds,
+      );
+    }
+    function transfer(
+      state: staggerRecover.IState,
+      stance: AutoMovieHumanSide,
+      seconds: number,
+    ): staggerRecover.IState {
+      // It leaves from where the centre of pressure stands, so the weight
+      // reaches a foot that has just landed over this transfer, its loading,
+      // and never at its touch-down.
+      const p0: IAutoMovieVector3 = pressure(state);
+
+      // It ends where the swing holds it: the stance foot's point nearest the
+      // extrapolated centre of mass at the shift's end, the fixed point of a
+      // contraction.
+      const nearest: ReturnType<typeof staggerNearest.prepare> =
+        staggerNearest.prepare(bearing(state, [stance]));
+      const lifted = (q: IAutoMovieVector3): IAutoMovieVector3 => {
+        const end: ReturnType<ReturnType<typeof prepareStaggerTransfer>> =
+          prepareStaggerTransfer(
+            { p: p0, s: state.s, v: state.v },
+            q,
+            seconds,
+            w,
+          )(seconds);
+        return AutoMovieEngineVector3.add(
+          end.s,
+          AutoMovieEngineVector3.scale(end.v, 1 / w),
+        );
+      };
+      let p1: IAutoMovieVector3 = nearest(xi(state));
+      for (let k: number = 0; k < PASSES; k++) {
+        const next: IAutoMovieVector3 = nearest(lifted(p1));
+        const moved: number = AutoMovieEngineVector3.distance(next, p1);
+        p1 = next;
+        if (moved <= FIXED) break;
+      }
+
+      // One span in closed form over the whole shift (`staggerTransfer`).
+      const end: ReturnType<ReturnType<typeof prepareStaggerTransfer>> =
+        prepareStaggerTransfer(
+          { p: p0, s: state.s, v: state.v },
+          p1,
+          seconds,
+          w,
+        )(seconds);
+      return {
+        feet: state.feet,
+        phases: [
+          ...state.phases,
+          {
+            from: state.t,
+            p: p0,
+            s: state.s,
+            v: state.v,
+            to: p1,
+            span: seconds,
+          },
+        ],
+        steps: state.steps,
+        s: end.s,
+        v: end.v,
+        t: state.t + seconds,
+      };
+    }
+    function loaded(
+      state: staggerRecover.IState,
+      seconds: number,
+    ): IAutoMovieVector3 {
+      const p0: IAutoMovieVector3 = pressure(state);
+      const xiAt = (q: IAutoMovieVector3): IAutoMovieVector3 => {
+        const end: ReturnType<ReturnType<typeof prepareStaggerTransfer>> =
+          prepareStaggerTransfer(
+            { p: p0, s: state.s, v: state.v },
+            q,
+            seconds,
+            w,
+          )(seconds);
+        return flat(
+          AutoMovieEngineVector3.add(
+            end.s,
+            AutoMovieEngineVector3.scale(end.v, 1 / w),
+          ),
+        );
+      };
+      const a: IAutoMovieVector3 = xiAt({ x: 0, y: 0, z: 0 });
+      const c: number = xiAt({ x: 1, y: 0, z: 0 }).x - a.x;
+      return AutoMovieEngineVector3.scale(a, 1 / (1 - c));
+    }
+    function bound(
+      direction: IAutoMovieVector3,
+      of: Readonly<Record<OfEntryItem, number>>,
+    ): number {
+      const length: number = AutoMovieEngineVector3.length(direction);
+      if (length <= 0) return of.side;
+      const ahead: number =
+        AutoMovieEngineVector3.dot(direction, fixed.forward) / length;
+      const aside: number =
+        AutoMovieEngineVector3.dot(direction, fixed.across) / length;
+      const along: number = ahead >= 0 ? of.forward : of.backward;
+      return 1 / Math.sqrt((ahead / along) ** 2 + (aside / of.side) ** 2);
+    }
+    return {
+      ...fixed,
+      body,
+      entry,
+      push,
+      start,
+      xi,
+      bearing,
+      captured,
+      bear,
+      pressure,
+      transfer,
+      loaded,
+      hold,
+      advance,
+      trajectories: (
+        state: staggerRecover.IState,
+      ): staggerRecover.ITrajectories =>
+        prepareStaggerPendulumTrajectories(state.phases, w, centre),
+      bound,
     };
-    this.footprints[side] = made;
-    return made;
   }
 
   /*
    * How near, metres, a weight shift's end comes to its fixed point
    * (`transfer`): a nanometre, far under any displayed length.
    */
-  private static readonly FIXED: number = 1e-9;
+  const FIXED: number = 1e-9;
 
   /*
    * The most passes of a weight shift's fixed point (`transfer`): at a
    * contraction under 0.3 a pass, 64 passes leave 3e-34 of the first error, so
    * the bound only guards a degenerate span.
    */
-  private static readonly PASSES: number = 64;
+  const PASSES: number = 64;
 }
-
-/*
- * The record of `IFootprintResult`'s site.
- */
-type IFootprintResult = {
-  placement: IAutoMovieMotionHumanFoot.IPlacement;
-  relative: IAutoMovieVector3[];
-};
 
 /*
  * The alternatives of `OfEntryItem`'s site.
  */
 type OfEntryItem = "forward" | "side" | "backward";
-
-
-/*
- * The alternatives of `StaggerPendulumBendEntry`'s site.
- */
-type StaggerPendulumBendEntry = "pitch" | "roll";

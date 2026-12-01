@@ -9,8 +9,11 @@ import type {
   AutoMovieMotionHumanChannel,
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanPerformanceState,
+  IAutoMovieMotionHumanPrepared,
+  IAutoMovieMotionHumanPreparedTrack,
   IAutoMovieMotionHumanPreparedWeapon,
   IAutoMovieMotionHumanSegment,
+  IAutoMovieMotionWeaponContact,
   IAutoMoviePlantChain,
   IAutoMovieResolveContactEvents,
   IAutoMovieResolvedBone,
@@ -78,6 +81,7 @@ export function arrestHumanStrikes(
     stopped(person, strikes, events).forEach(
       (segment: IAutoMovieMotionHumanSegment, i: number): void => {
         person.segments[i]!.stops = segment.stops;
+        person.segments[i]!.motion = segment.motion;
       },
     );
     composeHumanPerson(person);
@@ -164,16 +168,49 @@ function stopped(
     (
       segments: readonly IAutoMovieMotionHumanSegment[],
       event: IAutoMovieResolveContactEvents.IEvent,
+      k: number,
     ): readonly IAutoMovieMotionHumanSegment[] => {
       const strike: IStriking = struck(strikes, event);
       const { limb, weapon }: IStriking = strike;
-      if (strike.person !== person || limb === undefined) return segments;
+      if (strike.person !== person) return segments;
+      const told: IAutoMovieMotionHumanPrepared | undefined = halted(
+        strike.segment.motion,
+        stops
+          .slice(0, k + 1)
+          .filter(
+            (each: IAutoMovieResolveContactEvents.IEvent): boolean =>
+              struck(strikes, each).segment === strike.segment,
+          )
+          .map(
+            (
+              each: IAutoMovieResolveContactEvents.IEvent,
+            ): IAutoMovieMotionWeaponContact => ({
+              weapon: struck(strikes, each).weapon.id,
+              against: each.against,
+              seconds: each.seconds,
+            }),
+          ),
+      );
+      if (told === undefined && limb === undefined) return segments;
       return segments.map(
         (
           segment: IAutoMovieMotionHumanSegment,
         ): IAutoMovieMotionHumanSegment => {
           if (segment.index !== strike.segment.index) return segment;
-          const halted: IAutoMovieMotionHumanSegment = {
+          // An action that takes its stops itself shows its own dwell and
+          // recoil; any other's limb holds its contact.
+          if (told !== undefined) {
+            const own: IAutoMovieMotionHumanSegment = {
+              ...segment,
+              motion: told,
+            };
+            return {
+              ...own,
+              composed: composeHumanSegment({ ...person, segments }, own),
+            };
+          }
+          if (limb === undefined) return segment;
+          const held: IAutoMovieMotionHumanSegment = {
             ...segment,
             stops: [
               ...segment.stops,
@@ -187,14 +224,40 @@ function stopped(
             ],
           };
           return {
-            ...halted,
-            composed: composeHumanSegment({ ...person, segments }, halted),
+            ...held,
+            composed: composeHumanSegment({ ...person, segments }, held),
           };
         },
       );
     },
     person.segments,
   );
+}
+
+/*
+ * A motion that takes its stops itself, told of its contacts; none for any
+ * other motion.
+ */
+function halted(
+  motion: IAutoMovieMotionHumanPrepared,
+  contacts: readonly IAutoMovieMotionWeaponContact[],
+): IAutoMovieMotionHumanPrepared | undefined {
+  return motion.tracks.some(
+    (track: IAutoMovieMotionHumanPreparedTrack): boolean =>
+      track.type === "posture" && track.stop !== undefined,
+  )
+    ? {
+        ...motion,
+        tracks: motion.tracks.map(
+          (
+            track: IAutoMovieMotionHumanPreparedTrack,
+          ): IAutoMovieMotionHumanPreparedTrack =>
+            track.type === "posture" && track.stop !== undefined
+              ? { ...track, read: track.stop(contacts) }
+              : track,
+        ),
+      }
+    : undefined;
 }
 
 /*

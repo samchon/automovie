@@ -18,19 +18,19 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
  * opt-in sphere flies by its centre. A time-constrained world aim is inverted
  * from the same gravity equation the engine samples.
  * Parameter launch: The published release request.
- * Parameter origin: The prop's displayed origin in world metres.
- * Parameter rotation: The prop's displayed rotation.
  * Parameter drag: The body's optional quadratic drag data.
- * Returns: The admitted engine projectile with world initial position and
+ * Returns: Of the prop's displayed origin in world metres and its displayed
+ * rotation, the admitted engine projectile with world initial position and
  * velocity.
  * For invalid sphere data or an invalid drag-free aim.
  */
-export function launchPropProjectile(
+export function prepareLaunchPropProjectile(
   launch: IAutoMovieMotionPropLaunch,
+  drag: IAutoMovieProjectile.IDrag | undefined,
+): (
   origin: IAutoMovieVector3,
   rotation: IAutoMovieQuaternion,
-  drag: IAutoMovieProjectile.IDrag | undefined,
-): IAutoMovieProjectile {
+) => IAutoMovieProjectile {
   const sphere: IAutoMovieMotionPropLaunch["sphere"] = launch.sphere;
   if (
     sphere !== undefined &&

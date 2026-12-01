@@ -20,25 +20,21 @@ import { dampedOscillator } from "./internal/secondary/dampedOscillator";
  */
 export namespace AutoMovieEngineMotionOscillator {
   /**
-   * The oscillator's state a given time after a start state.
+   * Prepare the oscillator's state by the seconds after a start state.
    *
-   * @param props The start state, the frequency, the damping ratio and the
-   *   elapsed seconds.
-   * @returns The displacement and its rate then.
+   * @param props The start state, the frequency and the damping ratio.
+   * @returns The reader of the seconds since the start: the displacement and
+   *   its rate then.
    * @throws {Error} When the frequency is not positive or the damping ratio is
    *   negative.
    */
-  export function advance(
-    props: IAutoMovieMotionOscillator.IAdvance,
-  ): IAutoMovieMotionOscillator.IState {
-    return dampedOscillator(
-      props.state,
-      ZERO,
-      ZERO,
-      omega(props),
-      props.damping,
-      props.seconds,
-    );
+  export function prepareAdvance(
+    props: Omit<IAutoMovieMotionOscillator.IAdvance, "seconds">,
+  ): (t: number) => IAutoMovieMotionOscillator.IState {
+    const w: number = omega(props);
+    const { state, damping } = props;
+    return (t: number): IAutoMovieMotionOscillator.IState =>
+      dampedOscillator(state, ZERO, ZERO, w, damping, t);
   }
 
   /**
@@ -97,7 +93,7 @@ export namespace AutoMovieEngineMotionOscillator {
   ): IAutoMovieMotionOscillator.IPeak {
     const w: number = omega(props);
     const zeta: number = props.damping;
-    const seconds: number =
+    const t: number =
       zeta < 1
         ? Math.atan2(w * Math.sqrt(1 - zeta * zeta), zeta * w) /
           (w * Math.sqrt(1 - zeta * zeta))
@@ -105,8 +101,8 @@ export namespace AutoMovieEngineMotionOscillator {
           ? 1 / w
           : turning(w, zeta);
     return {
-      seconds,
-      reach: dampedOscillator(UNIT, ZERO, ZERO, w, zeta, seconds).value.x,
+      seconds: t,
+      reach: dampedOscillator(UNIT, ZERO, ZERO, w, zeta, t).value.x,
     };
   }
 }

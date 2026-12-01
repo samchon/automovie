@@ -269,11 +269,13 @@ export function motionHumanCrawl(
     return downAt + (k - 1 + CrawlData.PHASES[limb]) * period;
   }
   for (const limb of limbs)
-    for (let k: number = 1; k <= cycles; k++)
+    for (let k: number = 1; k <= cycles; k++) {
+      const lifted: number = lift(limb, k);
       instants.push(
-        { name: `${limb}Liftoff${k}`, seconds: lift(limb, k) },
-        { name: `${limb}Touchdown${k}`, seconds: lift(limb, k) + swing },
+        { name: `${limb}Liftoff${k}`, seconds: lifted },
+        { name: `${limb}Touchdown${k}`, seconds: lifted + swing },
       );
+    }
   const duration: number = downAt + cycles * period + 0.3;
   const clock: IAutoMovieMotionClock = motionClock(duration, instants);
   const requested: IAutoMovieMotionHumanBalance.Window = HumanPhysics.fromClock(

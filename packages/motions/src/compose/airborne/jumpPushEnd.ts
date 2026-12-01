@@ -115,7 +115,7 @@ export function prepareJumpPushEnd(
       rotation: foot.rotation,
       bend: plantedKnee(root),
       planted: true,
-      contact,
+      contact: { ...contact },
     };
     const reaching: IAutoMovieHumanLimbGoal = {
       point: reachingPoint(root),

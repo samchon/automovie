@@ -3,7 +3,6 @@ import type {
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanEntryState,
-  IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
 
 import { humanBaseStill } from "./humanBaseStill";
@@ -45,7 +44,6 @@ export function humanBaseUnder(
     duration,
     events: [],
     contacts: [],
-    posture: (seconds: number): IAutoMovieMotionHumanPosture =>
-      carrier.posture(seconds),
+    posture: carrier.posture,
   };
 }

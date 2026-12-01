@@ -9,7 +9,6 @@ import type {
 
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { humanOperatePlan } from "../../compose/internal/humanOperatePlan";
-import { operateState } from "./operateState";
 import { HUMAN_OPERATE_PACE } from "../../compose/internal/HUMAN_OPERATE_PACE";
 import { HUMAN_OPERATE_REACH } from "../../compose/internal/HUMAN_OPERATE_REACH";
 import { HUMAN_OPERATE_STOOP } from "../../compose/internal/HUMAN_OPERATE_STOOP";
@@ -49,9 +48,6 @@ export namespace operate {
   export const STOOP: number = HUMAN_OPERATE_STOOP;
   export const WIDTH: typeof HUMAN_OPERATE_WIDTH =
     HUMAN_OPERATE_WIDTH;
-  export const state: typeof operateState.at =
-    operateState.at;
-
   export function plan(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanOperate.IParams>,
   ): IAutoMovieMotionHumanActionPlan {

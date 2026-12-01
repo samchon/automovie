@@ -122,11 +122,11 @@ export function handshakePlayback(track: ITrack): IHandshakePlaybackResult {
   const withdraw: IAutoMovieMotionHumanActionPlan["posture"] = write(returning);
   return {
     posture: (
-      seconds,
+      time,
       channels,
       projection,
     ): IAutoMovieMotionHumanPosture => {
-      const t: number = Math.min(duration, Math.max(0, seconds));
+      const t: number = Math.min(duration, Math.max(0, time));
       const read: typeof approach =
         t <= reach ? approach : t <= release ? shakeAt : withdraw;
       return read(t, channels, projection);

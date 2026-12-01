@@ -38,437 +38,526 @@ import type { HumanArmSegment } from "./HumanArmSegment";
  * the arm's own colliders and their probes (the tangle audit's corners and bone
  * points) in the frame of the segment each rides on.
  * Parameter setup: The arm.
- * Parameter base: The pose and another body's colliders, the arms of the problem
- * left out of what they hold.
  * Parameter alone: Whether the arm is solved alone, so the other arm is in its way;
  * two arms solved together read each other through their own colliders.
- * Returns: The frame of the base, arm and solve.
+ * Returns: The reader of the frame of the arm and solve at a base: the pose and
+ * another body's colliders, the arms of the problem left out of what they hold.
  */
-export function HumanArmFrame(
+export function prepareHumanArmFrame(
   setup: IAutoMovieMotionHumanArmGeometry.ISetup,
-  base: IHumanArmBase,
   alone: boolean,
-): IAutoMovieMotionHumanArmGeometry.IFrame {
+): (base: IHumanArmBase) => IAutoMovieMotionHumanArmGeometry.IFrame {
   const body: IAutoMovieMotionHumanBody = setup.body;
   const bones: IAutoMovieMotionHumanArmGeometry.ISetup["bones"] = setup.bones;
-  const resolved: IAutoMovieResolvedBones = poseBones(body, base.pose);
   const side: AutoMovieHumanSide = bones.upper.startsWith("left")
     ? "left"
     : "right";
+  const other: IOtherArm =
+    side === "left"
+      ? { upper: "rightUpperArm", lower: "rightLowerArm", hand: "rightHand" }
+      : { upper: "leftUpperArm", lower: "leftLowerArm", hand: "leftHand" };
   const parentBone: AutoMovieHumanoidBone | null = readHumanBone(
     body,
     bones.upper,
   )!.parent;
-  const parent: IAutoMovieResolvedBone | undefined =
-    parentBone === null
-      ? undefined
-      : resolved[AutoMovieEngineBoneIndex[parentBone]];
-  if (parent === undefined)
-    throw new Error(`The arm's shoulder ${bones.upper} needs a posed parent.`);
-  const hand: IAutoMovieResolvedBone =
-    resolved[AutoMovieEngineBoneIndex[bones.hand]]!;
+  const parentIndex: number =
+    parentBone === null ? -1 : AutoMovieEngineBoneIndex[parentBone];
+  const upperIndex: number = AutoMovieEngineBoneIndex[bones.upper];
+  const lowerIndex: number = AutoMovieEngineBoneIndex[bones.lower];
+  const handIndex: number = AutoMovieEngineBoneIndex[bones.hand];
   // The middle fingertip: the distal phalanx's end, its joint carried by
   // the phalanx's own tip offset (`humanGripChain`), the point the speed
   // bound reads. The distal joint alone stood a phalanx short of it.
-  const distal: IAutoMovieResolvedBone | undefined =
-    resolved[AutoMovieEngineBoneIndex[`${side}MiddleDistal`]];
-  const end: IAutoMovieVector3 =
-    distal === undefined
-      ? hand.worldPosition
-      : AutoMovieEngineVector3.add(
-          distal.worldPosition,
-          AutoMovieEngineQuaternion.rotateVector(
-            distal.worldRotation,
-            humanGripChain(body, side, "Middle").tip,
-          ),
-        );
-  const unturn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
-    hand.worldRotation,
-  );
-  // The fingertip the speed bound reads, in the hand's frame: on the fingers
-  // of the base's `tip` pose where it gives one, so the bound reads the hand
-  // the arm carries and not a change of the fingers' shape, which no arm
-  // joint makes; the shown fingers' own reach still bounds the corners read.
-  const tip: IAutoMovieVector3 =
-    base.tip === undefined
-      ? AutoMovieEngineQuaternion.rotateVector(
-          unturn,
-          AutoMovieEngineVector3.subtract(end, hand.worldPosition),
-        )
-      : carried(base.tip);
+  const distalBone: AutoMovieHumanoidBone =
+    side === "left" ? "leftMiddleDistal" : "rightMiddleDistal";
+  const distalIndex: number = AutoMovieEngineBoneIndex[distalBone];
+  const tipOffset: IAutoMovieVector3 | undefined =
+    readHumanBone(body, distalBone) === undefined
+      ? undefined
+      : humanGripChain(body, side, "Middle").tip;
+  function fingertip(
+    distal: IAutoMovieResolvedBone,
+    offset: IAutoMovieVector3,
+  ): IAutoMovieVector3 {
+    return AutoMovieEngineVector3.add(
+      distal.worldPosition,
+      AutoMovieEngineQuaternion.rotateVector(distal.worldRotation, offset),
+    );
+  }
+  // The fingertip on another pose's fingers, in that pose's hand's frame.
   function carried(pose: IAutoMoviePose): IAutoMovieVector3 {
     const shaped: IAutoMovieResolvedBones = poseBones(body, pose);
-    const carrier: IAutoMovieResolvedBone =
-      shaped[AutoMovieEngineBoneIndex[setup.bones.hand]]!;
-    const last: IAutoMovieResolvedBone | undefined =
-      shaped[AutoMovieEngineBoneIndex[`${side}MiddleDistal`]];
+    const carrier: IAutoMovieResolvedBone = shaped[handIndex]!;
+    const last: IAutoMovieResolvedBone | undefined = shaped[distalIndex];
     return AutoMovieEngineQuaternion.rotateVector(
       AutoMovieEngineQuaternion.inverse(carrier.worldRotation),
-      last === undefined
+      last === undefined || tipOffset === undefined
         ? { x: 0, y: 0, z: 0 }
         : AutoMovieEngineVector3.subtract(
-            AutoMovieEngineVector3.add(
-              last.worldPosition,
-              AutoMovieEngineQuaternion.rotateVector(
-                last.worldRotation,
-                humanGripChain(body, side, "Middle").tip,
-              ),
-            ),
+            fingertip(last, tipOffset),
             carrier.worldPosition,
           ),
     );
   }
+
+  // The body's parts in the order its colliders are placed, each with what the
+  // frame reads of it at every base: the arm's segment that carries it, or the
+  // shapes an obstacle is bounded by. A segment the tangle audit reads against
+  // the arm is kept unless it is the other arm's, solved too.
   const model: IAutoMovieMotionHumanAuditTangleModel.IModel = body.tangle;
-
-  // Frame part indices keep the audit's own parts first, then each placed
-  // external segment once. External parts share no own-body reference or
-  // joint exclusions, even when their bone names match the body's. One
-  // segment is one part however many goals of the group name it: two arms
-  // laid on one partner each read the partner's colliders, equal records
-  // that would otherwise be two parts and count each contact twice.
-  const others: IAutoMovieMotionHumanColliders.IPlaced[] = [];
-  // Each distinct record of `base.others`, in order, and its part index.
-  const records: IAutoMovieMotionHumanColliders.IPlaced[] = [];
-  const recordParts: number[] = [];
-  // A key screens hulls by vertex count. Several kept segments can share a
-  // key with different hulls, so a record is matched against every kept one
-  // with its key, latest first.
-  const keys: string[] = [];
-  for (const segment of base.others) {
-    if (records.includes(segment)) continue;
-    const p: IAutoMovieMotionHumanColliders.IPlaced["pose"]["position"] =
-      segment.pose.position;
-    const q: IAutoMovieMotionHumanColliders.IPlaced["pose"]["rotation"] =
-      segment.pose.rotation;
-    // The segment is named by its bone, its shapes' values and its pose: two
-    // readings of one segment may carry equal shape lists that are not one
-    // record (a mirrored side's, reflected per reading).
-    const key: string = `${segment.bone}|${shapesKey(segment.shapes)}|${p.x}|${p.y}|${p.z}|${q.x}|${q.y}|${q.z}|${q.w}`;
-    let at: number = keys.lastIndexOf(key);
-    while (at !== -1 && !sameHulls(others[at]!.shapes, segment.shapes))
-      at = at === 0 ? -1 : keys.lastIndexOf(key, at - 1);
-    if (at === -1) {
-      at = others.length;
-      others.push(segment);
-      keys.push(key);
-    }
-    records.push(segment);
-    recordParts.push(model.parts.length + at);
-  }
-  function partOf(
-    segment: IAutoMovieMotionHumanColliders.IPlaced,
-  ): number | undefined {
-    const i: number = records.indexOf(segment);
-    return i === -1 ? undefined : recordParts[i];
-  }
-  const resting: readonly number[] = (base.rests ?? [])
-    .map(partOf)
-    .filter((part: number | undefined): part is number => part !== undefined);
-  // The performer's own segments the hand is laid on rest with it too.
-  const restsOwn: readonly AutoMovieHumanoidBone[] = base.restsOwn ?? [];
-  const restingAll: readonly number[] = (
-    restsOwn.length === 0
-      ? resting
-      : [
-          ...resting,
-          ...model.parts.flatMap(
-            (
-              part: IAutoMovieMotionHumanAuditTangleModel.IModel["parts"][number],
-              i: number,
-            ): number[] => (restsOwn.includes(part.bone) ? [i] : []),
-          ),
-        ]
-  ).filter(
-    (value: number, at: number, list: readonly number[]): boolean =>
-      list.indexOf(value) === at,
-  );
-  const shapes: IAutoMovieMotionHumanArmGeometry.IShape[] = [];
-  const placed: IAutoMovieMotionHumanColliders.IPlaced[] =
-    HumanColliderPlacement(body, resolved);
-  function placeShapes(segment: IAutoMovieMotionHumanColliders.IPlaced): void {
-    const part: number =
-      partOf(segment) ??
-      model.parts.findIndex(
-        (
-          own: IAutoMovieMotionHumanAuditTangleModel.IModel["parts"][number],
-        ): boolean => own.bone === segment.bone,
-      );
-    for (const shape of segment.shapes)
-      shapes.push(
-        HumanArmShapes.bounded(
-          segment.bone,
-          part,
-          segment.pose,
-          shape,
-          prepareHumanArmShapeBox(shape),
-        ),
-      );
-  }
-
-  // The arm's own colliders and their probes, the audit's corners, each
-  // carried into the frame of the arm's segment it rides on.
-  const surface: IAutoMovieVector3[] = [];
-  const byOwner: Record<HumanArmSegment, IAutoMovieVector3[]> = {
-    upper: [],
-    lower: [],
-    hand: [],
-  };
-  const owners: HumanArmSegment[] = [];
-  const segments: number[] = [];
-  const indices: number[] = [];
-  const colliders: IAutoMovieMotionHumanArmGeometry.IFrame["colliders"] = [];
-  const corners: IAutoMovieMotionHumanArmGeometry.IFrame["body"] = [];
-  const other: AutoMovieHumanSide = side === "left" ? "right" : "left";
-  const frames: Record<HumanArmSegment, IAutoMovieResolvedBone> = {
-    upper: resolved[AutoMovieEngineBoneIndex[bones.upper]]!,
-    lower: resolved[AutoMovieEngineBoneIndex[bones.lower]]!,
-    hand,
-  };
-  const inverses: Partial<Record<HumanArmSegment, IAutoMovieQuaternion>> = {
-    hand: unturn,
-  };
-
-  // One classification serves the arm's own colliders and the other segments'
-  // shapes and probes. Keep every segment the tangle audit reads against the arm
-  // except the other arm when it is solved too. Obstacle probes are placed once
-  // the arm's own reach is known, so a segment beyond it needs none.
-  const obstacles: number[] = [];
-  placed.forEach(
-    (segment: IAutoMovieMotionHumanColliders.IPlaced, i: number): void => {
+  const parts: readonly IOwnPart[] = model.parts.map(
+    (part: Part): IOwnPart => {
       const group: string = AutoMovieMotionHumanAuditTangleModel.group(
-        segment.bone,
+        part.bone,
       );
-      const owner: BuiltOwner =
-        segment.bone === bones.upper
-          ? "upper"
-          : segment.bone === bones.lower
-            ? "lower"
-            : group === bones.hand
-              ? "hand"
-              : null;
-      if (owner === null) {
-        const arm: boolean =
-          segment.bone === `${other}UpperArm` ||
-          segment.bone === `${other}LowerArm` ||
-          group === `${other}Hand`;
-        if (!alone && arm) return;
-        obstacles.push(i);
-        placeShapes(segment);
-        return;
-      }
-      const by: IAutoMovieResolvedBone = frames[owner];
-      const inverse: IAutoMovieQuaternion =
-        inverses[owner] ?? AutoMovieEngineQuaternion.inverse(by.worldRotation);
-      inverses[owner] = inverse;
-      colliders.push({
-        owner,
-        bone: segment.bone,
-        part: i,
-        pose: {
-          ...segment.pose,
-          position: AutoMovieEngineQuaternion.rotateVector(
-            inverse,
-            AutoMovieEngineVector3.subtract(
-              segment.pose.position,
-              by.worldPosition,
+      const index: number = model.parts.findIndex(
+        (own: Part): boolean => own.bone === part.bone,
+      );
+      return {
+        owner:
+          part.bone === bones.upper
+            ? 0
+            : part.bone === bones.lower
+              ? 1
+              : group === bones.hand
+                ? 2
+                : undefined,
+        left:
+          !alone &&
+          (part.bone === other.upper ||
+            part.bone === other.lower ||
+            group === other.hand),
+        bounded: part.shapes.map(
+          (shape: Shape): HumanArmShapes.Bounded =>
+            HumanArmShapes.prepareBounded(
+              part.bone,
+              index,
+              shape,
+              prepareHumanArmShapeBox(shape),
             ),
-          ),
-          rotation: AutoMovieEngineQuaternion.multiply(
-            inverse,
-            segment.pose.rotation,
-          ),
+        ),
+        part,
+      };
+    },
+  );
+  return (
+    base: IHumanArmBase,
+  ): IAutoMovieMotionHumanArmGeometry.IFrame => {
+    const resolved: IAutoMovieResolvedBones = poseBones(body, base.pose);
+    const parent: IAutoMovieResolvedBone | undefined =
+      parentIndex < 0 ? undefined : resolved[parentIndex];
+    if (parent === undefined)
+      throw new Error(
+        `The arm's shoulder ${bones.upper} needs a posed parent.`,
+      );
+    const hand: IAutoMovieResolvedBone = resolved[handIndex]!;
+    const distal: IAutoMovieResolvedBone | undefined = resolved[distalIndex];
+    const end: IAutoMovieVector3 =
+      distal === undefined || tipOffset === undefined
+        ? hand.worldPosition
+        : fingertip(distal, tipOffset);
+    const unturn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+      hand.worldRotation,
+    );
+    // The fingertip the speed bound reads, in the hand's frame: on the fingers
+    // of the base's `tip` pose where it gives one, so the bound reads the hand
+    // the arm carries and not a change of the fingers' shape, which no arm
+    // joint makes; the shown fingers' own reach still bounds the corners read.
+    const tip: IAutoMovieVector3 =
+      base.tip === undefined
+        ? AutoMovieEngineQuaternion.rotateVector(
+            unturn,
+            AutoMovieEngineVector3.subtract(end, hand.worldPosition),
+          )
+        : carried(base.tip);
+
+    // Frame part indices keep the audit's own parts first, then each placed
+    // external segment once. External parts share no own-body reference or
+    // joint exclusions, even when their bone names match the body's. One
+    // segment is one part however many goals of the group name it: two arms
+    // laid on one partner each read the partner's colliders, equal records
+    // that would otherwise be two parts and count each contact twice.
+    const others: IAutoMovieMotionHumanColliders.IPlaced[] = [];
+    // Each record of `base.others`' part index, in order.
+    const recordParts: number[] = base.others.map(
+      (segment: IAutoMovieMotionHumanColliders.IPlaced): number => {
+        const known: number = others.findIndex(
+          (kept: IAutoMovieMotionHumanColliders.IPlaced): boolean =>
+            sameSegment(kept, segment),
+        );
+        if (known < 0) others.push(segment);
+        return model.parts.length + (known < 0 ? others.length - 1 : known);
+      },
+    );
+    // The parts the hand rests on: the base's own records among its others,
+    // and the performer's own segments the hand is laid on with them, each
+    // once.
+    const restsOwn: readonly AutoMovieHumanoidBone[] = base.restsOwn ?? [];
+    const rested: boolean[] = [];
+    const resting: number[] = [];
+    for (const part of [
+      ...(base.rests ?? []).flatMap(
+        (rest: IAutoMovieMotionHumanColliders.IPlaced): number[] => {
+          const record: number = base.others.findIndex(
+            (segment: IAutoMovieMotionHumanColliders.IPlaced): boolean =>
+              segment === rest,
+          );
+          return record < 0 ? [] : [recordParts[record]!];
         },
-        shapes: segment.shapes,
-      });
-      // Every probe the audit reads the segment by: its colliders' corners
-      // and the points along its bone, which alone catch a limb crossing
-      // another between their corners (`AutoMovieMotionHumanAuditTangleModel.reference`).
-      const part: IAutoMovieMotionHumanAuditTangleModel.IModel["parts"][number] =
-        model.parts[i]!;
-      for (let corner: number = 0; corner < part.probes.length; corner++) {
-        const probe: IAutoMovieVector3 = part.probes[corner]!;
-        segments.push(i);
-        indices.push(corner);
-        owners.push(owner);
-        const point: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-          inverse,
-          AutoMovieEngineVector3.subtract(
-            AutoMovieEngineVector3.add(
-              segment.pose.position,
-              AutoMovieEngineQuaternion.rotateVector(
-                segment.pose.rotation,
-                probe,
+      ),
+      ...model.parts.flatMap((part: Part, i: number): number[] =>
+        restsOwn.some(
+          (bone: AutoMovieHumanoidBone): boolean => bone === part.bone,
+        )
+          ? [i]
+          : [],
+      ),
+    ]) {
+      if (rested[part] === true) continue;
+      rested[part] = true;
+      resting.push(part);
+    }
+    const shapes: IAutoMovieMotionHumanArmGeometry.IShape[] = [];
+    const placed: IAutoMovieMotionHumanColliders.IPlaced[] =
+      HumanColliderPlacement(body, resolved);
+
+    // The arm's own colliders and their probes, the audit's corners, each
+    // carried into the frame of the arm's segment it rides on.
+    const surface: IAutoMovieVector3[] = [];
+    const owners: HumanArmSegment[] = [];
+    const segments: number[] = [];
+    const indices: number[] = [];
+    const colliders: IAutoMovieMotionHumanArmGeometry.IFrame["colliders"] = [];
+    const corners: IAutoMovieMotionHumanArmGeometry.IFrame["body"] = [];
+    const upper: ICarrier = {
+      segment: "upper",
+      frame: resolved[upperIndex]!,
+      inverse: AutoMovieEngineQuaternion.inverse(
+        resolved[upperIndex]!.worldRotation,
+      ),
+      points: [],
+    };
+    const lower: ICarrier = {
+      segment: "lower",
+      frame: resolved[lowerIndex]!,
+      inverse: AutoMovieEngineQuaternion.inverse(
+        resolved[lowerIndex]!.worldRotation,
+      ),
+      points: [],
+    };
+    const carriers: readonly [ICarrier, ICarrier, ICarrier] = [
+      upper,
+      lower,
+      { segment: "hand", frame: hand, inverse: unturn, points: [] },
+    ];
+
+    // One classification serves the arm's own colliders and the other segments'
+    // shapes and probes. Obstacle probes are placed once the arm's own reach is
+    // known, so a segment beyond it needs none.
+    const obstacles: number[] = [];
+    placed.forEach(
+      (segment: IAutoMovieMotionHumanColliders.IPlaced, i: number): void => {
+        const { owner, left, bounded, part }: IOwnPart = parts[i]!;
+        if (owner === undefined) {
+          if (left) return;
+          obstacles.push(i);
+          for (const shape of bounded) shapes.push(shape(segment.pose));
+          return;
+        }
+        const by: ICarrier = carriers[owner];
+        colliders.push({
+          owner: by.segment,
+          bone: segment.bone,
+          part: i,
+          pose: {
+            ...segment.pose,
+            position: AutoMovieEngineQuaternion.rotateVector(
+              by.inverse,
+              AutoMovieEngineVector3.subtract(
+                segment.pose.position,
+                by.frame.worldPosition,
               ),
             ),
-            by.worldPosition,
-          ),
-        );
-        surface.push(point);
-        byOwner[owner].push(point);
-      }
-    },
-  );
-  for (const segment of others) placeShapes(segment);
-
-  // Segments no human body carries (a prop, an animal) follow the other
-  // bodies' parts, each named by its subject and part (`subject:part`): solids
-  // read exactly against the arm's own colliders at each waypoint, by their
-  // convex distance (`IShape.external`, `HumanArmTrajectoryOverlap.embedded`),
-  // and swept by the arm's surface probes between waypoints; no corner of
-  // theirs is probed.
-  const externals: readonly IAutoMovieMotionHumanColliders.IExternal[] =
-    base.externals ?? [];
-  externals.forEach(
-    (segment: IAutoMovieMotionHumanColliders.IExternal, i: number): void => {
-      for (const shape of segment.shapes)
-        shapes.push({
-          ...HumanArmShapes.bounded(
-            `${segment.subject}:${segment.part}`,
-            model.parts.length + others.length + i,
-            segment.pose,
-            shape,
-            prepareHumanArmShapeBox(shape),
-          ),
-          external: true,
-          ...(segment.rigid === true ? { rigid: true as const } : {}),
-          ...(segment.pressed === undefined
-            ? {}
-            : { pressed: segment.pressed }),
+            rotation: AutoMovieEngineQuaternion.multiply(
+              by.inverse,
+              segment.pose.rotation,
+            ),
+          },
+          shapes: segment.shapes,
         });
-    },
-  );
-  function of(owner: HumanArmSegment): IHumanBall {
-    return sphere(byOwner[owner]);
-  }
-  const bounds: IAutoMovieMotionHumanArmGeometry.IFrame["bounds"] = {
-    upper: of("upper"),
-    lower: of("lower"),
-    hand: of("hand"),
-  };
+        // Every probe the audit reads the segment by: its colliders' corners
+        // and the points along its bone, which alone catch a limb crossing
+        // another between their corners (`AutoMovieMotionHumanAuditTangleModel.reference`).
+        part.probes.forEach((probe: IAutoMovieVector3, corner: number): void => {
+          segments.push(i);
+          indices.push(corner);
+          owners.push(by.segment);
+          const point: IAutoMovieVector3 =
+            AutoMovieEngineQuaternion.rotateVector(
+              by.inverse,
+              AutoMovieEngineVector3.subtract(
+                AutoMovieEngineVector3.add(
+                  segment.pose.position,
+                  AutoMovieEngineQuaternion.rotateVector(
+                    segment.pose.rotation,
+                    probe,
+                  ),
+                ),
+                by.frame.worldPosition,
+              ),
+            );
+          surface.push(point);
+          by.points.push(point);
+        });
+      },
+    );
+    others.forEach(
+      (segment: IAutoMovieMotionHumanColliders.IPlaced, i: number): void => {
+        for (const shape of segment.shapes)
+          shapes.push(
+            HumanArmShapes.prepareBounded(
+              segment.bone,
+              model.parts.length + i,
+              shape,
+              prepareHumanArmShapeBox(shape),
+            )(segment.pose),
+          );
+      },
+    );
 
-  // The body's corners the arm can come near at all: within its own
-  // length, its widest segment and the pairs' reach of the shoulder.
-  const shoulder: IAutoMovieVector3 = frames.upper.worldPosition;
-  const length: number =
-    AutoMovieEngineVector3.distance(frames.lower.worldPosition, shoulder) +
-    AutoMovieEngineVector3.distance(
-      hand.worldPosition,
-      frames.lower.worldPosition,
-    ) +
-    AutoMovieEngineVector3.distance(end, hand.worldPosition);
-  const around: number =
-    length +
-    Math.max(bounds.upper.radius, bounds.lower.radius, bounds.hand.radius) +
-    HUMAN_ARM_TRAJECTORY_REACH;
+    // Segments no human body carries (a prop, an animal) follow the other
+    // bodies' parts, each named by its subject and part (`subject:part`): solids
+    // read exactly against the arm's own colliders at each waypoint, by their
+    // convex distance (`IShape.external`, `HumanArmTrajectoryOverlap.embedded`),
+    // and swept by the arm's surface probes between waypoints; no corner of
+    // theirs is probed.
+    const externals: readonly IAutoMovieMotionHumanColliders.IExternal[] =
+      base.externals ?? [];
+    externals.forEach(
+      (segment: IAutoMovieMotionHumanColliders.IExternal, i: number): void => {
+        for (const shape of segment.shapes)
+          shapes.push({
+            ...HumanArmShapes.prepareBounded(
+              `${segment.subject}:${segment.part}`,
+              model.parts.length + others.length + i,
+              shape,
+              prepareHumanArmShapeBox(shape),
+            )(segment.pose),
+            external: true,
+            ...(segment.rigid === true ? { rigid: true as const } : {}),
+            ...(segment.pressed === undefined
+              ? {}
+              : { pressed: segment.pressed }),
+          });
+      },
+    );
+    const bounds: IAutoMovieMotionHumanArmGeometry.IFrame["bounds"] = {
+      upper: sphere(carriers[0].points),
+      lower: sphere(carriers[1].points),
+      hand: sphere(carriers[2].points),
+    };
 
-  // Every probe of a segment lies within its extent of the segment's
-  // origin (`IAutoMovieMotionHumanAuditTangleModel.IPart.extent`), so a
-  // segment whose origin is farther than that beyond `around` has no
-  // corner the filter below keeps, and none is placed.
-  for (const i of obstacles) {
-    const segment: IAutoMovieMotionHumanColliders.IPlaced = placed[i]!;
-    const part: IAutoMovieMotionHumanAuditTangleModel.IModel["parts"][number] =
-      model.parts[i]!;
-    if (
-      AutoMovieEngineVector3.distance(segment.pose.position, shoulder) -
-        part.extent >=
-      around + MARGIN
-    )
-      continue;
-    for (let corner: number = 0; corner < part.probes.length; corner++) {
-      const probe: IAutoMovieVector3 = part.probes[corner]!;
-      corners.push({
-        point: AutoMovieEngineVector3.add(
-          segment.pose.position,
-          AutoMovieEngineQuaternion.rotateVector(segment.pose.rotation, probe),
-        ),
-        part: i,
-        corner,
-        bone: segment.bone,
-      });
-    }
-  }
-  for (const segment of others) {
-    let corner: number = 0;
-    for (const shape of segment.shapes)
-      for (const probe of HumanColliderCorners(shape))
+    // The body's corners the arm can come near at all: within its own
+    // length, its widest segment and the pairs' reach of the shoulder.
+    const shoulder: IAutoMovieVector3 = upper.frame.worldPosition;
+    const length: number =
+      AutoMovieEngineVector3.distance(lower.frame.worldPosition, shoulder) +
+      AutoMovieEngineVector3.distance(
+        hand.worldPosition,
+        lower.frame.worldPosition,
+      ) +
+      AutoMovieEngineVector3.distance(end, hand.worldPosition);
+    const around: number =
+      length +
+      Math.max(bounds.upper.radius, bounds.lower.radius, bounds.hand.radius) +
+      HUMAN_ARM_TRAJECTORY_REACH;
+
+    // Every probe of a segment lies within its extent of the segment's
+    // origin (`IAutoMovieMotionHumanAuditTangleModel.IPart.extent`), so a
+    // segment whose origin is farther than that beyond `around` has no
+    // corner the filter below keeps, and none is placed.
+    for (const i of obstacles) {
+      const segment: IAutoMovieMotionHumanColliders.IPlaced = placed[i]!;
+      const { part }: IOwnPart = parts[i]!;
+      if (
+        AutoMovieEngineVector3.distance(segment.pose.position, shoulder) -
+          part.extent >=
+        around + MARGIN
+      )
+        continue;
+      part.probes.forEach((probe: IAutoMovieVector3, corner: number): void => {
         corners.push({
           point: AutoMovieEngineVector3.add(
             segment.pose.position,
             AutoMovieEngineQuaternion.rotateVector(
               segment.pose.rotation,
-              AutoMovieEngineVector3.add(
-                shape.transform.position,
-                AutoMovieEngineQuaternion.rotateVector(
-                  shape.transform.rotation,
-                  probe,
-                ),
-              ),
+              probe,
             ),
           ),
-          part: partOf(segment)!,
-          corner: corner++,
+          part: i,
+          corner,
           bone: segment.bone,
         });
-  }
-  const near: IAutoMovieMotionHumanArmGeometry.IFrame["body"] = corners.filter(
-    (c: IAutoMovieMotionHumanArmGeometry.IFrame["body"][number]): boolean =>
-      AutoMovieEngineVector3.distance(c.point, shoulder) < around,
-  );
-  return {
-    parent: {
-      rotation: parent.worldRotation,
-      position: parent.worldPosition,
-    },
-    shoulder,
-    tip,
-    surface,
-    owners,
-    segments,
-    corners: indices,
-    related: model.related,
-    resting: restingAll,
-    bounds,
-    colliders,
-    shapes,
-    body: near,
-    reach: segmentReach(surface, owners, colliders),
+      });
+    }
+    others.forEach(
+      (segment: IAutoMovieMotionHumanColliders.IPlaced, i: number): void => {
+        let corner: number = 0;
+        for (const shape of segment.shapes)
+          for (const probe of HumanColliderCorners(shape))
+            corners.push({
+              point: AutoMovieEngineVector3.add(
+                segment.pose.position,
+                AutoMovieEngineQuaternion.rotateVector(
+                  segment.pose.rotation,
+                  AutoMovieEngineVector3.add(
+                    shape.transform.position,
+                    AutoMovieEngineQuaternion.rotateVector(
+                      shape.transform.rotation,
+                      probe,
+                    ),
+                  ),
+                ),
+              ),
+              part: model.parts.length + i,
+              corner: corner++,
+              bone: segment.bone,
+            });
+      },
+    );
+    const near: IAutoMovieMotionHumanArmGeometry.IFrame["body"] =
+      corners.filter(
+        (c: IAutoMovieMotionHumanArmGeometry.IFrame["body"][number]): boolean =>
+          AutoMovieEngineVector3.distance(c.point, shoulder) < around,
+      );
+    return {
+      parent: {
+        rotation: parent.worldRotation,
+        position: parent.worldPosition,
+      },
+      shoulder,
+      tip,
+      surface,
+      owners,
+      segments,
+      corners: indices,
+      related: model.related,
+      resting,
+      bounds,
+      colliders,
+      shapes,
+      body: near,
+      reach: {
+        upper: segmentReach(upper, colliders),
+        lower: segmentReach(lower, colliders),
+        hand: segmentReach(carriers[2], colliders),
+      },
+    };
   };
 }
 
 /*
- * Each segment's farthest read point from its joint, metres.
+ * A segment's farthest read point from its joint, metres.
  */
 function segmentReach(
-  surface: IAutoMovieMotionHumanArmGeometry.IFrame["surface"],
-  owners: IAutoMovieMotionHumanArmGeometry.IFrame["owners"],
+  carrier: ICarrier,
   colliders: IAutoMovieMotionHumanArmGeometry.IFrame["colliders"],
-): IAutoMovieMotionHumanArmGeometry.IFrame["reach"] {
-  const far: Record<"upper" | "lower" | "hand", number> = {
-    upper: 0,
-    lower: 0,
-    hand: 0,
-  };
-  surface.forEach((p: IAutoMovieVector3, i: number): void => {
-    const owner: "upper" | "lower" | "hand" = owners[i]!;
-    far[owner] = Math.max(far[owner], AutoMovieEngineVector3.length(p));
-  });
+): number {
+  let far: number = 0;
+  for (const point of carrier.points)
+    far = Math.max(far, AutoMovieEngineVector3.length(point));
   for (const collider of colliders)
-    for (const shape of collider.shapes) {
-      const ball: { centre: IAutoMovieVector3; radius: number } =
-        humanShapeFramingSphere(collider.pose, shape);
-      far[collider.owner] = Math.max(
-        far[collider.owner],
-        AutoMovieEngineVector3.length(ball.centre) + ball.radius,
-      );
-    }
+    if (collider.owner === carrier.segment)
+      for (const shape of collider.shapes) {
+        const ball: IHumanBall = humanShapeFramingSphere(collider.pose, shape);
+        far = Math.max(
+          far,
+          AutoMovieEngineVector3.length(ball.centre) + ball.radius,
+        );
+      }
   return far;
 }
 
 /*
- * The alternatives of `BuiltOwner`'s site.
+ * A segment of the arm as a base poses it.
  */
-type BuiltOwner = "upper" | "lower" | "hand" | null;
+interface ICarrier {
+  /*
+   * The segment.
+   */
+  segment: HumanArmSegment;
+
+  /*
+   * Its posed bone.
+   */
+  frame: IAutoMovieResolvedBone;
+
+  /*
+   * The inverse of that bone's world rotation.
+   */
+  inverse: IAutoMovieQuaternion;
+
+  /*
+   * The probes it carries, in its frame, metres.
+   */
+  points: IAutoMovieVector3[];
+}
+
+/*
+ * One of the body's parts as every base's frame reads it.
+ */
+interface IOwnPart {
+  /*
+   * The arm's segment that carries it, upper, lower then hand; none for an
+   * obstacle.
+   */
+  owner: 0 | 1 | 2 | undefined;
+
+  /*
+   * Whether it is of the other arm, solved too, and left out.
+   */
+  left: boolean;
+
+  /*
+   * Its shapes at its segment's pose.
+   */
+  bounded: readonly HumanArmShapes.Bounded[];
+
+  /*
+   * The audit's part.
+   */
+  part: Part;
+}
+
+/*
+ * The other arm's bones.
+ */
+interface IOtherArm {
+  /*
+   * The upper arm.
+   */
+  upper: AutoMovieHumanoidBone;
+
+  /*
+   * The forearm.
+   */
+  lower: AutoMovieHumanoidBone;
+
+  /*
+   * The hand, the group its digits are of.
+   */
+  hand: AutoMovieHumanoidBone;
+}
+
+/*
+ * A part of the tangle audit's model.
+ */
+type Part = IAutoMovieMotionHumanAuditTangleModel.IModel["parts"][number];
+
+/*
+ * A collider's shape.
+ */
+type Shape = IAutoMovieMotionHumanColliders.IPlaced["shapes"][number];
 
 /*
  * The slack a segment's sphere test keeps over the corner filter, metres: far
@@ -479,56 +568,89 @@ type BuiltOwner = "upper" | "lower" | "hand" | null;
 const MARGIN: number = 1e-9;
 
 /*
- * A shape list's coarse key: each shape's kind, transform and dimensions or
- * hull vertex count. A matching key still requires `sameHulls`.
+ * Whether two records place one segment: equal bones, poses and shapes. Two
+ * readings of one segment may carry equal shape lists that are not one record
+ * (a mirrored side's, reflected per reading).
  */
-function shapesKey(
-  shapes: IAutoMovieMotionHumanColliders.IPlaced["shapes"],
-): string {
-  return shapes
-    .map(
-      (
-        shape: IAutoMovieMotionHumanColliders.IPlaced["shapes"][number],
-      ): string => {
-        const p: IAutoMovieVector3 = shape.transform.position;
-        const q: IAutoMovieQuaternion = shape.transform.rotation;
-        const size: string =
-          shape.kind === "sphere"
-            ? `${shape.radius}`
-            : shape.kind === "capsule"
-              ? `${shape.radius}|${shape.halfLength}`
-              : shape.kind === "box"
-                ? `${shape.halfExtents.x}|${shape.halfExtents.y}|${shape.halfExtents.z}`
-                : `${shape.points.length}`;
-        return `${shape.kind}|${p.x}|${p.y}|${p.z}|${q.x}|${q.y}|${q.z}|${q.w}|${size}`;
-      },
-    )
-    .join(";");
+function sameSegment(
+  first: IAutoMovieMotionHumanColliders.IPlaced,
+  second: IAutoMovieMotionHumanColliders.IPlaced,
+): boolean {
+  if (first === second) return true;
+  return (
+    first.bone === second.bone &&
+    samePoint(first.pose.position, second.pose.position) &&
+    sameTurn(first.pose.rotation, second.pose.rotation) &&
+    (first.shapes === second.shapes ||
+      (first.shapes.length === second.shapes.length &&
+        first.shapes.every((shape: Shape, i: number): boolean =>
+          sameShape(shape, second.shapes[i]!),
+        )))
+  );
 }
 
 /*
- * Check hull coordinates in matching shape lists without serializing them.
- * Primitive dimensions, shape order, transforms and hull counts are already
- * equal by `shapesKey`.
+ * Whether two shapes have one kind, transform and dimensions or hull points.
  */
-function sameHulls(
-  first: IAutoMovieMotionHumanColliders.IPlaced["shapes"],
-  second: IAutoMovieMotionHumanColliders.IPlaced["shapes"],
-): boolean {
-  if (first === second) return true;
-  for (let i: number = 0; i < first.length; ++i) {
-    const shape = first[i]!;
-    if (shape.kind !== "hull") continue;
-    const other = second[i]!;
-    if (other.kind !== "hull") return false;
-    if (shape.points === other.points) continue;
-    for (let j: number = 0; j < shape.points.length; ++j) {
-      const a: IAutoMovieVector3 = shape.points[j]!;
-      const b: IAutoMovieVector3 = other.points[j]!;
-      if (a.x !== b.x || a.y !== b.y || a.z !== b.z) return false;
+function sameShape(first: Shape, second: Shape): boolean {
+  if (
+    !samePoint(first.transform.position, second.transform.position) ||
+    !sameTurn(first.transform.rotation, second.transform.rotation)
+  )
+    return false;
+  switch (first.kind) {
+    case "sphere":
+      return second.kind === "sphere" && first.radius === second.radius;
+    case "capsule":
+      return (
+        second.kind === "capsule" &&
+        first.radius === second.radius &&
+        first.halfLength === second.halfLength
+      );
+    case "box":
+      return (
+        second.kind === "box" &&
+        samePoint(first.halfExtents, second.halfExtents)
+      );
+    case "hull": {
+      if (second.kind !== "hull") return false;
+      const { points }: typeof second = second;
+      return (
+        first.points === points ||
+        (first.points.length === points.length &&
+          first.points.every((point: IAutoMovieVector3, i: number): boolean =>
+            samePoint(point, points[i]!),
+          ))
+      );
     }
   }
-  return true;
+}
+
+/*
+ * Whether two points have equal coordinates.
+ */
+function samePoint(
+  first: IAutoMovieVector3,
+  second: IAutoMovieVector3,
+): boolean {
+  return (
+    first.x === second.x && first.y === second.y && first.z === second.z
+  );
+}
+
+/*
+ * Whether two rotations have equal components.
+ */
+function sameTurn(
+  first: IAutoMovieQuaternion,
+  second: IAutoMovieQuaternion,
+): boolean {
+  return (
+    first.x === second.x &&
+    first.y === second.y &&
+    first.z === second.z &&
+    first.w === second.w
+  );
 }
 
 /*

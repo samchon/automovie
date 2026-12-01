@@ -8,20 +8,26 @@ import type { IHumanCustody } from "./IHumanCustody";
  * release, a later ordinary custody operation supersedes the settled shared
  * path.
  */
-export function guideHumanSharedCarry(
+export function prepareGuideHumanSharedCarry(
   episodes: readonly IAutoMovieMotionHumanSharedCarry.IPreparedEpisode[],
-  seconds: number,
+): (
+  t: number,
   custody: IHumanCustody,
-): IAutoMovieMotionHumanSharedCarry.IPreparedEpisode | undefined {
-  for (let i: number = episodes.length - 1; i >= 0; --i) {
-    const episode: IAutoMovieMotionHumanSharedCarry.IPreparedEpisode =
-      episodes[i]!;
-    if (episode.from >= seconds) continue;
-    return seconds <= episode.to ||
-      (custody.since < episode.to &&
-        (custody.active === undefined || custody.active.from < episode.to))
-      ? episode
-      : undefined;
-  }
-  return undefined;
+) => IAutoMovieMotionHumanSharedCarry.IPreparedEpisode | undefined {
+  return (
+    t: number,
+    custody: IHumanCustody,
+  ): IAutoMovieMotionHumanSharedCarry.IPreparedEpisode | undefined => {
+    for (let i: number = episodes.length - 1; i >= 0; --i) {
+      const episode: IAutoMovieMotionHumanSharedCarry.IPreparedEpisode =
+        episodes[i]!;
+      if (episode.from >= t) continue;
+      return t <= episode.to ||
+        (custody.since < episode.to &&
+          (custody.active === undefined || custody.active.from < episode.to))
+        ? episode
+        : undefined;
+    }
+    return undefined;
+  };
 }

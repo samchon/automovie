@@ -139,15 +139,21 @@ export namespace HumanArmTrajectoryModel {
    * over it less the tolerance a violation is accepted within, so a step the
    * model accepts at its tolerance still lies within the pace.
    * Parameter c: The context.
-   * Parameter k: The interval's first waypoint.
-   * Returns: The bound, millimetres.
+   * Returns: The reader of the bound, millimetres, at the interval's first
+   * waypoint.
    */
-  export function stepLimit(c: IContext, k: number): number {
-    const dt: number = c.times[k + 1]! - c.times[k]!;
-    return (
-      1000 * c.speed((c.times[k]! + c.times[k + 1]!) / 2) * dt -
-      HUMAN_ARM_TRAJECTORY_TOLERANCE
-    );
+  export function prepareStepLimit(c: IContext): (k: number) => number {
+    const { times, speed }: IContext = c;
+    const limits: number[] = [];
+    for (let k: number = 0; k + 1 < times.length; ++k) {
+      const start: number = times[k]!;
+      const end: number = times[k + 1]!;
+      limits.push(
+        1000 * speed((start + end) / 2) * (end - start) -
+          HUMAN_ARM_TRAJECTORY_TOLERANCE,
+      );
+    }
+    return (k: number): number => limits[k]!;
   }
 
   /*
@@ -161,7 +167,7 @@ export namespace HumanArmTrajectoryModel {
     /*
      * The action's original base at a second on its waypoints' clock.
      */
-    at(seconds: number): IHumanArmBase;
+    at(t: number): IHumanArmBase;
   }
 
   /*
@@ -175,7 +181,7 @@ export namespace HumanArmTrajectoryModel {
     /*
      * Actual arm and obstacle geometry at an interior encounter.
      */
-    frame(a: number, seconds: number): IAutoMovieMotionHumanArmGeometry.IFrame;
+    frame(a: number, t: number): IAutoMovieMotionHumanArmGeometry.IFrame;
   }
 
   /*
@@ -224,7 +230,7 @@ export namespace HumanArmTrajectoryModel {
      * (`HumanArmTrajectoryLaid`), kept by its refinements; a problem no trajectory
      * is laid for has no law's pace to read and none bounds it.
      */
-    speed: (seconds: number) => number;
+    speed: (t: number) => number;
     /*
      * Each arm's coordinates one frame before the first waypoint and one after
      * the last, where the arm goes on moving there: a stretch cut from a laid
@@ -443,11 +449,13 @@ export namespace HumanArmTrajectoryModel {
    * first, where the arm leaves its rest, and the last, where it returns,
    * unless the hold lasts to the end (`IContext.open`).
    * Parameter c: The context.
-   * Parameter k: The waypoint.
-   * Returns: Whether the waypoint is solved for.
+   * Returns: The reader of whether a waypoint is solved for.
    */
-  export function inner(c: Pick<IContext, InnerC>, k: number): boolean {
-    return k > 0 && (k < c.n - 1 || (c.open && k === c.n - 1));
+  export function prepareInner(
+    c: Pick<IContext, InnerC>,
+  ): (k: number) => boolean {
+    const last: number = c.open ? c.n - 1 : c.n - 2;
+    return (k: number): boolean => k > 0 && k <= last;
   }
 
   /*
@@ -460,27 +468,29 @@ export namespace HumanArmTrajectoryModel {
    * every iterate.
    * Parameter c: The context.
    * Parameter a: The arm.
-   * Parameter v: The coordinates.
-   * Returns: The coordinates in range.
+   * Returns: The reader of the coordinates in range.
    */
-  export function ranged(
+  export function prepareRanged(
     c: RangeContext,
     a: number,
-    v: readonly number[],
-  ): number[] {
-    const out: number[] = [...v];
-    const xy: number = Math.hypot(out[0]!, out[1]!);
+  ): (v: readonly number[]) => number[] {
     const disc: number = humanArmSwingRadius(c, a);
-    if (xy > disc) {
-      out[0] = (out[0]! * disc) / xy;
-      out[1] = (out[1]! * disc) / xy;
-    }
-    c.free[a]!.forEach((d: number): void => {
-      const b: [number, number] | null | undefined = c.bounds[a]![d];
-      if (b !== null && b !== undefined)
-        out[d] = Math.min(b[1], Math.max(b[0], out[d]!));
-    });
-    return out;
+    const free: readonly number[] = c.free[a]!;
+    const bounds: IContext["bounds"][number] = c.bounds[a]!;
+    return (v: readonly number[]): number[] => {
+      const out: number[] = [...v];
+      const xy: number = Math.hypot(out[0]!, out[1]!);
+      if (xy > disc) {
+        out[0] = (out[0]! * disc) / xy;
+        out[1] = (out[1]! * disc) / xy;
+      }
+      free.forEach((d: number): void => {
+        const b: [number, number] | null | undefined = bounds[d];
+        if (b !== null && b !== undefined)
+          out[d] = Math.min(b[1], Math.max(b[0], out[d]!));
+      });
+      return out;
+    };
   }
 
   /*

@@ -25,4 +25,9 @@ export interface IHumanCustody {
    * flights.
    */
   since: number;
+
+  /*
+   * The carriers' places among the prop's grips, -1 for one there is not.
+   */
+  places: Record<"active" | "steady" | "released", number>;
 }

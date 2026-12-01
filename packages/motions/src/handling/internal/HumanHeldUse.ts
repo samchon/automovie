@@ -115,10 +115,10 @@ export namespace HumanHeldUse {
 
   /*
    * The pose a held tool is used in at a region of the performer's own: the
-   * use's presented key (`HumanGraspUse.presented`) with the region as the
-   * use's place, from the hand as the entry holds it, turned about the line as
-   * the grasp was judged (`HumanGraspUse.presented`'s chooser), the closed hand
-   * kept out of the body.
+   * use's key (`HumanGraspUse.prepare`) with the region as the use's place,
+   * from the hand as the entry holds it, turned about the line as the grasp was
+   * judged (`HumanGraspUse.prepare`'s chooser), the closed hand kept out of the
+   * body.
    * Parameter context: The action's context.
    * Parameter side: The holding hand.
    * Parameter prop: The held prop's subject id.
@@ -126,7 +126,7 @@ export namespace HumanHeldUse {
    * Parameter grasp: The grasp it was taken up by.
    * Parameter region: The region of the performer's own the point is brought to.
    * Returns: The key: the wrist, its rotation and the elbow's hint.
-   * As `HumanGraspUse.presented` does for a point the
+   * As `HumanGraspUse.prepare` does for a point the
    * prop lacks.
    */
   export function key(

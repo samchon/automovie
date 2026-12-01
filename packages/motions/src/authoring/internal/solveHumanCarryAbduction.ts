@@ -48,23 +48,33 @@ export function solveHumanCarryAbduction(
   flexion: number,
 ): number {
   // The trunk's bones, which a carrying forearm keeps clear of.
-  const trunk: readonly AutoMovieHumanoidBone[] = [
-    "hips",
-    "spine",
-    "chest",
-    "upperChest",
-    "neck",
-  ];
+  function trunk(bone: AutoMovieHumanoidBone): boolean {
+    return (
+      bone === "hips" ||
+      bone === "spine" ||
+      bone === "chest" ||
+      bone === "upperChest" ||
+      bone === "neck"
+    );
+  }
   const posture: IAutoMovieMotionHumanPosture = standPosture(
     body,
     { x: 0, y: 0, z: 0 },
     0,
   );
+  const left: boolean = side === "left";
   const limbs: IAutoMovieMotionHumanPosture.LimbGoals = omitHumanLimbs(
     posture.limbs,
-    [`${side}Arm`],
+    [left ? "leftArm" : "rightArm"],
   );
-  const forearm: AutoMovieHumanoidBone = `${side}LowerArm`;
+  const forearm: AutoMovieHumanoidBone = left
+    ? "leftLowerArm"
+    : "rightLowerArm";
+  const upperArm: AutoMovieHumanoidBone = left
+    ? "leftUpperArm"
+    : "rightUpperArm";
+  const lowered: readonly [number, number, number] = [flexion, 0, 0];
+  const straight: readonly [number, number, number] = [0, 0, 0];
   // The forearm's least signed distance to the trunk less the skin at an
   // abduction, metres: negative where it sinks within the skin.
   function clearance(abduction: number): number {
@@ -73,12 +83,19 @@ export function solveHumanCarryAbduction(
       resolveHumanPosture(body, {
         ...posture,
         limbs,
-        joints: {
-          ...posture.joints,
-          [`${side}UpperArm`]: [0, abduction, 0],
-          [forearm]: [flexion, 0, 0],
-          [`${side}Hand`]: [0, 0, 0],
-        },
+        joints: left
+          ? {
+              ...posture.joints,
+              leftUpperArm: [0, abduction, 0],
+              leftLowerArm: lowered,
+              leftHand: straight,
+            }
+          : {
+              ...posture.joints,
+              rightUpperArm: [0, abduction, 0],
+              rightLowerArm: lowered,
+              rightHand: straight,
+            },
       }).pose,
     );
     const placed: IAutoMovieMotionHumanColliders.IPlaced[] =
@@ -87,7 +104,7 @@ export function solveHumanCarryAbduction(
     for (const arm of placed)
       if (arm.bone === forearm)
         for (const other of placed)
-          if (trunk.includes(other.bone))
+          if (trunk(other.bone))
             for (const a of arm.shapes)
               for (const b of other.shapes)
                 least = Math.min(
@@ -103,8 +120,8 @@ export function solveHumanCarryAbduction(
   }
   const range: number =
     AutoMovieEngineKinematics.getConstraint(
-      `${side}UpperArm`,
-      readHumanBone(body, `${side}UpperArm`)?.constraint ?? null,
+      upperArm,
+      readHumanBone(body, upperArm)?.constraint ?? null,
     )?.abduction?.max ?? 90;
   const plumb: number = clearance(0);
   if (plumb >= 0) return 0;

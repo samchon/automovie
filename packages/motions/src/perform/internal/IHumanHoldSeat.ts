@@ -29,7 +29,7 @@ export interface IHumanHoldSeat {
    * The film second of the read the span is solved for, the visit a mounted
    * carrier's socket chain records.
    */
-  seconds: number;
+  time: number;
 
   /*
    * The socket chain's visits read so far.

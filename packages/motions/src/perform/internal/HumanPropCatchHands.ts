@@ -45,12 +45,12 @@ export namespace HumanPropCatchHands {
     /*
      * First film second of the fitted reception.
      */
-    from: number;
+    start: number;
 
     /*
      * Film second when the held state takes custody.
      */
-    until: number;
+    end: number;
   }
 
   /*
@@ -65,11 +65,11 @@ export namespace HumanPropCatchHands {
     if (capturedAt === undefined || launch.sphere === undefined) return [];
     return grips.flatMap(
       (grip: IAutoMovieMotionHumanPerformanceState.IGrip): IApproach[] => {
-        const from: number | undefined = grip.caught?.handContactFrom;
+        const start: number | undefined = grip.caught?.handContactFrom;
         return grip.from === capturedAt &&
           grip.caught?.launch === launch &&
-          from !== undefined
-          ? [{ subject: grip.subject, side: grip.side, from, until: capturedAt }]
+          start !== undefined
+          ? [{ subject: grip.subject, side: grip.side, start, end: capturedAt }]
           : [];
       },
     );
@@ -82,9 +82,9 @@ export namespace HumanPropCatchHands {
     approach: readonly IApproach[],
   ): (t: number, bones: IAutoMovieResolvedBones) => IAutoMovieResolvedBones {
     const hands: readonly IReserved[] = approach.map(
-      ({ side, from, until }: IApproach): IReserved => ({
-        start: from,
-        end: until,
+      ({ side, start, end }: IApproach): IReserved => ({
+        start,
+        end,
         parts: AutoMovieEngineBoneNames.map(
           (bone: AutoMovieHumanoidBone): boolean =>
             catchObjectSphereHands.part(bone, side),

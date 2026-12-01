@@ -5,12 +5,10 @@ import type { IAutoMovieMotionClock } from "@automovie/interface";
  * clock's envelope, rising from `start` to `ready` and falling from `relax` to
  * `end`.
  * Parameter clock: The touch's clock.
- * Parameter seconds: Seconds since the action's start.
- * Returns: A share in [0, 1].
+ * Returns: A weight in [0, 1] at seconds since the action's start.
  */
-export function touchEnvelope(
+export function prepareTouchEnvelope(
   clock: IAutoMovieMotionClock,
-  seconds: number,
-): number {
-  return clock.envelope(["start", "ready"], ["relax", "end"], seconds);
+): (t: number) => number {
+  return clock.envelope(["start", "ready"], ["relax", "end"]);
 }

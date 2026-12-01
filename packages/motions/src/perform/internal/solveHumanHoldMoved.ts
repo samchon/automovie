@@ -1,7 +1,7 @@
 import type { IAutoMovieRigidTransform } from "@automovie/interface";
 
-import type { IHumanHoldMoved } from "./IHumanHoldMoved";
-import { moveHumanHold } from "./moveHumanHold";
+import type { IHumanHoldSeat } from "./IHumanHoldSeat";
+import { prepareMoveHumanHold } from "./moveHumanHold";
 import { solveHumanHoldArrival } from "./solveHumanHoldArrival";
 import { solveHumanHoldSeat } from "./solveHumanHoldSeat";
 
@@ -10,14 +10,12 @@ import { solveHumanHoldSeat } from "./solveHumanHoldSeat";
  * seat it keeps (`solveHumanHoldSeat`), moved to the socket its hand sets the
  * prop on (`solveHumanHoldArrival`).
  */
-export function solveHumanHoldMoved(
-  input: IHumanHoldMoved,
-): IAutoMovieRigidTransform {
-  const kept: IAutoMovieRigidTransform = solveHumanHoldSeat(input);
-  return moveHumanHold(
+export function prepareSolveHumanHoldMoved(
+  input: IHumanHoldSeat,
+): (t: number) => IAutoMovieRigidTransform {
+  return prepareMoveHumanHold(
     input.grip,
-    kept,
+    solveHumanHoldSeat(input),
     solveHumanHoldArrival(input),
-    input.at,
   );
 }

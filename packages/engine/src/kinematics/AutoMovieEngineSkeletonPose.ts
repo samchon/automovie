@@ -118,16 +118,19 @@ export namespace AutoMovieEngineSkeletonPose {
    * admits: it omits the frames and keeps every joint check. A copied or
    * replaced reader declines without being invoked.
    * @param rig A rig prepared here.
-   * @returns The admission of a complete source, with ordinary clinical degrees
-   * and root placement; null requires the consumer's ordinary reader fallback.
+   * @returns The reader of a complete source, with ordinary clinical degrees and
+   * root placement: whether the admission ran; false requires the consumer's
+   * ordinary reader fallback.
    */
   export function prepareAdmitPreparedSkeletonPoseSource(
     rig: IAutoMovieSkeletonPoseResolution.IRig,
-  ): ((pose: IAutoMoviePose) => void) | null {
+  ): (pose: IAutoMoviePose) => boolean {
     const own: IPreparedRigReaders = rig as IPreparedRigReaders;
-    return own.owner !== own || own.resolveMap !== own.admits
-      ? null
-      : own.admit;
+    return (pose: IAutoMoviePose): boolean => {
+      if (own.owner !== own || own.resolveMap !== own.admits) return false;
+      own.admit(pose);
+      return true;
+    };
   }
 
   /**

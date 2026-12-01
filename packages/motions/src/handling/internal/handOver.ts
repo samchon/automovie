@@ -61,7 +61,7 @@ import { humanFramePoint } from "../../posture/internal/humanFramePoint";
  * configuration it carried the prop in to the offer's own solution with the
  * transport's progress and back on the way home; on the way out the prop is
  * turned about the vertical where the arm keeps it upright so, back to the
- * offer's own turn at the handover point (`HumanHandover.upright`); and the
+ * offer's own turn at the handover point (`HumanHandoverUpright.prepared`); and the
  * rest of the body holds the posture it was entered in, a seated giver whose
  * arm alone falls short of the offer leaning its trunk forward over the seat
  * with the arm's trajectory (`HumanSeatedReach`, the place read from the partners'
@@ -248,7 +248,7 @@ export namespace handOver {
     // withdrawal needs, not out flat toward the receiver who now holds it:
     // back to the pre-shape a reach to this grasp opens to, whose thumb-index
     // aperture is the peak aperture for the width the closed grasp spans
-    // (`HumanPreshape.open`, Jeannerod's aperture). GraspIt opens a grasping
+    // (`HumanPreshape.prepareOpen`, Jeannerod's aperture). GraspIt opens a grasping
     // hand only until it is free of contact (graspit 83a6d4c
     // `src/robot.cpp` `Hand::quickOpen`), and MoveIt detaches a held body
     // with its gripper's own release posture before the retreat (moveit2
@@ -454,8 +454,8 @@ export namespace handOver {
             ],
           }),
       contact: "offered",
-      posture: (seconds: number): IAutoMovieMotionHumanPosture =>
-        placed(frameAt(seconds), turn(seconds)),
+      posture: (time: number): IAutoMovieMotionHumanPosture =>
+        placed(frameAt(time), turn(time)),
     };
     // Keep the fitted offer and the shared custody window. Once the fingers
     // open, lay the empty return on a continuous arm branch clear of the body.

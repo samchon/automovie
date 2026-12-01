@@ -28,7 +28,7 @@ export namespace vehicleRide {
   export interface IRide<Link extends string> {
     pose(
       state: IAutoMovieMotionTrajectory.IState,
-      seconds: number,
+      t: number,
     ): IAutoMovieMotionPose<Link>;
     cycles: IAutoMovieMotionCycle[];
     instants: IAutoMovieMotionEntityPlan.IInstant[];
@@ -38,10 +38,10 @@ export namespace vehicleRide {
     settles: boolean;
   }
 
-  /* A body fitted on a surface at a trajectory state and film second. */
+  /* A body fitted on a surface at a trajectory state and time. */
   export type Fitted = (
     state: IAutoMovieMotionTrajectory.IState,
-    seconds: number,
+    t: number,
   ) => IAutoMovieMotionGroundFit.IFit;
 
   /*
@@ -49,20 +49,20 @@ export namespace vehicleRide {
    * carries, probed once, since the points are fixed in the body.
    */
   export function fitted(
-    surface: (seconds: number) => IAutoMovieMotionGround,
+    surface: (t: number) => IAutoMovieMotionGround,
     trajectory: IAutoMovieMotionTrajectory.IPlan,
     contacts: readonly IAutoMovieVector3[],
   ): Fitted | IAutoMovieMotionVehicleDriveFailure {
     function at(
       state: IAutoMovieMotionTrajectory.IState,
-      seconds: number,
+      t: number,
     ):
       | IAutoMovieMotionGroundFit.ISuccess<IAutoMovieMotionGroundFit.IFit>
       | IAutoMovieMotionGroundFit.IFailure {
       return AutoMovieEngineMotionGroundFit.fit({
         contacts,
         placement: state.placement,
-        ground: surface(seconds),
+        ground: surface(t),
       });
     }
     const start: number = trajectory.knots[0]!;
@@ -80,12 +80,12 @@ export namespace vehicleRide {
     // can fail, so every later read succeeds.
     return (
       state: IAutoMovieMotionTrajectory.IState,
-      seconds: number,
+      t: number,
     ): IAutoMovieMotionGroundFit.IFit =>
       (
         at(
           state,
-          seconds,
+          t,
         ) as IAutoMovieMotionGroundFit.ISuccess<IAutoMovieMotionGroundFit.IFit>
       ).value;
   }
@@ -107,8 +107,8 @@ export namespace vehicleRide {
       | IAutoMovieMotionSuspension.ISuccess
       | IAutoMovieMotionSuspension.IFailure =
       AutoMovieEngineMotionSuspension.prepare({
-        acceleration: (seconds: number): IAutoMovieVector3 => {
-          const state: IAutoMovieMotionTrajectory.IState = trajectory.at(seconds);
+        acceleration: (t: number): IAutoMovieVector3 => {
+          const state: IAutoMovieMotionTrajectory.IState = trajectory.at(t);
           const sign: number = state.reverse ? -1 : 1;
           return {
             x: sign * state.speed * state.speed * state.curvature,

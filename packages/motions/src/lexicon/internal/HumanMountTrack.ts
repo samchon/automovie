@@ -23,19 +23,23 @@ import { HumanMountPush } from "./HumanMountPush";
  * Returns: The goal, its pole turned; unchanged for a degenerate leg or a foot
  * already in the knee's plane.
  */
-export function HumanMountTrack(
+export function prepareHumanMountTrack(
   body: IAutoMovieMotionHumanBody,
+): (
   hip: IAutoMovieVector3,
   goal: IAutoMovieHumanLimbGoal,
-): IAutoMovieHumanLimbGoal {
-  const line: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-    goal.point,
-    hip,
-  );
-  if (AutoMovieEngineVector3.length(line) < 1e-9) return goal;
-  const axis: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(line);
-  function turned(degrees: number): IAutoMovieHumanLimbGoal {
-    return {
+) => IAutoMovieHumanLimbGoal {
+  return (
+    hip: IAutoMovieVector3,
+    goal: IAutoMovieHumanLimbGoal,
+  ): IAutoMovieHumanLimbGoal => {
+    const line: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      goal.point,
+      hip,
+    );
+    if (AutoMovieEngineVector3.length(line) < 1e-9) return goal;
+    const axis: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(line);
+    const turned = (degrees: number): IAutoMovieHumanLimbGoal => ({
       ...goal,
       bend: AutoMovieEngineVector3.add(
         hip,
@@ -44,19 +48,19 @@ export function HumanMountTrack(
           AutoMovieEngineVector3.subtract(goal.bend, hip),
         ),
       ),
-    };
-  }
-  const before: number | undefined = HumanMountPush.twist(
-    body,
-    hip,
-    goal,
-  )?.degrees;
-  if (before === undefined || Math.abs(before) < 1e-6) return goal;
-  const after: number | undefined = HumanMountPush.twist(
-    body,
-    hip,
-    turned(before),
-  )?.degrees;
-  if (after === undefined || Math.abs(before - after) < 1e-9) return goal;
-  return turned((before * before) / (before - after));
+    });
+    const before: number | undefined = HumanMountPush.twist(
+      body,
+      hip,
+      goal,
+    )?.degrees;
+    if (before === undefined || Math.abs(before) < 1e-6) return goal;
+    const after: number | undefined = HumanMountPush.twist(
+      body,
+      hip,
+      turned(before),
+    )?.degrees;
+    if (after === undefined || Math.abs(before - after) < 1e-9) return goal;
+    return turned((before * before) / (before - after));
+  };
 }

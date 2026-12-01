@@ -10,6 +10,7 @@ import {
   type IAutoMovieMotionHumanPropFracture,
   type IAutoMoviePhysicalShape,
   type IAutoMovieProjectile,
+  type IAutoMovieProjectileState,
   type IAutoMovieRigidTransform,
   type IAutoMovieVector3,
 } from "@automovie/interface";
@@ -20,12 +21,12 @@ import {
  * lowest collider point reaches the flat floor. The remainder continues on the
  * original prop carrier.
  */
-export function HumanPropFracture<
+export function prepareHumanPropFracture<
   Piece extends IAutoMovieMotionHumanObject.IModel,
 >(
   request: IAutoMovieMotionHumanPropFracture.IRequest<Piece>,
   hit: IAutoMovieInteractionEvent,
-  carrier: (seconds: number) => IAutoMovieRigidTransform,
+  carrier: (t: number) => IAutoMovieRigidTransform,
 ): IAutoMovieMotionHumanPropFracture.IPlan<Piece> | null {
   const split: ReturnType<typeof request.model.broken> = request.model.broken(
     request.budget,
@@ -49,28 +50,28 @@ export function HumanPropFracture<
     ({ id, archetype, velocity }: (typeof split.fragments)[number]) => ({
       fragment: id,
       model: archetype,
-      at: flight(archetype, origin, velocity),
+      at: prepareFlight(archetype, origin, velocity),
     }),
   );
   return {
     contact,
     at(
-      seconds: number,
+      t: number,
     ): readonly IAutoMovieMotionHumanPropFracture.IPlaced<Piece>[] | null {
-      if (seconds < start) return null;
+      if (t < start) return null;
 
       const placed: IAutoMovieMotionHumanPropFracture.IPlaced<Piece>[] = [];
       if (remainder !== null)
         placed.push({
           fragment: null,
           model: remainder,
-          frame: carrier(seconds),
+          frame: carrier(t),
         });
       for (const piece of detached)
         placed.push({
           fragment: piece.fragment,
           model: piece.model,
-          frame: piece.at(seconds - start),
+          frame: piece.at(t - start),
         });
       return placed;
     },
@@ -80,11 +81,11 @@ export function HumanPropFracture<
 /*
  * Prepare world gravity flight and the inelastic floor stop of one fragment.
  */
-function flight(
+function prepareFlight(
   model: IAutoMovieMotionHumanObject.IModel,
   frame: IAutoMovieRigidTransform,
   localVelocity: IAutoMovieVector3,
-): (seconds: number) => IAutoMovieRigidTransform {
+): (t: number) => IAutoMovieRigidTransform {
   const shapes: readonly IAutoMoviePhysicalShape[] = model.shapes?.() ?? [];
   let height: number = Infinity;
   for (const shape of shapes)
@@ -118,19 +119,14 @@ function flight(
     velocity.y < 0
       ? height / (impactSpeed / 2 - velocity.y / 2)
       : velocity.y / gravity + impactSpeed / gravity;
-  const landed: IAutoMovieVector3 = AutoMovieEngineAir.projectileAt(
-    projectile,
-    stop,
-  ).position;
+  const fall: (t: number) => IAutoMovieProjectileState =
+    AutoMovieEngineAir.prepareProjectile(projectile);
   const rest: IAutoMovieVector3 = {
-    ...landed,
+    ...fall(stop).position,
     y: frame.position.y - height,
   };
-  return (seconds: number): IAutoMovieRigidTransform => ({
-    position:
-      seconds < stop
-        ? AutoMovieEngineAir.projectileAt(projectile, seconds).position
-        : { ...rest },
+  return (t: number): IAutoMovieRigidTransform => ({
+    position: t < stop ? fall(t).position : { ...rest },
     rotation: { ...frame.rotation },
   });
 }
@@ -140,5 +136,5 @@ interface IHumanPropFractureDetachedItem<
 > {
   fragment: string;
   model: Piece;
-  at: (seconds: number) => IAutoMovieRigidTransform;
+  at: (t: number) => IAutoMovieRigidTransform;
 }

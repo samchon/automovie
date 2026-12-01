@@ -6,10 +6,10 @@ import type {
 
 import { HUMAN_ARM_SURFACE_PROBE } from "./HUMAN_ARM_SURFACE_PROBE";
 import { placeHumanArm } from "./placeHumanArm";
-import { HumanArmSurfaceLift } from "./HumanArmSurfaceLift";
+import { prepareHumanArmSurfaceLift } from "./HumanArmSurfaceLift";
 import type { HumanArmTrajectoryHalfStep } from "./HumanArmTrajectoryHalfStep";
-import { HumanArmTrajectoryLimits } from "./HumanArmTrajectoryLimits";
-import { HumanArmTrajectoryMaterialSweep } from "./HumanArmTrajectoryMaterialSweep";
+import { prepareHumanArmTrajectoryLimits } from "./HumanArmTrajectoryLimits";
+import { prepareHumanArmTrajectoryMaterialSweep } from "./HumanArmTrajectoryMaterialSweep";
 import { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
 import { HumanArmTrajectoryPairs } from "./HumanArmTrajectoryPairs";
 import { HumanArmTrajectoryRangeExcess } from "./HumanArmTrajectoryRangeExcess";
@@ -63,97 +63,504 @@ import type { IHumanArmSurfaceLiftReading } from "./IHumanArmSurfaceLiftReading"
  * interval's chord readings. Rebuild both there to report every term in the
  * same order as a whole reading.
  * Parameter c: The context.
- * Parameter x: Each arm's coordinates at each waypoint.
- * Parameter kept: An earlier reading of the same context and the waypoints whose
- * coordinates changed since it (`laid[k]` true), every other waypoint's
- * coordinates being those that reading read; absent, every waypoint is read.
  * Parameter contact: The waypoints the clearance is read at, `contact[k]` true: an
  * optimiser's knots; absent, every waypoint.
- * Parameter fixed: The already placed immutable endpoints of a still solve.
- * Returns: The arms placed, the objective, the summed violation and the worst
- * one past its slack, with the pairs, sweeps and crossings the reading found
- * and the waypoints that take part in a violation past the tolerance.
+ * Returns: The reader, at each arm's coordinates at each waypoint, an earlier
+ * reading of the same context and the waypoints whose coordinates changed since
+ * it (`laid[k]` true), every other waypoint's coordinates being those that
+ * reading read, every waypoint read when absent, and the already placed
+ * immutable endpoints of a still solve, of the arms placed, the objective, the
+ * summed violation and the worst one past its slack, with the pairs, sweeps and
+ * crossings the reading found and the waypoints that take part in a violation
+ * past the tolerance.
  */
-export function HumanArmTrajectoryEvaluate(
+export function prepareHumanArmTrajectoryEvaluate(
   c: HumanArmTrajectoryModel.IContext,
+  contact?: readonly boolean[],
+): (
   x: readonly (readonly number[])[][],
   kept?: IHumanArmTrajectoryEvaluateKept,
-  contact?: readonly boolean[],
   fixed?: FixedPlacements,
-): HumanArmTrajectoryModel.IEvaluation {
-  // Whether a waypoint's clearance is read.
-  function reads(k: number): boolean {
-    return contact === undefined || contact[k] === true;
-  }
-  // Whether a waypoint's reading is the earlier one's.
-  function same(k: number): boolean {
-    return kept !== undefined && kept.laid[k] !== true;
-  }
-  // Whether every waypoint of a window is the earlier reading's.
-  function unchanged(from: number, to: number): boolean {
-    if (kept === undefined) return false;
-    for (let g: number = Math.max(0, from); g <= Math.min(c.n - 1, to); ++g)
-      if (!same(g)) return false;
-    return true;
-  }
-  // Each read waypoint's next read waypoint.
-  const following: number[] = new Array<number>(c.n).fill(-1);
-  {
-    let last: number = -1;
-    for (let k: number = 0; k < c.n; ++k) {
-      if (!reads(k)) continue;
-      if (last >= 0) following[last] = k;
-      last = k;
-    }
-  }
-  // Every waypoint places the arm with its collider probes: the pairs read
-  // them at the read waypoints and the sweeps their trajectories through every
-  // waypoint between, whose rows take the Jacobians there.
-  const placed: IAutoMovieMotionHumanArmGeometry.IPlaced[][] = x.map(
-    (
-      arm: readonly (readonly number[])[],
-      a: number,
-    ): IAutoMovieMotionHumanArmGeometry.IPlaced[] =>
-      arm.map(
-        (
-          v: readonly number[],
-          k: number,
-        ): IAutoMovieMotionHumanArmGeometry.IPlaced =>
-          // An earlier placement serves where it holds the collider probes.
-          fixed?.[a]?.[k] ??
-          (same(k) &&
-          kept!.reading.placed[a]![k]!.probes.length > HUMAN_ARM_SURFACE_PROBE
-            ? kept!.reading.placed[a]![k]!
-            : placeHumanArm(c.setups[a]!, c.frames[a]![k]!, v, true)),
-      ),
+) => HumanArmTrajectoryModel.IEvaluation {
+  const n: number = c.n;
+  const times: readonly number[] = c.times;
+  // Whether each waypoint's clearance is read.
+  const reads: readonly boolean[] = times.map(
+    (_: number, k: number): boolean =>
+      contact === undefined || contact[k] === true,
   );
-  // A native material encounter can change when a remote knot changes the
-  // curve's derivatives. Its rows join the chord rows later in this reading.
-  function sameInterval(a: number, k: number): boolean {
-    return (
-      (c.material?.parts[a] ?? -1) < 0 && unchanged(k - 1, following[k]! + 1)
+  // Each read waypoint's next read waypoint.
+  const following: number[] = new Array<number>(n).fill(-1);
+  for (let k: number = n - 1, next: number = -1; k >= 0; --k)
+    if (reads[k] === true) {
+      following[k] = next;
+      next = k;
+    }
+  const inner: ReturnType<typeof HumanArmTrajectoryModel.prepareInner> =
+    HumanArmTrajectoryModel.prepareInner(c);
+  const stepLimit: ReturnType<typeof HumanArmTrajectoryModel.prepareStepLimit> =
+    HumanArmTrajectoryModel.prepareStepLimit(c);
+  const probes: readonly ISpeedProbe[] = c.still ? [] : PROBES;
+  const arms: readonly IArm[] = c.setups.map(
+    (setup: IAutoMovieMotionHumanArmGeometry.ISetup, a: number): IArm => {
+      const native: boolean = (c.material?.parts[a] ?? -1) >= 0;
+      return {
+        native,
+        disc: humanArmSwingRadius(c, a),
+        // How far the hand's far end moves a degree of its turn, millimetres.
+        lever: (1000 * setup.body.measure.hand * Math.PI) / 180,
+        held: c.sites[a]!.map(
+          (
+            site: HumanArmTrajectoryModel.ISite | undefined,
+            k: number,
+          ): IHeldSite | undefined =>
+            site === undefined || !inner(k)
+              ? undefined
+              : {
+                  site,
+                  limits: prepareHumanArmTrajectoryLimits(
+                    site,
+                    c.frames[a]![k]!,
+                  ),
+                },
+        ),
+        material: times.map(
+          (_: number, k: number): MaterialSweep | undefined =>
+            !c.still && native && reads[k] === true && following[k]! >= 0
+              ? prepareHumanArmTrajectoryMaterialSweep(c, a, k, following[k]!)
+              : undefined,
+        ),
+      };
+    },
+  );
+  return (
+    x: readonly (readonly number[])[][],
+    kept?: IHumanArmTrajectoryEvaluateKept,
+    fixed?: FixedPlacements,
+  ): HumanArmTrajectoryModel.IEvaluation => {
+    // Whether a waypoint's reading is the earlier one's.
+    function same(k: number): boolean {
+      return kept !== undefined && kept.laid[k] !== true;
+    }
+    // Whether every waypoint of a window is the earlier reading's.
+    function unchanged(from: number, to: number): boolean {
+      if (kept === undefined) return false;
+      for (let g: number = Math.max(0, from); g <= Math.min(n - 1, to); ++g)
+        if (!same(g)) return false;
+      return true;
+    }
+    // Every waypoint places the arm with its collider probes: the pairs read
+    // them at the read waypoints and the sweeps their trajectories through every
+    // waypoint between, whose rows take the Jacobians there.
+    const placed: IAutoMovieMotionHumanArmGeometry.IPlaced[][] = x.map(
+      (
+        arm: readonly (readonly number[])[],
+        a: number,
+      ): IAutoMovieMotionHumanArmGeometry.IPlaced[] =>
+        arm.map(
+          (
+            v: readonly number[],
+            k: number,
+          ): IAutoMovieMotionHumanArmGeometry.IPlaced =>
+            // An earlier placement serves where it holds the collider probes.
+            fixed?.[a]?.[k] ??
+            (same(k) &&
+            kept!.reading.placed[a]![k]!.probes.length > HUMAN_ARM_SURFACE_PROBE
+              ? kept!.reading.placed[a]![k]!
+              : placeHumanArm(c.setups[a]!, c.frames[a]![k]!, v, true)),
+        ),
     );
-  }
-  // The arm on the way from read waypoint `k` to its neighbour `n`: every
-  // frame between and the neighbour, the trajectory's swept readings read it by.
-  function nearOf(
+    // A native material encounter can change when a remote knot changes the
+    // curve's derivatives. Its rows join the chord rows later in this reading.
+    function sameInterval(a: number, k: number): boolean {
+      return !arms[a]!.native && unchanged(k - 1, following[k]! + 1);
+    }
+    // The arm on the way from read waypoint `k` to its neighbour `m`: every
+    // frame between and the neighbour, the trajectory's swept readings read it by.
+    function nearOf(
+      a: number,
+      k: number,
+      m: number,
+    ): HumanArmTrajectoryHalfStep.INear {
+      return {
+        at: m,
+        placed: placed[a]![m]!,
+        path: placed[a]!
+          .slice(k + 1, m + 1)
+          .map(
+            (
+              arm: IAutoMovieMotionHumanArmGeometry.IPlaced,
+              i: number,
+            ): HumanArmTrajectoryHalfStep.IStep => ({
+              at: k + 1 + i,
+              placed: arm,
+            }),
+          ),
+      };
+    }
+    // The objective's terms and the violations noted, each in its reading's
+    // order, and added up once they are all read.
+    let objective: number = 0;
+    const notes: INote[] = [];
+    const pairs: HumanArmTrajectoryModel.IEvaluation["pairs"] = x.map(
+      (): HumanArmTrajectoryModel.IEvaluation["pairs"][number] => [],
+    );
+    const swept: HumanArmTrajectoryModel.IEvaluation["swept"] = x.map(
+      (): HumanArmTrajectoryModel.IEvaluation["swept"][number] => [],
+    );
+    const lifts: HumanArmTrajectoryModel.IEvaluation["lifts"] = x.map(
+      (): HumanArmTrajectoryModel.IEvaluation["lifts"][number] => [],
+    );
+    const crossing: HumanArmTrajectoryModel.IEvaluation["crossing"] = [];
+    for (let a: number = 0; a < x.length; ++a) {
+      const arm: readonly (readonly number[])[] = x[a]!;
+      const { native, disc, lever, held, material }: IArm = arms[a]!;
+      // A still configuration's waypoints are smoothed among themselves
+      // only: its ends are not part of it.
+      for (let k: number = c.still ? 2 : 0; k < (c.still ? n - 2 : n); ++k)
+        for (const d of c.free[a]!) {
+          // An end's neighbour beyond it: the trajectory beyond a stretch
+          // (`HumanArmTrajectoryModel.IContext.beyond`), or the end itself.
+          const after: readonly number[] | undefined =
+            k === n - 1 ? c.beyond?.after?.[a] : undefined;
+          const before: readonly number[] | undefined =
+            k === 0 ? c.beyond?.before?.[a] : undefined;
+          const acc: number =
+            (after === undefined ? arm[Math.min(n - 1, k + 1)]! : after)[d]! -
+            2 * arm[k]![d]! +
+            (before === undefined ? arm[Math.max(0, k - 1)]! : before)[d]!;
+          objective += HUMAN_ARM_TRAJECTORY_ACCELERATION * acc * acc;
+        }
+      // A still configuration drawn to its anchor.
+      const anchor: readonly number[] | undefined = c.anchor?.[a];
+      if (anchor !== undefined)
+        for (let k: number = 1; k + 1 < n; ++k)
+          for (const d of c.free[a]!) {
+            const off: number = arm[k]![d]! - anchor[d]!;
+            objective += HUMAN_ARM_TRAJECTORY_ACCELERATION * off * off;
+          }
+      for (let k: number = 0; k + 1 < n; ++k) {
+        const dt: number = times[k + 1]! - times[k]!;
+        for (const { probe, path } of probes) {
+          // A probe's travel is read against the arm's own base, so a carried
+          // body's travel is never charged to the arm (`readHumanArmTravelStep`).
+          const step: number =
+            1000 *
+            AutoMovieEngineVector3.length(
+              readHumanArmTravelStep(
+                c.frames[a]![k]!,
+                c.frames[a]![k + 1]!,
+                placed[a]![k]!.probes[probe]![0],
+                placed[a]![k + 1]!.probes[probe]![0],
+              ),
+            );
+          // The path objective uses the elbow and wrist, whose travel also
+          // bounds speed. Read every contributing probe just once.
+          if (path) objective += HUMAN_ARM_TRAJECTORY_LENGTH * step * step;
+          notes.push({
+            excess: step - stepLimit(k),
+            term: "speed",
+            at: k,
+            other: k + 1,
+            slack: 0,
+            what: () =>
+              `probe ${probe} moves ${(step / dt / 1000).toFixed(2)} m/s at ${times[k]!.toFixed(3)} s`,
+          });
+        }
+        // The collider probes swept from a read waypoint to the next.
+        const next: number = following[k]!;
+        const sweeps: HumanArmTrajectorySweep.ISwept[] =
+          c.still || reads[k] !== true || next < 0
+            ? []
+            : sameInterval(a, k)
+              ? kept!.reading.swept[a]![k]!
+              : HumanArmTrajectorySweep.links(
+                  c,
+                  a,
+                  k,
+                  placed[a]!,
+                  nearOf(a, k, next),
+                );
+        // Placed over the trajectory's nearest step.
+        for (const sweep of sweeps)
+          notes.push(
+            sweptNote(sweep, sweep.from, sweep.other, sweep.from, a, k),
+          );
+        swept[a]![k] = sweeps;
+      }
+      for (let k: number = 1; k < n; ++k) {
+        if (!inner(k)) continue;
+        // The ranges at every frame, the trajectory between knots included.
+        notes.push({
+          excess: HumanArmTrajectoryRangeExcess(c, a, arm[k]!, disc),
+          term: "range",
+          at: k,
+          other: -1,
+          slack: 0,
+          what: () => `a coordinate out of its range at ${times[k]!.toFixed(3)} s`,
+        });
+        const task: IHeldSite | undefined = held[k];
+        if (task !== undefined) {
+          const { site, limits }: IHeldSite = task;
+          const at: HumanArmTrajectoryPairs.ILocated =
+            HumanArmTrajectoryPairs.located(
+              c,
+              (b: number): IAutoMovieMotionHumanArmGeometry.IPlaced =>
+                placed[b]![k]!,
+              a,
+              k,
+              site,
+            );
+          const touch: IAutoMovieVector3 = HumanArmTrajectoryPairs.pad(
+            placed[a]![k]!,
+            site.contact,
+          );
+          const off: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+            AutoMovieEngineVector3.subtract(touch, at.point),
+            1000,
+          );
+          const normal: IAutoMovieVector3 | undefined = at.normal;
+          const across: number =
+            normal === undefined ? 0 : AutoMovieEngineVector3.dot(off, normal);
+          const slide: number = AutoMovieEngineVector3.length(
+            normal === undefined
+              ? off
+              : AutoMovieEngineVector3.subtract(
+                  off,
+                  AutoMovieEngineVector3.scale(normal, across),
+                ),
+          );
+          // Keep the site's height on its authored side of the touched solid.
+          const surface: IHumanArmSurfaceLiftReading | undefined =
+            prepareHumanArmSurfaceLift(at)(touch);
+          lifts[a]![k] = surface;
+          const lift: number = 1000 * (surface?.metres ?? 0);
+          notes.push({
+            excess: slide - 1000 * site.disc,
+            term: "site",
+            at: k,
+            other: -1,
+            slack: 0,
+            what: () =>
+              `the hand ${slide.toFixed(1)} mm off its site along the surface at ${times[k]!.toFixed(3)} s, beyond the region's ${(1000 * site.disc).toFixed(0)} mm`,
+          });
+          objective += HUMAN_ARM_TRAJECTORY_SITE * slide * slide;
+          // A touch is met exactly (`HUMAN_ARM_TRAJECTORY_TOUCH`): its whole miss, across the
+          // surface and along it, past that fails the waypoint.
+          if (site.touch === true) {
+            const miss: number = AutoMovieEngineVector3.length(off);
+            if (miss > HUMAN_ARM_TRAJECTORY_TOUCH)
+              notes.push({
+                excess: miss,
+                term: "site",
+                at: k,
+                other: -1,
+                slack:
+                  HUMAN_ARM_TRAJECTORY_TOUCH - HUMAN_ARM_TRAJECTORY_TOLERANCE,
+                what: () =>
+                  `the hand ${miss.toFixed(3)} mm off its touch at ${times[k]!.toFixed(3)} s`,
+              });
+          }
+          notes.push({
+            excess: -lift,
+            term: "lift",
+            at: k,
+            other: -1,
+            slack: 0,
+            what: () =>
+              `the hand ${(-lift).toFixed(1)} mm inside its site at ${times[k]!.toFixed(3)} s`,
+          });
+          objective += HUMAN_ARM_TRAJECTORY_LIFT * lift * lift;
+          for (const limit of limits(at, placed[a]![k]!))
+            notes.push({
+              excess: limit.distance - limit.allowance,
+              term: "limit",
+              at: k,
+              other: -1,
+              slack: 0,
+              what: () =>
+                `a task point ${limit.distance.toFixed(1)} mm off its asked place at ${times[k]!.toFixed(3)} s`,
+            });
+          if (site.rotation !== undefined) {
+            // Read off the asked rotation turned by the hand's twist about the
+            // site's free axis, where it has one (`HumanArmTrajectoryPairs.held`).
+            const turned: number = HumanArmTrajectoryPairs.angle(
+              HumanArmTrajectoryPairs.held(at, site, placed[a]![k]!.hand)!,
+              placed[a]![k]!.hand,
+            );
+            objective += HUMAN_ARM_TRAJECTORY_ROTATION * turned * turned;
+            // A site that declares its contact's freedom holds the hand's frame
+            // in every other turn (`HumanArmTrajectoryTerms.TURN`): a turn past it fails the waypoint,
+            // read where it moves the hand's far end, a hand's length out, so
+            // its excess is in the model's millimetres and is refused exactly
+            // past `HumanArmTrajectoryTerms.TURN`. A site with no declared freedom only weighs its
+            // turn in the objective above, as the arm's comfort may trade it.
+            // A site that rides another arm takes that arm's turn and is not
+            // held here.
+            if (
+              site.freedom !== undefined &&
+              site.on === undefined &&
+              turned > AutoMovieEngineRomTolerance
+            )
+              notes.push({
+                excess: lever * turned,
+                term: "site",
+                at: k,
+                other: -1,
+                slack:
+                  lever * AutoMovieEngineRomTolerance -
+                  HUMAN_ARM_TRAJECTORY_TOLERANCE,
+                what: () =>
+                  `the hand turned ${turned.toFixed(2)}° off its site's attitude at ${times[k]!.toFixed(3)} s`,
+              });
+          }
+        }
+        // Only the pairs the merit and the convex model can use are read
+        // exactly (`HumanArmTrajectoryPairs.CUT`). A waypoint's pairs are a
+        // function of its own placement, so they are the earlier reading's
+        // wherever the waypoint is.
+        const known:
+          | HumanArmTrajectoryModel.IEvaluation["pairs"][number][number]
+          | undefined = same(k) ? kept!.reading.pairs[a]![k] : undefined;
+        const deepest: HumanArmTrajectoryPairs.IPair[] =
+          reads[k] !== true
+            ? []
+            : (known?.deepest ??
+              HumanArmTrajectoryPairs.deepest(
+                c,
+                a,
+                k,
+                placed[a]![k]!,
+                HUMAN_ARM_TRAJECTORY_CHECK,
+              ));
+        const embedded: HumanArmTrajectoryOverlap.IEmbedded[] =
+          known?.embedded ??
+          (reads[k] === true
+            ? HumanArmTrajectoryOverlap.embedded(
+                c,
+                a,
+                k,
+                placed[a]![k]!,
+                HUMAN_ARM_TRAJECTORY_CHECK,
+              )
+            : []);
+        pairs[a]![k] = { deepest, embedded };
+        for (const pair of deepest) {
+          notes.push({
+            excess: pair.short,
+            term: "probe",
+            at: k,
+            other: -1,
+            slack: HUMAN_ARM_TRAJECTORY_SKIN,
+            what: () =>
+              `${nameArmTrajectoryPair(c, a, k, pair.probe, pair.shape)} ${pair.short.toFixed(1)} mm deep at ${times[k]!.toFixed(3)} s`,
+          });
+          // A declared rest is drawn to where its segments meet.
+          if (pair.rested)
+            objective += HUMAN_ARM_TRAJECTORY_LIFT * pair.short * pair.short;
+        }
+        for (const pair of embedded) {
+          notes.push({
+            excess: pair.short,
+            term: "embedded",
+            at: k,
+            other: -1,
+            slack: HUMAN_ARM_TRAJECTORY_SKIN,
+            what: () =>
+              `the body's ${pair.bone} ${pair.short.toFixed(1)} mm inside the arm's ${pair.shape.bone} at ${times[k]!.toFixed(3)} s`,
+          });
+          if (pair.rested)
+            objective += HUMAN_ARM_TRAJECTORY_LIFT * pair.short * pair.short;
+        }
+      }
+      if (!c.still && native)
+        for (let k: number = 0; k + 1 < n; ++k) {
+          const sweepMaterial: MaterialSweep | undefined = material[k];
+          if (sweepMaterial === undefined) continue;
+          const next: number = following[k]!;
+          const found: HumanArmTrajectorySweep.ISwept[] = sweepMaterial(
+            placed[a]![k]!,
+            placed[a]![next]!,
+            pairs[a]!,
+            arm,
+          );
+          for (const sweep of found)
+            notes.push(sweptNote(sweep, k, next, k, a, k));
+          swept[a]![k] = [...swept[a]![k]!, ...found];
+        }
+    }
+    if (x.length === 2)
+      for (let k: number = 1; k < n; ++k) {
+        if (!inner(k)) continue;
+        crossing[k] =
+          (same(k) ? kept!.reading.crossing[k] : undefined) ??
+          (reads[k] === true
+            ? HumanArmTrajectoryOverlap.crossing(
+                c,
+                k,
+                placed[0]![k]!,
+                placed[1]![k]!,
+                HUMAN_ARM_TRAJECTORY_CHECK,
+              )
+            : []);
+        for (const pair of crossing[k]!) {
+          notes.push({
+            excess: pair.short,
+            term: "crossing",
+            at: k,
+            other: -1,
+            slack: HUMAN_ARM_TRAJECTORY_SKIN,
+            what: () =>
+              `probe ${pair.probe} of the ${pair.a === 0 ? "first" : "second"} arm ${pair.short.toFixed(1)} mm inside the other's ${pair.bone} at ${times[k]!.toFixed(3)} s`,
+          });
+          if (pair.rested)
+            objective += HUMAN_ARM_TRAJECTORY_LIFT * pair.short * pair.short;
+        }
+      }
+    return {
+      placed,
+      objective,
+      ...tally(notes, n),
+      pairs,
+      lifts,
+      swept,
+      crossing,
+    };
+  };
+
+  // A sweep past its bound as a violation: it is placed over a step, said after
+  // a waypoint and its shape named at the interval's first.
+  function sweptNote(
+    sweep: HumanArmTrajectorySweep.ISwept,
+    at: number,
+    other: number,
+    after: number,
     a: number,
     k: number,
-    n: number,
-  ): HumanArmTrajectoryHalfStep.INear {
-    const path: HumanArmTrajectoryHalfStep.IStep[] = [];
-    const step: number = n > k ? 1 : -1;
-    for (let g: number = k + step; ; g += step) {
-      path.push({ at: g, placed: placed[a]![g]! });
-      if (g === n) break;
-    }
+  ): INote {
+    const short: number = 1000 * (sweep.lower - sweep.clear);
     return {
-      at: n,
-      placed: placed[a]![n]!,
-      path,
+      excess: short,
+      term: "swept",
+      at,
+      other,
+      slack: 0,
+      what: () =>
+        `${nameArmTrajectoryPair(c, a, k, sweep.probe, sweep.shape)} swept ${short.toFixed(1)} mm deep after ${times[after]!.toFixed(3)} s`,
     };
   }
-  let objective: number = 0;
+}
+
+/*
+ * A reading's violations added up in the order they were noted.
+ */
+function tally(
+  notes: readonly INote[],
+  n: number,
+): Pick<
+  HumanArmTrajectoryModel.IEvaluation,
+  "violation" | "worst" | "placement" | "failing"
+> {
   let violation: number = 0;
   let worst: HumanArmTrajectoryModel.IWorst = {
     value: 0,
@@ -164,53 +571,35 @@ export function HumanArmTrajectoryEvaluate(
   };
   // The worst of every term but the speed (`HumanArmTrajectoryModel.IEvaluation.placement`).
   let placement: HumanArmTrajectoryModel.IWorst = worst;
-  // A clearance miss refuses past its allowance, which keeps a margin below
-  // the audit's own skin (`HUMAN_ARM_TRAJECTORY_SKIN`).
-  // The waypoint the loop below reads, where a violation noted is placed.
-  let here: number = 0;
-  const pairs: HumanArmTrajectoryModel.IEvaluation["pairs"] = x.map(
-    (): HumanArmTrajectoryModel.IEvaluation["pairs"][number] => [],
-  );
-  const swept: HumanArmTrajectoryModel.IEvaluation["swept"] = x.map(
-    (): HumanArmTrajectoryModel.IEvaluation["swept"][number] => [],
-  );
-  const lifts: HumanArmTrajectoryModel.IEvaluation["lifts"] = x.map(
-    (): HumanArmTrajectoryModel.IEvaluation["lifts"][number] => [],
-  );
-  const crossing: HumanArmTrajectoryModel.IEvaluation["crossing"] = [];
-  const failing: boolean[] = new Array<boolean>(c.n).fill(false);
-  // The last waypoint of the interval `here` starts that the violation noted
-  // is read over; -1 for a reading at `here` alone.
-  let interval: number = -1;
-  // A term's refusal axis: a speed asks for time, a task point names its
-  // target, every other term the region.
-  function note(
-    v: number,
-    term: HumanArmTrajectoryEvaluateNoteTerm,
-    what: () => string,
-    slack: number = 0,
-  ): void {
-    if (v <= 0) return;
-    violation += v;
-    // What else bears at this waypoint, read when a site is missed there:
-    // the term that keeps the hand off its site.
+  const failing: boolean[] = new Array<boolean>(n).fill(false);
+  // What else bears at each waypoint, read when a site is missed there: the
+  // term that keeps the hand off its site.
+  const bearing: (IBearing | undefined)[] = [];
+  for (const { excess, term, at, other, slack, what } of notes) {
+    if (excess <= 0) continue;
+    violation += excess;
+    // A clearance miss refuses past its allowance, which keeps a margin below
+    // the audit's own skin (`HUMAN_ARM_TRAJECTORY_SKIN`).
+    const value: number = excess - slack;
     if (
       term !== "site" &&
       term !== "limit" &&
-      v - slack > (bearing[here]?.value ?? -Infinity)
+      value > (bearing[at]?.value ?? -Infinity)
     )
-      bearing[here] = { value: v - slack, what };
-    if (v - slack > HUMAN_ARM_TRAJECTORY_TOLERANCE) {
-      failing[here] = true;
-      if (interval >= 0) failing[interval] = true;
+      bearing[at] = { value, what };
+    if (value > HUMAN_ARM_TRAJECTORY_TOLERANCE) {
+      failing[at] = true;
+      if (other >= 0) failing[other] = true;
     }
-    const over: boolean = v - slack > worst.value;
-    const placing: boolean = term !== "speed" && v - slack > placement.value;
-    if (!over && !placing) return;
+    const over: boolean = value > worst.value;
+    const placing: boolean = term !== "speed" && value > placement.value;
+    if (!over && !placing) continue;
+    // A term's refusal axis: a speed asks for time, a task point names its
+    // target, every other term the region.
     const noted: HumanArmTrajectoryModel.IWorst = {
-      value: v - slack,
+      value,
       what: what(),
-      at: here,
+      at,
       term,
       axis:
         term === "speed" ? "duration" : term === "limit" ? "target" : "region",
@@ -218,326 +607,6 @@ export function HumanArmTrajectoryEvaluate(
     if (over) worst = noted;
     if (placing) placement = noted;
   }
-  const bearing: (IBearing | undefined)[] = [];
-  const n: number = c.n;
-  const times: readonly number[] = c.times;
-  x.forEach((arm: readonly (readonly number[])[], a: number): void => {
-    // A still configuration's waypoints are smoothed among themselves
-    // only: its ends are not part of it.
-    for (let k: number = c.still ? 2 : 0; k < (c.still ? n - 2 : n); ++k)
-      for (const d of c.free[a]!) {
-        // An end's neighbour beyond it: the trajectory beyond a stretch
-        // (`HumanArmTrajectoryModel.IContext.beyond`), or the end itself.
-        const after: readonly number[] | undefined =
-          k === n - 1 ? c.beyond?.after?.[a] : undefined;
-        const before: readonly number[] | undefined =
-          k === 0 ? c.beyond?.before?.[a] : undefined;
-        const acc: number =
-          (after === undefined ? arm[Math.min(n - 1, k + 1)]! : after)[d]! -
-          2 * arm[k]![d]! +
-          (before === undefined ? arm[Math.max(0, k - 1)]! : before)[d]!;
-        objective += HUMAN_ARM_TRAJECTORY_ACCELERATION * acc * acc;
-      }
-    // A still configuration drawn to its anchor.
-    const anchor: readonly number[] | undefined = c.anchor?.[a];
-    if (anchor !== undefined)
-      for (let k: number = 1; k + 1 < n; ++k)
-        for (const d of c.free[a]!) {
-          const off: number = arm[k]![d]! - anchor[d]!;
-          objective += HUMAN_ARM_TRAJECTORY_ACCELERATION * off * off;
-        }
-    for (let k: number = 0; k + 1 < n; ++k) {
-      here = k;
-      interval = k + 1;
-      // A probe's travel is read against the arm's own base, so a carried
-      // body's travel is never charged to the arm (`readHumanArmTravelStep`).
-      function travel(p: number): number {
-        return (
-          1000 *
-          AutoMovieEngineVector3.length(
-            readHumanArmTravelStep(
-              c.frames[a]![k]!,
-              c.frames[a]![k + 1]!,
-              placed[a]![k]!.probes[p]![0],
-              placed[a]![k + 1]!.probes[p]![0],
-            ),
-          )
-        );
-      }
-      const dt: number = times[k + 1]! - times[k]!;
-      const limit: number = HumanArmTrajectoryModel.stepLimit(c, k);
-      for (const p of c.still ? [] : HUMAN_ARM_TRAJECTORY_SPEED) {
-        const step: number = travel(p);
-        // The path objective uses the elbow and wrist, whose travel also
-        // bounds speed. Read every contributing probe just once.
-        if (HUMAN_ARM_TRAJECTORY_PATH.includes(p))
-          objective += HUMAN_ARM_TRAJECTORY_LENGTH * step * step;
-        note(
-          step - limit,
-          "speed",
-          () =>
-            `probe ${p} moves ${(step / dt / 1000).toFixed(2)} m/s at ${times[k]!.toFixed(3)} s`,
-        );
-      }
-      // The collider probes swept from a read waypoint to the next.
-      const next: number = following[k]!;
-      const sweeps: HumanArmTrajectorySweep.ISwept[] =
-        c.still || !reads(k) || next < 0
-          ? []
-          : sameInterval(a, k)
-            ? kept!.reading.swept[a]![k]!
-            : ((): HumanArmTrajectorySweep.ISwept[] => {
-                const near: HumanArmTrajectoryHalfStep.INear = nearOf(
-                  a,
-                  k,
-                  next,
-                );
-                return HumanArmTrajectorySweep.links(c, a, k, placed[a]!, near);
-              })();
-      swept[a]![k] = sweeps;
-      for (const sweep of sweeps) {
-        const short: number = 1000 * (sweep.lower - sweep.clear);
-        // Placed over the trajectory's nearest step.
-        here = sweep.from;
-        interval = sweep.other;
-        note(
-          short,
-          "swept",
-          () =>
-            `${nameArmTrajectoryPair(c, a, k, sweep.probe, sweep.shape)} swept ${short.toFixed(1)} mm deep after ${times[sweep.from]!.toFixed(3)} s`,
-        );
-      }
-      here = k;
-    }
-    interval = -1;
-    for (let k: number = 1; k < n; ++k) {
-      if (!HumanArmTrajectoryModel.inner(c, k)) continue;
-      here = k;
-      // The ranges at every frame, the trajectory between knots included.
-      note(
-        HumanArmTrajectoryRangeExcess(c, a, arm[k]!, humanArmSwingRadius(c, a)),
-        "range",
-        () => `a coordinate out of its range at ${times[k]!.toFixed(3)} s`,
-      );
-      const site: HumanArmTrajectoryModel.ISite | undefined = c.sites[a]![k];
-      if (site !== undefined) {
-        const at: HumanArmTrajectoryPairs.ILocated =
-          HumanArmTrajectoryPairs.located(
-            c,
-            (arm: number): IAutoMovieMotionHumanArmGeometry.IPlaced =>
-              placed[arm]![k]!,
-            a,
-            k,
-            site,
-          );
-        const contact: IAutoMovieVector3 = HumanArmTrajectoryPairs.pad(
-          placed[a]![k]!,
-          site.contact,
-        );
-        const off: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
-          AutoMovieEngineVector3.subtract(contact, at.point),
-          1000,
-        );
-        const normal: IAutoMovieVector3 | undefined = at.normal;
-        const across: number =
-          normal === undefined ? 0 : AutoMovieEngineVector3.dot(off, normal);
-        const slide: number = AutoMovieEngineVector3.length(
-          normal === undefined
-            ? off
-            : AutoMovieEngineVector3.subtract(
-                off,
-                AutoMovieEngineVector3.scale(normal, across),
-              ),
-        );
-        // Keep the site's height on its authored side of the touched solid.
-        const surface: IHumanArmSurfaceLiftReading | undefined =
-          HumanArmSurfaceLift(at, contact);
-        lifts[a]![k] = surface;
-        const lift: number = 1000 * (surface?.metres ?? 0);
-        note(
-          slide - 1000 * site.disc,
-          "site",
-          () =>
-            `the hand ${slide.toFixed(1)} mm off its site along the surface at ${times[k]!.toFixed(3)} s, beyond the region's ${(1000 * site.disc).toFixed(0)} mm`,
-        );
-        objective += HUMAN_ARM_TRAJECTORY_SITE * slide * slide;
-        // A touch is met exactly (`HUMAN_ARM_TRAJECTORY_TOUCH`): its whole miss, across the
-        // surface and along it, past that fails the waypoint.
-        if (site.touch === true) {
-          const miss: number = AutoMovieEngineVector3.length(off);
-          if (miss > HUMAN_ARM_TRAJECTORY_TOUCH)
-            note(
-              miss,
-              "site",
-              () =>
-                `the hand ${miss.toFixed(3)} mm off its touch at ${times[k]!.toFixed(3)} s`,
-              HUMAN_ARM_TRAJECTORY_TOUCH - HUMAN_ARM_TRAJECTORY_TOLERANCE,
-            );
-        }
-        note(
-          -lift,
-          "lift",
-          () =>
-            `the hand ${(-lift).toFixed(1)} mm inside its site at ${times[k]!.toFixed(3)} s`,
-        );
-        objective += HUMAN_ARM_TRAJECTORY_LIFT * lift * lift;
-        for (const limit of HumanArmTrajectoryLimits(
-          site,
-          at,
-          placed[a]![k]!,
-          c.frames[a]![k]!,
-        ))
-          note(
-            limit.distance - limit.allowance,
-            "limit",
-            () =>
-              `a task point ${limit.distance.toFixed(1)} mm off its asked place at ${times[k]!.toFixed(3)} s`,
-          );
-        if (site.rotation !== undefined) {
-          // Read off the asked rotation turned by the hand's twist about the
-          // site's free axis, where it has one (`HumanArmTrajectoryPairs.held`).
-          const turned: number = HumanArmTrajectoryPairs.angle(
-            HumanArmTrajectoryPairs.held(at, site, placed[a]![k]!.hand)!,
-            placed[a]![k]!.hand,
-          );
-          objective += HUMAN_ARM_TRAJECTORY_ROTATION * turned * turned;
-          // A site that declares its contact's freedom holds the hand's frame
-          // in every other turn (`HumanArmTrajectoryTerms.TURN`): a turn past it fails the waypoint,
-          // read where it moves the hand's far end, a hand's length out, so
-          // its excess is in the model's millimetres and is refused exactly
-          // past `HumanArmTrajectoryTerms.TURN`. A site with no declared freedom only weighs its
-          // turn in the objective above, as the arm's comfort may trade it.
-          // A site that rides another arm takes that arm's turn and is not
-          // held here.
-          if (
-            site.freedom !== undefined &&
-            site.on === undefined &&
-            turned > AutoMovieEngineRomTolerance
-          ) {
-            const lever: number =
-              (1000 * c.setups[a]!.body.measure.hand * Math.PI) / 180;
-            note(
-              lever * turned,
-              "site",
-              () =>
-                `the hand turned ${turned.toFixed(2)}° off its site's attitude at ${times[k]!.toFixed(3)} s`,
-              lever * AutoMovieEngineRomTolerance -
-                HUMAN_ARM_TRAJECTORY_TOLERANCE,
-            );
-          }
-        }
-      }
-      // Only the pairs the merit and the convex model can use are read
-      // exactly (`HumanArmTrajectoryPairs.CUT`). A waypoint's pairs are a
-      // function of its own placement, so they are the earlier reading's
-      // wherever the waypoint is.
-      const known:
-        | HumanArmTrajectoryModel.IEvaluation["pairs"][number][number]
-        | undefined = same(k) ? kept!.reading.pairs[a]![k] : undefined;
-      const deepest: HumanArmTrajectoryPairs.IPair[] = !reads(k)
-        ? []
-        : (known?.deepest ??
-          HumanArmTrajectoryPairs.deepest(
-            c,
-            a,
-            k,
-            placed[a]![k]!,
-            HUMAN_ARM_TRAJECTORY_CHECK,
-          ));
-      const embedded: HumanArmTrajectoryOverlap.IEmbedded[] =
-        known?.embedded ??
-        (reads(k)
-          ? HumanArmTrajectoryOverlap.embedded(
-              c,
-              a,
-              k,
-              placed[a]![k]!,
-              HUMAN_ARM_TRAJECTORY_CHECK,
-            )
-          : []);
-      pairs[a]![k] = { deepest, embedded };
-      for (const pair of deepest) {
-        note(
-          pair.short,
-          "probe",
-          () =>
-            `${nameArmTrajectoryPair(c, a, k, pair.probe, pair.shape)} ${pair.short.toFixed(1)} mm deep at ${times[k]!.toFixed(3)} s`,
-          HUMAN_ARM_TRAJECTORY_SKIN,
-        );
-        // A declared rest is drawn to where its segments meet.
-        if (pair.rested)
-          objective += HUMAN_ARM_TRAJECTORY_LIFT * pair.short * pair.short;
-      }
-      for (const pair of embedded) {
-        note(
-          pair.short,
-          "embedded",
-          () =>
-            `the body's ${pair.bone} ${pair.short.toFixed(1)} mm inside the arm's ${pair.shape.bone} at ${times[k]!.toFixed(3)} s`,
-          HUMAN_ARM_TRAJECTORY_SKIN,
-        );
-        if (pair.rested)
-          objective += HUMAN_ARM_TRAJECTORY_LIFT * pair.short * pair.short;
-      }
-    }
-    if (!c.still && (c.material?.parts[a] ?? -1) >= 0) {
-      for (let k: number = 0; k + 1 < n; ++k) {
-        const next: number = following[k]!;
-        if (!reads(k) || next < 0) continue;
-        const material: HumanArmTrajectorySweep.ISwept[] =
-          HumanArmTrajectoryMaterialSweep(
-            c,
-            a,
-            k,
-            next,
-            placed[a]![k]!,
-            placed[a]![next]!,
-            pairs[a]!,
-            x[a]!,
-          );
-        here = k;
-        interval = next;
-        for (const sweep of material) {
-          swept[a]![k]!.push(sweep);
-          const short: number = 1000 * (sweep.lower - sweep.clear);
-          note(
-            short,
-            "swept",
-            () =>
-              `${nameArmTrajectoryPair(c, a, k, sweep.probe, sweep.shape)} swept ${short.toFixed(1)} mm deep after ${times[k]!.toFixed(3)} s`,
-          );
-        }
-      }
-      interval = -1;
-    }
-  });
-  if (x.length === 2)
-    for (let k: number = 1; k < n; ++k) {
-      if (!HumanArmTrajectoryModel.inner(c, k)) continue;
-      crossing[k] =
-        (same(k) ? kept!.reading.crossing[k] : undefined) ??
-        (reads(k)
-          ? HumanArmTrajectoryOverlap.crossing(
-              c,
-              k,
-              placed[0]![k]!,
-              placed[1]![k]!,
-              HUMAN_ARM_TRAJECTORY_CHECK,
-            )
-          : []);
-      for (const pair of crossing[k]!) {
-        here = k;
-        note(
-          pair.short,
-          "crossing",
-          () =>
-            `probe ${pair.probe} of the ${pair.a === 0 ? "first" : "second"} arm ${pair.short.toFixed(1)} mm inside the other's ${pair.bone} at ${times[k]!.toFixed(3)} s`,
-          HUMAN_ARM_TRAJECTORY_SKIN,
-        );
-        if (pair.rested)
-          objective += HUMAN_ARM_TRAJECTORY_LIFT * pair.short * pair.short;
-      }
-    }
   // A missed site or task point names what kept the hand off it: an
   // obstacle, a speed or another arm, as read at the same waypoint.
   function held(
@@ -550,18 +619,126 @@ export function HumanArmTrajectoryEvaluate(
       : { ...w, what: `${w.what}, held off by ${by.what()}` };
   }
   return {
-    placed,
-    objective,
     violation,
     worst: held(worst),
     placement: held(placement),
-    pairs,
-    lifts,
-    swept,
-    crossing,
     failing,
   };
 }
+
+/*
+ * One violation a reading notes.
+ */
+interface INote {
+  /*
+   * How far past its bound, millimetres or coordinate units; none at or below
+   * zero.
+   */
+  excess: number;
+
+  /*
+   * The term it breaks.
+   */
+  term: HumanArmTrajectoryEvaluateNoteTerm;
+
+  /*
+   * The waypoint it is placed at.
+   */
+  at: number;
+
+  /*
+   * The last waypoint of the interval that one starts; -1 for a reading at it
+   * alone.
+   */
+  other: number;
+
+  /*
+   * What the excess may be before it refuses.
+   */
+  slack: number;
+
+  /*
+   * Its words, read only for a refusal.
+   */
+  what: () => string;
+}
+
+/*
+ * What every reading reads of one arm.
+ */
+interface IArm {
+  /*
+   * Whether it has native material encounters.
+   */
+  native: boolean;
+
+  /*
+   * The radius of its chart's disc.
+   */
+  disc: number;
+
+  /*
+   * How far the hand's far end moves a degree of its turn, millimetres.
+   */
+  lever: number;
+
+  /*
+   * Its site at each waypoint solved for; none where the hand holds none.
+   */
+  held: readonly (IHeldSite | undefined)[];
+
+  /*
+   * Its native encounters over the interval each read waypoint starts.
+   */
+  material: readonly (MaterialSweep | undefined)[];
+}
+
+/*
+ * A site an arm's hand holds at a waypoint.
+ */
+interface IHeldSite {
+  /*
+   * The site.
+   */
+  site: HumanArmTrajectoryModel.ISite;
+
+  /*
+   * Its task points.
+   */
+  limits: ReturnType<typeof prepareHumanArmTrajectoryLimits>;
+}
+
+/*
+ * An interval's native encounters.
+ */
+type MaterialSweep = ReturnType<typeof prepareHumanArmTrajectoryMaterialSweep>;
+
+/*
+ * A probe whose travel the speed bounds.
+ */
+interface ISpeedProbe {
+  /*
+   * The probe.
+   */
+  probe: number;
+
+  /*
+   * Whether its travel is of the path's objective too.
+   */
+  path: boolean;
+}
+
+/*
+ * The speed-bounded probes, in their order.
+ */
+const PROBES: readonly ISpeedProbe[] = HUMAN_ARM_TRAJECTORY_SPEED.map(
+  (probe: number): ISpeedProbe => ({
+    probe,
+    path: HUMAN_ARM_TRAJECTORY_PATH.some(
+      (path: number): boolean => path === probe,
+    ),
+  }),
+);
 
 /*
  * The alternatives of `HumanArmTrajectoryEvaluateNoteTerm`'s site.

@@ -3,20 +3,19 @@ import type {
   IAutoMovieMotionHumanProp,
   IAutoMovieMotionHumanSegment,
 } from "@automovie/interface";
-import { findHumanProp } from "./findHumanProp";
 
 /*
- * The spans of HumanPerformanceGrips.assemble.
+ * A prop's spans in the order they begin: the ones its definition states, where
+ * the performance declares it, and the ones the actions placed so far give.
  */
 export function collectHumanGrips(
-  self: IAutoMovieMotionHumanPerformanceState,
+  self: Pick<IAutoMovieMotionHumanPerformanceState, "people">,
   subject: string,
+  definition: IAutoMovieMotionHumanProp | undefined,
 ): IAutoMovieMotionHumanPerformanceState.IGrip[] {
   const out: IAutoMovieMotionHumanPerformanceState.IGrip[] = [];
   const worn: IAutoMovieMotionHumanPerformanceState.IGrip[] = [];
 
-  const definition: IAutoMovieMotionHumanProp | undefined =
-    findHumanProp(self, subject)?.prop;
   // A fixture bears the hands that grip it and is never carried by them.
   if (definition?.fixed === true) return out;
   const declared: IAutoMovieMotionHumanProp.IWorn | undefined =

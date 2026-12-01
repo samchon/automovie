@@ -32,6 +32,7 @@ import { humanPlacedRoot } from "../../compose/internal/humanPlacedRoot";
 import { humanPlacedWrist } from "../../compose/internal/humanPlacedWrist";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { motionClock } from "../../compose/internal/motionClock";
+import { prepareMotionClockEnvelope } from "../../compose/internal/prepareMotionClockEnvelope";
 import { motionManner } from "../../compose/internal/motionManner";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
@@ -220,12 +221,16 @@ export namespace gymnastics {
     // first half and the swing over its second, then the swing undone over
     // the exit's first half and the fold over its second, so at every
     // instant the hands or the feet bear.
-    function fold(s: number): number {
-      return clock.envelope(["start", "handsDown"], ["release", "end"], s);
-    }
-    function swing(s: number): number {
-      return clock.envelope(["handsDown", "inverted"], ["relax", "release"], s);
-    }
+    const fold: (t: number) => number = prepareMotionClockEnvelope(
+      clock,
+      ["start", "handsDown"],
+      ["release", "end"],
+    );
+    const swing: (t: number) => number = prepareMotionClockEnvelope(
+      clock,
+      ["handsDown", "inverted"],
+      ["relax", "release"],
+    );
     const primitives: IAutoMovieMotionHumanPrimitive[] = [
       {
         channels: ["root", "trunk"],
@@ -233,10 +238,10 @@ export namespace gymnastics {
         to: clock.duration,
         write: (
           posture: IAutoMovieMotionHumanPosture,
-          s: number,
+          t: number,
         ): IAutoMovieMotionHumanPosture => {
-          const folded: number = fold(s);
-          const swung: number = swing(s);
+          const folded: number = fold(t);
+          const swung: number = swing(t);
           const pitched: IAutoMovieMotionHumanPosture = {
             ...posture,
             pitch: posture.pitch + DOWN * folded + (inverted - DOWN) * swung,
@@ -292,7 +297,11 @@ export namespace gymnastics {
         rotation: context.entry.feet[side].rotation,
       };
       const ankleRest: IAutoMovieVector3 =
-        body.rest[AutoMovieEngineBoneIndex[`${side}Foot`]]!;
+        body.rest[
+          side === "left"
+            ? AutoMovieEngineBoneIndex.leftFoot
+            : AutoMovieEngineBoneIndex.rightFoot
+        ]!;
       primitives.push(
         placeHumanLeg({
           body,
@@ -301,7 +310,7 @@ export namespace gymnastics {
           to: clock.duration,
           placement: (
             posture: IAutoMovieMotionHumanPosture,
-            s: number,
+            t: number,
           ): IAutoMovieMotionHumanFoot.IPlacement => {
             // The straight leg's ankle and foot as the pitched body carries them.
             const turn: IAutoMovieQuaternion = humanPostureHeading(posture);
@@ -312,9 +321,9 @@ export namespace gymnastics {
               ),
               rotation: turn,
             };
-            return humanLegPhraseBetween(stance, carried, swing(s));
+            return humanLegPhraseBetween(stance, carried, swing(t));
           },
-          planted: (s: number): boolean => swing(s) <= 0,
+          planted: (t: number): boolean => swing(t) <= 0,
         }),
       );
     }

@@ -1,25 +1,21 @@
-import type {
-  IAutoMovieMotionWeaponPath,
-  IAutoMovieVector3,
-} from "@automovie/interface";
+import type { IAutoMovieMotionWeaponPath } from "@automovie/interface";
 
 import type { IHumanWeaponAxis } from "./IHumanWeaponAxis";
-import { readHumanWeaponSample } from "./readHumanWeaponSample";
+import { prepareHumanWeaponSample } from "./readHumanWeaponSample";
 
 /*
  * Read several weapons' axes at one exact film second.
  * Parameter weapons: The consumer's ordered demand.
- * Parameter seconds: The film second.
- * Returns: One axis per weapon, in the weapons' order.
+ * Returns: One axis per weapon at a film second, in the weapons' order.
  */
-export function humanWeaponSampleSample(
+export function prepareHumanWeaponSampleSample(
   weapons: readonly IAutoMovieMotionWeaponPath[],
-  seconds: number,
-): readonly IHumanWeaponAxis[] {
-  return weapons.map((weapon: IAutoMovieMotionWeaponPath): IHumanWeaponAxis => {
-    const chain: IAutoMovieMotionWeaponPath.IChain | undefined = weapon.chain;
-    if (chain === undefined) return readHumanWeaponSample(weapon, seconds);
-    const ends: readonly IAutoMovieVector3[] = chain.ends(seconds);
-    return [ends[chain.index]!, ends[chain.index + 1]];
-  });
+): (t: number) => readonly IHumanWeaponAxis[] {
+  const axes: readonly ((t: number) => IHumanWeaponAxis)[] = weapons.map(
+    prepareHumanWeaponSample,
+  );
+  return (t: number): readonly IHumanWeaponAxis[] =>
+    axes.map((axis: (t: number) => IHumanWeaponAxis): IHumanWeaponAxis =>
+      axis(t),
+    );
 }

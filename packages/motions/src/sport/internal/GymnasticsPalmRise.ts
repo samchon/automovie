@@ -34,68 +34,81 @@ import { GymnasticsPalmRiseData } from "./GymnasticsPalmRiseData";
  * Returns: The goal and the finger joints, unchanged and empty while the wrist
  * is within range.
  */
-export function GymnasticsPalmRise(
+export function prepareGymnasticsPalmRise(
   side: AutoMovieHumanSide,
+  fingers: IAutoMovieVector3,
+): (
   goal: IAutoMovieHumanLimbGoal,
   shoulder: IAutoMovieVector3,
   knuckle: IAutoMovieVector3,
-  fingers: IAutoMovieVector3,
-): GymnasticsPalmRise.IRise {
-  if (goal.rotation === undefined) return { goal, joints: {} };
+) => GymnasticsPalmRise.IRise {
   const up: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
-  const forearm: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-    AutoMovieEngineVector3.subtract(shoulder, goal.point),
+  const axis: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
+    AutoMovieEngineVector3.cross(up, fingers),
   );
-  const extension: number =
-    (Math.atan2(
-      AutoMovieEngineVector3.dot(forearm, up),
-      -AutoMovieEngineVector3.dot(forearm, fingers),
-    ) *
-      180) /
-    Math.PI;
-  const rise: number = Math.min(
-    GymnasticsPalmRiseData.KNUCKLE,
-    Math.max(
-      0,
-      extension -
-        (GymnasticsPalmRiseData.WRIST - GymnasticsPalmRiseData.MARGIN),
-    ),
-  );
-  if (rise <= 0) return { goal, joints: {} };
-  const turn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.fromAxisAngle(
-    AutoMovieEngineVector3.normalize(AutoMovieEngineVector3.cross(up, fingers)),
-    rise,
-  );
-  const pivot: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-    goal.point,
-    AutoMovieEngineQuaternion.rotateVector(goal.rotation, knuckle),
-  );
-  const joints: IAutoMovieMotionHumanPosture["joints"] = {};
-  for (const finger of GymnasticsPalmRiseData.FINGERS)
-    joints[`${side}${finger}Proximal` as AutoMovieHumanoidBone] = [-rise, 0, 0];
-  // The thumb's tip lies ahead of the knuckle line too; its only joint
-  // that extends is the interphalangeal, which takes back what of the rise
-  // its range allows.
-  joints[`${side}ThumbDistal` as AutoMovieHumanoidBone] = [
-    -Math.min(rise, GymnasticsPalmRiseData.THUMB_IP),
-    0,
-    0,
-  ];
-  return {
-    goal: {
-      ...goal,
-      point: AutoMovieEngineVector3.add(
-        pivot,
-        AutoMovieEngineQuaternion.rotateVector(
-          turn,
-          AutoMovieEngineVector3.subtract(goal.point, pivot),
+  // The fingers' proximal joints and the thumb's distal joint of the hand.
+  const proximal: readonly AutoMovieHumanoidBone[] =
+    GymnasticsPalmRiseData.FINGERS.map(
+      (finger: string): AutoMovieHumanoidBone =>
+        `${side}${finger}Proximal` as AutoMovieHumanoidBone,
+    );
+  const thumb: AutoMovieHumanoidBone =
+    `${side}ThumbDistal` as AutoMovieHumanoidBone;
+  return (
+    goal: IAutoMovieHumanLimbGoal,
+    shoulder: IAutoMovieVector3,
+    knuckle: IAutoMovieVector3,
+  ): GymnasticsPalmRise.IRise => {
+    if (goal.rotation === undefined) return { goal, joints: {} };
+    const forearm: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
+      AutoMovieEngineVector3.subtract(shoulder, goal.point),
+    );
+    const extension: number =
+      (Math.atan2(
+        AutoMovieEngineVector3.dot(forearm, up),
+        -AutoMovieEngineVector3.dot(forearm, fingers),
+      ) *
+        180) /
+      Math.PI;
+    const rise: number = Math.min(
+      GymnasticsPalmRiseData.KNUCKLE,
+      Math.max(
+        0,
+        extension -
+          (GymnasticsPalmRiseData.WRIST - GymnasticsPalmRiseData.MARGIN),
+      ),
+    );
+    if (rise <= 0) return { goal, joints: {} };
+    const turn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.fromAxisAngle(
+      axis,
+      rise,
+    );
+    const pivot: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+      goal.point,
+      AutoMovieEngineQuaternion.rotateVector(goal.rotation, knuckle),
+    );
+    const joints: IAutoMovieMotionHumanPosture["joints"] = {};
+    for (const bone of proximal) joints[bone] = [-rise, 0, 0];
+    // The thumb's tip lies ahead of the knuckle line too; its only joint
+    // that extends is the interphalangeal, which takes back what of the rise
+    // its range allows.
+    joints[thumb] = [-Math.min(rise, GymnasticsPalmRiseData.THUMB_IP), 0, 0];
+    return {
+      goal: {
+        ...goal,
+        point: AutoMovieEngineVector3.add(
+          pivot,
+          AutoMovieEngineQuaternion.rotateVector(
+            turn,
+            AutoMovieEngineVector3.subtract(goal.point, pivot),
+          ),
         ),
-      ),
-      rotation: AutoMovieEngineQuaternion.normalize(
-        AutoMovieEngineQuaternion.multiply(turn, goal.rotation),
-      ),
-    },
-    joints,
+        rotation: AutoMovieEngineQuaternion.normalize(
+          AutoMovieEngineQuaternion.multiply(turn, goal.rotation),
+        ),
+      },
+      joints,
+    };
   };
 }
 

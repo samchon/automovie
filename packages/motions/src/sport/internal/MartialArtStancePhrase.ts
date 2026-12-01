@@ -156,29 +156,30 @@ export function MartialArtStancePhrase(
     to: clock.duration,
     write: (
       posture: IAutoMovieMotionHumanPosture,
-      seconds: number,
+      t: number,
       _before?: IAutoMovieMotionHumanPrimitive.Reader,
     ): IAutoMovieMotionHumanPosture => {
-      const shown: number = open(seconds);
-      const advance: number = fore.progress(seconds);
-      const recover: number = back.progress(seconds);
+      const shown: number = open(t);
+      const advance: number = fore.progress(t);
+      const recover: number = back.progress(t);
       const transfer: number =
         form.weight[0] + form.weight[1] * advance - form.weight[2] * recover;
       // The moving foot points its toes in the air (`StrikingFootPoint`).
-      const ankles: ReturnType<typeof StrikingTarget.feet> = {
-        ...feet,
-        [lead]: StrikingFootPoint(
-          body,
-          lead,
-          humanLegArc(
-            feet[lead],
-            finish,
-            (form.lift ?? 0.025) * m.stature,
-            shown,
-          ),
-          Math.sin(Math.PI * shown),
+      const moving: IAutoMovieMotionHumanFoot.IPlacement = StrikingFootPoint(
+        body,
+        lead,
+        humanLegArc(
+          feet[lead],
+          finish,
+          (form.lift ?? 0.025) * m.stature,
+          shown,
         ),
-      };
+        Math.sin(Math.PI * shown),
+      );
+      const ankles: ReturnType<typeof StrikingTarget.feet> =
+        lead === "left"
+          ? { ...feet, left: moving }
+          : { ...feet, right: moving };
       const centre: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(
         feet[rear].ankle,
         finish.ankle,
@@ -196,11 +197,9 @@ export function MartialArtStancePhrase(
         body,
         centre,
         yaw,
-        {
-          left: feet.left.ankle,
-          right: feet.right.ankle,
-          [lead]: finish.ankle,
-        },
+        lead === "left"
+          ? { left: finish.ankle, right: feet.right.ankle }
+          : { left: feet.left.ankle, right: finish.ankle },
         form.knee,
       );
       const joints: IAutoMovieMotionHumanPosture["joints"] =
@@ -217,11 +216,10 @@ export function MartialArtStancePhrase(
       // These forms bear on the visible sole. The generic striking goals
       // lock the MTP joint above it, so an ankle rotated by the range fit
       // can leave that joint fixed while shifting the ball on the floor.
-      for (const side of ["left", "right"] as const) {
-        const key = `${side}Leg` as const;
-        const goal = goals[key];
-        if (goal?.planted) goals[key] = { ...goal, contact: sole[side] };
-      }
+      if (goals.leftLeg?.planted)
+        goals.leftLeg = { ...goals.leftLeg, contact: sole.left };
+      if (goals.rightLeg?.planted)
+        goals.rightLeg = { ...goals.rightLeg, contact: sole.right };
       const minimumKnee: number =
         HUMAN_POSTURE_KNEE + shown * (form.knee - HUMAN_POSTURE_KNEE);
       return lowerHumanPosture(
@@ -249,7 +247,19 @@ export function MartialArtStancePhrase(
       : undefined;
   const fist: boolean = karate || guard !== undefined;
   const sides: readonly AutoMovieHumanSide[] = ["left", "right"];
-  for (const side of sides)
+  for (const side of sides) {
+    const arm: number = m.upperArm + m.forearm;
+    const outward: number = side === "left" ? 1 : -1;
+    const near: IAutoMovieVector3 = {
+      x: (karate ? 0.75 : -0.5) * outward * m.forearmRadius,
+      y: (karate ? -0.72 : -0.34) * m.upperArm,
+      z: (karate ? 0.25 : 0.32) * arm,
+    };
+    const far: IAutoMovieVector3 = {
+      x: (karate ? -0.5 : 0) * outward * m.forearmRadius,
+      y: -0.22 * m.upperArm,
+      z: (karate ? 0.62 : 0.65) * arm,
+    };
     primitives.push(
       ...AutoMovieMotionHumanPlaced.arm({
         body,
@@ -270,7 +280,7 @@ export function MartialArtStancePhrase(
         bend: fist ? "tucked" : "front",
         place: (
           posture: IAutoMovieMotionHumanPosture,
-          seconds: number,
+          t: number,
         ): ReturnType<IAutoMovieMotionHumanPlaced.IArm["place"]> => {
           // Hand sites ride the lowering torso. The shared grid's standing
           // heights would lift the hands relative to the shoulders as the
@@ -283,8 +293,6 @@ export function MartialArtStancePhrase(
             ),
             yaw: posture.yaw,
           };
-          const arm: number = m.upperArm + m.forearm;
-          const outward: number = side === "left" ? 1 : -1;
           const facing: IAutoMovieVector3 = humanFramePoint(
             { ...frame, origin: { x: 0, y: 0, z: 0 } },
             { x: 0, y: 0, z: 1 },
@@ -304,18 +312,8 @@ export function MartialArtStancePhrase(
               ),
               facing,
             };
-          const near: IAutoMovieVector3 = {
-            x: (karate ? 0.75 : -0.5) * outward * m.forearmRadius,
-            y: (karate ? -0.72 : -0.34) * m.upperArm,
-            z: (karate ? 0.25 : 0.32) * arm,
-          };
-          const far: IAutoMovieVector3 = {
-            x: (karate ? -0.5 : 0) * outward * m.forearmRadius,
-            y: -0.22 * m.upperArm,
-            z: (karate ? 0.62 : 0.65) * arm,
-          };
-          const advance: number = fore.progress(seconds);
-          const recover: number = back.progress(seconds);
+          const advance: number = fore.progress(t);
+          const recover: number = back.progress(t);
           const swing: number = karate
             ? side === lead
               ? 1 - recover
@@ -337,6 +335,7 @@ export function MartialArtStancePhrase(
         },
       }),
     );
+  }
   return composeMotionHumanAction({
     base: humanBaseStill(clock.duration, start, contact),
     clock,

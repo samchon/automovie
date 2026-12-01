@@ -182,7 +182,7 @@ export namespace touchClock {
      */
     region: (
       target: IAutoMovieMotionTarget,
-    ) => ReturnType<ReturnType<typeof touchRegion.reader>>;
+    ) => ReturnType<ReturnType<typeof touchRegion.prepareReader>>;
 
     /*
      * The touching part of the hand.

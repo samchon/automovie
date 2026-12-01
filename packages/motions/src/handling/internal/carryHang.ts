@@ -3,7 +3,6 @@ import type {
   AutoMovieMotionHumanActionKey,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionLaw,
-  IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanCarryHang,
   IAutoMovieMotionHumanPhases,
@@ -66,28 +65,19 @@ export namespace carryHang {
   export const SECONDS: number = 3;
 
   /*
-   * Plan a carry with hanging arms.
+   * Plan a carry with hanging arms: the law, composed of the public commands.
    * Parameter context: The action's context.
    * Returns: The plan.
    * When the carry's length is not positive.
    */
-  export function plan(
-    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanCarryHang.IParams>,
-  ): IAutoMovieMotionHumanActionPlan {
-    return authored.plan(context);
-  }
+  export const plan: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanCarryHang.IParams>["plan"] =
+    AutoMovieMotionHumanAuthoring.law({
+      name,
+      interrupts,
+      overlay,
+      plan: act,
+    }).plan;
 }
-
-/*
- * The law, composed of the public commands.
- */
-const authored: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanCarryHang.IParams> =
-  AutoMovieMotionHumanAuthoring.law({
-    name: carryHang.name,
-    interrupts: carryHang.interrupts,
-    overlay: carryHang.overlay,
-    plan: act,
-  });
 
 /*
  * The act: the walk beneath, each holding arm let down and its prop kept.

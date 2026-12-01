@@ -16,47 +16,48 @@ import { HumanArmClearance } from "../../posture/internal/HumanArmClearance";
 
 /*
  * An arm's joint angles read off a solved pose.
- * Parameter pose: The pose.
  * Parameter side: The arm.
- * Returns: The angles; a joint the pose does not carry reads zero.
+ * Returns: The angles' reader, at a pose; a joint the pose does not carry reads
+ * zero.
  */
-export function humanArmAnglesAngles(
-  pose: IAutoMoviePose,
+export function prepareHumanArmAnglesAngles(
   side: AutoMovieHumanSide,
-): IAutoMovieMotionHumanArmAngles.IAngles {
-  function read(
-    joint: IAutoMovieJointPose | undefined,
-  ): readonly [number, number, number] {
-    return [joint?.flexion ?? 0, joint?.abduction ?? 0, joint?.twist ?? 0];
-  }
+): (pose: IAutoMoviePose) => IAutoMovieMotionHumanArmAngles.IAngles {
   const upperBone: AutoMovieHumanoidBone = `${side}UpperArm`;
   const lowerBone: AutoMovieHumanoidBone = `${side}LowerArm`;
   const handBone: AutoMovieHumanoidBone = `${side}Hand`;
-  let upper: IAutoMovieJointPose | undefined;
-  let lower: IAutoMovieJointPose | undefined;
-  let hand: IAutoMovieJointPose | undefined;
-  const fingers: Partial<
-    Record<AutoMovieHumanoidBone, readonly [number, number, number]>
-  > = {};
-  for (const joint of pose.joints) {
-    if (joint.bone === upperBone && upper === undefined) upper = joint;
-    if (joint.bone === lowerBone && lower === undefined) lower = joint;
-    if (joint.bone === handBone && hand === undefined) hand = joint;
-    if (
-      HumanArmClearance.DIGITS.test(joint.bone) &&
-      joint.bone.startsWith(side)
-    )
-      fingers[joint.bone] = [
-        joint.flexion ?? 0,
-        joint.abduction ?? 0,
-        joint.twist ?? 0,
-      ];
-  }
-  return {
-    upper: read(upper),
-    lower: read(lower),
-    hand: read(hand),
-    fingers,
+  return (pose: IAutoMoviePose): IAutoMovieMotionHumanArmAngles.IAngles => {
+    let upper: IAutoMovieJointPose | undefined;
+    let lower: IAutoMovieJointPose | undefined;
+    let hand: IAutoMovieJointPose | undefined;
+    const fingers: Partial<
+      Record<AutoMovieHumanoidBone, readonly [number, number, number]>
+    > = {};
+    for (const joint of pose.joints) {
+      if (joint.bone === upperBone && upper === undefined) upper = joint;
+      if (joint.bone === lowerBone && lower === undefined) lower = joint;
+      if (joint.bone === handBone && hand === undefined) hand = joint;
+      if (
+        HumanArmClearance.DIGITS.test(joint.bone) &&
+        joint.bone.startsWith(side)
+      )
+        fingers[joint.bone] = angles(joint);
+    }
+    return {
+      upper: angles(upper),
+      lower: angles(lower),
+      hand: angles(hand),
+      fingers,
+    };
   };
+}
+
+/*
+ * A joint's angles, zero for a joint the pose does not carry.
+ */
+function angles(
+  joint: IAutoMovieJointPose | undefined,
+): readonly [number, number, number] {
+  return [joint?.flexion ?? 0, joint?.abduction ?? 0, joint?.twist ?? 0];
 }
 

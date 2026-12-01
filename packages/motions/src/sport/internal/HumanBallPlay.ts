@@ -209,8 +209,9 @@ export namespace HumanBallPlay {
         "A rectangle gate's up must be a unit vector in its plane",
       );
 
-    function point(seconds: number): IAutoMovieVector3 {
-      const frame: IAutoMovieRigidTransform = performance.prop(ball, seconds);
+    const inside: ReturnType<typeof prepareInside> = prepareInside(gate);
+    function point(t: number): IAutoMovieVector3 {
+      const frame: IAutoMovieRigidTransform = performance.prop(ball, t);
       return AutoMovieEngineVector3.add(
         frame.position,
         AutoMovieEngineQuaternion.rotateVector(frame.rotation, offset),
@@ -238,7 +239,7 @@ export namespace HumanBallPlay {
           else high = middle;
         }
         const met: IAutoMovieVector3 = point(high);
-        if (inside(gate, met)) return { seconds: high, point: met };
+        if (inside(met)) return { seconds: high, point: met };
       }
       before = after;
       distance = next;
@@ -249,29 +250,35 @@ export namespace HumanBallPlay {
   /*
    * Whether a point on the gate plane lies inside the gate's region.
    */
-  function inside(
+  function prepareInside(
     gate: IAutoMovieMotionHumanBallPlay.IGate,
-    at: IAutoMovieVector3,
-  ): boolean {
-    const local: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-      at,
-      gate.centre,
-    );
-    if (gate.kind === "disc") {
-      const along: number = AutoMovieEngineVector3.dot(local, gate.normal);
-      return (
-        AutoMovieEngineVector3.length(local) ** 2 - along ** 2 <=
-        gate.radius ** 2 + 1e-12
-      );
-    }
+  ): (at: IAutoMovieVector3) => boolean {
+    if (gate.kind === "disc")
+      return (at: IAutoMovieVector3): boolean => {
+        const local: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+          at,
+          gate.centre,
+        );
+        const along: number = AutoMovieEngineVector3.dot(local, gate.normal);
+        return (
+          AutoMovieEngineVector3.length(local) ** 2 - along ** 2 <=
+          gate.radius ** 2 + 1e-12
+        );
+      };
     const across: IAutoMovieVector3 = AutoMovieEngineVector3.cross(
       gate.up,
       gate.normal,
     );
-    return (
-      Math.abs(AutoMovieEngineVector3.dot(local, across)) <= gate.halfWidth &&
-      Math.abs(AutoMovieEngineVector3.dot(local, gate.up)) <= gate.halfHeight
-    );
+    return (at: IAutoMovieVector3): boolean => {
+      const local: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+        at,
+        gate.centre,
+      );
+      return (
+        Math.abs(AutoMovieEngineVector3.dot(local, across)) <= gate.halfWidth &&
+        Math.abs(AutoMovieEngineVector3.dot(local, gate.up)) <= gate.halfHeight
+      );
+    };
   }
 
   /*

@@ -75,14 +75,19 @@ export function layGymnasticsWheelFoot(
       true,
       edge,
     );
+    const planted: IAutoMovieHumanLimbGoal = humanLegGoal(
+      body,
+      posture,
+      side,
+      placed,
+      true,
+    );
     const low: number = minima(
       poseBones(
         body,
         resolveHumanPosture(body, {
           ...posture,
-          limbs: {
-            [`${side}Leg`]: humanLegGoal(body, posture, side, placed, true),
-          },
+          limbs: side === "left" ? { leftLeg: planted } : { rightLeg: planted },
         }).pose,
         bones,
       ),

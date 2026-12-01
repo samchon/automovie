@@ -21,6 +21,7 @@ import { jumpLandingHeading } from "./jumpLandingHeading";
 import { jumpPhases } from "./jumpPhases";
 import { prepareJumpTakeoff } from "./jumpTakeoff";
 import { humanFootOffset } from "../../posture/internal/humanFootOffset";
+import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
 import { jumpPathUnwrap } from "./jumpPath";
 import { prepareJumpAirborneKnee } from "./jumpAirborne";
 import { readUpright } from "../locomotion/standUpright";
@@ -34,11 +35,7 @@ import { humanFootHeading } from "../../posture/internal/humanFootHeading";
 import { humanFootPivot } from "../../posture/internal/humanFootPivot";
 import { humanFootPitch } from "../../posture/internal/humanFootPitch";
 import { JUMP_BLEND } from "./JUMP_BLEND";
-import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 
 /*
  * A jump's content is a take-off, a flight and a landing, so its balance is
@@ -181,13 +178,11 @@ export function planJump(
   const supportPitch: number = humanFootPitch(support.rotation);
   // A foot still in its heel rocker comes down about its heel first; the
   // push then rises about the toes' joint of the flat foot.
-  const heel: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-    support.ankle,
-    AutoMovieEngineQuaternion.rotateVector(
-      support.rotation,
-      humanFootOffset(body, takeoff, "heel"),
-    ),
-  );
+  const heel: IAutoMovieVector3 = prepareHumanFootPoint(
+    body,
+    takeoff,
+    "heel",
+  )(support);
   const flat: IAutoMovieMotionHumanFoot.IPlacement =
     supportPitch > 0
       ? humanFootPivot(
@@ -199,13 +194,11 @@ export function planJump(
           0,
         )
       : support;
-  const ball: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-    flat.ankle,
-    AutoMovieEngineQuaternion.rotateVector(
-      flat.rotation,
-      humanFootOffset(body, takeoff, "mtp"),
-    ),
-  );
+  const ball: IAutoMovieVector3 = prepareHumanFootPoint(
+    body,
+    takeoff,
+    "mtp",
+  )(flat);
   const upright: IAutoMovieMotionHumanStandUpright.IAlignment =
     readUpright(body);
   const model: IAutoMovieResolveCenterOfMass.IModel = body.massModel;

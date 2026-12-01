@@ -94,7 +94,7 @@ export namespace HumanMountedAids {
     /*
      * The transition it cues, local seconds.
      */
-    at: number;
+    time: number;
   }
 
   /*
@@ -121,30 +121,30 @@ export namespace HumanMountedAids {
     aids.forEach((aid: IAutoMovieMotionHumanMounted.IAid, i: number): void => {
       AutoMovieMotionHumanRefusal.Bound.above(`aids.${i}.latency`, aid.latency, 0, "s");
       for (const c of cue(aid.cue)) {
-        const at: number = c.seconds - start;
-        if (at < 0 || at > duration) continue;
-        if (at - aid.latency < 0)
+        const time: number = c.seconds - start;
+        if (time < 0 || time > duration) continue;
+        if (time - aid.latency < 0)
           throw new AutoMovieMotionHumanRefusal({
             kind: "parameter",
             axis: `aids.${i}.latency`,
             value: aid.latency,
-            feasible: { kind: "range", minimum: 0, maximum: at, unit: "s" },
-            reason: `the ${aid.kind} for the transition at ${at.toFixed(3)} s would begin before the performance`,
+            feasible: { kind: "range", minimum: 0, maximum: time, unit: "s" },
+            reason: `the ${aid.kind} for the transition at ${time.toFixed(3)} s would begin before the performance`,
             fix: "shorten the latency or begin the performance earlier",
           });
         out.push({
           kind: aid.kind,
           ...(aid.side === undefined ? {} : { side: aid.side }),
-          onset: at - aid.latency,
-          at,
+          onset: time - aid.latency,
+          time,
         });
       }
     });
     if (aided !== undefined)
       for (const c of cue(aided)) {
-        const at: number = c.seconds - start;
-        if (at < 0 || at > duration) continue;
-        if (!out.some((g: IGiven): boolean => Math.abs(g.at - at) < 1e-6))
+        const time: number = c.seconds - start;
+        if (time < 0 || time > duration) continue;
+        if (!out.some((g: IGiven): boolean => Math.abs(g.time - time) < 1e-6))
           throw new AutoMovieMotionHumanRefusal({
             kind: "parameter",
             axis: "aided",
@@ -161,14 +161,16 @@ export namespace HumanMountedAids {
    * How far an aid is given at a second: rising over `RISE` from its onset,
    * full until its transition, released over `RELEASE`.
    * Parameter aid: The aid.
-   * Parameter at: Local seconds.
-   * Returns: The weight, 0 to 1.
+   * Returns: A reader of local seconds, giving the weight, 0 to 1.
    */
-  export function weight(aid: IGiven, at: number): number {
-    if (at <= aid.onset || at >= aid.at + RELEASE) return 0;
-    if (at < aid.at)
-      return AutoMovieEngineMotionSampling.minimumJerkShare(Math.min(1, (at - aid.onset) / RISE));
-    return AutoMovieEngineMotionSampling.minimumJerkShare(1 - (at - aid.at) / RELEASE);
+  export function prepareWeight(aid: IGiven): (t: number) => number {
+    const released: number = aid.time + RELEASE;
+    return (t: number): number => {
+      if (t <= aid.onset || t >= released) return 0;
+      if (t < aid.time)
+        return AutoMovieEngineMotionSampling.minimumJerkShare(Math.min(1, (t - aid.onset) / RISE));
+      return AutoMovieEngineMotionSampling.minimumJerkShare(1 - (t - aid.time) / RELEASE);
+    };
   }
 
   /*
@@ -176,65 +178,75 @@ export namespace HumanMountedAids {
    * along the rein, carried out from the neck or across it.
    * Parameter aids: The aids given.
    * Parameter side: The hand.
-   * Parameter at: Local seconds.
-   * Parameter grip: The rein where the carrier has it.
    * Parameter forearm: The forearm's length, metres.
-   * Returns: The moved grip.
+   * Returns: A reader of local seconds and the rein where the carrier has it,
+   * giving the moved grip.
    */
-  export function rein(
+  export function prepareRein(
     aids: readonly IGiven[],
     side: AutoMovieHumanSide,
-    at: number,
-    grip: HumanRideHands.IMaterialGrip,
     forearm: number,
-  ): HumanRideHands.IMaterialGrip {
-    let point: IAutoMovieVector3 = grip.point;
-    for (const aid of aids) {
-      if (aid.side !== undefined && aid.side !== side) continue;
-      const w: number = weight(aid, at);
-      if (w === 0) continue;
-      if (aid.kind === "takeUp" && grip.axis !== undefined)
-        point = AutoMovieEngineVector3.add(
-          point,
-          AutoMovieEngineVector3.scale(grip.axis, -TAKE_UP * forearm * w),
-        );
-      if (aid.kind === "shake") {
-        const phase: number =
-          (at - aid.onset) / Math.max(1e-6, aid.at - aid.onset);
-        point = AutoMovieEngineVector3.add(point, {
-          x: 0,
-          y:
-            SHAKE *
-            forearm *
-            w *
-            Math.sin(2 * Math.PI * WAVES * Math.min(1, phase)),
-          z: 0,
-        });
+  ): (
+    t: number,
+    grip: HumanRideHands.IMaterialGrip,
+  ) => HumanRideHands.IMaterialGrip {
+    const own: IGiven[] = aids.filter(
+      (aid: IGiven): boolean => aid.side === undefined || aid.side === side,
+    );
+    const weights: IWeighed[] = own.map(
+      (aid: IGiven): IWeighed => ({ aid, weight: prepareWeight(aid) }),
+    );
+    const takeUp: number = -TAKE_UP * forearm;
+    const shake: number = SHAKE * forearm;
+    const flick: number = FLICK * forearm;
+    const across: number = ACROSS * forearm;
+    return (
+      t: number,
+      grip: HumanRideHands.IMaterialGrip,
+    ): HumanRideHands.IMaterialGrip => {
+      let point: IAutoMovieVector3 = grip.point;
+      for (const { aid, weight } of weights) {
+        const w: number = weight(t);
+        if (w === 0) continue;
+        if (aid.kind === "takeUp" && grip.axis !== undefined)
+          point = AutoMovieEngineVector3.add(
+            point,
+            AutoMovieEngineVector3.scale(grip.axis, takeUp * w),
+          );
+        if (aid.kind === "shake") {
+          const phase: number =
+            (t - aid.onset) / Math.max(1e-6, aid.time - aid.onset);
+          point = AutoMovieEngineVector3.add(point, {
+            x: 0,
+            y: shake * w * Math.sin(2 * Math.PI * WAVES * Math.min(1, phase)),
+            z: 0,
+          });
+        }
+        if (aid.kind === "whipTouch" && grip.axis !== undefined)
+          point = AutoMovieEngineVector3.add(
+            point,
+            AutoMovieEngineVector3.scale(
+              AutoMovieEngineVector3.normalize(AutoMovieEngineVector3.add(grip.axis, { x: 0, y: 1, z: 0 })),
+              flick * w,
+            ),
+          );
+        if (
+          (aid.kind === "openRein" || aid.kind === "neckRein") &&
+          grip.axis !== undefined
+        ) {
+          const out: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
+            AutoMovieEngineVector3.cross({ x: 0, y: 1, z: 0 }, grip.axis),
+          );
+          const sign: number =
+            (side === "left" ? 1 : -1) * (aid.kind === "openRein" ? 1 : -1);
+          point = AutoMovieEngineVector3.add(
+            point,
+            AutoMovieEngineVector3.scale(out, sign * across * w),
+          );
+        }
       }
-      if (aid.kind === "whipTouch" && grip.axis !== undefined)
-        point = AutoMovieEngineVector3.add(
-          point,
-          AutoMovieEngineVector3.scale(
-            AutoMovieEngineVector3.normalize(AutoMovieEngineVector3.add(grip.axis, { x: 0, y: 1, z: 0 })),
-            FLICK * forearm * w,
-          ),
-        );
-      if (
-        (aid.kind === "openRein" || aid.kind === "neckRein") &&
-        grip.axis !== undefined
-      ) {
-        const out: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-          AutoMovieEngineVector3.cross({ x: 0, y: 1, z: 0 }, grip.axis),
-        );
-        const sign: number =
-          (side === "left" ? 1 : -1) * (aid.kind === "openRein" ? 1 : -1);
-        point = AutoMovieEngineVector3.add(
-          point,
-          AutoMovieEngineVector3.scale(out, sign * ACROSS * forearm * w),
-        );
-      }
-    }
-    return point === grip.point ? grip : { ...grip, point };
+      return point === grip.point ? grip : { ...grip, point };
+    };
   }
 
   /*
@@ -242,59 +254,76 @@ export namespace HumanMountedAids {
    * its foot about the ball on the stirrup, the heel drawn in (squeeze) or up
    * and back (kick); a seat aid tips the pelvis back.
    * Parameter aids: The aids given.
-   * Parameter at: Local seconds.
-   * Parameter posture: The posture, in the carrier frame.
-   * Returns: The posture with its legs and pelvis moved.
+   * Returns: A reader of local seconds and the posture in the carrier frame,
+   * giving the posture with its legs and pelvis moved.
    */
-  export function body(
+  export function prepareBody(
     aids: readonly IGiven[],
-    at: number,
+  ): (
+    t: number,
     posture: IAutoMovieMotionHumanPosture,
-  ): IAutoMovieMotionHumanPosture {
-    let out: IAutoMovieMotionHumanPosture = posture;
-    for (const aid of aids) {
-      const w: number = weight(aid, at);
-      if (w === 0) continue;
-      if (aid.kind === "seat") out = { ...out, pitch: out.pitch - SEAT * w };
-      if (aid.kind !== "squeeze" && aid.kind !== "kick") continue;
-      for (const side of ["left", "right"] as const) {
-        if (aid.side !== undefined && aid.side !== side) continue;
-        const goal: IAutoMovieHumanLimbGoal | undefined =
-          out.limbs[`${side}Leg`];
-        if (goal?.contact === undefined || goal.rotation === undefined)
-          continue;
-        const axis: IAutoMovieVector3 =
-          aid.kind === "kick"
-            ? AutoMovieEngineQuaternion.rotateVector(goal.rotation, { x: 1, y: 0, z: 0 })
-            : { x: 0, y: side === "left" ? -1 : 1, z: 0 };
-        const turn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.fromAxisAngle(
-          axis,
-          (aid.kind === "kick" ? HEEL : -HEEL) * w,
-        );
-        const ball: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-          goal.point,
-          AutoMovieEngineQuaternion.rotateVector(goal.rotation, goal.contact),
-        );
-        const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
-          turn,
-          goal.rotation,
-        );
-        out = {
-          ...out,
-          limbs: {
-            ...out.limbs,
-            [`${side}Leg`]: {
-              ...goal,
-              rotation,
-              point: AutoMovieEngineVector3.subtract(
-                ball,
-                AutoMovieEngineQuaternion.rotateVector(rotation, goal.contact),
-              ),
-            },
-          },
-        };
+  ) => IAutoMovieMotionHumanPosture {
+    const weights: IWeighed[] = aids.map(
+      (aid: IGiven): IWeighed => ({ aid, weight: prepareWeight(aid) }),
+    );
+    return (
+      t: number,
+      posture: IAutoMovieMotionHumanPosture,
+    ): IAutoMovieMotionHumanPosture => {
+      let out: IAutoMovieMotionHumanPosture = posture;
+      for (const { aid, weight } of weights) {
+        const w: number = weight(t);
+        if (w === 0) continue;
+        if (aid.kind === "seat") out = { ...out, pitch: out.pitch - SEAT * w };
+        if (aid.kind !== "squeeze" && aid.kind !== "kick") continue;
+        for (const side of ["left", "right"] as const) {
+          if (aid.side !== undefined && aid.side !== side) continue;
+          const goal: IAutoMovieHumanLimbGoal | undefined =
+            side === "left" ? out.limbs.leftLeg : out.limbs.rightLeg;
+          if (goal?.contact === undefined || goal.rotation === undefined)
+            continue;
+          const axis: IAutoMovieVector3 =
+            aid.kind === "kick"
+              ? AutoMovieEngineQuaternion.rotateVector(goal.rotation, { x: 1, y: 0, z: 0 })
+              : { x: 0, y: side === "left" ? -1 : 1, z: 0 };
+          const turn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.fromAxisAngle(
+            axis,
+            (aid.kind === "kick" ? HEEL : -HEEL) * w,
+          );
+          const ball: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+            goal.point,
+            AutoMovieEngineQuaternion.rotateVector(goal.rotation, goal.contact),
+          );
+          const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+            turn,
+            goal.rotation,
+          );
+          const moved: IAutoMovieHumanLimbGoal = {
+            ...goal,
+            rotation,
+            point: AutoMovieEngineVector3.subtract(
+              ball,
+              AutoMovieEngineQuaternion.rotateVector(rotation, goal.contact),
+            ),
+          };
+          out = {
+            ...out,
+            limbs:
+              side === "left"
+                ? { ...out.limbs, leftLeg: moved }
+                : { ...out.limbs, rightLeg: moved },
+          };
+        }
       }
-    }
-    return out;
+      return out;
+    };
+  }
+
+  /*
+   * An aid with the reader of its weight.
+   */
+  interface IWeighed {
+    aid: IGiven;
+    weight: (t: number) => number;
   }
 }

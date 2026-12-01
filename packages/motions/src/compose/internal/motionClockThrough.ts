@@ -10,26 +10,25 @@ import type { IAutoMovieMotionClock } from "@automovie/interface";
  * Parameter clock: The clock.
  * Parameter window: The instants the movement starts, passes the point and ends
  * at.
- * Parameter seconds: Seconds since the action's start.
- * Returns: 0 until the start, 1 at the point, the overshoot's share after it.
+ * Returns: At seconds since the action's start, 0 until the start, 1 at the
+ * point, the overshoot's share after it.
  */
-export function motionClockThrough(
+export function prepareMotionClockThrough(
   clock: IAutoMovieMotionClock,
   window: readonly [string, string, string],
-  seconds: number,
-): number {
+): (t: number) => number {
   const a: number = clock.at(window[0]);
   const b: number = clock.at(window[1]);
   const c: number = clock.at(window[2]);
-  if (b - a < 1e-12) return seconds >= b ? 1 : 0;
+  if (b - a < 1e-12) return (t: number): number => (t >= b ? 1 : 0);
   const arrested: boolean = c - b < 1e-9;
   const k: number = arrested ? 0.5 : (b - a) / (c - a);
-  const u: number =
-    seconds <= b || arrested
-      ? k * clock.linear(window[0], window[1], seconds)
-      : k + (1 - k) * clock.linear(window[1], window[2], seconds);
-  return (
-    AutoMovieEngineMotionSampling.minimumJerkShare(u) /
-    AutoMovieEngineMotionSampling.minimumJerkShare(k)
-  );
+  const passed: number = AutoMovieEngineMotionSampling.minimumJerkShare(k);
+  const before: (t: number) => number = clock.linear(window[0], window[1]);
+  const after: (t: number) => number = clock.linear(window[1], window[2]);
+  return (t: number): number => {
+    const u: number =
+      t <= b || arrested ? k * before(t) : k + (1 - k) * after(t);
+    return AutoMovieEngineMotionSampling.minimumJerkShare(u) / passed;
+  };
 }

@@ -4,35 +4,36 @@ export namespace AutoMovieEngineKeyframeSearch {
   export type Tie = "previous" | "next";
 
   /**
-   * Find the first key at or after a sample time.
+   * Prepare the search for the first key at or after a time.
    *
    * Keys must be nondecreasing. Equal times select the first matching key, so
    * this can find the earliest ending span at a shared boundary. To sample the
-   * span itself, also compare the sample time to the selected span's start.
+   * span itself, also compare the time to the selected span's start.
    *
    * @param length The number of keys, which may be zero.
    * @param timeAt The time of a key, in seconds, by its zero-based index.
-   * @param time The sample time, in seconds.
-   * @returns The first qualifying index, or `length` when none qualifies.
+   * @returns A reader of the first qualifying index at `t` seconds, or `length`
+   *   when none qualifies.
    */
-  export function firstAtOrAfter(
+  export function prepareFirstAtOrAfter(
     length: number,
     timeAt: (index: number) => number,
-    time: number,
-  ): number {
+  ): (t: number) => number {
     // Godot's lower-bound Span::bisect (core/templates/span.h).
-    let low: number = 0;
-    let high: number = length;
-    while (low < high) {
-      const middle: number = low + Math.floor((high - low) / 2);
-      if (timeAt(middle) < time) low = middle + 1;
-      else high = middle;
-    }
-    return low;
+    return (t: number): number => {
+      let low: number = 0;
+      let high: number = length;
+      while (low < high) {
+        const middle: number = low + Math.floor((high - low) / 2);
+        if (timeAt(middle) < t) low = middle + 1;
+        else high = middle;
+      }
+      return low;
+    };
   }
 
   /**
-   * Find the first key strictly after a sample time, as C++'s
+   * Prepare the search for the first key strictly after a time, as C++'s
    * `std::upper_bound` does.
    *
    * Keys must be nondecreasing. Every key equal to the time is passed over, so
@@ -40,31 +41,32 @@ export namespace AutoMovieEngineKeyframeSearch {
    *
    * @param length The number of keys, which may be zero.
    * @param timeAt The time of a key, in seconds, by its zero-based index.
-   * @param time The sample time, in seconds.
-   * @returns The first qualifying index, or `length` when none qualifies.
+   * @returns A reader of the first qualifying index at `t` seconds, or `length`
+   *   when none qualifies.
    */
-  export function firstAfter(
+  export function prepareFirstAfter(
     length: number,
     timeAt: (index: number) => number,
-    time: number,
-  ): number {
-    let low: number = 0;
-    let high: number = length;
-    while (low < high) {
-      const middle: number = low + Math.floor((high - low) / 2);
-      if (timeAt(middle) <= time) low = middle + 1;
-      else high = middle;
-    }
-    return low;
+  ): (t: number) => number {
+    return (t: number): number => {
+      let low: number = 0;
+      let high: number = length;
+      while (low < high) {
+        const middle: number = low + Math.floor((high - low) / 2);
+        if (timeAt(middle) <= t) low = middle + 1;
+        else high = middle;
+      }
+      return low;
+    };
   }
 
-  /** A closed interval of a clock, both ends included, in seconds. */
+  /** An interval of a clock, its start in and its end out, in seconds. */
   export interface IInterval {
-    /** The first included second. */
-    readonly from: number;
+    /** The first second it holds. */
+    readonly start: number;
 
-    /** The last included second. */
-    readonly to: number;
+    /** The second it ends at, which it does not hold. */
+    readonly end: number;
   }
 
   /**
@@ -72,68 +74,66 @@ export namespace AutoMovieEngineKeyframeSearch {
    * winning where intervals overlap: a list of phases or overrides in priority
    * order, read once per frame.
    *
-   * Intervals may overlap, nest or share an end; an interval whose `to` is
-   * before its `from` holds nothing. Prepared once in `O(n log n)`; each read
+   * Intervals may overlap, nest or share an end; an interval whose `end` is not
+   * after its `start` holds nothing. Prepared once in `O(n log n)`; each read
    * is `O(log n)`. Sorted, disjoint intervals that at most touch are read by
    * one search of their ends; any others are stored on a segment tree over
    * their ends (de Berg, Cheong, van Kreveld and Overmars 2008,
    * "Computational Geometry", 3rd ed., section 10.3), with each end and each
-   * gap between two ends as its own leaf, so a shared end can have a different
-   * owner from the gaps on either side.
+   * gap between two ends as its own leaf.
    *
    * The read is the stabbing query of the `intervaltree` package's
-   * `IntervalTree.at` (chaimleib/intervaltree, Apache-2.0) with both ends
-   * closed, answered with the earliest-listed interval instead of the set.
+   * `IntervalTree.at` (chaimleib/intervaltree, Apache-2.0), answered with the
+   * earliest-listed interval instead of the set.
    *
    * @param intervals The intervals, highest priority first.
-   * @returns A reader of the earliest-listed interval holding a time, both
-   *   ends included, or `undefined` where none does.
+   * @returns A reader of the earliest-listed interval holding a time, its start
+   *   in and its end out, or `undefined` where none does.
    */
-  export function firstContaining<T extends IInterval>(
+  export function prepareFirstContaining<T extends IInterval>(
     intervals: readonly T[],
-  ): (time: number) => T | undefined {
+  ): (t: number) => T | undefined {
     const admitted: T[] = intervals.filter(
-      (entry: T): boolean => entry.from <= entry.to,
+      (entry: T): boolean => entry.start < entry.end,
     );
     const only: T | undefined = admitted[0];
     if (admitted.length < 2)
-      return (time: number): T | undefined =>
-        only !== undefined && time >= only.from && time <= only.to
+      return (t: number): T | undefined =>
+        only !== undefined && only.start <= t && t < only.end
           ? only
           : undefined;
     if (
       admitted.every(
         (entry: T, index: number): boolean =>
-          index === 0 || entry.from >= admitted[index - 1]!.to,
+          index === 0 || entry.start >= admitted[index - 1]!.end,
       )
     ) {
-      function endAt(index: number): number {
-        return admitted[index]!.to;
-      }
-      return (time: number): T | undefined => {
-        const entry: T | undefined =
-          admitted[firstAtOrAfter(admitted.length, endAt, time)];
-        return entry !== undefined && time >= entry.from ? entry : undefined;
+      const unended: (t: number) => number = prepareFirstAfter(
+        admitted.length,
+        (index: number): number => admitted[index]!.end,
+      );
+      return (t: number): T | undefined => {
+        const entry: T | undefined = admitted[unended(t)];
+        return entry !== undefined && entry.start <= t ? entry : undefined;
       };
     }
     const times: number[] = admitted
-      .flatMap((entry: T): number[] => [entry.from, entry.to])
+      .flatMap((entry: T): number[] => [entry.start, entry.end])
       .sort((a: number, b: number): number => a - b)
       .filter(
-        (time: number, at: number, sorted: readonly number[]): boolean =>
-          at === 0 || time !== sorted[at - 1],
+        (time: number, index: number, sorted: readonly number[]): boolean =>
+          index === 0 || time !== sorted[index - 1],
       );
     const size: number = 2 ** Math.ceil(Math.log2(2 * times.length - 1));
     const owners: number[] = new Array<number>(2 * size).fill(admitted.length);
-    function timeOf(index: number): number {
-      return times[index]!;
-    }
+    const reached: (t: number) => number = prepareFirstAtOrAfter(
+      times.length,
+      (index: number): number => times[index]!,
+    );
     admitted.forEach((entry: T, owner: number): void => {
       // Leaf 2k is the k-th distinct end and leaf 2k + 1 the gap after it.
-      let left: number =
-        size + 2 * firstAtOrAfter(times.length, timeOf, entry.from);
-      let right: number =
-        size + 2 * firstAtOrAfter(times.length, timeOf, entry.to);
+      let left: number = size + 2 * reached(entry.start);
+      let right: number = size + 2 * reached(entry.end) - 1;
       while (left <= right) {
         if (left % 2 === 1) {
           owners[left] = Math.min(owner, owners[left]!);
@@ -150,35 +150,39 @@ export namespace AutoMovieEngineKeyframeSearch {
     // Push each node's owner down, so a leaf holds the least on its path.
     for (let node: number = 2; node < owners.length; ++node)
       owners[node] = Math.min(owners[node]!, owners[Math.floor(node / 2)]!);
-    return (time: number): T | undefined => {
-      if (time < times[0]! || time > times[times.length - 1]!) return undefined;
-      const upper: number = firstAtOrAfter(times.length, timeOf, time);
-      const slot: number = 2 * upper - (times[upper] === time ? 0 : 1);
+    return (t: number): T | undefined => {
+      if (t < times[0]! || t > times[times.length - 1]!) return undefined;
+      const upper: number = reached(t);
+      const slot: number = 2 * upper - (times[upper] === t ? 0 : 1);
       return admitted[owners[size + slot]!];
     };
   }
 
   /**
-   * Find the lower index of the segment around a time on an ordered clock.
+   * Prepare the search for the lower index of the segment around a time on an
+   * ordered clock.
    *
-   * Provide at least two strictly increasing finite keys and a finite sample
-   * time. Out-of-range times select the nearest end segment. An exact interior
-   * key uses the preceding or following segment according to exactKey.
+   * Provide at least two strictly increasing finite keys and a finite time.
+   * Out-of-range times select the nearest end segment. An exact interior key
+   * uses the preceding or following segment according to exactKey.
    */
-  export function segment(
+  export function prepareSegment(
     length: number,
     timeAt: (index: number) => number,
-    time: number,
     exactKey: Tie,
-  ): number {
-    let low: number = 0;
-    let high: number = length - 2;
-    while (low < high) {
-      const middle: number = low + Math.ceil((high - low) / 2);
-      const key: number = timeAt(middle);
-      if (key < time || (key === time && exactKey === "next")) low = middle;
-      else high = middle - 1;
-    }
-    return low;
+  ): (t: number) => number {
+    const final: number = length - 2;
+    const next: boolean = exactKey === "next";
+    return (t: number): number => {
+      let low: number = 0;
+      let high: number = final;
+      while (low < high) {
+        const middle: number = low + Math.ceil((high - low) / 2);
+        const time: number = timeAt(middle);
+        if (time < t || (time === t && next)) low = middle;
+        else high = middle - 1;
+      }
+      return low;
+    };
   }
 }

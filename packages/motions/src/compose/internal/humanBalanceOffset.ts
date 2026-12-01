@@ -1,6 +1,7 @@
 import type { IAutoMovieMotionHumanBody, IAutoMovieMotionHumanPosture } from "@automovie/interface";
 
-import { humanBalanceReadingPlacement } from "./humanBalanceReadingPlacement";
+import type { IHumanBalanceReadingPlaced } from "./IHumanBalanceReadingPlaced";
+import { prepareHumanBalanceReadingPlacement } from "./humanBalanceReadingPlacement";
 import { humanBalanceReadingProjected } from "./humanBalanceReadingProjected";
 
 /*
@@ -10,15 +11,14 @@ import { humanBalanceReadingProjected } from "./humanBalanceReadingProjected";
  * (`readHumanFoot`), so a heel lifted off the floor moves the middle forward
  * over the forefoot the body then stands on.
  * Parameter body: The body.
- * Parameter posture: The posture.
- * Returns: Metres; positive ahead.
+ * Returns: The reader of a posture's offset, metres; positive ahead.
  */
-export function humanBalanceOffset(
+export function prepareHumanBalanceOffset(
   body: IAutoMovieMotionHumanBody,
-  posture: IAutoMovieMotionHumanPosture,
-): number {
-  return humanBalanceReadingProjected(
-    humanBalanceReadingPlacement(body, posture),
-    posture.yaw,
-  );
+): (posture: IAutoMovieMotionHumanPosture) => number {
+  const place: (
+    posture: IAutoMovieMotionHumanPosture,
+  ) => IHumanBalanceReadingPlaced = prepareHumanBalanceReadingPlacement(body);
+  return (posture: IAutoMovieMotionHumanPosture): number =>
+    humanBalanceReadingProjected(place(posture), posture.yaw);
 }

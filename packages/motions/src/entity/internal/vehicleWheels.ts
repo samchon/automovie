@@ -33,14 +33,14 @@ export namespace vehicleWheels {
     /* The vehicle's link frames at rest, in the root frame, in the rig's order. */
     frames: readonly (IAutoMovieTransform | undefined)[];
 
-    /* Each wheel's spin value at a film second, degrees, by spin link. */
-    spins(seconds: number): Partial<Record<Link, number>>;
+    /* Each wheel's spin value at a time, degrees, by spin link. */
+    spins(t: number): Partial<Record<Link, number>>;
 
-    /* A wheel's signed roll at a film second, metres. */
-    roll(link: Link, seconds: number): number;
+    /* Prepare a wheel's signed roll at a time, metres. */
+    prepareRoll(link: Link): (t: number) => number;
 
-    /* A wheel's roll rate at a film second, metres per second. */
-    rate(link: Link, seconds: number): number;
+    /* Prepare a wheel's roll rate at a time, metres per second. */
+    prepareRate(link: Link): (t: number) => number;
 
     /* One spin cycle per wheel, named `spin:<link>`. */
     cycles: IAutoMovieMotionCycle[];
@@ -70,17 +70,18 @@ export namespace vehicleWheels {
           (bone: IAutoMovieEntity<Link>["rig"]["bones"][number]): boolean =>
             bone.bone === wheel.spin,
         );
-        const centre: IAutoMovieVector3 = frames[at]!.translation;
-        const along: (state: vehicleRoll.ISample) => number = (
-          state: vehicleRoll.ISample,
-        ): number => factor(state, rear, centre);
+        const along: (state: vehicleRoll.ISample) => number = prepareFactor(
+          rear,
+          frames[at]!.translation,
+        );
         return {
-          joint: entity.rig.bones[at]!.joint,
+          travel: prepareTravel(entity.rig.bones[at]!.joint),
           roll: vehicleRoll.prepare(grid, along, true),
           covered: vehicleRoll.prepare(grid, along, false),
         };
       },
     );
+    // The wheel a link names is found once, where a reader is prepared.
     function of(link: Link): vehicleRoll.IPrepared {
       return rolling[
         wheels.findIndex(
@@ -91,22 +92,19 @@ export namespace vehicleWheels {
     }
     return {
       frames,
-      spins: (seconds: number): Partial<Record<Link, number>> => {
+      spins: (t: number): Partial<Record<Link, number>> => {
         const spins: Partial<Record<Link, number>> = {};
         wheels.forEach(
           (wheel: IAutoMovieVehicle.IWheel<Link>, i: number): void => {
-            spins[wheel.spin] = travel(
-              rolling[i]!.joint,
-              (rolling[i]!.roll.at(seconds) / wheel.radius) * DEGREES,
+            spins[wheel.spin] = rolling[i]!.travel(
+              (rolling[i]!.roll.at(t) / wheel.radius) * DEGREES,
             );
           },
         );
         return spins;
       },
-      roll: (link: Link, seconds: number): number =>
-        of(link).at(seconds),
-      rate: (link: Link, seconds: number): number =>
-        of(link).rate(seconds),
+      prepareRoll: (link: Link): ((t: number) => number) => of(link).at,
+      prepareRate: (link: Link): ((t: number) => number) => of(link).rate,
       // A cycle's turns never decrease, so it counts the path covered: on a
       // trajectory that never reverses its phase is the spin's own.
       cycles: wheels.map(
@@ -118,10 +116,9 @@ export namespace vehicleWheels {
           const circumference: number = 2 * Math.PI * wheel.radius;
           return AutoMovieEngineMotionCycle.fromTurns({
             name: `spin:${wheel.spin}`,
-            turns: (seconds: number): number =>
-              roll.at(seconds) / circumference,
-            period: (seconds: number): number => {
-              const speed: number = roll.rate(seconds);
+            turns: (t: number): number => roll.at(t) / circumference,
+            period: (t: number): number => {
+              const speed: number = roll.rate(t);
               return speed === 0 ? Infinity : circumference / speed;
             },
             when: (turns: number): number => roll.when(turns * circumference),
@@ -132,51 +129,56 @@ export namespace vehicleWheels {
   }
 
   /*
-   * A one-degree-of-freedom joint's value for an unwrapped angle: a
+   * Prepare a one-degree-of-freedom joint's value for an unwrapped angle: a
    * continuous joint takes it as it is; a revolute joint whose range spans a
    * whole turn, as an affordance-lowered road wheel's does, takes it wrapped
    * into that turn from its lower bound.
    */
-  export function travel(joint: IAutoMovieJoint, degrees: number): number {
-    if (joint.type !== "revolute") return degrees;
+  export function prepareTravel(
+    joint: IAutoMovieJoint,
+  ): (degrees: number) => number {
+    if (joint.type !== "revolute") return (degrees: number): number => degrees;
     const { min, max } = joint.limit;
-    if (max - min < 360) return degrees;
-    const wrapped: number = (((degrees - min) % 360) + 360) % 360;
-    return min + wrapped;
+    if (max - min < 360) return (degrees: number): number => degrees;
+    return (degrees: number): number => {
+      const wrapped: number = (((degrees - min) % 360) + 360) % 360;
+      return min + wrapped;
+    };
   }
 
   /*
-   * A body point's path length per metre of the trajectory point's.
+   * Prepare a body point's path length per metre of the trajectory point's.
    */
-  export function factor(
-    state: vehicleRoll.ISample,
+  export function prepareFactor(
     rear: number,
     point: IAutoMovieVector3,
-  ): number {
-    const curvature: number = state.reverse
-      ? -state.curvature
-      : state.curvature;
-    const ratio: number =
-      curvature === 0
-        ? 1
-        : AutoMovieEngineMotionVehicle.rate({
-            rear,
-            curvature,
-            position: point,
-          });
-    if (ratio === 1) return 1;
-    const angle: number = Math.atan(state.grade);
-    const cosine: number = Math.cos(angle);
-    const sine: number = Math.sin(angle);
-    return Math.sqrt(ratio * ratio * cosine * cosine + sine * sine);
+  ): (state: vehicleRoll.ISample) => number {
+    return (state: vehicleRoll.ISample): number => {
+      const curvature: number = state.reverse
+        ? -state.curvature
+        : state.curvature;
+      const ratio: number =
+        curvature === 0
+          ? 1
+          : AutoMovieEngineMotionVehicle.rate({
+              rear,
+              curvature,
+              position: point,
+            });
+      if (ratio === 1) return 1;
+      const angle: number = Math.atan(state.grade);
+      const cosine: number = Math.cos(angle);
+      const sine: number = Math.sin(angle);
+      return Math.sqrt(ratio * ratio * cosine * cosine + sine * sine);
+    };
   }
 }
 
 /*
- * A wheel's joint, its signed roll and the path it covers.
+ * A wheel's joint value for a roll, its signed roll and the path it covers.
  */
 interface IRolling {
-  joint: IAutoMovieJoint;
+  travel: (degrees: number) => number;
   roll: vehicleRoll.IPrepared;
   covered: vehicleRoll.IPrepared;
 }

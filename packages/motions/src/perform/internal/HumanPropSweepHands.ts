@@ -10,7 +10,7 @@ import type {
 } from "@automovie/interface";
 
 import { HumanPerformanceRead } from "./HumanPerformanceRead";
-import { readHumanGrips } from "./readHumanGrips";
+import { collectHumanGrips } from "./collectHumanGrips";
 import type { HumanPropSweep } from "./HumanPropSweep";
 
 /*
@@ -44,7 +44,7 @@ export namespace HumanPropSweepHands {
    */
   export function until(
     collider: IAutoMovieProjectileFirstContact.ICollider,
-    from: number,
+    end: number,
   ): IAutoMovieProjectileFirstContact.ICollider {
     return {
       id: collider.id,
@@ -52,7 +52,7 @@ export namespace HumanPropSweepHands {
         ? {}
         : { departure: collider.departure }),
       distance: (a, b, t): number =>
-        t >= from
+        t >= end
           ? Infinity
           : collider.distance === undefined
             ? collider.nearest(a, b, t).distance
@@ -62,7 +62,7 @@ export namespace HumanPropSweepHands {
         b: IAutoMovieVector3,
         t: number,
       ): IAutoMovieProjectileFirstContact.INearest =>
-        t >= from
+        t >= end
           ? { distance: Infinity, point: a, normal: { x: 0, y: 1, z: 0 } }
           : collider.nearest(a, b, t),
     };
@@ -78,20 +78,24 @@ export namespace HumanPropSweepHands {
     handback: HumanPropSweep.IHandback,
   ): AutoMovieHumanSide[] {
     const sides: AutoMovieHumanSide[] = [...handback.hands];
-    for (const { prop: other } of self.props)
-      for (const grip of readHumanGrips(self, other.subject))
+    for (const { prop, grips } of self.props)
+      for (const grip of grips ??
+        collectHumanGrips(self, prop.subject, prop))
         if (
           grip.subject === handback.subject &&
           grip.bone === undefined &&
           grip.mount === undefined &&
-          grip.from <= handback.at &&
-          grip.to >= handback.at - 1e-6
+          grip.from <= handback.time &&
+          grip.to >= handback.time - 1e-6
         )
           sides.push(grip.side);
-    return sides.filter(
-      (side: AutoMovieHumanSide, i: number): boolean =>
-        sides.indexOf(side) === i,
-    );
+    const left: number = sides.indexOf("left");
+    const right: number = sides.indexOf("right");
+    return left < 0 || right < 0
+      ? sides.slice(0, 1)
+      : left < right
+        ? ["left", "right"]
+        : ["right", "left"];
   }
 
   /*
@@ -104,8 +108,8 @@ export namespace HumanPropSweepHands {
     self: IAutoMovieMotionHumanPerformanceState,
     prop: IAutoMovieMotionHumanProp,
     grips: readonly IAutoMovieMotionHumanPerformanceState.IGrip[],
-    from: number,
-    to: number,
+    start: number,
+    end: number,
   ): IAutoMovieRigidTransform | undefined {
     if (
       prop.motion !== undefined ||
@@ -126,11 +130,11 @@ export namespace HumanPropSweepHands {
       prop.fixed !== true &&
       grips.some(
         (grip: IAutoMovieMotionHumanPerformanceState.IGrip): boolean =>
-          grip.from < to && grip.to > from,
+          grip.from < end && grip.to > start,
       )
     )
       return undefined;
-    return HumanPerformanceRead.prop(self, prop.subject, from);
+    return HumanPerformanceRead.prop(self, prop.subject, start);
   }
 
   /*
@@ -142,8 +146,8 @@ export namespace HumanPropSweepHands {
     self: IAutoMovieMotionHumanPerformanceState,
     prop: IAutoMovieMotionHumanProp,
     grips: readonly IAutoMovieMotionHumanPerformanceState.IGrip[],
-    from: number,
-    to: number,
+    start: number,
+    end: number,
   ): IAutoMovieMotionHumanPerformanceState.IGrip[] {
     if (
       prop.motion !== undefined ||
@@ -160,7 +164,7 @@ export namespace HumanPropSweepHands {
       return [];
     const spanned: IAutoMovieMotionHumanPerformanceState.IGrip[] = grips.filter(
       (grip: IAutoMovieMotionHumanPerformanceState.IGrip): boolean =>
-        grip.from < to && grip.to > from,
+        grip.from < end && grip.to > start,
     );
     return spanned.some(
       (grip: IAutoMovieMotionHumanPerformanceState.IGrip): boolean =>

@@ -26,22 +26,22 @@ import { HUMAN_BALANCE_TOLERANCE } from "./HUMAN_BALANCE_TOLERANCE";
  * supported shift to `TOLERANCE`. If the heel cannot bear, the forefoot
  * bears, and a missing crossing leaves the nearer endpoint for the audit.
  * Parameter body: The body.
- * Parameter build: The posture for a backward shift of the hips, metres; a
- * negative shift moves them forward.
- * Parameter range: How far the search looks either way, hip heights; `RANGE` when
- * absent, and `REACH` for a posture whose hips do not start over the feet.
- * Parameter target: How far ahead of the base's middle the centre is put, metres.
- * Without a target, first keep a supported posture or try the nearest
+ * Returns: The solve of the shift, metres, negative forward; 0 when the centre
+ * lies inside the base no farther ahead than the target without one. It takes
+ * the posture for a backward shift of the hips, metres (a negative shift moves
+ * them forward), how far the search looks either way, hip heights (`RANGE`
+ * when absent, and `REACH` for a posture whose hips do not start over the
+ * feet), and how far ahead of the base's middle the centre is put, metres.
+ * Without a target, it first keeps a supported posture or tries the nearest
  * boundary.
- * Returns: The shift, metres, negative forward; 0 when the centre lies inside
- * the base no farther ahead than the target without one.
  */
-export function humanBalanceShift(
+export function prepareHumanBalanceShift(
   body: IAutoMovieMotionHumanBody,
+): (
   build: (back: number) => IAutoMovieMotionHumanPosture,
-  range: number = HUMAN_BALANCE_RANGE,
+  range?: number,
   target?: number,
-): number {
+) => number {
   const projection: IAutoMovieMotionHumanPosture.Projection = body.projection;
   const frames: IHumanPoseBones = preparePoseBones(body, [
     ...humanColliderBones(body),
@@ -55,35 +55,34 @@ export function humanBalanceShift(
   function mass(): AutoMovieEngineKinematics.IPreparedMassModel {
     return model;
   }
-  function at(back: number): IHumanBalanceReadingReading {
-    // The unshifted posture is read on every bone, a shifted one on the
-    // bones that bear.
-    return readHumanBalanceReading(
-      body,
-      build(back),
-      projection,
-      back === 0 ? undefined : frames,
-      mass,
-      back === 0 && target === undefined,
-    );
-  }
+  return (
+    build: (back: number) => IAutoMovieMotionHumanPosture,
+    range: number = HUMAN_BALANCE_RANGE,
+    target?: number,
+  ): number => {
+    function at(back: number): IHumanBalanceReadingReading {
+      // The unshifted posture is read on every bone, a shifted one on the
+      // bones that bear.
+      return readHumanBalanceReading(
+        body,
+        build(back),
+        projection,
+        back === 0 ? undefined : frames,
+        mass,
+        back === 0 && target === undefined,
+      );
+    }
     const start: IHumanBalanceReadingReading = at(0);
     const span: number = range * body.measure.hipHeight;
     if (target === undefined && start.margin >= 0) return 0;
     function nearest(back: number): number {
       if (target !== undefined || at(back).margin <= 0) return back;
-      let supported: number = back;
-      AutoMovieEngineMath.bracketedBisection(
-        (current: number): boolean => {
-          if (at(current).margin < 0) return true;
-          supported = current;
-          return false;
-        },
+      return AutoMovieEngineMath.bracketedBisection(
+        (current: number): boolean => at(current).margin < 0,
         0,
         back,
         HUMAN_BALANCE_TOLERANCE,
       );
-      return supported;
     }
     if (start.candidate !== undefined && Math.abs(start.candidate) <= span) {
       const landed: IHumanBalanceReadingReading = at(start.candidate);
@@ -99,66 +98,66 @@ export function humanBalanceShift(
     // the planted legs at their range, costs steps and no divergence) and by
     // the engine's bisection (`bracketedBisection`) for a yes-or-no one. With no crossing in the range, the end
     // that comes nearer is returned.
-    function first(
-      from: number,
+    function prepareFirst(
       sign: number,
       error: (r: IHumanBalanceReadingReading) => number,
       smooth: boolean,
-    ): IShiftFirst {
-      const near: number = error(at(from));
-      if (near <= 0) return { found: true, back: from };
-      const end: number = from + sign * span;
-      const far: number = error(at(end));
-      if (far > 0) return { found: false, back: far < near ? end : from };
-      return {
-        found: true,
-        back: smooth
-          ? AutoMovieEngineMath.bracketedRoot(
-              (b: number): number => error(at(b)),
-              from,
-              end,
-              HUMAN_BALANCE_TOLERANCE,
-            )
-          : AutoMovieEngineMath.bracketedBisection(
-              (b: number): boolean => error(at(b)) > 0,
-              from,
-              end,
-              HUMAN_BALANCE_TOLERANCE,
-            ),
+    ): (from: number) => IShiftFirst {
+      return (from: number): IShiftFirst => {
+        const near: number = error(at(from));
+        if (near <= 0) return { found: true, back: from };
+        const end: number = from + sign * span;
+        const far: number = error(at(end));
+        if (far > 0) return { found: false, back: far < near ? end : from };
+        return {
+          found: true,
+          back: smooth
+            ? AutoMovieEngineMath.bracketedRoot(
+                (b: number): number => error(at(b)),
+                from,
+                end,
+                HUMAN_BALANCE_TOLERANCE,
+              )
+            : AutoMovieEngineMath.bracketedBisection(
+                (b: number): boolean => error(at(b)) > 0,
+                from,
+                end,
+                HUMAN_BALANCE_TOLERANCE,
+              ),
+        };
       };
     }
+    const goal: number = target ?? 0;
     function ahead(r: IHumanBalanceReadingReading): number {
-      return r.offset - (target ?? 0);
+      return r.offset - goal;
     }
     // Flat feet first: a heel the planted leg lifted is brought down by
     // moving the hips back; on flat feet a centre ahead of the target is
     // brought back to it, and one behind it is left while it lies inside.
-    const down: IShiftDown = first(
-      0,
+    const lowered: (from: number) => IShiftFirst = prepareFirst(
       1,
       (r: IHumanBalanceReadingReading): number => (r.flat ? 0 : 1),
       false,
     );
+    const backward: (from: number) => IShiftFirst = prepareFirst(1, ahead, true);
+    const forward: (from: number) => IShiftFirst = prepareFirst(
+      -1,
+      (r: IHumanBalanceReadingReading): number => -ahead(r),
+      true,
+    );
+    const down: IShiftFirst = lowered(0);
     if (down.found) {
       const landed: IHumanBalanceReadingReading = at(down.back);
-      if (ahead(landed) > 0)
-        return nearest(first(down.back, 1, ahead, true).back);
+      if (ahead(landed) > 0) return nearest(backward(down.back).back);
       if (landed.margin > 0) return nearest(down.back);
     }
     // Otherwise the forefoot: the centre brought over its middle, back when
     // ahead of it, forward when outside behind it.
-    if (ahead(start) > 0) return nearest(first(0, 1, ahead, true).back);
+    if (ahead(start) > 0) return nearest(backward(0).back);
     if (start.margin > 0) return 0;
-    return nearest(
-      first(0, -1, (r: IHumanBalanceReadingReading): number => -ahead(r), true)
-        .back,
-    );
+    return nearest(forward(0).back);
+  };
 }
-
-/*
- * The record of `IShiftDown`'s site.
- */
-type IShiftDown = { found: boolean; back: number };
 
 /*
  * The record of `IShiftFirst`'s site.

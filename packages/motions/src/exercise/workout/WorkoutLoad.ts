@@ -126,13 +126,33 @@ export function WorkoutLoad(
     other,
     "fist",
   );
+  const mine: IArm = ARMS[side];
+  const theirs: IArm = ARMS[other];
   const requested: readonly AutoMovieHumanoidBone[] = [
-    `${side}UpperArm`,
-    `${side}LowerArm`,
-    `${side}Hand`,
+    mine.upperBone,
+    mine.lowerBone,
+    mine.handBone,
   ];
   const trunk: ReturnType<typeof StrikingBody.prepareTrunk> =
     StrikingBody.prepareTrunk(body, requested);
+  const partnerTrunk: ReturnType<typeof StrikingBody.prepareTrunk> =
+    StrikingBody.prepareTrunk(body, [theirs.upperBone]);
+  // The two arms' reach from shoulder to grip at rest, the holding one first.
+  const lengths: Record<AutoMovieHumanSide, number> = {
+    left: armLength(body, "left", side),
+    right: armLength(body, "right", side),
+  };
+  // The other hand's fist place on the bar's other handle, at rest.
+  const fistOffset: IAutoMovieVector3 = HumanHand.offset(
+    body,
+    other,
+    "grip",
+    "fist",
+  ).point;
+  const level: (
+    yaw: number,
+    forearm: IAutoMovieVector3,
+  ) => WorkoutLoad.ILevel = WorkoutLoad.prepareLevel(side);
 
   // The middle of the feet the entry stands on, over which a lift's bar
   // travels.
@@ -173,7 +193,7 @@ export function WorkoutLoad(
     contacts: [
       ...StrikingHeld.grips(tool),
       {
-        part: `${other}Hand`,
+        part: theirs.part,
         kind: "grip",
         from: ready,
         to: 1,
@@ -186,7 +206,7 @@ export function WorkoutLoad(
         body,
         resolveHumanPosture(body, posture).pose,
       );
-      const actual = fitted[AutoMovieEngineBoneIndex[`${side}Hand`]]!;
+      const actual = fitted[mine.hand]!;
       const support: IAutoMovieVector3 = HumanHand.frame(
         body,
         fitted,
@@ -225,20 +245,19 @@ export function WorkoutLoad(
       // forearm: a straight wrist, the turn an arm holds. A turn taken
       // from the key's own hand left the bar 0.3 m out of level, the
       // wrist giving way.
-      const level: WorkoutLoad.ILevel = WorkoutLoad.level(
+      const leveled: WorkoutLoad.ILevel = level(
         posture.yaw,
-        side,
         AutoMovieEngineVector3.subtract(
-          bones[AutoMovieEngineBoneIndex[`${side}Hand`]]!.worldPosition,
-          bones[AutoMovieEngineBoneIndex[`${side}LowerArm`]]!.worldPosition,
+          bones[mine.hand]!.worldPosition,
+          bones[mine.lower]!.worldPosition,
         ),
       );
-      const across: IAutoMovieVector3 = level.across;
+      const across: IAutoMovieVector3 = leveled.across;
       const turn: IAutoMovieQuaternion = alignHumanHandSurface(
         // The tool's own axis is the other handle's approach, square to
         // the bar, so the bar's line is read from its two handles.
         { normal: line, forward: own.axis },
-        { normal: across, forward: level.forward },
+        { normal: across, forward: leveled.forward },
       );
       const keyed: IAutoMovieMotionHumanStrikingHeld.IHandFrame = {
         point: HumanHand.frame(body, bones, side, "grip").point,
@@ -259,8 +278,7 @@ export function WorkoutLoad(
         { origin: { x: 0, y: 0, z: 0 }, yaw: posture.yaw },
         { x: 0, y: 0, z: 1 },
       );
-      const shoulder: IAutoMovieVector3 =
-        bones[AutoMovieEngineBoneIndex[`${side}UpperArm`]]!.worldPosition;
+      const shoulder: IAutoMovieVector3 = bones[mine.upper]!.worldPosition;
       const reach: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
         keyed.point,
         shoulder,
@@ -281,36 +299,14 @@ export function WorkoutLoad(
       if (remaining < 0) {
         // A flexed key does not measure the performer's full reach. The
         // triangle inequality does bound the distance between two grips.
-        const partner: IAutoMovieVector3 = StrikingBody.trunk(
-          body,
-          posture,
-          [`${other}UpperArm`],
-        )[AutoMovieEngineBoneIndex[`${other}UpperArm`]]!.worldPosition;
+        const partner: IAutoMovieVector3 =
+          partnerTrunk(posture)[theirs.upper]!.worldPosition;
         let maximum: number = AutoMovieEngineVector3.distance(
           shoulder,
           partner,
         );
-        for (const arm of [side, other]) {
-          const elbow: IAutoMovieVector3 =
-            body.rest[AutoMovieEngineBoneIndex[`${arm}LowerArm`]]!;
-          maximum +=
-            AutoMovieEngineVector3.distance(
-              body.rest[AutoMovieEngineBoneIndex[`${arm}UpperArm`]]!,
-              elbow,
-            ) +
-            AutoMovieEngineVector3.distance(
-              elbow,
-              body.rest[AutoMovieEngineBoneIndex[`${arm}Hand`]]!,
-            ) +
-            AutoMovieEngineVector3.length(
-              HumanHand.offset(
-                body,
-                arm,
-                "grip",
-                arm === side ? "relaxed" : "fist",
-              ).point,
-            );
-        }
+        maximum += lengths[side];
+        maximum += lengths[other];
         const span: number = AutoMovieEngineVector3.length(tool.tip);
         if (span > maximum)
           throw new AutoMovieMotionHumanRefusal({
@@ -410,11 +406,11 @@ export function WorkoutLoad(
         },
         limbs: {
           ...posture.limbs,
-          [`${side}Arm`]: { ...first, bend: bend(side, first) },
-          [`${other}Arm`]: humanArmTargetFromWrist(
+          [mine.limb]: { ...first, bend: bend(side, first) },
+          [theirs.limb]: humanArmTargetFromWrist(
             wrist,
             bend(other, wrist),
-            HumanHand.offset(body, other, second.surface, second.shape).point,
+            fistOffset,
           ),
         },
       };
@@ -443,38 +439,100 @@ export namespace WorkoutLoad {
   }
 
   /*
-   * The level frame of a bar held in one hand: it runs level from the hand to
-   * the performer's other side, and the hand is turned about it so the knuckles
-   * continue the forearm, a straight wrist.
-   * Parameter yaw: The performer's heading, degrees.
+   * Prepare the level frame of a bar held in one hand: it runs level from the
+   * hand to the performer's other side, and the hand is turned about it so the
+   * knuckles continue the forearm, a straight wrist.
    * Parameter side: The holding hand.
-   * Parameter forearm: The forearm from the elbow to the wrist, world.
-   * Returns: The bar's direction and the knuckles'.
+   * Returns: The bar's direction and the knuckles', for the performer's heading
+   * `yaw` in degrees and the forearm from the elbow to the wrist, world.
    */
-  export function level(
-    yaw: number,
+  export function prepareLevel(
     side: AutoMovieHumanSide,
-    forearm: IAutoMovieVector3,
-  ): ILevel {
-    const across: IAutoMovieVector3 = humanFramePoint(
-      { origin: { x: 0, y: 0, z: 0 }, yaw },
-      { x: side === "right" ? 1 : -1, y: 0, z: 0 },
-    );
-    const square: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-      forearm,
-      AutoMovieEngineVector3.scale(
+  ): (yaw: number, forearm: IAutoMovieVector3) => ILevel {
+    const sign: number = side === "right" ? 1 : -1;
+    return (yaw: number, forearm: IAutoMovieVector3): ILevel => {
+      const across: IAutoMovieVector3 = humanFramePoint(
+        { origin: { x: 0, y: 0, z: 0 }, yaw },
+        { x: sign, y: 0, z: 0 },
+      );
+      const square: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+        forearm,
+        AutoMovieEngineVector3.scale(
+          across,
+          AutoMovieEngineVector3.dot(forearm, across),
+        ),
+      );
+      return {
         across,
-        AutoMovieEngineVector3.dot(forearm, across),
-      ),
-    );
-    return {
-      across,
-      forward:
-        AutoMovieEngineVector3.length(square) > 1e-6
-          ? AutoMovieEngineVector3.normalize(square)
-          : { x: 0, y: -1, z: 0 },
+        forward:
+          AutoMovieEngineVector3.length(square) > 1e-6
+            ? AutoMovieEngineVector3.normalize(square)
+            : { x: 0, y: -1, z: 0 },
+      };
     };
   }
+}
+
+/*
+ * An arm's bones, bone indices, limb and contact part.
+ */
+interface IArm {
+  upperBone: AutoMovieHumanoidBone;
+  lowerBone: AutoMovieHumanoidBone;
+  handBone: AutoMovieHumanoidBone;
+  upper: number;
+  lower: number;
+  hand: number;
+  limb: "leftArm" | "rightArm";
+  part: "leftHand" | "rightHand";
+}
+
+/*
+ * Each side's arm.
+ */
+const ARMS: Record<AutoMovieHumanSide, IArm> = {
+  left: {
+    upperBone: "leftUpperArm",
+    lowerBone: "leftLowerArm",
+    handBone: "leftHand",
+    upper: AutoMovieEngineBoneIndex.leftUpperArm,
+    lower: AutoMovieEngineBoneIndex.leftLowerArm,
+    hand: AutoMovieEngineBoneIndex.leftHand,
+    limb: "leftArm",
+    part: "leftHand",
+  },
+  right: {
+    upperBone: "rightUpperArm",
+    lowerBone: "rightLowerArm",
+    handBone: "rightHand",
+    upper: AutoMovieEngineBoneIndex.rightUpperArm,
+    lower: AutoMovieEngineBoneIndex.rightLowerArm,
+    hand: AutoMovieEngineBoneIndex.rightHand,
+    limb: "rightArm",
+    part: "rightHand",
+  },
+};
+
+/*
+ * An arm's reach from its shoulder to its grip at rest: the upper arm, the
+ * forearm and the hand's grip place, the holding hand's relaxed and the other's
+ * closed.
+ */
+function armLength(
+  body: IAutoMovieMotionHumanActionContext["body"],
+  arm: AutoMovieHumanSide,
+  holding: AutoMovieHumanSide,
+): number {
+  const bones: IArm = ARMS[arm];
+  const elbow: IAutoMovieVector3 = body.rest[bones.lower]!;
+  return (
+    AutoMovieEngineVector3.distance(body.rest[bones.upper]!, elbow) +
+    AutoMovieEngineVector3.distance(elbow, body.rest[bones.hand]!) +
+    AutoMovieEngineVector3.length(
+      HumanHand.offset(body, arm, "grip", arm === holding ? "relaxed" : "fist")
+        .point,
+    )
+  );
 }
 
 /*

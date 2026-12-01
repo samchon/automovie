@@ -58,7 +58,7 @@ import { HumanHandShape } from "../../posture/internal/HumanHandShape";
  * hands then turn in their palms' planes together, the palms' contact
  * unchanged, to the pair of turns whose open hands keep every phalanx off the
  * other's forearm and which both arms reach best at the clasp and at the pump's
- * top and bottom alike (`HumanClasp.choose`), so each hand's fingers close
+ * top and bottom alike (`HumanClasp.prepareChoose`), so each hand's fingers close
  * round the other's hand rather than lie along its wrist. Inverse kinematics
  * solves each arm (`HumanHand.place`, the Final IK and Unreal Control Rig
  * practice of an effector socket on a world target), and through the clasp and
@@ -264,7 +264,7 @@ export namespace handshake {
 
     // The hand's grasp frame: palm toward the partner's palm, fingers at the
     // partner along the line that halves the two forearms' angle, then both
-    // hands turned in their palms' planes together (`HumanClasp.choose`),
+    // hands turned in their palms' planes together (`HumanClasp.prepareChoose`),
     // from both standing postures, so both partners agree on the clasp.
     const across: IAutoMovieVector3 = AutoMovieEngineVector3.normalize({
       x: theirs.x - mine.x,

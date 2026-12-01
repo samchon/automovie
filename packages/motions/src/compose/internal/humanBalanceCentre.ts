@@ -11,25 +11,26 @@ import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture"
  * Whole-body mass centre of the actual solved posture, without foot-support
  * geometry for callers that only need the centre's position.
  * Parameter body: The unchanged body owning its prepared classic mass model.
- * Parameter posture: The actual posture with every limb and digit goal retained.
- * Parameter projection: Optional genuine same-body ROM projector borrowed only
- * from that synchronous operation; unissued functions keep ordinary
- * admission.
- * Parameter resolved: The cold resolve of this very posture when its caller
- * already holds it, read in place of solving the posture here.
- * Returns: The whole-body centre, world metres.
+ * Returns: The reader of the whole-body centre, world metres, of an actual
+ * posture with every limb and digit goal retained. A caller that already holds
+ * the cold resolve of this very posture passes it, read in place of solving
+ * the posture here.
  */
-export function humanBalanceCentre(
+export function prepareHumanBalanceCentre(
   body: IAutoMovieMotionHumanBody,
+): (
   posture: IAutoMovieMotionHumanPosture,
-  _projection?: IAutoMovieMotionHumanPosture.Projection,
   resolved?: IAutoMoviePose,
-): IAutoMovieVector3 {
-  return AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassPlace(
-    body.massModel,
-    body.colliderBones.map(
-      resolved ??
-        resolveHumanPosture(body, posture).pose,
-    ),
-  );
+) => IAutoMovieVector3 {
+  return (
+    posture: IAutoMovieMotionHumanPosture,
+    resolved?: IAutoMoviePose,
+  ): IAutoMovieVector3 =>
+    AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassPlace(
+      body.massModel,
+      body.colliderBones.map(
+        resolved ??
+          resolveHumanPosture(body, posture).pose,
+      ),
+    );
 }

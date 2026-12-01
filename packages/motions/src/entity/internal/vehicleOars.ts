@@ -60,6 +60,11 @@ export namespace vehicleOars {
     trajectory: IAutoMovieMotionTrajectory.IPlan,
   ): IPrepared<Link> {
     const arc: number = oars.catch + oars.finish;
+    const drivePart: (rate: number) => number = prepareRhythm(oars.rhythm);
+    const catchRatio: (angle: number) => number = prepareSlip(oars.slip.catch);
+    const finishRatio: (angle: number) => number = prepareSlip(
+      oars.slip.finish,
+    );
     const instants: IAutoMovieMotionEntityPlan.IInstant[] = [];
     for (let k: number = 1; k * oars.stroke <= trajectory.length; ++k)
       instants.push({
@@ -72,10 +77,7 @@ export namespace vehicleOars {
       ): Partial<Record<Link, number>> => {
         const turns: number = state.distance / oars.stroke;
         const p: number = turns - Math.floor(turns);
-        const drive: number = rhythm(
-          oars.rhythm,
-          (60 * state.speed) / oars.stroke,
-        );
+        const drive: number = drivePart((60 * state.speed) / oars.stroke);
         const driving: boolean = p < drive;
         const sweep: number = driving
           ? oars.catch -
@@ -88,11 +90,8 @@ export namespace vehicleOars {
         // The sweep turned since the catch and still to turn to the finish:
         // the entry and the extraction on the drive, the rise and the descent
         // on the recovery.
-        const sinceCatch: number = share(oars.catch - sweep, oars.slip.catch);
-        const sinceFinish: number = share(
-          sweep + oars.finish,
-          oars.slip.finish,
-        );
+        const sinceCatch: number = catchRatio(oars.catch - sweep);
+        const sinceFinish: number = finishRatio(sweep + oars.finish);
         const covered: number = Math.min(
           AutoMovieEngineMotionSampling.minimumJerkShare(sinceCatch),
           AutoMovieEngineMotionSampling.minimumJerkShare(sinceFinish),
@@ -111,10 +110,9 @@ export namespace vehicleOars {
       },
       cycle: AutoMovieEngineMotionCycle.fromTurns({
         name: "stroke",
-        turns: (seconds: number): number =>
-          trajectory.at(seconds).distance / oars.stroke,
-        period: (seconds: number): number => {
-          const speed: number = trajectory.at(seconds).speed;
+        turns: (t: number): number => trajectory.at(t).distance / oars.stroke,
+        period: (t: number): number => {
+          const speed: number = trajectory.at(t).speed;
           return speed === 0 ? Infinity : oars.stroke / speed;
         },
         when: (turns: number): number => {
@@ -128,17 +126,24 @@ export namespace vehicleOars {
 }
 
 /*
- * The drive's share of a stroke at a stroke rate, the rate held inside the
- * rhythm's measured range.
+ * Prepare the drive's ratio of a stroke at a stroke rate, the rate held inside
+ * the rhythm's measured range.
  */
-function rhythm(table: IAutoMovieVehicle.IRhythm, rate: number): number {
-  const held: number = Math.min(Math.max(rate, table.minimum), table.maximum);
-  return table.slope * held + table.intercept;
+function prepareRhythm(
+  table: IAutoMovieVehicle.IRhythm,
+): (rate: number) => number {
+  return (rate: number): number => {
+    const held: number = Math.min(
+      Math.max(rate, table.minimum),
+      table.maximum,
+    );
+    return table.slope * held + table.intercept;
+  };
 }
 
 /*
- * A sweep as a share of a slip, held in [0, 1].
+ * Prepare a sweep as a ratio of a slip, held in [0, 1].
  */
-function share(angle: number, slip: number): number {
-  return Math.min(1, Math.max(0, angle / slip));
+function prepareSlip(slip: number): (angle: number) => number {
+  return (angle: number): number => Math.min(1, Math.max(0, angle / slip));
 }

@@ -5,6 +5,7 @@ import {
 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
+  IAutoMovieHumanoidSurfaces,
   IAutoMovieMotionHumanBody,
   IAutoMovieResolvedBone,
   IAutoMovieResolvedBones,
@@ -15,38 +16,50 @@ import type {
  * An arm's axis ends on posed bones: the shoulder, the elbow, the wrist, and
  * the fist's axis end one forearm radius behind the knuckles.
  * Parameter body: The arm's body.
- * Parameter bones: Its posed bones, world frame.
  * Parameter side: The arm's side.
- * Returns: The four axis ends, world metres.
+ * Returns: The four axis ends on its posed bones, world metres.
  */
-export function humanWeaponPosed(
+export function prepareHumanWeaponPosed(
   body: IAutoMovieMotionHumanBody,
-  bones: IAutoMovieResolvedBones,
   side: AutoMovieHumanSide,
-): IAutoMovieVector3[] {
-  const hand: IAutoMovieResolvedBone =
-    bones[AutoMovieEngineBoneIndex[`${side}Hand`]]!;
-  const knuckles: IAutoMovieVector3 =
-    AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
-      body.surfaces.sockets[side === "left" ? "fistLeft" : "fistRight"],
-      hand,
-    ).point;
-  const reach: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-    knuckles,
-    hand.worldPosition,
-  );
-  const length: number = AutoMovieEngineVector3.length(reach);
+): (bones: IAutoMovieResolvedBones) => IAutoMovieVector3[] {
+  const left: boolean = side === "left";
+  const shoulder: number = left
+    ? AutoMovieEngineBoneIndex.leftUpperArm
+    : AutoMovieEngineBoneIndex.rightUpperArm;
+  const elbow: number = left
+    ? AutoMovieEngineBoneIndex.leftLowerArm
+    : AutoMovieEngineBoneIndex.rightLowerArm;
+  const wrist: number = left
+    ? AutoMovieEngineBoneIndex.leftHand
+    : AutoMovieEngineBoneIndex.rightHand;
+  const fist: (
+    bone: IAutoMovieResolvedBone,
+  ) => IAutoMovieHumanoidSurfaces.IPlaceResult =
+    AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(
+      left
+        ? body.surfaces.sockets.fistLeft
+        : body.surfaces.sockets.fistRight,
+    );
   const r: number = body.measure.forearmRadius;
-  return [
-    bones[AutoMovieEngineBoneIndex[`${side}UpperArm`]]!.worldPosition,
-    bones[AutoMovieEngineBoneIndex[`${side}LowerArm`]]!.worldPosition,
-    hand.worldPosition,
-    AutoMovieEngineVector3.add(
+  return (bones: IAutoMovieResolvedBones): IAutoMovieVector3[] => {
+    const hand: IAutoMovieResolvedBone = bones[wrist]!;
+    const reach: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      fist(hand).point,
       hand.worldPosition,
-      AutoMovieEngineVector3.scale(
-        reach,
-        Math.max(0, length - r) / Math.max(1e-9, length),
+    );
+    const length: number = AutoMovieEngineVector3.length(reach);
+    return [
+      bones[shoulder]!.worldPosition,
+      bones[elbow]!.worldPosition,
+      hand.worldPosition,
+      AutoMovieEngineVector3.add(
+        hand.worldPosition,
+        AutoMovieEngineVector3.scale(
+          reach,
+          Math.max(0, length - r) / Math.max(1e-9, length),
+        ),
       ),
-    ),
-  ];
+    ];
+  };
 }

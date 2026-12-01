@@ -24,13 +24,13 @@ import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { HUMAN_BEHIND_HEAD_OUTSIDE } from "./HUMAN_BEHIND_HEAD_OUTSIDE";
 import type { IHumanBehindHeadRay } from "./IHumanBehindHeadRay";
-import { fingersHumanBehindHead } from "./fingersHumanBehindHead";
-import { rayHumanBehindHead } from "./rayHumanBehindHead";
+import { prepareFingersHumanBehindHead } from "./fingersHumanBehindHead";
+import { prepareRayHumanBehindHead } from "./rayHumanBehindHead";
 
 /*
  * The turn about the head's vertical, from straight behind toward a side, at
  * which a palm lies behind the head, radians: the least at which a flat hand
- * laid there, palm into the head and fingers as `fingersHumanBehindHead`
+ * laid there, palm into the head and fingers as `prepareFingersHumanBehindHead`
  * lays them, reaches no farther toward the midline than the midline
  * (`handReach`). Turning on round the head carries the palm away from the
  * midline and turns its fingers back, so the bisection's condition changes
@@ -77,24 +77,26 @@ export function solveHumanBehindHeadTurn(
     across,
     side === "left" ? -1 : 1,
   );
-  // How far a hand laid at a turn reaches past the midline, metres.
-  function past(angle: number): number {
-    const ray: IHumanBehindHeadRay = rayHumanBehindHead(
+  const outward: IAutoMovieVector3 = AutoMovieEngineVector3.scale(inward, -1);
+  const ray: (cosine: number, sine: number) => IHumanBehindHeadRay =
+    prepareRayHumanBehindHead(body.measure.headRadius, side)(
       region.point,
       region.normal,
       across,
-      body.measure.headRadius,
-      side,
-      angle,
     );
-    const only: (IAutoMovieResolvedBone | undefined)[] = [];
-    only[AutoMovieEngineBoneIndex.head] = head;
+  const fingers: (normal: IAutoMovieVector3) => IAutoMovieVector3 =
+    prepareFingersHumanBehindHead(side)(head.worldRotation);
+  const only: (IAutoMovieResolvedBone | undefined)[] = [];
+  only[AutoMovieEngineBoneIndex.head] = head;
+  // How far a hand laid at a turn reaches past the midline, metres.
+  function past(angle: number): number {
+    const cast: IHumanBehindHeadRay = ray(Math.cos(angle), Math.sin(angle));
     const hit: IAutoMovieMotionHumanColliders.IHit | undefined =
       humanCollidersCast(
         body,
         only,
-        ray.from,
-        ray.direction,
+        cast.from,
+        cast.direction,
         2 * HUMAN_BEHIND_HEAD_OUTSIDE,
       );
     if (hit === undefined) return -Infinity;
@@ -102,7 +104,7 @@ export function solveHumanBehindHeadTurn(
       hit.normal,
     );
     const laid: IAutoMovieQuaternion = HumanHand.rotation(side, {
-      fingers: fingersHumanBehindHead(head.worldRotation, normal, side),
+      fingers: fingers(normal),
       palm: AutoMovieEngineVector3.scale(normal, -1),
     });
     return (
@@ -114,7 +116,7 @@ export function solveHumanBehindHeadTurn(
       ) -
       AutoMovieEngineVector3.dot(
         AutoMovieEngineVector3.subtract(hit.point, region.point),
-        AutoMovieEngineVector3.scale(inward, -1),
+        outward,
       )
     );
   }

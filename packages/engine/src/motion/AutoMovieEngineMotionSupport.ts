@@ -15,7 +15,7 @@ import { spatialFrame } from "./internal/spatial/spatialFrame";
  */
 export namespace AutoMovieEngineMotionSupport {
   /**
-   * Place each link body's mass at its centre in the world.
+   * Prepare the placing of each link body's mass at its centre in the world.
    *
    * Each body's declared centre of mass, in its link's frame, is carried by
    * that link's world frame. A massless body, such as the one
@@ -27,61 +27,81 @@ export namespace AutoMovieEngineMotionSupport {
    * margin silently.
    *
    * @param bodies The link bodies, each massless or with a positive mass.
-   * @param frame The world frame of a link at the sampled second.
-   * @returns The world point masses of the bodies with mass, in `bodies`
-   *   order, or a refusal naming the first body with mass but no declared
-   *   centre.
+   * @returns The reader of the world frame of a link at the sampled second: the
+   *   world point masses of the bodies with mass, in `bodies` order, or a
+   *   refusal naming the first body with mass but no declared centre.
    */
-  export function masses<Link extends string>(
+  export function prepareMasses<Link extends string>(
     bodies: readonly IAutoMovieLinkBody<Link>[],
+  ): (
     frame: (link: Link) => IAutoMovieTransform,
-  ):
+  ) =>
     | IAutoMovieMotionSupport.ISuccess<IAutoMovieMotionSupport.IMass[]>
     | IAutoMovieMotionSupport.IFailure {
-    const value: IAutoMovieMotionSupport.IMass[] = [];
+    const placed: { link: Link; mass: number; centre: IAutoMovieVector3 }[] =
+      [];
+    let failure: IAutoMovieMotionSupport.IFailure | null = null;
     for (const body of bodies) {
       if (body.body.mass === 0) continue;
       const centre: IAutoMovieVector3 | null = body.body.centerOfMass;
-      if (centre === null)
-        return {
+      if (centre === null) {
+        failure = {
           success: false,
           reason: `the body of link ${body.link} declares no centre of mass`,
         };
-      value.push({
-        mass: body.body.mass,
-        centre: spatialFrame.point(frame(body.link), centre),
-      });
+        break;
+      }
+      placed.push({ link: body.link, mass: body.body.mass, centre });
     }
-    return { success: true, value };
+    const refused: IAutoMovieMotionSupport.IFailure | null = failure;
+    return (
+      frame: (link: Link) => IAutoMovieTransform,
+    ):
+      | IAutoMovieMotionSupport.ISuccess<IAutoMovieMotionSupport.IMass[]>
+      | IAutoMovieMotionSupport.IFailure => {
+      const value: IAutoMovieMotionSupport.IMass[] = placed.map(
+        ({ link, mass, centre }): IAutoMovieMotionSupport.IMass => ({
+          mass,
+          centre: spatialFrame.point(frame(link), centre),
+        }),
+      );
+      return refused ?? { success: true, value };
+    };
   }
 
   /**
-   * The total mass of point masses and its centre: the mass-weighted mean of
-   * their centres.
+   * Prepare the total mass of point masses and its centre: the mass-weighted
+   * mean of their centres.
    *
-   * @param masses World point masses, each positive.
-   * @returns The total at its centre, or a refusal for no mass.
+   * @returns The reader of world point masses, each positive: the total at its
+   *   centre, or a refusal for no mass.
    */
-  export function centre(
+  export function prepareCentre(): (
     masses: readonly IAutoMovieMotionSupport.IMass[],
-  ):
+  ) =>
     | IAutoMovieMotionSupport.ISuccess<IAutoMovieMotionSupport.IMass>
     | IAutoMovieMotionSupport.IFailure {
-    let mass: number = 0;
-    let x: number = 0;
-    let y: number = 0;
-    let z: number = 0;
-    for (const point of masses) {
-      mass += point.mass;
-      x += point.mass * point.centre.x;
-      y += point.mass * point.centre.y;
-      z += point.mass * point.centre.z;
-    }
-    if (mass <= 0)
-      return { success: false, reason: "no mass carries the centre" };
-    return {
-      success: true,
-      value: { mass, centre: { x: x / mass, y: y / mass, z: z / mass } },
+    return (
+      masses: readonly IAutoMovieMotionSupport.IMass[],
+    ):
+      | IAutoMovieMotionSupport.ISuccess<IAutoMovieMotionSupport.IMass>
+      | IAutoMovieMotionSupport.IFailure => {
+      let mass: number = 0;
+      let x: number = 0;
+      let y: number = 0;
+      let z: number = 0;
+      for (const point of masses) {
+        mass += point.mass;
+        x += point.mass * point.centre.x;
+        y += point.mass * point.centre.y;
+        z += point.mass * point.centre.z;
+      }
+      if (mass <= 0)
+        return { success: false, reason: "no mass carries the centre" };
+      return {
+        success: true,
+        value: { mass, centre: { x: x / mass, y: y / mass, z: z / mass } },
+      };
     };
   }
 
@@ -106,9 +126,9 @@ export namespace AutoMovieEngineMotionSupport {
   }
 
   /**
-   * The static stability margin of a point over a support polygon: its plan
-   * distance to the polygon's boundary, positive inside and negative outside
-   * (McGhee and Frank, "On the stability properties of quadruped creeping
+   * Prepare the static stability margin of a point over a support polygon: its
+   * plan distance to the polygon's boundary, positive inside and negative
+   * outside (McGhee and Frank, "On the stability properties of quadruped creeping
    * gaits", Mathematical Biosciences 3, 1968).
    *
    * Inside a convex polygon the distance to the boundary is the least signed

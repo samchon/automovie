@@ -24,7 +24,7 @@ import { AutoMovieMotionHumanGrip } from "../../../authoring/AutoMovieMotionHuma
 import { AutoMovieMotionHumanPhases } from "../../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { HumanSurfaceGlide } from "../../internal/HumanSurfaceGlide";
-import { pivotSurfaceFoot } from "../../internal/pivotSurfaceFoot";
+import { preparePivotSurfaceFoot } from "../../internal/pivotSurfaceFoot";
 import { admitSnowGlide } from "./admitSnowGlide";
 
 /*
@@ -52,24 +52,34 @@ export function planSnowGlide(
   if (params.type === "alpine") {
     const transfer: IAutoMovieMotionHumanSurface.ISkiEdgeTransfer =
       params.edgeTransfer;
+    const recovery: number = base.duration - transfer.at;
+    const preparePivots = (
+      edge: IAutoMovieMotionHumanSurface.IBladeEdge,
+    ): IPivots => ({
+      left: preparePivotSurfaceFoot(edge.pivots.left, FORWARD),
+      right: preparePivotSurfaceFoot(edge.pivots.right, FORWARD),
+    });
+    const firstPivots: IPivots = preparePivots(transfer.first);
+    const nextPivots: IPivots = preparePivots(transfer.next);
     return {
       ...base,
       events: [
         ...base.events,
         { name: "edgeChange", share: transfer.at / base.duration },
       ].sort(byShare),
-      posture: (at: number): IAutoMovieMotionHumanPosture => {
-        const posture: IAutoMovieMotionHumanPosture = base.posture(at);
-        const first: boolean = at <= transfer.at;
+      posture: (t: number): IAutoMovieMotionHumanPosture => {
+        const posture: IAutoMovieMotionHumanPosture = base.posture(t);
+        const first: boolean = t <= transfer.at;
         const edge: IAutoMovieMotionHumanSurface.IBladeEdge = first
           ? transfer.first
           : transfer.next;
-        const share: number = first
-          ? at / transfer.at
-          : (at - transfer.at) / (base.duration - transfer.at);
+        const pivot: IPivots = first ? firstPivots : nextPivots;
+        const ratio: number = first
+          ? t / transfer.at
+          : (t - transfer.at) / recovery;
         const weight: number =
-          AutoMovieEngineMotionSampling.minimumJerkShare(2 * share) *
-          (1 - AutoMovieEngineMotionSampling.minimumJerkShare(2 * share - 1));
+          AutoMovieEngineMotionSampling.minimumJerkShare(2 * ratio) *
+          (1 - AutoMovieEngineMotionSampling.minimumJerkShare(2 * ratio - 1));
         const twist: number =
           transfer.counter * weight * Math.sign(edge.degrees);
         const chest: readonly [number, number, number] = posture.joints
@@ -82,16 +92,9 @@ export function planSnowGlide(
           },
           limbs: {
             ...posture.limbs,
-            leftLeg: pivotSurfaceFoot(
-              posture.limbs.leftLeg!,
-              edge.pivots.left,
-              FORWARD,
-              edge.degrees * weight,
-            ),
-            rightLeg: pivotSurfaceFoot(
+            leftLeg: pivot.left(posture.limbs.leftLeg!, edge.degrees * weight),
+            rightLeg: pivot.right(
               posture.limbs.rightLeg!,
-              edge.pivots.right,
-              FORWARD,
               edge.degrees * weight,
             ),
           },
@@ -100,10 +103,10 @@ export function planSnowGlide(
     };
   }
   const stroke: IAutoMovieMotionHumanSurface.INordicStroke = params.nordic;
-  const { start: catchAt, end: release }: typeof stroke.window = stroke.window;
+  const { start, end }: typeof stroke.window = stroke.window;
   AutoMovieMotionHumanRefusal.Bound.within(
     "nordic.window.start",
-    catchAt,
+    start,
     0,
     base.duration,
     "s",
@@ -111,8 +114,8 @@ export function planSnowGlide(
   );
   AutoMovieMotionHumanRefusal.Bound.within(
     "nordic.window.end",
-    release,
-    catchAt,
+    end,
+    start,
     base.duration,
     "s",
     "both",
@@ -141,6 +144,8 @@ export function planSnowGlide(
   const leg: AutoMovieHumanLimb =
     stroke.hand === "left" ? "rightLeg" : "leftLeg";
   const duration: number = base.duration;
+  const holding: number = end - start;
+  const recovery: number = duration - end;
 
   // The glide's clock with the pole's catch and release as instants: the
   // glide to the catch, the pole phase to the release, the recovery to the
@@ -148,40 +153,36 @@ export function planSnowGlide(
   const phases: IAutoMovieMotionHumanPhases<string> =
     AutoMovieMotionHumanPhases.sequence(context, {
       phases: [
-        ...(catchAt > 0
-          ? [{ name: "glide", length: catchAt, fixed: true, event: false }]
+        ...(start > 0
+          ? [{ name: "glide", length: start, fixed: true, event: false }]
           : []),
-        { name: "poleCatch", length: release - catchAt, fixed: true },
-        ...(release < duration
-          ? [{ name: "poleRelease", length: duration - release, fixed: true }]
+        { name: "poleCatch", length: holding, fixed: true },
+        ...(end < duration
+          ? [{ name: "poleRelease", length: recovery, fixed: true }]
           : []),
       ],
-      ...(release < duration ? {} : { names: { end: "poleRelease" } }),
+      ...(end < duration ? {} : { names: { end: "poleRelease" } }),
     });
 
   // The glide with the opposite ski's kick through the pole phase.
   const kicked: IAutoMovieMotionHumanActionPlan = {
     ...base,
     posture: (
-      at: number,
+      t: number,
       channels?: readonly AutoMovieMotionHumanChannel[],
       projection?: (pose: IAutoMoviePose) => IAutoMoviePose,
     ): IAutoMovieMotionHumanPosture => {
       const posture: IAutoMovieMotionHumanPosture = base.posture(
-        at,
+        t,
         channels,
         projection,
       );
       const foot: IAutoMovieHumanLimbGoal | undefined = posture.limbs[leg];
       if (foot === undefined) return posture;
       const amount: number =
-        AutoMovieEngineMotionSampling.minimumJerkShare(
-          (at - catchAt) / (release - catchAt),
-        ) *
+        AutoMovieEngineMotionSampling.minimumJerkShare((t - start) / holding) *
         (1 -
-          AutoMovieEngineMotionSampling.minimumJerkShare(
-            (at - release) / (duration - release),
-          ));
+          AutoMovieEngineMotionSampling.minimumJerkShare((t - end) / recovery));
       const kick: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
         foot.rotation!,
         {
@@ -220,7 +221,7 @@ export function planSnowGlide(
           side: stroke.hand,
           from: "start",
           at: "poleCatch",
-          ...(release < duration
+          ...(end < duration
             ? { release: "poleRelease", back: "end" }
             : {}),
         }),
@@ -233,6 +234,14 @@ export function planSnowGlide(
   void _arm;
   return written;
 }
+/*
+ * One edge's pivot of each ski, prepared for the goal and the cant it turns by.
+ */
+interface IPivots {
+  left: (goal: IAutoMovieHumanLimbGoal, degrees: number) => IAutoMovieHumanLimbGoal;
+  right: (goal: IAutoMovieHumanLimbGoal, degrees: number) => IAutoMovieHumanLimbGoal;
+}
+
 /*
  * The ski's local forward axis.
  */

@@ -22,7 +22,7 @@ import { preparePickUpPostureShoulder } from "./pickUpPostureShoulder";
  * stop by the bend law's stoop or squat, or a seated body leaned
  * (`pickUpPosture.lowered`), then turned toward it (`pickUpAdjust.turned`),
  * then, from a standing body, one adjustment step toward it
- * (`pickUpAdjust.stepped`): the first of these from which the arm reaches every
+ * (`pickUpAdjustStepped`): the first of these from which the arm reaches every
  * stop. Whole-body reaching apportions the movement among the legs, the trunk
  * and the arm with the hand on its target (Sha and Thomas 2011,
  * arXiv:1108.1940), and a hand's own refusal of a place beyond the arm asks the
@@ -131,7 +131,7 @@ export namespace humanReachStance {
    * or squat, or a seated body leaned (`pickUpPosture.lowered`), at each of
    * the law's reaches in turn, then turned toward it (`pickUpAdjust.turned`),
    * then, from a standing body, one adjustment step toward it
-   * (`pickUpAdjust.stepped`): the first of these from which the hand reaches.
+   * (`pickUpAdjustStepped`): the first of these from which the hand reaches.
    * Whole-body reaching apportions the movement among the legs, the trunk and
    * the arm (Sha and Thomas 2011, arXiv:1108.1940), and a hand's refusal of a
    * place beyond the arm asks the person to bend, turn or step closer first.

@@ -56,10 +56,10 @@ export namespace GymnasticsMat {
       /*
        * Root height that keeps the displayed silhouette on a finite face.
        */
-      support?(posture: IAutoMovieMotionHumanPosture, seconds: number): number;
+      support?(posture: IAutoMovieMotionHumanPosture, t: number): number;
     },
   ): (
-    seconds: number,
+    t: number,
     projection?: IAutoMovieMotionHumanPosture.Projection,
   ) => IAutoMovieMotionHumanPosture {
     const body: IAutoMovieMotionHumanBody = props.body;
@@ -74,11 +74,10 @@ export namespace GymnasticsMat {
     const lain: IAutoMovieMotionHumanLieDown.IPose = back
       ? LIE_DOWN_POSES_POSES.supine
       : LIE_DOWN_POSES_POSES.prone;
-    const centre: IAutoMovieVector3 = GymnasticsFlight.centre(
+    const centre: IAutoMovieVector3 = GymnasticsFlight.prepareCentre(
       body,
       model,
-      from,
-    );
+    )(from);
     const blend: (weight: number) => IAutoMovieMotionHumanPosture["joints"] =
       prepareHumanShapeBlend(from.joints, lain.joints);
     const settledProgress: number =
@@ -87,8 +86,8 @@ export namespace GymnasticsMat {
       SETTLE,
       SETTLE,
     );
-    function pose(seconds: number): IAutoMovieMotionHumanPosture {
-      const t: number = Math.min(SETTLE, Math.max(0, seconds));
+    function pose(t: number): IAutoMovieMotionHumanPosture {
+      t = Math.min(SETTLE, Math.max(0, t));
       const resting: boolean = t === SETTLE;
       const u: number = resting
         ? settledProgress
@@ -133,24 +132,24 @@ export namespace GymnasticsMat {
     }
     if (props.support === undefined) {
       const held: IAutoMovieMotionHumanPosture = read(SETTLE);
-      return (seconds, projection) =>
-        seconds >= SETTLE
+      return (t, projection) =>
+        t >= SETTLE
           ? structuredClone(held)
-          : read(Math.max(0, seconds), projection);
+          : read(Math.max(0, t), projection);
     }
-    const placement: (seconds: number) => number[] = prepareHumanSampledTrajectory({
+    const placement: (t: number) => number[] = prepareHumanSampledTrajectory({
       from: 0,
       to: SETTLE,
-      sample: (seconds: number): readonly number[] => {
-        const { x, y, z }: IAutoMovieVector3 = read(seconds).root;
+      sample: (t: number): readonly number[] => {
+        const { x, y, z }: IAutoMovieVector3 = read(t).root;
         return [x, y, z];
       },
       tolerance: { kind: "absolute", absolute: 0.0005 },
       step: 1 / 120,
     });
-    return (seconds: number): IAutoMovieMotionHumanPosture => {
-      const [x, y, z]: number[] = placement(seconds);
-      return { ...pose(seconds), root: { x: x!, y: y!, z: z! } };
+    return (t: number): IAutoMovieMotionHumanPosture => {
+      const [x, y, z]: number[] = placement(t);
+      return { ...pose(t), root: { x: x!, y: y!, z: z! } };
     };
   }
 }

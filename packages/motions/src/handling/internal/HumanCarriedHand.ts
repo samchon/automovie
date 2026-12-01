@@ -20,6 +20,7 @@ import type {
 } from "@automovie/interface";
 
 import { humanBaseUnder } from "../../compose/internal/humanBaseUnder";
+import { humanGripBones } from "../../compose/internal/humanGripBones";
 import { poseBones } from "../../posture/internal/poseBones";
 
 /*
@@ -72,6 +73,13 @@ export namespace HumanCarriedHand {
       context,
       plan.duration,
     );
+    // The hand's finger bones: no bone twice, as `humanGripBones` names a
+    // digit's three bones by that digit's own name.
+    const fingers: AutoMovieHumanoidBone[] = (
+      ["Thumb", "Index", "Middle", "Ring", "Little"] as const
+    ).flatMap(
+      (digit): AutoMovieHumanoidBone[] => humanGripBones(side, digit),
+    );
     return {
       ...plan,
       contacts: [
@@ -83,51 +91,54 @@ export namespace HumanCarriedHand {
       ],
       channels: [limb, `${side}Hand`],
       posture: (
-        seconds: number,
+        t: number,
         channels?: readonly AutoMovieMotionHumanChannel[],
         projection?: IAutoMovieMotionHumanPosture.Projection,
       ): IAutoMovieMotionHumanPosture => {
-        const standing: IAutoMovieMotionHumanPosture = plan.posture(seconds);
+        const standing: IAutoMovieMotionHumanPosture = plan.posture(t);
         const carried: IAutoMovieMotionHumanPosture = base.posture(
-          seconds,
+          t,
           channels,
           projection,
         );
-        const goal: IAutoMovieHumanLimbGoal | undefined = standing.limbs[limb];
+        const goal: IAutoMovieHumanLimbGoal | undefined =
+          side === "left" ? standing.limbs.leftArm : standing.limbs.rightArm;
         const digits: IAutoMovieMotionHumanPosture["joints"] = {};
-        for (const [bone, angles] of Object.entries(standing.joints))
-          if (bone.startsWith(side) && DIGITS.test(bone))
-            digits[bone as keyof IAutoMovieMotionHumanPosture["joints"]] =
-              angles;
+        for (const bone of fingers) {
+          const angles: readonly [number, number, number] | undefined =
+            standing.joints[bone];
+          if (angles !== undefined) digits[bone] = angles;
+        }
+        const carriedGoal: IAutoMovieHumanLimbGoal | undefined =
+          goal === undefined
+            ? undefined
+            : at === undefined || goal.on !== undefined
+              ? goal
+              : {
+                  ...goal,
+                  point: local(goal.point),
+                  bend: local(goal.bend),
+                  ...(goal.rotation === undefined
+                    ? {}
+                    : {
+                        rotation: AutoMovieEngineQuaternion.normalize(
+                          AutoMovieEngineQuaternion.multiply(
+                            inverse,
+                            goal.rotation,
+                          ),
+                        ),
+                      }),
+                  on: frame,
+                };
         return {
           ...carried,
           joints: { ...carried.joints, ...digits },
-          limbs: {
-            ...carried.limbs,
-            ...(goal === undefined
-              ? {}
-              : {
-                  [limb]:
-                    at === undefined || goal.on !== undefined
-                      ? goal
-                      : {
-                          ...goal,
-                          point: local(goal.point),
-                          bend: local(goal.bend),
-                          ...(goal.rotation === undefined
-                            ? {}
-                            : {
-                                rotation: AutoMovieEngineQuaternion.normalize(
-                                  AutoMovieEngineQuaternion.multiply(
-                                    inverse,
-                                    goal.rotation,
-                                  ),
-                                ),
-                              }),
-                          on: frame,
-                        },
-                }),
-          },
+          limbs:
+            carriedGoal === undefined
+              ? { ...carried.limbs }
+              : side === "left"
+                ? { ...carried.limbs, leftArm: carriedGoal }
+                : { ...carried.limbs, rightArm: carriedGoal },
         };
       },
     };
@@ -155,8 +166,3 @@ export namespace HumanCarriedHand {
       : undefined;
   }
 }
-
-/*
- * The finger bones' names, as they follow a side in a joint's name.
- */
-const DIGITS: RegExp = /(Thumb|Index|Middle|Ring|Little)/;

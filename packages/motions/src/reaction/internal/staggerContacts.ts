@@ -15,28 +15,33 @@ export function staggerContacts(
   recovery: staggerRecover.IRecovery,
   duration: number,
 ): IAutoMovieMotionHumanContactWindow[] {
-  const out: IAutoMovieMotionHumanContactWindow[] = [];
-  for (const side of ["left", "right"] as const) {
-    let from: number = 0;
-    for (const step of recovery.steps) {
-      if (step.side !== side) continue;
-      if (step.start > from)
-        out.push({
-          part: `${side}Foot`,
-          kind: "plant",
-          from: from / duration,
-          to: step.start / duration,
-          support: { kind: "ground" },
-        });
-      from = step.land;
-    }
-    out.push({
-      part: `${side}Foot`,
-      kind: "plant",
-      from: Math.min(1, from / duration),
-      to: 1,
-      support: { kind: "ground" },
-    });
+  const windows: Record<"left" | "right", IAutoMovieMotionHumanContactWindow[]> =
+    { left: [], right: [] };
+  const planted: Record<"left" | "right", number> = { left: 0, right: 0 };
+  for (const step of recovery.steps) {
+    if (step.start > planted[step.side])
+      windows[step.side].push({
+        part: `${step.side}Foot`,
+        kind: "plant",
+        from: planted[step.side] / duration,
+        to: step.start / duration,
+        support: { kind: "ground" },
+      });
+    planted[step.side] = step.land;
   }
-  return out;
+  windows.left.push({
+    part: "leftFoot",
+    kind: "plant",
+    from: Math.min(1, planted.left / duration),
+    to: 1,
+    support: { kind: "ground" },
+  });
+  windows.right.push({
+    part: "rightFoot",
+    kind: "plant",
+    from: Math.min(1, planted.right / duration),
+    to: 1,
+    support: { kind: "ground" },
+  });
+  return [...windows.left, ...windows.right];
 }

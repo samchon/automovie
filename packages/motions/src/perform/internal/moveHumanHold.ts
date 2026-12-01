@@ -18,22 +18,24 @@ import type {
  * the place shows no step however far the hand's fit lies from its site. Any
  * other span keeps its seat.
  */
-export function moveHumanHold(
+export function prepareMoveHumanHold(
   w: IAutoMovieMotionHumanPerformanceState.IGrip,
   kept: IAutoMovieRigidTransform,
   arrives: IAutoMovieRigidTransform | undefined,
-  at: number,
-): IAutoMovieRigidTransform {
-  if (arrives === undefined) return kept;
-  const k: number = AutoMovieEngineMotionSampling.minimumJerkShare(
-    Math.min(1, Math.max(0, (at - w.from) / (w.to - w.from))),
-  );
-  return {
-    position: AutoMovieEngineVector3.lerp(kept.position, arrives.position, k),
-    rotation: AutoMovieEngineQuaternion.slerp(
-      kept.rotation,
-      arrives.rotation,
-      k,
-    ),
+): (t: number) => IAutoMovieRigidTransform {
+  if (arrives === undefined) return (): IAutoMovieRigidTransform => kept;
+  const { from: start, to: end } = w;
+  return (t: number): IAutoMovieRigidTransform => {
+    const u: number = AutoMovieEngineMotionSampling.minimumJerkShare(
+      Math.min(1, Math.max(0, (t - start) / (end - start))),
+    );
+    return {
+      position: AutoMovieEngineVector3.lerp(kept.position, arrives.position, u),
+      rotation: AutoMovieEngineQuaternion.slerp(
+        kept.rotation,
+        arrives.rotation,
+        u,
+      ),
+    };
   };
 }

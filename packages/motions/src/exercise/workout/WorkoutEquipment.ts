@@ -129,27 +129,17 @@ export namespace WorkoutEquipment {
           });
         const bent: number =
           (Math.acos(1 - height / body.measure.thigh) * 180) / Math.PI;
+        const keyed: ReturnType<typeof ExerciseKey.prepareFrom> =
+          ExerciseKey.prepareFrom(body);
         return [
           WorkoutKind.step(
-            ExerciseKey.from(
-              body,
-              {},
-              { elbow: 20 },
-              {},
-              { hip: bent, knee: bent },
-            ),
+            keyed({}, { elbow: 20 }, {}, { hip: bent, knee: bent }),
             1,
             "lower",
             "down",
           ),
           WorkoutKind.step(
-            ExerciseKey.from(
-              body,
-              {},
-              { elbow: 20 },
-              { hip: 15, knee: 30 },
-              {},
-            ),
+            keyed({}, { elbow: 20 }, { hip: 15, knee: 30 }, {}),
             1,
             "step",
             "up",
@@ -299,9 +289,10 @@ export namespace WorkoutEquipment {
    * hands.
    */
   function prone(body: IAutoMovieMotionHumanBody, elbow: number, drop: number) {
+    const keyed: ReturnType<typeof ExerciseKey.prepareFrom> =
+      ExerciseKey.prepareFrom(body);
     return (pitch: number): IAutoMovieMotionHumanExerciseKey.IKey =>
-      ExerciseKey.from(
-        body,
+      keyed(
         { pitch, neck: -20 },
         { toes: 70, shoulder: pitch - drop, elbow, wrist: -90 },
       );
@@ -356,13 +347,14 @@ export namespace WorkoutEquipment {
         ): boolean => list.indexOf(value) === at,
       ),
     );
-    const pivot: IAutoMovieVector3 = ExerciseKey.mean(
+    const pivot: IAutoMovieVector3 = ExerciseKey.prepareMean(
       body,
-      lying,
       WorkoutEquipmentData.BACK,
+    )(lying, bones);
+    const hip: IAutoMovieVector3 = ExerciseKey.prepareMean(body, HIPS)(
+      lying,
       bones,
     );
-    const hip: IAutoMovieVector3 = ExerciseKey.mean(body, lying, HIPS, bones);
     const along: number = Math.abs(hip.z - pivot.z);
     const up: number = hip.y - pivot.y;
     const thigh: number = body.measure.thigh;
@@ -409,9 +401,10 @@ export namespace WorkoutEquipment {
       else highest = middle;
     }
     const locked: number = (low + highest) / 2;
+    const atLock: IThrustFrom = hips(locked);
     const feet: IThrustFrom = {
-      forth: hips(locked).forth + thigh * Math.cos(rad(locked)),
-      up: hips(locked).up - thigh * Math.sin(rad(locked)) - shank,
+      forth: atLock.forth + thigh * Math.cos(rad(locked)),
+      up: atLock.up - thigh * Math.sin(rad(locked)) - shank,
     };
 
     // The bottom: the trunk turned further down, the hip joints kept as
@@ -437,9 +430,10 @@ export namespace WorkoutEquipment {
           (thigh * thigh + shank * shank - reach * reach) / (2 * thigh * shank),
         ),
       );
+    const keyed: ReturnType<typeof ExerciseKey.prepareFrom> =
+      ExerciseKey.prepareFrom(body);
     return [
-      ExerciseKey.from(
-        body,
+      keyed(
         { pitch: -90 + sunk },
         {
           hip: raised + sunk,
@@ -448,11 +442,7 @@ export namespace WorkoutEquipment {
           elbow: 30,
         },
       ),
-      ExerciseKey.from(
-        body,
-        { pitch: -90 + locked },
-        { knee: 90 - locked, elbow: 30 },
-      ),
+      keyed({ pitch: -90 + locked }, { knee: 90 - locked, elbow: 30 }),
     ];
   }
 }

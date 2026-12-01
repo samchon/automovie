@@ -35,18 +35,19 @@ import { StrikingRollHand } from "../../striking/internal/StrikingRollHand";
  */
 export namespace operateInsert {
   /*
-   * How far the working point is in at a progress of the stroke.
+   * Prepare how far the working point is in at a ratio of the stroke.
    * Parameter mechanism: The insertion, its depth resolved (`operateInsertRoute`).
-   * Parameter progress: 0 at the stroke's start, 1 at its end.
-   * Returns: Metres along the axis from the mouth.
+   * Returns: Metres along the axis from the mouth, at a ratio of the stroke:
+   * 0 at its start, 1 at its end.
    */
-  export function depth(
+  export function prepareDepth(
     mechanism: IAutoMovieMotionHumanOperateInsert.IMechanism,
-    progress: number,
-  ): number {
+  ): (ratio: number) => number {
+    const depth: number = mechanism.depth!;
     return mechanism.withdraw === true
-      ? (mechanism.depth! * (1 - Math.cos(2 * Math.PI * progress))) / 2
-      : mechanism.depth! * progress;
+      ? (ratio: number): number =>
+          (depth * (1 - Math.cos(2 * Math.PI * ratio))) / 2
+      : (ratio: number): number => depth * ratio;
   }
 
   /*
@@ -79,51 +80,6 @@ export namespace operateInsert {
     });
   }
   /*
-   * The arm's goal at a progress of the stroke: the grip that puts the held
-   * prop's working point on the socket's axis at its depth, the prop's line
-   * along the axis.
-   * Parameter context: The operation's context.
-   * Parameter mechanism: The insertion.
-   * Parameter tool: The held prop as the hand holds it (`tool`).
-   * Parameter socket: The socket's mouth and outward normal, world.
-   * Parameter posture: The posture the goal is fitted from.
-   * Parameter progress: 0 at the stroke's start, 1 at its end.
-   * Returns: The goal.
-   */
-  export function target(
-    context: IAutoMovieMotionHumanActionContext,
-    mechanism: IAutoMovieMotionHumanOperateInsert.IMechanism,
-    tool: IAutoMovieMotionHumanStrikingHeld.ITool,
-    socket: IAutoMovieMotionHumanOperateInsert.ITargetSocket,
-    posture: IAutoMovieMotionHumanPosture,
-    progress: number,
-  ): IAutoMovieMotionHumanArmTarget.ITarget {
-    return prepare(context, mechanism, tool, socket)(posture, progress);
-  }
-
-  /*
-   * Prepare one fixed socket and held tool for the operation's actual goals.
-   * The socket frame, tool geometry and body remain unchanged for the plan;
-   * posture and insertion progress are evaluated at each requested instant.
-   * Parameter context: The body used by the actual roll and elbow fits.
-   * Parameter mechanism: The unchanged insertion and its original depth policy.
-   * Parameter tool: The tool's measured rigid held geometry.
-   * Parameter socket: The fixed initial world mouth and outward normal.
-   * Returns: The original target for each current posture and progress.
-   */
-  export function prepare(
-    context: IAutoMovieMotionHumanActionContext,
-    mechanism: IAutoMovieMotionHumanOperateInsert.IMechanism,
-    tool: IAutoMovieMotionHumanStrikingHeld.ITool,
-    socket: IAutoMovieMotionHumanOperateInsert.ITargetSocket,
-  ): (
-    posture: IAutoMovieMotionHumanPosture,
-    progress: number,
-  ) => IAutoMovieMotionHumanArmTarget.ITarget {
-    return prepareMoving(context, mechanism, tool, socket).target;
-  }
-
-  /*
    * Share original fixed insertion geometry between complete arm targets and
    * the lean's actual wrist-only reach observations. Both retain the original
    * actual roll ranks, refinement and fits at every current pose; only full
@@ -155,14 +111,15 @@ export namespace operateInsert {
       "grip",
       "relaxed",
     ).point;
+    const depth: ReturnType<typeof prepareDepth> = prepareDepth(mechanism);
     function placed(
       posture: IAutoMovieMotionHumanPosture,
-      progress: number,
+      ratio: number,
     ): IPrepareMovingPlaced {
       const hand: IAutoMovieMotionHumanStrikingHeld.IHandFrame = read(
         AutoMovieEngineVector3.add(
           socket.point,
-          AutoMovieEngineVector3.scale(inward, depth(mechanism, progress)),
+          AutoMovieEngineVector3.scale(inward, depth(ratio)),
         ),
         posture,
       );
@@ -174,15 +131,15 @@ export namespace operateInsert {
     return {
       wrist: (
         posture: IAutoMovieMotionHumanPosture,
-        progress: number,
-      ): IAutoMovieMotionHumanHand.IWrist => placed(posture, progress).wrist,
+        ratio: number,
+      ): IAutoMovieMotionHumanHand.IWrist => placed(posture, ratio).wrist,
       target: (
         posture: IAutoMovieMotionHumanPosture,
-        progress: number,
+        ratio: number,
       ): IAutoMovieMotionHumanArmTarget.ITarget => {
         const { hand, wrist }: ReturnType<typeof placed> = placed(
           posture,
-          progress,
+          ratio,
         );
         return {
           surface: "grip",
@@ -217,10 +174,10 @@ type IPrepareMovingPlaced = {
 type IPrepareMovingResult = {
   target: (
     posture: IAutoMovieMotionHumanPosture,
-    progress: number,
+    ratio: number,
   ) => IAutoMovieMotionHumanArmTarget.ITarget;
   wrist: (
     posture: IAutoMovieMotionHumanPosture,
-    progress: number,
+    ratio: number,
   ) => IAutoMovieMotionHumanHand.IWrist;
 };

@@ -50,7 +50,7 @@ export namespace touchRegion {
    * a contact is given without a prop target, with a share outside [-0.5,
    * 0.5], or on a contact without a length.
    */
-  export function reader(
+  export function prepareReader(
     context: Pick<IAutoMovieMotionHumanActionContext, ReaderContext>,
     bones: IAutoMovieResolvedBones,
     side: AutoMovieHumanSide,
@@ -61,24 +61,15 @@ export namespace touchRegion {
     legs: boolean,
   ) => IAutoMovieMotionHumanTouch.ITouch["region"] {
     const body: IAutoMovieMotionHumanBody = context.body;
-    const sited: ReturnType<typeof touchSite.fix> | undefined =
-      site === undefined ? undefined : touchSite.fix(context, site);
+    const sited: ReturnType<typeof touchSite.prepareFix> | undefined =
+      site === undefined ? undefined : touchSite.prepareFix(context, site);
     const shoulder: IAutoMovieVector3 = bones[AutoMovieEngineBoneIndex[`${side}UpperArm`]]!.worldPosition;
 
     // A site along a prop's contact moves with the prop.
-    let along: ((seconds: number) => IAutoMovieVector3) | undefined;
-    if (site?.type === "along") {
-      if (target.kind !== "prop")
-        throw new AutoMovieMotionHumanRefusal({
-          kind: "affordance",
-          axis: "site",
-          value: target.kind,
-          feasible: { kind: "alternatives", values: ["prop"] },
-          reason: "a site along a contact is stated on a prop's contact",
-          fix: "aim the touch at a prop's contact, or state the site as an offset",
-        });
-      along = touchSite.span(context, target.subject, target.point, site.along);
-    }
+    const along: ((t: number) => IAutoMovieVector3) | undefined =
+      site?.type === "along"
+        ? prepareAlong(context, target, site.along)
+        : undefined;
     return (
       aimed: IAutoMovieMotionTarget,
       legs: boolean,
@@ -118,13 +109,13 @@ export namespace touchRegion {
 
       return (
         posture: IAutoMovieMotionHumanPosture,
-        seconds: number,
+        t: number,
         _source?: Parameters<IAutoMovieMotionHumanTouch.ITouch["region"]>[2],
       ): IAutoMovieMotionHumanTouchSite.IFrame => {
         const frame: IAutoMovieMotionHumanTouchSite.IFrame = touchRegionFrame(
           context,
           aimed,
-          context.start + seconds,
+          context.start + t,
           posture,
           (): IAutoMovieResolvedBones =>
             requested !== undefined
@@ -149,7 +140,7 @@ export namespace touchRegion {
           : {
               point: AutoMovieEngineVector3.add(
                 frame.point,
-                along(context.start + seconds),
+                along(context.start + t),
               ),
               normal: frame.normal,
             };
@@ -193,6 +184,31 @@ type DiscContext = "body" | "performer";
  * The alternatives of `ReaderContext`'s site.
  */
 type ReaderContext = "aim" | "body" | "prop" | "series" | "start";
+
+/*
+ * The displacement of a site along a prop's contact, as the prop moves.
+ * Parameter context: The action's context.
+ * Parameter target: The first hand's target, a prop's contact.
+ * Parameter along: The share along the contact's length.
+ * Returns: The displacement at a time since the film's start.
+ * When the target is not a prop.
+ */
+function prepareAlong(
+  context: Pick<IAutoMovieMotionHumanActionContext, "prop">,
+  target: IAutoMovieMotionTarget,
+  along: number,
+): (t: number) => IAutoMovieVector3 {
+  if (target.kind !== "prop")
+    throw new AutoMovieMotionHumanRefusal({
+      kind: "affordance",
+      axis: "site",
+      value: target.kind,
+      feasible: { kind: "alternatives", values: ["prop"] },
+      reason: "a site along a contact is stated on a prop's contact",
+      fix: "aim the touch at a prop's contact, or state the site as an offset",
+    });
+  return touchSite.prepareSpan(context, target.subject, target.point, along);
+}
 
 /*
  * Whether a self region rides a leg, which a lean moves with the hips.

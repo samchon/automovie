@@ -217,11 +217,11 @@ export namespace handshakeMeeting {
     return {
       ...base,
       posture: (
-        seconds: number,
+        time: number,
         _channels?: readonly AutoMovieMotionHumanChannel[],
         projection?: IAutoMovieMotionHumanPosture.Projection,
       ): IAutoMovieMotionHumanPosture => {
-        const t: number = Math.min(reach + shake + back, Math.max(0, seconds));
+        const t: number = Math.min(reach + shake + back, Math.max(0, time));
         const ratio: number =
           t < reach
             ? AutoMovieEngineMotionSampling.minimumJerkShare(t / reach)
@@ -236,7 +236,7 @@ export namespace handshakeMeeting {
                 );
         return HumanSeatedReach.posed(
           body,
-          base.posture(seconds, undefined, projection),
+          base.posture(time, undefined, projection),
           lean.joints,
           lean.share * ratio,
         );

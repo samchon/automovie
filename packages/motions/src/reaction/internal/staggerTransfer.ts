@@ -2,8 +2,8 @@ import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 /*
- * Hof's pendulum over a weight shift in closed form: the centre of pressure
- * runs from `p` to `q` on a minimum-jerk trajectory over `span` seconds (`p(t) = p
+ * Prepare Hof's pendulum over a weight shift in closed form: the centre of
+ * pressure runs from `p` to `q` on a minimum-jerk trajectory over `span` seconds (`p(t) = p
  *
  * - (q - p) s(t / span)`, `s`the quintic`10 u^3 - 15 u^4 + 6 u^5`, Flash and
  *   Hogan 1985), and the centre of mass follows `x'' = omega^2 (x - p(t))`. A
@@ -16,16 +16,15 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
  * Parameter to: The centre of pressure at the span's end.
  * Parameter span: The span's seconds.
  * Parameter w: The pendulum's frequency, radians per second.
- * Parameter u: Seconds into the span, clamped to it.
- * Returns: The travel, the velocity and the centre of pressure there.
+ * Returns: The reader of the travel, the velocity and the centre of pressure at
+ * the seconds into the span, clamped to it.
  */
-export function staggerTransfer(
+export function prepareStaggerTransfer(
   from: IStaggerTransferFrom,
   to: IAutoMovieVector3,
   span: number,
   w: number,
-  u: number,
-): IStaggerTransferResult {
+): (t: number) => IStaggerTransferResult {
   const d: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(to, from.p);
   const T: number = Math.max(span, 1e-12);
 
@@ -66,29 +65,31 @@ export function staggerTransfer(
     AutoMovieEngineVector3.subtract(from.v, start.dx),
     1 / w,
   );
-  const t: number = Math.min(T, Math.max(0, u));
-  const at: ReturnType<typeof particular> = particular(t);
-  const ch: number = Math.cosh(w * t);
-  const sh: number = Math.sinh(w * t);
-  return {
-    p: at.p,
-    s: AutoMovieEngineVector3.add(
-      at.x,
-      AutoMovieEngineVector3.add(
-        AutoMovieEngineVector3.scale(A, ch),
-        AutoMovieEngineVector3.scale(B, sh),
-      ),
-    ),
-    v: AutoMovieEngineVector3.add(
-      at.dx,
-      AutoMovieEngineVector3.scale(
+  return (t: number): IStaggerTransferResult => {
+    const clamped: number = Math.min(T, Math.max(0, t));
+    const at: ReturnType<typeof particular> = particular(clamped);
+    const ch: number = Math.cosh(w * clamped);
+    const sh: number = Math.sinh(w * clamped);
+    return {
+      p: at.p,
+      s: AutoMovieEngineVector3.add(
+        at.x,
         AutoMovieEngineVector3.add(
-          AutoMovieEngineVector3.scale(A, sh),
-          AutoMovieEngineVector3.scale(B, ch),
+          AutoMovieEngineVector3.scale(A, ch),
+          AutoMovieEngineVector3.scale(B, sh),
         ),
-        w,
       ),
-    ),
+      v: AutoMovieEngineVector3.add(
+        at.dx,
+        AutoMovieEngineVector3.scale(
+          AutoMovieEngineVector3.add(
+            AutoMovieEngineVector3.scale(A, sh),
+            AutoMovieEngineVector3.scale(B, ch),
+          ),
+          w,
+        ),
+      ),
+    };
   };
 }
 

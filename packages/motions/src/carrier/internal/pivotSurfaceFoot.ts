@@ -7,32 +7,35 @@ import type {
 
 /*
  * Rotate a shoe or ski around a foot-local support, keeping that point fixed.
- * Parameter goal: The goal with the world orientation of the entered foot.
  * Parameter contact: The support relative to the foot joint, metres.
  * Parameter axis: A rotation axis in that frame.
- * Parameter degrees: The signed rotation angle.
- * Returns: The adjusted ankle target, knee bend reference and orientation.
+ * Returns: A reader of the adjusted ankle target, knee bend reference and
+ * orientation for the goal with the world orientation of the entered foot and
+ * the signed rotation angle in degrees.
  */
-export function pivotSurfaceFoot(
-  goal: IAutoMovieHumanLimbGoal,
+export function preparePivotSurfaceFoot(
   contact: IAutoMovieVector3,
   axis: IAutoMovieVector3,
-  degrees: number,
-): IAutoMovieHumanLimbGoal {
-  const before: IAutoMovieQuaternion = goal.rotation!;
-  const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
-    before,
-    AutoMovieEngineQuaternion.fromAxisAngle(axis, degrees),
-  );
-  const correction: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-    AutoMovieEngineQuaternion.rotateVector(before, contact),
-    AutoMovieEngineQuaternion.rotateVector(rotation, contact),
-  );
-  return {
-    ...goal,
-    point: AutoMovieEngineVector3.add(goal.point, correction),
-    bend: AutoMovieEngineVector3.add(goal.bend, correction),
-    rotation,
-    contact,
+): (goal: IAutoMovieHumanLimbGoal, degrees: number) => IAutoMovieHumanLimbGoal {
+  return (
+    goal: IAutoMovieHumanLimbGoal,
+    degrees: number,
+  ): IAutoMovieHumanLimbGoal => {
+    const before: IAutoMovieQuaternion = goal.rotation!;
+    const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+      before,
+      AutoMovieEngineQuaternion.fromAxisAngle(axis, degrees),
+    );
+    const correction: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      AutoMovieEngineQuaternion.rotateVector(before, contact),
+      AutoMovieEngineQuaternion.rotateVector(rotation, contact),
+    );
+    return {
+      ...goal,
+      point: AutoMovieEngineVector3.add(goal.point, correction),
+      bend: AutoMovieEngineVector3.add(goal.bend, correction),
+      rotation,
+      contact,
+    };
   };
 }

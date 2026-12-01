@@ -31,10 +31,10 @@ export function driveHull<Link extends string>(
   return {
     pose: (
       state: IAutoMovieMotionTrajectory.IState,
-      seconds: number,
+      t: number,
     ): IAutoMovieMotionPose<Link> => {
       const placement: IAutoMovieTransform =
-        fit === null ? state.placement : fit(state, seconds).placement;
+        fit === null ? state.placement : fit(state, t).placement;
       return {
         root: { position: placement.translation, rotation: placement.rotation },
         links: {},

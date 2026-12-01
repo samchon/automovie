@@ -30,7 +30,7 @@ export function solveHumanHoldArrival(
   if (next === undefined || w.to <= w.from) return undefined;
   const path: readonly IAutoMovieMotionHumanPerformanceState.IMountVisit[] = [
     ...input.path,
-    { subject: input.prop, seconds: input.seconds },
+    { subject: input.prop, seconds: input.time },
   ];
   const hand: IAutoMovieRigidTransform = prepareHumanHoldCarrier(state, w)(
     w.to,

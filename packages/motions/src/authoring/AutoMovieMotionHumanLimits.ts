@@ -53,15 +53,7 @@ export namespace AutoMovieMotionHumanLimits {
       if (joints[bone.bone] !== undefined) continue;
       const constraint: IAutoMovieJointConstraint | null = constraintOf(bone);
       if (constraint === null) continue;
-      joints[bone.bone] = {
-        flexion: range(constraint.flexion),
-        abduction: range(constraint.abduction),
-        twist: range(
-          constraint.swingTwist === undefined || constraint.swingTwist === null
-            ? constraint.twist
-            : constraint.swingTwist.twist,
-        ),
-      };
+      joints[bone.bone] = ranges(constraint);
     }
     return { joints };
   }
@@ -93,26 +85,39 @@ export namespace AutoMovieMotionHumanLimits {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanLimits.INarrow<Instant>,
   ): IAutoMovieMotionHumanPreparedPart {
-    const from: number = props.phases.at(props.from);
-    const to: number = props.phases.at(props.to);
-    if (to < from)
+    const start: number = props.phases.at(props.from);
+    const end: number = props.phases.at(props.to);
+    if (end < start)
       throw new AutoMovieMotionHumanRefusal({
         kind: "parameter",
         axis: "to",
         value: props.to,
-        feasible: { kind: "range", minimum: from, maximum: null, unit: "s" },
-        reason: `the narrowing closes at ${to.toFixed(3)} s, before it opens at ${from.toFixed(3)} s`,
+        feasible: { kind: "range", minimum: start, maximum: null, unit: "s" },
+        reason: `the narrowing closes at ${end.toFixed(3)} s, before it opens at ${start.toFixed(3)} s`,
         fix: "name a closing instant at or after the opening one",
       });
-    const own: IAutoMovieMotionHumanLimits["joints"] = of(context).joints;
     for (const [bone, joint] of Object.entries(props.joints) as [
       AutoMovieHumanoidBone,
       IAutoMovieMotionHumanLimits.IJoint,
-    ][])
-      for (const axis of AXES) {
-        const asked: IAutoMovieMotionHumanLimits.IRange = joint[axis];
-        const body: IAutoMovieMotionHumanLimits.IRange | undefined =
-          own[bone]?.[axis];
+    ][]) {
+      // The bone's record, the first of the rig that has a constraint.
+      const record: IAutoMovieBone | undefined =
+        context.body.skeleton.bones.find(
+          (candidate: IAutoMovieBone): boolean =>
+            candidate.bone === bone && constraintOf(candidate) !== null,
+        );
+      const own: IAutoMovieMotionHumanLimits.IJoint | undefined =
+        record === undefined ? undefined : ranges(constraintOf(record)!);
+      const axes: readonly {
+        axis: keyof IAutoMovieMotionHumanLimits.IJoint;
+        asked: IAutoMovieMotionHumanLimits.IRange;
+        body: IAutoMovieMotionHumanLimits.IRange | undefined;
+      }[] = [
+        { axis: "flexion", asked: joint.flexion, body: own?.flexion },
+        { axis: "abduction", asked: joint.abduction, body: own?.abduction },
+        { axis: "twist", asked: joint.twist, body: own?.twist },
+      ];
+      for (const { axis, asked, body } of axes) {
         const empty: boolean = asked.minimum > asked.maximum;
         if (
           empty ||
@@ -135,16 +140,30 @@ export namespace AutoMovieMotionHumanLimits {
             fix: "narrow the axis to a range inside the body's own, its least angle first",
           });
       }
+    }
     return prepareHumanPart({
-      limits: [{ joints: props.joints, from, to }],
+      limits: [{ joints: props.joints, from: start, to: end }],
     });
   }
 }
 
 /*
- * The clinical axes a joint range has.
+ * A constraint's ranges on the three clinical axes, a ball joint's twist the
+ * swing-twist interval's.
  */
-const AXES = ["flexion", "abduction", "twist"] as const satisfies readonly (keyof IAutoMovieMotionHumanLimits.IJoint)[];
+function ranges(
+  constraint: IAutoMovieJointConstraint,
+): IAutoMovieMotionHumanLimits.IJoint {
+  return {
+    flexion: range(constraint.flexion),
+    abduction: range(constraint.abduction),
+    twist: range(
+      constraint.swingTwist === undefined || constraint.swingTwist === null
+        ? constraint.twist
+        : constraint.swingTwist.twist,
+    ),
+  };
+}
 
 /*
  * A bone's constraint: the rig's own, else the default humanoid table's, else

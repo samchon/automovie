@@ -2,7 +2,10 @@ import type { IAutoMovieMotionHumanAuditDifference, IAutoMovieMotionHumanAuditMe
 
 import { AutoMovieMotionHumanAuditMotion } from "./AutoMovieMotionHumanAuditMotion";
 import { mirrorHumanBone } from "./mirrorHumanBone";
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineBoneNames,
+} from "@automovie/engine";
 
 /*
  * How far two displayed motions are apart: the largest distance between the
@@ -40,6 +43,13 @@ export function measureHumanAuditDifference(
     seconds: 0,
     where: "none",
   };
+  // The place in the second motion's bones each bone is compared with.
+  const places: readonly number[] = AutoMovieEngineBoneNames.map(
+    (bone: AutoMovieHumanoidBone): number =>
+      AutoMovieEngineBoneIndex[
+        options.mirror === undefined ? bone : mirrorHumanBone(bone)
+      ],
+  );
   for (const t of AutoMovieMotionHumanAuditMotion.grid(
     0,
     Math.min(a.duration, b.duration),
@@ -47,15 +57,11 @@ export function measureHumanAuditDifference(
   )) {
     const first: IAutoMovieResolvedBones = a.bones(subject, t);
     const second: IAutoMovieResolvedBones = b.bones(other, t);
-    for (const resolved of first) {
+    for (let i: number = 0; i < first.length; ++i) {
+      const resolved: IAutoMovieResolvedBone | undefined = first[i];
       if (resolved === undefined) continue;
       const bone: AutoMovieHumanoidBone = resolved.bone;
-      const twin: IAutoMovieResolvedBone | undefined =
-        second[
-          AutoMovieEngineBoneIndex[
-            options.mirror === undefined ? bone : mirrorHumanBone(bone)
-          ]
-        ];
+      const twin: IAutoMovieResolvedBone | undefined = second[places[i]!];
       if (twin === undefined)
         throw new Error(`The second motion has no counterpart of ${bone}`);
       const p: IAutoMovieVector3 = resolved.worldPosition;

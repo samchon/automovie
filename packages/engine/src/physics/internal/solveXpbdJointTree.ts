@@ -1,7 +1,6 @@
 import type {
   IAutoMoviePhysicalJointAxis,
   IAutoMovieQuaternion,
-  IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -52,26 +51,37 @@ import { AutoMovieEnginePhysics } from "../AutoMovieEnginePhysics";
  * [-E | [r_c]x]` on `(dx, dtheta)`. Coordinate row: with `e` the turn that
  * carries the child's anchor frame into its admitted rotation relative to the
  * parent's (`projectPhysicalJointRotation`) and `d_i` the dual of the joint's
- * motion-subspace basis (`rowsOf`), `d_i . (dtheta_c - dtheta_p) = d_i . e`.
+ * motion-subspace basis (`prepareRowsOf`), `d_i . (dtheta_c - dtheta_p) = d_i . e`.
  */
 export namespace solveXpbdJointTree {
   /*
-   * Project one tree's joints onto their anchors and admitted rotations.
-   * Parameter top: The tree's root node (`AutoMovieEngineXpbdArticulation.forest`).
+   * Prepare the projection of one tree's joints onto their anchors and admitted
+   * rotations.
    * Parameter h: The substep, seconds.
+   * Returns: The projection of a tree at its present poses, given its root node
+   * (`AutoMovieEngineXpbdArticulation.forest`).
    */
-  export function project(
-    top: AutoMovieEngineXpbdArticulation.INode,
+  export function prepareProject(
     h: number,
-  ): void {
-    const order: IVisit[] = visit(top);
-    if (order.length === 0) return;
-    for (let iteration: number = 0; iteration < ITERATIONS; ++iteration) {
-      const step: IStep | null = solve(top, order, order.map(rowsOf));
-      if (step === null) return;
-      if (step.decrement / h ** 4 < TOLERANCE) return;
-      step.apply();
-    }
+  ): (top: AutoMovieEngineXpbdArticulation.INode) => void {
+    const acceleration: number = h ** 4;
+    return (top: AutoMovieEngineXpbdArticulation.INode): void => {
+      const order: IVisit[] = visit(top);
+      if (order.length === 0) return;
+      const rowsOf: (() => IJointRows)[] = order.map(prepareRowsOf);
+      const solve: (rows: readonly IJointRows[]) => IStep | null = prepareSolve(
+        top,
+        order,
+      );
+      for (let iteration: number = 0; iteration < ITERATIONS; ++iteration) {
+        const step: IStep | null = solve(
+          rowsOf.map((read: () => IJointRows): IJointRows => read()),
+        );
+        if (step === null) return;
+        if (step.decrement / acceleration < TOLERANCE) return;
+        step.apply();
+      }
+    };
   }
   /*
    * A joint of the tree with its parent and child nodes.
@@ -178,94 +188,152 @@ function visit(
  * the basis of its free directions (`readXpbdJointDirections`) completed by the
  * locked ones, so a step moves each coordinate by its own error and no other.
  */
-function rowsOf(v: solveXpbdJointTree.IVisit): solveXpbdJointTree.IJointRows {
+function prepareRowsOf(
+  v: solveXpbdJointTree.IVisit,
+): () => solveXpbdJointTree.IJointRows {
   const { joint, parent, child } = v;
-  const pf: IAutoMovieRigidTransform = joint.parentFrame();
-  const cf: IAutoMovieRigidTransform = joint.childFrame();
-  const rp: IAutoMovieVector3 = arm(parent, pf.position);
-  const rc: IAutoMovieVector3 = arm(child, cf.position);
-  const gap: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-    AutoMovieEngineVector3.add(parent.center, rp),
-    AutoMovieEngineVector3.add(child.center, rc),
+  const { range, swingTwist } = joint.joint;
+  const parentRotation: IAutoMovieQuaternion = joint.parentFrame().rotation;
+  const childRotation: IAutoMovieQuaternion = joint.childFrame().rotation;
+  const parentOffset: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    joint.parentFrame().position,
+    parent.centerOfMass,
   );
-  const parentRows: number[][] = [
-    [1, 0, 0, 0, rp.z, -rp.y],
-    [0, 1, 0, -rp.z, 0, rp.x],
-    [0, 0, 1, rp.y, -rp.x, 0],
-  ];
-  const childRows: number[][] = [
-    [-1, 0, 0, 0, -rc.z, rc.y],
-    [0, -1, 0, rc.z, 0, -rc.x],
-    [0, 0, -1, -rc.y, rc.x, 0],
-  ];
-  const right: number[] = [-gap.x, -gap.y, -gap.z];
-  const base: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
-    parent.orientation,
-    pf.rotation,
+  const childOffset: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    joint.childFrame().position,
+    child.centerOfMass,
   );
-  const relative: IAutoMovieQuaternion = AutoMovieEngineQuaternion.normalize(
-    AutoMovieEngineQuaternion.multiply(
-      AutoMovieEngineQuaternion.inverse(base),
-      AutoMovieEngineQuaternion.multiply(child.orientation, cf.rotation),
-    ),
-  );
-  // A row on the relative turn: n . (dtheta_c - dtheta_p) = value, with n
-  // given in the parent's anchor frame.
-  function push(local: IAutoMovieVector3, value: number): void {
-    const n: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-      base,
-      local,
+  return (): solveXpbdJointTree.IJointRows => {
+    // The world anchor arms, from each body's centre of mass.
+    const rp: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      parent.orientation,
+      parentOffset,
     );
-    parentRows.push([0, 0, 0, -n.x, -n.y, -n.z]);
-    childRows.push([0, 0, 0, n.x, n.y, n.z]);
-    right.push(value);
-  }
-  const boxed: IAutoMovieQuaternion = AutoMovieEnginePhysics.projectPhysicalJointRotation(
-    joint.joint,
-    relative,
-  );
-  const e: IAutoMovieVector3 = AutoMovieEnginePhysicalRotationVector.log(
-    AutoMovieEngineQuaternion.multiply(
-      boxed,
-      AutoMovieEngineQuaternion.inverse(relative),
-    ),
-  );
-  if (joint.joint.range !== undefined) {
-    const turn: number = AutoMovieEngineVector3.length(e);
-    if (turn > 0) push(AutoMovieEngineVector3.scale(e, 1 / turn), turn);
-  } else {
-    const basis: IAutoMovieVector3[] = readXpbdJointDirections(
-      joint.joint,
-      relative,
+    const rc: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      child.orientation,
+      childOffset,
     );
-    const dual: IAutoMovieVector3[] | null = inverse(basis);
-    if (dual !== null)
-      basis.forEach((_: IAutoMovieVector3, i: number): void => {
-        const declared: IAutoMoviePhysicalJointAxis | undefined =
-          joint.joint.axes[i];
-        if (declared !== undefined) {
-          const q: number | null = readXpbdJointCoordinate(
-            joint.joint,
-            relative,
-            declared,
-          );
-          if (q === null || (q >= declared.minimum && q <= declared.maximum))
-            return;
-        }
-        push(dual[i]!, AutoMovieEngineVector3.dot(dual[i]!, e));
-      });
-  }
-  if (joint.joint.swingTwist !== undefined) {
-    const turned: IAutoMovieVector3 = AutoMovieEnginePhysicalRotationVector.log(
+    const gap: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      AutoMovieEngineVector3.add(parent.center, rp),
+      AutoMovieEngineVector3.add(child.center, rc),
+    );
+    const base: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+      parent.orientation,
+      parentRotation,
+    );
+    const relative: IAutoMovieQuaternion = AutoMovieEngineQuaternion.normalize(
       AutoMovieEngineQuaternion.multiply(
-        AutoMovieEnginePhysics.limitPhysicalSwingTwist(joint.joint.swingTwist, boxed),
-        AutoMovieEngineQuaternion.inverse(boxed),
+        AutoMovieEngineQuaternion.inverse(base),
+        AutoMovieEngineQuaternion.multiply(child.orientation, childRotation),
       ),
     );
-    const turn: number = AutoMovieEngineVector3.length(turned);
-    if (turn > 0) push(AutoMovieEngineVector3.scale(turned, 1 / turn), turn);
-  }
-  return { parent: parentRows, child: childRows, right };
+    const boxed: IAutoMovieQuaternion =
+      AutoMovieEnginePhysics.projectPhysicalJointRotation(joint.joint, relative);
+    const e: IAutoMovieVector3 = AutoMovieEnginePhysicalRotationVector.log(
+      AutoMovieEngineQuaternion.multiply(
+        boxed,
+        AutoMovieEngineQuaternion.inverse(relative),
+      ),
+    );
+    const turns: ITurnRow[] = [];
+    if (range !== undefined) {
+      const turn: number = AutoMovieEngineVector3.length(e);
+      if (turn > 0)
+        turns.push({
+          local: AutoMovieEngineVector3.scale(e, 1 / turn),
+          value: turn,
+        });
+    } else {
+      const basis: IAutoMovieVector3[] = readXpbdJointDirections(
+        joint.joint,
+        relative,
+      );
+      const dual: IAutoMovieVector3[] | null = inverse(basis);
+      if (dual !== null)
+        for (const [i, local] of dual.entries()) {
+          const declared: IAutoMoviePhysicalJointAxis | undefined =
+            joint.joint.axes[i];
+          if (declared !== undefined) {
+            const q: number | null = readXpbdJointCoordinate(
+              joint.joint,
+              relative,
+              declared,
+            );
+            if (q === null || (q >= declared.minimum && q <= declared.maximum))
+              continue;
+          }
+          turns.push({ local, value: AutoMovieEngineVector3.dot(local, e) });
+        }
+    }
+    if (swingTwist !== undefined) {
+      const turned: IAutoMovieVector3 =
+        AutoMovieEnginePhysicalRotationVector.log(
+          AutoMovieEngineQuaternion.multiply(
+            AutoMovieEnginePhysics.limitPhysicalSwingTwist(swingTwist, boxed),
+            AutoMovieEngineQuaternion.inverse(boxed),
+          ),
+        );
+      const turn: number = AutoMovieEngineVector3.length(turned);
+      if (turn > 0)
+        turns.push({
+          local: AutoMovieEngineVector3.scale(turned, 1 / turn),
+          value: turn,
+        });
+    }
+    const normals: IAutoMovieVector3[] = turns.map(
+      (turn: ITurnRow): IAutoMovieVector3 =>
+        AutoMovieEngineQuaternion.rotateVector(base, turn.local),
+    );
+    return {
+      parent: [
+        [1, 0, 0, 0, rp.z, -rp.y],
+        [0, 1, 0, -rp.z, 0, rp.x],
+        [0, 0, 1, rp.y, -rp.x, 0],
+        ...normals.map((n: IAutoMovieVector3): number[] => [
+          0,
+          0,
+          0,
+          -n.x,
+          -n.y,
+          -n.z,
+        ]),
+      ],
+      child: [
+        [-1, 0, 0, 0, -rc.z, rc.y],
+        [0, -1, 0, rc.z, 0, -rc.x],
+        [0, 0, -1, -rc.y, rc.x, 0],
+        ...normals.map((n: IAutoMovieVector3): number[] => [
+          0,
+          0,
+          0,
+          n.x,
+          n.y,
+          n.z,
+        ]),
+      ],
+      right: [
+        -gap.x,
+        -gap.y,
+        -gap.z,
+        ...turns.map((turn: ITurnRow): number => turn.value),
+      ],
+    };
+  };
+}
+
+/*
+ * A row on the relative turn: `n . (dtheta_c - dtheta_p) = value`.
+ */
+interface ITurnRow {
+  /*
+   * Its direction `n`, in the parent's anchor frame.
+   */
+  local: IAutoMovieVector3;
+
+  /*
+   * The turn it asks, radians.
+   */
+  value: number;
 }
 
 /*
@@ -293,124 +361,173 @@ function inverse(
   });
 }
 /*
- * One Newton step: the KKT system over the tree eliminated leaves first and
+ * Prepare the Newton steps over one tree: its nodes are each dynamic body (6)
+ * and each joint (its rows), the root body first, then each joint followed by
+ * its child body, so joint `j`'s node is `base + 2 j` and its child's the next.
+ * A step is the KKT system over the tree eliminated leaves first and
  * back-substituted, with its decrement; none when a block is singular.
  */
-function solve(
+function prepareSolve(
   top: AutoMovieEngineXpbdArticulation.INode,
   order: readonly solveXpbdJointTree.IVisit[],
+): (
   rows: readonly solveXpbdJointTree.IJointRows[],
-): solveXpbdJointTree.IStep | null {
-  // The nodes: each dynamic body (6) and each joint (its rows), with its
-  // parent node and the block coupling it there; a joint's parent is its
-  // parent body when that is dynamic, else none (the fixed base).
-  const nodes: INode[] = [];
+) => solveXpbdJointTree.IStep | null {
+  const base: number = top.body.dynamic ? 1 : 0;
+  const root: number[][] | undefined = top.body.dynamic
+    ? mass(top.body)
+    : undefined;
+  const joints: ITreeJoint[] = order.map(
+    (v: solveXpbdJointTree.IVisit, j: number): ITreeJoint => ({
+      body: v.child,
+      mass: mass(v.child),
+      index: base + 2 * j,
+      // A joint's parent is its parent body when that is dynamic, else none
+      // (the fixed base).
+      parent: v.above >= 0 ? base + 2 * v.above + 1 : base === 1 ? 0 : -1,
+    }),
+  );
+  let trace: number = 0;
+  for (const block of [
+    ...(root === undefined ? [] : [root]),
+    ...joints.map((joint: ITreeJoint): number[][] => joint.mass),
+  ])
+    for (let a: number = 0; a < 6; ++a) trace += block[a]![a]!;
+  return (
+    rows: readonly solveXpbdJointTree.IJointRows[],
+  ): solveXpbdJointTree.IStep | null => {
+    const nodes: INode[] = [
+      ...(root === undefined ? [] : [bodyNode(top.body, root, -1, [])]),
+      ...joints.flatMap((joint: ITreeJoint, j: number): INode[] => {
+        const { parent, child, right }: solveXpbdJointTree.IJointRows =
+          rows[j]!;
+        return [
+          {
+            matrix: right.map((): number[] => right.map((): number => 0)),
+            right: [...right],
+            parent: joint.parent,
+            // The joint's rows on its parent body: H_{joint, parent} = J_p.
+            coupling: joint.parent < 0 ? [] : parent,
+          },
+          // The child body hangs from the joint: H_{child, joint} = J_c^T.
+          bodyNode(joint.body, joint.mass, joint.index, transpose(child)),
+        ];
+      }),
+    ];
 
-  function bodyNode(body: AutoMovieEngineXpbdBody, parent: number): number {
-    const index: number = nodes.length;
-    const block: number[][] = mass(body);
-    nodes.push({
-      matrix: block.map((row: number[]): number[] => [...row]),
-      right: [0, 0, 0, 0, 0, 0],
-      parent,
-      coupling: [],
-      body,
-      mass: block,
-    });
-    return index;
-  }
-  // Each joint's child body's node, in the joints' order.
-  const children: number[] = [];
-  if (top.body.dynamic) bodyNode(top.body, -1);
-  order.forEach((v: solveXpbdJointTree.IVisit, j: number): void => {
-    const r: solveXpbdJointTree.IJointRows = rows[j]!;
-    const up: number | undefined =
-      v.above >= 0 ? children[v.above] : top.body.dynamic ? 0 : undefined;
-    const index: number = nodes.length;
-    nodes.push({
-      matrix: r.right.map((): number[] => r.right.map((): number => 0)),
-      right: [...r.right],
-      parent: up ?? -1,
-      // The joint's rows on its parent body: H_{joint, parent} = J_p.
-      coupling: up === undefined ? [] : r.parent,
-    });
-    // The child body hangs from the joint: H_{child, joint} = J_c^T.
-    const child: number = bodyNode(v.child, index);
-    nodes[child]!.coupling = transpose(r.child);
-    children.push(child);
-  });
-
-  // Leaves first: every node after its parent, so the reverse eliminates
-  // each node into its parent before the parent is eliminated.
-  const solves: (((right: readonly number[]) => number[]) | null)[] = [];
-  for (let i: number = nodes.length - 1; i >= 0; --i) {
-    const node: INode = nodes[i]!;
-    const factor: ((right: readonly number[]) => number[]) | null =
-      AutoMovieEngineMath.prepareLinearSystem(node.matrix);
-    if (factor === null) return null;
-    solves[i] = factor;
-    if (node.parent < 0) continue;
-    const up: INode = nodes[node.parent]!;
-    // A^-1 B, column by column, and A^-1 r.
-    const columns: number[][] = up.matrix.map(
-      (_: number[], c: number): number[] =>
-        factor(node.coupling.map((row: number[]): number => row[c]!)),
-    );
-    const own: number[] = factor(node.right);
-    for (let a: number = 0; a < up.matrix.length; ++a) {
-      for (let b: number = 0; b < up.matrix.length; ++b) {
+    // Leaves first: every node after its parent, so the reverse eliminates
+    // each node into its parent before the parent is eliminated.
+    const solves: (((right: readonly number[]) => number[]) | null)[] = [];
+    for (let i: number = nodes.length - 1; i >= 0; --i) {
+      const node: INode = nodes[i]!;
+      const factor: ((right: readonly number[]) => number[]) | null =
+        AutoMovieEngineMath.prepareLinearSystem(node.matrix);
+      if (factor === null) return null;
+      solves[i] = factor;
+      if (node.parent < 0) continue;
+      const up: INode = nodes[node.parent]!;
+      // A^-1 B, column by column, and A^-1 r.
+      const columns: number[][] = up.matrix.map(
+        (_: number[], c: number): number[] =>
+          factor(node.coupling.map((row: number[]): number => row[c]!)),
+      );
+      const own: number[] = factor(node.right);
+      for (let a: number = 0; a < up.matrix.length; ++a) {
+        for (let b: number = 0; b < up.matrix.length; ++b) {
+          let sum: number = 0;
+          for (let k: number = 0; k < node.coupling.length; ++k)
+            sum += node.coupling[k]![a]! * columns[b]![k]!;
+          up.matrix[a]![b]! -= sum;
+        }
         let sum: number = 0;
         for (let k: number = 0; k < node.coupling.length; ++k)
-          sum += node.coupling[k]![a]! * columns[b]![k]!;
-        up.matrix[a]![b]! -= sum;
+          sum += node.coupling[k]![a]! * own[k]!;
+        up.right[a]! -= sum;
       }
-      let sum: number = 0;
-      for (let k: number = 0; k < node.coupling.length; ++k)
-        sum += node.coupling[k]![a]! * own[k]!;
-      up.right[a]! -= sum;
     }
-  }
-  // Roots down: x_i = A_i^-1 (r_i - B_i x_parent).
-  const x: number[][] = new Array<number[]>(nodes.length);
-  nodes.forEach((node: INode, i: number): void => {
-    const known: number[] =
-      node.parent < 0
-        ? node.right
-        : node.right.map(
-            (value: number, k: number): number =>
-              value -
-              node.coupling[k]!.reduce(
-                (sum: number, entry: number, c: number): number =>
-                  sum + entry * x[node.parent]![c]!,
-                0,
-              ),
+    // Roots down: x_i = A_i^-1 (r_i - B_i x_parent).
+    const x: number[][] = [];
+    for (const [i, node] of nodes.entries()) {
+      const known: number[] =
+        node.parent < 0
+          ? node.right
+          : node.right.map(
+              (value: number, k: number): number =>
+                value -
+                node.coupling[k]!.reduce(
+                  (sum: number, entry: number, c: number): number =>
+                    sum + entry * x[node.parent]![c]!,
+                  0,
+                ),
+            );
+      x.push(solves[i]!(known));
+    }
+    // The decrement 1/2 dx^T M dx over trace(M), MuJoCo's `inertiaScale`.
+    let energy: number = 0;
+    for (const [i, node] of nodes.entries()) {
+      if (node.mass === undefined) continue;
+      const d: number[] = x[i]!;
+      for (let a: number = 0; a < 6; ++a)
+        for (let b: number = 0; b < 6; ++b)
+          energy += d[a]! * node.mass[a]![b]! * d[b]!;
+    }
+    return {
+      decrement: trace > 0 ? (0.5 * energy) / trace : 0,
+      apply: (): void =>
+        nodes.forEach((node: INode, i: number): void => {
+          if (node.body === undefined) return;
+          const d: number[] = x[i]!;
+          AutoMovieEngineXpbdMath.displace(
+            node.body,
+            { x: d[0]!, y: d[1]!, z: d[2]! },
+            { x: d[3]!, y: d[4]!, z: d[5]! },
           );
-    x[i] = solves[i]!(known);
-  });
-  // The decrement 1/2 dx^T M dx over trace(M), MuJoCo's `inertiaScale`.
-  let energy: number = 0;
-  let trace: number = 0;
-  nodes.forEach((node: INode, i: number): void => {
-    if (node.body === undefined) return;
-    const d: number[] = x[i]!;
-    for (let a: number = 0; a < 6; ++a) {
-      trace += node.mass![a]![a]!;
-      for (let b: number = 0; b < 6; ++b)
-        energy += d[a]! * node.mass![a]![b]! * d[b]!;
-    }
-  });
+        }),
+    };
+  };
+}
+
+/*
+ * One joint of the prepared tree with its child body.
+ */
+interface ITreeJoint {
+  /*
+   * Its child body.
+   */
+  body: AutoMovieEngineXpbdBody;
+
+  /*
+   * The child body's mass block.
+   */
+  mass: number[][];
+
+  /*
+   * The joint's node.
+   */
+  index: number;
+
+  /*
+   * The joint's parent node; -1 at the fixed base.
+   */
+  parent: number;
+}
+
+/*
+ * A body's node before the elimination.
+ */
+function bodyNode(
+  body: AutoMovieEngineXpbdBody,
+  block: number[][],
+  parent: number,
+  coupling: number[][],
+): INode {
   return {
-    decrement: trace > 0 ? (0.5 * energy) / trace : 0,
-    apply: (): void =>
-      nodes.forEach((node: INode, i: number): void => {
-        if (node.body === undefined) return;
-        const d: number[] = x[i]!;
-        AutoMovieEngineXpbdMath.displace(
-          node.body,
-          { x: d[0]!, y: d[1]!, z: d[2]! },
-          { x: d[3]!, y: d[4]!, z: d[5]! },
-        );
-      }),
+    matrix: block.map((row: number[]): number[] => [...row]),
+    right: [0, 0, 0, 0, 0, 0],
+    parent,
+    coupling,
+    body,
+    mass: block,
   };
 }
 
@@ -490,19 +607,6 @@ function mass(body: AutoMovieEngineXpbdBody): number[][] {
 function transpose(rows: readonly (readonly number[])[]): number[][] {
   return rows[0]!.map((_: number, c: number): number[] =>
     rows.map((row: readonly number[]): number => row[c]!),
-  );
-}
-
-/*
- * A world anchor arm: the frame's point from the body's centre of mass.
- */
-function arm(
-  body: AutoMovieEngineXpbdBody,
-  position: IAutoMovieVector3,
-): IAutoMovieVector3 {
-  return AutoMovieEngineQuaternion.rotateVector(
-    body.orientation,
-    AutoMovieEngineVector3.subtract(position, body.centerOfMass),
   );
 }
 

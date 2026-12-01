@@ -10,7 +10,7 @@ import type { IAutoMovieMotionSlot } from "@automovie/interface";
  */
 export namespace AutoMovieEngineMotionSlot {
   /**
-   * Admit a set of claims in film seconds.
+   * Prepare the admission of claims on declared slots, in film seconds.
    *
    * Each claim must name a declared slot, by its entity and site, whose roles
    * include the claim's role; otherwise the claim is refused as `role`. Then,
@@ -23,43 +23,49 @@ export namespace AutoMovieEngineMotionSlot {
    * with those claims. The first refusal in that order is returned, so the
    * verdict is the same for the same input every time.
    *
-   * @param props The declared slots and the claims, in film seconds.
-   * @returns Success, or the first refusal.
+   * @param slots The declared slots.
+   * @returns The admission of a set of claims, in film seconds: success, or the
+   *   first refusal.
    */
-  export function admit(
-    props: IAutoMovieMotionSlot.IAdmit,
-  ): IAutoMovieMotionSlot.IAdmission {
-    const groups: IGroup[] = props.slots.map(
-      (owned: IAutoMovieMotionSlot.IOwned): IGroup => ({
-        owned,
-        claims: [],
-      }),
+  export function prepareAdmit(
+    slots: IAutoMovieMotionSlot.IAdmit["slots"],
+  ): (
+    claims: IAutoMovieMotionSlot.IAdmit["claims"],
+  ) => IAutoMovieMotionSlot.IAdmission {
+    const sweeps: ((
+      claims: readonly IAutoMovieMotionSlot.IClaim[],
+    ) => IAutoMovieMotionSlot.IAdmission | null)[] = slots.map(
+      (owned: IAutoMovieMotionSlot.IOwned) => prepareSweep(owned.slot),
     );
-    for (const claim of props.claims) {
-      const group: IGroup | undefined = groups.find(
-        (candidate: IGroup): boolean =>
-          candidate.owned.entity === claim.entity &&
-          candidate.owned.slot.site === claim.site,
+    return (
+      claims: IAutoMovieMotionSlot.IAdmit["claims"],
+    ): IAutoMovieMotionSlot.IAdmission => {
+      const groups: IAutoMovieMotionSlot.IClaim[][] = slots.map(
+        (): IAutoMovieMotionSlot.IClaim[] => [],
       );
-      if (group === undefined || !group.owned.slot.roles.includes(claim.role))
-        return { success: false, type: "role", claim };
-      group.claims.push(claim);
-    }
-    for (const group of groups) {
-      const refusal: IAutoMovieMotionSlot.IAdmission | null = sweep(group);
-      if (refusal !== null) return refusal;
-    }
-    return { success: true };
+      for (const claim of claims) {
+        // The authored entity, site and role resolve to the declared slot here.
+        const index: number = slots.findIndex(
+          (owned: IAutoMovieMotionSlot.IOwned): boolean =>
+            owned.entity === claim.entity && owned.slot.site === claim.site,
+        );
+        if (index < 0 || !slots[index]!.slot.roles.includes(claim.role))
+          return { success: false, type: "role", claim };
+        groups[index]!.push(claim);
+      }
+      for (let index: number = 0; index < slots.length; ++index) {
+        const refusal: IAutoMovieMotionSlot.IAdmission | null = sweeps[index]!(
+          groups[index]!,
+        );
+        if (refusal !== null) return refusal;
+      }
+      return { success: true };
+    };
   }
 }
 
-interface IGroup {
-  owned: IAutoMovieMotionSlot.IOwned;
-  claims: IAutoMovieMotionSlot.IClaim[];
-}
-
 interface IEvent {
-  seconds: number;
+  time: number;
   /* 0 closes, 1 opens: closings sort first at one second. */
   opens: 0 | 1;
   index: number;
@@ -70,39 +76,44 @@ interface IEvent {
  * then claim order, so the open set at every instant is a function of the
  * input alone.
  */
-function sweep(group: IGroup): IAutoMovieMotionSlot.IAdmission | null {
-  const events: IEvent[] = [];
-  group.claims.forEach(
-    (claim: IAutoMovieMotionSlot.IClaim, index: number): void => {
-      events.push({ seconds: claim.from, opens: 1, index });
-      events.push({ seconds: claim.to, opens: 0, index });
-    },
-  );
-  events.sort(
-    (a: IEvent, b: IEvent): number =>
-      a.seconds - b.seconds || a.opens - b.opens || a.index - b.index,
-  );
-  const open: number[] = [];
-  for (const event of events) {
-    if (event.opens === 0) {
+function prepareSweep(
+  slot: IAutoMovieMotionSlot.ISlot,
+): (
+  claims: readonly IAutoMovieMotionSlot.IClaim[],
+) => IAutoMovieMotionSlot.IAdmission | null {
+  const { capacity, load }: IAutoMovieMotionSlot.ISlot = slot;
+  return (
+    claims: readonly IAutoMovieMotionSlot.IClaim[],
+  ): IAutoMovieMotionSlot.IAdmission | null => {
+    const events: IEvent[] = claims
+      .flatMap(
+        (claim: IAutoMovieMotionSlot.IClaim, index: number): IEvent[] => [
+          { time: claim.from, opens: 1, index },
+          { time: claim.to, opens: 0, index },
+        ],
+      )
+      .sort(
+        (a: IEvent, b: IEvent): number =>
+          a.time - b.time || a.opens - b.opens || a.index - b.index,
+      );
+    let open: number[] = [];
+    for (const event of events) {
       // An empty window (`to` equal to `from`) closes before it opens.
-      const at: number = open.indexOf(event.index);
-      if (at !== -1) open.splice(at, 1);
-      continue;
+      open = open.filter((index: number): boolean => index !== event.index);
+      if (event.opens === 0) continue;
+      open.push(event.index);
+      const conflicts: IAutoMovieMotionSlot.IClaim[] = open.map(
+        (index: number): IAutoMovieMotionSlot.IClaim => claims[index]!,
+      );
+      if (open.length > capacity)
+        return { success: false, type: "capacity", conflicts };
+      const weight: number = conflicts.reduce(
+        (sum: number, claim: IAutoMovieMotionSlot.IClaim): number =>
+          sum + (claim.weight ?? 0),
+        0,
+      );
+      if (weight > load) return { success: false, type: "load", conflicts };
     }
-    open.push(event.index);
-    const claims: IAutoMovieMotionSlot.IClaim[] = open.map(
-      (index: number): IAutoMovieMotionSlot.IClaim => group.claims[index]!,
-    );
-    if (open.length > group.owned.slot.capacity)
-      return { success: false, type: "capacity", conflicts: claims };
-    const weight: number = claims.reduce(
-      (sum: number, claim: IAutoMovieMotionSlot.IClaim): number =>
-        sum + (claim.weight ?? 0),
-      0,
-    );
-    if (weight > group.owned.slot.load)
-      return { success: false, type: "load", conflicts: claims };
-  }
-  return null;
+    return null;
+  };
 }

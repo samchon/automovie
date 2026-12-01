@@ -15,86 +15,36 @@ import { humanVariationDrawUniforms } from "../../compose/internal/humanVariatio
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /*
- * Fix a site for one plan.
- * Parameter context: The action's context, whose `site` series a drawn place is
- * read from.
- * Parameter site: The site.
- * Returns: A function that moves a region's frame to the site, given the
- * touching arm's shoulder in the world; the normal is kept.
- * When a radius is negative.
+ * Lay a vector into the surface whose normal is given.
  */
-function fixSite(
-  context: Pick<IAutoMovieMotionHumanActionContext, "series">,
-  site: IAutoMovieMotionHumanTouchSiteSite,
-): (
-  frame: IAutoMovieMotionHumanTouchSite.IFrame,
-  shoulder: IAutoMovieVector3,
-) => IAutoMovieMotionHumanTouchSite.IFrame {
-  let polar: readonly [number, number] | undefined;
-  if (site.type === "draw") {
-    AutoMovieMotionHumanRefusal.Bound.least("site.draw", site.draw, 0, "m");
-    const drawn: readonly number[] = humanVariationDrawUniforms(
-      context.series("site"),
-      2,
-    );
-    const radius: number = site.draw * Math.sqrt(drawn[0]!);
-    const angle: number = 2 * Math.PI * drawn[1]!;
-    polar = [radius * Math.cos(angle), radius * Math.sin(angle)];
-  } else if (site.type === "reach")
-    AutoMovieMotionHumanRefusal.Bound.least("site.within", site.within, 0, "m");
-  return (
-    frame: IAutoMovieMotionHumanTouchSite.IFrame,
-    shoulder: IAutoMovieVector3,
-  ): IAutoMovieMotionHumanTouchSite.IFrame => {
-    const n: IAutoMovieVector3 = frame.normal;
-    function lay(v: IAutoMovieVector3): IAutoMovieVector3 {
-      return AutoMovieEngineVector3.subtract(
-        v,
-        AutoMovieEngineVector3.scale(n, AutoMovieEngineVector3.dot(v, n)),
-      );
-    }
-    let offset: IAutoMovieVector3;
-    if (site.type === "along") offset = { x: 0, y: 0, z: 0 };
-    else if (site.type === "reach") {
-      const toward: IAutoMovieVector3 = lay(
-        AutoMovieEngineVector3.subtract(shoulder, frame.point),
-      );
-      const length: number = AutoMovieEngineVector3.length(toward);
-      offset = AutoMovieEngineVector3.scale(
-        toward,
-        length > site.within ? site.within / length : 1,
-      );
-    } else {
-      const raised: IAutoMovieVector3 = lay({ x: 0, y: 1, z: 0 });
-      const up: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-        AutoMovieEngineVector3.length(raised) > 1e-6
-          ? raised
-          : lay({ x: 0, y: 0, z: 1 }),
-      );
-      const out: IAutoMovieVector3 = AutoMovieEngineVector3.cross(up, n);
-      offset =
-        site.type === "draw"
-          ? AutoMovieEngineVector3.add(
-              AutoMovieEngineVector3.scale(up, polar![0]),
-              AutoMovieEngineVector3.scale(out, polar![1]),
-            )
-          : AutoMovieEngineVector3.add(
-              AutoMovieEngineVector3.scale(up, site.up ?? 0),
-              AutoMovieEngineVector3.scale(out, site.out ?? 0),
-            );
-    }
-    return {
-      point: AutoMovieEngineVector3.add(frame.point, offset),
-      normal: n,
-    };
-  };
+function lay(v: IAutoMovieVector3, n: IAutoMovieVector3): IAutoMovieVector3 {
+  return AutoMovieEngineVector3.subtract(
+    v,
+    AutoMovieEngineVector3.scale(n, AutoMovieEngineVector3.dot(v, n)),
+  );
+}
+
+/*
+ * The surface's world-up and its right, laid into the surface of the normal.
+ */
+function layAxes(n: IAutoMovieVector3): {
+  up: IAutoMovieVector3;
+  out: IAutoMovieVector3;
+} {
+  const raised: IAutoMovieVector3 = lay({ x: 0, y: 1, z: 0 }, n);
+  const up: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
+    AutoMovieEngineVector3.length(raised) > 1e-6
+      ? raised
+      : lay({ x: 0, y: 0, z: 1 }, n),
+  );
+  return { up, out: AutoMovieEngineVector3.cross(up, n) };
 }
 
 /*
  * Where on a region a touch lands: a region is a patch of skin, not one point,
  * so a touch names a place on it. The place is stated by the author, drawn by
  * the seed, or chosen by a rule; on a prop's contact that has a length, it is a
- * share along that length (`along`, `span`).
+ * share along that length (`along`, `prepareSpan`).
  *
  * A place is an offset in the region's own surface: `up` along the surface
  * toward the head (the world's up laid into the surface) and `out` to the right
@@ -102,8 +52,91 @@ function fixSite(
  * no direction in it, `up` is the world's forward.
  */
 export namespace touchSite {
-  /* Fix a site for one plan (`fixSite`). */
-  export const fix: typeof fixSite = fixSite;
+  /*
+   * Fix a site for one plan.
+   * Parameter context: The action's context, whose `site` series a drawn place
+   * is read from.
+   * Parameter site: The site.
+   * Returns: A function that moves a region's frame to the site, given the
+   * touching arm's shoulder in the world; the normal is kept.
+   * When a radius is negative.
+   */
+  export function prepareFix(
+    context: Pick<IAutoMovieMotionHumanActionContext, "series">,
+    site: IAutoMovieMotionHumanTouchSiteSite,
+  ): (
+    frame: IAutoMovieMotionHumanTouchSite.IFrame,
+    shoulder: IAutoMovieVector3,
+  ) => IAutoMovieMotionHumanTouchSite.IFrame {
+    const place = (
+      frame: IAutoMovieMotionHumanTouchSite.IFrame,
+      offset: IAutoMovieVector3,
+    ): IAutoMovieMotionHumanTouchSite.IFrame => ({
+      point: AutoMovieEngineVector3.add(frame.point, offset),
+      normal: frame.normal,
+    });
+    if (site.type === "along")
+      return (frame: IAutoMovieMotionHumanTouchSite.IFrame) =>
+        place(frame, { x: 0, y: 0, z: 0 });
+    if (site.type === "reach") {
+      AutoMovieMotionHumanRefusal.Bound.least(
+        "site.within",
+        site.within,
+        0,
+        "m",
+      );
+      return (
+        frame: IAutoMovieMotionHumanTouchSite.IFrame,
+        shoulder: IAutoMovieVector3,
+      ): IAutoMovieMotionHumanTouchSite.IFrame => {
+        const toward: IAutoMovieVector3 = lay(
+          AutoMovieEngineVector3.subtract(shoulder, frame.point),
+          frame.normal,
+        );
+        const length: number = AutoMovieEngineVector3.length(toward);
+        return place(
+          frame,
+          AutoMovieEngineVector3.scale(
+            toward,
+            length > site.within ? site.within / length : 1,
+          ),
+        );
+      };
+    }
+    if (site.type === "draw") {
+      AutoMovieMotionHumanRefusal.Bound.least("site.draw", site.draw, 0, "m");
+      const drawn: readonly number[] = humanVariationDrawUniforms(
+        context.series("site"),
+        2,
+      );
+      const radius: number = site.draw * Math.sqrt(drawn[0]!);
+      const angle: number = 2 * Math.PI * drawn[1]!;
+      const polar: readonly [number, number] = [
+        radius * Math.cos(angle),
+        radius * Math.sin(angle),
+      ];
+      return (frame: IAutoMovieMotionHumanTouchSite.IFrame) => {
+        const { up, out } = layAxes(frame.normal);
+        return place(
+          frame,
+          AutoMovieEngineVector3.add(
+            AutoMovieEngineVector3.scale(up, polar[0]),
+            AutoMovieEngineVector3.scale(out, polar[1]),
+          ),
+        );
+      };
+    }
+    return (frame: IAutoMovieMotionHumanTouchSite.IFrame) => {
+      const { up, out } = layAxes(frame.normal);
+      return place(
+        frame,
+        AutoMovieEngineVector3.add(
+          AutoMovieEngineVector3.scale(up, site.up ?? 0),
+          AutoMovieEngineVector3.scale(out, site.out ?? 0),
+        ),
+      );
+    };
+  }
 
   /*
    * The tagged mode of a site. Untagged sites predate the tag and declare no
@@ -124,23 +157,23 @@ export namespace touchSite {
     };
   }
   /*
-   * The displacement of a site along a prop's contact, at a film second.
+   * The displacement of a site along a prop's contact, at a time.
    * Parameter context: The action's context, which reads the prop.
    * Parameter subject: The prop's subject id.
    * Parameter id: The contact's id, one of the prop's affordances.
    * Parameter share: How far along the contact from its middle, a share of its
    * length in [-0.5, 0.5].
-   * Returns: For a film second, the displacement from the contact's middle,
+   * Returns: For a time, the displacement from the contact's middle,
    * world metres.
    * When the share lies outside [-0.5, 0.5], or the prop
    * declares no such contact or no length for it.
    */
-  export function span(
+  export function prepareSpan(
     context: Pick<IAutoMovieMotionHumanActionContext, "prop">,
     subject: string,
     id: string,
     share: number,
-  ): (seconds: number) => IAutoMovieVector3 {
+  ): (t: number) => IAutoMovieVector3 {
     AutoMovieMotionHumanRefusal.Bound.within("site.along", share, -0.5, 0.5);
     const read: IAutoMovieMotionHumanPropReader = context.prop(subject);
     const found: IAutoMovieAffordance | undefined = (
@@ -167,9 +200,9 @@ export namespace touchSite {
       found.frame.rotation,
       { x: share * found.length, y: 0, z: 0 },
     );
-    return (seconds: number): IAutoMovieVector3 =>
+    return (t: number): IAutoMovieVector3 =>
       AutoMovieEngineQuaternion.rotateVector(
-        read.frame(seconds).rotation,
+        read.frame(t).rotation,
         local,
       );
   }

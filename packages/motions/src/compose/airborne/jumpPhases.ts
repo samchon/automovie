@@ -226,21 +226,21 @@ export function jumpPhases(
         yaw: landingHeading,
         pitch: 0,
         roll: 0,
-        joints: table,
+        joints: { ...table },
         limbs: {
           leftLeg: {
             point: landing.left.ankle,
             rotation: landing.left.rotation,
             bend: leftKnee(root),
             planted: true,
-            contact: landingContact.left,
+            contact: { ...landingContact.left },
           },
           rightLeg: {
             point: landing.right.ankle,
             rotation: landing.right.rotation,
             bend: rightKnee(root),
             planted: true,
-            contact: landingContact.right,
+            contact: { ...landingContact.right },
           },
         },
       });

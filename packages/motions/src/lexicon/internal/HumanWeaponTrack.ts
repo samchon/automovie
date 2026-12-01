@@ -39,14 +39,14 @@ export namespace HumanWeaponTrack {
    * that does not aim, which is never turned.
    * Returns: The stroke planner's path.
    */
-  export function path(
+  export function preparePath(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanWeaponTrack.IParams>,
     pose: IAutoMovieMotionHumanStrikingHeld.IHandFrame,
     eye: IAutoMovieVector3,
     aimed: IAutoMovieVector3 | null,
   ): (
-    progress: number,
-    seconds: number,
+    ratio: number,
+    t: number,
   ) => IAutoMovieMotionHumanStrikingHeld.IHandFrame {
     const target: IAutoMovieMotionTarget | undefined = context.params.target;
     if (aimed === null || target === undefined || context.params.track !== true)
@@ -56,11 +56,11 @@ export namespace HumanWeaponTrack {
     );
     return (
       _: number,
-      seconds: number,
+      t: number,
     ): IAutoMovieMotionHumanStrikingHeld.IHandFrame => {
       const now: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
         AutoMovieEngineVector3.subtract(
-          context.aim(target, context.start + seconds).point,
+          context.aim(target, context.start + t).point,
           eye,
         ),
       );

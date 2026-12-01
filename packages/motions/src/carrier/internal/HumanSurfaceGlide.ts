@@ -60,9 +60,9 @@ export namespace HumanSurfaceGlide {
    */
   export interface IClock {
     /*
-     * Action length, seconds.
+     * The action's end, seconds from its start.
      */
-    seconds: number;
+    end: number;
 
     /*
      * Nominal speed, metres per second.
@@ -97,7 +97,7 @@ export namespace HumanSurfaceGlide {
     /*
      * Current displacement and phase shares on the glide's duration.
      */
-    sample(seconds: number): ISample;
+    sample(t: number): ISample;
   }
 
   /*
@@ -124,39 +124,42 @@ export namespace HumanSurfaceGlide {
    * Admit and prepare the analytic clock before placing either foot.
    */
   export function clock(params: IClockInput): IClock {
-    const seconds: number = AutoMovieMotionHumanRefusal.Bound.above(
+    const end: number = AutoMovieMotionHumanRefusal.Bound.above(
       "duration",
       params.duration,
       0,
       "s",
     );
     const speed: number = AutoMovieMotionHumanRefusal.Bound.above("speed", params.speed, 0, "m/s");
-    const acquire: number = seconds * ACQUIRE;
-    const braking: number = params.stop === true ? seconds * BRAKE : 0;
+    const acquire: number = end * ACQUIRE;
+    const braking: number = params.stop === true ? end * BRAKE : 0;
+    const brakeStart: number = end - braking;
+    const brakeSpeed: number = speed * braking;
     return {
-      seconds,
+      end,
       speed,
       acquire,
       braking,
-      prepare: (enteredSpeed: number): ITrajectory => ({
-        travel:
-          speed * (seconds - braking / 2) +
-          ((enteredSpeed - speed) * acquire) / 2,
-        sample: (at: number): ISample => {
-          const t: number = Math.min(seconds, Math.max(0, at));
-          const acquired: number = Math.min(1, t / acquire);
-          const braked: number =
-            braking === 0
-              ? 0
-              : Math.min(1, Math.max(0, (t - (seconds - braking)) / braking));
-          const distance: number =
-            enteredSpeed * t +
-            (speed - enteredSpeed) *
-              (acquire * rampIntegral(acquired) + Math.max(0, t - acquire)) -
-            speed * braking * rampIntegral(braked);
-          return { distance, acquired, braked };
-        },
-      }),
+      prepare: (enteredSpeed: number): ITrajectory => {
+        const gain: number = speed - enteredSpeed;
+        return {
+          travel: speed * (end - braking / 2) + ((enteredSpeed - speed) * acquire) / 2,
+          sample: (t: number): ISample => {
+            const held: number = Math.min(end, Math.max(0, t));
+            const acquired: number = Math.min(1, held / acquire);
+            const braked: number =
+              braking === 0
+                ? 0
+                : Math.min(1, Math.max(0, (held - brakeStart) / braking));
+            const distance: number =
+              enteredSpeed * held +
+              gain *
+                (acquire * rampIntegral(acquired) + Math.max(0, held - acquire)) -
+              brakeSpeed * rampIntegral(braked);
+            return { distance, acquired, braked };
+          },
+        };
+      },
     };
   }
 
@@ -174,7 +177,7 @@ export namespace HumanSurfaceGlide {
   ): IAutoMovieMotionHumanActionPlan {
     const { body, entry, params }: typeof context = context;
     const motionClock: IClock = clock(params);
-    const { seconds, speed, braking } = motionClock;
+    const { end, speed, braking } = motionClock;
     const turn: number = AutoMovieMotionHumanRefusal.Bound.within(
       "turn",
       params.turn ?? 0,
@@ -342,8 +345,13 @@ export namespace HumanSurfaceGlide {
     if (braking > 0 && grade === 0)
       for (const contact of [...contacts])
         contacts.push({ ...contact, kind: "plant", from: 1 });
+    const turnLean: number = Math.min(
+      7,
+      Math.max(-7, speed * speed * curvature * 3),
+    );
+    const crouch: number = 0.09 * (body.measure.thigh + body.measure.shank);
     return {
-      duration: seconds,
+      duration: end,
       events: [
         { name: "glide", share: ACQUIRE },
         ...(braking === 0
@@ -355,8 +363,8 @@ export namespace HumanSurfaceGlide {
       ],
       contacts,
       physicalWindow: null,
-      posture: (at: number): IAutoMovieMotionHumanPosture => {
-        const { distance, acquired, braked } = trajectory.sample(at);
+      posture: (t: number): IAutoMovieMotionHumanPosture => {
+        const { distance, acquired, braked } = trajectory.sample(t);
         const angle: number = distance * curvature;
         const half: number = angle / 2;
         const chord: number =
@@ -382,12 +390,7 @@ export namespace HumanSurfaceGlide {
           AutoMovieEngineMotionSampling.minimumJerkShare(acquired);
         const finish: number =
           AutoMovieEngineMotionSampling.minimumJerkShare(braked);
-        const turnLean: number = Math.min(
-          7,
-          Math.max(-7, speed * speed * curvature * 3),
-        );
-        const drop: number =
-          0.09 * (body.measure.thigh + body.measure.shank) * set * (1 - finish);
+        const drop: number = crouch * set * (1 - finish);
         const carried: IAutoMovieMotionHumanPosture = carryHumanPosture(
           start,
           origin,

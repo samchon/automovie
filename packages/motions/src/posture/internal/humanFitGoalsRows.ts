@@ -1,67 +1,109 @@
-import { humanFitGoalsSlopes } from "./humanFitGoalsSlopes";
+import { prepareHumanFitGoalsSlopes } from "./humanFitGoalsSlopes";
 import type { IHumanBodyFitRowsStep } from "./IHumanBodyFitRowsStep";
 import type { IHumanBodyFitRowsReading } from "./IHumanBodyFitRowsReading";
-import type { IAutoMovieVector3, IAutoMovieMotionHumanFitGoals } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanFitGoals,
+  IAutoMovieMotionHumanJacobian,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 import { humanFitGoalsBounds } from "./humanFitGoalsBounds";
 import { humanFitGoalsDirections } from "./humanFitGoalsDirections";
-import { humanFitBalanceVelocities } from "./humanFitBalanceVelocities";
+import { prepareHumanFitBalanceVelocities } from "./humanFitBalanceVelocities";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
 /*
- * Append the angle and centre equalities using the row owner's builder.
- * Parameter step: The whole-body step.
- * Parameter equal: The existing equality-row builder, receiving already scaled
- * slopes.
+ * The angle and centre equalities, appended using the row owner's builder.
+ * Parameter step: The whole-body step's body, units and goals.
+ * Parameter moves: The bones each variable moves, in motion order.
  * Parameter mm: The row owner's millimetres/milliradians scale.
- * Parameter readColumns: Optional lazy centre-velocity producer for this same
- * body, bones and ordered motions; called only after angle rows and when a
- * centre goal exists.
+ * Returns: The appender of one step: the step, the existing equality-row
+ * builder, receiving already scaled slopes, and an optional lazy
+ * centre-velocity producer for this same body, bones and ordered motions,
+ * called only after angle rows and when a centre goal exists.
  */
-export function humanFitGoalsRows(
-  step: IHumanBodyFitRowsStep,
-  equal: (
-    key: string,
-    f: (r: IHumanBodyFitRowsReading) => number,
-    goal: number,
-    coef: number[],
-    weight: number,
-    upper?: number,
-  ) => void,
+export function prepareHumanFitGoalsRows(
+  step: Pick<IHumanBodyFitRowsStep, "body" | "units" | "angles" | "centre">,
+  moves: readonly IAutoMovieMotionHumanJacobian.IMotion["moves"][],
   mm: number,
+): (
+  step: Pick<IHumanBodyFitRowsStep, "at" | "motions" | "price">,
+  equal: Equal,
   readColumns?: () => readonly IAutoMovieVector3[],
-): void {
-  step.angles.forEach(
-    (target: IAutoMovieMotionHumanFitGoals.IAngle, k: number): void => {
+) => void {
+  const units: readonly number[] = step.units;
+  const angles = step.angles.map(
+    (target: IAutoMovieMotionHumanFitGoals.IAngle, k: number) => {
       const [lo, hi]: readonly [number, number] = humanFitGoalsBounds(target);
-      equal(
-        `angle:${k}`,
-        (r: IHumanBodyFitRowsReading): number => r.angles[k]!,
+      return {
+        key: `angle:${k}`,
+        read: (r: IHumanBodyFitRowsReading): number => r.angles[k]!,
         lo,
-        humanFitGoalsSlopes(step.at.bones, step.motions, target).map(
-          (v: number, i: number): number => v * step.units[i]! * mm,
-        ),
-        target.price ?? step.price,
         hi,
-      );
+        slopes: prepareHumanFitGoalsSlopes(moves, target),
+        price: target.price,
+      };
     },
   );
-  if (step.centre === undefined) return;
-  const target: IAutoMovieMotionHumanFitGoals.ICentre = step.centre;
-  const columns: readonly IAutoMovieVector3[] =
-    readColumns === undefined
-      ? humanFitBalanceVelocities(step.body, step.at.bones, step.motions)
-      : readColumns();
-  humanFitGoalsDirections(target).forEach((axis: IAutoMovieVector3, k: number): void =>
-    equal(
-      `centre:${k}`,
-      (r: IHumanBodyFitRowsReading): number =>
-        AutoMovieEngineVector3.dot(r.centre!, axis),
-      AutoMovieEngineVector3.dot(target.point, axis),
-      columns.map(
-        (v: IAutoMovieVector3, i: number): number =>
-          AutoMovieEngineVector3.dot(v, axis) * step.units[i]! * mm,
-      ),
-      target.price ?? step.price,
-    ),
-  );
+  const target: IAutoMovieMotionHumanFitGoals.ICentre | undefined = step.centre;
+  const centre =
+    target === undefined
+      ? undefined
+      : {
+          velocities: prepareHumanFitBalanceVelocities(step.body, moves),
+          price: target.price,
+          axes: humanFitGoalsDirections(target).map(
+            (axis: IAutoMovieVector3, k: number) => ({
+              axis,
+              key: `centre:${k}`,
+              read: (r: IHumanBodyFitRowsReading): number =>
+                AutoMovieEngineVector3.dot(r.centre!, axis),
+              goal: AutoMovieEngineVector3.dot(target.point, axis),
+            }),
+          ),
+        };
+  return (
+    step: Pick<IHumanBodyFitRowsStep, "at" | "motions" | "price">,
+    equal: Equal,
+    readColumns?: () => readonly IAutoMovieVector3[],
+  ): void => {
+    for (const angle of angles)
+      equal(
+        angle.key,
+        angle.read,
+        angle.lo,
+        angle
+          .slopes(step.at.bones, step.motions)
+          .map((v: number, i: number): number => v * units[i]! * mm),
+        angle.price ?? step.price,
+        angle.hi,
+      );
+    if (centre === undefined) return;
+    const columns: readonly IAutoMovieVector3[] =
+      readColumns === undefined
+        ? centre.velocities(step.at.bones, step.motions)
+        : readColumns();
+    for (const { axis, key, read, goal } of centre.axes)
+      equal(
+        key,
+        read,
+        goal,
+        columns.map(
+          (v: IAutoMovieVector3, i: number): number =>
+            AutoMovieEngineVector3.dot(v, axis) * units[i]! * mm,
+        ),
+        centre.price ?? step.price,
+      );
+  };
 }
+
+/*
+ * The row owner's equality builder.
+ */
+type Equal = (
+  key: string,
+  f: (r: IHumanBodyFitRowsReading) => number,
+  goal: number,
+  coef: number[],
+  weight: number,
+  upper?: number,
+) => void;

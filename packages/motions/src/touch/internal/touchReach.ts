@@ -58,12 +58,7 @@ export namespace touchReach {
     for (const [side, target] of hands) {
       longest = Math.max(
         longest,
-        laidReach(
-          body,
-          reached,
-          entry,
-          side,
-          effector,
+        prepareLaidReach(body, reached, entry, side, effector)(
           region(target)(reached, 0, project),
           laid(side, target).tangent,
         ),
@@ -155,15 +150,13 @@ export namespace touchReach {
       (length > 1e-6
         ? { x: back.x / length, y: 0, z: back.z / length }
         : { x: -Math.sin(yaw), y: 0, z: -Math.cos(yaw) });
-    return laidReach(
+    return prepareLaidReach(
       body,
       reached,
       entry.pose,
       side,
       effector,
-      { point, normal },
-      tangent,
-    );
+    )({ point, normal }, tangent);
   }
 }
 
@@ -194,42 +187,50 @@ type ILaidReachPlace = { point: IAutoMovieVector3; normal: IAutoMovieVector3 };
  * Parameter entry: The pose the arm leaves from.
  * Parameter side: The hand.
  * Parameter effector: The part of the hand laid on the place.
- * Parameter place: The place's point and outward normal, world.
- * Parameter tangent: Which tangent the effector lies along.
- * Returns: Seconds.
+ * Returns: For the place's point and outward normal, world, and the tangent
+ * the effector lies along, seconds.
  */
-function laidReach(
+function prepareLaidReach(
   body: IAutoMovieMotionHumanBody,
   reached: IAutoMovieMotionHumanPosture,
   entry: IAutoMoviePose,
   side: AutoMovieHumanSide,
   effector: IAutoMovieMotionHumanTouchEffector.IEffector,
+): (
   place: ILaidReachPlace,
   tangent: IAutoMovieMotionHumanTouchForm.Tangent,
-): number {
-  const goal: IAutoMovieHumanLimbGoal = humanTouchLaidRest(
+) => number {
+  const hang: IAutoMovieVector3 = AutoMovieMotionHumanBend.hang(
     body,
     reached,
     side,
-    effector,
-    place,
-    tangent,
-    AutoMovieMotionHumanBend.hang(body, reached, side),
-    "arm",
   );
-  const arrival: IAutoMovieMotionHumanArmAngles.IAngles =
-    humanArmAnglesAngles(
-      resolveHumanPosture(body, {
-          ...reached,
-          limbs: { ...reached.limbs, [`${side}Arm`]: goal },
-        }).pose,
+  const leaving: IAutoMovieMotionHumanArmAngles.IAngles = humanArmAnglesAngles(
+    entry,
+    side,
+  );
+  return (
+    place: ILaidReachPlace,
+    tangent: IAutoMovieMotionHumanTouchForm.Tangent,
+  ): number => {
+    const goal: IAutoMovieHumanLimbGoal = humanTouchLaidRest(
+      body,
+      reached,
       side,
+      effector,
+      place,
+      tangent,
+      hang,
+      "arm",
     );
-  return humanArmObservationReaching(
-    body,
-    reached,
-    side,
-    humanArmAnglesAngles(entry, side),
-    arrival,
-  );
+    const arrival: IAutoMovieMotionHumanArmAngles.IAngles =
+      humanArmAnglesAngles(
+        resolveHumanPosture(body, {
+            ...reached,
+            limbs: { ...reached.limbs, [`${side}Arm`]: goal },
+          }).pose,
+        side,
+      );
+    return humanArmObservationReaching(body, reached, side, leaving, arrival);
+  };
 }

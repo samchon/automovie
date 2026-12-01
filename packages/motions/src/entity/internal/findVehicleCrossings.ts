@@ -1,10 +1,10 @@
 /*
- * The seconds a function crosses zero, found on each grid piece whose ends
+ * The times a function crosses zero, found on each grid piece whose ends
  * differ in sign by bisection to binary64. Each piece of a trajectory grid is
  * smooth and short, so it crosses at most once.
  */
 export function findVehicleCrossings(
-  f: (seconds: number) => number,
+  f: (t: number) => number,
   edges: readonly number[],
 ): number[] {
   if (edges.length < 2) return [];

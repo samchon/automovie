@@ -26,10 +26,10 @@ export namespace AutoMovieEngineHumanoidSurfaceRegions {
   }
 
   /**
-   * Every region's definition, both sides from one list: +X is the body's
-   * left.
+   * Every region with its definition, in order, both sides from one list: +X is
+   * the body's left.
    */
-  export const TABLE: readonly IRegion[] = (() => {
+  export const LIST: readonly IRegion[] = (() => {
     const head: IAutoMovieHumanoidSurfaceRegionsStation = {
       type: "station",
       bone: "head",
@@ -307,4 +307,24 @@ export namespace AutoMovieEngineHumanoidSurfaceRegions {
     }
     return table;
   })();
+
+  /** Every region's definition, as a field of its name. */
+  export const TABLE: Readonly<
+    Partial<
+      Record<
+        AutoMovieHumanoidRegion,
+        IAutoMovieHumanoidSurfaceRegions.IDefinition
+      >
+    >
+  > = Object.fromEntries(
+    LIST.map(
+      ({
+        region,
+        definition,
+      }: IRegion): [
+        string,
+        IAutoMovieHumanoidSurfaceRegions.IDefinition,
+      ] => [region, definition],
+    ),
+  );
 }

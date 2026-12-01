@@ -43,8 +43,8 @@ export function highJumpFlight(input: IHighJumpFlight): IHighJumpAirborne {
     lift: 0,
     joints: from.joints,
   };
-  function ease(x: number): number {
-    const u: number = Math.min(1, Math.max(0, x));
+  function ease(ratio: number): number {
+    const u: number = Math.min(1, Math.max(0, ratio));
     return u * u * (3 - 2 * u);
   }
   // The somersault eases in over the first half of the rise, as the turn
@@ -60,13 +60,13 @@ export function highJumpFlight(input: IHighJumpFlight): IHighJumpAirborne {
   const piking: ReturnType<typeof ExerciseKey.prepareBlend> =
     ExerciseKey.prepareBlend(arch, pike);
   function raw(t: number): IAutoMovieMotionHumanPosture {
-    const risingShare: number = ease(t / rising);
+    const ratio: number = ease(t / rising);
     const key: IAutoMovieMotionHumanExerciseKey.IKey =
-      t <= rising ? arching(risingShare) : piking(ease((t - rising) / rising));
+      t <= rising ? arching(ratio) : piking(ease((t - rising) / rising));
     return {
       ...from,
       joints: key.joints,
-      yaw: from.yaw + 180 * risingShare,
+      yaw: from.yaw + 180 * ratio,
       pitch: -somersault(t),
     };
   }
@@ -178,7 +178,7 @@ interface IHighJumpAirborne {
    * and projection loans.
    */
   flying: (
-    seconds: number,
+    t: number,
     projection?: IAutoMovieMotionHumanPosture.Projection,
   ) => IAutoMovieMotionHumanPosture;
 

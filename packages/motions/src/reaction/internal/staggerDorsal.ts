@@ -10,7 +10,7 @@ import { prepareHumanFootSole } from "../../posture/internal/prepareHumanFootSol
 import { walkLegDorsal } from "../../compose/locomotion/walkLeg";
 
 /*
- * Each planted foot's ankle dorsal limit in a stagger by the share of the
+ * Prepare the reader of each planted foot's ankle dorsal limit in a stagger by the share of the
  * body's weight it bears (`walkLeg.dorsal`), the share read from where the
  * recovery's centre of pressure stands.
  *
@@ -24,35 +24,56 @@ import { walkLegDorsal } from "../../compose/locomotion/walkLeg";
  * lift-off, so each share, and the dorsal room it gives, runs continuously from
  * a foot's touch-down to its lift-off.
  * Parameter body: The body.
- * Parameter pressure: The centre of pressure on the floor, world metres.
- * Parameter feet: The feet as scheduled; a foot with a swing bears nothing and gets
- * no limit.
- * Returns: The dorsal limit of each planted foot, degrees.
+ * Returns: The reader of the dorsal limit of each planted foot, degrees, by the
+ * centre of pressure on the floor, world metres, and the feet as scheduled; a
+ * foot with a swing bears nothing and gets no limit.
  */
-export function staggerDorsal(
+export function prepareStaggerDorsal(
   body: IAutoMovieMotionHumanBody,
+): (
   pressure: IAutoMovieVector3,
   feet: Readonly<
     Record<AutoMovieHumanSide, IAutoMovieMotionHumanWalkFoot.IScheduled>
   >,
-): Partial<Record<AutoMovieHumanSide, number>> {
-  const planted: AutoMovieHumanSide[] = (["left", "right"] as const).filter(
-    (side: AutoMovieHumanSide): boolean => feet[side].swing === undefined,
-  );
-  if (planted.length === 1) return { [planted[0]!]: walkLegDorsal(1) };
-  if (planted.length === 0) return {};
-  const p: IAutoMovieVector3 = { x: pressure.x, y: 0, z: pressure.z };
-  function away(side: AutoMovieHumanSide): number {
-    const outline: IAutoMovieVector3[] = AutoMovieEngineMath.convexHull2D(
-      prepareHumanFootSole(body, side)(feet[side].placement).map(
-        (q: IAutoMovieVector3): IAutoMovieVector3 => ({ x: q.x, y: 0, z: q.z }),
-      ),
-    );
-    return AutoMovieEngineVector3.distance(staggerNearest(outline, p), p);
-  }
-  const left: number = away("left");
-  const right: number = away("right");
-  const both: number = left + right;
-  const share: number = both > 0 ? left / both : 0.5;
-  return { left: walkLegDorsal(1 - share), right: walkLegDorsal(share) };
+) => Partial<Record<AutoMovieHumanSide, number>> {
+  const soles: Record<
+    AutoMovieHumanSide,
+    ReturnType<typeof prepareHumanFootSole>
+  > = {
+    left: prepareHumanFootSole(body, "left"),
+    right: prepareHumanFootSole(body, "right"),
+  };
+  return (
+    pressure: IAutoMovieVector3,
+    feet: Readonly<
+      Record<AutoMovieHumanSide, IAutoMovieMotionHumanWalkFoot.IScheduled>
+    >,
+  ): Partial<Record<AutoMovieHumanSide, number>> => {
+    const left: boolean = feet.left.swing === undefined;
+    const right: boolean = feet.right.swing === undefined;
+    if (left !== right)
+      return left ? { left: walkLegDorsal(1) } : { right: walkLegDorsal(1) };
+    if (!left) return {};
+    const p: IAutoMovieVector3 = { x: pressure.x, y: 0, z: pressure.z };
+    function away(side: AutoMovieHumanSide): number {
+      const outline: IAutoMovieVector3[] = AutoMovieEngineMath.convexHull2D(
+        soles[side](feet[side].placement).map(
+          (q: IAutoMovieVector3): IAutoMovieVector3 => ({
+            x: q.x,
+            y: 0,
+            z: q.z,
+          }),
+        ),
+      );
+      return AutoMovieEngineVector3.distance(
+        staggerNearest.prepare(outline)(p),
+        p,
+      );
+    }
+    const awayLeft: number = away("left");
+    const awayRight: number = away("right");
+    const both: number = awayLeft + awayRight;
+    const share: number = both > 0 ? awayLeft / both : 0.5;
+    return { left: walkLegDorsal(1 - share), right: walkLegDorsal(share) };
+  };
 }

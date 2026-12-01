@@ -4,20 +4,24 @@ import type { IAutoMovieMotionHumanJacobian, AutoMovieHumanoidBone, IAutoMovieVe
  * The world-Y component of velocity for a caller that needs height alone. It
  * uses the same affected-bone membership and cross/add grouping as velocity,
  * without forming its unused X/Z components or vector records.
- * Parameter motion: The completed coordinate motion.
+ * Parameter moves: The bones the variable's motions move, null for every bone.
  * Parameter bone: The bone carrying the point.
- * Parameter point: Its world point, metres.
- * Returns: Vertical metres per variable unit, or positive zero when
+ * Returns: The reader of the vertical metres per variable unit from the
+ * completed coordinate motion and the world point, or positive zero when
  * unaffected.
  */
-export function humanJacobianVelocityY(
-  motion: IAutoMovieMotionHumanJacobian.IMotion,
+export function prepareHumanJacobianVelocityY(
+  moves: IAutoMovieMotionHumanJacobian.IMotion["moves"],
   bone: AutoMovieHumanoidBone,
+): (
+  motion: IAutoMovieMotionHumanJacobian.IMotion,
   point: IAutoMovieVector3,
-): number {
-  if (motion.moves !== null && !motion.moves.includes(bone)) return 0;
+) => number {
+  if (moves !== null && !moves.includes(bone)) return (): number => 0;
   return (
+    motion: IAutoMovieMotionHumanJacobian.IMotion,
+    point: IAutoMovieVector3,
+  ): number =>
     motion.linear.y +
-    (motion.angular.z * point.x - motion.angular.x * point.z)
-  );
+    (motion.angular.z * point.x - motion.angular.x * point.z);
 }

@@ -82,7 +82,7 @@ export namespace operateDrive {
 
   /** The operated surface and its full contact frame on the same stroke. */
   export interface IPart extends IAutoMovieMotionHumanOperateDrive.IPart {
-    frame(progress: number, seconds?: number): IAutoMovieRigidTransform;
+    frame(ratio: number, t?: number): IAutoMovieRigidTransform;
   }
 
   /*
@@ -151,7 +151,7 @@ export namespace operateDrive {
    * Returns: The part, or undefined for a rigid prop or a target that is not,
    * and rides no, articulation of the mechanism's kinds.
    */
-  export function part(
+  export function preparePart(
     context: IContext,
     at: IAutoMovieMotionTarget,
     amount: number,
@@ -265,20 +265,17 @@ export namespace operateDrive {
       return { point: placed.point, axis: placed.normal };
     })();
 
-    function read(
-      progress: number,
-      seconds?: number,
-    ): IAutoMovieRigidTransform {
+    function read(ratio: number, t?: number): IAutoMovieRigidTransform {
       const shown: IAutoMovieRigidTransform =
-        seconds === undefined ? frame : held.frame(seconds);
+        t === undefined ? frame : held.frame(t);
       const state: Record<string, number> = {
-        [articulation]: base + amount * progress,
+        [articulation]: base + amount * ratio,
       };
       if (moving.length !== 0)
         for (const [id, travel] of Object.entries(
-          seconds === undefined || seconds === context.start
+          t === undefined || t === context.start
             ? before
-            : (held.state?.(seconds) ?? before),
+            : (held.state?.(t) ?? before),
         ))
           if (moving.includes(leading(id))) state[id] = travel;
       return contactFrame(shown, site(contactId, state));
@@ -291,7 +288,7 @@ export namespace operateDrive {
       amount,
       ...(line === undefined ? {} : { line }),
       frame: read,
-      place: (progress, seconds) => surface(read(progress, seconds)),
+      place: (ratio, t) => surface(read(ratio, t)),
     };
   }
 

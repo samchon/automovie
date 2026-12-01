@@ -8,31 +8,31 @@ import type {
   IAutoMovieMotionHumanPerformanceHold,
   IAutoMovieMotionHumanPerformanceState,
   IAutoMovieMotionHumanPropFlight,
+  IAutoMovieMotionHumanSegment,
   IAutoMovieMotionHumanSharedCarry,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { guideHumanSharedCarry } from "./guideHumanSharedCarry";
+import { prepareGuideHumanSharedCarry } from "./guideHumanSharedCarry";
 import { HumanPropFlightFrame } from "./HumanPropFlightFrame";
 import { HumanPropHold } from "./HumanPropHold";
 import type { IHumanCustody } from "./IHumanCustody";
 import type { IHumanHoldCarrier } from "./IHumanHoldCarrier";
-import { moveHumanHold } from "./moveHumanHold";
+import { prepareMoveHumanHold } from "./moveHumanHold";
 import { prepareHumanCustody } from "./prepareHumanCustody";
 import { prepareHumanHoldCarrier } from "./prepareHumanHoldCarrier";
-import { refuseHumanMountCycle } from "./refuseHumanMountCycle";
-import { selectHumanCustody } from "./selectHumanCustody";
-import { selectHumanFlight } from "./selectHumanFlight";
+import { prepareRefuseHumanMountCycle } from "./refuseHumanMountCycle";
+import { prepareSelectHumanCustody } from "./selectHumanCustody";
+import { prepareSelectHumanFlight } from "./selectHumanFlight";
 
 /*
  * A prop's world frame in stages, once every action is placed.
  *
  * The film fixes its grips with the offset each keeps and arrives at, its
  * flights and its shared carries (`prepareHumanPerformance`). Each grip fixes
- * its carrier, once; each interval between the seconds its grips begin and end
- * fixes who holds it, whether two hands hold it as one, and, once it is let go,
- * where it was left, once. A film second finds its interval and places the prop
- * on its carrier, its flight or its shared path there.
+ * its carrier and its offset, and each flight its reader. A film second selects
+ * who has the prop and places it on its carrier, its flight or its shared path
+ * there.
  * Parameter self: The performance, every action placed.
  * Parameter state: The prop, its grips solved.
  * Parameter grips: Its grips in film order.
@@ -48,114 +48,77 @@ export function prepareHumanPropFrame(
   const { prop, sharedCarry } = state;
   const subject: string = prop.subject;
   if (prop.motion !== undefined) {
-    const motion: (seconds: number) => IAutoMovieRigidTransform = prop.motion;
-    return (seconds: number): IAutoMovieRigidTransform => motion(seconds);
+    const motion: (t: number) => IAutoMovieRigidTransform = prop.motion;
+    return (t: number): IAutoMovieRigidTransform => motion(t);
   }
   const holds: readonly IHold[] = grips.map(
-    (grip: IAutoMovieMotionHumanPerformanceState.IGrip): IHold => {
-      const body: IAutoMovieMotionHumanBody | undefined = self.people.find(
-        ({ performer }): boolean => performer.subject === grip.subject,
-      )?.performer.body;
-      const bone: AutoMovieHumanoidBone | undefined =
-        grip.bone ??
-        body?.surfaces.sockets[grip.side === "left" ? "gripLeft" : "gripRight"]
-          .bone;
-      return {
-        grip,
-        carrier: prepareHumanHoldCarrier(self, grip),
-        own:
-          grip.mount !== undefined || body === undefined || bone === undefined
-            ? undefined
-            : { body, bones: [bone] },
-      };
-    },
+    (grip: IAutoMovieMotionHumanPerformanceState.IGrip): IHold =>
+      prepareHold(self, grip),
   );
+  const custody: ReturnType<typeof prepareSelectHumanCustody> =
+    prepareSelectHumanCustody(grips);
 
-  /*
-   * One grip's hand and offset at a second of its span.
-   */
-  function hand(
-    { grip, carrier, own: body }: IHold,
-    at: number,
-    own: IAutoMovieMotionHumanPerformanceHold.IPropOwn | undefined,
-    path: readonly IAutoMovieMotionHumanPerformanceState.IMountVisit[],
-    carried: boolean,
-  ): HumanPropHold.IHand {
-    return {
-      offset: moveHumanHold(grip, grip.offset!, grip.arrives, at),
-      // Carried by the performer reading it: their own body as the read gives
-      // it.
-      hand:
-        carried &&
-        own !== undefined &&
-        body !== undefined &&
-        grip.subject === own.subject
-          ? HumanPropHold.frame(body.body, own.bones(body.bones), grip)
-          : carrier(at, own, path),
-    };
-  }
-
-  /*
-   * What one interval's custody hands a reader.
-   */
-  function stage(custody: IHumanCustody): IStage {
-    const { active, steady, released }: IHumanCustody = custody;
+  // What a custody hands a reader.
+  function stage(has: IHumanCustody): IStage {
+    const { active, steady, released, places }: IHumanCustody = has;
     if (active !== undefined) {
-      const held: IHold = holds[grips.indexOf(active)]!;
+      const held: IHold = holds[places.active]!;
       // Taken in both of the performer's hands at once, it is one rigid thing
       // between the two fists; a hand closing on it later only steadies it.
       return {
-        custody,
-        held:
+        custody: has,
+        first: held,
+        second:
           steady !== undefined && Math.abs(steady.from - active.from) <= 1e-6
-            ? [held, holds[grips.indexOf(steady)]!]
-            : [held],
+            ? holds[places.steady]!
+            : undefined,
         carried: true,
-        until: Infinity,
+        end: Infinity,
       };
     }
     if (released === undefined)
-      return { custody, held: [], carried: false, until: Infinity };
+      return {
+        custody: has,
+        first: undefined,
+        second: undefined,
+        carried: false,
+        end: Infinity,
+      };
 
     // Freeze the same fitted pose when a simultaneous two-hand grip ends,
     // rather than changing to one hand's implied pose at the release.
-    const until: number = released.to;
+    const end: number = released.to;
     const ending: IHumanCustody | undefined =
       released.bone === undefined && released.mount === undefined
-        ? selectHumanCustody(grips, until, false)
+        ? custody(end, false)
         : undefined;
+    const both: boolean =
+      ending?.active?.to === end &&
+      ending.steady?.to === end &&
+      Math.abs(ending.active.from - ending.steady.from) <= 1e-6;
     return {
-      custody,
-      held:
-        ending?.active?.to === until &&
-        ending.steady?.to === until &&
-        Math.abs(ending.active.from - ending.steady.from) <= 1e-6
-          ? [
-              holds[grips.indexOf(ending.active)]!,
-              holds[grips.indexOf(ending.steady)]!,
-            ]
-          : [holds[grips.indexOf(released)]!],
+      custody: has,
+      first: holds[both ? ending!.places.active : places.released]!,
+      second: both ? holds[ending!.places.steady]! : undefined,
       carried: false,
-      until,
+      end,
     };
   }
 
-  /*
-   * The prop on an interval's hands at a second.
-   */
+  // The prop on a custody's hands at a second.
   function place(
-    { held: [first, second], carried, until }: IStage,
-    seconds: number,
+    { first, second, carried, end }: IStage,
+    t: number,
     own: IAutoMovieMotionHumanPerformanceHold.IPropOwn | undefined,
     path: readonly IAutoMovieMotionHumanPerformanceState.IMountVisit[],
   ): IAutoMovieRigidTransform {
     if (first === undefined) return prop.frame;
-    const at: number = Math.min(seconds, until);
+    const time: number = Math.min(t, end);
     const visited: readonly IAutoMovieMotionHumanPerformanceState.IMountVisit[] =
-      [...path, { subject, seconds }];
-    const a: HumanPropHold.IHand = hand(first, at, own, visited, carried);
+      [...path, { subject, seconds: t }];
+    const a: HumanPropHold.IHand = first.hand(time, own, visited, carried);
     if (second !== undefined)
-      return HumanPropHold.fit(a, hand(second, at, own, visited, carried));
+      return HumanPropHold.fit(a, second.hand(time, own, visited, carried));
     return {
       position: AutoMovieEngineVector3.add(
         a.hand.position,
@@ -171,78 +134,129 @@ export function prepareHumanPropFrame(
   }
 
   // A grip closing exactly at the second takes the prop only for a supplied
-  // pose used for aiming, so each has its own intervals.
-  const displayed: (seconds: number) => IStage = prepareHumanCustody(
+  // pose used for aiming.
+  const displayed: (t: number) => IStage = prepareHumanCustody(
     grips,
     false,
     stage,
   );
-  const aimed: (seconds: number) => IStage = prepareHumanCustody(
-    grips,
-    true,
-    stage,
-  );
+  const aimed: (t: number) => IStage = prepareHumanCustody(grips, true, stage);
+  const refuse: ReturnType<typeof prepareRefuseHumanMountCycle> =
+    prepareRefuseHumanMountCycle(subject);
+  const guided: ReturnType<typeof prepareGuideHumanSharedCarry> =
+    prepareGuideHumanSharedCarry(sharedCarry);
+  const flying: ReturnType<typeof prepareSelectHumanFlight<IFlown>> =
+    prepareSelectHumanFlight<IFlown>(
+      flights.map(
+        (flight: IAutoMovieMotionHumanPropFlight.IFlight): IFlown => ({
+          launch: flight.launch,
+          ...(flight.supersededAt === undefined
+            ? {}
+            : { supersededAt: flight.supersededAt }),
+          frame: HumanPropFlightFrame.prepareSample(self, flight),
+        }),
+      ),
+    );
   return (
-    seconds: number,
+    t: number,
     own?: IAutoMovieMotionHumanPerformanceHold.IPropOwn,
     path: readonly IAutoMovieMotionHumanPerformanceState.IMountVisit[] = [],
   ): IAutoMovieRigidTransform => {
-    refuseHumanMountCycle(subject, seconds, path);
-    const at: IStage = (own === undefined ? displayed : aimed)(seconds);
+    refuse(t, path);
+    const at: IStage = (own === undefined ? displayed : aimed)(t);
 
     // A launch after the latest grip's start sets the prop flying, and it
     // flies until a later grip takes it (a grip, then a worn bone,
     // then a flight or its rest).
-    const flight: IAutoMovieMotionHumanPropFlight.IFlight | undefined =
-      selectHumanFlight(flights, seconds, at.custody.since);
-    if (flight !== undefined)
-      return HumanPropFlightFrame.sample(self, flight, seconds);
+    const flight: IFlown | undefined = flying(t, at.custody.since);
+    if (flight !== undefined) return flight.frame(t);
     const episode:
       | IAutoMovieMotionHumanSharedCarry.IPreparedEpisode
-      | undefined = guideHumanSharedCarry(sharedCarry, seconds, at.custody);
-    if (episode !== undefined) return episode.frame(seconds);
-    return place(at, seconds, own, path);
+      | undefined = guided(t, at.custody);
+    if (episode !== undefined) return episode.frame(t);
+    return place(at, t, own, path);
   };
 }
 
 /*
- * One grip with what it fixes.
+ * One grip's hand and offset at a second of its span.
+ */
+function prepareHold(
+  self: IAutoMovieMotionHumanPerformanceState,
+  grip: IAutoMovieMotionHumanPerformanceState.IGrip,
+): IHold {
+  const body: IAutoMovieMotionHumanBody | undefined = self.people.find(
+    ({ performer }: IAutoMovieMotionHumanSegment.IPerson): boolean =>
+      performer.subject === grip.subject,
+  )?.performer.body;
+  const bone: AutoMovieHumanoidBone | undefined =
+    grip.bone ??
+    body?.surfaces.sockets[grip.side === "left" ? "gripLeft" : "gripRight"]
+      .bone;
+  const carrier: IHumanHoldCarrier = prepareHumanHoldCarrier(self, grip);
+  const offset: (t: number) => IAutoMovieRigidTransform = prepareMoveHumanHold(
+    grip,
+    grip.offset!,
+    grip.arrives,
+  );
+  const requested: readonly AutoMovieHumanoidBone[] | undefined =
+    grip.mount !== undefined || bone === undefined ? undefined : [bone];
+  const read: ReturnType<typeof HumanPropHold.prepareFrame> | undefined =
+    body === undefined || requested === undefined
+      ? undefined
+      : HumanPropHold.prepareFrame(body, grip);
+  return {
+    hand: (
+      t: number,
+      own: IAutoMovieMotionHumanPerformanceHold.IPropOwn | undefined,
+      path: readonly IAutoMovieMotionHumanPerformanceState.IMountVisit[],
+      carried: boolean,
+    ): HumanPropHold.IHand => ({
+      offset: offset(t),
+      // Carried by the performer reading it: their own body as the read gives
+      // it.
+      hand:
+        carried &&
+        own !== undefined &&
+        read !== undefined &&
+        grip.subject === own.subject
+          ? read(own.bones(requested))
+          : carrier(t, own, path),
+    }),
+  };
+}
+
+/*
+ * One grip, read at a second of its span.
  */
 interface IHold {
   /*
-   * The grip, its offsets solved.
+   * Its hand and offset, for the performer reading it, inside the socket
+   * samples read so far, and whether it still holds the prop.
    */
-  grip: IAutoMovieMotionHumanPerformanceState.IGrip;
-
-  /*
-   * Its carrier.
-   */
-  carrier: IHumanHoldCarrier;
-
-  /*
-   * The holder's body and the bone their own reading supplies; none for a
-   * mounted span.
-   */
-  own: IOwnHold | undefined;
+  hand: (
+    t: number,
+    own: IAutoMovieMotionHumanPerformanceHold.IPropOwn | undefined,
+    path: readonly IAutoMovieMotionHumanPerformanceState.IMountVisit[],
+    carried: boolean,
+  ) => HumanPropHold.IHand;
 }
 
 /*
- * The holder's body and the bone that carries the prop on it.
+ * One flight, read at a film second.
  */
-interface IOwnHold {
+interface IFlown extends Pick<
+  IAutoMovieMotionHumanPropFlight.IFlight,
+  "launch" | "supersededAt"
+> {
   /*
-   * The body.
+   * The prop's frame.
    */
-  body: IAutoMovieMotionHumanBody;
-
-  /*
-   * The bone, alone.
-   */
-  bones: readonly AutoMovieHumanoidBone[];
+  frame: (t: number) => IAutoMovieRigidTransform;
 }
 
 /*
- * What an interval between two changes of custody hands a reader.
+ * What a custody hands a reader.
  */
 interface IStage {
   /*
@@ -251,10 +265,14 @@ interface IStage {
   custody: IHumanCustody;
 
   /*
-   * The grip that places it, or the two that place it as one thing; none where
-   * it rests in its declared frame.
+   * The grip that places it; none where it rests in its declared frame.
    */
-  held: readonly IHold[];
+  first: IHold | undefined;
+
+  /*
+   * The grip that places it with the first as one thing, if one does.
+   */
+  second: IHold | undefined;
 
   /*
    * Whether a grip still holds it.
@@ -264,5 +282,5 @@ interface IStage {
   /*
    * The last second its grip places it at.
    */
-  until: number;
+  end: number;
 }

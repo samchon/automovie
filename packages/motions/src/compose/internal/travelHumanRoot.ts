@@ -20,7 +20,7 @@ export function travelHumanRoot(
     to: props.to,
     write: (
       posture: IAutoMovieMotionHumanPosture,
-      seconds: number,
-    ): IAutoMovieMotionHumanPosture => placeHumanRoot(posture, props.offset(seconds)),
+      t: number,
+    ): IAutoMovieMotionHumanPosture => placeHumanRoot(posture, props.offset(t)),
   };
 }

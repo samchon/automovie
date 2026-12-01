@@ -32,8 +32,11 @@ import { StrikingHeld } from "../../striking/internal/StrikingHeld";
 import { HumanWeaponHeld } from "./HumanWeaponHeld";
 import { HumanWeaponPresent } from "./HumanWeaponPresent";
 import { HumanWeaponPresentOnChest } from "./HumanWeaponPresentOnChest";
-import { HumanWeaponPresentPlacedElbows } from "./HumanWeaponPresentPlacedElbows";
-import { humanWeaponFireRecoil } from "./humanWeaponFireRecoil";
+import { prepareHumanWeaponPresentPlacedElbows } from "./HumanWeaponPresentPlacedElbows";
+import {
+  humanWeaponFireRecoil,
+  prepareHumanWeaponFireRecoil,
+} from "./humanWeaponFireRecoil";
 import { motionClockPhrase } from "../../compose/internal/motionClockPhrase";
 import { motionMannerTime } from "../../compose/internal/motionMannerTime";
 
@@ -61,7 +64,11 @@ export const HumanWeaponPresentFire: IAutoMovieMotionHumanActionLaw<IAutoMovieMo
       const entered: IAutoMovieMotionHumanStrikingHeld.IHandFrame = {
         point: HumanHand.frame(context.body, bones, s.tool.side, "grip").point,
         rotation:
-          bones[AutoMovieEngineBoneIndex[`${s.tool.side}Hand`]]!.worldRotation,
+          bones[
+            s.tool.side === "left"
+              ? AutoMovieEngineBoneIndex.leftHand
+              : AutoMovieEngineBoneIndex.rightHand
+          ]!.worldRotation,
       };
       // Over a carrier the hand is laid on the chest the carrier holds at
       // the shot's own start, kept where the entry put it on the chest, so
@@ -85,7 +92,7 @@ export const HumanWeaponPresentFire: IAutoMovieMotionHumanActionLaw<IAutoMovieMo
         HumanWeaponPresent.RISE[0],
         HumanWeaponPresent.RISE[1],
       );
-      const recoil: humanWeaponFireRecoil.IRecoil = humanWeaponFireRecoil(
+      const recoil: humanWeaponFireRecoil.IRecoil = prepareHumanWeaponFireRecoil(
         held.rotation,
         s.tool.axis,
         s.tool.edge,
@@ -110,10 +117,10 @@ export const HumanWeaponPresentFire: IAutoMovieMotionHumanActionLaw<IAutoMovieMo
           tool: s.tool,
           clock,
           path: (
-            progress: number,
+            ratio: number,
           ): IAutoMovieMotionHumanStrikingHeld.IHandFrame => ({
             point: held.point,
-            rotation: recoil.turned(progress),
+            rotation: recoil.turned(ratio),
           }),
           back: s.tool.length,
           support: s.support,
@@ -135,6 +142,8 @@ export const HumanWeaponPresentFire: IAutoMovieMotionHumanActionLaw<IAutoMovieMo
               (a: IAutoMovieAffordance): boolean => a.kind === "trigger",
             );
       const full: number | undefined = trigger?.travel;
+      const pressing: readonly [string, string] = ["start", "strokeStart"];
+      const springing: readonly [string, string] = ["strokeEnd", "end"];
       const drives: IAutoMovieMotionPropDrive[] =
         trigger === undefined || full === undefined
           ? []
@@ -144,13 +153,8 @@ export const HumanWeaponPresentFire: IAutoMovieMotionHumanActionLaw<IAutoMovieMo
                 articulation: trigger.id,
                 from: 0,
                 to: 1,
-                travel: (seconds: number): number =>
-                  full *
-                  clock.envelope(
-                    ["start", "strokeStart"],
-                    ["strokeEnd", "end"],
-                    seconds,
-                  ),
+                travel: (t: number): number =>
+                  full * clock.envelope(pressing, springing, t),
               },
             ];
 
@@ -177,17 +181,17 @@ export const HumanWeaponPresentFire: IAutoMovieMotionHumanActionLaw<IAutoMovieMo
             AutoMovieEngineQuaternion.fromAxisAngle(square, off),
             bore,
           );
-        const seconds: number = clock.at("strokeStart") + (fired.lock ?? 0);
+        const time: number = clock.at("strokeStart") + (fired.lock ?? 0);
         launches.push({
           prop: fired.prop,
-          seconds,
+          seconds: time,
           point: AutoMovieEngineVector3.add(
             held.point,
             AutoMovieEngineQuaternion.rotateVector(held.rotation, s.tool.tip),
           ),
           velocity: AutoMovieEngineVector3.add(
             AutoMovieEngineVector3.scale(direction, fired.speed),
-            HumanSupportFrame.at(context, context.start + seconds).velocity,
+            HumanSupportFrame.at(context, context.start + time).velocity,
           ),
           attitude: { kind: "velocity" },
         });
@@ -209,7 +213,7 @@ export const HumanWeaponPresentFire: IAutoMovieMotionHumanActionLaw<IAutoMovieMo
         s.tool.side === "left" ? "right" : "left";
       return trajectoryArmGoal({
         context,
-        plan: HumanWeaponPresentPlacedElbows(
+        plan: prepareHumanWeaponPresentPlacedElbows(
           context.body,
           shooting,
           s.tool.side,

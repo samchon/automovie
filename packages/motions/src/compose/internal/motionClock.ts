@@ -5,7 +5,7 @@ import type {
   IAutoMovieMotionEvent,
 } from "@automovie/interface";
 
-import { motionIntervalLinear } from "./motionIntervalLinear";
+import { prepareMotionIntervalLinear } from "./motionIntervalLinear";
 import { MOTION_CLOCK_START } from "./MOTION_CLOCK_START";
 import { MOTION_CLOCK_END } from "./MOTION_CLOCK_END";
 
@@ -52,30 +52,29 @@ export function motionClock(
       ): number => a.seconds - b.seconds,
     );
   function at(name: string): number {
-    const seconds: number | undefined = named.find(
+    const time: number | undefined = named.find(
       (instant: IAutoMovieMotionClockInstant): boolean => instant.name === name,
     )?.seconds;
-    if (seconds === undefined)
+    if (time === undefined)
       throw new Error(`The clock has no instant "${name}"`);
-    return seconds;
+    return time;
   }
-  function linear(from: string, to: string, seconds: number): number {
-    return motionIntervalLinear(at(from), at(to), seconds);
+  function linear(start: string, end: string): (t: number) => number {
+    return prepareMotionIntervalLinear(at(start), at(end));
   }
-  function progress(from: string, to: string, seconds: number): number {
-    return AutoMovieEngineMotionSampling.minimumJerkShare(
-      linear(from, to, seconds),
-    );
+  function progress(start: string, end: string): (t: number) => number {
+    const ratio: (t: number) => number = linear(start, end);
+    return (t: number): number =>
+      AutoMovieEngineMotionSampling.minimumJerkShare(ratio(t));
   }
-  const envelope: IAutoMovieMotionClock["envelope"] = (
+  function envelope(
     rise: readonly [string, string],
     fall: readonly [string, string],
-    seconds: number,
-  ): number =>
-    Math.max(
-      0,
-      progress(rise[0], rise[1], seconds) - progress(fall[0], fall[1], seconds),
-    );
+  ): (t: number) => number {
+    const risen: (t: number) => number = progress(rise[0], rise[1]);
+    const fallen: (t: number) => number = progress(fall[0], fall[1]);
+    return (t: number): number => Math.max(0, risen(t) - fallen(t));
+  }
   return {
     duration,
     instants: sorted,

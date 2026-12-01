@@ -7,9 +7,12 @@ import { findHumanProp } from "./findHumanProp";
  * A prop's spans in the order they begin: the prepared ones, or those placed so
  * far while the schedule is resolved.
  */
-export function readHumanGrips(
-  self: IAutoMovieMotionHumanPerformanceState,
+export function prepareReadHumanGrips(
+  self: Pick<IAutoMovieMotionHumanPerformanceState, "people" | "props">,
   subject: string,
-): readonly IAutoMovieMotionHumanPerformanceState.IGrip[] {
-  return findHumanProp(self, subject)?.grips ?? collectHumanGrips(self, subject);
+): () => readonly IAutoMovieMotionHumanPerformanceState.IGrip[] {
+  const state: IAutoMovieMotionHumanPerformanceState.IPropState | undefined =
+    findHumanProp(self, subject);
+  return (): readonly IAutoMovieMotionHumanPerformanceState.IGrip[] =>
+    state?.grips ?? collectHumanGrips(self, subject, state?.prop);
 }

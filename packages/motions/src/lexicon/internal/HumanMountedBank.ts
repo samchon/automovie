@@ -95,30 +95,28 @@ export namespace HumanMountedBank {
    * holding hands in reach fades by the same share, since a bank seat keeps the
    * trunk's inclination in space and the hands take the reins where they are.
    * Parameter body: The body.
-   * Parameter posture: The posture in the carrier contact's frame.
    * Parameter figures: The figures.
-   * Parameter phase: The clock's phase.
    * Parameter start: The carrier contact's rotation at the start.
-   * Parameter now: Its rotation now.
-   * Parameter respond: The author's share, 0 to 1.
-   * Parameter grips: Each holding hand's contact point, in the carrier frame now.
-   * Parameter surge: The carrier's surge, metres per second squared.
-   * Returns: The posture leant.
+   * Parameter respond: The author's ratio, 0 to 1.
+   * Returns: A reader of the posture in the carrier contact's frame, the
+   * clock's phase, the carrier contact's rotation now, each holding hand's
+   * contact point in the carrier frame now and the carrier's surge (metres per
+   * second squared), giving the posture leant.
    */
-  export function respond(
+  export function prepareRespond(
     body: IAutoMovieMotionHumanBody,
-    posture: IAutoMovieMotionHumanPosture,
     figures: readonly IAutoMovieMotionHumanMounted.IFigure[],
-    phase: Phase,
     start: IAutoMovieQuaternion,
-    now: IAutoMovieQuaternion,
     respond: number,
+  ): (
+    posture: IAutoMovieMotionHumanPosture,
+    phase: Phase,
+    now: IAutoMovieQuaternion,
     grips: Partial<Record<AutoMovieHumanSide, IAutoMovieVector3>>,
     surge: number,
-  ): IAutoMovieMotionHumanPosture {
-    const share: number = blend(
+  ) => IAutoMovieMotionHumanPosture {
+    const banked = prepareBlend(
       figures,
-      phase,
       (seat: IAutoMovieMotionHumanMounted.Seat): number => (bank(seat) ? 1 : 0),
     );
     const level: IAutoMovieQuaternion = humanPostureHeading({
@@ -126,18 +124,27 @@ export namespace HumanMountedBank {
       pitch: 0,
       roll: 0,
     });
-    return respondHumanMounted(
-      body,
-      posture,
-      share === 0
-        ? start
-        : AutoMovieEngineQuaternion.slerp(start, level, share),
-      now,
-      respond + (1 - respond) * share,
-      grips,
-      surge,
-      1 - share,
-    );
+    return (
+      posture: IAutoMovieMotionHumanPosture,
+      phase: Phase,
+      now: IAutoMovieQuaternion,
+      grips: Partial<Record<AutoMovieHumanSide, IAutoMovieVector3>>,
+      surge: number,
+    ): IAutoMovieMotionHumanPosture => {
+      const ratio: number = banked(phase);
+      return respondHumanMounted(
+        body,
+        posture,
+        ratio === 0
+          ? start
+          : AutoMovieEngineQuaternion.slerp(start, level, ratio),
+        now,
+        respond + (1 - respond) * ratio,
+        grips,
+        surge,
+        1 - ratio,
+      );
+    };
   }
 
   /*
@@ -145,45 +152,40 @@ export namespace HumanMountedBank {
    * an out-of-saddle seat's shortened reins (`HumanMountedStirrups.profile`)
    * less the descent's slipped ones, each blended over the transfers.
    * Parameter figures: The figures.
-   * Parameter phase: The clock's phase.
-   * Returns: Forearm lengths.
+   * Returns: A reader of the clock's phase, giving forearm lengths.
    */
-  export function reins(
+  export function prepareReins(
     figures: readonly IAutoMovieMotionHumanMounted.IFigure[],
-    phase: Phase,
-  ): number {
-    return (
-      HumanMountedStirrups.blend(
-        figures,
-        phase.index,
-        phase.share,
-        (p: HumanMountedStirrups.IProfile): number => p.reins,
-      ) +
-      blend(
-        figures,
-        phase,
-        (seat: IAutoMovieMotionHumanMounted.Seat): number =>
-          seat === "descent" ? -GIVE : 0,
-      )
+  ): (phase: Phase) => number {
+    const shortened = HumanMountedStirrups.prepareBlend(
+      figures,
+      (p: HumanMountedStirrups.IProfile): number => p.reins,
     );
+    const slipped = prepareBlend(
+      figures,
+      (seat: IAutoMovieMotionHumanMounted.Seat): number =>
+        seat === "descent" ? -GIVE : 0,
+    );
+    return (phase: Phase): number =>
+      shortened(phase.index, phase.share) + slipped(phase);
   }
 
   /*
    * A per-seat quantity blended from the previous figure's to the current one's
    * by the transfer's share, 0 before the first.
    */
-  function blend(
+  function prepareBlend(
     figures: readonly IAutoMovieMotionHumanMounted.IFigure[],
-    phase: Phase,
     pick: (seat: IAutoMovieMotionHumanMounted.Seat) => number,
-  ): number {
-    function at(i: number): number {
-      return i < 0 ? 0 : pick(figures[i]!.seat);
-    }
-    return (
-      at(phase.index - 1) +
-      (at(phase.index) - at(phase.index - 1)) * phase.share
+  ): (phase: Phase) => number {
+    const picked: number[] = figures.map(
+      (figure: IAutoMovieMotionHumanMounted.IFigure): number =>
+        pick(figure.seat),
     );
+    const at = (i: number): number => (i < 0 ? 0 : picked[i]!);
+    return (phase: Phase): number =>
+      at(phase.index - 1) +
+      (at(phase.index) - at(phase.index - 1)) * phase.share;
   }
 }
 

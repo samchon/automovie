@@ -16,7 +16,7 @@ import { fitPhysicalWholeBodyTarget } from "../physics/internal/fitPhysicalWhole
 /** Public operations for Auto Movie Engine Composition Pose. */
 export namespace AutoMovieEngineCompositionPose {
   /**
-   * The point where two people's hands meet when both reach for it: a
+   * Prepare the point where two people's hands meet when both reach for it: a
    * handshake's clasp, a handover's exchange, a high five.
    *
    * Neither person's goal is the other's hand, which moves; both aim at one
@@ -56,25 +56,37 @@ export namespace AutoMovieEngineCompositionPose {
    * can close, so the author moves the people instead of receiving an arm torn
    * off its shoulder.
    *
-   * @param input Both sides' acting shoulders and reaches.
-   * @returns The meeting point and each side's shoulder distance to it.
+   * @param input Both sides' reaches and the preferred height.
+   * @returns The reader of both sides' acting shoulders: the meeting point and
+   *   each side's shoulder distance to it.
    * @throws {Error} When a reach is not positive or exceeds its limit, the
    *   shoulders coincide, or the point lies beyond a limit.
    */
-  export function mutualGoal(
-    input: IAutoMovieResolveMutualGoal.IInput,
-  ): IAutoMovieResolveMutualGoal.IGoal {
-    const a: IAutoMovieResolveMutualGoal.ISide = input.a;
-    const b: IAutoMovieResolveMutualGoal.ISide = input.b;
+  export function prepareMutualGoal(
+    input: IMutualFixed,
+  ): (
+    from: IAutoMovieVector3,
+    to: IAutoMovieVector3,
+  ) => IAutoMovieResolveMutualGoal.IGoal {
+    const a: IMutualFixed["a"] = input.a;
+    const b: IMutualFixed["b"] = input.b;
     for (const side of [a, b])
       if (side.reach <= 0 || side.limit < side.reach)
         throw new Error(
           `A mutual goal needs 0 < reach <= limit, but had reach ${side.reach} and limit ${side.limit}`,
         );
-    const span: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-      b.shoulder,
-      a.shoulder,
+    const reaches: number = a.reach + b.reach;
+    const apartness: number = Math.abs(a.reach - b.reach);
+    const most: number = Math.min(a.limit / a.reach, b.limit / b.reach);
+    const equalFraction: IEqualFraction = prepareEqualFraction(
+      a.reach,
+      b.reach,
     );
+    return (
+      from: IAutoMovieVector3,
+      to: IAutoMovieVector3,
+    ): IAutoMovieResolveMutualGoal.IGoal => {
+    const span: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(to, from);
     const apart: number = AutoMovieEngineVector3.length(span);
     if (apart <= 1e-9)
       throw new Error("A mutual goal needs two shoulders at different places");
@@ -89,10 +101,10 @@ export namespace AutoMovieEngineCompositionPose {
         point,
         distance: [
           AutoMovieEngineVector3.length(
-            AutoMovieEngineVector3.subtract(point, a.shoulder),
+            AutoMovieEngineVector3.subtract(point, from),
           ),
           AutoMovieEngineVector3.length(
-            AutoMovieEngineVector3.subtract(point, b.shoulder),
+            AutoMovieEngineVector3.subtract(point, to),
           ),
         ],
       };
@@ -102,12 +114,11 @@ export namespace AutoMovieEngineCompositionPose {
       // The common factor both comfortable reaches are scaled by: 1 while the
       // two spheres intersect, else the nearest factor at which they touch.
       const factor: number = Math.min(
-        Math.max(1, apart / (a.reach + b.reach)),
-        apart / Math.abs(a.reach - b.reach),
+        Math.max(1, apart / reaches),
+        apart / apartness,
       );
-      const most: number = Math.min(a.limit / a.reach, b.limit / b.reach);
       if (factor > most) {
-        const widest: number = most * (a.reach + b.reach);
+        const widest: number = most * reaches;
         throw refuse(Math.sqrt(Math.max(0, widest * widest - span.y * span.y)));
       }
       const axis: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
@@ -129,7 +140,7 @@ export namespace AutoMovieEngineCompositionPose {
       return done(
         AutoMovieEngineVector3.add(
           AutoMovieEngineVector3.add(
-            a.shoulder,
+            from,
             AutoMovieEngineVector3.scale(axis, along),
           ),
           length > 1e-9
@@ -142,11 +153,13 @@ export namespace AutoMovieEngineCompositionPose {
     // A preferred height: along the horizontal line between the shoulders, the
     // place where both arms are the same fraction of their comfortable reaches.
     const preferred: number = input.height;
+    const below: number = preferred - from.y;
+    const beneath: number = preferred - to.y;
     function meet(g: number): IResolveMutualGoalMeetResult {
-      function excess(t: number): number {
+      function excess(along: number): number {
         return (
-          Math.hypot(t, preferred - a.shoulder.y) * b.reach -
-          Math.hypot(g - t, preferred - b.shoulder.y) * a.reach
+          Math.hypot(along, below) * b.reach -
+          Math.hypot(g - along, beneath) * a.reach
         );
       }
       const near: number = excess(0);
@@ -154,32 +167,22 @@ export namespace AutoMovieEngineCompositionPose {
       // crossing is the one root in (0, g) of the squared condition
       // `b.reach^2 (t^2 + ha^2) = a.reach^2 ((g - t)^2 + hb^2)`, an Apollonius
       // condition quadratic in t, read in closed form instead of by search.
-      const t: number =
+      const d: number =
         near >= 0
           ? 0
           : excess(g) <= 0
             ? g
-            : equalFraction(
-                g,
-                preferred - a.shoulder.y,
-                preferred - b.shoulder.y,
-                a.reach,
-                b.reach,
-              );
+            : equalFraction(g, below, beneath);
       // The heights each straight arm reaches at its horizontal distance.
-      const reachA: number = Math.sqrt(Math.max(0, a.limit * a.limit - t * t));
+      const reachA: number = Math.sqrt(Math.max(0, a.limit * a.limit - d * d));
       const reachB: number = Math.sqrt(
-        Math.max(0, b.limit * b.limit - (g - t) * (g - t)),
+        Math.max(0, b.limit * b.limit - (g - d) * (g - d)),
       );
-      const beyond: boolean = t > a.limit || g - t > b.limit;
+      const beyond: boolean = d > a.limit || g - d > b.limit;
       return {
-        share: g > 1e-9 ? t / g : 0,
-        low: beyond
-          ? Infinity
-          : Math.max(a.shoulder.y - reachA, b.shoulder.y - reachB),
-        high: beyond
-          ? -Infinity
-          : Math.min(a.shoulder.y + reachA, b.shoulder.y + reachB),
+        share: g > 1e-9 ? d / g : 0,
+        low: beyond ? Infinity : Math.max(from.y - reachA, to.y - reachB),
+        high: beyond ? -Infinity : Math.min(from.y + reachA, to.y + reachB),
       };
     }
     const { share, low, high } = meet(gap);
@@ -203,15 +206,26 @@ export namespace AutoMovieEngineCompositionPose {
       );
     }
     return done({
-      x: a.shoulder.x + share * span.x,
+      x: from.x + share * span.x,
       y: Math.min(high, Math.max(low, preferred)),
-      z: a.shoulder.z + share * span.z,
+      z: from.z + share * span.z,
     });
+    };
+  }
+
+  /** What a meeting is fixed to: both sides' reaches and the preferred height. */
+  export interface IMutualFixed
+    extends Omit<IAutoMovieResolveMutualGoal.IInput, "a" | "b"> {
+    /** One side, without its shoulder. */
+    a: Omit<IAutoMovieResolveMutualGoal.ISide, "shoulder">;
+
+    /** The other side, without its shoulder. */
+    b: Omit<IAutoMovieResolveMutualGoal.ISide, "shoulder">;
   }
 
   /**
-   * Realize a relational goal at one instant: read the target subject's region
-   * from its actual pose (at the window's start for `freeze`, at the instant
+   * Prepare a relational goal at one time: read the target subject's region
+   * from its actual pose (at the window's start for `freeze`, at the time
    * for `track`), then bend the performer's prior pose toward it by the
    * whole-body fit ({@link fitPhysicalWholeBodyTarget}) from its held support,
    * inside every declared ROM, with an optional approach for the effector.
@@ -221,23 +235,28 @@ export namespace AutoMovieEngineCompositionPose {
    * production's shape prior, such as an authored or keyed pose) and named
    * regions; no figure package is needed.
    *
-   * @param input The performer, the goal, the bodies and the instant.
-   * @returns The performer's fitted pose and residual report.
+   * @param input The performer, the goal and the bodies.
+   * @returns The reader of the time, seconds: the performer's fitted pose and
+   *   residual report.
    */
-  export function relationalGoal(
-    input: IAutoMovieResolveRelationalGoal.IInput,
-  ): IAutoMovieResolveRelationalGoal.IResult {
+  export function prepareRelationalGoal(
+    input: Omit<IAutoMovieResolveRelationalGoal.IInput, "seconds">,
+  ): (t: number) => IAutoMovieResolveRelationalGoal.IResult {
     const performer: IAutoMovieResolveRelationalGoal.IBody | undefined =
       input.bodies[input.performer];
     const target: IAutoMovieResolveRelationalGoal.IBody | undefined =
       input.bodies[input.goal.target.subject];
     if (!performer || !target)
       throw new Error(`Unknown relational subject of ${input.performer}`);
-    const prior: Record<string, IAutoMovieRigidTransform> = performer.pose(
-      input.seconds,
-    );
     const { start, end }: { start: number; end: number } = input.goal.window;
-    if (input.seconds < start || input.seconds > end)
+    const region: IAutoMovieResolveRelationalGoal.IRegion | undefined =
+      target.regions[input.goal.target.region];
+    const iterations: number = input.iterations ?? 32;
+    const tolerance: number = input.tolerance ?? 1e-4;
+    const weight: number = input.approachWeight ?? 0.05;
+    return (t: number): IAutoMovieResolveRelationalGoal.IResult => {
+    const prior: Record<string, IAutoMovieRigidTransform> = performer.pose(t);
+    if (!(start <= t && t < end))
       return {
         targets: prior,
         point: null,
@@ -246,23 +265,20 @@ export namespace AutoMovieEngineCompositionPose {
         position: 0,
         approach: 0,
       };
-    const region: IAutoMovieResolveRelationalGoal.IRegion | undefined =
-      target.regions[input.goal.target.region];
     if (!region)
       throw new Error(
         `Unknown region ${input.goal.target.subject}.${input.goal.target.region}`,
       );
     const read: Record<string, IAutoMovieRigidTransform> = target.pose(
-      input.goal.lock === "freeze" ? start : input.seconds,
+      input.goal.lock === "freeze" ? start : t,
     );
     const pose: IAutoMovieRigidTransform = read[region.bone]!;
     const point: IAutoMovieVector3 = AutoMovieEngineVector3.add(
       pose.position,
       AutoMovieEngineQuaternion.rotateVector(pose.rotation, region.localPoint),
     );
-    const support: IAutoMovieResolveRelationalGoal.ISupport = performer.support(
-      input.seconds,
-    );
+    const support: IAutoMovieResolveRelationalGoal.ISupport =
+      performer.support(t);
     const held: IAutoMovieRigidTransform = prior[support.bone]!;
     const fit: IAutoMovieFitPhysicalWholeBodyTarget.IResult =
       fitPhysicalWholeBodyTarget({
@@ -288,21 +304,28 @@ export namespace AutoMovieEngineCompositionPose {
                 approach: {
                   localDirection: input.goal.surface.localDirection,
                   direction: input.goal.approach,
-                  weight: input.approachWeight ?? 0.05,
+                  weight,
                 },
               }
             : {}),
         },
-        iterations: input.iterations ?? 32,
-        tolerance: input.tolerance ?? 1e-4,
+        iterations,
+        tolerance,
       });
     return { ...fit, point, active: true };
+    };
   }
-  /** Resolve a camera pose that meets a framing goal. */
-  export function resolveFraming(
+  /**
+   * Prepare a camera pose that meets a framing goal.
+   *
+   * @param goal The framing goal.
+   * @returns The reader of the subjects' bounds at one moment.
+   */
+  export function prepareResolveFraming(
     goal: IAutoMovieFramingGoal,
+  ): (
     state: IAutoMovieResolveFraming.State,
-  ): IAutoMovieResolveFraming.ICamera {
+  ) => IAutoMovieResolveFraming.ICamera {
     if (
       goal.subjects.length === 0 ||
       goal.fill <= 0 ||
@@ -312,6 +335,14 @@ export namespace AutoMovieEngineCompositionPose {
       Math.abs(goal.elevation) >= Math.PI / 2
     )
       throw new Error("Invalid AutoMovie framing goal");
+    const fitted: number = goal.fill * Math.tan(goal.fieldOfView / 2);
+    const level: number = Math.cos(goal.elevation);
+    const raised: number = Math.sin(goal.elevation);
+    const east: number = Math.sin(goal.bearing);
+    const north: number = Math.cos(goal.bearing);
+    return (
+      state: IAutoMovieResolveFraming.State,
+    ): IAutoMovieResolveFraming.ICamera => {
     const spheres: IAutoMovieResolveFraming.ISubjectBounds[] = goal.subjects.map(
       (id: string): IAutoMovieResolveFraming.ISubjectBounds => {
         const sphere: IAutoMovieResolveFraming.ISubjectBounds | undefined =
@@ -351,18 +382,18 @@ export namespace AutoMovieEngineCompositionPose {
           ) + c.radius,
       ),
     );
-    const distance: number =
-      radius / (goal.fill * Math.tan(goal.fieldOfView / 2));
-    const horizontal: number = distance * Math.cos(goal.elevation);
+    const distance: number = radius / fitted;
+    const horizontal: number = distance * level;
     return {
       position: {
-        x: target.x + horizontal * Math.sin(goal.bearing),
-        y: target.y + distance * Math.sin(goal.elevation),
-        z: target.z + horizontal * Math.cos(goal.bearing),
+        x: target.x + horizontal * east,
+        y: target.y + distance * raised,
+        z: target.z + horizontal * north,
       },
       target,
       fieldOfView: goal.fieldOfView,
       radius,
+    };
     };
   }
 
@@ -381,14 +412,9 @@ export namespace AutoMovieEngineCompositionPose {
    * caller has seen the excess change sign on (0, g), so exactly one root lies
    * there.
    */
-  function equalFraction(
-    g: number,
-    ha: number,
-    hb: number,
-    ra: number,
-    rb: number,
-  ): number {
+  function prepareEqualFraction(ra: number, rb: number): IEqualFraction {
     const A: number = rb * rb - ra * ra;
+    return (g: number, ha: number, hb: number): number => {
     const B: number = 2 * ra * ra * g;
     const C: number = rb * rb * ha * ha - ra * ra * (g * g + hb * hb);
     if (A === 0) return Math.min(g, Math.max(0, -C / B));
@@ -405,7 +431,14 @@ export namespace AutoMovieEngineCompositionPose {
       }
     }
     return Math.min(g, Math.max(0, best));
+    };
   }
+
+  /*
+   * The place on a line of one length, between shoulders at two heights below or
+   * above the preferred one.
+   */
+  type IEqualFraction = (g: number, ha: number, hb: number) => number;
 
   interface IResolveMutualGoalMeetResult {
     share: number;

@@ -19,7 +19,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanArmFrame } from "./HumanArmFrame";
+import { prepareHumanArmFrame } from "./HumanArmFrame";
 import { HUMAN_ARM_DIMENSIONS } from "./HUMAN_ARM_DIMENSIONS";
 import { encodeHumanArm } from "./encodeHumanArm";
 import { prepareHumanArmSetup } from "./prepareHumanArmSetup";
@@ -48,125 +48,135 @@ export namespace HumanArmJacobian {
    * Each free coordinate's column at an arm placed in a frame.
    * Parameter setup: The arm.
    * Parameter at: The frame.
-   * Parameter c: The coordinates.
-   * Parameter placed: The arm's actual chain placed at them
-   * (`resolveHumanArmChain`, also included in placed).
    * Parameter free: The free coordinates, in order.
-   * Returns: One column per free coordinate.
+   * Returns: The reader of one column per free coordinate, at the coordinates
+   * and the arm's actual chain placed at them (`resolveHumanArmChain`, also
+   * included in placed).
    */
-  export function columns(
+  export function prepareColumns(
     setup: IAutoMovieMotionHumanArmGeometry.ISetup,
     at: IAutoMovieMotionHumanArmGeometry.IFrame,
+    free: readonly number[],
+  ): (
     c: readonly number[],
     placed: IAutoMovieMotionHumanArmJacobian.IChain,
-    free: readonly number[],
-  ): IAutoMovieMotionHumanArmJacobian.IColumn[] {
+  ) => IAutoMovieMotionHumanArmJacobian.IColumn[] {
     const {
       upper,
       lower,
       hand,
     }: IAutoMovieMotionHumanArmGeometry.ISetup["bones"] = setup.bones;
-    const bones: (IAutoMovieChainBone | undefined)[] = [];
-    bones[AutoMovieEngineBoneIndex[upper]] = {
-      worldPosition: placed.shoulder,
-      worldRotation: placed.upper,
-    };
-    bones[AutoMovieEngineBoneIndex[lower]] = {
-      worldPosition: placed.elbow,
-      worldRotation: placed.lower,
-    };
-    bones[AutoMovieEngineBoneIndex[hand]] = {
-      worldPosition: placed.wrist,
-      worldRotation: placed.hand,
-    };
-    const posture: IAutoMovieMotionHumanPosture = {
-      root: { x: 0, y: 0, z: 0 },
-      yaw: 0,
-      pitch: 0,
-      roll: 0,
-      joints: {
-        [lower]: [c[3]!, c[4]!, c[5]!],
-        [hand]: [c[6]!, c[7]!, c[8]!],
-      },
-      limbs: {},
-    };
-    const reading: ReturnType<typeof readHumanJacobian> = readHumanJacobian(
-      setup.body,
-      posture,
-      bones,
-      lower === "leftLowerArm" && hand === "leftHand"
-        ? JOINTS.left
-        : lower === "rightLowerArm" && hand === "rightHand"
-          ? JOINTS.right
-          : jointVariables(lower, hand),
-      setup.clamp,
-    );
-    const joints: readonly IAutoMovieMotionHumanJacobian.IMotion[] =
-      reading.motions;
-    const lowerJoint: IAutoMovieJointPose = reading.clamped[AutoMovieEngineBoneIndex[lower]]!;
-    const flexion: number = lowerJoint.flexion ?? 0;
-    const abduction: number = lowerJoint.abduction ?? 0;
-    const twist: number = lowerJoint.twist ?? 0;
-    const handJoint: IAutoMovieJointPose = reading.clamped[AutoMovieEngineBoneIndex[hand]]!;
-    const kept: readonly number[] = [
-      flexion,
-      abduction,
-      twist,
-      handJoint.flexion ?? 0,
-      handJoint.abduction ?? 0,
-      handJoint.twist ?? 0,
-    ];
-    const moved: number[] = [...c];
-    function world(d: number, sign: number): IAutoMovieQuaternion {
-      moved[d] = c[d]! + sign * STEP;
+    const upperIndex: number = AutoMovieEngineBoneIndex[upper];
+    const lowerIndex: number = AutoMovieEngineBoneIndex[lower];
+    const handIndex: number = AutoMovieEngineBoneIndex[hand];
+    const variables: readonly IAutoMovieMotionHumanJacobian.IVariable[] =
+      jointVariables(lower, hand);
+    // The upper arm's world rotation with one coordinate a hair either side.
+    function world(
+      c: readonly number[],
+      d: number,
+      sign: number,
+    ): IAutoMovieQuaternion {
       return AutoMovieEngineQuaternion.multiply(
         at.parent.rotation,
         AutoMovieEngineQuaternion.multiply(
           setup.rest.upper.rotation,
-          solveHumanArmShoulder(setup, moved),
+          solveHumanArmShoulder(
+            setup,
+            c.map((v: number, i: number): number =>
+              i === d ? v + sign * STEP : v,
+            ),
+          ),
         ),
       );
     }
-    const elbow: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-      placed.elbow,
-      placed.shoulder,
-    );
-    const wrist: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-      placed.wrist,
-      placed.shoulder,
-    );
-    return free.map((d: number): IAutoMovieMotionHumanArmJacobian.IColumn => {
-      if (d >= 3) {
-        // Past its limit an angle is clamped by forward kinematics, so it
-        // moves nothing.
-        if (kept[(d < 6 ? 0 : 3) + (d % 3)] !== c[d])
-          return { upper: STILL, lower: STILL, hand: STILL };
-        const motion: IAutoMovieMotionHumanJacobian.IMotion = joints[d - 3]!;
-        return {
-          upper: humanJacobianTwist(motion, upper, placed.shoulder),
-          lower: humanJacobianTwist(motion, lower, placed.elbow),
-          hand: humanJacobianTwist(motion, hand, placed.wrist),
-        };
-      }
-      // The chart's own derivative: the upper arm's world turn per unit.
-      const omega: IAutoMovieVector3 = turn(
-        world(d, -1),
-        world(d, 1),
-        2 * STEP,
-      );
-      moved[d] = c[d]!;
-      return {
-        upper: { angular: omega, linear: { x: 0, y: 0, z: 0 } },
-        lower: {
-          angular: omega,
-          linear: AutoMovieEngineVector3.cross(omega, elbow),
-        },
-        hand: {
-          angular: omega,
-          linear: AutoMovieEngineVector3.cross(omega, wrist),
-        },
+    return (
+      c: readonly number[],
+      placed: IAutoMovieMotionHumanArmJacobian.IChain,
+    ): IAutoMovieMotionHumanArmJacobian.IColumn[] => {
+      const bones: (IAutoMovieChainBone | undefined)[] = [];
+      bones[upperIndex] = {
+        worldPosition: placed.shoulder,
+        worldRotation: placed.upper,
       };
-    });
+      bones[lowerIndex] = {
+        worldPosition: placed.elbow,
+        worldRotation: placed.lower,
+      };
+      bones[handIndex] = {
+        worldPosition: placed.wrist,
+        worldRotation: placed.hand,
+      };
+      const posture: IAutoMovieMotionHumanPosture = {
+        root: { x: 0, y: 0, z: 0 },
+        yaw: 0,
+        pitch: 0,
+        roll: 0,
+        joints: {
+          [lower]: [c[3]!, c[4]!, c[5]!],
+          [hand]: [c[6]!, c[7]!, c[8]!],
+        },
+        limbs: {},
+      };
+      const reading: ReturnType<typeof readHumanJacobian> = readHumanJacobian(
+        setup.body,
+        posture,
+        bones,
+        variables,
+        setup.clamp,
+      );
+      const lowerJoint: IAutoMovieJointPose = reading.clamped[lowerIndex]!;
+      const handJoint: IAutoMovieJointPose = reading.clamped[handIndex]!;
+      // The elbow's and the wrist's angles as forward kinematics keeps them.
+      const kept: readonly number[] = [
+        lowerJoint.flexion ?? 0,
+        lowerJoint.abduction ?? 0,
+        lowerJoint.twist ?? 0,
+        handJoint.flexion ?? 0,
+        handJoint.abduction ?? 0,
+        handJoint.twist ?? 0,
+      ];
+      const elbow: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+        placed.elbow,
+        placed.shoulder,
+      );
+      const wrist: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+        placed.wrist,
+        placed.shoulder,
+      );
+      return free.map((d: number): IAutoMovieMotionHumanArmJacobian.IColumn => {
+        if (d >= 3) {
+          // Past its limit an angle is clamped by forward kinematics, so it
+          // moves nothing.
+          if (kept[d - 3] !== c[d])
+            return { upper: STILL, lower: STILL, hand: STILL };
+          const motion: IAutoMovieMotionHumanJacobian.IMotion =
+            reading.motions[d - 3]!;
+          return {
+            upper: humanJacobianTwist(motion, upper, placed.shoulder),
+            lower: humanJacobianTwist(motion, lower, placed.elbow),
+            hand: humanJacobianTwist(motion, hand, placed.wrist),
+          };
+        }
+        // The chart's own derivative: the upper arm's world turn per unit.
+        const omega: IAutoMovieVector3 = turn(
+          world(c, d, -1),
+          world(c, d, 1),
+          2 * STEP,
+        );
+        return {
+          upper: { angular: omega, linear: { x: 0, y: 0, z: 0 } },
+          lower: {
+            angular: omega,
+            linear: AutoMovieEngineVector3.cross(omega, elbow),
+          },
+          hand: {
+            angular: omega,
+            linear: AutoMovieEngineVector3.cross(omega, wrist),
+          },
+        };
+      });
+    };
   }
   /*
    * One arm of a body on a pose, read at an arm moved by an offset in the
@@ -174,42 +184,55 @@ export namespace HumanArmJacobian {
    * coordinates, the forward kinematics the columns differentiate.
    * Parameter body: The body.
    * Parameter side: The arm.
-   * Parameter pose: The pose the arm is read on.
-   * Parameter arm: The arm's clinical triples, encoded clamped
-   * (`encodeHumanArm`).
-   * Parameter offset: Added to each of the nine coordinates, so a coordinate may
-   * lie past its range; none when absent.
-   * Returns: The coordinates read at, the free ones (a hinge's fixed angle is
-   * not), their columns in that order and the chain.
+   * Returns: The reader, at the pose the arm is read on, its clinical triples,
+   * encoded clamped (`encodeHumanArm`), and what is added to each of the nine
+   * coordinates, so a coordinate may lie past its range, none when absent, of
+   * the coordinates read at, the free ones (a hinge's fixed angle is not), their
+   * columns in that order and the chain.
    */
-  export function read(
+  export function prepareRead(
     body: IAutoMovieMotionHumanBody,
     side: AutoMovieHumanSide,
+  ): (
     pose: IAutoMoviePose,
     arm: IAutoMovieMotionHumanArmClearance.IArm,
-    offset: readonly number[] = [],
-  ): IAutoMovieMotionHumanArmJacobian.IReadResult {
+    offset?: readonly number[],
+  ) => IAutoMovieMotionHumanArmJacobian.IReadResult {
     const setup: IAutoMovieMotionHumanArmGeometry.ISetup = prepareHumanArmSetup(
       body,
       side,
     );
-    const at: IAutoMovieMotionHumanArmGeometry.IFrame = HumanArmFrame(
+    const frame: ReturnType<typeof prepareHumanArmFrame> = prepareHumanArmFrame(
       setup,
-      { pose, others: [] },
       true,
-    );
-    const c: number[] = encodeHumanArm(setup, arm).map(
-      (v: number, d: number): number => v + (offset[d] ?? 0),
     );
     const free: number[] = [];
     for (let d: number = 0; d < HUMAN_ARM_DIMENSIONS; ++d)
       if (setup.free[d]!) free.push(d);
-    return {
-      c,
-      free,
-      columns: columns(setup, at, c, resolveHumanArmChain(setup, at, c), free),
-      chain: (q: readonly number[]): IAutoMovieMotionHumanArmJacobian.IChain =>
-        resolveHumanArmChain(setup, at, q),
+    return (
+      pose: IAutoMoviePose,
+      arm: IAutoMovieMotionHumanArmClearance.IArm,
+      offset: readonly number[] = [],
+    ): IAutoMovieMotionHumanArmJacobian.IReadResult => {
+      const at: IAutoMovieMotionHumanArmGeometry.IFrame = frame({
+        pose,
+        others: [],
+      });
+      const c: number[] = encodeHumanArm(setup, arm).map(
+        (v: number, d: number): number => v + (offset[d] ?? 0),
+      );
+      return {
+        c,
+        free,
+        columns: prepareColumns(setup, at, free)(
+          c,
+          resolveHumanArmChain(setup, at, c),
+        ),
+        chain: (
+          q: readonly number[],
+        ): IAutoMovieMotionHumanArmJacobian.IChain =>
+          resolveHumanArmChain(setup, at, q),
+      };
     };
   }
 
@@ -227,22 +250,7 @@ export namespace HumanArmJacobian {
   const AXES: readonly AXESItem[] = [0, 1, 2];
 
   /*
-   * Fixed variable labels of the canonical arms, borrowed only by the read-only
-   * Jacobian consumer.
-   */
-  const JOINTS: Readonly<
-    Record<
-      AutoMovieHumanSide,
-      readonly IAutoMovieMotionHumanJacobian.IVariable[]
-    >
-  > = {
-    left: jointVariables("leftLowerArm", "leftHand"),
-    right: jointVariables("rightLowerArm", "rightHand"),
-  };
-
-  /*
-   * The original six-variable order, also used for a setup with noncanonical
-   * bone identities.
+   * The six variables of an arm's elbow and wrist, in the coordinates' order.
    */
   function jointVariables(
     lower: AutoMovieHumanoidBone,

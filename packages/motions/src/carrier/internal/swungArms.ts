@@ -19,7 +19,7 @@ import { HumanArmSwing } from "../../posture/internal/HumanArmSwing";
  * something (a hand on a rail) is left out.
  * Returns: The plan with its hanging arms let out.
  */
-export function swungArms(
+export function prepareSwungArms(
   plan: IAutoMovieMotionHumanActionPlan,
   body: IAutoMovieMotionHumanBody,
   sides: readonly AutoMovieHumanSide[] = SIDES,

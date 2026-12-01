@@ -25,7 +25,10 @@ import { HumanHandShape } from "../../posture/internal/HumanHandShape";
 import { blendHumanJoint } from "../../posture/internal/blendHumanJoint";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
-import { GymnasticsPalmRise } from "./GymnasticsPalmRise";
+import {
+  GymnasticsPalmRise,
+  prepareGymnasticsPalmRise,
+} from "./GymnasticsPalmRise";
 import { layGymnasticsWheelFoot } from "./layGymnasticsWheelFoot";
 import { solveGymnasticsLaidArm } from "./solveGymnasticsLaidArm";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
@@ -184,6 +187,8 @@ export function GymnasticsWheelPlants(
     const upperIndex: number = AutoMovieEngineBoneIndex[upper];
     const knuckleIndex: number = AutoMovieEngineBoneIndex[knuckle];
     const boneIndex: number = AutoMovieEngineBoneIndex[l.bone];
+    const rise: ReturnType<typeof prepareGymnasticsPalmRise> =
+      prepareGymnasticsPalmRise(l.side, l.fingers);
     const read = preparePoseBones(
       body,
       [l.bone, middle, ...(l.hand ? [upper, knuckle] : [])],
@@ -214,12 +219,10 @@ export function GymnasticsWheelPlants(
       // A palm whose wrist cannot extend so far rises about its knuckles;
       // the laid fingers are straight, extended at the knuckles by the rise.
       const risen: GymnasticsPalmRise.IRise = l.hand
-        ? GymnasticsPalmRise(
-            l.side,
+        ? rise(
             { ...l.goal(posture), bend },
             carriedBones[upperIndex]!.worldPosition,
             GymnasticsPalmRise.knuckle(carriedEnd, carriedBones[knuckleIndex]!),
-            l.fingers,
           )
         : { goal: { ...l.goal(posture), bend }, joints: {} };
       // A laid foot stays the leg's goal, held by the planted leg's own fit

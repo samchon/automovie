@@ -26,7 +26,7 @@ import { StrikingRoll } from "../../striking/internal/StrikingRoll";
 import { HumanWeaponHeld } from "./HumanWeaponHeld";
 import { HumanWeaponPose } from "./HumanWeaponPose";
 import { HumanWeaponPresentFire } from "./HumanWeaponPresentFire";
-import { HumanWeaponPresentPlacedElbows } from "./HumanWeaponPresentPlacedElbows";
+import { prepareHumanWeaponPresentPlacedElbows } from "./HumanWeaponPresentPlacedElbows";
 import { HumanWeaponTrack } from "./HumanWeaponTrack";
 import type { IHumanWeaponPosePosed } from "./IHumanWeaponPosePosed";
 import { motionClockPhrase } from "../../compose/internal/motionClockPhrase";
@@ -165,8 +165,8 @@ export namespace HumanWeaponPresent {
           context,
           HumanWeaponHeld.held(context),
         );
-        const seconds: number = p.hold ?? 1;
-        AutoMovieMotionHumanRefusal.Bound.least("hold", seconds, 0, "s");
+        const duration: number = p.hold ?? 1;
+        AutoMovieMotionHumanRefusal.Bound.least("hold", duration, 0, "s");
         // Over a carrier the weapon is presented from the carrier's posture
         // where the presentation begins (a stance raised onto a cart's bed),
         // not from the state before the carrier began.
@@ -200,8 +200,8 @@ export namespace HumanWeaponPresent {
           context.random("present"),
           HumanSkill.quantity(context.skill, "speed", PRESENT[0], PRESENT[1]),
         );
-        const aimed: ReturnType<typeof HumanWeaponTrack.path> =
-          HumanWeaponTrack.path(
+        const aimed: ReturnType<typeof HumanWeaponTrack.preparePath> =
+          HumanWeaponTrack.preparePath(
             context,
             pose,
             eye,
@@ -241,7 +241,7 @@ export namespace HumanWeaponPresent {
                 motionClockPhrase({
                   prepare: ready === undefined ? set : set / 2,
                   attack: ready === undefined ? 0 : set / 2,
-                  hold: seconds,
+                  hold: duration,
                   retract: 0,
                 }),
                 motionManner(context, p.manner),
@@ -250,21 +250,21 @@ export namespace HumanWeaponPresent {
                 ready === undefined
                   ? aimed
                   : (
-                      progress: number,
-                      at: number,
+                      ratio: number,
+                      t: number,
                     ): IAutoMovieMotionHumanStrikingHeld.IHandFrame => {
                       const to: IAutoMovieMotionHumanStrikingHeld.IHandFrame =
-                        aimed(progress, at);
+                        aimed(ratio, t);
                       return {
                         point: AutoMovieEngineVector3.lerp(
                           ready.point,
                           to.point,
-                          progress,
+                          ratio,
                         ),
                         rotation: AutoMovieEngineQuaternion.slerp(
                           ready.rotation,
                           to.rotation,
-                          progress,
+                          ratio,
                         ),
                       };
                     },
@@ -291,7 +291,7 @@ export namespace HumanWeaponPresent {
           )?.share ?? 0) * presented.duration;
         return trajectoryArmGoal({
           context,
-          plan: HumanWeaponPresentPlacedElbows(
+          plan: prepareHumanWeaponPresentPlacedElbows(
             context.body,
             presented,
             tool.side,

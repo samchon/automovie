@@ -1,3 +1,4 @@
+import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
   AutoMovieMotionHumanChannel,
@@ -88,27 +89,33 @@ export namespace SwimStroke {
       props.body,
       props.stroke,
     );
-    const spans: readonly number[] = stroke.keys.map(
-      ([, seconds]: readonly [
-        IAutoMovieMotionHumanExerciseKey.IKey,
-        number,
-      ]): number => seconds * props.tempo,
-    );
-    const blends: ((share: number) => IAutoMovieMotionHumanExerciseKey.IKey)[] =
-      stroke.keys.map(
-        (
-          [to]: readonly [IAutoMovieMotionHumanExerciseKey.IKey, number],
-          i: number,
-        ): ((share: number) => IAutoMovieMotionHumanExerciseKey.IKey) =>
-          ExerciseKey.prepareBlend(
-            stroke.keys[(i + stroke.keys.length - 1) % stroke.keys.length]![0],
-            to,
-          ),
-      );
-    const period: number = spans.reduce(
-      (sum: number, seconds: number): number => sum + seconds,
+    const period: number = stroke.keys.reduce(
+      (
+        sum: number,
+        [, seconds]: readonly [IAutoMovieMotionHumanExerciseKey.IKey, number],
+      ): number => sum + seconds * props.tempo,
       0,
     );
+    // The cycle as a curve over its period: the keys in the order they are
+    // reached (key 0 last), each reached at the time its span ends, by a blend
+    // from the key before it.
+    const reached: number[] = [];
+    const blends: ((ratio: number) => IAutoMovieMotionHumanExerciseKey.IKey)[] =
+      [];
+    let elapsed: number = 0;
+    for (let k: number = 1; k <= stroke.keys.length; k++) {
+      const index: number = k % stroke.keys.length;
+      elapsed += stroke.keys[index]![1] * props.tempo;
+      reached.push(elapsed);
+      blends.push(
+        ExerciseKey.prepareBlend(
+          stroke.keys[
+            (index + stroke.keys.length - 1) % stroke.keys.length
+          ]![0],
+          stroke.keys[index]![0],
+        ),
+      );
+    }
     const duration: number = props.cycles * period;
     const along: IAutoMovieVector3 = humanFramePoint(
       { origin: { x: 0, y: 0, z: 0 }, yaw: props.entry.yaw },
@@ -153,34 +160,36 @@ export namespace SwimStroke {
      * The actual time determines both the cyclic shape and the moving pin.
      */
     const posture: IAutoMovieMotionHumanActionPlan["posture"] = (
-      seconds: number,
+      t: number,
       _channels?: readonly AutoMovieMotionHumanChannel[],
       projection?: IAutoMovieMotionHumanPosture.Projection,
     ): IAutoMovieMotionHumanPosture => {
-      const t: number = Math.min(duration, Math.max(0, seconds));
+      t = Math.min(duration, Math.max(0, t));
       let within: number = t - Math.floor(t / period) * period;
       if (t >= duration) within = 0;
 
       // The key being reached and how far: key 0 is reached last.
-      let index: number = 1 % stroke.keys.length;
-      let share: number = 1;
-      for (let k: number = 1; k <= stroke.keys.length; k++) {
-        index = k % stroke.keys.length;
-        const span: number = spans[index]!;
-        if (within <= span || k === stroke.keys.length) {
-          if (span > 0)
-            share = AutoMovieMotionHumanPhases.progress({
-              value: within,
+      const step: number = Math.min(
+        reached.length - 1,
+        AutoMovieEngineKeyframeSearch.firstAtOrAfter(
+          reached.length,
+          (index: number): number => reached[index]!,
+          within,
+        ),
+      );
+      const start: number = step === 0 ? 0 : reached[step - 1]!;
+      const span: number = reached[step]! - start;
+      const ratio: number =
+        span > 0
+          ? AutoMovieMotionHumanPhases.progress({
+              value: within - start,
               from: 0,
               to: span,
-            });
-          break;
-        }
-        within -= span;
-      }
+            })
+          : 1;
       return ExerciseKey.pinned(
         props.body,
-        blends[index]!(share),
+        blends[step]!(ratio),
         props.entry.yaw,
         HIPS,
         {
@@ -229,13 +238,7 @@ export namespace SwimStroke {
   /*
    * The pin mean reads only the two hip origins after full canonical admission.
    */
-  const HIP_BONES: readonly AutoMovieHumanoidBone[] = HIPS.filter(
-    (
-      value: AutoMovieHumanoidBone,
-      at: number,
-      list: readonly AutoMovieHumanoidBone[],
-    ): boolean => list.indexOf(value) === at,
-  );
+  const HIP_BONES: readonly AutoMovieHumanoidBone[] = HIPS;
 
   /*
    * A backstroke key: one arm's shoulder flexion and abduction, the other's,

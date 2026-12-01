@@ -12,7 +12,7 @@ import type {
 import {
   physicalPlaybackInterpolation,
 } from "./internal/physicalPlaybackInterpolation";
-import { samplePhysicalOwnership } from "./internal/samplePhysicalOwnership";
+import { prepareSamplePhysicalOwnership } from "./internal/samplePhysicalOwnership";
 
 /**
  * Owned fixed-step replay data. Readers never advance a solver. Checkpoints
@@ -64,6 +64,22 @@ export class AutoMovieEnginePhysicsCache {
    */
   public readonly impulses: IAutoMoviePhysicalImpulseEvent[] = [];
 
+  /*
+   * The fixed-step breaks of the recorded contacts and impulses.
+   */
+  private readonly breaks: (
+    step: number,
+  ) => (body: string, bone: string) => boolean;
+  /*
+   * One segment's state between two fixed steps.
+   */
+  private readonly segment: (
+    from: IAutoMoviePhysicalSegmentState,
+    to: IAutoMoviePhysicalSegmentState,
+    u: number,
+    chord: boolean,
+  ) => IAutoMoviePhysicalSegmentState;
+
   /**
    * Identity includes solver version, profiles, settings and all sampled
    * targets.
@@ -75,7 +91,14 @@ export class AutoMovieEnginePhysicsCache {
     public readonly rate: number,
     /** Complete film seconds. */
     public readonly duration: number,
-  ) {}
+  ) {
+    this.breaks = physicalPlaybackInterpolation.prepareBreaks(
+      this.contacts,
+      this.impulses,
+      rate,
+    );
+    this.segment = physicalPlaybackInterpolation.prepareSegment(1 / rate);
+  }
 
   /**
    * Interpolate completed world-space cache frames at local film seconds.
@@ -87,35 +110,29 @@ export class AutoMovieEnginePhysicsCache {
    * velocity-consistent cubic, or its chord over a contact or after an impulse
    * (`IAutoMoviePhysicsCache.at`).
    */
-  public at(seconds: number): IAutoMoviePhysicalFrame {
-    if (seconds < 0 || seconds > this.duration || this.frames.length === 0)
+  public at(t: number): IAutoMoviePhysicalFrame {
+    if (t < 0 || t > this.duration || this.frames.length === 0)
       throw new Error("Physics cache read outside completed film");
-    const step: number = seconds * this.rate;
+    const step: number = t * this.rate;
     const low: number = Math.floor(step);
     const a: IAutoMoviePhysicalFrame | undefined = this.frames[low];
     const b: IAutoMoviePhysicalFrame | undefined = this.frames[Math.ceil(step)];
     if (!a || !b) throw new Error("Physics cache is incomplete");
-    const t: number = step - low;
-    const breaks: physicalPlaybackInterpolation.IBreaks = physicalPlaybackInterpolation.breaks(
-      this.contacts,
-      this.impulses,
-      this.rate,
-      low,
-    );
+    const u: number = step - low;
+    const broken: (body: string, bone: string) => boolean = this.breaks(low);
     const bodies: IAutoMoviePhysicalFrame["bodies"] = {};
     for (const [id, segments] of Object.entries(a.bodies)) {
       const out: Record<string, IAutoMoviePhysicalSegmentState> = (bodies[id] =
         {});
       for (const [bone, state] of Object.entries(segments))
-        out[bone] = physicalPlaybackInterpolation.segment(
+        out[bone] = this.segment(
           state,
           b.bodies[id]![bone]!,
-          1 / this.rate,
-          t,
-          physicalPlaybackInterpolation.broken(breaks, id, bone),
+          u,
+          broken(id, bone),
         );
     }
-    return { seconds, bodies };
+    return { seconds: t, bodies };
   }
 
   /**
@@ -127,14 +144,13 @@ export class AutoMovieEnginePhysicsCache {
   public ownershipAt(
     body: string,
     bone: string,
-    seconds: number,
+    t: number,
   ): IAutoMoviePhysicalOwnershipEvent["kind"] {
-    return samplePhysicalOwnership(
+    return prepareSamplePhysicalOwnership(
       this.ownership,
       this.duration,
       body,
       bone,
-      seconds,
-    );
+    )(t);
   }
 }

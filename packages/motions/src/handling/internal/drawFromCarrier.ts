@@ -372,7 +372,7 @@ function plan(
     ],
     contacts: [
       // Both feet planted throughout; a stance's stepping foot leaves and
-      // lands over the draw on the pick up's share (`pickUpAdjust.plants`).
+      // lands over the draw on the pick up's share (`pickUpAdjust.preparePlants`).
       ...(stance === null
         ? [
             {

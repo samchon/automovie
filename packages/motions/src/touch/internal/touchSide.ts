@@ -17,6 +17,7 @@ import type {
   IAutoMovieMotionHumanTouchSiteSite,
   IAutoMovieMotionTarget,
   IAutoMovieResolvedBones,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { readHumanBone } from "../../body/internal/readHumanBone";
@@ -83,52 +84,59 @@ export function touchSide(
     entry,
   );
 
-  // The strain of one hand laid on one region, as the plan lays it.
-  function strain(
+  // The strain of one hand laid on one region, as the plan lays it: the hand's
+  // region reader and its lay are fixed by the hand.
+  function prepareStrain(
     side: AutoMovieHumanSide,
-    target: IAutoMovieMotionTarget,
-  ): number {
-    if (own(side, target)) return Infinity;
-    const placed: ReturnType<typeof touchRegion.reader> = touchRegion.reader(
-      context,
-      bones,
-      side,
-      p.target,
-      site,
-    );
-    const laid: touchHold.ILaid = touchHold.lay(
+  ): (target: IAutoMovieMotionTarget) => number {
+    const placed: ReturnType<typeof touchRegion.prepareReader> =
+      touchRegion.prepareReader(context, bones, side, p.target, site);
+    const lay: touchHold.Lay = touchHold.prepareLay(
       context,
       bones,
       effector,
       placed,
-    )(side, target);
-    const goal: IAutoMovieHumanLimbGoal = humanTouchLaidRest(
+    );
+    const hang: IAutoMovieVector3 = AutoMovieMotionHumanBend.hang(
       body,
       entry,
       side,
-      effector,
-      placed(target, false)(entry, 0),
-      laid.tangent,
-      AutoMovieMotionHumanBend.hang(body, entry, side),
-      "arm",
     );
-    const solve: IAutoMovieMotionHumanBend.ISolve = {
-      body,
-      posture: entry,
-      trunk,
-      side,
-      point: goal.point,
-      ...(goal.rotation === undefined ? {} : { rotation: goal.rotation }),
+    return (target: IAutoMovieMotionTarget): number => {
+      if (own(side, target)) return Infinity;
+      const laid: touchHold.ILaid = lay(side, target);
+      const goal: IAutoMovieHumanLimbGoal = humanTouchLaidRest(
+        body,
+        entry,
+        side,
+        effector,
+        placed(target, false)(entry, 0),
+        laid.tangent,
+        hang,
+        "arm",
+      );
+      const solve: IAutoMovieMotionHumanBend.ISolve = {
+        body,
+        posture: entry,
+        trunk,
+        side,
+        point: goal.point,
+        ...(goal.rotation === undefined ? {} : { rotation: goal.rotation }),
+      };
+      return AutoMovieMotionHumanBend.strain(
+        solve,
+        AutoMovieMotionHumanBend.solve({ ...solve, fallback: "hang" }),
+      );
     };
-    return AutoMovieMotionHumanBend.strain(
-      solve,
-      AutoMovieMotionHumanBend.solve({ ...solve, fallback: "hang" }),
-    );
   }
+  const strains: Record<
+    AutoMovieHumanSide,
+    (target: IAutoMovieMotionTarget) => number
+  > = { left: prepareStrain("left"), right: prepareStrain("right") };
   function cost(side: AutoMovieHumanSide): number {
     return (
-      strain(side, p.target) +
-      (p.other === undefined ? 0 : strain(other(side), p.other))
+      strains[side](p.target) +
+      (p.other === undefined ? 0 : strains[other(side)](p.other))
     );
   }
   const left: number = cost("left");
@@ -139,7 +147,8 @@ export function touchSide(
   if ((left === Infinity) !== (right === Infinity))
     return right === Infinity ? "left" : "right";
   return right - left >
-    resolution(body, "left", left) + resolution(body, "right", right)
+    prepareResolution(body, "left")(left) +
+      prepareResolution(body, "right")(right)
     ? "left"
     : "right";
 }
@@ -158,15 +167,13 @@ export function touchSide(
  * the elbow search reads them.
  * Parameter body: The body.
  * Parameter side: The arm.
- * Parameter strain: The strain, unitless.
- * Returns: The bound, unitless; `Infinity` for an infinite strain.
+ * Returns: For a strain, unitless, the bound, unitless; `Infinity` for an
+ * infinite strain.
  */
-function resolution(
+function prepareResolution(
   body: IAutoMovieMotionHumanBody,
   side: AutoMovieHumanSide,
-  strain: number,
-): number {
-  if (strain === Infinity) return Infinity;
+): (strain: number) => number {
   function range(
     bone: AutoMovieHumanoidBone,
   ): IAutoMovieJointConstraint | null {
@@ -188,8 +195,12 @@ function resolution(
         r !== null && r !== undefined && r.max > r.min,
     )
     .map((r: IAutoMovieAngleRange): number => (r.max - r.min) / 2);
-  if (halves.length === 0) return 0;
-  const e: number = AutoMovieEngineRomTolerance / Math.min(...halves);
   const n: number = halves.length;
-  return 2 * Math.sqrt(n * strain) * e + n * e * e;
+  const e: number =
+    n === 0 ? 0 : AutoMovieEngineRomTolerance / Math.min(...halves);
+  return (strain: number): number => {
+    if (strain === Infinity) return Infinity;
+    if (n === 0) return 0;
+    return 2 * Math.sqrt(n * strain) * e + n * e * e;
+  };
 }

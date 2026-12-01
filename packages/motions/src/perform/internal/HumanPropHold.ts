@@ -51,18 +51,6 @@ export namespace HumanPropHold {
    * Returns: The prop's world frame.
    */
   export function fit(a: IHand, b: IHand): IAutoMovieRigidTransform {
-    function turn(h: IHand): IAutoMovieQuaternion {
-      return AutoMovieEngineQuaternion.normalize(
-        AutoMovieEngineQuaternion.multiply(h.hand.rotation, h.offset.rotation),
-      );
-    }
-    // Where each socket is on the prop: the hand's origin in the prop's frame.
-    function local(h: IHand): IAutoMovieVector3 {
-      return AutoMovieEngineQuaternion.rotateVector(
-        AutoMovieEngineQuaternion.inverse(h.offset.rotation),
-        AutoMovieEngineVector3.scale(h.offset.position, -1),
-      );
-    }
     const blended: IAutoMovieQuaternion = AutoMovieEngineQuaternion.slerp(
       turn(a),
       turn(b),
@@ -70,7 +58,7 @@ export namespace HumanPropHold {
     );
     const along: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
       blended,
-      AutoMovieEngineVector3.subtract(local(b), local(a)),
+      AutoMovieEngineVector3.subtract(local(b.offset), local(a.offset)),
     );
     const between: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
       b.hand.position,
@@ -102,7 +90,7 @@ export namespace HumanPropHold {
             ),
           );
     const middle: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
-      AutoMovieEngineVector3.add(local(a), local(b)),
+      AutoMovieEngineVector3.add(local(a.offset), local(b.offset)),
       0.5,
     );
     return {
@@ -121,29 +109,53 @@ export namespace HumanPropHold {
    * Where a grip holds a prop on given bones: the hand's grip socket with the
    * hand bone's world rotation, or the bone a worn span rides.
    * Parameter body: The body the bones are of.
-   * Parameter bones: The bones.
    * Parameter grip: The holding hand, and the bone of a worn span.
-   * Returns: The frame.
+   * Returns: Of the bones, the frame.
    */
-  export function frame(
+  export function prepareFrame(
     body: IAutoMovieMotionHumanBody,
-    bones: IAutoMovieResolvedBones,
     grip: IFrameGrip,
-  ): IAutoMovieRigidTransform {
+  ): (bones: IAutoMovieResolvedBones) => IAutoMovieRigidTransform {
     if (grip.bone !== undefined) {
-      const bone: IAutoMovieResolvedBone = bones[AutoMovieEngineBoneIndex[grip.bone]]!;
-      return { position: bone.worldPosition, rotation: bone.worldRotation };
+      const index: number = AutoMovieEngineBoneIndex[grip.bone];
+      return (bones: IAutoMovieResolvedBones): IAutoMovieRigidTransform => {
+        const bone: IAutoMovieResolvedBone = bones[index]!;
+        return { position: bone.worldPosition, rotation: bone.worldRotation };
+      };
     }
     const socket: IAutoMovieMotionHumanBody["surfaces"]["sockets"]["gripLeft"] =
       body.surfaces.sockets[grip.side === "left" ? "gripLeft" : "gripRight"];
-    const bone: IAutoMovieResolvedBone = bones[AutoMovieEngineBoneIndex[socket.bone]]!;
-    return {
-      position: AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
-        socket,
-        bone,
-      ).point,
-      rotation: bone.worldRotation,
+    const index: number = AutoMovieEngineBoneIndex[socket.bone];
+    return (bones: IAutoMovieResolvedBones): IAutoMovieRigidTransform => {
+      const bone: IAutoMovieResolvedBone = bones[index]!;
+      return {
+        position:
+          AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
+            socket,
+            bone,
+          ).point,
+        rotation: bone.worldRotation,
+      };
     };
+  }
+
+  /*
+   * The prop's turn as one hand holds it.
+   */
+  function turn({ hand, offset }: IHand): IAutoMovieQuaternion {
+    return AutoMovieEngineQuaternion.normalize(
+      AutoMovieEngineQuaternion.multiply(hand.rotation, offset.rotation),
+    );
+  }
+
+  /*
+   * Where a hand's socket is on the prop: the hand's origin in the prop's frame.
+   */
+  function local(offset: IAutoMovieRigidTransform): IAutoMovieVector3 {
+    return AutoMovieEngineQuaternion.rotateVector(
+      AutoMovieEngineQuaternion.inverse(offset.rotation),
+      AutoMovieEngineVector3.scale(offset.position, -1),
+    );
   }
 
   /*

@@ -24,14 +24,14 @@ import { STAND_TOE_OUT } from "../../compose/locomotion/STAND_TOE_OUT";
 /*
  * Prepare the planted recovery from a handspring's touchdown posture.
  * Parameter input: The displayed flight, entry feet and landing surface.
- * Returns: The lowered posture at seconds since touchdown, with optional
+ * Returns: The lowered posture at the seconds since touchdown, with optional
  * synchronous FK resolution.
  * When either foot is outside a supplied landing
  * surface.
  */
 export function handspringLanding(
   input: IHandspringLanding,
-): (seconds: number) => IAutoMovieMotionHumanPosture {
+): (t: number) => IAutoMovieMotionHumanPosture {
   const {
     body,
     standing,
@@ -111,14 +111,20 @@ export function handspringLanding(
         AutoMovieEngineMotionSampling.carriedRate(span, t),
       ),
     );
-    const limbs: IAutoMovieMotionHumanPosture["limbs"] = {};
-    for (const side of ["left", "right"] as const)
-      limbs[`${side}Leg`] = {
-        point: landed[side],
-        rotation: { ...footRotations[side] },
-        bend: { ...bends[side] },
+    const limbs: IAutoMovieMotionHumanPosture["limbs"] = {
+      leftLeg: {
+        point: landed.left,
+        rotation: { ...footRotations.left },
+        bend: { ...bends.left },
         planted: true,
-      };
+      },
+      rightLeg: {
+        point: landed.right,
+        rotation: { ...footRotations.right },
+        bend: { ...bends.right },
+        planted: true,
+      },
+    };
     return lowerHumanPosture(
       body,
       {
@@ -177,7 +183,7 @@ interface IHandspringLanding {
   /*
    * The flight posture at seconds since hand release.
    */
-  flying: (seconds: number) => IAutoMovieMotionHumanPosture;
+  flying: (t: number) => IAutoMovieMotionHumanPosture;
 
   /*
    * The flight duration from hand release to touchdown, seconds.
@@ -192,7 +198,7 @@ interface IHandspringLanding {
   /*
    * The minimum-jerk recovery progress function.
    */
-  ease: (share: number) => number;
+  ease: (ratio: number) => number;
 
   /*
    * The unwrapped touchdown pitch, degrees.

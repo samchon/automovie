@@ -1041,11 +1041,9 @@ export namespace AutoMovieEngineKinematics {
     // (`prepareClampJointToSkeletonOf`'s own preparation, given the record it
     // would scan for).
     const variables: IDigitVariable[] = [];
-    const held: boolean[] = [];
     const links: readonly IDigitLink[] = input.bones.map(
       (bone: AutoMovieHumanoidBone): IDigitLink => {
         const index: number = AutoMovieEngineBoneIndex[bone];
-        held[index] = true;
         const found: IAutoMovieBone | undefined = input.skeleton.bones.find(
           (record: IAutoMovieBone): boolean => record.bone === bone,
         );
@@ -1167,7 +1165,7 @@ export namespace AutoMovieEngineKinematics {
         source === undefined
           ? posed.joints.filter(
               (j: IAutoMovieJointPose): boolean =>
-                held[AutoMovieEngineBoneIndex[j.bone]] !== true,
+                !input.bones.includes(j.bone),
             )
           : [];
       const baseline: IAutoMovieSkeletonPoseResolution.IOverlayReader | undefined =
@@ -6173,7 +6171,7 @@ export namespace AutoMovieEngineKinematics {
     for (const {
       region: name,
       definition: def,
-    } of AutoMovieEngineHumanoidSurfaceRegions.TABLE) {
+    } of AutoMovieEngineHumanoidSurfaceRegions.LIST) {
       const origin: IAutoMovieVector3 = regionRayOrigin(
         profile,
         rays,
@@ -6464,10 +6462,7 @@ export namespace AutoMovieEngineKinematics {
   export function resolveAutoMovieHumanoidSurfaceRayed(
     region: AutoMovieHumanoidRegion,
   ): boolean {
-    return AutoMovieEngineHumanoidSurfaceRegions.TABLE.some(
-      (entry: AutoMovieEngineHumanoidSurfaceRegions.IRegion): boolean =>
-        entry.region === region,
-    );
+    return AutoMovieEngineHumanoidSurfaceRegions.TABLE[region] !== undefined;
   }
   /**
    * Prepare a surface frame offset on its tangent plane.
@@ -6487,10 +6482,7 @@ export namespace AutoMovieEngineKinematics {
     tangent: IAutoMovieHumanoidSurfaces.ITangent,
   ) => IAutoMovieHumanoidSurfaces.IFrame {
     const def: IAutoMovieHumanoidSurfaceRegions.IDefinition | undefined =
-      AutoMovieEngineHumanoidSurfaceRegions.TABLE.find(
-        (entry: AutoMovieEngineHumanoidSurfaceRegions.IRegion): boolean =>
-          entry.region === region,
-      )?.definition;
+      AutoMovieEngineHumanoidSurfaceRegions.TABLE[region];
     if (def === undefined)
       throw new Error(`The region ${region} is not placed by a ray`);
     // A left region's surface point is its right twin's mirrored, the twin's

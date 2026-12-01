@@ -22,9 +22,10 @@ import { findHumanProp } from "./findHumanProp";
 
 /*
  * The carrier of one span: a worn span rides its bone, a mounted one the other
- * prop's socket, a held one its hand's grip socket as the performance displays
- * it. The span fixes the bone, the socket's prop and, for a prop that never
- * articulates, the socket itself.
+ * prop's socket, a held one its hand's grip socket, on the span's hand
+ * trajectory where the performance has prepared it and as the performance
+ * displays it before. The span fixes the bone, the socket's prop and, for a prop
+ * that never articulates, the socket itself.
  *
  * A mounted span reads its socket's prop with the read's visits handed on, so a
  * chain that returns to a prop at the same second is refused by the prop's read.
@@ -36,15 +37,15 @@ export function prepareHumanHoldCarrier(
   if (w.mount !== undefined) return prepareSocket(self, w.mount);
   const { subject, side, bone } = w;
   if (bone === undefined)
-    return (at: number): IAutoMovieRigidTransform =>
-      HumanPerformanceRead.hand(self, subject, side, at);
+    return (t: number): IAutoMovieRigidTransform =>
+      w.hand?.(t) ?? HumanPerformanceRead.hand(self, subject, side, t);
   const requested: readonly AutoMovieHumanoidBone[] = [bone];
   const index: number = AutoMovieEngineBoneIndex[bone];
-  return (at: number): IAutoMovieRigidTransform => {
+  return (t: number): IAutoMovieRigidTransform => {
     const worn: IAutoMovieResolvedBone = HumanPerformanceRead.bones(
       self,
       subject,
-      at,
+      t,
       requested,
     )[index]!;
     return { position: worn.worldPosition, rotation: worn.worldRotation };
@@ -55,7 +56,8 @@ export function prepareHumanHoldCarrier(
  * A prop's socket in the world at a film second: the prop's own frame and the
  * socket as the prop's articulations pose it then (a bow's nocking point drawn
  * back with its string). The performer's supplied bones stay the source of
- * every worn or held ancestor's frame, as for a direct hold.
+ * every worn or held ancestor's frame, as for a direct hold. A socket of no prop
+ * is refused where it is read.
  */
 function prepareSocket(
   self: IAutoMovieMotionHumanPerformanceState,
@@ -64,40 +66,32 @@ function prepareSocket(
   const state: IAutoMovieMotionHumanPerformanceState.IPropState | undefined =
     findHumanProp(self, mount.prop);
   if (state === undefined)
-    throw refuseHumanMissing("prop", mount.prop, [
-      ...self.props.map(({ prop }): string => prop.subject),
-    ]);
+    return (): never => {
+      throw refuseHumanMissing("prop", mount.prop, [
+        ...self.props.map(({ prop }): string => prop.subject),
+      ]);
+    };
   const onto: IAutoMovieMotionHumanProp = state.prop;
-  function socket(
-    affordances: readonly IAutoMovieAffordance[],
-  ): IAutoMovieAffordance | undefined {
-    return affordances.find(
-      (a: IAutoMovieAffordance): boolean => a.id === mount.point,
-    );
-  }
+  const rest: readonly IAutoMovieAffordance[] | undefined =
+    onto.articulate === undefined ? (onto.affordances ?? []) : undefined;
   const still: IAutoMovieAffordance | undefined =
-    onto.articulate === undefined ? socket(onto.affordances ?? []) : undefined;
+    rest === undefined ? undefined : socket(rest, mount.point);
   return (
-    at: number,
+    t: number,
     own: IAutoMovieMotionHumanPerformanceHold.IPropOwn | undefined,
     path: readonly IAutoMovieMotionHumanPerformanceState.IMountVisit[],
   ): IAutoMovieRigidTransform => {
     // A receiver that publishes its contacts' displayed frames carries the
     // socket where it displays it, as a put-down onto it aimed.
     const placed: IAutoMovieMotionHumanProp.IPlacedPoint | undefined =
-      onto.point?.(
-        mount.point,
-        at,
-        HumanPerformanceObject.state(self, onto, at),
-      );
+      onto.point?.(mount.point, t, HumanPerformanceObject.state(self, onto, t));
     if (placed?.rotation !== undefined)
       return { position: placed.point, rotation: placed.rotation };
-    const frame: IAutoMovieRigidTransform = state.frame(at, own, path);
+    const frame: IAutoMovieRigidTransform = state.frame(t, own, path);
     const posed: readonly IAutoMovieAffordance[] =
-      onto.articulate === undefined
-        ? (onto.affordances ?? [])
-        : HumanPerformanceObject.pose(self, onto, at).affordances;
-    const found: IAutoMovieAffordance | undefined = still ?? socket(posed);
+      rest ?? HumanPerformanceObject.pose(self, onto, t).affordances;
+    const found: IAutoMovieAffordance | undefined =
+      still ?? socket(posed, mount.point);
     if (found === undefined)
       throw refuseHumanMissing(
         "prop",
@@ -121,4 +115,16 @@ function prepareSocket(
       ),
     };
   };
+}
+
+/*
+ * The socket a mount names among the affordances a prop is posed with.
+ */
+function socket(
+  affordances: readonly IAutoMovieAffordance[],
+  point: string,
+): IAutoMovieAffordance | undefined {
+  return affordances.find(
+    (a: IAutoMovieAffordance): boolean => a.id === point,
+  );
 }

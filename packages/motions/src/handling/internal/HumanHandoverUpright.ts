@@ -14,7 +14,7 @@ import { HumanHandover } from "./HumanHandover";
 
 /*
  * The turn about the world's up an upright carry takes along a path
- * (`HumanHandover.upright`): the turn chosen at instants no more than
+ * (`HumanHandoverUpright.prepared`): the turn chosen at instants no more than
  * `HumanHandover.STEP` apart by the tip each posture leaves, the request each
  * instant's yaw is fitted on, and the tip measure itself.
  */
@@ -41,8 +41,7 @@ export namespace HumanHandoverUpright {
   }
 
   /*
-   * The turn of an upright carry along a path, as `HumanHandover.upright`
-   * documents it.
+   * The turn of an upright carry along a path, as the namespace documents it.
    * Parameter body: The body.
    * Parameter side: The hand.
    * Parameter at: The posture at a second with the hand turned by a yaw, degrees.

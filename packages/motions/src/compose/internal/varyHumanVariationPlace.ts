@@ -52,19 +52,24 @@ import { HUMAN_VARIATION_SPREADS } from "./HUMAN_VARIATION_SPREADS";
  * Parameter key: The slot key.
  * Parameter body: The body whose measure the shares are of.
  * Parameter side: The acting hand, which the lateral names mirror by.
- * Parameter record: The place's share record.
- * Parameter travel: How the hand arrives; absent, only the intent varies.
- * Returns: The varied share record, facing as the input faces.
+ * Returns: The place's varied share record, facing as the input faces, by its
+ * share record and how the hand arrives; with no arrival, only the intent
+ * varies.
  */
-export function varyHumanVariationPlace(
+export function prepareVaryHumanVariationPlace(
   source: IAutoMovieMotionHumanVariation.ISource | undefined,
   key: string,
   body: Pick<IAutoMovieMotionHumanBody, "measure">,
   side: AutoMovieHumanSide,
+): (
   record: IAutoMovieMotionHumanTarget.IDefault,
   travel?: IAutoMovieMotionHumanVariationPlace.ITravel,
-): IAutoMovieMotionHumanTarget.IDefault {
-  if (source === undefined) return record;
+) => IAutoMovieMotionHumanTarget.IDefault {
+  if (source === undefined)
+    return (
+      record: IAutoMovieMotionHumanTarget.IDefault,
+    ): IAutoMovieMotionHumanTarget.IDefault => record;
+  const { skill, variation }: IAutoMovieMotionHumanVariation.ISource = source;
   const m = body.measure;
   const arm: number = m.upperArm + m.forearm;
   const sign: number = side === "left" ? 1 : -1;
@@ -73,17 +78,22 @@ export function varyHumanVariationPlace(
     "path",
     HUMAN_VARIATION_SPREADS.place,
   );
+  const heights: readonly number[] = HUMAN_TARGET_GRID_HEIGHTS.map(
+    (name: IAutoMovieMotionHumanTargetGrid.Height): number =>
+      humanTargetGridHeight(body, name),
+  );
+  const z: readonly number[] = humanVariationDrawNormals(source.series(key), 3);
+  return (record, travel) => {
   const miss: number =
     travel === undefined
       ? 0
-      : HumanSkill.scatter(source.skill, travel.distance, travel.seconds) /
-        arm;
+      : HumanSkill.scatter(skill, travel.distance, travel.seconds) / arm;
   const spreads: number[] = [
     1,
     HUMAN_VARIATION_ACROSS,
     HUMAN_VARIATION_ACROSS,
   ].map(
-    (a: number): number => source.variation * Math.hypot(intent, a * miss),
+    (a: number): number => variation * Math.hypot(intent, a * miss),
   );
   const axes: IAutoMovieVector3[] = humanVariationDrawBasis({
     x: travel?.direction?.out ?? 0,
@@ -96,7 +106,7 @@ export function varyHumanVariationPlace(
   const bounds: IAutoMovieVector3 = {
     x:
       (humanVariationDrawCell(
-        Object.values(HUMAN_TARGET_GRID_LATERALS),
+        LATERALS,
         sign * (record.lateral ?? 0),
       ) *
         m.shoulderHalfWidth) /
@@ -105,41 +115,34 @@ export function varyHumanVariationPlace(
       (Math.min(
         record.height,
         humanVariationDrawCell(
-          HUMAN_TARGET_GRID_HEIGHTS.map(
-            (name: IAutoMovieMotionHumanTargetGrid.Height): number =>
-              humanTargetGridHeight(body, name),
-          ),
+          heights,
           record.height,
         ),
       ) *
         m.stature) /
       arm,
     z: humanVariationDrawCell(
-      Object.values(HUMAN_TARGET_GRID_DISTANCES),
+      DISTANCES,
       record.range,
     ),
   };
   // Each axis's own factor: 1 while the offset at `TRUNCATE` fits its
   // bound, the share that fits otherwise, and 0 with no room.
-  const fit: IAutoMovieVector3 = { x: 1, y: 1, z: 1 };
-  for (const axis of ["x", "y", "z"] as const) {
-    const reach: number =
-      HUMAN_VARIATION_DRAW_TRUNCATE *
-      axes.reduce(
-        (sum: number, e: IAutoMovieVector3, i: number): number =>
-          sum + Math.abs(e[axis]) * spreads[i]!,
-        0,
-      );
-    const bound: number = Math.min(
-      HUMAN_TARGET_GRID_NUDGE,
-      bounds[axis],
-    );
-    if (bound <= 0) fit[axis] = 0;
-    else if (reach > bound) fit[axis] = bound / reach;
+  function fit(reach: number, bound: number): number {
+    const room: number = Math.min(HUMAN_TARGET_GRID_NUDGE, bound);
+    return room <= 0 ? 0 : reach > room ? room / reach : 1;
   }
-  const z: number[] = humanVariationDrawNormals(
-    source.series(key),
-    3,
+  const reach: IAutoMovieVector3 = axes.reduce(
+    (
+      sum: IAutoMovieVector3,
+      e: IAutoMovieVector3,
+      i: number,
+    ): IAutoMovieVector3 => ({
+      x: sum.x + Math.abs(e.x) * spreads[i]!,
+      y: sum.y + Math.abs(e.y) * spreads[i]!,
+      z: sum.z + Math.abs(e.z) * spreads[i]!,
+    }),
+    { x: 0, y: 0, z: 0 },
   );
   const drawn: IAutoMovieVector3 = axes.reduce(
     (sum: IAutoMovieVector3, e: IAutoMovieVector3, i: number) =>
@@ -150,9 +153,9 @@ export function varyHumanVariationPlace(
     { x: 0, y: 0, z: 0 },
   );
   const offset: IAutoMovieVector3 = {
-    x: drawn.x * fit.x,
-    y: drawn.y * fit.y,
-    z: drawn.z * fit.z,
+    x: drawn.x * fit(HUMAN_VARIATION_DRAW_TRUNCATE * reach.x, bounds.x),
+    y: drawn.y * fit(HUMAN_VARIATION_DRAW_TRUNCATE * reach.y, bounds.y),
+    z: drawn.z * fit(HUMAN_VARIATION_DRAW_TRUNCATE * reach.z, bounds.z),
   };
   return {
     ...record,
@@ -161,4 +164,25 @@ export function varyHumanVariationPlace(
     lateral:
       (record.lateral ?? 0) + (sign * offset.x * arm) / m.shoulderHalfWidth,
   };
+  };
 }
+
+/*
+ * The shares of the named laterals.
+ */
+const LATERALS: readonly number[] = [
+  HUMAN_TARGET_GRID_LATERALS.centre,
+  HUMAN_TARGET_GRID_LATERALS.inside,
+  HUMAN_TARGET_GRID_LATERALS.shoulder,
+  HUMAN_TARGET_GRID_LATERALS.outside,
+];
+
+/*
+ * The shares of the named distances.
+ */
+const DISTANCES: readonly number[] = [
+  HUMAN_TARGET_GRID_DISTANCES.close,
+  HUMAN_TARGET_GRID_DISTANCES.near,
+  HUMAN_TARGET_GRID_DISTANCES.mid,
+  HUMAN_TARGET_GRID_DISTANCES.far,
+];

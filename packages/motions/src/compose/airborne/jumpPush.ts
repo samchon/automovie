@@ -215,7 +215,8 @@ export function prepareJumpPush(props: IJumpPushProps): IJumpPushPush {
     ): Pick<IAutoMovieMotionHumanPosture, "joints" | "limbs"> => {
       const t: number = phase.time;
       const root: IAutoMovieVector3 = phase.root;
-      if (t >= P) return ended;
+      if (t >= P)
+        return { joints: { ...ended.joints }, limbs: { ...ended.limbs } };
       // Push-off: the take-off foot rolls over its ball; the reaching leg withdraws under the body.
       // From the entry's own pitch and pitch rate, so a foot rolling on
       // its heel or its ball keeps rolling.
@@ -230,7 +231,7 @@ export function prepareJumpPush(props: IJumpPushProps): IJumpPushPush {
         bend: plantedKnee(root),
         planted: true,
         // The point the foot turns about is the one that stays on the floor.
-        contact: heeled ? heelContact! : ballContact,
+        contact: heeled ? heelContact! : { ...ballContact },
       };
       // The reaching foot leaves at once on a minimum-jerk path, carrying
       // the velocity and the spin it was entered with.

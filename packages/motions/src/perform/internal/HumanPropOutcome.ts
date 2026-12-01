@@ -94,22 +94,39 @@ export namespace HumanPropOutcome {
    * What a contact does by the body's data: stick, pass, bounce or roll, or
    * nothing, so it stays where it struck.
    * Parameter prop: The flying prop.
-   * Parameter struck: What it struck.
-   * Returns: The engine's outcome, or undefined to stay.
+   * Returns: Of what it struck, the engine's outcome, or undefined to stay.
    * When a potential rebound has no declared normal
    * restitution or an invalid ratio.
    */
-  export function decide(
+  export function prepareDecide(
     prop: IAutoMovieMotionHumanProp,
-    struck: IAutoMovieMotionHumanPropFlight.IStruck,
     size: number | undefined = radius(prop),
-  ): IAutoMovieProjectileContinue.IOutcome | undefined {
+  ): (
+    struck: IAutoMovieMotionHumanPropFlight.IStruck,
+  ) => IAutoMovieProjectileContinue.IOutcome | undefined {
     const body: IAutoMovieBody | undefined = prop.body;
-    if (body === undefined) return undefined;
+    if (body === undefined) return (): undefined => undefined;
     const contact: IAutoMovieBodyContact | undefined =
       body.contact ?? undefined;
-    if (contact?.embed !== undefined)
-      return { kind: "stick", depth: contact.embed };
+    const embed: number | undefined = contact?.embed;
+    return (
+      struck: IAutoMovieMotionHumanPropFlight.IStruck,
+    ): IAutoMovieProjectileContinue.IOutcome | undefined =>
+      embed === undefined
+        ? rebound(prop, body, contact, size, struck)
+        : { kind: "stick", depth: embed };
+  }
+
+  /*
+   * What a contact that embeds nothing does, by the body's data.
+   */
+  function rebound(
+    prop: IAutoMovieMotionHumanProp,
+    body: IAutoMovieBody,
+    contact: IAutoMovieBodyContact | undefined,
+    size: number | undefined,
+    struck: IAutoMovieMotionHumanPropFlight.IStruck,
+  ): IAutoMovieProjectileContinue.IOutcome | undefined {
     if (struck.kind === "person" && contact?.passLoss !== undefined)
       return { kind: "pass", loss: contact.passLoss };
     const friction: number | null | undefined =
@@ -197,11 +214,13 @@ export namespace HumanPropOutcome {
     const gyration: number =
       props.prop.body?.contact?.gyration ?? HumanPropOutcome.UNIFORM;
     let spin: IAutoMovieVector3 | undefined;
+    const decide: ReturnType<typeof prepareDecide> = prepareDecide(
+      props.prop,
+      size,
+    );
     for (;;) {
       const decided: IAutoMovieProjectileContinue.IOutcome | undefined = decide(
-        props.prop,
         meeting.struck,
-        size,
       );
       if (decided === undefined || decided.kind === "stick") return out;
       const outcome: IAutoMovieProjectileContinue.IOutcome =
@@ -371,43 +390,46 @@ export namespace HumanPropOutcome {
   /*
    * The state of a leg at a second since the launch.
    * Parameter leg: The leg.
-   * Parameter seconds: Seconds since the launch, at or after the leg's start and
-   * before its end.
-   * Returns: The centre's state.
+   * Returns: At seconds since the launch, at or after the leg's start and before
+   * its end, the centre's state.
    */
-  export function at(
+  export function prepareAt(
     leg: IAutoMovieMotionHumanPropOutcome.ILeg,
-    seconds: number,
-  ): IAutoMovieProjectileState {
-    return AutoMovieEnginePhysicalProjectile.continuedAt(leg.segment, seconds);
+  ): (t: number) => IAutoMovieProjectileState {
+    return AutoMovieEnginePhysicalProjectile.prepareContinued(leg.segment);
   }
 
   /*
    * The point a body sticks at: its contact carried its embedding depth on
    * along its velocity; the contact itself for any other outcome.
    * Parameter prop: The prop.
-   * Parameter struck: What it struck.
-   * Parameter state: Its state at the contact.
-   * Returns: World metres.
+   * Returns: Of what it struck and its state at the contact, world metres.
    */
-  export function rest(
+  export function prepareRest(
     prop: IAutoMovieMotionHumanProp,
+    sphereRadius?: number,
+  ): (
     struck: IAutoMovieMotionHumanPropFlight.IStruck,
     state: IAutoMovieProjectileState,
-    sphereRadius?: number,
-  ): IAutoMovieVector3 {
-    const outcome: IAutoMovieProjectileContinue.IOutcome | undefined = decide(
+  ) => IAutoMovieVector3 {
+    const decide: ReturnType<typeof prepareDecide> = prepareDecide(
       prop,
-      struck,
       sphereRadius,
     );
-    const speed: number = AutoMovieEngineVector3.length(state.velocity);
-    return outcome?.kind === "stick" && speed > 0
-      ? AutoMovieEngineVector3.add(
-          state.position,
-          AutoMovieEngineVector3.scale(state.velocity, outcome.depth / speed),
-        )
-      : state.position;
+    return (
+      struck: IAutoMovieMotionHumanPropFlight.IStruck,
+      state: IAutoMovieProjectileState,
+    ): IAutoMovieVector3 => {
+      const outcome: IAutoMovieProjectileContinue.IOutcome | undefined =
+        decide(struck);
+      const speed: number = AutoMovieEngineVector3.length(state.velocity);
+      return outcome?.kind === "stick" && speed > 0
+        ? AutoMovieEngineVector3.add(
+            state.position,
+            AutoMovieEngineVector3.scale(state.velocity, outcome.depth / speed),
+          )
+        : state.position;
+    };
   }
 
   /*

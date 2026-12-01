@@ -102,23 +102,21 @@ export namespace HumanMountedStirrups {
    * figure's to the current one's by the transfer's share, 0 for a seated
    * figure or before the first.
    * Parameter figures: The figures.
-   * Parameter index: The current figure.
-   * Parameter share: How far its transfer has gone.
    * Parameter pick: The quantity read from a profile.
-   * Returns: The blended quantity.
+   * Returns: A reader of the current figure's index and how far its transfer
+   * has gone (a ratio), giving the blended quantity.
    */
-  export function blend(
+  export function prepareBlend(
     figures: readonly IAutoMovieMotionHumanMounted.IFigure[],
-    index: number,
-    share: number,
     pick: (profile: IProfile) => number,
-  ): number {
-    function at(i: number): number {
-      return i < 0 || !free(figures[i]!.seat)
-        ? 0
-        : pick(profile(figures[i]!.seat));
-    }
-    return at(index - 1) + (at(index) - at(index - 1)) * share;
+  ): (index: number, ratio: number) => number {
+    const picked: number[] = figures.map(
+      (figure: IAutoMovieMotionHumanMounted.IFigure): number =>
+        free(figure.seat) ? pick(profile(figure.seat)) : 0,
+    );
+    const at = (i: number): number => (i < 0 ? 0 : picked[i]!);
+    return (index: number, ratio: number): number =>
+      at(index - 1) + (at(index) - at(index - 1)) * ratio;
   }
 
   /*

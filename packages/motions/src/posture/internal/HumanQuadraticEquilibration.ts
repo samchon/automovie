@@ -128,13 +128,9 @@ export function HumanQuadraticEquilibration(
   let c: number = 1;
 
   // These buffers never enter a numeric core. The first fill/set of every
-  // pass overwrites them completely, including after a failed preparation.
-  const scaling: IHumanQuadraticPreparationPrepared["scaling"] =
-    previous?.core.n === n
-      ? previous.scaling
-      : { dx: new Float64Array(n), curvature: new Float64Array(n) };
-  const { dx, curvature }: IHumanQuadraticPreparationPrepared["scaling"] =
-    scaling;
+  // pass overwrites them completely.
+  const dx: Float64Array = new Float64Array(n);
+  const curvature: Float64Array = new Float64Array(n);
 
   // Scales an earlier program of the same variables found: P, q and A in
   // one pass on them, and each row by one Ruiz row step on the scaled
@@ -311,7 +307,6 @@ export function HumanQuadraticEquilibration(
     p: originalP,
     q: originalQ,
     vals: original,
-    scaling,
     ...(fixed === undefined
       ? {}
       : { fixed: { d: Float64Array.from(fixed.d), c: fixed.c } }),

@@ -5,7 +5,6 @@ import type {
   IAutoMovieMotionFrameTargetSite,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionLaw,
-  IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanArmCarry,
   IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanEffector,
@@ -109,9 +108,13 @@ export namespace touch {
   export const FLICK: number = 0.151;
 
   /*
-   * The touch law.
+   * The touch law; its `plan` plans a touch.
+   * When the count is not a positive whole number, the hold is negative, the
+   * clearance is not positive, the region is out of reach, `prop` names a prop
+   * the hand does not hold or a point it lacks, or observed tracking is asked
+   * of anything but one bare hand on a prop.
    */
-  const LAW: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanTouch.IParams> =
+  export const LAW: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanTouch.IParams> =
     AutoMovieMotionHumanAuthoring.law({
       name,
       interrupts,
@@ -122,31 +125,16 @@ export namespace touch {
     });
 
   /*
-   * Plan a touch.
-   * Parameter context: The action's context.
-   * Returns: The plan.
-   * When the count is not a positive whole number, the hold is negative, the
-   * clearance is not positive, the region is out of reach, `prop` names a prop
-   * the hand does not hold or a point it lacks, or observed tracking is asked
-   * of anything but one bare hand on a prop.
-   */
-  export function plan(
-    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanTouch.IParams>,
-  ): IAutoMovieMotionHumanActionPlan {
-    return LAW.plan(context);
-  }
-
-  /*
    * The touch law with each repetition lasting a given time, for a row whose
    * stroke is measured on its own (a flick) rather than paced by the
    * repetition owner. Internal to the rows; it adds no parameter to the
    * touch's schema.
-   * Parameter seconds: Each repetition's length, seconds.
+   * Parameter duration: Each repetition's length, seconds.
    * Returns: The law, the touch's name, cancel table and refusals with the
    * repetition fixed.
    */
   export function stroked(
-    seconds: number,
+    duration: number,
   ): IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanTouch.IParams> {
     return AutoMovieMotionHumanAuthoring.law({
       name,
@@ -154,7 +142,7 @@ export namespace touch {
       overlay,
       plan: (
         context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanTouch.IParams>,
-      ): IAutoMovieMotionHumanAuthoring.IAct => act(context, seconds),
+      ): IAutoMovieMotionHumanAuthoring.IAct => act(context, duration),
     });
   }
 }
@@ -162,13 +150,13 @@ export namespace touch {
 /*
  * The touch's act: the phases, the entered base and the touching arms.
  * Parameter context: The action's context.
- * Parameter repeated: Each repetition's length, seconds; paced by the
+ * Parameter duration: Each repetition's length, seconds; paced by the
  * repetition owner when absent.
  * Returns: The act.
  */
 function act(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanTouch.IParams>,
-  repeated: number | undefined,
+  duration: number | undefined,
 ): IAutoMovieMotionHumanAuthoring.IAct {
   const p: IAutoMovieMotionHumanTouch.IParams = context.params;
   if (
@@ -312,8 +300,8 @@ function act(
   const strokes: number =
     stroke === null
       ? 0
-      : repeated !== undefined
-        ? repeated * count
+      : duration !== undefined
+        ? duration * count
         : AutoMovieMotionHumanRepeat.length(context, { stroke, count });
   const phases: IAutoMovieMotionHumanPhases<TouchInstant> =
     AutoMovieMotionHumanPhases.sequence(context, {

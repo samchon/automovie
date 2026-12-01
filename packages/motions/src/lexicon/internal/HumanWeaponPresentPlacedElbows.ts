@@ -16,33 +16,47 @@ import type {
 
 import { resolveHumanTrunk } from "../../compose/internal/resolveHumanTrunk";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { HumanWeaponPresentElbowOn } from "./HumanWeaponPresentElbowOn";
+import { prepareHumanWeaponPresentElbowOn } from "./HumanWeaponPresentElbowOn";
 
 /*
- * Two arms on one weapon with their elbows placed outside each other: at each
- * second each arm's elbow is put on the circle one upper arm from its shoulder
- * and one forearm from its wrist, at the point nearest outward and a little
- * down on its own side, and the goal names it authoritative (`elbow:
+ * Prepare two arms on one weapon with their elbows placed outside each other: at
+ * each second each arm's elbow is put on the circle one upper arm from its
+ * shoulder and one forearm from its wrist, at the point nearest outward and a
+ * little down on its own side, and the goal names it authoritative (`elbow:
  * "placed"`); an arm whose wrist lies past its reach keeps the law's own hint.
+ * The arms' order, bones and sides are fixed here, and the segment lengths of
+ * the elbow's circle.
  */
-export function HumanWeaponPresentPlacedElbows(
+export function prepareHumanWeaponPresentPlacedElbows(
   body: IAutoMovieMotionHumanBody,
   plan: IAutoMovieMotionHumanActionPlan,
   side: AutoMovieHumanSide,
 ): IAutoMovieMotionHumanActionPlan {
+  const elbowOn: ReturnType<typeof prepareHumanWeaponPresentElbowOn> =
+    prepareHumanWeaponPresentElbowOn(body.measure.upperArm, body.measure.forearm);
   const sides: readonly AutoMovieHumanSide[] = [
     side,
     side === "left" ? "right" : "left",
   ];
+  const arms: readonly IArm[] = sides.map(
+    (arm: AutoMovieHumanSide): IArm => ({
+      arm,
+      upperArm:
+        arm === "left"
+          ? AutoMovieEngineBoneIndex.leftUpperArm
+          : AutoMovieEngineBoneIndex.rightUpperArm,
+      across: arm === "left" ? 1 : -1,
+    }),
+  );
   return {
     ...plan,
     posture: (
-      seconds: number,
+      t: number,
       channels?: readonly AutoMovieMotionHumanChannel[],
       projection?: IAutoMovieMotionHumanPosture.Projection,
     ): IAutoMovieMotionHumanPosture => {
       const posture: IAutoMovieMotionHumanPosture = plan.posture(
-        seconds,
+        t,
         channels,
         projection,
       );
@@ -53,14 +67,15 @@ export function HumanWeaponPresentPlacedElbows(
       const chest: IAutoMovieQuaternion =
         trunk[AutoMovieEngineBoneIndex.chest]!.worldRotation;
       const limbs: IAutoMovieMotionHumanPosture["limbs"] = { ...posture.limbs };
-      for (const arm of sides) {
-        const goal: IAutoMovieHumanLimbGoal | undefined = limbs[`${arm}Arm`];
+      for (const reach of arms) {
+        const goal: IAutoMovieHumanLimbGoal | undefined =
+          reach.arm === "left" ? limbs.leftArm : limbs.rightArm;
         if (goal === undefined || goal.rotation === undefined) continue;
         const shoulder: IAutoMovieVector3 =
-          trunk[AutoMovieEngineBoneIndex[`${arm}UpperArm`]]!.worldPosition;
+          trunk[reach.upperArm]!.worldPosition;
         const wrist: IAutoMovieVector3 = HumanHand.place(
           body,
-          arm,
+          reach.arm,
           "grip",
           goal.point,
           goal.rotation,
@@ -68,22 +83,32 @@ export function HumanWeaponPresentPlacedElbows(
         ).point;
         const outward: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
           AutoMovieEngineQuaternion.rotateVector(chest, {
-            x: arm === "left" ? 1 : -1,
+            x: reach.across,
             y: -0.5,
             z: 0,
           }),
         );
-        const elbow: IAutoMovieVector3 | undefined = HumanWeaponPresentElbowOn(
+        const elbow: IAutoMovieVector3 | undefined = elbowOn(
           shoulder,
           wrist,
-          body.measure.upperArm,
-          body.measure.forearm,
           outward,
         );
         if (elbow === undefined) continue;
-        limbs[`${arm}Arm`] = { ...goal, bend: elbow, elbow: "placed" };
+        const placed: IAutoMovieHumanLimbGoal = {
+          ...goal,
+          bend: elbow,
+          elbow: "placed",
+        };
+        if (reach.arm === "left") limbs.leftArm = placed;
+        else limbs.rightArm = placed;
       }
       return { ...posture, limbs };
     },
   };
+}
+
+interface IArm {
+  arm: AutoMovieHumanSide;
+  upperArm: number;
+  across: number;
 }

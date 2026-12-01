@@ -1,7 +1,7 @@
 import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
 import type { IAutoMovieMotionTrajectory } from "@automovie/interface";
 
-import { monotoneInverse } from "./monotoneInverse";
+import { prepareMonotoneInverse } from "./monotoneInverse";
 
 /*
  * A body point's roll along a trajectory: the path length a wheel at a fixed
@@ -38,15 +38,15 @@ export namespace vehicleRoll {
 
   /* A prepared roll. */
   export interface IPrepared {
-    /* The roll at a film second, metres; held before the start and after the end. */
-    at(seconds: number): number;
+    /* The roll at a time, metres; held before the start and after the end. */
+    at(t: number): number;
 
-    /* The roll's rate at a film second, metres per second; 0 outside the trajectory. */
-    rate(seconds: number): number;
+    /* The roll's rate at a time, metres per second; 0 outside the trajectory. */
+    rate(t: number): number;
 
     /*
-     * The first film second an unsigned roll reaches a length
-     * (`monotoneInverse`); meaningless for a signed roll that reverses.
+     * The first time an unsigned roll reaches a length
+     * (`prepareMonotoneInverse`); meaningless for a signed roll that reverses.
      */
     when(length: number): number;
   }
@@ -60,12 +60,12 @@ export namespace vehicleRoll {
     // Like Godot Curve3D::_bake, bind the common curve reads to the sample
     // grid. Every wheel and both its roll tracks reuse these exact states.
     for (let i: number = 1; i < edges.length; ++i) {
-      const from: number = edges[i - 1]!;
-      const to: number = edges[i]!;
-      const half: number = (to - from) / 2;
-      const middle: number = (from + to) / 2;
+      const start: number = edges[i - 1]!;
+      const end: number = edges[i]!;
+      const half: number = (end - start) / 2;
+      const middle: number = (start + end) / 2;
       samples.push(
-        to > from
+        end > start
           ? GAUSS.map(([node]: readonly [number, number]): ISample => {
               const { curvature, grade, reverse, speed } = trajectory.at(
                 middle + half * node,
@@ -101,13 +101,13 @@ export namespace vehicleRoll {
       return k === 1 ? 0 : sign(state) * state.speed * (k - 1);
     }
     function integrate(
-      from: number,
-      to: number,
+      start: number,
+      end: number,
       prepared?: readonly ISample[],
     ): number {
-      if (to <= from) return 0;
-      const half: number = (to - from) / 2;
-      const middle: number = (from + to) / 2;
+      if (end <= start) return 0;
+      const half: number = (end - start) / 2;
+      const middle: number = (start + end) / 2;
       let total: number = 0;
       for (let i: number = 0; i < GAUSS.length; ++i) {
         const [node, weight] = GAUSS[i]!;
@@ -124,34 +124,33 @@ export namespace vehicleRoll {
       before.push(
         before[i - 1]! + integrate(edges[i - 1]!, edges[i]!, samples[i - 1]),
       );
-    const first: number = edges[0]!;
-    const last: number = edges.at(-1)!;
-    function at(seconds: number): number {
-      const time: number = Math.min(last, Math.max(first, seconds));
+    const start: number = edges[0]!;
+    const end: number = edges.at(-1)!;
+    function at(t: number): number {
+      const clamped: number = Math.min(end, Math.max(start, t));
       const i: number = Math.min(
         edges.length - 2,
         AutoMovieEngineKeyframeSearch.firstAfter(
           edges.length,
           (index: number): number => edges[index]!,
-          time,
+          clamped,
         ) - 1,
       );
-      const state: IAutoMovieMotionTrajectory.IState = trajectory.at(time);
+      const state: IAutoMovieMotionTrajectory.IState = trajectory.at(clamped);
       return (
         (signed ? state.progress : state.distance) +
         before[i]! +
-        integrate(edges[i]!, time)
+        integrate(edges[i]!, clamped)
       );
     }
     return {
       at,
-      rate: (seconds: number): number => {
-        if (seconds < first || seconds > last) return 0;
-        const state: IAutoMovieMotionTrajectory.IState = trajectory.at(seconds);
+      rate: (t: number): number => {
+        if (t < start || t > end) return 0;
+        const state: IAutoMovieMotionTrajectory.IState = trajectory.at(t);
         return sign(state) * state.speed * factor(state);
       },
-      when: (length: number): number =>
-        monotoneInverse(at, first, last, length),
+      when: prepareMonotoneInverse(at, start, end),
     };
   }
 
@@ -162,15 +161,14 @@ export namespace vehicleRoll {
   export function grid(knots: readonly number[]): number[] {
     const edges: number[] = [knots[0]!];
     for (let i: number = 1; i < knots.length; ++i) {
-      const from: number = knots[i - 1]!;
-      const to: number = knots[i]!;
+      const start: number = knots[i - 1]!;
+      const end: number = knots[i]!;
       for (let step: number = 1; step < vehicleRoll.PIECES; ++step)
-        edges.push(from + ((to - from) * step) / vehicleRoll.PIECES);
-      edges.push(to);
+        edges.push(start + ((end - start) * step) / vehicleRoll.PIECES);
+      edges.push(end);
     }
     return edges;
   }
-
 
   /* Pieces each knot interval is cut into. */
   export const PIECES: number = 4;

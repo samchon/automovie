@@ -56,7 +56,10 @@ export namespace WorkoutHanging {
       ): IAutoMovieMotionHumanWorkoutKind.IStep[] => [
         WorkoutKind.step(WorkoutHangingData.hang(body), 1.5, "lower", "hang"),
         WorkoutKind.step(
-          ExerciseKey.from(body, {}, { shoulder: 60, raise: 60, elbow: 140 }),
+          ExerciseKey.prepareFrom(body)(
+            {},
+            { shoulder: 60, raise: 60, elbow: 140 },
+          ),
           1,
           "pull",
           "top",
@@ -74,7 +77,10 @@ export namespace WorkoutHanging {
       ): IAutoMovieMotionHumanWorkoutKind.IStep[] => [
         WorkoutKind.step(WorkoutHangingData.hang(body), 1.5, "lower", "hang"),
         WorkoutKind.step(
-          ExerciseKey.from(body, {}, { shoulder: 100, raise: 5, elbow: 145 }),
+          ExerciseKey.prepareFrom(body)(
+            {},
+            { shoulder: 100, raise: 5, elbow: 145 },
+          ),
           1,
           "pull",
           "top",
@@ -92,8 +98,7 @@ export namespace WorkoutHanging {
       ): IAutoMovieMotionHumanWorkoutKind.IStep[] => [
         WorkoutKind.step(WorkoutHangingData.hang(body), 1, "lower", "hang"),
         WorkoutKind.step(
-          ExerciseKey.from(
-            body,
+          ExerciseKey.prepareFrom(body)(
             {},
             {
               hip: 90,
@@ -121,8 +126,7 @@ export namespace WorkoutHanging {
       ): IAutoMovieMotionHumanWorkoutKind.IStep[] => [
         WorkoutKind.step(WorkoutHangingData.hang(body), 0.5, "pass", "under"),
         WorkoutKind.step(
-          ExerciseKey.from(
-            body,
+          ExerciseKey.prepareFrom(body)(
             { pitch: -25 },
             {
               hip: -15,
@@ -136,8 +140,7 @@ export namespace WorkoutHanging {
           "behind",
         ),
         WorkoutKind.step(
-          ExerciseKey.from(
-            body,
+          ExerciseKey.prepareFrom(body)(
             { pitch: 25 },
             {
               hip: 30,

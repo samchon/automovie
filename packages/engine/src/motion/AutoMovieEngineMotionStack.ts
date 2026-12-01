@@ -39,75 +39,89 @@ export namespace AutoMovieEngineMotionStack {
   export function order<
     Modifier extends Pick<IAutoMovieMotionModifier<string, unknown>, "stage">,
   >(modifiers: readonly Modifier[]): Modifier[] {
-    return modifiers
-      .map((modifier: Modifier, index: number): [Modifier, number] => [
-        modifier,
-        STAGES.indexOf(modifier.stage) * modifiers.length + index,
-      ])
-      .sort(
-        (a: [Modifier, number], b: [Modifier, number]): number => a[1] - b[1],
-      )
-      .map((pair: [Modifier, number]): Modifier => pair[0]);
+    return STAGES.flatMap((stage: IAutoMovieMotionModifier.Stage): Modifier[] =>
+      modifiers.filter(
+        (modifier: Modifier): boolean => modifier.stage === stage,
+      ),
+    );
   }
 
   /**
-   * An influence's weight at a second: 0 outside its window, the peak between
-   * the ramps, and minimum-jerk on each ramp (Flash and Hogan 1985), so the
-   * weight and its first two derivatives are continuous wherever a ramp has
-   * length.
+   * Prepare an influence's weight: 0 outside its window, the peak between the
+   * ramps, and minimum-jerk on each ramp (Flash and Hogan 1985), so the weight
+   * and its first two derivatives are continuous wherever a ramp has length.
    *
    * @param influence The influence.
-   * @param seconds Seconds since the action's start.
-   * @returns The weight, in [0, `peak`].
+   * @returns The reader of the seconds since the action's start: the weight, in
+   *   [0, `peak`].
    */
-  export function weight(
+  export function prepareWeight(
     influence: IAutoMovieMotionInfluence,
-    seconds: number,
-  ): number {
-    if (seconds < influence.from || seconds > influence.to) return 0;
-    const rising: number =
-      influence.rise > 0
-        ? AutoMovieEngineMotionSampling.minimumJerkShare(
-            (seconds - influence.from) / influence.rise,
-          )
-        : 1;
-    const falling: number =
-      influence.fall > 0
-        ? AutoMovieEngineMotionSampling.minimumJerkShare(
-            (influence.to - seconds) / influence.fall,
-          )
-        : 1;
-    return influence.peak * Math.min(rising, falling);
+  ): (t: number) => number {
+    const jerk: AutoMovieEngineMotionSampling.IMinimumJerk =
+      AutoMovieEngineMotionSampling.prepareMinimumJerk();
+    const { rise, fall, peak }: IAutoMovieMotionInfluence = influence;
+    const start: number = influence.from;
+    const end: number = influence.to;
+    return (t: number): number => {
+      if (!(start <= t && t < end)) return 0;
+      const rising: number = rise > 0 ? jerk.share((t - start) / rise) : 1;
+      const falling: number = fall > 0 ? jerk.share((end - t) / fall) : 1;
+      return peak * Math.min(rising, falling);
+    };
   }
 
   /**
-   * The pose at a second after the stack's modifiers: each, in run order,
-   * writes its target from the pose so far and moves that pose toward it on
-   * its channels by its weight. A modifier of weight 0 at the second is not
+   * Prepare the pose after the stack's modifiers: each, in run order, writes
+   * its target from the pose so far and moves that pose toward it on its
+   * channels by its weight. A modifier of weight 0 at the second is not
    * written.
    *
-   * @param props The modifiers, the pose before them, the second and how a
-   *   modifier writes and blends.
-   * @returns The pose after the modifiers.
+   * @param props The modifiers and how they blend.
+   * @returns The reader of the pose before them, the second and how a modifier
+   *   writes then: the pose after the modifiers.
    */
-  export function apply<
+  export function prepareApply<
     Channel extends string,
     Pose,
     Modifier extends IAutoMovieMotionModifier<Channel, Pose>,
-  >(props: IAutoMovieMotionModifier.IStack<Channel, Pose, Modifier>): Pose {
-    let posture: Pose = props.posture;
-    const count: number = props.count ?? props.modifiers.length;
-    for (let i: number = 0; i < count; ++i) {
-      const modifier: Modifier = props.modifiers[i]!;
-      const w: number = weight(modifier.influence, props.seconds);
-      if (w === 0) continue;
-      posture = props.blend(
-        posture,
-        props.write(modifier, i, posture),
-        modifier.channels,
-        w,
-      );
-    }
-    return posture;
+  >(
+    props: Pick<
+      IAutoMovieMotionModifier.IStack<Channel, Pose, Modifier>,
+      "modifiers" | "count" | "blend"
+    >,
+  ): (
+    moment: Pick<
+      IAutoMovieMotionModifier.IStack<Channel, Pose, Modifier>,
+      "posture" | "seconds" | "write"
+    >,
+  ) => Pose {
+    const modifiers: readonly Modifier[] = props.modifiers.slice(
+      0,
+      props.count ?? props.modifiers.length,
+    );
+    const weights: ((t: number) => number)[] = modifiers.map(
+      (modifier: Modifier) => prepareWeight(modifier.influence),
+    );
+    return (
+      moment: Pick<
+        IAutoMovieMotionModifier.IStack<Channel, Pose, Modifier>,
+        "posture" | "seconds" | "write"
+      >,
+    ): Pose => {
+      let posture: Pose = moment.posture;
+      for (let i: number = 0; i < modifiers.length; ++i) {
+        const modifier: Modifier = modifiers[i]!;
+        const weight: number = weights[i]!(moment.seconds);
+        if (weight === 0) continue;
+        posture = props.blend(
+          posture,
+          moment.write(modifier, i, posture),
+          modifier.channels,
+          weight,
+        );
+      }
+      return posture;
+    };
   }
 }

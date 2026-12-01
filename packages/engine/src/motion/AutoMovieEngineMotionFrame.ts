@@ -33,7 +33,7 @@ export namespace AutoMovieEngineMotionFrame {
     AutoMovieEngineMotionTrajectory.integrateMotionTrajectoryStep();
 
   /**
-   * A target's world frame at a film second.
+   * Prepare a target's world frame.
    *
    * `world` is its own transform. `root`, `link` and `site` are read from the
    * named entity's reader. An `offset` composes its transform on the frame of
@@ -48,48 +48,93 @@ export namespace AutoMovieEngineMotionFrame {
    *
    * @param scope The performance's entities and the acting one.
    * @param target The frame target.
-   * @param seconds Film seconds.
-   * @returns The frame, world metres.
-   * @throws {Error} When the scope has no such entity, or the entity no such
-   *   link or site, as its reader throws.
+   * @returns The reader of a film second: the frame, world metres. It throws
+   *   where the entity has no such link or site, as its reader throws.
+   * @throws {Error} When the scope has no such entity.
    */
-  export function transform(
+  export function prepareTransform(
     scope: IAutoMovieMotionEntityReader.IScope,
     target: IAutoMovieMotionFrameTarget.IEntity,
-    seconds: number,
-  ): IAutoMovieRigidTransform {
-    if (target.type === "world") return target.transform;
-    if (target.type === "offset")
-      return compose(
-        transform(scope, target.of, seconds),
+  ): (t: number) => IAutoMovieRigidTransform {
+    if (target.type === "world") {
+      const fixed: IAutoMovieRigidTransform = target.transform;
+      return (): IAutoMovieRigidTransform => fixed;
+    }
+    if (target.type === "offset") {
+      const of: (t: number) => IAutoMovieRigidTransform = prepareTransform(
+        scope,
+        target.of,
+      );
+      const composed: (
+        base: IAutoMovieRigidTransform,
+      ) => IAutoMovieRigidTransform = prepareCompose(
         target.transform,
         target.axes ?? "of",
       );
-    if (target.type === "mirror")
-      return reflect(
-        transform(scope, target.of, seconds),
-        transform(scope, target.plane, seconds),
+      return (t: number): IAutoMovieRigidTransform => composed(of(t));
+    }
+    if (target.type === "mirror") {
+      const of: (t: number) => IAutoMovieRigidTransform = prepareTransform(
+        scope,
+        target.of,
       );
-    if (target.type === "turn")
-      return turnAbout(
-        transform(scope, target.of, seconds),
-        transform(scope, target.from, seconds).position,
-        transform(scope, target.to, seconds).position,
-        target.degrees,
+      if (target.plane.type === "world") {
+        const reflected: (
+          frame: IAutoMovieRigidTransform,
+        ) => IAutoMovieRigidTransform = prepareReflect(target.plane.transform);
+        return (t: number): IAutoMovieRigidTransform => reflected(of(t));
+      }
+      const plane: (t: number) => IAutoMovieRigidTransform = prepareTransform(
+        scope,
+        target.plane,
       );
+      return (t: number): IAutoMovieRigidTransform => {
+        const frame: IAutoMovieRigidTransform = of(t);
+        return prepareReflect(plane(t))(frame);
+      };
+    }
+    if (target.type === "turn") {
+      const of: (t: number) => IAutoMovieRigidTransform = prepareTransform(
+        scope,
+        target.of,
+      );
+      const from: (t: number) => IAutoMovieRigidTransform = prepareTransform(
+        scope,
+        target.from,
+      );
+      const to: (t: number) => IAutoMovieRigidTransform = prepareTransform(
+        scope,
+        target.to,
+      );
+      const turned: (
+        frame: IAutoMovieRigidTransform,
+        from: IAutoMovieVector3,
+        to: IAutoMovieVector3,
+      ) => IAutoMovieRigidTransform = prepareTurnAbout(target.degrees);
+      return (t: number): IAutoMovieRigidTransform =>
+        turned(of(t), from(t).position, to(t).position);
+    }
     const reader: IAutoMovieMotionEntityReader = scope.reader(
       target.entity ?? scope.actor,
     );
-    if (target.type === "root") return reader.root(seconds);
-    if (target.type === "link") return reader.link(target.link, seconds);
-    if (target.type === "segment")
-      return reader.segment(target.link, target.share, target.face, seconds);
-    return reader.site(target.site, seconds);
+    if (target.type === "root")
+      return (t: number): IAutoMovieRigidTransform => reader.root(t);
+    if (target.type === "link") {
+      const { link } = target;
+      return (t: number): IAutoMovieRigidTransform => reader.link(link, t);
+    }
+    if (target.type === "segment") {
+      const { link, share, face } = target;
+      return (t: number): IAutoMovieRigidTransform =>
+        reader.segment(link, share, face, t);
+    }
+    const { site } = target;
+    return (t: number): IAutoMovieRigidTransform => reader.site(site, t);
   }
 
   /**
-   * A target's world frame at a film second with its velocity, angular velocity
-   * and acceleration.
+   * Prepare a target's world frame with its velocity, angular velocity and
+   * acceleration.
    *
    * The derivatives are analytic where they can be carried exactly: a fixed
    * `world` frame is still; a `root`, `link` or `site` whose reader answers
@@ -107,39 +152,42 @@ export namespace AutoMovieEngineMotionFrame {
    *
    * @param scope The performance's entities and the acting one.
    * @param target The frame target.
-   * @param seconds Film seconds.
-   * @returns The sample.
-   * @throws {Error} As {@link transform} does.
+   * @returns The reader of a film second: the sample. It throws as the reader
+   *   of {@link prepareTransform} does.
+   * @throws {Error} As {@link prepareTransform} does.
    */
-  export function sample(
+  export function prepareSample(
     scope: IAutoMovieMotionEntityReader.IScope,
     target: IAutoMovieMotionFrameTarget.IEntity,
-    seconds: number,
-  ): IAutoMovieMotionFrameSample {
-    return (
-      analytic(scope, target, seconds) ?? difference(scope, target, seconds)
-    );
+  ): (t: number) => IAutoMovieMotionFrameSample {
+    const analytic: ((t: number) => IAutoMovieMotionFrameSample | null) | null =
+      prepareAnalytic(scope, target);
+    const difference: (t: number) => IAutoMovieMotionFrameSample =
+      prepareDifference(scope, target);
+    if (analytic === null) return difference;
+    return (t: number): IAutoMovieMotionFrameSample =>
+      analytic(t) ?? difference(t);
   }
 
   /** One frame a child may follow. */
   export interface IParent {
     /** The parent's world frame at a film second. */
-    frame: (seconds: number) => IAutoMovieRigidTransform;
+    frame: (t: number) => IAutoMovieRigidTransform;
 
     /** Its weight at a film second, not negative; weights are normalised. */
-    weight: (seconds: number) => number;
+    weight: (t: number) => number;
 
-    /** The child's place in this parent's frame; read at `second` when absent. */
+    /** The child's place in this parent's frame; read at `time` when absent. */
     offset?: IAutoMovieRigidTransform;
   }
 
   /** A child held by weighted parents. */
   export interface IAttachment {
     /** The child's world frame where every weight is 0. */
-    child: (seconds: number) => IAutoMovieRigidTransform;
+    child: (t: number) => IAutoMovieRigidTransform;
 
     /** The film second the offsets are read at where a parent gives none. */
-    second: number;
+    time: number;
 
     /** The parents, at least one. */
     parents: readonly IParent[];
@@ -148,10 +196,10 @@ export namespace AutoMovieEngineMotionFrame {
   /** A child's frame by time. */
   export interface IAttached {
     /** The child's world frame at a film second. */
-    transform: (seconds: number) => IAutoMovieRigidTransform;
+    transform: (t: number) => IAutoMovieRigidTransform;
 
     /** The frame with its rates at a film second. */
-    sample: (seconds: number) => IAutoMovieMotionFrameSample;
+    sample: (t: number) => IAutoMovieMotionFrameSample;
 
     /** Each parent's offset, in the parents' order. */
     offsets: readonly IAutoMovieRigidTransform[];
@@ -166,7 +214,7 @@ export namespace AutoMovieEngineMotionFrame {
    *
    * Use it for a prop passed between hands, an object two people carry, or a
    * hand sliding on a rail. For one rigid parent use an `offset` target with
-   * `transform`.
+   * `prepareTransform`.
    *
    * Positions blend by weight, and rotations by the weighted mean quaternion.
    * Where the weights sum to 0 the child's own frame holds. A weight that steps
@@ -181,7 +229,7 @@ export namespace AutoMovieEngineMotionFrame {
    * @param attachment The child, the second and the parents.
    * @returns The attached frame, or a refusal: `parents` (axis `parents`) for
    *   none: give one; `opposed` (axis `parents[i].offset`) for parents half a
-   *   turn apart at `second`: give the offset.
+   *   turn apart at `time`: give the offset.
    * @todo Not implemented: the call throws until its body lands.
    */
   export function attach(
@@ -199,29 +247,32 @@ const STILL: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
  * The exact sample where every step of the target carries its derivatives
  * unchanged or from a reader; null as soon as one step cannot.
  */
-function analytic(
+function prepareAnalytic(
   scope: IAutoMovieMotionEntityReader.IScope,
   target: IAutoMovieMotionFrameTarget.IEntity,
-  seconds: number,
-): IAutoMovieMotionFrameSample | null {
-  if (target.type === "world")
-    return {
+): ((t: number) => IAutoMovieMotionFrameSample | null) | null {
+  if (target.type === "world") {
+    const still: IAutoMovieMotionFrameSample = {
       transform: target.transform,
       velocity: STILL,
       angularVelocity: STILL,
       acceleration: STILL,
     };
+    return (): IAutoMovieMotionFrameSample => still;
+  }
   if (target.type === "offset") {
     if ((target.axes ?? "of") !== "world") return null;
-    const base: IAutoMovieMotionFrameSample | null = analytic(
-      scope,
-      target.of,
-      seconds,
-    );
-    if (base === null) return null;
-    return {
-      ...base,
-      transform: compose(base.transform, target.transform, "world"),
+    const of: ((t: number) => IAutoMovieMotionFrameSample | null) | null =
+      prepareAnalytic(scope, target.of);
+    if (of === null) return null;
+    const composed: (
+      base: IAutoMovieRigidTransform,
+    ) => IAutoMovieRigidTransform = prepareCompose(target.transform, "world");
+    return (t: number): IAutoMovieMotionFrameSample | null => {
+      const base: IAutoMovieMotionFrameSample | null = of(t);
+      return base === null
+        ? null
+        : { ...base, transform: composed(base.transform) };
     };
   }
   // A turn about a moving line has no carried rates: its sample is read by
@@ -229,48 +280,54 @@ function analytic(
   if (target.type === "turn") return null;
   if (target.type === "mirror") {
     if (target.plane.type !== "world") return null;
-    const base: IAutoMovieMotionFrameSample | null = analytic(
-      scope,
-      target.of,
-      seconds,
-    );
-    if (base === null) return null;
+    const of: ((t: number) => IAutoMovieMotionFrameSample | null) | null =
+      prepareAnalytic(scope, target.of);
+    if (of === null) return null;
     const normal: IAutoMovieVector3 = facing(target.plane.transform);
-    const mirrored = (v: IAutoMovieVector3): IAutoMovieVector3 =>
-      AutoMovieEngineVector3.subtract(
+    const reflected: (
+      frame: IAutoMovieRigidTransform,
+    ) => IAutoMovieRigidTransform = prepareReflect(target.plane.transform);
+    function mirrored(v: IAutoMovieVector3): IAutoMovieVector3 {
+      return AutoMovieEngineVector3.subtract(
         v,
         AutoMovieEngineVector3.scale(
           normal,
           2 * AutoMovieEngineVector3.dot(v, normal),
         ),
       );
-    return {
-      transform: reflect(base.transform, target.plane.transform),
-      velocity: mirrored(base.velocity),
-      angularVelocity: AutoMovieEngineVector3.scale(
-        mirrored(base.angularVelocity),
-        -1,
-      ),
-      acceleration: mirrored(base.acceleration),
+    }
+    return (t: number): IAutoMovieMotionFrameSample | null => {
+      const base: IAutoMovieMotionFrameSample | null = of(t);
+      if (base === null) return null;
+      return {
+        transform: reflected(base.transform),
+        velocity: mirrored(base.velocity),
+        angularVelocity: AutoMovieEngineVector3.scale(
+          mirrored(base.angularVelocity),
+          -1,
+        ),
+        acceleration: mirrored(base.acceleration),
+      };
     };
   }
   const reader: IAutoMovieMotionEntityReader = scope.reader(
     target.entity ?? scope.actor,
   );
-  if (target.type === "root") return reader.rate({ type: "root" }, seconds);
-  if (target.type === "link")
-    return reader.rate({ type: "link", link: target.link }, seconds);
-  if (target.type === "segment")
-    return reader.rate(
-      {
-        type: "segment",
-        link: target.link,
-        share: target.share,
-        ...(target.face === undefined ? {} : { face: target.face }),
-      },
-      seconds,
-    );
-  return reader.rate({ type: "site", site: target.site }, seconds);
+  const rated: IAutoMovieMotionEntityReader.ITarget =
+    target.type === "root"
+      ? { type: "root" }
+      : target.type === "link"
+        ? { type: "link", link: target.link }
+        : target.type === "segment"
+          ? {
+              type: "segment",
+              link: target.link,
+              share: target.share,
+              ...(target.face === undefined ? {} : { face: target.face }),
+            }
+          : { type: "site", site: target.site };
+  return (t: number): IAutoMovieMotionFrameSample | null =>
+    reader.rate(rated, t);
 }
 
 /*
@@ -278,31 +335,38 @@ function analytic(
  * toward `to`: its origin `a + R (p - a)` and its rotation `R q`, `R` the
  * axis-angle rotation. A line of no length has no axis and is refused.
  */
-function turnAbout(
+function prepareTurnAbout(
+  degrees: number,
+): (
   frame: IAutoMovieRigidTransform,
   from: IAutoMovieVector3,
   to: IAutoMovieVector3,
-  degrees: number,
-): IAutoMovieRigidTransform {
-  const line: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(to, from);
-  const length: number = AutoMovieEngineVector3.length(line);
-  if (!(length > 0))
-    throw new RangeError(
-      "a turn frame needs its from and to targets apart; fix: name two targets at different points",
+) => IAutoMovieRigidTransform {
+  return (
+    frame: IAutoMovieRigidTransform,
+    from: IAutoMovieVector3,
+    to: IAutoMovieVector3,
+  ): IAutoMovieRigidTransform => {
+    const line: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(to, from);
+    const length: number = AutoMovieEngineVector3.length(line);
+    if (!(length > 0))
+      throw new RangeError(
+        "a turn frame needs its from and to targets apart; fix: name two targets at different points",
+      );
+    const turn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.fromAxisAngle(
+      AutoMovieEngineVector3.scale(line, 1 / length),
+      degrees,
     );
-  const turn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.fromAxisAngle(
-    AutoMovieEngineVector3.scale(line, 1 / length),
-    degrees,
-  );
-  return {
-    position: AutoMovieEngineVector3.add(
-      from,
-      AutoMovieEngineQuaternion.rotateVector(
-        turn,
-        AutoMovieEngineVector3.subtract(frame.position, from),
+    return {
+      position: AutoMovieEngineVector3.add(
+        from,
+        AutoMovieEngineQuaternion.rotateVector(
+          turn,
+          AutoMovieEngineVector3.subtract(frame.position, from),
+        ),
       ),
-    ),
-    rotation: AutoMovieEngineQuaternion.multiply(turn, frame.rotation),
+      rotation: AutoMovieEngineQuaternion.multiply(turn, frame.rotation),
+    };
   };
 }
 
@@ -313,42 +377,38 @@ function turnAbout(
  * revolution, which holds for any frame turning slower than pi / (2 STEP)
  * radians per second.
  */
-function difference(
+function prepareDifference(
   scope: IAutoMovieMotionEntityReader.IScope,
   target: IAutoMovieMotionFrameTarget.IEntity,
-  seconds: number,
-): IAutoMovieMotionFrameSample {
-  const before: IAutoMovieRigidTransform = AutoMovieEngineMotionFrame.transform(
-    scope,
-    target,
-    seconds - AutoMovieEngineMotionFrame.STEP,
-  );
-  const now: IAutoMovieRigidTransform = AutoMovieEngineMotionFrame.transform(
-    scope,
-    target,
-    seconds,
-  );
-  const after: IAutoMovieRigidTransform = AutoMovieEngineMotionFrame.transform(
-    scope,
-    target,
-    seconds + AutoMovieEngineMotionFrame.STEP,
-  );
-  const velocity: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
-    AutoMovieEngineVector3.subtract(after.position, before.position),
-    1 / (2 * AutoMovieEngineMotionFrame.STEP),
-  );
-  const acceleration: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
-    AutoMovieEngineVector3.add(
-      AutoMovieEngineVector3.subtract(after.position, now.position),
-      AutoMovieEngineVector3.subtract(before.position, now.position),
-    ),
-    1 / (AutoMovieEngineMotionFrame.STEP * AutoMovieEngineMotionFrame.STEP),
-  );
-  return {
-    transform: now,
-    velocity,
-    angularVelocity: turnRate(before.rotation, after.rotation, 2 * AutoMovieEngineMotionFrame.STEP),
-    acceleration,
+): (t: number) => IAutoMovieMotionFrameSample {
+  const step: number = AutoMovieEngineMotionFrame.STEP;
+  const perSpan: number = 1 / (2 * step);
+  const perSquare: number = 1 / (step * step);
+  const transform: (t: number) => IAutoMovieRigidTransform =
+    AutoMovieEngineMotionFrame.prepareTransform(scope, target);
+  const turnRate: (
+    from: IAutoMovieQuaternion,
+    to: IAutoMovieQuaternion,
+  ) => IAutoMovieVector3 = prepareTurnRate(2 * step);
+  return (t: number): IAutoMovieMotionFrameSample => {
+    const before: IAutoMovieRigidTransform = transform(t - step);
+    const here: IAutoMovieRigidTransform = transform(t);
+    const after: IAutoMovieRigidTransform = transform(t + step);
+    return {
+      transform: here,
+      velocity: AutoMovieEngineVector3.scale(
+        AutoMovieEngineVector3.subtract(after.position, before.position),
+        perSpan,
+      ),
+      angularVelocity: turnRate(before.rotation, after.rotation),
+      acceleration: AutoMovieEngineVector3.scale(
+        AutoMovieEngineVector3.add(
+          AutoMovieEngineVector3.subtract(after.position, here.position),
+          AutoMovieEngineVector3.subtract(before.position, here.position),
+        ),
+        perSquare,
+      ),
+    };
   };
 }
 
@@ -357,25 +417,31 @@ function difference(
  * and angle of `to · from⁻¹`, scalar part made non-negative so the angle is
  * the shorter of the two ways round.
  */
-function turnRate(
+function prepareTurnRate(
+  span: number,
+): (
   from: IAutoMovieQuaternion,
   to: IAutoMovieQuaternion,
-  span: number,
-): IAutoMovieVector3 {
-  const delta: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
-    to,
-    AutoMovieEngineQuaternion.inverse(from),
-  );
-  const sign: number = delta.w < 0 ? -1 : 1;
-  const vector: IAutoMovieVector3 = {
-    x: delta.x * sign,
-    y: delta.y * sign,
-    z: delta.z * sign,
+) => IAutoMovieVector3 {
+  return (
+    from: IAutoMovieQuaternion,
+    to: IAutoMovieQuaternion,
+  ): IAutoMovieVector3 => {
+    const delta: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+      to,
+      AutoMovieEngineQuaternion.inverse(from),
+    );
+    const sign: number = delta.w < 0 ? -1 : 1;
+    const vector: IAutoMovieVector3 = {
+      x: delta.x * sign,
+      y: delta.y * sign,
+      z: delta.z * sign,
+    };
+    const sine: number = AutoMovieEngineVector3.length(vector);
+    if (sine === 0) return STILL;
+    const angle: number = 2 * Math.atan2(sine, delta.w * sign);
+    return AutoMovieEngineVector3.scale(vector, angle / (sine * span));
   };
-  const sine: number = AutoMovieEngineVector3.length(vector);
-  if (sine === 0) return STILL;
-  const angle: number = 2 * Math.atan2(sine, delta.w * sign);
-  return AutoMovieEngineVector3.scale(vector, angle / (sine * span));
 }
 
 /*
@@ -397,29 +463,29 @@ function facing(frame: IAutoMovieRigidTransform): IAutoMovieVector3 {
  * −(half turn about X), so H·R·diag(−1, 1, 1) is the proper rotation
  * q_n·q·q_x with q_n = (n, 0) and q_x = (1, 0, 0, 0).
  */
-function reflect(
-  frame: IAutoMovieRigidTransform,
+function prepareReflect(
   mirror: IAutoMovieRigidTransform,
-): IAutoMovieRigidTransform {
+): (frame: IAutoMovieRigidTransform) => IAutoMovieRigidTransform {
   const n: IAutoMovieVector3 = facing(mirror);
-  const depth: number = AutoMovieEngineVector3.dot(
-    AutoMovieEngineVector3.subtract(frame.position, mirror.position),
-    n,
-  );
-  return {
-    position: AutoMovieEngineVector3.subtract(
-      frame.position,
-      AutoMovieEngineVector3.scale(n, 2 * depth),
-    ),
-    rotation: AutoMovieEngineQuaternion.normalize(
-      AutoMovieEngineQuaternion.multiply(
-        AutoMovieEngineQuaternion.multiply(
-          { x: n.x, y: n.y, z: n.z, w: 0 },
-          frame.rotation,
-        ),
-        { x: 1, y: 0, z: 0, w: 0 },
+  const halfTurn: IAutoMovieQuaternion = { x: n.x, y: n.y, z: n.z, w: 0 };
+  const flip: IAutoMovieQuaternion = { x: 1, y: 0, z: 0, w: 0 };
+  return (frame: IAutoMovieRigidTransform): IAutoMovieRigidTransform => {
+    const depth: number = AutoMovieEngineVector3.dot(
+      AutoMovieEngineVector3.subtract(frame.position, mirror.position),
+      n,
+    );
+    return {
+      position: AutoMovieEngineVector3.subtract(
+        frame.position,
+        AutoMovieEngineVector3.scale(n, 2 * depth),
       ),
-    ),
+      rotation: AutoMovieEngineQuaternion.normalize(
+        AutoMovieEngineQuaternion.multiply(
+          AutoMovieEngineQuaternion.multiply(halfTurn, frame.rotation),
+          flip,
+        ),
+      ),
+    };
   };
 }
 
@@ -428,12 +494,11 @@ function reflect(
  * base; in `world` axes it does not. The rotation composes after the base's in
  * both, as A3's frame contract states (G23).
  */
-function compose(
-  base: IAutoMovieRigidTransform,
+function prepareCompose(
   offset: IAutoMovieRigidTransform,
   axes: "of" | "world",
-): IAutoMovieRigidTransform {
-  return {
+): (base: IAutoMovieRigidTransform) => IAutoMovieRigidTransform {
+  return (base: IAutoMovieRigidTransform): IAutoMovieRigidTransform => ({
     position: AutoMovieEngineVector3.add(
       base.position,
       axes === "of"
@@ -444,5 +509,5 @@ function compose(
       base.rotation,
       offset.rotation,
     ),
-  };
+  });
 }

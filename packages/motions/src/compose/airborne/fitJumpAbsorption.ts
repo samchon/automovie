@@ -1,8 +1,4 @@
-import {
-  AutoMovieEngineMath,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+import { AutoMovieEngineMath, AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
@@ -13,7 +9,7 @@ import { AutoMovieMotionHumanSignature } from "../../audit/AutoMovieMotionHumanS
 import { prepareJumpGroundPosture } from "./jumpGroundPosture";
 import { prepareJumpState } from "./jumpState";
 import { AutoMovieMotionHumanAuditLimits } from "../../audit/internal/AutoMovieMotionHumanAuditLimits";
-import { humanFootOffset } from "../../posture/internal/humanFootOffset";
+import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
 import { prepareJumpPath } from "./jumpPath";
@@ -65,23 +61,11 @@ export function prepareFitJumpAbsorption(
   ]);
   const leftTargets: IAutoMovieVector3[] = HUMAN_FOOT_SOCKETS.map(
     (point): IAutoMovieVector3 =>
-      AutoMovieEngineVector3.add(
-        landing.feet.left.ankle,
-        AutoMovieEngineQuaternion.rotateVector(
-          landing.feet.left.rotation,
-          humanFootOffset(body, "left", point),
-        ),
-      ),
+      prepareHumanFootPoint(body, "left", point)(landing.feet.left),
   );
   const rightTargets: IAutoMovieVector3[] = HUMAN_FOOT_SOCKETS.map(
     (point): IAutoMovieVector3 =>
-      AutoMovieEngineVector3.add(
-        landing.feet.right.ankle,
-        AutoMovieEngineQuaternion.rotateVector(
-          landing.feet.right.rotation,
-          humanFootOffset(body, "right", point),
-        ),
-      ),
+      prepareHumanFootPoint(body, "right", point)(landing.feet.right),
   );
   const times: number[] = AutoMovieMotionHumanSignature.times(0, end).filter(
     (t: number): boolean => t < end,

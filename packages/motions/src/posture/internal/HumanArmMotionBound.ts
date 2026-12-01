@@ -5,11 +5,12 @@ import { resolveHumanArmChain } from "./resolveHumanArmChain";
 import { HUMAN_ARM_EXCESS_CROSSING } from "./HUMAN_ARM_EXCESS_CROSSING";
 import type { IHumanArmExcess } from "./IHumanArmExcess";
 import { createHumanArmExcess } from "./createHumanArmExcess";
-import { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
+import type { IHumanArmViolation } from "./IHumanArmViolation";
+import type { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
 import { HUMAN_ARM_TRAJECTORY_SKIN } from "./HUMAN_ARM_TRAJECTORY_SKIN";
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "./HUMAN_ARM_TRAJECTORY_TOLERANCE";
-import { HumanArmTrajectoryInvalid } from "./HumanArmTrajectoryInvalid";
-import { readHumanArmCoordinateExcess } from "./HumanArmTrajectoryInvalid";
+import { prepareHumanArmTrajectoryInvalid } from "./HumanArmTrajectoryInvalid";
+import { prepareHumanArmCoordinateExcess } from "./HumanArmTrajectoryInvalid";
 
 /*
  * How far the points an arm's validity reads can move between two of its
@@ -97,8 +98,7 @@ export namespace HumanArmMotionBound {
   }
 
   /*
-   * A configuration to certify, its chains and coordinate terms read once
-   * however many readings it is compared with.
+   * A configuration.
    */
   export interface IState {
     /*
@@ -115,16 +115,22 @@ export namespace HumanArmMotionBound {
      * Whether its reading would read the hold's task points.
      */
     tasks: boolean;
+  }
+
+  /*
+   * A configuration to certify, its chains and coordinate terms read once
+   * however many readings it is compared with.
+   */
+  export interface ICompared extends IState {
+    /*
+     * Each arm's chain.
+     */
+    chains: readonly IChain[];
 
     /*
-     * Each arm's chain, once read.
+     * Whether its coordinate terms keep within `TOLERANCE`.
      */
-    chains?: IChain[];
-
-    /*
-     * Whether its coordinate terms keep within `TOLERANCE`, once read.
-     */
-    ranged?: boolean;
+    ranged: boolean;
   }
 
   /*
@@ -132,21 +138,22 @@ export namespace HumanArmMotionBound {
    * between two of its chains in one frame, metres: over its segments, the
    * joint's travel plus the segment's reach times the chord of its rotation.
    * Parameter reach: The arm's reach in that frame.
-   * Parameter from: One chain.
-   * Parameter to: The other.
-   * Returns: The bound.
+   * Returns: The reader of the bound at the two chains.
    */
-  export function displacement(
+  export function prepareDisplacement(
     reach: IReach,
-    from: IChain,
-    to: IChain,
-  ): number {
-    const [upper, lower, hand]: [IMotion, IMotion, IMotion] = motions(from, to);
-    return Math.max(
-      upper.travel + reach.upper * upper.chord,
-      lower.travel + reach.lower * lower.chord,
-      hand.travel + reach.hand * hand.chord,
-    );
+  ): (from: IChain, to: IChain) => number {
+    return (from: IChain, to: IChain): number => {
+      const [upper, lower, hand]: [IMotion, IMotion, IMotion] = motions(
+        from,
+        to,
+      );
+      return Math.max(
+        upper.travel + reach.upper * upper.chord,
+        lower.travel + reach.lower * lower.chord,
+        hand.travel + reach.hand * hand.chord,
+      );
+    };
   }
 
   /*
@@ -193,23 +200,88 @@ export namespace HumanArmMotionBound {
   }
 
   /*
-   * Read a configuration's validity as `HumanArmTrajectoryInvalid` does, with
-   * the margin the reading leaves.
+   * Read a configuration's validity as `prepareHumanArmTrajectoryInvalid` does,
+   * with the margin the reading leaves.
    * Parameter c: The context.
-   * Parameter state: The configuration.
-   * Returns: Null where it is invalid; its reading otherwise.
+   * Returns: The reader at a configuration: null where it is invalid; its
+   * reading otherwise.
    */
-  export function read(c: HumanArmTrajectoryModel.IContext, state: IState): IRead | null {
-    const excess: IHumanArmExcess =
-      createHumanArmExcess();
-    if (
-      !(
-        HumanArmTrajectoryInvalid(c, state.k, state.q, false, state.tasks, excess).value <=
-        HUMAN_ARM_TRAJECTORY_TOLERANCE
+  export function prepareRead(
+    c: HumanArmTrajectoryModel.IContext,
+  ): (state: IState) => IRead | null {
+    const invalid: ReturnType<typeof prepareHumanArmTrajectoryInvalid> =
+      prepareHumanArmTrajectoryInvalid(c);
+    const waypoints: readonly IWaypoint[] = c.times.map(
+      (_: number, k: number): IWaypoint => ({
+        approach: invalid(k, false, false),
+        hold: invalid(k, false, true),
+      }),
+    );
+    const chains: ReturnType<typeof prepareChains> = prepareChains(c);
+    return (state: IState): IRead | null => {
+      const excess: IHumanArmExcess = createHumanArmExcess();
+      const { approach, hold }: IWaypoint = waypoints[state.k]!;
+      if (
+        !(
+          (state.tasks ? hold : approach)(state.q, excess).value <=
+          HUMAN_ARM_TRAJECTORY_TOLERANCE
+        )
       )
-    )
-      return null;
-    return { k: state.k, chains: chains(c, state), margins: margins(excess) };
+        return null;
+      return { k: state.k, chains: chains(state), margins: margins(excess) };
+    };
+  }
+
+  /*
+   * A waypoint's validity, with and without the hold's task points.
+   */
+  interface IWaypoint {
+    /*
+     * Without them.
+     */
+    approach: Validity;
+
+    /*
+     * With them.
+     */
+    hold: Validity;
+  }
+
+  /*
+   * A waypoint's validity.
+   */
+  type Validity = ReturnType<
+    ReturnType<typeof prepareHumanArmTrajectoryInvalid>
+  >;
+
+  /*
+   * A configuration with what its certificates read of it.
+   * Parameter c: The context.
+   * Returns: The reader at a configuration.
+   */
+  export function prepareCompared(
+    c: HumanArmTrajectoryModel.IContext,
+  ): (state: IState) => ICompared {
+    const chains: ReturnType<typeof prepareChains> = prepareChains(c);
+    const coordinates: readonly ReturnType<
+      typeof prepareHumanArmCoordinateExcess
+    >[] = c.setups.map(
+      (
+        _: IAutoMovieMotionHumanArmGeometry.ISetup,
+        a: number,
+      ): ReturnType<typeof prepareHumanArmCoordinateExcess> =>
+        prepareHumanArmCoordinateExcess(c, a),
+    );
+    return (state: IState): ICompared => ({
+      ...state,
+      chains: chains(state),
+      ranged: state.q.every((v: readonly number[], a: number): boolean =>
+        coordinates[a]!(v).every(
+          (term: IHumanArmViolation): boolean =>
+            !(term.value > HUMAN_ARM_TRAJECTORY_TOLERANCE),
+        ),
+      ),
+    });
   }
 
   /*
@@ -233,30 +305,37 @@ export namespace HumanArmMotionBound {
    * Parameter c: The context.
    * Parameter a: The arm.
    * Parameter k: The waypoint.
-   * Parameter from: The chain read.
-   * Parameter to: The other chain.
-   * Parameter margins: The reading's margins (`margins`).
-   * Returns: The arm's largest bound, metres, where every segment keeps
-   * within its margin; undefined otherwise.
+   * Returns: The reader, at the chain read, the other chain and the reading's
+   * margins (`margins`), of the arm's largest bound, metres, where every segment
+   * keeps within its margin; undefined otherwise.
    */
-  export function within(
+  export function prepareWithin(
     c: HumanArmTrajectoryModel.IContext,
     a: number,
     k: number,
+  ): (
     from: IChain,
     to: IChain,
     margins: readonly number[],
-  ): number | undefined {
-    const far: IReach = c.frames[a]![k]!.reach;
-    const whole: readonly number[] = [far.upper, far.lower, far.hand];
-    let most: number = 0;
-    const each: IMotion[] = motions(from, to);
-    for (let s: number = 0; s < 3; ++s) {
-      const moved: number = each[s]!.travel + whole[s]! * each[s]!.chord;
-      if (!(1000 * moved < margins[3 * a + s]! - ROUNDING)) return undefined;
-      most = Math.max(most, moved);
-    }
-    return most;
+  ) => number | undefined {
+    const { upper, lower, hand }: IReach = c.frames[a]![k]!.reach;
+    const reaches: readonly [number, number, number] = [upper, lower, hand];
+    return (
+      from: IChain,
+      to: IChain,
+      margins: readonly number[],
+    ): number | undefined => {
+      const moved: number[] = motions(from, to).map(
+        ({ travel, chord }: IMotion, s: number): number =>
+          travel + reaches[s]! * chord,
+      );
+      return moved.every(
+        (distance: number, s: number): boolean =>
+          1000 * distance < margins[3 * a + s]! - ROUNDING,
+      )
+        ? Math.max(0, ...moved)
+        : undefined;
+    };
   }
 
   /*
@@ -267,51 +346,61 @@ export namespace HumanArmMotionBound {
    * the rounding of a read distance. False asks for its own reading; it never
    * means invalid.
    * Parameter c: The context.
-   * Parameter from: The reading.
-   * Parameter to: The configuration.
-   * Returns: Whether it is certified valid.
+   * Returns: The reader, at the reading, of the reader of whether a
+   * configuration is certified valid.
    */
-  export function covers(c: HumanArmTrajectoryModel.IContext, from: IRead, to: IState): boolean {
-    if (to.tasks || to.k !== from.k) return false;
-    if (to.ranged === undefined) {
-      let worst: number = -Infinity;
-      to.q.forEach((v: readonly number[], a: number): void =>
-        readHumanArmCoordinateExcess(c, a, v, (value: number): void => {
-          if (value > worst) worst = value;
-        }),
+  export function prepareCovers(
+    c: HumanArmTrajectoryModel.IContext,
+  ): (from: IRead) => (to: ICompared) => boolean {
+    const withins: readonly (readonly ReturnType<typeof prepareWithin>[])[] =
+      c.frames.map(
+        (
+          frames: readonly IAutoMovieMotionHumanArmGeometry.IFrame[],
+          a: number,
+        ): ReturnType<typeof prepareWithin>[] =>
+          frames.map(
+            (
+              _: IAutoMovieMotionHumanArmGeometry.IFrame,
+              k: number,
+            ): ReturnType<typeof prepareWithin> => prepareWithin(c, a, k),
+          ),
       );
-      to.ranged = worst <= HUMAN_ARM_TRAJECTORY_TOLERANCE;
-    }
-    if (!to.ranged) return false;
-    const mine: IChain[] = chains(c, to);
-    let moved: number = 0;
-    for (let a: number = 0; a < mine.length; ++a) {
-      const arm: number | undefined = within(
-        c,
-        a,
-        to.k,
-        from.chains[a]!,
-        mine[a]!,
-        from.margins,
+    return (from: IRead): ((to: ICompared) => boolean) => {
+      const arms: readonly ReturnType<typeof prepareWithin>[] = withins.map(
+        (
+          waypoints: readonly ReturnType<typeof prepareWithin>[],
+        ): ReturnType<typeof prepareWithin> => waypoints[from.k]!,
       );
-      if (arm === undefined) return false;
-      moved += arm;
-    }
-    return (
-      mine.length < 2 ||
-      1000 * moved < from.margins[HUMAN_ARM_EXCESS_CROSSING]! - ROUNDING
-    );
+      const crossing: number =
+        from.margins[HUMAN_ARM_EXCESS_CROSSING]! - ROUNDING;
+      return (to: ICompared): boolean => {
+        if (to.tasks || to.k !== from.k || !to.ranged) return false;
+        let moved: number = 0;
+        for (let a: number = 0; a < to.chains.length; ++a) {
+          const arm: number | undefined = arms[a]!(
+            from.chains[a]!,
+            to.chains[a]!,
+            from.margins,
+          );
+          if (arm === undefined) return false;
+          moved += arm;
+        }
+        return to.chains.length < 2 || 1000 * moved < crossing;
+      };
+    };
   }
 
   /*
-   * A configuration's chains, read once.
+   * A configuration's chains.
    */
-  function chains(c: HumanArmTrajectoryModel.IContext, state: IState): IChain[] {
-    state.chains ??= state.q.map(
-      (v: readonly number[], a: number): IChain =>
-        resolveHumanArmChain(c.setups[a]!, c.frames[a]![state.k]!, v),
-    );
-    return state.chains;
+  function prepareChains(
+    c: HumanArmTrajectoryModel.IContext,
+  ): (state: IState) => IChain[] {
+    return (state: IState): IChain[] =>
+      state.q.map(
+        (v: readonly number[], a: number): IChain =>
+          resolveHumanArmChain(c.setups[a]!, c.frames[a]![state.k]!, v),
+      );
   }
 }
 

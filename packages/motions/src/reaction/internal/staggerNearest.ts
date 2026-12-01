@@ -2,31 +2,17 @@ import { AutoMovieEngineVector3, AutoMovieEngineMath } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 /*
- * The point of an outline nearest a point.
- * Parameter outline: The nonempty convex floor outline, metres.
- * Parameter point: The point, in the same frame.
- * Returns: The point itself inside, else the nearest edge point; the first
- * strictly nearer edge wins a tie.
- */
-export function staggerNearest(
-  outline: readonly IAutoMovieVector3[],
-  point: IAutoMovieVector3,
-): IAutoMovieVector3 {
-  return project(outline, point);
-}
-
-/*
  * The point of a convex support outline on the floor nearest a point, where a
  * stagger's centre of pressure is held (`StaggerPendulum`, `staggerClose`): the
  * point itself when it lies inside, else its projection onto the nearest closed
- * edge.
+ * edge; the first strictly nearer edge wins a tie.
  */
 export namespace staggerNearest {
   /*
    * Prepare one fixed outline for many queries.
    * Parameter outline: The nonempty convex floor outline, copied, metres.
-   * Returns: The projection of each queried point onto the copied outline, as
-   * `of` gives it.
+   * Returns: The projection of each queried point onto the copied outline: the
+   * point itself inside, else the nearest edge point.
    */
   export function prepare(
     outline: readonly IAutoMovieVector3[],
@@ -47,8 +33,39 @@ export namespace staggerNearest {
         return { a, ab, span: AutoMovieEngineVector3.dot(ab, ab) };
       },
     );
-    return (point: IAutoMovieVector3): IAutoMovieVector3 =>
-      project(fixed, point, edges);
+    return (point: IAutoMovieVector3): IAutoMovieVector3 => {
+      if (fixed.length >= 3 && AutoMovieEngineMath.pointInHull(point, fixed))
+        return point;
+      let best: IAutoMovieVector3 = fixed[0]!;
+      let gap: number = Infinity;
+      for (const { a, ab, span } of edges) {
+        const u: number =
+          span > 0
+            ? Math.min(
+                1,
+                Math.max(
+                  0,
+                  AutoMovieEngineVector3.dot(
+                    AutoMovieEngineVector3.subtract(point, a),
+                    ab,
+                  ) / span,
+                ),
+              )
+            : 0;
+        const q: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+          a,
+          AutoMovieEngineVector3.scale(ab, u),
+        );
+        const d: number = AutoMovieEngineVector3.distance(point, q);
+        if (d < gap) {
+          gap = d;
+          best = q;
+        }
+      }
+
+      // The prepared outline's own corner is copied out, so no caller holds it.
+      return best === fixed[0] ? { ...best } : best;
+    };
   }
 }
 
@@ -68,43 +85,4 @@ interface IEdge {
    * Dot(ab, ab), square metres.
    */
   readonly span: number;
-}
-
-/*
- * The nearest point of an outline, its edges' prerequisites read from `edges`
- * when given.
- */
-function project(
-  outline: readonly IAutoMovieVector3[],
-  point: IAutoMovieVector3,
-  edges?: readonly IEdge[],
-): IAutoMovieVector3 {
-  if (outline.length >= 3 && AutoMovieEngineMath.pointInHull(point, outline)) return point;
-  let best: IAutoMovieVector3 = outline[0]!;
-  let gap: number = Infinity;
-  for (let i: number = 0; i < outline.length; i++) {
-    const edge: IEdge | undefined = edges?.[i];
-    const a: IAutoMovieVector3 = edge === undefined ? outline[i]! : edge.a;
-    const ab: IAutoMovieVector3 =
-      edge === undefined
-        ? AutoMovieEngineVector3.subtract(outline[(i + 1) % outline.length]!, a)
-        : edge.ab;
-    const span: number = edge === undefined ? AutoMovieEngineVector3.dot(ab, ab) : edge.span;
-    const u: number =
-      span > 0
-        ? Math.min(
-            1,
-            Math.max(0, AutoMovieEngineVector3.dot(AutoMovieEngineVector3.subtract(point, a), ab) / span),
-          )
-        : 0;
-    const q: IAutoMovieVector3 = AutoMovieEngineVector3.add(a, AutoMovieEngineVector3.scale(ab, u));
-    const d: number = AutoMovieEngineVector3.distance(point, q);
-    if (d < gap) {
-      gap = d;
-      best = q;
-    }
-  }
-
-  // A prepared outline's own corner is copied out, so no caller holds it.
-  return edges !== undefined && best === outline[0] ? { ...best } : best;
 }

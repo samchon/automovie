@@ -5,13 +5,10 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
-  AutoMovieHumanLimb,
   AutoMovieHumanoidBone,
   IAutoMovieHumanLimbGoal,
   IAutoMovieJointPose,
-  IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanGymnasticsFlight,
   IAutoMovieMotionHumanPosture,
   IAutoMoviePose,
   IAutoMovieQuaternion,
@@ -23,8 +20,6 @@ import type {
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
-import { prepareGymnasticsLaunch } from "./prepareGymnasticsLaunch";
-import { humanFloorRestHeight } from "../../posture/internal/humanFloorRestHeight";
 import { humanColliderBones } from "../../posture/internal/humanColliderBones";
 
 /*

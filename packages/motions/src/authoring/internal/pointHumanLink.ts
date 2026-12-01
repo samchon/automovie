@@ -30,13 +30,17 @@ import { humanCollidersCast } from "../../posture/internal/humanCollidersCast";
  * face's axis of the link's frame (front +Z, back −Z, left +X, right −X) first
  * meets the link's own colliders, +Y their outward normal there, +Z the link's
  * axis made square to it.
+ * Parameter body: The body.
+ * Parameter link: The link.
+ * Returns: The reader of a share of the link's length and a face.
  */
-export function pointHumanLink(
+export function preparePointHumanLink(
   body: IAutoMovieMotionHumanBody,
   link: AutoMovieHumanoidBone,
+): (
   share: number,
   face: IAutoMovieMotionFrameTargetSegment["face"],
-): IAutoMovieRigidTransform {
+) => IAutoMovieRigidTransform {
   const index: number = AutoMovieEngineBoneIndex[link];
   const child: IAutoMovieBone | undefined = longest(
     body.topology.children[index] ?? [],

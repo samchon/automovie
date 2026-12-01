@@ -168,7 +168,7 @@ export namespace lungeGrab {
       kind: "squeeze",
       count: 1,
     };
-    const grabbed: IAutoMovieMotionHumanActionPlan = touch.plan({
+    const grabbed: IAutoMovieMotionHumanActionPlan = touch.LAW.plan({
       ...context,
       params: grab,
       entry: lunged,
@@ -195,13 +195,20 @@ export namespace lungeGrab {
         { x: stay.x, y: 0, z: stay.z },
       ) / 2;
     const sink: number = hip - Math.sqrt(Math.max(0, hip * hip - half * half));
-    function knee(ankle: IAutoMovieVector3): IAutoMovieVector3 {
-      return AutoMovieEngineVector3.add(ankle, {
-        x: along.x * 0.3,
-        y: 0.45 * context.body.measure.hipHeight,
-        z: along.z * 0.3,
-      });
-    }
+    // The knee stands a fixed offset off its ankle.
+    const bent: IAutoMovieVector3 = {
+      x: along.x * 0.3,
+      y: 0.45 * context.body.measure.hipHeight,
+      z: along.z * 0.3,
+    };
+    const knee = (ankle: IAutoMovieVector3): IAutoMovieVector3 =>
+      AutoMovieEngineVector3.add(ankle, bent);
+    // The rear knee stays where the rear foot stands, and the legs' keys are
+    // the lunge's own.
+    const stayKnee: IAutoMovieVector3 = knee(stay);
+    const foreLeg: `${AutoMovieHumanSide}Leg` = `${side}Leg`;
+    const rearLeg: `${AutoMovieHumanSide}Leg` = `${rear}Leg`;
+    const landing: number = (SHIFT + lunge) / duration;
     const feet: IAutoMovieMotionHumanContactWindow["part"][] = [
       "leftFoot",
       "rightFoot",
@@ -214,7 +221,7 @@ export namespace lungeGrab {
       ...grabbing,
       events: [
         ...grabbed.events,
-        { name: "lunged", share: (SHIFT + lunge) / duration },
+        { name: "lunged", share: landing },
       ],
       contacts: [
         ...grabbed.contacts.filter(
@@ -231,25 +238,25 @@ export namespace lungeGrab {
         {
           part: `${side}Foot`,
           kind: "plant",
-          from: (SHIFT + lunge) / duration,
+          from: landing,
           to: 1,
           support: { kind: "ground" },
         },
       ],
       posture: (
-        seconds: number,
+        t: number,
         channels?: readonly AutoMovieMotionHumanChannel[],
         projection?: IAutoMovieMotionHumanPosture.Projection,
       ): IAutoMovieMotionHumanPosture => {
-        const t: number = Math.min(duration, Math.max(0, seconds));
+        const read: number = Math.min(duration, Math.max(0, t));
         const shown: IAutoMovieMotionHumanPosture = grabbed.posture(
-          t,
+          read,
           channels,
           projection,
         );
         // The weight shifts onto the rear foot before the leading foot lifts.
         const s: number = AutoMovieEngineMotionSampling.minimumJerkShare(
-          Math.min(1, Math.max(0, (t - SHIFT) / lunge)),
+          Math.min(1, Math.max(0, (read - SHIFT) / lunge)),
         );
         const lead: IAutoMovieVector3 = AutoMovieEngineVector3.add(
           AutoMovieEngineVector3.lerp(from, to, s),
@@ -271,16 +278,16 @@ export namespace lungeGrab {
           ),
           limbs: {
             ...shown.limbs,
-            [`${side}Leg`]: {
+            [foreLeg]: {
               point: lead,
               rotation: entry.feet[side].rotation,
               bend: knee(lead),
               planted: s >= 1,
             },
-            [`${rear}Leg`]: {
+            [rearLeg]: {
               point: stay,
               rotation: entry.feet[rear].rotation,
-              bend: knee(stay),
+              bend: stayKnee,
               planted: true,
             },
           },

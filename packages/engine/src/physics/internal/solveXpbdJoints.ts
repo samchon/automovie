@@ -1,4 +1,5 @@
 import type {
+  IAutoMoviePhysicalJointAxis,
   IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
@@ -38,71 +39,81 @@ import { AutoMovieEnginePhysics } from "../AutoMovieEnginePhysics";
  */
 export namespace solveXpbdJoints {
   /*
-   * One position pass over the joints: each articulation's joints projected
-   * together by the tree's direct Newton solve (`solveXpbdJointTree`), then
-   * each joint outside the forest (closing a loop, or with a kinematic child)
-   * by its own block correction.
-   * Parameter joints: The joints, in creation order.
+   * Prepare the position pass over the joints: each articulation's joints
+   * projected together by the tree's direct Newton solve
+   * (`solveXpbdJointTree`), then each joint outside the forest (closing a loop,
+   * or with a kinematic child) by its own block correction.
    * Parameter h: The substep, seconds.
+   * Returns: One pass over the joints, in creation order, at their present poses.
    */
-  export function positions(
-    joints: readonly AutoMovieEngineXpbdJoint[],
+  export function preparePositions(
     h: number,
-  ): void {
-    const kept: AutoMovieEngineXpbdArticulation.IForest =
-      solveXpbdArticulation.forest(joints);
-    for (const node of kept.nodes)
-      if (node.parent === undefined && node.children.length !== 0)
-        solveXpbdJointTree.project(node, h);
-    for (const joint of kept.loops) {
-      const parent: AutoMovieEngineXpbdBody = joint.parent;
-      const child: AutoMovieEngineXpbdBody = joint.child;
-      if (!parent.dynamic && !child.dynamic) continue;
+  ): (joints: readonly AutoMovieEngineXpbdJoint[]) => void {
+    const project: (top: AutoMovieEngineXpbdArticulation.INode) => void =
+      solveXpbdJointTree.prepareProject(h);
+    return (joints: readonly AutoMovieEngineXpbdJoint[]): void => {
+      const kept: AutoMovieEngineXpbdArticulation.IForest =
+        solveXpbdArticulation.forest(joints);
+      for (const node of kept.nodes)
+        if (node.parent === undefined && node.children.length !== 0)
+          project(node);
+      for (const joint of kept.loops) {
+        const parent: AutoMovieEngineXpbdBody = joint.parent;
+        const child: AutoMovieEngineXpbdBody = joint.child;
+        if (!parent.dynamic && !child.dynamic) continue;
 
-      // The anchors coincide.
-      const pf: IAutoMovieRigidTransform = joint.parentFrame();
-      const cf: IAutoMovieRigidTransform = joint.childFrame();
-      const armP: IAutoMovieVector3 = anchorArm(parent, pf.position);
-      const armC: IAutoMovieVector3 = anchorArm(child, cf.position);
-      const gap: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-        AutoMovieEngineVector3.add(parent.center, armP),
-        AutoMovieEngineVector3.add(child.center, armC),
-      );
-      if (AutoMovieEngineVector3.length(gap) > 0)
-        AutoMovieEngineXpbdMath.point(child, parent, gap, armC, armP);
-
-      // The child's anchor frame turns into the admitted rotation.
-      const base: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
-        parent.orientation,
-        pf.rotation,
-      );
-      const relative: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
-        AutoMovieEngineQuaternion.inverse(base),
-        AutoMovieEngineQuaternion.multiply(child.orientation, cf.rotation),
-      );
-      let admitted: IAutoMovieQuaternion = AutoMovieEnginePhysics.projectPhysicalJointRotation(
-        joint.joint,
-        relative,
-      );
-      if (joint.joint.swingTwist !== undefined)
-        admitted = AutoMovieEnginePhysics.limitPhysicalSwingTwist(joint.joint.swingTwist, admitted);
-      const correction: IAutoMovieVector3 =
-        AutoMovieEngineQuaternion.rotateVector(
-          base,
-          AutoMovieEnginePhysicalRotationVector.log(
-            AutoMovieEngineQuaternion.multiply(
-              admitted,
-              AutoMovieEngineQuaternion.inverse(relative),
-            ),
-          ),
+        // The anchors coincide.
+        const pf: IAutoMovieRigidTransform = joint.parentFrame();
+        const cf: IAutoMovieRigidTransform = joint.childFrame();
+        const armP: IAutoMovieVector3 = anchorArm(parent, pf.position);
+        const armC: IAutoMovieVector3 = anchorArm(child, cf.position);
+        const gap: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+          AutoMovieEngineVector3.add(parent.center, armP),
+          AutoMovieEngineVector3.add(child.center, armC),
         );
-      if (AutoMovieEngineVector3.length(correction) > 0)
-        AutoMovieEngineXpbdMath.rotation(child, parent, correction);
-    }
+        if (AutoMovieEngineVector3.length(gap) > 0)
+          AutoMovieEngineXpbdMath.point(child, parent, gap, armC, armP);
+
+        // The child's anchor frame turns into the admitted rotation.
+        const base: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+          parent.orientation,
+          pf.rotation,
+        );
+        const relative: IAutoMovieQuaternion =
+          AutoMovieEngineQuaternion.multiply(
+            AutoMovieEngineQuaternion.inverse(base),
+            AutoMovieEngineQuaternion.multiply(child.orientation, cf.rotation),
+          );
+        const boxed: IAutoMovieQuaternion =
+          AutoMovieEnginePhysics.projectPhysicalJointRotation(
+            joint.joint,
+            relative,
+          );
+        const admitted: IAutoMovieQuaternion =
+          joint.joint.swingTwist === undefined
+            ? boxed
+            : AutoMovieEnginePhysics.limitPhysicalSwingTwist(
+                joint.joint.swingTwist,
+                boxed,
+              );
+        const correction: IAutoMovieVector3 =
+          AutoMovieEngineQuaternion.rotateVector(
+            base,
+            AutoMovieEnginePhysicalRotationVector.log(
+              AutoMovieEngineQuaternion.multiply(
+                admitted,
+                AutoMovieEngineQuaternion.inverse(relative),
+              ),
+            ),
+          );
+        if (AutoMovieEngineVector3.length(correction) > 0)
+          AutoMovieEngineXpbdMath.rotation(child, parent, correction);
+      }
+    };
   }
 
   /*
-   * The velocity pass of the joints' motors. Every articulation's motors are
+   * Prepare the velocity pass of the joints' motors. Every articulation's motors are
    * solved at once over its tree (`solveXpbdArticulation`). A joint outside the
    * forest (closing a loop, or with a kinematic child) has its motor rows
    * solved together with its own attachment's three velocity rows: unknowns are
@@ -112,84 +123,116 @@ export namespace solveXpbdJoints {
    * on the axis's relative angular velocity after the impulse, `v_i' + mu_i /
    * (h c_i) = s_i`. A motor whose impulse exceeds its cap `tau_i h` is held at
    * the cap and the rest re-solved.
-   * Parameter joints: The joints, in creation order.
    * Parameter h: The substep, seconds.
-   * Parameter contacts: The step's contacts, which hold each tree at its supports.
-   * A root body carries the task its tree's supports should meet
-   * (`AutoMovieEngineXpbdBody.rootTask`) and their cascade's warm start, kept
-   * across steps (`AutoMovieEngineXpbdBody.activeSet`).
+   * Returns: One pass over the joints, in creation order, with the step's
+   * contacts, which hold each tree at its supports. A root body carries the
+   * task its tree's supports should meet (`AutoMovieEngineXpbdBody.rootTask`)
+   * and their cascade's warm start, kept across steps
+   * (`AutoMovieEngineXpbdBody.activeSet`).
    */
-  export function motors(
-    joints: readonly AutoMovieEngineXpbdJoint[],
+  export function prepareMotors(
     h: number,
+  ): (
+    joints: readonly AutoMovieEngineXpbdJoint[],
     contacts: readonly AutoMovieEngineXpbdWorld.IContact[],
-  ): void {
-    for (const joint of solveXpbdArticulation.motors(joints, h, contacts)) {
-      const parent: AutoMovieEngineXpbdBody = joint.parent;
-      const child: AutoMovieEngineXpbdBody = joint.child;
-      if (!parent.dynamic && !child.dynamic) continue;
-      const base: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
-        parent.orientation,
-        joint.parentFrame().rotation,
-      );
-      const rows: IMotorRow[] = [];
-      for (const [index, motor] of joint.motors.entries())
-        if (motor !== undefined && motor.damping > 0 && motor.maximumTorque > 0)
-          rows.push({
-            axis: AutoMovieEngineQuaternion.rotateVector(
-              base,
-              UNIT[joint.joint.axes[index]!.axis]!,
-            ),
-            motor,
-            fixed: null,
-          });
-      if (rows.length === 0) continue;
-      const pair: IPair = {
-        parent,
-        child,
-        armP: anchorArm(parent, joint.parentFrame().position),
-        armC: anchorArm(child, joint.childFrame().position),
-      };
+  ) => void {
+    const clamp: (
+      rows: readonly IMotorRow[],
+      held: readonly (number | null)[],
+      solution: readonly number[],
+    ) => (number | null)[] = prepareClamp(h);
+    return (
+      joints: readonly AutoMovieEngineXpbdJoint[],
+      contacts: readonly AutoMovieEngineXpbdWorld.IContact[],
+    ): void => {
+      for (const joint of solveXpbdArticulation.motors(joints, h, contacts)) {
+        const parent: AutoMovieEngineXpbdBody = joint.parent;
+        const child: AutoMovieEngineXpbdBody = joint.child;
+        if (!parent.dynamic && !child.dynamic) continue;
+        const base: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+          parent.orientation,
+          joint.parentFrame().rotation,
+        );
+        const rows: IMotorRow[] = [];
+        for (const [index, motor] of joint.motors.entries())
+          if (
+            motor !== undefined &&
+            motor.damping > 0 &&
+            motor.maximumTorque > 0
+          )
+            rows.push({
+              axis: AutoMovieEngineQuaternion.rotateVector(
+                base,
+                axisUnit(joint.joint.axes[index]!.axis),
+              ),
+              motor,
+            });
+        if (rows.length === 0) continue;
+        const pair: IPair = {
+          parent,
+          child,
+          armP: anchorArm(parent, joint.parentFrame().position),
+          armC: anchorArm(child, joint.childFrame().position),
+        };
 
-      // Present relative velocities: the anchors', then each motor axis's.
-      const present: number[] = measure(pair, rows);
-      // Each round holds at least one more motor at its cap, so at most
-      // one round per motor follows the first.
-      let solution: number[] | null = solveBlock(pair, rows, present, h);
-      while (solution !== null && clamp(rows, solution, h))
-        solution = solveBlock(pair, rows, present, h);
-      if (solution === null) continue;
-      const impulse: IImpulse = impulses(rows, solution);
-      AutoMovieEngineXpbdMath.impulse(
-        child,
-        parent,
-        impulse.point,
-        pair.armC,
-        pair.armP,
-      );
-      AutoMovieEngineXpbdMath.spin(child, parent, impulse.angular);
-    }
+        // Present relative velocities: the anchors', then each motor axis's.
+        const present: number[] = measure(pair, rows);
+        const solve: (held: readonly (number | null)[]) => number[] | null =
+          prepareSolveBlock(pair, rows, present, h);
+        // Each round holds at least one more motor at its cap, so at most
+        // one round per motor follows the first.
+        let held: (number | null)[] = rows.map((): null => null);
+        let solution: number[] | null = solve(held);
+        while (solution !== null) {
+          const next: (number | null)[] = clamp(rows, held, solution);
+          if (
+            next.every(
+              (impulse: number | null, index: number): boolean =>
+                (impulse === null) === (held[index] === null),
+            )
+          )
+            break;
+          held = next;
+          solution = solve(held);
+        }
+        if (solution === null) continue;
+        const impulse: IImpulse = impulses(rows, solution);
+        AutoMovieEngineXpbdMath.impulse(
+          child,
+          parent,
+          impulse.point,
+          pair.armC,
+          pair.armP,
+        );
+        AutoMovieEngineXpbdMath.spin(child, parent, impulse.angular);
+      }
+    };
   }
 
   /*
-   * Hold every free motor whose impulse exceeds its cap on that impulse's
-   * direction at the cap; true when any was newly held.
+   * Prepare the holds of a solution: each free motor whose impulse exceeds its
+   * cap on that impulse's direction is held at the cap, the held ones stay.
    */
-  function clamp(
-    rows: readonly IMotorRow[],
-    solution: readonly number[],
+  function prepareClamp(
     h: number,
-  ): boolean {
-    let clamped: boolean = false;
-    rows.forEach((row: IMotorRow, index: number): void => {
-      const mu: number = solution[3 + index]!;
-      const cap: number = AutoMovieEngineXpbdJoint.cap(row.motor, mu, h);
-      if (row.fixed === null && Math.abs(mu) > cap) {
-        row.fixed = Math.sign(mu) * cap;
-        clamped = true;
-      }
-    });
-    return clamped;
+  ): (
+    rows: readonly IMotorRow[],
+    held: readonly (number | null)[],
+    solution: readonly number[],
+  ) => (number | null)[] {
+    return (
+      rows: readonly IMotorRow[],
+      held: readonly (number | null)[],
+      solution: readonly number[],
+    ): (number | null)[] =>
+      rows.map((row: IMotorRow, index: number): number | null => {
+        const mu: number = solution[3 + index]!;
+        const cap: number = AutoMovieEngineXpbdJoint.cap(row.motor, mu, h);
+        const fixed: number | null = held[index]!;
+        return fixed === null && Math.abs(mu) > cap
+          ? Math.sign(mu) * cap
+          : fixed;
+      });
   }
 
   /*
@@ -205,11 +248,6 @@ export namespace solveXpbdJoints {
      * The axis's motor.
      */
     motor: AutoMovieEngineXpbdJoint.IMotor;
-
-    /*
-     * The impulse the row is held at once its cap binds, else null.
-     */
-    fixed: number | null;
   }
 
   /*
@@ -346,48 +384,46 @@ export namespace solveXpbdJoints {
   }
 
   /*
-   * Solve the joint's block: attachment rows `du = -u`, free motor rows `dv_i +
+   * Prepare the joint's block: attachment rows `du = -u`, free motor rows `dv_i +
    * mu_i / (h c_i) = s_i - v_i`, held motor rows `mu_i = fixed`.
    */
-  function solveBlock(
+  function prepareSolveBlock(
     pair: IPair,
     rows: readonly IMotorRow[],
     present: readonly number[],
     h: number,
-  ): number[] | null {
+  ): (held: readonly (number | null)[]) => number[] | null {
     const size: number = 3 + rows.length;
-    const columns: number[][] = [];
-    for (let j: number = 0; j < size; ++j) {
-      const unit: number[] = new Array<number>(size).fill(0);
-      unit[j] = 1;
-      columns.push(respond(pair, rows, unit));
-    }
-    const matrix: number[][] = [];
-    const right: number[] = [];
-    for (let i: number = 0; i < size; ++i) {
+    const units: number[][] = Array.from(
+      { length: size },
+      (_: unknown, i: number): number[] =>
+        Array.from({ length: size }, (_: unknown, j: number): number =>
+          j === i ? 1 : 0,
+        ),
+    );
+    const columns: number[][] = units.map((unit: number[]): number[] =>
+      respond(pair, rows, unit),
+    );
+    const free: number[][] = units.map((_: number[], i: number): number[] => {
       const row: IMotorRow | undefined = i < 3 ? undefined : rows[i - 3];
-      if (row !== undefined && row.fixed !== null) {
-        matrix.push(
-          Array.from({ length: size }, (_: unknown, j: number): number =>
-            j === i ? 1 : 0,
-          ),
-        );
-        right.push(row.fixed);
-        continue;
-      }
-      matrix.push(
-        Array.from(
-          { length: size },
-          (_: unknown, j: number): number =>
-            columns[j]![i]! +
-            (row !== undefined && j === i ? 1 / (h * row.motor.damping) : 0),
+      return columns.map(
+        (column: number[], j: number): number =>
+          column[i]! +
+          (row !== undefined && j === i ? 1 / (h * row.motor.damping) : 0),
+      );
+    });
+    const asked: number[] = units.map((_: number[], i: number): number =>
+      i < 3 ? -present[i]! : rows[i - 3]!.motor.speed - present[i]!,
+    );
+    return (held: readonly (number | null)[]): number[] | null =>
+      AutoMovieEngineMath.solveLinearSystem(
+        free.map((line: number[], i: number): number[] =>
+          i < 3 || held[i - 3] === null ? line : units[i]!,
+        ),
+        asked.map((value: number, i: number): number =>
+          i < 3 ? value : (held[i - 3] ?? value),
         ),
       );
-      right.push(
-        row === undefined ? -present[i]! : row.motor.speed - present[i]!,
-      );
-    }
-    return AutoMovieEngineMath.solveLinearSystem(matrix, right);
   }
 
   /*
@@ -404,11 +440,15 @@ export namespace solveXpbdJoints {
   }
 
   /*
-   * Each joint-frame axis by name.
+   * A joint-frame axis's direction.
    */
-  const UNIT: Readonly<Record<string, IAutoMovieVector3>> = {
-    x: { x: 1, y: 0, z: 0 },
-    y: { x: 0, y: 1, z: 0 },
-    z: { x: 0, y: 0, z: 1 },
-  };
+  function axisUnit(
+    axis: IAutoMoviePhysicalJointAxis["axis"],
+  ): IAutoMovieVector3 {
+    return {
+      x: axis === "x" ? 1 : 0,
+      y: axis === "y" ? 1 : 0,
+      z: axis === "z" ? 1 : 0,
+    };
+  }
 }

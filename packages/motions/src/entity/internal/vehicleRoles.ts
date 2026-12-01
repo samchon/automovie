@@ -11,52 +11,90 @@ import type { vehicleAdmission } from "./vehicleAdmission";
 export function vehicleRoles<Link extends string>(
   vehicle: IAutoMovieVehicle<Link>,
 ): vehicleAdmission.IRole<Link>[] {
-  const list: vehicleAdmission.IRole<Link>[] = [];
-  function add(link: Link, field: string, types: readonly string[]): void {
-    list.push({ link, field, types });
-  }
   const wheels: readonly IAutoMovieVehicle.IWheel<Link>[] =
     vehicle.type === "hull" ? [] : vehicle.wheels;
-  wheels.forEach((wheel: IAutoMovieVehicle.IWheel<Link>, i: number): void => {
-    add(wheel.spin, `vehicle.wheels[${i}].spin`, TURNING);
-    if (wheel.steer !== undefined)
-      add(wheel.steer, `vehicle.wheels[${i}].steer`, BOUNDED);
-    if (wheel.strut !== undefined)
-      add(wheel.strut, `vehicle.wheels[${i}].strut`, SLIDING);
-  });
+  return [
+    ...wheels.flatMap(
+      (
+        wheel: IAutoMovieVehicle.IWheel<Link>,
+        i: number,
+      ): vehicleAdmission.IRole<Link>[] => [
+        role(wheel.spin, `vehicle.wheels[${i}].spin`, TURNING),
+        ...(wheel.steer === undefined
+          ? []
+          : [role(wheel.steer, `vehicle.wheels[${i}].steer`, BOUNDED)]),
+        ...(wheel.strut === undefined
+          ? []
+          : [role(wheel.strut, `vehicle.wheels[${i}].strut`, SLIDING)]),
+      ],
+    ),
+    ...kinds(vehicle),
+  ];
+}
+
+/*
+ * The links a vehicle's own kind names beyond its wheels.
+ */
+function kinds<Link extends string>(
+  vehicle: IAutoMovieVehicle<Link>,
+): vehicleAdmission.IRole<Link>[] {
   switch (vehicle.type) {
     case "ackermann":
-      add(vehicle.column, "vehicle.column", BOUNDED);
-      if (vehicle.accelerator !== undefined)
-        add(vehicle.accelerator.link, "vehicle.accelerator.link", PEDAL);
-      if (vehicle.brake !== undefined)
-        add(vehicle.brake.link, "vehicle.brake.link", PEDAL);
-      break;
+      return [
+        role(vehicle.column, "vehicle.column", BOUNDED),
+        ...(vehicle.accelerator === undefined
+          ? []
+          : [
+              role(
+                vehicle.accelerator.link,
+                "vehicle.accelerator.link",
+                PEDAL,
+              ),
+            ]),
+        ...(vehicle.brake === undefined
+          ? []
+          : [role(vehicle.brake.link, "vehicle.brake.link", PEDAL)]),
+      ];
     case "two-wheel":
-      if (vehicle.fork !== undefined)
-        add(vehicle.fork, "vehicle.fork", BOUNDED);
-      if (vehicle.chain !== undefined)
-        add(vehicle.chain.crank, "vehicle.chain.crank", TURNING);
-      break;
-    case "hull":
-      if (vehicle.oars !== undefined) {
-        const oars: IAutoMovieVehicle.IOars<Link> = vehicle.oars;
-        oars.sweep.forEach((link: Link, i: number): void =>
-          add(link, `vehicle.oars.sweep[${i}]`, BOUNDED),
-        );
-        oars.lift.forEach((link: Link, i: number): void =>
-          add(link, `vehicle.oars.lift[${i}]`, BOUNDED),
-        );
-        (oars.feather ?? []).forEach((link: Link, i: number): void =>
-          add(link, `vehicle.oars.feather[${i}]`, BOUNDED),
-        );
-      }
-      break;
+      return [
+        ...(vehicle.fork === undefined
+          ? []
+          : [role(vehicle.fork, "vehicle.fork", BOUNDED)]),
+        ...(vehicle.chain === undefined
+          ? []
+          : [role(vehicle.chain.crank, "vehicle.chain.crank", TURNING)]),
+      ];
+    case "hull": {
+      if (vehicle.oars === undefined) return [];
+      const oars: IAutoMovieVehicle.IOars<Link> = vehicle.oars;
+      return [
+        ...oars.sweep.map(
+          (link: Link, i: number): vehicleAdmission.IRole<Link> =>
+            role(link, `vehicle.oars.sweep[${i}]`, BOUNDED),
+        ),
+        ...oars.lift.map(
+          (link: Link, i: number): vehicleAdmission.IRole<Link> =>
+            role(link, `vehicle.oars.lift[${i}]`, BOUNDED),
+        ),
+        ...(oars.feather ?? []).map(
+          (link: Link, i: number): vehicleAdmission.IRole<Link> =>
+            role(link, `vehicle.oars.feather[${i}]`, BOUNDED),
+        ),
+      ];
+    }
     case "differential":
     case "tracked":
-      break;
+      return [];
   }
-  return list;
+}
+
+/* A link the sheet names, with its field and the joint types it may be. */
+function role<Link extends string>(
+  link: Link,
+  field: string,
+  types: readonly string[],
+): vehicleAdmission.IRole<Link> {
+  return { link, field, types };
 }
 
 /* A joint about one axis, bounded or not: a wheel's spin, a crank. */

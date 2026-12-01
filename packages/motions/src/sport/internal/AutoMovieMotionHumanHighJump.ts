@@ -26,7 +26,7 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import { AthleticsRunUp } from "./AthleticsRunUp";
 import { GymnasticsFlight } from "./GymnasticsFlight";
 import { GymnasticsMat } from "./GymnasticsMat";
-import { GymnasticsTakeoff } from "./GymnasticsTakeoff";
+import { GymnasticsTakeoff, planTakeoff } from "./GymnasticsTakeoff";
 import { highJumpBar } from "./highJumpBar";
 import { highJumpFlight } from "./highJumpFlight";
 import { prepareGymnasticsFrame } from "./prepareGymnasticsFrame";
@@ -257,9 +257,10 @@ export namespace AutoMovieMotionHumanHighJump {
       ((): number => {
         const projection: IAutoMovieMotionHumanPosture.Projection =
           body.projection;
-        return GymnasticsFlight.centre(
+        return GymnasticsFlight.prepareCentre(
           body,
           model,
+        )(
           {
             ...supine,
             root: {
@@ -274,7 +275,7 @@ export namespace AutoMovieMotionHumanHighJump {
     // The take-off: the centre reaches the requested apex and comes down at the
     // landing place at its lying height.
     const takeoff: IAutoMovieMotionHumanGymnasticsTakeoff.ITakeoff =
-      GymnasticsTakeoff.plan(
+      planTakeoff(
         context,
         (centre: IAutoMovieVector3): IAutoMovieVector3 => {
           const vy: number = riseFrom(centre.y);
@@ -295,9 +296,8 @@ export namespace AutoMovieMotionHumanHighJump {
     const launchFrame: IPlanLaunchFrameResult = ((): IPlanLaunchFrameResult => {
       const projection: IAutoMovieMotionHumanPosture.Projection =
         body.projection;
-      const frozen: ReturnType<typeof GymnasticsFlight.freeze> =
-        GymnasticsFlight.freeze(
-          body,
+      const frozen: ReturnType<ReturnType<typeof GymnasticsFlight.prepareFreeze>> =
+        GymnasticsFlight.prepareFreeze(body)(
           takeoff.plan.posture(off, undefined, projection),
         );
       return {

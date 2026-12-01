@@ -9,39 +9,52 @@ import { squareHumanFrameVector } from "./squareHumanFrameVector";
  * The ray that finds a palm's place behind the head: from outside the head
  * toward its centre, turned from straight behind toward the side about the
  * head's vertical.
- * Parameter back: The `headBack` region's point, world metres.
- * Parameter outward: The region's outward normal.
- * Parameter across: The head link's +X, the body's left.
  * Parameter radius: The head's radius, metres.
  * Parameter side: The hand's side.
- * Parameter turn: The turn from straight behind, radians.
- * Returns: Where the ray starts and its direction.
+ * Returns: The reader of the head's place (the `headBack` region's point and
+ * outward normal, world metres, and the head link's +X, the body's left). It
+ * returns the reader of the turn from straight behind, by its cosine and sine:
+ * where the ray starts and its direction.
  */
-export function rayHumanBehindHead(
+export function prepareRayHumanBehindHead(
+  radius: number,
+  side: AutoMovieHumanSide,
+): (
   back: IAutoMovieVector3,
   outward: IAutoMovieVector3,
   across: IAutoMovieVector3,
-  radius: number,
-  side: AutoMovieHumanSide,
-  turn: number,
-): IHumanBehindHeadRay {
-  const lateral: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-    squareHumanFrameVector(
-      AutoMovieEngineVector3.scale(across, side === "left" ? 1 : -1),
+) => (cosine: number, sine: number) => IHumanBehindHeadRay {
+  const sign: number = side === "left" ? 1 : -1;
+  return (
+    back: IAutoMovieVector3,
+    outward: IAutoMovieVector3,
+    across: IAutoMovieVector3,
+  ): ((cosine: number, sine: number) => IHumanBehindHeadRay) => {
+    const lateral: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
+      squareHumanFrameVector(
+        AutoMovieEngineVector3.scale(across, sign),
+        outward,
+      ),
+    );
+    const centre: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
+      back,
       outward,
-    ),
-  );
-  const away: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
-    AutoMovieEngineVector3.scale(outward, Math.cos(turn)),
-    lateral,
-    Math.sin(turn),
-  );
-  return {
-    from: AutoMovieEngineVector3.addScaled(
-      AutoMovieEngineVector3.addScaled(back, outward, -radius),
-      away,
-      HUMAN_BEHIND_HEAD_OUTSIDE,
-    ),
-    direction: AutoMovieEngineVector3.scale(away, -1),
+      -radius,
+    );
+    return (cosine: number, sine: number): IHumanBehindHeadRay => {
+      const away: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
+        AutoMovieEngineVector3.scale(outward, cosine),
+        lateral,
+        sine,
+      );
+      return {
+        from: AutoMovieEngineVector3.addScaled(
+          centre,
+          away,
+          HUMAN_BEHIND_HEAD_OUTSIDE,
+        ),
+        direction: AutoMovieEngineVector3.scale(away, -1),
+      };
+    };
   };
 }

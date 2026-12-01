@@ -156,7 +156,7 @@ export function prepareHumanMountFlight(
             ),
           }
         : laid;
-    return { share, hip, goal };
+    return { ratio: share, hip, goal };
     };
   }
   return { left: prepareSide("left"), right: prepareSide("right") };
@@ -258,7 +258,7 @@ export namespace HumanMountFlight {
     /*
      * How far through its flight the leg is, 0 to 1.
      */
-    share: number;
+    ratio: number;
 
     /*
      * The leg's hip joint, world metres.

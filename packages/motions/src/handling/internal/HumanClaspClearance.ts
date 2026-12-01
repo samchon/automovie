@@ -21,7 +21,7 @@ import { humanGripChain } from "../../compose/internal/humanGripChain";
 import { humanCollidersReading } from "../../posture/internal/HumanColliders";
 
 /*
- * The geometry of the clasp's clearance test (`HumanClasp.choose`): each
+ * The geometry of the clasp's clearance test (`HumanClasp.prepareChoose`): each
  * candidate hand's phalanx capsules and the partner candidate's forearm
  * collider, placed once per candidate, and the least signed gap between them,
  * queried per pair.

@@ -1,50 +1,65 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineKeyframeSearch,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { StaggerPendulum } from "./StaggerPendulum";
 import type { staggerRecover } from "./staggerRecover";
-import { staggerTransfer } from "./staggerTransfer";
+import { prepareStaggerTransfer } from "./staggerTransfer";
 
 /*
- * Read the pendulum's held-pressure spans at action-local seconds.
+ * Prepare the readers of the pendulum's held-pressure spans at action-local
+ * seconds.
  * Parameter phases: The pendulum's spans, in the order it integrated them, their
  * starts nondecreasing.
  * Parameter w: The pendulum frequency, radians per second.
  * Parameter centre: The entry centre, world metres.
  * Returns: Readers of travel, pressure and extrapolation.
  */
-export function staggerPendulumTrajectories(
+export function prepareStaggerPendulumTrajectories(
   phases: readonly staggerRecover.IPhase[],
   w: number,
   centre: IAutoMovieVector3,
 ): staggerRecover.ITrajectories {
+  // A weight shift's closed form up to its span's end (`staggerTransfer`), then
+  // the held pressure at its end; a held span in closed form throughout.
+  const spans: readonly IStaggerPendulumTrajectoriesSpan[] = phases.map(
+    (phase: staggerRecover.IPhase): IStaggerPendulumTrajectoriesSpan => {
+      if (phase.to === undefined || phase.span === undefined)
+        return { phase, start: phase };
+      const transfer: ReturnType<typeof prepareStaggerTransfer> =
+        prepareStaggerTransfer(phase, phase.to, phase.span, w);
+      return {
+        phase,
+        transfer,
+        span: phase.span,
+        start: transfer(phase.span),
+      };
+    },
+  );
+
   // The last span whose start is at or before the second: the spans' starts
   // never decrease, as the pendulum appends each at its own clock.
-  function phaseAt(seconds: number): IStaggerPendulumTrajectoriesPhaseAt {
-    let lo: number = 0;
-    let hi: number = phases.length - 1;
-    while (lo < hi) {
-      const mid: number = (lo + hi + 1) >> 1;
-      if (phases[mid]!.from <= seconds) lo = mid;
-      else hi = mid - 1;
-    }
-    const phase: staggerRecover.IPhase = phases[lo]!;
-    return { phase, u: Math.max(0, seconds - phase.from) };
-  }
-
-  // A span's state u seconds in: a weight shift's closed form up to its
-  // end (`staggerTransfer`), then the held pressure at its end; a held span
-  // in closed form throughout.
-  function stateAt(seconds: number): IStaggerPendulumTrajectoriesStateAtStart {
-    const { phase, u }: ReturnType<typeof phaseAt> = phaseAt(seconds);
-    let start: IStaggerPendulumTrajectoriesStateAtStart = phase;
+  function stateAt(t: number): IStaggerPendulumTrajectoriesStateAtStart {
+    const found: IStaggerPendulumTrajectoriesSpan =
+      spans[
+        Math.max(
+          0,
+          AutoMovieEngineKeyframeSearch.firstAfter(
+            spans.length,
+            (index: number): number => spans[index]!.phase.from,
+            t,
+          ) - 1,
+        )
+      ]!;
+    const u: number = Math.max(0, t - found.phase.from);
     let rest: number = u;
-    if (phase.to !== undefined && phase.span !== undefined) {
-      if (u <= phase.span)
-        return staggerTransfer(phase, phase.to, phase.span, w, u);
-      start = staggerTransfer(phase, phase.to, phase.span, w, phase.span);
-      rest = u - phase.span;
+    if (found.transfer !== undefined && found.span !== undefined) {
+      if (u <= found.span) return found.transfer(u);
+      rest = u - found.span;
     }
+    const start: IStaggerPendulumTrajectoriesStateAtStart = found.start;
     const ch: number = Math.cosh(w * rest);
     const sh: number = Math.sinh(w * rest);
     const off: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
@@ -67,13 +82,11 @@ export function staggerPendulumTrajectories(
     };
   }
   return {
-    trajectory: (seconds: number): IAutoMovieVector3 => stateAt(seconds).s,
-    pressure: (seconds: number): IAutoMovieVector3 =>
-      StaggerPendulum.flat(
-        AutoMovieEngineVector3.add(centre, stateAt(seconds).p),
-      ),
-    extrapolated: (seconds: number): IAutoMovieVector3 => {
-      const { s, v }: ReturnType<typeof stateAt> = stateAt(seconds);
+    trajectory: (t: number): IAutoMovieVector3 => stateAt(t).s,
+    pressure: (t: number): IAutoMovieVector3 =>
+      StaggerPendulum.flat(AutoMovieEngineVector3.add(centre, stateAt(t).p)),
+    extrapolated: (t: number): IAutoMovieVector3 => {
+      const { s, v }: ReturnType<typeof stateAt> = stateAt(t);
       return StaggerPendulum.flat(
         AutoMovieEngineVector3.add(
           centre,
@@ -93,11 +106,13 @@ type IStaggerPendulumTrajectoriesStateAtStart = {
   p: IAutoMovieVector3;
 };
 
-
 /*
- * The record of `IStaggerPendulumTrajectoriesPhaseAt`'s site.
+ * One prepared span: its phase, the weight shift's reader and seconds when it
+ * has one, and the state its held pressure starts from.
  */
-type IStaggerPendulumTrajectoriesPhaseAt = {
+type IStaggerPendulumTrajectoriesSpan = {
   phase: staggerRecover.IPhase;
-  u: number;
+  transfer?: ReturnType<typeof prepareStaggerTransfer>;
+  span?: number;
+  start: IStaggerPendulumTrajectoriesStateAtStart;
 };

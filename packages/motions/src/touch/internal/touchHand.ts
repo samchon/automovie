@@ -78,6 +78,9 @@ export function touchHand(
     target,
     side === first ? site : undefined,
   );
+  // The region's reader, the same for every read of this hand.
+  const placed: ReturnType<ReturnType<typeof touchRegion.prepareReader>> =
+    region(target);
   // A ruled or drawn site already lies off the region's point by up to
   // its radius; the hand lands about the site only in the room that
   // radius has left, so the touch stays within it of the region
@@ -92,7 +95,7 @@ export function touchHand(
           0,
           radius -
             AutoMovieEngineVector3.distance(
-              region(target)(entry, 0).point,
+              placed(entry, 0).point,
               unsited(target, leaning)(entry, 0).point,
             ),
         );
@@ -109,10 +112,7 @@ export function touchHand(
   const { lay, tangent, axis } = laid(side, target);
 
   // Where the hand arrives on its region, on the reached posture.
-  const arrival: IAutoMovieMotionHumanTouchSite.IFrame = region(target)(
-    reached,
-    0,
-  );
+  const arrival: IAutoMovieMotionHumanTouchSite.IFrame = placed(reached, 0);
 
   // A hand that meets its place end on runs from its elbow, so the
   // elbow's place is settled with the hand and serves as the hint too.
@@ -144,13 +144,14 @@ export function touchHand(
       axis,
       p.elbow,
     );
+  const rests: ReturnType<typeof resting> = resting(side);
   return touchPrimitive({
     body,
     clock,
     side,
     rest: humanArmAnglesAngles(context.entry.pose, side),
     effector,
-    region: touchHold.region(clock, region(target), felt(target, leaning)),
+    region: touchHold.prepareRegion(clock, placed, felt(target, leaning)),
     kind,
     count,
     tangent,
@@ -190,7 +191,7 @@ export function touchHand(
     ...(target.kind === "self"
       ? { on: body.surfaces.regions[target.region].bone }
       : {}),
-    ...(resting(side).length === 0 ? {} : { rests: resting(side) }),
+    ...(rests.length === 0 ? {} : { rests }),
     ...(p.prop !== undefined && side === first
       ? { fingers: "keep" as const }
       : {}),
@@ -198,12 +199,12 @@ export function touchHand(
     ...(support === undefined || standoff > 0 ? {} : { contact: support }),
     ...(target.kind === "person"
       ? {
-          others: touchHold.others(context, target, clock),
-          perceived: touchHold.perceived(
+          others: touchHold.prepareOthers(context, target, clock),
+          perceived: touchHold.preparePerceived(
             context,
             target,
             clock,
-            region(target),
+            placed,
           ),
         }
       : p.tracking === "observed"
@@ -236,17 +237,17 @@ export namespace touchHand {
      */
     region: (
       target: IAutoMovieMotionTarget,
-    ) => ReturnType<ReturnType<typeof touchRegion.reader>>;
+    ) => ReturnType<ReturnType<typeof touchRegion.prepareReader>>;
 
     /*
      * The first hand's region without its site.
      */
-    unsited: ReturnType<typeof touchRegion.reader>;
+    unsited: ReturnType<typeof touchRegion.prepareReader>;
 
     /*
      * A region as the hand lying on a person feels it.
      */
-    felt: ReturnType<typeof touchRegion.reader>;
+    felt: ReturnType<typeof touchRegion.prepareReader>;
 
     /*
      * Whether the stance leans.

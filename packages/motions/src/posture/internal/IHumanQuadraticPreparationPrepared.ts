@@ -30,23 +30,4 @@ export interface IHumanQuadraticPreparationPrepared {
    * `fixed`), copied; absent for the ten passes.
    */
   fixed?: IHumanQuadraticPreparationScaling;
-
-  /*
-   * Disposable n-entry scaling work, fully reset before use and excluded from
-   * returned scaled cores.
-   */
-  scaling: IPreparedScaling;
-}
-
-interface IPreparedScaling {
-  /*
-   * Current column-scale proposals, overwritten from curvature norms before
-   * each pass.
-   */
-  dx: Float64Array;
-
-  /*
-   * Current curvature norms, reset to positive zero before each reduction.
-   */
-  curvature: Float64Array;
 }

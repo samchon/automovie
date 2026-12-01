@@ -48,14 +48,16 @@ export function driveAckermann<Link extends string>(
     vehicle.rear,
     trajectory,
   );
-  function rest(link: Link): IAutoMovieTransform {
-    return wheels.frames[
-      props.entity.rig.bones.findIndex(
-        (bone: (typeof props.entity.rig.bones)[number]): boolean =>
-          bone.bone === link,
-      )
-    ]!;
-  }
+  // Each wheel's spin frame at rest, found once by its link.
+  const rests: IAutoMovieTransform[] = vehicle.wheels.map(
+    (wheel: IAutoMovieVehicle.IWheel<Link>): IAutoMovieTransform =>
+      wheels.frames[
+        props.entity.rig.bones.findIndex(
+          (bone: (typeof props.entity.rig.bones)[number]): boolean =>
+            bone.bone === wheel.spin,
+        )
+      ]!,
+  );
   const coupled: string[] = props.entity.rig.bones
       .filter(
         (bone: (typeof props.entity.rig.bones)[number]): boolean =>
@@ -67,6 +69,30 @@ export function driveAckermann<Link extends string>(
       .map(
         (bone: (typeof props.entity.rig.bones)[number]): string => bone.bone,
       );
+  // The knuckles the lock leaves to their wheel's own angle, on the side of
+  // the vehicle their wheel sits.
+  const knuckles: IKnuckle<Link>[] = vehicle.wheels.flatMap(
+    (wheel: IAutoMovieVehicle.IWheel<Link>, i: number): IKnuckle<Link>[] =>
+      wheel.steer !== undefined && !coupled.includes(wheel.steer)
+        ? [{ link: wheel.steer, left: rests[i]!.translation.x > 0 }]
+        : [],
+  );
+  const struts: IStrut<Link>[] = vehicle.wheels.flatMap(
+    (wheel: IAutoMovieVehicle.IWheel<Link>, i: number): IStrut<Link>[] =>
+      wheel.strut !== undefined ? [{ link: wheel.strut, index: i }] : [],
+  );
+  const load: (speed: number) => number = prepareLoad(vehicle);
+  const accelerator: IPedal<Link> | null =
+    vehicle.accelerator === undefined
+      ? null
+      : {
+          link: vehicle.accelerator.link,
+          press: preparePress(vehicle.accelerator),
+        };
+  const brake: IPedal<Link> | null =
+    vehicle.brake === undefined
+      ? null
+      : { link: vehicle.brake.link, press: preparePress(vehicle.brake) };
   const fit:
     | vehicleRide.Fitted
     | IAutoMovieMotionVehicleDriveFailure
@@ -77,8 +103,11 @@ export function driveAckermann<Link extends string>(
           props.surface,
           trajectory,
           vehicle.wheels.map(
-            (wheel: IAutoMovieVehicle.IWheel<Link>): IAutoMovieVector3 => {
-              const centre: IAutoMovieVector3 = rest(wheel.spin).translation;
+            (
+              wheel: IAutoMovieVehicle.IWheel<Link>,
+              i: number,
+            ): IAutoMovieVector3 => {
+              const centre: IAutoMovieVector3 = rests[i]!.translation;
               return { x: centre.x, y: centre.y - wheel.radius, z: centre.z };
             },
           ),
@@ -95,12 +124,12 @@ export function driveAckermann<Link extends string>(
   return {
     pose: (
       state: IAutoMovieMotionTrajectory.IState,
-      seconds: number,
+      t: number,
     ): IAutoMovieMotionPose<Link> => {
-      // The chassis and struts use the same support fit at this second.
+      // The chassis and struts use the same support fit at this time.
       const supported: IAutoMovieMotionGroundFit.IFit | undefined = fit?.(
         state,
-        seconds,
+        t,
       );
       const placement: IAutoMovieTransform =
         supported?.placement ?? state.placement;
@@ -109,7 +138,7 @@ export function driveAckermann<Link extends string>(
         rotation: placement.rotation,
       };
       const offset: IAutoMovieTransform | undefined =
-        sprung?.sample(seconds).offset;
+        sprung?.sample(t).offset;
       const root: IAutoMovieRigidTransform =
         offset === undefined
           ? base
@@ -117,7 +146,7 @@ export function driveAckermann<Link extends string>(
               position: offset.translation,
               rotation: offset.rotation,
             });
-      const travels: Partial<Record<Link, number>> = wheels.spins(seconds);
+      const travels: Partial<Record<Link, number>> = wheels.spins(t);
       // The lock admitted every bend, so the geometry admits every state.
       const steer: IAutoMovieMotionVehicle.ISteer = (
         AutoMovieEngineMotionVehicle.ackermann({
@@ -129,28 +158,17 @@ export function driveAckermann<Link extends string>(
         }) as IAutoMovieMotionVehicle.ISuccess
       ).value;
       travels[vehicle.column] = vehicle.ratio * steer.mean;
-      for (const wheel of vehicle.wheels)
-        if (wheel.steer !== undefined && !coupled.includes(wheel.steer))
-          travels[wheel.steer] =
-            rest(wheel.spin).translation.x > 0 ? steer.left : steer.right;
+      for (const knuckle of knuckles)
+        travels[knuckle.link] = knuckle.left ? steer.left : steer.right;
       if (supported !== undefined) {
         const residuals: number[] = supported.residuals;
-        vehicle.wheels.forEach(
-          (wheel: IAutoMovieVehicle.IWheel<Link>, i: number): void => {
-            if (wheel.strut !== undefined) travels[wheel.strut] = residuals[i]!;
-          },
-        );
+        for (const strut of struts) travels[strut.link] = residuals[strut.index]!;
       }
-      const gain: number = state.acceleration + load(vehicle, state.speed);
+      const gain: number = state.acceleration + load(state.speed);
       const standing: boolean = state.speed === 0 && state.acceleration === 0;
-      if (vehicle.accelerator !== undefined)
-        travels[vehicle.accelerator.link] = press(
-          vehicle.accelerator,
-          gain,
-          standing,
-        );
-      if (vehicle.brake !== undefined)
-        travels[vehicle.brake.link] = press(vehicle.brake, -gain, standing);
+      if (accelerator !== null)
+        travels[accelerator.link] = accelerator.press(gain, standing);
+      if (brake !== null) travels[brake.link] = brake.press(-gain, standing);
       return { root, links: {}, travels };
     },
     cycles: wheels.cycles,
@@ -165,30 +183,49 @@ export function driveAckermann<Link extends string>(
  * vehicle moves (SAE J1263's coast-down model), none at rest or without a
  * stated load.
  */
-function load<Link extends string>(
+function prepareLoad<Link extends string>(
   vehicle: IAutoMovieVehicleAckermann<Link>,
-  speed: number,
-): number {
+): (speed: number) => number {
   const resistance: IAutoMovieVehicle.IResistance | undefined =
     vehicle.resistance;
-  if (resistance === undefined || speed === 0) return 0;
-  return (
-    AutoMovieEngineGravity.STANDARD * resistance.rolling +
-    resistance.drag * speed * speed
-  );
+  return (speed: number): number => {
+    if (resistance === undefined || speed === 0) return 0;
+    return (
+      AutoMovieEngineGravity.STANDARD * resistance.rolling +
+      resistance.drag * speed * speed
+    );
+  };
 }
 
 /*
  * A pedal's value for the acceleration it answers: in proportion up to full,
  * or its hold while the vehicle stands still.
  */
-function press<Link extends string>(
+function preparePress<Link extends string>(
   pedal: IAutoMovieVehicle.IPedal<Link>,
-  acceleration: number,
-  standing: boolean,
-): number {
-  if (standing) return pedal.hold ?? 0;
-  return (
-    pedal.travel * Math.min(1, Math.max(0, acceleration / pedal.acceleration))
-  );
+): (acceleration: number, standing: boolean) => number {
+  return (acceleration: number, standing: boolean): number => {
+    if (standing) return pedal.hold ?? 0;
+    return (
+      pedal.travel * Math.min(1, Math.max(0, acceleration / pedal.acceleration))
+    );
+  };
+}
+
+/* A knuckle left to its wheel's own angle: its link and the vehicle's side. */
+interface IKnuckle<Link extends string> {
+  link: Link;
+  left: boolean;
+}
+
+/* A strut and the index of the wheel whose residual it takes. */
+interface IStrut<Link extends string> {
+  link: Link;
+  index: number;
+}
+
+/* A pedal's link and its value for an acceleration. */
+interface IPedal<Link extends string> {
+  link: Link;
+  press: (acceleration: number, standing: boolean) => number;
 }

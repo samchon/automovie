@@ -61,16 +61,17 @@ import { HumanColliderPlacement } from "../../posture/internal/HumanColliderPlac
  */
 export namespace touchHold {
   /*
-   * Whether the hand lies on its region at a second.
+   * Whether the hand lies on its region at a time.
    * Parameter clock: The touch's clock.
-   * Parameter seconds: Seconds since the action's start.
-   * Returns: True strictly between `ready` and `relax`.
+   * Returns: For a time since the action's start, true strictly between `ready`
+   * and `relax`.
    */
-  export function holding(
+  export function prepareHolding(
     clock: IAutoMovieMotionClock,
-    seconds: number,
-  ): boolean {
-    return seconds > clock.at("ready") && seconds < clock.at("relax");
+  ): (t: number) => boolean {
+    const ready: number = clock.at("ready");
+    const relax: number = clock.at("relax");
+    return (t: number): boolean => t > ready && t < relax;
   }
 
   /*
@@ -85,14 +86,14 @@ export namespace touchHold {
   >(context: Context): Context {
     return {
       ...context,
-      aim: (target: IAutoMovieMotionTarget, seconds: number): IFeltResult => {
-        if (target.kind !== "person") return context.aim(target, seconds);
+      aim: (target: IAutoMovieMotionTarget, t: number): IFeltResult => {
+        if (target.kind !== "person") return context.aim(target, t);
         const other: IAutoMovieMotionHumanPerformerReader = context.performer(
           target.subject,
         );
         return StrikingBody.region(
           other.body,
-          other.bones(seconds - HumanPerception.HELD, [
+          other.bones(t - HumanPerception.HELD, [
             other.body.surfaces.regions[target.region].bone,
           ]),
           target.region,
@@ -106,23 +107,22 @@ export namespace touchHold {
    * Parameter clock: The touch's clock.
    * Parameter perceived: The region as the touch reads it on the way.
    * Parameter held: The region as the touch reads it while the hand is on it.
-   * Returns: The region at a posture and a second since the action's start.
+   * Returns: The region at a posture and a time since the action's start.
    */
-  export function region(
+  export function prepareRegion(
     clock: IAutoMovieMotionClock,
     perceived: IAutoMovieMotionHumanTouch.ITouch["region"],
     held: IAutoMovieMotionHumanTouch.ITouch["region"],
   ): IAutoMovieMotionHumanTouch.ITouch["region"] {
-    const ready: number = clock.at("ready");
-    const relax: number = clock.at("relax");
+    const holding: (t: number) => boolean = prepareHolding(clock);
     return (
       posture: IAutoMovieMotionHumanPosture,
-      seconds: number,
+      t: number,
       projection?: Parameters<IAutoMovieMotionHumanTouch.ITouch["region"]>[2],
     ): IAutoMovieMotionHumanTouchSite.IFrame =>
-      seconds > ready && seconds < relax
-        ? held(posture, seconds, projection)
-        : perceived(posture, seconds, projection);
+      holding(t)
+        ? held(posture, t, projection)
+        : perceived(posture, t, projection);
   }
 
   /*
@@ -134,18 +134,15 @@ export namespace touchHold {
    * Parameter context: The action's context.
    * Parameter target: The partner and the region the hand is laid on.
    * Parameter clock: The touch's clock.
-   * Returns: The colliders at a second since the action's start, `clear` and
+   * Returns: The colliders at a time since the action's start, `clear` and
    * `rests`: where the partner was a feedback delay before during the hold,
    * where the performer saw them a reaction time earlier otherwise.
    */
-  export function others(
+  export function prepareOthers(
     context: Pick<IAutoMovieMotionHumanActionContext, OthersContext>,
     target: IPerceivedTarget,
     clock: IAutoMovieMotionClock,
-  ): (
-    posture: IAutoMovieMotionHumanPosture,
-    seconds: number,
-  ) => IPerceivedResult2 {
+  ): (posture: IAutoMovieMotionHumanPosture, t: number) => IPerceivedResult2 {
     const partner: IAutoMovieMotionHumanPerformerReader = context.performer(
       target.subject,
     );
@@ -157,18 +154,12 @@ export namespace touchHold {
     const requested: readonly AutoMovieHumanoidBone[] = humanColliderBones(
       partner.body,
     );
-    const ready: number = clock.at("ready");
-    const relax: number = clock.at("relax");
-    return (
-      _: IAutoMovieMotionHumanPosture,
-      seconds: number,
-    ): IPerceivedResult2 => {
+    const holding: (t: number) => boolean = prepareHolding(clock);
+    return (_: IAutoMovieMotionHumanPosture, t: number): IPerceivedResult2 => {
       const bones: ReturnType<typeof partner.bones> = partner.bones(
         context.start +
-          seconds -
-          (seconds > ready && seconds < relax
-            ? HumanPerception.HELD
-            : HumanPerception.REACTION),
+          t -
+          (holding(t) ? HumanPerception.HELD : HumanPerception.REACTION),
         requested,
       );
       const placed: IAutoMovieMotionHumanColliders.IPlaced[] =
@@ -197,23 +188,27 @@ export namespace touchHold {
    * Returns: The region and the colliders at the touch's start, at any posture
    * and second.
    */
-  export function perceived(
+  export function preparePerceived(
     context: Pick<IAutoMovieMotionHumanActionContext, PerceivedContext>,
     target: IPerceivedTarget,
     clock: IAutoMovieMotionClock,
     perceived: IAutoMovieMotionHumanTouch.ITouch["region"],
   ): IPerceivedResult {
-    const at: number = clock.at("start");
-    const colliders: ReturnType<typeof others> = others(context, target, clock);
+    const start: number = clock.at("start");
+    const colliders: ReturnType<typeof prepareOthers> = prepareOthers(
+      context,
+      target,
+      clock,
+    );
     return {
       region: (
         posture: IAutoMovieMotionHumanPosture,
-        _seconds: number,
+        _t: number,
         projection?: Parameters<IAutoMovieMotionHumanTouch.ITouch["region"]>[2],
       ): IAutoMovieMotionHumanTouchSite.IFrame =>
-        perceived(posture, at, projection),
+        perceived(posture, start, projection),
       others: (posture: IAutoMovieMotionHumanPosture): IPerceivedResult2 =>
-        colliders(posture, at),
+        colliders(posture, start),
     };
   }
 
@@ -230,27 +225,27 @@ export namespace touchHold {
    * manner, tangent, touching surface and elbow.
    * Parameter bones: The entry's resolved bones.
    * Parameter effector: The touching surface.
-   * Parameter placed: The touch's region reader (`touchRegion.reader`).
+   * Parameter placed: The touch's region reader (`touchRegion.prepareReader`).
    * Returns: Each hand's lay and travel's tangent, given the hand and its
    * target.
    */
-  export function lay(
+  export function prepareLay(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanTouch.IParams>,
     bones: IAutoMovieResolvedBones,
     effector: IAutoMovieMotionHumanTouchEffector.IEffector,
-    placed: ReturnType<typeof touchRegion.reader>,
+    placed: ReturnType<typeof touchRegion.prepareReader>,
   ): Lay {
     const p: IAutoMovieMotionHumanTouch.IParams = context.params;
     const travel: number =
       HUMAN_TOUCH_FORM_FORMS[p.kind ?? "pat"].travel *
       context.body.measure.hand *
       motionManner(context, p.manner).extent;
+    const tangent: IAutoMovieMotionHumanTouchForm.Tangent = p.tangent ?? "up";
+    const reach: boolean = p.effector === "forefinger";
     return (
       side: AutoMovieHumanSide,
       target: IAutoMovieMotionTarget,
     ): ILaid => {
-      const tangent: IAutoMovieMotionHumanTouchForm.Tangent = p.tangent ?? "up";
-      const reach: boolean = p.effector === "forefinger";
       // A hand laid on another person's limb lies along it (`limb`): a flat
       // hand across a curved segment sinks its fingers into it.
       const limb: IAutoMovieVector3 | undefined =
@@ -338,7 +333,7 @@ type IPerceivedResult = {
   region: IAutoMovieMotionHumanTouch.ITouch["region"];
   others: (
     posture: IAutoMovieMotionHumanPosture,
-    seconds: number,
+    t: number,
   ) => IPerceivedResult2;
 };
 
@@ -373,7 +368,7 @@ type RubbedPlace = "point" | "normal";
 
 /*
  * The tangent a hand on the performer's own region travels on
- * (`touchHold.lay`).
+ * (`touchHold.prepareLay`).
  */
 function rubbed(
   body: IAutoMovieMotionHumanBody,

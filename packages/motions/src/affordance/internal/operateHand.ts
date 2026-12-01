@@ -1,8 +1,10 @@
 import {
+  AutoMovieEngineKeyframeSearch,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
+  AutoMovieHumanLimb,
   AutoMovieHumanSide,
   IAutoMovieAffordance,
   IAutoMovieMotionClock,
@@ -58,8 +60,8 @@ export function operateHand(
       target: insertion.target,
       wrist: (
         posture: IAutoMovieMotionHumanPosture,
-        progress: number,
-      ): IAutoMovieVector3 => insertion.wrist(posture, progress).point,
+        ratio: number,
+      ): IAutoMovieVector3 => insertion.wrist(posture, ratio).point,
     };
   }
   const options: IAutoMovieMotionHumanTarget.IHand = {
@@ -84,8 +86,13 @@ export function operateHand(
         a.id === part.articulation && a.kind === "crank",
     );
   const rolls: boolean = mechanism.kind === "knob" && !crank;
-  const strokeStart: number = props.clock.at("strokeStart");
-  const strokeEnd: number = props.clock.at("strokeEnd");
+  const start: number = props.clock.at("strokeStart");
+  const end: number = props.clock.at("strokeEnd");
+  // The hand's turn a quarter about up, the side's way, read by every sample.
+  const quarter: IAutoMovieQuaternion = AutoMovieEngineQuaternion.fromAxisAngle(
+    { x: 0, y: 1, z: 0 },
+    side === "left" ? -90 : 90,
+  );
   // The hand's target rows, the surface's offset read once.
   const emit: ReturnType<typeof prepareHumanArmTargetTarget> =
     prepareHumanArmTargetTarget(
@@ -96,38 +103,35 @@ export function operateHand(
     );
 
   // Every part query retains the original adjacent-float inverse, including
-  // runtime queries: progress can map multiple seconds to the same value.
-  function reached(progress: number): number {
-    let lo: number = strokeStart;
-    let hi: number = strokeEnd;
-    if (progress <= 0) return lo;
-    if (progress >= 1) return hi;
+  // runtime queries: a ratio can map multiple times to the same value.
+  function reached(ratio: number): number {
+    let lo: number = start;
+    let hi: number = end;
+    if (ratio <= 0) return lo;
+    if (ratio >= 1) return hi;
     for (;;) {
       const mid: number = (lo + hi) / 2;
       if (mid === lo || mid === hi) return mid;
-      if (props.clock.progress("strokeStart", "strokeEnd", mid) < progress)
+      if (props.clock.progress("strokeStart", "strokeEnd", mid) < ratio)
         lo = mid;
       else hi = mid;
     }
   }
   function frame(
     posture: IAutoMovieMotionHumanPosture,
-    progress: number,
-    seconds?: number,
+    ratio: number,
+    t?: number,
   ): IOperateHandFrame {
-    const now: ReturnType<typeof operateState.at> =
+    const now: ReturnType<ReturnType<typeof operateState.prepare>> =
       props.part === undefined
-        ? rigid!(progress)
+        ? rigid!(ratio)
         : {
             // At an actual second the part is where it is then, so a reach to a
             // moving part intercepts it; a plan-time read takes its stroke time.
-            ...props.part.place(
-              progress,
-              context.start + (seconds ?? reached(progress)),
-            ),
+            ...props.part.place(ratio, context.start + (t ?? reached(ratio))),
             roll:
               rolls && mechanism.kind === "knob"
-                ? mechanism.turn * progress
+                ? mechanism.turn * ratio
                 : 0,
           };
     const up: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
@@ -174,13 +178,7 @@ export function operateHand(
               )
             : mechanism.kind === "knob"
               ? AutoMovieEngineQuaternion.rotateVector(spin, ahead)
-              : AutoMovieEngineQuaternion.rotateVector(
-                  AutoMovieEngineQuaternion.fromAxisAngle(
-                    up,
-                    side === "left" ? -90 : 90,
-                  ),
-                  ahead,
-                ),
+              : AutoMovieEngineQuaternion.rotateVector(quarter, ahead),
     };
   }
   if (
@@ -212,24 +210,24 @@ export function operateHand(
       const elbow: operateHand.Bend = operateHand.bend(
         context,
         side,
-        (progress: number) => {
+        (ratio: number) => {
           const placed: IAutoMovieMotionHumanHand.IWrist = wrist.place(
-            rigid(progress).point,
+            rigid(ratio).point,
           );
           return { wrist: placed.point, rotation: placed.rotation };
         },
       );
       return {
-        target: (posture, progress) => {
-          const point: IAutoMovieVector3 = rigid(progress).point;
+        target: (posture, ratio) => {
+          const point: IAutoMovieVector3 = rigid(ratio).point;
           return emit({
             point,
             rotation: wrist.rotation,
-            bend: elbow(posture, progress, wrist.place(point).point),
+            bend: elbow(posture, ratio, wrist.place(point).point),
             ...(contact.curl === undefined ? {} : { curl: contact.curl }),
           });
         },
-        wrist: (_posture, progress) => wrist.place(rigid(progress).point).point,
+        wrist: (_posture, ratio) => wrist.place(rigid(ratio).point).point,
       };
     }
   }
@@ -241,8 +239,8 @@ export function operateHand(
   const elbow: operateHand.Bend = operateHand.bend(
     context,
     side,
-    (progress: number) => {
-      const current: ReturnType<typeof frame> = frame(entry, progress);
+    (ratio: number) => {
+      const current: ReturnType<typeof frame> = frame(entry, ratio);
       const turned: ReturnType<typeof hand.frame> = hand.frame(
         entry,
         current.place.normal,
@@ -257,14 +255,10 @@ export function operateHand(
   return {
     target: (
       posture: IAutoMovieMotionHumanPosture,
-      progress: number,
-      seconds?: number,
+      ratio: number,
+      t?: number,
     ): IAutoMovieMotionHumanArmTarget.ITarget => {
-      const current: ReturnType<typeof frame> = frame(
-        posture,
-        progress,
-        seconds,
-      );
+      const current: ReturnType<typeof frame> = frame(posture, ratio, t);
       const turned: ReturnType<typeof hand.frame> = hand.frame(
         posture,
         current.place.normal,
@@ -273,20 +267,16 @@ export function operateHand(
       return emit({
         point: current.place.point,
         rotation: turned.rotation,
-        bend: elbow(posture, progress, turned.place(current.place.point).point),
+        bend: elbow(posture, ratio, turned.place(current.place.point).point),
         ...(options.curl === undefined ? {} : { curl: options.curl }),
       });
     },
     wrist: (
       posture: IAutoMovieMotionHumanPosture,
-      progress: number,
-      seconds?: number,
+      ratio: number,
+      t?: number,
     ): IAutoMovieVector3 => {
-      const current: ReturnType<typeof frame> = frame(
-        posture,
-        progress,
-        seconds,
-      );
+      const current: ReturnType<typeof frame> = frame(posture, ratio, t);
       return hand.wrist(posture, current.place, current.forward).point;
     },
   };
@@ -299,12 +289,12 @@ export namespace operateHand {
    */
   export type Bend = (
     posture: IAutoMovieMotionHumanPosture,
-    progress: number,
+    ratio: number,
     wrist: IAutoMovieVector3,
   ) => IAutoMovieVector3;
 
   /*
-   * The least intervals of progress the elbow's knots are refined to.
+   * The least intervals of ratio the elbow's knots are refined to.
    */
   export const FINEST: number = 1 / 64;
 
@@ -333,7 +323,7 @@ export namespace operateHand {
   export function bend(
     context: IAutoMovieMotionHumanActionContext,
     side: AutoMovieHumanSide,
-    at: (progress: number) => {
+    at: (ratio: number) => {
       wrist: IAutoMovieVector3;
       rotation: IAutoMovieQuaternion;
     },
@@ -341,13 +331,14 @@ export namespace operateHand {
     const body: IAutoMovieMotionHumanBody = context.body;
     const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
     const tolerance: number = HUMAN_ARM_TRAJECTORY_TOLERANCE / 1000;
+    const limb: AutoMovieHumanLimb = `${side}Arm`;
     // The elbow's place in the arm's frame on a posture with a wrist.
     function local(
       posture: IAutoMovieMotionHumanPosture,
       wrist: IAutoMovieVector3,
       elbow: IAutoMovieVector3,
     ): IAutoMovieVector3 {
-      const frame: IArmFrame = armFrame(checkHumanReach(body, posture, `${side}Arm`, wrist).root, wrist);
+      const frame: IArmFrame = armFrame(checkHumanReach(body, posture, limb, wrist).root, wrist);
       const offset: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
         elbow,
         frame.shoulder,
@@ -363,7 +354,7 @@ export namespace operateHand {
       wrist: IAutoMovieVector3,
       place: IAutoMovieVector3,
     ): IAutoMovieVector3 {
-      const frame: IArmFrame = armFrame(checkHumanReach(body, posture, `${side}Arm`, wrist).root, wrist);
+      const frame: IArmFrame = armFrame(checkHumanReach(body, posture, limb, wrist).root, wrist);
       return AutoMovieEngineVector3.add(
         frame.shoulder,
         AutoMovieEngineVector3.add(
@@ -375,11 +366,11 @@ export namespace operateHand {
         ),
       );
     }
-    function solved(progress: number): IKnot {
+    function solved(ratio: number): IKnot {
       const asked: {
         wrist: IAutoMovieVector3;
         rotation: IAutoMovieQuaternion;
-      } = at(progress);
+      } = at(ratio);
       const elbow: IAutoMovieVector3 = AutoMovieMotionHumanBend.solve({
         body,
         posture: entry,
@@ -389,7 +380,7 @@ export namespace operateHand {
         fallback: "hang",
       });
       return {
-        progress,
+        ratio,
         wrist: asked.wrist,
         elbow,
         place: local(entry, asked.wrist, elbow),
@@ -397,8 +388,8 @@ export namespace operateHand {
     }
     const knots: IKnot[] = [solved(0), solved(1)];
     function refine(a: IKnot, b: IKnot): IKnot[] {
-      if (b.progress - a.progress <= FINEST) return [];
-      const middle: IKnot = solved((a.progress + b.progress) / 2);
+      if (b.ratio - a.ratio <= FINEST) return [];
+      const middle: IKnot = solved((a.ratio + b.ratio) / 2);
       const carried: IAutoMovieVector3 = world(
         entry,
         middle.wrist,
@@ -411,32 +402,39 @@ export namespace operateHand {
     knots.splice(1, 0, ...refine(knots[0]!, knots[1]!));
     return (
       posture: IAutoMovieMotionHumanPosture,
-      progress: number,
+      ratio: number,
       wrist: IAutoMovieVector3,
     ): IAutoMovieVector3 => {
-      const p: number = Math.min(1, Math.max(0, progress));
-      let i: number = 1;
-      while (i < knots.length - 1 && knots[i]!.progress < p) ++i;
+      const p: number = Math.min(1, Math.max(0, ratio));
+      const i: number = Math.min(
+        knots.length - 1,
+        Math.max(
+          1,
+          AutoMovieEngineKeyframeSearch.firstAtOrAfter(
+            knots.length,
+            (index: number): number => knots[index]!.ratio,
+            p,
+          ),
+        ),
+      );
       const a: IKnot = knots[i - 1]!;
       const b: IKnot = knots[i]!;
-      const share: number =
-        b.progress > a.progress
-          ? (p - a.progress) / (b.progress - a.progress)
-          : 0;
+      const u: number =
+        b.ratio > a.ratio ? (p - a.ratio) / (b.ratio - a.ratio) : 0;
       return world(
         posture,
         wrist,
-        AutoMovieEngineVector3.lerp(a.place, b.place, share),
+        AutoMovieEngineVector3.lerp(a.place, b.place, u),
       );
     };
   }
 
   /*
-   * An elbow solved at a knot: the progress, the wrist, the elbow's place in
+   * An elbow solved at a knot: the ratio, the wrist, the elbow's place in
    * the world and in the arm's frame on the entry posture.
    */
   interface IKnot {
-    progress: number;
+    ratio: number;
     wrist: IAutoMovieVector3;
     elbow: IAutoMovieVector3;
     place: IAutoMovieVector3;
@@ -511,13 +509,13 @@ type IOperateHandFramePlace = {
 type IOperateHandResult = {
   target: (
     posture: IAutoMovieMotionHumanPosture,
-    progress: number,
-    seconds?: number,
+    ratio: number,
+    t?: number,
   ) => IAutoMovieMotionHumanArmTarget.ITarget;
   wrist: (
     posture: IAutoMovieMotionHumanPosture,
-    progress: number,
-    seconds?: number,
+    ratio: number,
+    t?: number,
   ) => IAutoMovieVector3;
 };
 

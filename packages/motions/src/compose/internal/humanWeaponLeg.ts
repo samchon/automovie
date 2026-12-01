@@ -4,7 +4,9 @@ import {
 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
   AutoMovieMotionHumanChannel,
+  IAutoMovieHumanoidSurfaces,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanResolveHumanPosture,
   IAutoMovieResolvedBone,
@@ -23,50 +25,70 @@ import { HUMAN_WEAPON_ENDS } from "./HUMAN_WEAPON_ENDS";
  * Parameter body: The performer's body.
  * Parameter trajectory: The action's free trajectory.
  * Parameter side: The leg's side.
- * Parameter seconds: Film seconds.
- * Returns: The four axis ends, world metres.
+ * Parameter prepared: The leg's endpoint reader, where its plan prepared one.
+ * Returns: The four axis ends at a film second, world metres.
  */
-export function humanWeaponLeg(
+export function prepareHumanWeaponLeg(
   body: IAutoMovieMotionHumanBody,
   trajectory: HumanWeaponTrajectory,
   side: AutoMovieHumanSide,
-  seconds: number,
+  prepared?: IHumanPoseBones,
+): (
+  t: number,
   near?: IAutoMovieMotionHumanResolveHumanPosture.INear,
   kept?: (
     seeds: IAutoMovieMotionHumanResolveHumanPosture.ISeeded["seeds"],
   ) => void,
-  prepared?: IHumanPoseBones,
-): IAutoMovieVector3[] {
-  const bones: IAutoMovieResolvedBones = HumanWeaponBones(
-    body,
-    trajectory,
-    seconds,
-    HUMAN_WEAPON_ENDS[`${side}Leg`],
-    LEG_CHANNELS[side],
-    near,
-    kept,
-    prepared,
-  );
-  const foot: IAutoMovieResolvedBone =
-    bones[AutoMovieEngineBoneIndex[`${side}Foot`]]!;
-  return [
-    bones[AutoMovieEngineBoneIndex[`${side}UpperLeg`]]!.worldPosition,
-    bones[AutoMovieEngineBoneIndex[`${side}LowerLeg`]]!.worldPosition,
-    foot.worldPosition,
-    AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
-      body.surfaces.sockets[side === "left" ? "ballLeft" : "ballRight"],
-      foot,
-    ).point,
-  ];
+) => IAutoMovieVector3[] {
+  const left: boolean = side === "left";
+  const ends: readonly AutoMovieHumanoidBone[] = left
+    ? HUMAN_WEAPON_ENDS.leftLeg
+    : HUMAN_WEAPON_ENDS.rightLeg;
+  // A striking leg depends on its base and trunk, while arms are fitted later
+  // and cannot move it.
+  const channels: readonly AutoMovieMotionHumanChannel[] = left
+    ? ["root", "trunk", "leftLeg"]
+    : ["root", "trunk", "rightLeg"];
+  const hip: number = left
+    ? AutoMovieEngineBoneIndex.leftUpperLeg
+    : AutoMovieEngineBoneIndex.rightUpperLeg;
+  const knee: number = left
+    ? AutoMovieEngineBoneIndex.leftLowerLeg
+    : AutoMovieEngineBoneIndex.rightLowerLeg;
+  const ankle: number = left
+    ? AutoMovieEngineBoneIndex.leftFoot
+    : AutoMovieEngineBoneIndex.rightFoot;
+  const ball: (
+    bone: IAutoMovieResolvedBone,
+  ) => IAutoMovieHumanoidSurfaces.IPlaceResult =
+    AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(
+      left
+        ? body.surfaces.sockets.ballLeft
+        : body.surfaces.sockets.ballRight,
+    );
+  return (
+    t: number,
+    near?: IAutoMovieMotionHumanResolveHumanPosture.INear,
+    kept?: (
+      seeds: IAutoMovieMotionHumanResolveHumanPosture.ISeeded["seeds"],
+    ) => void,
+  ): IAutoMovieVector3[] => {
+    const bones: IAutoMovieResolvedBones = HumanWeaponBones(
+      body,
+      trajectory,
+      t,
+      ends,
+      channels,
+      near,
+      kept,
+      prepared,
+    );
+    const foot: IAutoMovieResolvedBone = bones[ankle]!;
+    return [
+      bones[hip]!.worldPosition,
+      bones[knee]!.worldPosition,
+      foot.worldPosition,
+      ball(foot).point,
+    ];
+  };
 }
-
-/*
- * A striking leg depends on its base and trunk, while arms are fitted later and
- * cannot move it.
- */
-const LEG_CHANNELS: Readonly<
-  Record<AutoMovieHumanSide, readonly AutoMovieMotionHumanChannel[]>
-> = {
-  left: ["root", "trunk", "leftLeg"],
-  right: ["root", "trunk", "rightLeg"],
-};

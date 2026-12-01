@@ -15,62 +15,49 @@ import { operateInsert } from "./operateInsert";
  * a knob turned about it, a slider's handle along it, a leaf's handle about its
  * hinge line (a door's vertical through the point it names, or the line's own
  * axis), an insertion's socket depth. A prop that articulates poses its own
- * part instead (`operateDrive.part`).
+ * part instead (`operateDrive.preparePart`).
  */
 export namespace operateState {
   /*
-   * The moving part's place at a progress of its movement.
+   * Prepare the moving part's place at a ratio of its movement: a rigid
+   * mechanism's fixed axis geometry, before its ratio varies.
    * Parameter mechanism: The mechanism.
    * Parameter place: The part's place at rest: its point and outward normal.
    * Parameter hinge: The hinge line, for a leaf: a point of it, and its unit axis,
    * the vertical when absent.
-   * Parameter progress: 0 at rest, 1 at the end of the movement.
+   * Parameter ratio: 0 at rest, 1 at the end of the movement.
    * Returns: The point and the normal, and the roll about the normal in
-   * degrees.
-   */
-  export function at(
-    mechanism: IAutoMovieMotionHumanOperate.IMechanism,
-    place: IAutoMovieMotionHumanOperateState.IAtPlace,
-    hinge: IAutoMovieMotionHumanOperateDrive.IHinge | undefined,
-    progress: number,
-  ): IAutoMovieMotionHumanOperateState.IAtResult {
-    return prepare(mechanism, place, hinge)(progress);
-  }
-
-  /*
-   * Prepare a rigid mechanism's fixed axis geometry before its progress varies.
-   * Parameter mechanism: The unchanged authored mechanism and travel.
-   * Parameter place: Its initial world point and outward normal.
-   * Parameter hinge: Its fixed hinge line when it swings.
-   * Returns: The actual point, normal and roll at each supplied progress.
+   * degrees, at each supplied ratio.
    */
   export function prepare(
     mechanism: IAutoMovieMotionHumanOperate.IMechanism,
     place: IAutoMovieMotionHumanOperateState.IAtPlace,
     hinge: IAutoMovieMotionHumanOperateDrive.IHinge | undefined,
-  ): (progress: number) => IAutoMovieMotionHumanOperateState.IAtResult {
+  ): (ratio: number) => IAutoMovieMotionHumanOperateState.IAtResult {
     const n: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(place.normal);
     switch (mechanism.kind) {
-      case "button":
-        return (progress: number): IAutoMovieMotionHumanOperateState.IAtResult => ({
+      case "button": {
+        const press: number = -operateDrive.amount(mechanism);
+        return (ratio: number): IAutoMovieMotionHumanOperateState.IAtResult => ({
           point: AutoMovieEngineVector3.add(
             place.point,
-            AutoMovieEngineVector3.scale(n, -operateDrive.amount(mechanism) * progress),
+            AutoMovieEngineVector3.scale(n, press * ratio),
           ),
           normal: n,
           roll: 0,
         });
+      }
       case "knob":
-        return (progress: number): IAutoMovieMotionHumanOperateState.IAtResult => ({
+        return (ratio: number): IAutoMovieMotionHumanOperateState.IAtResult => ({
           point: place.point,
           normal: n,
-          roll: mechanism.turn * progress,
+          roll: mechanism.turn * ratio,
         });
       case "slider":
-        return (progress: number): IAutoMovieMotionHumanOperateState.IAtResult => ({
+        return (ratio: number): IAutoMovieMotionHumanOperateState.IAtResult => ({
           point: AutoMovieEngineVector3.add(
             place.point,
-            AutoMovieEngineVector3.scale(n, mechanism.travel * progress),
+            AutoMovieEngineVector3.scale(n, mechanism.travel * ratio),
           ),
           normal: n,
           roll: 0,
@@ -85,9 +72,9 @@ export namespace operateState {
           AutoMovieEngineVector3.dot(AutoMovieEngineVector3.cross(axis, arm), n) >= 0 ? 1 : -1;
         const turning: ReturnType<typeof AutoMovieEngineQuaternion.prepareAxisAngle> =
           AutoMovieEngineQuaternion.prepareAxisAngle(axis);
-        return (progress: number): IAutoMovieMotionHumanOperateState.IAtResult => {
+        return (ratio: number): IAutoMovieMotionHumanOperateState.IAtResult => {
           const turn: ReturnType<typeof turning> = turning(
-            sign * mechanism.swing * progress,
+            sign * mechanism.swing * ratio,
           );
           return {
             point: AutoMovieEngineVector3.add(foot, AutoMovieEngineQuaternion.rotateVector(turn, arm)),
@@ -96,15 +83,18 @@ export namespace operateState {
           };
         };
       }
-      case "insert":
-        return (progress: number): IAutoMovieMotionHumanOperateState.IAtResult => ({
+      case "insert": {
+        const depth: ReturnType<typeof operateInsert.prepareDepth> =
+          operateInsert.prepareDepth(mechanism);
+        return (ratio: number): IAutoMovieMotionHumanOperateState.IAtResult => ({
           point: AutoMovieEngineVector3.add(
             place.point,
-            AutoMovieEngineVector3.scale(n, -operateInsert.depth(mechanism, progress)),
+            AutoMovieEngineVector3.scale(n, -depth(ratio)),
           ),
           normal: n,
           roll: 0,
         });
+      }
     }
   }
 }

@@ -4,11 +4,13 @@ import {
 } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanArmGeometry,
+  IAutoMovieMotionHumanArmJacobian,
   IAutoMovieMotionHumanJacobian,
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { HUMAN_ARM_SURFACE_PROBE } from "./HUMAN_ARM_SURFACE_PROBE";
 import { HumanArmJacobian } from "./HumanArmJacobian";
 import { HumanArmShapes } from "./HumanArmShapes";
 import { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
@@ -21,29 +23,46 @@ import type { HumanArmSegment } from "./HumanArmSegment";
  * The Jacobians of every probe, the contact and the hand's rotation of every
  * arm at every inner waypoint; an outer waypoint's are empty.
  * Parameter c: The context.
- * Parameter x: Each arm's coordinates at each waypoint.
- * Parameter at: The iterate's evaluation.
- * Returns: Per arm and waypoint, its Jacobians.
+ * Returns: The reader, at each arm's coordinates at each waypoint and the
+ * iterate's evaluation, of its Jacobians per arm and waypoint.
  */
-export function HumanArmTrajectoryJacobians(
+export function prepareHumanArmTrajectoryJacobians(
   c: HumanArmTrajectoryModel.IContext,
+): (
   x: readonly (readonly number[])[][],
   at: HumanArmTrajectoryModel.IEvaluation,
-): IHumanArmTrajectoryJacobiansJacobian[][] {
-  return x.map(
+) => IHumanArmTrajectoryJacobiansJacobian[][] {
+  const waypoints: readonly (readonly WaypointJacobian[])[] = c.frames.map(
     (
-      arm: readonly (readonly number[])[],
+      frames: readonly IAutoMovieMotionHumanArmGeometry.IFrame[],
       a: number,
-    ): IHumanArmTrajectoryJacobiansJacobian[] =>
-      arm.map(
+    ): WaypointJacobian[] =>
+      frames.map(
         (
-          _: readonly number[],
+          _: IAutoMovieMotionHumanArmGeometry.IFrame,
           k: number,
-        ): IHumanArmTrajectoryJacobiansJacobian =>
-          humanArmWaypointJacobian(c, x, at, a, k),
+        ): WaypointJacobian => prepareHumanArmWaypointJacobian(c, a, k),
       ),
   );
+  return (
+    x: readonly (readonly number[])[][],
+    at: HumanArmTrajectoryModel.IEvaluation,
+  ): IHumanArmTrajectoryJacobiansJacobian[][] =>
+    waypoints.map(
+      (
+        arm: readonly WaypointJacobian[],
+      ): IHumanArmTrajectoryJacobiansJacobian[] =>
+        arm.map(
+          (read: WaypointJacobian): IHumanArmTrajectoryJacobiansJacobian =>
+            read(x, at),
+        ),
+    );
 }
+
+/*
+ * The Jacobians of one arm at one waypoint.
+ */
+type WaypointJacobian = ReturnType<typeof prepareHumanArmWaypointJacobian>;
 
 /*
  * The hair the hand is turned by, coordinate units, in the rotation-vector
@@ -56,168 +75,211 @@ export const HUMAN_ARM_TRAJECTORY_JACOBIANS_HAIR: number = 1e-4;
  * probe's, the contact's and the hand rotation's columns at an inner
  * waypoint, empty arrays and no move at an outer one.
  * Parameter c: The context.
- * Parameter x: Each arm's coordinates at each waypoint.
- * Parameter at: The iterate's evaluation.
  * Parameter a: The arm.
  * Parameter k: The waypoint.
- * Returns: Its Jacobians.
+ * Returns: The reader of its Jacobians, at each arm's coordinates at each
+ * waypoint and the iterate's evaluation.
  */
-export function humanArmWaypointJacobian(
+export function prepareHumanArmWaypointJacobian(
   c: HumanArmTrajectoryModel.IContext,
-  x: readonly (readonly number[])[][],
-  at: HumanArmTrajectoryModel.IEvaluation,
   a: number,
   k: number,
-): IHumanArmTrajectoryJacobiansJacobian {
-  const v: readonly number[] = x[a]![k]!;
-
-  // Each probe's columns as numbers, three a free coordinate, made into
-  // vectors only for the probes a row reads (`probe`).
-  const inner: boolean = HumanArmTrajectoryModel.inner(c, k);
-  const columns: number = c.free[a]!.length;
-  const rows: Float64Array | undefined = inner
-    ? new Float64Array(at.placed[a]![k]!.probes.length * columns * 3)
-    : undefined;
-  const entry: IHumanArmTrajectoryJacobiansJacobian = {
-    probe: (probe: number): IAutoMovieVector3[] => {
-      const start: number = 3 * columns * probe;
-      const out: IAutoMovieVector3[] = [];
-      if (rows !== undefined && start >= 0 && start < rows.length)
-        for (let f: number = 0; f < columns; ++f)
-          out.push({
-            x: rows[start + 3 * f]!,
-            y: rows[start + 3 * f + 1]!,
-            z: rows[start + 3 * f + 2]!,
-          });
-      return out;
-    },
-    pad: [],
-    hand: [],
-    move: 0,
-    segments: [],
-  };
-  if (rows === undefined) return entry;
+): (
+  x: readonly (readonly number[])[][],
+  at: HumanArmTrajectoryModel.IEvaluation,
+) => IHumanArmTrajectoryJacobiansJacobian {
+  if (!HumanArmTrajectoryModel.prepareInner(c)(k))
+    return (): IHumanArmTrajectoryJacobiansJacobian => ({
+      probe: (): IAutoMovieVector3[] => [],
+      pad: [],
+      hand: [],
+      move: 0,
+      segments: [],
+    });
+  const free: readonly number[] = c.free[a]!;
+  const columns: number = free.length;
   const site: HumanArmTrajectoryModel.ISite | undefined = c.sites[a]![k];
-  const here: IAutoMovieMotionHumanArmGeometry.IPlaced = at.placed[a]![k]!;
   const frame: IAutoMovieMotionHumanArmGeometry.IFrame = c.frames[a]![k]!;
-  const contact: IAutoMovieVector3 | undefined =
-    site === undefined
-      ? undefined
-      : AutoMovieEngineVector3.subtract(
-          HumanArmTrajectoryPairs.pad(here, site.contact),
-          here.wrist,
-        );
-  // Turned with the hand about the site's free axis (`HumanArmTrajectoryPairs.held`): the twist
-  // leaves the least angle, so the angle's slope is the swing's alone.
-  const target: IAutoMovieQuaternion | undefined =
-    site?.rotation === undefined
-      ? undefined
-      : HumanArmTrajectoryPairs.held(
-          HumanArmTrajectoryPairs.located(
-            c,
-            (arm: number): IAutoMovieMotionHumanArmGeometry.IPlaced =>
-              at.placed[arm]![k]!,
-            a,
-            k,
+  const columnsAt: ReturnType<typeof HumanArmJacobian.prepareColumns> =
+    HumanArmJacobian.prepareColumns(c.setups[a]!, frame, free);
+  // The segment each probe rides, by its index.
+  const riding: readonly HumanArmTrajectoryModel.Segment[] = Array.from(
+    { length: HUMAN_ARM_SURFACE_PROBE + frame.owners.length },
+    (_: unknown, i: number): HumanArmTrajectoryModel.Segment =>
+      HumanArmShapes.segment(frame, i),
+  );
+  return (
+    x: readonly (readonly number[])[][],
+    at: HumanArmTrajectoryModel.IEvaluation,
+  ): IHumanArmTrajectoryJacobiansJacobian => {
+    const here: IAutoMovieMotionHumanArmGeometry.IPlaced = at.placed[a]![k]!;
+
+    // Each probe's columns as numbers, three a free coordinate, made into
+    // vectors only for the probes a row reads (`probe`).
+    const rows: Float64Array = new Float64Array(
+      here.probes.length * columns * 3,
+    );
+    const contact: ReturnType<typeof preparePointMotion> | undefined =
+      site === undefined
+        ? undefined
+        : preparePointMotion(
+            AutoMovieEngineVector3.subtract(
+              HumanArmTrajectoryPairs.pad(here, site.contact),
+              here.wrist,
+            ),
+          );
+    // Turned with the hand about the site's free axis (`HumanArmTrajectoryPairs.held`): the twist
+    // leaves the least angle, so the angle's slope is the swing's alone.
+    const target: IAutoMovieQuaternion | undefined =
+      site?.rotation === undefined
+        ? undefined
+        : HumanArmTrajectoryPairs.held(
+            HumanArmTrajectoryPairs.located(
+              c,
+              (arm: number): IAutoMovieMotionHumanArmGeometry.IPlaced =>
+                at.placed[arm]![k]!,
+              a,
+              k,
+              site,
+            ),
             site,
-          ),
-          site,
-          here.hand,
-        );
-  for (const column of HumanArmJacobian.columns(
-    c.setups[a]!,
-    frame,
-    v,
-    here,
-    c.free[a]!,
-  )) {
-    const frames: Record<HumanArmSegment, IHumanArmTrajectoryJacobiansMotion> = {
-      upper: motion(column.upper),
-      lower: motion(column.lower),
-      hand: motion(column.hand),
-    };
-    entry.segments.push(frames);
-    if (contact !== undefined)
-      entry.pad.push(pointMotion(frames.hand, contact));
+            here.hand,
+          );
     // The hand's rotation residual is taken about the site's rotation
     // where it stands at this evaluation (`HumanArmTrajectoryPairs.located`:
     // a site riding the other arm turns with it), so its slope is taken
     // about the same reference.
-    if (target !== undefined)
-      entry.hand.push(humanArmTurnedJacobian(target, here.hand, column.hand.angular));
-  }
-  const scratch: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
-  for (let i: number = 0; i < here.probes.length; ++i) {
-    const segment: HumanArmTrajectoryModel.Segment = HumanArmShapes.segment(frame, i);
-    const owner: keyof (typeof entry.segments)[number] =
-      segment === "upperArm"
-        ? "upper"
-        : segment === "lowerArm"
-          ? "lower"
-          : "hand";
-    const origin: IAutoMovieVector3 =
-      owner === "upper"
-        ? here.shoulder
-        : owner === "lower"
-          ? here.elbow
-          : here.wrist;
-    const point: IAutoMovieVector3 = here.probes[i]![0];
-    const x: number = point.x - origin.x;
-    const y: number = point.y - origin.y;
-    const z: number = point.z - origin.z;
-    let offset: number = 3 * i * columns;
-    let sum: number = 0;
-    for (const column of entry.segments) {
-      const twist: IHumanArmTrajectoryJacobiansMotion = column[owner];
-      const o: IAutoMovieVector3 = twist.omega;
-      scratch.x = twist.origin.x + (o.y * z - o.z * y) * 1000;
-      scratch.y = twist.origin.y + (o.z * x - o.x * z) * 1000;
-      scratch.z = twist.origin.z + (o.x * y - o.y * x) * 1000;
-      rows[offset++] = scratch.x;
-      rows[offset++] = scratch.y;
-      rows[offset++] = scratch.z;
-      sum += AutoMovieEngineVector3.length(scratch);
+    const turned: ReturnType<typeof prepareHumanArmTurnedJacobian> | undefined =
+      target === undefined
+        ? undefined
+        : prepareHumanArmTurnedJacobian(target, here.hand);
+    const read: readonly IAutoMovieMotionHumanArmJacobian.IColumn[] =
+      columnsAt(x[a]![k]!, here);
+    const segments: IHumanArmTrajectoryJacobiansJacobian["segments"] = read.map(
+      (
+        column: IAutoMovieMotionHumanArmJacobian.IColumn,
+      ): IHumanArmTrajectoryJacobiansJacobian["segments"][number] => ({
+        upper: motion(column.upper),
+        lower: motion(column.lower),
+        hand: motion(column.hand),
+      }),
+    );
+    let move: number = 0;
+    const scratch: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
+    for (let i: number = 0; i < here.probes.length; ++i) {
+      const segment: HumanArmTrajectoryModel.Segment = riding[i]!;
+      const origin: IAutoMovieVector3 =
+        segment === "upperArm"
+          ? here.shoulder
+          : segment === "lowerArm"
+            ? here.elbow
+            : here.wrist;
+      const point: IAutoMovieVector3 = here.probes[i]![0];
+      const dx: number = point.x - origin.x;
+      const dy: number = point.y - origin.y;
+      const dz: number = point.z - origin.z;
+      let offset: number = 3 * i * columns;
+      let sum: number = 0;
+      for (const column of segments) {
+        const twist: IHumanArmTrajectoryJacobiansMotion =
+          segment === "upperArm"
+            ? column.upper
+            : segment === "lowerArm"
+              ? column.lower
+              : column.hand;
+        const o: IAutoMovieVector3 = twist.omega;
+        scratch.x = twist.origin.x + (o.y * dz - o.z * dy) * 1000;
+        scratch.y = twist.origin.y + (o.z * dx - o.x * dz) * 1000;
+        scratch.z = twist.origin.z + (o.x * dy - o.y * dx) * 1000;
+        rows[offset++] = scratch.x;
+        rows[offset++] = scratch.y;
+        rows[offset++] = scratch.z;
+        sum += AutoMovieEngineVector3.length(scratch);
+      }
+      move = Math.max(move, sum);
     }
-    entry.move = Math.max(entry.move, sum);
-  }
-  return entry;
+    return {
+      probe: (probe: number): IAutoMovieVector3[] => {
+        const start: number = 3 * columns * probe;
+        const out: IAutoMovieVector3[] = [];
+        if (start >= 0 && start < rows.length)
+          for (let f: number = 0; f < columns; ++f)
+            out.push({
+              x: rows[start + 3 * f]!,
+              y: rows[start + 3 * f + 1]!,
+              z: rows[start + 3 * f + 2]!,
+            });
+        return out;
+      },
+      pad:
+        contact === undefined
+          ? []
+          : segments.map(
+              (
+                column: IHumanArmTrajectoryJacobiansJacobian["segments"][number],
+              ): IAutoMovieVector3 => contact(column.hand),
+            ),
+      hand:
+        turned === undefined
+          ? []
+          : read.map(
+              (
+                column: IAutoMovieMotionHumanArmJacobian.IColumn,
+              ): IAutoMovieVector3 => turned(column.hand.angular),
+            ),
+      move,
+      segments,
+    };
+  };
 }
 
 /*
  * The motion of a point riding one of an arm's segments, per coordinate: the
  * segment's origin's motion plus its turn about it.
- * Parameter at: The iterate's evaluation.
- * Parameter jac: The iterate's Jacobians.
  * Parameter b: The arm.
  * Parameter k: The waypoint.
- * Parameter owner: The segment the point rides.
- * Parameter p: The point, world metres.
- * Returns: Its motion, millimetres per coordinate unit, a column per free
- * coordinate.
+ * Returns: The reader of its motion, millimetres per coordinate unit, a column
+ * per free coordinate, at the iterate's evaluation and Jacobians, the segment
+ * the point rides and the point, world metres.
  */
-export function humanArmCarriedJacobian(
-  at: HumanArmTrajectoryModel.IEvaluation,
-  jac: readonly (readonly IHumanArmTrajectoryJacobiansJacobian[])[],
+export function prepareHumanArmCarriedJacobian(
   b: number,
   k: number,
+): (
+  at: HumanArmTrajectoryModel.IEvaluation,
+  jac: readonly (readonly IHumanArmTrajectoryJacobiansJacobian[])[],
   owner: HumanArmSegment,
   p: IAutoMovieVector3,
-): IAutoMovieVector3[] {
-  const placed: IAutoMovieMotionHumanArmGeometry.IPlaced = at.placed[b]![k]!;
-  const origin: IAutoMovieVector3 =
-    owner === "upper"
-      ? placed.shoulder
-      : owner === "lower"
-        ? placed.elbow
-        : placed.wrist;
-  const offset: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-    p,
-    origin,
-  );
-  return jac[b]![k]!.segments.map(
-    (column: Record<HumanArmSegment, IHumanArmTrajectoryJacobiansMotion>): IAutoMovieVector3 =>
-      pointMotion(column[owner], offset),
-  );
+) => IAutoMovieVector3[] {
+  return (
+    at: HumanArmTrajectoryModel.IEvaluation,
+    jac: readonly (readonly IHumanArmTrajectoryJacobiansJacobian[])[],
+    owner: HumanArmSegment,
+    p: IAutoMovieVector3,
+  ): IAutoMovieVector3[] => {
+    const placed: IAutoMovieMotionHumanArmGeometry.IPlaced = at.placed[b]![k]!;
+    const origin: IAutoMovieVector3 =
+      owner === "upper"
+        ? placed.shoulder
+        : owner === "lower"
+          ? placed.elbow
+          : placed.wrist;
+    const moved: ReturnType<typeof preparePointMotion> = preparePointMotion(
+      AutoMovieEngineVector3.subtract(p, origin),
+    );
+    return jac[b]![k]!.segments.map(
+      (
+        column: IHumanArmTrajectoryJacobiansJacobian["segments"][number],
+      ): IAutoMovieVector3 =>
+        moved(
+          owner === "upper"
+            ? column.upper
+            : owner === "lower"
+              ? column.lower
+              : column.hand,
+        ),
+    );
+  };
 }
 
 /*
@@ -227,55 +289,57 @@ export function humanArmCarriedJacobian(
  * at a residual off the site is kept.
  * Parameter site: The site's rotation.
  * Parameter hand: The hand's rotation.
- * Parameter omega: The hand's turn per coordinate unit, radians.
- * Returns: Degrees per coordinate unit.
+ * Returns: The reader, at the hand's turn per coordinate unit, radians, of the
+ * degrees per coordinate unit.
  */
-export function humanArmTurnedJacobian(
+export function prepareHumanArmTurnedJacobian(
   site: IAutoMovieQuaternion,
   hand: IAutoMovieQuaternion,
-  omega: IAutoMovieVector3,
-): IAutoMovieVector3 {
-  const size: number = AutoMovieEngineVector3.length(omega);
-  if (size === 0) return { x: 0, y: 0, z: 0 };
-  const axis: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
-    omega,
-    1 / size,
-  );
-  function read(sign: number): IAutoMovieVector3 {
-    return HumanArmTrajectoryPairs.rotationVector(
-      site,
-      AutoMovieEngineQuaternion.multiply(
-        AutoMovieEngineQuaternion.fromAxisAngle(
-          axis,
-          (sign * HUMAN_ARM_TRAJECTORY_JACOBIANS_HAIR * size * 180) / Math.PI,
-        ),
-        hand,
-      ),
+): (omega: IAutoMovieVector3) => IAutoMovieVector3 {
+  return (omega: IAutoMovieVector3): IAutoMovieVector3 => {
+    const size: number = AutoMovieEngineVector3.length(omega);
+    if (size === 0) return { x: 0, y: 0, z: 0 };
+    const axis: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+      omega,
+      1 / size,
     );
-  }
-  return AutoMovieEngineVector3.scale(
-    AutoMovieEngineVector3.subtract(read(1), read(-1)),
-    1 / (2 * HUMAN_ARM_TRAJECTORY_JACOBIANS_HAIR),
-  );
+    function read(sign: number): IAutoMovieVector3 {
+      return HumanArmTrajectoryPairs.rotationVector(
+        site,
+        AutoMovieEngineQuaternion.multiply(
+          AutoMovieEngineQuaternion.fromAxisAngle(
+            axis,
+            (sign * HUMAN_ARM_TRAJECTORY_JACOBIANS_HAIR * size * 180) / Math.PI,
+          ),
+          hand,
+        ),
+      );
+    }
+    return AutoMovieEngineVector3.scale(
+      AutoMovieEngineVector3.subtract(read(1), read(-1)),
+      1 / (2 * HUMAN_ARM_TRAJECTORY_JACOBIANS_HAIR),
+    );
+  };
 }
 
 /*
- * Complete a fresh cross-product vector as a point's motion in millimetres.
- * Each component keeps the original origin + cross-component * 1000 grouping;
- * only this unobserved fresh vector is written before return.
+ * A point's motion in millimetres at its offset from its segment's origin. Each
+ * component keeps the origin + cross-component * 1000 grouping; only the fresh
+ * cross product is written before return.
  */
-function pointMotion(
-  motion: IHumanArmTrajectoryJacobiansMotion,
+function preparePointMotion(
   offset: IAutoMovieVector3,
-): IAutoMovieVector3 {
-  const out: IAutoMovieVector3 = AutoMovieEngineVector3.cross(
-    motion.omega,
-    offset,
-  );
-  out.x = motion.origin.x + out.x * 1000;
-  out.y = motion.origin.y + out.y * 1000;
-  out.z = motion.origin.z + out.z * 1000;
-  return out;
+): (motion: IHumanArmTrajectoryJacobiansMotion) => IAutoMovieVector3 {
+  return (motion: IHumanArmTrajectoryJacobiansMotion): IAutoMovieVector3 => {
+    const out: IAutoMovieVector3 = AutoMovieEngineVector3.cross(
+      motion.omega,
+      offset,
+    );
+    out.x = motion.origin.x + out.x * 1000;
+    out.y = motion.origin.y + out.y * 1000;
+    out.z = motion.origin.z + out.z * 1000;
+    return out;
+  };
 }
 
 /*

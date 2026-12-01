@@ -1,5 +1,6 @@
 import {
   AutoMovieEngineBoneIndex,
+  AutoMovieEngineKeyframeSearch,
   AutoMovieEngineQuaternion,
   AutoMovieEngineRigidTransform,
   AutoMovieEngineVector3,
@@ -15,6 +16,7 @@ import type {
   IAutoMovieMotionHumanLieDown,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPropReader,
+  IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -24,9 +26,9 @@ import { carryHumanPosture } from "../../posture/internal/carryHumanPosture";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { prepareHumanSampledTrajectory } from "../../posture/internal/prepareHumanSampledTrajectory";
 import { prepareHumanShapeBlend } from "../../posture/internal/prepareHumanShapeBlend";
-import { lieOnSurfaceFits } from "./lieOnSurfaceFits";
+import { prepareLieOnSurfaceFits } from "./lieOnSurfaceFits";
 import { lieOnSurfaceSite } from "./lieOnSurfaceSite";
-import { lieOnSurfaceSeatKey } from "./lieOnSurfaceSeat";
+import { prepareLieOnSurfaceSeatKey } from "./lieOnSurfaceSeat";
 import { humanPostureHeadingAngles } from "../../posture/internal/humanPostureHeadingAngles";
 import type { ILieOnSurfaceSeatKey } from "./lieOnSurfaceSeat";
 import { LIE_DOWN_POSES_POSES } from "./lieDownPoses";
@@ -116,7 +118,7 @@ export function motionHumanLieOn<Instant extends string>(
     reader.frame(context.start),
     { position: edge.frame.translation, rotation: edge.frame.rotation },
   );
-  lieOnSurfaceFits(body, surface, MARGIN);
+  prepareLieOnSurfaceFits(body, MARGIN)(surface);
 
   // The head end lies along the surface's -Z; the body lies onto the side
   // that turns toward it.
@@ -137,14 +139,15 @@ export function motionHumanLieOn<Instant extends string>(
   const side: AutoMovieHumanSide =
     AutoMovieEngineVector3.dot(left, head) >= 0 ? "left" : "right";
   const roll: number = side === "left" ? -90 : 90;
+  const hipsRest: IAutoMovieVector3 =
+    body.rest[AutoMovieEngineBoneIndex.hips]!;
   function offset(posture: IAutoMovieMotionHumanPosture): IAutoMovieVector3 {
     return AutoMovieEngineQuaternion.rotateVector(
       humanPostureHeading(posture),
-      body.rest[AutoMovieEngineBoneIndex.hips]!,
+      hipsRest,
     );
   }
-  const reach: number =
-    body.measure.stature - body.rest[AutoMovieEngineBoneIndex.hips]!.y;
+  const reach: number = body.measure.stature - hipsRest.y;
   const lyingHips: IAutoMovieVector3 = AutoMovieEngineVector3.add(
     bed.position,
     AutoMovieEngineVector3.scale(head, surface.depth! / 2 - MARGIN - reach),
@@ -172,8 +175,7 @@ export function motionHumanLieOn<Instant extends string>(
         },
       )
     : entryHips;
-  const perched: ILieOnSurfaceSeatKey = lieOnSurfaceSeatKey(
-    body,
+  const perched: ILieOnSurfaceSeatKey = prepareLieOnSurfaceSeatKey(body)(
     seatedHips.y,
     0,
   );
@@ -187,7 +189,9 @@ export function motionHumanLieOn<Instant extends string>(
   };
   const lateral: IKey = {
     pose: {
-      ...LIE_DOWN_POSES_POSES[side === "left" ? "lateralLeft" : "lateralRight"],
+      ...(side === "left"
+        ? LIE_DOWN_POSES_POSES.lateralLeft
+        : LIE_DOWN_POSES_POSES.lateralRight),
       pitch: -2,
       roll,
     },
@@ -232,35 +236,28 @@ export function motionHumanLieOn<Instant extends string>(
       reason: `this route reaches ${keys.length - 1} postures after its entry, and ${props.at.length} arrival instants were named`,
       fix: "name one arrival instant per posture of the route",
     });
-  const duration: number = props.phases.duration;
-  const names: readonly Instant[] = [props.from, ...props.at];
-  const times: number[] = names.map((name: Instant): number =>
+  const end: number = props.phases.duration;
+  // Each stage's instants resolved once, where they enter.
+  const opening: number = props.phases.at(props.from);
+  const arrivals: number[] = props.at.map((name: Instant): number =>
     props.phases.at(name),
   );
-  const progress: ((seconds: number) => number)[] = props.at.map(
-    (name: Instant, i: number): ((seconds: number) => number) => {
-      if (times[i + 1]! <= times[i]!)
-        throw new AutoMovieMotionHumanRefusal({
-          kind: "parameter",
-          axis: "at",
-          value: name,
-          reason: "an arrival does not follow the previous posture",
-          fix: "name the transition's arrivals in increasing time order",
-        });
-      return (seconds: number): number =>
-        props.phases.share(names[i]!, name, seconds);
-    },
-  );
-  const blends: ((weight: number) => IAutoMovieMotionHumanPosture["joints"])[] =
-    keys
-      .slice(1)
-      .map(
-        (
-          k: IKey,
-          i: number,
-        ): ((weight: number) => IAutoMovieMotionHumanPosture["joints"]) =>
-          prepareHumanShapeBlend(keys[i]!.pose.joints, k.pose.joints),
-      );
+  const clocks: IClock[] = props.at.map((name: Instant, i: number): IClock => {
+    const start: number = i === 0 ? opening : arrivals[i - 1]!;
+    if (arrivals[i]! <= start)
+      throw new AutoMovieMotionHumanRefusal({
+        kind: "parameter",
+        axis: "at",
+        value: name,
+        reason: "an arrival does not follow the previous posture",
+        fix: "name the transition's arrivals in increasing time order",
+      });
+    const from: Instant = i === 0 ? props.from : props.at[i - 1]!;
+    return {
+      start,
+      ratio: (t: number): number => props.phases.share(from, name, t),
+    };
+  });
   const exterior: (
     posture: IAutoMovieMotionHumanPosture,
     face: IHumanMaterialContactFace,
@@ -288,31 +285,33 @@ export function motionHumanLieOn<Instant extends string>(
       reason: "the lying route requires a level receiving face",
       fix: "place the lying surface level",
     });
-  function posed(index: number, u: number): IAutoMovieMotionHumanPosture {
-    const a: IKey = keys[index]!;
-    const b: IKey = keys[index + 1]!;
+  function preparePosed(
+    a: IKey,
+    b: IKey,
+  ): (ratio: number) => IAutoMovieMotionHumanPosture {
     // The whole body turns on the shortest rotation between the keys' own
     // tilts, whatever chart each was written in.
-    return {
+    const turn: (u: number) => IAutoMovieQuaternion =
+      AutoMovieEngineQuaternion.prepareSlerp(
+        humanPostureHeading({
+          yaw: a.yaw,
+          pitch: a.pose.pitch,
+          roll: a.pose.roll,
+        }),
+        humanPostureHeading({
+          yaw: b.yaw,
+          pitch: b.pose.pitch,
+          roll: b.pose.roll,
+        }),
+      );
+    const blend: (weight: number) => IAutoMovieMotionHumanPosture["joints"] =
+      prepareHumanShapeBlend(a.pose.joints, b.pose.joints);
+    return (ratio: number): IAutoMovieMotionHumanPosture => ({
       root: { x: 0, y: 0, z: 0 },
-      ...humanPostureHeadingAngles(
-        AutoMovieEngineQuaternion.slerp(
-          humanPostureHeading({
-            yaw: a.yaw,
-            pitch: a.pose.pitch,
-            roll: a.pose.roll,
-          }),
-          humanPostureHeading({
-            yaw: b.yaw,
-            pitch: b.pose.pitch,
-            roll: b.pose.roll,
-          }),
-          u,
-        ),
-      ),
-      joints: blends[index]!(u),
+      ...humanPostureHeadingAngles(turn(ratio)),
+      joints: blend(ratio),
       limbs: {},
-    };
+    });
   }
   // Set the body against actual material within the face. A limb hanging
   // beyond its perimeter cannot raise the torso.
@@ -340,52 +339,68 @@ export function motionHumanLieOn<Instant extends string>(
       root: AutoMovieEngineVector3.subtract(hips, offset(posture)),
     };
   }
-  function atKey(index: number, u: number): number {
-    const key: IKey = keys[index + u]!;
-    const posture: IAutoMovieMotionHumanPosture = positioned(
-      posed(index, u),
-      key.hips,
+  function prepareStage(clock: IClock, i: number): IStage {
+    const a: IKey = keys[i]!;
+    const b: IKey = keys[i + 1]!;
+    const posed: (ratio: number) => IAutoMovieMotionHumanPosture = preparePosed(
+      a,
+      b,
     );
-    return key.lying && !(rise && index === 0 && u === 0)
-      ? height(posture)
-      : posture.root.y;
+    // A rise leaves from the height it lies at.
+    const left: boolean = rise && i === 0;
+    const first: IAutoMovieMotionHumanPosture = positioned(posed(0), a.hips);
+    const from: number = a.lying && !left ? height(first) : first.root.y;
+    const last: IAutoMovieMotionHumanPosture = positioned(posed(1), b.hips);
+    const to: number = b.lying ? height(last) : last.root.y;
+    const hips: (u: number) => IAutoMovieVector3 =
+      AutoMovieEngineVector3.prepareLerp(a.hips, b.hips);
+    return {
+      start: clock.start,
+      ratio: clock.ratio,
+      from,
+      to,
+      lying: a.lying && b.lying,
+      left,
+      placed: (ratio: number): IAutoMovieMotionHumanPosture =>
+        positioned(posed(ratio), hips(ratio)),
+    };
   }
-  const heights: readonly [number, number][] = progress.map(
-    (_, index: number): [number, number] => [atKey(index, 0), atKey(index, 1)],
+  // The posture at a stage's time, its root at the stage's height.
+  function prepareStaged(stage: IStage): (t: number) => IAutoMovieMotionHumanPosture {
+    const { ratio, from, to, left, placed }: IStage = stage;
+    const span: number = to - from;
+    const rising: (ratio: number) => number = stage.lying
+      ? first(
+          prepareHumanSampledTrajectory({
+            from: 0,
+            to: 1,
+            sample: (u: number): readonly number[] => [
+              left && u === 0 ? from : height(placed(u)),
+            ],
+            tolerance: { kind: "absolute", absolute: 0.0005 },
+            step: 1 / 120,
+          }),
+        )
+      : (u: number): number => from + span * u;
+    return (t: number): IAutoMovieMotionHumanPosture => {
+      const u: number = ratio(t);
+      const posture: IAutoMovieMotionHumanPosture = placed(u);
+      return { ...posture, root: { ...posture.root, y: rising(u) } };
+    };
+  }
+  const stages: IStage[] = clocks.map(prepareStage);
+  const reads: ((t: number) => IAutoMovieMotionHumanPosture)[] = stages.map(
+    prepareStaged,
   );
-  function placed(index: number, u: number): IAutoMovieMotionHumanPosture {
-    return positioned(
-      posed(index, u),
-      AutoMovieEngineVector3.lerp(keys[index]!.hips, keys[index + 1]!.hips, u),
+  function staged(t: number): IAutoMovieMotionHumanPosture {
+    const next: number = AutoMovieEngineKeyframeSearch.firstAfter(
+      stages.length,
+      (i: number): number => stages[i]!.start,
+      t,
     );
+    return reads[Math.max(0, next - 1)]!(t);
   }
-  const risingHeight: readonly (((share: number) => number[]) | undefined)[] =
-    progress.map(
-      (_, index: number): ((share: number) => number[]) | undefined =>
-        keys[index]!.lying && keys[index + 1]!.lying
-          ? prepareHumanSampledTrajectory({
-              from: 0,
-              to: 1,
-              sample: (u: number): readonly number[] => [
-                rise && index === 0 && u === 0
-                  ? heights[index]![0]
-                  : height(placed(index, u)),
-              ],
-              tolerance: { kind: "absolute", absolute: 0.0005 },
-              step: 1 / 120,
-            })
-          : undefined,
-    );
-  function staged(seconds: number): IAutoMovieMotionHumanPosture {
-    let index: number = 0;
-    while (index + 1 < progress.length && seconds > times[index + 1]!) ++index;
-    const u: number = progress[index]!(seconds);
-    const posture: IAutoMovieMotionHumanPosture = placed(index, u);
-    const [a, b]: readonly [number, number] = heights[index]!;
-    posture.root.y = risingHeight[index]?.(u)[0] ?? a + (b - a) * u;
-    return posture;
-  }
-  const turned: number = times[1]! / duration;
+  const turned: number = arrivals[0]! / end;
   const support: IAutoMovieMotionHumanContactWindow.ISupport = {
     kind: "prop",
     subject: props.prop,
@@ -393,27 +408,19 @@ export function motionHumanLieOn<Instant extends string>(
   };
   const lateralRegion: AutoMovieHumanoidRegion =
     side === "left" ? "ribsLeft" : "ribsRight";
-  const holdAt: number = times.at(-1)! / duration;
+  const holdAt: number = arrivals.at(-1)! / end;
   function materialContacts(
-    from: number,
-    to: number,
+    start: number,
+    until: number,
     region: AutoMovieHumanoidRegion,
     exact: boolean,
   ): IAutoMovieMotionHumanContactWindow[] {
-    const value: IAutoMovieMotionHumanPosture = staged(from * duration);
+    const value: IAutoMovieMotionHumanPosture = staged(start * end);
     const hull: IAutoMovieMotionHumanContactWindow.IMaterial | undefined =
       torso(value, face);
     const cap: IAutoMovieMotionHumanContactWindow.IMaterial | undefined = exact
       ? headContact(value, face)
       : undefined;
-    function near(
-      bearing: IAutoMovieMotionHumanContactWindow.IMaterial | undefined,
-    ): bearing is IAutoMovieMotionHumanContactWindow.IMaterial {
-      return (
-        bearing !== undefined &&
-        Math.abs(bearing.clearance) <= HUMAN_FOOT_BEARING
-      );
-    }
     return [
       ...(near(hull)
         ? [
@@ -422,8 +429,8 @@ export function motionHumanLieOn<Instant extends string>(
                 region === "upperBack" ? ("back" as const) : ("chest" as const),
               kind: "lie" as const,
               region,
-              from,
-              to,
+              from: start,
+              to: until,
               support: material.support,
               ...(exact ? { material: hull } : {}),
             },
@@ -435,8 +442,8 @@ export function motionHumanLieOn<Instant extends string>(
               part: "head" as const,
               kind: "bear" as const,
               region: "headBack" as const,
-              from,
-              to,
+              from: start,
+              to: until,
               support: material.support,
               material: cap,
             },
@@ -478,15 +485,15 @@ export function motionHumanLieOn<Instant extends string>(
         ),
       ];
   return {
-    duration,
+    duration: end,
     events: [],
     contacts,
-    posture: (seconds: number): IAutoMovieMotionHumanPosture => {
-      const t: number = Math.min(duration, Math.max(0, seconds));
+    posture: (t: number): IAutoMovieMotionHumanPosture => {
+      const held: number = Math.min(end, Math.max(0, t));
       return carryHumanPosture(
-        staged(t),
+        staged(held),
         bed,
-        material.at(context.start + t).frame,
+        material.at(context.start + held).frame,
       );
     },
     base: rise ? { kind: "seated" } : { kind: "lying" },
@@ -504,6 +511,47 @@ const MARGIN: number = 0.05;
  * provisional, missing the seated depth of a person perched on a bed's edge.
  */
 const BEHIND: number = 0.15;
+
+/*
+ * Whether a material bears.
+ */
+function near(
+  bearing: IAutoMovieMotionHumanContactWindow.IMaterial | undefined,
+): bearing is IAutoMovieMotionHumanContactWindow.IMaterial {
+  return (
+    bearing !== undefined && Math.abs(bearing.clearance) <= HUMAN_FOOT_BEARING
+  );
+}
+
+/*
+ * The one value of a reader of one channel.
+ */
+function first(
+  read: (ratio: number) => number[],
+): (ratio: number) => number {
+  return (ratio: number): number => read(ratio)[0]!;
+}
+
+/*
+ * One stage's clock: where it starts, seconds, and its ratio at a time.
+ */
+interface IClock {
+  start: number;
+  ratio: (t: number) => number;
+}
+
+/*
+ * One stage of the route: its clock, the root's heights at its two keys,
+ * whether it lies at both, whether it leaves from the entry's lying height, and
+ * its posture at a ratio.
+ */
+interface IStage extends IClock {
+  from: number;
+  to: number;
+  lying: boolean;
+  left: boolean;
+  placed: (ratio: number) => IAutoMovieMotionHumanPosture;
+}
 
 /*
  * One key of the route: the body's tilt and joints, the heading they are

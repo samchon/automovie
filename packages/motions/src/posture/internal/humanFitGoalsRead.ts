@@ -4,31 +4,27 @@ import type {
   IAutoMovieResolvedBones,
 } from "@automovie/interface";
 import type { IHumanFitGoalsReading } from "./IHumanFitGoalsReading";
-import { humanFitGoalsAngle } from "./humanFitGoalsAngle";
+import { prepareHumanFitGoalsAngle } from "./humanFitGoalsAngle";
 import { humanFitBalanceCentre } from "./humanFitBalanceCentre";
 
 /*
  * Read the goals on resolved bones.
  * Parameter body: The body and its mass model.
- * Parameter bones: The displayed bones.
  * Parameter angles: The angle goals.
  * Parameter centre: The requested mass centre, if any.
- * Returns: Radians and world metres.
+ * Returns: The reader of the radians and world metres from the displayed bones.
  * If an angle or point is invalid, or an angle has a zero ray.
  */
-export function humanFitGoalsRead(
+export function prepareHumanFitGoalsRead(
   body: IAutoMovieMotionHumanBody,
-  bones: IAutoMovieResolvedBones,
   angles: readonly IAutoMovieMotionHumanFitGoals.IAngle[],
   centre?: IAutoMovieMotionHumanFitGoals.ICentre,
-): IHumanFitGoalsReading {
-  return {
-    angles: angles.map(
-      (target: IAutoMovieMotionHumanFitGoals.IAngle): number =>
-        humanFitGoalsAngle(bones, target),
-    ),
+): (bones: IAutoMovieResolvedBones) => IHumanFitGoalsReading {
+  const read = angles.map((target) => prepareHumanFitGoalsAngle(target));
+  return (bones: IAutoMovieResolvedBones): IHumanFitGoalsReading => ({
+    angles: read.map((angle): number => angle(bones)),
     ...(centre === undefined
       ? {}
       : { centre: humanFitBalanceCentre(body, bones) }),
-  };
+  });
 }

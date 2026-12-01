@@ -168,11 +168,11 @@ export function drawFromCarrierOver(
       },
     ],
     posture: (
-      seconds: number,
+      time: number,
       channels?: readonly AutoMovieMotionHumanChannel[],
       projection?: IAutoMovieMotionHumanPosture.Projection,
     ): IAutoMovieMotionHumanPosture => {
-      const t: number = Math.min(duration, Math.max(0, seconds));
+      const t: number = Math.min(duration, Math.max(0, time));
       const posture: IAutoMovieMotionHumanPosture = base.posture(
         t,
         channels,

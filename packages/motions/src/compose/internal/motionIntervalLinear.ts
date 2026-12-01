@@ -6,7 +6,12 @@
 /*
  * Uniform progress with the clock's original short-window step.
  */
-export function motionIntervalLinear(from: number, to: number, seconds: number): number {
-  if (to - from < 1e-12) return seconds >= to ? 1 : 0;
-  return Math.min(1, Math.max(0, (seconds - from) / (to - from)));
+export function prepareMotionIntervalLinear(
+  start: number,
+  end: number,
+): (t: number) => number {
+  const length: number = end - start;
+  if (length < 1e-12) return (t: number): number => (t >= end ? 1 : 0);
+  return (t: number): number =>
+    Math.min(1, Math.max(0, (t - start) / length));
 }

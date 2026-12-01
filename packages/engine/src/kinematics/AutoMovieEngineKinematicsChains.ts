@@ -58,29 +58,22 @@ export namespace AutoMovieEngineKinematicsChains {
       (
         chain: IAutoMovieCurlChainUntilContact.IInput["chains"][number],
       ): ICurlChain => {
-        if (
-          chain.radii.length !== chain.bones.length ||
-          !chain.radii.every((radius: number): boolean => radius > 0)
-        )
-          throw new Error(
-            "A curled chain needs one positive radius for each of its bones",
-          );
-        const holds: boolean[] = [];
-        const links: ICurlLink[] = chain.bones.map(
-          (bone: AutoMovieHumanoidBone): ICurlLink => {
-            const index: number = AutoMovieEngineBoneIndex[bone];
-            holds[index] = true;
-            return {
+        return {
+          ...chain,
+          fits:
+            chain.radii.length === chain.bones.length &&
+            chain.radii.every((radius: number): boolean => radius > 0),
+          links: chain.bones.map(
+            (bone: AutoMovieHumanoidBone): ICurlLink => ({
               bone,
-              index,
+              index: AutoMovieEngineBoneIndex[bone],
               clamp: AutoMovieEngineKinematics.prepareClampJointToSkeletonOf(
                 bone,
                 input.skeleton,
               ),
-            };
-          },
-        );
-        return { ...chain, links, holds };
+            }),
+          ),
+        };
       },
     );
     const raw: ((pose: IAutoMoviePose) => IAutoMovieResolvedBone[]) | undefined =
@@ -137,7 +130,7 @@ export namespace AutoMovieEngineKinematicsChains {
     }
 
     // The pose with one joint at a trial flexion.
-    function tried(link: ICurlLink, flexion: number): ICurlTrial {
+    function tried(link: ICurlLink, flexion: number): IAutoMovieJointPose[] {
       const previous: IAutoMovieJointPose | undefined = joints[link.index];
       const trial: IAutoMovieJointPose = {
         bone: link.bone,
@@ -147,17 +140,18 @@ export namespace AutoMovieEngineKinematicsChains {
       };
       const indices: number[] =
         previous === undefined ? [...listed, link.index] : listed;
-      return {
-        indices,
-        joints: indices.map(
-          (index: number): IAutoMovieJointPose =>
-            index === link.index ? trial : joints[index]!,
-        ),
-      };
+      return indices.map(
+        (index: number): IAutoMovieJointPose =>
+          index === link.index ? trial : joints[index]!,
+      );
     }
     const reports: IAutoMovieCurlChainUntilContact.IChainResult[] = [];
 
     for (const chain of chains) {
+      if (!chain.fits)
+        throw new Error(
+          "A curled chain needs one positive radius for each of its bones",
+        );
       const flexion: number[] = [];
 
       // Admit the first actual trial, after its original overwrite. Earlier
@@ -169,8 +163,7 @@ export namespace AutoMovieEngineKinematicsChains {
           : input.resolution?.preparePose(
               {
                 ...posed,
-                joints: tried(opening, joints[opening.index]?.flexion ?? 0)
-                  .joints,
+                joints: tried(opening, joints[opening.index]?.flexion ?? 0),
               },
               chain.bones,
             );
@@ -180,14 +173,14 @@ export namespace AutoMovieEngineKinematicsChains {
       // phalanges from joint k, metres. Flexing joint k turns them rigidly
       // about it, so that distance is the same at every trial angle.
       function read(k: number, angle: number): ICurlReading {
-        const trial: ICurlTrial = tried(chain.links[k]!, angle);
+        const trial: IAutoMovieJointPose[] = tried(chain.links[k]!, angle);
         const resolved: IAutoMovieResolvedBones =
           fixed === undefined
-            ? indexResolvedBones(raw!({ ...posed, joints: trial.joints }))
+            ? indexResolvedBones(raw!({ ...posed, joints: trial }))
             : fixed.resolveMap(
-                trial.joints.filter(
-                  (_joint: IAutoMovieJointPose, at: number): boolean =>
-                    chain.holds[trial.indices[at]!] === true,
+                trial.filter(
+                  (joint: IAutoMovieJointPose): boolean =>
+                    chain.bones.includes(joint.bone),
                 ),
               );
         const bounds: Float64Array = new Float64Array(count);
@@ -671,21 +664,13 @@ interface ICurlLink {
 }
 
 /*
- * One curled chain, its bones' records and whether it holds the bone of an
- * index.
+ * One curled chain, whether each of its bones has a positive radius, and its
+ * bones' records.
  */
 type ICurlChain = IAutoMovieCurlChainUntilContact.IInput["chains"][number] & {
+  fits: boolean;
   links: readonly ICurlLink[];
-  holds: readonly boolean[];
 };
-
-/*
- * The pose's joints with one at a trial flexion, and their bones' indices.
- */
-interface ICurlTrial {
-  indices: readonly number[];
-  joints: IAutoMovieJointPose[];
-}
 
 /*
  * One trial reading of a curled chain from one of its joints onward, metres.

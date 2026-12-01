@@ -98,7 +98,25 @@ export namespace HumanPropSweepColliders {
    * where the pair is clear. Undefined for a colliding or resting contact, or
    * one still closed a step on, which stays a contact.
    */
-  export function separating(
+  export function prepareSeparating(
+    surface: Surface,
+  ): (
+    projectile: IAutoMovieProjectile,
+    options: IAutoMovieProjectileFirstContact.IOptions,
+    contact: IAutoMovieResolveContactEvents.IInitialContact,
+  ) => IAutoMovieResolveContactEvents.IDeparture | undefined {
+    return (
+      projectile: IAutoMovieProjectile,
+      options: IAutoMovieProjectileFirstContact.IOptions,
+      contact: IAutoMovieResolveContactEvents.IInitialContact,
+    ): IAutoMovieResolveContactEvents.IDeparture | undefined =>
+      departed(projectile, options, contact, surface);
+  }
+
+  /*
+   * The departure of one contact.
+   */
+  function departed(
     projectile: IAutoMovieProjectile,
     options: IAutoMovieProjectileFirstContact.IOptions,
     contact: IAutoMovieResolveContactEvents.IInitialContact,
@@ -118,25 +136,25 @@ export namespace HumanPropSweepColliders {
               options.tail,
             ),
           );
-    const at: ISurface = surface(state.position, end, contact.from);
+    const face: ISurface = surface(state.position, end, contact.from);
     if (
       AutoMovieEngineVector3.dot(
-        AutoMovieEngineVector3.subtract(state.velocity, at.velocity),
-        at.normal,
+        AutoMovieEngineVector3.subtract(state.velocity, face.velocity),
+        face.normal,
       ) <= 0
     )
       return undefined;
-    const seconds: number =
+    const t: number =
       contact.from +
       AutoMovieEnginePhysicalProjectile.contactStep(
         projectile,
         { from: contact.from, to: contact.to },
         options,
       );
-    if (seconds <= contact.from || seconds > contact.to) return undefined;
-    const gap: number = contact.at(seconds);
+    if (t <= contact.from || t > contact.to) return undefined;
+    const gap: number = contact.at(t);
     return gap > 0 && gap < Infinity
-      ? { kind: "clearance", seconds }
+      ? { kind: "clearance", seconds: t }
       : undefined;
   }
 
@@ -145,27 +163,36 @@ export namespace HumanPropSweepColliders {
    * the point fixed in the frame where it lies at a second, its central
    * difference over a contact's time resolution.
    */
-  export function pointVelocity(
-    frame: (seconds: number) => IAutoMovieRigidTransform,
-    point: IAutoMovieVector3,
-    seconds: number,
-  ): IAutoMovieVector3 {
-    const now: IAutoMovieRigidTransform = frame(seconds);
-    const local: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-      AutoMovieEngineQuaternion.inverse(now.rotation),
-      AutoMovieEngineVector3.subtract(point, now.position),
-    );
-    function placed(at: number): IAutoMovieVector3 {
-      const carried: IAutoMovieRigidTransform = frame(at);
-      return AutoMovieEngineVector3.add(
-        carried.position,
-        AutoMovieEngineQuaternion.rotateVector(carried.rotation, local),
-      );
-    }
+  export function preparePointVelocity(
+    frame: (t: number) => IAutoMovieRigidTransform,
+  ): (point: IAutoMovieVector3, t: number) => IAutoMovieVector3 {
     const h: number = HumanPropOutcome.CONTACT_SECOND;
-    return AutoMovieEngineVector3.scale(
-      AutoMovieEngineVector3.subtract(placed(seconds + h), placed(seconds - h)),
-      1 / (2 * h),
+    return (point: IAutoMovieVector3, t: number): IAutoMovieVector3 => {
+      const now: IAutoMovieRigidTransform = frame(t);
+      const local: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+        AutoMovieEngineQuaternion.inverse(now.rotation),
+        AutoMovieEngineVector3.subtract(point, now.position),
+      );
+      return AutoMovieEngineVector3.scale(
+        AutoMovieEngineVector3.subtract(
+          placed(frame(t + h), local),
+          placed(frame(t - h), local),
+        ),
+        1 / (2 * h),
+      );
+    };
+  }
+
+  /*
+   * A frame's local point in the world.
+   */
+  function placed(
+    frame: IAutoMovieRigidTransform,
+    local: IAutoMovieVector3,
+  ): IAutoMovieVector3 {
+    return AutoMovieEngineVector3.add(
+      frame.position,
+      AutoMovieEngineQuaternion.rotateVector(frame.rotation, local),
     );
   }
 
@@ -175,13 +202,11 @@ export namespace HumanPropSweepColliders {
    * the people but the launcher, finger bones aside, and the props that do not
    * fly.
    */
-  export function thinnest(
-    self: IAutoMovieMotionHumanPerformanceState,
+  export function prepareThinnest(
+    self: Pick<IAutoMovieMotionHumanPerformanceState, "people">,
     launcher: string,
-    props: readonly IAutoMoviePhysicalShape[],
-  ): number {
+  ): (props: readonly IAutoMoviePhysicalShape[]) => number {
     let least: number = Infinity;
-    for (const shape of props) least = Math.min(least, size(shape));
     for (const person of self.people) {
       if (person.performer.subject === launcher) continue;
       for (const segment of person.performer.body.profile.segments) {
@@ -191,9 +216,17 @@ export namespace HumanPropSweepColliders {
       }
     }
 
-    // With no thin collider, the floor permits a whole-span scan. A resolved
-    // departure's engine certificate still exposes its later plane entry.
-    return least === Infinity ? Number.MAX_VALUE : least;
+    const body: number = least;
+    return (props: readonly IAutoMoviePhysicalShape[]): number => {
+      const thin: number = props.reduce(
+        (found: number, shape: IAutoMoviePhysicalShape): number =>
+          Math.min(found, size(shape)),
+        body,
+      );
+      // With no thin collider, the floor permits a whole-span scan. A resolved
+      // departure's engine certificate still exposes its later plane entry.
+      return thin === Infinity ? Number.MAX_VALUE : thin;
+    };
   }
 
   /*
@@ -266,7 +299,7 @@ export namespace HumanPropSweepColliders {
   export type Bound = (
     a: IAutoMovieVector3,
     b: IAutoMovieVector3,
-    seconds: number,
+    t: number,
   ) => number;
 
   /*
@@ -276,7 +309,7 @@ export namespace HumanPropSweepColliders {
   export type Surface = (
     a: IAutoMovieVector3,
     b: IAutoMovieVector3,
-    seconds: number,
+    t: number,
   ) => ISurface;
 
   /*

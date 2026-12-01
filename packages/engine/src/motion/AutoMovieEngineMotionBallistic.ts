@@ -12,6 +12,7 @@ import type {
 } from "@automovie/interface";
 
 import { pendingKernel } from "../internal/pendingKernel";
+import { AutoMovieEngineKeyframeSearch } from "../math/AutoMovieEngineKeyframeSearch";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import type { IAutoMovieEnginePrepared } from "./IAutoMovieEnginePrepared";
 import type { IAutoMovieEngineRefusal } from "./IAutoMovieEngineRefusal";
@@ -78,10 +79,10 @@ export namespace AutoMovieEngineMotionBallistic {
 
   /** The inputs of a flight. */
   export interface IFlight {
-    /** The ball's centre at `from`, world metres. */
+    /** The ball's centre at `start`, world metres. */
     origin: IAutoMovieVector3;
 
-    /** Its velocity at `from`, metres per second. */
+    /** Its velocity at `start`, metres per second. */
     velocity: IAutoMovieVector3;
 
     /** Gravity, metres per second squared, such as `{ x: 0, y: -9.80665, z: 0 }`. */
@@ -91,10 +92,10 @@ export namespace AutoMovieEngineMotionBallistic {
     radius: number;
 
     /** The flight's first second; 0 when absent. */
-    from?: number;
+    start?: number;
 
     /** The last second the flight is prepared to. */
-    to: number;
+    end: number;
 
     /** The planes it rebounds from; none when absent. */
     impacts?: readonly IImpactPlane[];
@@ -148,8 +149,8 @@ export namespace AutoMovieEngineMotionBallistic {
 
   /** A prepared flight. */
   export interface IPrepared {
-    /** The state at a second: the first segment's before it, held after `to`. */
-    at: (time: number) => IState;
+    /** The state at a second: the first segment's before it, held after `end`. */
+    at: (t: number) => IState;
 
     /** The rebounds in time order, the flight's keys. */
     impacts: readonly IImpact[];
@@ -172,81 +173,88 @@ export namespace AutoMovieEngineMotionBallistic {
       flight.attitude !== undefined
     )
       return pendingKernel("AutoMovieEngineMotionBallistic.prepare", [flight]);
-    const from: number = flight.from ?? 0;
+    const start: number = flight.start ?? 0;
+    const { end, gravity }: IFlight = flight;
     const planes: IUnitPlane[] = (flight.impacts ?? []).map(
-      (p: IImpactPlane): IUnitPlane => ({
-        point: p.point,
-        normal: AutoMovieEngineVector3.normalize(p.normal),
-        restitution: p.restitution,
-      }),
+      (p: IImpactPlane): IUnitPlane => {
+        const normal: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
+          p.normal,
+        );
+        return {
+          point: p.point,
+          normal,
+          fall: 0.5 * AutoMovieEngineVector3.dot(gravity, normal),
+          restitution: p.restitution,
+        };
+      },
     );
     const segments: ISegment[] = [];
     const impacts: IImpact[] = [];
-    let t0: number = from;
+    let t0: number = start;
     let p0: IAutoMovieVector3 = flight.origin;
     let v0: IAutoMovieVector3 = flight.velocity;
     let resting: boolean = false;
-    for (let k: number = 0; k < 256 && t0 < flight.to && !resting; ++k) {
+    for (let k: number = 0; k < 256 && t0 < end && !resting; ++k) {
       let hit: number = Infinity;
       let which: number = -1;
-      planes.forEach((plane: IUnitPlane, i: number): void => {
-        const a: number = 0.5 * AutoMovieEngineVector3.dot(flight.gravity, plane.normal);
-        const b: number = AutoMovieEngineVector3.dot(v0, plane.normal);
-        const c: number =
+      for (let i: number = 0; i < planes.length; ++i) {
+        const plane: IUnitPlane = planes[i]!;
+        const approach: number = firstApproach(
+          plane.fall,
+          AutoMovieEngineVector3.dot(v0, plane.normal),
           AutoMovieEngineVector3.dot(
             AutoMovieEngineVector3.subtract(p0, plane.point),
             plane.normal,
-          ) - flight.radius;
-        const at: number = firstApproach(a, b, c, flight.to - t0);
-        if (at < hit) {
-          hit = at;
+          ) - flight.radius,
+          end - t0,
+        );
+        if (approach < hit) {
+          hit = approach;
           which = i;
         }
-      });
-      segments.push({ from: t0, origin: p0, velocity: v0, resting: false });
+      }
+      const free: (t: number) => IState = prepareFree(p0, v0, gravity);
+      segments.push({ start: t0, state: free });
       if (which < 0) break;
-      const t: number = t0 + hit;
-      const p: IAutoMovieVector3 = parabola(p0, v0, flight.gravity, hit);
-      const v: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
-        v0,
-        flight.gravity,
-        hit,
-      );
+      const time: number = t0 + hit;
+      const { position: p, velocity: v }: IState = free(hit);
       const plane: IUnitPlane = planes[which]!;
       const along: number = AutoMovieEngineVector3.dot(v, plane.normal);
       const rebound: number = -along * plane.restitution;
-      impacts.push({ time: t, plane: which });
+      impacts.push({ time, plane: which });
       v0 = AutoMovieEngineVector3.addScaled(v, plane.normal, rebound - along);
       p0 = p;
-      t0 = t;
+      t0 = time;
       if (rebound < 1e-3) {
         resting = true;
         segments.push({
-          from: t,
-          origin: p,
-          velocity: AutoMovieEngineVector3.addScaled(v, plane.normal, -along),
-          resting: true,
+          start: time,
+          state: prepareResting(
+            p,
+            AutoMovieEngineVector3.addScaled(v, plane.normal, -along),
+          ),
         });
       }
     }
+    function startAt(index: number): number {
+      return segments[index]!.start;
+    }
     return {
       impacts,
-      at: (time: number): IState => {
-        const t: number = Math.min(Math.max(time, from), flight.to);
-        let s: ISegment = segments[0]!;
-        for (const segment of segments)
-          if (segment.from <= t) s = segment;
-          else break;
-        const dt: number = t - s.from;
-        if (s.resting)
-          return {
-            position: AutoMovieEngineVector3.addScaled(s.origin, s.velocity, dt),
-            velocity: s.velocity,
-          };
-        return {
-          position: parabola(s.origin, s.velocity, flight.gravity, dt),
-          velocity: AutoMovieEngineVector3.addScaled(s.velocity, flight.gravity, dt),
-        };
+      at: (t: number): IState => {
+        const held: number = Math.min(Math.max(t, start), end);
+        const segment: ISegment =
+          segments[
+            Math.max(
+              0,
+              AutoMovieEngineKeyframeSearch.firstAfter(
+                segments.length,
+                startAt,
+                held,
+              ) - 1,
+            )
+          ]!;
+        return segment.state(held - segment.start);
       },
     };
   }
@@ -264,55 +272,66 @@ export namespace AutoMovieEngineMotionBallistic {
   }
 
   /**
-   * The exact second a free flight's centre crosses a gate's plane in its
-   * direction, inside the ring by at least the ball's radius: the crossing of
-   * a parabola through a plane is a quadratic in time, so no frame is sampled.
-   * A basketball scores going down through the hoop's plane within its inner
-   * radius less the ball's (FIBA Equipment 3.4.1: a 450-459 mm ring, a
+   * Prepare the exact second a free flight's centre crosses a gate's plane in
+   * its direction, inside the ring by at least the ball's radius: the crossing
+   * of a parabola through a plane is a quadratic in time, so no frame is
+   * sampled. A basketball scores going down through the hoop's plane within its
+   * inner radius less the ball's (FIBA Equipment 3.4.1: a 450-459 mm ring, a
    * 238.7-245 mm ball).
    *
-   * @param origin The centre at the flight's start, world metres.
-   * @param velocity The velocity there, metres per second.
    * @param gravity Gravity, metres per second squared.
    * @param ball The ball's radius, metres.
    * @param ring The gate.
    * @param span The seconds after the start searched.
-   * @returns The seconds after the start, or null when the centre does not
-   *   cross the plane that way inside the ring within the span.
+   * @returns The reader of the centre at the flight's start, world metres, and
+   *   the velocity there, metres per second: the seconds after the start, or
+   *   null when the centre does not cross the plane that way inside the ring
+   *   within the span.
    */
-  export function gate(
-    origin: IAutoMovieVector3,
-    velocity: IAutoMovieVector3,
+  export function prepareGate(
     gravity: IAutoMovieVector3,
     ball: number,
     ring: IGate,
     span: number,
-  ): number | null {
+  ): (origin: IAutoMovieVector3, velocity: IAutoMovieVector3) => number | null {
     const n: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(ring.normal);
     // The height above the plane against its normal: the ball crosses where
     // it falls through zero, moving along +n.
     const a: number = -0.5 * AutoMovieEngineVector3.dot(gravity, n);
-    const b: number = -AutoMovieEngineVector3.dot(velocity, n);
-    const c: number = -AutoMovieEngineVector3.dot(
-      AutoMovieEngineVector3.subtract(origin, ring.centre),
-      n,
-    );
-    for (const t of quadraticRoots(a, b, c).sort(
-      (x: number, y: number): number => x - y,
-    )) {
-      if (!(t >= 0 && t <= span)) continue;
-      const v: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(velocity, gravity, t);
-      if (!(AutoMovieEngineVector3.dot(v, n) > 0)) continue;
-      const p: IAutoMovieVector3 = parabola(origin, velocity, gravity, t);
-      const off: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(p, ring.centre);
-      const radial: number = Math.hypot(
-        off.x - n.x * AutoMovieEngineVector3.dot(off, n),
-        off.y - n.y * AutoMovieEngineVector3.dot(off, n),
-        off.z - n.z * AutoMovieEngineVector3.dot(off, n),
+    const room: number = ring.radius - ball;
+    return (
+      origin: IAutoMovieVector3,
+      velocity: IAutoMovieVector3,
+    ): number | null => {
+      const b: number = -AutoMovieEngineVector3.dot(velocity, n);
+      const c: number = -AutoMovieEngineVector3.dot(
+        AutoMovieEngineVector3.subtract(origin, ring.centre),
+        n,
       );
-      if (radial <= ring.radius - ball) return t;
-    }
-    return null;
+      const free: (t: number) => IState = prepareFree(
+        origin,
+        velocity,
+        gravity,
+      );
+      for (const t of quadraticRoots(a, b, c).sort(
+        (x: number, y: number): number => x - y,
+      )) {
+        if (!(t >= 0 && t <= span)) continue;
+        const state: IState = free(t);
+        if (!(AutoMovieEngineVector3.dot(state.velocity, n) > 0)) continue;
+        const off: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+          state.position,
+          ring.centre,
+        );
+        const radial: number = Math.hypot(
+          off.x - n.x * AutoMovieEngineVector3.dot(off, n),
+          off.y - n.y * AutoMovieEngineVector3.dot(off, n),
+          off.z - n.z * AutoMovieEngineVector3.dot(off, n),
+        );
+        if (radial <= room) return t;
+      }
+      return null;
+    };
   }
 
   /** A torus: a ring of round section, such as a hoop's rim. */
@@ -331,22 +350,32 @@ export namespace AutoMovieEngineMotionBallistic {
   }
 
   /**
-   * The signed distance from a point to a torus's surface, negative inside:
-   * `sqrt((rho - R)^2 + h^2) - r`, `rho` the point's distance from the axis
-   * and `h` its height along it, the exact torus distance (Inigo Quilez,
+   * Prepare the signed distance from a point to a torus's surface, negative
+   * inside: `sqrt((rho - R)^2 + h^2) - r`, `rho` the point's distance from the
+   * axis and `h` its height along it, the exact torus distance (Inigo Quilez,
    * "distance functions", `sdTorus`, MIT). A ball clears a rim where this
    * is at least its radius.
    *
-   * @param point The point, world metres.
    * @param torus The torus.
-   * @returns Metres.
+   * @returns The reader of a point, world metres: metres.
    */
-  export function torusDistance(point: IAutoMovieVector3, torus: ITorus): number {
+  export function prepareTorusDistance(
+    torus: ITorus,
+  ): (point: IAutoMovieVector3) => number {
     const n: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(torus.axis);
-    const off: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(point, torus.centre);
-    const h: number = AutoMovieEngineVector3.dot(off, n);
-    const rho: number = Math.hypot(off.x - n.x * h, off.y - n.y * h, off.z - n.z * h);
-    return Math.hypot(rho - torus.major, h) - torus.minor;
+    return (point: IAutoMovieVector3): number => {
+      const off: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+        point,
+        torus.centre,
+      );
+      const h: number = AutoMovieEngineVector3.dot(off, n);
+      const rho: number = Math.hypot(
+        off.x - n.x * h,
+        off.y - n.y * h,
+        off.z - n.z * h,
+      );
+      return Math.hypot(rho - torus.major, h) - torus.minor;
+    };
   }
 
   /** A launch: its velocity and the seconds to the target. */
@@ -359,71 +388,86 @@ export namespace AutoMovieEngineMotionBallistic {
   }
 
   /**
-   * The least-speed launch that carries a point onto a target under gravity:
-   * at horizontal distance `d` and rise `h` against gravity of magnitude `g`,
+   * Prepare the least-speed launch that carries a point onto a target under
+   * gravity: at horizontal distance `d` and rise `h` against gravity of magnitude `g`,
    * the least speed is `v^2 = g (h + sqrt(d^2 + h^2))`, launched at `tan
    * theta = v^2 / (g d)` above the horizontal, the angle halfway between the
    * vertical and the line to the target (the classical minimum-speed
    * trajectory, e.g. Halliday, Resnick and Walker, Fundamentals of Physics,
    * ch. 4). A target straight above or below is reached by a vertical launch.
    *
-   * @param from The launch point, world metres.
-   * @param to The target, world metres.
    * @param gravity Gravity, metres per second squared, nonzero.
-   * @returns The launch, or null where the target is the launch point.
+   * @returns The reader of the launch point and the target, world metres: the
+   *   launch, or null where the target is the launch point.
    */
-  export function leastSpeed(
-    from: IAutoMovieVector3,
-    to: IAutoMovieVector3,
+  export function prepareLeastSpeed(
     gravity: IAutoMovieVector3,
-  ): ILaunch | null {
+  ): (from: IAutoMovieVector3, to: IAutoMovieVector3) => ILaunch | null {
     const g: number = AutoMovieEngineVector3.length(gravity);
     const up: IAutoMovieVector3 = AutoMovieEngineVector3.scale(gravity, -1 / g);
-    const delta: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(to, from);
-    const h: number = AutoMovieEngineVector3.dot(delta, up);
-    const across: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(delta, up, -h);
-    const d: number = AutoMovieEngineVector3.length(across);
-    if (d === 0 && h === 0) return null;
-    if (d === 0) {
-      // Straight up: the least speed just reaches it; straight down: a drop.
-      if (h <= 0) return { velocity: { x: 0, y: 0, z: 0 }, time: Math.sqrt((-2 * h) / g) };
-      const speed: number = Math.sqrt(2 * g * h);
-      return { velocity: AutoMovieEngineVector3.scale(up, speed), time: speed / g };
-    }
-    const squared: number = g * (h + Math.hypot(d, h));
-    const speed: number = Math.sqrt(squared);
-    const theta: number = Math.atan2(squared, g * d);
-    const forward: IAutoMovieVector3 = AutoMovieEngineVector3.scale(across, 1 / d);
-    const horizontal: number = speed * Math.cos(theta);
-    return {
-      velocity: AutoMovieEngineVector3.addScaled(
-        AutoMovieEngineVector3.scale(forward, horizontal),
+    return (from: IAutoMovieVector3, to: IAutoMovieVector3): ILaunch | null => {
+      const delta: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(to, from);
+      const h: number = AutoMovieEngineVector3.dot(delta, up);
+      const across: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
+        delta,
         up,
-        speed * Math.sin(theta),
-      ),
-      time: d / horizontal,
+        -h,
+      );
+      const d: number = AutoMovieEngineVector3.length(across);
+      if (d === 0 && h === 0) return null;
+      if (d === 0) {
+        // Straight up: the least speed just reaches it; straight down: a drop.
+        if (h <= 0)
+          return {
+            velocity: { x: 0, y: 0, z: 0 },
+            time: Math.sqrt((-2 * h) / g),
+          };
+        const speed: number = Math.sqrt(2 * g * h);
+        return {
+          velocity: AutoMovieEngineVector3.scale(up, speed),
+          time: speed / g,
+        };
+      }
+      const squared: number = g * (h + Math.hypot(d, h));
+      const speed: number = Math.sqrt(squared);
+      const theta: number = Math.atan2(squared, g * d);
+      const forward: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+        across,
+        1 / d,
+      );
+      const horizontal: number = speed * Math.cos(theta);
+      return {
+        velocity: AutoMovieEngineVector3.addScaled(
+          AutoMovieEngineVector3.scale(forward, horizontal),
+          up,
+          speed * Math.sin(theta),
+        ),
+        time: d / horizontal,
+      };
     };
   }
 
   /**
-   * A coast against quadratic drag along its own line, `dv/dt = -k v^2`, in
-   * closed form: `v(t) = v0 / (1 + k v0 t)` and `x(t) = ln(1 + k v0 t) / k`,
-   * the travel of a swimmer's glide or a ball through air without gravity
+   * Prepare a coast against quadratic drag along its own line, `dv/dt = -k
+   * v^2`, in closed form: `v(t) = v0 / (1 + k v0 t)` and `x(t) = ln(1 + k v0 t)
+   * / k`, the travel of a swimmer's glide or a ball through air without gravity
    * (separation of variables; e.g. Taylor, Classical Mechanics, 2.4).
    *
    * @param speed The starting speed, metres per second, not negative.
    * @param k The drag factor, per metre, not negative; 0 coasts on.
-   * @param time Seconds since the start, not negative.
-   * @returns The speed and the distance travelled, metres.
+   * @returns The reader of the seconds since the start, not negative: the speed
+   *   and the distance travelled, metres.
    */
-  export function dragCoast(
+  export function prepareDragCoast(
     speed: number,
     k: number,
-    time: number,
-  ): ICoast {
-    if (k === 0) return { speed, distance: speed * time };
-    const u: number = 1 + k * speed * time;
-    return { speed: speed / u, distance: Math.log(u) / k };
+  ): (t: number) => ICoast {
+    if (k === 0) return (t: number): ICoast => ({ speed, distance: speed * t });
+    const rate: number = k * speed;
+    return (t: number): ICoast => {
+      const spread: number = 1 + rate * t;
+      return { speed: speed / spread, distance: Math.log(spread) / k };
+    };
   }
 
   /** A coast's state after some seconds. */
@@ -468,7 +512,7 @@ export namespace AutoMovieEngineMotionBallistic {
     origin: IAutoMovieVector3;
 
     /** The target's place by seconds of flight, world metres. */
-    target: (seconds: number) => IAutoMovieVector3;
+    target: (t: number) => IAutoMovieVector3;
 
     /** The launch speed, metres per second, positive. */
     speed: number;
@@ -491,7 +535,7 @@ export namespace AutoMovieEngineMotionBallistic {
    * target.
    *
    * Use it when the speed is given. For the gentlest throw that reaches use
-   * `leastSpeed`.
+   * `prepareLeastSpeed`.
    *
    * Skill and seed change nothing here.
    *
@@ -625,60 +669,85 @@ export namespace AutoMovieEngineMotionBallistic {
   }
 
   /**
-   * Reads a rebound's place and velocity at a second. No refusal.
+   * Prepares a rebound's place and velocity. No refusal.
    *
    * Skill and seed change nothing here.
    *
    * Follows Newton's free flight and a roll's constant deceleration.
    *
    * @param segment The stretch `rebound` gave.
-   * @param seconds Seconds since the launch, at or after the stretch's start.
-   * @returns The state, world metres and metres per second.
-   * @todo Not implemented: the call throws until its body lands.
+   * @returns The reader of the seconds since the launch, at or after the
+   *   stretch's start: the state, world metres and metres per second.
+   * @todo Not implemented: the read throws until its body lands.
    */
-  export function reboundAt(
+  export function prepareReboundAt(
     segment: IAutoMovieProjectileContinue.ISegment,
-    seconds: number,
-  ): IAutoMovieProjectileState {
-    return pendingKernel("AutoMovieEngineMotionBallistic.reboundAt", [
-      segment,
-      seconds,
-    ]);
+  ): (t: number) => IAutoMovieProjectileState {
+    return (t: number): IAutoMovieProjectileState =>
+      pendingKernel("AutoMovieEngineMotionBallistic.reboundAt", [segment, t]);
   }
 
   /*
-   * A plane with a unit normal.
+   * A plane with a unit normal, and half of gravity's share along it.
    */
   interface IUnitPlane {
     point: IAutoMovieVector3;
     normal: IAutoMovieVector3;
+    fall: number;
     restitution: number;
   }
 
   /*
-   * One parabola of a flight, or the rest after it.
+   * One parabola of a flight, or the rest after it: its state by the seconds
+   * since its start.
    */
   interface ISegment {
-    from: number;
-    origin: IAutoMovieVector3;
-    velocity: IAutoMovieVector3;
-    resting: boolean;
+    start: number;
+    state: (t: number) => IState;
   }
 
   /*
-   * A free flight's centre after `t` seconds.
+   * A free flight's state by the seconds since its start.
    */
-  function parabola(
+  function prepareFree(
     p: IAutoMovieVector3,
     v: IAutoMovieVector3,
     g: IAutoMovieVector3,
-    t: number,
-  ): IAutoMovieVector3 {
-    return AutoMovieEngineVector3.addScaled(
-      AutoMovieEngineVector3.addScaled(p, v, t),
-      g,
-      0.5 * t * t,
-    );
+  ): (t: number) => IState {
+    const parabola: (t: number) => IAutoMovieVector3 = prepareParabola(p, v, g);
+    return (t: number): IState => ({
+      position: parabola(t),
+      velocity: AutoMovieEngineVector3.addScaled(v, g, t),
+    });
+  }
+
+  /*
+   * A resting slide's state by the seconds since its start.
+   */
+  function prepareResting(
+    p: IAutoMovieVector3,
+    v: IAutoMovieVector3,
+  ): (t: number) => IState {
+    return (t: number): IState => ({
+      position: AutoMovieEngineVector3.addScaled(p, v, t),
+      velocity: v,
+    });
+  }
+
+  /*
+   * A free flight's centre by the seconds since its start.
+   */
+  function prepareParabola(
+    p: IAutoMovieVector3,
+    v: IAutoMovieVector3,
+    g: IAutoMovieVector3,
+  ): (t: number) => IAutoMovieVector3 {
+    return (t: number): IAutoMovieVector3 =>
+      AutoMovieEngineVector3.addScaled(
+        AutoMovieEngineVector3.addScaled(p, v, t),
+        g,
+        0.5 * t * t,
+      );
   }
 
   /*

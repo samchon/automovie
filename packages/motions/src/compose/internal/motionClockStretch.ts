@@ -16,24 +16,27 @@ export function motionClockStretch(
   clock: IAutoMovieMotionClock,
   factor: (opening: string) => number,
 ): IAutoMovieMotionClock {
-  const instants: IAutoMovieMotionClockInstant[] = [];
-  let opening: string = MOTION_CLOCK_START;
-  let before: number = 0;
-  let seconds: number = 0;
-  function advance(until: number): void {
+  function span(opening: string, start: number, end: number): number {
     const f: number = factor(opening);
     if (f <= 0)
       throw new Error(
         `The span "${opening}" opens is stretched by a positive factor`,
       );
-    seconds += f * (until - before);
-    before = until;
+    return f * (end - start);
   }
+  const instants: IAutoMovieMotionClockInstant[] = [];
+  let opener: IAutoMovieMotionClockInstant = {
+    name: MOTION_CLOCK_START,
+    seconds: 0,
+  };
+  let time: number = 0;
   for (const instant of clock.instants) {
-    advance(instant.seconds);
-    instants.push({ name: instant.name, seconds });
-    opening = instant.name;
+    time += span(opener.name, opener.seconds, instant.seconds);
+    instants.push({ name: instant.name, seconds: time });
+    opener = instant;
   }
-  advance(clock.duration);
-  return motionClock(seconds, instants);
+  return motionClock(
+    time + span(opener.name, opener.seconds, clock.duration),
+    instants,
+  );
 }
