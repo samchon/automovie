@@ -1,9 +1,8 @@
 /**
  * One horizontal kerning adjustment between two code points, from a `kern`
- * table format 0 subtable.
+ * format 0 subtable.
  *
- * The decoder maps the table's glyph pairs back through `cmap`, so a pair whose
- * glyphs several code points share appears once for each code point pair.
+ * Glyph pairs shared by several code points appear once per code point pair.
  */
 export interface IAutoMovieFontKerning {
   /** Code point of the left glyph in reading order. */
@@ -13,7 +12,7 @@ export interface IAutoMovieFontKerning {
   right: number;
 
   /**
-   * Adjustment added to the left glyph's advance, font units; negative pulls
+   * Adjustment added to the left glyph's advance, in font units; negative pulls
    * the pair together.
    */
   value: number;

@@ -486,6 +486,17 @@ export namespace AutoMovieArchetypeCart {
    * construction estimate.
    */
   export const RICKSHAW_HOLD: number = 0.12;
+  /**
+   * A box driver's hands, metres: `apart` between the two rein hand stations
+   * and `ahead` of the box's front edge; a construction estimate no source
+   * gives.
+   */
+  export const BOX_HANDS: Readonly<Record<"apart" | "ahead", number>> = {
+    apart: 0.2,
+    ahead: 0.3,
+  };
+  /** A wagon body's boards, metres: a construction estimate no act reads. */
+  export const BOARD: number = 0.025;
 
   /**
    * The paints and materials of the drawn carriers' parts, by name: iron, bare

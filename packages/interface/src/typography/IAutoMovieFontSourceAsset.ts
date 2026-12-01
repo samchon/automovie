@@ -1,9 +1,8 @@
 /**
- * A licensed font file a user production supplies as a project asset. The
- * asset ledger's `digest` fixes the bytes; its provenance must carry
- * `license` and a `"font"` use whose id is this source's id. The decoded
- * `fsType` and licence names stay beside that licence so a review can compare
- * them; the comparison is descriptive.
+ * A licensed font file supplied as a project asset. The asset ledger's `digest`
+ * fixes the bytes; its provenance must carry `license` and a `"font"` use whose
+ * id is this source's id. The decoded `fsType` and licence names stay beside it
+ * for review.
  */
 export interface IAutoMovieFontSourceAsset {
   /** Discriminator. */

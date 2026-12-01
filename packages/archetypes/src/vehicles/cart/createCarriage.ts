@@ -1,6 +1,6 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeCarriage } from "../AutoMovieArchetypeCarriage";
-import { CartCoach } from "../internal/CartCoach";
+import { buildCartCarriage } from "../internal/buildCartCarriage";
 import { buildCartConstruction } from "../internal/buildCartConstruction";
 
 /*
@@ -22,5 +22,5 @@ export function createCarriage(
   AutoMovieArchetypeCarriage.Affordance,
   AutoMovieArchetypeCarriage.Dimension
 > {
-  return buildCartConstruction("carriage", params, seed, CartCoach.carriage);
+  return buildCartConstruction("carriage", params, seed, buildCartCarriage);
 }

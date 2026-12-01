@@ -34,6 +34,8 @@ import type { IPrepareSupportHeldLegsReader } from "./prepareSupportHeldLegs";
 import type { PrepareSupportLiftTrajectoryExact } from "./prepareSupportLiftTrajectory";
 import type { IPrepareSupportLiftTrajectoryTrajectory } from "./prepareSupportLiftTrajectory";
 import { SUPPORT_NO_SITES } from "./SUPPORT_NO_SITES";
+import type { ISupportPinFloor } from "./ISupportPinFloor";
+import type { ISupportInterval } from "./ISupportInterval";
 
 /*
  * Prepare one support interval: the joint blend between its two keys, the root
@@ -84,7 +86,7 @@ export function prepareSupportInterval(
   resolution?: IAutoMoviePoseResolution.ISource,
   projection?: IAutoMovieMotionHumanPosture.Projection,
 ) => number = humanFloorRestHeight(body),
-): IInterval {
+): ISupportInterval {
   const blend: (w: number) => IAutoMovieMotionHumanPosture =
     prepareSupportKeyBlended(body, a.posture, b.posture);
   const common: IAutoMovieMotionHumanSupport.IContact[] = a.contacts.filter(
@@ -109,215 +111,39 @@ export function prepareSupportInterval(
     Math.max(span, HUMAN_ARM_TRAJECTORY_STEP);
   const posed: IPosed = { body, blend, floor };
   // A material binder can change the path between keys with equal targets.
-  function observe(): Targets | undefined {
-    if (bind !== undefined || pin === undefined) return undefined;
-    return [
-      observePoint(pin),
-      ...limbs.map(({ contact }) => observePoint(contact)),
-    ];
-  }
-  function observePoint(contact: IAutoMovieMotionHumanSupport.IContact): Point {
-    const at: Point = place(contact);
-    return at === null ? null : { x: at.x, y: at.y, z: at.z };
-  }
-  // Prepare the pin, retained-limb frames and lift from one set of observations.
-  function prepare(targets: Targets | undefined): IPrepared {
-    if (pin === undefined) return {};
-    const read: IAutoMoviePoseResolution.Getter =
-      prepareHumanPoseResolution();
-    const project: IAutoMovieMotionHumanPosture.Projection =
-      body.projection;
-    const aimed: Point = targets === undefined ? observePoint(pin) : targets[0];
-    const point: (
-  posture: IAutoMovieMotionHumanPosture,
-  resolution?: IAutoMoviePoseResolution.ISource,
-  projection?: IAutoMovieMotionHumanPosture.Projection,
-) => IAutoMovieVector3[] =
-      prepareSupportContactPoints(body, [{ contact: pin, at: aimed }]);
-    const sites: PrepareSupportIntervalSite[] = [];
-    const materials: Map<PrepareSupportIntervalSite, IMaterial> | undefined =
-      bind === undefined ? undefined : new Map();
-    function material(
-      contact: IAutoMovieMotionHumanSupport.IContact,
-    ): IMaterial | undefined {
-      const at: PrepareSupportIntervalSite | undefined = bind?.(contact);
-      if (at === undefined || materials === undefined) return undefined;
-      const known: IMaterial | undefined = materials.get(at);
-      if (known !== undefined) return known;
-      const found: IMaterial = {
-        index: sites.length,
-        endpoints: [at(a.seconds), at(b.seconds)],
-      };
-      sites.push(at);
-      materials.set(at, found);
-      return found;
-    }
-    const fixed: IPrepareSupportIntervalFixed = {
-      point: retainedPoint(
-        [
-          point(a.posture, read, project)[0]!,
-          point(b.posture, read, project)[0]!,
-        ],
-        material(pin),
-      ),
-      pinFloor: prepareSupportPinFloor(body, pin, aimed),
-      originalPoint: point,
-    };
-    const frames: IPrepareSupportHeldFramesHeldFrames[] =
-      prepareSupportHeldFrames(
-        body,
-        a.posture,
-        b.posture,
-        limbs,
-        targets === undefined
-          ? place
-          : (
-              _contact: IAutoMovieMotionHumanSupport.IContact,
-              index: number,
-            ): Point => targets[index + 1]!,
-        read,
-        project,
-        socket,
-      );
-    const pinned: IPinned = {
-      fixed,
-      goals: frames.map((frame, i): IPinned["goals"][number] => [
-        frame.limb,
-        heldGoal(frame, material(limbs[i]!.contact)),
-      ]),
-      sites,
-      elevatedFoot: frames.some(
-        (frame: IPrepareSupportHeldFramesHeldFrames): boolean =>
-          frame.elevated && frame.limb.endsWith("Leg"),
-      ),
-    };
-    // The floor bound reads the blend, but a held leg is shown as its goal
-    // fits it: with its foot planted, a lower hip folds the knee toward the
-    // floor and can carry the shin through it. Only the held legs' own
-    // chains are read, at the bounded root and again after each lift, until
-    // their lowest collider is clear (raising the hip with the foot planted
-    // raises the knee, so the reading only rises with the root).
-    const chains: IPrepareSupportHeldLegsReader | null =
-      prepareSupportHeldLegs(body, frames);
-    if (chains === null) return { pinned };
-    // The keys' own held legs may rest within the fit's tolerance under the
-    // floor; the bound is theirs carried between them, so the trajectory meets
-    // each key as it is instead of lifting it at its instant.
-    const reach: readonly [number, number] = [
-      Math.min(0, chains.lowest(a.posture, read, project)),
-      Math.min(0, chains.lowest(b.posture, read, project)),
-    ];
-    // The held legs' fits at the interval's two ends, swept once each; every
-    // fit between them continues the fit from their swivels carried by the
-    // share (IAutoMovieSwivelNear), a refinement in place of a sweep.
-    const swivels: readonly [
-      IAutoMovieMotionHumanResolveHumanPosture.INear,
-      IAutoMovieMotionHumanResolveHumanPosture.INear,
-    ] = [
-      chains.seeds(
-        placed(posed, pinned, 0, a.seconds, read, project),
-        read,
-        project,
-      ),
-      chains.seeds(
-        placed(posed, pinned, 1, b.seconds, read, project),
-        read,
-        project,
-      ),
-    ];
-    // The exact lift at a share: the held legs fitted at the bounded root,
-    // continuing the ends' swivels carried by the share, and the root raised
-    // by what they still sink, at most LIFTS times.
-    const exact: PrepareSupportLiftTrajectoryExact = (share: number): number => {
-      // Material travels on the action clock, not on the eased pose share.
-      const s: number =
-        sites.length === 0
-          ? share
-          : AutoMovieEngineMotionSampling.minimumJerkShare(share);
-      const start: IAutoMovieMotionHumanPosture = placed(
-        posed,
-        pinned,
-        s,
-        a.seconds + share * span,
-        read,
-        project,
-      );
-      const near: IAutoMovieMotionHumanResolveHumanPosture.INear =
-        chains.between(swivels[0], swivels[1], s);
-      const allowed: number = reach[0] + (reach[1] - reach[0]) * s;
-      let lifted: IAutoMovieMotionHumanPosture = start;
-      for (let pass: number = 0; pass < LIFTS; ++pass) {
-        const low: number = chains.lowest(lifted, read, project, near);
-        if (low >= allowed - SINK) break;
-        lifted = {
-          ...lifted,
-          root: { ...lifted.root, y: lifted.root.y + allowed - low },
-        };
-      }
-      return lifted.root.y - start.root.y;
-    };
-    // The lift is planned once on the share and read by every sample
-    // (`prepareSupportLiftTrajectory`): the held legs are fitted at its knots
-    // alone, not at every displayed second.
-    return { pinned, lifts: prepareSupportLiftTrajectory(least, exact) };
-  }
-  function write(
-    prepared: IPrepared,
-    w: number,
-    seconds: number,
-    resolution?: IAutoMoviePoseResolution.ISource,
-    projection?: IAutoMovieMotionHumanPosture.Projection,
-  ): IAutoMovieMotionHumanPosture {
-    const read: IAutoMoviePoseResolution.Getter =
-      prepareHumanPoseResolution(resolution);
-    const project: IAutoMovieMotionHumanPosture.Projection =
-      projection ?? body.projection;
-    if (prepared.pinned === undefined) {
-      const shaped: IAutoMovieMotionHumanPosture = blend(w);
-      return {
-        ...shaped,
-        root: {
-          ...shaped.root,
-          y: Math.max(shaped.root.y, floor(shaped, read, project)),
-        },
-      };
-    }
-    const bounded: IAutoMovieMotionHumanPosture = placed(
-      posed,
-      prepared.pinned,
-      w,
-      seconds,
-      read,
-      project,
-    );
-    return prepared.lifts === undefined
-      ? bounded
-      : {
-          ...bounded,
-          root: {
-            ...bounded.root,
-            y:
-              bounded.root.y +
-              prepared.lifts.read(
-                prepared.pinned.sites.length === 0 || span <= 0
-                  ? w
-                  : (seconds - a.seconds) / span,
-              ),
-          },
-        };
-  }
+  const targets: Targets | undefined =
+    bind !== undefined || pin === undefined
+      ? undefined
+      : [
+          observedPoint(place, pin),
+          ...limbs.map(
+            (limb: IPrepareSupportHeldFramesHeld): Point =>
+              observedPoint(place, limb.contact),
+          ),
+        ];
+  const prepared: IPrepared =
+    pin === undefined
+      ? {}
+      : pinnedInterval({
+          body,
+          a,
+          b,
+          place,
+          socket,
+          bind,
+          pin,
+          limbs,
+          span,
+          least,
+          posed,
+          targets,
+        });
   // A stationary key keeps the same planted goals through compositing: its
   // one posture is written once with each preparation.
-  function still(
-    prepared: IPrepared,
-  ): IAutoMovieMotionHumanPosture | undefined {
-    return a.posture === b.posture && (prepared.pinned?.sites.length ?? 0) === 0
-      ? write(prepared, 0, a.seconds)
-      : undefined;
-  }
-  const prepared: IPrepared = prepare(observe());
   const stationary: IAutoMovieMotionHumanPosture | undefined =
-    still(prepared);
+    a.posture === b.posture && (prepared.pinned?.sites.length ?? 0) === 0
+      ? writtenInterval({ posed, a, span, prepared, w: 0, seconds: a.seconds })
+      : undefined;
   return {
     write: (
       w: number,
@@ -325,8 +151,256 @@ export function prepareSupportInterval(
       resolution?: IAutoMoviePoseResolution.ISource,
       projection?: IAutoMovieMotionHumanPosture.Projection,
     ): IAutoMovieMotionHumanPosture =>
-      stationary ?? write(prepared, w, seconds, resolution, projection),
+      stationary ??
+      writtenInterval({
+        posed,
+        a,
+        span,
+        prepared,
+        w,
+        seconds,
+        resolution,
+        projection,
+      }),
   };
+}
+
+/*
+ * A contact's entry-time place, copied out of the schedule that observed it.
+ */
+function observedPoint(
+  place: (contact: IAutoMovieMotionHumanSupport.IContact) => Point,
+  contact: IAutoMovieMotionHumanSupport.IContact,
+): Point {
+  const at: Point = place(contact);
+  return at === null ? null : { x: at.x, y: at.y, z: at.z };
+}
+
+/*
+ * The pin, retained-limb frames and lift of an interval with a pin, prepared
+ * from one set of observations, or from the entry-time lookup when none were
+ * taken.
+ */
+function pinnedInterval(input: IPinnedIntervalInput): IPrepared {
+  const { body, a, b, place, pin, limbs, posed, targets } = input;
+  const read: IAutoMoviePoseResolution.Getter = prepareHumanPoseResolution();
+  const project: IAutoMovieMotionHumanPosture.Projection = body.projection;
+  const aimed: Point =
+    targets === undefined ? observedPoint(place, pin) : targets[0];
+  const point: (
+    posture: IAutoMovieMotionHumanPosture,
+    resolution?: IAutoMoviePoseResolution.ISource,
+    projection?: IAutoMovieMotionHumanPosture.Projection,
+  ) => IAutoMovieVector3[] = prepareSupportContactPoints(body, [
+    { contact: pin, at: aimed },
+  ]);
+  // The material each contact binds, the pin's first and then each held
+  // limb's; each distinct one takes the slot of its first naming.
+  const bound: (PrepareSupportIntervalSite | undefined)[] = [
+    input.bind?.(pin),
+    ...limbs.map(
+      (
+        limb: IPrepareSupportHeldFramesHeld,
+      ): PrepareSupportIntervalSite | undefined => input.bind?.(limb.contact),
+    ),
+  ];
+  const sites: PrepareSupportIntervalSite[] = [];
+  for (const at of bound)
+    if (at !== undefined && !sites.includes(at)) sites.push(at);
+  const materials: IMaterial[] = sites.map(
+    (at: PrepareSupportIntervalSite, index: number): IMaterial => ({
+      index,
+      endpoints: [at(a.seconds), at(b.seconds)],
+    }),
+  );
+  function material(
+    at: PrepareSupportIntervalSite | undefined,
+  ): IMaterial | undefined {
+    return at === undefined ? undefined : materials[sites.indexOf(at)];
+  }
+  const fixed: IPrepareSupportIntervalFixed = {
+    point: retainedPoint(
+      [
+        point(a.posture, read, project)[0]!,
+        point(b.posture, read, project)[0]!,
+      ],
+      material(bound[0]),
+    ),
+    pinFloor: prepareSupportPinFloor(body, pin, aimed),
+    originalPoint: point,
+  };
+  const frames: IPrepareSupportHeldFramesHeldFrames[] =
+    prepareSupportHeldFrames(
+      body,
+      a.posture,
+      b.posture,
+      limbs,
+      targets === undefined
+        ? place
+        : (
+            _contact: IAutoMovieMotionHumanSupport.IContact,
+            index: number,
+          ): Point => targets[index + 1]!,
+      read,
+      project,
+      input.socket,
+    );
+  const pinned: IPinned = {
+    fixed,
+    goals: frames.map((frame, i): IPinned["goals"][number] => [
+      frame.limb,
+      heldGoal(frame, material(bound[i + 1])),
+    ]),
+    sites,
+    elevatedFoot: frames.some(
+      (frame: IPrepareSupportHeldFramesHeldFrames): boolean =>
+        frame.elevated && frame.limb.endsWith("Leg"),
+    ),
+  };
+  // The floor bound reads the blend, but a held leg is shown as its goal
+  // fits it: with its foot planted, a lower hip folds the knee toward the
+  // floor and can carry the shin through it. Only the held legs' own
+  // chains are read, at the bounded root and again after each lift, until
+  // their lowest collider is clear (raising the hip with the foot planted
+  // raises the knee, so the reading only rises with the root).
+  const chains: IPrepareSupportHeldLegsReader | null = prepareSupportHeldLegs(
+    body,
+    frames,
+  );
+  if (chains === null) return { pinned };
+  // The keys' own held legs may rest within the fit's tolerance under the
+  // floor; the bound is theirs carried between them, so the trajectory meets
+  // each key as it is instead of lifting it at its instant.
+  const reach: readonly [number, number] = [
+    Math.min(0, chains.lowest(a.posture, read, project)),
+    Math.min(0, chains.lowest(b.posture, read, project)),
+  ];
+  // The held legs' fits at the interval's two ends, swept once each; every
+  // fit between them continues the fit from their swivels carried by the
+  // share (IAutoMovieSwivelNear), a refinement in place of a sweep.
+  const swivels: readonly [
+    IAutoMovieMotionHumanResolveHumanPosture.INear,
+    IAutoMovieMotionHumanResolveHumanPosture.INear,
+  ] = [
+    chains.seeds(
+      placed(posed, pinned, 0, a.seconds, read, project),
+      read,
+      project,
+    ),
+    chains.seeds(
+      placed(posed, pinned, 1, b.seconds, read, project),
+      read,
+      project,
+    ),
+  ];
+  // The lift is planned once on the share and read by every sample
+  // (`prepareSupportLiftTrajectory`): the held legs are fitted at its knots
+  // alone, not at every displayed second.
+  return {
+    pinned,
+    lifts: prepareSupportLiftTrajectory(
+      input.least,
+      (share: number): number =>
+        liftedRoot({
+          posed,
+          pinned,
+          chains,
+          reach,
+          swivels,
+          share,
+          seconds: a.seconds + share * input.span,
+          read,
+          project,
+        }),
+    ),
+  };
+}
+
+/*
+ * The exact lift at a share: the held legs fitted at the bounded root,
+ * continuing the ends' swivels carried by the share, and the root raised by
+ * what they still sink, at most LIFTS times.
+ */
+function liftedRoot(input: ILiftedRootInput): number {
+  const { pinned, chains, reach, swivels, read, project } = input;
+  // Material travels on the action clock, not on the eased pose share.
+  const s: number =
+    pinned.sites.length === 0
+      ? input.share
+      : AutoMovieEngineMotionSampling.minimumJerkShare(input.share);
+  const start: IAutoMovieMotionHumanPosture = placed(
+    input.posed,
+    pinned,
+    s,
+    input.seconds,
+    read,
+    project,
+  );
+  const near: IAutoMovieMotionHumanResolveHumanPosture.INear = chains.between(
+    swivels[0],
+    swivels[1],
+    s,
+  );
+  const allowed: number = reach[0] + (reach[1] - reach[0]) * s;
+  let lifted: IAutoMovieMotionHumanPosture = start;
+  for (let pass: number = 0; pass < LIFTS; ++pass) {
+    const low: number = chains.lowest(lifted, read, project, near);
+    if (low >= allowed - SINK) break;
+    lifted = {
+      ...lifted,
+      root: { ...lifted.root, y: lifted.root.y + allowed - low },
+    };
+  }
+  return lifted.root.y - start.root.y;
+}
+
+/*
+ * The interval's posture at an interior progress and action second: the
+ * floor-bounded blend without a pin, else the bounded posture raised by the
+ * planned lift.
+ */
+function writtenInterval(
+  input: IWrittenIntervalInput,
+): IAutoMovieMotionHumanPosture {
+  const { posed, prepared, w, seconds } = input;
+  const read: IAutoMoviePoseResolution.Getter = prepareHumanPoseResolution(
+    input.resolution,
+  );
+  const project: IAutoMovieMotionHumanPosture.Projection =
+    input.projection ?? posed.body.projection;
+  if (prepared.pinned === undefined) {
+    const shaped: IAutoMovieMotionHumanPosture = posed.blend(w);
+    return {
+      ...shaped,
+      root: {
+        ...shaped.root,
+        y: Math.max(shaped.root.y, posed.floor(shaped, read, project)),
+      },
+    };
+  }
+  const bounded: IAutoMovieMotionHumanPosture = placed(
+    posed,
+    prepared.pinned,
+    w,
+    seconds,
+    read,
+    project,
+  );
+  return prepared.lifts === undefined
+    ? bounded
+    : {
+        ...bounded,
+        root: {
+          ...bounded.root,
+          y:
+            bounded.root.y +
+            prepared.lifts.read(
+              prepared.pinned.sites.length === 0 || input.span <= 0
+                ? w
+                : (seconds - input.a.seconds) / input.span,
+            ),
+        },
+      };
 }
 
 /*
@@ -367,9 +441,7 @@ function placed(
   project: IAutoMovieMotionHumanPosture.Projection,
 ): IAutoMovieMotionHumanPosture {
   const blended: IAutoMovieMotionHumanPosture = posed.blend(s);
-  const fused:
-    | ReturnType<ReturnType<typeof prepareSupportPinFloor>>
-    | undefined =
+  const fused: ISupportPinFloor | undefined =
     project === posed.body.projection
       ? pinned.fixed.pinFloor(blended, read, project)
       : undefined;
@@ -574,22 +646,6 @@ interface IKey {
   seconds: number;
 }
 
-/*
- * One interval's writer and standard scheduling invalidation boundary.
- */
-interface IInterval {
-
-  /*
-   * Read the interior progress and the material at the action's actual second.
-   */
-  write(
-    w: number,
-    seconds: number,
-    resolution?: IAutoMoviePoseResolution.ISource,
-    projection?: IAutoMovieMotionHumanPosture.Projection,
-  ): IAutoMovieMotionHumanPosture;
-
-}
 
 /*
  * A contact the root can keep through an interval.
@@ -671,7 +727,11 @@ interface IPrepareSupportIntervalFixed {
   resolution?: IAutoMoviePoseResolution.ISource,
   projection?: IAutoMovieMotionHumanPosture.Projection,
 ) => IAutoMovieVector3[];
-  pinFloor: ReturnType<typeof prepareSupportPinFloor>;
+  pinFloor: (
+    posture: IAutoMovieMotionHumanPosture,
+    resolution: IAutoMoviePoseResolution.Getter,
+    projection: IAutoMovieMotionHumanPosture.Projection,
+  ) => ISupportPinFloor;
 }
 
 /*
@@ -736,4 +796,97 @@ export function prepareSupportIntervalMaterialPoint(
         AutoMovieEngineVector3.lerp(start, end, share),
       ),
     );
+}
+
+/*
+ * What an interval with a pin prepares its pin, frames and lift from.
+ */
+interface IPinnedIntervalInput {
+  body: IAutoMovieMotionHumanBody;
+  a: IKey;
+  b: IKey;
+  place: (
+    contact: IAutoMovieMotionHumanSupport.IContact,
+  ) => IAutoMovieVector3 | null;
+  socket?: PrepareSupportHeldFramesSocket;
+  bind?: PrepareSupportIntervalMaterial;
+  pin: IAutoMovieMotionHumanSupport.IContact;
+  limbs: readonly IPrepareSupportHeldFramesHeld[];
+
+  /*
+   * The interval's seconds.
+   */
+  span: number;
+
+  /*
+   * The finest share between two of the lift's knots.
+   */
+  least: number;
+  posed: IPosed;
+
+  /*
+   * The pin's and held limbs' observed places; none to read the entry-time
+   * lookup.
+   */
+  targets: Targets | undefined;
+}
+
+/*
+ * What the exact lift at a share reads.
+ */
+interface ILiftedRootInput {
+  posed: IPosed;
+  pinned: IPinned;
+  chains: IPrepareSupportHeldLegsReader;
+
+  /*
+   * The held legs' allowed sink at the two keys, metres.
+   */
+  reach: readonly [number, number];
+  swivels: readonly [
+    IAutoMovieMotionHumanResolveHumanPosture.INear,
+    IAutoMovieMotionHumanResolveHumanPosture.INear,
+  ];
+
+  /*
+   * The interval's share on the action clock.
+   */
+  share: number;
+
+  /*
+   * The action second at that share.
+   */
+  seconds: number;
+  read: IAutoMoviePoseResolution.Getter;
+  project: IAutoMovieMotionHumanPosture.Projection;
+}
+
+/*
+ * What the interval's posture at a progress and second reads.
+ */
+interface IWrittenIntervalInput {
+  posed: IPosed;
+
+  /*
+   * The key before the interval.
+   */
+  a: IKey;
+
+  /*
+   * The interval's seconds.
+   */
+  span: number;
+  prepared: IPrepared;
+
+  /*
+   * The interior progress.
+   */
+  w: number;
+
+  /*
+   * The action second.
+   */
+  seconds: number;
+  resolution?: IAutoMoviePoseResolution.ISource;
+  projection?: IAutoMovieMotionHumanPosture.Projection;
 }

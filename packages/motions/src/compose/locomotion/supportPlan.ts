@@ -14,7 +14,6 @@ import type {
 } from "@automovie/interface";
 
 import { HumanArmSwing } from "../../posture/internal/HumanArmSwing";
-import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { prepareSupportHelperGrip } from "./prepareSupportHelperGrip";
 import { prepareSupportInterval } from "./prepareSupportInterval";
@@ -35,6 +34,9 @@ import type { SupportTrajectoryPlace } from "./supportTrajectory";
 import type { PrepareSupportHeldFramesSocket } from "./prepareSupportHeldFrames";
 import type { IAutoMovieSwivelSeed } from "@automovie/interface";
 import type { HumanArmSwingAngles } from "../../posture/internal/HumanArmSwingAngles";
+import type { IAutoMovieSkeletonPoseResolution } from "@automovie/interface";
+import type { ISupportInterval } from "./ISupportInterval";
+import type { SupportHelperFollow } from "./SupportHelperFollow";
 
 /*
  * Build the plan from solved keys.
@@ -55,7 +57,7 @@ export function supportPlan(
   duration: number,
   entry: IAutoMovieMotionHumanPosture,
   trajectory: ISupportTrajectoryTrajectory | undefined,
-  routes: ReadonlyMap<number, ISupportTrajectoryLeg[]>,
+  routes: readonly (readonly ISupportTrajectoryLeg[] | undefined)[],
 ): IAutoMovieMotionHumanActionPlan {
   const body: IAutoMovieMotionHumanBody = context.body;
   // Each floor foot holds one sole socket through its window, which the
@@ -88,43 +90,40 @@ export function supportPlan(
         side === "left" ? "leftHand" : "rightHand",
       );
     }
-  const follow: ReturnType<typeof prepareSupportHelperGrip> =
-    prepareSupportHelperGrip(context, contacts, duration);
+  const follow: SupportHelperFollow | undefined = prepareSupportHelperGrip(
+    context,
+    contacts,
+    duration,
+  );
   const floor: (
   posture: IAutoMovieMotionHumanPosture,
   resolution?: IAutoMoviePoseResolution.ISource,
   projection?: IAutoMovieMotionHumanPosture.Projection,
 ) => number =
     humanFloorRestHeight(body);
-  const intervals: ReturnType<typeof prepareSupportInterval>[] = keys
-    .slice(0, Math.max(1, keys.length - 1))
-    .map(
-      (
-        key: ISupportPlanKey,
-        i: number,
-      ): ReturnType<typeof prepareSupportInterval> =>
-        prepareSupportInterval(
-          body,
-          key,
-          keys[Math.min(i + 1, keys.length - 1)]!,
-          key.place,
-          socket,
-          trajectory?.material,
-          floor,
-        ),
+  const intervals: ISupportInterval[] = [];
+  for (let i: number = 0; i < Math.max(1, keys.length - 1); ++i)
+    intervals.push(
+      prepareSupportInterval(
+        body,
+        keys[i]!,
+        keys[Math.min(i + 1, keys.length - 1)]!,
+        keys[i]!.place,
+        socket,
+        trajectory?.material,
+        floor,
+      ),
     );
 
   // A trajectory's level feet stay flat on their fixture at the keys and
   // through every interval that holds them at both ends.
   // Each stepping foot's stretch, carried by the root between its keys.
-  const swung: Map<number, SupportTrajectoryWrite[]> = new Map(
-    [...routes].map(
-      ([index, legs]: [number, ISupportTrajectoryLeg[]]): [
-        number,
-        SupportTrajectoryWrite[],
-      ] => [
-        index,
-        legs.map((leg: ISupportTrajectoryLeg): SupportTrajectoryWrite => {
+  const swung: (SupportTrajectoryWrite[] | undefined)[] = routes.map(
+    (
+      legs: readonly ISupportTrajectoryLeg[] | undefined,
+      index: number,
+    ): SupportTrajectoryWrite[] | undefined =>
+      legs?.map((leg: ISupportTrajectoryLeg): SupportTrajectoryWrite => {
           // The foot turns from the rotation its key before solved to the
           // one its key after solves, so the trajectory meets both keys and
           // keeps the swinging ankle where they keep it.
@@ -139,16 +138,18 @@ export function supportPlan(
             after.posture,
           ).pose;
           const foot: SwungFoot = `${leg.side}Foot`;
+          const departed: IAutoMovieSkeletonPoseResolution.IReading =
+            body.poseResolution.read(before);
+          const arrived: IAutoMovieSkeletonPoseResolution.IReading =
+            body.poseResolution.read(later);
           const write: SupportTrajectoryWrite = supportTrajectoryCarried(
             body,
             leg,
             keys[index]!.posture.root,
             after.posture.root,
             [
-              poseBones(body, before, undefined, new Set([foot])).get(foot)!
-                .worldRotation,
-              poseBones(body, later, undefined, new Set([foot])).get(foot)!
-                .worldRotation,
+              departed.bone(departed.index(foot)).worldRotation,
+              arrived.bone(arrived.index(foot)).worldRotation,
             ],
           );
           // The swinging leg keeps one trajectory of knee between its keys
@@ -180,8 +181,6 @@ export function supportPlan(
                 };
           };
         }),
-      ],
-    ),
   );
 
   const flat: ISupportTrajectoryBearings | undefined = supportTrajectoryBearings(
@@ -194,10 +193,7 @@ export function supportPlan(
   // hand on anything, though the hand may take a hold later (a wall run's
   // hands before the catch).
   const free: AutoMovieHumanSide[][] = intervals.map(
-    (
-      _: ReturnType<typeof prepareSupportInterval>,
-      index: number,
-    ): AutoMovieHumanSide[] =>
+    (_: ISupportInterval, index: number): AutoMovieHumanSide[] =>
       (["left", "right"] as const).filter((side: AutoMovieHumanSide): boolean =>
         [keys[index]!, keys[Math.min(index + 1, keys.length - 1)]!].every(
           (key: ISupportPlanKey): boolean =>
@@ -296,7 +292,7 @@ export function supportPlan(
     );
     const supported: IAutoMovieMotionHumanPosture = supportTrajectoryApply(
       flat?.intervals[index],
-      supportTrajectoryApply(swung.get(index), posed, w),
+      supportTrajectoryApply(swung[index], posed, w),
       0,
     );
     return follow?.(supported, seconds, channels) ?? supported;

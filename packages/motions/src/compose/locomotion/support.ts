@@ -219,7 +219,7 @@ export function planSupport(
     recordFloors(key.posture, key.contacts);
   }
   // The waypoint trajectories of stepping feet, by the interval they span.
-  const routes: Map<number, ISupportTrajectoryLeg[]> = new Map();
+  const routes: (ISupportTrajectoryLeg[] | undefined)[] = [];
   let seconds: number = 0;
   stances.forEach(
     (stance: IAutoMovieMotionHumanSupport.IStance, i: number): void => {

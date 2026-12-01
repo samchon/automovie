@@ -230,14 +230,19 @@ function pass(
   if (policy === "continuous") {
     const from: IAutoMovieSwivelNear | undefined = continued ?? near;
     return from === undefined
-      ? workspace.fit(point)
-      : workspace.continued(point, from);
+      ? AutoMovieEngineMotionKinematics.solveSeededChainFit(workspace, point)
+      : AutoMovieEngineMotionKinematics.solveContinuedChainFit(
+          workspace,
+          point,
+          from,
+        );
   }
   const from: IAutoMovieSwivelNear | undefined =
     continued !== undefined && near?.prescribed === true
       ? { ...continued, prescribed: true }
       : continued;
-  return workspace.fit(
+  return AutoMovieEngineMotionKinematics.solveSeededChainFit(
+    workspace,
     point,
     from,
     from === undefined ? incumbent : undefined,

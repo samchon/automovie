@@ -14,18 +14,14 @@ import type { IAutoMovieMotionHumanWeaponMiss } from "./IAutoMovieMotionHumanWea
 import type { IAutoMovieMotionHumanWeaponStop } from "./IAutoMovieMotionHumanWeaponStop";
 
 /**
- * Props of `AutoMovieMotionHumanWeapon`: a strike driven onto a performer, a
- * prop or a point, a striking surface offered to the performance's joint
- * contact resolution, a feint's timing and a defence's outcome.
+ * Props of a weapon: a strike onto a performer, a prop or a point, a striking
+ * surface, a feint's timing and a defence's outcome.
  *
- * Use `AutoMovieMotionHumanWeapon.strike` for a punch, a kick, a knee, an
- * elbow, a head butt or a weapon's cut or thrust, whenever the contact is a
- * blow. For a touch without force (a tap on a shoulder, a hand laid on a
- * table), use `AutoMovieMotionHumanReach.arm` instead. For a held tool working
- * a workpiece (a hammer on a nail, a saw on a board), use
- * `AutoMovieMotionHumanRepeat`, or `AutoMovieMotionHumanReach` with an `IHeld`
- * effector. `offer` is the weapon `strike` uses for a `stop`; call it directly
- * only for a striking surface whose path another owner plans.
+ * Use the strike for a blow: a punch, a kick, a knee, an elbow, a head butt or
+ * a weapon's cut or thrust. For a touch without force, use the reach arm. For a
+ * held tool working a workpiece, use the repeat or a reach with a held
+ * effector. Offering a striking surface directly is only for one whose path
+ * another owner plans.
  */
 export namespace IAutoMovieMotionHumanWeapon {
   /**
@@ -59,14 +55,13 @@ export namespace IAutoMovieMotionHumanWeapon {
 
     /**
      * The instant of the planned contact. The weapon stays live a settling tail
-     * past it (`AutoMovieMotionHumanWeapon.offer`), so a contact made a little
-     * late is still found.
+     * past it, so a contact made a little late is still found.
      */
     to: Instant;
 
     /**
-     * What the strike planned, for an audit to compare against. Absent when
-     * the weapon is not a strike.
+     * What the strike planned, for an audit to compare against. Absent when the
+     * weapon is not a strike.
      */
     record?: IAutoMovieMotionHumanStrikingRecord.IRecord;
   }
@@ -88,17 +83,14 @@ export namespace IAutoMovieMotionHumanWeapon {
     /** The defence's own movement time, seconds, positive. */
     movement: number;
 
-    /**
-     * The outcome the author forces. Drawn from the defender's skill when
-     * absent.
-     */
+    /** The outcome the author forces. Drawn from the defender's skill when absent. */
     forced?: IAutoMovieMotionHumanDefenceOutcome.Outcome;
   }
 
   /**
    * A strike's timing, as a defence reads it: film seconds, read from the
-   * attacker's placed strike, because the defence reads another performer's
-   * act rather than its own instants.
+   * attacker's placed strike, because a defence reads another performer's act
+   * rather than its own instants.
    */
   export interface IAttack {
     /** The film second the strike launches. */
@@ -133,7 +125,7 @@ export namespace IAutoMovieMotionHumanWeapon {
     | IAutoMovieMotionHumanWeaponMiss
     | IAutoMovieMotionHumanWeaponFeintOutcome;
 
-  /** A partner's strike to read (`AutoMovieMotionHumanWeapon.incoming`). */
+  /** A partner's strike to read. */
   export interface IRead {
     /** The anchor of the partner's strike, placed earlier. */
     against: string;
@@ -143,7 +135,7 @@ export namespace IAutoMovieMotionHumanWeapon {
   }
 
   /**
-   * A defence made against one placed strike, what `block` and `evade` share.
+   * A defence made against one placed strike, shared by block and evade.
    *
    * @template Instant The instants the phases name.
    */
@@ -159,7 +151,7 @@ export namespace IAutoMovieMotionHumanWeapon {
     /** The defender sees the strike and starts to move. */
     from: Instant;
 
-    /** The defence is in place; `defend` decides whether that is in time. */
+    /** The defence is in place; the defence decides whether that is in time. */
     at: Instant;
 
     /** It leaves; just after the strike's contact when absent. */
@@ -170,15 +162,14 @@ export namespace IAutoMovieMotionHumanWeapon {
   }
 
   /**
-   * A block: an arm or a shin brought onto the strike's line
-   * (`AutoMovieMotionHumanWeapon.block`).
+   * A block: an arm or a shin brought onto the strike's line.
    *
    * @template Instant The instants the phases name.
    */
   export interface IBlock<
     Instant extends string = IAutoMovieMotionHumanPhases.Instant,
   > extends IAnswer<Instant> {
-    /** The block, as `IAutoMovieMotionHumanDefend.Kind` describes it. */
+    /** The block, as the defend kind describes it. */
     kind: "cover" | "parry" | "elbowBlock" | "highBlock" | "check";
 
     /**
@@ -189,15 +180,14 @@ export namespace IAutoMovieMotionHumanWeapon {
   }
 
   /**
-   * An evasion: the head taken off the strike's line
-   * (`AutoMovieMotionHumanWeapon.evade`).
+   * An evasion: the head taken off the strike's line.
    *
    * @template Instant The instants the phases name.
    */
   export interface IEvade<
     Instant extends string = IAutoMovieMotionHumanPhases.Instant,
   > extends IAnswer<Instant> {
-    /** The evasion, as `IAutoMovieMotionHumanDefend.Kind` describes it. */
+    /** The evasion, as the defend kind describes it. */
     kind: "slip" | "roll" | "sway";
 
     /** Metres the head keeps off the line; the key `duck.margin` when absent. */
@@ -210,82 +200,75 @@ export namespace IAutoMovieMotionHumanWeapon {
    *
    * The result is one part:
    *
-   * - Channels: the striking limb, from the shoulder or the hip to the
-   *   striking surface. The path is `AutoMovieMotionHumanReach.strike`'s: its
-   *   run toward the contact takes half the time from `from` to `at`, or less
-   *   when the effector's travel to the target is shorter, and the
-   *   follow-through is the rest of that run's minimum-jerk unit. For a
-   *   target the entry posture reaches, it is shortened to the limb's reach
-   *   left past the contact (its slack there), no shorter than the defaults'
-   *   `contact.point`; a target another part brings within reach (a step in)
-   *   keeps the unit's own.
+   * - Channels: the striking limb, from the shoulder or the hip to the striking
+   *   surface. Its run toward the contact takes half the time from `from` to
+   *   `at`, or less when the effector's travel to the target is shorter, and the
+   *   follow-through is the rest of that run's minimum-jerk unit. For a target
+   *   the entry posture reaches, it is shortened to the limb's reach left past
+   *   the contact (its slack there), no shorter than the defaults' `contact.point`;
+   *   a target another part brings within reach (a step in) keeps the unit's own.
    * - Weapon: with a `stop` outcome, the striking limb from `from` until `at`
-   *   plus the defaults key `weapon.tail` (`AutoMovieMotionHumanWeapon.offer`).
-   *   With any other outcome, none.
+   *   plus the defaults key `weapon.tail`. With any other outcome, none.
    * - Event, the act's decisive instant, at `at`: `contact` for `land`, `stop`
    *   and `graze`; `shown` for a `feint`; `passed` for a `miss`, the instant a
    *   partner's reaction and its knap read. A `stop`'s committed contact is in
    *   its record.
    * - Record: with a `stop`, the strike record (the effector, the target, the
-   *   outcome, the contact's instant and speed, and `aim`), so an audit
-   *   compares what landed against what the strike meant.
+   *   outcome, the contact's instant and speed, and `aim`), so an audit compares
+   *   what landed against what the strike meant.
    * - Defaults reported: `strike.impactSpeed.arm` or `strike.impactSpeed.leg`
    *   when `impact` is absent, and `weapon.tail` for a `stop`.
    *
    * Refusals, each with the fix to apply:
    *
-   * - `parameter` (axis `from`) for instants out of order: name them in the
-   *   order `from`, `via.at`, `at`, `to`.
-   * - `parameter` (axis `to`) when the follow-through would end after `to`:
-   *   move the return later.
-   * - `parameter` (axis `impact`) for a share outside (0, 1]: state one, such
-   *   as 0.78 for a straight punch or 0.55 for a roundhouse kick.
-   * - `parameter` (axis `outcome.share`) for a feint's share outside (0, 1):
-   *   show part of the delivery, such as 0.4.
-   * - `parameter` (axis `outcome.clearance`) for a miss's clearance that is
-   *   not positive: state the gap in metres, such as 0.15 across a face.
-   * - `parameter` (axis `through`) for a zero direction or one that leaves
-   *   the surface (a non-negative Y in the target's frame): point it into the
-   *   surface; -Y is straight on.
+   * - `parameter` (axis `from`) for instants out of order: name them in the order
+   *   `from`, `via.at`, `at`, `to`.
+   * - `parameter` (axis `to`) when the follow-through would end after `to`: move
+   *   the return later.
+   * - `parameter` (axis `impact`) for a share outside (0, 1]: state one, such as
+   *   0.78 for a straight punch or 0.55 for a roundhouse kick.
+   * - `parameter` (axis `outcome.share`) for a feint's share outside (0, 1): show
+   *   part of the delivery, such as 0.4.
+   * - `parameter` (axis `outcome.clearance`) for a miss's clearance that is not
+   *   positive: state the gap in metres, such as 0.15 across a face.
+   * - `parameter` (axis `through`) for a zero direction or one that leaves the
+   *   surface (a non-negative Y in the target's frame): point it into the surface;
+   *   -Y is straight on.
    * - `parameter` (axis `limb`) for a limb surface with no limb named.
    * - `parameter` (axis `outcome`) for a head strike that would `stop` or
    *   `graze`: use `land`.
-   * - `parameter` (axis `effector`) for an effector that is not on the
-   *   striking limb, and for a held weapon with a `stop`, whose weapon is
-   *   offered only as a limb's capsules: use `land` for a held weapon's blow.
-   * - Every refusal of `AutoMovieMotionHumanReach.strike` for the path, such
-   *   as `reach` (axis `goal.target`) when the target lies beyond the limb at
-   *   `at`: step in first with `AutoMovieMotionHumanStep`, or strike from
-   *   nearer.
+   * - `parameter` (axis `effector`) for an effector that is not on the striking
+   *   limb, and for a held weapon with a `stop`, whose weapon is offered only as a
+   *   limb's capsules: use `land` for a held weapon's blow.
+   * - Every refusal of the reach strike for the path, such as `reach` (axis
+   *   `goal.target`) when the target lies beyond the limb at `at`: step in first,
+   *   or strike from nearer.
    *
    * Variation:
    *
    * - Sequencing: the limb recruits the chain from the pelvis to the striking
-   *   segment as the performer's skill recruits it
-   *   (`AutoMovieMotionHumanVariation.coordination`, through
-   *   `AutoMovieMotionHumanReach.strike`). The decisive instant `at` and the
-   *   contact speed stay as given.
+   *   segment as the performer's skill recruits it. The decisive instant `at` and
+   *   the contact speed stay as given.
    * - Speed: the contact speed is `peak` read at the performer's skill on the
    *   `speed` axis, times `impact`.
-   * - Landing: the landing offset scatters about `aim` by one draw of
-   *   `AutoMovieMotionHumanVariation.accuracy`, on the target's tangent plane.
-   *   A `miss` keeps only the outward part of its draw, so no seed brings a
-   *   stage blow nearer than its clearance.
-   * - `impact` takes no skill range: the share is the same across skill (5.557
-   *   of 7.162 m/s, 0.776, for elite boxers; 4.874 of 6.317 m/s, 0.772, for
-   *   national juniors; Liu et al. 2022).
-   * - A refusal never depends on the seed: every check reads the authored
-   *   values before any draw.
+   * - Landing: the landing offset scatters about `aim` by one draw of the
+   *   accuracy, on the target's tangent plane. A `miss` keeps only the outward
+   *   part of its draw, so no seed brings a stage blow nearer than its clearance.
+   * - `impact` takes no skill range: the share is the same across skill (5.557 of
+   *   7.162 m/s, 0.776, for elite boxers; 4.874 of 6.317 m/s, 0.772, for national
+   *   juniors; Liu et al. 2022).
+   * - A refusal never depends on the seed: every check reads the authored values
+   *   before any draw.
    *
    * Sources: Liu, Zhu, Chen, Deng, Ma and Zhao 2022, "Biomechanics of the lead
    * straight punch of different level boxers", Frontiers in Physiology 13,
-   * 1015154 (the contact speed share and the peak fist speed); Gavagan and
-   * Sayers 2017, "A biomechanical analysis of the roundhouse kicking technique
-   * of expert practitioners", PLoS ONE 12(8), e0182645 (the kick's share);
-   * Putnam 1993 (the proximal-to-distal sequence); IBA coaching manual pp. 42
-   * to 45 (a punch's elbow at contact); Liles, "Stage Combat Terminology";
-   * Lecure 1996, "Pull Your Punches", Stage Directions; and the BYU Theatre
-   * Education stage combat units (a stage miss's clearance).
+   * 1015154 (the contact speed share and the peak fist speed); Gavagan and Sayers
+   * 2017, "A biomechanical analysis of the roundhouse kicking technique of expert
+   * practitioners", PLoS ONE 12(8), e0182645 (the kick's share); Putnam 1993 (the
+   * proximal-to-distal sequence); IBA coaching manual pp. 42 to 45 (a punch's
+   * elbow at contact); Liles, "Stage Combat Terminology"; Lecure 1996, "Pull Your
+   * Punches", Stage Directions; and the BYU Theatre Education stage combat units
+   * (a stage miss's clearance).
    *
    * @template Instant The instants the phases name.
    */
@@ -299,23 +282,22 @@ export namespace IAutoMovieMotionHumanWeapon {
     limb?: AutoMovieHumanLimb;
 
     /**
-     * The striking surface on `limb`: a hand surface (the fist, the palm heel,
-     * the knife edge), the foot's ball, heel or instep, a knee, an elbow, a
-     * forearm, or for an arm a held weapon's site (`IHeld`: a blade's point, a
-     * stick's tip). The hand's palm (or the foot's sole) when absent.
+     * The striking surface on `limb`: a hand surface (the fist, the palm heel, the
+     * knife edge), the foot's ball, heel or instep, a knee, an elbow, a forearm, or
+     * for an arm a held weapon's site (a blade's point, a stick's tip). The hand's
+     * palm (or the foot's sole) when absent.
      *
-     * A head point (`IHead`, the forehead for a head butt) strikes with no
-     * limb: the trunk's hinge about the hips carries it onto the target
-     * (`AutoMovieMotionHumanTrunk.lean`'s `within`), full at `at` and released
-     * by `to`. It lands, misses or feints; a `stop` or a `graze` is refused on
-     * `outcome`, since the head offers no limb capsules and no width to glance
-     * by. `peak`, `impact`, `bend` and `windup` do not apply to it.
+     * A head point (the forehead for a head butt) strikes with no limb: the
+     * trunk's hinge about the hips carries it onto the target, full at `at` and
+     * released by `to`. It lands, misses or feints; a `stop` or a `graze` is
+     * refused on `outcome`, since the head offers no limb capsules and no width to
+     * glance by. `peak`, `impact`, `bend` and `windup` do not apply to it.
      */
     effector?: IAutoMovieMotionHumanEffector;
 
     /**
-     * The point struck: a performer's body region (`ISite`), a prop's
-     * affordance or a free point, read live until `at`.
+     * The point struck: a performer's body region, a prop's affordance or a free
+     * point, read live until `at`.
      */
     target: IAutoMovieMotionFrameTarget;
 
@@ -323,10 +305,10 @@ export namespace IAutoMovieMotionHumanWeapon {
     outcome: IOutcome;
 
     /**
-     * The effector's peak speed, metres per second, as the law's cited range
-     * from a novice to an elite on the `speed` axis, such as a lead straight
-     * punch's (Liu et al. 2022: 6.317 m/s for national juniors, 7.162 m/s for
-     * elite boxers).
+     * The effector's peak speed, metres per second, as the law's cited range from
+     * a novice to an elite on the `speed` axis, such as a lead straight punch's
+     * (Liu et al. 2022: 6.317 m/s for national juniors, 7.162 m/s for elite
+     * boxers).
      */
     peak: IAutoMovieMotionHumanVariation.IRange;
 
@@ -334,8 +316,8 @@ export namespace IAutoMovieMotionHumanWeapon {
     from: Instant;
 
     /**
-     * The planned contact, the act's decisive instant; with a `feint`, the
-     * instant the delivery is shown furthest.
+     * The planned contact, the act's decisive instant; with a `feint`, the instant
+     * the delivery is shown furthest.
      */
     at: Instant;
 
@@ -343,47 +325,46 @@ export namespace IAutoMovieMotionHumanWeapon {
     to: Instant;
 
     /**
-     * The direction the effector drives through the target, a unit vector in
-     * the target's frame, whose -Y points into the surface. Straight on (-Y)
-     * when absent; a hook's arrives across the line, and an uppercut's rises.
+     * The direction the effector drives through the target, a unit vector in the
+     * target's frame, whose -Y points into the surface. Straight on (-Y) when
+     * absent; a hook's arrives across the line, and an uppercut's rises.
      */
     through?: IAutoMovieVector3;
 
     /**
-     * The effector's speed at contact as a share of its peak, in (0, 1]: a
-     * strike aims through its target, so it lands still moving fast. When
-     * absent, the defaults key of the limb: `strike.impactSpeed.arm` for an
-     * arm (0.78, a lead straight punch; Liu et al. 2022),
-     * `strike.impactSpeed.leg` for a leg (0.55, a roundhouse kick; Gavagan and
-     * Sayers 2017).
+     * The effector's speed at contact as a share of its peak, in (0, 1]: a strike
+     * aims through its target, so it lands still moving fast. When absent, the
+     * defaults key of the limb: `strike.impactSpeed.arm` for an arm (0.78, a lead
+     * straight punch; Liu et al. 2022), `strike.impactSpeed.leg` for a leg (0.55, a
+     * roundhouse kick; Gavagan and Sayers 2017).
      */
     impact?: number;
 
     /**
-     * The limb's middle joint at contact, the elbow or the knee: a straight
-     * punch lands nearly extended, a hook near a right angle (IBA coaching
-     * manual pp. 42 to 45). When absent, the bend the limb has at `from`.
+     * The limb's middle joint at contact, the elbow or the knee: a straight punch
+     * lands nearly extended, a hook near a right angle (IBA coaching manual pp. 42
+     * to 45). When absent, the bend the limb has at `from`.
      */
     bend?: IAutoMovieMotionHumanReach.IElbow;
 
     /**
      * The hand's (or foot's) attitude and the elbow's (or knee's) bend at the
-     * wind-up, from which the strike stages them toward the contact's (a
-     * kick's chamber, a hook's wind); both keep the contact's when absent.
+     * wind-up, from which the strike stages them toward the contact's (a kick's
+     * chamber, a hook's wind); both keep the contact's when absent.
      */
     windup?: IAutoMovieMotionHumanReach.IWindup;
 
     /**
-     * The landing offset intended on the target, metres on its tangent plane
-     * from its own point. The target's own point when absent. The strike
-     * record reports it.
+     * The landing offset intended on the target, metres on its tangent plane from
+     * its own point. The target's own point when absent. The strike record reports
+     * it.
      */
     aim?: IAim;
 
     /**
      * How the strike follows a target that moves after `from`: `live` reads it
-     * until contact, `corrected` turns the path after the striker's reaction
-     * delay, `launch` keeps the line it left on. `live` when absent.
+     * until contact, `corrected` turns the path after the striker's reaction delay,
+     * `launch` keeps the line it left on. `live` when absent.
      *
      * @todo Not implemented: `corrected` and `launch` throw.
      */

@@ -1,0 +1,67 @@
+import type {
+  IAutoMovieSceneCollision,
+  IAutoMovieSubjectBox,
+} from "@automovie/interface";
+import { physicalShapeBoundsImplementation } from "../../physics/internal/physicalShapeBoundsImplementation";
+import type { IPreparedPart } from "./IPreparedPart";
+
+/*
+ * Apply the native query's coordinate-scale allowance before culling.
+ */
+export function preparePart(part: IAutoMovieSceneCollision.IPart): IPreparedPart | null {
+  const source: IAutoMovieSceneCollision.IPart["geometry"] = part.geometry;
+  if (
+    source === null ||
+    (source.kind === "shape" &&
+      source.basis !== "displayed" &&
+      source.basis !== "enclosing" &&
+      source.basis !== "proxy")
+  )
+    return null;
+  let bounds: IAutoMovieSubjectBox;
+  try {
+    bounds =
+      source.kind === "envelope"
+        ? source.bounds
+        : physicalShapeBoundsImplementation.physicalShapeBounds(
+            source.collider.pose,
+            source.collider.shape,
+          );
+  } catch (_error) {
+    return null;
+  }
+  if (
+    bounds.min.x > bounds.max.x ||
+    bounds.min.y > bounds.max.y ||
+    bounds.min.z > bounds.max.z
+  )
+    return null;
+
+  // The same coordinate-scale margin used by preparePhysicalGeometry before
+  // its single-precision native query. Ambiguity around a limit stays visible.
+  const margin: number =
+    32 *
+    2 ** -23 *
+    Math.max(
+      1,
+      Math.abs(bounds.min.x),
+      Math.abs(bounds.min.y),
+      Math.abs(bounds.min.z),
+      Math.abs(bounds.max.x),
+      Math.abs(bounds.max.y),
+      Math.abs(bounds.max.z),
+    );
+  const padded: IAutoMovieSubjectBox = {
+    min: {
+      x: bounds.min.x - margin,
+      y: bounds.min.y - margin,
+      z: bounds.min.z - margin,
+    },
+    max: {
+      x: bounds.max.x + margin,
+      y: bounds.max.y + margin,
+      z: bounds.max.z + margin,
+    },
+  };
+  return { source: part, bounds: padded, margin };
+}

@@ -23,7 +23,8 @@ import { resolvePose } from "../../kinematics/internal/resolvePose";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import { AutoMovieEngineHumanoidLegChains } from "../AutoMovieEngineHumanoidLegChains";
 import { contactMask } from "./contactMask";
-import { fitSeededChainToTarget } from "./fitSeededChainToTarget";
+import { prepareChainFitWorkspace } from "./prepareChainFitWorkspace";
+import { solveChainFit } from "./solveChainFit";
 import { AutoMovieEngineSpace } from "../../space/AutoMovieEngineSpace";
 
 /*
@@ -255,8 +256,8 @@ function correctFrame(props: ICorrectFrameProps): IAutoMovieKeyframe {
     if (AutoMovieEngineVector3.distance(current, target) <= NOOP_EPSILON)
       continue;
     const chain: IAutoMoviePlantChain = props.chains.get(effector)!;
-    const fitted: IAutoMoviePose = fitSeededChainToTarget
-      .prepare(
+    const fitted: IAutoMoviePose = solveChainFit(
+      prepareChainFitWorkspace(
         {
           skeleton: props.skeleton,
           pose,
@@ -268,8 +269,9 @@ function correctFrame(props: ICorrectFrameProps): IAutoMovieKeyframe {
         },
         undefined,
         props.resolution,
-      )
-      .fit(target).pose;
+      ),
+      target,
+    ).pose;
     if (fitted === pose) continue;
     pose = fitted;
     resolved = readFrameEffectors(props, pose, demanded);

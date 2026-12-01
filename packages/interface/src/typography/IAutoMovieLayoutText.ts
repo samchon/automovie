@@ -3,20 +3,16 @@ import type { IAutoMovieFont } from "./IAutoMovieFont";
 /**
  * Data contracts of laying a text run out from a decoded font.
  *
- * Every length is in metres in the box's own frame: the origin at the box's
- * bottom-left corner, `+x` to the reader's right and `+y` up toward the box's
- * top, so the box spans `[0, width] × [0, height]` and a glyph's outline, which
- * the font draws `+y` up from its baseline, is placed by translation and scale
- * alone.
+ * Lengths are in metres in the box frame: origin bottom-left, `+x` right, `+y`
+ * up; the box spans `[0, width] × [0, height]`.
  */
 export namespace IAutoMovieLayoutText {
   /**
    * A text run to set in a box.
    *
-   * `engine` refuses, each with its own diagnostic: a code point the font does
-   * not map, named, which is never replaced by another glyph; a word wider than
-   * the box; lines that overflow the box's height; and a nonpositive or
-   * non-finite size, box edge or line height.
+   * `engine` refuses, each with its own diagnostic: an unmapped code point,
+   * named and never replaced; a word wider than the box; lines overflowing its
+   * height; a nonpositive or non-finite size, box edge or line height.
    */
   export interface IProps {
     /** The decoded font; `engine` never reads font bytes. */
@@ -29,20 +25,17 @@ export namespace IAutoMovieLayoutText {
     size: number;
 
     /**
-     * The box the text is set in, metres, both edges positive. A line wider
+     * The box the text is set in, in metres, both edges positive. A line wider
      * than `width` wraps at its last U+0020 before the limit.
      */
     box: IPropsBox;
 
-    /**
-     * Horizontal alignment of each line in the box; default `"start"`, the left
-     * edge.
-     */
+    /** Horizontal alignment of each line; default `"start"`, the left edge. */
     align?: "start" | "center" | "end";
 
     /**
-     * Baseline-to-baseline distance as a multiple of the font's ascender minus
-     * descender plus line gap; default 1, positive.
+     * Baseline-to-baseline distance as a multiple of ascender minus descender
+     * plus line gap; default 1, positive.
      */
     lineHeight?: number;
   }

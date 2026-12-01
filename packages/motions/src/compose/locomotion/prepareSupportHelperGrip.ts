@@ -1,5 +1,6 @@
 import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineKinematics } from "@automovie/engine";
 import type { AutoMovieHumanLimb, AutoMovieHumanoidBone, AutoMovieHumanoidRegion, AutoMovieMotionHumanChannel, IAutoMovieHumanLimbGoal, IAutoMovieHumanoidSurfaces, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanContactWindow, IAutoMovieMotionHumanPerformerReader, IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanSupport, IAutoMovieResolvedBone, IAutoMovieVector3 } from "@automovie/interface";
+import type { SupportHelperFollow } from "./SupportHelperFollow";
 
 /*
  * Keep a helper's palm on the rising person's displayed palm throughout a
@@ -10,7 +11,7 @@ export function prepareSupportHelperGrip(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanSupport.IParams>,
   contacts: readonly IAutoMovieMotionHumanContactWindow[],
   duration: number,
-): OptionalFollow {
+): SupportHelperFollow | undefined {
   const assist: IAutoMovieMotionHumanSupport.IParams["assist"] =
     context.params.assist;
   if (assist?.role !== "helper") return undefined;
@@ -64,10 +65,4 @@ export function prepareSupportHelperGrip(
     };
   };
 }
-type Follow = (
-  posture: IAutoMovieMotionHumanPosture,
-  seconds: number,
-  channels?: readonly AutoMovieMotionHumanChannel[],
-) => IAutoMovieMotionHumanPosture;
 
-type OptionalFollow = Follow | undefined;

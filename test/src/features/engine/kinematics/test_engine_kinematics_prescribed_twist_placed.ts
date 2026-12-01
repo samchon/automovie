@@ -101,10 +101,12 @@ export function test_engine_kinematics_prescribed_twist_placed(): void {
       prescribed: true,
       twist,
     };
-    const result: IAutoMovieSeededChainFit = fit.fit(
-      { x: 0, y: 0, z: 2 },
-      near,
-    );
+    const result: IAutoMovieSeededChainFit =
+      AutoMovieEngineMotionKinematics.solveSeededChainFit(
+        fit,
+        { x: 0, y: 0, z: 2 },
+        near,
+      );
     return result.pose.joints.find(
       (joint: IAutoMovieJointPose): boolean => joint.bone === "rightLowerArm",
     )?.twist;

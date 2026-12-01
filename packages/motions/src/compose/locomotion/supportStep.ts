@@ -188,7 +188,7 @@ export function supportStep(props: ISupportStepProps): number {
     );
     if (legs.length === 0) return;
     const phase: number = keys.length - 1;
-    props.routes.set(phase, [...(props.routes.get(phase) ?? []), ...legs]);
+    props.routes[phase] = [...(props.routes[phase] ?? []), ...legs];
   }
   const union: IAutoMovieMotionHumanSupport.IContact[] = [...kept, ...added];
   function setDown(
@@ -444,7 +444,7 @@ export interface ISupportStepProps {
   /*
    * The stepping foot trajectories by interval, extended in place.
    */
-  routes: Map<number, ISupportTrajectoryLeg[]>;
+  routes: (ISupportTrajectoryLeg[] | undefined)[];
 
   /*
    * The contacts that set down anew.

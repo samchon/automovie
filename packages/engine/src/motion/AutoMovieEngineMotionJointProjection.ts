@@ -27,7 +27,7 @@ import { prepareCardinalWristChord } from "./internal/prepareCardinalWristChord"
 import { prepareJointProjectionClamp } from "./internal/prepareJointProjectionClamp";
 import { prepareJointProjectionScores } from "./internal/prepareJointProjectionScores";
 import { prepareJointRotationCoefficientDots } from "./internal/prepareJointRotationCoefficientDots";
-import { projectJointByCoordinateSweep } from "./internal/projectJointByCoordinateSweep";
+import { solveJointByCoordinateSweep } from "./internal/solveJointByCoordinateSweep";
 
 /** Same-query access to the selected joint's already completed composition. */
 export namespace AutoMovieEngineMotionJointProjection {
@@ -244,7 +244,7 @@ export namespace AutoMovieEngineMotionJointProjection {
             reference,
             requested,
           );
-        return projectJointByCoordinateSweep({
+        return solveJointByCoordinateSweep({
           props,
           basis: props.basis,
           frame: props.frame,
@@ -288,7 +288,7 @@ export namespace AutoMovieEngineMotionJointProjection {
             ) ?? 0),
       );
       if (pairs === null)
-        return projectJointByCoordinateSweep({
+        return solveJointByCoordinateSweep({
           props,
           basis: props.basis,
           frame: props.frame,

@@ -1,6 +1,6 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeWagon } from "../AutoMovieArchetypeWagon";
-import { CartCoach } from "../internal/CartCoach";
+import { buildCartWagon } from "../internal/buildCartWagon";
 import { buildCartConstruction } from "../internal/buildCartConstruction";
 
 /*
@@ -22,5 +22,5 @@ export function createWagon(
   AutoMovieArchetypeWagon.Affordance,
   AutoMovieArchetypeWagon.Dimension
 > {
-  return buildCartConstruction("wagon", params, seed, CartCoach.wagon);
+  return buildCartConstruction("wagon", params, seed, buildCartWagon);
 }

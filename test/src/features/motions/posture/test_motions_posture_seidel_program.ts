@@ -1,6 +1,11 @@
 import { TestValidator } from "@nestia/e2e";
 
-import { HumanSeidelProgram } from "../../../../../packages/motions/src/posture/internal/HumanSeidelProgram";
+import { solveHumanSeidel1 } from "../../../../../packages/motions/src/posture/internal/solveHumanSeidel1";
+import { solveHumanSeidel2 } from "../../../../../packages/motions/src/posture/internal/solveHumanSeidel2";
+import { evaluateHumanSeidelRow } from "../../../../../packages/motions/src/posture/internal/evaluateHumanSeidelRow";
+import type { IHumanSeidelFeasible1 } from "../../../../../packages/motions/src/posture/internal/IHumanSeidelFeasible1";
+import type { IHumanSeidelInfeasible } from "../../../../../packages/motions/src/posture/internal/IHumanSeidelInfeasible";
+import type { IHumanSeidelFeasible2 } from "../../../../../packages/motions/src/posture/internal/IHumanSeidelFeasible2";
 import { nclose } from "../../internal/nclose";
 
 /** Rounding of a line's projection and one quotient, unitless. */
@@ -27,19 +32,19 @@ const ROUNDING: number = 1e-12;
  */
 export function test_motions_posture_seidel_program(): void {
   // 1. One variable.
-  const between: HumanSeidelProgram.Line[] = [
+  const between: [number, number][] = [
     [1, -3],
     [-1, -1],
   ];
-  function optimum(solution: HumanSeidelProgram.Solution1): number | null {
+  function optimum(solution: IHumanSeidelFeasible1 | IHumanSeidelInfeasible): number | null {
     return solution.feasible ? solution.optvar : null;
   }
   TestValidator.equals(
     "the one-variable optimum by the objective's sign",
     [
-      optimum(HumanSeidelProgram.solve1([1, 0], between)),
-      optimum(HumanSeidelProgram.solve1([-1, 0], between)),
-      optimum(HumanSeidelProgram.solve1([0, 0], between)),
+      optimum(solveHumanSeidel1([1, 0], between)),
+      optimum(solveHumanSeidel1([-1, 0], between)),
+      optimum(solveHumanSeidel1([0, 0], between)),
     ],
     [3, -1, 1],
   );
@@ -47,7 +52,7 @@ export function test_motions_posture_seidel_program(): void {
   // 2. Crossed bounds.
   TestValidator.predicate(
     "crossed bounds are infeasible",
-    !HumanSeidelProgram.solve1(
+    !solveHumanSeidel1(
       [1, 0],
       [
         [1, 1],
@@ -57,14 +62,14 @@ export function test_motions_posture_seidel_program(): void {
   );
 
   // 3. Two variables.
-  const cut: HumanSeidelProgram.Row[] = [[1, 1, -1]];
-  const up: HumanSeidelProgram.Solution2 = HumanSeidelProgram.solve2(
+  const cut: [number, number, number][] = [[1, 1, -1]];
+  const up: IHumanSeidelFeasible2 | IHumanSeidelInfeasible = solveHumanSeidel2(
     [1, 2],
     cut,
     [0, 0],
     [1, 1],
   );
-  const right: HumanSeidelProgram.Solution2 = HumanSeidelProgram.solve2(
+  const right: IHumanSeidelFeasible2 | IHumanSeidelInfeasible = solveHumanSeidel2(
     [1, 0],
     cut,
     [0, 0],
@@ -83,12 +88,12 @@ export function test_motions_posture_seidel_program(): void {
   // 4. Beyond the box.
   TestValidator.predicate(
     "a row beyond the box is infeasible",
-    !HumanSeidelProgram.solve2([1, 1], [[-1, -1, 3]], [0, 0], [1, 1]).feasible,
+    !solveHumanSeidel2([1, 1], [[-1, -1, 3]], [0, 0], [1, 1]).feasible,
   );
 
   // 5. A row's value.
   TestValidator.predicate(
     "a row's value at a point",
-    nclose(HumanSeidelProgram.value([1, 1, -1], [0.25, 0.5]), -0.25, ROUNDING),
+    nclose(evaluateHumanSeidelRow([1, 1, -1], [0.25, 0.5]), -0.25, ROUNDING),
   );
 }

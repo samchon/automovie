@@ -458,7 +458,13 @@ export namespace AutoMovieMotionHumanFrame {
     if (target.type === "world") return target.transform;
     return AutoMovieEngineMotionFrame.transform(
       scoped(context, props.before, props.delay),
-      entity(context, target, context.start + props.seconds, props.before),
+      entity(
+        context,
+        target,
+        context.start + props.seconds,
+        solveHumanFramePlaces(context, target),
+        props.before,
+      ),
       context.start + props.seconds,
     );
   }
@@ -493,6 +499,7 @@ export namespace AutoMovieMotionHumanFrame {
         context,
         props.target,
         context.start + props.seconds,
+        solveHumanFramePlaces(context, props.target),
         props.before,
       ),
       context.start + props.seconds,
@@ -595,9 +602,9 @@ export namespace AutoMovieMotionHumanFrame {
     // The ray's direction across the normal; where the ray meets the skin
     // head-on, the world's +Z across it, or its +X under a level surface.
     const across: IAutoMovieVector3 = [
-      square(props.direction, y),
-      square({ x: 0, y: 0, z: 1 }, y),
-      square({ x: 1, y: 0, z: 0 }, y),
+      squareHumanFrameVector(props.direction, y),
+      squareHumanFrameVector({ x: 0, y: 0, z: 1 }, y),
+      squareHumanFrameVector({ x: 1, y: 0, z: 0 }, y),
     ].find(
       (v: IAutoMovieVector3): boolean =>
         AutoMovieEngineVector3.length(v) > 1e-9,
@@ -868,6 +875,7 @@ function entity(
   context: IAutoMovieMotionHumanActionContext,
   target: IAutoMovieMotionFrameTarget,
   seconds: number,
+  solves: IHumanFrameSolves,
   before?: IAutoMovieMotionHumanFrame.IAt["before"],
 ): IAutoMovieMotionFrameTarget.IEntity {
   switch (target.type) {
@@ -878,19 +886,19 @@ function entity(
     case "segment":
       return target;
     case "offset":
-      return { ...target, of: entity(context, target.of, seconds, before) };
+      return { ...target, of: entity(context, target.of, seconds, solves, before) };
     case "mirror":
       return {
         ...target,
-        of: entity(context, target.of, seconds, before),
-        plane: entity(context, target.plane, seconds, before),
+        of: entity(context, target.of, seconds, solves, before),
+        plane: entity(context, target.plane, seconds, solves, before),
       };
     case "turn":
       return {
         ...target,
-        of: entity(context, target.of, seconds, before),
-        from: entity(context, target.from, seconds, before),
-        to: entity(context, target.to, seconds, before),
+        of: entity(context, target.of, seconds, solves, before),
+        from: entity(context, target.from, seconds, solves, before),
+        to: entity(context, target.to, seconds, solves, before),
       };
     case "between":
     case "aimed":
@@ -900,7 +908,7 @@ function entity(
         [context, target, seconds, before],
       );
     case "place":
-      return place(context, target, seconds, before);
+      return place(context, target, seconds, solves, before);
     case "surface":
       // The ground plane under the point, its +Y up. A deck or terrain a
       // support declares joins with the support reader.
@@ -986,6 +994,7 @@ function place(
   context: IAutoMovieMotionHumanActionContext,
   target: IAutoMovieMotionFrameTargetPlace,
   film: number,
+  solves: IHumanFrameSolves,
   before: IAutoMovieMotionHumanFrame.IAt["before"],
 ): IAutoMovieMotionFrameTarget.IEntity {
   if (
@@ -997,7 +1006,7 @@ function place(
   )
     return pendingAuthoringMember(
       `AutoMovieMotionHumanFrame.at (place ${target.name})`,
-      [context, target, film, before],
+      [context, target, film, solves, before],
     );
   if (
     target.name === "carry" ||
@@ -1020,7 +1029,7 @@ function place(
       target.name === "clasp"
         ? clasp(context, posture, side, film)
         : target.name === "behindHead"
-          ? behindHead(context, posture, side, film)
+          ? behindHead(context, posture, side, solves.behindHead[side]!, film)
           : target.name === "chinOnFists"
             ? chinOnFists(context, posture, side, film)
             : target.name === "aboveKnee"
@@ -1037,6 +1046,7 @@ function place(
                   side,
                   target.limb ?? "arm",
                   posture,
+                  solves.carry[side] ?? 0,
                   film,
                 );
     return {
@@ -1130,6 +1140,7 @@ function limbPlace(
   side: AutoMovieHumanSide,
   limb: "arm" | "leg",
   posture: IAutoMovieMotionHumanPosture,
+  carried: number,
   film: number,
 ): IAutoMovieRigidTransform {
   const flexion: number =
@@ -1153,7 +1164,8 @@ function limbPlace(
   // hip joint's half width plus the thigh's radius), reached from the
   // shoulder's half width over the arm's length; shoulders wider than that
   // hang it plumb. A carrying arm is abducted by the least that keeps its
-  // forearm clear of the trunk (`carryAbduction`): hung plumb, its bent
+  // forearm clear of the trunk (`solveHumanCarryAbduction`, solved by the
+  // command and passed as `carried`): hung plumb, its bent
   // forearm runs through the waist.
   const m: IAutoMovieMotionHumanActionContext["body"]["measure"] =
     context.body.measure;
@@ -1167,7 +1179,7 @@ function limbPlace(
           180) /
         Math.PI
       : limb === "arm"
-        ? carryAbduction(context.body, side, flexion)
+        ? carried
         : 0;
   const joints: IAutoMovieMotionHumanPosture["joints"] =
     limb === "arm"
@@ -1192,97 +1204,6 @@ function limbPlace(
   );
 }
 
-/*
- * The least shoulder abduction that keeps a carrying arm's forearm clear of
- * the trunk, degrees: the arm hung with its elbow flexed by the carry's angle
- * on the body's quiet stance (`stand`), its forearm's colliders at least the
- * skin the tangle audit allows (`AutoMovieEngineFilmTolerance.SELF`) from
- * every collider of the trunk, so a carry place never leaves the forearm in
- * the waist. Found as the crossing of the
- * forearm's signed clearance (its least signed distance to the trunk less that
- * skin, continuous in the abduction) between none and the shoulder's range,
- * closed by the Illinois false position (`AutoMovieEngineMath.bracketedCrossing`,
- * the bracketed root search the motion skill asks for in place of bisecting a
- * yes-or-no reading) until the bracket is no wider than the resolution to which
- * a solver resolves a joint's angle (`AutoMovieEngineRomTolerance`); the clear
- * end is kept. A forearm that clears at none keeps none, and one that clears
- * nowhere within the range takes the range.
- * Parameter body: The body.
- * Parameter side: The arm.
- * Parameter flexion: The carry's elbow flexion, degrees.
- * Returns: Degrees.
- */
-function carryAbduction(
-  body: IAutoMovieMotionHumanBody,
-  side: AutoMovieHumanSide,
-  flexion: number,
-): number {
-  const posture: IAutoMovieMotionHumanPosture = standPosture(
-    body,
-    { x: 0, y: 0, z: 0 },
-    0,
-  );
-  const limbs: IAutoMovieMotionHumanPosture.LimbGoals = { ...posture.limbs };
-  delete limbs[`${side}Arm`];
-  const forearm: AutoMovieHumanoidBone = `${side}LowerArm`;
-  // The forearm's least signed distance to the trunk less the skin at an
-  // abduction, metres: negative where it sinks within the skin.
-  function clearance(abduction: number): number {
-    const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
-      body,
-      resolveHumanPosture(body, {
-        ...posture,
-        limbs,
-        joints: {
-          ...posture.joints,
-          [`${side}UpperArm`]: [0, abduction, 0],
-          [forearm]: [flexion, 0, 0],
-          [`${side}Hand`]: [0, 0, 0],
-        },
-      }).pose,
-    );
-    const placed: IAutoMovieMotionHumanColliders.IPlaced[] =
-      HumanColliderPlacement(body, bones);
-    let least: number = Infinity;
-    for (const arm of placed)
-      if (arm.bone === forearm)
-        for (const trunk of placed)
-          if (TRUNK.includes(trunk.bone))
-            for (const a of arm.shapes)
-              for (const b of trunk.shapes)
-                least = Math.min(
-                  least,
-                  AutoMovieEnginePhysics.physicalShapePairDistance(
-                    arm.pose,
-                    a,
-                    trunk.pose,
-                    b,
-                  ),
-                );
-    return least - AutoMovieEngineFilmTolerance.SELF;
-  }
-  const range: number =
-    AutoMovieEngineKinematics.getConstraint(
-      `${side}UpperArm`,
-      readHumanBone(body, `${side}UpperArm`)?.constraint ?? null,
-    )?.abduction?.max ?? 90;
-  const plumb: number = clearance(0);
-  const widest: number = plumb >= 0 ? plumb : clearance(range);
-  const abduction: number =
-    plumb >= 0
-      ? 0
-      : widest < 0
-        ? range
-        : AutoMovieEngineMath.bracketedCrossing({
-            f: clearance,
-            past: (value: number): boolean => value >= 0,
-            low: 0,
-            high: range,
-            known: { low: plumb, high: widest },
-            tolerance: AutoMovieEngineRomTolerance,
-          }).high;
-  return abduction;
-}
 
 /*
  * A flat clasp before the body on the posture so far, the right hand over the
@@ -1343,9 +1264,9 @@ function clasp(
  * posture so far: the head's own colliders met by a ray toward the head's
  * centre (the `headBack` region's point moved the body's head radius in along
  * its normal), from behind it turned toward that side about the head's
- * vertical by the angle `behindHeadTurn` sets; +Y the colliders' outward
+ * vertical by `turn` (`solveHumanBehindHeadTurn`, solved by the command); +Y the colliders' outward
  * normal there, +Z the direction the fingers lie, toward the midline round the
- * head and up by `NAPE`, square to +Y. The turn is the least that leaves a
+ * head and up by the nape share `fingersHumanBehindHead` takes, square to +Y. The turn is the least that leaves a
  * flat hand laid there short of the midline, so two hands laid there have
  * their fingertips meet at the midline and never reach into each other, and
  * each palm touches the head. The pre-migration rest law spaced the palms the
@@ -1357,6 +1278,7 @@ function behindHead(
   context: IAutoMovieMotionHumanActionContext,
   posture: IAutoMovieMotionHumanPosture,
   side: AutoMovieHumanSide,
+  turn: number,
   film: number,
 ): IAutoMovieRigidTransform {
   const scope: IAutoMovieMotionEntityReader.IScope = humanFrameScope(
@@ -1381,20 +1303,20 @@ function behindHead(
     head.rotation,
     { x: 1, y: 0, z: 0 },
   );
-  const ray: IBehindHeadRay = behindHeadRay(
+  const ray: IHumanBehindHeadRay = rayHumanBehindHead(
     back.position,
     outward,
     across,
     context.body.measure.headRadius,
     side,
-    behindHeadTurn(context.body, side),
+    turn,
   );
   const found = humanFrameScope.cast(context, {
     seconds: film - context.start,
     before: () => posture,
     from: ray.from,
     direction: ray.direction,
-    reach: 2 * OUTSIDE,
+    reach: 2 * HUMAN_BEHIND_HEAD_OUTSIDE,
     links: ["head"],
   });
   if (found === undefined)
@@ -1402,191 +1324,11 @@ function behindHead(
       "The body's head has no colliders behind it to lay a palm on",
     );
   const y: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(found.normal);
-  return framed(found.point, y, behindHeadFingers(head.rotation, y, side));
+  return framed(found.point, y, fingersHumanBehindHead(head.rotation, y, side));
 }
 
-/*
- * The ray that finds a palm's place behind the head: from outside the head
- * toward its centre, turned from straight behind toward the side about the
- * head's vertical.
- * Parameter back: The `headBack` region's point, world metres.
- * Parameter outward: The region's outward normal.
- * Parameter across: The head link's +X, the body's left.
- * Parameter radius: The head's radius, metres.
- * Parameter side: The hand's side.
- * Parameter turn: The turn from straight behind, radians.
- * Returns: Where the ray starts and its direction.
- */
-function behindHeadRay(
-  back: IAutoMovieVector3,
-  outward: IAutoMovieVector3,
-  across: IAutoMovieVector3,
-  radius: number,
-  side: AutoMovieHumanSide,
-  turn: number,
-): IBehindHeadRay {
-  const lateral: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-    square(
-      AutoMovieEngineVector3.scale(across, side === "left" ? 1 : -1),
-      outward,
-    ),
-  );
-  const away: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
-    AutoMovieEngineVector3.scale(outward, Math.cos(turn)),
-    lateral,
-    Math.sin(turn),
-  );
-  return {
-    from: AutoMovieEngineVector3.addScaled(
-      AutoMovieEngineVector3.addScaled(back, outward, -radius),
-      away,
-      OUTSIDE,
-    ),
-    direction: AutoMovieEngineVector3.scale(away, -1),
-  };
-}
 
-/*
- * The direction a palm's fingers lie behind the head: toward the midline
- * (-X for the left hand, +X for the right, X the head link's +X made square
- * to the skin's normal) and up the head (its link's +Y made square to the
- * normal) by `NAPE`.
- * Parameter head: The head link's rotation.
- * Parameter normal: The skin's outward normal there.
- * Parameter side: The hand's side.
- * Returns: The unit direction.
- */
-function behindHeadFingers(
-  head: IAutoMovieQuaternion,
-  normal: IAutoMovieVector3,
-  side: AutoMovieHumanSide,
-): IAutoMovieVector3 {
-  // Up the head first, then across it square to the skin and to up, so the
-  // turn toward the midline never tips the fingers down.
-  const up: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-    square(
-      AutoMovieEngineQuaternion.rotateVector(head, { x: 0, y: 1, z: 0 }),
-      normal,
-    ),
-  );
-  const across: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-    square(
-      square(
-        AutoMovieEngineQuaternion.rotateVector(head, { x: 1, y: 0, z: 0 }),
-        normal,
-      ),
-      up,
-    ),
-  );
-  return AutoMovieEngineVector3.normalize(
-    AutoMovieEngineVector3.addScaled(
-      AutoMovieEngineVector3.scale(across, side === "left" ? -1 : 1),
-      up,
-      NAPE,
-    ),
-  );
-}
 
-/*
- * The turn about the head's vertical, from straight behind toward a side, at
- * which a palm lies behind the head, radians: the least at which a flat hand
- * laid there, palm into the head and fingers as `behindHeadFingers` lays
- * them, reaches no farther toward the midline than the midline
- * (`handReach`). Turning on round the head carries the palm away from the
- * midline and turns its fingers back, so the bisection's condition changes
- * once; it is halved to a microradian between straight behind and straight
- * aside. The hand's own extent is read once per side, each trial turning
- * only the direction it is read along, on the quiet stance.
- * Parameter body: The body.
- * Parameter side: The hand.
- * Returns: Radians.
- */
-function behindHeadTurn(
-  body: IAutoMovieMotionHumanBody,
-  side: AutoMovieHumanSide,
-): number {
-  const posture: IAutoMovieMotionHumanPosture = standPosture(
-    body,
-    { x: 0, y: 0, z: 0 },
-    0,
-  );
-  const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
-    body,
-    resolveHumanPosture(body, posture).pose,
-  );
-  const region: IAutoMovieMotionHumanTrunk.IRegionResult = readHumanTrunkRegion(
-  prepareHumanTrunkReading({ body, posture, regions: ["headBack"], casts: false }),
-  "headBack",
-);
-  const head: IAutoMovieResolvedBone = bones.get("head")!;
-  const across: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-    head.worldRotation,
-    { x: 1, y: 0, z: 0 },
-  );
-  function turn(hand: AutoMovieHumanSide): number {
-    const extent: (direction: IAutoMovieVector3) => number = handReach(
-      body,
-      posture,
-      hand,
-      AutoMovieEngineQuaternion.identity(),
-      "palm",
-      "flat",
-    );
-    const inward: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
-      across,
-      hand === "left" ? -1 : 1,
-    );
-    // How far a hand laid at a turn reaches past the midline, metres.
-    function past(angle: number): number {
-      const ray: IBehindHeadRay = behindHeadRay(
-        region.point,
-        region.normal,
-        across,
-        body.measure.headRadius,
-        hand,
-        angle,
-      );
-      const hit: IAutoMovieMotionHumanColliders.IHit | undefined =
-        humanCollidersCast(
-          body,
-          new Map([["head", head]]),
-          ray.from,
-          ray.direction,
-          2 * OUTSIDE,
-        );
-      if (hit === undefined) return -Infinity;
-      const normal: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-        hit.normal,
-      );
-      const laid: IAutoMovieQuaternion = HumanHand.rotation(hand, {
-        fingers: behindHeadFingers(head.worldRotation, normal, hand),
-        palm: AutoMovieEngineVector3.scale(normal, -1),
-      });
-      return (
-        extent(
-          AutoMovieEngineQuaternion.rotateVector(
-            AutoMovieEngineQuaternion.inverse(laid),
-            inward,
-          ),
-        ) -
-        AutoMovieEngineVector3.dot(
-          AutoMovieEngineVector3.subtract(hit.point, region.point),
-          AutoMovieEngineVector3.scale(inward, -1),
-        )
-      );
-    }
-    let lo: number = 0;
-    let hi: number = Math.PI / 2;
-    if (past(lo) <= 0) return lo;
-    for (let i: number = 0; i < 40 && hi - lo > 1e-6; ++i) {
-      const mid: number = (lo + hi) / 2;
-      if (past(mid) > 0) lo = mid;
-      else hi = mid;
-    }
-    return hi;
-  }
-  return turn(side);
-}
 /*
  * Fists stacked one hand breadth apart under the chin, on the posture so far:
  * for the upper (right) fist the `chin` region, +Y its outward normal; for the
@@ -1630,7 +1372,7 @@ function chinOnFists(
   return framed(
     position,
     y,
-    AutoMovieEngineVector3.normalize(square(heading, y)),
+    AutoMovieEngineVector3.normalize(squareHumanFrameVector(heading, y)),
   );
 }
 
@@ -1668,23 +1410,10 @@ function aboveKnee(
   return framed(
     skin.position,
     up,
-    AutoMovieEngineVector3.normalize(square(along, up)),
+    AutoMovieEngineVector3.normalize(squareHumanFrameVector(along, up)),
   );
 }
 
-/*
- * A vector made square to a unit axis.
- */
-function square(
-  v: IAutoMovieVector3,
-  axis: IAutoMovieVector3,
-): IAutoMovieVector3 {
-  return AutoMovieEngineVector3.addScaled(
-    v,
-    axis,
-    -AutoMovieEngineVector3.dot(v, axis),
-  );
-}
 
 /*
  * A frame at a point from its unit +Y and a unit +Z square to it, +X
@@ -1711,38 +1440,9 @@ function framed(
   };
 }
 
-/*
- * How far outside the head a ray starts to find its back, metres: wider than
- * any head.
- */
-const OUTSIDE: number = 0.5;
 
-/*
- * The trunk's bones, which a carrying forearm keeps clear of.
- */
-const TRUNK: readonly AutoMovieHumanoidBone[] = [
-  "hips",
-  "spine",
-  "chest",
-  "upperChest",
-  "neck",
-];
 
-/*
- * How far up a palm behind the head points its fingers, against one unit
- * across toward the midline (provisional), as the rest law laid them before
- * its migration (`restGoals.ts` at 17f76734a^).
- */
-const NAPE: number = 0.6;
 
-/*
- * Where a ray that finds a palm's place behind the head starts, world metres,
- * and its unit direction.
- */
-interface IBehindHeadRay {
-  from: IAutoMovieVector3;
-  direction: IAutoMovieVector3;
-}
 
 /*
  * A prop the performer holds at its entry, as an offset on the holding hand:

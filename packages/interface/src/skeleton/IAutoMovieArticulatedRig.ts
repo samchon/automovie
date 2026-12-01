@@ -3,15 +3,11 @@ import type { IAutoMovieTransform } from "../geometry/IAutoMovieTransform";
 
 /**
  * A rigid articulated tree in its owner's bone vocabulary: links joined by
- * typed joints, for any entity, a person, a horse, a car or a door.
+ * typed joints, for any entity such as a person, a horse, a car or a door.
  *
- * This representation is independent of normalized humanoid slots. Each link
- * names its parent, its parent-local rest transform and the joint that moves it
- * from that rest (`IAutoMovieJoint`): fixed, revolute, continuous, prismatic or
- * spherical, with its limit and any coupling to another joint of the same rig.
- * The root link's rest and joint place it relative to the root placement a
- * reader is given. It describes rigid links, with unit scales, rather than a
- * deforming skin or a claim that a limit reconstructs an animal's anatomy.
+ * Each link names its parent, its parent-local rest transform and the joint
+ * that moves it from rest. Links are rigid with unit scales; the representation
+ * describes no deforming skin.
  *
  * @template Bone The owner's closed bone vocabulary.
  */
@@ -40,9 +36,8 @@ export namespace IAutoMovieArticulatedRig {
     rest: IAutoMovieTransform;
 
     /**
-     * The joint that moves the link from its rest. A spherical joint's clinical
-     * limit with a null axis makes that axis immobile; a `free` limit leaves it
-     * unbounded, which is how an unmeasured limit is stated.
+     * The joint moving the link from its rest. A `null` axis in a spherical
+     * joint's clinical limit is immobile; a `free` limit is unbounded.
      */
     joint: IAutoMovieJoint;
   }

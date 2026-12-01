@@ -36,6 +36,7 @@ import { seconds } from "./internal/seconds";
 import { AutoMovieEngineMotionTrajectory } from "../motion/AutoMovieEngineMotionTrajectory";
 import { AutoMovieEngineProp } from "./AutoMovieEngineProp";
 import { AutoMovieEngineShot } from "./AutoMovieEngineShot";
+import { validateHonorableChannel } from "../validation/internal/validateHonorableChannel";
 
 /** Gate authored object motions and stage actions before a shot compiles. */
 export namespace AutoMovieEngineGate {
@@ -140,7 +141,7 @@ export namespace AutoMovieEngineGate {
       channelPath: string,
       violations: IAutoMovieConstraintViolation[],
     ): void => {
-      AutoMovieEngineValidation.validateHonorableChannel(channel, channelPath, violations);
+      validateHonorableChannel(channel, channelPath, violations);
       if (channel.kind !== "node") return;
       const node: string = channel.node;
       if (!drivable.includes(node)) {

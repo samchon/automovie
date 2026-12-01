@@ -2,22 +2,18 @@ import type { IAutoMovieFontGlyph } from "./IAutoMovieFontGlyph";
 import type { IAutoMovieFontKerning } from "./IAutoMovieFontKerning";
 
 /**
- * A TrueType font decoded into the outlines, metrics and descriptive names text
- * layout reads, all in font units.
+ * A TrueType font decoded into outlines, metrics and names, all in font units.
  *
- * `ingest` decodes it from bytes (ISO/IEC 14496-22) and `render` or a host
- * hands it to `engine`, which lays text out from it without ever reading font
- * bytes. The same bytes always decode to the same record.
+ * `ingest` decodes the bytes (ISO/IEC 14496-22); `engine` lays text out without
+ * reading font bytes. The same bytes always decode to the same record.
  *
  * Only `kern` format 0 pairs adjust spacing. `GPOS`, `GSUB` and complex-script
- * shaping are left out: no ligature, contextual form, mark placement or
- * bidirectional reordering is applied, so a script that needs them cannot be
- * set. Reopen when a production needs a script those tables shape.
+ * shaping are not applied, so scripts needing them cannot be set.
  */
 export interface IAutoMovieFont {
   /**
    * Font units per em from `head`, a positive integer; a size in metres divided
-   * by it scales every other length here.
+   * by it scales every length.
    */
   unitsPerEm: number;
 
@@ -28,7 +24,7 @@ export interface IAutoMovieFont {
   descender: number;
 
   /**
-   * Extra space between lines from `hhea`, font units, nonnegative in
+   * Extra space between lines from `hhea`, in font units; nonnegative in
    * well-formed fonts.
    */
   lineGap: number;
@@ -37,22 +33,18 @@ export interface IAutoMovieFont {
   glyphs: IAutoMovieFontGlyph[];
 
   /**
-   * Kerning pairs by code point, ordered by left then right code point; empty
-   * when the font has no `kern` table.
+   * Kerning pairs by code point, ordered by left then right; empty without a
+   * `kern` table.
    */
   kerning: IAutoMovieFontKerning[];
 
   /**
-   * The `OS/2` table's `fsType` embedding permission bits, or `null` when the
-   * font has no `OS/2` table. Descriptive: a review compares it with an asset's
-   * licence record; compilation does not judge legal rights.
+   * The `OS/2` `fsType` embedding permission bits, or `null` without an `OS/2`
+   * table. Descriptive; compilation does not judge legal rights.
    */
   fsType: number | null;
 
-  /**
-   * Descriptive `name` table records, each `null` when the font does not carry
-   * it.
-   */
+  /** Descriptive `name` table records, each `null` when absent. */
   names: IAutoMovieFont.INames;
 }
 

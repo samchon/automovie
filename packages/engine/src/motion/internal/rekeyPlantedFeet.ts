@@ -15,7 +15,8 @@ import type {
 
 import { AutoMovieEngineKinematics } from "../../kinematics/AutoMovieEngineKinematics";
 import type { prepareSkeletonPoseResolution } from "../../kinematics/internal/prepareSkeletonPoseResolution";
-import { fitSeededChainToTarget } from "./fitSeededChainToTarget";
+import { prepareChainFitWorkspace } from "./prepareChainFitWorkspace";
+import { solveChainFit } from "./solveChainFit";
 import type { AutoMovieEngineMotionPlanting } from "../AutoMovieEngineMotionPlanting";
 
 /*
@@ -63,7 +64,7 @@ export function rekeyPlantedFeet(
 
 /*
  * The frame's joints with every pinned leg re-solved onto its target: planted
- * legs get their fitSeededChainToTarget articulation, everything else is
+ * legs get their solveChainFit articulation, everything else is
  * carried through unchanged.
  */
 function plantedJoints(
@@ -82,8 +83,8 @@ function plantedJoints(
   for (const leg of legs) {
     const target: IAutoMovieVector3 | undefined = targets.get(leg.foot);
     if (target === undefined) continue;
-    const fitted: IAutoMoviePose = fitSeededChainToTarget
-      .prepare(
+    const fitted: IAutoMoviePose = solveChainFit(
+      prepareChainFitWorkspace(
         {
           skeleton,
           pose: { ...pose, joints },
@@ -96,8 +97,9 @@ function plantedJoints(
         undefined,
         resolution,
         poseResolution,
-      )
-      .fit(target).pose;
+      ),
+      target,
+    ).pose;
     joints = fitted.joints;
   }
   return joints;

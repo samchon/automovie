@@ -14,6 +14,7 @@ import { StrikingBody } from "../../striking/internal/StrikingBody";
 import { prepareSupportContactForm } from "./prepareSupportContactForm";
 import { humanColliderBones } from "../../posture/internal/humanColliderBones";
 import { prepareHumanColliderMinima } from "../../posture/internal/prepareHumanColliderMinima";
+import type { ISupportPinFloor } from "./ISupportPinFloor";
 
 /*
  * Read the pin and floor of a support interval's direct joint blend together.
@@ -32,7 +33,7 @@ export function prepareSupportPinFloor(
   posture: IAutoMovieMotionHumanPosture,
   resolution: IAutoMoviePoseResolution.Getter,
   projection: IAutoMovieMotionHumanPosture.Projection,
-) => IPinFloor {
+) => ISupportPinFloor {
   const target: IAutoMovieMotionHumanBodyFitTypes.ITarget =
     prepareSupportContactForm(body, false)(contact, at).target;
   const requested: ReadonlySet<AutoMovieHumanoidBone> = new Set([
@@ -54,7 +55,7 @@ export function prepareSupportPinFloor(
     posture: IAutoMovieMotionHumanPosture,
     resolution: IAutoMoviePoseResolution.Getter,
     projection: IAutoMovieMotionHumanPosture.Projection,
-  ): IPinFloor => {
+  ): ISupportPinFloor => {
     const bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
       posed(
         {
@@ -76,18 +77,3 @@ export function prepareSupportPinFloor(
   };
 }
 
-/*
- * The blended posture's achieved pin and its clear floor height.
- */
-interface IPinFloor {
-  /*
-   * Achieved pin of the unshifted direct posture, world metres.
-   */
-  point: IAutoMovieVector3;
-
-  /*
-   * The smallest world root height keeping the direct colliders above the
-   * floor, metres.
-   */
-  floor: number;
-}

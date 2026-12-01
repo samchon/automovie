@@ -3,100 +3,79 @@ import type { IAutoMovieFlexedAbduction } from "./IAutoMovieFlexedAbduction";
 import type { IAutoMovieSwingTwistLimit } from "./IAutoMovieSwingTwistLimit";
 
 /**
- * The anatomical range of motion (ROM) of a single joint, decomposed into the
- * three clinical rotation axes.
+ * The anatomical range of motion of one joint, decomposed into three clinical
+ * rotation axes.
  *
  * Per-axis intervals and an optional combined cap give the ROM validator
- * explicit numeric limits. These checks supply correction paths and degree
- * overshoots; they do not reconstruct an individual's anatomy, collisions or
- * dynamics.
+ * explicit numeric limits; they do not reconstruct an individual's anatomy,
+ * collisions or dynamics.
  *
- * A joint constrains only the axes it actually has. A hinge joint (elbow, knee)
- * sets `flexion` and leaves `abduction` / `twist` `null` (immobile on those
- * axes; any non-zero value there is rejected). A ball joint (shoulder, hip)
- * sets all three. `null` means "this axis does not move", which is _stronger_
- * than an empty range and distinct from "unconstrained".
+ * A joint constrains only its actual axes: a hinge (elbow, knee) sets `flexion`
+ * and leaves `abduction` and `twist` `null`, which is stronger than an empty
+ * range and distinct from unconstrained; a ball joint (shoulder, hip) sets all
+ * three.
  *
- * **Axis & sign conventions** (right-handed, clinical neutral = 0°):
+ * Sign conventions (right-handed, clinical neutral 0°):
  *
- * - `flexion`: sagittal plane. Positive = flexion (curl forward / bend the
- *   joint), negative = extension. e.g. elbow `[0, 150]` (no hyper-extension),
- *   knee `[0, 135]`, hip `[-30, 120]`.
- * - `abduction`: frontal plane. Positive = abduction (limb away from midline),
- *   negative = adduction. e.g. shoulder `[-50, 180]`.
- * - `twist`: transverse plane, axial rotation about the limb's long axis.
- *   Positive = external / lateral rotation, negative = internal / medial. e.g.
- *   shoulder `[-90, 90]`.
+ * - `flexion`: sagittal; positive flexion, negative extension (elbow `[0,
+ * 150]`, knee `[0, 135]`, hip `[-30, 120]`). - `abduction`: frontal; positive
+ * abduction, negative adduction (shoulder `[-50, 180]`). - `twist`: transverse;
+ * positive external, negative internal rotation (shoulder `[-90, 90]`).
  *
- * The numeric tables live in `@automovie/engine` (sourced from goniometry
- * norms), not here; this type only describes their _shape_. Per-character
- * overrides are possible (a contortionist, a stylized non-human rig) by
- * supplying a different constraint on the bone.
+ * The numeric tables live in `@automovie/engine`, sourced from goniometry
+ * norms.
  *
- * Reference: clinical goniometry / joint ROM norms (AAOS, Norkin & White,
- * _Measurement of Joint Motion_).
+ * Reference: clinical goniometry joint ROM norms (AAOS; Norkin & White,
+ * Measurement of Joint Motion).
  */
 export interface IAutoMovieJointConstraint {
   /**
-   * Sagittal-plane range: flexion (+) / extension (−). `null` if the joint does
-   * not flex/extend.
+   * Sagittal-plane range: flexion (+) and extension (−). `null` if the joint
+   * does not flex or extend.
    */
   flexion: IAutoMovieAngleRange | null;
 
   /**
-   * Frontal-plane range: abduction (+) / adduction (−). `null` for a pure hinge
-   * joint that does not abduct/adduct.
+   * Frontal-plane range: abduction (+) and adduction (−). `null` for a hinge
+   * that does not abduct.
    */
   abduction: IAutoMovieAngleRange | null;
 
   /**
    * Optional rise of the abduction ceiling with flexion, for a joint that
-   * abducts further flexed (a hip); the `abduction` interval holds as given
-   * when absent or null. It applies to the three-angle gate only, not to a
-   * `swingTwist` gate.
+   * abducts further flexed (a hip). When absent or `null`, the `abduction`
+   * interval holds as given. Applies only to the three-angle gate, not
+   * `swingTwist`.
    */
   abductionFlexed?: IAutoMovieFlexedAbduction | null;
 
   /**
-   * Transverse-plane range: external (+) / internal (−) axial rotation. `null`
-   * if the joint does not twist.
+   * Transverse-plane range: external (+) and internal (−) axial rotation.
+   * `null` if the joint does not twist.
    */
   twist: IAutoMovieAngleRange | null;
 
   /**
-   * Optional finite combined flexion/abduction cap in degrees, strictly above
-   * zero, in addition to the separate intervals. swingConeAngle evaluates
-   * 2*acos(cos(flexion/2)*cos(abduction/2)) with degree inputs and output; null
-   * angles contribute zero. Null or omission applies no combined cap. This is a
-   * declared quaternion-derived metric rather than proof of a joint's true
-   * reachable anatomy.
+   * Optional finite combined flexion and abduction cap in degrees, above zero,
+   * applied with the separate intervals; `null` applies no cap.
    *
-   * For finite representable arithmetic, the formula returns between zero and
-   * 360 degrees. When both axis magnitudes are at most 180 degrees it stays at
-   * most 180, making a 180-degree cap inactive for that admitted domain.
-   * Multi-turn angles are periodic and need not be monotonic from neutral;
-   * extreme finite inputs can overflow the conversion arithmetic.
+   * `swingConeAngle` evaluates `2*acos(cos(flexion/2)*cos(abduction/2))`. A
+   * declared quaternion-derived metric, not proof of reachable anatomy. The
+   * formula stays within 0 to 360 degrees, and at most 180 when both magnitudes
+   * are at most 180.
    */
   swingDeg?: number | null;
 
   /**
-   * Present for a ball joint gated by swing and twist instead of by its three
-   * clinical angles one by one: a shoulder, a hip. The limb's long axis must
-   * point in a direction the `flexion` and `abduction` intervals (and
-   * `swingDeg`) reach, whatever the twist, and the limb's turn about that axis
-   * must lie in this `twist` interval, measured by the swing-twist
-   * decomposition from the rig's rest pose: the turn left once the shortest
-   * swing from the rest direction to the limb's direction is taken off. The
-   * clinical `twist` interval is then a reading of the pose, not a limit.
+   * Ball-joint gate by swing and twist instead of three separate angles, for a
+   * shoulder or hip.
    *
-   * Three clinical angles name one rotation twice (two readings), and at the
-   * swing where two of them turn about one axis (an arm pointing straight
-   * ahead) a box of them is not a continuous set of rotations: two rotations a
-   * fraction of a degree apart can lie one inside and one far outside it. The
-   * swing-twist decomposition from the rest pose is singular only at the rest
-   * direction's antipode, which the record's `reach` keeps outside the range,
-   * so a limit on it holds continuously wherever the limb can be. Null or
-   * omission keeps the three-angle gate.
+   * The limb's long axis must reach a direction within the `flexion`,
+   * `abduction` and `swingDeg` ranges whatever the twist, and its turn about
+   * that axis, measured by swing-twist decomposition from the rest pose, must
+   * lie in this `twist` interval. Null or omission keeps the three-angle gate.
+   * The decomposition is singular only at the rest direction's antipode, which
+   * `reach` keeps outside the range.
    */
   swingTwist?: IAutoMovieSwingTwistLimit | null;
 }
