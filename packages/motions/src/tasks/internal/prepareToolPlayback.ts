@@ -2,7 +2,6 @@ import { AutoMovieEngineFilmTolerance } from "@automovie/engine";
 import type {
   AutoMovieHumanLimb,
   AutoMovieHumanSide,
-  AutoMovieHumanoidBone,
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionClock,
   IAutoMovieMotionHumanActionPlan,
@@ -98,7 +97,10 @@ export function prepareToolPlayback(props: IPrepareToolPlaybackProps): void {
     },
     ...(props.work === undefined
       ? {}
-      : { preparePlaced: (person, segment) => trajectory(props, person, segment) }),
+      : {
+          preparePlaced: (person, segment) =>
+            trajectory(props, person, segment),
+        }),
     phases: [
       { from: 0, to: ready, sample },
       { from: ready, to: recover, sample },
@@ -197,11 +199,7 @@ function trajectory(
   function at(seconds: number): IWaypoint {
     const existing = waypoints.get(seconds);
     if (existing !== undefined) return existing;
-    const goal = plan.posture(
-      seconds,
-      [limb],
-      prepared.clamp,
-    ).limbs[limb];
+    const goal = plan.posture(seconds, [limb], prepared.clamp).limbs[limb];
     if (goal === undefined || goal.on !== undefined)
       throw new AutoMovieMotionHumanRefusal({
         kind: "reach",
@@ -219,12 +217,7 @@ function trajectory(
     const target =
       seconds < ready || seconds > recover
         ? undefined
-        : humanArmObservationSite(
-            body,
-            pose,
-            { side, disc: 0 },
-            goal,
-          );
+        : humanArmObservationSite(body, pose, { side, disc: 0 }, goal);
     const site =
       target === undefined
         ? undefined
@@ -246,10 +239,7 @@ function trajectory(
     return point;
   }
   const rest = humanArmAnglesAngles(at(0).pose, side);
-  const back = humanArmAnglesAngles(
-    at(plan.duration).pose,
-    side,
-  );
+  const back = humanArmAnglesAngles(at(plan.duration).pose, side);
   function lay(
     clockTimes: readonly number[],
   ): HumanArmTrajectoryLaid.IAdmitted {
@@ -267,9 +257,7 @@ function trajectory(
     };
     const laid = HumanArmTrajectoryLaid.admitted(problem, [
       knots.map(({ pose, site }) =>
-        site === undefined
-          ? undefined
-          : humanArmAnglesAngles(pose, side),
+        site === undefined ? undefined : humanArmAnglesAngles(pose, side),
       ),
     ]);
     if (!laid.admitted) {
@@ -281,9 +269,7 @@ function trajectory(
         reason: worst.what,
         fix: "put the work where the tool can reach and leave it with the arm clear",
       });
-      throw side === "left"
-        ? mirrorHumanArmRefusal(refusal)
-        : refusal;
+      throw side === "left" ? mirrorHumanArmRefusal(refusal) : refusal;
     }
     return laid;
   }
@@ -332,16 +318,12 @@ function trajectory(
       fix: "put the work within the arm's continuous reach",
     });
   const read = laid.trajectories[0]!;
-  const owned = new Set<AutoMovieHumanoidBone>([
-    `${side}UpperArm`,
-    `${side}LowerArm`,
-    `${side}Hand`,
-  ]);
+  const owned = [`${side}UpperArm`, `${side}LowerArm`, `${side}Hand`];
   return (seconds, pose, demanded): IAutoMoviePose => {
     if (
       demanded !== undefined &&
       ![...demanded].some(
-        (bone) => owned.has(bone) || props.fingers[bone] !== undefined,
+        (bone) => owned.includes(bone) || props.fingers[bone] !== undefined,
       )
     )
       return pose;

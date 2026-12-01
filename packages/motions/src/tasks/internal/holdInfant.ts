@@ -1,10 +1,10 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
-  AutoMovieHumanoidBone,
   AutoMovieMotionHumanActionKey,
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionEvent,
@@ -16,7 +16,7 @@ import type {
   IAutoMovieMotionHumanHoldInfant,
   IAutoMovieMotionHumanPosture,
   IAutoMovieQuaternion,
-  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -116,15 +116,14 @@ export namespace holdInfant {
         refuse(id, `${held.prop} declares no ${id}`)
       );
     }
-    const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
-      body,
-      entry.pose,
-      new Set<AutoMovieHumanoidBone>(["chest", `${side}UpperArm`]),
-    );
-    const chest: IAutoMovieVector3 = bones.get("chest")!.worldPosition;
-    const shoulder: IAutoMovieVector3 = bones.get(
+    const bones: IAutoMovieResolvedBones = poseBones(body, entry.pose, [
+      "chest",
       `${side}UpperArm`,
-    )!.worldPosition;
+    ]);
+    const chest: IAutoMovieVector3 =
+      bones[AutoMovieEngineBoneIndex.chest]!.worldPosition;
+    const shoulder: IAutoMovieVector3 =
+      bones[AutoMovieEngineBoneIndex[`${side}UpperArm`]]!.worldPosition;
     const grip: IAutoMovieMotionHumanHand.IFrame = HumanHand.offset(
       body,
       side,

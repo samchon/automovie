@@ -1,4 +1,7 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -32,8 +35,8 @@ export function holdInfantCrook(
     to: AutoMovieHumanoidBone,
   ): number {
     return AutoMovieEngineVector3.distance(
-      body.rest.get(from)!,
-      body.rest.get(to)!,
+      body.rest[AutoMovieEngineBoneIndex[from]]!,
+      body.rest[AutoMovieEngineBoneIndex[to]]!,
     );
   }
   function radians(degrees: number): number {
