@@ -1,8 +1,8 @@
 import type {
-  AutoMovieHumanoidBone,
+
   IAutoMovieFitChainToTargetProps,
   IAutoMoviePreparedChainPlant,
-  IAutoMovieResolvedBone,
+
   IAutoMovieSkeletonPoseResolution,
 } from "@automovie/interface";
 import type { AutoMovieEngineMotionKinematics } from "../AutoMovieEngineMotionKinematics";
@@ -31,10 +31,7 @@ import { prepareChainFitReaders } from "./prepareChainFitReaders";
  */
 export function prepareChainFitWorkspace(
   source: Omit<IAutoMovieFitChainToTargetProps, "target">,
-  readAuthored?: () => ReadonlyMap<
-    AutoMovieHumanoidBone,
-    IAutoMovieResolvedBone
-  >,
+  readAuthored?: AutoMovieEngineMotionKinematics.ISeededChainReadAuthored,
   poseResolution?: IAutoMovieSkeletonPoseResolution.IRig,
   plant?: () => IAutoMoviePreparedChainPlant | null,
 ): AutoMovieEngineMotionKinematics.ISeededChainFitWorkspace {

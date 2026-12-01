@@ -3,19 +3,22 @@ import type {
   IAutoMovieJointAxes,
   IAutoMoviePose,
   IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieRestFrame,
   IAutoMovieSkeleton,
   IAutoMovieSkeletonTopology,
 } from "@automovie/interface";
 
+import { AutoMovieEngineBoneIndex } from "../../kinematics/AutoMovieEngineBoneIndex";
+import { AutoMovieEngineBoneNames } from "../../kinematics/AutoMovieEngineBoneNames";
 import { AutoMovieEngineKinematics } from "../../kinematics/AutoMovieEngineKinematics";
 
 /*
- * Index root-reachable FK results by humanoid bone name using the same clinical
+ * List root-reachable FK results by humanoid bone index using the same clinical
  * axes/rest frames as playback. Caller topology must describe the unchanged
  * skeleton; omission builds it for this call. Rest and pose-root scale are
  * ignored by resolvePose. An optional prepared reader belongs to the current
- * synchronous fit and shares only exact FK computation, never returned map or
+ * synchronous fit and shares only exact FK computation, never returned list or
  * transform ownership. An optional requested set limits outputs and computed
  * ancestry while every authored joint is still admitted in order.
  */
@@ -25,9 +28,10 @@ export function resolveBoneMap(
   topology: IAutoMovieSkeletonTopology = AutoMovieEngineKinematics.indexSkeletonTopology(skeleton),
   jointAxes?: Partial<Record<AutoMovieHumanoidBone, IAutoMovieJointAxes>>,
   restFrames?: Partial<Record<AutoMovieHumanoidBone, IAutoMovieRestFrame>>,
-  requested?: ReadonlySet<AutoMovieHumanoidBone>,
-): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> {
-  const map: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = new Map();
+  requested?: readonly AutoMovieHumanoidBone[],
+): IAutoMovieResolvedBones {
+  const resolved: (IAutoMovieResolvedBone | undefined)[] =
+    AutoMovieEngineBoneNames.map((): undefined => undefined);
   for (const bone of AutoMovieEngineKinematics.resolvePose(
     pose,
     skeleton,
@@ -36,6 +40,6 @@ export function resolveBoneMap(
     topology,
     requested,
   ))
-    map.set(bone.bone, bone);
-  return map;
+    resolved[AutoMovieEngineBoneIndex[bone.bone]] = bone;
+  return resolved;
 }

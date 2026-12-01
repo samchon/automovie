@@ -118,46 +118,33 @@ export function prepareChainFitRig(
 function prepareReferences(
   props: Omit<IAutoMovieFitChainToTargetProps, "target">,
 ): IPrepareReferencesResult {
-  const references: Map<AutoMovieHumanoidBone, IAutoMovieQuaternion | null> =
-    new Map();
-  let weight: number | undefined;
   return {
     rotation: (
       bone: AutoMovieHumanoidBone,
       rig: AutoMovieEngineMotionKinematics.IHingedChainFitRig,
     ): IAutoMovieQuaternion | null => {
-      let reference: IAutoMovieQuaternion | null | undefined =
-        references.get(bone);
-      if (reference === undefined) {
-        const joint: IAutoMovieJointPose | undefined =
+      const joint: IAutoMovieJointPose | undefined =
           props.referencePose?.joints.find(
             (candidate: IAutoMovieJointPose): boolean =>
               candidate.bone === bone,
           );
-        reference =
-          joint === undefined
-            ? null
-            : AutoMovieEngineQuaternion.normalize(
-                AutoMovieEngineKinematicsJointRotation.jointToQuaternionOnBasis(
-                  joint,
-                  rig.jointBasis(bone, "jointToQuaternion axes"),
-                  props.restFrames?.[bone],
-                ),
-              );
-        references.set(bone, reference);
-      }
-      return reference;
+        return joint === undefined
+        ? null
+        : AutoMovieEngineQuaternion.normalize(
+            AutoMovieEngineKinematicsJointRotation.jointToQuaternionOnBasis(
+              joint,
+              rig.jointBasis(bone, "jointToQuaternion axes"),
+              props.restFrames?.[bone],
+            ),
+          );
     },
     weight: (): number => {
-      if (weight === undefined) {
-        const value: number = props.referenceWeight ?? 1;
-        if (value < 0)
-          throw new Error(
-            `fitChainToTarget referenceWeight must be non-negative, but was ${value}`,
-          );
-        weight = value;
-      }
-      return weight;
+      const value: number = props.referenceWeight ?? 1;
+      if (value < 0)
+        throw new Error(
+          `fitChainToTarget referenceWeight must be non-negative, but was ${value}`,
+        );
+      return value;
     },
   };
 }

@@ -54,10 +54,10 @@ import { hingedRotationStart } from "./internal/hingedRotationStart";
 import { hingedTwistStart } from "./internal/hingedTwistStart";
 import { orientChainEffector } from "./internal/orientChainEffector";
 import { posedHingeSwing } from "./internal/posedHingeSwing";
-import type { prepareChainFit } from "./internal/prepareChainFit";
+import { prepareChainFit } from "./internal/prepareChainFit";
 import { prepareChainFitSource } from "./internal/prepareChainFitSource";
 import { prepareChainFitWorkspace } from "./internal/prepareChainFitWorkspace";
-import { prepareHingedChainAt } from "./internal/prepareHingedChainAt";
+import { prepareHingedChainSource } from "./internal/prepareHingedChainSource";
 import { readHingeRange } from "./internal/readHingeRange";
 import { solveChainContinuation } from "./internal/solveChainContinuation";
 import { solveChainFit } from "./internal/solveChainFit";
@@ -395,7 +395,12 @@ export namespace AutoMovieEngineMotionKinematics {
     swivel: number,
     branch: number,
   ): IHingedChainPlacement | null {
-    return placeHingedChain(props, prepareHingedChainAt(props), swivel, branch);
+    return placeHingedChain(
+      props,
+      prepareHingedChainSource(props)?.at(props.target) ?? null,
+      swivel,
+      branch,
+    );
   }
 
   /**
@@ -407,23 +412,25 @@ export namespace AutoMovieEngineMotionKinematics {
    * that shares the source's rig, pose, chain, topology, clinical tables,
    * reference, bend hint and effector rotation and differs only in its target,
    * `near` or `obstruction`. The setup (the chain's rig constants, clinical
-   * domains and articulation-free frames under the source pose) is built at the
-   * first call and each call evaluates only its target's swivel chain, as
+   * domains and articulation-free frames under the source pose) is built here
+   * and each call evaluates only its target's swivel chain, as
    * pinocchio builds its model once and writes only its data per query. Keep
    * the source's fields unchanged while the result is in use; it reads no clock
    * and keeps no answer of an earlier call.
    *
    * @param source The fit request every call shares; its target is not read.
+   * @param workspace The source's own chain preparation, where a caller has it.
    * @returns The prepared placer.
    */
   export function prepareHingedChainAt(
     source: IAutoMovieFitChainToTargetProps,
+    workspace: prepareChainFit.IWorkspace = prepareChainFit(source),
   ): IHingedChainPlacer {
-    let prepared: prepareHingedChainAt.ISource | null | undefined;
+    const prepared: prepareHingedChainSource.ISource | null =
+      prepareHingedChainSource(source, workspace);
     function at(
       props: IAutoMovieFitChainToTargetProps,
-    ): prepareHingedChainAt.IPrepared | null {
-      prepared ??= prepareHingedChainAt.source(source);
+    ): prepareHingedChainSource.IPrepared | null {
       return prepared === null ? null : prepared.at(props.target);
     }
     return {
@@ -492,7 +499,12 @@ export namespace AutoMovieEngineMotionKinematics {
     swivel: number,
     branch: number,
   ): IHingedChainFreeFit | null {
-    return freeHingedChain(props, prepareHingedChainAt(props), swivel, branch);
+    return freeHingedChain(
+      props,
+      prepareHingedChainSource(props)?.at(props.target) ?? null,
+      swivel,
+      branch,
+    );
   }
 
   /**
@@ -515,8 +527,8 @@ export namespace AutoMovieEngineMotionKinematics {
     upper: IAutoMovieJointPose,
     lower: IAutoMovieJointPose,
   ): IAutoMovieSwivelSeed | null {
-    const at: prepareHingedChainAt.IPrepared | null =
-      prepareHingedChainAt(props);
+    const at: prepareHingedChainSource.IPrepared | null =
+      prepareHingedChainSource(props)?.at(props.target) ?? null;
     if (at === null) return null;
     const root: IAutoMovieQuaternion =
       AutoMovieEngineKinematicsJointRotation.jointToQuaternionOnBasis(
@@ -2169,7 +2181,7 @@ export namespace AutoMovieEngineMotionKinematics {
  */
 function placeHingedChain(
   props: IAutoMovieFitChainToTargetProps,
-  at: prepareHingedChainAt.IPrepared | null,
+  at: prepareHingedChainSource.IPrepared | null,
   swivel: number,
   branch: number,
 ): AutoMovieEngineMotionKinematics.IHingedChainPlacement | null {
@@ -2235,11 +2247,11 @@ function placeHingedChain(
 }
 
 /*
- * `fitHingedChainAt.free` on a prepared request (`prepareHingedChainAt`).
+ * `fitHingedChainAt.free` on a prepared request (`prepareHingedChainSource`).
  */
 function freeHingedChain(
   props: IAutoMovieFitChainToTargetProps,
-  at: prepareHingedChainAt.IPrepared | null,
+  at: prepareHingedChainSource.IPrepared | null,
   swivel: number,
   branch: number,
 ): AutoMovieEngineMotionKinematics.IHingedChainFreeFit | null {
@@ -2280,7 +2292,7 @@ function freeHingedChain(
  */
 function decomposedLower(
   props: IAutoMovieFitChainToTargetProps,
-  at: prepareHingedChainAt.IPrepared,
+  at: prepareHingedChainSource.IPrepared,
   posed: AutoMovieEngineHingedArmSwivel.IPoseResult,
 ): readonly [IAutoMovieJointPose, IAutoMovieJointPose] {
   return [
@@ -2314,7 +2326,7 @@ function decomposedLower(
  */
 function freeEffector(
   props: IAutoMovieFitChainToTargetProps,
-  at: prepareHingedChainAt.IPrepared,
+  at: prepareHingedChainSource.IPrepared,
   posed: AutoMovieEngineHingedArmSwivel.IPoseResult,
 ): IFreeEffector | null {
   if (props.effectorRotation === undefined) return null;

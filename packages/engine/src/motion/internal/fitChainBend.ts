@@ -1,12 +1,10 @@
 import type {
   AutoMovieClinicalAxis,
   IAutoMovieFitChainToTargetProps,
-  IAutoMovieJointAxes,
   IAutoMovieJointPose,
   IAutoMoviePose,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
-  IAutoMovieRestFrame,
   IAutoMovieSeededChainFit,
   IAutoMovieSolvePreparedChainPlantProps,
   IAutoMovieSolvedChainPlant,
@@ -15,6 +13,7 @@ import type {
 
 import { AutoMovieEngineKinematicsChains } from "../../kinematics/AutoMovieEngineKinematicsChains";
 import { AutoMovieEngineKinematicsJointRotation } from "../../kinematics/AutoMovieEngineKinematicsJointRotation";
+import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import { AutoMovieEnginePlantResidualEpsilon } from "../AutoMovieEnginePlantResidualEpsilon";
 import {
@@ -57,19 +56,22 @@ export function fitChainBend(
     restFrames: props.restFrames,
     bendNormal: undefined,
   };
-  let targetPreparation:
-    | AutoMovieEngineKinematicsChains.ITwoBonePreparedTarget
-    | null
-    | undefined;
+    // The analytic solve has an answer exactly where the source's triangle and
+  // this target admit one (`twoBoneChainArticulation`: neither segment and
+  // not the reach shorter than 1e-6), whatever the bend plane; a chain
+  // without one keeps its pose. The pole candidate itself is solved below,
+  // only when the hinged candidate is not the answer.
+  const source: AutoMovieEngineKinematicsChains.ITwoBonePrepared | null =
+    workspace.articulation();
+  const reach: AutoMovieEngineKinematicsChains.ITwoBonePreparedTarget | null =
+    source === null ? null : source.target(props.target);
+  if (reach === null) return { pose: props.pose, seed: null };
+  const targetPreparation: AutoMovieEngineKinematicsChains.ITwoBonePreparedTarget =
+    reach;
   function solve(
     bendNormal?: IAutoMovieVector3,
   ): IAutoMovieSolvedChainPlant | null {
-    if (targetPreparation === undefined) {
-      const source: AutoMovieEngineKinematicsChains.ITwoBonePrepared | null =
-        workspace.articulation();
-      targetPreparation = source === null ? null : source.target(props.target);
-    }
-    if (targetPreparation === null) return null;
+
     solveProps.bendNormal = bendNormal;
     return AutoMovieEngineMotionPlanting.solvePreparedChainPlant(
       solveProps,
@@ -78,57 +80,50 @@ export function fitChainBend(
     );
   }
 
-  // The analytic solve has an answer exactly where the source's triangle and
-  // this target admit one (`twoBoneChainArticulation`: neither segment and
-  // not the reach shorter than 1e-6), whatever the bend plane; a chain
-  // without one keeps its pose. The pole candidate itself is solved below,
-  // only when the hinged candidate is not the answer.
-  const source: AutoMovieEngineKinematicsChains.ITwoBonePrepared | null =
-    workspace.articulation();
-  targetPreparation = source === null ? null : source.target(props.target);
-  if (targetPreparation === null) return { pose: props.pose, seed: null };
-  const { authored }: prepareChainFit.IReading = workspace.read();
+  const authored: IAutoMovieVector3 = workspace.authored();
+
+  // The chain's two joints are read on the same clinical bases and frames by
+  // every candidate of this target, and compared with the same reference.
+  const composeUpper: IComposeJoint =
+    AutoMovieEngineKinematicsJointRotation.prepareJointToQuaternionOnBasis(
+      workspace.rig.jointBasis(props.chain.upper, "jointToQuaternion axes"),
+      props.restFrames?.[props.chain.upper],
+    );
+  const composeLower: IComposeJoint =
+    AutoMovieEngineKinematicsJointRotation.prepareJointToQuaternionOnBasis(
+      workspace.rig.jointBasis(props.chain.lower, "jointToQuaternion axes"),
+      props.restFrames?.[props.chain.lower],
+    );
+  const referenceUpper: IAutoMovieQuaternion =
+    AutoMovieEngineQuaternion.normalize(
+      composeUpper(workspace.referenceJoints.upper),
+    );
+  const referenceLower: IAutoMovieQuaternion =
+    AutoMovieEngineQuaternion.normalize(
+      composeLower(workspace.referenceJoints.lower),
+    );
   const authoredContinuity: number =
-    props.referencePose === undefined ? 0 : workspace.authoredContinuity();
+    props.referencePose === undefined
+      ? 0
+      : turn(
+          composeUpper(workspace.authoredJoints.upper),
+          referenceUpper,
+        ) +
+        turn(composeLower(workspace.authoredJoints.lower), referenceLower);
   let best: IPlantCandidate = {
     kind: "source",
     residual: AutoMovieEngineVector3.distance(authored, props.target),
     continuity: (): number => authoredContinuity,
   };
-  let composeUpper:
-    | (( joint: Pick<IAutoMovieJointPose, AutoMovieClinicalAxis>, ) => IAutoMovieQuaternion)
-    | undefined;
-  let composeLower:
-    | (( joint: Pick<IAutoMovieJointPose, AutoMovieClinicalAxis>, ) => IAutoMovieQuaternion)
-    | undefined;
+
   function consider(
     solved: IAutoMovieSolvedChainPlant,
   ): IPlantCandidateScore {
     const upper: IAutoMovieJointPose = workspace.clamp(solved.upper);
     const lower: IAutoMovieJointPose = workspace.clamp(solved.lower);
-    const upperBasis: IAutoMovieJointAxes = workspace.rig.jointBasis(
-      upper.bone,
-      "jointToQuaternion axes",
-    );
-    const upperFrame: IAutoMovieRestFrame | undefined =
-      props.restFrames?.[upper.bone];
-    composeUpper ??=
-      AutoMovieEngineKinematicsJointRotation.prepareJointToQuaternionOnBasis(
-        upperBasis,
-        upperFrame,
-      );
+
     const upperRotation: IAutoMovieQuaternion = composeUpper(upper);
-    const lowerBasis: IAutoMovieJointAxes = workspace.rig.jointBasis(
-      lower.bone,
-      "jointToQuaternion axes",
-    );
-    const lowerFrame: IAutoMovieRestFrame | undefined =
-      props.restFrames?.[lower.bone];
-    composeLower ??=
-      AutoMovieEngineKinematicsJointRotation.prepareJointToQuaternionOnBasis(
-        lowerBasis,
-        lowerFrame,
-      );
+
     const lowerRotation: IAutoMovieQuaternion = composeLower(lower);
     const candidateResidual: number = AutoMovieEngineVector3.distance(
       AutoMovieEngineMotionPlanting.resolvePreparedChainEffector(
@@ -147,13 +142,10 @@ export function fitChainBend(
       ),
       props.target,
     );
-    let turned: number | undefined;
     function continuity(): number {
-      if (turned === undefined)
-        turned =
-          workspace.continuity(upper.bone, upperRotation) +
-          workspace.continuity(lower.bone, lowerRotation);
-      return turned;
+      return (
+        turn(upperRotation, referenceUpper) + turn(lowerRotation, referenceLower)
+      );
     }
     const score: IPlantCandidateScore = {
       residual: candidateResidual,
@@ -239,11 +231,11 @@ export function fitChainBend(
   }
 
   if (props.referencePose !== undefined) {
-    const referenceLower: IAutoMovieResolvedBone = workspace.referenceLower();
+    const referenceMid: IAutoMovieResolvedBone = workspace.referenceLower();
     const referenceNormal: IAutoMovieVector3 = AutoMovieEngineVector3.cross(
       reachAxis,
       AutoMovieEngineVector3.subtract(
-        referenceLower.worldPosition,
+        referenceMid.worldPosition,
         upper.worldPosition,
       ),
     );
@@ -382,6 +374,28 @@ interface IPlantBendCandidate extends IPlantCandidateScore {
    */
   angle: number;
 }
+
+/*
+ * Squared-radian turn from a raw candidate rotation to the normalized
+ * reference.
+ */
+function turn(
+  rotation: IAutoMovieQuaternion,
+  reference: IAutoMovieQuaternion,
+): number {
+  const angle: number = AutoMovieEngineQuaternion.angle(
+    AutoMovieEngineQuaternion.normalize(rotation),
+    reference,
+  );
+  return angle * angle;
+}
+
+/*
+ * Compose a joint's clinical angles on its prepared basis and rest frame.
+ */
+type IComposeJoint = (
+  joint: Pick<IAutoMovieJointPose, AutoMovieClinicalAxis>,
+) => IAutoMovieQuaternion;
 
 /*
  * Place actual model-metre residual in the existing pin-accuracy bucket.

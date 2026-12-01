@@ -5,6 +5,7 @@ import type {
   IAutoMovieSkeletonPoseResolution,
 } from "@automovie/interface";
 
+import { AutoMovieEngineBoneIndex } from "../../kinematics/AutoMovieEngineBoneIndex";
 import { AutoMovieEngineMotionKinematics } from "../AutoMovieEngineMotionKinematics";
 import type { prepareChainFit } from "./prepareChainFit";
 import { resolveBoneMap } from "./resolveBoneMap";
@@ -22,12 +23,13 @@ export function prepareChainFitReaders(
   chain: prepareChainFit.IWorkspace,
   poseResolution?: IAutoMovieSkeletonPoseResolution.IRig,
 ): AutoMovieEngineMotionKinematics.ISeededChainFitWorkspace {
+  const effector: number = AutoMovieEngineBoneIndex[chain.props.chain.effector];
   return {
     chain,
-    placer: AutoMovieEngineMotionKinematics.prepareHingedChainAt({
-      ...chain.props,
-      target: { x: 0, y: 0, z: 0 },
-    }),
+    placer: AutoMovieEngineMotionKinematics.prepareHingedChainAt(
+      { ...chain.props, target: { x: 0, y: 0, z: 0 } },
+      chain,
+    ),
     effector: (pose: IAutoMoviePose): IAutoMovieChainBone =>
       chain.prepared !== null
         ? resolvePreparedChainFrames({
@@ -44,10 +46,10 @@ export function prepareChainFitReaders(
               chain.props.topology,
               chain.props.jointAxes,
               chain.props.restFrames,
-            ).get(chain.props.chain.effector)!
+            )[effector]!
           : poseResolution.resolve(
               pose,
-              new Set([chain.props.chain.effector]),
+              [chain.props.chain.effector],
             )[0]!,
     rotation: (pose: IAutoMoviePose): IAutoMovieQuaternion =>
       chain.prepared === null
@@ -58,10 +60,10 @@ export function prepareChainFitReaders(
               chain.props.topology,
               chain.props.jointAxes,
               chain.props.restFrames,
-            ).get(chain.props.chain.effector)!.worldRotation
+            )[effector]!.worldRotation
           : poseResolution.resolve(
               pose,
-              new Set([chain.props.chain.effector]),
+              [chain.props.chain.effector],
             )[0]!.worldRotation
         : resolvePreparedChainFrames.rotation({
             prepared: chain.prepared,

@@ -9,8 +9,10 @@ import type {
   IAutoMoviePreparedChainPlant,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
 } from "@automovie/interface";
 
+import { AutoMovieEngineBoneIndex } from "../../kinematics/AutoMovieEngineBoneIndex";
 import { AutoMovieEngineDefaultJointAxes } from "../../kinematics/AutoMovieEngineDefaultJointAxes";
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
@@ -73,7 +75,7 @@ export function orientChainEffector(
   const pose: IAutoMoviePose = split.pose;
 
   // Full FK remains the standalone admission owner, in authored record order.
-  const map: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> | undefined =
+  const resolved: IAutoMovieResolvedBones | undefined =
     prepared === undefined
       ? resolveBoneMap(
           props.skeleton,
@@ -85,7 +87,7 @@ export function orientChainEffector(
       : undefined;
   const lower: IAutoMovieChainBone =
     prepared === undefined
-      ? map!.get(props.chain.lower)!
+      ? resolved![AutoMovieEngineBoneIndex[props.chain.lower]]!
       : resolvePreparedChainFrames.lower({
           prepared,
           joints: pose.joints,
@@ -99,13 +101,15 @@ export function orientChainEffector(
           (bone: IAutoMovieBone): boolean => bone.bone === props.chain.effector,
         )
       : rig.bone(props.chain.effector);
+  const end: IAutoMovieResolvedBone | undefined =
+    resolved?.[AutoMovieEngineBoneIndex[props.chain.effector]];
   const rest: IAutoMovieQuaternion =
     prepared?.effectorBaseRotation ??
-    (map?.has(props.chain.effector) === true
+    (end !== undefined
       ? resolveChainEffectorBaseRotation(
           { ...props, pose, jointAxes: axes },
           lower,
-          map.get(props.chain.effector)!,
+          end,
         )
       : (effectorBone?.rest.rotation ?? AutoMovieEngineQuaternion.identity()));
   const restInverse: IAutoMovieQuaternion =

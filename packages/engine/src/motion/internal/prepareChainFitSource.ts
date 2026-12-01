@@ -1,6 +1,5 @@
 import type {
-  AutoMovieHumanoidBone,
-  IAutoMovieResolvedBone,
+
   IAutoMovieSkeletonPoseResolution,
 } from "@automovie/interface";
 import type { AutoMovieEngineMotionKinematics } from "../AutoMovieEngineMotionKinematics";
@@ -17,10 +16,7 @@ import { prepareChainFit } from "./prepareChainFit";
  */
 export function prepareChainFitSource(
   source: AutoMovieEngineMotionKinematics.ISeededChainFitSource,
-  readAuthored?: () => ReadonlyMap<
-    AutoMovieHumanoidBone,
-    IAutoMovieResolvedBone
-  >,
+  readAuthored?: AutoMovieEngineMotionKinematics.ISeededChainReadAuthored,
   poseResolution?: IAutoMovieSkeletonPoseResolution.IRig,
 ): AutoMovieEngineMotionKinematics.ISeededChainFitPreparedSource {
   const {

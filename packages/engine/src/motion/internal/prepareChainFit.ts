@@ -4,17 +4,18 @@ import type {
   IAutoMovieJointPose,
   IAutoMoviePose,
   IAutoMoviePreparedChainPlant,
-  IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieSkeletonPoseResolution,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieEngineBoneIndex } from "../../kinematics/AutoMovieEngineBoneIndex";
 import { AutoMovieEngineKinematics } from "../../kinematics/AutoMovieEngineKinematics";
 import { AutoMovieEngineKinematicsChains } from "../../kinematics/AutoMovieEngineKinematicsChains";
-import { AutoMovieEngineKinematicsJointRotation } from "../../kinematics/AutoMovieEngineKinematicsJointRotation";
+
 import { AutoMovieEngineSkeletonPose } from "../../kinematics/AutoMovieEngineSkeletonPose";
-import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
+
 import { prepareChainFitRig } from "./prepareChainFitRig";
 import { resolveBoneMap } from "./resolveBoneMap";
 import type { AutoMovieEngineMotionKinematics } from "../AutoMovieEngineMotionKinematics";
@@ -48,10 +49,7 @@ import { AutoMovieEngineMotionPlanting } from "../AutoMovieEngineMotionPlanting"
  */
 export function prepareChainFit(
   source: Omit<IAutoMovieFitChainToTargetProps, "target">,
-  readAuthored?: () => ReadonlyMap<
-    AutoMovieHumanoidBone,
-    IAutoMovieResolvedBone
-  >,
+  readAuthored?: AutoMovieEngineMotionKinematics.ISeededChainReadAuthored,
   poseResolution?: IAutoMovieSkeletonPoseResolution.IRig,
   fixed?: prepareChainFit.IWorkspace,
   plant?: () => IAutoMoviePreparedChainPlant | null,
@@ -75,24 +73,78 @@ export function prepareChainFit(
       : fixed.prepared;
   const rig: AutoMovieEngineMotionKinematics.IHingedChainFitRig =
     prepareChainFitRig(props, prepared, fixed?.rig);
-  let reading: prepareChainFit.IReading | undefined;
-  let referenceLower: IAutoMovieResolvedBone | undefined;
-  let articulation:
-    | AutoMovieEngineKinematicsChains.ITwoBonePrepared
-    | null
-    | undefined;
-  let authoredContinuity: number | undefined;
-  let retainedJoints: readonly IAutoMovieJointPose[] | undefined;
-  let sourceAdmitted: boolean = false;
-  const prior: Map<AutoMovieHumanoidBone, IAutoMovieQuaternion> = new Map();
-  const workspace: prepareChainFit.IWorkspace = {
+  // The joints the source pose fixes: the chain's articulation, the reference's
+  // and every other record in its order.
+  const referencePose: IAutoMoviePose = props.referencePose ?? props.pose;
+  const authoredJoints: prepareChainFit.IArticulation =
+    fixed?.authoredJoints ?? {
+      upper: lastJoint(props.pose, props.chain.upper),
+      lower: lastJoint(props.pose, props.chain.lower),
+    };
+  const referenceJoints: prepareChainFit.IArticulation =
+    referencePose === props.pose
+      ? authoredJoints
+      : {
+          upper: lastJoint(referencePose, props.chain.upper),
+          lower: lastJoint(referencePose, props.chain.lower),
+        };
+  const retainedJoints: readonly IAutoMovieJointPose[] =
+    fixed?.retainedJoints ??
+    props.pose.joints.filter(
+      (joint: IAutoMovieJointPose): boolean =>
+        joint.bone !== props.chain.upper && joint.bone !== props.chain.lower,
+    );
+
+  /*
+   * The effector of the source pose, admitting every joint of it.
+   */
+  function authored(): IAutoMovieVector3 {
+    return (
+      readAuthored === undefined
+        ? readBones(props.pose, [props.chain.effector])
+        : readAuthored()
+    )[AutoMovieEngineBoneIndex[props.chain.effector]]!.worldPosition;
+  }
+
+  /*
+   * The source's pose with the chain's two articulations replaced.
+   */
+  function pose(
+    upper: IAutoMovieJointPose,
+    lower: IAutoMovieJointPose,
+  ): IAutoMoviePose {
+    return { ...props.pose, joints: [...retainedJoints, upper, lower] };
+  }
+
+  /*
+   * Preserve raw FK admission unless the caller supplies its genuine immutable
+   * rig.
+   */
+  function readBones(
+    resolved: IAutoMoviePose,
+    requested: readonly AutoMovieHumanoidBone[],
+  ): IAutoMovieResolvedBones {
+    if (poseResolution === undefined)
+      return resolveBoneMap(
+        props.skeleton,
+        resolved,
+        props.topology,
+        props.jointAxes,
+        props.restFrames,
+      );
+    return poseResolution.resolveMap(resolved, requested);
+  }
+
+  return {
     props,
     prepared,
     rig,
+    authoredJoints,
+    referenceJoints,
+    retainedJoints,
     admitSource:
       fixed?.admitSource ??
       ((): void => {
-        if (sourceAdmitted || reading !== undefined) return;
         if (
           poseResolution === undefined ||
           !AutoMovieEngineSkeletonPose.admitPreparedSkeletonPoseSource(
@@ -100,163 +152,27 @@ export function prepareChainFit(
             props.pose,
           )
         )
-          workspace.read();
-        sourceAdmitted = true;
+          authored();
       }),
     articulation:
       fixed?.articulation ??
-      ((): AutoMovieEngineKinematicsChains.ITwoBonePrepared | null => {
-        if (articulation === undefined)
-          articulation =
-            prepared === null
-              ? null
-              : AutoMovieEngineKinematicsChains.prepareTwoBoneChainArticulation(
-                  {
-                    upper: prepared.upper,
-                    lower: prepared.lower,
-                    end: prepared.end,
-                  },
-                );
-        return articulation;
-      }),
-    pose:
-      fixed?.pose ??
-      ((
-        upper: IAutoMovieJointPose,
-        lower: IAutoMovieJointPose,
-      ): IAutoMoviePose => {
-        retainedJoints ??= props.pose.joints.filter(
-          (joint: IAutoMovieJointPose): boolean =>
-            joint.bone !== props.chain.upper &&
-            joint.bone !== props.chain.lower,
-        );
-        return { ...props.pose, joints: [...retainedJoints, upper, lower] };
-      }),
+      ((): AutoMovieEngineKinematicsChains.ITwoBonePrepared | null =>
+        prepared === null
+          ? null
+          : AutoMovieEngineKinematicsChains.prepareTwoBoneChainArticulation({
+              upper: prepared.upper,
+              lower: prepared.lower,
+              end: prepared.end,
+            })),
+    pose,
     clamp: (joint: IAutoMovieJointPose): IAutoMovieJointPose =>
       rig.clamp(joint.bone)(joint),
-    continuity: (
-      bone: AutoMovieHumanoidBone,
-      rotation: IAutoMovieQuaternion,
-    ): number => {
-      const candidate: IAutoMovieQuaternion =
-        AutoMovieEngineQuaternion.normalize(rotation);
-      let reference: IAutoMovieQuaternion | undefined = prior.get(bone);
-      if (reference === undefined) {
-        reference = AutoMovieEngineQuaternion.normalize(
-          AutoMovieEngineKinematicsJointRotation.jointToQuaternionOnBasis(
-            workspace.read().referenceAngles.get(bone) ?? {
-              bone,
-              flexion: null,
-              abduction: null,
-              twist: null,
-            },
-            rig.jointBasis(bone, "jointToQuaternion axes"),
-            props.restFrames?.[bone],
-          ),
-        );
-        prior.set(bone, reference);
-      }
-      const angle: number = AutoMovieEngineQuaternion.angle(
-        candidate,
-        reference,
-      );
-      return angle * angle;
-    },
-    authoredContinuity: (): number => {
-      if (authoredContinuity !== undefined) return authoredContinuity;
-      const angles: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieJointPose> =
-        workspace.read().authoredAngles;
-      function distance(bone: AutoMovieHumanoidBone): number {
-        return workspace.continuity(
-          bone,
-          AutoMovieEngineKinematicsJointRotation.jointToQuaternionOnBasis(
-            angles.get(bone) ?? {
-              bone,
-              flexion: null,
-              abduction: null,
-              twist: null,
-            },
-            rig.jointBasis(bone, "jointToQuaternion axes"),
-            props.restFrames?.[bone],
-          ),
-        );
-      }
-      authoredContinuity =
-        distance(props.chain.upper) + distance(props.chain.lower);
-      return authoredContinuity;
-    },
-    read: (): prepareChainFit.IReading => {
-      if (reading !== undefined) return reading;
-      const known: prepareChainFit.IReading | undefined = fixed?.read();
-      const bones:
-        | ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>
-        | undefined =
-        known !== undefined
-          ? undefined
-          : readAuthored === undefined
-            ? readBones(props.pose, new Set([props.chain.effector]))
-            : readAuthored();
-      const authoredAngles: ReadonlyMap<
-        AutoMovieHumanoidBone,
-        IAutoMovieJointPose
-      > = known?.authoredAngles ?? indexJoints(props.pose.joints);
-      const referencePose: IAutoMoviePose = props.referencePose ?? props.pose;
-      reading = {
-        authored:
-          known?.authored ?? bones!.get(props.chain.effector)!.worldPosition,
-        authoredAngles,
-        referenceAngles:
-          referencePose === props.pose
-            ? authoredAngles
-            : indexJoints(referencePose.joints),
-      };
-      return reading;
-    },
-    referenceLower: (): IAutoMovieResolvedBone => {
-      if (referenceLower !== undefined) return referenceLower;
-      const referenceAngles: ReadonlyMap<
-        AutoMovieHumanoidBone,
-        IAutoMovieJointPose
-      > = workspace.read().referenceAngles;
-      const referenceJoints: IAutoMovieJointPose[] = [
-        props.chain.upper,
+    authored: fixed?.authored ?? authored,
+    referenceLower: (): IAutoMovieResolvedBone =>
+      readBones(pose(referenceJoints.upper, referenceJoints.lower), [
         props.chain.lower,
-      ].map(
-        (bone: AutoMovieHumanoidBone): IAutoMovieJointPose =>
-          referenceAngles.get(bone) ?? {
-            bone,
-            flexion: null,
-            abduction: null,
-            twist: null,
-          },
-      );
-      referenceLower = readBones(
-        workspace.pose(referenceJoints[0]!, referenceJoints[1]!),
-        new Set([props.chain.lower]),
-      ).get(props.chain.lower)!;
-      return referenceLower;
-    },
+      ])[AutoMovieEngineBoneIndex[props.chain.lower]]!,
   };
-  return workspace;
-
-  /*
-   * Preserve raw FK admission unless the caller supplies its genuine immutable
-   * rig.
-   */
-  function readBones(
-    pose: IAutoMoviePose,
-    requested: ReadonlySet<AutoMovieHumanoidBone>,
-  ): ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone> {
-    if (poseResolution === undefined)
-      return resolveBoneMap(
-        props.skeleton,
-        pose,
-        props.topology,
-        props.jointAxes,
-        props.restFrames,
-      );
-    return poseResolution.resolveMap(pose, requested);
-  }
 }
 
 /*
@@ -264,29 +180,22 @@ export function prepareChainFit(
  */
 export namespace prepareChainFit {
   /*
-   * Actual model-metre FK and last-record joint maps, read after analytic
-   * target admission.
+   * The chain's two joint records of one pose.
    */
-  export interface IReading {
+  export interface IArticulation {
     /*
-     * Source effector position in resolved model metres.
+     * The pose's last record of the root joint, or null angles.
      */
-    authored: IAutoMovieVector3;
+    upper: IAutoMovieJointPose;
 
     /*
-     * Last source articulation for each bone, borrowed from the input pose.
+     * The pose's last record of the mid joint, or null angles.
      */
-    authoredAngles: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieJointPose>;
-
-    /*
-     * Last reference articulation, or source articulation when no reference was
-     * supplied.
-     */
-    referenceAngles: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieJointPose>;
+    lower: IAutoMovieJointPose;
   }
 
   /*
-   * Fixed source request and lazy readings; callers keep all dependencies
+   * Fixed source request and readings; callers keep all dependencies
    * unchanged until release.
    */
   export interface IWorkspace {
@@ -302,6 +211,22 @@ export namespace prepareChainFit {
     prepared: IAutoMoviePreparedChainPlant | null;
 
     /*
+     * The chain's articulation in the source pose, borrowed from it.
+     */
+    authoredJoints: IArticulation;
+
+    /*
+     * The chain's articulation in the reference pose, or the source's where no
+     * reference was supplied.
+     */
+    referenceJoints: IArticulation;
+
+    /*
+     * The source's joints other than the chain's two, in their order.
+     */
+    retainedJoints: readonly IAutoMovieJointPose[];
+
+    /*
      * One lazy preparation shared by all bend/orientation targets of this
      * source.
      */
@@ -312,14 +237,13 @@ export namespace prepareChainFit {
      * unused authored effector frame. A genuine immutable rig with its original
      * own data-method retains all joint/clinical admission with empty FK
      * demand. Unknown/replaced readers and raw callers keep the full authored
-     * read. Only this source operation shares successful completion, never a
-     * caller-supplied flag.
+     * read.
      */
     admitSource(): void;
 
     /*
-     * Fixed source triangle geometry, read only at the first original analytic
-     * solve; each target owns its own reach geometry.
+     * Fixed source triangle geometry, read at each target's analytic solve,
+     * which owns its own reach geometry.
      */
     articulation(): AutoMovieEngineKinematicsChains.ITwoBonePrepared | null;
 
@@ -339,42 +263,29 @@ export namespace prepareChainFit {
     clamp(joint: IAutoMovieJointPose): IAutoMovieJointPose;
 
     /*
-     * Squared-radian turn from a raw candidate quaternion to the fixed
-     * last-record reference.
+     * The source effector's position, model metres, read after analytic target
+     * admission; it admits every joint of the source.
      */
-    continuity(
-      bone: AutoMovieHumanoidBone,
-      rotation: IAutoMovieQuaternion,
-    ): number;
+    authored(): IAutoMovieVector3;
 
     /*
-     * Source upper/mid continuity, first read at the original
-     * explicit-reference site.
-     */
-    authoredContinuity(): number;
-
-    /*
-     * Read actual source FK and joint maps once, after analytic target
-     * admission.
-     */
-    read(): IReading;
-
-    /*
-     * Read the fixed reference mid frame under the unchanged source root and
-     * non-chain pose once.
+     * The reference mid frame under the unchanged source root and non-chain
+     * pose.
      */
     referenceLower(): IAutoMovieResolvedBone;
   }
 }
 
 /*
- * Index borrowed source/reference records without new admission; later
- * duplicates replace earlier ones without copying joints.
+ * A pose's last record of a bone, or null angles where it has none.
  */
-function indexJoints(
-  joints: readonly IAutoMovieJointPose[],
-): ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieJointPose> {
-  const indexed: Map<AutoMovieHumanoidBone, IAutoMovieJointPose> = new Map();
-  for (const joint of joints) indexed.set(joint.bone, joint);
-  return indexed;
+function lastJoint(
+  pose: IAutoMoviePose,
+  bone: AutoMovieHumanoidBone,
+): IAutoMovieJointPose {
+  return (
+    pose.joints
+      .filter((joint: IAutoMovieJointPose): boolean => joint.bone === bone)
+      .at(-1) ?? { bone, flexion: null, abduction: null, twist: null }
+  );
 }
