@@ -1,6 +1,6 @@
 # Test program
 
-`@automovie/test` is the repository's test program: `src/index.ts` discovers every exported `test_*` function under `src/features/` and runs the selection, and CI runs it whole through `pnpm test`. How a case is written belongs to [testing](../.agents/skills/development/testing.md) and how runs are chosen to [validation](../.agents/skills/development/validation.md).
+`@automovie/test` is the repository's test program: `src/index.ts` discovers every exported `test_*` function under `src/features/` and runs the selection, and CI runs it whole through `pnpm test`. How a case is written and how runs are chosen belong to [validation](../.agents/skills/development/validation.md#tests).
 
 ## Cases
 

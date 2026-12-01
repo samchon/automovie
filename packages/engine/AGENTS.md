@@ -12,4 +12,4 @@ Depend at runtime only on `@automovie/interface`, and keep `three`, React and `n
 
 ## Verify
 
-Put cases in `test/src/features/engine/<topic>/test_engine_<topic>_<case>.ts` with closed-form expectations, and select the affected topic, as in `pnpm test:esbuild --include test_engine_kinematics`. [Testing](../../.agents/skills/development/testing.md) · [Validation](../../.agents/skills/development/validation.md)
+Put cases in `test/src/features/engine/<topic>/test_engine_<topic>_<case>.ts` with closed-form expectations, and select the affected topic, as in `pnpm test:esbuild --include test_engine_kinematics`. [Validation](../../.agents/skills/development/validation.md)

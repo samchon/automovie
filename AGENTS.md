@@ -9,7 +9,7 @@ Work from evidence and fix by cause.
 - Research uncertainties that affect the task.
    - Ask the user if evidence leaves the answer unclear or sources conflict.
 - Finish each run, review or inspection before fixing findings by cause.
-- Fix in [batches](.agents/skills/development/validation.md#verification-rounds): check each once and plan the next from its results.
+- Follow the [workflow](.agents/skills/development/workflow.md): research, develop, then test the whole scope.
 - Run full test suites only in CI.
 
 Compute each value where and when its consumer uses it. [Prepare motion once and sample by time](.agents/skills/motion/laws/law-design.md#pose-by-time). Prefer closed forms. Simulate only a response that kinematic motion cannot show, and only over its interval.

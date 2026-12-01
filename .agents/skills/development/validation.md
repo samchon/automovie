@@ -8,13 +8,17 @@ Never leave the checkout uncompilable. Commit a file only after a watch cycle th
 
 Report files outside the test program as unchecked unless authorized to check them separately.
 
-## Verification rounds
-
-Collect one complete round, the finished watch cycle, tests, renders and logs, before fixing its findings. Fix the whole group by cause, then run the checks once. A failure that run reveals opens the next round.
-
-Batch export changes with their readers. Check uses and collisions before editing. Pause dependent tests and captures until the batch is complete.
-
 ## Tests
+
+### Cases
+
+Open each case's doc comment with what it pins, then a numbered `Scenarios:` list.
+
+### Assertions
+
+Observe through the product's public entry points or its own output, and never replace globals or foreign methods in a test. Compare floating-point results within a stated tolerance, never by deep equality.
+
+### Running
 
 Start with the smallest case that fails. Locally, run only the cases the change affects, all in one invocation so they compile once:
 
