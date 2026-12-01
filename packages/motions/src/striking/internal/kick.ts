@@ -5,10 +5,8 @@ import type {
   IAutoMovieMotionHumanActionLaw,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanAuthoring,
-  IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanGuard,
   IAutoMovieMotionHumanKick,
-  IAutoMovieMotionHumanLimits,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanWeapon,
 } from "@automovie/interface";
@@ -16,10 +14,8 @@ import type {
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
-import { AutoMovieMotionHumanFoot } from "../../authoring/AutoMovieMotionHumanFoot";
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanGuard } from "../../authoring/AutoMovieMotionHumanGuard";
-import { AutoMovieMotionHumanLimits } from "../../authoring/AutoMovieMotionHumanLimits";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanVariation } from "../../authoring/AutoMovieMotionHumanVariation";
 import { AutoMovieMotionHumanWeapon } from "../../authoring/AutoMovieMotionHumanWeapon";
@@ -32,8 +28,7 @@ import { STRIKING_RANGES } from "./STRIKING_RANGES";
  * push kick's ball of the foot driven onto the target through a chamber, the
  * knee raised before the hips, and recoiled to the replant
  * (`AutoMovieMotionHumanWeapon.strike`), both gloves at the guard (the
- * kick-guard decision of the kickboxing research). A round kick turns the
- * support foot out on its ball and raises its heel.
+ * kick-guard decision of the kickboxing research).
  *
  * Timing (Gavagan and Sayers 2017): the preparation 0.074 s and the chamber,
  * 14 % of the 1.02 s execution, reach the chamber; the extension, 11 %, the
@@ -74,13 +69,6 @@ const SHIN: number = 0.7;
 const PUSH: number = 0.8;
 
 /*
- * The round kick's support foot: its turn out on the ball and its heel raise
- * at the contact, degrees (provisional readings of the pivot on the ball).
- */
-const PIVOT: number = 60;
-const RAISE: number = 15;
-
-/*
  * The shortest delivery a redirect leaves a kick, seconds.
  */
 const SHORTEST: number = 0.12;
@@ -117,7 +105,6 @@ function planKick(
   const round: boolean = p.technique === "round";
   const which: "lead" | "rear" = p.leg ?? (round ? "rear" : "lead");
   const side: AutoMovieHumanSide = which === "lead" ? stance.lead : stance.rear;
-  const support: AutoMovieHumanSide = side === "left" ? "right" : "left";
   const target: IAutoMovieMotionFrameTarget = AutoMovieMotionHumanFrame.of(
     context,
     {
@@ -186,70 +173,9 @@ function planKick(
   ];
   const base: IAutoMovieMotionHumanActionPlan =
     AutoMovieMotionHumanBase.entered(context, { phases });
-  let contacts: IAutoMovieMotionHumanActionPlan["contacts"] = base.contacts;
-  if (round && p.feint === undefined) {
-    const joints: IAutoMovieMotionHumanLimits["joints"] =
-      AutoMovieMotionHumanLimits.of(context).joints;
-    const hip: IAutoMovieMotionHumanLimits.IRange | undefined =
-      joints[`${support}UpperLeg`]?.twist;
-    const ankle: IAutoMovieMotionHumanLimits.IRange | undefined =
-      joints[`${support}Foot`]?.flexion;
-    // The foot's turn and counterturn must both fit its hip's range.
-    const pivot: number = Math.max(
-      0,
-      Math.min(PIVOT, hip?.maximum ?? PIVOT, -(hip?.minimum ?? -PIVOT)),
-    );
-    const raise: number = Math.max(
-      0,
-      Math.min(RAISE, -(ankle?.minimum ?? -RAISE)),
-    );
-    if (pivot > 0)
-      parts.push(
-        AutoMovieMotionHumanFoot.pivot(context, {
-          phases,
-          side: support,
-          point: "ball",
-          yaw: pivot,
-          from: "start",
-          to: "impact",
-        }),
-      );
-    if (raise > 0)
-      parts.push(
-        AutoMovieMotionHumanFoot.rock(context, {
-          phases,
-          side: support,
-          point: "ball",
-          angle: raise,
-          from: "start",
-          peak: "impact",
-          to: "end",
-        }),
-      );
-    if (pivot > 0)
-      parts.push(
-        AutoMovieMotionHumanFoot.pivot(context, {
-          phases,
-          side: support,
-          point: "ball",
-          yaw: -pivot,
-          from: "impact",
-          to: "end",
-        }),
-      );
-    if (pivot > 0 || raise > 0)
-      contacts = base.contacts.map(
-        (
-          window: IAutoMovieMotionHumanContactWindow,
-        ): IAutoMovieMotionHumanContactWindow =>
-          window.part === `${support}Foot` && window.kind === "plant"
-            ? { ...window, kind: pivot > 0 ? "pivot" : "plant", socket: "ball" }
-            : window,
-      );
-  }
   return {
     phases,
-    base: { ...base, contacts },
+    base,
     parts,
     decisive: "impact",
   };

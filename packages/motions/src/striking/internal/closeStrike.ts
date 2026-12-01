@@ -14,7 +14,6 @@ import type {
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
-import { AutoMovieMotionHumanFoot } from "../../authoring/AutoMovieMotionHumanFoot";
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanGuard } from "../../authoring/AutoMovieMotionHumanGuard";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
@@ -35,7 +34,7 @@ import { STRIKING_STANCE } from "./STRIKING_STANCE";
  *
  * An elbow drives the elbow onto the target with the forearm folded behind it
  * (`AutoMovieMotionHumanWeapon.strike`), the trunk turning the striking
- * shoulder forward and a planted turn pivoting the rear foot on its ball. A
+ * shoulder forward. A
  * spin takes one delivery more: the stance turns a whole turn on the lead
  * foot's ball (`AutoMovieMotionHumanStep.shuffle`) while the striking arm
  * keeps its guard, and the arm strikes in the spin's last third. A headbutt
@@ -179,22 +178,6 @@ function planCloseStrike(
           to: "end",
           rise: phases.at("impact"),
           fall: phases.duration - phases.at("impact"),
-        }),
-        AutoMovieMotionHumanFoot.pivot(context, {
-          phases,
-          side: stance.rear,
-          point: "ball",
-          yaw: -STRIKING_STANCE.rearToe,
-          from: "start",
-          to: "impact",
-        }),
-        AutoMovieMotionHumanFoot.pivot(context, {
-          phases,
-          side: stance.rear,
-          point: "ball",
-          yaw: STRIKING_STANCE.rearToe,
-          from: "impact",
-          to: "end",
         }),
       );
   }

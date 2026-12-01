@@ -1,18 +1,21 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineFilmTolerance,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineRigidTransform,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type { AutoMovieEngineMotionKeyCurve } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanEntryState,
   IAutoMovieMotionHumanFoot,
   IAutoMovieMotionHumanLimits,
-  IAutoMovieMotionHumanModifier,
-  IAutoMovieMotionHumanPosture,
   IAutoMovieMotionInfluence,
   IAutoMoviePose,
   IAutoMovieQuaternion,
@@ -23,6 +26,8 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanLeg } from "../compose/internal/AutoMovieMotionHumanLeg";
+import { prepareHumanLimbTrack } from "../compose/prepared/prepareHumanLimbTrack";
+import { prepareHumanPart } from "../compose/prepared/prepareHumanPart";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 import { HumanFoot } from "../posture/internal/HumanFoot";
 import { poseBones } from "../posture/internal/poseBones";
@@ -38,9 +43,9 @@ import { prepareHumanFootPoint } from "../posture/internal/prepareHumanFootPoint
 /**
  * Places a foot: planted on a surface bearing on a point, rocked about its
  * ball or heel (the forefoot and heel rockers, Perry and Burnfield), or turned
- * about the vertical through its ball or heel. Each is a `contact`-stage
- * modifier on the leg's channel, so the foot is re-asserted after every other
- * stage and a lean, a look or a balance shift never drags it.
+ * about the vertical through its ball or heel. Each is a leg track whose foot
+ * the leg closes on after the trunk's tracks, so a lean, a look or a balance
+ * shift never drags it.
  *
  * Use Foot for a foot that holds or turns in place while the rest of the body
  * acts. To move the feet somewhere, use `AutoMovieMotionHumanStep` or

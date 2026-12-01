@@ -17,7 +17,6 @@ import type {
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
-import { AutoMovieMotionHumanFoot } from "../../authoring/AutoMovieMotionHumanFoot";
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanGuard } from "../../authoring/AutoMovieMotionHumanGuard";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
@@ -42,8 +41,8 @@ const MISS: number = 0.15;
  * A punch (`IAutoMovieMotionHumanPunch`): the hand's surface driven onto the
  * target and back to the guard (`AutoMovieMotionHumanWeapon.strike`), the
  * other glove at the guard (`AutoMovieMotionHumanGuard.hold`), the trunk
- * turned to carry the striking shoulder, a rear-hand punch pivoting the rear
- * foot on its ball, and a punch out of reach stepping the lead foot in with
+ * turned to carry the striking shoulder, and a punch out of reach stepping
+ * the lead foot in with
  * the rear dragged after it (`AutoMovieMotionHumanStep.shuffle`, the IBA
  * stepping jab).
  *
@@ -162,28 +161,6 @@ function planPunch(
         travel: { x: 0, y: 0, z: 0 },
         from: "start",
         to: "drive",
-      }),
-    );
-  // A rear-hand punch thrown in place on planted feet pivots the rear foot
-  // on its ball, toes in until they point along the line, and back as the
-  // hand returns.
-  if (which === "rear" && !steps && !airborne)
-    parts.push(
-      AutoMovieMotionHumanFoot.pivot(context, {
-        phases,
-        side: stance.rear,
-        point: "ball",
-        yaw: -STRIKING_STANCE.rearToe,
-        from: "start",
-        to: "impact",
-      }),
-      AutoMovieMotionHumanFoot.pivot(context, {
-        phases,
-        side: stance.rear,
-        point: "ball",
-        yaw: STRIKING_STANCE.rearToe,
-        from: "impact",
-        to: "end",
       }),
     );
   // Out of the arm's reach, the lead foot steps in by what the arm lacks, up

@@ -4,7 +4,6 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
-  AutoMovieHumanSide,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionLaw,
@@ -24,20 +23,18 @@ import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHu
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { AutoMovieMotionHumanFlight } from "../../authoring/AutoMovieMotionHumanFlight";
-import { AutoMovieMotionHumanFoot } from "../../authoring/AutoMovieMotionHumanFoot";
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanPose } from "../../authoring/AutoMovieMotionHumanPose";
 import { AutoMovieMotionHumanVariation } from "../../authoring/AutoMovieMotionHumanVariation";
 import { lieDownPoses } from "../../compose/floor/lieDownPoses";
-import { HumanBound } from "../../law/internal/HumanBound";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /*
  * A struck body thrown clear of the floor by a blast or a jerk-back
  * (`IAutoMovieMotionHumanThrown`).
  *
- * The body takes its rig's shape over `WINDUP` with the feet planted where
- * they stood (`AutoMovieMotionHumanFoot.keep`): a blast extends it away, the
+ * The body takes its rig's shape over `WINDUP`: a blast extends it away, the
  * arms flung out; a jerk-back folds the hips over the pulled pelvis. The feet
  * leave the floor at `takeoff`, and the root flies the ballistic path that
  * rises `height` and travels `distance` under standard gravity
@@ -160,9 +157,9 @@ function act(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanThrown.IParams>,
 ): IAutoMovieMotionHumanAuthoring.IAct {
   const p: IAutoMovieMotionHumanThrown.IParams = context.params;
-  const distance: number = HumanBound.above("distance", p.distance, 0, "m");
-  const height: number = HumanBound.above("height", p.height, 0, "m");
-  const hold: number = HumanBound.least("hold", p.hold ?? 1, 0, "s");
+  const distance: number = AutoMovieMotionHumanRefusal.Bound.above("distance", p.distance, 0, "m");
+  const height: number = AutoMovieMotionHumanRefusal.Bound.above("height", p.height, 0, "m");
+  const hold: number = AutoMovieMotionHumanRefusal.Bound.least("hold", p.hold ?? 1, 0, "s");
   const rig: IAutoMovieMotionHumanThrown.Rig = p.rig ?? "blast";
   const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
   const size: IAutoMovieMotionHumanVariation.IQuantified =
@@ -258,14 +255,6 @@ function act(
         contacts: [lie(phases, arrive, wall?.subject)],
         ...(wall === undefined ? { ends: { kind: "lying" as const } } : {}),
       }),
-      ...(["left", "right"] as const).map(
-        (side: AutoMovieHumanSide): IAutoMovieMotionHumanAuthoring.IPart =>
-          AutoMovieMotionHumanFoot.keep(context, {
-            phases,
-            side,
-            to: "takeoff",
-          }),
-      ),
       AutoMovieMotionHumanFlight.arc(context, {
         phases,
         from: "takeoff",
