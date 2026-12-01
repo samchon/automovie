@@ -39,8 +39,9 @@ interface IBroken {
 
 /**
  * Every relative Markdown link in the agents' instructions reaches a file, and
- * every heading anchor reaches a heading: in the repository's skills and
- * `AGENTS.md` files, and in the instruction tree a new production receives.
+ * every heading anchor reaches a heading: in the repository's skills,
+ * `AGENTS.md` and `README.md` files, and in the instruction tree a new
+ * production receives.
  *
  * A link is read as `remark-validate-links` reads it: a URL with a scheme is
  * external, a query is dropped, an image's `#` is no anchor, and the rest
@@ -53,8 +54,9 @@ interface IBroken {
  *    to a missing heading and its link out of the tree, and none of its
  *    repeated-heading, inline-code heading, query, image, external, code-span
  *    or fenced links, so the check cannot pass by reading nothing.
- * 2. The tracked `.agents/skills` pages and every tracked `AGENTS.md` outside
- *    the scaffold sources hold no broken link.
+ * 2. The tracked `.agents/skills` pages and every tracked `AGENTS.md` and
+ *    `README.md` outside the scaffold sources and `website/` hold no broken
+ *    link.
  * 3. The files `AutoMovieTemplateScaffold.create` returns for a production,
  *    and for a workspace with one member production at `movies/shorts/`, hold
  *    no broken link, and no link leaves the installed tree.
@@ -137,9 +139,10 @@ function expectNone(title: string, found: IBroken[]): void {
 }
 
 /**
- * The repository's tracked skill pages and `AGENTS.md` files. The scaffold's
- * own sources are left to the installed trees, where their placeholders are
- * expanded and their links resolve.
+ * The repository's tracked skill pages, `AGENTS.md` and `README.md` files. The
+ * scaffold's own sources are left to the installed trees, where their
+ * placeholders are expanded and their links resolve; `website/` links site
+ * routes, not files.
  */
 function repositoryTree(): ITree {
   const root: string = repositoryRoot();
@@ -159,9 +162,10 @@ function repositoryTree(): ITree {
       .split("\0")
       .filter(
         (file: string): boolean =>
-          ((file.startsWith(".agents/skills/") && file.endsWith(".md")) ||
-            path.posix.basename(file) === "AGENTS.md") &&
+          (/^\.agents\/skills\/.+\.md$/u.test(file) ||
+            ["AGENTS.md", "README.md"].includes(path.posix.basename(file))) &&
           !file.startsWith("packages/template/scaffold/") &&
+          !file.startsWith("website/") &&
           isFile(file),
       ),
     read: (file: string): string | undefined =>
