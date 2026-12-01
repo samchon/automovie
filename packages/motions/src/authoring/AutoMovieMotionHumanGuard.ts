@@ -1,5 +1,12 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineMath,
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type { AutoMovieEngineMotionKeyCurve } from "@automovie/engine";
 import type {
+  AutoMovieHumanoidBone,
   IAutoMovieMotionHumanEntryState,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionEvent,
@@ -7,20 +14,43 @@ import type {
   AutoMovieHumanSide,
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanDefault,
+  IAutoMovieMotionHumanFoot,
   IAutoMovieMotionHumanGuard,
   IAutoMovieMotionHumanPosture,
-  IAutoMovieMotionHumanPrimitive,
+  IAutoMovieMotionHumanPreparedContact,
+  IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieMotionHumanPreparedTrack,
+  IAutoMoviePose,
+  IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { motionHumanGuard } from "../compose/internal/motionHumanGuard";
-import { motionHumanStance } from "../compose/internal/motionHumanStance";
+import {
+  humanLegGoal,
+  prepareHumanLegArc,
+} from "../compose/internal/AutoMovieMotionHumanLeg";
+import { prepareHumanGuard } from "../compose/internal/motionHumanGuard";
+import {
+  HUMAN_STANCE_BOUNCE,
+  HUMAN_STANCE_RATE,
+  HUMAN_STANCE_STAY,
+  HUMAN_STANCE_TUCK,
+  HUMAN_STANCE_TURN,
+  humanStanceFeet,
+  humanStanceSink,
+} from "../compose/internal/motionHumanStance";
+import { prepareHumanJointTrack } from "../compose/prepared/prepareHumanJointTrack";
+import { prepareHumanLimbTrack } from "../compose/prepared/prepareHumanLimbTrack";
+import { prepareHumanPart } from "../compose/prepared/prepareHumanPart";
+import { prepareHumanRootTrack } from "../compose/prepared/prepareHumanRootTrack";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
-import { AutoMovieMotionHumanAuthoring } from "./AutoMovieMotionHumanAuthoring";
+import { fitHumanLimb } from "../posture/internal/fitHumanLimb";
+import { humanPostureHeading } from "../posture/internal/humanPostureHeading";
+import { poseBones } from "../posture/internal/poseBones";
 import { AutoMovieMotionHumanDefaults } from "./AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanFrame } from "./AutoMovieMotionHumanFrame";
+import { AutoMovieMotionHumanPose } from "./AutoMovieMotionHumanPose";
 import { AutoMovieMotionHumanReach } from "./AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanVariation } from "./AutoMovieMotionHumanVariation";
 
@@ -31,9 +61,8 @@ import { AutoMovieMotionHumanVariation } from "./AutoMovieMotionHumanVariation";
  * own shoulder (the boxing, MMA and Muay Thai guards); a boxing guard carries
  * them nearer, between jaw and ear height.
  *
- * The glove places are read on the posture beneath at every second, so the
- * gloves ride the root, the trunk's turn and the head as they move (a step, a
- * slip, a punch's turn), and they scale with the body's own face and arms.
+ * The glove places are read on the body's own face and arms, so they scale
+ * with any stature.
  */
 export namespace AutoMovieMotionHumanGuard {
   /**
@@ -54,13 +83,21 @@ export namespace AutoMovieMotionHumanGuard {
    * staggered entry keeps its line from the rear foot to the lead, and a
    * square one faces its heading.
    *
-   * Result: the moving legs' primitives from `from` to `until`, each foot
-   * lifted by `step.clearance` over its half of `[from, to]`; the root's and
-   * the neck's writes as a `warp`-stage modifier; each moving foot's plants.
-   * It reads `step.clearance`.
+   * The stance is keyed on the body the action is entered with. The root
+   * moves from the entry to the stance's middle, sunk and turned, on the
+   * minimum-jerk curve over `[from, to]` (Flash and Hogan 1985), with the
+   * neck and the head; held, it is keyed at each top and bottom of the
+   * bounce, a quarter of its period apart, each at rest. Each moving foot is
+   * keyed where it leaves, at the top of its arc, lifted by `step.clearance`
+   * midway, and where it lands, its knee fitted once per key.
+   *
+   * Result: a root track, added neck and head joint tracks and each moving
+   * leg's limb track, from `from` to `until`; each moving foot's plants
+   * before it lifts and after it lands. It reads `step.clearance`.
    *
    * Refusals: `parameter` when `to` does not come after `from`, or `until`
-   * before `to` (axis `to` or `until`).
+   * before `to` (axis `to` or `until`); a key the leg cannot take refuses
+   * with the limb fit's kind, its axis under `keys[i]`.
    *
    * Variation: none; the body's measures decide the stance. The bounce's
    * height and rate are provisional (missing: a measured bounce).
@@ -72,13 +109,11 @@ export namespace AutoMovieMotionHumanGuard {
    * @param props The phases, the window, the lead, the facing and the bounce.
    * @returns The part.
    * @throws {AutoMovieMotionHumanRefusal} `parameter`, as above.
-   * @todo Returns a stateful part; its body must prepare an
-   *   `IAutoMovieMotionHumanPreparedPart` and return that.
    */
   export function take<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanGuard.ITake<Instant>,
-  ): IAutoMovieMotionHumanAuthoring.IPart {
+  ): IAutoMovieMotionHumanPreparedPart {
     const from: number = props.phases.at(props.from);
     const to: number = props.phases.at(props.to);
     const until: number = props.until === undefined ? props.phases.duration : props.phases.at(props.until);
@@ -113,23 +148,133 @@ export namespace AutoMovieMotionHumanGuard {
       context,
       { key: "step.clearance" },
     );
-    const taken: motionHumanStance.IResult = motionHumanStance.take(context, {
-      lead: props.lead ?? read.lead,
-      line,
-      centre: AutoMovieEngineVector3.scale(
-        AutoMovieEngineVector3.add(entry.feet.left.ankle, entry.feet.right.ankle),
-        0.5,
-      ),
+    const lead: AutoMovieHumanSide = props.lead ?? read.lead;
+    const centre: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+      AutoMovieEngineVector3.add(entry.feet.left.ankle, entry.feet.right.ankle),
+      0.5,
+    );
+    const placed: Record<AutoMovieHumanSide, IAutoMovieMotionHumanFoot.IPlacement> =
+      humanStanceFeet(context.body, lead, line, centre);
+    const turned: number =
+      line + (lead === "left" ? -HUMAN_STANCE_TURN : HUMAN_STANCE_TURN);
+    const stood: IStood = {
+      entry: entry.posture,
       from,
       to,
-      until,
+      centre,
+      height: humanStanceSink(context.body, centre, turned, {
+        left: placed.left.ankle,
+        right: placed.right.ankle,
+      }),
+      turn: AutoMovieEngineMath.wrapDegrees(turned - entry.posture.yaw),
+      facing: Math.max(
+        -60,
+        Math.min(60, 0.5 * AutoMovieEngineMath.wrapDegrees(turned - line)),
+      ),
       bounce: props.bounce ?? true,
-      clearance: clearance.value,
+    };
+    const window: { from: number; to: number } = { from, to: until };
+    const rest: readonly number[] = [
+      ...new Set([from, to, ...bounces(to, until, stood.bounce), until]),
+    ];
+    const root: IAutoMovieMotionHumanPreparedTrack = prepareHumanRootTrack({
+      ...window,
+      position: rest.map(
+        (seconds: number): AutoMovieEngineMotionKeyCurve.IVectorKey => ({
+          type: "stop",
+          time: seconds,
+          value: stoodAt(stood, seconds).root,
+        }),
+      ),
+      rotation: rest.map(
+        (seconds: number): AutoMovieEngineMotionKeyCurve.IRotationKey => ({
+          type: "stop",
+          time: seconds,
+          value: humanPostureHeading(stoodAt(stood, seconds)),
+        }),
+      ),
     });
-    return AutoMovieMotionHumanAuthoring.part({
-      primitives: taken.primitives,
-      modifiers: taken.modifiers,
-      contacts: taken.contacts,
+    const held: readonly number[] = [...new Set([from, to, until])];
+    const head: IAutoMovieMotionHumanPreparedTrack[] = (
+      ["neck", "head"] as const
+    ).map(
+      (bone: "neck" | "head"): IAutoMovieMotionHumanPreparedTrack => {
+        const [f, a, t] = entry.posture.joints[bone] ?? [0, 0, 0];
+        return prepareHumanJointTrack({
+          ...window,
+          bone,
+          blend: "add",
+          angles: held.map(
+            (seconds: number): AutoMovieEngineMotionKeyCurve.IVectorKey => {
+              const [g, b, u] = stoodAt(stood, seconds).joints[bone] ?? [0, 0, 0];
+              return {
+                type: "stop",
+                time: seconds,
+                value: { x: g - f, y: b - a, z: u - t },
+              };
+            },
+          ),
+        });
+      },
+    );
+    // The rear foot steps first so the lead stays a support, unless the entry
+    // leaves a foot in the air, which lands first.
+    const airborne: AutoMovieHumanSide | undefined = (["left", "right"] as const).find(
+      (side: AutoMovieHumanSide): boolean => !entry.feet[side].planted,
+    );
+    const first: AutoMovieHumanSide =
+      airborne ?? (lead === "left" ? "right" : "left");
+    const middle: number = (from + to) / 2;
+    const steps: Record<AutoMovieHumanSide, readonly [number, number]> =
+      first === "left"
+        ? { left: [from, middle], right: [middle, to] }
+        : { left: [middle, to], right: [from, middle] };
+    const moving: readonly AutoMovieHumanSide[] = (["left", "right"] as const).filter(
+      (side: AutoMovieHumanSide): boolean =>
+        !entry.feet[side].planted ||
+        AutoMovieEngineVector3.distance(entry.feet[side].ankle, placed[side].ankle) >
+          HUMAN_STANCE_STAY,
+    );
+    const duration: number = props.phases.duration;
+    return prepareHumanPart({
+      tracks: [
+        root,
+        ...head,
+        ...moving.map(
+          (side: AutoMovieHumanSide): IAutoMovieMotionHumanPreparedTrack =>
+            stepped(context, {
+              side,
+              stood,
+              window,
+              step: steps[side],
+              leaves: entry.feet[side],
+              lands: placed[side],
+              clearance: clearance.value,
+            }),
+        ),
+      ],
+      contacts: moving.flatMap(
+        (side: AutoMovieHumanSide): IAutoMovieMotionHumanPreparedContact[] => [
+          ...(side === airborne || steps[side][0] <= 0
+            ? []
+            : [
+                {
+                  part: `${side}Foot` as const,
+                  kind: "plant" as const,
+                  from: 0,
+                  to: steps[side][0] / duration,
+                  support: { kind: "ground" as const },
+                },
+              ]),
+          {
+            part: `${side}Foot`,
+            kind: "plant",
+            from: steps[side][1] / duration,
+            to: 1,
+            support: { kind: "ground" },
+          },
+        ],
+      ),
       defaults: [clearance.use],
     });
   }
@@ -142,14 +287,19 @@ export namespace AutoMovieMotionHumanGuard {
    * `AutoMovieMotionHumanReach.strike` or `AutoMovieMotionHumanWeapon.strike`
    * outside the window it holds here.
    *
-   * Result: each held arm's channel claimed over `[from, to]`, its goal the
-   * glove's guard place on the posture beneath (forward kinematics of that
-   * posture without its limb goals): the knuckles at the place, the elbow
-   * bending down and forward of the shoulder, the fist continuing the forearm.
-   * No event, no defaults.
+   * The places are read once, on the body the action is entered with
+   * (forward kinematics of its posture without its limb goals): the knuckles
+   * at the place, the elbow bending down and forward of the shoulder, the
+   * fist continuing the forearm, the arm fitted once at each end of the
+   * window. Hold the guard over a body that stays where it was entered; a
+   * stance or a step taken over the window needs its own guard after it.
+   *
+   * Result: a limb track per held arm over `[from, to]`, the hand at rest on
+   * its place. No event, no defaults.
    *
    * Refusals: `parameter` when the window does not close after it opens (axis
-   * `to`), or when `sides` names no arm (axis `sides`).
+   * `to`), or when `sides` names no arm (axis `sides`); a place the arm
+   * cannot take refuses with the limb fit's kind, its axis under `keys[i]`.
    *
    * Variation: none; the body's face and arms decide the places.
    *
@@ -160,15 +310,13 @@ export namespace AutoMovieMotionHumanGuard {
    * @param context The occurrence's context, whose entry feet decide the
    *   default lead.
    * @param props The phases, the window, the lead, the style and the arms.
-   * @returns The part: one primitive per held arm.
+   * @returns The part: one limb track per held arm.
    * @throws {AutoMovieMotionHumanRefusal} `parameter`, as above.
-   * @todo Returns a stateful part; its body must prepare an
-   *   `IAutoMovieMotionHumanPreparedPart` and return that.
    */
   export function hold<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanGuard.IHold<Instant>,
-  ): IAutoMovieMotionHumanAuthoring.IPart {
+  ): IAutoMovieMotionHumanPreparedPart {
     const from: number = props.phases.at(props.from);
     const to: number = props.phases.at(props.to);
     if (to <= from)
@@ -189,28 +337,55 @@ export namespace AutoMovieMotionHumanGuard {
         reason: "the guard holds no arm",
         fix: "name at least one arm, or hold both by leaving sides out",
       });
-    const guard: ReturnType<typeof motionHumanGuard.prepare> =
-      motionHumanGuard.prepare(
+    const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
+    const goals: Record<"leftArm" | "rightArm", IAutoMovieHumanLimbGoal> =
+      prepareHumanGuard(
         context.body,
         props.lead ?? stance(context).lead,
         props.style,
-      );
-    const primitives: IAutoMovieMotionHumanPrimitive[] = sides.map(
-      (side: AutoMovieHumanSide): IAutoMovieMotionHumanPrimitive => {
-        const limb: "leftArm" | "rightArm" = `${side}Arm`;
-        return {
-          channels: [limb],
-          reads: ["root", "trunk", "head"],
-          from,
-          to,
-          write: (posture: IAutoMovieMotionHumanPosture): IAutoMovieMotionHumanPosture => {
-            const goal: IAutoMovieHumanLimbGoal = guard(posture)[limb];
-            return { ...posture, limbs: { ...posture.limbs, [limb]: goal } };
-          },
-        };
-      },
+      )(entry);
+    const pose: IAutoMoviePose = AutoMovieMotionHumanPose.resolve(
+      context,
+      { ...entry, limbs: {} },
+      context.entry.pose,
     );
-    return AutoMovieMotionHumanAuthoring.part({ primitives });
+    return prepareHumanPart({
+      tracks: sides.map(
+        (side: AutoMovieHumanSide): IAutoMovieMotionHumanPreparedTrack => {
+          const limb: "leftArm" | "rightArm" = `${side}Arm`;
+          const goal: IAutoMovieHumanLimbGoal = goals[limb];
+          // The fist continues the forearm: the hand takes the turn the arm's
+          // own fit leaves it, read once.
+          context.work?.({
+            kind: "fit",
+            operation: "fitHumanLimb",
+            command: "AutoMovieMotionHumanGuard.hold",
+          });
+          const hand: IAutoMovieQuaternion = poseBones(
+            context.body,
+            fitHumanLimb(context.body, pose, limb, goal, []).pose,
+            undefined,
+            new Set<AutoMovieHumanoidBone>([`${side}Hand`]),
+          ).get(`${side}Hand`)!.worldRotation;
+          return prepareHumanLimbTrack({
+            from,
+            to,
+            body: context.body,
+            limb,
+            command: "AutoMovieMotionHumanGuard.hold",
+            ...(context.work === undefined ? {} : { work: context.work }),
+            keys: [from, to].map(
+              (seconds: number): prepareHumanLimbTrack.IKey => ({
+                type: "stop",
+                time: seconds,
+                pose,
+                goal: { ...goal, rotation: hand },
+              }),
+            ),
+          });
+        },
+      ),
+    });
   }
 
   /**
@@ -388,6 +563,190 @@ export namespace AutoMovieMotionHumanGuard {
         )
       : { x: 0, y: 0, z: 0 };
   }
+}
+
+/*
+ * What the stance's root, neck and head are read from at a second, in closed
+ * form: the entry posture, the window it forms over, its middle and height,
+ * its turn from the entry, the head's turn back to the line, and whether it
+ * bounces once held.
+ */
+interface IStood {
+  /* The entry posture. */
+  entry: IAutoMovieMotionHumanPosture;
+
+  /* The action second it starts forming. */
+  from: number;
+
+  /* The action second it stands formed. */
+  to: number;
+
+  /* The stance's middle on the floor, world metres. */
+  centre: IAutoMovieVector3;
+
+  /* The root's height in the stance, metres. */
+  height: number;
+
+  /* The root's turn from the entry's heading, degrees. */
+  turn: number;
+
+  /* The neck's and the head's turn back to the line, degrees. */
+  facing: number;
+
+  /* Whether the root bounces once the stance is formed. */
+  bounce: boolean;
+}
+
+/*
+ * The stance's posture at a second: the root carried from the entry to the
+ * stance's middle, sunk and turned by the minimum-jerk share of the forming
+ * window, less the bounce `HUMAN_STANCE_BOUNCE` of the sink, `(1 - cos) / 2`
+ * at `HUMAN_STANCE_RATE`, once formed; the neck tucked to `HUMAN_STANCE_TUCK`
+ * and the neck and the head turned back to the line by the same share.
+ */
+function stoodAt(stood: IStood, seconds: number): IAutoMovieMotionHumanPosture {
+  const entry: IAutoMovieMotionHumanPosture = stood.entry;
+  const s: number = AutoMovieEngineMotionSampling.minimumJerkShare(
+    Math.min(1, Math.max(0, (seconds - stood.from) / (stood.to - stood.from))),
+  );
+  const sink: number = Math.abs(Math.min(0, stood.height - entry.root.y));
+  const bounce: number =
+    stood.bounce && seconds > stood.to
+      ? HUMAN_STANCE_BOUNCE *
+        sink *
+        0.5 *
+        (1 - Math.cos(2 * Math.PI * HUMAN_STANCE_RATE * (seconds - stood.to)))
+      : 0;
+  const neck: readonly [number, number, number] = entry.joints.neck ?? [0, 0, 0];
+  const head: readonly [number, number, number] = entry.joints.head ?? [0, 0, 0];
+  return {
+    ...entry,
+    root: {
+      x: entry.root.x + (stood.centre.x - entry.root.x) * s,
+      y: entry.root.y + (stood.height - entry.root.y) * s - bounce,
+      z: entry.root.z + (stood.centre.z - entry.root.z) * s,
+    },
+    yaw: entry.yaw + stood.turn * s,
+    joints: {
+      ...entry.joints,
+      neck: [
+        neck[0] + (HUMAN_STANCE_TUCK - neck[0]) * s,
+        neck[1],
+        neck[2] + stood.facing * s,
+      ],
+      head: [head[0], head[1], head[2] + stood.facing * s],
+    },
+  };
+}
+
+/*
+ * The seconds of each top and bottom of the bounce after the stance forms and
+ * before it ends: a quarter of the bounce's period apart, where its rate is 0,
+ * so stop keys there take the cosine's own rest.
+ */
+function bounces(to: number, until: number, bounce: boolean): number[] {
+  const quarter: number = 1 / (4 * HUMAN_STANCE_RATE);
+  const seconds: number[] = [];
+  if (!bounce) return seconds;
+  for (let t: number = to + quarter; t < until; t += quarter) seconds.push(t);
+  return seconds;
+}
+
+/*
+ * One foot's step into the stance.
+ */
+interface IStep {
+  /* The leg. */
+  side: AutoMovieHumanSide;
+
+  /* The stance the step is fitted on. */
+  stood: IStood;
+
+  /* The track's window, action seconds. */
+  window: { from: number; to: number };
+
+  /* The seconds the foot lifts and lands. */
+  step: readonly [number, number];
+
+  /* Where it leaves. */
+  leaves: IAutoMovieMotionHumanFoot.IPlacement;
+
+  /* Where it lands. */
+  lands: IAutoMovieMotionHumanFoot.IPlacement;
+
+  /* The ankle's greatest rise, metres. */
+  clearance: number;
+}
+
+/*
+ * One key of a step: at rest or passing, its second and the foot's place.
+ */
+interface IStepKey {
+  /* Whether the foot rests here or passes through. */
+  type: "stop" | "pass";
+
+  /* Action seconds. */
+  time: number;
+
+  /* The foot's place. */
+  at: IAutoMovieMotionHumanFoot.IPlacement;
+}
+
+/*
+ * One foot's step into the stance as a limb track: at rest where it leaves
+ * until its half of the forming window opens, at the top of its arc midway,
+ * lifted by the clearance (`prepareHumanLegArc`), and at rest where it lands
+ * to the stance's end; each key's knee fitted on the stance's posture there.
+ */
+function stepped(
+  context: IAutoMovieMotionHumanActionContext,
+  props: IStep,
+): IAutoMovieMotionHumanPreparedTrack {
+  const [lift, land] = props.step;
+  const keys: IStepKey[] = [
+    ...(props.window.from < lift
+      ? [{ type: "stop" as const, time: props.window.from, at: props.leaves }]
+      : []),
+    { type: "stop", time: lift, at: props.leaves },
+    {
+      type: "pass",
+      time: (lift + land) / 2,
+      at: prepareHumanLegArc(props.leaves, props.lands, props.clearance)(0.5),
+    },
+    { type: "stop", time: land, at: props.lands },
+    ...(props.window.to > land
+      ? [{ type: "stop" as const, time: props.window.to, at: props.lands }]
+      : []),
+  ];
+  return prepareHumanLimbTrack({
+    ...props.window,
+    body: context.body,
+    limb: `${props.side}Leg`,
+    command: "AutoMovieMotionHumanGuard.take",
+    ...(context.work === undefined ? {} : { work: context.work }),
+    keys: keys.map((key: IStepKey): prepareHumanLimbTrack.IKey => {
+      const posture: IAutoMovieMotionHumanPosture = stoodAt(props.stood, key.time);
+      return {
+        type: key.type,
+        time: key.time,
+        pose: AutoMovieMotionHumanPose.resolve(
+          context,
+          { ...posture, limbs: {} },
+          context.entry.pose,
+        ),
+        goal: {
+          ...humanLegGoal(
+            context.body,
+            posture,
+            props.side,
+            key.at,
+            key.time <= lift || key.time >= land,
+          ),
+          rotation: key.at.rotation,
+        },
+      };
+    }),
+  });
 }
 
 /*
