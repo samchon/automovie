@@ -40,7 +40,6 @@ import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import { AutoMovieEngineRomTolerance } from "../rom/AutoMovieEngineRomTolerance";
 import type { IAutoMovieEngineChainContinuationObserver } from "./IAutoMovieEngineChainContinuationObserver";
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
-import { AutoMovieEngineClinicalAngle } from "../rom/internal/AutoMovieEngineClinicalAngle";
 import { AutoMovieEngineMotionDistalTwist } from "./AutoMovieEngineMotionDistalTwist";
 import { AutoMovieEngineMotionJointProjection } from "./AutoMovieEngineMotionJointProjection";
 import { basisOf } from "./internal/basisOf";
@@ -694,7 +693,10 @@ export namespace AutoMovieEngineMotionKinematics {
       const above: IAutoMovieQuaternion =
         preparedAbove ??
         AutoMovieEngineQuaternion.multiply(
-          AutoMovieEngineQuaternion.multiply(prepared.upper.worldRotation, upper),
+          AutoMovieEngineQuaternion.multiply(
+            prepared.upper.worldRotation,
+            upper,
+          ),
           prepared.lowerRotation,
         );
       const joint: IAutoMovieJointPose = {
@@ -738,7 +740,7 @@ export namespace AutoMovieEngineMotionKinematics {
             readUntwisted: (): IAutoMovieQuaternion =>
               lowerRotation({
                 ...joint,
-                twist: AutoMovieEngineClinicalAngle.toClinicalAngle(
+                twist: AutoMovieEngineKinematics.toClinicalAngle(
                   0,
                   lowerFrame?.twist,
                 ),
@@ -2346,15 +2348,15 @@ function hingeCharts(
   function lifted(angles: IAutoMovieResolvedJointAngles): IAutoMovieJointPose {
     return {
       bone,
-      flexion: AutoMovieEngineClinicalAngle.toClinicalAngle(
+      flexion: AutoMovieEngineKinematics.toClinicalAngle(
         angles.flexion,
         frame?.flexion,
       ),
-      abduction: AutoMovieEngineClinicalAngle.toClinicalAngle(
+      abduction: AutoMovieEngineKinematics.toClinicalAngle(
         angles.abduction,
         frame?.abduction,
       ),
-      twist: AutoMovieEngineClinicalAngle.toClinicalAngle(
+      twist: AutoMovieEngineKinematics.toClinicalAngle(
         angles.twist,
         frame?.twist,
       ),

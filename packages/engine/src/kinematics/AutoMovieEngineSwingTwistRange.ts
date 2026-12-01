@@ -17,8 +17,6 @@ import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import { AutoMovieEngineHumanoidRestFrame } from "../rom/AutoMovieEngineHumanoidRestFrame";
-import { AutoMovieEngineClinicalAngle } from "../rom/internal/AutoMovieEngineClinicalAngle";
-import { AutoMovieEngineRigAngle } from "../rom/internal/AutoMovieEngineRigAngle";
 import { AutoMovieEngineBoneIndex } from "./AutoMovieEngineBoneIndex";
 import { AutoMovieEngineHumanoidJointAxes } from "./AutoMovieEngineHumanoidJointAxes";
 import { AutoMovieEngineHumanoidSwingTwist } from "./AutoMovieEngineHumanoidSwingTwist";
@@ -188,7 +186,7 @@ export namespace AutoMovieEngineSwingTwistRange {
         ) * AutoMovieEngineSwingTwistBasis.DEG,
       azimuth: AutoMovieEngineSwingTwistBasis.azimuth(basis, direction),
       twist: AutoMovieEngineMath.wrapDegrees(
-        AutoMovieEngineClinicalAngle.toClinicalAngle(
+        AutoMovieEngineKinematics.toClinicalAngle(
           AutoMovieEngineMath.wrapDegrees(rig),
           joint.frame?.twist,
         )!,
@@ -272,7 +270,7 @@ export namespace AutoMovieEngineSwingTwistRange {
         AutoMovieEngineMath.rotationBetween(basis.u, direction),
         AutoMovieEngineQuaternion.fromAxisAngle(
           basis.u,
-          AutoMovieEngineRigAngle.toRigAngle(twist, joint.frame?.twist)!,
+          AutoMovieEngineKinematics.toRigAngle(twist, joint.frame?.twist)!,
         ),
       ),
     );

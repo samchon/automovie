@@ -14,8 +14,6 @@ import type {
 import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
-import { AutoMovieEngineClinicalAngle } from "../rom/internal/AutoMovieEngineClinicalAngle";
-import { AutoMovieEngineRigAngle } from "../rom/internal/AutoMovieEngineRigAngle";
 import { AutoMovieEngineKinematics } from "./AutoMovieEngineKinematics";
 
 /** Clinical joint rotation conversion on an admitted basis. */
@@ -344,18 +342,15 @@ function clinicalAngles(
 ): IAutoMovieResolvedJointAngles {
   // toClinicalAngle only returns null for a null input; these are numbers.
   return {
-    flexion: AutoMovieEngineClinicalAngle.toClinicalAngle(
+    flexion: AutoMovieEngineKinematics.toClinicalAngle(
       rig.flexion,
       frame?.flexion,
     )!,
-    abduction: AutoMovieEngineClinicalAngle.toClinicalAngle(
+    abduction: AutoMovieEngineKinematics.toClinicalAngle(
       rig.abduction,
       frame?.abduction,
     )!,
-    twist: AutoMovieEngineClinicalAngle.toClinicalAngle(
-      rig.twist,
-      frame?.twist,
-    )!,
+    twist: AutoMovieEngineKinematics.toClinicalAngle(rig.twist, frame?.twist)!,
   };
 }
 
@@ -518,7 +513,7 @@ function readRigAngle(
 ): number {
   const value: number | null = joint[axis];
 
-  return AutoMovieEngineRigAngle.toRigAngle(value, frame) ?? 0;
+  return AutoMovieEngineKinematics.toRigAngle(value, frame) ?? 0;
 }
 
 /*

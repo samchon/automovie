@@ -22,7 +22,6 @@ import { segmentBoxBound } from "../physics/internal/segmentBoxBound";
 import { AutoMovieEngineRomTolerance } from "../rom/AutoMovieEngineRomTolerance";
 import { AutoMovieEngineBoneIndex } from "./AutoMovieEngineBoneIndex";
 import { AutoMovieEngineKinematics } from "./AutoMovieEngineKinematics";
-import { aimRotationImplementation } from "./internal/aimRotationImplementation";
 import type { Gap } from "./internal/curlColliderGap";
 import { curlColliderGap } from "./internal/curlColliderGap";
 import { indexResolvedBones } from "./internal/indexResolvedBones";
@@ -487,8 +486,8 @@ function readTwoBoneSource(
     upperInverse: AutoMovieEngineQuaternion.inverse(props.upper.worldRotation),
     lowerInverse,
     localFore,
-    aimUpper: aimRotationImplementation.prepare(restUpperDir),
-    aimLower: aimRotationImplementation.prepare(localFore),
+    aimUpper: AutoMovieEngineMath.prepareRotationBetween(restUpperDir),
+    aimLower: AutoMovieEngineMath.prepareRotationBetween(localFore),
   };
 }
 
@@ -554,7 +553,7 @@ function articulateTwoBones(
   const rsu: IAutoMovieQuaternion = source.frames.upper.worldRotation;
   const du: IAutoMovieQuaternion = shareAims
     ? source.aimUpper(upperDir)
-    : aimRotationImplementation.run(source.restUpperDir, upperDir);
+    : AutoMovieEngineMath.rotationBetween(source.restUpperDir, upperDir);
   const upper: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
     source.upperInverse,
     AutoMovieEngineQuaternion.multiply(du, rsu),
@@ -572,7 +571,7 @@ function articulateTwoBones(
   );
   const lower: IAutoMovieQuaternion = shareAims
     ? source.aimLower(localGoal)
-    : aimRotationImplementation.run(source.localFore, localGoal);
+    : AutoMovieEngineMath.rotationBetween(source.localFore, localGoal);
 
   return { upper, lower };
 }

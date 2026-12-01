@@ -66,6 +66,7 @@ import type {
   IAutoMovieSkeletonPoseResolution,
   IAutoMovieSkeletonTopology,
   IAutoMovieSwingTwistLimit,
+  IAutoMovieSwingTwistRange,
   IAutoMovieSwivelArcs,
   IAutoMovieSwivelNear,
   IAutoMovieSwivelSeed,
@@ -105,14 +106,11 @@ import { physicalShapeBoundsImplementation } from "../physics/internal/physicalS
 import { AutoMovieEngineDefaultHumanoidRom } from "../rom/AutoMovieEngineDefaultHumanoidRom";
 import { AutoMovieEngineHumanoidRestFrame } from "../rom/AutoMovieEngineHumanoidRestFrame";
 import { AutoMovieEngineRomTolerance } from "../rom/AutoMovieEngineRomTolerance";
-import { AutoMovieEngineClampJointToSkeleton } from "../rom/internal/AutoMovieEngineClampJointToSkeleton";
-import { AutoMovieEngineClampPose } from "../rom/internal/AutoMovieEngineClampPose";
-import { AutoMovieEngineClinicalAngle } from "../rom/internal/AutoMovieEngineClinicalAngle";
-import { AutoMovieEngineJointRomScan } from "../rom/internal/AutoMovieEngineJointRomScan";
-import { AutoMovieEngineRigAngle } from "../rom/internal/AutoMovieEngineRigAngle";
 import { axisFrameConversion } from "../rom/internal/axisFrameConversion";
+import { SWING_TWIST_EDGE } from "../rom/internal/SWING_TWIST_EDGE";
 import { clampJointRomValues } from "../rom/internal/clampJointRomValues";
 import { AutoMovieEngineBoneIndex } from "./AutoMovieEngineBoneIndex";
+import { AutoMovieEngineBoneNames } from "./AutoMovieEngineBoneNames";
 import { AutoMovieEngineDefaultJointAxes } from "./AutoMovieEngineDefaultJointAxes";
 import { AutoMovieEngineDistalEndSwivelReadings } from "./AutoMovieEngineDistalEndSwivelReadings";
 import { type AutoMovieEngineDistalTwistSwivelRange } from "./AutoMovieEngineDistalTwistSwivelRange";
@@ -132,28 +130,15 @@ import { AutoMovieHumanoidSurfacePlacement } from "./internal/AutoMovieHumanoidS
 import type { IHingedArmBranch } from "./internal/IHingedArmBranch";
 import type { IHingedArmScored } from "./internal/IHingedArmScored";
 import type { IHingedArmSweep } from "./internal/IHingedArmSweep";
-import { aimRotationImplementation } from "./internal/aimRotationImplementation";
 import { boxRefusedArcs } from "./internal/boxRefusedArcs";
 import { descendDigitTasks } from "./internal/descendDigitTasks";
-import { gazeChainJointsImplementation } from "./internal/gazeChainJointsImplementation";
 import { hingedSwivelAhead } from "./internal/hingedSwivelAhead";
 import { hingedSwivelBounded } from "./internal/hingedSwivelBounded";
 import { hingedSwivelNear } from "./internal/hingedSwivelNear";
 import { hingedSwivelPole } from "./internal/hingedSwivelPole";
 import { hingedSwivelSwept } from "./internal/hingedSwivelSwept";
-import { humanoidDigitSurfaces } from "./internal/humanoidDigitSurfaces";
-import { humanoidSurfaceExtents } from "./internal/humanoidSurfaceExtents";
 import { indexResolvedBones } from "./internal/indexResolvedBones";
-import { markBalance } from "./internal/markBalance";
-import { markRomOvershoot } from "./internal/markRomOvershoot";
-import { poseJointCodecImplementation } from "./internal/poseJointCodecImplementation";
 import { refineHingedSwivel } from "./internal/refineHingedSwivel";
-import { resolveBalanceOutcome } from "./internal/resolveBalanceOutcome";
-import { resolveBoneRates } from "./internal/resolveBoneRates";
-import {
-  resolveHumanoidRingModules,
-} from "./internal/resolveHumanoidRingModules";
-import { resolveMomentumRates } from "./internal/resolveMomentumRates";
 import { resolvePoseBone } from "./internal/resolvePoseBone";
 import { sphericalBoxMiss } from "./internal/sphericalBoxMiss";
 import { swingTwistExcludedSwivels } from "./internal/swingTwistExcludedSwivels";
@@ -301,7 +286,10 @@ export namespace AutoMovieEngineKinematics {
   export function gazeChainJoints(
     props: IAutoMovieGazeChainJoints.IProps,
   ): IAutoMovieJointPose[] {
-    return gazeChainJointsImplementation.run(props);
+    const chain: IGazeChain | null = gazeChain(props.rig);
+    return chain === null
+      ? gazeByHead(props)
+      : gazeByChain(props, chain.head, chain.neck);
   }
 
   /** Fixed-rig preparation for the same canonical cervical distribution. */
@@ -342,7 +330,13 @@ export namespace AutoMovieEngineKinematics {
   export function prepareGazeChainJoints(
     rig: IAutoMovieSkeleton | null,
   ): (flexionDeg: number, twistDeg: number) => IAutoMovieJointPose[] {
-    return gazeChainJointsImplementation.prepare(rig);
+    const chain: IGazeChain | null = gazeChain(rig);
+    return (flexionDeg: number, twistDeg: number): IAutoMovieJointPose[] => {
+      const aim: IAngles = { flexionDeg, twistDeg };
+      return chain === null
+        ? gazeByHead(aim)
+        : gazeByChain(aim, chain.head, chain.neck);
+    };
   }
 
   /**
@@ -515,7 +509,60 @@ export namespace AutoMovieEngineKinematics {
   export function poseJointCodec(
     rig?: IAutoMoviePoseRig,
   ): IAutoMoviePoseJointCodec.ICodec {
-    return poseJointCodecImplementation.create(rig);
+    const axes: Partial<Record<AutoMovieHumanoidBone, IAutoMovieJointAxes>> =
+      rig === undefined
+        ? {}
+        : AutoMovieEngineKinematics.skeletonJointAxes(
+            rig.skeleton,
+            rig.jointAxes,
+          );
+    const declared: (IAutoMovieJointConstraint | null | undefined)[] = [];
+    for (const bone of rig?.skeleton.bones ?? [])
+      declared[AutoMovieEngineBoneIndex[bone.bone]] = bone.constraint ?? null;
+    return {
+      rotation: (
+        bone: AutoMovieHumanoidBone,
+        angles: readonly [number, number, number],
+      ): IAutoMovieQuaternion =>
+        AutoMovieEngineKinematics.jointToQuaternion(
+          { flexion: angles[0], abduction: angles[1], twist: angles[2] },
+          axes[bone],
+          rig?.restFrames?.[bone],
+        ),
+      angles: (
+        bone: AutoMovieHumanoidBone,
+        rotation: IAutoMovieQuaternion,
+      ): [number, number, number] => {
+        const a: IAutoMovieResolvedJointAngles =
+          AutoMovieEngineKinematics.decomposeJointRotation(
+            rotation,
+            axes[bone],
+            rig?.restFrames?.[bone],
+            rig === undefined
+              ? undefined
+              : {
+                  bone,
+                  constraint: AutoMovieEngineKinematics.getConstraint(
+                    bone,
+                    declared[AutoMovieEngineBoneIndex[bone]] ?? null,
+                  ),
+                },
+          );
+        return [a.flexion, a.abduction, a.twist];
+      },
+      ball: (bone: AutoMovieHumanoidBone): boolean => {
+        if (rig === undefined) return true;
+        const c: IAutoMovieJointConstraint | null =
+          AutoMovieEngineKinematics.getConstraint(
+            bone,
+            declared[AutoMovieEngineBoneIndex[bone]] ?? null,
+          );
+        return (
+          c === null ||
+          (mobile(c.flexion) && mobile(c.abduction) && mobile(c.twist))
+        );
+      },
+    };
   }
 
   /**
@@ -529,7 +576,9 @@ export namespace AutoMovieEngineKinematics {
   export function preparePoseJointCodec(
     rig?: IAutoMoviePoseRig,
   ): () => IAutoMoviePoseJointCodec.ICodec {
-    return poseJointCodecImplementation.prepare(rig);
+    const codec: IAutoMoviePoseJointCodec.ICodec =
+      AutoMovieEngineKinematics.poseJointCodec(rig);
+    return (): IAutoMoviePoseJointCodec.ICodec => codec;
   }
 
   /**
@@ -543,7 +592,14 @@ export namespace AutoMovieEngineKinematics {
   export function indexPoseJoints(
     pose: IAutoMoviePose,
   ): ([number, number, number] | undefined)[] {
-    return poseJointCodecImplementation.index(pose);
+    const table: ([number, number, number] | undefined)[] = [];
+    for (const joint of pose.joints)
+      table[AutoMovieEngineBoneIndex[joint.bone]] = [
+        joint.flexion ?? 0,
+        joint.abduction ?? 0,
+        joint.twist ?? 0,
+      ];
+    return table;
   }
 
   /**
@@ -576,7 +632,7 @@ export namespace AutoMovieEngineKinematics {
     from: IAutoMovieVector3,
     to: IAutoMovieVector3,
   ): IAutoMovieQuaternion {
-    return aimRotationImplementation.run(from, to);
+    return AutoMovieEngineMath.rotationBetween(from, to);
   }
 
   /** Aiming from one unchanged source direction. */
@@ -588,7 +644,7 @@ export namespace AutoMovieEngineKinematics {
   export function prepareAimRotation(
     from: IAutoMovieVector3,
   ): (to: IAutoMovieVector3) => IAutoMovieQuaternion {
-    return aimRotationImplementation.prepare(from);
+    return AutoMovieEngineMath.prepareRotationBetween(from);
   }
 
   /**
@@ -1032,7 +1088,7 @@ export namespace AutoMovieEngineKinematics {
         if (constraint === null || constraint[axis] !== null)
           variables.push({ bone, axis, range: constraint?.[axis] ?? null });
       clamps.push(
-        AutoMovieEngineClampJointToSkeleton.clampJointToSkeletonResolved(
+        AutoMovieEngineKinematics.clampJointToSkeletonResolved(
           bone,
           found,
           (): IAutoMovieJointRotationFrame | undefined =>
@@ -1751,7 +1807,160 @@ export namespace AutoMovieEngineKinematics {
   export function resolveAutoMovieBalanceOutcome(
     props: IAutoMovieResolveBalanceOutcome.IProps,
   ): IAutoMovieResolveBalanceOutcome.IOutcome {
-    return resolveBalanceOutcome(props);
+    const { mass, length, reach, step } = props;
+    if (
+      mass <= 0 ||
+      length <= 0 ||
+      reach <= 0 ||
+      step <= 0 ||
+      (props.first !== undefined && props.first <= 0)
+    )
+      throw new Error(
+        "The balance outcome needs a positive mass, pendulum length, reach and step time",
+      );
+    if (props.support.length === 0)
+      throw new Error("The balance outcome needs a support point");
+    const gravity: number = props.gravity ?? AutoMovieEngineGravity.STANDARD;
+    const w0: number =
+      AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassFrequency(
+        length,
+        gravity,
+      );
+    const velocity: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+      props.velocity,
+      AutoMovieEngineVector3.scale(props.impulse, 1 / mass),
+    );
+    const angular: IAutoMovieVector3 = AutoMovieEngineVector3.cross(
+      AutoMovieEngineVector3.subtract(props.at ?? props.centre, props.centre),
+      props.impulse,
+    );
+    const extrapolated: IAutoMovieVector3 =
+      AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassExtrapolate(
+        props.centre,
+        velocity,
+        length,
+        gravity,
+      );
+    const hull: IAutoMovieVector3[] = AutoMovieEngineMath.convexHull2D(
+      props.support,
+    );
+    const push: IAutoMovieVector3 = AutoMovieEngineVector3.horizontal(
+      props.impulse,
+    );
+    const pushed: number = AutoMovieEngineVector3.length(push);
+    const direction: IAutoMovieVector3 =
+      pushed > 0
+        ? AutoMovieEngineVector3.scale(push, 1 / pushed)
+        : { x: 0, y: 0, z: 0 };
+    const centre: IAutoMovieVector3 = AutoMovieEngineVector3.horizontal(
+      props.centre,
+    );
+
+    // The capture point beyond the base's edge diverges with the centre of
+    // pressure held at that edge, `d(t) = d0 exp(ω0 t)`, until the first foot
+    // lands; each foot catches it within its reach plus its half length, and
+    // one that falls short moves the centre of pressure to its front edge and
+    // leaves the rest to diverge over the next swing. The distance any number
+    // of steps can catch is the recurrence's fixed point.
+    const a: number = Math.exp(w0 * step);
+    const caught: number = reach + props.margin;
+    const capturable: number = (caught * a) / (a - 1);
+    const first: number = props.first ?? step;
+
+    // The bounds along the push: leaving the base, and leaving every capture.
+    const before: IAutoMovieVector3 =
+      AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassExtrapolate(
+        props.centre,
+        props.velocity,
+        length,
+        gravity,
+      );
+    const lead: number = AutoMovieEngineVector3.dot(
+      AutoMovieEngineVector3.horizontal(
+        AutoMovieEngineVector3.subtract(before, props.centre),
+      ),
+      direction,
+    );
+    const edge: number = exit(hull, centre, direction);
+    const bounds: IAutoMovieResolveBalanceOutcome.IBounds = {
+      absorb:
+        pushed > 0
+          ? mass * w0 * Math.max(0, exit(hull, before, direction))
+          : Number.POSITIVE_INFINITY,
+      step:
+        pushed > 0
+          ? mass *
+            w0 *
+            Math.max(0, edge + capturable * Math.exp(-w0 * first) - lead)
+          : Number.POSITIVE_INFINITY,
+    };
+
+    const base: Omit<
+      IAutoMovieResolveBalanceOutcome.IOutcome,
+      "outcome" | "steps"
+    > = {
+      velocity,
+      angular,
+      extrapolated,
+      bounds,
+    };
+    if (
+      AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassMargin(
+        extrapolated,
+        hull,
+      ) > 0
+    )
+      return { ...base, outcome: "absorb", steps: [] };
+
+    // Steps along the capture point's lead from the centre, from the base's
+    // edge that way.
+    const away: IAutoMovieVector3 = AutoMovieEngineVector3.horizontal(
+      AutoMovieEngineVector3.subtract(extrapolated, props.centre),
+    );
+    const distance: number = AutoMovieEngineVector3.length(away);
+    const along: IAutoMovieVector3 =
+      distance > 0
+        ? AutoMovieEngineVector3.scale(away, 1 / distance)
+        : direction;
+    const rim: number = exit(hull, centre, along);
+    let left: number = Math.max(0, distance - rim) * Math.exp(w0 * first);
+    if (left >= capturable) return { ...base, outcome: "fall", steps: [] };
+    const steps: IAutoMovieVector3[] = [];
+    let from: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+      centre,
+      AutoMovieEngineVector3.scale(along, rim),
+    );
+    for (;;) {
+      if (left <= caught) {
+        steps.push(
+          AutoMovieEngineVector3.add(
+            from,
+            AutoMovieEngineVector3.scale(along, Math.min(left, reach)),
+          ),
+        );
+        return { ...base, outcome: "step", steps };
+      }
+      // Below the fixed point the recurrence shrinks the distance, by
+      // (a - 1)(d* - left) a step. Where that is under half the spacing of
+      // doubles at `left` the arithmetic cannot tell `left` from d* and the
+      // distance stays put forever. When exp(ω0 step) overflows, d* is not a
+      // number though its limit is reach + margin, which this distance already
+      // passes. Either way no representable number of steps catches the body:
+      // the fixed point's own outcome, a fall.
+      const next: number = (left - caught) * a;
+      if (next >= left) return { ...base, outcome: "fall", steps: [] };
+      steps.push(
+        AutoMovieEngineVector3.add(
+          from,
+          AutoMovieEngineVector3.scale(along, reach),
+        ),
+      );
+      from = AutoMovieEngineVector3.add(
+        from,
+        AutoMovieEngineVector3.scale(along, caught),
+      );
+      left = next;
+    }
   }
 
   /**
@@ -1785,9 +1994,110 @@ export namespace AutoMovieEngineKinematics {
     model: IAutoMovieResolveCenterOfMass.IModel,
     posed: IPosedBody,
     bones: IAutoMovieResolvedBones,
-    rates: readonly (AutoMovieEngineKinematicsTypes.IAutoMovieEngineKinematicsBoneRate | undefined)[],
+    rates: readonly (
+      | AutoMovieEngineKinematicsTypes.IAutoMovieEngineKinematicsBoneRate
+      | undefined
+    )[],
   ): IAutoMovieBodyMomentum {
-    return resolveMomentumRates(model, posed, bones, rates);
+    if (model.mass <= 0)
+      throw new Error("Instantaneous momentum needs positive total mass");
+    if (posed.parts.length !== model.segments.length)
+      throw new Error(
+        "Instantaneous momentum needs this model's ordered posed parts",
+      );
+
+    const partRates: IPartRate[] = [];
+    let mass: number = 0;
+    let linearX: number = 0;
+    let linearY: number = 0;
+    let linearZ: number = 0;
+    for (let i: number = 0; i < model.segments.length; i++) {
+      const segment: IAutoMovieResolveCenterOfMass.ISegment =
+        model.segments[i]!;
+      const part: IAutoMovieCombinePhysicalMassProperties.IPart =
+        posed.parts[i]!;
+      const index: number = AutoMovieEngineBoneIndex[segment.bone];
+      const bone: IAutoMovieResolvedBone | undefined = bones[index];
+      const rate:
+        | AutoMovieEngineKinematicsTypes.IAutoMovieEngineKinematicsBoneRate
+        | undefined = rates[index];
+      if (bone === undefined || rate === undefined)
+        throw new Error(
+          `Instantaneous momentum needs the posed bone and rate ${segment.bone}`,
+        );
+      if (part.mass < 0 || !Object.is(part.mass, segment.mass))
+        throw new Error(
+          `Instantaneous momentum needs this model's part mass for ${segment.bone}`,
+        );
+
+      // The posed COM already contains the actual rotated bone-local offset.
+      // Its difference from the bone origin is in the rate's common frame.
+      const x: number = part.centerOfMass.x - bone.worldPosition.x;
+      const y: number = part.centerOfMass.y - bone.worldPosition.y;
+      const z: number = part.centerOfMass.z - bone.worldPosition.z;
+      const angular: IAutoMovieVector3 = {
+        x: rate.angular.x,
+        y: rate.angular.y,
+        z: rate.angular.z,
+      };
+      const linear: IAutoMovieVector3 = {
+        x: rate.linear.x + (angular.y * z - angular.z * y),
+        y: rate.linear.y + (angular.z * x - angular.x * z),
+        z: rate.linear.z + (angular.x * y - angular.y * x),
+      };
+      partRates.push({ velocity: linear, angular });
+      mass += part.mass;
+      linearX += part.mass * linear.x;
+      linearY += part.mass * linear.y;
+      linearZ += part.mass * linear.z;
+    }
+    if (!Object.is(mass, model.mass))
+      throw new Error(
+        "Instantaneous momentum needs the model's exact ordered mass sum",
+      );
+
+    const velocity: IAutoMovieVector3 = {
+      x: linearX / model.mass,
+      y: linearY / model.mass,
+      z: linearZ / model.mass,
+    };
+    let angularX: number = 0;
+    let angularY: number = 0;
+    let angularZ: number = 0;
+    for (let i: number = 0; i < posed.parts.length; i++) {
+      const part: IAutoMovieCombinePhysicalMassProperties.IPart =
+        posed.parts[i]!;
+      const rate: IPartRate = partRates[i]!;
+      const x: number = part.centerOfMass.x - posed.centre.x;
+      const y: number = part.centerOfMass.y - posed.centre.y;
+      const z: number = part.centerOfMass.z - posed.centre.z;
+      const vx: number = rate.velocity.x - velocity.x;
+      const vy: number = rate.velocity.y - velocity.y;
+      const vz: number = rate.velocity.z - velocity.z;
+      const spin: IAutoMovieVector3 = AutoMovieEnginePhysicalInertiaTensor.spin(
+        part,
+        part.inertiaRotation,
+        rate.angular,
+      );
+
+      // Removing the COM velocity before each cross product keeps uniform
+      // translation out of the orbital momentum about that same COM.
+      angularX += (y * vz - z * vy) * part.mass + spin.x;
+      angularY += (z * vx - x * vz) * part.mass + spin.y;
+      angularZ += (x * vy - y * vx) * part.mass + spin.z;
+    }
+    const linear: IAutoMovieVector3 = { x: linearX, y: linearY, z: linearZ };
+    const angular: IAutoMovieVector3 = {
+      x: angularX,
+      y: angularY,
+      z: angularZ,
+    };
+    return {
+      centre: { x: posed.centre.x, y: posed.centre.y, z: posed.centre.z },
+      velocity,
+      linear,
+      angular,
+    };
   }
 
   /**
@@ -1817,7 +2127,499 @@ export namespace AutoMovieEngineKinematics {
   export function resolveAutoMovieHumanoidRingModules(
     bones: readonly IAutoMovieResolveHumanoidRingModules.IBone[],
   ): IAutoMovieResolveHumanoidRingModules.IModule[] {
-    return resolveHumanoidRingModules(bones);
+    function find(
+      name: string,
+    ): IAutoMovieResolveHumanoidRingModules.IBone | undefined {
+      return [...bones]
+        .reverse()
+        .find(
+          (bone: IAutoMovieResolveHumanoidRingModules.IBone): boolean =>
+            bone.bone === name,
+        );
+    }
+    function childrenOf(
+      parent: IAutoMovieResolveHumanoidRingModules.IBone,
+    ): IAutoMovieResolveHumanoidRingModules.IBone[] {
+      return bones.filter(
+        (bone: IAutoMovieResolveHumanoidRingModules.IBone): boolean =>
+          bone.parent === parent.bone,
+      );
+    }
+    function boneAt(name: string): IAutoMovieResolveHumanoidRingModules.IBone {
+      const bone: IAutoMovieResolveHumanoidRingModules.IBone | undefined =
+        find(name);
+      if (bone === undefined)
+        throw new Error(`Missing ring module skeleton bone: ${name}`);
+      return bone;
+    }
+    function at(
+      bone: IAutoMovieResolveHumanoidRingModules.IBone,
+    ): IAutoMovieVector3 {
+      return vector(bone.position);
+    }
+    function average(
+      list: readonly IAutoMovieResolveHumanoidRingModules.IBone[],
+    ): IAutoMovieVector3 {
+      if (list.length === 0)
+        throw new Error("A ring module requires joint endpoints");
+      let centre: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
+      for (const bone of list)
+        centre = AutoMovieEngineVector3.add(centre, at(bone));
+      return AutoMovieEngineVector3.scale(centre, 1 / list.length);
+    }
+    const modules: IAutoMovieResolveHumanoidRingModules.IModule[] = [];
+    function add(
+      bone: IAutoMovieResolveHumanoidRingModules.IBone,
+      sections: ISection[],
+      axis: IAutoMovieVector3,
+      breadth: IAutoMovieVector3 | null,
+      pole: IAutoMovieVector3 | null,
+    ): void {
+      // A section frame: the plane's normal, the first in-plane axis across the
+      // breadth axis (forward when none is given), the second along it. Every
+      // section lies square to the module's axis unless it names its own normal.
+      function frame(
+        plane: IAutoMovieVector3,
+      ): [IAutoMovieVector3, IAutoMovieVector3] {
+        const normal: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+          plane,
+          1 / AutoMovieEngineVector3.length(plane),
+        );
+        let u: IAutoMovieVector3 =
+          breadth === null
+            ? { x: 1, y: 0, z: 0 }
+            : AutoMovieEngineVector3.cross(breadth, normal);
+        u = AutoMovieEngineVector3.subtract(
+          u,
+          AutoMovieEngineVector3.scale(
+            normal,
+            AutoMovieEngineVector3.dot(u, normal),
+          ),
+        );
+        if (AutoMovieEngineVector3.dot(u, u) < Number.EPSILON)
+          u = AutoMovieEngineVector3.subtract(
+            { x: 0, y: 1, z: 0 },
+            AutoMovieEngineVector3.scale(normal, normal.y),
+          );
+        u = AutoMovieEngineVector3.scale(
+          u,
+          1 / AutoMovieEngineVector3.length(u),
+        );
+        const cross: IAutoMovieVector3 = AutoMovieEngineVector3.cross(
+          normal,
+          u,
+        );
+        return [
+          u,
+          AutoMovieEngineVector3.scale(
+            cross,
+            1 / AutoMovieEngineVector3.length(cross),
+          ),
+        ];
+      }
+      const square: [IAutoMovieVector3, IAutoMovieVector3] = frame(axis);
+      modules.push({
+        bone: bone.bone,
+        axis,
+        breadth,
+        pole,
+        rings: sections.map(
+          ({
+            normal,
+            ...ring
+          }: ISection): IAutoMovieResolveHumanoidRingModules.IRing => {
+            const [u, v]: [IAutoMovieVector3, IAutoMovieVector3] =
+              normal === undefined ? square : frame(normal);
+            return {
+              ...ring,
+              points: Array.from(
+                { length: SIDES },
+                (_: unknown, index: number): IAutoMovieVector3 => {
+                  const angle: number = (2 * Math.PI * index) / SIDES;
+                  return AutoMovieEngineVector3.add(
+                    ring.centre,
+                    AutoMovieEngineVector3.add(
+                      AutoMovieEngineVector3.scale(
+                        u,
+                        Math.cos(angle) * ring.depth,
+                      ),
+                      AutoMovieEngineVector3.scale(
+                        v,
+                        Math.sin(angle) * ring.breadth,
+                      ),
+                    ),
+                  );
+                },
+              ),
+            };
+          },
+        ),
+      });
+    }
+
+    // Shared horizontal boundaries keep the rest torso's adjoining modules
+    // aligned.
+    const hips: IAutoMovieResolveHumanoidRingModules.IBone = boneAt("hips");
+    const spine: IAutoMovieResolveHumanoidRingModules.IBone = boneAt("spine");
+    const chest: IAutoMovieResolveHumanoidRingModules.IBone = boneAt("chest");
+    const neck: IAutoMovieResolveHumanoidRingModules.IBone = boneAt("neck");
+    const head: IAutoMovieResolveHumanoidRingModules.IBone = boneAt("head");
+    function span(left: string, right: string, floor: number): number {
+      return Math.max(
+        floor,
+        Math.abs(boneAt(left).position[2] - boneAt(right).position[2]) / 2 +
+          Math.max(boneAt(left).radius, boneAt(right).radius),
+      );
+    }
+    const hipBreadth: number = span(
+      "leftUpperLeg",
+      "rightUpperLeg",
+      hips.radius,
+    );
+    const shoulderBreadth: number = span(
+      "leftUpperArm",
+      "rightUpperArm",
+      chest.radius,
+    );
+    const shoulderCentre: IAutoMovieVector3 = average([
+      boneAt("leftUpperArm"),
+      boneAt("rightUpperArm"),
+    ]);
+    const hipRing: ISection = section(at(hips), hips.radius, hipBreadth);
+    // A trunk is wider than deep: the waist and chest keep their girth radius
+    // as depth and widen to the anthropometric share of the shoulder breadth,
+    // so the torso does not pinch between the hips and the shoulders.
+    const lumbarRing: ISection = section(
+      at(spine),
+      spine.radius,
+      Math.max(spine.radius, WAIST_SHARE * shoulderBreadth),
+    );
+    const chestRing: ISection = section(
+      at(chest),
+      chest.radius,
+      Math.max(chest.radius, CHEST_SHARE * shoulderBreadth),
+    );
+    const pelvisBottom: IAutoMovieVector3 = at(hips);
+    pelvisBottom.y -= Math.min(
+      boneAt("leftUpperLeg").radius,
+      boneAt("rightUpperLeg").radius,
+    );
+    add(
+      hips,
+      [section(pelvisBottom, hips.radius, hipBreadth), hipRing, lumbarRing],
+      RING_UP,
+      null,
+      null,
+    );
+    add(spine, [lumbarRing, chestRing], RING_UP, null, null);
+
+    // The neck and head stay on their own rigid pivots. The lower head ring
+    // reaches the existing chin landmark and overlaps the neck behind the pivot;
+    // it alone is pitched along that jaw line. The cranial rings stay square to
+    // the upright head, so the brow, the eyes' front and the ears keep their
+    // places and the face regions their anatomy.
+    const crown: IAutoMovieVector3 =
+      head.tip !== null
+        ? vector(head.tip)
+        : AutoMovieEngineVector3.add(at(head), {
+            x: 0,
+            y: 2 * head.radius,
+            z: 0,
+          });
+    const neckTop: number = neck.radius * 0.92;
+    const neckRings: ISection[] = [
+      section(at(neck), neck.radius, neck.radius),
+      section(at(head), neckTop, neckTop),
+    ];
+    const headCentre: IAutoMovieVector3 = at(head);
+    const jawTip: readonly [number, number, number] | null | undefined =
+      find("jaw")?.tip;
+    const behind: number = headCentre.x - neckTop;
+    let jawRing: ISection = neckRings[1]!;
+    if (
+      jawTip !== null &&
+      jawTip !== undefined &&
+      jawTip[0] > headCentre.x &&
+      jawTip[1] < headCentre.y
+    ) {
+      const backY: number = headCentre.y - neckTop * NECK_PITCH_TANGENT;
+      const slope: number = (jawTip[1] - backY) / (jawTip[0] - behind);
+      const frameScale: number = Math.hypot(1, slope);
+      jawRing = {
+        centre: {
+          x: (behind + jawTip[0]) / 2,
+          y: (backY + jawTip[1]) / 2,
+          z: headCentre.z,
+        },
+        depth: ((jawTip[0] - behind) / 2) * frameScale,
+        breadth: neckTop,
+        normal: { x: -slope, y: 1, z: 0 },
+      };
+    }
+    add(
+      head,
+      [
+        jawRing,
+        section(
+          AutoMovieEngineVector3.lerp(headCentre, crown, 0.35),
+          head.radius,
+          head.radius * 0.92,
+        ),
+        section(
+          AutoMovieEngineVector3.lerp(headCentre, crown, 0.75),
+          head.radius * 0.85,
+          head.radius * 0.8,
+        ),
+      ],
+      RING_UP,
+      null,
+      crown,
+    );
+    add(
+      chest,
+      [
+        chestRing,
+        section(shoulderCentre, chest.radius, shoulderBreadth),
+        neckRings[0]!,
+      ],
+      RING_UP,
+      null,
+      null,
+    );
+    add(neck, neckRings, RING_UP, null, null);
+
+    const footAxes: IFootAxes = { left: undefined, right: undefined };
+    for (const side of ["left", "right"] as const) {
+      const hand: IAutoMovieResolveHumanoidRingModules.IBone = boneAt(
+        `${side}Hand`,
+      );
+      const roots: IAutoMovieResolveHumanoidRingModules.IBone[] = [
+        "Index",
+        "Middle",
+        "Ring",
+        "Little",
+      ].map(
+        (digit: string): IAutoMovieResolveHumanoidRingModules.IBone =>
+          boneAt(`${side}${digit}Proximal`),
+      );
+      // The palm's axis aims at the mean of the finger roots and its end
+      // section sits at the farthest root along that axis, so every finger
+      // starts on or inside the palm and no knuckle is left bare beyond it.
+      const mean: IAutoMovieVector3 = average(roots);
+      const toward: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+        mean,
+        at(hand),
+      );
+      const reach: number = AutoMovieEngineVector3.length(toward);
+      if (reach <= 0)
+        throw new Error(
+          `The palm of ${hand.bone} has no length to its fingers`,
+        );
+      const farthest: number = Math.max(
+        ...roots.map(
+          (root: IAutoMovieResolveHumanoidRingModules.IBone): number =>
+            AutoMovieEngineVector3.dot(
+              AutoMovieEngineVector3.subtract(at(root), at(hand)),
+              toward,
+            ) / reach,
+        ),
+      );
+      const knuckles: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+        at(hand),
+        AutoMovieEngineVector3.scale(toward, farthest / reach),
+      );
+      const across: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+        at(roots[0]!),
+        at(roots[3]!),
+      );
+      const width: number =
+        AutoMovieEngineVector3.length(across) / 2 +
+        Math.max(roots[0]!.radius, roots[3]!.radius);
+      const wrist: number = Math.min(
+        hand.radius,
+        boneAt(`${side}LowerArm`).radius,
+      );
+      add(
+        hand,
+        [
+          section(at(hand), wrist, wrist),
+          section(knuckles, hand.radius, Math.max(width, hand.radius)),
+        ],
+        AutoMovieEngineVector3.subtract(knuckles, at(hand)),
+        across,
+        null,
+      );
+
+      const subtalar: IAutoMovieResolveHumanoidRingModules.IBone = boneAt(
+        `${side}Subtalar`,
+      );
+      const midfoot: IAutoMovieResolveHumanoidRingModules.IBone = boneAt(
+        `${side}Midfoot`,
+      );
+      const toes: IAutoMovieResolveHumanoidRingModules.IBone[] =
+        childrenOf(midfoot);
+      const toeCentre: IAutoMovieVector3 = average(toes);
+      const foot: IAutoMovieResolveHumanoidRingModules.IBone | undefined = find(
+        `${side}Foot`,
+      );
+      const tip: readonly [number, number, number] | null | undefined = find(
+        `${side}HalluxDistal`,
+      )?.tip;
+      const heel: IAutoMovieVector3 = at(subtalar);
+      let lateral: IAutoMovieVector3 = RING_LEFT;
+      let footAxis: IAutoMovieVector3 | undefined;
+      if (foot?.heel !== undefined && tip !== null && tip !== undefined) {
+        const rear: IAutoMovieVector3 = vector(foot.heel);
+        const axis: IAutoMovieVector3 = {
+          x: tip[0] - rear.x,
+          y: 0,
+          z: tip[2] - rear.z,
+        };
+        const length: number = AutoMovieEngineVector3.length(axis);
+        if (length === 0)
+          throw new Error(`Invalid polygon foot outline: ${foot.bone}`);
+        footAxis = AutoMovieEngineVector3.scale(axis, 1 / length);
+        footAxes[side] = footAxis;
+        lateral = AutoMovieEngineVector3.cross(footAxis, RING_UP);
+        const retreat: number = AutoMovieEngineVector3.dot(
+          AutoMovieEngineVector3.subtract(rear, heel),
+          footAxis,
+        );
+        heel.x += footAxis.x * retreat;
+        heel.z += footAxis.z * retreat;
+      }
+      // The toe roots and their girths span the metatarsal heads across the
+      // foot. A fanned row is not symmetric about its mean root or about the
+      // midfoot joint, so the forefoot sections centre on the span itself and
+      // reach its two borders, no farther.
+      let inner: number = Infinity;
+      let outer: number = -Infinity;
+      let toeReach: number = subtalar.radius;
+      for (const toe of toes) {
+        const across: number = AutoMovieEngineVector3.dot(
+          AutoMovieEngineVector3.subtract(at(toe), toeCentre),
+          lateral,
+        );
+        inner = Math.min(inner, across - toe.radius);
+        outer = Math.max(outer, across + toe.radius);
+        toeReach = Math.max(toeReach, Math.abs(across) + toe.radius);
+      }
+      const footWidth: number = Math.max(subtalar.radius, (outer - inner) / 2);
+      const middle: number = (outer + inner) / 2;
+      // The forefoot's plantar depth stays the girth's over the farther toe
+      // root's reach, so the sole keeps the plane the stance and contact laws
+      // stand it on; only its borders across the foot move.
+      const depth: number = (midfoot.radius * midfoot.radius) / toeReach;
+      function centred(point: IAutoMovieVector3): IAutoMovieVector3 {
+        return AutoMovieEngineVector3.add(
+          point,
+          AutoMovieEngineVector3.scale(
+            lateral,
+            AutoMovieEngineVector3.dot(
+              AutoMovieEngineVector3.subtract(toeCentre, point),
+              lateral,
+            ) + middle,
+          ),
+        );
+      }
+      const tread: IAutoMovieVector3 = centred(at(midfoot));
+      const forefoot: IAutoMovieVector3 = centred(toeCentre);
+      add(
+        subtalar,
+        [
+          section(heel, subtalar.radius, subtalar.radius),
+          { centre: tread, depth, breadth: footWidth },
+        ],
+        footAxis ?? AutoMovieEngineVector3.subtract(at(midfoot), at(subtalar)),
+        lateral,
+        null,
+      );
+      add(
+        midfoot,
+        [
+          { centre: tread, depth, breadth: footWidth },
+          { centre: forefoot, depth, breadth: footWidth },
+        ],
+        footAxis ?? AutoMovieEngineVector3.subtract(toeCentre, at(midfoot)),
+        lateral,
+        null,
+      );
+    }
+
+    // Each remaining segment once. Scapula and foot joints are coincident
+    // driving pivots whose descendants carry the form.
+    for (const bone of bones) {
+      if (
+        modules.some(
+          (module: IAutoMovieResolveHumanoidRingModules.IModule): boolean =>
+            module.bone === bone.bone,
+        ) ||
+        /(?:Shoulder|Scapula|Foot|Eye)$/.test(bone.bone) ||
+        bone.bone === "jaw" ||
+        bone.bone === "atlas"
+      )
+        continue;
+      const next: IAutoMovieResolveHumanoidRingModules.IBone | undefined =
+        childrenOf(bone).find(
+          (child: IAutoMovieResolveHumanoidRingModules.IBone): boolean =>
+            child.bone !== "jaw" && !child.bone.endsWith("Eye"),
+        );
+      const end: readonly [number, number, number] | undefined =
+        bone.tip ?? next?.position;
+      if (end === undefined) continue;
+      const start: IAutoMovieVector3 = at(bone);
+      const finish: IAutoMovieVector3 = vector(end);
+      const axis: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+        finish,
+        start,
+      );
+      if (AutoMovieEngineVector3.dot(axis, axis) <= 0) continue;
+      const distal: number =
+        bone.tip === null
+          ? Math.min(bone.radius, next?.radius ?? bone.radius)
+          : bone.radius * TIP_BEVEL;
+      const toe: RegExpExecArray | null =
+        /^(left|right)(?:Hallux|Toe[2-5])/.exec(bone.bone);
+      const outlineAxis: IAutoMovieVector3 | undefined =
+        toe === null ? undefined : footAxes[toe[1] as "left" | "right"];
+      // A hand phalanx collides as the capsule of its girth radius from its
+      // joint, whose cap ends at its tip (the profile's capsule phalanges); its
+      // other rings lie within that capsule, and a leaf's bevelled end ring is
+      // set back from the tip until it does too: the cap's centre lies
+      // c = min(r, span) behind the tip, so a ring of radius rho at depth s
+      // behind the tip lies on the cap when (c - s)^2 + rho^2 = r^2.
+      const length: number = Math.sqrt(AutoMovieEngineVector3.dot(axis, axis));
+      const setBack: number =
+        bone.tip !== null && HAND_DIGIT.test(bone.bone)
+          ? Math.max(
+              0,
+              Math.min(bone.radius, length) -
+                Math.sqrt(bone.radius * bone.radius - distal * distal),
+            )
+          : 0;
+      const last: IAutoMovieVector3 =
+        setBack === 0
+          ? finish
+          : AutoMovieEngineVector3.lerp(start, finish, 1 - setBack / length);
+      add(
+        bone,
+        [
+          { centre: start, depth: bone.radius, breadth: bone.radius },
+          {
+            centre: AutoMovieEngineVector3.lerp(start, finish, 0.5),
+            depth: bone.radius,
+            breadth: bone.radius,
+          },
+          { centre: last, depth: distal, breadth: distal },
+        ],
+        outlineAxis ?? axis,
+        outlineAxis === undefined
+          ? null
+          : AutoMovieEngineVector3.cross(outlineAxis, RING_UP),
+        null,
+      );
+    }
+    return modules;
   }
 
   /**
@@ -1887,7 +2689,67 @@ export namespace AutoMovieEngineKinematics {
   ): Partial<
     Record<AutoMovieHumanoidRegion, IAutoMovieHumanoidSurfaces.IFrame>
   > {
-    return humanoidDigitSurfaces(rays, profile);
+    const out: Partial<
+      Record<AutoMovieHumanoidRegion, IAutoMovieHumanoidSurfaces.IFrame>
+    > = {};
+    const down: IAutoMovieVector3 = { x: 0, y: -1, z: 0 };
+    for (const [side, Side] of [
+      ["left", "Left"],
+      ["right", "Right"],
+    ] as const) {
+      for (const digit of DIGITS) {
+        const [, before, distal] = AutoMovieEngineKinematics.humanoidDigitBones(
+          `${side}${digit}`,
+        );
+        const joint: IAutoMovieVector3 = rays.at(distal).worldPosition;
+        const along: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+          joint,
+          rays.at(before).worldPosition,
+        );
+
+        // The phalanx's own colliders, or the hand's when the profile gives
+        // the phalanx none.
+        const phalanx: AutoMovieHumanoidBone = profile.segments.some(
+          (x: IAutoMoviePhysicalSegment): boolean => x.bone === distal,
+        )
+          ? distal
+          : (`${side}Hand` as AutoMovieHumanoidBone);
+        const name: string = digit.toLowerCase();
+        const tip: IAutoMovieHumanoidSurfaceRays.ISurfacePoint = rays.surface(
+          phalanx,
+          joint,
+          along,
+        );
+        out[`${name}Tip${Side}` as AutoMovieHumanoidRegion] = rays.local(
+          distal,
+          tip.point,
+          tip.normal,
+        );
+
+        // The pad: from the phalanx's middle toward the palm's side.
+        const unit: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(along);
+        const palmar: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
+          AutoMovieEngineVector3.subtract(
+            down,
+            AutoMovieEngineVector3.scale(
+              unit,
+              AutoMovieEngineVector3.dot(down, unit),
+            ),
+          ),
+        );
+        const pad: IAutoMovieHumanoidSurfaceRays.ISurfacePoint = rays.surface(
+          phalanx,
+          AutoMovieEngineVector3.lerp(joint, tip.point, 0.5),
+          palmar,
+        );
+        out[`${name}Pad${Side}` as AutoMovieHumanoidRegion] = rays.local(
+          distal,
+          pad.point,
+          pad.normal,
+        );
+      }
+    }
+    return out;
   }
 
   /**
@@ -1910,7 +2772,67 @@ export namespace AutoMovieEngineKinematics {
     at: (bone: AutoMovieHumanoidBone) => IAutoMovieResolvedBone,
     bounds: IAutoMovieHumanoidSurfaceExtents.ReadBounds,
   ): Record<AutoMovieHumanoidRegion, number> {
-    return humanoidSurfaceExtents(regions, at, bounds);
+    const placed: IPlaced[] = Object.entries(regions).map(
+      ([name, frame]: [string, IAutoMovieHumanoidSurfaces.IFrame]): IPlaced => {
+        const bone: IAutoMovieResolvedBone = at(frame.bone);
+        const frameBone: AutoMovieHumanoidBone = frame.bone;
+        const origin: IAutoMovieVector3 = bone.worldPosition;
+        const point: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+          bone.worldRotation,
+          frame.point,
+        );
+        point.x = origin.x + point.x;
+        point.y = origin.y + point.y;
+        point.z = origin.z + point.z;
+        return {
+          name: name as AutoMovieHumanoidRegion,
+          bone: frameBone,
+          point,
+          normal: AutoMovieEngineQuaternion.rotateVector(
+            bone.worldRotation,
+            frame.normal,
+          ),
+        };
+      },
+    );
+    const nearest: number[] = new Array<number>(placed.length).fill(Infinity);
+    for (let i: number = 0; i < placed.length; i++) {
+      const region: IPlaced = placed[i]!;
+      for (let j: number = i + 1; j < placed.length; j++) {
+        const other: IPlaced = placed[j]!;
+        if (
+          other.name !== region.name &&
+          AutoMovieEngineVector3.dot(other.normal, region.normal) > 0
+        ) {
+          const distance: number = AutoMovieEngineVector3.distance(
+            other.point,
+            region.point,
+          );
+          nearest[i] = Math.min(nearest[i]!, distance);
+          nearest[j] = Math.min(nearest[j]!, distance);
+        }
+      }
+    }
+    const out: Record<AutoMovieHumanoidRegion, number> = {} as Record<
+      AutoMovieHumanoidRegion,
+      number
+    >;
+    for (let i: number = 0; i < placed.length; i++) {
+      const region: IPlaced = placed[i]!;
+      const box: IAutoMovieHumanoidSurfaceExtents.IReadBoundsResult = bounds(
+        region.bone,
+      );
+      const breadth: number = Math.min(
+        box.max.x - box.min.x,
+        box.max.y - box.min.y,
+        box.max.z - box.min.z,
+      );
+      out[region.name] = Math.max(
+        CONTACT,
+        Math.min(nearest[i]! / 2, breadth / 2),
+      );
+    }
+    return out;
   }
 
   /**
@@ -2122,7 +3044,47 @@ export namespace AutoMovieEngineKinematics {
   export function markAutoMovieBalance(
     props: IAutoMovieMarkBalance.IProps,
   ): IAutoMovieMark[] {
-    return markBalance(props);
+    if (props.support.length === 0)
+      throw new Error("markAutoMovieBalance: there is no support point");
+    const hull: IAutoMovieVector3[] = AutoMovieEngineMath.convexHull2D(
+      props.support,
+    );
+    const margin: number =
+      AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassMargin(
+        props.centre,
+        props.support,
+      );
+    const points: number[] = hull.flatMap(
+      (point: IAutoMovieVector3): number[] => [point.x, point.y, point.z],
+    );
+    return [
+      {
+        path: `${props.path}/com`,
+        kind: "com",
+        label: "centre of mass",
+        color: 0x6b8e23,
+        shape: {
+          type: "points",
+          points: [props.centre.x, props.centre.y, props.centre.z],
+        },
+        flagged: margin < 0,
+        anchor: null,
+      },
+      {
+        path: `${props.path}/support`,
+        kind: "support",
+        label: "base of support",
+        color: 0xa0522d,
+        shape:
+          hull.length === 1
+            ? { type: "points", points }
+            : hull.length === 2
+              ? { type: "segments", points }
+              : { type: "polyline", points, closed: true },
+        flagged: false,
+        anchor: null,
+      },
+    ];
   }
 
   /**
@@ -2144,7 +3106,24 @@ export namespace AutoMovieEngineKinematics {
   export function markAutoMovieRomOvershoot(
     entries: IAutoMovieMarkRomOvershoot.IEntries,
   ): IAutoMovieMark[] {
-    return markRomOvershoot(entries);
+    const marks: IAutoMovieMark[] = [];
+    for (const entry of entries) {
+      if (entry.overshoot < 0)
+        throw new Error(
+          `markAutoMovieRomOvershoot: joint ${entry.path} has the overshoot ${entry.overshoot}, not zero or more degrees`,
+        );
+      if (entry.overshoot === 0) continue;
+      marks.push({
+        path: `${entry.path}/rom`,
+        kind: "rom",
+        label: "range overshoot",
+        color: 0x556b2f,
+        shape: { type: "points", points: [entry.at.x, entry.at.y, entry.at.z] },
+        flagged: true,
+        anchor: null,
+      });
+    }
+    return marks;
   }
 
   /**
@@ -3448,14 +4427,61 @@ export namespace AutoMovieEngineKinematics {
     localBodyAngularRates: readonly (IAutoMovieVector3 | undefined)[],
     root: AutoMovieEngineKinematicsTypes.IAutoMovieEngineKinematicsRootRate,
   ):
-    | (AutoMovieEngineKinematicsTypes.IAutoMovieEngineKinematicsBoneRate | undefined)[]
+    | (
+        | AutoMovieEngineKinematicsTypes.IAutoMovieEngineKinematicsBoneRate
+        | undefined
+      )[]
     | undefined {
-    return resolveBoneRates(
-      topology,
-      bones,
-      localBodyAngularRates,
-      root,
-    );
+    const resolved: (
+      | AutoMovieEngineKinematicsTypes.IAutoMovieEngineKinematicsBoneRate
+      | undefined
+    )[] = [];
+    function walk(
+      definition: IAutoMovieBone,
+      parentPosition: IAutoMovieVector3,
+      parentRate: AutoMovieEngineKinematicsTypes.IAutoMovieEngineKinematicsBoneRate,
+    ): boolean {
+      const index: number = AutoMovieEngineBoneIndex[definition.bone];
+      const bone: IAutoMovieResolvedBone | undefined = bones[index];
+      if (bone === undefined) return true;
+
+      const local: IAutoMovieVector3 | undefined = localBodyAngularRates[index];
+      if (local === undefined || bone.bone !== definition.bone) return false;
+
+      // A fixed offset moves with the parent only. The child's own rotation
+      // affects its attached mass points later, not its joint origin here.
+      const offset: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+        bone.worldPosition,
+        parentPosition,
+      );
+      const linear: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+        parentRate.linear,
+        AutoMovieEngineVector3.cross(parentRate.angular, offset),
+      );
+
+      // Right-trivialized local rates live in the moving child frame, so the
+      // complete child world rotation carries them into the common frame.
+      const angular: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+        parentRate.angular,
+        AutoMovieEngineQuaternion.rotateVector(bone.worldRotation, local),
+      );
+
+      const rate: AutoMovieEngineKinematicsTypes.IAutoMovieEngineKinematicsBoneRate =
+        { linear, angular };
+      resolved[index] = rate;
+      for (const child of topology.children[index] ?? [])
+        if (!walk(child, bone.worldPosition, rate)) return false;
+      return true;
+    }
+
+    for (const definition of topology.roots)
+      if (!walk(definition, root.position, root)) return undefined;
+
+    // A supplied descendant below a missing ancestor or a detached subtree was
+    // never visited and cannot receive an inferred parent rate.
+    return countDefined(resolved) === countDefined(bones)
+      ? resolved
+      : undefined;
   }
 
   /**
@@ -3656,11 +4682,7 @@ export namespace AutoMovieEngineKinematics {
   ): number {
     return constraint === null
       ? 0
-      : AutoMovieEngineJointRomScan.scanJointRomOvershoot(
-          joint,
-          constraint,
-          rig,
-        );
+      : AutoMovieEngineKinematics.scanJointRomOvershoot(joint, constraint, rig);
   }
 
   /**
@@ -3692,11 +4714,7 @@ export namespace AutoMovieEngineKinematics {
         _joint: IAutoMovieJointPose,
         _rotation?: IAutoMovieQuaternion,
       ): number => 0;
-    return AutoMovieEngineJointRomScan.prepareJointRomScan(
-      bone,
-      constraint,
-      rig,
-    );
+    return AutoMovieEngineKinematics.prepareJointRomScan(bone, constraint, rig);
   }
 
   /**
@@ -3776,10 +4794,10 @@ export namespace AutoMovieEngineKinematics {
     joint: IAutoMovieJointPose,
     skeleton: IAutoMovieSkeleton,
   ): IAutoMovieJointPose {
-    return AutoMovieEngineClampJointToSkeleton.clampJointToSkeleton(
-      joint,
+    return AutoMovieEngineKinematics.clampJointToSkeletonOf(
+      joint.bone,
       skeleton,
-    );
+    )(joint);
   }
 
   /**
@@ -3810,9 +4828,58 @@ export namespace AutoMovieEngineKinematics {
     skeleton: IAutoMovieSkeleton,
     resolvedAxes?: Partial<Record<AutoMovieHumanoidBone, IAutoMovieJointAxes>>,
   ): IAutoMovieClampPose.IJoints {
-    return AutoMovieEngineClampJointToSkeleton.prepareClampJointToSkeleton(
-      skeleton,
-      resolvedAxes,
+    const axes: Partial<Record<AutoMovieHumanoidBone, IAutoMovieJointAxes>> =
+      resolvedAxes ??
+      AutoMovieEngineKinematics.skeletonJointAxes(
+        skeleton,
+        AutoMovieEngineHumanoidJointAxes,
+      );
+    const pairs: readonly IPair[] = AutoMovieEngineBoneNames.map(
+      (name: AutoMovieHumanoidBone): IPair => {
+        const constraint: IAutoMovieJointConstraint | null =
+          AutoMovieEngineKinematics.getConstraint(
+            name,
+            skeleton.bones.find(
+              (bone: IAutoMovieBone): boolean => bone.bone === name,
+            )?.constraint ?? null,
+          );
+        return prepareConstraintPair(
+          name,
+          constraint,
+          (): IAutoMovieJointRotationFrame | undefined =>
+            constraint === null ||
+            constraint.swingTwist === undefined ||
+            constraint.swingTwist === null
+              ? undefined
+              : AutoMovieEngineSwingTwistRange.fromAxes(name, axes[name]),
+        );
+      },
+    );
+    // The clamp carries its angle-taking form as its own member (`values`):
+    // the same clamps read from a joint's bone and three clinical angles,
+    // for a writer that has the angles, each returning the record the
+    // record clamp returns for the record of those values (an unconstrained
+    // bone's a fresh record of them, where the record clamp hands its input
+    // back), on the same per-bone constraints and frames.
+    return Object.assign(
+      ownClamp(
+        (joint: IAutoMovieJointPose): IAutoMovieJointPose =>
+          pairs[AutoMovieEngineBoneIndex[joint.bone]]!.joint(joint),
+      ),
+      {
+        values: (
+          bone: AutoMovieHumanoidBone,
+          flexion: number | null,
+          abduction: number | null,
+          twist: number | null,
+        ): IAutoMovieJointPose =>
+          pairs[AutoMovieEngineBoneIndex[bone]]!.values(
+            bone,
+            flexion,
+            abduction,
+            twist,
+          ),
+      },
     );
   }
 
@@ -3848,9 +4915,20 @@ export namespace AutoMovieEngineKinematics {
     bone: IAutoMovieJointPose["bone"],
     skeleton: IAutoMovieSkeleton,
   ): (joint: IAutoMovieJointPose) => IAutoMovieJointPose {
-    return AutoMovieEngineClampJointToSkeleton.clampJointToSkeletonOf(
+    const found: IAutoMovieBone | undefined = skeleton.bones.find(
+      (b: IAutoMovieBone): boolean => b.bone === bone,
+    );
+    const constraint: IAutoMovieJointConstraint | null =
+      AutoMovieEngineKinematics.getConstraint(bone, found?.constraint ?? null);
+    return prepareConstraintClamp(
       bone,
-      skeleton,
+      constraint,
+      (): IAutoMovieJointRotationFrame | undefined =>
+        constraint === null ||
+        constraint.swingTwist === undefined ||
+        constraint.swingTwist === null
+          ? undefined
+          : AutoMovieEngineSwingTwistRange.of(bone, skeleton),
     );
   }
 
@@ -3890,11 +4968,9 @@ export namespace AutoMovieEngineKinematics {
     found: IAutoMovieBone | undefined,
     readRig: () => IAutoMovieJointRotationFrame | undefined,
   ): (joint: IAutoMovieJointPose) => IAutoMovieJointPose {
-    return AutoMovieEngineClampJointToSkeleton.clampJointToSkeletonResolved(
-      bone,
-      found,
-      readRig,
-    );
+    const constraint: IAutoMovieJointConstraint | null =
+      AutoMovieEngineKinematics.getConstraint(bone, found?.constraint ?? null);
+    return prepareConstraintClamp(bone, constraint, readRig);
   }
 
   /**
@@ -3912,9 +4988,9 @@ export namespace AutoMovieEngineKinematics {
    * strongly; release the borrowed function with its owning operation.
    */
   export function borrowClampJoint(
-    clamp: (joint: IAutoMovieJointPose) => IAutoMovieJointPose,
+    clamp: IClamp,
   ): ((joint: IAutoMovieJointPose) => IAutoMovieJointPose) | undefined {
-    return AutoMovieEngineClampJointToSkeleton.borrowClampJoint(clamp);
+    return clamp.owned !== undefined ? clamp : undefined;
   }
 
   /**
@@ -3927,13 +5003,10 @@ export namespace AutoMovieEngineKinematics {
    * clamp or retaining an input or projection result.
    */
   export function clampJointToSkeletonOwnsConstraint(
-    clamp: (joint: IAutoMovieJointPose) => IAutoMovieJointPose,
+    clamp: IClamp,
     constraint: IAutoMovieJointConstraint,
   ): boolean {
-    return AutoMovieEngineClampJointToSkeleton.clampJointToSkeletonOwnsConstraint(
-      clamp,
-      constraint,
-    );
+    return clamp.owned?.constraint === constraint;
   }
 
   /**
@@ -3946,7 +5019,7 @@ export namespace AutoMovieEngineKinematics {
     pose: IAutoMoviePose,
     skeleton: IAutoMovieSkeleton,
   ): IAutoMoviePose {
-    return AutoMovieEngineClampPose.clampPose(pose, skeleton);
+    return AutoMovieEngineKinematics.prepareClampPose(skeleton)(pose);
   }
 
   /**
@@ -3969,7 +5042,20 @@ export namespace AutoMovieEngineKinematics {
   export function prepareClampPose(
     skeleton: IAutoMovieSkeleton,
   ): IAutoMovieClampPose.IPrepared {
-    return AutoMovieEngineClampPose.prepareClampPose(skeleton);
+    const clamp: IAutoMovieClampPose.IJoints =
+      AutoMovieEngineKinematics.prepareClampJointToSkeleton(skeleton);
+    function project(pose: IAutoMoviePose): IAutoMoviePose {
+      return {
+        skeleton: pose.skeleton,
+        root: pose.root,
+        joints: pose.joints.map(clamp),
+      };
+    }
+
+    // The projection carries the joint clamp it maps and that clamp's
+    // angle-taking form as its own members: a borrower that holds the
+    // projection reads them, nothing is looked up.
+    return Object.assign(project, { joints: clamp, values: clamp.values });
   }
 
   /**
@@ -4015,11 +5101,12 @@ export namespace AutoMovieEngineKinematics {
     ) => void,
     rig?: IAutoMoviePreparedJointRotationFrame,
   ): void {
-    return AutoMovieEngineJointRomScan.scanJointRom(
+    scan(
       joint,
       constraint,
       report,
-      rig,
+      gatedRange(joint.bone, constraint, rig),
+      false,
     );
   }
 
@@ -4038,10 +5125,12 @@ export namespace AutoMovieEngineKinematics {
     constraint: IAutoMovieJointConstraint,
     rig?: IAutoMoviePreparedJointRotationFrame,
   ): number {
-    return AutoMovieEngineJointRomScan.scanJointRomOvershoot(
+    return scan(
       joint,
       constraint,
-      rig,
+      undefined,
+      gatedRange(joint.bone, constraint, rig),
+      true,
     );
   }
 
@@ -4076,11 +5165,28 @@ export namespace AutoMovieEngineKinematics {
     constraint: IAutoMovieJointConstraint,
     rig?: IAutoMoviePreparedJointRotationFrame,
   ): (joint: IAutoMovieJointPose, rotation?: IAutoMovieQuaternion) => number {
-    return AutoMovieEngineJointRomScan.prepareJointRomScan(
+    const range: IAutoMoviePreparedJointRotationFrame | undefined = gatedRange(
       bone,
       constraint,
       rig,
     );
+    const compose:
+      | ((joint: IAutoMovieJointPose) => IAutoMovieQuaternion)
+      | undefined =
+      range === undefined
+        ? undefined
+        : AutoMovieEngineKinematicsJointRotation.prepareJointToQuaternionOnBasis(
+            AutoMovieEngineKinematics.normalizeJointAxes(
+              range.axes,
+              "jointToQuaternion axes",
+            ),
+            range.frame,
+          );
+    return (
+      joint: IAutoMovieJointPose,
+      rotation?: IAutoMovieQuaternion,
+    ): number =>
+      scan(joint, constraint, undefined, range, true, compose, rotation);
   }
 
   /**
@@ -4102,11 +5208,18 @@ export namespace AutoMovieEngineKinematics {
     constraint: IAutoMovieJointConstraint | null,
     rig?: IAutoMoviePreparedJointRotationFrame,
   ): ((rotation: IAutoMovieQuaternion) => number) | null {
-    return AutoMovieEngineJointRomScan.prepareRotatedJointRomScan(
+    if (constraint === null) return null;
+    const swingTwist: IAutoMovieJointConstraint["swingTwist"] =
+      constraint.swingTwist;
+    if (swingTwist === undefined || swingTwist === null) return null;
+    const range: IAutoMoviePreparedJointRotationFrame | undefined = gatedRange(
       bone,
       constraint,
       rig,
     );
+    if (range === undefined) return null;
+    return (rotation: IAutoMovieQuaternion): number =>
+      gate(0, rotation, swingTwist, range, undefined, true);
   }
 
   /**
@@ -4117,7 +5230,9 @@ export namespace AutoMovieEngineKinematics {
     rig: number | null,
     frame: IAutoMovieAxisFrame | undefined,
   ): number | null {
-    return AutoMovieEngineClinicalAngle.toClinicalAngle(rig, frame);
+    if (rig === null) return null;
+    if (frame === undefined) return rig;
+    return axisFrameConversion.rigToClinical(rig, frame.sign, frame.neutral);
   }
 
   /**
@@ -4128,7 +5243,13 @@ export namespace AutoMovieEngineKinematics {
     clinical: number | null,
     frame: IAutoMovieAxisFrame | undefined,
   ): number | null {
-    return AutoMovieEngineRigAngle.toRigAngle(clinical, frame);
+    if (clinical === null) return null;
+    if (frame === undefined) return clinical;
+    return axisFrameConversion.clinicalToRig(
+      clinical,
+      frame.neutral,
+      frame.sign,
+    );
   }
 
   /**
@@ -4248,9 +5369,8 @@ export namespace AutoMovieEngineKinematics {
       path: string;
       collector: IAutoMovieViolationAppendSink;
     } = props;
-    // The faults and their distances come from `AutoMovieEngineJointRomScan.scanJointRom`, the measure the
-    // solvers rank candidates by; only their wording is decided here.
-    AutoMovieEngineJointRomScan.scanJointRom(
+    // The faults and their distances come from `scanJointRom`, the measure the solvers rank candidates by; only their wording is decided here.
+    AutoMovieEngineKinematics.scanJointRom(
       joint,
       constraint,
       (
@@ -5075,7 +6195,10 @@ export namespace AutoMovieEngineKinematics {
     }
     Object.assign(
       regions,
-      humanoidDigitSurfaces({ at, local, surface }, profile),
+      AutoMovieEngineKinematics.autoMovieHumanoidDigitSurfaces(
+        { at, local, surface },
+        profile,
+      ),
     );
     const thorax = bounds("chest");
     sockets.back = local(
@@ -5086,7 +6209,11 @@ export namespace AutoMovieEngineKinematics {
     );
     // Each region's extent about its point.
     const radii: Record<AutoMovieHumanoidRegion, number> =
-      humanoidSurfaceExtents(regions, at, bounds);
+      AutoMovieEngineKinematics.autoMovieHumanoidSurfaceExtents(
+        regions,
+        at,
+        bounds,
+      );
     for (const name of Object.keys(regions) as AutoMovieHumanoidRegion[])
       regions[name] = { ...regions[name], radius: radii[name] };
     // The body's left is the mirror of its right: each left region and socket
@@ -5520,7 +6647,8 @@ export namespace AutoMovieEngineKinematics {
     after: AutoMovieEngineKinematics.IPosedBody,
     seconds: number,
   ): IAutoMovieBodyMomentum {
-    return reduceMomentumBetween(prepared.model, before, after, seconds);
+    return AutoMovieEngineKinematics.resolveAutoMovieMomentumBetween(
+      prepared.model, before, after, seconds);
   }
   /**
    * Instantaneous momentum of this exact owned model and its current posed/rate
@@ -5535,7 +6663,7 @@ export namespace AutoMovieEngineKinematics {
       | undefined
     )[],
   ): IAutoMovieBodyMomentum {
-    return resolveMomentumRates(
+    return AutoMovieEngineKinematics.resolveAutoMovieMomentumRates(
       prepared.model,
       posed,
       bones,
@@ -5929,7 +7057,72 @@ export namespace AutoMovieEngineKinematics {
     after: AutoMovieEngineKinematics.IPosedBody,
     seconds: number,
   ): AutoMovieEngineKinematics.IMomentumMeasure {
-    return reduceMomentumBetween(model, before, after, seconds);
+    if (seconds <= 0)
+      throw new Error(`The momentum needs a positive interval, got ${seconds}`);
+    const reciprocal: number = 1 / seconds;
+    const centre: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+      before.centre,
+      after.centre,
+    );
+    centre.x *= 0.5;
+    centre.y *= 0.5;
+    centre.z *= 0.5;
+    const velocity: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      after.centre,
+      before.centre,
+    );
+    velocity.x *= reciprocal;
+    velocity.y *= reciprocal;
+    velocity.z *= reciprocal;
+
+    // Orbital plus spin momentum of each segment at the interval's middle.
+    let angularX: number = 0;
+    let angularY: number = 0;
+    let angularZ: number = 0;
+    for (let i: number = 0; i < before.parts.length; i++) {
+      const p0: IAutoMovieCombinePhysicalMassProperties.IPart = before.parts[i]!;
+      const p1: IAutoMovieCombinePhysicalMassProperties.IPart = after.parts[i]!;
+
+      // Retain mean-then-offset and chord-then-reciprocal association.
+      const x: number = (p0.centerOfMass.x + p1.centerOfMass.x) * 0.5 - centre.x;
+      const y: number = (p0.centerOfMass.y + p1.centerOfMass.y) * 0.5 - centre.y;
+      const z: number = (p0.centerOfMass.z + p1.centerOfMass.z) * 0.5 - centre.z;
+      const vx: number = (p1.centerOfMass.x - p0.centerOfMass.x) * reciprocal;
+      const vy: number = (p1.centerOfMass.y - p0.centerOfMass.y) * reciprocal;
+      const vz: number = (p1.centerOfMass.z - p0.centerOfMass.z) * reciprocal;
+      const w: IAutoMovieVector3 =
+        AutoMovieEngineMotionSampling.samplePoseVelocityRotationVector(
+          AutoMovieEngineQuaternion.multiply(
+            p1.inertiaRotation,
+            AutoMovieEngineQuaternion.inverse(p0.inertiaRotation),
+          ),
+        );
+      w.x *= reciprocal;
+      w.y *= reciprocal;
+      w.z *= reciprocal;
+      const middle: IAutoMovieQuaternion = AutoMovieEngineQuaternion.slerp(
+        p0.inertiaRotation,
+        p1.inertiaRotation,
+        0.5,
+      );
+      const spin: IAutoMovieVector3 = AutoMovieEnginePhysicalInertiaTensor.spin(
+        p0,
+        middle,
+        w,
+      );
+
+      // m ((middle - centre) cross velocity) + spin, followed by the same
+      // left-to-right model-order addition as the vector accumulation.
+      angularX += (y * vz - z * vy) * p0.mass + spin.x;
+      angularY += (z * vx - x * vz) * p0.mass + spin.y;
+      angularZ += (x * vy - y * vx) * p0.mass + spin.z;
+    }
+    return {
+      centre,
+      velocity,
+      linear: AutoMovieEngineVector3.scale(velocity, model.mass),
+      angular: { x: angularX, y: angularY, z: angularZ },
+    };
   }
   /**
    * Read a body's inertia tensor at a posed state.
@@ -7507,80 +8700,600 @@ function poseMomentumPart(
 }
 
 /*
- * One ordered momentum reduction serves raw and prepared interval readers. A
- * prepared rotation interval contains only immutable numeric quaternion
- * prerequisites; all current chords, rates, tensor products and sums remain.
+ * The bone a gaze is expressed on: the last link, and the one the eyes ride.
  */
-function reduceMomentumBetween(
-  model: IAutoMovieResolveCenterOfMass.IModel,
-  before: AutoMovieEngineKinematics.IPosedBody,
-  after: AutoMovieEngineKinematics.IPosedBody,
-  seconds: number,
-): IAutoMovieBodyMomentum {
-  if (seconds <= 0)
-    throw new Error(`The momentum needs a positive interval, got ${seconds}`);
-  const reciprocal: number = 1 / seconds;
-  const centre: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-    before.centre,
-    after.centre,
-  );
-  centre.x *= 0.5;
-  centre.y *= 0.5;
-  centre.z *= 0.5;
-  const velocity: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-    after.centre,
-    before.centre,
-  );
-  velocity.x *= reciprocal;
-  velocity.y *= reciprocal;
-  velocity.z *= reciprocal;
+const HEAD: AutoMovieHumanoidBone = "head";
 
-  // Orbital plus spin momentum of each segment at the interval's middle.
-  let angularX: number = 0;
-  let angularY: number = 0;
-  let angularZ: number = 0;
-  for (let i: number = 0; i < before.parts.length; i++) {
-    const p0: IAutoMovieCombinePhysicalMassProperties.IPart = before.parts[i]!;
-    const p1: IAutoMovieCombinePhysicalMassProperties.IPart = after.parts[i]!;
+/*
+ * The bone that carries whatever the head cannot hold legally.
+ */
+const NECK: AutoMovieHumanoidBone = "neck";
 
-    // Retain mean-then-offset and chord-then-reciprocal association.
-    const x: number = (p0.centerOfMass.x + p1.centerOfMass.x) * 0.5 - centre.x;
-    const y: number = (p0.centerOfMass.y + p1.centerOfMass.y) * 0.5 - centre.y;
-    const z: number = (p0.centerOfMass.z + p1.centerOfMass.z) * 0.5 - centre.z;
-    const vx: number = (p1.centerOfMass.x - p0.centerOfMass.x) * reciprocal;
-    const vy: number = (p1.centerOfMass.y - p0.centerOfMass.y) * reciprocal;
-    const vz: number = (p1.centerOfMass.z - p0.centerOfMass.z) * reciprocal;
-    const w: IAutoMovieVector3 =
-      AutoMovieEngineMotionSampling.samplePoseVelocityRotationVector(
-        AutoMovieEngineQuaternion.multiply(
-          p1.inertiaRotation,
-          AutoMovieEngineQuaternion.inverse(p0.inertiaRotation),
-        ),
-      );
-    w.x *= reciprocal;
-    w.y *= reciprocal;
-    w.z *= reciprocal;
-    const middle: IAutoMovieQuaternion = AutoMovieEngineQuaternion.slerp(
-      p0.inertiaRotation,
-      p1.inertiaRotation,
-      0.5,
+/*
+ * The ranges of a rig's head and the neck it hangs from; null without that
+ * chain.
+ */
+function gazeChain(rig: IAutoMovieSkeleton | null): IGazeChain | null {
+  const head: IAutoMovieBone | null = rig?.bones.find(isHead) ?? null;
+  const neck: IAutoMovieBone | null = rig?.bones.find(isNeck) ?? null;
+  return head === null || neck === null || head.parent !== NECK
+    ? null
+    : {
+        head: AutoMovieEngineKinematics.getConstraint(HEAD, head.constraint)!,
+        neck: AutoMovieEngineKinematics.getConstraint(NECK, neck.constraint)!,
+      };
+}
+
+/*
+ * How much of `need` one joint may legally take on one axis.
+ *
+ * A `null` range is **immobile**, not unconstrained: `validateJointRom` refuses
+ * any non-zero value on an axis whose range is null ("does not move in twist;
+ * this axis must be null or 0"), so such a joint's capacity is exactly zero.
+ *
+ * The share never overshoots and never flips sign, so a range that excludes
+ * zero (a rig whose neck rests bent) cannot inject rotation the aim did not ask
+ * for: a zero need always yields a zero share.
+ */
+function shareOf(need: number, range: IAutoMovieAngleRange | null): number {
+  if (range === null) return 0;
+  return need >= 0
+    ? Math.min(need, Math.max(range.max, 0))
+    : Math.max(need, Math.min(range.min, 0));
+}
+
+/*
+ * Original degree inputs, read only when the selected branch actually needs
+ * them.
+ */
+interface IAngles {
+  flexionDeg: number;
+  twistDeg: number;
+}
+
+/*
+ * Only these two axes participate in the existing gaze-chain law.
+ */
+type Constraint = Pick<IAutoMovieJointConstraint, "flexion" | "twist">;
+
+/*
+ * Original first-match head predicate, without a per-query closure.
+ */
+function isHead(entry: IAutoMovieBone): boolean {
+  return entry.bone === HEAD;
+}
+
+/*
+ * Original first-match neck predicate, without a per-query closure.
+ */
+function isNeck(entry: IAutoMovieBone): boolean {
+  return entry.bone === NECK;
+}
+
+/*
+ * Preserve the original missing/disconnected-chain head-only field read order.
+ */
+function gazeByHead(props: IAngles): IAutoMovieJointPose[] {
+  return [
+    {
+      bone: HEAD,
+      flexion: props.flexionDeg,
+      abduction: null,
+      twist: props.twistDeg,
+    },
+  ];
+}
+
+/*
+ * Each actual flexion finishes its residual before the twist getter is read.
+ */
+function gazeByChain(
+  props: IAngles,
+  headRom: Constraint,
+  neckRom: Constraint,
+): IAutoMovieJointPose[] {
+  const flexion: number = props.flexionDeg;
+  const headFlexion: number = shareOf(flexion, headRom.flexion);
+  const neckFlexion: number = shareOf(flexion - headFlexion, neckRom.flexion);
+  const flexionResidual: number = flexion - neckFlexion;
+  const twist: number = props.twistDeg;
+  const headTwist: number = shareOf(twist, headRom.twist);
+  const neckTwist: number = shareOf(twist - headTwist, neckRom.twist);
+  const twistResidual: number = twist - neckTwist;
+  const head: IAutoMovieJointPose = {
+    bone: HEAD,
+    flexion: flexionResidual,
+    abduction: null,
+    twist: twistResidual,
+  };
+  return neckFlexion !== 0 || neckTwist !== 0
+    ? [
+        {
+          bone: NECK,
+          flexion: neckFlexion === 0 ? null : neckFlexion,
+          abduction: null,
+          twist: neckTwist === 0 ? null : neckTwist,
+        },
+        head,
+      ]
+    : [head];
+}
+
+interface IGazeChain {
+  head: Constraint;
+  neck: Constraint;
+}
+
+/*
+ * Whether an admitted axis interval has nonzero freedom, preserving null
+ * immobility.
+ */
+function mobile(range: IAutoMovieAngleRange | null): boolean {
+  return range !== null && range.max > range.min;
+}
+
+/*
+ * How far a point may move along a direction before it leaves a convex hull on
+ * the floor plane.
+ * Parameter hull: The hull's corners in order.
+ * Parameter point: The point, inside or outside.
+ * Parameter direction: A unit horizontal direction.
+ * Returns: Metres; negative when the point is already outside along it.
+ */
+function exit(
+  hull: readonly IAutoMovieVector3[],
+  point: IAutoMovieVector3,
+  direction: IAutoMovieVector3,
+): number {
+  if (hull.length < 3 || !AutoMovieEngineMath.pointInHull(point, hull))
+    return AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassMargin(
+      point,
+      hull,
     );
-    const spin: IAutoMovieVector3 = AutoMovieEnginePhysicalInertiaTensor.spin(
-      p0,
-      middle,
-      w,
-    );
-
-    // m ((middle - centre) cross velocity) + spin, followed by the same
-    // left-to-right model-order addition as the vector accumulation.
-    angularX += (y * vz - z * vy) * p0.mass + spin.x;
-    angularY += (z * vx - x * vz) * p0.mass + spin.y;
-    angularZ += (x * vy - y * vx) * p0.mass + spin.z;
+  let best: number = Number.POSITIVE_INFINITY;
+  for (let i: number = 0; i < hull.length; i++) {
+    const a: IAutoMovieVector3 = hull[i]!;
+    const b: IAutoMovieVector3 = hull[(i + 1) % hull.length]!;
+    const ex: number = b.x - a.x;
+    const ez: number = b.z - a.z;
+    const denominator: number = direction.x * ez - direction.z * ex;
+    if (denominator === 0) continue;
+    const s: number =
+      ((a.x - point.x) * ez - (a.z - point.z) * ex) / denominator;
+    const t: number =
+      ((a.x - point.x) * direction.z - (a.z - point.z) * direction.x) /
+      denominator;
+    if (s >= 0 && t >= 0 && t <= 1) best = Math.min(best, s);
   }
+  return best;
+}
+
+/*
+ * Current rigid-part rates after transferring the bone origin to its COM.
+ */
+interface IPartRate {
+  /*
+   * Velocity at this part's centre of mass, common-frame metres per second.
+   */
+  velocity: IAutoMovieVector3;
+
+  /*
+   * Its bone's unchanged angular velocity, common-frame radians per second.
+   */
+  angular: IAutoMovieVector3;
+}
+
+/*
+ * A section before its points: centre, the two half dimensions and, for a
+ * section the module's axis does not square, its own plane normal.
+ */
+interface ISection extends Omit<
+  IAutoMovieResolveHumanoidRingModules.IRing,
+  "points"
+> {
+  /*
+   * The section plane's normal, Human frame; the module's axis when absent.
+   */
+  normal?: IAutoMovieVector3;
+}
+
+/*
+ * A position tuple as a vector.
+ */
+function vector(tuple: readonly [number, number, number]): IAutoMovieVector3 {
+  return { x: tuple[0], y: tuple[1], z: tuple[2] };
+}
+
+/*
+ * A section that keeps its girth circle's area pi r² when its lateral half
+ * width becomes `breadth`: depth = r²/breadth.
+ */
+function section(
+  centre: IAutoMovieVector3,
+  radius: number,
+  breadth: number,
+): ISection {
+  return { centre, depth: (radius * radius) / breadth, breadth };
+}
+
+/*
+ * Points per ring: the body's one level of detail, independent of its
+ * dimensions.
+ */
+const SIDES: number = 8;
+
+/*
+ * Waist breadth over shoulder breadth (convention: adult waist breadth about
+ * three quarters of biacromial).
+ */
+const WAIST_SHARE: number = 0.75;
+
+/*
+ * Chest breadth over shoulder breadth (convention: adult chest breadth about
+ * 0.85 of biacromial).
+ */
+const CHEST_SHARE: number = 0.85;
+
+/*
+ * A leaf segment's end ring over its girth radius, the display convention for a
+ * bevelled tip.
+ */
+const TIP_BEVEL: number = 0.5;
+
+/*
+ * A phalanx of the hand: the physical profile gives it a girth-radius capsule
+ * rather than the hull of its rings (`AutoMovieHumanCanonicalSolids`' own
+ * `DIGIT`), so its drawn rings are kept within that capsule.
+ */
+const HAND_DIGIT: RegExp =
+  /(?:Thumb|Index|Middle|Ring|Little)(?:Metacarpal|Proximal|Intermediate|Distal)$/;
+
+/* Rear overlap for the stock junction's qualified 25° pitch witness. */
+const NECK_PITCH_TANGENT: number = Math.tan((25 * Math.PI) / 180);
+
+/*
+ * The upward axis of the Human frame.
+ */
+const RING_UP: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
+
+/*
+ * The lateral axis of the Human frame, shared by both sides.
+ */
+const RING_LEFT: IAutoMovieVector3 = { x: 0, y: 0, z: 1 };
+
+/*
+ * Each foot's own long axis, where the rest pose shows one.
+ */
+interface IFootAxes {
+  left: IAutoMovieVector3 | undefined;
+  right: IAutoMovieVector3 | undefined;
+}
+
+/*
+ * The digits, as their rig bone names spell them.
+ */
+const DIGITS = ["Thumb", "Index", "Middle", "Ring", "Little"] as const;
+
+/*
+ * Actual world observations owned only by one extent calculation.
+ */
+interface IPlaced {
+  /*
+   * Original region key, preserving callback/output order.
+   */
+  name: AutoMovieHumanoidRegion;
+
+  /*
+   * Existing region bone passed to the caller's breadth reader.
+   */
+  bone: AutoMovieHumanoidBone;
+
+  /*
+   * Fresh world point in metres.
+   */
+  point: IAutoMovieVector3;
+
+  /*
+   * Fresh world-facing direction used by the existing positive-dot gate.
+   */
+  normal: IAutoMovieVector3;
+}
+
+/*
+ * The least extent of a region, metres: the 10 mm a pressed skin gives, the
+ * tolerance a contact on it is read against.
+ */
+const CONTACT: number = 0.01;
+
+/*
+ * The bones a table by bone index holds.
+ */
+function countDefined(table: readonly (object | undefined)[]): number {
+  let count: number = 0;
+  for (const bone of table) if (bone !== undefined) ++count;
+  return count;
+}
+
+type IClamp = {
+  (joint: IAutoMovieJointPose): IAutoMovieJointPose;
+  /*
+   * Set only by this owner's factories; carries the source constraint.
+   */
+  owned?: IClamp.IOwned;
+};
+
+/* Named shapes of `IClamp`. */
+namespace IClamp {
+  export interface IOwned {
+    constraint: IAutoMovieJointConstraint | null | undefined;
+  }
+}
+
+/*
+ * Shared constraint gate and closure delegating every projection to
+ * clampJointRom. The supplied reader still runs exactly once for a constrained
+ * joint; only internal standalone/indexed readers omit their own unused
+ * box/cone frames.
+ */
+function prepareConstraintClamp(
+  bone: AutoMovieHumanoidBone,
+  constraint: IAutoMovieJointConstraint | null,
+  readRig: () => IAutoMovieJointRotationFrame | undefined,
+): (joint: IAutoMovieJointPose) => IAutoMovieJointPose {
+  return ownClamp(
+    prepareConstraintPair(bone, constraint, readRig).joint,
+    constraint,
+  );
+}
+
+/*
+ * One bone's record clamp and its angle-taking form, sharing one constraint and
+ * one prepared frame read once.
+ */
+function prepareConstraintPair(
+  bone: AutoMovieHumanoidBone,
+  constraint: IAutoMovieJointConstraint | null,
+  readRig: () => IAutoMovieJointRotationFrame | undefined,
+): IPair {
+  if (constraint === null)
+    return {
+      joint: (joint: IAutoMovieJointPose): IAutoMovieJointPose => joint,
+      values: (
+        bone: AutoMovieHumanoidBone,
+        flexion: number | null,
+        abduction: number | null,
+        twist: number | null,
+      ): IAutoMovieJointPose => ({ bone, flexion, abduction, twist }),
+    };
+  const source: IAutoMovieJointRotationFrame | undefined = readRig();
+  const rig: IAutoMoviePreparedJointRotationFrame | undefined =
+    source === undefined ||
+    constraint.swingTwist === undefined ||
+    constraint.swingTwist === null
+      ? undefined
+      : AutoMovieEngineSwingTwistRange.prepare(bone, source, constraint);
   return {
-    centre,
-    velocity,
-    linear: AutoMovieEngineVector3.scale(velocity, model.mass),
-    angular: { x: angularX, y: angularY, z: angularZ },
+    joint: (joint: IAutoMovieJointPose): IAutoMovieJointPose =>
+      AutoMovieEngineKinematics.clampJointRom(joint, constraint, rig),
+    values: (
+      bone: AutoMovieHumanoidBone,
+      flexion: number | null,
+      abduction: number | null,
+      twist: number | null,
+    ): IAutoMovieJointPose =>
+      clampJointRomValues(bone, flexion, abduction, twist, constraint, rig),
   };
 }
+
+/*
+ * A joint clamp read from a bone and its three clinical angles.
+ */
+type IValues = (
+  bone: AutoMovieHumanoidBone,
+  flexion: number | null,
+  abduction: number | null,
+  twist: number | null,
+) => IAutoMovieJointPose;
+
+/*
+ * One bone's two clamp forms.
+ */
+interface IPair {
+  /*
+   * The record clamp.
+   */
+  joint: IClamp;
+
+  /*
+   * The angle-taking form.
+   */
+  values: IValues;
+}
+
+/*
+ * Mark only actual source-only factory closures, without wrapping their calls.
+ */
+function ownClamp(
+  clamp: IClamp,
+  constraint?: IAutoMovieJointConstraint | null,
+): IClamp {
+  clamp.owned = { constraint };
+  return clamp;
+}
+
+/*
+ * The frame a swing-twist gate reads a joint in: the caller's prepared one, or
+ * the humanoid tables' for an entry that has none; nothing for an ungated
+ * constraint.
+ */
+function gatedRange(
+  bone: AutoMovieHumanoidBone,
+  constraint: IAutoMovieJointConstraint,
+  rig: IAutoMoviePreparedJointRotationFrame | undefined,
+): IAutoMoviePreparedJointRotationFrame | undefined {
+  return constraint.swingTwist === undefined || constraint.swingTwist === null
+    ? undefined
+    : (rig ?? AutoMovieEngineSwingTwistRange.humanoid(bone, constraint));
+}
+
+/*
+ * One unchanged fault scan, reporting faults or folding their ordered
+ * distances. The explicit mode keeps an invalid required public callback
+ * failing at its original first fault rather than treating its absence as
+ * numeric mode.
+ */
+function scan(
+  joint: IAutoMovieJointPose,
+  constraint: IAutoMovieJointConstraint,
+  report:
+    | Parameters<typeof AutoMovieEngineKinematics.scanJointRom>[2]
+    | undefined,
+  range: IAutoMoviePreparedJointRotationFrame | undefined,
+  score: boolean,
+  compose?: (joint: IAutoMovieJointPose) => IAutoMovieQuaternion,
+  rotation?: IAutoMovieQuaternion,
+): number {
+  let total: number = 0;
+
+  // A ball joint gated by swing and twist reads its rotation, not its three
+  // angles: the swing past the reach of its flexion and abduction ranges,
+  // then the twist past its interval, in the frame its clinical angles are
+  // written in: the caller's rig's, or the humanoid tables'.
+  if (
+    range !== undefined &&
+    constraint.swingTwist !== undefined &&
+    constraint.swingTwist !== null
+  ) {
+    // The rotation the angles were read from, when the caller has it on
+    // the range's own frame, is what composing them gives back.
+    return gate(
+      total,
+      rotation ??
+        (compose === undefined
+          ? AutoMovieEngineKinematics.jointToQuaternion(
+              joint,
+              range.axes,
+              range.frame,
+            )
+          : compose(joint)),
+      constraint.swingTwist,
+      range,
+      report,
+      score,
+    );
+  }
+  for (const axis of SCANNED_AXES) {
+    const angle: number | null = joint[axis];
+    // A hip's abduction ceiling rises with its flexion (`abductionRange`).
+    const allowed: IAutoMovieAngleRange | null =
+      axis === "abduction"
+        ? AutoMovieEngineKinematics.abductionRange(constraint, joint.flexion)
+        : constraint[axis];
+    if (angle === null) continue;
+    // 0 is only implicitly fine on an IMMOBILE axis (it is that axis's rest);
+    // against a zero-excluding override like [10, 90] it must report, or
+    // validate would call clean what clampJointRom moves to the min (#1057)
+    if (angle === 0 && allowed === null) continue;
+    // immobile axis: the gap is the whole distance from the required 0
+    if (allowed === null)
+      total = fault(total, report, score, axis, angle, Math.abs(angle));
+    else if (angle < allowed.min)
+      total = fault(total, report, score, axis, angle, allowed.min - angle);
+    else if (angle > allowed.max)
+      total = fault(total, report, score, axis, angle, angle - allowed.max);
+  }
+
+  // Combined swing cone (ball joints): caps the corner the per-axis boxes miss.
+  // The cone is a COUPLING between the two axes, not a per-axis check, so a
+  // resting (`null`) axis is not exempt. It contributes its actual rotation, 0,
+  // exactly as the renderer reads it (`jointToQuaternion`'s `?? 0`). Gating on
+  // both axes being non-null made `{flexion:150, abduction:null}` pass while its
+  // identical twin `{flexion:150, abduction:0}` (the same quaternion) failed
+  // (#1245).
+  if (constraint.swingDeg !== undefined && constraint.swingDeg !== null) {
+    const swing: number = AutoMovieEngineKinematics.swingConeAngle(
+      joint.flexion ?? 0,
+      joint.abduction ?? 0,
+    );
+    if (swing > constraint.swingDeg)
+      total = fault(
+        total,
+        report,
+        score,
+        "swing",
+        swing,
+        swing - constraint.swingDeg,
+      );
+  }
+  return total;
+}
+
+/*
+ * A swing-twist gate's faults of one rotation on the range's own frame: the
+ * swing past its reach, then the twist past its interval.
+ */
+function gate(
+  total: number,
+  rotation: IAutoMovieQuaternion,
+  swingTwist: NonNullable<IAutoMovieJointConstraint["swingTwist"]>,
+  range: IAutoMoviePreparedJointRotationFrame,
+  report:
+    | Parameters<typeof AutoMovieEngineKinematics.scanJointRom>[2]
+    | undefined,
+  score: boolean,
+): number {
+  const reading: IAutoMovieSwingTwistRange.IReading =
+    AutoMovieEngineSwingTwistRange.read(rotation, range);
+  const reach: number = AutoMovieEngineSwingTwistRange.radius(
+    range,
+    reading.azimuth,
+  );
+  const swingExcess: number = Math.max(0, reading.swing - reach);
+  const twist: IAutoMovieAngleRange = swingTwist.twist;
+  const turned: number = AutoMovieEngineMath.nearestAngleAlias(
+    reading.twist,
+    twist,
+  );
+  const twistExcess: number = Math.max(
+    0,
+    twist.min - turned,
+    turned - twist.max,
+  );
+  // Use the same boundary as clamping, including the rotation's round trip.
+  if (swingExcess + twistExcess <= SWING_TWIST_EDGE) return total;
+  if (swingExcess > 0)
+    total = fault(total, report, score, "swing", reading.swing, swingExcess);
+  if (twistExcess > 0)
+    total = fault(total, report, score, "twist", turned, twistExcess);
+  return total;
+}
+
+/*
+ * Preserve actual callback effects, or add one score in the original report
+ * order.
+ */
+function fault(
+  total: number,
+  report:
+    | Parameters<typeof AutoMovieEngineKinematics.scanJointRom>[2]
+    | undefined,
+  score: boolean,
+  part: IAutoMovieScanJointRom.Part,
+  actual: number,
+  overshoot: number,
+): number {
+  if (!score) {
+    report!(part, actual, overshoot);
+    return total;
+  }
+  return total + overshoot;
+}
+
+/*
+ * Clinical axes in the scanner's report order.
+ */
+const SCANNED_AXES: readonly ["flexion", "abduction", "twist"] = [
+  "flexion",
+  "abduction",
+  "twist",
+] as const;

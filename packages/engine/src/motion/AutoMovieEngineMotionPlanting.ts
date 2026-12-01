@@ -47,7 +47,6 @@ import { AutoMovieEngineKinematicsChains } from "../kinematics/AutoMovieEngineKi
 import { AutoMovieEngineKinematicsJointRotation } from "../kinematics/AutoMovieEngineKinematicsJointRotation";
 import { AutoMovieEngineSwingTwistRange } from "../kinematics/AutoMovieEngineSwingTwistRange";
 import { prepareHingedArmSpan } from "../kinematics/internal/prepareHingedArmSpan";
-import { AutoMovieEngineJointRomScan } from "../rom/internal/AutoMovieEngineJointRomScan";
 import { AutoMovieEngineSpace } from "../space/AutoMovieEngineSpace";
 import { AutoMovieEngineHumanoidLegChains } from "./AutoMovieEngineHumanoidLegChains";
 import { AutoMovieEngineMotionDistalTwist } from "./AutoMovieEngineMotionDistalTwist";
@@ -677,11 +676,10 @@ export namespace AutoMovieEngineMotionPlanting {
           bone,
           domain.constraint,
         ),
-        rotatedOvershoot:
-          AutoMovieEngineJointRomScan.prepareRotatedJointRomScan(
-            bone,
-            domain.constraint,
-          ),
+        rotatedOvershoot: AutoMovieEngineKinematics.prepareRotatedJointRomScan(
+          bone,
+          domain.constraint,
+        ),
       };
     }
     const joints: IChainRigJoint[] = [

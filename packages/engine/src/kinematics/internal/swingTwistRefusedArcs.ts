@@ -12,7 +12,7 @@ import type {
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import { AutoMovieEngineRomTolerance } from "../../rom/AutoMovieEngineRomTolerance";
-import { AutoMovieEngineRigAngle } from "../../rom/internal/AutoMovieEngineRigAngle";
+import { AutoMovieEngineKinematics } from "../AutoMovieEngineKinematics";
 import { AutoMovieEngineSwingTwistBasis } from "../AutoMovieEngineSwingTwistBasis";
 import { AutoMovieEngineSwingTwistRegion } from "../AutoMovieEngineSwingTwistRegion";
 import { AutoMovieEngineSwivelArcs } from "../AutoMovieEngineSwivelArcs";
@@ -86,7 +86,7 @@ export function swingTwistRefusedArcs(
   const twist: IAutoMovieAngleRange = gate.twist;
   const ends: number[] = [twist.min, twist.max].map(
     (clinical: number): number =>
-      AutoMovieEngineRigAngle.toRigAngle(clinical, joint.frame?.twist)!,
+      AutoMovieEngineKinematics.toRigAngle(clinical, joint.frame?.twist)!,
   );
   const lo: number =
     (Math.min(...ends) / 2) * AutoMovieEngineQuaternion.DEG2RAD;

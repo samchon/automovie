@@ -8,11 +8,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
 import { AutoMovieEngineFilmTolerance } from "../constants/AutoMovieEngineFilmTolerance";
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import { AutoMovieEngineRomTolerance } from "../rom/AutoMovieEngineRomTolerance";
-import { aimRotationImplementation } from "./internal/aimRotationImplementation";
 import { prepareHingedArmSpan } from "./internal/prepareHingedArmSpan";
 
 /**
@@ -425,7 +425,7 @@ export namespace AutoMovieEngineHingedArmSwivel {
     return {
       lower,
       line: AutoMovieEngineVector3.normalize(mid),
-      aim: aimRotationImplementation.run(mid, goal),
+      aim: AutoMovieEngineMath.rotationBetween(mid, goal),
     };
   }
 

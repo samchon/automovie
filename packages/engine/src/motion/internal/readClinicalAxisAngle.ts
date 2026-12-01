@@ -3,7 +3,7 @@ import type {
   IAutoMovieRestFrame,
 } from "@automovie/interface";
 
-import { AutoMovieEngineClinicalAngle } from "../../rom/internal/AutoMovieEngineClinicalAngle";
+import { AutoMovieEngineKinematics } from "../../kinematics/AutoMovieEngineKinematics";
 
 /*
  * The clinical reading of one rig angle, degrees, on the joint's rest frame;
@@ -16,5 +16,5 @@ export function readClinicalAxisAngle(
 ): number {
   const axisFrame: IAutoMovieRestFrame[AutoMovieClinicalAxis] = frame?.[axis];
   if (axisFrame === undefined) return angle;
-  return AutoMovieEngineClinicalAngle.toClinicalAngle(angle, axisFrame)!;
+  return AutoMovieEngineKinematics.toClinicalAngle(angle, axisFrame)!;
 }

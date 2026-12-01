@@ -14,8 +14,6 @@ import { AutoMovieEngineKinematicsJointRotation } from "../kinematics/AutoMovieE
 import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
-import { AutoMovieEngineClinicalAngle } from "../rom/internal/AutoMovieEngineClinicalAngle";
-import { AutoMovieEngineRigAngle } from "../rom/internal/AutoMovieEngineRigAngle";
 import { AutoMovieEngineMotionJointProjection } from "./AutoMovieEngineMotionJointProjection";
 import type { IAutoMovieEngineMotionJointProjectionPairReader } from "./IAutoMovieEngineMotionJointProjectionPairReader";
 import type { IAutoMovieEngineMotionJointProjectionReader } from "./IAutoMovieEngineMotionJointProjectionReader";
@@ -216,7 +214,7 @@ export namespace AutoMovieEngineMotionDistalTwist {
         : -1;
     const phi: number =
       (handed *
-        (AutoMovieEngineRigAngle.toRigAngle(0, props.effectorFrame?.twist) ??
+        (AutoMovieEngineKinematics.toRigAngle(0, props.effectorFrame?.twist) ??
           0) *
         Math.PI) /
       180;
@@ -470,7 +468,7 @@ function solveProjection(
     props.readUntwisted?.() ??
     lowerRotation({
       ...props.joint,
-      twist: AutoMovieEngineClinicalAngle.toClinicalAngle(
+      twist: AutoMovieEngineKinematics.toClinicalAngle(
         0,
         props.lowerFrame?.twist,
       ),
@@ -549,7 +547,7 @@ function solveProjection(
   const candidates: number[] = [low, high, start];
   for (const r of sinusoidZeros([A!, B!, C!])) {
     const clinical: number =
-      AutoMovieEngineClinicalAngle.toClinicalAngle(
+      AutoMovieEngineKinematics.toClinicalAngle(
         (r * 180) / Math.PI,
         props.lowerFrame?.twist,
       ) ?? 0;
@@ -602,7 +600,7 @@ function solveProjection(
     ];
     function clinicalOf(r: number): number {
       return (
-        AutoMovieEngineClinicalAngle.toClinicalAngle(
+        AutoMovieEngineKinematics.toClinicalAngle(
           (r * 180) / Math.PI,
           props.lowerFrame?.twist,
         ) ?? 0

@@ -7,10 +7,10 @@ import type {
   IAutoMovieRestFrame,
 } from "@automovie/interface";
 
+import { AutoMovieEngineKinematics } from "../../kinematics/AutoMovieEngineKinematics";
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { bilinearQuaternionSwivelRoots } from "../../math/internal/bilinearQuaternionSwivelRoots";
 import { prepareFiniteQuaternionDot } from "../../math/internal/prepareFiniteQuaternionDot";
-import { AutoMovieEngineRigAngle } from "../../rom/internal/AutoMovieEngineRigAngle";
 
 /*
  * Prepare the box objective's fixed-rig coefficients for actual fixed outputs.
@@ -32,7 +32,7 @@ export function prepareJointRotationCoefficientDots(
     if (!props.mobile.includes(axis)) {
       const direction: IAutoMovieJointAxes[AutoMovieClinicalAxis] = props.basis[axis];
       const angle: number =
-        AutoMovieEngineRigAngle.toRigAngle(
+        AutoMovieEngineKinematics.toRigAngle(
           props.fixed[axis],
           props.frame?.[axis],
         ) ?? 0;

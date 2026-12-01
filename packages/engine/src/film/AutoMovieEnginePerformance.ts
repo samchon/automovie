@@ -39,7 +39,6 @@ import { resumeActorSynthesisRuntime } from "../perform/internal/resumeActorSynt
 import { actorContextWorldFrame } from "../perform/internal/actorContextWorldFrame";
 import { actorPointInModelSpace } from "../perform/internal/actorPointInModelSpace";
 import { actorAimPoints } from "../perform/internal/actorAimPoints";
-import { gazeChainJointsImplementation } from "../kinematics/internal/gazeChainJointsImplementation";
 import { synthesizeActorReach } from "../perform/internal/synthesizeActorReach";
 import { AutoMovieEngineAir } from "../physics/AutoMovieEngineAir";
 import { GAIT_SAMPLES } from "./internal/GAIT_SAMPLES";
@@ -215,7 +214,7 @@ export namespace AutoMovieEnginePerformance {
           return {
             skeleton: ctx.skeleton,
             root: null,
-            joints: gazeChainJointsImplementation.run({
+            joints: AutoMovieEngineKinematics.gazeChainJoints({
               rig: ctx.rig ?? null,
               flexionDeg: -pitchDeg,
               twistDeg: yawDeg,

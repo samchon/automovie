@@ -11,7 +11,7 @@ import type {
 
 import { AutoMovieEngineKinematics } from "../../kinematics/AutoMovieEngineKinematics";
 import { AutoMovieEngineSwingTwistRange } from "../../kinematics/AutoMovieEngineSwingTwistRange";
-import { AutoMovieEngineJointRomScan } from "./AutoMovieEngineJointRomScan";
+import { SWING_TWIST_EDGE } from "./SWING_TWIST_EDGE";
 
 /*
  * Project one joint, given as its bone and its three clinical angles, into its
@@ -68,7 +68,7 @@ export function clampJointRomValues(
       AutoMovieEngineSwingTwistRange.read(q, range);
     if (
       AutoMovieEngineSwingTwistRange.overshoot(q, constraint, range, reading) <=
-      AutoMovieEngineJointRomScan.SWING_TWIST_EDGE
+      SWING_TWIST_EDGE
     )
       return sanitized;
     const projected: IAutoMovieQuaternion =

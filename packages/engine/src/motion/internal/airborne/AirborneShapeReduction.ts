@@ -7,7 +7,6 @@ import type {
 
 import { AutoMovieEngineKinematics } from "../../../kinematics/AutoMovieEngineKinematics";
 import type { AutoMovieEngineKinematicsTypes } from "../../../kinematics/AutoMovieEngineKinematicsTypes";
-import { resolveMomentumRates } from "../../../kinematics/internal/resolveMomentumRates";
 import { AutoMovieEnginePhysicalInertiaTensor } from "../../../physics/AutoMovieEnginePhysicalInertiaTensor";
 
 /*
@@ -61,7 +60,12 @@ export function AirborneShapeReduction(
         bones: AirborneShapeReduction.IBones,
         rates: AirborneShapeReduction.IRates,
       ): IAutoMovieBodyMomentum {
-        return resolveMomentumRates(model, posed, bones, rates);
+        return AutoMovieEngineKinematics.resolveAutoMovieMomentumRates(
+          model,
+          posed,
+          bones,
+          rates,
+        );
       },
       admit,
     };

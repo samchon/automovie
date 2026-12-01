@@ -9,7 +9,6 @@ import type {
 
 import { AutoMovieEngineBoneIndex } from "../../../kinematics/AutoMovieEngineBoneIndex";
 import { AutoMovieEngineKinematics } from "../../../kinematics/AutoMovieEngineKinematics";
-import { resolveBoneRates } from "../../../kinematics/internal/resolveBoneRates";
 import { physicalInertiaFactor } from "../../../physics/internal/physicalInertiaFactor";
 import type { AutoMovieEngineMotionAirborneRotation } from "../../AutoMovieEngineMotionAirborneRotation";
 import { AirborneShapeInertia } from "./AirborneShapeInertia";
@@ -48,7 +47,9 @@ export function AirborneConstantShapeHistory(
     ): IAutoMovieVector3 | undefined =>
       bone === undefined ? undefined : { x: 0, y: 0, z: 0 },
   );
-  const rates: ReturnType<typeof resolveBoneRates> = resolveBoneRates(
+  const rates: ReturnType<
+    typeof AutoMovieEngineKinematics.resolveAutoMovieBoneRates
+  > = AutoMovieEngineKinematics.resolveAutoMovieBoneRates(
     AutoMovieEngineKinematics.indexSkeletonTopology(rig),
     bones,
     local,

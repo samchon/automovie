@@ -1,4 +1,4 @@
-import { AutoMovieEngineRigAngle } from "../../rom/internal/AutoMovieEngineRigAngle";
+import { AutoMovieEngineKinematics } from "../AutoMovieEngineKinematics";
 import type { IPreparedJointConvention } from "./IPreparedJointConvention";
 
 /*
@@ -11,7 +11,7 @@ export function admitPreparedAngles(
   abduction: number | null,
   twist: number | null,
 ): void {
-  AutoMovieEngineRigAngle.toRigAngle(flexion, convention.frame?.flexion);
-  AutoMovieEngineRigAngle.toRigAngle(abduction, convention.frame?.abduction);
-  AutoMovieEngineRigAngle.toRigAngle(twist, convention.frame?.twist);
+  AutoMovieEngineKinematics.toRigAngle(flexion, convention.frame?.flexion);
+  AutoMovieEngineKinematics.toRigAngle(abduction, convention.frame?.abduction);
+  AutoMovieEngineKinematics.toRigAngle(twist, convention.frame?.twist);
 }

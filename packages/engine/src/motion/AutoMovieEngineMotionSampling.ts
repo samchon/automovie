@@ -25,8 +25,8 @@ import {
   type IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieEngineKinematics } from "../kinematics/AutoMovieEngineKinematics";
 import { pendingKernel } from "../internal/pendingKernel";
-import { poseJointCodecImplementation } from "../kinematics/internal/poseJointCodecImplementation";
 import { AutoMovieEngineBoneIndex } from "../kinematics/AutoMovieEngineBoneIndex";
 import { AutoMovieEngineKeyframeSearch } from "../math/AutoMovieEngineKeyframeSearch";
 import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
@@ -226,7 +226,7 @@ export namespace AutoMovieEngineMotionSampling {
     // beside the instant, from the same origin sample as the root's below.
     const codec: IAutoMoviePoseJointCodec.ICodec =
       prepared === undefined
-        ? poseJointCodecImplementation.create(rig)
+        ? AutoMovieEngineKinematics.poseJointCodec(rig)
         : typeof prepared === "function"
           ? prepared()
           : prepared;
@@ -805,7 +805,7 @@ export namespace AutoMovieEngineMotionSampling {
   ): (elapsed: number, pose: IAutoMoviePose) => IAutoMoviePose {
     const codec: IAutoMoviePoseJointCodec.ICodec =
       prepared === undefined
-        ? poseJointCodecImplementation.create(rig)
+        ? AutoMovieEngineKinematics.poseJointCodec(rig)
         : typeof prepared === "function"
           ? prepared()
           : prepared;

@@ -8,7 +8,7 @@ import type {
 
 import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
-import { AutoMovieEngineRigAngle } from "../../rom/internal/AutoMovieEngineRigAngle";
+import { AutoMovieEngineKinematics } from "../AutoMovieEngineKinematics";
 import { AutoMovieEngineSwingTwistBasis } from "../AutoMovieEngineSwingTwistBasis";
 
 /*
@@ -39,7 +39,7 @@ export function placeSwingTwistChart(
     state === undefined
       ? AutoMovieEngineMath.rotationBetween(basis.u, direction)
       : state.aim(direction);
-  const angle: number = AutoMovieEngineRigAngle.toRigAngle(
+  const angle: number = AutoMovieEngineKinematics.toRigAngle(
     place.twist,
     joint.frame?.twist,
   )!;

@@ -15,7 +15,6 @@ import { AutoMovieEngineKinematics } from "../kinematics/AutoMovieEngineKinemati
 import { AutoMovieEngineKinematicsJointRotation } from "../kinematics/AutoMovieEngineKinematicsJointRotation";
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { bilinearAngleBoxCandidates } from "../math/internal/bilinearAngleBoxCandidates";
-import { AutoMovieEngineRigAngle } from "../rom/internal/AutoMovieEngineRigAngle";
 import type { IAutoMovieEngineMotionJointProjectionPairReader } from "./IAutoMovieEngineMotionJointProjectionPairReader";
 import type { IAutoMovieEngineMotionWristChord } from "./IAutoMovieEngineMotionWristChord";
 import type { IJointProjectionClamp } from "./internal/IJointProjectionClamp";
@@ -129,11 +128,11 @@ export namespace AutoMovieEngineMotionJointProjection {
     const ranges: IAutoMovieAngleRange[] = box
       ? mobile.map((axis: AutoMovieClinicalAxis): IAutoMovieAngleRange => {
           const range: IAutoMovieAngleRange = constraint![axis]!;
-          const a: number = AutoMovieEngineRigAngle.toRigAngle(
+          const a: number = AutoMovieEngineKinematics.toRigAngle(
             range.min,
             props.frame?.[axis],
           )!;
-          const b: number = AutoMovieEngineRigAngle.toRigAngle(
+          const b: number = AutoMovieEngineKinematics.toRigAngle(
             range.max,
             props.frame?.[axis],
           )!;
@@ -256,13 +255,13 @@ export namespace AutoMovieEngineMotionJointProjection {
         dots[2]!(local),
         dots[1]!(local),
         dots[3]!(local),
-        AutoMovieEngineRigAngle.toRigAngle(
+        AutoMovieEngineKinematics.toRigAngle(
           reference[first],
           props.frame?.[first],
         ) ?? 0,
         second === undefined
           ? 0
-          : (AutoMovieEngineRigAngle.toRigAngle(
+          : (AutoMovieEngineKinematics.toRigAngle(
               reference[second],
               props.frame?.[second],
             ) ?? 0),

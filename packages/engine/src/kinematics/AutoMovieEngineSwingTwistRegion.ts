@@ -12,8 +12,6 @@ import type {
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
-import { AutoMovieEngineClinicalAngle } from "../rom/internal/AutoMovieEngineClinicalAngle";
-import { AutoMovieEngineRigAngle } from "../rom/internal/AutoMovieEngineRigAngle";
 import { AutoMovieEngineKinematics } from "./AutoMovieEngineKinematics";
 import { AutoMovieEngineSwingTwistBasis } from "./AutoMovieEngineSwingTwistBasis";
 import { swingTwistReachBound } from "./internal/swingTwistReachBound";
@@ -333,8 +331,8 @@ function widen(
   )
     return table;
   const ends: readonly number[] = [
-    AutoMovieEngineRigAngle.toRigAngle(twist.min, joint.frame?.twist)!,
-    AutoMovieEngineRigAngle.toRigAngle(twist.max, joint.frame?.twist)!,
+    AutoMovieEngineKinematics.toRigAngle(twist.min, joint.frame?.twist)!,
+    AutoMovieEngineKinematics.toRigAngle(twist.max, joint.frame?.twist)!,
   ];
   const low: number = Math.min(...ends);
   const high: number = Math.max(...ends);
@@ -438,7 +436,7 @@ function reached(
   for (const f of [first, 180 - first]) {
     // A branch outside the flexion interval is unreachable for every abduction.
     const clinical: number = AutoMovieEngineMath.nearestAngleAlias(
-      AutoMovieEngineClinicalAngle.toClinicalAngle(f, frame?.flexion)!,
+      AutoMovieEngineKinematics.toClinicalAngle(f, frame?.flexion)!,
       flexion,
     );
     if (clinical < flexion.min || clinical > flexion.max) continue;
@@ -465,7 +463,7 @@ function reached(
             free,
             abduction,
             clinical,
-            AutoMovieEngineRigAngle.toRigAngle(a, frame?.abduction)!,
+            AutoMovieEngineKinematics.toRigAngle(a, frame?.abduction)!,
           )
         )
           return true;
@@ -496,10 +494,7 @@ function admits(
   rigAbduction: number,
 ): boolean {
   const a: number = AutoMovieEngineMath.nearestAngleAlias(
-    AutoMovieEngineClinicalAngle.toClinicalAngle(
-      rigAbduction,
-      frame?.abduction,
-    )!,
+    AutoMovieEngineKinematics.toClinicalAngle(rigAbduction, frame?.abduction)!,
     abduction,
   );
   return (
