@@ -32,7 +32,12 @@ export namespace AutoMovieHumanHandDigitLaw {
     d: IAutoMovieHumanHandDigit,
     s: number,
   ): AutoMovieVector3Tuple {
-    return unit(sub(linePoint(d, s + 0.05), linePoint(d, s - 0.05)));
+    return AutoMovieHumanHandVector.unit(
+      AutoMovieHumanHandVector.sub(
+        linePoint(d, s + 0.05),
+        linePoint(d, s - 0.05),
+      ),
+    );
   }
 
   /** Axes across a digit's line: toward the thumb's side and through the hand. */
@@ -40,8 +45,12 @@ export namespace AutoMovieHumanHandDigitLaw {
     t: AutoMovieVector3Tuple,
   ): IAutoMovieHumanHandDigitLaw.DigitAxesResult {
     const k: number = t[1];
-    const b: AutoMovieVector3Tuple = unit([-k * t[0], 1 - k * t[1], -k * t[2]]);
-    return [b, cross(t, b)];
+    const b: AutoMovieVector3Tuple = AutoMovieHumanHandVector.unit([
+      -k * t[0],
+      1 - k * t[1],
+      -k * t[2],
+    ]);
+    return [b, AutoMovieHumanHandVector.cross(t, b)];
   }
 
   /**
@@ -84,7 +93,12 @@ export namespace AutoMovieHumanHandDigitLaw {
     ];
     const lengths: number[] = [0];
     for (let i: number = 1; i < points.length; i++)
-      lengths.push(lengths[i - 1]! + norm(sub(points[i]!, points[i - 1]!)));
+      lengths.push(
+        lengths[i - 1]! +
+          AutoMovieHumanHandVector.norm(
+            AutoMovieHumanHandVector.sub(points[i]!, points[i - 1]!),
+          ),
+      );
     const line: IAutoMovieNaturalCubicSpline[] = [0, 1, 2].map(
       (c: number): IAutoMovieNaturalCubicSpline =>
         AutoMovieEngineNaturalSpline.create(
@@ -123,30 +137,39 @@ export namespace AutoMovieHumanHandDigitLaw {
     for (let s: number = lengths[1]!; s < last; s += 0.25)
       if (
         Math.sqrt(size(s, 3) * size(s, 4)) >=
-        norm(sub(apex, linePoint(tube, s)))
+        AutoMovieHumanHandVector.norm(
+          AutoMovieHumanHandVector.sub(apex, linePoint(tube, s)),
+        )
       ) {
         cap = s;
         break;
       }
     function knots(c: number): [number, number][] {
       return [
-      [0, start === null ? kept[0]![c]! : c === 3 ? start.width : start.depth],
-      ...lengths
-        .slice(1)
-        .filter((s: number): boolean => s < cap - 1)
-        .map((s: number, i: number): [number, number] => [s, kept[i]![c]!]),
-      [cap, size(cap, c)],
-    ];
+        [
+          0,
+          start === null ? kept[0]![c]! : c === 3 ? start.width : start.depth,
+        ],
+        ...lengths
+          .slice(1)
+          .filter((s: number): boolean => s < cap - 1)
+          .map((s: number, i: number): [number, number] => [s, kept[i]![c]!]),
+        [cap, size(cap, c)],
+      ];
     }
-    tube.width = knots(3).map(
-      ([length, halfWidth]: [number, number]) => ({ length, halfWidth }),
-    );
-    tube.depth = knots(4).map(
-      ([length, halfDepth]: [number, number]) => ({ length, halfDepth }),
-    );
+    tube.width = knots(3).map(([length, halfWidth]: [number, number]) => ({
+      length,
+      halfWidth,
+    }));
+    tube.depth = knots(4).map(([length, halfDepth]: [number, number]) => ({
+      length,
+      halfDepth,
+    }));
     tube.cap = cap;
     const tip: AutoMovieVector3Tuple = lineTangent(tube, cap - 0.05);
-    const reach: number = norm(sub(apex, linePoint(tube, cap)));
+    const reach: number = AutoMovieHumanHandVector.norm(
+      AutoMovieHumanHandVector.sub(apex, linePoint(tube, cap)),
+    );
     const end: AutoMovieVector3Tuple = linePoint(tube, cap);
     tube.pole = [
       end[0] + reach * tip[0],
@@ -159,8 +182,14 @@ export namespace AutoMovieHumanHandDigitLaw {
     const [b, c] = digitAxes(lineTangent(tube, 0.1));
     const plain: [number, number][] = root.map(
       (p: AutoMovieVector3Tuple): [number, number] => {
-        const v: AutoMovieVector3Tuple = sub(p, centre);
-        return [dot(v, b), dot(v, c)];
+        const v: AutoMovieVector3Tuple = AutoMovieHumanHandVector.sub(
+          p,
+          centre,
+        );
+        return [
+          AutoMovieHumanHandVector.dot(v, b),
+          AutoMovieHumanHandVector.dot(v, c),
+        ];
       },
     );
     const area: number = plain.reduce(
@@ -170,7 +199,10 @@ export namespace AutoMovieHumanHandDigitLaw {
       },
       0,
     );
-    const turn: number = area >= 0 ? TWO_PI : -TWO_PI;
+    const turn: number =
+      area >= 0
+        ? AutoMovieHumanHandVector.TWO_PI
+        : -AutoMovieHumanHandVector.TWO_PI;
     tube.angles = Array.from(
       { length: n },
       (_: unknown, m: number): number => (turn * m) / n,
@@ -179,6 +211,3 @@ export namespace AutoMovieHumanHandDigitLaw {
     return tube;
   }
 }
-
-const { sub, dot, norm, unit, cross, TWO_PI }: typeof AutoMovieHumanHandVector =
-  AutoMovieHumanHandVector;

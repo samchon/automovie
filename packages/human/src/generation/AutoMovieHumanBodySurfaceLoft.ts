@@ -41,31 +41,36 @@ export namespace AutoMovieHumanBodySurfaceLoft {
     context: IAutoMovieHumanSurfaceContext,
     target: IAutoMovieLoftChain,
   ): void {
-    const phases: number[] = ownPhases(context, target);
-    const bottom: IAutoMovieHumanSurfaceBoundary = boundary(
+    const phases: number[] = AutoMovieHumanBodySurfacePhases.ownPhases(
       context,
       target,
-      "bottom",
     );
-    const top: IAutoMovieHumanSurfaceBoundary = boundary(
-      context,
-      target,
-      "top",
-    );
+    const bottom: IAutoMovieHumanSurfaceBoundary =
+      AutoMovieHumanBodySurfacePoles.boundary(context, target, "bottom");
+    const top: IAutoMovieHumanSurfaceBoundary =
+      AutoMovieHumanBodySurfacePoles.boundary(context, target, "top");
     // Retained caps use the actual source domain. Event-owned boundaries do
     // not restore a cut-away end, and legacy calibrated domes stay separate.
     const bottomTip: number | null =
-      bottom.kind === "pole" ? capHeight(target, "bottom") : null;
+      bottom.kind === "pole"
+        ? AutoMovieHumanBodySurfaceRead.capHeight(target, "bottom")
+        : null;
     const topTip: number | null =
-      top.kind === "pole" ? capHeight(target, "top") : null;
+      top.kind === "pole"
+        ? AutoMovieHumanBodySurfaceRead.capHeight(target, "top")
+        : null;
     const bottomY: number =
       bottomTip ??
-      (bottom.kind === "pole" ? domeBase(context, target, "bottom") : null) ??
-      endHeight(target, "bottom");
+      (bottom.kind === "pole"
+        ? AutoMovieHumanBodySurfacePoles.domeBase(context, target, "bottom")
+        : null) ??
+      AutoMovieHumanBodySurfaceRead.endHeight(target, "bottom");
     const topY: number =
       topTip ??
-      (top.kind === "pole" ? domeBase(context, target, "top") : null) ??
-      endHeight(target, "top");
+      (top.kind === "pole"
+        ? AutoMovieHumanBodySurfacePoles.domeBase(context, target, "top")
+        : null) ??
+      AutoMovieHumanBodySurfaceRead.endHeight(target, "top");
     // Bisection stations, refined where the rings pass near an opening. A
     // A legacy zero end can be omitted. A source-owned positive principal
     // section is already inside its true pole and must remain in the loft.
@@ -122,26 +127,40 @@ export namespace AutoMovieHumanBodySurfaceLoft {
       ) {
         ringPhases.push(
           end.kind === "inherited"
-            ? inheritedPhases(context, target, y, end.ring)
+            ? AutoMovieHumanBodySurfacePhases.inheritedPhases(
+                context,
+                target,
+                y,
+                end.ring,
+              )
             : phases,
         );
         return end.ring;
       }
 
       ringPhases.push(phases);
-      return ringVertices(context, target, y, phases);
+      return AutoMovieHumanBodySurfaceRead.ringVertices(
+        context,
+        target,
+        y,
+        phases,
+      );
     });
 
     // Bands between consecutive stations, grouped by principal interval.
     for (let k: number = 0; k + 1 < heights.length; k++) {
       AutoMovieHumanLoftMesh.group(
         context.mesh,
-        interval(target, heights[k]!, heights[k + 1]!),
+        AutoMovieHumanBodySurfaceRead.interval(
+          target,
+          heights[k]!,
+          heights[k + 1]!,
+        ),
       );
       // Rings with one shared phase set join by a band, leaving out the
       // cells inside a root loop; inherited rings join by a zipper.
       if (ringPhases[k] === ringPhases[k + 1])
-        cells(
+        AutoMovieHumanBodySurfacePoles.cells(
           context,
           target,
           rings[k]!,
@@ -151,7 +170,7 @@ export namespace AutoMovieHumanBodySurfaceLoft {
           ringPhases[k]!,
         );
       else
-        zipped(
+        AutoMovieHumanBodySurfacePoles.zipped(
           context,
           target,
           rings[k]!,
@@ -175,9 +194,14 @@ export namespace AutoMovieHumanBodySurfaceLoft {
       );
     }
     if (bottom.kind === "pole" && !wound("bottom"))
-      pole(context, target, "bottom", rings[0]!);
+      AutoMovieHumanBodySurfacePoles.pole(context, target, "bottom", rings[0]!);
     if (top.kind === "pole" && !wound("top"))
-      pole(context, target, "top", rings[rings.length - 1]!);
+      AutoMovieHumanBodySurfacePoles.pole(
+        context,
+        target,
+        "top",
+        rings[rings.length - 1]!,
+      );
     if (bottom.kind === "root")
       context.ends.set(target.name, {
         ring: rings[0]!,
@@ -199,8 +223,14 @@ export namespace AutoMovieHumanBodySurfaceLoft {
     context: IAutoMovieHumanSurfaceContext,
     appendage: IAutoMovieHumanSurfaceAppendage,
   ): void {
-    const base: IAutoMovieLoftChain = chain(context, appendage.base);
-    const own: IAutoMovieLoftChain = chain(context, appendage.chain);
+    const base: IAutoMovieLoftChain = AutoMovieHumanBodySurfaceRead.chain(
+      context,
+      appendage.base,
+    );
+    const own: IAutoMovieLoftChain = AutoMovieHumanBodySurfaceRead.chain(
+      context,
+      appendage.chain,
+    );
     const end = context.ends.get(appendage.chain);
     if (end === undefined)
       throw new Error(
@@ -349,7 +379,10 @@ export namespace AutoMovieHumanBodySurfaceLoft {
     end: "bottom" | "top",
   ): boolean {
     const source: ReturnType<typeof AutoMovieEngineLoftSection.phase> =
-      AutoMovieEngineLoftSection.phase(target, endHeight(target, end));
+      AutoMovieEngineLoftSection.phase(
+        target,
+        AutoMovieHumanBodySurfaceRead.endHeight(target, end),
+      );
     if (source === null) return false;
     const first: readonly number[] = source(0).p;
     return [Math.PI / 2, Math.PI, (3 * Math.PI) / 2].some(
@@ -360,21 +393,3 @@ export namespace AutoMovieHumanBodySurfaceLoft {
     );
   }
 }
-
-const {
-  chain,
-  endHeight,
-  capHeight,
-  interval,
-  ringVertices,
-}: typeof AutoMovieHumanBodySurfaceRead = AutoMovieHumanBodySurfaceRead;
-const {
-  boundary,
-  cells,
-  domeBase,
-  pole,
-  zipped,
-}: typeof AutoMovieHumanBodySurfacePoles = AutoMovieHumanBodySurfacePoles;
-
-const { inheritedPhases, ownPhases }: typeof AutoMovieHumanBodySurfacePhases =
-  AutoMovieHumanBodySurfacePhases;

@@ -66,8 +66,6 @@ export namespace AutoMovieHumanLegLaw {
     sign: 1 | -1,
     inputs: IAutoMovieHumanLegConstruction.IInputs,
   ): IAutoMovieHumanLegLaw.IFamily {
-    const prior: IAutoMovieHumanLegPrior.IPrior = AutoMovieHumanLegPrior.PRIOR;
-
     // Keys in the canonical frame.
     const ankleWorld: AutoMovieVector3Tuple[] = AutoMovieHumanLegAnkleSeam.ring(
       calibration,
@@ -84,7 +82,10 @@ export namespace AutoMovieHumanLegLaw {
     function planar(
       ring: readonly AutoMovieVector3Tuple[],
     ): [number, number][] {
-      return ring.map((p: AutoMovieVector3Tuple): [number, number] => [p[0], p[2]]);
+      return ring.map((p: AutoMovieVector3Tuple): [number, number] => [
+        p[0],
+        p[2],
+      ]);
     }
     const ankle: [number, number][] = planar(ankleWorld);
     const crotch: [number, number][] = crotchWorld.map(
@@ -106,13 +107,23 @@ export namespace AutoMovieHumanLegLaw {
 
     // The prior's channels.
     function spline(values: readonly number[]): IAutoMovieNaturalCubicSpline {
-      return AutoMovieEngineNaturalSpline.create(prior.stations, values);
+      return AutoMovieEngineNaturalSpline.create(
+        AutoMovieHumanLegPrior.PRIOR.stations,
+        values,
+      );
     }
-    const shape: IAutoMovieNaturalCubicSpline[] = prior.shape[0]!.map(
-      (_: number, k: number): IAutoMovieNaturalCubicSpline =>
-        spline(prior.shape.map((row: readonly number[]): number => row[k]!)),
+    const shape: IAutoMovieNaturalCubicSpline[] =
+      AutoMovieHumanLegPrior.PRIOR.shape[0]!.map(
+        (_: number, k: number): IAutoMovieNaturalCubicSpline =>
+          spline(
+            AutoMovieHumanLegPrior.PRIOR.shape.map(
+              (row: readonly number[]): number => row[k]!,
+            ),
+          ),
+      );
+    const profile: IAutoMovieNaturalCubicSpline = spline(
+      AutoMovieHumanLegPrior.PRIOR.profile,
     );
-    const profile: IAutoMovieNaturalCubicSpline = spline(prior.profile);
 
     // Radius keys: the ankle ring's own radius, then each tape against the
     // hull of the section it wraps.
@@ -129,9 +140,9 @@ export namespace AutoMovieHumanLegLaw {
     // flare: the crotch ring is the skin's way into the trunk, not a section of
     // the thigh, and only the last reach hands over to it.
     const thigh: [number, number] = key(
-      prior.thigh.station,
+      AutoMovieHumanLegPrior.PRIOR.thigh.station,
       inputs.thigh,
-      prior.thigh.ratio,
+      AutoMovieHumanLegPrior.PRIOR.thigh.ratio,
     );
     const keys: [number, number][] = [
       [
@@ -139,8 +150,16 @@ export namespace AutoMovieHumanLegLaw {
         Math.log(ankleSection.radius / length) -
           AutoMovieEngineNaturalSpline.evaluate(profile, 0),
       ],
-      key(prior.calf.station, inputs.calf, prior.calf.ratio),
-      key(prior.knee.station, inputs.knee, prior.knee.ratio),
+      key(
+        AutoMovieHumanLegPrior.PRIOR.calf.station,
+        inputs.calf,
+        AutoMovieHumanLegPrior.PRIOR.calf.ratio,
+      ),
+      key(
+        AutoMovieHumanLegPrior.PRIOR.knee.station,
+        inputs.knee,
+        AutoMovieHumanLegPrior.PRIOR.knee.ratio,
+      ),
       thigh,
       [LAST_INTERIOR, thigh[1]],
     ];
@@ -160,7 +179,7 @@ export namespace AutoMovieHumanLegLaw {
       },
       inputs,
       profile,
-      forward: spline(prior.forward),
+      forward: spline(AutoMovieHumanLegPrior.PRIOR.forward),
       axis: axisCurves(),
       shape,
       correction: AutoMovieEngineNaturalSpline.create(
@@ -175,11 +194,11 @@ export namespace AutoMovieHumanLegLaw {
     family.crotchOffset = {
       forward:
         crotchSection.centre[0] +
-        prior.ring.forward * length -
+        AutoMovieHumanLegPrior.PRIOR.ring.forward * length -
         reached.centre[0],
       lateral:
         crotchSection.centre[1] +
-        prior.ring.lateral * length -
+        AutoMovieHumanLegPrior.PRIOR.ring.lateral * length -
         reached.centre[1],
     };
 
@@ -231,15 +250,17 @@ export namespace AutoMovieHumanLegLaw {
 
   /** The axis's lateral curves, one per term of the prior's line. */
   export function axisCurves(): IAutoMovieNaturalCubicSpline[] {
-    const prior: IAutoMovieHumanLegPrior.IPrior = AutoMovieHumanLegPrior.PRIOR;
     return [
-      prior.lateral.offset,
-      prior.lateral.leg,
-      prior.lateral.hip,
-      prior.lateral.sex,
+      AutoMovieHumanLegPrior.PRIOR.lateral.offset,
+      AutoMovieHumanLegPrior.PRIOR.lateral.leg,
+      AutoMovieHumanLegPrior.PRIOR.lateral.hip,
+      AutoMovieHumanLegPrior.PRIOR.lateral.sex,
     ].map(
       (values: readonly number[]): IAutoMovieNaturalCubicSpline =>
-        AutoMovieEngineNaturalSpline.create(prior.stations, values),
+        AutoMovieEngineNaturalSpline.create(
+          AutoMovieHumanLegPrior.PRIOR.stations,
+          values,
+        ),
     );
   }
 
@@ -306,7 +327,7 @@ export namespace AutoMovieHumanLegLaw {
     const R: number =
       L * Math.exp(value(family.profile) + value(family.correction));
     const inner: number = R * radii[(3 * AutoMovieHumanLegSampling.ORDER) / 4]!;
-    const lean: number = smooth(
+    const lean: number = AutoMovieHumanLegVector.smooth(
       (u - THIGH_FROM) / (LAST_INTERIOR - THIGH_FROM),
     );
     const axis: number =
@@ -342,7 +363,7 @@ export namespace AutoMovieHumanLegLaw {
   ): AutoMovieVector3Tuple[] {
     const u: number = (s - family.bottom) / family.length;
     const b: IAutoMovieHumanLegLaw.IBare = bare(family, u);
-    const low: number = 1 - smooth(u / ANKLE_REACH);
+    const low: number = 1 - AutoMovieHumanLegVector.smooth(u / ANKLE_REACH);
     const f: IAutoMovieHumanLegAxis.IFrame = frame ?? {
       origin: [b.centre[0], s, b.centre[1]],
       u: [1, 0, 0],
@@ -350,8 +371,14 @@ export namespace AutoMovieHumanLegLaw {
       n: [0, 1, 0],
     };
     const centre: AutoMovieVector3Tuple = [b.centre[0], s, b.centre[1]];
-    const cx: number = dot(sub(centre, f.origin), f.u);
-    const cz: number = dot(sub(centre, f.origin), f.v);
+    const cx: number = AutoMovieHumanLegVector.dot(
+      AutoMovieHumanLegVector.sub(centre, f.origin),
+      f.u,
+    );
+    const cz: number = AutoMovieHumanLegVector.dot(
+      AutoMovieHumanLegVector.sub(centre, f.origin),
+      f.v,
+    );
     return AutoMovieHumanLegSampling.PHASES.map(
       (t: number, m: number): AutoMovieVector3Tuple => {
         const r: number = b.radii[m]! + low * family.ankleResidual[m]!;
@@ -366,5 +393,3 @@ export namespace AutoMovieHumanLegLaw {
     );
   }
 }
-
-const { dot, smooth, sub } = AutoMovieHumanLegVector;

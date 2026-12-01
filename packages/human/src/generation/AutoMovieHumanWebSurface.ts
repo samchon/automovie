@@ -68,17 +68,19 @@ export namespace AutoMovieHumanWebSurface {
 
     // A margin's lip at a depth past the ring, as a share of its radius; past
     // the pinch above the ring for a share below zero.
-    function lip(
-      web: IAutoMovieHumanWeb,
-      side: number,
-      share: number,
-    ): Vec3 {
+    function lip(web: IAutoMovieHumanWeb, side: number, share: number): Vec3 {
       const theta: number = Math.asin(Math.min(1, Math.max(-1, share)));
-      return add(
-        scale(add(web.A, web.B), 0.5),
-        add(
-          scale(web.xi, side * web.rho * Math.cos(theta)),
-          scale(web.ea, web.rho * Math.sin(theta)),
+      return AutoMovieHumanHandVector.plus(
+        AutoMovieHumanHandVector.scale(
+          AutoMovieHumanHandVector.plus(web.A, web.B),
+          0.5,
+        ),
+        AutoMovieHumanHandVector.plus(
+          AutoMovieHumanHandVector.scale(
+            web.xi,
+            side * web.rho * Math.cos(theta),
+          ),
+          AutoMovieHumanHandVector.scale(web.ea, web.rho * Math.sin(theta)),
         ),
       );
     }
@@ -102,8 +104,8 @@ export namespace AutoMovieHumanWebSurface {
         const u: number = Math.sqrt(Math.max(0, (h + x) / 2));
         const v: number =
           Math.sign(col.side) * Math.sqrt(Math.max(0, (h - x) / 2));
-        return add(
-          sub(own.own(col.web.rho * u * u), col.web.S),
+        return AutoMovieHumanHandVector.plus(
+          AutoMovieHumanHandVector.sub(own.own(col.web.rho * u * u), col.web.S),
           lip(col.web, Math.sign(v) || col.side, 1 - v * v),
         );
       }
@@ -124,25 +126,34 @@ export namespace AutoMovieHumanWebSurface {
       const { top, bottom, atTop, atBottom }: IEnds = end;
       const x: number = levelOf(r, own, col.web);
       const f: number = (x - top) / (bottom - top);
-      return add(
+      return AutoMovieHumanHandVector.plus(
         at(x),
-        add(scale(sub(col.p, atTop), 1 - f), scale(sub(col.q, atBottom), f)),
+        AutoMovieHumanHandVector.plus(
+          AutoMovieHumanHandVector.scale(
+            AutoMovieHumanHandVector.sub(col.p, atTop),
+            1 - f,
+          ),
+          AutoMovieHumanHandVector.scale(
+            AutoMovieHumanHandVector.sub(col.q, atBottom),
+            f,
+          ),
+        ),
       );
     }
 
     // A column away from the webs: the Hermite from the parent's surface to
     // the child's, its rows at the same depths as the chart's levels.
-    function plainAt(
-      col: IAutoMovieHumanWebColumnPlain,
-    ): ((r: number) => Vec3) {
-      const L: number = norm(sub(col.q, col.p));
+    function plainAt(col: IAutoMovieHumanWebColumnPlain): (r: number) => Vec3 {
+      const L: number = AutoMovieHumanHandVector.norm(
+        AutoMovieHumanHandVector.sub(col.q, col.p),
+      );
       // The quintic Hermite between the two pieces' copied jets at the
       // column's own speed L: it meets the parent's ring and the child's
       // section with their station curves' tangent and curvature, so neither
       // end is a crease ring (G2; a cubic matched tangents only).
       const [, o1, o2] = AutoMovieHumanSeam.adopt(col.from, L);
       const [, d1, d2] = AutoMovieHumanSeam.adopt(col.to, L);
-      const curve = sampled(
+      const curve = AutoMovieHumanWebCurve.sampled(
         (u: number): Vec3 =>
           AutoMovieHumanSeam.quintic(
             [col.p, o1, o2],
@@ -152,7 +163,10 @@ export namespace AutoMovieHumanWebSurface {
           ) as Vec3,
         col.o,
       );
-      const total: number = dot(sub(col.q, col.p), col.o);
+      const total: number = AutoMovieHumanHandVector.dot(
+        AutoMovieHumanHandVector.sub(col.q, col.p),
+        col.o,
+      );
       const crest: number = Math.min(col.rho, (total * crestRow) / rows);
       return (r: number): Vec3 =>
         curve(
@@ -170,16 +184,6 @@ export namespace AutoMovieHumanWebSurface {
    */
   const CREST_ROWS: number = 2;
 }
-
-const {
-  sub,
-  plus: add,
-  scale,
-  dot,
-  norm,
-}: typeof AutoMovieHumanHandVector = AutoMovieHumanHandVector;
-
-const { sampled }: typeof AutoMovieHumanWebCurve = AutoMovieHumanWebCurve;
 
 type Vec3 = AutoMovieVector3Tuple;
 

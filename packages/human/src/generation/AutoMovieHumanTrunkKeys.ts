@@ -58,12 +58,17 @@ export namespace AutoMovieHumanTrunkKeys {
     st: IAutoMovieHumanTrunkState,
   ): IAutoMovieHumanTrunkKey[] {
     const h: IAutoMovieHumanTrunkKeys.Heights = heights(ctx, st);
-    const K: typeof AutoMovieHumanTrunkShapes = AutoMovieHumanTrunkShapes;
     const S: number = ctx.fixed.stature;
     const share: number = AutoMovieHumanTrunkGuides.SHARE.anteriorAxillary;
 
     return [
-      K.key(ctx.fixed.crotch, st.groin, K.CROTCH, S, share),
+      AutoMovieHumanTrunkShapes.key(
+        ctx.fixed.crotch,
+        st.groin,
+        AutoMovieHumanTrunkShapes.CROTCH,
+        S,
+        share,
+      ),
 
       // The buttock point's back at the buttock's depth over the hip breadth
       // (ANSUR II): the base reaches the gluteal mass's measured depth, so the
@@ -71,32 +76,62 @@ export namespace AutoMovieHumanTrunkKeys {
       // this place the base's back ran through the crotch and the high hip,
       // far inside, and the relief's peaked profile carried the whole depth
       // as a cone with a folded band under it.
-      K.key(ctx.buttock, st.widths.buttock, K.BUTTOCK, S, share),
+      AutoMovieHumanTrunkShapes.key(
+        ctx.buttock,
+        st.widths.buttock,
+        AutoMovieHumanTrunkShapes.BUTTOCK,
+        S,
+        share,
+      ),
 
       // No front place at the high hip: its tape fixes the girth there, and the
       // abdominal wall's front runs from the buttock row to the waist.
       {
-        ...K.key(h.highHip, st.widths.highHip, K.HIGH_HIP, S, share),
+        ...AutoMovieHumanTrunkShapes.key(
+          h.highHip,
+          st.widths.highHip,
+          AutoMovieHumanTrunkShapes.HIGH_HIP,
+          S,
+          share,
+        ),
         front: null,
       },
-      K.key(h.waist, st.widths.waist, K.WAIST, S, share),
-      K.key(h.fold, st.widths.fold, K.FOLD, S, share),
-      K.key(h.bust, st.widths.bust, K.BUST, S, share),
-      K.key(
+      AutoMovieHumanTrunkShapes.key(
+        h.waist,
+        st.widths.waist,
+        AutoMovieHumanTrunkShapes.WAIST,
+        S,
+        share,
+      ),
+      AutoMovieHumanTrunkShapes.key(
+        h.fold,
+        st.widths.fold,
+        AutoMovieHumanTrunkShapes.FOLD,
+        S,
+        share,
+      ),
+      AutoMovieHumanTrunkShapes.key(
+        h.bust,
+        st.widths.bust,
+        AutoMovieHumanTrunkShapes.BUST,
+        S,
+        share,
+      ),
+      AutoMovieHumanTrunkShapes.key(
         ctx.axilla,
-        K.AXILLA_WIDTH * st.widths.bust,
-        K.AXILLA,
+        AutoMovieHumanTrunkShapes.AXILLA_WIDTH * st.widths.bust,
+        AutoMovieHumanTrunkShapes.AXILLA,
         S,
         st.anterior,
       ),
       {
         y: ctx.shoulderY,
         width: st.shoulderZ,
-        middle: K.SHOULDER.middle * S,
-        front: K.SHOULDER.front * S,
-        back: K.SHOULDER.back * S,
-        squareFront: K.SHOULDER.squareFront,
-        squareBack: K.SHOULDER.squareBack,
+        middle: AutoMovieHumanTrunkShapes.SHOULDER.middle * S,
+        front: AutoMovieHumanTrunkShapes.SHOULDER.front * S,
+        back: AutoMovieHumanTrunkShapes.SHOULDER.back * S,
+        squareFront: AutoMovieHumanTrunkShapes.SHOULDER.squareFront,
+        squareBack: AutoMovieHumanTrunkShapes.SHOULDER.squareBack,
         anterior: share,
       },
       {
@@ -105,8 +140,8 @@ export namespace AutoMovieHumanTrunkKeys {
         middle: ctx.seat.middle,
         front: ctx.seat.front[0],
         back: ctx.seat.back[0],
-        squareFront: K.SHOULDER.squareFront,
-        squareBack: K.SHOULDER.squareBack,
+        squareFront: AutoMovieHumanTrunkShapes.SHOULDER.squareFront,
+        squareBack: AutoMovieHumanTrunkShapes.SHOULDER.squareBack,
         anterior: share,
       },
     ];

@@ -49,13 +49,20 @@ export namespace AutoMovieHumanSternalNotch {
   export function feature(
     at: IAutoMovieHumanTrunkFeatureFrame.IFrame,
   ): IAutoMovieHumanTrunkFeature {
-    const P: typeof AutoMovieHumanSternalNotchProfile =
-      AutoMovieHumanSternalNotchProfile;
-
     return {
       frame: at,
-      height: (u: number, v: number): number => P.height(u, v),
-      reach: { u: [-P.HALF, P.HALF], v: [-P.LOWER, P.UPPER] },
+      height: (u: number, v: number): number =>
+        AutoMovieHumanSternalNotchProfile.height(u, v),
+      reach: {
+        u: [
+          -AutoMovieHumanSternalNotchProfile.HALF,
+          AutoMovieHumanSternalNotchProfile.HALF,
+        ],
+        v: [
+          -AutoMovieHumanSternalNotchProfile.LOWER,
+          AutoMovieHumanSternalNotchProfile.UPPER,
+        ],
+      },
       apex: [0, 0],
     };
   }
@@ -73,17 +80,27 @@ export namespace AutoMovieHumanSternalNotch {
     base: IAutoMovieHumanTrunkReliefNet.IBase,
     halfPhase: number,
   ): IAutoMovieLoftRelief {
-    const P: typeof AutoMovieHumanSternalNotchProfile =
-      AutoMovieHumanSternalNotchProfile;
     const y: number = at.origin[1];
 
     return AutoMovieHumanTrunkReliefNet.fromFeature(
       "trunk.sternalNotch",
       feature(at),
       {
-        stations: { start: y - P.LOWER, end: y + P.UPPER },
-        phases: { start: 2 * Math.PI - halfPhase, end: 2 * Math.PI + halfPhase },
-        apex: { station: P.LOWER / (P.LOWER + P.UPPER), phase: 0.5 },
+        stations: {
+          start: y - AutoMovieHumanSternalNotchProfile.LOWER,
+          end: y + AutoMovieHumanSternalNotchProfile.UPPER,
+        },
+        phases: {
+          start: 2 * Math.PI - halfPhase,
+          end: 2 * Math.PI + halfPhase,
+        },
+        apex: {
+          station:
+            AutoMovieHumanSternalNotchProfile.LOWER /
+            (AutoMovieHumanSternalNotchProfile.LOWER +
+              AutoMovieHumanSternalNotchProfile.UPPER),
+          phase: 0.5,
+        },
       },
       base,
     );

@@ -220,14 +220,13 @@ export namespace AutoMovieHumanHeadLandmarks {
     function ellipse(y: number): number {
       return centre + (L / 2) * AutoMovieHumanHeadMath.crownShare(y, g, top);
     }
-    const base: (y: number) => number = line;
     // `[height, forward place]` of each landmark of the profile.
     const profileSites: P2[] = [
       [menton, pgx - turn],
       [contourGn[1], contourGn[0]],
       [pg, pgx],
       [li[1], li[0]],
-      [sto, base(sto)],
+      [sto, line(sto)],
       [ls[1], ls[0]],
       [sn, snx],
       [n, nx],
@@ -240,10 +239,11 @@ export namespace AutoMovieHumanHeadLandmarks {
       (point: P2, i: number, all: P2[]): boolean =>
         i === 0 || point[0] !== all[i - 1]![0],
     );
-    const profile: IAutoMovieNaturalCubicSpline = AutoMovieEngineNaturalSpline.create(
-      knots.map((p2: P2): number => p2[0]),
-      knots.map((p2: P2): number => p2[1] - ellipse(p2[0])),
-    );
+    const profile: IAutoMovieNaturalCubicSpline =
+      AutoMovieEngineNaturalSpline.create(
+        knots.map((p2: P2): number => p2[0]),
+        knots.map((p2: P2): number => p2[1] - ellipse(p2[0])),
+      );
     function along(y: number): number {
       return ellipse(y) + AutoMovieEngineNaturalSpline.evaluate(profile, y);
     }
@@ -283,7 +283,10 @@ export namespace AutoMovieHumanHeadLandmarks {
     const lead: number = prn[0] - along(prn[1]);
     // The ball and the ridge meet at the tip by a soft maximum, which stands
     // out of the lead by the ridge's share there.
-    const ridge: number = AutoMovieEngineNaturalSpline.evaluate(compiled.profile, 0);
+    const ridge: number = AutoMovieEngineNaturalSpline.evaluate(
+      compiled.profile,
+      0,
+    );
     const tipUnion: number =
       (ridge ** AutoMovieHumanHeadNose.NOSE + 1) **
       (1 / AutoMovieHumanHeadNose.NOSE);
@@ -350,7 +353,7 @@ export namespace AutoMovieHumanHeadLandmarks {
         nasion: [nx, n],
         pronasale: prn,
         subnasale: [snx, sn],
-        stomion: [base(sto), sto],
+        stomion: [line(sto), sto],
         labraleSuperius: ls,
         labraleInferius: li,
         pogonion: [pgx, pg],

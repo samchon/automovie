@@ -65,12 +65,6 @@ type IAddress = IAutoMovieHumanFootPath.IAddress;
 type IMinimum = IAutoMovieHumanFootPath.IMinimum;
 
 /*
- * The display reader shares bounded searches and source ring evaluation.
- */
-const { minimum, path }: typeof AutoMovieHumanFootPath =
-  AutoMovieHumanFootPath;
-
-/*
  * Prepare rising source stations; each ball is the closest retained plantar
  * sample below its own MTP.
  */
@@ -136,7 +130,7 @@ function side(
   let heel: ISideHeel | undefined;
   for (let path: number = 0; path < hind.length; path++) {
     const address: IAddress = hind[path]!;
-    const result: IMinimum = minimum(
+    const result: IMinimum = AutoMovieHumanFootPath.minimum(
       address,
       (point: AutoMovieVector3Tuple): number =>
         along(point) <= 0 ? point[1] : Infinity,
@@ -151,12 +145,10 @@ function side(
     throw new Error(`Canonical ${own} foot has no posterior plantar sample`);
   // A ball belongs to the nearest retained plantar source point beneath its
   // own MTP, not to an obsolete forefoot chain ordinal or reversed end ring.
-  function plantar(
-    centre: AutoMovieVector3Tuple,
-  ): ISidePlantarResult {
+  function plantar(centre: AutoMovieVector3Tuple): ISidePlantarResult {
     let best: ISideBest | undefined;
     for (let index: number = 0; index < front.length; index++) {
-      const result: IMinimum = minimum(
+      const result: IMinimum = AutoMovieHumanFootPath.minimum(
         front[index]!,
         (point: AutoMovieVector3Tuple): number =>
           point[1] <= centre[1]
@@ -180,7 +172,10 @@ function side(
   const lateralPath: number = lateralPoint.path;
   const medial: IMinimum = medialPoint.result;
   const lateral: IMinimum = lateralPoint.result;
-  if (Math.abs(medial.score) === Infinity || Math.abs(lateral.score) === Infinity)
+  if (
+    Math.abs(medial.score) === Infinity ||
+    Math.abs(lateral.score) === Infinity
+  )
     throw new Error(`Canonical ${own} foot lacks plantar metatarsal samples`);
   const heelResult: ISideHeelResult = heel;
 
@@ -194,7 +189,10 @@ function side(
   ]) {
     let best: IMinimum | undefined;
     for (const address of [...hind, ...front]) {
-      const candidate: IMinimum = minimum(address, objective);
+      const candidate: IMinimum = AutoMovieHumanFootPath.minimum(
+        address,
+        objective,
+      );
       if (best === undefined || candidate.score < best.score) best = candidate;
     }
     extrema.push(best!);
@@ -230,11 +228,11 @@ function side(
   }
   const hindPaths: IAutoMovieHumanFootSurface.IPath[] = hind.map(
     (address: IAddress): IAutoMovieHumanFootSurface.IPath =>
-      path(address, phases, scale),
+      AutoMovieHumanFootPath.path(address, phases, scale),
   );
   const frontPaths: IAutoMovieHumanFootSurface.IPath[] = front.map(
     (address: IAddress): IAutoMovieHumanFootSurface.IPath =>
-      path(address, phases, scale),
+      AutoMovieHumanFootPath.path(address, phases, scale),
   );
   frontPaths[0] = structuredClone(hindPaths[hindPaths.length - 1]!);
   const landmarks: Record<
@@ -280,9 +278,7 @@ function side(
   for (const name of ["plantarHeel", "medialBall", "lateralBall"] as const) {
     const address: IAutoMovieHumanFootSurface.ILandmark = landmarks[name];
     heights[name] =
-      modules[address.module].paths[address.path]!.points[
-        address.point
-      ]![1];
+      modules[address.module].paths[address.path]!.points[address.point]![1];
   }
   return {
     ...modules,
@@ -363,14 +359,32 @@ function freeze<T extends object>(value: T): T {
   return value;
 }
 
-interface ISideHeel { path: number; result: IMinimum }
+interface ISideHeel {
+  path: number;
+  result: IMinimum;
+}
 
-interface ISidePlantarResult { path: number; result: IMinimum }
+interface ISidePlantarResult {
+  path: number;
+  result: IMinimum;
+}
 
-interface ISideBest { path: number; result: IMinimum }
+interface ISideBest {
+  path: number;
+  result: IMinimum;
+}
 
-interface ISideMedialPoint { path: number; result: IMinimum }
+interface ISideMedialPoint {
+  path: number;
+  result: IMinimum;
+}
 
-interface ISideLateralPoint { path: number; result: IMinimum }
+interface ISideLateralPoint {
+  path: number;
+  result: IMinimum;
+}
 
-interface ISideHeelResult { path: number; result: IMinimum }
+interface ISideHeelResult {
+  path: number;
+  result: IMinimum;
+}

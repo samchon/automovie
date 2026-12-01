@@ -106,22 +106,36 @@ export namespace AutoMovieHumanLegChain {
       ...AutoMovieHumanLegSectionLaw.radii(law.tube(bones.knee[1])),
     );
     const ankleDepth: number = Math.min(
-      ...law.ankleWorld.map((p: Vec3): number => AutoMovieHumanLegChainData.norm(AutoMovieHumanLegChainData.sub(p, bones.ankle))),
-    );
-    const hipDepth: number = Math.min(
-      ...root.arc.map((p: Vec3): number => AutoMovieHumanLegChainData.norm(AutoMovieHumanLegChainData.sub(p, bones.hip))),
-      ...[0, 0.25, 0.5, 0.75, 1].map((f: number): number =>
+      ...law.ankleWorld.map((p: Vec3): number =>
         AutoMovieHumanLegChainData.norm(
-          AutoMovieHumanLegChainData.sub(AutoMovieHumanLegChainData.lerp(root.arc[root.arc.length - 1]!, root.arc[0]!, f), bones.hip),
+          AutoMovieHumanLegChainData.sub(p, bones.ankle),
         ),
       ),
     );
-    const BEND: number = AutoMovieHumanLegStations.BEND;
+    const hipDepth: number = Math.min(
+      ...root.arc.map((p: Vec3): number =>
+        AutoMovieHumanLegChainData.norm(
+          AutoMovieHumanLegChainData.sub(p, bones.hip),
+        ),
+      ),
+      ...[0, 0.25, 0.5, 0.75, 1].map((f: number): number =>
+        AutoMovieHumanLegChainData.norm(
+          AutoMovieHumanLegChainData.sub(
+            AutoMovieHumanLegChainData.lerp(
+              root.arc[root.arc.length - 1]!,
+              root.arc[0]!,
+              f,
+            ),
+            bones.hip,
+          ),
+        ),
+      ),
+    );
     const frames: IAutoMovieHumanLegAxis.IFrames = AutoMovieHumanLegAxis.of(
       bones,
       s0,
       s1,
-      BEND * kneeDepth,
+      AutoMovieHumanLegStations.BEND * kneeDepth,
       law.ankleReach,
       law.crotchReach,
     );
@@ -196,17 +210,17 @@ export namespace AutoMovieHumanLegChain {
       bends: [
         {
           at: bones.ankle[1],
-          half: BEND * ankleDepth,
+          half: AutoMovieHumanLegStations.BEND * ankleDepth,
           range: AutoMovieHumanLegStations.range("ankle.dorsiflexion"),
         },
         {
           at: bones.knee[1],
-          half: BEND * kneeDepth,
+          half: AutoMovieHumanLegStations.BEND * kneeDepth,
           range: AutoMovieHumanLegStations.range("knee.flexion"),
         },
         {
           at: bones.hip[1],
-          half: BEND * hipDepth,
+          half: AutoMovieHumanLegStations.BEND * hipDepth,
           range: AutoMovieHumanLegStations.range("hip.flexion"),
         },
       ],
@@ -358,10 +372,11 @@ export namespace AutoMovieHumanLegChain {
                     ) as Vec3,
                 );
               })();
-        const values: IOfValues =
-          AutoMovieHumanLegReflection.sided(here.local, sign);
-        const slopes: IOfSlopes =
-          AutoMovieHumanLegReflection.sided(rate, sign);
+        const values: IOfValues = AutoMovieHumanLegReflection.sided(
+          here.local,
+          sign,
+        );
+        const slopes: IOfSlopes = AutoMovieHumanLegReflection.sided(rate, sign);
 
         // Every value and slope of the layer stays within the binary64 range,
         // bounded by the loft contract, so a defect in a piece
@@ -393,7 +408,8 @@ export namespace AutoMovieHumanLegChain {
           diagnostics.push({
             producer: `leg.${side}`,
             level: 2,
-            contract: "a leg layer's values and slopes stay within the binary64 range",
+            contract:
+              "a leg layer's values and slopes stay within the binary64 range",
             detail: error instanceof Error ? error.message : String(error),
           });
           return null;
@@ -524,14 +540,19 @@ export namespace AutoMovieHumanLegChain {
         detail: error instanceof Error ? error.message : String(error),
       });
     }
-    // The two rings are the chain's ends and stay; a row too near the top
-    // ring gives way to it.
-    const gap: number = AutoMovieEngineLoftContract.LEAST_LAYER_GAP;
     const top: number = stations[stations.length - 1]!;
     const out: number[] = [];
     for (const s of stations.slice(0, -1))
-      if (out.length === 0 || s - out[out.length - 1]! >= gap) out.push(s);
-    while (out.length > 1 && top - out[out.length - 1]! < gap) out.pop();
+      if (
+        out.length === 0 ||
+        s - out[out.length - 1]! >= AutoMovieEngineLoftContract.LEAST_LAYER_GAP
+      )
+        out.push(s);
+    while (
+      out.length > 1 &&
+      top - out[out.length - 1]! < AutoMovieEngineLoftContract.LEAST_LAYER_GAP
+    )
+      out.pop();
     out.push(top);
     return out;
   }
@@ -568,11 +589,20 @@ export namespace AutoMovieHumanLegChain {
     );
   }
 
-  interface IOfRowsResultItem { at: number; offset: number }
+  interface IOfRowsResultItem {
+    at: number;
+    offset: number;
+  }
 
-  interface IOfValues { coefficients: number[]; lift: number[] }
+  interface IOfValues {
+    coefficients: number[];
+    lift: number[];
+  }
 
-  interface IOfSlopes { coefficients: number[]; lift: number[] }
+  interface IOfSlopes {
+    coefficients: number[];
+    lift: number[];
+  }
 }
 
 type Vec3 = AutoMovieVector3Tuple;

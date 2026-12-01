@@ -44,23 +44,28 @@ export namespace AutoMovieHumanLegAxis {
     crotch: number,
   ): IAutoMovieHumanLegAxis.IFrames {
     const Y: AutoMovieVector3Tuple = [0, 1, 0];
-    const shank: AutoMovieVector3Tuple = normalize(
-      sub(bones.knee, bones.ankle),
+    const shank: AutoMovieVector3Tuple = AutoMovieHumanLegVector.normalize(
+      AutoMovieHumanLegVector.sub(bones.knee, bones.ankle),
     );
-    const thigh: AutoMovieVector3Tuple = normalize(sub(bones.hip, bones.knee));
+    const thigh: AutoMovieVector3Tuple = AutoMovieHumanLegVector.normalize(
+      AutoMovieHumanLegVector.sub(bones.hip, bones.knee),
+    );
     function turn(
       a: AutoMovieVector3Tuple,
       b: AutoMovieVector3Tuple,
       from: number,
       span: number,
     ): IAutoMovieHumanLegAxis.ITurn {
-      const axis: AutoMovieVector3Tuple = cross(a, b);
-      const sine: number = norm(axis);
+      const axis: AutoMovieVector3Tuple = AutoMovieHumanLegVector.cross(a, b);
+      const sine: number = AutoMovieHumanLegVector.norm(axis);
       return {
         from,
         span,
-        axis: sine > 1e-12 ? scale(axis, 1 / sine) : [1, 0, 0],
-        angle: Math.atan2(sine, dot(a, b)),
+        axis:
+          sine > 1e-12
+            ? AutoMovieHumanLegVector.scale(axis, 1 / sine)
+            : [1, 0, 0],
+        angle: Math.atan2(sine, AutoMovieHumanLegVector.dot(a, b)),
       };
     }
     const frames: IAutoMovieHumanLegAxis.IFrames = {
@@ -84,16 +89,25 @@ export namespace AutoMovieHumanLegAxis {
     // the normal's slope (Simpson over a millimetre) from below the ankle ring.
     function n(s: number): AutoMovieVector3Tuple {
       const d: AutoMovieVector3Tuple = rotated(frames, s, Y, false);
-      return scale(d, 1 / d[1]);
+      return AutoMovieHumanLegVector.scale(d, 1 / d[1]);
     }
     const count: number = Math.ceil(s1 - s0 + 2 * PAD);
     const origins: AutoMovieVector3Tuple[] = [[0, s0 - PAD, 0]];
     for (let i: number = 0; i < count; i++) {
       const a: number = s0 - PAD + i;
       const p: AutoMovieVector3Tuple = origins[i]!;
-      const q: AutoMovieVector3Tuple = plus(
+      const q: AutoMovieVector3Tuple = AutoMovieHumanLegVector.plus(
         p,
-        scale(plus(plus(n(a), scale(n(a + 0.5), 4)), n(a + 1)), 1 / 6),
+        AutoMovieHumanLegVector.scale(
+          AutoMovieHumanLegVector.plus(
+            AutoMovieHumanLegVector.plus(
+              n(a),
+              AutoMovieHumanLegVector.scale(n(a + 0.5), 4),
+            ),
+            n(a + 1),
+          ),
+          1 / 6,
+        ),
       );
       origins.push([q[0], a + 1, q[2]]);
     }
@@ -128,14 +142,21 @@ export namespace AutoMovieHumanLegAxis {
     twisted: boolean = true,
   ): AutoMovieVector3Tuple {
     let out: AutoMovieVector3Tuple = twisted
-      ? rotate(
+      ? AutoMovieHumanLegVector.rotate(
           x,
           [0, 1, 0],
-          -frames.twist * fifth((s - frames.s0) / (frames.s1 - frames.s0)),
+          -frames.twist *
+            AutoMovieHumanLegVector.fifth(
+              (s - frames.s0) / (frames.s1 - frames.s0),
+            ),
         )
       : x;
     for (const t of frames.turns)
-      out = rotate(out, t.axis, t.angle * fifth((s - t.from) / t.span));
+      out = AutoMovieHumanLegVector.rotate(
+        out,
+        t.axis,
+        t.angle * AutoMovieHumanLegVector.fifth((s - t.from) / t.span),
+      );
     return out;
   }
 
@@ -181,7 +202,7 @@ export namespace AutoMovieHumanLegAxis {
       frames.origins,
       (q: number): AutoMovieVector3Tuple => {
         const d: AutoMovieVector3Tuple = rotated(frames, q, [0, 1, 0], false);
-        return scale(d, 1 / d[1]);
+        return AutoMovieHumanLegVector.scale(d, 1 / d[1]);
       },
       frames.s0 - PAD,
       s,
@@ -215,7 +236,10 @@ export namespace AutoMovieHumanLegAxis {
       if (side === 0) {
         const a: AutoMovieVector3Tuple = pick(frameAt(frames, s - FRAME_STEP));
         const b: AutoMovieVector3Tuple = pick(frameAt(frames, s + FRAME_STEP));
-        return scale(sub(b, a), 1 / (2 * FRAME_STEP));
+        return AutoMovieHumanLegVector.scale(
+          AutoMovieHumanLegVector.sub(b, a),
+          1 / (2 * FRAME_STEP),
+        );
       }
       const d: number = side * FRAME_STEP;
       const p: AutoMovieVector3Tuple = pick(frameAt(frames, s));
@@ -226,7 +250,7 @@ export namespace AutoMovieHumanLegAxis {
       ) as AutoMovieVector3Tuple;
     }
     return {
-      origin: scale(n, 1 / n[1]),
+      origin: AutoMovieHumanLegVector.scale(n, 1 / n[1]),
       u: derive(
         (f: IAutoMovieHumanLegAxis.IFrame): AutoMovieVector3Tuple => f.u,
       ),
@@ -245,6 +269,3 @@ export namespace AutoMovieHumanLegAxis {
   /** Station step of the frame differences, mm. */
   export const FRAME_STEP: number = 0.01;
 }
-
-const { cross, dot, norm, normalize, plus, rotate, scale, sub, fifth } =
-  AutoMovieHumanLegVector;

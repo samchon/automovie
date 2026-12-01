@@ -1022,25 +1022,6 @@ export namespace AutoMovieHumanF1 {
   const LAYER_MM: number = 4;
 
   /**
-   * Where the arm's band lands on it, mm from its first station, at the +Z
-   * arm's phases `2 pi j / 24`, joined by the periodic cubic. Behind the
-   * armpit's crease the trunk's side and the arm's inner side meet in a slit,
-   * its top at 1,272 to 1,274 mm 25 to 35 mm behind the crease's datum, and the
-   * arm's side falls 2 to 4 mm for each millimetre outward from it (`vault`, a
-   * scratch survey of the skin in planes x = const); the ring 10 mm in hangs 22
-   * mm below the slit's top at the arm's phases 96 to 136 degrees, and the band
-   * there left the trunk upward and folded back over it (108 to 139 degrees, a
-   * speck on `shoulder.high-oblique`; `FamilyConicArmscye.ts --table`: host
-   * cosines down to -0.82 over 24 columns). There, from 75 to 135 degrees, the
-   * rail comes up to 1.5 mm, to the first section's foot at 1,263 mm, and the
-   * loop follows the ring under the slit (`ARMPIT_SINK_MM`): the band crosses
-   * the slit near its foot and the slit above it is closed. Read by
-   * `FamilyConicArmscye.ts --table`, 3 columns point back, at -0.17 at worst,
-   * where the dip meets the front fold.
-   */
-  const ARM_RAILS_MM: number[] = AutoMovieHumanF1RootRails.arm;
-
-  /**
    * `ARM_RAILS_MM` for one side: the twin's chart runs the other way round, so
    * its phase `psi` is the +Z arm's `-psi`.
    */
@@ -1548,7 +1529,7 @@ export namespace AutoMovieHumanF1 {
       { ...family, tips: undefined, reliefs: undefined },
       [
         past(0),
-        past(Math.min(...ARM_RAILS_MM) / 2),
+        past(Math.min(...AutoMovieHumanF1RootRails.arm) / 2),
         past(RAIL_MM.arm),
         past(2 * RAIL_MM.arm),
         past(4 * RAIL_MM.arm),
@@ -1561,7 +1542,8 @@ export namespace AutoMovieHumanF1 {
       AutoMovieEngineNaturalSpline.periodic(
         armRails(side).map(
           (mm: number): number =>
-            (RAIL_MM.arm - mm) / (RAIL_MM.arm - Math.min(...ARM_RAILS_MM)),
+            (RAIL_MM.arm - mm) /
+            (RAIL_MM.arm - Math.min(...AutoMovieHumanF1RootRails.arm)),
         ),
       );
     const outline: [number, number][] = Array.from(
@@ -2127,8 +2109,7 @@ export namespace AutoMovieHumanF1 {
       return (a + b) / 2;
     }
 
-    const path: IAutoMovieViewAxis.IAxis =
-      AutoMovieHumanConicLoft.axis(child);
+    const path: IAutoMovieViewAxis.IAxis = AutoMovieHumanConicLoft.axis(child);
     const first: number = child.knots[0]!;
     const last: number = child.knots.at(-1)!;
     const back: number = -last;
@@ -2856,7 +2837,10 @@ export namespace AutoMovieHumanF1 {
         partEnd: "bottom",
         rail:
           armPort === undefined
-            ? reach(placed.body.arm, Math.min(...ARM_RAILS_MM)) / 1000
+            ? reach(
+                placed.body.arm,
+                Math.min(...AutoMovieHumanF1RootRails.arm),
+              ) / 1000
             : Math.min(...armPort.railDistances) / 1000,
         rails:
           armPort === undefined

@@ -43,9 +43,8 @@ export namespace AutoMovieHumanFootToeTaper {
   ): IAutoMovieHumanFootToeTaper.AtResult {
     const joints: readonly number[] =
       AutoMovieHumanFootPrior.PRIOR.toes[index]!.joints;
-    const knots: readonly IAutoMovieHumanDigitSpan.IKnot[] =
-      AutoMovieHumanDigitSpan.KNOTS;
-    const first: IAutoMovieHumanDigitSpan.IKnot = knots[0]!;
+    const first: IAutoMovieHumanDigitSpan.IKnot =
+      AutoMovieHumanDigitSpan.KNOTS[0]!;
     const cap: number = Math.max(0, length - shaft);
 
     // Stations along the line with their knots: the web halfway along the
@@ -54,14 +53,14 @@ export namespace AutoMovieHumanFootToeTaper {
       joints.length === 1
         ? [
             [0.5 * joints[0]! * length, first],
-            [joints[0]! * length, knots[2]!],
-            [cap, knots[3]!],
+            [joints[0]! * length, AutoMovieHumanDigitSpan.KNOTS[2]!],
+            [cap, AutoMovieHumanDigitSpan.KNOTS[3]!],
           ]
         : [
             [0.5 * joints[0]! * length, first],
-            [joints[0]! * length, knots[1]!],
-            [joints[1]! * length, knots[2]!],
-            [cap, knots[3]!],
+            [joints[0]! * length, AutoMovieHumanDigitSpan.KNOTS[1]!],
+            [joints[1]! * length, AutoMovieHumanDigitSpan.KNOTS[2]!],
+            [cap, AutoMovieHumanDigitSpan.KNOTS[3]!],
           ];
 
     // Keep the stations increasing: a station at or behind the one before

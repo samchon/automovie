@@ -41,18 +41,19 @@ export namespace AutoMovieHumanDigitPalmarShare {
     const shaft: number =
       shares.proximal +
       (shares.middle - shares.proximal) *
-        smooth((s - pip + reach) / (2 * reach));
+        AutoMovieHumanHandVector.smooth((s - pip + reach) / (2 * reach));
     if (s <= dip) return shaft;
 
     // Over the distal phalanx: up to the nail bed's middle, down to the tip.
     const u: number = (s - dip) / (length - dip);
     return u <= shares.nailAt
       ? shares.middle +
-          (shares.nail - shares.middle) * smooth(u / shares.nailAt)
+          (shares.nail - shares.middle) *
+            AutoMovieHumanHandVector.smooth(u / shares.nailAt)
       : shares.nail +
           (shares.tip - shares.nail) *
-            smooth((u - shares.nailAt) / (1 - shares.nailAt));
+            AutoMovieHumanHandVector.smooth(
+              (u - shares.nailAt) / (1 - shares.nailAt),
+            );
   }
 }
-
-const { smooth }: typeof AutoMovieHumanHandVector = AutoMovieHumanHandVector;

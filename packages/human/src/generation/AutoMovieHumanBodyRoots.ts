@@ -1,4 +1,7 @@
-import { AutoMovieEngineLoftChain, AutoMovieEngineSplineCurve } from "@automovie/engine";
+import {
+  AutoMovieEngineLoftChain,
+  AutoMovieEngineSplineCurve,
+} from "@automovie/engine";
 import type {
   IAutoMovieHumanBodyRoots,
   IAutoMovieHumanBodyStrip,
@@ -268,7 +271,7 @@ export namespace AutoMovieHumanBodyRoots {
     const y0: number = chain.layers[0]!.y;
     const y1: number = chain.layers[chain.layers.length - 1]!.y;
     function project(s: number, t: number): [number, number, number] {
-      const p: V = at(chain, s, t);
+      const p: V = AutoMovieHumanBodyStrip.surface(chain, s, t);
       return [
         dot(p, outline.lateral),
         dot(p, outline.up),
@@ -439,27 +442,30 @@ function polygonArea(loop: readonly [number, number][]): number {
 }
 
 /*
- * Surface point of a chain at a chart point, the station clamped into it.
- */
-const at: (chain: IAutoMovieLoftChain, s: number, t: number) => V =
-  AutoMovieHumanBodyStrip.surface;
-
-/*
  * Unit outward surface normal of a chain at a chart point: away from its axis.
  */
 function normal(chain: IAutoMovieLoftChain, s: number, t: number): V {
-  const ds: V = sub(at(chain, s + H, t), at(chain, s - H, t));
-  const dt: V = sub(at(chain, s, t + 1e-3), at(chain, s, t - 1e-3));
+  const ds: V = sub(
+    AutoMovieHumanBodyStrip.surface(chain, s + H, t),
+    AutoMovieHumanBodyStrip.surface(chain, s - H, t),
+  );
+  const dt: V = sub(
+    AutoMovieHumanBodyStrip.surface(chain, s, t + 1e-3),
+    AutoMovieHumanBodyStrip.surface(chain, s, t - 1e-3),
+  );
   const n: V = [
     dt[1] * ds[2] - dt[2] * ds[1],
     dt[2] * ds[0] - dt[0] * ds[2],
     dt[0] * ds[1] - dt[1] * ds[0],
   ];
   const l: number = Math.hypot(...n) || 1;
-  const p: V = at(chain, s, t);
+  const p: V = AutoMovieHumanBodyStrip.surface(chain, s, t);
   const y0: number = chain.layers[0]!.y;
   const y1: number = chain.layers[chain.layers.length - 1]!.y;
-  const c: V = AutoMovieEngineLoftChain.axis(chain, Math.min(y1, Math.max(y0, s)));
+  const c: V = AutoMovieEngineLoftChain.axis(
+    chain,
+    Math.min(y1, Math.max(y0, s)),
+  );
   const sign: number =
     (p[0] - c[0]) * n[0] + (p[1] - c[1]) * n[1] + (p[2] - c[2]) * n[2] < 0
       ? -1
@@ -605,10 +611,12 @@ function phaseSeam(
   outerCharts: readonly [number, number][],
 ): void {
   function rising(charts: readonly [number, number][]): boolean {
-    return charts.reduce((a: number, p: [number, number], i: number): number => {
-      const q: [number, number] = charts[(i + 1) % charts.length]!;
-      return a + Math.atan2(Math.sin(q[1] - p[1]), Math.cos(q[1] - p[1]));
-    }, 0) >= 0;
+    return (
+      charts.reduce((a: number, p: [number, number], i: number): number => {
+        const q: [number, number] = charts[(i + 1) % charts.length]!;
+        return a + Math.atan2(Math.sin(q[1] - p[1]), Math.cos(q[1] - p[1]));
+      }, 0) >= 0
+    );
   }
   let innerVertices: number[] = [...inner];
   let I: [number, number][] = [...innerCharts];

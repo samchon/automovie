@@ -388,16 +388,15 @@ export namespace AutoMovieHumanNail {
       around: AutoMovieVector3Tuple[],
       z: number,
     ): { station: number; phase: number; height: number } {
-      const count: number = RING;
       let best: { phase: number; height: number } | null = null;
-      for (let k: number = 0; k < count; ++k) {
+      for (let k: number = 0; k < RING; ++k) {
         const [a, b]: [number, number] = [
-          (2 * Math.PI * k) / count,
-          (2 * Math.PI * (k + 1)) / count,
+          (2 * Math.PI * k) / RING,
+          (2 * Math.PI * (k + 1)) / RING,
         ];
         const [p, q]: [AutoMovieVector3Tuple, AutoMovieVector3Tuple] = [
           around[k]!,
-          around[(k + 1) % count]!,
+          around[(k + 1) % RING]!,
         ];
         if (p[2] - z === 0 || (p[2] - z) * (q[2] - z) < 0) {
           const phase: number = crossing(x, z, a, b);

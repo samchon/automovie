@@ -35,8 +35,6 @@ export namespace AutoMovieHumanFootBones {
     d: IAutoMovieHumanFootFrame.IDimensions,
     sign: 1 | -1,
   ): IAutoMovieHumanFootBones.ICentres {
-    const prior: IAutoMovieHumanFootPrior.IPrior =
-      AutoMovieHumanFootPrior.PRIOR;
     const frame: IAutoMovieHumanFootFrame.IFrame =
       AutoMovieHumanFootFrame.of(d);
     const heads: IAutoMovieHumanFootHeads.IHeads =
@@ -57,14 +55,14 @@ export namespace AutoMovieHumanFootBones {
             AutoMovieHumanFootColumn.centre(
               "lateral",
               frame,
-              prior.malleoli.lateral.height,
+              AutoMovieHumanFootPrior.PRIOR.malleoli.lateral.height,
             ),
           ),
           medial: sided(
             AutoMovieHumanFootColumn.centre(
               "medial",
               frame,
-              prior.malleoli.medial.height,
+              AutoMovieHumanFootPrior.PRIOR.malleoli.medial.height,
             ),
           ),
         },

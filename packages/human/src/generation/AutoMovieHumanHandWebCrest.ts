@@ -32,15 +32,18 @@ export namespace AutoMovieHumanHandWebCrest {
   export function pair(
     input: IAutoMovieHumanHandWebCrest.IInput,
   ): IAutoMovieHumanHandWebCrest.IPair {
-    const at: number = dot(sub(input.dorsal, input.mcp), input.along);
+    const at: number = AutoMovieHumanHandVector.dot(
+      AutoMovieHumanHandVector.sub(input.dorsal, input.mcp),
+      input.along,
+    );
     const move: number = PALMAR_SHARE * input.phalanx - at;
 
     return {
       dorsal: input.dorsal,
-      palmar: plus(input.dorsal, scale(input.along, move)),
+      palmar: AutoMovieHumanHandVector.plus(
+        input.dorsal,
+        AutoMovieHumanHandVector.scale(input.along, move),
+      ),
     };
   }
 }
-
-const { sub, plus, scale, dot }: typeof AutoMovieHumanHandVector =
-  AutoMovieHumanHandVector;

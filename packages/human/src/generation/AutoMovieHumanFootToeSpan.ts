@@ -28,9 +28,8 @@ export namespace AutoMovieHumanFootToeSpan {
   export function of(
     input: IAutoMovieHumanFootToeSpan.IInput,
   ): IAutoMovieHumanFootToeSpan.IToe {
-    const prior: IAutoMovieHumanFootPrior.IPrior =
-      AutoMovieHumanFootPrior.PRIOR;
-    const t: IAutoMovieHumanFootPrior.IToe = prior.toes[input.index]!;
+    const t: IAutoMovieHumanFootPrior.IToe =
+      AutoMovieHumanFootPrior.PRIOR.toes[input.index]!;
     const breadth: IAutoMovieHumanFootToeBreadth.IBreadth =
       AutoMovieHumanFootToeBreadth.of(input);
     const cap: number = AutoMovieHumanFootToeCap.of(breadth, input.index);
@@ -55,7 +54,8 @@ export namespace AutoMovieHumanFootToeSpan {
         at,
       );
       const depth: number = (2 * breadth.shape(at) * t.depth) / taper[0];
-      const plantar: number = depth * (1 - prior.toeDorsal) * taper[1];
+      const plantar: number =
+        depth * (1 - AutoMovieHumanFootPrior.PRIOR.toeDorsal) * taper[1];
       const pad: number = AutoMovieHumanHandWindow.mass(
         AutoMovieHumanHandWindow.PULP,
         {
@@ -69,7 +69,7 @@ export namespace AutoMovieHumanFootToeSpan {
 
       return [
         breadth.half(at),
-        depth * prior.toeDorsal * taper[2],
+        depth * AutoMovieHumanFootPrior.PRIOR.toeDorsal * taper[2],
         AutoMovieHumanSeamUnion.bump(plantar, pad),
       ];
     }
@@ -77,12 +77,15 @@ export namespace AutoMovieHumanFootToeSpan {
     // The first own section from the toe's own clefts (the neighbours' gaps
     // on either side of it) and its own size, read at the toe's head height.
     const clefts: AutoMovieVector3Tuple[] = [input.index - 1, input.index]
-      .filter((c: number): boolean => c >= 0 && c < prior.clefts.length)
+      .filter(
+        (c: number): boolean =>
+          c >= 0 && c < AutoMovieHumanFootPrior.PRIOR.clefts.length,
+      )
       .map(
         (c: number): AutoMovieVector3Tuple =>
           input.frame.at(
-            prior.clefts[c]![0],
-            prior.clefts[c]![1],
+            AutoMovieHumanFootPrior.PRIOR.clefts[c]![0],
+            AutoMovieHumanFootPrior.PRIOR.clefts[c]![1],
             breadth.head[1],
           ),
       );

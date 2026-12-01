@@ -158,8 +158,6 @@ export namespace AutoMovieHumanFootConstruction {
     diagnostics: IAutoMovieLoftContract.IDiagnostic[],
   ): IFoot {
     const sign: 1 | -1 = side === "left" ? 1 : -1;
-    const prior: IAutoMovieHumanFootPrior.IPrior =
-      AutoMovieHumanFootPrior.PRIOR;
     const centres: IAutoMovieHumanFootBones.ICentres =
       AutoMovieHumanFootBones.of(d, 1);
     const k: IAutoMovieHumanFootFrame.IFrame = centres.frame;
@@ -179,29 +177,31 @@ export namespace AutoMovieHumanFootConstruction {
     });
     const web: IAutoMovieHumanFootWebRing.IWebRing =
       AutoMovieHumanFootWebRing.of(k, body);
-    const toes: IAutoMovieHumanFootToeSpan.IToe[] = prior.toes.map(
-      (
-        _: IAutoMovieHumanFootPrior.IToe,
-        i: number,
-      ): IAutoMovieHumanFootToeSpan.IToe =>
-        AutoMovieHumanFootToeSpan.of({
-          frame: k,
-          lines: centres.lines,
-          index: i,
-        }),
-    );
+    const toes: IAutoMovieHumanFootToeSpan.IToe[] =
+      AutoMovieHumanFootPrior.PRIOR.toes.map(
+        (
+          _: IAutoMovieHumanFootPrior.IToe,
+          i: number,
+        ): IAutoMovieHumanFootToeSpan.IToe =>
+          AutoMovieHumanFootToeSpan.of({
+            frame: k,
+            lines: centres.lines,
+            index: i,
+          }),
+      );
     function name(n: string): string {
       return n.replace("{side}", side);
     }
-    const splits: IAutoMovieHumanBranchSplit[] = prior.toes.map(
-      (
-        t: IAutoMovieHumanFootPrior.IToe,
-        i: number,
-      ): IAutoMovieHumanBranchSplit => ({
-        child: name(t.name),
-        arcs: AutoMovieHumanFootReflection.arcs(web.arcs[i]!, sign),
-      }),
-    );
+    const splits: IAutoMovieHumanBranchSplit[] =
+      AutoMovieHumanFootPrior.PRIOR.toes.map(
+        (
+          t: IAutoMovieHumanFootPrior.IToe,
+          i: number,
+        ): IAutoMovieHumanBranchSplit => ({
+          child: name(t.name),
+          arcs: AutoMovieHumanFootReflection.arcs(web.arcs[i]!, sign),
+        }),
+      );
     return {
       chains: [
         AutoMovieHumanFootBodyChain.of(body, name("foot.{side}"), sign, [

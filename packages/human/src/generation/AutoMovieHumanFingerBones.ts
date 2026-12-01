@@ -58,7 +58,10 @@ export namespace AutoMovieHumanFingerBones {
 
     // The three legs: each phalanx's direction follows the one before it by
     // the posture's joint angle, toward the palm.
-    const d1: AutoMovieVector3Tuple = proximal(index, frame);
+    const d1: AutoMovieVector3Tuple = AutoMovieHumanHandJoints.proximal(
+      index,
+      frame,
+    );
     const d2: AutoMovieVector3Tuple = bend(
       d1,
       frame.palmar,
@@ -73,15 +76,23 @@ export namespace AutoMovieHumanFingerBones {
     // The web is the datum of the finger's length and of its joints' shares,
     // the more distal of its webs along the proximal phalanx.
     const web: number = Math.max(
-      ...webs.map((w: AutoMovieVector3Tuple): number => dot(sub(w, mcp), d1)),
+      ...webs.map((w: AutoMovieVector3Tuple): number =>
+        AutoMovieHumanHandVector.dot(AutoMovieHumanHandVector.sub(w, mcp), d1),
+      ),
     );
     const beyond: number = external(web);
     const length: number = web + beyond;
     const s1: number = web + shares[0]! * beyond;
     const s2: number = web + shares[1]! * beyond;
-    const rootAt: number = Math.max(0, dot(sub(map(d.centre), mcp), d1));
+    const rootAt: number = Math.max(
+      0,
+      AutoMovieHumanHandVector.dot(
+        AutoMovieHumanHandVector.sub(map(d.centre), mcp),
+        d1,
+      ),
+    );
 
-    const out: IAutoMovieHumanHandFinger = onBones(
+    const out: IAutoMovieHumanHandFinger = AutoMovieHumanHandDigitBones.onBones(
       d,
       mcp,
       [
@@ -108,17 +119,21 @@ export namespace AutoMovieHumanFingerBones {
     palmar: AutoMovieVector3Tuple,
     degrees: number,
   ): AutoMovieVector3Tuple {
-    const n: AutoMovieVector3Tuple = unit(
-      sub(palmar, scale(dir, dot(palmar, dir))),
+    const n: AutoMovieVector3Tuple = AutoMovieHumanHandVector.unit(
+      AutoMovieHumanHandVector.sub(
+        palmar,
+        AutoMovieHumanHandVector.scale(
+          dir,
+          AutoMovieHumanHandVector.dot(palmar, dir),
+        ),
+      ),
     );
     const r: number = (degrees * Math.PI) / 180;
-    return unit(plus(scale(dir, Math.cos(r)), scale(n, Math.sin(r))));
+    return AutoMovieHumanHandVector.unit(
+      AutoMovieHumanHandVector.plus(
+        AutoMovieHumanHandVector.scale(dir, Math.cos(r)),
+        AutoMovieHumanHandVector.scale(n, Math.sin(r)),
+      ),
+    );
   }
 }
-
-const { sub, plus, scale, dot, unit }: typeof AutoMovieHumanHandVector =
-  AutoMovieHumanHandVector;
-const { proximal }: typeof AutoMovieHumanHandJoints = AutoMovieHumanHandJoints;
-
-const { onBones }: typeof AutoMovieHumanHandDigitBones =
-  AutoMovieHumanHandDigitBones;

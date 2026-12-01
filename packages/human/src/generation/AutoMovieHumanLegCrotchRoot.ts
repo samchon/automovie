@@ -132,7 +132,11 @@ export namespace AutoMovieHumanLegCrotchRoot {
       if (found === undefined)
         rows.set(
           run,
-          (found = AutoMovieEngineLoftChain.ring(trunk, y - run, ringPhases).map(
+          (found = AutoMovieEngineLoftChain.ring(
+            trunk,
+            y - run,
+            ringPhases,
+          ).map(
             (p: AutoMovieVector3Tuple): AutoMovieVector3Tuple => [
               p[0],
               p[1],
@@ -170,9 +174,13 @@ export namespace AutoMovieHumanLegCrotchRoot {
       return forward ? list : [...list].reverse();
     }
     const arc: AutoMovieVector3Tuple[] = order(here);
-    let perimeter: number = norm(sub(arc[0]!, arc[arc.length - 1]!));
+    let perimeter: number = AutoMovieHumanLegVector.norm(
+      AutoMovieHumanLegVector.sub(arc[0]!, arc[arc.length - 1]!),
+    );
     for (let i: number = 1; i < arc.length; i++)
-      perimeter += norm(sub(arc[i]!, arc[i - 1]!));
+      perimeter += AutoMovieHumanLegVector.norm(
+        AutoMovieHumanLegVector.sub(arc[i]!, arc[i - 1]!),
+      );
     const root: IAutoMovieHumanLegCrotchRoot.IRoot = {
       arc,
       rates: order(rates),
@@ -204,7 +212,7 @@ export namespace AutoMovieHumanLegCrotchRoot {
         p: AutoMovieVector3Tuple,
         m: number,
       ): IAutoMovieHumanLimbRootStrip.IJet => {
-        const w: number = fifth(
+        const w: number = AutoMovieHumanLegVector.fifth(
           loop.edges[m]! / AutoMovieHumanEventJoinRing.TAPER,
         );
         const r: AutoMovieVector3Tuple = loop.rates[m]!;
@@ -219,5 +227,3 @@ export namespace AutoMovieHumanLegCrotchRoot {
     );
   }
 }
-
-const { fifth, norm, sub } = AutoMovieHumanLegVector;

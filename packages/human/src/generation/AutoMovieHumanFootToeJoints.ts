@@ -24,10 +24,7 @@ export namespace AutoMovieHumanFootToeJoints {
   export function of(
     lines: readonly IAutoMovieHumanFootToeLines.ILine[],
   ): AutoMovieVector3Tuple[][] {
-    const prior: IAutoMovieHumanFootPrior.IPrior =
-      AutoMovieHumanFootPrior.PRIOR;
-
-    return prior.toes.map(
+    return AutoMovieHumanFootPrior.PRIOR.toes.map(
       (
         t: IAutoMovieHumanFootPrior.IToe,
         k: number,

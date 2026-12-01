@@ -92,13 +92,12 @@ export namespace AutoMovieHumanFootPlaces {
    * @evidence contracts/performance.md#bound-retention-and-release-resources Locals retain only the module table during the call; the returned scalar owns no resource.
    */
   export function dorsum(footLength: number, share: number): number {
-    const rows: readonly IDorsumRow[] =
-      FOREFOOT;
-    if (share <= rows[0]!.share) return rows[0]!.height * footLength;
-    for (let i: number = 0; i + 1 < rows.length; i++) {
-      const a: { readonly share: number; readonly height: number } = rows[i]!;
+    if (share <= FOREFOOT[0]!.share) return FOREFOOT[0]!.height * footLength;
+    for (let i: number = 0; i + 1 < FOREFOOT.length; i++) {
+      const a: { readonly share: number; readonly height: number } =
+        FOREFOOT[i]!;
       const b: { readonly share: number; readonly height: number } =
-        rows[i + 1]!;
+        FOREFOOT[i + 1]!;
       if (share <= b.share)
         return (
           (a.height +
@@ -106,7 +105,7 @@ export namespace AutoMovieHumanFootPlaces {
           footLength
         );
     }
-    return rows[rows.length - 1]!.height * footLength;
+    return FOREFOOT[FOREFOOT.length - 1]!.height * footLength;
   }
 
   /**
@@ -139,5 +138,8 @@ export namespace AutoMovieHumanFootPlaces {
     { tip: 0.7883, across: 0.2574 },
   ];
 
-  interface IDorsumRow { readonly share: number; readonly height: number }
+  interface IDorsumRow {
+    readonly share: number;
+    readonly height: number;
+  }
 }

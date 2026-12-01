@@ -32,24 +32,28 @@ export namespace AutoMovieHumanEventJoinRing {
     const last: number = parent.layers.length - 1;
     const sp: number =
       direction === "down" ? parent.layers[0]!.y : parent.layers[last]!.y;
-    const n: number = RING;
     const ring: AutoMovieVector3Tuple[] = AutoMovieEngineLoftChain.ring(
       parent,
       sp,
       Array.from(
-        { length: n },
-        (_: unknown, i: number): number => (2 * Math.PI * i) / n,
+        { length: RING },
+        (_: unknown, i: number): number => (2 * Math.PI * i) / RING,
       ),
     );
     const length: number[] = [0];
-    for (let i: number = 1; i <= n; i++)
-      length.push(length[i - 1]! + norm(sub(ring[i % n]!, ring[i - 1]!)));
+    for (let i: number = 1; i <= RING; i++)
+      length.push(
+        length[i - 1]! +
+          AutoMovieHumanEventJoinVector.norm(
+            AutoMovieHumanEventJoinVector.sub(ring[i % RING]!, ring[i - 1]!),
+          ),
+      );
     function at(t: number): number {
-      const u: number = ((((t / (2 * Math.PI)) % 1) + 1) % 1) * n;
+      const u: number = ((((t / (2 * Math.PI)) % 1) + 1) % 1) * RING;
       const i: number = Math.floor(u);
       return length[i]! + (u - i) * (length[i + 1]! - length[i]!);
     }
-    const perimeter: number = length[n]!;
+    const perimeter: number = length[RING]!;
     const whole: boolean = arcs.some(
       ([a, b]: [number, number]): boolean => b - a >= 2 * Math.PI - 1e-9,
     );
@@ -62,7 +66,10 @@ export namespace AutoMovieHumanEventJoinRing {
         const offset: number = (at(t) - la + perimeter) % perimeter;
         if (offset > span) continue;
         const edge: number = Math.min(offset, span - offset);
-        best = Math.max(best, smooth(edge / TAPER));
+        best = Math.max(
+          best,
+          AutoMovieHumanEventJoinVector.smooth(edge / TAPER),
+        );
       }
       return best;
     }
@@ -127,13 +134,27 @@ export namespace AutoMovieHumanEventJoinRing {
     let point: AutoMovieVector3Tuple = ring.points[best]!;
     for (const other of [(best + n - 1) % n, (best + 1) % n]) {
       const a: AutoMovieVector3Tuple = ring.points[best]!;
-      const d: AutoMovieVector3Tuple = sub(ring.points[other]!, a);
+      const d: AutoMovieVector3Tuple = AutoMovieHumanEventJoinVector.sub(
+        ring.points[other]!,
+        a,
+      );
       const u: number = Math.max(
         0,
-        Math.min(1, dot(sub(p, a), d) / Math.max(1e-12, dot(d, d))),
+        Math.min(
+          1,
+          AutoMovieHumanEventJoinVector.dot(
+            AutoMovieHumanEventJoinVector.sub(p, a),
+            d,
+          ) / Math.max(1e-12, AutoMovieHumanEventJoinVector.dot(d, d)),
+        ),
       );
-      const q: AutoMovieVector3Tuple = add(a, scale(d, u));
-      const e: number = norm(sub(q, p));
+      const q: AutoMovieVector3Tuple = AutoMovieHumanEventJoinVector.add(
+        a,
+        AutoMovieHumanEventJoinVector.scale(d, u),
+      );
+      const e: number = AutoMovieHumanEventJoinVector.norm(
+        AutoMovieHumanEventJoinVector.sub(q, p),
+      );
       if (e < distance) {
         distance = e;
         point = q;
@@ -142,5 +163,3 @@ export namespace AutoMovieHumanEventJoinRing {
     return [(2 * Math.PI * best) / n, point, distance, best];
   }
 }
-
-const { add, dot, norm, scale, smooth, sub } = AutoMovieHumanEventJoinVector;

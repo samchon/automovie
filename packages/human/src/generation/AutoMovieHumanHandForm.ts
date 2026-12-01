@@ -29,24 +29,27 @@ export namespace AutoMovieHumanHandForm {
    * across the hand toward its back, the star's the other way.
    */
   export function omega(): number {
-    const prior: IAutoMovieHumanArmPrior.IPrior = AutoMovieHumanArmPrior.PRIOR;
-    const t: Vec3 = unit([
-      prior.arm.lower[0]!,
-      prior.arm.lower[1]!,
-      prior.arm.lower[2]!,
+    const t: Vec3 = AutoMovieHumanHandVector.unit([
+      AutoMovieHumanArmPrior.PRIOR.arm.lower[0]!,
+      AutoMovieHumanArmPrior.PRIOR.arm.lower[1]!,
+      AutoMovieHumanArmPrior.PRIOR.arm.lower[2]!,
     ]);
     const seed: Vec3 = [1, 0, 0];
-    const k: number = dot(seed, t);
-    const f: Vec3 = unit([
+    const k: number = AutoMovieHumanHandVector.dot(seed, t);
+    const f: Vec3 = AutoMovieHumanHandVector.unit([
       seed[0] - k * t[0],
       seed[1] - k * t[1],
       seed[2] - k * t[2],
     ]);
     return (
       Math.atan2(
-        dot(f, [...prior.hand.through]),
-        dot(f, [...prior.hand.across]),
-      ) - prior.arm.phase
+        AutoMovieHumanHandVector.dot(f, [
+          ...AutoMovieHumanArmPrior.PRIOR.hand.through,
+        ]),
+        AutoMovieHumanHandVector.dot(f, [
+          ...AutoMovieHumanArmPrior.PRIOR.hand.across,
+        ]),
+      ) - AutoMovieHumanArmPrior.PRIOR.arm.phase
     );
   }
 
@@ -83,27 +86,45 @@ export namespace AutoMovieHumanHandForm {
   function make(): IAutoMovieHumanHandForm {
     const prior: IAutoMovieHumanArmPrior.IHandPrior =
       AutoMovieHumanArmPrior.PRIOR.hand;
-    const whole: IAutoMovieHumanHandStarField = star(prior.whole);
-    const palm: IAutoMovieHumanHandStarField = star(prior.palm);
+    const whole: IAutoMovieHumanHandStarField = AutoMovieHumanHandStar.star(
+      prior.whole,
+    );
+    const palm: IAutoMovieHumanHandStarField = AutoMovieHumanHandStar.star(
+      prior.palm,
+    );
     const bowl: number = omega();
     function wrap(t: number): number {
-      return ((t % TWO_PI) + TWO_PI) % TWO_PI;
+      return (
+        ((t % AutoMovieHumanHandVector.TWO_PI) +
+          AutoMovieHumanHandVector.TWO_PI) %
+        AutoMovieHumanHandVector.TWO_PI
+      );
     }
 
     // The arm's last ring: the palm's star and the thenar's ellipse, which cross
     // at the branch's two ends. Each keeps its own skin outside the other.
     const thenar: IAutoMovieHumanArmPrior.IThenar = prior.thenar;
     function inside(b: number, c: number): number {
-      return ((b - thenar.b) / thenar.width) ** 2 +
-      ((c - thenar.c) / thenar.depth) ** 2 -
-      1;
+      return (
+        ((b - thenar.b) / thenar.width) ** 2 +
+        ((c - thenar.c) / thenar.depth) ** 2 -
+        1
+      );
     }
     const ends: number[] = [];
     for (let i: number = 0; i < 2880; i++) {
-      const from: number = (TWO_PI * i) / 2880;
-      const to: number = (TWO_PI * (i + 1)) / 2880;
-      const p: [number, number] = starPoint(palm, prior.branch, from);
-      const q: [number, number] = starPoint(palm, prior.branch, to);
+      const from: number = (AutoMovieHumanHandVector.TWO_PI * i) / 2880;
+      const to: number = (AutoMovieHumanHandVector.TWO_PI * (i + 1)) / 2880;
+      const p: [number, number] = AutoMovieHumanHandStar.starPoint(
+        palm,
+        prior.branch,
+        from,
+      );
+      const q: [number, number] = AutoMovieHumanHandStar.starPoint(
+        palm,
+        prior.branch,
+        to,
+      );
       const u: number = inside(p[0], p[1]);
       const v: number = inside(q[0], q[1]);
       if (u * v <= 0) ends.push(from + (to - from) * (u / (u - v)));
@@ -114,18 +135,30 @@ export namespace AutoMovieHumanHandForm {
     // Phase runs against the star's angle; the ring's arc inside the thenar is
     // the one between the crossings whose middle lies in the ellipse.
     const between: number = (ends[0]! + ends[1]!) / 2;
-    const mid: [number, number] = starPoint(palm, prior.branch, between);
+    const mid: [number, number] = AutoMovieHumanHandStar.starPoint(
+      palm,
+      prior.branch,
+      between,
+    );
     const [enter, leave]: [number, number] =
       inside(mid[0], mid[1]) < 0
         ? [ends[1]!, ends[0]!]
-        : [ends[0]! + TWO_PI, ends[1]!];
+        : [ends[0]! + AutoMovieHumanHandVector.TWO_PI, ends[1]!];
     // The chord between the crossings lies inside both curves, so near the
     // crossings each is one radius at an angle from its middle, and their soft
     // maximum gives the union one tangent. Each point takes that maximum along its
     // own ray: seen from here the long flat palm is not one radius, and far from
     // the thumb the ellipse is nowhere near it, so its skin stays as it is.
-    const first_: [number, number] = starPoint(palm, prior.branch, enter);
-    const last_: [number, number] = starPoint(palm, prior.branch, leave);
+    const first_: [number, number] = AutoMovieHumanHandStar.starPoint(
+      palm,
+      prior.branch,
+      enter,
+    );
+    const last_: [number, number] = AutoMovieHumanHandStar.starPoint(
+      palm,
+      prior.branch,
+      leave,
+    );
     const seat: [number, number] = [
       (first_[0] + last_[0]) / 2,
       (first_[1] + last_[1]) / 2,
@@ -133,7 +166,11 @@ export namespace AutoMovieHumanHandForm {
     const outline_: [number, number][] = Array.from(
       { length: 720 },
       (_: unknown, i: number): [number, number] =>
-        starPoint(palm, prior.branch, (TWO_PI * i) / 720),
+        AutoMovieHumanHandStar.starPoint(
+          palm,
+          prior.branch,
+          (AutoMovieHumanHandVector.TWO_PI * i) / 720,
+        ),
     );
     function palmRadius(phi: number): number {
       const dx: number = Math.cos(phi);
@@ -166,12 +203,16 @@ export namespace AutoMovieHumanHandForm {
     const ringRadii: number[] = Array.from(
       { length: RADII },
       (_: unknown, i: number): number => {
-        const phi: number = (TWO_PI * i) / RADII;
-        return softMax(palmRadius(phi), thenarRadius(phi), thenar.soft);
+        const phi: number = (AutoMovieHumanHandVector.TWO_PI * i) / RADII;
+        return AutoMovieHumanHandVector.softMax(
+          palmRadius(phi),
+          thenarRadius(phi),
+          thenar.soft,
+        );
       },
     );
     function ringAt(phi: number): Vec3 {
-      const x: number = (wrap(phi) / TWO_PI) * RADII;
+      const x: number = (wrap(phi) / AutoMovieHumanHandVector.TWO_PI) * RADII;
       const i: number = Math.floor(x) % RADII;
       const f: number = x - Math.floor(x);
       const r: number =
@@ -192,29 +233,36 @@ export namespace AutoMovieHumanHandForm {
     const toAngle: number = angleOf(last_);
     const direct: number = wrap(toAngle - fromAngle);
     function middleOf(turned: number): number {
-      return thenarRadius(fromAngle + turned / 2) - palmRadius(fromAngle + turned / 2);
+      return (
+        thenarRadius(fromAngle + turned / 2) -
+        palmRadius(fromAngle + turned / 2)
+      );
     }
     const turn: number =
-      middleOf(direct) > middleOf(direct - TWO_PI) ? direct : direct - TWO_PI;
+      middleOf(direct) > middleOf(direct - AutoMovieHumanHandVector.TWO_PI)
+        ? direct
+        : direct - AutoMovieHumanHandVector.TWO_PI;
     const palmArc: number = enter - leave;
     function lengthOf(read: (f: number) => Vec3): number {
       let sum: number = 0;
       let last: Vec3 = read(0);
       for (let i: number = 1; i <= 256; i++) {
         const p: Vec3 = read(i / 256);
-        sum += norm(sub(p, last));
+        sum += AutoMovieHumanHandVector.norm(
+          AutoMovieHumanHandVector.sub(p, last),
+        );
         last = p;
       }
       return sum;
     }
     function palmAt(f: number): Vec3 {
-      const q: Vec3 = palmSkin(
+      const q: Vec3 = AutoMovieHumanHandStar.palmSkin(
         palm,
         prior.branch,
-        leave - f * (TWO_PI - palmArc),
+        leave - f * (AutoMovieHumanHandVector.TWO_PI - palmArc),
       );
       const phi: number = Math.atan2(q[2] - seat[1], q[1] - seat[0]);
-      const r: number = softMax(
+      const r: number = AutoMovieHumanHandVector.softMax(
         Math.hypot(q[1] - seat[0], q[2] - seat[1]),
         thenarRadius(phi),
         thenar.soft,
@@ -229,7 +277,9 @@ export namespace AutoMovieHumanHandForm {
       (f: number): Vec3 => ringAt(fromAngle + f * turn),
     );
     const palmLength: number = lengthOf(palmAt);
-    const inner: number = (TWO_PI * thenarLength) / (thenarLength + palmLength);
+    const inner: number =
+      (AutoMovieHumanHandVector.TWO_PI * thenarLength) /
+      (thenarLength + palmLength);
     const middlePhase: number = bowl - (enter + leave) / 2;
     const palmar: number = wrap(middlePhase - inner / 2);
     const dorsal: number = wrap(middlePhase + inner / 2);
@@ -246,7 +296,7 @@ export namespace AutoMovieHumanHandForm {
       const along: number = wrap(t - palmar);
       const p: Vec3 =
         along >= inner
-          ? palmAt((along - inner) / (TWO_PI - inner))
+          ? palmAt((along - inner) / (AutoMovieHumanHandVector.TWO_PI - inner))
           : ringAt(fromAngle + (turn * along) / inner);
       const db: number = p[1] - seat[0];
       const dc: number = p[2] - seat[1];
@@ -267,9 +317,9 @@ export namespace AutoMovieHumanHandForm {
 
     // Web phases on the palm's last ring: its back runs with phase from the
     // thumb's side, its front back again.
-    const toward: number = knuckle(0) - prior.branch;
+    const toward: number = AutoMovieHumanHandStar.knuckle(0) - prior.branch;
     function fingerRing(t: number): Vec3 {
-      return palmPoint(palm, 1, -t);
+      return AutoMovieHumanHandStar.palmPoint(palm, 1, -t);
     }
     function column(b: number, from: number, to: number): number {
       let lo: number = from;
@@ -286,7 +336,8 @@ export namespace AutoMovieHumanHandForm {
       (w: IAutoMovieHumanArmPrior.IWeb): number => column(w.b, 0, Math.PI),
     );
     const front: number[] = prior.webs.map(
-      (w: IAutoMovieHumanArmPrior.IWeb): number => column(w.b, Math.PI, TWO_PI),
+      (w: IAutoMovieHumanArmPrior.IWeb): number =>
+        column(w.b, Math.PI, AutoMovieHumanHandVector.TWO_PI),
     );
     const arcs: [number, number][][] = [
       [[palmar, dorsal]],
@@ -307,22 +358,37 @@ export namespace AutoMovieHumanHandForm {
         i: number,
       ): IAutoMovieHumanHandDigit =>
         i === 0
-          ? digit(d, rootOf(d.order, arcs[0]!, armRing), {
-              centre: [prior.branch, thenar.b, thenar.c],
-              width: thenar.width,
-              depth: thenar.depth,
-            })
-          : digit(d, rootOf(d.order, arcs[i]!, fingerRing)),
+          ? AutoMovieHumanHandDigitLaw.digit(
+              d,
+              AutoMovieHumanHandWeb.rootOf(d.order, arcs[0]!, armRing),
+              {
+                centre: [prior.branch, thenar.b, thenar.c],
+                width: thenar.width,
+                depth: thenar.depth,
+              },
+            )
+          : AutoMovieHumanHandDigitLaw.digit(
+              d,
+              AutoMovieHumanHandWeb.rootOf(d.order, arcs[i]!, fingerRing),
+            ),
     );
     function opening(a: number, t: number): Vec3 {
       const along: number = wrap(t - palmar);
       const own: number =
         along < inner
-          ? smooth(along / OWN_FADE) * smooth((inner - along) / OWN_FADE)
+          ? AutoMovieHumanHandVector.smooth(along / OWN_FADE) *
+            AutoMovieHumanHandVector.smooth((inner - along) / OWN_FADE)
           : 0;
-      const line: Vec3 = lineTangent(digits[0]!, 0.1);
-      const here: Vec3 = palmSkin(palm, a, bowl - t);
-      const there: Vec3 = palmSkin(palm, prior.branch, bowl - t);
+      const line: Vec3 = AutoMovieHumanHandDigitLaw.lineTangent(
+        digits[0]!,
+        0.1,
+      );
+      const here: Vec3 = AutoMovieHumanHandStar.palmSkin(palm, a, bowl - t);
+      const there: Vec3 = AutoMovieHumanHandStar.palmSkin(
+        palm,
+        prior.branch,
+        bowl - t,
+      );
       const run: number = a - prior.branch;
       const ring: Vec3 = armRing(t);
       return [
@@ -340,14 +406,22 @@ export namespace AutoMovieHumanHandForm {
     // and its webs' crests, each read with the parent's own surface there, so
     // every column of the webs descends from the ring to the child.
     function armOutward(t: number): Vec3 {
-      return unit(
-        sub(opening(prior.branch, t), opening(prior.branch - OUTWARD_STEP, t)),
+      return AutoMovieHumanHandVector.unit(
+        AutoMovieHumanHandVector.sub(
+          opening(prior.branch, t),
+          opening(prior.branch - OUTWARD_STEP, t),
+        ),
       );
     }
     function palmOutward(t: number): Vec3 {
-      return unit(sub(fingerRing(t), palmPoint(palm, 1 - OUTWARD_STEP / toward, -t)));
+      return AutoMovieHumanHandVector.unit(
+        AutoMovieHumanHandVector.sub(
+          fingerRing(t),
+          AutoMovieHumanHandStar.palmPoint(palm, 1 - OUTWARD_STEP / toward, -t),
+        ),
+      );
     }
-    const thumbCrest: IAutoMovieHumanHandClear = crestOf(
+    const thumbCrest: IAutoMovieHumanHandClear = AutoMovieHumanHandWeb.crestOf(
       armRing,
       armOutward,
       palmar,
@@ -355,7 +429,12 @@ export namespace AutoMovieHumanHandForm {
     );
     const crests: IAutoMovieHumanHandClear[] = prior.webs.map(
       (_: IAutoMovieHumanArmPrior.IWeb, i: number): IAutoMovieHumanHandClear =>
-        crestOf(fingerRing, palmOutward, back[i]!, front[i]!),
+        AutoMovieHumanHandWeb.crestOf(
+          fingerRing,
+          palmOutward,
+          back[i]!,
+          front[i]!,
+        ),
     );
     const webs: IAutoMovieHumanHandClear[][] = [
       [thumbCrest],
@@ -366,10 +445,13 @@ export namespace AutoMovieHumanHandForm {
     ];
     digits.forEach((d: IAutoMovieHumanHandDigit, i: number): void => {
       d.clear = [
-        ...arcPoints(i === 0 ? armRing : fingerRing, arcs[i]!),
+        ...AutoMovieHumanHandWeb.arcPoints(
+          i === 0 ? armRing : fingerRing,
+          arcs[i]!,
+        ),
         ...webs[i]!,
       ];
-      d.first = firstOf(d, d.clear);
+      d.first = AutoMovieHumanHandWeb.firstOf(d, d.clear);
     });
 
     // The palm from past the thumb's web to the finger roots, each section the
@@ -381,11 +463,15 @@ export namespace AutoMovieHumanHandForm {
       return Array.from(
         { length: order },
         (_: unknown, m: number): Vec3 =>
-          palmPoint(palm, d / toward, (-TWO_PI * m) / order),
+          AutoMovieHumanHandStar.palmPoint(
+            palm,
+            d / toward,
+            (-AutoMovieHumanHandVector.TWO_PI * m) / order,
+          ),
       );
     }
     const palmClear: IAutoMovieHumanHandClear[] = [
-      ...arcPoints(armRing, [[dorsal, palmar]]),
+      ...AutoMovieHumanHandWeb.arcPoints(armRing, [[dorsal, palmar]]),
       thumbCrest,
     ];
     let start: number = 0;
@@ -415,7 +501,11 @@ export namespace AutoMovieHumanHandForm {
     const creaseRing: Vec3[] = Array.from(
       { length: CREASE_PHASES },
       (_: unknown, i: number): Vec3 =>
-        wholeSkin(whole, prior.crease, (TWO_PI * i) / CREASE_PHASES),
+        AutoMovieHumanHandStar.wholeSkin(
+          whole,
+          prior.crease,
+          (AutoMovieHumanHandVector.TWO_PI * i) / CREASE_PHASES,
+        ),
     );
     return {
       whole,
@@ -453,28 +543,5 @@ export namespace AutoMovieHumanHandForm {
     };
   }
 }
-
-const {
-  sub,
-  dot,
-  norm,
-  unit,
-  smooth,
-  softMax,
-  TWO_PI,
-}: typeof AutoMovieHumanHandVector = AutoMovieHumanHandVector;
-const {
-  star,
-  starPoint,
-  wholeSkin,
-  palmSkin,
-  knuckle,
-  palmPoint,
-}: typeof AutoMovieHumanHandStar = AutoMovieHumanHandStar;
-const { digit, lineTangent }: typeof AutoMovieHumanHandDigitLaw =
-  AutoMovieHumanHandDigitLaw;
-
-const { rootOf, crestOf, arcPoints, firstOf }: typeof AutoMovieHumanHandWeb =
-  AutoMovieHumanHandWeb;
 
 type Vec3 = AutoMovieVector3Tuple;

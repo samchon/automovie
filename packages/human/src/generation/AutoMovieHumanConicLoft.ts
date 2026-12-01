@@ -158,12 +158,6 @@ export namespace AutoMovieHumanConicLoft {
   };
 
   /**
-   * Maximum mean distance between adjacent phases at the widest section, in
-   * millimetres. Use the body pitch and retain the minimum angular resolution.
-   */
-  const PHASE_MM: number = AutoMovieHumanLoftStations.BODY_PITCH_MM;
-
-  /**
    * The part's path as the engine reads it, its chart turned by the part's
    * roll and its origin on the part's origin line.
    *
@@ -737,8 +731,10 @@ export namespace AutoMovieHumanConicLoft {
       48,
       8 *
         Math.ceil(
-          Math.max(girth / (family.pitch ?? PHASE_MM), (2 * Math.PI) / finest) /
-            8,
+          Math.max(
+            girth / (family.pitch ?? AutoMovieHumanLoftStations.BODY_PITCH_MM),
+            (2 * Math.PI) / finest,
+          ) / 8,
         ),
     );
   }
@@ -782,7 +778,7 @@ export namespace AutoMovieHumanConicLoft {
     const phases: number[] = spaced(
       loft.chain,
       stations,
-      family.pitch ?? PHASE_MM,
+      family.pitch ?? AutoMovieHumanLoftStations.BODY_PITCH_MM,
       family.turn,
       finest,
     );
@@ -815,9 +811,10 @@ export namespace AutoMovieHumanConicLoft {
     turn: number,
     finest: number,
   ): number[] {
-    const M: number = SPACING_SAMPLES;
-    const step: number = (2 * Math.PI) / M;
-    const density: number[] = new Array<number>(M).fill(step / finest);
+    const step: number = (2 * Math.PI) / SPACING_SAMPLES;
+    const density: number[] = new Array<number>(SPACING_SAMPLES).fill(
+      step / finest,
+    );
     function unit(a: readonly number[], b: readonly number[]): number[] {
       const d: number[] = [b[0]! - a[0]!, b[1]! - a[1]!, b[2]! - a[2]!];
       const l: number = Math.hypot(d[0]!, d[1]!, d[2]!);
@@ -829,7 +826,7 @@ export namespace AutoMovieHumanConicLoft {
         s,
       );
       const ring: number[][] = Array.from(
-        { length: M },
+        { length: SPACING_SAMPLES },
         (_: unknown, j: number): number[] => at(j * step),
       );
       if (
@@ -841,8 +838,8 @@ export namespace AutoMovieHumanConicLoft {
       // Over the step from sample j to j + 1: its chord, and the larger of the turns at its two ends.
       const turns: number[] = ring.map((b: number[], j: number): number => {
         const [u, w]: number[][] = [
-          unit(ring[(j + M - 1) % M]!, b),
-          unit(b, ring[(j + 1) % M]!),
+          unit(ring[(j + SPACING_SAMPLES - 1) % SPACING_SAMPLES]!, b),
+          unit(b, ring[(j + 1) % SPACING_SAMPLES]!),
         ];
         return Math.acos(
           Math.max(
@@ -851,8 +848,8 @@ export namespace AutoMovieHumanConicLoft {
           ),
         );
       });
-      for (let j: number = 0; j < M; ++j) {
-        const [b, c]: number[][] = [ring[j]!, ring[(j + 1) % M]!];
+      for (let j: number = 0; j < SPACING_SAMPLES; ++j) {
+        const [b, c]: number[][] = [ring[j]!, ring[(j + 1) % SPACING_SAMPLES]!];
         const chord: number = Math.hypot(
           c[0]! - b[0]!,
           c[1]! - b[1]!,
@@ -861,7 +858,7 @@ export namespace AutoMovieHumanConicLoft {
         density[j] = Math.max(
           density[j]!,
           chord / pitch,
-          Math.max(turns[j]!, turns[(j + 1) % M]!) / turn,
+          Math.max(turns[j]!, turns[(j + 1) % SPACING_SAMPLES]!) / turn,
         );
       }
     }
@@ -872,7 +869,11 @@ export namespace AutoMovieHumanConicLoft {
     const count: number = Math.max(48, 8 * Math.ceil(total / 8));
     const phases: number[] = [];
     let below: number = 0;
-    for (let j: number = 0, k: number = 0; j < M && k < count; ++j) {
+    for (
+      let j: number = 0, k: number = 0;
+      j < SPACING_SAMPLES && k < count;
+      ++j
+    ) {
       // The phases whose share of the integral falls in this step, read linearly within it.
       while (k < count && (total * k) / count <= below + density[j]! + 1e-12) {
         phases.push((j + ((total * k) / count - below) / density[j]!) * step);

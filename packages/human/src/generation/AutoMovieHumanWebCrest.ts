@@ -36,20 +36,28 @@ export namespace AutoMovieHumanWebCrest {
     );
     const inParent: (t: number) => Vec3 = AutoMovieEngineLoftChain.sampler(
       parent,
-      sp + (down ? H : -H),
+      sp + (down ? AutoMovieHumanWebCurve.H : -AutoMovieHumanWebCurve.H),
     );
     function outward(t: number): Vec3 {
-      return unit(sub(onParent(t), inParent(t)));
+      return AutoMovieHumanHandVector.unit(
+        AutoMovieHumanHandVector.sub(onParent(t), inParent(t)),
+      );
     }
     // The parent's station curve at a phase, leaving its ring outward: its
     // first and second derivatives by the one-sided three-point rule, the jet
     // a column copies so it leaves the parent G2 (`AutoMovieHumanSeam`, J1).
     const deepParent: (t: number) => Vec3 = AutoMovieEngineLoftChain.sampler(
       parent,
-      sp + (down ? 2 * H : -2 * H),
+      sp +
+        (down ? 2 * AutoMovieHumanWebCurve.H : -2 * AutoMovieHumanWebCurve.H),
     );
     function parentJet(t: number): IAutoMovieArcLengthJet {
-      return leaving(onParent(t), inParent(t), deepParent(t), -1);
+      return AutoMovieHumanWebCurve.leaving(
+        onParent(t),
+        inParent(t),
+        deepParent(t),
+        -1,
+      );
     }
 
     // The webs: every pair of pinches two children part at.
@@ -67,13 +75,24 @@ export namespace AutoMovieHumanWebCrest {
         const second: number = Math.max(a, b);
         const A: Vec3 = position(first);
         const B: Vec3 = position(second);
-        const xi: Vec3 = unit(sub(B, A));
-        const rho: number = norm(sub(B, A)) / 2;
-        const mean: Vec3 = add(
+        const xi: Vec3 = AutoMovieHumanHandVector.unit(
+          AutoMovieHumanHandVector.sub(B, A),
+        );
+        const rho: number =
+          AutoMovieHumanHandVector.norm(AutoMovieHumanHandVector.sub(B, A)) / 2;
+        const mean: Vec3 = AutoMovieHumanHandVector.plus(
           outward(input.phase.get(first)!),
           outward(input.phase.get(second)!),
         );
-        const ea: Vec3 = unit(sub(mean, scale(xi, dot(mean, xi))));
+        const ea: Vec3 = AutoMovieHumanHandVector.unit(
+          AutoMovieHumanHandVector.sub(
+            mean,
+            AutoMovieHumanHandVector.scale(
+              xi,
+              AutoMovieHumanHandVector.dot(mean, xi),
+            ),
+          ),
+        );
         webs.set(key(a, b), {
           first,
           second,
@@ -82,7 +101,13 @@ export namespace AutoMovieHumanWebCrest {
           xi,
           ea,
           rho,
-          S: add(scale(add(A, B), 0.5), scale(ea, rho)),
+          S: AutoMovieHumanHandVector.plus(
+            AutoMovieHumanHandVector.scale(
+              AutoMovieHumanHandVector.plus(A, B),
+              0.5,
+            ),
+            AutoMovieHumanHandVector.scale(ea, rho),
+          ),
           lips: new Map(),
           crest: -1,
           children: new Map(),
@@ -95,16 +120,5 @@ export namespace AutoMovieHumanWebCrest {
     return { webs, webOf, position, outward, parentJet };
   }
 }
-
-const {
-  sub,
-  plus: add,
-  scale,
-  dot,
-  norm,
-  unit,
-}: typeof AutoMovieHumanHandVector = AutoMovieHumanHandVector;
-
-const { leaving, H }: typeof AutoMovieHumanWebCurve = AutoMovieHumanWebCurve;
 
 type Vec3 = AutoMovieVector3Tuple;

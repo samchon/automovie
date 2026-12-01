@@ -47,9 +47,13 @@ export namespace AutoMovieHumanLegReflection {
     local: readonly AutoMovieVector3Tuple[],
     sign: 1 | -1,
   ): IAutoMovieHumanLegReflection.ISidedResult {
-    const order: number = AutoMovieHumanLegSampling.ORDER;
     function read(m: number): AutoMovieVector3Tuple {
-      return local[sign === 1 ? m : (order - m) % order]!;
+      return local[
+        sign === 1
+          ? m
+          : (AutoMovieHumanLegSampling.ORDER - m) %
+            AutoMovieHumanLegSampling.ORDER
+      ]!;
     }
     const samples: AutoMovieVector3Tuple[] = local.map(
       (_: AutoMovieVector3Tuple, m: number): AutoMovieVector3Tuple => read(m),
@@ -63,7 +67,7 @@ export namespace AutoMovieHumanLegReflection {
       ),
       lift: AutoMovieEngineSplineCurve.interpolate(
         samples.map((p: AutoMovieVector3Tuple): [number, number] => [p[2], 0]),
-      ).slice(0, order),
+      ).slice(0, AutoMovieHumanLegSampling.ORDER),
     };
   }
 }

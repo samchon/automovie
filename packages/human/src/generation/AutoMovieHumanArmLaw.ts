@@ -26,22 +26,6 @@ import { AutoMovieHumanArmGuides } from "./AutoMovieHumanArmGuides";
 import { AutoMovieHumanArmPieces } from "./AutoMovieHumanArmPieces";
 import { AutoMovieHumanArmTube } from "./AutoMovieHumanArmTube";
 
-const {
-  across,
-  cross,
-  dot,
-  hull,
-  mean,
-  norm,
-  scale,
-  smooth,
-  smoother,
-  sub,
-  unit,
-  TWO_PI,
-}: typeof AutoMovieHumanHandVector = AutoMovieHumanHandVector;
-const { handPoint }: typeof AutoMovieHumanHandMap = AutoMovieHumanHandMap;
-
 /**
  * The arm's law of one side: its bones, walk and tube from the arm's pieces,
  * and the family of section planes the chain is cut by.
@@ -69,17 +53,11 @@ export namespace AutoMovieHumanArmLaw {
   const WRIST_TURN: number = 50;
 
   /**
-   * Maximum distance between arm layers in calibration millimetres. Use the
-   * shared body sampling estimate, scaled by the person's arm law inputs.
-   */
-  const LAYER_STEP: number = AutoMovieHumanLoftStations.BODY_PITCH_MM;
-
-  /**
    * Half the walk length over which the tube's jet is read at the arm's last
    * own section, world mm: half the widest layer spacing, so the root strip
    * arrives with the curvature the arm's own layers carry there.
    */
-  const JET_READ: number = LAYER_STEP / 2;
+  const JET_READ: number = AutoMovieHumanLoftStations.BODY_PITCH_MM / 2;
 
   /** Phases averaged for the centre of the section at the wrist crease. */
   const CREASE_PHASES: number = 256;
@@ -129,7 +107,10 @@ export namespace AutoMovieHumanArmLaw {
       inputs.lower,
       inputs.acromionProjection,
     );
-    const shift: AutoMovieVector3Tuple = sub(elbow, placed.elbow);
+    const shift: AutoMovieVector3Tuple = AutoMovieHumanHandVector.sub(
+      elbow,
+      placed.elbow,
+    );
 
     return [centre[0] + shift[0], centre[1] + shift[1], centre[2] + shift[2]];
   }
@@ -141,7 +122,7 @@ export namespace AutoMovieHumanArmLaw {
    * @returns The unit direction.
    */
   function direction(v: readonly number[]): AutoMovieVector3Tuple {
-    return unit([v[0]!, v[1]!, v[2]!]);
+    return AutoMovieHumanHandVector.unit([v[0]!, v[1]!, v[2]!]);
   }
 
   /**
@@ -187,7 +168,8 @@ export namespace AutoMovieHumanArmLaw {
     );
 
     // The walk on the bones and the tube of the spans about it.
-    const soft: number = (prior.softness * inputs.elbow) / TWO_PI;
+    const soft: number =
+      (prior.softness * inputs.elbow) / AutoMovieHumanHandVector.TWO_PI;
     const axis: IAutoMovieHumanArmAxis.IAxis = AutoMovieHumanArmAxis.walk(
       bones,
       soft,
@@ -241,7 +223,10 @@ export namespace AutoMovieHumanArmLaw {
       normal: AutoMovieVector3Tuple,
       theta: number,
     ): number {
-      return dot(sub(tube.surface(s, theta), point), normal);
+      return AutoMovieHumanHandVector.dot(
+        AutoMovieHumanHandVector.sub(tube.surface(s, theta), point),
+        normal,
+      );
     }
     function cut(
       point: AutoMovieVector3Tuple,
@@ -295,7 +280,13 @@ export namespace AutoMovieHumanArmLaw {
       let hi: number = end;
       for (let i: number = 0; i < BISECTIONS; i++) {
         const mid: number = (lo + hi) / 2;
-        if (dot(sub(axis.at(mid), point), normal) > 0) lo = mid;
+        if (
+          AutoMovieHumanHandVector.dot(
+            AutoMovieHumanHandVector.sub(axis.at(mid), point),
+            normal,
+          ) > 0
+        )
+          lo = mid;
         else hi = mid;
       }
       return (lo + hi) / 2;
@@ -306,9 +297,9 @@ export namespace AutoMovieHumanArmLaw {
     // whatever the hand's scales.
     const handPrior: IAutoMovieHumanArmPrior.IHandPrior =
       AutoMovieHumanArmPrior.PRIOR.hand;
-    const origin: AutoMovieVector3Tuple = sub(
+    const origin: AutoMovieVector3Tuple = AutoMovieHumanHandVector.sub(
       wrist,
-      handPoint(shape.creaseCentre, hand, [0, 0, 0]),
+      AutoMovieHumanHandMap.handPoint(shape.creaseCentre, hand, [0, 0, 0]),
     );
     const square: AutoMovieVector3Tuple = [
       -handPrior.along[0],
@@ -316,7 +307,7 @@ export namespace AutoMovieHumanArmLaw {
       -handPrior.along[2],
     ];
     function map(q: readonly [number, number, number]): AutoMovieVector3Tuple {
-      return handPoint(q, hand, origin);
+      return AutoMovieHumanHandMap.handPoint(q, hand, origin);
     }
     const creaseAt: number = handPrior.crease;
 
@@ -363,7 +354,8 @@ export namespace AutoMovieHumanArmLaw {
     const qOwn: number = join + (joinWalk - ownWalk);
     const phases: number[] = Array.from(
       { length: prior.order },
-      (_: unknown, m: number): number => (TWO_PI * m) / prior.order,
+      (_: unknown, m: number): number =>
+        (AutoMovieHumanHandVector.TWO_PI * m) / prior.order,
     );
     const ends: IAutoMovieHumanLimbRootStrip.IJet[] = phases.map(
       (t: number): IAutoMovieHumanLimbRootStrip.IJet =>
@@ -383,12 +375,18 @@ export namespace AutoMovieHumanArmLaw {
     // The strip's parameter runs as its mean chord, so its layers are spaced
     // in millimetres like the tube's: w is 1 at the arm's own section, 0 at
     // the ring.
-    const chord: number = mean(
+    const chord: number = AutoMovieHumanHandVector.mean(
       starts.map(
         (
           c: IAutoMovieHumanLimbRootStrip.IJet,
           m: number,
-        ): AutoMovieVector3Tuple => [norm(sub(ends[m]!.point, c.point)), 0, 0],
+        ): AutoMovieVector3Tuple => [
+          AutoMovieHumanHandVector.norm(
+            AutoMovieHumanHandVector.sub(ends[m]!.point, c.point),
+          ),
+          0,
+          0,
+        ],
       ),
       0,
     );
@@ -399,10 +397,13 @@ export namespace AutoMovieHumanArmLaw {
     // square plane by the quintic smoothstep, with no step in their slope or
     // curvature at either end.
     const level: AutoMovieVector3Tuple = [0, 1, 0];
-    const squareOwn: AutoMovieVector3Tuple = scale(axis.heading(ownWalk), -1);
+    const squareOwn: AutoMovieVector3Tuple = AutoMovieHumanHandVector.scale(
+      axis.heading(ownWalk),
+      -1,
+    );
     function stripNormal(w: number): AutoMovieVector3Tuple {
-      const x: number = smoother(w);
-      return unit([
+      const x: number = AutoMovieHumanHandVector.smoother(w);
+      return AutoMovieHumanHandVector.unit([
         level[0] + x * (squareOwn[0] - level[0]),
         level[1] + x * (squareOwn[1] - level[1]),
         level[2] + x * (squareOwn[2] - level[2]),
@@ -421,15 +422,18 @@ export namespace AutoMovieHumanArmLaw {
       if (found === undefined) rings.set(q, (found = strip.ring(wOf(q))));
       return found;
     }
-    function normal(
-      q: number,
-    ): AutoMovieVector3Tuple {
+    function normal(q: number): AutoMovieVector3Tuple {
       if (q <= join) return square;
       if (q > qOwn) return stripNormal(wOf(q));
       const s: number = walkOf(q);
-      const bone: AutoMovieVector3Tuple = scale(axis.heading(s), -1);
-      const w: number = smooth((q - join) / (WRIST_TURN * inputs.scale));
-      return unit([
+      const bone: AutoMovieVector3Tuple = AutoMovieHumanHandVector.scale(
+        axis.heading(s),
+        -1,
+      );
+      const w: number = AutoMovieHumanHandVector.smooth(
+        (q - join) / (WRIST_TURN * inputs.scale),
+      );
+      return AutoMovieHumanHandVector.unit([
         square[0] + w * (bone[0] - square[0]),
         square[1] + w * (bone[1] - square[1]),
         square[2] + w * (bone[2] - square[2]),
@@ -439,18 +443,20 @@ export namespace AutoMovieHumanArmLaw {
       if (q <= join) return map([-q, 0, 0]);
       if (q > qOwn) {
         const r: AutoMovieVector3Tuple[] = stripRing(q);
-        return [mean(r, 0), mean(r, 1), mean(r, 2)];
+        return [
+          AutoMovieHumanHandVector.mean(r, 0),
+          AutoMovieHumanHandVector.mean(r, 1),
+          AutoMovieHumanHandVector.mean(r, 2),
+        ];
       }
       return axis.at(walkOf(q));
     }
-    function point(
-      q: number,
-      t: number,
-    ): AutoMovieVector3Tuple {
+    function point(q: number, t: number): AutoMovieVector3Tuple {
       if (q <= join) return heel(-q, t);
       if (q > qOwn)
         return stripRing(q)[
-          ((Math.round((t / TWO_PI) * prior.order) % prior.order) +
+          ((Math.round((t / AutoMovieHumanHandVector.TWO_PI) * prior.order) %
+            prior.order) +
             prior.order) %
             prior.order
         ]!;
@@ -466,13 +472,18 @@ export namespace AutoMovieHumanArmLaw {
       .sort((p: number, q: number): number => p - q);
     const steps: number = Math.max(
       1,
-      Math.ceil((qOwn - join) / (LAYER_STEP * inputs.scale)),
+      Math.ceil(
+        (qOwn - join) /
+          (AutoMovieHumanLoftStations.BODY_PITCH_MM * inputs.scale),
+      ),
     );
     for (let i: number = 1; i <= steps; i++)
       layers.push(join + ((qOwn - join) * i) / steps);
     const rootSteps: number = Math.max(
       1,
-      Math.ceil(chord / (LAYER_STEP * inputs.scale)),
+      Math.ceil(
+        chord / (AutoMovieHumanLoftStations.BODY_PITCH_MM * inputs.scale),
+      ),
     );
     for (let i: number = 1; i <= rootSteps; i++)
       layers.push(qOwn + (chord * i) / rootSteps);
@@ -480,7 +491,7 @@ export namespace AutoMovieHumanArmLaw {
     const creaseRing: AutoMovieVector3Tuple[] = Array.from(
       { length: CREASE_PHASES },
       (_: unknown, i: number): AutoMovieVector3Tuple =>
-        heel(creaseAt, (TWO_PI * i) / CREASE_PHASES),
+        heel(creaseAt, (AutoMovieHumanHandVector.TWO_PI * i) / CREASE_PHASES),
     );
 
     // A section of the tube by a plane: its hull's perimeter, the tape.
@@ -488,18 +499,29 @@ export namespace AutoMovieHumanArmLaw {
       at: AutoMovieVector3Tuple,
       n: AutoMovieVector3Tuple,
     ): number {
-      const u: AutoMovieVector3Tuple = across([1, 0, 0], n);
-      const v: AutoMovieVector3Tuple = cross(n, u);
+      const u: AutoMovieVector3Tuple = AutoMovieHumanHandVector.across(
+        [1, 0, 0],
+        n,
+      );
+      const v: AutoMovieVector3Tuple = AutoMovieHumanHandVector.cross(n, u);
       const walk: number = crossing(at, n);
-      return hull(
+      return AutoMovieHumanHandVector.hull(
         Array.from(
           { length: GIRTH_PHASES },
           (_: unknown, i: number): [number, number] => {
-            const p: AutoMovieVector3Tuple = sub(
-              cut(at, n, (TWO_PI * i) / GIRTH_PHASES, walk),
+            const p: AutoMovieVector3Tuple = AutoMovieHumanHandVector.sub(
+              cut(
+                at,
+                n,
+                (AutoMovieHumanHandVector.TWO_PI * i) / GIRTH_PHASES,
+                walk,
+              ),
               at,
             );
-            return [dot(p, u), dot(p, v)];
+            return [
+              AutoMovieHumanHandVector.dot(p, u),
+              AutoMovieHumanHandVector.dot(p, v),
+            ];
           },
         ),
       );
@@ -508,7 +530,11 @@ export namespace AutoMovieHumanArmLaw {
     return {
       wrist: origin,
       elbow: bones.elbow,
-      crease: [mean(creaseRing, 0), mean(creaseRing, 1), mean(creaseRing, 2)],
+      crease: [
+        AutoMovieHumanHandVector.mean(creaseRing, 0),
+        AutoMovieHumanHandVector.mean(creaseRing, 1),
+        AutoMovieHumanHandVector.mean(creaseRing, 2),
+      ],
       layers,
       normal,
       anchor,

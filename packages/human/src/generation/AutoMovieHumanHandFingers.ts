@@ -39,10 +39,14 @@ export namespace AutoMovieHumanHandFingers {
     const prior: IAutoMovieHumanArmPrior.IHandPrior =
       AutoMovieHumanArmPrior.PRIOR.hand;
     function map(q: readonly [number, number, number]): Vec3 {
-      return handPoint(q, measures, law.wrist);
+      return AutoMovieHumanHandMap.handPoint(q, measures, law.wrist);
     }
     const reach3: number =
-      measures.length - STYLION - norm(sub(joints.mcps[2]!, law.crease));
+      measures.length -
+      AutoMovieHumanHandJoints.STYLION -
+      AutoMovieHumanHandVector.norm(
+        AutoMovieHumanHandVector.sub(joints.mcps[2]!, law.crease),
+      );
     const crests: Vec3[] = hand.crests.map((c: Vec3): Vec3 => map(c));
     function own(
       i: number,
@@ -80,10 +84,5 @@ export namespace AutoMovieHumanHandFingers {
    */
   const WEBS: readonly (readonly number[])[] = [[0], [0, 1], [1, 2], [2]];
 }
-
-const { sub, norm }: typeof AutoMovieHumanHandVector = AutoMovieHumanHandVector;
-const { handPoint }: typeof AutoMovieHumanHandMap = AutoMovieHumanHandMap;
-
-const { STYLION }: typeof AutoMovieHumanHandJoints = AutoMovieHumanHandJoints;
 
 type Vec3 = AutoMovieVector3Tuple;

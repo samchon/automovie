@@ -128,7 +128,8 @@ export namespace AutoMovieHumanWebMesh {
             FADE,
             beside === undefined ? FADE : beside.reach,
           );
-          const w: number = 1 - smooth(Math.abs(col.y) / fade);
+          const w: number =
+            1 - AutoMovieHumanHandVector.smooth(Math.abs(col.y) / fade);
 
           // The blend of the saddle's chart and the plain column law, drawn to
           // the chart near the pinch. The seam patches
@@ -145,7 +146,16 @@ export namespace AutoMovieHumanWebMesh {
           for (let r: number = 1; r < rows; r++) {
             const a: Vec3 = plain(r);
             const b: Vec3 | null = w === 0 ? null : chart(col, own, r);
-            const p: Vec3 = b === null ? a : add(a, scale(sub(b, a), w));
+            const p: Vec3 =
+              b === null
+                ? a
+                : AutoMovieHumanHandVector.plus(
+                    a,
+                    AutoMovieHumanHandVector.scale(
+                      AutoMovieHumanHandVector.sub(b, a),
+                      w,
+                    ),
+                  );
             ids.push(vertex(p));
             path.push(p);
             plainPath.push(a);
@@ -216,12 +226,5 @@ export namespace AutoMovieHumanWebMesh {
    */
   const FADE: number = 3;
 }
-
-const {
-  sub,
-  plus: add,
-  scale,
-  smooth,
-}: typeof AutoMovieHumanHandVector = AutoMovieHumanHandVector;
 
 type Vec3 = AutoMovieVector3Tuple;

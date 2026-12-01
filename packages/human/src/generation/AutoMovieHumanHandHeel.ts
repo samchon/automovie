@@ -53,12 +53,12 @@ export namespace AutoMovieHumanHandHeel {
   ): AutoMovieVector3Tuple {
     const prior: IAutoMovieHumanArmPrior.IHandPrior =
       AutoMovieHumanArmPrior.PRIOR.hand;
-    const whole: AutoMovieVector3Tuple = wholeSkin(
+    const whole: AutoMovieVector3Tuple = AutoMovieHumanHandStar.wholeSkin(
       input.form.whole,
       a,
-      omega() - t,
+      AutoMovieHumanHandForm.omega() - t,
     );
-    const closing: number = smooth(
+    const closing: number = AutoMovieHumanHandVector.smooth(
       (a - prior.branch + prior.thenar.reach) / prior.thenar.reach,
     );
     const opening: AutoMovieVector3Tuple = input.form.opening(a, t);
@@ -67,7 +67,7 @@ export namespace AutoMovieHumanHandHeel {
       whole[1] + closing * (opening[1] - whole[1]),
       whole[2] + closing * (opening[2] - whole[2]),
     ]);
-    const v: number = smoother(
+    const v: number = AutoMovieHumanHandVector.smoother(
       (a - prior.crease) / (prior.branch - prior.crease),
     );
     if (v === 1) return skin;
@@ -113,9 +113,3 @@ export namespace AutoMovieHumanHandHeel {
    */
   const PHASE_STEP: number = 1e-3;
 }
-
-const { smooth, smoother }: typeof AutoMovieHumanHandVector =
-  AutoMovieHumanHandVector;
-const { omega }: typeof AutoMovieHumanHandForm = AutoMovieHumanHandForm;
-
-const { wholeSkin }: typeof AutoMovieHumanHandStar = AutoMovieHumanHandStar;

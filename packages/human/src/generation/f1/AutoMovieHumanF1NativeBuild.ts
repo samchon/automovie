@@ -73,16 +73,18 @@ export namespace AutoMovieHumanF1NativeBuild {
           );
     if (fields.breastProjection <= 0)
       throw new Error("breastProjection must be positive");
-    // Lengths enter through each family's path in material stations (NativePath).
-    const path: typeof LengthPath.create = LengthPath.create;
-    const wall: (station: number) => AutoMovieVector2Tuple = profile(
-      WALL.map(
-        ([name, station]: readonly [keyof IFields["wall"], number]): readonly [
-          number,
-          AutoMovieVector2Tuple,
-        ] => [station, ratio(fields.wall[name], zero.wall[name])],
-      ),
-    );
+    const wall: (station: number) => AutoMovieVector2Tuple =
+      Calibration.profile(
+        Calibration.WALL.map(
+          ([name, station]: readonly [
+            keyof IFields["wall"],
+            number,
+          ]): readonly [number, AutoMovieVector2Tuple] => [
+            station,
+            Calibration.ratio(fields.wall[name], zero.wall[name]),
+          ],
+        ),
+      );
     const trunkAxis: IAutoMovieViewAxis.IAxis = H.axis(original.body.trunk);
     // The person's trunk path in f1's material stations: the trunk's length stretches it between the hip centres and suprasternale.
     // How far the pelvis moved: a person's legs stand the figure on the floor (`AutoMovieHumanF1SegmentLengths.stand`).
@@ -309,19 +311,25 @@ export namespace AutoMovieHumanF1NativeBuild {
      */
     function trunkFeature(net: IAutoMovieLoftRelief): AutoMovieVector2Tuple {
       if (headNets.includes(net.name))
-        return ratio(fields.wall.headSkin, zero.wall.headSkin);
+        return Calibration.ratio(fields.wall.headSkin, zero.wall.headSkin);
       if (net.name.startsWith("trunk.crotch") || net.name === "trunk.low")
-        return ratio(fields.wall.hipSkin, zero.wall.hipSkin);
+        return Calibration.ratio(fields.wall.hipSkin, zero.wall.hipSkin);
       if (net.name === "trunk.collar")
-        return ratio(fields.wall.neckSkin, zero.wall.neckSkin);
+        return Calibration.ratio(fields.wall.neckSkin, zero.wall.neckSkin);
       if (net.name.startsWith("trunk.fold"))
-        return ratio(fields.wall.underbustWall, zero.wall.underbustWall);
+        return Calibration.ratio(
+          fields.wall.underbustWall,
+          zero.wall.underbustWall,
+        );
       if (net.name.startsWith("trunk.chest"))
-        return ratio(fields.wall.bustWall, zero.wall.bustWall);
+        return Calibration.ratio(fields.wall.bustWall, zero.wall.bustWall);
       if (net.name.startsWith("trunk.shoulder"))
-        return ratio(fields.roots.arm, zero.roots.arm);
+        return Calibration.ratio(fields.roots.arm, zero.roots.arm);
       if (net.name === "trunk.navel")
-        return ratio(fields.wall.omphalionWall, zero.wall.omphalionWall);
+        return Calibration.ratio(
+          fields.wall.omphalionWall,
+          zero.wall.omphalionWall,
+        );
       throw new Error(
         "native trunk feature has no anatomical field owner: " + net.name,
       );
@@ -351,20 +359,20 @@ export namespace AutoMovieHumanF1NativeBuild {
         original.body.trunk,
         trunkPath,
         trunkFeatures,
-        WALL.map(
+        Calibration.WALL.map(
           ([name, s]: readonly [keyof IFields["wall"], number]): readonly [
             number,
             AutoMovieVector2Tuple,
-          ] => [s, ratio(fields.wall[name], zero.wall[name])],
+          ] => [s, Calibration.ratio(fields.wall[name], zero.wall[name])],
         ),
       ),
-      ...(same(fields.wall.headSkin, zero.wall.headSkin)
+      ...(Calibration.same(fields.wall.headSkin, zero.wall.headSkin)
         ? [
             {
               sources: originals,
               requirement: {
                 type: "interval" as const,
-                domain: [WALL.at(-1)![1], crownStation] as const,
+                domain: [Calibration.WALL.at(-1)![1], crownStation] as const,
               },
             },
           ]
@@ -413,14 +421,18 @@ export namespace AutoMovieHumanF1NativeBuild {
         breast: family("breast"),
       };
     const fullFields: IFields = request.fields;
-    const handScale: AutoMovieVector2Tuple = ratio(
+    const handScale: AutoMovieVector2Tuple = Calibration.ratio(
       fullFields.extremities.hand,
       zero.extremities.hand,
     );
-    const handProfile: (station: number) => AutoMovieVector2Tuple = profile([
-      [ARM.at(-1)![1], ratio(fullFields.arm.wrist, zero.arm.wrist)],
-      [EXTREMITIES.hand, handScale],
-    ]);
+    const handProfile: (station: number) => AutoMovieVector2Tuple =
+      Calibration.profile([
+        [
+          Calibration.ARM.at(-1)![1],
+          Calibration.ratio(fullFields.arm.wrist, zero.arm.wrist),
+        ],
+        [Calibration.EXTREMITIES.hand, handScale],
+      ]);
     const handFeatures: IAutoMovieLoftRelief[] =
       AutoMovieHumanNativeFeatureLaw.resolve(
         original.body.hand.reliefs ?? [],
@@ -429,7 +441,7 @@ export namespace AutoMovieHumanF1NativeBuild {
           handProfile((net.stations.start + net.stations.end) / 2),
         identity,
       );
-    const handPath: IAutoMovieViewAxis.IAxis = path(
+    const handPath: IAutoMovieViewAxis.IAxis = LengthPath.create(
       original.body.hand,
       bone.body.hand,
     );
@@ -441,8 +453,11 @@ export namespace AutoMovieHumanF1NativeBuild {
         handProfile,
         handPath,
         measured(original.body.hand, handPath, handFeatures, [
-          [ARM.at(-1)![1], ratio(fullFields.arm.wrist, zero.arm.wrist)],
-          [EXTREMITIES.hand, handScale],
+          [
+            Calibration.ARM.at(-1)![1],
+            Calibration.ratio(fullFields.arm.wrist, zero.arm.wrist),
+          ],
+          [Calibration.EXTREMITIES.hand, handScale],
         ]),
         identity,
         (net: IAutoMovieLoftRelief): AutoMovieVector2Tuple =>
@@ -450,7 +465,7 @@ export namespace AutoMovieHumanF1NativeBuild {
         handFeatures,
       ),
     );
-    const headScale: AutoMovieVector2Tuple = ratio(
+    const headScale: AutoMovieVector2Tuple = Calibration.ratio(
       fields.wall.headSkin,
       zero.wall.headSkin,
     );
@@ -462,7 +477,7 @@ export namespace AutoMovieHumanF1NativeBuild {
         prior,
         placed,
         (): AutoMovieVector2Tuple => headScale,
-        translated(
+        Calibration.translated(
           H.axis(placed),
           F.sub(
             skinPoint(original.body.ear.centres[0]!),
@@ -488,7 +503,7 @@ export namespace AutoMovieHumanF1NativeBuild {
       original.nostril,
       bone.nostril,
       (): AutoMovieVector2Tuple =>
-        ratio(fullFields.roots.nose, zero.roots.nose),
+        Calibration.ratio(fullFields.roots.nose, zero.roots.nose),
       rootPrepared
         .get(original.body.nose.name)!
         .cutterAxis(H.axis(original.nostril)),
@@ -500,15 +515,21 @@ export namespace AutoMovieHumanF1NativeBuild {
       ): IAutoMovieHumanF1.IDigit => {
         const scale: AutoMovieVector2Tuple =
           digit.limb === "arm"
-            ? ratio(fullFields.extremities.finger, zero.extremities.finger)
-            : ratio(fullFields.extremities.toe, zero.extremities.toe);
+            ? Calibration.ratio(
+                fullFields.extremities.finger,
+                zero.extremities.finger,
+              )
+            : Calibration.ratio(
+                fullFields.extremities.toe,
+                zero.extremities.toe,
+              );
         return {
           ...digit,
           family: make(
             original.digits[k]!.family,
             digit.family,
             (): AutoMovieVector2Tuple => scale,
-            path(original.digits[k]!.family, digit.family),
+            LengthPath.create(original.digits[k]!.family, digit.family),
           ),
         };
       },
@@ -530,7 +551,7 @@ export namespace AutoMovieHumanF1NativeBuild {
     // The seam's along coordinate belongs to the AP chord, not the trunk's
     // station map. Its normalized original controls use that same root depth;
     // its new vertical rise is an explicit total-tissue geometric-mean prior.
-    const hip: AutoMovieVector2Tuple = ratio(
+    const hip: AutoMovieVector2Tuple = Calibration.ratio(
       fields.wall.hipSkin,
       zero.wall.hipSkin,
     );
@@ -620,9 +641,6 @@ export namespace AutoMovieHumanF1NativeBuild {
     trunk: IAutoMovieHumanConicLoft.IFamily;
     breast: IAutoMovieHumanConicLoft.IFamily;
   }
-
-  const { ARM, EXTREMITIES, WALL, profile, ratio, same, translated } =
-    Calibration;
   type IFields = IAutoMovieHumanF1NativeLaw.IFields;
 
   type ISize = IAutoMovieHumanF1NativeLaw.ISize;

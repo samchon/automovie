@@ -13,7 +13,7 @@ import { AutoMovieHumanHandVector } from "./AutoMovieHumanHandVector";
 export namespace AutoMovieHumanHandEvents {
   /** Both hands' events: the form's for the left, reflected for the right. */
   export function events(): IAutoMovieHumanBranchEvent[] {
-    return form().events.flatMap(
+    return AutoMovieHumanHandForm.form().events.flatMap(
       (e: IAutoMovieHumanHandForm.IEvent): IAutoMovieHumanBranchEvent[] => [
         {
           parent: e.parent.replace("{side}", "left"),
@@ -43,8 +43,8 @@ export namespace AutoMovieHumanHandEvents {
               arcs: [...s.arcs]
                 .reverse()
                 .map((a: [number, number]): [number, number] => [
-                  TWO_PI - a[1],
-                  TWO_PI - a[0],
+                  AutoMovieHumanHandVector.TWO_PI - a[1],
+                  AutoMovieHumanHandVector.TWO_PI - a[0],
                 ]),
             }),
           ),
@@ -53,7 +53,3 @@ export namespace AutoMovieHumanHandEvents {
     );
   }
 }
-
-const { TWO_PI }: typeof AutoMovieHumanHandVector = AutoMovieHumanHandVector;
-
-const { form }: typeof AutoMovieHumanHandForm = AutoMovieHumanHandForm;

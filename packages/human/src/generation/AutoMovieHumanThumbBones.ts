@@ -49,19 +49,22 @@ export namespace AutoMovieHumanThumbBones {
     const root: AutoMovieVector3Tuple = map(d.centre);
     const mcp: AutoMovieVector3Tuple = joints.mcps[0]!;
     const frame: IAutoMovieHumanHandFrame = joints.frame!;
-    const lead: number = norm(sub(mcp, root));
-    const metacarpal: AutoMovieVector3Tuple = unit(sub(mcp, joints.cmc));
+    const lead: number = AutoMovieHumanHandVector.norm(
+      AutoMovieHumanHandVector.sub(mcp, root),
+    );
+    const metacarpal: AutoMovieVector3Tuple = AutoMovieHumanHandVector.unit(
+      AutoMovieHumanHandVector.sub(mcp, joints.cmc),
+    );
 
     // Each phalanx follows the bone before it, turned toward the palm by its
     // joint's resting flexion (`AutoMovieHumanHandPosture.thumbRest`), as a
     // finger's phalanges follow theirs.
-    const rest: IOfRest =
-      AutoMovieHumanHandPosture.thumbRest();
+    const rest: IOfRest = AutoMovieHumanHandPosture.thumbRest();
     const d1: AutoMovieVector3Tuple = bend(metacarpal, frame.palmar, rest.mcp);
     const d2: AutoMovieVector3Tuple = bend(d1, frame.palmar, rest.ip);
     const p1: number = prior.thumbProximal * hand.thumb;
 
-    const out: IAutoMovieHumanHandFinger = onBones(
+    const out: IAutoMovieHumanHandFinger = AutoMovieHumanHandDigitBones.onBones(
       d,
       root,
       [
@@ -84,19 +87,27 @@ export namespace AutoMovieHumanThumbBones {
     palmar: AutoMovieVector3Tuple,
     degrees: number,
   ): AutoMovieVector3Tuple {
-    const n: AutoMovieVector3Tuple = unit(
-      sub(palmar, scale(dir, dot(palmar, dir))),
+    const n: AutoMovieVector3Tuple = AutoMovieHumanHandVector.unit(
+      AutoMovieHumanHandVector.sub(
+        palmar,
+        AutoMovieHumanHandVector.scale(
+          dir,
+          AutoMovieHumanHandVector.dot(palmar, dir),
+        ),
+      ),
     );
     const r: number = (degrees * Math.PI) / 180;
 
-    return unit(plus(scale(dir, Math.cos(r)), scale(n, Math.sin(r))));
+    return AutoMovieHumanHandVector.unit(
+      AutoMovieHumanHandVector.plus(
+        AutoMovieHumanHandVector.scale(dir, Math.cos(r)),
+        AutoMovieHumanHandVector.scale(n, Math.sin(r)),
+      ),
+    );
   }
 
-  interface IOfRest { mcp: number; ip: number }
+  interface IOfRest {
+    mcp: number;
+    ip: number;
+  }
 }
-
-const { sub, plus, scale, norm, unit, dot }: typeof AutoMovieHumanHandVector =
-  AutoMovieHumanHandVector;
-
-const { onBones }: typeof AutoMovieHumanHandDigitBones =
-  AutoMovieHumanHandDigitBones;

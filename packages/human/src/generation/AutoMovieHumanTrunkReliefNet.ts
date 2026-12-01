@@ -47,20 +47,20 @@ export namespace AutoMovieHumanTrunkReliefNet {
     window: IAutoMovieHumanTrunkReliefNet.IWindow,
     base: IAutoMovieHumanTrunkReliefNet.IBase,
   ): IAutoMovieLoftRelief {
-    const n: number = COUNT;
-    const grow: number = 2 / (n - 7);
-    const first: number = 2 / (n - 3);
-    const last: number = (n - 5) / (n - 3);
+    const grow: number = 2 / (COUNT - 7);
+    const first: number = 2 / (COUNT - 3);
+    const last: number = (COUNT - 5) / (COUNT - 3);
     const sLength: number = window.stations.end - window.stations.start;
     const tLength: number = window.phases.end - window.phases.start;
     const apexS: number = window.stations.start + window.apex.station * sLength;
     const apexT: number = window.phases.start + window.apex.phase * tLength;
 
     // The window: the footprint grown on each side, stopped at the chart's ends.
-    const bounds: IAutoMovieHumanTrunkReliefNet.IStationBounds = base.bounds ?? {
-      minimum: -Infinity,
-      maximum: Infinity,
-    };
+    const bounds: IAutoMovieHumanTrunkReliefNet.IStationBounds =
+      base.bounds ?? {
+        minimum: -Infinity,
+        maximum: Infinity,
+      };
     const stations: [number, number] = [
       Math.max(bounds.minimum, window.stations.start - grow * sLength),
       Math.min(bounds.maximum, window.stations.end + grow * sLength),
@@ -87,7 +87,7 @@ export namespace AutoMovieHumanTrunkReliefNet {
       hi: number,
       apex: number,
       held: readonly [number, number],
-    ): ((x: number) => number) {
+    ): (x: number) => number {
       const innerLow: number = held[0] + first * (held[1] - held[0]);
       const innerHigh: number = held[0] + last * (held[1] - held[0]);
       const below: number =
@@ -112,9 +112,10 @@ export namespace AutoMovieHumanTrunkReliefNet {
     );
     const heights: number[] = [];
 
-    for (let i: number = 0; i < n; i++)
-      for (let j: number = 0; j < n; j++) {
-        const inner: boolean = i >= 3 && i <= n - 4 && j >= 3 && j <= n - 4;
+    for (let i: number = 0; i < COUNT; i++)
+      for (let j: number = 0; j < COUNT; j++) {
+        const inner: boolean =
+          i >= 3 && i <= COUNT - 4 && j >= 3 && j <= COUNT - 4;
         if (!inner) {
           heights.push(0);
           continue;
@@ -122,8 +123,8 @@ export namespace AutoMovieHumanTrunkReliefNet {
 
         // The base point of this control's place, in the feature's frame; its
         // in-plane coordinates give the height the feature has there.
-        const s: number = stations[0] + ((i - 1) / (n - 3)) * sSpan;
-        const t: number = phases[0] + ((j - 1) / (n - 3)) * tSpan;
+        const s: number = stations[0] + ((i - 1) / (COUNT - 3)) * sSpan;
+        const t: number = phases[0] + ((j - 1) / (COUNT - 3)) * tSpan;
         const [u, v]: [number, number, number] =
           AutoMovieHumanTrunkFeatureFrame.local(
             feature.frame,
@@ -136,13 +137,17 @@ export namespace AutoMovieHumanTrunkReliefNet {
       stations: { start: stations[0], end: stations[1] },
       phases: { start: phases[0], end: phases[1] },
       axis: feature.frame.axis,
-      rows: n,
-      columns: n,
+      rows: COUNT,
+      columns: COUNT,
       heights,
     };
 
     // Scale the net so the evaluated relief reaches the feature's height at the apex.
-    const reached: number = AutoMovieEngineLoftRelief.height(relief, apexS, apexT)[0];
+    const reached: number = AutoMovieEngineLoftRelief.height(
+      relief,
+      apexS,
+      apexT,
+    )[0];
     const wanted: number = feature.height(feature.apex[0], feature.apex[1]);
     const gain: number = reached !== 0 ? wanted / reached : 0;
     const scaled: number[] = heights.map((h: number): number => h * gain);

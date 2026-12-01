@@ -62,8 +62,6 @@ export namespace AutoMovieHumanFootToeSources {
       sign * foot.along[0],
     ];
     const L: number = foot.length;
-    const tips: readonly ICreateTip[] =
-      AutoMovieHumanFootPlaces.TOES;
     const partNames: readonly string[] = names(foot.side);
 
     // A maximum of population means need not equal the mean's unit maximum.
@@ -72,7 +70,9 @@ export namespace AutoMovieHumanFootToeSources {
 
     // heel-to-longest-toe length own its actual longitudinal support.
     const longest: number = Math.max(
-      ...tips.map((tip: { tip: number }): number => tip.tip),
+      ...AutoMovieHumanFootPlaces.TOES.map(
+        (tip: { tip: number }): number => tip.tip,
+      ),
     );
     const transverse: number = region.transverseScale;
     const owner: IAutoMovieHumanFootSource.ISource =
@@ -86,14 +86,18 @@ export namespace AutoMovieHumanFootToeSources {
       stations.push(
         stations.at(-1)! - (drop * L) / AutoMovieHumanFootPrior.CASCADE_FOOT,
       );
-    return tips.map(
+    return AutoMovieHumanFootPlaces.TOES.map(
       (
         t: { tip: number; across: number },
         k: number,
       ): IAutoMovieHumanFootToeSources.ICandidate => {
         const gaps: number[] = [
-          k > 0 ? t.across - tips[k - 1]!.across : null,
-          k + 1 < tips.length ? tips[k + 1]!.across - t.across : null,
+          k > 0
+            ? t.across - AutoMovieHumanFootPlaces.TOES[k - 1]!.across
+            : null,
+          k + 1 < AutoMovieHumanFootPlaces.TOES.length
+            ? AutoMovieHumanFootPlaces.TOES[k + 1]!.across - t.across
+            : null,
         ].filter((g: number | null): g is number => g !== null);
         const gap: number =
           gaps.reduce((a: number, g: number): number => a + Math.abs(g), 0) /
@@ -243,5 +247,8 @@ export namespace AutoMovieHumanFootToeSources {
     );
   }
 
-  interface ICreateTip { tip: number; across: number }
+  interface ICreateTip {
+    tip: number;
+    across: number;
+  }
 }

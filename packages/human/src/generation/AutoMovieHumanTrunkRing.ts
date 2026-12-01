@@ -30,11 +30,14 @@ export namespace AutoMovieHumanTrunkRing {
     s: IAutoMovieHumanTrunkSection,
     arc?: IAutoMovieHumanArmRootArc,
   ): number[] {
-    const rates: number[] = SECTORS.map(
+    const rates: number[] = AutoMovieHumanTrunkGuides.SECTORS.map(
       (sector: IAutoMovieHumanTrunkGuides.ISector, i: number): number => {
         const [a, b]: [number, number] = sector.shares(s);
         const span: number = AutoMovieHumanTrunkQuadrant.phase(
-          KNOT[GUIDES[i + 1]!] - KNOT[GUIDES[i]!],
+          AutoMovieHumanTrunkGuides.KNOT[
+            AutoMovieHumanTrunkGuides.ORDER[i + 1]!
+          ] -
+            AutoMovieHumanTrunkGuides.KNOT[AutoMovieHumanTrunkGuides.ORDER[i]!],
         );
         const own: number =
           AutoMovieHumanTrunkQuadrant.arclength(s, sector.side, a, b) / span;
@@ -47,12 +50,13 @@ export namespace AutoMovieHumanTrunkRing {
       },
     );
 
-    const speeds: number[] = GUIDES.map((_: unknown, j: number): number =>
-      j === 0
-        ? rates[0]!
-        : j === GUIDES.length - 1
-          ? rates[rates.length - 1]!
-          : (rates[j - 1]! + rates[j]!) / 2,
+    const speeds: number[] = AutoMovieHumanTrunkGuides.ORDER.map(
+      (_: unknown, j: number): number =>
+        j === 0
+          ? rates[0]!
+          : j === AutoMovieHumanTrunkGuides.ORDER.length - 1
+            ? rates[rates.length - 1]!
+            : (rates[j - 1]! + rates[j]!) / 2,
     );
 
     // The arc's lateral guide stands on the arm's ellipse, where no torso
@@ -82,52 +86,37 @@ export namespace AutoMovieHumanTrunkRing {
         ? s
         : { ...s, anterior: arc.anterior, posterior: arc.posterior };
     const v: number[] = speeds(section, arc);
-    const guides: IAutoMovieHumanTrunkAssembly.IGuide[] = GUIDES.map(
-      (
-        g: IAutoMovieHumanTrunkGuides.Guide,
-        j: number,
-      ): IAutoMovieHumanTrunkAssembly.IGuide => ({
-        knot: KNOT[g],
-        jet:
-          arc !== undefined && j >= 2 && j <= 4
-            ? arc.guides[j - 2]!
-            : AutoMovieHumanTrunkGuides.jet(g, section),
-        speed: v[j]!,
-      }),
-    );
-    const sectors: IAutoMovieHumanTrunkAssembly.Sector[] = SECTORS.map(
-      (
-        sector: IAutoMovieHumanTrunkGuides.ISector,
-        j: number,
-      ): IAutoMovieHumanTrunkAssembly.Sector => {
-        if (arc !== undefined && j === 2) return arc.front([v[j]!, v[j + 1]!]);
-        if (arc !== undefined && j === 3) return arc.back([v[j]!, v[j + 1]!]);
+    const guides: IAutoMovieHumanTrunkAssembly.IGuide[] =
+      AutoMovieHumanTrunkGuides.ORDER.map(
+        (
+          g: IAutoMovieHumanTrunkGuides.Guide,
+          j: number,
+        ): IAutoMovieHumanTrunkAssembly.IGuide => ({
+          knot: AutoMovieHumanTrunkGuides.KNOT[g],
+          jet:
+            arc !== undefined && j >= 2 && j <= 4
+              ? arc.guides[j - 2]!
+              : AutoMovieHumanTrunkGuides.jet(g, section),
+          speed: v[j]!,
+        }),
+      );
+    const sectors: IAutoMovieHumanTrunkAssembly.Sector[] =
+      AutoMovieHumanTrunkGuides.SECTORS.map(
+        (
+          sector: IAutoMovieHumanTrunkGuides.ISector,
+          j: number,
+        ): IAutoMovieHumanTrunkAssembly.Sector => {
+          if (arc !== undefined && j === 2)
+            return arc.front([v[j]!, v[j + 1]!]);
+          if (arc !== undefined && j === 3) return arc.back([v[j]!, v[j + 1]!]);
 
-        return AutoMovieHumanTrunkGuides.sector(sector, section, [
-          v[j]!,
-          v[j + 1]!,
-        ]);
-      },
-    );
+          return AutoMovieHumanTrunkGuides.sector(sector, section, [
+            v[j]!,
+            v[j + 1]!,
+          ]);
+        },
+      );
 
     return AutoMovieHumanTrunkAssembly.controls(guides, sectors);
   }
-
-  /*
-   * The left side's guides in knot order, front midline to back midline.
-   */
-  const GUIDES: readonly IAutoMovieHumanTrunkGuides.Guide[] =
-    AutoMovieHumanTrunkGuides.ORDER;
-
-  /*
-   * The left side's sectors, each after the guide of the same index.
-   */
-  const SECTORS: readonly IAutoMovieHumanTrunkGuides.ISector[] =
-    AutoMovieHumanTrunkGuides.SECTORS;
-
-  /*
-   * Each guide's knot.
-   */
-  const KNOT: Readonly<Record<IAutoMovieHumanTrunkGuides.Guide, number>> =
-    AutoMovieHumanTrunkGuides.KNOT;
 }

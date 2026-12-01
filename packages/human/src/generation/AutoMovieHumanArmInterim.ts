@@ -67,8 +67,6 @@ export namespace AutoMovieHumanArmInterim {
     crease: boolean = false,
     radialCenter: number = 0,
   ): IAutoMovieHumanArmWalk.ISiteLaw[] {
-    const T: typeof AutoMovieHumanReferenceOutlines =
-      AutoMovieHumanReferenceOutlines;
     const biceps: number =
       (inputs.upper / 2 - placement.projection) / placement.humerus;
     if (biceps <= AutoMovieHumanDeltoidSpan.ROOT || biceps >= 1)
@@ -86,7 +84,7 @@ export namespace AutoMovieHumanArmInterim {
       girth: number,
     ): [number, number, number, number] {
       function read(column: string): number {
-        return T.at(table, column, share) * girth;
+        return AutoMovieHumanReferenceOutlines.at(table, column, share) * girth;
       }
       const lateral: number = read("lateral");
       const medial: number = read("medial");
@@ -109,7 +107,7 @@ export namespace AutoMovieHumanArmInterim {
         bone: 1,
         share: AutoMovieHumanDeltoidSpan.ROOT,
         edges: box(
-          T.UPPER_ARM,
+          AutoMovieHumanReferenceOutlines.UPPER_ARM,
           0.5,
           AutoMovieHumanDeltoidSpan.ROOT_GIRTH * inputs.bicep,
         ),
@@ -122,28 +120,36 @@ export namespace AutoMovieHumanArmInterim {
         site: "biceps",
         bone: 1,
         share: biceps,
-        edges: box(T.UPPER_ARM, 0.5, inputs.bicep),
+        edges: box(
+          AutoMovieHumanReferenceOutlines.UPPER_ARM,
+          0.5,
+          inputs.bicep,
+        ),
         fullness: { type: "girth", girth: inputs.bicep },
       },
       {
         site: "elbow",
         bone: 2,
         share: 0,
-        edges: box(T.FOREARM, 1, inputs.elbow),
+        edges: box(AutoMovieHumanReferenceOutlines.FOREARM, 1, inputs.elbow),
         fullness: { type: "girth", girth: inputs.elbow },
       },
       {
         site: "forearm",
         bone: 2,
         share: 0.215 * (1 - AutoMovieHumanArmBones.STYLION_WRIST / forearm),
-        edges: box(T.FOREARM, 1 - 0.215, inputs.forearm),
+        edges: box(
+          AutoMovieHumanReferenceOutlines.FOREARM,
+          1 - 0.215,
+          inputs.forearm,
+        ),
         fullness: { type: "girth", girth: inputs.forearm },
       },
       {
         site: "wrist",
         bone: 2,
         share: 1 - AutoMovieHumanArmBones.STYLION_WRIST / forearm,
-        edges: box(T.FOREARM, 0, inputs.wrist),
+        edges: box(AutoMovieHumanReferenceOutlines.FOREARM, 0, inputs.wrist),
         fullness: { type: "girth", girth: inputs.wrist },
       },
       {

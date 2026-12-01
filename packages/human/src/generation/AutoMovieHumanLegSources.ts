@@ -49,41 +49,43 @@ export namespace AutoMovieHumanLegSources {
         complete: input.completeLeg,
       });
 
-    const foot: () => IAutoMovieHumanFootInterim.IPrepared = lazy(
-      (): IAutoMovieHumanFootInterim.IPrepared => {
-        const prepared: IAutoMovieHumanFootInterim.IPrepared =
-          AutoMovieHumanFootInterim.prepare(
-            side,
-            input.feet[side],
-            ankle,
-            legSource.ankle(),
-            measures,
-            input.scale,
-          );
-        diagnostics.push(...prepared.diagnostics);
-        return prepared;
-      },
-      (): IAutoMovieHumanFootSource.IRegion | undefined =>
-        legSource.ankle().source.region,
-    );
+    const foot: () => IAutoMovieHumanFootInterim.IPrepared =
+      AutoMovieHumanSiteViewPart.lazy(
+        (): IAutoMovieHumanFootInterim.IPrepared => {
+          const prepared: IAutoMovieHumanFootInterim.IPrepared =
+            AutoMovieHumanFootInterim.prepare(
+              side,
+              input.feet[side],
+              ankle,
+              legSource.ankle(),
+              measures,
+              input.scale,
+            );
+          diagnostics.push(...prepared.diagnostics);
+          return prepared;
+        },
+        (): IAutoMovieHumanFootSource.IRegion | undefined =>
+          legSource.ankle().source.region,
+      );
 
-    const toes: () => IAutoMovieHumanBodyLane.IToe[] = lazy(
-      (): IAutoMovieHumanBodyLane.IToe[] =>
-        foot().toes.map(
-          (
-            source: IAutoMovieHumanFootToeSources.ICandidate,
-          ): IAutoMovieHumanBodyLane.IToe => ({
-            type: "toe",
-            toe: source.part,
-            definition: AutoMovieHumanToePart.define(source.part),
-            fold: {
-              search: { phi: 0, from: 0, to: 0.5 },
-              radius: source.part.law("base").breadth / 2,
-            },
-          }),
-        ),
-      (): IAutoMovieHumanSiteControls.IOutput => foot().controls,
-    );
+    const toes: () => IAutoMovieHumanBodyLane.IToe[] =
+      AutoMovieHumanSiteViewPart.lazy(
+        (): IAutoMovieHumanBodyLane.IToe[] =>
+          foot().toes.map(
+            (
+              source: IAutoMovieHumanFootToeSources.ICandidate,
+            ): IAutoMovieHumanBodyLane.IToe => ({
+              type: "toe",
+              toe: source.part,
+              definition: AutoMovieHumanToePart.define(source.part),
+              fold: {
+                search: { phi: 0, from: 0, to: 0.5 },
+                radius: source.part.law("base").breadth / 2,
+              },
+            }),
+          ),
+        (): IAutoMovieHumanSiteControls.IOutput => foot().controls,
+      );
 
     return {
       leg: legSource,
@@ -95,9 +97,3 @@ export namespace AutoMovieHumanLegSources {
     };
   }
 }
-
-/*
- * Existing bounded source memoization; no original curve is reconstructed.
- */
-const { lazy }: Pick<typeof AutoMovieHumanSiteViewPart, "lazy"> =
-  AutoMovieHumanSiteViewPart;

@@ -47,8 +47,6 @@ export namespace AutoMovieHumanTrunkInterim {
     stature: number,
     cervicale: number,
   ): IAutoMovieHumanTrunkViewLaws.ILaws["upper"] {
-    const T: typeof AutoMovieHumanReferenceOutlines =
-      AutoMovieHumanReferenceOutlines;
     const top: number = measures.cervicaleHeight * scale;
     function table(
       site: string,
@@ -56,7 +54,11 @@ export namespace AutoMovieHumanTrunkInterim {
     ): IAutoMovieHumanTrunkViewLaws.ILaws["upper"][number] {
       const share: number = (y - crotch) / (top - crotch);
       function read(column: string): number {
-        return T.at(T.TRUNK, column, share);
+        return AutoMovieHumanReferenceOutlines.at(
+          AutoMovieHumanReferenceOutlines.TRUNK,
+          column,
+          share,
+        );
       }
       return {
         site,
@@ -69,7 +71,6 @@ export namespace AutoMovieHumanTrunkInterim {
     }
     const seat: IAutoMovieHumanTrunkSolution["seat"] = solution.seat;
     const chest: number = solution.landmarks.bustPoint[1];
-    const gap: number = AutoMovieHumanTrunkViewPart.GAP;
     // The old table's upper breadth includes arms in its horizontal
     // envelope. Torso-only source landmarks instead use the shoulder point
     // set at public biacromial/2, and an axilla one upper-arm
@@ -86,7 +87,8 @@ export namespace AutoMovieHumanTrunkInterim {
       { ...table("acromion", shoulder[1]), half: shoulder[2] },
     ].filter(
       (site: IAutoMovieHumanTrunkViewLaws.ILaws["upper"][number]): boolean =>
-        site.y > chest + gap && site.y < seat.y - gap,
+        site.y > chest + AutoMovieHumanTrunkViewPart.GAP &&
+        site.y < seat.y - AutoMovieHumanTrunkViewPart.GAP,
     );
     return [
       ...upper,

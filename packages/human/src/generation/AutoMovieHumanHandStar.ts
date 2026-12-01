@@ -123,9 +123,7 @@ export namespace AutoMovieHumanHandStar {
     const g: number =
       web.depth *
       Math.exp(-0.5 * ((p[0] - web.b) / web.width) ** 2) *
-      smoother((a - web.a + web.reach) / web.reach);
+      AutoMovieHumanHandVector.smoother((a - web.a + web.reach) / web.reach);
     return [p[0], web.c + (p[1] - web.c) * (1 - g)];
   }
 }
-
-const { smoother }: typeof AutoMovieHumanHandVector = AutoMovieHumanHandVector;

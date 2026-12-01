@@ -50,19 +50,16 @@ export namespace AutoMovieHumanArmAxis {
     /*
      * Reflect the native chart once into capture-world millimetres.
      */
-    function world([
-      x,
-      y,
-      z,
-    ]: AutoMovieVector3Tuple): AutoMovieVector3Tuple {
+    function world([x, y, z]: AutoMovieVector3Tuple): AutoMovieVector3Tuple {
       return [x, y, -z];
     }
-    const J: typeof AutoMovieHumanArmJet = AutoMovieHumanArmJet;
 
     /*
      * Preserve the observed station parameter when continuing one chart vector.
      */
-    function vector(read: (p: IAutoMovieHumanArmAxis.IFixedChart) => AutoMovieVector3Tuple): (s: number) => AutoMovieVector3Jet2 {
+    function vector(
+      read: (p: IAutoMovieHumanArmAxis.IFixedChart) => AutoMovieVector3Tuple,
+    ): (s: number) => AutoMovieVector3Jet2 {
       const components: AutoMovieVector3Tuple[] = planes.map(read);
       const splines: IAutoMovieNaturalCubicSpline[] = [0, 1, 2].map(
         (k: number): IAutoMovieNaturalCubicSpline =>
@@ -96,14 +93,20 @@ export namespace AutoMovieHumanArmAxis {
      * Orthonormalize the continued frame and retain its analytic derivatives.
      */
     function frame(s: number): IObservedFrameResult {
-      const u: AutoMovieVector3Jet2 = J.unit(across(s));
-      const normal: AutoMovieVector3Jet2 = J.unit(J.cross(up(s), u));
-      return { origin: origin(s), u, v: J.cross(u, normal) };
+      const u: AutoMovieVector3Jet2 = AutoMovieHumanArmJet.unit(across(s));
+      const normal: AutoMovieVector3Jet2 = AutoMovieHumanArmJet.unit(
+        AutoMovieHumanArmJet.cross(up(s), u),
+      );
+      return { origin: origin(s), u, v: AutoMovieHumanArmJet.cross(u, normal) };
     }
     return {
       at: (s: number): ReturnType<IAutoMovieViewAxis.IAxis["at"]> => {
         const f: ReturnType<typeof frame> = frame(s);
-        return { origin: J.value(f.origin), u: J.value(f.u), v: J.value(f.v) };
+        return {
+          origin: AutoMovieHumanArmJet.value(f.origin),
+          u: AutoMovieHumanArmJet.value(f.u),
+          v: AutoMovieHumanArmJet.value(f.v),
+        };
       },
       jet: (
         s: number,
@@ -139,9 +142,21 @@ export namespace AutoMovieHumanArmAxis {
         const u: AutoMovieVector3Jet2 = derivatives(f.u);
         const v: AutoMovieVector3Jet2 = derivatives(f.v);
         return {
-          value: { origin: J.value(origin), u: J.value(u), v: J.value(v) },
-          first: { origin: J.first(origin), u: J.first(u), v: J.first(v) },
-          second: { origin: J.second(origin), u: J.second(u), v: J.second(v) },
+          value: {
+            origin: AutoMovieHumanArmJet.value(origin),
+            u: AutoMovieHumanArmJet.value(u),
+            v: AutoMovieHumanArmJet.value(v),
+          },
+          first: {
+            origin: AutoMovieHumanArmJet.first(origin),
+            u: AutoMovieHumanArmJet.first(u),
+            v: AutoMovieHumanArmJet.first(v),
+          },
+          second: {
+            origin: AutoMovieHumanArmJet.second(origin),
+            u: AutoMovieHumanArmJet.second(u),
+            v: AutoMovieHumanArmJet.second(v),
+          },
         };
       },
     };

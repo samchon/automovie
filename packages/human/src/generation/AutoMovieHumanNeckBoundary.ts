@@ -71,9 +71,14 @@ export namespace AutoMovieHumanNeckBoundary {
       field: { kind: "native", inputs },
     };
     const z0: number = r.value;
-    const step: number = AutoMovieHumanTrunkNeckSeat.STEP;
-    const z1: number = read(radius, station + step).value;
-    const z2: number = read(radius, station + 2 * step).value;
+    const z1: number = read(
+      radius,
+      station + AutoMovieHumanTrunkNeckSeat.STEP,
+    ).value;
+    const z2: number = read(
+      radius,
+      station + 2 * AutoMovieHumanTrunkNeckSeat.STEP,
+    ).value;
     return {
       connection,
       seat: {
@@ -86,8 +91,12 @@ export namespace AutoMovieHumanNeckBoundary {
         lateral: {
           y: station,
           z: z0,
-          slope: (-3 * z0 + 4 * z1 - z2) / (2 * step),
-          curvature: (z0 - 2 * z1 + z2) / (step * step),
+          slope:
+            (-3 * z0 + 4 * z1 - z2) / (2 * AutoMovieHumanTrunkNeckSeat.STEP),
+          curvature:
+            (z0 - 2 * z1 + z2) /
+            (AutoMovieHumanTrunkNeckSeat.STEP *
+              AutoMovieHumanTrunkNeckSeat.STEP),
         },
       },
     };

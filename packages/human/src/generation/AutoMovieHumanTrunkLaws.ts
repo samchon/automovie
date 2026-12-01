@@ -55,20 +55,18 @@ export namespace AutoMovieHumanTrunkLaws {
       AutoMovieHumanBackProfile.of(measures);
     const top: number = measures.cervicaleHeight * scale;
     const stature: number = measures.stature * scale;
-    const T: typeof AutoMovieHumanReferenceOutlines =
-      AutoMovieHumanReferenceOutlines;
     function scaled(b: {
       breadth: number;
       depth: number;
     }): IAutoMovieHumanTrunkViewLaws.IBox {
-      return ({
-      breadth: b.breadth * scale,
-      depth: b.depth * scale,
-    });
+      return {
+        breadth: b.breadth * scale,
+        depth: b.depth * scale,
+      };
     }
     return {
       chest: pending.chest,
-      backStations: T.TRUNK.rows.map(
+      backStations: AutoMovieHumanReferenceOutlines.TRUNK.rows.map(
         (
           row: IAutoMovieHumanReferenceOutlineTypes.IRow,
         ): { site: string; y: number } => ({
@@ -80,7 +78,11 @@ export namespace AutoMovieHumanTrunkLaws {
         pending.cervicale +
         (y >= top
           ? profile.at(y / scale)[0] * scale
-          : T.at(T.TRUNK, "back", (y - crotch) / (top - crotch)) * stature),
+          : AutoMovieHumanReferenceOutlines.at(
+              AutoMovieHumanReferenceOutlines.TRUNK,
+              "back",
+              (y - crotch) / (top - crotch),
+            ) * stature),
       lumbar: (girth: number): IAutoMovieHumanTrunkViewLaws.IBox =>
         scaled(AutoMovieHumanLumbarSection.box(measures, girth / scale)),
       chestWall: (girth: number): IAutoMovieHumanTrunkViewLaws.IBox =>

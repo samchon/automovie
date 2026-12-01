@@ -39,7 +39,8 @@ export namespace AutoMovieHumanArmLayers {
     const order: number = prior.order;
     const phases: number[] = Array.from(
       { length: order },
-      (_: unknown, m: number): number => (TWO_PI * m) / order,
+      (_: unknown, m: number): number =>
+        (AutoMovieHumanHandVector.TWO_PI * m) / order,
     );
     function ring(q: number): Vec3[] {
       return phases.map((t: number): Vec3 => law.point(q, t));
@@ -49,9 +50,7 @@ export namespace AutoMovieHumanArmLayers {
     const layers: number[] = law.layers;
     const top: number = layers[layers.length - 1]!;
     const bottom: number = layers[0]!;
-    const grid: IOfGridItem[] = [
-      { q: top, n: law.normal(top), u: [1, 0, 0] },
-    ];
+    const grid: IOfGridItem[] = [{ q: top, n: law.normal(top), u: [1, 0, 0] }];
     for (let q: number = top - CARRY; q > bottom - 2 * CARRY; q -= CARRY) {
       const last: IOfLast = grid[grid.length - 1]!;
       const n: Vec3 = law.normal(q);
@@ -67,36 +66,52 @@ export namespace AutoMovieHumanArmLayers {
     }
 
     // A section in its own frame, its origin the centre of its ring.
-    function sample(
-      q: number,
-    ): IOfSampleResult {
+    function sample(q: number): IOfSampleResult {
       const points: Vec3[] = ring(q);
       const n: Vec3 = law.normal(q);
-      const c: Vec3 = [mean(points, 0), mean(points, 1), mean(points, 2)];
-      const o: Vec3 = sub(c, scale(n, dot(sub(c, law.anchor(q)), n)));
+      const c: Vec3 = [
+        AutoMovieHumanHandVector.mean(points, 0),
+        AutoMovieHumanHandVector.mean(points, 1),
+        AutoMovieHumanHandVector.mean(points, 2),
+      ];
+      const o: Vec3 = AutoMovieHumanHandVector.sub(
+        c,
+        AutoMovieHumanHandVector.scale(
+          n,
+          AutoMovieHumanHandVector.dot(
+            AutoMovieHumanHandVector.sub(c, law.anchor(q)),
+            n,
+          ),
+        ),
+      );
       return {
         ring: points,
         frame: AutoMovieHumanLimbFrame.frame(o, n, axisAt(q)),
       };
     }
-    const samples: IOfSample[] =
-      layers.map(sample);
+    const samples: IOfSample[] = layers.map(sample);
     const stations: number[] = [0];
     for (let k: number = 1; k < samples.length; k++)
       stations.push(
         stations[k - 1]! +
-          norm(sub(samples[k]!.frame.origin, samples[k - 1]!.frame.origin)),
+          AutoMovieHumanHandVector.norm(
+            AutoMovieHumanHandVector.sub(
+              samples[k]!.frame.origin,
+              samples[k - 1]!.frame.origin,
+            ),
+          ),
       );
 
     const made: IAutoMovieLoftChain.ILayer[] = layers.map(
       (q: number, k: number): IAutoMovieLoftChain.ILayer => {
-        const own: IOfOwn =
-          samples[k]!;
+        const own: IOfOwn = samples[k]!;
         function at(dq: number): IAutoMovieHumanLimbFrame.ISample {
           const s: { ring: Vec3[]; frame: IAutoMovieLoftSectionFrame } = sample(
             q + dq,
           );
-          const step: number = norm(sub(s.frame.origin, own.frame.origin));
+          const step: number = AutoMovieHumanHandVector.norm(
+            AutoMovieHumanHandVector.sub(s.frame.origin, own.frame.origin),
+          );
           return {
             station: stations[k]! + Math.sign(dq) * step,
             frame: AutoMovieHumanHandSide.sidedFrame(s.frame, sign),
@@ -136,18 +151,32 @@ export namespace AutoMovieHumanArmLayers {
    */
   const SLOPE_STEP: number = 0.05;
 
-  interface IOfGridItem { q: number; n: Vec3; u: Vec3 }
+  interface IOfGridItem {
+    q: number;
+    n: Vec3;
+    u: Vec3;
+  }
 
-  interface IOfLast { q: number; n: Vec3; u: Vec3 }
+  interface IOfLast {
+    q: number;
+    n: Vec3;
+    u: Vec3;
+  }
 
-  interface IOfSampleResult { ring: Vec3[]; frame: IAutoMovieLoftSectionFrame }
+  interface IOfSampleResult {
+    ring: Vec3[];
+    frame: IAutoMovieLoftSectionFrame;
+  }
 
-  interface IOfSample { ring: Vec3[]; frame: IAutoMovieLoftSectionFrame }
+  interface IOfSample {
+    ring: Vec3[];
+    frame: IAutoMovieLoftSectionFrame;
+  }
 
-  interface IOfOwn { ring: Vec3[]; frame: IAutoMovieLoftSectionFrame }
+  interface IOfOwn {
+    ring: Vec3[];
+    frame: IAutoMovieLoftSectionFrame;
+  }
 }
-
-const { dot, mean, norm, scale, sub, TWO_PI }: typeof AutoMovieHumanHandVector =
-  AutoMovieHumanHandVector;
 
 type Vec3 = AutoMovieVector3Tuple;

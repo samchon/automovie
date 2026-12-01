@@ -53,7 +53,9 @@ export namespace AutoMovieHumanHandSolve {
     );
     const girth0: number = Math.max(
       ...hand.palmRings.map((r: readonly Vec3[]): number =>
-        hull(r.map((q: Vec3): [number, number] => [q[1], q[2]])),
+        AutoMovieHumanHandVector.hull(
+          r.map((q: Vec3): [number, number] => [q[1], q[2]]),
+        ),
       ),
     );
     const webs: Vec3[] = hand.crests.slice(0, 2);
@@ -61,36 +63,62 @@ export namespace AutoMovieHumanHandSolve {
       Math.max(...webs.map((c: Vec3): number => c[0])) - hand.creaseCentre[0];
     const measures: IAutoMovieHumanHandScales = {
       ...given,
-      along: (given.palm - STYLION) / span,
+      along: (given.palm - AutoMovieHumanHandJoints.STYLION) / span,
       across: given.breadth / widest,
       through: circumference / girth0,
       wrist: 1,
     };
     let law: A = makeArm(measures);
-    let joints: IAutoMovieHumanHandJoints = jointsOf(hand, measures, law);
+    let joints: IAutoMovieHumanHandJoints = AutoMovieHumanHandJoints.jointsOf(
+      hand,
+      measures,
+      law,
+    );
     for (let round: number = 0; round < SOLVE_ROUNDS; round++) {
       function map(q: readonly [number, number, number]): Vec3 {
-        return handPoint(q, measures, law.wrist);
+        return AutoMovieHumanHandMap.handPoint(q, measures, law.wrist);
       }
-      const axis: Vec3 = unit(sub(joints.mcps[2]!, law.crease));
-      const stylion: Vec3 = sub(law.crease, scale(axis, STYLION));
+      const axis: Vec3 = AutoMovieHumanHandVector.unit(
+        AutoMovieHumanHandVector.sub(joints.mcps[2]!, law.crease),
+      );
+      const stylion: Vec3 = AutoMovieHumanHandVector.sub(
+        law.crease,
+        AutoMovieHumanHandVector.scale(axis, AutoMovieHumanHandJoints.STYLION),
+      );
       const palm: number = Math.max(
-        ...webs.map((c: Vec3): number => dot(sub(map(c), stylion), axis)),
+        ...webs.map((c: Vec3): number =>
+          AutoMovieHumanHandVector.dot(
+            AutoMovieHumanHandVector.sub(map(c), stylion),
+            axis,
+          ),
+        ),
       );
       const section: ISolveSection | null = knuckleSection(
         hand,
         map,
         law.crease,
         joints.mcps,
-        digitsOf(hand, measures, law, joints).slice(1),
+        AutoMovieHumanHandFingers.digitsOf(hand, measures, law, joints).slice(
+          1,
+        ),
       );
       // The tube's sections face the shoulder, as its walk rises.
-      const fore: Vec3 = unit(sub(law.crease, law.elbow));
-      const wrist: number = law.girth(
-        sub(law.crease, scale(fore, STYLION)),
-        scale(fore, -1),
+      const fore: Vec3 = AutoMovieHumanHandVector.unit(
+        AutoMovieHumanHandVector.sub(law.crease, law.elbow),
       );
-      measures.along *= (given.palm - STYLION) / (palm - STYLION);
+      const wrist: number = law.girth(
+        AutoMovieHumanHandVector.sub(
+          law.crease,
+          AutoMovieHumanHandVector.scale(
+            fore,
+            AutoMovieHumanHandJoints.STYLION,
+          ),
+        ),
+        AutoMovieHumanHandVector.scale(fore, -1),
+      );
+      measures.along *=
+        (given.palm - AutoMovieHumanHandJoints.STYLION) /
+        (palm - AutoMovieHumanHandJoints.STYLION);
 
       // A knuckle plane that misses the palm leaves the breadth and girth
       // scales where they stand, the inputs' first reading, and is recorded.
@@ -108,7 +136,7 @@ export namespace AutoMovieHumanHandSolve {
       }
       measures.wrist *= wristTape / wrist;
       law = makeArm(measures);
-      joints = jointsOf(hand, measures, law);
+      joints = AutoMovieHumanHandJoints.jointsOf(hand, measures, law);
     }
     return { measures, law, joints };
   }
@@ -149,11 +177,26 @@ export namespace AutoMovieHumanHandSolve {
     mcps: readonly Vec3[],
     fingers: readonly IAutoMovieHumanHandFinger[],
   ): IKnuckleSectionResult | null {
-    const middle: Vec3 = scale(plus(mcps[1]!, mcps[4]!), 0.5);
-    const axis: Vec3 = unit(sub(mcps[2]!, crease));
-    const line: Vec3 = unit(sub(mcps[4]!, mcps[1]!));
-    const normal: Vec3 = unit(sub(axis, scale(line, dot(axis, line))));
-    const other: Vec3 = cross(normal, line);
+    const middle: Vec3 = AutoMovieHumanHandVector.scale(
+      AutoMovieHumanHandVector.plus(mcps[1]!, mcps[4]!),
+      0.5,
+    );
+    const axis: Vec3 = AutoMovieHumanHandVector.unit(
+      AutoMovieHumanHandVector.sub(mcps[2]!, crease),
+    );
+    const line: Vec3 = AutoMovieHumanHandVector.unit(
+      AutoMovieHumanHandVector.sub(mcps[4]!, mcps[1]!),
+    );
+    const normal: Vec3 = AutoMovieHumanHandVector.unit(
+      AutoMovieHumanHandVector.sub(
+        axis,
+        AutoMovieHumanHandVector.scale(
+          line,
+          AutoMovieHumanHandVector.dot(axis, line),
+        ),
+      ),
+    );
+    const other: Vec3 = AutoMovieHumanHandVector.cross(normal, line);
     const rings: Vec3[][] = shape.palmRings.map(
       (ring: readonly Vec3[]): Vec3[] => ring.map((q: Vec3): Vec3 => map(q)),
     );
@@ -165,11 +208,29 @@ export namespace AutoMovieHumanHandSolve {
       for (let k: number = 1; k < rings.length; k++) {
         const p: Vec3 = rings[k - 1]![j]!;
         const q: Vec3 = rings[k]![j]!;
-        const fp: number = dot(sub(p, middle), normal);
-        const fq: number = dot(sub(q, middle), normal);
+        const fp: number = AutoMovieHumanHandVector.dot(
+          AutoMovieHumanHandVector.sub(p, middle),
+          normal,
+        );
+        const fq: number = AutoMovieHumanHandVector.dot(
+          AutoMovieHumanHandVector.sub(q, middle),
+          normal,
+        );
         if (fp === fq || fp * fq > 0) continue;
-        const x: Vec3 = sub(plus(p, scale(sub(q, p), fp / (fp - fq))), middle);
-        points.push([dot(x, line), dot(x, other)]);
+        const x: Vec3 = AutoMovieHumanHandVector.sub(
+          AutoMovieHumanHandVector.plus(
+            p,
+            AutoMovieHumanHandVector.scale(
+              AutoMovieHumanHandVector.sub(q, p),
+              fp / (fp - fq),
+            ),
+          ),
+          middle,
+        );
+        points.push([
+          AutoMovieHumanHandVector.dot(x, line),
+          AutoMovieHumanHandVector.dot(x, other),
+        ]);
       }
     if (points.length < 3) return null;
     // The border fingers' roots, the index's and the little finger's: each
@@ -182,8 +243,11 @@ export namespace AutoMovieHumanHandSolve {
       const flat: [number, number][] = f
         .ring(f.first)
         .map((p: Vec3): [number, number] => {
-          const x: Vec3 = sub(p, middle);
-          return [dot(x, line), dot(x, other)];
+          const x: Vec3 = AutoMovieHumanHandVector.sub(p, middle);
+          return [
+            AutoMovieHumanHandVector.dot(x, line),
+            AutoMovieHumanHandVector.dot(x, other),
+          ];
         });
       points.push(
         flat.reduce(
@@ -195,29 +259,19 @@ export namespace AutoMovieHumanHandSolve {
     const along: number[] = points.map((p: [number, number]): number => p[0]);
     return {
       breadth: Math.max(...along) - Math.min(...along),
-      girth: hull(points),
+      girth: AutoMovieHumanHandVector.hull(points),
     };
   }
 
-  interface ISolveSection { breadth: number; girth: number }
+  interface ISolveSection {
+    breadth: number;
+    girth: number;
+  }
 
-  interface IKnuckleSectionResult { breadth: number; girth: number }
+  interface IKnuckleSectionResult {
+    breadth: number;
+    girth: number;
+  }
 }
-
-const {
-  sub,
-  plus,
-  scale,
-  dot,
-  unit,
-  cross,
-  hull,
-}: typeof AutoMovieHumanHandVector = AutoMovieHumanHandVector;
-const { handPoint }: typeof AutoMovieHumanHandMap = AutoMovieHumanHandMap;
-const { jointsOf, STYLION }: typeof AutoMovieHumanHandJoints =
-  AutoMovieHumanHandJoints;
-
-const { digitsOf }: typeof AutoMovieHumanHandFingers =
-  AutoMovieHumanHandFingers;
 
 type Vec3 = AutoMovieVector3Tuple;

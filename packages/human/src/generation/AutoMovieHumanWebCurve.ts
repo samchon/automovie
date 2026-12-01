@@ -57,14 +57,19 @@ export namespace AutoMovieHumanWebCurve {
     );
     const start: AutoMovieVector3Tuple = samples[0]!;
     const depth: number[] = samples.map((p: AutoMovieVector3Tuple): number =>
-      dot(sub(p, start), direction),
+      AutoMovieHumanHandVector.dot(
+        AutoMovieHumanHandVector.sub(p, start),
+        direction,
+      ),
     );
     // Depth never falls back along a column: hold its running maximum.
     for (let i: number = 1; i <= LEVEL_SAMPLES; i++)
       depth[i] = Math.max(depth[i]!, depth[i - 1]!);
     const end: number = depth[LEVEL_SAMPLES]!;
     function along(i: number, j: number): AutoMovieVector3Tuple {
-      return unit(sub(samples[j]!, samples[i]!));
+      return AutoMovieHumanHandVector.unit(
+        AutoMovieHumanHandVector.sub(samples[j]!, samples[i]!),
+      );
     }
     return (goal: number): AutoMovieVector3Tuple => {
       if (goal <= 0) return start;
@@ -73,9 +78,13 @@ export namespace AutoMovieHumanWebCurve {
           LEVEL_SAMPLES - 1,
           LEVEL_SAMPLES,
         );
-        return add(
+        return AutoMovieHumanHandVector.plus(
           samples[LEVEL_SAMPLES]!,
-          scale(t, (goal - end) / Math.max(0.2, dot(t, direction))),
+          AutoMovieHumanHandVector.scale(
+            t,
+            (goal - end) /
+              Math.max(0.2, AutoMovieHumanHandVector.dot(t, direction)),
+          ),
         );
       }
       let lo: number = 0;
@@ -91,13 +100,27 @@ export namespace AutoMovieHumanWebCurve {
       // curve and takes a few evaluations instead of forty.
       let a: number = lo / LEVEL_SAMPLES;
       let b: number = hi / LEVEL_SAMPLES;
-      let fa: number = dot(sub(samples[lo]!, start), direction) - goal;
-      let fb: number = dot(sub(samples[hi]!, start), direction) - goal;
+      let fa: number =
+        AutoMovieHumanHandVector.dot(
+          AutoMovieHumanHandVector.sub(samples[lo]!, start),
+          direction,
+        ) - goal;
+      let fb: number =
+        AutoMovieHumanHandVector.dot(
+          AutoMovieHumanHandVector.sub(samples[hi]!, start),
+          direction,
+        ) - goal;
       if (fa >= 0 || fb < 0) {
         // The running maximum bracketed a dip: bisect as before.
         for (let i: number = 0; i < STEPS; i++) {
           const m: number = (a + b) / 2;
-          if (dot(sub(curve(m), start), direction) < goal) a = m;
+          if (
+            AutoMovieHumanHandVector.dot(
+              AutoMovieHumanHandVector.sub(curve(m), start),
+              direction,
+            ) < goal
+          )
+            a = m;
           else b = m;
         }
         return curve((a + b) / 2);
@@ -107,7 +130,11 @@ export namespace AutoMovieHumanWebCurve {
       for (let i: number = 0; i < STEPS; i++) {
         const m: number = (a * fb - b * fa) / (fb - fa);
         point = curve(m);
-        const fm: number = dot(sub(point, start), direction) - goal;
+        const fm: number =
+          AutoMovieHumanHandVector.dot(
+            AutoMovieHumanHandVector.sub(point, start),
+            direction,
+          ) - goal;
         if (Math.abs(fm) <= LEVEL || b - a <= 1e-15) return point;
         if (fm < 0) {
           a = m;
@@ -140,11 +167,3 @@ export namespace AutoMovieHumanWebCurve {
    */
   const LEVEL: number = 1e-9;
 }
-
-const {
-  sub,
-  plus: add,
-  scale,
-  dot,
-  unit,
-}: typeof AutoMovieHumanHandVector = AutoMovieHumanHandVector;

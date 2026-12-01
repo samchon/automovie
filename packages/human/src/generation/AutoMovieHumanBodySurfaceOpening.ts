@@ -54,7 +54,8 @@ export namespace AutoMovieHumanBodySurfaceOpening {
         : AutoMovieHumanApertureSeam.drawn(
             span.points,
             seam,
-            (name: string): IAutoMovieLoftChain => chain(context, name),
+            (name: string): IAutoMovieLoftChain =>
+              AutoMovieHumanBodySurfaceRead.chain(context, name),
             (
               name: string,
               end: "bottom" | "top",
@@ -65,19 +66,29 @@ export namespace AutoMovieHumanBodySurfaceOpening {
     const single: boolean =
       span.chains.length === 1 &&
       points.every((p: IPoint): boolean => p.chain === span.chains[0]);
-    const base: IAutoMovieLoftChain = chain(context, span.chains[0]!);
+    const base: IAutoMovieLoftChain = AutoMovieHumanBodySurfaceRead.chain(
+      context,
+      span.chains[0]!,
+    );
     const own: IPoint[] = points.filter(
       (p: IPoint): boolean => p.chain === base.name,
     );
     const middle: number =
       own.reduce((a: number, p: IPoint): number => a + p.s, 0) /
       Math.max(1, own.length);
-    AutoMovieHumanLoftMesh.group(context.mesh, interval(base, middle, middle));
+    AutoMovieHumanLoftMesh.group(
+      context.mesh,
+      AutoMovieHumanBodySurfaceRead.interval(base, middle, middle),
+    );
 
     // The rim's vertices, each the surface at its own chain's chart point.
     const rim: [number, number, number][] = points.map(
       (p: IPoint): [number, number, number] =>
-        AutoMovieEngineLoftChain.point(chain(context, p.chain), p.s, p.t),
+        AutoMovieEngineLoftChain.point(
+          AutoMovieHumanBodySurfaceRead.chain(context, p.chain),
+          p.s,
+          p.t,
+        ),
     );
     context.rims.set(prepared.aperture.name, rim);
     const ring: number[] = AutoMovieHumanLoftMesh.vertices(context.mesh, rim);
@@ -110,13 +121,13 @@ export namespace AutoMovieHumanBodySurfaceOpening {
     } else {
       function flat(p: readonly number[]): [number, number] {
         return [
-        p[0]! * prepared.outline.lateral[0] +
-          p[1]! * prepared.outline.lateral[1] +
-          p[2]! * prepared.outline.lateral[2],
-        p[0]! * prepared.outline.up[0] +
-          p[1]! * prepared.outline.up[1] +
-          p[2]! * prepared.outline.up[2],
-      ];
+          p[0]! * prepared.outline.lateral[0] +
+            p[1]! * prepared.outline.lateral[1] +
+            p[2]! * prepared.outline.lateral[2],
+          p[0]! * prepared.outline.up[0] +
+            p[1]! * prepared.outline.up[1] +
+            p[2]! * prepared.outline.up[2],
+        ];
       }
       // The hole is the span's own when the trim spans two chains, else its
       // chain's, which a slit's drawn rim left for the neighbour beyond.
@@ -169,7 +180,7 @@ export namespace AutoMovieHumanBodySurfaceOpening {
       const b: [number, number] = near(1);
       const sense: number = senses.get(p.chain) ?? senses.get(base.name) ?? 1;
       return AutoMovieHumanBodyRoots.across(
-        chain(context, p.chain),
+        AutoMovieHumanBodySurfaceRead.chain(context, p.chain),
         p.s,
         p.t,
         sense * (b[0] - a[0]),
@@ -233,7 +244,9 @@ export namespace AutoMovieHumanBodySurfaceOpening {
           (sp: IAutoMovieHumanBranchSplit): boolean =>
             context.chains.has(sp.child) && sp.arcs.some(holds),
         )?.child;
-        return child === undefined ? null : chain(context, child);
+        return child === undefined
+          ? null
+          : AutoMovieHumanBodySurfaceRead.chain(context, child);
       }
       const childEnd: "bottom" | "top" =
         contact === "bottom" ? "top" : "bottom";
@@ -243,7 +256,7 @@ export namespace AutoMovieHumanBodySurfaceOpening {
           (sp: IAutoMovieHumanBranchSplit): boolean => sp.child === name,
         )
       )
-        return chain(context, e.parent);
+        return AutoMovieHumanBodySurfaceRead.chain(context, e.parent);
     }
     return null;
   }
@@ -277,7 +290,11 @@ export namespace AutoMovieHumanBodySurfaceOpening {
     function place(v: number): [number, number] {
       const [s, t] = hole.charts.get(v)!;
       return flat(
-        AutoMovieEngineLoftChain.point(chain(context, hole.owners.get(v)!), s, t),
+        AutoMovieEngineLoftChain.point(
+          AutoMovieHumanBodySurfaceRead.chain(context, hole.owners.get(v)!),
+          s,
+          t,
+        ),
       );
     }
     const centre: [number, number] = rim.reduce(
@@ -295,11 +312,13 @@ export namespace AutoMovieHumanBodySurfaceOpening {
         ],
       );
     function distance(charts: [number, number][]): number {
-      return charts.reduce(
-        (a: number, p: [number, number]): number =>
-          a + Math.hypot(p[0] - centre[0], p[1] - centre[1]),
-        0,
-      ) / charts.length;
+      return (
+        charts.reduce(
+          (a: number, p: [number, number]): number =>
+            a + Math.hypot(p[0] - centre[0], p[1] - centre[1]),
+          0,
+        ) / charts.length
+      );
     }
     const edge: [number[], [number, number][]] | undefined = loops.sort(
       (
@@ -312,6 +331,4 @@ export namespace AutoMovieHumanBodySurfaceOpening {
     return edge;
   }
 }
-
-const { chain, interval } = AutoMovieHumanBodySurfaceRead;
 type IPoint = IAutoMovieHumanApertureSpan.IPoint;

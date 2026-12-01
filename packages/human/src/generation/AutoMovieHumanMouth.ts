@@ -44,12 +44,6 @@ export namespace AutoMovieHumanMouth {
       { length: SAMPLES + 1 },
       (_: unknown, i: number): number => inputs.contact(i / SAMPLES),
     );
-    // The lips meet at rest, so the slit carries no gap of its own; the
-    // lining's inner faces close it. It is one 0.5 mm station tall on each
-    // side of the contact line: half that, a vertex the cut snaps onto the
-    // outline from above lay within reach of the lower rim too, and the rim
-    // crossed itself.
-    const slit: number = PITCH;
     const front: number = inputs.front(inputs.stomion, 0);
     const labrale: number = inputs.front(inputs.stomion + inputs.upper / 2, 0);
 
@@ -193,7 +187,7 @@ export namespace AutoMovieHumanMouth {
       subnasale: inputs.subnasale,
       menton: inputs.menton,
       contact,
-      slit,
+      slit: PITCH,
       front,
       teeth,
       edge,

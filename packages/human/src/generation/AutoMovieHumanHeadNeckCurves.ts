@@ -1,4 +1,7 @@
-import { AutoMovieEngineIllinois, AutoMovieEngineViewSection } from "@automovie/engine";
+import {
+  AutoMovieEngineIllinois,
+  AutoMovieEngineViewSection,
+} from "@automovie/engine";
 import type {
   IAutoMovieHumanHeadNeckCurves,
   IAutoMovieViewSection,
@@ -68,10 +71,7 @@ export namespace AutoMovieHumanHeadNeckCurves {
     const yc: number = input.neck.level;
     const back: number =
       input.neck.x + m * (input.base.cervicaleHeight - yc) - input.neck.back;
-    const trials: Map<
-      number,
-      IDefineTrialsEntry
-    > = new Map();
+    const trials: Map<number, IDefineTrialsEntry> = new Map();
     function normal(
       front: number,
     ): ReturnType<typeof AutoMovieEngineViewSection.measure> {
@@ -91,9 +91,7 @@ export namespace AutoMovieHumanHeadNeckCurves {
       trials.set(front, { section: source, measured });
       return measured;
     }
-    if (
-      back <= 0 || r <= 0
-    )
+    if (back <= 0 || r <= 0)
       throw new Error(
         "Neck mean origin has no positive posterior/lateral source support",
       );
@@ -107,7 +105,9 @@ export namespace AutoMovieHumanHeadNeckCurves {
     )
       frontHi *= 2;
     if (
-      Math.abs(frontHi) === Infinity || normal(frontLo).lengthMm > normalTarget || normal(frontHi).lengthMm < normalTarget
+      Math.abs(frontHi) === Infinity ||
+      normal(frontLo).lengthMm > normalTarget ||
+      normal(frontHi).lengthMm < normalTarget
     )
       throw new Error(
         "Neck normal conic has no selected positive anterior-reach bracket",
@@ -120,12 +120,11 @@ export namespace AutoMovieHumanHeadNeckCurves {
       64,
     );
     if (front === null || Math.abs(front) === Infinity)
-      throw new Error(
-        "Neck normal conic has no selected anterior-reach root",
-      );
+      throw new Error("Neck normal conic has no selected anterior-reach root");
     const extents: [number, number, number, number] = [front, r, back, r];
-    const normalMeasured: ReturnType<typeof AutoMovieEngineViewSection.measure> =
-      normal(front);
+    const normalMeasured: ReturnType<
+      typeof AutoMovieEngineViewSection.measure
+    > = normal(front);
     const template: IAutoMovieViewSection.ISection = trials.get(front)!.section;
     const projected: [number, number] = [
       yc - (m * front) / (h * h),
@@ -142,11 +141,13 @@ export namespace AutoMovieHumanHeadNeckCurves {
     );
     const x0: number = input.neck.x;
     if (
-      r <= 0 || lower > upper || upper >= input.menton || upper >= input.tragion || input.tragion >= input.crown
+      r <= 0 ||
+      lower > upper ||
+      upper >= input.menton ||
+      upper >= input.tragion ||
+      input.tragion >= input.crown
     )
-      throw new Error(
-        "Neck normal source has no conic band below menton",
-      );
+      throw new Error("Neck normal source has no conic band below menton");
     if (
       Math.abs(normalMeasured.lengthMm - normalTarget) >
       128 * Number.EPSILON * Math.max(normalMeasured.lengthMm, normalTarget)
@@ -183,7 +184,12 @@ export namespace AutoMovieHumanHeadNeckCurves {
       band: [lower, upper],
     }: IAutoMovieHumanHeadNeckCurves.IDefinition = definition;
     if (
-      input.base.girth <= 0 || first >= lower || input.base.suprasternaleHeight >= lower || input.base.cervicaleHeight < lower || Math.max(input.base.cervicaleHeight, input.base.sideNeckPointHeight) > upper
+      input.base.girth <= 0 ||
+      first >= lower ||
+      input.base.suprasternaleHeight >= lower ||
+      input.base.cervicaleHeight < lower ||
+      Math.max(input.base.cervicaleHeight, input.base.sideNeckPointHeight) >
+        upper
     )
       throw new Error(
         "Neck lower family has no compatible band with its unchanged named base heights",
@@ -225,13 +231,16 @@ export namespace AutoMovieHumanHeadNeckCurves {
     work?: IAutoMovieHumanHeadNeckCurves.IWork,
   ): IAutoMovieViewSection.ISection {
     const started: number = performance.now();
-    const rho: number = AutoMovieEngineViewSection.ELLIPSE;
-    const value: IAutoMovieViewSection.ISection = AutoMovieEngineViewSection.bare(
-      { extents },
-      [rho, rho, rho, rho],
-    );
+    const value: IAutoMovieViewSection.ISection =
+      AutoMovieEngineViewSection.bare({ extents }, [
+        AutoMovieEngineViewSection.ELLIPSE,
+        AutoMovieEngineViewSection.ELLIPSE,
+        AutoMovieEngineViewSection.ELLIPSE,
+        AutoMovieEngineViewSection.ELLIPSE,
+      ]);
     const prepared: number = performance.now();
-    const fault: string | null = AutoMovieEngineViewSection.geometryFault(value);
+    const fault: string | null =
+      AutoMovieEngineViewSection.geometryFault(value);
     if (work !== undefined) {
       work.normalSection += prepared - started;
       work.normalAdmission += performance.now() - prepared;
