@@ -2910,15 +2910,16 @@ export namespace AutoMovieEngineKinematics {
     // The candidates of one branch: the chain posed at its hinge angle and a
     // swivel (`AutoMovieEngineHingedArmSwivel.pose`), scored, and named by both so the chosen
     // one can seed a nearby fit.
-    const prober =
-      (
-        stop: IHingedArmBranch,
-        posed: IAutoMovieHingedArmSwivel.IPoseResult,
-      ): ((angle: number) => IHingedArmScored) =>
-      (angle: number): IHingedArmScored => {
+    const prober = (
+      stop: IHingedArmBranch,
+      posed: IAutoMovieHingedArmSwivel.IPoseResult,
+    ): ((angle: number) => IHingedArmScored) => {
+      const certified: ((swivel: number) => boolean) | undefined =
+        props.certify?.(posed);
+      return (angle: number): IHingedArmScored => {
         const { upper, lower } = posed(angle);
         const scored: AutoMovieEngineKinematicsTypes.IAutoMovieEngineKinematicsHingedArmArticulationPropsScoreResult =
-          props.score(upper, lower, angle, posed);
+          props.score(upper, lower, angle, certified);
 
         // A score that bounds its overshoot from below (`floor`) keeps the
         // overshoot itself unread until a comparison or a legality test asks
@@ -2959,6 +2960,7 @@ export namespace AutoMovieEngineKinematics {
           second: undefined,
         };
       };
+    };
     function better(a: IHingedArmScored, b: IHingedArmScored): boolean {
       return hingedSwivelAhead(a, b, props.tie);
     }

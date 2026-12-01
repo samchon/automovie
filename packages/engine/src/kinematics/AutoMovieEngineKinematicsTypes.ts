@@ -69,14 +69,23 @@ export namespace AutoMovieEngineKinematicsTypes {
      * first's optima), so `exact` need then be right only to its bucket. The
      * score and its lazy readers describe the same unchanged objective
      * throughout this synchronous solve. The candidate's swivel, degrees, and
-     * its branch's poser are passed for a caller that reads them.
+     * its branch's own certificate (`certify`) are passed for a caller that
+     * reads them.
      */
     score: (
       upper: IAutoMovieQuaternion,
       lower: IAutoMovieQuaternion,
       swivel: number,
-      posed: (swivel: number) => AutoMovieEngineHingedArmSwivel.IPoseResult,
+      certified: ((swivel: number) => boolean) | undefined,
     ) => IAutoMovieEngineKinematicsHingedArmArticulationPropsScoreResult;
+
+    /**
+     * Prepare a bend branch's certificate of its candidates, once a branch;
+     * `score` reads it at each candidate's swivel.
+     */
+    certify?: (
+      posed: (swivel: number) => AutoMovieEngineHingedArmSwivel.IPoseResult,
+    ) => (swivel: number) => boolean;
 
     /**
      * Given the root's bone-local rotation at a swivel on one bend branch,
