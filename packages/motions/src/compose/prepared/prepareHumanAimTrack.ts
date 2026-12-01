@@ -30,6 +30,7 @@ export function prepareHumanAimTrack(
     bones: keys.bones,
     weights: keys.weights,
     axis: keys.axis,
+    ...(keys.point === undefined ? {} : { point: keys.point }),
   };
 }
 export namespace prepareHumanAimTrack {
@@ -46,5 +47,8 @@ export namespace prepareHumanAimTrack {
 
     /* The aimed axis in the last bone's own frame, unit length. */
     axis: IAutoMovieVector3;
+
+    /* The point the axis leaves from, in that frame; the origin when absent. */
+    point?: IAutoMovieVector3;
   }
 }

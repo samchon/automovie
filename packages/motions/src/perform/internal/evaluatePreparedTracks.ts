@@ -331,21 +331,32 @@ function aim(
       next,
     );
     const end: IAutoMovieRigidTransform = frameOf(bones, last);
+    const joint: IAutoMovieRigidTransform = frameOf(bones, bone);
     const toward: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
       target,
-      end.position,
+      joint.position,
     );
     const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.slerp(
       AutoMovieEngineQuaternion.identity(),
       AutoMovieEngineKinematics.aimRotation(
-        AutoMovieEngineQuaternion.rotateVector(end.rotation, track.axis),
+        aimedPoint(
+          AutoMovieEngineVector3.subtract(
+            AutoMovieEngineRigidTransform.point(
+              end,
+              track.point ?? { x: 0, y: 0, z: 0 },
+            ),
+            joint.position,
+          ),
+          AutoMovieEngineQuaternion.rotateVector(end.rotation, track.axis),
+          AutoMovieEngineVector3.length(toward),
+        ),
         toward,
       ),
       share * track.weights[i]!,
     );
     // The bone's own rotation J turns to J W^-1 R W, so its world rotation W
     // becomes R W.
-    const world: IAutoMovieQuaternion = frameOf(bones, bone).rotation;
+    const world: IAutoMovieQuaternion = joint.rotation;
     const [flexion, abduction, twist] = anglesOf(next, bone);
     const own: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
       props.body.poseResolution.joint({ bone, flexion, abduction, twist }),
@@ -356,6 +367,30 @@ function aim(
     );
     return write(props, next, clampPreparedJoint(props.body, bone, own));
   }, posture);
+}
+
+/*
+ * Where a line along a unit axis from an offset meets the sphere the target
+ * turns on about a joint, both from that joint: the vector that, turned onto the
+ * target, aims the line at it. A line that misses the sphere aims along its
+ * axis. Ported from ozz-animation `744eb9d`,
+ * `src/animation/runtime/ik_aim_job.cc`, `ComputeOffsettedForward`.
+ */
+function aimedPoint(
+  offset: IAutoMovieVector3,
+  axis: IAutoMovieVector3,
+  radius: number,
+): IAutoMovieVector3 {
+  const along: number = AutoMovieEngineVector3.dot(axis, offset);
+  const square: number =
+    radius * radius -
+    (AutoMovieEngineVector3.dot(offset, offset) - along * along);
+  return square < 0
+    ? axis
+    : AutoMovieEngineVector3.add(
+        offset,
+        AutoMovieEngineVector3.scale(axis, Math.sqrt(square) - along),
+      );
 }
 
 /*

@@ -22,4 +22,10 @@ export interface IAutoMovieMotionHumanPreparedAim
 
   /** The aimed axis in the last bone's own frame, unit length. */
   axis: IAutoMovieVector3;
+
+  /**
+   * The point the axis leaves from, in the last bone's own frame, metres: a
+   * held prop's site. The bone's own origin when absent.
+   */
+  point?: IAutoMovieVector3;
 }

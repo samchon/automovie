@@ -31,6 +31,7 @@ import { humanHeadShare } from "../compose/internal/AutoMovieMotionHumanHead";
 import { motionHumanChannel } from "../compose/internal/motionHumanChannel";
 import type { IHumanTrackKeys } from "../compose/prepared/IHumanTrackKeys";
 import { prepareHumanJointTrack } from "../compose/prepared/prepareHumanJointTrack";
+import { prepareHumanAimTrack } from "../compose/prepared/prepareHumanAimTrack";
 import { prepareHumanPart } from "../compose/prepared/prepareHumanPart";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 import { humanPostureHeading } from "../posture/internal/humanPostureHeading";
@@ -585,6 +586,35 @@ export namespace AutoMovieMotionHumanLook {
       },
     );
     const window: IHumanTrackKeys = humanInfluenceKeys(influence);
+    // A live target is followed at every sample: each bone takes an even share
+    // of the turn that remains to it, the last one all of it.
+    if (live)
+      return prepareHumanPart({
+        tracks: [
+          prepareHumanAimTrack({
+            ...window,
+            input: `look.aim.${JSON.stringify(props.target)}`,
+            bones,
+            weights: bones.map(
+              (_bone: AutoMovieHumanoidBone, i: number): number =>
+                1 / (bones.length - i),
+            ),
+            axis: AutoMovieEngineQuaternion.rotateVector(
+              offset?.rotation ?? IDENTITY_FRAME.rotation,
+              props.axis,
+            ),
+            ...(offset === undefined ? {} : { point: offset.position }),
+          }),
+        ],
+        inputs: [
+          {
+            name: `look.aim.${JSON.stringify(props.target)}`,
+            target: props.target,
+            ...(props.delay === undefined ? {} : { delay: props.delay }),
+          },
+        ],
+        defaults: uses,
+      });
     return prepareHumanPart({
       tracks: bones.map(
         (bone: AutoMovieHumanoidBone): IAutoMovieMotionHumanPreparedJoint =>
