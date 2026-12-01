@@ -1,56 +1,63 @@
 import {
   AutoMovieEngineGravity,
+  AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
-  IAutoMovieMotionClock,
+  IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
-  IAutoMovieMotionHumanArmPlanned,
+  IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanBallSport,
-  IAutoMovieMotionHumanContactWindow,
+  IAutoMovieMotionHumanCustody,
+  IAutoMovieMotionHumanEffectorGoal,
   IAutoMovieMotionHumanPhases,
-  IAutoMovieMotionHumanPlaced,
-  IAutoMovieMotionHumanPosture,
-  IAutoMovieMotionHumanPrimitive,
-  IAutoMovieMotionManner,
-  IAutoMovieMotionPropLaunch,
+  IAutoMovieMotionHumanReach,
+  IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanArm } from "../../compose/internal/AutoMovieMotionHumanArm";
-import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
-import { AutoMovieMotionHumanPlaced } from "../../compose/internal/AutoMovieMotionHumanPlaced";
-import { HumanTrunkPose } from "../../compose/internal/HumanTrunkPose";
-import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
-import { lookPrimitive } from "../../compose/internal/lookPrimitive";
-import { motionManner } from "../../compose/internal/motionManner";
+import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
+import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
+import { AutoMovieMotionHumanCustody } from "../../authoring/AutoMovieMotionHumanCustody";
+import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
+import { AutoMovieMotionHumanLook } from "../../authoring/AutoMovieMotionHumanLook";
+import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
+import { AutoMovieMotionHumanTrunk } from "../../authoring/AutoMovieMotionHumanTrunk";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
-import { throwObjectLaunch } from "../../throwing/internal/throwObjectLaunch";
-import { ballCourtChamber } from "./ballCourtChamber";
 import { ballCourtClock } from "./ballCourtClock";
 import { ballCourtHand } from "./ballCourtHand";
-import { ballCourtShotFinish } from "./ballCourtShotFinish";
 import { ballCourtSphere } from "./ballCourtSphere";
 
 /*
  * Plan a planted basketball or handball phrase on the same clock as its
  * release. Basketball's return from the floor and the handball throw keep the
- * actual ball as a single performance prop. The contest waves and raises the
- * hands without an authored ball impulse. FIBA WABC Level 2 §1.1.1 identifies a
+ * actual ball as a single performance prop. The contest raises the hands
+ * without an authored ball impulse. FIBA WABC Level 2 §1.1.1 identifies a
  * high-hand finish for a closeout. Wagner et al. (2011), J Sports Sci Med
  * 10:73–80, distinguishes grounded and airborne handball delivery. This first
  * grounded version uses a planted base and a separate arm cocking and delivery
  * phase. Phase durations and limb targets are provisional staging values.
  *
+ * The phrase is data on the public commands: the body stays where it entered
+ * (`AutoMovieMotionHumanBase.entered`) and sinks into the phrase's crouch
+ * (`AutoMovieMotionHumanTrunk.crouch`); each hand goes through the phrase's
+ * keys (`ballCourtHand`) as one planned arm (`AutoMovieMotionHumanReach.arm`):
+ * the ball held at the chamber at `ready` and at the release at `stroke`, the
+ * open palm at the follow-through at `strokeEnd`, back to the entry by `end`.
+ * The keys stand in the body's own frame, from the shoulders' midpoint along
+ * the heading, and travel with the chest the crouch moves. The ball leaves at
+ * `stroke` (`AutoMovieMotionHumanCustody.launch`) and the head follows the aim
+ * point (`AutoMovieMotionHumanLook.at`). The arm planner keeps the arm and the
+ * ball it holds clear of the trunk, the neck and the head.
+ *
  * Pace and skill. The release falls on the `stroke` instant that a staged
  * catch and the aimed flight read, so skill never retimes it and never
- * scatters the release, which would turn an authored score or pass into a
- * miss: an intended miss is authored through `at`. Pace reaches the phrase
- * through `manner` and the performance's tempo, which move the release with
- * the phrase as one clock.
+ * scatters the release (the launch's tolerance is 0), which would turn an
+ * authored score or pass into a miss: an intended miss is authored through
+ * `at`. Pace reaches the phrase through `manner` and the performance's tempo,
+ * which move the release with the phrase as one clock.
  * Parameter context: The ball-sport action instance and its actor and prop readers.
  * Parameter kind: The checked court phrase selected by ballSport.
  * Returns: Planted motion with named beats and, for a release, a grip window
@@ -62,12 +69,7 @@ export function ballCourt(
   kind: Kind,
 ): IAutoMovieMotionHumanActionPlan {
   const { body, params }: typeof context = context;
-  const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
   const row: (typeof PHRASES)[Kind] = PHRASES[kind];
-  const modifiers: IAutoMovieMotionManner.IModifiers = motionManner(
-    context,
-    params.manner,
-  );
   const guard: boolean = kind === "highHandContest";
   const dribble: boolean = kind === "dribbleRelease";
   const one: boolean = dribble || kind === "handballThrow";
@@ -76,19 +78,6 @@ export function ballCourt(
     : ["left", "right"];
   const phases: IAutoMovieMotionHumanPhases<ballCourtClock.Instant> =
     ballCourtClock(context, row, guard);
-  const clock: IAutoMovieMotionClock = phases.clock;
-
-  const release: number = clock.at("stroke");
-  const arm: number = body.measure.upperArm + body.measure.forearm;
-  function weight(t: number): number {
-    return clock.envelope(["start", "ready"], ["relax", "end"], t);
-  }
-  const span: IAutoMovieMotionHumanArmPlanned.ISpan = {
-    start: 0,
-    ready: clock.at("ready"),
-    relax: clock.at("relax"),
-    end: clock.duration,
-  };
   const target: IAutoMovieVector3 | undefined = params.at;
   const prop: string | undefined = params.prop;
   if (!guard && prop === undefined)
@@ -112,43 +101,73 @@ export function ballCourt(
       ? undefined
       : ballCourtSphere(context, prop, hands);
   const radius: number = ball?.sphere.radius ?? 0;
-  // Both palms carry the sphere ahead of the trunk, so its own surface must
-  // clear the chest and the face through the chamber and the stroke.
-  const chamber: ReturnType<typeof ballCourtChamber> | undefined =
-    ball !== undefined &&
-    (kind === "chestPass" || kind === "bouncePass" || kind === "setShot") &&
-    context.entry.holds.left === prop &&
-    context.entry.holds.right === prop
-      ? ballCourtChamber(body, radius)
-      : undefined;
-  const primitives: IAutoMovieMotionHumanPrimitive[] = [
-    HumanTrunkPose.crouch({
-      body,
-      standing: entry,
-      clock,
-      rise: ["start", "ready"],
-      fall:
-        kind === "setShot" || kind === "handballThrow"
-          ? ["strokeStart", "stroke"]
-          : ["relax", "end"],
-      depth: row.depth * body.measure.stature * modifiers.extent,
-      pitch: row.lean,
-    }),
-  ];
-  function place(
-    side: AutoMovieHumanSide,
-    posture: IAutoMovieMotionHumanPosture,
-    t: number,
-    resolution?: Parameters<IAutoMovieMotionHumanPlaced.IArm["place"]>[2],
-  ): ReturnType<IAutoMovieMotionHumanPlaced.IArm["place"]> {
-    const u: number = clock.progress("strokeStart", "stroke", t);
-    const follow: number = clock.progress("stroke", "strokeEnd", t);
-    const shoulders: IAutoMovieVector3 = AutoMovieMotionHumanPlaced.shoulders(
-      body,
-      posture,
-      resolution,
+  const arm: number = body.measure.upperArm + body.measure.forearm;
+
+  // The body's own frame at the entry: the shoulders' midpoint, held from
+  // the chest the crouch carries, and the heading turned about the vertical.
+  const at0 = (frame: IAutoMovieMotionFrameTarget): IAutoMovieVector3 =>
+    AutoMovieMotionHumanFrame.at(context, { target: frame, seconds: 0 })
+      .position;
+  const chest: IAutoMovieMotionFrameTarget = { type: "link", link: "chest" };
+  const shoulders: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    AutoMovieEngineVector3.lerp(
+      at0({ type: "link", link: "leftUpperArm" }),
+      at0({ type: "link", link: "rightUpperArm" }),
+      0.5,
+    ),
+    at0(chest),
+  );
+  const heading: IAutoMovieQuaternion = AutoMovieEngineQuaternion.fromAxisAngle(
+    { x: 0, y: 1, z: 0 },
+    context.entry.posture.yaw,
+  );
+  // A key in the body's frame (+X left, +Y up, +Z ahead, from the shoulders'
+  // midpoint), carried with the chest.
+  function key(
+    local: IAutoMovieVector3,
+    rotation: IAutoMovieQuaternion = IDENTITY,
+  ): IAutoMovieMotionFrameTarget {
+    return {
+      type: "offset",
+      of: chest,
+      axes: "world",
+      transform: {
+        position: AutoMovieEngineVector3.add(
+          shoulders,
+          AutoMovieEngineQuaternion.rotateVector(heading, local),
+        ),
+        rotation,
+      },
+    };
+  }
+  // The ball's centre at a key: on the midline between two palms, or one
+  // radius off a lone palm along its facing.
+  function centre(u: number, follow: number): IAutoMovieVector3 {
+    const { offset, facing }: ballCourtHand.ITarget = ballCourtHand(
+      kind,
+      hands[0]!,
+      u,
+      follow,
+      body.measure.shoulderHalfWidth,
+      arm,
+      radius,
     );
-    const yaw: number = posture.yaw;
+    return one
+      ? AutoMovieEngineVector3.add(
+          offset,
+          AutoMovieEngineVector3.scale(
+            AutoMovieEngineVector3.normalize(facing),
+            radius,
+          ),
+        )
+      : { x: 0, y: offset.y, z: offset.z };
+  }
+  // The open palm at a key, facing the phrase's way.
+  function palm(
+    side: AutoMovieHumanSide,
+    u: number,
+    follow: number,
+  ): IAutoMovieMotionHumanEffectorGoal {
     const { offset, facing }: ballCourtHand.ITarget = ballCourtHand(
       kind,
       side,
@@ -158,141 +177,179 @@ export function ballCourt(
       arm,
       radius,
     );
-    // The palms stay either side of the sphere, so its centre shares their
-    // height and forward reach on the midline.
-    const reach: number =
-      chamber !== undefined
-        ? chamber(
-            posture,
-            resolution,
-            AutoMovieEngineVector3.add(
-              shoulders,
-              turn(yaw, { x: 0, y: offset.y, z: 0 }),
-            ),
-            turn(yaw, { x: 0, y: 0, z: 1 }),
-            offset.z,
-          )
-        : offset.z;
     return {
-      point: AutoMovieEngineVector3.add(
-        shoulders,
-        turn(yaw, { ...offset, z: reach }),
+      effector: { type: "hand", side },
+      target: key(
+        offset,
+        AutoMovieEngineQuaternion.multiply(
+          heading,
+          facingUp(AutoMovieEngineVector3.normalize(facing)),
+        ),
       ),
-      facing: AutoMovieEngineVector3.normalize(turn(yaw, facing)),
-      forward: dribble ? turn(yaw, { x: 0, y: 0, z: 1 }) : { x: 0, y: 1, z: 0 },
+      track: "live",
     };
   }
-  for (const side of hands)
-    primitives.push(
-      ...AutoMovieMotionHumanPlaced.arm({
-        body,
+  function held(u: number, follow: number): IAutoMovieMotionHumanEffectorGoal {
+    return {
+      effector: { type: "held", prop: prop! },
+      // The ball is placed, held as the hands took it, and the hands turn as
+      // the arms need: its own turn is no part of the phrase.
+      tolerance: { rotation: { type: "angle", degrees: 180 } },
+      target: key(centre(u, follow)),
+      track: "live",
+    };
+  }
+  // A hand that holds the ball carries it to the chamber and the release; a
+  // free hand (a contest's, or the second hand on a ball picked up in one)
+  // lays its open palm on the ball's side there.
+  const stages = (
+    side: AutoMovieHumanSide,
+  ): IAutoMovieMotionHumanReach.Stage<ballCourtClock.Instant>[] =>
+    ball === undefined || !holding(side)
+      ? [
+          { type: "goal", goal: palm(side, 0, 0), at: "ready" },
+          { type: "goal", goal: palm(side, 1, 0), at: "stroke" },
+          { type: "goal", goal: palm(side, 1, 1), at: "strokeEnd", until: "relax" },
+        ]
+      : [
+          { type: "goal", goal: held(0, 0), at: "ready" },
+          { type: "goal", goal: held(1, 0), at: "stroke" },
+          { type: "goal", goal: palm(side, 1, 1), at: "strokeEnd", until: "relax" },
+        ];
+
+  // The hands that hold the ball as the phrase enters carry it; a hand that
+  // does not takes the ball's grip site by the chamber and opens on it at the
+  // release, so a ball picked up in one hand is passed with two.
+  const holding = (side: AutoMovieHumanSide): boolean =>
+    prop !== undefined && context.entry.holds[side] === prop;
+  const carriers: readonly AutoMovieHumanSide[] = hands.filter(holding);
+  const extend: boolean = kind === "setShot" || kind === "handballThrow";
+  const arms: IAutoMovieMotionHumanAuthoring.IPart[] = hands.map(
+    (side: AutoMovieHumanSide): IAutoMovieMotionHumanAuthoring.IPart =>
+      AutoMovieMotionHumanReach.arm(context, {
+        phases,
         side,
-        from: span.start,
-        to: span.end,
-        rest: AutoMovieMotionHumanArm.angles(context.entry.pose, side),
-        weight,
-        span,
-        // The clock is the law's own, lengthened by a slower tempo.
-        together: AutoMovieMotionHumanArm.together(
-          context.handover,
-          true,
-          context.tempo,
-        ),
-        bend: guard || kind === "handballThrow" ? "raised" : "forward",
-        // The palm presses or pushes the ball through its centre: its contact
-        // may move round the ball within the palm's covering band, its normal
-        // the ball's there (`sphere`), and the fingers' up or forward is only
-        // how the hand is turned, which the arm planner may turn either way.
-        // The ball leaves the palms at the stroke, its release, so the
-        // follow-through after it holds no frame of the hand.
-        roll: true,
-        ...(ball === undefined ? {} : { sphere: { radius, until: release } }),
-        place: (
-          posture: IAutoMovieMotionHumanPosture,
-          seconds: number,
-          resolution?: Parameters<IAutoMovieMotionHumanPlaced.IArm["place"]>[2],
-        ): ReturnType<IAutoMovieMotionHumanPlaced.IArm["place"]> =>
-          place(side, posture, seconds, resolution),
+        stages: stages(side),
+        back: "end",
+        shape: "flat",
+        // The phrase's crouch places the body; the arms reach from it.
+        recourse: [],
       }),
-    );
-  if (target !== undefined)
-    primitives.push(
-      lookPrimitive({
-        body,
-        recruit: "head",
-        from: 0,
-        to: clock.duration,
-        weight,
-        target: (): IAutoMovieVector3 => target,
-      }),
-    );
-  const plan: IAutoMovieMotionHumanActionPlan = {
-    ...composeMotionHumanAction({
-      base: AutoMovieMotionHumanBase.still(
-        clock.duration,
-        entry,
-        AutoMovieMotionHumanBase.plants(),
-      ),
-      clock,
-      primitives,
-      contact: "stroke",
-    }),
-    events: phases.events(),
-  };
-  if (ball === undefined || prop === undefined) return plan;
-
-  const seconds: number = params.flightSeconds ?? row.flight;
-  const aim: IAutoMovieMotionPropLaunch["aim"] =
-    target === undefined || dribble
-      ? undefined
-      : {
-          seconds,
-          point:
-            kind === "bouncePass"
-              ? { ...target, y: target.y + radius }
-              : target,
-        };
-  const point: IAutoMovieVector3 = ball.reader.frame(context.start).position;
-
-  // A dribble pushes the ball down hard enough that its rebound comes back
-  // to the hand: from e^2 (v^2 + 2 g d) = 2 g d over the held centre's drop
-  // d to the floor, v = sqrt(2 g d (1 / e^2 - 1)). A ball that declares no
-  // restitution keeps the provisional push of 1.3 sqrt(g arm).
-  const restitution: number | undefined = ball.reader.prop.body?.restitution;
-  const drop: number = point.y + ball.sphere.centre.y - ball.sphere.radius;
-  const push: number =
-    restitution !== undefined && restitution > 0 && restitution < 1
-      ? Math.sqrt(
-          2 *
-            AutoMovieEngineGravity.STANDARD *
-            drop *
-            (1 / restitution ** 2 - 1),
-        )
-      : 1.3 * Math.sqrt(AutoMovieEngineGravity.STANDARD * arm);
-  const velocity: IAutoMovieVector3 = dribble
-    ? { x: 0, y: -push, z: 0 }
-    : { x: 0, y: 0, z: 0 };
-  const launch: IAutoMovieMotionPropLaunch = {
-    prop,
-    seconds: release,
-    point,
-    velocity,
-    sphere: ball.sphere,
-    ...(aim === undefined ? {} : { aim }),
-  };
-  const grips: IAutoMovieMotionHumanContactWindow[] = hands.flatMap(
-    (side: AutoMovieHumanSide): IAutoMovieMotionHumanContactWindow[] =>
-      throwObjectLaunch.held(prop, side, release / clock.duration),
   );
+  const parts: IAutoMovieMotionHumanAuthoring.IPart[] = [
+    // The phrase's crouch: the knees give over the preparation and come up
+    // with the return, or drive the shot and the throw up into the release.
+    AutoMovieMotionHumanTrunk.crouch(context, {
+      phases,
+      from: "start",
+      to: extend ? "stroke" : "end",
+      rise: phases.at("ready"),
+      fall: extend
+        ? phases.at("stroke") - phases.at("strokeStart")
+        : phases.duration - phases.at("relax"),
+      depth: row.depth * body.measure.stature,
+      pitch: row.lean,
+    }),
+    ...arms,
+  ];
+  if (target !== undefined)
+    parts.push(
+      AutoMovieMotionHumanLook.at(context, {
+        phases,
+        from: "start",
+        to: "end",
+        target: { type: "world", transform: { position: target, rotation: IDENTITY } },
+        recruit: "head",
+        track: "frozen",
+      }),
+    );
+  if (ball !== undefined && prop !== undefined)
+    parts.push(
+      AutoMovieMotionHumanCustody.launch(context, {
+        phases,
+        prop,
+        sides: carriers,
+        at: "stroke",
+        aim: aim(context, ball, kind, row, target),
+      }),
+    );
+  return AutoMovieMotionHumanAuthoring.act(context, {
+    phases,
+    base: AutoMovieMotionHumanBase.entered(context, { phases }),
+    parts,
+    decisive: "stroke",
+  });
+}
+
+/*
+ * Where the released ball goes. A pass, a shot or a throw passes the aim
+ * point the phrase's flight seconds after the release (a bounce pass's centre
+ * one radius above its floor point), exactly: the launch's tolerance is 0. A
+ * dribble's push sends the ball straight down hard enough that its rebound
+ * comes back to the hand: from e² (v² + 2 g d) = 2 g d over the held centre's
+ * drop d to the floor, v = √(2 g d (1 / e² − 1)); a ball that declares no
+ * restitution takes the provisional push of 1.3 √(g arm).
+ */
+function aim(
+  context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanBallSport.IParams>,
+  ball: ballCourtSphere.IResult,
+  kind: Kind,
+  row: (typeof PHRASES)[Kind],
+  target: IAutoMovieVector3 | undefined,
+): IAutoMovieMotionHumanCustody.Aim<ballCourtClock.Instant> {
+  if (kind === "dribbleRelease" || target === undefined) {
+    const g: number = AutoMovieEngineGravity.STANDARD;
+    const point: IAutoMovieVector3 = ball.reader.frame(context.start).position;
+    const drop: number = point.y + ball.sphere.centre.y - ball.sphere.radius;
+    const restitution: number | undefined = ball.reader.prop.body?.restitution;
+    const arm: number =
+      context.body.measure.upperArm + context.body.measure.forearm;
+    const push: number =
+      restitution !== undefined && restitution > 0 && restitution < 1
+        ? Math.sqrt(2 * g * drop * (1 / restitution ** 2 - 1))
+        : 1.3 * Math.sqrt(g * arm);
+    return { type: "velocity", velocity: { x: 0, y: -push, z: 0 } };
+  }
   return {
-    ...plan,
-    ...(kind === "setShot"
-      ? { posture: ballCourtShotFinish(body, plan.posture, clock, place) }
-      : {}),
-    contacts: [...plan.contacts, ...grips],
-    launches: [...(plan.launches ?? []), launch],
+    type: "target",
+    target: {
+      type: "world",
+      transform: {
+        position:
+          kind === "bouncePass"
+            ? { ...target, y: target.y + ball.sphere.radius }
+            : target,
+        rotation: IDENTITY,
+      },
+    },
+    seconds: context.params.flightSeconds ?? row.flight,
+    tolerance: 0,
   };
 }
+
+/*
+ * The turn that lays a palm's outward +Y along a unit facing.
+ */
+function facingUp(facing: IAutoMovieVector3): IAutoMovieQuaternion {
+  const up: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
+  const axis: IAutoMovieVector3 = AutoMovieEngineVector3.cross(up, facing);
+  const sine: number = AutoMovieEngineVector3.length(axis);
+  const cosine: number = AutoMovieEngineVector3.dot(up, facing);
+  if (sine < 1e-9)
+    return cosine > 0
+      ? IDENTITY
+      : AutoMovieEngineQuaternion.fromAxisAngle({ x: 1, y: 0, z: 0 }, 180);
+  return AutoMovieEngineQuaternion.fromAxisAngle(
+    AutoMovieEngineVector3.scale(axis, 1 / sine),
+    (Math.atan2(sine, cosine) * 180) / Math.PI,
+  );
+}
+
+/*
+ * The identity rotation.
+ */
+const IDENTITY: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
+
 /*
  * The court phrases handled by this planner.
  */
@@ -357,10 +414,3 @@ const PHRASES: Readonly<Record<Kind, IPHRASESEntryItem>> = {
     flight: 0,
   },
 };
-
-/*
- * Rotate a direction or body-relative offset into the performer's heading.
- */
-function turn(yaw: number, local: IAutoMovieVector3): IAutoMovieVector3 {
-  return HumanFrame.point({ origin: { x: 0, y: 0, z: 0 }, yaw }, local);
-}

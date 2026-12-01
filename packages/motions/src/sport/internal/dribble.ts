@@ -284,7 +284,15 @@ function act(
     phases,
     base: AutoMovieMotionHumanBase.entered(context, { phases }),
     parts: [
-      AutoMovieMotionHumanReach.arm(context, { phases, side, stages }),
+      // The dribbling hand stays open and flat, its fingers spread on the
+      // ball rather than curled into it (`Custody.launch` leaves the digits
+      // to the act).
+      AutoMovieMotionHumanReach.arm(context, {
+        phases,
+        side,
+        stages,
+        shape: "flat",
+      }),
       AutoMovieMotionHumanAuthoring.part({ variations: uses }),
       ...Array.from(
         { length: count },
