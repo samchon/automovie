@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineMotionSampling,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
@@ -12,9 +13,9 @@ import type {
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanPosture,
+  IAutoMovieResolvedBones,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
-  IAutoMovieResolvedBone,
 } from "@automovie/interface";
 
 import { carryHumanPosture } from "../../posture/internal/carryHumanPosture";
@@ -52,7 +53,7 @@ export function prepareDryKneeSupport(
       const side: AutoMovieHumanSide =
         window.part === "leftLowerLeg" ? "left" : "right";
       const bone: AutoMovieHumanoidBone = `${side}LowerLeg`;
-      const names: ReadonlySet<AutoMovieHumanoidBone> = new Set([bone]);
+      const names: readonly AutoMovieHumanoidBone[] = [bone];
       const from: number = window.from * plan.duration;
       const to: number = window.to * plan.duration;
       const support: IAutoMovieMotionHumanContactWindow.ISupport =
@@ -195,16 +196,16 @@ export function prepareDryKneeSupport(
         }: IHumanMaterialContactInterval): IAutoMovieMotionHumanContactWindow => {
           const posture: IAutoMovieMotionHumanPosture = posed((from + to) / 2);
           const bearing: Measure = contact.sample(posture)!;
-          const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
+          const bones: IAutoMovieResolvedBones = poseBones(
             context.body,
             resolveHumanPosture(context.body, posture).pose,
           );
-          const knee: IAutoMovieVector3 = bones.get(
-            `${contact.side}LowerLeg`,
-          )!.worldPosition;
-          const ankle: IAutoMovieVector3 = bones.get(
-            `${contact.side}Foot`,
-          )!.worldPosition;
+          const knee: IAutoMovieVector3 =
+            bones[AutoMovieEngineBoneIndex[`${contact.side}LowerLeg`]]!
+              .worldPosition;
+          const ankle: IAutoMovieVector3 =
+            bones[AutoMovieEngineBoneIndex[`${contact.side}Foot`]]!
+              .worldPosition;
           const point: IAutoMovieVector3 = contact.world(bearing.point);
           const onShin: boolean =
             AutoMovieEngineVector3.dot(

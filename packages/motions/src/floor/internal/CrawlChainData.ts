@@ -5,7 +5,7 @@ export namespace CrawlChainData {
    * Upright lengths and lateral places read by this chain's preparation, and
    * the trunk's segments the fold's thighs meet.
    */
-  export const MEASURED: ReadonlySet<AutoMovieHumanoidBone> = new Set([
+  export const MEASURED: readonly AutoMovieHumanoidBone[] = [
     "spine",
     "chest",
     "leftUpperArm",
@@ -14,5 +14,5 @@ export namespace CrawlChainData {
     "rightUpperLeg",
     "leftLowerLeg",
     "rightLowerLeg",
-  ]);
+  ];
 }

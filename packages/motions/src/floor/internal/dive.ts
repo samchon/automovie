@@ -1,10 +1,11 @@
 import {
   AutoMovieEngineAnkleDorsiflexion,
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineMotionSampling,
 } from "@automovie/engine";
 import type {
-  AutoMovieHumanoidBone,
   AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
   AutoMovieMotionHumanActionKey,
   AutoMovieMotionHumanChannel,
   IAutoMovieJointPose,
@@ -17,7 +18,7 @@ import type {
   IAutoMovieMotionHumanFoot,
   IAutoMovieMotionHumanFrame,
   IAutoMovieMotionHumanPosture,
-  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -370,17 +371,14 @@ export namespace dive {
       1,
       TURN[kind],
     );
-    const landedBones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
+    const landedBones: IAutoMovieResolvedBones = poseBones(
       body,
       resolveHumanPosture(body, landedShape).pose,
     );
     let lowest: number = Infinity;
     for (const bone of landedBones.values())
       lowest = Math.min(lowest, bone.worldPosition.y);
-    const readHips: IHumanPoseBones = preparePoseBones(
-      body,
-      HUMAN_BONES_HIPS,
-    );
+    const readHips: IHumanPoseBones = preparePoseBones(body, HUMAN_BONES_HIPS);
     function hips(posture: IAutoMovieMotionHumanPosture): IAutoMovieVector3 {
       return readHips(
         resolveHumanPosture(
@@ -390,11 +388,11 @@ export namespace dive {
           undefined,
           HUMAN_BONES_HIPS,
         ).pose,
-      ).get("hips")!.worldPosition;
+      )[AutoMovieEngineBoneIndex.hips]!.worldPosition;
     }
     const startHips: IAutoMovieVector3 = hips(takeoff);
     const landedHips: IAutoMovieVector3 =
-      landedBones.get("hips")!.worldPosition;
+      landedBones[AutoMovieEngineBoneIndex.hips]!.worldPosition;
     const landed: IAutoMovieVector3 = {
       x: startHips.x + away.x * REACH[kind] * stature - landedHips.x,
       y: ankles.y - lowest,

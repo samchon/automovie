@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
@@ -7,7 +8,7 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
   IAutoMovieQuaternion,
-  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -71,17 +72,16 @@ export namespace lieTogetherCurl {
     target: IAutoMovieVector3,
     normal: IAutoMovieVector3,
     partner: IAutoMovieMotionHumanBody,
-    bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
+    bones: IAutoMovieResolvedBones,
   ): ICurl {
-    const own: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
-      resolveHumanTrunk(
-        body,
-        posture,
-        undefined,
-        new Set<AutoMovieHumanoidBone>(["spine", "chest", "neck", "head"]),
-      );
+    const own: IAutoMovieResolvedBones = resolveHumanTrunk(
+      body,
+      posture,
+      undefined,
+      ["spine", "chest", "neck", "head"],
+    );
     function at(bone: AutoMovieHumanoidBone): IAutoMovieVector3 {
-      return own.get(bone)!.worldPosition;
+      return own[AutoMovieEngineBoneIndex[bone]]!.worldPosition;
     }
 
     // The trunk's frame at the lumbar joint: its long axis, its front
@@ -172,8 +172,8 @@ export namespace lieTogetherCurl {
       body.measure.headRadius,
     );
     const theirs: IAutoMovieVector3 = centre(
-      bones.get("head")!.worldPosition,
-      bones.get("neck")!.worldPosition,
+      bones[AutoMovieEngineBoneIndex.head]!.worldPosition,
+      bones[AutoMovieEngineBoneIndex.neck]!.worldPosition,
       partner.measure.headRadius,
     );
     const clear: number = body.measure.headRadius + partner.measure.headRadius;

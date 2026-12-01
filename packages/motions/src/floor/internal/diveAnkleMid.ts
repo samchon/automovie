@@ -1,14 +1,14 @@
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
-  AutoMovieHumanoidBone,
-  IAutoMovieResolvedBone,
 } from "@automovie/interface";
 
 import { HUMAN_BONES_FEET } from "../../posture/internal/HUMAN_BONES_FEET";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
+import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 
 /*
  * The mid-point of a posture's two ankles, read from its seeded fit
@@ -29,11 +29,14 @@ export function diveAnkleMid(
     posture: IAutoMovieMotionHumanPosture,
     projection?: IAutoMovieMotionHumanPosture.Projection | undefined,
   ): IAutoMovieVector3 => {
-    const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = readAnkles(
-      resolveHumanPosture(body, posture, undefined, undefined, HUMAN_BONES_FEET).pose,
+    const bones: IAutoMovieResolvedBones = readAnkles(
+      resolveHumanPosture(body, posture, undefined, undefined, HUMAN_BONES_FEET)
+        .pose,
     );
-    const l: IAutoMovieVector3 = bones.get("leftFoot")!.worldPosition;
-    const r: IAutoMovieVector3 = bones.get("rightFoot")!.worldPosition;
+    const l: IAutoMovieVector3 =
+      bones[AutoMovieEngineBoneIndex.leftFoot]!.worldPosition;
+    const r: IAutoMovieVector3 =
+      bones[AutoMovieEngineBoneIndex.rightFoot]!.worldPosition;
     return { x: (l.x + r.x) / 2, y: (l.y + r.y) / 2, z: (l.z + r.z) / 2 };
   };
 }

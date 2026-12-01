@@ -7,7 +7,7 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanColliders,
   IAutoMovieMotionHumanPosture,
-  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -42,7 +42,7 @@ export namespace lieTogetherReach {
     posture: IAutoMovieMotionHumanPosture,
     offset: IAutoMovieVector3,
     partner: IAutoMovieMotionHumanBody,
-    bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
+    bones: IAutoMovieResolvedBones,
     rest: number,
   ): IAutoMovieVector3 {
     const full: number = AutoMovieEngineVector3.length(offset);
@@ -57,7 +57,7 @@ export namespace lieTogetherReach {
         poseBones(body, resolveHumanPosture(body, posture).pose),
       ).filter(
         (segment: IAutoMovieMotionHumanColliders.IPlaced): boolean =>
-          !REACHING.has(segment.bone),
+          !REACHING.includes(segment.bone),
       );
     const yours: IAutoMovieMotionHumanColliders.IPlaced[] =
       HumanColliderPlacement(partner, bones);
@@ -102,7 +102,7 @@ export namespace lieTogetherReach {
    */
   export function beneath(
     partner: IAutoMovieMotionHumanBody,
-    bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
+    bones: IAutoMovieResolvedBones,
     point: IAutoMovieVector3,
   ): IAutoMovieMotionHumanColliders.IHit | undefined {
     const above: number = point.y + partner.measure.chestDepth;
@@ -120,8 +120,7 @@ export namespace lieTogetherReach {
  * The bones that reach on past the slide's stop, the head laid on the partner
  * by the neck (`lieTogetherNeck`).
  */
-const REACHING: ReadonlySet<AutoMovieHumanoidBone> =
-  new Set<AutoMovieHumanoidBone>(["neck", "head"]);
+const REACHING: readonly AutoMovieHumanoidBone[] = ["neck", "head"];
 
 /*
  * The slide's convergence, metres: under a tenth of a millimetre of gap left.

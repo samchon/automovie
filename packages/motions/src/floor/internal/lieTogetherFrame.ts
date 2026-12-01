@@ -4,6 +4,7 @@ import type {
   IAutoMovieMotionHumanPerformerReader,
   IAutoMovieResolvedBone,
 } from "@automovie/interface";
+import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 
 /*
  * The partner's carrying bone's frame at a film second: the sternum region's
@@ -15,8 +16,8 @@ export function lieTogetherFrame(
 ): IAutoMovieMotionHumanCarryHumanPosture.IFrame {
   const carrier: AutoMovieHumanoidBone =
     partner.body.surfaces.regions.sternum.bone;
-  const bone: IAutoMovieResolvedBone = partner
-    .bones(seconds, new Set([carrier]))
-    .get(carrier)!;
+  const bone: IAutoMovieResolvedBone = partner.bones(seconds, [carrier])[
+    AutoMovieEngineBoneIndex[carrier]
+  ]!;
   return { position: bone.worldPosition, rotation: bone.worldRotation };
 }

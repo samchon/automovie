@@ -10,7 +10,7 @@ import type {
   IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanStrikingBody,
-  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -134,7 +134,7 @@ export namespace lieTogetherDrape {
     settled: IAutoMovieMotionHumanPosture,
     side: AutoMovieHumanSide,
     partner: IAutoMovieMotionHumanBody,
-    bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
+    bones: IAutoMovieResolvedBones,
   ): IDrape {
     function region(
       name: AutoMovieHumanoidRegion,
@@ -176,27 +176,23 @@ export namespace lieTogetherDrape {
       )(bones);
     const lies: (segment: IAutoMovieMotionHumanColliders.IPlaced) => boolean =
       touchHoldRests(partner, top, body.measure.hand)(bones);
-    const goal: IAutoMovieHumanLimbGoal = humanArmTargetGoal(
-      body,
-      side,
-      {
-        surface: "palm",
-        shape: "flat",
-        point: AutoMovieEngineVector3.addScaled(
-          hit?.point ?? on.point,
-          normal,
-          REST,
-        ),
-        rotation: alignHumanHandSurface(
-          HumanHand.offset(body, side, "palm", "flat"),
-          {
-            normal: AutoMovieEngineVector3.scale(normal, -1),
-            forward,
-          },
-        ),
-        bend: AutoMovieMotionHumanBend.hang(body, settled, side, 0.2),
-      },
-    );
+    const goal: IAutoMovieHumanLimbGoal = humanArmTargetGoal(body, side, {
+      surface: "palm",
+      shape: "flat",
+      point: AutoMovieEngineVector3.addScaled(
+        hit?.point ?? on.point,
+        normal,
+        REST,
+      ),
+      rotation: alignHumanHandSurface(
+        HumanHand.offset(body, side, "palm", "flat"),
+        {
+          normal: AutoMovieEngineVector3.scale(normal, -1),
+          forward,
+        },
+      ),
+      bend: AutoMovieMotionHumanBend.hang(body, settled, side, 0.2),
+    });
     return {
       side,
       limb: `${side}Arm`,
@@ -252,7 +248,9 @@ export namespace lieTogetherDrape {
    * Parameter props: The plan, the rest and the trajectory's span.
    * Returns: The traced plan.
    */
-  export function trajectory(props: ITrajectory): IAutoMovieMotionHumanActionPlan {
+  export function trajectory(
+    props: ITrajectory,
+  ): IAutoMovieMotionHumanActionPlan {
     const duration: number = props.plan.duration;
     const traced: IAutoMovieMotionHumanActionPlan = trajectoryArmGoal({
       context: props.context,

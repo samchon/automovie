@@ -19,7 +19,7 @@ import type {
   IAutoMovieMotionHumanPerformerReader,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanStrikingBody,
-  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -134,8 +134,7 @@ function planLieTogether(
   const partner: IAutoMovieMotionHumanPerformerReader = context.performer(
     p.partner,
   );
-  const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
-    partner.bones(context.start);
+  const bones: IAutoMovieResolvedBones = partner.bones(context.start);
   function region(
     name: AutoMovieHumanoidRegion,
   ): IAutoMovieMotionHumanStrikingBody.IRegionResult {
@@ -253,7 +252,7 @@ function planLieTogether(
     // along the back's normal (the regions let the hips overlap 41 mm).
     function hips(
       of: IAutoMovieMotionHumanBody,
-      bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
+      bones: IAutoMovieResolvedBones,
     ): IAutoMovieMotionHumanColliders.IPlaced[] {
       return HumanColliderPlacement(of, bones).filter(
         (s: IAutoMovieMotionHumanColliders.IPlaced): boolean =>
@@ -415,8 +414,7 @@ function planLieTogether(
       (Math.PI / 180),
   );
   const settle: number =
-    folding +
-    humanTimingTransport(AutoMovieEngineVector3.length(travel));
+    folding + humanTimingTransport(AutoMovieEngineVector3.length(travel));
   const duration: number = settle + p.hold;
   const settled: IAutoMovieMotionHumanPosture = folded(
     lieTogetherNeck.apply(

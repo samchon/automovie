@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineFilmTolerance,
   AutoMovieEnginePhysics,
   AutoMovieEngineQuaternion,
@@ -13,7 +14,7 @@ import type {
   IAutoMovieMotionHumanFrame,
   IAutoMovieMotionHumanPosture,
   IAutoMovieQuaternion,
-  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -45,7 +46,7 @@ export function crawlChain(
 ): crawlChain.IChain {
   const yaw: number = frame.yaw;
   const DEG: number = 180 / Math.PI;
-  const upright: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
+  const upright: IAutoMovieResolvedBones = poseBones(
     body,
     resolveHumanPosture(body, {
       ...crawlFrame.posed(body, yaw, 0, 0, 0, 0),
@@ -53,10 +54,9 @@ export function crawlChain(
     }).pose,
     CrawlChainData.MEASURED,
   );
-  const floor: ReturnType<typeof humanFramePrepare> =
-    humanFramePrepare(frame);
+  const floor: ReturnType<typeof humanFramePrepare> = humanFramePrepare(frame);
   function at(bone: AutoMovieHumanoidBone): IAutoMovieVector3 {
-    return floor.local(upright.get(bone)!.worldPosition);
+    return floor.local(upright[AutoMovieEngineBoneIndex[bone]]!.worldPosition);
   }
   const chest: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
     AutoMovieEngineVector3.lerp(at("leftUpperArm"), at("rightUpperArm"), 0.5),
@@ -74,7 +74,11 @@ export function crawlChain(
   function ball(side: AutoMovieHumanSide): IAutoMovieVector3 {
     const from: IAutoMovieHumanLimbGoal = standing.limbs[`${side}Leg`]!;
     return floor.local(
-      prepareHumanFootPoint(body, side, "mtp")({
+      prepareHumanFootPoint(
+        body,
+        side,
+        "mtp",
+      )({
         ankle: from.point,
         rotation: from.rotation ?? humanFrameTurn(yaw),
       }),
@@ -85,8 +89,7 @@ export function crawlChain(
     right: ball("right"),
   };
   const ballY: number = (balls.left.y + balls.right.y) / 2;
-  const extension: number =
-    humanRangeLimit("leftToes", "flexion") ?? 90;
+  const extension: number = humanRangeLimit("leftToes", "flexion") ?? 90;
   // How much further forward than the leg's line the shank leans, the
   // knee bent toward the front to shorten the leg to `l`.
   const kappa: number =
@@ -99,8 +102,13 @@ export function crawlChain(
 
   // The leg at an elevation over the foot pivoted on its ball, the heel
   // lifted as far as the shank leans forward.
-  const pivot: ReturnType<typeof prepareHumanFootPivot> =
-    prepareHumanFootPivot(body, "left", "mtp", { x: 0, y: 0, z: 0 }, yaw);
+  const pivot: ReturnType<typeof prepareHumanFootPivot> = prepareHumanFootPivot(
+    body,
+    "left",
+    "mtp",
+    { x: 0, y: 0, z: 0 },
+    yaw,
+  );
   const unturned: ReturnType<typeof humanFramePrepare> = humanFramePrepare({
     origin: { x: 0, y: 0, z: 0 },
     yaw,
@@ -272,8 +280,7 @@ export function crawlChain(
         Math.min(1, (l * l + thigh * thigh - shank * shank) / (2 * l * thigh)),
       ),
     ) * DEG;
-  const range: number =
-    humanRangeLimit("leftUpperLeg", "flexion") ?? 120;
+  const range: number = humanRangeLimit("leftUpperLeg", "flexion") ?? 120;
   const fold: number =
     180 -
     lean -
@@ -471,10 +478,7 @@ type IOfDescendNearest = { lam: number; residual: number };
 /*
  * The trunk's segments a folding thigh meets: the abdomen's and the chest's.
  */
-const TRUNK: ReadonlySet<AutoMovieHumanoidBone> = new Set([
-  "spine",
-  "chest",
-]);
+const TRUNK: readonly AutoMovieHumanoidBone[] = ["spine", "chest"];
 
 /*
  * The hip flexion, degrees from the upright posture, at which one thigh turned
@@ -494,7 +498,7 @@ const TRUNK: ReadonlySet<AutoMovieHumanoidBone> = new Set([
  */
 function thighMeetsTrunk(
   body: IAutoMovieMotionHumanBody,
-  upright: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
+  upright: IAutoMovieResolvedBones,
   forward: IAutoMovieVector3,
   side: AutoMovieHumanSide,
   range: number,
@@ -503,18 +507,19 @@ function thighMeetsTrunk(
     HumanColliderPlacement(body, upright);
   const trunk: readonly IAutoMovieMotionHumanColliders.IPlaced[] =
     placed.filter((segment: IAutoMovieMotionHumanColliders.IPlaced): boolean =>
-      TRUNK.has(segment.bone),
+      TRUNK.includes(segment.bone),
     );
   const thigh: readonly IAutoMovieMotionHumanColliders.IPlaced[] =
     placed.filter(
       (segment: IAutoMovieMotionHumanColliders.IPlaced): boolean =>
         segment.bone === `${side}UpperLeg`,
     );
-  const hip: IAutoMovieVector3 = upright.get(`${side}UpperLeg`)!.worldPosition;
+  const hip: IAutoMovieVector3 =
+    upright[AutoMovieEngineBoneIndex[`${side}UpperLeg`]]!.worldPosition;
   const axis: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
     AutoMovieEngineVector3.cross(
       AutoMovieEngineVector3.subtract(
-        upright.get(`${side}LowerLeg`)!.worldPosition,
+        upright[AutoMovieEngineBoneIndex[`${side}LowerLeg`]]!.worldPosition,
         hip,
       ),
       forward,

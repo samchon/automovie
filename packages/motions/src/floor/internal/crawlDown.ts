@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineMath,
   AutoMovieEngineMotionSampling,
   AutoMovieEngineVector3,
@@ -270,7 +271,8 @@ export function crawlDown(props: ICrawlDownProps): crawlDown.IDown {
           (side): boolean =>
             AutoMovieEngineVector3.length(
               AutoMovieEngineVector3.subtract(
-                bones.get(`${side}LowerLeg`)!.worldPosition,
+                bones[AutoMovieEngineBoneIndex[`${side}LowerLeg`]]!
+                  .worldPosition,
                 posture.limbs[`${side}Leg`]!.bend,
               ),
             ) <= HUMAN_FOOT_BEARING,

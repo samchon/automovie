@@ -1,10 +1,13 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
-  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
 } from "@automovie/interface";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
@@ -24,17 +27,11 @@ export function crawlDownTiming(
   keys: readonly IAutoMovieMotionHumanPosture[],
   sit: number,
 ): number[] {
-  const projection: IAutoMovieMotionHumanPosture.Projection =
-    body.projection;
-  const frames: IHumanPoseBones = preparePoseBones(
-    body,
-    DEMAND,
-  );
-  const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone>[] = keys.map(
-    (key: IAutoMovieMotionHumanPosture): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =>
-      frames(
-        resolveHumanPosture(body, key).pose,
-      ),
+  const projection: IAutoMovieMotionHumanPosture.Projection = body.projection;
+  const frames: IHumanPoseBones = preparePoseBones(body, DEMAND);
+  const bones: IAutoMovieResolvedBones[] = keys.map(
+    (key: IAutoMovieMotionHumanPosture): IAutoMovieResolvedBones =>
+      frames(resolveHumanPosture(body, key).pose),
   );
   const travel: number[] = [0];
   for (let i: number = 1; i < bones.length; i++)
@@ -45,8 +42,8 @@ export function crawlDownTiming(
             sum +
             AutoMovieEngineVector3.length(
               AutoMovieEngineVector3.subtract(
-                bones[i]!.get(bone)!.worldPosition,
-                bones[i - 1]!.get(bone)!.worldPosition,
+                bones[i]![AutoMovieEngineBoneIndex[bone]]!.worldPosition,
+                bones[i - 1]![AutoMovieEngineBoneIndex[bone]]!.worldPosition,
               ),
             ),
           0,
@@ -74,4 +71,10 @@ const TRAVELLING: readonly AutoMovieHumanoidBone[] = (
 /*
  * FK returns the same twelve travel joints used by the ordered reduction.
  */
-const DEMAND: ReadonlySet<AutoMovieHumanoidBone> = new Set(TRAVELLING);
+const DEMAND: readonly AutoMovieHumanoidBone[] = TRAVELLING.filter(
+  (
+    value: AutoMovieHumanoidBone,
+    at: number,
+    list: readonly AutoMovieHumanoidBone[],
+  ): boolean => list.indexOf(value) === at,
+);
