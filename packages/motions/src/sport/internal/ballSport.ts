@@ -1,4 +1,7 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEnginePhysics,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieMotionHumanActionName,
@@ -13,7 +16,9 @@ import type {
   IAutoMovieMotionHumanPlaced,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrimitive,
+  IAutoMovieMotionHumanTouchEffector,
   IAutoMovieMotionManner,
+  IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -309,14 +314,13 @@ export namespace ballSport {
         break;
       }
       case "dig": {
-        const pad: number = AutoMovieMotionHumanTouchEffector.pad(
-          body,
-          "right",
-          {
-            surface: "palm",
-            shape: "flat",
-          },
-        );
+        // The palms meet solid to solid on the platform's line: each stands
+        // its hand's reach past the palm off that line (`palmExtent`), so the
+        // hands touch rather than pass into each other.
+        const pad: Record<AutoMovieHumanSide, number> = {
+          left: palmExtent(body, "left"),
+          right: palmExtent(body, "right"),
+        };
         primitives.push(crouch(0.08, 25));
         for (const side of ["left", "right"] as const)
           primitives.push(
@@ -355,7 +359,7 @@ export namespace ballSport {
                       AutoMovieEngineVector3.scale(along, REACH * arm),
                     ),
                     local(posture, {
-                      x: (side === "left" ? 1 : -1) * pad,
+                      x: (side === "left" ? 1 : -1) * pad[side],
                       y: 0,
                       z: 0,
                     }),
@@ -521,4 +525,52 @@ export namespace ballSport {
           launches: [...(planned.launches ?? []), ...thrown.launches],
         };
   }
+}
+
+/*
+ * How far a hand's solid reaches past its palm along the palm's normal,
+ * metres: the farthest any collider of the hand lies along that normal from
+ * the palm's point, read in the hand's rest frame by the collider's support
+ * mapping (`AutoMovieEnginePhysics.physicalShapeSupport`, Gilbert, Johnson
+ * and Keerthi 1988). Two palms laid face to face, each this far from the plane
+ * between them, meet solid to solid there; laid on one point, the solids of
+ * two hands pass into each other by twice it. Zero for a hand without
+ * colliders.
+ * Parameter body: The body.
+ * Parameter side: The hand.
+ * Returns: Metres, not negative.
+ */
+function palmExtent(
+  body: IAutoMovieMotionHumanActionContext["body"],
+  side: AutoMovieHumanSide,
+): number {
+  const palm: IAutoMovieMotionHumanTouchEffector.ILocalResult =
+    AutoMovieMotionHumanTouchEffector.local(body, side, {
+      surface: "palm",
+      shape: "flat",
+    });
+  let extent: number = 0;
+  for (const segment of body.colliders.segments) {
+    if (segment.bone !== `${side}Hand`) continue;
+    const pose: IAutoMovieRigidTransform = {
+      position: segment.offset,
+      rotation: segment.rotation,
+    };
+    for (const shape of segment.shapes)
+      extent = Math.max(
+        extent,
+        AutoMovieEngineVector3.dot(
+          AutoMovieEngineVector3.subtract(
+            AutoMovieEnginePhysics.physicalShapeSupport(
+              pose,
+              shape,
+              palm.normal,
+            ),
+            palm.point,
+          ),
+          palm.normal,
+        ),
+      );
+  }
+  return extent;
 }
