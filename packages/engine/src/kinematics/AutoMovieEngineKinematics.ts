@@ -2068,10 +2068,7 @@ export namespace AutoMovieEngineKinematics {
 
   /**
    * Convert rig degrees to clinical = sign * rig + neutral. Null rest remains
-   * null and an absent frame preserves the angle. prepare reads the same
-   * expression repeatedly on unchanged frame objects: first nonnull use
-   * captures the actual final sign/neutral operands and replacement captures
-   * them anew.
+   * null and an absent frame preserves the angle.
    */
   export function toClinicalAngle(
     rig: number | null,
@@ -2081,24 +2078,8 @@ export namespace AutoMovieEngineKinematics {
   }
 
   /**
-   * Prepare one lazy reader without reading a frame or angle. Null bypasses
-   * unused frames; each used frame object stays unchanged until replacement or
-   * release.
-   */
-  export function prepareToClinicalAngle(): (
-    rig: number | null,
-    frame: IAutoMovieAxisFrame | undefined,
-  ) => number | null {
-    return AutoMovieEngineClinicalAngle.prepareToClinicalAngle();
-  }
-
-  /**
    * Convert clinical degrees to rig = (clinical - neutral) / sign. Null rest
-   * remains null and an absent frame preserves the angle. prepare supplies a
-   * lazy operation reader for unchanged frame objects. Null reads read no
-   * frame; the first nonnull read captures the exact neutral/sign used by the
-   * original expression. Replacing the frame captures it again, while unchanged
-   * identity reuses only those affine scalars.
+   * remains null and an absent frame preserves the angle.
    */
   export function toRigAngle(
     clinical: number | null,
@@ -2107,17 +2088,6 @@ export namespace AutoMovieEngineKinematics {
     return AutoMovieEngineRigAngle.toRigAngle(clinical, frame);
   }
 
-  /**
-   * Prepare one lazy converter; construction reads no frame or angle. Null
-   * remains null without reading a frame. Each same-identity frame must stay
-   * unchanged until replacement or reader release.
-   */
-  export function prepareToRigAngle(): (
-    clinical: number | null,
-    frame: IAutoMovieAxisFrame | undefined,
-  ) => number | null {
-    return AutoMovieEngineRigAngle.prepareToRigAngle();
-  }
   /**
    * Borrow a nonnull supplied override, otherwise the default humanoid
    * constraint, otherwise null. Null override means fallback rather than

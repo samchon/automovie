@@ -7,7 +7,6 @@ import type {
   IAutoMovieRestFrame,
 } from "@automovie/interface";
 
-import type { AutoMovieEngineKinematicsJointRotation } from "../../kinematics/AutoMovieEngineKinematicsJointRotation";
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { bilinearQuaternionSwivelRoots } from "../../math/internal/bilinearQuaternionSwivelRoots";
 import { prepareFiniteQuaternionDot } from "../../math/internal/prepareFiniteQuaternionDot";
@@ -50,7 +49,6 @@ export function prepareJointRotationCoefficientDots(
       };
       fixed[axis] = row;
       if (bit !== 0) nullable.push(row);
-      props.fixedRigAngles[axis] = bit === 0 ? [angle] : [angle, 0];
     }
   const variants: Array<IVariant | undefined> = [];
 
@@ -150,10 +148,6 @@ interface IProps {
    * Original actual quaternion factor order.
    */
   order: readonly AutoMovieClinicalAxis[];
-  /*
-   * Caller-owned rig declarations, extended only with fixed null-rest rig zero.
-   */
-  fixedRigAngles: AutoMovieEngineKinematicsJointRotation.IFixedAngles;
 }
 
 /*

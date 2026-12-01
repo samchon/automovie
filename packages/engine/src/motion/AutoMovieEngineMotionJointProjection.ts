@@ -66,14 +66,9 @@ export namespace AutoMovieEngineMotionJointProjection {
    * or distance record. Full-turn aliases, neutral/sign maps and a fixed middle
    * coordinate remain in that path. withQuaternion additionally returns the
    * selected joint's already completed raw composition for a caller that will
-   * compose it again. The actual composer forwards four completed raw scalars
-   * into normalization, whose visitor reads the original normalized components
-   * directly into the score. Indexed numeric cells retain the raw values; only
-   * a selected paired result creates a quaternion record. Query-owned visitors
-   * keep every current input on its synchronous call stack. An exclusive
-   * projector-owned workspace reuses empty arrays; nested queries receive
-   * separate storage and finally clears all candidate references on return or
-   * throw. Unknown clamp outputs own copied bone/F/A/T values, so a callback
+   * compose it again. Each query scores its candidates on storage of its own;
+   * indexed numeric cells retain the raw values, and only a selected paired
+   * result creates a quaternion record. Unknown clamp outputs own copied bone/F/A/T values, so a callback
    * reusing one mutable result cannot overwrite a retained reference or
    * selected joint. Explicit swivelCandidates proposes intersections of an
    * algebraic quaternion half-angle circle with a native two-axis product
@@ -131,8 +126,6 @@ export namespace AutoMovieEngineMotionJointProjection {
         return range !== null && range.min > range.max;
       }) &&
       mobile.length <= 2;
-    const fixedRigAngles: AutoMovieEngineKinematicsJointRotation.IFixedAngles =
-      {};
     const ranges: IAutoMovieAngleRange[] = box
       ? mobile.map((axis: AutoMovieClinicalAxis): IAutoMovieAngleRange => {
           const range: IAutoMovieAngleRange = constraint![axis]!;
@@ -144,7 +137,6 @@ export namespace AutoMovieEngineMotionJointProjection {
             range.max,
             props.frame?.[axis],
           )!;
-          fixedRigAngles[axis] = [a, b];
           return { min: Math.min(a, b), max: Math.max(a, b) };
         })
       : [];
@@ -155,8 +147,6 @@ export namespace AutoMovieEngineMotionJointProjection {
           ? ["abduction", "flexion", "twist"]
           : ["twist", "abduction", "flexion"];
 
-    // The coefficient dots extend fixedRigAngles with each fixed coordinate's
-    // rig angle, which the composers below read as they are prepared.
     const coefficientDots: IAutoMoviePrepareJointRotationCoefficientDots.IReader | null =
       box && mobile.length > 0
         ? prepareJointRotationCoefficientDots({
@@ -166,7 +156,6 @@ export namespace AutoMovieEngineMotionJointProjection {
             mobile,
             fixed,
             order,
-            fixedRigAngles,
           })
         : null;
     const candidateBox: bilinearAngleBoxCandidates.IPrepared | null =
@@ -177,31 +166,22 @@ export namespace AutoMovieEngineMotionJointProjection {
           ])
         : null;
 
-    // One composer, one scalar reader and one inverse reader serve every
-    // query: each keeps scratch only inside one synchronous call, and none of
-    // them calls a clamp, so a reentrant query never meets another's scratch.
+    // One composer and one inverse reader serve every query.
     const compose: AutoMovieEngineKinematicsJointRotation.IComposer =
-      AutoMovieEngineKinematicsJointRotation.prepareJointToQuaternionOnBasisQueries(
+      AutoMovieEngineKinematicsJointRotation.prepareJointToQuaternionOnBasis(
         props.basis,
         props.frame,
-        box ? fixedRigAngles : undefined,
-      )();
-    const composeScalars: AutoMovieEngineKinematicsJointRotation.IRawReader =
-      AutoMovieEngineKinematicsJointRotation.prepareJointToQuaternionOnBasisScalarQueries(
-        props.basis,
-        props.frame,
-        box ? fixedRigAngles : undefined,
-      )();
+      );
     const readJointRotation: (
       q: IAutoMovieQuaternion,
     ) => IAutoMovieResolvedJointAngles =
-      AutoMovieEngineKinematicsJointRotation.prepareDecomposeJointRotationQueries(
+      AutoMovieEngineKinematicsJointRotation.prepareDecomposeJointRotation(
         props.basis,
         props.frame,
-      )();
+      );
     const scoreBox: IJointProjectionScorer | null =
       box && mobile.length > 0
-        ? prepareJointProjectionScores(mobile, composeScalars, props.frame)
+        ? prepareJointProjectionScores(mobile, compose, props.frame)
         : null;
     const chord: IAutoMovieEngineMotionWristChord | undefined =
       box &&

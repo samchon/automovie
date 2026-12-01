@@ -23,29 +23,10 @@ export namespace AutoMovieEngineKinematicsJointRotation {
     overshoot: number | undefined;
   }
 
-  /** Clinical axes whose angles remain fixed across prepared queries. */
-  export type IFixedAngles = Partial<
-    Record<AutoMovieClinicalAxis, readonly [number] | readonly [number, number]>
-  >;
-
   /** Compose a clinical joint record on one prepared basis. */
   export type IComposer = (
     joint: Pick<IAutoMovieJointPose, AutoMovieClinicalAxis>,
-    currentFrame?: IAutoMovieRestFrame,
   ) => IAutoMovieQuaternion;
-
-  /** Read quaternion coefficients without constructing a quaternion DTO. */
-  export type IRawReader = <Result, Context>(
-    joint: Pick<IAutoMovieJointPose, AutoMovieClinicalAxis>,
-    read: (
-      x: number,
-      y: number,
-      z: number,
-      w: number,
-      context: Context,
-    ) => Result,
-    context: Context,
-  ) => Result;
 
   /** Read angles for a rotation on its admitted clinical basis. */
   export function decomposeJointRotationOnBasis(
@@ -62,13 +43,13 @@ export namespace AutoMovieEngineKinematicsJointRotation {
     );
   }
 
-  /** Prepare independent readers for repeated inverse queries. */
-  export function prepareDecomposeJointRotationQueries(
+  /** Prepare the angles of any rotation on one admitted clinical basis. */
+  export function prepareDecomposeJointRotation(
     basis: IAutoMovieJointAxes,
     frame?: IAutoMovieRestFrame,
     domain?: IAutoMovieJointRotationDomain,
-  ): () => (q: IAutoMovieQuaternion) => IAutoMovieResolvedJointAngles {
-    return decomposeJointRotationOnBasisKinematicsJointRotation.prepareQueries(
+  ): (q: IAutoMovieQuaternion) => IAutoMovieResolvedJointAngles {
+    return decomposeJointRotationOnBasisKinematicsJointRotation.prepare(
       basis,
       frame,
       domain,
@@ -107,38 +88,5 @@ export namespace AutoMovieEngineKinematicsJointRotation {
     frame?: IAutoMovieRestFrame,
   ): IComposer {
     return jointToQuaternionOnBasisKinematicsJointRotation.prepare(basis, frame);
-  }
-
-  /** Prepare a mutable-frame composer for one fixed basis. */
-  export function prepareMutableJointToQuaternionOnBasis(
-    basis: IAutoMovieJointAxes,
-  ): IComposer {
-    return jointToQuaternionOnBasisKinematicsJointRotation.prepareMutable(basis);
-  }
-
-  /** Prepare independent composers for repeated rig queries. */
-  export function prepareJointToQuaternionOnBasisQueries(
-    basis: IAutoMovieJointAxes,
-    frame?: IAutoMovieRestFrame,
-    fixedAngles?: IFixedAngles,
-  ): () => IComposer {
-    return jointToQuaternionOnBasisKinematicsJointRotation.prepareQueries(
-      basis,
-      frame,
-      fixedAngles,
-    );
-  }
-
-  /** Prepare scalar readers for actual candidate scoring. */
-  export function prepareJointToQuaternionOnBasisScalarQueries(
-    basis: IAutoMovieJointAxes,
-    frame?: IAutoMovieRestFrame,
-    fixedAngles?: IFixedAngles,
-  ): () => IRawReader {
-    return jointToQuaternionOnBasisKinematicsJointRotation.prepareScalarQueries(
-      basis,
-      frame,
-      fixedAngles,
-    );
   }
 }

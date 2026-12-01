@@ -1,5 +1,4 @@
 import type {
-  IAutoMovieAxisFrame,
   IAutoMovieJointAxes,
   IAutoMovieJointConstraint,
   IAutoMovieJointRotationDomain,
@@ -55,31 +54,16 @@ export namespace decomposeJointRotationOnBasisKinematicsJointRotation {
   }
 
   /*
-   * Fixed-rig metadata for independent inverse queries.
+   * Prepare the reading of any quaternion on one admitted basis, frame and
+   * domain.
    */
-
-  /*
-   * Borrow one unchanged admitted basis/frame/domain and return independent
-   * stateless readers. Construction reads no numerical input. Every actual q
-   * still receives admission, extraction and principal/alternate
-   * clinical conversion in the original order; only successful affine metadata
-   * is shared. A fixed operation may reuse its stateless reader; release it
-   * with the source. Outputs remain fresh and local, with no target-specific
-   * state in a reader.
-   */
-  export function prepareQueries(
+  export function prepare(
     basis: IAutoMovieJointAxes,
     frame?: IAutoMovieRestFrame,
     domain?: IAutoMovieJointRotationDomain,
-  ): () => (q: IAutoMovieQuaternion) => IAutoMovieResolvedJointAngles {
-    const readers: IClinicalReaders = {
-      flexion: AutoMovieEngineClinicalAngle.prepareToClinicalAngle(),
-      abduction: AutoMovieEngineClinicalAngle.prepareToClinicalAngle(),
-      twist: AutoMovieEngineClinicalAngle.prepareToClinicalAngle(),
-    };
-    return (): ((q: IAutoMovieQuaternion) => IAutoMovieResolvedJointAngles) =>
-      (q: IAutoMovieQuaternion): IAutoMovieResolvedJointAngles =>
-        extract(q, basis, frame, domain, readers);
+  ): (q: IAutoMovieQuaternion) => IAutoMovieResolvedJointAngles {
+    return (q: IAutoMovieQuaternion): IAutoMovieResolvedJointAngles =>
+      extract(q, basis, frame, domain);
   }
 
   /*
@@ -106,7 +90,7 @@ export namespace decomposeJointRotationOnBasisKinematicsJointRotation {
     into: IScore,
   ): IAutoMovieResolvedJointAngles {
     into.overshoot = undefined;
-    return extract(q, basis, frame, domain, undefined, into);
+    return extract(q, basis, frame, domain, into);
   }
 
   /*
@@ -144,12 +128,6 @@ const RAD2DEG: number = 180 / Math.PI;
  * stay active.
  */
 const GIMBAL_COSINE_EPSILON: number = Math.sqrt(Number.EPSILON);
-
-/*
- * The rotated axes' nine cells `extract` reads, shared by every call: each
- * call writes all nine and reads them before it hands its angles to `lift`.
- */
-const COLUMNS: Float64Array = new Float64Array(9);
 
 /*
  * The axis rotated by `q`, `readRotatedVector`'s expressions, into three cells
@@ -193,7 +171,6 @@ function extract(
   basis: IAutoMovieJointAxes,
   frame?: IAutoMovieRestFrame,
   domain?: IAutoMovieJointRotationDomain,
-  readers?: IClinicalReaders,
   into?: decomposeJointRotationOnBasisKinematicsJointRotation.IScore,
 ): IAutoMovieResolvedJointAngles {
   // Right-handedness of the basis: +1 when flex × abd = +twist. A left-handed
@@ -201,10 +178,8 @@ function extract(
   // recovered twist (a rotation about −t by θ is one about t by −θ).
   const { handed, twistAxis }: IHandedness = handednessOf(basis);
 
-  // The three rotated axes in nine cells: every dot below reads them before
-  // `lift` runs, so one module buffer serves every call, a nested one from
-  // `lift` included, without a per-call allocation.
-  const columns: Float64Array = COLUMNS;
+  // The three rotated axes in nine cells.
+  const columns: Float64Array = new Float64Array(9);
   rotateInto(q, basis.flexion, columns, 0);
   rotateInto(q, basis.abduction, columns, 3);
   rotateInto(q, twistAxis, columns, 6);
@@ -243,7 +218,6 @@ function extract(
       handed,
       frame,
       domain,
-      readers,
       into,
     );
   }
@@ -269,7 +243,6 @@ function extract(
         handed,
         frame,
         domain,
-        readers,
         into,
       );
     }
@@ -287,7 +260,6 @@ function extract(
       handed,
       frame,
       domain,
-      readers,
       into,
     );
   }
@@ -313,7 +285,6 @@ function extract(
       handed,
       frame,
       domain,
-      readers,
       into,
     );
   }
@@ -328,7 +299,6 @@ function extract(
     handed,
     frame,
     domain,
-    readers,
     into,
   );
 }
@@ -339,15 +309,8 @@ function extract(
 function clinical(
   rig: IAutoMovieResolvedJointAngles,
   frame: IAutoMovieRestFrame | undefined,
-  readers: IClinicalReaders | undefined,
 ): IAutoMovieResolvedJointAngles {
   // toClinicalAngle only returns null for a null input; these are numbers.
-  if (readers !== undefined)
-    return {
-      flexion: readers.flexion(rig.flexion, frame?.flexion)!,
-      abduction: readers.abduction(rig.abduction, frame?.abduction)!,
-      twist: readers.twist(rig.twist, frame?.twist)!,
-    };
   return {
     flexion: AutoMovieEngineClinicalAngle.toClinicalAngle(
       rig.flexion,
@@ -388,14 +351,9 @@ function lift(
   handed: 1 | -1,
   frame: IAutoMovieRestFrame | undefined,
   domain: IAutoMovieJointRotationDomain | undefined,
-  readers: IClinicalReaders | undefined,
   into: decomposeJointRotationOnBasisKinematicsJointRotation.IScore | undefined,
 ): IAutoMovieResolvedJointAngles {
-  const principal: IAutoMovieResolvedJointAngles = clinical(
-    rig,
-    frame,
-    readers,
-  );
+  const principal: IAutoMovieResolvedJointAngles = clinical(rig, frame);
   if (domain === undefined || domain.constraint === null) return principal;
 
   // Both Euler readings of one rotation share its swing-twist status; the
@@ -425,7 +383,6 @@ function lift(
       handed,
     ),
     frame,
-    readers,
   );
   for (let index: number = 0; index < 2; index++) {
     // Nonnegative ROM fault distances cannot improve an exact zero score.
@@ -494,16 +451,6 @@ function boxOf(
     ? constraint
     : { ...constraint, swingTwist: null };
 }
-
-/*
- * Three lazy successful affine readings, independent of every quaternion/chart.
- */
-type IClinicalReaders = Readonly<
-  Record<
-    keyof IAutoMovieResolvedJointAngles,
-    ( rig: number | null, frame: IAutoMovieAxisFrame | undefined, ) => number | null
-  >
->;
 
 /*
  * A basis's handedness and the twist axis an extraction reads against.

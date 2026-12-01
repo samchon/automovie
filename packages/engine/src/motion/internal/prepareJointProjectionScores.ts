@@ -20,21 +20,16 @@ import { sameJointPose } from "./sameJointPose";
  * supplies the completed finite candidate pairs, its reference and clamp and
  * the local target.
  *
- * The primary workspace's capacity belongs to the projector. A synchronous
- * query leases it exclusively; a reentrant clamp query takes a temporary
- * workspace. Release clears every joint and target reference on success or
- * throw. Selected joints and requested raw quaternion copies stay
- * independent. The composer is held for every query: its scratch lives only
- * inside one synchronous composition, and its visitor never calls a clamp.
+ * Each query owns its workspace, so a reentrant clamp query meets no other's.
+ * Selected joints and requested raw quaternion copies stay independent.
  */
 export function prepareJointProjectionScores(
   mobile: readonly AutoMovieClinicalAxis[],
-  compose: AutoMovieEngineKinematicsJointRotation.IRawReader,
+  compose: AutoMovieEngineKinematicsJointRotation.IComposer,
   frame: IAutoMovieRestFrame | undefined,
 ): IJointProjectionScorer {
   const first: AutoMovieClinicalAxis = mobile[0]!;
   const second: AutoMovieClinicalAxis | undefined = mobile[1];
-  const lease: ILease = { primary: createWorkspace(), active: false };
   return (
     local: IAutoMovieQuaternion,
     reference: IAutoMovieJointPose,
@@ -42,101 +37,97 @@ export function prepareJointProjectionScores(
     clamp: IJointProjectionClamp,
     requested: boolean,
   ): IJointProjectionEvaluation => {
-    const workspace: IWorkspace = acquire(lease, local);
-    try {
-      const joints: IWorkspace["joints"] = workspace.joints;
-      score(workspace, compose, reference);
-      let maximum: number = 0;
-      for (let pair: number = 0; pair < pairs.length; pair += 2) {
-        const admitted: IAutoMovieJointPose = admitJointProjectionCandidate(
-          clamp,
-          frame,
-          first,
-          second,
-          pairs[pair]!,
-          pairs[pair + 1]!,
-        );
+    const workspace: IWorkspace = createWorkspace(local);
+    const joints: IWorkspace["joints"] = workspace.joints;
+    score(workspace, compose, reference);
+    let maximum: number = 0;
+    for (let pair: number = 0; pair < pairs.length; pair += 2) {
+      const admitted: IAutoMovieJointPose = admitJointProjectionCandidate(
+        clamp,
+        frame,
+        first,
+        second,
+        pairs[pair]!,
+        pairs[pair + 1]!,
+      );
 
-        // The same admitted coordinates under this query's unchanged target,
-        // basis and frame compose the same quaternion, including null/-0.
-        // Equal first coordinates (`===`, -0 as 0) only narrow the scan,
-        // newest first; sameJointPose below still distinguishes signed zeros,
-        // every other coordinate and bone. A query holds a few candidates, so
-        // the scan replaces a map rebuilt every query.
-        const coordinate: number | null = admitted[first];
-        let head: number | undefined;
-        let known: number | undefined;
-        for (let index: number = workspace.count - 1; index >= 0; --index) {
-          const other: IAutoMovieJointPose = joints[index]!;
-          if (other[first] !== coordinate) continue;
-          if (head === undefined) head = index;
-          if (sameJointPose(other, admitted)) {
-            known = index;
-            break;
-          }
-        }
-        if (known !== undefined) continue;
-        const next: number = score(workspace, compose, admitted);
-        const offset: number = next * ScoreField.STRIDE;
-        const cells: Float64Array = workspace.scores;
-        for (const axis of mobile) {
-          const value: number | null = admitted[axis];
-          const at: number =
-            value === null ? readClinicalAxisAngle(frame, axis, 0) : value;
-          const origin: number | null = reference[axis];
-          cells[offset + ScoreField.DISTANCE]! +=
-            (at -
-              (origin === null
-                ? readClinicalAxisAngle(frame, axis, 0)
-                : origin)) **
-            2;
-        }
-        cells[offset + ScoreField.PREVIOUS] = head ?? -1;
-        if (
-          cells[offset + ScoreField.VALUE]! >
-          cells[maximum * ScoreField.STRIDE + ScoreField.VALUE]!
-        )
-          maximum = next;
-      }
-      const scores: Float64Array = workspace.scores;
-      let best: number = 0;
-      let bestDistance: number = Infinity;
-      const maximumOffset: number = maximum * ScoreField.STRIDE;
-      const maximumLow: number =
-        scores[maximumOffset + ScoreField.VALUE]! -
-        scores[maximumOffset + ScoreField.ERROR]!;
-      const maximumHigh: number =
-        scores[maximumOffset + ScoreField.VALUE]! +
-        scores[maximumOffset + ScoreField.ERROR]!;
-      for (let candidate: number = 0; candidate < workspace.count; candidate++) {
-        const offset: number = candidate * ScoreField.STRIDE;
-        if (
-          scores[offset + ScoreField.VALUE]! +
-            scores[offset + ScoreField.ERROR]! >=
-            maximumLow &&
-          maximumHigh >=
-            scores[offset + ScoreField.VALUE]! -
-              scores[offset + ScoreField.ERROR]! &&
-          scores[offset + ScoreField.DISTANCE]! < bestDistance
-        ) {
-          best = candidate;
-          bestDistance = scores[offset + ScoreField.DISTANCE]!;
+      // The same admitted coordinates under this query's unchanged target,
+      // basis and frame compose the same quaternion, including null/-0.
+      // Equal first coordinates (`===`, -0 as 0) only narrow the scan,
+      // newest first; sameJointPose below still distinguishes signed zeros,
+      // every other coordinate and bone. A query holds a few candidates, so
+      // the scan replaces a map rebuilt every query.
+      const coordinate: number | null = admitted[first];
+      let head: number | undefined;
+      let known: number | undefined;
+      for (let index: number = workspace.count - 1; index >= 0; --index) {
+        const other: IAutoMovieJointPose = joints[index]!;
+        if (other[first] !== coordinate) continue;
+        if (head === undefined) head = index;
+        if (sameJointPose(other, admitted)) {
+          known = index;
+          break;
         }
       }
-      if (!requested) return joints[best]!;
-      const offset: number = best * ScoreField.STRIDE;
-      return {
-        joint: joints[best]!,
-        quaternion: {
-          x: scores[offset + ScoreField.RAW_X]!,
-          y: scores[offset + ScoreField.RAW_Y]!,
-          z: scores[offset + ScoreField.RAW_Z]!,
-          w: scores[offset + ScoreField.RAW_W]!,
-        },
-      };
-    } finally {
-      release(lease, workspace);
+      if (known !== undefined) continue;
+      const next: number = score(workspace, compose, admitted);
+      const offset: number = next * ScoreField.STRIDE;
+      const cells: Float64Array = workspace.scores;
+      for (const axis of mobile) {
+        const value: number | null = admitted[axis];
+        const at: number =
+          value === null ? readClinicalAxisAngle(frame, axis, 0) : value;
+        const origin: number | null = reference[axis];
+        cells[offset + ScoreField.DISTANCE]! +=
+          (at -
+            (origin === null
+              ? readClinicalAxisAngle(frame, axis, 0)
+              : origin)) **
+          2;
+      }
+      cells[offset + ScoreField.PREVIOUS] = head ?? -1;
+      if (
+        cells[offset + ScoreField.VALUE]! >
+        cells[maximum * ScoreField.STRIDE + ScoreField.VALUE]!
+      )
+        maximum = next;
     }
+    const scores: Float64Array = workspace.scores;
+    let best: number = 0;
+    let bestDistance: number = Infinity;
+    const maximumOffset: number = maximum * ScoreField.STRIDE;
+    const maximumLow: number =
+      scores[maximumOffset + ScoreField.VALUE]! -
+      scores[maximumOffset + ScoreField.ERROR]!;
+    const maximumHigh: number =
+      scores[maximumOffset + ScoreField.VALUE]! +
+      scores[maximumOffset + ScoreField.ERROR]!;
+    for (let candidate: number = 0; candidate < workspace.count; candidate++) {
+      const offset: number = candidate * ScoreField.STRIDE;
+      if (
+        scores[offset + ScoreField.VALUE]! +
+          scores[offset + ScoreField.ERROR]! >=
+          maximumLow &&
+        maximumHigh >=
+          scores[offset + ScoreField.VALUE]! -
+            scores[offset + ScoreField.ERROR]! &&
+        scores[offset + ScoreField.DISTANCE]! < bestDistance
+      ) {
+        best = candidate;
+        bestDistance = scores[offset + ScoreField.DISTANCE]!;
+      }
+    }
+    if (!requested) return joints[best]!;
+    const offset: number = best * ScoreField.STRIDE;
+    return {
+      joint: joints[best]!,
+      quaternion: {
+        x: scores[offset + ScoreField.RAW_X]!,
+        y: scores[offset + ScoreField.RAW_Y]!,
+        z: scores[offset + ScoreField.RAW_Z]!,
+        w: scores[offset + ScoreField.RAW_W]!,
+      },
+    };
   };
 }
 
@@ -191,28 +182,19 @@ const enum ScoreField {
 }
 
 /*
- * The projector's primary workspace and whether a query holds it.
- */
-interface ILease {
-  primary: IWorkspace;
-  active: boolean;
-}
-
-/*
- * Empty-on-release containers for one active analytic projection.
+ * The containers of one analytic projection.
  */
 interface IWorkspace {
   /*
-   * Admitted joint records; the first `count` are this query's.
+   * Admitted joint records.
    */
-  joints: (IAutoMovieJointPose | undefined)[];
+  joints: IAutoMovieJointPose[];
   /*
    * The query's candidates so far.
    */
   count: number;
   /*
-   * Indexed score, tie and raw quaternion cells; the first `cells` are this
-   * query's, and the capacity is kept for the next query.
+   * Indexed score, tie and raw quaternion cells; the first `cells` are written.
    */
   scores: Float64Array;
   /*
@@ -220,8 +202,7 @@ interface IWorkspace {
    */
   cells: number;
   /*
-   * The query's normalized local target; the identity (`RELEASED`) between
-   * queries, so no query's target is kept.
+   * The query's normalized local target.
    */
   local: IAutoMovieQuaternion;
   /*
@@ -231,50 +212,17 @@ interface IWorkspace {
 }
 
 /*
- * A released workspace's target: the identity, owned by no query.
+ * Allocate one query's empty containers.
  */
-const RELEASED: IAutoMovieQuaternion = Object.freeze({
-  x: 0,
-  y: 0,
-  z: 0,
-  w: 1,
-});
-
-/*
- * Allocate one unshared set of empty containers.
- */
-function createWorkspace(): IWorkspace {
+function createWorkspace(local: IAutoMovieQuaternion): IWorkspace {
   return {
     joints: [],
     count: 0,
     scores: new Float64Array(64),
     cells: 0,
-    local: RELEASED,
+    local,
     pending: undefined,
   };
-}
-
-/*
- * Lease the primary workspace, or a temporary one for a nested query.
- */
-function acquire(lease: ILease, local: IAutoMovieQuaternion): IWorkspace {
-  const workspace: IWorkspace = lease.active ? createWorkspace() : lease.primary;
-  lease.active = true;
-  workspace.local = local;
-  return workspace;
-}
-
-/*
- * Clear every joint reference and keep the capacity, so the next query
- * appends without growing the arrays again.
- */
-function release(lease: ILease, workspace: IWorkspace): void {
-  workspace.joints.fill(undefined, 0, workspace.count);
-  workspace.count = 0;
-  workspace.cells = 0;
-  workspace.local = RELEASED;
-  workspace.pending = undefined;
-  if (workspace === lease.primary) lease.active = false;
 }
 
 /*
@@ -282,11 +230,18 @@ function release(lease: ILease, workspace: IWorkspace): void {
  */
 function score(
   workspace: IWorkspace,
-  compose: AutoMovieEngineKinematicsJointRotation.IRawReader,
+  compose: AutoMovieEngineKinematicsJointRotation.IComposer,
   joint: IAutoMovieJointPose,
 ): number {
   workspace.pending = joint;
-  return compose(joint, scoreScalars, workspace);
+  const composed: IAutoMovieQuaternion = compose(joint);
+  return scoreScalars(
+    composed.x,
+    composed.y,
+    composed.z,
+    composed.w,
+    workspace,
+  );
 }
 
 /*
@@ -362,7 +317,7 @@ function normalizedScore(
   magnitude += Math.abs(z);
   magnitude += Math.abs(w);
   const index: number = workspace.count;
-  workspace.joints[workspace.count++] = workspace.pending;
+  workspace.joints[workspace.count++] = workspace.pending!;
   push(
     workspace,
     Math.abs(value),

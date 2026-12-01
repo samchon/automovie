@@ -1,5 +1,4 @@
 import type {
-  IAutoMovieAxisFrame,
   IAutoMoviePreparedJointRotationFrame,
   IAutoMovieQuaternion,
   IAutoMovieSwingTwistBasis,
@@ -40,10 +39,10 @@ export function placeSwingTwistChart(
     state === undefined
       ? AutoMovieEngineMath.rotationBetween(basis.u, direction)
       : state.aim(direction);
-  const angle: number =
-    state === undefined
-      ? AutoMovieEngineRigAngle.toRigAngle(place.twist, joint.frame?.twist)!
-      : state.rig(place.twist, joint.frame?.twist)!;
+  const angle: number = AutoMovieEngineRigAngle.toRigAngle(
+    place.twist,
+    joint.frame?.twist,
+  )!;
   const turned: IAutoMovieQuaternion =
     state === undefined
       ? AutoMovieEngineQuaternion.fromAxisAngle(basis.u, angle)
@@ -70,7 +69,6 @@ export namespace placeSwingTwistChart {
       basis,
       aim: AutoMovieEngineMath.prepareRotationBetween(basis.u),
       turn: AutoMovieEngineQuaternion.prepareAxisAngle(basis.u),
-      rig: AutoMovieEngineRigAngle.prepareToRigAngle(),
     };
     return (place: IAutoMovieSwingTwistChartPosition): IAutoMovieQuaternion =>
       placeSwingTwistChart(place, joint, radius, state);
@@ -103,9 +101,4 @@ interface IState {
    * Fixed twist axis.
    */
   turn: (angleDeg: number) => IAutoMovieQuaternion;
-
-  /*
-   * Fixed affine operands of the twist conversion.
-   */
-  rig: ( clinical: number | null, frame: IAutoMovieAxisFrame | undefined, ) => number | null;
 }
