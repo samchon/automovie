@@ -8,7 +8,6 @@ import type { IAutoMovieRigidTransform } from "../geometry/IAutoMovieRigidTransf
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 import type { AutoMovieHumanoidBone } from "../skeleton/AutoMovieHumanoidBone";
 import type { IAutoMovieMotionFrameTarget } from "./IAutoMovieMotionFrameTarget";
-import type { IAutoMovieMotionHumanPosture } from "./IAutoMovieMotionHumanPosture";
 import type { IAutoMovieMotionTarget } from "./IAutoMovieMotionTarget";
 
 /**
@@ -35,15 +34,6 @@ export namespace IAutoMovieMotionHumanFrame {
     seconds: number;
 
     /**
-     * The acting performer's posture so far, at a second since the action's
-     * start: the reader its own body targets are read on. Its carrier's
-     * posture, or its entry posture held, when absent.
-     *
-     * @todo Delete: the context's `beneath` carries the body instead.
-     */
-    before?: (seconds: number) => IAutoMovieMotionHumanPosture;
-
-    /**
      * Seconds earlier another performer's pose is read: a reaction delay. None
      * when absent; never applied to the acting performer or to a prop.
      */
@@ -60,9 +50,6 @@ export namespace IAutoMovieMotionHumanFrame {
 
     /** Seconds since the action's start. */
     seconds: number;
-
-    /** The acting performer's posture so far, as {@link IAt.before}. */
-    before?: (seconds: number) => IAutoMovieMotionHumanPosture;
   }
 
   /**
@@ -91,9 +78,6 @@ export namespace IAutoMovieMotionHumanFrame {
 
     /** Seconds since the action's start. */
     seconds: number;
-
-    /** The acting performer's posture so far, as {@link IAt.before}. */
-    before?: (seconds: number) => IAutoMovieMotionHumanPosture;
 
     /** A reaction delay for another performer, as {@link IAt.delay}. */
     delay?: number;

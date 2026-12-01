@@ -1,3 +1,4 @@
+import type { IAutoMovieMotionHumanPreparedPart } from "./IAutoMovieMotionHumanPreparedPart";
 import type { AutoMovieHumanoidRegion } from "../skeleton/AutoMovieHumanoidRegion";
 import type { IAutoMovieMotionHumanArmAngles } from "./IAutoMovieMotionHumanArmAngles";
 import type { IAutoMovieMotionHumanArmPlanned } from "./IAutoMovieMotionHumanArmPlanned";
@@ -15,7 +16,6 @@ import type { IAutoMovieMotionHumanEffector } from "./IAutoMovieMotionHumanEffec
 import type { IAutoMovieMotionHumanEffectorGoal } from "./IAutoMovieMotionHumanEffectorGoal";
 import type { IAutoMovieMotionHumanHand } from "./IAutoMovieMotionHumanHand";
 import type { IAutoMovieMotionHumanPhases } from "./IAutoMovieMotionHumanPhases";
-import type { IAutoMovieMotionHumanPosture } from "./IAutoMovieMotionHumanPosture";
 import type {
   IAutoMovieMotionHumanReachForearmLevel,
 } from "./IAutoMovieMotionHumanReachForearmLevel";
@@ -70,14 +70,6 @@ import type {
  */
 export namespace IAutoMovieMotionHumanReach {
   /**
-   * How a body is recruited when a goal lies beyond the limb, tried in order
-   * (`lower`: stoop or squat; `lean`: the trunk; `turn`: the trunk about the
-   * vertical; `step`: one adjustment step). The same union as the defaults key
-   * `reach.recourse`.
-   */
-  export type Recourse = IAutoMovieMotionHumanDefault.Recourse;
-
-  /**
    * The elbow's or knee's bend: a named preset, a pole the joint bends toward,
    * or a rule that places the elbow for the hand goal.
    */
@@ -118,7 +110,7 @@ export namespace IAutoMovieMotionHumanReach {
     /** The elbow's bend; the side the entry pose bends to when absent. */
     elbow?: IElbow;
     /** The recruitment ladder; the defaults key `reach.recourse` when absent. */
-    recourse?: readonly Recourse[];
+    recourse?: readonly IAutoMovieMotionHumanDefault.Recourse[];
     /**
      * The instant the recruited body is back on its base; it stays recruited
      * when absent.
@@ -140,14 +132,12 @@ export namespace IAutoMovieMotionHumanReach {
      */
     rests?: readonly IAutoMovieMotionHumanArmCarry.ICarryRest[];
     /**
-     * The posture beneath the arm at an action second, seconds since the
-     * action's start: the act's base as the law builds it before its parts
-     * (`AutoMovieMotionHumanBase.stand`'s plan, a walk's), read at each goal's
-     * arrival. The recourse ladder judges reach on it, so it reads the same
-     * posture as the reach check at prepare, which a quiet stand's sway or a
-     * walk moves away from the entry. The entry posture when absent.
+     * The prepared base beneath the arm, such as `AutoMovieMotionHumanBase.stand`'s
+     * or a walk's part, read at each goal's arrival. The recourse ladder judges
+     * reach on it, so a quiet stand's sway or a walk moves the shoulder. The
+     * entry posture when absent.
      */
-    beneath?: (seconds: number) => IAutoMovieMotionHumanPosture;
+    beneath?: IAutoMovieMotionHumanPreparedPart;
     /**
      * An elbow or forearm held on its goal while the hand meets its stages,
      * as an arm-wrestler's elbow stays planted on the table: the trunk leans
@@ -347,11 +337,11 @@ export namespace IAutoMovieMotionHumanReach {
     /** The margin judged; the defaults key `reach.margin` when absent. */
     margin?: IAutoMovieMotionGoal.IMargin;
     /**
-     * The posture beneath the limb at an action second, as `IArm.beneath`: a
-     * body a walk or a run carries is measured from where it is then. The
-     * entry posture when absent, or the carrier's under an overlay.
+     * The prepared base beneath the limb, as `IArm.beneath`: a body a walk or
+     * a run carries is measured from where it is then. The entry posture when
+     * absent, or the carrier's under an overlay.
      */
-    beneath?: (seconds: number) => IAutoMovieMotionHumanPosture;
+    beneath?: IAutoMovieMotionHumanPreparedPart;
   }
 
   /** A target's distance from a limb's reach, before any posing. */

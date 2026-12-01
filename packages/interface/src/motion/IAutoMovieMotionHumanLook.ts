@@ -1,4 +1,3 @@
-import type { IAutoMovieRandom } from "../core/IAutoMovieRandom";
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 import type { AutoMovieHumanSide } from "../human/AutoMovieHumanSide";
 import type { AutoMovieHumanoidBone } from "../skeleton/AutoMovieHumanoidBone";
@@ -302,11 +301,17 @@ export namespace IAutoMovieMotionHumanLook {
     /** The speaking turns, in time order, film seconds. */
     turns: readonly IAutoMovieMotionHumanConversation.ITurn[];
 
-    /** The subject the participant looks at during a turn. */
-    partner: (turn: IAutoMovieMotionHumanConversation.ITurn) => string;
+    /**
+     * The subject the participant looks at during each turn, by the turn's
+     * index in `turns`; as many as the turns.
+     */
+    partners: readonly string[];
 
-    /** The participant's seeded stream. */
-    random: IAutoMovieRandom;
+    /**
+     * The seed of the dwell and direction draws, an integer. The same seed
+     * gives the same glances.
+     */
+    seed: number;
 
     /** The participant's eye height, metres, the height a look away turns from. */
     eyes: number;

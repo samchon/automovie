@@ -9,8 +9,8 @@ import type { IAutoMovieMotionHumanStrikingReach } from "./IAutoMovieMotionHuman
  * surface. Audits compare a strike against this plan, so a clumsy strike still
  * passes when it lands where it meant to.
  *
- * Each strike's plan carries its record (IPlan.record), built on demand from
- * the plan's geometry, so reading one evaluates the strike's postures.
+ * The second the weapon met a surface is the strike's contact event in the
+ * prepared motion, not a field here.
  */
 export namespace IAutoMovieMotionHumanStrikingRecord {
   /** One strike's decisions. */
@@ -36,14 +36,6 @@ export namespace IAutoMovieMotionHumanStrikingRecord {
 
     /** The reach solve's status at the planned contact. */
     status: IAutoMovieMotionHumanStrikingReach.ISolution["status"];
-
-    /**
-     * The film second the weapon met a surface by a second, if it has.
-     *
-     * @param seconds Film seconds.
-     * @returns The contact second, or undefined.
-     */
-    stop(seconds: number): number | undefined;
   }
 
   /**

@@ -29,12 +29,6 @@ import type { IAutoMovieMotionHumanWeaponStop } from "./IAutoMovieMotionHumanWea
  */
 export namespace IAutoMovieMotionHumanWeapon {
   /**
-   * What carries a weapon. A closed union, which grows by additive variants (a
-   * held prop's blade joins it with the blade laws).
-   */
-  export type Source = ILimb;
-
-  /**
    * A striking limb as a chain of three tapered capsules at the body's girths:
    * an arm's upper arm, forearm and fist, or a leg's thigh, shin and foot.
    */
@@ -58,7 +52,7 @@ export namespace IAutoMovieMotionHumanWeapon {
     phases: IAutoMovieMotionHumanPhases<Instant>;
 
     /** The weapon. */
-    weapon: Source;
+    weapon: ILimb;
 
     /** The instant the weapon becomes live, usually the strike's launch. */
     from: Instant;
@@ -71,13 +65,10 @@ export namespace IAutoMovieMotionHumanWeapon {
     to: Instant;
 
     /**
-     * The strike's record, read on demand once the performance has resolved its
-     * contacts. Absent when the weapon is not a strike an audit compares
-     * against its plan.
-     *
-     * @returns The record.
+     * What the strike planned, for an audit to compare against. Absent when
+     * the weapon is not a strike.
      */
-    record?(): IAutoMovieMotionHumanStrikingRecord.IRecord;
+    record?: IAutoMovieMotionHumanStrikingRecord.IRecord;
   }
 
   /** A strike's delivery re-timed as a feint. */

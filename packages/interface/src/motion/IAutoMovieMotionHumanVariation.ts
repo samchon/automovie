@@ -379,18 +379,11 @@ export namespace IAutoMovieMotionHumanVariation {
    * bring it onto its goal (Meyer et al. 1988).
    */
   export interface IMovement {
-    /** The submovements in order, the last ending on the goal. */
-    strokes: readonly IStroke[];
-
     /**
-     * The movement's progress toward its goal at a share of its duration:
-     * the sum of its submovements, each minimum-jerk over its own window.
-     *
-     * @param share The share of the movement's duration, in [0, 1].
-     * @returns The share of the distance covered: 0 at the start, 1 at the
-     *   end, beyond 1 inside an overshoot.
+     * The submovements in order, the last ending on the goal. The progress at
+     * a share is their sum, each minimum-jerk over its own window.
      */
-    progress(share: number): number;
+    strokes: readonly IStroke[];
 
     /** The ranges read, as report entries. */
     uses: readonly IUse[];
@@ -624,7 +617,7 @@ export namespace IAutoMovieMotionHumanVariation {
   }
 
   /** The maximum object of {@link IReport}. */
-  export type IReportMaximum = {
+  export interface IReportMaximum {
     /**
      * Value drawn for the named variation variable, in that variable's
      * documented unit.
@@ -635,10 +628,10 @@ export namespace IAutoMovieMotionHumanVariation {
      * reproduced.
      */
     seed: string;
-  };
+  }
 
   /** The minimum object of {@link IReport}. */
-  export type IReportMinimum = {
+  export interface IReportMinimum {
     /**
      * Value drawn for the named variation variable, in that variable's
      * documented unit.
@@ -649,7 +642,7 @@ export namespace IAutoMovieMotionHumanVariation {
      * reproduced.
      */
     seed: string;
-  };
+  }
 
   /** Body measures as shares of stature, dimensionless. */
   export interface IProportions {

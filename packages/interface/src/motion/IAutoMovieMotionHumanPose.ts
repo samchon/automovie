@@ -341,6 +341,15 @@ export namespace IAutoMovieMotionHumanPose {
     /** The angles and the centre distance drawn, for the part's report. */
     uses: readonly IAutoMovieMotionHumanVariation.IUse[];
   }
+  /** One exact value of a trajectory. */
+  export interface ITrajectoryKey {
+    /** Seconds since the action's start, within the window. */
+    seconds: number;
+
+    /** The value, one number per component; every key has as many. */
+    value: readonly number[];
+  }
+
   /** `trajectory`'s inputs. */
   export interface ITrajectory {
     /** The window's first second. */
@@ -350,10 +359,11 @@ export namespace IAutoMovieMotionHumanPose {
     to: number;
 
     /**
-     * The exact value at a second, one number per component; each call is a
-     * knot.
+     * The exact values the curve passes through, by rising second, at least
+     * two. Each key is a knot; the fit adds knots between them until the
+     * miss is within `tolerance`.
      */
-    sample(seconds: number): readonly number[];
+    keys: readonly IAutoMovieMotionHumanPose.ITrajectoryKey[];
 
     /**
      * The largest miss accepted, in the value's unit; the film's refinement
