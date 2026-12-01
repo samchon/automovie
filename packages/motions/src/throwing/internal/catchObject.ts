@@ -385,32 +385,26 @@ export namespace catchObject {
     // (`AutoMovieMotionHumanFrame`), turned about the vertical only, so a
     // turning walker turns the ball it gives with while the pelvis's sway in
     // gait does not rock it. None without a carrier.
-    const heading: Map<number, IAutoMovieRigidTransform> = new Map();
     function bodyAt(seconds: number): IAutoMovieRigidTransform {
-      let found: IAutoMovieRigidTransform | undefined = heading.get(seconds);
-      if (found === undefined) {
-        const root: IAutoMovieRigidTransform = AutoMovieMotionHumanFrame.at(
-          context,
-          { target: { type: "root" }, seconds },
-        );
-        const forward: IAutoMovieVector3 =
-          AutoMovieEngineQuaternion.rotateVector(root.rotation, {
-            x: 0,
-            y: 0,
-            z: 1,
-          });
-        heading.set(
-          seconds,
-          (found = {
-            position: root.position,
-            rotation: AutoMovieEngineQuaternion.fromAxisAngle(
-              { x: 0, y: 1, z: 0 },
-              (Math.atan2(forward.x, forward.z) * 180) / Math.PI,
-            ),
-          }),
-        );
-      }
-      return found;
+      const root: IAutoMovieRigidTransform = AutoMovieMotionHumanFrame.at(
+        context,
+        { target: { type: "root" }, seconds },
+      );
+      const forward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+        root.rotation,
+        {
+          x: 0,
+          y: 0,
+          z: 1,
+        },
+      );
+      return {
+        position: root.position,
+        rotation: AutoMovieEngineQuaternion.fromAxisAngle(
+          { x: 0, y: 1, z: 0 },
+          (Math.atan2(forward.x, forward.z) * 180) / Math.PI,
+        ),
+      };
     }
     // A point stated on the body at the contact, carried to where the body
     // the carrier moves holds it at a second: the same place on the body,
@@ -638,37 +632,29 @@ export namespace catchObject {
     // thumb standing proud of the palm toward it
     // (`catchObjectSphereHands.supportIn`); a glove's pocket meets it by its
     // own correction (`HumanGlove.pocket`).
-    const supports: Map<AutoMovieHumanSide, number> = new Map(
-      sides.map((side: AutoMovieHumanSide): [AutoMovieHumanSide, number] => {
-        if (!spherical)
-          return [
-            side,
-            context.params.glove !== undefined
-              ? 0
-              : (catchObjectSphereHands.supportIn(
-                  body,
-                  side,
-                  radius,
-                  "relaxed",
-                ) ?? 0),
-          ];
-        const support: number | undefined = catchObjectSphereHands.support(
-          body,
-          side,
-          radius,
-        );
-        if (support === undefined)
-          throw new AutoMovieMotionHumanRefusal({
-            kind: "reach",
-            axis: "ball",
-            value: context.params.ball,
-            reason:
-              "the palm material has no measured tangent along its normal",
-            fix: "use a catcher with an exterior palm surface for this ball",
-          });
-        return [side, support];
-      }),
-    );
+    const supports: Partial<Record<AutoMovieHumanSide, number>> = {};
+    for (const side of sides) supports[side] = supportOf(side);
+    function supportOf(side: AutoMovieHumanSide): number {
+      if (!spherical)
+        return context.params.glove !== undefined
+          ? 0
+          : (catchObjectSphereHands.supportIn(body, side, radius, "relaxed") ??
+              0);
+      const support: number | undefined = catchObjectSphereHands.support(
+        body,
+        side,
+        radius,
+      );
+      if (support === undefined)
+        throw new AutoMovieMotionHumanRefusal({
+          kind: "reach",
+          axis: "ball",
+          value: context.params.ball,
+          reason: "the palm material has no measured tangent along its normal",
+          fix: "use a catcher with an exterior palm surface for this ball",
+        });
+      return support;
+    }
     // A spherical reception centers each hand's rolling band halfway between
     // the first position that clears the other palm and the side of the ball.
     // At the first position there is room only toward the side. Centering the
@@ -683,7 +669,7 @@ export namespace catchObject {
       return {
         point: AutoMovieEngineVector3.add(
           meet,
-          AutoMovieEngineVector3.scale(outward, radius + supports.get(side)!),
+          AutoMovieEngineVector3.scale(outward, radius + supports[side]!),
         ),
         facing: AutoMovieEngineVector3.scale(outward, -1),
         forward: finger(side, outward),
@@ -711,19 +697,15 @@ export namespace catchObject {
     // moved round the ball (`humanPalmOnSpherePlace`) and the fingers turned
     // about the palm's normal, its outward direction, the target it is placed
     // by, a pocketed catch's correction, and the attitude it meets the ball
-    // in, read once for each choice of values.
-    const grips: Map<string, IGrip> = new Map();
+    // in.
     function grip(side: AutoMovieHumanSide, values: readonly number[]): IGrip {
-      const key: string = `${side}:${values.join(",")}`;
-      const known: IGrip | undefined = grips.get(key);
-      if (known !== undefined) return known;
       const at: IHumanPalmOnSpherePlace = preferred(side);
       const moved: IHumanPalmOnSpherePlace =
         values.length === 0
           ? at
           : humanPalmOnSpherePlace(
               at,
-              radius + supports.get(side)!,
+              radius + supports[side]!,
               values[0]!,
               values[1]!,
               turning(side),
@@ -744,9 +726,9 @@ export namespace catchObject {
           // of the moving target never sweeps the elbow afresh.
           bend: "hang",
         });
-      const made: IGrip = {
+      return {
         outward,
-        support: supports.get(side)!,
+        support: supports[side]!,
         shape,
         prepared,
         // The palm target a pocketed catch is corrected through.
@@ -756,8 +738,6 @@ export namespace catchObject {
             : prepareHumanArmTargetTarget(body, side, "palm", "relaxed"),
         meeting0: prepared(standing, meet).rotation,
       };
-      grips.set(key, made);
-      return made;
     }
     // A hand's target at the family's values with the ball's centre at a
     // place and the hand in an attitude: the palm on the ball's surface where
@@ -925,7 +905,7 @@ export namespace catchObject {
       // Fitted palms may also move round the ball, from the centre to the
       // palm's surface, within the arc the palm's half breadth spans there
       // (`humanPalmOnSphereAxes`'s band).
-      const reach: number = radius + supports.get(side)!;
+      const reach: number = radius + supports[side]!;
       const half: number | undefined = spherical
         ? HumanHand.halfBreadth(body, side)
         : undefined;
