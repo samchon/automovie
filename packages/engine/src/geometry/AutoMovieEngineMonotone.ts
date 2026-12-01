@@ -1,5 +1,5 @@
 import type { IAutoMovieMonotone } from "@automovie/interface";
-import { periodicWidth } from "../math/internal/periodicWidth";
+import { periodicWidthMath } from "../math/internal/periodicWidthMath";
 
 /**
  * The Fritsch-Carlson monotone cubic on caller-owned arrays: slopes computed in
@@ -118,7 +118,7 @@ export namespace AutoMovieEngineMonotone {
       }
     const k: number = low;
     const l: number = (k + 1) % n;
-    const h: number = periodicWidth(xs, n, period, k);
+    const h: number = periodicWidthMath(xs, n, period, k);
     const t: number = (x - xs[k]!) / h;
     const t2: number = t * t;
     const t3: number = t2 * t;
@@ -140,6 +140,6 @@ export namespace AutoMovieEngineMonotone {
     period: number,
     k: number,
   ): number {
-    return (ys[(k + 1) % n]! - ys[k]!) / periodicWidth(xs, n, period, k);
+    return (ys[(k + 1) % n]! - ys[k]!) / periodicWidthMath(xs, n, period, k);
   }
 }

@@ -5,10 +5,14 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { closestPointOnSegmentXZ } from "../../math/internal/closestPointOnSegmentXZ";
+import {
+  closestPointOnSegmentXZMath,
+} from "../../math/internal/closestPointOnSegmentXZMath";
 import { closestSegmentDistanceSquared } from "../../math/internal/closestSegmentDistanceSquared";
 import { AutoMovieEngineFootprintEpsilon } from "../../space/AutoMovieEngineFootprintEpsilon";
-import { surfaceHeightAt } from "../../space/internal/surfaceHeightAt";
+import {
+  surfaceHeightAtSpace,
+} from "../../space/internal/surfaceHeightAtSpace";
 import { AutoMovieEngineSpace } from "../../space/AutoMovieEngineSpace";
 
 /*
@@ -283,7 +287,7 @@ export namespace builtRouteFloor {
       distance: Infinity,
     };
     for (const edge of floor.edges) {
-      const candidate: IAutoMovieVector3 = closestPointOnSegmentXZ(
+      const candidate: IAutoMovieVector3 = closestPointOnSegmentXZMath(
         point,
         edge.from,
         edge.to,
@@ -308,7 +312,7 @@ export namespace builtRouteFloor {
     if (!holds(floor, point)) return false;
     const least: number = floor.radius * (1 - SLACK);
     return nearEdges(floor, point, point, (edge: IEdge): boolean => {
-      const near: IAutoMovieVector3 = closestPointOnSegmentXZ(
+      const near: IAutoMovieVector3 = closestPointOnSegmentXZMath(
         point,
         edge.from,
         edge.to,
@@ -382,7 +386,7 @@ export namespace builtRouteFloor {
   ): IAutoMovieVector3 {
     return {
       x: point.x,
-      y: surfaceHeightAt(floor.surface, point.x, point.z),
+      y: surfaceHeightAtSpace(floor.surface, point.x, point.z),
       z: point.z,
     };
   }

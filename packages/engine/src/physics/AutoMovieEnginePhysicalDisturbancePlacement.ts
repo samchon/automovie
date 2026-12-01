@@ -3,10 +3,18 @@ import { AutoMovieEnginePhysicalDisturbanceForm } from "./AutoMovieEnginePhysica
 import { AutoMovieEnginePhysicalDisturbanceResponse } from "./AutoMovieEnginePhysicalDisturbanceResponse";
 import { AutoMovieEnginePhysicalFootstepAdjustor } from "./AutoMovieEnginePhysicalFootstepAdjustor";
 import { AutoMovieEnginePhysicalIcpPlanner } from "./AutoMovieEnginePhysicalIcpPlanner";
-import type { AutoMovieEnginePhysicalIcpPlannerTools as Tools } from "./AutoMovieEnginePhysicalIcpPlannerTools";
-import { AutoMovieEnginePhysicalPlanarPolygon as Polygon } from "./AutoMovieEnginePhysicalPlanarPolygon";
-import { AutoMovieEnginePhysicalPushRecovery as Recovery } from "./AutoMovieEnginePhysicalPushRecovery";
-import { AutoMovieEnginePhysicalSupportSpanContacts as Contacts } from "./AutoMovieEnginePhysicalSupportSpanContacts";
+import type {
+  AutoMovieEnginePhysicalIcpPlannerTools,
+} from "./AutoMovieEnginePhysicalIcpPlannerTools";
+import {
+  AutoMovieEnginePhysicalPlanarPolygon,
+} from "./AutoMovieEnginePhysicalPlanarPolygon";
+import {
+  AutoMovieEnginePhysicalPushRecovery,
+} from "./AutoMovieEnginePhysicalPushRecovery";
+import {
+  AutoMovieEnginePhysicalSupportSpanContacts,
+} from "./AutoMovieEnginePhysicalSupportSpanContacts";
 
 /**
  * Where a disturbance response's swinging limb can step
@@ -28,8 +36,8 @@ export namespace AutoMovieEnginePhysicalDisturbancePlacement {
     stance: readonly AutoMovieEnginePhysicalBalanceTypes.IPrepareDisturbanceSpanFoot[],
     swing: AutoMovieEnginePhysicalBalanceTypes.IPrepareDisturbanceSpanFoot,
     remaining: number,
-  ): Polygon.IPoint[] {
-    const reach: Contacts.IReach[] = [
+  ): AutoMovieEnginePhysicalPlanarPolygon.IPoint[] {
+    const reach: AutoMovieEnginePhysicalSupportSpanContacts.IReach[] = [
       { center: AutoMovieEnginePhysicalDisturbanceForm.toLocal(swing.frame.origin), radius: scope.input.maximumStep },
     ];
     if (swing.leg && swing.leg.length > swing.leg.height)
@@ -40,7 +48,7 @@ export namespace AutoMovieEnginePhysicalDisturbancePlacement {
             swing.leg.height * swing.leg.height,
         ),
       });
-    return Contacts.captureRegion({
+    return AutoMovieEnginePhysicalSupportSpanContacts.captureRegion({
       polygon: AutoMovieEnginePhysicalDisturbanceResponse.supportOf(stance),
       capture: AutoMovieEnginePhysicalDisturbanceForm.toLocal(scope.state.xi),
       omega: scope.omega,
@@ -64,7 +72,7 @@ export namespace AutoMovieEnginePhysicalDisturbancePlacement {
     if (remaining <= AutoMovieEnginePhysicalDisturbanceForm.ZULU.controlDt) return remaining;
     let time: number = remaining;
     for (; time >= 0; time -= remaining / 10)
-      if (Polygon.area(reachable(scope, stance, swing, time)) > 0) break;
+      if (AutoMovieEnginePhysicalPlanarPolygon.area(reachable(scope, stance, swing, time)) > 0) break;
     return time;
   }
 
@@ -78,11 +86,11 @@ export namespace AutoMovieEnginePhysicalDisturbancePlacement {
     scope: AutoMovieEnginePhysicalDisturbanceResponse.IResponse,
     stance: readonly AutoMovieEnginePhysicalBalanceTypes.IPrepareDisturbanceSpanFoot[],
     swing: AutoMovieEnginePhysicalBalanceTypes.IPrepareDisturbanceSpanFoot,
-    from: Tools.IFloor,
+    from: AutoMovieEnginePhysicalIcpPlannerTools.IFloor,
     remaining: number,
   ): IPlaceResult {
     const time: number = preferred(scope, stance, swing, remaining);
-    const region: Polygon.IPoint[] =
+    const region: AutoMovieEnginePhysicalPlanarPolygon.IPoint[] =
       time > 0 ? reachable(scope, stance, swing, time) : [];
     const kept = {
       target: from,
@@ -94,18 +102,18 @@ export namespace AutoMovieEnginePhysicalDisturbancePlacement {
       region.length === 0 ||
       !scope.recovery.large ||
       scope.recovery.recovering ||
-      remaining < Recovery.MINIMUM_TIME_TO_REPLAN
+      remaining < AutoMovieEnginePhysicalPushRecovery.MINIMUM_TIME_TO_REPLAN
     )
       return kept;
     const adjusted: AutoMovieEnginePhysicalFootstepAdjustor.IResult =
       AutoMovieEnginePhysicalFootstepAdjustor.adjust({
         position: AutoMovieEnginePhysicalDisturbanceForm.toLocal(from),
-        outline: Polygon.hull(
+        outline: AutoMovieEnginePhysicalPlanarPolygon.hull(
           AutoMovieEnginePhysicalDisturbanceForm.outline({ ...swing, frame: { ...swing.frame, origin: from } }).map(
             AutoMovieEnginePhysicalDisturbanceForm.toLocal,
           ),
         ),
-        support: Polygon.centroid(AutoMovieEnginePhysicalDisturbanceResponse.supportOf(stance)),
+        support: AutoMovieEnginePhysicalPlanarPolygon.centroid(AutoMovieEnginePhysicalDisturbanceResponse.supportOf(stance)),
         region,
       });
     if (!adjusted.adjusted) return kept;
@@ -123,7 +131,7 @@ export namespace AutoMovieEnginePhysicalDisturbancePlacement {
     scope: AutoMovieEnginePhysicalDisturbanceResponse.IResponse,
     support: AutoMovieEnginePhysicalBalanceTypes.IPrepareDisturbanceSpanFoot,
     swing: AutoMovieEnginePhysicalBalanceTypes.IPrepareDisturbanceSpanFoot,
-    target: Tools.IFloor,
+    target: AutoMovieEnginePhysicalIcpPlannerTools.IFloor,
     duration: number,
   ): AutoMovieEnginePhysicalIcpPlanner.ISinglePlan {
     const landing: AutoMovieEnginePhysicalBalanceTypes.IPrepareDisturbanceSpanFoot =
@@ -142,7 +150,7 @@ export namespace AutoMovieEnginePhysicalDisturbancePlacement {
   /** The result of `place`. */
   export interface IPlaceResult {
     /** The footstep: the projected one, or `from` when it is kept. */
-    target: Tools.IFloor;
+    target: AutoMovieEnginePhysicalIcpPlannerTools.IFloor;
 
     /** Whether the reachable region is not empty. */
     viable: boolean;

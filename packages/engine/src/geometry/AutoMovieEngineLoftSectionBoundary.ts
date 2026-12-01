@@ -6,7 +6,7 @@ import type {
   IAutoMovieViewSectionField,
 } from "@automovie/interface";
 
-import { overflowsBinary64 } from "../math/internal/overflowsBinary64";
+import { overflowsBinary64Math } from "../math/internal/overflowsBinary64Math";
 import { AutoMovieEngineStationHermite } from "./AutoMovieEngineStationHermite";
 
 /**
@@ -82,7 +82,7 @@ export namespace AutoMovieEngineLoftSectionBoundary {
     // narrow cannot hold in binary64.
     const square: number = H * H;
     const reciprocal: number = 1 / square;
-    if (overflowsBinary64(reciprocal))
+    if (overflowsBinary64Math(reciprocal))
       return {
         success: false,
         reason:

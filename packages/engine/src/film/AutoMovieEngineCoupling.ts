@@ -21,9 +21,13 @@ import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineMotionSampling } from "../motion/AutoMovieEngineMotionSampling";
 import { AutoMovieEngineViolationCollector } from "../validation/AutoMovieEngineViolationCollector";
 import { AutoMovieEngineKinematics } from "../kinematics/AutoMovieEngineKinematics";
-import { prepareSkeletonPoseResolution } from "../kinematics/internal/prepareSkeletonPoseResolution";
+import {
+  prepareSkeletonPoseResolutionSkeletonPose,
+} from "../kinematics/internal/prepareSkeletonPoseResolutionSkeletonPose";
 import { AutoMovieEngineTransform } from "../math/AutoMovieEngineTransform";
-import { resolveAttachment } from "../kinematics/internal/resolveAttachment";
+import {
+  resolveAttachmentSkeletonPose,
+} from "../kinematics/internal/resolveAttachmentSkeletonPose";
 import type { ICoupleContext } from "./internal/ICoupleContext";
 import { IDENTITY_OFFSET } from "./internal/IDENTITY_OFFSET";
 import type { ParentPath } from "./internal/ParentPath";
@@ -100,7 +104,7 @@ export namespace AutoMovieEngineCoupling {
               props.offset.rotation,
             ),
     };
-    const demand: prepareSkeletonPoseResolution.IBoneDemand | undefined =
+    const demand: prepareSkeletonPoseResolutionSkeletonPose.IBoneDemand | undefined =
       props.poseResolution?.prepareBones(new Set([props.bone]));
     const resolution:
       | ReturnType<typeof AutoMovieEngineKinematics.preparePoseResolution>
@@ -109,7 +113,7 @@ export namespace AutoMovieEngineCoupling {
         ? undefined
         : AutoMovieEngineKinematics.preparePoseResolution();
     function boneAt(pose: IAutoMoviePose): IAutoMovieTransform {
-      return resolveAttachment(
+      return resolveAttachmentSkeletonPose(
         pose,
         props.parentSkeleton,
         attachment,

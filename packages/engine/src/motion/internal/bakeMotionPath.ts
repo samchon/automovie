@@ -8,7 +8,9 @@ import { gaussLegendre8 } from "../../geometry/internal/gaussLegendre8";
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import { shortestArcBetween } from "../../math/internal/shortestArcBetween";
-import { quaternionFromBasis } from "../../math/internal/quaternionFromBasis";
+import {
+  quaternionFromBasisMath,
+} from "../../math/internal/quaternionFromBasisMath";
 import type { IPathCubic } from "./catmullRomSegment";
 
 /*
@@ -178,7 +180,7 @@ export function facing(
   const right: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
     AutoMovieEngineVector3.cross(up, tangent),
   );
-  return quaternionFromBasis(
+  return quaternionFromBasisMath(
     right,
     AutoMovieEngineVector3.cross(tangent, right),
     tangent,

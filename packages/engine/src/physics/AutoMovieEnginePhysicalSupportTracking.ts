@@ -9,10 +9,14 @@ import type {
 
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
-import { AutoMovieEnginePhysicalTracking as Tracking } from "./AutoMovieEnginePhysicalTracking";
+import {
+  AutoMovieEnginePhysicalTracking,
+} from "./AutoMovieEnginePhysicalTracking";
 import { AutoMovieEnginePhysics } from "./AutoMovieEnginePhysics";
 import type { AutoMovieEngineXpbdBody } from "./AutoMovieEngineXpbdBody";
-import { physicalShapeBoundsImplementation as Bounds } from "./internal/physicalShapeBoundsImplementation";
+import {
+  physicalShapeBoundsImplementation,
+} from "./internal/physicalShapeBoundsImplementation";
 
 /**
  * The input {@link AutoMovieEnginePhysicalSupportTracking.track} reads for one
@@ -102,7 +106,7 @@ export namespace AutoMovieEnginePhysicalSupportTracking {
       // The same stable finite-step force law as recovery is evaluated at the
       // actual endpoint. Its effective isolated mass keeps small carriers stable;
       // the articulation propagates the bounded force through the complete body.
-      const force: IAutoMovieVector3 = Tracking.force(
+      const force: IAutoMovieVector3 = AutoMovieEnginePhysicalTracking.force(
         AutoMovieEngineVector3.subtract(desired, actual),
         AutoMovieEngineVector3.subtract(
           rigid.velocityAtPoint(actual),
@@ -168,7 +172,7 @@ export namespace AutoMovieEnginePhysicalSupportTracking {
         .flatMap((segment: IAutoMoviePhysicalSegment): ILowest[] =>
           segment.shapes.map(
             (shape: IAutoMoviePhysicalShape): ILowest => ({
-              height: Bounds.physicalShapeBounds(
+              height: physicalShapeBoundsImplementation.physicalShapeBounds(
                 input.goals[segment.bone]!.pose,
                 shape,
               ).min.y,

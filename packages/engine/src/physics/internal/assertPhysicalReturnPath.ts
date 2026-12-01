@@ -11,7 +11,9 @@ import type {
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import type { AutoMovieEngineXpbdBody } from "../AutoMovieEngineXpbdBody";
-import type { IAutoMovieEnginePhysicalBinding as Bound } from "../IAutoMovieEnginePhysicalBinding";
+import type {
+  IAutoMovieEnginePhysicalBinding,
+} from "../IAutoMovieEnginePhysicalBinding";
 import { AutoMovieEnginePhysicalRotationVector } from "../AutoMovieEnginePhysicalRotationVector";
 import { AutoMovieEnginePhysics } from "../AutoMovieEnginePhysics";
 
@@ -24,7 +26,7 @@ import { AutoMovieEnginePhysics } from "../AutoMovieEnginePhysics";
  */
 export function assertPhysicalReturnPath(
   input: IAutoMoviePhysicalSimulationInput.IInput,
-  bound: Bound,
+  bound: IAutoMovieEnginePhysicalBinding,
   tick: number,
   phase: "before" | "after",
 ): void {

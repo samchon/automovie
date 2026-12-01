@@ -4,7 +4,9 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import type { IAutoMovieEnginePhysicalBinding as Bound } from "../IAutoMovieEnginePhysicalBinding";
+import type {
+  IAutoMovieEnginePhysicalBinding,
+} from "../IAutoMovieEnginePhysicalBinding";
 import type { IPhysicalContactTargetSeed } from "./IPhysicalContactTargetSeed";
 import { projectPhysicalTargets } from "./projectPhysicalTargets";
 
@@ -15,7 +17,7 @@ import { projectPhysicalTargets } from "./projectPhysicalTargets";
 export function preparePhysicalContactTargetSeed(
   body: IAutoMoviePhysicalSimulationInput.IBody,
   target: IAutoMoviePhysicalSimulationInput.ITarget,
-  bound: Bound,
+  bound: IAutoMovieEnginePhysicalBinding,
   step: number,
   revision: number,
   scene: Readonly<Record<string, IAutoMoviePoses>>,

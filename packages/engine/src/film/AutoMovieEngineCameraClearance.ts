@@ -23,7 +23,7 @@ import type {
 } from "@automovie/interface";
 import { AutoMovieEngineMotionSampling } from "../motion/AutoMovieEngineMotionSampling";
 import { AutoMovieEngineSequence } from "../resolve/AutoMovieEngineSequence";
-import { overflowsBinary64 } from "../math/internal/overflowsBinary64";
+import { overflowsBinary64Math } from "../math/internal/overflowsBinary64Math";
 import { AutoMovieEngineText } from "../text/AutoMovieEngineText";
 import type { IMeasuredObstacle } from "./internal/IMeasuredObstacle";
 import type { IObstacleState } from "./internal/IObstacleState";
@@ -475,7 +475,7 @@ export namespace AutoMovieEngineCameraClearance {
       return unmeasured("outside-clipping-range");
     const reciprocalNear: number = 1 / near;
     // A near plane this close to zero has a reciprocal past the largest double.
-    if (overflowsBinary64(reciprocalNear)) return unmeasured("invalid");
+    if (overflowsBinary64Math(reciprocalNear)) return unmeasured("invalid");
     const reciprocalSpan: number = reciprocalNear - 1 / far;
     const normalized: number =
       (reciprocalNear - 1 / requiredFar) / reciprocalSpan;
@@ -488,7 +488,7 @@ export namespace AutoMovieEngineCameraClearance {
     }
     const upperDepth: number = depthAtCode(upperCode);
     const lowerDepth: number = depthAtCode(lowerCode);
-    if (overflowsBinary64(upperDepth) || overflowsBinary64(lowerDepth))
+    if (overflowsBinary64Math(upperDepth) || overflowsBinary64Math(lowerDepth))
       return unmeasured("invalid");
     const measuredStepMeters: number = upperDepth - lowerDepth;
     if (measuredStepMeters < 0) return unmeasured("invalid");

@@ -20,13 +20,19 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieEngineHumanoidJointAxes } from "../../kinematics/AutoMovieEngineHumanoidJointAxes";
-import { decomposeJointRotation } from "../../kinematics/internal/decomposeJointRotation";
-import { jointToQuaternion } from "../../kinematics/internal/jointToQuaternion";
+import {
+  decomposeJointRotationKinematics,
+} from "../../kinematics/internal/decomposeJointRotationKinematics";
+import {
+  jointToQuaternionKinematics,
+} from "../../kinematics/internal/jointToQuaternionKinematics";
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineTransform } from "../../math/AutoMovieEngineTransform";
 import { AutoMovieEngineHumanoidRestFrame } from "../../rom/AutoMovieEngineHumanoidRestFrame";
 import { AutoMovieEngineRomTolerance } from "../../rom/AutoMovieEngineRomTolerance";
-import { getConstraint } from "../../rom/internal/getConstraint";
+import {
+  getConstraintKinematics,
+} from "../../rom/internal/getConstraintKinematics";
 import { AutoMovieEngineText } from "../../text/AutoMovieEngineText";
 import { AutoMovieEngineMotionSampling } from "../AutoMovieEngineMotionSampling";
 import { selectMotionKnots } from "./selectMotionKnots";
@@ -220,13 +226,13 @@ export function importedNodeClipToMotion(
             AutoMovieEngineQuaternion.inverse(rest),
             quaternion,
           );
-        const angles: IAutoMovieResolvedJointAngles = decomposeJointRotation(
+        const angles: IAutoMovieResolvedJointAngles = decomposeJointRotationKinematics(
           relative,
           axes(entry.bone),
           frame(entry.bone),
           {
             bone: entry.bone,
-            constraint: getConstraint(
+            constraint: getConstraintKinematics(
               entry.bone,
               sourceBones.get(entry.bone)!.constraint,
             ),
@@ -318,7 +324,7 @@ export function importedNodeClipToMotion(
             const local: IAutoMovieQuaternion =
               AutoMovieEngineQuaternion.multiply(
                 rests[index]!,
-                jointToQuaternion(
+                jointToQuaternionKinematics(
                   joints.get(entry.bone)!,
                   axes(entry.bone),
                   frame(entry.bone),

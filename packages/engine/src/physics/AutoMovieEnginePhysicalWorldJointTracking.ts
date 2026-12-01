@@ -15,7 +15,9 @@ import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import type { AutoMovieEngineXpbdBody } from "./AutoMovieEngineXpbdBody";
 import type { AutoMovieEngineXpbdWorld } from "./AutoMovieEngineXpbdWorld";
-import type { IAutoMovieEnginePhysicalBinding as Bound } from "./IAutoMovieEnginePhysicalBinding";
+import type {
+  IAutoMovieEnginePhysicalBinding,
+} from "./IAutoMovieEnginePhysicalBinding";
 import { AutoMovieEnginePhysics } from "./AutoMovieEnginePhysics";
 import { AutoMovieEnginePhysicalStanceJointTarget } from "./AutoMovieEnginePhysicalStanceJointTarget";
 import { AutoMovieEnginePhysicalSwingReference } from "./AutoMovieEnginePhysicalSwingReference";
@@ -244,7 +246,7 @@ export namespace AutoMovieEnginePhysicalWorldJointTracking {
     input: IAutoMoviePhysicalSimulationInput.IInput;
 
     /** The run's binding. */
-    bound: Bound;
+    bound: IAutoMovieEnginePhysicalBinding;
 
     /** The enclosing cache interval. */
     step: number;

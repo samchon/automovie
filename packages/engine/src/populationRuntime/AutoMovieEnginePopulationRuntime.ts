@@ -41,8 +41,8 @@ import type {
 import { AutoMovieEnginePopulationFormation } from "./AutoMovieEnginePopulationFormation";
 import { AutoMovieEngineRenderTarget } from "../render/AutoMovieEngineRenderTarget";
 import { AutoMovieEngineCanonicalJson } from "../text/AutoMovieEngineCanonicalJson";
-import { seededValue } from "../math/internal/seededValue";
-import { surfaceHeightAt } from "../space/internal/surfaceHeightAt";
+import { seededValueMath } from "../math/internal/seededValueMath";
+import { surfaceHeightAtSpace } from "../space/internal/surfaceHeightAtSpace";
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineText } from "../text/AutoMovieEngineText";
 import { AutoMovieEngineInstanceChunkSize } from "./AutoMovieEngineInstanceChunkSize";
@@ -188,7 +188,7 @@ export namespace AutoMovieEnginePopulationRuntime {
     const radians: number = (instanceSet.facingDeg * Math.PI) / 180;
     const cosine: number = Math.cos(radians);
     const sine: number = Math.sin(radians);
-    const scaleSample: number = seededValue(instanceSet.seed, slot, 0x7363616c);
+    const scaleSample: number = seededValueMath(instanceSet.seed, slot, 0x7363616c);
     const scale: number = stableInterpolate(
       instanceSet.variation.scale.min,
       instanceSet.variation.scale.max,
@@ -197,7 +197,7 @@ export namespace AutoMovieEnginePopulationRuntime {
     const paletteIndex: number = Math.min(
       instanceSet.variation.palette.length - 1,
       Math.floor(
-        seededValue(instanceSet.seed, slot, 0x70616c65) *
+        seededValueMath(instanceSet.seed, slot, 0x70616c65) *
           instanceSet.variation.palette.length,
       ),
     );
@@ -217,7 +217,7 @@ export namespace AutoMovieEnginePopulationRuntime {
       instanceSet.layout.kind === "scatter" &&
       instanceSet.layout.ground !== undefined
     )
-      position.y += surfaceHeightAt(
+      position.y += surfaceHeightAtSpace(
         { height: instanceSet.layout.ground },
         position.x,
         position.z,
@@ -232,7 +232,7 @@ export namespace AutoMovieEnginePopulationRuntime {
           stableInterpolate(
             trait.min,
             trait.max,
-            seededValue(instanceSet.seed, slot, index, 0x74726169),
+            seededValueMath(instanceSet.seed, slot, index, 0x74726169),
           ),
         ],
       ),
@@ -280,17 +280,17 @@ export namespace AutoMovieEnginePopulationRuntime {
             x: stableInterpolate(
               instanceSet.variation.scale3.min.x,
               instanceSet.variation.scale3.max.x,
-              seededValue(instanceSet.seed, slot, 0x73637878),
+              seededValueMath(instanceSet.seed, slot, 0x73637878),
             ),
             y: stableInterpolate(
               instanceSet.variation.scale3.min.y,
               instanceSet.variation.scale3.max.y,
-              seededValue(instanceSet.seed, slot, 0x73637979),
+              seededValueMath(instanceSet.seed, slot, 0x73637979),
             ),
             z: stableInterpolate(
               instanceSet.variation.scale3.min.z,
               instanceSet.variation.scale3.max.z,
-              seededValue(instanceSet.seed, slot, 0x73637a7a),
+              seededValueMath(instanceSet.seed, slot, 0x73637a7a),
             ),
           });
     const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.normalize(
@@ -310,7 +310,7 @@ export namespace AutoMovieEnginePopulationRuntime {
       visible:
         explicit?.visible ??
         (instanceSet.variation.visibleProbability === undefined ||
-          seededValue(instanceSet.seed, slot, 0x76697369) <
+          seededValueMath(instanceSet.seed, slot, 0x76697369) <
             instanceSet.variation.visibleProbability),
     };
   }
@@ -580,7 +580,7 @@ export namespace AutoMovieEnginePopulationRuntime {
       ): number => sum + choice.weight,
       0,
     );
-    let sample: number = seededValue(instanceSet.seed, slot, 0x70726f74) * total;
+    let sample: number = seededValueMath(instanceSet.seed, slot, 0x70726f74) * total;
     for (let index: number = 0; index < choices.length - 1; ++index) {
       const choice: (typeof choices)[number] = choices[index]!;
       if (sample < choice.weight) return choice;
@@ -992,17 +992,17 @@ export namespace AutoMovieEnginePopulationRuntime {
           x: stableInterpolate(
             ranges.x.min,
             ranges.x.max,
-            seededValue(instanceSet.seed, slot, 0x726f7478),
+            seededValueMath(instanceSet.seed, slot, 0x726f7478),
           ),
           y: stableInterpolate(
             ranges.y.min,
             ranges.y.max,
-            seededValue(instanceSet.seed, slot, 0x726f7479),
+            seededValueMath(instanceSet.seed, slot, 0x726f7479),
           ),
           z: stableInterpolate(
             ranges.z.min,
             ranges.z.max,
-            seededValue(instanceSet.seed, slot, 0x726f747a),
+            seededValueMath(instanceSet.seed, slot, 0x726f747a),
           ),
           order: "XYZ",
         });
@@ -1031,10 +1031,10 @@ export namespace AutoMovieEnginePopulationRuntime {
     }
     if (layout.kind === "scatter") {
       const radius: number =
-        Math.sqrt(seededValue(instanceSet.seed, slot, 0x72616469)) *
+        Math.sqrt(seededValueMath(instanceSet.seed, slot, 0x72616469)) *
         layout.radius;
       const angle: number =
-        seededValue(instanceSet.seed, slot, 0x616e676c) * Math.PI * 2;
+        seededValueMath(instanceSet.seed, slot, 0x616e676c) * Math.PI * 2;
       return {
         x: Math.cos(angle) * radius,
         y: 0,
@@ -1115,7 +1115,7 @@ export namespace AutoMovieEnginePopulationRuntime {
     };
     const tangentLength: number = Math.hypot(tangent.x, tangent.z);
     const jitter: number =
-      (seededValue(instanceSet.seed, slot, 0x6a697474) * 2 - 1) *
+      (seededValueMath(instanceSet.seed, slot, 0x6a697474) * 2 - 1) *
       layout.lateralJitter;
     return {
       x:

@@ -3,12 +3,16 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 import { AutoMovieEnginePhysics } from "./AutoMovieEnginePhysics";
 import { AutoMovieEngineXpbdArticulation } from "./AutoMovieEngineXpbdArticulation";
 import type { AutoMovieEngineXpbdWorld } from "./AutoMovieEngineXpbdWorld";
-import { readXpbdArticulationSupportRows as Rows } from "./internal/readXpbdArticulationSupportRows";
-import { solveXpbdSupportLevels as Levels } from "./internal/solveXpbdSupportLevels";
+import {
+  readXpbdArticulationSupportRows,
+} from "./internal/readXpbdArticulationSupportRows";
+import { solveXpbdSupportLevels } from "./internal/solveXpbdSupportLevels";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import { solveXpbdArticulationResponse } from "./internal/solveXpbdArticulationResponse";
 import type { IAutoMovieSolveQuadraticProgram } from "@automovie/interface";
-import { solveQuadraticProgram } from "../math/internal/solveQuadraticProgram";
+import {
+  solveQuadraticProgramMath,
+} from "../math/internal/solveQuadraticProgramMath";
 import type { IAutoMovieQuadraticRow } from "@automovie/interface";
 import { solveXpbdSupportCascadeImplementation } from "./internal/solveXpbdSupportCascade";
 import { solveXpbdSupportComplementarityImplementation } from "./internal/solveXpbdSupportComplementarity";
@@ -50,7 +54,7 @@ export namespace AutoMovieEngineXpbdSupportRows {
     h: number,
     torsion: boolean = false,
   ): AutoMovieEngineXpbdArticulation.ISet {
-    return Rows.collect(tree, contacts, h, torsion);
+    return readXpbdArticulationSupportRows.collect(tree, contacts, h, torsion);
   }
 
   /**
@@ -343,7 +347,7 @@ export namespace AutoMovieEngineXpbdSupportRows {
       return solved.primal;
     }
     const result: IAutoMovieSolveQuadraticProgram.IResult =
-      solveQuadraticProgram({
+      solveQuadraticProgramMath({
         diagonal,
         linear,
         rows: [
@@ -369,7 +373,7 @@ export namespace AutoMovieEngineXpbdSupportRows {
           ),
         ],
       });
-    return result.status === 1 && result.maximumViolation <= Levels.ACCEPTANCE
+    return result.status === 1 && result.maximumViolation <= solveXpbdSupportLevels.ACCEPTANCE
       ? result.primal
       : null;
   }
@@ -411,7 +415,7 @@ export namespace AutoMovieEngineXpbdSupportRows {
         const left: number = Math.sqrt(AutoMovieEngineXpbdSupportRows.product(rest, rest));
         if (
           left >
-          Levels.REGULARIZATION * Math.sqrt(AutoMovieEngineXpbdSupportRows.product(functional, functional))
+          solveXpbdSupportLevels.REGULARIZATION * Math.sqrt(AutoMovieEngineXpbdSupportRows.product(functional, functional))
         ) {
           basis.push(rest.map((value: number): number => value / left));
           result.add(r);

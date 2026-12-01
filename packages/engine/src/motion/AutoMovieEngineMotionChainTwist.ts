@@ -15,10 +15,16 @@ import type {
 import { AutoMovieEngineDefaultJointAxes } from "../kinematics/AutoMovieEngineDefaultJointAxes";
 import { AutoMovieEngineKinematics } from "../kinematics/AutoMovieEngineKinematics";
 import { AutoMovieEngineKinematicsJointRotation } from "../kinematics/AutoMovieEngineKinematicsJointRotation";
-import { normalizeJointAxes } from "../kinematics/internal/normalizeJointAxes";
+import {
+  normalizeJointAxesKinematics,
+} from "../kinematics/internal/normalizeJointAxesKinematics";
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
-import { indexSkeletonTopology } from "../kinematics/internal/indexSkeletonTopology";
-import { resolvePose } from "../kinematics/internal/resolvePose";
+import {
+  indexSkeletonTopologyKinematics,
+} from "../kinematics/internal/indexSkeletonTopologyKinematics";
+import {
+  resolvePoseKinematics,
+} from "../kinematics/internal/resolvePoseKinematics";
 import { resolveChainEffectorBaseRotation } from "./internal/resolveChainEffectorBaseRotation";
 import { resolvePreparedChainFrames } from "./internal/resolvePreparedChainFrames";
 import { AutoMovieEngineMotionDistalTwist } from "./AutoMovieEngineMotionDistalTwist";
@@ -154,12 +160,12 @@ function splitPose(
   // its lower and effector bones by their index there.
   const bones: readonly IAutoMovieResolvedBone[] =
     prepared === undefined
-      ? resolvePose(
+      ? resolvePoseKinematics(
           pose,
           props.skeleton,
           axes,
           props.restFrames,
-          props.topology ?? indexSkeletonTopology(props.skeleton),
+          props.topology ?? indexSkeletonTopologyKinematics(props.skeleton),
         )
       : [];
   const lowerIndex: number = bones.findIndex(
@@ -197,7 +203,7 @@ function splitPose(
   }
   const lowerBasis: IAutoMovieJointAxes =
     rig?.basis(props.chain.lower, "splitDistalTwist axes") ??
-    normalizeJointAxes(lowerAxes, "splitDistalTwist axes");
+    normalizeJointAxesKinematics(lowerAxes, "splitDistalTwist axes");
   const lowerFrame: IAutoMovieRestFrame | undefined =
     props.restFrames?.[props.chain.lower];
   const composeLower: AutoMovieEngineKinematicsJointRotation.IComposer = AutoMovieEngineKinematicsJointRotation.prepareJointToQuaternionOnBasis(
@@ -246,7 +252,7 @@ function splitPose(
         AutoMovieEngineQuaternion.inverse(rest),
       effectorBasis:
         rig?.basis(props.chain.effector, "splitDistalTwist axes") ??
-        normalizeJointAxes(
+        normalizeJointAxesKinematics(
           axes[props.chain.effector] ?? AutoMovieEngineDefaultJointAxes,
           "splitDistalTwist axes",
         ),

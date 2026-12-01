@@ -11,9 +11,13 @@ import type {
   IAutoMoviePhysicsCache,
 } from "@automovie/interface";
 
-import { admitPhysicalPlaybackMetadata as admitPhysicalPlaybackMetadataImplementation } from "./internal/admitPhysicalPlaybackMetadata";
+import {
+  admitPhysicalPlaybackMetadata,
+} from "./internal/admitPhysicalPlaybackMetadata";
 import { encodePhysicalPlayback } from "./internal/encodePhysicalPlayback";
-import { physicalPlaybackInterpolation as Interpolation } from "./internal/physicalPlaybackInterpolation";
+import {
+  physicalPlaybackInterpolation,
+} from "./internal/physicalPlaybackInterpolation";
 import { decodePhysicalPlayback } from "./internal/playback/decodePhysicalPlayback";
 import { samplePhysicalOwnership } from "./internal/samplePhysicalOwnership";
 
@@ -37,7 +41,7 @@ export class AutoMovieEnginePhysicalPlayback {
   public static admitMetadata(
     header: IAutoMoviePhysicalPlayback.IHeader,
   ): void {
-    admitPhysicalPlaybackMetadataImplementation(header);
+    admitPhysicalPlaybackMetadata(header);
   }
 
   /*
@@ -228,7 +232,7 @@ export class AutoMovieEnginePhysicalPlayback {
         angularVelocity: { x: number(10), y: number(11), z: number(12) },
       };
     };
-    const breaks: Interpolation.IBreaks = Interpolation.breaks(
+    const breaks: physicalPlaybackInterpolation.IBreaks = physicalPlaybackInterpolation.breaks(
       this.header.contacts,
       this.header.impulses,
       this.rate,
@@ -236,12 +240,12 @@ export class AutoMovieEnginePhysicalPlayback {
     );
     const bodies: IAutoMoviePhysicalFrame["bodies"] = Object.create(null);
     for (const [index, [body, bone]] of this.header.segments.entries())
-      (bodies[body] ??= Object.create(null))[bone] = Interpolation.segment(
+      (bodies[body] ??= Object.create(null))[bone] = physicalPlaybackInterpolation.segment(
         read(low, index),
         read(high, index),
         1 / this.rate,
         fraction,
-        Interpolation.broken(breaks, body, bone),
+        physicalPlaybackInterpolation.broken(breaks, body, bone),
       );
     return { seconds, bodies };
   }

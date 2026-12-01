@@ -91,8 +91,10 @@ import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import { positive } from "../geometry/internal/positive";
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
-import { quaternionFromBasis } from "../math/internal/quaternionFromBasis";
-import { convexHull2D } from "../math/internal/convexHull2D";
+import {
+  quaternionFromBasisMath,
+} from "../math/internal/quaternionFromBasisMath";
+import { convexHull2DMath } from "../math/internal/convexHull2DMath";
 import { AutoMovieEngineViolationCollector } from "../validation/AutoMovieEngineViolationCollector";
 import { collectDeclaredIds } from "../validation/internal/collectDeclaredIds";
 import { AutoMovieEngineModelValidation } from "../validation/AutoMovieEngineModelValidation";
@@ -100,7 +102,7 @@ import { AutoMovieEngineProductionValidation } from "../validation/AutoMovieEngi
 import { AutoMovieEngineValidation } from "../validation/AutoMovieEngineValidation";
 import { AutoMovieEngineMatrix4 } from "../math/AutoMovieEngineMatrix4";
 import { appendGraphCycles } from "../validation/internal/appendGraphCycles";
-import { overflowsBinary64 } from "../math/internal/overflowsBinary64";
+import { overflowsBinary64Math } from "../math/internal/overflowsBinary64Math";
 import { AutoMovieEngineFullTurnEpsilon } from "./AutoMovieEngineFullTurnEpsilon";
 import { AutoMovieEngineSha256DigestPattern } from "../validation/AutoMovieEngineSha256DigestPattern";
 import { AutoMovieEngineGeometry } from "../geometry/AutoMovieEngineGeometry";
@@ -388,7 +390,7 @@ export namespace AutoMovieEngineArchitecture {
             ),
           ),
         ),
-        rotation: quaternionFromBasis(
+        rotation: quaternionFromBasisMath(
           axisU,
           AutoMovieEngineVector3.cross(panel.normal, axisU),
           panel.normal,
@@ -560,7 +562,7 @@ export namespace AutoMovieEngineArchitecture {
     polygon: readonly IAutoMoviePatternPoint[],
     label: string,
   ): IAutoMoviePatternPoint[] {
-    const hull: IAutoMoviePatternPoint[] = convexHull2D(
+    const hull: IAutoMoviePatternPoint[] = convexHull2DMath(
       polygon.map(
         (point: IAutoMoviePatternPoint): IAutoMovieVector3 => ({
           x: point.u,
@@ -2504,7 +2506,7 @@ export namespace AutoMovieEngineArchitecture {
         ),
       );
       // Cross products of finite vertices can overflow binary64.
-      if (area <= FACET_AREA_EPSILON || overflowsBinary64(area)) {
+      if (area <= FACET_AREA_EPSILON || overflowsBinary64Math(area)) {
         collector.push(
           "range",
           `${path}.triangles[${face}]`,
@@ -2529,7 +2531,7 @@ export namespace AutoMovieEngineArchitecture {
         return;
       }
     const volume: number = AutoMovieEngineBuiltEnvironment.spaceShellVolume(shell);
-    if (volume <= 0 || overflowsBinary64(volume))
+    if (volume <= 0 || overflowsBinary64Math(volume))
       collector.push(
         "range",
         `${path}.triangles`,
@@ -4983,7 +4985,7 @@ function appendCombinedStateDefects(
  */
 function cannotRepresentWorldTrs(world: number[]): boolean {
   // Composing finite local scales can overflow binary64.
-  if (world.some(overflowsBinary64)) return true;
+  if (world.some(overflowsBinary64Math)) return true;
   const decomposed: IAutoMovieMatrix4.IDecomposeResult =
     AutoMovieEngineMatrix4.decompose(world);
   const recomposed: number[] = AutoMovieEngineMatrix4.compose(
@@ -4996,7 +4998,7 @@ function cannotRepresentWorldTrs(world: number[]): boolean {
   for (let column: number = 0; column < 3; ++column)
     for (let row: number = 0; row < 3; ++row) {
       const index: number = column * 4 + row;
-      if (overflowsBinary64(recomposed[index]!)) return true;
+      if (overflowsBinary64Math(recomposed[index]!)) return true;
       magnitude = Math.max(magnitude, Math.abs(world[index]!));
       difference = Math.max(
         difference,

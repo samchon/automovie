@@ -1,4 +1,6 @@
-import { physicalShapeFaceContactImplementation as implementation } from "./physicalShapeFaceContactImplementation";
+import {
+  physicalShapeFaceContactImplementation,
+} from "./physicalShapeFaceContactImplementation";
 import type { AutoMovieEnginePhysicsFaceContactTypes } from "../AutoMovieEnginePhysicsFaceContactTypes";
 import type { IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
 
@@ -13,5 +15,5 @@ export function physicalShapeFaceContactPrepare(
   outline: readonly IAutoMovieVector3[],
   column?: IAutoMovieVector3,
 ): (pose: IAutoMovieRigidTransform, shape: AutoMovieEnginePhysicsFaceContactTypes.Shape) => AutoMovieEnginePhysicsFaceContactTypes.IContact | undefined {
-  return implementation.physicalShapeFaceContactPrepare(face, outline, column);
+  return physicalShapeFaceContactImplementation.physicalShapeFaceContactPrepare(face, outline, column);
 }

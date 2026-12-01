@@ -19,10 +19,16 @@ import type {
 } from "@automovie/interface";
 import { appendMeshTopology } from "./internal/appendMeshTopology";
 import { AutoMovieEngineViolationCollector } from "./AutoMovieEngineViolationCollector";
-import { indexSkeletonTopology } from "../kinematics/internal/indexSkeletonTopology";
+import {
+  indexSkeletonTopologyKinematics,
+} from "../kinematics/internal/indexSkeletonTopologyKinematics";
 import { closestSegmentDistanceSquared } from "../math/internal/closestSegmentDistanceSquared";
-import { roundToThousandths } from "../math/internal/roundToThousandths";
-import { resolvePose } from "../kinematics/internal/resolvePose";
+import {
+  roundToThousandthsMath,
+} from "../math/internal/roundToThousandthsMath";
+import {
+  resolvePoseKinematics,
+} from "../kinematics/internal/resolvePoseKinematics";
 import { AutoMovieEngineMotionSampling } from "../motion/AutoMovieEngineMotionSampling";
 import { admitMotionSampleRate } from "./internal/admitMotionSampleRate";
 import { AutoMovieEngineKinematics } from "../kinematics";
@@ -370,7 +376,7 @@ export namespace AutoMovieEngineShapeValidation {
     if (!admitMotionSampleRate(collector, path, sampleRate))
       return collector.toValidation();
 
-    const topology: IAutoMovieSkeletonTopology = indexSkeletonTopology(
+    const topology: IAutoMovieSkeletonTopology = indexSkeletonTopologyKinematics(
       props.skeleton,
     );
     const reachableBones: Set<AutoMovieHumanoidBone> = AutoMovieEngineKinematics.reachableBoneNames(
@@ -435,7 +441,7 @@ export namespace AutoMovieEngineShapeValidation {
                 collector.warn(
                   "physics",
                   `${pp}.samples[${sampleIndex}].distance`,
-                  `capsule centerline distance must stay >= ${roundToThousandths(minimum)}m at t=${roundToThousandths(time)}s (body parts may legitimately near-contact in close choreography; mark physicsIntent if it is deliberate)`,
+                  `capsule centerline distance must stay >= ${roundToThousandthsMath(minimum)}m at t=${roundToThousandthsMath(time)}s (body parts may legitimately near-contact in close choreography; mark physicsIntent if it is deliberate)`,
                   distance,
                   minimum - distance,
                 );

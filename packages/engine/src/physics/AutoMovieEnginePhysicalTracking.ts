@@ -11,13 +11,17 @@ import {
 
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { type AutoMovieEngineXpbdWorld } from "./AutoMovieEngineXpbdWorld";
-import { type IAutoMovieEnginePhysicalBinding as Bound } from "./IAutoMovieEnginePhysicalBinding";
+import {
+  type IAutoMovieEnginePhysicalBinding,
+} from "./IAutoMovieEnginePhysicalBinding";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import type { IAutoMoviePhysicalFrame } from "@automovie/interface";
 import type { IAutoMovieRigidTransform } from "@automovie/interface";
 import { samplePhysicalTarget } from "./internal/samplePhysicalTarget";
 import { AutoMovieEnginePhysics } from "./AutoMovieEnginePhysics";
-import { configurePhysicalJointMotor } from "./internal/configurePhysicalJointMotor";
+import {
+  configurePhysicalJointMotorPhysics,
+} from "./internal/configurePhysicalJointMotorPhysics";
 import type { IAutoMoviePhysicalProfile } from "@automovie/interface";
 import type { IAutoMoviePhysicalSegment } from "@automovie/interface";
 import type { IAutoMoviePhysicalShape } from "@automovie/interface";
@@ -306,7 +310,7 @@ export namespace AutoMovieEnginePhysicalTracking {
   export function release(
     world: AutoMovieEngineXpbdWorld,
     body: IAutoMoviePhysicalSimulationInput.IBody,
-    bound: Bound,
+    bound: IAutoMovieEnginePhysicalBinding,
   ): void {
     /*
      * Withdraw all default actuator effort once: clear the body's forces and
@@ -320,7 +324,7 @@ export namespace AutoMovieEnginePhysicalTracking {
     }
     if (bound.released.has(body.id)) return;
     for (const joint of body.profile.joints)
-      configurePhysicalJointMotor({
+      configurePhysicalJointMotorPhysics({
         world,
         native: bound.joints.get(`${body.id}/${joint.id}`)!,
         joint,

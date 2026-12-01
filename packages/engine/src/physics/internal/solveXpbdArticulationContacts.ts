@@ -1,10 +1,14 @@
 import type { AutoMovieEngineXpbdArticulation } from "../AutoMovieEngineXpbdArticulation";
 import type { AutoMovieEngineXpbdBody } from "../AutoMovieEngineXpbdBody";
 import type { AutoMovieEngineXpbdWorld } from "../AutoMovieEngineXpbdWorld";
-import { readXpbdArticulationContactResponse as ContactResponse } from "./readXpbdArticulationContactResponse";
-import { readXpbdArticulationSupportRows as Rows } from "./readXpbdArticulationSupportRows";
-import { solveXpbdArticulationResponse as Response } from "./solveXpbdArticulationResponse";
-import { solveXpbdArticulationTask as Task } from "./solveXpbdArticulationTask";
+import {
+  readXpbdArticulationContactResponse,
+} from "./readXpbdArticulationContactResponse";
+import {
+  readXpbdArticulationSupportRows,
+} from "./readXpbdArticulationSupportRows";
+import { solveXpbdArticulationResponse } from "./solveXpbdArticulationResponse";
+import { solveXpbdArticulationTask } from "./solveXpbdArticulationTask";
 import { AutoMovieEngineXpbdSupportRows } from "../AutoMovieEngineXpbdSupportRows";
 import { solveXpbdSupportComplementarityImplementation } from "./solveXpbdSupportComplementarity";
 
@@ -49,7 +53,7 @@ export namespace solveXpbdArticulationContacts {
     task?: AutoMovieEngineXpbdWorld.IRootTask,
     warm?: AutoMovieEngineXpbdSupportRows.IWarm,
   ): AutoMovieEngineXpbdArticulation.IHeld {
-    const set: AutoMovieEngineXpbdArticulation.ISet = Rows.collect(
+    const set: AutoMovieEngineXpbdArticulation.ISet = readXpbdArticulationSupportRows.collect(
       tree,
       contacts,
       h,
@@ -63,12 +67,12 @@ export namespace solveXpbdArticulationContacts {
     if (task !== undefined) {
       const kept: AutoMovieEngineXpbdArticulation.ISet = keep(
         tree,
-        Rows.collect(tree, contacts, h, true),
+        readXpbdArticulationSupportRows.collect(tree, contacts, h, true),
         task.released,
       );
       if (kept.rows.length === 0) return { response: base, records: [] };
       const tasked: AutoMovieEngineXpbdArticulation.IHeld | null =
-        Task.solveTask(
+        solveXpbdArticulationTask.solveTask(
           tree,
           factored,
           base,
@@ -76,7 +80,7 @@ export namespace solveXpbdArticulationContacts {
           h,
           task,
           warm ?? { first: [], second: [] },
-          Response.propagate,
+          solveXpbdArticulationResponse.propagate,
         );
       if (tasked !== null) return tasked;
     }
@@ -84,7 +88,7 @@ export namespace solveXpbdArticulationContacts {
       (
         row: AutoMovieEngineXpbdArticulation.IRow,
       ): AutoMovieEngineXpbdArticulation.IResponse =>
-        Response.propagate(tree, factored, false, {
+        solveXpbdArticulationResponse.propagate(tree, factored, false, {
           state: row.state,
           impulse: AutoMovieEngineXpbdSupportRows.impulse(row),
         }),
@@ -111,7 +115,7 @@ export namespace solveXpbdArticulationContacts {
       set,
     });
     if (lambda === null) return { response: base, records: [] };
-    return ContactResponse.combine(base, responses, lambda, set);
+    return readXpbdArticulationContactResponse.combine(base, responses, lambda, set);
   }
 
   /*

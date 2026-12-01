@@ -17,7 +17,9 @@ import type {
 } from "@automovie/interface";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import { AutoMovieEngineMotionSampling } from "../motion/AutoMovieEngineMotionSampling";
-import { roundToThousandths } from "../math/internal/roundToThousandths";
+import {
+  roundToThousandthsMath,
+} from "../math/internal/roundToThousandthsMath";
 import { AutoMovieEngineGrammarStyleSuppression } from "./AutoMovieEngineGrammarStyleSuppression";
 import { DEFAULT_ASPECT } from "./internal/DEFAULT_ASPECT";
 import { DEFAULT_CONTACT_RADIUS } from "./internal/DEFAULT_CONTACT_RADIUS";
@@ -113,9 +115,9 @@ export namespace AutoMovieEngineGrammar {
         fact: `edited durations are [${shots
           .map(
             (shot: IAutoMovieNormalizedGrammarShot): string =>
-              `${roundToThousandths(shot.duration)}s`,
+              `${roundToThousandthsMath(shot.duration)}s`,
           )
-          .join(", ")}], average shot length ${roundToThousandths(average)}s`,
+          .join(", ")}], average shot length ${roundToThousandthsMath(average)}s`,
         impact:
           "the duration series is the measurable basis for judging whether the cut rhythm serves the beat",
         recovery:

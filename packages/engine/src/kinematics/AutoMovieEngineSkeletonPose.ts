@@ -12,8 +12,12 @@ import type {
   IAutoMovieTransform,
 } from "@automovie/interface";
 
-import { prepareSkeletonPoseResolution as prepareSkeletonPoseResolutionImplementation } from "./internal/prepareSkeletonPoseResolution";
-import { resolveAttachment as resolveAttachmentImplementation } from "./internal/resolveAttachment";
+import {
+  prepareSkeletonPoseResolutionSkeletonPose,
+} from "./internal/prepareSkeletonPoseResolutionSkeletonPose";
+import {
+  resolveAttachmentSkeletonPose,
+} from "./internal/resolveAttachmentSkeletonPose";
 
 /** Prepared skeleton-pose readers and rigid bone attachments. */
 export namespace AutoMovieEngineSkeletonPose {
@@ -25,7 +29,7 @@ export namespace AutoMovieEngineSkeletonPose {
     restFrames?: Partial<Record<AutoMovieHumanoidBone, IAutoMovieRestFrame>>,
     topology?: IAutoMovieSkeletonTopology,
   ): IAutoMovieSkeletonPoseResolution.IRig {
-    return prepareSkeletonPoseResolutionImplementation.run(
+    return prepareSkeletonPoseResolutionSkeletonPose.run(
       skeleton,
       jointAxes,
       restFrames,
@@ -39,7 +43,7 @@ export namespace AutoMovieEngineSkeletonPose {
     pose: IAutoMoviePose,
     operation?: IAutoMoviePoseResolution,
   ): boolean {
-    return prepareSkeletonPoseResolutionImplementation.admitSource(
+    return prepareSkeletonPoseResolutionSkeletonPose.admitSource(
       rig,
       pose,
       operation,
@@ -48,7 +52,7 @@ export namespace AutoMovieEngineSkeletonPose {
 
   /** Return fresh rest-pose frames from a prepared rig. */
   export function preparedSkeletonRest(rig: IAutoMovieSkeletonPoseResolution.IRig): IAutoMovieResolvedBone[] {
-    return prepareSkeletonPoseResolutionImplementation.rest(rig);
+    return prepareSkeletonPoseResolutionSkeletonPose.rest(rig);
   }
 
   /** Resolve a child transform rigidly coupled to a posed parent bone. */
@@ -61,7 +65,7 @@ export namespace AutoMovieEngineSkeletonPose {
     prepared?: IAutoMovieSkeletonPoseResolution.IBoneDemand,
     resolution?: IAutoMoviePoseResolution,
   ): IAutoMovieTransform {
-    return resolveAttachmentImplementation(
+    return resolveAttachmentSkeletonPose(
       parentPose,
       parentSkeleton,
       attachment,

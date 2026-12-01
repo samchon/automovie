@@ -7,7 +7,9 @@ import type {
 
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
-import { AutoMovieEnginePhysicalPlanarPolygon as Polygon } from "./AutoMovieEnginePhysicalPlanarPolygon";
+import {
+  AutoMovieEnginePhysicalPlanarPolygon,
+} from "./AutoMovieEnginePhysicalPlanarPolygon";
 
 /**
  * A planted limb as the capture-point planner reads it, for a body of any
@@ -24,10 +26,10 @@ export namespace AutoMovieEnginePhysicalSupportSole {
     side: "left" | "right";
 
     /** Its sole frame, world x and z. */
-    frame: Polygon.IFrame;
+    frame: AutoMovieEnginePhysicalPlanarPolygon.IFrame;
 
     /** Its contact outline in that frame, x forward and y to the left. */
-    polygon: Polygon.IPoint[];
+    polygon: AutoMovieEnginePhysicalPlanarPolygon.IPoint[];
   }
 
   /**
@@ -47,7 +49,7 @@ export namespace AutoMovieEnginePhysicalSupportSole {
     state: Readonly<IAutoMoviePhysicalRecoveryState>,
     bone: string,
     at?: IAutoMovieVector3,
-  ): Polygon.IFrame {
+  ): AutoMovieEnginePhysicalPlanarPolygon.IFrame {
     const rotation: IAutoMovieQuaternion =
       state.seating?.[bone]?.anchor?.rotation ??
       sense.segments.get(bone)!.rotation();
@@ -85,16 +87,16 @@ export namespace AutoMovieEnginePhysicalSupportSole {
     bone: string,
     side: "left" | "right",
   ): IFoot {
-    const sole: Polygon.IFrame = frame(sense, state, bone);
+    const sole: AutoMovieEnginePhysicalPlanarPolygon.IFrame = frame(sense, state, bone);
     return {
       bone,
       side,
       frame: sole,
-      polygon: Polygon.hull(
+      polygon: AutoMovieEnginePhysicalPlanarPolygon.hull(
         sense
           .footprint(sense.limb(bone), state)
           .points.map(
-            (p: IAutoMovieVector3): Polygon.IPoint => Polygon.local(sole, p),
+            (p: IAutoMovieVector3): AutoMovieEnginePhysicalPlanarPolygon.IPoint => AutoMovieEnginePhysicalPlanarPolygon.local(sole, p),
           ),
       ),
     };

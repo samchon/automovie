@@ -3,7 +3,7 @@ import type {
   IAutoMovieStepPlanner,
 } from "@automovie/interface";
 
-import { AutoMovieEngineEnvelope as Envelope } from "../motion/AutoMovieEngineEnvelope";
+import { AutoMovieEngineEnvelope } from "../motion/AutoMovieEngineEnvelope";
 
 /**
  * Deterministic drift-triggered support placement, precomputed at a fixed rate.
@@ -340,7 +340,7 @@ export class AutoMovieEngineStepPlanner {
 export namespace AutoMovieEngineStepPlanner {
   /** Signed shortest angle, radians, preserving both pi endpoints. */
   export function angle(value: number): number {
-    return Envelope.angle(0, value, 1);
+    return AutoMovieEngineEnvelope.angle(0, value, 1);
   }
   /**
    * Quintic endpoint interpolation and a lifted sine arc, as in supported
@@ -356,7 +356,7 @@ export namespace AutoMovieEngineStepPlanner {
     if (height < 0)
       throw new Error("Invalid support swing placement or declared policy");
     const t: number = Math.max(0, Math.min(1, progress));
-    const u: number = Envelope.smoother(t);
+    const u: number = AutoMovieEngineEnvelope.smoother(t);
     return {
       point: [
         from.point[0] + (to.point[0] - from.point[0]) * u,

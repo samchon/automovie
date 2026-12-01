@@ -289,7 +289,7 @@ function physicalShapeGjk(
  * the answer. JoltPhysics 7f019b7, `Jolt/Geometry/ConvexSupport.h`, lines
  * 14-30, `TransformedConvexObject`. `physicalShapeGjkWitness` reads it.
  */
-export function physicalShapeGjkSupport(
+export function physicalShapeGjkSupportPhysics(
   pose: IAutoMovieRigidTransform,
   shape: IAutoMoviePhysicalShape,
 ): AutoMovieEnginePhysicsGjkTypes.Support {

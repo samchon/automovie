@@ -9,8 +9,12 @@ import type {
   IAutoMovieViolationAppendRotationSink,
 } from "@automovie/interface";
 
-import { getConstraint } from "../../rom/internal/getConstraint";
-import { validateJointRom } from "../../rom/internal/validateJointRom";
+import {
+  getConstraintKinematics,
+} from "../../rom/internal/getConstraintKinematics";
+import {
+  validateJointRomKinematics,
+} from "../../rom/internal/validateJointRomKinematics";
 import { AutoMovieEngineViolationCollector } from "../AutoMovieEngineViolationCollector";
 import { AutoMovieEngineValidation } from "../AutoMovieEngineValidation";
 
@@ -80,12 +84,12 @@ export function validatePose(
       );
     seen.add(joint.bone);
 
-    const constraint: IAutoMovieJointConstraint | null = getConstraint(
+    const constraint: IAutoMovieJointConstraint | null = getConstraintKinematics(
       joint.bone,
       bone.constraint,
     );
     if (constraint !== null)
-      validateJointRom({ joint, constraint, path: jointPath, collector });
+      validateJointRomKinematics({ joint, constraint, path: jointPath, collector });
   });
 
   return collector;

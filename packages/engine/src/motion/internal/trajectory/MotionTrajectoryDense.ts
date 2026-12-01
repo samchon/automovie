@@ -4,7 +4,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { polynomialUnitRoots } from "../../../math/internal/polynomialUnitRoots";
+import {
+  polynomialUnitRootsMath,
+} from "../../../math/internal/polynomialUnitRootsMath";
 import { applyRotationVectorJacobian } from "../../../math/internal/applyRotationVectorJacobian";
 import { inverseRotationVectorJacobian } from "../../../math/internal/inverseRotationVectorJacobian";
 import type { AutoMovieEngineMotionTrajectoryFailure } from "../../AutoMovieEngineMotionTrajectoryFailure";
@@ -204,9 +206,9 @@ export function MotionTrajectoryDense(
 
     // The paired difference is u²(1-u)²(d+u*e). Its derivative factors as
     // u(1-u)[2d+(-4d+3e)u-5e*u²]; 0 and 1 are already method nodes.
-    for (const root of polynomialUnitRoots([2 * d, -4 * d + 3 * e, -5 * e]))
+    for (const root of polynomialUnitRootsMath([2 * d, -4 * d + 3 * e, -5 * e]))
       insert(nodes, root);
-    for (const root of polynomialUnitRoots([
+    for (const root of polynomialUnitRootsMath([
       2 * d,
       -12 * d + 6 * e,
       12 * d - 24 * e,

@@ -9,8 +9,12 @@
 // l.578-610, computeExitCMPForSupportFoot l.612-627, computeExitCMP
 // l.658-718, constrainCMPAccordingToSupportPolygonAndUserOffsets l.735-760
 // and computeFinalCMPBetweenSupportFeet l.766-797.
-import { AutoMovieEnginePhysicalIcpPlannerTools as Tools } from "./AutoMovieEnginePhysicalIcpPlannerTools";
-import { AutoMovieEnginePhysicalPlanarPolygon as Polygon } from "./AutoMovieEnginePhysicalPlanarPolygon";
+import {
+  AutoMovieEnginePhysicalIcpPlannerTools,
+} from "./AutoMovieEnginePhysicalIcpPlannerTools";
+import {
+  AutoMovieEnginePhysicalPlanarPolygon,
+} from "./AutoMovieEnginePhysicalPlanarPolygon";
 
 /**
  * The reference pivots of IHMC's 201903 ICP planner with two pivots per support
@@ -31,10 +35,10 @@ export namespace AutoMovieEnginePhysicalIcpPlannerCmps {
     side: "left" | "right";
 
     /** The sole frame on the floor. */
-    frame: Polygon.IFrame;
+    frame: AutoMovieEnginePhysicalPlanarPolygon.IFrame;
 
     /** The support polygon's vertices in the sole frame, any order, metres. */
-    polygon: readonly Polygon.IPoint[];
+    polygon: readonly AutoMovieEnginePhysicalPlanarPolygon.IPoint[];
   }
 
   /** The pivot parameters. */
@@ -43,10 +47,10 @@ export namespace AutoMovieEnginePhysicalIcpPlannerCmps {
      * The entry pivot's offset from the foot's centroid, forward and inside,
      * metres.
      */
-    entryOffset: Polygon.IPoint;
+    entryOffset: AutoMovieEnginePhysicalPlanarPolygon.IPoint;
 
     /** The exit pivot's offset, forward and inside, metres. */
-    exitOffset: Polygon.IPoint;
+    exitOffset: AutoMovieEnginePhysicalPlanarPolygon.IPoint;
 
     /** The entry pivot's forward offset bounds, metres. */
     entryBounds: IBounds;
@@ -88,8 +92,8 @@ export namespace AutoMovieEnginePhysicalIcpPlannerCmps {
    * @param parameters The parameters.
    * @returns The entry pivot.
    */
-  export function entry(foot: IFoot, parameters: IParameters): Tools.IFloor {
-    return Polygon.world(
+  export function entry(foot: IFoot, parameters: IParameters): AutoMovieEnginePhysicalIcpPlannerTools.IFloor {
+    return AutoMovieEnginePhysicalPlanarPolygon.world(
       foot.frame,
       constrain(
         foot,
@@ -118,16 +122,16 @@ export namespace AutoMovieEnginePhysicalIcpPlannerCmps {
    */
   export function exit(
     foot: IFoot,
-    upcoming: Tools.IFloor,
+    upcoming: AutoMovieEnginePhysicalIcpPlannerTools.IFloor,
     parameters: IParameters,
-  ): Tools.IFloor {
-    const hull: Polygon.IPoint[] = Polygon.hull(foot.polygon);
-    if (Polygon.area(hull) === 0.0) return Polygon.world(foot.frame, hull[0]!);
-    return Polygon.world(
+  ): AutoMovieEnginePhysicalIcpPlannerTools.IFloor {
+    const hull: AutoMovieEnginePhysicalPlanarPolygon.IPoint[] = AutoMovieEnginePhysicalPlanarPolygon.hull(foot.polygon);
+    if (AutoMovieEnginePhysicalPlanarPolygon.area(hull) === 0.0) return AutoMovieEnginePhysicalPlanarPolygon.world(foot.frame, hull[0]!);
+    return AutoMovieEnginePhysicalPlanarPolygon.world(
       foot.frame,
       constrain(
         foot,
-        Polygon.local(foot.frame, upcoming),
+        AutoMovieEnginePhysicalPlanarPolygon.local(foot.frame, upcoming),
         inside(foot.side, parameters.exitOffset),
         parameters.exitBounds,
         parameters,
@@ -142,10 +146,10 @@ export namespace AutoMovieEnginePhysicalIcpPlannerCmps {
    * @param foot The foot.
    * @returns Its centroid.
    */
-  export function centroid(foot: IFoot): Tools.IFloor {
-    return Polygon.world(
+  export function centroid(foot: IFoot): AutoMovieEnginePhysicalIcpPlannerTools.IFloor {
+    return AutoMovieEnginePhysicalPlanarPolygon.world(
       foot.frame,
-      Polygon.centroid(Polygon.hull(foot.polygon)),
+      AutoMovieEnginePhysicalPlanarPolygon.centroid(AutoMovieEnginePhysicalPlanarPolygon.hull(foot.polygon)),
     );
   }
 
@@ -164,27 +168,27 @@ export namespace AutoMovieEnginePhysicalIcpPlannerCmps {
     first: IFoot,
     second: IFoot,
     parameters: IParameters,
-  ): Tools.IFloor {
-    const a: Tools.IFloor = centroid(first);
-    const b: Tools.IFloor = centroid(second);
+  ): AutoMovieEnginePhysicalIcpPlannerTools.IFloor {
+    const a: AutoMovieEnginePhysicalIcpPlannerTools.IFloor = centroid(first);
+    const b: AutoMovieEnginePhysicalIcpPlannerTools.IFloor = centroid(second);
 
     // The joint hull in the first sole's frame, a rigid copy of the
     // reference's world hull.
-    const joint: Polygon.IPoint[] = Polygon.hull([
+    const joint: AutoMovieEnginePhysicalPlanarPolygon.IPoint[] = AutoMovieEnginePhysicalPlanarPolygon.hull([
       ...first.polygon,
       ...second.polygon.map(
-        (p: Polygon.IPoint): Polygon.IPoint =>
-          Polygon.local(first.frame, Polygon.world(second.frame, p)),
+        (p: AutoMovieEnginePhysicalPlanarPolygon.IPoint): AutoMovieEnginePhysicalPlanarPolygon.IPoint =>
+          AutoMovieEnginePhysicalPlanarPolygon.local(first.frame, AutoMovieEnginePhysicalPlanarPolygon.world(second.frame, p)),
       ),
     ]);
-    const middle: Tools.IFloor = Polygon.world(
+    const middle: AutoMovieEnginePhysicalIcpPlannerTools.IFloor = AutoMovieEnginePhysicalPlanarPolygon.world(
       first.frame,
-      Polygon.centroid(joint),
+      AutoMovieEnginePhysicalPlanarPolygon.centroid(joint),
     );
     const chicken: number = Math.min(Math.max(parameters.chicken, 0.0), 1.0);
     return chicken <= 0.5
-      ? Tools.interpolate(a, middle, chicken * 2.0)
-      : Tools.interpolate(middle, b, (chicken - 0.5) * 2.0);
+      ? AutoMovieEnginePhysicalIcpPlannerTools.interpolate(a, middle, chicken * 2.0)
+      : AutoMovieEnginePhysicalIcpPlannerTools.interpolate(middle, b, (chicken - 0.5) * 2.0);
   }
 }
 
@@ -194,8 +198,8 @@ export namespace AutoMovieEnginePhysicalIcpPlannerCmps {
  */
 function inside(
   side: "left" | "right",
-  offset: Polygon.IPoint,
-): Polygon.IPoint {
+  offset: AutoMovieEnginePhysicalPlanarPolygon.IPoint,
+): AutoMovieEnginePhysicalPlanarPolygon.IPoint {
   return { x: offset.x, y: side === "left" ? -offset.y : offset.y };
 }
 
@@ -207,13 +211,13 @@ function inside(
  */
 function constrain(
   foot: AutoMovieEnginePhysicalIcpPlannerCmps.IFoot,
-  consider: Polygon.IPoint,
-  offset: Polygon.IPoint,
+  consider: AutoMovieEnginePhysicalPlanarPolygon.IPoint,
+  offset: AutoMovieEnginePhysicalPlanarPolygon.IPoint,
   bounds: IConstrainBounds,
   parameters: AutoMovieEnginePhysicalIcpPlannerCmps.IParameters,
-): Polygon.IPoint {
-  const hull: Polygon.IPoint[] = Polygon.hull(foot.polygon);
-  const center: Polygon.IPoint = Polygon.centroid(hull);
+): AutoMovieEnginePhysicalPlanarPolygon.IPoint {
+  const hull: AutoMovieEnginePhysicalPlanarPolygon.IPoint[] = AutoMovieEnginePhysicalPlanarPolygon.hull(foot.polygon);
+  const center: AutoMovieEnginePhysicalPlanarPolygon.IPoint = AutoMovieEnginePhysicalPlanarPolygon.centroid(hull);
   const forward: number = Math.min(
     Math.max(
       parameters.stepLengthFactor * (consider.x - center.x) + offset.x,
@@ -221,7 +225,7 @@ function constrain(
     ),
     bounds.max,
   );
-  return Polygon.project(Polygon.shrink(hull, parameters.safeDistance), {
+  return AutoMovieEnginePhysicalPlanarPolygon.project(AutoMovieEnginePhysicalPlanarPolygon.shrink(hull, parameters.safeDistance), {
     x: center.x + forward,
     y: center.y + offset.y,
   });

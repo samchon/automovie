@@ -84,7 +84,7 @@ import { productionScoreDuckingEnvelope } from "./internal/productionScoreDuckin
 import { mixProductionRoomTone } from "./internal/mixProductionRoomTone";
 import { levelProductionDialogueLine } from "./internal/levelProductionDialogueLine";
 import { AutoMovieEngineRandom } from "../random";
-import { overflowsBinary64 } from "../math/internal/overflowsBinary64";
+import { overflowsBinary64Math } from "../math/internal/overflowsBinary64Math";
 import { AUTOMOVIE_COARTICULATION } from "./constants/AUTOMOVIE_COARTICULATION";
 import { truePeakBetween } from "./internal/truePeakBetween";
 import { AUTOMOVIE_TRUE_PEAK_PHASES } from "./constants/AUTOMOVIE_TRUE_PEAK_PHASES";
@@ -1971,7 +1971,7 @@ export namespace AutoMovieEngineSound {
     value: number,
   ): void {
     pcm[at] += value;
-    if (overflowsBinary64(pcm[at]!))
+    if (overflowsBinary64Math(pcm[at]!))
       throw new Error(
         `Production sound generated production mix overflows the Float32 range at index ${at}.`,
       );

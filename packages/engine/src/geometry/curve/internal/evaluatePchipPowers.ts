@@ -1,4 +1,6 @@
-import { overflowsBinary64 } from "../../../math/internal/overflowsBinary64";
+import {
+  overflowsBinary64Math,
+} from "../../../math/internal/overflowsBinary64Math";
 
 /*
  * Evaluate the local polynomial or one of its derivatives in finite binary64.
@@ -16,7 +18,7 @@ export function evaluatePchipPowers(
         : ((c[0]! * offset + c[1]!) * offset + c[2]!) * offset + c[3]!;
   // Detects overflow of this code's own Horner evaluation, not an invalid
   // input.
-  if (overflowsBinary64(result))
+  if (overflowsBinary64Math(result))
     throw new Error("Spline evaluation must be finite");
   return result;
 }

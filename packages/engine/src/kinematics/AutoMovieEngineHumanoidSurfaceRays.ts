@@ -18,7 +18,7 @@ import type {
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import { AutoMovieHumanoidNeutralBounds } from "./internal/AutoMovieHumanoidNeutralBounds";
-import { resolvePose } from "./internal/resolvePose";
+import { resolvePoseKinematics } from "./internal/resolvePoseKinematics";
 import type { AutoMovieEngineKinematics } from "./AutoMovieEngineKinematics";
 import { AutoMovieEnginePhysics } from "../physics/AutoMovieEnginePhysics";
 
@@ -62,7 +62,7 @@ export namespace AutoMovieEngineHumanoidSurfaceRays {
       );
     }
     const rest: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = new Map();
-    for (const resolved of resolvePose(
+    for (const resolved of resolvePoseKinematics(
       { skeleton: skeleton.id, root: null, joints: [] },
       skeleton,
     ))

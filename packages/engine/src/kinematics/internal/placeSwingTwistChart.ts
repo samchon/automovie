@@ -1,8 +1,6 @@
 import type {
   IAutoMovieAxisFrame,
   IAutoMoviePreparedJointRotationFrame,
-  IAutoMoviePreparedJointRotationFrame,
-  IAutoMoviePreparedJointRotationFrame,
   IAutoMovieQuaternion,
   IAutoMovieSwingTwistBasis,
   IAutoMovieSwingTwistChartPosition,

@@ -13,8 +13,12 @@ import type {
 
 import { AutoMovieEngineDefaultJointAxes } from "../../kinematics/AutoMovieEngineDefaultJointAxes";
 import { AutoMovieEngineHingedArmSwivel } from "../../kinematics/AutoMovieEngineHingedArmSwivel";
-import { decomposeJointRotationOnBasis } from "../../kinematics/internal/decomposeJointRotationOnBasis";
-import { jointToQuaternionOnBasis } from "../../kinematics/internal/jointToQuaternionOnBasis";
+import {
+  decomposeJointRotationOnBasisKinematicsJointRotation,
+} from "../../kinematics/internal/decomposeJointRotationOnBasisKinematicsJointRotation";
+import {
+  jointToQuaternionOnBasisKinematicsJointRotation,
+} from "../../kinematics/internal/jointToQuaternionOnBasisKinematicsJointRotation";
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
@@ -101,14 +105,14 @@ export function continueHingedOrientation(
   );
   const lower: IAutoMovieJointPose = workspace.clamp({
     bone: props.chain.lower,
-    ...decomposeJointRotationOnBasis.run(
+    ...decomposeJointRotationOnBasisKinematicsJointRotation.run(
       harmonic.lower,
       lowerBasis,
       props.restFrames?.[props.chain.lower],
       prepared.lowerDomain,
     ),
   });
-  const lowerRotation: IAutoMovieQuaternion = jointToQuaternionOnBasis.run(
+  const lowerRotation: IAutoMovieQuaternion = jointToQuaternionOnBasisKinematicsJointRotation.run(
     lower,
     lowerBasis,
     props.restFrames?.[props.chain.lower],
@@ -165,7 +169,7 @@ export function continueHingedOrientation(
     > = poseAt(swivel);
     const upper: IAutoMovieJointPose = workspace.clamp({
       bone: props.chain.upper,
-      ...decomposeJointRotationOnBasis.run(
+      ...decomposeJointRotationOnBasisKinematicsJointRotation.run(
         raw.upper,
         upperBasis,
         props.restFrames?.[props.chain.upper],

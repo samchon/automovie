@@ -1,14 +1,16 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { overflowsBinary64 } from "../../math/internal/overflowsBinary64";
+import {
+  overflowsBinary64Math,
+} from "../../math/internal/overflowsBinary64Math";
 
 /*
  * Whether a vector this code computed is still representable binary64.
  */
 export function representableVector(vector: IAutoMovieVector3): boolean {
   return !(
-    overflowsBinary64(vector.x) ||
-    overflowsBinary64(vector.y) ||
-    overflowsBinary64(vector.z)
+    overflowsBinary64Math(vector.x) ||
+    overflowsBinary64Math(vector.y) ||
+    overflowsBinary64Math(vector.z)
   );
 }

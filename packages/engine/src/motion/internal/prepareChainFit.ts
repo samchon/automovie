@@ -11,10 +11,18 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieEngineKinematics } from "../../kinematics/AutoMovieEngineKinematics";
-import { jointToQuaternionOnBasis } from "../../kinematics/internal/jointToQuaternionOnBasis";
-import { prepareSkeletonPoseResolution } from "../../kinematics/internal/prepareSkeletonPoseResolution";
-import { skeletonJointAxes } from "../../kinematics/internal/skeletonJointAxes";
-import { twoBoneChainArticulation } from "../../kinematics/internal/twoBoneChainArticulation";
+import {
+  jointToQuaternionOnBasisKinematicsJointRotation,
+} from "../../kinematics/internal/jointToQuaternionOnBasisKinematicsJointRotation";
+import {
+  prepareSkeletonPoseResolutionSkeletonPose,
+} from "../../kinematics/internal/prepareSkeletonPoseResolutionSkeletonPose";
+import {
+  skeletonJointAxesKinematics,
+} from "../../kinematics/internal/skeletonJointAxesKinematics";
+import {
+  twoBoneChainArticulationKinematicsChains,
+} from "../../kinematics/internal/twoBoneChainArticulationKinematicsChains";
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { prepareChainFitRig } from "./prepareChainFitRig";
 import { resolveBoneMap } from "./resolveBoneMap";
@@ -54,7 +62,7 @@ export function prepareChainFit(
     IAutoMovieResolvedBone
   >,
   resolution: IAutoMoviePoseResolution = AutoMovieEngineKinematics.preparePoseResolution(),
-  poseResolution?: prepareSkeletonPoseResolution.IRig,
+  poseResolution?: prepareSkeletonPoseResolutionSkeletonPose.IRig,
   fixed?: prepareChainFit.IWorkspace,
   plant?: () => IAutoMoviePreparedChainPlant | null,
 ): prepareChainFit.IWorkspace {
@@ -63,7 +71,7 @@ export function prepareChainFit(
     jointAxes:
       fixed?.props.jointAxes ??
       poseResolution?.jointAxes ??
-      skeletonJointAxes(source.skeleton, source.jointAxes),
+      skeletonJointAxesKinematics(source.skeleton, source.jointAxes),
   };
   // A caller that holds the rig's chain constants and the pose's frame of
   // the chain root's parent places the chain itself (`placeChainPlant`);
@@ -77,7 +85,7 @@ export function prepareChainFit(
   let reading: prepareChainFit.IReading | undefined;
   let referenceLower: IAutoMovieResolvedBone | undefined;
   let articulation:
-    | twoBoneChainArticulation.IPrepared | null
+    | twoBoneChainArticulationKinematicsChains.IPrepared | null
     | undefined;
   let authoredContinuity: number | undefined;
   let retainedJoints: readonly IAutoMovieJointPose[] | undefined;
@@ -93,7 +101,7 @@ export function prepareChainFit(
         if (sourceAdmitted || reading !== undefined) return;
         if (
           poseResolution === undefined ||
-          !prepareSkeletonPoseResolution.admitSource(
+          !prepareSkeletonPoseResolutionSkeletonPose.admitSource(
             poseResolution,
             props.pose,
             resolution,
@@ -104,12 +112,12 @@ export function prepareChainFit(
       }),
     articulation:
       fixed?.articulation ??
-      ((): twoBoneChainArticulation.IPrepared | null => {
+      ((): twoBoneChainArticulationKinematicsChains.IPrepared | null => {
         if (articulation === undefined)
           articulation =
             prepared === null
               ? null
-              : twoBoneChainArticulation.prepare({
+              : twoBoneChainArticulationKinematicsChains.prepare({
                   upper: prepared.upper,
                   lower: prepared.lower,
                   end: prepared.end,
@@ -140,7 +148,7 @@ export function prepareChainFit(
       let reference: IAutoMovieQuaternion | undefined = prior.get(bone);
       if (reference === undefined) {
         reference = AutoMovieEngineQuaternion.normalize(
-          jointToQuaternionOnBasis.run(
+          jointToQuaternionOnBasisKinematicsJointRotation.run(
             workspace.read().referenceAngles.get(bone) ?? {
               bone,
               flexion: null,
@@ -166,7 +174,7 @@ export function prepareChainFit(
       function distance(bone: AutoMovieHumanoidBone): number {
         return workspace.continuity(
           bone,
-          jointToQuaternionOnBasis.run(
+          jointToQuaternionOnBasisKinematicsJointRotation.run(
             angles.get(bone) ?? {
               bone,
               flexion: null,
@@ -320,7 +328,7 @@ export namespace prepareChainFit {
      * Fixed source triangle geometry, read only at the first original analytic
      * solve; each target owns its own reach geometry.
      */
-    articulation(): twoBoneChainArticulation.IPrepared | null;
+    articulation(): twoBoneChainArticulationKinematicsChains.IPrepared | null;
 
     /*
      * Fresh pose and joint array with the fixed source's ordered non-bend

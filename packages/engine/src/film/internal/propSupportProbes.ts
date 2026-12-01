@@ -4,7 +4,7 @@ import {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { midpoint } from "../../math/internal/midpoint";
+import { midpointMath } from "../../math/internal/midpointMath";
 import { AutoMovieEngineSpace } from "../../space/index";
 
 /*
@@ -66,9 +66,9 @@ function footprintProbes(bounds: IAutoMoviePropBox): IAutoMovieVector3[] {
     { x: bounds.max.x, y: 0, z: bounds.max.z },
     { x: bounds.min.x, y: 0, z: bounds.max.z },
     {
-      x: midpoint(bounds.min.x, bounds.max.x),
+      x: midpointMath(bounds.min.x, bounds.max.x),
       y: 0,
-      z: midpoint(bounds.min.z, bounds.max.z),
+      z: midpointMath(bounds.min.z, bounds.max.z),
     },
   ];
 }

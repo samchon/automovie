@@ -32,8 +32,8 @@ import { IAutoMovieEngineIdentityFormationSlotState } from "../constants/IAutoMo
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { readGroundHeight } from "../space/world/internal/readGroundHeight";
-import { lerp } from "../math/internal/lerp";
-import { seededValue } from "../math/internal/seededValue";
+import { lerpEnvelope } from "../math/internal/lerpEnvelope";
+import { seededValueMath } from "../math/internal/seededValueMath";
 import { AutoMovieEngineText } from "../text/AutoMovieEngineText";
 import { AutoMovieEngineMotionSampling } from "../motion/AutoMovieEngineMotionSampling";
 
@@ -415,7 +415,7 @@ export namespace AutoMovieEnginePopulationFormation {
       model: formation.model,
       position: member.position,
       facingDeg: formation.facingDeg,
-      motionPhase: seededValue(formation.seed, slot, 0x70686173),
+      motionPhase: seededValueMath(formation.seed, slot, 0x70686173),
     };
   }
 
@@ -606,22 +606,22 @@ export namespace AutoMovieEnginePopulationFormation {
         );
         return {
           translation: {
-            x: lerp(cue.from.translation.x, cue.to.translation.x, progress),
-            y: lerp(cue.from.translation.y, cue.to.translation.y, progress),
-            z: lerp(cue.from.translation.z, cue.to.translation.z, progress),
+            x: lerpEnvelope(cue.from.translation.x, cue.to.translation.x, progress),
+            y: lerpEnvelope(cue.from.translation.y, cue.to.translation.y, progress),
+            z: lerpEnvelope(cue.from.translation.z, cue.to.translation.z, progress),
           },
-          facingOffsetDeg: lerp(
+          facingOffsetDeg: lerpEnvelope(
             cue.from.facingOffsetDeg,
             cue.to.facingOffsetDeg,
             progress,
           ),
           spacingScale: {
-            lateral: lerp(
+            lateral: lerpEnvelope(
               cue.from.spacingScale.lateral,
               cue.to.spacingScale.lateral,
               progress,
             ),
-            depth: lerp(
+            depth: lerpEnvelope(
               cue.from.spacingScale.depth,
               cue.to.spacingScale.depth,
               progress,
@@ -709,11 +709,11 @@ export namespace AutoMovieEnginePopulationFormation {
         return {
           present: cue.from.present,
           offset: {
-            x: lerp(cue.from.offset.x, cue.to.offset.x, progress),
-            y: lerp(cue.from.offset.y, cue.to.offset.y, progress),
-            z: lerp(cue.from.offset.z, cue.to.offset.z, progress),
+            x: lerpEnvelope(cue.from.offset.x, cue.to.offset.x, progress),
+            y: lerpEnvelope(cue.from.offset.y, cue.to.offset.y, progress),
+            z: lerpEnvelope(cue.from.offset.z, cue.to.offset.z, progress),
           },
-          facingOffsetDeg: lerp(
+          facingOffsetDeg: lerpEnvelope(
             cue.from.facingOffsetDeg,
             cue.to.facingOffsetDeg,
             progress,
@@ -824,8 +824,8 @@ export namespace AutoMovieEnginePopulationFormation {
     progress: number,
   ): ILocalPoint {
     return {
-      x: lerp(from.x, to.x, progress),
-      z: lerp(from.z, to.z, progress),
+      x: lerpEnvelope(from.x, to.x, progress),
+      z: lerpEnvelope(from.z, to.z, progress),
     };
   }
 
@@ -851,7 +851,7 @@ export namespace AutoMovieEnginePopulationFormation {
     function deviation(salt: number, bound: number): number {
       return bound === 0
         ? 0
-        : (seededValue(formation.seed, slot, salt) * 2 - 1) * bound;
+        : (seededValueMath(formation.seed, slot, salt) * 2 - 1) * bound;
     }
     return {
       x: point.x + deviation(0x64726573, dressing.lateral),
@@ -899,10 +899,10 @@ export namespace AutoMovieEnginePopulationFormation {
       });
     }
     const radius: number =
-      Math.sqrt(seededValue(formation.seed, layout.seed, slot, 0)) *
+      Math.sqrt(seededValueMath(formation.seed, layout.seed, slot, 0)) *
       layout.radius;
     const angle: number =
-      seededValue(formation.seed, layout.seed, slot, 1) * Math.PI * 2;
+      seededValueMath(formation.seed, layout.seed, slot, 1) * Math.PI * 2;
     return {
       x: Math.cos(angle) * radius,
       z: Math.sin(angle) * radius,

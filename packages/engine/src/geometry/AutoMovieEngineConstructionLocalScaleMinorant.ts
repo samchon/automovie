@@ -3,7 +3,7 @@ import type {
   IAutoMovieConstructionLocalScaleMinorantResultRefused,
 } from "@automovie/interface";
 
-import { adjacentFloat64 } from "../math/internal/adjacentFloat64";
+import { adjacentFloat64Math } from "../math/internal/adjacentFloat64Math";
 
 /**
  * IAutoMovieConstructionLocalScaleMinorant.Certify one uniform attenuation of a
@@ -107,7 +107,7 @@ export namespace AutoMovieEngineConstructionLocalScaleMinorant {
         limitingIndices = [cap.index];
       } else if (quotient === ratio) limitingIndices.push(cap.index);
     }
-    const alpha: number = violated ? adjacentFloat64(ratio, false) : 1;
+    const alpha: number = violated ? adjacentFloat64Math(ratio, false) : 1;
     if (alpha <= 0 || alpha > 1)
       return refuse(
         "alpha",

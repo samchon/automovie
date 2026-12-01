@@ -4,11 +4,19 @@ import type { AutoMovieEngineXpbdBody } from "./AutoMovieEngineXpbdBody";
 import type { AutoMovieEngineXpbdJoint } from "./AutoMovieEngineXpbdJoint";
 import type { AutoMovieEngineXpbdSupportRows } from "./AutoMovieEngineXpbdSupportRows";
 import type { AutoMovieEngineXpbdWorld } from "./AutoMovieEngineXpbdWorld";
-import { readXpbdArticulationContactResponse as ContactResponse } from "./internal/readXpbdArticulationContactResponse";
-import { solveXpbdArticulation as Articulation } from "./internal/solveXpbdArticulation";
-import { solveXpbdArticulationContacts as Contacts } from "./internal/solveXpbdArticulationContacts";
-import { solveXpbdArticulationResponse as Response } from "./internal/solveXpbdArticulationResponse";
-import { solveXpbdArticulationTask as Task } from "./internal/solveXpbdArticulationTask";
+import {
+  readXpbdArticulationContactResponse,
+} from "./internal/readXpbdArticulationContactResponse";
+import { solveXpbdArticulation } from "./internal/solveXpbdArticulation";
+import {
+  solveXpbdArticulationContacts,
+} from "./internal/solveXpbdArticulationContacts";
+import {
+  solveXpbdArticulationResponse,
+} from "./internal/solveXpbdArticulationResponse";
+import {
+  solveXpbdArticulationTask,
+} from "./internal/solveXpbdArticulationTask";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 
 /**
@@ -380,7 +388,7 @@ export namespace AutoMovieEngineXpbdArticulation {
    * @returns The factor, or null when a joint or root inertia is singular.
    */
   export function factor(tree: ITree, h: number): IFactor | null {
-    return Response.factor(tree, h);
+    return solveXpbdArticulationResponse.factor(tree, h);
   }
 
   /**
@@ -400,7 +408,7 @@ export namespace AutoMovieEngineXpbdArticulation {
     external?: IExternal,
     joint?: IJointImpulse,
   ): IResponse {
-    return Response.propagate(tree, factored, drive, external, joint);
+    return solveXpbdArticulationResponse.propagate(tree, factored, drive, external, joint);
   }
 
   /**
@@ -417,7 +425,7 @@ export namespace AutoMovieEngineXpbdArticulation {
     body: AutoMovieEngineXpbdBody,
     origin: IAutoMovieVector3,
   ): number[] {
-    return Response.spatialInertia(body, origin);
+    return solveXpbdArticulationResponse.spatialInertia(body, origin);
   }
 
   /**
@@ -451,7 +459,7 @@ export namespace AutoMovieEngineXpbdArticulation {
     change: readonly number[],
     point: IAutoMovieVector3,
   ): IAutoMovieVector3 {
-    return Response.pointChange(change, point);
+    return solveXpbdArticulationResponse.pointChange(change, point);
   }
 
   /**
@@ -497,7 +505,7 @@ export namespace AutoMovieEngineXpbdArticulation {
     body: AutoMovieEngineXpbdBody,
     objective: AutoMovieEngineXpbdWorld.IObjective,
   ): number[] {
-    return ContactResponse.objectiveRow(row, point, body, objective);
+    return readXpbdArticulationContactResponse.objectiveRow(row, point, body, objective);
   }
 
   /**
@@ -523,7 +531,7 @@ export namespace AutoMovieEngineXpbdArticulation {
     task?: AutoMovieEngineXpbdWorld.IRootTask,
     warm?: AutoMovieEngineXpbdSupportRows.IWarm,
   ): IHeld {
-    return Contacts.solve(tree, factored, base, contacts, h, task, warm);
+    return solveXpbdArticulationContacts.solve(tree, factored, base, contacts, h, task, warm);
   }
 
   /**
@@ -536,7 +544,7 @@ export namespace AutoMovieEngineXpbdArticulation {
     x: readonly number[],
     set: ISet,
   ): IHeld {
-    return ContactResponse.combine(base, responses, x, set);
+    return readXpbdArticulationContactResponse.combine(base, responses, x, set);
   }
 
   /**
@@ -597,7 +605,7 @@ export namespace AutoMovieEngineXpbdArticulation {
     task: AutoMovieEngineXpbdWorld.IRootTask,
     warm: AutoMovieEngineXpbdSupportRows.IWarm,
   ): IHeld | null {
-    return Task.solveTask(tree, factored, base, set, h, task, warm, propagate);
+    return solveXpbdArticulationTask.solveTask(tree, factored, base, set, h, task, warm, propagate);
   }
   /**
    * Solve every motor-driven tree's motors at once and return the joints
@@ -622,7 +630,7 @@ export namespace AutoMovieEngineXpbdArticulation {
     >,
     warm: Map<AutoMovieEngineXpbdBody, AutoMovieEngineXpbdSupportRows.IWarm>,
   ): readonly AutoMovieEngineXpbdJoint[] {
-    return Articulation.motors(joints, h, contacts, tasks, warm);
+    return solveXpbdArticulation.motors(joints, h, contacts, tasks, warm);
   }
 
   /**
@@ -649,7 +657,7 @@ export namespace AutoMovieEngineXpbdArticulation {
     point: IAutoMovieVector3,
     impulse: IAutoMovieVector3,
   ): void {
-    Articulation.impulse(joints, body, point, impulse);
+    solveXpbdArticulation.impulse(joints, body, point, impulse);
   }
 
   /**
@@ -660,15 +668,15 @@ export namespace AutoMovieEngineXpbdArticulation {
    * @returns The forest's nodes and the joints outside it.
    */
   export function forest(joints: readonly AutoMovieEngineXpbdJoint[]): IForest {
-    return Articulation.forest(joints);
+    return solveXpbdArticulation.forest(joints);
   }
 
   /** The node's root. */
-  export function root(node: Articulation.INode): Articulation.INode {
+  export function root(node: solveXpbdArticulation.INode): solveXpbdArticulation.INode {
     /*
      * The node's root.
      */
-    let top: Articulation.INode = node;
+    let top: solveXpbdArticulation.INode = node;
     while (top.parent !== undefined) top = top.parent;
     return top;
   }
@@ -681,6 +689,6 @@ export namespace AutoMovieEngineXpbdArticulation {
     top: INode,
     joints?: AutoMovieEngineXpbdJoint[],
   ): ITree {
-    return Articulation.build(top, joints);
+    return solveXpbdArticulation.build(top, joints);
   }
 }

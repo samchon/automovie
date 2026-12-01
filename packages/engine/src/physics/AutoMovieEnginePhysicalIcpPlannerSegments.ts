@@ -7,8 +7,12 @@
 // computeSecondSegment l.358-365, initializeSpline l.376-381,
 // computeThirdSegment l.383-395, updateSplineBoundaries l.404-418 and the
 // frame interpolations l.423-446.
-import { AutoMovieEnginePhysicalIcpPlannerTools as Tools } from "./AutoMovieEnginePhysicalIcpPlannerTools";
-import type { AutoMovieEnginePhysicalPlanarPolygon as Polygon } from "./AutoMovieEnginePhysicalPlanarPolygon";
+import {
+  AutoMovieEnginePhysicalIcpPlannerTools,
+} from "./AutoMovieEnginePhysicalIcpPlannerTools";
+import type {
+  AutoMovieEnginePhysicalPlanarPolygon,
+} from "./AutoMovieEnginePhysicalPlanarPolygon";
 
 /**
  * IHMC's 201903 single-support capture-point trajectory with two pivots
@@ -59,10 +63,10 @@ export namespace AutoMovieEnginePhysicalIcpPlannerSegments {
     endOfSpline: number;
 
     /** The boundary points in the support sole's coordinates. */
-    sole: ICopies<Polygon.IPoint, Tools.IAttached>;
+    sole: ICopies<AutoMovieEnginePhysicalPlanarPolygon.IPoint, AutoMovieEnginePhysicalIcpPlannerTools.IAttached>;
 
     /** The boundary points on the floor. */
-    world: ICopies<Tools.IFloor, Tools.IState>;
+    world: ICopies<AutoMovieEnginePhysicalIcpPlannerTools.IFloor, AutoMovieEnginePhysicalIcpPlannerTools.IState>;
   }
 
   /**
@@ -107,25 +111,25 @@ export namespace AutoMovieEnginePhysicalIcpPlannerSegments {
         start = Math.min(input.onInitial - (end - input.onInitial), 0.0);
       }
     }
-    const world: ICopies<Tools.IFloor, Tools.IState> = {
+    const world: ICopies<AutoMovieEnginePhysicalIcpPlannerTools.IFloor, AutoMovieEnginePhysicalIcpPlannerTools.IState> = {
       initialIcp: { ...input.initialIcp },
       initialCmp: { ...input.initialCmp },
       finalCmp: { ...input.finalCmp },
-      start: Tools.capturePoint(
+      start: AutoMovieEnginePhysicalIcpPlannerTools.capturePoint(
         input.omega,
         start,
         input.initialIcp,
         input.initialCmp,
       ),
-      end: Tools.capturePoint(
+      end: AutoMovieEnginePhysicalIcpPlannerTools.capturePoint(
         input.omega,
         end - input.onInitial,
         input.finalCorner,
         input.finalCmp,
       ),
     };
-    function point(p: Tools.IFloor): Polygon.IPoint {
-      return Tools.attach(input.sole, { position: p, velocity: { x: 0, z: 0 } })
+    function point(p: AutoMovieEnginePhysicalIcpPlannerTools.IFloor): AutoMovieEnginePhysicalPlanarPolygon.IPoint {
+      return AutoMovieEnginePhysicalIcpPlannerTools.attach(input.sole, { position: p, velocity: { x: 0, z: 0 } })
         .position;
     }
     return {
@@ -137,8 +141,8 @@ export namespace AutoMovieEnginePhysicalIcpPlannerSegments {
         initialIcp: point(world.initialIcp),
         initialCmp: point(world.initialCmp),
         finalCmp: point(world.finalCmp),
-        start: Tools.attach(input.sole, world.start),
-        end: Tools.attach(input.sole, world.end),
+        start: AutoMovieEnginePhysicalIcpPlannerTools.attach(input.sole, world.start),
+        end: AutoMovieEnginePhysicalIcpPlannerTools.attach(input.sole, world.end),
       },
       world,
     };
@@ -163,38 +167,38 @@ export namespace AutoMovieEnginePhysicalIcpPlannerSegments {
   export function compute(
     segments: ISegments,
     time: number,
-    sole: Polygon.IFrame,
-  ): Tools.IState {
+    sole: AutoMovieEnginePhysicalPlanarPolygon.IFrame,
+  ): AutoMovieEnginePhysicalIcpPlannerTools.IState {
     const t: number = Math.min(Math.max(time, 0.0), segments.total);
     const progression: number =
       segments.total <= 1.0e-7 ? 1.0 : t / segments.total;
-    const w: ICopies<Tools.IFloor, Tools.IState> = segments.world;
-    const s: ICopies<Tools.IFloor, Tools.IState> = carry(segments.sole, sole);
+    const w: ICopies<AutoMovieEnginePhysicalIcpPlannerTools.IFloor, AutoMovieEnginePhysicalIcpPlannerTools.IState> = segments.world;
+    const s: ICopies<AutoMovieEnginePhysicalIcpPlannerTools.IFloor, AutoMovieEnginePhysicalIcpPlannerTools.IState> = carry(segments.sole, sole);
     if (t <= segments.startOfSpline)
-      return Tools.blend(
-        Tools.capturePoint(segments.omega, t, s.initialIcp, s.initialCmp),
-        Tools.capturePoint(segments.omega, t, w.initialIcp, w.initialCmp),
+      return AutoMovieEnginePhysicalIcpPlannerTools.blend(
+        AutoMovieEnginePhysicalIcpPlannerTools.capturePoint(segments.omega, t, s.initialIcp, s.initialCmp),
+        AutoMovieEnginePhysicalIcpPlannerTools.capturePoint(segments.omega, t, w.initialIcp, w.initialCmp),
         progression,
       );
     if (t >= segments.endOfSpline) {
       const after: number = t - segments.endOfSpline;
-      return Tools.blend(
-        Tools.capturePoint(segments.omega, after, s.end.position, s.finalCmp),
-        Tools.capturePoint(segments.omega, after, w.end.position, w.finalCmp),
+      return AutoMovieEnginePhysicalIcpPlannerTools.blend(
+        AutoMovieEnginePhysicalIcpPlannerTools.capturePoint(segments.omega, after, s.end.position, s.finalCmp),
+        AutoMovieEnginePhysicalIcpPlannerTools.capturePoint(segments.omega, after, w.end.position, w.finalCmp),
         progression,
       );
     }
-    const from: Tools.IState = Tools.blend(
+    const from: AutoMovieEnginePhysicalIcpPlannerTools.IState = AutoMovieEnginePhysicalIcpPlannerTools.blend(
       s.start,
       w.start,
       segments.startOfSpline / segments.total,
     );
-    const to: Tools.IState = Tools.blend(
+    const to: AutoMovieEnginePhysicalIcpPlannerTools.IState = AutoMovieEnginePhysicalIcpPlannerTools.blend(
       s.end,
       w.end,
       segments.endOfSpline / segments.total,
     );
-    return Tools.cubic(
+    return AutoMovieEnginePhysicalIcpPlannerTools.cubic(
       {
         duration: segments.endOfSpline - segments.startOfSpline,
         initial: from.position,
@@ -224,19 +228,19 @@ export namespace AutoMovieEnginePhysicalIcpPlannerSegments {
     minimumTimeOnFinal: number;
 
     /** The initial capture point. */
-    initialIcp: Tools.IFloor;
+    initialIcp: AutoMovieEnginePhysicalIcpPlannerTools.IFloor;
 
     /** The exit corner point. */
-    finalCorner: Tools.IFloor;
+    finalCorner: AutoMovieEnginePhysicalIcpPlannerTools.IFloor;
 
     /** The entry pivot. */
-    initialCmp: Tools.IFloor;
+    initialCmp: AutoMovieEnginePhysicalIcpPlannerTools.IFloor;
 
     /** The exit pivot. */
-    finalCmp: Tools.IFloor;
+    finalCmp: AutoMovieEnginePhysicalIcpPlannerTools.IFloor;
 
     /** The support sole's frame as the plan is made. */
-    sole: Polygon.IFrame;
+    sole: AutoMovieEnginePhysicalPlanarPolygon.IFrame;
   }
 }
 
@@ -245,23 +249,23 @@ export namespace AutoMovieEnginePhysicalIcpPlannerSegments {
  */
 function carry(
   copies: AutoMovieEnginePhysicalIcpPlannerSegments.ICopies<
-    Polygon.IPoint,
-    Tools.IAttached
+    AutoMovieEnginePhysicalPlanarPolygon.IPoint,
+    AutoMovieEnginePhysicalIcpPlannerTools.IAttached
   >,
-  sole: Polygon.IFrame,
+  sole: AutoMovieEnginePhysicalPlanarPolygon.IFrame,
 ): AutoMovieEnginePhysicalIcpPlannerSegments.ICopies<
-  Tools.IFloor,
-  Tools.IState
+  AutoMovieEnginePhysicalIcpPlannerTools.IFloor,
+  AutoMovieEnginePhysicalIcpPlannerTools.IState
 > {
-  function point(p: Polygon.IPoint): Tools.IFloor {
-    return Tools.detach(sole, { position: p, velocity: { x: 0, y: 0 } })
+  function point(p: AutoMovieEnginePhysicalPlanarPolygon.IPoint): AutoMovieEnginePhysicalIcpPlannerTools.IFloor {
+    return AutoMovieEnginePhysicalIcpPlannerTools.detach(sole, { position: p, velocity: { x: 0, y: 0 } })
       .position;
   }
   return {
     initialIcp: point(copies.initialIcp),
     initialCmp: point(copies.initialCmp),
     finalCmp: point(copies.finalCmp),
-    start: Tools.detach(sole, copies.start),
-    end: Tools.detach(sole, copies.end),
+    start: AutoMovieEnginePhysicalIcpPlannerTools.detach(sole, copies.start),
+    end: AutoMovieEnginePhysicalIcpPlannerTools.detach(sole, copies.end),
   };
 }

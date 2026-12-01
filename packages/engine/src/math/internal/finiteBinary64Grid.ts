@@ -1,6 +1,6 @@
 import type { IAutoMovieBinary64Dyadic } from "@automovie/interface";
 
-import { decomposeFiniteBinary64 } from "./decomposeFiniteBinary64";
+import { decomposeFiniteBinary64Math } from "./decomposeFiniteBinary64Math";
 
 /*
  * Place a fixed population of finite doubles on its finest nonzero dyadic
@@ -14,7 +14,7 @@ import { decomposeFiniteBinary64 } from "./decomposeFiniteBinary64";
  */
 export function finiteBinary64Grid(values: readonly number[]): bigint[] {
   const numbers: IAutoMovieBinary64Dyadic[] = values.map(
-    (value: number): IAutoMovieBinary64Dyadic => decomposeFiniteBinary64(value),
+    (value: number): IAutoMovieBinary64Dyadic => decomposeFiniteBinary64Math(value),
   );
   let commonExponent: number = Infinity;
   for (const { significand, exponent } of numbers)

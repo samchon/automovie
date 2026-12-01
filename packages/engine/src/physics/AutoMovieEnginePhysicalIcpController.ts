@@ -12,9 +12,13 @@
 // l.38-41, l.61-64, l.118-129 and l.145-148, ICPControlGains.java l.10-13,
 // IntegratorGains.java (ihmc-robotics-toolkit) l.7-9 and
 // WalkingControllerParameters.java l.616-619.
-import { AutoMovieEnginePhysicalAngularMomentumIntegrator as Integrator } from "./AutoMovieEnginePhysicalAngularMomentumIntegrator";
+import {
+  AutoMovieEnginePhysicalAngularMomentumIntegrator,
+} from "./AutoMovieEnginePhysicalAngularMomentumIntegrator";
 import type { AutoMovieEnginePhysicalBalanceTypes } from "./AutoMovieEnginePhysicalBalanceTypes";
-import type { AutoMovieEnginePhysicalPlanarPolygon as Polygon } from "./AutoMovieEnginePhysicalPlanarPolygon";
+import type {
+  AutoMovieEnginePhysicalPlanarPolygon,
+} from "./AutoMovieEnginePhysicalPlanarPolygon";
 import { AutoMovieEnginePhysicalBalance } from "./AutoMovieEnginePhysicalBalance";
 
 /**
@@ -72,29 +76,29 @@ export namespace AutoMovieEnginePhysicalIcpController {
       ...AutoMovieEnginePhysicalIcpController.ZULU,
       ...input.parameters,
     };
-    const velocity: Polygon.IPoint = input.desiredVelocity;
+    const velocity: AutoMovieEnginePhysicalPlanarPolygon.IPoint = input.desiredVelocity;
 
     // The centre of mass's velocity omega (xi - c) (l.302;
     // CapturePointTools l.378-383).
-    const comVelocity: Polygon.IPoint = {
+    const comVelocity: AutoMovieEnginePhysicalPlanarPolygon.IPoint = {
       x: (input.capture.x - input.center.x) * input.omega,
       y: (input.capture.y - input.center.y) * input.omega,
     };
 
     // The perfect pivot x_ICP - x_ICP' / omega0 and centre of pressure with no
     // planned centre of pressure and a zero offset (l.304-308).
-    const perfectCop: Polygon.IPoint = {
+    const perfectCop: AutoMovieEnginePhysicalPlanarPolygon.IPoint = {
       x: velocity.x * (-1 / input.omega) + input.desired.x,
       y: velocity.y * (-1 / input.omega) + input.desired.y,
     };
 
     // The dead-banded error (l.315-317, l.339-351).
-    const raw: Polygon.IPoint = {
+    const raw: AutoMovieEnginePhysicalPlanarPolygon.IPoint = {
       x: input.capture.x - input.desired.x,
       y: input.capture.y - input.desired.y,
     };
     const magnitude: number = Math.hypot(raw.x, raw.y);
-    const error: Polygon.IPoint =
+    const error: AutoMovieEnginePhysicalPlanarPolygon.IPoint =
       magnitude <= p.deadband
         ? { x: 0, y: 0 }
         : {
@@ -114,7 +118,7 @@ export namespace AutoMovieEnginePhysicalIcpController {
           ? Math.sqrt(2.0 * (p.kpOrthogonal + 1.0) * (p.kpOrthogonal + 1.0))
           : Math.hypot(p.kpParallel + 1.0, p.kpOrthogonal + 1.0))
       : 1.0;
-    const feedback: Polygon.IPoint = {
+    const feedback: AutoMovieEnginePhysicalPlanarPolygon.IPoint = {
       x: gains[0][0] * error.x + gains[0][1] * error.y,
       y: gains[1][0] * error.x + gains[1][1] * error.y,
     };
@@ -154,13 +158,13 @@ export namespace AutoMovieEnginePhysicalIcpController {
 
     // The new solution only when solved (l.418-434, l.447-460), and the
     // integrator after the solve.
-    const copDelta: Polygon.IPoint = solution
+    const copDelta: AutoMovieEnginePhysicalPlanarPolygon.IPoint = solution
       ? solution.cop
       : { ...input.state.copDelta };
-    const cmpDelta: Polygon.IPoint = solution
+    const cmpDelta: AutoMovieEnginePhysicalPlanarPolygon.IPoint = solution
       ? solution.cmp
       : { ...input.state.cmpDelta };
-    const integrator: Integrator.IState = Integrator.advance({
+    const integrator: AutoMovieEnginePhysicalAngularMomentumIntegrator.IState = AutoMovieEnginePhysicalAngularMomentumIntegrator.advance({
       state: input.state.integrator,
       desiredVelocity: velocity,
       velocity: comVelocity,
@@ -176,14 +180,14 @@ export namespace AutoMovieEnginePhysicalIcpController {
     });
 
     // The outputs with zero alphas (l.490-504).
-    const cop: Polygon.IPoint = {
+    const cop: AutoMovieEnginePhysicalPlanarPolygon.IPoint = {
       x: perfectCop.x + copDelta.x,
       y: perfectCop.y + copDelta.y,
     };
     // The caller's guard (LinearMomentumRateControlModule l.569-598): a
     // pendulum at rest, omega zero, has no perfect pivot, `-1 / omega` being
     // unbounded, so the pivot is the capture point itself.
-    const cmp: Polygon.IPoint =
+    const cmp: AutoMovieEnginePhysicalPlanarPolygon.IPoint =
       input.omega === 0
         ? { ...input.capture }
         : {
@@ -210,19 +214,19 @@ export namespace AutoMovieEnginePhysicalIcpController {
     state: Readonly<IState>;
 
     /** The support polygon's vertices, metres, in any order. */
-    support: readonly Polygon.IPoint[];
+    support: readonly AutoMovieEnginePhysicalPlanarPolygon.IPoint[];
 
     /** The planned capture point, metres. */
-    desired: Polygon.IPoint;
+    desired: AutoMovieEnginePhysicalPlanarPolygon.IPoint;
 
     /** The planned capture point's rate, metres per second. */
-    desiredVelocity: Polygon.IPoint;
+    desiredVelocity: AutoMovieEnginePhysicalPlanarPolygon.IPoint;
 
     /** The measured capture point, metres. */
-    capture: Polygon.IPoint;
+    capture: AutoMovieEnginePhysicalPlanarPolygon.IPoint;
 
     /** The centre of mass, metres. */
-    center: Polygon.IPoint;
+    center: AutoMovieEnginePhysicalPlanarPolygon.IPoint;
 
     /** The pendulum's natural rate, per second. */
     omega: number;
@@ -241,13 +245,13 @@ export namespace AutoMovieEnginePhysicalIcpController {
      * `feedbackCoPDelta` and the solver's previous solution, which change
      * together (l.451-457, `ICPControllerQPSolver` l.582-591).
      */
-    copDelta: Polygon.IPoint;
+    copDelta: AutoMovieEnginePhysicalPlanarPolygon.IPoint;
 
     /** The last solved pivot offset from the centre of pressure, metres. */
-    cmpDelta: Polygon.IPoint;
+    cmpDelta: AutoMovieEnginePhysicalPlanarPolygon.IPoint;
 
     /** The smart integrator's state. */
-    integrator: Integrator.IState;
+    integrator: AutoMovieEnginePhysicalAngularMomentumIntegrator.IState;
 
     /** Whether the controller was just initialized (`ignoreRateLimitThisTick`). */
     ignoreRateLimit: boolean;
@@ -365,10 +369,10 @@ export namespace AutoMovieEnginePhysicalIcpController {
     state: IState;
 
     /** The commanded centre of pressure, metres. */
-    cop: Polygon.IPoint;
+    cop: AutoMovieEnginePhysicalPlanarPolygon.IPoint;
 
     /** The commanded centroidal moment pivot, metres. */
-    cmp: Polygon.IPoint;
+    cmp: AutoMovieEnginePhysicalPlanarPolygon.IPoint;
 
     /** Whether the program was solved; otherwise the last solution was kept. */
     converged: boolean;
@@ -384,7 +388,7 @@ export namespace AutoMovieEnginePhysicalIcpController {
     return {
       copDelta: { x: 0, y: 0 },
       cmpDelta: { x: 0, y: 0 },
-      integrator: Integrator.create(),
+      integrator: AutoMovieEnginePhysicalAngularMomentumIntegrator.create(),
       ignoreRateLimit: false,
       failures: 0,
     };
@@ -402,7 +406,7 @@ export namespace AutoMovieEnginePhysicalIcpController {
     return {
       copDelta: { ...state.copDelta },
       cmpDelta: { ...state.cmpDelta },
-      integrator: Integrator.reset(state.integrator),
+      integrator: AutoMovieEnginePhysicalAngularMomentumIntegrator.reset(state.integrator),
       ignoreRateLimit: true,
       failures: state.failures,
     };
@@ -421,7 +425,7 @@ const IDENTITY: AutoMovieEnginePhysicalBalanceTypes.IIcpControllerQpMatrix = [
  * Whether the plan's rate is zero: its squared norm under the square of
  * (1e-5)^2 (`ICPControllerHelper.isStationary` l.20, l.78-81).
  */
-function stationary(velocity: Polygon.IPoint): boolean {
+function stationary(velocity: AutoMovieEnginePhysicalPlanarPolygon.IPoint): boolean {
   const epsilon: number = 1e-5 * 1e-5;
   return velocity.x * velocity.x + velocity.y * velocity.y < epsilon * epsilon;
 }
@@ -430,9 +434,9 @@ function stationary(velocity: Polygon.IPoint): boolean {
  * The unit frame of the plan's motion: x along its rate, y = z x x
  * (`Vector2dZUpFrame` l.140-158).
  */
-function motionAxes(velocity: Polygon.IPoint): IMotionAxesResult {
+function motionAxes(velocity: AutoMovieEnginePhysicalPlanarPolygon.IPoint): IMotionAxesResult {
   const length: number = Math.hypot(velocity.x, velocity.y);
-  const x: Polygon.IPoint = { x: velocity.x / length, y: velocity.y / length };
+  const x: AutoMovieEnginePhysicalPlanarPolygon.IPoint = { x: velocity.x / length, y: velocity.y / length };
   return { x, y: { x: -x.y, y: x.x } };
 }
 
@@ -442,7 +446,7 @@ function motionAxes(velocity: Polygon.IPoint): IMotionAxesResult {
  * (`transformFromDynamicsFrame` l.38-57, `transformValues` l.113-124).
  */
 function fromMotion(
-  velocity: Polygon.IPoint,
+  velocity: AutoMovieEnginePhysicalPlanarPolygon.IPoint,
   along: number,
   across: number,
 ): AutoMovieEnginePhysicalBalanceTypes.IIcpControllerQpMatrix {
@@ -469,7 +473,7 @@ function fromMotion(
  * identity at rest (`getTransformToDynamicsFrame` l.59-76).
  */
 function toMotion(
-  velocity: Polygon.IPoint,
+  velocity: AutoMovieEnginePhysicalPlanarPolygon.IPoint,
 ): AutoMovieEnginePhysicalBalanceTypes.IIcpControllerQpMatrix {
   if (stationary(velocity)) return IDENTITY;
   const { x, y } = motionAxes(velocity);
@@ -480,6 +484,6 @@ function toMotion(
 }
 
 interface IMotionAxesResult {
-  x: Polygon.IPoint;
-  y: Polygon.IPoint;
+  x: AutoMovieEnginePhysicalPlanarPolygon.IPoint;
+  y: AutoMovieEnginePhysicalPlanarPolygon.IPoint;
 }

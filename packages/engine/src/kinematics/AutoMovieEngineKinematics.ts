@@ -46,12 +46,6 @@ import type {
   IAutoMoviePoseResolution,
   IAutoMoviePoseRig,
   IAutoMoviePreparedJointRotationFrame,
-  IAutoMoviePreparedJointRotationFrame,
-  IAutoMoviePreparedJointRotationFrame,
-  IAutoMoviePreparedJointRotationFrame,
-  IAutoMoviePreparedJointRotationFrame,
-  IAutoMoviePreparedJointRotationFrame,
-  IAutoMoviePreparedJointRotationFrame,
   IAutoMoviePrincipalTensorFrame,
   IAutoMovieQuaternion,
   IAutoMovieResolveBalanceOutcome,
@@ -72,75 +66,163 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieEngineFilmTolerance } from "../constants/AutoMovieEngineFilmTolerance";
-import { actionRegion as actionRegionImplementation } from "../perform/internal/actionRegion";
-import { bodyRegionBones as bodyRegionBonesImplementation } from "../perform/internal/bodyRegionBones";
-import { resolveActorWorldFrame as resolveActorWorldFrameImplementation } from "../perform/internal/resolveActorWorldFrame";
-import { resolveBoneTarget as resolveBoneTargetImplementation } from "../perform/internal/resolveBoneTarget";
+import {
+  actionRegionKinematics,
+} from "../perform/internal/actionRegionKinematics";
+import {
+  bodyRegionBonesKinematics,
+} from "../perform/internal/bodyRegionBonesKinematics";
+import {
+  resolveActorWorldFrameKinematics,
+} from "../perform/internal/resolveActorWorldFrameKinematics";
+import {
+  resolveBoneTargetKinematics,
+} from "../perform/internal/resolveBoneTargetKinematics";
 import { AutoMovieEngineClampJointToSkeleton } from "../rom/internal/AutoMovieEngineClampJointToSkeleton";
 import { AutoMovieEngineClampPose } from "../rom/internal/AutoMovieEngineClampPose";
 import { AutoMovieEngineClinicalAngle } from "../rom/internal/AutoMovieEngineClinicalAngle";
 import { AutoMovieEngineJointRomScan } from "../rom/internal/AutoMovieEngineJointRomScan";
 import { AutoMovieEngineRigAngle } from "../rom/internal/AutoMovieEngineRigAngle";
-import { abductionRange as abductionRangeImplementation } from "../rom/internal/abductionRange";
-import { clampJointRom as clampJointRomImplementation } from "../rom/internal/clampJointRom";
-import { getConstraint as getConstraintImplementation } from "../rom/internal/getConstraint";
-import { restRelativeConstraint as restRelativeConstraintImplementation } from "../rom/internal/restRelativeConstraint";
-import { swingConeAngle as swingConeAngleImplementation } from "../rom/internal/swingConeAngle";
-import { swingConeBlend as swingConeBlendImplementation } from "../rom/internal/swingConeBlend";
-import { validateJointRom as validateJointRomImplementation } from "../rom/internal/validateJointRom";
+import {
+  abductionRangeKinematics,
+} from "../rom/internal/abductionRangeKinematics";
+import {
+  clampJointRomKinematics,
+} from "../rom/internal/clampJointRomKinematics";
+import {
+  getConstraintKinematics,
+} from "../rom/internal/getConstraintKinematics";
+import {
+  restRelativeConstraintKinematics,
+} from "../rom/internal/restRelativeConstraintKinematics";
+import {
+  swingConeAngleKinematics,
+} from "../rom/internal/swingConeAngleKinematics";
+import {
+  swingConeBlendKinematics,
+} from "../rom/internal/swingConeBlendKinematics";
+import {
+  validateJointRomKinematics,
+} from "../rom/internal/validateJointRomKinematics";
 import { type AutoMovieEngineDistalEndSwivelReadings } from "./AutoMovieEngineDistalEndSwivelReadings";
 import { type AutoMovieEngineDistalTwistSwivelRange } from "./AutoMovieEngineDistalTwistSwivelRange";
 import type { AutoMovieEngineKinematicsTypes } from "./AutoMovieEngineKinematicsTypes";
 import { AutoMovieHumanoidSurfacePlacement } from "./internal/AutoMovieHumanoidSurfacePlacement";
 import { aimRotationImplementation } from "./internal/aimRotationImplementation";
-import { aimYawPitch as aimYawPitchImplementation } from "./internal/aimYawPitch";
-import { alternateRigJointAngles as alternateRigJointAnglesImplementation } from "./internal/alternateRigJointAngles";
-import { armChainFault as armChainFaultImplementation } from "./internal/armChainFault";
-import { boxExcludedSwivels as boxExcludedSwivelsImplementation } from "./internal/boxExcludedSwivels";
-import { boxLeastSwivels as boxLeastSwivelsImplementation } from "./internal/boxLeastSwivels";
-import { clinicalDeviation as clinicalDeviationImplementation } from "./internal/clinicalDeviation";
-import { decomposeJointRotation as decomposeJointRotationImplementation } from "./internal/decomposeJointRotation";
-import { distalEndSwivelArcs as distalEndSwivelArcsImplementation } from "./internal/distalEndSwivelArcs";
-import { distalEndSwivelMiss as distalEndSwivelMissImplementation } from "./internal/distalEndSwivelMiss";
-import { distalEndSwivelNearest as distalEndSwivelNearestImplementation } from "./internal/distalEndSwivelNearest";
-import { fitDigitDescent as fitDigitDescentImplementation } from "./internal/fitDigitDescent";
-import { fitDigitToTarget as fitDigitToTargetImplementation } from "./internal/fitDigitToTarget";
+import { aimYawPitchKinematics } from "./internal/aimYawPitchKinematics";
+import {
+  alternateRigJointAnglesKinematics,
+} from "./internal/alternateRigJointAnglesKinematics";
+import { armChainFaultKinematics } from "./internal/armChainFaultKinematics";
+import {
+  boxExcludedSwivelsKinematics,
+} from "./internal/boxExcludedSwivelsKinematics";
+import {
+  boxLeastSwivelsKinematics,
+} from "./internal/boxLeastSwivelsKinematics";
+import {
+  clinicalDeviationKinematics,
+} from "./internal/clinicalDeviationKinematics";
+import {
+  decomposeJointRotationKinematics,
+} from "./internal/decomposeJointRotationKinematics";
+import {
+  distalEndSwivelArcsKinematics,
+} from "./internal/distalEndSwivelArcsKinematics";
+import {
+  distalEndSwivelMissKinematics,
+} from "./internal/distalEndSwivelMissKinematics";
+import {
+  distalEndSwivelNearestKinematics,
+} from "./internal/distalEndSwivelNearestKinematics";
+import {
+  fitDigitDescentKinematics,
+} from "./internal/fitDigitDescentKinematics";
+import {
+  fitDigitToTargetKinematics,
+} from "./internal/fitDigitToTargetKinematics";
 import { gazeChainJointsImplementation } from "./internal/gazeChainJointsImplementation";
-import { hingedArmArticulation as hingedArmArticulationImplementation } from "./internal/hingedArmArticulation";
-import { hingedSwivelFeasible as hingedSwivelFeasibleImplementation } from "./internal/hingedSwivelFeasible";
-import { humanoidDigitBones as humanoidDigitBonesImplementation } from "./internal/humanoidDigitBones";
-import { humanoidDigitSurfaces as humanoidDigitSurfacesImplementation } from "./internal/humanoidDigitSurfaces";
-import { humanoidSurfaceExtents as humanoidSurfaceExtentsImplementation } from "./internal/humanoidSurfaceExtents";
-import { immobileAxisSwivels as immobileAxisSwivelsImplementation } from "./internal/immobileAxisSwivels";
-import { indexSkeletonTopology as indexSkeletonTopologyImplementation } from "./internal/indexSkeletonTopology";
-import { indexSkeletonTopologyChildren as indexSkeletonTopologyChildrenImplementation } from "./internal/indexSkeletonTopologyChildren";
-import { jointRomOvershoot as jointRomOvershootImplementation } from "./internal/jointRomOvershoot";
-import { jointToQuaternion as jointToQuaternionImplementation } from "./internal/jointToQuaternion";
-import { markBalance as markBalanceImplementation } from "./internal/markBalance";
-import { markRomOvershoot as markRomOvershootImplementation } from "./internal/markRomOvershoot";
-import { measureAutoMovieHumanoidBody as measureAutoMovieHumanoidBodyImplementation } from "./internal/measureAutoMovieHumanoidBody";
-import { normalizeJointAxes as normalizeJointAxesImplementation } from "./internal/normalizeJointAxes";
+import {
+  hingedArmArticulationKinematics,
+} from "./internal/hingedArmArticulationKinematics";
+import {
+  hingedSwivelFeasibleKinematics,
+} from "./internal/hingedSwivelFeasibleKinematics";
+import {
+  humanoidDigitBonesKinematics,
+} from "./internal/humanoidDigitBonesKinematics";
+import { humanoidDigitSurfaces } from "./internal/humanoidDigitSurfaces";
+import { humanoidSurfaceExtents } from "./internal/humanoidSurfaceExtents";
+import {
+  immobileAxisSwivelsKinematics,
+} from "./internal/immobileAxisSwivelsKinematics";
+import {
+  indexSkeletonTopologyKinematics,
+} from "./internal/indexSkeletonTopologyKinematics";
+import {
+  indexSkeletonTopologyChildrenKinematics,
+} from "./internal/indexSkeletonTopologyChildrenKinematics";
+import {
+  jointRomOvershootKinematics,
+} from "./internal/jointRomOvershootKinematics";
+import {
+  jointToQuaternionKinematics,
+} from "./internal/jointToQuaternionKinematics";
+import { markBalance } from "./internal/markBalance";
+import { markRomOvershoot } from "./internal/markRomOvershoot";
+import {
+  measureAutoMovieHumanoidBodyKinematics,
+} from "./internal/measureAutoMovieHumanoidBodyKinematics";
+import {
+  normalizeJointAxesKinematics,
+} from "./internal/normalizeJointAxesKinematics";
 import { poseJointCodecImplementation } from "./internal/poseJointCodecImplementation";
-import { prepareArticulatedRig as prepareArticulatedRigImplementation } from "./internal/prepareArticulatedRig";
-import { prepareAutoMovieMassModel as prepareAutoMovieMassModelImplementation } from "./internal/prepareAutoMovieMassModel";
-import { prepareJointRomOvershoot as prepareJointRomOvershootImplementation } from "./internal/prepareJointRomOvershoot";
-import { preparePoseResolution as preparePoseResolutionImplementation } from "./internal/preparePoseResolution";
-import { reachPose as reachPoseImplementation } from "./internal/reachPose";
-import { reachableBoneNames as reachableBoneNamesImplementation } from "./internal/reachableBoneNames";
-import { readPreparedBendClinical as readPreparedBendClinicalImplementation } from "./internal/readPreparedBendClinical";
-import { resolveAutoMovieCenterOfMass as resolveAutoMovieCenterOfMassImplementation } from "./internal/resolveAutoMovieCenterOfMass";
-import { resolveAutoMovieHumanoidSurfaces as resolveAutoMovieHumanoidSurfacesImplementation } from "./internal/resolveAutoMovieHumanoidSurfaces";
-import { resolveAutoMovieMomentum as resolveAutoMovieMomentumImplementation } from "./internal/resolveAutoMovieMomentum";
-import { resolveBalanceOutcome as resolveBalanceOutcomeImplementation } from "./internal/resolveBalanceOutcome";
-import { resolveBoneRates as resolveBoneRatesImplementation } from "./internal/resolveBoneRates";
-import { resolveHumanoidRingModules as resolveHumanoidRingModulesImplementation } from "./internal/resolveHumanoidRingModules";
-import { resolveLookAt as resolveLookAtImplementation } from "./internal/resolveLookAt";
-import { resolveMomentumRates as resolveMomentumRatesImplementation } from "./internal/resolveMomentumRates";
-import { resolvePose as resolvePoseImplementation } from "./internal/resolvePose";
-import { skeletonJointAxes as skeletonJointAxesImplementation } from "./internal/skeletonJointAxes";
-import { solveResolvedRate as solveResolvedRateImplementation } from "./internal/solveResolvedRate";
-import { solveTwoBoneIK as solveTwoBoneIKImplementation } from "./internal/solveTwoBoneIK";
-import { validateJointAxesBasis as validateJointAxesBasisImplementation } from "./internal/validateJointAxesBasis";
+import {
+  prepareArticulatedRigKinematics,
+} from "./internal/prepareArticulatedRigKinematics";
+import {
+  prepareAutoMovieMassModelKinematics,
+} from "./internal/prepareAutoMovieMassModelKinematics";
+import {
+  prepareJointRomOvershootKinematics,
+} from "./internal/prepareJointRomOvershootKinematics";
+import {
+  preparePoseResolutionKinematics,
+} from "./internal/preparePoseResolutionKinematics";
+import { reachPoseKinematics } from "./internal/reachPoseKinematics";
+import {
+  reachableBoneNamesKinematics,
+} from "./internal/reachableBoneNamesKinematics";
+import {
+  readPreparedBendClinicalKinematics,
+} from "./internal/readPreparedBendClinicalKinematics";
+import {
+  resolveAutoMovieCenterOfMassKinematics,
+} from "./internal/resolveAutoMovieCenterOfMassKinematics";
+import {
+  resolveAutoMovieHumanoidSurfacesKinematics,
+} from "./internal/resolveAutoMovieHumanoidSurfacesKinematics";
+import {
+  resolveAutoMovieMomentumKinematics,
+} from "./internal/resolveAutoMovieMomentumKinematics";
+import { resolveBalanceOutcome } from "./internal/resolveBalanceOutcome";
+import { resolveBoneRates } from "./internal/resolveBoneRates";
+import {
+  resolveHumanoidRingModules,
+} from "./internal/resolveHumanoidRingModules";
+import { resolveLookAtKinematics } from "./internal/resolveLookAtKinematics";
+import { resolveMomentumRates } from "./internal/resolveMomentumRates";
+import { resolvePoseKinematics } from "./internal/resolvePoseKinematics";
+import {
+  skeletonJointAxesKinematics,
+} from "./internal/skeletonJointAxesKinematics";
+import {
+  solveResolvedRateKinematics,
+} from "./internal/solveResolvedRateKinematics";
+import { solveTwoBoneIKKinematics } from "./internal/solveTwoBoneIKKinematics";
+import {
+  validateJointAxesBasisKinematics,
+} from "./internal/validateJointAxesBasisKinematics";
 
 /** Pure forward-kinematics and authored-gaze operations for AutoMovie poses. */
 export namespace AutoMovieEngineKinematics {
@@ -159,7 +241,7 @@ export namespace AutoMovieEngineKinematics {
     prepared?: IAutoMoviePoseResolution,
     requested?: ReadonlySet<string>,
   ): IAutoMovieResolvedBone[] {
-    return resolvePoseImplementation(
+    return resolvePoseKinematics(
       pose,
       skeleton,
       jointAxes,
@@ -261,7 +343,7 @@ export namespace AutoMovieEngineKinematics {
     sample: IAutoMovieMotionSample,
     lookAt: IAutoMovieLookAt | undefined,
   ): IAutoMovieMotionSample {
-    return resolveLookAtImplementation(sample, lookAt);
+    return resolveLookAtKinematics(sample, lookAt);
   }
 
   /**
@@ -399,7 +481,7 @@ export namespace AutoMovieEngineKinematics {
     to: IAutoMovieVector3,
     facingDeg: number,
   ): IAutoMovieYawPitch {
-    return aimYawPitchImplementation(from, to, facingDeg);
+    return aimYawPitchKinematics(from, to, facingDeg);
   }
 
   /**
@@ -424,7 +506,7 @@ export namespace AutoMovieEngineKinematics {
     placement: AutoMovieJointTwistPlacement | undefined,
     handed: 1 | -1,
   ): IAutoMovieResolvedJointAngles {
-    return alternateRigJointAnglesImplementation(rig, placement, handed);
+    return alternateRigJointAnglesKinematics(rig, placement, handed);
   }
 
   /**
@@ -473,7 +555,7 @@ export namespace AutoMovieEngineKinematics {
   export function boxExcludedSwivels(
     props: IAutoMovieBoxExcludedSwivels.IProps,
   ): (low: number, high: number) => boolean {
-    return boxExcludedSwivelsImplementation(props);
+    return boxExcludedSwivelsKinematics(props);
   }
 
   /**
@@ -506,7 +588,7 @@ export namespace AutoMovieEngineKinematics {
   export function boxLeastSwivels(
     props: IAutoMovieBoxExcludedSwivels.IProps,
   ): number[] | null {
-    return boxLeastSwivelsImplementation(props);
+    return boxLeastSwivelsKinematics(props);
   }
 
   /**
@@ -524,7 +606,7 @@ export namespace AutoMovieEngineKinematics {
   export function clinicalDeviation(
     joint: IAutoMovieResolvedJointAngles,
   ): number {
-    return clinicalDeviationImplementation(joint);
+    return clinicalDeviationKinematics(joint);
   }
 
   /**
@@ -580,7 +662,7 @@ export namespace AutoMovieEngineKinematics {
   export function fitDigitDescent(
     props: IAutoMovieFitDigitDescent.IProps,
   ): number[] {
-    return fitDigitDescentImplementation(props);
+    return fitDigitDescentKinematics(props);
   }
 
   /**
@@ -648,7 +730,7 @@ export namespace AutoMovieEngineKinematics {
   export function fitDigitToTarget(
     input: IAutoMovieFitDigitToTarget.IInput,
   ): IAutoMovieFitDigitToTarget.IResult {
-    return fitDigitToTargetImplementation(input);
+    return fitDigitToTargetKinematics(input);
   }
 
   /**
@@ -675,7 +757,7 @@ export namespace AutoMovieEngineKinematics {
   export function hingedSwivelFeasible(
     props: IAutoMovieBoxExcludedSwivels.IProps,
   ): IAutoMovieSwivelArcs.IArc[] | "all" {
-    return hingedSwivelFeasibleImplementation(props);
+    return hingedSwivelFeasibleKinematics(props);
   }
 
   /**
@@ -701,7 +783,7 @@ export namespace AutoMovieEngineKinematics {
   export function prepareArticulatedRig<Bone extends string>(
     rig: IAutoMovieArticulatedRig<Bone>,
   ): IAutoMovieArticulatedRigReader<Bone> {
-    return prepareArticulatedRigImplementation<Bone>(rig);
+    return prepareArticulatedRigKinematics<Bone>(rig);
   }
 
   /**
@@ -730,7 +812,7 @@ export namespace AutoMovieEngineKinematics {
     axes: IAutoMovieJointAxes,
     path: string,
   ): IAutoMovieJointAxes {
-    return normalizeJointAxesImplementation(axes, path);
+    return normalizeJointAxesKinematics(axes, path);
   }
 
   /**
@@ -776,7 +858,7 @@ export namespace AutoMovieEngineKinematics {
     target: IAutoMovieVector3,
     restFrames?: Partial<Record<AutoMovieHumanoidBone, IAutoMovieRestFrame>>,
   ): IAutoMoviePose | null {
-    return reachPoseImplementation(skeleton, side, target, restFrames);
+    return reachPoseKinematics(skeleton, side, target, restFrames);
   }
 
   /**
@@ -829,7 +911,7 @@ export namespace AutoMovieEngineKinematics {
   export function resolveAutoMovieBalanceOutcome(
     props: IAutoMovieResolveBalanceOutcome.IProps,
   ): IAutoMovieResolveBalanceOutcome.IOutcome {
-    return resolveBalanceOutcomeImplementation(props);
+    return resolveBalanceOutcome(props);
   }
 
   /**
@@ -868,7 +950,7 @@ export namespace AutoMovieEngineKinematics {
       AutoMovieEngineKinematicsTypes.IAutoMovieEngineKinematicsBoneRate
     >,
   ): IAutoMovieBodyMomentum {
-    return resolveMomentumRatesImplementation(model, posed, bones, rates);
+    return resolveMomentumRates(model, posed, bones, rates);
   }
 
   /**
@@ -898,7 +980,7 @@ export namespace AutoMovieEngineKinematics {
   export function resolveAutoMovieHumanoidRingModules(
     bones: readonly IAutoMovieResolveHumanoidRingModules.IBone[],
   ): IAutoMovieResolveHumanoidRingModules.IModule[] {
-    return resolveHumanoidRingModulesImplementation(bones);
+    return resolveHumanoidRingModules(bones);
   }
 
   /**
@@ -925,7 +1007,7 @@ export namespace AutoMovieEngineKinematics {
   export function humanoidDigitBones(
     digit: AutoMovieHumanDigit,
   ): [AutoMovieHumanoidBone, AutoMovieHumanoidBone, AutoMovieHumanoidBone] {
-    return humanoidDigitBonesImplementation(digit);
+    return humanoidDigitBonesKinematics(digit);
   }
 
   /**
@@ -959,7 +1041,7 @@ export namespace AutoMovieEngineKinematics {
   ): Partial<
     Record<AutoMovieHumanoidRegion, IAutoMovieHumanoidSurfaces.IFrame>
   > {
-    return humanoidDigitSurfacesImplementation(rays, profile);
+    return humanoidDigitSurfaces(rays, profile);
   }
 
   /**
@@ -982,7 +1064,7 @@ export namespace AutoMovieEngineKinematics {
     at: (bone: AutoMovieHumanoidBone) => IAutoMovieResolvedBone,
     bounds: IAutoMovieHumanoidSurfaceExtents.ReadBounds,
   ): Record<AutoMovieHumanoidRegion, number> {
-    return humanoidSurfaceExtentsImplementation(regions, at, bounds);
+    return humanoidSurfaceExtents(regions, at, bounds);
   }
 
   /**
@@ -1011,7 +1093,7 @@ export namespace AutoMovieEngineKinematics {
     skeleton: IAutoMovieSkeleton,
     jointAxes?: Partial<Record<AutoMovieHumanoidBone, IAutoMovieJointAxes>>,
   ): Partial<Record<AutoMovieHumanoidBone, IAutoMovieJointAxes>> {
-    return skeletonJointAxesImplementation(skeleton, jointAxes);
+    return skeletonJointAxesKinematics(skeleton, jointAxes);
   }
 
   /**
@@ -1040,7 +1122,7 @@ export namespace AutoMovieEngineKinematics {
     lower: number,
     distance: number,
   ): IAutoMovieTwoBoneIK {
-    return solveTwoBoneIKImplementation(upper, lower, distance);
+    return solveTwoBoneIKKinematics(upper, lower, distance);
   }
 
   /**
@@ -1064,7 +1146,7 @@ export namespace AutoMovieEngineKinematics {
     axes: IAutoMovieJointAxes,
     path: string,
   ): IAutoMovieJointAxesIssue[] {
-    return validateJointAxesBasisImplementation(axes, path);
+    return validateJointAxesBasisKinematics(axes, path);
   }
 
   /**
@@ -1099,7 +1181,7 @@ export namespace AutoMovieEngineKinematics {
   export function markAutoMovieBalance(
     props: IAutoMovieMarkBalance.IProps,
   ): IAutoMovieMark[] {
-    return markBalanceImplementation(props);
+    return markBalance(props);
   }
 
   /**
@@ -1121,7 +1203,7 @@ export namespace AutoMovieEngineKinematics {
   export function markAutoMovieRomOvershoot(
     entries: IAutoMovieMarkRomOvershoot.IEntries,
   ): IAutoMovieMark[] {
-    return markRomOvershootImplementation(entries);
+    return markRomOvershoot(entries);
   }
 
   /**
@@ -1151,7 +1233,7 @@ export namespace AutoMovieEngineKinematics {
   export function distalEndSwivelArcs(
     props: IDistalEndSwivelArcsProps,
   ): IAutoMovieSwivelArcs.IArc[] | "all" | null {
-    return distalEndSwivelArcsImplementation(props);
+    return distalEndSwivelArcsKinematics(props);
   }
 
   /** The end joint, the mid segment's direction by swivel and the margin. */
@@ -1205,7 +1287,7 @@ export namespace AutoMovieEngineKinematics {
   export function distalEndSwivelMiss(
     props: AutoMovieEngineDistalEndSwivelReadings.IProps,
   ): ((low: number, high: number) => number) | null {
-    return distalEndSwivelMissImplementation(props);
+    return distalEndSwivelMissKinematics(props);
   }
 
   /**
@@ -1239,7 +1321,7 @@ export namespace AutoMovieEngineKinematics {
     range: AutoMovieEngineDistalTwistSwivelRange.IRange | null,
     desired: number,
   ): number | null {
-    return distalEndSwivelNearestImplementation(arcs, range, desired);
+    return distalEndSwivelNearestKinematics(arcs, range, desired);
   }
 
   /**
@@ -1272,7 +1354,7 @@ export namespace AutoMovieEngineKinematics {
   export function immobileAxisSwivels(
     props: IImmobileAxisSwivelsProps,
   ): number[] | null {
-    return immobileAxisSwivelsImplementation(props);
+    return immobileAxisSwivelsKinematics(props);
   }
 
   /**
@@ -1309,7 +1391,7 @@ export namespace AutoMovieEngineKinematics {
     side: "left" | "right",
     jointAxes?: Partial<Record<AutoMovieHumanoidBone, IAutoMovieJointAxes>>,
   ): IAutoMovieArmChainFault | null {
-    return armChainFaultImplementation(skeleton, side, jointAxes);
+    return armChainFaultKinematics(skeleton, side, jointAxes);
   }
 
   /**
@@ -1364,7 +1446,7 @@ export namespace AutoMovieEngineKinematics {
     frame?: IAutoMovieRestFrame,
     domain?: IAutoMovieJointRotationDomain,
   ): IAutoMovieResolvedJointAngles {
-    return decomposeJointRotationImplementation(q, axes, frame, domain);
+    return decomposeJointRotationKinematics(q, axes, frame, domain);
   }
 
   /**
@@ -1412,7 +1494,7 @@ export namespace AutoMovieEngineKinematics {
     axes?: IAutoMovieJointAxes,
     frame?: IAutoMovieRestFrame,
   ): IAutoMovieQuaternion {
-    return jointToQuaternionImplementation(joint, axes, frame);
+    return jointToQuaternionKinematics(joint, axes, frame);
   }
 
   /**
@@ -1433,7 +1515,7 @@ export namespace AutoMovieEngineKinematics {
   export function indexSkeletonTopology(
     skeleton: IAutoMovieSkeleton,
   ): IAutoMovieSkeletonTopology {
-    return indexSkeletonTopologyImplementation(skeleton);
+    return indexSkeletonTopologyKinematics(skeleton);
   }
 
   /**
@@ -1444,7 +1526,7 @@ export namespace AutoMovieEngineKinematics {
   export function indexSkeletonTopologyChildren(
     skeleton: IAutoMovieSkeleton,
   ): IAutoMovieSkeletonTopology["childrenByParent"] {
-    return indexSkeletonTopologyChildrenImplementation(skeleton);
+    return indexSkeletonTopologyChildrenKinematics(skeleton);
   }
 
   /**
@@ -1468,7 +1550,7 @@ export namespace AutoMovieEngineKinematics {
     skeleton: IAutoMovieSkeleton,
     topology?: IAutoMovieSkeletonTopology,
   ): Set<AutoMovieHumanoidBone> {
-    return reachableBoneNamesImplementation(skeleton, topology);
+    return reachableBoneNamesKinematics(skeleton, topology);
   }
 
   /**
@@ -1497,7 +1579,7 @@ export namespace AutoMovieEngineKinematics {
   export function hingedArmArticulation(
     props: AutoMovieEngineKinematicsTypes.IAutoMovieEngineKinematicsHingedArmArticulationProps,
   ): IAutoMovieHingedArticulation | null {
-    return hingedArmArticulationImplementation(props);
+    return hingedArmArticulationKinematics(props);
   }
 
   /**
@@ -1534,7 +1616,7 @@ export namespace AutoMovieEngineKinematics {
         AutoMovieEngineKinematicsTypes.IAutoMovieEngineKinematicsBoneRate
       >
     | undefined {
-    return resolveBoneRatesImplementation(
+    return resolveBoneRates(
       topology,
       bones,
       localBodyAngularRates,
@@ -1569,7 +1651,7 @@ export namespace AutoMovieEngineKinematics {
     goalRate: readonly number[],
     rowScale: readonly number[],
   ): AutoMovieEngineKinematicsTypes.IAutoMovieEngineKinematicsSolveResolvedRateResult {
-    return solveResolvedRateImplementation(jacobian, goalRate, rowScale);
+    return solveResolvedRateKinematics(jacobian, goalRate, rowScale);
   }
 
   /**
@@ -1593,7 +1675,7 @@ export namespace AutoMovieEngineKinematics {
     constraint: IAutoMovieJointConstraint | null,
     rig?: IAutoMoviePreparedJointRotationFrame,
   ): number {
-    return jointRomOvershootImplementation(joint, constraint, rig);
+    return jointRomOvershootKinematics(joint, constraint, rig);
   }
 
   /**
@@ -1620,7 +1702,7 @@ export namespace AutoMovieEngineKinematics {
     constraint: IAutoMovieJointConstraint | null,
     rig?: IAutoMoviePreparedJointRotationFrame,
   ): (joint: IAutoMovieJointPose, rotation?: IAutoMovieQuaternion) => number {
-    return prepareJointRomOvershootImplementation(bone, constraint, rig);
+    return prepareJointRomOvershootKinematics(bone, constraint, rig);
   }
 
   /**
@@ -1638,7 +1720,7 @@ export namespace AutoMovieEngineKinematics {
     constraint: IAutoMovieJointConstraint,
     flexion: number | null,
   ): IAutoMovieAngleRange | null {
-    return abductionRangeImplementation(constraint, flexion);
+    return abductionRangeKinematics(constraint, flexion);
   }
 
   /**
@@ -1667,7 +1749,7 @@ export namespace AutoMovieEngineKinematics {
     constraint: IAutoMovieJointConstraint,
     rig?: IAutoMoviePreparedJointRotationFrame,
   ): IAutoMovieJointPose {
-    return clampJointRomImplementation(joint, constraint, rig);
+    return clampJointRomKinematics(joint, constraint, rig);
   }
 
   /**
@@ -2074,7 +2156,7 @@ export namespace AutoMovieEngineKinematics {
     bone: AutoMovieHumanoidBone,
     override: IAutoMovieJointConstraint | null,
   ): IAutoMovieJointConstraint | null {
-    return getConstraintImplementation(bone, override);
+    return getConstraintKinematics(bone, override);
   }
 
   /**
@@ -2088,7 +2170,7 @@ export namespace AutoMovieEngineKinematics {
     clinical: IAutoMovieJointConstraint,
     frame: IAutoMovieRestFrame,
   ): IAutoMovieJointConstraint {
-    return restRelativeConstraintImplementation(clinical, frame);
+    return restRelativeConstraintKinematics(clinical, frame);
   }
 
   /**
@@ -2098,7 +2180,7 @@ export namespace AutoMovieEngineKinematics {
    * periodic and are not universally monotonic from zero.
    */
   export function swingConeAngle(flexion: number, abduction: number): number {
-    return swingConeAngleImplementation(flexion, abduction);
+    return swingConeAngleKinematics(flexion, abduction);
   }
 
   /**
@@ -2119,7 +2201,7 @@ export namespace AutoMovieEngineKinematics {
     anchorAbduction: number,
     swingDeg: number,
   ): number {
-    return swingConeBlendImplementation(
+    return swingConeBlendKinematics(
       flexion,
       abduction,
       anchorFlexion,
@@ -2137,7 +2219,7 @@ export namespace AutoMovieEngineKinematics {
   export function validateJointRom(
     props: IAutoMovieValidateJointRom.IProps,
   ): void {
-    validateJointRomImplementation(props);
+    validateJointRomKinematics(props);
   }
 
   /**
@@ -2148,7 +2230,7 @@ export namespace AutoMovieEngineKinematics {
   export function bodyRegionBones(
     region: AutoMovieBodyRegion,
   ): readonly AutoMovieHumanoidBone[] {
-    return bodyRegionBonesImplementation(region);
+    return bodyRegionBonesKinematics(region);
   }
 
   /**
@@ -2162,7 +2244,7 @@ export namespace AutoMovieEngineKinematics {
     motion: IAutoMovieMotion | undefined,
     seconds: number,
   ): IAutoMovieActorWorldFrame | null {
-    return resolveActorWorldFrameImplementation(context, motion, seconds);
+    return resolveActorWorldFrameKinematics(context, motion, seconds);
   }
 
   /**
@@ -2177,7 +2259,7 @@ export namespace AutoMovieEngineKinematics {
     motions: Readonly<Record<string, IAutoMovieMotion>> | undefined,
     seconds: number,
   ): IAutoMovieVector3 | null {
-    return resolveBoneTargetImplementation(target, contexts, motions, seconds);
+    return resolveBoneTargetKinematics(target, contexts, motions, seconds);
   }
 
   /**
@@ -2185,14 +2267,14 @@ export namespace AutoMovieEngineKinematics {
    * evaluation.
    */
   export function preparePoseResolution(): IAutoMoviePoseResolution {
-    return preparePoseResolutionImplementation();
+    return preparePoseResolutionKinematics();
   }
 
   /** Capture current clinical directions and limits in comparison order. */
   export function readPreparedBendClinical(
     input: AutoMovieEngineKinematicsTypes.IReadPreparedBendClinicalInput,
   ): readonly (number | string | null | undefined)[] {
-    return readPreparedBendClinicalImplementation(input);
+    return readPreparedBendClinicalKinematics(input);
   }
   /**
    * Resolve an action's explicit body region, else its gesture-kind default,
@@ -2203,7 +2285,7 @@ export namespace AutoMovieEngineKinematics {
   export function actionRegion(
     action: IAutoMovieActionCall,
   ): AutoMovieBodyRegion {
-    return actionRegionImplementation(action);
+    return actionRegionKinematics(action);
   }
 
   /**
@@ -2232,7 +2314,7 @@ export namespace AutoMovieEngineKinematics {
     profile: IAutoMoviePhysicalProfile,
     neutral?: IPreparedHumanoidNeutralBounds,
   ): IAutoMovieBodyMeasure {
-    return measureAutoMovieHumanoidBodyImplementation(
+    return measureAutoMovieHumanoidBodyKinematics(
       skeleton,
       profile,
       neutral,
@@ -2246,7 +2328,7 @@ export namespace AutoMovieEngineKinematics {
     skeleton: IAutoMovieSkeleton,
     profile: IAutoMoviePhysicalProfile,
   ): AutoMovieEngineKinematics.IMeasuredBody {
-    return measureAutoMovieHumanoidBodyImplementation.withSurfaces(
+    return measureAutoMovieHumanoidBodyKinematics.withSurfaces(
       skeleton,
       profile,
     );
@@ -2258,7 +2340,7 @@ export namespace AutoMovieEngineKinematics {
     profile: IAutoMoviePhysicalProfile,
     neutral?: IPreparedHumanoidNeutralBounds,
   ): IAutoMovieHumanoidSurfaces.ISurfaces {
-    return resolveAutoMovieHumanoidSurfacesImplementation(
+    return resolveAutoMovieHumanoidSurfacesKinematics(
       skeleton,
       profile,
       neutral,
@@ -2306,7 +2388,7 @@ export namespace AutoMovieEngineKinematics {
     frame: IAutoMovieHumanoidSurfaces.IFrame,
     bone: Pick<IAutoMovieResolvedBone, "worldPosition" | "worldRotation">,
   ): IAutoMovieHumanoidSurfaces.IPlaceResult {
-    return resolveAutoMovieHumanoidSurfacesImplementation.place(frame, bone);
+    return resolveAutoMovieHumanoidSurfacesKinematics.place(frame, bone);
   }
   /**
    * Whether the named region is defined by a ray exit.
@@ -2317,7 +2399,7 @@ export namespace AutoMovieEngineKinematics {
   export function resolveAutoMovieHumanoidSurfaceRayed(
     region: AutoMovieHumanoidRegion,
   ): boolean {
-    return resolveAutoMovieHumanoidSurfacesImplementation.rayed(region);
+    return resolveAutoMovieHumanoidSurfacesKinematics.rayed(region);
   }
   /**
    * Offset a surface frame by a distance along its normal.
@@ -2335,7 +2417,7 @@ export namespace AutoMovieEngineKinematics {
     region: AutoMovieHumanoidRegion,
     tangent: IAutoMovieHumanoidSurfaces.ITangent,
   ): IAutoMovieHumanoidSurfaces.IFrame {
-    return resolveAutoMovieHumanoidSurfacesImplementation.offset(
+    return resolveAutoMovieHumanoidSurfacesKinematics.offset(
       skeleton,
       profile,
       region,
@@ -2351,7 +2433,7 @@ export namespace AutoMovieEngineKinematics {
   export function resolveAutoMovieHumanoidSurfaceTwin(
     region: AutoMovieHumanoidRegion,
   ): AutoMovieHumanoidRegion | undefined {
-    return resolveAutoMovieHumanoidSurfacesImplementation.twin(region);
+    return resolveAutoMovieHumanoidSurfacesKinematics.twin(region);
   }
   /**
    * Whether a surface region lies on the body's median plane.
@@ -2362,7 +2444,7 @@ export namespace AutoMovieEngineKinematics {
   export function resolveAutoMovieHumanoidSurfaceMedian(
     region: AutoMovieHumanoidRegion,
   ): boolean {
-    return resolveAutoMovieHumanoidSurfacesImplementation.median(region);
+    return resolveAutoMovieHumanoidSurfacesKinematics.median(region);
   }
   /**
    * Center a surface frame on the median plane.
@@ -2373,7 +2455,7 @@ export namespace AutoMovieEngineKinematics {
   export function resolveAutoMovieHumanoidSurfaceCentred(
     frame: IAutoMovieHumanoidSurfaces.IFrame,
   ): IAutoMovieHumanoidSurfaces.IFrame {
-    return resolveAutoMovieHumanoidSurfacesImplementation.centred(frame);
+    return resolveAutoMovieHumanoidSurfacesKinematics.centred(frame);
   }
   /**
    * Mirror a surface frame across the body's median plane.
@@ -2384,14 +2466,14 @@ export namespace AutoMovieEngineKinematics {
   export function resolveAutoMovieHumanoidSurfaceMirrored(
     frame: IAutoMovieHumanoidSurfaces.IFrame,
   ): IAutoMovieHumanoidSurfaces.IFrame {
-    return resolveAutoMovieHumanoidSurfacesImplementation.mirrored(frame);
+    return resolveAutoMovieHumanoidSurfacesKinematics.mirrored(frame);
   }
 
   /** Prepare a mass-model snapshot for a synchronous physical operation. */
   export function prepareAutoMovieMassModel(
     source: IAutoMovieResolveCenterOfMass.IModel,
   ): IPreparedMassModel {
-    return prepareAutoMovieMassModelImplementation(source);
+    return prepareAutoMovieMassModelKinematics(source);
   }
   /**
    * An opaque prepared mass-model handle from {@link prepareAutoMovieMassModel}:
@@ -2449,7 +2531,7 @@ export namespace AutoMovieEngineKinematics {
   export function prepareAutoMovieMassModelBones(
     prepared: AutoMovieEngineKinematics.IPreparedMassModel,
   ): ReadonlySet<AutoMovieHumanoidBone> {
-    return prepareAutoMovieMassModelImplementation.bones(prepared);
+    return prepareAutoMovieMassModelKinematics.bones(prepared);
   }
   /**
    * Pose the segments of a prepared mass model.
@@ -2458,7 +2540,7 @@ export namespace AutoMovieEngineKinematics {
     prepared: AutoMovieEngineKinematics.IPreparedMassModel,
     bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
   ): AutoMovieEngineKinematics.IPosedBody {
-    return prepareAutoMovieMassModelImplementation.pose(prepared, bones);
+    return prepareAutoMovieMassModelKinematics.pose(prepared, bones);
   }
   /**
    * Place a prepared body's centre of mass under a posed skeleton.
@@ -2467,7 +2549,7 @@ export namespace AutoMovieEngineKinematics {
     prepared: AutoMovieEngineKinematics.IPreparedMassModel,
     bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
   ): IAutoMovieVector3 {
-    return prepareAutoMovieMassModelImplementation.place(prepared, bones);
+    return prepareAutoMovieMassModelKinematics.place(prepared, bones);
   }
   /**
    * Read a prepared body's inertia tensor.
@@ -2476,7 +2558,7 @@ export namespace AutoMovieEngineKinematics {
     prepared: AutoMovieEngineKinematics.IPreparedMassModel,
     posed: AutoMovieEngineKinematics.IPosedBody,
   ): number[][] {
-    return prepareAutoMovieMassModelImplementation.inertia(prepared, posed);
+    return prepareAutoMovieMassModelKinematics.inertia(prepared, posed);
   }
   /**
    * Read momentum between two poses of a prepared mass model.
@@ -2487,7 +2569,7 @@ export namespace AutoMovieEngineKinematics {
     after: AutoMovieEngineKinematics.IPosedBody,
     seconds: number,
   ): IAutoMovieBodyMomentum {
-    return prepareAutoMovieMassModelImplementation.between(
+    return prepareAutoMovieMassModelKinematics.between(
       prepared,
       before,
       after,
@@ -2506,7 +2588,7 @@ export namespace AutoMovieEngineKinematics {
       AutoMovieEngineKinematicsTypes.IAutoMovieEngineKinematicsBoneRate
     >,
   ): IAutoMovieBodyMomentum {
-    return prepareAutoMovieMassModelImplementation.rates(
+    return prepareAutoMovieMassModelKinematics.rates(
       prepared,
       posed,
       bones,
@@ -2519,7 +2601,7 @@ export namespace AutoMovieEngineKinematics {
   export function releaseAutoMovieMassModel(
     prepared: AutoMovieEngineKinematics.IPreparedMassModel,
   ): void {
-    prepareAutoMovieMassModelImplementation.release(prepared);
+    prepareAutoMovieMassModelKinematics.release(prepared);
   }
 
   /** Resolve a body's segmental mass model from its rig and physical profile. */
@@ -2527,11 +2609,11 @@ export namespace AutoMovieEngineKinematics {
     skeleton: IAutoMovieSkeleton,
     profile: IAutoMoviePhysicalProfile,
   ): IAutoMovieResolveCenterOfMass.IModel {
-    return resolveAutoMovieCenterOfMassImplementation(skeleton, profile);
+    return resolveAutoMovieCenterOfMassKinematics(skeleton, profile);
   }
   /** Pendulum length as a share of hip height. */
   export const AUTO_MOVIE_CENTER_OF_MASS_PENDULUM: number =
-    resolveAutoMovieCenterOfMassImplementation.PENDULUM;
+    resolveAutoMovieCenterOfMassKinematics.PENDULUM;
   /**
    * Resolve a mass model from a prepared immutable rig.
    */
@@ -2539,7 +2621,7 @@ export namespace AutoMovieEngineKinematics {
     rig: IAutoMovieSkeletonPoseResolution.IRig,
     profile: IAutoMoviePhysicalProfile,
   ): IAutoMovieResolveCenterOfMass.IModel {
-    return resolveAutoMovieCenterOfMassImplementation.fromRig(rig, profile);
+    return resolveAutoMovieCenterOfMassKinematics.fromRig(rig, profile);
   }
   /**
    * Pendulum length as a share of hip height.
@@ -2550,7 +2632,7 @@ export namespace AutoMovieEngineKinematics {
   export function resolveAutoMovieCenterOfMassPendulum(
     hipHeight: number,
   ): number {
-    return resolveAutoMovieCenterOfMassImplementation.pendulum(hipHeight);
+    return resolveAutoMovieCenterOfMassKinematics.pendulum(hipHeight);
   }
   /**
    * Inverted-pendulum frequency at a hip height.
@@ -2564,7 +2646,7 @@ export namespace AutoMovieEngineKinematics {
     length: number,
     gravity?: number,
   ): number {
-    return resolveAutoMovieCenterOfMassImplementation.frequency(
+    return resolveAutoMovieCenterOfMassKinematics.frequency(
       length,
       gravity,
     );
@@ -2581,7 +2663,7 @@ export namespace AutoMovieEngineKinematics {
     model: IAutoMovieResolveCenterOfMass.IModel,
     bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
   ): IAutoMovieVector3 {
-    return resolveAutoMovieCenterOfMassImplementation.place(model, bones);
+    return resolveAutoMovieCenterOfMassKinematics.place(model, bones);
   }
   /**
    * Place a segment's centre of mass under a resolved bone.
@@ -2590,7 +2672,7 @@ export namespace AutoMovieEngineKinematics {
     segment: IAutoMovieResolveCenterOfMass.ISegment,
     bone: IAutoMovieResolvedBone,
   ): IAutoMovieVector3 {
-    return resolveAutoMovieCenterOfMassImplementation.point(segment, bone);
+    return resolveAutoMovieCenterOfMassKinematics.point(segment, bone);
   }
   /**
    * Find the mass-weighted mean of segment points.
@@ -2602,7 +2684,7 @@ export namespace AutoMovieEngineKinematics {
       index: number,
     ) => IAutoMovieVector3,
   ): IAutoMovieVector3 {
-    return resolveAutoMovieCenterOfMassImplementation.mean(model, read);
+    return resolveAutoMovieCenterOfMassKinematics.mean(model, read);
   }
   /**
    * Extrapolate the centre of mass from its velocity.
@@ -2620,7 +2702,7 @@ export namespace AutoMovieEngineKinematics {
     length: number,
     gravity?: number,
   ): IAutoMovieVector3 {
-    return resolveAutoMovieCenterOfMassImplementation.extrapolate(
+    return resolveAutoMovieCenterOfMassKinematics.extrapolate(
       com,
       velocity,
       length,
@@ -2639,7 +2721,7 @@ export namespace AutoMovieEngineKinematics {
     point: IAutoMovieVector3,
     support: readonly IAutoMovieVector3[],
   ): number {
-    return resolveAutoMovieCenterOfMassImplementation.margin(point, support);
+    return resolveAutoMovieCenterOfMassKinematics.margin(point, support);
   }
 
   /** Resolve linear and angular momentum over a positive pose interval. */
@@ -2649,7 +2731,7 @@ export namespace AutoMovieEngineKinematics {
     after: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
     seconds: number,
   ): IAutoMovieBodyMomentum {
-    return resolveAutoMovieMomentumImplementation(
+    return resolveAutoMovieMomentumKinematics(
       model,
       before,
       after,
@@ -2726,7 +2808,7 @@ export namespace AutoMovieEngineKinematics {
     model: IAutoMovieResolveCenterOfMass.IModel,
     bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
   ): AutoMovieEngineKinematics.IPosedBody {
-    return resolveAutoMovieMomentumImplementation.pose(model, bones);
+    return resolveAutoMovieMomentumKinematics.pose(model, bones);
   }
   /**
    * Read momentum between two posed states.
@@ -2737,7 +2819,7 @@ export namespace AutoMovieEngineKinematics {
     after: AutoMovieEngineKinematics.IPosedBody,
     seconds: number,
   ): AutoMovieEngineKinematics.IMomentumMeasure {
-    return resolveAutoMovieMomentumImplementation.between(
+    return resolveAutoMovieMomentumKinematics.between(
       model,
       before,
       after,
@@ -2753,7 +2835,7 @@ export namespace AutoMovieEngineKinematics {
     after: AutoMovieEngineKinematics.IPosedBody,
     seconds: number,
   ) => AutoMovieEngineKinematics.IMomentumMeasure {
-    return resolveAutoMovieMomentumImplementation.prepareIntervals();
+    return resolveAutoMovieMomentumKinematics.prepareIntervals();
   }
   /**
    * Read a body's inertia tensor at a posed state.
@@ -2767,7 +2849,7 @@ export namespace AutoMovieEngineKinematics {
     model: IAutoMovieResolveCenterOfMass.IModel,
     bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
   ): number[][] {
-    return resolveAutoMovieMomentumImplementation.inertia(model, bones);
+    return resolveAutoMovieMomentumKinematics.inertia(model, bones);
   }
   /**
    * Read the principal frame and moments of an inertia tensor.
@@ -2779,7 +2861,7 @@ export namespace AutoMovieEngineKinematics {
   export function resolveAutoMovieMomentumPrincipal(
     tensor: readonly (readonly number[])[],
   ): IAutoMoviePrincipalTensorFrame {
-    return resolveAutoMovieMomentumImplementation.principal(tensor);
+    return resolveAutoMovieMomentumKinematics.principal(tensor);
   }
   /**
    * Apply an inertia tensor to an angular velocity.
@@ -2792,7 +2874,7 @@ export namespace AutoMovieEngineKinematics {
     tensor: readonly (readonly number[])[],
     v: IAutoMovieVector3,
   ): IAutoMovieVector3 {
-    return resolveAutoMovieMomentumImplementation.apply(tensor, v);
+    return resolveAutoMovieMomentumKinematics.apply(tensor, v);
   }
   /**
    * Read each segment's contribution to whole-body momentum.
@@ -2806,7 +2888,7 @@ export namespace AutoMovieEngineKinematics {
     model: IAutoMovieResolveCenterOfMass.IModel,
     bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
   ): IAutoMovieCombinePhysicalMassProperties.IPart[] {
-    return resolveAutoMovieMomentumImplementation.parts(model, bones);
+    return resolveAutoMovieMomentumKinematics.parts(model, bones);
   }
 
   /** The `props` argument of `immobileAxisSwivels`. */

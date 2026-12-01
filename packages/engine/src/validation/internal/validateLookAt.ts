@@ -7,7 +7,9 @@ import {
   IAutoMovieJointConstraint,
   IAutoMovieSkeleton,
 } from "@automovie/interface";
-import { getConstraint } from "../../rom/internal/getConstraint";
+import {
+  getConstraintKinematics,
+} from "../../rom/internal/getConstraintKinematics";
 import type { AutoMovieLookAtRange } from "./AutoMovieLookAtRange";
 import { EYES } from "./EYES";
 import { negativeReach } from "./negativeReach";
@@ -55,7 +57,7 @@ export function validateLookAt(
       );
       continue;
     }
-    const constraint: IAutoMovieJointConstraint | null = getConstraint(
+    const constraint: IAutoMovieJointConstraint | null = getConstraintKinematics(
       eye,
       bone.constraint,
     );

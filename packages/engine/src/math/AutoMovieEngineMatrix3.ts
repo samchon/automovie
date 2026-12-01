@@ -1,4 +1,4 @@
-import { overflowsBinary64 } from "./internal/overflowsBinary64";
+import { overflowsBinary64Math } from "./internal/overflowsBinary64Math";
 
 /**
  * Finite row-major 3-by-3 algebra for original-design numerical consumers.
@@ -77,8 +77,8 @@ export namespace AutoMovieEngineMatrix3 {
           result[3 * row + column] += term;
           // Products and sums of finite entries can overflow binary64.
           if (
-            overflowsBinary64(term) ||
-            overflowsBinary64(result[3 * row + column]!)
+            overflowsBinary64Math(term) ||
+            overflowsBinary64Math(result[3 * row + column]!)
           )
             throw new Error("matrix3: product is not representable");
         }
@@ -129,7 +129,7 @@ export namespace AutoMovieEngineMatrix3 {
       for (let at: number = 0; at < 3; at++) {
         const term: number = matrix[3 * row + at]! * vector[at]!;
         result[row] += term;
-        if (overflowsBinary64(term) || overflowsBinary64(result[row]))
+        if (overflowsBinary64Math(term) || overflowsBinary64Math(result[row]))
           throw new Error("matrix3: vector product is not representable");
       }
     return result;

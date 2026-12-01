@@ -13,7 +13,7 @@ import type { AutoMovieEngineXpbdBody } from "../AutoMovieEngineXpbdBody";
 import { AutoMovieEngineXpbdJoint } from "../AutoMovieEngineXpbdJoint";
 import { AutoMovieEngineXpbdMath } from "../AutoMovieEngineXpbdMath";
 import type { AutoMovieEngineXpbdWorld } from "../AutoMovieEngineXpbdWorld";
-import { solveXpbdArticulation as Articulation } from "./solveXpbdArticulation";
+import { solveXpbdArticulation } from "./solveXpbdArticulation";
 import { solveXpbdJointTree } from "./solveXpbdJointTree";
 import type { AutoMovieEngineXpbdSupportRows } from "../AutoMovieEngineXpbdSupportRows";
 import { AutoMovieEnginePhysics } from "../AutoMovieEnginePhysics";
@@ -51,7 +51,7 @@ export namespace solveXpbdJoints {
     h: number,
   ): void {
     const kept: AutoMovieEngineXpbdArticulation.IForest =
-      Articulation.forest(joints);
+      solveXpbdArticulation.forest(joints);
     for (const node of kept.nodes.values())
       if (node.parent === undefined && node.children.length !== 0)
         solveXpbdJointTree.project(node, h);
@@ -130,7 +130,7 @@ export namespace solveXpbdJoints {
     >,
     warm: Map<AutoMovieEngineXpbdBody, AutoMovieEngineXpbdSupportRows.IWarm>,
   ): void {
-    for (const joint of Articulation.motors(joints, h, contacts, tasks, warm)) {
+    for (const joint of solveXpbdArticulation.motors(joints, h, contacts, tasks, warm)) {
       const parent: AutoMovieEngineXpbdBody = joint.parent;
       const child: AutoMovieEngineXpbdBody = joint.child;
       if (!parent.dynamic && !child.dynamic) continue;

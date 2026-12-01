@@ -23,14 +23,24 @@ import type {
 
 import { AutoMovieEngineKinematics } from "../kinematics/AutoMovieEngineKinematics";
 import { AutoMovieEngineKinematicsJointRotation } from "../kinematics/AutoMovieEngineKinematicsJointRotation";
-import { fitChainToTarget as fitChainToTargetImplementation } from "./internal/fitChainToTarget";
-import { fitHingedChainAt as fitHingedChainAtImplementation } from "./internal/fitHingedChainAt";
-import { fitHingedChainCandidate as fitHingedChainCandidateImplementation } from "./internal/fitHingedChainCandidate";
-import { readHingedChainSeed as readHingedChainSeedImplementation } from "./internal/readHingedChainSeed";
+import {
+  fitChainToTargetMotionKinematics,
+} from "./internal/fitChainToTargetMotionKinematics";
+import {
+  fitHingedChainAtMotionKinematics,
+} from "./internal/fitHingedChainAtMotionKinematics";
+import {
+  fitHingedChainCandidateMotionKinematics,
+} from "./internal/fitHingedChainCandidateMotionKinematics";
+import {
+  readHingedChainSeedMotionKinematics,
+} from "./internal/readHingedChainSeedMotionKinematics";
 import type { IAutoMovieEngineChainContinuationObserver } from "./IAutoMovieEngineChainContinuationObserver";
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineClinicalAngle } from "../rom/internal/AutoMovieEngineClinicalAngle";
-import { getConstraint } from "../rom/internal/getConstraint";
+import {
+  getConstraintKinematics,
+} from "../rom/internal/getConstraintKinematics";
 import { AutoMovieEngineMotionDistalTwist } from "./AutoMovieEngineMotionDistalTwist";
 import { AutoMovieEngineMotionJointProjection } from "./AutoMovieEngineMotionJointProjection";
 import { basisOf } from "./internal/basisOf";
@@ -269,7 +279,7 @@ export namespace AutoMovieEngineMotionKinematics {
   export function fitChainToTarget(
     props: IAutoMovieFitChainToTargetProps,
   ): IAutoMoviePose {
-    return fitChainToTargetImplementation(props);
+    return fitChainToTargetMotionKinematics(props);
   }
 
   /** Fit a chain and retain its seed, branch, swivel and planted result. */
@@ -383,7 +393,7 @@ export namespace AutoMovieEngineMotionKinematics {
     swivel: number,
     branch: number,
   ): IHingedChainPlacement | null {
-    return fitHingedChainAtImplementation.place(props, swivel, branch);
+    return fitHingedChainAtMotionKinematics.place(props, swivel, branch);
   }
 
   /**
@@ -407,7 +417,7 @@ export namespace AutoMovieEngineMotionKinematics {
   export function prepareHingedChainAt(
     source: IAutoMovieFitChainToTargetProps,
   ): IHingedChainPlacer {
-    return fitHingedChainAtImplementation.prepare(source);
+    return fitHingedChainAtMotionKinematics.prepare(source);
   }
 
   /**
@@ -439,7 +449,7 @@ export namespace AutoMovieEngineMotionKinematics {
     swivel: number,
     branch: number,
   ): IHingedChainFreeFit | null {
-    return fitHingedChainAtImplementation.free(props, swivel, branch);
+    return fitHingedChainAtMotionKinematics.free(props, swivel, branch);
   }
 
   /** Read the swivel seed of a posed hinged chain. */
@@ -448,7 +458,7 @@ export namespace AutoMovieEngineMotionKinematics {
     upper: IAutoMovieJointPose,
     lower: IAutoMovieJointPose,
   ): IAutoMovieSwivelSeed | null {
-    return readHingedChainSeedImplementation(props, upper, lower);
+    return readHingedChainSeedMotionKinematics(props, upper, lower);
   }
 
   /** Score one hinged candidate's displayed effector-rotation error. */
@@ -506,7 +516,7 @@ export namespace AutoMovieEngineMotionKinematics {
       AutoMovieEngineMotionJointProjection.prepare({
         domain: {
           bone: effector,
-          constraint: getConstraint(effector, effectorBone?.constraint ?? null),
+          constraint: getConstraintKinematics(effector, effectorBone?.constraint ?? null),
         },
         basis: effectorBasis,
         frame: effectorFrame,
@@ -670,7 +680,7 @@ export namespace AutoMovieEngineMotionKinematics {
     rotation: IAutoMovieQuaternion | undefined,
     rig: IHingedChainFitRig,
   ): IAutoMovieSolvedChainPlant | null {
-    return fitHingedChainCandidateImplementation(
+    return fitHingedChainCandidateMotionKinematics(
       props,
       prepared,
       axes,

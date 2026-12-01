@@ -6,7 +6,9 @@ import type {
 
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
-import { AutoMovieEnginePhysicalRotationVector as Rotation } from "../AutoMovieEnginePhysicalRotationVector";
+import {
+  AutoMovieEnginePhysicalRotationVector,
+} from "../AutoMovieEnginePhysicalRotationVector";
 import { AutoMovieEnginePhysics } from "../AutoMovieEnginePhysics";
 
 /*
@@ -47,7 +49,7 @@ export function stabilizePhysicalJointReturn(
       },
     },
     angle: AutoMovieEngineVector3.length(
-      Rotation.log(AutoMovieEngineQuaternion.multiply(admitted, AutoMovieEngineQuaternion.inverse(rotation))),
+      AutoMovieEnginePhysicalRotationVector.log(AutoMovieEngineQuaternion.multiply(admitted, AutoMovieEngineQuaternion.inverse(rotation))),
     ),
   };
 }

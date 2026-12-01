@@ -1,5 +1,7 @@
 import { AutoMovieEnginePhysicalOneStepCaptureRegion } from "./AutoMovieEnginePhysicalOneStepCaptureRegion";
-import { AutoMovieEnginePhysicalPlanarPolygon as Polygon } from "./AutoMovieEnginePhysicalPlanarPolygon";
+import {
+  AutoMovieEnginePhysicalPlanarPolygon,
+} from "./AutoMovieEnginePhysicalPlanarPolygon";
 import { AutoMovieEnginePhysics } from "./AutoMovieEnginePhysics";
 
 /**
@@ -16,7 +18,7 @@ import { AutoMovieEnginePhysics } from "./AutoMovieEnginePhysics";
  */
 export namespace AutoMovieEnginePhysicalSupportSpanContacts {
   /** The world-aligned frame every polygon here is in. */
-  export const WORLD: Polygon.IFrame = {
+  export const WORLD: AutoMovieEnginePhysicalPlanarPolygon.IFrame = {
     origin: { x: 0, z: 0 },
     forward: { x: 0, z: 1 },
   };
@@ -45,12 +47,12 @@ export namespace AutoMovieEnginePhysicalSupportSpanContacts {
    * @param contacts The planted contacts, any number.
    * @returns The hull, in the frame of {@link WORLD}.
    */
-  export function hull(contacts: readonly IContact[]): Polygon.IPoint[] {
-    return Polygon.hull(
-      contacts.flatMap((contact: IContact): Polygon.IPoint[] =>
+  export function hull(contacts: readonly IContact[]): AutoMovieEnginePhysicalPlanarPolygon.IPoint[] {
+    return AutoMovieEnginePhysicalPlanarPolygon.hull(
+      contacts.flatMap((contact: IContact): AutoMovieEnginePhysicalPlanarPolygon.IPoint[] =>
         contact.points.map(
-          (p: { x: number; z: number }): Polygon.IPoint =>
-            Polygon.local(WORLD, p),
+          (p: { x: number; z: number }): AutoMovieEnginePhysicalPlanarPolygon.IPoint =>
+            AutoMovieEnginePhysicalPlanarPolygon.local(WORLD, p),
         ),
       ),
     );
@@ -66,7 +68,7 @@ export namespace AutoMovieEnginePhysicalSupportSpanContacts {
   export function remaining(
     contacts: readonly IContact[],
     swing: string,
-  ): Polygon.IPoint[] {
+  ): AutoMovieEnginePhysicalPlanarPolygon.IPoint[] {
     return hull(
       contacts.filter((contact: IContact): boolean => contact.bone !== swing),
     );
@@ -75,7 +77,7 @@ export namespace AutoMovieEnginePhysicalSupportSpanContacts {
   /** A disc the swinging limb can reach, in the frame of {@link WORLD}. */
   export interface IReach {
     /** Its centre. */
-    center: Polygon.IPoint;
+    center: AutoMovieEnginePhysicalPlanarPolygon.IPoint;
 
     /** Its radius, metres. */
     radius: number;
@@ -101,17 +103,17 @@ export namespace AutoMovieEnginePhysicalSupportSpanContacts {
    * @returns The region, in the frame of {@link WORLD}; empty when there is
    *   none.
    */
-  export function captureRegion(input: ICaptureRegionInput): Polygon.IPoint[] {
+  export function captureRegion(input: ICaptureRegionInput): AutoMovieEnginePhysicalPlanarPolygon.IPoint[] {
     if (input.reach.length === 0) return [];
     const count: number =
       AutoMovieEnginePhysicalOneStepCaptureRegion.MAX_CAPTURE_REGION_POLYGON_POINTS -
       1;
-    const discs: Polygon.IPoint[][] = input.reach.map(
-      (disc: IReach): Polygon.IPoint[] =>
-        Polygon.hull(
+    const discs: AutoMovieEnginePhysicalPlanarPolygon.IPoint[][] = input.reach.map(
+      (disc: IReach): AutoMovieEnginePhysicalPlanarPolygon.IPoint[] =>
+        AutoMovieEnginePhysicalPlanarPolygon.hull(
           Array.from(
             { length: count },
-            (_, i: number): Polygon.IPoint => ({
+            (_, i: number): AutoMovieEnginePhysicalPlanarPolygon.IPoint => ({
               x:
                 disc.center.x +
                 disc.radius * Math.cos((2 * Math.PI * i) / count),
@@ -122,7 +124,7 @@ export namespace AutoMovieEnginePhysicalSupportSpanContacts {
           ),
         ),
     );
-    const raw: Polygon.IPoint[] | undefined =
+    const raw: AutoMovieEnginePhysicalPlanarPolygon.IPoint[] | undefined =
       AutoMovieEnginePhysicalOneStepCaptureRegion.raw({
         remaining: input.remaining,
         capture: input.capture,
@@ -132,11 +134,11 @@ export namespace AutoMovieEnginePhysicalSupportSpanContacts {
           ...input.reach.map((disc: IReach): number => disc.radius),
         ),
       });
-    const first: Polygon.IPoint[] = discs[0]!;
-    let region: Polygon.IPoint[] = raw ?? first;
+    const first: AutoMovieEnginePhysicalPlanarPolygon.IPoint[] = discs[0]!;
+    let region: AutoMovieEnginePhysicalPlanarPolygon.IPoint[] = raw ?? first;
     for (const disc of raw === undefined ? discs.slice(1) : discs) {
       if (region.length === 0) return [];
-      region = Polygon.intersect(region, disc);
+      region = AutoMovieEnginePhysicalPlanarPolygon.intersect(region, disc);
     }
     return region;
   }
@@ -182,10 +184,10 @@ export namespace AutoMovieEnginePhysicalSupportSpanContacts {
   /** The `input` argument of `captureRegion`. */
   export interface ICaptureRegionInput {
     /** The remaining support polygon, in the frame of {@link WORLD}. */
-    polygon: readonly Polygon.IPoint[];
+    polygon: readonly AutoMovieEnginePhysicalPlanarPolygon.IPoint[];
 
     /** The capture point, in the frame of {@link WORLD}. */
-    capture: Polygon.IPoint;
+    capture: AutoMovieEnginePhysicalPlanarPolygon.IPoint;
 
     /** The pendulum's rate, per second. */
     omega: number;
@@ -260,26 +262,26 @@ function split(points: readonly ISplitPoint[], pivot: ISplitPivot): number[] {
   // line's one.
   const equalities: ISplitEquality[] = [{ a: points.map(() => 1), b: 1 }];
   if (det > 1e-12 * trace * trace) {
-    const polygon: Polygon.IPoint[] = Polygon.hull(
-      points.map((p) => Polygon.local(AutoMovieEnginePhysicalSupportSpanContacts.WORLD, p)),
+    const polygon: AutoMovieEnginePhysicalPlanarPolygon.IPoint[] = AutoMovieEnginePhysicalPlanarPolygon.hull(
+      points.map((p) => AutoMovieEnginePhysicalPlanarPolygon.local(AutoMovieEnginePhysicalSupportSpanContacts.WORLD, p)),
     );
-    const local: Polygon.IPoint = Polygon.local(AutoMovieEnginePhysicalSupportSpanContacts.WORLD, pivot);
-    const inside: ISplitInside = Polygon.inside(polygon, local)
+    const local: AutoMovieEnginePhysicalPlanarPolygon.IPoint = AutoMovieEnginePhysicalPlanarPolygon.local(AutoMovieEnginePhysicalSupportSpanContacts.WORLD, pivot);
+    const inside: ISplitInside = AutoMovieEnginePhysicalPlanarPolygon.inside(polygon, local)
       ? pivot
-      : Polygon.world(AutoMovieEnginePhysicalSupportSpanContacts.WORLD, Polygon.project(polygon, local));
+      : AutoMovieEnginePhysicalPlanarPolygon.world(AutoMovieEnginePhysicalSupportSpanContacts.WORLD, AutoMovieEnginePhysicalPlanarPolygon.project(polygon, local));
 
     // On the boundary: the face's points alone.
     if (
-      Polygon.signedDistance(polygon, Polygon.local(AutoMovieEnginePhysicalSupportSpanContacts.WORLD, inside)) > -tolerance
+      AutoMovieEnginePhysicalPlanarPolygon.signedDistance(polygon, AutoMovieEnginePhysicalPlanarPolygon.local(AutoMovieEnginePhysicalSupportSpanContacts.WORLD, inside)) > -tolerance
     ) {
       const vertex: number[] | undefined = at(inside);
       if (vertex) return vertex;
       let edge: ISplitEdge | undefined;
       let best: number = Number.POSITIVE_INFINITY;
-      const q: Polygon.IPoint = Polygon.local(AutoMovieEnginePhysicalSupportSpanContacts.WORLD, inside);
+      const q: AutoMovieEnginePhysicalPlanarPolygon.IPoint = AutoMovieEnginePhysicalPlanarPolygon.local(AutoMovieEnginePhysicalSupportSpanContacts.WORLD, inside);
       for (let i: number = 0; i < polygon.length; i++) {
-        const a: Polygon.IPoint = polygon[i]!;
-        const b: Polygon.IPoint = polygon[(i + 1) % polygon.length]!;
+        const a: AutoMovieEnginePhysicalPlanarPolygon.IPoint = polygon[i]!;
+        const b: AutoMovieEnginePhysicalPlanarPolygon.IPoint = polygon[(i + 1) % polygon.length]!;
         const length: number = Math.hypot(b.x - a.x, b.y - a.y);
         const distance: number = Math.abs(
           ((b.x - a.x) * (q.y - a.y) - (b.y - a.y) * (q.x - a.x)) / length,
@@ -293,7 +295,7 @@ function split(points: readonly ISplitPoint[], pivot: ISplitPivot): number[] {
       const length: number = Math.hypot(b.x - a.x, b.y - a.y);
       const face: number[] = [];
       points.forEach((p, i) => {
-        const l: Polygon.IPoint = Polygon.local(AutoMovieEnginePhysicalSupportSpanContacts.WORLD, p);
+        const l: AutoMovieEnginePhysicalPlanarPolygon.IPoint = AutoMovieEnginePhysicalPlanarPolygon.local(AutoMovieEnginePhysicalSupportSpanContacts.WORLD, p);
         if (
           Math.abs(
             ((b.x - a.x) * (l.y - a.y) - (b.y - a.y) * (l.x - a.x)) / length,
@@ -387,6 +389,6 @@ interface ISplitInside {
 }
 
 interface ISplitEdge {
-  a: Polygon.IPoint;
-  b: Polygon.IPoint;
+  a: AutoMovieEnginePhysicalPlanarPolygon.IPoint;
+  b: AutoMovieEnginePhysicalPlanarPolygon.IPoint;
 }

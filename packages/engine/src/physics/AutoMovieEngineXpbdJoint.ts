@@ -6,7 +6,7 @@ import type {
 import type { AutoMovieEngineXpbdBody } from "./AutoMovieEngineXpbdBody";
 import type { AutoMovieEngineXpbdSupportRows } from "./AutoMovieEngineXpbdSupportRows";
 import type { AutoMovieEngineXpbdWorld } from "./AutoMovieEngineXpbdWorld";
-import { solveXpbdJoints as Joints } from "./internal/solveXpbdJoints";
+import { solveXpbdJoints } from "./internal/solveXpbdJoints";
 
 /**
  * One articulation of the engine's extended position-based dynamics world
@@ -140,7 +140,7 @@ export namespace AutoMovieEngineXpbdJoint {
     joints: readonly AutoMovieEngineXpbdJoint[],
     h: number,
   ): void {
-    Joints.positions(joints, h);
+    solveXpbdJoints.positions(joints, h);
   }
 
   /**
@@ -172,6 +172,6 @@ export namespace AutoMovieEngineXpbdJoint {
     >,
     warm: Map<AutoMovieEngineXpbdBody, AutoMovieEngineXpbdSupportRows.IWarm>,
   ): void {
-    Joints.motors(joints, h, contacts, tasks, warm);
+    solveXpbdJoints.motors(joints, h, contacts, tasks, warm);
   }
 }

@@ -3,7 +3,7 @@ import type {
   IAutoMoviePhysicalSimulationInput,
 } from "@automovie/interface";
 
-import { AutoMovieEnginePhysicsCache as Cache } from "../AutoMovieEnginePhysicsCache";
+import { AutoMovieEnginePhysicsCache } from "../AutoMovieEnginePhysicsCache";
 import { physicalProfileWithoutHulls } from "./physicalProfileWithoutHulls";
 
 /*
@@ -14,7 +14,7 @@ export function checkpointPhysicalSimulation(
   input: IAutoMoviePhysicalSimulationInput.IInput,
   previous?: IAutoMoviePhysicalSimulation,
 ): number {
-  if (!previous || previous.cache.protocol !== Cache.protocol) return 0;
+  if (!previous || previous.cache.protocol !== AutoMovieEnginePhysicsCache.protocol) return 0;
   function strip(value: IAutoMoviePhysicalSimulationInput.IInput): string {
     return JSON.stringify({
       ...value,

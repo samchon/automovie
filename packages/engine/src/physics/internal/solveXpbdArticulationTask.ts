@@ -4,7 +4,9 @@ import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import { AutoMovieEngineXpbdArticulation } from "../AutoMovieEngineXpbdArticulation";
 import type { AutoMovieEngineXpbdBody } from "../AutoMovieEngineXpbdBody";
 import type { AutoMovieEngineXpbdWorld } from "../AutoMovieEngineXpbdWorld";
-import { readXpbdArticulationContactResponse as ContactResponse } from "./readXpbdArticulationContactResponse";
+import {
+  readXpbdArticulationContactResponse,
+} from "./readXpbdArticulationContactResponse";
 import { AutoMovieEngineXpbdSupportRows } from "../AutoMovieEngineXpbdSupportRows";
 import { solveXpbdSupportCascadeImplementation } from "./solveXpbdSupportCascade";
 import { AutoMovieEngineXpbdJoint } from "../AutoMovieEngineXpbdJoint";
@@ -77,7 +79,7 @@ export namespace solveXpbdArticulationTask {
         factored.edges[actuator.edge]!.impulse[actuator.axis]!,
     );
     const free: AutoMovieEngineXpbdArticulation.IResponse =
-      ContactResponse.combine(
+      readXpbdArticulationContactResponse.combine(
         base,
         responses.slice(set.rows.length),
         drive.map((value: number): number => -value),
@@ -137,7 +139,7 @@ export namespace solveXpbdArticulationTask {
         s >= set.rows.length
           ? new Array<number>(width).fill(0)
           : objective
-            ? ContactResponse.objectiveRow(
+            ? readXpbdArticulationContactResponse.objectiveRow(
                 set.rows[s]!,
                 AutoMovieEngineVector3.add(set.rows[s]!.point, tree.origin),
                 tree.states[set.rows[s]!.state]!.body,
@@ -275,7 +277,7 @@ export namespace solveXpbdArticulationTask {
       warm,
     });
     if (x === null) return null;
-    return ContactResponse.combine(free, responses, x, set);
+    return readXpbdArticulationContactResponse.combine(free, responses, x, set);
   }
 
   /*

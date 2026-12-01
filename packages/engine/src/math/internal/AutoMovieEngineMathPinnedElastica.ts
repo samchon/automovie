@@ -1,5 +1,5 @@
 import { AutoMovieEngineEllipticFunctions } from "../AutoMovieEngineEllipticFunctions";
-import { bracketedRoot } from "./bracketedRoot";
+import { bracketedRootMath } from "./bracketedRootMath";
 
 /*
  * Pinned-elastica numerical operations and supported parameter bounds.
@@ -52,7 +52,7 @@ export namespace AutoMovieEngineMathPinnedElastica {
       throw new Error(
         `an elastica's chord shortens to ${low} of its arc at most, not ${ratio}`,
       );
-    return bracketedRoot(
+    return bracketedRootMath(
       (m: number): number => pinnedElasticaChord(m) - ratio,
       0,
       PINNED_ELASTICA_HIGHEST,

@@ -3,7 +3,7 @@ import type {
   IAutoMoviePlanarPoint,
 } from "@automovie/interface";
 
-import { overflowsBinary64 } from "../math/internal/overflowsBinary64";
+import { overflowsBinary64Math } from "../math/internal/overflowsBinary64Math";
 
 /** Measure the oriented area of a closed ring in its own XY plane. */
 export namespace AutoMovieEnginePlanarArea {
@@ -86,7 +86,7 @@ function sumCrossProducts<
 ): number {
   const firstX: number = points[0]![x] - originX;
   const firstY: number = points[0]![y] - originY;
-  if (overflowsBinary64(firstX) || overflowsBinary64(firstY)) return Infinity;
+  if (overflowsBinary64Math(firstX) || overflowsBinary64Math(firstY)) return Infinity;
   let fromX: number = firstX;
   let fromY: number = firstY;
   let total: number = 0;
@@ -100,11 +100,11 @@ function sumCrossProducts<
     // Detects overflow of this code's own translation, products and sum, not
     // an invalid input, before opposite infinities can meet.
     if (
-      overflowsBinary64(toX) ||
-      overflowsBinary64(toY) ||
-      overflowsBinary64(forward) ||
-      overflowsBinary64(backward) ||
-      overflowsBinary64(total)
+      overflowsBinary64Math(toX) ||
+      overflowsBinary64Math(toY) ||
+      overflowsBinary64Math(forward) ||
+      overflowsBinary64Math(backward) ||
+      overflowsBinary64Math(total)
     )
       return Infinity;
     fromX = toX;

@@ -13,7 +13,9 @@ import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import { AutoMovieEnginePhysicalSpanPose } from "../AutoMovieEnginePhysicalSpanPose";
 import type { AutoMovieEngineXpbdBody } from "../AutoMovieEngineXpbdBody";
 import type { AutoMovieEngineXpbdWorld } from "../AutoMovieEngineXpbdWorld";
-import type { IAutoMovieEnginePhysicalBinding as Bound } from "../IAutoMovieEnginePhysicalBinding";
+import type {
+  IAutoMovieEnginePhysicalBinding,
+} from "../IAutoMovieEnginePhysicalBinding";
 import { physicalBodyWithdrawn } from "./physicalBodyWithdrawn";
 import { AutoMovieEnginePhysicalTracking } from "../AutoMovieEnginePhysicalTracking";
 
@@ -63,7 +65,7 @@ export namespace settlePhysicalBodies {
     /*
      * The world's binding, whose `settled` and `still` the rules write.
      */
-    bound: Bound;
+    bound: IAutoMovieEnginePhysicalBinding;
 
     /*
      * The run's contact receipts.
@@ -268,7 +270,7 @@ export namespace settlePhysicalBodies {
    * and repeats its last sample at this step's seconds.
    */
   export function hold(
-    bound: Pick<Bound, "settled">,
+    bound: Pick<IAutoMovieEnginePhysicalBinding, "settled">,
     active: ReadonlyMap<string, IAutoMovieContactReceipt>,
     found: Set<string>,
     seconds: number,
@@ -296,7 +298,7 @@ export namespace settlePhysicalBodies {
    * states, so the frames repeat them bit for bit.
    */
   export function frame(
-    bound: Pick<Bound, "settled">,
+    bound: Pick<IAutoMovieEnginePhysicalBinding, "settled">,
     read: IAutoMoviePhysicalFrame,
   ): IAutoMoviePhysicalFrame {
     for (const [body, held] of bound.settled)
@@ -311,7 +313,7 @@ export namespace settlePhysicalBodies {
    * read them as authored; they stay the solver's own.
    */
   export function restore(
-    bound: Bound,
+    bound: IAutoMovieEnginePhysicalBinding,
     checkpoint: IAutoMoviePhysicalControllerCheckpoint,
   ): void {
     for (const [body, held] of Object.entries(checkpoint.settled ?? {})) {

@@ -5,7 +5,9 @@ import type {
   IAutoMovieSupportSectionVertex,
 } from "@automovie/interface";
 
-import { determinantMatrix3 } from "../../../math/internal/determinantMatrix3";
+import {
+  determinantMatrix3Math,
+} from "../../../math/internal/determinantMatrix3Math";
 import { AutoMovieEngineBernsteinAlgebra64 } from "../../AutoMovieEngineBernsteinAlgebra64";
 import type { IAutoMovieSupportLoftPlan64 } from "./IAutoMovieSupportLoftPlan64";
 import { AutoMovieEngineCurve } from "../../AutoMovieEngineCurve";
@@ -61,7 +63,7 @@ export function planSupportLoft64(
       for (let j: number = i + 1; j < normals.length; j++) {
         const a: readonly [number, number] = normals[i];
         const b: readonly [number, number] = normals[j];
-        const determinant: number = determinantMatrix3([
+        const determinant: number = determinantMatrix3Math([
           a[0],
           a[1],
           0,
@@ -116,7 +118,7 @@ export function planSupportLoft64(
         for (let q: number = 0; q < 4; q++)
           if (
             -Math.sign(curve.determinant) *
-              determinantMatrix3([
+              determinantMatrix3Math([
                 normals[i][0],
                 normals[i][1],
                 field.offsets[i][q],
@@ -169,7 +171,7 @@ export function planSupportLoft64(
           );
           if (pair === undefined) continue;
           const slack: number[] = [0, 1, 2, 3].map((q: number): number =>
-            determinantMatrix3([
+            determinantMatrix3Math([
               normals[i][0],
               normals[i][1],
               field.offsets[i][q],

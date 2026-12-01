@@ -8,7 +8,9 @@ import type {
 import { pendingKernel } from "../internal/pendingKernel";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
-import { quaternionFromBasis } from "../math/internal/quaternionFromBasis";
+import {
+  quaternionFromBasisMath,
+} from "../math/internal/quaternionFromBasisMath";
 import type { IAutoMovieEngineMotionPlan } from "./IAutoMovieEngineMotionPlan";
 import type { IAutoMovieEnginePrepared } from "./IAutoMovieEnginePrepared";
 import type { IAutoMovieEngineRefusal } from "./IAutoMovieEngineRefusal";
@@ -331,7 +333,7 @@ export namespace AutoMovieEngineMotionOrbit {
         now.velocity,
         1 / speed,
       );
-      const rotation: IAutoMovieQuaternion = quaternionFromBasis(
+      const rotation: IAutoMovieQuaternion = quaternionFromBasisMath(
         AutoMovieEngineVector3.cross(axes.normal, ahead),
         axes.normal,
         ahead,

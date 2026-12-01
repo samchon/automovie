@@ -15,7 +15,9 @@ import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import type { AutoMovieEnginePhysicalBalanceTypes } from "./AutoMovieEnginePhysicalBalanceTypes";
 import { AutoMovieEnginePhysics } from "./AutoMovieEnginePhysics";
 import type { AutoMovieEngineXpbdWorld } from "./AutoMovieEngineXpbdWorld";
-import type { IAutoMovieEnginePhysicalBinding as Bound } from "./IAutoMovieEnginePhysicalBinding";
+import type {
+  IAutoMovieEnginePhysicalBinding,
+} from "./IAutoMovieEnginePhysicalBinding";
 import { samplePhysicalAuthoredTargets } from "./internal/samplePhysicalAuthoredTargets";
 import { AutoMovieEnginePhysicalBalance } from "./AutoMovieEnginePhysicalBalance";
 
@@ -163,7 +165,7 @@ export namespace AutoMovieEnginePhysicalWorldBalanceTracking {
     input: IAutoMoviePhysicalSimulationInput.IInput;
 
     /** The run's binding. */
-    bound: Bound;
+    bound: IAutoMovieEnginePhysicalBinding;
 
     /** The enclosing cache interval. */
     step: number;

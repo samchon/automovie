@@ -8,7 +8,9 @@ import type {
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import type { AutoMovieEnginePhysicalBalanceTypes } from "./AutoMovieEnginePhysicalBalanceTypes";
 import { AutoMovieEnginePhysicalSpanPose } from "./AutoMovieEnginePhysicalSpanPose";
-import type { IAutoMovieEnginePhysicalBinding as Bound } from "./IAutoMovieEnginePhysicalBinding";
+import type {
+  IAutoMovieEnginePhysicalBinding,
+} from "./IAutoMovieEnginePhysicalBinding";
 import { AutoMovieEnginePhysics } from "./AutoMovieEnginePhysics";
 
 /** Records the contacts imposed by the body?s disturbance response. */
@@ -134,7 +136,7 @@ export namespace AutoMovieEnginePhysicalSpanContacts {
     /** Simulation rates and admitted bodies. */
     settings: ISettings;
     /** Native geometry and current recorded span bindings. */
-    bound: Pick<Bound, "colliders" | "supportWrenches" | "spans" | "segments">;
+    bound: Pick<IAutoMovieEnginePhysicalBinding, "colliders" | "supportWrenches" | "spans" | "segments">;
     /** Disturbance recovery states keyed by body. */
     recovery: Readonly<Record<string, IAutoMoviePhysicalRecoveryState>>;
     /** Current substep time in seconds. */

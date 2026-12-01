@@ -5,7 +5,9 @@ import type {
   IAutoMovieSamplePhysicalTarget,
 } from "@automovie/interface";
 
-import type { IAutoMovieEnginePhysicalBinding as Bound } from "../IAutoMovieEnginePhysicalBinding";
+import type {
+  IAutoMovieEnginePhysicalBinding,
+} from "../IAutoMovieEnginePhysicalBinding";
 import { preparePhysicalTargetSampler } from "./preparePhysicalTargetSampler";
 
 /*
@@ -16,7 +18,7 @@ import { preparePhysicalTargetSampler } from "./preparePhysicalTargetSampler";
 export function samplePhysicalAuthoredTargets(
   body: IAutoMoviePhysicalSimulationInput.IBody,
   target: IAutoMoviePhysicalSimulationInput.ITarget,
-  bound: Bound,
+  bound: IAutoMovieEnginePhysicalBinding,
   step: number,
   seconds: number,
   rate: number,

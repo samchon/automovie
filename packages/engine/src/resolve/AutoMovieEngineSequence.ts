@@ -13,7 +13,7 @@ import { AutoMovieEngineResolve } from "./AutoMovieEngineResolve";
 import { AutoMovieEngineKeyframeSearch } from "../math/AutoMovieEngineKeyframeSearch";
 import { slerpChannelValues } from "./internal/slerpChannelValues";
 import { lerpChannelValues } from "./internal/lerpChannelValues";
-import { cubicHermiteValue } from "../math/internal/cubicHermiteValue";
+import { cubicHermiteValueMath } from "../math/internal/cubicHermiteValueMath";
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { clipDurationFault } from "../validation/internal/clipDurationFault";
 import { AutoMovieEngineMotionValidation } from "../validation/AutoMovieEngineMotionValidation";
@@ -176,7 +176,7 @@ export namespace AutoMovieEngineSequence {
       const bLo: number = values[lo * stride + 2 * width + c]!;
       const vHi: number = values[hi * stride + width + c]!;
       const aHi: number = values[hi * stride + c]!;
-      out[c] = cubicHermiteValue(vLo, bLo, vHi, aHi, span, t);
+      out[c] = cubicHermiteValueMath(vLo, bLo, vHi, aHi, span, t);
     }
     return AutoMovieEngineResolve.channelIsRotation(channel) ? normalizeQuatArray(out) : out;
   }

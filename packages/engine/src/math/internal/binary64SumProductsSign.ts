@@ -1,6 +1,6 @@
 import type { IAutoMovieBinary64Dyadic } from "@automovie/interface";
 
-import { decomposeFiniteBinary64 } from "./decomposeFiniteBinary64";
+import { decomposeFiniteBinary64Math } from "./decomposeFiniteBinary64Math";
 
 /*
  * Find the exact sign of a sum of products of finite binary64 inputs.
@@ -17,7 +17,7 @@ export function binary64SumProductsSign(
     let integer: bigint = 1n;
     let exponent: number = 0;
     for (const value of factors) {
-      const factor: IAutoMovieBinary64Dyadic = decomposeFiniteBinary64(value);
+      const factor: IAutoMovieBinary64Dyadic = decomposeFiniteBinary64Math(value);
       integer *= factor.significand;
       exponent += factor.exponent;
     }

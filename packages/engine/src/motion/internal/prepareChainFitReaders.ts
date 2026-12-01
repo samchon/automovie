@@ -7,7 +7,9 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieEngineMotionKinematics } from "../AutoMovieEngineMotionKinematics";
-import { fitHingedChainAt } from "./fitHingedChainAt";
+import {
+  fitHingedChainAtMotionKinematics,
+} from "./fitHingedChainAtMotionKinematics";
 import type { prepareChainFit } from "./prepareChainFit";
 import { resolveBoneMap } from "./resolveBoneMap";
 import { resolvePreparedChainFrames } from "./resolvePreparedChainFrames";
@@ -27,7 +29,7 @@ export function prepareChainFitReaders(
 ): AutoMovieEngineMotionKinematics.ISeededChainFitWorkspace {
   return {
     chain,
-    placer: fitHingedChainAt.prepare({
+    placer: fitHingedChainAtMotionKinematics.prepare({
       ...chain.props,
       target: { x: 0, y: 0, z: 0 },
     }),

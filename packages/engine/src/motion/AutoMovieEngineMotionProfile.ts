@@ -12,7 +12,9 @@ import type {
 import { pendingKernel } from "../internal/pendingKernel";
 import type { IAutoMovieEnginePrepared } from "./IAutoMovieEnginePrepared";
 import type { IAutoMovieEngineRefusal } from "./IAutoMovieEngineRefusal";
-import { minimumJerk } from "./internal/minimumJerk";
+import {
+  minimumJerkMotionSampling,
+} from "./internal/minimumJerkMotionSampling";
 import { motionProfilePendulum } from "./internal/motionProfilePendulum";
 import { motionProfileRest } from "./internal/motionProfileRest";
 
@@ -239,7 +241,7 @@ function prepareMinimumJerk(
       if (seconds <= start) return rest(from);
       if (seconds >= end) return rest(to);
       // The quintic's derivatives are per unit of normalised time.
-      const shape: IAutoMovieMinimumJerk.IProfile = minimumJerk.profile(
+      const shape: IAutoMovieMinimumJerk.IProfile = minimumJerkMotionSampling.profile(
         (seconds - start) / duration,
       );
       return {

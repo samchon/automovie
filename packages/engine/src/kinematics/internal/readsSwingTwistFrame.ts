@@ -5,7 +5,7 @@ import type {
   IAutoMovieRestFrame,
 } from "@automovie/interface";
 
-import { normalizeJointAxes } from "./normalizeJointAxes";
+import { normalizeJointAxesKinematics } from "./normalizeJointAxesKinematics";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 
 /*
@@ -27,7 +27,7 @@ export function readsSwingTwistFrame(
   frame: IAutoMovieRestFrame | undefined,
   joint: IAutoMovieJointRotationFrame,
 ): boolean {
-  const own: IAutoMovieJointAxes = normalizeJointAxes(
+  const own: IAutoMovieJointAxes = normalizeJointAxesKinematics(
     joint.axes,
     "swingTwistExcludedSwivels axes",
   );

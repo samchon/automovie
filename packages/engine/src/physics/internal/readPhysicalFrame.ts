@@ -3,13 +3,15 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { IAutoMovieEnginePhysicalBinding as Bound } from "../IAutoMovieEnginePhysicalBinding";
+import type {
+  IAutoMovieEnginePhysicalBinding,
+} from "../IAutoMovieEnginePhysicalBinding";
 
 /*
  * Copy display state without retaining solver bodies or changing solver order.
  */
 export function readPhysicalFrame(
-  bound: Bound,
+  bound: IAutoMovieEnginePhysicalBinding,
   seconds: number,
 ): IAutoMoviePhysicalFrame {
   const bodies: IAutoMoviePhysicalFrame["bodies"] = Object.create(null);

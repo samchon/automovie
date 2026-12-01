@@ -26,7 +26,9 @@ import type {
 import { AutoMovieEngineViolationCollector } from "./AutoMovieEngineViolationCollector";
 import { AutoMovieEngineRenderTexture } from "../render/AutoMovieEngineRenderTexture";
 import { AutoMovieEngineText } from "../text/AutoMovieEngineText";
-import { validateJointAxesBasis } from "../kinematics/internal/validateJointAxesBasis";
+import {
+  validateJointAxesBasisKinematics,
+} from "../kinematics/internal/validateJointAxesBasisKinematics";
 import { validateTextureReference } from "./internal/validateTextureReference";
 import { toValidation } from "./internal/toValidation";
 import { AutoMovieEngineGeometry } from "../geometry/AutoMovieEngineGeometry";
@@ -214,7 +216,7 @@ export namespace AutoMovieEngineModelValidation {
       if (bone.constraint !== null)
         validateJointConstraint(bone.constraint, `${bp}.constraint`, collector);
       if (bone.axes !== undefined)
-        for (const issue of validateJointAxesBasis(bone.axes, `${bp}.axes`))
+        for (const issue of validateJointAxesBasisKinematics(bone.axes, `${bp}.axes`))
           collector.push("range", issue.path, issue.expected, issue.value);
     });
 

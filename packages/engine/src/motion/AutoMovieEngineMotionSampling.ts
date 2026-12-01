@@ -18,16 +18,36 @@ import {
   type IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { blendPoses as blendPosesImplementation } from "../perform/internal/blendPoses";
-import { mergePoses as mergePosesImplementation } from "../perform/internal/mergePoses";
-import { carriedAccelerationPeak as carriedAccelerationPeakValue } from "./internal/carriedAccelerationPeak";
-import { carriedRatePeak as carriedRatePeakValue } from "./internal/carriedRatePeak";
-import { cubicBezierEasing as cubicBezierEasingImplementation } from "./internal/cubicBezierEasing";
-import { inertializePose as inertializePoseImplementation } from "./internal/inertializePose";
-import { minimumJerk as minimumJerkImplementation } from "./internal/minimumJerk";
-import { prepareInertialTransform as prepareInertialTransformImplementation } from "./internal/prepareInertialTransform";
-import { sampleMotion as sampleMotionImplementation } from "./internal/sampleMotion";
-import { samplePoseVelocity as samplePoseVelocityImplementation } from "./internal/samplePoseVelocity";
+import {
+  blendPosesMotionSampling,
+} from "../perform/internal/blendPosesMotionSampling";
+import {
+  mergePosesMotionSampling,
+} from "../perform/internal/mergePosesMotionSampling";
+import {
+  carriedAccelerationPeakMotionSampling,
+} from "./internal/carriedAccelerationPeakMotionSampling";
+import {
+  carriedRatePeakMotionSampling,
+} from "./internal/carriedRatePeakMotionSampling";
+import {
+  cubicBezierEasingMotionSampling,
+} from "./internal/cubicBezierEasingMotionSampling";
+import {
+  inertializePoseMotionSampling,
+} from "./internal/inertializePoseMotionSampling";
+import {
+  minimumJerkMotionSampling,
+} from "./internal/minimumJerkMotionSampling";
+import {
+  prepareInertialTransformMotionSampling,
+} from "./internal/prepareInertialTransformMotionSampling";
+import {
+  sampleMotionMotionSampling,
+} from "./internal/sampleMotionMotionSampling";
+import {
+  samplePoseVelocityMotionSampling,
+} from "./internal/samplePoseVelocityMotionSampling";
 import { pendingKernel } from "../internal/pendingKernel";
 import { carriedClockShare } from "./internal/carriedClockShare";
 import { SeededSmoothNoiseInternal } from "./internal/SeededSmoothNoiseInternal";
@@ -47,7 +67,7 @@ export namespace AutoMovieEngineMotionSampling {
 
   /** The peak of {@link carriedRate}, in durations. */
   export function carriedRatePeak(): number {
-    return carriedRatePeakValue;
+    return carriedRatePeakMotionSampling;
   }
 
   /** The quintic displacement per unit initial acceleration, carried into rest. */
@@ -62,7 +82,7 @@ export namespace AutoMovieEngineMotionSampling {
 
   /** The peak of {@link carriedAcceleration}, in squared durations. */
   export function carriedAccelerationPeak(): number {
-    return carriedAccelerationPeakValue;
+    return carriedAccelerationPeakMotionSampling;
   }
 
   /**
@@ -156,7 +176,7 @@ export namespace AutoMovieEngineMotionSampling {
       | IAutoMoviePoseJointCodec.ICodec
       | (() => IAutoMoviePoseJointCodec.ICodec),
   ): IAutoMoviePoseState {
-    return samplePoseVelocityImplementation.sample(
+    return samplePoseVelocityMotionSampling.sample(
       sample,
       seconds,
       step,
@@ -175,14 +195,14 @@ export namespace AutoMovieEngineMotionSampling {
     step: number,
     duration: number,
   ): number {
-    return samplePoseVelocityImplementation.tolerance(step, duration);
+    return samplePoseVelocityMotionSampling.tolerance(step, duration);
   }
 
   /** Read the shorter-arc rotation vector of a unit quaternion. */
   export function samplePoseVelocityRotationVector(
     q: IAutoMovieQuaternion,
   ): IAutoMovieVector3 {
-    return samplePoseVelocityImplementation.rotationVector(q);
+    return samplePoseVelocityMotionSampling.rotationVector(q);
   }
 
   /**
@@ -196,7 +216,7 @@ export namespace AutoMovieEngineMotionSampling {
     motion: IAutoMovieMotion,
     seconds: number,
   ): IAutoMovieMotionSample {
-    return sampleMotionImplementation.sample(motion, seconds);
+    return sampleMotionMotionSampling.sample(motion, seconds);
   }
 
   /**
@@ -208,7 +228,7 @@ export namespace AutoMovieEngineMotionSampling {
     motion: IAutoMovieMotion,
     seconds: number,
   ): IAutoMoviePose {
-    return sampleMotionImplementation.pose(motion, seconds);
+    return sampleMotionMotionSampling.pose(motion, seconds);
   }
 
   /** Sample the root of an admitted motion, borrowing endpoint transforms. */
@@ -216,7 +236,7 @@ export namespace AutoMovieEngineMotionSampling {
     motion: IAutoMovieMotion,
     seconds: number,
   ): IAutoMovieTransform | null {
-    return sampleMotionImplementation.root(motion, seconds);
+    return sampleMotionMotionSampling.root(motion, seconds);
   }
 
   /**
@@ -233,7 +253,7 @@ export namespace AutoMovieEngineMotionSampling {
     control: readonly [number, number, number, number],
     t: number,
   ): number {
-    return cubicBezierEasingImplementation(control, t);
+    return cubicBezierEasingMotionSampling(control, t);
   }
 
   /**
@@ -260,7 +280,7 @@ export namespace AutoMovieEngineMotionSampling {
    * @returns The share `s`, its rate `ds` and its acceleration `dds`.
    */
   export function minimumJerk(u: number): IAutoMovieMinimumJerk.IProfile {
-    return minimumJerkImplementation.profile(u);
+    return minimumJerkMotionSampling.profile(u);
   }
 
   /**
@@ -268,7 +288,7 @@ export namespace AutoMovieEngineMotionSampling {
    * profile record. A time outside [0,1] holds the corresponding endpoint.
    */
   export function minimumJerkShare(u: number): number {
-    return minimumJerkImplementation.share(u);
+    return minimumJerkMotionSampling.share(u);
   }
 
   /**
@@ -283,7 +303,7 @@ export namespace AutoMovieEngineMotionSampling {
    * @returns The factor, between 1 and 10 on [0, 1].
    */
   export function minimumJerkRemainder(phase: number): number {
-    return minimumJerkImplementation.remainder(phase);
+    return minimumJerkMotionSampling.remainder(phase);
   }
 
   /**
@@ -292,7 +312,7 @@ export namespace AutoMovieEngineMotionSampling {
    * return literal zero.
    */
   export function minimumJerkRate(u: number): number {
-    return minimumJerkImplementation.rate(u);
+    return minimumJerkMotionSampling.rate(u);
   }
 
   /**
@@ -303,7 +323,7 @@ export namespace AutoMovieEngineMotionSampling {
    * and has no closed-form inverse.
    */
   export function minimumJerkTime(travel: number): number {
-    return minimumJerkImplementation.time(travel);
+    return minimumJerkMotionSampling.time(travel);
   }
 
   /**
@@ -425,7 +445,7 @@ export namespace AutoMovieEngineMotionSampling {
     duration: number,
     through: boolean = false,
   ): (elapsed: number, frame: IAutoMovieTransform) => IAutoMovieTransform {
-    return prepareInertialTransformImplementation(
+    return prepareInertialTransformMotionSampling(
       source,
       target,
       step,
@@ -459,7 +479,7 @@ export namespace AutoMovieEngineMotionSampling {
     duration: number,
     through: boolean = false,
   ): (elapsed: number, rotation: IAutoMovieQuaternion) => IAutoMovieQuaternion {
-    return prepareInertialTransformImplementation.rotation(
+    return prepareInertialTransformMotionSampling.rotation(
       source,
       target,
       step,
@@ -529,7 +549,7 @@ export namespace AutoMovieEngineMotionSampling {
       | IAutoMoviePoseJointCodec.ICodec
       | (() => IAutoMoviePoseJointCodec.ICodec),
   ): (elapsed: number, pose: IAutoMoviePose) => IAutoMoviePose {
-    return inertializePoseImplementation(
+    return inertializePoseMotionSampling(
       source,
       target,
       duration,
@@ -625,7 +645,7 @@ export namespace AutoMovieEngineMotionSampling {
    * clamp ROM.
    */
   export function blendPoses(layers: IAutoMoviePoseLayer[]): IAutoMoviePose {
-    return blendPosesImplementation(layers);
+    return blendPosesMotionSampling(layers);
   }
 
   /**
@@ -635,7 +655,7 @@ export namespace AutoMovieEngineMotionSampling {
    * joint/root objects are borrowed.
    */
   export function mergePoses(poses: IAutoMoviePose[]): IAutoMoviePose {
-    return mergePosesImplementation(poses);
+    return mergePosesMotionSampling(poses);
   }
 
   /** A pose cut into a motion whose rate is unknown. */

@@ -15,12 +15,16 @@ import type {
 import { readGroundHeight } from "./world/internal/readGroundHeight";
 import { AutoMovieEngineSupportTolerance } from "../architecture/AutoMovieEngineSupportTolerance";
 import { productionRuntimeModelId } from "../model/internal/productionRuntimeModelId";
-import { srgbHexToLinearColor } from "../math/internal/srgbHexToLinearColor";
+import {
+  srgbHexToLinearColorMath,
+} from "../math/internal/srgbHexToLinearColorMath";
 import { AutoMovieEngineTransform } from "../math/AutoMovieEngineTransform";
 import { surfaceContainsPoint } from "./world/internal/surfaceContainsPoint";
 import { clipAxisAlignedInterval } from "../math/internal/clipAxisAlignedInterval";
-import { closestPointOnSegmentXZ } from "../math/internal/closestPointOnSegmentXZ";
-import { surfaceHeightAt } from "./internal/surfaceHeightAt";
+import {
+  closestPointOnSegmentXZMath,
+} from "../math/internal/closestPointOnSegmentXZMath";
+import { surfaceHeightAtSpace } from "./internal/surfaceHeightAtSpace";
 import { AutoMovieEnginePlanarGeometry } from "../architecture/AutoMovieEnginePlanarGeometry";
 
 /*
@@ -107,7 +111,7 @@ export namespace AutoMovieEngineWorld {
         {
           id: "structure",
           name: "structure",
-          baseColor: srgbHexToLinearColor(input.color),
+          baseColor: srgbHexToLinearColorMath(input.color),
           metallic: 0,
           roughness: 0.7,
           emissive: null,
@@ -353,7 +357,7 @@ export namespace AutoMovieEngineWorld {
                 point: IAutoMovieWorldRoute["waypoints"][number],
                 index: number,
               ): boolean => {
-                const nearest: IAutoMovieVector3 = closestPointOnSegmentXZ(
+                const nearest: IAutoMovieVector3 = closestPointOnSegmentXZMath(
                   landmark.position,
                   route.waypoints[index]!,
                   point,
@@ -427,7 +431,7 @@ export namespace AutoMovieEngineWorld {
     surface: IAutoMovieWorldSurface,
     point: IAutoMovieGroundQueryPoint,
   ): number {
-    return surfaceHeightAt(surface, point.x, point.z);
+    return surfaceHeightAtSpace(surface, point.x, point.z);
   }
 }
 

@@ -10,7 +10,9 @@ import type {
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import { AutoMovieEnginePhysicalStanceBalance } from "./AutoMovieEnginePhysicalStanceBalance";
-import { AutoMovieEnginePhysicalTracking as Tracking } from "./AutoMovieEnginePhysicalTracking";
+import {
+  AutoMovieEnginePhysicalTracking,
+} from "./AutoMovieEnginePhysicalTracking";
 import type { AutoMovieEngineXpbdBody } from "./AutoMovieEngineXpbdBody";
 import { AutoMovieEnginePhysics } from "./AutoMovieEnginePhysics";
 
@@ -60,7 +62,7 @@ export namespace AutoMovieEnginePhysicalRootServo {
     );
     return {
       intended,
-      orientation: Tracking.torque(
+      orientation: AutoMovieEnginePhysicalTracking.torque(
         base.rotation(),
         input.internal
           ? AutoMovieEnginePhysicalStanceBalance.saturate(

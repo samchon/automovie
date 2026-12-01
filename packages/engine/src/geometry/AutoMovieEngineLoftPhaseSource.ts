@@ -5,7 +5,7 @@ import type {
   IAutoMovieViewConic,
 } from "@automovie/interface";
 
-import { overflowsBinary64 } from "../math/internal/overflowsBinary64";
+import { overflowsBinary64Math } from "../math/internal/overflowsBinary64Math";
 import { AutoMovieEngineSeamStation } from "./AutoMovieEngineSeamStation";
 import { AutoMovieEngineStationHermite } from "./AutoMovieEngineStationHermite";
 import { AutoMovieEngineViewConic } from "./AutoMovieEngineViewConic";
@@ -207,7 +207,7 @@ export namespace AutoMovieEngineLoftPhaseSource {
  * Detects overflow of this code's own weight arithmetic, not an invalid input.
  */
 function finiteWeights(row: readonly number[]): boolean {
-  return !row.some(overflowsBinary64);
+  return !row.some(overflowsBinary64Math);
 }
 
 /*

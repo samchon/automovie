@@ -1,4 +1,4 @@
-import { orient2d } from "../../../math/internal/orient2d";
+import { orient2dMath } from "../../../math/internal/orient2dMath";
 
 /*
  * Scan a join's host rail, as an ordered chart polygon, for a strict proper
@@ -23,8 +23,8 @@ export function solidJoinCrossing(
       const c: [number, number] = points[j]!;
       const d: [number, number] = points[(j + 1) % n]!;
       if (
-        orient2d(a, b, c) * orient2d(a, b, d) < 0 &&
-        orient2d(c, d, a) * orient2d(c, d, b) < 0
+        orient2dMath(a, b, c) * orient2dMath(a, b, d) < 0 &&
+        orient2dMath(c, d, a) * orient2dMath(c, d, b) < 0
       )
         return `between edges ${i} and ${j}`;
     }

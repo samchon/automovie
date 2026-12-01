@@ -9,7 +9,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
-import { surfaceAt } from "../../space/internal/surfaceAt";
+import { surfaceAtSpace } from "../../space/internal/surfaceAtSpace";
 import { AUTOMOVIE_CONTACT_MODES } from "../constants/AUTOMOVIE_CONTACT_MODES";
 
 /*
@@ -43,7 +43,7 @@ export function deriveProductionSoundFootfall(
   const surface: IAutoMovieSurface | null =
     prepared === null
       ? null
-      : surfaceAt(prepared.space, footfall.point.x, footfall.point.z, prepared);
+      : surfaceAtSpace(prepared.space, footfall.point.x, footfall.point.z, prepared);
   return {
     participants: [
       {

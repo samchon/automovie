@@ -11,8 +11,12 @@ import type {
   IAutoMovieSkeletonTopology,
 } from "@automovie/interface";
 
-import { jointToQuaternion } from "../../kinematics/internal/jointToQuaternion";
-import type { prepareSkeletonPoseResolution } from "../../kinematics/internal/prepareSkeletonPoseResolution";
+import {
+  jointToQuaternionKinematics,
+} from "../../kinematics/internal/jointToQuaternionKinematics";
+import type {
+  prepareSkeletonPoseResolutionSkeletonPose,
+} from "../../kinematics/internal/prepareSkeletonPoseResolutionSkeletonPose";
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 
 /*
@@ -95,7 +99,7 @@ export namespace resolveChainEffectorBaseRotation {
     end: IAutoMovieChainBone,
     inverseLower?: IAutoMovieQuaternion,
     resolution?: IAutoMoviePoseResolution,
-    poseResolution?: prepareSkeletonPoseResolution.IRig,
+    poseResolution?: prepareSkeletonPoseResolutionSkeletonPose.IRig,
   ): IAutoMovieQuaternion {
     let joint: IAutoMovieJointPose | undefined;
     for (const candidate of props.pose.joints)
@@ -113,7 +117,7 @@ export namespace resolveChainEffectorBaseRotation {
         props.restFrames?.[props.chain.effector];
       articulation =
         resolution === undefined
-          ? jointToQuaternion(joint, axes, frame)
+          ? jointToQuaternionKinematics(joint, axes, frame)
           : resolution.joint(joint, axes, frame);
     }
     return AutoMovieEngineQuaternion.multiply(

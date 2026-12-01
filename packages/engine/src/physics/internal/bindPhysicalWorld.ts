@@ -17,7 +17,9 @@ import type { AutoMovieEngineXpbdBody } from "../AutoMovieEngineXpbdBody";
 import type { AutoMovieEngineXpbdCollider } from "../AutoMovieEngineXpbdCollider";
 import type { AutoMovieEngineXpbdJoint } from "../AutoMovieEngineXpbdJoint";
 import type { AutoMovieEngineXpbdWorld } from "../AutoMovieEngineXpbdWorld";
-import type { IAutoMovieEnginePhysicalBinding as Bound } from "../IAutoMovieEnginePhysicalBinding";
+import type {
+  IAutoMovieEnginePhysicalBinding,
+} from "../IAutoMovieEnginePhysicalBinding";
 import { samplePhysicalTarget } from "./samplePhysicalTarget";
 import { AutoMovieEnginePhysics } from "../AutoMovieEnginePhysics";
 
@@ -33,8 +35,8 @@ export function bindPhysicalWorld(
   world: AutoMovieEngineXpbdWorld,
   input: IAutoMoviePhysicalSimulationInput.IInput,
   restored: boolean,
-): Bound {
-  const bound: Bound = {
+): IAutoMovieEnginePhysicalBinding {
+  const bound: IAutoMovieEnginePhysicalBinding = {
     profiles: Object.fromEntries(
       input.bodies.map(
         (

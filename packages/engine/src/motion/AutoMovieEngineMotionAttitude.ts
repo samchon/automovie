@@ -8,7 +8,9 @@ import type { IAutoMovieEnginePrepared } from "./IAutoMovieEnginePrepared";
 import type { IAutoMovieEngineRefusal } from "./IAutoMovieEngineRefusal";
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
-import { quaternionFromBasis } from "../math/internal/quaternionFromBasis";
+import {
+  quaternionFromBasisMath,
+} from "../math/internal/quaternionFromBasisMath";
 import { AutoMovieEngineGravity } from "../physics/AutoMovieEngineGravity";
 import { refuseKernel } from "./internal/refuseKernel";
 import { AutoMovieEngineMotionProfile } from "./AutoMovieEngineMotionProfile";
@@ -131,7 +133,7 @@ export namespace AutoMovieEngineMotionAttitude {
     return {
       success: true,
       value: {
-        rotation: quaternionFromBasis(left, up, nose),
+        rotation: quaternionFromBasisMath(left, up, nose),
         tilt:
           Math.atan2(
             AutoMovieEngineVector3.length(

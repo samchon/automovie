@@ -8,7 +8,9 @@ import type {
   IAutoMovieSkeleton,
 } from "@automovie/interface";
 
-import { getConstraint } from "../../rom/internal/getConstraint";
+import {
+  getConstraintKinematics,
+} from "../../rom/internal/getConstraintKinematics";
 
 /*
  * Shared gaze-chain implementation used by the Kinematics owner.
@@ -75,8 +77,8 @@ function runGazeChainJoints(
   if (headBone === null || neckBone === null || headBone.parent !== NECK)
     return single(props);
 
-  const headRom: Constraint = getConstraint(HEAD, headBone.constraint)!;
-  const neckRom: Constraint = getConstraint(NECK, neckBone.constraint)!;
+  const headRom: Constraint = getConstraintKinematics(HEAD, headBone.constraint)!;
+  const neckRom: Constraint = getConstraintKinematics(NECK, neckBone.constraint)!;
   return resolved(props, headRom, neckRom);
 }
 
@@ -127,8 +129,8 @@ function prepareGazeChainJoints(
         head === null || neck === null || head.parent !== NECK
           ? null
           : {
-              head: fixedConstraint(getConstraint(HEAD, head.constraint)!),
-              neck: fixedConstraint(getConstraint(NECK, neck.constraint)!),
+              head: fixedConstraint(getConstraintKinematics(HEAD, head.constraint)!),
+              neck: fixedConstraint(getConstraintKinematics(NECK, neck.constraint)!),
             };
     }
     const current: IAngles = { flexionDeg, twistDeg };

@@ -11,10 +11,9 @@ import { AutoMovieEngineRigAngle } from "../../rom/internal/AutoMovieEngineRigAn
 import { PreparePoseJointResolutionData } from "./PreparePoseJointResolutionData";
 import {
   type IRawReader,
-  type IRawReader,
-  jointToQuaternionOnBasis,
-} from "./jointToQuaternionOnBasis";
-import { normalizeJointAxes } from "./normalizeJointAxes";
+  jointToQuaternionOnBasisKinematicsJointRotation,
+} from "./jointToQuaternionOnBasisKinematicsJointRotation";
+import { normalizeJointAxesKinematics } from "./normalizeJointAxesKinematics";
 import type { preparePoseResolutionChanges } from "./preparePoseResolutionChanges";
 
 /*
@@ -398,7 +397,7 @@ export namespace preparePoseJointResolution {
     axes: IAutoMovieJointAxes,
     frame?: IAutoMovieRestFrame,
   ): IConvention {
-    const basis: IAutoMovieJointAxes = normalizeJointAxes(
+    const basis: IAutoMovieJointAxes = normalizeJointAxesKinematics(
       axes,
       "jointToQuaternion axes",
     );
@@ -406,7 +405,7 @@ export namespace preparePoseJointResolution {
       axes,
       basis,
       frame,
-      queries: jointToQuaternionOnBasis.prepareScalarQueries(
+      queries: jointToQuaternionOnBasisKinematicsJointRotation.prepareScalarQueries(
         basis,
         frame,
         PreparePoseJointResolutionData.REST_ANGLES,

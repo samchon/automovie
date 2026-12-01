@@ -11,7 +11,9 @@ import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import type { AutoMovieEnginePhysicalBalanceTypes } from "./AutoMovieEnginePhysicalBalanceTypes";
 import { AutoMovieEnginePhysicalSwingReference } from "./AutoMovieEnginePhysicalSwingReference";
 import { AutoMovieEnginePhysics } from "./AutoMovieEnginePhysics";
-import type { IAutoMovieEnginePhysicalBinding as Bound } from "./IAutoMovieEnginePhysicalBinding";
+import type {
+  IAutoMovieEnginePhysicalBinding,
+} from "./IAutoMovieEnginePhysicalBinding";
 import { AutoMovieEnginePhysicalBalance } from "./AutoMovieEnginePhysicalBalance";
 
 /** The span's play and the leg fit's budget. */
@@ -191,7 +193,7 @@ export namespace AutoMovieEnginePhysicalSpanPose {
    *   body may be handed to authored poses (`admissible`), else undefined.
    */
   export function play(
-    bound: Pick<Bound, "spans" | "segments">,
+    bound: Pick<IAutoMovieEnginePhysicalBinding, "spans" | "segments">,
     body: IBody,
     state: IAutoMoviePhysicalRecoveryState | undefined,
     seconds: number,
@@ -268,7 +270,7 @@ export namespace AutoMovieEnginePhysicalSpanPose {
    * @param seconds The substep's time, local seconds.
    */
   export function hand(
-    bound: Bound,
+    bound: IAutoMovieEnginePhysicalBinding,
     body: IAutoMoviePhysicalSimulationInput.IBody,
     state: IAutoMoviePhysicalRecoveryState | undefined,
     goals: Readonly<Record<string, IAutoMovieSamplePhysicalTarget.IResult>>,
@@ -330,7 +332,7 @@ export namespace AutoMovieEnginePhysicalSpanPose {
   /*
    * The body's actual poses judged by `admissible`.
    */
-  function handable(bound: Pick<Bound, "segments">, body: IBody): boolean {
+  function handable(bound: Pick<IAutoMovieEnginePhysicalBinding, "segments">, body: IBody): boolean {
     const segments = bound.segments?.get(body.id);
     const limit: number | undefined = body.handoffLimits?.maximumLinearError;
     if (!segments || limit === undefined) return true;

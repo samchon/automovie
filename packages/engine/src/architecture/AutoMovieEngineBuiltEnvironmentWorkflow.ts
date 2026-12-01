@@ -39,16 +39,18 @@ import {
 import { AutoMovieEngineBuiltPlanarEpsilon } from "./AutoMovieEngineBuiltPlanarEpsilon";
 import { AutoMovieEngineMatrix4 } from "../math/AutoMovieEngineMatrix4";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
-import { convexHull2D } from "../math/internal/convexHull2D";
+import { convexHull2DMath } from "../math/internal/convexHull2DMath";
 import { AutoMovieEngineFraming } from "../film/AutoMovieEngineFraming";
 import { AutoMovieEngineProp } from "../film/AutoMovieEngineProp";
 import { AutoMovieEngineStaging } from "../film/AutoMovieEngineStaging";
-import { transformedBoxBounds } from "../math/internal/transformedBoxBounds";
+import {
+  transformedBoxBoundsMath,
+} from "../math/internal/transformedBoxBoundsMath";
 import { AutoMovieEngineText } from "../text/AutoMovieEngineText";
 import { modelRestParts } from "../film/internal/modelRestParts";
 import { modelRestFaces } from "../film/internal/modelRestFaces";
 import { propSupportProbes } from "../film/internal/propSupportProbes";
-import { surfaceHeightAt } from "../space/internal/surfaceHeightAt";
+import { surfaceHeightAtSpace } from "../space/internal/surfaceHeightAtSpace";
 import { AutoMovieEngineSupportTolerance } from "./AutoMovieEngineSupportTolerance";
 import { AutoMovieEngineSpace } from "../space";
 import { modelRestPartsExtent } from "../film/internal/modelRestPartsExtent";
@@ -148,7 +150,7 @@ export namespace AutoMovieEngineBuiltEnvironmentWorkflow {
             corners.push(
               AutoMovieEngineMatrix4.transformPoint(matrix, { x, y, z }),
             );
-      const box: IAutoMovieSubjectBox = transformedBoxBounds(rest, matrix);
+      const box: IAutoMovieSubjectBox = transformedBoxBoundsMath(rest, matrix);
       pieces.push({
         node: piece.node,
         box,
@@ -345,7 +347,7 @@ export namespace AutoMovieEngineBuiltEnvironmentWorkflow {
             );
       measured.set(piece.node, {
         node: piece.node,
-        box: transformedBoxBounds(rest.extent, matrix),
+        box: transformedBoxBoundsMath(rest.extent, matrix),
         corners,
         parts: rest.parts,
         matrix,
@@ -1074,7 +1076,7 @@ function determinant(matrix: readonly number[]): number {
 function planarHull(
   points: readonly IAutoMovieVector3[],
 ): IAutoMoviePlanarPoint[] {
-  return convexHull2D(points).map(plan);
+  return convexHull2DMath(points).map(plan);
 }
 
 /*
@@ -1244,7 +1246,7 @@ function undersideGap(
   let gap: number | null = null;
   for (const probe of propSupportProbes(face, bounds)) {
     const rise: number =
-      surfaceHeightAt(face.height, probe.x, probe.z) - bounds.max.y;
+      surfaceHeightAtSpace(face.height, probe.x, probe.z) - bounds.max.y;
     gap = gap === null ? rise : Math.min(gap, rise);
   }
   return gap;

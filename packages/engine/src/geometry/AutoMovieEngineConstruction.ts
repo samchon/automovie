@@ -72,7 +72,9 @@ import {
   type IAutoMovieConstructionOutlineParameter,
   type IAutoMovieViewAxisJet,
 } from "@automovie/interface";
-import { loftViewWorldJet as loftViewWorldJetImplementation } from "./construction/internal/loftViewWorldJet";
+import {
+  loftViewWorldJetConstruction,
+} from "./construction/internal/loftViewWorldJetConstruction";
 import { realizeConstruction } from "./construction/internal/realizeConstruction";
 import type { AutoMovieEngineSolidTraceSolve } from "./AutoMovieEngineSolidTraceSolve";
 import { AutoMovieEngineLoftSectionSource } from "./AutoMovieEngineLoftSectionSource";
@@ -91,7 +93,7 @@ import { AutoMovieEngineConstructionContinuation } from "./AutoMovieEngineConstr
 import { AutoMovieEngineConstructionRing } from "./AutoMovieEngineConstructionRing";
 import { AutoMovieEngineLoftViewSource } from "./AutoMovieEngineLoftViewSource";
 import { AutoMovieEngineLoftViewRead } from "./AutoMovieEngineLoftViewRead";
-import { adjacentFloat64 } from "../math/internal/adjacentFloat64";
+import { adjacentFloat64Math } from "../math/internal/adjacentFloat64Math";
 import { AutoMovieEngineConstructionPortField } from "./AutoMovieEngineConstructionPortField";
 import { AutoMovieEngineConstructionPortCurve } from "./AutoMovieEngineConstructionPortCurve";
 import { AutoMovieEngineSolidRibbon } from "./AutoMovieEngineSolidRibbon";
@@ -101,7 +103,7 @@ import { AutoMovieEngineConstructionProfile } from "./AutoMovieEngineConstructio
 import { AutoMovieEngineConstructionProfileBody } from "./AutoMovieEngineConstructionProfileBody";
 import { AutoMovieEngineSolidMeshConstraints } from "./AutoMovieEngineSolidMeshConstraints";
 import { AutoMovieEngineConstructionProfileTopology } from "./AutoMovieEngineConstructionProfileTopology";
-import { overflowsBinary64 } from "../math/internal/overflowsBinary64";
+import { overflowsBinary64Math } from "../math/internal/overflowsBinary64Math";
 import { AutoMovieEngineLoftFrame } from "./AutoMovieEngineLoftFrame";
 import { AutoMovieEngineConstructionSplitCompose } from "./AutoMovieEngineConstructionSplitCompose";
 import { AutoMovieConstructionSplitHost } from "./construction/AutoMovieConstructionSplitHost";
@@ -1092,14 +1094,14 @@ export namespace AutoMovieEngineConstruction {
       if (direction === 0) return null;
       let step: string = "boundary subtraction";
       try {
-        const distance: number = adjacentFloat64(
+        const distance: number = adjacentFloat64Math(
           (direction > 0 ? interval[1] : interval[0]) - centre,
           direction < 0,
         );
         step = "direction division";
-        const inner: number = adjacentFloat64(distance / direction, false);
+        const inner: number = adjacentFloat64Math(distance / direction, false);
         step = "amplitude division";
-        return adjacentFloat64(inner / amplitude, false);
+        return adjacentFloat64Math(inner / amplitude, false);
       } catch (error: unknown) {
         throw new Error(
           "Port radial range " +
@@ -1769,7 +1771,7 @@ export namespace AutoMovieEngineConstruction {
             frame.origin[k]! + local[0] * frame.u[k]! + local[1] * frame.v[k]!,
         ) as [number, number, number];
         // Detects overflow of this code's own placement, not an invalid input.
-        if (point.some(overflowsBinary64))
+        if (point.some(overflowsBinary64Math))
           AutoMovieEngineLoftAdmissionError.refuse(
             `Original piece ${piece.id} point is not representable in world millimetres.`,
           );
@@ -2269,7 +2271,7 @@ export namespace AutoMovieEngineConstruction {
     station: number,
     phase: number,
   ): IAutoMovieResult<IAutoMovieSolidSurface.IJet> {
-    return loftViewWorldJetImplementation.at(source, axis, station, phase);
+    return loftViewWorldJetConstruction.at(source, axis, station, phase);
   }
 
   /**
@@ -2519,8 +2521,8 @@ export namespace AutoMovieEngineConstruction {
           h,
         );
         const bounded: Interval = enclose(
-          adjacentFloat64(hull[0] - error, false),
-          adjacentFloat64(hull[1] + error, true),
+          adjacentFloat64Math(hull[0] - error, false),
+          adjacentFloat64Math(hull[1] + error, true),
         );
         lower = Math.min(lower, bounded[0]);
         upper = Math.max(upper, bounded[1]);
@@ -6966,7 +6968,7 @@ interface IEndsResult {
  */
 function times(left: number, right: number): number {
   const product: number = left * right;
-  if (overflowsBinary64(product))
+  if (overflowsBinary64Math(product))
     throw new Error("The world total2 overflows binary64.");
   return product;
 }
@@ -6978,7 +6980,7 @@ function total(first: number, ...rest: number[]): number {
   let sum: number = first;
   for (const term of rest) {
     sum += term;
-    if (overflowsBinary64(sum))
+    if (overflowsBinary64Math(sum))
       throw new Error("The world total2 overflows binary64.");
   }
   return sum;
@@ -7009,7 +7011,7 @@ function enclose(lower: number, upper: number): Interval {
  * Round each exact interval sum outward by the existing adjacent-number owner.
  */
 function add(a: Interval, b: Interval): Interval {
-  return enclose(adjacentFloat64(a[0] + b[0], false), adjacentFloat64(a[1] + b[1], true));
+  return enclose(adjacentFloat64Math(a[0] + b[0], false), adjacentFloat64Math(a[1] + b[1], true));
 }
 
 /*
@@ -7023,8 +7025,8 @@ function multiply(a: Interval, b: Interval): Interval {
     a[1] * b[1],
   ];
   return enclose(
-    adjacentFloat64(Math.min(...products), false),
-    adjacentFloat64(Math.max(...products), true),
+    adjacentFloat64Math(Math.min(...products), false),
+    adjacentFloat64Math(Math.max(...products), true),
   );
 }
 
@@ -7035,8 +7037,8 @@ function divide(a: Interval, positive: number): Interval {
   if (positive <= 0)
     throw new Error("outward division needs a positive divisor");
   return enclose(
-    adjacentFloat64(a[0] / positive, false),
-    adjacentFloat64(a[1] / positive, true),
+    adjacentFloat64Math(a[0] / positive, false),
+    adjacentFloat64Math(a[1] / positive, true),
   );
 }
 

@@ -22,37 +22,47 @@ import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import { AutoMovieEnginePhysicalGeometry } from "./AutoMovieEnginePhysicalGeometry";
 import { AutoMovieEnginePhysicalSpanContacts } from "./AutoMovieEnginePhysicalSpanContacts";
 import { AutoMovieEnginePhysicalStepPlanner } from "./AutoMovieEnginePhysicalStepPlanner";
-import { AutoMovieEnginePhysicsCache as Cache } from "./AutoMovieEnginePhysicsCache";
+import { AutoMovieEnginePhysicsCache } from "./AutoMovieEnginePhysicsCache";
 import { AutoMovieEngineXpbdArticulation } from "./AutoMovieEngineXpbdArticulation";
 import type { AutoMovieEngineXpbdBody } from "./AutoMovieEngineXpbdBody";
 import type { AutoMovieEngineXpbdWorld } from "./AutoMovieEngineXpbdWorld";
-import type { IAutoMovieEnginePhysicalBinding as Bound } from "./IAutoMovieEnginePhysicalBinding";
+import type {
+  IAutoMovieEnginePhysicalBinding,
+} from "./IAutoMovieEnginePhysicalBinding";
 import type { IAutoMovieEnginePhysicalSimulationCheckpointCapture } from "./IAutoMovieEnginePhysicalSimulationCheckpointCapture";
-import { admitPhysicalBody as admitPhysicalBodyImplementation } from "./internal/admitPhysicalBody";
+import { admitPhysicalBody } from "./internal/admitPhysicalBody";
 import { admitPhysicalOutcomes } from "./internal/admitPhysicalOutcomes";
 import { admitPhysicalSimulation } from "./internal/admitPhysicalSimulation";
-import { admitPhysicalTargets as admitPhysicalTargetsImplementation } from "./internal/admitPhysicalTargets";
+import { admitPhysicalTargets } from "./internal/admitPhysicalTargets";
 import { assertPhysicalReturnPath } from "./internal/assertPhysicalReturnPath";
 import { auditPhysicalOutcomes } from "./internal/auditPhysicalOutcomes";
 import { bindPhysicalWorld } from "./internal/bindPhysicalWorld";
 import { capturePhysicalSimulationCheckpoint } from "./internal/capturePhysicalSimulationCheckpoint";
 import { checkpointPhysicalSimulation } from "./internal/checkpointPhysicalSimulation";
 import { computePhysicalKinematicFrames } from "./internal/computePhysicalKinematicFrames";
-import { fitPhysicalWholeBodyTarget as fitPhysicalWholeBodyTargetImplementation } from "./internal/fitPhysicalWholeBodyTarget";
-import { hasPhysicalHandoff as hasPhysicalHandoffImplementation } from "./internal/hasPhysicalHandoff";
-import { isPhysicalActuatorChain as isPhysicalActuatorChainImplementation } from "./internal/isPhysicalActuatorChain";
+import {
+  fitPhysicalWholeBodyTarget,
+} from "./internal/fitPhysicalWholeBodyTarget";
+import { hasPhysicalHandoff } from "./internal/hasPhysicalHandoff";
+import { isPhysicalActuatorChain } from "./internal/isPhysicalActuatorChain";
 import { physicalInputDigest } from "./internal/physicalInputDigest";
 import { preparePhysicalCoupledTargetSchedule } from "./internal/preparePhysicalCoupledTargetSchedule";
-import { preparePhysicalTargetSampler as preparePhysicalTargetSamplerImplementation } from "./internal/preparePhysicalTargetSampler";
-import { projectPhysicalTargets as projectPhysicalTargetsImplementation } from "./internal/projectPhysicalTargets";
+import {
+  preparePhysicalTargetSampler,
+} from "./internal/preparePhysicalTargetSampler";
+import { projectPhysicalTargets } from "./internal/projectPhysicalTargets";
 import { readPhysicalFrame } from "./internal/readPhysicalFrame";
-import { readPhysicalScene as readPhysicalSceneImplementation } from "./internal/readPhysicalScene";
-import { resolvePhysicalPerformanceMode as resolvePhysicalPerformanceModeImplementation } from "./internal/resolvePhysicalPerformanceMode";
+import { readPhysicalScene } from "./internal/readPhysicalScene";
+import {
+  resolvePhysicalPerformanceMode,
+} from "./internal/resolvePhysicalPerformanceMode";
 import { restorePhysicalSimulationCheckpoint } from "./internal/restorePhysicalSimulationCheckpoint";
-import { samplePhysicalAuthoredTargets as samplePhysicalAuthoredTargetsImplementation } from "./internal/samplePhysicalAuthoredTargets";
-import { samplePhysicalOwnership as samplePhysicalOwnershipImplementation } from "./internal/samplePhysicalOwnership";
-import { samplePhysicalTarget as samplePhysicalTargetImplementation } from "./internal/samplePhysicalTarget";
-import { seedPhysicalChainTarget as seedPhysicalChainTargetImplementation } from "./internal/seedPhysicalChainTarget";
+import {
+  samplePhysicalAuthoredTargets,
+} from "./internal/samplePhysicalAuthoredTargets";
+import { samplePhysicalOwnership } from "./internal/samplePhysicalOwnership";
+import { samplePhysicalTarget } from "./internal/samplePhysicalTarget";
+import { seedPhysicalChainTarget } from "./internal/seedPhysicalChainTarget";
 import { settlePhysicalBodies } from "./internal/settlePhysicalBodies";
 import { trackPhysicalWorld } from "./internal/trackPhysicalWorld";
 import { yieldPhysicalSimulation } from "./internal/yieldPhysicalSimulation";
@@ -75,7 +85,7 @@ export class AutoMovieEnginePhysicalSimulation {
     input: IAutoMoviePhysicalSimulationInput.IInput,
     body: IAutoMoviePhysicalSimulationInput.IBody,
   ): void {
-    admitPhysicalBodyImplementation(input, body);
+    admitPhysicalBody(input, body);
   }
 
   /**
@@ -94,7 +104,7 @@ export class AutoMovieEnginePhysicalSimulation {
     input: IAutoMoviePhysicalSimulationInput.IInput,
     body: IAutoMoviePhysicalSimulationInput.IBody,
   ): void {
-    admitPhysicalTargetsImplementation(input, body);
+    admitPhysicalTargets(input, body);
   }
 
   /**
@@ -106,7 +116,7 @@ export class AutoMovieEnginePhysicalSimulation {
    */
   public static assertReturnPath(
     input: IAutoMoviePhysicalSimulationInput.IInput,
-    bound: Bound,
+    bound: IAutoMovieEnginePhysicalBinding,
     tick: number,
     phase: "before" | "after",
   ): void {
@@ -125,7 +135,7 @@ export class AutoMovieEnginePhysicalSimulation {
     world: AutoMovieEngineXpbdWorld,
     input: IAutoMoviePhysicalSimulationInput.IInput,
     restored: boolean,
-  ): Bound {
+  ): IAutoMovieEnginePhysicalBinding {
     return bindPhysicalWorld(world, input, restored);
   }
 
@@ -182,7 +192,7 @@ export class AutoMovieEnginePhysicalSimulation {
   public static fitWholeBodyTarget(
     input: IAutoMovieFitPhysicalWholeBodyTarget.IInput,
   ): IAutoMovieFitPhysicalWholeBodyTarget.IResult {
-    return fitPhysicalWholeBodyTargetImplementation(input);
+    return fitPhysicalWholeBodyTarget(input);
   }
 
   /**
@@ -194,7 +204,7 @@ export class AutoMovieEnginePhysicalSimulation {
       | Readonly<Record<string, IAutoMoviePhysicalHandoff>>
       | undefined,
   ): boolean {
-    return hasPhysicalHandoffImplementation(transitions);
+    return hasPhysicalHandoff(transitions);
   }
 
   /**
@@ -206,7 +216,7 @@ export class AutoMovieEnginePhysicalSimulation {
     chain: readonly string[],
     source: string,
   ): boolean {
-    return isPhysicalActuatorChainImplementation(profile, chain, source);
+    return isPhysicalActuatorChain(profile, chain, source);
   }
 
   /**
@@ -229,7 +239,7 @@ export class AutoMovieEnginePhysicalSimulation {
     after: IAutoMovieRigidTransform,
     rate: number,
   ): (fraction: number) => IAutoMovieSamplePhysicalTarget.IResult {
-    return preparePhysicalTargetSamplerImplementation(before, after, rate);
+    return preparePhysicalTargetSampler(before, after, rate);
   }
 
   /**
@@ -245,7 +255,7 @@ export class AutoMovieEnginePhysicalSimulation {
     profile: IAutoMoviePhysicalProfile,
     authored: Readonly<Record<string, IAutoMovieRigidTransform>>,
   ): IAutoMovieProjectPhysicalTargets.IResult {
-    return projectPhysicalTargetsImplementation(profile, authored);
+    return projectPhysicalTargets(profile, authored);
   }
 
   /**
@@ -253,7 +263,7 @@ export class AutoMovieEnginePhysicalSimulation {
    * order.
    */
   public static readFrame(
-    bound: Bound,
+    bound: IAutoMovieEnginePhysicalBinding,
     seconds: number,
   ): IAutoMoviePhysicalFrame {
     return readPhysicalFrame(bound, seconds);
@@ -265,13 +275,13 @@ export class AutoMovieEnginePhysicalSimulation {
    * already retained by fitted plans.
    */
   public static readScene(
-    bound: Bound,
+    bound: IAutoMovieEnginePhysicalBinding,
     previous?: Readonly<
       Record<string, Readonly<Record<string, IAutoMovieRigidTransform>>>
     >,
     body?: string,
   ): Record<string, Record<string, IAutoMovieRigidTransform>> {
-    return readPhysicalSceneImplementation(bound, previous, body);
+    return readPhysicalScene(bound, previous, body);
   }
 
   /**
@@ -282,7 +292,7 @@ export class AutoMovieEnginePhysicalSimulation {
     scene: IAutoMoviePerformanceMode,
     body?: IAutoMoviePerformanceMode,
   ): IAutoMoviePerformanceMode {
-    return resolvePhysicalPerformanceModeImplementation(scene, body);
+    return resolvePhysicalPerformanceMode(scene, body);
   }
 
   /**
@@ -319,12 +329,12 @@ export class AutoMovieEnginePhysicalSimulation {
   public static sampleAuthoredTargets(
     body: IAutoMoviePhysicalSimulationInput.IBody,
     target: IAutoMoviePhysicalSimulationInput.ITarget,
-    bound: Bound,
+    bound: IAutoMovieEnginePhysicalBinding,
     step: number,
     seconds: number,
     rate: number,
   ): Record<string, IAutoMovieSamplePhysicalTarget.IResult> {
-    return samplePhysicalAuthoredTargetsImplementation(
+    return samplePhysicalAuthoredTargets(
       body,
       target,
       bound,
@@ -346,7 +356,7 @@ export class AutoMovieEnginePhysicalSimulation {
     bone: string,
     seconds: number,
   ): IAutoMoviePhysicalOwnershipEvent["kind"] {
-    return samplePhysicalOwnershipImplementation(
+    return samplePhysicalOwnership(
       events,
       duration,
       body,
@@ -365,7 +375,7 @@ export class AutoMovieEnginePhysicalSimulation {
     fraction: number,
     rate: number,
   ): IAutoMovieSamplePhysicalTarget.IResult {
-    return samplePhysicalTargetImplementation(before, after, fraction, rate);
+    return samplePhysicalTarget(before, after, fraction, rate);
   }
 
   /**
@@ -375,7 +385,7 @@ export class AutoMovieEnginePhysicalSimulation {
   public static seedChainTarget(
     input: IAutoMovieSeedPhysicalChainTarget.IInput,
   ): void {
-    seedPhysicalChainTargetImplementation(input);
+    seedPhysicalChainTarget(input);
   }
 
   /**
@@ -385,7 +395,7 @@ export class AutoMovieEnginePhysicalSimulation {
   public static trackWorld(
     world: AutoMovieEngineXpbdWorld,
     input: IAutoMoviePhysicalSimulationInput.IInput,
-    bound: Bound,
+    bound: IAutoMovieEnginePhysicalBinding,
     step: number,
     softened: Map<string, number>,
     diagnostics: IAutoMoviePhysicalSimulationInput.IDiagnostic[],
@@ -557,7 +567,7 @@ export class AutoMovieEnginePhysicalSimulation {
       signal?.throwIfAborted();
       return previous;
     }
-    const cache: Cache = new Cache(identity, owned.rate, owned.duration);
+    const cache: AutoMovieEnginePhysicsCache = new AutoMovieEnginePhysicsCache(identity, owned.rate, owned.duration);
     const count: number = Math.round(owned.duration * owned.rate);
 
     // Every authored blow is known before the run, so a resumed run lists the
@@ -580,7 +590,7 @@ export class AutoMovieEnginePhysicalSimulation {
           Record<string, IAutoMoviePhysicalCoupledTargetFit.IConverged>
         >
       | undefined = schedule && Object.create(null);
-    const coupling: Bound.ICoupledTargetRun | undefined = schedule && {
+    const coupling: IAutoMovieEnginePhysicalBinding.ICoupledTargetRun | undefined = schedule && {
       schedule,
       record: (
         reports: readonly IAutoMoviePhysicalCoupledTargetFit.IConverged[],
@@ -629,7 +639,7 @@ export class AutoMovieEnginePhysicalSimulation {
           start,
           diagnostics,
         );
-      const bound: Bound = bindPhysicalWorld(world, owned, start > 0);
+      const bound: IAutoMovieEnginePhysicalBinding = bindPhysicalWorld(world, owned, start > 0);
       bound.coupling = coupling;
 
       // The equal prefix keeps the reports of its completed steps.
@@ -930,5 +940,5 @@ export class AutoMovieEnginePhysicalSimulation {
 
 interface IAdmittedResult {
   owned: IAutoMoviePhysicalSimulationInput.IInput;
-  schedule: Bound.ICoupledTargetSchedule | undefined;
+  schedule: IAutoMovieEnginePhysicalBinding.ICoupledTargetSchedule | undefined;
 }

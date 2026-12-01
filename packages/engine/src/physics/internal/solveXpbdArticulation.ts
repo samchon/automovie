@@ -15,7 +15,7 @@ import { reachesXpbdJointBound } from "./reachesXpbdJointBound";
 import { readXpbdJointCoordinate } from "./readXpbdJointCoordinate";
 import { readXpbdJointRelation } from "./readXpbdJointRelation";
 import { solveXpbdArticulationContacts } from "./solveXpbdArticulationContacts";
-import { solveXpbdArticulationResponse as Response } from "./solveXpbdArticulationResponse";
+import { solveXpbdArticulationResponse } from "./solveXpbdArticulationResponse";
 import type { AutoMovieEngineXpbdSupportRows } from "../AutoMovieEngineXpbdSupportRows";
 
 /*
@@ -112,12 +112,12 @@ export namespace solveXpbdArticulation {
     );
     // An instant's impulse: no motor's damping acts over it.
     const factored: AutoMovieEngineXpbdArticulation.IFactor | null =
-      Response.factor(tree, 0);
+      solveXpbdArticulationResponse.factor(tree, 0);
     if (factored === null)
       throw new Error("A struck articulation has a singular inertia");
     apply(
       tree,
-      Response.propagate(tree, factored, false, {
+      solveXpbdArticulationResponse.propagate(tree, factored, false, {
         state: tree.states.findIndex(
           (state: AutoMovieEngineXpbdArticulation.IState): boolean =>
             state.body === body,
@@ -253,7 +253,7 @@ export namespace solveXpbdArticulation {
         );
         body.velocity = AutoMovieEngineVector3.add(
           body.velocity,
-          Response.pointChange(
+          solveXpbdArticulationResponse.pointChange(
             change,
             AutoMovieEngineVector3.subtract(body.center, tree.origin),
           ),
@@ -309,12 +309,12 @@ export namespace solveXpbdArticulation {
     let held: AutoMovieEngineXpbdArticulation.IHeld;
     let factored: AutoMovieEngineXpbdArticulation.IFactor | null;
     do {
-      factored = Response.factor(tree, h);
+      factored = solveXpbdArticulationResponse.factor(tree, h);
       if (factored === null) return;
       held = solveXpbdArticulationContacts.solve(
         tree,
         factored,
-        Response.propagate(tree, factored, true),
+        solveXpbdArticulationResponse.propagate(tree, factored, true),
         contacts,
         h,
         task,
@@ -337,7 +337,7 @@ export namespace solveXpbdArticulation {
   ): AutoMovieEngineXpbdArticulation.IState {
     return {
       body,
-      own: Response.spatialInertia(body, origin),
+      own: solveXpbdArticulationResponse.spatialInertia(body, origin),
     };
   }
 

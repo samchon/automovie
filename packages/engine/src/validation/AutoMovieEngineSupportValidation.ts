@@ -22,16 +22,24 @@ import type {
   IAutoMovieFootContactWindow,
 } from "@automovie/interface";
 import { AutoMovieEngineViolationCollector } from "./AutoMovieEngineViolationCollector";
-import { indexSkeletonTopology } from "../kinematics/internal/indexSkeletonTopology";
+import {
+  indexSkeletonTopologyKinematics,
+} from "../kinematics/internal/indexSkeletonTopologyKinematics";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
-import { roundToThousandths } from "../math/internal/roundToThousandths";
-import { resolvePose } from "../kinematics/internal/resolvePose";
+import {
+  roundToThousandthsMath,
+} from "../math/internal/roundToThousandthsMath";
+import {
+  resolvePoseKinematics,
+} from "../kinematics/internal/resolvePoseKinematics";
 import { AutoMovieEngineMotionSampling } from "../motion/AutoMovieEngineMotionSampling";
-import { pointHullDistance } from "../math/internal/pointHullDistance";
-import { convexHull2D } from "../math/internal/convexHull2D";
+import { pointHullDistanceMath } from "../math/internal/pointHullDistanceMath";
+import { convexHull2DMath } from "../math/internal/convexHull2DMath";
 import { AutoMovieEngineGravity } from "../physics/AutoMovieEngineGravity";
-import { nearestHullEdge } from "../math/internal/nearestHullEdge";
-import { closestPointOnSegmentXZ } from "../math/internal/closestPointOnSegmentXZ";
+import { nearestHullEdgeMath } from "../math/internal/nearestHullEdgeMath";
+import {
+  closestPointOnSegmentXZMath,
+} from "../math/internal/closestPointOnSegmentXZMath";
 import { admitMotionSampleRate } from "./internal/admitMotionSampleRate";
 import { AutoMovieEngineKinematics } from "../kinematics";
 import { toValidation } from "./internal/toValidation";
@@ -100,7 +108,7 @@ export namespace AutoMovieEngineSupportValidation {
 
     const supported: boolean =
       props.support.length > 0 &&
-      pointHullDistance(props.centerOfMass, convexHull2D(props.support)) <=
+      pointHullDistanceMath(props.centerOfMass, convexHull2DMath(props.support)) <=
         margin;
     const expectedToFall: boolean =
       props.body !== null && !supported && !props.attached && !props.falling;
@@ -174,13 +182,13 @@ export namespace AutoMovieEngineSupportValidation {
       return { validation: collector.toValidation(), events: [], toppling: null };
     }
 
-    const hull: IAutoMovieVector3[] = convexHull2D(props.support);
-    const distance: number = pointHullDistance(props.centerOfMass, hull);
+    const hull: IAutoMovieVector3[] = convexHull2DMath(props.support);
+    const distance: number = pointHullDistanceMath(props.centerOfMass, hull);
     if (distance <= margin)
       return { validation: collector.toValidation(), events: [], toppling: null };
 
-    const edge: IAutoMovieHullEdge = nearestHullEdge(props.centerOfMass, hull);
-    const nearest: IAutoMovieVector3 = closestPointOnSegmentXZ(
+    const edge: IAutoMovieHullEdge = nearestHullEdgeMath(props.centerOfMass, hull);
+    const nearest: IAutoMovieVector3 = closestPointOnSegmentXZMath(
       props.centerOfMass,
       edge.start,
       edge.end,
@@ -214,7 +222,7 @@ export namespace AutoMovieEngineSupportValidation {
     collector.warn(
       "physics",
       `${path}.support.overshoot`,
-      `object${node === null ? "" : ` "${node}"`} center of mass overhangs its support by ${roundToThousandths(overshoot)}m and would topple`,
+      `object${node === null ? "" : ` "${node}"`} center of mass overhangs its support by ${roundToThousandthsMath(overshoot)}m and would topple`,
       overshoot,
       overshoot,
     );
@@ -250,7 +258,7 @@ export namespace AutoMovieEngineSupportValidation {
         (bone: IAutoMovieBone): AutoMovieHumanoidBone => bone.bone,
       ),
     );
-    const topology: IAutoMovieSkeletonTopology = indexSkeletonTopology(
+    const topology: IAutoMovieSkeletonTopology = indexSkeletonTopologyKinematics(
       props.skeleton,
     );
     const reachableBones: Set<AutoMovieHumanoidBone> = AutoMovieEngineKinematics.reachableBoneNames(
@@ -382,16 +390,16 @@ export namespace AutoMovieEngineSupportValidation {
         // non-convex support list can no longer be misclassified. Handles the
         // 1-/2-/many-point cases uniformly (a lone contact or a collinear pair
         // collapses to a point/segment inside the hull query).
-        const hull: IAutoMovieVector3[] = convexHull2D(
+        const hull: IAutoMovieVector3[] = convexHull2DMath(
           support.supportBones.map(
             (bone: AutoMovieHumanoidBone): IAutoMovieVector3 =>
               resolved.get(bone)!,
           ),
         );
-        const distance: number = pointHullDistance(centerPosition, hull);
+        const distance: number = pointHullDistanceMath(centerPosition, hull);
         if (distance > margin && !suppressed) {
-          const roundedMargin: number = roundToThousandths(margin);
-          const roundedTime: number = roundToThousandths(time);
+          const roundedMargin: number = roundToThousandthsMath(margin);
+          const roundedTime: number = roundToThousandthsMath(time);
           const overshoot: number = distance - margin;
           const expected: string = `center-of-mass projection must stay within support hull margin ${roundedMargin}m at t=${roundedTime}s (a pose may be deliberately off-balance; mark physicsIntent if it is intended)`;
           const violationPath: string = `${sp}.samples[${sampleIndex}].centerOfMass.supportDistance`;
@@ -423,7 +431,7 @@ export namespace AutoMovieEngineSupportValidation {
     const groundAt: (x: number, z: number) => number = AutoMovieEngineSpace.groundFunction(
       props.groundY ?? 0,
     );
-    const topology: IAutoMovieSkeletonTopology = indexSkeletonTopology(
+    const topology: IAutoMovieSkeletonTopology = indexSkeletonTopologyKinematics(
       props.skeleton,
     );
 
@@ -486,7 +494,7 @@ export namespace AutoMovieEngineSupportValidation {
             collector.warn(
               "physics",
               `${path}.samples[${index}].${bone}.worldPosition.y`,
-              `${bone} world y must stay >= ${minY} at t=${roundToThousandths(time)}s (ground ${ground}, tolerance ${tolerance}; a foot usually should not pass through the ground; mark physicsIntent if it is deliberate)`,
+              `${bone} world y must stay >= ${minY} at t=${roundToThousandthsMath(time)}s (ground ${ground}, tolerance ${tolerance}; a foot usually should not pass through the ground; mark physicsIntent if it is deliberate)`,
               y,
               minY - y,
             );
@@ -523,7 +531,7 @@ export namespace AutoMovieEngineSupportValidation {
               collector.warn(
                 "physics",
                 `${path}.samples[${index}].capsules[${capsuleIndex}].lowestY`,
-                `capsule (${capsule.from} to ${capsule.to}) lowest surface y must stay >= ${roundToThousandths(worst.minY)} at t=${roundToThousandths(time)}s (radius ${capsule.radius}, tolerance ${tolerance}; a body part usually should not pass through the ground; mark physicsIntent if it is deliberate)`,
+                `capsule (${capsule.from} to ${capsule.to}) lowest surface y must stay >= ${roundToThousandthsMath(worst.minY)} at t=${roundToThousandthsMath(time)}s (radius ${capsule.radius}, tolerance ${tolerance}; a body part usually should not pass through the ground; mark physicsIntent if it is deliberate)`,
                 worst.surfaceY,
                 worst.depth,
               );
@@ -553,7 +561,7 @@ export namespace AutoMovieEngineSupportValidation {
         (bone: IAutoMovieBone): AutoMovieHumanoidBone => bone.bone,
       ),
     );
-    const topology: IAutoMovieSkeletonTopology = indexSkeletonTopology(
+    const topology: IAutoMovieSkeletonTopology = indexSkeletonTopologyKinematics(
       props.skeleton,
     );
     const reachableBones: Set<AutoMovieHumanoidBone> = AutoMovieEngineKinematics.reachableBoneNames(
@@ -635,7 +643,7 @@ export namespace AutoMovieEngineSupportValidation {
             collector.warn(
               "physics",
               `${cp}.samples[${index}].${contact.bone}.horizontalSpeed`,
-              `${contact.bone} planted horizontal speed must stay <= ${maxHorizontalSpeed}m/s between t=${roundToThousandths(previous.time)}s and t=${roundToThousandths(current.time)}s (a planted foot usually should not skate; mark physicsIntent if the slide is deliberate)`,
+              `${contact.bone} planted horizontal speed must stay <= ${maxHorizontalSpeed}m/s between t=${roundToThousandthsMath(previous.time)}s and t=${roundToThousandthsMath(current.time)}s (a planted foot usually should not skate; mark physicsIntent if the slide is deliberate)`,
               speed,
               speed - maxHorizontalSpeed,
             );

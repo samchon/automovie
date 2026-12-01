@@ -4,7 +4,9 @@ import {
   IAutoMovieJointConstraint,
 } from "@automovie/interface";
 import type { IAutoMovieViolationAppendSink } from "@automovie/interface";
-import { swingConeAngle } from "../../rom/internal/swingConeAngle";
+import {
+  swingConeAngleKinematics,
+} from "../../rom/internal/swingConeAngleKinematics";
 import { CONSTRAINT_AXES } from "./CONSTRAINT_AXES";
 import { constraintSwingCandidates } from "./constraintSwingCandidates";
 import { validateAngleRange } from "./validateAngleRange";
@@ -81,7 +83,7 @@ export function validateJointConstraint(
       let minimumSwing: number = Number.POSITIVE_INFINITY;
       for (const flex of flexion)
         for (const abduct of abduction)
-          minimumSwing = Math.min(minimumSwing, swingConeAngle(flex, abduct));
+          minimumSwing = Math.min(minimumSwing, swingConeAngleKinematics(flex, abduct));
       if (minimumSwing > swingDeg)
         collector.push(
           "range",

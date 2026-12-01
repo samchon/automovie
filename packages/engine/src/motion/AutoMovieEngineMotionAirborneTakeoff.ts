@@ -5,7 +5,9 @@ import type {
 } from "@automovie/interface";
 
 import { SolveAirborneTakeoffImplementation } from "./internal/SolveAirborneTakeoffImplementation";
-import { AirborneTakeoffQuadrature as AirborneTakeoffQuadratureImplementation } from "./internal/AirborneTakeoffQuadrature";
+import {
+  AirborneTakeoffQuadrature,
+} from "./internal/AirborneTakeoffQuadrature";
 
 /** Public take-off solving operations for Engine Motion. */
 export namespace AutoMovieEngineMotionAirborneTakeoff {
@@ -28,7 +30,7 @@ export namespace AutoMovieEngineMotionAirborneTakeoff {
    * @returns The Richardson-corrected integral vector.
    */
   export function quadrature(props: IQuadratureProps): number[] {
-    return AirborneTakeoffQuadratureImplementation(props);
+    return AirborneTakeoffQuadrature(props);
   }
 
   /**

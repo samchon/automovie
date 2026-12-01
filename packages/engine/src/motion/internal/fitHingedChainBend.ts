@@ -9,7 +9,9 @@ import type {
 import { AutoMovieEngineDefaultJointAxes } from "../../kinematics/AutoMovieEngineDefaultJointAxes";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import { AutoMovieEnginePlantResidualEpsilon } from "../AutoMovieEnginePlantResidualEpsilon";
-import { fitHingedChainCandidate } from "./fitHingedChainCandidate";
+import {
+  fitHingedChainCandidateMotionKinematics,
+} from "./fitHingedChainCandidateMotionKinematics";
 import type { prepareChainFit } from "./prepareChainFit";
 import { AutoMovieEngineMotionPlanting } from "../AutoMovieEngineMotionPlanting";
 
@@ -41,7 +43,7 @@ export function fitHingedChainBend(
     return null;
   const axes: IAutoMovieJointAxes =
     props.jointAxes?.[props.chain.lower] ?? AutoMovieEngineDefaultJointAxes;
-  const candidate: IAutoMovieSolvedChainPlant | null = fitHingedChainCandidate(
+  const candidate: IAutoMovieSolvedChainPlant | null = fitHingedChainCandidateMotionKinematics(
     props,
     prepared,
     axes,

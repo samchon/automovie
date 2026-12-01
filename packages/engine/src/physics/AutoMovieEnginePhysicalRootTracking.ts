@@ -20,7 +20,9 @@ import { AutoMovieEnginePhysics } from "./AutoMovieEnginePhysics";
 import type { AutoMovieEngineXpbdBody } from "./AutoMovieEngineXpbdBody";
 import type { AutoMovieEngineXpbdWorld } from "./AutoMovieEngineXpbdWorld";
 import type { IAutoMovieEnginePhysicalBalanceTrace } from "./IAutoMovieEnginePhysicalBalanceTrace";
-import type { IAutoMovieEnginePhysicalBinding as Bound } from "./IAutoMovieEnginePhysicalBinding";
+import type {
+  IAutoMovieEnginePhysicalBinding,
+} from "./IAutoMovieEnginePhysicalBinding";
 
 /** The root tracker's stance moment and input. */
 export namespace AutoMovieEnginePhysicalRootTracking {
@@ -204,7 +206,7 @@ export namespace AutoMovieEnginePhysicalRootTracking {
     >;
     /** Admitted provider and controller. */ body: IAutoMoviePhysicalSimulationInput.IBody;
     /** Transient native maps and prediction destination. */ bound: Pick<
-      Bound,
+      IAutoMovieEnginePhysicalBinding,
       "segments" | "order" | "supportWrenches"
     >;
     /** Native root wrapper. */ base: AutoMovieEngineXpbdBody;

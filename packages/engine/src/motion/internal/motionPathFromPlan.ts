@@ -7,7 +7,9 @@ import type {
 import { AutoMovieEngineFilmTolerance } from "../../constants/AutoMovieEngineFilmTolerance";
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
-import { pointSegmentDistance } from "../../math/internal/pointSegmentDistance";
+import {
+  pointSegmentDistanceMath,
+} from "../../math/internal/pointSegmentDistanceMath";
 import type { AutoMovieEngineMotionPath } from "../AutoMovieEngineMotionPath";
 
 /*
@@ -107,7 +109,7 @@ function refine(
   const middle: IStop = stop(plan, (from.distance + to.distance) / 2);
   const off: boolean = [0.25, 0.5, 0.75].some(
     (share: number): boolean =>
-      pointSegmentDistance(
+      pointSegmentDistanceMath(
         stop(plan, from.distance + share * (to.distance - from.distance)).point,
         from.point,
         to.point,

@@ -8,7 +8,7 @@ import type {
   IAutoMovieStationHermite,
 } from "@automovie/interface";
 
-import { overflowsBinary64 } from "../math/internal/overflowsBinary64";
+import { overflowsBinary64Math } from "../math/internal/overflowsBinary64Math";
 import { AutoMovieEngineLoftCoefficientSource } from "./AutoMovieEngineLoftCoefficientSource";
 import { AutoMovieEngineSplineCurve } from "./AutoMovieEngineSplineCurve";
 import { AutoMovieEngineStationHermite } from "./AutoMovieEngineStationHermite";
@@ -163,6 +163,6 @@ function representable(
   result: number,
   message: string = "The declared basis extension value row overflows.",
 ): number {
-  if (overflowsBinary64(result)) throw new Error(message);
+  if (overflowsBinary64Math(result)) throw new Error(message);
   return result;
 }

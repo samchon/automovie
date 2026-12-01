@@ -10,9 +10,13 @@ import type {
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import { AutoMovieEnginePhysics } from "../AutoMovieEnginePhysics";
-import { bracketedMinimum } from "../../math/internal/bracketedMinimum";
-import { closestPointsBetweenSegments } from "../../math/internal/closestPointsBetweenSegments";
-import { physicalHullFacesSegment } from "./physicalHullFacesSegment";
+import { bracketedMinimumMath } from "../../math/internal/bracketedMinimumMath";
+import {
+  closestPointsBetweenSegmentsMath,
+} from "../../math/internal/closestPointsBetweenSegmentsMath";
+import {
+  physicalHullFacesSegmentPhysics,
+} from "./physicalHullFacesSegmentPhysics";
 import { readPhysicalHullFacesPoint } from "./readPhysicalHullFacesPoint";
 import { physicalShapeFrame } from "./physicalShapeFrame";
 
@@ -183,8 +187,8 @@ function query(
         rotation,
         shape.kind === "capsule" ? shape.halfLength : 0,
       );
-    const closest: ReturnType<typeof closestPointsBetweenSegments> =
-      closestPointsBetweenSegments(a, b, start, end);
+    const closest: ReturnType<typeof closestPointsBetweenSegmentsMath> =
+      closestPointsBetweenSegmentsMath(a, b, start, end);
     if (!details) return closest.distance - shape.radius;
     const normal: IAutoMovieVector3 =
       closest.distance > 1e-12
@@ -295,9 +299,9 @@ function query(
   let parameter: number = 0;
   if (!point && hull !== undefined && taper === undefined) {
     if (frame.hull === undefined)
-      parameter = physicalHullFacesSegment(hull, la, lb);
+      parameter = physicalHullFacesSegmentPhysics(hull, la, lb);
     else {
-      frame.hullSegment ??= physicalHullFacesSegment.prepare(hull);
+      frame.hullSegment ??= physicalHullFacesSegmentPhysics.prepare(hull);
       parameter = frame.hullSegment(la, lb);
     }
   } else if (!point) {
@@ -312,7 +316,7 @@ function query(
     // low on the segment, found by Brent's method (`bracketedMinimum`) to
     // `ALONG` of the segment's length and compared with the two ends,
     // which the search does not evaluate.
-    const low: IQueryLow = bracketedMinimum(gap, 0, 1, ALONG);
+    const low: IQueryLow = bracketedMinimumMath(gap, 0, 1, ALONG);
     let least: number = gap(0);
     for (const [t, value] of [
       [1, gap(1)],
@@ -524,7 +528,7 @@ interface IFrame {
   /*
    * Unwidened segment queries reuse the fixed hull's simplex workspace.
    */
-  hullSegment?: ReturnType<typeof physicalHullFacesSegment.prepare>;
+  hullSegment?: ReturnType<typeof physicalHullFacesSegmentPhysics.prepare>;
 }
 
 interface IPhysicalShapeQueryImplementation {

@@ -9,8 +9,12 @@ import type {
   IAutoMovieSkeletonTopology,
 } from "@automovie/interface";
 
-import { indexSkeletonTopology } from "../../kinematics/internal/indexSkeletonTopology";
-import { resolvePose } from "../../kinematics/internal/resolvePose";
+import {
+  indexSkeletonTopologyKinematics,
+} from "../../kinematics/internal/indexSkeletonTopologyKinematics";
+import {
+  resolvePoseKinematics,
+} from "../../kinematics/internal/resolvePoseKinematics";
 
 /*
  * Index root-reachable FK results by humanoid bone name using the same clinical
@@ -24,14 +28,14 @@ import { resolvePose } from "../../kinematics/internal/resolvePose";
 export function resolveBoneMap(
   skeleton: IAutoMovieSkeleton,
   pose: IAutoMoviePose,
-  topology: IAutoMovieSkeletonTopology = indexSkeletonTopology(skeleton),
+  topology: IAutoMovieSkeletonTopology = indexSkeletonTopologyKinematics(skeleton),
   jointAxes?: Partial<Record<AutoMovieHumanoidBone, IAutoMovieJointAxes>>,
   restFrames?: Partial<Record<AutoMovieHumanoidBone, IAutoMovieRestFrame>>,
   prepared?: IAutoMoviePoseResolution,
   requested?: ReadonlySet<AutoMovieHumanoidBone>,
 ): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> {
   const map: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = new Map();
-  for (const bone of resolvePose(
+  for (const bone of resolvePoseKinematics(
     pose,
     skeleton,
     jointAxes,

@@ -16,7 +16,7 @@ import { prepareMotionTrajectoryPath } from "./prepareMotionTrajectoryPath";
 import { readMotionTrajectoryCurvature } from "./readMotionTrajectoryCurvature";
 import { readMotionTrajectorySteepestRate } from "./readMotionTrajectorySteepestRate";
 import { refuseTrajectory } from "./refuseTrajectory";
-import { speedProfile } from "./speedProfile";
+import { speedProfileMotionTrajectory } from "./speedProfileMotionTrajectory";
 
 /*
  * How a trajectory of legs is planned: its legs laid by `motionTrajectoryPath`, its
@@ -215,7 +215,7 @@ export namespace motionTrajectoryLegs {
         before = mark;
       });
     }
-    const profile: IAutoMovieSpeedProfile.IProfile = speedProfile({
+    const profile: IAutoMovieSpeedProfile.IProfile = speedProfileMotionTrajectory({
       start: at,
       speed: startSpeed,
       ...(trajectory.acceleration === undefined

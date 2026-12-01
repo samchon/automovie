@@ -7,7 +7,7 @@ import type {
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
-import { overflowsBinary64 } from "../math/internal/overflowsBinary64";
+import { overflowsBinary64Math } from "../math/internal/overflowsBinary64Math";
 import { AutoMovieEngineConstructionRelativeTolerance } from "./AutoMovieEngineConstructionRelativeTolerance";
 import { AutoMovieEngineLoftContract } from "./AutoMovieEngineLoftContract";
 import { AutoMovieEngineNaturalSpline } from "./AutoMovieEngineNaturalSpline";
@@ -152,9 +152,9 @@ export namespace AutoMovieEngineViewOutline {
       const h: number = parameters[i + 1]! - parameters[i]!;
       const rise: number = knots[i + 1]!.value - knots[i]!.value;
       if (
-        overflowsBinary64(h) ||
-        overflowsBinary64(rise) ||
-        overflowsBinary64(rise / h)
+        overflowsBinary64Math(h) ||
+        overflowsBinary64Math(rise) ||
+        overflowsBinary64Math(rise / h)
       )
         return {
           success: false,
@@ -169,7 +169,7 @@ export namespace AutoMovieEngineViewOutline {
       );
 
     // Detects overflow of this code's own spline solve, not an invalid input.
-    if (spline.curvatures.some(overflowsBinary64))
+    if (spline.curvatures.some(overflowsBinary64Math))
       return {
         success: false,
         contract: "outline",

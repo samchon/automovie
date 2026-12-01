@@ -18,14 +18,16 @@ import {
   IAutoMovieSkeleton,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { prepareSkeletonPoseResolution } from "../../kinematics/internal/prepareSkeletonPoseResolution";
+import {
+  prepareSkeletonPoseResolutionSkeletonPose,
+} from "../../kinematics/internal/prepareSkeletonPoseResolutionSkeletonPose";
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import { AutoMovieEngineMotionPlanting } from "../../motion";
 import { AutoMovieEngineMotionSampling } from "../../motion/AutoMovieEngineMotionSampling";
 import { STATIC_SUPPORT_HEIGHT_EPSILON } from "../../motion/constants/STATIC_SUPPORT_HEIGHT_EPSILON";
 import { sampleStanceTimes } from "../../motion/internal/sampleStanceTimes";
-import { spaceGround } from "../../space/internal/spaceGround";
+import { spaceGroundSpace } from "../../space/internal/spaceGroundSpace";
 import { AutoMovieEngineText } from "../../text/AutoMovieEngineText";
 import { prepareStageSupport } from "../staging/internal/prepareStageSupport";
 import { checkScopedGaitContacts } from "./checkScopedGaitContacts";
@@ -85,7 +87,7 @@ export function plantPerformShotStanceFeet(
   const space: IAutoMovieStagedSetSuccess["scene"]["space"] | null =
     props.staged.scene.space ?? null;
   const worldGround: ((x: number, z: number) => number) | undefined =
-    space === null ? undefined : spaceGround(space);
+    space === null ? undefined : spaceGroundSpace(space);
   const scopes: ReturnType<typeof prepareStageSupport> =
     admission === undefined ? new Map() : prepareStageSupport(props.staged);
   const actors: string[] = [
@@ -259,7 +261,7 @@ export function plantPerformShotStanceFeet(
         motion,
         jointAxes,
         restFrames,
-        poseResolution: prepareSkeletonPoseResolution.run(
+        poseResolution: prepareSkeletonPoseResolutionSkeletonPose.run(
           rig,
           jointAxes,
           restFrames,

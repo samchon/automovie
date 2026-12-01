@@ -8,8 +8,12 @@ import type {
   IAutoMovieRestFrame,
 } from "@automovie/interface";
 
-import { decomposeJointRotationOnBasis as decomposeJointRotationOnBasisImplementation } from "./internal/decomposeJointRotationOnBasis";
-import { jointToQuaternionOnBasis as jointToQuaternionOnBasisImplementation } from "./internal/jointToQuaternionOnBasis";
+import {
+  decomposeJointRotationOnBasisKinematicsJointRotation,
+} from "./internal/decomposeJointRotationOnBasisKinematicsJointRotation";
+import {
+  jointToQuaternionOnBasisKinematicsJointRotation,
+} from "./internal/jointToQuaternionOnBasisKinematicsJointRotation";
 
 /** Clinical joint rotation conversion on an admitted basis. */
 export namespace AutoMovieEngineKinematicsJointRotation {
@@ -50,7 +54,7 @@ export namespace AutoMovieEngineKinematicsJointRotation {
     frame?: IAutoMovieRestFrame,
     domain?: IAutoMovieJointRotationDomain,
   ): IAutoMovieResolvedJointAngles {
-    return decomposeJointRotationOnBasisImplementation.run(
+    return decomposeJointRotationOnBasisKinematicsJointRotation.run(
       q,
       basis,
       frame,
@@ -64,7 +68,7 @@ export namespace AutoMovieEngineKinematicsJointRotation {
     frame?: IAutoMovieRestFrame,
     domain?: IAutoMovieJointRotationDomain,
   ): () => (q: IAutoMovieQuaternion) => IAutoMovieResolvedJointAngles {
-    return decomposeJointRotationOnBasisImplementation.prepareQueries(
+    return decomposeJointRotationOnBasisKinematicsJointRotation.prepareQueries(
       basis,
       frame,
       domain,
@@ -79,7 +83,7 @@ export namespace AutoMovieEngineKinematicsJointRotation {
     domain: IAutoMovieJointRotationDomain | undefined,
     into: IScore,
   ): IAutoMovieResolvedJointAngles {
-    return decomposeJointRotationOnBasisImplementation.scored(
+    return decomposeJointRotationOnBasisKinematicsJointRotation.scored(
       q,
       basis,
       frame,
@@ -94,7 +98,7 @@ export namespace AutoMovieEngineKinematicsJointRotation {
     basis: IAutoMovieJointAxes,
     frame?: IAutoMovieRestFrame,
   ): IAutoMovieQuaternion {
-    return jointToQuaternionOnBasisImplementation.run(joint, basis, frame);
+    return jointToQuaternionOnBasisKinematicsJointRotation.run(joint, basis, frame);
   }
 
   /** Prepare a composer for repeated angles on one fixed basis. */
@@ -102,14 +106,14 @@ export namespace AutoMovieEngineKinematicsJointRotation {
     basis: IAutoMovieJointAxes,
     frame?: IAutoMovieRestFrame,
   ): IComposer {
-    return jointToQuaternionOnBasisImplementation.prepare(basis, frame);
+    return jointToQuaternionOnBasisKinematicsJointRotation.prepare(basis, frame);
   }
 
   /** Prepare a mutable-frame composer for one fixed basis. */
   export function prepareMutableJointToQuaternionOnBasis(
     basis: IAutoMovieJointAxes,
   ): IComposer {
-    return jointToQuaternionOnBasisImplementation.prepareMutable(basis);
+    return jointToQuaternionOnBasisKinematicsJointRotation.prepareMutable(basis);
   }
 
   /** Prepare independent composers for repeated rig queries. */
@@ -118,7 +122,7 @@ export namespace AutoMovieEngineKinematicsJointRotation {
     frame?: IAutoMovieRestFrame,
     fixedAngles?: IFixedAngles,
   ): () => IComposer {
-    return jointToQuaternionOnBasisImplementation.prepareQueries(
+    return jointToQuaternionOnBasisKinematicsJointRotation.prepareQueries(
       basis,
       frame,
       fixedAngles,
@@ -131,7 +135,7 @@ export namespace AutoMovieEngineKinematicsJointRotation {
     frame?: IAutoMovieRestFrame,
     fixedAngles?: IFixedAngles,
   ): () => IRawReader {
-    return jointToQuaternionOnBasisImplementation.prepareScalarQueries(
+    return jointToQuaternionOnBasisKinematicsJointRotation.prepareScalarQueries(
       basis,
       frame,
       fixedAngles,

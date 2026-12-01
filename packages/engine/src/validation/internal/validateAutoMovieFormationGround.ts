@@ -11,7 +11,9 @@ import {
   IAutoMovieSpace,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { roundToThousandths } from "../../math/internal/roundToThousandths";
+import {
+  roundToThousandthsMath,
+} from "../../math/internal/roundToThousandthsMath";
 import { AutoMovieEnginePopulationFormation } from "../../populationRuntime/AutoMovieEnginePopulationFormation";
 import { engineDiagnostic } from "./engineDiagnostic";
 import { formationGroundEscape } from "./formationGroundEscape";
@@ -199,11 +201,11 @@ export function validateAutoMovieFormationGround(
         `must stand on the space this shot staged, but ${
             escape.time === null
               ? "a member of it stands at"
-              : `at ${roundToThousandths(escape.time)}s its cue takes a member of it to`
-          } (${roundToThousandths(escape.place.x)}, ${roundToThousandths(escape.place.z)}) ${
+              : `at ${roundToThousandthsMath(escape.time)}s its cue takes a member of it to`
+          } (${roundToThousandthsMath(escape.place.x)}, ${roundToThousandthsMath(escape.place.z)}) ${
             escape.carried === null
               ? "where no walkable surface carries it"
-              : `at ${roundToThousandths(escape.place.y)}m, below the ${roundToThousandths(escape.carried)}m the surface there stands at`
+              : `at ${roundToThousandthsMath(escape.place.y)}m, below the ${roundToThousandthsMath(escape.carried)}m the surface there stands at`
           }`,
       ),
     );

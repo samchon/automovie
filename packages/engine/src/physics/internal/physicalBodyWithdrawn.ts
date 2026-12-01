@@ -1,6 +1,8 @@
 import type { IAutoMoviePhysicalSimulationInput } from "@automovie/interface";
 
-import type { IAutoMovieEnginePhysicalBinding as Bound } from "../IAutoMovieEnginePhysicalBinding";
+import type {
+  IAutoMovieEnginePhysicalBinding,
+} from "../IAutoMovieEnginePhysicalBinding";
 import { hasPhysicalHandoff } from "./hasPhysicalHandoff";
 import { AutoMovieEnginePhysicalTracking } from "../AutoMovieEnginePhysicalTracking";
 
@@ -15,7 +17,7 @@ import { AutoMovieEnginePhysicalTracking } from "../AutoMovieEnginePhysicalTrack
 export function physicalBodyWithdrawn(
   body: IAutoMoviePhysicalSimulationInput.IBody,
   target: IAutoMoviePhysicalSimulationInput.ITarget,
-  bound: Pick<Bound, "dynamic" | "handoffs">,
+  bound: Pick<IAutoMovieEnginePhysicalBinding, "dynamic" | "handoffs">,
 ): boolean {
   return (
     body.mode.kind !== "kinematic" &&

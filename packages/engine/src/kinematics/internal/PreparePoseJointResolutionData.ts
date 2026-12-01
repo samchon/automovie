@@ -1,4 +1,6 @@
-import type { jointToQuaternionOnBasis } from "./jointToQuaternionOnBasis";
+import type {
+  jointToQuaternionOnBasisKinematicsJointRotation,
+} from "./jointToQuaternionOnBasisKinematicsJointRotation";
 
 export namespace PreparePoseJointResolutionData {
   /*
@@ -10,7 +12,7 @@ export namespace PreparePoseJointResolutionData {
    * Immutable rig declarations share only factors actually requested at exact rig
    * rest.
    */
-  export const REST_ANGLES: jointToQuaternionOnBasis.IFixedAngles = {
+  export const REST_ANGLES: jointToQuaternionOnBasisKinematicsJointRotation.IFixedAngles = {
     flexion: REST_ANGLE,
     abduction: REST_ANGLE,
     twist: REST_ANGLE,

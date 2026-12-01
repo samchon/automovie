@@ -10,7 +10,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { AutoMovieEnginePhysicalPlanarPolygon as Polygon } from "./AutoMovieEnginePhysicalPlanarPolygon";
+import type {
+  AutoMovieEnginePhysicalPlanarPolygon,
+} from "./AutoMovieEnginePhysicalPlanarPolygon";
 import type { AutoMovieEnginePhysicalStanceSeat } from "./AutoMovieEnginePhysicalStanceSeat";
 import type { AutoMovieEngineXpbdBody } from "./AutoMovieEngineXpbdBody";
 
@@ -227,13 +229,13 @@ export namespace AutoMovieEnginePhysicalBalanceTypes {
   /** The terms `ICPController` hands the solver each update. */
   export interface IIcpControllerQpInput {
     /** The capture point's error from its plan, dead-banded, metres. */
-    error: Polygon.IPoint;
+    error: AutoMovieEnginePhysicalPlanarPolygon.IPoint;
 
     /**
      * The feed-forward centre of pressure the feedback is added to, metres; it
      * offsets the support constraint (`ConstraintToConvexRegion` l.167-172).
      */
-    feedForwardCop: Polygon.IPoint;
+    feedForwardCop: AutoMovieEnginePhysicalPlanarPolygon.IPoint;
 
     /** The feedback gains K = 1 + K_p in the caller's frame. */
     gains: IIcpControllerQpMatrix;
@@ -248,7 +250,7 @@ export namespace AutoMovieEnginePhysicalBalanceTypes {
     dynamicsWeight: number;
 
     /** The desired feedback, K times the error, of any length. */
-    direction: Polygon.IPoint;
+    direction: AutoMovieEnginePhysicalPlanarPolygon.IPoint;
 
     /** The feedback direction task's weight; zero drops the task. */
     directionWeight: number;
@@ -266,7 +268,7 @@ export namespace AutoMovieEnginePhysicalBalanceTypes {
      * The support polygon's vertices in any order, metres; its convex hull
      * constrains the centre of pressure, and none constrains it when empty.
      */
-    support: readonly Polygon.IPoint[];
+    support: readonly AutoMovieEnginePhysicalPlanarPolygon.IPoint[];
 
     /** How far inside the support the centre of pressure stays, metres. */
     safeDistance: number;
@@ -305,10 +307,10 @@ export namespace AutoMovieEnginePhysicalBalanceTypes {
   /** The program's solution. */
   export interface IIcpControllerQpSolution {
     /** The centre of pressure's feedback, metres. */
-    cop: Polygon.IPoint;
+    cop: AutoMovieEnginePhysicalPlanarPolygon.IPoint;
 
     /** The pivot's offset from the centre of pressure, metres. */
-    cmp: Polygon.IPoint;
+    cmp: AutoMovieEnginePhysicalPlanarPolygon.IPoint;
   }
 
   /** Inputs and sampled results for prepared push-recovery spans. */

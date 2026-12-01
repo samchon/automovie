@@ -56,15 +56,21 @@ import {
   type IAutoMovieSweepFrame,
   type IAutoMovieSurfacePoint,
 } from "@automovie/interface";
-import { compileSweep as compileSweepImplementation } from "./sweep/internal/compileSweep";
-import { meshSweep as meshSweepImplementation } from "./sweep/internal/meshSweep";
-import { poseSurfaceNetwork as poseSurfaceNetworkImplementation } from "./sweep/internal/poseSurfaceNetwork";
-import { poseSweep as poseSweepImplementation } from "./sweep/internal/poseSweep";
-import { rigSurfaceNetwork as rigSurfaceNetworkImplementation } from "./sweep/internal/rigSurfaceNetwork";
-import { rigSweep as rigSweepImplementation } from "./sweep/internal/rigSweep";
-import { sampleSurfaceNetwork as sampleSurfaceNetworkImplementation } from "./sweep/internal/sampleSurfaceNetwork";
+import { compileSweepSweep } from "./sweep/internal/compileSweepSweep";
+import { meshSweepSweep } from "./sweep/internal/meshSweepSweep";
+import {
+  poseSurfaceNetworkSweep,
+} from "./sweep/internal/poseSurfaceNetworkSweep";
+import { poseSweepSweep } from "./sweep/internal/poseSweepSweep";
+import {
+  rigSurfaceNetworkSweep,
+} from "./sweep/internal/rigSurfaceNetworkSweep";
+import { rigSweepSweep } from "./sweep/internal/rigSweepSweep";
+import {
+  sampleSurfaceNetworkSweep,
+} from "./sweep/internal/sampleSurfaceNetworkSweep";
 import { AutoMovieEngineSpline } from "./AutoMovieEngineSpline";
-import { overflowsBinary64 } from "../math/internal/overflowsBinary64";
+import { overflowsBinary64Math } from "../math/internal/overflowsBinary64Math";
 import { AutoMovieEngineSweepRotation } from "./AutoMovieEngineSweepRotation";
 import { AutoMovieEngineMonotone } from "./AutoMovieEngineMonotone";
 import { readSurfaceFaceCoordinates } from "./sweep/internal/readSurfaceFaceCoordinates";
@@ -849,7 +855,7 @@ export namespace AutoMovieEngineSweep {
       profile(settleSweepVolume(target, volume));
       for (let k: number = 0; k < scaleU.length; ++k) {
         const value: number = at(scaleU[k]!) * girth[k]!;
-        if (value <= 0 || overflowsBinary64(value))
+        if (value <= 0 || overflowsBinary64Math(value))
           throw new Error("posed sweep scale is not positive or overflows");
         settled[k] = value;
       }
@@ -943,8 +949,8 @@ export namespace AutoMovieEngineSweep {
         if (
           scale <= 0 ||
           ((xs[k] !== 0 || ys[k] !== 0) && x === 0 && y === 0) ||
-          overflowsBinary64(x) ||
-          overflowsBinary64(y)
+          overflowsBinary64Math(x) ||
+          overflowsBinary64Math(y)
         )
           throw new Error("scaled parameter sweep sample is not representable");
         sx[k] = x;
@@ -984,7 +990,7 @@ export namespace AutoMovieEngineSweep {
   export function sampleSurfaceNetwork(
     props: IAutoMovieSampleSurfaceNetwork.IProps,
   ): IAutoMovieSurfaceCage {
-    return sampleSurfaceNetworkImplementation(props);
+    return sampleSurfaceNetworkSweep(props);
   }
 
   /**
@@ -1356,7 +1362,7 @@ export namespace AutoMovieEngineSweep {
    *   or not finite.
    */
   export function compileSweep(sweep: IAutoMovieSweep): IAutoMovieSweepSurface {
-    return compileSweepImplementation(sweep);
+    return compileSweepSweep(sweep);
   }
 
   /**
@@ -1966,7 +1972,7 @@ export namespace AutoMovieEngineSweep {
       let worst: number = 0;
       girths.forEach((g: IGirth, i: number): void => {
         const measured: number = measure(g);
-        if (measured <= 0 || overflowsBinary64(measured))
+        if (measured <= 0 || overflowsBinary64Math(measured))
           throw new Error(
             `ring ${g.name} measured perimeter is not positive or overflows`,
           );
@@ -1980,7 +1986,7 @@ export namespace AutoMovieEngineSweep {
         // the rank-one update that makes the Jacobian map the last step onto the last change of the residuals
         let length: number = 0;
         for (let j: number = 0; j < n; ++j) length += step[j]! * step[j]!;
-        if (length <= 0 || overflowsBinary64(length))
+        if (length <= 0 || overflowsBinary64Math(length))
           throw new Error("girth rings made no progress");
         for (let i: number = 0; i < n; ++i) {
           let miss: number = residual[i]! - previous[i]!;
@@ -1992,13 +1998,13 @@ export namespace AutoMovieEngineSweep {
       }
       solve(jacobian, residual, step, n);
       // A quasi-Newton step of finite residuals can overflow binary64.
-      if (step.some(overflowsBinary64))
+      if (step.some(overflowsBinary64Math))
         throw new Error("girth ring solve step overflows");
       let scale: number = 1;
       while (
         girths.some((g: IGirth, i: number): boolean => {
           const candidate: number = g.value - scale * step[i]!;
-          return candidate <= 0 || overflowsBinary64(candidate);
+          return candidate <= 0 || overflowsBinary64Math(candidate);
         })
       ) {
         scale /= 2;
@@ -2663,10 +2669,10 @@ export namespace AutoMovieEngineSweep {
         // Detects overflow of this code's own chart mapping, not an invalid
         // input, with each range tested before a zero coordinate meets it.
         if (
-          overflowsBinary64(rangeU) ||
-          overflowsBinary64(rangeV) ||
-          overflowsBinary64(sweepU) ||
-          overflowsBinary64(sweepV)
+          overflowsBinary64Math(rangeU) ||
+          overflowsBinary64Math(rangeV) ||
+          overflowsBinary64Math(sweepU) ||
+          overflowsBinary64Math(sweepV)
         )
           throw new Error(`vertex ${index} has an overflowed sweep coordinate`);
         return {
@@ -2905,7 +2911,7 @@ export namespace AutoMovieEngineSweep {
    *   other way from the first.
    */
   export function meshSweep(props: IAutoMovieMeshSweep.IProps): IAutoMovieMesh {
-    return meshSweepImplementation(props);
+    return meshSweepSweep(props);
   }
 
   /**
@@ -3301,7 +3307,7 @@ export namespace AutoMovieEngineSweep {
   export function poseSurfaceNetwork(
     props: IAutoMoviePoseSurfaceNetwork.IProps,
   ): IAutoMovieSurfaceNetwork {
-    return poseSurfaceNetworkImplementation(props);
+    return poseSurfaceNetworkSweep(props);
   }
 
   /**
@@ -3346,7 +3352,7 @@ export namespace AutoMovieEngineSweep {
   export function poseSweep(
     props: IAutoMoviePoseSweep.IProps,
   ): IAutoMovieSweep {
-    return poseSweepImplementation(props);
+    return poseSweepSweep(props);
   }
 
   /**
@@ -3936,7 +3942,7 @@ export namespace AutoMovieEngineSweep {
   export function rigSurfaceNetwork(
     props: IAutoMovieRigSurfaceNetwork.IProps,
   ): IAutoMovieSurfaceRig {
-    return rigSurfaceNetworkImplementation(props);
+    return rigSurfaceNetworkSweep(props);
   }
 
   /**
@@ -3979,7 +3985,7 @@ export namespace AutoMovieEngineSweep {
   export function rigSweep(
     props: IAutoMovieRigSweep.IProps,
   ): IAutoMovieSweepRig {
-    return rigSweepImplementation(props);
+    return rigSweepSweep(props);
   }
 
   /**
@@ -4675,10 +4681,10 @@ function blendUv(
   const ordinary: number = axis.atZero + (difference * numerator) / denominator;
   // These infinity tests detect overflow of this code's own interpolation, not
   // an invalid input, and select the reordered forms.
-  if (!overflowsBinary64(ordinary)) return ordinary;
+  if (!overflowsBinary64Math(ordinary)) return ordinary;
   const fraction: number = numerator / denominator;
   const reordered: number = axis.atZero + difference * fraction;
-  return !overflowsBinary64(reordered)
+  return !overflowsBinary64Math(reordered)
     ? reordered
     : axis.atZero * (1 - fraction) + axis.atOne * fraction;
 }
@@ -4801,7 +4807,7 @@ function invert(
     if (det === 0) return null;
     const nextA: number = a - (fs * tb - sb * ft) / det,
       nextB: number = b - (sa * ft - fs * ta) / det;
-    if (overflowsBinary64(nextA) || overflowsBinary64(nextB)) return null;
+    if (overflowsBinary64Math(nextA) || overflowsBinary64Math(nextB)) return null;
     if (nextA === a && nextB === b) break;
     a = nextA;
     b = nextB;

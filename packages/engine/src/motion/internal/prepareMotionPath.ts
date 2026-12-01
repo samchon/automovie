@@ -6,8 +6,10 @@ import type {
 import { AutoMovieEngineKeyframeSearch } from "../../math/AutoMovieEngineKeyframeSearch";
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
-import { lerp } from "../../math/internal/lerp";
-import { polynomialUnitRoots } from "../../math/internal/polynomialUnitRoots";
+import { lerpEnvelope } from "../../math/internal/lerpEnvelope";
+import {
+  polynomialUnitRootsMath,
+} from "../../math/internal/polynomialUnitRootsMath";
 import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
 import type { AutoMovieEngineMotionPath } from "../AutoMovieEngineMotionPath";
 import type { IAutoMovieEnginePrepared } from "../IAutoMovieEnginePrepared";
@@ -264,7 +266,7 @@ function sampleShare(
   const tangent: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(velocity);
   const square: number = AutoMovieEngineVector3.dot(velocity, velocity);
   const turn: number =
-    lerp(
+    lerpEnvelope(
       route.tilt[segment]!,
       route.tilt[(segment + 1) % route.tilt.length]!,
       share,
@@ -305,7 +307,7 @@ function nearestTo(
   let share: number = 0;
   bake.segments.forEach((cubic: IPathCubic, segment: number): void => {
     if (hullDistanceSquared(cubic, point) >= best) return;
-    for (const u of [0, ...polynomialUnitRoots(normalQuintic(cubic, point)), 1]) {
+    for (const u of [0, ...polynomialUnitRootsMath(normalQuintic(cubic, point)), 1]) {
       const place: IAutoMovieVector3 = cubicPoint(cubic, u);
       const x: number = place.x - point.x;
       const y: number = place.y - point.y;

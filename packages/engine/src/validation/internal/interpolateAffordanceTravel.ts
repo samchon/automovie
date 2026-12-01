@@ -1,4 +1,4 @@
-import { lerp } from "../../math/internal/lerp";
+import { lerpEnvelope } from "../../math/internal/lerpEnvelope";
 
 /*
  * Interpolate between two coupling knots with the same arithmetic in either
@@ -32,7 +32,7 @@ export function interpolateAffordanceTravel(
     widthMagnitude !== Infinity
       ? distance / width
       : (query * 0.5 - inputFrom * 0.5) / (inputTo * 0.5 - inputFrom * 0.5);
-  if (Math.abs(span) === Infinity) return lerp(outputFrom, outputTo, fraction);
+  if (Math.abs(span) === Infinity) return lerpEnvelope(outputFrom, outputTo, fraction);
 
   // A subnormal fraction loses accuracy before a large output span can
   // restore it. Divide the span first in that case.

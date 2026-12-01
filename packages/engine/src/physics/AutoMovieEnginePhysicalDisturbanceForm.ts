@@ -1,9 +1,15 @@
 import type { AutoMovieEnginePhysicalBalanceTypes } from "./AutoMovieEnginePhysicalBalanceTypes";
 import { AutoMovieEnginePhysicalIcpController } from "./AutoMovieEnginePhysicalIcpController";
 import { AutoMovieEnginePhysicalIcpPlanner } from "./AutoMovieEnginePhysicalIcpPlanner";
-import { AutoMovieEnginePhysicalIcpPlannerTools as Tools } from "./AutoMovieEnginePhysicalIcpPlannerTools";
-import { AutoMovieEnginePhysicalPlanarPolygon as Polygon } from "./AutoMovieEnginePhysicalPlanarPolygon";
-import { AutoMovieEnginePhysicalSupportSpanContacts as Contacts } from "./AutoMovieEnginePhysicalSupportSpanContacts";
+import {
+  AutoMovieEnginePhysicalIcpPlannerTools,
+} from "./AutoMovieEnginePhysicalIcpPlannerTools";
+import {
+  AutoMovieEnginePhysicalPlanarPolygon,
+} from "./AutoMovieEnginePhysicalPlanarPolygon";
+import {
+  AutoMovieEnginePhysicalSupportSpanContacts,
+} from "./AutoMovieEnginePhysicalSupportSpanContacts";
 
 /**
  * The closed forms a disturbance response is laid from
@@ -33,10 +39,10 @@ export namespace AutoMovieEnginePhysicalDisturbanceForm {
   /** A capture point and centre of mass at an instant. */
   export interface IState {
     /** The capture point. */
-    xi: Tools.IFloor;
+    xi: AutoMovieEnginePhysicalIcpPlannerTools.IFloor;
 
     /** The centre of mass. */
-    c: Tools.IFloor;
+    c: AutoMovieEnginePhysicalIcpPlannerTools.IFloor;
   }
 
   /**
@@ -69,53 +75,53 @@ export namespace AutoMovieEnginePhysicalDisturbanceForm {
     errors: readonly IPieceError[];
 
     /** The centre of mass at the start. */
-    c0: Tools.IFloor;
+    c0: AutoMovieEnginePhysicalIcpPlannerTools.IFloor;
   }
 
   /** The world-aligned frame the support's polygons use. */
-  export const WORLD: Polygon.IFrame = {
+  export const WORLD: AutoMovieEnginePhysicalPlanarPolygon.IFrame = {
     origin: { x: 0, z: 0 },
     forward: { x: 0, z: 1 },
   };
 
   /** A floor point in the support's world-aligned frame. */
-  export function toLocal(p: Tools.IFloor): Polygon.IPoint {
-    return Polygon.local(WORLD, p);
+  export function toLocal(p: AutoMovieEnginePhysicalIcpPlannerTools.IFloor): AutoMovieEnginePhysicalPlanarPolygon.IPoint {
+    return AutoMovieEnginePhysicalPlanarPolygon.local(WORLD, p);
   }
 
   /** A point of the world-aligned frame on the floor. */
-  export function toWorld(p: Polygon.IPoint): Tools.IFloor {
-    return Polygon.world(WORLD, p);
+  export function toWorld(p: AutoMovieEnginePhysicalPlanarPolygon.IPoint): AutoMovieEnginePhysicalIcpPlannerTools.IFloor {
+    return AutoMovieEnginePhysicalPlanarPolygon.world(WORLD, p);
   }
 
   /** A foot's outline on the floor. */
-  export function outline(foot: Foot): Tools.IFloor[] {
+  export function outline(foot: Foot): AutoMovieEnginePhysicalIcpPlannerTools.IFloor[] {
     return foot.polygon.map(
-      (p: Polygon.IPoint): Tools.IFloor => Polygon.world(foot.frame, p),
+      (p: AutoMovieEnginePhysicalPlanarPolygon.IPoint): AutoMovieEnginePhysicalIcpPlannerTools.IFloor => AutoMovieEnginePhysicalPlanarPolygon.world(foot.frame, p),
     );
   }
 
   /** A foot as a planted contact: its outline's points on the floor. */
-  export function contact(foot: Foot): Contacts.IContact {
+  export function contact(foot: Foot): AutoMovieEnginePhysicalSupportSpanContacts.IContact {
     return { bone: foot.bone, points: outline(foot) };
   }
 
   /** A + k b. */
   export function add(
-    a: Tools.IFloor,
-    b: Tools.IFloor,
+    a: AutoMovieEnginePhysicalIcpPlannerTools.IFloor,
+    b: AutoMovieEnginePhysicalIcpPlannerTools.IFloor,
     k: number = 1,
-  ): Tools.IFloor {
+  ): AutoMovieEnginePhysicalIcpPlannerTools.IFloor {
     return { x: a.x + k * b.x, z: a.z + k * b.z };
   }
 
   /** K p. */
-  export function scaled(p: Tools.IFloor, k: number): Tools.IFloor {
+  export function scaled(p: AutoMovieEnginePhysicalIcpPlannerTools.IFloor, k: number): AutoMovieEnginePhysicalIcpPlannerTools.IFloor {
     return { x: p.x * k, z: p.z * k };
   }
 
   /** A capture point at rest at a point from a time. */
-  export function constant(start: number, p: Tools.IFloor): IForm[] {
+  export function constant(start: number, p: AutoMovieEnginePhysicalIcpPlannerTools.IFloor): IForm[] {
     return [{ kind: "exp", start, q: p, r: { x: 0, z: 0 } }];
   }
 
@@ -127,8 +133,8 @@ export namespace AutoMovieEnginePhysicalDisturbanceForm {
   export function cubic(
     start: number,
     duration: number,
-    from: Tools.IState,
-    to: Tools.IState,
+    from: AutoMovieEnginePhysicalIcpPlannerTools.IState,
+    to: AutoMovieEnginePhysicalIcpPlannerTools.IState,
   ): IForm[] {
     if (duration <= 0) return constant(start, to.position);
     const T: number = duration;
@@ -205,21 +211,21 @@ export namespace AutoMovieEnginePhysicalDisturbanceForm {
     plan: AutoMovieEnginePhysicalIcpPlanner.ITransferPlan,
     soles: AutoMovieEnginePhysicalIcpPlanner.ISoles,
   ): IReference {
-    const middle: Polygon.IFrame = Tools.midFeet(
+    const middle: AutoMovieEnginePhysicalPlanarPolygon.IFrame = AutoMovieEnginePhysicalIcpPlannerTools.midFeet(
       soles.left,
       soles.right,
       plan.fallback,
     );
     function frame(
       attachment: AutoMovieEnginePhysicalIcpPlanner.IAttachment,
-    ): Polygon.IFrame {
+    ): AutoMovieEnginePhysicalPlanarPolygon.IFrame {
       return attachment === "midFeet" ? middle : soles[attachment];
     }
     return cubic(
       start,
       plan.cubicDuration,
-      Tools.detach(frame(plan.initial.frame), plan.initial.state),
-      Tools.detach(frame(plan.final.frame), plan.final.state),
+      AutoMovieEnginePhysicalIcpPlannerTools.detach(frame(plan.initial.frame), plan.initial.state),
+      AutoMovieEnginePhysicalIcpPlannerTools.detach(frame(plan.final.frame), plan.final.state),
     );
   }
 
@@ -236,7 +242,7 @@ export namespace AutoMovieEnginePhysicalDisturbanceForm {
     form: IForm,
     seconds: number,
     omega: number,
-  ): Tools.IState {
+  ): AutoMovieEnginePhysicalIcpPlannerTools.IState {
     const u: number = seconds - form.start;
     if (form.kind === "exp") {
       const grow: number = Math.exp(omega * u);
@@ -263,7 +269,7 @@ export namespace AutoMovieEnginePhysicalDisturbanceForm {
     reference: IReference,
     seconds: number,
     omega: number,
-  ): Tools.IState {
+  ): AutoMovieEnginePhysicalIcpPlannerTools.IState {
     return value(formAt(reference, seconds), seconds, omega);
   }
 
@@ -276,7 +282,7 @@ export namespace AutoMovieEnginePhysicalDisturbanceForm {
     form: IForm,
     seconds: number,
     omega: number,
-  ): Tools.IFloor {
+  ): AutoMovieEnginePhysicalIcpPlannerTools.IFloor {
     const u: number = seconds - form.start;
     if (form.kind === "exp")
       return add(form.q, form.r, Math.exp(omega * u) / 2);
@@ -301,11 +307,11 @@ export namespace AutoMovieEnginePhysicalDisturbanceForm {
     piece: IPiece,
     seconds: number,
     omega: number,
-  ): Tools.IState {
-    const base: Tools.IState = value(piece.form, seconds, omega);
+  ): AutoMovieEnginePhysicalIcpPlannerTools.IState {
+    const base: AutoMovieEnginePhysicalIcpPlannerTools.IState = value(piece.form, seconds, omega);
     const u: number = seconds - piece.start;
-    let position: Tools.IFloor = base.position;
-    let velocity: Tools.IFloor = base.velocity;
+    let position: AutoMovieEnginePhysicalIcpPlannerTools.IFloor = base.position;
+    let velocity: AutoMovieEnginePhysicalIcpPlannerTools.IFloor = base.velocity;
     for (const error of piece.errors) {
       const decay: number = Math.exp(-error.rate * u);
       position = add(position, error.b, decay);
@@ -319,9 +325,9 @@ export namespace AutoMovieEnginePhysicalDisturbanceForm {
     piece: IPiece,
     seconds: number,
     omega: number,
-  ): Tools.IFloor {
-    function at(u: number): Tools.IFloor {
-      let c: Tools.IFloor = particular(piece.form, piece.start + u, omega);
+  ): AutoMovieEnginePhysicalIcpPlannerTools.IFloor {
+    function at(u: number): AutoMovieEnginePhysicalIcpPlannerTools.IFloor {
+      let c: AutoMovieEnginePhysicalIcpPlannerTools.IFloor = particular(piece.form, piece.start + u, omega);
       for (const error of piece.errors)
         c = add(
           c,
@@ -336,15 +342,15 @@ export namespace AutoMovieEnginePhysicalDisturbanceForm {
 
   /** The error's split along and across the plan's motion, with their gains. */
   export function decompose(
-    motion: Tools.IFloor,
-    error: Tools.IFloor,
+    motion: AutoMovieEnginePhysicalIcpPlannerTools.IFloor,
+    error: AutoMovieEnginePhysicalIcpPlannerTools.IFloor,
     omega: number,
   ): IDecomposeResultItem[] {
     const length: number = Math.hypot(motion.x, motion.z);
-    if (length <= Tools.EPSILON)
+    if (length <= AutoMovieEnginePhysicalIcpPlannerTools.EPSILON)
       return [{ b: error, rate: omega * AutoMovieEnginePhysicalIcpController.ZULU.kpOrthogonal, gain: AutoMovieEnginePhysicalIcpController.ZULU.kpOrthogonal }];
-    const u: Tools.IFloor = scaled(motion, 1 / length);
-    const along: Tools.IFloor = scaled(u, error.x * u.x + error.z * u.z);
+    const u: AutoMovieEnginePhysicalIcpPlannerTools.IFloor = scaled(motion, 1 / length);
+    const along: AutoMovieEnginePhysicalIcpPlannerTools.IFloor = scaled(u, error.x * u.x + error.z * u.z);
     return [
       { b: along, rate: omega * AutoMovieEnginePhysicalIcpController.ZULU.kpParallel, gain: AutoMovieEnginePhysicalIcpController.ZULU.kpParallel },
       { b: add(error, along, -1), rate: omega * AutoMovieEnginePhysicalIcpController.ZULU.kpOrthogonal, gain: AutoMovieEnginePhysicalIcpController.ZULU.kpOrthogonal },
@@ -400,10 +406,10 @@ export namespace AutoMovieEnginePhysicalDisturbanceForm {
     start: number;
 
     /** The constant pivot. */
-    q: Tools.IFloor;
+    q: AutoMovieEnginePhysicalIcpPlannerTools.IFloor;
 
     /** The capture point's offset from the pivot at the start. */
-    r: Tools.IFloor;
+    r: AutoMovieEnginePhysicalIcpPlannerTools.IFloor;
   }
 
   /** The `kind: "poly"` variant of `IForm`: a cubic in u = t - start. */
@@ -415,13 +421,13 @@ export namespace AutoMovieEnginePhysicalDisturbanceForm {
     start: number;
 
     /** The cubic's coefficients a0 to a3, constant term first. */
-    a: readonly [Tools.IFloor, Tools.IFloor, Tools.IFloor, Tools.IFloor];
+    a: readonly [AutoMovieEnginePhysicalIcpPlannerTools.IFloor, AutoMovieEnginePhysicalIcpPlannerTools.IFloor, AutoMovieEnginePhysicalIcpPlannerTools.IFloor, AutoMovieEnginePhysicalIcpPlannerTools.IFloor];
   }
 
   /** One element of `errors` of `IPiece`: b e^(-rate (t - start)). */
   export interface IPieceError {
     /** The error term at the piece's start. */
-    b: Tools.IFloor;
+    b: AutoMovieEnginePhysicalIcpPlannerTools.IFloor;
 
     /** The term's decay rate, per second. */
     rate: number;
@@ -430,7 +436,7 @@ export namespace AutoMovieEnginePhysicalDisturbanceForm {
   /** One element of the result of `decompose`. */
   export interface IDecomposeResultItem {
     /** The error's part along or across the plan's motion. */
-    b: Tools.IFloor;
+    b: AutoMovieEnginePhysicalIcpPlannerTools.IFloor;
 
     /** The part's decay rate, omega times its gain, per second. */
     rate: number;

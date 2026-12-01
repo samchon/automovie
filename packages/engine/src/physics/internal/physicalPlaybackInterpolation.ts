@@ -8,8 +8,12 @@ import type {
 
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
-import { cubicHermiteValue } from "../../math/internal/cubicHermiteValue";
-import { AutoMovieEnginePhysicalRotationVector as Rotation } from "../AutoMovieEnginePhysicalRotationVector";
+import {
+  cubicHermiteValueMath,
+} from "../../math/internal/cubicHermiteValueMath";
+import {
+  AutoMovieEnginePhysicalRotationVector,
+} from "../AutoMovieEnginePhysicalRotationVector";
 
 /*
  * How a cached physical performance is read between two stored frames, shared
@@ -149,7 +153,7 @@ export namespace physicalPlaybackInterpolation {
     u: number,
   ): IAutoMoviePhysicalSegmentState {
     function axis(key: "x" | "y" | "z"): [number, number] {
-      const value: number = cubicHermiteValue(
+      const value: number = cubicHermiteValueMath(
         a.position[key],
         a.velocity[key],
         b.position[key],
@@ -176,26 +180,26 @@ export namespace physicalPlaybackInterpolation {
       local(b.rotation, b.angularVelocity),
       h / 3,
     );
-    const r2: IAutoMovieVector3 = Rotation.log(
+    const r2: IAutoMovieVector3 = AutoMovieEnginePhysicalRotationVector.log(
       AutoMovieEngineQuaternion.multiply(
         AutoMovieEngineQuaternion.multiply(
-          AutoMovieEngineQuaternion.inverse(Rotation.exp(r1)),
+          AutoMovieEngineQuaternion.inverse(AutoMovieEnginePhysicalRotationVector.exp(r1)),
           AutoMovieEngineQuaternion.multiply(
             AutoMovieEngineQuaternion.inverse(a.rotation),
             b.rotation,
           ),
         ),
-        AutoMovieEngineQuaternion.inverse(Rotation.exp(r3)),
+        AutoMovieEngineQuaternion.inverse(AutoMovieEnginePhysicalRotationVector.exp(r3)),
       ),
     );
     const s: number = 1 - u;
-    const e1: IAutoMovieQuaternion = Rotation.exp(
+    const e1: IAutoMovieQuaternion = AutoMovieEnginePhysicalRotationVector.exp(
       AutoMovieEngineVector3.scale(r1, 1 - s * s * s),
     );
-    const e2: IAutoMovieQuaternion = Rotation.exp(
+    const e2: IAutoMovieQuaternion = AutoMovieEnginePhysicalRotationVector.exp(
       AutoMovieEngineVector3.scale(r2, 3 * u * u - 2 * u * u * u),
     );
-    const e3: IAutoMovieQuaternion = Rotation.exp(
+    const e3: IAutoMovieQuaternion = AutoMovieEnginePhysicalRotationVector.exp(
       AutoMovieEngineVector3.scale(r3, u * u * u),
     );
     const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(

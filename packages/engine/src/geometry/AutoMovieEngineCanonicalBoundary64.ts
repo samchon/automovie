@@ -4,7 +4,9 @@ import type {
   IAutoMovieCanonicalBoundaryPhase64,
 } from "@automovie/interface";
 
-import { decomposeFiniteBinary64 } from "../math/internal/decomposeFiniteBinary64";
+import {
+  decomposeFiniteBinary64Math,
+} from "../math/internal/decomposeFiniteBinary64Math";
 import { AutoMovieEngineText } from "../text/AutoMovieEngineText";
 
 /**
@@ -320,7 +322,7 @@ export namespace AutoMovieEngineCanonicalBoundary64 {
    * rounded arithmetic derives the dyadic.
    */
   function decode(value: number): Dyadic {
-    const exact: IAutoMovieBinary64Dyadic = decomposeFiniteBinary64(value);
+    const exact: IAutoMovieBinary64Dyadic = decomposeFiniteBinary64Math(value);
     return normalize(exact.significand, exact.exponent);
   }
 

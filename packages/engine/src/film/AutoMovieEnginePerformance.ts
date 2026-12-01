@@ -36,15 +36,23 @@ import { AutoMovieEngineKinematics } from "../kinematics/AutoMovieEngineKinemati
 import { AutoMovieEngineText } from "../text/AutoMovieEngineText";
 import { resumeActorSynthesisRuntime } from "../perform/internal/resumeActorSynthesisRuntime";
 import { actorContextWorldFrame } from "../perform/internal/actorContextWorldFrame";
-import { gaitMotion } from "../motion/internal/gaitMotion";
+import { gaitMotionMotionClip } from "../motion/internal/gaitMotionMotionClip";
 import { actorPointInModelSpace } from "../perform/internal/actorPointInModelSpace";
-import { locomoteMotion } from "../motion/internal/locomoteMotion";
+import {
+  locomoteMotionMotionTrajectory,
+} from "../motion/internal/locomoteMotionMotionTrajectory";
 import { actorAimPoints } from "../perform/internal/actorAimPoints";
-import { aimYawPitch } from "../kinematics/internal/aimYawPitch";
+import {
+  aimYawPitchKinematics,
+} from "../kinematics/internal/aimYawPitchKinematics";
 import { gazeChainJointsImplementation } from "../kinematics/internal/gazeChainJointsImplementation";
-import { createDynamicActorPoseClip } from "../perform/internal/createDynamicActorPoseClip";
+import {
+  createDynamicActorPoseClipMotionClip,
+} from "../perform/internal/createDynamicActorPoseClipMotionClip";
 import { synthesizeActorReach } from "../perform/internal/synthesizeActorReach";
-import { gestureMotion } from "../motion/internal/gestureMotion";
+import {
+  gestureMotionMotionClip,
+} from "../motion/internal/gestureMotionMotionClip";
 import { AutoMovieEngineAir } from "../physics/AutoMovieEngineAir";
 import { GAIT_SAMPLES } from "./internal/GAIT_SAMPLES";
 import type { IAutoMovieMaskedChannels } from "./internal/IAutoMovieMaskedChannels";
@@ -133,7 +141,7 @@ export namespace AutoMovieEnginePerformance {
         const phase: number = ctx.gaitPhase ?? 0;
         const previousPeriod: number | undefined = ctx.gaitPeriod;
         const cycle: IAutoMovieMotion = seedRestArticulation(
-          gaitMotion(
+          gaitMotionMotionClip(
             `${actor}:${action.gait}`,
             ctx.skeleton,
             gait,
@@ -168,7 +176,7 @@ export namespace AutoMovieEnginePerformance {
         const travelSpeed: number =
           ctx.speed * (displacement.travelDistance / displacement.groundDistance);
         return fitDeclaredSpan(
-          locomoteMotion(
+          locomoteMotionMotionTrajectory(
             `${actor}:${action.gait}:travel`,
             cycle,
             displacement.travelDistance,
@@ -211,7 +219,7 @@ export namespace AutoMovieEnginePerformance {
             look.start + time,
           );
           if (target === null) return null;
-          const { yawDeg, pitchDeg }: IAutoMovieYawPitch = aimYawPitch(
+          const { yawDeg, pitchDeg }: IAutoMovieYawPitch = aimYawPitchKinematics(
             eye,
             target,
             frame.facingDeg,
@@ -230,7 +238,7 @@ export namespace AutoMovieEnginePerformance {
           action.to.kind === "bone" ||
           (actorFrameAt?.(actor, action.start) ?? null) !== null
         )
-          return createDynamicActorPoseClip({
+          return createDynamicActorPoseClipMotionClip({
             id: `${actor}:lookAt`,
             skeleton: ctx.skeleton,
             duration,
@@ -319,7 +327,7 @@ export namespace AutoMovieEnginePerformance {
           });
         }
 
-        return gestureMotion(
+        return gestureMotionMotionClip(
           `${actor}:${action.kind}`,
           ctx.skeleton,
           action.kind,

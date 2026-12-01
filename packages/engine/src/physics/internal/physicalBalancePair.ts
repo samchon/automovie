@@ -6,8 +6,8 @@ import type {
 
 import { AutoMovieEnginePhysicalBalance } from "../AutoMovieEnginePhysicalBalance";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
-import { convexHull2D } from "../../math/internal/convexHull2D";
-import { physicalBalanceAssessment as Assessment } from "./physicalBalanceAssessment";
+import { convexHull2DMath } from "../../math/internal/convexHull2DMath";
+import { physicalBalanceAssessment } from "./physicalBalanceAssessment";
 
 /*
  * A diagonal pair's step (`AutoMovieEnginePhysicalBalance.assess`): both feet moved
@@ -80,7 +80,7 @@ export namespace physicalBalancePair {
         (other: (typeof input.supports)[number]): IAutoMovieVector3[] =>
           other.points,
       );
-    const holding: IAutoMovieVector3[] = held(convexHull2D(rest));
+    const holding: IAutoMovieVector3[] = held(convexHull2DMath(rest));
     function moved(
       support: IAutoMoviePhysicalSupportPatch,
       d: IAutoMovieVector3,
@@ -95,7 +95,7 @@ export namespace physicalBalancePair {
     }
     function after(d: IAutoMovieVector3): IAutoMovieVector3[] {
       return held(
-        convexHull2D([...rest, ...moved(lead, d), ...moved(partner, d)]),
+        convexHull2DMath([...rest, ...moved(lead, d), ...moved(partner, d)]),
       );
     }
     const still: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
@@ -118,7 +118,7 @@ export namespace physicalBalancePair {
       let near: number = 0;
       let far: number = input.maximumStep;
       if (AutoMovieEnginePhysicalBalance.excess(after(step(far)), xi) > 0) return step(far);
-      while (far - near > Assessment.SETTLED) {
+      while (far - near > physicalBalanceAssessment.SETTLED) {
         const middle: number = (near + far) / 2;
         if (AutoMovieEnginePhysicalBalance.excess(after(step(middle)), xi) <= 0) far = middle;
         else near = middle;
@@ -134,7 +134,7 @@ export namespace physicalBalancePair {
     );
     let travel: IAutoMovieVector3 = still;
     let landing: IAutoMovieVector3 = { ...capturePoint };
-    for (let pass: number = 0; pass < Assessment.PASSES; pass++) {
+    for (let pass: number = 0; pass < physicalBalanceAssessment.PASSES; pass++) {
       const before: IAutoMovieVector3 = travel;
       landing = AutoMovieEnginePhysicalBalance.diverge(
         capturePoint,
@@ -143,7 +143,7 @@ export namespace physicalBalancePair {
       );
       travel = place(landing);
       distance = Math.hypot(travel.x, travel.z);
-      if (Math.hypot(travel.x - before.x, travel.z - before.z) <= Assessment.SETTLED)
+      if (Math.hypot(travel.x - before.x, travel.z - before.z) <= physicalBalanceAssessment.SETTLED)
         break;
     }
     const violation: number = AutoMovieEnginePhysicalBalance.excess(after(travel), landing);
@@ -151,7 +151,7 @@ export namespace physicalBalancePair {
       travel,
       distance,
       seconds: swing(distance),
-      viable: violation <= Assessment.SETTLED,
+      viable: violation <= physicalBalanceAssessment.SETTLED,
       violation,
     };
   }

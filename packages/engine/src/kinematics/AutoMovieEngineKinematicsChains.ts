@@ -5,8 +5,12 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { curlChainUntilContact as curlChainUntilContactImplementation } from "./internal/curlChainUntilContact";
-import { twoBoneChainArticulation as twoBoneChainArticulationImplementation } from "./internal/twoBoneChainArticulation";
+import {
+  curlChainUntilContactKinematicsChains,
+} from "./internal/curlChainUntilContactKinematicsChains";
+import {
+  twoBoneChainArticulationKinematicsChains,
+} from "./internal/twoBoneChainArticulationKinematicsChains";
 
 /** Contact-driven chain closure and two-bone articulation. */
 export namespace AutoMovieEngineKinematicsChains {
@@ -26,7 +30,7 @@ export namespace AutoMovieEngineKinematicsChains {
   export function curlChainUntilContact(
     input: IAutoMovieCurlChainUntilContact.IInput,
   ): IAutoMovieCurlChainUntilContact.IResult {
-    return curlChainUntilContactImplementation.run(input);
+    return curlChainUntilContactKinematicsChains.run(input);
   }
 
   /** Estimate how much chain resolution tolerance moves a digit tip. */
@@ -34,14 +38,14 @@ export namespace AutoMovieEngineKinematicsChains {
     reach: number,
     lever: number,
   ): number {
-    return curlChainUntilContactImplementation.resolution(reach, lever);
+    return curlChainUntilContactKinematicsChains.resolution(reach, lever);
   }
 
   /** Solve a resolved two-bone chain toward a target point. */
   export function twoBoneChainArticulation(
     props: IAutoMovieTwoBoneChainArticulation.IProps,
   ): IAutoMovieTwoBoneArticulation | null {
-    return twoBoneChainArticulationImplementation.run(props);
+    return twoBoneChainArticulationKinematicsChains.run(props);
   }
 
   /** Prepare the fixed source geometry for repeated target queries. */
@@ -51,6 +55,6 @@ export namespace AutoMovieEngineKinematicsChains {
       "upper" | "lower" | "end"
     >,
   ): ITwoBonePrepared | null {
-    return twoBoneChainArticulationImplementation.prepare(props);
+    return twoBoneChainArticulationKinematicsChains.prepare(props);
   }
 }

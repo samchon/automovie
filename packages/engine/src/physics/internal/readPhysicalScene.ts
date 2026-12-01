@@ -1,6 +1,8 @@
 import type { IAutoMovieRigidTransform } from "@automovie/interface";
 
-import type { IAutoMovieEnginePhysicalBinding as Bound } from "../IAutoMovieEnginePhysicalBinding";
+import type {
+  IAutoMovieEnginePhysicalBinding,
+} from "../IAutoMovieEnginePhysicalBinding";
 
 /*
  * Own one simultaneous native scene per controller tick. A later ownership
@@ -8,7 +10,7 @@ import type { IAutoMovieEnginePhysicalBinding as Bound } from "../IAutoMovieEngi
  * already retained by fitted plans.
  */
 export function readPhysicalScene(
-  bound: Bound,
+  bound: IAutoMovieEnginePhysicalBinding,
   previous?: Readonly<
     Record<string, Readonly<Record<string, IAutoMovieRigidTransform>>>
   >,

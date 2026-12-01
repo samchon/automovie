@@ -3,7 +3,9 @@
 // commonWalkingControlModules/captureRegion/OneStepCaptureRegionCalculator.java,
 // calculateReachableRegions l.102-123 and calculateCaptureRegion l.139-235;
 // captureRegion/CaptureRegionMathTools.java l.17-102.
-import { AutoMovieEnginePhysicalPlanarPolygon as Polygon } from "./AutoMovieEnginePhysicalPlanarPolygon";
+import {
+  AutoMovieEnginePhysicalPlanarPolygon,
+} from "./AutoMovieEnginePhysicalPlanarPolygon";
 
 /**
  * The capture region's reachable region and constants.
@@ -42,20 +44,20 @@ export namespace AutoMovieEnginePhysicalOneStepCaptureRegion {
    */
   export function compute(
     input: AutoMovieEnginePhysicalOneStepCaptureRegion.IInput,
-  ): Polygon.IPoint[] {
-    const reachable: Polygon.IPoint[] =
+  ): AutoMovieEnginePhysicalPlanarPolygon.IPoint[] {
+    const reachable: AutoMovieEnginePhysicalPlanarPolygon.IPoint[] =
       AutoMovieEnginePhysicalOneStepCaptureRegion.reachable(
         input.support,
         input.footWidth,
         input.range,
       );
-    const raw: Polygon.IPoint[] | undefined =
+    const raw: AutoMovieEnginePhysicalPlanarPolygon.IPoint[] | undefined =
       AutoMovieEnginePhysicalOneStepCaptureRegion.raw(input);
     if (raw === undefined) return reachable;
     if (raw.length === 0) return [];
 
     // 3. The raw region intersected with the reachable region (l.220-231).
-    return Polygon.intersect(raw, reachable);
+    return AutoMovieEnginePhysicalPlanarPolygon.intersect(raw, reachable);
   }
 
   /** The support, swing timing and capture point a region is read from. */
@@ -67,13 +69,13 @@ export namespace AutoMovieEnginePhysicalOneStepCaptureRegion {
     remaining: number;
 
     /** The capture point, metres. */
-    capture: Polygon.IPoint;
+    capture: AutoMovieEnginePhysicalPlanarPolygon.IPoint;
 
     /** The pendulum's natural rate, per second. */
     omega: number;
 
     /** The support foot's outline, clockwise, metres. */
-    foot: readonly Polygon.IPoint[];
+    foot: readonly AutoMovieEnginePhysicalPlanarPolygon.IPoint[];
 
     /** The foot's width, metres. */
     footWidth: number;
@@ -106,7 +108,7 @@ export namespace AutoMovieEnginePhysicalOneStepCaptureRegion {
    *   support, so every reachable point captures; empty when a ray misses the
    *   circle.
    */
-  export function raw(input: IRawRegionInput): Polygon.IPoint[] | undefined {
+  export function raw(input: IRawRegionInput): AutoMovieEnginePhysicalPlanarPolygon.IPoint[] | undefined {
     /*
      * Steps 1 and 2: the raw region before the reachable cut, the hull of the
      * predicted capture points and the far circle's points; undefined when the
@@ -116,8 +118,8 @@ export namespace AutoMovieEnginePhysicalOneStepCaptureRegion {
     // 1. The capture point inside the support foot: the whole reachable region
     // (l.165-175).
     const remaining: number = Math.max(0, input.remaining);
-    const centroid: Polygon.IPoint = Polygon.centroid(input.foot);
-    const extremes: Polygon.IPoint[] | undefined = Polygon.visible(
+    const centroid: AutoMovieEnginePhysicalPlanarPolygon.IPoint = AutoMovieEnginePhysicalPlanarPolygon.centroid(input.foot);
+    const extremes: AutoMovieEnginePhysicalPlanarPolygon.IPoint[] | undefined = AutoMovieEnginePhysicalPlanarPolygon.visible(
       input.foot,
       input.capture,
     );
@@ -128,18 +130,18 @@ export namespace AutoMovieEnginePhysicalOneStepCaptureRegion {
     const radius: number =
       AutoMovieEnginePhysicalOneStepCaptureRegion.APPROXIMATION_MULTIPLIER *
       input.range;
-    const raw: Polygon.IPoint[] = [];
-    let first: Polygon.IPoint = { x: 0, y: 0 };
-    let last: Polygon.IPoint = { x: 0, y: 0 };
+    const raw: AutoMovieEnginePhysicalPlanarPolygon.IPoint[] = [];
+    let first: AutoMovieEnginePhysicalPlanarPolygon.IPoint = { x: 0, y: 0 };
+    let last: AutoMovieEnginePhysicalPlanarPolygon.IPoint = { x: 0, y: 0 };
     const growth: number = Math.exp(input.omega * remaining);
     for (let i: number = 0; i < extremes.length; i++) {
-      const cop: Polygon.IPoint = extremes[i]!;
-      const predicted: Polygon.IPoint = {
+      const cop: AutoMovieEnginePhysicalPlanarPolygon.IPoint = extremes[i]!;
+      const predicted: AutoMovieEnginePhysicalPlanarPolygon.IPoint = {
         x: (input.capture.x - cop.x) * growth + cop.x,
         y: (input.capture.y - cop.y) * growth + cop.y,
       };
       raw.push(predicted);
-      const extreme: Polygon.IPoint | undefined = ray(
+      const extreme: AutoMovieEnginePhysicalPlanarPolygon.IPoint | undefined = ray(
         centroid,
         predicted,
         { x: predicted.x - cop.x, y: predicted.y - cop.y },
@@ -147,7 +149,7 @@ export namespace AutoMovieEnginePhysicalOneStepCaptureRegion {
       );
       if (!extreme) return [];
       raw.push(extreme);
-      const direction: Polygon.IPoint = {
+      const direction: AutoMovieEnginePhysicalPlanarPolygon.IPoint = {
         x: extreme.x - centroid.x,
         y: extreme.y - centroid.y,
       };
@@ -182,7 +184,7 @@ export namespace AutoMovieEnginePhysicalOneStepCaptureRegion {
       });
     }
 
-    return Polygon.hull(raw);
+    return AutoMovieEnginePhysicalPlanarPolygon.hull(raw);
   }
 
   /**
@@ -200,10 +202,10 @@ export namespace AutoMovieEnginePhysicalOneStepCaptureRegion {
     support: "left" | "right",
     footWidth: number,
     range: number,
-  ): Polygon.IPoint[] {
+  ): AutoMovieEnginePhysicalPlanarPolygon.IPoint[] {
     // RobotSide.negateIfLeftSide(1.0): the fan opens away from the support.
     const sign: number = support === "left" ? -1 : 1;
-    const points: Polygon.IPoint[] = [];
+    const points: AutoMovieEnginePhysicalPlanarPolygon.IPoint[] = [];
     for (let i: number = 0; i < MAX_CAPTURE_REGION_POLYGON_POINTS - 1; i++) {
       const angle: number =
         (sign * REACHABLE_REGION_CUTOFF_ANGLE * Math.PI * i) /
@@ -214,7 +216,7 @@ export namespace AutoMovieEnginePhysicalOneStepCaptureRegion {
       points.push({ x, y });
     }
     points.push({ x: 0, y: (sign * footWidth) / 2 });
-    return Polygon.hull(points);
+    return AutoMovieEnginePhysicalPlanarPolygon.hull(points);
   }
 
   /** The `input` argument of `raw`. */
@@ -223,13 +225,13 @@ export namespace AutoMovieEnginePhysicalOneStepCaptureRegion {
     remaining: number;
 
     /** The capture point. */
-    capture: Polygon.IPoint;
+    capture: AutoMovieEnginePhysicalPlanarPolygon.IPoint;
 
     /** The pendulum's rate, per second. */
     omega: number;
 
     /** The support's clockwise outline. */
-    foot: readonly Polygon.IPoint[];
+    foot: readonly AutoMovieEnginePhysicalPlanarPolygon.IPoint[];
 
     /** The step range for the far circle, metres. */
     range: number;
@@ -243,11 +245,11 @@ export namespace AutoMovieEnginePhysicalOneStepCaptureRegion {
  * the circle.
  */
 function ray(
-  a: Polygon.IPoint,
-  b: Polygon.IPoint,
-  v: Polygon.IPoint,
+  a: AutoMovieEnginePhysicalPlanarPolygon.IPoint,
+  b: AutoMovieEnginePhysicalPlanarPolygon.IPoint,
+  v: AutoMovieEnginePhysicalPlanarPolygon.IPoint,
   r: number,
-): Polygon.IPoint | undefined {
+): AutoMovieEnginePhysicalPlanarPolygon.IPoint | undefined {
   const qa: number = v.x * v.x + v.y * v.y;
   const qb: number = 2 * v.x * (b.x - a.x) + 2 * v.y * (b.y - a.y);
   const qc: number = (b.x - a.x) ** 2 + (b.y - a.y) ** 2 - r * r;
@@ -259,8 +261,8 @@ function ray(
 
 interface IRawRegionInput {
   remaining: number;
-  capture: Polygon.IPoint;
+  capture: AutoMovieEnginePhysicalPlanarPolygon.IPoint;
   omega: number;
-  foot: readonly Polygon.IPoint[];
+  foot: readonly AutoMovieEnginePhysicalPlanarPolygon.IPoint[];
   range: number;
 }

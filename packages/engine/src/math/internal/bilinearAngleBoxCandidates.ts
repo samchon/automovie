@@ -1,6 +1,6 @@
 import type { IAutoMovieAngleRange } from "@automovie/interface";
 
-import { nearestAngleAlias } from "./nearestAngleAlias";
+import { nearestAngleAliasMath } from "./nearestAngleAliasMath";
 
 /*
  * Candidate full angles for maximizing the absolute bilinear form
@@ -257,7 +257,7 @@ function enumerateBox(
       // A zero turn keeps this admitted angle inside, including either zero
       // sign produced by the original multiplication and addition above.
       const value: number =
-        turn === 0 ? shifted : nearestAngleAlias(shifted, range);
+        turn === 0 ? shifted : nearestAngleAliasMath(shifted, range);
       const result: number | null =
         turn === 0 || (value >= range.min && value <= range.max) ? value : null;
       if (slot !== null && aliases !== undefined)
@@ -281,7 +281,7 @@ function enumerateBox(
       representable = false;
       result = null;
     } else {
-      const value: number = nearestAngleAlias(angle + 360 * turn, range);
+      const value: number = nearestAngleAliasMath(angle + 360 * turn, range);
       result = value >= range.min && value <= range.max ? value : null;
     }
     if (slot !== null && aliases !== undefined)

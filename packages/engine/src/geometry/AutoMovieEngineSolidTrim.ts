@@ -14,7 +14,7 @@ import { AutoMovieEngineSolidIntersectionTrace } from "./AutoMovieEngineSolidInt
 import { AutoMovieEngineSolidRibbon } from "./AutoMovieEngineSolidRibbon";
 import { AutoMovieEngineSolidVector } from "./AutoMovieEngineSolidVector";
 import { AutoMovieEngineSplineCurve } from "./AutoMovieEngineSplineCurve";
-import { orient2d } from "../math/internal/orient2d";
+import { orient2dMath } from "../math/internal/orient2dMath";
 
 /**
  * A through-cut: an opening in the skin (the palpebral fissure, the oral
@@ -240,8 +240,8 @@ export namespace AutoMovieEngineSolidTrim {
         const c: [number, number] = points[j]!;
         const d: [number, number] = points[(j + 1) % n]!;
         if (
-          orient2d(a, b, c) * orient2d(a, b, d) < 0 &&
-          orient2d(c, d, a) * orient2d(c, d, b) < 0
+          orient2dMath(a, b, c) * orient2dMath(a, b, d) < 0 &&
+          orient2dMath(c, d, a) * orient2dMath(c, d, b) < 0
         )
           return i;
       }

@@ -52,7 +52,7 @@ import {
 import { AutoMovieEngineProp } from "../film/AutoMovieEngineProp";
 import { AutoMovieEngineServiceEpsilon } from "./AutoMovieEngineServiceEpsilon";
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
-import { meshSweep } from "../geometry/sweep/internal/meshSweep";
+import { meshSweepSweep } from "../geometry/sweep/internal/meshSweepSweep";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import { wastePortsOf, WASTE_MEDIUM } from "./internal/wastePortsOf";
 import { requireSystem } from "./internal/requireSystem";
@@ -829,7 +829,7 @@ export namespace AutoMovieEngineService {
             name: null,
             geometry: {
               type: "mesh",
-              mesh: meshSweep({
+              mesh: meshSweepSweep({
                 sweep: {
                   spine: { points: segment.route, normal: across(segment.route) },
                   stations: [

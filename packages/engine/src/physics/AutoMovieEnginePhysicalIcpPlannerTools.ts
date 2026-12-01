@@ -12,7 +12,9 @@
 // screwTheory/MovingMidFrameZUpFrame.java updateTransformToParent l.37-60,
 // the mid-feet frame of ihmc-humanoid-robotics/src/main/java/us/ihmc/
 // humanoidRobotics/frames/HumanoidReferenceFrames.java l.141.
-import { AutoMovieEnginePhysicalPlanarPolygon as Polygon } from "./AutoMovieEnginePhysicalPlanarPolygon";
+import {
+  AutoMovieEnginePhysicalPlanarPolygon,
+} from "./AutoMovieEnginePhysicalPlanarPolygon";
 
 /**
  * The closed forms IHMC's 201903 ICP planner builds its plan from, on the
@@ -208,10 +210,10 @@ export namespace AutoMovieEnginePhysicalIcpPlannerTools {
   /** A capture point and its rate in a frame's own coordinates. */
   export interface IAttached {
     /** The point in the frame, x forward and y to the left, metres. */
-    position: Polygon.IPoint;
+    position: AutoMovieEnginePhysicalPlanarPolygon.IPoint;
 
     /** Its rate in the frame, metres per second. */
-    velocity: Polygon.IPoint;
+    velocity: AutoMovieEnginePhysicalPlanarPolygon.IPoint;
   }
 
   /**
@@ -223,10 +225,10 @@ export namespace AutoMovieEnginePhysicalIcpPlannerTools {
    * @param state The state on the floor.
    * @returns The state in the frame.
    */
-  export function attach(frame: Polygon.IFrame, state: IState): IAttached {
+  export function attach(frame: AutoMovieEnginePhysicalPlanarPolygon.IFrame, state: IState): IAttached {
     const f: IFloor = frame.forward;
     return {
-      position: Polygon.local(frame, state.position),
+      position: AutoMovieEnginePhysicalPlanarPolygon.local(frame, state.position),
       velocity: {
         x: state.velocity.x * f.x + state.velocity.z * f.z,
         y: state.velocity.x * f.z - state.velocity.z * f.x,
@@ -243,10 +245,10 @@ export namespace AutoMovieEnginePhysicalIcpPlannerTools {
    * @param attached The state in the frame.
    * @returns The state on the floor.
    */
-  export function detach(frame: Polygon.IFrame, attached: IAttached): IState {
+  export function detach(frame: AutoMovieEnginePhysicalPlanarPolygon.IFrame, attached: IAttached): IState {
     const f: IFloor = frame.forward;
     return {
-      position: Polygon.world(frame, attached.position),
+      position: AutoMovieEnginePhysicalPlanarPolygon.world(frame, attached.position),
       velocity: {
         x: attached.velocity.x * f.x + attached.velocity.y * f.z,
         z: attached.velocity.x * f.z - attached.velocity.y * f.x,
@@ -285,10 +287,10 @@ export namespace AutoMovieEnginePhysicalIcpPlannerTools {
    * @returns The mid-feet frame.
    */
   export function midFeet(
-    left: Polygon.IFrame,
-    right: Polygon.IFrame,
-    fallback: Polygon.IFrame,
-  ): Polygon.IFrame {
+    left: AutoMovieEnginePhysicalPlanarPolygon.IFrame,
+    right: AutoMovieEnginePhysicalPlanarPolygon.IFrame,
+    fallback: AutoMovieEnginePhysicalPlanarPolygon.IFrame,
+  ): AutoMovieEnginePhysicalPlanarPolygon.IFrame {
     const origin: IFloor = interpolate(left.origin, right.origin, 0.5);
 
     // The reference's x axis is (-v_y, v_x) for v = right - left in its z-up

@@ -11,10 +11,14 @@ import type {
   IAutoMovieResolvedJointAngles,
 } from "@automovie/interface";
 
-import { getConstraint } from "../../rom/internal/getConstraint";
-import { decomposeJointRotation } from "./decomposeJointRotation";
-import { jointToQuaternion } from "./jointToQuaternion";
-import { skeletonJointAxes } from "./skeletonJointAxes";
+import {
+  getConstraintKinematics,
+} from "../../rom/internal/getConstraintKinematics";
+import {
+  decomposeJointRotationKinematics,
+} from "./decomposeJointRotationKinematics";
+import { jointToQuaternionKinematics } from "./jointToQuaternionKinematics";
+import { skeletonJointAxesKinematics } from "./skeletonJointAxesKinematics";
 
 /*
  * Shared pose/joint codec implementation used by the Kinematics owner.
@@ -65,7 +69,7 @@ function createPoseJointCodec(
   rig?: IAutoMoviePoseRig,
 ): IAutoMoviePoseJointCodec.ICodec {
   const axes: Partial<Record<AutoMovieHumanoidBone, IAutoMovieJointAxes>> =
-    rig === undefined ? {} : skeletonJointAxes(rig.skeleton, rig.jointAxes);
+    rig === undefined ? {} : skeletonJointAxesKinematics(rig.skeleton, rig.jointAxes);
   const declared: Map<AutoMovieHumanoidBone, IAutoMovieJointConstraint | null> =
     new Map();
   for (const bone of rig?.skeleton.bones ?? [])
@@ -75,7 +79,7 @@ function createPoseJointCodec(
       bone: AutoMovieHumanoidBone,
       angles: readonly [number, number, number],
     ): IAutoMovieQuaternion =>
-      jointToQuaternion(
+      jointToQuaternionKinematics(
         { flexion: angles[0], abduction: angles[1], twist: angles[2] },
         axes[bone],
         rig?.restFrames?.[bone],
@@ -84,7 +88,7 @@ function createPoseJointCodec(
       bone: AutoMovieHumanoidBone,
       rotation: IAutoMovieQuaternion,
     ): [number, number, number] => {
-      const a: IAutoMovieResolvedJointAngles = decomposeJointRotation(
+      const a: IAutoMovieResolvedJointAngles = decomposeJointRotationKinematics(
         rotation,
         axes[bone],
         rig?.restFrames?.[bone],
@@ -92,14 +96,14 @@ function createPoseJointCodec(
           ? undefined
           : {
               bone,
-              constraint: getConstraint(bone, declared.get(bone) ?? null),
+              constraint: getConstraintKinematics(bone, declared.get(bone) ?? null),
             },
       );
       return [a.flexion, a.abduction, a.twist];
     },
     ball: (bone: AutoMovieHumanoidBone): boolean => {
       if (rig === undefined) return true;
-      const c: IAutoMovieJointConstraint | null = getConstraint(
+      const c: IAutoMovieJointConstraint | null = getConstraintKinematics(
         bone,
         declared.get(bone) ?? null,
       );

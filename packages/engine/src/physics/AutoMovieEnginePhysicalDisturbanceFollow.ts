@@ -2,9 +2,15 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMovieEnginePhysicalBalanceTypes } from "./AutoMovieEnginePhysicalBalanceTypes";
 import { AutoMovieEnginePhysicalDisturbanceForm } from "./AutoMovieEnginePhysicalDisturbanceForm";
-import { AutoMovieEnginePhysicalIcpPlannerTools as Tools } from "./AutoMovieEnginePhysicalIcpPlannerTools";
-import { AutoMovieEnginePhysicalPlanarPolygon as Polygon } from "./AutoMovieEnginePhysicalPlanarPolygon";
-import { AutoMovieEnginePhysicalSupportSpanContacts as Contacts } from "./AutoMovieEnginePhysicalSupportSpanContacts";
+import {
+  AutoMovieEnginePhysicalIcpPlannerTools,
+} from "./AutoMovieEnginePhysicalIcpPlannerTools";
+import {
+  AutoMovieEnginePhysicalPlanarPolygon,
+} from "./AutoMovieEnginePhysicalPlanarPolygon";
+import {
+  AutoMovieEnginePhysicalSupportSpanContacts,
+} from "./AutoMovieEnginePhysicalSupportSpanContacts";
 
 /**
  * A disturbance response followed piece by piece
@@ -50,20 +56,20 @@ export namespace AutoMovieEnginePhysicalDisturbanceFollow {
         input.end,
         next ?? Number.POSITIVE_INFINITY,
       );
-      const desired: Tools.IState = AutoMovieEnginePhysicalDisturbanceForm.value(form, t, omega);
+      const desired: AutoMovieEnginePhysicalIcpPlannerTools.IState = AutoMovieEnginePhysicalDisturbanceForm.value(form, t, omega);
       const split: IFollowSplitItem[] = AutoMovieEnginePhysicalDisturbanceForm.decompose(
         desired.velocity,
         AutoMovieEnginePhysicalDisturbanceForm.add(state.xi, desired.position, -1),
         omega,
       );
-      const unconstrained: Tools.IFloor = split.reduce(
-        (sum: Tools.IFloor, term): Tools.IFloor =>
+      const unconstrained: AutoMovieEnginePhysicalIcpPlannerTools.IFloor = split.reduce(
+        (sum: AutoMovieEnginePhysicalIcpPlannerTools.IFloor, term): AutoMovieEnginePhysicalIcpPlannerTools.IFloor =>
           AutoMovieEnginePhysicalDisturbanceForm.add(sum, term.b, 1 + term.gain),
         AutoMovieEnginePhysicalDisturbanceForm.add(desired.position, desired.velocity, -1 / omega),
       );
       if (
         input.support.length < 3 ||
-        Polygon.inside(input.support, AutoMovieEnginePhysicalDisturbanceForm.toLocal(unconstrained))
+        AutoMovieEnginePhysicalPlanarPolygon.inside(input.support, AutoMovieEnginePhysicalDisturbanceForm.toLocal(unconstrained))
       ) {
         push({
           start: t,
@@ -79,10 +85,10 @@ export namespace AutoMovieEnginePhysicalDisturbanceFollow {
       }
 
       // The pivot held on the support: xi = cmp + (xi0 - cmp) e^(omega u).
-      const held: Tools.IFloor = AutoMovieEnginePhysicalDisturbanceForm.toWorld(
-        Polygon.project(input.support, AutoMovieEnginePhysicalDisturbanceForm.toLocal(unconstrained)),
+      const held: AutoMovieEnginePhysicalIcpPlannerTools.IFloor = AutoMovieEnginePhysicalDisturbanceForm.toWorld(
+        AutoMovieEnginePhysicalPlanarPolygon.project(input.support, AutoMovieEnginePhysicalDisturbanceForm.toLocal(unconstrained)),
       );
-      const d: Tools.IFloor = AutoMovieEnginePhysicalDisturbanceForm.add(state.xi, held, -1);
+      const d: AutoMovieEnginePhysicalIcpPlannerTools.IFloor = AutoMovieEnginePhysicalDisturbanceForm.add(state.xi, held, -1);
       const exit: number =
         form.kind === "exp"
           ? reentry(
@@ -126,10 +132,10 @@ export namespace AutoMovieEnginePhysicalDisturbanceFollow {
    */
   export function crossing(
     form: AutoMovieEnginePhysicalDisturbanceForm.IForm,
-    held: Tools.IFloor,
-    d: Tools.IFloor,
+    held: AutoMovieEnginePhysicalIcpPlannerTools.IFloor,
+    d: AutoMovieEnginePhysicalIcpPlannerTools.IFloor,
     split: readonly ICrossingSplitItem[],
-    support: readonly Polygon.IPoint[],
+    support: readonly AutoMovieEnginePhysicalPlanarPolygon.IPoint[],
     start: number,
     until: number,
     omega: number,
@@ -137,14 +143,14 @@ export namespace AutoMovieEnginePhysicalDisturbanceFollow {
     if (until === Infinity) return until;
     const gain: number = 1 + (split[0]?.gain ?? 0);
     function inside(time: number): boolean {
-      const desired: Tools.IState = AutoMovieEnginePhysicalDisturbanceForm.value(form, time, omega);
-      const xi: Tools.IFloor = AutoMovieEnginePhysicalDisturbanceForm.add(held, d, Math.exp(omega * (time - start)));
-      const pivot: Tools.IFloor = AutoMovieEnginePhysicalDisturbanceForm.add(
+      const desired: AutoMovieEnginePhysicalIcpPlannerTools.IState = AutoMovieEnginePhysicalDisturbanceForm.value(form, time, omega);
+      const xi: AutoMovieEnginePhysicalIcpPlannerTools.IFloor = AutoMovieEnginePhysicalDisturbanceForm.add(held, d, Math.exp(omega * (time - start)));
+      const pivot: AutoMovieEnginePhysicalIcpPlannerTools.IFloor = AutoMovieEnginePhysicalDisturbanceForm.add(
         AutoMovieEnginePhysicalDisturbanceForm.add(desired.position, desired.velocity, -1 / omega),
         AutoMovieEnginePhysicalDisturbanceForm.add(xi, desired.position, -1),
         gain,
       );
-      return Polygon.inside(support, AutoMovieEnginePhysicalDisturbanceForm.toLocal(pivot));
+      return AutoMovieEnginePhysicalPlanarPolygon.inside(support, AutoMovieEnginePhysicalDisturbanceForm.toLocal(pivot));
     }
     const grid: number = 64;
     let before: number = start;
@@ -176,10 +182,10 @@ export namespace AutoMovieEnginePhysicalDisturbanceFollow {
    */
   export function reentry(
     form: AutoMovieEnginePhysicalDisturbanceForm.IFormExp,
-    held: Tools.IFloor,
-    d: Tools.IFloor,
+    held: AutoMovieEnginePhysicalIcpPlannerTools.IFloor,
+    d: AutoMovieEnginePhysicalIcpPlannerTools.IFloor,
     split: readonly IReentrySplitItem[],
-    support: readonly Polygon.IPoint[],
+    support: readonly AutoMovieEnginePhysicalPlanarPolygon.IPoint[],
     omega: number,
   ): number {
     // The gain operator of the split: K v = sum (1 + k_i) (v . u_i) u_i over
@@ -190,27 +196,27 @@ export namespace AutoMovieEnginePhysicalDisturbanceFollow {
         u: AutoMovieEnginePhysicalDisturbanceForm.scaled(term.b, 1 / Math.hypot(term.b.x, term.b.z)),
         k: 1 + term.gain,
       }));
-    function gain(v: Tools.IFloor): Tools.IFloor {
+    function gain(v: AutoMovieEnginePhysicalIcpPlannerTools.IFloor): AutoMovieEnginePhysicalIcpPlannerTools.IFloor {
       return split.length === 1 || units.length < 2
         ? AutoMovieEnginePhysicalDisturbanceForm.scaled(v, 1 + (split[0]?.gain ?? 0))
         : units.reduce(
-            (sum: Tools.IFloor, unit): Tools.IFloor =>
+            (sum: AutoMovieEnginePhysicalIcpPlannerTools.IFloor, unit): AutoMovieEnginePhysicalIcpPlannerTools.IFloor =>
               AutoMovieEnginePhysicalDisturbanceForm.add(sum, unit.u, unit.k * (v.x * unit.u.x + v.z * unit.u.z)),
             { x: 0, z: 0 },
           );
     }
-    const base: Tools.IFloor = AutoMovieEnginePhysicalDisturbanceForm.add(form.q, gain(AutoMovieEnginePhysicalDisturbanceForm.add(held, form.q, -1)));
-    const slope: Tools.IFloor = gain(AutoMovieEnginePhysicalDisturbanceForm.add(d, form.r, -1));
-    const b0: Polygon.IPoint = AutoMovieEnginePhysicalDisturbanceForm.toLocal(base);
-    const b1: Polygon.IPoint = AutoMovieEnginePhysicalDisturbanceForm.toLocal(AutoMovieEnginePhysicalDisturbanceForm.add(base, slope));
-    const direction: Polygon.IPoint = { x: b1.x - b0.x, y: b1.y - b0.y };
-    const centre: Polygon.IPoint = Polygon.centroid([...support]);
+    const base: AutoMovieEnginePhysicalIcpPlannerTools.IFloor = AutoMovieEnginePhysicalDisturbanceForm.add(form.q, gain(AutoMovieEnginePhysicalDisturbanceForm.add(held, form.q, -1)));
+    const slope: AutoMovieEnginePhysicalIcpPlannerTools.IFloor = gain(AutoMovieEnginePhysicalDisturbanceForm.add(d, form.r, -1));
+    const b0: AutoMovieEnginePhysicalPlanarPolygon.IPoint = AutoMovieEnginePhysicalDisturbanceForm.toLocal(base);
+    const b1: AutoMovieEnginePhysicalPlanarPolygon.IPoint = AutoMovieEnginePhysicalDisturbanceForm.toLocal(AutoMovieEnginePhysicalDisturbanceForm.add(base, slope));
+    const direction: AutoMovieEnginePhysicalPlanarPolygon.IPoint = { x: b1.x - b0.x, y: b1.y - b0.y };
+    const centre: AutoMovieEnginePhysicalPlanarPolygon.IPoint = AutoMovieEnginePhysicalPlanarPolygon.centroid([...support]);
     let lower: number = 1;
     let upper: number = Number.POSITIVE_INFINITY;
     for (let i: number = 0; i < support.length; ++i) {
-      const a: Polygon.IPoint = support[i]!;
-      const b: Polygon.IPoint = support[(i + 1) % support.length]!;
-      function cross(p: Polygon.IPoint): number {
+      const a: AutoMovieEnginePhysicalPlanarPolygon.IPoint = support[i]!;
+      const b: AutoMovieEnginePhysicalPlanarPolygon.IPoint = support[(i + 1) % support.length]!;
+      function cross(p: AutoMovieEnginePhysicalPlanarPolygon.IPoint): number {
         return (b.x - a.x) * (p.y - a.y) - (b.y - a.y) * (p.x - a.x);
       }
       const sign: number = cross(centre) >= 0 ? 1 : -1;
@@ -237,10 +243,10 @@ export namespace AutoMovieEnginePhysicalDisturbanceFollow {
     end: number;
 
     /** Where and how fast the foot is as the cubic starts. */
-    from: Tools.IState;
+    from: AutoMovieEnginePhysicalIcpPlannerTools.IState;
 
     /** The footstep. */
-    to: Tools.IFloor;
+    to: AutoMovieEnginePhysicalIcpPlannerTools.IFloor;
   }
 
   /** A swing foot's place and rate at a time on its latest cubic. */
@@ -248,7 +254,7 @@ export namespace AutoMovieEnginePhysicalDisturbanceFollow {
     swings: readonly ISwing[],
     bone: string,
     seconds: number,
-  ): Tools.IState {
+  ): AutoMovieEnginePhysicalIcpPlannerTools.IState {
     let swing: ISwing | undefined;
     for (const candidate of swings)
       if (candidate.bone === bone && candidate.start <= seconds)
@@ -256,7 +262,7 @@ export namespace AutoMovieEnginePhysicalDisturbanceFollow {
     if (swing === undefined) throw new Error(`No swing of ${bone}.`);
     if (seconds >= swing.end)
       return { position: swing.to, velocity: { x: 0, z: 0 } };
-    return Tools.cubic(
+    return AutoMovieEnginePhysicalIcpPlannerTools.cubic(
       {
         duration: swing.end - swing.start,
         initial: swing.from.position,
@@ -288,20 +294,20 @@ export namespace AutoMovieEnginePhysicalDisturbanceFollow {
           ) ?? pieces[pieces.length - 1];
         if (piece === undefined) throw new Error("A span has no piece.");
         const at: number = Math.max(piece.start, seconds);
-        const xi: Tools.IState = AutoMovieEnginePhysicalDisturbanceForm.capture(piece, at, omega);
-        const c: Tools.IFloor = AutoMovieEnginePhysicalDisturbanceForm.center(piece, at, omega);
-        const cmp: Tools.IFloor = AutoMovieEnginePhysicalDisturbanceForm.add(xi.position, xi.velocity, -1 / omega);
-        const feet: Record<string, Tools.IFloor> = input.feet(seconds);
+        const xi: AutoMovieEnginePhysicalIcpPlannerTools.IState = AutoMovieEnginePhysicalDisturbanceForm.capture(piece, at, omega);
+        const c: AutoMovieEnginePhysicalIcpPlannerTools.IFloor = AutoMovieEnginePhysicalDisturbanceForm.center(piece, at, omega);
+        const cmp: AutoMovieEnginePhysicalIcpPlannerTools.IFloor = AutoMovieEnginePhysicalDisturbanceForm.add(xi.position, xi.velocity, -1 / omega);
+        const feet: Record<string, AutoMovieEnginePhysicalIcpPlannerTools.IFloor> = input.feet(seconds);
         const planted: string[] = input.contacts(seconds);
 
         // The weight's split over the planted limbs' outlines at the pivot,
         // for any number (`AutoMovieEnginePhysicalSupportSpanContacts.loads`).
         // Each outline vertex is a contact of its own, so the pivot held on the
         // outlines' hull has a split; a limb's share is its vertices' sum.
-        const vertices: Contacts.IContact[] = planted.flatMap(
-          (bone: string): Contacts.IContact[] =>
+        const vertices: AutoMovieEnginePhysicalSupportSpanContacts.IContact[] = planted.flatMap(
+          (bone: string): AutoMovieEnginePhysicalSupportSpanContacts.IContact[] =>
             input.outline(bone, feet[bone]!).map(
-              (point: Tools.IFloor, k: number): Contacts.IContact => ({
+              (point: AutoMovieEnginePhysicalIcpPlannerTools.IFloor, k: number): AutoMovieEnginePhysicalSupportSpanContacts.IContact => ({
                 bone: `${bone}#${k}`,
                 points: [point],
               }),
@@ -310,8 +316,8 @@ export namespace AutoMovieEnginePhysicalDisturbanceFollow {
         const loads: Record<string, number> = Object.fromEntries(
           planted.map((bone: string): [string, number] => [bone, 0]),
         );
-        Contacts.loads(vertices, cmp).forEach(
-          (load: Contacts.ILoad, k: number): void => {
+        AutoMovieEnginePhysicalSupportSpanContacts.loads(vertices, cmp).forEach(
+          (load: AutoMovieEnginePhysicalSupportSpanContacts.ILoad, k: number): void => {
             const bone: string = vertices[k]!.bone.slice(
               0,
               vertices[k]!.bone.lastIndexOf("#"),
@@ -333,7 +339,7 @@ export namespace AutoMovieEnginePhysicalDisturbanceFollow {
           },
           feet: Object.fromEntries(
             Object.entries(feet).map(
-              ([bone, p]: [string, Tools.IFloor]): [
+              ([bone, p]: [string, AutoMovieEnginePhysicalIcpPlannerTools.IFloor]): [
                 string,
                 IAutoMovieVector3,
               ] => [bone, { x: p.x, y: floor, z: p.z }],
@@ -365,7 +371,7 @@ export namespace AutoMovieEnginePhysicalDisturbanceFollow {
      * The support polygon in the world-aligned frame (`WORLD`); fewer than
      * three points never hold the pivot.
      */
-    support: readonly Polygon.IPoint[];
+    support: readonly AutoMovieEnginePhysicalPlanarPolygon.IPoint[];
 
     /** When the interval starts, local seconds. */
     start: number;
@@ -374,17 +380,17 @@ export namespace AutoMovieEnginePhysicalDisturbanceFollow {
     end: number;
 
     /** The capture point at the start. */
-    xi: Tools.IFloor;
+    xi: AutoMovieEnginePhysicalIcpPlannerTools.IFloor;
 
     /** The centre of mass at the start. */
-    c: Tools.IFloor;
+    c: AutoMovieEnginePhysicalIcpPlannerTools.IFloor;
 
     /** The pendulum's natural frequency, per second. */
     omega: number;
   }
 
   interface IFollowSplitItem {
-    b: Tools.IFloor;
+    b: AutoMovieEnginePhysicalIcpPlannerTools.IFloor;
     rate: number;
     gain: number;
   }
@@ -392,7 +398,7 @@ export namespace AutoMovieEnginePhysicalDisturbanceFollow {
   /** One element of the `split` argument of `crossing`. */
   export interface ICrossingSplitItem {
     /** The error term's direction and size (`decompose`). */
-    b: Tools.IFloor;
+    b: AutoMovieEnginePhysicalIcpPlannerTools.IFloor;
 
     /** The controller gain on this term; the pivot gains `1 + gain`. */
     gain: number;
@@ -401,14 +407,14 @@ export namespace AutoMovieEnginePhysicalDisturbanceFollow {
   /** One element of the `split` argument of `reentry`. */
   export interface IReentrySplitItem {
     /** The error term's direction and size (`decompose`). */
-    b: Tools.IFloor;
+    b: AutoMovieEnginePhysicalIcpPlannerTools.IFloor;
 
     /** The controller gain on this term; the pivot gains `1 + gain`. */
     gain: number;
   }
 
   interface IReentryUnit {
-    u: Tools.IFloor;
+    u: AutoMovieEnginePhysicalIcpPlannerTools.IFloor;
     k: number;
   }
 
@@ -430,13 +436,13 @@ export namespace AutoMovieEnginePhysicalDisturbanceFollow {
     until: number;
 
     /** Each foot's endpoint on the floor at a time, by bone. */
-    feet: (seconds: number) => Record<string, Tools.IFloor>;
+    feet: (seconds: number) => Record<string, AutoMovieEnginePhysicalIcpPlannerTools.IFloor>;
 
     /** The planted feet's bones at a time. */
     contacts: (seconds: number) => string[];
 
     /** A planted foot's outline on the floor with its endpoint at a point. */
-    outline: (bone: string, at: Tools.IFloor) => Tools.IFloor[];
+    outline: (bone: string, at: AutoMovieEnginePhysicalIcpPlannerTools.IFloor) => AutoMovieEnginePhysicalIcpPlannerTools.IFloor[];
   }
 }
 

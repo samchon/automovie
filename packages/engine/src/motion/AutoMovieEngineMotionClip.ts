@@ -24,18 +24,34 @@ import {
 import { pendingKernel } from "../internal/pendingKernel";
 import type { IAutoMovieEnginePrepared } from "./IAutoMovieEnginePrepared";
 import type { IAutoMovieEngineRefusal } from "./IAutoMovieEngineRefusal";
-import { createActorExtendClip as createActorExtendClipImplementation } from "../perform/internal/createActorExtendClip";
-import { createActorJabClip as createActorJabClipImplementation } from "../perform/internal/createActorJabClip";
-import { createDynamicActorExtendClip as createDynamicActorExtendClipImplementation } from "../perform/internal/createDynamicActorExtendClip";
-import { createDynamicActorJabClip as createDynamicActorJabClipImplementation } from "../perform/internal/createDynamicActorJabClip";
-import { createDynamicActorPoseClip as createDynamicActorPoseClipImplementation } from "../perform/internal/createDynamicActorPoseClip";
-import { bindProfileGaits as bindProfileGaitsImplementation } from "./internal/bindProfileGaits";
-import { entityPlanToClip as entityPlanToClipImplementation } from "./internal/entityPlanToClip";
-import { gaitLimbFlexion as gaitLimbFlexionImplementation } from "./internal/gaitLimbFlexion";
-import { gaitMotion as gaitMotionImplementation } from "./internal/gaitMotion";
-import { gestureMotion as gestureMotionImplementation } from "./internal/gestureMotion";
-import { importedNodeClipToMotion as importedNodeClipToMotionImplementation } from "./internal/importedNodeClipToMotion";
-import { motionToClip as motionToClipImplementation } from "./internal/motionToClip";
+import {
+  createActorExtendClipMotionClip,
+} from "../perform/internal/createActorExtendClipMotionClip";
+import {
+  createActorJabClipMotionClip,
+} from "../perform/internal/createActorJabClipMotionClip";
+import {
+  createDynamicActorExtendClipMotionClip,
+} from "../perform/internal/createDynamicActorExtendClipMotionClip";
+import {
+  createDynamicActorJabClipMotionClip,
+} from "../perform/internal/createDynamicActorJabClipMotionClip";
+import {
+  createDynamicActorPoseClipMotionClip,
+} from "../perform/internal/createDynamicActorPoseClipMotionClip";
+import {
+  bindProfileGaitsMotionClip,
+} from "./internal/bindProfileGaitsMotionClip";
+import {
+  entityPlanToClipMotionClip,
+} from "./internal/entityPlanToClipMotionClip";
+import {
+  gaitLimbFlexionMotionClip,
+} from "./internal/gaitLimbFlexionMotionClip";
+import { gaitMotionMotionClip } from "./internal/gaitMotionMotionClip";
+import { gestureMotionMotionClip } from "./internal/gestureMotionMotionClip";
+import { importedNodeClipToMotion } from "./internal/importedNodeClipToMotion";
+import { motionToClipMotionClip } from "./internal/motionToClipMotionClip";
 import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
 import { AutoMovieEnginePhysics } from "../physics/AutoMovieEnginePhysics";
 
@@ -47,7 +63,7 @@ export namespace AutoMovieEngineMotionClip {
     seconds: number,
     period: number,
   ): number {
-    return gaitLimbFlexionImplementation(limb, seconds, period);
+    return gaitLimbFlexionMotionClip(limb, seconds, period);
   }
 
   /**
@@ -63,7 +79,7 @@ export namespace AutoMovieEngineMotionClip {
   export function motionToClip(
     props: IAutoMovieMotionToClip.IProps,
   ): IAutoMovieMotionClipBridge {
-    return motionToClipImplementation(props);
+    return motionToClipMotionClip(props);
   }
 
   /**
@@ -89,7 +105,7 @@ export namespace AutoMovieEngineMotionClip {
       | IAutoMovieMotionToClip.IEntityProps<Link>
       | IAutoMovieMotionToClip.IEntityArticulatedProps<Link>,
   ): IAutoMovieClip {
-    return entityPlanToClipImplementation(props);
+    return entityPlanToClipMotionClip(props);
   }
 
   /**
@@ -106,7 +122,7 @@ export namespace AutoMovieEngineMotionClip {
   export function importedNodeClipToAutoMovieMotion(
     props: IAutoMovieImportedNodeMotionProps,
   ): IAutoMovieMotion {
-    return importedNodeClipToMotionImplementation(props);
+    return importedNodeClipToMotion(props);
   }
 
   /**
@@ -190,7 +206,7 @@ export namespace AutoMovieEngineMotionClip {
     pose: IAutoMoviePose,
     duration: number,
   ): IAutoMovieMotion {
-    return createActorExtendClipImplementation(id, skeleton, pose, duration);
+    return createActorExtendClipMotionClip(id, skeleton, pose, duration);
   }
 
   /**
@@ -204,7 +220,7 @@ export namespace AutoMovieEngineMotionClip {
     pose: IAutoMoviePose,
     duration: number,
   ): IAutoMovieMotion {
-    return createActorJabClipImplementation(id, skeleton, pose, duration);
+    return createActorJabClipMotionClip(id, skeleton, pose, duration);
   }
 
   /**
@@ -215,7 +231,7 @@ export namespace AutoMovieEngineMotionClip {
   export function createDynamicActorExtendClip(
     props: IAutoMovieCreateDynamicActorExtendClip.IProps,
   ): IAutoMovieMotion | null {
-    return createDynamicActorExtendClipImplementation(props);
+    return createDynamicActorExtendClipMotionClip(props);
   }
 
   /**
@@ -226,7 +242,7 @@ export namespace AutoMovieEngineMotionClip {
   export function createDynamicActorJabClip(
     props: IAutoMovieCreateDynamicActorJabClip.IProps,
   ): IAutoMovieMotion | null {
-    return createDynamicActorJabClipImplementation(props);
+    return createDynamicActorJabClipMotionClip(props);
   }
 
   /**
@@ -237,7 +253,7 @@ export namespace AutoMovieEngineMotionClip {
   export function createDynamicActorPoseClip(
     props: IAutoMovieCreateDynamicActorPoseClip.IProps,
   ): IAutoMovieMotion | null {
-    return createDynamicActorPoseClipImplementation(props);
+    return createDynamicActorPoseClipMotionClip(props);
   }
 
   /**
@@ -337,7 +353,7 @@ export namespace AutoMovieEngineMotionClip {
     skeleton: string,
     samples: number,
   ): Record<string, IAutoMovieMotion> {
-    return bindProfileGaitsImplementation(profile, skeleton, samples);
+    return bindProfileGaitsMotionClip(profile, skeleton, samples);
   }
 
   /**
@@ -353,7 +369,7 @@ export namespace AutoMovieEngineMotionClip {
     samples: number,
     phase?: number,
   ): IAutoMovieMotion {
-    return gaitMotionImplementation(id, skeleton, gait, samples, phase);
+    return gaitMotionMotionClip(id, skeleton, gait, samples, phase);
   }
 
   /**
@@ -368,7 +384,7 @@ export namespace AutoMovieEngineMotionClip {
     kind: string,
     duration: number,
   ): IAutoMovieMotion | null {
-    return gestureMotionImplementation(id, skeleton, kind, duration);
+    return gestureMotionMotionClip(id, skeleton, kind, duration);
   }
 
   /**

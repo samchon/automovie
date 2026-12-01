@@ -7,8 +7,12 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { jointToQuaternion } from "../../kinematics/internal/jointToQuaternion";
-import { jointToQuaternionOnBasis } from "../../kinematics/internal/jointToQuaternionOnBasis";
+import {
+  jointToQuaternionKinematics,
+} from "../../kinematics/internal/jointToQuaternionKinematics";
+import {
+  jointToQuaternionOnBasisKinematicsJointRotation,
+} from "../../kinematics/internal/jointToQuaternionOnBasisKinematicsJointRotation";
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import type { AutoMovieEngineMotionKinematics } from "../AutoMovieEngineMotionKinematics";
@@ -89,12 +93,12 @@ function rotation(
   bone: IAutoMovieJointPose["bone"],
 ): IAutoMovieQuaternion {
   return props.rig === undefined
-    ? jointToQuaternion(
+    ? jointToQuaternionKinematics(
         joint,
         props.jointAxes?.[bone],
         props.restFrames?.[bone],
       )
-    : jointToQuaternionOnBasis.run(
+    : jointToQuaternionOnBasisKinematicsJointRotation.run(
         joint,
         props.rig.jointBasis(bone, "jointToQuaternion axes"),
         props.restFrames?.[bone],

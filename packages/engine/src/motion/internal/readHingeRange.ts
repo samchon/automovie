@@ -5,7 +5,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { decomposeJointRotationOnBasis } from "../../kinematics/internal/decomposeJointRotationOnBasis";
+import {
+  decomposeJointRotationOnBasisKinematicsJointRotation,
+} from "../../kinematics/internal/decomposeJointRotationOnBasisKinematicsJointRotation";
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 
@@ -40,7 +42,7 @@ export function readHingeRange(
   );
   function read(degrees: number): number {
     return (
-      decomposeJointRotationOnBasis.run(
+      decomposeJointRotationOnBasisKinematicsJointRotation.run(
         AutoMovieEngineQuaternion.fromAxisAngle(hinge, degrees),
         basis,
         props.restFrames?.[props.chain.lower],

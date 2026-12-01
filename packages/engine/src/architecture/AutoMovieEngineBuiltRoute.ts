@@ -23,7 +23,7 @@ import type {
 } from "@automovie/interface";
 import { builtRouteFloor } from "./internal/builtRouteFloor";
 import { AutoMovieEngineText } from "../text/AutoMovieEngineText";
-import { surfaceHeightAt } from "../space/internal/surfaceHeightAt";
+import { surfaceHeightAtSpace } from "../space/internal/surfaceHeightAtSpace";
 import { builtRouteSimplify } from "./internal/builtRouteSimplify";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import { builtRouteHeap } from "./internal/builtRouteHeap";
@@ -449,7 +449,7 @@ function floorReader(
           ? (point: IAutoMovieVector3): boolean =>
               AutoMovieEngineBuiltEnvironment.spaceContainsPoint(record, {
                 x: point.x,
-                y: surfaceHeightAt(surface, point.x, point.z) + props.height,
+                y: surfaceHeightAtSpace(surface, point.x, point.z) + props.height,
                 z: point.z,
               })
           : (): boolean => true,
@@ -486,8 +486,8 @@ function flights(
     const run: number = Math.hypot(dx, dz);
     if (run === 0) continue;
     const raised: boolean =
-      a.y - surfaceHeightAt(surface, a.x, a.z) > RAISED ||
-      b.y - surfaceHeightAt(surface, b.x, b.z) > RAISED;
+      a.y - surfaceHeightAtSpace(surface, a.x, a.z) > RAISED ||
+      b.y - surfaceHeightAtSpace(surface, b.x, b.z) > RAISED;
     if (!raised) continue;
     const half: number =
       greatestWidth(

@@ -6,9 +6,11 @@ import {
 
 import { AutoMovieEngineMatrix4 } from "../../math/AutoMovieEngineMatrix4";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
-import { convexHull2D } from "../../math/internal/convexHull2D";
+import { convexHull2DMath } from "../../math/internal/convexHull2DMath";
 import { AutoMovieEngineSpace } from "../../space/index";
-import { surfaceHeightAt } from "../../space/internal/surfaceHeightAt";
+import {
+  surfaceHeightAtSpace,
+} from "../../space/internal/surfaceHeightAtSpace";
 import { modelRestParts } from "./modelRestParts";
 
 /*
@@ -187,7 +189,7 @@ function partFaces(
   }
   return groups
     .map((group: IGroup): IOrderedFace => {
-      const hull: IAutoMovieVector3[] = convexHull2D(group.points);
+      const hull: IAutoMovieVector3[] = convexHull2DMath(group.points);
       const height: IAutoMovieHeightSurface = {
         height: {
           kind: "plane",
@@ -198,7 +200,7 @@ function partFaces(
       };
       return {
         first: hull[0]!,
-        level: surfaceHeightAt(height, hull[0]!.x, hull[0]!.z),
+        level: surfaceHeightAtSpace(height, hull[0]!.x, hull[0]!.z),
         face: {
           polygon: {
             outer: AutoMovieEngineSpace.footprintRing(hull),

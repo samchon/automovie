@@ -17,7 +17,7 @@ import type {
 import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
-import { nearestAngleAlias } from "../math/internal/nearestAngleAlias";
+import { nearestAngleAliasMath } from "../math/internal/nearestAngleAliasMath";
 import { AutoMovieEngineDefaultHumanoidRom } from "../rom/AutoMovieEngineDefaultHumanoidRom";
 import { AutoMovieEngineHumanoidRestFrame } from "../rom/AutoMovieEngineHumanoidRestFrame";
 import { AutoMovieEngineClinicalAngle } from "../rom/internal/AutoMovieEngineClinicalAngle";
@@ -26,7 +26,9 @@ import { AutoMovieEngineHumanoidJointAxes } from "./AutoMovieEngineHumanoidJoint
 import { AutoMovieEngineSwingTwistBasis } from "./AutoMovieEngineSwingTwistBasis";
 import { AutoMovieEngineSwingTwistRegion } from "./AutoMovieEngineSwingTwistRegion";
 import { placeSwingTwistChart } from "./internal/placeSwingTwistChart";
-import { skeletonJointAxes } from "./internal/skeletonJointAxes";
+import {
+  skeletonJointAxesKinematics,
+} from "./internal/skeletonJointAxesKinematics";
 
 /**
  * The range of a ball joint read by swing and twist: where the limb's long axis
@@ -75,7 +77,7 @@ export namespace AutoMovieEngineSwingTwistRange {
     const axes: Partial<Record<AutoMovieHumanoidBone, IAutoMovieJointAxes>> =
       skeleton === undefined
         ? AutoMovieEngineHumanoidJointAxes
-        : skeletonJointAxes(skeleton, AutoMovieEngineHumanoidJointAxes);
+        : skeletonJointAxesKinematics(skeleton, AutoMovieEngineHumanoidJointAxes);
     return fromAxes(bone, axes[bone]);
   }
 
@@ -212,7 +214,7 @@ export namespace AutoMovieEngineSwingTwistRange {
     reading: IAutoMovieSwingTwistRange.IReading = read(q, joint),
   ): number {
     const twist: IAutoMovieAngleRange = constraint.swingTwist!.twist;
-    const turned: number = nearestAngleAlias(reading.twist, twist);
+    const turned: number = nearestAngleAliasMath(reading.twist, twist);
     return (
       Math.max(0, reading.swing - radius(joint, reading.azimuth)) +
       Math.max(0, twist.min - turned, turned - twist.max)
@@ -241,7 +243,7 @@ export namespace AutoMovieEngineSwingTwistRange {
     const basis: IAutoMovieSwingTwistBasis.IBasis =
       AutoMovieEngineSwingTwistBasis.of(joint.axes);
     const interval: IAutoMovieAngleRange = constraint.swingTwist!.twist;
-    const turned: number = nearestAngleAlias(reading.twist, interval);
+    const turned: number = nearestAngleAliasMath(reading.twist, interval);
     const twist: number = AutoMovieEngineSwingTwistBasis.clamp(
       turned,
       interval.min,
@@ -295,7 +297,7 @@ export namespace AutoMovieEngineSwingTwistRange {
     return {
       x: k * Math.cos(turn),
       y: k * Math.sin(turn),
-      twist: nearestAngleAlias(reading.twist, constraint.swingTwist!.twist),
+      twist: nearestAngleAliasMath(reading.twist, constraint.swingTwist!.twist),
     };
   }
 

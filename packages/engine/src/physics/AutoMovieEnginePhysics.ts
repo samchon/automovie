@@ -81,25 +81,43 @@ import type { AutoMovieEnginePhysicsTrackingTypes } from "./AutoMovieEnginePhysi
 import type { AutoMovieEngineXpbdBody } from "./AutoMovieEngineXpbdBody";
 import { type AutoMovieEngineXpbdJoint } from "./AutoMovieEngineXpbdJoint";
 import { type AutoMovieEngineXpbdWorld } from "./AutoMovieEngineXpbdWorld";
-import { type IAutoMovieEnginePhysicalBinding as Bound } from "./IAutoMovieEnginePhysicalBinding";
-import { accumulatePhysicalMotorTorques as accumulatePhysicalMotorTorquesImplementation } from "./internal/accumulatePhysicalMotorTorques";
-import { advancePhysicalOwnership as advancePhysicalOwnershipImplementation } from "./internal/advancePhysicalOwnership";
-import { configurePhysicalJointMotor as configurePhysicalJointMotorImplementation } from "./internal/configurePhysicalJointMotor";
-import { physicalHullFacesSegment as physicalHullFacesSegmentImplementation } from "./internal/physicalHullFacesSegment";
-import { physicalPointProjection as physicalPointProjectionImplementation } from "./internal/physicalPointProjection";
+import {
+  type IAutoMovieEnginePhysicalBinding,
+} from "./IAutoMovieEnginePhysicalBinding";
+import {
+  accumulatePhysicalMotorTorquesPhysics,
+} from "./internal/accumulatePhysicalMotorTorquesPhysics";
+import {
+  advancePhysicalOwnershipPhysics,
+} from "./internal/advancePhysicalOwnershipPhysics";
+import {
+  configurePhysicalJointMotorPhysics,
+} from "./internal/configurePhysicalJointMotorPhysics";
+import {
+  physicalHullFacesSegmentPhysics,
+} from "./internal/physicalHullFacesSegmentPhysics";
+import {
+  physicalPointProjectionPhysics,
+} from "./internal/physicalPointProjectionPhysics";
 import { physicalShapeBoundsImplementation } from "./internal/physicalShapeBoundsImplementation";
 import { physicalShapeFaceContactImplementation } from "./internal/physicalShapeFaceContactImplementation";
 import {
   physicalShapeGjkImplementation,
-  physicalShapeGjkSupport as physicalShapeGjkSupportImplementation,
+  physicalShapeGjkSupportPhysics,
 } from "./internal/physicalShapeGjkImplementation";
-import { physicalShapeGjkWitness as physicalShapeGjkWitnessImplementation } from "./internal/physicalShapeGjkWitness";
+import {
+  physicalShapeGjkWitnessPhysics,
+} from "./internal/physicalShapeGjkWitnessPhysics";
 import { physicalShapeNormalImplementation } from "./internal/physicalShapeNormalImplementation";
 import { physicalShapePairDistanceImplementation } from "./internal/physicalShapePairDistanceImplementation";
 import { physicalShapeQueryImplementation } from "./internal/physicalShapeQueryImplementation";
-import { physicalShapeSupport as physicalShapeSupportImplementation } from "./internal/physicalShapeSupport";
+import {
+  physicalShapeSupportPhysics,
+} from "./internal/physicalShapeSupportPhysics";
 import { physicalSupportFootprint } from "./internal/physicalSupportFootprint";
-import { trackPhysicalContactTargets as trackPhysicalContactTargetsImplementation } from "./internal/trackPhysicalContactTargets";
+import {
+  trackPhysicalContactTargetsPhysics,
+} from "./internal/trackPhysicalContactTargetsPhysics";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { AutoMovieEnginePhysicalHullFaces } from "./AutoMovieEnginePhysicalHullFaces";
@@ -110,31 +128,41 @@ import type { IAutoMoviePhysicalShapeSphere } from "@automovie/interface";
 import type { IAutoMoviePhysicalShapeCapsule } from "@automovie/interface";
 import { physicalShapeFrame } from "./internal/physicalShapeFrame";
 import type { IAutoMovieClosestSegmentPoints } from "@automovie/interface";
-import { closestPointsBetweenSegments } from "../math/internal/closestPointsBetweenSegments";
+import {
+  closestPointsBetweenSegmentsMath,
+} from "../math/internal/closestPointsBetweenSegmentsMath";
 import { segmentBoxBound } from "./internal/segmentBoxBound";
 import { physicalShapePenetration } from "./internal/physicalShapePenetration";
 import type { IAutoMoviePhysicalMaterial } from "@automovie/interface";
-import { quaternionFromBasis } from "../math/internal/quaternionFromBasis";
+import {
+  quaternionFromBasisMath,
+} from "../math/internal/quaternionFromBasisMath";
 import type { IAutoMovieBone } from "@automovie/interface";
 import { AutoMovieEngineSwingTwistRange } from "../kinematics/AutoMovieEngineSwingTwistRange";
 import { fitPhysicalCoupledTargetGroup } from "./internal/fitPhysicalCoupledTargetGroup";
 import { AutoMovieEnginePhysicalCoupledTargetError } from "./AutoMovieEnginePhysicalCoupledTargetError";
 import { samplePhysicalTarget } from "./internal/samplePhysicalTarget";
 import type { IAutoMovieJointAxes } from "@automovie/interface";
-import { normalizeJointAxes } from "../kinematics/internal/normalizeJointAxes";
+import {
+  normalizeJointAxesKinematics,
+} from "../kinematics/internal/normalizeJointAxesKinematics";
 import { AutoMovieEngineHumanoidJointAxes } from "../kinematics/AutoMovieEngineHumanoidJointAxes";
 import { AutoMovieEngineDefaultJointAxes } from "../kinematics/AutoMovieEngineDefaultJointAxes";
 import type { IAutoMovieJointConstraint } from "@automovie/interface";
-import { getConstraint } from "../rom/internal/getConstraint";
+import {
+  getConstraintKinematics,
+} from "../rom/internal/getConstraintKinematics";
 import { AutoMovieEnginePhysicalRotationVector } from "./AutoMovieEnginePhysicalRotationVector";
 import type { IAutoMovieSwingTwistRange } from "@automovie/interface";
 import type { IAutoMovieAngleRange } from "@automovie/interface";
-import { nearestAngleAlias } from "../math/internal/nearestAngleAlias";
+import { nearestAngleAliasMath } from "../math/internal/nearestAngleAliasMath";
 import { solvePhysicalTargetForest } from "./internal/solvePhysicalTargetForest";
 import { seedPhysicalChainTarget } from "./internal/seedPhysicalChainTarget";
 import { AutoMovieEngineMatrix3 } from "../math/AutoMovieEngineMatrix3";
 import type { IAutoMovieSingularDecomposition } from "@automovie/interface";
-import { decomposeSingularMatrix } from "../math/internal/decomposeSingularMatrix";
+import {
+  decomposeSingularMatrixMath,
+} from "../math/internal/decomposeSingularMatrixMath";
 import { AutoMovieEnginePhysicalSingularBudget } from "./AutoMovieEnginePhysicalSingularBudget";
 import { isPhysicalActuatorChain } from "./internal/isPhysicalActuatorChain";
 import type { IAutoMoviePerformanceMode } from "@automovie/interface";
@@ -144,7 +172,9 @@ import { AutoMovieEngineCanonicalJson } from "../text/AutoMovieEngineCanonicalJs
 import { AutoMovieEngineEffect } from "../effectRuntime/AutoMovieEngineEffect";
 import type { IAutoMovieQuadraticRow } from "@automovie/interface";
 import type { IAutoMovieSolveQuadraticProgram } from "@automovie/interface";
-import { solveQuadraticProgram } from "../math/internal/solveQuadraticProgram";
+import {
+  solveQuadraticProgramMath,
+} from "../math/internal/solveQuadraticProgramMath";
 import { preparePhysicalContactBindingRows } from "./internal/preparePhysicalContactBindingRows";
 import type { IPhysicalContactPoseReference } from "./internal/IPhysicalContactPoseReference";
 import { AutoMovieEnginePhysicalRecoverySupportGoals } from "./AutoMovieEnginePhysicalRecoverySupportGoals";
@@ -156,7 +186,9 @@ import type { AutoMovieImpactKind } from "@automovie/interface";
 import { contactReceiptFault } from "./internal/contactReceiptFault";
 import { AutoMovieEngineStepPlanner } from "./AutoMovieEngineStepPlanner";
 import type { IAutoMovieJointPose } from "@automovie/interface";
-import { clampJointRom } from "../rom/internal/clampJointRom";
+import {
+  clampJointRomKinematics,
+} from "../rom/internal/clampJointRomKinematics";
 import type { IAutoMovieTrackPhysicalBalanceTargets } from "@automovie/interface";
 import type { IAutoMoviePhysicalBalanceReference } from "@automovie/interface";
 import { AutoMovieEnginePhysicalBalance } from "./AutoMovieEnginePhysicalBalance";
@@ -370,7 +402,7 @@ export namespace AutoMovieEnginePhysics {
       return (
         AutoMovieEngineVector3.dot(
           AutoMovieEngineVector3.subtract(
-            physicalShapeSupportImplementation(pose, shape, normal),
+            physicalShapeSupportPhysics(pose, shape, normal),
             point,
           ),
           normal,
@@ -798,7 +830,7 @@ export namespace AutoMovieEnginePhysics {
     b: AutoMovieEnginePhysicsGjkTypes.Support,
     tolerance: number,
   ): IPhysicalShapeGjkWitnessResult {
-    return physicalShapeGjkWitnessImplementation(a, b, tolerance);
+    return physicalShapeGjkWitnessPhysics(a, b, tolerance);
   }
 
   /**
@@ -843,7 +875,7 @@ export namespace AutoMovieEnginePhysics {
     pose: IAutoMovieRigidTransform,
     shape: IAutoMoviePhysicalShape,
   ): AutoMovieEnginePhysicsGjkTypes.Support {
-    return physicalShapeGjkSupportImplementation(pose, shape);
+    return physicalShapeGjkSupportPhysics(pose, shape);
   }
 
   /**
@@ -2191,7 +2223,7 @@ export namespace AutoMovieEnginePhysics {
         y: tensor[secondIndex]![secondIndex]! * scale,
         z: tensor[thirdIndex]![thirdIndex]! * scale,
       },
-      rotation: quaternionFromBasis(first, second, third),
+      rotation: quaternionFromBasisMath(first, second, third),
     };
   }
 
@@ -2759,7 +2791,7 @@ export namespace AutoMovieEnginePhysics {
     a: IAutoMovieVector3,
     b: IAutoMovieVector3,
   ): number {
-    return physicalHullFacesSegmentImplementation(hull, a, b);
+    return physicalHullFacesSegmentPhysics(hull, a, b);
   }
 
   /**
@@ -2786,7 +2818,7 @@ export namespace AutoMovieEnginePhysics {
      * Returns: The parameter in [0, 1].
      * When the points span no volume.
      */
-    return physicalHullFacesSegmentImplementation(AutoMovieEnginePhysicalHullFaces.build(points), a, b);
+    return physicalHullFacesSegmentPhysics(AutoMovieEnginePhysicalHullFaces.build(points), a, b);
   }
 
   /**
@@ -3012,7 +3044,7 @@ export namespace AutoMovieEnginePhysics {
     shape: IAutoMoviePhysicalShape,
     direction: IAutoMovieVector3,
   ): IAutoMovieVector3 {
-    return physicalShapeSupportImplementation(pose, shape, direction);
+    return physicalShapeSupportPhysics(pose, shape, direction);
   }
 
   /**
@@ -3135,7 +3167,7 @@ export namespace AutoMovieEnginePhysics {
         ): [string, IAutoMoviePhysicalProfile] => [body.id, body.profile],
       ),
     ),
-    coupling?: Bound.ICoupledTargetRun,
+    coupling?: IAutoMovieEnginePhysicalBinding.ICoupledTargetRun,
   ): IAutoMoviePhysicalFrame {
     /*
      * Evaluate one frame's coupled and ordinary relationships against the same
@@ -3147,7 +3179,7 @@ export namespace AutoMovieEnginePhysics {
         .get(step)
         ?.map(
           (
-            group: Bound.ICoupledTargetGroup,
+            group: IAutoMovieEnginePhysicalBinding.ICoupledTargetGroup,
           ): ReturnType<typeof fitPhysicalCoupledTargetGroup> => {
             if (
               group.step !== step ||
@@ -3526,7 +3558,7 @@ export namespace AutoMovieEnginePhysics {
           (segment: (typeof segments)[number]): boolean =>
             segment.bone === bone.bone,
         )!;
-        const source: IAutoMovieJointAxes = normalizeJointAxes(
+        const source: IAutoMovieJointAxes = normalizeJointAxesKinematics(
           bone.axes ?? AutoMovieEngineHumanoidJointAxes[bone.bone] ?? AutoMovieEngineDefaultJointAxes,
           `physical.${bone.bone}`,
         );
@@ -3540,8 +3572,8 @@ export namespace AutoMovieEnginePhysics {
         )
           throw new Error(`Physical model axes are not orthogonal: ${bone.bone}`);
         const basis: IAutoMovieRigidTransform["rotation"] =
-          quaternionFromBasis(x, y, z);
-        const constraint: IAutoMovieJointConstraint | null = getConstraint(
+          quaternionFromBasisMath(x, y, z);
+        const constraint: IAutoMovieJointConstraint | null = getConstraintKinematics(
           bone.bone,
           bone.constraint,
         );
@@ -3828,7 +3860,7 @@ export namespace AutoMovieEnginePhysics {
       const reading: IAutoMovieSwingTwistRange.IReading =
         AutoMovieEngineSwingTwistRange.read(own, gate.frame);
       const interval: IAutoMovieAngleRange = gate.constraint.swingTwist!.twist;
-      const turned: number = nearestAngleAlias(reading.twist, interval);
+      const turned: number = nearestAngleAliasMath(reading.twist, interval);
       const radian: number = Math.PI / 180;
       return [
         {
@@ -4794,7 +4826,7 @@ export namespace AutoMovieEnginePhysics {
         free.map((index: number): number => input.columns[index]![row]!),
       );
       const decomposition: IAutoMovieSingularDecomposition =
-        decomposeSingularMatrix(
+        decomposeSingularMatrixMath(
           design,
           AutoMovieEnginePhysicalSingularBudget.DEFAULTS,
         );
@@ -5159,7 +5191,7 @@ export namespace AutoMovieEnginePhysics {
   export function collectPhysicalContacts(
     world: AutoMovieEngineXpbdWorld,
     input: IAutoMoviePhysicalSimulationInput.IInput,
-    bound: Bound,
+    bound: IAutoMovieEnginePhysicalBinding,
     seconds: number,
     contacts: IAutoMovieContactReceipt[],
     active: Map<string, IAutoMovieContactReceipt>,
@@ -5528,7 +5560,7 @@ export namespace AutoMovieEnginePhysics {
     // small explicit penalty on the forces and on each support's own moment to
     // select among redundant contact forces. Its resulting wrench bias remains
     // measured in the returned SI residual.
-    const result: IAutoMovieSolveQuadraticProgram.IResult = solveQuadraticProgram(
+    const result: IAutoMovieSolveQuadraticProgram.IResult = solveQuadraticProgramMath(
       {
         diagonal: [
           ...new Array<number>(size).fill(Math.sqrt(Number.EPSILON)),
@@ -5649,7 +5681,7 @@ export namespace AutoMovieEnginePhysics {
    */
   export function isPhysicalPairExcluded(
     input: IAutoMoviePhysicalSimulationInput.IInput,
-    bound: Bound,
+    bound: IAutoMovieEnginePhysicalBinding,
     first: number,
     second: number,
   ): boolean {
@@ -6469,7 +6501,7 @@ export namespace AutoMovieEnginePhysics {
    */
   export function preparePhysicalContactHooks(
     input: IAutoMoviePhysicalSimulationInput.IInput,
-    bound: Bound,
+    bound: IAutoMovieEnginePhysicalBinding,
   ): AutoMovieEngineXpbdWorld.Filter {
     /*
      * Build the world's collider-pair filter for one bound run: two colliders of
@@ -7051,7 +7083,7 @@ export namespace AutoMovieEnginePhysics {
       columns.map((column: number[]): number => column[row]!),
     );
     const decomposition: IAutoMovieSingularDecomposition =
-      decomposeSingularMatrix(
+      decomposeSingularMatrixMath(
         design,
         AutoMovieEnginePhysicalSingularBudget.DEFAULTS,
       );
@@ -8016,8 +8048,8 @@ export namespace AutoMovieEnginePhysics {
     const gap: number =
       AutoMovieEngineVector3.dot(
         opposite,
-        physicalShapeSupportImplementation(b.pose, b.shape, receipt.normal),
-      ) - AutoMovieEngineVector3.dot(opposite, physicalShapeSupportImplementation(a.pose, a.shape, opposite));
+        physicalShapeSupportPhysics(b.pose, b.shape, receipt.normal),
+      ) - AutoMovieEngineVector3.dot(opposite, physicalShapeSupportPhysics(a.pose, a.shape, opposite));
     if (Math.abs(gap - receipt.separation) <= band) {
       const other: AutoMovieEnginePhysics.IPhysicalSeparationSide = side(
         a,
@@ -8367,8 +8399,8 @@ export namespace AutoMovieEnginePhysics {
       ? profiles[body]
       : undefined;
     for (const bound of bounds) {
-      const point: physicalPointProjectionImplementation.IReference =
-        physicalPointProjectionImplementation.reference(bound.reference);
+      const point: physicalPointProjectionPhysics.IReference =
+        physicalPointProjectionPhysics.reference(bound.reference);
       const reference: IAutoMoviePhysicalProfile | undefined = Object.hasOwn(
         profiles,
         point.body,
@@ -8457,7 +8489,7 @@ export namespace AutoMovieEnginePhysics {
         const constraint: IAutoMovieJointConstraint | null =
           configured === undefined
             ? null
-            : getConstraint(bone, configured.constraint);
+            : getConstraintKinematics(bone, configured.constraint);
         const k: number = Math.pow(falloff, i);
         const recoil: IAutoMovieJointPose = {
           bone,
@@ -8465,7 +8497,7 @@ export namespace AutoMovieEnginePhysics {
           abduction: scaledPushAxis(abduction, k),
           twist: scaledPushAxis(twist, k),
         };
-        return constraint === null ? recoil : clampJointRom(recoil, constraint);
+        return constraint === null ? recoil : clampJointRomKinematics(recoil, constraint);
       },
     );
     return { skeleton: skeleton.id, root: null, joints };
@@ -8623,7 +8655,7 @@ export namespace AutoMovieEnginePhysics {
   export function advancePhysicalOwnership(
     input: IAdvancePhysicalOwnershipInput,
   ): Set<string> {
-    return advancePhysicalOwnershipImplementation(input);
+    return advancePhysicalOwnershipPhysics(input);
   }
 
   /**
@@ -8638,7 +8670,7 @@ export namespace AutoMovieEnginePhysics {
   export function accumulatePhysicalMotorTorques(
     input: IAccumulatePhysicalMotorTorquesInput,
   ): void {
-    accumulatePhysicalMotorTorquesImplementation(input);
+    accumulatePhysicalMotorTorquesPhysics(input);
   }
 
   /**
@@ -8651,7 +8683,7 @@ export namespace AutoMovieEnginePhysics {
   export function configurePhysicalJointMotor(
     input: IConfigurePhysicalJointMotorInput,
   ): IAutoMovieConfigurePhysicalJointMotor.IResult {
-    return configurePhysicalJointMotorImplementation(input);
+    return configurePhysicalJointMotorPhysics(input);
   }
   /**
    * Fit the body's coherent balance posture for the current native interval.
@@ -8963,7 +8995,7 @@ export namespace AutoMovieEnginePhysics {
     input: IAutoMoviePhysicalSimulationInput.IInput,
     body: IAutoMoviePhysicalSimulationInput.IBody,
     target: IAutoMoviePhysicalSimulationInput.ITarget,
-    bound: Bound,
+    bound: IAutoMovieEnginePhysicalBinding,
     step: number,
     goals: Record<string, IAutoMovieSamplePhysicalTarget.IResult>,
     seconds: number,
@@ -8972,7 +9004,7 @@ export namespace AutoMovieEnginePhysics {
     state?: IAutoMoviePhysicalRecoveryState,
     peers?: AutoMovieEnginePhysicsTrackingTypes.IContactTargetsPeers,
   ): AutoMovieEnginePhysicsTrackingTypes.IContactTargetsResult {
-    return trackPhysicalContactTargetsImplementation(
+    return trackPhysicalContactTargetsPhysics(
       input,
       body,
       target,
@@ -9227,7 +9259,7 @@ export namespace AutoMovieEnginePhysics {
   export interface IAdvancePhysicalOwnershipInput {
     /** Admitted provider and ownership duration. */ body: IAutoMoviePhysicalSimulationInput.IBody;
     /** Current causal ownership selection. */ target: IAutoMoviePhysicalSimulationInput.ITarget;
-    /** Native handles and serialized transition state. */ bound: Bound;
+    /** Native handles and serialized transition state. */ bound: IAutoMovieEnginePhysicalBinding;
     /** Authored or contact-fitted world goals. */ goals: Record<
       string,
       IAutoMovieSamplePhysicalTarget.IResult
@@ -9800,7 +9832,7 @@ function roundPair(
   const b: physicalShapeFrame.IFrame = physicalShapeFrame(poseB, shapeB);
   const [a0, a1]: [IAutoMovieVector3, IAutoMovieVector3] = axis(a, shapeA);
   const [b0, b1]: [IAutoMovieVector3, IAutoMovieVector3] = axis(b, shapeB);
-  const closest: IAutoMovieClosestSegmentPoints = closestPointsBetweenSegments(
+  const closest: IAutoMovieClosestSegmentPoints = closestPointsBetweenSegmentsMath(
     a0,
     a1,
     b0,

@@ -6,8 +6,12 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieEnginePhysicalCoupledTargetError } from "../AutoMovieEnginePhysicalCoupledTargetError";
-import { AutoMovieEnginePhysicalTargetInterval as Interval } from "../AutoMovieEnginePhysicalTargetInterval";
-import type { IAutoMovieEnginePhysicalBinding as Bound } from "../IAutoMovieEnginePhysicalBinding";
+import {
+  AutoMovieEnginePhysicalTargetInterval,
+} from "../AutoMovieEnginePhysicalTargetInterval";
+import type {
+  IAutoMovieEnginePhysicalBinding,
+} from "../IAutoMovieEnginePhysicalBinding";
 import type { IPhysicalContactTargetSeed } from "./IPhysicalContactTargetSeed";
 import { fitPhysicalCoupledTargetGroup } from "./fitPhysicalCoupledTargetGroup";
 import { preparePhysicalContactTargetSeed } from "./preparePhysicalContactTargetSeed";
@@ -24,10 +28,10 @@ export function trackPhysicalCoupledTargets(
 ): void {
   const { input, bound, step } = props;
   const label: string = props.target.coupledGroup!;
-  const group: Bound.ICoupledTargetGroup | undefined = bound.coupling?.schedule
+  const group: IAutoMovieEnginePhysicalBinding.ICoupledTargetGroup | undefined = bound.coupling?.schedule
     .get(step)
     ?.find(
-      (candidate: Bound.ICoupledTargetGroup): boolean =>
+      (candidate: IAutoMovieEnginePhysicalBinding.ICoupledTargetGroup): boolean =>
         candidate.group === label,
     );
   if (group === undefined || !group.bodies.includes(props.body))
@@ -109,7 +113,7 @@ export function trackPhysicalCoupledTargets(
   for (const member of members)
     bound.contactTargets.set(
       member.body.id,
-      Interval.plan({
+      AutoMovieEnginePhysicalTargetInterval.plan({
         step,
         revision: member.revision,
         seconds: props.seconds,
@@ -136,7 +140,7 @@ interface ITrackPhysicalCoupledTargetsProps {
    * That member's sampled target for this substep.
    */
   readonly target: Target;
-  readonly bound: Bound;
+  readonly bound: IAutoMovieEnginePhysicalBinding;
   readonly step: number;
   /*
    * Native substep time, film seconds.

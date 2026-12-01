@@ -11,7 +11,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
-import { adjacentFloat64 } from "../../math/internal/adjacentFloat64";
+import { adjacentFloat64Math } from "../../math/internal/adjacentFloat64Math";
 import { AutoMovieEngineAir } from "../AutoMovieEngineAir";
 import { AutoMovieEnginePhysics } from "../AutoMovieEnginePhysics";
 
@@ -251,7 +251,7 @@ function oneNorm(vector: IAutoMovieVector3): number {
  * Round upward, making an unrepresentable enclosure inconclusive.
  */
 function upper(rounded: number): number {
-  return rounded < Number.MAX_VALUE ? adjacentFloat64(rounded, true) : Infinity;
+  return rounded < Number.MAX_VALUE ? adjacentFloat64Math(rounded, true) : Infinity;
 }
 
 /*

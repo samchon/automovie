@@ -102,22 +102,38 @@ import {
   type IAutoMovieBinary64Dyadic,
   type IAutoMovieQuaternion,
 } from "@automovie/interface";
-import { overflowsBinary64 } from "../math/internal/overflowsBinary64";
-import { pointSegmentDistance } from "../math/internal/pointSegmentDistance";
+import { overflowsBinary64Math } from "../math/internal/overflowsBinary64Math";
+import {
+  pointSegmentDistanceMath,
+} from "../math/internal/pointSegmentDistanceMath";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
-import { closestPointsBetweenSegments } from "../math/internal/closestPointsBetweenSegments";
-import { adjacentFloat64 } from "../math/internal/adjacentFloat64";
-import { resolveMeshPhysicalVertices } from "../math/internal/resolveMeshPhysicalVertices";
-import { cofactorJacobian } from "../math/internal/cofactorJacobian";
-import { interpolateTrianglePoint } from "../math/internal/interpolateTrianglePoint";
-import { createMeshEdgeKey } from "../math/internal/createMeshEdgeKey";
-import { determinantMatrix3 } from "../math/internal/determinantMatrix3";
-import { solveQuadraticProgram } from "../math/internal/solveQuadraticProgram";
+import {
+  closestPointsBetweenSegmentsMath,
+} from "../math/internal/closestPointsBetweenSegmentsMath";
+import { adjacentFloat64Math } from "../math/internal/adjacentFloat64Math";
+import {
+  resolveMeshPhysicalVerticesMath,
+} from "../math/internal/resolveMeshPhysicalVerticesMath";
+import { cofactorJacobianMath } from "../math/internal/cofactorJacobianMath";
+import {
+  interpolateTrianglePointMath,
+} from "../math/internal/interpolateTrianglePointMath";
+import { createMeshEdgeKeyMath } from "../math/internal/createMeshEdgeKeyMath";
+import {
+  determinantMatrix3Math,
+} from "../math/internal/determinantMatrix3Math";
+import {
+  solveQuadraticProgramMath,
+} from "../math/internal/solveQuadraticProgramMath";
 import { AutoMovieEnginePlanarArea } from "./AutoMovieEnginePlanarArea";
 import { clipPlanarPolygonEdge } from "./internal/clipPlanarPolygonEdge";
-import { segmentSegmentDistance } from "../math/internal/segmentSegmentDistance";
-import { orient2d } from "../math/internal/orient2d";
-import { solveBoundedDisplacement } from "../math/internal/solveBoundedDisplacement";
+import {
+  segmentSegmentDistanceMath,
+} from "../math/internal/segmentSegmentDistanceMath";
+import { orient2dMath } from "../math/internal/orient2dMath";
+import {
+  solveBoundedDisplacementMath,
+} from "../math/internal/solveBoundedDisplacementMath";
 import { representableVector } from "./internal/representableVector";
 import { AutoMovieEngineCurve } from "./AutoMovieEngineCurve";
 import { AutoMovieEngineSolidMeshConstraints } from "./AutoMovieEngineSolidMeshConstraints";
@@ -125,10 +141,12 @@ import { AutoMovieEngineMeshWeldGrid } from "../constants/AutoMovieEngineMeshWel
 import { AutoMovieEngineModel } from "../model/AutoMovieEngineModel";
 import { placeModelPartMesh } from "./internal/placeModelPartMesh";
 import { AutoMovieEngineMeshCrossingQuery } from "./AutoMovieEngineMeshCrossingQuery";
-import { weldMeshVertices } from "../math/internal/weldMeshVertices";
-import { convexHull2D } from "../math/internal/convexHull2D";
+import { weldMeshVerticesMath } from "../math/internal/weldMeshVerticesMath";
+import { convexHull2DMath } from "../math/internal/convexHull2DMath";
 import { positive } from "./internal/positive";
-import { decomposeFiniteBinary64 } from "../math/internal/decomposeFiniteBinary64";
+import {
+  decomposeFiniteBinary64Math,
+} from "../math/internal/decomposeFiniteBinary64Math";
 import { weldMeshCorners } from "./internal/weldMeshCorners";
 import { AutoMovieEnginePhysicalHullFaces } from "../physics/AutoMovieEnginePhysicalHullFaces";
 import { AutoMovieEngineCurveMath64 } from "./AutoMovieEngineCurveMath64";
@@ -136,7 +154,7 @@ import { measureMeshGap } from "./internal/measureMeshGap";
 import { AutoMovieEnginePlanarEpsilon } from "./AutoMovieEnginePlanarEpsilon";
 import { AutoMovieEnginePrimitiveRadialSegments } from "./AutoMovieEnginePrimitiveRadialSegments";
 import { AutoMovieEnginePrimitiveSphereRings } from "./AutoMovieEnginePrimitiveSphereRings";
-import { surfaceHeightAt } from "../space/internal/surfaceHeightAt";
+import { surfaceHeightAtSpace } from "../space/internal/surfaceHeightAtSpace";
 import { AutoMovieEngineSpace } from "../space";
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineSweep } from "./AutoMovieEngineSweep";
@@ -606,8 +624,8 @@ export namespace AutoMovieEngineGeometry {
         !represented ||
         beforeLength === 0 ||
         afterLength === 0 ||
-        overflowsBinary64(beforeLength) ||
-        overflowsBinary64(afterLength)
+        overflowsBinary64Math(beforeLength) ||
+        overflowsBinary64Math(afterLength)
       )
         throw new Error(
           `Mesh deformation triangle ${triangle} needs nonzero source and output area without overflow.`,
@@ -683,7 +701,7 @@ export namespace AutoMovieEngineGeometry {
     let concave: number = props.edges.reach;
     for (const index of list) {
       const edge: IAutoMovieMeasureFeatureEdges.IEdge = props.edges.edges[index]!;
-      const distance: number = pointSegmentDistance(props.point, edge.a, edge.b);
+      const distance: number = pointSegmentDistanceMath(props.point, edge.a, edge.b);
       if (edge.convex) convex = Math.min(convex, distance);
       else concave = Math.min(concave, distance);
     }
@@ -744,7 +762,7 @@ export namespace AutoMovieEngineGeometry {
               Math.abs(v.z),
             );
             // Face differences of finite vertices can overflow binary64.
-            if (overflowsBinary64(scale))
+            if (overflowsBinary64Math(scale))
               throw new Error("Convex separation face differences overflow.");
             if (
               scale > 0 &&
@@ -763,7 +781,7 @@ export namespace AutoMovieEngineGeometry {
     for (const [p, q] of aPairs)
       for (const [r, s] of bPairs) {
         spend?.();
-        const hit: IAutoMovieClosestSegmentPoints = closestPointsBetweenSegments(
+        const hit: IAutoMovieClosestSegmentPoints = closestPointsBetweenSegmentsMath(
           a[p]!,
           a[q]!,
           b[r]!,
@@ -842,10 +860,10 @@ export namespace AutoMovieEngineGeometry {
       },
     );
     const gap: number = Math.max(
-      adjacentFloat64(leftLow - rightHigh, false),
-      adjacentFloat64(rightLow - leftHigh, false),
+      adjacentFloat64Math(leftLow - rightHigh, false),
+      adjacentFloat64Math(rightLow - leftHigh, false),
     );
-    return gap > 0 ? Math.max(0, adjacentFloat64(gap / measured.normUpper, false)) : 0;
+    return gap > 0 ? Math.max(0, adjacentFloat64Math(gap / measured.normUpper, false)) : 0;
   }
 
   /**
@@ -891,7 +909,7 @@ export namespace AutoMovieEngineGeometry {
       Math.abs(v.z),
     );
     // A support difference of finite corners can overflow binary64.
-    if (overflowsBinary64(scale))
+    if (overflowsBinary64Math(scale))
       throw new Error("Attachment support differences must remain finite.");
     if (scale === 0)
       return { proved: false, cap: 0, cornerGap: 0, rootDeficit: 0 };
@@ -909,24 +927,24 @@ export namespace AutoMovieEngineGeometry {
     // Intervals follow `vertices`: three support corners, the root, two corners.
     const slab: [number, number][] = measured.intervals;
     const top: number = Math.max(slab[0]![1], slab[1]![1], slab[2]![1]);
-    const deficit: number = Math.max(0, adjacentFloat64(top - slab[3]![0], true));
-    const gap: number = adjacentFloat64(Math.min(slab[4]![0], slab[5]![0]) - top, false);
+    const deficit: number = Math.max(0, adjacentFloat64Math(top - slab[3]![0], true));
+    const gap: number = adjacentFloat64Math(Math.min(slab[4]![0], slab[5]![0]) - top, false);
     if (gap <= 0)
       return { proved: false, cap: 0, cornerGap: gap, rootDeficit: deficit };
     const fraction: number = Math.min(
       1,
-      adjacentFloat64(deficit / adjacentFloat64(deficit + gap, false), true),
+      adjacentFloat64Math(deficit / adjacentFloat64Math(deficit + gap, false), true),
     );
     let length: number = 0;
     for (const corner of [fan[1]!, fan[2]!]) {
       let l1: number = 0;
       for (const axis of ["x", "y", "z"] as const) {
         const difference: number = corner[axis] - fan[0]![axis];
-        l1 = adjacentFloat64(
+        l1 = adjacentFloat64Math(
           l1 +
             Math.max(
-              Math.abs(adjacentFloat64(difference, false)),
-              Math.abs(adjacentFloat64(difference, true)),
+              Math.abs(adjacentFloat64Math(difference, false)),
+              Math.abs(adjacentFloat64Math(difference, true)),
             ),
           true,
         );
@@ -935,7 +953,7 @@ export namespace AutoMovieEngineGeometry {
     }
     return {
       proved: true,
-      cap: adjacentFloat64(length * fraction, true),
+      cap: adjacentFloat64Math(length * fraction, true),
       cornerGap: gap,
       rootDeficit: deficit,
     };
@@ -1143,9 +1161,9 @@ export namespace AutoMovieEngineGeometry {
           // Detects overflow of this code's own control placement, not an
           // invalid input.
           if (
-            overflowsBinary64(x) ||
-            overflowsBinary64(y) ||
-            overflowsBinary64(z)
+            overflowsBinary64Math(x) ||
+            overflowsBinary64Math(y) ||
+            overflowsBinary64Math(z)
           )
             throw new Error(
               "Elliptic loft coefficient is not representable in model metres",
@@ -1279,7 +1297,7 @@ export namespace AutoMovieEngineGeometry {
       mesh: IAutoMovieMesh,
       influence?: readonly IAutoMovieMeshDeformationInfluence[],
     ): IAutoMovieMesh => {
-      if (mesh.physicalVertices !== undefined) resolveMeshPhysicalVertices(mesh);
+      if (mesh.physicalVertices !== undefined) resolveMeshPhysicalVerticesMath(mesh);
       const indices: number[] = triangleIndicesOf(mesh, "Mesh deformation");
       if (mesh.normals !== null && mesh.normals.length !== mesh.positions.length)
         throw new Error(
@@ -1334,7 +1352,7 @@ export namespace AutoMovieEngineGeometry {
               field.displacement[row]! + field.stretch[row]! * delta[row]!;
             target[row] += weight * movement;
             // Finite displacements and stretches can overflow their sum.
-            if (overflowsBinary64(movement) || overflowsBinary64(target[row]!))
+            if (overflowsBinary64Math(movement) || overflowsBinary64Math(target[row]!))
               throw new Error(
                 "Mesh deformation must not overflow and must preserve local surface orientation.",
               );
@@ -1366,8 +1384,8 @@ export namespace AutoMovieEngineGeometry {
             }
           }
         }
-        const { matrix }: IAutoMovieJacobianCofactor = cofactorJacobian(jacobian);
-        if (target.some(overflowsBinary64))
+        const { matrix }: IAutoMovieJacobianCofactor = cofactorJacobianMath(jacobian);
+        if (target.some(overflowsBinary64Math))
           throw new Error(
             "Mesh deformation must not overflow and must preserve local surface orientation.",
           );
@@ -1420,7 +1438,7 @@ export namespace AutoMovieEngineGeometry {
             }),
       };
       if (result.physicalVertices !== undefined)
-        resolveMeshPhysicalVertices(result);
+        resolveMeshPhysicalVerticesMath(result);
       return result;
     };
   }
@@ -1479,10 +1497,10 @@ export namespace AutoMovieEngineGeometry {
       // Detects overflow of this code's own projected area, not an invalid
       // input, at each operation before infinities can meet.
       if (
-        edges.some(overflowsBinary64) ||
-        overflowsBinary64(first) ||
-        overflowsBinary64(second) ||
-        overflowsBinary64(area)
+        edges.some(overflowsBinary64Math) ||
+        overflowsBinary64Math(first) ||
+        overflowsBinary64Math(second) ||
+        overflowsBinary64Math(area)
       )
         throw new Error("Projected triangle arithmetic must remain finite.");
       if (area === 0) continue;
@@ -1550,13 +1568,13 @@ export namespace AutoMovieEngineGeometry {
         ];
         // Detects overflow of this code's own barycentric products, not an
         // invalid input, before opposite infinities can meet.
-        if (products.some(overflowsBinary64))
+        if (products.some(overflowsBinary64Math))
           throw new Error("Projected depth interpolation must remain finite.");
         const beta: number = (products[0]! - products[1]!) / area;
         const gamma: number = (products[2]! - products[3]!) / area;
         // Detects overflow of this code's own barycentric weights, not an
         // invalid input.
-        if (overflowsBinary64(beta) || overflowsBinary64(gamma))
+        if (overflowsBinary64Math(beta) || overflowsBinary64Math(gamma))
           throw new Error("Projected depth interpolation must remain finite.");
         const sum: number = beta + gamma;
         if (beta < -1e-10 || gamma < -1e-10 || sum > 1 + 1e-10) continue;
@@ -1568,7 +1586,7 @@ export namespace AutoMovieEngineGeometry {
         const depth: number = terms[0]! + terms[1]! + terms[2]!;
         // Detects overflow of this code's own interpolation, not an invalid
         // input, including a term that overflowed before the sum.
-        if (terms.some(overflowsBinary64) || overflowsBinary64(depth))
+        if (terms.some(overflowsBinary64Math) || overflowsBinary64Math(depth))
           throw new Error("Interpolated surface depth must remain finite.");
         minimum = Math.min(minimum, depth);
         maximum = Math.max(maximum, depth);
@@ -1646,7 +1664,7 @@ export namespace AutoMovieEngineGeometry {
       let dx: number = direction[0]! / length;
       let dy: number = direction[1]! / length;
       let dz: number = direction[2]! / length;
-      if (overflowsBinary64(length) || length < 2 ** -1022) {
+      if (overflowsBinary64Math(length) || length < 2 ** -1022) {
         // Binary64's smallest normal marks a representation regime, not an
         // admitted direction range: scale so one component has magnitude one.
         const scale: number = Math.max(
@@ -1934,7 +1952,7 @@ export namespace AutoMovieEngineGeometry {
           throw new Error("Mesh attachment source triangle is not resident.");
         spend();
         const expected: IAutoMovieVector3 = represent(
-          interpolateTrianglePoint(primary.reference, metadata.weights),
+          interpolateTrianglePointMath(primary.reference, metadata.weights),
         );
         const root: IAutoMovieVector3 = vertices[0]!;
         if (
@@ -2105,7 +2123,7 @@ export namespace AutoMovieEngineGeometry {
     );
     const edges: Map<number | string, IEdge> = new Map();
     const edgeKey: (from: number, to: number) => number | string =
-      createMeshEdgeKey(identities.size);
+      createMeshEdgeKeyMath(identities.size);
     const triangles: ITriangle[] = [];
     for (let at: number = 0; at < indices.length; at += 3) {
       // A loop keeps `vertices` and `positions` out of the query's closure.
@@ -2131,10 +2149,10 @@ export namespace AutoMovieEngineGeometry {
       // Detects overflow of this code's own Gram products, whose difference
       // would otherwise be unreadable.
       if (
-        overflowsBinary64(spans) ||
-        overflowsBinary64(shared) ||
+        overflowsBinary64Math(spans) ||
+        overflowsBinary64Math(shared) ||
         determinant <= 0 ||
-        overflowsBinary64(determinant)
+        overflowsBinary64Math(determinant)
       )
         throw new Error(
           `Signed mesh triangle arithmetic must have positive rank without overflow: triangle ${at / 3}, vertices ${source.join(",")}, determinant ${determinant}, points ${JSON.stringify(points)}.`,
@@ -2277,7 +2295,7 @@ export namespace AutoMovieEngineGeometry {
       if (
         best.hit === undefined ||
         distance === Infinity ||
-        overflowsBinary64(signedDistance)
+        overflowsBinary64Math(signedDistance)
       )
         throw new Error("Signed mesh query arithmetic must remain finite.");
       recent = best.hit;
@@ -2322,7 +2340,7 @@ export namespace AutoMovieEngineGeometry {
       for (let j: number = i + 1; j < normals.length; j++) {
         const a: readonly [number, number] = normals[i],
           b: readonly [number, number] = normals[j];
-        const determinant: number = determinantMatrix3([
+        const determinant: number = determinantMatrix3Math([
           a[0],
           a[1],
           0,
@@ -2382,7 +2400,7 @@ export namespace AutoMovieEngineGeometry {
         const z: number =
           (a[0] * offsets[pair.j] - offsets[pair.i] * b[0]) / pair.determinant;
         // A near-parallel pair's tiny determinant can overflow its quotient.
-        if (overflowsBinary64(x) || overflowsBinary64(z))
+        if (overflowsBinary64Math(x) || overflowsBinary64Math(z))
           throw new Error(
             "overflowed-support-intersection: chart exceeds binary64 coordinates",
           );
@@ -2419,7 +2437,7 @@ export namespace AutoMovieEngineGeometry {
               ? Math.sign(residual)
               : -Math.sign(determinant) *
                 Math.sign(
-                  determinantMatrix3([
+                  determinantMatrix3Math([
                     a[0],
                     a[1],
                     offsets[i],
@@ -2513,7 +2531,7 @@ export namespace AutoMovieEngineGeometry {
           (a[0] - centre[0]) * (b[1] - centre[1]) -
           (a[1] - centre[1]) * (b[0] - centre[0]);
       }
-      if (area <= 0 || overflowsBinary64(area))
+      if (area <= 0 || overflowsBinary64Math(area))
         throw new Error("unsupported-support-section: unresolved signed area");
       // With distinct feasible corners, the same bounded cyclic edge system still
       // owns the polygon. Only a collapse or full search requires a new seed.
@@ -2794,7 +2812,7 @@ export namespace AutoMovieEngineGeometry {
         },
       );
       const solved: IAutoMovieSolveQuadraticProgram.IResult =
-        solveQuadraticProgram({ diagonal, linear, rows });
+        solveQuadraticProgramMath({ diagonal, linear, rows });
       if (solved.status !== 1)
         throw new Error(`subdivision fitting solve incomplete: ${solved.status}`);
       // This and the following infinity tests detect overflow of this code's own
@@ -2808,7 +2826,7 @@ export namespace AutoMovieEngineGeometry {
       iterations.push(solved.iterations);
       for (let i: number = 0; i < count; i++) {
         const value: number = solved.primal[i]!;
-        if (overflowsBinary64(value))
+        if (overflowsBinary64Math(value))
           throw new Error("Subdivision fitted controls must be finite");
         coordinates[3 * i + axis] = value;
       }
@@ -2820,13 +2838,13 @@ export namespace AutoMovieEngineGeometry {
         for (const [j, weight] of row) {
           value += weight * coordinates[3 * j + axis]!;
           // Tested at each step, before an opposite infinity can meet it.
-          if (overflowsBinary64(value))
+          if (overflowsBinary64Math(value))
             throw new Error("Subdivision fitted positions must be finite");
         }
         positions[3 * i + axis] = value;
       }
     });
-    if (level.uvs?.some(overflowsBinary64))
+    if (level.uvs?.some(overflowsBinary64Math))
       throw new Error("Subdivision fitted UVs must be finite");
     return {
       level: { ...level, positions },
@@ -3031,8 +3049,8 @@ export namespace AutoMovieEngineGeometry {
           // Detects overflow of this code's own delta composition, not an
           // invalid input, before an opposite infinity can meet it.
           if (
-            overflowsBinary64(delta) ||
-            overflowsBinary64(output.positions[3 * global + axis]!)
+            overflowsBinary64Math(delta) ||
+            overflowsBinary64Math(output.positions[3 * global + axis]!)
           )
             throw new Error("Fitted subdivision arithmetic must remain finite");
         }
@@ -3044,8 +3062,8 @@ export namespace AutoMovieEngineGeometry {
     // input.
     if (
       maximumEqualityError === Infinity ||
-      output.positions.some(overflowsBinary64) ||
-      output.uvs?.some(overflowsBinary64)
+      output.positions.some(overflowsBinary64Math) ||
+      output.uvs?.some(overflowsBinary64Math)
     )
       throw new Error("Fitted subdivision arithmetic must remain finite");
     return { level: output, maximumEqualityError };
@@ -3125,10 +3143,10 @@ export namespace AutoMovieEngineGeometry {
         // Detects overflow of this code's own bisector, not an invalid input,
         // with each square tested before the differences can meet it.
         if (
-          overflowsBinary64(normal[0]) ||
-          overflowsBinary64(normal[1]) ||
-          squares.some(overflowsBinary64) ||
-          overflowsBinary64(constant)
+          overflowsBinary64Math(normal[0]) ||
+          overflowsBinary64Math(normal[1]) ||
+          squares.some(overflowsBinary64Math) ||
+          overflowsBinary64Math(constant)
         )
           throw new Error("Radial site partition exceeds finite arithmetic");
         if (normal[0] === 0 && normal[1] === 0 && constant === 0) {
@@ -3148,7 +3166,7 @@ export namespace AutoMovieEngineGeometry {
       gradient[1] += result.gradient[1];
     }
     // Detects overflow of this code's own integration, not an invalid input.
-    if (overflowsBinary64(integral) || gradient.some(overflowsBinary64))
+    if (overflowsBinary64Math(integral) || gradient.some(overflowsBinary64Math))
       throw new Error("Radial footprint integration exceeded finite arithmetic");
     return {
       integral: Math.max(0, Math.min(extent, integral)),
@@ -3254,7 +3272,7 @@ export namespace AutoMovieEngineGeometry {
         const points: number[] = [...front, ...back];
         // Detects overflow of this code's own endpoint arithmetic, not an
         // invalid input.
-        if (points.some(overflowsBinary64))
+        if (points.some(overflowsBinary64Math))
           throw new Error(
             `markAutoMovieMeshClearance: witness ${ordinal} has overflowed endpoints`,
           );
@@ -3446,9 +3464,9 @@ export namespace AutoMovieEngineGeometry {
           const gap: number = upper - lower;
           // Interpolated depths of finite corners and their gap can overflow.
           if (
-            overflowsBinary64(upper) ||
-            overflowsBinary64(lower) ||
-            overflowsBinary64(gap)
+            overflowsBinary64Math(upper) ||
+            overflowsBinary64Math(lower) ||
+            overflowsBinary64Math(gap)
           )
             throw new Error("Mesh clearance arithmetic must remain finite.");
           minimum = Math.min(minimum, gap);
@@ -3512,10 +3530,10 @@ export namespace AutoMovieEngineGeometry {
     };
     let norm2: number = 0;
     for (const value of [direction.x, direction.y, direction.z])
-      norm2 = adjacentFloat64(norm2 + adjacentFloat64(value * value, true), true);
+      norm2 = adjacentFloat64Math(norm2 + adjacentFloat64Math(value * value, true), true);
     let normUpper: number = Math.sqrt(norm2);
-    while (adjacentFloat64(normUpper * normUpper, false) < norm2)
-      normUpper = adjacentFloat64(normUpper, true);
+    while (adjacentFloat64Math(normUpper * normUpper, false) < norm2)
+      normUpper = adjacentFloat64Math(normUpper, true);
     const intervals: [number, number][] = points.map(
       (point: IAutoMovieVector3): [number, number] => {
         let low: number = 0;
@@ -3524,10 +3542,10 @@ export namespace AutoMovieEngineGeometry {
           const component: number = direction[axis];
           if (component === 0) continue;
           const difference: number = point[axis] - origin[axis];
-          const below: number = adjacentFloat64(difference, false) * component;
-          const above: number = adjacentFloat64(difference, true) * component;
-          low = adjacentFloat64(low + adjacentFloat64(Math.min(below, above), false), false);
-          high = adjacentFloat64(high + adjacentFloat64(Math.max(below, above), true), true);
+          const below: number = adjacentFloat64Math(difference, false) * component;
+          const above: number = adjacentFloat64Math(difference, true) * component;
+          low = adjacentFloat64Math(low + adjacentFloat64Math(Math.min(below, above), false), false);
+          high = adjacentFloat64Math(high + adjacentFloat64Math(Math.max(below, above), true), true);
         }
         return [low, high];
       },
@@ -3667,7 +3685,7 @@ export namespace AutoMovieEngineGeometry {
         };
       },
     );
-    const solved: IMinimizeMeshClearanceSolved = solveBoundedDisplacement({
+    const solved: IMinimizeMeshClearanceSolved = solveBoundedDisplacementMath({
       mass: mass.map((value: number): number => value / mean),
       upper: upper.map((value: number): number => value / unit),
       constraints,
@@ -5007,7 +5025,7 @@ export namespace AutoMovieEngineGeometry {
           );
       }
       // Accumulated finite translations can overflow binary64.
-      if (overflowsBinary64(travel[later]!))
+      if (overflowsBinary64Math(travel[later]!))
         throw new Error("Mesh separation translation overflows.");
     }
     const centre: number = (travel.at(-1) ?? 0) / 2;
@@ -5015,7 +5033,7 @@ export namespace AutoMovieEngineGeometry {
       const result: IAutoMovieMesh = structuredClone(mesh);
       for (let i: number = depth; i < result.positions.length; i += 3) {
         result.positions[i] += travel[index]! - centre;
-        if (overflowsBinary64(result.positions[i]!))
+        if (overflowsBinary64Math(result.positions[i]!))
           throw new Error("Mesh separation positions overflow.");
       }
       return result;
@@ -5057,7 +5075,7 @@ export namespace AutoMovieEngineGeometry {
       surface.uvs,
     ])
       // Detects overflow of this code's own refinement, not an invalid input.
-      if (field?.some(overflowsBinary64))
+      if (field?.some(overflowsBinary64Math))
         throw new Error("Subdivision surface arithmetic must remain finite");
     return surface;
   }
@@ -5083,7 +5101,7 @@ export namespace AutoMovieEngineGeometry {
    */
   export function weldedDegenerateTriangles(mesh: IAutoMovieMesh): number[] {
     const indices: number[] = triangleIndicesOf(mesh, "mesh topology");
-    const { vertices }: IAutoMovieWeldMeshVertices.IResult = weldMeshVertices(
+    const { vertices }: IAutoMovieWeldMeshVertices.IResult = weldMeshVerticesMath(
       mesh.positions,
     );
     const degenerate: number[] = [];
@@ -5390,7 +5408,7 @@ export namespace AutoMovieEngineGeometry {
     for (const coordinate of p) {
       // Detects overflow of this code's own weld-grid scaling, not an invalid
       // input, and selects the exact weld check.
-      if (overflowsBinary64(coordinate * AutoMovieEngineMeshWeldGrid))
+      if (overflowsBinary64Math(coordinate * AutoMovieEngineMeshWeldGrid))
         needsWeldCheck = true;
       largest = Math.max(largest, Math.abs(coordinate));
     }
@@ -5407,15 +5425,15 @@ export namespace AutoMovieEngineGeometry {
         // Detects overflow of this code's own weld-grid scaling, not an
         // invalid input.
         return (
-          overflowsBinary64(p[at]! * AutoMovieEngineMeshWeldGrid) ||
-          overflowsBinary64(p[at + 1]! * AutoMovieEngineMeshWeldGrid) ||
-          overflowsBinary64(p[at + 2]! * AutoMovieEngineMeshWeldGrid)
+          overflowsBinary64Math(p[at]! * AutoMovieEngineMeshWeldGrid) ||
+          overflowsBinary64Math(p[at + 1]! * AutoMovieEngineMeshWeldGrid) ||
+          overflowsBinary64Math(p[at + 2]! * AutoMovieEngineMeshWeldGrid)
         );
       })
     )
       throw new Error("mesh topology uses an unrepresentable weld cell");
     const edgeKey: (from: number, to: number) => number | string =
-      createMeshEdgeKey(identities);
+      createMeshEdgeKeyMath(identities);
     const edges: Map<number | string, number> = new Map();
     for (let index: number = 0; index < indices.length; index += 3) {
       if (corners[index]! < 0) continue;
@@ -5452,7 +5470,7 @@ export namespace AutoMovieEngineGeometry {
       }
     const volume: number = direct ? sixVolume / 6 : exactSignedVolume(p, indices);
     // Detects overflow of this code's own exact rounding, not an invalid input.
-    if (overflowsBinary64(volume))
+    if (overflowsBinary64Math(volume))
       throw new Error("mesh topology signed volume overflows");
     return {
       triangles: indices.length / 3,
@@ -5510,7 +5528,7 @@ export namespace AutoMovieEngineGeometry {
 
     // Every undirected edge with the triangles that use it, in ordinal order.
     const edgeKey: (from: number, to: number) => number | string =
-      createMeshEdgeKey(identities);
+      createMeshEdgeKeyMath(identities);
     const edges: Map<number | string, MeasureMeshPiecesIEdge> = new Map();
     for (let triangle: number = 0; triangle < triangles; ++triangle) {
       if (!live(triangle)) continue;
@@ -5714,7 +5732,7 @@ export namespace AutoMovieEngineGeometry {
     for (const mesh of meshes) {
       const count: number = mesh.positions.length / 3;
       if (keepPhysical) {
-        resolveMeshPhysicalVertices(mesh);
+        resolveMeshPhysicalVerticesMath(mesh);
         for (let vertex: number = 0; vertex < count; vertex++) {
           const reference: number | null =
             mesh.physicalVertices?.vertices[vertex] ?? null;
@@ -5761,7 +5779,7 @@ export namespace AutoMovieEngineGeometry {
       skin: null,
       ...(keepPhysical ? { physicalVertices } : {}),
     };
-    if (keepPhysical) resolveMeshPhysicalVertices(result);
+    if (keepPhysical) resolveMeshPhysicalVerticesMath(result);
     return result;
   }
 
@@ -7811,7 +7829,7 @@ export namespace AutoMovieEngineGeometry {
     if (mesh.skin !== null)
       throw new Error("procedural mesh transform does not accept skinning");
     const triangles: number[] = triangleIndicesOf(mesh, "mesh transform");
-    if (mesh.physicalVertices !== undefined) resolveMeshPhysicalVertices(mesh);
+    if (mesh.physicalVertices !== undefined) resolveMeshPhysicalVerticesMath(mesh);
     const translation: IAutoMovieVector3 = transform.translation ?? {
       x: 0,
       y: 0,
@@ -7935,7 +7953,7 @@ export namespace AutoMovieEngineGeometry {
           }),
     };
     if (result.physicalVertices !== undefined)
-      resolveMeshPhysicalVertices(result);
+      resolveMeshPhysicalVerticesMath(result);
     return result;
   }
 }
@@ -7978,7 +7996,7 @@ function writeAreaVector(
   out[1] = products[2]! - products[3]!;
   out[2] = products[4]! - products[5]!;
   return ![ux, uy, uz, vx, vy, vz, ...products, out[0], out[1], out[2]].some(
-    overflowsBinary64,
+    overflowsBinary64Math,
   );
 }
 
@@ -8068,7 +8086,7 @@ function assertRayTrial(
   c: number,
   triangle: number,
 ): void {
-  if (overflowsBinary64(a) || overflowsBinary64(b) || overflowsBinary64(c))
+  if (overflowsBinary64Math(a) || overflowsBinary64Math(b) || overflowsBinary64Math(c))
     throw new Error(
       `Ray casting arithmetic overflows for triangle ${triangle}.`,
     );
@@ -8269,9 +8287,9 @@ interface IResidentTriangle extends IAutoMovieMeshQueryHierarchy.IEntry {
  */
 function finiteVertex(p: IAutoMovieVector3): boolean {
   return !(
-    overflowsBinary64(p.x) ||
-    overflowsBinary64(p.y) ||
-    overflowsBinary64(p.z)
+    overflowsBinary64Math(p.x) ||
+    overflowsBinary64Math(p.y) ||
+    overflowsBinary64Math(p.z)
   );
 }
 
@@ -8366,7 +8384,7 @@ function cross(a: readonly number[], b: readonly number[]): number[] {
 
 function unit(vector: readonly number[]): number[] {
   const length: number = Math.hypot(...vector);
-  if (length <= 0 || overflowsBinary64(length))
+  if (length <= 0 || overflowsBinary64Math(length))
     throw new Error(
       "Signed mesh features need nonzero normals without overflow.",
     );
@@ -8576,7 +8594,7 @@ function clip(polygon: Point[], normal: Point, constant: number): Point[] {
     const db: number = normal[0] * b[0] + normal[1] * b[1] - constant;
     // Detects overflow of this code's own signed distances, not an invalid
     // input.
-    if (overflowsBinary64(da) || overflowsBinary64(db))
+    if (overflowsBinary64Math(da) || overflowsBinary64Math(db))
       throw new Error("Radial site clipping exceeds finite arithmetic");
     if (da <= 0) result.push(a);
     if ((da < 0 && db > 0) || (db < 0 && da > 0)) {
@@ -8589,7 +8607,7 @@ function clip(polygon: Point[], normal: Point, constant: number): Point[] {
         (1 - t) * a[1] + t * b[1],
       ];
       // Detects overflow of this code's own crossing, not an invalid input.
-      if (overflowsBinary64(point[0]) || overflowsBinary64(point[1]))
+      if (overflowsBinary64Math(point[0]) || overflowsBinary64Math(point[1]))
         throw new Error("Radial site clipping exceeds finite arithmetic");
       result.push(point);
     }
@@ -8705,7 +8723,7 @@ function integrate(
         const denominator: number = first[0] * last[0] + first[1] * last[1];
         // Detects overflow of this code's own flux terms, not an invalid
         // input.
-        if (overflowsBinary64(numerator) || overflowsBinary64(denominator))
+        if (overflowsBinary64Math(numerator) || overflowsBinary64Math(denominator))
           throw new Error("Radial exterior flux exceeds finite arithmetic");
         result.integral += exterior * Math.atan2(numerator, denominator);
       }
@@ -8751,9 +8769,9 @@ function segmentTriangleDistance(
   return Math.min(
     pointTriangleDistance(a, p, q, r),
     pointTriangleDistance(b, p, q, r),
-    segmentSegmentDistance(a, b, p, q),
-    segmentSegmentDistance(a, b, q, r),
-    segmentSegmentDistance(a, b, r, p),
+    segmentSegmentDistanceMath(a, b, p, q),
+    segmentSegmentDistanceMath(a, b, q, r),
+    segmentSegmentDistanceMath(a, b, r, p),
   );
 }
 
@@ -8783,9 +8801,9 @@ function pointTriangleDistance(
     if (inside(foot, p, q, r, n)) return Math.abs(height) * Math.sqrt(area);
   }
   return Math.min(
-    pointSegmentDistance(x, p, q),
-    pointSegmentDistance(x, q, r),
-    pointSegmentDistance(x, r, p),
+    pointSegmentDistanceMath(x, p, q),
+    pointSegmentDistanceMath(x, q, r),
+    pointSegmentDistanceMath(x, r, p),
   );
 }
 
@@ -8977,8 +8995,8 @@ function triangles(
     const a: number[] = points[0]!;
     const b: number[] = points[1]!;
     const c: number[] = points[2]!;
-    const area: number = orient2d(a, b, c);
-    if (overflowsBinary64(area))
+    const area: number = orient2dMath(a, b, c);
+    if (overflowsBinary64Math(area))
       throw new Error("Mesh clearance projected area must remain finite.");
     result.push({
       points,
@@ -9003,8 +9021,8 @@ function barycentric(triangle: MeasureMeshClearanceIProjectedTriangle, p: number
   const a: number[] = triangle.points[0]!;
   const b: number[] = triangle.points[1]!;
   const c: number[] = triangle.points[2]!;
-  const beta: number = orient2d(a, p, c) / triangle.area;
-  const gamma: number = orient2d(a, b, p) / triangle.area;
+  const beta: number = orient2dMath(a, p, c) / triangle.area;
+  const gamma: number = orient2dMath(a, b, p) / triangle.area;
   return [1 - beta - gamma, beta, gamma];
 }
 
@@ -9032,8 +9050,8 @@ function measureMeshClearanceClip(points: number[][], triangle: MeasureMeshClear
     polygon = clipPlanarPolygonEdge(
       polygon,
       (point: number[]): number => {
-        const distance: number = sign * orient2d(a, b, point);
-        if (overflowsBinary64(distance))
+        const distance: number = sign * orient2dMath(a, b, point);
+        if (overflowsBinary64Math(distance))
           throw new Error("Mesh clearance clipping must remain finite.");
         return distance;
       },
@@ -9087,7 +9105,7 @@ function place(origin: number, terms: readonly number[]): number {
     sum += term;
     // Detects overflow of this code's own placement terms, not an invalid
     // input.
-    if (overflowsBinary64(term) || overflowsBinary64(sum))
+    if (overflowsBinary64Math(term) || overflowsBinary64Math(sum))
       throw new Error("Surface placement overflows its coordinates.");
   }
   return sum;
@@ -9452,7 +9470,7 @@ interface ISurfaceUvFrameResult {
 function profileHull(
   profile: readonly IAutoMovieProfilePoint[],
 ): IAutoMovieProfilePoint[] {
-  const hull: IAutoMovieProfilePoint[] = convexHull2D(
+  const hull: IAutoMovieProfilePoint[] = convexHull2DMath(
     profile.map(
       (point: IAutoMovieProfilePoint): IAutoMovieVector3 => ({
         x: point.x,
@@ -9493,7 +9511,7 @@ function exactSignedVolume(
       positions[c]!,
       positions[c + 1]!,
       positions[c + 2]!,
-    ].map(decomposeFiniteBinary64);
+    ].map(decomposeFiniteBinary64Math);
     for (const [i, j, k, sign] of DETERMINANT_PRODUCTS) {
       const u = coordinates[i]!,
         v = coordinates[j]!,
@@ -10577,7 +10595,7 @@ interface IRefineSubdivisionLevelUvs {
  * Refuse a point sum of this code's own that overflowed binary64.
  */
 function overflowed(value: number): void {
-  if (overflowsBinary64(value))
+  if (overflowsBinary64Math(value))
     throw new Error("Catmull-Clark subdivision arithmetic must remain finite");
 }
 
@@ -10876,7 +10894,7 @@ function tessellatePolygons(
     const index: number = positions.length / 3;
     positions.push(
       point.x,
-      surfaceHeightAt(surface, point.x, point.z),
+      surfaceHeightAtSpace(surface, point.x, point.z),
       point.z,
     );
     vertexByPlan.set(key, index);
@@ -10935,10 +10953,10 @@ function inverseScaleDirection(
 ): IAutoMovieVector3 {
   const ratios: IScaledRatio[] = (["x", "y", "z"] as const).map(
     (axis: "x" | "y" | "z"): IScaledRatio => {
-      const numerator: IAutoMovieBinary64Dyadic = decomposeFiniteBinary64(
+      const numerator: IAutoMovieBinary64Dyadic = decomposeFiniteBinary64Math(
         normal[axis],
       );
-      const denominator: IAutoMovieBinary64Dyadic = decomposeFiniteBinary64(
+      const denominator: IAutoMovieBinary64Dyadic = decomposeFiniteBinary64Math(
         scale[axis],
       );
       return {

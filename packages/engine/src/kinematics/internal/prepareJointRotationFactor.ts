@@ -8,7 +8,9 @@ import type {
 
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineRigAngle } from "../../rom/internal/AutoMovieEngineRigAngle";
-import type { jointToQuaternionOnBasis } from "./jointToQuaternionOnBasis";
+import type {
+  jointToQuaternionOnBasisKinematicsJointRotation,
+} from "./jointToQuaternionOnBasisKinematicsJointRotation";
 
 /*
  * Prepare one query's admitted clinical-to-axis-angle factor on a fixed axis.
@@ -121,7 +123,7 @@ export namespace prepareJointRotationFactor {
     /*
      * Borrowed immutable rig coordinates, at most two per axis.
      */
-    fixedAngles?: jointToQuaternionOnBasis.IFixedAngles;
+    fixedAngles?: jointToQuaternionOnBasisKinematicsJointRotation.IFixedAngles;
     /*
      * The factors of the declared angles, at most two per axis.
      */
@@ -142,7 +144,7 @@ export namespace prepareJointRotationFactor {
    */
   export function operation(
     basis: IAutoMovieJointAxes,
-    fixedAngles?: jointToQuaternionOnBasis.IFixedAngles,
+    fixedAngles?: jointToQuaternionOnBasisKinematicsJointRotation.IFixedAngles,
   ): IOperation {
     const axisReaders: IOperation["axisReaders"] = {
       flexion: AutoMovieEngineQuaternion.prepareAxisAngle(basis.flexion),
@@ -162,7 +164,7 @@ export namespace prepareJointRotationFactor {
     const fixedFactors: Partial<Record<ClinicalAxis, IFixedReadings>> = {};
     const identityMasks: Partial<Record<ClinicalAxis, number>> = {};
     for (const key of ["flexion", "abduction", "twist"] as const) {
-      const declared: jointToQuaternionOnBasis.IFixedAngles[ClinicalAxis] =
+      const declared: jointToQuaternionOnBasisKinematicsJointRotation.IFixedAngles[ClinicalAxis] =
         fixedAngles[key];
       if (declared === undefined) continue;
       const readings: IFixedReadings = [];
@@ -210,7 +212,7 @@ function fixedFactor(
   angle: number,
   read: (angleDeg: number) => IAutoMovieQuaternion,
 ): IAutoMovieQuaternion {
-  const declared: jointToQuaternionOnBasis.IFixedAngles[ClinicalAxis] =
+  const declared: jointToQuaternionOnBasisKinematicsJointRotation.IFixedAngles[ClinicalAxis] =
     operation.fixedAngles?.[key];
   if (declared === undefined) return read(angle);
   const index: 0 | 1 | null = Object.is(angle, declared[0])

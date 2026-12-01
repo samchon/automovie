@@ -31,21 +31,41 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieEngineKinematicsChains } from "../kinematics/AutoMovieEngineKinematicsChains";
-import { contactMask as contactMaskImplementation } from "./internal/contactMask";
-import { pinStanceTargets as pinStanceTargetsImplementation } from "./internal/pinStanceTargets";
-import { placeChainPlant as placeChainPlantImplementation } from "./internal/placeChainPlant";
-import { plantStanceFeet as plantStanceFeetImplementation } from "./internal/plantStanceFeet";
-import { prepareChainConstants as prepareChainConstantsImplementation } from "./internal/prepareChainConstants";
-import { prepareChainRigConstants as prepareChainRigConstantsImplementation } from "./internal/prepareChainRigConstants";
-import { rekeyPlantedFeet as rekeyPlantedFeetImplementation } from "./internal/rekeyPlantedFeet";
-import { solvePreparedChainPlant as solvePreparedChainPlantImplementation } from "./internal/solvePreparedChainPlant";
+import {
+  contactMaskMotionPlanting,
+} from "./internal/contactMaskMotionPlanting";
+import {
+  pinStanceTargetsMotionPlanting,
+} from "./internal/pinStanceTargetsMotionPlanting";
+import {
+  placeChainPlantMotionPlanting,
+} from "./internal/placeChainPlantMotionPlanting";
+import {
+  plantStanceFeetMotionPlanting,
+} from "./internal/plantStanceFeetMotionPlanting";
+import {
+  prepareChainConstantsMotionPlanting,
+} from "./internal/prepareChainConstantsMotionPlanting";
+import {
+  prepareChainRigConstantsMotionPlanting,
+} from "./internal/prepareChainRigConstantsMotionPlanting";
+import {
+  rekeyPlantedFeetMotionPlanting,
+} from "./internal/rekeyPlantedFeetMotionPlanting";
+import {
+  solvePreparedChainPlantMotionPlanting,
+} from "./internal/solvePreparedChainPlantMotionPlanting";
 import type { AutoMovieEngineMotionKinematics } from "./AutoMovieEngineMotionKinematics";
 import type { AutoMovieEngineKinematics } from "../kinematics/AutoMovieEngineKinematics";
 import { AutoMovieEngineDefaultJointAxes } from "../kinematics/AutoMovieEngineDefaultJointAxes";
-import { normalizeJointAxes } from "../kinematics/internal/normalizeJointAxes";
+import {
+  normalizeJointAxesKinematics,
+} from "../kinematics/internal/normalizeJointAxesKinematics";
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
-import { getConstraint } from "../rom/internal/getConstraint";
+import {
+  getConstraintKinematics,
+} from "../rom/internal/getConstraintKinematics";
 import { resolveBoneMap } from "./internal/resolveBoneMap";
 import { resolveChainEffectorBaseRotation } from "./internal/resolveChainEffectorBaseRotation";
 import { resolvePreparedChainLower } from "./internal/resolvePreparedChainLower";
@@ -69,14 +89,14 @@ export namespace AutoMovieEngineMotionPlanting {
 
   /** Classify resolved effector samples as stance relative to sampled ground. */
   export function contactMask(props: IAutoMovieContactMask.IProps): boolean[] {
-    return contactMaskImplementation(props);
+    return contactMaskMotionPlanting(props);
   }
 
   /** Pin each supported leg stance run to one model-frame contact. */
   export function pinStanceTargets(
     props: IAutoMoviePinStanceTargets.IProps,
   ): IAutoMoviePinStanceTargets.IResult {
-    return pinStanceTargetsImplementation(props);
+    return pinStanceTargetsMotionPlanting(props);
   }
 
   /**
@@ -95,7 +115,7 @@ export namespace AutoMovieEngineMotionPlanting {
   export function plantStanceFeet(
     props: IPlantStanceFeetProps,
   ): IAutoMoviePlantedFeet {
-    return plantStanceFeetImplementation(props);
+    return plantStanceFeetMotionPlanting(props);
   }
 
   /**
@@ -118,7 +138,7 @@ export namespace AutoMovieEngineMotionPlanting {
   export function rekeyPlantedFeet(
     props: IRekeyPlantedFeetProps,
   ): IAutoMovieKeyframe[] {
-    return rekeyPlantedFeetImplementation(props);
+    return rekeyPlantedFeetMotionPlanting(props);
   }
 
   /** Constants prepared once for a rig and reused under any parent pose. */
@@ -204,7 +224,7 @@ export namespace AutoMovieEngineMotionPlanting {
       lower,
       upperDomain: {
         bone: chain.upper,
-        constraint: getConstraint(
+        constraint: getConstraintKinematics(
           chain.upper,
           props.skeleton.bones.find(
             (bone: IAutoMovieBone): boolean => bone.bone === chain.upper,
@@ -213,7 +233,7 @@ export namespace AutoMovieEngineMotionPlanting {
       },
       lowerDomain: {
         bone: chain.lower,
-        constraint: getConstraint(
+        constraint: getConstraintKinematics(
           chain.lower,
           props.skeleton.bones.find(
             (bone: IAutoMovieBone): boolean => bone.bone === chain.lower,
@@ -223,7 +243,7 @@ export namespace AutoMovieEngineMotionPlanting {
       end: effector.worldPosition,
       hinge: AutoMovieEngineQuaternion.rotateVector(
         lower.worldRotation,
-        normalizeJointAxes(
+        normalizeJointAxesKinematics(
           props.jointAxes?.[chain.lower] ?? AutoMovieEngineDefaultJointAxes,
           "prepareChainPlant axes",
         ).flexion,
@@ -245,7 +265,7 @@ export namespace AutoMovieEngineMotionPlanting {
   export function prepareChainConstants(
     props: IPrepareChainConstantsProps,
   ): IChainConstants | null {
-    return prepareChainConstantsImplementation(props);
+    return prepareChainConstantsMotionPlanting(props);
   }
 
   /** Pose-independent records required to prepare a chain rig. */
@@ -263,7 +283,7 @@ export namespace AutoMovieEngineMotionPlanting {
     >,
     fixed: IChainRigConstantsFixed | null,
   ): IChainRigConstants {
-    return prepareChainRigConstantsImplementation(props, fixed);
+    return prepareChainRigConstantsMotionPlanting(props, fixed);
   }
 
   /** Place rig-only chain constants under a pose's parent frame. */
@@ -271,7 +291,7 @@ export namespace AutoMovieEngineMotionPlanting {
     constants: IChainConstants,
     parent: IPlaceChainPlantParent,
   ): IAutoMoviePreparedChainPlant {
-    return placeChainPlantImplementation(constants, parent);
+    return placeChainPlantMotionPlanting(constants, parent);
   }
 
   /** Solve a prepared chain for its target and bend normal. */
@@ -280,7 +300,7 @@ export namespace AutoMovieEngineMotionPlanting {
     rig?: AutoMovieEngineMotionKinematics.IHingedChainFitRig,
     target?: AutoMovieEngineKinematicsChains.ITwoBonePreparedTarget,
   ): IAutoMovieSolvedChainPlant | null {
-    return solvePreparedChainPlantImplementation(props, rig, target);
+    return solvePreparedChainPlantMotionPlanting(props, rig, target);
   }
 
   /** Resolve the effector reached by candidate joints on a prepared chain. */

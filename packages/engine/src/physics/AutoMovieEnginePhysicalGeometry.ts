@@ -8,7 +8,9 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
-import { physicalShapeBoundsImplementation as Bounds } from "./internal/physicalShapeBoundsImplementation";
+import {
+  physicalShapeBoundsImplementation,
+} from "./internal/physicalShapeBoundsImplementation";
 import { AutoMovieEnginePhysics } from "./AutoMovieEnginePhysics";
 
 /** Prepares convex collision queries without a dynamics world. */
@@ -36,9 +38,9 @@ export namespace AutoMovieEnginePhysicalGeometry {
         if (prediction < 0)
           throw new Error("Invalid physical contact query time or prediction");
         const boundsA: IAutoMoviePhysicalShapeBounds.IResult =
-          Bounds.physicalShapeBounds(a.pose, a.shape);
+          physicalShapeBoundsImplementation.physicalShapeBounds(a.pose, a.shape);
         const boundsB: IAutoMoviePhysicalShapeBounds.IResult =
-          Bounds.physicalShapeBounds(b.pose, b.shape);
+          physicalShapeBoundsImplementation.physicalShapeBounds(b.pose, b.shape);
         if (
           AXES.some(
             (axis: keyof IAutoMovieVector3): boolean =>
@@ -81,7 +83,7 @@ export namespace AutoMovieEnginePhysicalGeometry {
         };
       },
       minimumY: (collider: IAutoMoviePreparePhysicalGeometry.ICollider): number =>
-        Bounds.physicalShapeBounds(collider.pose, collider.shape).min.y,
+        physicalShapeBoundsImplementation.physicalShapeBounds(collider.pose, collider.shape).min.y,
       project: (
         collider: IAutoMoviePreparePhysicalGeometry.ICollider,
         point: IAutoMovieVector3,

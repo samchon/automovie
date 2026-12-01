@@ -13,8 +13,12 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { jointToQuaternionOnBasis } from "../../kinematics/internal/jointToQuaternionOnBasis";
-import type { twoBoneChainArticulation } from "../../kinematics/internal/twoBoneChainArticulation";
+import {
+  jointToQuaternionOnBasisKinematicsJointRotation,
+} from "../../kinematics/internal/jointToQuaternionOnBasisKinematicsJointRotation";
+import type {
+  twoBoneChainArticulationKinematicsChains,
+} from "../../kinematics/internal/twoBoneChainArticulationKinematicsChains";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import { AutoMovieEnginePlantResidualEpsilon } from "../AutoMovieEnginePlantResidualEpsilon";
 import {
@@ -23,7 +27,9 @@ import {
 } from "./fitHingedChainBend";
 import type { prepareChainFit } from "./prepareChainFit";
 import { resolvePreparedChainLower } from "./resolvePreparedChainLower";
-import { solvePreparedChainPlant } from "./solvePreparedChainPlant";
+import {
+  solvePreparedChainPlantMotionPlanting,
+} from "./solvePreparedChainPlantMotionPlanting";
 import { AutoMovieEngineMotionPlanting } from "../AutoMovieEngineMotionPlanting";
 
 /*
@@ -59,20 +65,20 @@ export function fitChainBend(
     bendNormal: undefined,
   };
   let targetPreparation:
-    | twoBoneChainArticulation.IPreparedTarget
+    | twoBoneChainArticulationKinematicsChains.IPreparedTarget
     | null
     | undefined;
   function solve(
     bendNormal?: IAutoMovieVector3,
   ): IAutoMovieSolvedChainPlant | null {
     if (targetPreparation === undefined) {
-      const source: twoBoneChainArticulation.IPrepared | null =
+      const source: twoBoneChainArticulationKinematicsChains.IPrepared | null =
         workspace.articulation();
       targetPreparation = source === null ? null : source.target(props.target);
     }
     if (targetPreparation === null) return null;
     solveProps.bendNormal = bendNormal;
-    return solvePreparedChainPlant(
+    return solvePreparedChainPlantMotionPlanting(
       solveProps,
       workspace.rig,
       targetPreparation,
@@ -84,7 +90,7 @@ export function fitChainBend(
   // not the reach shorter than 1e-6), whatever the bend plane; a chain
   // without one keeps its pose. The pole candidate itself is solved below,
   // only when the hinged candidate is not the answer.
-  const source: twoBoneChainArticulation.IPrepared | null =
+  const source: twoBoneChainArticulationKinematicsChains.IPrepared | null =
     workspace.articulation();
   targetPreparation = source === null ? null : source.target(props.target);
   if (targetPreparation === null) return { pose: props.pose, seed: null };
@@ -113,7 +119,7 @@ export function fitChainBend(
     );
     const upperFrame: IAutoMovieRestFrame | undefined =
       props.restFrames?.[upper.bone];
-    composeUpper ??= jointToQuaternionOnBasis.prepare(upperBasis, upperFrame);
+    composeUpper ??= jointToQuaternionOnBasisKinematicsJointRotation.prepare(upperBasis, upperFrame);
     const upperRotation: IAutoMovieQuaternion = composeUpper(upper);
     const lowerBasis: IAutoMovieJointAxes = workspace.rig.jointBasis(
       lower.bone,
@@ -121,7 +127,7 @@ export function fitChainBend(
     );
     const lowerFrame: IAutoMovieRestFrame | undefined =
       props.restFrames?.[lower.bone];
-    composeLower ??= jointToQuaternionOnBasis.prepare(lowerBasis, lowerFrame);
+    composeLower ??= jointToQuaternionOnBasisKinematicsJointRotation.prepare(lowerBasis, lowerFrame);
     const lowerRotation: IAutoMovieQuaternion = composeLower(lower);
     const candidateResidual: number = AutoMovieEngineVector3.distance(
       AutoMovieEngineMotionPlanting.resolvePreparedChainEffector(

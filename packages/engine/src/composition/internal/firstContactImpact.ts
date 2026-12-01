@@ -1,5 +1,5 @@
 import type { IAutoMovieResolveContactEvents } from "@automovie/interface";
-import { bracketedRoot } from "../../math/internal/bracketedRoot";
+import { bracketedRootMath } from "../../math/internal/bracketedRootMath";
 import { sampleContactWeapon } from "./sampleContactWeapon";
 
 /*
@@ -445,7 +445,7 @@ export namespace firstContactImpact {
               inside,
               within,
             ];
-            bracketedRoot(
+            bracketedRootMath(
               (seconds: number): number =>
                 seconds === ends[0]
                   ? ends[1]

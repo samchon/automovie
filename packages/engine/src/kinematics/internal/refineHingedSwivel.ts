@@ -1,4 +1,4 @@
-import { bracketedMinimum } from "../../math/internal/bracketedMinimum";
+import { bracketedMinimumMath } from "../../math/internal/bracketedMinimumMath";
 import { AutoMovieEngineHingedArmSwivel } from "../AutoMovieEngineHingedArmSwivel";
 import { hingedSwivelAhead } from "./hingedSwivelAhead";
 import type { hingedSwivelBounded } from "./hingedSwivelBounded";
@@ -37,7 +37,7 @@ export function refineHingedSwivel<T extends hingedSwivelBounded.IScore>(
   // Brent's search stops once its bracket is at most four times its
   // tolerance, so a quarter of golden section's final width keeps it no wider.
   const width: number = 2 * half * AutoMovieEngineHingedArmSwivel.GOLDEN ** passes;
-  return bracketedMinimum.ordered<T>({
+  return bracketedMinimumMath.ordered<T>({
     probe,
     better,
     value: (candidate: T): number =>

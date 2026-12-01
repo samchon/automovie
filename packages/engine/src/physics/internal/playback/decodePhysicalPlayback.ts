@@ -3,7 +3,7 @@ import type {
   IAutoMoviePhysicalPlayback,
 } from "@automovie/interface";
 
-import { AutoMovieEnginePhysicsCache as Cache } from "../../AutoMovieEnginePhysicsCache";
+import { AutoMovieEnginePhysicsCache } from "../../AutoMovieEnginePhysicsCache";
 import { admitPhysicalPlaybackMetadata } from "../admitPhysicalPlaybackMetadata";
 
 /*
@@ -48,7 +48,7 @@ export async function decodePhysicalPlayback(
   );
   if (
     header.format !== 2 ||
-    header.protocol !== Cache.protocol ||
+    header.protocol !== AutoMovieEnginePhysicsCache.protocol ||
     header.identity !== expectedIdentity ||
     header.rate <= 0 ||
     header.duration <= 0 ||

@@ -5,7 +5,9 @@ import type {
   IAutoMovieSolvePreparedChainPlantProps,
 } from "@automovie/interface";
 
-import { jointToQuaternion } from "../../kinematics/internal/jointToQuaternion";
+import {
+  jointToQuaternionKinematics,
+} from "../../kinematics/internal/jointToQuaternionKinematics";
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import {
   type IResolvePreparedChainLowerProps,
@@ -111,7 +113,7 @@ function read(props: IProps): IReading {
       continue;
     const articulation: IAutoMovieQuaternion =
       props.rig === undefined
-        ? jointToQuaternion(
+        ? jointToQuaternionKinematics(
             joint,
             props.jointAxes?.[joint.bone],
             props.restFrames?.[joint.bone],

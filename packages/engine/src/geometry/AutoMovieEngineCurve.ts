@@ -60,20 +60,26 @@ import {
   type IAutoMovieBinary64Dyadic,
   type IAutoMovieMesh,
 } from "@automovie/interface";
-import { tessellateBicubicAtlas64 as tessellateBicubicAtlas64Implementation } from "./curve/internal/tessellateBicubicAtlas64";
-import { tessellateLocalHermite64 as tessellateLocalHermite64Implementation } from "./curve/internal/tessellateLocalHermite64";
+import {
+  tessellateBicubicAtlas64Curve,
+} from "./curve/internal/tessellateBicubicAtlas64Curve";
+import {
+  tessellateLocalHermite64Curve,
+} from "./curve/internal/tessellateLocalHermite64Curve";
 import { AutoMovieEngineSolidVector } from "./AutoMovieEngineSolidVector";
 import { AutoMovieEngineCurveMath64 } from "./AutoMovieEngineCurveMath64";
 import { AutoMovieEngineBernsteinSubdivision64 } from "./AutoMovieEngineBernsteinSubdivision64";
 import { AutoMovieEngineCanonicalBoundary64 } from "./AutoMovieEngineCanonicalBoundary64";
 import { boundBicubicSecondDerivatives64 } from "./curve/internal/boundBicubicSecondDerivatives64";
-import { overflowsBinary64 } from "../math/internal/overflowsBinary64";
+import { overflowsBinary64Math } from "../math/internal/overflowsBinary64Math";
 import { AutoMovieEngineBernsteinAlgebra64 } from "./AutoMovieEngineBernsteinAlgebra64";
 import { AutoMovieEngineContourLoftCurves64 } from "./AutoMovieEngineContourLoftCurves64";
 import { AutoMovieEngineText } from "../text/AutoMovieEngineText";
 import { AutoMovieEngineCurveLengthQuadrature64 } from "./AutoMovieEngineCurveLengthQuadrature64";
 import { AutoMovieEngineLocalHermiteField64 } from "./AutoMovieEngineLocalHermiteField64";
-import { decomposeFiniteBinary64 } from "../math/internal/decomposeFiniteBinary64";
+import {
+  decomposeFiniteBinary64Math,
+} from "../math/internal/decomposeFiniteBinary64Math";
 import { binary64SumProductsSign } from "../math/internal/binary64SumProductsSign";
 import { AutoMovieEngineContourSlit64 } from "./AutoMovieEngineContourSlit64";
 
@@ -993,7 +999,7 @@ export namespace AutoMovieEngineCurve {
           : undefined);
       if (
         side >= 0 &&
-        (requested === undefined || overflowsBinary64(requested.value))
+        (requested === undefined || overflowsBinary64Math(requested.value))
       )
         throw new Error(
           "canonical edge phase is not representable in this chart",
@@ -1023,7 +1029,7 @@ export namespace AutoMovieEngineCurve {
           value: ReturnType<typeof jet> = jet(p, u, v);
         // Evaluating finite controls can overflow binary64.
         if (
-          position.some(overflowsBinary64) ||
+          position.some(overflowsBinary64Math) ||
           cursor.nextIndex + 1 > Number.MAX_SAFE_INTEGER
         )
           throw new Error("Unrepresentable canonical boundary vertex");
@@ -1069,7 +1075,7 @@ export namespace AutoMovieEngineCurve {
       }
       const value: ReturnType<typeof jet> = jet(owner.patch, owner.u, owner.v);
       position ??= value.position;
-      if (position.some(overflowsBinary64))
+      if (position.some(overflowsBinary64Math))
         throw new Error("overflowed generated position");
       if (cursor.nextIndex + 1 > Number.MAX_SAFE_INTEGER)
         throw new Error("resource-unprocessed: global vertex index exhausted");
@@ -1229,7 +1235,7 @@ export namespace AutoMovieEngineCurve {
         for (let i: number = 0; i < n; i++) {
           work[i] = work[i]! + t * (work[i + 1]! - work[i]!);
           // Detects overflow of this code's own step, not an invalid input.
-          if (overflowsBinary64(work[i]!)) return Infinity;
+          if (overflowsBinary64Math(work[i]!)) return Infinity;
         }
       return work[0]!;
     }
@@ -1245,7 +1251,7 @@ export namespace AutoMovieEngineCurve {
       const differences: number[] = difference(coefficients);
       // Overflow of this code's own differences or evaluation, never an invalid
       // input, selects the rescaled retry.
-      const derivative: number = differences.some(overflowsBinary64)
+      const derivative: number = differences.some(overflowsBinary64Math)
         ? Infinity
         : casteljau(differences);
       if (point !== Infinity && derivative !== Infinity)
@@ -1307,22 +1313,22 @@ export namespace AutoMovieEngineCurve {
         // Overflow of this code's own products selects the divided form; these
         // tests never judge an input and run before opposite infinities meet.
         let numerator: number = Infinity;
-        if (!overflowsBinary64(square)) {
+        if (!overflowsBinary64Math(square)) {
           const forward: number = product(d[k], q);
           const backward: number = product(p[k], dq);
-          if (!overflowsBinary64(forward) && !overflowsBinary64(backward))
+          if (!overflowsBinary64Math(forward) && !overflowsBinary64Math(backward))
             numerator = forward - backward;
         }
         // Divide by the positive denominator before combining terms when
         // homogeneous products exceed their binary64 range.
-        d[k] = overflowsBinary64(numerator)
+        d[k] = overflowsBinary64Math(numerator)
           ? quotient(d[k], q) - product(point, quotient(dq, q))
           : quotient(numerator, square);
         p[k] = point;
       }
     }
     // Detects overflow of this code's own evaluation, not an invalid input.
-    if (p.some(overflowsBinary64) || d.some(overflowsBinary64))
+    if (p.some(overflowsBinary64Math) || d.some(overflowsBinary64Math))
       throw new Error("Bernstein point and derivative must remain finite");
     return { point: p, derivative: d };
   }
@@ -1373,7 +1379,7 @@ export namespace AutoMovieEngineCurve {
       const tangent: AutoMovieVector3Tuple = [turn(0), turn(1), turn(2)];
       // Detects overflow of this code's own oval evaluation, not an invalid
       // input.
-      if (point.some(overflowsBinary64) || tangent.some(overflowsBinary64))
+      if (point.some(overflowsBinary64Math) || tangent.some(overflowsBinary64Math))
         throw new Error("Analytic oval point and tangent must remain finite");
       return { point, tangentPerParameter: tangent };
     }
@@ -1425,7 +1431,7 @@ export namespace AutoMovieEngineCurve {
       evaluated.derivative[2] / width,
     ];
     // Detects overflow of this code's own phase scaling, not an invalid input.
-    if (tangent.some(overflowsBinary64))
+    if (tangent.some(overflowsBinary64Math))
       throw new Error("Curve tangent per parameter must remain finite");
     for (const k of [0, 1, 2] as const)
       if (evaluated.derivative[k] !== 0 && tangent[k] === 0)
@@ -2311,7 +2317,7 @@ export namespace AutoMovieEngineCurve {
               coefficients[n]!.sine * Math.sin(n * angle));
           // Detects overflow of this code's own radius sum, not an invalid
           // input.
-          if (overflowsBinary64(radius))
+          if (overflowsBinary64Math(radius))
             throw new Error("Support curve qualifications must remain finite");
         }
         minimum = Math.min(minimum, radius);
@@ -2343,9 +2349,9 @@ export namespace AutoMovieEngineCurve {
         // Detects overflow of this code's own Fourier sums, not an invalid
         // input, before opposite infinities can meet.
         if (
-          overflowsBinary64(h) ||
-          overflowsBinary64(derivative) ||
-          overflowsBinary64(radius)
+          overflowsBinary64Math(h) ||
+          overflowsBinary64Math(derivative) ||
+          overflowsBinary64Math(radius)
         )
           throw new Error("Support curve controls must remain finite");
       }
@@ -2382,7 +2388,7 @@ export namespace AutoMovieEngineCurve {
         // input.
         if (
           controls.some((point: Readonly<AutoMovieVector3Tuple>): boolean =>
-            point.some(overflowsBinary64),
+            point.some(overflowsBinary64Math),
           )
         )
           throw new Error("Support curve controls must remain finite");
@@ -3549,7 +3555,7 @@ export namespace AutoMovieEngineCurve {
       // Every finite binary64 value scaled by 2^1074 is an integer, including
       // subnormals, whose decoded exponent is -1074.
       const { significand, exponent }: IAutoMovieBinary64Dyadic =
-        decomposeFiniteBinary64(x);
+        decomposeFiniteBinary64Math(x);
       return significand << BigInt(exponent + 1074);
     }
     function encode(p: AutoMovieVector3Tuple): [bigint, bigint] {
@@ -4135,9 +4141,9 @@ export namespace AutoMovieEngineCurve {
         // Detects overflow of this code's own edges, products and area, not an
         // invalid input, before opposite infinities can meet.
         if (
-          u.some(overflowsBinary64) ||
-          v.some(overflowsBinary64) ||
-          products.some(overflowsBinary64) ||
+          u.some(overflowsBinary64Math) ||
+          v.some(overflowsBinary64Math) ||
+          products.some(overflowsBinary64Math) ||
           areaMm2 === Infinity ||
           areaMm2 === 0
         ) {
@@ -5340,7 +5346,7 @@ export namespace AutoMovieEngineCurve {
     IAutoMovieBicubicAtlasTessellation64.ISummary,
     void
   > {
-    return yield* tessellateBicubicAtlas64Implementation(input);
+    return yield* tessellateBicubicAtlas64Curve(input);
   }
 
   /**
@@ -5379,7 +5385,7 @@ export namespace AutoMovieEngineCurve {
     IAutoMovieLocalHermiteStream64.ISummary,
     void
   > {
-    return yield* tessellateLocalHermite64Implementation(input);
+    return yield* tessellateLocalHermite64Curve(input);
   }
 }
 
@@ -5478,7 +5484,7 @@ function derivativeOf(
   );
   // Detects overflow of this code's own control differences, which leaves the
   // speed unreadable.
-  if (differences.some((d: number[]): boolean => d.some(overflowsBinary64)))
+  if (differences.some((d: number[]): boolean => d.some(overflowsBinary64Math)))
     throw new Error("Cubic speed integration overflow");
   return (t: number): Readonly<AutoMovieVector3Tuple> => {
     const s: number = 1 - t;

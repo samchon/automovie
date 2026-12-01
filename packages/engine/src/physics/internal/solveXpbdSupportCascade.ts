@@ -1,5 +1,5 @@
 import type { AutoMovieEnginePhysics } from "../AutoMovieEnginePhysics";
-import { solveXpbdSupportLevels as Levels } from "./solveXpbdSupportLevels";
+import { solveXpbdSupportLevels } from "./solveXpbdSupportLevels";
 import { AutoMovieEngineXpbdSupportRows } from "../AutoMovieEngineXpbdSupportRows";
 import type { AutoMovieEngineXpbdArticulation } from "../AutoMovieEngineXpbdArticulation";
 
@@ -194,7 +194,7 @@ function cascade(
   );
   function weigh(from: number, to: number): number[] {
     return new Array<number>(count)
-      .fill(Levels.REGULARIZATION)
+      .fill(solveXpbdSupportLevels.REGULARIZATION)
       .map((value: number, i: number): number =>
         i >= from && i < to ? 1 : value,
       );

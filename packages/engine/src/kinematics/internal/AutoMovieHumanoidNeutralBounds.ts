@@ -1,6 +1,6 @@
 import type {
   IAutoMoviePhysicalSegment,
-  IAutoMoviePhysicalProfile as P,
+  IAutoMoviePhysicalProfile,
 } from "@automovie/interface";
 
 import { physicalShapeBoundsImplementation } from "../../physics/internal/physicalShapeBoundsImplementation";
@@ -17,7 +17,7 @@ export namespace AutoMovieHumanoidNeutralBounds {
    * Start a bounds epoch, measuring each segment of the profile once.
    */
   export function prepare(
-    profile: P,
+    profile: IAutoMoviePhysicalProfile,
   ): AutoMovieEngineKinematics.IPreparedHumanoidNeutralBounds {
     const bounds: Map<
       IAutoMoviePhysicalSegment,
@@ -32,7 +32,7 @@ export namespace AutoMovieHumanoidNeutralBounds {
    * Read fresh independent vectors, optionally sharing a live epoch.
    */
   export function read(
-    profile: P,
+    profile: IAutoMoviePhysicalProfile,
     segment: IAutoMoviePhysicalSegment,
     handle?: AutoMovieEngineKinematics.IPreparedHumanoidNeutralBounds,
   ): AutoMovieEngineKinematics.IHumanoidNeutralBounds {

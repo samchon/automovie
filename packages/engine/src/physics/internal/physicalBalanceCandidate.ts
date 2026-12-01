@@ -6,8 +6,8 @@ import type {
 
 import { AutoMovieEnginePhysicalBalance } from "../AutoMovieEnginePhysicalBalance";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
-import { convexHull2D } from "../../math/internal/convexHull2D";
-import { physicalBalanceAssessment as Assessment } from "./physicalBalanceAssessment";
+import { convexHull2DMath } from "../../math/internal/convexHull2DMath";
+import { physicalBalanceAssessment } from "./physicalBalanceAssessment";
 
 /*
  * One limb's recovery step (`AutoMovieEnginePhysicalBalance.assess`): where it lands,
@@ -113,7 +113,7 @@ export namespace physicalBalanceCandidate {
     // agree (Khadiv et al. 2017, Section III-B). A step that stops the body
     // puts the foot's centre on that capture point, clamped to the reach.
     const holding: IAutoMovieVector3[] = held(
-      convexHull2D(
+      convexHull2DMath(
         input.supports
           .filter(
             (other: (typeof input.supports)[number]): boolean =>
@@ -169,7 +169,7 @@ export namespace physicalBalanceCandidate {
     // The new support with this limb's patch moved to a target.
     function after(target: IAutoMovieVector3): IAutoMovieVector3[] {
       return held(
-        convexHull2D([
+        convexHull2DMath([
           ...rest,
           ...support.points.map(
             (p: IAutoMovieVector3): IAutoMovieVector3 => ({
@@ -229,7 +229,7 @@ export namespace physicalBalanceCandidate {
       let near: number = 0;
       let far: number = input.maximumStep;
       if (AutoMovieEnginePhysicalBalance.excess(after(step(far)), xi) > 0) return step(far);
-      while (far - near > Assessment.SETTLED) {
+      while (far - near > physicalBalanceAssessment.SETTLED) {
         const middle: number = (near + far) / 2;
         if (AutoMovieEnginePhysicalBalance.excess(after(step(middle)), xi) <= 0) far = middle;
         else near = middle;
@@ -246,7 +246,7 @@ export namespace physicalBalanceCandidate {
     let target: IAutoMovieVector3 = { ...capturePoint };
     let landing: IAutoMovieVector3 = { ...capturePoint };
     let length: number = 0;
-    for (let pass: number = 0; pass < Assessment.PASSES; pass++) {
+    for (let pass: number = 0; pass < physicalBalanceAssessment.PASSES; pass++) {
       const before: IAutoMovieVector3 = target;
       landing = AutoMovieEnginePhysicalBalance.diverge(
         capturePoint,
@@ -267,7 +267,7 @@ export namespace physicalBalanceCandidate {
         y: landing.y,
         z: support.position.z + travel.z * scale,
       };
-      if (Math.hypot(target.x - before.x, target.z - before.z) <= Assessment.SETTLED)
+      if (Math.hypot(target.x - before.x, target.z - before.z) <= physicalBalanceAssessment.SETTLED)
         break;
     }
     // One-step capture with finite feet (Koolen et al., Eq. 25): this
@@ -277,7 +277,7 @@ export namespace physicalBalanceCandidate {
     // Section III-B: viability is soft). Without a step time only a step
     // within reach captures.
     const violation: number = AutoMovieEnginePhysicalBalance.excess(after(target), landing);
-    const viable: boolean = violation <= Assessment.SETTLED;
+    const viable: boolean = violation <= physicalBalanceAssessment.SETTLED;
     if (!timing && !viable) return [];
     // A limb whose remaining supports already hold the commanded centre
     // of pressure gives up its load at once; another first has the

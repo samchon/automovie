@@ -21,7 +21,9 @@ import type { AutoMovieEnginePhysicalBalanceTypes } from "./AutoMovieEnginePhysi
 import type { AutoMovieEngineXpbdBody } from "./AutoMovieEngineXpbdBody";
 import { type AutoMovieEngineXpbdWorld } from "./AutoMovieEngineXpbdWorld";
 import type { IAutoMovieEnginePhysicalBalanceTrace } from "./IAutoMovieEnginePhysicalBalanceTrace";
-import { physicalBalanceAssessment as Assessment } from "./internal/physicalBalanceAssessment";
+import {
+  physicalBalanceAssessment,
+} from "./internal/physicalBalanceAssessment";
 import { physicalAuthoredCapture } from "./internal/physicalAuthoredCapture";
 import { AutoMovieEnginePhysicalSupportCollector } from "./AutoMovieEnginePhysicalSupportCollector";
 import { AutoMovieEnginePhysicalSupportSole } from "./AutoMovieEnginePhysicalSupportSole";
@@ -33,7 +35,7 @@ import { physicalBalanceSettleImplementation } from "./internal/physicalBalanceS
 import type { IAutoMovieStepPlanner } from "@automovie/interface";
 import { AutoMovieEnginePhysicalStanceSeat } from "./AutoMovieEnginePhysicalStanceSeat";
 import { AutoMovieEnginePhysicalStanceSupport } from "./AutoMovieEnginePhysicalStanceSupport";
-import { convexHull2D } from "../math/internal/convexHull2D";
+import { convexHull2DMath } from "../math/internal/convexHull2DMath";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import { physicalBalancePair } from "./internal/physicalBalancePair";
 import { physicalBalanceCandidate } from "./internal/physicalBalanceCandidate";
@@ -70,7 +72,7 @@ export namespace AutoMovieEnginePhysicalBalance {
    * time: 10 sqrt(3) / 3 (Flash and Hogan 1985). A swing over d in T peaks at
    * MINIMUM_JERK d / T^2.
    */
-  export const MINIMUM_JERK: number = Assessment.MINIMUM_JERK;
+  export const MINIMUM_JERK: number = physicalBalanceAssessment.MINIMUM_JERK;
 
   /**
    * The peak vertical acceleration of a swing's clearance h 16 (p (1 - p))^2 of
@@ -78,10 +80,10 @@ export namespace AutoMovieEnginePhysicalBalance {
    * (`samplePhysicalRecoveryGoal`): a clearance h in T peaks at CLEARANCE h /
    * T^2.
    */
-  export const CLEARANCE: number = Assessment.CLEARANCE;
+  export const CLEARANCE: number = physicalBalanceAssessment.CLEARANCE;
 
   /** The shortest swing, seconds (Khadiv et al. 2017, Section V). */
-  export const MINIMUM_SWING: number = Assessment.MINIMUM_SWING;
+  export const MINIMUM_SWING: number = physicalBalanceAssessment.MINIMUM_SWING;
 
   /**
    * The balance controller's plan phase
@@ -553,9 +555,9 @@ export namespace AutoMovieEnginePhysicalBalance {
     acceleration: number,
   ): number {
     return Math.max(
-      Assessment.MINIMUM_SWING,
+      physicalBalanceAssessment.MINIMUM_SWING,
       Math.sqrt(
-        Math.max(Assessment.MINIMUM_JERK * distance, Assessment.CLEARANCE * height) / acceleration,
+        Math.max(physicalBalanceAssessment.MINIMUM_JERK * distance, physicalBalanceAssessment.CLEARANCE * height) / acceleration,
       ),
     );
   }
@@ -673,7 +675,7 @@ export namespace AutoMovieEnginePhysicalBalance {
       y: input.floor,
       z: input.center.z + input.velocity.z / omega + (input.spin?.z ?? 0),
     };
-    const polygon: IAutoMovieVector3[] = convexHull2D(
+    const polygon: IAutoMovieVector3[] = convexHull2DMath(
       input.supports.flatMap(
         (support: (typeof input.supports)[number]): IAutoMovieVector3[] =>
           support.points,

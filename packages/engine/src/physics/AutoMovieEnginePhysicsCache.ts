@@ -9,7 +9,9 @@ import type {
   IAutoMoviePhysicalSupportWrench,
 } from "@automovie/interface";
 
-import { physicalPlaybackInterpolation as Interpolation } from "./internal/physicalPlaybackInterpolation";
+import {
+  physicalPlaybackInterpolation,
+} from "./internal/physicalPlaybackInterpolation";
 import { samplePhysicalOwnership } from "./internal/samplePhysicalOwnership";
 
 /**
@@ -94,7 +96,7 @@ export class AutoMovieEnginePhysicsCache {
     const b: IAutoMoviePhysicalFrame | undefined = this.frames[Math.ceil(step)];
     if (!a || !b) throw new Error("Physics cache is incomplete");
     const t: number = step - low;
-    const breaks: Interpolation.IBreaks = Interpolation.breaks(
+    const breaks: physicalPlaybackInterpolation.IBreaks = physicalPlaybackInterpolation.breaks(
       this.contacts,
       this.impulses,
       this.rate,
@@ -105,12 +107,12 @@ export class AutoMovieEnginePhysicsCache {
       const out: Record<string, IAutoMoviePhysicalSegmentState> = (bodies[id] =
         Object.create(null));
       for (const [bone, state] of Object.entries(segments))
-        out[bone] = Interpolation.segment(
+        out[bone] = physicalPlaybackInterpolation.segment(
           state,
           b.bodies[id]![bone]!,
           1 / this.rate,
           t,
-          Interpolation.broken(breaks, id, bone),
+          physicalPlaybackInterpolation.broken(breaks, id, bone),
         );
     }
     return { seconds, bodies };

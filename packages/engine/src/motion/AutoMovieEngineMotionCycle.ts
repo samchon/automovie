@@ -5,7 +5,9 @@ import type {
 
 import type { IAutoMovieEnginePrepared } from "./IAutoMovieEnginePrepared";
 import type { IAutoMovieEngineRefusal } from "./IAutoMovieEngineRefusal";
-import { bracketedBisection } from "../math/internal/bracketedBisection";
+import {
+  bracketedBisectionMath,
+} from "../math/internal/bracketedBisectionMath";
 import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
 import { motionCycleDistance } from "./internal/motionCycleDistance";
 import { refuseKernel } from "./internal/refuseKernel";
@@ -106,7 +108,7 @@ export namespace AutoMovieEngineMotionCycle {
         let index: number = 0;
         while (prepared.before[index + 1]! < goal) index++;
         const phase: IAutoMovieSpeedProfile.IPhase = phases[index]!;
-        return bracketedBisection(
+        return bracketedBisectionMath(
           (seconds: number): boolean =>
             motionCycleDistance.turns(prepared, seconds) < goal,
           phase.start,

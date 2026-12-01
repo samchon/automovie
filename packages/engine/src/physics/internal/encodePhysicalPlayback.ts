@@ -4,7 +4,7 @@ import type {
   IAutoMoviePhysicsCache,
 } from "@automovie/interface";
 
-import { AutoMovieEnginePhysicsCache as Cache } from "../AutoMovieEnginePhysicsCache";
+import { AutoMovieEnginePhysicsCache } from "../AutoMovieEnginePhysicsCache";
 
 /*
  * Pack a complete cache once on a build machine; checkpoints remain with the
@@ -60,7 +60,7 @@ export async function encodePhysicalPlayback(
     }
   const header: IAutoMoviePhysicalPlayback.IHeader = {
     format: 2,
-    protocol: Cache.protocol,
+    protocol: AutoMovieEnginePhysicsCache.protocol,
     identity: cache.identity,
     duration: cache.duration,
     rate: cache.rate,

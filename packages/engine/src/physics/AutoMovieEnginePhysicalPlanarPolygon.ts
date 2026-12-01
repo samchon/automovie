@@ -5,7 +5,9 @@ import type { AutoMovieEnginePhysicalIcpPlannerTools } from "./AutoMovieEnginePh
 // canObserverSeeEdge, isPoint2DInsideConvexPolygon2D, signed distance and
 // orthogonal projection), and ConvexPolygon2D.scale.
 import { walkSortedPlanarHull } from "../math/internal/walkSortedPlanarHull";
-import { AutoMovieEnginePhysicalPlanarPolygonEdges as Edges } from "./AutoMovieEnginePhysicalPlanarPolygonEdges";
+import {
+  AutoMovieEnginePhysicalPlanarPolygonEdges,
+} from "./AutoMovieEnginePhysicalPlanarPolygonEdges";
 
 /**
  * Convex polygons in a horizontal frame of their own, with the semantics of
@@ -169,7 +171,7 @@ export namespace AutoMovieEnginePhysicalPlanarPolygon {
     polygon: readonly IPoint[],
     observer: IPoint,
   ): IPoint[] | undefined {
-    const sight: IVisibleSight | undefined = Edges.lineOfSight(
+    const sight: IVisibleSight | undefined = AutoMovieEnginePhysicalPlanarPolygonEdges.lineOfSight(
       polygon,
       observer,
     );
@@ -197,9 +199,9 @@ export namespace AutoMovieEnginePhysicalPlanarPolygon {
    */
   export function inside(polygon: readonly IPoint[], point: IPoint): boolean {
     if (polygon.length === 0) return false;
-    if (polygon.length < 3) return Edges.segmentDistance(polygon, point) <= 0;
+    if (polygon.length < 3) return AutoMovieEnginePhysicalPlanarPolygonEdges.segmentDistance(polygon, point) <= 0;
     for (let i: number = 0; i < polygon.length; i++)
-      if (Edges.outer(polygon[i]!, polygon[(i + 1) % polygon.length]!, point))
+      if (AutoMovieEnginePhysicalPlanarPolygonEdges.outer(polygon[i]!, polygon[(i + 1) % polygon.length]!, point))
         return false;
     return true;
   }
@@ -217,8 +219,8 @@ export namespace AutoMovieEnginePhysicalPlanarPolygon {
     point: IPoint,
   ): number {
     if (polygon.length === 0) return Number.NaN;
-    if (polygon.length < 3) return Edges.segmentDistance(polygon, point);
-    const distance: number = Edges.boundary(polygon, point).distance;
+    if (polygon.length < 3) return AutoMovieEnginePhysicalPlanarPolygonEdges.segmentDistance(polygon, point);
+    const distance: number = AutoMovieEnginePhysicalPlanarPolygonEdges.boundary(polygon, point).distance;
     return inside(polygon, point) ? -distance : distance;
   }
 
@@ -233,7 +235,7 @@ export namespace AutoMovieEnginePhysicalPlanarPolygon {
    */
   export function project(polygon: readonly IPoint[], point: IPoint): IPoint {
     if (polygon.length >= 3 && inside(polygon, point)) return { ...point };
-    return Edges.boundary(polygon, point).nearest;
+    return AutoMovieEnginePhysicalPlanarPolygonEdges.boundary(polygon, point).nearest;
   }
 
   /**
@@ -261,7 +263,7 @@ export namespace AutoMovieEnginePhysicalPlanarPolygon {
 
       // Inside a clockwise polygon is right of each edge: cross <= 0.
       function side(p: IPoint): number {
-        return -Edges.cross(a, b, p);
+        return -AutoMovieEnginePhysicalPlanarPolygonEdges.cross(a, b, p);
       }
       const kept: IPoint[] = [];
       out.forEach((p: IPoint, i: number): void => {
@@ -341,7 +343,7 @@ export namespace AutoMovieEnginePhysicalPlanarPolygon {
       // Inside a clockwise polygon is right of each edge; the moved line
       // keeps the points at least the distance to the right.
       function side(p: IPoint): number {
-        return -Edges.cross(a, b, p) / length - distance;
+        return -AutoMovieEnginePhysicalPlanarPolygonEdges.cross(a, b, p) / length - distance;
       }
       const kept: IPoint[] = [];
       out.forEach((p: IPoint, i: number): void => {

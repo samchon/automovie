@@ -11,7 +11,9 @@ import type {
 
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
-import { abductionRange } from "../rom/internal/abductionRange";
+import {
+  abductionRangeKinematics,
+} from "../rom/internal/abductionRangeKinematics";
 import { AutoMovieEngineSwivelArcs } from "./AutoMovieEngineSwivelArcs";
 
 /**
@@ -360,7 +362,7 @@ export namespace AutoMovieEngineSwivelJointReadings {
     axis: Axis,
   ): IAutoMovieAngleRange | null {
     return axis === "abduction"
-      ? abductionRange(constraint, constraint.abductionFlexed?.flexion ?? null)
+      ? abductionRangeKinematics(constraint, constraint.abductionFlexed?.flexion ?? null)
       : constraint[axis];
   }
 

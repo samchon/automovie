@@ -6,9 +6,13 @@
 // l.185-195, computePreferredSwingTimeForRecovering l.197-220,
 // checkAndUpdateFootstep l.231-281 and reset l.294-301.
 import { AutoMovieEnginePhysicalFootstepAdjustor } from "./AutoMovieEnginePhysicalFootstepAdjustor";
-import { AutoMovieEnginePhysicalGlitchFilter as Glitch } from "./AutoMovieEnginePhysicalGlitchFilter";
+import {
+  AutoMovieEnginePhysicalGlitchFilter,
+} from "./AutoMovieEnginePhysicalGlitchFilter";
 import { AutoMovieEnginePhysicalOneStepCaptureRegion } from "./AutoMovieEnginePhysicalOneStepCaptureRegion";
-import { AutoMovieEnginePhysicalPlanarPolygon as Polygon } from "./AutoMovieEnginePhysicalPlanarPolygon";
+import {
+  AutoMovieEnginePhysicalPlanarPolygon,
+} from "./AutoMovieEnginePhysicalPlanarPolygon";
 
 /**
  * IHMC's push recovery from 201903, the last release whose walking controller
@@ -36,7 +40,7 @@ export namespace AutoMovieEnginePhysicalPushRecovery {
      * The capture point is back within reach of its plan, filtered over the
      * time of `SAFE_WINDOW` reference updates.
      */
-    safe: Glitch.IState;
+    safe: AutoMovieEnginePhysicalGlitchFilter.IState;
 
     /** The capture point's error from its plan exceeds `ICP_ERROR_THRESHOLD`. */
     large: boolean;
@@ -66,7 +70,7 @@ export namespace AutoMovieEnginePhysicalPushRecovery {
    * @returns The state.
    */
   export function initial(): IState {
-    return { recovering: false, fall: false, safe: Glitch.set(), large: false };
+    return { recovering: false, fall: false, safe: AutoMovieEnginePhysicalGlitchFilter.set(), large: false };
   }
 
   /**
@@ -92,16 +96,16 @@ export namespace AutoMovieEnginePhysicalPushRecovery {
         input.desired.x - input.capture.x,
         input.desired.y - input.capture.y,
       ) > ICP_ERROR_THRESHOLD;
-    const outside: boolean = !Polygon.inside(input.support, input.capture);
+    const outside: boolean = !AutoMovieEnginePhysicalPlanarPolygon.inside(input.support, input.capture);
     if (!outside || !large)
       return {
         state: {
           ...input.state,
           large,
-          safe: Glitch.advance({
+          safe: AutoMovieEnginePhysicalGlitchFilter.advance({
             state: input.state.safe,
             value: true,
-            window: Glitch.ticks(SAFE_WINDOW, input.period, input.dt),
+            window: AutoMovieEnginePhysicalGlitchFilter.ticks(SAFE_WINDOW, input.period, input.dt),
           }),
         },
       };
@@ -121,12 +125,12 @@ export namespace AutoMovieEnginePhysicalPushRecovery {
     const swing: string | undefined =
       stays !== undefined
         ? input.feet.find(
-            (foot: { bone: string; centroid: Polygon.IPoint }): boolean =>
+            (foot: { bone: string; centroid: AutoMovieEnginePhysicalPlanarPolygon.IPoint }): boolean =>
               foot.bone !== stays,
           )?.bone
         : undefined;
     return {
-      state: { ...input.state, large, safe: Glitch.set(false) },
+      state: { ...input.state, large, safe: AutoMovieEnginePhysicalGlitchFilter.set(false) },
       ...(swing !== undefined ? { swing } : {}),
     };
   }
@@ -168,13 +172,13 @@ export namespace AutoMovieEnginePhysicalPushRecovery {
     support: "left" | "right";
 
     /** The capture point in the support sole's frame. */
-    capture: Polygon.IPoint;
+    capture: AutoMovieEnginePhysicalPlanarPolygon.IPoint;
 
     /** The pendulum's rate, per second. */
     omega: number;
 
     /** The support foot's clockwise outline in its sole's frame. */
-    foot: readonly Polygon.IPoint[];
+    foot: readonly AutoMovieEnginePhysicalPlanarPolygon.IPoint[];
 
     /** The foot width, metres. */
     footWidth: number;
@@ -229,7 +233,7 @@ export namespace AutoMovieEnginePhysicalPushRecovery {
       dt: input.dt,
       region: input.region,
     });
-    const region: Polygon.IPoint[] =
+    const region: AutoMovieEnginePhysicalPlanarPolygon.IPoint[] =
       AutoMovieEnginePhysicalOneStepCaptureRegion.compute({
         ...input.region,
         remaining: preferred,
@@ -245,10 +249,10 @@ export namespace AutoMovieEnginePhysicalPushRecovery {
     if (!input.state.large)
       return kept({
         ...input.state,
-        safe: Glitch.advance({
+        safe: AutoMovieEnginePhysicalGlitchFilter.advance({
           state: input.state.safe,
           value: true,
-          window: Glitch.ticks(SAFE_WINDOW, input.period, input.dt),
+          window: AutoMovieEnginePhysicalGlitchFilter.ticks(SAFE_WINDOW, input.period, input.dt),
         }),
       });
     if (remaining < MINIMUM_TIME_TO_REPLAN) return kept({ ...input.state });
@@ -257,12 +261,12 @@ export namespace AutoMovieEnginePhysicalPushRecovery {
       AutoMovieEnginePhysicalFootstepAdjustor.adjust({
         position: input.position,
         outline: input.outline,
-        support: Polygon.centroid(input.region.foot),
+        support: AutoMovieEnginePhysicalPlanarPolygon.centroid(input.region.foot),
         region,
       });
     if (!adjusted.adjusted) return kept({ ...input.state });
     return {
-      state: { ...input.state, safe: Glitch.set(false), recovering: true },
+      state: { ...input.state, safe: AutoMovieEnginePhysicalGlitchFilter.set(false), recovering: true },
       position: adjusted.position,
       adjusted: true,
       region,
@@ -275,7 +279,7 @@ export namespace AutoMovieEnginePhysicalPushRecovery {
     bone: string;
 
     /** The centroid of the foot's outline, in the input's horizontal frame. */
-    centroid: Polygon.IPoint;
+    centroid: AutoMovieEnginePhysicalPlanarPolygon.IPoint;
   }
 
   /** The result of `doubleSupport`. */
@@ -296,13 +300,13 @@ export namespace AutoMovieEnginePhysicalPushRecovery {
     state: Readonly<IState>;
 
     /** The capture point, in the input's horizontal frame. */
-    capture: Polygon.IPoint;
+    capture: AutoMovieEnginePhysicalPlanarPolygon.IPoint;
 
     /** The capture point's plan, in the same frame. */
-    desired: Polygon.IPoint;
+    desired: AutoMovieEnginePhysicalPlanarPolygon.IPoint;
 
     /** The support polygon, clockwise, in the same frame. */
-    support: readonly Polygon.IPoint[];
+    support: readonly AutoMovieEnginePhysicalPlanarPolygon.IPoint[];
 
     /**
      * Each foot's centroid by its bone, a biped's two feet left first, which
@@ -331,10 +335,10 @@ export namespace AutoMovieEnginePhysicalPushRecovery {
     state: Readonly<IState>;
 
     /** The capture point, in one horizontal frame with its plan. */
-    capture: Polygon.IPoint;
+    capture: AutoMovieEnginePhysicalPlanarPolygon.IPoint;
 
     /** The capture point's plan, in the same frame. */
-    desired: Polygon.IPoint;
+    desired: AutoMovieEnginePhysicalPlanarPolygon.IPoint;
   }
 
   /** The `input` argument of `preferredSwingTime`. */
@@ -367,13 +371,13 @@ export namespace AutoMovieEnginePhysicalPushRecovery {
     region: Readonly<IRegion>;
 
     /** The footstep's position, in the support sole's frame. */
-    position: Polygon.IPoint;
+    position: AutoMovieEnginePhysicalPlanarPolygon.IPoint;
 
     /**
      * The swing foot's outline placed at the footstep, in the support sole's
      * frame.
      */
-    outline: readonly Polygon.IPoint[];
+    outline: readonly AutoMovieEnginePhysicalPlanarPolygon.IPoint[];
   }
 
   /** The result of `checkAndUpdate`. */
@@ -382,7 +386,7 @@ export namespace AutoMovieEnginePhysicalPushRecovery {
     state: IState;
 
     /** The footstep's position, in the support sole's frame. */
-    position: Polygon.IPoint;
+    position: AutoMovieEnginePhysicalPlanarPolygon.IPoint;
 
     /** Whether the footstep was moved into the capture region. */
     adjusted: boolean;
@@ -391,6 +395,6 @@ export namespace AutoMovieEnginePhysicalPushRecovery {
      * The one-step capture region at the preferred swing time, in the support
      * sole's frame.
      */
-    region: Polygon.IPoint[];
+    region: AutoMovieEnginePhysicalPlanarPolygon.IPoint[];
   }
 }

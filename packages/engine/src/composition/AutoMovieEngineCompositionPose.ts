@@ -9,7 +9,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
-import { bracketedCrossing } from "../math/internal/bracketedCrossing";
+import { bracketedCrossingMath } from "../math/internal/bracketedCrossingMath";
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { fitPhysicalWholeBodyTarget } from "../physics/internal/fitPhysicalWholeBodyTarget";
 
@@ -190,7 +190,7 @@ export namespace AutoMovieEngineCompositionPose {
       // crossing search halves instead (`bracketedCrossing`).
       const widest: number = a.limit + b.limit;
       throw refuse(
-        bracketedCrossing({
+        bracketedCrossingMath({
           f: (mid: number): number => {
             const band: IResolveMutualGoalBand = meet(mid);
             return band.low - band.high;

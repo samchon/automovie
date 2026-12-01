@@ -25,7 +25,9 @@ import { AutoMovieEnginePhysicalWorldJointTracking } from "../AutoMovieEnginePhy
 import { AutoMovieEnginePhysics } from "../AutoMovieEnginePhysics";
 import type { AutoMovieEngineXpbdBody } from "../AutoMovieEngineXpbdBody";
 import type { AutoMovieEngineXpbdWorld } from "../AutoMovieEngineXpbdWorld";
-import type { IAutoMovieEnginePhysicalBinding as Bound } from "../IAutoMovieEnginePhysicalBinding";
+import type {
+  IAutoMovieEnginePhysicalBinding,
+} from "../IAutoMovieEnginePhysicalBinding";
 import { hasPhysicalHandoff } from "./hasPhysicalHandoff";
 import { physicalBodyWithdrawn } from "./physicalBodyWithdrawn";
 import { readPhysicalScene } from "./readPhysicalScene";
@@ -39,7 +41,7 @@ import { AutoMovieEnginePhysicalTracking } from "../AutoMovieEnginePhysicalTrack
 export function trackPhysicalWorld(
   world: AutoMovieEngineXpbdWorld,
   input: IAutoMoviePhysicalSimulationInput.IInput,
-  bound: Bound,
+  bound: IAutoMovieEnginePhysicalBinding,
   step: number,
   softened: Map<string, number>,
   diagnostics: IAutoMoviePhysicalSimulationInput.IDiagnostic[],

@@ -69,7 +69,7 @@ import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineDrawingCellBound } from "./AutoMovieEngineDrawingCellBound";
 import { AutoMovieEngineDrawingEpsilon } from "./AutoMovieEngineDrawingEpsilon";
-import { convexHull2D } from "../math/internal/convexHull2D";
+import { convexHull2DMath } from "../math/internal/convexHull2DMath";
 import { AutoMovieEngineDrawingRoles } from "./AutoMovieEngineDrawingRoles";
 import { AutoMovieEngineDrawingSvgMargin } from "./AutoMovieEngineDrawingSvgMargin";
 import { AutoMovieEngineOpeningBulgeEpsilon } from "./AutoMovieEngineOpeningBulgeEpsilon";
@@ -456,7 +456,7 @@ export namespace AutoMovieEngineDrawing {
       // A redundant plane touching the solid at one vertex or along one edge
       // bounds no face, and neither does a plane whose vertices are collinear;
       // the hull collapses in both cases and the cone contributes nothing.
-      const hull: IAutoMovieVector3[] = convexHull2D(flattened);
+      const hull: IAutoMovieVector3[] = convexHull2DMath(flattened);
       if (hull.length < 3) continue;
       let doubled: number = 0;
       for (let index: number = 0; index < hull.length; ++index) {

@@ -1,5 +1,5 @@
 import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
-import { lerp as scalarLerp } from "../math/internal/lerp";
+import { lerpEnvelope } from "../math/internal/lerpEnvelope";
 
 /** Stateless scalar envelopes in seconds, normalized progress and radians. */
 export namespace AutoMovieEngineEnvelope {
@@ -11,7 +11,7 @@ export namespace AutoMovieEngineEnvelope {
   }
   /** Endpoint-exact scalar interpolation; progress may extrapolate. */
   export function lerp(from: number, to: number, progress: number): number {
-    return scalarLerp(from, to, progress);
+    return lerpEnvelope(from, to, progress);
   }
   /** Cubic smoothstep has zero endpoint slope. */
   export function smooth(value: number): number {

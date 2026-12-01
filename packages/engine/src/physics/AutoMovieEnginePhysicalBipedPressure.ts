@@ -2,7 +2,9 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMovieEnginePhysicalIcpPlannerTools } from "./AutoMovieEnginePhysicalIcpPlannerTools";
 import { AutoMovieEnginePhysicalIcpController } from "./AutoMovieEnginePhysicalIcpController";
-import { AutoMovieEnginePhysicalPlanarPolygon as Polygon } from "./AutoMovieEnginePhysicalPlanarPolygon";
+import {
+  AutoMovieEnginePhysicalPlanarPolygon,
+} from "./AutoMovieEnginePhysicalPlanarPolygon";
 
 /** What {@link AutoMovieEnginePhysicalBipedPressure} returns. */
 export namespace AutoMovieEnginePhysicalBipedPressure {
@@ -42,15 +44,15 @@ export namespace AutoMovieEnginePhysicalBipedPressure {
   ): AutoMovieEnginePhysicalBipedPressure.IResult {
     function map(
       p: AutoMovieEnginePhysicalIcpPlannerTools.IFloor,
-    ): Polygon.IPoint {
+    ): AutoMovieEnginePhysicalPlanarPolygon.IPoint {
       return {
         x: p.x,
         y: p.z,
       };
     }
-    const support: Polygon.IPoint[] = Polygon.hull(
+    const support: AutoMovieEnginePhysicalPlanarPolygon.IPoint[] = AutoMovieEnginePhysicalPlanarPolygon.hull(
       input.outlines.flatMap(
-        (outline: readonly IAutoMovieVector3[]): Polygon.IPoint[] =>
+        (outline: readonly IAutoMovieVector3[]): AutoMovieEnginePhysicalPlanarPolygon.IPoint[] =>
           outline.map(map),
       ),
     );

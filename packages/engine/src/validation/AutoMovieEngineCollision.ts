@@ -19,10 +19,16 @@ import type {
   IAutoMovieContactReceipt,
 } from "@automovie/interface";
 import { AutoMovieEngineViolationCollector } from "./AutoMovieEngineViolationCollector";
-import { indexSkeletonTopology } from "../kinematics/internal/indexSkeletonTopology";
-import { closestPointsBetweenSegments } from "../math/internal/closestPointsBetweenSegments";
+import {
+  indexSkeletonTopologyKinematics,
+} from "../kinematics/internal/indexSkeletonTopologyKinematics";
+import {
+  closestPointsBetweenSegmentsMath,
+} from "../math/internal/closestPointsBetweenSegmentsMath";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
-import { roundToThousandths } from "../math/internal/roundToThousandths";
+import {
+  roundToThousandthsMath,
+} from "../math/internal/roundToThousandthsMath";
 import { AutoMovieEngineMotionSampling } from "../motion/AutoMovieEngineMotionSampling";
 import { AutoMovieEngineText } from "../text/AutoMovieEngineText";
 import { toValidation } from "./internal/toValidation";
@@ -95,10 +101,10 @@ export namespace AutoMovieEngineCollision {
     // crashes outright, #1056), and `NaN < minimum` is false, so an unguarded
     // run would drop the overlap in silence. These are structural errors, not
     // physics warnings: return before sampling.
-    const topologyA: IAutoMovieSkeletonTopology = indexSkeletonTopology(
+    const topologyA: IAutoMovieSkeletonTopology = indexSkeletonTopologyKinematics(
       props.a.skeleton,
     );
-    const topologyB: IAutoMovieSkeletonTopology = indexSkeletonTopology(
+    const topologyB: IAutoMovieSkeletonTopology = indexSkeletonTopologyKinematics(
       props.b.skeleton,
     );
     const capsulesValid: boolean = [
@@ -127,7 +133,7 @@ export namespace AutoMovieEngineCollision {
       props.a.capsules.forEach((ca: IAutoMovieCapsuleProxy): void => {
         props.b.capsules.forEach((cb: IAutoMovieCapsuleProxy): void => {
           const closest: IAutoMovieClosestSegmentPoints =
-            closestPointsBetweenSegments(
+            closestPointsBetweenSegmentsMath(
               mapsA[frame]!.get(ca.from)!,
               mapsA[frame]!.get(ca.to)!,
               mapsB[frame]!.get(cb.from)!,
@@ -187,7 +193,7 @@ export namespace AutoMovieEngineCollision {
       collector.warn(
         "physics",
         `${path}.contacts[${i}].distance`,
-        `bodies "${props.a.node}" and "${props.b.node}" overlap by ${roundToThousandths(pen.depth)}m at t=${roundToThousandths(pen.time)}s`,
+        `bodies "${props.a.node}" and "${props.b.node}" overlap by ${roundToThousandthsMath(pen.depth)}m at t=${roundToThousandthsMath(pen.time)}s`,
         pen.depth,
         pen.depth,
       );
@@ -513,7 +519,7 @@ export namespace AutoMovieEngineCollision {
       let witness: IWitness | null;
       try {
         const nearest: IAutoMovieClosestSegmentPoints =
-          closestPointsBetweenSegments(
+          closestPointsBetweenSegmentsMath(
             middle.first[0].value,
             middle.first[1].value,
             middle.second[0].value,

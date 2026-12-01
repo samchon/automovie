@@ -10,9 +10,13 @@ import type {
 
 import { AutoMovieEngineDefaultJointAxes } from "../../kinematics/AutoMovieEngineDefaultJointAxes";
 import { AutoMovieEngineHingedArmSwivel } from "../../kinematics/AutoMovieEngineHingedArmSwivel";
-import { jointToQuaternionOnBasis } from "../../kinematics/internal/jointToQuaternionOnBasis";
+import {
+  jointToQuaternionOnBasisKinematicsJointRotation,
+} from "../../kinematics/internal/jointToQuaternionOnBasisKinematicsJointRotation";
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
-import { prepareChainRigConstants } from "./prepareChainRigConstants";
+import {
+  prepareChainRigConstantsMotionPlanting,
+} from "./prepareChainRigConstantsMotionPlanting";
 import type { AutoMovieEngineMotionKinematics } from "../AutoMovieEngineMotionKinematics";
 
 /*
@@ -45,7 +49,7 @@ export function prepareChainFitRig(
   // The rig-only members: those the chain's constants carry when it was
   // placed from them, else this source's own.
   const constant: IAutoMoviePrepareChainRigConstants.IRig =
-    prepared?.rig ?? prepareChainRigConstants(props, prepared);
+    prepared?.rig ?? prepareChainRigConstantsMotionPlanting(props, prepared);
   let held: IAutoMovieJointPose | undefined;
   for (const joint of props.pose.joints)
     if (joint.bone === props.chain.effector) held = joint;
@@ -60,7 +64,7 @@ export function prepareChainFitRig(
     prepared?.effectorBaseRotation ??
       constant.bone(props.chain.effector)?.rest.rotation ??
       AutoMovieEngineQuaternion.identity(),
-    jointToQuaternionOnBasis.run(
+    jointToQuaternionOnBasisKinematicsJointRotation.run(
       heldJoint,
       constant.basis(props.chain.effector, "jointToQuaternion axes"),
       props.restFrames?.[props.chain.effector],
@@ -137,7 +141,7 @@ function prepareReferences(
           joint === undefined
             ? null
             : AutoMovieEngineQuaternion.normalize(
-                jointToQuaternionOnBasis.run(
+                jointToQuaternionOnBasisKinematicsJointRotation.run(
                   joint,
                   rig.jointBasis(bone, "jointToQuaternion axes"),
                   props.restFrames?.[bone],

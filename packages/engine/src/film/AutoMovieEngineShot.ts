@@ -51,7 +51,9 @@ import { copyPolygonBodyCue } from "./internal/copyPolygonBodyCue";
 import { AutoMovieEngineFlame } from "./AutoMovieEngineFlame";
 import { admitPerformShotSurfaces } from "./internal/admitPerformShotSurfaces";
 import { gatePerformShotCompiledMotions } from "./internal/gatePerformShotCompiledMotions";
-import { prepareSkeletonPoseResolution } from "../kinematics/internal/prepareSkeletonPoseResolution";
+import {
+  prepareSkeletonPoseResolutionSkeletonPose,
+} from "../kinematics/internal/prepareSkeletonPoseResolutionSkeletonPose";
 import { compilePerformShotPracticalLights } from "./internal/compilePerformShotPracticalLights";
 import { performShotFootfalls } from "./internal/performShotFootfalls";
 import { positionalTargetFault } from "../perform/internal/positionalTargetFault";
@@ -357,7 +359,7 @@ export namespace AutoMovieEngineShot {
       skeleton,
       jointAxes: props.jointAxes,
       restFrames: props.restFrames,
-      prepareRig: prepareSkeletonPoseResolution.run,
+      prepareRig: prepareSkeletonPoseResolutionSkeletonPose.run,
       duration: performance.duration,
     });
     objectMotions.push(...coupled.clips);

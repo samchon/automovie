@@ -5,7 +5,9 @@ import type {
   IAutoMovieSurface,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { surfaceHeightAt } from "../../../space/internal/surfaceHeightAt";
+import {
+  surfaceHeightAtSpace,
+} from "../../../space/internal/surfaceHeightAtSpace";
 import type { IStageGround } from "../IStageGround";
 import { AutoMovieEngineSpace } from "../../../space/AutoMovieEngineSpace";
 
@@ -82,7 +84,7 @@ export function prepareStageSupport(
                 !AutoMovieEngineSpace.preparedSurfaceContains(entry, point.x, point.z)
               )
                 continue;
-              const value: number = surfaceHeightAt(
+              const value: number = surfaceHeightAtSpace(
                 entry.surface,
                 point.x,
                 point.z,

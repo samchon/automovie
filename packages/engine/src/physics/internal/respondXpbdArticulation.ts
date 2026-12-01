@@ -17,8 +17,8 @@ import { reachesXpbdJointBound } from "./reachesXpbdJointBound";
 import { readXpbdJointCoordinate } from "./readXpbdJointCoordinate";
 import { readXpbdJointDirections } from "./readXpbdJointDirections";
 import { readXpbdJointRelation } from "./readXpbdJointRelation";
-import { solveXpbdArticulation as Articulation } from "./solveXpbdArticulation";
-import { solveXpbdArticulationResponse as Response } from "./solveXpbdArticulationResponse";
+import { solveXpbdArticulation } from "./solveXpbdArticulation";
+import { solveXpbdArticulationResponse } from "./solveXpbdArticulationResponse";
 import type { AutoMovieEngineXpbdWorld } from "../AutoMovieEngineXpbdWorld";
 
 /*
@@ -46,7 +46,7 @@ export function respondXpbdArticulation(
   contacts: readonly AutoMovieEngineXpbdWorld.IContact[],
 ): AutoMovieEngineXpbdWorld.IArticulationResponder {
   const kept: AutoMovieEngineXpbdArticulation.IForest =
-    Articulation.forest(joints);
+    solveXpbdArticulation.forest(joints);
 
   // Each tree a contact touches, prepared once for the pass by its root, and
   // each of its bodies' root.
@@ -149,12 +149,12 @@ interface IRelation {
  */
 function prepare(top: AutoMovieEngineXpbdArticulation.INode): IPrepared | null {
   const joints: AutoMovieEngineXpbdJoint[] = [];
-  const tree: AutoMovieEngineXpbdArticulation.ITree = Articulation.build(
+  const tree: AutoMovieEngineXpbdArticulation.ITree = solveXpbdArticulation.build(
     top,
     joints,
   );
   const factored: AutoMovieEngineXpbdArticulation.IFactor | null =
-    Response.factor(tree, 0);
+    solveXpbdArticulationResponse.factor(tree, 0);
   if (factored === null) return null;
   return {
     tree,
@@ -214,7 +214,7 @@ function respond(
   impulses.forEach(
     (impulse: AutoMovieEngineXpbdWorld.IPointImpulse, i: number): void => {
       const response: AutoMovieEngineXpbdArticulation.IResponse =
-        Response.propagate(ready[i]!.tree, ready[i]!.factored, false, {
+        solveXpbdArticulationResponse.propagate(ready[i]!.tree, ready[i]!.factored, false, {
           state: states[i]!,
           impulse: AutoMovieEngineXpbdArticulation.spatialImpulse(
             AutoMovieEngineVector3.subtract(
@@ -244,7 +244,7 @@ function respond(
     (impulse: AutoMovieEngineXpbdWorld.IPointImpulse, i: number): void => {
       weight += AutoMovieEngineVector3.dot(
         impulse.direction,
-        Response.pointChange(
+        solveXpbdArticulationResponse.pointChange(
           moves.get(tops[i]!)!.change[states[i]!]!,
           AutoMovieEngineVector3.subtract(impulse.point, ready[i]!.tree.origin),
         ),
@@ -295,7 +295,7 @@ function limit(
     );
     if (!newly) continue;
     const factored: AutoMovieEngineXpbdArticulation.IFactor | null =
-      Response.factor(tree.tree, 0);
+      solveXpbdArticulationResponse.factor(tree.tree, 0);
     if (factored === null) prepared.set(top, null);
     else tree.factored = factored;
     held = true;
@@ -318,7 +318,7 @@ function advance(tree: IPrepared, move: IMove, scale: number): void {
   AutoMovieEngineXpbdMath.displace(
     top,
     AutoMovieEngineVector3.scale(
-      Response.pointChange(
+      solveXpbdArticulationResponse.pointChange(
         c,
         AutoMovieEngineVector3.subtract(top.center, tree.tree.origin),
       ),

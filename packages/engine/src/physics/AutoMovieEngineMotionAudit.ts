@@ -8,8 +8,12 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
-import { AutoMovieEnginePhysicalGeometry as Geometry } from "./AutoMovieEnginePhysicalGeometry";
-import { measurePhysicalMotionConstraint as Constraint } from "./internal/measurePhysicalMotionConstraint";
+import {
+  AutoMovieEnginePhysicalGeometry,
+} from "./AutoMovieEnginePhysicalGeometry";
+import {
+  measurePhysicalMotionConstraint,
+} from "./internal/measurePhysicalMotionConstraint";
 import { AutoMovieEnginePhysics } from "./AutoMovieEnginePhysics";
 
 /**
@@ -68,7 +72,7 @@ export namespace AutoMovieEngineMotionAudit {
   ): IAutoMovieMeasurePhysicalMotionConstraint.IRunResult {
     AutoMovieEngineMotionAudit.admitAudit(input);
     const geometry: IAutoMoviePreparePhysicalGeometry.IQueries =
-      await Geometry.prepare();
+      await AutoMovieEnginePhysicalGeometry.prepare();
     const findings: IAutoMovieMotionAudit.IFinding[] = [];
     let previous: IAutoMoviePhysicalFrame | undefined;
     const count: number = Math.ceil((input.end - input.start) * input.rate);
@@ -338,8 +342,8 @@ export namespace AutoMovieEngineMotionAudit {
               ? [constraint.from, constraint.to]
               : [constraint.from, constraint.pivot, constraint.to];
         for (const input of anchors) {
-          const anchor: Constraint.IAnchor =
-            Constraint.anchor(input);
+          const anchor: measurePhysicalMotionConstraint.IAnchor =
+            measurePhysicalMotionConstraint.anchor(input);
           if (!bones.has(anchor.bone))
             throw new Error("Invalid motion audit point witness");
           if (

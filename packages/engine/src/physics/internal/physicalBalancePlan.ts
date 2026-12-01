@@ -6,8 +6,12 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieEnginePhysicalBalance } from "../AutoMovieEnginePhysicalBalance";
-import { AutoMovieEnginePhysicalPlanarPolygon as Polygon } from "../AutoMovieEnginePhysicalPlanarPolygon";
-import { AutoMovieEnginePhysicalSupportSpanContacts as Contacts } from "../AutoMovieEnginePhysicalSupportSpanContacts";
+import {
+  AutoMovieEnginePhysicalPlanarPolygon,
+} from "../AutoMovieEnginePhysicalPlanarPolygon";
+import {
+  AutoMovieEnginePhysicalSupportSpanContacts,
+} from "../AutoMovieEnginePhysicalSupportSpanContacts";
 import { physicalAuthoredCapture } from "./physicalAuthoredCapture";
 
 function physicalBalancePlanImplementation(
@@ -25,9 +29,9 @@ function physicalBalancePlanImplementation(
     y: stance.plane,
     z: sense.center.z + sense.velocity.z / omega,
   };
-  const hull: Polygon.IPoint[] = Contacts.hull(
+  const hull: AutoMovieEnginePhysicalPlanarPolygon.IPoint[] = AutoMovieEnginePhysicalSupportSpanContacts.hull(
     stance.planted.map(
-      (patch: IAutoMoviePhysicalSupportPatch): Contacts.IContact => ({
+      (patch: IAutoMoviePhysicalSupportPatch): AutoMovieEnginePhysicalSupportSpanContacts.IContact => ({
         bone: patch.bone,
         points: patch.points.map((p: IAutoMovieVector3) => ({
           x: p.x,
@@ -36,11 +40,11 @@ function physicalBalancePlanImplementation(
       }),
     ),
   );
-  const point: Polygon.IPoint = Polygon.local(Contacts.WORLD, capture);
+  const point: AutoMovieEnginePhysicalPlanarPolygon.IPoint = AutoMovieEnginePhysicalPlanarPolygon.local(AutoMovieEnginePhysicalSupportSpanContacts.WORLD, capture);
   const outside: number =
     hull.length === 0
       ? Infinity
-      : Math.max(0, Polygon.signedDistance(hull, point));
+      : Math.max(0, AutoMovieEnginePhysicalPlanarPolygon.signedDistance(hull, point));
   // Back over its planted support, the body has recovered: the supported
   // state clears the outside clock and a failed landing, as the push
   // recovery's double-support update does when the capture point is inside
@@ -53,8 +57,8 @@ function physicalBalancePlanImplementation(
   const assessment: IAutoMoviePhysicalBalance.IResult = {
     state: state.last,
     capturePoint: capture,
-    polygon: hull.map((p: Polygon.IPoint): IAutoMovieVector3 => {
-      const at: { x: number; z: number } = Polygon.world(Contacts.WORLD, p);
+    polygon: hull.map((p: AutoMovieEnginePhysicalPlanarPolygon.IPoint): IAutoMovieVector3 => {
+      const at: { x: number; z: number } = AutoMovieEnginePhysicalPlanarPolygon.world(AutoMovieEnginePhysicalSupportSpanContacts.WORLD, p);
       return { x: at.x, y: stance.plane, z: at.z };
     }),
     outside,

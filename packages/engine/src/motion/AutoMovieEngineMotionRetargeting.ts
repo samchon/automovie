@@ -12,8 +12,12 @@ import { pendingKernel } from "../internal/pendingKernel";
 import type { IAutoMovieEngineMotionRetargetChains } from "./IAutoMovieEngineMotionRetargetChains";
 import type { IAutoMovieEnginePrepared } from "./IAutoMovieEnginePrepared";
 import type { IAutoMovieEngineRefusal } from "./IAutoMovieEngineRefusal";
-import { preserveRetargetContacts as preserveRetargetContactsImplementation } from "./internal/preserveRetargetContacts";
-import { retargetHumanoidMotion as retargetHumanoidMotionImplementation } from "./internal/retargetHumanoidMotion";
+import {
+  preserveRetargetContactsMotionRetargeting,
+} from "./internal/preserveRetargetContactsMotionRetargeting";
+import {
+  retargetHumanoidMotionMotionRetargeting,
+} from "./internal/retargetHumanoidMotionMotionRetargeting";
 
 /** Public operations for Auto Movie Engine Motion Retargeting. */
 export namespace AutoMovieEngineMotionRetargeting {
@@ -27,7 +31,7 @@ export namespace AutoMovieEngineMotionRetargeting {
   export function preserveRetargetContacts(
     props: IAutoMoviePreserveRetargetContacts.IProps,
   ): IAutoMovieMotion {
-    return preserveRetargetContactsImplementation(props);
+    return preserveRetargetContactsMotionRetargeting(props);
   }
 
   /**
@@ -42,7 +46,7 @@ export namespace AutoMovieEngineMotionRetargeting {
   export function retargetHumanoidMotion(
     props: IAutoMovieHumanoidRetargetProps,
   ): IAutoMovieHumanoidRetargetResult {
-    return retargetHumanoidMotionImplementation(props);
+    return retargetHumanoidMotionMotionRetargeting(props);
   }
 
   /**

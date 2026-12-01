@@ -9,7 +9,7 @@ import type {
   IAutoMovieCanonicalBoundaryPhase64,
 } from "@automovie/interface";
 
-import { overflowsBinary64 } from "../math/internal/overflowsBinary64";
+import { overflowsBinary64Math } from "../math/internal/overflowsBinary64Math";
 import { AutoMovieEngineBernsteinAlgebra64 } from "./AutoMovieEngineBernsteinAlgebra64";
 import { AutoMovieEngineBernsteinGrid64 } from "./AutoMovieEngineBernsteinGrid64";
 import { AutoMovieEngineCanonicalBoundary64 } from "./AutoMovieEngineCanonicalBoundary64";
@@ -64,7 +64,7 @@ export namespace AutoMovieEngineCurveBicubicAtlasEmit64 {
         n: AutoMovieVector3Tuple = cross(du, dv),
         length: number = norm(n);
       // A cross product of finite tangents can overflow binary64.
-      const regular: boolean = length > 0 && !overflowsBinary64(length);
+      const regular: boolean = length > 0 && !overflowsBinary64Math(length);
       return {
         position: AutoMovieEngineBernsteinAlgebra64.value(poly, u),
         normal: regular ? AutoMovieEngineCurveMath64.scale(n, 1 / length) : [0, 0, 0],
@@ -367,7 +367,7 @@ export namespace AutoMovieEngineCurveBicubicAtlasEmit64 {
               ),
             );
             // A norm is nonnegative unless its cross product overflowed.
-            if (area < 0 || overflowsBinary64(area))
+            if (area < 0 || overflowsBinary64Math(area))
               throw new Error("overflowed triangle arithmetic");
             if (area === 0) {
               chunk.counts.omittedZeroAreaTriangles++;

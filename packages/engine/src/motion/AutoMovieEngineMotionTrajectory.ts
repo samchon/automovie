@@ -17,12 +17,24 @@ import type {
   IAutoMovieWarpRoot,
 } from "@automovie/interface";
 
-import { followPathMotion as followPathMotionImplementation } from "./internal/followPathMotion";
-import { integrateMotionTrajectory as integrateMotionTrajectoryImplementation } from "./internal/integrateMotionTrajectory";
-import { locomoteMotion as locomoteMotionImplementation } from "./internal/locomoteMotion";
-import { speedProfile as speedProfileImplementation } from "./internal/speedProfile";
-import { superposeMinimumJerk as superposeMinimumJerkImplementation } from "./internal/superposeMinimumJerk";
-import { travelMotion as travelMotionImplementation } from "./internal/travelMotion";
+import {
+  followPathMotionMotionTrajectory,
+} from "./internal/followPathMotionMotionTrajectory";
+import {
+  integrateMotionTrajectoryMotionTrajectory,
+} from "./internal/integrateMotionTrajectoryMotionTrajectory";
+import {
+  locomoteMotionMotionTrajectory,
+} from "./internal/locomoteMotionMotionTrajectory";
+import {
+  speedProfileMotionTrajectory,
+} from "./internal/speedProfileMotionTrajectory";
+import {
+  superposeMinimumJerkMotionTrajectory,
+} from "./internal/superposeMinimumJerkMotionTrajectory";
+import {
+  travelMotionMotionTrajectory,
+} from "./internal/travelMotionMotionTrajectory";
 import { AutoMovieEngineMotionWarp } from "./AutoMovieEngineMotionWarp";
 import { AutoMovieEngineLocomoteGroundEpsilon } from "./AutoMovieEngineLocomoteGroundEpsilon";
 
@@ -63,7 +75,7 @@ export namespace AutoMovieEngineMotionTrajectory {
   export function speedProfile(
     props: IAutoMovieSpeedProfile.IProps,
   ): IAutoMovieSpeedProfile.IProfile {
-    return speedProfileImplementation(props);
+    return speedProfileMotionTrajectory(props);
   }
 
   /**
@@ -119,7 +131,7 @@ export namespace AutoMovieEngineMotionTrajectory {
     units: readonly IAutoMovieSuperposeMinimumJerk.IUnit[],
     seconds: number,
   ): IAutoMovieSuperposeMinimumJerk.IState {
-    return superposeMinimumJerkImplementation.superpose(origin, units, seconds);
+    return superposeMinimumJerkMotionTrajectory.superpose(origin, units, seconds);
   }
 
   /** Read only the accumulated position of overlapping minimum-jerk units. */
@@ -128,7 +140,7 @@ export namespace AutoMovieEngineMotionTrajectory {
     units: readonly IAutoMovieSuperposeMinimumJerk.IUnit[],
     seconds: number,
   ): IAutoMovieVector3 {
-    return superposeMinimumJerkImplementation.position(origin, units, seconds);
+    return superposeMinimumJerkMotionTrajectory.position(origin, units, seconds);
   }
 
   /**
@@ -186,12 +198,12 @@ export namespace AutoMovieEngineMotionTrajectory {
   export function integrateMotionTrajectory(
     props: IAutoMovieIntegrateMotionTrajectory.IProps,
   ): IAutoMovieIntegrateMotionTrajectory.ITrajectory {
-    return integrateMotionTrajectoryImplementation.integrate(props);
+    return integrateMotionTrajectoryMotionTrajectory.integrate(props);
   }
 
   /** Return the default fixed integration step in seconds. */
   export function integrateMotionTrajectoryStep(): number {
-    return integrateMotionTrajectoryImplementation.STEP;
+    return integrateMotionTrajectoryMotionTrajectory.STEP;
   }
 
   /** The actual fixed Hermite knot data retained by an integrated trajectory. */
@@ -213,7 +225,7 @@ export namespace AutoMovieEngineMotionTrajectory {
   export function followPathMotion(
     props: IAutoMovieFollowPathMotion.IProps,
   ): IAutoMoviePathLocomotion {
-    return followPathMotionImplementation(props);
+    return followPathMotionMotionTrajectory(props);
   }
 
   /**
@@ -263,7 +275,7 @@ export namespace AutoMovieEngineMotionTrajectory {
     velocity: IAutoMovieVector3,
     facing?: IAutoMovieQuaternion,
   ): IAutoMovieMotion {
-    return travelMotionImplementation(id, base, cycles, velocity, facing);
+    return travelMotionMotionTrajectory(id, base, cycles, velocity, facing);
   }
 
   /**
@@ -317,7 +329,7 @@ export namespace AutoMovieEngineMotionTrajectory {
     direction: IAutoMovieVector3,
     faceTravel?: boolean,
   ): IAutoMovieMotion {
-    return locomoteMotionImplementation(
+    return locomoteMotionMotionTrajectory(
       id,
       gait,
       distance,
