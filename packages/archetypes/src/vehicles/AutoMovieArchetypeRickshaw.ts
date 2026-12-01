@@ -1,6 +1,7 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeCart } from "./AutoMovieArchetypeCart";
-import { createRickshaw } from "./cart/createRickshaw";
+import { buildCartConstruction } from "./internal/buildCartConstruction";
+import { buildCartRickshaw } from "./internal/buildCartRickshaw";
 
 /** Canonical producer and authoring contract for Rickshaw. */
 export namespace AutoMovieArchetypeRickshaw {
@@ -25,7 +26,7 @@ export namespace AutoMovieArchetypeRickshaw {
     AutoMovieArchetypeRickshaw.Affordance,
     AutoMovieArchetypeRickshaw.Dimension
   > {
-    return createRickshaw(params, seed);
+    return buildCartConstruction("rickshaw", params, seed, buildCartRickshaw);
   }
 
   /**
