@@ -47,7 +47,7 @@ export namespace HumanFormationPath {
      * Parameter seconds: Film seconds.
      * Returns: Its origin and heading.
      */
-    at(seconds: number): IAtResult;
+    at(seconds: number): ILayResult;
   }
 
   /*
@@ -278,10 +278,6 @@ function refuse(
  */
 type ILayResult = { at: IAutoMovieVector3; heading: number };
 
-/*
- * The record of `IAtResult`'s site.
- */
-type IAtResult = { at: IAutoMovieVector3; heading: number };
 
 /*
  * One straight stretch of a path frame.

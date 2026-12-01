@@ -285,7 +285,7 @@ export namespace HumanEnsemble {
         return { index: m.index, key: Math.log(u) / w };
       })
       .sort(
-        (a: IPickA, b: IPickB): number => b.key - a.key || a.index - b.index,
+        (a: IPickB, b: IPickB): number => b.key - a.key || a.index - b.index,
       )
       .slice(0, count)
       .map((e: IPickE): number => e.index)
@@ -391,10 +391,6 @@ type IPickE = { index: number };
  */
 type IPickB = { key: number; index: number };
 
-/*
- * The record of `IPickA`'s site.
- */
-type IPickA = { key: number; index: number };
 
 /*
  * The record of `IPickResult`'s site.

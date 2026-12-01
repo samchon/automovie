@@ -129,25 +129,25 @@ export namespace HumanPopulation {
         (s: HumanPopulation.ISegment): boolean =>
           s.entryTime <= from && from < s.end,
       );
-    const strikes: ICycleStrikesItem[] = (segment?.plan.events ?? [])
+    const strikes: ICycleNextS[] = (segment?.plan.events ?? [])
       .filter((e: IAutoMovieMotionEvent): boolean =>
         /^(left|right)HeelStrike\d+$/.test(e.name),
       )
       .map(
-        (e: IAutoMovieMotionEvent): ICycleStrikesResult => ({
+        (e: IAutoMovieMotionEvent): ICycleNextS => ({
           seconds: segment!.start + e.share * segment!.plan.duration,
           side: e.name.startsWith("left") ? "left" : "right",
         }),
       )
       .filter(
-        (s: ICycleStrikesS): boolean =>
+        (s: ICycleStrikesB): boolean =>
           s.seconds >= from && s.seconds <= segment!.end,
       )
       .sort(
-        (a: ICycleStrikesA, b: ICycleStrikesB): number => a.seconds - b.seconds,
+        (a: ICycleStrikesB, b: ICycleStrikesB): number => a.seconds - b.seconds,
       );
-    const start: ICycleStart | undefined = strikes[0];
-    const next: ICycleNext | undefined = strikes.find(
+    const start: ICycleNextS | undefined = strikes[0];
+    const next: ICycleNextS | undefined = strikes.find(
       (s: ICycleNextS): boolean =>
         start !== undefined &&
         s.side === start.side &&
@@ -360,40 +360,16 @@ export namespace HumanPopulation {
  */
 type ICycleNextS = { seconds: number; side: string };
 
-/*
- * The record of `ICycleNext`'s site.
- */
-type ICycleNext = { seconds: number; side: string };
 
-/*
- * The record of `ICycleStart`'s site.
- */
-type ICycleStart = { seconds: number; side: string };
 
 /*
  * The record of `ICycleStrikesB`'s site.
  */
 type ICycleStrikesB = { seconds: number };
 
-/*
- * The record of `ICycleStrikesA`'s site.
- */
-type ICycleStrikesA = { seconds: number };
 
-/*
- * The record of `ICycleStrikesS`'s site.
- */
-type ICycleStrikesS = { seconds: number };
 
-/*
- * The record of `ICycleStrikesResult`'s site.
- */
-type ICycleStrikesResult = { seconds: number; side: string };
 
-/*
- * The record of `ICycleStrikesItem`'s site.
- */
-type ICycleStrikesItem = { seconds: number; side: string };
 
 /*
  * The record of `IDesignResult`'s site.
