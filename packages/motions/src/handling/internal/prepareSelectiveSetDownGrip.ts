@@ -57,8 +57,11 @@ import { HumanPrehension } from "./HumanPrehension";
  * fitted onto its face across the pinch's axis (`AutoMovieMotionHumanHand.pinch`),
  * and the box is then placed on the distal capsules as they were reached: its
  * faces on the two planes tangent to both capsules, whose normal is the one
- * direction square to both capsule axes, centred between the capsules. The
- * pads open from closed to the peak aperture for the width
+ * direction square to both capsule axes, centred between the capsules, then
+ * slid along the faces toward the fingertips past the rest of the hand and,
+ * since it rests on a support until lifted, until the thumb and index stand
+ * behind its face toward the fingertips. The pads open from closed to the
+ * peak aperture for the width
  * (`HumanPrehension.aperture`), bisected until those planes lie the box's width
  * apart within the contact tolerance.
  *
@@ -95,24 +98,40 @@ export function prepareSelectiveSetDownGrip(
   const pinch: IPinch | undefined = opposedPads(body, side, selected, flat);
   if (pinch === undefined) return undefined;
   const pinchedPose: IAutoMoviePose = pinch.pose;
-  // While the pinch works alone, the idle ulnar fingers tuck out of its way, as
-  // a precision grip keeps them (`HumanGrip.TUCKED`): each curls until it
-  // meets the pinched item or its own range ends.
-  const tucked: IAutoMovieCurlChainUntilContact.IResult =
-    AutoMovieEngineKinematicsChains.curlChainUntilContact({
+  // While the pinch works alone, the fingers that do not pinch tuck out of its
+  // way into the fist, as a tip pinch keeps them: only the thumb and the index
+  // take part (Feix et al. 2016, IEEE Trans. Hum.-Mach. Syst. 46(1):66, the
+  // tip pinch's two virtual fingers; `HumanGrip.TUCKED`). Each curls to its own
+  // range's end, so none reaches down toward the pinched item and the support
+  // under it; where that fist would pass into the item, each curls only until
+  // it meets it.
+  function tuck(
+    colliders: IAutoMovieCurlChainUntilContact.ICollider[],
+  ): IAutoMovieCurlChainUntilContact.IResult {
+    return AutoMovieEngineKinematicsChains.curlChainUntilContact({
       skeleton: body.skeleton,
-      pose: pinch.pose,
+      pose: pinch!.pose,
       chains: [
+        HumanGrip.chain(body, side, "Middle"),
         HumanGrip.chain(body, side, "Ring"),
         HumanGrip.chain(body, side, "Little"),
       ],
-      colliders: [{ frame: pinch.frame, shape: selected }],
+      colliders,
       topology: body.topology,
       resolution: body.poseResolution,
       jointAxes: AutoMovieEngineHumanoidJointAxes,
       restFrames: AutoMovieEngineHumanoidRestFrame,
     });
+  }
+  const fist: IAutoMovieCurlChainUntilContact.IResult = tuck([]);
+  const tucked: IAutoMovieCurlChainUntilContact.IResult =
+    prepareSelectiveSetDownGrip
+      .measure(body, side, poseBones(body, fist.pose))
+      .clear(selected, pinch.frame)
+      ? fist
+      : tuck([{ frame: pinch.frame, shape: selected }]);
   const ulnarBones: ReadonlySet<AutoMovieHumanoidBone> = new Set([
+    ...HumanGrip.bones(side, "Middle"),
     ...HumanGrip.bones(side, "Ring"),
     ...HumanGrip.bones(side, "Little"),
   ]);
@@ -256,16 +275,15 @@ export function prepareSelectiveSetDownGrip(
       AutoMovieEngineKinematicsChains.curlChainUntilContact({
         skeleton: body.skeleton,
         pose: held,
-        // The little finger and the middle curl until each touches what it
-        // meets or its range ends, tucked.
+        // The little finger and the middle curl into the fist until each
+        // touches the stored item or its range ends, tucked; they do not
+        // reach toward the pinched item, whose support lies below the pads
+        // (`measure` refuses a curl that passes into either item).
         chains: [
           HumanGrip.chain(body, side, "Middle"),
           HumanGrip.chain(body, side, "Little"),
         ],
-        colliders: [
-          { frame: withPalm, shape: retained },
-          { frame: pinch.frame, shape: selected },
-        ],
+        colliders: [{ frame: withPalm, shape: retained }],
         topology: body.topology,
         resolution: body.poseResolution,
         jointAxes: AutoMovieEngineHumanoidJointAxes,
@@ -342,7 +360,7 @@ export namespace prepareSelectiveSetDownGrip {
     retained: IAutoMovieRigidTransform;
     joints: IAutoMovieMotionHumanPosture["joints"];
 
-    /* The ring and little fingers tucked while the pinch works alone. */
+    /* The middle, ring and little fingers tucked while the pinch works alone. */
     tucked: IAutoMovieMotionHumanPosture["joints"];
   }
 
@@ -352,10 +370,24 @@ export namespace prepareSelectiveSetDownGrip {
     clear(
       shape: IAutoMoviePhysicalShape,
       frame: IAutoMovieRigidTransform,
+      pressed?: HumanGrip.IPressed,
     ): boolean;
   }
 
   export const CONTACT: number = HumanArmTrajectoryTerms.TOLERANCE / 1000;
+
+  /*
+   * The pinch's pads: the thumb's and the index's distal phalanges, whose pulp
+   * may bear on the support under a pinched item (`HumanGrip.PAD`).
+   */
+  export function pads(
+    side: AutoMovieHumanSide,
+  ): ReadonlySet<AutoMovieHumanoidBone> {
+    return new Set<AutoMovieHumanoidBone>([
+      `${side}ThumbDistal`,
+      `${side}IndexDistal`,
+    ]);
+  }
 
   /*
    * The grip's contacts as a hand's posed colliders show them.
@@ -376,7 +408,8 @@ export namespace prepareSelectiveSetDownGrip {
    *   hold needs, and what the hand must not do is pass into the item
    *   (`clear`).
    * - `clear`: no part of the hand inside a solid, strictly: the depth of
-   *   rounding alone is let through.
+   *   rounding alone is let through, and a `pressed` part may sink its `by`
+   *   deeper (a pad bearing on the support, `HumanGrip.PAD`).
    */
   export function measure(
     body: IAutoMovieMotionHumanBody,
@@ -441,8 +474,14 @@ export namespace prepareSelectiveSetDownGrip {
       clear: (
         shape: IAutoMoviePhysicalShape,
         frame: IAutoMovieRigidTransform,
+        pressed?: HumanGrip.IPressed,
       ): boolean =>
-        parts.every((part): boolean => gap(part, frame, shape) >= -ROUNDING),
+        parts.every(
+          (part): boolean =>
+            gap(part, frame, shape) +
+              (pressed?.bones.has(part.bone) === true ? pressed.by : 0) >=
+            -ROUNDING,
+        ),
     };
   }
 }
@@ -463,6 +502,7 @@ interface ICapsule {
   centre: IAutoMovieVector3;
   axis: IAutoMovieVector3;
   radius: number;
+  halfLength: number;
 }
 
 /*
@@ -760,19 +800,79 @@ function fitOpposed(
   function touching(slide: number): boolean {
     return !measure.clear(selected, placed(slide));
   }
-  if (!touching(0))
-    return measure.selected(selected, placed(0))
-      ? { pose: pinched.pose, frame: placed(0) }
-      : undefined;
-  if (touching(reach)) return undefined;
-  const frame: IAutoMovieRigidTransform = placed(
-    AutoMovieEngineMath.bracketedBisection(
+  let cleared: number = 0;
+  if (touching(0)) {
+    if (touching(reach)) return undefined;
+    cleared = AutoMovieEngineMath.bracketedBisection(
       touching,
       0,
       reach,
       prepareSelectiveSetDownGrip.CONTACT / 2,
-    ),
+    );
+  }
+  // The pinched item rests on a support under one of its faces until it is
+  // lifted: the face the fingertips point at, of the four around the pinch's
+  // axis (the one whose outward normal lies most along `distal`), so a spin
+  // of the pinch about that axis can set the item flat on it. The pinch's
+  // digits stay behind that face's plane: the box slides on toward the
+  // fingertips by the least distance that leaves every phalanx of the thumb
+  // and index the contact tolerance behind it, the pads bearing on the faces'
+  // upper part as a fingertip pinch takes a small item off a table, the pads'
+  // pulp alone pressing the support (a grasp whose digits pass into the
+  // support is no grasp: Miller and Allen 2004, IEEE Robot. Autom. Mag.
+  // 11(4):110).
+  const resting: { normal: IAutoMovieVector3; extent: number } = [
+    { axis: Y, extent: selected.halfExtents.y },
+    { axis: Z, extent: selected.halfExtents.z },
+  ]
+    .flatMap((face): { normal: IAutoMovieVector3; extent: number }[] => {
+      const out: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+        rotation,
+        face.axis,
+      );
+      return [
+        { normal: out, extent: face.extent },
+        { normal: AutoMovieEngineVector3.scale(out, -1), extent: face.extent },
+      ];
+    })
+    .reduce((a, b) =>
+      AutoMovieEngineVector3.dot(b.normal, distal) >
+      AutoMovieEngineVector3.dot(a.normal, distal)
+        ? b
+        : a,
+    );
+  const posed: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
+    poseBones(body, pinched.pose);
+  // Each phalanx's reach past the face's plane it must keep: the contact
+  // tolerance behind it, but the pads (the distal phalanges), which bear on
+  // the support as the item is taken off it, may sink into it by the pulp's
+  // own yield (`prepareSelectiveSetDownGrip.pads`, `HumanGrip.PAD`).
+  const pads: ReadonlySet<AutoMovieHumanoidBone> =
+    prepareSelectiveSetDownGrip.pads(side);
+  const ahead: number = Math.max(
+    ...[
+      ...HumanGrip.bones(side, "Thumb"),
+      ...HumanGrip.bones(side, "Index"),
+    ].map((bone: AutoMovieHumanoidBone): number => {
+      const phalanx: ICapsule = capsule(body, posed, bone);
+      return (
+        AutoMovieEngineVector3.dot(phalanx.centre, resting.normal) +
+        Math.abs(AutoMovieEngineVector3.dot(phalanx.axis, resting.normal)) *
+          phalanx.halfLength +
+        phalanx.radius +
+        (pads.has(bone) ? -HumanGrip.PAD : prepareSelectiveSetDownGrip.CONTACT)
+      );
+    }),
   );
+  // The face's plane moves along its normal by the slide's share along it.
+  const supported: number =
+    (ahead -
+      AutoMovieEngineVector3.dot(origin, resting.normal) -
+      resting.extent) /
+    AutoMovieEngineVector3.dot(distal, resting.normal);
+  const slide: number = Math.max(cleared, supported);
+  if (slide > reach || touching(slide)) return undefined;
+  const frame: IAutoMovieRigidTransform = placed(slide);
   return measure.selected(selected, frame)
     ? { pose: pinched.pose, frame }
     : undefined;
@@ -812,6 +912,7 @@ function capsule(
     centre: frame.position,
     axis: AutoMovieEngineQuaternion.rotateVector(frame.rotation, Y),
     radius: shape.radius,
+    halfLength: shape.halfLength,
   };
 }
 

@@ -17,7 +17,10 @@ export namespace IAutoMovieMotionHumanSelectiveSetDown {
     /** The working hand, which must be free when the episode starts. */
     hand: AutoMovieHumanSide;
 
-    /** The item pinched first and set on the mark. */
+    /**
+     * The item set down at the mark, pinched while the retained one rides
+     * stored in the palm.
+     */
     selected: IItem;
 
     /** The item held in the palm and kept after the selective release. */

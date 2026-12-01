@@ -40,9 +40,10 @@ import { vclose } from "../../internal/vclose";
  * Scenarios:
  *
  * 1. The worker's right hand collects both dice while its left hand keeps a
- *    separate item. The right hand transports separate rigid offsets, leaves
- *    the selected die on its mark, then takes the retained die to another mark
- *    through an ordinary following action.
+ *    separate item: it pinches the retained die and moves it into the palm,
+ *    then pinches the selected die. The right hand transports separate rigid
+ *    offsets, leaves the selected die on its mark, then takes the retained die
+ *    to another mark through an ordinary following action.
  * 2. The default action refuses a second pickup by an occupied side. This law
  *    refuses an unknown prop and an infeasible geometric mark.
  * 3. The mounted stack remains a separate case. Its bottom die carries the top,
@@ -150,9 +151,9 @@ export async function test_motions_handling_selective_set_down(): Promise<void> 
     .segments("worker")
     .find((part): boolean => part.id === params.id)!;
   assert.ok(
-    action.entryTime < chosenGrip &&
-      chosenGrip < keeperGrip &&
-      keeperGrip < settled &&
+    action.entryTime < keeperGrip &&
+      keeperGrip < chosenGrip &&
+      chosenGrip < settled &&
       settled < released &&
       released < action.end,
   );
@@ -197,11 +198,13 @@ export async function test_motions_handling_selective_set_down(): Promise<void> 
     "rightHand",
     chosenGrip + step,
   );
+  // The retained die rides stored in the palm by the time the selected one is
+  // pinched; from there each keeps its own lock.
   const b: IAutoMovieRigidTransform = wristOffset(
     playback,
     second.subject,
     "rightHand",
-    keeperGrip + step,
+    chosenGrip + step,
   );
   const leftHeld: IAutoMovieRigidTransform = wristOffset(
     playback,
@@ -210,8 +213,8 @@ export async function test_motions_handling_selective_set_down(): Promise<void> 
     action.entryTime,
   );
   for (const seconds of [
-    keeperGrip + step,
-    (keeperGrip + settled) / 2,
+    chosenGrip + step,
+    (chosenGrip + settled) / 2,
     settled - step,
   ]) {
     samePose(

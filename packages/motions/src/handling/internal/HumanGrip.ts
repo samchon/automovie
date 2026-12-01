@@ -166,8 +166,9 @@ export namespace HumanGrip {
 
   /*
    * Close a hand's digits on an object. On a box thinner than the digits'
-   * phalanges (a phone's case), they close behind its face away from the palm
-   * (`farFaces`).
+   * phalanges (a phone's case), a palm grip's digits close behind its face away
+   * from the palm (`farFaces`). A thumb that would close from inside the
+   * object closes from its base opened instead (`clearThumb`).
    * Parameter body: The body.
    * Parameter side: The hand.
    * Parameter kind: The grip kind.
@@ -313,8 +314,12 @@ export namespace HumanGrip {
       });
     }
     // A power grip on a bar wraps the bar along its line across the palm
-    // (`wrapped`), and a thumb that would start inside the bar starts from
-    // its base opened instead (`clearThumb`).
+    // (`wrapped`). A thumb that would start inside the part, in any grip,
+    // starts from its base opened instead (`clearThumb`), as a grasp planner
+    // opens the hand before it closes it (GraspIt! `83a6d4c`,
+    // `src/DBase/graspit_db_planner.cpp`, `testGraspDynamic`): a pinch taken
+    // from above a flat part, its palm down, rests the thumb below the
+    // fingers' pads.
     const line: IAutoMovieVector3 | undefined =
       kind === "power"
         ? barLine(
@@ -371,11 +376,7 @@ export namespace HumanGrip {
           curled,
           placed,
         );
-        if (
-          digit === "Thumb" &&
-          line !== undefined &&
-          result.chains[0]!.gap < 0
-        )
+        if (digit === "Thumb" && result.chains[0]!.gap < 0)
           result = curl(clearThumb(body, side, joints), curled, placed);
         if (
           kind === "hook" &&
@@ -404,7 +405,10 @@ export namespace HumanGrip {
    * Parameter side: The hand.
    * Returns: The least gap, metres, negative inside, for the digit angles, the
    * wrist and the colliders in the world; a query given `stop` returns the
-   * first gap below it instead, as soon as one is found.
+   * first gap below it instead, as soon as one is found. A query given
+   * `pressed` lets those phalanges sink `by` metres deeper than the rest: each
+   * of their gaps counts `by` more (a pinch's pads bearing on the support
+   * under the item, `PAD`).
    */
   export function prepareClearance(
     body: IAutoMovieMotionHumanBody,
@@ -414,6 +418,7 @@ export namespace HumanGrip {
     hand: IAutoMovieMotionHumanHand.IWrist,
     colliders: readonly IAutoMovieCurlChainUntilContact.ICollider[],
     stop?: number,
+    pressed?: IPressed,
   ) => number {
     const names: AutoMovieHumanoidBone[] = CLOSING.power.flatMap(
       (digit: IAutoMovieMotionHumanGrip.Digit): AutoMovieHumanoidBone[] =>
@@ -425,7 +430,7 @@ export namespace HumanGrip {
       undefined,
       new Set<AutoMovieHumanoidBone>([`${side}Hand`]),
     ).get(`${side}Hand`)!;
-    return (joints, hand, colliders, stop = -Infinity): number => {
+    return (joints, hand, colliders, stop = -Infinity, pressed?): number => {
       const carry: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
         rest.worldRotation,
         AutoMovieEngineQuaternion.inverse(hand.rotation),
@@ -445,22 +450,63 @@ export namespace HumanGrip {
         }),
       );
       let least: number = Infinity;
-      for (const phalanx of phalanges(body, joints, names))
-        for (let i: number = 0; i < colliders.length; ++i) {
-          least = Math.min(
-            least,
-            AutoMovieEnginePhysics.physicalShapePairDistance(
-              phalanx.frame,
-              phalanx.shape,
-              moved[i]!,
-              colliders[i]!.shape,
-            ),
-          );
-          if (least < stop) return least;
-        }
+      const groups: [readonly AutoMovieHumanoidBone[], number][] =
+        pressed === undefined
+          ? [[names, 0]]
+          : [
+              [
+                names.filter(
+                  (name: AutoMovieHumanoidBone): boolean =>
+                    !pressed.bones.has(name),
+                ),
+                0,
+              ],
+              [
+                names.filter((name: AutoMovieHumanoidBone): boolean =>
+                  pressed.bones.has(name),
+                ),
+                pressed.by,
+              ],
+            ];
+      for (const [group, by] of groups)
+        for (const phalanx of phalanges(body, joints, group))
+          for (let i: number = 0; i < colliders.length; ++i) {
+            least = Math.min(
+              least,
+              by +
+                AutoMovieEnginePhysics.physicalShapePairDistance(
+                  phalanx.frame,
+                  phalanx.shape,
+                  moved[i]!,
+                  colliders[i]!.shape,
+                ),
+            );
+            if (least < stop) return least;
+          }
       return least;
     };
   }
+
+  /*
+   * Phalanges a clearance lets sink deeper than the rest: their bones and how
+   * much deeper, metres.
+   */
+  export interface IPressed {
+    bones: ReadonlySet<AutoMovieHumanoidBone>;
+    by: number;
+  }
+
+  /*
+   * How far a fingertip's pulp yields where its pad bears on a rigid surface,
+   * metres: 1.83 mm, the index pulp's displacement at 1 N pressed by a flat
+   * plate at 0 deg, tapping at 0.5 Hz (Serina, Mote and Rempel 1997, J.
+   * Biomech. 30(10):1035, as Cabibihan et al. 2009, "Towards humanlike social
+   * touch for sociable robotics and prosthetics", arXiv:0909.3559, Table 2,
+   * tabulate it; 2.91 mm at 4 N). The pulp is compliant below 1 N and
+   * stiffens fast past it, and a pinch lifting a small item bears well under
+   * it, so a pad pressing its support sinks this far at most.
+   */
+  export const PAD: number = 0.00183;
 
   /*
    * A hand's current digit angles in a pose.

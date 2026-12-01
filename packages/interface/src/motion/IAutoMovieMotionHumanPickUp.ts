@@ -49,8 +49,8 @@ import type { IAutoMovieMotionHumanGraspUse } from "./IAutoMovieMotionHumanGrasp
  *    Where the arm alone cannot bring the wrist to its lifted place, the trunk
  *    inclines toward it, or a lowered body straightens part of the way, over
  *    the lift (`pickUpLift.raise`); a lift the planned hand still falls short
- *    of by more than the arm solver's place tolerance is refused on `lift`
- *    (`pickUpLift.judged`).
+ *    of by more than the skin's give, 10 mm, which the camera does not read
+ *    as a lift not made, is refused on `lift` (`pickUpLift.judged`).
  *
  * The hand grips the prop from `gripClosed` to the end, which attaches the prop
  * to the hand (`AutoMovieMotionHumanPerformance.prop`), so the prop rides the lift, and the

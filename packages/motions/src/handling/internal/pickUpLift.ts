@@ -14,6 +14,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieMotionHumanAuditSkin } from "../../audit/internal/AutoMovieMotionHumanAuditSkin";
 import { HumanTrunk } from "../../everyday/internal/HumanTrunk";
 import { bendLower } from "../../everyday/internal/bendLower";
 import { bendLowerSolve } from "../../everyday/internal/bendLowerSolve";
@@ -107,13 +108,34 @@ export namespace pickUpLift {
       );
     const resolution: ReturnType<typeof prepareHumanPoseResolution> =
       prepareHumanPoseResolution();
+    function shoulder(
+      posture: IAutoMovieMotionHumanPosture,
+    ): IAutoMovieVector3 {
+      return readShoulder(posture, resolution).get(`${side}UpperArm`)!
+        .worldPosition;
+    }
     function far(posture: IAutoMovieMotionHumanPosture): number {
       return AutoMovieEngineVector3.length(
-        AutoMovieEngineVector3.subtract(
-          lifted,
-          readShoulder(posture, resolution).get(`${side}UpperArm`)!
-            .worldPosition,
-        ),
+        AutoMovieEngineVector3.subtract(lifted, shoulder(posture)),
+      );
+    }
+    // A straightening's share is resolved until what is left of it moves the
+    // shoulder less than the arm planner's millimetre
+    // (`HumanArmTrajectoryTerms.TOLERANCE`): a finer share moves nothing the
+    // camera or the arm's own fit reads. The shoulder's travel over the bracket
+    // scales the bracket to that step.
+    function shareStep(
+      from: number,
+      to: number,
+      at: (share: number) => IAutoMovieMotionHumanPosture,
+    ): number {
+      const travel: number = AutoMovieEngineVector3.distance(
+        shoulder(at(from)),
+        shoulder(at(to)),
+      );
+      return (
+        Math.abs(to - from) *
+        Math.min(1, HumanArmTrajectoryTerms.TOLERANCE / 1000 / travel)
       );
     }
     // A foot that stepped stays where it landed: the stance straightens no
@@ -128,8 +150,7 @@ export namespace pickUpLift {
     // lean is no lift of the legs.
     if (stance !== null && context.entry.base.kind === "standing") {
       function height(posture: IAutoMovieMotionHumanPosture): number {
-        return readShoulder(posture, resolution).get(`${side}UpperArm`)!
-          .worldPosition.y;
+        return shoulder(posture).y;
       }
       const bottom: number = height(held);
       // Bound after narrowing: the hoisted `short` below reads it.
@@ -144,7 +165,7 @@ export namespace pickUpLift {
             short,
             1,
             floor,
-            Math.abs(1 - floor) / 2 ** 30,
+            shareStep(1, floor, (s: number) => lowered.at(s)),
           ),
         };
     }
@@ -180,7 +201,7 @@ export namespace pickUpLift {
           (share: number): boolean => far(stance.at(share)) > reach,
           before,
           reached,
-          Math.abs(before - reached) / 2 ** 30,
+          shareStep(before, reached, (s: number) => stance.at(s)),
         ),
       };
     }
@@ -244,8 +265,9 @@ export namespace pickUpLift {
    * as asked is refused, never lifted less in silence. Only the height counts;
    * position and attitude remain one complete limb goal throughout the lift,
    * with every other limb and digit goal preserved. The hand counts as risen
-   * where the arm's solver counts a wrist constraint as met
-   * (`HumanArmTrajectoryTerms.TOLERANCE`, millimetres of place).
+   * where it falls short by no more than the skin's give
+   * (`AutoMovieMotionHumanAuditSkin.BUILT`, 10 mm): a lift that much short
+   * shows nothing the camera reads as a lift not made.
    * Parameter context: The pick up's context.
    * Parameter side: The lifting arm.
    * Parameter lift: The asked lift, metres.
@@ -286,7 +308,8 @@ export namespace pickUpLift {
       ).get(`${side}Hand`)!.worldPosition.y;
     }
     const short: number = 1000 * (lift - (wrist(lifted) - wrist(closed)));
-    if (short > HumanArmTrajectoryTerms.TOLERANCE)
+    const allowed: number = 1000 * AutoMovieMotionHumanAuditSkin.BUILT;
+    if (short > allowed)
       throw new AutoMovieMotionHumanRefusal({
         kind: "reach",
         axis: "lift",
@@ -294,7 +317,7 @@ export namespace pickUpLift {
         feasible: {
           kind: "range",
           minimum: 0,
-          maximum: HumanArmTrajectoryTerms.TOLERANCE,
+          maximum: allowed,
           unit: "mm",
         },
         reason: `${context.params.prop} taken by ${context.params.handle} cannot be lifted ${lift.toFixed(3)} m: the ${side} hand rises ${short.toFixed(1)} mm short of it, with the trunk and the legs taking what the arm cannot`,
