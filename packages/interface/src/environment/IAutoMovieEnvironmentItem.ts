@@ -21,6 +21,7 @@ export interface IAutoMovieEnvironmentItem {
   rotation?: IAutoMovieQuaternion;
 }
 
+/** Placement of an environment item. */
 export namespace IAutoMovieEnvironmentItem {
   /** Where an item stands: a local position or an attachment to an anchor. */
   export type IPlacement =

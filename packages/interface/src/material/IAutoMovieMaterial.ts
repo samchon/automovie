@@ -192,6 +192,7 @@ export interface IAutoMovieMaterial {
   wear?: IAutoMovieMaterialWear;
 }
 
+/** Specular, sheen and subsurface lobes of a material. */
 export namespace IAutoMovieMaterial {
   /**
    * Anisotropic specular lobe: strength, direction and an optional direction

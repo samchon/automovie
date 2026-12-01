@@ -10,6 +10,7 @@ export interface IAutoMovieSequenceRenderAndSeeResult extends IAutoMovieSequence
   sequence: IAutoMovieSequenceRenderAndSeeResult.ISequenceClock;
 }
 
+/** Sequence clock of a render-and-see result. */
 export namespace IAutoMovieSequenceRenderAndSeeResult {
   /** The rendered sequence's identity and authored frame rate. */
   export interface ISequenceClock {

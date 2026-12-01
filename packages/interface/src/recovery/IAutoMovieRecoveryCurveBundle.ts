@@ -39,6 +39,7 @@ export interface IAutoMovieRecoveryCurveBundle {
   analyticDomains?: readonly IAutoMovieRecoveryAnalyticDomain[];
 }
 
+/** Curves, sections, loft, overrides and reports of a recovery curve bundle. */
 export namespace IAutoMovieRecoveryCurveBundle {
   /** A saved cubic in either coefficient basis. */
   export type ICurve =

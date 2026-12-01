@@ -102,6 +102,10 @@ export interface IAutoMovieBuiltEnvironment {
   walkable: string[];
 }
 
+/**
+ * Space support patches, operating members and the state selection used to
+ * measure a built environment.
+ */
 export namespace IAutoMovieBuiltEnvironment {
   /**
    * One support patch reported for a logical space.

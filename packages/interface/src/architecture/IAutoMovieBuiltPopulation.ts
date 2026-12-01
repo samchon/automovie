@@ -57,6 +57,7 @@ export interface IAutoMovieBuiltPopulation {
   set: IAutoMovieInstanceSetDesign;
 }
 
+/** Bounds shared by a population's prototypes. */
 export namespace IAutoMovieBuiltPopulation {
   /**
    * Axis-aligned model-local box covering every selectable prototype.

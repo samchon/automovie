@@ -16,6 +16,7 @@ import type { IAutoMovieOpeningClearanceExact } from "./IAutoMovieOpeningClearan
 export type IAutoMovieOpeningClearance =
   | IAutoMovieOpeningClearanceExact
   | IAutoMovieOpeningClearanceBounds;
+/** The pairing every opening clearance finding reports. */
 export namespace IAutoMovieOpeningClearance {
   /** The building, opening, panel and staged piece one finding pairs. */
   export interface IBase {

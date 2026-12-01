@@ -18,6 +18,7 @@ export interface IAutoMovieMeshPlaneContour {
   orderedSegments?: IAutoMovieMeshPlaneContour.ISegment[];
 }
 
+/** Segments of a mesh plane contour. */
 export namespace IAutoMovieMeshPlaneContour {
   /** One directed contour segment witness and the faces that emitted it. */
   export interface ISegment {

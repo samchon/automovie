@@ -33,6 +33,7 @@ export interface IAutoMovieResolvedAssembly {
   layers: IAutoMovieResolvedLayer[];
 }
 
+/** Intervals on a resolved assembly's measuring line. */
 export namespace IAutoMovieResolvedAssembly {
   /**
    * Ordered interval on the signed measuring line, in metres; `min` never

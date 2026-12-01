@@ -19,6 +19,7 @@ export interface IAutoMovieConstructionBandEdge {
   clock: (phase: number) => number;
 }
 
+/** Loop jets read along a band edge. */
 export namespace IAutoMovieConstructionBandEdge {
   /**
    * A band loop's own curve at one band clock, with its clock derivatives.

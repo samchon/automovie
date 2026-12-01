@@ -81,6 +81,7 @@ export interface IAutoMovieStage {
   lights: IAutoMovieStageLight.IInput[];
 }
 
+/** Fog given by visibility distance. */
 export namespace IAutoMovieStage {
   /**
    * Fog calibrated by visibility rather than density.

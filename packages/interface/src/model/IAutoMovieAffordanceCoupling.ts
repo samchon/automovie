@@ -25,6 +25,7 @@ export type IAutoMovieAffordanceCoupling =
   | IAutoMovieAffordanceCouplingRatio
   | IAutoMovieAffordanceCouplingTable;
 
+/** Travel points of an affordance coupling. */
 export namespace IAutoMovieAffordanceCoupling {
   /** One leader and follower travel point in their respective kind units. */
   export interface IPoint {

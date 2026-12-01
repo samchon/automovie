@@ -71,6 +71,10 @@ export interface IAutoMovieTerrainRecipe {
   amenities?: Readonly<Record<string, IAutoMovieTerrainRecipe.IXzPoint>>;
 }
 
+/**
+ * Dimensions, heights, relief and features of a terrain recipe, in
+ * terrain-local metres.
+ */
 export namespace IAutoMovieTerrainRecipe {
   /** Positive parcel dimensions along world X and Z, in metres. */
   export interface ISize {

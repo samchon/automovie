@@ -42,6 +42,7 @@ export interface IAutoMovieRenderTextureResident {
   defaultPbr?: boolean;
 }
 
+/** Shadow caster demand of a resident texture. */
 export namespace IAutoMovieRenderTextureResident {
   /** One shadow-casting light of a live scope and its filtering draws. */
   export interface IShadowCasterDemand {

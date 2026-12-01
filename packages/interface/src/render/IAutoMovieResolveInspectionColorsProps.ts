@@ -22,6 +22,7 @@ export interface IAutoMovieResolveInspectionColorsProps {
   recolor: readonly IAutoMovieInspectionColorAssignment[];
 }
 
+/** Reserved colours of an inspection colour resolution. */
 export namespace IAutoMovieResolveInspectionColorsProps {
   /** A picture colour used for something other than a mark kind. */
   export interface IReservedColor {

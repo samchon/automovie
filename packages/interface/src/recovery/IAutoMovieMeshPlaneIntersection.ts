@@ -24,6 +24,7 @@ export interface IAutoMovieMeshPlaneIntersection {
   sourceEdges?: IAutoMovieMeshPlaneIntersection.ISourceEdge[];
 }
 
+/** Source edges of a mesh plane intersection point. */
 export namespace IAutoMovieMeshPlaneIntersection {
   /** One original physical edge occurrence that emitted the canonical point. */
   export interface ISourceEdge {

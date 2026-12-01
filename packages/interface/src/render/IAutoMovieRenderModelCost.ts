@@ -35,6 +35,7 @@ export interface IAutoMovieRenderModelCost {
   geometryRealization?: IAutoMovieRenderModelCost.IGeometryRealization;
 }
 
+/** Geometry realization of a model's render cost. */
 export namespace IAutoMovieRenderModelCost {
   /** Recipe geometry's processing completeness and retained findings. */
   export interface IGeometryRealization {

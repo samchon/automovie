@@ -40,6 +40,7 @@ export interface IAutoMovieCaptureLayout {
   reduction: "area" | "nearest";
 }
 
+/** Cell size of a capture sheet layout. */
 export namespace IAutoMovieCaptureLayout {
   /** One cell's still area on a sheet, in output pixels. */
   export interface ICellSize {

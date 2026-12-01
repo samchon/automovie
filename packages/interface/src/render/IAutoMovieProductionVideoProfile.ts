@@ -40,6 +40,7 @@ export interface IAutoMovieProductionVideoProfile {
   color: IAutoMovieProductionVideoProfile.IColorEncoding;
 }
 
+/** Container brands and colour code points of a video profile. */
 export namespace IAutoMovieProductionVideoProfile {
   /** The MP4 brands the delivered container must declare. */
   export interface IContainerBrands {

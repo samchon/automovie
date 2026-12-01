@@ -48,6 +48,7 @@ export interface IAutoMovieCaptureFolder
   remove(name: string): Promise<void>;
 }
 
+/** The folder port a round comparison reads and writes. */
 export namespace IAutoMovieCaptureFolder {
   /**
    * The narrower folder port a round comparison needs: the earlier round's

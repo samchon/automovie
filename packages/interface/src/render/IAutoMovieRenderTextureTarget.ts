@@ -57,6 +57,7 @@ export interface IAutoMovieRenderTextureTarget {
   depthTexture?: boolean;
 }
 
+/** Shadow address of a render texture target. */
 export namespace IAutoMovieRenderTextureTarget {
   /** The live scope, light and role a shadow render target serves. */
   export interface IShadowAddress {

@@ -26,6 +26,7 @@ export interface IAutoMovieCaptureVideoSource {
   presentation?: IAutoMovieCaptureVideoSource.IPresentation;
 }
 
+/** Presentation times, frames and scene cuts of a captured video. */
 export namespace IAutoMovieCaptureVideoSource {
   /**
    * Exact decoder observations or the reason the host could supply only

@@ -64,6 +64,7 @@ export interface IAutoMovieShotProgram {
   eventSamples: Array<IAutoMovieShotProgram.IEventSample>;
 }
 
+/** Event sample times of a shot program. */
 export namespace IAutoMovieShotProgram {
   /** The one authoritative measurement time of one contract event. */
   export interface IEventSample {

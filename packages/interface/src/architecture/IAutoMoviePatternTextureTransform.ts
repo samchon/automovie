@@ -22,6 +22,7 @@ export interface IAutoMoviePatternTextureTransform {
   rotationDeg: number;
 }
 
+/** UV offset and scale of a pattern texture transform. */
 export namespace IAutoMoviePatternTextureTransform {
   /** Normalized UV offset, in turns of the texture sheet. */
   export interface IOffset {

@@ -11,6 +11,7 @@ export interface IAutoMovieInspectionDroppedLabel extends IAutoMovieInspectionLa
   reason: IAutoMovieInspectionDroppedLabel.Reason;
 }
 
+/** Reasons an inspection label is dropped. */
 export namespace IAutoMovieInspectionDroppedLabel {
   /**
    * - `overlap`: its painted box overlaps a label kept before it.

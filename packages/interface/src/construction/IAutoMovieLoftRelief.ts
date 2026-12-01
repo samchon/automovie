@@ -71,6 +71,7 @@ export interface IAutoMovieLoftRelief {
   shift?: number[];
 }
 
+/** Direction field and window endpoints of a loft relief. */
 export namespace IAutoMovieLoftRelief {
   /**
    * A relief's direction field: angle control values in radians, `rows *

@@ -40,6 +40,7 @@ export interface IAutoMoviePatternCandidate {
   mirror: boolean;
 }
 
+/** Footprint of a pattern candidate's module. */
 export namespace IAutoMoviePatternCandidate {
   /** Module footprint along its own axes before rotation, in metres. */
   export interface ISize {

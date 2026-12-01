@@ -26,6 +26,7 @@ export interface IAutoMovieProductionEncoderIdentity {
   arguments: IAutoMovieProductionEncoderIdentity.IEncoderArguments;
 }
 
+/** Encoder arguments that change the output bytes. */
 export namespace IAutoMovieProductionEncoderIdentity {
   /** The encoder settings that can change the output bytes. */
   export interface IEncoderArguments {

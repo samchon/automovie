@@ -82,6 +82,7 @@ export interface IAutoMovieDesignSourceFrame {
   transform: IAutoMovieTransform | null;
 }
 
+/** Source-space extent and anchor of a design source frame. */
 export namespace IAutoMovieDesignSourceFrame {
   /** Source-space extent of a frame: pixels for raster, user units for vector. */
   export interface IBounds {

@@ -41,6 +41,7 @@ export interface IAutoMovieCaptureStorage {
   ): Promise<void>;
 }
 
+/** Directory and removal options of capture storage. */
 export namespace IAutoMovieCaptureStorage {
   /** Options of `mkdir`; the capture always creates directories recursively. */
   export interface IMkdirOptions {

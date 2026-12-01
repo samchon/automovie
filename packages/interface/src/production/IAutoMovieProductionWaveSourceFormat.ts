@@ -18,6 +18,7 @@ export type IAutoMovieProductionWaveSourceFormat =
   | IAutoMovieProductionWaveSourceFormatExtensiblePcm
   | IAutoMovieProductionWaveSourceFormatExtensibleFloat;
 
+/** Channel layouts, headers and sample encodings of a WAVE source. */
 export namespace IAutoMovieProductionWaveSourceFormat {
   /** A one-channel source with its speaker layout. */
   export interface IMono<Layout> {
@@ -118,6 +119,7 @@ export namespace IAutoMovieProductionWaveSourceFormat {
     subFormatGuid: "00000003-0000-0010-8000-00aa00389b71";
   }
 
+  /** The speaker of a mono source. */
   interface IMonoSpeakers {
     /** Mono, matching the channel count. */
     kind: "mono";
@@ -125,6 +127,7 @@ export namespace IAutoMovieProductionWaveSourceFormat {
     speakers: ["front-center"];
   }
 
+  /** The speakers of a stereo source, in channel order. */
   interface IStereoSpeakers {
     /** Stereo, matching the channel count. */
     kind: "stereo";

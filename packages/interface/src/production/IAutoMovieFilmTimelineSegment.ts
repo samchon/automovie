@@ -31,6 +31,7 @@ export interface IAutoMovieFilmTimelineSegment {
   transitionOut: IAutoMovieFilmTimelineSegment.ITransition;
 }
 
+/** Boundaries between film timeline segments. */
 export namespace IAutoMovieFilmTimelineSegment {
   /** A segment boundary: a hard cut or a timed transition. */
   export type ITransition =

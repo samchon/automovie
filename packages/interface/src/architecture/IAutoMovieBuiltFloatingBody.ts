@@ -36,6 +36,7 @@ export interface IAutoMovieBuiltFloatingBody {
   below: IAutoMovieBuiltFloatingBody.IBelow | null;
 }
 
+/** The body a floating body would rest on. */
 export namespace IAutoMovieBuiltFloatingBody {
   /** The nearest measurable body under a floating one, and the gap to it. */
   export interface IBelow {

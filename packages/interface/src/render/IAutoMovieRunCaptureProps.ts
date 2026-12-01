@@ -56,6 +56,7 @@ export interface IAutoMovieRunCaptureProps {
   resume?: IAutoMovieRunCaptureProps.IResume;
 }
 
+/** Resume policy of a capture run. */
 export namespace IAutoMovieRunCaptureProps {
   /**
    * How a capture journals and reuses its stills.

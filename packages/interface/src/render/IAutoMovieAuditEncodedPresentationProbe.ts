@@ -8,6 +8,7 @@ export interface IAutoMovieAuditEncodedPresentationProbe {
   streams: readonly IAutoMovieAuditEncodedPresentationProbe.IStream[];
 }
 
+/** FFprobe stream records of an encoded presentation probe. */
 export namespace IAutoMovieAuditEncodedPresentationProbe {
   /** One FFprobe stream record, field names as FFprobe spells them. */
   export interface IStream {

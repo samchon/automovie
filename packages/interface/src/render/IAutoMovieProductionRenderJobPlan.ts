@@ -57,6 +57,7 @@ export interface IAutoMovieProductionRenderJobPlan {
   tracks: IAutoMovieProductionRenderJobPlan.ITracks;
 }
 
+/** Tracks of a render job plan. */
 export namespace IAutoMovieProductionRenderJobPlan {
   /** The planned caption, audio and effect tracks beside the video. */
   export interface ITracks {

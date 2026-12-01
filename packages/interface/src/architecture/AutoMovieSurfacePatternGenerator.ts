@@ -25,6 +25,7 @@ export type AutoMovieSurfacePatternGenerator = (
   cell: AutoMovieSurfacePatternGenerator.ICell,
 ) => readonly IAutoMoviePatternCandidate[];
 
+/** The lattice cell a surface pattern generator receives. */
 export namespace AutoMovieSurfacePatternGenerator {
   /**
    * One lattice cell handed to the generator, in face-local coordinates.

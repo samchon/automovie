@@ -17,6 +17,7 @@ export type IAutoMovieRecoveryCameraPairEstimate =
   | IAutoMovieRecoveryCameraPairEstimateAccepted
   | IAutoMovieRecoveryCameraPairEstimateRefused;
 
+/** Observations of a camera pair estimate. */
 export namespace IAutoMovieRecoveryCameraPairEstimate {
   /** Observations retained whether or not the camera qualifies. */
   export interface IObservations {

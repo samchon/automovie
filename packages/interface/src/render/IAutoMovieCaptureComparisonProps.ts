@@ -39,6 +39,7 @@ export interface IAutoMovieCaptureComparisonProps {
   raster: IAutoMovieCaptureComparisonProps.IRaster;
 }
 
+/** Raster size of a capture comparison. */
 export namespace IAutoMovieCaptureComparisonProps {
   /** Pixel size of this capture's stills, which sizes the comparison cells. */
   export interface IRaster {

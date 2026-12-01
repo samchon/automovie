@@ -50,6 +50,7 @@ export interface IAutoMovieSurfacePatternZone {
   generate: AutoMovieSurfacePatternGenerator;
 }
 
+/** Lattice pitch and module reach of a surface pattern zone. */
 export namespace IAutoMovieSurfacePatternZone {
   /** Lattice pitch along the face's U and V axes, in metres. */
   export interface IPeriod {

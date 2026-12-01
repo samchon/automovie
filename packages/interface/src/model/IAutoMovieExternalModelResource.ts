@@ -14,6 +14,7 @@ export type IAutoMovieExternalModelResource =
       | IAutoMovieExternalModelResource.IImage
     );
 
+/** The roles a glTF sidecar URI can take. */
 export namespace IAutoMovieExternalModelResource {
   /** The sidecar URI every resource row carries, whatever its role. */
   export interface IUri {

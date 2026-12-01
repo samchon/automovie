@@ -25,6 +25,7 @@ export interface IAutoMovieRasterComparison {
   bounds: IAutoMovieRasterComparison.IBounds | null;
 }
 
+/** Pixel boxes of a raster comparison. */
 export namespace IAutoMovieRasterComparison {
   /** An inclusive pixel box measured from the top-left corner. */
   export interface IBounds {

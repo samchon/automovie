@@ -60,6 +60,7 @@ export interface IAutoMovieMaterialOverlay {
   strength: number;
 }
 
+/** Colour factors of a material overlay. */
 export namespace IAutoMovieMaterialOverlay {
   /** Unitless nonnegative factors on the decoded linear colour channels. */
   export interface IColorFactor {

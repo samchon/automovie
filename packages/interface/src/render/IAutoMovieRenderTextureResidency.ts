@@ -49,6 +49,7 @@ export interface IAutoMovieRenderTextureResidency {
   renderTargets?: readonly IAutoMovieRenderTextureTarget[];
 }
 
+/** Retained render targets and textures of a texture residency report. */
 export namespace IAutoMovieRenderTextureResidency {
   /** The decoded extent of the retained PMREM scratch render target. */
   export interface IPmremRaster {

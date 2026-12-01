@@ -25,6 +25,7 @@ export interface IAutoMovieInspectionDiagnostics {
   readonly coverage: readonly IAutoMovieInspectionDiagnostics.ICoverage[];
 }
 
+/** Times, findings, coverage and audit of inspection diagnostics. */
 export namespace IAutoMovieInspectionDiagnostics {
   /**
    * A position on the film clock, optionally tied to its actual delivered frame

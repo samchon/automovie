@@ -21,6 +21,7 @@ export interface IAutoMovieSequenceRenderFrame {
   blend: IAutoMovieSequenceRenderFrame.IOutgoingBlend | null;
 }
 
+/** The outgoing shot blend of a transition frame. */
 export namespace IAutoMovieSequenceRenderFrame {
   /** The outgoing shot's tail blended into a transition frame. */
   export interface IOutgoingBlend {

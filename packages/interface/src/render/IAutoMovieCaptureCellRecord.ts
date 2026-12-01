@@ -17,6 +17,7 @@ export type IAutoMovieCaptureCellRecord =
   IAutoMovieCaptureCellRecord.ICellMetadata &
     (IAutoMovieCaptureCellRecord.IDrawn | IAutoMovieCaptureCellRecord.IFailed);
 
+/** Metadata and outcomes of a recorded capture cell. */
 export namespace IAutoMovieCaptureCellRecord {
   /** What a planned cell draws and where it sits, whatever its outcome. */
   export interface ICellMetadata {

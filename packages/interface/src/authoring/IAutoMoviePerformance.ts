@@ -44,6 +44,7 @@ export interface IAutoMoviePerformance {
   duration: number;
 }
 
+/** The author's revision of a performance draft. */
 export namespace IAutoMoviePerformance {
   /** The author's self-review of the draft and the corrected program, if any. */
   export interface IRevision {

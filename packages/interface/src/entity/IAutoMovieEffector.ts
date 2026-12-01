@@ -37,6 +37,7 @@ export interface IAutoMovieEffector<Link extends string = string> {
   swingFold?: IAutoMovieEffector.ISwingFold<Link>;
 }
 
+/** Folds of chains with freely turning spherical joints. */
 export namespace IAutoMovieEffector {
   /** A fold in a chain of four or five freely turning spherical joints. */
   export interface ISwingFold<Link extends string = string> {

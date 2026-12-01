@@ -6,6 +6,7 @@ export type IAutoMovieViolationAppendSink = Pick<
   "push"
 >;
 
+/** Violation sinks that combine field checks. */
 export namespace IAutoMovieViolationAppendSink {
   /** Sink that appends violations and checks directions. */
   export type IDirection = Pick<

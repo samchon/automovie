@@ -26,6 +26,7 @@ export interface IAutoMovieTrackedRide {
   gauge?: number;
 }
 
+/** Time marks of a tracked ride. */
 export namespace IAutoMovieTrackedRide {
   /** One authored time and travel distance in the show's clock. */
   export interface IMark {

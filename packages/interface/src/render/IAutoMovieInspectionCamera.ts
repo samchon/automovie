@@ -48,6 +48,7 @@ export interface IAutoMovieInspectionCamera {
   projectionIdentity?: IAutoMovieInspectionCamera.IProjectionIdentity;
 }
 
+/** Raster identity of a resolved inspection camera. */
 export namespace IAutoMovieInspectionCamera {
   /** Raster extent and applied transforms of one resolved camera. */
   export interface IProjectionIdentity {

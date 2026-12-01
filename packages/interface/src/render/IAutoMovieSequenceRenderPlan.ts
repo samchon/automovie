@@ -61,6 +61,7 @@ export interface IAutoMovieSequenceRenderPlan {
   ffmpegArgs: string[];
 }
 
+/** The sequence a render plan targets. */
 export namespace IAutoMovieSequenceRenderPlan {
   /** The sequence a render manifest resolves. */
   export interface ITarget {

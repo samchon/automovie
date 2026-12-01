@@ -19,6 +19,7 @@ export type IAutoMovieProductionAudioAssetIdentity =
       | IAutoMovieProductionAudioAssetIdentity.IWaveSource
     );
 
+/** Placeholder and WAVE sources of an audio asset identity. */
 export namespace IAutoMovieProductionAudioAssetIdentity {
   /** A guide stem in the sound plan's 48 kHz stereo format, no WAVE facts. */
   export interface IPlaceholderStem {

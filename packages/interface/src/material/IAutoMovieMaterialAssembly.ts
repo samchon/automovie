@@ -48,6 +48,7 @@ export interface IAutoMovieMaterialAssembly {
   layers: IAutoMovieMaterialLayer[];
 }
 
+/** Face exposure of a material assembly. */
 export namespace IAutoMovieMaterialAssembly {
   /** Exposure of the two faces an assembly's layer stack presents. */
   export interface IFaceExposure {

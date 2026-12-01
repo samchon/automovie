@@ -22,6 +22,7 @@ export interface IAutoMovieBuildup {
   parts: IAutoMovieBuildup.IPart[];
 }
 
+/** Stages and staged parts of a build-up. */
 export namespace IAutoMovieBuildup {
   /** One stage of a build-up. */
   export interface IStage {

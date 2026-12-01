@@ -19,6 +19,7 @@ export type IAutoMovieDialogueLipSync =
       IAutoMovieMeasureLipSyncLag.IResult)
   | IAutoMovieDialogueLipSyncUnmeasured;
 
+/** Measured lines of a dialogue lip-sync report. */
 export namespace IAutoMovieDialogueLipSync {
   /**
    * The identity of a measured line, joined with its lag measurement in the

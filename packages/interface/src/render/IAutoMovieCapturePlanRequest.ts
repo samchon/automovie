@@ -103,6 +103,7 @@ export interface IAutoMovieCapturePlanRequest {
   inspection: IAutoMovieInspectionRequest;
 }
 
+/** Event cues of a capture plan request. */
 export namespace IAutoMovieCapturePlanRequest {
   /** A source event and, for repeated plays, the sequence entry to capture. */
   export interface ICue {

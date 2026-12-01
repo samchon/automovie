@@ -54,6 +54,7 @@ export interface IAutoMovieDrivenDriver {
   curve?: IAutoMovieDrivenCurve | null;
 }
 
+/** Source and output ranges of a driver's linear remapping. */
 export namespace IAutoMovieDrivenDriver {
   /** Directed source endpoints used by linear remapping. */
   export interface IInputRange {

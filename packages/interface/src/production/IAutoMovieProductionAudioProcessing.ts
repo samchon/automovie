@@ -10,6 +10,7 @@ export type IAutoMovieProductionAudioProcessing =
   | IAutoMovieProductionAudioProcessingMono
   | IAutoMovieProductionAudioProcessingStereo;
 
+/** The output every audio processing variant shares. */
 export namespace IAutoMovieProductionAudioProcessing {
   /** The mixer-facing output every processing variant shares. */
   export interface IOutput {

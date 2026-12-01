@@ -73,6 +73,7 @@ export interface IAutoMovieCaptureSubject
   buildup?: IAutoMovieBuildup;
 }
 
+/** Identity of a capture subject. */
 export namespace IAutoMovieCaptureSubject {
   /** The subject's name, clock and still size. */
   export interface IIdentity {

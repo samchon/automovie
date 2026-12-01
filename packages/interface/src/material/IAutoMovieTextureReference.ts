@@ -53,6 +53,7 @@ export interface IAutoMovieTextureReference {
   sampler?: IAutoMovieTextureReference.ISampler;
 }
 
+/** UV transform and sampler of a texture binding. */
 export namespace IAutoMovieTextureReference {
   /** UV transform applied in image turns: offset after rotation and scale. */
   export interface ITransform {

@@ -25,6 +25,7 @@ export type IAutoMovieCaptureRecord =
   | IAutoMovieCaptureRecordRunning
   | IAutoMovieCaptureCompleteRecord;
 
+/** Comparison evidence and observations of a capture record. */
 export namespace IAutoMovieCaptureRecord {
   /** The evidence of an earlier round needed for a new round's comparison. */
   export interface IComparison {
