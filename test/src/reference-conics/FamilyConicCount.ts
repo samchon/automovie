@@ -57,10 +57,6 @@ namespace FamilyConicCount {
       "shape",
       "the trunk's split: its seam's web knots, corner and fair",
     ],
-    FANS: [
-      "shape",
-      "the hand's and the foot's splits: web lines, corner, reach, fair, rail (columns and rows are tessellation)",
-    ],
     PHASE_TURN: ["tessellation", "largest ring turn between a limb's phases"],
     ARM_TO_MM: [
       "shape",
@@ -70,16 +66,10 @@ namespace FamilyConicCount {
       "shape",
       "the wrist band's rail (its count and rows are tessellation)",
     ],
-    THUMB_CHORD_MM: ["shape", "blend width of the thumb's merge"],
-    THUMB_FAIR_MM: ["shape", "fairing radius of the thumb's merge"],
     EAR_FAIR_MM: ["shape", "fairing radii of the ear's three merges"],
     EAR_SEED_LINES: [
       "search",
       "station lines an ear part's merge is seeded on",
-    ],
-    ROOT_MM: [
-      "shape",
-      "how far behind its first joint the thumb's capsule closes",
     ],
     LAYER_MM: ["tessellation", "station spacing of every family's layers"],
     ARMSCYE_MARGIN_MM: [
@@ -96,6 +86,24 @@ namespace FamilyConicCount {
     NOSE_MARGIN_MM: ["shape", "the nose loop's margin"],
     NOSE_SUBNASAL_MM: ["shape", "the nose loop's margin under the nose"],
     NOSE_PROFILES: ["shape", "the nose band's profiles per clock"],
+    DIGIT_LAYER_MM: ["tessellation", "layer spacing of a digit"],
+    DIGIT_TURN: [
+      "tessellation",
+      "largest ring turn between a digit's phases",
+    ],
+    DIGIT_PITCH_MM: [
+      "tessellation",
+      "largest distance between a digit's phases",
+    ],
+    FINGER_SHARE: [
+      "shape",
+      "share of the tighter radius a finger's blend keeps to",
+    ],
+    GROIN_MM: [
+      "tessellation",
+      "station below which the trunk takes finer layers",
+    ],
+    GROIN_LAYER_MM: ["tessellation", "the trunk's layer spacing at the groin"],
     WEB_LAYER_MM: ["tessellation", "layer spacing near a digit's web"],
     CROWN_MM: [
       "tessellation",
@@ -111,12 +119,6 @@ namespace FamilyConicCount {
       "tessellation",
       "largest phase step of the nose, its finest net's column before that net was stored coarser",
     ],
-    FINGER_LAYER_MM: ["tessellation", "layer spacing of a finger"],
-    FINGER_TURN: [
-      "tessellation",
-      "largest ring turn between a finger's phases",
-    ],
-    WEB_REACH_MM: ["tessellation", "how far the thumb's fine layers reach"],
     FOLD: [
       "tessellation",
       "layer refinement by sagitta and turn, with its crease windows",
@@ -124,7 +126,6 @@ namespace FamilyConicCount {
     BAND: ["tessellation", "a band's default columns and rows"],
     THIGH_COLUMNS: ["tessellation", "columns of each thigh's band"],
     SHOULDER_COLUMNS: ["tessellation", "columns of each shoulder's band"],
-    ARMSCYE_ROWS: ["tessellation", "rows of each shoulder's band"],
     BREAST_LAYER_MM: ["tessellation", "layer spacing of the breast"],
     BREAST_PITCH_MM: ["tessellation", "phase pitch of the breast"],
     NOSE_COLUMNS: ["tessellation", "columns of the nose's band"],

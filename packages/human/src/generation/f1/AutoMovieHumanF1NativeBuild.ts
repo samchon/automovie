@@ -523,7 +523,7 @@ export namespace AutoMovieHumanF1NativeBuild {
       breast: family("breast"),
     };
     const roots: IAutoMovieHumanF1.IAssembly["roots"] = {
-      arm: [rootLoop("arm", 1), rootLoop("arm", -1)],
+      arm: original.roots.arm,
       breast: [rootLoop("breast", 1), rootLoop("breast", -1)],
       nose: rootLoop("nose", 1),
     };

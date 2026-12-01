@@ -27,8 +27,14 @@
  * bounds the chord by a share of the station distance to the nearer end, so the
  * rail stays on the surface as it approaches a pole.
  *
- * Engine admission: `share` inside `(0, 1)`; `cap` positive; `end`, when given,
- * inside `(0, 1)`.
+ * `caps` states a cap that varies round the loop, as a blend is wide over a
+ * knuckle and narrow in a web: the caps at the curve parameters `2 pi j / m`,
+ * joined by the periodic cubic spline, in place of `cap`. The share of the
+ * radius still bounds every chord, so one table serves surfaces whose crossing
+ * moves with the person or the pose.
+ *
+ * Engine admission: `share` inside `(0, 1)`; `cap` positive; `caps`, when given,
+ * at least 4 positive values; `end`, when given, inside `(0, 1)`.
  */
 export interface IAutoMovieConstructionCurvatureWidth {
   /** Discriminator. */
@@ -42,6 +48,13 @@ export interface IAutoMovieConstructionCurvatureWidth {
 
   /** The largest chord, metres, positive. */
   cap: number;
+
+  /**
+   * The caps round the loop, metres, positive, at the curve parameters `2 pi j
+   * / m`, `m >= 4`, joined by the periodic cubic spline; given, `cap` is not
+   * read.
+   */
+  caps?: number[];
 
   /**
    * The chord's share of the station distance from the traced point to the rail

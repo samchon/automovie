@@ -25,10 +25,10 @@ export const AutoMovieHumanF1FingerThumb: IAutoMovieHumanConicLoft.IFamily = {
   halves: [5,5],
   up: AutoMovieHumanF1Placement.direction("finger.thumb.up"),
   layout: AutoMovieHumanConicSection.limb(0),
-  // The thumb's ray: from the carpometacarpal joint, through the thenar, to the tip. The four sections to 38 mm are read on the hand's own
-  // skin along this course (`FamilyConicScan`-style rays from each section's centre): its radial and palmar sides stand 0.3 to 0.6 mm
-  // proud of the hand's wall, which ends in a corner at the metacarpophalangeal joint, and the sides toward the palm and the first web stay inside it.
-  // The section fitted at 43 mm crossed the web and is left out.
+  // The thumb's ray: from the carpometacarpal joint, through the thenar, to the tip. ESTIMATE: the four sections to 38 mm follow the hand's
+  // own skin along this course, proud of it on the radial and palmar sides, where the hand's wall ends in a corner at the metacarpophalangeal
+  // joint, and inside it toward the palm and the first web; `AutoMovieHumanF1DigitRoots` registers them on the person's hand. The section
+  // fitted at 43 mm crossed the web and is left out.
   knots: [4, 14, 26, 38, 51, 62.5, 67.5, 85, 92],
   values: [
     // front (+u) extreme: u, mm

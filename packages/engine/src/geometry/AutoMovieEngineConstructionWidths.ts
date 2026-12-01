@@ -204,7 +204,21 @@ export namespace AutoMovieEngineConstructionWidths {
           return `the ${side} curvature share ${width.share} must lie inside (0, 1) and its cap ${width.cap} m be positive`;
         if (width.end !== null && !(width.end > 0 && width.end < 1))
           return `the ${side} curvature end share ${width.end} must lie inside (0, 1)`;
+        if (
+          width.caps !== undefined &&
+          !(
+            width.caps.length >= 4 &&
+            width.caps.every((x: number): boolean => x > 0)
+          )
+        )
+          return `the ${side} curvature caps need at least four positive values`;
         if (curve === null) return "the curvature width has no traced curve";
+
+        // The cap at a parameter: the one cap, or the periodic cubic through the table's values.
+        const capAt: (t: number) => number =
+          width.caps === undefined
+            ? (): number => width.cap
+            : periodic(width.caps, 0);
         const values: number[] = curve.curve.points.map(
           (p: IAutoMovieSolidIntersection.IPoint): number => {
             const k: number =
@@ -226,7 +240,7 @@ export namespace AutoMovieEngineConstructionWidths {
                     station - surface.domain[0],
                     surface.domain[1] - station,
                   );
-            const cap: number = Math.min(width.cap * S, Math.max(0, reach));
+            const cap: number = Math.min(capAt(p.t) * S, Math.max(0, reach));
 
             // The tighter of the two radii the rail must stay inside: the surface's turn across the curve and, for a square
             // offset, the curve's own turn toward the rail. Where the curve's is not the tighter, `bend` is `k` itself.

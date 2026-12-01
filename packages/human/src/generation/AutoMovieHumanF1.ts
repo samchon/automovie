@@ -960,6 +960,12 @@ export namespace AutoMovieHumanF1 {
   const DIGIT_PITCH_MM: number = 0.8;
 
   /**
+   * The share of the tighter radius a finger's blend keeps to
+   * (`AutoMovieHumanRootMerge.IMerge.share`).
+   */
+  const FINGER_SHARE: number = 0.5;
+
+  /**
    * When a layer is added midway between two of a family that carries reliefs:
    * its skin there stands off the middle of the chord between the two by more
    * than `sagitta` mm at some phase. No interval is cut below `least` mm.
@@ -2569,6 +2575,9 @@ export namespace AutoMovieHumanF1 {
         part: arm.node,
         partFace: arm.face,
         chords: AutoMovieHumanF1ArmRoot.chords,
+        scale:
+          AutoMovieHumanRootMerge.size(placed.body.arm) /
+          AutoMovieHumanRootMerge.size(stored(placed.body.arm.name)),
         mirrored: side < 0,
         columns: AutoMovieHumanF1ArmRoot.columns,
         rows: AutoMovieHumanF1ArmRoot.rows,
@@ -2603,11 +2612,16 @@ export namespace AutoMovieHumanF1 {
         layer,
         scope.wallDomain[1],
       );
-      for (const { digit, chords } of AutoMovieHumanF1DigitRoots[which]) {
+      for (const { digit, chords, places } of AutoMovieHumanF1DigitRoots[which]) {
         const own: IAutoMovieHumanConicLoft.IFamily = {
-          ...placed.digits.find(
-            (d: IAutoMovieHumanF1.IDigit): boolean => d.family.name === digit,
-          )!.family,
+          ...AutoMovieHumanRootMerge.register(
+            placed.digits.find(
+              (d: IAutoMovieHumanF1.IDigit): boolean =>
+                d.family.name === digit,
+            )!.family,
+            scope.family,
+            places ?? [],
+          ),
           turn: DIGIT_TURN,
           pitch: DIGIT_PITCH_MM,
         };
@@ -2620,6 +2634,10 @@ export namespace AutoMovieHumanF1 {
           part: leaf(part, -Infinity, WEB_LAYER_MM, DIGIT_LAYER_MM),
           partFace: part.name,
           chords,
+          scale:
+            AutoMovieHumanRootMerge.size(own) /
+            AutoMovieHumanRootMerge.size(stored(digit)),
+          ...(which === "arm" ? { share: FINGER_SHARE } : {}),
           mirrored: side < 0,
         });
       }

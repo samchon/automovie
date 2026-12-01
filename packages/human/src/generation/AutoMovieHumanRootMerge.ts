@@ -1,11 +1,20 @@
+import {
+  AutoMovieEngineLoftChain,
+  AutoMovieEngineViewChain,
+} from "@automovie/engine";
 import type {
+  AutoMovieVector3Tuple,
   IAutoMovieConstructionNode,
   IAutoMovieConstructionWidth,
   IAutoMovieHumanConicLoft,
   IAutoMovieHumanConicSection,
+  IAutoMovieLoftChain,
+  IAutoMovieLoftSectionFrame,
 } from "@automovie/interface";
 
+import { AutoMovieHumanConicLoft } from "./AutoMovieHumanConicLoft";
 import { AutoMovieHumanConicSection as S } from "./AutoMovieHumanConicSection";
+import { AutoMovieHumanSegmentFrame as F } from "./AutoMovieHumanSegmentFrame";
 
 /**
  * A part that leaves another part's end: both lofts run past each other and the
@@ -44,6 +53,81 @@ export namespace AutoMovieHumanRootMerge {
 
     /** How far behind that station the buried end closes, mm. */
     bury: number;
+  }
+
+  /**
+   * Where a side of one of a child's sections stands against its parent's skin:
+   * a child that lies along its parent crosses it almost tangentially, and a
+   * section stored as its own size stands proud of one person's parent and
+   * under another's.
+   */
+  export interface IPlace {
+    /** The section, by its knot of the extended child (`extend`). */
+    knot: number;
+
+    /** The side: 0 to 3 toward `+u`, `+v`, `-u` and `-v`. */
+    side: 0 | 1 | 2 | 3;
+
+    /** How far that side's extreme stands outside the parent's skin, mm. */
+    proud: number;
+
+    /**
+     * Whether the place is the middle of the arc after that side instead of its
+     * extreme. The arc's shoulder is then solved, within `ARC_SHOULDER`, on a
+     * section whose quarters are single arcs.
+     */
+    arc?: boolean;
+  }
+
+  /**
+   * The child with the named extremes moved along their own rays from the
+   * child's course, each until it stands its distance outside the parent.
+   *
+   * The parent is read as its own lofted wall, one ring a millimetre, cast
+   * against as triangles. Where a ray meets the parent nowhere, past its end,
+   * the section keeps its own size.
+   */
+  export function register(
+    child: IAutoMovieHumanConicLoft.IFamily,
+    parent: IAutoMovieHumanConicLoft.IFamily,
+    places: readonly IPlace[],
+  ): IAutoMovieHumanConicLoft.IFamily {
+    if (places.length === 0) return child;
+    const axis = AutoMovieHumanConicLoft.axis(child);
+    const cast: Cast = caster(
+      parent,
+      places.map(
+        ({ knot }): readonly number[] => axis.at(child.knots[knot]!).origin,
+      ),
+    );
+    const at: number[] = S.offsets(child.layout).at;
+    const extremes: number[] = child.layout.anchors.flatMap(
+      (anchor: IAutoMovieHumanConicSection.IAnchor, k: number): number[] =>
+        anchor.kind === "u" || anchor.kind === "v" ? [k] : [],
+    );
+    const values: number[][] = child.values.map((row: number[]): number[] => [
+      ...row,
+    ]);
+    for (const { knot, side, proud, arc } of places) {
+      if (arc === true) {
+        shoulder(child, values, knot, side, proud, axis.at(child.knots[knot]!), cast);
+        continue;
+      }
+      const f: number = at[extremes[side]!]!;
+      const u: number = values[f]![knot]!;
+      const v: number = values[f + 1]![knot]!;
+      const size: number = Math.hypot(u, v);
+      const frame = axis.at(child.knots[knot]!);
+      const skin: number | null = cast(frame.origin, [
+        (u * frame.u[0] + v * frame.v[0]) / size,
+        (u * frame.u[1] + v * frame.v[1]) / size,
+        (u * frame.u[2] + v * frame.v[2]) / size,
+      ]);
+      if (skin === null) continue;
+      values[f]![knot] = (u * (skin + proud)) / size;
+      values[f + 1]![knot] = (v * (skin + proud)) / size;
+    }
+    return { ...child, values };
   }
 
   /**
@@ -104,11 +188,21 @@ export namespace AutoMovieHumanRootMerge {
     partFace: string;
 
     /**
-     * The blend's chord on each side of the crossing, mm, at the child's phases
+     * The blend's greatest chord on each side of the crossing, mm, at the child's phases
      * `2 pi k / n`: wide where the child runs on from its parent, as over a
      * knuckle, narrow in a web.
      */
     chords: readonly number[];
+
+    /** The child's size against the one the chords are stated for (`size`). */
+    scale: number;
+
+    /**
+     * The share of the tighter radius every chord keeps to
+     * (`IAutoMovieConstructionCurvatureWidth.share`); absent, the chords stand
+     * as given. A wall under fine reliefs reads its own ripple as curvature.
+     */
+    share?: number;
 
     /** Whether the child is the reflected one, whose phases run the other way. */
     mirrored: boolean;
@@ -123,13 +217,20 @@ export namespace AutoMovieHumanRootMerge {
   /** One child merged onto its parent. */
   export function merge(props: IMerge): IAutoMovieConstructionNode {
     const n: number = props.chords.length;
-    const width: IAutoMovieConstructionWidth = {
-      type: "chords",
-      values: props.chords.map(
-        (_: number, k: number): number =>
-          props.chords[props.mirrored ? (n - k) % n : k]! / 1000,
-      ),
-    };
+    const chords: number[] = props.chords.map(
+      (_: number, k: number): number =>
+        (props.scale * props.chords[props.mirrored ? (n - k) % n : k]!) / 1000,
+    );
+    const width: IAutoMovieConstructionWidth =
+      props.share === undefined
+        ? { type: "chords", values: chords }
+        : {
+            type: "curvature",
+            share: props.share,
+            cap: Math.max(...chords),
+            caps: chords,
+            end: null,
+          };
     return {
       type: "join",
       kind: "merge",
@@ -156,6 +257,26 @@ export namespace AutoMovieHumanRootMerge {
     };
   }
 
+  /**
+   * A child's size where it leaves its parent: the mean reach of its first
+   * section's four extremes, mm.
+   */
+  export function size(family: IAutoMovieHumanConicLoft.IFamily): number {
+    const at: number[] = S.offsets(family.layout).at;
+    const reaches: number[] = family.layout.anchors.flatMap(
+      (anchor: IAutoMovieHumanConicSection.IAnchor, k: number): number[] =>
+        anchor.kind === "u"
+          ? [Math.abs(family.values[at[k]!]![1]!)]
+          : anchor.kind === "v"
+            ? [Math.abs(family.values[at[k]! + 1]![1]!)]
+            : [],
+    );
+    return (
+      reaches.reduce((sum: number, r: number): number => sum + r, 0) /
+      reaches.length
+    );
+  }
+
   /** Rings a buried end is meshed in. */
   const RINGS: number = 40;
 
@@ -172,4 +293,140 @@ export namespace AutoMovieHumanRootMerge {
 
   /** Least angle between the two surfaces along the crossing, radians. */
   const GRAZING_RAD: number = 0.02;
+
+  /** The shoulder of one arc of one section, solved for where its middle stands. */
+  function shoulder(
+    child: IAutoMovieHumanConicLoft.IFamily,
+    values: number[][],
+    knot: number,
+    side: number,
+    proud: number,
+    frame: IAutoMovieLoftSectionFrame,
+    cast: Cast,
+  ): void {
+    const { at, shoulders } = S.offsets(child.layout);
+    if (child.layout.anchors.length !== 4)
+      throw new Error(
+        "root merge: " + child.name + " has no single arc in a quarter",
+      );
+    const row: number = shoulders + side;
+    const next: number = (side + 1) % 4;
+    const angle = (k: number): number =>
+      Math.atan2(values[at[k]! + 1]![knot]!, values[at[k]!]![knot]!);
+    const from: number = angle(side);
+    const span: number =
+      (((angle(next) - from) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
+    const phase: number = from + span / 2;
+    const [x, y]: number[] = [Math.cos(phase), Math.sin(phase)];
+    const skin: number | null = cast(frame.origin, [
+      x! * frame.u[0] + y! * frame.v[0],
+      x! * frame.u[1] + y! * frame.v[1],
+      x! * frame.u[2] + y! * frame.v[2],
+    ]);
+    if (skin === null) return;
+    const reach = (rho: number): number => {
+      const fields: number[] = values.map((r: number[]): number => r[knot]!);
+      fields[row] = rho;
+      return AutoMovieEngineViewChain.radius(
+        S.chain(fields, child.layout),
+        phase,
+      );
+    };
+    let [low, high]: [number, number] = ARC_SHOULDER;
+    for (let k: number = 0; k < 40; ++k) {
+      const middle: number = (low + high) / 2;
+      if (reach(middle) < skin + proud) low = middle;
+      else high = middle;
+    }
+    values[row]![knot] = (low + high) / 2;
+  }
+
+  /** The shoulders an arc may be solved to. */
+  const ARC_SHOULDER: [number, number] = [0.3, 0.62];
+
+  /** A ray's distance to a wall, mm, or null where it meets none. */
+  type Cast = (
+    origin: AutoMovieVector3Tuple,
+    direction: AutoMovieVector3Tuple,
+  ) => number | null;
+
+  /** The parent's wall about some points, cast against as triangles. */
+  function caster(
+    parent: IAutoMovieHumanConicLoft.IFamily,
+    centres: readonly (readonly number[])[],
+  ): Cast {
+    const tip: IAutoMovieHumanConicLoft.ITip | null = parent.tips?.[1] ?? null;
+    const to: number = tip === null ? parent.knots.at(-1)! : tip.from;
+    const from: number = Math.max(parent.knots[0]!, to - REGISTER_SPAN_MM);
+    const count: number = Math.ceil(to - from);
+    const stations: number[] = Array.from(
+      { length: count + 1 },
+      (_: unknown, k: number): number =>
+        k === count ? to : from + ((to - from) * k) / count,
+    );
+    const loft = AutoMovieHumanConicLoft.create(parent, stations);
+    if (loft.chain === null)
+      throw new Error("root merge: " + parent.name + " does not loft");
+    const chain: IAutoMovieLoftChain = loft.chain;
+    const dome: number[] =
+      tip === null
+        ? []
+        : Array.from(
+            { length: REGISTER_RINGS },
+            (_: unknown, k: number): number =>
+              tip.from + ((tip.tip - tip.from) * (k + 1)) / (REGISTER_RINGS + 1),
+          );
+    const rings: AutoMovieVector3Tuple[][] = [...stations, ...dome].map(
+      (s: number): AutoMovieVector3Tuple[] => {
+        const point = AutoMovieEngineLoftChain.sampler(chain, s);
+        return Array.from(
+          { length: REGISTER_PHASES },
+          (_: unknown, k: number): AutoMovieVector3Tuple =>
+            point((2 * Math.PI * k) / REGISTER_PHASES),
+        );
+      },
+    );
+    const triangles: AutoMovieVector3Tuple[][] = [];
+    for (let i: number = 0; i + 1 < rings.length; ++i)
+      for (let k: number = 0; k < REGISTER_PHASES; ++k) {
+        const j: number = (k + 1) % REGISTER_PHASES;
+        const a: AutoMovieVector3Tuple = rings[i]![k]!;
+        const far: boolean = centres.every(
+          (o: readonly number[]): boolean =>
+            Math.hypot(a[0] - o[0]!, a[1] - o[1]!, a[2] - o[2]!) >
+            REGISTER_SPAN_MM,
+        );
+        if (far) continue;
+        const c: AutoMovieVector3Tuple = F.sub(rings[i + 1]![j]!, a);
+        triangles.push([a, F.sub(rings[i + 1]![k]!, a), c]);
+        triangles.push([a, c, F.sub(rings[i]![j]!, a)]);
+      }
+    return (
+      origin: AutoMovieVector3Tuple,
+      direction: AutoMovieVector3Tuple,
+    ): number | null => {
+      let best: number | null = null;
+      for (const [a, e, f] of triangles) {
+        const q: AutoMovieVector3Tuple = F.cross(direction, f!);
+        const det: number = F.dot(e!, q);
+        if (det === 0) continue;
+        const w: AutoMovieVector3Tuple = F.sub(origin, a!);
+        const x: number = F.dot(w, q) / det;
+        if (x < 0 || x > 1) continue;
+        const r: AutoMovieVector3Tuple = F.cross(w, e!);
+        const y: number = F.dot(direction, r) / det;
+        if (y < 0 || x + y > 1) continue;
+        const h: number = F.dot(f!, r) / det;
+        if (h > 0 && (best === null || h < best)) best = h;
+      }
+      return best;
+    };
+  }
+
+  /** How far from a place, and along the parent from its end, its wall is read, mm. */
+  const REGISTER_SPAN_MM: number = 130;
+
+  /** Phases of each ring the parent is cast against as, and rings of its closed end. */
+  const REGISTER_PHASES: number = 240;
+  const REGISTER_RINGS: number = 24;
 }

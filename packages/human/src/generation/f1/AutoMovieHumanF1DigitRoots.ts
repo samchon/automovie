@@ -11,8 +11,10 @@ import type { AutoMovieHumanRootMerge } from "../AutoMovieHumanRootMerge";
  * runs straight into it. The chords are in the digit's own phases: a finger's
  * back is `-v` (the sixth of eight), a toe's is `+u` (the first). They are wide
  * over the knuckle, where the two surfaces run on, and at most half the gap to
- * the neighbour in a web. ESTIMATE: each is set on matched renders beside the
- * reference, within what the two surfaces' curvatures admit.
+ * the neighbour in a web. A digit that lies along its limb names where its
+ * sides stand against the limb's skin (`places`). ESTIMATE: each is set on
+ * matched renders beside the reference, within what the two surfaces'
+ * curvatures admit.
  */
 export const AutoMovieHumanF1DigitRoots: Readonly<
   Record<"arm" | "leg", readonly IDigitRoot[]>
@@ -22,6 +24,19 @@ export const AutoMovieHumanF1DigitRoots: Readonly<
       digit: "finger.thumb",
       root: { station: -2, reach: [0.9, 0.88, 0.95, 0.95], bury: 10 },
       chords: [4, 3, 2, 1.2, 2, 2.5, 3.5, 4],
+      places: [
+        { knot: 1, side: 0, proud: -0.7 },
+        { knot: 1, side: 1, proud: -2.1 },
+        { knot: 2, side: 0, proud: 0.6 },
+        { knot: 2, side: 1, proud: 0.5 },
+        { knot: 2, side: 0, proud: 0.5, arc: true },
+        { knot: 3, side: 0, proud: 0.9 },
+        { knot: 3, side: 1, proud: 0.7 },
+        { knot: 3, side: 0, proud: 0.7, arc: true },
+        { knot: 4, side: 0, proud: 1 },
+        { knot: 4, side: 1, proud: 0.9 },
+        { knot: 4, side: 0, proud: 0.8, arc: true },
+      ],
     },
     {
       digit: "finger.index",
@@ -58,17 +73,21 @@ export const AutoMovieHumanF1DigitRoots: Readonly<
     {
       digit: "toe.middle",
       root: { station: 0, reach: [1.02, 0.85, 0.85, 0.85], bury: 12 },
-      chords: [5, 2.5, 0.8, 0.8, 1.2, 0.8, 0.8, 2.5],
+      chords: [5, 2.5, 0.5, 0.5, 1, 0.5, 0.5, 2.5],
     },
     {
       digit: "toe.ring",
       root: { station: 0, reach: [1.02, 0.85, 0.85, 0.85], bury: 12 },
-      chords: [5, 2.5, 0.8, 0.7, 1, 0.7, 0.7, 2.5],
+      chords: [5, 2.5, 0.5, 0.5, 1, 0.5, 0.5, 2.5],
     },
     {
       digit: "toe.little",
       root: { station: -2, reach: [0.95, 0.8, 0.95, 0.95], bury: 14 },
       chords: [5, 2.5, 0.8, 0.8, 1.2, 0.8, 0.6, 1.5],
+      places: [
+        { knot: 0, side: 0, proud: 0.1 },
+        { knot: 0, side: 3, proud: -0.4 },
+      ],
     },
   ],
 };
@@ -83,4 +102,7 @@ interface IDigitRoot {
 
   /** The blend's chords round the digit, mm. */
   chords: readonly number[];
+
+  /** Where the sides that lie along the limb stand against its skin. */
+  places?: readonly AutoMovieHumanRootMerge.IPlace[];
 }
