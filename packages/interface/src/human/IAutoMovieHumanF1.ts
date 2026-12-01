@@ -75,7 +75,7 @@ export namespace IAutoMovieHumanF1 {
 
   /** Every family of the figure placed at a pose (`assemble`). */
   export interface IAssembly {
-    /** Shared crotch seam knots and fairing controls in the chord plane. */
+    /** Shared crotch seam knots in the chord plane. */
     crotchProfile: ICrotchProfile;
 
     /**
@@ -123,15 +123,6 @@ export namespace IAutoMovieHumanF1 {
 
     /** `DIGITS` at the pose. */
     digits: IDigit[];
-
-    /** The helix's tube at the pose. */
-    helix: IAutoMovieHumanConicLoft.IFamily;
-
-    /** The antihelix's tube at the pose. */
-    antihelix: IAutoMovieHumanConicLoft.IFamily;
-
-    /** The ear's bowl cutter at the pose, as stored. */
-    concha: IAutoMovieHumanConicLoft.IFamily;
 
     /** The nostril's cutter at the pose, as stored, before `CUTTERS`' `cut`. */
     nostril: IAutoMovieHumanConicLoft.IFamily;
@@ -333,16 +324,13 @@ export namespace IAutoMovieHumanF1 {
     depthM: number;
   };
 
-  /** The crotch seam's shared chord-plane and fairing controls. */
+  /** The crotch seam's shared chord-plane controls. */
   export interface ICrotchProfile {
     /** Chord distance and depth, in metres, at each knot. */
     knots: ICrotchKnot[];
 
     /** Corner angle, radians. */
     corner: number;
-
-    /** Fairing share at each end of the chord. */
-    fair: [number, number];
   }
 
   /** The assembly's original parent-chart radial controls. */
@@ -355,6 +343,9 @@ export namespace IAutoMovieHumanF1 {
 
     /** Nose loop on the face. */
     nose: IAutoMovieConstructionPortLoop;
+
+    /** Ear loops in left, then right order. */
+    ear: [IAutoMovieConstructionPortLoop, IAutoMovieConstructionPortLoop];
   }
 
   /** A child conic family's skin cut on its parent's last section plane. */

@@ -4,13 +4,15 @@
  * Parameter points: The rail's chart points in traversal order.
  * Parameter closed: Whether the polygon's closing edge is included; a rail that
  * winds round the chart's period omits it.
- * Returns: The first crossing's description, or null; collinear overlap and
+ * Parameter same: Whether two edges are read in one chart; absent, all are.
+ * Returns: The first crossing's two edges, or null; collinear overlap and
  * touching edges do not count as crossings.
  */
 export function solidJoinCrossing(
   points: readonly [number, number][],
   closed: boolean,
-): string | null {
+  same: (i: number, j: number) => boolean = (): boolean => true,
+): [number, number] | null {
   const n: number = points.length;
   const edges: number = closed ? n : n - 1;
 
@@ -31,13 +33,14 @@ export function solidJoinCrossing(
     const b: [number, number] = points[(i + 1) % n]!;
     for (let j: number = i + 2; j < edges; j++) {
       if (closed && i === 0 && j === n - 1) continue;
+      if (!same(i, j)) continue;
       const c: [number, number] = points[j]!;
       const d: [number, number] = points[(j + 1) % n]!;
       if (
         turn(a, b, c) * turn(a, b, d) < 0 &&
         turn(c, d, a) * turn(c, d, b) < 0
       )
-        return `between edges ${i} and ${j}`;
+        return [i, j];
     }
   }
   return null;

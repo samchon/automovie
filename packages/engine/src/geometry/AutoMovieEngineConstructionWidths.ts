@@ -49,10 +49,15 @@ export namespace AutoMovieEngineConstructionWidths {
    * Whether a width is read from the traced curve.
    *
    * @param width The width.
-   * @returns True for `fold` and `curvature`.
+   * @returns True for `fold`, `curvature` and a chord table read at the part's
+   *   phase.
    */
   export function traced(width: IAutoMovieConstructionWidth): boolean {
-    return width.type === "fold" || width.type === "curvature";
+    return (
+      width.type === "fold" ||
+      width.type === "curvature" ||
+      (width.type === "chords" && width.clock === "phase")
+    );
   }
 
   /**
@@ -133,10 +138,20 @@ export namespace AutoMovieEngineConstructionWidths {
           !width.values.every((v: number): boolean => v > 0)
         )
           return `the ${side} chord table needs at least four positive values`;
-        return periodic(
-          width.values.map((v: number): number => v * S),
-          0,
-        );
+        {
+          const table: (t: number) => number = periodic(
+            width.values.map((v: number): number => v * S),
+            0,
+          );
+          if (width.clock !== "phase") return table;
+          if (curve === null) return "the chord table has no traced curve";
+          return periodic(
+            curve.curve.points.map(
+              (p: IAutoMovieSolidIntersection.IPoint): number => table(p.phi),
+            ),
+            curve.curve.points[0]!.t,
+          );
+        }
       }
       case "fold": {
         if (!(width.radius > 0 && width.cap > 0))
@@ -204,7 +219,21 @@ export namespace AutoMovieEngineConstructionWidths {
           return `the ${side} curvature share ${width.share} must lie inside (0, 1) and its cap ${width.cap} m be positive`;
         if (width.end !== null && !(width.end > 0 && width.end < 1))
           return `the ${side} curvature end share ${width.end} must lie inside (0, 1)`;
+        if (
+          width.caps !== undefined &&
+          !(
+            width.caps.length >= 4 &&
+            width.caps.every((x: number): boolean => x > 0)
+          )
+        )
+          return `the ${side} curvature caps need at least four positive values`;
         if (curve === null) return "the curvature width has no traced curve";
+
+        // The cap at a parameter: the one cap, or the periodic cubic through the table's values.
+        const capAt: (t: number) => number =
+          width.caps === undefined
+            ? (): number => width.cap
+            : periodic(width.caps, 0);
         const values: number[] = curve.curve.points.map(
           (p: IAutoMovieSolidIntersection.IPoint): number => {
             const k: number =
@@ -226,7 +255,10 @@ export namespace AutoMovieEngineConstructionWidths {
                     station - surface.domain[0],
                     surface.domain[1] - station,
                   );
-            const cap: number = Math.min(width.cap * S, Math.max(0, reach));
+            const cap: number = Math.min(
+              capAt(width.clock === "phase" ? p.phi : p.t) * S,
+              Math.max(0, reach),
+            );
 
             // The tighter of the two radii the rail must stay inside: the surface's turn across the curve and, for a square
             // offset, the curve's own turn toward the rail. Where the curve's is not the tighter, `bend` is `k` itself.

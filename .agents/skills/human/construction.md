@@ -10,7 +10,7 @@ Place joint centres from the person's inputs in the parent's anatomical frame. D
 
 Use one parameterized body definition for the supported population. Human authors the anatomical nodes and their relative frames. The interface declares the construction, and the engine realizes its chains, connections and skin. Add missing shared operations at that owner with an independent operator test.
 
-Use conic families for the body's lofted regions. Choose the representation for folds, openings and other features under [3D modeling](../3d-modeling/crafting/lofting.md#composition-before-lofting). Build bilateral regions from the same law and reflect their frames with consistent orientation. Keep the same realized atlas for binding, appearance and export. Keep the modelled skin free of genitals and nipples.
+Use conic families for the body's lofted regions. Apply the [Human shape authoring rule](SKILL.md#shape-authoring) to folds, openings and other features. Organize their curves using [composition before lofting](../3d-modeling/crafting/lofting.md#composition-before-lofting). Build bilateral regions from the same law and reflect their frames with consistent orientation. Keep the same realized atlas for binding, appearance and export. Keep the modelled skin free of genitals and nipples.
 
 Derive production curves from the person's inputs with a method that meets the [research requirements](supervision.md#evidence-before-implementation). Use the fewest curves and simplest rules that satisfy the anatomical form and connections. Use reference observations to investigate laws and check generalization. [Mesh recovery](../3d-modeling/crafting/recovery.md).
 
@@ -22,12 +22,14 @@ Use [Lofting](../3d-modeling/crafting/lofting.md#connections) for the common con
 
 | Connection | Human operator |
 | --- | --- |
-| A child leaves a continuing parent surface | Landmark port, for example the arm at the armscye |
-| Several children leave one open parent end | Split along the anatomical saddle, as at the finger webs or crotch |
+| A child leaves a continuing parent surface along a drawn line | Landmark port, for example the nose |
+| Children leave a parent's end, as fingers, toes, a thumb or an arm | [Root merge](../../../packages/human/docs/techniques/root-merge.md): the parent closes as a dome, each child is lofted back into it and merged |
+| Two children divide one parent end between them | Split along the anatomical saddle, as at the crotch |
 | Two compatible open ends continue one field | Continuation |
+| A part rises from a surface round a closed root and folds back into itself, as an auricle | [Ear rings](../../../packages/human/docs/techniques/ear-rings.md): one loft of closed rings and a port at the first |
 | One defined volume enters another | Seeded merge |
 | A recess or opening removes a defined volume | Difference or trim |
 
 The parent owns its shared loop and publishes the original curve and available transverse derivatives. The child starts at those values under the declared frame and parameter maps. Correct the source line where the band reveals a gap or a turn the source cannot support.
 
-For a port, cut the parent's field with a surface defined in the relevant skeletal frame and check the loop against its defining landmarks. For a split, end the parent at its last regular common section and follow each measured web from the fork to its saddle. [Armscye](../../../packages/human/docs/techniques/armscye-join.md) · [Joint logic](../../../packages/human/docs/techniques/joint-logic.md).
+For a port, cut the parent's field with a surface defined in the relevant skeletal frame and check the loop against its defining landmarks. For a root merge, let the two lofts cross all round, and move the parent's dome or the child's root until they do. For a split, end the parent at its last regular common section and follow the measured web from the fork to its saddle. [Armscye](../../../packages/human/docs/techniques/armscye-join.md) · [Joint logic](../../../packages/human/docs/techniques/joint-logic.md).

@@ -346,6 +346,7 @@ export function realizeConstruction(
         grazing: node.grazing,
         width,
         ...(traced === null ? {} : { curve: traced.curve }),
+        ...(node.clamp === true ? { clamp: true } : {}),
       };
     }
     if (node.kind === "diff") body.faces[partIndex]!.inverted = true;

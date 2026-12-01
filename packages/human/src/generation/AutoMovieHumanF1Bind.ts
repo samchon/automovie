@@ -6,7 +6,6 @@ import type {
   IAutoMovieHumanSegmentJoint,
 } from "@automovie/interface";
 
-import { AutoMovieHumanJointTransition } from "../skeleton/AutoMovieHumanJointTransition";
 import { AutoMovieHumanSkinStep } from "../skeleton/AutoMovieHumanSkinStep";
 import { AutoMovieHumanF1Placement } from "./AutoMovieHumanF1Placement";
 import { AutoMovieHumanF1Placing } from "./AutoMovieHumanF1Placing";
@@ -24,13 +23,14 @@ import { AutoMovieHumanSegmentFrame as F } from "./AutoMovieHumanSegmentFrame";
  *
  * A joint's share comes from the figure's own centres. The moving chain and its
  * rivals contest each vertex by capsule distance over each capsule's skin depth
- * at its first segment's middle; where the joint also turns the skin across its
- * own section, the share is in addition stepped along the moving bone past the
- * joint. Both steps are the quintic (`AutoMovieHumanSkinStep.ramp`) over the
- * half width the joint transition's stretch bound asks for at the turn theta
- * (`AutoMovieHumanJointTransition`): `4 tan(theta / 4) SLOPE / (STRETCH - 1)`
- * skin depths. The twin, on the far side of the median plane, takes the
- * mirrored turn.
+ * at its first segment's middle, and the share is in addition stepped along the
+ * moving chain's first segment. Both steps are the quintic
+ * (`AutoMovieHumanSkinStep.ramp`), and each joint's two middles and half widths
+ * are MPFB2's own: the least-squares fit of this share to the weights of its
+ * default rig (`weights.default.json`, CC0) on the HM08 base mesh, the joint's
+ * bone and all below it against the rest, read with that mesh's own joint
+ * centres and skin depths. The twin, on the far side of the median plane, takes
+ * the mirrored turn.
  */
 export namespace AutoMovieHumanF1Bind {
   /** One joint's bind. */
@@ -53,34 +53,31 @@ export namespace AutoMovieHumanF1Bind {
     /** The owners whose skin it may move. */
     owners: RegExp;
 
-    /**
-     * The turn's angle the stretch bound is read at, radians; the joint's own
-     * turn when absent.
-     */
-    largest?: number;
+    /** The contest's step, skin depths in favour of the moving chain. */
+    contest: IStep;
 
     /**
-     * The turn the step along the bone is sized at, radians, when it differs
-     * from `largest`: the joint's whole range, so the turn spreads over the cap
-     * as the bone's own flesh does, while the contest against the trunk stays
-     * at `largest`.
+     * The step along the moving chain's first segment from the joint, in the
+     * moving chain's skin depths.
      */
-    alongLargest?: number;
+    along: IStep;
+  }
 
-    /**
-     * Whether the share is also stepped along the moving chain's first segment
-     * past the joint.
-     */
-    along: boolean;
+  /** One quintic step. */
+  export interface IStep {
+    /** Where the share is a half. */
+    at: number;
+
+    /** Half the width it rises over. */
+    half: number;
   }
 
   /**
    * The thumb's carpometacarpal: the thumb against the palm, each finger and
-   * the forearm, over the limb's own skin (the hand, its digits, their bands
-   * and blends and the wrist, never the thigh beside it). Its largest turn is
-   * an ESTIMATE: the 60 degree abduction channel (`AutoMovieHumanPoseChannels`)
-   * past the 10 degree neutral turn. MakeHuman's CC0 weights give the thumb
-   * metacarpal about half of the thenar's root, as this contest does.
+   * the forearm, over the limb's own skin (the hand, its digits, their
+   * blends and the wrist, never the thigh beside it), stepped along the
+   * metacarpal past the joint. Fit to MPFB2 within
+   * 0.099 over the 104 hand vertices it shares.
    */
   export const THUMB: IJoint = {
     name: "thumb.metacarpal",
@@ -96,15 +93,15 @@ export namespace AutoMovieHumanF1Bind {
       ]),
     ],
     owners:
-      /^(hand|finger\.\w+|band\.finger\.\w+|web\.finger\.thumb|wrist\.arm)(\.mirror)?$/,
-    largest: (70 * Math.PI) / 180,
-    along: false,
+      /^(hand|finger\.\w+|root\.finger\.\w+|wrist\.arm)(\.mirror)?$/,
+    contest: { at: -0.94, half: 1.31 },
+    along: { at: -1.68, half: 2.78 },
   };
 
   /**
    * The glenohumeral joint: the arm's chain against the trunk's axis and both
-   * legs, over every owner but the head's, stepped along the humerus past the
-   * joint at its own turn.
+   * legs, over every owner but the head's. Fit to MPFB2 within 0.081 over 415
+   * vertices.
    */
   export const SHOULDER: IJoint = {
     name: "humerus",
@@ -115,11 +112,9 @@ export namespace AutoMovieHumanF1Bind {
       ["thigh'", "calf'", "foot'"],
     ],
     owners:
-      /^(?!(head|nose|plate|helix|antihelix|concha|nostril|ridge\.|root\.plate|cut\.concha|cut\.nostril|band\.nose))/,
-    along: true,
-    // Shoulder flexion's 170.4 degrees (`AutoMovieHumanPoseChannels`); sized
-    // at the bind's own 36.5 degrees, the step wrinkled the deltoid's cap.
-    alongLargest: (170.4 * Math.PI) / 180,
+      /^(?!(head|nose|auricle|nostril|cut\.nostril|band\.(nose|auricle)))/,
+    contest: { at: 0.77, half: 2.73 },
+    along: { at: -2.1, half: 6.67 },
   };
 
   /** The arms' chains, the stored side's and the twin's, as rivals of the legs. */
@@ -130,16 +125,16 @@ export namespace AutoMovieHumanF1Bind {
 
   /** Every owner but the head's. */
   const BODY: RegExp =
-    /^(?!(head|nose|plate|helix|antihelix|concha|nostril|ridge\.|root\.plate|cut\.concha|cut\.nostril|band\.nose))/;
+    /^(?!(head|nose|auricle|nostril|cut\.nostril|band\.(nose|auricle)))/;
 
-  /** The leg's own skin below the trunk: the leg, the toes and their bands. */
+  /** The leg's own skin below the trunk: the leg, the toes and their blends. */
   const FOOT: RegExp =
-    /^(leg|toe\.\w+|band\.toe\.\w+|web\.toe\.\w+)(\.mirror)?$/;
+    /^(leg|toe\.\w+|root\.toe\.\w+)(\.mirror)?$/;
 
   /**
    * The hip: the leg's chain against the trunk's axis, the other leg and both
-   * arms, over every owner but the head's, stepped along the femur past the
-   * joint at its own turn. Bound before the shoulder, while the arms stand
+   * arms, over every owner but the head's. Fit to MPFB2 within 0.086 over 352
+   * vertices. Bound before the shoulder, while the arms stand
    * clear of the thighs.
    */
   export const HIP: IJoint = {
@@ -147,24 +142,21 @@ export namespace AutoMovieHumanF1Bind {
     chain: ["thigh", "calf", "foot", "footBall"],
     rivals: [["axisFloor", "axisCrown"], ["thigh'", "calf'", "foot'"], ...ARMS],
     owners: BODY,
-    largest: (132.1 * Math.PI) / 180,
-    along: true,
+    contest: { at: -0.38, half: 1.77 },
+    along: { at: 0.15, half: 2.66 },
   };
 
   /**
-   * The ankle: the foot's chain against the shank, over the leg's own skin,
-   * stepped along the foot past the joint. The leg's joints' transitions are
-   * sized at their largest channel (`AutoMovieHumanPoseChannels`: hip flexion
-   * 132.1, ankle plantarflexion 58.35 degrees); sized at the neutral's turns of
-   * a few degrees they were creases.
+   * The ankle: the foot's chain against the shank, over the leg's own skin. Fit
+   * to MPFB2 within 0.143 over 222 vertices.
    */
   export const ANKLE: IJoint = {
     name: "foot",
     chain: ["foot", "footBall", "footEnd"],
     rivals: [["thigh", "calf", "foot"]],
     owners: FOOT,
-    largest: (58.35 * Math.PI) / 180,
-    along: true,
+    contest: { at: -1.16, half: 1.91 },
+    along: { at: -1.42, half: 0.72 },
   };
 
   /**
@@ -185,8 +177,8 @@ export namespace AutoMovieHumanF1Bind {
    * @param joints The joints to bind, child before parent.
    * @returns The moved positions, metres, and per joint the count of vertices
    *   it moved and moved fully.
-   * @evidence contracts/development/implementation.md#principled-implementation A capsule contest of the figure's own chains with stretch-bounded quintic steps, each joint's rigid turn blended linearly.
-   * @evidence contracts/development/implementation.md#clear-and-simple-structure One share rule; each joint states only its chains, owners and whether it steps along its bone.
+   * @evidence contracts/development/implementation.md#principled-implementation A capsule contest of the figure's own chains with quintic steps fitted to MPFB2's weights, each joint's rigid turn blended linearly.
+   * @evidence contracts/development/implementation.md#clear-and-simple-structure One share rule; each joint states only its chains, owners and two steps.
    * @evidence contracts/development/implementation.md#prohibited-implementation-shortcuts No vertex is moved by hand; a joint moves only its owners' skin, and the twin takes the mirrored turn.
    * @evidence contracts/development/common.md#meaningful-documentation States the share's sources and its estimates.
    * @evidence contracts/development/implementation.md#efficient-algorithms Per joint one pass for the capsule depths and one for the shares.
@@ -249,13 +241,6 @@ export namespace AutoMovieHumanF1Bind {
           Math.min(1, (turn[0][0] + turn[1][1] + turn[2][2] - 1) / 2),
         ),
       );
-      const halfWidth = (angle: number): number =>
-        (4 * Math.tan(angle / 4) * AutoMovieHumanSkinStep.SLOPE) /
-        (AutoMovieHumanJointTransition.STRETCH - 1);
-      const width: number = halfWidth(joint.largest ?? theta);
-      const alongWidth: number = halfWidth(
-        joint.alongLargest ?? joint.largest ?? theta,
-      );
       const own: boolean[] = Array.from(
         { length: count },
         (_: unknown, v: number): boolean => joint.owners.test(owner(v)),
@@ -308,21 +293,12 @@ export namespace AutoMovieHumanF1Bind {
               ),
             ) -
             distance(p, sideChain) / radius;
-          const side: number = AutoMovieHumanSkinStep.ramp(
-            Math.max(-1, Math.min(1, contest / width)),
-          );
-          const step: number = joint.along
-            ? AutoMovieHumanSkinStep.ramp(
-                Math.max(
-                  -1,
-                  Math.min(
-                    1,
-                    F.dot(F.sub(p, sidePivot), axis) / (alongWidth * radius),
-                  ),
-                ),
-              )
-            : 1;
-          const share: number = side * step;
+          const step = (x: number, { at, half }: IStep): number =>
+            AutoMovieHumanSkinStep.ramp(
+              Math.max(-1, Math.min(1, (x - at) / half)),
+            );
+          const run: number = F.dot(F.sub(p, sidePivot), axis) / radius;
+          const share: number = step(contest, joint.contest) * step(run, joint.along);
           if (share <= 0) continue;
           const q: AutoMovieVector3Tuple = F.add(
             p,

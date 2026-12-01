@@ -63,8 +63,11 @@ export namespace IAutoMovieSolidRail {
   /** Which side of the host the part keeps: merge outside, cutter diff inside. */
   export type Keep = "outside" | "inside";
 
-  /** Part-offset mode: fixed-phase station line or metric-square normal section. */
-  export type Mode = "station" | "square";
+  /**
+   * Part-offset mode: fixed-phase station line, metric-square normal section, or
+   * the section leaning along the station line.
+   */
+  export type Mode = "station" | "square" | "lean";
 
   /**
    * The rails at a curve point with the reading of every premise the solve

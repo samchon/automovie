@@ -113,6 +113,9 @@ export namespace IAutoMovieSolidIntersection {
          * approximates the intersection's exact arclength.
          */
         kind: "arc";
+
+        /** Whether the part's rail leans along its station lines. */
+        lean?: boolean;
       };
 
   /** A traced closed loop. */

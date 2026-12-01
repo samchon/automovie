@@ -70,9 +70,6 @@ export namespace FamilyConicSourcePreparation {
         family: family(digit.family),
       }),
     );
-    const helix: IAutoMovieHumanConicLoft.IFamily = family(assembly.helix);
-    const antihelix: IAutoMovieHumanConicLoft.IFamily = family(assembly.antihelix);
-    const concha: IAutoMovieHumanConicLoft.IFamily = family(assembly.concha);
     const nostril: IAutoMovieHumanConicLoft.IFamily = family(assembly.nostril);
     const missing: string[] = names.filter(
       (name: string): boolean => !found.has(name),
@@ -85,16 +82,10 @@ export namespace FamilyConicSourcePreparation {
       ...assembly,
       body,
       digits,
-      helix,
-      antihelix,
-      concha,
       nostril,
       families: [
         ...Object.values(body),
-        helix,
-        antihelix,
         ...digits.map((digit: IAutoMovieHumanF1.IDigit): IAutoMovieHumanConicLoft.IFamily => digit.family),
-        concha,
         nostril,
       ],
     };

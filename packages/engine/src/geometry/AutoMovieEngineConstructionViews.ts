@@ -163,7 +163,9 @@ export namespace AutoMovieEngineConstructionViews {
       case "phase":
         return { kind: "phase" };
       case "arc":
-        return { kind: "arc" };
+        return p.rail === "station"
+          ? { kind: "arc", lean: true }
+          : { kind: "arc" };
       case "angle":
         return {
           kind: "angle",
