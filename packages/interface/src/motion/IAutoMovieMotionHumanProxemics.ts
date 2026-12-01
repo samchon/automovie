@@ -60,8 +60,8 @@ export namespace IAutoMovieMotionHumanProxemics {
 
   /**
    * Where to stop: the floor point for the feet's midpoint so the front of the
-   * chest is `gap` short of the target along the line from the start. Result
-   * returned by HumanProxemics.stop. The stop point on the floor and the
+   * chest is `gap` short of the target along the line from the start. The
+   * stop point on the floor and the
    * heading to face, degrees.
    */
   export type IStopResult = {

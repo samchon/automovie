@@ -9,16 +9,16 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
+import { AutoMovieMotionProp } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
 import type { IHumanFixture } from "../../internal/fixtures/IHumanFixture";
 import { humanFixture } from "../../internal/fixtures/humanFixture";
 import { nclose } from "../../internal/nclose";
-import { HumanSheath } from "../../../../../packages/motions/src/handling/internal/HumanSheath";
 
 /**
  * A carrier's hang at its wearer's own hip
- * (`AutoMovieMotionHumanDress.hangSheath`): the mouth on the belt line, out to
+ * (`AutoMovieMotionProp.hang`): the mouth on the belt line, out to
  * the hip's side turned ahead, beyond the pelvis's colliders by the room, so
  * one authored hang fits a narrow and a broad pelvis alike. Guards the fixed
  * hips offset that laid m2's knife hand in its pelvis.
@@ -53,7 +53,7 @@ export async function test_motions_handling_sheath_hang(): Promise<void> {
   const reached: number[] = [];
   for (const name of ["f-small", "m-average"] as const) {
     const stored: IHumanFixture = await humanFixture(name);
-    const frame: IAutoMovieRigidTransform = HumanSheath.hang(stored, hang);
+    const frame: IAutoMovieRigidTransform = AutoMovieMotionProp.hang(stored, hang);
     const turned: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
       frame.rotation,
       hang.mouth,

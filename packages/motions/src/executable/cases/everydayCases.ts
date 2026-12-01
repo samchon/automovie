@@ -13,7 +13,7 @@ import type {
 import { AutoMovieMotionHumanBody } from "../../body/AutoMovieMotionHumanBody";
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
 import { humanBalanceAlong, humanBalanceSupport } from "../../compose/internal/HumanBalance";
-import { HumanProxemics } from "../../everyday/internal/HumanProxemics";
+import { HUMAN_GAPS } from "../../authoring/internal/humanGap";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { MotionBodies } from "../internal/MotionBodies";
 import type { humanPolygonMan } from "../internal/humanPolygonMan";
@@ -146,7 +146,7 @@ export function everydayCases(
         verdicts: [
           within(
             "gap error",
-            Math.abs(gap - HumanProxemics.GAPS.personal),
+            Math.abs(gap - HUMAN_GAPS.personal),
             0.02,
             "mm",
           ),

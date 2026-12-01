@@ -4,6 +4,8 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
+  IAutoMovieBodyMeasure,
+  IAutoMovieMotionHumanProxemics,
   IAutoMovieMotionHumanMeasureFailure,
   IAutoMovieMotionHumanPreparedContact,
   IAutoMovieMotionHumanActionContext,
@@ -43,6 +45,7 @@ import { AutoMovieMotionHumanDefaults } from "./AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanFrame } from "./AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanReach } from "./AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanVariation } from "./AutoMovieMotionHumanVariation";
+import { humanGap } from "./internal/humanGap";
 import { pendingAuthoringMember } from "./internal/pendingAuthoringMember";
 import { walkApproachChest } from "../compose/locomotion/walkApproach";
 import { planWalkApproach } from "../compose/locomotion/walkApproach";
@@ -61,6 +64,35 @@ import { walkCuts } from "../compose/locomotion/walkCuts";
  * foot lifts, and the swinging sole clears the ground by `step.clearance`.
  */
 export namespace AutoMovieMotionHumanStep {
+  /**
+   * The distance two people keep, chest to target, by what they are doing.
+   *
+   * Use it to place a person by another: to stage an entry, to size a walk, or
+   * to read whether two people stand where an act needs them. `approach` and
+   * `toward` read the same gaps on the way.
+   *
+   * `request` is metres or a named gap: `intimate` 0.3, `faceToFace` 0.6,
+   * `personal` 1.0, `fighting` 1.5 and `social` 1.6 (Hall 1966; Hayduk 1978;
+   * Maloney, Renshaw and Farrow 2021), or `handing`, where both people's hands
+   * meet midway with the elbows flexed 35 degrees (provisional). Skill and seed
+   * change nothing.
+   *
+   * @param request The named gap or metres.
+   * @param self The person's measure.
+   * @param other The other person's measure; the person's own when absent.
+   * @returns The gap, metres, horizontal, from the front of the chest.
+   * @throws {AutoMovieMotionHumanRefusal} `parameter` on `at` for metres that
+   *   are not positive: give a positive distance. `reach` on `at` where the two
+   *   hands cannot meet ahead of the chests: give the gap in metres.
+   */
+  export function gap(
+    request: IAutoMovieMotionHumanProxemics.Band | number,
+    self: IAutoMovieBodyMeasure,
+    other: IAutoMovieBodyMeasure = self,
+  ): number {
+    return humanGap(request, self, other);
+  }
+
   /**
    * Read the cuts a walk declares: the actions it may be cut into, and in
    * which windows and how. A law that walks as its own act (an approach)

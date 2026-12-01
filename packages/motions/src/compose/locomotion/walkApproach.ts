@@ -13,7 +13,8 @@ import type {
 } from "@automovie/interface";
 
 import { HumanEffort } from "../../everyday/internal/HumanEffort";
-import { HumanProxemics } from "../../everyday/internal/HumanProxemics";
+import { humanGap } from "../../authoring/internal/humanGap";
+import { humanStandoff } from "../../authoring/internal/humanGap";
 import { humanTrunkRegion } from "../internal/HumanTrunk";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { approachAbeam } from "./approachAbeam";
@@ -172,7 +173,7 @@ export function planWalkApproach(
 
   // A place within `BEND` of where the follower stops, the requested gap
   // short of the person, is dropped: the walk's own last leg reaches it.
-  const gap: number = HumanProxemics.gap(
+  const gap: number = humanGap(
     context.params.at ?? "personal",
     context.body.measure,
     leader.body.measure,
@@ -252,7 +253,7 @@ function to(
     target.kind === "person"
       ? context.performer(target.subject).body.measure
       : body.measure;
-  const gap: number = HumanProxemics.gap(
+  const gap: number = humanGap(
     p.at ?? "personal",
     body.measure,
     other,
@@ -281,7 +282,7 @@ function to(
         reason: `the target is ${now.toFixed(3)} m from the chest, nearer than the requested gap ${gap.toFixed(3)} m`,
         fix: "request a gap no larger than the present distance, or walk away from the target first",
       });
-    stop = HumanProxemics.stop(feet, point, gap, lead);
+    stop = humanStandoff(feet, point, gap, lead);
   } else {
     if (target.kind !== "person")
       throw new AutoMovieMotionHumanRefusal({

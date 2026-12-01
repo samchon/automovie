@@ -11,7 +11,7 @@ import type {
 } from "@automovie/interface";
 
 import { humanGazeLayer } from "../../compose/internal/HumanGazeLayer";
-import { HumanProxemics } from "../../everyday/internal/HumanProxemics";
+import { AutoMovieMotionHumanStep } from "../../authoring/AutoMovieMotionHumanStep";
 import { approach } from "../../everyday/internal/approach";
 import { HUMAN_GAIT_CONFRONT } from "../../compose/locomotion/HUMAN_GAIT_CONFRONT";
 import { HUMAN_GAIT_ESCORT } from "../../compose/locomotion/HUMAN_GAIT_ESCORT";
@@ -72,7 +72,7 @@ export namespace HumanPursuit {
   /*
    * Head a moving person off: a run to where they will be when the runner gets
    * there, stopping at arm's length of that place (the handing gap of
-   * `HumanProxemics`), not to where they are when it begins.
+   * `AutoMovieMotionHumanStep.gap`), not to where they are when it begins.
    *
    * The meeting instant is the one at which the run to the person's place at
    * that instant ends at that instant, found by planning the run to where they
@@ -96,7 +96,7 @@ export namespace HumanPursuit {
           context.params.target,
         );
         const gap: number =
-          HumanProxemics.gap(
+          AutoMovieMotionHumanStep.gap(
             "handing",
             context.body.measure,
             leader.body.measure,

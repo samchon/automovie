@@ -9,19 +9,25 @@ import type {
   IAutoMovieMotionCycle,
   IAutoMovieMotionEntityPlan,
   IAutoMovieMotionHumanBilliards,
+  IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanBowling,
   IAutoMovieMotionHumanPrecisionDeck,
+  IAutoMovieMotionHumanProp,
+  IAutoMovieMotionHumanSheath,
   IAutoMovieMotionHumanWaterPolo,
   IAutoMovieMotionPose,
   IAutoMovieMotionProfile,
   IAutoMovieMotionProp,
+  IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
 import { bakeDeck } from "./internal/bakeDeck";
+import { hangProp } from "./internal/hangProp";
 import { monotoneInverse } from "./internal/monotoneInverse";
 import { readGoals } from "./internal/readGoals";
 import { readPocketed } from "./internal/readPocketed";
 import { readToppled } from "./internal/readToppled";
+import { sheatheProp } from "./internal/sheatheProp";
 
 /**
  * Prop laws: an entity's own joint movements, such as a door shutting on its
@@ -324,6 +330,56 @@ export namespace AutoMovieMotionProp {
     props: IAutoMovieMotionHumanWaterPolo.IGoal,
   ): readonly IAutoMovieMotionHumanWaterPolo.ICue[] {
     return readGoals(props);
+  }
+
+  /**
+   * Seat a blade in a carrier and derive the line it is drawn and returned
+   * along: a sword in its scabbard, a knife in its sheath.
+   *
+   * Use it to stage the two props, then draw and return the blade along the
+   * carrier's own slider. The carrier may be worn or placed, upright or canted.
+   * Use {@link hang} for where a worn carrier hangs.
+   *
+   * The seat is the mouth turned so the blade's +Y runs in; the entry lies out
+   * along the mouth's +Y by the blade's reach and `clearance`. Skill and seed
+   * change nothing.
+   *
+   * @param carrier The carrier, declaring the mouth.
+   * @param blade The free blade, declaring its tip on its own +Y and its handle.
+   * @param params The affordance ids and the drawn clearance, metres.
+   * @returns The carrier with the seat, entry, slider and guide, the blade
+   *   mounted on the seat, and the staged ids.
+   * @throws {AutoMovieMotionHumanRefusal} `affordance` on `mouth`, `tip` or
+   *   `handle` a prop lacks, or a tip off the blade's +Y: name one it has.
+   *   `parameter` on `clearance` that is not positive, and on `blade` for one
+   *   already worn, mounted, moving or fixed: give a free blade.
+   */
+  export function sheathe(
+    carrier: IAutoMovieMotionHumanProp,
+    blade: IAutoMovieMotionHumanProp,
+    params: IAutoMovieMotionHumanSheath.IParams,
+  ): IAutoMovieMotionHumanSheath.IStaging {
+    return sheatheProp(carrier, blade, params);
+  }
+
+  /**
+   * Where a carrier hangs at its wearer's hip, read from that wearer's own
+   * body, so one authored hang fits a narrow and a broad pelvis alike.
+   *
+   * The mouth stands on the belt line, out to the side turned ahead, beyond the
+   * pelvis's colliders by the room. Use the result as the prop's `worn` frame.
+   * Skill and seed change nothing. No refusal.
+   *
+   * @param body The wearer.
+   * @param hang The hip, the belt line, the direction, the room, the carrier's
+   *   mouth and its turn.
+   * @returns The carrier's frame in the hips' posed frame.
+   */
+  export function hang(
+    body: Pick<IAutoMovieMotionHumanBody, "profile">,
+    hang: IAutoMovieMotionHumanSheath.IHang,
+  ): IAutoMovieRigidTransform {
+    return hangProp(body, hang);
   }
 }
 

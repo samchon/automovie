@@ -12,8 +12,8 @@ import type { IAutoMovieMotionHumanProp } from "./IAutoMovieMotionHumanProp";
  * blade standing along `+Y` from its shoulder, and a handle a hand grips.
  * Seated, the blade's shoulder is on the mouth and its tip points into the
  * carrier. Drawn, the blade's frame has travelled out of the mouth along the
- * mouth's `+Y` until its tip clears the mouth by `clearance`. `HumanSheath`
- * stages the pair and composes the draw and the return.
+ * mouth's `+Y` until its tip clears the mouth by `clearance`.
+ * `AutoMovieMotionProp.sheathe` stages the pair.
  */
 export namespace IAutoMovieMotionHumanSheath {
   /** What the author names to seat a blade in a carrier. */

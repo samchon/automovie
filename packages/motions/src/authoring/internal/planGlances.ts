@@ -6,9 +6,9 @@ import type {
   IAutoMovieRandom,
 } from "@automovie/interface";
 
-import { HumanProxemics } from "../../everyday/internal/HumanProxemics";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanDefaults } from "../AutoMovieMotionHumanDefaults";
+import { HUMAN_GAPS } from "./humanGap";
 
 /*
  * Where a person in a conversation looks: at the partner's face for seeded
@@ -231,7 +231,7 @@ const AVERSIONS: readonly IAversionShare[] = [
  * converse at (Hall 1966), the partner's distance, so the eyes keep the
  * vergence they had on the partner's face.
  */
-const AWAY_RANGE: number = HumanProxemics.GAPS.personal;
+const AWAY_RANGE: number = HUMAN_GAPS.personal;
 
 /*
  * How far an aversion turns the eyes, radians: the eye-in-head eccentricity
