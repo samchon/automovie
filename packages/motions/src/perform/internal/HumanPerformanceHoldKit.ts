@@ -115,6 +115,80 @@ export function HumanPerformanceHoldKit(
           );
     if (earlier !== undefined) return seat(earlier);
 
+    // At closure the previous carrier supplies the frame on a separate path.
+    const before: IAutoMovieRigidTransform = HumanPerformanceHold.prop(
+      self,
+      subject,
+      w.caught === undefined && !afterSharedCarry ? w.from - 1e-6 : w.from,
+    );
+    const hand: IAutoMovieRigidTransform = carrier(w, w.from);
+    const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+      hand.rotation,
+    );
+    return {
+      position: AutoMovieEngineQuaternion.rotateVector(
+        inverse,
+        AutoMovieEngineVector3.subtract(before.position, hand.position),
+      ),
+      rotation: AutoMovieEngineQuaternion.multiply(inverse, before.rotation),
+    };
+  }
+  // The offset at a second. A hand that sets the prop exactly on a socket at
+  // its grip's end brings it there over the grip, on a minimum-jerk share: its
+  // offset moves from the one it holds to the one that puts the prop on the
+  // socket as the grip ends, so the place shows no step however far the
+  // hand's fit lies from its site.
+  function moved(
+    w: IAutoMovieMotionHumanPerformanceState.IGrip,
+    at: number,
+  ): IAutoMovieRigidTransform {
+    const kept: IAutoMovieRigidTransform = seat(w);
+    const next: IAutoMovieMotionHumanPerformanceState.IGrip | undefined =
+      w.bone === undefined && w.mount === undefined
+        ? grips.find(
+            (g: IAutoMovieMotionHumanPerformanceState.IGrip): boolean =>
+              g.mount?.seated === true && Math.abs(g.from - w.to) <= 1e-6,
+          )
+        : undefined;
+    if (next === undefined || w.to <= w.from) return kept;
+    const hand: IAutoMovieRigidTransform = carrier(w, w.to);
+    const receiving: IAutoMovieRigidTransform = carrier(next, next.from);
+    const set: IAutoMovieRigidTransform = seat(next);
+    const socketed: IAutoMovieRigidTransform = {
+      position: AutoMovieEngineVector3.add(
+        receiving.position,
+        AutoMovieEngineQuaternion.rotateVector(
+          receiving.rotation,
+          set.position,
+        ),
+      ),
+      rotation: AutoMovieEngineQuaternion.multiply(
+        receiving.rotation,
+        set.rotation,
+      ),
+    };
+    const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+      hand.rotation,
+    );
+    const k: number = AutoMovieEngineMotionSampling.minimumJerkShare(
+      Math.min(1, Math.max(0, (at - w.from) / (w.to - w.from))),
+    );
+    return {
+      position: AutoMovieEngineVector3.lerp(
+        kept.position,
+        AutoMovieEngineQuaternion.rotateVector(
+          inverse,
+          AutoMovieEngineVector3.subtract(socketed.position, hand.position),
+        ),
+        k,
+      ),
+      rotation: AutoMovieEngineQuaternion.slerp(
+        kept.rotation,
+        AutoMovieEngineQuaternion.multiply(inverse, socketed.rotation),
+        k,
+      ),
+    };
+  }
   return { carrier, seat, moved };
 }
 
@@ -232,12 +306,12 @@ export namespace HumanPerformanceHoldKit {
     ): IAutoMovieRigidTransform;
 
     /*
-     * The span's offset at a film second, its in-hand motion composed.
+     * The span's offset at a film second, ramped onto the socket a seated
+     * place sets the prop on at the grip's end.
      */
     moved(
       w: IAutoMovieMotionHumanPerformanceState.IGrip,
       at: number,
-      displayed: IAutoMovieRigidTransform,
     ): IAutoMovieRigidTransform;
   }
 }
