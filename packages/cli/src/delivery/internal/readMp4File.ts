@@ -6,7 +6,15 @@ import { readMp4BoxHeader } from "./readMp4BoxHeader";
 
 /*
  * Read the payloads of the top-level `ftyp` and `moov` boxes by walking the
- * box headers, never the media data.
+ * box headers, never the media data. The `readMp4*` readers then read
+ * ISO/IEC 14496-12 (ISO base media) child boxes and their fields inside the
+ * movie box's bytes.
+ *
+ * Every reader refuses, by throwing an `Error` that names the box, a header
+ * that overruns its parent, a field past its box's end and, where one box is
+ * required, its absence or repetition. Offsets are bytes within the buffer the
+ * caller holds; nothing reads the media data.
+ * @see https://www.iso.org/standard/85596.html
  * Parameter path: The MP4 file.
  * Returns: Each payload, or `undefined` when that box is absent.
  */

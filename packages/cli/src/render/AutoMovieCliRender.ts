@@ -279,8 +279,22 @@ export namespace AutoMovieCliRender {
     backend: string;
   }
 
-  /** Command options admitted by `readOptions`. */
-  export const OPTIONS: readonly string[] = AutoMovieCliRender.OPTIONS;
+  /**
+   * Command options admitted by `readOptions`, written `--<name>`; of the
+   * capture request grammar the command takes only `subject`, the subject
+   * rendered, and `passes`, the control channels drawn beside the film at
+   * every frame.
+   */
+  export const OPTIONS: readonly string[] = [
+    "module",
+    "props",
+    "out",
+    "backend",
+    "timeout-ms",
+    "background",
+    "checkpoint-dir",
+    "checkpoint-identity",
+  ];
 
   /** Separate render-owned options from the remaining capture request. */
   export function readOptions(

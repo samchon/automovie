@@ -46,8 +46,27 @@ const LONGEST: number = 86_400;
 
 /** Public operations for Inspector playback and file-bound review receipts. */
 export namespace AutoMovieCliReview {
-  /** Command options admitted by `readOptions`. */
-  export const OPTIONS: readonly string[] = AutoMovieCliReview.OPTIONS;
+  /**
+   * Command options admitted by `readOptions`, written `--<name>`; the
+   * command takes no other.
+   */
+  export const OPTIONS: readonly string[] = [
+    "url",
+    "seconds",
+    "out",
+    "file",
+    "mark",
+    "at",
+    "from",
+    "to",
+    "note",
+    "reviewer",
+    "decision",
+    "viewed",
+    "pick",
+    "module",
+    "props",
+  ];
 
   /** Admit exactly one Inspector recording or file-bound review request. */
   export function readOptions(

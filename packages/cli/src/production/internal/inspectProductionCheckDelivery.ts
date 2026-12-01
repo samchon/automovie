@@ -162,26 +162,23 @@ interface IRenderReport {
   readonly subject: string;
   readonly status: "published" | "blocked" | "failed";
   readonly video: string | null;
-  readonly source: IRenderReport.ISource | null;
+  readonly source: IRenderReportSource | null;
   readonly frames?: readonly AutoMovieReportedFrame[];
-  readonly delivery?: IRenderReport.IRenderReportDelivery | null;
-  readonly failure?: IRenderReport.IFailure;
+  readonly delivery?: IRenderReportDelivery | null;
+  readonly failure?: IRenderReportFailure;
 }
 
-/** Named shapes of `IRenderReport`. */
-namespace IRenderReport {
-  export interface IRenderReportDelivery {
-    readonly expected?: AutoMovieAuditedClock;
-  }
+interface IRenderReportDelivery {
+  readonly expected?: AutoMovieAuditedClock;
+}
 
-  export interface ISource {
-    readonly file: string;
-    readonly sha256: string;
-  }
+interface IRenderReportSource {
+  readonly file: string;
+  readonly sha256: string;
+}
 
-  export interface IFailure {
-    readonly message?: string;
-  }
+interface IRenderReportFailure {
+  readonly message?: string;
 }
 
 async function inspectControlRecord(

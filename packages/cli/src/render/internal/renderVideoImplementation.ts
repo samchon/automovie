@@ -550,7 +550,7 @@ interface IDeliveryReport {
    * alpha and writes no audio track, because the film it is composited into
    * keeps the soundtrack.
    */
-  layer?: IDeliveryReport.ILayer;
+  layer?: IDeliveryReportLayer;
 
   /*
    * The FFmpeg arguments of the encode; empty until drawing finished.
@@ -603,20 +603,17 @@ interface IDeliveryReport {
   /*
    * The phase that blocked or failed and its message; absent when published.
    */
-  failure?: IDeliveryReport.IFailure;
+  failure?: IDeliveryReportFailure;
 }
 
-/** Named shapes of `IDeliveryReport`. */
-namespace IDeliveryReport {
-  export interface ILayer {
-    background: "transparent";
-    audio: "none";
-  }
+interface IDeliveryReportLayer {
+  background: "transparent";
+  audio: "none";
+}
 
-  export interface IFailure {
-    phase: string;
-    message: string;
-  }
+interface IDeliveryReportFailure {
+  phase: string;
+  message: string;
 }
 
 interface IRenderProgress {

@@ -22,8 +22,12 @@ const NPM_NAME_LIMIT: number = 214;
  * together while command dispatch and production commands remain separate.
  */
 export namespace AutoMovieCliScaffold {
-  /** The project name offered and used when no name can be derived. */
-  export const DEFAULT_PROJECT_NAME: string = AutoMovieCliScaffold.DEFAULT_PROJECT_NAME;
+  /**
+   * The project name used when none is typed and none can be derived: offered
+   * as the prompt's default, used as-is without a terminal, and the fallback
+   * for a directory name with no usable character.
+   */
+  export const DEFAULT_PROJECT_NAME: string = "automovie-examples";
 
   /** Derive a package-safe project name from a target directory. */
   export function deriveProjectName(targetDir: string): string {

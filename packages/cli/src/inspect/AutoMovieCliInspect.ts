@@ -16,8 +16,12 @@ const PORTS: number = 65_535;
 
 /** Public operations for the `automovie inspect` command and Inspector page. */
 export namespace AutoMovieCliInspect {
-  /** Command options admitted by `readHostOptions`. */
-  export const OPTIONS: readonly string[] = AutoMovieCliInspect.OPTIONS;
+  /**
+   * Command options admitted by `readHostOptions`, written `--<name>`; every
+   * other option is a key of the capture request grammar and becomes the
+   * page's address.
+   */
+  export const OPTIONS: readonly string[] = ["module", "port", "props"];
 
   /** Separate Inspector host options from the page's request options. */
   export function readHostOptions(
