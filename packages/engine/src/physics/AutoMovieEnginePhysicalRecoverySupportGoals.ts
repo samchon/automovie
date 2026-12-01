@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieAdvancePhysicalBalance,
   IAutoMovieFootfallPattern,
   IAutoMoviePhysicalRecoveryState,
   IAutoMoviePhysicalSimulationInput,
@@ -36,7 +37,7 @@ export namespace AutoMovieEnginePhysicalRecoverySupportGoals {
     pattern: Pick<IAutoMovieFootfallPattern, "limbs">,
     state: IAutoMoviePhysicalRecoveryState | undefined,
     seconds: number,
-    path?: IPath,
+    path?: IAutoMovieAdvancePhysicalBalance.IResultSwing,
   ): Record<string, IAutoMovieVector3> {
     return computeRecoverySupportGoals(
       body,
@@ -62,21 +63,6 @@ export namespace AutoMovieEnginePhysicalRecoverySupportGoals {
     /** The policy's swing clearance, metres. */
     readonly height: number;
   }
-
-  /** One lifted swing's path: its clearance and its lowest point's hang. */
-  export interface ISwingPath {
-    /** The clearance its stance can carry, metres. */
-    height: number;
-
-    /** Its lowest point's hang below the planted goal, metres. */
-    hang: number;
-  }
-
-  /** The drive's swing path, and a second lifted swing's own path. */
-  export interface IPath extends ISwingPath {
-    /** The second lifted swing's path, when two swings lift. */
-    pair?: ISwingPath;
-  }
 }
 
 function computeRecoverySupportGoals(
@@ -85,7 +71,7 @@ function computeRecoverySupportGoals(
   pattern: Pick<IAutoMovieFootfallPattern, "limbs">,
   state: IAutoMoviePhysicalRecoveryState | undefined,
   seconds: number,
-  path?: AutoMovieEnginePhysicalRecoverySupportGoals.IPath,
+  path?: IAutoMovieAdvancePhysicalBalance.IResultSwing,
 ): Record<string, IAutoMovieVector3> {
   return Object.fromEntries(
     pattern.limbs.map(
@@ -106,7 +92,7 @@ function computeRecoverySupportGoals(
         const swing: IAutoMovieStepPlanner.IStep | undefined =
           physicalRecoveryLimbSwing(state, limb.bone);
         const own:
-          | AutoMovieEnginePhysicalRecoverySupportGoals.ISwingPath
+          | IAutoMovieAdvancePhysicalBalance.IResultSwingPair
           | undefined =
           physicalRecoverySwing(state).filter(
             (step: IAutoMovieStepPlanner.IStep): boolean =>

@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieAdvancePhysicalBalance,
   IAutoMovieContactReceipt,
   IAutoMovieFootfallPattern,
   IAutoMoviePhysicalRecoveryState,
@@ -10,7 +11,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { AutoMovieEnginePhysicalRecoverySupportGoals } from "./AutoMovieEnginePhysicalRecoverySupportGoals";
 import type { AutoMovieEngineXpbdBody } from "./AutoMovieEngineXpbdBody";
 import type { AutoMovieEngineXpbdWorld } from "./AutoMovieEngineXpbdWorld";
 import type { IAutoMovieEnginePhysicalBinding } from "./IAutoMovieEnginePhysicalBinding";
@@ -79,7 +79,7 @@ export namespace AutoMovieEnginePhysicsTrackingTypes {
      * A lifted swing's path as its drive takes it, and a diagonal pair's
      * partner's; absent, the policy's clearance.
      */
-    path?: AutoMovieEnginePhysicalRecoverySupportGoals.IPath;
+    path?: IAutoMovieAdvancePhysicalBalance.IResultSwing;
   }
 
   /** The other members of a body's contact group. */
