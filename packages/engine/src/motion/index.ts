@@ -13,6 +13,9 @@ export * from "./AutoMovieEngineMotionHydrodynamics";
 
 // The chain preparation and planting operations are exported by their owner.
 export * from "./AutoMovieEngineMotionJointProjection";
+export type * from "./IAutoMovieEngineMotionJointProjectionPairReader";
+export type * from "./IAutoMovieEngineMotionJointProjectionReader";
+export type * from "./IAutoMovieEngineMotionWristChord";
 
 // Prepared chain effector resolution is part of the Planting owner.
 

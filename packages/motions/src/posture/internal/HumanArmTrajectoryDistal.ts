@@ -11,6 +11,7 @@ import type {
   IAutoMovieJointAxes,
   IAutoMovieJointPose,
   IAutoMovieMotionHumanArmGeometry,
+  IAutoMoviePrepareJointRotationProjection,
   IAutoMovieQuaternion,
 } from "@automovie/interface";
 
@@ -109,7 +110,7 @@ export interface IHumanArmDistal {
   /*
    * The hand's projection onto its range.
    */
-  project: AutoMovieEngineMotionJointProjection.IProjector;
+  project: IAutoMoviePrepareJointRotationProjection.IProjector;
 
   /*
    * The forearm's composition on its basis.

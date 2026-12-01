@@ -8,6 +8,7 @@ import type {
   IAutoMovieJointRotationDomain,
   IAutoMovieJointRotationFrame,
   IAutoMoviePrepareChainRigConstants,
+  IAutoMoviePrepareJointRotationProjection,
   IAutoMovieQuaternion,
   IAutoMovieRestFrame,
 } from "@automovie/interface";
@@ -150,7 +151,7 @@ export function prepareChainRigConstants(
     jointOf(props.chain.effector).record?.rest.rotation ??
     AutoMovieEngineQuaternion.identity();
   const effector: IJoint = jointOf(props.chain.effector);
-  const project: AutoMovieEngineMotionJointProjection.IProjector = AutoMovieEngineMotionJointProjection.prepare({
+  const project: IAutoMoviePrepareJointRotationProjection.IProjector = AutoMovieEngineMotionJointProjection.prepare({
     domain: effector.domain,
     basis: effector.basis,
     frame: props.restFrames?.[props.chain.effector],
@@ -220,7 +221,7 @@ export function prepareChainRigConstants(
       bone: AutoMovieHumanoidBone,
     ): ((rotation: IAutoMovieQuaternion) => number) | null =>
       jointOf(bone).rotatedOvershoot,
-    effectorProjection: (): AutoMovieEngineMotionJointProjection.IProjector => project,
+    effectorProjection: (): IAutoMoviePrepareJointRotationProjection.IProjector => project,
     effectorRestInverse: (): IAutoMovieQuaternion => restInverse,
     distalTwist: (): AutoMovieEngineMotionDistalTwist.IPrepared => distal,
     hingeRange: (

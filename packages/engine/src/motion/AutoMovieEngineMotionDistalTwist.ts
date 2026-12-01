@@ -2,9 +2,8 @@ import type {
   IAutoMovieBone,
   IAutoMovieJointAxes,
   IAutoMovieJointPose,
+  IAutoMoviePrepareJointRotationProjection,
   IAutoMovieQuaternion,
-  IAutoMovieRestFrame,
-  IAutoMovieSkeleton,
   IAutoMovieSolveDistalTwist,
   IAutoMovieSwingTwistResult,
   IAutoMovieVector3,
@@ -17,9 +16,12 @@ import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import { bracketedCrossing } from "../math/internal/bracketedCrossing";
 import { AutoMovieEngineClinicalAngle } from "../rom/internal/AutoMovieEngineClinicalAngle";
+import { AutoMovieEngineRigAngle } from "../rom/internal/AutoMovieEngineRigAngle";
 import { getConstraint } from "../rom/internal/getConstraint";
 import { AutoMovieEngineMotionJointProjection } from "./AutoMovieEngineMotionJointProjection";
-import { prepareDistalTwistEffector } from "./internal/prepareDistalTwistEffector";
+import type { IAutoMovieEngineMotionJointProjectionPairReader } from "./IAutoMovieEngineMotionJointProjectionPairReader";
+import type { IAutoMovieEngineMotionJointProjectionReader } from "./IAutoMovieEngineMotionJointProjectionReader";
+import type { IAutoMovieEngineMotionWristChord } from "./IAutoMovieEngineMotionWristChord";
 
 /**
  * Fixed-source effector readers and one solve's paired candidate/result
@@ -197,7 +199,38 @@ export namespace AutoMovieEngineMotionDistalTwist {
       "effectorRest" | "effectorBasis" | "effectorFrame"
     >,
   ): IPrepared {
-    return prepareDistalTwistEffector(props);
+    const rest: IAutoMovieQuaternion = props.effectorRest;
+    const basis: IAutoMovieJointAxes = props.effectorBasis;
+    const abduction: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      rest,
+      basis.abduction,
+    );
+    const flexion: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      rest,
+      basis.flexion,
+    );
+    const handed: number =
+      AutoMovieEngineVector3.dot(
+        basis.twist,
+        AutoMovieEngineVector3.cross(basis.flexion, basis.abduction),
+      ) >= 0
+        ? 1
+        : -1;
+    const phi: number =
+      (handed *
+        (AutoMovieEngineRigAngle.toRigAngle(0, props.effectorFrame?.twist) ??
+          0) *
+        Math.PI) /
+      180;
+    const zero: IAutoMovieSolveDistalTwist.IZero = {
+      cosine: Math.cos(phi),
+      sine: Math.sin(phi),
+    };
+    return {
+      abduction: (): IAutoMovieVector3 => abduction,
+      flexion: (): IAutoMovieVector3 => flexion,
+      zero: (): IAutoMovieSolveDistalTwist.IZero => zero,
+    };
   }
 
   /**
@@ -215,15 +248,13 @@ export namespace AutoMovieEngineMotionDistalTwist {
      * The effector's clinical projection of a raw rotation; absent, the solve
      * prepares it from the effector's basis and frame.
      */
-    projectEffector?: (rotation: IAutoMovieQuaternion) => IAutoMovieJointPose;
+    projectEffector?: IAutoMovieEngineMotionJointProjectionReader;
 
     /**
      * The same projection paired with its raw quaternion; absent, the prepared
      * projector's own paired reader is used.
      */
-    projectEffectorWithQuaternion?: (
-      rotation: IAutoMovieQuaternion,
-    ) => AutoMovieEngineMotionJointProjection.IProjection;
+    projectEffectorWithQuaternion?: IAutoMovieEngineMotionJointProjectionPairReader;
 
     /**
      * The mid bone's articulated rotation at `joint`; absent, it is composed
@@ -271,29 +302,43 @@ function solveProjection(
   // Each joint's clamp, handed in by a sweep that resolved it once for all
   // its candidates, or prepared once per skeleton and bone.
   const clampLower: (joint: IAutoMovieJointPose) => IAutoMovieJointPose =
-    props.clamps?.lower ?? preparedClamp(props.skeleton, props.joint.bone);
+    props.clamps?.lower ??
+    AutoMovieEngineKinematics.clampJointToSkeletonOf(
+      props.joint.bone,
+      props.skeleton,
+    );
   const clampEffector: (joint: IAutoMovieJointPose) => IAutoMovieJointPose =
     props.clamps?.effector ??
-    preparedClamp(props.skeleton, props.effector.bone);
-  const suppliedProject: ((rotation: IAutoMovieQuaternion) => IAutoMovieJointPose) | undefined = props.projectEffector;
-  let project: (rotation: IAutoMovieQuaternion) => IAutoMovieJointPose;
-  let projectWithQuaternion: (( rotation: IAutoMovieQuaternion, ) => AutoMovieEngineMotionJointProjection.IProjection) | undefined;
-  if (suppliedProject === undefined) {
-    const preparedProject: AutoMovieEngineMotionJointProjection.IProjector =
-      preparedProjector(
-        props.skeleton,
-        props.effector.bone,
-        props.effectorBasis,
-        props.effectorFrame,
-        clampEffector,
-      );
-    project = preparedProject;
-    projectWithQuaternion =
-      props.projectEffectorWithQuaternion ?? preparedProject.withQuaternion;
-  } else {
-    project = suppliedProject;
-    projectWithQuaternion = props.projectEffectorWithQuaternion;
-  }
+    AutoMovieEngineKinematics.clampJointToSkeletonOf(
+      props.effector.bone,
+      props.skeleton,
+    );
+  const preparedProject:
+    | IAutoMoviePrepareJointRotationProjection.IProjector
+    | undefined =
+    props.projectEffector === undefined
+      ? AutoMovieEngineMotionJointProjection.prepare({
+          domain: {
+            bone: props.effector.bone,
+            constraint: getConstraint(
+              props.effector.bone,
+              props.skeleton.bones.find(
+                (record: IAutoMovieBone): boolean =>
+                  record.bone === props.effector.bone,
+              )?.constraint ?? null,
+            ),
+          },
+          basis: props.effectorBasis,
+          frame: props.effectorFrame,
+          clamp: clampEffector,
+        })
+      : undefined;
+  const project: IAutoMovieEngineMotionJointProjectionReader =
+    preparedProject ?? props.projectEffector!;
+  const projectWithQuaternion:
+    | IAutoMovieEngineMotionJointProjectionPairReader
+    | undefined =
+    props.projectEffectorWithQuaternion ?? preparedProject?.withQuaternion;
   const readings: ISolveProjectionReading[] | undefined =
     AutoMovieEngineKinematics.borrowClampJoint(clampLower) === undefined
       ? undefined
@@ -309,25 +354,12 @@ function solveProjection(
   const effectorRestInverse: IAutoMovieQuaternion =
     props.effectorRestInverse ??
     AutoMovieEngineQuaternion.inverse(props.effectorRest);
-  let composeLower:
-    | AutoMovieEngineKinematicsJointRotation.IComposer
-    | undefined = props.composeLower;
-
-  /*
-   * Keep exact axis factors only for this solve's changing lower joint.
-   */
-  const lowerRotation: AutoMovieEngineKinematicsJointRotation.IComposer = (
-    joint: Parameters<
-      AutoMovieEngineKinematicsJointRotation.IComposer
-    >[0],
-  ): IAutoMovieQuaternion => {
-    composeLower ??=
-      AutoMovieEngineKinematicsJointRotation.prepareJointToQuaternionOnBasis(
-        props.lowerBasis,
-        props.lowerFrame,
-      );
-    return composeLower(joint);
-  };
+  const lowerRotation: AutoMovieEngineKinematicsJointRotation.IComposer =
+    props.composeLower ??
+    AutoMovieEngineKinematicsJointRotation.prepareJointToQuaternionOnBasis(
+      props.lowerBasis,
+      props.lowerFrame,
+    );
   function effectorOf(joint: IAutoMovieJointPose): IAutoMovieQuaternion {
     // The same three coordinates on this fixed basis/frame compose the
     // original articulation, so its already completed needed rotation is exact.
@@ -352,7 +384,8 @@ function solveProjection(
   }
 
   // How far the effector, clamped to its range, shows its asked rotation.
-  const chord: ((rotation: IAutoMovieQuaternion) => number) | undefined = AutoMovieEngineMotionJointProjection.wristChord(projectWithQuaternion);
+  const chord: IAutoMovieEngineMotionWristChord | undefined =
+    AutoMovieEngineMotionJointProjection.wristChord(projectWithQuaternion);
   let latestProjection:
     | AutoMovieEngineMotionDistalTwist.IProjection
     | undefined;
@@ -368,7 +401,7 @@ function solveProjection(
         props.effectorFrame,
       );
     } else {
-      const projected: AutoMovieEngineMotionJointProjection.IProjection =
+      const projected: IAutoMoviePrepareJointRotationProjection.IProjection =
         projectWithQuaternion(local);
       effector = projected.joint;
       shown = projected.quaternion;
@@ -469,31 +502,19 @@ function solveProjection(
       effectorFrame: props.effectorFrame,
     });
   const abduction: IAutoMovieVector3 = fixed.abduction();
-  let previousNormal: IAutoMovieVector3 | undefined;
-  let normalProjection: number | undefined;
-  let previousVector: IAutoMovieVector3 | undefined;
-  let vectorProjection: number | undefined;
-  let vectorCross: IAutoMovieVector3 | undefined;
   // n . T(u, -r) x = alpha + beta cos r + gamma sin r (Rodrigues).
   function harmonic(
     n: IAutoMovieVector3,
     x: IAutoMovieVector3,
   ): [number, number, number] {
-    if (previousNormal !== n || normalProjection === undefined) {
-      previousNormal = n;
-      normalProjection = AutoMovieEngineVector3.dot(n, u);
-    }
-    if (previousVector !== x) {
-      previousVector = x;
-      vectorProjection = undefined;
-      vectorCross = undefined;
-    }
     const along: number =
-      normalProjection *
-      (vectorProjection ??= AutoMovieEngineVector3.dot(u, x));
+      AutoMovieEngineVector3.dot(n, u) * AutoMovieEngineVector3.dot(u, x);
     const across: number = AutoMovieEngineVector3.dot(n, x) - along;
-    vectorCross ??= AutoMovieEngineVector3.cross(u, x);
-    return [along, across, -AutoMovieEngineVector3.dot(n, vectorCross)];
+    return [
+      along,
+      across,
+      -AutoMovieEngineVector3.dot(n, AutoMovieEngineVector3.cross(u, x)),
+    ];
   }
   const x: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
     K,
@@ -619,7 +640,9 @@ function solveProjection(
       const alias: number = t - 360 * Math.round((t - start) / 360);
       if (alias >= from && alias <= to) basin.push(alias);
     }
-    for (const t of new Set<number>(basin)) {
+    const distinct: number[] = [];
+    for (const t of basin) if (!distinct.includes(t)) distinct.push(t);
+    for (const t of distinct) {
       if (t === chosen) continue;
       // A candidate the chord bound puts beyond the best miss and a second
       // tie width (the candidates' own rounding reserve below) can neither
@@ -651,14 +674,12 @@ function solveProjection(
     const direction: number = Math.sign(chosen - start);
     const travel: number = Math.abs(chosen - start);
     // Each read's projection, by its distance, for the boundary's below.
-    const projections: Map<
-      number,
-      AutoMovieEngineMotionDistalTwist.IProjection | undefined
-    > = new Map();
+    const projections: IDistanceProjection[] = [];
     const { high: inBand } = bracketedCrossing({
       f: (distance: number): number => {
         const m: number = missed(start + direction * distance);
-        if (paired) projections.set(distance, latestProjection);
+        if (paired)
+          projections.push({ distance, projection: latestProjection });
         return m - ceiling;
       },
       past: (error: number): boolean => error <= 0,
@@ -673,19 +694,22 @@ function solveProjection(
     // reads its known ends without the function), so its projection is that
     // read's, the same projection of the same twist.
     const boundary: number = start + direction * inBand;
+    let boundaryRead: IDistanceProjection | undefined;
+    for (const read of projections)
+      if (read.distance === inBand) boundaryRead = read;
     return {
       joint: at(boundary),
-      projection: paired ? projections.get(inBand) : latestProjection,
+      projection: paired ? boundaryRead?.projection : latestProjection,
     };
   }
 
   // A candidate that clamps to a twist already read is the same pose: the
   // same miss, never strictly nearer, so it is not read again.
-  const read: Set<number> = new Set([at(start).twist ?? 0]);
+  const read: number[] = [at(start).twist ?? 0];
   for (const t of candidates) {
     const clamped: number = at(t).twist ?? 0;
-    if (read.has(clamped)) continue;
-    read.add(clamped);
+    if (read.includes(clamped)) continue;
+    read.push(clamped);
     let demand: IAutoMovieQuaternion | undefined;
     if (chord !== undefined) {
       demand = effectorOf(at(t));
@@ -710,88 +734,6 @@ function solveProjection(
   }
   return { joint: at(chosen), projection: chosenProjection };
 }
-
-/*
- * A skeleton's clamp of one bone, prepared once: a solve handed no clamps
- * would otherwise resolve both on every call. Skeleton records are not
- * modified after use, so the clamp is a function of the record and the bone.
- */
-function preparedClamp(
-  skeleton: IAutoMovieSkeleton,
-  bone: IAutoMovieJointPose["bone"],
-): (joint: IAutoMovieJointPose) => IAutoMovieJointPose {
-  let byBone: Map<string, IClamp> | undefined = CLAMPS.get(skeleton);
-  if (byBone === undefined) CLAMPS.set(skeleton, (byBone = new Map()));
-  let clamp: IClamp | undefined = byBone.get(bone);
-  if (clamp === undefined) {
-    clamp = AutoMovieEngineKinematics.clampJointToSkeletonOf(bone, skeleton);
-    byBone.set(bone, clamp);
-  }
-  return clamp;
-}
-
-/*
- * An effector's projection, prepared once for its skeleton, bone, basis,
- * frame and clamp records: it reads nothing else, and keeps nothing from one
- * query to the next.
- */
-function preparedProjector(
-  skeleton: IAutoMovieSkeleton,
-  bone: IAutoMovieJointPose["bone"],
-  basis: IAutoMovieJointAxes,
-  frame: IAutoMovieRestFrame | undefined,
-  clamp: (joint: IAutoMovieJointPose) => IAutoMovieJointPose,
-): AutoMovieEngineMotionJointProjection.IProjector {
-  let byBone: Map<string, IByBasis> | undefined = PROJECTORS.get(skeleton);
-  if (byBone === undefined) PROJECTORS.set(skeleton, (byBone = new Map()));
-  let byBasis: IByBasis | undefined = byBone.get(bone);
-  if (byBasis === undefined) byBone.set(bone, (byBasis = new WeakMap()));
-  let byFrame: IByFrame | undefined = byBasis.get(basis);
-  if (byFrame === undefined) byBasis.set(basis, (byFrame = new WeakMap()));
-  const frameKey: object = frame ?? NO_FRAME;
-  let byClamp: IByClamp | undefined = byFrame.get(frameKey);
-  if (byClamp === undefined) byFrame.set(frameKey, (byClamp = new WeakMap()));
-  let projector: IProjector | undefined = byClamp.get(clamp);
-  if (projector === undefined) {
-    projector = AutoMovieEngineMotionJointProjection.prepare({
-      domain: {
-        bone,
-        constraint: getConstraint(
-          bone,
-          skeleton.bones.find(
-            (record: IAutoMovieBone): boolean => record.bone === bone,
-          )?.constraint ?? null,
-        ),
-      },
-      basis,
-      frame,
-      clamp,
-    });
-    byClamp.set(clamp, projector);
-  }
-  return projector;
-}
-
-/*
- * Prepared clamps and projections, by their records; the keys are weak, so
- * nothing outlives its skeleton.
- */
-const CLAMPS: WeakMap<object, Map<string, IClamp>> = new WeakMap();
-const PROJECTORS: WeakMap<object, Map<string, IByBasis>> = new WeakMap();
-
-/*
- * A joint's range-of-motion clamp, and the prepared projections' key levels.
- */
-type IClamp = (joint: IAutoMovieJointPose) => IAutoMovieJointPose;
-type IProjector = AutoMovieEngineMotionJointProjection.IProjector;
-type IByClamp = WeakMap<object, IProjector>;
-type IByFrame = WeakMap<object, IByClamp>;
-type IByBasis = WeakMap<object, IByFrame>;
-
-/*
- * The key of an effector without a rest frame.
- */
-const NO_FRAME: object = {};
 
 /*
  * Existing distal-candidate angular tie policy, radians; this is not a
@@ -837,4 +779,12 @@ interface ISolution {
 interface ISolveProjectionReading {
   twist: number;
   joint: IAutoMovieJointPose;
+}
+
+/*
+ * One bracketed read's projection, by the distance it read.
+ */
+interface IDistanceProjection {
+  distance: number;
+  projection: AutoMovieEngineMotionDistalTwist.IProjection | undefined;
 }

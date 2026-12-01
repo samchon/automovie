@@ -5,6 +5,7 @@ import type {
   IAutoMovieFitChainToTargetProps,
   IAutoMovieJointAxes,
   IAutoMovieJointPose,
+  IAutoMoviePrepareJointRotationProjection,
   IAutoMoviePreparedChainPlant,
   IAutoMovieQuaternion,
   IAutoMovieResolvedJointAngles,
@@ -93,7 +94,7 @@ export function fitHingedRotationError(
   const clampEffector: (joint: IAutoMovieJointPose) => IAutoMovieJointPose =
     rig?.clamp(effector) ??
     AutoMovieEngineKinematics.clampJointToSkeletonOf(effector, props.skeleton);
-  const project: AutoMovieEngineMotionJointProjection.IProjector =
+  const project: IAutoMoviePrepareJointRotationProjection.IProjector =
     rig?.effectorProjection() ??
     AutoMovieEngineMotionJointProjection.prepare({
       domain: {
