@@ -13,6 +13,7 @@ import type {
   IAutoMovieAffordance,
   IAutoMovieCurlChainUntilContact,
   IAutoMovieHumanDigitGoal,
+  IAutoMovieJointPose,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionFrameTargetSite,
   IAutoMovieMotionHumanActionContext,
@@ -39,9 +40,12 @@ import type {
   IAutoMovieVector3,
   IAutoMovieMotionHumanMeasureFailure,
   IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieMotionHumanPreparedJoint,
 } from "@automovie/interface";
 
 import { motionHumanHeld } from "../compose/internal/motionHumanHeld";
+import { prepareHumanJointTrack } from "../compose/prepared/prepareHumanJointTrack";
+import { prepareHumanPart } from "../compose/prepared/prepareHumanPart";
 import { HumanGrip } from "../handling/internal/HumanGrip";
 import { heldDigits } from "../handling/internal/heldDigits";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
@@ -58,6 +62,7 @@ import { AutoMovieMotionHumanDefaults } from "./AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanFrame } from "./AutoMovieMotionHumanFrame";
 import { fingerSites } from "./internal/fingerSites";
 import { humanFrameScope } from "./internal/humanFrameScope";
+import { influenceWeightKeys } from "./internal/influenceWeightKeys";
 import { pendingAuthoringMember } from "./internal/pendingAuthoringMember";
 import { preparePressShape } from "./internal/preparePressShape";
 import { preparePressWrist } from "./internal/preparePressWrist";
@@ -569,22 +574,20 @@ export namespace AutoMovieMotionHumanHand {
    * influence (Flash and Hogan 1985); the shape's angles follow Jeannerod 1984,
    * where a hand's pre-shape is a posture of the fingers themselves.
    *
-   * Result: one primitive claiming the hand's finger channel (`leftHand` or
-   * `rightHand`) from `from` to `to`; no modifier, event, slot claim or
-   * default. Skill and seed change nothing.
+   * Result: one joint track per digit bone of the shape, its angles held and
+   * its weight keyed at the window's ends and ramps, from `from` to `to`; no
+   * event, slot claim or default. Skill and seed change nothing.
    *
    * @param context The occurrence's context.
    * @param props The phases, the hand, the shape, the curl and the window.
    * @returns The part.
    * @throws {AutoMovieMotionHumanRefusal} As the phases refuse a window that
    *   closes at or before it opens: name a `to` after `from`.
-   * @todo Returns a stateful part; its body must prepare an
-   *   `IAutoMovieMotionHumanPreparedPart` and return that.
    */
   export function shape<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanHand.IShaping<Instant>,
-  ): IAutoMovieMotionHumanAuthoring.IPart {
+  ): IAutoMovieMotionHumanPreparedPart {
     const opens: number = props.phases.at(props.from);
     const closes: number =
       props.to === undefined
@@ -616,36 +619,35 @@ export namespace AutoMovieMotionHumanHand {
     const bones: readonly AutoMovieHumanoidBone[] = Object.keys(
       target,
     ) as AutoMovieHumanoidBone[];
-    return AutoMovieMotionHumanAuthoring.part({
-      primitives: [
-        {
-          channels: [`${props.side}Hand`],
-          from: opens,
-          to: closes,
-          write: (
-            posture: IAutoMovieMotionHumanPosture,
-            seconds: number,
-          ): IAutoMovieMotionHumanPosture => {
-            const share: number = AutoMovieEngineMotionStack.weight(
-              influence,
-              seconds,
-            );
-            if (share === 0) return posture;
-            const joints: IAutoMovieMotionHumanPosture["joints"] = {
-              ...posture.joints,
-            };
-            for (const bone of bones)
-              joints[bone] = blendHumanJoint(
-                context.body,
-                bone,
-                joints[bone] ?? [0, 0, 0],
-                target[bone]!,
-                share,
-              );
-            return { ...posture, joints };
-          },
+    return prepareHumanPart({
+      tracks: bones.map(
+        (bone: AutoMovieHumanoidBone): IAutoMovieMotionHumanPreparedJoint => {
+          // The range clamp a curl past it ends at, once, since a fully
+          // weighted replacement is written as it is.
+          const kept: IAutoMovieJointPose = context.body.projection.values(
+            bone,
+            ...target[bone]!,
+          );
+          return prepareHumanJointTrack({
+            from: opens,
+            to: closes,
+            ...influenceWeightKeys(influence),
+            bone,
+            blend: "replace",
+            angles: [
+              {
+                type: "stop",
+                time: opens,
+                value: {
+                  x: kept.flexion ?? 0,
+                  y: kept.abduction ?? 0,
+                  z: kept.twist ?? 0,
+                },
+              },
+            ],
+          });
         },
-      ],
+      ),
     });
   }
 
