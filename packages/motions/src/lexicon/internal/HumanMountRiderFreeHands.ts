@@ -4,11 +4,13 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
   IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
 } from "@automovie/interface";
 
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import type { HumanMountRider } from "./HumanMountRider";
+import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 
 /*
  * The wrists as the posture shows them, before either grip is assigned: an arm
@@ -21,11 +23,11 @@ import type { HumanMountRider } from "./HumanMountRider";
 export function HumanMountRiderFreeHands(
   body: IAutoMovieMotionHumanBody,
   posture: IAutoMovieMotionHumanPosture,
-  requested: ReadonlySet<AutoMovieHumanoidBone>,
+  requested: readonly AutoMovieHumanoidBone[],
   projection?: IAutoMovieMotionHumanPosture.Projection,
-): ReadonlyMap<AutoMovieHumanoidBone, HumanMountRider.IFree> {
-  const out: Map<AutoMovieHumanoidBone, HumanMountRider.IFree> = new Map();
-  const rest: Set<AutoMovieHumanoidBone> = new Set();
+): readonly (HumanMountRider.IFree | undefined)[] {
+  const out: (HumanMountRider.IFree | undefined)[] = [];
+  const rest: AutoMovieHumanoidBone[] = [];
   const limbs: IAutoMovieMotionHumanPosture["limbs"] = { ...posture.limbs };
   for (const bone of requested) {
     const arm: FreeHandsArm = bone.startsWith("left") ? "leftArm" : "rightArm";
@@ -35,34 +37,38 @@ export function HumanMountRiderFreeHands(
       goal.on === undefined &&
       goal.rotation !== undefined
     ) {
-      out.set(bone, {
+      out[AutoMovieEngineBoneIndex[bone]] = {
         position: goal.point,
         rotation: goal.rotation,
         pole: goal.bend,
-      });
+      };
       delete limbs[arm];
-    } else rest.add(bone);
+    } else if (!rest.includes(bone)) rest.push(bone);
   }
-  if (rest.size === 0) return out;
-  const elbows: Set<AutoMovieHumanoidBone> = new Set(rest);
+  if (rest.length === 0) return out;
+  const elbows: AutoMovieHumanoidBone[] = [...rest];
   for (const bone of rest)
     elbows.add(bone.startsWith("left") ? "leftLowerArm" : "rightLowerArm");
-  const bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
-    poseBones(
-      body,
-      resolveHumanPosture(body, { ...posture, limbs }, undefined, undefined, rest).pose,
-      elbows,
-    );
+  const bones: IAutoMovieResolvedBones = poseBones(
+    body,
+    resolveHumanPosture(body, { ...posture, limbs }, undefined, undefined, rest)
+      .pose,
+    elbows,
+  );
   for (const bone of rest) {
-    const found: IAutoMovieResolvedBone = bones.get(bone)!;
-    const elbow: IAutoMovieResolvedBone | undefined = bones.get(
-      bone.startsWith("left") ? "leftLowerArm" : "rightLowerArm",
-    );
-    out.set(bone, {
+    const found: IAutoMovieResolvedBone =
+      bones[AutoMovieEngineBoneIndex[bone]]!;
+    const elbow: IAutoMovieResolvedBone | undefined =
+      bones[
+        AutoMovieEngineBoneIndex[
+          bone.startsWith("left") ? "leftLowerArm" : "rightLowerArm"
+        ]
+      ];
+    out[AutoMovieEngineBoneIndex[bone]] = {
       position: found.worldPosition,
       rotation: found.worldRotation,
       ...(elbow === undefined ? {} : { pole: elbow.worldPosition }),
-    });
+    };
   }
   return out;
 }

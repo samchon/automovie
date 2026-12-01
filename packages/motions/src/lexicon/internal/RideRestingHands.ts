@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
@@ -11,6 +12,7 @@ import type {
   IAutoMoviePose,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -33,15 +35,21 @@ export function RideRestingHands(
   sides: readonly AutoMovieHumanSide[],
 ): RideRestingHands.Rests {
   if (sides.length === 0) return {};
-  const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
+  const bones: IAutoMovieResolvedBones = poseBones(
     body,
     entry,
-    new Set<AutoMovieHumanoidBone>(
-      sides.flatMap((side: AutoMovieHumanSide): AutoMovieHumanoidBone[] => [
+    sides
+      .flatMap((side: AutoMovieHumanSide): AutoMovieHumanoidBone[] => [
         `${side}LowerArm`,
         `${side}Hand`,
-      ]),
-    ),
+      ])
+      .filter(
+        (
+          value: AutoMovieHumanoidBone,
+          at: number,
+          list: readonly AutoMovieHumanoidBone[],
+        ): boolean => list.indexOf(value) === at,
+      ),
   );
   const back: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
     humanPostureHeading(seated),
@@ -54,11 +62,14 @@ export function RideRestingHands(
   }
   const rests: RideRestingHands.Rests = {};
   for (const side of sides) {
-    const hand: IAutoMovieResolvedBone = bones.get(`${side}Hand`)!;
+    const hand: IAutoMovieResolvedBone =
+      bones[AutoMovieEngineBoneIndex[`${side}Hand`]]!;
     rests[side] = {
       offset: local(hand.worldPosition),
       turn: AutoMovieEngineQuaternion.multiply(back, hand.worldRotation),
-      elbow: local(bones.get(`${side}LowerArm`)!.worldPosition),
+      elbow: local(
+        bones[AutoMovieEngineBoneIndex[`${side}LowerArm`]]!.worldPosition,
+      ),
     };
   }
   return rests;

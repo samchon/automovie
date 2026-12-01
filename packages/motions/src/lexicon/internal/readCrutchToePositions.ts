@@ -2,12 +2,13 @@ import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
-  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
 } from "@automovie/interface";
 
 import type { HumanContactWindow } from "../../law/internal/HumanContactWindow";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 
 /*
  * The solved toe joints' world positions for a crutch posture. Stairs and the
@@ -18,16 +19,15 @@ export function readCrutchToePositions(
   body: IAutoMovieMotionHumanBody,
   posture: IAutoMovieMotionHumanPosture,
 ): HumanContactWindow.Toes {
-  const placed: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
+  const placed: IAutoMovieResolvedBones = poseBones(
     body,
     resolveHumanPosture(body, posture).pose,
     TOE_BONES,
   );
   return {
-    leftFoot: placed.get("leftToes")!.worldPosition,
-    rightFoot: placed.get("rightToes")!.worldPosition,
+    leftFoot: placed[AutoMovieEngineBoneIndex.leftToes]!.worldPosition,
+    rightFoot: placed[AutoMovieEngineBoneIndex.rightToes]!.worldPosition,
   };
 }
 
-const TOE_BONES: ReadonlySet<AutoMovieHumanoidBone> =
-  new Set<AutoMovieHumanoidBone>(["leftToes", "rightToes"]);
+const TOE_BONES: readonly AutoMovieHumanoidBone[] = ["leftToes", "rightToes"];

@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineMatrix3,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
@@ -7,9 +8,9 @@ import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
-  IAutoMovieVector3,
-  IAutoMovieResolvedBone,
   IAutoMoviePose,
+  IAutoMovieResolvedBones,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { HumanMountRider } from "./HumanMountRider";
@@ -68,7 +69,7 @@ export namespace HumanMountReach {
       HumanMountRider.LEAN / 2,
       HumanMountRider.LEAN,
     ];
-    const read: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone>[] = readSamples(
+    const read: IAutoMovieResolvedBones[] = readSamples(
       body,
       bow,
       angles,
@@ -84,14 +85,13 @@ export namespace HumanMountReach {
     const circles: Map<AutoMovieHumanSide, ICircle> = new Map(
       sides.map((side: AutoMovieHumanSide): [AutoMovieHumanSide, ICircle] => {
         function at(k: number): IAutoMovieVector3 {
-          return read[k]!.get(`${side}UpperArm`)!.worldPosition;
+          return read[k]![AutoMovieEngineBoneIndex[`${side}UpperArm`]]!
+            .worldPosition;
         }
-        const elbow: IAutoMovieVector3 = read[0]!.get(
-          `${side}LowerArm`,
-        )!.worldPosition;
-        const wrist: IAutoMovieVector3 = read[0]!.get(
-          `${side}Hand`,
-        )!.worldPosition;
+        const elbow: IAutoMovieVector3 =
+          read[0]![AutoMovieEngineBoneIndex[`${side}LowerArm`]]!.worldPosition;
+        const wrist: IAutoMovieVector3 =
+          read[0]![AutoMovieEngineBoneIndex[`${side}Hand`]]!.worldPosition;
         return [
           side,
           {
@@ -213,27 +213,35 @@ export namespace HumanMountReach {
     bow: (degrees: number) => IAutoMovieMotionHumanPosture,
     angles: readonly [number, number, number],
     sides: readonly AutoMovieHumanSide[],
-  ): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone>[] {
-    const projection: IAutoMovieMotionHumanPosture.Projection =
-      body.projection;
-    const shoulders: Set<AutoMovieHumanoidBone> = new Set(
-      sides.map(
+  ): IAutoMovieResolvedBones[] {
+    const projection: IAutoMovieMotionHumanPosture.Projection = body.projection;
+    const shoulders: AutoMovieHumanoidBone[] = sides
+      .map(
         (side: AutoMovieHumanSide): AutoMovieHumanoidBone => `${side}UpperArm`,
-      ),
-    );
-    const measured: Set<AutoMovieHumanoidBone> = new Set(shoulders);
+      )
+      .filter(
+        (
+          value: AutoMovieHumanoidBone,
+          at: number,
+          list: readonly AutoMovieHumanoidBone[],
+        ): boolean => list.indexOf(value) === at,
+      );
+    const measured: AutoMovieHumanoidBone[] = [...shoulders];
     for (const side of sides) {
-      measured.add(`${side}LowerArm`);
-      measured.add(`${side}Hand`);
+      if (!measured.includes(`${side}LowerArm`))
+        measured.push(`${side}LowerArm`);
+      if (!measured.includes(`${side}Hand`)) measured.push(`${side}Hand`);
     }
-    const shoulderRead: IHumanPoseBones =
-      preparePoseBones(body, shoulders);
-    const measuredRead: IHumanPoseBones =
-      preparePoseBones(body, measured);
+    const shoulderRead: IHumanPoseBones = preparePoseBones(body, shoulders);
+    const measuredRead: IHumanPoseBones = preparePoseBones(body, measured);
     return angles.map(
-      (degrees: number, index: number): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> => {
-        const pose: IAutoMoviePose =
-          resolveHumanPosture(body, { ...bow(degrees), limbs: {} }, undefined, undefined).pose;
+      (degrees: number, index: number): IAutoMovieResolvedBones => {
+        const pose: IAutoMoviePose = resolveHumanPosture(
+          body,
+          { ...bow(degrees), limbs: {} },
+          undefined,
+          undefined,
+        ).pose;
         return (index === 0 ? measuredRead : shoulderRead)(pose);
       },
     );

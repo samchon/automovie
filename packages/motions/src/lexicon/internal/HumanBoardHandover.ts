@@ -1,4 +1,7 @@
-import { AutoMovieEngineKinematics } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineKinematics,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -155,9 +158,7 @@ export namespace HumanBoardHandover {
       partner.body.surfaces.regions[region];
     return AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
       frame,
-      partner
-        .bones(film, new Set<AutoMovieHumanoidBone>([frame.bone]))
-        .get(frame.bone)!,
+      partner.bones(film, [frame.bone])[AutoMovieEngineBoneIndex[frame.bone]]!,
     ).point;
   }
 }

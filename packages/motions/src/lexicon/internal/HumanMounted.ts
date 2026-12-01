@@ -105,7 +105,8 @@ function plan(context: Context): IAutoMovieMotionHumanActionPlan {
     left: context.entry.feet.left.planted,
     right: context.entry.feet.right.planted,
   };
-  if (stride !== undefined) AutoMovieMotionHumanRefusal.Bound.above("stride", stride, 0, "s");
+  if (stride !== undefined)
+    AutoMovieMotionHumanRefusal.Bound.above("stride", stride, 0, "s");
   const respond: number = context.params.respond ?? 0;
   AutoMovieMotionHumanRefusal.Bound.within("respond", respond, 0, 1);
   figures.forEach((_: IAutoMovieMotionHumanMounted.IFigure, i: number): void =>
@@ -136,7 +137,7 @@ function plan(context: Context): IAutoMovieMotionHumanActionPlan {
       HumanMountedFrame.LOCAL,
     ),
   );
-  const gripped: Set<AutoMovieHumanSide> = HumanMountedFrame.held(
+  const gripped: AutoMovieHumanSide[] = HumanMountedFrame.held(
     context.body,
     context.entry.posture,
     support,

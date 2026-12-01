@@ -1,9 +1,9 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionClock,
   IAutoMovieMotionHumanActionContext,
@@ -172,8 +172,8 @@ export namespace HumanSwordThrust {
           return poseBones(
             context.body,
             resolveHumanPosture(context.body, posture).pose,
-            new Set<AutoMovieHumanoidBone>([`${s.tool.side}UpperArm`]),
-          ).get(`${s.tool.side}UpperArm`)!.worldPosition;
+            [`${s.tool.side}UpperArm`],
+          )[AutoMovieEngineBoneIndex[`${s.tool.side}UpperArm`]]!.worldPosition;
         }
         const travel: IAutoMovieVector3 =
           a.advance === "none"
@@ -305,51 +305,45 @@ export namespace HumanSwordThrust {
               ),
             };
           }
-          const planned: IAutoMovieMotionHumanActionPlan =
-            StrikingBlade.traced(
-              context,
-              {
-                tool: s.tool,
-                clock,
-                path,
-                // A thrust states no edge, so any turn of the blade about the
-                // stroke's line through the target is the same thrust: the
-                // planner turns the whole path either way as far as half a
-                // turn, the least-strained roll preferred (`roll`). A turn
-                // about a line through the target keeps every frame's
-                // distance to it, so the turned path keeps this one's timing.
-                family: {
-                  key: `swordThrust:${s.tool.side}`,
-                  axes: [roll(context.body)],
-                  path:
-                    (values: readonly number[]) =>
-                    (
-                      progress: number,
-                    ): IAutoMovieMotionHumanStrikingHeld.IHandFrame =>
-                      turnedHandFrame(
-                        path(progress),
-                        a.target,
-                        line,
-                        values[0]!,
-                      ),
-                },
-                back: 0,
-                follow: follow.at,
-                support: s.support,
-                advance: a.advance,
-                travel: a.travel,
-                line: a.line,
-                stay: HumanSword.taken(context.params),
-                stop: HumanSword.stopped(
-                  context,
-                  HumanSword.weak(s.tool, drawn),
-                  HumanSword.weak(s.tool, landed),
-                  a.target,
-                  a.line,
-                ),
+          const planned: IAutoMovieMotionHumanActionPlan = StrikingBlade.traced(
+            context,
+            {
+              tool: s.tool,
+              clock,
+              path,
+              // A thrust states no edge, so any turn of the blade about the
+              // stroke's line through the target is the same thrust: the
+              // planner turns the whole path either way as far as half a
+              // turn, the least-strained roll preferred (`roll`). A turn
+              // about a line through the target keeps every frame's
+              // distance to it, so the turned path keeps this one's timing.
+              family: {
+                key: `swordThrust:${s.tool.side}`,
+                axes: [roll(context.body)],
+                path:
+                  (values: readonly number[]) =>
+                  (
+                    progress: number,
+                  ): IAutoMovieMotionHumanStrikingHeld.IHandFrame =>
+                    turnedHandFrame(path(progress), a.target, line, values[0]!),
               },
-              armTravel,
-            );
+              back: 0,
+              follow: follow.at,
+              support: s.support,
+              advance: a.advance,
+              travel: a.travel,
+              line: a.line,
+              stay: HumanSword.taken(context.params),
+              stop: HumanSword.stopped(
+                context,
+                HumanSword.weak(s.tool, drawn),
+                HumanSword.weak(s.tool, landed),
+                a.target,
+                a.line,
+              ),
+            },
+            armTravel,
+          );
           return planned;
         }
 

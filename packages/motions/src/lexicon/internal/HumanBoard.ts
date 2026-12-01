@@ -273,7 +273,7 @@ function plan(context: Context): IAutoMovieMotionHumanActionPlan {
         hand.partner,
       );
       // Every segment of the partner the audit reads (`humanAuditModelSegments`).
-      const segments: ReadonlySet<AutoMovieHumanoidBone> =
+      const segments: readonly AutoMovieHumanoidBone[] =
         humanAuditModelSegments(partner.body);
       function rests(
         until: number,
@@ -372,10 +372,7 @@ function plan(context: Context): IAutoMovieMotionHumanActionPlan {
               with: [
                 {
                   side: handover.side,
-                  rest: humanArmAnglesAngles(
-                    context.entry.pose,
-                    handover.side,
-                  ),
+                  rest: humanArmAnglesAngles(context.entry.pose, handover.side),
                   span: {
                     start: 0,
                     ready: takes,

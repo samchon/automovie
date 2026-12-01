@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineMotionSampling,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
@@ -21,6 +22,7 @@ import type {
   IAutoMovieMotionHumanPropReader,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -159,15 +161,13 @@ function planHumanBikeGuide(
       fix: "wheel a bicycle with a saddle seat affordance",
     });
   const outward: number = Math.sign(handle.x || (side === "left" ? 1 : -1));
-  const posed: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
-    body,
-    entry.pose,
-  );
+  const posed: IAutoMovieResolvedBones = poseBones(body, entry.pose);
   const sideways: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
     origin.rotation,
     { x: outward, y: 0, z: 0 },
   );
-  const pelvisPoint: IAutoMovieVector3 = posed.get("hips")!.worldPosition;
+  const pelvisPoint: IAutoMovieVector3 =
+    posed[AutoMovieEngineBoneIndex.hips]!.worldPosition;
   const inner: IAutoMovieMotionHumanColliders.IHit | undefined =
     humanCollidersCast(
       body,
@@ -177,7 +177,7 @@ function planHumanBikeGuide(
             bone: AutoMovieHumanoidBone,
           ): [AutoMovieHumanoidBone, IAutoMovieResolvedBone] => [
             bone,
-            posed.get(bone)!,
+            posed[AutoMovieEngineBoneIndex[bone]]!,
           ],
         ),
       ),
@@ -264,12 +264,11 @@ function planHumanBikeGuide(
 
   // Footprints: the entered feet, then alternate prints along the path,
   // the far foot first.
-  const enteredBones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
-    body,
-    entry.pose,
-    new Set(["hips"]),
-  );
-  const hips: number = enteredBones.get("hips")!.worldPosition.y;
+  const enteredBones: IAutoMovieResolvedBones = poseBones(body, entry.pose, [
+    "hips",
+  ]);
+  const hips: number =
+    enteredBones[AutoMovieEngineBoneIndex.hips]!.worldPosition.y;
   const reach: Record<AutoMovieHumanSide, number> = {
     left: hips - entry.feet.left.ankle.y,
     right: hips - entry.feet.right.ankle.y,
@@ -369,7 +368,8 @@ function planHumanBikeGuide(
           "handle",
         ).world,
       );
-      const pelvis: IAutoMovieResolvedBone = pelvisAt(at).get("hips")!;
+      const pelvis: IAutoMovieResolvedBone =
+        pelvisAt(at)[AutoMovieEngineBoneIndex.hips]!;
       const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
         pelvis.worldRotation,
       );
@@ -390,8 +390,10 @@ function planHumanBikeGuide(
   );
   // The outer hand is free: its arm keeps the angles it entered with, in
   // joint space, so it goes with the body.
-  const free: IAutoMovieMotionHumanArmAngles.IAngles =
-    humanArmAnglesAngles(context.entry.pose, side);
+  const free: IAutoMovieMotionHumanArmAngles.IAngles = humanArmAnglesAngles(
+    context.entry.pose,
+    side,
+  );
   const kept: IAutoMovieMotionHumanPosture["joints"] = {
     [`${side}UpperArm`]: free.upper,
     [`${side}LowerArm`]: free.lower,
@@ -527,7 +529,7 @@ function planHumanBikeGuide(
   };
   function pelvisAt(
     posture: IAutoMovieMotionHumanPosture,
-  ): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> {
+  ): IAutoMovieResolvedBones {
     return poseBones(
       body,
       resolveHumanPosture(body, posture).pose,

@@ -321,7 +321,7 @@ export function HumanRideHands(
       reaching,
       grip,
       handle.reinPalm,
-      shown?.holding.has(side) === true ? shown : undefined,
+      shown?.holding.includes(side) === true ? shown : undefined,
     );
     begun[side] = { ...grip, cross: handle.cross };
   }
@@ -488,7 +488,7 @@ export namespace HumanRideHands {
     /*
      * The hands that hold in it.
      */
-    holding: ReadonlySet<AutoMovieHumanSide>;
+    holding: readonly AutoMovieHumanSide[];
 
     /*
      * The posture the law before wrote there, whose arm goals asked the holding

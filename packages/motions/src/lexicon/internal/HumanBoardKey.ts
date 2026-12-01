@@ -1,10 +1,10 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineKinematics,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieAffordance,
   IAutoMovieHumanoidSurfaces,
   IAutoMovieMotionHumanActionContext,
@@ -92,20 +92,18 @@ export function HumanBoardKey(
       AutoMovieEngineVector3.subtract(
         AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
           frame,
-          other
-            .bones(
-              context.start + flight,
-              new Set<AutoMovieHumanoidBone>([frame.bone]),
-            )
-            .get(frame.bone)!,
+          other.bones(context.start + flight, [frame.bone])[
+            AutoMovieEngineBoneIndex[frame.bone]
+          ]!,
         ).point,
         landing.position,
       ),
     );
     const front: IAutoMovieVector3 = solveHumanTrunkRegion({
       body: context.body,
-      posture: sat({ x: 0, y: 0, z: 0,
-    }), region: "groin" }).point;
+      posture: sat({ x: 0, y: 0, z: 0 }),
+      region: "groin",
+    }).point;
     return { x: 0, y: 0, z: back.z - front.z };
   })();
   const sitting: IAutoMovieMotionHumanPosture = sat(behind);

@@ -1,4 +1,7 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanLimb,
   AutoMovieHumanoidBone,
@@ -8,7 +11,7 @@ import type {
   IAutoMovieMotionHumanLayer,
   IAutoMovieMotionHumanPosture,
   IAutoMoviePose,
-  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -157,14 +160,21 @@ export namespace HumanAirborneShape {
     const claimed: readonly AutoMovieHumanLimb[] = legs
       ? ["leftLeg", "rightLeg"]
       : ["leftArm", "rightArm"];
-    const requested: Set<AutoMovieHumanoidBone> = new Set();
+    const requested: AutoMovieHumanoidBone[] = [];
     const demands: Partial<
-      Record<AutoMovieHumanLimb, ReadonlySet<AutoMovieHumanoidBone>>
+      Record<AutoMovieHumanLimb, readonly AutoMovieHumanoidBone[]>
     > = {};
     for (const limb of claimed) {
-      const chain: Set<AutoMovieHumanoidBone> = new Set(CHAIN[limb]);
+      const chain: AutoMovieHumanoidBone[] = CHAIN[limb].filter(
+        (
+          value: AutoMovieHumanoidBone,
+          at: number,
+          list: readonly AutoMovieHumanoidBone[],
+        ): boolean => list.indexOf(value) === at,
+      );
       demands[limb] = chain;
-      for (const bone of chain) requested.add(bone);
+      for (const bone of chain)
+        if (!requested.includes(bone)) requested.push(bone);
     }
     const blend: ShapeBlend = (
       posture: IAutoMovieMotionHumanPosture,
@@ -200,7 +210,13 @@ export namespace HumanAirborneShape {
         const base: IAutoMoviePose | undefined =
           held.length === 0
             ? undefined
-            : resolveHumanPosture(context.body, posture, undefined, undefined, requested).pose;
+            : resolveHumanPosture(
+                context.body,
+                posture,
+                undefined,
+                undefined,
+                requested,
+              ).pose;
         for (const limb of claimed) {
           for (const bone of CHAIN[limb]) {
             const to: readonly [number, number, number] | undefined =
@@ -228,7 +244,7 @@ export namespace HumanAirborneShape {
         limbs,
       };
       if (held.length === 0) return shaped;
-      const observed: ReadonlySet<AutoMovieHumanoidBone> =
+      const observed: readonly AutoMovieHumanoidBone[] =
         held.length === claimed.length ? requested : demands[held[0]!]!;
 
       // A held goal goes where the shape's joints put the end joint, posed
@@ -248,11 +264,15 @@ export namespace HumanAirborneShape {
           : undefined;
       const pose: IAutoMoviePose =
         direct?.pose ??
-        resolveHumanPosture(context.body, still, undefined, undefined, observed).pose;
-      const bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
-        poseBones(context.body, pose, observed);
+        resolveHumanPosture(context.body, still, undefined, undefined, observed)
+          .pose;
+      const bones: IAutoMovieResolvedBones = poseBones(
+        context.body,
+        pose,
+        observed,
+      );
       function at(bone: AutoMovieHumanoidBone): IAutoMovieVector3 {
-        return bones.get(bone)!.worldPosition;
+        return bones[AutoMovieEngineBoneIndex[bone]]!.worldPosition;
       }
       for (const limb of held) {
         const [upper, middle, end]: readonly [

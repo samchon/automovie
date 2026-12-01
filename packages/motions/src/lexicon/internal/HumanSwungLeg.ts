@@ -269,14 +269,15 @@ export namespace HumanSwungLeg {
       return angles(side, solved.pose);
     }
     const times: number[] = [];
-    for (let t: number = swing[0]; t < swing[1]; t += HUMAN_ARM_PLANNED_STEP) times.push(t);
+    for (let t: number = swing[0]; t < swing[1]; t += HUMAN_ARM_PLANNED_STEP)
+      times.push(t);
     times.push(swing[1]);
     const fits: Joints[] = times.map(fitted);
     const pinned: boolean[] = fits.map((joints: Joints): boolean =>
       BONES[side].some((bone: AutoMovieHumanoidBone): boolean =>
         [0, 1, 2].some((axis: number): boolean => {
           const value: number | undefined = joints[bone]?.[axis];
-          if (value === undefined || !PINNED.has(bone)) return false;
+          if (value === undefined || !PINNED.includes(bone)) return false;
           const [low, high]: readonly [number, number] = bounds(
             body,
             bone,
@@ -375,7 +376,7 @@ export namespace HumanSwungLeg {
           axis,
         );
         const high: number =
-          axis === 0 && HUMAN_BONES_FEET.has(bone)
+          axis === 0 && HUMAN_BONES_FEET.includes(bone)
             ? Math.min(
                 bound,
                 Math.max(HumanMountPush.DORSAL, first[0], last[0]),
@@ -447,13 +448,12 @@ export namespace HumanSwungLeg {
    * The hips and the knees: a fit held at their range has left the knee's
    * closed form, where an ankle held at its range only misses the foot's turn.
    */
-  const PINNED: ReadonlySet<AutoMovieHumanoidBone> =
-    new Set<AutoMovieHumanoidBone>([
-      "leftUpperLeg",
-      "leftLowerLeg",
-      "rightUpperLeg",
-      "rightLowerLeg",
-    ]);
+  const PINNED: readonly AutoMovieHumanoidBone[] = [
+    "leftUpperLeg",
+    "leftLowerLeg",
+    "rightUpperLeg",
+    "rightLowerLeg",
+  ];
 
   /*
    * The clinical axes in a joint record's order.

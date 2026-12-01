@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineQuaternion,
   AutoMovieEngineRomTolerance,
   AutoMovieEngineVector3,
@@ -116,15 +117,12 @@ export namespace humanTravelLeafHolds {
     const unturned: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
       taken.rotation,
     );
-    const chosen: IHumanGripChoiceChosen = motionHumanGripChoice(
-      context,
-      {
-        prop: props.handle.entity ?? context.subject,
-        site: props.handle.site,
-        side: props.side,
-        seconds: props.take,
-      },
-    );
+    const chosen: IHumanGripChoiceChosen = motionHumanGripChoice(context, {
+      prop: props.handle.entity ?? context.subject,
+      site: props.handle.site,
+      side: props.side,
+      seconds: props.take,
+    });
     // The wrist in the site's frame at the take, bound there.
     const point: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
       unturned,
@@ -135,7 +133,7 @@ export namespace humanTravelLeafHolds {
       chosen.wrist.rotation,
     );
     const hand: AutoMovieHumanoidBone = `${props.side}Hand`;
-    const requested: ReadonlySet<AutoMovieHumanoidBone> = new Set([hand]);
+    const requested: readonly AutoMovieHumanoidBone[] = [hand];
     const projection: IAutoMovieMotionHumanPosture.Projection =
       context.body.projection;
     const forearm: number = context.body.measure.forearm;
@@ -192,15 +190,21 @@ export namespace humanTravelLeafHolds {
       };
       const posture: IAutoMovieMotionHumanPosture = base(seconds);
       const pose: IAutoMovieMotionHumanResolveHumanPosture.ISeeded["pose"] =
-        resolveHumanPosture(context.body, {
+        resolveHumanPosture(
+          context.body,
+          {
             ...posture,
             limbs: { ...posture.limbs, [`${props.side}Arm`]: goal },
-          }, undefined, {}, requested).pose;
+          },
+          undefined,
+          {},
+          requested,
+        ).pose;
       const bone: IAutoMovieResolvedBone = poseBones(
         context.body,
         pose,
         requested,
-      ).get(hand)!;
+      )[AutoMovieEngineBoneIndex[hand]]!;
       return { goal, bone, turn: now.rotation };
     }
     const first = fit(props.take);
@@ -273,7 +277,7 @@ export namespace humanTravelLeafHolds {
       if (reach > farthest.value) farthest = { seconds, value: reach };
     }
     const knots: number[] = [
-      ...new Set([props.take, largest.seconds, farthest.seconds, props.rests]),
+      ...[props.take, largest.seconds, farthest.seconds, props.rests],
     ].sort((a: number, b: number): number => a - b);
 
     // The fit at the knots, and between two knots at the interval's middle
@@ -316,18 +320,12 @@ function shoulderAt(
   posture: IAutoMovieMotionHumanPosture,
 ): IAutoMovieVector3 {
   const bone: AutoMovieHumanoidBone = `${side}UpperArm`;
-  const requested: ReadonlySet<AutoMovieHumanoidBone> = new Set([bone]);
+  const requested: readonly AutoMovieHumanoidBone[] = [bone];
   return poseBones(
     context.body,
-    resolveHumanPosture(
-      context.body,
-      posture,
-      undefined,
-      {},
-      requested,
-    ).pose,
+    resolveHumanPosture(context.body, posture, undefined, {}, requested).pose,
     requested,
-  ).get(bone)!.worldPosition;
+  )[AutoMovieEngineBoneIndex[bone]]!.worldPosition;
 }
 
 /*

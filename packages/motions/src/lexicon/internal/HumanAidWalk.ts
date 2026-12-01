@@ -210,13 +210,16 @@ export const HumanAidWalk: IAutoMovieMotionHumanAidWalk.ILaw = {
       undefined,
       walker,
     );
-    const samples: Set<number> = new Set([
+    const samples: number[] = [
       ready,
       plan.duration,
       ...plan.events.map(
         (event: IAutoMovieMotionEvent): number => event.share * plan.duration,
       ),
-    ]);
+    ].filter(
+      (value: number, at: number, list: readonly number[]): boolean =>
+        list.indexOf(value) === at,
+    );
     const events: IAutoMovieMotionEvent[] = [...plan.events];
     for (const [index, move] of moves.entries()) {
       events.push({
@@ -224,7 +227,8 @@ export const HumanAidWalk: IAutoMovieMotionHumanAidWalk.ILaw = {
         share: move.to / plan.duration,
       });
       for (const share of [0, 0.25, 0.5, 0.75, 1])
-        samples.add(move.from + share * (move.to - move.from));
+        if (!samples.includes(move.from + share * (move.to - move.from)))
+          samples.push(move.from + share * (move.to - move.from));
       if (move.pause !== undefined) {
         const [from, to]: readonly [number, number] = move.pause;
         events.push(
@@ -232,7 +236,8 @@ export const HumanAidWalk: IAutoMovieMotionHumanAidWalk.ILaw = {
           { name: `aidResume${index + 1}`, share: to / plan.duration },
         );
         for (const share of [0, 0.25, 0.5, 0.75, 1])
-          samples.add(from + share * (to - from));
+          if (!samples.includes(from + share * (to - from)))
+            samples.push(from + share * (to - from));
       }
     }
     const stations: humanAidWalkGrip.IStation[] = [];

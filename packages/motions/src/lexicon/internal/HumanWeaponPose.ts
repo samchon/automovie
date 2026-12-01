@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineFilmTolerance,
   AutoMovieEngineKinematics,
   AutoMovieEngineRomTolerance,
@@ -12,8 +13,8 @@ import type {
   IAutoMovieMotionHumanStrikingHeld,
   IAutoMovieMotionHumanWeaponHeld,
   IAutoMovieMotionHumanWeaponPresent,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
-  IAutoMovieResolvedBone,
 } from "@automovie/interface";
 
 import { resolveHumanTrunk } from "../../compose/internal/resolveHumanTrunk";
@@ -151,10 +152,10 @@ export function HumanWeaponPose(
   // The eye's place on the sight line. Over a long gun the head comes
   // down to the stock, so the line lies `CHEEK` of the way from the
   // head's joint down to the firing shoulder's height.
-  const head: IAutoMovieVector3 = bones.get("head")!.worldPosition;
-  const shoulder: IAutoMovieVector3 = bones.get(
-    `${s.tool.side}UpperArm`,
-  )!.worldPosition;
+  const head: IAutoMovieVector3 =
+    bones[AutoMovieEngineBoneIndex.head]!.worldPosition;
+  const shoulder: IAutoMovieVector3 =
+    bones[AutoMovieEngineBoneIndex[`${s.tool.side}UpperArm`]]!.worldPosition;
   const anchor: IAutoMovieMotionHumanWeaponPresent.Anchor =
     p.anchor ?? (s.long ? "cheek" : "eye");
   const eye: IAutoMovieVector3 =
@@ -169,9 +170,14 @@ export function HumanWeaponPose(
           ? shoulder
           : AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
               context.body.surfaces.regions.mouth,
-              bones.get(context.body.surfaces.regions.mouth.bone)!,
+              bones[
+                AutoMovieEngineBoneIndex[
+                  context.body.surfaces.regions.mouth.bone
+                ]
+              ]!,
             ).point;
-  const chest: IAutoMovieVector3 = bones.get("chest")!.worldPosition;
+  const chest: IAutoMovieVector3 =
+    bones[AutoMovieEngineBoneIndex.chest]!.worldPosition;
   const target: IAutoMovieVector3 =
     aimed ??
     AutoMovieEngineVector3.add(
@@ -351,19 +357,14 @@ export function HumanWeaponPose(
           : "shoulderRight";
         // The upper leg carries the hip skin landmark. Read its actual
         // planted fit instead of the authored angles used for trunk FK.
-        const names: ReadonlySet<AutoMovieHumanoidBone> = new Set([
+        const names: readonly AutoMovieHumanoidBone[] = [
           context.body.surfaces.regions[hipName].bone,
           context.body.surfaces.regions[shoulderName].bone,
-        ]);
-        const shown: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
+        ];
+        const shown: IAutoMovieResolvedBones = poseBones(
           context.body,
-          resolveHumanPosture(
-            context.body,
-            bladed,
-            undefined,
-            undefined,
-            names,
-          ).pose,
+          resolveHumanPosture(context.body, bladed, undefined, undefined, names)
+            .pose,
           names,
         );
         function surface(id: AutoMovieHumanoidRegion): IAutoMovieVector3 {
@@ -371,7 +372,7 @@ export function HumanWeaponPose(
             context.body.surfaces.regions[id];
           return AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
             region,
-            shown.get(region.bone)!,
+            shown[AutoMovieEngineBoneIndex[region.bone]]!,
           ).point;
         }
         const hip: IAutoMovieVector3 = surface(hipName);
@@ -443,7 +444,7 @@ export function HumanWeaponPose(
         const breast: IAutoMovieVector3 =
           AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
             region,
-            bones.get(region.bone)!,
+            bones[AutoMovieEngineBoneIndex[region.bone]]!,
           ).point;
         // "The Firelock perpendicular" is read as the whole piece upright,
         // the line from its butt to its muzzle: the manual places the piece
@@ -476,7 +477,9 @@ export function HumanWeaponPose(
         tool: s.tool,
         arm: s.arm,
         chest,
-        shoulder: bones.get(`${s.tool.side}UpperArm`)!.worldPosition,
+        shoulder:
+          bones[AutoMovieEngineBoneIndex[`${s.tool.side}UpperArm`]]!
+            .worldPosition,
         line,
         low: carriage === "lowReady",
         posture: supported,

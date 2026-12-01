@@ -1,10 +1,10 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineMotionSampling,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieAffordance,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionLaw,
@@ -125,21 +125,18 @@ function planHumanLanceCouch(
 
   // The stations in the seat frame, from the seated root.
   // The right shoulder where the seated body actually holds it, in the seat frame.
-  const shoulder: IAutoMovieVector3 = resolveHumanTrunk(
-    context.body,
-    local,
-  ).get("rightUpperArm")!.worldPosition;
+  const shoulder: IAutoMovieVector3 = resolveHumanTrunk(context.body, local)[
+    AutoMovieEngineBoneIndex.rightUpperArm
+  ]!.worldPosition;
   const level: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
     HumanLanceCouchData.LEVEL,
   );
   // The hand the rider enters with, in the seat frame: the carry turns from it as little as it can.
   const holding: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
     AutoMovieEngineQuaternion.inverse(carrier(context.start).rotation),
-    poseBones(
-      context.body,
-      context.entry.pose,
-      new Set<AutoMovieHumanoidBone>(["rightHand"]),
-    ).get("rightHand")!.worldRotation,
+    poseBones(context.body, context.entry.pose, ["rightHand"])[
+      AutoMovieEngineBoneIndex.rightHand
+    ]!.worldRotation,
   );
   // The horse's body the carriages keep clear of: its rest shapes, the seat contact's point in its model.
   const seatContact: IAutoMovieAffordance | undefined =

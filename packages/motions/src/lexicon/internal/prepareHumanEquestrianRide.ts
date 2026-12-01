@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineKinematics,
   AutoMovieEngineMotionSampling,
   AutoMovieEngineQuaternion,
@@ -125,7 +126,12 @@ export function prepareHumanEquestrianRide(
       "equestrian.lookBack.cue",
     );
     const length: number = options.lookBack.duration;
-    AutoMovieMotionHumanRefusal.Bound.above("equestrian.lookBack.duration", length, 0, "s");
+    AutoMovieMotionHumanRefusal.Bound.above(
+      "equestrian.lookBack.duration",
+      length,
+      0,
+      "s",
+    );
     const half: number = length / 2;
     if (half <= 0 || peak - half < 0 || peak + half > seconds)
       refuse(
@@ -143,10 +149,10 @@ export function prepareHumanEquestrianRide(
     AutoMovieEngineQuaternion.inverse(origin.rotation),
     AutoMovieEngineVector3.subtract(saddle, origin.position),
   );
-  const ranges: ReadonlyMap<
-    AutoMovieHumanoidBone,
-    ReturnType<typeof AutoMovieEngineKinematics.getConstraint>
-  > = new Map(
+  const ranges: readonly (
+    | ReturnType<typeof AutoMovieEngineKinematics.getConstraint>
+    | undefined
+  )[] = new Map(
     BONES.map(
       (bone: "spine" | "chest" | "neck" | "head") =>
         [
@@ -243,7 +249,7 @@ export function prepareHumanEquestrianRide(
       for (const [bone, flex, bend, share] of joints) {
         const limits:
           | ReturnType<typeof AutoMovieEngineKinematics.getConstraint>
-          | undefined = ranges.get(bone);
+          | undefined = ranges[AutoMovieEngineBoneIndex[bone]];
         const before: readonly [number, number, number] = posture.joints[
           bone
         ] ?? [0, 0, 0];
@@ -326,11 +332,13 @@ type ITimesCue = { seconds: number };
  */
 function times(context: Context, id: string): readonly number[] {
   return [
-    ...new Set(
-      context
-        .cue(id)
-        .map((cue: ITimesCue): number => cue.seconds - context.start),
-    ),
+    ...context
+      .cue(id)
+      .map((cue: ITimesCue): number => cue.seconds - context.start)
+      .filter(
+        (value: number, at: number, list: readonly number[]): boolean =>
+          list.indexOf(value) === at,
+      ),
   ].sort((a: number, b: number): number => a - b);
 }
 

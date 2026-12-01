@@ -20,20 +20,21 @@ import { HumanMountedSeats } from "./HumanMountedSeats";
  */
 export function HumanMountedMembers(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanMounted>,
-  gripped: ReadonlySet<AutoMovieHumanSide>,
+  gripped: readonly AutoMovieHumanSide[],
 ): HumanMountedMembers.IMembers {
   const { on, figures }: IAutoMovieMotionHumanMounted = context.params;
   // The windows each support holds.
   // The entry's planted feet are held on the stirrups the first figure names, or on whatever they rest on.
-  const held: Set<string> = new Set(["seat"]);
+  const held: string[] = ["seat"];
   for (const side of gripped)
-    held.add(`${side}Hand:${figures[0]!.supports![`${side}Hand`]}`);
+    if (!held.includes(`${side}Hand:${figures[0]!.supports![`${side}Hand`]}`))
+      held.push(`${side}Hand:${figures[0]!.supports![`${side}Hand`]}`);
   const kept: Map<string, IAutoMovieMotionHumanContactWindow> = new Map();
   for (const side of ["left", "right"] as const)
     if (context.entry.feet[side].planted) {
       const named: string | undefined = figures[0]!.supports?.[`${side}Foot`];
       const key: string = `${side}Foot:${named ?? "entry"}`;
-      held.add(key);
+      if (!held.includes(key)) held.push(key);
       kept.set(key, HumanMountedPaths.window(`${side}Foot`, on, named));
     }
   const members: Map<string, IAutoMovieMotionHumanContactWindow>[] =
@@ -75,7 +76,7 @@ export namespace HumanMountedMembers {
     /*
      * The supports held at the start, by key.
      */
-    held: Set<string>;
+    held: string[];
 
     /*
      * Each figure's contact windows, by support key.

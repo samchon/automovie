@@ -1,4 +1,11 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineHingedArmSwivel, AutoMovieEngineMotionSampling, AutoMovieEngineMath } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineHingedArmSwivel,
+  AutoMovieEngineMath,
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanLimb,
   AutoMovieHumanSide,
@@ -54,12 +61,10 @@ export function prepareMountOffFloor(
     rest.point,
     AutoMovieEngineQuaternion.rotateVector(rest.rotation!, contact),
   );
-  const readFoot: IHumanPoseBones = preparePoseBones(
-    body,
-    new Set<AutoMovieHumanoidBone>([foot]),
-  );
+  const readFoot: IHumanPoseBones = preparePoseBones(body, [foot]);
   const step: number = HUMAN_ARM_TRAJECTORY_STEP;
-  const times: readonly number[] = AutoMovieEngineMotionSampling.windowSampleTimes(start, end, 1 / step);
+  const times: readonly number[] =
+    AutoMovieEngineMotionSampling.windowSampleTimes(start, end, 1 / step);
   const knots: IKnot[] = [];
   for (const t of times) {
     const at: IAutoMovieMotionHumanPosture = posture(t);
@@ -75,7 +80,10 @@ export function prepareMountOffFloor(
               ...asked,
               point: AutoMovieEngineVector3.subtract(
                 anchor,
-                AutoMovieEngineQuaternion.rotateVector(asked.rotation!, contact),
+                AutoMovieEngineQuaternion.rotateVector(
+                  asked.rotation!,
+                  contact,
+                ),
               ),
             },
           },
@@ -84,7 +92,10 @@ export function prepareMountOffFloor(
         previous === null
           ? undefined
           : {
-              [limb]: { ...previous, tolerance: AutoMovieEngineHingedArmSwivel.RESOLUTION },
+              [limb]: {
+                ...previous,
+                tolerance: AutoMovieEngineHingedArmSwivel.RESOLUTION,
+              },
             },
       );
     const joints: IAutoMovieMotionHumanPosture["joints"] = {};
@@ -99,7 +110,8 @@ export function prepareMountOffFloor(
     // achieved swivel from the real joints instead of keeping the old seed.
     knots.push({
       bend: asked.bend,
-      rotation: readFoot(placed.pose).get(foot)!.worldRotation,
+      rotation: readFoot(placed.pose)[AutoMovieEngineBoneIndex[foot]]!
+        .worldRotation,
       seed: readHumanLimbSeed(body, placed.pose, limb),
       joints,
     });
@@ -111,7 +123,11 @@ export function prepareMountOffFloor(
       // A free knee axis or a degenerate chain has no hinge coordinates. A
       // branch change likewise has no single swivel chart. Keep the actual
       // planted joint endpoints through that interval.
-      if (a.seed === null || b.seed === null || a.seed.branch !== b.seed.branch) {
+      if (
+        a.seed === null ||
+        b.seed === null ||
+        a.seed.branch !== b.seed.branch
+      ) {
         const reads: ReturnType<typeof blends> = blends(bones, a, b);
         return (share: number): prepareMountOffFloor.IPlaced => {
           const joints: IAutoMovieMotionHumanPosture["joints"] = {};
@@ -121,7 +137,9 @@ export function prepareMountOffFloor(
       }
       const from: IAutoMovieSwivelSeed = a.seed;
       const to: IAutoMovieSwivelSeed = b.seed;
-      const swivel: number = AutoMovieEngineMath.wrapDegrees(to.swivel - from.swivel);
+      const swivel: number = AutoMovieEngineMath.wrapDegrees(
+        to.swivel - from.swivel,
+      );
       const toe: JointRead | undefined = blends([toes], a, b)[0]?.[1];
       return (share: number): prepareMountOffFloor.IPlaced => {
         const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.slerp(

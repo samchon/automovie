@@ -40,7 +40,8 @@ import { HumanSwungLeg } from "./HumanSwungLeg";
 export function HumanMountOnTrajectories(
   props: HumanMountOnTrajectories.IProps,
 ): IAutoMovieMotionHumanActionPlan {
-  const { body, climb, crossing, duration }: HumanMountOnTrajectories.IProps = props;
+  const { body, climb, crossing, duration }: HumanMountOnTrajectories.IProps =
+    props;
   const swung: IAutoMovieMotionHumanActionPlan = HumanSwungLeg.plan(
     body,
     props.plan,
@@ -56,7 +57,7 @@ export function HumanMountOnTrajectories(
     props.materialSeat === undefined && crossing === undefined
       ? sitHandMeet({
           ...approach,
-          sides: new Set<AutoMovieHumanSide>(["left", "right"]),
+          sides: ["left", "right"],
         })
       : undefined;
   // The far palm waits for its thigh to finish crossing onto its support and

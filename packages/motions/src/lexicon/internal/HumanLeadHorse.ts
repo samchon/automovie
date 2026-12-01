@@ -22,6 +22,7 @@ import { HumanRideHands } from "./HumanRideHands";
 import type { IHumanRideHandsHands } from "./IHumanRideHandsHands";
 import { admitLeadReach } from "./admitLeadReach";
 import { humanRideGripTiming } from "./humanRideGripTiming";
+import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 
 /*
  * Keep one handler's hand on the horse's actual moving lead frame.
@@ -99,7 +100,7 @@ function planHumanLeadHorse(
   );
   const channels = [`${side}Arm`, `${side}Hand`] as const;
   const wrist: AutoMovieHumanoidBone = `${side}Hand`;
-  const requested: ReadonlySet<AutoMovieHumanoidBone> = new Set([wrist]);
+  const requested: readonly AutoMovieHumanoidBone[] = [wrist];
   const timing: humanRideGripTiming.ITiming = humanRideGripTiming(
     transition,
     seconds,
@@ -126,11 +127,7 @@ function planHumanLeadHorse(
         support: { kind: "prop", subject: on },
       },
     ],
-    posture(
-      at,
-      _channels,
-      projection,
-    ): IAutoMovieMotionHumanPosture {
+    posture(at, _channels, projection): IAutoMovieMotionHumanPosture {
       const time: number = Math.max(0, Math.min(seconds, at));
       const torso: IAutoMovieMotionHumanPosture = base.posture(
         time,
@@ -172,12 +169,18 @@ function planHumanLeadHorse(
       };
       if (share === 1) {
         const pose: IAutoMovieMotionHumanResolveHumanPosture.ISeeded =
-          resolveHumanPosture(context.body, shown, undefined, undefined, requested);
+          resolveHumanPosture(
+            context.body,
+            shown,
+            undefined,
+            undefined,
+            requested,
+          );
         const actual: IAutoMovieResolvedBone = poseBones(
           context.body,
           pose.pose,
           requested,
-        ).get(wrist)!;
+        )[AutoMovieEngineBoneIndex[wrist]]!;
         admitLeadReach(actual, hand.arm.contact, grip, {
           side,
           subject: on,

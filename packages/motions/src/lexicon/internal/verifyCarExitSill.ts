@@ -113,11 +113,14 @@ export function verifyCarExitSill(
   };
   let lowest: IAutoMovieMotionHumanContactWindow.IMaterial | undefined;
   let at: number = 0;
-  for (const seconds of new Set([
+  for (const seconds of [
     ...AutoMovieMotionHumanSignature.times(0, duration, 240),
     ...marks,
     duration,
-  ])) {
+  ].filter(
+    (value: number, at: number, list: readonly number[]): boolean =>
+      list.indexOf(value) === at,
+  )) {
     const face: IHumanMaterialContactFace =
       prepared?.at(context.start + seconds) ?? fallback;
     const clearance: IAutoMovieMotionHumanContactWindow.IMaterial | undefined =

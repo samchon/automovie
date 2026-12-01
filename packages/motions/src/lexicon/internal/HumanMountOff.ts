@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineMotionSampling,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
@@ -201,7 +202,8 @@ export namespace HumanMountOff {
       yaw,
     };
     function floorPlace(side: AutoMovieHumanSide): IAutoMovieVector3 {
-      const rest: IAutoMovieVector3 = body.rest.get(`${side}Foot`)!;
+      const rest: IAutoMovieVector3 =
+        body.rest[AutoMovieEngineBoneIndex[`${side}Foot`]]!;
       return humanFramePoint(stood, {
         x: rest.x,
         y: m.ankleHeight,
@@ -244,7 +246,10 @@ export namespace HumanMountOff {
       carriedSeat === undefined
         ? undefined
         : HumanMountOffSupports.departure(carriedSeat, leanAt - seatOff);
-    const peak: IPlanFrameAtTilt = humanTrunkPoseIncline(relaxed, HumanMount.LEAN);
+    const peak: IPlanFrameAtTilt = humanTrunkPoseIncline(
+      relaxed,
+      HumanMount.LEAN,
+    );
     const trunk =
       carriedSeat === undefined
         ? []
@@ -701,7 +706,7 @@ export namespace HumanMountOff {
     const settle: number =
       lastLanding < duration ? Math.max(standing, lastLanding) : standing;
     const phases: readonly number[] = [
-      ...new Set([
+      ...[
         ...AutoMovieEngineMotionSampling.windowSampleTimes(
           firstRelease,
           lastLanding,
@@ -709,10 +714,17 @@ export namespace HumanMountOff {
         ),
         ...breaks,
         handRelease,
-      ]),
+      ].filter(
+        (value: number, at: number, list: readonly number[]): boolean =>
+          list.indexOf(value) === at,
+      ),
     ];
-    const carried: ReturnType<typeof humanArmCarriage> =
-      humanArmCarriage(body, phases, swung.posture, ["left", "right"]);
+    const carried: ReturnType<typeof humanArmCarriage> = humanArmCarriage(
+      body,
+      phases,
+      swung.posture,
+      ["left", "right"],
+    );
     const palms: ReturnType<typeof prepareSeatedPalms> = prepareSeatedPalms(
       body,
       entry.posture,

@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEnginePhysics,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
@@ -205,12 +206,9 @@ export namespace HumanMountRider {
       share,
       closed,
       () =>
-        HumanMountRiderFreeHands(
-          body,
-          posture,
-          FREE_HAND[side],
-          projection,
-        ).get(`${side}Hand`)!,
+        HumanMountRiderFreeHands(body, posture, FREE_HAND[side], projection)[
+          AutoMovieEngineBoneIndex[`${side}Hand`]
+        ]!,
     );
   }
 
@@ -223,7 +221,7 @@ export namespace HumanMountRider {
     share: number,
   ): Taking {
     // An acquiring hand starts from its free wrist, read once for this query.
-    const free: ReadonlyMap<AutoMovieHumanoidBone, IFree> | undefined =
+    const free: readonly (IFree | undefined)[] | undefined =
       share < 1
         ? HumanMountRiderFreeHands(body, posture, BOTH_HANDS)
         : undefined;
@@ -235,7 +233,7 @@ export namespace HumanMountRider {
         grip,
         share,
         closed,
-        (): IFree => free!.get(`${side}Hand`)!,
+        (): IFree => free![AutoMovieEngineBoneIndex[`${side}Hand`]]!,
       );
   }
 
@@ -465,17 +463,12 @@ function forward(posture: IAutoMovieMotionHumanPosture): IAutoMovieVector3 {
 /*
  * Both free wrists observed from one unoccupied upper-body fit.
  */
-const BOTH_HANDS: ReadonlySet<AutoMovieHumanoidBone> = new Set([
-  "leftHand",
-  "rightHand",
-]);
+const BOTH_HANDS: readonly AutoMovieHumanoidBone[] = ["leftHand", "rightHand"];
 /*
  * A single free wrist only needs its own ancestor chain.
  */
-const FREE_HAND: Record<
-  AutoMovieHumanSide,
-  ReadonlySet<AutoMovieHumanoidBone>
-> = {
-  left: new Set(["leftHand"]),
-  right: new Set(["rightHand"]),
-};
+const FREE_HAND: Record<AutoMovieHumanSide, readonly AutoMovieHumanoidBone[]> =
+  {
+    left: ["leftHand"],
+    right: ["rightHand"],
+  };

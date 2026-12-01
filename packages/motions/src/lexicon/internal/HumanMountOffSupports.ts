@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineMotionSampling,
   AutoMovieEngineMotionTrajectory,
   AutoMovieEngineQuaternion,
@@ -17,6 +18,7 @@ import type {
   IAutoMovieMotionHumanPropReader,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieRigidTransform,
   IAutoMovieSwivelSeed,
   IAutoMovieVector3,
@@ -77,7 +79,7 @@ export namespace HumanMountOffSupports {
   ): Partial<Record<AutoMovieHumanSide, IFoot>> {
     const { body, entry, start }: Context = context;
     const held: IAutoMovieMotionHumanEntryState.ISupport[] = [];
-    const requested: Set<AutoMovieHumanoidBone> = new Set();
+    const requested: AutoMovieHumanoidBone[] = [];
     for (const side of ["left", "right"] as const) {
       const bearing: IAutoMovieMotionHumanEntryState.ISupport | undefined =
         entry.supports.find(
@@ -100,11 +102,12 @@ export namespace HumanMountOffSupports {
         );
       if (bearing === undefined || !entry.feet[side].planted) continue;
       held.push(bearing);
-      requested.add(`${side}LowerLeg`);
+      if (!requested.includes(`${side}LowerLeg`))
+        requested.push(`${side}LowerLeg`);
     }
     const out: Partial<Record<AutoMovieHumanSide, IFoot>> = {};
-    if (requested.size === 0) return out;
-    const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
+    if (requested.length === 0) return out;
+    const bones: IAutoMovieResolvedBones = poseBones(
       body,
       entry.pose,
       requested,
@@ -128,9 +131,8 @@ export namespace HumanMountOffSupports {
       const side: AutoMovieHumanSide =
         bearing.part === "leftFoot" ? "left" : "right";
       const displayed: IAutoMovieMotionHumanEntryState.IFoot = entry.feet[side];
-      const knee: IAutoMovieResolvedBone | undefined = bones.get(
-        `${side}LowerLeg`,
-      );
+      const knee: IAutoMovieResolvedBone | undefined =
+        bones[AutoMovieEngineBoneIndex[`${side}LowerLeg`]];
       if (knee === undefined) continue;
       const frame: IFrame | undefined = material(prop, name, start, off(side), {
         position: displayed.ankle,
@@ -207,10 +209,8 @@ export namespace HumanMountOffSupports {
   ): IFrame {
     if (fixed || release <= 0)
       return { end: world, velocity: STILL, spin: STILL, at: () => world };
-    const local: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.relative(
-      read(start),
-      world,
-    );
+    const local: IAutoMovieRigidTransform =
+      AutoMovieEngineRigidTransform.relative(read(start), world);
     function at(seconds: number): IAutoMovieRigidTransform {
       return seconds <= 0
         ? world

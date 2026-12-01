@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineFilmTolerance,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
@@ -10,7 +11,7 @@ import type {
   IAutoMovieMotionHumanBoard,
   IAutoMovieMotionHumanPerformerReader,
   IAutoMovieMotionHumanPosture,
-  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
 } from "@automovie/interface";
 
 import { humanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
@@ -45,7 +46,7 @@ export function HumanBoardHandoverStill(
     // fails slowly through all its starts, is not asked (a necessary
     // condition tested first, as the planner tests its hold before
     // its trajectory).
-    const fitted: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
+    const fitted: IAutoMovieResolvedBones = poseBones(
       context.body,
       resolveHumanPosture(
         context.body,
@@ -58,18 +59,24 @@ export function HumanBoardHandoverStill(
           boarding(t),
         ),
       ).pose,
-      new Set<AutoMovieHumanoidBone>(
-        holds.map(
+      holds
+        .map(
           (held: HumanBoardHandover.IHold): AutoMovieHumanoidBone =>
             `${held.side}Hand`,
+        )
+        .filter(
+          (
+            value: AutoMovieHumanoidBone,
+            at: number,
+            list: readonly AutoMovieHumanoidBone[],
+          ): boolean => list.indexOf(value) === at,
         ),
-      ),
     );
     if (
       holds.some(
         (held: HumanBoardHandover.IHold): boolean =>
           AutoMovieEngineVector3.distance(
-            fitted.get(`${held.side}Hand`)!.worldPosition,
+            fitted[AutoMovieEngineBoneIndex[`${held.side}Hand`]]!.worldPosition,
             held.point,
           ) > AutoMovieEngineFilmTolerance.SELF,
       )

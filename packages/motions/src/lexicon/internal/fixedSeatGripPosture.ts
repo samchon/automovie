@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineDefaultHumanoidRom,
   AutoMovieEngineHumanoidRestFrame,
   AutoMovieEngineKinematics,
@@ -17,6 +18,7 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -55,10 +57,10 @@ export function fixedSeatGripPosture(
       rightShoulder: [0, 0, 0],
     },
   };
-  const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
+  const bones: IAutoMovieResolvedBones = poseBones(
     body,
     resolveHumanPosture(body, clean).pose,
-    new Set<AutoMovieHumanoidBone>(["leftShoulder", "rightShoulder"]),
+    ["leftShoulder", "rightShoulder"],
   );
   const arms: IClavicle[] = [];
   for (const side of SIDES) {
@@ -289,15 +291,18 @@ function tip(arm: IClavicle, f: number, a: number): IAutoMovieVector3 {
 function clavicle(
   body: IAutoMovieMotionHumanBody,
   side: AutoMovieHumanSide,
-  bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
+  bones: IAutoMovieResolvedBones,
   entry: Joints,
 ): OptionalClavicle {
   const name: AutoMovieHumanoidBone = `${side}Shoulder`;
-  const bone: OptionalBone = body.bones.get(name),
-    upper: OptionalBone = body.bones.get(`${side}UpperArm`),
-    elbow: OptionalBone = body.bones.get(`${side}LowerArm`),
-    hand: OptionalBone = body.bones.get(`${side}Hand`);
-  const placed: IAutoMovieResolvedBone | undefined = bones.get(name);
+  const bone: OptionalBone = body.bones[AutoMovieEngineBoneIndex[name]],
+    upper: OptionalBone =
+      body.bones[AutoMovieEngineBoneIndex[`${side}UpperArm`]],
+    elbow: OptionalBone =
+      body.bones[AutoMovieEngineBoneIndex[`${side}LowerArm`]],
+    hand: OptionalBone = body.bones[AutoMovieEngineBoneIndex[`${side}Hand`]];
+  const placed: IAutoMovieResolvedBone | undefined =
+    bones[AutoMovieEngineBoneIndex[name]];
   const limit: OptionalConstraint =
     bone?.constraint ?? AutoMovieEngineDefaultHumanoidRom[name];
   const axes: OptionalAxes = body.poseResolution.jointAxes[name];

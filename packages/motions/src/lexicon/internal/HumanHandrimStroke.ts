@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineKinematics,
   AutoMovieEngineMotionSampling,
   AutoMovieEngineQuaternion,
@@ -6,7 +7,6 @@ import {
 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
-  AutoMovieHumanoidBone,
   IAutoMovieAffordance,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionLaw,
@@ -18,6 +18,7 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPropReader,
   IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -151,7 +152,7 @@ function planHumanHandrimStroke(
   const hips: IAutoMovieResolvedBone = poseBones(
     context.body,
     context.entry.pose,
-  ).get(seatBone.bone)!;
+  )[AutoMovieEngineBoneIndex[seatBone.bone]]!;
   const socket: IAutoMovieVector3 =
     AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
       seatBone,
@@ -386,12 +387,13 @@ function planHumanHandrimStroke(
         ? release
         : approach + (push * sample) / HumanHandrimStrokeForm.PUSH_INTERVALS;
     const posed: IAutoMovieMotionHumanPosture = posture(at);
-    const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
+    const bones: IAutoMovieResolvedBones = poseBones(
       context.body,
       resolveHumanPosture(context.body, posed).pose,
     );
     for (const side of active) {
-      const wrist: IAutoMovieVector3 = bones.get(`${side}Hand`)!.worldPosition;
+      const wrist: IAutoMovieVector3 =
+        bones[AutoMovieEngineBoneIndex[`${side}Hand`]]!.worldPosition;
       const goal: IAutoMovieVector3 = posed.limbs[`${side}Arm`]!.point;
       const gap: number = AutoMovieEngineVector3.length(
         AutoMovieEngineVector3.subtract(wrist, goal),

@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineGravity,
   AutoMovieEngineMotionSampling,
   AutoMovieEngineQuaternion,
@@ -104,7 +105,7 @@ function plan(context: Context): IAutoMovieMotionHumanActionPlan {
       HUMAN_BONES_RIGHT_SHOULDER,
     ).pose,
     HUMAN_BONES_RIGHT_SHOULDER,
-  ).get("rightUpperArm")!.worldPosition;
+  )[AutoMovieEngineBoneIndex.rightUpperArm]!.worldPosition;
   const upper: number = context.body.measure.upperArm;
   const fore: number = context.body.measure.forearm;
   const wristReach: number = humanLassoAdmit.wristReach(upper, fore);
@@ -153,7 +154,7 @@ function plan(context: Context): IAutoMovieMotionHumanActionPlan {
     context.body,
     context.entry.pose,
     HumanLassoData.HAND,
-  ).get("rightHand")!.worldPosition;
+  )[AutoMovieEngineBoneIndex.rightHand]!.worldPosition;
   const rest: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
     AutoMovieEngineQuaternion.inverse(origin.rotation),
     AutoMovieEngineVector3.subtract(shown0, origin.position),

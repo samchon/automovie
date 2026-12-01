@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineDefaultHumanoidRom,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
@@ -48,10 +49,12 @@ export function fixedSeatGripReach(
     name: AutoMovieHumanoidBone,
     parent: AutoMovieHumanoidBone,
   ): IAutoMovieBone | undefined {
-    const bone: IAutoMovieBone | undefined = body.bones.get(name);
+    const bone: IAutoMovieBone | undefined =
+      body.bones[AutoMovieEngineBoneIndex[name]];
     return bone?.parent === parent ? bone : undefined;
   }
-  const hips: IAutoMovieBone | undefined = body.bones.get("hips");
+  const hips: IAutoMovieBone | undefined =
+    body.bones[AutoMovieEngineBoneIndex.hips];
   const spine: IAutoMovieBone | undefined = child("spine", "hips");
   const chest: IAutoMovieBone | undefined = child("chest", "spine");
   const left: IAutoMovieBone | undefined = child("leftShoulder", "chest");

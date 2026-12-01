@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineDefaultHumanoidRom,
   AutoMovieEngineQuaternion,
 } from "@automovie/engine";
@@ -49,10 +50,7 @@ export function fixedSeatWorkingPostures(
       AutoMovieEngineQuaternion.inverse(origin.rotation),
       humanPostureHeading(poseAt(0)),
     );
-  const read: IHumanPoseBones = preparePoseBones(
-    body,
-    HUMAN_BONES_SHOULDERS,
-  );
+  const read: IHumanPoseBones = preparePoseBones(body, HUMAN_BONES_SHOULDERS);
   return function* alternatives(
     raw: IAutoMovieMotionHumanPosture,
     frame: IAutoMovieRigidTransform,
@@ -88,8 +86,8 @@ export function fixedSeatWorkingPostures(
       resolveHumanPosture(body, { ...raw, limbs: {} }).pose,
     );
     const old: Points = {
-      left: before.get("leftUpperArm")!.worldPosition,
-      right: before.get("rightUpperArm")!.worldPosition,
+      left: before[AutoMovieEngineBoneIndex.leftUpperArm]!.worldPosition,
+      right: before[AutoMovieEngineBoneIndex.rightUpperArm]!.worldPosition,
     };
     for (const aligned of fixedSeatTrunk(body, base, old))
       yield withTrunk(base, aligned, 1);
@@ -110,7 +108,7 @@ export function fixedSeatWorkingPostures(
       const feedback: Feedback = yield candidate;
       if (!feedback.neck) continue;
       const limit: OptionalLimit =
-        body.bones.get("neck")?.constraint ??
+        body.bones[AutoMovieEngineBoneIndex.neck]?.constraint ??
         AutoMovieEngineDefaultHumanoidRom.neck;
       if (!limit?.flexion) continue;
       const entry: Angles = candidate.joints.neck ?? ZERO;

@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
@@ -10,9 +11,8 @@ import type {
   IAutoMovieMotionHumanStrikingAdvance,
   IAutoMovieMotionHumanStrikingHeld,
   IAutoMovieMotionHumanSword,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
-  AutoMovieHumanoidBone,
-  IAutoMovieResolvedBone,
 } from "@automovie/interface";
 
 import { HumanHand } from "../../posture/internal/HumanHand";
@@ -326,13 +326,13 @@ export namespace HumanSword {
     context: Pick<IAutoMovieMotionHumanActionContext, HeldContext>,
     side: AutoMovieHumanSide,
   ): IAutoMovieMotionHumanStrikingHeld.IHandFrame {
-    const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
+    const bones: IAutoMovieResolvedBones = poseBones(
       context.body,
       context.entry.pose,
     );
     return {
       point: HumanHand.frame(context.body, bones, side, "grip").point,
-      rotation: bones.get(`${side}Hand`)!.worldRotation,
+      rotation: bones[AutoMovieEngineBoneIndex[`${side}Hand`]]!.worldRotation,
     };
   }
 
@@ -360,7 +360,14 @@ export namespace HumanSword {
   ): number {
     const params: IAutoMovieMotionHumanSword.IAttack = context.params;
     if (params.feint !== undefined)
-      return AutoMovieMotionHumanRefusal.Bound.within("feint", params.feint, 0, 1, "", "both");
+      return AutoMovieMotionHumanRefusal.Bound.within(
+        "feint",
+        params.feint,
+        0,
+        1,
+        "",
+        "both",
+      );
     if (params.outcome !== "parried") return 1;
     const guard: number = context.body.measure.forearm;
     const s0: number = -AutoMovieEngineVector3.dot(

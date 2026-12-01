@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
@@ -125,7 +126,7 @@ function planHumanTendHorse(
   );
   const channels = [`${side}Arm`, `${side}Hand`] as const;
   const wrist: AutoMovieHumanoidBone = `${side}Hand`;
-  const requested: ReadonlySet<AutoMovieHumanoidBone> = new Set([wrist]);
+  const requested: readonly AutoMovieHumanoidBone[] = [wrist];
   // Every care contact is met by the body's measured palm frame, as a rein is: the palm seats on the contact's skin facing it.
   const palm: IAutoMovieMotionHumanHand.IFrame = HumanHand.offset(
     context.body,
@@ -178,8 +179,8 @@ function planHumanTendHorse(
       {
         part: `${side}Hand`,
         // A care touch (brush, poll, stirrup, hoof) rests the hand on the horse without bearing weight; a held part is gripped.
-        kind: HumanTendHorseData.GRIPPED.has(task) ? "grip" : "bear",
-        ...(HumanTendHorseData.GRIPPED.has(task) ? {} : { load: 0 }),
+        kind: HumanTendHorseData.GRIPPED.includes(task) ? "grip" : "bear",
+        ...(HumanTendHorseData.GRIPPED.includes(task) ? {} : { load: 0 }),
         from: onShare,
         to: offShare,
         support: { kind: "prop", subject: on },
@@ -202,11 +203,7 @@ function planHumanTendHorse(
             },
           ],
         }),
-    posture(
-      at,
-      _channels,
-      projection,
-    ): IAutoMovieMotionHumanPosture {
+    posture(at, _channels, projection): IAutoMovieMotionHumanPosture {
       const time: number = Math.max(0, Math.min(seconds, at));
       const stance: IAutoMovieMotionHumanPosture = base.posture(
         time,
@@ -280,12 +277,18 @@ function planHumanTendHorse(
       };
       if (share === 1) {
         const pose: IAutoMovieMotionHumanResolveHumanPosture.ISeeded =
-          resolveHumanPosture(context.body, shown, undefined, undefined, requested);
+          resolveHumanPosture(
+            context.body,
+            shown,
+            undefined,
+            undefined,
+            requested,
+          );
         const actual: IAutoMovieResolvedBone = poseBones(
           context.body,
           pose.pose,
           requested,
-        ).get(wrist)!;
+        )[AutoMovieEngineBoneIndex[wrist]]!;
         const effector: IAutoMovieVector3 = AutoMovieEngineVector3.add(
           actual.worldPosition,
           AutoMovieEngineQuaternion.rotateVector(
@@ -384,8 +387,8 @@ function heldTool(
   const hand: IAutoMovieResolvedBone = poseBones(
     context.body,
     context.entry.pose,
-    new Set<AutoMovieHumanoidBone>([`${side}Hand`]),
-  ).get(`${side}Hand`)!;
+    [`${side}Hand`],
+  )[AutoMovieEngineBoneIndex[`${side}Hand`]]!;
   const frame: IAutoMovieRigidTransform = reader.frame(context.start);
   const world: IAutoMovieVector3 = AutoMovieEngineVector3.add(
     frame.position,

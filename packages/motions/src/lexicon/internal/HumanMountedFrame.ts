@@ -1,4 +1,8 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -52,7 +56,9 @@ export function HumanMountedFrame(
       reason: `${on} declares no contact ${id} to plan the mounted figures in`,
       fix: "name the carrier's seat or pad",
     });
-  const back: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(contact.frame.rotation);
+  const back: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+    contact.frame.rotation,
+  );
   return (film: number): IAutoMovieRigidTransform => {
     const read: ReturnType<NonNullable<typeof support.prop.point>> =
       support.prop.point?.(id, film, support.state?.(film) ?? {});
@@ -123,8 +129,8 @@ export namespace HumanMountedFrame {
     support: IAutoMovieMotionHumanPropReader,
     first: IAutoMovieMotionHumanMounted.IFigure,
     film: number,
-  ): Set<AutoMovieHumanSide> {
-    const out: Set<AutoMovieHumanSide> = new Set();
+  ): AutoMovieHumanSide[] {
+    const out: AutoMovieHumanSide[] = [];
     for (const side of ["left", "right"] as const) {
       const id: string | undefined = first.supports?.[`${side}Hand`];
       const arm: IAutoMovieMotionHumanPosture["limbs"]["leftArm"] =
@@ -133,10 +139,13 @@ export namespace HumanMountedFrame {
         id !== undefined &&
         arm !== undefined &&
         arm.on === undefined &&
-        AutoMovieEngineVector3.distance(arm.point, contact(support, id, film)) <=
-          body.measure.hand
+        AutoMovieEngineVector3.distance(
+          arm.point,
+          contact(support, id, film),
+        ) <= body.measure.hand &&
+        !out.includes(side)
       )
-        out.add(side);
+        out.push(side);
     }
     return out;
   }
@@ -172,17 +181,26 @@ export namespace HumanMountedFrame {
   ): number {
     const h: number = stride ?? SURGE;
     const now: IAutoMovieRigidTransform = carrier(film);
-    const ahead: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(now.rotation, {
-      x: 0,
-      y: 0,
-      z: 1,
-    });
+    const ahead: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      now.rotation,
+      {
+        x: 0,
+        y: 0,
+        z: 1,
+      },
+    );
     const level: number = Math.hypot(ahead.x, ahead.z);
     if (level < 1e-9) return 0;
     const second: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
       AutoMovieEngineVector3.add(
-        AutoMovieEngineVector3.subtract(carrier(film + h).position, now.position),
-        AutoMovieEngineVector3.subtract(carrier(film - h).position, now.position),
+        AutoMovieEngineVector3.subtract(
+          carrier(film + h).position,
+          now.position,
+        ),
+        AutoMovieEngineVector3.subtract(
+          carrier(film - h).position,
+          now.position,
+        ),
       ),
       1 / (h * h),
     );
@@ -298,10 +316,14 @@ export namespace HumanMountedFrame {
     film: number,
   ): IAutoMovieVector3 {
     const bones: ReturnType<IAutoMovieMotionHumanPerformerReader["bones"]> =
-      partner.bones(film, new Set<AutoMovieHumanoidBone>([bone, "hips"]));
-    const at: IAutoMovieVector3 = bones.get(bone)!.worldPosition;
+      partner.bones(film, [bone, "hips"]);
+    const at: IAutoMovieVector3 =
+      bones[AutoMovieEngineBoneIndex[bone]]!.worldPosition;
     const out: IAutoMovieVector3 = {
-      ...AutoMovieEngineVector3.subtract(at, bones.get("hips")!.worldPosition),
+      ...AutoMovieEngineVector3.subtract(
+        at,
+        bones[AutoMovieEngineBoneIndex.hips]!.worldPosition,
+      ),
       y: 0,
     };
     return AutoMovieEngineVector3.length(out) < 1e-6

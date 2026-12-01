@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineMotionSampling,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
@@ -13,8 +14,8 @@ import type {
   IAutoMovieMotionHumanHand,
   IAutoMovieMotionHumanPosture,
   IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
-  AutoMovieHumanoidBone,
 } from "@automovie/interface";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
@@ -82,10 +83,7 @@ export function planProneOpening(
   const forward: IAutoMovieVector3 = humanFrameForward(
     context.entry.posture.yaw,
   );
-  const rest: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
-    body,
-    context.entry.pose,
-  );
+  const rest: IAutoMovieResolvedBones = poseBones(body, context.entry.pose);
 
   // Body-scaled provisional stage timing. Keep one hand in its support
   // window through the centre of each pull, with the other hand free.
@@ -99,10 +97,7 @@ export function planProneOpening(
     { part: "back", kind: "lie", support: { kind: "ground" }, from: 0, to: 1 },
   ];
   const events: IAutoMovieMotionEvent[] = [];
-  const hands: Record<
-    AutoMovieHumanSide,
-    ReturnType<typeof HumanHandShape>
-  > = {
+  const hands: Record<AutoMovieHumanSide, ReturnType<typeof HumanHandShape>> = {
     left: HumanHandShape("left", "flat"),
     right: HumanHandShape("right", "flat"),
   };
@@ -116,7 +111,7 @@ export function planProneOpening(
     const contactFrom: number = (index + 0.5 - BEAR / 2) / strokes;
     const contactTo: number = (index + 0.5 + BEAR / 2) / strokes;
     const shoulder: IAutoMovieVector3 = frame.local(
-      rest.get(`${side}UpperArm`)!.worldPosition,
+      rest[AutoMovieEngineBoneIndex[`${side}UpperArm`]]!.worldPosition,
     );
     const point: IAutoMovieVector3 = frame.point({
       x: shoulder.x - from.x + from.x * (1 - (index + 0.5) / strokes),
@@ -171,8 +166,10 @@ export function planProneOpening(
     if (mount <= 0) return base;
 
     const { side, wrist } = placements[index]!;
-    const forearm: IAutoMovieResolvedBone = rest.get(`${side}LowerArm`)!;
-    const hand: IAutoMovieResolvedBone = rest.get(`${side}Hand`)!;
+    const forearm: IAutoMovieResolvedBone =
+      rest[AutoMovieEngineBoneIndex[`${side}LowerArm`]]!;
+    const hand: IAutoMovieResolvedBone =
+      rest[AutoMovieEngineBoneIndex[`${side}Hand`]]!;
     const offset: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
       root,
       entry.root,

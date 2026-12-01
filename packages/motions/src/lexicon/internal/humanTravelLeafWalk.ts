@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineGravity,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
@@ -180,11 +181,9 @@ export namespace humanTravelLeafWalk {
     // The stance's datum is the pelvis's floor point as the entry displays
     // it, the point the walk arrives with on its `to`; the feet close round
     // it as the walk's own closing steps place them.
-    const pelvis: IAutoMovieVector3 = poseBones(
-      context.body,
-      entry.pose,
-      HIPS,
-    ).get("hips")!.worldPosition;
+    const pelvis: IAutoMovieVector3 = poseBones(context.body, entry.pose, HIPS)[
+      AutoMovieEngineBoneIndex.hips
+    ]!.worldPosition;
     const start: IAutoMovieVector3 = { x: pelvis.x, y: floor, z: pelvis.z };
     // The stance's offset from the handle at the take, in the world.
     const offset: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
@@ -583,9 +582,7 @@ const GAP_SECONDS: number = 1e-6;
 /*
  * The pelvis alone, the bone a stance is read by.
  */
-const HIPS: ReadonlySet<AutoMovieHumanoidBone> = new Set<AutoMovieHumanoidBone>(
-  ["hips"],
-);
+const HIPS: readonly AutoMovieHumanoidBone[] = ["hips"];
 
 /*
  * A paced walk laid over the act: its postures held on its last one after it
@@ -636,11 +633,7 @@ function over(
       channels?: readonly AutoMovieMotionHumanChannel[],
       projection?: IAutoMovieMotionHumanPosture.Projection,
     ): IAutoMovieMotionHumanPosture =>
-      paced.posture(
-        Math.min(at, paced.duration),
-        channels,
-        projection,
-      ),
+      paced.posture(Math.min(at, paced.duration), channels, projection),
   };
 }
 

@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
@@ -128,14 +129,14 @@ export namespace HumanLungeHands {
     projection?: IAutoMovieMotionHumanPosture.Projection | undefined,
   ): void {
     const wrist: AutoMovieHumanoidBone = `${side}Hand`;
-    const requested: ReadonlySet<AutoMovieHumanoidBone> = new Set([wrist]);
+    const requested: readonly AutoMovieHumanoidBone[] = [wrist];
     const pose: IAutoMovieMotionHumanResolveHumanPosture.ISeeded =
       resolveHumanPosture(body, posture, undefined, undefined, requested);
     const actual: IAutoMovieResolvedBone = poseBones(
       body,
       pose.pose,
       requested,
-    ).get(wrist)!;
+    )[AutoMovieEngineBoneIndex[wrist]]!;
     const effector: IAutoMovieVector3 = AutoMovieEngineVector3.add(
       actual.worldPosition,
       AutoMovieEngineQuaternion.rotateVector(

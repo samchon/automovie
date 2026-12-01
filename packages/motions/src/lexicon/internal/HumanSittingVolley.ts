@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
@@ -13,6 +14,7 @@ import type {
   IAutoMovieMotionHumanSittingVolley,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -78,7 +80,12 @@ function planHumanSittingVolley(
     "m",
   );
   for (const coordinate of [target.x, target.y, target.z])
-    AutoMovieMotionHumanRefusal.Bound.above("target", coordinate, -Number.MAX_VALUE, "m");
+    AutoMovieMotionHumanRefusal.Bound.above(
+      "target",
+      coordinate,
+      -Number.MAX_VALUE,
+      "m",
+    );
 
   const low: IAutoMovieMotionHumanPosture = entry.posture;
   if (
@@ -122,10 +129,7 @@ function planHumanSittingVolley(
     },
   );
   const travel: IAutoMovieVector3 = AutoMovieEngineVector3.scale(left, lateral);
-  const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
-    body,
-    entry.pose,
-  );
+  const bones: IAutoMovieResolvedBones = poseBones(body, entry.pose);
   const palmFrame: ReturnType<typeof prepareHumanHandTargetFrame> =
     prepareHumanHandTargetFrame(
       body,
@@ -139,14 +143,11 @@ function planHumanSittingVolley(
     "palm",
     "flat",
   ).point;
-  const flat: ReturnType<typeof HumanHandShape> = HumanHandShape(
-    hand,
-    "flat",
-  );
+  const flat: ReturnType<typeof HumanHandShape> = HumanHandShape(hand, "flat");
   const forearm: number = AutoMovieEngineVector3.length(
     AutoMovieEngineVector3.subtract(
-      body.rest.get("leftHand")!,
-      body.rest.get("leftLowerArm")!,
+      body.rest[AutoMovieEngineBoneIndex.leftHand]!,
+      body.rest[AutoMovieEngineBoneIndex.leftLowerArm]!,
     ),
   );
 
@@ -166,10 +167,11 @@ function planHumanSittingVolley(
         position: moved,
       },
     );
-    const incline: ReturnType<typeof humanTrunkPoseIncline> = humanTrunkPoseIncline(
-      bodyPose.joints,
-      HumanSittingVolleyData.LEAN * (reaching + 0.4 * platform),
-    );
+    const incline: ReturnType<typeof humanTrunkPoseIncline> =
+      humanTrunkPoseIncline(
+        bodyPose.joints,
+        HumanSittingVolleyData.LEAN * (reaching + 0.4 * platform),
+      );
     const tilted: IAutoMovieMotionHumanPosture = {
       ...bodyPose,
       pitch: low.pitch + incline.pitch,
@@ -197,7 +199,7 @@ function planHumanSittingVolley(
   const shoulder: IAutoMovieVector3 = poseBones(
     body,
     resolveHumanPosture(body, pressing).pose,
-  ).get(`${hand}UpperArm`)!.worldPosition;
+  )[AutoMovieEngineBoneIndex[`${hand}UpperArm`]]!.worldPosition;
   const wristAtOrigin: IAutoMovieVector3 = palmFrame(pressing).place(
     HumanSittingVolleyData.ORIGIN.position,
   ).point;
@@ -262,7 +264,8 @@ function planHumanSittingVolley(
       ...supported.limbs,
     };
     for (const side of HumanSittingVolleyData.SIDES) {
-      const resting: IAutoMovieResolvedBone = bones.get(`${side}Hand`)!;
+      const resting: IAutoMovieResolvedBone =
+        bones[AutoMovieEngineBoneIndex[`${side}Hand`]]!;
       const restingPoint: IAutoMovieVector3 = AutoMovieEngineVector3.add(
         resting.worldPosition,
         moved,
@@ -275,8 +278,11 @@ function planHumanSittingVolley(
       ) {
         const wrist: ReturnType<ReturnType<typeof palmFrame>["place"]> =
           palmFrame(supported).place(floorPoint);
-        const held: IAutoMovieHumanLimbGoal =
-          humanArmTargetFromWrist(wrist, bend, handOffset);
+        const held: IAutoMovieHumanLimbGoal = humanArmTargetFromWrist(
+          wrist,
+          bend,
+          handOffset,
+        );
         const point: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(
           restingPoint,
           held.point,
@@ -386,10 +392,13 @@ function planHumanSittingVolley(
     ],
   ] as const) {
     const sample: IAutoMovieMotionHumanPosture = posture(when * seconds);
-    const displayed: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
-      poseBones(body, resolveHumanPosture(body, sample).pose);
+    const displayed: IAutoMovieResolvedBones = poseBones(
+      body,
+      resolveHumanPosture(body, sample).pose,
+    );
     for (const side of sides) {
-      const handBone: IAutoMovieResolvedBone = displayed.get(`${side}Hand`)!;
+      const handBone: IAutoMovieResolvedBone =
+        displayed[AutoMovieEngineBoneIndex[`${side}Hand`]]!;
       const goal: IAutoMovieHumanLimbGoal = sample.limbs[`${side}Arm`]!;
       const gap: number = AutoMovieEngineVector3.distance(
         handBone.worldPosition,

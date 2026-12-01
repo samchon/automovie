@@ -1,5 +1,18 @@
-import { AutoMovieEngineVector3, AutoMovieEngineKinematics, AutoMovieEngineMotionTrajectory } from "@automovie/engine";
-import type { AutoMovieHumanoidBone, IAutoMovieHumanoidSurfaces, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanPerformerReader, IAutoMovieMotionHumanSword, IAutoMovieMotionTarget, IAutoMovieSuperposeMinimumJerk, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineKinematics,
+  AutoMovieEngineMotionTrajectory,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  IAutoMovieHumanoidSurfaces,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanPerformerReader,
+  IAutoMovieMotionHumanSword,
+  IAutoMovieMotionTarget,
+  IAutoMovieSuperposeMinimumJerk,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 /*
  * How a blade's landing follows a target that moves after the attack is
@@ -59,12 +72,9 @@ export function HumanSwordFollow(
       other.body.surfaces.regions[target.region];
     return AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
       region,
-      other
-        .bones(
-          context.start + contact,
-          new Set<AutoMovieHumanoidBone>([region.bone]),
-        )
-        .get(region.bone)!,
+      other.bones(context.start + contact, [region.bone])[
+        AutoMovieEngineBoneIndex[region.bone]
+      ]!,
     ).point;
   })();
   const unit: IAutoMovieSuperposeMinimumJerk.IUnit = {
@@ -76,7 +86,11 @@ export function HumanSwordFollow(
     at: (seconds: number): IAutoMovieVector3 =>
       seconds <= 0
         ? { x: 0, y: 0, z: 0 }
-        : AutoMovieEngineMotionTrajectory.superposeMinimumJerkPosition({ x: 0, y: 0, z: 0 }, [unit], seconds),
+        : AutoMovieEngineMotionTrajectory.superposeMinimumJerkPosition(
+            { x: 0, y: 0, z: 0 },
+            [unit],
+            seconds,
+          ),
   };
 }
 

@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineMotionSampling,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
@@ -138,11 +139,7 @@ function plan(context: Context): IAutoMovieMotionHumanActionPlan {
       roll: local.roll - sign * degrees,
       joints: {
         ...local.joints,
-        chest: [
-          chest[0],
-          chest[1],
-          chest[2] + HUMAN_TRUNK_POSE_CHEST * turn,
-        ],
+        chest: [chest[0], chest[1], chest[2] + HUMAN_TRUNK_POSE_CHEST * turn],
         spine: [
           spine[0],
           spine[1],
@@ -163,7 +160,7 @@ function plan(context: Context): IAutoMovieMotionHumanActionPlan {
       HUMAN_BONES_RIGHT_SHOULDER,
     ).pose,
     HUMAN_BONES_RIGHT_SHOULDER,
-  ).get("rightUpperArm")!.worldPosition;
+  )[AutoMovieEngineBoneIndex.rightUpperArm]!.worldPosition;
   const unturned: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
     humanPostureHeading(upright),
   );

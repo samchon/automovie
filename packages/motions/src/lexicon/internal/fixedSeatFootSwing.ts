@@ -1,15 +1,16 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineQuaternion,
   AutoMovieEngineRomTolerance,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
-  AutoMovieHumanoidBone,
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
   IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -40,10 +41,7 @@ export function fixedSeatFootSwing(
     )
       return undefined;
   }
-  const read: IHumanPoseBones = preparePoseBones(
-    body,
-    HUMAN_BONES_FEET,
-  );
+  const read: IHumanPoseBones = preparePoseBones(body, HUMAN_BONES_FEET);
   const leg: number = body.measure.thigh + body.measure.shank;
   function supported(degrees: number): boolean {
     const posture: IAutoMovieMotionHumanPosture = at(degrees);
@@ -54,11 +52,12 @@ export function fixedSeatFootSwing(
         rightLeg: posture.limbs.rightLeg,
       },
     };
-    const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = read(
+    const bones: IAutoMovieResolvedBones = read(
       resolveHumanPosture(body, legs).pose,
     );
     for (const side of SIDES) {
-      const foot: IAutoMovieResolvedBone = bones.get(`${side}Foot`)!;
+      const foot: IAutoMovieResolvedBone =
+        bones[AutoMovieEngineBoneIndex[`${side}Foot`]]!;
       const goal: IAutoMovieHumanLimbGoal = legs.limbs[`${side}Leg`]!;
       const ankle: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
         foot.worldPosition,

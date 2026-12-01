@@ -1,10 +1,10 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineQuaternion,
   AutoMovieEngineRomTolerance,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanBody,
@@ -12,6 +12,7 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanResolveHumanPosture,
   IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -148,7 +149,9 @@ export class WorkingSeatRidePlan implements WorkingSeatRidePlan.IPlan {
       const assembled: IAutoMovieMotionHumanPosture.IAssembled =
         assembleHumanPosture(this.#body, candidate);
       const fit: IAutoMovieMotionHumanResolveHumanPosture.ISeeded =
-        fitHumanPosture(this.#body, assembled, {}, undefined, { assembled: true, assess: {
+        fitHumanPosture(this.#body, assembled, {}, undefined, {
+          assembled: true,
+          assess: {
             analytic: !next.done,
             inspect: (
               reading: Readonly<HumanArmTrajectoryModel.IEvaluation>,
@@ -167,7 +170,8 @@ export class WorkingSeatRidePlan implements WorkingSeatRidePlan.IPlan {
                       )
                         neck = true;
             },
-          } });
+          },
+        });
       if (
         violation <= HUMAN_ARM_TRAJECTORY_TOLERANCE &&
         this.#grounded(candidate, fit)
@@ -190,7 +194,7 @@ export class WorkingSeatRidePlan implements WorkingSeatRidePlan.IPlan {
     raw: IAutoMovieMotionHumanPosture,
     solved: IAutoMovieMotionHumanResolveHumanPosture.ISeeded,
   ): boolean {
-    const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
+    const bones: IAutoMovieResolvedBones = poseBones(
       this.#body,
       solved.pose,
       HUMAN_BONES_FEET,
@@ -198,7 +202,8 @@ export class WorkingSeatRidePlan implements WorkingSeatRidePlan.IPlan {
     for (const side of WorkingSeatRidePlanData.SIDES) {
       const goal: IAutoMovieHumanLimbGoal | undefined = raw.limbs[`${side}Leg`];
       if (!goal?.planted || !goal.contact || !goal.rotation) return false;
-      const foot: IAutoMovieResolvedBone = bones.get(`${side}Foot`)!;
+      const foot: IAutoMovieResolvedBone =
+        bones[AutoMovieEngineBoneIndex[`${side}Foot`]]!;
       const ankle: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
         foot.worldPosition,
         goal.point,

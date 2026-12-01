@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineHumanoidSurfaceRays,
   AutoMovieEngineMotionSampling,
   AutoMovieEngineQuaternion,
@@ -17,11 +18,12 @@ import type {
   IAutoMovieMotionHumanFloatBeside,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPropReader,
+  IAutoMovieMotionHumanResolveHumanPosture,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
-  IAutoMovieMotionHumanResolveHumanPosture,
 } from "@automovie/interface";
 
 import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
@@ -149,21 +151,21 @@ function planHumanFloatBeside(
     };
   }
   const still: IAutoMovieMotionHumanPosture = shape(0);
-  const arm: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
-    AquaticPosture.markers(body, [
-      `${near}UpperArm`,
-      `${near}LowerArm`,
-      `${near}Hand`,
-    ])(still);
-  const shoulder: IAutoMovieVector3 = arm.get(`${near}UpperArm`)!.worldPosition;
+  const arm: IAutoMovieResolvedBones = AquaticPosture.markers(body, [
+    `${near}UpperArm`,
+    `${near}LowerArm`,
+    `${near}Hand`,
+  ])(still);
+  const shoulder: IAutoMovieVector3 =
+    arm[AutoMovieEngineBoneIndex[`${near}UpperArm`]]!.worldPosition;
   const length: number =
     AutoMovieEngineVector3.distance(
       shoulder,
-      arm.get(`${near}LowerArm`)!.worldPosition,
+      arm[AutoMovieEngineBoneIndex[`${near}LowerArm`]]!.worldPosition,
     ) +
     AutoMovieEngineVector3.distance(
-      arm.get(`${near}LowerArm`)!.worldPosition,
-      arm.get(`${near}Hand`)!.worldPosition,
+      arm[AutoMovieEngineBoneIndex[`${near}LowerArm`]]!.worldPosition,
+      arm[AutoMovieEngineBoneIndex[`${near}Hand`]]!.worldPosition,
     ) +
     AutoMovieEngineVector3.length(HumanHand.offset(body, near, "palm").point);
   const trim: number | null = HumanWater.float(
@@ -243,8 +245,7 @@ function planHumanFloatBeside(
     socketed.point,
     socketed.forward,
   );
-  const requested: ReadonlySet<AutoMovieHumanoidBone> =
-    new Set<AutoMovieHumanoidBone>([socket.bone]);
+  const requested: readonly AutoMovieHumanoidBone[] = [socket.bone];
 
   /*
    * The float placed beside the held part at a film second, its legs at a share
@@ -285,11 +286,7 @@ function planHumanFloatBeside(
         support: { kind: "prop", subject: on },
       },
     ],
-    posture(
-      at,
-      _channels,
-      projection,
-    ): IAutoMovieMotionHumanPosture {
+    posture(at, _channels, projection): IAutoMovieMotionHumanPosture {
       const time: number = Math.max(0, Math.min(seconds, at));
       const film: number = context.start + time;
       const frame: IAutoMovieRigidTransform = support.frame(film);
@@ -394,10 +391,14 @@ function planHumanFloatBeside(
       };
       const pose: IAutoMovieMotionHumanResolveHumanPosture.ISeeded =
         resolveHumanPosture(body, shown, undefined, undefined, requested);
-      const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
-        poseBones(body, pose.pose, requested);
+      const bones: IAutoMovieResolvedBones = poseBones(
+        body,
+        pose.pose,
+        requested,
+      );
       // The displayed palm's skin, carried by its bone, must lie on the held part's skin about its run.
-      const bone: IAutoMovieResolvedBone = bones.get(socket.bone)!;
+      const bone: IAutoMovieResolvedBone =
+        bones[AutoMovieEngineBoneIndex[socket.bone]]!;
       const skin: IAutoMovieVector3 = AutoMovieEngineVector3.add(
         bone.worldPosition,
         AutoMovieEngineQuaternion.rotateVector(bone.worldRotation, palm),

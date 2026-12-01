@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineKinematics,
   AutoMovieEnginePhysics,
   AutoMovieEngineQuaternion,
@@ -148,10 +149,7 @@ export namespace humanAidWalkGrip {
     arm: IAutoMovieHumanLimbGoal,
   ) => IAutoMovieResolvedBone {
     const hand: AutoMovieHumanoidBone = `${side}Hand`;
-    const place: IHumanPoseBones = preparePoseBones(
-      body,
-      new Set([hand]),
-    );
+    const place: IHumanPoseBones = preparePoseBones(body, [hand]);
     const stances: WeakMap<IAutoMovieMotionHumanPosture, IAutoMoviePose> =
       new WeakMap();
     return (
@@ -191,7 +189,7 @@ export namespace humanAidWalkGrip {
           undefined,
           undefined,
         ).pose;
-      return place(pose).get(hand)!;
+      return place(pose)[AutoMovieEngineBoneIndex[hand]]!;
     };
   }
 

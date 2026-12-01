@@ -1,9 +1,10 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineMath,
   AutoMovieEngineQuaternion,
+  type AutoMovieEngineRigidCarrierSample,
   AutoMovieEngineRigidTransform,
   AutoMovieEngineVector3,
-  type AutoMovieEngineRigidCarrierSample,
 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
@@ -21,6 +22,7 @@ import type {
   IAutoMovieMotionHumanRide,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieRigidTransform,
   IAutoMovieTransform,
   IAutoMovieVector3,
@@ -218,10 +220,11 @@ export namespace placeRideFeet {
     const contact: IAutoMovieVector3 =
       socket === "ball" ? goal.contact : socket;
 
-    const local: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.relative(
-      site.call(support, id, start),
-      { position: foot.ankle, rotation: foot.rotation },
-    );
+    const local: IAutoMovieRigidTransform =
+      AutoMovieEngineRigidTransform.relative(site.call(support, id, start), {
+        position: foot.ankle,
+        rotation: foot.rotation,
+      });
     const bend: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
       AutoMovieEngineQuaternion.inverse(foot.rotation),
       AutoMovieEngineVector3.subtract(goal.bend, foot.ankle),
@@ -235,12 +238,13 @@ export namespace placeRideFeet {
         sample?: AutoMovieEngineRigidCarrierSample.IRead,
       ): IAutoMovieHumanLimbGoal {
         const part: IAutoMovieTransform | undefined = sample?.point(id);
-        const ankle: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.compose(
-          part === undefined
-            ? site.call(support, id, film)
-            : { position: part.translation, rotation: part.rotation },
-          local,
-        );
+        const ankle: IAutoMovieRigidTransform =
+          AutoMovieEngineRigidTransform.compose(
+            part === undefined
+              ? site.call(support, id, film)
+              : { position: part.translation, rotation: part.rotation },
+            local,
+          );
         return {
           ...goal,
           point: ankle.position,
@@ -408,24 +412,31 @@ export namespace placeRideFeet {
     );
     const bones: IHumanPoseBones = preparePoseBones(
       context.body,
-      new Set<AutoMovieHumanoidBone>(
-        sockets.map(
+      sockets
+        .map(
           ({
             bone,
           }: IAutoMovieHumanoidSurfaces.IFrame): AutoMovieHumanoidBone => bone,
+        )
+        .filter(
+          (
+            value: AutoMovieHumanoidBone,
+            at: number,
+            list: readonly AutoMovieHumanoidBone[],
+          ): boolean => list.indexOf(value) === at,
         ),
-      ),
     );
     const duration: number = context.params.duration;
     const sampleCount: number = Math.max(1, Math.ceil((duration - from) * 24));
     for (let index: number = 0; index <= sampleCount; ++index) {
       const local: number = from + ((duration - from) * index) / sampleCount;
-      const placed: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = bones(
+      const placed: IAutoMovieResolvedBones = bones(
         resolveHumanPosture(context.body, posture(local)).pose,
       );
       for (const [index, foot] of feet.entries()) {
         const socket: IAutoMovieHumanoidSurfaces.IFrame = sockets[index]!;
-        const bone: IAutoMovieResolvedBone = placed.get(socket.bone)!;
+        const bone: IAutoMovieResolvedBone =
+          placed[AutoMovieEngineBoneIndex[socket.bone]]!;
         const shown: IAutoMovieVector3 = AutoMovieEngineVector3.add(
           bone.worldPosition,
           AutoMovieEngineQuaternion.rotateVector(
@@ -649,8 +660,8 @@ function enteringBall(
   const bone: IAutoMovieResolvedBone = poseBones(
     context.body,
     context.entry.pose,
-    new Set<AutoMovieHumanoidBone>([socket.bone]),
-  ).get(socket.bone)!;
+    [socket.bone],
+  )[AutoMovieEngineBoneIndex[socket.bone]]!;
   return AutoMovieEngineVector3.add(
     bone.worldPosition,
     AutoMovieEngineQuaternion.rotateVector(bone.worldRotation, socket.point),

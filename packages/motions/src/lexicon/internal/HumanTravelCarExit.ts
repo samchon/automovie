@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineMotionSampling,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
@@ -196,7 +197,7 @@ export namespace HumanTravelCarExit {
           return humanFramePoint(
             { origin: stance, yaw },
             {
-              x: body.rest.get(`${side}Foot`)!.x,
+              x: body.rest[AutoMovieEngineBoneIndex[`${side}Foot`]]!.x,
               y: 0,
               z: 0,
             },
@@ -302,8 +303,7 @@ export namespace HumanTravelCarExit {
           if (time >= prepare) {
             const elapsed: number = Math.min(up.duration, time - prepare);
             const held: number =
-              1 -
-              motionIntervalProgress(seatOff, up.duration, elapsed);
+              1 - motionIntervalProgress(seatOff, up.duration, elapsed);
             return ducked(up.posture(elapsed), duckDegrees * held);
           }
           const u: number = time / prepare;

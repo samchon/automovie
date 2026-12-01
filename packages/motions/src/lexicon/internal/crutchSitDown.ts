@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineFilmTolerance,
   AutoMovieEngineMotionSampling,
   AutoMovieEngineQuaternion,
@@ -221,12 +222,7 @@ export function crutchSitDown(
   const minimum: number = HumanArmWristShell(arm);
   const shoulder: AutoMovieHumanoidBone = arm.bones.upper;
   const shoulderAt: ReturnType<typeof StrikingBody.prepareTrunk> | undefined =
-    minimum > 0
-      ? StrikingBody.prepareTrunk(
-          body,
-          new Set<AutoMovieHumanoidBone>([shoulder]),
-        )
-      : undefined;
+    minimum > 0 ? StrikingBody.prepareTrunk(body, [shoulder]) : undefined;
   const outward: IAutoMovieVector3 = crutchSitKit.lateral(seat.yaw, injured);
   function hold(
     under: IAutoMovieMotionHumanPosture,
@@ -234,7 +230,7 @@ export function crutchSitDown(
   ): IAutoMovieHumanLimbGoal {
     const goal: IAutoMovieHumanLimbGoal = kit.goal(injured, hA, frame);
     const at: IAutoMovieResolvedBone | undefined =
-      shoulderAt?.(under).get(shoulder);
+      shoulderAt?.(under)[AutoMovieEngineBoneIndex[shoulder]];
     if (at === undefined) return goal;
     const spread: IAutoMovieRigidTransform = crutchSitPath.outsideFold(
       frame,

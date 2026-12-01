@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
@@ -8,9 +9,8 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanStrikingHeld,
   IAutoMovieQuaternion,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
-  AutoMovieHumanoidBone,
-  IAutoMovieResolvedBone,
 } from "@automovie/interface";
 import type { FitClearArmPoseVerdict } from "../../compose/internal/FitClearArmPoseVerdict";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
@@ -128,12 +128,14 @@ export function PrecisionStrokeFormsAddress(
             0,
             Infinity,
           )(stance, 1);
-    const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
+    const bones: IAutoMovieResolvedBones = poseBones(
       props.body,
       resolveHumanPosture(props.body, posture).pose,
     );
-    const left: IAutoMovieVector3 = bones.get("leftUpperArm")!.worldPosition;
-    const right: IAutoMovieVector3 = bones.get("rightUpperArm")!.worldPosition;
+    const left: IAutoMovieVector3 =
+      bones[AutoMovieEngineBoneIndex.leftUpperArm]!.worldPosition;
+    const right: IAutoMovieVector3 =
+      bones[AutoMovieEngineBoneIndex.rightUpperArm]!.worldPosition;
     const standing: IAutoMovieVector3 =
       form.oneHand === true || form.bare === true
         ? props.side === "left"

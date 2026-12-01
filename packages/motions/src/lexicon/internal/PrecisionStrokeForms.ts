@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
@@ -459,7 +460,7 @@ export namespace PrecisionStrokeForms {
       shoulder: poseBones(
         props.body,
         resolveHumanPosture(props.body, stance).pose,
-      ).get(`${props.side}UpperArm`)!.worldPosition,
+      )[AutoMovieEngineBoneIndex[`${props.side}UpperArm`]]!.worldPosition,
     });
     const hinge: ReturnType<typeof addressPrecisionStroke> =
       addressPrecisionStroke(

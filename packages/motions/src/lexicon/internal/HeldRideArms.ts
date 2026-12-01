@@ -9,6 +9,7 @@ import type {
   IAutoMovieMotionHumanRide,
   IAutoMovieMotionPropHold,
   IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
 } from "@automovie/interface";
 
 import { humanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
@@ -16,6 +17,7 @@ import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
 import { poseBones } from "../../posture/internal/poseBones";
 import { humanHeldGrip } from "../../compose/internal/humanHeldGrip";
 import { humanHeldHold } from "../../compose/internal/humanHeldHold";
+import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 
 /*
  * Keep each hand that holds a prop and takes none of the ride's grips.
@@ -37,21 +39,26 @@ export function HeldRideArms(
     const prop: string | undefined = context.entry.holds[side];
     if (prop === undefined || context.params.hands?.[side] !== undefined)
       continue;
-    const chain: ReadonlySet<AutoMovieHumanoidBone> =
-      new Set<AutoMovieHumanoidBone>([`${side}LowerArm`, `${side}Hand`]);
-    const shown: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
+    const chain: readonly AutoMovieHumanoidBone[] = [
+      `${side}LowerArm`,
+      `${side}Hand`,
+    ];
+    const shown: IAutoMovieResolvedBones = poseBones(
       context.body,
       context.entry.pose,
       chain,
     );
-    const wrist: IAutoMovieResolvedBone = shown.get(`${side}Hand`)!;
+    const wrist: IAutoMovieResolvedBone =
+      shown[AutoMovieEngineBoneIndex[`${side}Hand`]]!;
     limbs[`${side}Arm`] = {
       point: wrist.worldPosition,
       rotation: wrist.worldRotation,
-      bend: shown.get(`${side}LowerArm`)!.worldPosition,
+      bend: shown[AutoMovieEngineBoneIndex[`${side}LowerArm`]]!.worldPosition,
     };
-    const angles: IAutoMovieMotionHumanArmAngles.IAngles =
-      humanArmAnglesAngles(context.entry.pose, side);
+    const angles: IAutoMovieMotionHumanArmAngles.IAngles = humanArmAnglesAngles(
+      context.entry.pose,
+      side,
+    );
     joints = { ...joints, ...angles.fingers };
     const held: IAutoMovieMotionHumanHeld.IHeld = motionHumanHeld(
       context,

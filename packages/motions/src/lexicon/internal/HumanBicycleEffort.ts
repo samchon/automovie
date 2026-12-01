@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineKinematics,
   AutoMovieEngineMotionSampling,
   AutoMovieEngineQuaternion,
@@ -6,7 +7,6 @@ import {
 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
-  AutoMovieHumanoidBone,
   AutoMovieHumanoidSocket,
   IAutoMovieAffordance,
   IAutoMovieHumanLimbGoal,
@@ -20,6 +20,7 @@ import type {
   IAutoMovieMotionHumanProp,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -113,7 +114,10 @@ function planHumanBicycleEffort(
     feet.right,
   );
   if (
-    new Set(points).size !== points.length ||
+    points.filter(
+      (value: string, at: number, list: readonly string[]): boolean =>
+        list.indexOf(value) === at,
+    ).length !== points.length ||
     saddle === undefined ||
     leftPedal === undefined ||
     rightPedal === undefined ||
@@ -172,15 +176,11 @@ function planHumanBicycleEffort(
       AutoMovieEngineQuaternion.rotateVector(saddleRotation, saddleOffset),
     );
     const sockets: typeof body.surfaces.sockets = body.surfaces.sockets;
-    const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
-      body,
-      entry.pose,
-      new Set<AutoMovieHumanoidBone>([
-        sockets.seat.bone,
-        sockets.ballLeft.bone,
-        sockets.ballRight.bone,
-      ]),
-    );
+    const bones: IAutoMovieResolvedBones = poseBones(body, entry.pose, [
+      sockets.seat.bone,
+      sockets.ballLeft.bone,
+      sockets.ballRight.bone,
+    ]);
     function align(
       axis: string,
       name: AutoMovieHumanoidSocket,
@@ -190,7 +190,7 @@ function planHumanBicycleEffort(
       const displayed: IAutoMovieVector3 =
         AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePoint(
           socket,
-          bones.get(socket.bone)!,
+          bones[AutoMovieEngineBoneIndex[socket.bone]]!,
         );
       const gap: number = AutoMovieEngineVector3.distance(displayed, expected);
       if (gap <= HumanBicycleEffortData.FIT) return;
@@ -237,11 +237,12 @@ function planHumanBicycleEffort(
           (at - lower) / (seatOn - lower),
         ));
     const height: number = share * lift;
-    const incline: ReturnType<typeof humanTrunkPoseIncline> = humanTrunkPoseIncline(
-      riding.joints,
-      HumanBicycleEffortData.INCLINE * share,
-      0,
-    );
+    const incline: ReturnType<typeof humanTrunkPoseIncline> =
+      humanTrunkPoseIncline(
+        riding.joints,
+        HumanBicycleEffortData.INCLINE * share,
+        0,
+      );
     const out: IAutoMovieMotionHumanPosture = {
       ...riding,
       root: AutoMovieEngineVector3.add(
@@ -298,15 +299,18 @@ function planHumanBicycleEffort(
       const at: number =
         from + ((to - from) * index) / HumanBicycleEffortData.INTERVALS;
       const sample: IAutoMovieMotionHumanPosture = posture(at);
-      const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
-        poseBones(body, resolveHumanPosture(body, sample).pose);
+      const bones: IAutoMovieResolvedBones = poseBones(
+        body,
+        resolveHumanPosture(body, sample).pose,
+      );
       for (const side of HumanBicycleEffortData.SIDES) {
         for (const [bone, limb] of [
           [`${side}Hand`, `${side}Arm`],
           [`${side}Foot`, `${side}Leg`],
         ] as const) {
           const goal: IAutoMovieHumanLimbGoal | undefined = sample.limbs[limb];
-          const joint: IAutoMovieResolvedBone = bones.get(bone)!;
+          const joint: IAutoMovieResolvedBone =
+            bones[AutoMovieEngineBoneIndex[bone]]!;
           if (
             goal !== undefined &&
             AutoMovieEngineVector3.length(

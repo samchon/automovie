@@ -1,5 +1,6 @@
 import {
   AutoMovieEngineAnkleDorsiflexion,
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineMath,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
@@ -100,13 +101,14 @@ export namespace HumanUnseatPose {
     share: number,
   ): IAutoMovieMotionHumanPosture {
     const joints: IAutoMovieMotionHumanPosture["joints"] = {};
-    const bones: Set<string> = new Set([
+    const bones: string[] = [
       ...Object.keys(from.joints),
       ...Object.keys(to.joints),
-    ]);
-    for (const bone of bones as Set<
-      keyof IAutoMovieMotionHumanPosture["joints"]
-    >) {
+    ].filter(
+      (value: string, at: number, list: readonly string[]): boolean =>
+        list.indexOf(value) === at,
+    );
+    for (const bone of bones as (keyof IAutoMovieMotionHumanPosture["joints"])[]) {
       const a: readonly [number, number, number] = from.joints[bone] ?? [
         0, 0, 0,
       ];
@@ -353,8 +355,7 @@ export namespace HumanUnseatPose {
   ): IAutoMovieVector3 {
     // The joint where the posture's trunk actually places it, resolved for the upper arm alone, its limbs' goals left out.
     const bone: AutoMovieHumanoidBone = `${side}UpperArm`;
-    const requested: ReadonlySet<AutoMovieHumanoidBone> =
-      new Set<AutoMovieHumanoidBone>([bone]);
+    const requested: readonly AutoMovieHumanoidBone[] = [bone];
     return poseBones(
       body,
       resolveHumanPosture(
@@ -365,7 +366,7 @@ export namespace HumanUnseatPose {
         requested,
       ).pose,
       requested,
-    ).get(bone)!.worldPosition;
+    )[AutoMovieEngineBoneIndex[bone]]!.worldPosition;
   }
 
   /*

@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
@@ -16,6 +17,7 @@ import type {
   IAutoMovieMotionHumanStrikingHeld,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -94,10 +96,10 @@ export function createPrecisionSportStroke<P extends Stroke>(
         form.bare === true
           ? undefined
           : motionHumanHeld(context, side, implement(params));
-      const entryBones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
+      const entryBones: IAutoMovieResolvedBones = poseBones(
         body,
         context.entry.pose,
-        new Set<AutoMovieHumanoidBone>([`${side}Hand`, `${side}UpperArm`]),
+        [`${side}Hand`, `${side}UpperArm`],
       );
       const { tool, face, support }: precisionStrokeTool.IStrokeTool =
         precisionStrokeTool(body, side, form, held, context.entry.pose);
@@ -128,7 +130,9 @@ export function createPrecisionSportStroke<P extends Stroke>(
           contact,
           direction,
           entry: context.entry.posture,
-          shoulder: entryBones.get(`${side}UpperArm`)!.worldPosition,
+          shoulder:
+            entryBones[AutoMovieEngineBoneIndex[`${side}UpperArm`]]!
+              .worldPosition,
         });
 
       const plan: IAutoMovieMotionHumanActionPlan = StrikingBlade.plan(
@@ -157,14 +161,10 @@ export function createPrecisionSportStroke<P extends Stroke>(
         fingers: direction,
         palm: AutoMovieEngineVector3.scale(up, -1),
       });
-      const bridgeBones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> | undefined =
+      const bridgeBones: IAutoMovieResolvedBones | undefined =
         bridge === undefined
           ? undefined
-          : poseBones(
-              body,
-              context.entry.pose,
-              new Set<AutoMovieHumanoidBone>([`${guide}Hand`]),
-            );
+          : poseBones(body, context.entry.pose, [`${guide}Hand`]);
       const bridgeEntry: IAutoMovieVector3 | undefined =
         bridgeBones === undefined
           ? undefined
@@ -195,18 +195,14 @@ export function createPrecisionSportStroke<P extends Stroke>(
       // sits on the implement throughout, so read at the stroke's ends it
       // reached the free hand across the upright trunk to the holding hand's
       // side, the forearm through the spine where the arm trajectory must land.
-      const freedBones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> | undefined =
+      const freedBones: IAutoMovieResolvedBones | undefined =
         bridge === undefined &&
         held !== undefined &&
         context.entry.holds[guide] !== implement(params)
-          ? poseBones(
-              body,
-              context.entry.pose,
-              new Set<AutoMovieHumanoidBone>([
-                `${guide}Hand`,
-                `${guide}LowerArm`,
-              ]),
-            )
+          ? poseBones(body, context.entry.pose, [
+              `${guide}Hand`,
+              `${guide}LowerArm`,
+            ])
           : undefined;
       function joined(
         current: IAutoMovieMotionHumanPosture,
@@ -216,7 +212,8 @@ export function createPrecisionSportStroke<P extends Stroke>(
           current.limbs[`${guide}Arm`];
         if (freedBones === undefined || goal === undefined || influence >= 1)
           return current;
-        const hand: IAutoMovieResolvedBone = freedBones.get(`${guide}Hand`)!;
+        const hand: IAutoMovieResolvedBone =
+          freedBones[AutoMovieEngineBoneIndex[`${guide}Hand`]]!;
         return {
           ...current,
           limbs: {
@@ -234,7 +231,8 @@ export function createPrecisionSportStroke<P extends Stroke>(
                 influence,
               ),
               bend: AutoMovieEngineVector3.lerp(
-                freedBones.get(`${guide}LowerArm`)!.worldPosition,
+                freedBones[AutoMovieEngineBoneIndex[`${guide}LowerArm`]]!
+                  .worldPosition,
                 goal.bend,
                 influence,
               ),
@@ -296,43 +294,41 @@ export function createPrecisionSportStroke<P extends Stroke>(
           bridgeBones === undefined
         )
           return joined(current, influence);
-        const goal: IAutoMovieHumanLimbGoal =
-          humanArmTargetGoal(body, guide, {
-            surface: "palm",
-            shape: "relaxed",
-            point: AutoMovieEngineVector3.lerp(bridgeEntry, bridge, influence),
-            rotation: AutoMovieEngineQuaternion.slerp(
-              bridgeBones.get(`${guide}Hand`)!.worldRotation,
-              bridgeRotation,
-              influence,
-            ),
-            bend: AutoMovieMotionHumanBend.hang(body, current, guide),
-          });
+        const goal: IAutoMovieHumanLimbGoal = humanArmTargetGoal(body, guide, {
+          surface: "palm",
+          shape: "relaxed",
+          point: AutoMovieEngineVector3.lerp(bridgeEntry, bridge, influence),
+          rotation: AutoMovieEngineQuaternion.slerp(
+            bridgeBones[AutoMovieEngineBoneIndex[`${guide}Hand`]]!
+              .worldRotation,
+            bridgeRotation,
+            influence,
+          ),
+          bend: AutoMovieMotionHumanBend.hang(body, current, guide),
+        });
         return {
           ...current,
           limbs: { ...current.limbs, [`${guide}Arm`]: goal },
         };
       };
-      const requested: ReadonlySet<AutoMovieHumanoidBone> =
-        new Set<AutoMovieHumanoidBone>(
-          bridge === undefined
-            ? [`${side}Hand`]
-            : [`${side}Hand`, `${guide}Hand`],
-        );
-      const posed: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
+      const requested: readonly AutoMovieHumanoidBone[] = (
+        bridge === undefined ? [`${side}Hand`] : [`${side}Hand`, `${guide}Hand`]
+      ).filter(
+        (
+          value: AutoMovieHumanoidBone,
+          at: number,
+          list: readonly AutoMovieHumanoidBone[],
+        ): boolean => list.indexOf(value) === at,
+      );
+      const posed: IAutoMovieResolvedBones = poseBones(
         body,
-        resolveHumanPosture(
-          body,
-          posture(impact),
-          undefined,
-          {},
-          requested,
-        ).pose,
+        resolveHumanPosture(body, posture(impact), undefined, {}, requested)
+          .pose,
         requested,
       );
       const achieved: IAutoMovieMotionHumanStrikingHeld.IHandFrame = {
         point: HumanHand.frame(body, posed, side, "grip").point,
-        rotation: posed.get(`${side}Hand`)!.worldRotation,
+        rotation: posed[AutoMovieEngineBoneIndex[`${side}Hand`]]!.worldRotation,
       };
       const actual: IAutoMovieVector3 = StrikingHeld.point(tool, achieved);
       const error: number = AutoMovieEngineVector3.length(

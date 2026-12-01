@@ -1,4 +1,8 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieAffordance,
@@ -11,9 +15,8 @@ import type {
   IAutoMovieMotionHumanWeaponPresent,
   IAutoMovieMotionPropDrive,
   IAutoMovieMotionPropLaunch,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
-  AutoMovieHumanoidBone,
-  IAutoMovieResolvedBone,
 } from "@automovie/interface";
 
 import { HumanSupportFrame } from "../../carrier/internal/HumanSupportFrame";
@@ -51,13 +54,14 @@ export const HumanWeaponPresentFire: IAutoMovieMotionHumanActionLaw<IAutoMovieMo
         context,
         HumanWeaponHeld.held(context),
       );
-      const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
+      const bones: IAutoMovieResolvedBones = poseBones(
         context.body,
         context.entry.pose,
       );
       const entered: IAutoMovieMotionHumanStrikingHeld.IHandFrame = {
         point: HumanHand.frame(context.body, bones, s.tool.side, "grip").point,
-        rotation: bones.get(`${s.tool.side}Hand`)!.worldRotation,
+        rotation:
+          bones[AutoMovieEngineBoneIndex[`${s.tool.side}Hand`]]!.worldRotation,
       };
       // Over a carrier the hand is laid on the chest the carrier holds at
       // the shot's own start, kept where the entry put it on the chest, so
@@ -68,11 +72,12 @@ export const HumanWeaponPresentFire: IAutoMovieMotionHumanActionLaw<IAutoMovieMo
           ? entered
           : HumanWeaponPresentOnChest(
               entered,
-              bones.get("chest")!,
+              bones[AutoMovieEngineBoneIndex.chest]!,
               poseBones(
                 context.body,
-                resolveHumanPosture(context.body, context.carrier.posture(0)).pose,
-              ).get("chest")!,
+                resolveHumanPosture(context.body, context.carrier.posture(0))
+                  .pose,
+              )[AutoMovieEngineBoneIndex.chest]!,
             );
       const rise: number = HumanSkill.quantity(
         context.skill,
@@ -162,14 +167,16 @@ export const HumanWeaponPresentFire: IAutoMovieMotionHumanActionLaw<IAutoMovieMo
         const off: number =
           HumanWeaponPresent.DISPERSION * Math.sqrt(random.float(0));
         const around: number = 360 * random.float(1);
-        const square: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-          AutoMovieEngineQuaternion.fromAxisAngle(bore, around),
-          about,
-        );
-        const direction: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-          AutoMovieEngineQuaternion.fromAxisAngle(square, off),
-          bore,
-        );
+        const square: IAutoMovieVector3 =
+          AutoMovieEngineQuaternion.rotateVector(
+            AutoMovieEngineQuaternion.fromAxisAngle(bore, around),
+            about,
+          );
+        const direction: IAutoMovieVector3 =
+          AutoMovieEngineQuaternion.rotateVector(
+            AutoMovieEngineQuaternion.fromAxisAngle(square, off),
+            bore,
+          );
         const seconds: number = clock.at("strokeStart") + (fired.lock ?? 0);
         launches.push({
           prop: fired.prop,

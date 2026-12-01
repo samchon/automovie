@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineMath,
   AutoMovieEngineMotionSampling,
   AutoMovieEngineQuaternion,
@@ -6,8 +7,8 @@ import {
 } from "@automovie/engine";
 import type {
   AutoMovieHumanLimb,
-  AutoMovieHumanoidBone,
   AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
   AutoMovieMotionHumanChannel,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionLaw,
@@ -20,7 +21,7 @@ import type {
   IAutoMovieMotionHumanTravelCar,
   IAutoMoviePose,
   IAutoMovieQuaternion,
-  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieSwivelSeed,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -551,11 +552,10 @@ export namespace HumanTravelCar {
           const hand: AutoMovieHumanoidBone = `${lead}Hand`;
           const elbow: AutoMovieHumanoidBone = `${lead}LowerArm`;
           const pose: IAutoMoviePose = resolveHumanPosture(body, posture).pose;
-          const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
-            body,
-            pose,
-            new Set([hand, elbow]),
-          );
+          const bones: IAutoMovieResolvedBones = poseBones(body, pose, [
+            hand,
+            elbow,
+          ]);
           const seed: IAutoMovieSwivelSeed | null = readHumanLimbSeed(
             body,
             pose,
@@ -570,20 +570,20 @@ export namespace HumanTravelCar {
                   (t - reaches * duration) /
                     ((holding.from - reaches) * duration),
                 );
-          const carried: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> | undefined =
+          const carried: IAutoMovieResolvedBones | undefined =
             along === 1
               ? undefined
-              : poseBones(
-                  body,
-                  resolveHumanPosture(body, bent).pose,
-                  new Set([hand, elbow]),
-                );
+              : poseBones(body, resolveHumanPosture(body, bent).pose, [
+                  hand,
+                  elbow,
+                ]);
           function toward(bone: AutoMovieHumanoidBone): IAutoMovieVector3 {
-            const entry: IAutoMovieVector3 = bones.get(bone)!.worldPosition;
+            const entry: IAutoMovieVector3 =
+              bones[AutoMovieEngineBoneIndex[bone]]!.worldPosition;
             return carried === undefined
               ? entry
               : AutoMovieEngineVector3.lerp(
-                  carried.get(bone)!.worldPosition,
+                  carried[AutoMovieEngineBoneIndex[bone]]!.worldPosition,
                   entry,
                   along,
                 );
@@ -599,10 +599,10 @@ export namespace HumanTravelCar {
                 point: toward(hand),
                 rotation:
                   carried === undefined
-                    ? bones.get(hand)!.worldRotation
+                    ? bones[AutoMovieEngineBoneIndex[hand]]!.worldRotation
                     : AutoMovieEngineQuaternion.slerp(
-                        carried.get(hand)!.worldRotation,
-                        bones.get(hand)!.worldRotation,
+                        carried[AutoMovieEngineBoneIndex[hand]]!.worldRotation,
+                        bones[AutoMovieEngineBoneIndex[hand]]!.worldRotation,
                         along,
                       ),
                 bend: toward(elbow),
@@ -615,9 +615,7 @@ export namespace HumanTravelCar {
             },
           };
         }
-        function over(
-          posture: IAutoMovieMotionHumanPosture,
-        ): number {
+        function over(posture: IAutoMovieMotionHumanPosture): number {
           const crown: IAutoMovieVector3 = solveHumanTrunkRegion({
             body,
             posture,
@@ -630,10 +628,7 @@ export namespace HumanTravelCar {
         const needs: IGetInDuckNeed[] = [];
         for (let k: number = 0; k <= SAMPLES; ++k) {
           const t: number = (k / SAMPLES) * duration;
-          const posture: IAutoMovieMotionHumanPosture = undocked(
-            t,
-            undefined,
-          );
+          const posture: IAutoMovieMotionHumanPosture = undocked(t, undefined);
           if (over(posture) <= 0) continue;
 
           // This sample's trials change only the bowing joints' flexion.
@@ -791,11 +786,7 @@ export namespace HumanTravelCar {
             projection?: IAutoMovieMotionHumanPosture.Projection,
           ): IAutoMovieMotionHumanPosture => {
             const at: number = Math.min(duration, Math.max(0, t));
-            return ducked(
-              undocked(at, channels, projection),
-              duck(at),
-              at,
-            );
+            return ducked(undocked(at, channels, projection), duck(at), at);
           },
         };
         return plan;
@@ -826,10 +817,7 @@ function bowed(
 ): IAutoMovieMotionHumanPosture {
   const joints: IAutoMovieMotionHumanPosture["joints"] = { ...posture.joints };
   for (const bone of HumanTravelCar.BOW) {
-    const limit: number | null = humanRangeLimit(
-      bone,
-      "flexion",
-    );
+    const limit: number | null = humanRangeLimit(bone, "flexion");
     if (limit === null) continue;
     const angles: readonly [number, number, number] = joints[bone] ?? [0, 0, 0];
     joints[bone] = [

@@ -16,6 +16,7 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import { carryHumanPosture } from "../../posture/internal/carryHumanPosture";
 import { HumanCarriedAct } from "./HumanCarriedAct";
 import { HumanCarriedData } from "./HumanCarriedData";
+import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 
 /*
  * Being carried by another person: on the back, in the arms or over a shoulder.
@@ -68,9 +69,9 @@ export namespace HumanCarried {
         function frame(
           at: number,
         ): IAutoMovieMotionHumanCarryHumanPosture.IFrame {
-          const resolved: IAutoMovieResolvedBone | undefined = carrier
-            .bones(context.start + at)
-            .get(bone);
+          const resolved: IAutoMovieResolvedBone | undefined = carrier.bones(
+            context.start + at,
+          )[AutoMovieEngineBoneIndex[bone]];
           if (resolved === undefined)
             throw new AutoMovieMotionHumanRefusal({
               kind: "parameter",

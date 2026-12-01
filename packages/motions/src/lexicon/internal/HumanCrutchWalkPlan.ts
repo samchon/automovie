@@ -3,7 +3,6 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
-  AutoMovieHumanoidBone,
   AutoMovieHumanSide,
   AutoMovieMotionHumanChannel,
   IAutoMovieAffordance,
@@ -16,7 +15,7 @@ import type {
   IAutoMovieMotionHumanFoot,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanSupport,
-  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -49,9 +48,14 @@ export function HumanCrutchWalkPlan(
     params.pattern ?? "threePoint";
   const injured: AutoMovieHumanSide = params.injured ?? "left";
   const sound: AutoMovieHumanSide = injured === "left" ? "right" : "left";
-  const timing: crutchWalkTrajectory.IClock = crutchWalkTrajectory.clock(params);
+  const timing: crutchWalkTrajectory.IClock =
+    crutchWalkTrajectory.clock(params);
   const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
-  const ground: number = prepareHumanFootPoint(body, sound, "sole")({
+  const ground: number = prepareHumanFootPoint(
+    body,
+    sound,
+    "sole",
+  )({
     ankle: context.entry.feet[sound].ankle,
     rotation: context.entry.feet[sound].rotation,
   }).y;
@@ -59,19 +63,16 @@ export function HumanCrutchWalkPlan(
     const subject: string = side === "left" ? params.left : params.right;
     const read: ReturnType<typeof context.prop> = context.prop(subject);
     const start: IAutoMovieRigidTransform = read.frame(context.start);
-    const { grip, tip }: crutchWalkTrajectory.ISites = crutchWalkTrajectory.stagedSites(
-      side,
-      subject,
-      start,
-      read.prop.affordances ?? [],
-      ground,
-    );
-    const moves: crutchWalkTrajectory.IAdvance[] = crutchWalkTrajectory.advances(
-      start,
-      params,
-      timing,
-      tip,
-    );
+    const { grip, tip }: crutchWalkTrajectory.ISites =
+      crutchWalkTrajectory.stagedSites(
+        side,
+        subject,
+        start,
+        read.prop.affordances ?? [],
+        ground,
+      );
+    const moves: crutchWalkTrajectory.IAdvance[] =
+      crutchWalkTrajectory.advances(start, params, timing, tip);
     return {
       start,
       tip,
@@ -139,10 +140,7 @@ export function HumanCrutchWalkPlan(
   // heel and its ball, the foot's bear point (its toes' joint) lies along
   // the heading: read once on the entry's displayed sockets
   // (`humanFootSockets`).
-  const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
-    body,
-    context.entry.pose,
-  );
+  const bones: IAutoMovieResolvedBones = poseBones(body, context.entry.pose);
   const ahead: readonly number[] = feet.map(
     (side: AutoMovieHumanSide): number => {
       const [heel, ball]: IAutoMovieMotionHumanFoot.ISocket[] =

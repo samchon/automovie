@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineKinematics,
   AutoMovieEngineMath,
   AutoMovieEnginePhysics,
@@ -20,6 +21,7 @@ import type {
   IAutoMoviePose,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieResult,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
@@ -75,13 +77,19 @@ export function prepareCoupledMount(
   const hips = poseBones(
     body,
     source,
-    new Set<AutoMovieHumanoidBone>(
-      treads.flatMap<AutoMovieHumanoidBone>(({ side, candidate }) => [
+    treads
+      .flatMap<AutoMovieHumanoidBone>(({ side, candidate }) => [
         `${side}UpperLeg`,
         `${side}Foot`,
         candidate.anchor.bone,
-      ]),
-    ),
+      ])
+      .filter(
+        (
+          value: AutoMovieHumanoidBone,
+          at: number,
+          list: readonly AutoMovieHumanoidBone[],
+        ): boolean => list.indexOf(value) === at,
+      ),
   );
   const anchors = treads.map((tread) => prepareAnkle(tread, hips));
   const targets = treads.map<IAutoMovieMotionHumanBodyFitTypes.ITarget>(
@@ -91,9 +99,7 @@ export function prepareCoupledMount(
       frame,
       goal: {
         ...candidate.anchor.material,
-        y:
-          candidate.anchor.material.y +
-          HUMAN_BODY_FIT_REQUIRED_TOLERANCE / 2,
+        y: candidate.anchor.material.y + HUMAN_BODY_FIT_REQUIRED_TOLERANCE / 2,
       },
       required: true,
     }),
@@ -103,7 +109,8 @@ export function prepareCoupledMount(
   const limbs: IAutoMovieMotionHumanPosture["limbs"] = {};
   for (const { side, ankle, frame } of anchors) {
     const name: "leftLeg" | "rightLeg" = `${side}Leg`;
-    const hip: IAutoMovieResolvedBone | undefined = hips.get(`${side}UpperLeg`);
+    const hip: IAutoMovieResolvedBone | undefined =
+      hips[AutoMovieEngineBoneIndex[`${side}UpperLeg`]];
     if (hip === undefined)
       return { success: false, reason: `the rig has no ${side} hip` };
     const joint = AutoMovieEngineVector3.add(hip.worldPosition, advance);
@@ -138,7 +145,7 @@ export function prepareCoupledMount(
   }
   const placed = resolveHumanPosture(body, { ...preferred, root, limbs }).pose;
   const start = resolvedJoints({ ...preferred, root }, placed);
-  const legs: ReadonlySet<AutoMovieHumanoidBone> = new Set([
+  const legs: readonly AutoMovieHumanoidBone[] = [
     "leftUpperLeg",
     "leftLowerLeg",
     "rightUpperLeg",
@@ -147,7 +154,7 @@ export function prepareCoupledMount(
     "leftToes",
     "rightFoot",
     "rightToes",
-  ]);
+  ];
   const exterior: IAutoMovieMotionHumanColliders.IExternal[] =
     support.shapes.map((shape: IAutoMoviePhysicalShape) => ({
       subject: support.subject,
@@ -182,7 +189,13 @@ export function prepareCoupledMount(
       ],
     };
   });
-  const subjectBones = new Set([...legs, seatSocket.bone]);
+  const subjectBones = [...legs, seatSocket.bone].filter(
+    (
+      value: AutoMovieHumanoidBone,
+      at: number,
+      list: readonly AutoMovieHumanoidBone[],
+    ): boolean => list.indexOf(value) === at,
+  );
   // The arm trajectory uses the resolved legs when it is prepared afterwards.
   const problem: IAutoMovieMotionHumanBodyFitTypes.IProps = {
     body,
@@ -193,7 +206,7 @@ export function prepareCoupledMount(
       (variable) =>
         variable.kind === "place" ||
         (variable.kind === "heading" && variable.axis === "pitch") ||
-        (variable.kind === "angle" && legs.has(variable.bone)),
+        (variable.kind === "angle" && legs.includes(variable.bone)),
     ),
     exterior: {
       bones: subjectBones,
@@ -248,15 +261,11 @@ export function prepareCoupledMount(
 
   const posture = first.posture;
   const shown: IAutoMoviePose = resolveHumanPosture(body, posture).pose;
-  const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
-    body,
-    shown,
-    subjectBones,
-  );
+  const bones: IAutoMovieResolvedBones = poseBones(body, shown, subjectBones);
   const pelvisFrame: IAutoMovieRigidTransform = {
     position: AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePoint(
       seatSocket,
-      bones.get(seatSocket.bone)!,
+      bones[AutoMovieEngineBoneIndex[seatSocket.bone]]!,
     ),
     rotation: support.seat.frame.rotation,
   };
@@ -381,13 +390,10 @@ function admittedFit(
 /*
  * Recover the ankle from the real witness, which can belong to the toes.
  */
-function prepareAnkle(
-  tread: ITread,
-  bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
-): IAnchor {
+function prepareAnkle(tread: ITread, bones: IAutoMovieResolvedBones): IAnchor {
   const { side, frame, candidate } = tread;
-  const foot = bones.get(`${side}Foot`)!;
-  const bone = bones.get(candidate.anchor.bone)!;
+  const foot = bones[AutoMovieEngineBoneIndex[`${side}Foot`]]!;
+  const bone = bones[AutoMovieEngineBoneIndex[candidate.anchor.bone]]!;
   const footLocal = AutoMovieEngineRigidTransform.relative(
     { position: foot.worldPosition, rotation: foot.worldRotation },
     { position: bone.worldPosition, rotation: bone.worldRotation },
@@ -431,7 +437,7 @@ function supportedReach(
   body: IAutoMovieMotionHumanBody,
   support: prepareMountMaterialSeat.IContext,
   feet: readonly IAnchor[],
-  bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
+  bones: IAutoMovieResolvedBones,
 ): IAutoMovieVector3 {
   type Interval = readonly [number, number];
   const direction = AutoMovieEngineQuaternion.rotateVector(
@@ -447,7 +453,7 @@ function supportedReach(
   for (const { side, ankle } of feet) {
     const difference = AutoMovieEngineVector3.subtract(
       ankle.position,
-      bones.get(`${side}UpperLeg`)!.worldPosition,
+      bones[AutoMovieEngineBoneIndex[`${side}UpperLeg`]]!.worldPosition,
     );
     const along = AutoMovieEngineVector3.dot(direction, difference);
     const across = Math.max(
@@ -521,7 +527,10 @@ function supports(
   footholds: readonly IAutoMovieVector3[],
 ): boolean {
   const deck = {
-    pose: AutoMovieEngineRigidTransform.relative(material.seat.frame, material.frame),
+    pose: AutoMovieEngineRigidTransform.relative(
+      material.seat.frame,
+      material.frame,
+    ),
     shape: material.seat.deck,
   };
   const hips = placed.filter(
@@ -642,10 +651,8 @@ function tread(
   const { affordance, frame } = support.treads[side];
   if (affordance.width === undefined || affordance.depth === undefined)
     return undefined;
-  const local: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.relative(
-    frame,
-    support.frame,
-  );
+  const local: IAutoMovieRigidTransform =
+    AutoMovieEngineRigidTransform.relative(frame, support.frame);
   const width: number = affordance.width;
   const depth: number = affordance.depth;
   // Named dimensions and placed solid differ only by rigid-frame roundoff.
@@ -687,7 +694,7 @@ function admitted(
   body: IAutoMovieMotionHumanBody,
   tread: ITread,
   pose: IAutoMoviePose,
-  bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
+  bones: IAutoMovieResolvedBones,
   witness:
     | IAutoMovieMotionHumanBodyFitTypes.IExteriorContactResidual
     | undefined,
@@ -695,8 +702,13 @@ function admitted(
   if (witness === undefined) return undefined;
   const { side, frame, plate } = tread;
   const footBone = side === "left" ? "leftFoot" : "rightFoot";
-  const foot = bones.get(footBone)!;
-  const knee = bones.get(side === "left" ? "leftLowerLeg" : "rightLowerLeg")!;
+  const foot = bones[AutoMovieEngineBoneIndex[footBone]]!;
+  const knee =
+    bones[
+      AutoMovieEngineBoneIndex[
+        side === "left" ? "leftLowerLeg" : "rightLowerLeg"
+      ]
+    ]!;
   const local = AutoMovieEngineQuaternion.rotateVector(
     AutoMovieEngineQuaternion.inverse(frame.rotation),
     AutoMovieEngineVector3.subtract(witness.pointB, frame.position),
@@ -715,7 +727,8 @@ function admitted(
     AutoMovieEngineQuaternion.rotateVector(frame.rotation, top),
   );
   if (
-    AutoMovieEngineVector3.distance(witness.pointA, bearing) > HUMAN_FOOT_BEARING
+    AutoMovieEngineVector3.distance(witness.pointA, bearing) >
+    HUMAN_FOOT_BEARING
   )
     return undefined;
   const seed = readHumanLimbSeed(

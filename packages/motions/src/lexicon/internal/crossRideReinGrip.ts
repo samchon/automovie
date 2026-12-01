@@ -1,4 +1,8 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -57,7 +61,9 @@ export function crossRideReinGrip(
     posture,
     grip,
   ).rotation!;
-  const normal: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(grip.normal);
+  const normal: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
+    grip.normal,
+  );
   if (shown !== undefined) {
     // The hand's turn as the law before asked it, its arm's goal, so the hold continues that goal exactly; the displayed hand where it gave none.
     const asked: IAutoMovieQuaternion | undefined =
@@ -65,11 +71,8 @@ export function crossRideReinGrip(
     const bone: AutoMovieHumanoidBone = `${side}Hand`;
     const turned: IAutoMovieQuaternion =
       asked ??
-      poseBones(
-        body,
-        shown.pose,
-        new Set<AutoMovieHumanoidBone>([bone]),
-      ).get(bone)!.worldRotation;
+      poseBones(body, shown.pose, [bone])[AutoMovieEngineBoneIndex[bone]]!
+        .worldRotation;
     const delta: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
       turned,
       AutoMovieEngineQuaternion.inverse(square),

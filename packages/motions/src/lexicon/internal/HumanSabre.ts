@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineMotionSampling,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
@@ -147,7 +148,7 @@ function planHumanSabre(context: Context): IAutoMovieMotionHumanActionPlan {
       HUMAN_BONES_RIGHT_SHOULDER,
     ).pose,
     HUMAN_BONES_RIGHT_SHOULDER,
-  ).get("rightUpperArm")!.worldPosition;
+  )[AutoMovieEngineBoneIndex.rightUpperArm]!.worldPosition;
   const arm: number = m.upperArm + m.forearm;
   function row(
     parts: IAutoMovieMotionHumanSword.IParts,

@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
@@ -48,12 +49,14 @@ export namespace HumanWeaponHeld {
    * How the hand holds the weapon at an action's start, by the points it is
    * read at (`StrikingHeld`).
    */
-  export function held(context: Pick<
-        IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanWeaponPresent.IWield>,
-        HeldContext
-      >): ((
-      points: IAutoMovieMotionHumanStrikingHeld.IPoints,
-    ) => IAutoMovieMotionHumanStrikingHeld.ITool) {
+  export function held(
+    context: Pick<
+      IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanWeaponPresent.IWield>,
+      HeldContext
+    >,
+  ): (
+    points: IAutoMovieMotionHumanStrikingHeld.IPoints,
+  ) => IAutoMovieMotionHumanStrikingHeld.ITool {
     return (
       points: IAutoMovieMotionHumanStrikingHeld.IPoints,
     ): IAutoMovieMotionHumanStrikingHeld.ITool =>
@@ -200,7 +203,7 @@ export namespace HumanWeaponHeld {
     const shoulder: IAutoMovieVector3 = resolveHumanTrunk(
       context.body,
       posture,
-    ).get(`${other}UpperArm`)!.worldPosition;
+    )[AutoMovieEngineBoneIndex[`${other}UpperArm`]]!.worldPosition;
     const axis: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
       pose.rotation,
       s.tool.axis,

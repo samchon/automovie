@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineKinematics,
   AutoMovieEngineQuaternion,
   AutoMovieEngineRigidTransform,
@@ -6,7 +7,6 @@ import {
 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
-  AutoMovieHumanoidBone,
   IAutoMovieAffordance,
   IAutoMovieHumanoidSurfaces,
   IAutoMovieMotionHumanActionContext,
@@ -16,7 +16,7 @@ import type {
   IAutoMovieMotionHumanSeated,
   IAutoMoviePhysicalShape,
   IAutoMoviePhysicalShapeBox,
-  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -147,7 +147,8 @@ export namespace prepareMountMaterialSeat {
     const body: IBound | undefined = bind(source, seat, final, true, state);
     if (body === undefined) return undefined;
     const frame: IAutoMovieRigidTransform =
-      body.frame ?? AutoMovieEngineRigidTransform.parent(body.seat.frame, body.named);
+      body.frame ??
+      AutoMovieEngineRigidTransform.parent(body.seat.frame, body.named);
     function site(affordance: IAutoMovieAffordance): ISite {
       return {
         affordance,
@@ -248,10 +249,11 @@ function bind(
     position: surface.frame.translation,
     rotation: surface.frame.rotation,
   };
-  const local: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.relative(
-    named,
-    PrepareMountMaterialSeatData.MODEL,
-  );
+  const local: IAutoMovieRigidTransform =
+    AutoMovieEngineRigidTransform.relative(
+      named,
+      PrepareMountMaterialSeatData.MODEL,
+    );
   const halfWidth: number = surface.width / 2;
   const depth: number = surface.depth;
   const deck: SeatBox | undefined = shapes.find(
@@ -267,16 +269,15 @@ function bind(
   const posture: IAutoMovieMotionHumanPosture = { ...final(), limbs: {} };
   const socket: IAutoMovieHumanoidSurfaces.IFrame =
     context.body.surfaces.sockets.seat;
-  const bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
-    poseBones(
-      context.body,
-      resolveHumanPosture(context.body, posture).pose,
-      new Set<AutoMovieHumanoidBone>([socket.bone]),
-    );
+  const bones: IAutoMovieResolvedBones = poseBones(
+    context.body,
+    resolveHumanPosture(context.body, posture).pose,
+    [socket.bone],
+  );
   const point: IAutoMovieVector3 =
     AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePoint(
       socket,
-      bones.get(socket.bone)!,
+      bones[AutoMovieEngineBoneIndex[socket.bone]]!,
     );
   const basis: IAutoMovieRigidTransform = {
     position: point,
@@ -289,10 +290,8 @@ function bind(
     (
       part: IAutoMovieMotionHumanColliders.IPlaced,
     ): prepareMountSeat.ISolid[] => {
-      const pose: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.relative(
-        basis,
-        part.pose,
-      );
+      const pose: IAutoMovieRigidTransform =
+        AutoMovieEngineRigidTransform.relative(basis, part.pose);
       return part.shapes.map(
         (shape: IAutoMoviePhysicalShape): prepareMountSeat.ISolid => ({
           pose,

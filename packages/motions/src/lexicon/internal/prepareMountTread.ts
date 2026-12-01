@@ -1,13 +1,14 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineKinematics,
   AutoMovieEngineMath,
   AutoMovieEnginePhysicalPlanarPolygon,
   AutoMovieEnginePhysics,
+  type AutoMovieEnginePhysicsContactTypes,
+  type AutoMovieEnginePhysicsGjkTypes,
   AutoMovieEngineQuaternion,
   AutoMovieEngineRigidTransform,
   AutoMovieEngineVector3,
-  type AutoMovieEnginePhysicsContactTypes,
-  type AutoMovieEnginePhysicsGjkTypes,
 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
@@ -21,6 +22,7 @@ import type {
   IAutoMoviePose,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -85,13 +87,12 @@ export function prepareMountTread(
 
   const socket: IAutoMovieHumanoidSurfaces.IFrame =
     body.surfaces.sockets[side === "left" ? "ballLeft" : "ballRight"];
-  const bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
-    poseBones(
-      body,
-      pose,
-      new Set<AutoMovieHumanoidBone>([socket.bone, `${side}Toes`]),
-    );
-  const foot: IAutoMovieResolvedBone = bones.get(socket.bone)!;
+  const bones: IAutoMovieResolvedBones = poseBones(body, pose, [
+    socket.bone,
+    `${side}Toes`,
+  ]);
+  const foot: IAutoMovieResolvedBone =
+    bones[AutoMovieEngineBoneIndex[socket.bone]]!;
   const reference: IAutoMovieRigidTransform = {
     position: AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePoint(
       socket,
@@ -109,10 +110,11 @@ export function prepareMountTread(
   const proposed: IAutoMovieRigidTransform = { position: ball, rotation };
   const actors: ICell[] = HumanColliderPlacement(body, bones).flatMap(
     (part: IAutoMovieMotionHumanColliders.IPlaced): ICell[] => {
-      const pose: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.compose(
-        proposed,
-        AutoMovieEngineRigidTransform.relative(reference, part.pose),
-      );
+      const pose: IAutoMovieRigidTransform =
+        AutoMovieEngineRigidTransform.compose(
+          proposed,
+          AutoMovieEngineRigidTransform.relative(reference, part.pose),
+        );
       return part.shapes.map(
         (shape: IAutoMoviePhysicalShape): ICell => ({
           bone: part.bone,
@@ -138,13 +140,16 @@ export function prepareMountTread(
         onPlate(actor, plate, ball, shift, precision);
       if (witness === undefined) continue;
 
-      const owner: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.compose(
-        { position: ball, rotation },
-        AutoMovieEngineRigidTransform.relative(
-          reference,
-          AutoMovieEngineRigidTransform.bone(bones.get(actor.bone)!),
-        ),
-      );
+      const owner: IAutoMovieRigidTransform =
+        AutoMovieEngineRigidTransform.compose(
+          { position: ball, rotation },
+          AutoMovieEngineRigidTransform.relative(
+            reference,
+            AutoMovieEngineRigidTransform.bone(
+              bones[AutoMovieEngineBoneIndex[actor.bone]]!,
+            ),
+          ),
+        );
       return [
         {
           ball,

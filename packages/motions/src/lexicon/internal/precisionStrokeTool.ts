@@ -1,14 +1,17 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
-  AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanHeld,
   IAutoMovieMotionHumanStrikingBlade,
   IAutoMovieMotionHumanStrikingHeld,
   IAutoMoviePose,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
-  IAutoMovieResolvedBone,
 } from "@automovie/interface";
 
 import { HumanHand } from "../../posture/internal/HumanHand";
@@ -65,7 +68,10 @@ export function precisionStrokeTool(
           axis: AutoMovieEngineVector3.normalize(
             AutoMovieEngineVector3.subtract(
               read.axis,
-              AutoMovieEngineVector3.scale(face, AutoMovieEngineVector3.dot(read.axis, face)),
+              AutoMovieEngineVector3.scale(
+                face,
+                AutoMovieEngineVector3.dot(read.axis, face),
+              ),
             ),
           ),
           edge: face,
@@ -120,13 +126,13 @@ function palm(
   side: AutoMovieHumanSide,
   entry: IAutoMoviePose,
 ): IAutoMovieVector3 {
-  const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
-    body,
-    entry,
-    new Set<AutoMovieHumanoidBone>([`${side}Hand`]),
-  );
+  const bones: IAutoMovieResolvedBones = poseBones(body, entry, [
+    `${side}Hand`,
+  ]);
   return AutoMovieEngineQuaternion.rotateVector(
-    AutoMovieEngineQuaternion.inverse(bones.get(`${side}Hand`)!.worldRotation),
+    AutoMovieEngineQuaternion.inverse(
+      bones[AutoMovieEngineBoneIndex[`${side}Hand`]]!.worldRotation,
+    ),
     HumanHand.frame(body, bones, side, "palm").normal,
   );
 }

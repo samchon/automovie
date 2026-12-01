@@ -41,7 +41,7 @@ export class HumanMountedTimeline {
    */
   public constructor(
     private readonly figures: readonly IAutoMovieMotionHumanMounted.IFigure[],
-    private readonly gripped: ReadonlySet<AutoMovieHumanSide> = new Set(),
+    private readonly gripped: readonly AutoMovieHumanSide[] = [],
   ) {
     const starts: number[] = [];
     const arrivals: number[] = [];
@@ -93,7 +93,7 @@ export class HumanMountedTimeline {
     const was: boolean =
       index > 0
         ? this.figures[index - 1]!.supports?.[`${side}Hand`] !== undefined
-        : this.gripped.has(side);
+        : this.gripped.includes(side);
     return now ? (was ? 1 : share) : was ? 1 - share : 0;
   }
 
@@ -106,7 +106,7 @@ export class HumanMountedTimeline {
    */
   public windows(
     members: readonly ReadonlyMap<string, IAutoMovieMotionHumanContactWindow>[],
-    entry: ReadonlySet<string>,
+    entry: readonly string[],
   ): IAutoMovieMotionHumanContactWindow[] {
     const out: IAutoMovieMotionHumanContactWindow[] = [];
     const open: Map<string, number> = new Map();
@@ -132,7 +132,9 @@ export class HumanMountedTimeline {
           if (!open.has(key))
             open.set(
               key,
-              i === 0 && entry.has(key) ? 0 : this.arrivals[i]! / this.duration,
+              i === 0 && entry.includes(key)
+                ? 0
+                : this.arrivals[i]! / this.duration,
             );
       },
     );

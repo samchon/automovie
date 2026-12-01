@@ -1,17 +1,17 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineMotionSampling,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
-  AutoMovieHumanoidBone,
   IAutoMovieAffordance,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanHeld,
   IAutoMoviePose,
   IAutoMovieQuaternion,
-  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -224,11 +224,7 @@ export namespace crutchSitPath {
   ): IAutoMovieVector3 {
     return HumanHand.frame(
       body,
-      poseBones(
-        body,
-        pose,
-        HumanHand.frameBones(body, side, "grip"),
-      ),
+      poseBones(body, pose, HumanHand.frameBones(body, side, "grip")),
       side,
       "grip",
     ).point;
@@ -296,13 +292,13 @@ export namespace crutchSitPath {
     frame: IAutoMovieRigidTransform,
     affordances: readonly IAutoMovieAffordance[],
   ): IAutoMovieMotionHumanHeld.IHeld {
-    const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
+    const bones: IAutoMovieResolvedBones = poseBones(
       body,
       pose,
       HumanHand.frameBones(body, side, "grip"),
     );
     const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
-      bones.get(`${side}Hand`)!.worldRotation,
+      bones[AutoMovieEngineBoneIndex[`${side}Hand`]]!.worldRotation,
     );
     return {
       prop,

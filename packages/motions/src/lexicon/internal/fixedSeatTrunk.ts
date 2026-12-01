@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineDefaultHumanoidRom,
   AutoMovieEngineRomTolerance,
   AutoMovieEngineVector3,
@@ -11,9 +12,9 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
   IAutoMoviePose,
-  IAutoMovieResolvedBone,
-  IAutoMovieVector3,
+  IAutoMovieResolvedBones,
   IAutoMovieSkeletonPoseResolution,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { HUMAN_BONES_SHOULDERS } from "../../posture/internal/HUMAN_BONES_SHOULDERS";
@@ -35,7 +36,7 @@ export function fixedSeatTrunk(
   const twists: IVariable[] = [];
   for (const bone of TRUNK) {
     const limit: OptionalLimit =
-      body.bones.get(bone)?.constraint ??
+      body.bones[AutoMovieEngineBoneIndex[bone]]?.constraint ??
       AutoMovieEngineDefaultHumanoidRom[bone];
     if (
       !limit ||
@@ -61,11 +62,11 @@ export function fixedSeatTrunk(
   const entry: Joints = {};
   for (const shoulder of HUMAN_BONES_SHOULDERS) {
     let ancestor: AutoMovieHumanoidBone | null | undefined =
-      body.bones.get(shoulder)?.parent;
+      body.bones[AutoMovieEngineBoneIndex[shoulder]]?.parent;
     while (ancestor) {
       const row: Angles | undefined = posture.joints[ancestor];
       if (row !== undefined) entry[ancestor] = row;
-      ancestor = body.bones.get(ancestor)?.parent;
+      ancestor = body.bones[AutoMovieEngineBoneIndex[ancestor]]?.parent;
     }
   }
   const read: IAutoMovieSkeletonPoseResolution.ITupleReader =
@@ -81,15 +82,13 @@ export function fixedSeatTrunk(
     joints: {},
   };
   function squared(): Pair {
-    const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = read(
-      source.joints,
-    )(root);
+    const bones: IAutoMovieResolvedBones = read(source.joints)(root);
     const left: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-      bones.get("leftUpperArm")!.worldPosition,
+      bones[AutoMovieEngineBoneIndex.leftUpperArm]!.worldPosition,
       sites.left,
     );
     const right: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-      bones.get("rightUpperArm")!.worldPosition,
+      bones[AutoMovieEngineBoneIndex.rightUpperArm]!.worldPosition,
       sites.right,
     );
     return [

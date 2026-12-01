@@ -1,12 +1,12 @@
 import type {
   AutoMovieHumanSide,
-  AutoMovieHumanoidBone,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionLaw,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanBikeTransfer,
   IAutoMovieMotionHumanContactWindow,
   IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -21,6 +21,7 @@ import { HumanBikeTransferData } from "./HumanBikeTransferData";
 import { HumanMountOff } from "./HumanMountOff";
 import { humanBikeTransferLine } from "./humanBikeTransferLine";
 import { prepareHumanFootSole } from "../../posture/internal/prepareHumanFootSole";
+import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 
 /*
  * Enter or leave the same stopped bicycle at a race boundary, using the
@@ -173,14 +174,16 @@ function planHumanBikeTransfer(
     bone: IAutoMovieResolvedBone,
   ): boolean {
     return beyond(
-      prepareHumanFootSole(body, side)({
+      prepareHumanFootSole(
+        body,
+        side,
+      )({
         ankle: bone.worldPosition,
         rotation: bone.worldRotation,
       }),
     );
   }
-  const entryBones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
-    poseBones(body, entry.pose);
+  const entryBones: IAutoMovieResolvedBones = poseBones(body, entry.pose);
   const plants: number[] = [];
   for (const side of HumanBikeTransferData.SIDES) {
     const part: `${typeof side}Foot` = `${side}Foot`;
@@ -191,7 +194,7 @@ function planHumanBikeTransfer(
           (support): boolean =>
             support.part === part && support.support.kind !== "ground",
         ) &&
-        qualifies(side, entryBones.get(part)!)
+        qualifies(side, entryBones[AutoMovieEngineBoneIndex[part]]!)
       )
         plants.push(0);
       continue;
@@ -206,12 +209,13 @@ function planHumanBikeTransfer(
           window.to === 1,
       );
     if (landing === undefined) continue;
-    const achieved: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
-      poseBones(
-        body,
-        resolveHumanPosture(body, plan.posture(landing.from * plan.duration)).pose,
-      );
-    if (qualifies(side, achieved.get(part)!)) plants.push(landing.from);
+    const achieved: IAutoMovieResolvedBones = poseBones(
+      body,
+      resolveHumanPosture(body, plan.posture(landing.from * plan.duration))
+        .pose,
+    );
+    if (qualifies(side, achieved[AutoMovieEngineBoneIndex[part]]!))
+      plants.push(landing.from);
   }
   const plant: number = Math.min(...plants);
   if (plant === Infinity)

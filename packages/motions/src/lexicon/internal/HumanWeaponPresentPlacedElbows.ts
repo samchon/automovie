@@ -1,4 +1,8 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieMotionHumanChannel,
@@ -46,14 +50,14 @@ export function HumanWeaponPresentPlacedElbows(
         body,
         posture,
       );
-      const chest: IAutoMovieQuaternion = trunk.get("chest")!.worldRotation;
+      const chest: IAutoMovieQuaternion =
+        trunk[AutoMovieEngineBoneIndex.chest]!.worldRotation;
       const limbs: IAutoMovieMotionHumanPosture["limbs"] = { ...posture.limbs };
       for (const arm of sides) {
         const goal: IAutoMovieHumanLimbGoal | undefined = limbs[`${arm}Arm`];
         if (goal === undefined || goal.rotation === undefined) continue;
-        const shoulder: IAutoMovieVector3 = trunk.get(
-          `${arm}UpperArm`,
-        )!.worldPosition;
+        const shoulder: IAutoMovieVector3 =
+          trunk[AutoMovieEngineBoneIndex[`${arm}UpperArm`]]!.worldPosition;
         const wrist: IAutoMovieVector3 = HumanHand.place(
           body,
           arm,
