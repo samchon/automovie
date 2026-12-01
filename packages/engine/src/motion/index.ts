@@ -56,3 +56,10 @@ export * from "./AutoMovieEngineHumanoidLegChains";
 export * from "./AutoMovieEngineLocomoteGroundEpsilon";
 export * from "./AutoMovieEnginePlantResidualEpsilon";
 export * from "./AutoMovieEngineMotionBallistic";
+
+// Path geometry, body attitude and the records every kernel returns.
+export * from "./AutoMovieEngineMotionPath";
+export * from "./AutoMovieEngineMotionAttitude";
+export type * from "./IAutoMovieEngineMotionPlan";
+export type * from "./IAutoMovieEnginePrepared";
+export type * from "./IAutoMovieEngineRefusal";
