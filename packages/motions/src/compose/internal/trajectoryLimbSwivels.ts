@@ -1,7 +1,6 @@
 import { AutoMovieEngineHingedArmSwivel } from "@automovie/engine";
 import type {
   AutoMovieHumanLimb,
-  AutoMovieHumanoidBone,
   IAutoMovieMotionHumanArmAngles,
   IAutoMovieMotionHumanArmTrajectory,
   IAutoMovieMotionHumanPosture,
@@ -41,26 +40,6 @@ import {
  * keeps the goals and places each limb in closed form at the trajectory's swivel
  * (`IAutoMovieSwivelNear.prescribed`, `trajectoryLimbSwivelsSwivels`).
  */
-
-/*
- * The bones a limb's fit writes, in chain order, its end joint third.
- * Parameter limb: The limb.
- * Returns: The upper and lower segment, the end joint, and a leg's toes.
- */
-export function trajectoryLimbSwivelsChain(
-  limb: AutoMovieHumanLimb,
-): readonly AutoMovieHumanoidBone[] {
-  switch (limb) {
-    case "leftArm":
-      return ["leftUpperArm", "leftLowerArm", "leftHand"];
-    case "rightArm":
-      return ["rightUpperArm", "rightLowerArm", "rightHand"];
-    case "leftLeg":
-      return ["leftUpperLeg", "leftLowerLeg", "leftFoot", "leftToes"];
-    case "rightLeg":
-      return ["rightUpperLeg", "rightLowerLeg", "rightFoot", "rightToes"];
-  }
-}
 
 /*
  * The swivel-and-branch trajectory of a plan's limb goals, for a display that

@@ -12,7 +12,8 @@ import { humanTouchEffectorPad } from "../../compose/internal/AutoMovieMotionHum
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { HumanTrunk } from "./HumanTrunk";
+import { humanTrunkRegion, prepareHumanTrunkRegion, prepareHumanTrunkResolve, resolveHumanTrunk } from "../../compose/internal/HumanTrunk";
+import type { IHumanTrunkSurface } from "../../compose/internal/HumanTrunk";
 import { gestureSignal } from "./gestureSignal";
 import type { gestureStroke } from "./gestureStroke";
 
@@ -54,7 +55,7 @@ export namespace gestureTouch {
         side,
         kind,
         reach: pointingReach(body, side),
-        point: HumanTrunk.prepareResolve(body, POINT_FRAMES[side]),
+        point: prepareHumanTrunkResolve(body, POINT_FRAMES[side]),
       };
     if (
       kind !== "touchFace" &&
@@ -68,7 +69,7 @@ export namespace gestureTouch {
       side,
       kind,
       padding: padding(body, side),
-      region: { name, read: HumanTrunk.prepareRegion(body, name) },
+      region: { name, read: prepareHumanTrunkRegion(body, name) },
     };
   }
 
@@ -105,7 +106,7 @@ export namespace gestureTouch {
     /*
      * The eye and shoulder reader of a pointing hand.
      */
-    readonly point?: ReturnType<typeof HumanTrunk.prepareResolve>;
+    readonly point?: ReturnType<typeof prepareHumanTrunkResolve>;
 
     /*
      * The self-touch region's reader.
@@ -140,9 +141,9 @@ export namespace gestureTouch {
       side,
       "point",
     );
-    const bones: ReturnType<typeof HumanTrunk.resolve> =
+    const bones: ReturnType<typeof resolveHumanTrunk> =
       fixed?.point === undefined
-        ? HumanTrunk.resolve(
+        ? resolveHumanTrunk(
             body,
             input.base,
             undefined,
@@ -206,9 +207,9 @@ export namespace gestureTouch {
       side,
       kind,
     );
-    const surface: HumanTrunk.ISurface =
+    const surface: IHumanTrunkSurface =
       fixed?.region === undefined || fixed.region.name !== region
-        ? HumanTrunk.region(body, input.base, region, input.resolution)
+        ? humanTrunkRegion(body, input.base, region, input.resolution)
         : fixed.region.read(input.base, input.resolution);
     const up: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
       AutoMovieEngineVector3.subtract(
@@ -266,7 +267,7 @@ type TouchKind = "touchFace" | "pushGlasses" | "scratchHead";
  */
 type IPreparedRegion = {
   name: AutoMovieHumanoidRegion;
-  read: ReturnType<typeof HumanTrunk.prepareRegion>;
+  read: ReturnType<typeof prepareHumanTrunkRegion>;
 };
 
 /*

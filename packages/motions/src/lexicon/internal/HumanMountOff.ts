@@ -35,7 +35,11 @@ import { prepareSeatedPalms } from "../../everyday/internal/prepareSeatedPalms";
 import { seated } from "../../everyday/internal/seated";
 import { walk } from "../../compose/locomotion/walk";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanArmSwing } from "../../posture/internal/HumanArmSwing";
+import {
+  HUMAN_ARM_SWING_PHASES,
+  carryHumanArmSwing,
+  humanArmCarriage,
+} from "../../posture/internal/HumanArmSwing";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { hipJoints } from "../../posture/internal/hipJoints";
@@ -700,14 +704,14 @@ export namespace HumanMountOff {
         ...AutoMovieEngineMotionSampling.windowSampleTimes(
           firstRelease,
           lastLanding,
-          HumanArmSwing.PHASES / (lastLanding - firstRelease),
+          HUMAN_ARM_SWING_PHASES / (lastLanding - firstRelease),
         ),
         ...breaks,
         handRelease,
       ]),
     ];
-    const carried: ReturnType<typeof HumanArmSwing.carriage> =
-      HumanArmSwing.carriage(body, phases, swung.posture, ["left", "right"]);
+    const carried: ReturnType<typeof humanArmCarriage> =
+      humanArmCarriage(body, phases, swung.posture, ["left", "right"]);
     const palms: ReturnType<typeof prepareSeatedPalms> = prepareSeatedPalms(
       body,
       entry.posture,
@@ -724,7 +728,7 @@ export namespace HumanMountOff {
           ));
       return share === 0
         ? posture
-        : HumanArmSwing.carry(posture, {
+        : carryHumanArmSwing(posture, {
             left: share * carried.left,
             right: share * carried.right,
           });

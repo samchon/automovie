@@ -14,7 +14,7 @@ import type {
 
 import { chooseHumanTouchStance } from "../../compose/internal/AutoMovieMotionHumanTouchStance";
 import { bend } from "../../everyday/internal/bend";
-import { bendLower } from "../../everyday/internal/bendLower";
+import { bendLowerLateralTilt, prepareBendLower } from "../../compose/internal/bendLower";
 import { bendLowerFold } from "../../everyday/internal/bendLowerFold";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
@@ -137,12 +137,12 @@ export namespace pickUpPosture {
     // A grip level with or behind the reaching shoulder's frontal plane is
     // one a forward inclination only carries the shoulder away from, so the
     // trunk is directed toward it sideways, as the bend law aligns it with a
-    // unilateral contact (`bendLower.lateralTilt`); a grip ahead keeps the
+    // unilateral contact (`bendLowerLateralTilt`); a grip ahead keeps the
     // sagittal trajectory.
     const lateral: number =
       HumanFrame.local({ origin: entry.root, yaw: entry.yaw }, grip).z <=
       context.body.rest.get(`${side}UpperArm`)!.z
-        ? bendLower.lateralTilt(context.body, entry, grip, side)
+        ? bendLowerLateralTilt(context.body, entry, grip, side)
         : 0;
     // The lowerings are the law's candidates in its order, the automatic
     // strategy and then the squat, each checked as Algorithm 1 checks a base
@@ -204,7 +204,7 @@ export namespace pickUpPosture {
         fix: "step closer to the prop first",
       });
     }
-    const prepare: ReturnType<typeof bendLower.prepare> = bendLower.prepare(
+    const prepare: ReturnType<typeof prepareBendLower> = prepareBendLower(
       context.body,
       solved.strategy,
     );

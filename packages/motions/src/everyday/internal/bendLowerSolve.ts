@@ -11,8 +11,9 @@ import type {
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanPhysics } from "../../law/internal/HumanPhysics";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
-import { HumanBalance } from "./HumanBalance";
-import { bendLower } from "./bendLower";
+import { humanBalanceSupport } from "../../compose/internal/HumanBalance";
+import { BEND_LOWER_STOOP_BACK, bendLowerLower } from "../../compose/internal/bendLower";
+import type { BendLowerWristAt } from "../../compose/internal/bendLower";
 import { bendLowerPitch } from "./bendLowerPitch";
 
 /*
@@ -33,12 +34,12 @@ export function bendLowerSolve(
   strategy: IAutoMovieMotionHumanBendLower.ISolved["strategy"],
   reach?: number,
   balance?: IAutoMovieMotionHumanBalance,
-  wristAt?: bendLower.WristAt,
+  wristAt?: BendLowerWristAt,
   lateral: number = 0,
   instant?: bendLowerSolve.IInstant,
 ): IAutoMovieMotionHumanBendLower.ISolved {
   let lean: number =
-    strategy === "stoop" ? bendLower.STOOP_BACK * body.measure.stature : 0;
+    strategy === "stoop" ? BEND_LOWER_STOOP_BACK * body.measure.stature : 0;
   let deg: number = bendLowerPitch(
     body,
     upright,
@@ -70,7 +71,7 @@ export function bendLowerSolve(
       fix: "give hips for balance.by",
     });
   const sine: number = Math.sin((deg * Math.PI) / 180);
-  const key: IAutoMovieMotionHumanPosture = bendLower.lower(
+  const key: IAutoMovieMotionHumanPosture = bendLowerLower(
     body,
     upright,
     strategy,
@@ -80,7 +81,7 @@ export function bendLowerSolve(
     undefined,
     lateral,
   );
-  const support: IAutoMovieMotionHumanBalance.ISupport = HumanBalance.support(
+  const support: IAutoMovieMotionHumanBalance.ISupport = humanBalanceSupport(
     body,
     key,
   );

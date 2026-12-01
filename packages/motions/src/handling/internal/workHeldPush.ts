@@ -29,7 +29,7 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { poseBones } from "../../posture/internal/poseBones";
-import { HumanGrasp } from "./HumanGrasp";
+import { humanGraspHand } from "../../compose/internal/HumanGrasp";
 import { HumanGraspRoll } from "./HumanGraspRoll";
 import { heldDigits } from "./heldDigits";
 import { pickUpPosture } from "./pickUpPosture";
@@ -46,7 +46,7 @@ import { pickUpPosture } from "./pickUpPosture";
  * the contact's travel leads toward the free hand's side; the prop is then held
  * still there. The contact's place at every second is the articulation's travel
  * there (`heldDigits.posed`) carried by the held frame. The free hand closes
- * round the contact's line in a power grip (`HumanGrasp.hand`), rolled about
+ * round the contact's line in a power grip (`humanGraspHand`), rolled about
  * that line so its wrist lies nearest the shoulder (`HumanGraspRoll`), and its
  * wrist moves with the contact in that attitude, so the hand stays on the
  * contact as it moves. The grip bears the part without carrying the prop. The
@@ -315,7 +315,7 @@ export namespace workHeldPush {
 /*
  * The free hand's grip of the contact on the held prop at a frame: it closes
  * round the contact's line (its `+X`) as a power grip takes any handle
- * (`HumanGrasp.hand`), arriving along the contact's own `-Y`, then rolls about
+ * (`humanGraspHand`), arriving along the contact's own `-Y`, then rolls about
  * that line until its wrist lies nearest the shoulder (`HumanGraspRoll`), and
  * keeps that attitude as the contact moves.
  */
@@ -345,7 +345,7 @@ function grasp(
     AutoMovieEngineQuaternion.rotateVector(turned, { x: 1, y: 0, z: 0 }),
   );
   const grasped: IAutoMovieMotionHumanHand.IWrist = HumanGraspRoll(
-    HumanGrasp.hand(context.body, other, {
+    humanGraspHand(context.body, other, {
       point: place(start),
       approach: AutoMovieEngineVector3.normalize(
         AutoMovieEngineQuaternion.rotateVector(turned, { x: 0, y: -1, z: 0 }),

@@ -17,7 +17,7 @@ import type {
   IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
-import { HumanTrunk } from "../../everyday/internal/HumanTrunk";
+import { resolveHumanTrunk } from "../../compose/internal/HumanTrunk";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { HumanHand } from "../../posture/internal/HumanHand";
@@ -145,7 +145,7 @@ export function HumanWeaponPose(
         : HumanWeaponHeld.supported(context, s, frame, bladed),
     );
   }
-  const bones: ReturnType<typeof HumanTrunk.resolve> = HumanTrunk.resolve(
+  const bones: ReturnType<typeof resolveHumanTrunk> = resolveHumanTrunk(
     context.body,
     bladed,
   );

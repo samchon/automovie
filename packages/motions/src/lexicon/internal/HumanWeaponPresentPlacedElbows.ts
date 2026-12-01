@@ -9,7 +9,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanTrunk } from "../../everyday/internal/HumanTrunk";
+import { resolveHumanTrunk } from "../../compose/internal/HumanTrunk";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { HumanWeaponPresentElbowOn } from "./HumanWeaponPresentElbowOn";
 
@@ -43,7 +43,7 @@ export function HumanWeaponPresentPlacedElbows(
         resolution,
         projection,
       );
-      const trunk: ReturnType<typeof HumanTrunk.resolve> = HumanTrunk.resolve(
+      const trunk: ReturnType<typeof resolveHumanTrunk> = resolveHumanTrunk(
         body,
         posture,
       );

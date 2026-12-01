@@ -9,7 +9,6 @@ import type {
   AutoMovieHumanSide,
   IAutoMovieHumanLimbGoal,
   IAutoMovieJointConstraint,
-  IAutoMovieMotionClock,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanBalance,
@@ -19,9 +18,7 @@ import type {
   IAutoMovieMotionHumanLean,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrimitive,
-  IAutoMovieMotionHumanRoot,
   IAutoMovieMotionHumanTrunk,
-  IAutoMoviePose,
   IAutoMoviePoseResolution,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
@@ -43,9 +40,8 @@ import { minimizeHumanBrent } from "../../posture/internal/minimizeHumanBrent";
 import { poseBones } from "../../posture/internal/poseBones";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
-import { humanJointsPulse } from "./AutoMovieMotionHumanJoints";
 import { humanLegGoal, prepareHumanLegGoal } from "./AutoMovieMotionHumanLeg";
-import { humanRootExcursion, placeHumanRoot, travelHumanRoot } from "./AutoMovieMotionHumanRoot";
+import { placeHumanRoot } from "./AutoMovieMotionHumanRoot";
 import { humanFootOffset } from "../../posture/internal/humanFootOffset";
 import { readHumanPoseResolution } from "../../posture/internal/readHumanPoseResolution";
 import type { IMinimizeHumanBrentMinimum } from "../../posture/internal/IMinimizeHumanBrentMinimum";
@@ -806,28 +802,6 @@ export function humanTrunkPoseTwistRoom(
 export const HUMAN_TRUNK_POSE_CHEST: number = 0.6;
 
 /*
- * A turn: the trunk twists on the pelvis and comes back (the wind-up and the
- * rotation of a throw or a punch, a turn toward a neighbour).
- * Parameter clock: The action's clock.
- * Parameter rise: The instants the turn starts growing and is full at.
- * Parameter fall: The instants the turn starts shrinking and is gone at.
- * Parameter degrees: The twist at its fullest, degrees; positive toward the
- * performer's left.
- * Returns: The primitive, on the trunk.
- */
-export function humanTrunkPoseTurn(
-  clock: IAutoMovieMotionClock,
-  rise: readonly [string, string],
-  fall: readonly [string, string],
-  degrees: number,
-): IAutoMovieMotionHumanPrimitive {
-  return humanJointsPulse(clock, rise, fall, {
-    chest: [0, 0, HUMAN_TRUNK_POSE_CHEST * degrees],
-    spine: [0, 0, (1 - HUMAN_TRUNK_POSE_CHEST) * degrees],
-  });
-}
-
-/*
  * A trunk turned toward one side by a share of its own range, with the head
  * righted against it: the spine and the chest each bend to that side and
  * twist toward it by the same share of their own range toward that side, and
@@ -1197,31 +1171,6 @@ export function prepareHumanTrunkPoseCrouch(
 export const HUMAN_TRUNK_POSE_CROUCH_ANKLE: number = 28;
 
 /*
- * The heel lift of a heels-up crouch at its lowest pose, degrees about the
- * toes' joint: the bend law's squat lift (`bendLower.HEEL.squat`,
- * provisional, no source found).
- */
-export const HUMAN_TRUNK_POSE_CROUCH_HEEL: number = 30;
-
-/*
- * When in a crouch's descent the ankle reaches its most dorsiflexion, as a
- * share of the descent's time: the midpoint of the male and female medians,
- * 86.75 and 90.17 percent, of a bodyweight squat whose knee, hip and lumbar
- * spine peak at 97.6 to 99.2 percent (Zawadka, Smolka, Skublewska-Paszkowska,
- * Lukasik and Gawda 2020, J Sports Sci Med 19:500, Table 2). The ankle holds
- * its dorsiflexion from there to the lowest pose.
- */
-export const HUMAN_TRUNK_POSE_CROUCH_ANKLE_PEAK: number = 0.88;
-
-/*
- * When in a crouch's descent the pelvis reaches its most anterior tilt, as a
- * share of the descent's time: the midpoint of the male and female medians,
- * 62.33 and 70.25 percent, in the same squats (Zawadka et al. 2020, Table
- * 2), after which the tilt "stays constant or decreases"; it is held here.
- */
-export const HUMAN_TRUNK_POSE_CROUCH_PELVIS_PEAK: number = 0.66;
-
-/*
  * A knee crouch's leg angles at its lowest pose: the shank tilts forward by
  * the crouching ankle's dorsiflexion (no more than the ankle's range) plus
  * the heel lift, and the thigh by the rest of the knee flexion, refused where
@@ -1504,66 +1453,6 @@ export function humanTrunkPoseKneeLegs(scope: IHumanTrunkPoseKneeScope): HumanTr
 }
 
 /*
- * A counterbalance: the hips move back along the heading under a limb held
- * out ahead and come forward again as it returns (a kick's leg, a load at
- * arm's length), by the shift that puts the centre of mass of the extended
- * pose back over the feet.
- * Parameter body: The body.
- * Parameter clock: The action's clock.
- * Parameter rise: The instants the limb starts extending and is fullest at.
- * Parameter fall: The instants the limb starts returning and is back at.
- * Parameter extended: The action's posture at the limb's fullest extension.
- * Parameter balance: The balancing shift asked (`IAutoMovieMotionHumanBalance`);
- * absent, the hips are not shifted and no centre of mass is read.
- * Returns: The primitive, on the root.
- * `base` on `balance` when no place of the hips within
- * `HUMAN_BALANCE_REACH` brings the centre of mass inside the feet.
- */
-export function humanTrunkPoseCounterbalance(
-  body: IAutoMovieMotionHumanBody,
-  clock: IAutoMovieMotionClock,
-  rise: readonly [string, string],
-  fall: readonly [string, string],
-  extended: IAutoMovieMotionHumanPosture,
-  balance?: IAutoMovieMotionHumanBalance,
-): IAutoMovieMotionHumanPrimitive {
-  // Without the balance option the hips stay where the action puts them:
-  // no centre of mass is read and nothing is shifted.
-  const window: IAutoMovieMotionHumanBalance.Window = HumanPhysics.fromClock(
-    { balance },
-    { balance: { by: "hips" } },
-    0,
-    clock,
-  );
-  if (window?.by === "trunk")
-    HumanPhysics.unsupported(
-      window.by,
-      "the counterbalance primitive moves the root under the extended limb",
-    );
-  if (window === null)
-    return humanRootExcursion(clock, rise, fall, {
-      point: { x: 0, y: 0, z: 0 },
-      yaw: 0,
-    });
-  const back: number = humanTrunkPoseBalanced(body, extended);
-  return travelHumanRoot({
-    from: clock.at(rise[0]),
-    to: clock.at(fall[1]),
-    offset: (seconds: number): IAutoMovieMotionHumanRoot.IOffset => ({
-      point: {
-        x: 0,
-        y: 0,
-        z:
-          -back *
-          clock.envelope(rise, fall, seconds) *
-          HumanPhysics.weightAt(window, seconds),
-      },
-      yaw: 0,
-    }),
-  });
-}
-
-/*
  * The hips' backward shift along the heading that puts the centre of mass of
  * an extended posture over the feet where they bear (`humanBalanceShift`
  * within `HUMAN_BALANCE_REACH`).
@@ -1660,39 +1549,6 @@ export function humanTrunkPoseLean(
     };
   }
   return { ...hinged, limbs };
-}
-
-/*
- * How a free arm hangs before a hinge: its shoulder, elbow and wrist joints
- * and its hand's attitude as the pose shows them, read once for the hinge to
- * carry (`lean`).
- * Parameter body: The body.
- * Parameter pose: The pose the arm hangs in, the act's entry.
- * Parameter side: The arm.
- * Returns: The hanging arm, world.
- */
-export function humanTrunkPoseHang(
-  body: IAutoMovieMotionHumanBody,
-  pose: IAutoMoviePose,
-  side: AutoMovieHumanSide,
-): IHumanTrunkPoseHanging {
-  const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
-    body,
-    pose,
-    undefined,
-    new Set<AutoMovieHumanoidBone>([
-      `${side}UpperArm`,
-      `${side}LowerArm`,
-      `${side}Hand`,
-    ]),
-  );
-  return {
-    side,
-    shoulder: bones.get(`${side}UpperArm`)!.worldPosition,
-    elbow: bones.get(`${side}LowerArm`)!.worldPosition,
-    wrist: bones.get(`${side}Hand`)!.worldPosition,
-    rotation: bones.get(`${side}Hand`)!.worldRotation,
-  };
 }
 
 /*

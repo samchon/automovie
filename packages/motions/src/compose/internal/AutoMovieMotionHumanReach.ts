@@ -10,7 +10,7 @@ import type {
   IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
-import { HumanTrunk } from "../../everyday/internal/HumanTrunk";
+import { prepareHumanTrunkResolve, resolveHumanTrunk } from "./HumanTrunk";
 import { hipJoints } from "../../posture/internal/hipJoints";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { readHumanPoseResolution } from "../../posture/internal/readHumanPoseResolution";
@@ -99,9 +99,9 @@ export function prepareHumanReachCheck(
   point: IAutoMovieVector3,
   resolution?: IAutoMoviePoseResolution.ISource,
 ) => IAutoMovieMotionHumanReach.ICheck {
-  const read: ReturnType<typeof HumanTrunk.prepareResolve> | undefined =
+  const read: ReturnType<typeof prepareHumanTrunkResolve> | undefined =
     limb.endsWith("Arm")
-      ? HumanTrunk.prepareResolve(
+      ? prepareHumanTrunkResolve(
           body,
           SHOULDERS[limb === "leftArm" ? "left" : "right"],
         )
@@ -134,7 +134,7 @@ function checkOn(
   limb: IAutoMovieMotionHumanReach.Limb,
   point: IAutoMovieVector3,
   resolution?: IAutoMoviePoseResolution.ISource,
-  read?: ReturnType<typeof HumanTrunk.prepareResolve>,
+  read?: ReturnType<typeof prepareHumanTrunkResolve>,
 ): IAutoMovieMotionHumanReach.ICheck {
   const side: AutoMovieHumanSide = limb.startsWith("left") ? "left" : "right";
   if (limb.endsWith("Leg"))
@@ -151,7 +151,7 @@ function checkOn(
     );
   const bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
     read === undefined
-      ? HumanTrunk.resolve(
+      ? resolveHumanTrunk(
           body,
           posture,
           undefined,

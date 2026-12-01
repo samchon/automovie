@@ -23,7 +23,8 @@ import { humanArmPlayedWritten } from "../../compose/internal/AutoMovieMotionHum
 import { humanArmTargetGoal, prepareHumanArmTargetSidedTarget } from "../../compose/internal/AutoMovieMotionHumanArmTarget";
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { HumanHandShape } from "../../posture/internal/HumanHandShape";
+import { humanHandEmblem } from "../../posture/internal/HumanHandShape";
+import { aimHumanHand } from "../../posture/internal/HumanHandShape";
 
 /*
  * A gesture's hands: each moving hand's request on the stroke's goal and its
@@ -88,7 +89,7 @@ export namespace gestureHands {
       "relaxed",
     );
     const emblem: ReturnType<typeof HumanHand.shape> | undefined =
-      p.shape === undefined ? undefined : HumanHandShape.emblem(side, p.shape);
+      p.shape === undefined ? undefined : humanHandEmblem(side, p.shape);
     // The finger table of a goal's shape: the emblem's when one is given.
     function table(shape: IAutoMovieMotionHumanHand.Shape): readonly IFinger[] {
       const angles: ReturnType<typeof HumanHand.shape> =
@@ -163,7 +164,7 @@ export namespace gestureHands {
         const rotation: IAutoMovieQuaternion =
           digit === undefined || p.aim === undefined
             ? turned
-            : HumanHandShape.aim(turned, digit, p.aim.toward);
+            : aimHumanHand(turned, digit, p.aim.toward);
         const bend: IAutoMovieVector3 =
           goal.elbow === undefined
             ? AutoMovieMotionHumanBend.hang(

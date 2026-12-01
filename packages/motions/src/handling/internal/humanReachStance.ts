@@ -9,7 +9,7 @@ import type {
 } from "@automovie/interface";
 
 import { attemptHumanTouchStance } from "../../compose/internal/AutoMovieMotionHumanTouchStance";
-import { bendLower } from "../../everyday/internal/bendLower";
+import { BEND_LOWER_REACH } from "../../compose/internal/bendLower";
 import { pickUpAdjust } from "./pickUpAdjust";
 import { pickUpPosture } from "./pickUpPosture";
 import { pickUpPostureShoulder } from "./pickUpPostureShoulder";
@@ -189,8 +189,8 @@ export namespace humanReachStance {
 /*
  * The shares of the arm's length the stance's lowering asks the shoulder to
  * come within of the farthest stop, in turn: the arm's own length, then the
- * bend law's reach (`bendLower.REACH`, where people reaching as they like
+ * bend law's reach (`BEND_LOWER_REACH`, where people reaching as they like
  * lean the trunk in), the two reaches a pick up's lift is carried at
  * (`pickUpLift.raise`).
  */
-const NEARER: readonly number[] = [1, bendLower.REACH];
+const NEARER: readonly number[] = [1, BEND_LOWER_REACH];

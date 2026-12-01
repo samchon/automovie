@@ -9,7 +9,7 @@ import { AutoMovieMotionHumanAuditTangle } from "../../audit/internal/AutoMovieM
 import { HumanBoneGroups } from "../../posture/internal/HumanBoneGroups";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
-import { bendLower } from "./bendLower";
+import { bendLowerLower } from "../../compose/internal/bendLower";
 
 /*
  * How deep a solved key folds the trunk into the thighs, metres beyond the rest
@@ -31,7 +31,7 @@ export function bendLowerFold(
   solved: IAutoMovieMotionHumanBendLower.ISolved,
 ): number {
   if (solved.pitch <= 0) return 0;
-  const key: IAutoMovieMotionHumanPosture = bendLower.lower(
+  const key: IAutoMovieMotionHumanPosture = bendLowerLower(
     body,
     upright,
     solved.strategy,

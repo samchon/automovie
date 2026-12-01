@@ -11,7 +11,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanTrunk } from "../../everyday/internal/HumanTrunk";
+import { prepareHumanTrunkResolve } from "../../compose/internal/HumanTrunk";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { StrikingHeld } from "./StrikingHeld";
 import { StrikingRoll } from "./StrikingRoll";
@@ -46,8 +46,8 @@ export function StrikingRollHand(
   const aside: IAutoMovieVector3 = StrikingRollHand.aside(along);
   const shoulderBones: ReadonlySet<AutoMovieHumanoidBone> =
     new Set<AutoMovieHumanoidBone>([`${tool.side}UpperArm`]);
-  const shoulderAt: ReturnType<typeof HumanTrunk.prepareResolve> =
-    HumanTrunk.prepareResolve(context.body, shoulderBones);
+  const shoulderAt: ReturnType<typeof prepareHumanTrunkResolve> =
+    prepareHumanTrunkResolve(context.body, shoulderBones);
   function shoulder(posture: IAutoMovieMotionHumanPosture): IAutoMovieVector3 {
     return shoulderAt(posture).get(`${tool.side}UpperArm`)!.worldPosition;
   }

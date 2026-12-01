@@ -20,7 +20,7 @@ import { humanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHuma
 import { humanArmPlannedTogether } from "../../compose/internal/AutoMovieMotionHumanArmPlanned";
 import { humanBaseStill } from "../../compose/internal/AutoMovieMotionHumanBase";
 import { humanLegArc } from "../../compose/internal/AutoMovieMotionHumanLeg";
-import { AutoMovieMotionHumanPlaced, humanPlacedJoint } from "../../compose/internal/AutoMovieMotionHumanPlaced";
+import { humanPlacedJoint } from "../../compose/internal/AutoMovieMotionHumanPlaced";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { HumanFrame } from "../../posture/internal/HumanFrame";

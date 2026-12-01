@@ -36,7 +36,7 @@ import { HumanColliderPlacement } from "../../posture/internal/HumanColliderPlac
 import { HumanDigitFit } from "../../posture/internal/HumanDigitFit";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { poseBones } from "../../posture/internal/poseBones";
-import { HumanGrip, HUMAN_GRIP_PAD, humanGripBones, humanGripChain } from "../../compose/internal/HumanGrip";
+import { HUMAN_GRIP_PAD, humanGripBones, humanGripChain } from "../../compose/internal/HumanGrip";
 import type { IHumanGripPressed } from "../../compose/internal/HumanGrip";
 import { HumanPrehension } from "./HumanPrehension";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";

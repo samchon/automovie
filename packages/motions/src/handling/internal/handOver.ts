@@ -36,7 +36,7 @@ import { HumanHand } from "../../posture/internal/HumanHand";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { HumanSeatedReach } from "../../touch/internal/HumanSeatedReach";
-import { HumanGrip } from "./HumanGrip";
+import { humanGripAperture, humanGripFingers } from "../../compose/internal/HumanGrip";
 import { HumanHandover } from "./HumanHandover";
 import { HumanHandoverMeeting } from "./HumanHandoverMeeting";
 import { HumanHandoverUpright } from "./HumanHandoverUpright";
@@ -245,7 +245,7 @@ export namespace handOver {
       );
     const opens: boolean = shared.outcome === "transfer";
     const duration: number = pullback + (opens ? OPEN : 0) + back;
-    const closed: IAutoMovieMotionHumanPosture["joints"] = HumanGrip.fingers(
+    const closed: IAutoMovieMotionHumanPosture["joints"] = humanGripFingers(
       context.entry.pose,
       side,
     );
@@ -263,7 +263,7 @@ export namespace handOver {
           body,
           side,
           closed,
-          HumanGrip.aperture(body, side, closed),
+          humanGripAperture(body, side, closed),
         ).joints
       : closed;
     const relaxed: IAutoMovieMotionHumanPosture["joints"] = HumanHand.shape(

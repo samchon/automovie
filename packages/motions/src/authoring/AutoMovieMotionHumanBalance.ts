@@ -17,8 +17,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanBalance } from "../everyday/internal/HumanBalance";
-import { HumanBalanceReading } from "../everyday/internal/HumanBalanceReading";
+import { HUMAN_BALANCE_RANGE } from "../compose/internal/HumanBalance";
+import { humanBalanceReadingPlacement, humanBalanceReadingProjected } from "../compose/internal/HumanBalanceReading";
+import type { IHumanBalanceReadingPlaced } from "../compose/internal/HumanBalanceReading";
 import { prepareGroundedBalance } from "../everyday/internal/prepareGroundedBalance";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanFrame } from "./AutoMovieMotionHumanFrame";
@@ -132,7 +133,7 @@ export namespace AutoMovieMotionHumanBalance {
   ): IAutoMovieMotionHumanBalance.IPoised {
     function sample(share: number): IPoiseSample {
       const posture: IAutoMovieMotionHumanPosture = props.posture(share);
-      const { centre } = HumanBalanceReading.placement(context.body, posture);
+      const { centre } = humanBalanceReadingPlacement(context.body, posture);
       return {
         share,
         posture,
@@ -227,7 +228,7 @@ export namespace AutoMovieMotionHumanBalance {
         weighed.extrapolated,
         reading.hull,
       ),
-      offset: HumanBalanceReading.projected(reading.placed, props.posture.yaw),
+      offset: humanBalanceReadingProjected(reading.placed, props.posture.yaw),
     };
   }
 
@@ -309,18 +310,18 @@ export namespace AutoMovieMotionHumanBalance {
               const margin: number = AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassMargin(
                 ...placedCentre(context, prepare.before(seconds)),
               );
-              if (margin < -HumanBalance.RANGE)
+              if (margin < -HUMAN_BALANCE_RANGE)
                 throw new AutoMovieMotionHumanRefusal({
                   kind: "base",
                   axis: "by",
                   value: window.by,
                   feasible: {
                     kind: "range",
-                    minimum: -HumanBalance.RANGE,
+                    minimum: -HUMAN_BALANCE_RANGE,
                     maximum: null,
                     unit: "metres",
                   },
-                  reason: `the centre lies ${(-margin).toFixed(3)} m off the support at ${seconds.toFixed(3)} s, beyond the ${HumanBalance.RANGE} m a ${window.by} shift reaches`,
+                  reason: `the centre lies ${(-margin).toFixed(3)} m off the support at ${seconds.toFixed(3)} s, beyond the ${HUMAN_BALANCE_RANGE} m a ${window.by} shift reaches`,
                   fix: "step under the load (Step.stance) or reach less",
                 });
             }
@@ -424,7 +425,7 @@ export namespace AutoMovieMotionHumanBalance {
               prepare.before,
             );
             const length: number = Math.hypot(delta.x, delta.z);
-            if (length > HumanBalance.RANGE)
+            if (length > HUMAN_BALANCE_RANGE)
               throw new AutoMovieMotionHumanRefusal({
                 kind: "base",
                 axis: "force",
@@ -432,10 +433,10 @@ export namespace AutoMovieMotionHumanBalance {
                 feasible: {
                   kind: "range",
                   minimum: 0,
-                  maximum: HumanBalance.RANGE,
+                  maximum: HUMAN_BALANCE_RANGE,
                   unit: "metres",
                 },
-                reason: `the force needs the centre ${length.toFixed(3)} m off the ankles, beyond the ${HumanBalance.RANGE} m a lean reaches`,
+                reason: `the force needs the centre ${length.toFixed(3)} m off the ankles, beyond the ${HUMAN_BALANCE_RANGE} m a lean reaches`,
                 fix: "brace with a step or take a smaller force",
               });
           },
@@ -564,7 +565,7 @@ interface IPoiseSample extends IAutoMovieMotionHumanBalance.IPoised {
  * One reading of a posture: the placed centre and soles, and their hull.
  */
 interface IRead {
-  placed: HumanBalanceReading.IPlaced;
+  placed: IHumanBalanceReadingPlaced;
   hull: IAutoMovieVector3[];
 }
 
@@ -580,7 +581,7 @@ function read(
   context: IAutoMovieMotionHumanActionContext,
   posture: IAutoMovieMotionHumanPosture,
 ): IRead {
-  const placed: HumanBalanceReading.IPlaced = HumanBalanceReading.placement(
+  const placed: IHumanBalanceReadingPlaced = humanBalanceReadingPlacement(
     context.body,
     posture,
   );
@@ -609,7 +610,7 @@ function placedCentre(
   context: IAutoMovieMotionHumanActionContext,
   posture: IAutoMovieMotionHumanPosture,
 ): [IAutoMovieVector3, IAutoMovieVector3[]] {
-  const placed: HumanBalanceReading.IPlaced = HumanBalanceReading.placement(
+  const placed: IHumanBalanceReadingPlaced = humanBalanceReadingPlacement(
     context.body,
     posture,
   );

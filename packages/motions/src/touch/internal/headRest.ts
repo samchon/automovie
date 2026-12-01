@@ -30,7 +30,7 @@ import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanF
 import { humanBaseUnder } from "../../compose/internal/AutoMovieMotionHumanBase";
 import { humanHeadShare } from "../../compose/internal/AutoMovieMotionHumanHead";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
-import { HumanTrunk } from "../../everyday/internal/HumanTrunk";
+import { humanTrunkRegion } from "../../compose/internal/HumanTrunk";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanPerception } from "../../law/internal/HumanPerception";
 import { HumanMaterialContact } from "../../posture/internal/HumanMaterialContact";
@@ -137,7 +137,7 @@ function planHeadRest(
       AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 1, z: 0 }, -entry.yaw),
       AutoMovieEngineVector3.subtract(
         at,
-        HumanTrunk.region(body, entry, own).point,
+        humanTrunkRegion(body, entry, own).point,
       ),
     );
     throw new AutoMovieMotionHumanRefusal({
@@ -158,7 +158,7 @@ function planHeadRest(
     reach: {
       type: "transport",
       reach: AutoMovieEngineVector3.distance(
-        HumanTrunk.region(body, entry, own).point,
+        humanTrunkRegion(body, entry, own).point,
         at,
       ),
     },
@@ -395,7 +395,7 @@ function side(
     ),
     { x: 1, y: 0, z: 0 },
   );
-  const head: IAutoMovieVector3 = HumanTrunk.region(
+  const head: IAutoMovieVector3 = humanTrunkRegion(
     context.body,
     context.entry.posture,
     "crown",

@@ -19,7 +19,7 @@ import {
 import { TestValidator } from "@nestia/e2e";
 
 import { motionHumanGripChoice } from "../../../../../packages/motions/src/compose/internal/motionHumanGripChoice";
-import { HumanGrasp } from "../../../../../packages/motions/src/handling/internal/HumanGrasp";
+import { humanGraspHand, humanGraspTarget } from "../../../../../packages/motions/src/compose/internal/HumanGrasp";
 import { poseBones } from "../../../../../packages/motions/src/posture/internal/poseBones";
 import { resolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
@@ -56,13 +56,13 @@ export async function test_motions_compose_grip_choice_shown(): Promise<void> {
         ],
       },
     );
-    const target: IAutoMovieMotionHumanGrasp.ITarget = HumanGrasp.target(
+    const target: IAutoMovieMotionHumanGrasp.ITarget = humanGraspTarget(
       context,
       "helmet",
       "hold",
       context.start,
     );
-    const asked: IAutoMovieMotionHumanHand.IWrist = HumanGrasp.hand(
+    const asked: IAutoMovieMotionHumanHand.IWrist = humanGraspHand(
       body,
       "left",
       target,
@@ -101,7 +101,7 @@ export async function test_motions_compose_grip_choice_shown(): Promise<void> {
             planted: true,
           },
         },
-      }),
+      }).pose,
     );
     const off: number = degrees(
       bones.get("leftHand")!.worldRotation,

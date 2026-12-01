@@ -25,7 +25,7 @@ import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut
 import { humanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
 import { placeHumanLeg } from "../../compose/internal/AutoMovieMotionHumanLeg";
 import { humanLegPhraseBetween } from "../../compose/internal/AutoMovieMotionHumanLegPhrase";
-import { AutoMovieMotionHumanPlaced, humanPlacedGirdle, humanPlacedPitch, humanPlacedRoot, humanPlacedWrist } from "../../compose/internal/AutoMovieMotionHumanPlaced";
+import { humanPlacedGirdle, humanPlacedPitch, humanPlacedRoot, humanPlacedWrist } from "../../compose/internal/AutoMovieMotionHumanPlaced";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { motionClock } from "../../compose/internal/motionClock";
 import { motionManner } from "../../compose/internal/motionManner";

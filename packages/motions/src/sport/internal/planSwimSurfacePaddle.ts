@@ -9,7 +9,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
-import { HumanTrunk } from "../../everyday/internal/HumanTrunk";
+import { prepareHumanTrunkPoint } from "../../compose/internal/HumanTrunk";
 import { ExerciseKey } from "../../exercise/internal/ExerciseKey";
 import { HumanPreparedPlayback } from "../../perform/internal/HumanPreparedPlayback";
 
@@ -77,8 +77,8 @@ export function planSwimSurfacePaddle(
     planSwimSurfacePaddle.CYCLE[props.falter ? "falter" : "paddle"] * tempo;
   const duration: number = period * props.cycles;
   const trajectory: number = props.falter ? 0 : props.cycles * TRAVEL_PER_CYCLE;
-  const mouth: ReturnType<typeof HumanTrunk.preparePoint> =
-    HumanTrunk.preparePoint(body, "mouth");
+  const mouth: ReturnType<typeof prepareHumanTrunkPoint> =
+    prepareHumanTrunkPoint(body, "mouth");
   function posture(
     seconds: number,
     _channels?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[1],

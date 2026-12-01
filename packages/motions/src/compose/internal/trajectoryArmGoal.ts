@@ -391,19 +391,6 @@ function lay(props: ITrajectoryArmGoalProps): IAutoMovieMotionHumanActionPlan {
 }
 
 /*
- * The plan whose posture writes the arm's goal: a traced plan's law plan,
- * any other plan itself. A law-side judgement of the goal (a strike's event
- * on its target, a lift's height) reads this, since the traced posture
- * writes the arm's angles and no goal.
- * Parameter plan: A plan, traced or not.
- * Returns: The plan that writes the goal.
- */
-export function trajectoryArmGoalGoals(
-  plan: IAutoMovieMotionHumanActionPlan,
-): IAutoMovieMotionHumanActionPlan {
-  return plan.goals ?? plan;
-}
-/*
  * One arm a trajectory lays: its side, its rest, its span and the carry's own
  * per-arm members.
  */

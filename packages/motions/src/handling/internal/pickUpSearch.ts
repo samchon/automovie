@@ -17,17 +17,18 @@ import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBe
 import { HUMAN_GRIP_CANDIDATES_TURNS, humanGripCandidatesTilts } from "../../compose/internal/AutoMovieMotionHumanGripCandidates";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { StrikingRoll } from "../../striking/internal/StrikingRoll";
-import { HumanGrasp } from "./HumanGrasp";
+import { humanGraspAround, humanGraspHand } from "../../compose/internal/HumanGrasp";
+import type { humanGraspReachable } from "../../compose/internal/HumanGrasp";
 import { HumanGraspDemand } from "./HumanGraspDemand";
-import { HumanGraspSearch } from "./HumanGraspSearch";
-import { HumanGrip } from "./HumanGrip";
+import { HumanGraspSearch } from "../../compose/internal/HumanGraspSearch";
+import { HUMAN_GRIP_PAD, closeHumanGrip } from "../../compose/internal/HumanGrip";
 import { HumanGraspUse } from "./HumanGraspUse";
 import { PickUpSearchData } from "./PickUpSearchData";
 import { pickUpPosture } from "./pickUpPosture";
 
 /*
  * The grasp the arm reaches best from a stance's posture, the lifted pose and
- * any use's pose its keys (`HumanGrasp.reachable`).
+ * any use's pose its keys (`humanGraspReachable`).
  * Parameter context: The pick up's context.
  * Parameter side: The reaching hand.
  * Parameter lift: How far the prop is lifted, metres.
@@ -65,7 +66,7 @@ export function pickUpSearch(
   // is taken in a power grip, whose handle lies diagonally across the palm
   // (`pickUpSearch.tilts`).
   function goal(turn: number, tilt: number): IAutoMovieMotionHumanHand.IWrist {
-    return HumanGrasp.hand(body, side, HumanGrasp.around(authored, turn), tilt);
+    return humanGraspHand(body, side, humanGraspAround(authored, turn), tilt);
   }
   const symmetry: NonNullable<IAutoMovieAffordance["symmetry"]> =
     context
@@ -91,7 +92,7 @@ export function pickUpSearch(
   // demanding action's, or the held tool's for a use), measured as the
   // worst judgement's share of its bound; the grasp's and the lift's are
   // unjudged.
-  const required: Parameters<typeof HumanGrasp.reachable>[8] =
+  const required: Parameters<typeof humanGraspReachable>[8] =
     context.params.use === undefined && demands === undefined
       ? undefined
       : {
@@ -213,12 +214,12 @@ export function pickUpSearch(
   // close on the handle without its fingers passing into the object: a turn
   // that lays the hand's fingers into the box behind a carton's rail is no
   // grip of that rail (Miller and Allen 2004, the grasps that collide with
-  // the object rejected). Read on the closure itself (`HumanGrip.close`),
+  // the object rejected). Read on the closure itself (`closeHumanGrip`),
   // every closing digit ending within the contact tolerance of the object.
   const wraps: boolean = tilted.length > 1;
   function closes(wrist: IAutoMovieMotionHumanHand.IWrist): boolean {
     return Object.values(
-      HumanGrip.close(body, side, authored.grip, wrist, authored.colliders)
+      closeHumanGrip(body, side, authored.grip, wrist, authored.colliders)
         .gaps,
     ).every(
       (gap: number | undefined): boolean =>
@@ -329,7 +330,7 @@ export namespace pickUpSearch {
 
 /*
  * How deep a closing digit may end in the object it grips, metres: the pad
- * pulp's own yield against a rigid surface (`HumanGrip.PAD`, 1.83 mm), within
+ * pulp's own yield against a rigid surface (`HUMAN_GRIP_PAD`, 1.83 mm), within
  * the 2 mm a rigid surface shows of a finger touching it.
  */
-const CONTACT: number = HumanGrip.PAD;
+const CONTACT: number = HUMAN_GRIP_PAD;

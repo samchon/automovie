@@ -1,7 +1,7 @@
 import type { IAutoMoviePose } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { HumanGrip } from "../../../../../packages/motions/src/handling/internal/HumanGrip";
+import { humanGripFingers } from "../../../../../packages/motions/src/compose/internal/HumanGrip";
 
 /**
  * Pin the clinical finger angles that a performed hold forwards at a cut.
@@ -27,14 +27,14 @@ export function test_motions_handling_grip_fingers(): void {
       { bone: "rightHand", flexion: 12, abduction: null, twist: null },
     ],
   };
-  const expected: ReturnType<typeof HumanGrip.fingers> = {
+  const expected: ReturnType<typeof humanGripFingers> = {
     rightIndexProximal: [35, -4, 0],
     rightThumbProximal: [14, 8, -3],
   };
-  TestValidator.equals("the held hand's exact finger angles", HumanGrip.fingers(closed, "right"), expected);
+  TestValidator.equals("the held hand's exact finger angles", humanGripFingers(closed, "right"), expected);
   TestValidator.equals(
     "a later wrist placement keeps the grasp",
-    HumanGrip.fingers(
+    humanGripFingers(
       {
         ...closed,
         joints: [

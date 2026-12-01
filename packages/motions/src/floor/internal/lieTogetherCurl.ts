@@ -12,7 +12,7 @@ import type {
 } from "@automovie/interface";
 
 import { humanRangeDegrees } from "../../compose/internal/AutoMovieMotionHumanRange";
-import { HumanTrunk } from "../../everyday/internal/HumanTrunk";
+import { humanTrunkRegion, resolveHumanTrunk } from "../../compose/internal/HumanTrunk";
 
 /*
  * The curl of a spooning body onto its partner's back: the lumbar spine flexes
@@ -73,7 +73,7 @@ export namespace lieTogetherCurl {
     bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
   ): ICurl {
     const own: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
-      HumanTrunk.resolve(
+      resolveHumanTrunk(
         body,
         posture,
         undefined,
@@ -104,7 +104,7 @@ export namespace lieTogetherCurl {
 
     // The flexion that brings the sternum's reach toward the back to the
     // target's, on its circle about the lumbar joint.
-    const sternum: IAutoMovieVector3 = HumanTrunk.region(
+    const sternum: IAutoMovieVector3 = humanTrunkRegion(
       body,
       posture,
       "sternum",

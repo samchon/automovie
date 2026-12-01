@@ -19,7 +19,7 @@ import type {
 import { HUMAN_TARGET_DEFAULTS } from "../../compose/internal/AutoMovieMotionHumanTarget";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { HumanSeatedReach } from "../../touch/internal/HumanSeatedReach";
-import { HumanGrasp } from "./HumanGrasp";
+import { humanGraspAt, humanGraspSpan } from "../../compose/internal/HumanGrasp";
 import { HumanPrehension } from "./HumanPrehension";
 import { handshake } from "./handshake";
 
@@ -79,7 +79,7 @@ export namespace HumanHandoverMeeting {
     input: Pick<IAutoMovieMotionHumanHandover.IInput, GoalInput>,
     exchange: number,
   ): IGoal {
-    const atStart: IAutoMovieMotionHumanGrasp.ITarget = HumanGrasp.at(
+    const atStart: IAutoMovieMotionHumanGrasp.ITarget = humanGraspAt(
       input.prop,
       input.handle,
       input.frame,
@@ -90,7 +90,7 @@ export namespace HumanHandoverMeeting {
         person.bones.get(person.body.surfaces.regions.sternum.bone)!,
       ).point.y;
     }
-    const [bottom, top]: readonly [number, number] = HumanGrasp.span(
+    const [bottom, top]: readonly [number, number] = humanGraspSpan(
       atStart.colliders,
       { x: 0, y: 1, z: 0 },
     );

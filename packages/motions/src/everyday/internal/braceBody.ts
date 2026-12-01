@@ -14,7 +14,7 @@ import type {
 
 import { rangeSteppingFoot } from "../../compose/locomotion/rangeSteppingFoot";
 import { HUMAN_ARM_TRAJECTORY_STEP } from "../../compose/internal/AutoMovieMotionHumanArmTrajectory";
-import { AutoMovieMotionHumanHand } from "../../compose/internal/AutoMovieMotionHumanHand";
+
 import { prepareHumanPostureCorrection } from "../../compose/internal/prepareHumanPostureCorrection";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { prepareHumanSampledTrajectory } from "../../posture/internal/prepareHumanSampledTrajectory";

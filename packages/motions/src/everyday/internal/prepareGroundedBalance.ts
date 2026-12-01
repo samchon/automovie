@@ -10,7 +10,7 @@ import type {
 
 import { HumanPhysics } from "../../law/internal/HumanPhysics";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
-import { HumanBalance } from "./HumanBalance";
+import { humanBalanceSupport } from "../../compose/internal/HumanBalance";
 import { prepareHumanTrunkBalance } from "./prepareHumanTrunkBalance";
 
 /*
@@ -37,7 +37,7 @@ export function prepareGroundedBalance(
     if (trunk !== undefined)
       return trunk(posture, weight, resolution, projection, sides);
 
-    const support: IAutoMovieMotionHumanBalance.ISupport = HumanBalance.support(
+    const support: IAutoMovieMotionHumanBalance.ISupport = humanBalanceSupport(
       body,
       posture,
       resolution,

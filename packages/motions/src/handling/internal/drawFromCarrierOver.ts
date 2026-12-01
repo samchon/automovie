@@ -22,7 +22,7 @@ import type {
 
 import { humanBaseUnder } from "../../compose/internal/AutoMovieMotionHumanBase";
 import { poseBones } from "../../posture/internal/poseBones";
-import { HumanGrip } from "./HumanGrip";
+import { humanGripFingers } from "../../compose/internal/HumanGrip";
 import { drawFromCarrierPulling } from "./drawFromCarrierPulling";
 
 /*
@@ -153,7 +153,7 @@ export function drawFromCarrierOver(
         side,
         prop,
         from: 1,
-        fingers: HumanGrip.fingers(context.entry.pose, side),
+        fingers: humanGripFingers(context.entry.pose, side),
         ...(use === undefined ? {} : { use }),
       },
     ],

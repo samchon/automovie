@@ -13,11 +13,12 @@ import type {
   IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
-import { HumanTrunk } from "../../everyday/internal/HumanTrunk";
+
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { HumanHandTarget } from "../../posture/internal/HumanHandTarget";
 import { chooseHumanTouchStance } from "./AutoMovieMotionHumanTouchStance";
+import { prepareHumanHandTarget } from "../../posture/internal/HumanHandTarget";
 
 /*
  * Where an action is directed: a target resolved to a place, and a place turned
@@ -36,7 +37,7 @@ import { chooseHumanTouchStance } from "./AutoMovieMotionHumanTouchStance";
  */
 
 /*
- * The bones a posture places without solving a limb (`HumanTrunk.resolve`): a
+ * The bones a posture places without solving a limb (`resolveHumanTrunk`): a
  * region of the performer's own body is read on the posture only on these;
  * one on any other bone rides a limb not solved yet.
  */
@@ -223,8 +224,8 @@ export function prepareHumanTargetHand(
   side: AutoMovieHumanSide,
   normal: IAutoMovieVector3,
   options: IAutoMovieMotionHumanTarget.IHand = {},
-): ReturnType<typeof HumanHandTarget.prepare> {
-  return HumanHandTarget.prepare(body, side, normal, options);
+): ReturnType<typeof prepareHumanHandTarget> {
+  return prepareHumanHandTarget(body, side, normal, options);
 }
 
 /*

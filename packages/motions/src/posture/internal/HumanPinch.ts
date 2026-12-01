@@ -28,12 +28,12 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanGrip } from "../../handling/internal/HumanGrip";
+import { humanGripBones, humanGripChain } from "../../compose/internal/HumanGrip";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanArmTrajectoryTerms } from "./HumanArmTrajectoryTerms";
 import { HumanDigitFit } from "./HumanDigitFit";
 import { HumanHand } from "./HumanHand";
-import { HumanHandShape } from "./HumanHandShape";
+import { humanHandEmblem } from "./HumanHandShape";
 import { poseBones } from "./poseBones";
 import { preparePoseBones } from "./preparePoseBones";
 import type { IHumanPoseBones } from "./IHumanPoseBones";
@@ -96,7 +96,7 @@ export namespace HumanPinch {
     side: AutoMovieHumanSide,
     width: number,
   ): ISeed {
-    const joints: IAutoMovieMotionHumanPosture["joints"] = HumanHandShape.emblem(
+    const joints: IAutoMovieMotionHumanPosture["joints"] = humanHandEmblem(
       side,
       "ok",
     );
@@ -105,7 +105,7 @@ export namespace HumanPinch {
       side,
       "fist",
     );
-    const indexBones: readonly AutoMovieHumanoidBone[] = HumanGrip.bones(
+    const indexBones: readonly AutoMovieHumanoidBone[] = humanGripBones(
       side,
       "Index",
     );
@@ -271,8 +271,8 @@ export namespace HumanPinch {
       at.index.point,
     );
     const radius: number = Math.max(
-      HumanGrip.chain(body, side, "Thumb").radii[2],
-      HumanGrip.chain(body, side, "Index").radii[2],
+      humanGripChain(body, side, "Thumb").radii[2],
+      humanGripChain(body, side, "Index").radii[2],
     );
     return {
       joints,
@@ -363,7 +363,7 @@ export namespace HumanPinch {
       `${props.side}Hand` as AutoMovieHumanoidBone,
       ...DIGITS.flatMap(
         (digit: IAutoMovieMotionHumanGrip.Digit): AutoMovieHumanoidBone[] =>
-          HumanGrip.bones(props.side, digit),
+          humanGripBones(props.side, digit),
       ),
     ]);
     const placed: readonly IHumanColliderPlacementPlaced[] =

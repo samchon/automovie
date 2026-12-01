@@ -6,7 +6,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanTrunk } from "../../everyday/internal/HumanTrunk";
+import { resolveHumanTrunk } from "../../compose/internal/HumanTrunk";
 
 /*
  * The shoulder joint of an arm in a posture, world metres.
@@ -16,7 +16,7 @@ export function pickUpPostureShoulder(
   side: AutoMovieHumanSide,
   posture: IAutoMovieMotionHumanPosture,
 ): IAutoMovieVector3 {
-  return HumanTrunk.resolve(
+  return resolveHumanTrunk(
     context.body,
     posture,
     undefined,

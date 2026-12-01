@@ -4,7 +4,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { HumanTrunk } from "../../everyday/internal/HumanTrunk";
+import type { prepareHumanTrunkResolve } from "../../compose/internal/HumanTrunk";
 import type { pickUpPosture } from "./pickUpPosture";
 
 /*
@@ -14,7 +14,7 @@ import type { pickUpPosture } from "./pickUpPosture";
 export function pickUpAdjustShoulder(
   side: AutoMovieHumanSide,
   posture: IAutoMovieMotionHumanPosture,
-  read: ReturnType<typeof HumanTrunk.prepareResolve>,
+  read: ReturnType<typeof prepareHumanTrunkResolve>,
   resolution?: IFK,
 ): IAutoMovieVector3 {
   return read(posture, resolution).get(`${side}UpperArm`)!.worldPosition;

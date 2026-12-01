@@ -6,7 +6,7 @@ import type {
   IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
-import { prepareHumanBalanceCentreOf } from "../../compose/internal/HumanBalance";
+import { prepareHumanBalanceCentre } from "../../compose/internal/prepareHumanBalanceCentre";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { lowerHumanPosture } from "../../posture/internal/lowerHumanPosture";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
@@ -47,8 +47,8 @@ export namespace staggerKnots {
       prepareHumanPoseResolution(source);
     const projection: IAutoMovieMotionHumanPosture.Projection =
       projector ?? body.projection;
-    const centreOf: ReturnType<typeof prepareHumanBalanceCentreOf> =
-      prepareHumanBalanceCentreOf(body);
+    const centreOf: ReturnType<typeof prepareHumanBalanceCentre> =
+      prepareHumanBalanceCentre(body);
     const standing: IAutoMovieMotionHumanPosture = {
       ...entry.posture,
       limbs: {

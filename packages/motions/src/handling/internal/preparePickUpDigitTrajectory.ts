@@ -17,7 +17,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanGrip } from "./HumanGrip";
+import { humanGripBones, humanGripChain, prepareHumanGripAperture } from "../../compose/internal/HumanGrip";
 import { pickUpDigitProjection } from "./pickUpDigitProjection";
 
 /*
@@ -29,14 +29,14 @@ export function preparePickUpDigitTrajectory(
   collider: IAutoMovieCurlChainUntilContact.ICollider,
 ): preparePickUpDigitTrajectory.IModel {
   const hand: AutoMovieHumanoidBone = `${side}Hand`;
-  const thumb = HumanGrip.bones(side, "Thumb") as [
+  const thumb = humanGripBones(side, "Thumb") as [
     AutoMovieHumanoidBone,
     AutoMovieHumanoidBone,
     AutoMovieHumanoidBone,
   ];
-  const index = HumanGrip.bones(side, "Index") as typeof thumb;
+  const index = humanGripBones(side, "Index") as typeof thumb;
   const others = (["Middle", "Ring", "Little"] as const).map((d) =>
-    HumanGrip.bones(side, d),
+    humanGripBones(side, d),
   );
   const bones = new Set([hand, ...thumb, ...index, ...others.flat()]);
   const bind = body.poseResolution.prepareTuples(bones);
@@ -117,8 +117,8 @@ export function preparePickUpDigitTrajectory(
       ];
     });
   }
-  const thumbTip = HumanGrip.chain(body, side, "Thumb").tip;
-  const indexTip = HumanGrip.chain(body, side, "Index").tip;
+  const thumbTip = humanGripChain(body, side, "Thumb").tip;
+  const indexTip = humanGripChain(body, side, "Index").tip;
   function tip(
     f: IAutoMovieResolvedBone,
     x: IAutoMovieVector3,
@@ -316,7 +316,7 @@ export function preparePickUpDigitTrajectory(
   ): FingerReader | undefined {
     const entry = coordinates(input.reference(0)),
       end = coordinates(input.closed);
-    const aperture = HumanGrip.prepareAperture(body, side);
+    const aperture = prepareHumanGripAperture(body, side);
     const start = aperture(input.reference(0)),
       closed = aperture(input.closed);
     if (input.apex <= Math.max(start, closed)) return undefined;

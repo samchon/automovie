@@ -18,7 +18,7 @@ import type {
 } from "@automovie/interface";
 
 import { humanArmPlannedTogether } from "../../compose/internal/AutoMovieMotionHumanArmPlanned";
-import { AutoMovieMotionHumanPlaced, humanPlacedWrist } from "../../compose/internal/AutoMovieMotionHumanPlaced";
+import { humanPlacedWrist } from "../../compose/internal/AutoMovieMotionHumanPlaced";
 import { prepareHumanTrunkResolve } from "../../compose/internal/HumanTrunk";
 import { exercise } from "../../exercise/internal/exercise";
 import { HumanBoneGroups } from "../../posture/internal/HumanBoneGroups";

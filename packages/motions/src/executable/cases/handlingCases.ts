@@ -19,7 +19,7 @@ import type {
 
 import { AutoMovieMotionHumanBody } from "../../body/AutoMovieMotionHumanBody";
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
-import { HumanGrip } from "../../handling/internal/HumanGrip";
+import { humanGripAperture, humanGripFingers } from "../../compose/internal/HumanGrip";
 import { AutoMovieMotionHumanPerformance } from "../../perform/AutoMovieMotionHumanPerformance";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { MotionBodies } from "../internal/MotionBodies";
@@ -211,10 +211,10 @@ export function handlingCases(
       let peak: number = -Infinity;
       let peakAt: number = up.entryTime;
       for (let t: number = up.entryTime; t <= closed; t += 1 / 240) {
-        const aperture: number = HumanGrip.aperture(
+        const aperture: number = humanGripAperture(
           body,
           "right",
-          HumanGrip.fingers(performance.pose("a", t), "right"),
+          humanGripFingers(performance.pose("a", t), "right"),
         );
         if (aperture > peak) {
           peak = aperture;

@@ -28,7 +28,7 @@ import { HumanBall } from "../../ballStrike/internal/HumanBall";
 import { humanBaseUnder } from "../../compose/internal/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { humanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
-import { AutoMovieMotionHumanPlaced, humanPlacedJoint, humanPlacedShoulders } from "../../compose/internal/AutoMovieMotionHumanPlaced";
+import { humanPlacedJoint, humanPlacedShoulders } from "../../compose/internal/AutoMovieMotionHumanPlaced";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { humanGripFingers } from "../../compose/internal/HumanGrip";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";

@@ -24,6 +24,7 @@ import type {
   IAutoMovieMotionMeeting,
   IAutoMovieQuaternion,
   IAutoMovieVector3,
+  IAutoMovieResolvedBone,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
@@ -33,7 +34,7 @@ import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { poseBones } from "../../posture/internal/poseBones";
 import { HumanSeatedReach } from "../../touch/internal/HumanSeatedReach";
-import { HumanGrip } from "./HumanGrip";
+import { humanGripFingers } from "../../compose/internal/HumanGrip";
 import { HumanHandover } from "./HumanHandover";
 import { HumanHandoverMeeting } from "./HumanHandoverMeeting";
 import { HumanHandoverUpright } from "./HumanHandoverUpright";
@@ -178,7 +179,7 @@ export namespace receive {
     // Seated, the trunk leans forward over the seat as far as the grasp
     // needs, the hand's target first (`HumanSeatedReach.need`), with the
     // arm's own trajectory in and out; standing, or declining, it leans none.
-    const entered: ReturnType<typeof poseBones> = poseBones(
+    const entered: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
       body,
       context.entry.pose,
     );
@@ -332,7 +333,7 @@ export namespace receive {
     ).joints;
     const peak: number = HumanPrehension.peak(context.random("peak"));
     const shapes: Parameters<typeof HumanPrehension.shape>[0] = {
-      entry: HumanGrip.fingers(context.entry.pose, side),
+      entry: humanGripFingers(context.entry.pose, side),
       open,
       closed,
     };

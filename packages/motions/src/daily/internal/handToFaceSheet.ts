@@ -11,7 +11,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanTrunk } from "../../everyday/internal/HumanTrunk";
+import { resolveHumanTrunk } from "../../compose/internal/HumanTrunk";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { HandToFaceSheetData } from "./HandToFaceSheetData";
 
@@ -37,7 +37,7 @@ function placeSheet(
 ): Pick<IAutoMovieMotionHumanTarget.IPlace, OfResult> {
   const m: IAutoMovieMotionHumanActionContext["body"]["measure"] =
     context.body.measure;
-  const bones: ReturnType<typeof HumanTrunk.resolve> = HumanTrunk.resolve(
+  const bones: ReturnType<typeof resolveHumanTrunk> = resolveHumanTrunk(
     context.body,
     posture,
     undefined,
@@ -181,7 +181,7 @@ export namespace handToFaceSheet {
     posture: IAutoMovieMotionHumanPosture,
     side: AutoMovieHumanSide,
   ): number {
-    const bones: ReturnType<typeof HumanTrunk.resolve> = HumanTrunk.resolve(
+    const bones: ReturnType<typeof resolveHumanTrunk> = resolveHumanTrunk(
       context.body,
       posture,
       undefined,

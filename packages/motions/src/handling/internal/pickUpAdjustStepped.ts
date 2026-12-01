@@ -12,8 +12,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanTrunk } from "../../everyday/internal/HumanTrunk";
-import { bendLower } from "../../everyday/internal/bendLower";
+import { prepareHumanTrunkResolve } from "../../compose/internal/HumanTrunk";
+import type { resolveHumanTrunk } from "../../compose/internal/HumanTrunk";
+import { BEND_LOWER_REACH } from "../../compose/internal/bendLower";
 import { walk } from "../../compose/locomotion/walk";
 import { pickUpAdjust } from "./pickUpAdjust";
 import { pickUpAdjustShoulder } from "./pickUpAdjustShoulder";
@@ -40,7 +41,7 @@ import { prepareWalkReachShort } from "../../compose/locomotion/walkReachShort";
  * Parameter wrist: Where the wrist must go on the grip, world metres.
  * Parameter stance: The stance to step from.
  * Parameter lifted: Where the wrist must also come by the lift's end, world metres:
- * the step then brings the shoulder within `bendLower.REACH` of the arm of
+ * the step then brings the shoulder within `BEND_LOWER_REACH` of the arm of
  * it, the arm near and not at full extension, or else within the arm
  * (`pickUpStance`). The grip alone when absent.
  * Parameter reach: How near the shoulder must come to the wrist, metres. The arm's
@@ -60,13 +61,13 @@ export function pickUpAdjustStepped(
   reach?: number,
   accept?: Accept,
 ): pickUpPosture.IStance | null {
-  const readShoulder: ReturnType<typeof HumanTrunk.prepareResolve> =
-    HumanTrunk.prepareResolve(
+  const readShoulder: ReturnType<typeof prepareHumanTrunkResolve> =
+    prepareHumanTrunkResolve(
       context.body,
       new Set<AutoMovieHumanoidBone>([`${side}UpperArm`]),
     );
-  const readHips: ReturnType<typeof HumanTrunk.prepareResolve> =
-    HumanTrunk.prepareResolve(
+  const readHips: ReturnType<typeof prepareHumanTrunkResolve> =
+    prepareHumanTrunkResolve(
       context.body,
       new Set<AutoMovieHumanoidBone>(["leftUpperLeg", "rightUpperLeg"]),
     );
@@ -110,10 +111,10 @@ export function pickUpAdjustStepped(
     lifted === undefined
       ? [[wristReach]]
       : [
-          [wristReach, [lifted, bendLower.REACH * arm]],
+          [wristReach, [lifted, BEND_LOWER_REACH * arm]],
           [wristReach, [lifted, arm]],
         ];
-  const hips: ReturnType<typeof HumanTrunk.resolve> = readHips(stance.posture);
+  const hips: ReturnType<typeof resolveHumanTrunk> = readHips(stance.posture);
   const short: ReturnType<typeof prepareWalkReachShort> =
     prepareWalkReachShort(context.body);
   let best: Step = null;

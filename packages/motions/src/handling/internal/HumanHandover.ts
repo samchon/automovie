@@ -17,13 +17,13 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import { HumanTrunk } from "../../everyday/internal/HumanTrunk";
+import { resolveHumanTrunk } from "../../compose/internal/HumanTrunk";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
-import { HumanGrasp } from "./HumanGrasp";
-import { HumanGraspHand } from "./HumanGraspHand";
-import { HumanGraspTarget } from "./HumanGraspTarget";
+import { humanGraspAround, humanGraspReachable, humanGraspStanding } from "../../compose/internal/HumanGrasp";
+import { humanGraspHandTurns } from "../../compose/internal/HumanGraspHand";
+import { HumanGraspTarget } from "../../compose/internal/HumanGraspTarget";
 import { HumanHandoverMeeting } from "./HumanHandoverMeeting";
 import { HumanHandoverUpright } from "./HumanHandoverUpright";
 import { HumanPrehension } from "./HumanPrehension";
@@ -141,11 +141,11 @@ export namespace HumanHandover {
     // it at the place it then carries the prop to, so the prop is not tipped
     // on the way there.
     const authored: IAutoMovieMotionHumanGrasp.ITarget = handle.at(offered);
-    const standing: IAutoMovieMotionHumanPosture = HumanGrasp.standing(
+    const standing: IAutoMovieMotionHumanPosture = humanGraspStanding(
       input.receiver.body,
       receiver,
     );
-    const place: ReturnType<typeof HumanGraspHand.turns> = HumanGraspHand.turns(
+    const place: ReturnType<typeof humanGraspHandTurns> = humanGraspHandTurns(
       input.receiver.body,
       input.receiver.side,
       authored,
@@ -160,7 +160,7 @@ export namespace HumanHandover {
       standing,
       input.receiver.side,
     );
-    const chosen: IAutoMovieMotionHumanGrasp.IReach = HumanGrasp.reachable(
+    const chosen: IAutoMovieMotionHumanGrasp.IReach = humanGraspReachable(
       input.receiver.body,
       standing,
       input.receiver.side,
@@ -180,7 +180,7 @@ export namespace HumanHandover {
         },
       ],
     );
-    const target: IAutoMovieMotionHumanGrasp.ITarget = HumanGrasp.around(
+    const target: IAutoMovieMotionHumanGrasp.ITarget = humanGraspAround(
       authored,
       chosen.turn,
     );
@@ -238,7 +238,7 @@ export namespace HumanHandover {
     posture: IAutoMovieMotionHumanPosture,
     side: AutoMovieHumanSide,
   ): (pitch?: number) => IAutoMovieVector3 {
-    const shoulder: IAutoMovieVector3 = HumanTrunk.resolve(
+    const shoulder: IAutoMovieVector3 = resolveHumanTrunk(
       body,
       posture,
       undefined,

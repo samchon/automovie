@@ -3,7 +3,10 @@ import type {
   IAutoMovieMotionFrameTargetSite,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanFasten,
+  IAutoMovieMotionHumanHandVoiced,
+  IAutoMovieMotionHumanHandVoicedNote,
   IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanPlay,
   IAutoMovieMotionHumanPrepared,
 } from "@automovie/interface";
 
@@ -12,6 +15,7 @@ import { AutoMovieMotionHumanBase } from "../authoring/AutoMovieMotionHumanBase"
 import { AutoMovieMotionHumanFrame } from "../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanHand } from "../authoring/AutoMovieMotionHumanHand";
 import { AutoMovieMotionHumanPhases } from "../authoring/AutoMovieMotionHumanPhases";
+import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 
 /**
  * Handling action templates: fasteners, grasps, placements and handovers of
@@ -96,6 +100,91 @@ export namespace AutoMovieMotionHumanHandling {
         }),
       ],
       decisive: "fastened",
+    });
+  }
+
+  /**
+   * Play notes on an instrument's keys, strings or fingerboard: a melody, a
+   * chord, or a whole score on a piano, a harp, a guitar or a cello.
+   *
+   * The hands leave at `start` for the first note's site, the passage opens at
+   * `play` and every note sounds at its onset from there; the hands stay on the
+   * instrument at `end`. The passage lasts as long as
+   * `AutoMovieMotionHumanHand.measureVoice` reports, and its notes are played
+   * by `AutoMovieMotionHumanHand.voice`, which keeps each note's digit and
+   * chooses the others. The approach is timed by Fitts's law over the first
+   * hand's distance to its note's site, a point target.
+   *
+   * Cases:
+   *
+   * - a keyboard score or a single key: `instrument: { type: "keys", prop,
+   *   travel }`, every note of the score in `notes`;
+   * - a fretted chord or note: `instrument: { type: "fretted", prop, strings,
+   *   frets, sound }`, one onset for the chord's notes;
+   * - a harp's strings: `instrument: { type: "strings", prop }`.
+   *
+   * Skill scatters the onsets within the performer's timing spread, and the
+   * seed draws them; the fingering never changes with them.
+   *
+   * Events: `play`, `note<n>` at each onset from 1 (`note1` decisive) and
+   * `end`.
+   *
+   * @param context The occurrence, with the instrument, the notes and the
+   *   hands bound.
+   * @returns The prepared passage.
+   * @throws {AutoMovieMotionHumanRefusal} Each refusal of
+   *   `AutoMovieMotionHumanHand.measureVoice`: `affordance` (axis
+   *   `instrument.prop`) for a missing key or string site, `parameter` (axis
+   *   `notes[i].pitch`) for a pitch the instrument lacks, and `reach` (axis
+   *   `notes[i]`) for a chord wider than the hand.
+   */
+  export function play(
+    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanPlay>,
+  ): IAutoMovieMotionHumanPrepared {
+    const { instrument, notes, sides } = context.params;
+    const voiced: IAutoMovieMotionHumanHandVoiced =
+      AutoMovieMotionHumanRefusal.unwrap(
+        AutoMovieMotionHumanHand.measureVoice(context, {
+          instrument,
+          notes,
+          ...(sides !== undefined ? { sides } : {}),
+        }),
+      );
+    const first: IAutoMovieMotionHumanHandVoicedNote = voiced.notes[0]!;
+    const phases: IAutoMovieMotionHumanPhases<
+      "start" | "approach" | "play" | "end"
+    > = AutoMovieMotionHumanPhases.sequence(context, {
+      phases: [
+        {
+          name: "approach",
+          length: {
+            type: "aimed",
+            reach: AutoMovieMotionHumanFrame.distance(context, {
+              from: { type: "link", link: `${first.side}Hand` },
+              to: { type: "site", entity: instrument.prop, site: first.site },
+              seconds: 0,
+            }),
+            target: 0,
+          },
+          event: false,
+        },
+        { name: "play", length: voiced.seconds, fixed: true },
+      ],
+    });
+    return AutoMovieMotionHumanAuthoring.prepare(context, {
+      phases,
+      base: AutoMovieMotionHumanBase.entered(context, { phases }),
+      parts: [
+        AutoMovieMotionHumanHand.voice(context, {
+          phases,
+          instrument,
+          notes,
+          ...(sides !== undefined ? { sides } : {}),
+          from: "start",
+          at: "play",
+        }),
+      ],
+      decisive: "note1",
     });
   }
 }

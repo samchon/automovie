@@ -1,7 +1,7 @@
 import { AutoMovieEngineDefaultHumanoidRom } from "@automovie/engine";
 import { TestValidator } from "@nestia/e2e";
 
-import { AutoMovieMotionHumanRange, HUMAN_RANGE_LEVEL_NAMES, humanRangeDegrees, humanRangeLean } from "../../../../../packages/motions/src/compose/internal/AutoMovieMotionHumanRange";
+import { HUMAN_RANGE_LEVEL_NAMES, humanRangeDegrees, humanRangeLean } from "../../../../../packages/motions/src/compose/internal/AutoMovieMotionHumanRange";
 import { HUMAN_REACH_LEAN_LIMIT } from "../../../../../packages/motions/src/compose/internal/AutoMovieMotionHumanReach";
 import { nclose } from "../../internal/nclose";
 import { throwsError } from "../../internal/throwsError";

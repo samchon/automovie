@@ -16,7 +16,7 @@ import type {
 
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { humanLegGoal } from "../../compose/internal/AutoMovieMotionHumanLeg";
-import { HumanTrunk } from "../../everyday/internal/HumanTrunk";
+import { humanTrunkIncline, humanTrunkPelvisLimit } from "../../compose/internal/HumanTrunk";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { poseBones } from "../../posture/internal/poseBones";
@@ -187,7 +187,7 @@ export function sprintStartSet(
 
   // The trunk inclined by a total tilt shared by the lumbopelvic rhythm,
   // the pelvis taking no more than the planted legs' hip range leaves it
-  // and the spine the rest (`HumanTrunk.incline`), its root placed so the
+  // and the spine the rest (`humanTrunkIncline`), its root placed so the
   // shoulders stand at `shoulders`.
   function posed(
     q: number,
@@ -195,7 +195,7 @@ export function sprintStartSet(
     feet: ISolved["feet"],
   ): IStance {
     function at(limit: number): IStance {
-      const tilt: IPosedAtTilt = HumanTrunk.incline(entry.joints, q, limit);
+      const tilt: IPosedAtTilt = humanTrunkIncline(entry.joints, q, limit);
       const turned: IAutoMovieMotionHumanPosture = {
         ...entry,
         root: { x: 0, y: 0, z: 0 },
@@ -241,7 +241,7 @@ export function sprintStartSet(
     }
     const free: IStance = at(Infinity);
     return at(
-      HumanTrunk.pelvisLimit(
+      humanTrunkPelvisLimit(
         body,
         AutoMovieEngineVector3.subtract(free.hips, body.rest.get("hips")!),
         entry.yaw,

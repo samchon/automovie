@@ -10,7 +10,7 @@ import type {
   IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
-import { HumanBalance } from "../../everyday/internal/HumanBalance";
+import { prepareHumanBalanceCentre } from "./prepareHumanBalanceCentre";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 
 /*
@@ -30,7 +30,7 @@ import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanP
  * `solve` integrates that equation on a time grid, exactly for a target held
  * over each step, and at every knot finds the hips' place at which the solved
  * posture's whole-body centre of mass (the engine's segmental model through
- * HumanBalance.prepareCentre) stands on the filtered centre. The law
+ * prepareHumanBalanceCentre) stands on the filtered centre. The law
  * reads the trajectory back by a cubic through the knots.
  */
 
@@ -68,8 +68,8 @@ export function solveHumanTrajectory(
       prepareHumanPoseResolution();
     const projection: IAutoMovieMotionHumanPosture.Projection =
       props.body.projection;
-    const mass: ReturnType<typeof HumanBalance.prepareCentre> =
-      HumanBalance.prepareCentre(props.body);
+    const mass: ReturnType<typeof prepareHumanBalanceCentre> =
+      prepareHumanBalanceCentre(props.body);
     function centre(seconds: number, along: number): number {
       const posture: IAutoMovieMotionHumanPosture = props.posture(
         seconds,

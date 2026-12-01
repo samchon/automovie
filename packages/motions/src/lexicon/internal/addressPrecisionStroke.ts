@@ -11,7 +11,7 @@ import type {
 } from "@automovie/interface";
 
 import { humanPlacedJoint, humanPlacedShoulders } from "../../compose/internal/AutoMovieMotionHumanPlaced";
-import { HumanTrunk } from "../../everyday/internal/HumanTrunk";
+import { humanTrunkIncline } from "../../compose/internal/HumanTrunk";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 
@@ -64,7 +64,7 @@ export function addressPrecisionStroke(
     posture: IAutoMovieMotionHumanPosture,
     angle: number,
   ): IAutoMovieMotionHumanPosture {
-    const bent: ReturnType<typeof HumanTrunk.incline> = HumanTrunk.incline(
+    const bent: ReturnType<typeof humanTrunkIncline> = humanTrunkIncline(
       posture.joints,
       angle,
       pelvisLimit,

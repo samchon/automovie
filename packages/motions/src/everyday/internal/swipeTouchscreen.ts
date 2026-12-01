@@ -21,7 +21,7 @@ import { humanArmTargetOrigin, humanArmTargetPoint } from "../../compose/interna
 import { humanBaseUnder } from "../../compose/internal/AutoMovieMotionHumanBase";
 import { humanTargetHand } from "../../compose/internal/AutoMovieMotionHumanTarget";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
-import { HumanGrip } from "../../handling/internal/HumanGrip";
+import { humanGripFingers } from "../../compose/internal/HumanGrip";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { poseBones } from "../../posture/internal/poseBones";
@@ -226,7 +226,7 @@ function planSwipeTouchscreen(
     }),
   });
   const entryFingers: IAutoMovieMotionHumanPosture["joints"] =
-    HumanGrip.fingers(entry.pose, side);
+    humanGripFingers(entry.pose, side);
   const pointing: IAutoMovieMotionHumanPosture["joints"] = HumanHand.shape(
     side,
     "point",

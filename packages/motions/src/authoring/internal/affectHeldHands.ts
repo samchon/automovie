@@ -18,7 +18,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanTrunk } from "../../everyday/internal/HumanTrunk";
+import { prepareHumanTrunkResolve } from "../../compose/internal/HumanTrunk";
 import { personContactSupport } from "../../law/internal/personContactSupport";
 
 /*
@@ -139,7 +139,7 @@ export function affectHeldHands(
     return false;
   });
   if (goaled.length === 0) return { ...after, joints };
-  const read: ReturnType<typeof HumanTrunk.prepareResolve> = reader(
+  const read: ReturnType<typeof prepareHumanTrunkResolve> = reader(
     context.body,
     goaled,
   );
@@ -296,7 +296,7 @@ const HAND: Readonly<Record<AutoMovieHumanSide, AutoMovieHumanoidBone>> = {
 function reader(
   body: IAutoMovieMotionHumanBody,
   holds: readonly IHold[],
-): ReturnType<typeof HumanTrunk.prepareResolve> {
+): ReturnType<typeof prepareHumanTrunkResolve> {
   const names: AutoMovieHumanoidBone[] = [
     "leftHand",
     "rightHand",
@@ -306,5 +306,5 @@ function reader(
       hold.bone === undefined ? [] : [hold.bone],
     ),
   ];
-  return HumanTrunk.prepareResolve(body, new Set(names));
+  return prepareHumanTrunkResolve(body, new Set(names));
 }

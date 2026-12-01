@@ -45,7 +45,7 @@ import { HumanMaterialContact } from "../../posture/internal/HumanMaterialContac
 import { poseBones } from "../../posture/internal/poseBones";
 import { prepareHumanShapeBlend } from "../../posture/internal/prepareHumanShapeBlend";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
-import { HumanGrip, HUMAN_GRIP_PAD, humanGripBones, humanGripFingers, prepareHumanGripClearance } from "../../compose/internal/HumanGrip";
+import { HUMAN_GRIP_PAD, humanGripBones, humanGripFingers, prepareHumanGripClearance } from "../../compose/internal/HumanGrip";
 import type { IHumanGripPressed } from "../../compose/internal/HumanGrip";
 import { HumanPrehension } from "./HumanPrehension";
 import { HumanPreshape } from "./HumanPreshape";

@@ -17,6 +17,7 @@ import { AutoMovieMotionHumanAuditTangle } from "../../audit/internal/AutoMovieM
 import { HumanArmClearance } from "./HumanArmClearance";
 import { HumanArmSwingData } from "./HumanArmSwingData";
 import { poseBones } from "./poseBones";
+import type { IPrepareHumanArmRoomRead } from "./IPrepareHumanArmRoomRead";
 import { prepareHumanArmRoom } from "./prepareHumanArmRoom";
 import { prepareHumanPoseResolution } from "./prepareHumanPoseResolution";
 import { prepareHumanSampledTrajectory } from "./prepareHumanSampledTrajectory";
@@ -283,20 +284,14 @@ function cleared(
   const joints: IAutoMovieMotionHumanPosture["joints"] = {
     ...posture.joints,
   };
-  // The pose's bones and placed segments, read once and shared by the
-  // next arm's search where the arm before it was written back as it was.
-  let read: prepareHumanArmRoom.IRead | undefined;
-  let quiet: prepareHumanArmRoom.IRead | undefined;
-  function standing(): prepareHumanArmRoom.IRead {
-    if (quiet !== undefined) return quiet;
+  function standing(): IPrepareHumanArmRoomRead {
     const base: IAutoMoviePose = resolveHumanPosture(body, standStance(body, { x: 0, y: 0, z: 0 }, 0, body.relaxed), undefined, {}, resolution).pose;
     const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
       body,
       base,
       resolution(),
     );
-    quiet = { bones, placed: HumanColliderPlacement(body, bones) };
-    return quiet;
+    return { bones, placed: HumanColliderPlacement(body, bones) };
   }
   for (let index: number = 0; index < sides.length; index++) {
     const side: AutoMovieHumanSide = sides[index]!;
@@ -342,11 +337,9 @@ function cleared(
     // Every candidate turns this arm alone, so the rest of the body is
     // posed and placed once for the search (`prepareHumanArmRoom`), which
     // reads each candidate's room as `HumanArmClearance.room` does.
-    if (read === undefined) {
-      const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
+    const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
         poseBones(body, pose, resolution());
-      read = { bones, placed: HumanColliderPlacement(body, bones) };
-    }
+    const read: IPrepareHumanArmRoomRead = { bones, placed: HumanColliderPlacement(body, bones) };
     const room: ReturnType<typeof prepareHumanArmRoom> = prepareHumanArmRoom(
       body,
       pose,
@@ -379,13 +372,9 @@ function cleared(
           : winningAngle(short, wins, humanArmSwingPrecision(body));
     const clear: IAutoMovieMotionHumanArmClearance.IArm = out(added);
     joints[`${side}UpperArm`] = clear.upper;
-    // Written back with every record of the arm's three joints as it was,
-    // the pose's bones and segments are the ones read; otherwise the next
-    // arm reads its own.
-    if (index + 1 < sides.length) {
-      if (!prepareHumanArmRoom.matches(pose, side, clear)) read = undefined;
+    // The next arm reads the pose this arm was written into.
+    if (index + 1 < sides.length)
       pose = HumanArmClearance.posed(pose, side, clear);
-    }
   }
   return { ...posture, joints };
 }
@@ -450,9 +439,9 @@ function winningAngle(
 function stance(
   body: IAutoMovieMotionHumanBody,
   side: AutoMovieHumanSide,
-  read: () => prepareHumanArmRoom.IRead,
+  read: () => IPrepareHumanArmRoomRead,
 ): IAutoMovieMotionHumanArmClearance.IBaseline {
-  const { bones, placed }: prepareHumanArmRoom.IRead = read();
+  const { bones, placed }: IPrepareHumanArmRoomRead = read();
   return {
     forearm: HumanArmClearance.overshoot(
       body,

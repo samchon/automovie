@@ -17,7 +17,7 @@ import type {
 } from "@automovie/interface";
 
 import { operate } from "../../affordance/internal/operate";
-import { HumanTrunk } from "../../everyday/internal/HumanTrunk";
+import { resolveHumanTrunk } from "../../compose/internal/HumanTrunk";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { drawFromCarrierPulling } from "./drawFromCarrierPulling";
 
@@ -98,7 +98,7 @@ export function drawFromCarrierPivot(
 
   // The shoulders the two hands work from, and the reach of each arm.
   const shoulders: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
-    HumanTrunk.resolve(
+    resolveHumanTrunk(
       context.body,
       posture,
       undefined,

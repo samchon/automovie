@@ -20,7 +20,7 @@ import type {
 import { AutoMovieMotionHumanRefusal } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 import { AutoMovieMotionHumanHand } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanHand";
-import { HumanGrip } from "../../../../../packages/motions/src/handling/internal/HumanGrip";
+import { humanGripBones, humanGripChain } from "../../../../../packages/motions/src/compose/internal/HumanGrip";
 import { poseBones } from "../../../../../packages/motions/src/posture/internal/poseBones";
 import { captureRefusal } from "../../internal/captureRefusal";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
@@ -275,7 +275,7 @@ function padOf(
   return {
     point: placed.point,
     normal: AutoMovieEngineVector3.normalize(placed.normal),
-    radius: HumanGrip.chain(body, side, digit === "thumb" ? "Thumb" : "Index")
+    radius: humanGripChain(body, side, digit === "thumb" ? "Thumb" : "Index")
       .radii[2],
   };
 }
@@ -329,7 +329,7 @@ function handBones(side: AutoMovieHumanSide): ReadonlySet<AutoMovieHumanoidBone>
     `${side}Hand`,
     ...(["Thumb", "Index", "Middle", "Ring", "Little"] as const).flatMap(
       (digit: "Thumb" | "Index" | "Middle" | "Ring" | "Little"): AutoMovieHumanoidBone[] =>
-        HumanGrip.bones(side, digit),
+        humanGripBones(side, digit),
     ),
   ]);
 }

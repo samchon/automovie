@@ -10,7 +10,7 @@ import type {
 } from "@automovie/interface";
 
 import { readHumanBone } from "../../body/internal/readHumanBone";
-import { HumanTrunk } from "../../everyday/internal/HumanTrunk";
+import { resolveHumanTrunk } from "../../compose/internal/HumanTrunk";
 import { humanPostureShort } from "../../posture/internal/lowerHumanPosture";
 
 /*
@@ -29,7 +29,7 @@ export function kissCanLower(
   sink: number,
   resolution: IAutoMoviePoseResolution.Getter,
 ): boolean {
-  const hips: ReturnType<typeof HumanTrunk.resolve> = HumanTrunk.resolve(
+  const hips: ReturnType<typeof resolveHumanTrunk> = resolveHumanTrunk(
     body,
     keyed,
     keyed.joints,

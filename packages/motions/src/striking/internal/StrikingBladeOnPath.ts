@@ -6,7 +6,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanTrunk } from "../../everyday/internal/HumanTrunk";
+import type { resolveHumanTrunk } from "../../compose/internal/HumanTrunk";
 
 /*
  * The tool's frame at a progress along its path at a second, carried with the
@@ -24,14 +24,14 @@ export function StrikingBladeOnPath(
 ): (
   posture: IAutoMovieMotionHumanPosture,
   seconds: number,
-  read: (() => ReturnType<typeof HumanTrunk.resolve>) | undefined,
+  read: (() => ReturnType<typeof resolveHumanTrunk>) | undefined,
   progress: number,
 ) => IAutoMovieMotionHumanStrikingHeld.IHandFrame {
   const { stroke, shoulderOf, borne }: StrikingBladeOnPath.IPrepared = prepared;
   return (
     posture: IAutoMovieMotionHumanPosture,
     seconds: number,
-    read: (() => ReturnType<typeof HumanTrunk.resolve>) | undefined,
+    read: (() => ReturnType<typeof resolveHumanTrunk>) | undefined,
     progress: number,
   ): IAutoMovieMotionHumanStrikingHeld.IHandFrame => {
     const laid: IAutoMovieMotionHumanStrikingHeld.IHandFrame = stroke.path(
@@ -99,7 +99,7 @@ export namespace StrikingBladeOnPath {
      */
     shoulderOf: (
       posture: IAutoMovieMotionHumanPosture,
-      read?: () => ReturnType<typeof HumanTrunk.resolve>,
+      read?: () => ReturnType<typeof resolveHumanTrunk>,
     ) => IAutoMovieVector3;
 
     /*

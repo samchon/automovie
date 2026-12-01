@@ -6,7 +6,7 @@ import type {
 import { TestValidator } from "@nestia/e2e";
 
 import { solveHumanTrajectory } from "../../../../../packages/motions/src/compose/internal/AutoMovieMotionHumanTrajectory";
-import { HumanBalance } from "../../../../../packages/motions/src/everyday/internal/HumanBalance";
+import { humanBalanceCentre } from "../../../../../packages/motions/src/compose/internal/HumanBalance";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { nclose } from "../../internal/nclose";
 
@@ -58,7 +58,7 @@ export async function test_motions_compose_human_trajectory(): Promise<void> {
       limbs: {},
     };
   }
-  const k: number = HumanBalance.centre(body, posture(0, 0)).z;
+  const k: number = humanBalanceCentre(body, posture(0, 0)).z;
   const omega: number = Math.sqrt(9.80665 / (1.34 * body.measure.hipHeight));
   const props: IAutoMovieMotionHumanTrajectory.IProps = {
     body,

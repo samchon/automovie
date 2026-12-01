@@ -28,7 +28,7 @@ import { humanHeadTilt } from "../../compose/internal/AutoMovieMotionHumanHead";
 import { humanJointsPulse } from "../../compose/internal/AutoMovieMotionHumanJoints";
 import { placeHumanLeg } from "../../compose/internal/AutoMovieMotionHumanLeg";
 import { prepareHumanLegPhraseBetween } from "../../compose/internal/AutoMovieMotionHumanLegPhrase";
-import { AutoMovieMotionHumanPlaced, humanPlacedGrid, humanPlacedJoint } from "../../compose/internal/AutoMovieMotionHumanPlaced";
+import { humanPlacedGrid, humanPlacedJoint } from "../../compose/internal/AutoMovieMotionHumanPlaced";
 import { humanRangeDegrees } from "../../compose/internal/AutoMovieMotionHumanRange";
 import { humanTouchEffectorPad } from "../../compose/internal/AutoMovieMotionHumanTouchEffector";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";

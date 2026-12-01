@@ -25,7 +25,7 @@ import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut
 import { humanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
 import { humanArmPlannedTogether } from "../../compose/internal/AutoMovieMotionHumanArmPlanned";
 import { humanLegArc, humanLegGoal, placeHumanLeg } from "../../compose/internal/AutoMovieMotionHumanLeg";
-import { AutoMovieMotionHumanPlaced, humanPlacedJoint } from "../../compose/internal/AutoMovieMotionHumanPlaced";
+import { humanPlacedJoint } from "../../compose/internal/AutoMovieMotionHumanPlaced";
 import { HUMAN_TARGET_GRID_DISTANCES, HUMAN_TARGET_GRID_LATERALS, humanTargetGridHeight } from "../../compose/internal/AutoMovieMotionHumanTargetGrid";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { motionManner } from "../../compose/internal/motionManner";

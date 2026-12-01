@@ -15,7 +15,7 @@ import { AutoMovieMotionHumanObject } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
 import { motionHumanGripChoice } from "../../../../../packages/motions/src/compose/internal/motionHumanGripChoice";
-import { HumanGrasp } from "../../../../../packages/motions/src/handling/internal/HumanGrasp";
+import { humanGraspTarget } from "../../../../../packages/motions/src/compose/internal/HumanGrasp";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 
@@ -50,7 +50,7 @@ export async function test_motions_authoring_grip_carried_end(): Promise<void> {
     {},
     { at: { x: 0.57, y: 0, z: 0 }, props: [carton] },
   );
-  const handle: IAutoMovieMotionHumanGrasp.ITarget = HumanGrasp.target(
+  const handle: IAutoMovieMotionHumanGrasp.ITarget = humanGraspTarget(
     context,
     "carton",
     "left",

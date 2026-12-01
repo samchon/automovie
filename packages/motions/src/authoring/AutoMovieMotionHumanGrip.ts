@@ -1,17 +1,49 @@
 import {
-  AutoMovieEngineAffordanceArticulation,
-  AutoMovieEngineMotionProfile,
+  AutoMovieEngineMotionKeyCurve,
   AutoMovieEngineMotionSampling,
   AutoMovieEnginePhysics,
   AutoMovieEngineQuaternion,
   AutoMovieEngineRigidTransform,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
-import type { AutoMovieAffordanceKind, AutoMovieHumanSide, AutoMovieHumanoidBone, AutoMovieHumanoidRegion, IAutoMovieAffordance, IAutoMovieCurlChainUntilContact, IAutoMovieHumanLimbGoal, IAutoMovieMotionContactFreedom, IAutoMovieMotionFrameTarget, IAutoMovieMotionFrameTargetSite, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanActionPlan, IAutoMovieMotionHumanAuthoring, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanDefault, IAutoMovieMotionHumanEffector, IAutoMovieMotionHumanEffectorGoal, IAutoMovieMotionHumanGrip, IAutoMovieMotionHumanHand, IAutoMovieMotionHumanOperate, IAutoMovieMotionHumanOperateDrive, IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionHumanPrimitive, IAutoMovieMotionHumanPropReader, IAutoMovieMotionHumanReach, IAutoMovieMotionHumanVariation, IAutoMovieMotionProfile, IAutoMovieMotionPropHold, IAutoMovieQuaternion, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  AutoMovieAffordanceKind,
+  AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
+  AutoMovieHumanoidRegion,
+  IAutoMovieAffordance,
+  IAutoMovieCurlChainUntilContact,
+  IAutoMovieHumanLimbGoal,
+  IAutoMovieMotionContactFreedom,
+  IAutoMovieMotionFrameTarget,
+  IAutoMovieMotionFrameTargetSite,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanDefault,
+  IAutoMovieMotionHumanEffector,
+  IAutoMovieMotionHumanEffectorGoal,
+  IAutoMovieMotionHumanGrip,
+  IAutoMovieMotionHumanHand,
+  IAutoMovieMotionHumanOperate,
+  IAutoMovieMotionHumanOperateDrive,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPreparedInput,
+  IAutoMovieMotionHumanPreparedJoint,
+  IAutoMovieMotionHumanPreparedLimb,
+  IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieMotionHumanPreparedTrack,
+  IAutoMovieMotionHumanPropReader,
+  IAutoMovieMotionHumanReach,
+  IAutoMovieMotionHumanVariation,
+  IAutoMovieMotionPropHold,
+  IAutoMovieMotionSlot,
+  IAutoMovieQuaternion,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { operateDrive } from "../affordance/internal/operateDrive";
-import { humanArmAnglesAngles } from "../compose/internal/AutoMovieMotionHumanArmAngles";
-import { humanArmCarryCarried } from "../compose/internal/AutoMovieMotionHumanArmCarry";
 import { HUMAN_GRIP_CANDIDATES_CONTACT } from "../compose/internal/AutoMovieMotionHumanGripCandidates";
 import { humanGripOnAt } from "../compose/internal/AutoMovieMotionHumanGripOn";
 import type { IHumanGripOnHeld } from "../compose/internal/AutoMovieMotionHumanGripOn";
@@ -19,13 +51,15 @@ import { humanCustodyFrame, humanCustodyPlaced } from "../compose/internal/Human
 import { motionHumanGripChoice } from "../compose/internal/motionHumanGripChoice";
 import { joinHumanParts } from "../compose/prepared/joinHumanParts";
 import { prepareHumanPart } from "../compose/prepared/prepareHumanPart";
+import { prepareHumanCurve } from "../compose/prepared/prepareHumanCurve";
+import { prepareHumanJointTrack } from "../compose/prepared/prepareHumanJointTrack";
+import { readPreparedRotation, readPreparedVector } from "../perform/internal/readPreparedCurve";
 import { HUMAN_GRIP_CLOSING, humanGripBones, prepareHumanGripClearance } from "../compose/internal/HumanGrip";
 import { HumanPrehension } from "../handling/internal/HumanPrehension";
 import { HumanPreshape } from "../handling/internal/HumanPreshape";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../posture/internal/HumanHand";
 import { prepareHumanShapeBlend } from "../posture/internal/prepareHumanShapeBlend";
-import { AutoMovieMotionHumanAuthoring } from "./AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanDefaults } from "./AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanFrame } from "./AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanHand } from "./AutoMovieMotionHumanHand";
@@ -35,8 +69,6 @@ import { AutoMovieMotionHumanVariation } from "./AutoMovieMotionHumanVariation";
 import { pendingAuthoringMember } from "./internal/pendingAuthoringMember";
 import type { IHumanGripChoiceChosen } from "../compose/internal/IHumanGripChoiceChosen";
 import { humanOperatePlan } from "../compose/internal/motionHumanOperate";
-import type { HumanReachTrajectoryRead } from "../compose/internal/HumanReachTrajectoryRead";
-import { humanReachTrajectoryArm } from "../compose/internal/motionHumanReachTrajectory";
 import { prepareHumanHandAlignment } from "../posture/internal/alignHumanHandSurface";
 
 /**

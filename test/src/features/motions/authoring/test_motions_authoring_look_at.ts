@@ -21,7 +21,7 @@ import { AutoMovieMotionHumanLook } from "../../../../../packages/motions/src/au
 import { AutoMovieMotionHumanPhases } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanVariation } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanVariation";
 import { HumanSkill } from "../../../../../packages/motions/src/skill/internal/HumanSkill";
-import { HumanTrunk } from "../../../../../packages/motions/src/everyday/internal/HumanTrunk";
+import { resolveHumanTrunk } from "../../../../../packages/motions/src/compose/internal/HumanTrunk";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 import { nclose } from "../../internal/nclose";
@@ -88,7 +88,7 @@ export async function test_motions_authoring_look_at(): Promise<void> {
   const contact: number = phases.at("contact");
   const before: IAutoMovieMotionHumanPrimitive.Reader = () => entry;
 
-  const bones = HumanTrunk.resolve(
+  const bones = resolveHumanTrunk(
     body,
     entry,
     undefined,

@@ -27,7 +27,7 @@ import type {
 
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
 import { humanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
-import { AutoMovieMotionHumanLeg } from "../../compose/internal/AutoMovieMotionHumanLeg";
+
 import { checkHumanReach } from "../../compose/internal/AutoMovieMotionHumanReach";
 import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
 import { motionPrepared } from "../../compose/internal/motionPrepared";

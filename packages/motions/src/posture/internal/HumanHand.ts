@@ -15,7 +15,7 @@ import type {
 
 import { HumanColliders } from "./HumanColliders";
 import { HumanHandDirection } from "./HumanHandDirection";
-import { HumanHandShape } from "./HumanHandShape";
+import { HumanHandShape, humanHandTip } from "./HumanHandShape";
 import { alignHumanHandSurface } from "./alignHumanHandSurface";
 import { placeHumanHandSurface } from "./placeHumanHandSurface";
 import { readHumanHandFrame } from "./readHumanHandFrame";
@@ -338,7 +338,7 @@ export namespace HumanHand {
       case "ringPad":
       case "littleTip":
       case "littlePad":
-        return HumanHandShape.tip(body, side, form, curl, surface);
+        return humanHandTip(body, side, form, curl, surface);
     }
   }
 

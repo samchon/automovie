@@ -18,7 +18,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import { HumanGrip } from "../../handling/internal/HumanGrip";
+import { closeHumanGrip } from "../../compose/internal/HumanGrip";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { HumanMountReach } from "./HumanMountReach";
@@ -246,7 +246,7 @@ export namespace HumanMountRider {
   /*
    * The finger joints of a hand closed on a grip of the support: each digit
    * curled from the relaxed hand until its phalanges meet the handle
-   * (`HumanGrip.close`, a power grip), the support's collider nearest the held
+   * (`closeHumanGrip`, a power grip), the support's collider nearest the held
    * point, as `HumanGrasp` picks a prop's handle, with the hand where `hold`
    * puts it.
    *
@@ -299,7 +299,7 @@ export namespace HumanMountRider {
     }
     if (handle === undefined) return {};
     const material: HumanRideHands.IMaterialGrip = grip;
-    return HumanGrip.close(
+    return closeHumanGrip(
       body,
       side,
       "power",

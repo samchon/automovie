@@ -14,7 +14,7 @@ import type {
   IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
-import { HumanGrip } from "../../handling/internal/HumanGrip";
+import { humanGripChain } from "../../compose/internal/HumanGrip";
 import { poseBones } from "./poseBones";
 import { humanShapeFramingSphere } from "./HumanShapeFraming";
 
@@ -60,7 +60,7 @@ export namespace HumanDigitReach {
     );
     let deepest: number = -Infinity;
     for (const digit of DIGIT_NAMES) {
-      const chain: IAutoMovieCurlChainUntilContact.IChain = HumanGrip.chain(
+      const chain: IAutoMovieCurlChainUntilContact.IChain = humanGripChain(
         body,
         side,
         digit,

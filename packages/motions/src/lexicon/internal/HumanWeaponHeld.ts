@@ -17,7 +17,7 @@ import type {
 } from "@automovie/interface";
 
 import { HumanSupportCarry } from "../../carrier/internal/HumanSupportCarry";
-import { HumanTrunk } from "../../everyday/internal/HumanTrunk";
+import { resolveHumanTrunk } from "../../compose/internal/HumanTrunk";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { StrikingHeld } from "../../striking/internal/StrikingHeld";
@@ -199,7 +199,7 @@ export namespace HumanWeaponHeld {
   ): IAutoMovieMotionHumanStrikingBlade.ISupport | null {
     if (s.support === null || !s.long) return s.support;
     const other: AutoMovieHumanSide = s.tool.side === "left" ? "right" : "left";
-    const shoulder: IAutoMovieVector3 = HumanTrunk.resolve(
+    const shoulder: IAutoMovieVector3 = resolveHumanTrunk(
       context.body,
       posture,
     ).get(`${other}UpperArm`)!.worldPosition;

@@ -12,7 +12,7 @@ import type {
 
 import { AutoMovieMotionHumanBody } from "../../body/AutoMovieMotionHumanBody";
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
-import { HumanBalance } from "../../everyday/internal/HumanBalance";
+import { humanBalanceAlong, humanBalanceSupport } from "../../compose/internal/HumanBalance";
 import { HumanProxemics } from "../../everyday/internal/HumanProxemics";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { MotionBodies } from "../internal/MotionBodies";
@@ -271,16 +271,16 @@ export function everydayCases(
       );
       const set: number = event(performance, "a", 0, "set");
       function margins(t: number): IEverydayCasesMarginsResult {
-        const held = HumanBalance.support(body, performance.posture("a", t));
+        const held = humanBalanceSupport(body, performance.posture("a", t));
         return {
-          push: HumanBalance.along(held.centre, held.points, {
+          push: humanBalanceAlong(held.centre, held.points, {
             x: 0,
             y: 0,
             z: -1,
           }),
           side: Math.min(
-            HumanBalance.along(held.centre, held.points, { x: 1, y: 0, z: 0 }),
-            HumanBalance.along(held.centre, held.points, { x: -1, y: 0, z: 0 }),
+            humanBalanceAlong(held.centre, held.points, { x: 1, y: 0, z: 0 }),
+            humanBalanceAlong(held.centre, held.points, { x: -1, y: 0, z: 0 }),
           ),
         };
       }

@@ -9,7 +9,7 @@ import type {
 
 import { solveHumanTrajectory } from "../../compose/internal/AutoMovieMotionHumanTrajectory";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
-import { HumanBalance } from "./HumanBalance";
+import { humanBalanceCentre } from "../../compose/internal/HumanBalance";
 import type { kneelKeys } from "./kneelKeys";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
 
@@ -37,7 +37,7 @@ export function prepareKneelBalance(props: IInputs): Solver {
 
   function centre(posture: IAutoMovieMotionHumanPosture): number {
     return AutoMovieEngineVector3.dot(
-      HumanBalance.centre(body, posture),
+      humanBalanceCentre(body, posture),
       forward,
     );
   }

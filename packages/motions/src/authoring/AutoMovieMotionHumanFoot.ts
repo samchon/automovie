@@ -23,7 +23,7 @@ import type {
   IAutoMovieMotionHumanPreparedPart,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanLeg, humanLegGoal } from "../compose/internal/AutoMovieMotionHumanLeg";
+import { humanLegGoal } from "../compose/internal/AutoMovieMotionHumanLeg";
 import { prepareHumanLimbTrack } from "../compose/prepared/prepareHumanLimbTrack";
 import { prepareHumanPart } from "../compose/prepared/prepareHumanPart";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";

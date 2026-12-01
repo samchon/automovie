@@ -1,14 +1,16 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanVariation,
   IAutoMovieMotionManner,
-  IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HUMAN_VARIATION_DRAW_MARGIN, HUMAN_VARIATION_DRAW_TRUNCATE, humanVariationDrawBasis, humanVariationDrawCell, humanVariationDrawDisc, humanVariationDrawQuantity, humanVariationDrawScalar } from "./AutoMovieMotionHumanVariationDraw";
+import {
+  HUMAN_VARIATION_DRAW_TRUNCATE,
+  humanVariationDrawDisc,
+  humanVariationDrawQuantity,
+  humanVariationDrawScalar,
+} from "./AutoMovieMotionHumanVariationDraw";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HUMAN_TIMING_PAUSES } from "./motionHumanTiming";
 
 /*
  * The source of an action's variation.
@@ -130,18 +132,6 @@ export const HUMAN_VARIATION_SPREADS: Readonly<
 };
 
 /*
- * The largest offset of a slot type whose bound is a fixed size: a direction
- * in degrees, a preset bend as a share of the upper arm and a curvature as a
- * share of the path's length (provisional; twice the novice's spread, so a
- * full variation is not shrunk).
- */
-export const HUMAN_VARIATION_BOUNDS: Readonly<Record<"direction" | "bend" | "curvature", number>> = {
-  direction: 10,
-  bend: 0.1,
-  curvature: 0.04,
-};
-
-/*
  * The tangent offset of no variation: the region's own point.
  */
 export const HUMAN_VARIATION_CENTRE: IAutoMovieMotionHumanVariation.ITangent = {
@@ -202,69 +192,6 @@ export function humanVariationStrike(
 }
 
 /*
- * A direction with its offset.
- *
- * The offset is a turn in degrees about the stated direction, with spread
- * `SPREADS.direction`, drawn on a disc of `TRUNCATE` spreads. Its bound is
- * the smaller of `BOUNDS.direction` and `MARGIN` of half the angle to the
- * nearest other named direction.
- * Parameter source: The action's variation; absent, the vector itself is
- * returned.
- * Parameter key: The slot key.
- * Parameter vector: The direction, any frame; its length is kept.
- * Parameter gap: The angle to the nearest other named direction, degrees; absent,
- * only `BOUNDS.direction` binds.
- * Returns: The turned direction.
- */
-export function humanVariationDirection(
-  source: IAutoMovieMotionHumanVariation.ISource | undefined,
-  key: string,
-  vector: IAutoMovieVector3,
-  gap?: number,
-): IAutoMovieVector3 {
-  if (source === undefined) return vector;
-  const length: number = AutoMovieEngineVector3.length(vector);
-  if (length <= 1e-9) return vector;
-  const spread: number =
-    source.variation *
-    humanVariationDrawQuantity(
-      source,
-      "path",
-      HUMAN_VARIATION_SPREADS.direction,
-    );
-  const bound: number = Math.min(
-    HUMAN_VARIATION_BOUNDS.direction,
-    gap === undefined
-      ? Infinity
-      : (HUMAN_VARIATION_DRAW_MARGIN * gap) / 2,
-  );
-  const shrink: number = Math.min(
-    1,
-    bound / (HUMAN_VARIATION_DRAW_TRUNCATE * spread),
-  );
-  const [a, b] = humanVariationDrawDisc(source.series(key));
-  const turn: number = (shrink * spread * Math.hypot(a, b) * Math.PI) / 180;
-  if (turn === 0) return vector;
-  const heading: number = Math.atan2(b, a);
-  const [along, first, second] = humanVariationDrawBasis(
-    vector,
-  ) as [IAutoMovieVector3, IAutoMovieVector3, IAutoMovieVector3];
-  return AutoMovieEngineVector3.scale(
-    AutoMovieEngineVector3.add(
-      AutoMovieEngineVector3.scale(along, Math.cos(turn)),
-      AutoMovieEngineVector3.scale(
-        AutoMovieEngineVector3.add(
-          AutoMovieEngineVector3.scale(first, Math.cos(heading)),
-          AutoMovieEngineVector3.scale(second, Math.sin(heading)),
-        ),
-        Math.sin(turn),
-      ),
-    ),
-    length,
-  );
-}
-
-/*
  * A phase's duration with its offset.
  *
  * The offset is in seconds with spread `SPREADS.duration`. Its bound is half
@@ -292,42 +219,6 @@ export function humanVariationDuration(
       HUMAN_VARIATION_SPREADS.duration,
       1,
       0.5 * seconds,
-    )
-  );
-}
-
-/*
- * A pause with its offset.
- *
- * The offset is a factor on the pause with spread `SPREADS.pause`. Its bound
- * is the smaller of the cell rule over `HUMAN_TIMING_PAUSES`
- * and half the pause (the scale rung's [0.5, 1.5]). A pause of 0 stays 0.
- * Parameter source: The action's variation; absent, the pause itself is returned.
- * Parameter key: The slot key.
- * Parameter seconds: The pause, seconds.
- * Returns: The varied pause, seconds.
- */
-export function humanVariationPause(
-  source: IAutoMovieMotionHumanVariation.ISource | undefined,
-  key: string,
-  seconds: number,
-): number {
-  if (source === undefined) return seconds;
-  return (
-    seconds +
-    humanVariationDrawScalar(
-      source,
-      key,
-      "timing",
-      HUMAN_VARIATION_SPREADS.pause,
-      seconds,
-      Math.min(
-        humanVariationDrawCell(
-          Object.values(HUMAN_TIMING_PAUSES),
-          seconds,
-        ),
-        0.5 * seconds,
-      ),
     )
   );
 }

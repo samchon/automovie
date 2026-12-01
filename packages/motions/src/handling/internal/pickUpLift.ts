@@ -16,8 +16,8 @@ import type {
   IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
-import { HumanTrunk } from "../../everyday/internal/HumanTrunk";
-import { bendLower } from "../../everyday/internal/bendLower";
+import { prepareHumanTrunkResolve } from "../../compose/internal/HumanTrunk";
+import { BEND_LOWER_REACH, prepareBendLower } from "../../compose/internal/bendLower";
 import { bendLowerSolve } from "../../everyday/internal/bendLowerSolve";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanArmTrajectoryTerms } from "../../posture/internal/HumanArmTrajectoryTerms";
@@ -39,7 +39,7 @@ import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
  * (`bendLowerSolve`, the hips moved back to keep the body over its feet); then
  * a lowered stance straightened part of the way, never past the landing of a
  * foot it stepped. Each closes on the arm near full extension
- * (`bendLower.REACH`) first and on the straight arm after. Where none of them
+ * (`BEND_LOWER_REACH`) first and on the straight arm after. Where none of them
  * reaches, a standing body steps for the lift (`pickUpStance`); what is still
  * beyond is left to the arm, and the plan's own hand is judged: a lift it falls
  * short of is refused.
@@ -103,8 +103,8 @@ export namespace pickUpLift {
   ): IRaise | null {
     const body: IAutoMovieMotionHumanBody = context.body;
     const arm: number = body.measure.upperArm + body.measure.forearm;
-    const readShoulder: ReturnType<typeof HumanTrunk.prepareResolve> =
-      HumanTrunk.prepareResolve(
+    const readShoulder: ReturnType<typeof prepareHumanTrunkResolve> =
+      prepareHumanTrunkResolve(
         body,
         new Set<AutoMovieHumanoidBone>([`${side}UpperArm`]),
       );
@@ -172,7 +172,7 @@ export namespace pickUpLift {
         };
     }
     if (far(held) <= arm + 1e-6) return ARM;
-    for (const reach of [bendLower.REACH * arm, arm]) {
+    for (const reach of [BEND_LOWER_REACH * arm, arm]) {
       // The trunk, inclined toward the lifted place.
       try {
         return {
@@ -232,7 +232,7 @@ export namespace pickUpLift {
     if (trunk === null)
       return (share, _inclined, resolution, projection) =>
         at(share, resolution, projection);
-    const lower: ReturnType<typeof bendLower.prepare> = bendLower.prepare(
+    const lower: ReturnType<typeof prepareBendLower> = prepareBendLower(
       body,
       trunk.strategy,
     );

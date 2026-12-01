@@ -27,7 +27,7 @@ import type {
 import { support } from "../../compose/locomotion/support";
 import type { supportTrajectory } from "../../compose/locomotion/supportTrajectory";
 import { humanRangeLimit } from "../../compose/internal/AutoMovieMotionHumanRange";
-import { HumanTrunk } from "../../everyday/internal/HumanTrunk";
+import { prepareHumanTrunkPoint } from "../../compose/internal/HumanTrunk";
 import { seated } from "../../everyday/internal/seated";
 import { sitPlace } from "../../everyday/internal/sitPlace";
 import { standQuietKey } from "../../compose/locomotion/standQuietKey";
@@ -92,7 +92,7 @@ import { readUpright } from "../../compose/locomotion/standUpright";
  * crown's duck.
  *
  * The crown is read by one reader prepared for the entry
- * (`HumanTrunk.preparePoint`). Each sampled instant's search resolves the
+ * (`prepareHumanTrunkPoint`). Each sampled instant's search resolves the
  * entry's posture there once and bisects the duck's share, each trial changing
  * the bowing joints' flexion alone; a refusal reports the excess the full duck
  * leaves.
@@ -619,8 +619,8 @@ export namespace HumanTravelCar {
             },
           };
         }
-        const crownOf: ReturnType<typeof HumanTrunk.preparePoint> =
-          HumanTrunk.preparePoint(body, "crown");
+        const crownOf: ReturnType<typeof prepareHumanTrunkPoint> =
+          prepareHumanTrunkPoint(body, "crown");
         function over(
           posture: IAutoMovieMotionHumanPosture,
           resolution: IAutoMoviePoseResolution.Getter,

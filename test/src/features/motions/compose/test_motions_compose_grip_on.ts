@@ -14,7 +14,7 @@ import { TestValidator } from "@nestia/e2e";
 import { humanContactFreedom } from "../../../../../packages/motions/src/compose/internal/AutoMovieMotionHumanContact";
 import { humanGripOnAt } from "../../../../../packages/motions/src/compose/internal/AutoMovieMotionHumanGripOn";
 import type { IHumanGripOnHeld } from "../../../../../packages/motions/src/compose/internal/AutoMovieMotionHumanGripOn";
-import { HumanGrasp } from "../../../../../packages/motions/src/handling/internal/HumanGrasp";
+import { humanGraspAt } from "../../../../../packages/motions/src/compose/internal/HumanGrasp";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { testAffordance } from "../../internal/fixtures/testAffordance";
 import { nclose } from "../../internal/nclose";
@@ -98,7 +98,7 @@ export async function test_motions_compose_grip_on(): Promise<void> {
         { subject: "carton", affordance: "rail", side, bend },
         0,
       );
-      const target = HumanGrasp.at(prop, "rail", frame);
+      const target = humanGraspAt(prop, "rail", frame);
       // 1. The contact lands on the target's point.
       placed &&=
         vclose(

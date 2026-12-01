@@ -6,7 +6,7 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { HumanTrunk } from "../../everyday/internal/HumanTrunk";
+import { prepareHumanTrunk } from "../../compose/internal/HumanTrunk";
 import { standPosture } from "../../compose/locomotion/stand";
 
 /*
@@ -25,7 +25,7 @@ export function handshakeStance(
     { x: 0, y: 0, z: 0 },
     0,
   );
-  const reading: ReturnType<typeof HumanTrunk.prepare> = HumanTrunk.prepare(
+  const reading: ReturnType<typeof prepareHumanTrunk> = prepareHumanTrunk(
     body,
     posture,
     new Set<AutoMovieHumanoidBone>([

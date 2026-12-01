@@ -14,8 +14,8 @@ import type {
   IAutoMovieQuaternion,
 } from "@automovie/interface";
 
-import { HumanGraspHand } from "../../handling/internal/HumanGraspHand";
-import { HumanGrip } from "../../handling/internal/HumanGrip";
+import { humanGraspHandOblique } from "./HumanGraspHand";
+import { closeHumanGrip } from "./HumanGrip";
 import { HumanArmTrajectoryTerms } from "../../posture/internal/HumanArmTrajectoryTerms";
 
 /*
@@ -29,7 +29,7 @@ import { HumanArmTrajectoryTerms } from "../../posture/internal/HumanArmTrajecto
  * - Tilts about the approach: a `round` part in a `power` grip from 0 to the
  *   palm's own diagonal the part lies along, from the hypothenar to the web
  *   between the thumb and the index finger (Napier 1956; Young 2003, J. Anat.
- *   202:165; `HumanGraspHand.oblique`), every 15 degrees and the diagonal
+ *   202:165; `humanGraspHandOblique`), every 15 degrees and the diagonal
  *   itself; 0 otherwise. Every tilt is a candidate from the start. A straight
  *   bar (a declared `length`) may be taken end for end, a half turn about the
  *   approach that keeps the palm on the same face. Its tilts are the declared
@@ -37,7 +37,7 @@ import { HumanArmTrajectoryTerms } from "../../posture/internal/HumanArmTrajecto
  *   where no grasp of the declared end is admitted, as GraspIt's planner
  *   widens its search only when the ranked grasps fail
  *   (`motionHumanGripChoice`).
- * - `closed`: the closure (`HumanGrip.close`) at a candidate's wrist, or
+ * - `closed`: the closure (`closeHumanGrip`) at a candidate's wrist, or
  *   `null` where a closing digit ends deeper in the object than `CONTACT`; the
  *   wrapped part's line in the closed hand's rest frame, so a freedom about
  *   the part turns about the line the hand actually holds.
@@ -150,7 +150,7 @@ export function humanGripCandidatesOf(body: IAutoMovieMotionHumanBody, props: IH
     tilts: own,
     other: bar ? own.map((tilt: number): number => tilt + 180) : [],
     closed: (wrist: IAutoMovieMotionHumanHand.IWrist): IHumanGripCandidatesClosed | null => {
-      const result: IAutoMovieMotionHumanGrip.ICloseResult = HumanGrip.close(
+      const result: IAutoMovieMotionHumanGrip.ICloseResult = closeHumanGrip(
         body,
         props.side,
         props.grip,
@@ -187,12 +187,12 @@ export function humanGripCandidatesOf(body: IAutoMovieMotionHumanBody, props: IH
 
 /*
  * The tilt about the approach that lays a wrapped part along the power
- * grip's own diagonal, degrees (`HumanGraspHand.oblique`).
+ * grip's own diagonal, degrees (`humanGraspHandOblique`).
  */
 export function humanGripCandidatesOblique(
   body: IAutoMovieMotionHumanBody,
   side: AutoMovieHumanSide,
 ): number {
-  return HumanGraspHand.oblique(body, side);
+  return humanGraspHandOblique(body, side);
 }
 

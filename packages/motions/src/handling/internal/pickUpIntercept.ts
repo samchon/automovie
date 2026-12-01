@@ -15,7 +15,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanGrasp } from "./HumanGrasp";
+import { humanGraspAt } from "../../compose/internal/HumanGrasp";
 
 /*
  * Resolve a mounted prop's closure frame and incoming translation before
@@ -189,7 +189,7 @@ export function pickUpIntercept(
       );
   }
   return {
-    target: HumanGrasp.at(prop.prop, context.params.handle, to),
+    target: humanGraspAt(prop.prop, context.params.handle, to),
     frame: to,
     seconds: closeAt,
     velocity: { ...velocity, y: 0 },

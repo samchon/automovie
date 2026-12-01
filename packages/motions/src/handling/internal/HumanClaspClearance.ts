@@ -13,7 +13,7 @@ import type {
 } from "@automovie/interface";
 
 import { HumanColliders } from "../../posture/internal/HumanColliders";
-import { HumanGrip } from "./HumanGrip";
+import { HUMAN_GRIP_CLOSING, humanGripBones, humanGripChain } from "../../compose/internal/HumanGrip";
 
 /*
  * The geometry of the clasp's clearance test (`HumanClasp.choose`): each
@@ -65,7 +65,7 @@ export namespace HumanClaspClearance {
       let current: IAutoMovieCurlChainUntilContact.IChain | undefined =
         chains.get(digit);
       if (current === undefined) {
-        current = HumanGrip.chain(body, side, digit);
+        current = humanGripChain(body, side, digit);
         chains.set(digit, current);
       }
       return current;
@@ -89,7 +89,7 @@ export namespace HumanClaspClearance {
       `${side}Hand`,
       ...HumanGrip.CLOSING.power.flatMap(
         (digit: IAutoMovieMotionHumanGrip.Digit): AutoMovieHumanoidBone[] =>
-          HumanGrip.bones(side, digit),
+          humanGripBones(side, digit),
       ),
     ]);
   }
@@ -141,7 +141,7 @@ function placedDigits(
   ) => IAutoMovieCurlChainUntilContact.IChain,
 ): readonly HumanClaspClearance.IPhalanx[] {
   const out: HumanClaspClearance.IPhalanx[] = [];
-  for (const digit of HumanGrip.CLOSING.power) {
+  for (const digit of HUMAN_GRIP_CLOSING.power) {
     const chain: IAutoMovieCurlChainUntilContact.IChain = chainAt(digit);
     const count: number = chain.bones.length;
     for (let index: number = 0; index < count; ++index) {

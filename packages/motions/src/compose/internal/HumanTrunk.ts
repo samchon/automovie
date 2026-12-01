@@ -21,9 +21,6 @@ import { authoredHumanTrunkPose } from "../../posture/internal/authoredHumanTrun
 import { turnHumanPosture } from "../../posture/internal/turnHumanPosture";
 import { readHumanPoseResolution } from "../../posture/internal/readHumanPoseResolution";
 import {
-  HUMAN_TRUNK_POSE_HIP_FLEXION,
-  HUMAN_TRUNK_POSE_HIP_MARGIN,
-  HUMAN_TRUNK_POSE_RHYTHM,
   humanTrunkPoseIncline,
   humanTrunkPosePelvisLimit,
   humanTrunkPosePelvisPitch,
@@ -228,36 +225,6 @@ export function prepareHumanTrunkPoint(
       bones.get(frame.bone)!,
     );
   };
-}
-
-/*
- * Where a ray meets the trunk or the head of a posture: the point on their
- * colliders and the outward normal there (`HumanColliders.cast`). Only the
- * midline segments are tested (the pelvis, spine, chest, neck and head),
- * since the limbs are not placed here, so a hand already lying on the trunk
- * does not hide it. A hand rest takes a place between two named regions from
- * this, on the surface itself.
- * Parameter body: The body.
- * Parameter posture: The posture; its limb goals are ignored.
- * Parameter from: The ray's start, world metres, outside the trunk.
- * Parameter toward: Where it runs; any non-zero vector.
- * Returns: The point (metres) and the unit normal.
- * When the ray misses the trunk within two statures.
- */
-export function humanTrunkSurface(
-  body: IAutoMovieMotionHumanBody,
-  posture: IAutoMovieMotionHumanPosture,
-  from: IAutoMovieVector3,
-  toward: IAutoMovieVector3,
-): IAutoMovieMotionHumanTrunk.ISurfaceResult {
-  const midline: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = resolveHumanTrunk(
-    body,
-    posture,
-    undefined,
-    undefined,
-    MIDLINE,
-  );
-  return cast(body, HumanColliders.reading(body, midline), from, toward);
 }
 
 /*

@@ -23,11 +23,11 @@ import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBe
 import { HumanArmTrajectoryTerms } from "../../posture/internal/HumanArmTrajectoryTerms";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { HumanHandTarget } from "../../posture/internal/HumanHandTarget";
 import { prepareHumanSampledTrajectory } from "../../posture/internal/prepareHumanSampledTrajectory";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import type { ILadderAccessGrip } from "./ILadderAccessGrip";
 import { hangHands } from "../../compose/locomotion/hangHands";
+import { prepareHumanHandTargetFrame } from "../../posture/internal/HumanHandTarget";
 
 /*
  * Seat each ladder grip of the access route on its staged point throughout its
@@ -56,15 +56,15 @@ export function seatLadderAccessGrips(
   );
   function rail(
     side: AutoMovieHumanSide,
-  ): ReturnType<typeof HumanHandTarget.prepareFrame> {
-    return HumanHandTarget.prepareFrame(body, side, normal, {
+  ): ReturnType<typeof prepareHumanHandTargetFrame> {
+    return prepareHumanHandTargetFrame(body, side, normal, {
       surface: "grip",
       forward: { x: 0, y: side === "left" ? 1 : -1, z: 0 },
     });
   }
   const rails: Record<
     AutoMovieHumanSide,
-    ReturnType<typeof HumanHandTarget.prepareFrame>
+    ReturnType<typeof prepareHumanHandTargetFrame>
   > = { left: rail("left"), right: rail("right") };
   const offsets: Record<AutoMovieHumanSide, IAutoMovieVector3> = {
     left: HumanHand.offset(body, "left", "grip").point,

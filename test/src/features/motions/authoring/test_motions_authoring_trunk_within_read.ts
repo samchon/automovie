@@ -12,7 +12,7 @@ import type {
 import { TestValidator } from "@nestia/e2e";
 
 import { AutoMovieMotionHumanTrunk } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanTrunk";
-import { HumanTrunk } from "../../../../../packages/motions/src/everyday/internal/HumanTrunk";
+import { resolveHumanTrunk } from "../../../../../packages/motions/src/compose/internal/HumanTrunk";
 import { AutoMovieMotionHumanRefusal } from "../../../../../packages/motions/src/law/AutoMovieMotionHumanRefusal";
 import { captureRefusal } from "../../internal/captureRefusal";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
@@ -48,7 +48,7 @@ export async function test_motions_authoring_trunk_within_read(): Promise<void> 
   );
   const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
   const arm: number = body.measure.upperArm + body.measure.forearm;
-  const shoulder: IAutoMovieVector3 = HumanTrunk.resolve(
+  const shoulder: IAutoMovieVector3 = resolveHumanTrunk(
     body,
     entry,
     undefined,

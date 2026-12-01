@@ -7,7 +7,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IHumanPostureSolved } from "../../posture/internal/IHumanPostureSolved";
-import { HumanBalance } from "../../everyday/internal/HumanBalance";
+import { humanBalanceCentre } from "../../compose/internal/HumanBalance";
 import { HumanArmSwing } from "../../posture/internal/HumanArmSwing";
 import { deriveHumanPosture } from "../../posture/internal/deriveHumanPosture";
 import { fitHumanPosture } from "../../posture/internal/fitHumanPosture";
@@ -75,10 +75,10 @@ export function staggerResolved(
       posture: IAutoMovieMotionHumanPosture,
     ): IAutoMovieVector3 => {
       const knot: IHumanPostureSolved | undefined = knots[index];
-      if (knot === undefined) return HumanBalance.centre(body, posture);
+      if (knot === undefined) return humanBalanceCentre(body, posture);
       const pose: IAutoMovieMotionHumanResolveHumanPosture.ISeeded["pose"] =
         fitHumanPosture(body, deriveHumanPosture(body, knot.assembled, posture), {}).pose;
-      return HumanBalance.centre(body, posture, undefined, undefined, pose);
+      return humanBalanceCentre(body, posture, undefined, undefined, pose);
     },
   };
 }
@@ -103,7 +103,7 @@ export namespace staggerResolved {
 
     /*
      * The whole-body centre of mass of a posture of the sample, world metres
-     * (`HumanBalance.centre`), resolved on the sample's kept assembly; resolved
+     * (`humanBalanceCentre`), resolved on the sample's kept assembly; resolved
      * plainly when the sample has none.
      */
     centre(

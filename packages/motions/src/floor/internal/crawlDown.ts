@@ -13,7 +13,8 @@ import type {
 } from "@automovie/interface";
 
 import { humanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
-import { HumanBalance } from "../../everyday/internal/HumanBalance";
+import { HUMAN_BALANCE_TOLERANCE, humanBalanceShift } from "../../compose/internal/HumanBalance";
+import { prepareHumanBalanceCentre } from "../../compose/internal/prepareHumanBalanceCentre";
 import { kneelKeys } from "../../everyday/internal/kneelKeys";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
@@ -204,7 +205,7 @@ export function crawlDown(props: ICrawlDownProps): crawlDown.IDown {
     }
     let lo: number = 0;
     let hi: number = m.thigh;
-    while (hi - lo > HumanBalance.TOLERANCE) {
+    while (hi - lo > HUMAN_BALANCE_TOLERANCE) {
       const mid: number = (lo + hi) / 2;
       if (flexion(mid) < kneelKeys.SIT) lo = mid;
       else hi = mid;
@@ -246,7 +247,7 @@ export function crawlDown(props: ICrawlDownProps): crawlDown.IDown {
           short,
           0,
           crawlFrame.PITCH,
-          ((HumanBalance.TOLERANCE / trunk) * 180) / Math.PI,
+          ((HUMAN_BALANCE_TOLERANCE / trunk) * 180) / Math.PI,
         ) / props.pitch
       );
     }
@@ -275,7 +276,7 @@ export function crawlDown(props: ICrawlDownProps): crawlDown.IDown {
       if (lands(deepest)) return deepest;
       let low: number = 0;
       let high: number = deepest;
-      while (high - low > HumanBalance.TOLERANCE) {
+      while (high - low > HUMAN_BALANCE_TOLERANCE) {
         const mid: number = (low + high) / 2;
         if (lands(mid)) low = mid;
         else high = mid;
@@ -297,7 +298,7 @@ export function crawlDown(props: ICrawlDownProps): crawlDown.IDown {
     const sat: number | undefined = props.balanced
       ? Math.min(
           satBack,
-          HumanBalance.shift(
+          humanBalanceShift(
             body,
             (back: number): IAutoMovieMotionHumanPosture =>
               armed(heldKneeling(base, back, 0), null, 0),
@@ -311,8 +312,8 @@ export function crawlDown(props: ICrawlDownProps): crawlDown.IDown {
             ? pair((side) => tucked[side].at)
             : knee;
           const forward: IAutoMovieVector3 = HumanFrame.forward(S.yaw);
-          const centre: ReturnType<typeof HumanBalance.prepareCentre> =
-            HumanBalance.prepareCentre(body);
+          const centre: ReturnType<typeof prepareHumanBalanceCentre> =
+            prepareHumanBalanceCentre(body);
           function error(back: number): number {
             return AutoMovieEngineVector3.dot(
               AutoMovieEngineVector3.subtract(
@@ -331,7 +332,7 @@ export function crawlDown(props: ICrawlDownProps): crawlDown.IDown {
                     error,
                     0,
                     leantBack,
-                    HumanBalance.TOLERANCE,
+                    HUMAN_BALANCE_TOLERANCE,
                   );
           return { back, lean: leanAt(back) };
         })()
@@ -490,7 +491,7 @@ export function crawlDown(props: ICrawlDownProps): crawlDown.IDown {
  * knee's sitting flexion lets (`kneelKeys.SIT`) and the knees still land, and
  * with the balance option (`IAutoMovieMotionHumanBalance`, off by default) no
  * further back than keeps the centre of mass over the feet
- * (`HumanBalance.shift`). With the knees down, the feet and the knees bear, so
+ * (`humanBalanceShift`). With the knees down, the feet and the knees bear, so
  * the trunk leans until the palms reach their places, the shoulders as far from
  * the wrists as the crawl holds them, with the hips as far back as keeps the
  * centre of mass behind the knees, or behind the feet's toes when a bear crawl

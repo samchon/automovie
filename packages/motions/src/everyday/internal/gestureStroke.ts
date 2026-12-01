@@ -12,7 +12,7 @@ import type {
 import { HumanBoneGroups } from "../../posture/internal/HumanBoneGroups";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
-import { HumanTrunk } from "./HumanTrunk";
+import { resolveHumanTrunk } from "../../compose/internal/HumanTrunk";
 import { gestureJoints } from "./gestureJoints";
 import { gestureStrokeTables } from "./gestureStrokeTables";
 import { gestureStrokeUpright } from "./gestureStrokeUpright";
@@ -243,14 +243,14 @@ export namespace gestureStroke {
     posture: IAutoMovieMotionHumanPosture,
     reference: IAutoMovieMotionHumanPosture["joints"] = STRAIGHT,
   ): gestureStroke.IBend | undefined {
-    const posed: IAutoMovieResolvedBone = HumanTrunk.resolve(
+    const posed: IAutoMovieResolvedBone = resolveHumanTrunk(
       body,
       posture,
       undefined,
       undefined,
       HumanBoneGroups.CHEST,
     ).get("chest")!;
-    const straight: IAutoMovieResolvedBone = HumanTrunk.resolve(
+    const straight: IAutoMovieResolvedBone = resolveHumanTrunk(
       body,
       posture,
       {

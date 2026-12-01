@@ -18,7 +18,7 @@ import type {
 } from "@automovie/interface";
 
 import { humanHeadShare } from "../../compose/internal/AutoMovieMotionHumanHead";
-import { HumanTrunk } from "../../everyday/internal/HumanTrunk";
+import { prepareHumanTrunkPoint } from "../../compose/internal/HumanTrunk";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanAuditModel } from "../../posture/internal/HumanAuditModel";
 import { HumanSequentialConvex } from "../../posture/internal/HumanSequentialConvex";
@@ -255,8 +255,8 @@ export namespace embraceFromBehindSolve {
       0,
       false,
     );
-    const chin: ReturnType<typeof HumanTrunk.preparePoint> =
-      HumanTrunk.preparePoint(body, "chin");
+    const chin: ReturnType<typeof prepareHumanTrunkPoint> =
+      prepareHumanTrunkPoint(body, "chin");
     function posed(s: ISolved): IAutoMovieMotionHumanPosture {
       return neck(
         leaned({

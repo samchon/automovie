@@ -18,7 +18,7 @@ import type {
 } from "@automovie/interface";
 import { HumanSupportFrame } from "../../carrier/internal/HumanSupportFrame";
 import { motionIntervalProgress } from "../../compose/internal/AutoMovieMotionInterval";
-import { HumanTrunk } from "../../everyday/internal/HumanTrunk";
+import { humanTrunkRegion } from "../../compose/internal/HumanTrunk";
 import { rise } from "../../everyday/internal/rise";
 import { seated } from "../../everyday/internal/seated";
 import { sitPlace } from "../../everyday/internal/sitPlace";
@@ -399,7 +399,7 @@ export namespace HumanTravelCarExit {
         );
 
         // The transfer puts the crown near the header while the hips leave the bench.
-        const crown: IAutoMovieVector3 = HumanTrunk.region(
+        const crown: IAutoMovieVector3 = humanTrunkRegion(
           body,
           posture(prepare + seatOff),
           "crown",

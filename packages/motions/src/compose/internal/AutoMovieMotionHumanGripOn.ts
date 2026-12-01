@@ -12,7 +12,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanGrasp } from "../../handling/internal/HumanGrasp";
+import { humanGraspHand, humanGraspTarget } from "./HumanGrasp";
 import { humanContactFreedom } from "./AutoMovieMotionHumanContact";
 
 /*
@@ -21,7 +21,7 @@ import { humanContactFreedom } from "./AutoMovieMotionHumanContact";
  * how it is turned, what it may turn and slide freely, and how wide it opens on
  * the way. The grip socket lies on the affordance point with the palm facing
  * into the part along its approach and the wrapped axis along the fingers'
- * forward (`HumanGrasp.hand`, `AutoMovieAffordanceKind`'s convention); the
+ * forward (`humanGraspHand`, `AutoMovieAffordanceKind`'s convention); the
  * contact is the grasped part's centre carried into the closed hand's frame,
  * so a free turn about the wrapped axis turns the hand about the part
  * (`humanContactFreedom`). The goal is exact: a grip the arm
@@ -60,13 +60,13 @@ export function humanGripOnAt(
       reason: `the prop ${grip.subject} declares no affordance ${grip.affordance}`,
       fix: "name an affordance the prop declares",
     });
-  const target: IAutoMovieMotionHumanGrasp.ITarget = HumanGrasp.target(
+  const target: IAutoMovieMotionHumanGrasp.ITarget = humanGraspTarget(
     context,
     grip.subject,
     grip.affordance,
     seconds,
   );
-  const wrist: IAutoMovieMotionHumanHand.IWrist = HumanGrasp.hand(
+  const wrist: IAutoMovieMotionHumanHand.IWrist = humanGraspHand(
     body,
     grip.side,
     target,

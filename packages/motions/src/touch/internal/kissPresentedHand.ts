@@ -16,7 +16,8 @@ import type {
 
 import { readHumanBone } from "../../body/internal/readHumanBone";
 import { HUMAN_GAZE_HEAD } from "../../compose/internal/HumanGaze";
-import { HumanTrunk } from "../../everyday/internal/HumanTrunk";
+import { prepareHumanTrunkRegion } from "../../compose/internal/HumanTrunk";
+import type { prepareHumanTrunkPoint } from "../../compose/internal/HumanTrunk";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { kissCanLower } from "./kissCanLower";
 import { kissHandClearance } from "./kissHandClearance";
@@ -50,7 +51,7 @@ export function kissPresentedHand(
   lifted: IAutoMovieMotionHumanKiss.ISolved,
   heldHand: kissPresentedHand.IHand,
   postureAt: ReturnType<typeof kissPose>,
-  mouth: ReturnType<typeof HumanTrunk.preparePoint>,
+  mouth: ReturnType<typeof prepareHumanTrunkPoint>,
   resolution: IAutoMoviePoseResolution.Getter,
   NEAR: number,
   RAISE: number,
@@ -144,8 +145,8 @@ export function kissPresentedHand(
   }
   const aim: number = localYaw(to);
   const face: number = localYaw(desired);
-  const region: ReturnType<typeof HumanTrunk.prepareRegion> =
-    HumanTrunk.prepareRegion(body, "mouth");
+  const region: ReturnType<typeof prepareHumanTrunkRegion> =
+    prepareHumanTrunkRegion(body, "mouth");
   let best: IAutoMovieMotionHumanKiss.ISolved = lifted;
   let worst: number =
     best.miss <= NEAR ? Math.max(...observe(best).depths) : Infinity;

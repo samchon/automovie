@@ -19,7 +19,7 @@ import { TestValidator } from "@nestia/e2e";
 
 import { AutoMovieMotionHumanDuck } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanDuck";
 import { AutoMovieMotionHumanPhases } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanPhases";
-import { HumanTrunk } from "../../../../../packages/motions/src/everyday/internal/HumanTrunk";
+import { resolveHumanTrunk } from "../../../../../packages/motions/src/compose/internal/HumanTrunk";
 import { HumanDuck } from "../../../../../packages/motions/src/posture/internal/HumanDuck";
 import { captureRefusal } from "../../internal/captureRefusal";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
@@ -262,7 +262,7 @@ function crown(
   const head: ReadonlySet<AutoMovieHumanoidBone> =
     new Set<AutoMovieHumanoidBone>(["head"]);
   const bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
-    HumanTrunk.resolve(body, posture, posture.joints, undefined, head);
+    resolveHumanTrunk(body, posture, posture.joints, undefined, head);
   let top: number = -Infinity;
   for (const part of prepareHumanCollidersPlaced(body, head)(bones))
     for (const shape of part.shapes)

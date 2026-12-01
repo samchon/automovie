@@ -23,7 +23,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanTrunk } from "../../everyday/internal/HumanTrunk";
+import { humanTrunkIncline } from "../../compose/internal/HumanTrunk";
 import { seated } from "../../everyday/internal/seated";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { hipJoints } from "../../posture/internal/hipJoints";
@@ -238,7 +238,7 @@ function planHumanBicycleEffort(
           (at - lower) / (seatOn - lower),
         ));
     const height: number = share * lift;
-    const incline: ReturnType<typeof HumanTrunk.incline> = HumanTrunk.incline(
+    const incline: ReturnType<typeof humanTrunkIncline> = humanTrunkIncline(
       seated.joints,
       HumanBicycleEffortData.INCLINE * share,
       0,

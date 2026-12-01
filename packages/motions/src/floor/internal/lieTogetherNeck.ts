@@ -9,7 +9,7 @@ import type {
 } from "@automovie/interface";
 
 import { humanHeadShare } from "../../compose/internal/AutoMovieMotionHumanHead";
-import { HumanTrunk } from "../../everyday/internal/HumanTrunk";
+import { prepareHumanTrunkPoint } from "../../compose/internal/HumanTrunk";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 
@@ -87,8 +87,8 @@ export namespace lieTogetherNeck {
   ): INeck {
     const resolution: IAutoMoviePoseResolution.Getter =
       prepareHumanPoseResolution();
-    const point: ReturnType<typeof HumanTrunk.preparePoint> =
-      HumanTrunk.preparePoint(body, own);
+    const point: ReturnType<typeof prepareHumanTrunkPoint> =
+      prepareHumanTrunkPoint(body, own);
     function miss(n: INeck): number {
       return AutoMovieEngineVector3.distance(
         point(apply(posture, n, 1), resolution),

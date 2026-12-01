@@ -9,7 +9,7 @@ import type {
 
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { prepareHumanShapeBlend } from "../../posture/internal/prepareHumanShapeBlend";
-import { HumanGrip } from "./HumanGrip";
+import { prepareHumanGripAperture } from "../../compose/internal/HumanGrip";
 import { HumanPrehension } from "./HumanPrehension";
 
 /*
@@ -18,7 +18,7 @@ import { HumanPrehension } from "./HumanPrehension";
  * (`HumanPrehension.aperture`).
  *
  * The open hand is found on the thumb-index aperture of the body's own digit
- * colliders (`HumanGrip.aperture`): a blend from the closed grasp toward the
+ * colliders (`humanGripAperture`): a blend from the closed grasp toward the
  * flat hand when the flat hand is wide enough, else the flat hand with the
  * thumb's carpometacarpal joint abducted until it is, the joint that opens the
  * human grip span; a span the hand cannot reach within the joint's range of
@@ -48,8 +48,8 @@ export namespace HumanPreshape {
       side,
       "flat",
     );
-    const aperture: ReturnType<typeof HumanGrip.prepareAperture> =
-      HumanGrip.prepareAperture(body, side);
+    const aperture: ReturnType<typeof prepareHumanGripAperture> =
+      prepareHumanGripAperture(body, side);
 
     // The opening that reaches the wanted aperture, by bisection on the
     // opening share of a shape monotone in it; `ITERATIONS` halvings leave

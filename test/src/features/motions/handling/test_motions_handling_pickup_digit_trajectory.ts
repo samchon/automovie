@@ -22,7 +22,7 @@ import {
 import { TestValidator } from "@nestia/e2e";
 
 import { FamilyCaseKit } from "../../../../../packages/motions/src/executable/cases/FamilyCaseKit";
-import { HumanGrip } from "../../../../../packages/motions/src/handling/internal/HumanGrip";
+import { humanGripFingers, prepareHumanGripAperture } from "../../../../../packages/motions/src/compose/internal/HumanGrip";
 import { motionActionContext } from "../../internal/motionActionContext";
 
 const DIGITS = ["Thumb", "Index", "Middle", "Ring", "Little"] as const;
@@ -112,12 +112,12 @@ export function test_motions_handling_pickup_digit_trajectory(): void {
           radial(place) < radial(raised) &&
           radial(carried) <= radial(place) + AutoMovieEngineFilmTolerance.SELF,
       );
-      const aperture = HumanGrip.prepareAperture(body, "right");
+      const aperture = prepareHumanGripAperture(body, "right");
       const samples = Array.from({ length: SWEEP + 1 }, (_, i) => {
         const time = (i * close) / SWEEP;
         return {
           share: i / SWEEP,
-          width: aperture(HumanGrip.fingers(take.pose(SUBJECT, time), "right")),
+          width: aperture(humanGripFingers(take.pose(SUBJECT, time), "right")),
           gaps: fingerGaps(body, take, collider, time),
         };
       });

@@ -14,7 +14,8 @@ import type {
 } from "@automovie/interface";
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { chooseHumanTouchStance } from "../../compose/internal/AutoMovieMotionHumanTouchStance";
-import { bendLower } from "./bendLower";
+import { BEND_LOWER_REACH } from "../../compose/internal/bendLower";
+import type { BendLowerWristAt } from "../../compose/internal/bendLower";
 import { bendLowerSolve } from "./bendLowerSolve";
 import { planBendStrategy } from "./planBendStrategy";
 import { standRelaxed } from "../../compose/locomotion/standRelaxed";
@@ -28,9 +29,9 @@ import { standRelaxed } from "../../compose/locomotion/standRelaxed";
  * from that goal: the strategy sets how far the hips drop, to the height the
  * body's own leg keeps at the strategy's knee flexion (a stoop's knees as
  * straight as a planted leg holds them, a semi-squat's 90 degrees, a squat's
- * 135, Washmuth, McAfee and Bickel 2022; `bendLower.hipShare`), and the trunk
+ * 135, Washmuth, McAfee and Bickel 2022; `bendLowerHipShare`), and the trunk
  * then inclines forward just enough to bring the shoulder within the arm's
- * reach of the target (`bendLower.REACH`, where freely reaching people lean in,
+ * reach of the target (`BEND_LOWER_REACH`, where freely reaching people lean in,
  * of the arm's length plus the palm's offset), found by bisection. A stoop
  * carries its measured hip retreat from Kim and Yoo (2018). An explicitly
  * balanced bend may add a shift. The inclination is shared by the lumbopelvic
@@ -160,7 +161,7 @@ export namespace bend {
     const available: number = Math.sqrt(
       upper * upper + lower * lower + 2 * upper * lower * Math.cos(elbow),
     );
-    const comfortable: number = bendLower.REACH * (upper + lower);
+    const comfortable: number = BEND_LOWER_REACH * (upper + lower);
 
     // The law's candidates in its order of preference, the trunk unaligned
     // first, each strategy at the comfortable reach and then at the relaxed
@@ -240,7 +241,7 @@ export namespace bend {
     strategy: IAutoMovieMotionHumanBend.Strategy,
     reach?: number,
     balance?: IAutoMovieMotionHumanBalance,
-    wristAt?: bendLower.WristAt,
+    wristAt?: BendLowerWristAt,
     lateralTilt: number = 0,
     instant?: bendLowerSolve.IInstant,
   ): IAutoMovieMotionHumanBendLower.ISolved {

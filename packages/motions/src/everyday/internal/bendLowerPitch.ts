@@ -13,8 +13,10 @@ import type {
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
-import { HumanTrunk } from "./HumanTrunk";
-import { bendLower } from "./bendLower";
+import { prepareHumanTrunkResolve } from "../../compose/internal/HumanTrunk";
+import { HUMAN_TRUNK_POSE_HIP_FLEXION } from "../../compose/internal/HumanTrunkPose";
+import { BEND_LOWER_REACH, prepareBendLower } from "../../compose/internal/bendLower";
+import type { BendLowerWristAt } from "../../compose/internal/bendLower";
 
 /*
  * The least trunk pitch that brings the shoulder within reach of the target
@@ -27,7 +29,7 @@ import { bendLower } from "./bendLower";
  * Parameter strategy: The strategy.
  * Parameter lean: The balance shift per unit sine of the inclination, metres.
  * Parameter reach: How near the shoulder must come to the target, metres;
- * `bendLower.REACH` of the arm plus the palm's offset when absent, a palm
+ * `BEND_LOWER_REACH` of the arm plus the palm's offset when absent, a palm
  * laid on the target.
  * Returns: Degrees.
  * When even `DEEPEST` degrees leaves the target out of
@@ -42,10 +44,10 @@ export function bendLowerPitch(
   side: AutoMovieHumanSide,
   strategy: IAutoMovieMotionHumanBendLower.ISolved["strategy"],
   lean: number,
-  reach: number = bendLower.REACH *
+  reach: number = BEND_LOWER_REACH *
     (body.measure.upperArm + body.measure.forearm) +
     AutoMovieEngineVector3.length(HumanHand.offset(body, side, "palm").point),
-  wristAt?: bendLower.WristAt,
+  wristAt?: BendLowerWristAt,
   lateral: number = 0,
 ): number {
   // The lowest height the hand reaches above the target's floor point over
@@ -54,9 +56,9 @@ export function bendLowerPitch(
   const read: IAutoMoviePoseResolution.Getter =
     prepareHumanPoseResolution();
   const name: AutoMovieHumanoidBone = `${side}UpperArm`;
-  const shoulderAt: ReturnType<typeof HumanTrunk.prepareResolve> =
-    HumanTrunk.prepareResolve(body, new Set([name]));
-  const lowerAt: ReturnType<typeof bendLower.prepare> = bendLower.prepare(
+  const shoulderAt: ReturnType<typeof prepareHumanTrunkResolve> =
+    prepareHumanTrunkResolve(body, new Set([name]));
+  const lowerAt: ReturnType<typeof prepareBendLower> = prepareBendLower(
     body,
     strategy,
   );
@@ -126,8 +128,8 @@ const SCAN: number = 5;
 
 /*
  * The deepest trunk inclination `pitch` searches, degrees: all the pelvis can
- * tilt before the hip passes its flexion (`HumanTrunk.HIP_FLEXION`) plus the 40
+ * tilt before the hip passes its flexion (`HUMAN_TRUNK_POSE_HIP_FLEXION`) plus the 40
  * degrees of lumbar flexion at full forward bending (Esola et al. 1996, Spine
  * 21:71), the most a standing trunk inclines.
  */
-const DEEPEST: number = HumanTrunk.HIP_FLEXION + 40;
+const DEEPEST: number = HUMAN_TRUNK_POSE_HIP_FLEXION + 40;

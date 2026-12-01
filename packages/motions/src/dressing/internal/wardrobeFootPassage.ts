@@ -27,8 +27,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanTrunk } from "../../everyday/internal/HumanTrunk";
-import { bendLower } from "../../everyday/internal/bendLower";
+import { humanTrunkIncline } from "../../compose/internal/HumanTrunk";
+import { HUMAN_TRUNK_POSE_RHYTHM } from "../../compose/internal/HumanTrunkPose";
+import { BEND_LOWER_REACH } from "../../compose/internal/bendLower";
 import { pickUpPostureShoulder } from "../../handling/internal/pickUpPostureShoulder";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
@@ -60,7 +61,7 @@ import { wardrobeHands } from "./wardrobeHands";
  * study gives the trunk's angle, so the spine, the pelvis and the seat socket
  * kept on the seat, takes the least forward inclination that brings the
  * working shoulder within the preferred seated reach of the hand's grip where
- * the foot wears the footwear (`bendLower.REACH` of the arm, and the grip
+ * the foot wears the footwear (`BEND_LOWER_REACH` of the arm, and the grip
  * site's offset from the wrist), or, for a presentation that asks it, its
  * range (`LEAN`).
  * Parameter context: The live seated entry.
@@ -170,14 +171,14 @@ export function wardrobeFootPassage(
   }
   const occupied: IAutoMovieVector3 = socket(start);
   // How near the working shoulder comes to the grip: within the arm's
-  // preferred seated reach (`bendLower.REACH` of the upper arm and forearm)
+  // preferred seated reach (`BEND_LOWER_REACH` of the upper arm and forearm)
   // and the grip site's offset from the wrist, or at most within the whole
   // arm and that offset.
   const grasp: number = AutoMovieEngineVector3.length(
     HumanHand.offset(body, hand, "grip").point,
   );
   const span: number = body.measure.upperArm + body.measure.forearm;
-  const preferred: number = bendLower.REACH * span + grasp;
+  const preferred: number = BEND_LOWER_REACH * span + grasp;
   const whole: number = span + grasp;
   const up: number = 0.62 * (context.tempo ?? 1);
   const wait: number = 2.4 * (context.tempo ?? 1);
@@ -218,7 +219,7 @@ export function wardrobeFootPassage(
   ): IAutoMovieMotionHumanPosture {
     const leaned: IAutoMovieMotionHumanPosture = {
       ...start,
-      joints: HumanTrunk.incline(start.joints, pitch * share, 0).joints,
+      joints: humanTrunkIncline(start.joints, pitch * share, 0).joints,
     };
     return {
       ...leaned,
@@ -938,12 +939,12 @@ const SPREAD: number = 9;
 /*
  * The most the spine inclines to reach the grip, degrees: where the lumbar
  * spine, taking its share of a trunk inclination with the pelvis on the seat
- * (`HumanTrunk.RHYTHM`), reaches the end of its flexion range.
+ * (`HUMAN_TRUNK_POSE_RHYTHM`), reaches the end of its flexion range.
  */
 const LEAN: number =
   AutoMovieEngineDefaultHumanoidRom.spine!.flexion!.max /
-  (HumanTrunk.RHYTHM.lumbar /
-    (HumanTrunk.RHYTHM.lumbar + HumanTrunk.RHYTHM.thorax));
+  (HUMAN_TRUNK_POSE_RHYTHM.lumbar /
+    (HUMAN_TRUNK_POSE_RHYTHM.lumbar + HUMAN_TRUNK_POSE_RHYTHM.thorax));
 
 /*
  * Halvings of the lean's search, to under a thousandth of a degree.

@@ -34,7 +34,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import { AutoMovieMotionHumanArmPhrase } from "../../compose/internal/AutoMovieMotionHumanArmPhrase";
+
 import { humanArmTargetOrigin, prepareHumanArmTargetTarget } from "../../compose/internal/AutoMovieMotionHumanArmTarget";
 import { humanBaseUnder } from "../../compose/internal/AutoMovieMotionHumanBase";
 import { humanRiseLegs } from "../../compose/internal/AutoMovieMotionHumanRise";

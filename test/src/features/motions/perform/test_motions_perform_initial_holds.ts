@@ -17,8 +17,8 @@ import {
 } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
-import { HumanGrasp } from "../../../../../packages/motions/src/handling/internal/HumanGrasp";
-import { HumanGrip } from "../../../../../packages/motions/src/handling/internal/HumanGrip";
+import { humanGraspAt, humanGraspHand } from "../../../../../packages/motions/src/compose/internal/HumanGrasp";
+import { closeHumanGrip } from "../../../../../packages/motions/src/compose/internal/HumanGrip";
 import { prepareInitialPropHolds } from "../../../../../packages/motions/src/perform/internal/prepareInitialPropHolds";
 import { HumanHand } from "../../../../../packages/motions/src/posture/internal/HumanHand";
 import { captureRefusal } from "../../internal/captureRefusal";
@@ -38,7 +38,7 @@ import { vclose } from "../../internal/vclose";
  *    the handle (the grip socket's point with the hand's rotation), composed
  *    with the resolved offset, gives the carton's own frame: the offset is the
  *    carton in the hand, independent of where either is.
- * 2. The closed digits are the closure `HumanGrip.close` gives at that grasp.
+ * 2. The closed digits are the closure `closeHumanGrip` gives at that grasp.
  * 3. Another performer's held prop is not this performer's.
  * 4. Refusals by kind and axis: a held prop also worn (`parameter`,
  *    `props.carton.held`), an affordance the carton does not declare
@@ -79,12 +79,12 @@ export async function test_motions_perform_initial_holds(): Promise<void> {
       65,
     ),
   };
-  const target: IAutoMovieMotionHumanGrasp.ITarget = HumanGrasp.at(
+  const target: IAutoMovieMotionHumanGrasp.ITarget = humanGraspAt(
     carton,
     "right",
     placement,
   );
-  const wrist: IAutoMovieMotionHumanHand.IWrist = HumanGrasp.hand(
+  const wrist: IAutoMovieMotionHumanHand.IWrist = humanGraspHand(
     body,
     "right",
     target,
@@ -119,19 +119,19 @@ export async function test_motions_perform_initial_holds(): Promise<void> {
   TestValidator.equals(
     "the digits are the grasp's closure",
     held!.fingers,
-    HumanGrip.close(
+    closeHumanGrip(
       body,
       "right",
       target.grip,
-      HumanGrasp.hand(
+      humanGraspHand(
         body,
         "right",
-        HumanGrasp.at(carton, "right", {
+        humanGraspAt(carton, "right", {
           position: { x: 0, y: 0, z: 0 },
           rotation: { x: 0, y: 0, z: 0, w: 1 },
         }),
       ),
-      HumanGrasp.at(carton, "right", {
+      humanGraspAt(carton, "right", {
         position: { x: 0, y: 0, z: 0 },
         rotation: { x: 0, y: 0, z: 0, w: 1 },
       }).colliders,

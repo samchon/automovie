@@ -8,7 +8,7 @@ import type {
   IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
-import { HumanTrunk } from "./HumanTrunk";
+import { humanTrunkIncline, humanTrunkPelvisLimit } from "../../compose/internal/HumanTrunk";
 import { seated } from "./seated";
 import { seatedLumbarTransfer } from "./seatedLumbarTransfer";
 import { prepareLowerHumanPosture } from "../../posture/internal/lowerHumanPosture";
@@ -97,10 +97,10 @@ export function prepareSitLowering(
         was[2] + a[2] * settle,
       ];
     }
-    const tilt: ReturnType<typeof HumanTrunk.incline> = HumanTrunk.incline(
+    const tilt: ReturnType<typeof humanTrunkIncline> = humanTrunkIncline(
       joints,
       pitch,
-      HumanTrunk.pelvisLimit(
+      humanTrunkPelvisLimit(
         body,
         seated.root(body, socket, { yaw, pitch: 0, roll: 0 }),
         yaw,

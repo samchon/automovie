@@ -3,7 +3,7 @@ import type {
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
 
-import { HumanTrunk } from "../../everyday/internal/HumanTrunk";
+import { humanTrunkRegion } from "../../compose/internal/HumanTrunk";
 import { ExerciseKey } from "../../exercise/internal/ExerciseKey";
 import { AquaticPosture } from "./AquaticPosture";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
@@ -60,7 +60,7 @@ export namespace AquaticDistress {
       key(55),
     );
     const mouth: number =
-      HumanTrunk.region(body, high, "mouth").point.y - high.root.y;
+      humanTrunkRegion(body, high, "mouth").point.y - high.root.y;
     return {
       duration,
       contacts: [],

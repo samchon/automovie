@@ -6,7 +6,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanBalance } from "../../everyday/internal/HumanBalance";
+import { humanBalanceCentre } from "../../compose/internal/HumanBalance";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { StrikingTarget } from "../../striking/internal/StrikingTarget";
@@ -61,7 +61,7 @@ export namespace staggerPendulumEntry {
     > = StrikingTarget.feet(entry);
     return {
       w: staggerBounds.omega(body),
-      centre: HumanBalance.centre(body, entry.posture),
+      centre: humanBalanceCentre(body, entry.posture),
       root: entry.posture.root,
       forward,
       across,

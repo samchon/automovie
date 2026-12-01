@@ -17,7 +17,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import { HumanTrunk } from "../../everyday/internal/HumanTrunk";
+import { resolveHumanTrunk } from "../../compose/internal/HumanTrunk";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanFreedomChoice } from "../../posture/internal/HumanFreedomChoice";
 import { HumanHand } from "../../posture/internal/HumanHand";
@@ -416,7 +416,7 @@ export namespace StrikingRoll {
     posture: IAutoMovieMotionHumanPosture,
     resolution?: IAutoMoviePoseResolution.ISource,
   ): IAutoMovieVector3 {
-    return HumanTrunk.resolve(
+    return resolveHumanTrunk(
       context.body,
       posture,
       undefined,

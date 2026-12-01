@@ -11,12 +11,14 @@ import type {
 } from "@automovie/interface";
 
 import { HumanArmClearance } from "../../posture/internal/HumanArmClearance";
-import { HumanArmClearing } from "../../posture/internal/HumanArmClearing";
 import { humanLimbGoalClear } from "../../posture/internal/humanLimbGoalClear";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { humanArmAnglesAngles } from "./AutoMovieMotionHumanArmAngles";
 import { blendHumanJointBetween } from "../../posture/internal/blendHumanJoint";
+import { clearHumanArmTrajectory } from "../../posture/internal/HumanArmClearing";
+import { HUMAN_ARM_CLEARING_BESIDE } from "../../posture/internal/HumanArmClearing";
+import { prepareHumanArmClearing } from "../../posture/internal/HumanArmClearing";
 
 /*
  * Prepare or evaluate the correction of a joint-space arm carry. The live carry
@@ -196,7 +198,7 @@ export function humanArmCarryTrajectoryArms(
     // room it holds, so the carry leaves and joins them without a step.
     // The turn is one trajectory over the carry (`HumanArmClearing.trajectory`),
     // so two neighbouring instants read neighbouring arms.
-    const clear: Parameters<typeof HumanArmClearing.trajectory>[0]["clear"] = (
+    const clear: Parameters<typeof clearHumanArmTrajectory>[0]["clear"] = (
       of: IAutoMovieMotionHumanArmClearance.IArm,
       key: number,
     ): IAutoMovieMotionHumanArmClearance.IArm => {
@@ -204,7 +206,7 @@ export function humanArmCarryTrajectoryArms(
       // Beside the arrival a key may keep at least the arrival's own room,
       // so the place's contact is never read as room to clear.
       function beside(from: number, to: number): number {
-        return key > HumanArmClearing.BESIDE
+        return key > HUMAN_ARM_CLEARING_BESIDE
           ? Math.max(from * (1 - key) + to * key, to)
           : from * (1 - key) + to * key;
       }
@@ -225,7 +227,7 @@ export function humanArmCarryTrajectoryArms(
         resolution,
       );
     };
-    const inputs: Parameters<typeof HumanArmClearing.prepareTrajectory>[0] = {
+    const inputs: Parameters<typeof prepareHumanArmClearing>[0] = {
       plain,
       planned: plan,
       clear,
@@ -236,14 +238,14 @@ export function humanArmCarryTrajectoryArms(
       let arm: IAutoMovieMotionHumanArmClearance.IArm | undefined =
         known.get(share);
       if (arm === undefined) {
-        arm = HumanArmClearing.trajectory({ ...inputs, share });
+        arm = clearHumanArmTrajectory({ ...inputs, share });
         known.set(share, arm);
       }
       return arm;
     };
     if (fixed)
       prepare.push((): void => {
-        trajectories[side] = HumanArmClearing.prepareTrajectory(inputs);
+        trajectories[side] = prepareHumanArmClearing(inputs);
       });
   }
   for (const compile of prepare) compile();
