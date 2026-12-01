@@ -142,9 +142,9 @@ export namespace touchHold {
    */
   export function others(
     context: Pick<IAutoMovieMotionHumanActionContext, OthersContext>,
-    target: IOthersTarget,
+    target: IPerceivedTarget,
     clock: IAutoMovieMotionClock,
-  ): (posture: IAutoMovieMotionHumanPosture, seconds: number) => IOthersResult {
+  ): (posture: IAutoMovieMotionHumanPosture, seconds: number) => IPerceivedResult2 {
     const partner: IAutoMovieMotionHumanPerformerReader = context.performer(
       target.subject,
     );
@@ -161,7 +161,7 @@ export namespace touchHold {
     return (
       _: IAutoMovieMotionHumanPosture,
       seconds: number,
-    ): IOthersResult2 => {
+    ): IPerceivedResult2 => {
       const bones: ReturnType<typeof partner.bones> = partner.bones(
         context.start +
           seconds -
@@ -339,16 +339,9 @@ type IPerceivedResult = {
   others: (
     posture: IAutoMovieMotionHumanPosture,
     seconds: number,
-  ) => IPerceivedOthersResult;
+  ) => IPerceivedResult2;
 };
 
-/*
- * The record of `IPerceivedOthersResult`'s site.
- */
-type IPerceivedOthersResult = {
-  clear: IAutoMovieMotionHumanColliders.IPlaced[];
-  rests: IAutoMovieMotionHumanColliders.IPlaced[];
-};
 
 /*
  * The record of `IPerceivedTarget`'s site.
@@ -360,26 +353,8 @@ type IPerceivedTarget = { subject: string; region: AutoMovieHumanoidRegion };
  */
 type PerceivedContext = "performer" | "start" | "body";
 
-/*
- * The record of `IOthersResult2`'s site.
- */
-type IOthersResult2 = {
-  clear: IAutoMovieMotionHumanColliders.IPlaced[];
-  rests: IAutoMovieMotionHumanColliders.IPlaced[];
-};
 
-/*
- * The record of `IOthersResult`'s site.
- */
-type IOthersResult = {
-  clear: IAutoMovieMotionHumanColliders.IPlaced[];
-  rests: IAutoMovieMotionHumanColliders.IPlaced[];
-};
 
-/*
- * The record of `IOthersTarget`'s site.
- */
-type IOthersTarget = { subject: string; region: AutoMovieHumanoidRegion };
 
 /*
  * The alternatives of `OthersContext`'s site.

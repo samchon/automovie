@@ -36,7 +36,7 @@ export function touchFingerStance<T>(
     return [requested, fit(requested)];
   } catch (original) {
     if (!mayRoll || !reachFailure(original)) throw original;
-    const distal: ReturnType<typeof humanTouchEffectorLocal> =
+    const distal: IAutoMovieMotionHumanTouchEffector.ILocalResult =
       humanTouchEffectorLocal(body, side, requested);
     function axis(
       name: AutoMovieMotionHumanTouchEffectorAxis,
