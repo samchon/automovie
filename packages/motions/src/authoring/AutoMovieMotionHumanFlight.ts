@@ -1,17 +1,24 @@
 import { AutoMovieEngineGravity, AutoMovieEngineVector3 } from "@automovie/engine";
+import type { AutoMovieEngineMotionKeyCurve } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanFlight,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPreparedPart,
-  IAutoMovieMotionHumanPrimitive,
+  IAutoMovieQuaternion,
+  IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { placeHumanKeys } from "../compose/prepared/placeHumanKeys";
+import { prepareHumanPart } from "../compose/prepared/prepareHumanPart";
+import { prepareHumanPathError } from "../compose/prepared/prepareHumanPathError";
+import { prepareHumanRootTrack } from "../compose/prepared/prepareHumanRootTrack";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
+import { humanPostureHeading } from "../posture/internal/humanPostureHeading";
 import { AutoMovieMotionHumanFrame } from "./AutoMovieMotionHumanFrame";
 import { pendingAuthoringMember } from "./internal/pendingAuthoringMember";
+import { readHumanBeneath } from "./internal/readHumanBeneath";
 
 /**
  * Moves the body through the air under gravity alone: a jump's rise and
@@ -121,17 +128,16 @@ export namespace AutoMovieMotionHumanFlight {
    * flying point does, from its place at take-off along
    * `v τ - g τ² / 2` (τ seconds since `from`), so the root keeps its offset
    * from that point. Without `velocity`, `v` is the projectile's from where
-   * the posture before the arc holds the root at `from` to where it holds it
-   * at `to`, so an arc into a hang base's stance, or down onto a landing
-   * stance, meets the base exactly. The joints, limb goals and attitude stay
-   * as the posture before it holds them; with `momentum`, the performance
-   * turns the body.
+   * the body beneath holds the root at `from` to where it holds it at `to`,
+   * so an arc into a hang base's stance, or down onto a landing stance, meets
+   * the base exactly. The joints and limb goals stay as the body beneath
+   * holds them, and the attitude is the body beneath's at each key. The arc
+   * does not turn the body and does not read `momentum`; a turning body flies
+   * with `rotate`.
    *
-   * The part is a primitive on the root over `[from, to]`. With `momentum`,
-   * it carries the plan's `flight` record over the same window, which the act
-   * reports; one part of an act at most may carry one, so a rise, a hang and
-   * a drop compose as two arcs around a hang base with at most one turning.
-   * With `land`, it emits `land` at `to`. It reports no defaults.
+   * The part is one root track over `[from, to]`, keyed at both ends and as
+   * closely between as the film's refinement needs. With `land`, it emits
+   * `land` at `to`. It reports no defaults.
    *
    * @param context The occurrence's context.
    * @param props The phases, the window, the take-off velocity, the flying
@@ -143,13 +149,11 @@ export namespace AutoMovieMotionHumanFlight {
    *   `land` when the flying point at `to` misses the landing's height by
    *   more than a centimetre, with `feasible` that height (fix: size the
    *   window from `solve`'s seconds).
-   * @todo Returns a stateful part; its body must prepare an
-   *   `IAutoMovieMotionHumanPreparedPart` and return that.
    */
   export function arc<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanFlight.IArc<Instant>,
-  ): IAutoMovieMotionHumanAuthoring.IPart {
+  ): IAutoMovieMotionHumanPreparedPart {
     const from: number = props.phases.at(props.from);
     const to: number = props.phases.at(props.to);
     if (to <= from)
@@ -170,104 +174,96 @@ export namespace AutoMovieMotionHumanFlight {
         fix: "give standard gravity, or 0 for a coast",
       });
     // The root at take-off and the take-off velocity, fixed once from the
-    // posture before the arc: the velocity as given, or the projectile's
-    // from the root there to where that posture holds it at the arc's end.
-    // Each preparation reads the posture before afresh, so a re-prepared base
-    // (after the performance commits weapon stops) moves the arc with it.
-    let origin: IAutoMovieVector3 | undefined;
-    let v: IAutoMovieVector3 | undefined = props.velocity;
-    function settle(before: IAutoMovieMotionHumanPrimitive.Reader): void {
-      const start: IAutoMovieVector3 = before(from, ROOT).root;
-      origin = start;
-      if (props.velocity !== undefined) return;
-      const end: IAutoMovieVector3 = before(to, ROOT).root;
+    // body beneath: the velocity as given, or the projectile's from the root
+    // there to where that body holds it at the arc's end.
+    const origin: IAutoMovieVector3 = readHumanBeneath(context, from).root;
+    const v: IAutoMovieVector3 = props.velocity ?? projected();
+    function projected(): IAutoMovieVector3 {
+      const end: IAutoMovieVector3 = readHumanBeneath(context, to).root;
       const span: number = to - from;
-      v = {
-        x: (end.x - start.x) / span,
-        y: (end.y - start.y + (g * span * span) / 2) / span,
-        z: (end.z - start.z) / span,
+      return {
+        x: (end.x - origin.x) / span,
+        y: (end.y - origin.y + (g * span * span) / 2) / span,
+        z: (end.z - origin.z) / span,
       };
     }
     function displacement(seconds: number): IAutoMovieVector3 {
       const tau: number = seconds - from;
       return {
-        x: v!.x * tau,
-        y: v!.y * tau - (g * tau * tau) / 2,
-        z: v!.z * tau,
+        x: v.x * tau,
+        y: v.y * tau - (g * tau * tau) / 2,
+        z: v.z * tau,
       };
     }
-    const primitive: IAutoMovieMotionHumanPrimitive = {
-      channels: ROOT,
-      from,
-      to,
-      prepare: (before: IAutoMovieMotionHumanPrimitive.Reader): void => {
-        settle(before);
-        if (props.land === undefined) return;
-        const flying: IAutoMovieVector3 = AutoMovieMotionHumanFrame.at(
-          context,
-          {
-            target: props.takeoff ?? { type: "root" },
-            seconds: from,
-            before: (seconds: number): IAutoMovieMotionHumanPosture =>
-              before(seconds),
+    function flown(seconds: number): IAutoMovieRigidTransform {
+      return {
+        position: AutoMovieEngineVector3.add(origin, displacement(seconds)),
+        rotation: STILL,
+      };
+    }
+    if (props.land !== undefined) {
+      const flying: IAutoMovieVector3 = AutoMovieMotionHumanFrame.at(context, {
+        target: props.takeoff ?? { type: "root" },
+        seconds: from,
+        before: (seconds: number): IAutoMovieMotionHumanPosture =>
+          readHumanBeneath(context, seconds),
+      }).position;
+      const height: number = AutoMovieMotionHumanFrame.at(context, {
+        target: props.land,
+        seconds: to,
+      }).position.y;
+      const reached: number = flying.y + displacement(to).y;
+      if (Math.abs(reached - height) > LAND_TOLERANCE)
+        throw new AutoMovieMotionHumanRefusal({
+          kind: "reach",
+          axis: "land",
+          value: reached,
+          feasible: {
+            kind: "range",
+            minimum: height - LAND_TOLERANCE,
+            maximum: height + LAND_TOLERANCE,
+            unit: "m",
           },
-        ).position;
-        const height: number = AutoMovieMotionHumanFrame.at(context, {
-          target: props.land,
-          seconds: to,
-        }).position.y;
-        const reached: number = flying.y + displacement(to).y;
-        if (Math.abs(reached - height) > LAND_TOLERANCE)
-          throw new AutoMovieMotionHumanRefusal({
-            kind: "reach",
-            axis: "land",
-            value: reached,
-            feasible: {
-              kind: "range",
-              minimum: height - LAND_TOLERANCE,
-              maximum: height + LAND_TOLERANCE,
-              unit: "m",
-            },
-            reason: `the flying point comes down at ${reached.toFixed(3)} m when the arc ends, not on the landing at ${height.toFixed(3)} m`,
-            fix: "size the arc's window from AutoMovieMotionHumanFlight.solve's seconds",
-          });
-      },
-      write: (
-        posture: IAutoMovieMotionHumanPosture,
-        seconds: number,
-        before?: IAutoMovieMotionHumanPrimitive.Reader,
-      ): IAutoMovieMotionHumanPosture => {
-        if (origin === undefined) {
-          if (before !== undefined) settle(before);
-          else if (v !== undefined) origin = posture.root;
-          else return posture;
-        }
-        return {
-          ...posture,
-          root: AutoMovieEngineVector3.add(origin!, displacement(seconds)),
-        };
-      },
-    };
+          reason: `the flying point comes down at ${reached.toFixed(3)} m when the arc ends, not on the landing at ${height.toFixed(3)} m`,
+          fix: "size the arc's window from AutoMovieMotionHumanFlight.solve's seconds",
+        });
+    }
+    // The parabola is keyed as closely as the film's refinement needs; the
+    // attitude is the body beneath's, read at each key.
+    const times: readonly number[] = placeHumanKeys({
+      times: [from, to],
+      error: (keys: readonly number[]): ((seconds: number) => number) =>
+        prepareHumanPathError(flown, keys),
+    });
+    const kinds: readonly ("stop" | "pass")[] = times.map(
+      (_time: number, i: number): "stop" | "pass" =>
+        i === 0 || i === times.length - 1 ? "stop" : "pass",
+    );
     const duration: number = props.phases.duration;
-    return {
-      primitives: [primitive],
-      modifiers: [],
+    return prepareHumanPart({
+      tracks: [
+        prepareHumanRootTrack({
+          from,
+          to,
+          position: times.map(
+            (time: number, i: number): AutoMovieEngineMotionKeyCurve.IVectorKey => ({
+              type: kinds[i]!,
+              time,
+              value: flown(time).position,
+            }),
+          ),
+          rotation: times.map(
+            (time: number, i: number): AutoMovieEngineMotionKeyCurve.IRotationKey => ({
+              type: kinds[i]!,
+              time,
+              value: humanPostureHeading(readHumanBeneath(context, time)),
+            }),
+          ),
+        }),
+      ],
       events:
         props.land === undefined ? [] : [{ name: "land", share: to / duration }],
-      claims: [],
-      defaults: [],
-      leans: [],
-      attachments: [],
-      ...(props.momentum === undefined
-        ? {}
-        : {
-            flight: {
-              from: from / duration,
-              to: to / duration,
-              momentum: props.momentum,
-            },
-          }),
-    };
+    });
   }
 
   /**
@@ -841,9 +837,10 @@ export namespace AutoMovieMotionHumanFlight {
 }
 
 /*
- * The channel an arc writes: the root's place.
+ * The rotation the arc's parabola is measured with when its keys are
+ * placed: none, since the attitude is read from the body beneath at each key.
  */
-const ROOT: readonly ["root"] = ["root"];
+const STILL: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
 
 /*
  * How far the flying point may come down from the landing's height when the
