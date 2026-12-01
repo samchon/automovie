@@ -39,19 +39,9 @@ export namespace hingedSwivelBounded {
     exact?: () => number;
 
     /*
-     * The exact deviation once the search read it.
-     */
-    known?: number;
-
-    /*
      * A second key, unused by this search's policy.
      */
     tiebreak?: () => number;
-
-    /*
-     * The second key once the search read it.
-     */
-    second?: number;
   }
 
   /*
@@ -144,16 +134,6 @@ export namespace hingedSwivelBounded {
         : best;
     }
 
-    // A legal candidate is ahead of the step at `k` without scoring it
-    // when that step's bound already exceeds its exact deviation.
-    function dominates(branch: IBranch<T>, candidate: T, k: number): boolean {
-      return (
-        hingedSwivelAhead.legal(candidate) &&
-        key(branch.bound(k * STEP, k * STEP)) >
-          key(hingedSwivelAhead.exact(candidate))
-      );
-    }
-
     // One visit of the branches, from the steps and refinements the search read
     // before it, to which it adds what it reads.
     function visit(
@@ -169,6 +149,9 @@ export namespace hingedSwivelBounded {
         // The steps the refusal spares, as the sweep spares them.
         const out: boolean[] = [];
         const bracket: number[] = [];
+        // A step's own bound is read only for the neighbours of a visited
+        // legal step, once.
+        const own: (number | undefined)[] = [];
         const order: number[] = [];
         for (let step: number = 0; step < COUNT; ++step) {
           const angle: number = step * STEP;
@@ -200,17 +183,28 @@ export namespace hingedSwivelBounded {
             branch.refused(step * STEP - STEP, step * STEP + STEP)
           )
             continue;
+          // A legal step is ahead of a neighbour without scoring it when that
+          // neighbour's own bound already exceeds its exact deviation.
+          const exact: number | undefined = hingedSwivelAhead.legal(here)
+            ? key(hingedSwivelAhead.exact(here))
+            : undefined;
           // Each neighbour, null where this step is ahead of it unscored.
-          const left: T | null = dominates(branch, here, before)
-            ? null
-            : (steps[before] ?? branch.probe(before * STEP));
+          if (exact !== undefined)
+            own[before] ??= branch.bound(before * STEP, before * STEP);
+          const left: T | null =
+            exact !== undefined && key(own[before]!) > exact
+              ? null
+              : (steps[before] ?? branch.probe(before * STEP));
           if (left !== null) {
             steps[before] = left;
             if (better(left, here)) continue;
           }
-          const right: T | null = dominates(branch, here, after)
-            ? null
-            : (steps[after] ?? branch.probe(after * STEP));
+          if (exact !== undefined)
+            own[after] ??= branch.bound(after * STEP, after * STEP);
+          const right: T | null =
+            exact !== undefined && key(own[after]!) > exact
+              ? null
+              : (steps[after] ?? branch.probe(after * STEP));
           if (right !== null) {
             steps[after] = right;
             if (better(right, here)) continue;

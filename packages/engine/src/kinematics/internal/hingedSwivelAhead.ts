@@ -106,13 +106,28 @@ export namespace hingedSwivelAhead {
   }
 
   /*
-   * Read the exact deviation once a search, or the already exact deviation
-   * without a callback.
+   * Read the exact deviation, or the already exact deviation without a
+   * callback.
    */
   export function exact(scored: IScore): number {
-    if (scored.exact === undefined) return scored.deviation;
-    if (scored.known === undefined) scored.known = scored.exact();
-    return scored.known;
+    return scored.exact === undefined ? scored.deviation : scored.exact();
+  }
+
+  /*
+   * Settle the deferred readings of a score where its candidate is made: a
+   * legal one's exact deviation and second key are computed here once, and its
+   * readers answer them; an illegal one is ranked by its overshoot, so its
+   * readers stay deferred. The deviation stays the bound it was.
+   */
+  export function settle(scored: IScore): IDeferred {
+    if (!legal(scored))
+      return { exact: scored.exact, tiebreak: scored.tiebreak };
+    const deviation: number | undefined = scored.exact?.();
+    const key: number | undefined = scored.tiebreak?.();
+    return {
+      exact: deviation === undefined ? undefined : (): number => deviation,
+      tiebreak: key === undefined ? undefined : (): number => key,
+    };
   }
 
   /*
@@ -125,13 +140,25 @@ export namespace hingedSwivelAhead {
   }
 
   /*
-   * Read the actual second key once a search; an absent reader means the
-   * original zero key.
+   * Read the actual second key; an absent reader means the original zero key.
    */
   export function second(scored: IScore): number {
-    if (scored.tiebreak === undefined) return 0;
-    if (scored.second === undefined) scored.second = scored.tiebreak();
-    return scored.second;
+    return scored.tiebreak === undefined ? 0 : scored.tiebreak();
+  }
+
+  /*
+   * The deferred readings of a candidate.
+   */
+  export interface IDeferred {
+    /*
+     * The exact deviation, or undefined where the deviation is exact.
+     */
+    exact: (() => number) | undefined;
+
+    /*
+     * The second key, or undefined where there is none.
+     */
+    tiebreak: (() => number) | undefined;
   }
 }
 
@@ -161,17 +188,9 @@ interface IScore {
    */
   exact?: () => number;
   /*
-   * The exact reading once the search made it.
-   */
-  known?: number;
-  /*
    * Pure optional second key under the same unchanged objective.
    */
   tiebreak?: () => number;
-  /*
-   * The second key once the search read it.
-   */
-  second?: number;
 }
 
 /*

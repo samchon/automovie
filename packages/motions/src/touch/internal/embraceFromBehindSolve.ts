@@ -270,6 +270,11 @@ export namespace embraceFromBehindSolve {
     }
 
     // A point of the solve: metres and radians, read back in degrees.
+    const chestContact: ReturnType<typeof prepareContact> = prepareContact(
+      body,
+      TORSO,
+      surfaces.back,
+    );
     function solved(x: readonly number[]): ISolved {
       return {
         advance: x[0]!,
@@ -353,7 +358,7 @@ export namespace embraceFromBehindSolve {
                   posture,
                   region: "chin",
                 }).point).distance,
-                contact(body, posture, TORSO, surfaces.back).distance,
+                chestContact(posture).distance,
               ];
             },
             equality: true,
@@ -385,12 +390,8 @@ export namespace embraceFromBehindSolve {
       solveHumanTrunkRegion({ body, posture, region: "chin" }).point,
     );
 
-    const chest: IAutoMovieMotionHumanColliders.IDistance = contact(
-      body,
-      posture,
-      TORSO,
-      surfaces.back,
-    );
+    const chest: IAutoMovieMotionHumanColliders.IDistance =
+      chestContact(posture);
     const into: number = Math.max(...depth(posture, true));
     if (Math.abs(head.distance) > NEAR)
       throw refusal(
@@ -420,34 +421,44 @@ export namespace embraceFromBehindSolve {
   }
 
   /*
-   * A contact's violation: the least signed distance from the audit's probes of
-   * a body's parts (`humanAuditModelFrame`) to the surface they bear on, with
-   * the surface's nearest bone.
+   * Prepare a contact's violation: the least signed distance from the audit's
+   * probes of a body's parts (`humanAuditModelFrame`) to the surface they bear
+   * on, with the surface's nearest bone.
+   * Parameter body: The body.
+   * Parameter parts: The parts that bear.
+   * Parameter surface: The signed distance to the surface they bear on.
+   * Returns: The reader of the violation by the body's posture.
    */
-  export function contact(
+  export function prepareContact(
     body: IAutoMovieMotionHumanBody,
-    posture: IAutoMovieMotionHumanPosture,
     parts: readonly AutoMovieHumanoidBone[],
     surface: (
       point: IAutoMovieVector3,
     ) => IAutoMovieMotionHumanColliders.IDistance,
-  ): IAutoMovieMotionHumanColliders.IDistance {
-    const frame: IHumanAuditModelFrame = humanAuditModelFrame(
-      body,
-      poseBones(body, resolveHumanPosture(body, posture).pose),
-    );
-    let least: IAutoMovieMotionHumanColliders.IDistance | undefined;
-    frame.model.parts.forEach(
-      (part: IAutoMovieMotionHumanAuditTangleModel.IPart, i: number): void => {
-        if (!parts.includes(part.bone)) return;
-        for (const probe of frame.probes[i]!) {
-          const near: IAutoMovieMotionHumanColliders.IDistance = surface(probe);
-          if (least === undefined || near.distance < least.distance)
-            least = near;
-        }
-      },
-    );
-    return least!;
+  ): (
+    posture: IAutoMovieMotionHumanPosture,
+  ) => IAutoMovieMotionHumanColliders.IDistance {
+    return (
+      posture: IAutoMovieMotionHumanPosture,
+    ): IAutoMovieMotionHumanColliders.IDistance => {
+      const frame: IHumanAuditModelFrame = humanAuditModelFrame(
+        body,
+        poseBones(body, resolveHumanPosture(body, posture).pose),
+      );
+      let least: IAutoMovieMotionHumanColliders.IDistance | undefined;
+      frame.model.parts.forEach(
+        (part: IAutoMovieMotionHumanAuditTangleModel.IPart, i: number): void => {
+          if (!parts.includes(part.bone)) return;
+          for (const probe of frame.probes[i]!) {
+            const near: IAutoMovieMotionHumanColliders.IDistance =
+              surface(probe);
+            if (least === undefined || near.distance < least.distance)
+              least = near;
+          }
+        },
+      );
+      return least!;
+    };
   }
 
   /*

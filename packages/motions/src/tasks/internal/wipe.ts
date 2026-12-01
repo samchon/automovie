@@ -83,16 +83,15 @@ function planWipe(
 ): IAutoMovieMotionHumanAuthoring.IAct {
   const params: IAutoMovieMotionHumanWipe.IParams = context.params;
   const side: AutoMovieHumanSide = params.hand ?? "right";
-  const defaults: IAutoMovieMotionHumanDefault.IUse[] = [];
-  function defaulted(key: IAutoMovieMotionHumanDefault.Key): number {
-    const read: IAutoMovieMotionHumanDefault.INumbered =
-      AutoMovieMotionHumanDefaults.number(context, { key });
-    defaults.push(read.use);
-    return read.value;
-  }
+  const defaulted = (
+    key: IAutoMovieMotionHumanDefault.Key,
+  ): IAutoMovieMotionHumanDefault.INumbered =>
+    AutoMovieMotionHumanDefaults.number(context, { key });
+  const counted: IAutoMovieMotionHumanDefault.INumbered | undefined =
+    params.count === undefined ? defaulted("wipe.count") : undefined;
   const count: number = AutoMovieMotionHumanRefusal.Bound.integer(
     "count",
-    params.count ?? defaulted("wipe.count"),
+    params.count ?? counted!.value,
   );
   // The circles lie on the aimed surface point, yawed to the entry heading.
   const frame: IAutoMovieMotionFrameTarget = AutoMovieMotionHumanFrame.of(
@@ -106,9 +105,11 @@ function planWipe(
       facing: "entry",
     },
   );
+  const radius: IAutoMovieMotionHumanDefault.INumbered =
+    defaulted("wipe.radiusShare");
   const path: IAutoMovieMotionHumanTrace.IPath = {
     type: "circle",
-    radius: defaulted("wipe.radiusShare") * context.body.measure.forearm,
+    radius: radius.value * context.body.measure.forearm,
     start: "near",
     turns: count,
   };
@@ -124,6 +125,8 @@ function planWipe(
     seconds: 0,
     effector: palm,
   }).travel;
+  const speed: IAutoMovieMotionHumanDefault.INumbered =
+    defaulted("repeat.speed");
   const phases: IAutoMovieMotionHumanPhases<string> =
     AutoMovieMotionHumanPhases.sequence(context, {
       ...(params.manner === undefined ? {} : { manner: params.manner }),
@@ -138,7 +141,7 @@ function planWipe(
           length: AutoMovieMotionHumanTrace.length(context, {
             path,
             frame,
-            speed: defaulted("repeat.speed"),
+            speed: speed.value,
           }),
         },
         { name: "strokeEnd", length: { type: "transport", reach: travel } },
@@ -173,7 +176,11 @@ function planWipe(
         shape: "flat",
       }),
       AutoMovieMotionHumanAuthoring.part({
-        defaults,
+        defaults: [
+          ...(counted === undefined ? [] : [counted.use]),
+          radius.use,
+          speed.use,
+        ],
         contacts: [
           {
             kind: "plant",

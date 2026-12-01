@@ -1,7 +1,6 @@
 import type { IAutoMovieInteractionEvent } from "../cinematics/IAutoMovieInteractionEvent";
 import type { IAutoMovieRigidTransform } from "../geometry/IAutoMovieRigidTransform";
 import type { AutoMovieHumanoidBone } from "../skeleton/AutoMovieHumanoidBone";
-import type { IAutoMovieIntent } from "./IAutoMovieIntent";
 import type { IAutoMovieMotionEntityReader } from "./IAutoMovieMotionEntityReader";
 import type { IAutoMovieMotionHumanBlast } from "./IAutoMovieMotionHumanBlast";
 import type { IAutoMovieMotionHumanForce } from "./IAutoMovieMotionHumanForce";
@@ -152,12 +151,6 @@ export interface IAutoMovieMotionHumanPerformanceState {
   demandAnchor: IAutoMovieScheduleContext["demandAnchor"];
 
   /**
-   * The last alignment's reading, which the placement of the same intent keeps;
-   * none otherwise.
-   */
-  aligned: IAutoMovieMotionHumanPerformanceState.IAligned | undefined;
-
-  /**
    * Every hit of the placed performance in time order, solved once when the
    * performance is prepared; none before.
    */
@@ -165,18 +158,6 @@ export interface IAutoMovieMotionHumanPerformanceState {
 }
 /** Companion types of {@link HumanPerformanceState}. */
 export namespace IAutoMovieMotionHumanPerformanceState {
-  /** An alignment's reading of the lead to the instant it syncs. */
-  export interface IAligned {
-    /** The intent aligned, by identity. */
-    intent: IAutoMovieIntent;
-
-    /** The event synced; the action's end when it names none. */
-    instant: string;
-
-    /** Seconds from the action's time zero to it. */
-    lead: number;
-  }
-
   /** A placed action segment together with the performer who plays it. */
   export type IPlacedSubject = IAutoMovieMotionHumanSegment & {
     /** Scene subject id of the performer playing the segment. */

@@ -4,7 +4,7 @@ import type {
   IAutoMoviePose,
 } from "@automovie/interface";
 
-import { displayHumanPosture } from "./internal/displayHumanPosture";
+import { prepareDisplayHumanPosture } from "./internal/displayHumanPosture";
 
 /**
  * Read the pose a posture shows on a body, outside a performance.
@@ -61,7 +61,6 @@ export namespace AutoMovieMotionHumanPosture {
     body: IAutoMovieMotionHumanBody,
     base?: IAutoMoviePose,
   ): (posture: IAutoMovieMotionHumanPosture) => IAutoMoviePose {
-    return (posture: IAutoMovieMotionHumanPosture): IAutoMoviePose =>
-      displayHumanPosture(body, posture, base);
+    return prepareDisplayHumanPosture(body, base);
   }
 }

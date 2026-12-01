@@ -79,11 +79,15 @@ export function prepareMotionHumanTouchStancePrimitives(
         : leaning
           ? ["root", "trunk"]
           : ["trunk"];
-    if (
-      correction !== undefined &&
-      channels.every((channel): boolean => channel !== correction.channel)
-    )
-      channels.push(correction.channel);
+    // The stance writes the trunk always, the root once it leans or rises and
+    // the legs once it rises; a correction on another channel adds its own.
+    const corrected: AutoMovieMotionHumanChannel | undefined =
+      correction?.channel;
+    const written: boolean =
+      corrected === "trunk" ||
+      (corrected === "root" && (raise > 0 || leaning)) ||
+      ((corrected === "leftLeg" || corrected === "rightLeg") && raise > 0);
+    if (corrected !== undefined && !written) channels.push(corrected);
     return [
       {
         channels,

@@ -238,9 +238,64 @@ export namespace holdInfant {
       hand,
       grip.point,
     );
+    // The posture at a time inside the hold.
+    function posture(t: number): IAutoMovieMotionHumanPosture {
+      const frame: IAutoMovieRigidTransform = placed(t);
+      const socket: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+        frame.position,
+        seatOffset,
+      );
+      const holding: IAutoMovieHumanLimbGoal = {
+        point: AutoMovieEngineVector3.subtract(socket, gripOffset),
+        rotation: hand,
+        contact: grip.point,
+        ...(crook === undefined
+          ? {
+              bend: AutoMovieEngineVector3.add(
+                AutoMovieEngineVector3.lerp(socket, shoulder, 0.5),
+                {
+                  x: 0,
+                  y: -0.15,
+                  z: 0,
+                },
+              ),
+            }
+          : { bend: AutoMovieEngineVector3.add(crook.elbow, sway(t)) }),
+      };
+      const reaching: IAutoMovieHumanLimbGoal = reachOther(frame.position, t);
+      return {
+        ...entry.posture,
+        limbs:
+          side === "left"
+            ? {
+                ...entry.posture.limbs,
+                leftArm: holding,
+                rightArm: reaching,
+              }
+            : {
+                ...entry.posture.limbs,
+                rightArm: holding,
+                leftArm: reaching,
+              },
+      };
+    }
+    const plan: IAutoMovieMotionHumanActionPlan = {
+      duration,
+      events,
+      contacts: [],
+      // Read clamped to the hold.
+      posture: (t: number): IAutoMovieMotionHumanPosture => {
+        const clamped: number = Math.max(0, Math.min(duration, t));
+        return posture(clamped);
+      },
+    };
     // The sites the other hand reaches, turned with the infant, and that hand's
     // goal prepared for the infant's place: the bottle's teat at the mouth, a
-    // palm patting the back, or a palm over the front.
+    // palm patting the back, or a palm over the front. They are read here, just
+    // before `trajectoryArmGoal` first reads the plan for a posture, where the
+    // old text read them in that posture: a site the infant or the bottle
+    // lacks refuses after every check of this plan, and before only those of
+    // `trajectoryArmGoal` itself.
     const reachOther: (position: IAutoMovieVector3, t: number) => IAutoMovieHumanLimbGoal =
       bottle !== undefined
         ? ((): ((position: IAutoMovieVector3) => IAutoMovieHumanLimbGoal) => {
@@ -307,55 +362,6 @@ export namespace holdInfant {
               return (position: IAutoMovieVector3): IAutoMovieHumanLimbGoal =>
                 lay(AutoMovieEngineVector3.add(position, onFront), 0);
             })();
-    // The posture at a time inside the hold.
-    function posture(t: number): IAutoMovieMotionHumanPosture {
-      const frame: IAutoMovieRigidTransform = placed(t);
-      const socket: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-        frame.position,
-        seatOffset,
-      );
-      const holding: IAutoMovieHumanLimbGoal = {
-        point: AutoMovieEngineVector3.subtract(socket, gripOffset),
-        rotation: hand,
-        contact: grip.point,
-        ...(crook === undefined
-          ? {
-              bend: AutoMovieEngineVector3.add(
-                AutoMovieEngineVector3.lerp(socket, shoulder, 0.5),
-                {
-                  x: 0,
-                  y: -0.15,
-                  z: 0,
-                },
-              ),
-            }
-          : { bend: AutoMovieEngineVector3.add(crook.elbow, sway(t)) }),
-      };
-      const reaching: IAutoMovieHumanLimbGoal = reachOther(frame.position, t);
-      return {
-        ...entry.posture,
-        limbs:
-          side === "left"
-            ? {
-                ...entry.posture.limbs,
-                leftArm: holding,
-                rightArm: reaching,
-              }
-            : {
-                ...entry.posture.limbs,
-                rightArm: holding,
-                leftArm: reaching,
-              },
-      };
-    }
-    const plan: IAutoMovieMotionHumanActionPlan = {
-      duration,
-      events,
-      contacts: [],
-      // Read clamped to the hold.
-      posture: (t: number): IAutoMovieMotionHumanPosture =>
-        posture(Math.max(0, Math.min(duration, t))),
-    };
     return trajectoryArmGoal({
       context,
       plan,

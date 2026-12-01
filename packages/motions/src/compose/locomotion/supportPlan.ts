@@ -206,9 +206,10 @@ export function supportPlan(
     const swing: SupportTrajectoryWrite = swung[index]!;
     const opening: IAutoMovieMotionHumanPosture =
       index === 0 ? entry : flatKeys[index]!(a.posture, 0);
-    const closing: IAutoMovieMotionHumanPosture = flatKeys[
-      Math.min(index + 1, keys.length - 1)
-    ]!(b.posture, 0);
+    // The last key is where the last interval arrives, never read as a key.
+    const closing: IAutoMovieMotionHumanPosture = last
+      ? b.posture
+      : flatKeys[index + 1]!(b.posture, 0);
     return (
       t: number,
       channels?: readonly AutoMovieMotionHumanChannel[],

@@ -10,14 +10,18 @@ import type { IHumanCustody } from "./IHumanCustody";
  * last left it.
  * Parameter grips: The prop's grip spans, sorted.
  * Returns: Of a film second, and whether a socket grip closing exactly at it
- * takes the prop, as a supplied pose used for aiming may, the carriers and the
- * last closure before the second.
+ * takes the prop, as a supplied pose used for aiming may, and whether a hand
+ * closing exactly at it does, as one that ends a flight does, the carriers and
+ * the last closure before the second.
  */
 export function prepareSelectHumanCustody(
   grips: readonly IAutoMovieMotionHumanPerformanceState.IGrip[],
-): (t: number, takeSocket: boolean) => IHumanCustody {
-  return (t: number, takeSocket: boolean): IHumanCustody =>
-    selected(grips, t, takeSocket);
+): (t: number, takeSocket: boolean, takeHand?: boolean) => IHumanCustody {
+  return (
+    t: number,
+    takeSocket: boolean,
+    takeHand: boolean = false,
+  ): IHumanCustody => selected(grips, t, takeSocket, takeHand);
 }
 
 /*
@@ -27,6 +31,7 @@ function selected(
   grips: readonly IAutoMovieMotionHumanPerformanceState.IGrip[],
   t: number,
   takeSocket: boolean,
+  takeHand: boolean,
 ): IHumanCustody {
   // The latest grip still holding carries it; with none holding, the one released last left it.
   let active: IAutoMovieMotionHumanPerformanceState.IGrip | undefined;
@@ -46,7 +51,7 @@ function selected(
       start > t ||
       (start === t &&
         g.bone === undefined &&
-        (g.mount === undefined || !takeSocket))
+        (g.mount === undefined ? !takeHand : !takeSocket))
     )
       continue;
     if (start < t) since = Math.max(since, start);

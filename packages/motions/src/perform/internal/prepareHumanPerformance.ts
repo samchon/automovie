@@ -100,7 +100,7 @@ export function prepareHumanPerformance(
   for (const [i, state] of self.props.entries())
     state.frame = prepareHumanPropFrame(self, state, held[i]!, flown[i]!);
 
-  prepareHumanSegments(self.people);
+  prepareHumanSegments(self);
   verify(self);
   prepareHands(self, held);
   const hits: readonly IAutoMovieInteractionEvent[] =

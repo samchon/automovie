@@ -146,13 +146,11 @@ export namespace StrikingAim {
         AutoMovieEngineVector3.add(goals[goals.length - 1]!, unit.displacement),
       );
     // The corrections that have started by a time, whose starts ascend.
-    function started(t: number): number {
-      return AutoMovieEngineKeyframeSearch.firstAfter(
+    const started: (t: number) => number =
+      AutoMovieEngineKeyframeSearch.prepareFirstAfter(
         units.length,
         (index: number): number => units[index]!.start,
-        t,
       );
-    }
     return {
       planned,
       units: (t: number): IAutoMovieSuperposeMinimumJerk.IUnit[] =>

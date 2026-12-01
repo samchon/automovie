@@ -211,20 +211,35 @@ export namespace stopDropRoll {
           on: "head",
         },
       };
+    // Each side's way from the hung hand to the face, prepared once.
+    const covers: {
+      side: AutoMovieHumanSide;
+      point: (ratio: number) => IAutoMovieVector3;
+      bend: (ratio: number) => IAutoMovieVector3;
+    }[] = (["left", "right"] as const).map(
+      (
+        side: AutoMovieHumanSide,
+      ): {
+        side: AutoMovieHumanSide;
+        point: (ratio: number) => IAutoMovieVector3;
+        bend: (ratio: number) => IAutoMovieVector3;
+      } => {
+        const to: IAutoMovieHumanLimbGoal = face(body, side);
+        return {
+          side,
+          point: AutoMovieEngineVector3.prepareLerp(hung[side].point, to.point),
+          bend: AutoMovieEngineVector3.prepareLerp(hung[side].bend, to.bend),
+        };
+      },
+    );
     function cover(
       posture: IAutoMovieMotionHumanPosture,
       weight: number,
     ): IAutoMovieMotionHumanPosture {
       const limbs: IAutoMovieMotionHumanPosture["limbs"] = { ...posture.limbs };
       const w: number = AutoMovieEngineMotionSampling.minimumJerkShare(weight);
-      for (const side of ["left", "right"] as const) {
-        const to: IAutoMovieHumanLimbGoal = face(body, side);
-        limbs[`${side}Arm`] = {
-          point: AutoMovieEngineVector3.lerp(hung[side].point, to.point, w),
-          bend: AutoMovieEngineVector3.lerp(hung[side].bend, to.bend, w),
-          on: "head",
-        };
-      }
+      for (const { side, point, bend } of covers)
+        limbs[`${side}Arm`] = { point: point(w), bend: bend(w), on: "head" };
       return { ...posture, limbs };
     }
     const events: IAutoMovieMotionEvent[] = timeline.events;
@@ -254,9 +269,12 @@ export namespace stopDropRoll {
       physicalWindow: null,
       posture: (seconds: number): IAutoMovieMotionHumanPosture => {
         const t: number = Math.min(duration, Math.max(0, seconds));
-        const covered: number = Math.min(1, Math.max(0, (t - STOP) / COVER));
         if (t <= STOP) return context.entry.posture;
-        if (t <= STOP + down) return cover(drop.posture(t - STOP), covered);
+        if (t <= STOP + down)
+          return cover(
+            drop.posture(t - STOP),
+            Math.min(1, Math.max(0, (t - STOP) / COVER)),
+          );
         return cover(rolled(t), 1);
       },
     };

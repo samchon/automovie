@@ -208,7 +208,15 @@ export function prepareCoupledMount(
       (variable) =>
         variable.kind === "place" ||
         (variable.kind === "heading" && variable.axis === "pitch") ||
-        (variable.kind === "angle" && legs.includes(variable.bone)),
+        (variable.kind === "angle" &&
+          (variable.bone === "leftUpperLeg" ||
+            variable.bone === "leftLowerLeg" ||
+            variable.bone === "rightUpperLeg" ||
+            variable.bone === "rightLowerLeg" ||
+            variable.bone === "leftFoot" ||
+            variable.bone === "leftToes" ||
+            variable.bone === "rightFoot" ||
+            variable.bone === "rightToes")),
     ),
     exterior: {
       bones: subjectBones,

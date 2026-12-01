@@ -216,7 +216,7 @@ function jacket(
   carries(posture(finish), kept);
   const roll: ReturnType<typeof wardrobeHands.prepareRoll> =
     wardrobeHands.prepareRoll(body, hand);
-  const ratio: number = finish / end;
+  const worn: number = finish / end;
   const base: IAutoMovieMotionHumanActionPlan = humanBaseUnder(context, end);
   return {
     ...base,
@@ -227,19 +227,19 @@ function jacket(
         share: (arrival + across * reach.passage) / end,
       },
       { name: "sleeveClear", share: over / end },
-      { name: "jacketWorn", share: ratio },
+      { name: "jacketWorn", share: worn },
       { name: "relax", share: 1 },
     ],
     hands: [hand, side],
     contacts: [
       ...base.contacts,
       {
-        ...wardrobeHands.contact(params.prop, hand, 0, ratio),
+        ...wardrobeHands.contact(params.prop, hand, 0, worn),
         inHand: (
-          held: number,
+          ratio: number,
           grip?: IAutoMovieRigidTransform,
         ): IAutoMovieRigidTransform => {
-          const t: number = held * finish;
+          const t: number = ratio * finish;
           return roll(
             grip === undefined ? posture(t) : entry.posture,
             holding(t),
@@ -249,7 +249,7 @@ function jacket(
         },
       },
     ],
-    wears: [{ prop: params.prop, bone: "chest", from: ratio }],
+    wears: [{ prop: params.prop, bone: "chest", from: worn }],
     posture,
   };
 }

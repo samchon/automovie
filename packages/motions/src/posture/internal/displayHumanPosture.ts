@@ -17,22 +17,17 @@ import { prepareResolveHumanPosture } from "./resolveHumanPosture";
  * exact (ozz-animation 744eb9d, samples/foot_ik/sample_foot_ik.cc, the foot
  * IK applied after the sampled and clamped pose).
  * Parameter body: The performer's body.
- * Returns: The reader of the displayed pose, a fresh pose, from the posture and a
- * pose whose joints stand for the bones the posture neither sets nor solves;
- * clinical zero when absent.
+ * Parameter base: A pose whose joints stand for the bones the posture neither
+ * sets nor solves; clinical zero when absent.
+ * Returns: The reader of the displayed pose, a fresh pose, from the posture.
  */
 export function prepareDisplayHumanPosture(
   body: IAutoMovieMotionHumanBody,
-): (
-  posture: IAutoMovieMotionHumanPosture,
   base?: IAutoMoviePose,
-) => IAutoMoviePose {
+): (posture: IAutoMovieMotionHumanPosture) => IAutoMoviePose {
   const resolve: ReturnType<typeof prepareResolveHumanPosture> =
     prepareResolveHumanPosture(body);
-  return (
-    posture: IAutoMovieMotionHumanPosture,
-    base?: IAutoMoviePose,
-  ): IAutoMoviePose => {
+  return (posture: IAutoMovieMotionHumanPosture): IAutoMoviePose => {
     const resolved: IAutoMoviePose = resolve(posture, { base }).pose;
     const clamped: IAutoMoviePose = body.projection(resolved);
     const plants: IAutoMovieMotionHumanPosture["limbs"] = Object.fromEntries(

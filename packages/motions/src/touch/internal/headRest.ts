@@ -166,9 +166,10 @@ function planHeadRest(
     manner: p.manner,
     contactEvents: true,
   });
-  function share(seconds: number): number {
-    return clock.envelope(["start", "ready"], ["relax", "end"], seconds);
-  }
+  const share: (t: number) => number = clock.envelope(
+    ["start", "ready"],
+    ["relax", "end"],
+  );
   const aimed: (seconds: number) => headRestAim.ISolved = following(
     context,
     p,
@@ -176,6 +177,13 @@ function planHeadRest(
     share,
   );
   const duration: number = clock.duration;
+  // The arm on the partner's side, and the heading's forward unit it slides
+  // along.
+  const limb: PlanHeadRestPlanLimb = near === "left" ? "leftArm" : "rightArm";
+  const forward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 1, z: 0 }, entry.yaw),
+    { x: 0, y: 0, z: 1 },
+  );
   const plan: IAutoMovieMotionHumanActionPlan = composeMotionHumanAction({
     base: humanBaseUnder(context, duration),
     clock,
@@ -186,10 +194,10 @@ function planHeadRest(
         to: duration,
         write: (
           posture: IAutoMovieMotionHumanPosture,
-          seconds: number,
+          t: number,
         ): IAutoMovieMotionHumanPosture => {
-          const s: headRestAim.ISolved = aimed(seconds);
-          const k: number = share(seconds);
+          const s: headRestAim.ISolved = aimed(t);
+          const k: number = share(t);
           const leaned: IAutoMovieMotionHumanPosture = kissBody(
             body,
             posture,
@@ -228,37 +236,30 @@ function planHeadRest(
       // toward the knee as the body leans, carrying that upper arm forward
       // of the partner's instead of into it.
       {
-        channels: [near === "left" ? "leftArm" : "rightArm"],
+        channels: [limb],
         from: 0,
         to: duration,
         write: (
           posture: IAutoMovieMotionHumanPosture,
-          seconds: number,
+          t: number,
         ): IAutoMovieMotionHumanPosture => {
-          const limb: PlanHeadRestPlanLimb =
-            near === "left" ? "leftArm" : "rightArm";
           const goal: IAutoMovieHumanLimbGoal | undefined = posture.limbs[limb];
           if (goal === undefined) return posture;
           const ahead: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
-            AutoMovieEngineQuaternion.rotateVector(
-              AutoMovieEngineQuaternion.fromAxisAngle(
-                { x: 0, y: 1, z: 0 },
-                entry.yaw,
-              ),
-              { x: 0, y: 0, z: 1 },
-            ),
-            HeadRestData.SLIDE * share(seconds),
+            forward,
+            HeadRestData.SLIDE * share(t),
           );
+          const slid: IAutoMovieHumanLimbGoal = {
+            ...goal,
+            point: AutoMovieEngineVector3.add(goal.point, ahead),
+            bend: AutoMovieEngineVector3.add(goal.bend, ahead),
+          };
           return {
             ...posture,
-            limbs: {
-              ...posture.limbs,
-              [limb]: {
-                ...goal,
-                point: AutoMovieEngineVector3.add(goal.point, ahead),
-                bend: AutoMovieEngineVector3.add(goal.bend, ahead),
-              },
-            },
+            limbs:
+              limb === "leftArm"
+                ? { ...posture.limbs, leftArm: slid }
+                : { ...posture.limbs, rightArm: slid },
           };
         },
       },
@@ -286,13 +287,15 @@ function planHeadRest(
       const ready: number = clock.at("ready");
       const relax: number = clock.at("relax");
       function fit(
-        time: number,
+        t: number,
       ): IAutoMovieMotionHumanContactWindow.IMaterial | undefined {
         const a: IAutoMovieResolvedBones = ownBones(
-          resolveHumanPosture(body, plan.posture(time)).pose,
+          resolveHumanPosture(body, plan.posture(t)).pose,
         );
-        const b: IAutoMovieResolvedBones =
-          partner.bones(context.start + time, otherBones);
+        const b: IAutoMovieResolvedBones = partner.bones(
+          context.start + t,
+          otherBones,
+        );
         return pair(
           a,
           b,

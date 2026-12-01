@@ -146,15 +146,16 @@ export namespace leggedTable {
         hind: (row.hindStance ?? row.stance) / row.stride,
       }),
     );
-    return (speed: number): IAutoMovieGaitTable.IPair => {
-      const at: number = speed / reading.scale;
-      // The first row pair whose upper row the speed does not pass; the last
-      // pair when it passes them all.
-      const k: number = AutoMovieEngineKeyframeSearch.firstAtOrAfter(
+    // The first row pair whose upper row a speed does not pass; the last pair
+    // when it passes them all.
+    const pairAt: (at: number) => number =
+      AutoMovieEngineKeyframeSearch.prepareFirstAtOrAfter(
         points.length - 2,
         (index: number): number => points[index + 1]!.speed,
-        at,
       );
+    return (speed: number): IAutoMovieGaitTable.IPair => {
+      const at: number = speed / reading.scale;
+      const k: number = pairAt(at);
       const low = points[k]!;
       const high = points[Math.min(k + 1, points.length - 1)]!;
       const ratio: number =

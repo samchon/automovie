@@ -164,20 +164,17 @@ export namespace shift {
             point: support.point,
           })
         : undefined;
-    const correction: ((seconds: number) => number[]) | undefined =
+    const correction: ((t: number) => number[]) | undefined =
       named === undefined
         ? undefined
         : prepareHumanSampledTrajectory({
             from: 0,
             to: slide,
             marks: [lift, set],
-            sample: (seconds: number): readonly number[] => {
+            sample: (t: number): readonly number[] => {
               const bearing:
                 | IAutoMovieMotionHumanContactWindow.IMaterial
-                | undefined = named.bearing(
-                raw(seconds),
-                context.start + seconds,
-              );
+                | undefined = named.bearing(raw(t), context.start + t);
               if (bearing === undefined)
                 throw prepareSeatedMaterial.refusal(
                   "seat",
@@ -245,27 +242,21 @@ export namespace shift {
               },
             ]),
       ],
-      posture: (seconds, channels, projection) =>
-        read(seconds, channels, projection),
+      posture: (t, channels, projection) => read(t, channels, projection),
     };
     const bounds: readonly number[] = [0, lift, set, slide, duration];
-    let palms: ReturnType<typeof prepareSeatedPalms> | undefined;
+    // A world digit goal can change the flat hand's local articulation.
+    const palms: ReturnType<typeof prepareSeatedPalms> | undefined =
+      entry.digits === undefined ? prepareSeatedPalms(body, entry) : undefined;
     HumanPreparedPlayback.attach(planned, body, {
       mode: "posture",
-      prepare: (): void => {
-        // A world digit goal can change the flat hand's local articulation.
-        palms =
-          entry.digits === undefined
-            ? prepareSeatedPalms(body, entry)
-            : undefined;
-      },
       phases: bounds.slice(0, -1).map((from, index) => ({
         from,
         to: bounds[index + 1]!,
-        sample: (seconds, channels, _resolution, projection) =>
-          palms !== undefined && entry.digits === undefined
+        sample: (t, channels, _resolution, projection) =>
+          palms !== undefined
             ? {
-                posture: read(seconds, channels, projection, palms),
+                posture: read(t, channels, projection, palms),
               }
             : undefined,
       })),
@@ -275,24 +266,24 @@ export namespace shift {
     /*
      * Socket and leg goals before the finite seat's height correction.
      */
-    function raw(seconds: number): IAutoMovieMotionHumanPosture {
-      return placed(seconds, false);
+    function raw(t: number): IAutoMovieMotionHumanPosture {
+      return placed(t, false);
     }
 
     /*
      * Keep the ankles placed while the hull follows the receiving surface.
      */
     function placed(
-      seconds: number,
+      t: number,
       corrected: boolean = true,
     ): IAutoMovieMotionHumanPosture {
-      const s: number = AutoMovieEngineMotionSampling.minimumJerkShare(
-        seconds / slide,
+      const u: number = AutoMovieEngineMotionSampling.minimumJerkShare(
+        t / slide,
       );
       const socket: IAutoMovieVector3 = {
-        x: start.x + travelX * s,
-        y: start.y + (corrected ? (correction?.(seconds)[0] ?? 0) : 0),
-        z: start.z + travelZ * s,
+        x: start.x + travelX * u,
+        y: start.y + (corrected ? (correction?.(t)[0] ?? 0) : 0),
+        z: start.z + travelZ * u,
       };
       const root: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
         socket,
@@ -305,15 +296,15 @@ export namespace shift {
      * Follow the authored socket and observe the current legs at their plants.
      */
     function read(
-      seconds: number,
+      t: number,
       _channels?: readonly AutoMovieMotionHumanChannel[],
       projection?: IAutoMovieMotionHumanPosture.Projection,
       prepared?: ReturnType<typeof prepareSeatedPalms>,
     ): IAutoMovieMotionHumanPosture {
-      const t: number = Math.min(duration, Math.max(0, seconds));
+      const clamped: number = Math.min(duration, Math.max(0, t));
       return seatedHands.arms(
         body,
-        placed(t),
+        placed(clamped),
         1,
         projection,
         prepared,

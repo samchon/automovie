@@ -120,54 +120,56 @@ function planSitOnLap(
     context.body,
     [own],
   );
-  const fit = SitOnLapData.THIGHS.map(
-    (
-      region: AutoMovieHumanoidRegion,
-    ): ReturnType<typeof humanMaterialContactPreparePair> =>
-      humanMaterialContactPreparePair(
+  const thighs: readonly IThigh[] = SitOnLapData.THIGHS.map(
+    (region: AutoMovieHumanoidRegion): IThigh => ({
+      region,
+      pair: humanMaterialContactPreparePair(
         context.body,
         own,
         partner.body,
         partner.body.surfaces.regions[region].bone,
       ),
+    }),
   );
   let lift: number = 0;
-  function placed(
-    source: IAutoMovieMotionHumanPosture,
-    time: number,
-    current: ILap,
-    correction: number,
-  ): IAutoMovieMotionHumanPosture {
-    const weight: number =
-      entered <= 0
-        ? 1
-        : AutoMovieEngineMotionSampling.minimumJerkShare(time / entered);
-    const now: IAutoMovieRigidTransform = {
-      position: AutoMovieEngineVector3.lerp(
-        start.frame.position,
-        current.frame.position,
-        weight,
-      ),
-      rotation: AutoMovieEngineQuaternion.slerp(
-        start.frame.rotation,
-        current.frame.rotation,
-        weight,
-      ),
-    };
-    const shifted: IAutoMovieMotionHumanPosture = carryHumanPosture(
-      source,
-      start.frame,
-      now,
+  const placed: Placed = preparePlaced(start.frame, entered, full);
+
+  // The pelvis on each thigh it bears on, at a second and a correction.
+  function check(t: number, correction: number): IHumanMaterialContactPair[] {
+    const receiver: ILap = at(t);
+    const displayed: IAutoMovieMotionHumanPosture = placed(
+      plan.posture(t),
+      t,
+      receiver,
+      correction,
     );
-    shifted.root.y +=
-      correction *
-      (full <= 0
-        ? 1
-        : AutoMovieEngineMotionSampling.minimumJerkShare(time / full));
-    for (const leg of ["leftLeg", "rightLeg"] as const)
-      if (source.limbs[leg]?.planted === true)
-        shifted.limbs[leg] = source.limbs[leg];
-    return shifted;
+    const bones: IAutoMovieResolvedBones = pelvis(
+      resolveHumanPosture(context.body, displayed).pose,
+    );
+    return thighs.flatMap(
+      ({ region, pair }: IThigh): IHumanMaterialContactPair[] => {
+        const receiving: IAutoMovieVector3 = StrikingBody.region(
+          partner.body,
+          receiver.bones,
+          region,
+        ).normal;
+        const found: IHumanMaterialContactPair | undefined = pair(
+          bones,
+          receiver.bones,
+          { x: 0, y: -1, z: 0 },
+          receiving,
+          Infinity,
+        );
+        return found === undefined ? [] : [found];
+      },
+    );
+  }
+  function gap(correction: number): number {
+    return Math.min(
+      ...check(full, correction).map(
+        (pair: IHumanMaterialContactPair): number => pair.first.clearance,
+      ),
+    );
   }
   const contacts: IAutoMovieMotionHumanContactWindow[] = plan.contacts.flatMap(
     (
@@ -194,44 +196,6 @@ function planSitOnLap(
       placed(plan.posture(...args), args[0], at(args[0]), lift),
     prepare: (): void => {
       plan.prepare?.();
-      function check(
-        seconds: number,
-        correction: number,
-      ): IHumanMaterialContactPair[] {
-        const receiver: ILap = at(seconds);
-        const displayed: IAutoMovieMotionHumanPosture = placed(
-          plan.posture(seconds),
-          seconds,
-          receiver,
-          correction,
-        );
-        const bones: IAutoMovieResolvedBones =
-          pelvis(resolveHumanPosture(context.body, displayed).pose);
-        return fit.flatMap(
-          (pair, index: number): IHumanMaterialContactPair[] => {
-            const receiving: IAutoMovieVector3 = StrikingBody.region(
-              partner.body,
-              receiver.bones,
-              SitOnLapData.THIGHS[index]!,
-            ).normal;
-            const found: IHumanMaterialContactPair | undefined = pair(
-              bones,
-              receiver.bones,
-              { x: 0, y: -1, z: 0 },
-              receiving,
-              Infinity,
-            );
-            return found === undefined ? [] : [found];
-          },
-        );
-      }
-      function gap(correction: number): number {
-        return Math.min(
-          ...check(full, correction).map(
-            (pair: IHumanMaterialContactPair): number => pair.first.clearance,
-          ),
-        );
-      }
       const range: number = context.body.measure.thighRadius;
       const low: number = gap(-range);
       const high: number = gap(range);
@@ -246,16 +210,7 @@ function planSitOnLap(
         }).high;
       const held: IHumanMaterialContactPair[] = check(full, lift);
       const last: IHumanMaterialContactPair[] = check(plan.duration, lift);
-      if (
-        [held, last].some(
-          (pair: IHumanMaterialContactPair[]): boolean =>
-            pair.length !== 2 ||
-            pair.some(
-              (site: IHumanMaterialContactPair): boolean =>
-                Math.abs(site.first.clearance) > SitOnLapData.BEARING,
-            ),
-        )
-      )
+      if (!bears(held) || !bears(last))
         throw new AutoMovieMotionHumanRefusal({
           kind: "reach",
           axis: "partner",
@@ -284,43 +239,134 @@ function planSitOnLap(
 }
 
 /*
- * Read the displayed lap axes and bounds from one partner observation.
+ * A receiving thigh and its pairing with the sitter's pelvis.
  */
-function lap(
+interface IThigh {
+  region: AutoMovieHumanoidRegion;
+  pair: ReturnType<typeof humanMaterialContactPreparePair>;
+}
+
+/*
+ * The sit's posture on the lap: the posture, its second, the lap there and the
+ * height correction.
+ */
+type Placed = (
+  source: IAutoMovieMotionHumanPosture,
+  t: number,
+  current: ILap,
+  correction: number,
+) => IAutoMovieMotionHumanPosture;
+
+/*
+ * Prepare the sit's posture carried with the lap from where it starts: the
+ * lap's movement brought in by the second the sitter bears on it, and the
+ * height correction by the second it is seated. A planted leg stays.
+ */
+function preparePlaced(
+  start: IAutoMovieRigidTransform,
+  entered: number,
+  full: number,
+): Placed {
+  return (
+    source: IAutoMovieMotionHumanPosture,
+    t: number,
+    current: ILap,
+    correction: number,
+  ): IAutoMovieMotionHumanPosture => {
+    const weight: number =
+      entered <= 0
+        ? 1
+        : AutoMovieEngineMotionSampling.minimumJerkShare(t / entered);
+    const now: IAutoMovieRigidTransform = {
+      position: AutoMovieEngineVector3.lerp(
+        start.position,
+        current.frame.position,
+        weight,
+      ),
+      rotation: AutoMovieEngineQuaternion.slerp(
+        start.rotation,
+        current.frame.rotation,
+        weight,
+      ),
+    };
+    const shifted: IAutoMovieMotionHumanPosture = carryHumanPosture(
+      source,
+      start,
+      now,
+    );
+    const { leftLeg, rightLeg } = source.limbs;
+    return {
+      ...shifted,
+      root: {
+        ...shifted.root,
+        y:
+          shifted.root.y +
+          correction *
+            (full <= 0
+              ? 1
+              : AutoMovieEngineMotionSampling.minimumJerkShare(t / full)),
+      },
+      limbs: {
+        ...shifted.limbs,
+        ...(leftLeg?.planted === true ? { leftLeg } : {}),
+        ...(rightLeg?.planted === true ? { rightLeg } : {}),
+      },
+    };
+  };
+}
+
+/*
+ * Whether both thighs bear the pelvis.
+ */
+function bears(pairs: readonly IHumanMaterialContactPair[]): boolean {
+  return (
+    pairs.length === 2 &&
+    pairs.every(
+      (site: IHumanMaterialContactPair): boolean =>
+        !(Math.abs(site.first.clearance) > SitOnLapData.BEARING),
+    )
+  );
+}
+
+/*
+ * Prepare the displayed lap's axes and bounds, read from one partner
+ * observation.
+ */
+function prepareLap(
   partner: IAutoMovieMotionHumanPerformerReader,
   subject: string,
-  bones: IAutoMovieResolvedBones,
-): ILap {
-  function point(bone: AutoMovieHumanoidBone): IAutoMovieVector3 {
-    return bones[AutoMovieEngineBoneIndex[bone]]!.worldPosition;
-  }
-  const hips: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(
-    point("leftUpperLeg"),
-    point("rightUpperLeg"),
-    0.5,
-  );
-  const knees: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(
-    point("leftLowerLeg"),
-    point("rightLowerLeg"),
-    0.5,
-  );
-  admitLapSupport(subject, hips.y - knees.y, partner.body.measure.thigh);
-  const top: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(
-    StrikingBody.region(partner.body, bones, SitOnLapData.THIGHS[0]).point,
-    StrikingBody.region(partner.body, bones, SitOnLapData.THIGHS[1]).point,
-    0.5,
-  );
-  const yaw: number =
-    (Math.atan2(knees.x - hips.x, knees.z - hips.z) * 180) / Math.PI;
-  return {
-    bones,
-    frame: {
-      position: top,
-      rotation: AutoMovieEngineQuaternion.fromAxisAngle(
-        { x: 0, y: 1, z: 0 },
-        yaw,
-      ),
-    },
+): (bones: IAutoMovieResolvedBones) => ILap {
+  const { body } = partner;
+  const thigh: number = body.measure.thigh;
+  return (bones: IAutoMovieResolvedBones): ILap => {
+    const hips: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(
+      bones[AutoMovieEngineBoneIndex.leftUpperLeg]!.worldPosition,
+      bones[AutoMovieEngineBoneIndex.rightUpperLeg]!.worldPosition,
+      0.5,
+    );
+    const knees: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(
+      bones[AutoMovieEngineBoneIndex.leftLowerLeg]!.worldPosition,
+      bones[AutoMovieEngineBoneIndex.rightLowerLeg]!.worldPosition,
+      0.5,
+    );
+    admitLapSupport(subject, hips.y - knees.y, thigh);
+    const top: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(
+      StrikingBody.region(body, bones, SitOnLapData.THIGHS[0]).point,
+      StrikingBody.region(body, bones, SitOnLapData.THIGHS[1]).point,
+      0.5,
+    );
+    const yaw: number =
+      (Math.atan2(knees.x - hips.x, knees.z - hips.z) * 180) / Math.PI;
+    return {
+      bones,
+      frame: {
+        position: top,
+        rotation: AutoMovieEngineQuaternion.fromAxisAngle(
+          { x: 0, y: 1, z: 0 },
+          yaw,
+        ),
+      },
+    };
   };
 }
 

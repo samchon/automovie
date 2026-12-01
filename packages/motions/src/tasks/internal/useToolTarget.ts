@@ -7,14 +7,14 @@ import type {
 
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { placeHumanHandSurface } from "../../posture/internal/placeHumanHandSurface";
-import { useToolCycle } from "./useToolCycle";
+import type { useToolCycle } from "./useToolCycle";
 import type { IHumanMinimumJerkSplineDerivatives } from "../../posture/internal/IHumanMinimumJerkSplineDerivatives";
-import { humanMinimumJerkSplineQuintic } from "../../posture/internal/humanMinimumJerkSplineQuintic";
+import { prepareHumanMinimumJerkSplineQuintic } from "../../posture/internal/humanMinimumJerkSplineQuintic";
 import { humanMinimumJerkSplineCyclic } from "../../posture/internal/humanMinimumJerkSplineCyclic";
 import type { IToolWork } from "../../compose/tool/IToolWork";
 
 /*
- * The hand's complete grip goal at a second: the work's cycle at its stroke
+ * A reader of the hand's complete grip goal at a second: the work's cycle at its stroke
  * period between the ready and recovery instants and its half-phase edge
  * outside them, with the arm's bend on a via-point trajectory.
  *
@@ -28,11 +28,11 @@ import type { IToolWork } from "../../compose/tool/IToolWork";
  * Parameter prepared: What the plan prepared for it.
  * Returns: The plan's `target`.
  */
-export function useToolTarget(
+export function prepareUseToolTarget(
   prepared: useToolTarget.IPrepared,
 ): (
   posture: IAutoMovieMotionHumanPosture,
-  seconds: number,
+  t: number,
 ) => IAutoMovieMotionHumanArmTarget.ITarget {
   const {
     cycle,
@@ -69,26 +69,30 @@ export function useToolTarget(
     p.y,
     p.z,
   ]);
-  const path: IHumanMinimumJerkSplineDerivatives =
-    humanMinimumJerkSplineCyclic(times, x, 1);
+  const bendAt: (ratio: number) => IAutoMovieVector3 =
+    useToolTarget.prepareTrajectory(
+      x,
+      humanMinimumJerkSplineCyclic(times, x, 1),
+      h,
+    );
 
   // The edge holds the half phase, a knot.
   const held: IAutoMovieVector3 = solved[useToolTarget.KNOTS / 2]!;
   return (
     _posture: IAutoMovieMotionHumanPosture,
-    seconds: number,
+    t: number,
   ): IAutoMovieMotionHumanArmTarget.ITarget => {
-    const working: boolean = seconds > ready && seconds < recover;
-    const phase: number = phaseAt(seconds);
+    const working: boolean = ready <= t && t < recover;
+    const ratio: number = phaseAt(t);
     const at: ReturnType<useToolTarget.IPrepared["cycle"]> = working
-      ? cycle(phase, amplitude(seconds))
+      ? cycle(ratio, amplitude(t))
       : edge;
     return {
       surface: "grip",
       shape: "relaxed",
       point: at.grip,
       rotation: at.rotation,
-      bend: working ? useToolTarget.trajectory(x, path, h, phase) : { ...held },
+      bend: working ? bendAt(ratio) : { ...held },
     };
   };
 }
@@ -102,18 +106,18 @@ export namespace useToolTarget {
    */
   export interface IPrepared {
     /*
-     * The work's hand at a phase, 0 at a contact and periodic in 1, its free
+     * The work's hand at a ratio, 0 at a contact and periodic in 1, its free
      * excursion scaled by an amplitude.
      */
     cycle: (
-      phase: number,
+      ratio: number,
       amplitude?: number,
     ) => Pick<IToolWork, useToolCycle.PlanCycle>;
 
     /*
      * The stroke amplitude at a second of the work, 1 at its two ends.
      */
-    amplitude: (seconds: number) => number;
+    amplitude: (t: number) => number;
 
     /*
      * Seconds at which the work begins.
@@ -133,7 +137,7 @@ export namespace useToolTarget {
     /*
      * The work's phase at an action second, held at its edge outside the work.
      */
-    phaseAt: (seconds: number) => number;
+    phaseAt: (t: number) => number;
 
     /*
      * The body, the entry trunk both arms share and the arm the elbow is solved on, also
@@ -159,33 +163,37 @@ export namespace useToolTarget {
   export const KNOTS: number = 4;
 
   /*
-   * The bend's trajectory at a phase: the minimum-jerk segment between the two
-   * knots around it (`humanMinimumJerkSplineQuintic`), the wrap segment from
-   * the last knot to the first.
+   * A reader of the bend's trajectory at a ratio of the cycle: the minimum-jerk
+   * segment between the two knots around it (`humanMinimumJerkSplineQuintic`),
+   * the wrap segment from the last knot to the first.
    * Parameter x: The knots' places, world metres.
    * Parameter path: The knots' velocities and accelerations on the periodic path.
-   * Parameter h: The phase between two knots.
-   * Parameter phase: The phase, in [0, 1).
-   * Returns: The elbow's place, world metres.
+   * Parameter h: The ratio between two knots.
+   * Returns: A reader of the elbow's place, world metres, by the ratio, in [0, 1).
    */
-  export function trajectory(
+  export function prepareTrajectory(
     x: readonly (readonly number[])[],
     path: IHumanMinimumJerkSplineDerivatives,
     h: number,
-    phase: number,
-  ): IAutoMovieVector3 {
-    const k: number = Math.min(x.length - 1, Math.floor(phase / h));
-    const next: number = (k + 1) % x.length;
-    const p: number[] = humanMinimumJerkSplineQuintic(
-      x[k]!,
-      x[next]!,
-      path.velocities[k]!,
-      path.velocities[next]!,
-      path.accelerations[k]!,
-      path.accelerations[next]!,
-      h,
-      (phase - k * h) / h,
+  ): (ratio: number) => IAutoMovieVector3 {
+    const segments: readonly ((u: number) => number[])[] = x.map(
+      (place: readonly number[], k: number): ((u: number) => number[]) => {
+        const next: number = (k + 1) % x.length;
+        return prepareHumanMinimumJerkSplineQuintic(
+          place,
+          x[next]!,
+          path.velocities[k]!,
+          path.velocities[next]!,
+          path.accelerations[k]!,
+          path.accelerations[next]!,
+          h,
+        );
+      },
     );
-    return { x: p[0]!, y: p[1]!, z: p[2]! };
+    return (ratio: number): IAutoMovieVector3 => {
+      const k: number = Math.min(segments.length - 1, Math.floor(ratio / h));
+      const p: number[] = segments[k]!((ratio - k * h) / h);
+      return { x: p[0]!, y: p[1]!, z: p[2]! };
+    };
   }
 }

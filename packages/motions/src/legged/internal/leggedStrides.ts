@@ -90,11 +90,10 @@ export namespace leggedStrides {
     // The cues that have started by a time, a cue that ends where another
     // starts passed over by the strict bound, as Godot's Animation::_find does
     // (scene/resources/animation.cpp).
-    const cuesBy: (t: number) => number = (t: number): number =>
-      AutoMovieEngineKeyframeSearch.firstAfter(
+    const cuesBy: (t: number) => number =
+      AutoMovieEngineKeyframeSearch.prepareFirstAfter(
         cueStarts.length,
         (index: number): number => cueStarts[index]!,
-        t,
       );
     const called: (speed: number, from: number) => number =
       leggedTable.prepareCalled(reading);
@@ -149,6 +148,11 @@ export namespace leggedStrides {
       .map(
         (instant: IAutoMovieMotionTrajectory.IPlanInstant): number =>
           instant.seconds,
+      );
+    const departuresBy: (t: number) => number =
+      AutoMovieEngineKeyframeSearch.prepareFirstAfter(
+        departures.length,
+        (index: number): number => departures[index]!,
       );
     const strides: IStride<Gait>[] = [];
     let departing: boolean = props.standing;
@@ -325,14 +329,7 @@ export namespace leggedStrides {
         }
       }
       // A stride the trajectory halts in ends where the trajectory departs again.
-      const nextDeparture: number | undefined =
-        departures[
-          AutoMovieEngineKeyframeSearch.firstAfter(
-            departures.length,
-            (index: number): number => departures[index]!,
-            t,
-          )
-        ];
+      const nextDeparture: number | undefined = departures[departuresBy(t)];
       const pause: number | undefined =
         nextDeparture !== undefined && nextDeparture <= end
           ? nextDeparture

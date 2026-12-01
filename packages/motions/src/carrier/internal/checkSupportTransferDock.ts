@@ -44,17 +44,23 @@ export function checkSupportTransferDock(
 ): void {
   const admission: AutoMovieEngineViolationCollector =
     new AutoMovieEngineViolationCollector();
+  const frameFrom: ReturnType<typeof prepareCheckFrame> = prepareCheckFrame(
+    admission,
+    from,
+  );
+  const frameTo: ReturnType<typeof prepareCheckFrame> = prepareCheckFrame(
+    admission,
+    to,
+  );
   const levelFrom: ReturnType<typeof prepareCheckLevel> =
     prepareCheckLevel(from);
   const levelTo: ReturnType<typeof prepareCheckLevel> = prepareCheckLevel(to);
-  for (const [endpoint, checkLevel] of [
-    [from, levelFrom],
-    [to, levelTo],
+  for (const [endpoint, checkFrame, checkLevel] of [
+    [from, frameFrom, levelFrom],
+    [to, frameTo, levelTo],
   ] as const) {
-    checkFrame(admission, endpoint, endpoint.propFrame, start);
+    checkFrame(endpoint.propFrame, start);
     checkFrame(
-      admission,
-      endpoint,
       { position: endpoint.origin, rotation: endpoint.rotation },
       start,
     );
@@ -70,8 +76,8 @@ export function checkSupportTransferDock(
   const deck: IAutoMovieRigidTransform = to.rests
     ? to.propFrame
     : to.frame(time);
-  checkFrame(admission, from, platform, time);
-  checkFrame(admission, to, deck, time);
+  frameFrom(platform, time);
+  frameTo(deck, time);
   const carriedFrom: ReturnType<typeof prepareCarried> = prepareCarried(
     from,
     from,
@@ -244,22 +250,22 @@ function prepareNear(
 /*
  * Require a unit rotation before quaternion products.
  */
-function checkFrame(
+function prepareCheckFrame(
   admission: AutoMovieEngineViolationCollector,
   endpoint: Endpoint,
-  frame: IAutoMovieRigidTransform,
-  time: number,
-): void {
-  admission.unitQuaternion("rotation", frame.rotation, "Support rotation");
-  if (admission.items.length !== 0)
-    throw new AutoMovieMotionHumanRefusal({
-      kind: "base",
-      axis: endpoint.axis,
-      value: time,
-      feasible: null,
-      reason: "A support frame has a non-unit rotation",
-      fix: "Provide unit quaternions on the film clock",
-    });
+): (frame: IAutoMovieRigidTransform, t: number) => void {
+  return (frame: IAutoMovieRigidTransform, t: number): void => {
+    admission.unitQuaternion("rotation", frame.rotation, "Support rotation");
+    if (admission.items.length !== 0)
+      throw new AutoMovieMotionHumanRefusal({
+        kind: "base",
+        axis: endpoint.axis,
+        value: t,
+        feasible: null,
+        reason: "A support frame has a non-unit rotation",
+        fix: "Provide unit quaternions on the film clock",
+      });
+  };
 }
 
 /*

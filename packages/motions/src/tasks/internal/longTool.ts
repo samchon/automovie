@@ -1,12 +1,7 @@
 import type {
   AutoMovieMotionHumanActionKey,
-  IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionLaw,
-  IAutoMovieMotionHumanActionPlan,
-  IAutoMovieMotionHumanLongTool,
 } from "@automovie/interface";
-
-import { motionHumanLongTool } from "../../compose/tool/motionHumanLongTool";
 
 /* Register the two-handed tool cycles and keep the stock cut table. */
 export namespace longTool {
@@ -23,10 +18,4 @@ export namespace longTool {
       { window: { start: "recover", end: 1 }, kind: "inertialize", entry: 0 },
     ],
   };
-
-  export function plan(
-    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanLongTool.IParams>,
-  ): IAutoMovieMotionHumanActionPlan {
-    return motionHumanLongTool(context);
-  }
 }

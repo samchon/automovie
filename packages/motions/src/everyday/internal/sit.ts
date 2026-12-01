@@ -190,7 +190,8 @@ export namespace sit {
       context.entry,
       context.entry.posture.yaw,
     ).flat;
-    let goal: IAutoMovieVector3 = seated.point(body, seat);
+    const nominal: IAutoMovieVector3 = seated.point(body, seat);
+    let goal: IAutoMovieVector3 = nominal;
     let final: (typeof sitPlace.BACKS)[typeof back] = sitPlace.BACKS[back];
     const relaxed: IAutoMovieMotionHumanPosture["joints"] = {
       ...body.relaxed,
@@ -241,7 +242,7 @@ export namespace sit {
       yaw: number,
       t: number,
     ): IAutoMovieMotionHumanPosture["limbs"] {
-      const share: number = crossed
+      const u: number = crossed
         ? AutoMovieEngineMotionSampling.minimumJerkShare((t - descent) / CROSS)
         : 0;
       const limbs: IAutoMovieMotionHumanPosture["limbs"] = standingLegs(
@@ -250,14 +251,14 @@ export namespace sit {
         yaw,
         {
           left: {
-            x: feet.left.x + (crossing.x - feet.left.x) * share,
-            y: feet.left.y + CROSSED.lift * apart * Math.sin(Math.PI * share),
-            z: feet.left.z + (crossing.z - feet.left.z) * share,
+            x: feet.left.x + (crossing.x - feet.left.x) * u,
+            y: feet.left.y + CROSSED.lift * apart * Math.sin(Math.PI * u),
+            z: feet.left.z + (crossing.z - feet.left.z) * u,
           },
           right: feet.right,
         },
       );
-      return share > 0 && share < 1
+      return u > 0 && u < 1
         ? { ...limbs, leftLeg: { ...limbs.leftLeg!, planted: false } }
         : limbs;
     }
@@ -291,8 +292,9 @@ export namespace sit {
     if (named !== undefined) {
       // Bound after narrowing: the hoisted `trial` below reads it.
       const bearingSeat: prepareSeatedMaterial.ISeat = named;
-      function fit(pose: typeof final): ReturnType<typeof prepareSitLowering> {
-        const nominal: IAutoMovieVector3 = seated.point(body, seat);
+      // The lowering that rests on the seat with the back at a pose, with the
+      // seat point and the seat's bearing it was fitted to.
+      function fit(pose: typeof final): IPlanFit {
         function trial(y: number): IPlanTrialResult {
           const trajectory: ReturnType<typeof prepareSitLowering> = lower(
             { ...nominal, y },
@@ -305,11 +307,12 @@ export namespace sit {
           throw prepareSeatedMaterial.refusal("seat", seat.point);
         const gap: number = original.bearing.clearance;
         const tolerance: number = HUMAN_FOOT_BEARING / 4;
-        if (Math.abs(gap) <= tolerance) {
-          goal = nominal;
-          material = original.bearing;
-          return original.trajectory;
-        }
+        if (Math.abs(gap) <= tolerance)
+          return {
+            trajectory: original.trajectory,
+            goal: nominal,
+            material: original.bearing,
+          };
         const radius: number = body.measure.thighRadius;
         const lo: number = gap > 0 ? nominal.y - radius : nominal.y;
         const hi: number = gap > 0 ? nominal.y : nominal.y + radius;
@@ -338,11 +341,14 @@ export namespace sit {
           Math.abs(fitted.bearing.clearance) > tolerance
         )
           throw prepareSeatedMaterial.refusal("seat", seat.point);
-        goal = { ...nominal, y };
-        material = fitted.bearing;
-        return fitted.trajectory;
+        return {
+          trajectory: fitted.trajectory,
+          goal: { ...nominal, y },
+          material: fitted.bearing,
+        };
       }
-      lowered = fit(final);
+      let seatFit: IPlanFit = fit(final);
+      lowered = seatFit.trajectory;
       if (back === "lean") {
         if (named.back === undefined)
           throw prepareSeatedMaterial.refusal("back", seat.backrest ?? "back");
@@ -350,8 +356,9 @@ export namespace sit {
           named.back;
         function gap(lean: number): number {
           return (
-            backrest.bearing(fit({ ...final, pitch: -lean })(descent, 1))
-              ?.clearance ?? 1
+            backrest.bearing(
+              fit({ ...final, pitch: -lean }).trajectory(descent, 1),
+            )?.clearance ?? 1
           );
         }
         const upright: number = gap(0);
@@ -371,7 +378,8 @@ export namespace sit {
                 }).high
               : maximum;
         final = { ...final, pitch: -lean };
-        lowered = fit(final);
+        seatFit = fit(final);
+        lowered = seatFit.trajectory;
         backMaterial = backrest.bearing(lowered(descent, 1));
         if (
           backMaterial === undefined ||
@@ -379,6 +387,8 @@ export namespace sit {
         )
           throw prepareSeatedMaterial.refusal("back", seat.backrest ?? "back");
       }
+      goal = seatFit.goal;
+      material = seatFit.material;
       sitPlace.reach(body, seat, goal, feet, final.pitch);
     }
     const contacts: IAutoMovieMotionHumanContactWindow[] = [
@@ -469,21 +479,21 @@ export namespace sit {
         contact: "seatContact",
         base,
         posture: (
-          seconds: number,
+          t: number,
           _channels?: readonly AutoMovieMotionHumanChannel[],
         ): IAutoMovieMotionHumanPosture => {
-          const t: number = Math.min(duration, Math.max(0, seconds));
+          const clamped: number = Math.min(duration, Math.max(0, t));
           // The legs at the sit's own trajectory (`sitHandSpans`).
           return spans.legs(
             sitHands(
               body,
-              seatedKey !== undefined && settled(t)
+              seatedKey !== undefined && settled(clamped)
                 ? structuredClone(seatedKey)
-                : lowered(t, travel(t)),
+                : lowered(clamped, travel(clamped)),
               (side: AutoMovieHumanSide): number =>
-                hanging && unbraced(side) ? 0 : spans.hand(side, t),
+                hanging && unbraced(side) ? 0 : spans.hand(side, clamped),
             ),
-            t,
+            clamped,
           );
         },
       };
@@ -509,31 +519,42 @@ export namespace sit {
         ? { start: 0, ready: contact, relax: duration, end: duration }
         : spans.span(side);
       const bones: readonly AutoMovieHumanoidBone[] | undefined = free
-        ? [`${side}Hand`, `${side}LowerArm`]
+        ? side === "left"
+          ? ["leftHand", "leftLowerArm"]
+          : ["rightHand", "rightLowerArm"]
         : undefined;
+      const handIndex: number =
+        side === "left"
+          ? AutoMovieEngineBoneIndex.leftHand
+          : AutoMovieEngineBoneIndex.rightHand;
+      const lowerArmIndex: number =
+        side === "left"
+          ? AutoMovieEngineBoneIndex.leftLowerArm
+          : AutoMovieEngineBoneIndex.rightLowerArm;
       return humanArmCarryCarried({
         body,
         side,
         from: 0,
         to: duration,
         rest: humanArmAnglesAngles(context.entry.pose, side),
-        weight: (seconds: number): number =>
-          sitHandSpans.progress(span, seconds),
+        weight: (t: number): number => sitHandSpans.progress(span, t),
         goal: (
           posture: IAutoMovieMotionHumanPosture,
-          _seconds: number,
+          _t: number,
           projection?: IAutoMovieMotionHumanPosture.Projection,
         ): IAutoMovieHumanLimbGoal => {
           if (rest !== undefined)
             return seated.armrest(body, posture, side, rest, seat.yaw);
-          if (!free)
-            return seated.hands(
+          if (!free) {
+            const hands: IAutoMovieMotionHumanPosture["limbs"] = seated.hands(
               body,
               posture,
               side,
               projection,
               palms,
-            )[`${side}Arm`]!;
+            );
+            return (side === "left" ? hands.leftArm : hands.rightArm)!;
+          }
           const clear: IAutoMovieMotionHumanPosture = HumanArmSwing(
             body,
             posture,
@@ -545,10 +566,10 @@ export namespace sit {
             resolveHumanPosture(body, clear).pose,
             bones,
           );
-          const hand = resolved[AutoMovieEngineBoneIndex[`${side}Hand`]]!;
+          const hand = resolved[handIndex]!;
           return {
             point: hand.worldPosition,
-            bend: resolved[AutoMovieEngineBoneIndex[`${side}LowerArm`]]!.worldPosition,
+            bend: resolved[lowerArmIndex]!.worldPosition,
             rotation: hand.worldRotation,
           };
         },
@@ -575,8 +596,8 @@ export namespace sit {
     // and rests on the thighs they place (`sitHandSpans`).
     const spans: sitHandSpans.ISpans = sitHandSpans({
       body,
-      lowered: (seconds: number): IAutoMovieMotionHumanPosture =>
-        lowered(seconds, travel(seconds)),
+      lowered: (t: number): IAutoMovieMotionHumanPosture =>
+        lowered(t, travel(t)),
       entry: context.entry.pose,
       armrest: (side: AutoMovieHumanSide): boolean =>
         seat.armrests?.[side] !== undefined,
@@ -681,6 +702,12 @@ export namespace sit {
   interface IPlanTrialResult {
     trajectory: ReturnType<typeof prepareSitLowering>;
     bearing: IAutoMovieMotionHumanContactWindow.IMaterial | undefined;
+  }
+
+  interface IPlanFit {
+    trajectory: ReturnType<typeof prepareSitLowering>;
+    goal: IAutoMovieVector3;
+    material: IAutoMovieMotionHumanContactWindow.IMaterial | undefined;
   }
 }
 

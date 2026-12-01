@@ -39,10 +39,22 @@ export function useToolPose(
           );
         },
       );
-      const strains: number[] = poses.map(strain);
-      return poses[strains.indexOf(Math.min(...strains))]!;
+      return poses
+        .map((pose: IToolWork): IStrained => ({ pose, strain: strain(pose) }))
+        .reduce(
+          (least: IStrained, candidate: IStrained): IStrained =>
+            candidate.strain < least.strain ? candidate : least,
+        ).pose;
     }
   }
+}
+
+/*
+ * A candidate pose and the arm's strain on it.
+ */
+interface IStrained {
+  pose: IToolWork;
+  strain: number;
 }
 
 /*

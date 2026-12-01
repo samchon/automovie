@@ -129,9 +129,9 @@ export namespace StrikingStroke {
     preparedBack?: IAutoMovieVector3,
   ): IAutoMovieMotionHumanStrikingStroke.IStroke {
     function corrections(
-      seconds: number,
+      t: number,
     ): readonly IAutoMovieSuperposeMinimumJerk.IUnit[] {
-      return input.tracker?.units(seconds) ?? EMPTY_UNITS;
+      return input.tracker?.units(t) ?? EMPTY_UNITS;
     }
 
     // The return from a point at a second: straight, or out through the
@@ -186,22 +186,22 @@ export namespace StrikingStroke {
     const preparedRecoil:
       | readonly IAutoMovieSuperposeMinimumJerk.IUnit[]
       | undefined = preparedBack === undefined ? undefined : freeRecoil();
-    function free(seconds: number): IAutoMovieVector3 {
+    function free(t: number): IAutoMovieVector3 {
       const position: IAutoMovieVector3 =
         AutoMovieEngineMotionTrajectory.superposeMinimumJerkPosition(
           AutoMovieEngineMotionTrajectory.superposeMinimumJerkPosition(
             input.origin,
             input.units,
-            seconds,
+            t,
           ),
-          corrections(seconds),
-          seconds,
+          corrections(t),
+          t,
         );
-      return seconds > input.contact
+      return input.contact < t
         ? AutoMovieEngineMotionTrajectory.superposeMinimumJerkPosition(
             position,
             preparedRecoil ?? freeRecoil(),
-            seconds,
+            t,
           )
         : position;
     }
@@ -214,24 +214,24 @@ export namespace StrikingStroke {
       return fixed !== undefined && fixed <= t ? fixed : undefined;
     }
     const met: IAutoMovieVector3 | undefined =
-      preparedBack !== undefined && typeof input.fixed === "number"
-        ? free(input.fixed)
+      preparedBack !== undefined && fixed !== undefined
+        ? free(fixed)
         : undefined;
     const preparedStop:
       | readonly IAutoMovieSuperposeMinimumJerk.IUnit[]
       | undefined =
-      met === undefined ? undefined : recoil(met, input.fixed! + DWELL);
+      met === undefined ? undefined : recoil(met, fixed! + DWELL);
     return {
       stop,
       free,
-      end: (seconds: number): IAutoMovieVector3 => {
-        const at: number | undefined = stop(seconds);
-        if (at === undefined) return free(seconds);
+      end: (t: number): IAutoMovieVector3 => {
+        const at: number | undefined = stop(t);
+        if (at === undefined) return free(t);
         const from: IAutoMovieVector3 = met ?? free(at);
         return AutoMovieEngineMotionTrajectory.superposeMinimumJerkPosition(
           from,
           preparedStop ?? recoil(from, at + DWELL),
-          seconds,
+          t,
         );
       },
     };

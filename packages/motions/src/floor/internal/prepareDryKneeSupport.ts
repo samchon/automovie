@@ -135,7 +135,7 @@ export function prepareDryKneeSupport(
       const clamped: number = Math.min(last, Math.max(first, t));
       const active: IContact[] = contacts.filter(
         (contact: IContact): boolean =>
-          contact.from <= clamped && clamped < contact.to,
+          contact.from <= clamped && clamped <= contact.to,
       );
       const raw: IAutoMovieMotionHumanPosture = plan.posture(
         clamped,

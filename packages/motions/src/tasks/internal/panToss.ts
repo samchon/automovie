@@ -128,6 +128,14 @@ function planPanToss(
     "tosses",
     params.tosses ?? 2,
   );
+  const names: readonly ITossNames[] = Array.from(
+    { length: tosses },
+    (_: unknown, i: number): ITossNames => ({
+      push: `push${i + 1}`,
+      flick: `flick${i + 1}`,
+      catch: `catch${i + 1}`,
+    }),
+  );
   // The performer's own frame: +X its left, +Y up, +Z ahead.
   const frame: IAutoMovieMotionFrameTarget = { type: "root" };
   // Where the pan is held as the action enters, in that frame.
@@ -144,33 +152,30 @@ function planPanToss(
           length: { type: "range", range: SHAKE_TIME },
           event: false,
         },
-        ...Array.from(
-          { length: tosses },
-          (_: unknown, i: number): IAutoMovieMotionHumanPhases.IPhase[] => [
-            { name: `push${i + 1}`, length: { type: "range", range: PUSH_TIME } },
-            {
-              name: `flick${i + 1}`,
-              length: { type: "range", range: FLICK_TIME },
-            },
-            {
-              name: `catch${i + 1}`,
-              length: { type: "range", range: CATCH_TIME },
-            },
+        ...names.flatMap(
+          (toss: ITossNames): IAutoMovieMotionHumanPhases.IPhase[] => [
+            { name: toss.push, length: { type: "range", range: PUSH_TIME } },
+            { name: toss.flick, length: { type: "range", range: FLICK_TIME } },
+            { name: toss.catch, length: { type: "range", range: CATCH_TIME } },
           ],
-        ).flat(),
+        ),
       ],
     });
   // Each toss's distances and lip angle, read for that toss (`repeat`).
-  const uses: IAutoMovieMotionHumanVariation.IUse[] = [];
-  function read(
+  const read = (
     range: IAutoMovieMotionHumanVariation.IRange,
     repeat: number,
-  ): number {
-    const quantified: IAutoMovieMotionHumanVariation.IQuantified =
-      AutoMovieMotionHumanVariation.quantity(context, { range, repeat });
-    uses.push(quantified.use);
-    return quantified.value;
-  }
+  ): IAutoMovieMotionHumanVariation.IQuantified =>
+    AutoMovieMotionHumanVariation.quantity(context, { range, repeat });
+  const readings: readonly ITossReadings[] = names.map(
+    (_: ITossNames, k: number): ITossReadings => ({
+      push: read(PUSH, k),
+      back: read(FLICK_BACK, k),
+      lift: read(FLICK_LIFT, k),
+      lip: read(FLICK, k),
+    }),
+  );
+  const shake: IAutoMovieMotionHumanVariation.IQuantified = read(SHAKE, 0);
   // A pose of the pan moved along the frame's axes and its far lip raised
   // (turned about the frame's +X so the far edge, ahead, rises).
   function posed(
@@ -194,28 +199,26 @@ function planPanToss(
     };
   }
   const path: IAutoMovieMotionHumanCustody.IKey<string>[] = [
+    { at: "shaken", pose: posed(shake.value, 0, 0) },
     // The shake: forward and back to the rest, the food freed.
     { at: "push1", pose: posed(0, 0, 0) },
+    ...names.flatMap(
+      (
+        toss: ITossNames,
+        k: number,
+      ): IAutoMovieMotionHumanCustody.IKey<string>[] => {
+        const { push, back, lift, lip }: ITossReadings = readings[k]!;
+        return [
+          { at: toss.flick, pose: posed(push.value, 0, 0) },
+          {
+            at: toss.catch,
+            pose: posed(push.value - back.value, lift.value, lip.value),
+          },
+          { at: names[k + 1]?.push ?? "end", pose: posed(0, 0, 0) },
+        ];
+      },
+    ),
   ];
-  for (let k: number = 1; k <= tosses; k++) {
-    const push: number = read(PUSH, k - 1);
-    path.push(
-      { at: `flick${k}`, pose: posed(push, 0, 0) },
-      {
-        at: `catch${k}`,
-        pose: posed(
-          push - read(FLICK_BACK, k - 1),
-          read(FLICK_LIFT, k - 1),
-          read(FLICK, k - 1),
-        ),
-      },
-      {
-        at: k === tosses ? "end" : `push${k + 1}`,
-        pose: posed(0, 0, 0),
-      },
-    );
-  }
-  const shake: number = read(SHAKE, 0);
   return {
     phases,
     base: AutoMovieMotionHumanBase.entered(context, { phases }),
@@ -223,12 +226,48 @@ function planPanToss(
       AutoMovieMotionHumanCustody.move(context, {
         phases,
         prop: params.prop,
-        path: [{ at: "shaken", pose: posed(shake, 0, 0) }, ...path],
+        path,
         frame,
         lead: side,
       }),
-      AutoMovieMotionHumanAuthoring.part({ variations: uses }),
+      AutoMovieMotionHumanAuthoring.part({
+        variations: [
+          ...readings.flatMap(
+            ({
+              push,
+              back,
+              lift,
+              lip,
+            }: ITossReadings): IAutoMovieMotionHumanVariation.IUse[] => [
+              push.use,
+              back.use,
+              lift.use,
+              lip.use,
+            ],
+          ),
+          shake.use,
+        ],
+      }),
     ],
     decisive: "flick1",
   };
+}
+
+/*
+ * One toss's event names.
+ */
+interface ITossNames {
+  push: string;
+  flick: string;
+  catch: string;
+}
+
+/*
+ * One toss's quantities: the push and the flick's way back, its lift and its lip.
+ */
+interface ITossReadings {
+  push: IAutoMovieMotionHumanVariation.IQuantified;
+  back: IAutoMovieMotionHumanVariation.IQuantified;
+  lift: IAutoMovieMotionHumanVariation.IQuantified;
+  lip: IAutoMovieMotionHumanVariation.IQuantified;
 }

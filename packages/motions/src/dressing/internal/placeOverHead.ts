@@ -320,7 +320,7 @@ function planPlaceOverHead(
   const release: number | undefined =
     path.assistUntil === undefined
       ? undefined
-      : assistRelease(phrase, path.assistUntil);
+      : prepareAssistRelease(phrase)(path.assistUntil);
   const clock: IAutoMovieMotionClock =
     release === undefined
       ? phrase
@@ -401,19 +401,25 @@ function planPlaceOverHead(
 /*
  * Locate the path's release key on the monotone minimum-jerk stroke clock.
  */
-function assistRelease(clock: IAutoMovieMotionClock, share: number): number {
+function prepareAssistRelease(
+  clock: IAutoMovieMotionClock,
+): (ratio: number) => number {
   const progress: (t: number) => number = clock.progress(
     "strokeStart",
     "strokeEnd",
   );
-  let lo: number = clock.at("strokeStart");
-  let hi: number = clock.at("strokeEnd");
-  for (let i: number = 0; i < 40; ++i) {
-    const mid: number = (lo + hi) / 2;
-    if (progress(mid) < share) lo = mid;
-    else hi = mid;
-  }
-  return hi;
+  const start: number = clock.at("strokeStart");
+  const end: number = clock.at("strokeEnd");
+  return (ratio: number): number => {
+    let lo: number = start;
+    let hi: number = end;
+    for (let i: number = 0; i < 40; ++i) {
+      const mid: number = (lo + hi) / 2;
+      if (progress(mid) < ratio) lo = mid;
+      else hi = mid;
+    }
+    return hi;
+  };
 }
 
 /*

@@ -255,7 +255,11 @@ function planEmbraceFromBehind(
       "flat",
     );
     const hand: IAutoMovieResolvedBone =
-      flat[AutoMovieEngineBoneIndex[`${side}Hand`]]!;
+      flat[
+        side === "left"
+          ? AutoMovieEngineBoneIndex.leftHand
+          : AutoMovieEngineBoneIndex.rightHand
+      ]!;
     const inverse: ReturnType<typeof AutoMovieEngineQuaternion.inverse> =
       AutoMovieEngineQuaternion.inverse(hand.worldRotation);
     const offsets: IAutoMovieVector3[] = tipsBySide[side].map(
@@ -325,9 +329,10 @@ function planEmbraceFromBehind(
     hold: p.hold,
     manner: p.manner,
   });
-  function share(seconds: number): number {
-    return clock.envelope(["start", "ready"], ["relax", "end"], seconds);
-  }
+  const share: (t: number) => number = clock.envelope(
+    ["start", "ready"],
+    ["relax", "end"],
+  );
   const duration: number = clock.duration;
 
   // The lean and the chin are solved against the partner as the partner
@@ -348,6 +353,21 @@ function planEmbraceFromBehind(
     p.partner,
     embraceTrunkClear(body, partner, held),
   );
+  const leaning: {
+    pitch: number;
+    roll: number;
+    raise: number;
+    sink: number;
+    advance: number;
+    shift: number;
+  } = {
+    pitch: solved.pitch,
+    roll: solved.roll,
+    raise: solved.raise,
+    sink: solved.sink,
+    advance: solved.advance,
+    shift: solved.shift,
+  };
   const pose: IAutoMovieResolvedBones = poseBones(body, context.entry.pose);
   const frame: IAutoMovieMotionHumanFrame = {
     origin: entry.root,
@@ -376,23 +396,9 @@ function planEmbraceFromBehind(
         to: duration,
         write: (
           posture: IAutoMovieMotionHumanPosture,
-          seconds: number,
+          t: number,
         ): IAutoMovieMotionHumanPosture =>
-          kissBody(
-            body,
-            posture,
-            stance,
-            {
-              pitch: solved.pitch,
-              roll: solved.roll,
-              raise: solved.raise,
-              sink: solved.sink,
-              advance: solved.advance,
-              shift: solved.shift,
-            },
-            share(seconds),
-            false,
-          ),
+          kissBody(body, posture, stance, leaning, share(t), false),
       },
       // Risen heels, the feet on their forefeet, as the kiss rises.
       ...(solved.raise > 0
@@ -401,7 +407,7 @@ function planEmbraceFromBehind(
             stance,
             from: 0,
             to: duration,
-            degrees: (seconds: number): number => solved.raise * share(seconds),
+            degrees: (t: number): number => solved.raise * share(t),
           })
         : []),
       {
@@ -410,9 +416,9 @@ function planEmbraceFromBehind(
         to: duration,
         write: (
           posture: IAutoMovieMotionHumanPosture,
-          seconds: number,
+          t: number,
         ): IAutoMovieMotionHumanPosture =>
-          embraceFromBehindSolve.neck(posture, solved, share(seconds)),
+          embraceFromBehindSolve.neck(posture, solved, share(t)),
       },
       arm("left"),
       arm("right"),
@@ -441,12 +447,12 @@ function planEmbraceFromBehind(
   const encircled: IAutoMovieMotionHumanActionPlan = {
     ...plan,
     posture: (
-      seconds: number,
+      t: number,
       channels?: readonly AutoMovieMotionHumanChannel[],
       projection?: IAutoMovieMotionHumanPosture.Projection,
     ): IAutoMovieMotionHumanPosture => {
       const shown: IAutoMovieMotionHumanPosture = plan.posture(
-        seconds,
+        t,
         channels,
         projection,
       );
@@ -456,7 +462,7 @@ function planEmbraceFromBehind(
       if (limbs.leftArm === undefined && limbs.rightArm === undefined)
         return shown;
       const now: IAutoMovieResolvedBones = partner.bones(
-        context.start + seconds,
+        context.start + t,
         around,
       );
       const placed: IAutoMovieMotionHumanColliders.IPlaced[] = placing(now);

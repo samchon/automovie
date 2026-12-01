@@ -19,7 +19,10 @@ import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture"
 import { HumanSkill } from "../../skill/internal/HumanSkill";
 import { HumanPerformanceAim } from "./HumanPerformanceAim";
 import { HumanPerformanceRead } from "./HumanPerformanceRead";
-import { prepareInitialHoldingArm } from "./prepareInitialHoldingArm";
+import {
+  poseInitialHoldingArm,
+  prepareInitialHoldingArm,
+} from "./prepareInitialHoldingArm";
 import { prepareInitialPropHolds } from "./prepareInitialPropHolds";
 import { standPosture } from "../../compose/locomotion/stand";
 import { omitHumanLimbs } from "../../posture/internal/omitHumanLimbs";
@@ -82,13 +85,11 @@ export function createHumanPerformancePerson(
               (
                 h: prepareInitialPropHolds.IHeld,
               ): IAutoMovieMotionHumanPosture["joints"] => ({
-                [`${h.side}UpperArm`]: prepareInitialHoldingArm(
-                  performer.body,
+                ...poseInitialHoldingArm(
                   h.side,
+                  prepareInitialHoldingArm(performer.body, h.side, elbow),
                   elbow,
                 ),
-                [`${h.side}LowerArm`]: [elbow, 0, 0],
-                [`${h.side}Hand`]: [0, 0, 0],
                 ...h.fingers,
               }),
             ),
@@ -98,7 +99,7 @@ export function createHumanPerformancePerson(
             standing.limbs,
             held.map(
               (h: prepareInitialPropHolds.IHeld): AutoMovieHumanLimb =>
-                `${h.side}Arm`,
+                h.side === "left" ? "leftArm" : "rightArm",
             ),
           ),
         };

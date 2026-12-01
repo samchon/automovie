@@ -16,19 +16,21 @@ export function prepareLeggedLead(
   plan: IAutoMovieMotionTrajectory.IPlan,
 ): (distance: number) => IAutoMovieMotionLegged.Lead {
   const regions: IRegion[] = bends(plan);
-  return (distance: number): IAutoMovieMotionLegged.Lead => {
-    // The first stretch that starts after the distance, and the first that
-    // has not ended before it: a stretch holds it when the second comes first.
-    const next: number = AutoMovieEngineKeyframeSearch.firstAfter(
+  // The first stretch that starts after a distance, and the first that has not
+  // ended before it: a stretch holds it when the second comes first.
+  const nextBy: (distance: number) => number =
+    AutoMovieEngineKeyframeSearch.prepareFirstAfter(
       regions.length,
       (index: number): number => regions[index]!.from,
-      distance,
     );
-    const holding: number = AutoMovieEngineKeyframeSearch.firstAtOrAfter(
+  const holdingBy: (distance: number) => number =
+    AutoMovieEngineKeyframeSearch.prepareFirstAtOrAfter(
       regions.length,
       (index: number): number => regions[index]!.to,
-      distance,
     );
+  return (distance: number): IAutoMovieMotionLegged.Lead => {
+    const next: number = nextBy(distance);
+    const holding: number = holdingBy(distance);
     if (holding < next) return regions[holding]!.side;
     const before: IRegion | undefined = regions[next - 1];
     const region: IRegion | undefined = regions[next];

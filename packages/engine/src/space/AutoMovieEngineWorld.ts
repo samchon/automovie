@@ -347,35 +347,48 @@ export namespace AutoMovieEngineWorld {
           ): ((point: IAutoMovieGroundQueryPoint) => boolean) =>
             prepareSurfaceContainsPoint(surface.polygon),
         );
+    const passages: readonly IPassage[] = input.routes.map(
+      (route: IAutoMovieWorldRoute): IPassage => ({
+        halfWidth: route.allowedFormationWidth / 2,
+        segments: route.waypoints
+          .slice(1)
+          .map(
+            (
+              point: IAutoMovieWorldRoute["waypoints"][number],
+              index: number,
+            ): ((
+              position: IAutoMovieGroundQueryPoint,
+            ) => IAutoMovieVector3) =>
+              AutoMovieEngineMath.prepareClosestPointOnSegmentXZ(
+                route.waypoints[index]!,
+                point,
+              ),
+          ),
+      }),
+    );
     for (const landmark of input.landmarks) {
       const onWalkable: boolean = walkable.some(
         (contains: (point: IAutoMovieGroundQueryPoint) => boolean): boolean =>
           contains(landmark.position),
       );
-      const byRoute: boolean = input.routes.some(
-        (route: IAutoMovieWorldRoute): boolean =>
-          route.waypoints
-            .slice(1)
-            .some(
-              (
-                point: IAutoMovieWorldRoute["waypoints"][number],
-                index: number,
-              ): boolean => {
-                const nearest: IAutoMovieVector3 =
-                  AutoMovieEngineMath.closestPointOnSegmentXZ(
-                    landmark.position,
-                    route.waypoints[index]!,
-                    point,
-                  );
-                return (
-                  Math.hypot(
-                    landmark.position.x - nearest.x,
-                    landmark.position.z - nearest.z,
-                  ) <=
-                  landmark.radius + route.allowedFormationWidth / 2
-                );
-              },
-            ),
+      const byRoute: boolean = passages.some(
+        ({ halfWidth, segments }: IPassage): boolean =>
+          segments.some(
+            (
+              closest: (
+                position: IAutoMovieGroundQueryPoint,
+              ) => IAutoMovieVector3,
+            ): boolean => {
+              const nearest: IAutoMovieVector3 = closest(landmark.position);
+              return (
+                Math.hypot(
+                  landmark.position.x - nearest.x,
+                  landmark.position.z - nearest.z,
+                ) <=
+                landmark.radius + halfWidth
+              );
+            },
+          ),
       );
       if (onWalkable === false && byRoute === false)
         throw new Error(
@@ -580,6 +593,17 @@ function segmentIntersectsBounds(
       acceptsTouch: true,
     }) !== null
   );
+}
+
+/*
+ * One route as the landmarks are checked against it: half its formation's
+ * width, metres, and the nearest point of each of its segments to a position.
+ */
+interface IPassage {
+  halfWidth: number;
+  segments: readonly ((
+    position: IAutoMovieGroundQueryPoint,
+  ) => IAutoMovieVector3)[];
 }
 
 /*

@@ -144,19 +144,11 @@ export namespace legTouch {
     }
 
     // The root over the standing ankle, with the moving leg's goal `at`.
-    function moved(
+    const moved: (
       posture: IAutoMovieMotionHumanPosture,
       shift: IAutoMovieVector3,
       goal?: IAutoMovieHumanLimbGoal,
-    ): IAutoMovieMotionHumanPosture {
-      return {
-        ...posture,
-        root: AutoMovieEngineVector3.add(posture.root, shift),
-        ...(goal === undefined
-          ? {}
-          : { limbs: { ...posture.limbs, [`${side}Leg`]: goal } }),
-      };
-    }
+    ) => IAutoMovieMotionHumanPosture = prepareMoved(side);
     const ankle: IAutoMovieVector3 = context.entry.feet[standing].ankle;
 
     // The entry geometry places the pelvis over the stance ankle. Active corrections use the resulting foot support.
@@ -172,21 +164,36 @@ export namespace legTouch {
         ),
       ),
     );
-    // The moving leg's goal on the place.
-    function rest(bone: PlanRestBone): IAutoMovieVector3 {
-      return body.rest[AutoMovieEngineBoneIndex[`${side}${bone}`]]!;
-    }
+    // The moving leg's rest joints, which its goal on the place reads.
+    const upperLeg: IAutoMovieVector3 =
+      body.rest[
+        side === "left"
+          ? AutoMovieEngineBoneIndex.leftUpperLeg
+          : AutoMovieEngineBoneIndex.rightUpperLeg
+      ]!;
+    const lowerLeg: IAutoMovieVector3 =
+      body.rest[
+        side === "left"
+          ? AutoMovieEngineBoneIndex.leftLowerLeg
+          : AutoMovieEngineBoneIndex.rightLowerLeg
+      ]!;
+    const restFoot: IAutoMovieVector3 =
+      body.rest[
+        side === "left"
+          ? AutoMovieEngineBoneIndex.leftFoot
+          : AutoMovieEngineBoneIndex.rightFoot
+      ]!;
+    const restToes: IAutoMovieVector3 =
+      body.rest[
+        side === "left"
+          ? AutoMovieEngineBoneIndex.leftToes
+          : AutoMovieEngineBoneIndex.rightToes
+      ]!;
 
     // The leg's two lengths are this body's own, between its rest joints: the
     // knee falls on its place only on the circle those lengths allow.
-    const thigh: number = AutoMovieEngineVector3.distance(
-      rest("LowerLeg"),
-      rest("UpperLeg"),
-    );
-    const shank: number = AutoMovieEngineVector3.distance(
-      rest("Foot"),
-      rest("LowerLeg"),
-    );
+    const thigh: number = AutoMovieEngineVector3.distance(lowerLeg, upperLeg);
+    const shank: number = AutoMovieEngineVector3.distance(restFoot, lowerLeg);
     function turned(local: IAutoMovieVector3): IAutoMovieVector3 {
       return AutoMovieEngineQuaternion.rotateVector(foot.rotation, local);
     }
@@ -198,10 +205,13 @@ export namespace legTouch {
       body,
       requested,
     );
+    const hipIndex: number =
+      side === "left"
+        ? AutoMovieEngineBoneIndex.leftUpperLeg
+        : AutoMovieEngineBoneIndex.rightUpperLeg;
     function hip(by: IAutoMovieVector3): IAutoMovieVector3 {
-      return frames(
-        resolveHumanPosture(body, moved(entry, by)).pose,
-      )[AutoMovieEngineBoneIndex[`${side}UpperLeg`]]!.worldPosition;
+      return frames(resolveHumanPosture(body, moved(entry, by)).pose)[hipIndex]!
+        .worldPosition;
     }
     let shift: IAutoMovieVector3 = over;
     let goal: IAutoMovieHumanLimbGoal;
@@ -287,8 +297,8 @@ export namespace legTouch {
     } else {
       const local: IAutoMovieVector3 =
         part === "toes"
-          ? AutoMovieEngineVector3.subtract(rest("Toes"), rest("Foot"))
-          : { x: 0, y: -rest("Foot").y, z: -HEEL };
+          ? AutoMovieEngineVector3.subtract(restToes, restFoot)
+          : { x: 0, y: -restFoot.y, z: -HEEL };
       goal = {
         point: AutoMovieEngineVector3.subtract(place.point, turned(local)),
         rotation: foot.rotation,
@@ -341,11 +351,19 @@ export namespace legTouch {
         : prepareGroundedBalance(body, window, () => [standing]);
 
     // The leg's posture before the correction at a second.
+    const share: (t: number) => number = clock.envelope(
+      ["start", "ready"],
+      ["relax", "end"],
+    );
+    const travel: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      goal.point,
+      foot.ankle,
+    );
     function rawAt(
       t: number,
       nativeProjection?: IAutoMovieMotionHumanPosture.Projection,
     ): IAutoMovieMotionHumanPosture {
-      const s: number = clock.envelope(["start", "ready"], ["relax", "end"], t);
+      const s: number = share(t);
       return moved(
         base.posture(t, undefined, nativeProjection),
         AutoMovieEngineVector3.scale(shift, s),
@@ -353,10 +371,7 @@ export namespace legTouch {
           point: AutoMovieEngineVector3.add(
             AutoMovieEngineVector3.add(
               foot.ankle,
-              AutoMovieEngineVector3.scale(
-                AutoMovieEngineVector3.subtract(goal.point, foot.ankle),
-                s,
-              ),
+              AutoMovieEngineVector3.scale(travel, s),
             ),
             { x: 0, y: lift * Math.sin(Math.PI * s), z: 0 },
           ),
@@ -386,10 +401,7 @@ export namespace legTouch {
             (t: number): IAutoMovieMotionHumanPosture => rawAt(t),
             window,
             [reach, relax],
-            (
-              posture: IAutoMovieMotionHumanPosture,
-              t: number,
-            ): IAutoMovieMotionHumanPosture => adjust(posture, t),
+            adjust,
             {
               root: HUMAN_BALANCE_TOLERANCE,
               angle: AutoMovieEngineRomTolerance,
@@ -402,18 +414,44 @@ export namespace legTouch {
       ...HumanPhysics.declared(context.params, window),
       contacts,
       posture: (
-        seconds: number,
+        t: number,
         _channels?: readonly AutoMovieMotionHumanChannel[],
         nativeProjection?: IAutoMovieMotionHumanPosture.Projection,
       ): IAutoMovieMotionHumanPosture => {
-        const t: number = Math.min(duration, Math.max(0, seconds));
-        return corrected(rawAt(t, nativeProjection), t);
+        const held: number = Math.min(duration, Math.max(0, t));
+        return corrected(rawAt(held, nativeProjection), held);
       },
     };
   }
 }
 
 /*
- * The alternatives of `PlanRestBone`'s site.
+ * Prepare the posture with the root shifted over the standing ankle and the
+ * moving leg's goal set.
+ * Parameter side: The moving leg's side.
+ * Returns: The reader of the posture, by the posture, the shift and the goal.
  */
-type PlanRestBone = "UpperLeg" | "LowerLeg" | "Foot" | "Toes";
+function prepareMoved(
+  side: AutoMovieHumanSide,
+): (
+  posture: IAutoMovieMotionHumanPosture,
+  shift: IAutoMovieVector3,
+  goal?: IAutoMovieHumanLimbGoal,
+) => IAutoMovieMotionHumanPosture {
+  return (
+    posture: IAutoMovieMotionHumanPosture,
+    shift: IAutoMovieVector3,
+    goal?: IAutoMovieHumanLimbGoal,
+  ): IAutoMovieMotionHumanPosture => ({
+    ...posture,
+    root: AutoMovieEngineVector3.add(posture.root, shift),
+    ...(goal === undefined
+      ? {}
+      : {
+          limbs:
+            side === "left"
+              ? { ...posture.limbs, leftLeg: goal }
+              : { ...posture.limbs, rightLeg: goal },
+        }),
+  });
+}

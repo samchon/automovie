@@ -1,21 +1,53 @@
-import type { IAutoMovieMotionHumanSegment } from "@automovie/interface";
+import { AutoMovieEngineHingedArmSwivel } from "@automovie/engine";
+import type {
+  AutoMovieHumanLimb,
+  IAutoMovieMotionEvent,
+  IAutoMovieMotionHumanArmAngles,
+  IAutoMovieMotionHumanArmTrajectory,
+  IAutoMovieMotionHumanComposed,
+  IAutoMovieMotionHumanPerformanceState,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPrepared,
+  IAutoMovieMotionHumanResolveHumanPosture,
+  IAutoMovieMotionHumanSegment,
+  IAutoMovieMotionWeaponContact,
+  IAutoMovieSwivelNear,
+  IAutoMovieSwivelSeed,
+} from "@automovie/interface";
 
+import { prepareHumanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
+import { HUMAN_ARM_PLANNED_LEAST } from "../../compose/internal/AutoMovieMotionHumanArmPlanned";
+import type { ITrajectoryLimbSwivelKnotsSwivelKnot } from "../../compose/internal/ITrajectoryLimbSwivelKnotsSwivelKnot";
+import type { TrajectoryHumanElbowPathLimb } from "../../compose/internal/TrajectoryHumanElbowPathLimb";
+import type { TrajectoryLimbSwivelKnotsRates } from "../../compose/internal/TrajectoryLimbSwivelKnotsRates";
+import { trajectoryHumanElbowPathLaid } from "../../compose/internal/trajectoryHumanElbowPathLaid";
+import { prepareTrajectoryHumanElbowPathSeed } from "../../compose/internal/trajectoryHumanElbowPathSeed";
+import {
+  prepareTrajectoryLimbSwivelKnotsBetween,
+  trajectoryLimbSwivelKnotsRates,
+} from "../../compose/internal/trajectoryLimbSwivelKnots";
+import { haltHumanMotion } from "./arrestHumanStrikes";
 import { carryHumanHolds } from "./carryHumanHolds";
 import { composeHumanPerson } from "./composeHumanPerson";
-import { composeHumanSegment } from "./composeHumanSegment";
+import { composeHumanSegment, humanCarriedGoal } from "./composeHumanSegment";
 import { prepareFindEnteredHumanSegment } from "./findEnteredHumanSegment";
 import { fitHumanSegment } from "./fitHumanSegment";
+import { prepareHumanCarry } from "./prepareHumanCarry";
 import { prepareHumanTransition } from "./prepareHumanTransition";
+import { preparePosedHumanFrame } from "./readHumanFrame";
 
 /*
- * Solve every placed action's limb fits once, on the action as it is placed and
- * composed. An action that reads another person is solved after the action it
- * reads, found by the reads themselves (`IPerson.ready`); two that read each
- * other read the first one's goals without their fits.
+ * Solve every placed action once more and its limb fits once, on the action as
+ * it is placed and composed: its motion is prepared again on the placed film,
+ * told the contacts that stopped it. An action that reads another person is
+ * solved after the action it reads, found by the reads themselves
+ * (`IPerson.ready`); two that read each other read the first one's motion as it
+ * was placed, without its fits.
  */
 export function prepareHumanSegments(
-  people: readonly IAutoMovieMotionHumanSegment.IPerson[],
+  self: Pick<IAutoMovieMotionHumanPerformanceState, "people" | "strikes">,
 ): void {
+  const { people } = self;
   const begun: boolean[][] = people.map((): boolean[] => []);
   people.forEach(
     (person: IAutoMovieMotionHumanSegment.IPerson, p: number): void => {
@@ -25,7 +57,7 @@ export function prepareHumanSegments(
         prepareFindEnteredHumanSegment(person.segments);
       person.ready = (t: number): void => {
         const shown: IAutoMovieMotionHumanSegment | undefined = entered(t);
-        if (shown !== undefined) solve(person, begun[p]!, shown.index);
+        if (shown !== undefined) solve(self, person, begun[p]!, shown.index);
       };
     },
   );
@@ -33,7 +65,7 @@ export function prepareHumanSegments(
     (person: IAutoMovieMotionHumanSegment.IPerson, p: number): void =>
       person.segments.forEach(
         (_segment: IAutoMovieMotionHumanSegment, i: number): void =>
-          solve(person, begun[p]!, i),
+          solve(self, person, begun[p]!, i),
       ),
   );
   for (const person of people) {
@@ -44,24 +76,33 @@ export function prepareHumanSegments(
 
 /*
  * Solve an action after those before it, unless it is solved or being solved:
- * its fits, the fits of the actions laid over its span, the transition into it
- * from what its source now shows, and the holds it leaves.
+ * its motion and its fits, those of the actions laid over its span, the course
+ * its carried arms are placed at, the transition into it from what its source
+ * now shows, and the holds it leaves. The transition is read on the action
+ * composed without it, carries and overlays included.
  */
 function solve(
+  self: Pick<IAutoMovieMotionHumanPerformanceState, "strikes">,
   person: IAutoMovieMotionHumanSegment.IPerson,
   begun: boolean[],
   index: number,
 ): void {
   if (begun[index] === true) return;
   begun[index] = true;
-  if (index > 0) solve(person, begun, index - 1);
+  if (index > 0) solve(self, person, begun, index - 1);
   const segment: IAutoMovieMotionHumanSegment = person.segments[index]!;
   const end: number = person.segments[index + 1]?.entryTime ?? Infinity;
+  segment.motion = prepareAgain(self, segment);
   segment.motion = fitHumanSegment(person, segment);
   for (const overlay of person.overlays)
-    if (overlay.entryTime >= segment.entryTime && overlay.entryTime < end)
+    if (overlay.entryTime >= segment.entryTime && overlay.entryTime < end) {
+      overlay.motion = prepareAgain(self, overlay);
       overlay.motion = fitHumanSegment(person, overlay);
+    }
   segment.composed = composeHumanSegment(person, segment);
+  segment.anchors = anchored(person, segment);
+  if (segment.anchors !== undefined)
+    segment.composed = composeHumanSegment(person, segment);
   if (segment.transition !== undefined) {
     segment.transition = prepareHumanTransition(
       person,
@@ -72,4 +113,371 @@ function solve(
     segment.composed = composeHumanSegment(person, segment);
   }
   person.holds = carryHumanHolds(person, segment);
+}
+
+/*
+ * An action's motion prepared again on the placed film, told the contacts that
+ * stopped it where it takes its stops itself.
+ */
+function prepareAgain(
+  { strikes }: Pick<IAutoMovieMotionHumanPerformanceState, "strikes">,
+  segment: IAutoMovieMotionHumanSegment,
+): IAutoMovieMotionHumanPrepared {
+  if (segment.prepare === undefined) return segment.motion;
+  const motion: IAutoMovieMotionHumanPrepared = segment.prepare();
+  const contacts: readonly IAutoMovieMotionWeaponContact[] = strikes
+    .filter(
+      (strike: IAutoMovieMotionHumanPerformanceState.IStrike): boolean =>
+        strike.segment === segment,
+    )
+    .map(
+      ({
+        weapon,
+        against,
+        seconds,
+      }: IAutoMovieMotionHumanPerformanceState.IStrike): IAutoMovieMotionWeaponContact => ({
+        weapon: weapon.id,
+        against,
+        seconds,
+      }),
+    );
+  return contacts.length === 0
+    ? motion
+    : (haltHumanMotion(motion, contacts) ?? motion);
+}
+
+/*
+ * The course of an action's carried arms: each fit's swivel and branch on a
+ * fixed grid of its clock, `1 / HUMAN_ARM_PLANNED_LEAST` seconds apart, chained
+ * from its start. Every anchor is one read of the action with its overlays that
+ * continues the one before it; where an arm's admitted arc vanishes between two
+ * of them while another elbow path takes the hand's turn, its change of path is
+ * planned and the stretch's anchors take the planned arm. None for an action
+ * that carries nothing.
+ */
+function anchored(
+  person: IAutoMovieMotionHumanSegment.IPerson,
+  segment: IAutoMovieMotionHumanSegment,
+): IAutoMovieMotionHumanSegment["anchors"] {
+  const { body } = person.performer;
+  const { start }: IAutoMovieMotionHumanSegment = segment;
+  const { duration, events } = segment.motion;
+  const spacing: number = 1 / HUMAN_ARM_PLANNED_LEAST;
+  const last: number = Math.ceil(duration / spacing - 1e-9);
+  const times: readonly number[] = Array.from(
+    { length: last + 1 },
+    (_: unknown, i: number): number =>
+      start + Math.min(duration, i * spacing),
+  );
+  const borne: ReturnType<typeof prepareHumanCarry> = prepareHumanCarry(
+    person.holds,
+    segment,
+  );
+  if (
+    !times.some((t: number): boolean =>
+      borne(t).some(
+        ({ carry }: IAutoMovieMotionHumanSegment.IHeld): boolean =>
+          carry !== undefined,
+      ),
+    )
+  )
+    return undefined;
+  const { leaf }: IAutoMovieMotionHumanComposed = segment.composed;
+  const posed: ReturnType<typeof preparePosedHumanFrame> =
+    preparePosedHumanFrame(body);
+  const angles: IArms<ReturnType<typeof prepareHumanArmAnglesAngles>> = {
+    left: prepareHumanArmAnglesAngles("left"),
+    right: prepareHumanArmAnglesAngles("right"),
+  };
+  const planned: IArms<ReturnType<typeof prepareTrajectoryHumanElbowPathSeed>> =
+    {
+      left: prepareTrajectoryHumanElbowPathSeed(body, "leftArm"),
+      right: prepareTrajectoryHumanElbowPathSeed(body, "rightArm"),
+    };
+
+  // The goals a change of elbow path is planned on, read without a
+  // continuation.
+  function goals(t: number): IAutoMovieMotionHumanPosture {
+    const limbs: IAutoMovieMotionHumanPosture["limbs"] = {};
+    for (const { side, carry } of borne(t))
+      if (carry !== undefined)
+        limbs[side === "left" ? "leftArm" : "rightArm"] =
+          humanCarriedGoal(carry);
+    return { ...leaf(t).posture, limbs };
+  }
+  function read(
+    t: number,
+    fits: IAutoMovieMotionHumanComposed.IFits | undefined,
+    placed?: AutoMovieHumanLimb,
+  ): IAutoMovieMotionHumanComposed.IShown {
+    return leaf(
+      t,
+      fits === undefined
+        ? undefined
+        : {
+            fits,
+            tolerance: AutoMovieEngineHingedArmSwivel.RESOLUTION,
+            ...(placed === undefined ? {} : { placed }),
+          },
+    );
+  }
+  const knots: readonly IAutoMovieMotionHumanComposed.IShown[] =
+    trajectoryHumanElbowPathLaid<IAutoMovieMotionHumanComposed.IShown>({
+      body,
+      times,
+      instants: events.map(
+        (event: IAutoMovieMotionEvent): number =>
+          start + event.share * duration,
+      ),
+      posture: goals,
+      first: (): IAutoMovieMotionHumanComposed.IShown =>
+        read(times[0]!, undefined),
+      next: (
+        k: number,
+        before: IAutoMovieMotionHumanComposed.IShown,
+      ): IAutoMovieMotionHumanComposed.IShown => read(times[k]!, before.fits),
+      arm: (
+        knot: IAutoMovieMotionHumanComposed.IShown,
+        _k: number,
+        limb: TrajectoryHumanElbowPathLimb,
+      ): IAutoMovieMotionHumanArmAngles.IAngles =>
+        (limb === "leftArm" ? angles.left : angles.right)(posed(knot.posture)),
+      seed: (
+        knot: IAutoMovieMotionHumanComposed.IShown,
+        limb: TrajectoryHumanElbowPathLimb,
+      ): IAutoMovieSwivelSeed | undefined => seedOf(knot.fits, limb),
+      planned: (
+        k: number,
+        before: IAutoMovieMotionHumanComposed.IShown,
+        limb: TrajectoryHumanElbowPathLimb,
+        arm: IAutoMovieMotionHumanArmTrajectory.IPlayed,
+      ): IAutoMovieMotionHumanComposed.IShown => {
+        const t: number = times[k]!;
+        const seed: IAutoMovieSwivelSeed | null = (
+          limb === "leftArm" ? planned.left : planned.right
+        )(goals(t), arm);
+
+        // The anchor is the same read as every anchor, the planned arm placed
+        // at the plan's seed in closed form, and the other arm continuing its
+        // own fit from the anchor before.
+        const shown: IAutoMovieMotionHumanComposed.IShown = read(
+          t,
+          seeded(before.fits, limb, seed),
+          limb,
+        );
+        return { ...shown, fits: seeded(shown.fits, limb, seed) };
+      },
+    });
+  return prepareAnchors(
+    times,
+    knots.map(
+      ({
+        fits,
+      }: IAutoMovieMotionHumanComposed.IShown): IAutoMovieMotionHumanComposed.IFits =>
+        fits,
+    ),
+  );
+}
+
+/*
+ * A carried arm's seed among a read's fits, the stage that shows it first.
+ */
+function seedOf(
+  fits: IAutoMovieMotionHumanComposed.IFits | undefined,
+  limb: TrajectoryHumanElbowPathLimb,
+): IAutoMovieSwivelSeed | undefined {
+  return fits === undefined
+    ? undefined
+    : (fits.carried[limb] ??
+        seedOf(fits.over, limb) ??
+        seedOf(fits.without, limb));
+}
+
+/*
+ * A read's fits with a carried arm's seed set wherever it is fitted.
+ */
+function seeded(
+  fits: IAutoMovieMotionHumanComposed.IFits,
+  limb: TrajectoryHumanElbowPathLimb,
+  seed: IAutoMovieSwivelSeed | null,
+): IAutoMovieMotionHumanComposed.IFits {
+  const { carried, over, without }: IAutoMovieMotionHumanComposed.IFits = fits;
+  return {
+    ...fits,
+    ...(carried[limb] === undefined
+      ? {}
+      : { carried: { ...carried, [limb]: seed } }),
+    ...(over === undefined ? {} : { over: seeded(over, limb, seed) }),
+    ...(without === undefined ? {} : { without: seeded(without, limb, seed) }),
+  };
+}
+
+/*
+ * The anchors' course, stage by stage. An arm both anchors around a second fit
+ * on one branch lies on the minimum-jerk path through its run of anchors; any
+ * other takes the nearer anchor's seed, the other's where only it fits the arm.
+ */
+function prepareAnchors(
+  times: readonly number[],
+  fits: readonly (IAutoMovieMotionHumanComposed.IFits | undefined)[],
+): (t: number) => IAutoMovieMotionHumanComposed.IAnchors {
+  const carried: (
+    t: number,
+  ) => IAutoMovieMotionHumanResolveHumanPosture.INear = prepareCarried(
+    times,
+    fits,
+  );
+  const over: ReturnType<typeof prepareInner> = prepareInner(
+    times,
+    fits.map(
+      (
+        one: IAutoMovieMotionHumanComposed.IFits | undefined,
+      ): IAutoMovieMotionHumanComposed.IFits | undefined => one?.over,
+    ),
+  );
+  const without: ReturnType<typeof prepareInner> = prepareInner(
+    times,
+    fits.map(
+      (
+        one: IAutoMovieMotionHumanComposed.IFits | undefined,
+      ): IAutoMovieMotionHumanComposed.IFits | undefined => one?.without,
+    ),
+  );
+  return (t: number): IAutoMovieMotionHumanComposed.IAnchors => ({
+    carried: carried(t),
+    ...(over === undefined ? {} : { over: over(t) }),
+    ...(without === undefined ? {} : { without: without(t) }),
+  });
+}
+
+/*
+ * A stage's anchors; none where no anchor has the stage.
+ */
+function prepareInner(
+  times: readonly number[],
+  fits: readonly (IAutoMovieMotionHumanComposed.IFits | undefined)[],
+): ReturnType<typeof prepareAnchors> | undefined {
+  return fits.every(
+    (one: IAutoMovieMotionHumanComposed.IFits | undefined): boolean =>
+      one === undefined,
+  )
+    ? undefined
+    : prepareAnchors(times, fits);
+}
+
+/*
+ * One stage's carried arms, each placed at its seed.
+ */
+function prepareCarried(
+  times: readonly number[],
+  fits: readonly (IAutoMovieMotionHumanComposed.IFits | undefined)[],
+): (t: number) => IAutoMovieMotionHumanResolveHumanPosture.INear {
+  const left: ReturnType<typeof prepareArm> = prepareArm(
+    times,
+    fits,
+    "leftArm",
+  );
+  const right: ReturnType<typeof prepareArm> = prepareArm(
+    times,
+    fits,
+    "rightArm",
+  );
+  return (t: number): IAutoMovieMotionHumanResolveHumanPosture.INear => {
+    const leftArm: IAutoMovieSwivelNear | undefined = left(t);
+    const rightArm: IAutoMovieSwivelNear | undefined = right(t);
+    return {
+      ...(leftArm === undefined ? {} : { leftArm }),
+      ...(rightArm === undefined ? {} : { rightArm }),
+    };
+  };
+}
+
+/*
+ * One carried arm's seed at a second; none where neither anchor around it fits
+ * the arm.
+ */
+function prepareArm(
+  times: readonly number[],
+  fits: readonly (IAutoMovieMotionHumanComposed.IFits | undefined)[],
+  limb: TrajectoryHumanElbowPathLimb,
+): (t: number) => IAutoMovieSwivelNear | undefined {
+  const seeds: readonly (IAutoMovieSwivelSeed | undefined)[] = fits.map(
+    (
+      one: IAutoMovieMotionHumanComposed.IFits | undefined,
+    ): IAutoMovieSwivelSeed | undefined => one?.carried[limb] ?? undefined,
+  );
+  if (
+    seeds.every(
+      (seed: IAutoMovieSwivelSeed | undefined): boolean => seed === undefined,
+    )
+  )
+    return (): undefined => undefined;
+  const knots: readonly ITrajectoryLimbSwivelKnotsSwivelKnot[] = seeds.map(
+    (
+      seed: IAutoMovieSwivelSeed | undefined,
+      i: number,
+    ): ITrajectoryLimbSwivelKnotsSwivelKnot => ({
+      time: times[i]!,
+      seeds: seed === undefined ? {} : { [limb]: seed },
+    }),
+  );
+  const rates: readonly TrajectoryLimbSwivelKnotsRates[] =
+    trajectoryLimbSwivelKnotsRates(knots, [limb]);
+  const paths: readonly (Path | undefined)[] = seeds
+    .slice(1)
+    .map((next: IAutoMovieSwivelSeed | undefined, i: number): Path | undefined =>
+      next !== undefined && seeds[i]?.branch === next.branch
+        ? prepareTrajectoryLimbSwivelKnotsBetween(
+            knots[i]!,
+            knots[i + 1]!,
+            rates[i]!,
+            rates[i + 1]!,
+          )
+        : undefined,
+    );
+  const spacing: number = 1 / HUMAN_ARM_PLANNED_LEAST;
+  const start: number = times[0]!;
+  const last: number = times.length - 1;
+  return (t: number): IAutoMovieSwivelNear | undefined => {
+    // The anchor at or before the second; an anchor second is the start of its
+    // interval, so it reads the same path as the seconds around it.
+    const clamped: number = Math.min(times[last]!, Math.max(start, t));
+    const k: number = Math.min(
+      Math.max(0, last - 1),
+      Math.floor((clamped - start) / spacing + 1e-9),
+    );
+    const path: Path | undefined = paths[k];
+    const next: number = Math.min(last, k + 1);
+    const nearer: boolean =
+      next === k || (clamped - times[k]!) / (times[next]! - times[k]!) < 0.5;
+    const seed: IAutoMovieSwivelSeed | undefined =
+      path === undefined
+        ? nearer
+          ? (seeds[k] ?? seeds[next])
+          : (seeds[next] ?? seeds[k])
+        : path(clamped)[limb];
+    return seed === undefined
+      ? undefined
+      : {
+          ...seed,
+          tolerance: AutoMovieEngineHingedArmSwivel.RESOLUTION,
+          prescribed: true,
+        };
+  };
+}
+
+/*
+ * The arms' seeds between two anchors.
+ */
+type Path = ReturnType<typeof prepareTrajectoryLimbSwivelKnotsBetween>;
+
+/*
+ * A value for each arm.
+ */
+interface IArms<T> {
+  /* The left arm's. */
+  left: T;
+
+  /* The right arm's. */
+  right: T;
 }

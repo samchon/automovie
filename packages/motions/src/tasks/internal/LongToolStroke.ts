@@ -510,15 +510,16 @@ function keyed(
       face: AutoMovieEngineVector3.prepareLerp(a.face, b.face),
     };
   });
+  const keyBy: (s: number) => number =
+    AutoMovieEngineKeyframeSearch.prepareFirstAfter(
+      keys.length,
+      (index: number): number => keys[index]!.share,
+    );
   return (ratio: number): LongToolStroke.IPose => {
     const s: number = ((ratio % 1) + 1) % 1;
     // The segment of the last key that does not pass the ratio, the first
     // when every key does.
-    const after: number = AutoMovieEngineKeyframeSearch.firstAfter(
-      keys.length,
-      (index: number): number => keys[index]!.share,
-      s,
-    );
+    const after: number = keyBy(s);
     const segment: ISegment =
       segments[after === keys.length ? 0 : Math.max(0, after - 1)]!;
     const { a, b }: ISegment = segment;

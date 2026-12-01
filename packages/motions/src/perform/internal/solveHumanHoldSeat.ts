@@ -4,6 +4,7 @@ import {
 } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanPerformanceState,
+  IAutoMovieMotionHumanPropFlight,
   IAutoMovieMotionHumanSharedCarry,
   IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
@@ -11,6 +12,7 @@ import type {
 
 import { prepareSelectHumanCustody } from "./selectHumanCustody";
 import { HumanPerformanceHold } from "./HumanPerformanceHold";
+import { HumanPropFlight } from "./HumanPropFlight";
 
 import type { IHumanHoldSeat } from "./IHumanHoldSeat";
 import { prepareHumanHoldCarrier } from "./prepareHumanHoldCarrier";

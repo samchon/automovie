@@ -30,18 +30,8 @@ export interface IHingedArmScored extends IAutoMovieHingedArticulation {
   exact?: () => number;
 
   /*
-   * The exact tie-break once the search read it.
-   */
-  known?: number;
-
-  /*
    * The second key, compared between deviations within the sweep's `tie` of
    * each other.
    */
   tiebreak?: () => number;
-
-  /*
-   * The second key once the search read it.
-   */
-  second?: number;
 }

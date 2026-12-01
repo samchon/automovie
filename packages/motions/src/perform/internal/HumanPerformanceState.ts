@@ -182,18 +182,6 @@ export class HumanPerformanceState {
   public demandAnchor: IAutoMovieScheduleContext["demandAnchor"] = undefined;
 
   /*
-   * How many actions and overlays have been placed so far: two instants with
-   * the same count have the same placed state.
-   */
-  public placements: number = 0;
-
-  /*
-   * The last alignment's reading, which the placement of the same intent keeps.
-   */
-  public aligned: IAutoMovieMotionHumanPerformanceState.IAligned | undefined =
-    undefined;
-
-  /*
    * Every hit of the placed performance in time order
    * (`HumanPerformanceHits.hits`), solved once when the performance is
    * prepared.
@@ -239,23 +227,28 @@ export class HumanPerformanceState {
     this.props = props.map(
       (
         prop: IAutoMovieMotionHumanProp,
-      ): IAutoMovieMotionHumanPerformanceState.IPropState => ({
-        prop,
-        sharedCarry: [],
-        tethered: HumanPerformanceTether.lines(prop, props),
-        writers: (): readonly IAutoMovieMotionHumanPerformanceState.IWriter[] =>
-          HumanPerformanceObject.collect(this, prop),
-        flights: (
-          through?: number,
-        ): readonly IAutoMovieMotionHumanPropFlight.IFlight[] =>
-          HumanPropFlight.sweep(this, prop.subject, through),
-        frame: (
-          seconds: number,
-          own?: IAutoMovieMotionHumanPerformanceHold.IPropOwn,
-          path: readonly IAutoMovieMotionHumanPerformanceState.IMountVisit[] = [],
-        ): IAutoMovieRigidTransform =>
-          HumanPerformanceHold.placed(this, prop.subject, seconds, own, path),
-      }),
+      ): IAutoMovieMotionHumanPerformanceState.IPropState => {
+        const state: IAutoMovieMotionHumanPerformanceState.IPropState = {
+          prop,
+          sharedCarry: [],
+          tethered: HumanPerformanceTether.lines(prop, props),
+          writers: (): readonly IAutoMovieMotionHumanPerformanceState.IWriter[] =>
+            HumanPerformanceObject.collect(this, prop),
+          flights: (
+            through?: number,
+          ): readonly IAutoMovieMotionHumanPropFlight.IFlight[] =>
+            sweep(through),
+          frame: (
+            t: number,
+            own?: IAutoMovieMotionHumanPerformanceHold.IPropOwn,
+            path: readonly IAutoMovieMotionHumanPerformanceState.IMountVisit[] = [],
+          ): IAutoMovieRigidTransform =>
+            HumanPerformanceHold.placed(this, prop.subject, t, own, path),
+        };
+        const sweep: ReturnType<typeof HumanPropFlight.prepareSweep> =
+          HumanPropFlight.prepareSweep(this, state);
+        return state;
+      },
     );
     HumanPerformanceHold.indexSharedCarry(input, this.props);
     this.performers = [...input.performers];
@@ -313,7 +306,7 @@ export class HumanPerformanceState {
     // An anchored layer whose window waits for no action has its instants
     // before anything is placed, so actions can be synced to them: they are
     // given to the resolver as one more cue track.
-    anchorHumanPerformanceLayers(this);
+    this.layered = anchorHumanPerformanceLayers(this);
     this.schedule = HumanPerformanceSchedule.resolve(this, input);
     for (const person of this.people)
       HumanPerformanceOverlays.validate(person);

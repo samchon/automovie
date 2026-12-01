@@ -260,17 +260,13 @@ export namespace leggedStances {
   function prepareDuring<Gait extends string>(
     strides: readonly leggedStrides.IStride<Gait>[],
   ): (t: number) => leggedStrides.IStride<Gait> {
+    const strideBy: (t: number) => number =
+      AutoMovieEngineKeyframeSearch.prepareFirstAfter(
+        strides.length,
+        (index: number): number => strides[index]!.start,
+      );
     return (t: number): leggedStrides.IStride<Gait> =>
-      strides[
-        Math.max(
-          0,
-          AutoMovieEngineKeyframeSearch.firstAfter(
-            strides.length,
-            (index: number): number => strides[index]!.start,
-            t,
-          ) - 1,
-        )
-      ]!;
+      strides[Math.max(0, strideBy(t) - 1)]!;
   }
 
   /*

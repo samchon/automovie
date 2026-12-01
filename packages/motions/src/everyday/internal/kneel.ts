@@ -27,7 +27,7 @@ import { HumanPhysics } from "../../law/internal/HumanPhysics";
 import { kneelContacts } from "./kneelContacts";
 import { kneelHands } from "./kneelHands";
 import { kneelKeys } from "./kneelKeys";
-import { kneelPhaseTable } from "./kneelPhaseTable";
+import { kneelPhaseTable, prepareKneelPhaseTable } from "./kneelPhaseTable";
 import { kneelWrite, prepareKneelWrite } from "./kneelWrite";
 import { prepareKneelBalance } from "./prepareKneelBalance";
 import { prepareKneelClock } from "./prepareKneelClock";
@@ -204,14 +204,12 @@ export namespace kneel {
         : kind === "both"
           ? ["secondKnee"]
           : ["seatOnHeels"];
-    const phases: kneelPhaseTable.IPhase[] = kneelPhaseTable(
+    const phases: kneelPhaseTable.IPhase[] = prepareKneelPhaseTable(
       m,
       keys.length,
       kind,
       marks,
-      hold,
-      rise,
-    );
+    )(hold, rise);
     const display: IAutoMovieMotionClock = motionMannerTime(
       motionClockSequence(
         phases.map(

@@ -55,7 +55,7 @@ export function prepareBearingTrunkBalance(
           (
             contact: IAutoMovieMotionHumanContactWindow,
           ): ReturnType<typeof HumanSupportPatch> =>
-            contact.from <= share && share < contact.to
+            contact.from <= share && (share < contact.to || contact.to >= 1)
               ? HumanSupportPatch(body, frames, contact)
               : [],
         ),

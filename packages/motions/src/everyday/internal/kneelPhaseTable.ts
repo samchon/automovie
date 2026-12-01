@@ -19,14 +19,12 @@ import { WALK_ROOT_REFERENCE_HIP } from "../../compose/locomotion/walkRoot";
  * Parameter rise: Whether it rises again.
  * Returns: The phases in order.
  */
-export function kneelPhaseTable(
+export function prepareKneelPhaseTable(
   m: Pick<IAutoMovieBodyMeasure, "hipHeight">,
   keys: number,
   kind: IAutoMovieMotionHumanKneel.Kind,
   marks: readonly string[],
-  hold: number,
-  rise: boolean,
-): kneelPhaseTable.IPhase[] {
+): (hold: number, rise: boolean) => kneelPhaseTable.IPhase[] {
   const scale: number = Math.sqrt(m.hipHeight / WALK_ROOT_REFERENCE_HIP);
   const downNames: readonly [string, number][] = [
     ["stepBack", kneel.PHASES.step],
@@ -34,35 +32,37 @@ export function kneelPhaseTable(
     ["kneeContact", kneel.PHASES.second],
     ["secondKnee", kneel.PHASES.sit],
   ];
-  const phases: kneelPhaseTable.IPhase[] = [];
-  for (let i: number = 0; i + 1 < keys; i++)
-    phases.push({
-      name: downNames[i]![0],
-      seconds: downNames[i]![1] * scale,
-      from: i,
-      to: i + 1,
-    });
-  const bottom: number = keys - 1;
-  for (const mark of marks)
-    phases.push({ name: mark, seconds: 0, from: bottom, to: bottom });
-  phases.push({ name: "settled", seconds: hold, from: bottom, to: bottom });
-  if (rise) {
-    const upNames: readonly string[] =
-      kind === "one"
-        ? ["kneeOff", "stepForward"]
-        : kind === "both"
-          ? ["kneeOff", "frontUp", "stepForward"]
-          : ["seatOff", "kneeOff", "frontUp", "stepForward"];
-    for (let i: number = bottom; i > 0; i--)
+  const upNames: readonly string[] =
+    kind === "one"
+      ? ["kneeOff", "stepForward"]
+      : kind === "both"
+        ? ["kneeOff", "frontUp", "stepForward"]
+        : ["seatOff", "kneeOff", "frontUp", "stepForward"];
+  return (hold: number, rise: boolean): kneelPhaseTable.IPhase[] => {
+    const phases: kneelPhaseTable.IPhase[] = [];
+    for (let i: number = 0; i + 1 < keys; i++)
       phases.push({
-        name: upNames[bottom - i]!,
-        seconds: phases[i - 1]!.seconds,
+        name: downNames[i]![0],
+        seconds: downNames[i]![1] * scale,
         from: i,
-        to: i - 1,
+        to: i + 1,
       });
-    phases.push({ name: "stood", seconds: 0, from: 0, to: 0 });
-  }
-  return phases;
+    const bottom: number = keys - 1;
+    for (const mark of marks)
+      phases.push({ name: mark, seconds: 0, from: bottom, to: bottom });
+    phases.push({ name: "settled", seconds: hold, from: bottom, to: bottom });
+    if (rise) {
+      for (let i: number = bottom; i > 0; i--)
+        phases.push({
+          name: upNames[bottom - i]!,
+          seconds: phases[i - 1]!.seconds,
+          from: i,
+          to: i - 1,
+        });
+      phases.push({ name: "stood", seconds: 0, from: 0, to: 0 });
+    }
+    return phases;
+  };
 }
 
 /*

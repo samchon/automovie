@@ -44,6 +44,7 @@ export namespace HumanWorn {
   ): (posture: IAutoMovieMotionHumanPosture) => IPrepareSiteResult {
     const wear: IAutoMovieAffordance = socketOf(prop);
     const align: ReturnType<typeof alignment> = alignment(wear);
+    const place: ReturnType<typeof preparePlaced> = preparePlaced(wear);
     return (posture: IAutoMovieMotionHumanPosture): IPrepareSiteResult => {
       const at: IAutoMovieMotionHumanTrunk.IRegionResult =
         solveHumanTrunkRegion({
@@ -53,7 +54,7 @@ export namespace HumanWorn {
         });
       const aligned: IAutoMovieQuaternion = align(at, posture.yaw);
       function frame(turn: number): IAutoMovieRigidTransform {
-        return placed(at, aligned, wear, turn);
+        return place(at, aligned, turn);
       }
       return { frame, point: (): IAutoMovieVector3 => ({ ...at.point }) };
     };
@@ -79,6 +80,7 @@ export namespace HumanWorn {
   ) => IAutoMovieRigidTransform {
     const wear: IAutoMovieAffordance = socketOf(prop);
     const align: ReturnType<typeof alignment> = alignment(wear);
+    const place: ReturnType<typeof preparePlaced> = preparePlaced(wear);
     return (
       posture: IAutoMovieMotionHumanPosture,
       turn: number,
@@ -88,7 +90,7 @@ export namespace HumanWorn {
         posture,
         region,
       });
-      return placed(at, align(at, posture.yaw), wear, turn);
+      return place(at, align(at, posture.yaw), turn);
     };
   }
 }
@@ -171,23 +173,31 @@ function alignment(
  * The wearable's frame at a turn about the region's normal, its socket on the
  * region's point.
  */
-function placed(
+function preparePlaced(
+  wear: IAutoMovieAffordance,
+): (
   at: IAutoMovieMotionHumanTrunk.IRegionResult,
   aligned: IAutoMovieQuaternion,
-  wear: IAutoMovieAffordance,
   turn: number,
-): IAutoMovieRigidTransform {
-  const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.normalize(
-    AutoMovieEngineQuaternion.multiply(
-      AutoMovieEngineQuaternion.fromAxisAngle(at.normal, turn),
-      aligned,
-    ),
-  );
-  return {
-    position: AutoMovieEngineVector3.subtract(
-      at.point,
-      AutoMovieEngineQuaternion.rotateVector(rotation, wear.frame.translation),
-    ),
-    rotation,
+) => IAutoMovieRigidTransform {
+  const socket: IAutoMovieVector3 = wear.frame.translation;
+  return (
+    at: IAutoMovieMotionHumanTrunk.IRegionResult,
+    aligned: IAutoMovieQuaternion,
+    turn: number,
+  ): IAutoMovieRigidTransform => {
+    const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.normalize(
+      AutoMovieEngineQuaternion.multiply(
+        AutoMovieEngineQuaternion.fromAxisAngle(at.normal, turn),
+        aligned,
+      ),
+    );
+    return {
+      position: AutoMovieEngineVector3.subtract(
+        at.point,
+        AutoMovieEngineQuaternion.rotateVector(rotation, socket),
+      ),
+      rotation,
+    };
   };
 }

@@ -80,7 +80,10 @@ export namespace ropeSupport {
     const step: number = stepRead.value * arm;
     // The default descent bound, read where a descent without a stated bound
     // takes it.
-    let descentRead: IAutoMovieMotionHumanDefault.INumbered | undefined;
+    const descentRead: IAutoMovieMotionHumanDefault.INumbered | undefined =
+      p.kind === "descend" && p.speed === undefined
+        ? numbered("rope.descent")
+        : undefined;
     const floor: number = line.floor;
     const start: number = floor + measure.shoulderHeight + 0.5 * arm;
     function entered(link: string): IAutoMovieVector3 {
@@ -109,8 +112,7 @@ export namespace ropeSupport {
     const holds: ropeHolds.IOn = ropeHolds.on(context, p.rope, p.line);
     const atHeight: ReturnType<typeof ropeLine.prepareAtHeight> =
       ropeLine.prepareAtHeight(line);
-    const toBody: IAutoMovieVector3 = ropeHolds.toward(
-      line,
+    const toBody: IAutoMovieVector3 = ropeHolds.prepareToward(line)(
       context.entry.posture.root,
     );
     function hand(
@@ -228,7 +230,6 @@ export namespace ropeSupport {
       // upper hand passes the lower by a step downward and the lock is let
       // down below it, each move no faster than the bound, until the feet
       // reach the floor and the hands let go.
-      descentRead = p.speed === undefined ? numbered("rope.descent") : undefined;
       const speed: number = p.speed ?? descentRead!.value;
       if (speed <= 0)
         throw ropeLine.refusal(

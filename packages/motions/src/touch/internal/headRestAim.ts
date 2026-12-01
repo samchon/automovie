@@ -130,19 +130,25 @@ export namespace headRestAim {
       }).point;
     }
     const side: number = seated ? SEATED : kiss.ROLL;
+    const clamp: ReturnType<typeof prepareClamp> = prepareClamp(side);
+    const search: ReturnType<typeof prepareSearch> = prepareSearch(
+      region,
+      side,
+      clamp,
+    );
     return {
       posed,
-      solve: (at: IAutoMovieVector3): ISolved => search(region, at, side),
+      solve: search,
       follow: (solved: ISolved): ((to: IAutoMovieVector3) => ISolved) => {
         const base: IAutoMovieVector3 = region(solved);
         const columns: IAutoMovieVector3[] = [0, 1, 2, 3].map(
           (k: number): IAutoMovieVector3 =>
             AutoMovieEngineVector3.subtract(region(nudged(solved, k, 1)), base),
         );
+        const step: ReturnType<typeof prepareStepped> = prepareStepped(columns);
         return (to: IAutoMovieVector3): ISolved => {
           const moved: ISolved = clamp(
-            stepped(solved, columns, AutoMovieEngineVector3.subtract(to, base)),
-            side,
+            step(solved, AutoMovieEngineVector3.subtract(to, base)),
           );
           return {
             ...moved,
@@ -154,69 +160,25 @@ export namespace headRestAim {
   }
 
   /*
-   * The coordinate search: the sagittal grid, the side lean, the side bend,
-   * then the grid and the bend again.
+   * Prepare the coordinate search: the sagittal grid, the side lean, the side
+   * bend, then the grid and the bend again.
+   * Parameter region: The head region's point of an aim.
+   * Parameter side: The most the trunk leans to a side, degrees.
+   * Parameter clamp: The angles held within their ranges.
+   * Returns: The reader of the angles that bring the region nearest a point,
+   * with the miss.
    */
-  function search(
+  function prepareSearch(
     region: (s: ISolved) => IAutoMovieVector3,
-    at: IAutoMovieVector3,
     side: number,
-  ): ISolved {
-    // Every candidate is held within the ranges before it is scored.
-    function scored(s: ISolved): ISolved {
-      const held: ISolved = clamp(s, side);
-      return {
-        ...held,
-        miss: AutoMovieEngineVector3.distance(region(held), at),
-      };
-    }
-    function least(candidates: readonly ISolved[]): ISolved {
-      return candidates
-        .map(scored)
-        .reduce((a: ISolved, b: ISolved): ISolved => (b.miss < a.miss ? b : a));
-    }
-    function span(from: number, to: number, step: number): number[] {
-      const out: number[] = [];
-      for (let v: number = from; v <= to + 1e-9; v += step) out.push(v);
-      return out;
-    }
-    function sagittal(s: ISolved): ISolved {
-      const coarse: ISolved = least([
-        s,
-        ...span(-10, 45, 5).flatMap((pitch: number): ISolved[] =>
-          span(-30, 45, 5).map(
-            (flexion: number): ISolved => ({ ...s, pitch, flexion }),
-          ),
-        ),
-      ]);
-      return least([
-        coarse,
-        ...span(coarse.pitch - 4, coarse.pitch + 4, 1).flatMap(
-          (pitch: number): ISolved[] =>
-            span(coarse.flexion - 4, coarse.flexion + 4, 1).map(
-              (flexion: number): ISolved => ({ ...coarse, pitch, flexion }),
-            ),
-        ),
-      ]);
-    }
-    function lateral(s: ISolved): ISolved {
-      return least([
-        s,
-        ...span(-TILT, TILT, 2).map(
-          (tilt: number): ISolved => ({ ...s, tilt }),
-        ),
-      ]);
-    }
-    function leaning(s: ISolved): ISolved {
-      return least([
-        s,
-        ...span(-side, side, 1).map(
-          (roll: number): ISolved => ({ ...s, roll }),
-        ),
-      ]);
-    }
-    // The forward and the side lean together on a coarse grid first, so the
-    // search does not settle on a forward lean that a side lean would beat.
+    clamp: (s: ISolved) => ISolved,
+  ): (at: IAutoMovieVector3) => ISolved {
+    // The grids the search walks, which no point changes.
+    const pitches: readonly number[] = span(-10, 45, 5);
+    const flexions: readonly number[] = span(-30, 45, 5);
+    const tilts: readonly number[] = span(-TILT, TILT, 2);
+    const rolls: readonly number[] = span(-side, side, 1);
+    const coarseRolls: readonly number[] = span(-side, side, 5);
     const neutral: ISolved = {
       pitch: 0,
       roll: 0,
@@ -225,16 +187,75 @@ export namespace headRestAim {
       tilt: 0,
       miss: Infinity,
     };
-    let best: ISolved = least(
-      span(-10, 45, 5).flatMap((pitch: number): ISolved[] =>
-        span(-side, side, 5).map(
-          (roll: number): ISolved => ({ ...neutral, pitch, roll }),
+    return (at: IAutoMovieVector3): ISolved => {
+      // Every candidate is held within the ranges before it is scored.
+      function scored(s: ISolved): ISolved {
+        const held: ISolved = clamp(s);
+        return {
+          ...held,
+          miss: AutoMovieEngineVector3.distance(region(held), at),
+        };
+      }
+      function least(candidates: readonly ISolved[]): ISolved {
+        return candidates
+          .map(scored)
+          .reduce((a: ISolved, b: ISolved): ISolved =>
+            b.miss < a.miss ? b : a,
+          );
+      }
+      function sagittal(s: ISolved): ISolved {
+        const coarse: ISolved = least([
+          s,
+          ...pitches.flatMap((pitch: number): ISolved[] =>
+            flexions.map(
+              (flexion: number): ISolved => ({ ...s, pitch, flexion }),
+            ),
+          ),
+        ]);
+        return least([
+          coarse,
+          ...span(coarse.pitch - 4, coarse.pitch + 4, 1).flatMap(
+            (pitch: number): ISolved[] =>
+              span(coarse.flexion - 4, coarse.flexion + 4, 1).map(
+                (flexion: number): ISolved => ({ ...coarse, pitch, flexion }),
+              ),
+          ),
+        ]);
+      }
+      function lateral(s: ISolved): ISolved {
+        return least([
+          s,
+          ...tilts.map((tilt: number): ISolved => ({ ...s, tilt })),
+        ]);
+      }
+      function leaning(s: ISolved): ISolved {
+        return least([
+          s,
+          ...rolls.map((roll: number): ISolved => ({ ...s, roll })),
+        ]);
+      }
+      // The forward and the side lean together on a coarse grid first, so the
+      // search does not settle on a forward lean that a side lean would beat.
+      let best: ISolved = least(
+        pitches.flatMap((pitch: number): ISolved[] =>
+          coarseRolls.map(
+            (roll: number): ISolved => ({ ...neutral, pitch, roll }),
+          ),
         ),
-      ),
-    );
-    best = lateral(leaning(sagittal(lateral(best))));
-    best = lateral(leaning(sagittal(best)));
-    return lateral(leaning(sagittal(best)));
+      );
+      best = lateral(leaning(sagittal(lateral(best))));
+      best = lateral(leaning(sagittal(best)));
+      return lateral(leaning(sagittal(best)));
+    };
+  }
+
+  /*
+   * The values from a start to an end by a step.
+   */
+  function span(start: number, end: number, step: number): number[] {
+    const out: number[] = [];
+    for (let v: number = start; v <= end + 1e-9; v += step) out.push(v);
+    return out;
   }
 
   /*
@@ -249,14 +270,15 @@ export namespace headRestAim {
   }
 
   /*
-   * The damped least-squares step `J^T (J J^T + λ² I)^-1 e` on the degree
-   * columns.
+   * Prepare the damped least-squares step `J^T (J J^T + λ² I)^-1 e` on the
+   * degree columns.
+   * Parameter columns: The region's change per degree of each angle.
+   * Returns: The reader of the angles moved by the step, by the solved aim and
+   * the error to close.
    */
-  function stepped(
-    s: ISolved,
+  function prepareStepped(
     columns: readonly IAutoMovieVector3[],
-    error: IAutoMovieVector3,
-  ): ISolved {
+  ): (s: ISolved, error: IAutoMovieVector3) => ISolved {
     function row(v: IAutoMovieVector3): Triple {
       return [v.x, v.y, v.z];
     }
@@ -268,30 +290,37 @@ export namespace headRestAim {
           (i === j ? DAMPING * DAMPING : 0),
       ),
     );
-    const y: Triple = solve3(m, row(error));
-    const a: Angles = angles(s);
-    const v: number[] = a.map(
-      (x: number, k: number): number =>
-        x + J[k]![0] * y[0] + J[k]![1] * y[1] + J[k]![2] * y[2],
-    );
-    return withAngles(s, [v[0]!, v[1]!, v[2]!, v[3]!]);
+    const solve: ReturnType<typeof prepareSolve3> = prepareSolve3(m);
+    return (s: ISolved, error: IAutoMovieVector3): ISolved => {
+      const y: Triple = solve(row(error));
+      const a: Angles = angles(s);
+      const v: number[] = a.map(
+        (x: number, k: number): number =>
+          x + J[k]![0] * y[0] + J[k]![1] * y[1] + J[k]![2] * y[2],
+      );
+      return withAngles(s, [v[0]!, v[1]!, v[2]!, v[3]!]);
+    };
   }
 
   /*
-   * Cramer's rule for a symmetric positive definite 3 by 3 system.
+   * Prepare Cramer's rule for a symmetric positive definite 3 by 3 system.
+   * Parameter m: The system's rows.
+   * Returns: The reader of the solution by the right-hand side.
    */
-  function solve3(m: number[][], b: Triple): Triple {
+  function prepareSolve3(m: number[][]): (b: Triple) => Triple {
     const d: number = AutoMovieEngineMatrix3.determinantOfRows(m);
-    function column(k: number): number[][] {
-      return m.map((r: number[], i: number): number[] =>
-        r.map((v: number, j: number): number => (j === k ? b[i]! : v)),
-      );
-    }
-    return [
-      AutoMovieEngineMatrix3.determinantOfRows(column(0)) / d,
-      AutoMovieEngineMatrix3.determinantOfRows(column(1)) / d,
-      AutoMovieEngineMatrix3.determinantOfRows(column(2)) / d,
-    ];
+    return (b: Triple): Triple => {
+      function column(k: number): number[][] {
+        return m.map((r: number[], i: number): number[] =>
+          r.map((v: number, j: number): number => (j === k ? b[i]! : v)),
+        );
+      }
+      return [
+        AutoMovieEngineMatrix3.determinantOfRows(column(0)) / d,
+        AutoMovieEngineMatrix3.determinantOfRows(column(1)) / d,
+        AutoMovieEngineMatrix3.determinantOfRows(column(2)) / d,
+      ];
+    };
   }
 
   /*
@@ -309,19 +338,23 @@ export namespace headRestAim {
   }
 
   /*
-   * The angles held within the lean's, the neck's and the side bend's ranges.
+   * Prepare the angles held within the lean's, the neck's and the side bend's
+   * ranges.
+   * Parameter side: The most the trunk leans to a side, degrees.
+   * Returns: The reader of the held angles.
    */
-  function clamp(s: ISolved, side: number): ISolved {
-    function within(v: number, lo: number, hi: number): number {
-      return Math.min(hi, Math.max(lo, v));
-    }
-    return {
+  function prepareClamp(side: number): (s: ISolved) => ISolved {
+    return (s: ISolved): ISolved => ({
       ...s,
       pitch: within(s.pitch, -10, 45),
       roll: within(s.roll, -side, side),
       flexion: within(s.flexion, -30, 45),
       tilt: within(s.tilt, -TILT, TILT),
-    };
+    });
+  }
+
+  function within(v: number, lo: number, hi: number): number {
+    return Math.min(hi, Math.max(lo, v));
   }
 }
 

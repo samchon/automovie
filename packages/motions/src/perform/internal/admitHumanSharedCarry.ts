@@ -14,7 +14,7 @@ import type {
 
 import { HumanPerformanceHold } from "./HumanPerformanceHold";
 import { HumanPerformanceRead } from "./HumanPerformanceRead";
-import { readHumanGrips } from "./readHumanGrips";
+import { prepareReadHumanGrips } from "./readHumanGrips";
 import { refuseHumanSharedCarry } from "./refuseHumanSharedCarry";
 
 /*
@@ -39,7 +39,7 @@ export function admitHumanSharedCarry(
     for (const episode of sharedCarry) {
       for (const role of episode.roles) admitRole(self, episode, role);
       const grips: readonly IAutoMovieMotionHumanPerformanceState.IGrip[] =
-        readHumanGrips(self, episode.prop);
+        prepareReadHumanGrips(self, episode.prop)();
       if (
         grips.some(
           (grip: IAutoMovieMotionHumanPerformanceState.IGrip): boolean =>
@@ -66,13 +66,13 @@ export function admitHumanSharedCarry(
         segments.some((segment: IAutoMovieMotionHumanSegment): boolean =>
           segment.motion.launches.some(
             (launch: IAutoMovieMotionPropLaunch): boolean => {
-              const seconds: number = segment.start + launch.seconds;
+              const time: number = segment.start + launch.seconds;
               return (
                 launch.prop === episode.prop &&
-                segment.entryTime <= seconds &&
-                seconds <= segment.end &&
-                episode.from <= seconds &&
-                seconds < episode.to
+                segment.entryTime <= time &&
+                time <= segment.end &&
+                episode.from <= time &&
+                time < episode.to
               );
             },
           ),
@@ -129,46 +129,40 @@ function admitRole(
       episode,
       "play each named role through its complete grip and displayed verification",
     );
+  const { start, motion }: IAutoMovieMotionHumanSegment = segment;
+  const hand: "leftHand" | "rightHand" =
+    role.hand === "left" ? "leftHand" : "rightHand";
   const contacts: IAutoMovieMotionHumanPreparedContact[] =
-    segment.motion.contacts.filter(
+    motion.contacts.filter(
       (contact: IAutoMovieMotionHumanPreparedContact): boolean =>
         contact.kind === "grip" &&
-        contact.part === `${role.hand}Hand` &&
+        contact.part === hand &&
         contact.support.kind === "prop" &&
         contact.support.carries !== false &&
         contact.support.subject === episode.prop &&
         contact.support.point === role.handle &&
         sameSharedSecond(
-          Math.max(
-            segment.entryTime,
-            segment.start + contact.from * segment.motion.duration,
-          ),
+          Math.max(segment.entryTime, start + contact.from * motion.duration),
           role.from,
         ) &&
         sameSharedSecond(
-          Math.min(
-            segment.end,
-            segment.start + contact.to * segment.motion.duration,
-          ),
+          Math.min(segment.end, start + contact.to * motion.duration),
           role.to,
         ),
     );
   const cues: readonly ICue[] = [
-    { name: "gripClosed", seconds: role.from },
-    { name: "settled", seconds: episode.settled },
-    { name: "release", seconds: role.to },
+    { name: "gripClosed", time: role.from },
+    { name: "settled", time: episode.settled },
+    { name: "release", time: role.to },
   ];
   if (
     contacts.length !== 1 ||
     cues.some(
       (cue: ICue): boolean =>
-        segment.motion.events.filter(
+        motion.events.filter(
           (event: IAutoMovieMotionEvent): boolean =>
             event.name === cue.name &&
-            sameSharedSecond(
-              segment.start + event.share * segment.motion.duration,
-              cue.seconds,
-            ),
+            sameSharedSecond(start + event.share * motion.duration, cue.time),
         ).length !== 1,
     )
   )
@@ -197,7 +191,7 @@ interface ICue {
   /*
    * Its film second.
    */
-  seconds: number;
+  time: number;
 }
 
 const SHARED_CLOCK: number = 1e-9;

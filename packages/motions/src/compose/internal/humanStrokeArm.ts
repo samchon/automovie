@@ -24,7 +24,6 @@ import { humanFrameScope } from "../../authoring/internal/humanFrameScope";
 import { prepareHumanFrame } from "../../authoring/internal/prepareHumanFrame";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import type { IHumanTracePathTimed } from "./IHumanTracePathTimed";
 import type { HumanReachTrajectoryRead } from "./HumanReachTrajectoryRead";
 import { prepareHumanReachTrajectoryBlend } from "./humanReachTrajectoryBlend";
 import type { IHumanStrokeClock } from "./IHumanStrokeClock";
@@ -41,7 +40,10 @@ import { humanStrokeShared } from "./humanStrokeShared";
 import { humanStrokeSideOf } from "./humanStrokeSideOf";
 import { humanStrokeSwing } from "./humanStrokeSwing";
 import { humanStrokeTraceLoop } from "./humanStrokeTraceLoop";
-import { humanStrokeTraceTimed } from "./humanStrokeTraceTimed";
+import {
+  type IHumanStrokeTraceTimed,
+  prepareHumanStrokeTraceTimed,
+} from "./humanStrokeTraceTimed";
 
 /*
  * An arm's stroke as one trajectory hold. Refuses with `parameter` (axis
@@ -274,12 +276,8 @@ function prepareStrokeRead(
       // cycle's amplitude.
       const closed: IAutoMovieVector3[] = humanStrokeTraceLoop(context, stroke);
       const first: IAutoMovieVector3 = closed[0]!;
-      const uses: IAutoMovieMotionHumanDefault.IUse[] = [];
-      const timed: IHumanTracePathTimed = humanStrokeTraceTimed(
-        context,
-        closed,
-        uses,
-      );
+      const { timed, uses }: IHumanStrokeTraceTimed =
+        prepareHumanStrokeTraceTimed(context)(closed);
       const nominal: number = (props.end - props.start) / props.count;
       if (nominal < timed.duration)
         throw new AutoMovieMotionHumanRefusal({

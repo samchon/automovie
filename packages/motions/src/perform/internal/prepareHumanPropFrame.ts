@@ -135,6 +135,11 @@ export function prepareHumanPropFrame(
     prepareRefuseHumanMountCycle(subject);
   const guided: ReturnType<typeof prepareGuideHumanSharedCarry> =
     prepareGuideHumanSharedCarry(sharedCarry);
+  // The seconds a flight ends at.
+  const ends: readonly number[] = flights.flatMap(
+    ({ supersededAt }: IAutoMovieMotionHumanPropFlight.IFlight): number[] =>
+      supersededAt === undefined ? [] : [supersededAt],
+  );
   const flying: ReturnType<typeof prepareSelectHumanFlight<IFlown>> =
     prepareSelectHumanFlight<IFlown>(
       flights.map(
@@ -153,9 +158,13 @@ export function prepareHumanPropFrame(
     path: readonly IAutoMovieMotionHumanPerformanceState.IMountVisit[] = [],
   ): IAutoMovieRigidTransform => {
     refuse(t, path);
-    // A grip closing exactly at the second takes the prop only for a supplied
-    // pose used for aiming.
-    const has: IHumanCustody = custody(t, own !== undefined);
+    // A socket closing exactly at the second takes the prop only for a supplied
+    // pose used for aiming, a hand only from the flight it ends there.
+    const has: IHumanCustody = custody(
+      t,
+      own !== undefined,
+      ends.includes(t),
+    );
 
     // A launch after the latest grip's start sets the prop flying, and it
     // flies until a later grip takes it (a grip, then a worn bone,

@@ -83,21 +83,25 @@ export namespace ropeHolds {
    * where a hand closes round the rope from; straight up when the point lies
    * on the line.
    */
-  export function toward(
+  export function prepareToward(
     line: ropeLine.ILine,
-    point: IAutoMovieVector3,
-  ): IAutoMovieVector3 {
-    const d: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(point, line.low);
-    const across: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-      d,
-      AutoMovieEngineVector3.scale(
-        line.axis,
-        AutoMovieEngineVector3.dot(d, line.axis),
-      ),
-    );
-    return AutoMovieEngineVector3.length(across) > 1e-6
-      ? AutoMovieEngineVector3.normalize(across)
-      : UP;
+  ): (point: IAutoMovieVector3) => IAutoMovieVector3 {
+    return (point: IAutoMovieVector3): IAutoMovieVector3 => {
+      const d: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+        point,
+        line.low,
+      );
+      const across: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+        d,
+        AutoMovieEngineVector3.scale(
+          line.axis,
+          AutoMovieEngineVector3.dot(d, line.axis),
+        ),
+      );
+      return AutoMovieEngineVector3.length(across) > 1e-6
+        ? AutoMovieEngineVector3.normalize(across)
+        : UP;
+    };
   }
 
   /*
@@ -165,17 +169,33 @@ export namespace ropeHolds {
    * Returns: The stances with the intermediate ones, named `<name>Left`.
    */
   export function oneFootAtATime(steps: readonly IStep[]): IStep[] {
+    // Each stance's feet and the places they bear on, found once.
+    const lefts: (IAutoMovieMotionHumanBase.IHold | undefined)[] = steps.map(
+      (step: IStep): IAutoMovieMotionHumanBase.IHold | undefined =>
+        foot(step, "left"),
+    );
+    const rights: (IAutoMovieMotionHumanBase.IHold | undefined)[] = steps.map(
+      (step: IStep): IAutoMovieMotionHumanBase.IHold | undefined =>
+        foot(step, "right"),
+    );
+    const leftPlaces: (string | undefined)[] = lefts.map(
+      (hold: IAutoMovieMotionHumanBase.IHold | undefined): string | undefined =>
+        JSON.stringify(hold?.target),
+    );
+    const rightPlaces: (string | undefined)[] = rights.map(
+      (hold: IAutoMovieMotionHumanBase.IHold | undefined): string | undefined =>
+        JSON.stringify(hold?.target),
+    );
     const out: IStep[] = [];
     steps.forEach((step: IStep, i: number): void => {
       const before: IStep | undefined = steps[i - 1];
-      const right: IAutoMovieMotionHumanBase.IHold | undefined =
-        before === undefined ? undefined : foot(before, "right");
+      const right: IAutoMovieMotionHumanBase.IHold | undefined = rights[i - 1];
       if (
         before !== undefined &&
         right !== undefined &&
-        foot(step, "left") !== undefined &&
-        !same(foot(before, "left"), foot(step, "left")) &&
-        !same(right, foot(step, "right"))
+        lefts[i] !== undefined &&
+        leftPlaces[i - 1] !== leftPlaces[i] &&
+        rightPlaces[i - 1] !== rightPlaces[i]
       )
         out.push({
           ...step,
@@ -208,16 +228,6 @@ function foot(
     (hold: IAutoMovieMotionHumanBase.IHold): boolean =>
       hold.effector.type === "foot" && hold.effector.side === side,
   );
-}
-
-/*
- * Whether two holds bear on the same place.
- */
-function same(
-  a: IAutoMovieMotionHumanBase.IHold | undefined,
-  b: IAutoMovieMotionHumanBase.IHold | undefined,
-): boolean {
-  return JSON.stringify(a?.target) === JSON.stringify(b?.target);
 }
 
 /*

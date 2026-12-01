@@ -174,7 +174,7 @@ export namespace prepareMountHang {
   ): IAutoMovieAffordance | undefined {
     let found: IAutoMovieAffordance | undefined = articulation(
       affordances,
-      affordances.find((a: IAutoMovieAffordance): boolean => a.id === tread)?.rides,
+      declared(affordances, tread)?.rides,
     );
     while (
       found !== undefined &&
@@ -231,6 +231,18 @@ function articulation(
   id: string | undefined,
 ): IAutoMovieAffordance | undefined {
   const found: IAutoMovieAffordance | undefined =
-    id === undefined ? undefined : affordances.find((a: IAutoMovieAffordance): boolean => a.id === id);
+    id === undefined ? undefined : declared(affordances, id);
   return found?.kind === "hinge" ? found : undefined;
+}
+
+/*
+ * The affordance last declared under an id, as a keyed table of them returned.
+ */
+function declared(
+  affordances: readonly IAutoMovieAffordance[],
+  id: string,
+): IAutoMovieAffordance | undefined {
+  for (let i: number = affordances.length - 1; i >= 0; --i)
+    if (affordances[i]!.id === id) return affordances[i];
+  return undefined;
 }
