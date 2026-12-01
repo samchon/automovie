@@ -66,7 +66,8 @@ export function prepareWalkReachSwing(
         m.thigh *
         m.shank *
         Math.cos(((bounds.knee + prepareWalkReachSwing.EASE) * Math.PI) / 180),
-  );  const extensionAt: number = (bounds.extension * Math.PI) / 180;
+  );
+  const extensionAt: number = (bounds.extension * Math.PI) / 180;
   const sideAt: number = Math.tan((bounds.side * Math.PI) / 180);
   const behind: ReturnType<typeof walkLeg.prepareBehind> =
     walkLeg.prepareBehind(body);
@@ -447,7 +448,11 @@ export namespace prepareWalkReachSwing {
    * A span carried smoothly to a limit: unchanged up to `from`, then the
    * exponential approach `limit - w exp(-(d - from) / w)` with `w = limit -
    * from`, which meets the identity there with the same value and slope and
-   * never passes the limit, so the reached point's velocity never jumps.
+   * never passes the limit, so the reached point's velocity never jumps. It is
+   * the soft reach of ozz-animation's two-bone IK (ozz-animation 744eb9d,
+   * `src/animation/runtime/ik_two_bone_job.cc`, `SoftenTarget`: `da + ds - ds
+   * ratio` with `alpha = (d - da) / ds`), with the exponential its `ratio`
+   * approximates by `3^4 / (alpha + 3)^4`.
    * Parameter d: The asked span, metres.
    * Parameter from: Where saturation begins, metres, below `limit`.
    * Parameter limit: The span never passed, metres.

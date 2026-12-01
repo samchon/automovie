@@ -276,10 +276,12 @@ export namespace walkFootStance {
    * forefoot rocker's start; and where an opening raised stance has risen onto
    * its ball. At each the scheduled pitch comes to rest or sets off, so a
    * course through the stance's two ends alone would carry the pitch across a
-   * pivot it no longer turns about.
+   * pivot it no longer turns about. A raised stance whose push is shallower
+   * than its held heel keeps its pitch from the forefoot rocker's start; that
+   * knot then only breaks a constant stretch, so the instants do not depend on
+   * the push.
    * Parameter strike: Its strike, seconds, or `-Infinity` for the opening stance.
    * Parameter toeOff: Its toe-off, seconds, or `Infinity` for the closing stance.
-   * Parameter push: Its toe-off pitch, degrees, negative toes down.
    * Parameter typical: The gait's cruising stance, seconds.
    * Parameter raised: How far the heel is held up, degrees; 0 for a flat foot.
    * Parameter backward: Whether the stance is a backward step's.
@@ -289,7 +291,6 @@ export namespace walkFootStance {
   export function instants(
     strike: number,
     toeOff: number,
-    push: number,
     typical: number,
     raised: number,
     backward: boolean,

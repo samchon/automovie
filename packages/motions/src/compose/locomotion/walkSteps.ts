@@ -502,7 +502,6 @@ export namespace walkSteps {
       swing,
       lag,
       first,
-      last,
       front,
       progress,
       along$,

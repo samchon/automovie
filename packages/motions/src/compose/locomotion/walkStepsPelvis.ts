@@ -47,7 +47,6 @@ export function walkStepsPelvis(
     swing,
     lag,
     first,
-    last,
     front,
     progress,
     along$,
@@ -245,11 +244,6 @@ export namespace walkStepsPelvis {
      * The first toe-off, seconds.
      */
     first: number;
-
-    /*
-     * The last heel strike, seconds.
-     */
-    last: number;
 
     /*
      * The footfalls taken in place at the end (`walkSteps`); none when absent.

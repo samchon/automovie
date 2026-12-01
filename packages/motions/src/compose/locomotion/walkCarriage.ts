@@ -57,7 +57,8 @@ export function walkCarriage(
     times.push(s);
     const next: number = footfalls[i + 1] ?? duration;
     times.push((s + next) / 2);
-  });  return HumanArmSwing.carriage(
+  });
+  return HumanArmSwing.carriage(
     body,
     times,
     posture,

@@ -50,20 +50,20 @@ export async function test_motions_actions_walk_foot_rockers(): Promise<void> {
   // 1. A walking stance.
   TestValidator.predicate(
     "a walking stance hands over at its heel rocker's end and push's start",
-    same(walkFootStance.instants(1, 2, -40, 1, 0, false, 1), [1.12, 1.5]),
+    same(walkFootStance.instants(1, 2, 1, 0, false, 1), [1.12, 1.5]),
   );
 
   // 2. A raised cruising stance.
   TestValidator.predicate(
     "a raised stance hands over only to its push",
-    same(walkFootStance.instants(1, 1.2, -55, 0.2, 20, false, 0.2), [1.1]),
+    same(walkFootStance.instants(1, 1.2, 0.2, 20, false, 0.2), [1.1]),
   );
 
   // 3. A raised opening stance.
   TestValidator.predicate(
     "an opening raised stance rises, then pushes",
     same(
-      walkFootStance.instants(-Infinity, 0.5, -55, 0.2, 20, false, 0.2),
+      walkFootStance.instants(-Infinity, 0.5, 0.2, 20, false, 0.2),
       [walkFootStance.RISE, 0.4],
     ),
   );
@@ -80,7 +80,7 @@ export async function test_motions_actions_walk_foot_rockers(): Promise<void> {
         SECONDS,
       ) &&
       same(
-        walkFootStance.instants(2, Infinity, -55, 0.15, 20, false, landing),
+        walkFootStance.instants(2, Infinity, 0.15, 20, false, landing),
         [flatAt],
       ),
   );

@@ -447,7 +447,6 @@ export namespace walkStepFoot {
         ...walkFootStance.instants(
           strike,
           toeOff,
-          next?.push ?? -PUSH,
           typical,
           raised,
           (previous ?? next)?.backward === true,
