@@ -79,13 +79,12 @@ import type { IAutoMovieMotionHumanFoot } from "@automovie/interface";
   const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
     body,
     resolveHumanPosture(body, from).pose,
-    undefined,
     names,
   );
   const intended: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
     preferred === from
       ? bones
-      : poseBones(body, resolveHumanPosture(body, preferred).pose, undefined, names);
+      : poseBones(body, resolveHumanPosture(body, preferred).pose, names);
   return feet.map((foot: IHeel): IAutoMovieMotionHumanBodyFitTypes.ITarget => {
     const heel: IAutoMovieVector3 =
       AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePoint(

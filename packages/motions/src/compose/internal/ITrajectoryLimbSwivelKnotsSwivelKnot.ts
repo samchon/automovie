@@ -12,18 +12,18 @@ export interface ITrajectoryLimbSwivelKnotsSwivelKnot {
   /*
    * Each fitted limb's seed.
    */
-  seeds: ReadonlyMap<AutoMovieHumanLimb, IAutoMovieSwivelSeed>;
+  seeds: Readonly<Partial<Record<AutoMovieHumanLimb, IAutoMovieSwivelSeed>>>;
 
   /*
    * The traced limbs the plan writes a goal for at this second; unknown for
    * the entered knot.
    */
-  held?: ReadonlySet<AutoMovieHumanLimb>;
+  held?: readonly AutoMovieHumanLimb[];
 
   /*
    * Every other limb's seed the knot's resolve reported (a leg on its goal),
    * which the next knot continues and no second between knots reads; none for
    * the entered knot.
    */
-  fits?: ReadonlyMap<AutoMovieHumanLimb, IAutoMovieSwivelSeed>;
+  fits?: Readonly<Partial<Record<AutoMovieHumanLimb, IAutoMovieSwivelSeed>>>;
 }

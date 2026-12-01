@@ -31,15 +31,13 @@ export function humanToesOnFloorRow(
     write: (
       posture: IAutoMovieMotionHumanPosture,
       t: number,
-      before?: Parameters<IAutoMovieMotionHumanPrimitive["write"]>[2],
-      resolution?: Parameters<IAutoMovieMotionHumanPrimitive["write"]>[3],
-      projection?: Parameters<IAutoMovieMotionHumanPrimitive["write"]>[4],
+      before?: ((seconds: number) => IAutoMovieMotionHumanPosture),
+      projection?: IAutoMovieMotionHumanPosture.Projection,
     ): IAutoMovieMotionHumanPosture => {
       const written: IAutoMovieMotionHumanPosture = leg.write(
         posture,
         t,
         before,
-        resolution,
         projection,
       );
       const goal: IAutoMovieHumanLimbGoal | undefined =

@@ -96,10 +96,8 @@ export function handToFaceRegion(
             lateral ? posture : { ...posture, limbs: {} },
             undefined,
             undefined,
-            undefined,
             asked,
           ).pose,
-          undefined,
           asked,
         ));
       }

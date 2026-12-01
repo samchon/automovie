@@ -20,7 +20,7 @@ export namespace IAutoMoviePlanPhysicalRootSupportTargets {
     /**
      * Joint coordinates already owned by a simultaneous balance posture task.
      * Only disjoint endpoint chains are fitted here.
-     */ excluded?: ReadonlySet<string>;
+     */ excluded?: readonly string[];
   }
 
   /** The root object of {@link IInput}. */

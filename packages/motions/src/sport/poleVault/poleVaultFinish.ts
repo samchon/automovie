@@ -6,8 +6,9 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
-  AutoMovieHumanSide,
   AutoMovieHumanoidBone,
+  AutoMovieHumanSide,
+  AutoMovieMotionHumanChannel,
   IAutoMovieMotionEvent,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
@@ -25,7 +26,6 @@ import type {
   IAutoMovieResolvedBone,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
-  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 import { WorkoutSupport } from "../../exercise/workout/WorkoutSupport";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
@@ -196,17 +196,12 @@ export function poleVaultFinish(
   const down: number =
     material?.seconds ??
     ((): number => {
-      const [floorResolution, floorProjection]: [
-        IAutoMoviePoseResolution,
-        IAutoMovieMotionHumanPosture.Projection,
-      ] = [
-        AutoMovieEngineKinematics.preparePoseResolution(),
-        body.projection,
-      ];
+      const floorProjection: IAutoMovieMotionHumanPosture.Projection =
+        body.projection;
       const readLowest: ReturnType<typeof GymnasticsFlight.prepareLowest> =
         GymnasticsFlight.prepareLowest(body);
       function lowest(t: number): number {
-        return readLowest(flying(t), floorResolution, floorProjection);
+        return readLowest(flying(t), floorProjection);
       }
       const releaseLowest: number = lowest(0);
       if (releaseLowest <= surface)
@@ -367,15 +362,14 @@ export function poleVaultFinish(
     base: { kind: "lying" },
     posture: (
       t: number,
-      _channels?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[1],
-      resolution?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[2],
-      projection?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[3],
+      _channels?: readonly AutoMovieMotionHumanChannel[],
+      projection?: IAutoMovieMotionHumanPosture.Projection,
     ): IAutoMovieMotionHumanPosture => {
       const s: number = Math.min(duration, Math.max(0, t));
-      if (s <= off) return pushing(s, resolution, projection);
+      if (s <= off) return pushing(s, projection);
       if (s < release) return swinging(s - off);
       if (s < touchdown) return flying(s - release);
-      return landing(s - touchdown, resolution, projection);
+      return landing(s - touchdown, projection);
     },
   };
 }
@@ -481,8 +475,7 @@ export namespace poleVaultFinish {
      */
     pushing: (
       t: number,
-      resolution?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[2],
-      projection?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[3],
+      projection?: IAutoMovieMotionHumanPosture.Projection,
     ) => IAutoMovieMotionHumanPosture;
   }
 }

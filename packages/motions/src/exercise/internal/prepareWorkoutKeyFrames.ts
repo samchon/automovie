@@ -5,11 +5,9 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMoviePose,
   IAutoMovieResolvedBone,
-  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
 import { poseBones } from "../../posture/internal/poseBones";
-import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { ExerciseKey } from "./ExerciseKey";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
@@ -33,8 +31,6 @@ export function prepareWorkoutKeyFrames(
 ): (
   key: IAutoMovieMotionHumanExerciseKey.IKey,
 ) => IPrepareWorkoutKeyFramesResult2 {
-  const resolution: IAutoMoviePoseResolution.Getter =
-    prepareHumanPoseResolution();
   const projection: IAutoMovieMotionHumanPosture.Projection =
     body.projection;
   const frames: IHumanPoseBones | undefined =
@@ -43,13 +39,13 @@ export function prepareWorkoutKeyFrames(
     key: IAutoMovieMotionHumanExerciseKey.IKey,
   ): IPrepareWorkoutKeyFramesResult2 => {
     const posture: IAutoMovieMotionHumanPosture = ExerciseKey.posed(key, 0);
-    const pose: IAutoMoviePose = resolveHumanPosture(body, posture, undefined, undefined, resolution).pose;
+    const pose: IAutoMoviePose = resolveHumanPosture(body, posture, undefined, undefined).pose;
     return {
       posture,
       bones:
         frames === undefined
-          ? poseBones(body, pose, resolution())
-          : frames(pose, resolution()),
+          ? poseBones(body, pose)
+          : frames(pose),
     };
   };
 }

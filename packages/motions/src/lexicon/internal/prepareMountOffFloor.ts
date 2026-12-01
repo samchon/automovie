@@ -10,11 +10,9 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieSwivelSeed,
   IAutoMovieVector3,
-  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
 import { HUMAN_ARM_TRAJECTORY_STEP } from "../../compose/internal/HUMAN_ARM_TRAJECTORY_STEP";
-import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
@@ -56,8 +54,6 @@ export function prepareMountOffFloor(
     rest.point,
     AutoMovieEngineQuaternion.rotateVector(rest.rotation!, contact),
   );
-  const resolution: IAutoMoviePoseResolution.Getter =
-    prepareHumanPoseResolution();
   const readFoot: IHumanPoseBones = preparePoseBones(
     body,
     new Set<AutoMovieHumanoidBone>([foot]),
@@ -90,7 +86,6 @@ export function prepareMountOffFloor(
           : {
               [limb]: { ...previous, tolerance: AutoMovieEngineHingedArmSwivel.RESOLUTION },
             },
-        resolution,
       );
     const joints: IAutoMovieMotionHumanPosture["joints"] = {};
     for (const joint of placed.pose.joints)
@@ -104,7 +99,7 @@ export function prepareMountOffFloor(
     // achieved swivel from the real joints instead of keeping the old seed.
     knots.push({
       bend: asked.bend,
-      rotation: readFoot(placed.pose, resolution()).get(foot)!.worldRotation,
+      rotation: readFoot(placed.pose).get(foot)!.worldRotation,
       seed: readHumanLimbSeed(body, placed.pose, limb),
       joints,
     });

@@ -75,7 +75,6 @@ export function prepareCoupledMount(
   const hips = poseBones(
     body,
     source,
-    undefined,
     new Set<AutoMovieHumanoidBone>(
       treads.flatMap<AutoMovieHumanoidBone>(({ side, candidate }) => [
         `${side}UpperLeg`,
@@ -252,7 +251,6 @@ export function prepareCoupledMount(
   const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
     body,
     shown,
-    undefined,
     subjectBones,
   );
   const pelvisFrame: IAutoMovieRigidTransform = {

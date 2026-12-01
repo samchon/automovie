@@ -35,11 +35,11 @@ export function bendReleasedFingers(
     reads: ["root", "trunk", `${side}Arm`, `${side}Hand`],
     from: 0,
     to,
-    write: (shown, seconds, _before, resolution, projection) => {
+    write: (shown, seconds, _before, projection) => {
       const w = weight(seconds);
       const joints = { ...shown.joints };
       if (travel * (1 - w) <= body.measure.hand) {
-        const pose = resolveHumanPosture(body, shown, undefined, {}, resolution, handOnly).pose;
+        const pose = resolveHumanPosture(body, shown, undefined, {}, handOnly).pose;
         const hand = HumanHand.frame(
           body,
           readWrist(pose),

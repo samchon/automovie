@@ -9,7 +9,6 @@ import type {
 
 import { resolveHumanTrunk } from "./resolveHumanTrunk";
 import { HUMAN_BONES_CHEST } from "../../posture/internal/HUMAN_BONES_CHEST";
-import type { IHumanPlacedFK } from "./IHumanPlacedFK";
 
 /*
  * Prepare a fixed chest frame for several points carried with a movement.
@@ -24,12 +23,10 @@ export function humanPlacedCarryFrom(
   standing: IAutoMovieMotionHumanPosture,
 ): (
   posture: IAutoMovieMotionHumanPosture,
-  resolution?: IHumanPlacedFK,
 ) => (point: IAutoMovieVector3) => IAutoMovieVector3 {
   const from: IAutoMovieResolvedBone = resolveHumanTrunk(
     body,
     standing,
-    undefined,
     undefined,
     HUMAN_BONES_CHEST,
   ).get("chest")!;
@@ -37,13 +34,11 @@ export function humanPlacedCarryFrom(
     AutoMovieEngineQuaternion.inverse(from.worldRotation);
   return (
     posture: IAutoMovieMotionHumanPosture,
-    resolution?: IHumanPlacedFK,
   ): ((point: IAutoMovieVector3) => IAutoMovieVector3) => {
     const to: IAutoMovieResolvedBone = resolveHumanTrunk(
       body,
       posture,
       undefined,
-      resolution,
       HUMAN_BONES_CHEST,
     ).get("chest")!;
     const rotation: IAutoMovieQuaternion =

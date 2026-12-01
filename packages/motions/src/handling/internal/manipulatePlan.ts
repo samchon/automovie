@@ -109,7 +109,6 @@ export function manipulatePlan(
             posed,
             undefined,
             {},
-            undefined,
             bones,
           ).pose,
         ).get(handBone)!;

@@ -1,5 +1,6 @@
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 import type { IAutoMovieContactReceipt } from "./IAutoMovieContactReceipt";
+import type { IAutoMovieEntry } from "../core/IAutoMovieEntry";
 
 /**
  * Measured impulse contributions and caller-owned mutable contact-episode
@@ -75,17 +76,17 @@ export namespace IAutoMovieRecordPhysicalContact {
     contacts: IAutoMovieContactReceipt[];
 
     /**
-     * Mutable canonical-pair episode Map; new and returned receipts share
+     * Mutable canonical-pair episode list; new and returned receipts share
      * identity with contacts entries.
      */
-    active: Map<string, IAutoMovieContactReceipt>;
+    active: IAutoMovieEntry<string, IAutoMovieContactReceipt>[];
 
     /**
-     * Mutable set of pair keys touched in the caller's collection window;
+     * Mutable list of the pair keys touched in the caller's collection window;
      * simulation accumulates all native substeps of one cached interval before
      * retiring absent episodes.
      */
-    found: Set<string>;
+    found: string[];
   }
 
   /** The appliedImpulse object of {@link IInput}. */

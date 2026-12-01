@@ -1,8 +1,8 @@
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
-import type { IAutoMovieResolvedBone } from "../pose/IAutoMovieResolvedBone";
 import type { AutoMovieHumanoidBone } from "../skeleton/AutoMovieHumanoidBone";
 import type { IAutoMovieMotionHumanBody } from "./IAutoMovieMotionHumanBody";
 import type { IAutoMovieHumanLimbGoal } from "./IAutoMovieHumanLimbGoal";
+import type { IAutoMovieResolvedBones } from "../pose/IAutoMovieResolvedBones";
 
 /**
  * The borne body of a coupled carry placed on its bearer: the carry's key
@@ -43,7 +43,7 @@ export namespace IAutoMovieMotionHumanCarriedCouplingPose {
     body: IAutoMovieMotionHumanBody;
 
     /** Its displayed bones at the instant. */
-    bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>;
+    bones: IAutoMovieResolvedBones;
   }
 
   /**

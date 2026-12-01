@@ -1,5 +1,6 @@
 import type {
   AutoMovieHumanoidBone,
+  AutoMovieMotionHumanChannel,
   IAutoMovieMotionEvent,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanBody,
@@ -154,9 +155,8 @@ export namespace SwimStroke {
      */
     const posture: IAutoMovieMotionHumanActionPlan["posture"] = (
       seconds: number,
-      _channels?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[1],
-      resolution?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[2],
-      projection?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[3],
+      _channels?: readonly AutoMovieMotionHumanChannel[],
+      projection?: IAutoMovieMotionHumanPosture.Projection,
     ): IAutoMovieMotionHumanPosture => {
       const t: number = Math.min(duration, Math.max(0, seconds));
       let within: number = t - Math.floor(t / period) * period;
@@ -190,7 +190,6 @@ export namespace SwimStroke {
           z: props.entry.root.z + along.z * speed * t,
         },
         HIP_BONES,
-        resolution,
         projection,
       );
     };

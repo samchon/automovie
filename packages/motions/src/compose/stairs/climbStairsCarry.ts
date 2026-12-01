@@ -18,7 +18,6 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
-  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
 import { HumanSupportCarry } from "../../carrier/internal/HumanSupportCarry";
@@ -161,14 +160,12 @@ export function climbStairsCarry(
     posture: (
       seconds: number,
       channels?: readonly AutoMovieMotionHumanChannel[],
-      resolution?: IAutoMoviePoseResolution.ISource,
-      projection?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[3],
+      projection?: IAutoMovieMotionHumanPosture.Projection,
     ): IAutoMovieMotionHumanPosture => {
       const at: number = Math.max(0, Math.min(duration, seconds));
       const made: IAutoMovieMotionHumanPosture = plan.posture(
         seconds,
         channels,
-        resolution,
         projection,
       );
       const share: number = at / duration;

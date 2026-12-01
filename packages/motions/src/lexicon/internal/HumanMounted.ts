@@ -233,7 +233,6 @@ function plan(context: Context): IAutoMovieMotionHumanActionPlan {
     posture: (
       at: number,
       _channels,
-      resolution,
       projection,
     ): IAutoMovieMotionHumanPosture => {
       const time: number = Math.max(0, Math.min(clock.duration, at));
@@ -352,7 +351,6 @@ function plan(context: Context): IAutoMovieMotionHumanActionPlan {
             grip,
             taken,
             grips.closures[side] ?? {},
-            resolution,
             projection,
           );
         limbs[`${side}Arm`] = hold.arm;

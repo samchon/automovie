@@ -1,8 +1,13 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
-import type { AutoMovieHumanoidBone, IAutoMovieMotionHumanBodyFitTypes, IAutoMovieMotionHumanFitGoals, IAutoMovieMotionHumanPosture, IAutoMovieVector3, IAutoMoviePoseResolution } from "@automovie/interface";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieMotionHumanBodyFitTypes,
+  IAutoMovieMotionHumanFitGoals,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 import { HumanFitBalance } from "./HumanFitBalance";
 import { HumanFloorReading } from "./HumanFloorReading";
-import { prepareHumanPoseResolution } from "./prepareHumanPoseResolution";
 import type { IHumanFitPairsPair } from "./IHumanFitPairsPair";
 import type { IHumanFitPairsGap } from "./IHumanFitPairsGap";
 import { humanFitPairGap } from "./humanFitPairGap";
@@ -46,8 +51,6 @@ export function HumanBodyFitMerit(
   const n: number = variables.length;
   const BAND: number = HUMAN_BODY_FIT_BAND;
   const MM: number = HUMAN_BODY_FIT_MM;
-  const resolution: IAutoMoviePoseResolution.Getter =
-    prepareHumanPoseResolution();
 
   // The points the named bearing parts bear on at a reading: each of their
   // support candidates within the bearing margin of the part's lowest,
@@ -85,7 +88,6 @@ export function HumanBodyFitMerit(
       written,
       bearing,
       targets,
-      resolution,
     );
     const measured: IHumanBodyFitRowsReading = {
       ...r,

@@ -11,7 +11,6 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPropReader,
   IAutoMoviePose,
-  IAutoMoviePoseResolution,
   IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
@@ -253,11 +252,10 @@ export namespace HumanMountedFrame {
       posture: (
         seconds: number,
         channels?: readonly AutoMovieMotionHumanChannel[],
-        resolution?: IAutoMoviePoseResolution.ISource,
         projection?: (pose: IAutoMoviePose) => IAutoMoviePose,
       ): IAutoMovieMotionHumanPosture =>
         move(
-          plan.posture(seconds, channels, resolution, projection),
+          plan.posture(seconds, channels, projection),
           carrier(start + seconds),
           LOCAL,
         ),
@@ -268,11 +266,10 @@ export namespace HumanMountedFrame {
       posture: (
         seconds: number,
         channels?: readonly AutoMovieMotionHumanChannel[],
-        resolution?: IAutoMoviePoseResolution.ISource,
         projection?: (pose: IAutoMoviePose) => IAutoMoviePose,
       ): IAutoMovieMotionHumanPosture =>
         move(
-          laid.posture(seconds, channels, resolution, projection),
+          laid.posture(seconds, channels, projection),
           LOCAL,
           carrier(start + seconds),
         ),

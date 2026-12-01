@@ -8,7 +8,6 @@ import type {
   IAutoMovieMotionHumanColliders,
   IAutoMoviePose,
   IAutoMovieResolvedBone,
-  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuditTangle } from "../../audit/internal/AutoMovieMotionHumanAuditTangle";
@@ -38,8 +37,6 @@ import { HumanArmOvershoot } from "./HumanArmOvershoot";
  * absent.
  * Parameter baseline: What each of the two readings may keep, degrees; none when
  * absent.
- * Parameter operation: The synchronous evaluation's FK reader, whose conversions
- * the preparation shares; a private one when absent.
  * Parameter read: The pose's bones and placed segments, where the caller holds them
  * for this very pose's values (`HumanArmSwing.of`'s second arm, posed as the
  * first left it); read here when absent.
@@ -58,7 +55,6 @@ export function prepareHumanArmRoom(
     forearm: 0,
     segments: 0,
   },
-  operation?: IAutoMoviePoseResolution,
   read?: IPrepareHumanArmRoomRead,
   threshold?: number,
 ): (
@@ -90,7 +86,7 @@ export function prepareHumanArmRoom(
 
   // The body as the pose puts it, read and placed once.
   const base: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
-    read?.bones ?? poseBones(body, pose, operation);
+    read?.bones ?? poseBones(body, pose);
   const placed: IAutoMovieMotionHumanColliders.IPlaced[] =
     read?.placed ?? HumanColliderPlacement(body, base);
   const slots: number[] = [];
@@ -103,7 +99,7 @@ export function prepareHumanArmRoom(
     prepareHumanCollidersPlaced(body, moved);
   const fixed: ReturnType<
     IAutoMovieMotionHumanBody["poseResolution"]["preparePose"]
-  > = body.poseResolution.preparePose(pose, moved, operation);
+  > = body.poseResolution.preparePose(pose, moved);
   const other: readonly AutoMovieHumanSide[] = [
     side === "left" ? "right" : "left",
   ];

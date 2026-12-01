@@ -1,6 +1,6 @@
 import type {
-  AutoMovieHumanSide,
   AutoMovieHumanoidBone,
+  AutoMovieHumanSide,
   AutoMovieMotionHumanActionName,
   AutoMovieMotionHumanChannel,
   IAutoMovieMotionEvent,
@@ -233,7 +233,6 @@ export namespace gesture {
       base: IAutoMovieMotionHumanPosture,
       seconds: number,
       side: AutoMovieHumanSide,
-      resolution?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[2],
     ): gestureStroke.IInput {
       const point: IAutoMovieVector3 | undefined = target(seconds);
       return {
@@ -244,7 +243,6 @@ export namespace gesture {
         extent,
         ...(geometry[side] === undefined ? {} : { prepared: geometry[side] }),
         ...(bent === undefined ? {} : { bend: bent }),
-        ...(resolution === undefined ? {} : { resolution }),
         ...(point === undefined ? {} : { target: point }),
         ...(source === undefined || travel === undefined
           ? {}

@@ -1,5 +1,14 @@
 import { AutoMovieEngineKinematics, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { AutoMovieHumanoidBone, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanExerciseKey, IAutoMovieMotionHumanJoints, IAutoMovieMotionHumanPosture, IAutoMoviePose, IAutoMovieResolvedBone, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanExerciseKey,
+  IAutoMovieMotionHumanJoints,
+  IAutoMovieMotionHumanPosture,
+  IAutoMoviePose,
+  IAutoMovieResolvedBone,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 import { StrikingBody } from "../../striking/internal/StrikingBody";
 import { prepareExerciseKeyBlend } from "./prepareExerciseKeyBlend";
 
@@ -234,8 +243,6 @@ export namespace ExerciseKey {
    * Parameter place: Where their mean stays, world metres.
    * Parameter requested: Optional output demand containing every pin bone, or its
    * socket's bone; omitted, the full raw trunk read is retained.
-   * Parameter resolution: Optional same-person FK reader/supplier borrowed only by
-   * this actual pin observation.
    * Parameter projection: Optional genuine same-body ROM projector; every actual
    * direct joint still passes canonical admission.
    * Returns: The posture.
@@ -247,19 +254,16 @@ export namespace ExerciseKey {
     pin: readonly IAutoMovieMotionHumanExerciseKey.Pin[],
     place: IAutoMovieVector3,
     requested?: ReadonlySet<AutoMovieHumanoidBone>,
-    resolution?: Parameters<typeof StrikingBody.trunk>[2],
-    projection?: Parameters<typeof StrikingBody.trunk>[4],
+    projection?: IAutoMovieMotionHumanPosture.Projection,
   ): IAutoMovieMotionHumanPosture {
     const free: IAutoMovieMotionHumanPosture = posed(key, yaw);
     const offset: IAutoMovieVector3 = mean(
       body,
       free,
       pin,
-      requested === undefined &&
-        resolution === undefined &&
-        projection === undefined
+      requested === undefined && projection === undefined
         ? undefined
-        : StrikingBody.trunk(body, free, resolution, requested, projection),
+        : StrikingBody.trunk(body, free, requested, projection),
     );
     return {
       ...free,

@@ -131,7 +131,6 @@ export function humanOperatePlan(
       poseBones(
         body,
         context.entry.pose,
-        undefined,
         HumanHand.frameBones(
           body,
           side,

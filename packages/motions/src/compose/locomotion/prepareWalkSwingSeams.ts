@@ -58,13 +58,11 @@ export function prepareWalkSwingSeams(
           source,
           undefined,
           {},
-          undefined,
           demand,
         );
       const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
         body,
         pose,
-        undefined,
         new Set([foot, knee]),
       );
       return {

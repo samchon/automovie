@@ -9,14 +9,12 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
   IAutoMovieVector3,
-  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
 import { rangeSteppingFoot } from "../../compose/locomotion/rangeSteppingFoot";
 import { HUMAN_ARM_TRAJECTORY_STEP } from "../../compose/internal/HUMAN_ARM_TRAJECTORY_STEP";
 
 import { prepareHumanPostureCorrection } from "../../compose/internal/prepareHumanPostureCorrection";
-import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { prepareHumanSampledTrajectory } from "../../posture/internal/prepareHumanSampledTrajectory";
 import { HUMAN_BALANCE_TOLERANCE } from "../../compose/internal/HUMAN_BALANCE_TOLERANCE";
 import type { prepareGroundedBalance } from "./prepareGroundedBalance";
@@ -61,7 +59,6 @@ export function braceBody(scope: braceBody.IScope): braceBody.BodyAt {
   // The posture on the set curve before the grounded balance.
   function rawAt(
     t: number,
-    resolution?: IAutoMoviePoseResolution.ISource,
   ): IAutoMovieMotionHumanPosture {
     const s: number = AutoMovieEngineMotionSampling.minimumJerkShare(t / SET);
     const root: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(start, goal, s);
@@ -89,7 +86,6 @@ export function braceBody(scope: braceBody.IScope): braceBody.BodyAt {
         joints: tilt.joints,
         limbs: legs,
       },
-      resolution,
     );
   }
 
@@ -134,8 +130,6 @@ export function braceBody(scope: braceBody.IScope): braceBody.BodyAt {
   const rise: (seconds: number) => number[] = ((): ((
     seconds: number,
   ) => number[]) => {
-    const read: IAutoMoviePoseResolution.Getter =
-      prepareHumanPoseResolution();
     return prepareHumanSampledTrajectory({
       from: 0,
       to: swing[1] + transfer,
@@ -145,7 +139,6 @@ export function braceBody(scope: braceBody.IScope): braceBody.BodyAt {
           body,
           corrected(rawAt(t), t),
           back,
-          read,
           walkLegDorsal(load(t)),
         ),
       ],
@@ -155,12 +148,11 @@ export function braceBody(scope: braceBody.IScope): braceBody.BodyAt {
   })();
   function bodyAt(
     seconds: number,
-    resolution?: IAutoMoviePoseResolution.ISource,
   ): IAutoMovieMotionHumanPosture {
     const t: number = Math.min(duration, Math.max(0, seconds));
     const s: number = AutoMovieEngineMotionSampling.minimumJerkShare(t / SET);
     let posture: IAutoMovieMotionHumanPosture = corrected(
-      rawAt(t, resolution),
+      rawAt(t),
       t,
     );
     // The rear foot's forefoot keeps the planned trajectory while its heel
@@ -170,7 +162,6 @@ export function braceBody(scope: braceBody.IScope): braceBody.BodyAt {
         body,
         posture,
         back,
-        prepareHumanPoseResolution(resolution),
         walkLegDorsal(load(t)),
         rise(t)[0]!,
       );
@@ -296,12 +287,10 @@ export namespace braceBody {
   /*
    * The posture without its arms at a second.
    * Parameter seconds: Seconds.
-   * Parameter resolution: The borrowed forward-kinematics source, if any.
    * Returns: The posture.
    */
   export type BodyAt = (
     seconds: number,
-    resolution?: IAutoMoviePoseResolution.ISource,
   ) => IAutoMovieMotionHumanPosture;
 }
 /*

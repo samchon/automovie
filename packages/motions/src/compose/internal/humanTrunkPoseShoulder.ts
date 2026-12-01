@@ -8,7 +8,6 @@ import type {
 
 import { authoredHumanTrunkPose } from "../../posture/internal/authoredHumanTrunkPose";
 import { poseBones } from "../../posture/internal/poseBones";
-import { readHumanPoseResolution } from "../../posture/internal/readHumanPoseResolution";
 
 /*
  * An arm's shoulder joint on a posture, world metres: the trunk's forward
@@ -24,7 +23,6 @@ export function humanTrunkPoseShoulder(
   return poseBones(
     body,
     authoredHumanTrunkPose(body, posture, posture.joints),
-    readHumanPoseResolution(undefined),
     new Set<AutoMovieHumanoidBone>([bone]),
   ).get(bone)!.worldPosition;
 }

@@ -4,8 +4,9 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
-  AutoMovieHumanSide,
   AutoMovieHumanoidBone,
+  AutoMovieHumanSide,
+  AutoMovieMotionHumanChannel,
   IAutoMovieMotionFrameTargetSite,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
@@ -17,7 +18,6 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
-  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
@@ -28,7 +28,6 @@ import { walkLongestStep } from "../../compose/locomotion/walkLongestStep";
 import { walkPaced } from "../../compose/locomotion/walkPaced";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { poseBones } from "../../posture/internal/poseBones";
-import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { humanTravelLeafHolds } from "./humanTravelLeafHolds";
 import type { IWalkStationPlan } from "../../compose/locomotion/walkStation";
 import type { WalkStationHorizontalRoot } from "../../compose/locomotion/walkStation";
@@ -184,7 +183,6 @@ export namespace humanTravelLeafWalk {
     const pelvis: IAutoMovieVector3 = poseBones(
       context.body,
       entry.pose,
-      undefined,
       HIPS,
     ).get("hips")!.worldPosition;
     const start: IAutoMovieVector3 = { x: pelvis.x, y: floor, z: pelvis.z };
@@ -282,20 +280,10 @@ export namespace humanTravelLeafWalk {
       },
       { gait: paced.gait },
     );
-
-    // The person drives the door, so the walk keeps pace with it, not behind
-    // it: at each second the body has gone the share of its way the stance
-    // has gone of its own.
-    const resolution:
-      | IAutoMoviePoseResolution.Getter
-      | undefined =
-      walked.horizontalRoot === undefined
-        ? prepareHumanPoseResolution()
-        : undefined;
     const root: WalkStationHorizontalRoot =
       walked.horizontalRoot ??
       ((seconds: number): WalkStationHorizontalPoint =>
-        walked.posture(seconds, ["root"], resolution).root);
+        walked.posture(seconds, ["root"]).root);
     const went: number[] = [0];
     let before: WalkStationHorizontalPoint = root(0);
     for (let i: number = 1; i * TICK <= walked.duration + 1e-9; ++i) {
@@ -645,14 +633,12 @@ function over(
       ),
     posture: (
       at: number,
-      channels?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[1],
-      resolution?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[2],
-      projection?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[3],
+      channels?: readonly AutoMovieMotionHumanChannel[],
+      projection?: IAutoMovieMotionHumanPosture.Projection,
     ): IAutoMovieMotionHumanPosture =>
       paced.posture(
         Math.min(at, paced.duration),
         channels,
-        resolution,
         projection,
       ),
   };

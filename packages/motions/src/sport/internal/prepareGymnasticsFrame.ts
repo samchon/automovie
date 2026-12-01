@@ -1,4 +1,3 @@
-
 import { AutoMovieEngineKinematics } from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
@@ -9,10 +8,7 @@ import type {
   IAutoMovieResolveCenterOfMass,
   IAutoMovieResolvedBone,
   IAutoMovieVector3,
-  IAutoMoviePoseResolution,
 } from "@automovie/interface";
-
-import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import type { IPreparedGymnasticsFrame } from "./IPreparedGymnasticsFrame";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
@@ -90,7 +86,6 @@ function preparePlacement(
   return (
     raw: IAutoMovieMotionHumanPosture,
     centre: IAutoMovieVector3,
-    resolution?: IAutoMoviePoseResolution.ISource,
     projection?: IAutoMovieMotionHumanPosture.Projection | undefined,
   ): IPlacement => {
     if (
@@ -112,11 +107,8 @@ function preparePlacement(
       ...raw,
       root: { ...raw.root, y: 0 },
     };
-    const read: IAutoMoviePoseResolution.Getter =
-      prepareHumanPoseResolution(resolution);
     const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = readBones(
-      resolveHumanPosture(body, source, undefined, undefined, read).pose,
-      read(),
+      resolveHumanPosture(body, source, undefined, undefined).pose,
     );
     const com: IAutoMovieVector3 = AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassPlace(
       model,
@@ -142,7 +134,6 @@ function preparePlacement(
 type Query = [
   raw: IAutoMovieMotionHumanPosture,
   centre: IAutoMovieVector3,
-  resolution?: IAutoMoviePoseResolution.ISource,
   projection?: IAutoMovieMotionHumanPosture.Projection | undefined,
 ];
 

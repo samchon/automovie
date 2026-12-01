@@ -174,7 +174,6 @@ export function prepareWalkPoleCarriage(
           [`${carrying}LowerArm`]: [RIGHT, 0, 0],
           [`${carrying}Hand`]: [0, 0, 0],
         },
-        undefined,
         new Set<AutoMovieHumanoidBone>([
           "leftUpperArm",
           "rightUpperArm",

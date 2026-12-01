@@ -8,8 +8,9 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
-  AutoMovieHumanSide,
   AutoMovieHumanoidBone,
+  AutoMovieHumanSide,
+  AutoMovieMotionHumanChannel,
   IAutoMovieJointPose,
   IAutoMovieMotionCycle,
   IAutoMovieMotionEntityReader,
@@ -25,6 +26,7 @@ import type {
   IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanEffectorPelvis,
   IAutoMovieMotionHumanEntryState,
+  IAutoMovieMotionHumanEvaluation,
   IAutoMovieMotionHumanGait,
   IAutoMovieMotionHumanPerformanceAim,
   IAutoMovieMotionHumanPosture,
@@ -1626,10 +1628,9 @@ export namespace AutoMovieMotionHumanBase {
         : { prepare: (): void => walked.prepare!() }),
       posture: (
         at: number,
-        channels?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[1],
-        resolution?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[2],
-        projection?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[3],
-        evaluation?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[4],
+        channels?: readonly AutoMovieMotionHumanChannel[],
+        projection?: IAutoMovieMotionHumanPosture.Projection,
+        evaluation?: IAutoMovieMotionHumanEvaluation,
       ): IAutoMovieMotionHumanPosture =>
         at < from
           ? context.entry.posture
@@ -1637,14 +1638,12 @@ export namespace AutoMovieMotionHumanBase {
             ? settled.posture(
                 Math.min(at - arrival, rest),
                 channels,
-                resolution,
                 projection,
                 evaluation,
               )
             : walked.posture(
                 Math.min(seconds, at - from),
                 channels,
-                resolution,
                 projection,
                 evaluation,
               ),
@@ -3021,7 +3020,6 @@ function stood(
   const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
     context.body,
     pose,
-    undefined,
     FEET,
   );
   const still: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
@@ -3241,10 +3239,9 @@ function passing<Instant extends string>(
         }),
     posture: (
       seconds: number,
-      channels?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[1],
-      resolution?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[2],
-      projection?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[3],
-      evaluation?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[4],
+      channels?: readonly AutoMovieMotionHumanChannel[],
+      projection?: IAutoMovieMotionHumanPosture.Projection,
+      evaluation?: IAutoMovieMotionHumanEvaluation,
     ): IAutoMovieMotionHumanPosture =>
       seconds < from
         ? context.entry.posture
@@ -3252,7 +3249,6 @@ function passing<Instant extends string>(
           ? first.posture(
               seconds - from,
               channels,
-              resolution,
               projection,
               evaluation,
             )
@@ -3262,14 +3258,12 @@ function passing<Instant extends string>(
               ? settled.posture(
                   Math.min(seconds - arrival, rest),
                   channels,
-                  resolution,
                   projection,
                   evaluation,
                 )
               : second.posture(
                   Math.min(two, seconds - at),
                   channels,
-                  resolution,
                   projection,
                   evaluation,
                 ),

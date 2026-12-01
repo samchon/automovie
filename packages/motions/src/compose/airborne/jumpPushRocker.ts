@@ -6,13 +6,11 @@ import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
   IAutoMovieVector3,
-  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
 import { HUMAN_ARM_TRAJECTORY_STEP } from "../internal/HUMAN_ARM_TRAJECTORY_STEP";
 import { hipJoints } from "../../posture/internal/hipJoints";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
-import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { prepareHumanSampledTrajectory } from "../../posture/internal/prepareHumanSampledTrajectory";
 import { prepareHumanFootPivot } from "../../posture/internal/prepareHumanFootPivot";
 import { prepareWalkLegHeelRise } from "../locomotion/walkLeg";
@@ -100,14 +98,12 @@ export function jumpPushRocker(
     prepareHumanPostureShort(body, HUMAN_POSTURE_KNEE);
   function ruled(
     phase: IJumpPushPhase,
-    resolution?: IAutoMoviePoseResolution.Getter,
   ): number {
     const hip: IAutoMovieVector3 = hipJoints(
       body,
       phase.root,
       humanPostureHeading({ yaw: phase.yaw, pitch: 0, roll: 0 }),
       phase.pelvis,
-      resolution?.(),
     )[takeoff];
     const asked: number =
       Math.min(start, -JUMP_PUSH_HEEL) *
@@ -129,14 +125,12 @@ export function jumpPushRocker(
   // error is far below a degree per second for a rule that changes over
   // the push's tenths of a second.
   const edge: IOfEdge = ((): IOfEdgeResult => {
-    const read: IAutoMoviePoseResolution.Getter =
-      prepareHumanPoseResolution();
-    const met: number = ruled(sample(lowered), read);
+    const met: number = ruled(sample(lowered));
     const excess: number =
       (supportPitch > 0 ? 0 : rolling) -
       (-3 * met +
-        4 * ruled(sample(lowered + STEP), read) -
-        ruled(sample(lowered + 2 * STEP), read)) /
+        4 * ruled(sample(lowered + STEP)) -
+        ruled(sample(lowered + 2 * STEP))) /
         (2 * STEP);
     return { met, excess };
   })();
@@ -146,12 +140,10 @@ export function jumpPushRocker(
   const rule: (seconds: number) => number[] = ((): ((
     seconds: number,
   ) => number[]) => {
-    const read: IAutoMoviePoseResolution.Getter =
-      prepareHumanPoseResolution();
     return prepareHumanSampledTrajectory({
       from: lowered,
       to: lowered + span,
-      sample: (t: number): number[] => [ruled(sample(t), read)],
+      sample: (t: number): number[] => [ruled(sample(t))],
       tolerance: { kind: "absolute", absolute: AutoMovieEngineRomTolerance },
       step: HUMAN_ARM_TRAJECTORY_STEP,
     });
@@ -283,12 +275,10 @@ export interface IJumpPushRockerRocker {
   /*
    * The take-off foot's pitch at a push sample.
    * Parameter phase: The push sample.
-   * Parameter resolution: The borrowed forward-kinematics reader, if any.
    * Returns: The pitch, degrees.
    */
   pitchAt: (
     phase: IJumpPushPhase,
-    resolution?: IAutoMoviePoseResolution.Getter,
   ) => number;
 }
 

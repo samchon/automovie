@@ -41,7 +41,6 @@ export function motionHumanElbowPole(
         [lower]: [joint[0] + HUMAN_ELBOW_POLE_FLEX, joint[1], joint[2]],
       },
     }).pose,
-    undefined,
     new Set<AutoMovieHumanoidBone>([hand]),
   ).get(hand)!.worldPosition;
   const swing: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(flexed, at);

@@ -2,7 +2,6 @@ import type {
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanArmPlanned,
   IAutoMovieMotionHumanPosture,
-  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
 /*
@@ -12,13 +11,11 @@ export function humanArmObservationAim(
   carry: IAutoMovieMotionHumanArmPlanned.IPlanned,
   posture: IAutoMovieMotionHumanPosture,
   seconds: number,
-  source?: IAutoMoviePoseResolution.ISource,
   projection?: IAutoMovieMotionHumanPosture.Projection | undefined,
 ): IAutoMovieHumanLimbGoal {
   return (carry.perceived ?? carry.goal)(
     posture,
     seconds,
-    source,
     projection,
   );
 }

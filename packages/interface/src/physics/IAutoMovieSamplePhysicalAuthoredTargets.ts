@@ -1,5 +1,6 @@
 import type { IAutoMovieRigidTransform } from "../geometry/IAutoMovieRigidTransform";
 import type { IAutoMovieSamplePhysicalTarget } from "./IAutoMovieSamplePhysicalTarget";
+import type { IAutoMovieEntry } from "../core/IAutoMovieEntry";
 
 /** One authored cached interval, independent of fitted controller plans. */
 export namespace IAutoMovieSamplePhysicalAuthoredTargets {
@@ -15,10 +16,7 @@ export namespace IAutoMovieSamplePhysicalAuthoredTargets {
       string,
       IAutoMovieRigidTransform
     >;
-    /** Bone coefficient ownership with value-aware mutation checks. */ bones: Map<
-      string,
-      IPlanBonesEntry
-    >;
+    /** Bone coefficient ownership with value-aware mutation checks. */ bones: IAutoMovieEntry<string, IPlanBonesEntry>[];
   }
 
   /** The `bones` of `IPlan`. */

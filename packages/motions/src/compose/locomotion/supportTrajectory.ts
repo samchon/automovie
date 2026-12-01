@@ -427,7 +427,6 @@ export function supportTrajectoryFootHeading(
     poseBones(
       body,
       resolveHumanPosture(body, posture).pose,
-      undefined,
       new Set<AutoMovieHumanoidBone>([bone]),
     ).get(bone)!.worldRotation,
   );

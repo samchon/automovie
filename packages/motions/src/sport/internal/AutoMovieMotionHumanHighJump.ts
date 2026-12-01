@@ -5,6 +5,7 @@ import {
 } from "@automovie/engine";
 import type {
   AutoMovieMotionHumanActionKey,
+  AutoMovieMotionHumanChannel,
   IAutoMovieMotionEvent,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionLaw,
@@ -17,13 +18,11 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieResolveCenterOfMass,
   IAutoMovieVector3,
-  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { ExerciseKey } from "../../exercise/internal/ExerciseKey";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { AthleticsRunUp } from "./AthleticsRunUp";
 import { GymnasticsFlight } from "./GymnasticsFlight";
 import { GymnasticsMat } from "./GymnasticsMat";
@@ -256,8 +255,6 @@ export namespace AutoMovieMotionHumanHighJump {
     const lying: number =
       surface +
       ((): number => {
-        const read: IAutoMoviePoseResolution.Getter =
-          prepareHumanPoseResolution();
         const projection: IAutoMovieMotionHumanPosture.Projection =
           body.projection;
         return GymnasticsFlight.centre(
@@ -267,11 +264,10 @@ export namespace AutoMovieMotionHumanHighJump {
             ...supine,
             root: {
               x: 0,
-              y: humanFloorRestHeight(body)(supine, read, projection),
+              y: humanFloorRestHeight(body)(supine, projection),
               z: 0,
             },
           },
-          read,
           projection,
         ).y;
       })();
@@ -298,22 +294,19 @@ export namespace AutoMovieMotionHumanHighJump {
     // launch is read from, does not meet its take-off pose. Its vertical
     // speed takes that centre to the requested apex.
     const launchFrame: IPlanLaunchFrameResult = ((): IPlanLaunchFrameResult => {
-      const read: IAutoMoviePoseResolution.Getter =
-        prepareHumanPoseResolution();
       const projection: IAutoMovieMotionHumanPosture.Projection =
         body.projection;
       const frozen: ReturnType<typeof GymnasticsFlight.freeze> =
         GymnasticsFlight.freeze(
           body,
-          takeoff.plan.posture(off, undefined, read, projection),
-          read,
+          takeoff.plan.posture(off, undefined, projection),
           projection,
         );
       return {
         posture: frozen.posture,
         centre: AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassPlace(
           model,
-          body.colliderBones.map(frozen.pose, read()),
+          body.colliderBones.map(frozen.pose),
         ),
       };
     })();
@@ -436,15 +429,14 @@ export namespace AutoMovieMotionHumanHighJump {
       base: { kind: "lying" },
       posture: (
         seconds: number,
-        channels?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[1],
-        resolution?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[2],
-        projection?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[3],
+        channels?: readonly AutoMovieMotionHumanChannel[],
+        projection?: IAutoMovieMotionHumanPosture.Projection,
       ): IAutoMovieMotionHumanPosture => {
         const t: number = Math.min(duration, Math.max(0, seconds));
         if (t <= off)
-          return takeoff.plan.posture(t, channels, resolution, projection);
-        if (t < touchdown) return flying(t - off, resolution, projection);
-        return landing(t - touchdown, resolution, projection);
+          return takeoff.plan.posture(t, channels, projection);
+        if (t < touchdown) return flying(t - off, projection);
+        return landing(t - touchdown, projection);
       },
     };
   }

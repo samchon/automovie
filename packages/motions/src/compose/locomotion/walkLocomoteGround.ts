@@ -1,4 +1,3 @@
-import { AutoMovieEngineKinematics } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieEntry,
@@ -7,7 +6,6 @@ import type {
   IAutoMovieMotionHumanWalkFoot,
   IAutoMovieMotionHumanWalkGait,
   IAutoMovieMotionHumanWalkSteps,
-  IAutoMoviePoseResolution,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -15,7 +13,6 @@ import { WALK_TICK } from "./WALK_TICK";
 import { walkReachGround } from "./walkReachGround";
 import { walkSupportHeight } from "./walkSupportHeight";
 import { walkSwing } from "./walkSwing";
-import { readHumanPoseResolution } from "../../posture/internal/readHumanPoseResolution";
 import { planWalkDescent } from "./walkDescent";
 import { prepareWalkLocomoteLowering } from "./walkLocomoteLowering";
 import { prepareWalkLocomoteLoweringStances } from "./walkLocomoteLowering";
@@ -101,7 +98,6 @@ export interface IWalkLocomoteGroundGround {
    * Parameter feet: The scheduled feet there.
    * Parameter amount: How much the body is walking there.
    * Parameter hips: The pelvis's joint angles there.
-   * Parameter resolution: The read's optional FK source.
    * Returns: The settled pelvis and feet.
    */
   settle(
@@ -109,7 +105,6 @@ export interface IWalkLocomoteGroundGround {
     feet: Feet,
     amount?: number,
     hips?: Hips,
-    resolution?: Resolution,
   ): IWalkReachGround;
 
   /*
@@ -150,11 +145,6 @@ type Feet = Record<
 type Hips = readonly [number, number, number];
 
 /*
- * A posture read's optional FK source.
- */
-type Resolution = Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[2];
-
-/*
  * Settle the pelvis at a second from the prepared swing claims.
  * Parameter context: What the settling reads of the walk's plan.
  * Parameter flights: Each running swing's claims at its two ends.
@@ -163,7 +153,6 @@ type Resolution = Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[2];
  * Parameter feet: The scheduled feet there.
  * Parameter amount: How much the body is walking there.
  * Parameter hips: The pelvis's joint angles there.
- * Parameter resolution: The read's optional FK source.
  * Returns: The settled pelvis and feet.
  */
 function ground(
@@ -174,14 +163,7 @@ function ground(
   feet: Feet,
   amount: number,
   hips: Hips,
-  resolution: Resolution,
 ): IWalkReachGround {
-  const read:
-    | IAutoMoviePoseResolution
-    | undefined =
-    resolution === undefined
-      ? undefined
-      : readHumanPoseResolution(resolution);
   const root: IAutoMovieVector3 = context.root(t);
   const frame: IWalkReachPelvis = walkReachPelvis(
     context.body,
@@ -189,7 +171,6 @@ function ground(
     context.steps.yaw(t),
     hips,
     feet,
-    read,
   );
   const current: IReachAt = { seconds: t, pelvis: frame };
   const claims: Partial<Record<AutoMovieHumanSide, number>> = {};
@@ -217,7 +198,7 @@ function ground(
     claims[side] = walkDescentClaim(
       prepared(descents, side, swing),
       swing.u,
-      reaching(context, side, swing, swing.u, read, current),
+      reaching(context, side, swing, swing.u, current),
       -WALK_REACH_CLAIM,
     );
   }
@@ -268,7 +249,6 @@ function prepared<T>(
  * Parameter side: The swinging foot.
  * Parameter swing: The swing's toe-off and heel strike.
  * Parameter u: The share of the swing.
- * Parameter resolution: The FK reader.
  * Parameter current: The pelvis already evaluated at the read's second.
  * Parameter ankle: The ankle the claim is read for; the scheduled swing's when
  * absent.
@@ -279,7 +259,6 @@ function reaching(
   side: AutoMovieHumanSide,
   swing: Pick<IWalkLocomoteSwingsSwing, "off" | "on">,
   u: number,
-  resolution?: IAutoMoviePoseResolution,
   current?: IReachAt,
   ankle?: IAutoMovieVector3,
 ): number {
@@ -296,7 +275,6 @@ function reaching(
             left: context.steps.foot("left", t),
             right: context.steps.foot("right", t),
           },
-          resolution,
         );
   return context.claim(
     frame.hips[side],
@@ -343,9 +321,8 @@ export function prepareWalkLocomoteGround(
     feet: Feet,
     amount: number = context.steps.amount(t),
     hips: Hips = context.pelvis(t, context.steps.phase(t), amount),
-    resolution?: Resolution,
   ): IWalkReachGround =>
-    ground(context, flights, descents, t, feet, amount, hips, resolution);
+    ground(context, flights, descents, t, feet, amount, hips);
   function settleEnd(side: AutoMovieHumanSide, t: number): void {
     {
 const next: IAutoMovieEntry<string, IWalkFootEnd> = { key: `${side}:${t}`, value: settle(t, {
@@ -378,25 +355,22 @@ else ends[at] = next;
     // toe-off ankle stands below the heel the stance's rule raises, and
     // claimed from it the pelvis dropped at every toe-off.
     if (context.gait.swing > 1) {
-      const sampled: IAutoMoviePoseResolution = AutoMovieEngineKinematics.preparePoseResolution();
       flights.set(`${swing.side}:${swing.off}`, [
         reaching(
           context,
           swing.side,
           swing,
           0,
-          sampled,
           undefined,
           end(swing.side, swing.off - WALK_TICK).ankle,
         ),
-        reaching(context, swing.side, swing, 1, sampled),
+        reaching(context, swing.side, swing, 1),
       ]);
     } else if (context.support === undefined) {
-      const sampled: IAutoMoviePoseResolution = AutoMovieEngineKinematics.preparePoseResolution();
       descents.set(
         `${swing.side}:${swing.off}`,
         planWalkDescent((u: number): number =>
-          reaching(context, swing.side, swing, u, sampled),
+          reaching(context, swing.side, swing, u),
         ),
       );
     }
@@ -431,7 +405,6 @@ else ends[at] = next;
       },
       amount,
       context.pelvis(t, context.steps.phase(t), amount),
-      undefined,
     );
     solved.set(t, out);
     return out;
@@ -459,7 +432,6 @@ else ends[at] = next;
       feet: Feet,
       amount: number = context.steps.amount(t),
       hips: Hips = context.pelvis(t, context.steps.phase(t), amount),
-      resolution?: Resolution,
     ): IWalkReachGround =>
       walkLocomoteLoweringPlaced(
         context,
@@ -467,7 +439,6 @@ else ends[at] = next;
         feet,
         amount,
         hips,
-        resolution,
         lowering(t)[0]!,
         pitches(t),
       ),

@@ -4,7 +4,6 @@ import type {
   IAutoMovieMotionHumanHand,
   IAutoMovieMotionHumanPosture,
   IAutoMovieVector3,
-  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
 
@@ -35,7 +34,6 @@ export function prepareCrawlPalms(
 ): (
   posture: IAutoMovieMotionHumanPosture,
   palm: (side: AutoMovieHumanSide) => IAutoMovieVector3,
-  resolution?: IAutoMoviePoseResolution.ISource,
 ) => IAutoMovieMotionHumanPosture {
   const frames: Record<
     AutoMovieHumanSide,
@@ -61,7 +59,6 @@ export function prepareCrawlPalms(
   return (
     posture: IAutoMovieMotionHumanPosture,
     palm: (side: AutoMovieHumanSide) => IAutoMovieVector3,
-    resolution?: IAutoMoviePoseResolution.ISource,
   ): IAutoMovieMotionHumanPosture => {
     let out: IAutoMovieMotionHumanPosture = posture;
     for (const side of ["left", "right"] as const) {

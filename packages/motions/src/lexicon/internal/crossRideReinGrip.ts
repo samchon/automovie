@@ -68,7 +68,6 @@ export function crossRideReinGrip(
       poseBones(
         body,
         shown.pose,
-        undefined,
         new Set<AutoMovieHumanoidBone>([bone]),
       ).get(bone)!.worldRotation;
     const delta: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(

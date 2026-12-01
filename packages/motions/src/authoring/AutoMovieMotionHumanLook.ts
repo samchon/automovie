@@ -295,7 +295,6 @@ export namespace AutoMovieMotionHumanLook {
             target,
             recruit,
             { eyes: 1, head: recruit === "eyes" ? 0 : 1, trunk: 1 },
-            undefined,
             {
               pitch: now.pitch,
               yaw: now.yaw + 360 * Math.round((turns.yaw - now.yaw) / 360),

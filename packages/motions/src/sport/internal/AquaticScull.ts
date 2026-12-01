@@ -4,22 +4,23 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
-  AutoMovieHumanSide,
   AutoMovieHumanoidBone,
+  AutoMovieHumanSide,
   AutoMovieMotionHumanChannel,
   IAutoMovieAffordance,
   IAutoMovieMotionEvent,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanAquatic,
   IAutoMovieMotionHumanContactWindow,
+  IAutoMovieMotionHumanEvaluation,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPropReader,
   IAutoMovieMotionPropDrive,
   IAutoMoviePose,
   IAutoMovieQuaternion,
+  IAutoMovieResolvedBone,
   IAutoMovieTransform,
   IAutoMovieVector3,
-  IAutoMovieResolvedBone,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
@@ -336,7 +337,6 @@ export namespace AquaticScull {
           body,
           shaped(0, still(0, legs, trunk), ["leftLeg", "rightLeg"]),
         ).pose,
-        undefined,
         shoulderBones,
       );
       return AutoMovieEngineVector3.lerp(
@@ -517,9 +517,8 @@ export namespace AquaticScull {
       posture(
         seconds: number,
         channels?: readonly AutoMovieMotionHumanChannel[],
-        resolution?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[2],
-        projection?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[3],
-        evaluation?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[4],
+        projection?: IAutoMovieMotionHumanPosture.Projection,
+        evaluation?: IAutoMovieMotionHumanEvaluation,
       ): IAutoMovieMotionHumanPosture {
         const t: number = Math.max(0, Math.min(laid.duration, seconds));
         const shown: IAutoMovieMotionHumanPosture = laid.posture(
@@ -537,7 +536,6 @@ export namespace AquaticScull {
         const played: IAutoMovieMotionHumanPosture = traced.posture(
           t - PERIOD * Math.floor(t / PERIOD),
           undefined,
-          resolution,
           projection,
           evaluation,
         );

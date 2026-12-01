@@ -12,7 +12,6 @@ import type {
   IAutoMovieMotionTarget,
   IAutoMoviePose,
   IAutoMovieVector3,
-  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
@@ -20,7 +19,6 @@ import { humanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHuma
 import { humanArmObservationReaching } from "../../compose/internal/humanArmObservationReaching";
 import { humanTouchLaidRest } from "../../compose/internal/humanTouchLaidRest";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import type { touchHold } from "./touchHold";
 import { humanTimingTransport } from "../../compose/internal/humanTimingTransport";
@@ -55,8 +53,6 @@ export namespace touchReach {
     laid: touchHold.Lay,
   ): number {
     let longest: number = 0;
-    const read: IAutoMoviePoseResolution.Getter =
-      prepareHumanPoseResolution();
     const project: IAutoMovieMotionHumanPosture.Projection =
       body.projection;
     for (const [side, target] of hands) {
@@ -68,9 +64,8 @@ export namespace touchReach {
           entry,
           side,
           effector,
-          region(target)(reached, 0, read, project),
+          region(target)(reached, 0, project),
           laid(side, target).tangent,
-          read,
           project,
         ),
       );
@@ -202,7 +197,6 @@ type ILaidReachPlace = { point: IAutoMovieVector3; normal: IAutoMovieVector3 };
  * Parameter effector: The part of the hand laid on the place.
  * Parameter place: The place's point and outward normal, world.
  * Parameter tangent: Which tangent the effector lies along.
- * Parameter read: The caller's exact FK workspace, when it lends one.
  * Parameter project: The caller's range-of-motion projector, when it lends one.
  * Returns: Seconds.
  */
@@ -214,7 +208,6 @@ function laidReach(
   effector: IAutoMovieMotionHumanTouchEffector.IEffector,
   place: ILaidReachPlace,
   tangent: IAutoMovieMotionHumanTouchForm.Tangent,
-  read?: IAutoMoviePoseResolution.Getter,
   project?: IAutoMovieMotionHumanPosture.Projection,
 ): number {
   const goal: IAutoMovieHumanLimbGoal = humanTouchLaidRest(
@@ -232,7 +225,7 @@ function laidReach(
       resolveHumanPosture(body, {
           ...reached,
           limbs: { ...reached.limbs, [`${side}Arm`]: goal },
-        }, undefined, undefined, read).pose,
+        }, undefined, undefined).pose,
       side,
     );
   return humanArmObservationReaching(

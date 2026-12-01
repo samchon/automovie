@@ -12,7 +12,6 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMoviePose,
   IAutoMovieResolvedBone,
-  IAutoMoviePoseResolution,
   IAutoMovieClampPose,
 } from "@automovie/interface";
 
@@ -20,7 +19,6 @@ import { readHumanBone } from "../../body/internal/readHumanBone";
 import { prepareHumanDigitHanging } from "../../posture/internal/prepareHumanDigitHanging";
 import { testHumanDigitPenetration } from "../../posture/internal/testHumanDigitPenetration";
 import { poseBones } from "../../posture/internal/poseBones";
-import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { standStance } from "./standStance";
 import { prepareHumanCollidersPlaced } from "../../posture/internal/prepareHumanCollidersPlaced";
@@ -51,7 +49,6 @@ export function standRelaxedSolve(
       right: HumanHandShape("right", "relaxed"),
     },
     standing: standStance(body, { x: 0, y: 0, z: 0 }, 0, {}),
-    prepared: prepareHumanPoseResolution(),
   };
   const range: IAutoMovieAngleRange | null | undefined =
     AutoMovieEngineKinematics.getConstraint(
@@ -100,12 +97,12 @@ export function standRelaxedSolve(
     };
     if (parts.clearance !== undefined) {
       const status: boolean | undefined = parts.clearance(
-        poseBones(body, turned, resolve.prepared(), HUMAN_BONES_SHOULDERS),
+        poseBones(body, turned, HUMAN_BONES_SHOULDERS),
       );
       if (status !== undefined) return status;
     }
     const moved: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
-      poseBones(body, turned, resolve.prepared(), parts.carried);
+      poseBones(body, turned, parts.carried);
     return testHumanDigitPenetration(body, moved, [
       ...parts.still,
       ...parts.placeCarried(moved),
@@ -159,7 +156,6 @@ function hangingResolved(
     posture,
     undefined,
     undefined,
-    resolve.prepared,
   ).pose;
   const pose: IAutoMoviePose = {
     ...resolved,
@@ -174,7 +170,7 @@ function hangingResolved(
   };
   return {
     pose,
-    bones: poseBones(resolve.body, pose, resolve.prepared()),
+    bones: poseBones(resolve.body, pose),
   };
 }
 
@@ -270,7 +266,6 @@ interface IHangingResolve {
   body: IAutoMovieMotionHumanBody;
   fingers: IFingers;
   standing: IAutoMovieMotionHumanPosture;
-  prepared: IAutoMoviePoseResolution.Getter;
 }
 
 /*

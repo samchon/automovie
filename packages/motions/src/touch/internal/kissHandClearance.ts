@@ -61,7 +61,7 @@ export function kissHandClearance(
     placed.map((shape) => prepareMotionHumanAuditDepths(shape));
   return (posture: IAutoMovieMotionHumanPosture): number[] => {
     const depths: number[] = [];
-    for (const skull of colliders(resolveHumanTrunk(context.body, posture, undefined, undefined, neck))) {
+    for (const skull of colliders(resolveHumanTrunk(context.body, posture, undefined, neck))) {
       const inside: ReturnType<typeof prepareMotionHumanAuditDepths> =
         prepareMotionHumanAuditDepths(skull);
       for (let i: number = 0; i < placed.length; ++i) {

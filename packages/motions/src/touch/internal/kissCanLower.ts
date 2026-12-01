@@ -6,7 +6,6 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanRise,
   IAutoMovieVector3,
-  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
 import { readHumanBone } from "../../body/internal/readHumanBone";
@@ -19,7 +18,6 @@ import { humanPostureShort } from "../../posture/internal/humanPostureShort";
  * Parameter keyed: The candidate trunk before the additional downward shift.
  * Parameter stance: The original ankle positions.
  * Parameter sink: The required downward travel in metres.
- * Parameter resolution: The call's FK reader.
  * Returns: Whether both hips remain above reachable planted ankles.
  */
 export function kissCanLower(
@@ -27,13 +25,11 @@ export function kissCanLower(
   keyed: IAutoMovieMotionHumanPosture,
   stance: IAutoMovieMotionHumanRise.Stance,
   sink: number,
-  resolution: IAutoMoviePoseResolution.Getter,
 ): boolean {
   const hips: ReturnType<typeof resolveHumanTrunk> = resolveHumanTrunk(
     body,
     keyed,
     keyed.joints,
-    resolution,
     new Set<AutoMovieHumanoidBone>(["leftUpperLeg", "rightUpperLeg"]),
   );
   return (["left", "right"] as const).every(

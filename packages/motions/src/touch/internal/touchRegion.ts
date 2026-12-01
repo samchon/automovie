@@ -14,13 +14,11 @@ import type {
   IAutoMovieMotionTarget,
   IAutoMovieResolvedBone,
   IAutoMovieVector3,
-  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
 import { HUMAN_TARGET_TRUNK } from "../../compose/internal/HUMAN_TARGET_TRUNK";
 import { touchRegionFrame } from "../../compose/internal/touchRegionFrame";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { touchSite } from "./touchSite";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
@@ -125,12 +123,6 @@ export namespace touchRegion {
         source?: Parameters<IAutoMovieMotionHumanTouch.ITouch["region"]>[2],
         projection?: Parameters<IAutoMovieMotionHumanTouch.ITouch["region"]>[3],
       ): IAutoMovieMotionHumanTouchSite.IFrame => {
-        const resolution:
-          | IAutoMoviePoseResolution.Getter
-          | undefined =
-          requested === undefined
-            ? undefined
-            : prepareHumanPoseResolution(source);
         const frame: IAutoMovieMotionHumanTouchSite.IFrame = touchRegionFrame(
           context,
           aimed,
@@ -149,11 +141,9 @@ export namespace touchRegion {
                           ? {}
                           : { rightLeg: posture.limbs.rightLeg }),
                       },
-                    }, undefined, {}, resolution, requested).pose,
-                  resolution?.(),
+                    }, undefined, {}, requested).pose,
                 )
               : bones,
-          resolution ?? source,
         );
         if (sited === undefined || aimed !== target) return frame;
         return along === undefined

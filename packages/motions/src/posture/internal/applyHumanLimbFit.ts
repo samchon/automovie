@@ -1,4 +1,14 @@
-import type { AutoMovieHumanLimb, AutoMovieHumanSide, IAutoMovieHumanLimbGoal, IAutoMovieMotionHumanBody, IAutoMoviePose, IAutoMoviePoseResolution, IAutoMovieSeededChainFit, IAutoMovieSwivelNear, IAutoMovieSwivelSeed, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  AutoMovieHumanLimb,
+  AutoMovieHumanSide,
+  IAutoMovieHumanLimbGoal,
+  IAutoMovieMotionHumanBody,
+  IAutoMoviePose,
+  IAutoMovieSeededChainFit,
+  IAutoMovieSwivelNear,
+  IAutoMovieSwivelSeed,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import type { HumanLimbFitPolicy } from "./HumanLimbFitPolicy";
 import { admitHumanLimbGoal } from "./admitHumanLimbGoal";
@@ -25,7 +35,6 @@ export function applyHumanLimbFit(
   placed: readonly AutoMovieHumanSide[],
   rival?: IAutoMovieVector3,
   near?: IAutoMovieSwivelNear,
-  resolution?: IAutoMoviePoseResolution.ISource,
   admitted: boolean = false,
   policy: HumanLimbFitPolicy = "ordinary",
   incumbent?: IAutoMovieSwivelSeed,
@@ -43,7 +52,6 @@ export function applyHumanLimbFit(
     placed,
     rival,
     near,
-    resolution,
     policy,
     frame: "root",
     admitted,

@@ -47,7 +47,6 @@ export function humanGripPhalanges(
           },
         ),
       },
-      undefined,
       new Set<AutoMovieHumanoidBone>(names),
     );
   const out: IAutoMovieCurlChainUntilContact.ICollider[] = [];

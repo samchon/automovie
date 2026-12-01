@@ -2,7 +2,6 @@ import type { IAutoMovieRigidTransform } from "../geometry/IAutoMovieRigidTransf
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 import type { AutoMovieHumanSide } from "../human/AutoMovieHumanSide";
 import type { IAutoMovieResolvedBone } from "../pose/IAutoMovieResolvedBone";
-import type { AutoMovieHumanoidBone } from "../skeleton/AutoMovieHumanoidBone";
 import type { IAutoMovieHumanLimbReference } from "./IAutoMovieHumanLimbReference";
 import type { IAutoMovieMotionHumanBody } from "./IAutoMovieMotionHumanBody";
 import type { IAutoMovieMotionHumanGrasp } from "./IAutoMovieMotionHumanGrasp";
@@ -23,10 +22,7 @@ export namespace IAutoMovieMotionHumanHandover {
     side: AutoMovieHumanSide;
 
     /** The person's displayed world bones at the start. */
-    bones: ReadonlyMap<
-      AutoMovieHumanoidBone,
-      Pick<IAutoMovieResolvedBone, "worldPosition" | "worldRotation">
-    >;
+    bones: readonly (Pick<IAutoMovieResolvedBone, "worldPosition" | "worldRotation"> | undefined)[];
   }
 
   /** Plan a handover. The planner's input. */

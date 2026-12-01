@@ -89,11 +89,10 @@ export function handshakePlayback(track: ITrack): IHandshakePlaybackResult {
    */
   const write =
     (read: HandAt): IAutoMovieMotionHumanActionPlan["posture"] =>
-    (time, _channels, resolution, projection): IAutoMovieMotionHumanPosture => {
+    (time, _channels, projection): IAutoMovieMotionHumanPosture => {
       const posture: IAutoMovieMotionHumanPosture = base.posture(
         time,
         undefined,
-        resolution,
         projection,
       );
       const { wrist, rotation, digits, weight }: IHandMotion = read(time);
@@ -120,13 +119,12 @@ export function handshakePlayback(track: ITrack): IHandshakePlaybackResult {
     posture: (
       seconds,
       channels,
-      resolution,
       projection,
     ): IAutoMovieMotionHumanPosture => {
       const time: number = Math.min(duration, Math.max(0, seconds));
       const read: typeof approach =
         time <= reach ? approach : time <= release ? shakeAt : withdraw;
-      return read(time, channels, resolution, projection);
+      return read(time, channels, projection);
     },
     phases: [
       {

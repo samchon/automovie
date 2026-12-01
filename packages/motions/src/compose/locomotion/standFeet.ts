@@ -48,7 +48,6 @@ export function standFeet(
   const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
     body,
     entry.pose,
-    undefined,
     requested,
   );
   const planted: AutoMovieHumanSide[] = sides.filter(

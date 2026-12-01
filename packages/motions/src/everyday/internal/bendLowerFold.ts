@@ -38,7 +38,6 @@ export function bendLowerFold(
     solved.pitch,
     1,
     solved.lean * Math.sin((solved.pitch * Math.PI) / 180),
-    undefined,
     lateral,
   );
   let deepest: number = 0;

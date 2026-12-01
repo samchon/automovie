@@ -31,7 +31,6 @@ export function lookPrimitive(
       posture: IAutoMovieMotionHumanPosture,
       seconds: number,
       _before?: IAutoMovieMotionHumanPrimitive.Reader,
-      resolution?: Parameters<IAutoMovieMotionHumanPrimitive["write"]>[3],
     ): IAutoMovieMotionHumanPosture => {
       const w: number = Math.min(1, Math.max(0, props.weight(seconds)));
 
@@ -45,7 +44,6 @@ export function lookPrimitive(
         props.target(posture, seconds),
         props.recruit,
         { eyes: w, head: props.recruit === "eyes" ? 0 : w, trunk: 0 },
-        resolution,
       );
     },
   };

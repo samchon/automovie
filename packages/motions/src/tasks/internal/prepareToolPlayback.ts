@@ -78,9 +78,9 @@ export function prepareToolPlayback(props: IPrepareToolPlaybackProps): void {
   ): IAutoMovieMotionHumanPlayback.ISample => {
     if (plan.playback?.placed === undefined)
       return {
-        posture: finish(prepared.posture(args[0], undefined, args[2], args[3])),
+        posture: finish(prepared.posture(args[0], undefined, args[3])),
       };
-    const posture = props.base(args[0], undefined, args[2], args[3]);
+    const posture = props.base(args[0], undefined, args[3]);
     const limbs = { ...posture.limbs };
     delete limbs[limb];
     return {
@@ -200,7 +200,6 @@ function trajectory(
     const goal = plan.posture(
       seconds,
       [limb],
-      prepared.resolution,
       prepared.clamp,
     ).limbs[limb];
     if (goal === undefined || goal.on !== undefined)

@@ -5,8 +5,9 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
-  AutoMovieHumanSide,
   AutoMovieHumanoidBone,
+  AutoMovieHumanSide,
+  AutoMovieMotionHumanChannel,
   IAutoMovieAffordance,
   IAutoMovieMotionEvent,
   IAutoMovieMotionHumanActionContext,
@@ -265,7 +266,7 @@ export function wardrobeFoot(
     // trajectory) takes no goal of it (`wardrobeHands.arm`).
     function posture(
       seconds: number,
-      channels?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[1],
+      channels?: readonly AutoMovieMotionHumanChannel[],
     ): IAutoMovieMotionHumanPosture {
       return wardrobeHands.arm(
         body,

@@ -11,14 +11,12 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieResolvedBone,
   IAutoMovieVector3,
-  IAutoMoviePoseResolution,
   IAutoMovieMotionHumanResolveHumanPosture,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { poseBones } from "../../posture/internal/poseBones";
-import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import type { HumanLungePivot } from "./HumanLungePivot";
 import type { HumanRideHands } from "./HumanRideHands";
@@ -116,7 +114,6 @@ export namespace HumanLungeHands {
    * Parameter grip: The line's grip.
    * Parameter name: The line's name for the refusal.
    * Parameter film: The film second.
-   * Parameter resolution: The borrowed forward-kinematics reader, if any.
    * Parameter projection: The borrowed range-of-motion projector, if any.
    * When the displayed palm lies more than `CONTACT`
    * from the line's surface.
@@ -128,19 +125,15 @@ export namespace HumanLungeHands {
     grip: HumanRideHands.IMaterialGrip,
     name: string,
     film: number,
-    resolution?: IAutoMoviePoseResolution.ISource,
     projection?: IAutoMovieMotionHumanPosture.Projection | undefined,
   ): void {
     const wrist: AutoMovieHumanoidBone = `${side}Hand`;
     const requested: ReadonlySet<AutoMovieHumanoidBone> = new Set([wrist]);
-    const read: IAutoMoviePoseResolution.Getter =
-      prepareHumanPoseResolution(resolution);
     const pose: IAutoMovieMotionHumanResolveHumanPosture.ISeeded =
-      resolveHumanPosture(body, posture, undefined, undefined, read, requested);
+      resolveHumanPosture(body, posture, undefined, undefined, requested);
     const actual: IAutoMovieResolvedBone = poseBones(
       body,
       pose.pose,
-      read(),
       requested,
     ).get(wrist)!;
     const effector: IAutoMovieVector3 = AutoMovieEngineVector3.add(

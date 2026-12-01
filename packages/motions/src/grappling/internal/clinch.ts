@@ -4,9 +4,9 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
-  AutoMovieHumanSide,
   AutoMovieHumanoidBone,
   AutoMovieHumanoidRegion,
+  AutoMovieHumanSide,
   AutoMovieMotionHumanActionName,
   AutoMovieMotionHumanChannel,
   IAutoMovieHumanoidSurfaces,
@@ -17,12 +17,13 @@ import type {
   IAutoMovieMotionHumanArmTarget,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanClinch,
+  IAutoMovieMotionHumanEvaluation,
   IAutoMovieMotionHumanPerformerReader,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionManner,
   IAutoMoviePhysicalShapeNearest,
-  IAutoMovieVector3,
   IAutoMovieResolvedBone,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { humanArmPhraseVisit } from "../../compose/internal/humanArmPhraseVisit";
@@ -238,7 +239,6 @@ export namespace clinch {
     const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
       body,
       context.entry.pose,
-      undefined,
       new Set<AutoMovieHumanoidBone>(["leftHand", "rightHand"]),
     );
     const placeColliders = prepareHumanCollidersPlaced(
@@ -271,8 +271,7 @@ export namespace clinch {
         target: (
           posture: IAutoMovieMotionHumanPosture,
           seconds: number,
-          _resolution?: Parameters<IAutoMovieMotionHumanArmTarget.Frame>[2],
-          _projection?: Parameters<IAutoMovieMotionHumanArmTarget.Frame>[3],
+          _projection?: IAutoMovieMotionHumanPosture.Projection,
         ) => {
           const partnerBones = partnerAt(seconds);
           const at = place(
@@ -335,7 +334,6 @@ export namespace clinch {
             who,
             posture,
             undefined,
-            undefined,
             new Set<AutoMovieHumanoidBone>([frame.bone]),
           ).get(frame.bone)!,
         );
@@ -364,18 +362,12 @@ export namespace clinch {
         posture: (
           seconds: number,
           channels?: readonly AutoMovieMotionHumanChannel[],
-          source?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[2],
-          projection?: Parameters<
-            IAutoMovieMotionHumanActionPlan["posture"]
-          >[3],
-          evaluation?: Parameters<
-            IAutoMovieMotionHumanActionPlan["posture"]
-          >[4],
+          projection?: IAutoMovieMotionHumanPosture.Projection,
+          evaluation?: IAutoMovieMotionHumanEvaluation,
         ): IAutoMovieMotionHumanPosture => {
           const posture: IAutoMovieMotionHumanPosture = base.posture(
             seconds,
             channels,
-            source,
             projection,
             evaluation,
           );

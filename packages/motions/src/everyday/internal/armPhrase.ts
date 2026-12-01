@@ -172,7 +172,6 @@ export namespace armPhrase {
     const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
       body,
       context.entry.pose,
-      undefined,
       new Set(
         sides.flatMap((side: AutoMovieHumanSide): AutoMovieHumanoidBone[] => [
           ...HumanHand.frameBones(body, side, surface),

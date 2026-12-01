@@ -7,7 +7,6 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
   IAutoMovieVector3,
-  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 import { readHumanGazeBones } from "./readHumanGazeBones";
 
@@ -17,18 +16,15 @@ import { readHumanGazeBones } from "./readHumanGazeBones";
  * Parameter body: The body.
  * Parameter posture: The posture, without gaze.
  * Parameter point: The world point.
- * Parameter resolution: Optional exact FK reader or lazy supplier borrowed from
- * this synchronous evaluation.
  * Returns: Yaw (positive left) and pitch (positive down), degrees.
  */
 export function humanGazeDirection(
   body: IAutoMovieMotionHumanBody,
   posture: IAutoMovieMotionHumanPosture,
   point: IAutoMovieVector3,
-  resolution?: IAutoMoviePoseResolution.ISource,
 ): IAutoMovieMotionHumanGaze.IDirectionResult {
   const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
-    readHumanGazeBones(body, posture, "direction", undefined, resolution);
+    readHumanGazeBones(body, posture, "direction", undefined);
   const eyes: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
     AutoMovieEngineVector3.add(
       bones.get("leftEye")!.worldPosition,

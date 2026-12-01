@@ -4,13 +4,11 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanTurnHumanPosture,
-  IAutoMoviePoseResolution,
   IAutoMovieResolvedBone,
   IAutoMovieSkeletonPoseResolution,
 } from "@automovie/interface";
 
 import { turnHumanPosture } from "../../posture/internal/turnHumanPosture";
-import { readHumanPoseResolution } from "../../posture/internal/readHumanPoseResolution";
 
 /*
  * Read actual gaze frames through the body's demand of the mode's names: the
@@ -22,8 +20,6 @@ import { readHumanPoseResolution } from "../../posture/internal/readHumanPoseRes
  * Parameter mode: The existing direction, cervical-rest or eye-solving name set.
  * Parameter joints: Current ordered authored override, or the posture's ordinary
  * joints.
- * Parameter resolution: Exact FK workspace borrowed only for this synchronous
- * observation.
  * Returns: Fresh demanded maps/frames after every current joint receives
  * ordinary ordered admission.
  */
@@ -32,7 +28,6 @@ export function readHumanGazeBones(
   posture: IAutoMovieMotionHumanPosture,
   mode: Mode,
   joints: IAutoMovieMotionHumanPosture["joints"] = posture.joints,
-  resolution?: IAutoMoviePoseResolution.ISource,
 ): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> {
   const read: IAutoMovieSkeletonPoseResolution.ITupleReader =
     body.poseResolution.prepareTuples(NAMES[mode]);
@@ -43,7 +38,6 @@ export function readHumanGazeBones(
       skeleton: body.skeleton.id,
       root: AutoMovieEngineTransform.of(turned.position, turned.rotation),
     },
-    readHumanPoseResolution(resolution),
   );
 }
 

@@ -102,7 +102,6 @@ export namespace StrikingGuardYield {
     const mine: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
       body,
       context.entry.pose,
-      undefined,
       new Set([region.bone]),
     );
     const face: IAutoMovieVector3 =

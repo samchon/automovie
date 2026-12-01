@@ -54,7 +54,6 @@ export function walkPoleFrame(
       poseBones(
         context.body,
         context.entry.pose,
-        undefined,
         HumanHand.frameBones(context.body, side, "grip"),
       );
     const bone: IAutoMovieResolvedBone = entered.get(`${side}Hand`)!;
@@ -70,7 +69,6 @@ export function walkPoleFrame(
           [`${side}LowerArm`]: [0, 0, 0],
           [`${side}Hand`]: [0, 0, 0],
         },
-        undefined,
         new Set<AutoMovieHumanoidBone>([`${side}LowerArm`, `${side}Hand`]),
       );
     const hand: IAutoMovieResolvedBone = hung.get(`${side}Hand`)!;
@@ -454,7 +452,6 @@ export function walkPoleFramePower(
         [`${side}LowerArm`]: [0, 0, 0],
         [`${side}Hand`]: [0, 0, 0],
       },
-      undefined,
       new Set<AutoMovieHumanoidBone>([`${side}LowerArm`, `${side}Hand`]),
     );
   const hand: IAutoMovieResolvedBone = hung.get(`${side}Hand`)!;

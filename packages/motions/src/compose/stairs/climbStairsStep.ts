@@ -10,12 +10,12 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanClimbStairsFlight,
   IAutoMovieMotionHumanContactWindow,
+  IAutoMovieMotionHumanEvaluation,
   IAutoMovieMotionHumanFoot,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrimitive,
   IAutoMovieMotionHumanStep,
   IAutoMovieVector3,
-  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
@@ -24,7 +24,6 @@ import { swungArms } from "../../carrier/internal/swungArms";
 import { hipJoints } from "../../posture/internal/hipJoints";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { lowerHumanPosture } from "../../posture/internal/lowerHumanPosture";
-import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { humanBaseStill } from "../internal/humanBaseStill";
 import { motionClock } from "../internal/motionClock";
 import { climbStairsCarry } from "./climbStairsCarry";
@@ -190,11 +189,10 @@ export function climbStairsStepPart<Instant extends string>(
       _posture: IAutoMovieMotionHumanPosture,
       seconds: number,
       _before?: IAutoMovieMotionHumanPrimitive.Reader,
-      resolution?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[2],
-      projection?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[3],
-      evaluation?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[4],
+      projection?: IAutoMovieMotionHumanPosture.Projection,
+      evaluation?: IAutoMovieMotionHumanEvaluation,
     ): IAutoMovieMotionHumanPosture =>
-      plan.posture(seconds, undefined, resolution, projection, evaluation),
+      plan.posture(seconds, undefined, projection, evaluation),
     ...(plan.prepare === undefined
       ? {}
       : { ready: (): void => plan.prepare!() }),
@@ -294,7 +292,6 @@ function climb<Instant extends string>(
   function reached(
     posture: IAutoMovieMotionHumanPosture,
     feet: Record<AutoMovieHumanSide, IAutoMovieMotionHumanFoot.IPlacement>,
-    resolution?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[2],
   ): IAutoMovieVector3 {
     return lowerHumanPosture(
       body,
@@ -307,7 +304,6 @@ function climb<Instant extends string>(
         },
       },
       undefined,
-      resolution,
     ).root;
   }
   const stance: IAutoMovieVector3[] = [standing.root];
@@ -320,8 +316,6 @@ function climb<Instant extends string>(
     right: [{ print: now.right, step: 0 }],
   };
   {
-    const resolution: IAutoMoviePoseResolution.Getter =
-      prepareHumanPoseResolution();
     for (const [index, { side, level }] of steps.entries()) {
       const footprint: IClimbStairsPrintsPrint = print(side, level);
       now[side] = footprint;
@@ -346,7 +340,6 @@ function climb<Instant extends string>(
             },
           },
           { left: now.left.placement, right: now.right.placement },
-          resolution,
         ),
       );
     }
@@ -393,7 +386,6 @@ function climb<Instant extends string>(
   const frameAt: IClimbStairsToesScope["frameAt"] = (
     posture: IAutoMovieMotionHumanPosture,
     seconds: number,
-    read: IAutoMoviePoseResolution.Getter,
   ): IClimbStairsToesFrame => {
     const placed: IAutoMovieMotionHumanPosture = humanTrunkPosePivot(
       body,
@@ -414,14 +406,12 @@ function climb<Instant extends string>(
     const root: IAutoMovieVector3 = reached(
       placed,
       { left: feet.left.placement, right: feet.right.placement },
-      read,
     );
     const hips: Record<AutoMovieHumanSide, IAutoMovieVector3> = hipJoints(
       body,
       root,
       humanPostureHeading(placed),
       placed.joints.hips,
-      read(),
     );
     return { placed, feet, root, hips };
   };
@@ -444,12 +434,10 @@ function climb<Instant extends string>(
       posture: IAutoMovieMotionHumanPosture,
       seconds: number,
       _before?: IAutoMovieMotionHumanPrimitive.Reader,
-      resolution?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[2],
     ): IAutoMovieMotionHumanPosture => {
       const { placed, feet, root }: IClimbStairsToesFrame = frameAt(
         posture,
         seconds,
-        prepareHumanPoseResolution(resolution),
       );
       const limbs: IAutoMovieMotionHumanPosture["limbs"] = { ...posture.limbs };
       const joints: IAutoMovieMotionHumanPosture["joints"] = {

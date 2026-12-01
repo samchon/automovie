@@ -148,10 +148,8 @@ export namespace pushSledStance {
           humanTrunkPoseSunk(body, standing, 0, inclined, 0),
           undefined,
           {},
-          undefined,
           requested,
         ).pose,
-        undefined,
         requested,
       );
     let sink: number = 0;

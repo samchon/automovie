@@ -302,7 +302,6 @@ export namespace HumanHeldUse {
       poseBones(
         body,
         chosen.pose,
-        undefined,
         new Set<AutoMovieHumanoidBone>([`${other}LowerArm`]),
       ).get(`${other}LowerArm`)!.worldPosition,
     );

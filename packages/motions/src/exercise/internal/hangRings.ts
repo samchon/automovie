@@ -4,8 +4,8 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
-  AutoMovieHumanSide,
   AutoMovieHumanoidBone,
+  AutoMovieHumanSide,
   IAutoMovieAffordance,
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanActionContext,
@@ -125,15 +125,13 @@ export function hangRings(
   return (
     base: IAutoMovieMotionHumanPosture,
     seconds: number,
-    before?: Parameters<IAutoMovieMotionHumanPrimitive["write"]>[2],
-    resolution?: Parameters<IAutoMovieMotionHumanPrimitive["write"]>[3],
-    projection?: Parameters<IAutoMovieMotionHumanPrimitive["write"]>[4],
+    before?: ((seconds: number) => IAutoMovieMotionHumanPosture),
+    projection?: IAutoMovieMotionHumanPosture.Projection,
   ): IAutoMovieMotionHumanPosture => {
     const keyed: IAutoMovieMotionHumanPosture = write(
       base,
       seconds,
       before,
-      resolution,
       projection,
     );
     let limbs: IAutoMovieMotionHumanPosture["limbs"] = keyed.limbs;
@@ -150,7 +148,6 @@ export function hangRings(
         poseBones(
           context.body,
           resolveHumanPosture(context.body, free).pose,
-          undefined,
           new Set<AutoMovieHumanoidBone>([fist.hand, fist.lower]),
         );
       const from: IAutoMovieResolvedBone = bones.get(fist.hand)!;

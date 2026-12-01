@@ -1,7 +1,6 @@
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
-  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
 import { GymnasticsFlight } from "../../sport/internal/GymnasticsFlight";
@@ -24,7 +23,6 @@ export function lieDownRelease(
     entered,
     body,
     placed,
-    readAtPlan,
     projectAtPlan,
   }: ILieDownReleasePrepared = prepared;
   return entered === null
@@ -32,11 +30,10 @@ export function lieDownRelease(
         body,
         GymnasticsFlight.frozen(
           body,
-          placed(0, 1, readAtPlan, projectAtPlan),
-          readAtPlan,
+          placed(0, 1, projectAtPlan),
           projectAtPlan,
         ),
-        placed(1, 1, readAtPlan, projectAtPlan),
+        placed(1, 1, projectAtPlan),
       )
     : undefined;
 }
@@ -70,14 +67,8 @@ export interface ILieDownReleasePrepared {
   placed: (
     index: number,
     u: number,
-    read: IAutoMoviePoseResolution.Getter,
     project: IAutoMovieMotionHumanPosture.Projection,
   ) => IAutoMovieMotionHumanPosture;
-
-  /*
-   * The `readAtPlan` `lieDown.plan` prepared.
-   */
-  readAtPlan: IAutoMoviePoseResolution.Getter;
 
   /*
    * The `projectAtPlan` `lieDown.plan` prepared.

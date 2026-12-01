@@ -55,7 +55,7 @@ export function humanLimbGoalWorld(
     );
   const resolved: IAutoMovieResolvedBone | undefined = (
     readAuthored === undefined
-      ? poseBones(body, pose, undefined, new Set([on]))
+      ? poseBones(body, pose, new Set([on]))
       : readAuthored()
   ).get(on);
   if (resolved === undefined)

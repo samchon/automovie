@@ -4,11 +4,9 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
   IAutoMovieResolvedBone,
-  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
 import { poseBones } from "../../posture/internal/poseBones";
-import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import type { HumanMountRider } from "./HumanMountRider";
 
@@ -24,7 +22,6 @@ export function HumanMountRiderFreeHands(
   body: IAutoMovieMotionHumanBody,
   posture: IAutoMovieMotionHumanPosture,
   requested: ReadonlySet<AutoMovieHumanoidBone>,
-  resolution?: IAutoMoviePoseResolution.ISource,
   projection?: IAutoMovieMotionHumanPosture.Projection,
 ): ReadonlyMap<AutoMovieHumanoidBone, HumanMountRider.IFree> {
   const out: Map<AutoMovieHumanoidBone, HumanMountRider.IFree> = new Map();
@@ -47,16 +44,13 @@ export function HumanMountRiderFreeHands(
     } else rest.add(bone);
   }
   if (rest.size === 0) return out;
-  // The elbows the same fit places, read with their wrists: each is an ancestor of its wrist, so the fit computes it anyway.
-  const read = prepareHumanPoseResolution(resolution);
   const elbows: Set<AutoMovieHumanoidBone> = new Set(rest);
   for (const bone of rest)
     elbows.add(bone.startsWith("left") ? "leftLowerArm" : "rightLowerArm");
   const bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
     poseBones(
       body,
-      resolveHumanPosture(body, { ...posture, limbs }, undefined, undefined, read, rest).pose,
-      read(),
+      resolveHumanPosture(body, { ...posture, limbs }, undefined, undefined, rest).pose,
       elbows,
     );
   for (const bone of rest) {

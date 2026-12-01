@@ -12,12 +12,10 @@ import type {
   IAutoMovieMotionMeetingRole,
   IAutoMovieQuaternion,
   IAutoMovieVector3,
-  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
 import { readHumanBone } from "../../body/internal/readHumanBone";
 import { prepareHumanTrunkResolve } from "../../compose/internal/prepareHumanTrunkResolve";
-import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { humanTrunkPosePivot } from "../../compose/internal/humanTrunkPosePivot";
 
 /*
@@ -373,12 +371,10 @@ export namespace HumanSeatedReach {
         role.body,
         new Set<AutoMovieHumanoidBone>([shoulder]),
       );
-    const workspace: IAutoMoviePoseResolution.Getter =
-      prepareHumanPoseResolution();
     return (share: number): IAutoMovieVector3 =>
       share === 0
         ? original
-        : read(posed(role.body, entry, joints, share), workspace).get(shoulder)!
+        : read(posed(role.body, entry, joints, share)).get(shoulder)!
             .worldPosition;
   }
 

@@ -78,7 +78,6 @@ export namespace lieTogetherCurl {
         body,
         posture,
         undefined,
-        undefined,
         new Set<AutoMovieHumanoidBone>(["spine", "chest", "neck", "head"]),
       );
     function at(bone: AutoMovieHumanoidBone): IAutoMovieVector3 {

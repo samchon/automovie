@@ -81,9 +81,9 @@ export function supportBalance<P extends HumanPhysics.IBalanced>(
   return {
     ...plan,
     ...HumanPhysics.declared(context.params, window),
-    posture: (seconds, channels, resolution, projection) =>
+    posture: (seconds, channels, projection) =>
       corrected(
-        plan.posture(seconds, channels, resolution, projection),
+        plan.posture(seconds, channels, projection),
         seconds,
       ),
   };

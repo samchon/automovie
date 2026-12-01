@@ -164,7 +164,6 @@ export namespace cartwheel {
       poseBones(
         body,
         context.entry.pose,
-        undefined,
         new Set<AutoMovieHumanoidBone>(["leftFoot", "rightFoot"]),
       );
     const laid: number = GymnasticsWheel.laid(body);

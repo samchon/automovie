@@ -3,8 +3,9 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
-  AutoMovieHumanSide,
   AutoMovieHumanoidBone,
+  AutoMovieHumanSide,
+  AutoMovieMotionHumanChannel,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanBody,
@@ -15,8 +16,8 @@ import type {
   IAutoMovieMotionMeetingKind,
   IAutoMovieMotionMeetingRole,
   IAutoMovieMotionMeetingTiming,
-  IAutoMovieResolveMutualGoal,
   IAutoMovieResolvedBone,
+  IAutoMovieResolveMutualGoal,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -164,7 +165,6 @@ export namespace handshakeMeeting {
     const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
       context.body,
       context.entry.pose,
-      undefined,
       requested,
     );
     const shoulder: IAutoMovieVector3 = bones.get(
@@ -216,9 +216,8 @@ export namespace handshakeMeeting {
       ...base,
       posture: (
         seconds: number,
-        _channels?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[1],
-        resolution?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[2],
-        projection?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[3],
+        _channels?: readonly AutoMovieMotionHumanChannel[],
+        projection?: IAutoMovieMotionHumanPosture.Projection,
       ): IAutoMovieMotionHumanPosture => {
         const t: number = Math.min(reach + shake + back, Math.max(0, seconds));
         const w: number =
@@ -235,7 +234,7 @@ export namespace handshakeMeeting {
                 );
         return HumanSeatedReach.posed(
           body,
-          base.posture(seconds, undefined, resolution, projection),
+          base.posture(seconds, undefined, projection),
           lean.joints,
           lean.share * w,
         );

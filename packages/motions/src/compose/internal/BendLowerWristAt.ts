@@ -1,7 +1,6 @@
 import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieVector3,
-  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
 /*
@@ -16,5 +15,4 @@ import type {
  */
 export type BendLowerWristAt = (
   posture: IAutoMovieMotionHumanPosture,
-  read: IAutoMoviePoseResolution.Getter,
 ) => IAutoMovieVector3;

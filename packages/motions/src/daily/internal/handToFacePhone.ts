@@ -49,7 +49,6 @@ export function handToFacePhone(
   const bones = poseBones(
     body,
     { skeleton: body.skeleton.id, root: null, joints },
-    undefined,
     requested,
   );
   const palm: IAutoMovieVector3 = humanTouchEffectorPoint(

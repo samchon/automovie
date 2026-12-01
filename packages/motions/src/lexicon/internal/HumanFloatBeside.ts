@@ -21,7 +21,6 @@ import type {
   IAutoMovieResolvedBone,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
-  IAutoMoviePoseResolution,
   IAutoMovieMotionHumanResolveHumanPosture,
 } from "@automovie/interface";
 
@@ -32,7 +31,6 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import { HumanWater } from "../../perform/internal/HumanWater";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { poseBones } from "../../posture/internal/poseBones";
-import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { prepareHumanShapeBlend } from "../../posture/internal/prepareHumanShapeBlend";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { AquaticPosture } from "../../sport/internal/AquaticPosture";
@@ -290,7 +288,6 @@ function planHumanFloatBeside(
     posture(
       at,
       _channels,
-      resolution,
       projection,
     ): IAutoMovieMotionHumanPosture {
       const time: number = Math.max(0, Math.min(seconds, at));
@@ -388,7 +385,6 @@ function planHumanFloatBeside(
           seated,
           1,
           closures[near] ?? {},
-          resolution,
           projection,
         );
       const shown: IAutoMovieMotionHumanPosture = {
@@ -396,12 +392,10 @@ function planHumanFloatBeside(
         limbs: { ...torso.limbs, [`${near}Arm`]: hand.arm },
         joints: { ...torso.joints, ...hand.fingers },
       };
-      const read: IAutoMoviePoseResolution.Getter =
-        prepareHumanPoseResolution(resolution);
       const pose: IAutoMovieMotionHumanResolveHumanPosture.ISeeded =
-        resolveHumanPosture(body, shown, undefined, undefined, read, requested);
+        resolveHumanPosture(body, shown, undefined, undefined, requested);
       const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
-        poseBones(body, pose.pose, read(), requested);
+        poseBones(body, pose.pose, requested);
       // The displayed palm's skin, carried by its bone, must lie on the held part's skin about its run.
       const bone: IAutoMovieResolvedBone = bones.get(socket.bone)!;
       const skin: IAutoMovieVector3 = AutoMovieEngineVector3.add(

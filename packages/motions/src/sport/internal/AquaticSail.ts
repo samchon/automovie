@@ -87,7 +87,6 @@ export namespace AquaticSail {
     const enteredHips: IAutoMovieVector3 = poseBones(
       body,
       entry.pose,
-      undefined,
       new Set(["hips"]),
     ).get("hips")!.worldPosition;
     const hips: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(

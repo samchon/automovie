@@ -55,7 +55,6 @@ export function readHumanLimbSeed(
   const end: IAutoMovieResolvedBone | undefined = poseBones(
     body,
     image,
-    undefined,
     new Set([chain.effector]),
   ).get(chain.effector);
   if (end === undefined) return null;

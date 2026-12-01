@@ -9,11 +9,9 @@ import type {
   IAutoMovieMotionHumanSupport,
   IAutoMovieResolvedBone,
   IAutoMovieVector3,
-  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
 import { poseBones } from "../../posture/internal/poseBones";
-import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { prepareSupportContactForm } from "./prepareSupportContactForm";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
@@ -276,10 +274,9 @@ export function supportContactPoints(
   body: IAutoMovieMotionHumanBody,
   posture: IAutoMovieMotionHumanPosture,
   contacts: readonly ISupportContactPoint[],
-  resolution?: IAutoMoviePoseResolution.ISource,
   projection?: IAutoMovieMotionHumanPosture.Projection,
 ): IAutoMovieVector3[] {
-  return prepareSupportContactPoints(body, contacts)(posture, resolution, projection);
+  return prepareSupportContactPoints(body, contacts)(posture, projection);
 }
 
 /*
@@ -297,7 +294,6 @@ export function prepareSupportContactPoints(
   contacts: readonly ISupportContactPoint[],
 ): (
   posture: IAutoMovieMotionHumanPosture,
-  resolution?: IAutoMoviePoseResolution.ISource,
   projection?: IAutoMovieMotionHumanPosture.Projection,
 ) => IAutoMovieVector3[] {
   if (contacts.length === 0) return (): IAutoMovieVector3[] => [];
@@ -323,14 +319,10 @@ export function prepareSupportContactPoints(
   );
   return (
     posture: IAutoMovieMotionHumanPosture,
-    resolution?: IAutoMoviePoseResolution.ISource,
     projection?: IAutoMovieMotionHumanPosture.Projection,
   ): IAutoMovieVector3[] => {
-    const read: IAutoMoviePoseResolution.Getter =
-      prepareHumanPoseResolution(resolution);
     const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = frames(
-      resolveHumanPosture(body, posture, undefined, undefined, read, requested).pose,
-      read(),
+      resolveHumanPosture(body, posture, undefined, undefined, requested).pose,
     );
     return targets.map(
       (
@@ -374,8 +366,6 @@ function pinnedMany(
     },
   );
   const requested: ReadonlySet<AutoMovieHumanoidBone> = new Set(names);
-  const resolution: IAutoMoviePoseResolution.Getter =
-    prepareHumanPoseResolution();
   const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
     body,
     resolveHumanPosture(
@@ -383,10 +373,8 @@ function pinnedMany(
       posture,
       undefined,
       undefined,
-      resolution,
       requested,
     ).pose,
-    resolution(),
     requested,
   );
   return names.map(

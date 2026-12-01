@@ -14,11 +14,9 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
   IAutoMovieVector3,
-  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
 import { HUMAN_ARM_TRAJECTORY_STEP } from "../../compose/internal/HUMAN_ARM_TRAJECTORY_STEP";
-import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { prepareHumanSampledTrajectory } from "../../posture/internal/prepareHumanSampledTrajectory";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 
@@ -35,8 +33,6 @@ export function prepareVaultArmFrames(
 ) => (side: AutoMovieHumanSide) => prepareVaultArmFrames.IFrame {
   const select: IAutoMovieSkeletonPoseResolution.IBoneDemand =
     body.poseResolution.prepareBones(ARMS);
-  const resolution: IAutoMoviePoseResolution.Getter =
-    prepareHumanPoseResolution();
   const duration: number = supported.duration;
   const read: (seconds: number) => number[] = prepareHumanSampledTrajectory({
     from: 0,
@@ -46,7 +42,6 @@ export function prepareVaultArmFrames(
       const raw: IAutoMovieMotionHumanPosture = supported.posture(
         seconds,
         undefined,
-        resolution,
       );
       const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = select.map(
         resolveHumanPosture(
@@ -54,10 +49,8 @@ export function prepareVaultArmFrames(
           raw,
           undefined,
           undefined,
-          resolution,
           ARMS,
         ).pose,
-        resolution(),
       );
       function frame(side: AutoMovieHumanSide): number[] {
         const wrist: IAutoMovieResolvedBone = bones.get(`${side}Hand`)!;

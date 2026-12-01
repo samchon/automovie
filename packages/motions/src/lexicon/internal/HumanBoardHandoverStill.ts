@@ -58,7 +58,6 @@ export function HumanBoardHandoverStill(
           boarding(t),
         ),
       ).pose,
-      undefined,
       new Set<AutoMovieHumanoidBone>(
         holds.map(
           (held: HumanBoardHandover.IHold): AutoMovieHumanoidBone =>

@@ -1,6 +1,7 @@
 import { AutoMovieEngineMotionSampling } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
+  AutoMovieMotionHumanChannel,
   IAutoMovieMotionClock,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
@@ -71,16 +72,10 @@ export function placeOverHeadLean(
           ),
           posture: (
             seconds: number,
-            _channels?: Parameters<
-              IAutoMovieMotionHumanActionPlan["posture"]
-            >[1],
-            resolution?: Parameters<
-              IAutoMovieMotionHumanActionPlan["posture"]
-            >[2],
+            _channels?: readonly AutoMovieMotionHumanChannel[],
           ): IAutoMovieMotionHumanPosture =>
             stride.at(
               clock.envelope(["start", "ready"], ["relax", "end"], seconds),
-              resolution,
             ),
         };
   const plan: IAutoMovieMotionHumanActionPlan = composeMotionHumanAction({
@@ -175,19 +170,12 @@ export function placeOverHeadLean(
           ...humanTrunkPoseMoving(plan, deepest),
           posture: (
             seconds: number,
-            channels?: Parameters<
-              IAutoMovieMotionHumanActionPlan["posture"]
-            >[1],
-            resolution?: Parameters<
-              IAutoMovieMotionHumanActionPlan["posture"]
-            >[2],
-            projection?: Parameters<
-              IAutoMovieMotionHumanActionPlan["posture"]
-            >[3],
+            channels?: readonly AutoMovieMotionHumanChannel[],
+            projection?: IAutoMovieMotionHumanPosture.Projection,
           ): IAutoMovieMotionHumanPosture =>
             humanTrunkPoseLean(
               body,
-              plan.posture(seconds, channels, resolution, projection),
+              plan.posture(seconds, channels, projection),
               hinge(seconds),
             ),
         }

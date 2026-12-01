@@ -3,10 +3,7 @@ import type {
   IAutoMovieMotionHumanFoot,
   IAutoMovieMotionHumanPosture,
   IAutoMovieVector3,
-  IAutoMoviePoseResolution,
 } from "@automovie/interface";
-
-import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { jumpGroundPosture } from "./jumpGroundPosture";
 import { jumpJoints } from "./jumpJoints";
 import { jumpPushEnd } from "./jumpPushEnd";
@@ -51,13 +48,10 @@ export function jumpEndpoints(
   landingHeading: number,
   landingKnee: typeof props.knee,
 ): IJumpEndpointsEnds {
-  const read: IAutoMoviePoseResolution.Getter =
-    prepareHumanPoseResolution();
   const projection: IAutoMovieMotionHumanPosture.Projection =
     props.body.projection;
   const lower: (
   posture: IAutoMovieMotionHumanPosture,
-  resolution?: IAutoMoviePoseResolution.ISource,
 ) => IAutoMovieMotionHumanPosture =
     prepareLowerHumanPosture(props.body);
   const legs: IHumanPoseBones = prepareJumpStateLegs(
@@ -66,7 +60,6 @@ export function jumpEndpoints(
   const terminal: Pick<IAutoMovieMotionHumanPosture, "joints" | "limbs"> = jumpPushEnd(
     props,
     rootT,
-    read,
   );
   const pushed: IAutoMovieMotionHumanPosture = lower(
     {
@@ -85,13 +78,11 @@ export function jumpEndpoints(
       },
       limbs: terminal.limbs,
     },
-    read,
   );
   const start: IJumpStateState = jumpState(
     props.body,
-    jumpGroundPosture(props.body, pushed, props.reaching, read),
+    jumpGroundPosture(props.body, pushed, props.reaching),
     legs,
-    read,
     projection,
   );
   const limbs: IAutoMovieMotionHumanPosture["limbs"] = {};
@@ -117,13 +108,11 @@ export function jumpEndpoints(
       ),
       limbs,
     },
-    read,
   );
   const end: IJumpStateState = jumpState(
     props.body,
-    jumpGroundPosture(props.body, landed, "landing", read),
+    jumpGroundPosture(props.body, landed, "landing"),
     legs,
-    read,
     projection,
   );
   return { start, end };

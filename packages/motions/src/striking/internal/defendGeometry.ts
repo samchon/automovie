@@ -5,9 +5,10 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
-  AutoMovieHumanSide,
   AutoMovieHumanoidBone,
   AutoMovieHumanoidRegion,
+  AutoMovieHumanSide,
+  AutoMovieMotionHumanChannel,
   IAutoMovieHumanLimbGoal,
   IAutoMovieHumanoidSurfaces,
   IAutoMovieMotionHumanActionContext,
@@ -178,7 +179,6 @@ export namespace defendGeometry {
     const own = StrikingBody.trunk(
       body,
       entry,
-      undefined,
       new Set<AutoMovieHumanoidBone>([
         body.surfaces.regions[timing.region].bone,
       ]),
@@ -352,15 +352,13 @@ export namespace defendGeometry {
       contacts: windows(checking, timing, footwork),
       posture: (
         t: number,
-        _channels?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[1],
-        resolution?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[2],
-        projection?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[3],
+        _channels?: readonly AutoMovieMotionHumanChannel[],
+        projection?: IAutoMovieMotionHumanPosture.Projection,
       ): IAutoMovieMotionHumanPosture => {
         const k: number = w(t);
         const posture: IAutoMovieMotionHumanPosture = base(k, t);
         const bones: ReturnType<typeof StrikingBody.trunk> = trunk(
           posture,
-          resolution,
           projection,
         );
         const guard: ReturnType<typeof StrikingStance.guard> =

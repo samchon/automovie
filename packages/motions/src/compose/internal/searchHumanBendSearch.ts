@@ -4,7 +4,6 @@ import type { IAutoMovieMotionHumanBend } from "@automovie/interface";
 import { motionHumanBendChain } from "./motionHumanBendChain";
 import { motionHumanBendSweep } from "./motionHumanBendSweep";
 import type { IHumanBendChain } from "./IHumanBendChain";
-import type { IHumanBendChainPrepared } from "./IHumanBendChainPrepared";
 import type { IHumanBendSearchAngles } from "./IHumanBendSearchAngles";
 import type { IHumanBendSearchCandidate } from "./IHumanBendSearchCandidate";
 import type { IHumanBendSearchScore } from "./IHumanBendSearchScore";
@@ -34,7 +33,6 @@ export function searchHumanBendSearch(
  */
 function prepareHumanBendSearch(
   props: Pick<IAutoMovieMotionHumanBend.ISolve, "body" | "posture" | "side">,
-  source?: IHumanBendChainPrepared,
 ): (
   goal: Pick<IAutoMovieMotionHumanBend.ISolve, "point" | "rotation">,
   rank: (
@@ -45,7 +43,6 @@ function prepareHumanBendSearch(
     props.body,
     props.posture,
     props.side,
-    source,
   );
   const neutral: IHumanBendSearchAngles | null = props.body.hanging[props.side];
   return (

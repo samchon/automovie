@@ -326,7 +326,6 @@ function planHumanCaneSweep(
       const base: IAutoMovieMotionHumanPosture = carrier.posture(
         seconds,
         requested,
-        resolution,
         projection,
       );
       if (

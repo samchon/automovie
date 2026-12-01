@@ -11,11 +11,9 @@ import type {
   IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanPosture,
   IAutoMovieVector3,
-  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
 import { prepareHumanTrunkResolve } from "../../compose/internal/prepareHumanTrunkResolve";
-import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { pickUpAdjustShoulder } from "./pickUpAdjustShoulder";
 import { pickUpAdjustStepped } from "./pickUpAdjustStepped";
 import { pickUpAdjustTimed } from "./pickUpAdjustTimed";
@@ -125,8 +123,6 @@ export namespace pickUpAdjust {
         context.body,
         new Set<AutoMovieHumanoidBone>([`${side}UpperArm`]),
       );
-    let prepared: IAutoMoviePoseResolution.Getter | undefined =
-      prepareHumanPoseResolution();
     function far(degrees: number): number {
       return AutoMovieEngineVector3.length(
         AutoMovieEngineVector3.subtract(
@@ -135,7 +131,6 @@ export namespace pickUpAdjust {
             side,
             twist(stance.posture, degrees),
             readShoulder,
-            prepared,
           ),
         ),
       );
@@ -162,22 +157,19 @@ export namespace pickUpAdjust {
         }
       }
     const turn: number = best;
-    prepared = undefined;
     return {
       posture: twist(stance.posture, turn),
       at: (
         s: number,
-        resolution?: IFK,
-        projection?: IROM,
+        projection?: IAutoMovieMotionHumanPosture.Projection,
       ): IAutoMovieMotionHumanPosture =>
-        twist(stance.at(s, resolution, projection), turn * s),
+        twist(stance.at(s, projection), turn * s),
       lower: (
         posture: IAutoMovieMotionHumanPosture,
         s: number,
-        resolution?: IFK,
-        projection?: IROM,
+        projection?: IAutoMovieMotionHumanPosture.Projection,
       ): IAutoMovieMotionHumanPosture =>
-        twist(stance.lower(posture, s, resolution, projection), turn * s),
+        twist(stance.lower(posture, s, projection), turn * s),
     };
   }
 
@@ -334,10 +326,3 @@ type ShareEntryItem = "chest" | "spine";
  * The alternatives of `TurnedRangeBone`'s site.
  */
 type TurnedRangeBone = "chest" | "spine";
-
-/*
- * Same-person exact FK loan borrowed by an actual adjusted stance invocation.
- */
-type IFK = Parameters<pickUpPosture.IStance["at"]>[1];
-
-type IROM = Parameters<pickUpPosture.IStance["at"]>[2];

@@ -31,7 +31,6 @@ import type {
   IAutoMovieMotionMeetingRole,
   IAutoMovieMotionMeetingTiming,
   IAutoMoviePose,
-  IAutoMoviePoseResolution,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
   IAutoMovieVector3,
@@ -476,7 +475,6 @@ function footloose(
   const hips: IAutoMovieResolvedBone = poseBones(
     body,
     pose,
-    undefined,
     new Set<AutoMovieHumanoidBone>(["hips"]),
   ).get("hips")!;
   const unturn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
@@ -715,7 +713,6 @@ function bearer(
         goal: (
           posture: IAutoMovieMotionHumanPosture,
           _seconds: number,
-          resolution?: IAutoMoviePoseResolution.ISource,
         ): IAutoMovieHumanLimbGoal => {
           // The palm, not the wrist, lies on the held region, facing it, in
           // the frame of the bone the borne body rides, so a layer that tips
@@ -724,7 +721,6 @@ function bearer(
             body,
             posture,
             coupled.anchor,
-            resolution,
             anchorBones,
           ).get(coupled.anchor)!;
           const inverse: IAutoMovieQuaternion =

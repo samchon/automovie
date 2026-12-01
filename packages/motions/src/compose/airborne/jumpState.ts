@@ -7,11 +7,9 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
   IAutoMovieVector3,
-  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
 import { HumanSegmentPlant } from "../../perform/internal/HumanSegmentPlant";
-import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
@@ -24,8 +22,6 @@ import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
  * Parameter posture: The law's already lowered raw endpoint.
  * Parameter legs: The knee/ankle FK reader `prepareLegs` built for this body by the
  * caller.
- * Parameter resolution: Optional exact FK source borrowed from this same
- * synchronous endpoint preparation.
  * Parameter projection: Optional genuine same-body ROM projector borrowed only
  * through this endpoint's canonical solve and final clamp.
  * Returns: Owned canonical joint values and root-local achieved foot/knee
@@ -37,25 +33,21 @@ export function jumpState(
   body: IAutoMovieMotionHumanBody,
   posture: IAutoMovieMotionHumanPosture,
   legs: IHumanPoseBones,
-  resolution?: IAutoMoviePoseResolution.ISource,
   projection?: IAutoMovieMotionHumanPosture.Projection,
 ): IJumpStateState {
   if (posture.rotation !== undefined)
     throw new Error(
       "Jump endpoint preparation precedes whole-body flight rotation",
     );
-  const read: IAutoMoviePoseResolution.Getter =
-    prepareHumanPoseResolution(resolution);
   const project: IAutoMovieMotionHumanPosture.Projection =
     projection ?? body.projection;
-  const resolved: IAutoMoviePose = resolveHumanPosture(body, posture, undefined, undefined, read).pose;
+  const resolved: IAutoMoviePose = resolveHumanPosture(body, posture, undefined, undefined).pose;
   const clamped: IAutoMoviePose = body.projection(resolved);
   const pose: IAutoMoviePose = HumanSegmentPlant.fit(
     body,
     clamped,
     posture.limbs,
     undefined,
-    read,
   ).pose;
   if (pose.root === null)
     throw new Error("A jump endpoint requires its physical root");
@@ -68,7 +60,6 @@ export function jumpState(
     ];
   const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = legs(
     { ...pose, root: null },
-    read(),
   );
   function leg(side: AutoMovieHumanSide): IJumpStateLeg {
     const foot: IAutoMovieResolvedBone = bones.get(`${side}Foot`)!;

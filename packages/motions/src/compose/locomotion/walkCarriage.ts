@@ -2,6 +2,7 @@ import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
 
 import { HUMAN_ARM_SWING_PHASES } from "../../posture/internal/HumanArmSwing";
@@ -13,8 +14,6 @@ import { humanArmCarriage } from "../../posture/internal/HumanArmSwing";
  * Parameter events: The take's named instants, seconds.
  * Parameter duration: The take's seconds.
  * Parameter posture: The take's posture before the carriage.
- * Parameter resolution: Optional same-person FK loan for the actual synchronous
- * phase observations.
  * Parameter projection: Optional genuine same-body ROM loan, never retained in the
  * numeric carriage.
  * Returns: Degrees of abduction per arm.
@@ -24,8 +23,7 @@ export function walkCarriage(
   events: readonly IOfEventsItem[],
   duration: number,
   posture: IAutoMovieMotionHumanActionPlan["posture"],
-  resolution?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[2],
-  projection?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[3],
+  projection?: IAutoMovieMotionHumanPosture.Projection,
 ): Record<AutoMovieHumanSide, number> {
   // The spans: the start to the first left heel strike, each stride, and
   // the last strike to the end.
@@ -64,7 +62,6 @@ export function walkCarriage(
     times,
     posture,
     ["left", "right"],
-    resolution,
     projection,
   );
 }

@@ -117,7 +117,6 @@ export function prepareWalkLocomoteSolve(
   legs: readonly AutoMovieHumanSide[],
   phase: number,
   amount: number,
-  resolution?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[2],
 ) => IWalkPostureSettled {
   const { body, gait, steps }: IWalkLocomoteSolveContext = context;
   const ranged: Record<AutoMovieHumanSide, Ranged> = {
@@ -260,7 +259,6 @@ else lifts[at] = next;
     legs: readonly AutoMovieHumanSide[],
     phase: number,
     amount: number,
-    resolution?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[2],
   ): IWalkPostureSettled => {
     const feet: Record<
       AutoMovieHumanSide,
@@ -279,7 +277,6 @@ else lifts[at] = next;
       feet,
       amount,
       hips,
-      resolution,
     );
     function reach(side: AutoMovieHumanSide): IWalkFootEnd {
       const swing: IAutoMovieMotionHumanWalkFoot.IScheduled["swing"] =

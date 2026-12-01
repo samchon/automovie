@@ -1,4 +1,5 @@
 import type {
+  AutoMovieMotionHumanChannel,
   IAutoMovieMotionEvent,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanContactWindow,
@@ -50,14 +51,12 @@ export function walkDelayed(
     ...(plan.contact === undefined ? {} : { contact: plan.contact }),
     posture: (
       seconds: number,
-      channels?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[1],
-      resolution?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[2],
-      projection?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[3],
+      channels?: readonly AutoMovieMotionHumanChannel[],
+      projection?: IAutoMovieMotionHumanPosture.Projection,
     ): IAutoMovieMotionHumanPosture =>
       plan.posture(
         Math.max(0, seconds - wait),
         channels,
-        resolution,
         projection,
       ),
   };

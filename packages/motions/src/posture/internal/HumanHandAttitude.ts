@@ -20,12 +20,10 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
   IAutoMovieVector3,
-  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
 import { readHumanBone } from "../../body/internal/readHumanBone";
 import { poseBones } from "./poseBones";
-import { prepareHumanPoseResolution } from "./prepareHumanPoseResolution";
 import { resolveHumanPosture } from "./resolveHumanPosture";
 
 /*
@@ -56,8 +54,6 @@ export namespace HumanHandAttitude {
    * Parameter posture: The posture; the arm is placed by its joints or its goal.
    * Parameter side: The hand.
    * Parameter rotation: The hand's world rotation asked.
-   * Parameter source: Optional exact FK reader or lazy supplier borrowed only
-   * during this synchronous solve.
    * Parameter projection: Genuine unchanged-body operation projection, borrowed
    * only by actual canonical reads.
    * Parameter preserveForearm: Keep a planned forearm's admitted twist. The
@@ -69,7 +65,6 @@ export namespace HumanHandAttitude {
     posture: IAutoMovieMotionHumanPosture,
     side: AutoMovieHumanSide,
     rotation: IAutoMovieQuaternion,
-    source?: IAutoMoviePoseResolution.ISource,
     projection?: IAutoMovieMotionHumanPosture.Projection,
     preserveForearm: boolean = false,
   ): IAutoMovieMotionHumanPosture {
@@ -78,9 +73,7 @@ export namespace HumanHandAttitude {
     const hand: AutoMovieHumanoidBone = `${side}Hand`;
     const requested: ReadonlySet<AutoMovieHumanoidBone> =
       new Set<AutoMovieHumanoidBone>([upper, lower, hand]);
-    const resolution: IAutoMoviePoseResolution.Getter =
-      prepareHumanPoseResolution(source);
-    const pose: IAutoMoviePose = resolveHumanPosture(body, posture, undefined, undefined, resolution).pose;
+    const pose: IAutoMoviePose = resolveHumanPosture(body, posture, undefined, undefined).pose;
     function read(bone: AutoMovieHumanoidBone): [number, number, number] {
       const joint: IAutoMovieJointPose | undefined = pose.joints.find(
         (j: IAutoMovieJointPose): boolean => j.bone === bone,
@@ -116,13 +109,13 @@ export namespace HumanHandAttitude {
     function bones(
       at: IAutoMovieMotionHumanPosture,
     ): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> {
-      const pose: IAutoMoviePose = resolveHumanPosture(body, at, undefined, undefined, resolution, requested).pose;
-      return poseBones(body, pose, resolution(), requested);
+      const pose: IAutoMoviePose = resolveHumanPosture(body, at, undefined, undefined, requested).pose;
+      return poseBones(body, pose, requested);
     }
     const readWrist: ReturnType<typeof wrist> = wrist(body, hand);
     const forearm: [number, number, number] = read(lower);
     const first: [number, number, number] = readWrist(
-      poseBones(body, pose, resolution(), requested).get(lower)!.worldRotation,
+      poseBones(body, pose, requested).get(lower)!.worldRotation,
       rotation,
     );
     if (preserveForearm) return written(forearm, first);

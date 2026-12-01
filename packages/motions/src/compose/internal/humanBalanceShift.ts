@@ -2,10 +2,7 @@ import { AutoMovieEngineKinematics, AutoMovieEngineMath } from "@automovie/engin
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
-  IAutoMoviePoseResolution,
 } from "@automovie/interface";
-
-import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { readHumanBalanceReading } from "./readHumanBalanceReading";
 import type { IHumanBalanceReadingReading } from "./IHumanBalanceReadingReading";
 import { humanFootBones } from "../../posture/internal/humanFootBones";
@@ -44,8 +41,6 @@ export function humanBalanceShift(
   // Each shift is read once within a call: the searches below revisit
   // their brackets' ends.
   const read0: Map<number, IHumanBalanceReadingReading> = new Map();
-  const resolution: IAutoMoviePoseResolution.Getter =
-    prepareHumanPoseResolution();
   const projection: IAutoMovieMotionHumanPosture.Projection =
     body.projection;
   let frames: IHumanPoseBones | undefined;
@@ -60,7 +55,6 @@ export function humanBalanceShift(
       r = readHumanBalanceReading(
         body,
         build(back),
-        resolution,
         projection,
         frames,
         mass,

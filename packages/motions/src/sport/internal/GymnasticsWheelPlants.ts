@@ -57,7 +57,6 @@ export function GymnasticsWheelPlants(
     return poseBones(
       body,
       resolveHumanPosture(body, { ...posture, limbs: {} }).pose,
-      undefined,
       new Set([bone]),
     ).get(bone)!;
   }

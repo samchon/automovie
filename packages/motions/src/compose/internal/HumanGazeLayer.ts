@@ -7,10 +7,7 @@ import type {
   IAutoMovieMotionHumanLayer,
   IAutoMovieMotionHumanPosture,
   IAutoMovieVector3,
-  IAutoMoviePoseResolution,
 } from "@automovie/interface";
-
-import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { HUMAN_GAZE_EYES } from "./HUMAN_GAZE_EYES";
 import { HUMAN_GAZE_HEAD } from "./HUMAN_GAZE_HEAD";
 import { HUMAN_GAZE_TRUNK } from "./HUMAN_GAZE_TRUNK";
@@ -95,8 +92,6 @@ export function humanGazeLayer(
               ) - 1,
             )
           : last;
-      const resolution: IAutoMoviePoseResolution.Getter =
-        prepareHumanPoseResolution(context.resolution);
       const stages: IStage[] = [];
       for (let k: number = first; k <= last; k++) {
         const request: IAutoMovieMotionHumanGaze.ILayer = requests[k]!;
@@ -110,7 +105,6 @@ export function humanGazeLayer(
           context.body,
           posture,
           point,
-          resolution,
         );
         const amplitude: number = Math.hypot(towards.yaw, towards.pitch);
         const parts: IAutoMovieMotionHumanGaze.ISplit = splitHumanGaze(
@@ -166,7 +160,6 @@ export function humanGazeLayer(
           stage.point,
           stage.request.with ?? "auto",
           weights[index]!,
-          resolution,
           index === 0 ? stage.towards : undefined,
         );
       });

@@ -3,9 +3,10 @@ import {
   AutoMovieEngineMotionSampling,
 } from "@automovie/engine";
 import type {
-  AutoMovieHumanSide,
   AutoMovieHumanoidBone,
+  AutoMovieHumanSide,
   AutoMovieMotionHumanActionName,
+  AutoMovieMotionHumanChannel,
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionLaw,
@@ -33,7 +34,6 @@ import { HumanPhysics } from "../../law/internal/HumanPhysics";
 import { HumanMountOn } from "../../lexicon/internal/HumanMountOn";
 import { HumanArmSwing } from "../../posture/internal/HumanArmSwing";
 import { poseBones } from "../../posture/internal/poseBones";
-import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { prepareSeatedMaterial } from "./prepareSeatedMaterial";
 import { prepareSeatedPalms } from "./prepareSeatedPalms";
@@ -469,19 +469,16 @@ export namespace sit {
         base,
         posture: (
           seconds: number,
-          _channels?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[1],
-          resolution?: Parameters<
-            IAutoMovieMotionHumanActionPlan["posture"]
-          >[2],
+          _channels?: readonly AutoMovieMotionHumanChannel[],
         ): IAutoMovieMotionHumanPosture => {
           const t: number = Math.min(duration, Math.max(0, seconds));
           // The legs at the sit's own trajectory (`sitHandSpans`).
           return spans.legs(
             sitHands(
               body,
-              seatedKey !== undefined && settled(t) && resolution !== undefined
+              seatedKey !== undefined && settled(t)
                 ? structuredClone(seatedKey)
-                : lowered(t, travel(t), resolution),
+                : lowered(t, travel(t)),
               (side: AutoMovieHumanSide): number =>
                 hanging && unbraced(side) ? 0 : spans.hand(side, t),
             ),
@@ -524,12 +521,7 @@ export namespace sit {
         goal: (
           posture: IAutoMovieMotionHumanPosture,
           _seconds: number,
-          resolution?: Parameters<
-            IAutoMovieMotionHumanActionPlan["posture"]
-          >[2],
-          projection?: Parameters<
-            IAutoMovieMotionHumanActionPlan["posture"]
-          >[3],
+          projection?: IAutoMovieMotionHumanPosture.Projection,
         ): IAutoMovieHumanLimbGoal => {
           if (rest !== undefined)
             return seated.armrest(body, posture, side, rest, seat.yaw);
@@ -538,22 +530,18 @@ export namespace sit {
               body,
               posture,
               side,
-              resolution,
               projection,
               palms,
             )[`${side}Arm`]!;
-          const read = prepareHumanPoseResolution(resolution);
           const clear: IAutoMovieMotionHumanPosture = HumanArmSwing(
             body,
             posture,
             [side],
-            read,
             projection,
           );
           const resolved = poseBones(
             body,
-            resolveHumanPosture(body, clear, undefined, undefined, read).pose,
-            read(),
+            resolveHumanPosture(body, clear, undefined, undefined).pose,
             bones,
           );
           const hand = resolved.get(`${side}Hand`)!;

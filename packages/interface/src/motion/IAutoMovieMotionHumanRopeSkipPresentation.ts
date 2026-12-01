@@ -1,9 +1,8 @@
 import type { IAutoMovieRigidTransform } from "../geometry/IAutoMovieRigidTransform";
 import type { AutoMovieHumanSide } from "../human/AutoMovieHumanSide";
-import type { IAutoMovieResolvedBone } from "../pose/IAutoMovieResolvedBone";
 import type { IAutoMovieRenderSoftPropFrame } from "../render/IAutoMovieRenderSoftPropFrame";
-import type { AutoMovieHumanoidBone } from "../skeleton/AutoMovieHumanoidBone";
 import type { IAutoMovieMotionHumanSegment } from "./IAutoMovieMotionHumanSegment";
+import type { IAutoMovieResolvedBones } from "../pose/IAutoMovieResolvedBones";
 
 /** Dimensions and film address of a driven skipping rope. */
 export interface IAutoMovieMotionHumanRopeSkipPresentation {
@@ -60,7 +59,7 @@ export namespace IAutoMovieMotionHumanRopeSkipPresentation {
     bones(
       subject: string,
       seconds: number,
-    ): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone>;
+    ): IAutoMovieResolvedBones;
   }
 
   /** Rigid handle placements and the derived tube path at one film instant. */

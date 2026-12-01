@@ -15,11 +15,9 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
   IAutoMovieVector3,
-  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
 import { poseBones } from "../../posture/internal/poseBones";
-import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
@@ -46,8 +44,6 @@ export namespace StrikingBody {
    * Parameter body: The body with topology indexed from its same, unchanged
    * skeleton.
    * Parameter posture: The posture.
-   * Parameter resolution: Optional exact reader or lazy supplier borrowed only
-   * within this synchronous evaluation.
    * Parameter requested: Optional output bones whose ancestry is needed; every
    * authored joint is still admitted and clamped.
    * Parameter projection: Optional genuine same-body ROM projector borrowed from
@@ -58,16 +54,11 @@ export namespace StrikingBody {
   export function trunk(
     body: IAutoMovieMotionHumanBody,
     posture: IAutoMovieMotionHumanPosture,
-    resolution?: IAutoMoviePoseResolution.ISource,
     requested?: ReadonlySet<AutoMovieHumanoidBone>,
     projection?: IAutoMovieMotionHumanPosture.Projection,
   ): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> {
-    const read: IAutoMoviePoseResolution.Getter | undefined =
-      resolution === undefined
-        ? undefined
-        : prepareHumanPoseResolution(resolution);
-    const pose: IAutoMoviePose = trunkPose(body, posture, read, projection);
-    return poseBones(body, pose, read?.(), requested);
+    const pose: IAutoMoviePose = trunkPose(body, posture, projection);
+    return poseBones(body, pose, requested);
   }
 
   /*
@@ -85,22 +76,18 @@ export namespace StrikingBody {
     requested?: ReadonlySet<AutoMovieHumanoidBone>,
   ): (
     posture: IAutoMovieMotionHumanPosture,
-    resolution?: IAutoMoviePoseResolution.ISource,
     projection?: IAutoMovieMotionHumanPosture.Projection,
   ) => Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> {
     const frames: IHumanPoseBones | undefined =
       requested === undefined ? undefined : preparePoseBones(body, requested);
     return (
       posture: IAutoMovieMotionHumanPosture,
-      resolution?: IAutoMoviePoseResolution.ISource,
       projection?: IAutoMovieMotionHumanPosture.Projection,
     ): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> => {
-      const read: IAutoMoviePoseResolution.Getter =
-        prepareHumanPoseResolution(resolution);
-      const pose: IAutoMoviePose = trunkPose(body, posture, read, projection);
+      const pose: IAutoMoviePose = trunkPose(body, posture, projection);
       return frames === undefined
-        ? poseBones(body, pose, read())
-        : frames(pose, read());
+        ? poseBones(body, pose)
+        : frames(pose);
     };
   }
 
@@ -307,9 +294,8 @@ export namespace StrikingBody {
   function trunkPose(
     body: IAutoMovieMotionHumanBody,
     posture: IAutoMovieMotionHumanPosture,
-    read?: IAutoMoviePoseResolution.Getter,
     projection?: IAutoMovieMotionHumanPosture.Projection,
   ): IAutoMoviePose {
-    return resolveHumanPosture(body, { ...posture, limbs: {} }, undefined, undefined, read).pose;
+    return resolveHumanPosture(body, { ...posture, limbs: {} }, undefined, undefined).pose;
   }
 }

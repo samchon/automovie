@@ -9,11 +9,9 @@ import type {
   IAutoMovieMotionHumanWalkGait,
   IAutoMovieMotionHumanWalkParams,
   IAutoMovieMotionManner,
-  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
 import { motionManner } from "../internal/motionManner";
-import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { HumanSkill } from "../../skill/internal/HumanSkill";
 import { walkCarriage } from "./walkCarriage";
 import { walkClear } from "./walkClear";
@@ -209,7 +207,6 @@ export function walkLocomote(
     seconds: number,
     legs?: readonly AutoMovieHumanSide[],
     channels?: readonly AutoMovieMotionHumanChannel[],
-    resolution?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[2],
   ) => IAutoMovieMotionHumanPosture = walkPosture(
     body,
     gait,
@@ -239,9 +236,8 @@ export function walkLocomote(
     duration,
     (
       at: number,
-      _channels?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[1],
-      read?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[2],
-    ): IAutoMovieMotionHumanPosture => unswung(at, undefined, undefined, read),
+      _channels?: readonly AutoMovieMotionHumanChannel[],
+    ): IAutoMovieMotionHumanPosture => unswung(at, undefined, undefined),
   );
 
   // A hand carrying a long prop is driven by the walk, which takes the prop
@@ -262,11 +258,8 @@ export function walkLocomote(
     horizontalRoot: walkHorizontalRoot(body, gait, steps),
     posture: (
       seconds: number,
-      channels?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[1],
-      source?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[2],
+      channels?: readonly AutoMovieMotionHumanChannel[],
     ): IAutoMovieMotionHumanPosture => {
-      const resolution: IAutoMoviePoseResolution.Getter =
-        prepareHumanPoseResolution(source);
       const legs: readonly AutoMovieHumanSide[] =
         channels === undefined
           ? WALK_REACH_SIDES
@@ -277,7 +270,6 @@ export function walkLocomote(
         seconds,
         legs,
         channels,
-        resolution,
       );
       if (
         channels !== undefined &&

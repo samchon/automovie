@@ -1,8 +1,10 @@
 import type { IHumanPosturePreparationPrepared } from "./IHumanPosturePreparationPrepared";
-import type { AutoMovieHumanoidBone, IAutoMoviePoseResolution, IAutoMoviePose } from "@automovie/interface";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMoviePose,
+} from "@automovie/interface";
 import type { IHumanPosturePreparationObservation } from "./IHumanPosturePreparationObservation";
 import type { IHumanPosturePreparationSource } from "./IHumanPosturePreparationSource";
-import { readHumanPoseResolution } from "./readHumanPoseResolution";
 
 /*
  * Snapshot a placeable preparation's canonical source facts: its joints'
@@ -11,7 +13,6 @@ import { readHumanPoseResolution } from "./readHumanPoseResolution";
 export function humanPosturePreparationSource(
   prepared: IHumanPosturePreparationPrepared,
   requested: ReadonlySet<AutoMovieHumanoidBone>,
-  resolution?: IAutoMoviePoseResolution.ISource,
 ): IHumanPosturePreparationObservation | undefined {
   const fixed: IHumanPosturePreparationSource = prepared.source;
   if (!fixed.placeable) return undefined;
@@ -34,9 +35,6 @@ export function humanPosturePreparationSource(
     values,
     bones: fixed.body.poseResolution.resolveMap(
       fixed.solved.pose,
-      resolution === undefined
-        ? undefined
-        : readHumanPoseResolution(resolution),
       requested,
     ),
   };

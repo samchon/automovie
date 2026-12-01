@@ -4,11 +4,8 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanResolveHumanPosture,
-  IAutoMoviePoseResolution,
   IAutoMovieResolvedBone,
 } from "@automovie/interface";
-
-import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
@@ -52,15 +49,13 @@ export function HumanWeaponBones(
 ): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> {
   const frames: IHumanPoseBones =
     prepared ?? preparePoseBones(body, requested);
-  const resolution: IAutoMoviePoseResolution.Getter =
-    prepareHumanPoseResolution();
   const projector: IAutoMovieMotionHumanPosture.Projection =
     body.projection;
   function projection(): IAutoMovieMotionHumanPosture.Projection {
     return projector;
   }
   const solved: IAutoMovieMotionHumanResolveHumanPosture.ISeeded =
-    resolveHumanPosture(body, trajectory(seconds, channels, resolution, projection), undefined, near ?? {}, resolution, requested);
+    resolveHumanPosture(body, trajectory(seconds, channels, projection), undefined, near ?? {}, requested);
   kept?.(solved.seeds);
-  return frames(solved.pose, resolution());
+  return frames(solved.pose);
 }

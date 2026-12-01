@@ -1,7 +1,7 @@
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
-import type { IAutoMovieResolvedBone } from "../pose/IAutoMovieResolvedBone";
 import type { AutoMovieHumanoidBone } from "../skeleton/AutoMovieHumanoidBone";
 import type { IAutoMovieMotionHumanBody } from "./IAutoMovieMotionHumanBody";
+import type { IAutoMovieResolvedBones } from "../pose/IAutoMovieResolvedBones";
 
 /**
  * A target's world point and outward normal at a film second: a person's
@@ -39,8 +39,8 @@ export namespace IAutoMovieMotionHumanPerformanceAim {
 
     /** Their bones. */
     bones: (
-      requested?: ReadonlySet<AutoMovieHumanoidBone>,
-    ) => ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>;
+      requested?: readonly AutoMovieHumanoidBone[],
+    ) => IAutoMovieResolvedBones;
 
     /** Their subject id. */
     subject?: string;

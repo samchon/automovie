@@ -62,8 +62,8 @@ export function sitCarried(
           ? { ...window, support: { kind: "prop", subject } }
           : window,
     ),
-    posture: (seconds, channels, resolution, projection) =>
-      carry(plan.posture(seconds, channels, resolution, projection), seconds),
+    posture: (seconds, channels, projection) =>
+      carry(plan.posture(seconds, channels, projection), seconds),
   };
 }
 

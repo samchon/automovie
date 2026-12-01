@@ -11,7 +11,6 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
   IAutoMovieVector3,
-  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
 import { solveHumanArmDifferentialStep } from "../../posture/internal/solveHumanArmDifferentialStep";
@@ -24,7 +23,6 @@ import { encodeHumanArm } from "../../posture/internal/encodeHumanArm";
 import { placeHumanArm } from "../../posture/internal/placeHumanArm";
 import { prepareHumanArmSetup } from "../../posture/internal/prepareHumanArmSetup";
 import { HumanArmTrajectoryModel } from "../../posture/internal/HumanArmTrajectoryModel";
-import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { HUMAN_ARM_PLANNED_STEP } from "./HUMAN_ARM_PLANNED_STEP";
 import { motionIntervalProgress } from "./motionIntervalProgress";
 import { HumanArmTrajectoryInvalid } from "../../posture/internal/HumanArmTrajectoryInvalid";
@@ -114,12 +112,6 @@ export function humanArmFollowFollower(
   function still(c: readonly number[]): boolean {
     return c.every((v: number): boolean => v === 0);
   }
-
-  // The grid, filled once here in order from `start`, frame by frame: the
-  // correction stepped toward its target. The posture so far is read with
-  // one FK source and the body's own ROM projector.
-  const resolution: IAutoMoviePoseResolution.Getter =
-    prepareHumanPoseResolution();
   const project: IAutoMovieMotionHumanPosture.Projection = body.projection;
   while (!settled && at(corrections.length) <= span.end) {
     const j: number = corrections.length;
@@ -144,7 +136,6 @@ export function humanArmFollowFollower(
     const posture: IAutoMovieMotionHumanPosture = before(
       t,
       undefined,
-      resolution,
       project,
     );
     const here: number[] = encodeHumanArm(setup, trajectory(t));
@@ -158,7 +149,6 @@ export function humanArmFollowFollower(
             carry,
             posture,
             t,
-            resolution,
             project,
           )
         : undefined;
@@ -181,7 +171,6 @@ export function humanArmFollowFollower(
             carry,
             posture,
             span.relax,
-            resolution,
             project,
           ).base,
       ],

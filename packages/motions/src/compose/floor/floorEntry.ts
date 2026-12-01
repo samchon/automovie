@@ -11,12 +11,10 @@ import type {
   IAutoMovieMotionHumanPrimitive,
   IAutoMoviePose,
   IAutoMovieVector3,
-  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../posture/internal/HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
-import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { prepareHumanSampledTrajectory } from "../../posture/internal/prepareHumanSampledTrajectory";
 import { prepareHumanFloorRest } from "../../posture/internal/prepareHumanFloorRest";
 import { prepareHumanShapeBlend } from "../../posture/internal/prepareHumanShapeBlend";
@@ -162,14 +160,11 @@ export function floorEntryDown(
   base: IAutoMovieMotionHumanPosture,
 ): IAutoMovieMotionHumanPrimitive["write"] {
   if (entered === null) return posture;
-  const read: IAutoMoviePoseResolution.Getter =
-    prepareHumanPoseResolution();
   const project: IAutoMovieMotionHumanPosture.Projection =
     body.projection;
   const arrived: IAutoMovieMotionHumanPosture = GymnasticsFlight.frozen(
     body,
-    posture(base, at, undefined, read, project),
-    read,
+    posture(base, at, undefined, project),
     project,
   );
   const transition: (weight: number) => IAutoMovieMotionHumanPosture = floorEntryBetween(
@@ -181,12 +176,11 @@ export function floorEntryDown(
     over: IAutoMovieMotionHumanPosture,
     seconds: number,
     before?: IAutoMovieMotionHumanPrimitive.Reader,
-    resolution?: IAutoMoviePoseResolution.ISource,
     projection?: IAutoMovieMotionHumanPosture.Projection,
   ): IAutoMovieMotionHumanPosture => {
     const w: number = weight(seconds);
     return w >= 1
-      ? posture(over, seconds, before, resolution, projection)
+      ? posture(over, seconds, before, projection)
       : transition(w);
   };
 }
@@ -268,18 +262,15 @@ export function floorEntryBetween(
   // raised by whatever sinks deeper than the two ends themselves do.
   const floor: (
   posture: IAutoMovieMotionHumanPosture,
-  resolution?: IAutoMoviePoseResolution.ISource,
   projection?: IAutoMovieMotionHumanPosture.Projection,
 ) => IPrepareHumanFloorRestRest =
     prepareHumanFloorRest(body);
-  const read: IAutoMoviePoseResolution.Getter =
-    prepareHumanPoseResolution();
   const project: IAutoMovieMotionHumanPosture.Projection =
     body.projection;
   function sunk(posture: IAutoMovieMotionHumanPosture): number {
     return Math.max(
       0,
-      floor({ ...posture, limbs: {} }, read, project).floor - posture.root.y,
+      floor({ ...posture, limbs: {} }, project).floor - posture.root.y,
     );
   }
   const sunkFrom: number = sunk(from);

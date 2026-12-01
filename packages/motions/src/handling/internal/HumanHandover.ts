@@ -242,7 +242,6 @@ export namespace HumanHandover {
       body,
       posture,
       undefined,
-      undefined,
       new Set<AutoMovieHumanoidBone>([`${side}UpperArm`]),
     ).get(`${side}UpperArm`)!.worldPosition;
     const yaw: number = posture.yaw;
@@ -318,7 +317,6 @@ export namespace HumanHandover {
     const reached: IAutoMovieQuaternion | undefined = poseBones(
       body,
       resolveHumanPosture(body, posture).pose,
-      undefined,
       new Set<AutoMovieHumanoidBone>([`${side}Hand`]),
     ).get(`${side}Hand`)?.worldRotation;
     return HumanHandoverUpright.angle(asked, reached);

@@ -10,7 +10,6 @@ import type {
   IAutoMovieVector3,
   AutoMovieHumanoidBone,
   IAutoMovieResolvedBone,
-  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
 import { HumanLimbPair } from "./HumanLimbPair";
@@ -19,7 +18,6 @@ import { fitHumanLimbContact } from "./fitHumanLimbContact";
 import { orderHumanLimbs } from "./orderHumanLimbs";
 import { poseBones } from "./poseBones";
 import { prepareHumanLimbFit } from "./prepareHumanLimbFit";
-import { prepareHumanPoseResolution } from "./prepareHumanPoseResolution";
 import type { IHumanPostureRoute } from "./IHumanPostureRoute";
 import { humanLimbGoalWorld } from "./humanLimbGoalWorld";
 import { prepareHumanLimbAt } from "./prepareHumanLimbAt";
@@ -40,8 +38,6 @@ import type { IHumanLimbPlaced } from "./IHumanLimbPlaced";
  * Parameter pose: The pose to fit.
  * Parameter limbs: The goals, world goals already turned.
  * Parameter near: Each limb's nearby fit to continue.
- * Parameter resolution: Optional FK reader or lazy supplier of the same
- * synchronous evaluation.
  * Parameter route: How the limbs are solved; the ordinary refit of any pose
  * when absent.
  * Returns: The pose, seeds and values; untouched records are the input's.
@@ -51,7 +47,6 @@ export function refitHumanPosture(
   pose: IAutoMoviePose,
   limbs: IAutoMovieMotionHumanPosture["limbs"],
   near: IAutoMovieMotionHumanResolveHumanPosture.INear,
-  resolution?: IAutoMoviePoseResolution.ISource,
   route: IHumanPostureRoute = {},
 ): IAutoMovieMotionHumanResolveHumanPosture.ISeeded {
   if (
@@ -63,17 +58,12 @@ export function refitHumanPosture(
     return { pose, seeds: {}, values: {} };
   const assembled: boolean = route.assembled ?? false;
   const policy: NonNullable<IHumanPostureRoute["policy"]> = route.policy ?? "ordinary";
-
-  // A goal with its planned seed is placed in closed form and reads no FK, so
-  // the reader is prepared only where some goal is solved.
-  const read: IAutoMoviePoseResolution.Getter | null = (
+  const solved: boolean = (
     Object.values(limbs) as (IAutoMovieHumanLimbGoal | undefined)[]
   ).some(
     (goal: IAutoMovieHumanLimbGoal | undefined): boolean =>
       goal !== undefined && goal.seed === undefined,
-  )
-    ? prepareHumanPoseResolution(resolution)
-    : null;
+  );
 
   // The limbs are fitted in turn on one pose, each fit's pose the last
   // one's with that limb's solved records, so the whole pose is admitted
@@ -82,7 +72,7 @@ export function refitHumanPosture(
   // A pose the assembly just made holds one record a bone, each with the
   // bone's own name and three angles, so its admission has nothing to
   // refuse and is not run. The root is read by every fit's own reduced pose.
-  if (read !== null && !assembled) admitHumanLimbPose(body, pose);
+  if (solved && !assembled) admitHumanLimbPose(body, pose);
   const seeds: IAutoMovieMotionHumanResolveHumanPosture.ISeeded["seeds"] = {};
   const values: IAutoMovieMotionHumanResolveHumanPosture.ISeeded["values"] = {};
   const placed: AutoMovieHumanSide[] = (["left", "right"] as const).filter(
@@ -143,7 +133,6 @@ export function refitHumanPosture(
             ...(near.leftArm === undefined ? {} : { left: near.leftArm }),
             ...(near.rightArm === undefined ? {} : { right: near.rightArm }),
           },
-          read!,
           route.assess,
         );
         pose = pair.pose;
@@ -178,7 +167,6 @@ export function refitHumanPosture(
               poseBones(
                 body,
                 pose,
-                read!(),
                 coming.on === undefined ? undefined : new Set([coming.on]),
               ),
           ).point;
@@ -190,7 +178,6 @@ export function refitHumanPosture(
       placed,
       rival,
       near[limb],
-      read!,
       true,
       policy,
       route.incumbents?.[limb] ?? undefined,

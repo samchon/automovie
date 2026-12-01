@@ -6,7 +6,6 @@ import type {
   IAutoMovieMotionHumanFoot,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanTrunk,
-  IAutoMoviePoseResolution,
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -230,7 +229,6 @@ export function humanTrunkPoseKneeLegs(scope: IHumanTrunkPoseKneeScope): HumanTr
     shares: IHumanTrunkPoseKneeShares,
   ): ((
     inclination: number,
-    resolution?: IAutoMoviePoseResolution.ISource,
   ) => IAutoMovieMotionHumanPosture) => {
     // Moving and tipping the root leave these raw leg goals unchanged.
     // Share only their current placements, rebuilding the actual knees
@@ -252,7 +250,6 @@ export function humanTrunkPoseKneeLegs(scope: IHumanTrunkPoseKneeScope): HumanTr
     });
     return (
       inclination: number,
-      resolution?: IAutoMoviePoseResolution.ISource,
     ): IAutoMovieMotionHumanPosture => {
       const inclined: IAutoMovieMotionHumanTrunk.IInclineResult = humanTrunkPoseInclineLed(
         moved.joints,
@@ -283,7 +280,6 @@ export function humanTrunkPoseKneeLegs(scope: IHumanTrunkPoseKneeScope): HumanTr
           limbs: feet(tipped, placed),
         },
         undefined,
-        resolution,
       );
     };
   };

@@ -36,14 +36,12 @@ export function humanChainPlace(
         posture,
         undefined,
         {},
-        undefined,
         chain.requested,
       ).pose
     : authoredHumanTrunkPose(body, posture, posture.joints);
   const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
     body,
     pose,
-    undefined,
     chain.requested,
   );
   const records: Map<AutoMovieHumanoidBone, IAutoMovieJointPose> = new Map(

@@ -27,7 +27,6 @@ import type {
   IAutoMovieMotionHumanPrimitive,
   IAutoMovieMotionHumanRise,
   IAutoMovieMotionHumanStrikingBody,
-  IAutoMoviePoseResolution,
   IAutoMovieResolvedBone,
   IAutoMovieSwivelArcs,
   IAutoMovieVector3,
@@ -446,13 +445,11 @@ function planEmbraceFromBehind(
     posture: (
       seconds: number,
       channels?: readonly AutoMovieMotionHumanChannel[],
-      resolution?: IAutoMoviePoseResolution.ISource,
       projection?: IAutoMovieMotionHumanPosture.Projection,
     ): IAutoMovieMotionHumanPosture => {
       const shown: IAutoMovieMotionHumanPosture = plan.posture(
         seconds,
         channels,
-        resolution,
         projection,
       );
       const limbs: IAutoMovieMotionHumanPosture["limbs"] = {

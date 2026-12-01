@@ -159,9 +159,6 @@ import {
   indexSkeletonTopologyKinematics,
 } from "./internal/indexSkeletonTopologyKinematics";
 import {
-  indexSkeletonTopologyChildrenKinematics,
-} from "./internal/indexSkeletonTopologyChildrenKinematics";
-import {
   jointRomOvershootKinematics,
 } from "./internal/jointRomOvershootKinematics";
 import {
@@ -1495,11 +1492,10 @@ export namespace AutoMovieEngineKinematics {
    * Index a skeleton's parent-child topology once, for forward-kinematics work
    * repeated over many poses of the same skeleton.
    *
-   * `childrenByParent` lists each bone under its parent, in declaration order,
-   * with null-parent roots under `AutoMovieEngineSkeletonRootParent`.
-   * `reachableBones` holds every bone whose parent chain ends at such a root: a
-   * bone whose parent is undeclared, or whose chain is a cycle, is never
-   * entered from a root and is absent. The index is a snapshot; it holds the
+   * `roots` lists the bones without a parent and `children` each bone's
+   * children, both in declaration order. `reachableBones` holds every bone
+   * whose parent chain ends at such a root: a bone whose parent is undeclared,
+   * or whose chain is a cycle, is never entered from a root and is absent. The index is a snapshot; it holds the
    * skeleton's bone objects, so a caller that later changes `skeleton.bones`
    * must build a new one. Duplicate bone names throw before traversal because
    * one identity cannot own two parent links or two rest transforms.
@@ -1513,24 +1509,13 @@ export namespace AutoMovieEngineKinematics {
   }
 
   /**
-   * Parent-child indexing for readers that perform their own root traversal.
-   *
-   * Group declared bones by parent. Reject duplicate names before traversal.
-   */
-  export function indexSkeletonTopologyChildren(
-    skeleton: IAutoMovieSkeleton,
-  ): IAutoMovieSkeletonTopology["childrenByParent"] {
-    return indexSkeletonTopologyChildrenKinematics(skeleton);
-  }
-
-  /**
    * The bones a skeleton's forward-kinematics walk reaches: every bone whose
    * parent chain ends at a null-parent root.
    *
-   * The set depends on parent links only, so it is exactly the set of bones
+   * The list depends on parent links only, so it is exactly the bones
    * {@link resolvePose} returns for any pose. A bone can be declared in
    * `skeleton.bones` yet be detached, with an undeclared parent or a cyclic
-   * chain, and then `resolvePose` omits it; a validator gates on this set
+   * chain, and then `resolvePose` omits it; a validator gates on this list
    * before reading a bone's resolved position so such a rig is reported instead
    * of crashing the lookup.
    *
@@ -1538,12 +1523,13 @@ export namespace AutoMovieEngineKinematics {
    * @param topology Index of the same, unchanged skeleton from
    *   {@link AutoMovieEngineKinematics.indexSkeletonTopology}; omitted, one is
    *   built for this call.
-   * @returns A new set the caller may modify without affecting `topology`.
+   * @returns A new list, each name once, the caller may modify without
+   *   affecting `topology`.
    */
   export function reachableBoneNames(
     skeleton: IAutoMovieSkeleton,
     topology?: IAutoMovieSkeletonTopology,
-  ): Set<AutoMovieHumanoidBone> {
+  ): AutoMovieHumanoidBone[] {
     return reachableBoneNamesKinematics(skeleton, topology);
   }
 

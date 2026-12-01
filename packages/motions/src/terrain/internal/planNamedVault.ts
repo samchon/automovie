@@ -342,11 +342,10 @@ function prepareVaultLayer(
     { point: palm, normal: { x: 0, y: -1, z: 0 }, forward: fingers },
     "flat",
   );
-  return (seconds, channels, resolution, projection, evaluation) => {
+  return (seconds, channels, projection, evaluation) => {
     const posture: IAutoMovieMotionHumanPosture = supported.posture(
       seconds,
       channels,
-      resolution,
       projection,
       evaluation,
     );

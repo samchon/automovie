@@ -33,7 +33,6 @@ export function motionHumanElbowPlace(
   const shoulder: IAutoMovieVector3 = poseBones(
     body,
     resolveHumanPosture(body, { ...posture, limbs: {} }).pose,
-    undefined,
     new Set<AutoMovieHumanoidBone>([bone]),
   ).get(bone)!.worldPosition;
   const upper: number = body.measure.upperArm;

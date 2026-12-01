@@ -9,13 +9,11 @@ import type {
   IAutoMoviePose,
   IAutoMovieVector3,
   IAutoMovieResolvedBone,
-  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_BONES_FEET } from "../../posture/internal/HUMAN_BONES_FEET";
 import { poseBones } from "../../posture/internal/poseBones";
-import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { prepareHumanShapeBlend } from "../../posture/internal/prepareHumanShapeBlend";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
@@ -118,18 +116,15 @@ function heightsOf(
   posed: (turn: number) => IAutoMovieMotionHumanPosture,
   samples: number,
 ): number[] {
-  const prepared: IAutoMoviePoseResolution.Getter =
-    prepareHumanPoseResolution();
   const projection: IAutoMovieMotionHumanPosture.Projection =
     body.projection;
   const heights: number[] = [];
   for (let k: number = 0; k <= samples; k++) {
     const posture: IAutoMovieMotionHumanPosture = posed((360 * k) / samples);
-    const pose: IAutoMoviePose = resolveHumanPosture(body, posture, undefined, undefined, prepared).pose;
+    const pose: IAutoMoviePose = resolveHumanPosture(body, posture, undefined, undefined).pose;
     const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
       body,
       pose,
-      prepared(),
     );
     let lowest: number = Infinity;
     for (const bone of bones.values())
@@ -338,6 +333,6 @@ export function planHumanRoll<Instant extends string>(
   function rawAnkles(
     pose: IAutoMoviePose,
   ): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> {
-    return poseBones(body, pose, undefined, HUMAN_BONES_FEET);
+    return poseBones(body, pose, HUMAN_BONES_FEET);
   }
 }

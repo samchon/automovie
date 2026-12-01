@@ -6,7 +6,6 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanWalkFoot,
   IAutoMovieVector3,
-  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 import { walkReachGround } from "../../compose/locomotion/walkReachGround";
 import { StrikingTarget } from "../../striking/internal/StrikingTarget";
@@ -16,7 +15,6 @@ import { staggerKnots } from "./staggerKnots";
 import { staggerLean } from "./staggerLean";
 import type { staggerRecover } from "./staggerRecover";
 import { staggerSwingBow } from "./staggerSwingBow";
-import { readHumanPoseResolution } from "../../posture/internal/readHumanPoseResolution";
 import { walkReachPrepareSwing } from "../../compose/locomotion/walkReach";
 import { walkReachPelvis } from "../../compose/locomotion/walkReach";
 import { walkReachHeldTilt } from "../../compose/locomotion/walkReachHeld";
@@ -176,7 +174,6 @@ export class StaggerFeet {
   public settle(
     seconds: number,
     feet: Record<AutoMovieHumanSide, IAutoMovieMotionHumanWalkFoot.IScheduled>,
-    resolution?: IAutoMoviePoseResolution.ISource,
     at: ReturnType<StaggerFeet["lean"]> = this.lean(seconds),
     shift?: IAutoMovieVector3,
   ): IWalkReachGround {
@@ -195,9 +192,6 @@ export class StaggerFeet {
         entry.yaw,
         entry.joints.hips ?? [0, 0, 0],
         feet,
-        resolution === undefined
-          ? undefined
-          : readHumanPoseResolution(resolution),
       ),
       feet,
       {},
@@ -263,7 +257,6 @@ export class StaggerFeet {
    */
   public solve(
     seconds: number,
-    resolution?: IAutoMoviePoseResolution.ISource,
     shift?: IAutoMovieVector3,
   ): ISolveResult {
     const feet: Record<
@@ -294,7 +287,6 @@ export class StaggerFeet {
     const settled: IWalkReachGround = this.settle(
       seconds,
       claims,
-      resolution,
       at,
       shift,
     );
@@ -396,7 +388,6 @@ export class StaggerFeet {
       this.settle(
         seconds,
         this.standing(seconds),
-        undefined,
         undefined,
         this.shift?.(seconds),
       ).feet[side];

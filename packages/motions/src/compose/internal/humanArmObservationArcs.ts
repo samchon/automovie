@@ -7,10 +7,8 @@ import type {
   IAutoMoviePose,
   IAutoMovieResolvedBone,
   IAutoMovieVector3,
-  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 import { HumanArmClearance } from "../../posture/internal/HumanArmClearance";
-import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
 import { blendHumanJointBetween } from "../../posture/internal/blendHumanJointBetween";
@@ -28,7 +26,6 @@ export function humanArmObservationArcs(
   side: AutoMovieHumanSide,
   from: IAutoMovieMotionHumanArmClearance.IArm,
   to: IAutoMovieMotionHumanArmClearance.IArm,
-  source?: IAutoMoviePoseResolution.ISource,
   rate?: IHumanArmObservationArcsRate,
 ): number[] {
   const probes: readonly AutoMovieHumanoidBone[] = [
@@ -41,8 +38,6 @@ export function humanArmObservationArcs(
     body,
     new Set(probes),
   );
-  const resolution: IAutoMoviePoseResolution.Getter =
-    prepareHumanPoseResolution(source);
   const upper: (share: number) => readonly [number, number, number] =
     blendHumanJointBetween(body, `${side}UpperArm`, from.upper, to.upper);
   const lower: (share: number) => readonly [number, number, number] =
@@ -57,7 +52,6 @@ export function humanArmObservationArcs(
     };
     const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = read(
       HumanArmClearance.posed(base, side, arm),
-      resolution(),
     );
     return probes.map(
       (bone: AutoMovieHumanoidBone): IAutoMovieVector3 =>

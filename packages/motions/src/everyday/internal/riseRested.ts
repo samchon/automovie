@@ -3,11 +3,9 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
   IAutoMovieVector3,
-  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
 import { lowerHumanPosture } from "../../posture/internal/lowerHumanPosture";
-import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { seated } from "./seated";
 import type { seatedHandsThighs } from "./seatedHandsThighs";
 
@@ -22,7 +20,6 @@ import type { seatedHandsThighs } from "./seatedHandsThighs";
  * Parameter yaw: The seat heading, degrees about +Y.
  * Parameter share: The existing hand-rest progress; endpoint rules belong to
  * seated.rested.
- * Parameter resolution: Optional parent FK source, released with this call.
  * Parameter projection: Optional genuine parent ROM source, released with this
  * call.
  * Parameter kept: Each palm's slide along its thigh the rise keeps from where
@@ -40,24 +37,20 @@ export function riseRested(
   rests: Partial<Record<AutoMovieHumanSide, IAutoMovieVector3>> | undefined,
   yaw: number,
   share: number,
-  resolution?: IAutoMoviePoseResolution.ISource,
   projection?: IAutoMovieMotionHumanPosture.Projection,
   kept?: seatedHandsThighs.Slides,
   palms?: seatedHandsThighs.PalmRests,
 ): IAutoMovieMotionHumanPosture {
   if (share <= 0)
-    return lowerHumanPosture(body, posture, undefined, resolution);
-  const read: IAutoMoviePoseResolution.Getter =
-    prepareHumanPoseResolution(resolution);
+    return lowerHumanPosture(body, posture, undefined);
   const project: IAutoMovieMotionHumanPosture.Projection =
     projection ?? body.projection;
   return seated.rested(
     body,
-    lowerHumanPosture(body, posture, undefined, read),
+    lowerHumanPosture(body, posture, undefined),
     rests,
     yaw,
     share,
-    read,
     project,
     kept,
     palms,

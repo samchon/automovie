@@ -30,7 +30,7 @@ export function swungArms(
     posture: (
       ...args: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>
     ): IAutoMovieMotionHumanPosture =>
-      HumanArmSwing(body, plan.posture(...args), sides, args[2], args[3]),
+      HumanArmSwing(body, plan.posture(...args), sides, args[3]),
   };
 }
 

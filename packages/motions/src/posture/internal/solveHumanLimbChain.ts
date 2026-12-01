@@ -11,7 +11,6 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanColliders,
   IAutoMoviePose,
-  IAutoMoviePoseResolution,
   IAutoMoviePreparedChainPlant,
   IAutoMovieResolvedBone,
   IAutoMovieSeededChainFit,
@@ -30,7 +29,6 @@ import { clearHumanLimbGoal, clearHumanLimbGoalExternal } from "./humanLimbGoalC
 import { humanLimbGoalWorld } from "./humanLimbGoalWorld";
 import { poseBones } from "./poseBones";
 import { prepareHumanLimbFit } from "./prepareHumanLimbFit";
-import { prepareHumanPoseResolution } from "./prepareHumanPoseResolution";
 import { prepareHumanArmOvershoot } from "./HumanArmOvershoot";
 
 /*
@@ -48,8 +46,6 @@ import { prepareHumanArmOvershoot } from "./HumanArmOvershoot";
  * fitted.
  * Parameter near: A nearby fit of the same limb to continue; omitted, the fit is
  * solved cold.
- * Parameter resolution: Optional exact reader or lazy supplier borrowed from this
- * synchronous evaluation.
  * Parameter policy: The ordinary fit, or the owned continuous curve's current
  * hinged correction.
  * Parameter incumbent: A nearby target's seed that starts a swept fit's bounded
@@ -65,12 +61,9 @@ export function solveHumanLimbChain(
   placed: readonly AutoMovieHumanSide[],
   rival: IAutoMovieVector3 | undefined,
   near: IAutoMovieSwivelNear | undefined,
-  resolution: IAutoMoviePoseResolution.ISource | undefined,
   policy: HumanLimbFitPolicy,
   incumbent?: IAutoMovieSwivelSeed,
 ): IAutoMovieSeededChainFit {
-  const readResolution: IAutoMoviePoseResolution.Getter =
-    prepareHumanPoseResolution(resolution);
   const side: AutoMovieHumanSide = limb.startsWith("left") ? "left" : "right";
 
   // The chain as the rig alone fixes it: placed under this pose from the
@@ -90,11 +83,10 @@ export function solveHumanLimbChain(
     body.reads[limb][arm && others.length !== 0 ? 1 : 0];
   const authored: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
     attached.on === undefined || kept.requested.has(attached.on)
-      ? kept.demand.map(pose, readResolution())
+      ? kept.demand.map(pose)
       : poseBones(
           body,
           pose,
-          readResolution(),
           new Set([
             ...(arm ? readHumanArmObstacleBones(others) : []),
             humanLimbChain(limb).effector,
@@ -150,7 +142,6 @@ export function solveHumanLimbChain(
     clear,
     near,
     readAuthored,
-    readResolution(),
     constants === undefined
       ? undefined
       : (): IAutoMoviePreparedChainPlant | null => {

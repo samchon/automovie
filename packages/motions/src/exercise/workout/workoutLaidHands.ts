@@ -8,14 +8,12 @@ import type {
   IAutoMovieMotionHumanWorkoutKind,
   IAutoMoviePose,
   IAutoMovieVector3,
-  IAutoMoviePoseResolution,
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
 
 import { humanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
 import { humanPlacedWrist } from "../../compose/internal/humanPlacedWrist";
 import { poseBones } from "../../posture/internal/poseBones";
-import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { StrikingBody } from "../../striking/internal/StrikingBody";
 import { ExerciseKey } from "../internal/ExerciseKey";
 import { humanFramePoint } from "../../posture/internal/humanFramePoint";
@@ -32,10 +30,6 @@ export function workoutLaidHands(
   const body: IAutoMovieMotionHumanActionContext["body"] = context.body;
   const duration: number = props.clock.duration;
   const primitives: IAutoMovieMotionHumanPrimitive[] = [];
-
-  // The palms are laid under where the first posture has the hands.
-  const read: IAutoMoviePoseResolution.Getter =
-    prepareHumanPoseResolution();
   const project: IAutoMovieMotionHumanPosture.Projection =
     body.projection;
   const forward: IAutoMovieVector3 = humanFramePoint(
@@ -47,7 +41,7 @@ export function workoutLaidHands(
     "rightHand",
   ]);
   const hands: ReturnType<typeof StrikingBody.trunk> = props.held
-    ? poseBones(body, context.entry.pose, undefined, handBones)
+    ? poseBones(body, context.entry.pose, handBones)
     : StrikingBody.trunk(
         body,
         ExerciseKey.pinned(
@@ -57,10 +51,8 @@ export function workoutLaidHands(
           props.kind.pin,
           props.at,
           props.pins,
-          read,
           project,
         ),
-        read,
         handBones,
         project,
       );

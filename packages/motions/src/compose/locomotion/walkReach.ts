@@ -6,7 +6,6 @@ import type {
   IAutoMovieMotionHumanWalkFoot,
   IAutoMovieQuaternion,
   IAutoMovieVector3,
-  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
 import { hipJoints } from "../../posture/internal/hipJoints";
@@ -200,8 +199,6 @@ export function walkReachWeight(
  * Parameter planned: The unconstrained heading, degrees.
  * Parameter hips: The pelvis joint's clinical angles, degrees.
  * Parameter feet: Each foot as scheduled.
- * Parameter resolution: Optional exact FK reader borrowed from this synchronous
- * descent construction; the returned points never retain it.
  * Returns: The heading, the pivots and the hip joints under that root.
  */
 export function walkReachPelvis(
@@ -212,7 +209,6 @@ export function walkReachPelvis(
   feet: Readonly<
     Record<AutoMovieHumanSide, IAutoMovieMotionHumanWalkFoot.IScheduled>
   >,
-  resolution?: IAutoMoviePoseResolution,
 ): IWalkReachPelvis {
   const { yaw, pivots }: Pick<IWalkReachPelvis, "yaw" | "pivots"> = walkReachTurn(planned, feet);
   return {
@@ -223,7 +219,6 @@ export function walkReachPelvis(
       root,
       humanPostureHeading({ yaw, pitch: 0, roll: 0 }),
       hips,
-      resolution,
     ),
   };
 }

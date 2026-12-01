@@ -1,8 +1,7 @@
 import type { IAutoMovieRigidTransform } from "../geometry/IAutoMovieRigidTransform";
-import type { IAutoMovieResolvedBone } from "../pose/IAutoMovieResolvedBone";
-import type { AutoMovieHumanoidBone } from "../skeleton/AutoMovieHumanoidBone";
 import type { IAutoMovieMotionHumanActionPlan } from "./IAutoMovieMotionHumanActionPlan";
 import type { IAutoMovieMotionHumanContactWindow } from "./IAutoMovieMotionHumanContactWindow";
+import type { IAutoMovieResolvedBones } from "../pose/IAutoMovieResolvedBones";
 
 /**
  * A motion as the audit reads it: displayed bones at any film second and the
@@ -27,7 +26,7 @@ export interface IAutoMovieMotionHumanAuditMotion {
   bones(
     subject: string,
     seconds: number,
-  ): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone>;
+  ): IAutoMovieResolvedBones;
 
   /**
    * A person's placed actions, in film order.

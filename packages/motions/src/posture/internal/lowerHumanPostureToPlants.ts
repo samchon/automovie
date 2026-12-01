@@ -4,12 +4,10 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
   IAutoMovieVector3,
-  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
 import { hipJoints } from "./hipJoints";
 import { humanPostureHeading } from "./humanPostureHeading";
-import { readHumanPoseResolution } from "./readHumanPoseResolution";
 
 /*
  * A posture with its root lowered by the greatest drop its world-anchored
@@ -21,15 +19,12 @@ import { readHumanPoseResolution } from "./readHumanPoseResolution";
  * Parameter body: The performer's body.
  * Parameter posture: The posture.
  * Parameter short: The prepared reach drop of a world-metre hip and ankle.
- * Parameter resolution: Optional exact FK reader or lazy supplier borrowed
- * from this synchronous evaluation.
  * Returns: The posture, its root lowered when needed.
  */
 export function lowerHumanPostureToPlants(
   body: IAutoMovieMotionHumanBody,
   posture: IAutoMovieMotionHumanPosture,
   short: (hip: IAutoMovieVector3, ankle: IAutoMovieVector3) => number,
-  resolution?: IAutoMoviePoseResolution.ISource,
 ): IAutoMovieMotionHumanPosture {
   const left: IAutoMovieVector3 | undefined = worldPlant(
     posture.limbs.leftLeg,
@@ -43,9 +38,6 @@ export function lowerHumanPostureToPlants(
     posture.root,
     humanPostureHeading(posture),
     posture.joints.hips,
-    resolution === undefined
-      ? undefined
-      : readHumanPoseResolution(resolution),
   );
   let drop: number = 0;
   if (left !== undefined) drop = Math.max(drop, short(hips.left, left));

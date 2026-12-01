@@ -11,14 +11,12 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMoviePose,
   IAutoMovieResolvedBone,
-  IAutoMoviePoseResolution,
   IAutoMovieClampPose,
 } from "@automovie/interface";
 
 import { readHumanBone } from "../../body/internal/readHumanBone";
 import { readHumanDigitDepth } from "../../posture/internal/readHumanDigitDepth";
 import { poseBones } from "../../posture/internal/poseBones";
-import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { HumanColliderPlacement } from "../../posture/internal/HumanColliderPlacement";
 
@@ -46,15 +44,13 @@ export function standClearArms(
   const quiet: Partial<
     Record<AutoMovieHumanoidBone, readonly [number, number, number]>
   > = body.relaxed;
-  const prepared: IAutoMoviePoseResolution.Getter =
-    prepareHumanPoseResolution();
   const projection: IAutoMovieMotionHumanPosture.Projection =
     body.projection;
   const clampJoint: IAutoMovieClampPose.IJoints =
     body.projection.joints;
   const readers: Sinks[] = stances.map(
     (stance: IAutoMovieMotionHumanPosture): Sinks =>
-      sinking(body, stance, quiet, prepared, projection, clampJoint),
+      sinking(body, stance, quiet, projection, clampJoint),
   );
   const sinks: Sinks = (side: AutoMovieHumanSide, abduction: number): boolean =>
     readers.some((read: Sinks): boolean => read(side, abduction));
@@ -100,7 +96,6 @@ function sinking(
   quiet: Partial<
     Record<AutoMovieHumanoidBone, readonly [number, number, number]>
   >,
-  prepared: IAutoMoviePoseResolution.Getter,
   projection: IAutoMovieMotionHumanPosture.Projection,
   clampJoint: IAutoMovieClampPose.IJoints,
 ): Sinks {
@@ -108,7 +103,7 @@ function sinking(
     ...stance,
     joints: { ...stance.joints, ...quiet },
   };
-  const resolved: IAutoMoviePose = resolveHumanPosture(body, hung, undefined, undefined, prepared).pose;
+  const resolved: IAutoMoviePose = resolveHumanPosture(body, hung, undefined, undefined).pose;
 
   // The stated relaxed shape, before any clearing of the resolver's.
   const shaped: IAutoMoviePose = {
@@ -141,7 +136,7 @@ function sinking(
     const again: IAutoMoviePose = resolveHumanPosture(body, {
         ...hung,
         joints: { ...hung.joints, [bone]: [0, abduction, 0] as const },
-      }, undefined, undefined, prepared).pose;
+      }, undefined, undefined).pose;
     return {
       ...again,
       joints: again.joints.map(
@@ -158,7 +153,6 @@ function sinking(
     const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
       body,
       posed(side, abduction),
-      prepared(),
     );
     // A positive witness answers the query. As in Godot's bounded
     // GodotPhysicsDirectSpaceState3D::intersect_shape (MIT), later contacts

@@ -71,7 +71,6 @@ export function prepareBearingTrunkBalance(
     return trunk(
       posture,
       weight,
-      resolution,
       projection,
       undefined,
       seconds / duration,

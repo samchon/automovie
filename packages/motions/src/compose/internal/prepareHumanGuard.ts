@@ -8,12 +8,9 @@ import type {
   IAutoMovieMotionHumanGuard,
   IAutoMovieMotionHumanPosture,
   IAutoMoviePose,
-  IAutoMoviePoseResolution,
   IAutoMovieResolvedBone,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
-import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
@@ -75,17 +72,14 @@ export function prepareHumanGuard(
   return (
     posture: IAutoMovieMotionHumanPosture,
   ): Record<"leftArm" | "rightArm", IAutoMovieHumanLimbGoal> => {
-    const read: IAutoMoviePoseResolution.Getter =
-      prepareHumanPoseResolution();
     const pose: IAutoMoviePose = resolveHumanPosture(
       body,
       { ...posture, limbs: {} },
       undefined,
       undefined,
-      read,
     ).pose;
     const bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
-      frames(pose, read());
+      frames(pose);
     const forward: IAutoMovieVector3 = horizontal(
       AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfaceNormal(
         regions.face,

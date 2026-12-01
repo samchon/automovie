@@ -5,9 +5,10 @@ import type { IAutoMovieMotionHumanPreparedCuts } from "./IAutoMovieMotionHumanP
 import type { IAutoMovieMotionHumanPreparedPart } from "./IAutoMovieMotionHumanPreparedPart";
 
 /**
- * A prepared motion: what an action template returns. It is data alone, so no
- * reader can plan, solve or search again; `AutoMovieMotionHumanEvaluator.sample`
- * reads it at any second.
+ * A prepared motion: what an action template returns. It is data, and the
+ * functions of time a motion that is no curve of keys reads, so no reader can
+ * plan or search again; `AutoMovieMotionHumanEvaluator.sample` reads it at any
+ * second.
  */
 export interface IAutoMovieMotionHumanPrepared
   extends IAutoMovieMotionHumanPreparedPart {

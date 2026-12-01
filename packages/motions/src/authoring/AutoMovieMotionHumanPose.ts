@@ -27,7 +27,6 @@ import type {
   IAutoMovieMotionHumanPreparedTrack,
   IAutoMovieMotionHumanVariation,
   IAutoMoviePose,
-  IAutoMoviePoseResolution,
   IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
@@ -499,7 +498,6 @@ export namespace AutoMovieMotionHumanPose {
     const rest:
       | ((
           posture: IAutoMovieMotionHumanPosture,
-          resolution?: IAutoMoviePoseResolution.ISource,
           projection?: IAutoMovieMotionHumanPosture.Projection,
         ) => IPrepareHumanFloorRestRest)
       | undefined =

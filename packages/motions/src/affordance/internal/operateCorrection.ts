@@ -96,11 +96,10 @@ export function operateCorrection(
       posture: IAutoMovieMotionHumanPosture,
       seconds: number,
       before?: IAutoMovieMotionHumanPrimitive.Reader,
-      resolution?: Parameters<IAutoMovieMotionHumanPrimitive["write"]>[3],
-      projection?: Parameters<IAutoMovieMotionHumanPrimitive["write"]>[4],
+      projection?: IAutoMovieMotionHumanPosture.Projection,
     ): IAutoMovieMotionHumanPosture =>
       trajectory(
-        reachLean?.write(posture, seconds, before, resolution, projection) ??
+        reachLean?.write(posture, seconds, before, projection) ??
           posture,
         seconds,
       ),

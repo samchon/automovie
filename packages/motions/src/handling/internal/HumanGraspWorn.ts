@@ -125,7 +125,6 @@ export namespace HumanGraspWorn {
       const hand: IAutoMovieResolvedBone = poseBones(
         context.body,
         resolveHumanPosture(context.body, { ...posture, limbs }).pose,
-        undefined,
         new Set<AutoMovieHumanoidBone>([`${props.side}Hand`]),
       ).get(`${props.side}Hand`)!;
       const kept: number =

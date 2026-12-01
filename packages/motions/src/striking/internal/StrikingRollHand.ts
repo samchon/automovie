@@ -47,7 +47,7 @@ export function StrikingRollHand(
   const shoulderBones: ReadonlySet<AutoMovieHumanoidBone> =
     new Set<AutoMovieHumanoidBone>([`${tool.side}UpperArm`]);
   function shoulder(posture: IAutoMovieMotionHumanPosture): IAutoMovieVector3 {
-    return resolveHumanTrunk(context.body, posture, undefined, undefined, shoulderBones).get(`${tool.side}UpperArm`)!.worldPosition;
+    return resolveHumanTrunk(context.body, posture, undefined, shoulderBones).get(`${tool.side}UpperArm`)!.worldPosition;
   }
   function rigid(
     values: readonly number[],

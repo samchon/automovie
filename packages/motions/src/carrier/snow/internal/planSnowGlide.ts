@@ -16,7 +16,6 @@ import type {
   IAutoMovieMotionHumanSurface,
   IAutoMovieMotionHumanSurfaceSnowGlide,
   IAutoMoviePose,
-  IAutoMoviePoseResolution,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -166,13 +165,11 @@ export function planSnowGlide(
     posture: (
       at: number,
       channels?: readonly AutoMovieMotionHumanChannel[],
-      resolution?: IAutoMoviePoseResolution.ISource,
       projection?: (pose: IAutoMoviePose) => IAutoMoviePose,
     ): IAutoMovieMotionHumanPosture => {
       const posture: IAutoMovieMotionHumanPosture = base.posture(
         at,
         channels,
-        resolution,
         projection,
       );
       const foot: IAutoMovieHumanLimbGoal | undefined = posture.limbs[leg];

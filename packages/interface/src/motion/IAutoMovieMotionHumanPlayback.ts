@@ -82,7 +82,7 @@ export namespace IAutoMovieMotionHumanPlayback {
   export type Placed = (
     localSeconds: number,
     pose: IAutoMoviePose,
-    demanded?: ReadonlySet<AutoMovieHumanoidBone>,
+    demanded?: readonly AutoMovieHumanoidBone[],
   ) => IAutoMoviePose;
 
   /** One closed event interval on the human action's own clock. */

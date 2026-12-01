@@ -2,7 +2,6 @@ import type {
   AutoMovieMotionHumanChannel,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanPosture,
-  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 import type { ITrajectoryArmGoalArm } from "./ITrajectoryArmGoalArm";
 import type { ITrajectoryArmGoalProps } from "./ITrajectoryArmGoalProps";
@@ -40,7 +39,6 @@ export interface ITrajectoryArmGoalBaseScope {
   /*
    * The plan's posture at a second.
    * Parameter seconds: Seconds since the plan's start.
-   * Parameter resolution: The borrowed forward-kinematics reader, if any.
    * Parameter projection: The borrowed range-of-motion projector, if any.
    * Parameter channels: The channels demanded of the plan; every channel when
    * absent.
@@ -48,7 +46,6 @@ export interface ITrajectoryArmGoalBaseScope {
    */
   read: (
     seconds: number,
-    resolution?: IAutoMoviePoseResolution.ISource,
     projection?: IAutoMovieMotionHumanPosture.Projection,
     channels?: readonly AutoMovieMotionHumanChannel[],
   ) => IAutoMovieMotionHumanPosture;

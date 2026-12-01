@@ -348,9 +348,6 @@ export namespace martialArt {
             place: (
               posture: IAutoMovieMotionHumanPosture,
               s: number,
-              resolution?: Parameters<
-                IAutoMovieMotionHumanActionPlan["posture"]
-              >[2],
             ) => {
               const axes: IAutoMovieMotionHumanFrame = {
                 origin: { x: 0, y: 0, z: 0 },
@@ -361,7 +358,6 @@ export namespace martialArt {
                   body,
                   posture,
                   `${side}UpperArm`,
-                  resolution,
                 );
               const local: IAutoMovieMotionHumanFrame = {
                 ...axes,
@@ -470,16 +466,12 @@ export namespace martialArt {
             place: (
               posture: IAutoMovieMotionHumanPosture,
               s: number,
-              resolution?: Parameters<
-                IAutoMovieMotionHumanActionPlan["posture"]
-              >[2],
             ): ReturnType<IAutoMovieMotionHumanPlaced.IArm["place"]> => ({
               point: AutoMovieEngineVector3.add(
                 humanPlacedJoint(
                   body,
                   posture,
                   `${side}UpperArm`,
-                  resolution,
                 ),
                 humanFramePoint(
                   { origin: { x: 0, y: 0, z: 0 }, yaw: posture.yaw },

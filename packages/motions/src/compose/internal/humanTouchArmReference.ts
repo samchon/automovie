@@ -5,7 +5,6 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
   IAutoMoviePose,
-  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { humanLimbReference } from "../../posture/internal/humanLimbReference";
@@ -23,7 +22,6 @@ import { humanTouchArmReferenceBoundedReference } from "./humanTouchArmReference
  * Parameter posture: The posture the goal is solved on.
  * Parameter side: The arm.
  * Parameter goal: The arm's goal.
- * Parameter source: Optional same-body FK metadata borrowed by the posture solve.
  * Parameter projection: Optional genuine same-body ROM metadata borrowed by the
  * posture solve.
  * Parameter fitted: Optional: the pose of this posture with a goal of this arm
@@ -38,7 +36,6 @@ export function humanTouchArmReference(
   posture: IAutoMovieMotionHumanPosture,
   side: AutoMovieHumanSide,
   goal: IAutoMovieHumanLimbGoal,
-  source?: IAutoMoviePoseResolution.ISource,
   projection?: IAutoMovieMotionHumanPosture.Projection,
   fitted?: (
     goal: IAutoMovieHumanLimbGoal,
@@ -51,7 +48,7 @@ export function humanTouchArmReference(
       : resolveHumanPosture(body, {
             ...posture,
             limbs: { ...posture.limbs, [limb]: goal },
-          }, undefined, undefined, source).pose,
+          }, undefined, undefined).pose,
     limb,
   );
 

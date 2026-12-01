@@ -5,10 +5,7 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
   IAutoMoviePose,
-  IAutoMoviePoseResolution,
 } from "@automovie/interface";
-
-import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { humanArmCarryTrajectoryArms } from "./AutoMovieMotionHumanArmCarryTrajectory";
 
@@ -48,8 +45,6 @@ import { humanArmCarryTrajectoryArms } from "./AutoMovieMotionHumanArmCarryTraje
  * it crosses a ridge of the room. The trade is that the keys are exactly
  * clear for the arrival's goal and clear for the goal of a second only as
  * far as that goal has moved from it.
- * Parameter source: Optional same-body exact FK source borrowed only through this
- * synchronous carry.
  * Parameter projection: Optional genuine same-body direct ROM projector; both
  * actual native pose solves still project every joint.
  * Returns: The posture.
@@ -62,7 +57,6 @@ export function motionHumanArmJointCarry(
   >,
   share: number,
   planned?: IAutoMovieMotionHumanPosture,
-  source?: IAutoMoviePoseResolution.ISource,
   projection?: IAutoMovieMotionHumanPosture.Projection,
 ): IAutoMovieMotionHumanPosture {
   const s: number = Math.min(1, Math.max(0, share));
@@ -84,13 +78,11 @@ export function motionHumanArmJointCarry(
     }
     return { ...posture, joints, limbs };
   }
-  const resolution: IAutoMoviePoseResolution.Getter =
-    prepareHumanPoseResolution(source);
-  const solved: IAutoMoviePose = resolveHumanPosture(body, posture, undefined, undefined, resolution).pose;
+  const solved: IAutoMoviePose = resolveHumanPosture(body, posture, undefined, undefined).pose;
   const planning: IAutoMoviePose =
     planned === undefined
       ? solved
-      : resolveHumanPosture(body, planned, undefined, undefined, resolution).pose;
+      : resolveHumanPosture(body, planned, undefined, undefined).pose;
   const trajectories: Partial<
     Record<
       AutoMovieHumanSide,
@@ -104,7 +96,6 @@ export function motionHumanArmJointCarry(
       solved,
       planning,
       posture.limbs,
-      resolution,
     );
   for (const side of sides) {
     const arm: IAutoMovieMotionHumanArmClearance.IArm = trajectories[side]!(s);

@@ -18,12 +18,10 @@ import type {
   IAutoMovieResolveCenterOfMass,
   IAutoMovieResolvedBone,
   IAutoMovieVector3,
-  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { poseBones } from "../../posture/internal/poseBones";
-import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { prepareGymnasticsLaunch } from "./prepareGymnasticsLaunch";
 import { humanFloorRestHeight } from "../../posture/internal/humanFloorRestHeight";
@@ -65,8 +63,6 @@ export namespace GymnasticsFlight {
    * and other raw fields kept under their original ownership.
    * Parameter body: The body.
    * Parameter posture: The posture, with or without limb goals.
-   * Parameter resolution: Optional exact FK source borrowed only during this
-   * synchronous solve.
    * Parameter projection: Optional genuine same-body ROM projector borrowed only
    * during this synchronous solve.
    * Returns: The raw view with actual clinical joints and no limb goals; other
@@ -75,12 +71,11 @@ export namespace GymnasticsFlight {
   export function frozen(
     body: IAutoMovieMotionHumanBody,
     posture: IAutoMovieMotionHumanPosture,
-    resolution?: IAutoMoviePoseResolution.ISource,
     projection?: IAutoMovieMotionHumanPosture.Projection,
   ): IAutoMovieMotionHumanPosture {
     return frozenView(
       posture,
-      resolveHumanPosture(body, posture, undefined, undefined, resolution).pose,
+      resolveHumanPosture(body, posture, undefined, undefined).pose,
     );
   }
 
@@ -90,8 +85,6 @@ export namespace GymnasticsFlight {
    * Parameter body: The unchanged canonical body.
    * Parameter posture: The original raw posture, whose complete goals still resolve
    * before freezing.
-   * Parameter resolution: Optional exact FK source borrowed only for this source
-   * query.
    * Parameter projection: Optional genuine same-body ROM projector borrowed only
    * for this source query.
    * Returns: The raw view with limb goals cleared and the same actual resolver
@@ -102,10 +95,9 @@ export namespace GymnasticsFlight {
   export function freeze(
     body: IAutoMovieMotionHumanBody,
     posture: IAutoMovieMotionHumanPosture,
-    resolution?: IAutoMoviePoseResolution.ISource,
     projection?: IAutoMovieMotionHumanPosture.Projection,
   ): IFreezeResult {
-    const pose: IAutoMoviePose = resolveHumanPosture(body, posture, undefined, undefined, resolution).pose;
+    const pose: IAutoMoviePose = resolveHumanPosture(body, posture, undefined, undefined).pose;
     return { posture: frozenView(posture, pose), pose };
   }
 
@@ -114,8 +106,6 @@ export namespace GymnasticsFlight {
    * Parameter body: The body.
    * Parameter model: Its mass model.
    * Parameter posture: The posture.
-   * Parameter resolution: Optional exact FK reader or lazy supplier borrowed from
-   * this synchronous body's evaluation.
    * Parameter projection: Optional genuine same-body direct ROM projector borrowed
    * only during this synchronous reading.
    * Returns: World metres.
@@ -124,11 +114,8 @@ export namespace GymnasticsFlight {
     body: IAutoMovieMotionHumanBody,
     model: IAutoMovieResolveCenterOfMass.IModel,
     posture: IAutoMovieMotionHumanPosture,
-    resolution?: IAutoMoviePoseResolution.ISource,
     projection?: IAutoMovieMotionHumanPosture.Projection,
   ): IAutoMovieVector3 {
-    const read: IAutoMoviePoseResolution.Getter =
-      prepareHumanPoseResolution(resolution);
     const canonical: boolean = model === body.massModel;
     let requested: ReadonlySet<AutoMovieHumanoidBone>;
     if (canonical) requested = humanColliderBones(body);
@@ -137,11 +124,10 @@ export namespace GymnasticsFlight {
       for (const segment of model.segments) massBones.add(segment.bone);
       requested = massBones;
     }
-    const pose: IAutoMoviePose = resolveHumanPosture(body, posture, undefined, undefined, read).pose;
+    const pose: IAutoMoviePose = resolveHumanPosture(body, posture, undefined, undefined).pose;
     const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
       body,
       pose,
-      read(),
       requested,
     );
     return AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassPlace(
@@ -314,8 +300,6 @@ export namespace GymnasticsFlight {
    * The height of the lowest point of a posture's collision shapes.
    * Parameter body: The body.
    * Parameter posture: The posture.
-   * Parameter resolution: Optional exact FK reader or supplier borrowed from the
-   * current synchronous touchdown search.
    * Parameter projection: Optional genuine same-body ROM projector borrowed only
    * during this reading.
    * Returns: World metres.
@@ -323,12 +307,11 @@ export namespace GymnasticsFlight {
   export function lowest(
     body: IAutoMovieMotionHumanBody,
     posture: IAutoMovieMotionHumanPosture,
-    resolution?: IAutoMoviePoseResolution.ISource,
     projection?: IAutoMovieMotionHumanPosture.Projection,
   ): number {
     return (
       posture.root.y -
-      humanFloorRestHeight(body)(posture, resolution, projection)
+      humanFloorRestHeight(body)(posture, projection)
     );
   }
 
@@ -343,16 +326,14 @@ export namespace GymnasticsFlight {
     body: IAutoMovieMotionHumanBody,
   ): (
     posture: IAutoMovieMotionHumanPosture,
-    resolution?: IAutoMoviePoseResolution.ISource,
     projection?: IAutoMovieMotionHumanPosture.Projection,
   ) => number {
     const rest: ReturnType<typeof humanFloorRestHeight> =
       humanFloorRestHeight(body);
     return (
       posture: IAutoMovieMotionHumanPosture,
-      resolution?: IAutoMoviePoseResolution.ISource,
       projection?: IAutoMovieMotionHumanPosture.Projection,
-    ): number => posture.root.y - rest(posture, resolution, projection);
+    ): number => posture.root.y - rest(posture, projection);
   }
 
   /*

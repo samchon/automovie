@@ -144,10 +144,8 @@ function planHumanSabre(context: Context): IAutoMovieMotionHumanActionPlan {
       { ...local, limbs: {} },
       undefined,
       {},
-      undefined,
       HUMAN_BONES_RIGHT_SHOULDER,
     ).pose,
-    undefined,
     HUMAN_BONES_RIGHT_SHOULDER,
   ).get("rightUpperArm")!.worldPosition;
   const arm: number = m.upperArm + m.forearm;

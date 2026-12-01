@@ -85,7 +85,6 @@ export function fitClearArmPose(
     const wrists: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
       props.body,
       stated.entry,
-      undefined,
       new Set<AutoMovieHumanoidBone>(
         sides.map(
           (side: AutoMovieHumanSide): AutoMovieHumanoidBone => `${side}Hand`,

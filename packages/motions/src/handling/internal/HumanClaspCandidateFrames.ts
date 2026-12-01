@@ -6,10 +6,7 @@ import type {
   IAutoMovieMotionHumanGrasp,
   IAutoMovieResolvedBone,
   IAutoMovieVector3,
-  IAutoMoviePoseResolution,
 } from "@automovie/interface";
-
-import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { HumanClaspClearance } from "./HumanClaspClearance";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
@@ -41,8 +38,6 @@ export function HumanClaspCandidateFrames(
   const within: number[] = all.filter(
     (index: number): boolean => reaches[index]!.miss <= reached,
   );
-  const resolution: IAutoMoviePoseResolution.Getter =
-    prepareHumanPoseResolution();
   let indices: number[] = all;
   if (within.length !== 0) {
     const readBand: IHumanPoseBones = preparePoseBones(
@@ -51,7 +46,7 @@ export function HumanClaspCandidateFrames(
     );
     const band: number[] = within.map((index: number): number => {
       const frames: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
-        readBand(reaches[index]!.pose, resolution());
+        readBand(reaches[index]!.pose);
       const upper: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
         frames.get(`${side}LowerArm`)!.worldPosition,
         frames.get(`${side}UpperArm`)!.worldPosition,
@@ -84,7 +79,7 @@ export function HumanClaspCandidateFrames(
           index: number,
         ): [number, Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone>] => [
           index,
-          readContact(reaches[index]!.pose, resolution()),
+          readContact(reaches[index]!.pose),
         ],
       ),
     ),

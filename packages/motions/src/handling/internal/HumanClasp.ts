@@ -368,7 +368,7 @@ export namespace HumanClasp {
       a.shown,
       colliders(
         two.body,
-        poseBones(two.body, b.pose, undefined, requested),
+        poseBones(two.body, b.pose, requested),
         side,
       ),
       open(one.body, side),
@@ -402,7 +402,7 @@ export namespace HumanClasp {
       b.shown,
       colliders(
         one.body,
-        poseBones(one.body, closed, undefined, requested),
+        poseBones(one.body, closed, requested),
         side,
       ),
       open(two.body, side),

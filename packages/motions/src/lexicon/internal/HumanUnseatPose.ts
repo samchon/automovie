@@ -362,10 +362,8 @@ export namespace HumanUnseatPose {
         { ...posture, limbs: {} },
         undefined,
         {},
-        undefined,
         requested,
       ).pose,
-      undefined,
       requested,
     ).get(bone)!.worldPosition;
   }

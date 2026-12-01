@@ -6,8 +6,9 @@ import {
 } from "@automovie/engine";
 import type {
   AutoMovieHumanLimb,
-  AutoMovieHumanSide,
   AutoMovieHumanoidBone,
+  AutoMovieHumanSide,
+  AutoMovieMotionHumanChannel,
   IAutoMovieAngleRange,
   IAutoMovieHumanLimbGoal,
   IAutoMovieJointConstraint,
@@ -95,15 +96,13 @@ export namespace HumanSwungLeg {
       ...plan,
       posture: (
         seconds: number,
-        channels?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[1],
-        resolution?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[2],
-        projection?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[3],
+        channels?: readonly AutoMovieMotionHumanChannel[],
+        projection?: IAutoMovieMotionHumanPosture.Projection,
       ): IAutoMovieMotionHumanPosture => {
         const t: number = Math.min(plan.duration, Math.max(0, seconds));
         let out: IAutoMovieMotionHumanPosture = plan.posture(
           seconds,
           channels,
-          resolution,
           projection,
         );
         for (const side of ["left", "right"] as const) {

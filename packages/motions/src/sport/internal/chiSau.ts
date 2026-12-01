@@ -194,7 +194,6 @@ export namespace chiSau {
       const shown: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
         body,
         context.entry.pose,
-        undefined,
         new Set<AutoMovieHumanoidBone>([`${side}LowerArm`, `${side}Hand`]),
       );
       const from: IAutoMovieHumanLimbGoal = entry.limbs[limb] ?? {

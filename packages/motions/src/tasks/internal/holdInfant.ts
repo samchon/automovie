@@ -119,7 +119,6 @@ export namespace holdInfant {
     const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
       body,
       entry.pose,
-      undefined,
       new Set<AutoMovieHumanoidBone>(["chest", `${side}UpperArm`]),
     );
     const chest: IAutoMovieVector3 = bones.get("chest")!.worldPosition;

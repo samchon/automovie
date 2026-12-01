@@ -1,6 +1,7 @@
 import type {
   IAutoMovieMotionHumanArmPhrase,
   IAutoMovieMotionHumanArmTarget,
+  IAutoMovieMotionHumanEvaluation,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrimitive,
 } from "@automovie/interface";
@@ -29,14 +30,13 @@ export function humanArmPhraseVisit(
       target: (
         posture: IAutoMovieMotionHumanPosture,
         seconds: number,
-        resolution?: Parameters<IAutoMovieMotionHumanArmTarget.Frame>[2],
-        projection?: Parameters<IAutoMovieMotionHumanArmTarget.Frame>[3],
-        evaluation?: Parameters<IAutoMovieMotionHumanArmTarget.Frame>[4],
+        projection?: IAutoMovieMotionHumanPosture.Projection,
+        evaluation?: IAutoMovieMotionHumanEvaluation,
       ): IAutoMovieMotionHumanArmTarget.ITarget =>
         extendHumanArmPhrase(
           props,
           humanArmTargetPoint(posture, props.origin),
-          props.target(posture, seconds, resolution, projection, evaluation),
+          props.target(posture, seconds, projection, evaluation),
         ),
       weight: (seconds: number): number =>
         props.clock.envelope(["start", "stroke"], ["relax", "end"], seconds),

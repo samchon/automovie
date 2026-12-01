@@ -66,8 +66,7 @@ export function touchGoal(
   return (
     posture: IAutoMovieMotionHumanPosture,
     seconds: number,
-    resolution?: Parameters<IAutoMovieMotionHumanArmCarry.ICarry["goal"]>[2],
-    projection?: Parameters<IAutoMovieMotionHumanArmCarry.ICarry["goal"]>[3],
+    projection?: IAutoMovieMotionHumanPosture.Projection,
   ): IAutoMovieHumanLimbGoal => {
     const turn: IAutoMovieMotionHumanTouch.ITurn | undefined = props.turn;
     const goal: IAutoMovieHumanLimbGoal = laid(chosen);
@@ -89,7 +88,7 @@ export function touchGoal(
     // normal by `degrees` from the direction the travel's tangent gives it.
     function laid(degrees: number): IAutoMovieHumanLimbGoal {
       const place: ReturnType<IAutoMovieMotionHumanTouch.ITouch["region"]> =
-        props.region(posture, seconds, resolution, projection);
+        props.region(posture, seconds, projection);
       const normal: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(place.normal);
       const tangent: IAutoMovieVector3 = humanTouchFormTangent(
         normal,
@@ -174,7 +173,7 @@ export function touchGoal(
               ),
             }),
         ...(props.reference === undefined ? {} : { reference: props.reference }),
-        ...props.others?.(posture, seconds, resolution, projection),
+        ...props.others?.(posture, seconds, projection),
       };
     }
   };

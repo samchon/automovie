@@ -15,14 +15,12 @@ import type {
   IAutoMovieMotionHumanPrimitive,
   IAutoMovieVector3,
   IAutoMovieResolvedBone,
-  IAutoMoviePoseResolution,
   IAutoMovieMotionHumanResolveHumanPosture,
 } from "@automovie/interface";
 
 import { HumanContactWindow } from "../../law/internal/HumanContactWindow";
 import { HumanPhysics } from "../../law/internal/HumanPhysics";
 import { HumanSupportPatch } from "../../posture/internal/HumanSupportPatch";
-import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { humanFootBones } from "../../posture/internal/humanFootBones";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
@@ -64,7 +62,7 @@ export function prepareSupportCorrection(
       ...relevant.map((c) => humanSupportPatchFrame(body, c).bone),
     ]),
   );
-  return (posture, seconds, _before, resolution, projection) => {
+  return (posture, seconds, _before, projection) => {
     const weight: number = HumanPhysics.weightAt(window, seconds);
     if (weight === 0) return posture;
     const share: number = seconds / plan.duration;
@@ -78,11 +76,9 @@ export function prepareSupportCorrection(
     );
     if (bearing.length === 0) return posture;
     const model: IAutoMovieMotionHumanBody["massModel"] = body.massModel;
-    const read: IAutoMoviePoseResolution.Getter =
-      prepareHumanPoseResolution(resolution);
     const solved: IAutoMovieMotionHumanResolveHumanPosture.ISeeded =
-      resolveHumanPosture(body, posture, undefined, undefined, read);
-    const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = frames(solved.pose, read());
+      resolveHumanPosture(body, posture, undefined, undefined);
+    const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = frames(solved.pose);
     const hull: IAutoMovieVector3[] = AutoMovieEngineMath.convexHull2D(
       bearing.flatMap((c) => HumanSupportPatch(body, bones, c)),
     );

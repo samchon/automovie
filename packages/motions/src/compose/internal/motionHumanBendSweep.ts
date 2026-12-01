@@ -40,6 +40,8 @@ import type { IHumanBendSearchCandidate } from "./IHumanBendSearchCandidate";
 import type { IHumanBendSearchScore } from "./IHumanBendSearchScore";
 import { motionHumanBendStrain } from "./motionHumanBendStrain";
 import type { IHumanBendChain } from "./IHumanBendChain";
+import { HumanColliderPlacement } from "../../posture/internal/HumanColliderPlacement";
+import { poseBones } from "../../posture/internal/poseBones";
 import type { IHumanBendStrainHand } from "./IHumanBendStrainHand";
 import { humanBendStrainHandOf } from "./humanBendStrainHandOf";
 import { humanBendStrainLeast } from "./humanBendStrainLeast";
@@ -160,7 +162,7 @@ export function motionHumanBendSweep(
     allowance: HUMAN_ARM_TRAJECTORY_DEPTH,
   };
   const profile: readonly IAutoMovieMotionHumanColliders.IPlaced[] =
-    chain.profile();
+    HumanColliderPlacement(body, poseBones(body, chain.pose));
   const moved: number[] = [];
   profile.forEach(
     (part: IAutoMovieMotionHumanColliders.IPlaced, i: number): void => {

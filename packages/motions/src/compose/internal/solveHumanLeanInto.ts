@@ -5,7 +5,6 @@ import type {
   IAutoMovieMotionHumanPrimitive,
   IAutoMovieMotionHumanReach,
   IAutoMovieVector3,
-  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
 import { HUMAN_BALANCE_RANGE } from "./HUMAN_BALANCE_RANGE";
@@ -13,7 +12,6 @@ import { humanBalanceOffset } from "./humanBalanceOffset";
 import { humanBalanceShift } from "./humanBalanceShift";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { lowerHumanPosture } from "../../posture/internal/lowerHumanPosture";
-import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { HUMAN_REACH_LEAN_LIMIT } from "./HUMAN_REACH_LEAN_LIMIT";
 import { humanTrunkPoseTip } from "./humanTrunkPoseTip";
 import { checkHumanReach } from "./checkHumanReach";
@@ -120,13 +118,10 @@ export function solveHumanLeanInto(
   const pitch: IAutoMovieMotionHumanLeanInto.ILean["pitch"] = (
     posture: IAutoMovieMotionHumanPosture,
     progress: number,
-    resolution?: IAutoMoviePoseResolution.ISource,
   ): number => {
     const wrist: IAutoMovieVector3 = props.wrist(posture, progress);
-    const operation: IAutoMoviePoseResolution.Getter =
-      prepareHumanPoseResolution(resolution);
     function beyond(degrees: number): number {
-      const check: IAutoMovieMotionHumanReach.ICheck = checkHumanReach(props.body, tip(posture, degrees), limb, wrist, operation);
+      const check: IAutoMovieMotionHumanReach.ICheck = checkHumanReach(props.body, tip(posture, degrees), limb, wrist);
       return check.distance - props.share * check.length;
     }
     if (beyond(0) <= 0) return 0;
@@ -182,7 +177,6 @@ export function solveHumanLeanInto(
         posture: IAutoMovieMotionHumanPosture,
         seconds: number,
         _before?: IAutoMovieMotionHumanPrimitive.Reader,
-        resolution?: IAutoMoviePoseResolution.ISource,
       ): IAutoMovieMotionHumanPosture => {
         const leaned: IAutoMovieMotionHumanPosture = tip(
           posture,
@@ -190,12 +184,11 @@ export function solveHumanLeanInto(
             pitch(
               posture,
               clock.progress("strokeStart", "strokeEnd", seconds),
-              resolution,
             ),
         );
         return {
           ...leaned,
-          root: lowerHumanPosture(props.body, leaned, undefined, resolution)
+          root: lowerHumanPosture(props.body, leaned, undefined)
             .root,
         };
       },

@@ -11,7 +11,6 @@ import type {
   IAutoMovieMotionHumanCarried,
   IAutoMovieMotionHumanCarriedCouplingFit,
   IAutoMovieMotionHumanPosture,
-  IAutoMoviePoseResolution,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
   IAutoMovieVector3,
@@ -53,7 +52,6 @@ export function readHumanCarriedCouplingRigid(
   swivel: number = 0,
   keyBones?: ((
   posture: IAutoMovieMotionHumanPosture,
-  resolution?: IAutoMoviePoseResolution.ISource,
   joints?: IAutoMovieMotionHumanPosture["joints"],
 ) => Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone>),
 ): IHumanCarriedCouplingRigidRead {

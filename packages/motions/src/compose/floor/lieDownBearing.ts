@@ -3,7 +3,6 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanFoot,
   IAutoMovieMotionHumanPosture,
-  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 import { humanFootSockets } from "../../posture/internal/humanFootSockets";
 import type { AutoMovieHumanoidBone, IAutoMovieResolvedBone } from "@automovie/interface";
@@ -23,13 +22,12 @@ export function lieDownBearing(
   const {
     readFeet,
     posedAt,
-    readAtPlan,
     projectAtPlan,
     body,
   }: ILieDownBearingPrepared = prepared;
   return (): Record<AutoMovieHumanSide, IAutoMovieMotionHumanFoot.Socket> => {
     const end: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
-      readFeet(posedAt(0, 1), readAtPlan, projectAtPlan);
+      readFeet(posedAt(0, 1), projectAtPlan);
     function lowest(
       side: AutoMovieHumanSide,
     ): IAutoMovieMotionHumanFoot.Socket {
@@ -57,7 +55,6 @@ export interface ILieDownBearingPrepared {
    */
   readFeet: (
     posture: IAutoMovieMotionHumanPosture,
-    resolution?: IAutoMoviePoseResolution.ISource,
     projection?: IAutoMovieMotionHumanPosture.Projection,
   ) => Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone>;
 
@@ -65,11 +62,6 @@ export interface ILieDownBearingPrepared {
    * The `posedAt` `lieDown.plan` prepared.
    */
   posedAt: (index: number, u: number) => IAutoMovieMotionHumanPosture;
-
-  /*
-   * The `readAtPlan` `lieDown.plan` prepared.
-   */
-  readAtPlan: IAutoMoviePoseResolution.Getter;
 
   /*
    * The `projectAtPlan` `lieDown.plan` prepared.

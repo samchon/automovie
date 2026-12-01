@@ -14,7 +14,6 @@ import type {
   IAutoMovieMotionHumanPrimitiveReads,
   IAutoMovieMotionWeaponContact,
   IAutoMovieMotionWeaponPath,
-  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
@@ -187,14 +186,9 @@ export function composeMotionHumanAction(
 ) => IAutoMovieMotionHumanPosture;
 
   /*
-   * Exact FK metadata borrowed only by the currently active synchronous query.
-   */
-  type Resolution = IAutoMoviePoseResolution.ISource;
-
-  /*
    * Genuine direct ROM metadata borrowed with the same synchronous query.
    */
-  type Projection = Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[3];
+  type Projection = IAutoMovieMotionHumanPosture.Projection | undefined;
 
   // Nine owned channels fit in one integer. A write may replace a channel
   // without reading it; only its declared prerequisites propagate backward.
@@ -235,7 +229,6 @@ export function composeMotionHumanAction(
   // A retained reader selects its scope when called: a follower may keep
   // it after the evaluation in which it first received it has ended.
   let scope: Evaluation | undefined;
-  let resolution: Resolution = undefined;
   let projection: Projection = undefined;
   const readers: IAutoMovieMotionHumanPrimitive.Reader[] = Array.from(
     { length: primitives.length },
@@ -243,11 +236,9 @@ export function composeMotionHumanAction(
       (
         seconds: number,
         channels?: readonly AutoMovieMotionHumanChannel[],
-        source?: Resolution,
         projector?: Projection,
       ): IAutoMovieMotionHumanPosture =>
         scope === undefined ||
-        (source !== undefined && source !== resolution) ||
         (projector !== undefined && projector !== projection)
           ? evaluate(
               (current: Evaluation): IAutoMovieMotionHumanPosture =>
@@ -257,7 +248,6 @@ export function composeMotionHumanAction(
                   current,
                   channels === undefined ? all : mask(channels),
                 ),
-              source ?? resolution,
               projector ?? projection,
             )
           : so(
@@ -272,11 +262,9 @@ export function composeMotionHumanAction(
   const beneath: IAutoMovieMotionHumanPrimitive.Reader = (
     seconds: number,
     channels?: readonly AutoMovieMotionHumanChannel[],
-    source?: Resolution,
     projector?: Projection,
   ): IAutoMovieMotionHumanPosture =>
     scope === undefined ||
-    (source !== undefined && source !== resolution) ||
     (projector !== undefined && projector !== projection)
       ? evaluate(
           (current: Evaluation): IAutoMovieMotionHumanPosture =>
@@ -287,7 +275,6 @@ export function composeMotionHumanAction(
               channels === undefined ? all : mask(channels),
               true,
             ),
-          source ?? resolution,
           projector ?? projection,
         )
       : so(
@@ -388,7 +375,6 @@ export function composeMotionHumanAction(
   function posture(
     seconds: number,
     channels?: readonly AutoMovieMotionHumanChannel[],
-    source?: Resolution,
     projector?: Projection,
     evaluation?: IAutoMovieMotionHumanEvaluation,
   ): IAutoMovieMotionHumanPosture {
@@ -400,7 +386,6 @@ export function composeMotionHumanAction(
           current,
           channels === undefined ? all : mask(channels),
         ),
-      source,
       projector,
       evaluation,
     );
@@ -412,12 +397,10 @@ export function composeMotionHumanAction(
    */
   function evaluate<T>(
     run: (current: Evaluation) => T,
-    source?: Resolution,
     projector?: Projection,
     evaluation?: IAutoMovieMotionHumanEvaluation,
   ): T {
     const previous: Evaluation | undefined = scope;
-    const previousResolution: Resolution = resolution;
     const previousProjection: Projection = projection;
     const current: Evaluation = {
       seconds: undefined,
@@ -425,13 +408,11 @@ export function composeMotionHumanAction(
       ...(evaluation === undefined ? {} : { evaluation }),
     };
     scope = current;
-    resolution = source;
     projection = projector;
     try {
       return run(current);
     } finally {
       scope = previous;
-      resolution = previousResolution;
       projection = previousProjection;
     }
   }
@@ -513,7 +494,6 @@ export function composeMotionHumanAction(
               (_: AutoMovieMotionHumanChannel, index: number): boolean =>
                 (demand & (1 << index)) !== 0,
             ),
-        resolution,
         projection,
       );
       postures.set(key, initial);

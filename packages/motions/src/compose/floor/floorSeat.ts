@@ -10,12 +10,10 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieResolvedBone,
   IAutoMovieVector3,
-  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
@@ -148,8 +146,6 @@ interface IPrepareTargetsEntry {
  * Parameter posture: The posture, its root placed and its legs set by joints.
  * Parameter kind: The sitting.
  * Parameter share: 0 where the joints hold the legs to 1 folded.
- * Parameter resolution: Optional exact FK source borrowed only during this
- * current placement.
  * Parameter projection: Optional genuine same-body ROM metadata from the current
  * query.
  * Returns: The posture with the leg goals, and the hand's for side sitting;
@@ -161,11 +157,10 @@ export function placeFloorSeat(
   posture: IAutoMovieMotionHumanPosture,
   kind: FloorSeatKind,
   share: number,
-  resolution?: IAutoMoviePoseResolution.ISource,
   projection?: IAutoMovieMotionHumanPosture.Projection,
 ): IAutoMovieMotionHumanPosture {
   if (share <= 0) return posture;
-  return prepareFloorSeat(body, kind)(posture, share, resolution, projection);
+  return prepareFloorSeat(body, kind)(posture, share, projection);
 }
 
 /*
@@ -182,7 +177,6 @@ export function prepareFloorSeat(
 ): (
   posture: IAutoMovieMotionHumanPosture,
   share: number,
-  resolution?: IAutoMoviePoseResolution.ISource,
   projection?: IAutoMovieMotionHumanPosture.Projection,
 ) => IAutoMovieMotionHumanPosture {
   const frames: IHumanPoseBones = preparePoseBones(
@@ -211,16 +205,12 @@ export function prepareFloorSeat(
   return (
     posture: IAutoMovieMotionHumanPosture,
     share: number,
-    resolution?: IAutoMoviePoseResolution.ISource,
     projection?: IAutoMovieMotionHumanPosture.Projection,
   ): IAutoMovieMotionHumanPosture => {
     if (share <= 0) return posture;
     const s: number = Math.min(1, share);
-    const read: IAutoMoviePoseResolution.Getter =
-      prepareHumanPoseResolution(resolution);
     const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = frames(
-      resolveHumanPosture(body, { ...posture, limbs: {} }, undefined, undefined, read).pose,
-      read(),
+      resolveHumanPosture(body, { ...posture, limbs: {} }, undefined, undefined).pose,
     );
     function at(bone: AutoMovieHumanoidBone): IAutoMovieVector3 {
       return bones.get(bone)!.worldPosition;

@@ -52,7 +52,6 @@ export function drawFromCarrierJudge(
     const hands: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
       context.body,
       pose,
-      undefined,
       new Set<AutoMovieHumanoidBone>(
         pulled === null ? [bone] : [bone, `${pulled.side}Hand`],
       ),

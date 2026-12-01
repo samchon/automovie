@@ -2,7 +2,7 @@ import type {
   AutoMovieHumanoidBone,
   IAutoMovieJointAxes,
   IAutoMovieJointPose,
-  IAutoMovieMotionHumanColliders,
+  IAutoMoviePose,
   IAutoMoviePreparedChainPlant,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -40,9 +40,7 @@ export interface IHumanBendChain {
   hand: IAutoMovieJointPose;
 
   /*
-   * Every collider segment of the chain's pose placed, in profile order,
-   * the arm's own at the pose's joints: the placement the tangle audit
-   * reads, placed once on first use.
+   * The pose the chain stands on: the posture's root, heading and joints.
    */
-  profile(): readonly IAutoMovieMotionHumanColliders.IPlaced[];
+  pose: IAutoMoviePose;
 }

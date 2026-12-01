@@ -11,14 +11,12 @@ import type {
   IAutoMovieMotionHumanWalkStation,
   IAutoMovieRandom,
   IAutoMovieVector3,
-  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
 import { WalkPath } from "./WalkPath";
 import { walkPaced } from "./walkPaced";
 import { HumanFormation } from "../../ensemble/internal/HumanFormation";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 
 /*
  * A stepping plan walked to keep station on a moving point: a formation's slot,
@@ -81,14 +79,10 @@ export function walkStation(
   // The plan's way: the length its root has travelled at each sampled second.
   const seconds: number[] = [0];
   const lengths: number[] = [0];
-  const resolution: IAutoMoviePoseResolution.Getter | undefined =
-    plan.horizontalRoot === undefined
-      ? prepareHumanPoseResolution()
-      : undefined;
   const rootAt: WalkStationHorizontalRoot =
     plan.horizontalRoot ??
     ((t: number): WalkStationHorizontalPoint =>
-      plan.posture(t, ["root"], resolution).root);
+      plan.posture(t, ["root"]).root);
   let root: WalkStationHorizontalPoint = rootAt(0);
   for (let i: number = 1; i <= WALK_STATION_SAMPLES; ++i) {
     const t: number = (i / WALK_STATION_SAMPLES) * plan.duration;

@@ -2,7 +2,6 @@ import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
   IAutoMoviePose,
-  IAutoMoviePoseResolution,
   IAutoMovieResolvedBone,
 } from "@automovie/interface";
 
@@ -21,8 +20,6 @@ import type {
  * changing poses.
  * Parameter body: The body and its topology for the same, unchanged skeleton.
  * Parameter pose: The pose.
- * Parameter prepared: Optional exact FK reader owned and released by this
- * synchronous motion evaluation.
  * Parameter requested: Optional output bone set; omitted, all reachable bones are
  * returned in parent-first order.
  * Returns: Resolved bones by rig bone.
@@ -30,8 +27,7 @@ import type {
 export function poseBones(
   body: IAutoMovieMotionHumanBody,
   pose: IAutoMoviePose,
-  prepared?: IAutoMoviePoseResolution,
   requested?: ReadonlySet<AutoMovieHumanoidBone>,
 ): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> {
-  return body.poseResolution.resolveMap(pose, prepared, requested);
+  return body.poseResolution.resolveMap(pose, requested);
 }

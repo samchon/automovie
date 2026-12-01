@@ -1,5 +1,6 @@
 import type {
   AutoMovieHumanSide,
+  AutoMovieMotionHumanChannel,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanArmPlanned,
   IAutoMovieMotionHumanBody,
@@ -89,15 +90,13 @@ export function HumanMountOnTrajectories(
     ...swung,
     posture: (
       seconds: number,
-      channels?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[1],
-      resolution?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[2],
-      projection?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[3],
+      channels?: readonly AutoMovieMotionHumanChannel[],
+      projection?: IAutoMovieMotionHumanPosture.Projection,
     ): IAutoMovieMotionHumanPosture =>
       seated.arms(
         body,
-        swung.posture(seconds, channels, resolution, projection),
+        swung.posture(seconds, channels, projection),
         1,
-        resolution,
         projection,
         props.palms,
       ),

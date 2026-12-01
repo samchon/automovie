@@ -11,7 +11,6 @@ import type {
   IAutoMovieMotionHumanStrikingStance,
   IAutoMovieResolvedBone,
   IAutoMovieVector3,
-  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
 import { StrikingBody } from "./StrikingBody";
@@ -201,8 +200,6 @@ export namespace StrikingStance {
    * Parameter drop: How far each glove sags below its guard, metres.
    * Parameter posed: The same body's trunk bones on this exact posture, borrowed
    * within the current synchronous evaluation.
-   * Parameter resolution: Optional exact FK reader borrowed from the same
-   * synchronous person evaluation.
    * Returns: The two arm goals.
    */
   export function guard(
@@ -211,9 +208,8 @@ export namespace StrikingStance {
     stance: Pick<IAutoMovieMotionHumanStrikingStance.IStance, "lead">,
     drop: Partial<Record<AutoMovieHumanSide, number>> = {},
     posed?: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
-    resolution?: IAutoMoviePoseResolution.ISource,
   ): Pick<IAutoMovieMotionHumanPosture["limbs"], GuardResult> {
-    return StrikingGuard(body, posture, stance, drop, posed, resolution);
+    return StrikingGuard(body, posture, stance, drop, posed);
   }
 
   /*
@@ -235,14 +231,12 @@ export namespace StrikingStance {
     style?: IAutoMovieMotionHumanGuard.Style,
   ): (
     posture: IAutoMovieMotionHumanPosture,
-    resolution?: IAutoMoviePoseResolution.ISource,
     projection?: IAutoMovieMotionHumanPosture.Projection,
   ) => Pick<IAutoMovieMotionHumanPosture["limbs"], PrepareGuardResult> {
     const trunk: ReturnType<typeof StrikingBody.prepareTrunk> =
       StrikingBody.prepareTrunk(body, StrikingGuardBones(body));
     return (
       posture: IAutoMovieMotionHumanPosture,
-      resolution?: IAutoMoviePoseResolution.ISource,
       projection?: IAutoMovieMotionHumanPosture.Projection,
     ): Pick<IAutoMovieMotionHumanPosture["limbs"], PrepareGuardResult2> =>
       StrikingGuard(
@@ -250,8 +244,7 @@ export namespace StrikingStance {
         posture,
         stance,
         drop,
-        trunk(posture, resolution, projection),
-        undefined,
+        trunk(posture, projection),
         style,
       );
   }

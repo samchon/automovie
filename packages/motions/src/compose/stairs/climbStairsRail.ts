@@ -115,14 +115,12 @@ export function climbStairsRail(
   const posture: IAutoMovieMotionHumanActionPlan["posture"] = (
     seconds,
     channels,
-    resolution,
     projection,
     evaluation,
   ): IAutoMovieMotionHumanPosture => {
     const bodyPose: IAutoMovieMotionHumanPosture = stairs.posture(
       seconds,
       channels,
-      resolution,
       projection,
       evaluation,
     );
@@ -162,7 +160,6 @@ export function climbStairsRail(
         share: AutoMovieEngineMotionSampling.minimumJerkShare(weight),
         planned: bodyPose,
       },
-      resolution,
       projection,
     );
   };

@@ -160,10 +160,8 @@ function plan(context: Context): IAutoMovieMotionHumanActionPlan {
       { ...upright, limbs: {} },
       undefined,
       {},
-      undefined,
       HUMAN_BONES_RIGHT_SHOULDER,
     ).pose,
-    undefined,
     HUMAN_BONES_RIGHT_SHOULDER,
   ).get("rightUpperArm")!.worldPosition;
   const unturned: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(

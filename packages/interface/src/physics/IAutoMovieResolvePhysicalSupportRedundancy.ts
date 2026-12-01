@@ -2,6 +2,7 @@ import type { IAutoMovieRigidTransform } from "../geometry/IAutoMovieRigidTransf
 import type { IAutoMovieFootfallPattern } from "./IAutoMovieFootfallPattern";
 import type { IAutoMoviePhysicalJoint } from "./IAutoMoviePhysicalJoint";
 import type { IAutoMoviePhysicalSegment } from "./IAutoMoviePhysicalSegment";
+import type { IAutoMovieEntry } from "../core/IAutoMovieEntry";
 
 /** Return a warm support seed's redundant coordinates to the authored posture. */
 export namespace IAutoMovieResolvePhysicalSupportRedundancy {
@@ -34,17 +35,11 @@ export namespace IAutoMovieResolvePhysicalSupportRedundancy {
    */
   export interface IInput {
     /** Parent-first, run-owned tree order. */ order: readonly IAutoMoviePhysicalSegment[];
-    /** Declared parent joints, indexed by child bone. */ joints: ReadonlyMap<
-      string,
-      IAutoMoviePhysicalJoint
-    >;
-    /** Exact descendant lists, indexed by subtree root bone. */ descendants: ReadonlyMap<
-      string,
-      readonly string[]
-    >;
-    /** Coordinates owned by the support fit. */ selected: ReadonlySet<string>;
+    /** Declared parent joints, indexed by child bone. */ joints: readonly IAutoMovieEntry<string, IAutoMoviePhysicalJoint>[];
+    /** Exact descendant lists, indexed by subtree root bone. */ descendants: readonly IAutoMovieEntry<string, readonly string[]>[];
+    /** Coordinates owned by the support fit. */ selected: readonly string[];
     /** Support endpoints and their optional planted witnesses. */ pattern: IAutoMovieFootfallPattern;
-    /** Endpoints whose declared floor witnesses join the task. */ planted: ReadonlySet<string>;
+    /** Endpoints whose declared floor witnesses join the task. */ planted: readonly string[];
     /** Current authored placements, the null-space anchor. */ authored: Readonly<
       Record<string, IAutoMovieRigidTransform>
     >;

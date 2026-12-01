@@ -5,6 +5,7 @@ import {
 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
+  AutoMovieMotionHumanChannel,
   IAutoMovieAffordance,
   IAutoMovieMotionEvent,
   IAutoMovieMotionHumanActionContext,
@@ -373,12 +374,11 @@ export const HumanCrutchStairs: IAutoMovieMotionHumanCrutchStairs.ILaw = {
     const posture: IAutoMovieMotionHumanActionPlan["posture"] = (
       seconds,
       channels,
-      resolution,
       projection,
     ): IAutoMovieMotionHumanPosture =>
       hold(
         carryCrutchHands(
-          plan.posture(seconds, channels, resolution, projection),
+          plan.posture(seconds, channels, projection),
           offset(seconds),
         ),
         seconds,
@@ -438,12 +438,11 @@ export const HumanCrutchStairs: IAutoMovieMotionHumanCrutchStairs.ILaw = {
     // Each foot held where its contact locks it (`HumanContactWindow.locked`).
     const shown: IAutoMovieMotionHumanActionPlan["posture"] = (
       seconds: number,
-      channels?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[1],
-      resolution?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[2],
-      projection?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[3],
+      channels?: readonly AutoMovieMotionHumanChannel[],
+      projection?: IAutoMovieMotionHumanPosture.Projection,
     ): IAutoMovieMotionHumanPosture =>
       HumanContactWindow.locked(
-        posture(seconds, channels, resolution, projection),
+        posture(seconds, channels, projection),
         feet,
         seconds,
         plan.duration,

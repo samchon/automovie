@@ -372,14 +372,12 @@ export namespace dance {
                   posture,
                   s,
                   before,
-                  resolution,
                   projection,
                 ): IAutoMovieMotionHumanPosture => {
                   const moved: IAutoMovieMotionHumanPosture = sway.write(
                     posture,
                     s,
                     before,
-                    resolution,
                     projection,
                   );
                   const turned: IAutoMovieMotionHumanPosture = {
@@ -410,7 +408,6 @@ export namespace dance {
                       body,
                       { ...turned, limbs },
                       undefined,
-                      resolution,
                     ).root,
                   };
                 },

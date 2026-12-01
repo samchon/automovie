@@ -6,6 +6,7 @@ import type {
   AutoMovieHumanoidBone,
   AutoMovieHumanSide,
   AutoMovieMotionHumanActionKey,
+  AutoMovieMotionHumanChannel,
   IAutoMovieJointPose,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionLaw,
@@ -16,7 +17,6 @@ import type {
   IAutoMovieMotionHumanFoot,
   IAutoMovieMotionHumanFrame,
   IAutoMovieMotionHumanPosture,
-  IAutoMoviePoseResolution,
   IAutoMovieResolvedBone,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -24,7 +24,6 @@ import type {
 import { HUMAN_BONES_FEET } from "../../posture/internal/HUMAN_BONES_FEET";
 import { HUMAN_BONES_HIPS } from "../../posture/internal/HUMAN_BONES_HIPS";
 import { poseBones } from "../../posture/internal/poseBones";
-import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { prepareHumanShapeBlend } from "../../posture/internal/prepareHumanShapeBlend";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { GymnasticsFlight } from "../../sport/internal/GymnasticsFlight";
@@ -280,7 +279,6 @@ export namespace dive {
     );
     const ankleMid: (
       posture: IAutoMovieMotionHumanPosture,
-      resolution?: IAutoMoviePoseResolution.ISource,
       projection?: IAutoMovieMotionHumanPosture.Projection | undefined,
     ) => IAutoMovieVector3 = diveAnkleMid({ readAnkles, body });
 
@@ -297,7 +295,6 @@ export namespace dive {
     const crouchedOn: (
       share: number,
       on?: Feet,
-      resolution?: IAutoMoviePoseResolution.ISource,
       projection?: IAutoMovieMotionHumanPosture.Projection | undefined,
     ) => IAutoMovieMotionHumanPosture = diveCrouchedOn({
       shape,
@@ -348,7 +345,6 @@ export namespace dive {
     const toeOff: number = Math.min(TOE_OFF, crouch);
     const crouched: (
       seconds: number,
-      resolution?: IAutoMoviePoseResolution.ISource,
       projection?: IAutoMovieMotionHumanPosture.Projection | undefined,
     ) => IAutoMovieMotionHumanPosture = diveCrouched({
       crouch,
@@ -386,18 +382,14 @@ export namespace dive {
       HUMAN_BONES_HIPS,
     );
     function hips(posture: IAutoMovieMotionHumanPosture): IAutoMovieVector3 {
-      const read: IAutoMoviePoseResolution.Getter =
-        prepareHumanPoseResolution();
       return readHips(
         resolveHumanPosture(
           body,
           posture,
           undefined,
           undefined,
-          read,
           HUMAN_BONES_HIPS,
         ).pose,
-        read(),
       ).get("hips")!.worldPosition;
     }
     const startHips: IAutoMovieVector3 = hips(takeoff);
@@ -430,12 +422,11 @@ export namespace dive {
       physicalWindow: { from: crouch, to: crouch + travel },
       posture: (
         seconds: number,
-        _channels?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[1],
-        resolution?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[2],
-        projection?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[3],
+        _channels?: readonly AutoMovieMotionHumanChannel[],
+        projection?: IAutoMovieMotionHumanPosture.Projection,
       ): IAutoMovieMotionHumanPosture => {
         const t: number = Math.min(duration, Math.max(0, seconds));
-        if (t <= crouch) return crouched(t, resolution, projection);
+        if (t <= crouch) return crouched(t, projection);
         if (t >= crouch + travel) return { ...landedShape, root: landed };
         const u: number = (t - crouch) / travel;
         const s: number =

@@ -3,7 +3,6 @@ import type {
   IAutoMovieMotionHumanArmPlanned,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
-  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 import type { IHumanArmPlannedReadEntry } from "./IHumanArmPlannedReadEntry";
 
@@ -33,11 +32,6 @@ export interface IHumanArmPlannedReadsScope {
    * The prefix posture at any second.
    */
   before: IAutoMovieMotionHumanActionPlan["posture"];
-
-  /*
-   * The plan's exact forward-kinematics preparation.
-   */
-  resolution: IAutoMoviePoseResolution.Getter;
 
   /*
    * The plan's range-of-motion projector.

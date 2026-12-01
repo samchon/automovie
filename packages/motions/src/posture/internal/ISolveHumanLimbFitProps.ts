@@ -4,7 +4,6 @@ import type {
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanBody,
   IAutoMoviePose,
-  IAutoMoviePoseResolution,
   IAutoMovieSwivelNear,
   IAutoMovieSwivelSeed,
   IAutoMovieVector3,
@@ -50,11 +49,6 @@ export interface ISolveHumanLimbFitProps {
    * A nearby fit of the same limb to continue; absent, the fit is solved cold.
    */
   near?: IAutoMovieSwivelNear | undefined;
-
-  /*
-   * The FK reader of the caller's synchronous evaluation; absent, a fresh one.
-   */
-  resolution?: IAutoMoviePoseResolution.ISource | undefined;
 
   /*
    * How the fit solves.

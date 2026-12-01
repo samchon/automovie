@@ -1,4 +1,3 @@
-import type { IAutoMoviePoseResolution } from "@automovie/interface";
 import type { IHumanPosturePreparationPrepared } from "./IHumanPosturePreparationPrepared";
 
 /*
@@ -8,6 +7,5 @@ import type { IHumanPosturePreparationPrepared } from "./IHumanPosturePreparatio
 export interface IPrepareHumanFreeCurveReader {
   (
     share: number,
-    resolution?: IAutoMoviePoseResolution.ISource,
   ): IHumanPosturePreparationPrepared;
 }

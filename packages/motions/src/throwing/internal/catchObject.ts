@@ -28,7 +28,6 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
   IAutoMovieResolvedBone,
-  IAutoMoviePoseResolution,
   IAutoMovieMotionHumanTrunk,
 } from "@automovie/interface";
 
@@ -48,7 +47,6 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import { HumanSegmentPose } from "../../perform/internal/HumanSegmentPose";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { poseBones } from "../../posture/internal/poseBones";
-import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { HumanGlove } from "./HumanGlove";
 import { catchObjectApproach } from "./catchObjectApproach";
@@ -328,10 +326,8 @@ export namespace catchObject {
         standing,
         undefined,
         {},
-        undefined,
         shoulderBones,
       ).pose,
-      undefined,
       shoulderBones,
     );
     const shoulders: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(
@@ -465,12 +461,11 @@ export namespace catchObject {
     function object(
       seconds: number,
       posture: IAutoMovieMotionHumanPosture,
-      resolution?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[2],
     ): IAutoMovieVector3 {
       if (seconds <= secured) return throughGive(seconds);
       return AutoMovieEngineVector3.lerp(
         carried(given, seconds),
-        chestward(posture, resolution),
+        chestward(posture),
         clock.progress("secured", "held", seconds),
       );
     }
@@ -483,7 +478,6 @@ export namespace catchObject {
     // shoulder, so the upper arm hangs rather than crossing the trunk.
     function chestward(
       posture: IAutoMovieMotionHumanPosture,
-      resolution?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[2],
     ): IAutoMovieVector3 {
       const sternum: IAutoMovieMotionHumanTrunk.IRegionResult = solveHumanTrunkRegion({
         body,
@@ -527,7 +521,6 @@ export namespace catchObject {
     const entryBones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
       body,
       context.entry.pose,
-      undefined,
       new Set(
         sides.map(
           (side: AutoMovieHumanSide): AutoMovieHumanoidBone => `${side}Hand`,
@@ -854,9 +847,6 @@ export namespace catchObject {
         target: (
           posture: IAutoMovieMotionHumanPosture,
           seconds: number,
-          resolution?: Parameters<
-            IAutoMovieMotionHumanActionPlan["posture"]
-          >[2],
         ): IAutoMovieMotionHumanArmTarget.ITarget => {
           // Before contact the hands already move with the ball (velocity
           // matching): the place they meet it slides back along its path at
@@ -875,7 +865,7 @@ export namespace catchObject {
                   ),
                   seconds,
                 )
-              : object(seconds, posture, resolution);
+              : object(seconds, posture);
           return aimed(
             side,
             values,
@@ -987,12 +977,7 @@ export namespace catchObject {
           posture: IAutoMovieMotionHumanPosture,
           seconds: number,
           read?: IAutoMovieMotionHumanPrimitive.Reader,
-          resolution?: Parameters<
-            IAutoMovieMotionHumanActionPlan["posture"]
-          >[2],
-          projection?: Parameters<
-            IAutoMovieMotionHumanActionPlan["posture"]
-          >[3],
+          projection?: IAutoMovieMotionHumanPosture.Projection,
           evaluation?: IAutoMovieMotionHumanEvaluation,
         ): IAutoMovieMotionHumanPosture => {
           function writeAt(
@@ -1002,7 +987,6 @@ export namespace catchObject {
               posture,
               seconds,
               read,
-              resolution,
               projection,
               evaluation,
             );
@@ -1019,7 +1003,7 @@ export namespace catchObject {
               ...goal,
               clearExternal: [
                 ...(goal.clearExternal ?? []),
-                ball(object(seconds, posture, resolution)),
+                ball(object(seconds, posture)),
               ],
               ...(spherical && seconds === contact
                 ? { touch: true as const }
@@ -1134,12 +1118,9 @@ export namespace catchObject {
     // The ball only needs the composed posture once it follows the sternum.
     function path(seconds: number): IAutoMovieVector3 {
       if (seconds <= secured) return throughGive(seconds);
-      const resolution: IAutoMoviePoseResolution.Getter =
-        prepareHumanPoseResolution();
       return object(
         seconds,
-        composed.posture(seconds, undefined, resolution),
-        resolution,
+        composed.posture(seconds, undefined),
       );
     }
     return {

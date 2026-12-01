@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionHumanBody, IAutoMovieMotionHumanPosture, IAutoMoviePoseResolution } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanPosture,
+} from "@automovie/interface";
 import { prepareHumanFloorRest } from "./prepareHumanFloorRest";
 
 /*
@@ -15,14 +18,12 @@ export function humanFloorRestHeight(
   body: IAutoMovieMotionHumanBody,
 ): (
   posture: IAutoMovieMotionHumanPosture,
-  resolution?: IAutoMoviePoseResolution.ISource,
   projection?: IAutoMovieMotionHumanPosture.Projection,
 ) => number {
   const rest: ReturnType<typeof prepareHumanFloorRest> =
     prepareHumanFloorRest(body);
   return (
     posture: IAutoMovieMotionHumanPosture,
-    resolution?: IAutoMoviePoseResolution.ISource,
     projection?: IAutoMovieMotionHumanPosture.Projection,
-  ): number => rest({ ...posture, limbs: {} }, resolution, projection).floor;
+  ): number => rest({ ...posture, limbs: {} }, projection).floor;
 }

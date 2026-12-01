@@ -1,7 +1,6 @@
 import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanRise,
-  IAutoMoviePoseResolution,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -70,13 +69,11 @@ export interface IHumanTouchStanceMoves {
    * Parameter posture: The posture.
    * Parameter ankles: The feet.
    * Parameter degrees: The heels' rise, degrees.
-   * Parameter resolution: The borrowed forward-kinematics reader, if any.
    * Returns: The posture on the raised feet.
    */
   planted: (
     posture: IAutoMovieMotionHumanPosture,
     ankles: IAutoMovieMotionHumanRise.Stance,
     degrees: number,
-    resolution?: IAutoMoviePoseResolution.ISource,
   ) => IAutoMovieMotionHumanPosture;
 }

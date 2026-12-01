@@ -40,7 +40,6 @@ export function courtRacketWrist(
   const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
     context.body,
     context.entry.pose,
-    undefined,
     new Set([hand, "chest"]),
   );
   const entryHand: IAutoMovieResolvedBone = bones.get(hand)!;
@@ -80,7 +79,6 @@ export function courtRacketWrist(
         const current: IAutoMovieResolvedBone = resolveHumanTrunk(
           context.body,
           posture,
-          undefined,
           undefined,
           chest,
         ).get("chest")!;

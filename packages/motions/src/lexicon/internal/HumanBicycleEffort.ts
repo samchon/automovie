@@ -175,7 +175,6 @@ function planHumanBicycleEffort(
     const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
       body,
       entry.pose,
-      undefined,
       new Set<AutoMovieHumanoidBone>([
         sockets.seat.bone,
         sockets.ballLeft.bone,

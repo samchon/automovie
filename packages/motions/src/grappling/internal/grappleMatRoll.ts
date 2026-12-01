@@ -65,7 +65,7 @@ export function grappleMatRoll(
       );
       return {
         ...posture,
-        root: { ...posture.root, y: ground(posture, resolution, projection) },
+        root: { ...posture.root, y: ground(posture, projection) },
       };
     },
   };

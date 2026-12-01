@@ -1,4 +1,5 @@
 import type { IAutoMovieJointRotationFrame } from "./IAutoMovieJointRotationFrame";
+import type { IAutoMovieSwingTwistBasis } from "./IAutoMovieSwingTwistBasis";
 import type { IAutoMovieSwingTwistRegion } from "./IAutoMovieSwingTwistRegion";
 
 /**
@@ -9,4 +10,7 @@ export interface IAutoMoviePreparedJointRotationFrame
   extends IAutoMovieJointRotationFrame {
   /** The swing region of that constraint. */
   readonly region: IAutoMovieSwingTwistRegion;
+
+  /** The axes' swing frame. */
+  readonly swing: IAutoMovieSwingTwistBasis.IBasis;
 }

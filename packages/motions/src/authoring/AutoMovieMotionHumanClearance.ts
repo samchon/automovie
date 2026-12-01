@@ -88,7 +88,6 @@ export namespace AutoMovieMotionHumanClearance {
         poseBones(
           context.body,
           resolveHumanPosture(context.body, props.posture).pose,
-          undefined,
           humanColliderBones(context.body),
         ),
       );
@@ -553,10 +552,8 @@ function restore(
           now,
           undefined,
           {},
-          undefined,
           scope.requested,
         ).pose,
-        undefined,
         scope.requested,
       ),
     );

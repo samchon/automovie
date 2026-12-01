@@ -1927,7 +1927,6 @@ function headPoint(
   const bone: IAutoMovieResolvedBone = poseBones(
     context.body,
     authoredHumanTrunkPose(context.body, posture, posture.joints),
-    undefined,
     new Set<AutoMovieHumanoidBone>([region.bone]),
   ).get(region.bone)!;
   return AutoMovieEngineVector3.add(

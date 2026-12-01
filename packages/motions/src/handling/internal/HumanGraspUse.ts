@@ -393,7 +393,6 @@ export namespace HumanGraspUse {
         poseBones(
           context.body,
           arm.pose,
-          undefined,
           new Set<AutoMovieHumanoidBone>([`${props.side}Hand`]),
         );
       const hand: IAutoMovieResolvedBone = bones.get(`${props.side}Hand`)!;

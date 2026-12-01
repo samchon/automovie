@@ -11,14 +11,12 @@ import type {
   IAutoMoviePose,
   IAutoMovieVector3,
   IAutoMovieResolvedBone,
-  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { humanLegGoal } from "../../compose/internal/humanLegGoal";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { poseBones } from "../../posture/internal/poseBones";
-import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { sprintStartBlocks } from "./sprintStartBlocks";
 import { sprintStartSetChain } from "./sprintStartSetChain";
@@ -53,8 +51,6 @@ export function sprintStartSet(
   placedFeet?: sprintStartBlocks.IPlaced["feet"],
 ): sprintStartSetFit.ISet {
   const body: IAutoMovieMotionHumanBody = context.body;
-  const resolution: IAutoMoviePoseResolution.Getter =
-    prepareHumanPoseResolution();
   const trunkBones: ReadonlySet<AutoMovieHumanoidBone> = new Set([
     "leftUpperArm",
     "rightUpperArm",
@@ -208,8 +204,7 @@ export function sprintStartSet(
       };
       const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
         body,
-        resolveHumanPosture(body, turned, undefined, undefined, resolution).pose,
-        resolution(),
+        resolveHumanPosture(body, turned, undefined, undefined).pose,
         trunkBones,
       );
       function mid(
@@ -331,7 +326,7 @@ export function sprintStartSet(
   const posedSeed: IAutoMoviePose = resolveHumanPosture(body, {
       ...posture,
       limbs,
-    }, undefined, undefined, resolution).pose;
+    }, undefined, undefined).pose;
   const solved: IAutoMovieMotionHumanBodyFitTypes.IResult = sprintStartSetFit({
     body,
     posture,
@@ -374,7 +369,7 @@ export function sprintStartSet(
           }
         : undefined,
   });
-  return sprintStartSetFit.read(body, solved.posture, resolution, projector);
+  return sprintStartSetFit.read(body, solved.posture, projector);
 }
 
 /*

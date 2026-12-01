@@ -1,7 +1,6 @@
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
-  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
 import { prepareLowerHumanPosture } from "../../posture/internal/prepareLowerHumanPosture";
@@ -28,7 +27,6 @@ export function prepareBendLower(
   pitch: number,
   share: number,
   back: number,
-  resolution?: IAutoMoviePoseResolution.ISource,
   lateral?: number,
 ) => IAutoMovieMotionHumanPosture {
   const geometry: IBendLowerStrategyGeometry = {
@@ -38,9 +36,8 @@ export function prepareBendLower(
   };
   const lowerPlanted: (
     posture: IAutoMovieMotionHumanPosture,
-    resolution?: IAutoMoviePoseResolution.ISource,
   ) => IAutoMovieMotionHumanPosture = prepareLowerHumanPosture(body);
-  return (posture, pitch, share, back, resolution, lateral = 0) =>
+  return (posture, pitch, share, back, lateral = 0) =>
     bendLowerLower(
       body,
       posture,
@@ -48,7 +45,6 @@ export function prepareBendLower(
       pitch,
       share,
       back,
-      resolution,
       lateral,
       geometry,
       lowerPlanted,

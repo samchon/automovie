@@ -41,5 +41,5 @@ export interface ITrajectoryLimbSwivelsPrepare {
    * showed at the cut into the plan), at which the first knot is placed; the
    * first knot is cold when absent.
    */
-  entry?: ReadonlyMap<AutoMovieHumanLimb, IAutoMovieSwivelSeed>;
+  entry?: Readonly<Partial<Record<AutoMovieHumanLimb, IAutoMovieSwivelSeed>>>;
 }

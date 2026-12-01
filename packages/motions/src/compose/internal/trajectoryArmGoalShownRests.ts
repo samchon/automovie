@@ -96,16 +96,16 @@ export function trajectoryArmGoalShownRests(
       arm.side,
       trajectoryArmGoalRest(context, arm),
     );
-  const entry: Map<AutoMovieHumanLimb, IAutoMovieSwivelSeed> = new Map();
+  const entry: Partial<Record<AutoMovieHumanLimb, IAutoMovieSwivelSeed>> = {};
   for (const arm of written) {
     const seed: IAutoMovieSwivelSeed | null = readHumanLimbSeed(
       body,
       entered,
       limb(arm),
     );
-    if (seed !== null) entry.set(limb(arm), seed);
+    if (seed !== null) entry[limb(arm)] = seed;
   }
-  const seeds: ReadonlyMap<AutoMovieHumanLimb, IAutoMovieSwivelSeed> =
+  const seeds: Readonly<Partial<Record<AutoMovieHumanLimb, IAutoMovieSwivelSeed>>> =
     trajectoryLimbSwivelsSwivels({
       body,
       posture: shown,
@@ -115,12 +115,15 @@ export function trajectoryArmGoalShownRests(
       entry,
     })(last);
   const near: Partial<Record<AutoMovieHumanLimb, IAutoMovieSwivelNear>> = {};
-  for (const [held, seed] of seeds)
-    near[held] = {
-      ...seed,
-      tolerance: AutoMovieEngineHingedArmSwivel.RESOLUTION,
-      prescribed: true,
-    };
+  for (const held of written.map(limb)) {
+    const seed: IAutoMovieSwivelSeed | undefined = seeds[held];
+    if (seed !== undefined)
+      near[held] = {
+        ...seed,
+        tolerance: AutoMovieEngineHingedArmSwivel.RESOLUTION,
+        prescribed: true,
+      };
+  }
   const pose: IAutoMoviePose = resolveHumanPosture(
     body,
     at,

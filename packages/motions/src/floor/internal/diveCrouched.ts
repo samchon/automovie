@@ -1,8 +1,5 @@
 import { AutoMovieEngineMotionSampling } from "@automovie/engine";
-import type {
-  IAutoMovieMotionHumanPosture,
-  IAutoMoviePoseResolution,
-} from "@automovie/interface";
+import type { IAutoMovieMotionHumanPosture } from "@automovie/interface";
 
 import { dive } from "./dive";
 
@@ -19,14 +16,12 @@ export function diveCrouched(
   prepared: diveCrouched.IPrepared,
 ): (
   seconds: number,
-  resolution?: IAutoMoviePoseResolution.ISource,
   projection?: IAutoMovieMotionHumanPosture.Projection | undefined,
 ) => IAutoMovieMotionHumanPosture {
   const { crouch, toeOff, lift, crouchedOn, rolled }: diveCrouched.IPrepared =
     prepared;
   return (
     seconds: number,
-    resolution?: IAutoMoviePoseResolution.ISource,
     projection?: IAutoMovieMotionHumanPosture.Projection | undefined,
   ): IAutoMovieMotionHumanPosture => {
     const share: number = AutoMovieEngineMotionSampling.minimumJerkShare(
@@ -36,11 +31,10 @@ export function diveCrouched(
       Math.max(0, (seconds - (crouch - toeOff)) / toeOff),
     );
     if (toe <= 0 || (lift.left <= 0 && lift.right <= 0))
-      return crouchedOn(share, undefined, resolution, projection);
+      return crouchedOn(share, undefined, projection);
     const posture: IAutoMovieMotionHumanPosture = crouchedOn(
       share,
       rolled({ left: lift.left * toe, right: lift.right * toe }),
-      resolution,
       projection,
     );
     // With the heels up the toes bend at their joints and stay on the floor.
@@ -84,7 +78,6 @@ export namespace diveCrouched {
     crouchedOn: (
       share: number,
       on?: dive.Feet,
-      resolution?: IAutoMoviePoseResolution.ISource,
       projection?: IAutoMovieMotionHumanPosture.Projection | undefined,
     ) => IAutoMovieMotionHumanPosture;
 

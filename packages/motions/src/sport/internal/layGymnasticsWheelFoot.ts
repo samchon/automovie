@@ -84,7 +84,6 @@ export function layGymnasticsWheelFoot(
             ),
           },
         }).pose,
-        undefined,
         bones,
       ),
     )[0]!;

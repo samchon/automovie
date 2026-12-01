@@ -4,7 +4,9 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
+  AutoMovieHumanoidBone,
   AutoMovieHumanSide,
+  AutoMovieMotionHumanChannel,
   IAutoMovieMotionEvent,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
@@ -15,10 +17,9 @@ import type {
   IAutoMovieMotionHumanPropReader,
   IAutoMovieMotionHumanVehicleHit,
   IAutoMoviePhysicalShapeBounds,
+  IAutoMovieResolvedBone,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
-  AutoMovieHumanoidBone,
-  IAutoMovieResolvedBone,
 } from "@automovie/interface";
 
 import { dive } from "../../floor/internal/dive";
@@ -179,12 +180,11 @@ export function planVehicleDive(
     base: { kind: "lying" },
     posture: (
       seconds: number,
-      channels?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[1],
-      resolution?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[2],
-      projection?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[3],
+      channels?: readonly AutoMovieMotionHumanChannel[],
+      projection?: IAutoMovieMotionHumanPosture.Projection,
     ): IAutoMovieMotionHumanPosture =>
       seconds < delay
-        ? leap.posture(0, channels, resolution, projection)
-        : leap.posture(seconds - delay, channels, resolution, projection),
+        ? leap.posture(0, channels, projection)
+        : leap.posture(seconds - delay, channels, projection),
   };
 }

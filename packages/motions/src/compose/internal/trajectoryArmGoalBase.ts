@@ -3,7 +3,6 @@ import type {
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanArmPlanned,
   IAutoMovieMotionHumanPosture,
-  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 import { HUMAN_CHANNEL_ORDER } from "./HUMAN_CHANNEL_ORDER";
 import type { TrajectoryArmGoalLimb } from "./TrajectoryArmGoalLimb";
@@ -70,8 +69,7 @@ export function trajectoryArmGoalBase(
     ...plan,
     posture: (
       seconds: number,
-      _channels?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[1],
-      resolution?: IAutoMoviePoseResolution.ISource,
+      _channels?: readonly AutoMovieMotionHumanChannel[],
       projection?: IAutoMovieMotionHumanPosture.Projection,
     ): IAutoMovieMotionHumanPosture => {
       // A law whose goal reads another performer gives its posture without
@@ -81,8 +79,8 @@ export function trajectoryArmGoalBase(
         demand(seconds);
       const posture: IAutoMovieMotionHumanPosture =
         props.base === undefined
-          ? read(seconds, resolution, projection, channels)
-          : props.base.posture(seconds, channels, resolution, projection);
+          ? read(seconds, projection, channels)
+          : props.base.posture(seconds, channels, projection);
       const limbs: IAutoMovieMotionHumanPosture["limbs"] = {
         ...posture.limbs,
       };

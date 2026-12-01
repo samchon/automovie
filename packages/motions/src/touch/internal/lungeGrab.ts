@@ -16,7 +16,6 @@ import type {
   IAutoMovieMotionHumanLungeGrab,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanTouch,
-  IAutoMoviePoseResolution,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -105,7 +104,6 @@ export namespace lungeGrab {
     const shoulder: IAutoMovieVector3 = poseBones(
       context.body,
       entry.pose,
-      undefined,
       new Set<AutoMovieHumanoidBone>([shoulderBone]),
     ).get(shoulderBone)!.worldPosition;
     const flat: IAutoMovieVector3 = {
@@ -240,14 +238,12 @@ export namespace lungeGrab {
       posture: (
         seconds: number,
         channels?: readonly AutoMovieMotionHumanChannel[],
-        resolution?: IAutoMoviePoseResolution.ISource,
         projection?: IAutoMovieMotionHumanPosture.Projection,
       ): IAutoMovieMotionHumanPosture => {
         const t: number = Math.min(duration, Math.max(0, seconds));
         const shown: IAutoMovieMotionHumanPosture = grabbed.posture(
           t,
           channels,
-          resolution,
           projection,
         );
         // The weight shifts onto the rear foot before the leading foot lifts.

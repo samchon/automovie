@@ -5,6 +5,7 @@ import {
 import type {
   AutoMovieHumanLimb,
   AutoMovieHumanSide,
+  AutoMovieMotionHumanChannel,
   IAutoMovieMotionEvent,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
@@ -146,14 +147,12 @@ export namespace AutoMovieMotionHumanWeapon {
     let record: object = {};
     function trajectory(
       seconds: number,
-      channels?: Parameters<HumanWeaponTrajectory>[1],
-      resolution?: Parameters<HumanWeaponTrajectory>[2],
-      projection?: Parameters<HumanWeaponTrajectory>[3],
+      channels?: readonly AutoMovieMotionHumanChannel[],
+      projection?: (() => IAutoMovieMotionHumanPosture.Projection),
     ): IAutoMovieMotionHumanPosture {
       return reader!(
         Math.min(duration, Math.max(0, seconds - context.start)),
         channels,
-        resolution,
         projection?.(),
       );
     }

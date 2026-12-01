@@ -11,7 +11,6 @@ import type {
   IAutoMoviePose,
   IAutoMovieResolvedBone,
   IAutoMovieVector3,
-  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
@@ -265,20 +264,17 @@ export namespace sprintStartSetFit {
    * Read the set off its fitted posture.
    * Parameter body: The body.
    * Parameter posture: The fitted posture.
-   * Parameter resolution: The set solve's resolution workspace.
    * Parameter projector: The set solve's posture projection, when it has one.
    * Returns: The set.
    */
   export function read(
     body: IAutoMovieMotionHumanBody,
     posture: IAutoMovieMotionHumanPosture,
-    resolution: IAutoMoviePoseResolution.Getter,
     projector: IAutoMovieMotionHumanPosture.Projection | undefined,
   ): ISet {
     const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
       body,
-      resolveHumanPosture(body, posture, undefined, undefined, resolution).pose,
-      resolution(),
+      resolveHumanPosture(body, posture, undefined, undefined).pose,
       new Set<AutoMovieHumanoidBone>([
         "hips",
         "leftHand",

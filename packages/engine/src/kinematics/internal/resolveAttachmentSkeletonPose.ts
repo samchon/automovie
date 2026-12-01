@@ -6,14 +6,12 @@ import type {
   IAutoMovieResolvedBone,
   IAutoMovieRestFrame,
   IAutoMovieSkeleton,
+  IAutoMovieSkeletonPoseResolution,
   IAutoMovieTransform,
 } from "@automovie/interface";
 
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
-import type {
-  prepareSkeletonPoseResolutionSkeletonPose,
-} from "./prepareSkeletonPoseResolutionSkeletonPose";
 import { resolvePoseKinematics } from "./resolvePoseKinematics";
 
 /*
@@ -54,7 +52,7 @@ export function resolveAttachmentSkeletonPose(
   restFrames?:
     | Partial<Record<AutoMovieHumanoidBone, IAutoMovieRestFrame>>
     | undefined,
-  prepared?: prepareSkeletonPoseResolutionSkeletonPose.IBoneDemand,
+  prepared?: IAutoMovieSkeletonPoseResolution.IBoneDemand,
 ): IAutoMovieTransform {
   const frames: IAutoMovieResolvedBone[] =
     prepared === undefined

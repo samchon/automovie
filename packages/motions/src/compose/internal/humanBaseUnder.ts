@@ -5,7 +5,6 @@ import type {
   IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanEntryState,
   IAutoMovieMotionHumanPosture,
-  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
 import { humanBaseStill } from "./humanBaseStill";
@@ -50,9 +49,8 @@ export function humanBaseUnder(
     posture: (
       seconds: number,
       channels?: readonly AutoMovieMotionHumanChannel[],
-      resolution?: IAutoMoviePoseResolution.ISource,
-      projection?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[3],
+      projection?: IAutoMovieMotionHumanPosture.Projection,
     ): IAutoMovieMotionHumanPosture =>
-      carrier.posture(seconds, channels, resolution, projection),
+      carrier.posture(seconds, channels, projection),
   };
 }

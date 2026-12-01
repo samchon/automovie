@@ -398,7 +398,6 @@ export namespace HumanPerformanceRead {
     return poseBones(
       person.performer.body,
       readHumanFrame(person, seconds).pose,
-      undefined,
       requested === undefined ? undefined : new Set(requested),
     );
   }

@@ -4,8 +4,9 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
-  AutoMovieHumanSide,
   AutoMovieHumanoidBone,
+  AutoMovieHumanSide,
+  AutoMovieMotionHumanChannel,
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
@@ -56,7 +57,6 @@ export function drawFromCarrierOver(
   const at: IAutoMovieResolvedBone = poseBones(
     context.body,
     context.entry.pose,
-    undefined,
     new Set<AutoMovieHumanoidBone>([frame]),
   ).get(frame)!;
   const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
@@ -159,15 +159,13 @@ export function drawFromCarrierOver(
     ],
     posture: (
       seconds: number,
-      channels?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[1],
-      resolution?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[2],
-      projection?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[3],
+      channels?: readonly AutoMovieMotionHumanChannel[],
+      projection?: IAutoMovieMotionHumanPosture.Projection,
     ): IAutoMovieMotionHumanPosture => {
       const t: number = Math.min(duration, Math.max(0, seconds));
       const posture: IAutoMovieMotionHumanPosture = base.posture(
         t,
         channels,
-        resolution,
         projection,
       );
       return {

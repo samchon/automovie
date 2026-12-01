@@ -51,7 +51,6 @@ export function crawlChain(
       ...crawlFrame.posed(body, yaw, 0, 0, 0, 0),
       root: standing.root,
     }).pose,
-    undefined,
     CrawlChainData.MEASURED,
   );
   const floor: ReturnType<typeof humanFramePrepare> =

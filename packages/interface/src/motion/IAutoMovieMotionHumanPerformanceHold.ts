@@ -1,5 +1,5 @@
-import type { IAutoMovieResolvedBone } from "../pose/IAutoMovieResolvedBone";
 import type { AutoMovieHumanoidBone } from "../skeleton/AutoMovieHumanoidBone";
+import type { IAutoMovieResolvedBones } from "../pose/IAutoMovieResolvedBones";
 
 /** Contracts used by HumanPerformanceHold.prop. */
 export namespace IAutoMovieMotionHumanPerformanceHold {
@@ -16,12 +16,12 @@ export namespace IAutoMovieMotionHumanPerformanceHold {
     subject: string;
     /**
      * Synchronous accessor for that performer's currently resolved bones, at
-     * least those `requested` (every bone when absent); the returned map is
+     * least those `requested` (every bone when absent); the returned table is
      * borrowed and must remain stable for the current query. Failures propagate
      * to hold resolution.
      */
     bones: (
-      requested?: ReadonlySet<AutoMovieHumanoidBone>,
-    ) => ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>;
+      requested?: readonly AutoMovieHumanoidBone[],
+    ) => IAutoMovieResolvedBones;
   }
 }

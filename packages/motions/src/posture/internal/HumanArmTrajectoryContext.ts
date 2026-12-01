@@ -1,4 +1,3 @@
-import { AutoMovieEngineKinematics } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanArmClearance,
@@ -6,7 +5,6 @@ import type {
   IAutoMovieMotionHumanAuditTangleModel,
   IAutoMovieMotionHumanBody,
   IAutoMovieVector3,
-  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
 import { HumanArmFrame } from "./HumanArmFrame";
@@ -202,12 +200,6 @@ export function HumanArmTrajectoryContext(
   // leaves to, so the arm resting there is that one.
   const points: IHumanArmTrajectoryWaypoint[] = problem.times.map(
     (_: number, k: number): IHumanArmTrajectoryWaypoint => {
-      const prepared:
-        | IAutoMoviePoseResolution
-        | undefined =
-        setups.length > 1
-          ? AutoMovieEngineKinematics.preparePoseResolution()
-          : undefined;
       // Each arm reads its own view of the base where it has one
       // (`IBase.arms`): its own rests, never the other hand's.
       const base: IHumanArmTrajectoryContextProblem["bases"][number] =
@@ -217,7 +209,7 @@ export function HumanArmTrajectoryContext(
           setup: IAutoMovieMotionHumanArmGeometry.ISetup,
           a: number,
         ): IAutoMovieMotionHumanArmGeometry.IFrame =>
-          HumanArmFrame(setup, base.arms?.[a] ?? base, alone, prepared),
+          HumanArmFrame(setup, base.arms?.[a] ?? base, alone),
       );
       const sites: (HumanArmTrajectoryModel.ISite | undefined)[] = problem.arms.map(
         (

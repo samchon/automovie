@@ -62,10 +62,8 @@ export function admitPuckContact(
         action.posture(at),
         undefined,
         {},
-        undefined,
         requested,
       ).pose,
-      undefined,
       requested,
     );
   }

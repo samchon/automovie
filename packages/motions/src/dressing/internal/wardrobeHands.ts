@@ -5,8 +5,9 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
-  AutoMovieHumanSide,
   AutoMovieHumanoidBone,
+  AutoMovieHumanSide,
+  AutoMovieMotionHumanChannel,
   IAutoMovieAffordance,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
@@ -14,10 +15,10 @@ import type {
   IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPropReader,
+  IAutoMovieMotionHumanResolveHumanPosture,
+  IAutoMovieResolvedBone,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
-  IAutoMovieResolvedBone,
-  IAutoMovieMotionHumanResolveHumanPosture,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
@@ -85,11 +86,10 @@ export namespace wardrobeHands {
         posture,
         undefined,
         {},
-        undefined,
         requested,
       );
     return AutoMovieEngineRigidTransform.bone(
-      poseBones(body, resolution.pose, undefined, requested).get(name)!,
+      poseBones(body, resolution.pose, requested).get(name)!,
     );
   }
 
@@ -110,13 +110,11 @@ export namespace wardrobeHands {
         posture,
         undefined,
         {},
-        undefined,
         selected,
       );
     const posed: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
       body,
       resolution.pose,
-      undefined,
       selected,
     );
     return {
@@ -215,7 +213,7 @@ export namespace wardrobeHands {
     posture: IAutoMovieMotionHumanPosture,
     side: AutoMovieHumanSide,
     target: IAutoMovieRigidTransform,
-    channels?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[1],
+    channels?: readonly AutoMovieMotionHumanChannel[],
   ): IAutoMovieMotionHumanPosture {
     if (channels !== undefined && !channels.includes(`${side}Arm`))
       return posture;

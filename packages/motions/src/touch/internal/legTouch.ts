@@ -18,7 +18,6 @@ import type {
   IAutoMovieMotionHumanLegTouch,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanTarget,
-  IAutoMoviePoseResolution,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -34,7 +33,6 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import { HumanPhysics } from "../../law/internal/HumanPhysics";
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../posture/internal/HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
-import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { touchClock } from "./touchClock";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
@@ -159,8 +157,6 @@ export namespace legTouch {
       };
     }
     const ankle: IAutoMovieVector3 = context.entry.feet[standing].ankle;
-    const resolution: IAutoMoviePoseResolution.Getter =
-      prepareHumanPoseResolution();
     const projection: IAutoMovieMotionHumanPosture.Projection =
       body.projection;
 
@@ -205,8 +201,7 @@ export namespace legTouch {
     );
     function hip(by: IAutoMovieVector3): IAutoMovieVector3 {
       return frames(
-        resolveHumanPosture(body, moved(entry, by), undefined, {}, resolution).pose,
-        resolution(),
+        resolveHumanPosture(body, moved(entry, by), undefined, {}).pose,
       ).get(`${side}UpperLeg`)!.worldPosition;
     }
     let shift: IAutoMovieVector3 = over;
@@ -349,12 +344,11 @@ export namespace legTouch {
     // The leg's posture before the correction at a second.
     function rawAt(
       t: number,
-      source?: IAutoMoviePoseResolution.ISource,
       nativeProjection?: IAutoMovieMotionHumanPosture.Projection,
     ): IAutoMovieMotionHumanPosture {
       const s: number = clock.envelope(["start", "ready"], ["relax", "end"], t);
       return moved(
-        base.posture(t, undefined, source, nativeProjection),
+        base.posture(t, undefined, nativeProjection),
         AutoMovieEngineVector3.scale(shift, s),
         {
           point: AutoMovieEngineVector3.add(
@@ -411,11 +405,10 @@ export namespace legTouch {
       posture: (
         seconds: number,
         _channels?: readonly AutoMovieMotionHumanChannel[],
-        source?: IAutoMoviePoseResolution.ISource,
         nativeProjection?: IAutoMovieMotionHumanPosture.Projection,
       ): IAutoMovieMotionHumanPosture => {
         const t: number = Math.min(duration, Math.max(0, seconds));
-        return corrected(rawAt(t, source, nativeProjection), t);
+        return corrected(rawAt(t, nativeProjection), t);
       },
     };
   }

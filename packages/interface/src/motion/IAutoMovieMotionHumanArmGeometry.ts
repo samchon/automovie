@@ -122,7 +122,7 @@ export namespace IAutoMovieMotionHumanArmGeometry {
      * by frame part index): their pairs with the hand are its contact, not a
      * collision.
      */
-    resting: ReadonlySet<number>;
+    resting: readonly number[];
     /** Actual arm colliders in their carrying arm segment's local frame. */
     colliders: IFrameCollider[];
     /** Posed obstruction shapes in the world. */

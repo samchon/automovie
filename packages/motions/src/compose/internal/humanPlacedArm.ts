@@ -18,7 +18,6 @@ import type { IHumanPalmOnSpherePlace } from "./IHumanPalmOnSpherePlace";
 import { humanPalmOnSphereAxes } from "./humanPalmOnSphereAxes";
 import { humanPalmOnSpherePlace } from "./humanPalmOnSpherePlace";
 import { prepareHumanHandGoal } from "../../posture/internal/HumanHandTarget";
-import type { IHumanPlacedFK } from "./IHumanPlacedFK";
 
 /*
  * An arm carried to a place of the air: the hand surface laid on a point with a
@@ -88,11 +87,10 @@ export function humanPlacedArm(
       goal: (
         posture: IAutoMovieMotionHumanPosture,
         seconds: number,
-        resolution?: IHumanPlacedFK,
         projection?: IROM,
       ): IAutoMovieHumanLimbGoal => {
         const at: ReturnType<IAutoMovieMotionHumanPlaced.IArm["place"]> =
-          props.place(posture, seconds, resolution, projection);
+          props.place(posture, seconds, projection);
         const forward: IAutoMovieVector3 | undefined = at.forward;
         // A place that names no forward has no turn of its own to free or
         // carry round a sphere: it is held as it is.
@@ -172,4 +170,4 @@ export function humanPlacedArm(
  * Genuine current-person ROM metadata forwarded without changing raw
  * authored-trunk policy.
  */
-type IROM = Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[3];
+type IROM = IAutoMovieMotionHumanPosture.Projection | undefined;

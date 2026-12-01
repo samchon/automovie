@@ -10,11 +10,9 @@ import type {
   IAutoMoviePose,
   IAutoMovieResolvedBone,
   IAutoMovieVector3,
-  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
 import { poseBones } from "../../posture/internal/poseBones";
-import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { assembleHumanPosture } from "../../posture/internal/assembleHumanPosture";
 
@@ -202,7 +200,7 @@ export namespace HumanAirborneShape {
         const base: IAutoMoviePose | undefined =
           held.length === 0
             ? undefined
-            : resolveHumanPosture(context.body, posture, undefined, undefined, reader, requested).pose;
+            : resolveHumanPosture(context.body, posture, undefined, undefined, requested).pose;
         for (const limb of claimed) {
           for (const bone of CHAIN[limb]) {
             const to: readonly [number, number, number] | undefined =
@@ -239,8 +237,6 @@ export namespace HumanAirborneShape {
       const still: IAutoMovieMotionHumanPosture =
         shaped.rotation === undefined ? shaped : { ...shaped };
       if (still !== shaped) delete still.rotation;
-      const resolution: IAutoMoviePoseResolution.Getter =
-        prepareHumanPoseResolution(reader);
       // No limb or digit changes the direct pose here. Its root and joints
       // are also those of the final authored goals added to limbs below.
       const direct: IAutoMovieMotionHumanPosture.IAssembled | undefined =
@@ -252,9 +248,9 @@ export namespace HumanAirborneShape {
           : undefined;
       const pose: IAutoMoviePose =
         direct?.pose ??
-        resolveHumanPosture(context.body, still, undefined, undefined, resolution, observed).pose;
+        resolveHumanPosture(context.body, still, undefined, undefined, observed).pose;
       const bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
-        poseBones(context.body, pose, resolution(), observed);
+        poseBones(context.body, pose, observed);
       function at(bone: AutoMovieHumanoidBone): IAutoMovieVector3 {
         return bones.get(bone)!.worldPosition;
       }

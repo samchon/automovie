@@ -4,8 +4,8 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
-  AutoMovieHumanSide,
   AutoMovieHumanoidBone,
+  AutoMovieHumanSide,
   AutoMovieMotionHumanActionName,
   IAutoMovieHumanLimbReference,
   IAutoMovieMotionClock,
@@ -15,10 +15,10 @@ import type {
   IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrimitive,
+  IAutoMovieMotionHumanResolveHumanPosture,
   IAutoMovieMotionHumanStagger,
   IAutoMovieMotionHumanTiming,
   IAutoMovieVector3,
-  IAutoMovieMotionHumanResolveHumanPosture,
 } from "@automovie/interface";
 
 import { HUMAN_ARM_TRAJECTORY_STEP } from "../../compose/internal/HUMAN_ARM_TRAJECTORY_STEP";
@@ -258,8 +258,7 @@ export namespace stagger {
         posture: IAutoMovieMotionHumanPosture,
         seconds: number,
         _before?: IAutoMovieMotionHumanPrimitive.Reader,
-        resolution?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[2],
-        _projection?: Parameters<IAutoMovieMotionHumanPrimitive["write"]>[4],
+        _projection?: IAutoMovieMotionHumanPosture.Projection,
       ): IAutoMovieMotionHumanPosture => {
         if (seconds <= 0) return entry;
         // The root carries the plan-time residual of the displayed centre of
@@ -275,7 +274,6 @@ export namespace stagger {
         );
         const solved: ReturnType<StaggerFeet["solve"]> = feet.solve(
           seconds,
-          resolution,
           shift,
         );
         const settled: ReturnType<StaggerFeet["solve"]>["settled"] =
@@ -403,7 +401,6 @@ export namespace stagger {
         resolveHumanPosture(
           body,
           posture,
-          undefined,
           undefined,
           undefined,
           wanted,

@@ -299,7 +299,6 @@ export namespace AutoMovieMotionHumanBaseball {
             (
               posture: IAutoMovieMotionHumanPosture,
               _seconds: number,
-              resolution?: baseballGroundBall.IFK,
             ): ReturnType<IAutoMovieMotionHumanPlaced.IArm["place"]> => ({
               // Ahead of the crouched chest, not of the standing one.
               point: AutoMovieEngineVector3.add(
@@ -307,7 +306,6 @@ export namespace AutoMovieMotionHumanBaseball {
                   body,
                   posture,
                   "chest",
-                  resolution,
                 ),
                 local(posture, { x: 0, y: 0, z: PRESENT * arm }),
               ),

@@ -121,10 +121,8 @@ export namespace throwObjectRelease {
         },
         undefined,
         {},
-        undefined,
         requested,
       ).pose,
-      undefined,
       requested,
     );
     const shoulder: IAutoMovieVector3 = humanFrameLocal(

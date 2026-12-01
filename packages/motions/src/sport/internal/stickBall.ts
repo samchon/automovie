@@ -147,7 +147,6 @@ export namespace stickBall {
       const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
         body,
         context.entry.pose,
-        undefined,
         HumanHand.frameBones(body, hand, "grip"),
       );
       taken = Math.max(

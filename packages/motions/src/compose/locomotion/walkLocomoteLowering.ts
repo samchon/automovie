@@ -3,14 +3,12 @@ import type {
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanWalkFoot,
   IAutoMovieVector3,
-  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
 import { HUMAN_ARM_TRAJECTORY_STEP } from "../internal/HUMAN_ARM_TRAJECTORY_STEP";
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../posture/internal/HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import { prepareHumanSampledTrajectory } from "../../posture/internal/prepareHumanSampledTrajectory";
 import { walkReachGround } from "./walkReachGround";
-import { readHumanPoseResolution } from "../../posture/internal/readHumanPoseResolution";
 import { walkReachPelvis } from "./walkReach";
 import type { IWalkLocomoteSwingsSwing } from "./walkLocomoteSwings";
 import type { IWalkLocomoteGroundContext } from "./walkLocomoteGround";
@@ -56,11 +54,6 @@ type Feet = Record<
  * The pelvis's three joint angles at an action second, degrees.
  */
 type Hips = readonly [number, number, number];
-
-/*
- * A posture read's optional FK source.
- */
-type Resolution = Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[2];
 
 /*
  * The stance pitch's tolerance on a foot of a length, degrees: the turn that
@@ -177,7 +170,6 @@ export function prepareWalkLocomoteLoweringStances(
  * Parameter feet: The scheduled feet there.
  * Parameter amount: How much the body is walking there.
  * Parameter hips: The pelvis's joint angles there.
- * Parameter resolution: The read's optional FK source.
  * Parameter drop: The prepared lowering, metres.
  * Parameter pitches: Each foot's prepared stance pitch, degrees.
  * Returns: The settled pelvis and feet.
@@ -188,16 +180,9 @@ export function walkLocomoteLoweringPlaced(
   feet: Feet,
   amount: number,
   hips: Hips,
-  resolution: Resolution,
   drop: number,
   pitches: Readonly<Record<AutoMovieHumanSide, number>>,
 ): IWalkReachGround {
-  const read:
-    | IAutoMoviePoseResolution
-    | undefined =
-    resolution === undefined
-      ? undefined
-      : readHumanPoseResolution(resolution);
   const root: IAutoMovieVector3 = context.root(t);
   const frame: IWalkReachPelvis = walkReachPelvis(
     context.body,
@@ -205,7 +190,6 @@ export function walkLocomoteLoweringPlaced(
     context.steps.yaw(t),
     hips,
     feet,
-    read,
   );
 
   // A swinging foot bears no stance; its claim's value is not read under a

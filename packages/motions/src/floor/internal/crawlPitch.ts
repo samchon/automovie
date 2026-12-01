@@ -5,10 +5,7 @@ import type {
   IAutoMoviePose,
   IAutoMovieVector3,
   IAutoMovieResolvedBone,
-  IAutoMoviePoseResolution,
 } from "@automovie/interface";
-
-import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { crawlFrame } from "./crawlFrame";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
@@ -32,8 +29,6 @@ export function crawlPitch(
   shoulderY: number,
   template: IAutoMovieMotionHumanPosture,
 ): ICrawlPitchResult {
-  const resolution: IAutoMoviePoseResolution.Getter =
-    prepareHumanPoseResolution();
   const projection: IAutoMovieMotionHumanPosture.Projection =
     body.projection;
   const read: IHumanPoseBones = preparePoseBones(
@@ -57,7 +52,6 @@ export function crawlPitch(
         posture,
         "ordinary",
         {},
-        resolution,
       );
       pose = source.pose;
     } else {
@@ -69,7 +63,7 @@ export function crawlPitch(
         posture.roll,
       ).solved.pose;
     }
-    return read(pose, resolution());
+    return read(pose);
   }
   const pitch: number = crawlFrame.pitched((degrees: number): boolean => {
     const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = at(degrees);

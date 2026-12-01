@@ -1,7 +1,8 @@
 import type {
-  AutoMovieHumanSide,
   AutoMovieHumanoidRegion,
+  AutoMovieHumanSide,
   AutoMovieMotionHumanActionName,
+  AutoMovieMotionHumanChannel,
   IAutoMovieMotionEvent,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionLaw,
@@ -246,14 +247,13 @@ export namespace defend {
       contacts,
       posture: (
         seconds: number,
-        channels?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[1],
-        resolution?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[2],
-        projection?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[3],
+        channels?: readonly AutoMovieMotionHumanChannel[],
+        projection?: IAutoMovieMotionHumanPosture.Projection,
       ): IAutoMovieMotionHumanPosture => {
         const t: number = local(seconds);
         return waits(t)
-          ? waiting(t, channels, resolution, projection)
-          : geometry().posture(t, channels, resolution, projection);
+          ? waiting(t, channels, projection)
+          : geometry().posture(t, channels, projection);
       },
       prepare: (): void => void shape.prepare(),
     };
@@ -278,9 +278,8 @@ export namespace defend {
       StrikingStance.prepareGuard(context.body, { lead });
     return (
       seconds: number,
-      _channels?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[1],
-      resolution?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[2],
-      projection?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[3],
+      _channels?: readonly AutoMovieMotionHumanChannel[],
+      projection?: IAutoMovieMotionHumanPosture.Projection,
     ): IAutoMovieMotionHumanPosture => {
       const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
       const posture: IAutoMovieMotionHumanPosture = {
@@ -290,7 +289,7 @@ export namespace defend {
       };
       return {
         ...posture,
-        limbs: { ...posture.limbs, ...guard(posture, resolution, projection) },
+        limbs: { ...posture.limbs, ...guard(posture, projection) },
       };
     };
   }

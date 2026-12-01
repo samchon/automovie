@@ -7,7 +7,6 @@ import type {
   IAutoMovieMotionHumanSupport,
   IAutoMovieResolvedBone,
   IAutoMovieVector3,
-  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
 import { StrikingBody } from "../../striking/internal/StrikingBody";
@@ -31,7 +30,6 @@ export function prepareSupportPinFloor(
   at: IAutoMovieVector3 | null,
 ): (
   posture: IAutoMovieMotionHumanPosture,
-  resolution: IAutoMoviePoseResolution.Getter,
   projection: IAutoMovieMotionHumanPosture.Projection,
 ) => ISupportPinFloor {
   const target: IAutoMovieMotionHumanBodyFitTypes.ITarget =
@@ -42,7 +40,6 @@ export function prepareSupportPinFloor(
   ]);
   const posed: (
     posture: IAutoMovieMotionHumanPosture,
-    resolution?: IAutoMoviePoseResolution.ISource,
     projection?: IAutoMovieMotionHumanPosture.Projection,
   ) => Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
     StrikingBody.prepareTrunk(body, requested);
@@ -53,7 +50,6 @@ export function prepareSupportPinFloor(
   const offset: IAutoMovieVector3 = target.point ?? { x: 0, y: 0, z: 0 };
   return (
     posture: IAutoMovieMotionHumanPosture,
-    resolution: IAutoMoviePoseResolution.Getter,
     projection: IAutoMovieMotionHumanPosture.Projection,
   ): ISupportPinFloor => {
     const bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
@@ -62,7 +58,6 @@ export function prepareSupportPinFloor(
           ...posture,
           root: { ...posture.root, y: 0 },
         },
-        resolution,
         projection,
       );
     const bone: IAutoMovieResolvedBone = bones.get(target.bone)!;

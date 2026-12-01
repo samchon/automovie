@@ -21,8 +21,7 @@ export function humanArmPhraseStrokePrimitive(
   function target(
     posture: IAutoMovieMotionHumanPosture,
     seconds: number,
-    resolution?: Parameters<IAutoMovieMotionHumanArmTarget.Frame>[2],
-    projection?: Parameters<IAutoMovieMotionHumanArmTarget.Frame>[3],
+    projection?: IAutoMovieMotionHumanPosture.Projection,
   ): IAutoMovieMotionHumanArmTarget.ITarget {
     const progress: number = props.clock.progress(
       "strokeStart",
@@ -33,7 +32,6 @@ export function humanArmPhraseStrokePrimitive(
       posture,
       seconds,
       progress,
-      resolution,
       projection,
     );
     if (progress <= 0) return at;
@@ -43,7 +41,7 @@ export function humanArmPhraseStrokePrimitive(
     }
     return extendHumanArmPhrase(
       props,
-      props.path(posture, seconds, 0, resolution, projection).point,
+      props.path(posture, seconds, 0, projection).point,
       at,
     );
   }

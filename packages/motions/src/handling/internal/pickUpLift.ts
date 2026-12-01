@@ -13,7 +13,6 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
   IAutoMovieVector3,
-  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
 import { prepareHumanTrunkResolve } from "../../compose/internal/prepareHumanTrunkResolve";
@@ -22,7 +21,6 @@ import { prepareBendLower } from "../../compose/internal/prepareBendLower";
 import { bendLowerSolve } from "../../everyday/internal/bendLowerSolve";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../posture/internal/HUMAN_ARM_TRAJECTORY_TOLERANCE";
-import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import type { pickUpPosture } from "./pickUpPosture";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
@@ -109,12 +107,10 @@ export namespace pickUpLift {
         body,
         new Set<AutoMovieHumanoidBone>([`${side}UpperArm`]),
       );
-    const resolution: IAutoMoviePoseResolution.Getter =
-      prepareHumanPoseResolution();
     function shoulder(
       posture: IAutoMovieMotionHumanPosture,
     ): IAutoMovieVector3 {
-      return readShoulder(posture, resolution).get(`${side}UpperArm`)!
+      return readShoulder(posture).get(`${side}UpperArm`)!
         .worldPosition;
     }
     function far(posture: IAutoMovieMotionHumanPosture): number {
@@ -226,13 +222,12 @@ export namespace pickUpLift {
   ): (
     share: number,
     inclined: number,
-    resolution?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[2],
-    projection?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[3],
+    projection?: IAutoMovieMotionHumanPosture.Projection,
   ) => IAutoMovieMotionHumanPosture {
     const trunk: IRaise["trunk"] = raise.trunk;
     if (trunk === null)
-      return (share, _inclined, resolution, projection) =>
-        at(share, resolution, projection);
+      return (share, _inclined, projection) =>
+        at(share, projection);
     const lower: ReturnType<typeof prepareBendLower> = prepareBendLower(
       body,
       trunk.strategy,
@@ -240,12 +235,10 @@ export namespace pickUpLift {
     return (
       share,
       inclined,
-      resolution,
       projection,
     ): IAutoMovieMotionHumanPosture => {
       const posture: IAutoMovieMotionHumanPosture = at(
         share,
-        resolution,
         projection,
       );
       if (inclined <= 0) return posture;
@@ -255,7 +248,6 @@ export namespace pickUpLift {
         pitch,
         inclined,
         trunk.lean * Math.sin((pitch * Math.PI) / 180),
-        resolution,
       );
     };
   }
@@ -292,8 +284,6 @@ export namespace pickUpLift {
     const body: IAutoMovieMotionHumanBody = context.body;
     const requested: ReadonlySet<AutoMovieHumanoidBone> =
       new Set<AutoMovieHumanoidBone>([`${side}Hand`]);
-    const resolution: IAutoMoviePoseResolution.Getter =
-      prepareHumanPoseResolution();
     const readHand: IHumanPoseBones = preparePoseBones(
       body,
       requested,
@@ -302,12 +292,10 @@ export namespace pickUpLift {
       return readHand(
         resolveHumanPosture(
           body,
-          plan.posture(seconds, undefined, resolution),
+          plan.posture(seconds, undefined),
           undefined,
           undefined,
-          resolution,
         ).pose,
-        resolution(),
       ).get(`${side}Hand`)!.worldPosition.y;
     }
     const short: number = 1000 * (lift - (wrist(lifted) - wrist(closed)));

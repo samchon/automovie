@@ -6,6 +6,7 @@ import {
 import type {
   AutoMovieHumanSide,
   AutoMovieMotionHumanActionName,
+  AutoMovieMotionHumanChannel,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionLaw,
   IAutoMovieMotionHumanActionPlan,
@@ -244,8 +245,8 @@ export namespace shift {
               },
             ]),
       ],
-      posture: (seconds, channels, resolution, projection) =>
-        read(seconds, channels, resolution, projection),
+      posture: (seconds, channels, projection) =>
+        read(seconds, channels, projection),
     };
     const bounds: readonly number[] = [0, lift, set, slide, duration];
     let palms: ReturnType<typeof prepareSeatedPalms> | undefined;
@@ -264,7 +265,7 @@ export namespace shift {
         sample: (seconds, channels, resolution, projection) =>
           palms !== undefined && entry.digits === undefined
             ? {
-                posture: read(seconds, channels, resolution, projection, palms),
+                posture: read(seconds, channels, projection, palms),
               }
             : undefined,
       })),
@@ -305,9 +306,8 @@ export namespace shift {
      */
     function read(
       seconds: number,
-      _channels?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[1],
-      resolution?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[2],
-      projection?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[3],
+      _channels?: readonly AutoMovieMotionHumanChannel[],
+      projection?: IAutoMovieMotionHumanPosture.Projection,
       prepared?: ReturnType<typeof prepareSeatedPalms>,
     ): IAutoMovieMotionHumanPosture {
       const t: number = Math.min(duration, Math.max(0, seconds));
@@ -315,7 +315,6 @@ export namespace shift {
         body,
         placed(t),
         1,
-        resolution,
         projection,
         prepared,
       );

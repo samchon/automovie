@@ -12,11 +12,9 @@ import type {
   IAutoMoviePose,
   IAutoMovieResolvedBone,
   IAutoMovieVector3,
-  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
 import { poseBones } from "../../posture/internal/poseBones";
-import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { humanLimbReference } from "../../posture/internal/humanLimbReference";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
@@ -45,8 +43,6 @@ export function HumanGraspSearch(
   fixedPosture: boolean = false,
 ): IQuery {
   const limb: AutoMovieHumanLimb = side === "left" ? "leftArm" : "rightArm";
-  const resolution: IAutoMoviePoseResolution.Getter =
-    prepareHumanPoseResolution();
   const chain: ReadonlySet<AutoMovieHumanoidBone> =
     new Set<AutoMovieHumanoidBone>([
       `${side}UpperArm`,
@@ -106,13 +102,12 @@ export function HumanGraspSearch(
         },
         undefined,
         undefined,
-        resolution,
         partial ? chain : undefined,
       );
     const pose: IAutoMoviePose = resolved.pose;
     const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = partial
-      ? readArm(pose, resolution())
-      : poseBones(body, pose, resolution());
+      ? readArm(pose)
+      : poseBones(body, pose);
     const hand: IAutoMovieResolvedBone = bones.get(`${side}Hand`)!;
 
     // The reports: the elbow's departure from the hint and the hand's

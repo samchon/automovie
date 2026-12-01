@@ -6,10 +6,7 @@ import type {
   IAutoMovieMotionHumanLieDown,
   IAutoMovieMotionHumanPosture,
   IAutoMovieVector3,
-  IAutoMoviePoseResolution,
 } from "@automovie/interface";
-
-import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import type { crawlChain } from "./crawlChain";
 import { crawlFrame } from "./crawlFrame";
@@ -28,8 +25,6 @@ import { humanFramePrepare } from "../../posture/internal/humanFramePrepare";
  * Parameter laid: Fixed palm geometry from this unchanged body/frame, or the same
  * native preparation when omitted; current FK is borrowed only during this
  * placement.
- * Parameter source: Optional exact FK source belonging only to this synchronous
- * preference construction.
  * Parameter projector: Optional genuine ROM metadata from that same construction;
  * every current joint remains projected.
  * Returns: The whole body's tilt and its joint angles.
@@ -44,13 +39,11 @@ export function crawlInchwormPose(
     body,
     humanFrameForward(frame.yaw),
   ),
-  source?: IAutoMoviePoseResolution.ISource,
   projector?: IAutoMovieMotionHumanPosture.Projection,
 ): IAutoMovieMotionHumanLieDown.IPose {
   return crawlInchwormPose.prepare(body, chain, frame, laid)(
     feet,
     wrists,
-    source,
     projector,
   );
 }
@@ -100,7 +93,6 @@ export namespace crawlInchwormPose {
   ): (
     feet: Record<AutoMovieHumanSide, number>,
     wrists: Record<AutoMovieHumanSide, number>,
-    source?: IAutoMoviePoseResolution.ISource,
     projector?: IAutoMovieMotionHumanPosture.Projection,
   ) => IAutoMovieMotionHumanLieDown.IPose {
     const DEG: number = 180 / Math.PI;
@@ -135,7 +127,6 @@ export namespace crawlInchwormPose {
     return (
       feet: Record<AutoMovieHumanSide, number>,
       wrists: Record<AutoMovieHumanSide, number>,
-      source?: IAutoMoviePoseResolution.ISource,
       projector?: IAutoMovieMotionHumanPosture.Projection,
     ): IAutoMovieMotionHumanLieDown.IPose => {
       const shape: crawlChain.IShape = chain.shape(
@@ -192,8 +183,6 @@ export namespace crawlInchwormPose {
         };
         posture.joints[`${side}Toes`] = [shape.heel, 0, 0];
       }
-      const resolution: IAutoMoviePoseResolution.Getter =
-        prepareHumanPoseResolution(source);
       const projection: IAutoMovieMotionHumanPosture.Projection =
         projector ?? body.projection;
       const placed: IAutoMovieMotionHumanPosture = laid(
@@ -204,10 +193,9 @@ export namespace crawlInchwormPose {
             y: 0,
             z: wrists[side] - chain.wrists[side].z,
           }),
-        resolution,
       );
       const joints: IAutoMovieMotionHumanLieDown.IPose["joints"] = {};
-      for (const j of resolveHumanPosture(body, placed, undefined, undefined, resolution).pose.joints)
+      for (const j of resolveHumanPosture(body, placed, undefined, undefined).pose.joints)
         joints[j.bone] = [j.flexion ?? 0, j.abduction ?? 0, j.twist ?? 0];
       return { pitch: posture.pitch, roll: 0, joints };
     };

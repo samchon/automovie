@@ -3,8 +3,9 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
-  AutoMovieHumanSide,
   AutoMovieHumanoidBone,
+  AutoMovieHumanSide,
+  AutoMovieMotionHumanChannel,
   IAutoMovieAffordance,
   IAutoMovieMotionEvent,
   IAutoMovieMotionHumanActionContext,
@@ -296,11 +297,10 @@ export function HumanCrutchWalkPlan(
   const carried: IAutoMovieMotionHumanActionPlan["posture"] = (
     seconds,
     channels,
-    resolution,
     projection,
   ): IAutoMovieMotionHumanPosture =>
     carryCrutchHands(
-      plan.posture(seconds, channels, resolution, projection),
+      plan.posture(seconds, channels, projection),
       (side: AutoMovieHumanSide): IAutoMovieVector3 =>
         crutches[side].gripOffset(seconds),
     );
@@ -319,8 +319,8 @@ export function HumanCrutchWalkPlan(
       read: (seconds: number): IAutoMovieMotionHumanPosture =>
         plan.posture(seconds),
     });
-    posture = (seconds, channels, resolution, projection) =>
-      hold(carried(seconds, channels, resolution, projection), seconds);
+    posture = (seconds, channels, projection) =>
+      hold(carried(seconds, channels, projection), seconds);
   }
   // The feet bear where their planned toes stand still on the floor
   // (`HumanContactWindow.fromPath`), on the support each stance names.
@@ -341,12 +341,11 @@ export function HumanCrutchWalkPlan(
   // Each foot held where its contact locks it (`HumanContactWindow.locked`).
   const shown: IAutoMovieMotionHumanActionPlan["posture"] = (
     seconds: number,
-    channels?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[1],
-    resolution?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[2],
-    projection?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[3],
+    channels?: readonly AutoMovieMotionHumanChannel[],
+    projection?: IAutoMovieMotionHumanPosture.Projection,
   ): IAutoMovieMotionHumanPosture =>
     HumanContactWindow.locked(
-      posture(seconds, channels, resolution, projection),
+      posture(seconds, channels, projection),
       bearing,
       seconds,
       plan.duration,

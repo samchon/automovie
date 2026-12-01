@@ -1,5 +1,17 @@
 import { AutoMovieEngineHingedArmSwivel, AutoMovieEngineQuaternion, AutoMovieEngineRomTolerance, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { AutoMovieHumanLimb, AutoMovieHumanSide, AutoMovieHumanoidBone, IAutoMovieHumanLimbGoal, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanResolveHumanPosture, IAutoMovieQuaternion, IAutoMovieResolvedBone, IAutoMovieSwivelNear, IAutoMovieVector3, IAutoMoviePoseResolution } from "@automovie/interface";
+import type {
+  AutoMovieHumanLimb,
+  AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
+  IAutoMovieHumanLimbGoal,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanResolveHumanPosture,
+  IAutoMovieQuaternion,
+  IAutoMovieResolvedBone,
+  IAutoMovieSwivelNear,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 import { preparePoseBones } from "./preparePoseBones";
 import type { IHumanFreeCurveFitScope } from "./IHumanFreeCurveFitScope";
 import type { IHumanFreeCurveFitFits } from "./IHumanFreeCurveFitFits";
@@ -41,7 +53,6 @@ export function HumanFreeCurveFit(
    */
   function cold(
     share: number,
-    resolution: IAutoMoviePoseResolution.ISource | undefined,
     raw: IAutoMovieMotionHumanPosture = at(share),
   ): IHumanPosturePreparationPrepared {
     return humanPosturePreparationPrepare(
@@ -49,7 +60,6 @@ export function HumanFreeCurveFit(
       raw,
       "continuous",
       {},
-      resolution,
     );
   }
 
@@ -60,7 +70,6 @@ export function HumanFreeCurveFit(
   function observe(
     prepared: IHumanPosturePreparationPrepared,
     raw: IAutoMovieMotionHumanPosture,
-    resolution: IAutoMoviePoseResolution.ISource | undefined,
   ): IHumanFreeCurveFitAnchor | undefined {
     if (raw.rotation !== undefined || !humanPostureRawEligible(raw))
       return undefined;
@@ -77,7 +86,7 @@ export function HumanFreeCurveFit(
       sets[left && right ? "both" : left ? "left" : "right"];
     const names: ReadonlySet<AutoMovieHumanoidBone> = observed.names;
     const source: IHumanPosturePreparationObservation | undefined =
-      humanPosturePreparationSource(prepared, names, resolution);
+      humanPosturePreparationSource(prepared, names);
     let bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>;
     if (source === undefined) {
       const pose: IHumanPosturePreparationPrepared["pose"] = prepared.pose;
@@ -192,7 +201,6 @@ export function HumanFreeCurveFit(
   function correct(
     share: number,
     prior: IHumanFreeCurveFitAnchor,
-    resolution: IAutoMoviePoseResolution.ISource | undefined,
     raw: IAutoMovieMotionHumanPosture = at(share),
   ): IHumanFreeCurveFitCorrection {
     const near: IAutoMovieMotionHumanResolveHumanPosture.INear =
@@ -213,7 +221,6 @@ export function HumanFreeCurveFit(
         raw,
         "continuous",
         near,
-        resolution,
       );
     const seeds: IAutoMovieMotionHumanResolveHumanPosture.ISeeded["seeds"] =
       prepared.source.solved.seeds;
@@ -238,7 +245,7 @@ export function HumanFreeCurveFit(
     if (!interior) {
       return { kind: "refine" };
     }
-    const value: IHumanFreeCurveFitAnchor | undefined = observe(prepared, raw, resolution);
+    const value: IHumanFreeCurveFitAnchor | undefined = observe(prepared, raw);
     if (value === undefined) return { kind: "unusable" };
     const continuous: boolean =
       value.rotations.length === prior.rotations.length &&

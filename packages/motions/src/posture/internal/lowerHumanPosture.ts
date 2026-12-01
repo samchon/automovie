@@ -1,7 +1,6 @@
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
-  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
 import { HUMAN_POSTURE_KNEE } from "./HUMAN_POSTURE_KNEE";
@@ -21,9 +20,6 @@ import { prepareHumanPostureShort } from "./prepareHumanPostureShort";
  * Parameter posture: The posture; legs with `planted` goals are kept reachable.
  * Parameter knee: The least knee flexion, degrees; a planted leg's
  * (`HUMAN_POSTURE_KNEE`) when absent.
- * Parameter resolution: Optional exact FK reader or lazy supplier borrowed from
- * this synchronous person evaluation; never requested without an actual
- * planted-leg read.
  * Parameter step: The hip's largest vertical step a frame of the audit's rate in
  * the motion this posture is read from, metres (its law's planned hip
  * trajectory); given, the reach is eased over the soft band that step asks
@@ -35,13 +31,11 @@ export function lowerHumanPosture(
   body: IAutoMovieMotionHumanBody,
   posture: IAutoMovieMotionHumanPosture,
   knee: number = HUMAN_POSTURE_KNEE,
-  resolution?: IAutoMoviePoseResolution.ISource,
   step?: number,
 ): IAutoMovieMotionHumanPosture {
   return lowerHumanPostureToPlants(
     body,
     posture,
     prepareHumanPostureShort(body, knee, step),
-    resolution,
   );
 }

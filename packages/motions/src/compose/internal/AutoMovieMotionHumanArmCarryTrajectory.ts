@@ -7,7 +7,6 @@ import type {
   IAutoMovieMotionHumanColliders,
   IAutoMovieMotionHumanPosture,
   IAutoMoviePose,
-  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
 import { HumanArmClearance } from "../../posture/internal/HumanArmClearance";
@@ -32,7 +31,6 @@ export function humanArmCarryTrajectoryArms(
   solved: IAutoMoviePose,
   planning: IAutoMoviePose,
   limbs: IAutoMovieMotionHumanPosture["limbs"],
-  resolution: IAutoMoviePoseResolution.Getter,
   fixed: boolean = false,
 ): Partial<Record<AutoMovieHumanSide, Arm>> {
   // Each carried arm at a share of the carry: the plain blend of its two
@@ -99,7 +97,6 @@ export function humanArmCarryTrajectoryArms(
         side,
         of,
         others,
-        resolution(),
       );
     }
     const ends: readonly [
@@ -136,7 +133,6 @@ export function humanArmCarryTrajectoryArms(
           forearm: beside(ends[0].forearm, ends[1].forearm),
           segments: beside(ends[0].segments, ends[1].segments),
         },
-        resolution,
       );
     }
     trajectories[side] = fixed

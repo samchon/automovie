@@ -5,6 +5,7 @@ import type {
   IAutoMovieSwivelSeed,
 } from "@automovie/interface";
 
+import { HUMAN_POSTURE_LIMBS } from "../../posture/internal/HUMAN_POSTURE_LIMBS";
 import type { ITrajectoryLimbSwivelKnotsSwivelKnot } from "./ITrajectoryLimbSwivelKnotsSwivelKnot";
 import type { ITrajectoryLimbSwivelKnotsRate } from "./ITrajectoryLimbSwivelKnotsRate";
 import type { TrajectoryLimbSwivelKnotsRates } from "./TrajectoryLimbSwivelKnotsRates";
@@ -36,14 +37,14 @@ export function trajectoryLimbSwivelKnotsRates(
   knots: readonly ITrajectoryLimbSwivelKnotsSwivelKnot[],
   limbs: readonly AutoMovieHumanLimb[],
 ): TrajectoryLimbSwivelKnotsRates[] {
-  const out: Map<AutoMovieHumanLimb, ITrajectoryLimbSwivelKnotsRate>[] = knots.map(
-    (): Map<AutoMovieHumanLimb, ITrajectoryLimbSwivelKnotsRate> => new Map(),
-  );
+  const out: Partial<
+    Record<AutoMovieHumanLimb, ITrajectoryLimbSwivelKnotsRate>
+  >[] = knots.map(() => ({}));
   for (const limb of limbs) {
     let first: number = 0;
     while (first < knots.length) {
       const start: IAutoMovieSwivelSeed | undefined =
-        knots[first]!.seeds.get(limb);
+        knots[first]!.seeds[limb];
       if (start === undefined) {
         ++first;
         continue;
@@ -52,17 +53,17 @@ export function trajectoryLimbSwivelKnotsRates(
       let last: number = first;
       while (last + 1 < knots.length) {
         const next: IAutoMovieSwivelSeed | undefined =
-          knots[last + 1]!.seeds.get(limb);
+          knots[last + 1]!.seeds[limb];
         if (next === undefined || next.branch !== start.branch) break;
         ++last;
       }
       const run: readonly ITrajectoryLimbSwivelKnotsSwivelKnot[] = knots.slice(first, last + 1);
       const twisted: boolean = run.every(
-        (k: ITrajectoryLimbSwivelKnotsSwivelKnot): boolean => k.seeds.get(limb)!.twist !== undefined,
+        (k: ITrajectoryLimbSwivelKnotsSwivelKnot): boolean => k.seeds[limb]!.twist !== undefined,
       );
       const values: number[][] = [];
       for (const k of run) {
-        const seed: IAutoMovieSwivelSeed = k.seeds.get(limb)!;
+        const seed: IAutoMovieSwivelSeed = k.seeds[limb]!;
         const before: number[] | undefined = values.at(-1);
         const turn: number =
           before === undefined ? 0 : seed.swivel - before[0]!;
@@ -78,11 +79,11 @@ export function trajectoryLimbSwivelKnotsRates(
           values,
         );
       values.forEach((value: number[], i: number): void => {
-        out[first + i]!.set(limb, {
+        out[first + i]![limb] = {
           values: value,
           velocities: derived.velocities[i]!,
           accelerations: derived.accelerations[i]!,
-        });
+        };
       });
       first = last + 1;
     }
@@ -113,23 +114,25 @@ export function trajectoryLimbSwivelKnotsBetween(
   b: ITrajectoryLimbSwivelKnotsSwivelKnot,
   from: TrajectoryLimbSwivelKnotsRates,
   to: TrajectoryLimbSwivelKnotsRates,
-): ReadonlyMap<AutoMovieHumanLimb, IAutoMovieSwivelSeed> {
+): Readonly<Partial<Record<AutoMovieHumanLimb, IAutoMovieSwivelSeed>>> {
   if (seconds >= b.seconds) return b.seeds;
   const h: number = b.seconds - a.seconds;
   const share: number =
     h > 0 ? Math.min(1, Math.max(0, (seconds - a.seconds) / h)) : 0;
-  const out: Map<AutoMovieHumanLimb, IAutoMovieSwivelSeed> = new Map();
-  for (const [limb, seed] of a.seeds) {
-    const next: IAutoMovieSwivelSeed | undefined = b.seeds.get(limb);
-    const p: ITrajectoryLimbSwivelKnotsRate | undefined = from.get(limb);
-    const q: ITrajectoryLimbSwivelKnotsRate | undefined = to.get(limb);
+  const out: Partial<Record<AutoMovieHumanLimb, IAutoMovieSwivelSeed>> = {};
+  for (const limb of HUMAN_POSTURE_LIMBS) {
+    const seed: IAutoMovieSwivelSeed | undefined = a.seeds[limb];
+    if (seed === undefined) continue;
+    const next: IAutoMovieSwivelSeed | undefined = b.seeds[limb];
+    const p: ITrajectoryLimbSwivelKnotsRate | undefined = from[limb];
+    const q: ITrajectoryLimbSwivelKnotsRate | undefined = to[limb];
     if (
       next === undefined ||
       next.branch !== seed.branch ||
       p === undefined ||
       q === undefined
     ) {
-      out.set(limb, seed);
+      out[limb] = seed;
       continue;
     }
     const at: number[] = humanMinimumJerkSplineQuintic(
@@ -150,16 +153,23 @@ export function trajectoryLimbSwivelKnotsBetween(
       AutoMovieEngineSwivelArcs.holding([next.feasible], at[0]!) !== null
         ? AutoMovieEngineSwivelArcs.holding([seed.feasible], at[0]!)
         : null;
-    out.set(limb, {
+    out[limb] = {
       swivel: at[0]!,
       branch: seed.branch,
       ...(at.length > 1 ? { twist: at[1]! } : {}),
       ...(feasible === null ? {} : { feasible }),
-    });
+    };
   }
   // A limb whose goal begins inside the interval takes the later knot's
   // placement.
-  for (const [limb, next] of b.seeds)
-    if (!out.has(limb) && a.held?.has(limb) === false) out.set(limb, next);
+  for (const limb of HUMAN_POSTURE_LIMBS) {
+    const next: IAutoMovieSwivelSeed | undefined = b.seeds[limb];
+    if (
+      next !== undefined &&
+      out[limb] === undefined &&
+      a.held?.includes(limb) === false
+    )
+      out[limb] = next;
+  }
   return out;
 }

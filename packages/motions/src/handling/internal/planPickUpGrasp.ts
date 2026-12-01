@@ -5,8 +5,9 @@ import {
 } from "@automovie/engine";
 import type {
   AutoMovieHumanLimb,
-  AutoMovieHumanSide,
   AutoMovieHumanoidBone,
+  AutoMovieHumanSide,
+  AutoMovieMotionHumanChannel,
   IAutoMovieAffordance,
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanActionContext,
@@ -292,10 +293,9 @@ function plan(
   // not lowered.
   const way: pickUpPosture.IStance["at"] = (
     share: number,
-    resolution?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[2],
-    projection?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[3],
+    projection?: IAutoMovieMotionHumanPosture.Projection,
   ): IAutoMovieMotionHumanPosture =>
-    lowered === null ? held : lowered.at(share, resolution, projection);
+    lowered === null ? held : lowered.at(share, projection);
   const raisedAt: ReturnType<typeof pickUpLift.prepare> = pickUpLift.prepare(
     body,
     raise,
@@ -315,7 +315,6 @@ function plan(
   const entry: IAutoMovieResolvedBone = poseBones(
     body,
     context.entry.pose,
-    undefined,
     new Set<AutoMovieHumanoidBone>([`${side}Hand`]),
   ).get(`${side}Hand`)!;
 
@@ -478,9 +477,8 @@ function plan(
     contact: "gripClosed",
     posture: (
       seconds: number,
-      _channels?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[1],
-      resolution?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[2],
-      projection?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[3],
+      _channels?: readonly AutoMovieMotionHumanChannel[],
+      projection?: IAutoMovieMotionHumanPosture.Projection,
     ): IAutoMovieMotionHumanPosture => {
       const t: number = Math.min(duration, Math.max(0, seconds));
 
@@ -492,7 +490,6 @@ function plan(
         if (lowered !== null)
           base = lowered.at(
             AutoMovieEngineMotionSampling.minimumJerkShare(t / reach),
-            resolution,
             projection,
           );
       } else if (t <= end) {
@@ -503,13 +500,13 @@ function plan(
               )
             : 0;
         if (k > 0)
-          base = raisedAt(1 - (1 - raise.share) * k, k, resolution, projection);
+          base = raisedAt(1 - (1 - raise.share) * k, k, projection);
       } else {
         const m: number =
           1 - AutoMovieEngineMotionSampling.minimumJerkShare((t - end) / up);
         base = rising
-          ? raisedAt(raise.share * m, m, resolution, projection)
-          : way(m, resolution, projection);
+          ? raisedAt(raise.share * m, m, projection)
+          : way(m, projection);
       }
       /*
        * The wrist's transport, lift and optional conveyor displacement.
@@ -616,14 +613,12 @@ function plan(
   const posture: IAutoMovieMotionHumanActionPlan["posture"] = (
     seconds,
     channels,
-    resolution,
     projection,
     evaluation,
   ) => {
     const laid = traced.posture(
       seconds,
       channels,
-      resolution,
       projection,
       evaluation,
     );
@@ -658,7 +653,6 @@ function plan(
         const at = resolveHumanPosture(
           body,
           posture(share * reach),
-          undefined,
           undefined,
           undefined,
           demand,

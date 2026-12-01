@@ -56,7 +56,6 @@ export function edgeGymnasticsWheelFeet(
             ...carried(share * duration),
             limbs: {},
           }).pose,
-          undefined,
           new Set<AutoMovieHumanoidBone>([bone, toes]),
         );
       }

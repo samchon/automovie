@@ -195,7 +195,7 @@ export namespace handshake {
         `${side}Hand`,
       ]);
     const entered: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
-      poseBones(body, context.entry.pose, undefined, observed);
+      poseBones(body, context.entry.pose, observed);
     const mine: IAutoMovieVector3 = entered.get(
       `${side}UpperArm`,
     )!.worldPosition;
@@ -298,7 +298,6 @@ export namespace handshake {
     const rest: IAutoMovieResolvedBone = poseBones(
       body,
       resolveHumanPosture(body, base.posture(duration)).pose,
-      undefined,
       new Set<AutoMovieHumanoidBone>([`${side}Hand`]),
     ).get(`${side}Hand`)!;
     const out: IAutoMovieMotionHumanPrehension.ITransport =

@@ -7,11 +7,9 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieResolvedBone,
   IAutoMovieVector3,
-  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
 import { humanPlacedWrist } from "../../compose/internal/humanPlacedWrist";
-import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
@@ -47,8 +45,6 @@ export namespace GymnasticsWheel {
   ): IAutoMovieMotionHumanGymnasticsWheel.IWheel {
     const count: number = Math.max(1, Math.ceil(props.until / props.step));
     const rows: IAutoMovieMotionHumanGymnasticsWheel.IRow[] = [];
-    const resolution: IAutoMoviePoseResolution.Getter =
-      prepareHumanPoseResolution();
     const projection: IAutoMovieMotionHumanPosture.Projection =
       props.body.projection;
     const requested: Set<AutoMovieHumanoidBone> = new Set();
@@ -64,8 +60,7 @@ export namespace GymnasticsWheel {
       const shaped: IAutoMovieMotionHumanPosture = props.shaped(angle);
       const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
         readBones(
-          resolveHumanPosture(props.body, { ...shaped, limbs: {} }, undefined, undefined, resolution).pose,
-          resolution(),
+          resolveHumanPosture(props.body, { ...shaped, limbs: {} }, undefined, undefined).pose,
         );
       const middles: IAutoMovieVector3[] = props.spokes.map(
         (

@@ -45,7 +45,6 @@ export function motionHumanArmPlannedReads(
     span,
     carries,
     before,
-    resolution,
     projection,
   }: IHumanArmPlannedReadsScope = scope;
   // A posture with the planned arms left out.
@@ -83,7 +82,6 @@ export function motionHumanArmPlannedReads(
       const posture: IAutoMovieMotionHumanPosture = before(
         t,
         undefined,
-        resolution,
         projection,
       );
       const near: IAutoMovieMotionHumanResolveHumanPosture.INear =
@@ -91,11 +89,11 @@ export function motionHumanArmPlannedReads(
           ? continuing(latest.seeds)
           : {};
       const solved: IAutoMovieMotionHumanResolveHumanPosture.ISeeded =
-        resolveHumanPosture(body, without(posture), undefined, near, resolution);
+        resolveHumanPosture(body, without(posture), undefined, near);
       found = {
         posture,
         pose: solved.pose,
-        goals: aimHumanArms(carries, posture, t, resolution, projection),
+        goals: aimHumanArms(carries, posture, t, projection),
       };
       latest = { seconds: t, seeds: solved.seeds };
       read.set(t, found);
@@ -162,7 +160,6 @@ export function motionHumanArmPlannedReads(
               ["left", "right"],
               undefined,
               undefined,
-              resolution,
             ).pose
           : apart
             ? fitHumanLimb(
@@ -173,12 +170,11 @@ export function motionHumanArmPlannedReads(
                 [c.side === "left" ? "right" : "left"],
                 undefined,
                 undefined,
-                resolution,
               ).pose
             : resolveHumanPosture(body, {
                   ...p,
                   limbs: { ...p.limbs, [`${c.side}Arm`]: aimed(a, t) },
-                }, undefined, undefined, resolution).pose,
+                }, undefined, undefined).pose,
         c.side,
       );
       fits[a]!.set(t, found);
@@ -200,7 +196,7 @@ export function motionHumanArmPlannedReads(
         const base: IAutoMoviePose =
           carries.length === 1
             ? at(t).pose
-            : resolveHumanPosture(body, { ...p, limbs }, undefined, undefined, resolution).pose;
+            : resolveHumanPosture(body, { ...p, limbs }, undefined, undefined).pose;
         longest = Math.max(
           longest,
           humanArmObservationLongest(
@@ -209,7 +205,6 @@ export function motionHumanArmPlannedReads(
             c.side,
             rest,
             fit,
-            resolution,
           ),
         );
       },

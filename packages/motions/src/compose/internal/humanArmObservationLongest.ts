@@ -3,7 +3,6 @@ import type {
   IAutoMovieMotionHumanArmClearance,
   IAutoMovieMotionHumanBody,
   IAutoMoviePose,
-  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 import { humanArmObservationArcs } from "./humanArmObservationArcs";
 
@@ -16,8 +15,6 @@ import { humanArmObservationArcs } from "./humanArmObservationArcs";
  * Parameter side: The measured arm.
  * Parameter from: The starting arm rotations.
  * Parameter to: The ending arm rotations.
- * Parameter source: Optional exact FK source borrowed only until this measurement
- * returns or throws.
  * Returns: Metres.
  */
 export function humanArmObservationLongest(
@@ -26,7 +23,6 @@ export function humanArmObservationLongest(
   side: AutoMovieHumanSide,
   from: IAutoMovieMotionHumanArmClearance.IArm,
   to: IAutoMovieMotionHumanArmClearance.IArm,
-  source?: IAutoMoviePoseResolution.ISource,
 ): number {
-  return Math.max(...humanArmObservationArcs(body, base, side, from, to, source));
+  return Math.max(...humanArmObservationArcs(body, base, side, from, to));
 }

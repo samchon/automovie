@@ -202,7 +202,6 @@ function plan(
   const hand: IAutoMovieResolvedBone = poseBones(
     context.body,
     context.entry.pose,
-    undefined,
     new Set<AutoMovieHumanoidBone>([bone]),
   ).get(bone)!;
   const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(

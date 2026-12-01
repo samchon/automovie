@@ -5,13 +5,10 @@ import type {
   IAutoMovieCurlChainUntilContact,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
-  IAutoMoviePoseResolution,
   IAutoMovieResolvedBone,
   IAutoMovieSkeletonPoseResolution,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
-import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { humanGripChain } from "./humanGripChain";
 
 /*
@@ -40,8 +37,6 @@ export function prepareHumanGripAperture(
       `${side}ThumbDistal`,
       `${side}IndexDistal`,
     ]);
-  const resolution: IAutoMoviePoseResolution.Getter =
-    prepareHumanPoseResolution();
   const readTips: IAutoMovieSkeletonPoseResolution.ITupleReader =
     body.poseResolution.prepareTuples(requested);
   function tip(
@@ -63,7 +58,7 @@ export function prepareHumanGripAperture(
     const skeleton: string = body.skeleton.id;
     const staged: IAutoMovieSkeletonPoseResolution.ITupleRead = readTips(joints);
     const resolved: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
-      staged({ skeleton, root: null }, resolution());
+      staged({ skeleton, root: null });
     return AutoMovieEngineVector3.distance(
       tip(resolved, "Thumb"),
       tip(resolved, "Index"),

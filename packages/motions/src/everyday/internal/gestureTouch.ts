@@ -141,10 +141,9 @@ export namespace gestureTouch {
             body,
             input.base,
             undefined,
-            input.resolution,
             POINT_FRAMES[side],
           )
-        : fixed.point(input.base, input.resolution);
+        : fixed.point(input.base);
     const eye: IAutoMovieVector3 = bones.get(`${side}Eye`)!.worldPosition;
     const shoulder: IAutoMovieVector3 = bones.get(
       `${side}UpperArm`,

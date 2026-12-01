@@ -123,7 +123,6 @@ function palm(
   const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
     body,
     entry,
-    undefined,
     new Set<AutoMovieHumanoidBone>([`${side}Hand`]),
   );
   return AutoMovieEngineQuaternion.rotateVector(

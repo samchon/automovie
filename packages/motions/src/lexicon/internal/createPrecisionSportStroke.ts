@@ -97,7 +97,6 @@ export function createPrecisionSportStroke<P extends Stroke>(
       const entryBones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
         body,
         context.entry.pose,
-        undefined,
         new Set<AutoMovieHumanoidBone>([`${side}Hand`, `${side}UpperArm`]),
       );
       const { tool, face, support }: precisionStrokeTool.IStrokeTool =
@@ -164,7 +163,6 @@ export function createPrecisionSportStroke<P extends Stroke>(
           : poseBones(
               body,
               context.entry.pose,
-              undefined,
               new Set<AutoMovieHumanoidBone>([`${guide}Hand`]),
             );
       const bridgeEntry: IAutoMovieVector3 | undefined =
@@ -204,7 +202,6 @@ export function createPrecisionSportStroke<P extends Stroke>(
           ? poseBones(
               body,
               context.entry.pose,
-              undefined,
               new Set<AutoMovieHumanoidBone>([
                 `${guide}Hand`,
                 `${guide}LowerArm`,
@@ -248,7 +245,6 @@ export function createPrecisionSportStroke<P extends Stroke>(
       const posture: IAutoMovieMotionHumanActionPlan["posture"] = (
         t,
         channels,
-        source,
         projection,
       ): IAutoMovieMotionHumanPosture => {
         const influence: number = clock.envelope(
@@ -263,7 +259,6 @@ export function createPrecisionSportStroke<P extends Stroke>(
         const raw: IAutoMovieMotionHumanPosture = plan.posture(
           t,
           channels,
-          source,
           projection,
         );
         const planned: IAutoMovieMotionHumanPosture =
@@ -331,10 +326,8 @@ export function createPrecisionSportStroke<P extends Stroke>(
           posture(impact),
           undefined,
           {},
-          undefined,
           requested,
         ).pose,
-        undefined,
         requested,
       );
       const achieved: IAutoMovieMotionHumanStrikingHeld.IHandFrame = {

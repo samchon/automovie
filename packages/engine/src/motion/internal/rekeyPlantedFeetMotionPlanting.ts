@@ -8,12 +8,10 @@ import type {
   IAutoMoviePose,
   IAutoMovieRestFrame,
   IAutoMovieSkeleton,
+  IAutoMovieSkeletonPoseResolution,
   IAutoMovieSkeletonTopology,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import type {
-  prepareSkeletonPoseResolutionSkeletonPose,
-} from "../../kinematics/internal/prepareSkeletonPoseResolutionSkeletonPose";
 import { prepareChainFitWorkspace } from "./prepareChainFitWorkspace";
 import { solveChainFit } from "./solveChainFit";
 import type { AutoMovieEngineMotionPlanting } from "../AutoMovieEngineMotionPlanting";
@@ -73,7 +71,7 @@ function plantedJoints(
   referencePose?: IAutoMoviePose,
   jointAxes?: Partial<Record<AutoMovieHumanoidBone, IAutoMovieJointAxes>>,
   restFrames?: Partial<Record<AutoMovieHumanoidBone, IAutoMovieRestFrame>>,
-  poseResolution?: prepareSkeletonPoseResolutionSkeletonPose.IRig,
+  poseResolution?: IAutoMovieSkeletonPoseResolution.IRig,
 ): IAutoMovieJointPose[] {
   let joints: IAutoMovieJointPose[] = pose.joints;
   for (const leg of legs) {

@@ -29,14 +29,14 @@ import { trajectoryLimbSwivelsSwivels } from "./trajectoryLimbSwivelsSwivels";
 export function trajectoryHumanLegs(
   props: ITrajectoryHumanLegsProps,
 ): TrajectoryHumanLegsSeeded {
-  const entered: Map<AutoMovieHumanLimb, IAutoMovieSwivelSeed> = new Map();
+  const entered: Partial<Record<AutoMovieHumanLimb, IAutoMovieSwivelSeed>> = {};
   for (const limb of LEGS) {
     const seed: IAutoMovieSwivelSeed | null = readHumanLimbSeed(
       props.body,
       props.entry,
       limb,
     );
-    if (seed !== null) entered.set(limb, seed);
+    if (seed !== null) entered[limb] = seed;
   }
   const swivels: TrajectoryLimbSwivelsReader = trajectoryLimbSwivelsSwivels({
     body: props.body,
@@ -63,12 +63,12 @@ export function trajectoryHumanLegs(
       )
     )
       return posture;
-    const seeds: ReadonlyMap<AutoMovieHumanLimb, IAutoMovieSwivelSeed> =
+    const seeds: Readonly<Partial<Record<AutoMovieHumanLimb, IAutoMovieSwivelSeed>>> =
       swivels(seconds);
     const limbs: IAutoMovieMotionHumanPosture["limbs"] = { ...posture.limbs };
     for (const limb of LEGS) {
       const goal: IAutoMovieHumanLimbGoal | undefined = posture.limbs[limb];
-      const seed: IAutoMovieSwivelSeed | undefined = seeds.get(limb);
+      const seed: IAutoMovieSwivelSeed | undefined = seeds[limb];
       if (goal !== undefined && seed !== undefined)
         limbs[limb] = { ...goal, seed };
     }

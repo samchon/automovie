@@ -6,11 +6,9 @@ import type {
   IAutoMoviePose,
   IAutoMovieVector3,
   IAutoMovieResolvedBone,
-  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
 import { HUMAN_BONES_SHOULDERS } from "../../posture/internal/HUMAN_BONES_SHOULDERS";
-import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
@@ -26,8 +24,6 @@ import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
 export function prepareCrawlDownResolution(
   body: IAutoMovieMotionHumanBody,
 ): IReading {
-  const resolution: IAutoMoviePoseResolution.Getter =
-    prepareHumanPoseResolution();
   const projection: IAutoMovieMotionHumanPosture.Projection =
     body.projection;
   const shoulders: IHumanPoseBones = preparePoseBones(
@@ -43,13 +39,12 @@ export function prepareCrawlDownResolution(
    * Project and fit each actual candidate before reading its requested frames.
    */
   function pose(posture: IAutoMovieMotionHumanPosture): IAutoMoviePose {
-    return resolveHumanPosture(body, posture, undefined, undefined, resolution).pose;
+    return resolveHumanPosture(body, posture, undefined, undefined).pose;
   }
   return {
     shoulders: (posture: IAutoMovieMotionHumanPosture): IAutoMovieVector3 => {
       const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = shoulders(
         pose(posture),
-        resolution(),
       );
       return AutoMovieEngineVector3.lerp(
         bones.get("leftUpperArm")!.worldPosition,
@@ -59,7 +54,7 @@ export function prepareCrawlDownResolution(
     },
     knees: (
       posture: IAutoMovieMotionHumanPosture,
-    ): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> => knees(pose(posture), resolution()),
+    ): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> => knees(pose(posture)),
     pose,
   };
 }

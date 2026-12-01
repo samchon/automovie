@@ -12,7 +12,6 @@ import type {
   IAutoMovieMotionHumanStrikingRoll,
   IAutoMovieVector3,
   IAutoMovieResolvedBone,
-  IAutoMoviePoseResolution,
   IAutoMovieMotionHumanResolveHumanPosture,
 } from "@automovie/interface";
 
@@ -21,7 +20,6 @@ import { resolveHumanTrunk } from "../../compose/internal/resolveHumanTrunk";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { poseBones } from "../../posture/internal/poseBones";
-import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { StrikingHeld } from "./StrikingHeld";
 import { StrikingStrain } from "./StrikingStrain";
@@ -68,8 +66,6 @@ export namespace StrikingRoll {
    * Parameter back: The point of the tool the pose keeps, metres behind its working
    * point.
    * Parameter posture: The body as it stands at the decisive instant.
-   * Parameter resolution: Optional exact FK workspace borrowed from this
-   * synchronous tool-pose search.
    * Returns: The greater of the kept point's and the working point's
    * displacement, metres; a pose that keeps the working point itself reads
    * the line at the tool's own length in place of the kept point.
@@ -80,10 +76,7 @@ export namespace StrikingRoll {
     frame: IAutoMovieMotionHumanStrikingHeld.IHandFrame,
     back: number,
     posture: IAutoMovieMotionHumanPosture,
-    resolution?: IAutoMoviePoseResolution.Getter,
   ): number {
-    const read: IAutoMoviePoseResolution.Getter =
-      resolution ?? prepareHumanPoseResolution();
     const bend: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
     const goal: IAutoMovieHumanLimbGoal = StrikingHeld.goal(
       context,
@@ -106,12 +99,10 @@ export namespace StrikingRoll {
         { ...posture, limbs },
         undefined,
         {},
-        read,
       );
     const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
       context.body,
       fittedPose.pose,
-      read(),
       HANDS[tool.side],
     );
     const fitted: IAutoMovieMotionHumanStrikingHeld.IHandFrame = {
@@ -276,8 +267,6 @@ export namespace StrikingRoll {
       back,
       posture,
     }: IAutoMovieMotionHumanStrikingRoll.IChoice = props;
-    const resolution: IAutoMoviePoseResolution.Getter =
-      prepareHumanPoseResolution();
     return frame(
       humanFreedomChoiceChosen({
         tried,
@@ -288,7 +277,7 @@ export namespace StrikingRoll {
           try {
             const current: IAutoMovieMotionHumanPosture =
               typeof posture === "function" ? posture(posed) : posture;
-            return [miss(context, tool, posed, back, current, resolution)];
+            return [miss(context, tool, posed, back, current)];
           } catch (error) {
             if (error instanceof AutoMovieMotionHumanRefusal) return [Infinity];
             throw error;
@@ -318,8 +307,6 @@ export namespace StrikingRoll {
     back: number,
     posture: IAutoMovieMotionHumanPosture,
   ): IAutoMovieMotionHumanStrikingHeld.IHandFrame {
-    const resolution: IAutoMoviePoseResolution.Getter =
-      prepareHumanPoseResolution();
     let chosen: IAutoMovieMotionHumanStrikingHeld.IHandFrame | undefined;
     let least: number = Infinity;
     for (const candidate of candidates) {
@@ -331,7 +318,6 @@ export namespace StrikingRoll {
         frame,
         back,
         posture,
-        resolution,
       );
       if (missed < least - HUMAN_FREEDOM_CHOICE_EXACT) {
         least = missed;
@@ -372,11 +358,9 @@ export namespace StrikingRoll {
         HumanHand.offset(context.body, tool.side, "grip").point,
       ),
     );
-    const resolution: IAutoMoviePoseResolution.Getter =
-      prepareHumanPoseResolution();
     const distance: number = AutoMovieEngineVector3.distance(
       wrist,
-      shoulder(context, tool.side, posture, resolution),
+      shoulder(context, tool.side, posture),
     );
     const limit: number =
       context.body.measure.upperArm + context.body.measure.forearm;
@@ -395,7 +379,6 @@ export namespace StrikingRoll {
       frame,
       back,
       posture,
-      resolution,
     );
     if (missed > MISS)
       throw new AutoMovieMotionHumanRefusal({
@@ -415,13 +398,11 @@ export namespace StrikingRoll {
     context: Pick<IAutoMovieMotionHumanActionContext, "body">,
     side: AutoMovieHumanSide,
     posture: IAutoMovieMotionHumanPosture,
-    resolution?: IAutoMoviePoseResolution.ISource,
   ): IAutoMovieVector3 {
     return resolveHumanTrunk(
       context.body,
       posture,
       undefined,
-      resolution,
       SHOULDERS[side],
     ).get(`${side}UpperArm`)!.worldPosition;
   }

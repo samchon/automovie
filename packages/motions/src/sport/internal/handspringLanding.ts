@@ -1,7 +1,7 @@
 import { AutoMovieEngineVector3, AutoMovieEngineMotionSampling } from "@automovie/engine";
 import type {
-  AutoMovieHumanSide,
   AutoMovieHumanoidBone,
+  AutoMovieHumanSide,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanHandspring,
@@ -30,7 +30,6 @@ export function handspringLanding(
   input: IHandspringLanding,
 ): (
   seconds: number,
-  resolution?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[2],
 ) => IAutoMovieMotionHumanPosture {
   const {
     body,
@@ -51,7 +50,7 @@ export function handspringLanding(
   // touchdown's velocity out to the standing place over them.
   const touched: IAutoMovieMotionHumanPosture = flying(flight);
   const shown: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
-    StrikingBody.trunk(body, touched, undefined, footBones);
+    StrikingBody.trunk(body, touched, footBones);
   const landed: Record<AutoMovieHumanSide, IAutoMovieVector3> = {
     left: shown.get("leftFoot")!.worldPosition,
     right: shown.get("rightFoot")!.worldPosition,
@@ -101,7 +100,6 @@ export function handspringLanding(
   const span: number = JUMP_ABSORB + JUMP_RISE;
   return (
     t: number,
-    resolution?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[2],
   ): IAutoMovieMotionHumanPosture => {
     const u: number = ease(t / span);
     const root: IAutoMovieVector3 = AutoMovieEngineVector3.add(
@@ -127,7 +125,6 @@ export function handspringLanding(
         limbs,
       },
       undefined,
-      resolution,
     );
   };
 }

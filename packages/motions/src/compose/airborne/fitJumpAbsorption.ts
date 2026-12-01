@@ -4,11 +4,9 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
   IAutoMovieVector3,
-  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanSignature } from "../../audit/AutoMovieMotionHumanSignature";
-import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { jumpGroundPosture } from "./jumpGroundPosture";
 import { jumpState } from "./jumpState";
 import { AutoMovieMotionHumanAuditLimits } from "../../audit/internal/AutoMovieMotionHumanAuditLimits";
@@ -48,7 +46,6 @@ export function fitJumpAbsorption(
   demand: (
     root: IAutoMovieVector3,
     elapsed: number,
-    read: IAutoMoviePoseResolution.Getter,
   ) => IAutoMovieMotionHumanPosture,
 ): IFitJumpAbsorptionPath {
   const limit: number = AutoMovieMotionHumanAuditLimits.jump;
@@ -56,9 +53,6 @@ export function fitJumpAbsorption(
   const span: number = stood.y - absorbed.y;
   const authored: IFitJumpAbsorptionPath = { root: absorbed, acceleration: 0 };
   if (span <= 0 || seconds <= 0) return authored;
-
-  const read: IAutoMoviePoseResolution.Getter =
-    prepareHumanPoseResolution();
   const projection: IAutoMovieMotionHumanPosture.Projection =
     body.projection;
   const legs: IHumanPoseBones =
@@ -100,12 +94,11 @@ export function fitJumpAbsorption(
     for (const t of times) {
       const posed: IJumpStateState = jumpState(
         body,
-        jumpGroundPosture(body, demand(path(t), t, read), "landing", read),
+        jumpGroundPosture(body, demand(path(t), t), "landing"),
         legs,
-        read,
         projection,
       );
-      const placed: ReturnType<typeof bones> = bones(posed.pose, read());
+      const placed: ReturnType<typeof bones> = bones(posed.pose);
       for (const side of ["left", "right"] as const) {
         const sole: IAutoMovieMotionHumanFoot.ISocket[] = humanFootSockets(
           body,

@@ -88,7 +88,6 @@ export function prepareStand(
       posture: (
         seconds,
         channels,
-        resolution,
         projection,
       ): IAutoMovieMotionHumanPosture => {
         const written: IAutoMovieMotionHumanPosture = write(seconds);
@@ -97,7 +96,7 @@ export function prepareStand(
             !channels.includes("leftArm") &&
             !channels.includes("rightArm"))
           ? written
-          : HumanArmSwing(context.body, written, SIDES, resolution, projection);
+          : HumanArmSwing(context.body, written, SIDES, projection);
       },
     };
   };

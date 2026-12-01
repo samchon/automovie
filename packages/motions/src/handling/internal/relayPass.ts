@@ -6,9 +6,10 @@ import {
 } from "@automovie/engine";
 import type {
   AutoMovieHumanLimb,
-  AutoMovieHumanSide,
   AutoMovieHumanoidBone,
+  AutoMovieHumanSide,
   AutoMovieMotionHumanActionKey,
+  AutoMovieMotionHumanChannel,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionLaw,
   IAutoMovieMotionHumanActionPlan,
@@ -228,7 +229,6 @@ export namespace relayPass {
     function goal(
       posture: IAutoMovieMotionHumanPosture,
       t: number,
-      resolution?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[2],
     ): IAutoMovieMotionHumanArmTarget.ISided {
       const frame: IHumanFramePrepared = humanFramePrepare({
         origin: { x: 0, y: 0, z: 0 },
@@ -241,7 +241,6 @@ export namespace relayPass {
         body,
         posture,
         undefined,
-        resolution,
         shoulderBones,
       ).get(`${side}UpperArm`)!.worldPosition;
       const arm: number = body.measure.upperArm + body.measure.forearm;
@@ -326,7 +325,6 @@ export namespace relayPass {
         body,
         passing,
         undefined,
-        undefined,
         shoulderBones,
       ).get(`${side}UpperArm`)!.worldPosition;
       const arm: number = body.measure.upperArm + body.measure.forearm;
@@ -374,15 +372,13 @@ export namespace relayPass {
         : {}),
       posture: (
         seconds: number,
-        _channels?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[1],
-        resolution?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[2],
-        projection?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[3],
+        _channels?: readonly AutoMovieMotionHumanChannel[],
+        projection?: IAutoMovieMotionHumanPosture.Projection,
       ): IAutoMovieMotionHumanPosture => {
         const t: number = Math.min(duration, Math.max(0, seconds));
         const posture: IAutoMovieMotionHumanPosture = base.posture(
           t,
           undefined,
-          resolution,
           projection,
         );
         const w: number = weight(t);
@@ -390,7 +386,7 @@ export namespace relayPass {
         const reaching: IAutoMovieMotionHumanPosture = handGoals(
           body,
           posture,
-          [goal(posture, t, resolution)],
+          [goal(posture, t)],
         );
         if (w >= 1) return reaching;
         const a: number[] = (t < at ? into : out)(t);
@@ -402,7 +398,6 @@ export namespace relayPass {
         return carrier.carry(
           t,
           { posture: reaching, sides: [side], held: { [side]: run }, share: w },
-          resolution,
           projection,
         );
       },

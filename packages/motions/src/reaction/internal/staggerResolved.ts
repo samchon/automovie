@@ -46,7 +46,6 @@ export function staggerResolved(
           assembled,
           undefined,
           undefined,
-          undefined,
           { assembled: true, incumbents: before },
         );
       knots[index] = { assembled, seeded };
@@ -54,7 +53,6 @@ export function staggerResolved(
         body,
         posture,
         ["left", "right"],
-        undefined,
         undefined,
         seeded.pose,
       );
@@ -78,7 +76,7 @@ export function staggerResolved(
       if (knot === undefined) return humanBalanceCentre(body, posture);
       const pose: IAutoMovieMotionHumanResolveHumanPosture.ISeeded["pose"] =
         fitHumanPosture(body, deriveHumanPosture(body, knot.assembled, posture), {}).pose;
-      return humanBalanceCentre(body, posture, undefined, undefined, pose);
+      return humanBalanceCentre(body, posture, undefined, pose);
     },
   };
 }

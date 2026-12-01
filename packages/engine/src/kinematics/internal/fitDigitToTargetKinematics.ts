@@ -9,6 +9,7 @@ import type {
   IAutoMovieJointRotationFrame,
   IAutoMoviePose,
   IAutoMovieResolvedBone,
+  IAutoMovieSkeletonPoseResolution,
   IAutoMovieSkeletonTopology,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -25,9 +26,6 @@ import { descendDigitTasks } from "./descendDigitTasks";
 import {
   indexSkeletonTopologyKinematics,
 } from "./indexSkeletonTopologyKinematics";
-import type {
-  prepareSkeletonPoseResolutionSkeletonPose,
-} from "./prepareSkeletonPoseResolutionSkeletonPose";
 import { resolvePoseKinematics } from "./resolvePoseKinematics";
 
 /*
@@ -106,7 +104,7 @@ export function fitDigitToTargetKinematics(
   const topology: IAutoMovieSkeletonTopology =
     input.topology ?? indexSkeletonTopologyKinematics(input.skeleton);
   let fixedPose:
-    | ReturnType<prepareSkeletonPoseResolutionSkeletonPose.IRig["preparePose"]>
+    | IAutoMovieSkeletonPoseResolution.IOverlayReader
     | undefined;
   const requested: ReadonlySet<AutoMovieHumanoidBone> = new Set([
     input.effector.bone,

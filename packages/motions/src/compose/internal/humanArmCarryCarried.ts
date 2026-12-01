@@ -9,13 +9,11 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrimitive,
   IAutoMovieQuaternion,
-  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanArmSwing } from "../../posture/internal/HumanArmSwing";
 import { HumanHandAttitude } from "../../posture/internal/HumanHandAttitude";
 import { poseBones } from "../../posture/internal/poseBones";
-import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { humanArmChainContinued } from "./AutoMovieMotionHumanArmChain";
 import { humanArmFollowFollower } from "./AutoMovieMotionHumanArmFollow";
@@ -216,14 +214,13 @@ export function humanArmCarryCarried(
   function goaled(
     at: IAutoMovieMotionHumanPosture,
     t: number,
-    resolution?: IAutoMoviePoseResolution.ISource,
     projector?: IAutoMovieMotionHumanPosture.Projection | undefined,
   ): IAutoMovieMotionHumanPosture {
     return {
       ...at,
       limbs: {
         ...at.limbs,
-        [limb]: props.goal(at, t, resolution, projector),
+        [limb]: props.goal(at, t, projector),
       },
     };
   }
@@ -232,14 +229,12 @@ export function humanArmCarryCarried(
   function input(
     at: IAutoMovieMotionHumanPosture,
     t: number,
-    resolution?: IAutoMoviePoseResolution.ISource,
     projector?: IAutoMovieMotionHumanPosture.Projection | undefined,
   ): IHumanArmJointTrajectoryInput {
     const weight: number = props.weight(t);
     const aimed: IAutoMovieMotionHumanPosture = goaled(
       at,
       t,
-      resolution,
       projector,
     );
     return {
@@ -320,7 +315,6 @@ export function humanArmCarryCarried(
       posture: IAutoMovieMotionHumanPosture,
       seconds: number,
       before?: (seconds: number) => IAutoMovieMotionHumanPosture,
-      source?: IAutoMoviePoseResolution.ISource,
       projection?: IAutoMovieMotionHumanPosture.Projection | undefined,
     ): IAutoMovieMotionHumanPosture => {
       const weight: number = props.weight(seconds);
@@ -361,7 +355,6 @@ export function humanArmCarryCarried(
         const carried: IHumanArmJointTrajectoryInput = input(
           posture,
           seconds,
-          source,
           projection,
         );
         out =
@@ -372,7 +365,6 @@ export function humanArmCarryCarried(
                 carried.held,
                 carried.share,
                 undefined,
-                source,
                 projection,
               )
             : trajectory(seconds, carried.posture, carried.share);
@@ -386,7 +378,6 @@ export function humanArmCarryCarried(
           props.body,
           out,
           [props.side],
-          source,
           projection,
           undefined,
           handed ?? humanArmCarryHungEntering(props, so(props.from)),
@@ -402,13 +393,10 @@ export function humanArmCarryCarried(
       // Wrist attitude can then track only within the wrist's own range.
       const requested: ReadonlySet<AutoMovieHumanoidBone> =
         new Set<AutoMovieHumanoidBone>([`${props.side}Hand`]);
-      const resolution: IAutoMoviePoseResolution.Getter =
-        prepareHumanPoseResolution(source);
       function hand(at: IAutoMovieMotionHumanPosture): IAutoMovieQuaternion {
         return poseBones(
           props.body,
-          resolveHumanPosture(props.body, at, undefined, undefined, resolution, requested).pose,
-          resolution(),
+          resolveHumanPosture(props.body, at, undefined, undefined, requested).pose,
           requested,
         ).get(`${props.side}Hand`)!.worldRotation;
       }
@@ -418,7 +406,7 @@ export function humanArmCarryCarried(
             ...posture,
             limbs: {
               ...posture.limbs,
-              [limb]: props.goal(posture, seconds, resolution, projection),
+              [limb]: props.goal(posture, seconds, projection),
             },
           };
       return HumanHandAttitude.held(
@@ -436,14 +424,12 @@ export function humanArmCarryCarried(
               { [props.side]: props.rest },
               0,
               undefined,
-              resolution,
               projection,
             ),
           ),
           hand(ended),
           weight,
         ),
-        resolution,
         projection,
         onPlan,
       );

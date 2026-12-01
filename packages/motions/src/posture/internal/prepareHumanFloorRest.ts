@@ -4,10 +4,7 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieResolvedBone,
   IAutoMovieVector3,
-  IAutoMoviePoseResolution,
 } from "@automovie/interface";
-
-import { prepareHumanPoseResolution } from "./prepareHumanPoseResolution";
 import { resolveHumanPosture } from "./resolveHumanPosture";
 import { preparePoseBones } from "./preparePoseBones";
 import type { IHumanPoseBones } from "./IHumanPoseBones";
@@ -37,7 +34,6 @@ export function prepareHumanFloorRest(
   pivot?: AutoMovieHumanoidBone,
 ): (
   posture: IAutoMovieMotionHumanPosture,
-  resolution?: IAutoMoviePoseResolution.ISource,
   projection?: IAutoMovieMotionHumanPosture.Projection,
 ) => IPrepareHumanFloorRestRest {
   const requested: Set<AutoMovieHumanoidBone> = new Set(
@@ -52,18 +48,14 @@ export function prepareHumanFloorRest(
     prepareHumanColliderMinima(body);
   return (
     posture: IAutoMovieMotionHumanPosture,
-    resolution?: IAutoMoviePoseResolution.ISource,
     projection?: IAutoMovieMotionHumanPosture.Projection,
   ): IPrepareHumanFloorRestRest => {
-    const read: IAutoMoviePoseResolution.Getter =
-      prepareHumanPoseResolution(resolution);
     const lifted: IAutoMovieMotionHumanPosture = {
       ...posture,
       root: { ...posture.root, y: 0 },
     };
     const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = frames(
-      resolveHumanPosture(body, lifted, undefined, undefined, read).pose,
-      read(),
+      resolveHumanPosture(body, lifted, undefined, undefined).pose,
     );
     const floor: number = -minimum(bones)[0]!;
     if (pivot === undefined) return { floor };

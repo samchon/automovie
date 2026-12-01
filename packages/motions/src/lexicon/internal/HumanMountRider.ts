@@ -14,7 +14,6 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
-  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
@@ -185,8 +184,6 @@ export namespace HumanMountRider {
    * Parameter share: 0 where the joints hold the hand to 1 holding.
    * Parameter closed: The finger joints of the hand closed on the grip; none leaves
    * the fingers as they are.
-   * Parameter resolution: Optional exact FK reader or lazy supplier borrowed only
-   * for this synchronous partial hold.
    * Parameter projection: Optional genuine same-body ROM metadata projector
    * borrowed from this same operation.
    * Returns: The arm's goal and the hand's finger joints.
@@ -198,7 +195,6 @@ export namespace HumanMountRider {
     grip: IAutoMovieMotionHumanMountRider.IHoldGrip,
     share: number,
     closed: IAutoMovieMotionHumanPosture["joints"],
-    resolution?: IAutoMoviePoseResolution.ISource,
     projection?: IAutoMovieMotionHumanPosture.Projection,
   ): IAutoMovieMotionHumanMountRider.IHoldResult {
     return held(
@@ -213,7 +209,6 @@ export namespace HumanMountRider {
           body,
           posture,
           FREE_HAND[side],
-          resolution,
           projection,
         ).get(`${side}Hand`)!,
     );

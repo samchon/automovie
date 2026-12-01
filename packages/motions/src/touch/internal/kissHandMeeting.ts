@@ -18,7 +18,6 @@ import type {
   IAutoMovieMotionMeetingRole,
   IAutoMovieMotionMeetingTiming,
   IAutoMovieVector3,
-  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
 import { humanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
@@ -33,7 +32,6 @@ import { touchPrimitive } from "../../compose/internal/touchPrimitive";
 import { solveHumanTrunkRegion } from "../../compose/internal/solveHumanTrunkRegion";
 import type { IHumanTrunkSurface } from "../../compose/internal/IHumanTrunkSurface";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { kissBody } from "./kissBody";
 import { kissPitch } from "./kissPitch";
 import { touchReach } from "./touchReach";
@@ -247,8 +245,6 @@ export namespace kissHandMeeting {
         rotation: kisser.bones.get("rightFoot")!.worldRotation,
       },
     };
-    const read: IAutoMoviePoseResolution.Getter =
-      prepareHumanPoseResolution();
     function placed(pitch: number): IHumanTrunkSurface {
       return solveHumanTrunkRegion({ body: kisser.body, posture: kissBody(
           kisser.body,

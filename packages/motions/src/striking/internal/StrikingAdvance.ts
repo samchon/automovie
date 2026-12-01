@@ -4,6 +4,7 @@ import {
 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
+  AutoMovieMotionHumanChannel,
   IAutoMovieMotionClock,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
@@ -14,7 +15,6 @@ import type {
   IAutoMovieMotionHumanStrikingAdvance,
   IAutoMovieQuaternion,
   IAutoMovieVector3,
-  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
 import { humanBaseUnder } from "../../compose/internal/humanBaseUnder";
@@ -127,8 +127,7 @@ export namespace StrikingAdvance {
       contacts: plants(lead, clock, stroke.stay),
       posture: (
         seconds: number,
-        _channels?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[1],
-        resolution?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[2],
+        _channels?: readonly AutoMovieMotionHumanChannel[],
       ): IAutoMovieMotionHumanPosture => {
         const going: number = out(seconds);
         const coming: number = back(seconds);
@@ -142,7 +141,6 @@ export namespace StrikingAdvance {
           stroke.line,
           length * along,
           swinging ? lift * 4 * u * (1 - u) : null,
-          resolution,
         );
       },
     };
@@ -157,8 +155,6 @@ export namespace StrikingAdvance {
    * Parameter line: The world horizontal travel direction.
    * Parameter along: Metres of lead-foot travel.
    * Parameter raised: Swinging foot height in metres, or null when planted.
-   * Parameter resolution: Optional exact FK source borrowed only for this
-   * synchronous same-body evaluation.
    * Returns: The original carried and lowered posture with both actual leg
    * goals.
    */
@@ -168,7 +164,6 @@ export namespace StrikingAdvance {
     line: IAutoMovieVector3,
     along: number,
     raised: number | null,
-    resolution?: IAutoMoviePoseResolution.ISource,
   ): IAutoMovieMotionHumanPosture {
     const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
     const rear: AutoMovieHumanSide = lead === "left" ? "right" : "left";
@@ -215,7 +210,6 @@ export namespace StrikingAdvance {
         },
       },
       HUMAN_POSTURE_KNEE,
-      resolution,
     );
   }
 

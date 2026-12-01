@@ -9,7 +9,6 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanQuadraticProgram,
   IAutoMovieMotionHumanSequentialConvex,
-  IAutoMoviePoseResolution,
   IAutoMovieResolvedBone,
 } from "@automovie/interface";
 
@@ -96,7 +95,6 @@ export function readHumanCarriedCouplingFit(
     sameStance?: HumanCarriedCouplingFitBones,
     keyBones?: ((
   posture: IAutoMovieMotionHumanPosture,
-  resolution?: IAutoMoviePoseResolution.ISource,
   joints?: IAutoMovieMotionHumanPosture["joints"],
 ) => Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone>),
   ): IHumanCarriedCouplingFitRead {
@@ -149,7 +147,6 @@ export function readHumanCarriedCouplingFit(
   }
   const keyBones: ((
   posture: IAutoMovieMotionHumanPosture,
-  resolution?: IAutoMoviePoseResolution.ISource,
   joints?: IAutoMovieMotionHumanPosture["joints"],
 ) => Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone>) =
     prepareHumanTrunkResolve(borne, observed);

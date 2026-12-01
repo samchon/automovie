@@ -9,10 +9,7 @@ import type {
   IAutoMovieMotionHumanStandUpright,
   IAutoMovieResolveCenterOfMass,
   IAutoMovieVector3,
-  IAutoMoviePoseResolution,
 } from "@automovie/interface";
-
-import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { jumpEndpoints } from "./jumpEndpoints";
 import { jumpLanding } from "./jumpLanding";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
@@ -63,16 +60,14 @@ export function jumpCapture(scope: IJumpCaptureScope): IJumpCaptureCapture {
     massBones,
   );
   const { takeoff: comT, landing: comL }: IPlan = ((): IPlanResult => {
-    const read: IAutoMoviePoseResolution.Getter =
-      prepareHumanPoseResolution();
     return {
       takeoff: AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassPlace(
         model,
-        readMassBones(startState.pose, read()),
+        readMassBones(startState.pose),
       ),
       landing: AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassPlace(
         model,
-        readMassBones(endState.pose, read()),
+        readMassBones(endState.pose),
       ),
     };
   })();
@@ -120,7 +115,7 @@ export function jumpCapture(scope: IJumpCaptureScope): IJumpCaptureCapture {
   );
   const caughtCentre: IAutoMovieVector3 = AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassPlace(
     model,
-    readMassBones(caughtEnds.end.pose, prepareHumanPoseResolution()()),
+    readMassBones(caughtEnds.end.pose),
   );
   const { vy, T, launch, land }: IJumpFlightFlight = jumpFlightSolve(
     comT,

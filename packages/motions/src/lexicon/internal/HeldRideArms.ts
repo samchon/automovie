@@ -42,7 +42,6 @@ export function HeldRideArms(
     const shown: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
       context.body,
       context.entry.pose,
-      undefined,
       chain,
     );
     const wrist: IAutoMovieResolvedBone = shown.get(`${side}Hand`)!;

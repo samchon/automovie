@@ -13,11 +13,9 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
-  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
 import { lowerHumanPosture } from "../../posture/internal/lowerHumanPosture";
-import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { HUMAN_ARM_TRAJECTORY_STEP } from "../internal/HUMAN_ARM_TRAJECTORY_STEP";
 import { prepareSupportHeldFrames } from "./prepareSupportHeldFrames";
 import { prepareSupportHeldLegs } from "./prepareSupportHeldLegs";
@@ -83,7 +81,6 @@ export function prepareSupportInterval(
   bind?: PrepareSupportIntervalMaterial,
   floor: (
   posture: IAutoMovieMotionHumanPosture,
-  resolution?: IAutoMoviePoseResolution.ISource,
   projection?: IAutoMovieMotionHumanPosture.Projection,
 ) => number = humanFloorRestHeight(body),
 ): ISupportInterval {
@@ -148,7 +145,6 @@ export function prepareSupportInterval(
     write: (
       w: number,
       seconds: number,
-      resolution?: IAutoMoviePoseResolution.ISource,
       projection?: IAutoMovieMotionHumanPosture.Projection,
     ): IAutoMovieMotionHumanPosture =>
       stationary ??
@@ -159,7 +155,6 @@ export function prepareSupportInterval(
         prepared,
         w,
         seconds,
-        resolution,
         projection,
       }),
   };
@@ -183,13 +178,11 @@ function observedPoint(
  */
 function pinnedInterval(input: IPinnedIntervalInput): IPrepared {
   const { body, a, b, place, pin, limbs, posed, targets } = input;
-  const read: IAutoMoviePoseResolution.Getter = prepareHumanPoseResolution();
   const project: IAutoMovieMotionHumanPosture.Projection = body.projection;
   const aimed: Point =
     targets === undefined ? observedPoint(place, pin) : targets[0];
   const point: (
     posture: IAutoMovieMotionHumanPosture,
-    resolution?: IAutoMoviePoseResolution.ISource,
     projection?: IAutoMovieMotionHumanPosture.Projection,
   ) => IAutoMovieVector3[] = prepareSupportContactPoints(body, [
     { contact: pin, at: aimed },
@@ -221,8 +214,8 @@ function pinnedInterval(input: IPinnedIntervalInput): IPrepared {
   const fixed: IPrepareSupportIntervalFixed = {
     point: retainedPoint(
       [
-        point(a.posture, read, project)[0]!,
-        point(b.posture, read, project)[0]!,
+        point(a.posture, project)[0]!,
+        point(b.posture, project)[0]!,
       ],
       material(bound[0]),
     ),
@@ -241,7 +234,6 @@ function pinnedInterval(input: IPinnedIntervalInput): IPrepared {
             _contact: IAutoMovieMotionHumanSupport.IContact,
             index: number,
           ): Point => targets[index + 1]!,
-      read,
       project,
       input.socket,
     );
@@ -272,8 +264,8 @@ function pinnedInterval(input: IPinnedIntervalInput): IPrepared {
   // floor; the bound is theirs carried between them, so the trajectory meets
   // each key as it is instead of lifting it at its instant.
   const reach: readonly [number, number] = [
-    Math.min(0, chains.lowest(a.posture, read, project)),
-    Math.min(0, chains.lowest(b.posture, read, project)),
+    Math.min(0, chains.lowest(a.posture, project)),
+    Math.min(0, chains.lowest(b.posture, project)),
   ];
   // The held legs' fits at the interval's two ends, swept once each; every
   // fit between them continues the fit from their swivels carried by the
@@ -283,13 +275,11 @@ function pinnedInterval(input: IPinnedIntervalInput): IPrepared {
     IAutoMovieMotionHumanResolveHumanPosture.INear,
   ] = [
     chains.seeds(
-      placed(posed, pinned, 0, a.seconds, read, project),
-      read,
+      placed(posed, pinned, 0, a.seconds, project),
       project,
     ),
     chains.seeds(
-      placed(posed, pinned, 1, b.seconds, read, project),
-      read,
+      placed(posed, pinned, 1, b.seconds, project),
       project,
     ),
   ];
@@ -309,7 +299,6 @@ function pinnedInterval(input: IPinnedIntervalInput): IPrepared {
           swivels,
           share,
           seconds: a.seconds + share * input.span,
-          read,
           project,
         }),
     ),
@@ -322,7 +311,7 @@ function pinnedInterval(input: IPinnedIntervalInput): IPrepared {
  * what they still sink, at most LIFTS times.
  */
 function liftedRoot(input: ILiftedRootInput): number {
-  const { pinned, chains, reach, swivels, read, project } = input;
+  const { pinned, chains, reach, swivels, project } = input;
   // Material travels on the action clock, not on the eased pose share.
   const s: number =
     pinned.sites.length === 0
@@ -333,7 +322,6 @@ function liftedRoot(input: ILiftedRootInput): number {
     pinned,
     s,
     input.seconds,
-    read,
     project,
   );
   const near: IAutoMovieMotionHumanResolveHumanPosture.INear = chains.between(
@@ -344,7 +332,7 @@ function liftedRoot(input: ILiftedRootInput): number {
   const allowed: number = reach[0] + (reach[1] - reach[0]) * s;
   let lifted: IAutoMovieMotionHumanPosture = start;
   for (let pass: number = 0; pass < LIFTS; ++pass) {
-    const low: number = chains.lowest(lifted, read, project, near);
+    const low: number = chains.lowest(lifted, project, near);
     if (low >= allowed - SINK) break;
     lifted = {
       ...lifted,
@@ -363,9 +351,6 @@ function writtenInterval(
   input: IWrittenIntervalInput,
 ): IAutoMovieMotionHumanPosture {
   const { posed, prepared, w, seconds } = input;
-  const read: IAutoMoviePoseResolution.Getter = prepareHumanPoseResolution(
-    input.resolution,
-  );
   const project: IAutoMovieMotionHumanPosture.Projection =
     input.projection ?? posed.body.projection;
   if (prepared.pinned === undefined) {
@@ -374,7 +359,7 @@ function writtenInterval(
       ...shaped,
       root: {
         ...shaped.root,
-        y: Math.max(shaped.root.y, posed.floor(shaped, read, project)),
+        y: Math.max(shaped.root.y, posed.floor(shaped, project)),
       },
     };
   }
@@ -383,7 +368,6 @@ function writtenInterval(
     prepared.pinned,
     w,
     seconds,
-    read,
     project,
   );
   return prepared.lifts === undefined
@@ -428,7 +412,6 @@ export type PrepareSupportIntervalMaterial = (
  * Parameter pinned: The prepared pin points and held frames.
  * Parameter s: The interval's eased pose share.
  * Parameter seconds: The local action second for the retained material.
- * Parameter read: The FK reader.
  * Parameter project: The ROM projection.
  * Returns: The bounded posture.
  */
@@ -437,17 +420,16 @@ function placed(
   pinned: IPinned,
   s: number,
   seconds: number,
-  read: IAutoMoviePoseResolution.Getter,
   project: IAutoMovieMotionHumanPosture.Projection,
 ): IAutoMovieMotionHumanPosture {
   const blended: IAutoMovieMotionHumanPosture = posed.blend(s);
   const fused: ISupportPinFloor | undefined =
     project === posed.body.projection
-      ? pinned.fixed.pinFloor(blended, read, project)
+      ? pinned.fixed.pinFloor(blended, project)
       : undefined;
   const now: IAutoMovieVector3 =
     fused === undefined
-      ? pinned.fixed.originalPoint(blended, read, project)[0]!
+      ? pinned.fixed.originalPoint(blended, project)[0]!
       : fused.point;
   const sites: readonly IAutoMovieRigidTransform[] =
     pinned.sites.length === 0
@@ -468,12 +450,12 @@ function placed(
   // The hand pin can carry the hip above a raised foot's reachable
   // height between keys. Retain the target and limit the hip first.
   const reachable: IAutoMovieMotionHumanPosture = pinned.elevatedFoot
-    ? lowerHumanPosture(posed.body, moved, undefined, read)
+    ? lowerHumanPosture(posed.body, moved, undefined)
     : moved;
   const low: number =
     reachable === moved
-      ? (fused?.floor ?? posed.floor(moved, read, project))
-      : posed.floor(reachable, read, project);
+      ? (fused?.floor ?? posed.floor(moved, project))
+      : posed.floor(reachable, project);
   return {
     ...reachable,
     root: { ...reachable.root, y: Math.max(reachable.root.y, low) },
@@ -675,7 +657,6 @@ interface IPosed {
    */
   floor: (
   posture: IAutoMovieMotionHumanPosture,
-  resolution?: IAutoMoviePoseResolution.ISource,
   projection?: IAutoMovieMotionHumanPosture.Projection,
 ) => number;
 }
@@ -724,12 +705,10 @@ interface IPrepareSupportIntervalFixed {
   point: IPoint;
   originalPoint: (
   posture: IAutoMovieMotionHumanPosture,
-  resolution?: IAutoMoviePoseResolution.ISource,
   projection?: IAutoMovieMotionHumanPosture.Projection,
 ) => IAutoMovieVector3[];
   pinFloor: (
     posture: IAutoMovieMotionHumanPosture,
-    resolution: IAutoMoviePoseResolution.Getter,
     projection: IAutoMovieMotionHumanPosture.Projection,
   ) => ISupportPinFloor;
 }
@@ -857,7 +836,6 @@ interface ILiftedRootInput {
    * The action second at that share.
    */
   seconds: number;
-  read: IAutoMoviePoseResolution.Getter;
   project: IAutoMovieMotionHumanPosture.Projection;
 }
 
@@ -887,6 +865,5 @@ interface IWrittenIntervalInput {
    * The action second.
    */
   seconds: number;
-  resolution?: IAutoMoviePoseResolution.ISource;
   projection?: IAutoMovieMotionHumanPosture.Projection;
 }

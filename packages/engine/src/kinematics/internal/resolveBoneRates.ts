@@ -1,7 +1,7 @@
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieBone,
   IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieSkeletonTopology,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -9,7 +9,7 @@ import type {
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import type { AutoMovieEngineKinematicsTypes } from "../AutoMovieEngineKinematicsTypes";
-import { AutoMovieEngineSkeletonRootParent } from "../AutoMovieEngineSkeletonRootParent";
+import { AutoMovieEngineBoneIndex } from "../AutoMovieEngineBoneIndex";
 
 /*
  * Propagate declared instantaneous local rotation rates through native FK.
@@ -29,34 +29,34 @@ import { AutoMovieEngineSkeletonRootParent } from "../AutoMovieEngineSkeletonRoo
  * scaled/transformed bone snapshot needs a different derivative producer.
  * Missing ancestors/rates return undefined so the owner
  * can retain its generic sampled path. Inputs are read without modification;
- * the successful map and every velocity record are fresh and caller-owned.
+ * the successful array, by bone index, and every velocity record are fresh and
+ * caller-owned.
  */
 export function resolveBoneRates(
   topology: IAutoMovieSkeletonTopology,
-  bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
-  localBodyAngularRates: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieVector3>,
+  bones: IAutoMovieResolvedBones,
+  localBodyAngularRates: readonly (IAutoMovieVector3 | undefined)[],
   root: AutoMovieEngineKinematicsTypes.IAutoMovieEngineKinematicsRootRate,
 ):
-  | Map<
-      AutoMovieHumanoidBone,
-      AutoMovieEngineKinematicsTypes.IAutoMovieEngineKinematicsBoneRate
-    >
+  | (
+      | AutoMovieEngineKinematicsTypes.IAutoMovieEngineKinematicsBoneRate
+      | undefined
+    )[]
   | undefined {
-  const resolved: Map<
-    AutoMovieHumanoidBone,
-    AutoMovieEngineKinematicsTypes.IAutoMovieEngineKinematicsBoneRate
-  > = new Map();
+  const resolved: (
+    | AutoMovieEngineKinematicsTypes.IAutoMovieEngineKinematicsBoneRate
+    | undefined
+  )[] = [];
   function walk(
     definition: IAutoMovieBone,
     parentPosition: IAutoMovieVector3,
     parentRate: AutoMovieEngineKinematicsTypes.IAutoMovieEngineKinematicsBoneRate,
   ): boolean {
-    const bone: IAutoMovieResolvedBone | undefined = bones.get(definition.bone);
+    const index: number = AutoMovieEngineBoneIndex[definition.bone];
+    const bone: IAutoMovieResolvedBone | undefined = bones[index];
     if (bone === undefined) return true;
 
-    const local: IAutoMovieVector3 | undefined = localBodyAngularRates.get(
-      definition.bone,
-    );
+    const local: IAutoMovieVector3 | undefined = localBodyAngularRates[index];
     if (local === undefined || bone.bone !== definition.bone) return false;
 
     // A fixed offset moves with the parent only. The child's own rotation
@@ -79,18 +79,25 @@ export function resolveBoneRates(
 
     const rate: AutoMovieEngineKinematicsTypes.IAutoMovieEngineKinematicsBoneRate =
       { linear, angular };
-    resolved.set(definition.bone, rate);
-    for (const child of topology.childrenByParent.get(definition.bone) ?? [])
+    resolved[index] = rate;
+    for (const child of topology.children[index] ?? [])
       if (!walk(child, bone.worldPosition, rate)) return false;
     return true;
   }
 
-  for (const definition of topology.childrenByParent.get(
-    AutoMovieEngineSkeletonRootParent,
-  ) ?? [])
+  for (const definition of topology.roots)
     if (!walk(definition, root.position, root)) return undefined;
 
   // A supplied descendant below a missing ancestor or a detached subtree was
   // never visited and cannot receive an inferred parent rate.
-  return resolved.size === bones.size ? resolved : undefined;
+  return countDefined(resolved) === countDefined(bones) ? resolved : undefined;
+}
+
+/*
+ * The bones a table by bone index holds.
+ */
+function countDefined(table: readonly (object | undefined)[]): number {
+  let count: number = 0;
+  for (const bone of table) if (bone !== undefined) ++count;
+  return count;
 }

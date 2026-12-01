@@ -4,8 +4,8 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
-  AutoMovieHumanSide,
   AutoMovieHumanoidBone,
+  AutoMovieHumanSide,
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
@@ -64,7 +64,6 @@ export function pickUpPostureLeaned(
   const initial: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
     context.body,
     context.entry.pose,
-    undefined,
     requested,
   );
   // Reach probes read only the trunk, so hand-rest goals belong to actual
@@ -72,7 +71,6 @@ export function pickUpPostureLeaned(
   function leanBody(
     posture: IAutoMovieMotionHumanPosture,
     pitch: number,
-    resolution?: IFK,
   ): IAutoMovieMotionHumanPosture {
     if (pitch <= 0) return posture;
     const socket: IAutoMovieVector3 = seated.socket(context.body, posture);
@@ -91,13 +89,11 @@ export function pickUpPostureLeaned(
         joints: tilt.joints,
       },
       undefined,
-      resolution,
     );
   }
   const lower: pickUpPosture.IStance["lower"] = (
     posture: IAutoMovieMotionHumanPosture,
     share: number,
-    resolution?: IFK,
     projection?: IROM,
   ): IAutoMovieMotionHumanPosture => {
     const angle: number = pitch * share;
@@ -105,7 +101,6 @@ export function pickUpPostureLeaned(
     const leant: IAutoMovieMotionHumanPosture = leanBody(
       posture,
       angle,
-      resolution,
     );
     if (
       context.entry.holds[free] !== undefined ||
@@ -133,7 +128,6 @@ export function pickUpPostureLeaned(
       base.seat?.armrests,
       posture.yaw,
       1,
-      resolution,
       projection,
     );
     // The hand slides forward on the thigh as far as the shoulder has come
@@ -245,10 +239,9 @@ export function pickUpPostureLeaned(
         );
   const at: pickUpPosture.IStance["at"] = (
     share: number,
-    resolution?: IFK,
     projection?: IROM,
   ): IAutoMovieMotionHumanPosture =>
-    lower(entry, share, resolution, projection);
+    lower(entry, share, projection);
   return {
     posture: at(1),
     at,
@@ -270,16 +263,10 @@ type ILeanedLeanBodyTilt = {
 };
 
 /*
- * Optional parent-owned exact FK source for this same current person
- * evaluation.
- */
-type IFK = Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[2];
-
-/*
  * Genuine current-person ROM projection borrowed only by actual solved
  * observations.
  */
-type IROM = Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[3];
+type IROM = IAutoMovieMotionHumanPosture.Projection | undefined;
 
 /*
  * An arm owned by its side of the body.

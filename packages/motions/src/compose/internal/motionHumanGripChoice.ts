@@ -13,7 +13,6 @@ import type {
   IAutoMovieMotionHumanGrasp,
   IAutoMovieMotionHumanHand,
   IAutoMovieMotionHumanPosture,
-  IAutoMoviePoseResolution,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
   IAutoMovieRigidTransform,
@@ -26,7 +25,6 @@ import { HumanGraspSearch } from "./HumanGraspSearch";
 import { HumanGraspUse } from "../../handling/internal/HumanGraspUse";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../posture/internal/HUMAN_ARM_TRAJECTORY_TOLERANCE";
-import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { StrikingRoll } from "../../striking/internal/StrikingRoll";
 import { humanContactFreedom } from "./humanContactFreedom";
@@ -287,9 +285,6 @@ export function motionHumanGripChoice(
           rotation: placed.rotation,
         });
       if (strain === null) return 0;
-      // Only the arm is resolved, as the grasp search resolves it.
-      const resolution: IAutoMoviePoseResolution.Getter =
-        prepareHumanPoseResolution();
       const readArm: IHumanPoseBones = preparePoseBones(
         context.body,
         ARM[props.side],
@@ -311,10 +306,8 @@ export function motionHumanGripChoice(
           },
           undefined,
           undefined,
-          resolution,
           ARM[props.side],
         ).pose,
-        resolution(),
       );
       const lower: IAutoMovieResolvedBone = bones.get(`${props.side}LowerArm`)!;
       sum += strain(

@@ -101,10 +101,8 @@ function plan(context: Context): IAutoMovieMotionHumanActionPlan {
       { ...local, limbs: {} },
       undefined,
       {},
-      undefined,
       HUMAN_BONES_RIGHT_SHOULDER,
     ).pose,
-    undefined,
     HUMAN_BONES_RIGHT_SHOULDER,
   ).get("rightUpperArm")!.worldPosition;
   const upper: number = context.body.measure.upperArm;
@@ -154,7 +152,6 @@ function plan(context: Context): IAutoMovieMotionHumanActionPlan {
   const shown0: IAutoMovieVector3 = poseBones(
     context.body,
     context.entry.pose,
-    undefined,
     HumanLassoData.HAND,
   ).get("rightHand")!.worldPosition;
   const rest: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(

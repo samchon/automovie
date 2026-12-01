@@ -42,7 +42,6 @@ function placeSheet(
     context.body,
     posture,
     undefined,
-    undefined,
     HandToFaceSheetData.SIGHT[side],
   );
   const eyes: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
@@ -185,7 +184,6 @@ export namespace handToFaceSheet {
     const bones: ReturnType<typeof resolveHumanTrunk> = resolveHumanTrunk(
       context.body,
       posture,
-      undefined,
       undefined,
       HandToFaceSheetData.SIGHT[side],
     );

@@ -17,7 +17,6 @@ import type {
   IAutoMovieResolvedBone,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
-  IAutoMoviePoseResolution,
   IAutoMovieMotionHumanResolveHumanPosture,
 } from "@automovie/interface";
 
@@ -27,7 +26,6 @@ import { humanGripFingers } from "../../compose/internal/humanGripFingers";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { poseBones } from "../../posture/internal/poseBones";
-import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { HumanMountRider } from "./HumanMountRider";
 import { HumanRideHands } from "./HumanRideHands";
@@ -207,14 +205,12 @@ function planHumanTendHorse(
     posture(
       at,
       _channels,
-      resolution,
       projection,
     ): IAutoMovieMotionHumanPosture {
       const time: number = Math.max(0, Math.min(seconds, at));
       const stance: IAutoMovieMotionHumanPosture = base.posture(
         time,
         undefined,
-        resolution,
         projection,
       );
       const share: number = timing.closure(time);
@@ -259,7 +255,6 @@ function planHumanTendHorse(
           grip,
           1,
           closures[side] ?? {},
-          resolution,
           projection,
         );
       const fingers: IAutoMovieMotionHumanPosture["joints"] = {
@@ -284,14 +279,11 @@ function planHumanTendHorse(
         joints: { ...stance.joints, ...fingers },
       };
       if (share === 1) {
-        const reader: IAutoMoviePoseResolution.Getter =
-          prepareHumanPoseResolution(resolution);
         const pose: IAutoMovieMotionHumanResolveHumanPosture.ISeeded =
-          resolveHumanPosture(context.body, shown, undefined, undefined, reader, requested);
+          resolveHumanPosture(context.body, shown, undefined, undefined, requested);
         const actual: IAutoMovieResolvedBone = poseBones(
           context.body,
           pose.pose,
-          reader(),
           requested,
         ).get(wrist)!;
         const effector: IAutoMovieVector3 = AutoMovieEngineVector3.add(
@@ -392,7 +384,6 @@ function heldTool(
   const hand: IAutoMovieResolvedBone = poseBones(
     context.body,
     context.entry.pose,
-    undefined,
     new Set<AutoMovieHumanoidBone>([`${side}Hand`]),
   ).get(`${side}Hand`)!;
   const frame: IAutoMovieRigidTransform = reader.frame(context.start);

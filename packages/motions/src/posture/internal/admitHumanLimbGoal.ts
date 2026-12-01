@@ -99,7 +99,6 @@ export function admitHumanLimbReach(
   const bones = poseBones(
     body,
     pose,
-    undefined,
     new Set([chain.upper, chain.lower, chain.effector]),
   );
   const root: IAutoMovieVector3 = bones.get(chain.upper)!.worldPosition;

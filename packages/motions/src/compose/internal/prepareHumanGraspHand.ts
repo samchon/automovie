@@ -154,7 +154,6 @@ function humanGraspHandPhalanges(
     poseBones(
       body,
       { skeleton: body.skeleton.id, root: null, joints: [] },
-      undefined,
       new Set<AutoMovieHumanoidBone>([wrist, ...bones]),
     );
   const origin: IAutoMovieVector3 = rest.get(wrist)!.worldPosition;

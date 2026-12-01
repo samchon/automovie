@@ -92,13 +92,11 @@ export function prepareSurfaceSwimTransfer(
       const posture: IAutoMovieMotionHumanActionPlan["posture"] = (
         seconds,
         channels,
-        resolution,
         projection,
       ) => {
         const target: IAutoMovieMotionHumanPosture = plan.posture(
           seconds,
           channels,
-          resolution,
           projection,
         );
         if (seconds >= settle) return target;

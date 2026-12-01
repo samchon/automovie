@@ -10,7 +10,7 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
   IAutoMovieVector3,
-  IAutoMoviePoseResolution, IAutoMoviePhysicalShape,
+  IAutoMoviePhysicalShape,
 } from "@automovie/interface";
 
 import { poseBones } from "./poseBones";
@@ -26,8 +26,6 @@ import { HumanColliderPlacement } from "./HumanColliderPlacement";
  * Parameter bearing: Each bearing part, as the bones it bears through.
  * Parameter targets: The points read: each a bone and a point in its frame, its
  * origin when absent.
- * Parameter source: Optional exact FK reader or lazy supplier borrowed only during
- * this synchronous reading.
  * Returns: The reading.
  */
 export function HumanFloorReading(
@@ -35,22 +33,10 @@ export function HumanFloorReading(
   posture: IAutoMovieMotionHumanPosture,
   bearing: readonly RegExp[],
   targets: readonly IOfTargetsItem[],
-  source?: IAutoMoviePoseResolution.ISource,
 ): IHumanFloorReadingReading {
-  const resolution: IAutoMoviePoseResolution.Getter | undefined =
-    source === undefined ? undefined : prepareHumanPoseResolution(source);
   const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
     body,
-    resolution === undefined
-      ? resolveHumanPosture(body, posture).pose
-      : resolveHumanPosture(
-          body,
-          posture,
-          undefined,
-          undefined,
-          resolution,
-        ).pose,
-    resolution?.(),
+    resolveHumanPosture(body, posture).pose,
   );
   const lows: number[] = [];
   const owners: AutoMovieHumanoidBone[] = [];

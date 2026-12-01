@@ -3,12 +3,10 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
   IAutoMovieResolvedBone,
-  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
 import { poseBones } from "../../posture/internal/poseBones";
 import { authoredHumanTrunkPose } from "../../posture/internal/authoredHumanTrunkPose";
-import { readHumanPoseResolution } from "../../posture/internal/readHumanPoseResolution";
 
 /*
  * The trunk and head of a posture placed in the world without solving its
@@ -32,8 +30,6 @@ import { readHumanPoseResolution } from "../../posture/internal/readHumanPoseRes
  * Parameter posture: The posture; its limb goals are ignored.
  * Parameter joints: Joints to use instead of the posture's; the posture's when
  * absent.
- * Parameter resolution: Optional exact reader or lazy supplier borrowed only by
- * this synchronous evaluation.
  * Parameter requested: Bones whose transforms the caller reads; all bones when
  * absent. Every authored joint is still admitted.
  * Returns: Resolved bones, restricted to requested names when supplied;
@@ -43,13 +39,11 @@ export function resolveHumanTrunk(
   body: IAutoMovieMotionHumanBody,
   posture: IAutoMovieMotionHumanPosture,
   joints: IAutoMovieMotionHumanPosture["joints"] = posture.joints,
-  resolution?: IAutoMoviePoseResolution.ISource,
   requested?: ReadonlySet<AutoMovieHumanoidBone>,
 ): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> {
   return poseBones(
     body,
     authoredHumanTrunkPose(body, posture, joints),
-    readHumanPoseResolution(resolution),
     requested,
   );
 }

@@ -1,4 +1,3 @@
-import { AutoMovieEngineKinematics } from "@automovie/engine";
 import type {
   AutoMovieHumanLimb,
   AutoMovieHumanSide,
@@ -7,7 +6,6 @@ import type {
   IAutoMovieJointPose,
   IAutoMovieMotionHumanLimbFitFrame,
   IAutoMoviePose,
-  IAutoMoviePoseResolution,
   IAutoMovieSeededChainFit,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -62,7 +60,6 @@ export function solveHumanLimbFit(
     placed,
     rival,
     near,
-    resolution,
     policy,
     frame,
     admitted = false,
@@ -95,10 +92,6 @@ export function solveHumanLimbFit(
     : placed;
   const coming: IAutoMovieVector3 | undefined =
     left && rival !== undefined ? HumanArmMirror.flip(rival) : rival;
-  const reader: IAutoMoviePoseResolution.ISource | undefined =
-    !left || resolution === undefined
-      ? resolution
-      : AutoMovieEngineKinematics.preparePoseResolution();
 
   // Solved in the root-position frame; the merge keeps the caller's root.
   const framed: IAutoMovieMotionHumanLimbFitFrame.IFrame | null =
@@ -121,7 +114,6 @@ export function solveHumanLimbFit(
       others,
       away,
       near,
-      reader,
       policy,
       // A held seed starts a swept fit's bounded search; a continued fit has
       // its own seed.

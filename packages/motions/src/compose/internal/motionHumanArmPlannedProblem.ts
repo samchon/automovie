@@ -44,7 +44,6 @@ export function motionHumanArmPlannedProblem(
     base,
     holding,
     travel,
-    resolution,
     least,
     spacing,
   }: IHumanArmPlannedProblemScope = scope;
@@ -202,7 +201,6 @@ export function motionHumanArmPlannedProblem(
             tolerance: AutoMovieEngineHingedArmSwivel.RESOLUTION,
             prescribed: true,
           },
-          resolution,
         ).pose,
         c.side,
       );
@@ -244,7 +242,6 @@ export function motionHumanArmPlannedProblem(
                 pose,
                 c,
                 aimed(a, t),
-                resolution,
               );
             if (rider < 0) return own;
             const lead: IAutoMovieMotionHumanArmPlanned.IPlanned =
@@ -260,7 +257,6 @@ export function motionHumanArmPlannedProblem(
                   pose,
                   lead,
                   aimed(rider, t),
-                  resolution,
                 );
               if (held.rotation !== undefined)
                 return {

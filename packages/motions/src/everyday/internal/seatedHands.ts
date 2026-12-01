@@ -11,13 +11,11 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
   IAutoMovieVector3,
-  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { poseBones } from "../../posture/internal/poseBones";
-import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { writtenHumanSeeds } from "../../posture/internal/writtenHumanSeeds";
 import { seatedFlatHand } from "./seatedFlatHand";
@@ -41,7 +39,6 @@ export namespace seatedHands {
     body: IAutoMovieMotionHumanBody,
     posture: IAutoMovieMotionHumanPosture,
     side?: AutoMovieHumanSide,
-    resolution?: IAutoMoviePoseResolution.ISource,
     projection?: IAutoMovieMotionHumanPosture.Projection,
     skin?: seatedHandsThighs.PalmRests,
     kept?: seatedHandsThighs.Slides,
@@ -55,7 +52,6 @@ export namespace seatedHands {
         body,
         posture,
         thighBones(body, sides, false),
-        resolution,
         projection,
       ),
       sides,
@@ -74,7 +70,6 @@ export namespace seatedHands {
     body: IAutoMovieMotionHumanBody,
     posture: IAutoMovieMotionHumanPosture,
     share: number,
-    resolution?: IAutoMoviePoseResolution.ISource,
     projection?: IAutoMovieMotionHumanPosture.Projection,
     skin?: seatedHandsThighs.PalmRests,
     kept?: seatedHandsThighs.Slides,
@@ -85,7 +80,6 @@ export namespace seatedHands {
       share,
       SIDES,
       undefined,
-      resolution,
       projection,
       skin,
       kept,
@@ -106,21 +100,18 @@ export namespace seatedHands {
     rests: Partial<Record<AutoMovieHumanSide, IAutoMovieVector3>> | undefined,
     yaw: number,
     share: number,
-    resolution?: IAutoMoviePoseResolution.ISource,
     projection?: IAutoMovieMotionHumanPosture.Projection,
     kept?: seatedHandsThighs.Slides,
     palms?: seatedHandsThighs.PalmRests,
   ): IAutoMovieMotionHumanPosture {
     if (share <= 0) return posture;
-    const read: IAutoMoviePoseResolution.Getter =
-      prepareHumanPoseResolution(resolution);
     const project: IAutoMovieMotionHumanPosture.Projection =
       projection ?? body.projection;
     if (
       rests === undefined ||
       (rests.left === undefined && rests.right === undefined)
     )
-      return arms(body, posture, share, read, project, palms, kept);
+      return arms(body, posture, share, project, palms, kept);
     const sides: AutoMovieHumanSide[] = SIDES.filter(
       (side: AutoMovieHumanSide): boolean => rests[side] === undefined,
     );
@@ -134,7 +125,7 @@ export namespace seatedHands {
       for (const side of SIDES)
         if (rests[side] !== undefined) requested.add(`${side}Hand`);
       const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
-        resolved(body, posture, requested, read, project);
+        resolved(body, posture, requested, project);
       return restGoals(
         body,
         towardThighs(
@@ -143,7 +134,6 @@ export namespace seatedHands {
           share,
           sides,
           bones,
-          undefined,
           undefined,
           palms,
           kept,
@@ -162,7 +152,6 @@ export namespace seatedHands {
         share,
         sides,
         undefined,
-        read,
         project,
         palms,
         kept,
@@ -170,7 +159,6 @@ export namespace seatedHands {
       rests,
       yaw,
       share,
-      read,
       project,
     );
   }
@@ -226,7 +214,6 @@ export namespace seatedHands {
     rests: Partial<Record<AutoMovieHumanSide, IAutoMovieVector3>>,
     yaw: number,
     share: number,
-    resolution?: IAutoMoviePoseResolution.ISource,
     projection?: IAutoMovieMotionHumanPosture.Projection,
   ): IAutoMovieMotionHumanPosture {
     if (share <= 0) return posture;
@@ -234,7 +221,6 @@ export namespace seatedHands {
       body,
       { ...posture, limbs: legsOnly(posture) },
       undefined,
-      resolution,
       projection,
     );
     return restGoals(body, posture, rests, yaw, share, bones);
@@ -317,7 +303,6 @@ export namespace seatedHands {
     share: number,
     sides: readonly AutoMovieHumanSide[],
     prepared?: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
-    resolution?: IAutoMoviePoseResolution.ISource,
     projection?: IAutoMovieMotionHumanPosture.Projection,
     skin?: seatedHandsThighs.PalmRests,
     kept?: seatedHandsThighs.Slides,
@@ -329,7 +314,6 @@ export namespace seatedHands {
         body,
         posture,
         thighBones(body, sides, share < 1),
-        resolution,
         projection,
       );
     const goals: IAutoMovieMotionHumanPosture["limbs"] =
@@ -405,15 +389,11 @@ export namespace seatedHands {
     body: IAutoMovieMotionHumanBody,
     posture: IAutoMovieMotionHumanPosture,
     requested: ReadonlySet<AutoMovieHumanoidBone> | undefined,
-    resolution?: IAutoMoviePoseResolution.ISource,
     projection?: IAutoMovieMotionHumanPosture.Projection,
   ): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> {
-    const read: IAutoMoviePoseResolution.Getter =
-      prepareHumanPoseResolution(resolution);
     return poseBones(
       body,
-      resolveHumanPosture(body, posture, undefined, writtenHumanSeeds(body, posture), read, requested).pose,
-      read(),
+      resolveHumanPosture(body, posture, undefined, writtenHumanSeeds(body, posture), requested).pose,
       requested,
     );
   }

@@ -67,7 +67,7 @@ export function resolveCarriedHoldGeometry(
   if (right !== undefined)
     wanted.add(borne.surfaces.regions[right.region].bone);
   const mine: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
-    resolveHumanTrunk(borne, keyed, undefined, undefined, wanted);
+    resolveHumanTrunk(borne, keyed, undefined, wanted);
   const back: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
     humanPostureHeading(keyed),
   );

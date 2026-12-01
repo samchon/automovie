@@ -2,7 +2,6 @@ import type {
   IAutoMovieMotionHumanLean,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrimitive,
-  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
 import { humanTrunkPosePivot } from "./humanTrunkPosePivot";
@@ -28,14 +27,12 @@ export function humanTrunkPoseSway(
       posture: IAutoMovieMotionHumanPosture,
       seconds: number,
       _before?: IAutoMovieMotionHumanPrimitive.Reader,
-      resolution?: IAutoMoviePoseResolution.ISource,
     ): IAutoMovieMotionHumanPosture =>
       humanTrunkPoseSettle(
         props.body,
         humanTrunkPosePivot(props.body, posture, props.angles(seconds)),
         props.shift?.(seconds),
         props.legs?.(seconds),
-        resolution,
       ),
   };
 }

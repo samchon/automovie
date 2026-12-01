@@ -83,7 +83,6 @@ export function seatedLumbarTransfer(
         { ...pose, joints },
         undefined,
         {},
-        undefined,
         requested,
       );
     placed[spineIndex] = placeSpine(readSpine(native.pose))[0]!;

@@ -6,12 +6,10 @@ import type {
   IAutoMovieMotionHumanReach,
   IAutoMovieResolvedBone,
   IAutoMovieVector3,
-  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 import { resolveHumanTrunk } from "./resolveHumanTrunk";
 import { hipJoints } from "../../posture/internal/hipJoints";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
-import { readHumanPoseResolution } from "../../posture/internal/readHumanPoseResolution";
 import { measureHumanReach } from "./measureHumanReach";
 
 /*
@@ -21,8 +19,6 @@ import { measureHumanReach } from "./measureHumanReach";
  * Parameter limb: The limb.
  * Parameter point: The point the limb's end (the wrist or the ankle) is asked to
  * take, world metres.
- * Parameter resolution: Optional exact FK source borrowed only by this current
- * same-body observation.
  * Returns: The check.
  */
 export function checkHumanReach(
@@ -30,7 +26,6 @@ export function checkHumanReach(
   posture: IAutoMovieMotionHumanPosture,
   limb: IAutoMovieMotionHumanReach.Limb,
   point: IAutoMovieVector3,
-  resolution?: IAutoMoviePoseResolution.ISource,
 ): IAutoMovieMotionHumanReach.ICheck {
   const side: AutoMovieHumanSide = limb.startsWith("left") ? "left" : "right";
   if (limb.endsWith("Leg"))
@@ -40,13 +35,12 @@ export function checkHumanReach(
         posture.root,
         humanPostureHeading(posture),
         posture.joints.hips,
-        readHumanPoseResolution(resolution),
       )[side],
       body.measure.thigh + body.measure.shank,
       point,
     );
   const bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
-    resolveHumanTrunk(body, posture, undefined, resolution, SHOULDERS[side]);
+    resolveHumanTrunk(body, posture, undefined, SHOULDERS[side]);
   const shoulder: IAutoMovieResolvedBone | undefined = bones.get(
     `${side}UpperArm`,
   );

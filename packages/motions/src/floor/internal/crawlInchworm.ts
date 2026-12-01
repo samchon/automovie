@@ -12,11 +12,9 @@ import type {
   IAutoMovieMotionHumanSupport,
   IAutoMovieMotionManner,
   IAutoMovieMotionTarget,
-  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 import { standQuietKey } from "../../compose/locomotion/standQuietKey";
 import { motionManner } from "../../compose/internal/motionManner";
-import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { crawlChain } from "./crawlChain";
 import { crawlFrame } from "./crawlFrame";
 import { crawlInchwormPose } from "./crawlInchwormPose";
@@ -159,8 +157,6 @@ export namespace crawlInchworm {
     const step: number = STEP * scale;
 
     const { stances, steps }: IPlanResult = ((): IPlanResult => {
-      const resolution: IAutoMoviePoseResolution.Getter =
-        prepareHumanPoseResolution();
       const projection: IAutoMovieMotionHumanPosture.Projection =
         body.projection;
       // Each limb's place along the heading, in the floor frame: the wrists at
@@ -214,7 +210,6 @@ export namespace crawlInchworm {
         return posed(
           { left: now.leftFoot, right: now.rightFoot },
           { left: now.leftHand, right: now.rightHand },
-          resolution,
           projection,
         );
       }

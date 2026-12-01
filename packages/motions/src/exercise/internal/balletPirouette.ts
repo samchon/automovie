@@ -287,7 +287,6 @@ export namespace balletPirouette {
               },
             },
           }).pose,
-          undefined,
           new Set<AutoMovieHumanoidBone>([shin]),
         ).get(shin)!.worldPosition;
         const target: IAutoMovieVector3 = humanFramePoint(
@@ -302,7 +301,6 @@ export namespace balletPirouette {
         const hip: IAutoMovieVector3 = poseBones(
           body,
           resolveHumanPosture(body, pointed).pose,
-          undefined,
           new Set<AutoMovieHumanoidBone>([leg]),
         ).get(leg)!.worldPosition;
         const pole: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
@@ -321,7 +319,6 @@ export namespace balletPirouette {
               ...pointed,
               limbs: { [`${working}Leg`]: goal },
             }).pose,
-            undefined,
             new Set<AutoMovieHumanoidBone>([foot]),
           ).get(foot)!;
           return { ankle: posed.worldPosition, rotation: posed.worldRotation };

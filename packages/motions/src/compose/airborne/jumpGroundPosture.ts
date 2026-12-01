@@ -1,7 +1,9 @@
-import type { IAutoMovieMotionHumanBody, IAutoMovieMotionHumanPosture, IAutoMoviePoseResolution } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanPosture,
+} from "@automovie/interface";
 
 import { HumanArmSwing } from "../../posture/internal/HumanArmSwing";
-import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { rangeSteppingFoot } from "../locomotion/rangeSteppingFoot";
 import type { HumanArmSwingAngles } from "../../posture/internal/HumanArmSwingAngles";
 import { swingHumanArmTrajectory } from "../../posture/internal/HumanArmSwing";
@@ -13,7 +15,6 @@ import { JUMP_ARMS } from "./JUMP_ARMS";
  * Parameter body: The jumping body's limb lengths and collision geometry.
  * Parameter posture: The ground phase's actual lowered posture and world goals.
  * Parameter phase: The reaching side during push-off, or the two-foot landing.
- * Parameter read: The operation's FK reader, shared with lowering and fitting.
  * Parameter solved: The stepping foot's prepared pitch (`rangeSteppingFoot.pitch`).
  * Returns: Corrected ground-phase demands for both endpoint construction and
  * playback.
@@ -22,19 +23,17 @@ export function jumpGroundPosture(
   body: IAutoMovieMotionHumanBody,
   posture: IAutoMovieMotionHumanPosture,
   phase: "left" | "right" | "landing",
-  read: IAutoMoviePoseResolution.Getter,
   solved?: number,
   hinted?: HumanArmSwingAngles,
 ): IAutoMovieMotionHumanPosture {
   const lowered: IAutoMovieMotionHumanPosture =
     phase === "landing"
       ? posture
-      : rangeSteppingFoot(body, posture, phase, read, undefined, solved);
+      : rangeSteppingFoot(body, posture, phase, undefined, solved);
   return HumanArmSwing(
     body,
     lowered,
     JUMP_ARMS,
-    read,
     undefined,
     undefined,
     undefined,
@@ -53,8 +52,6 @@ export function jumpGroundPostureTrajectory(
   posture: (seconds: number) => IAutoMovieMotionHumanPosture,
   pitch?: (seconds: number) => number,
 ): (seconds: number) => HumanArmSwingAngles {
-  const read: IAutoMoviePoseResolution.Getter =
-    prepareHumanPoseResolution();
   return swingHumanArmTrajectory(
     body,
     from,
@@ -67,7 +64,6 @@ export function jumpGroundPostureTrajectory(
             body,
             raw,
             phase,
-            read,
             undefined,
             pitch?.(seconds),
           );

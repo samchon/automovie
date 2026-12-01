@@ -56,7 +56,6 @@ export function putDownWrist(
   const hand: IAutoMovieResolvedBone = poseBones(
     body,
     context.entry.pose,
-    undefined,
     new Set<AutoMovieHumanoidBone>([`${side}Hand`]),
   ).get(`${side}Hand`)!;
   const prop: IAutoMovieRigidTransform = context

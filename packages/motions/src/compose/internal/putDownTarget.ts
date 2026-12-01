@@ -40,7 +40,6 @@ export function putDownTarget(
         poseBones(
           context.body,
           pose(),
-          undefined,
           new Set<AutoMovieHumanoidBone>([on.bone]),
         ).get(on.bone)!,
       ),

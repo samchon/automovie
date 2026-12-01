@@ -9,7 +9,6 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMoviePose,
   IAutoMovieResolvedBone,
-  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
 import { standStance } from "../../compose/locomotion/standStance";
@@ -18,7 +17,6 @@ import { HumanArmClearance } from "./HumanArmClearance";
 import { poseBones } from "./poseBones";
 import type { IPrepareHumanArmRoomRead } from "./IPrepareHumanArmRoomRead";
 import { prepareHumanArmRoom } from "./prepareHumanArmRoom";
-import { prepareHumanPoseResolution } from "./prepareHumanPoseResolution";
 import { prepareHumanSampledTrajectory } from "./prepareHumanSampledTrajectory";
 import { resolveHumanPosture } from "./resolveHumanPosture";
 import { AutoMovieMotionHumanAuditLimits } from "../../audit/internal/AutoMovieMotionHumanAuditLimits";
@@ -37,8 +35,6 @@ import { HumanArmOvershoot } from "./HumanArmOvershoot";
  * Parameter body: The body.
  * Parameter posture: The posture, the arms' joints set and their goals absent.
  * Parameter sides: The arms to keep clear.
- * Parameter source: Optional exact FK source borrowed only from this synchronous
- * same-body operation.
  * Parameter projection: Optional genuine same-body ROM projector for the complete
  * current pose and initial stance fit.
  * Parameter resolved: The cold resolve of this very posture, when its caller
@@ -54,7 +50,6 @@ export function HumanArmSwing(
   body: IAutoMovieMotionHumanBody,
   posture: IAutoMovieMotionHumanPosture,
   sides: readonly AutoMovieHumanSide[],
-  source?: IAutoMoviePoseResolution.ISource,
   projection?: IAutoMovieMotionHumanPosture.Projection,
   resolved?: IAutoMoviePose,
   entered?: HumanArmSwingEntered,
@@ -64,7 +59,6 @@ export function HumanArmSwing(
     body,
     posture,
     sides,
-    source,
     projection,
     resolved,
     undefined,
@@ -85,8 +79,6 @@ export function swingHumanArmTrajectory(
   posture: (seconds: number) => IAutoMovieMotionHumanPosture,
   sides: readonly AutoMovieHumanSide[],
 ): (seconds: number) => HumanArmSwingAngles {
-  const resolution: IAutoMoviePoseResolution.Getter =
-    prepareHumanPoseResolution();
   const project: IAutoMovieMotionHumanPosture.Projection =
     body.projection;
   function pick(
@@ -108,7 +100,6 @@ export function swingHumanArmTrajectory(
         body,
         raw,
         sides,
-        resolution,
         project,
       );
       return [pick("left", clear, raw), pick("right", clear, raw)];
@@ -188,7 +179,6 @@ export function humanArmSwingPrecision(body: IAutoMovieMotionHumanBody): number 
  * Parameter posture: The take's complete posture before carriage, optionally
  * borrowing the current FK3/ROM4 operation metadata.
  * Parameter sides: The arms carried.
- * Parameter source: Optional same-body synchronous FK source.
  * Parameter projection: Optional genuine ROM projector borrowed only for this
  * operation.
  * Returns: Degrees of abduction per arm.
@@ -198,26 +188,21 @@ export function humanArmCarriage(
   times: readonly number[],
   posture: IAutoMovieMotionHumanActionPlan["posture"],
   sides: readonly AutoMovieHumanSide[],
-  source?: IAutoMoviePoseResolution.ISource,
   projection?: IAutoMovieMotionHumanPosture.Projection,
 ): Record<AutoMovieHumanSide, number> {
   const out: Record<AutoMovieHumanSide, number> = { left: 0, right: 0 };
-  const resolution: IAutoMoviePoseResolution.Getter =
-    prepareHumanPoseResolution(source);
   const project: IAutoMovieMotionHumanPosture.Projection =
     projection ?? body.projection;
   for (const seconds of times) {
     const at: IAutoMovieMotionHumanPosture = posture(
       seconds,
       undefined,
-      resolution,
       project,
     );
     const phase: IAutoMovieMotionHumanPosture = cleared(
       body,
       at,
       sides,
-      resolution,
       project,
       undefined,
       out,
@@ -269,26 +254,22 @@ function cleared(
   body: IAutoMovieMotionHumanBody,
   posture: IAutoMovieMotionHumanPosture,
   sides: readonly AutoMovieHumanSide[],
-  source?: IAutoMoviePoseResolution.ISource,
   projection?: IAutoMovieMotionHumanPosture.Projection,
   resolved?: IAutoMoviePose,
   maxima?: Readonly<Record<AutoMovieHumanSide, number>>,
   entered?: HumanArmSwingEntered,
   hinted?: HumanArmSwingAngles,
 ): IAutoMovieMotionHumanPosture {
-  const resolution: IAutoMoviePoseResolution.Getter =
-    prepareHumanPoseResolution(source);
   let pose: IAutoMoviePose =
     resolved ??
-    resolveHumanPosture(body, posture, undefined, {}, resolution).pose;
+    resolveHumanPosture(body, posture, undefined, {}).pose;
   const joints: IAutoMovieMotionHumanPosture["joints"] = {
     ...posture.joints,
   };
-  const base: IAutoMoviePose = resolveHumanPosture(body, standStance(body, { x: 0, y: 0, z: 0 }, 0, body.relaxed), undefined, {}, resolution).pose;
+  const base: IAutoMoviePose = resolveHumanPosture(body, standStance(body, { x: 0, y: 0, z: 0 }, 0, body.relaxed), undefined, {}).pose;
   const standingBones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
     body,
     base,
-    resolution(),
   );
   const standing: IPrepareHumanArmRoomRead = {
     bones: standingBones,
@@ -337,7 +318,7 @@ function cleared(
     // posed and placed once for the search (`prepareHumanArmRoom`), which
     // reads each candidate's room as `HumanArmClearance.room` does.
     const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
-        poseBones(body, pose, resolution());
+        poseBones(body, pose);
     const read: IPrepareHumanArmRoomRead = { bones, placed: HumanColliderPlacement(body, bones) };
     const room: ReturnType<typeof prepareHumanArmRoom> = prepareHumanArmRoom(
       body,
@@ -345,7 +326,6 @@ function cleared(
       side,
       [],
       baseline,
-      resolution(),
       read,
       HUMAN_ARM_SWING_TOLERANCE,
     );

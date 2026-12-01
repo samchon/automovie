@@ -9,10 +9,7 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanResolveHumanPosture,
   IAutoMovieSwivelSeed,
-  IAutoMoviePoseResolution,
 } from "@automovie/interface";
-
-import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { humanArmAnglesAngles } from "./AutoMovieMotionHumanArmAngles";
 import { HUMAN_ARM_TRAJECTORY_STEP } from "./HUMAN_ARM_TRAJECTORY_STEP";
@@ -105,9 +102,6 @@ export function humanArmChainContinued(
     return times[high]! <= t + 1e-9 ? high : low;
   }
   const trajectory: IInstant[] = [];
-  // One reader for the trajectory's fits: the trajectory is one operation on one body.
-  const resolution: IAutoMoviePoseResolution.Getter =
-    prepareHumanPoseResolution();
 
   // An instant's goals fitted continuing the seeds given: the arms the fit
   // chose and their seeds; a fit that names no seed leaves the one it
@@ -118,7 +112,7 @@ export function humanArmChainContinued(
     near: IAutoMovieMotionHumanResolveHumanPosture.INear,
   ): IInstant {
     const solved: IAutoMovieMotionHumanResolveHumanPosture.ISeeded =
-      resolveHumanPosture(body, at, undefined, near, resolution);
+      resolveHumanPosture(body, at, undefined, near);
     const arms: Partial<
       Record<AutoMovieHumanSide, IAutoMovieMotionHumanArmAngles.IAngles>
     > = {};

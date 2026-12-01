@@ -369,7 +369,6 @@ function sunk(
             > = poseBones(
               context.body,
               poses[i]!,
-              undefined,
               new Set<AutoMovieHumanoidBone>([
                 `${side}LowerLeg`,
                 `${side}Foot`,
@@ -405,7 +404,7 @@ function clearance(
 ): number {
   const up: IAutoMovieVector3 = above(edge);
   const bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
-    resolveHumanTrunk(body, posture, posture.joints, undefined, HEAD);
+    resolveHumanTrunk(body, posture, posture.joints, HEAD);
   let crown: number = -Infinity;
   for (const part of prepareHumanCollidersPlaced(body, HEAD)(bones))
     for (const shape of part.shapes)

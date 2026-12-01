@@ -17,14 +17,12 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrimitive,
   IAutoMovieMotionHumanVariation,
-  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
 import { humanArmPlannedTogether } from "../../compose/internal/AutoMovieMotionHumanArmPlanned";
 import { motionHumanArmJointCarry } from "../../compose/internal/motionHumanArmJointCarry";
 import { HumanPhysics } from "../../law/internal/HumanPhysics";
 import { HumanPreparedPlayback } from "../../perform/internal/HumanPreparedPlayback";
-import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import type { gesture } from "./gesture";
 import type { gestureAdmit } from "./gestureAdmit";
 import { gestureHands } from "./gestureHands";
@@ -101,17 +99,13 @@ export function gesturePlanned(
   function prior(
     t: number,
     geometry: boolean = true,
-    resolution?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[2],
-    projection?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[3],
+    projection?: IAutoMovieMotionHumanPosture.Projection,
   ): gestureHands.IPrior {
-    const read: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[2] =
-      resolution ?? prepareHumanPoseResolution();
     const envelope: number = weight(t);
     const u: number = phases.linear("strokeStart", "strokeEnd", t);
     let posture: IAutoMovieMotionHumanPosture = base.posture(
       t,
       undefined,
-      read,
       projection,
     );
     if (bowing !== undefined) posture = bowing.write(posture, t);
@@ -143,7 +137,7 @@ export function gesturePlanned(
           side,
           u,
           cycles,
-          input(posture, t, side, read),
+          input(posture, t, side),
         ),
         envelope,
         joints,
@@ -167,16 +161,9 @@ export function gesturePlanned(
           rest,
           (
             at: number,
-            _channels?: Parameters<
-              IAutoMovieMotionHumanActionPlan["posture"]
-            >[1],
-            resolution?: Parameters<
-              IAutoMovieMotionHumanActionPlan["posture"]
-            >[2],
-            projection?: Parameters<
-              IAutoMovieMotionHumanActionPlan["posture"]
-            >[3],
-          ): gestureHands.IPrior => prior(at, true, resolution, projection),
+            _channels?: readonly AutoMovieMotionHumanChannel[],
+            projection?: IAutoMovieMotionHumanPosture.Projection,
+          ): gestureHands.IPrior => prior(at, true, projection),
           weight,
           // The gesture's span is its own, timed by its tempo.
           humanArmPlannedTogether(
@@ -209,15 +196,12 @@ export function gesturePlanned(
             (c: AutoMovieMotionHumanChannel): boolean => claimed.has(c),
           ),
         }),
-    posture: (seconds, _channels, resolution, projection) => {
+    posture: (seconds, _channels, projection) => {
       const t: number = Math.min(duration, Math.max(0, seconds));
-      if (t > 0 && t < duration) return interior(t, resolution, projection);
-      const read: IAutoMoviePoseResolution.Getter =
-        prepareHumanPoseResolution(resolution);
+      if (t > 0 && t < duration) return interior(t, projection);
       const { posture, requests, envelope }: gestureHands.IPrior = prior(
         t,
         true,
-        read,
         projection,
       );
       return arms === undefined
@@ -228,7 +212,6 @@ export function gesturePlanned(
             t < prepare ? begin : rest,
             envelope,
             undefined,
-            read,
             projection,
           );
     },
@@ -239,13 +222,11 @@ export function gesturePlanned(
    */
   function interior(
     t: number,
-    resolution: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[2],
-    projection: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[3],
+    projection: IAutoMovieMotionHumanPosture.Projection | undefined,
   ): IAutoMovieMotionHumanPosture {
     const { posture }: gestureHands.IPrior = prior(
       t,
       false,
-      resolution,
       projection,
     );
     return arms === undefined
@@ -266,11 +247,11 @@ export function gesturePlanned(
     phases: bounds.slice(0, -1).map((from, index) => ({
       from,
       to: bounds[index + 1]!,
-      sample: (t, channels, resolution, projection) => ({
+      sample: (t, channels, projection) => ({
         posture:
           t === 0 || t === duration
-            ? exact(t, channels, resolution, projection)
-            : interior(t, resolution, projection),
+            ? exact(t, channels, projection)
+            : interior(t, projection),
       }),
     })),
   };
@@ -359,14 +340,12 @@ export namespace gesturePlanned {
      * Parameter base: The posture under the hand.
      * Parameter seconds: Seconds.
      * Parameter side: The hand.
-     * Parameter resolution: The borrowed forward-kinematics source, if any.
      * Returns: The stroke input.
      */
     input: (
       base: IAutoMovieMotionHumanPosture,
       seconds: number,
       side: AutoMovieHumanSide,
-      resolution?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[2],
     ) => gestureStroke.IInput;
 
     /* The shared clock for the base and the active gesture. */

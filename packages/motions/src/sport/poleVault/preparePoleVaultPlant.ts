@@ -12,12 +12,10 @@ import type {
   IAutoMovieResolveCenterOfMass,
   IAutoMovieResolvedBone,
   IAutoMovieVector3,
-  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { poseBones } from "../../posture/internal/poseBones";
-import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { GymnasticsFlight } from "../internal/GymnasticsFlight";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
@@ -38,8 +36,6 @@ import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
 export function preparePoleVaultPlant(
   props: IPreparePoleVaultPlantProps,
 ): IPreparePoleVaultPlantResult {
-  const read: IAutoMoviePoseResolution.Getter =
-    prepareHumanPoseResolution();
   const projection: IAutoMovieMotionHumanPosture.Projection =
     props.body.projection;
   const readGrip: IHumanPoseBones = preparePoseBones(
@@ -49,12 +45,11 @@ export function preparePoleVaultPlant(
   function trial(height: number): ITrial {
     const posture: IAutoMovieMotionHumanPosture = GymnasticsFlight.frozen(
       props.body,
-      props.posture(height, read, projection),
-      read,
+      props.posture(height, projection),
       projection,
     );
-    const pose: IAutoMoviePose = resolveHumanPosture(props.body, posture, undefined, undefined, read).pose;
-    return { posture, pose, bones: readGrip(pose, read()) };
+    const pose: IAutoMoviePose = resolveHumanPosture(props.body, posture, undefined, undefined).pose;
+    return { posture, pose, bones: readGrip(pose) };
   }
   function endOf(bones: ITrial["bones"]): IAutoMovieVector3 {
     return AutoMovieEngineVector3.add(
@@ -84,7 +79,6 @@ export function preparePoleVaultPlant(
   const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
     props.body,
     shown.pose,
-    read(),
     requested,
   );
   return {
@@ -125,7 +119,6 @@ type IPreparePoleVaultPlantProps = {
   passes: number;
   posture: (
     height: number,
-    resolution: IAutoMoviePoseResolution.Getter,
     projection: IAutoMovieMotionHumanPosture.Projection,
   ) => IAutoMovieMotionHumanPosture;
 };

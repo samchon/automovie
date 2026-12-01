@@ -12,7 +12,6 @@ import type {
   IAutoMovieMotionHumanSeated,
   IAutoMoviePose,
   IAutoMovieVector3,
-  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
 import { HumanSupportFrame } from "../../carrier/internal/HumanSupportFrame";
@@ -303,8 +302,6 @@ export namespace seated {
    * Parameter body: The body.
    * Parameter posture: The posture with its leg goals.
    * Parameter side: One hand when supplied; both when absent.
-   * Parameter resolution: Optional same-query FK source, released with this
-   * observation.
    * Parameter projection: Optional genuine same-query ROM source; actual joints
    * still project.
    * Parameter palms: The contact geometry prepared for this seated phase.
@@ -317,7 +314,6 @@ export namespace seated {
     body: IAutoMovieMotionHumanBody,
     posture: IAutoMovieMotionHumanPosture,
     side?: AutoMovieHumanSide,
-    resolution?: IAutoMoviePoseResolution.ISource,
     projection?: IAutoMovieMotionHumanPosture.Projection,
     palms?: ReturnType<typeof prepareSeatedPalms>,
     kept?: seatedHandsThighs.Slides,
@@ -326,7 +322,6 @@ export namespace seated {
       body,
       posture,
       side,
-      resolution,
       projection,
       palms,
       kept,
@@ -342,8 +337,6 @@ export namespace seated {
    * Parameter body: The body.
    * Parameter posture: The posture with its legs placed and no arm goals.
    * Parameter share: 0 hanging to 1 on the thighs.
-   * Parameter resolution: Optional same-query FK source, released with this
-   * placement.
    * Parameter projection: Optional genuine same-query ROM source; actual joints
    * still project.
    * Parameter palms: The flat palms and the thigh skin prepared once for the law
@@ -357,7 +350,6 @@ export namespace seated {
     body: IAutoMovieMotionHumanBody,
     posture: IAutoMovieMotionHumanPosture,
     share: number,
-    resolution?: IAutoMoviePoseResolution.ISource,
     projection?: IAutoMovieMotionHumanPosture.Projection,
     palms?: ReturnType<typeof prepareSeatedPalms>,
   ): IAutoMovieMotionHumanPosture {
@@ -365,7 +357,6 @@ export namespace seated {
       body,
       posture,
       share,
-      resolution,
       projection,
       palms,
     );
@@ -381,8 +372,6 @@ export namespace seated {
    * Parameter rests: The seat's armrests, world metres; none when absent.
    * Parameter yaw: The seat's heading, degrees.
    * Parameter share: 0 hanging to 1 resting.
-   * Parameter resolution: Optional exact FK source borrowed only for this
-   * synchronous placement.
    * Parameter projection: Optional genuine same-body ROM metadata from that
    * placement.
    * Parameter kept: Each palm's slide along its thigh, metres, for a caller
@@ -400,7 +389,6 @@ export namespace seated {
     rests: Partial<Record<AutoMovieHumanSide, IAutoMovieVector3>> | undefined,
     yaw: number,
     share: number,
-    resolution?: IAutoMoviePoseResolution.ISource,
     projection?: IAutoMovieMotionHumanPosture.Projection,
     kept?: seatedHandsThighs.Slides,
     palms?: ReturnType<typeof prepareSeatedPalms>,
@@ -411,7 +399,6 @@ export namespace seated {
       rests,
       yaw,
       share,
-      resolution,
       projection,
       kept,
       palms,

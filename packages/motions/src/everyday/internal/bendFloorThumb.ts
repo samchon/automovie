@@ -80,7 +80,6 @@ export function bendFloorThumb(
           pose,
           undefined,
           {},
-          undefined,
           requested,
         ).pose,
       );

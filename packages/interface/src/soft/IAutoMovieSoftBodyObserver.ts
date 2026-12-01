@@ -1,4 +1,5 @@
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
+import type { IAutoMovieEntry } from "../core/IAutoMovieEntry";
 
 /**
  * A reader of every step of one soft-body solve, so a caller that needs the
@@ -26,6 +27,6 @@ export interface IAutoMovieSoftBodyObserver {
     step: number,
     positions: Float64Array<ArrayBufferLike>,
     velocities: Float64Array<ArrayBufferLike>,
-    loads: ReadonlyMap<number, IAutoMovieVector3>,
+    loads: readonly IAutoMovieEntry<number, IAutoMovieVector3>[],
   ): void;
 }

@@ -100,7 +100,6 @@ export function HumanGraspUsePreparation(
   const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
     context.body,
     context.entry.pose,
-    undefined,
     new Set<AutoMovieHumanoidBone>([
       `${props.side}UpperArm`,
       `${props.side}LowerArm`,

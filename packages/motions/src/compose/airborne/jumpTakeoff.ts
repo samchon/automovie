@@ -29,7 +29,6 @@ export function jumpTakeoff(
   const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
     body,
     { ...entry.pose, root: null },
-    undefined,
     HUMAN_BONES_FEET,
   );
   return bones.get("leftFoot")!.worldPosition.z >=

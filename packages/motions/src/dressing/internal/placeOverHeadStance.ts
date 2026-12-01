@@ -74,7 +74,6 @@ export function placeOverHeadStance(
         : poseBones(
             body,
             resolveHumanPosture(body, stance).pose,
-            undefined,
             shoulders,
           );
     const from: IAutoMovieMotionHumanActionContext<object> = on(stance);

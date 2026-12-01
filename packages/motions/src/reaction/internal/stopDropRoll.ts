@@ -173,7 +173,6 @@ export namespace stopDropRoll {
     const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
       body,
       context.entry.pose,
-      undefined,
       new Set<AutoMovieHumanoidBone>([
         "head",
         "leftHand",

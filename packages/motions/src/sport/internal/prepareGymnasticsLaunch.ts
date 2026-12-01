@@ -10,10 +10,7 @@ import type {
   IAutoMoviePose,
   IAutoMovieResolveCenterOfMass,
   IAutoMovieVector3,
-  IAutoMoviePoseResolution,
 } from "@automovie/interface";
-
-import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
@@ -48,21 +45,18 @@ export function prepareGymnasticsLaunch(
   );
   return (plan: IAutoMovieMotionHumanActionPlan, seconds: number): ILaunch => {
     const delta: number = 1e-3;
-    const resolution: IAutoMoviePoseResolution.Getter =
-      prepareHumanPoseResolution();
     const projection: IAutoMovieMotionHumanPosture.Projection =
       body.projection;
     function observe(at: number): IAutoMovieVector3 {
       const raw: IAutoMovieMotionHumanPosture = plan.posture(
         at,
         undefined,
-        resolution,
         projection,
       );
-      const pose: IAutoMoviePose = resolveHumanPosture(body, raw, undefined, undefined, resolution).pose;
+      const pose: IAutoMoviePose = resolveHumanPosture(body, raw, undefined, undefined).pose;
       return AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassPlace(
         model,
-        readBones(pose, resolution()),
+        readBones(pose),
       );
     }
     const one: IAutoMovieVector3 = observe(seconds + delta);

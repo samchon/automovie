@@ -363,9 +363,6 @@ export namespace ballSport {
               place: (
                 posture: IAutoMovieMotionHumanPosture,
                 s: number,
-                resolution?: Parameters<
-                  IAutoMovieMotionHumanActionPlan["posture"]
-                >[2],
               ): ReturnType<IAutoMovieMotionHumanPlaced.IArm["place"]> => {
                 // The platform: nearly straight arms from the displayed shoulders, lifted at the contact.
                 const below: number =
@@ -381,7 +378,6 @@ export namespace ballSport {
                       humanPlacedShoulders(
                         body,
                         posture,
-                        resolution,
                       ),
                       AutoMovieEngineVector3.scale(along, REACH * arm),
                     ),

@@ -649,7 +649,6 @@ function enteringBall(
   const bone: IAutoMovieResolvedBone = poseBones(
     context.body,
     context.entry.pose,
-    undefined,
     new Set<AutoMovieHumanoidBone>([socket.bone]),
   ).get(socket.bone)!;
   return AutoMovieEngineVector3.add(

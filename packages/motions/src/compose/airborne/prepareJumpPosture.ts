@@ -1,18 +1,18 @@
 import { AutoMovieEngineGravity } from "@automovie/engine";
 import type {
+  AutoMovieMotionHumanChannel,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanEvaluation,
   IAutoMovieMotionHumanFlight,
   IAutoMovieMotionHumanJumpAirborne,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanRefusal,
   IAutoMovieResolveCenterOfMass,
   IAutoMovieVector3,
-  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { jumpAirborneTurning } from "./jumpAirborneTurning";
 import { prepareJumpFlight } from "./prepareJumpFlight";
 import type { IJumpAirborneShape } from "./jumpAirborne";
@@ -78,9 +78,8 @@ export function prepareJumpPosture(
     ...args: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>
   ) => IHumanPosturePreparationPlaced = (
     t: number,
-    _channels?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[1],
-    resolution?: IAutoMoviePoseResolution.ISource,
-    projection?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[3],
+    _channels?: readonly AutoMovieMotionHumanChannel[],
+    projection?: IAutoMovieMotionHumanPosture.Projection,
   ): IHumanPosturePreparationPlaced => {
     const u: number = t === fixed.to ? fixed.flightSeconds : t - fixed.from;
     const at: IAutoMovieVector3 = {
@@ -90,7 +89,7 @@ export function prepareJumpPosture(
       z: centre.z + launch.z * u,
     };
     return turning.turned(
-      flight(u / fixed.flightSeconds, at, resolution, projection),
+      flight(u / fixed.flightSeconds, at, projection),
       t,
     );
   };
@@ -104,16 +103,15 @@ export function prepareJumpPosture(
     humanPosturePreparationArticulated(placedAt(...args));
   const posture: IAutoMovieMotionHumanActionPlan["posture"] = (
     seconds: number,
-    _channels?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[1],
-    resolution?: IAutoMoviePoseResolution.ISource,
-    projection?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[3],
+    _channels?: readonly AutoMovieMotionHumanChannel[],
+    projection?: IAutoMovieMotionHumanPosture.Projection,
   ): IAutoMovieMotionHumanPosture => {
     const t: number = Math.min(fixed.duration, Math.max(0, seconds));
     if (t <= fixed.from)
-      return ground.pushing(t, prepareHumanPoseResolution(resolution));
-    if (t <= fixed.to) return flying(t, undefined, resolution, projection);
+      return ground.pushing(t);
+    if (t <= fixed.to) return flying(t, undefined, projection);
     return turning.landed(
-      ground.landed(t, prepareHumanPoseResolution(resolution)),
+      ground.landed(t),
       t,
     );
   };
@@ -192,7 +190,6 @@ export interface IPrepareJumpPostureGround {
    */
   pushing(
     seconds: number,
-    read: IAutoMoviePoseResolution.Getter,
   ): IAutoMovieMotionHumanPosture;
 
   /*
@@ -200,7 +197,6 @@ export interface IPrepareJumpPostureGround {
    */
   landed(
     seconds: number,
-    read: IAutoMoviePoseResolution.Getter,
   ): IAutoMovieMotionHumanPosture;
 }
 
@@ -213,15 +209,14 @@ export function prepareJumpPostureLocated(
 ): IAutoMovieMotionHumanActionPlan["posture"] {
   const placed: IAutoMovieMotionHumanActionPlan["posture"] = (
     seconds: number,
-    channels?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[1],
-    resolution?: IAutoMoviePoseResolution.ISource,
-    projection?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[3],
-    evaluation?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[4],
+    channels?: readonly AutoMovieMotionHumanChannel[],
+    projection?: IAutoMovieMotionHumanPosture.Projection,
+    evaluation?: IAutoMovieMotionHumanEvaluation,
   ): IAutoMovieMotionHumanPosture =>
     AutoMovieMotionHumanRefusal.located(
       where,
       (): IAutoMovieMotionHumanPosture =>
-        source(seconds, channels, resolution, projection, evaluation),
+        source(seconds, channels, projection, evaluation),
     );
   return placed;
 }

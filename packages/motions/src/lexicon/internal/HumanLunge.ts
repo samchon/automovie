@@ -215,7 +215,6 @@ function planHumanLunge(context: Context): IAutoMovieMotionHumanActionPlan {
     posture(
       at,
       _channels,
-      resolution,
       projection,
     ): IAutoMovieMotionHumanPosture {
       const time: number = Math.max(0, Math.min(seconds, at));
@@ -259,7 +258,6 @@ function planHumanLunge(context: Context): IAutoMovieMotionHumanActionPlan {
             grip,
             1,
             {},
-            resolution,
             projection,
           );
         limbs[`${side}Arm`] = held.arm;
@@ -316,13 +314,11 @@ function planHumanLunge(context: Context): IAutoMovieMotionHumanActionPlan {
     posture(
       at,
       channels,
-      resolution,
       projection,
     ): IAutoMovieMotionHumanPosture {
       const posture: IAutoMovieMotionHumanPosture = traced.posture(
         at,
         channels,
-        resolution,
         projection,
       );
       const time: number = Math.max(0, Math.min(seconds, at));
@@ -358,7 +354,6 @@ function planHumanLunge(context: Context): IAutoMovieMotionHumanActionPlan {
           HumanLungeChange.grip(onLine, onLine, target, out),
           `${on}.${point}`,
           film,
-          resolution,
           projection,
         );
       }

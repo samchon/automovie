@@ -88,10 +88,10 @@ export namespace IAutoMovieMotionHumanAuditTangle {
    */
   export interface IAmong {
     /** The arm's bones whose segments are read. */
-    segments: ReadonlySet<AutoMovieHumanoidBone>;
+    segments: readonly AutoMovieHumanoidBone[];
 
     /** The body's bones whose segments they are read against. */
-    obstacles: ReadonlySet<AutoMovieHumanoidBone>;
+    obstacles: readonly AutoMovieHumanoidBone[];
 
     /** The depth past each probe's reference that reads as clear, metres. */
     allowance: number;

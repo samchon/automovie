@@ -148,7 +148,7 @@ export class WorkingSeatRidePlan implements WorkingSeatRidePlan.IPlan {
       const assembled: IAutoMovieMotionHumanPosture.IAssembled =
         assembleHumanPosture(this.#body, candidate);
       const fit: IAutoMovieMotionHumanResolveHumanPosture.ISeeded =
-        fitHumanPosture(this.#body, assembled, {}, args[2], undefined, { assembled: true, assess: {
+        fitHumanPosture(this.#body, assembled, {}, undefined, { assembled: true, assess: {
             analytic: !next.done,
             inspect: (
               reading: Readonly<HumanArmTrajectoryModel.IEvaluation>,
@@ -193,7 +193,6 @@ export class WorkingSeatRidePlan implements WorkingSeatRidePlan.IPlan {
     const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
       this.#body,
       solved.pose,
-      undefined,
       HUMAN_BONES_FEET,
     );
     for (const side of WorkingSeatRidePlanData.SIDES) {

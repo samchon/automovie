@@ -53,7 +53,7 @@ export namespace IAutoMovieMotionHumanJacobian {
     linear: IAutoMovieVector3;
 
     /** The bones moved; null for every bone. */
-    moves: ReadonlySet<AutoMovieHumanoidBone> | null;
+    moves: readonly AutoMovieHumanoidBone[] | null;
   }
 
   /**

@@ -6,7 +6,6 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieResolveCenterOfMass,
   IAutoMovieVector3,
-  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 import { prepareHumanSampledTrajectory } from "../../posture/internal/prepareHumanSampledTrajectory";
 import { prepareHumanShapeBlend } from "../../posture/internal/prepareHumanShapeBlend";
@@ -61,7 +60,6 @@ export namespace GymnasticsMat {
     },
   ): (
     seconds: number,
-    resolution?: IAutoMoviePoseResolution.ISource,
     projection?: IAutoMovieMotionHumanPosture.Projection,
   ) => IAutoMovieMotionHumanPosture {
     const body: IAutoMovieMotionHumanBody = props.body;
@@ -107,7 +105,6 @@ export namespace GymnasticsMat {
     }
     function read(
       t: number,
-      resolution?: IAutoMoviePoseResolution.ISource,
       projection?: IAutoMovieMotionHumanPosture.Projection,
     ): IAutoMovieMotionHumanPosture {
       const posed: IAutoMovieMotionHumanPosture = pose(t);
@@ -124,7 +121,6 @@ export namespace GymnasticsMat {
           y: 0,
           z: centre.z + props.velocity.z * carry,
         },
-        resolution,
         projection,
       );
 
@@ -137,10 +133,10 @@ export namespace GymnasticsMat {
     }
     if (props.support === undefined) {
       const held: IAutoMovieMotionHumanPosture = read(SETTLE);
-      return (seconds, resolution, projection) =>
+      return (seconds, projection) =>
         seconds >= SETTLE
           ? structuredClone(held)
-          : read(Math.max(0, seconds), resolution, projection);
+          : read(Math.max(0, seconds), projection);
     }
     const placement: (seconds: number) => number[] = prepareHumanSampledTrajectory({
       from: 0,

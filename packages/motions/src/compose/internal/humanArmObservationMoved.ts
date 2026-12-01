@@ -5,11 +5,9 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
   IAutoMoviePose,
-  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 import { HumanArmTrajectoryModel } from "../../posture/internal/HumanArmTrajectoryModel";
 import { clearHumanLimbGoal } from "../../posture/internal/humanLimbGoalClear";
-import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import type { IHumanArmObservationMoved } from "./IHumanArmObservationMoved";
 import { humanArmObservationAim } from "./humanArmObservationAim";
@@ -24,8 +22,6 @@ import { humanArmObservationSite } from "./humanArmObservationSite";
  * Parameter carry: The arm.
  * Parameter posture: The posture so far at the second.
  * Parameter seconds: The second, on the hold.
- * Parameter source: Optional same-body FK metadata borrowed through the solve and
- * both goal callbacks.
  * Parameter projection: Optional genuine same-body ROM metadata borrowed through
  * the solve and goal callbacks.
  * Returns: The sites' difference, metres, the contact in the hand's frame,
@@ -36,21 +32,17 @@ export function humanArmObservationMoved(
   carry: IAutoMovieMotionHumanArmPlanned.IPlanned,
   posture: IAutoMovieMotionHumanPosture,
   seconds: number,
-  source?: IAutoMoviePoseResolution.ISource,
   projection?: IAutoMovieMotionHumanPosture.Projection | undefined,
 ): IHumanArmObservationMoved {
-  const resolution: IAutoMoviePoseResolution.Getter =
-    prepareHumanPoseResolution(source);
   const limbs: IAutoMovieMotionHumanPosture["limbs"] = { ...posture.limbs };
   delete limbs[`${carry.side}Arm`];
   const pose: IAutoMoviePose = resolveHumanPosture(body, {
       ...posture,
       limbs,
-    }, undefined, undefined, resolution).pose;
+    }, undefined, undefined).pose;
   const goal: IAutoMovieHumanLimbGoal = carry.goal(
     posture,
     seconds,
-    resolution,
     projection,
   );
   const now: HumanArmTrajectoryModel.ISite = humanArmObservationSite(
@@ -58,14 +50,12 @@ export function humanArmObservationMoved(
     pose,
     carry,
     goal,
-    resolution,
   );
   const then: HumanArmTrajectoryModel.ISite = humanArmObservationSite(
     body,
     pose,
     carry,
-    humanArmObservationAim(carry, posture, seconds, resolution, projection),
-    resolution,
+    humanArmObservationAim(carry, posture, seconds, projection),
   );
   return {
     error: AutoMovieEngineVector3.subtract(now.point, then.point),

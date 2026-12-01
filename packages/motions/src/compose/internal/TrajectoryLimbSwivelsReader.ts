@@ -5,4 +5,4 @@ import type { AutoMovieHumanLimb, IAutoMovieSwivelSeed } from "@automovie/interf
  */
 export type TrajectoryLimbSwivelsReader = (
   seconds: number,
-) => ReadonlyMap<AutoMovieHumanLimb, IAutoMovieSwivelSeed>;
+) => Readonly<Partial<Record<AutoMovieHumanLimb, IAutoMovieSwivelSeed>>>;

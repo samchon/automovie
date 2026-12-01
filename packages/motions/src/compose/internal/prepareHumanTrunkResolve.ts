@@ -5,12 +5,10 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanTurnHumanPosture,
   IAutoMovieResolvedBone,
-  IAutoMoviePoseResolution,
   IAutoMovieSkeletonPoseResolution,
 } from "@automovie/interface";
 
 import { turnHumanPosture } from "../../posture/internal/turnHumanPosture";
-import { readHumanPoseResolution } from "../../posture/internal/readHumanPoseResolution";
 
 /*
  * Prepare fixed raw trunk-bone demand for changing authored postures.
@@ -27,14 +25,12 @@ export function prepareHumanTrunkResolve(
   requested: ReadonlySet<AutoMovieHumanoidBone>,
 ): (
   posture: IAutoMovieMotionHumanPosture,
-  resolution?: IAutoMoviePoseResolution.ISource,
   joints?: IAutoMovieMotionHumanPosture["joints"],
 ) => Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> {
   const read: IAutoMovieSkeletonPoseResolution.ITupleReader =
     body.poseResolution.prepareTuples(requested);
   return (
     posture: IAutoMovieMotionHumanPosture,
-    resolution?: IAutoMoviePoseResolution.ISource,
     joints: IAutoMovieMotionHumanPosture["joints"] = posture.joints,
   ): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> => {
     const staged: IAutoMovieSkeletonPoseResolution.ITupleRead = read(joints);
@@ -45,7 +41,6 @@ export function prepareHumanTrunkResolve(
         skeleton: body.skeleton.id,
         root: AutoMovieEngineTransform.of(turned.position, turned.rotation),
       },
-      readHumanPoseResolution(resolution),
     );
   };
 }

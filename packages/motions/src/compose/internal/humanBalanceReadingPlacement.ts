@@ -6,11 +6,9 @@ import type {
   AutoMovieHumanoidBone,
   IAutoMovieResolvedBone,
   IAutoMoviePose,
-  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
 import { poseBones } from "../../posture/internal/poseBones";
-import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { readHumanFoot } from "../../posture/internal/readHumanFoot";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
@@ -20,8 +18,6 @@ import type { IHumanBalanceReadingPlaced } from "./IHumanBalanceReadingPlaced";
  * Solve once and prepare only the common mass-centre and support geometry.
  * Parameter body: The body.
  * Parameter posture: The posture.
- * Parameter resolution: The FK reader lent by the evaluation; a fresh native one
- * when absent.
  * Parameter projection: The ROM projection of the solve; the body's own when
  * absent.
  * Parameter frames: The prepared bone frames; every bone when absent.
@@ -32,20 +28,17 @@ import type { IHumanBalanceReadingPlaced } from "./IHumanBalanceReadingPlaced";
 export function humanBalanceReadingPlacement(
   body: IAutoMovieMotionHumanBody,
   posture: IAutoMovieMotionHumanPosture,
-  resolution?: IAutoMoviePoseResolution.ISource,
   projection?: IAutoMovieMotionHumanPosture.Projection,
   frames?: IHumanPoseBones,
   mass?: () => AutoMovieEngineKinematics.IPreparedMassModel,
   sides?: readonly AutoMovieHumanSide[],
 ): IHumanBalanceReadingPlaced {
-  const read: IAutoMoviePoseResolution.Getter =
-    prepareHumanPoseResolution(resolution);
   const pose: IAutoMoviePose =
-    resolveHumanPosture(body, posture, undefined, {}, read).pose;
+    resolveHumanPosture(body, posture, undefined, {}).pose;
   const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
     frames === undefined
-      ? poseBones(body, pose, read())
-      : frames(pose, read());
+      ? poseBones(body, pose)
+      : frames(pose);
   const feet: ReturnType<typeof readHumanFoot> = readHumanFoot(
     body,
     bones,

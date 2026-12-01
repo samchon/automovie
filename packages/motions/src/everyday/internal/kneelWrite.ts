@@ -57,7 +57,6 @@ export function kneelWrite(scope: kneelWrite.IScope): kneelWrite.Write {
     posture: IAutoMovieMotionHumanPosture,
     seconds: number,
     along?: number,
-    resolution?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[2],
   ): IAutoMovieMotionHumanPosture => {
     const { phase, index, u, linear }: ReturnType<typeof at> = at(seconds);
     const feet: Record<
@@ -215,7 +214,6 @@ export function kneelWrite(scope: kneelWrite.IScope): kneelWrite.Write {
       body,
       { ...placed, joints, limbs },
       undefined,
-      resolution,
     );
   };
 
@@ -327,13 +325,11 @@ export namespace kneelWrite {
    * Parameter posture: The posture under the body.
    * Parameter seconds: Travel seconds.
    * Parameter along: The hips' place along the heading asked by a trajectory's solve.
-   * Parameter resolution: The borrowed forward-kinematics source, if any.
    * Returns: The posture.
    */
   export type Write = (
     posture: IAutoMovieMotionHumanPosture,
     seconds: number,
     along?: number,
-    resolution?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[2],
   ) => IAutoMovieMotionHumanPosture;
 }

@@ -19,7 +19,6 @@ import type {
   IAutoMovieMotionHumanPrimitive,
   IAutoMovieResolvedBone,
   IAutoMovieVector3,
-  IAutoMoviePoseResolution,
   IAutoMovieMotionHumanResolveHumanPosture,
 } from "@automovie/interface";
 import { humanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
@@ -33,7 +32,6 @@ import { HumanPhysics } from "../../law/internal/HumanPhysics";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { lowerHumanPosture } from "../../posture/internal/lowerHumanPosture";
 import { poseBones } from "../../posture/internal/poseBones";
-import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { HumanSkill } from "../../skill/internal/HumanSkill";
 import { humanBalanceSupport } from "../../compose/internal/humanBalanceSupport";
@@ -110,8 +108,7 @@ export function planBendStrategy(
     fixedWrist === undefined
       ? (
           lowered: IAutoMovieMotionHumanPosture,
-          read: IAutoMoviePoseResolution.Getter,
-        ): IAutoMovieVector3 => goal(lowered, read).point
+        ): IAutoMovieVector3 => goal(lowered).point
       : () => fixedWrist;
   // The time of a movement that stops on a target, for the hand's travel
   // (`humanTimingAimed`), scaled by skill.
@@ -185,7 +182,6 @@ export function planBendStrategy(
             pitch,
             1,
             lean * Math.sin((pitch * Math.PI) / 180),
-            undefined,
             lateralTilt,
           ),
           strategy,
@@ -198,7 +194,7 @@ export function planBendStrategy(
                   IAutoMovieResolvedBone
                 >,
               ): IAutoMovieVector3 =>
-                goal(posture, undefined, undefined, placed).point
+                goal(posture, undefined, placed).point
             : (): IAutoMovieVector3 => fixedWrist,
         );
   const base: IAutoMovieMotionHumanActionPlan =
@@ -210,13 +206,11 @@ export function planBendStrategy(
           posture: (
             seconds,
             channels,
-            resolution,
             projection,
           ): IAutoMovieMotionHumanPosture =>
             standing.posture(
               Math.min(down, seconds) + Math.max(0, seconds - rise),
               channels,
-              resolution,
               projection,
             ),
         };
@@ -253,7 +247,6 @@ export function planBendStrategy(
       standing: IAutoMovieMotionHumanPosture,
       seconds: number,
       _before?: IAutoMovieMotionHumanPrimitive.Reader,
-      resolution?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[2],
     ): IAutoMovieMotionHumanPosture => {
       const s: number = share(seconds);
       const angle: number = pitch * s;
@@ -263,14 +256,13 @@ export function planBendStrategy(
         angle,
         s,
         back,
-        resolution,
         lateralTilt,
       );
       if (squat !== undefined) lowered = squat(lowered, s, standing);
       const weight: number = HumanPhysics.weightAt(window, seconds);
       if (weight > 0) {
         const support: IAutoMovieMotionHumanBalance.ISupport =
-          humanBalanceSupport(body, lowered, resolution);
+          humanBalanceSupport(body, lowered);
         const shift: HumanPhysics.SupportOffset = HumanPhysics.supportOffset(
           support,
           humanFrameForward(lowered.yaw),
@@ -283,7 +275,6 @@ export function planBendStrategy(
                   angle,
                   s,
                   back - weight * shift,
-                  resolution,
                   lateralTilt,
                 )
               : lowerHumanPosture(
@@ -297,7 +288,6 @@ export function planBendStrategy(
                     ),
                   },
                   undefined,
-                  resolution,
                 );
       }
       return humanGazeAim(body, lowered, target, "head", {
@@ -354,7 +344,6 @@ export function planBendStrategy(
       goal: (
         posture: IAutoMovieMotionHumanPosture,
         _seconds: number,
-        source?: IAutoMoviePoseResolution.ISource,
         projection?: IAutoMovieMotionHumanPosture.Projection | undefined,
       ): IAutoMovieHumanLimbGoal => {
         // Native target and shin readers observe one posture with no edit between them.
@@ -367,25 +356,21 @@ export function planBendStrategy(
           readContact !== undefined &&
           (projection === undefined || projection === body.projection)
         ) {
-          const read: IAutoMoviePoseResolution.Getter =
-            prepareHumanPoseResolution(source);
           const frame: IAutoMovieMotionHumanResolveHumanPosture.ISeeded =
-            resolveHumanPosture(body, posture, undefined, {}, read, contactBones);
+            resolveHumanPosture(body, posture, undefined, {}, contactBones);
 
           const placed: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
-            readContact(frame.pose, read());
+            readContact(frame.pose);
           return {
-            ...goal(posture, source, projection, placed),
+            ...goal(posture, projection, placed),
             clear: placeShins(placed),
           };
         }
-        const site: IAutoMovieHumanLimbGoal = goal(posture, source, projection);
+        const site: IAutoMovieHumanLimbGoal = goal(posture, projection);
         if (strategy === "stoop") return site;
-        const read: IAutoMoviePoseResolution.Getter =
-          prepareHumanPoseResolution(source);
         const frame: IAutoMovieMotionHumanResolveHumanPosture.ISeeded =
-          resolveHumanPosture(body, posture, undefined, {}, read, lowerLegs);
-        return { ...site, clear: placeShins(readShins(frame.pose, read())) };
+          resolveHumanPosture(body, posture, undefined, {}, lowerLegs);
+        return { ...site, clear: placeShins(readShins(frame.pose)) };
       },
     },
   );
@@ -445,14 +430,12 @@ export function planBendStrategy(
   const posture: IAutoMovieMotionHumanActionPlan["posture"] = (
     seconds,
     channels,
-    resolution,
     projection,
   ) =>
     seconds < down || seconds > down + hold
       ? trajectory.posture(
           seconds < down ? seconds : seconds - hold,
           channels,
-          resolution,
           projection,
         )
       : held;

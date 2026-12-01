@@ -7,15 +7,14 @@ import type {
   IAutoMovieJointPose,
   IAutoMovieQuaternion,
   IAutoMovieRestFrame,
+  IAutoMovieSkeletonPoseResolution,
   IAutoMovieSkeletonTopology,
 } from "@automovie/interface";
 
+import { AutoMovieEngineBoneIndex } from "../../kinematics/AutoMovieEngineBoneIndex";
 import {
   jointToQuaternionKinematics,
 } from "../../kinematics/internal/jointToQuaternionKinematics";
-import type {
-  prepareSkeletonPoseResolutionSkeletonPose,
-} from "../../kinematics/internal/prepareSkeletonPoseResolutionSkeletonPose";
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 
 /*
@@ -34,9 +33,9 @@ export function resolveChainEffectorBaseRotation(
   end: IAutoMovieChainBone,
 ): IAutoMovieQuaternion {
   if (
-    !props.topology.reachableBones.has(props.chain.upper) ||
-    !props.topology.reachableBones.has(props.chain.lower) ||
-    !props.topology.reachableBones.has(props.chain.effector) ||
+    !props.topology.reachableBones.includes(props.chain.upper) ||
+    !props.topology.reachableBones.includes(props.chain.lower) ||
+    !props.topology.reachableBones.includes(props.chain.effector) ||
     !resolveChainEffectorBaseRotation.isDescendant(
       props.topology,
       props.chain.upper,
@@ -97,7 +96,7 @@ export namespace resolveChainEffectorBaseRotation {
     lower: IAutoMovieChainBone,
     end: IAutoMovieChainBone,
     inverseLower?: IAutoMovieQuaternion,
-    poseResolution?: prepareSkeletonPoseResolutionSkeletonPose.IRig,
+    poseResolution?: IAutoMovieSkeletonPoseResolution.IRig,
   ): IAutoMovieQuaternion {
     let joint: IAutoMovieJointPose | undefined;
     for (const candidate of props.pose.joints)
@@ -147,8 +146,8 @@ export namespace resolveChainEffectorBaseRotation {
     descendant: AutoMovieHumanoidBone,
   ): boolean {
     const children: readonly IAutoMovieBone[] | undefined =
-      topology.childrenByParent.get(ancestor);
-    if (children === undefined || children === null) return false;
+      topology.children[AutoMovieEngineBoneIndex[ancestor]];
+    if (children === undefined) return false;
 
     // Preserve some's entry length and missing-slot behavior without a new
     // predicate closure at every node of the same ordered traversal.

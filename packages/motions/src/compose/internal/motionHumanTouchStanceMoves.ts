@@ -6,7 +6,6 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanRange,
   IAutoMovieMotionHumanRise,
-  IAutoMoviePoseResolution,
   IAutoMovieResolvedBone,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -14,7 +13,6 @@ import type {
 import { HUMAN_BONES_SHOULDERS } from "../../posture/internal/HUMAN_BONES_SHOULDERS";
 import { lowerHumanPosture } from "../../posture/internal/lowerHumanPosture";
 import { poseBones } from "../../posture/internal/poseBones";
-import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { humanLegGoal } from "./humanLegGoal";
 import { humanRangeDegrees } from "./humanRangeDegrees";
@@ -111,7 +109,6 @@ export function motionHumanTouchStanceMoves(
         posture,
         `${props.side}Arm`,
         wrist,
-        prepareHumanPoseResolution(),
       ).root,
       wrist,
     );
@@ -150,7 +147,6 @@ export function motionHumanTouchStanceMoves(
     const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
       body,
       resolveHumanPosture(body, posture).pose,
-      undefined,
       HUMAN_BONES_SHOULDERS,
     );
     return AutoMovieEngineVector3.lerp(
@@ -167,7 +163,6 @@ export function motionHumanTouchStanceMoves(
     posture: IAutoMovieMotionHumanPosture,
     ankles: IAutoMovieMotionHumanRise.Stance,
     degrees: number,
-    resolution?: IAutoMoviePoseResolution.ISource,
   ): IAutoMovieMotionHumanPosture {
     const left: IAutoMovieHumanLimbGoal = humanLegGoal(
       body,
@@ -194,7 +189,7 @@ export function motionHumanTouchStanceMoves(
     };
     return {
       ...raised,
-      root: lowerHumanPosture(body, raised, undefined, resolution).root,
+      root: lowerHumanPosture(body, raised, undefined).root,
     };
   }
   return { moved, twisted, toward, angleTo, shoulders, planted };

@@ -17,7 +17,7 @@ import type { IAutoMovieMotionSlot } from "./IAutoMovieMotionSlot";
 import type { IAutoMovieMotionWieldedTool } from "./IAutoMovieMotionWieldedTool";
 
 /**
- * What a command returns: its share of a prepared motion, as data. Pass it to
+ * What a command returns: its share of a prepared motion. Pass it to
  * `AutoMovieMotionHumanAuthoring.prepare`; never edit or sample it.
  */
 export interface IAutoMovieMotionHumanPreparedPart {
@@ -65,6 +65,9 @@ export interface IAutoMovieMotionHumanPreparedPart {
 
   /** Joint ranges narrowed over windows; overlapping ones intersect. */
   limits: readonly IAutoMovieMotionHumanAuthoring.ILimit[];
+
+  /** How many ballistic flights it plans that hand on their momentum. */
+  flights: number;
 
   /** The tool the performer wields, one at most; none when absent. */
   wields?: IAutoMovieMotionWieldedTool;

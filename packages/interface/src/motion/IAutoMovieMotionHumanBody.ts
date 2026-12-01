@@ -10,7 +10,6 @@ import type { IAutoMovieSkeletonTopology } from "../pose/IAutoMovieSkeletonTopol
 import type { AutoMovieHumanoidBone } from "../skeleton/AutoMovieHumanoidBone";
 import type { IAutoMovieBodyMeasure } from "../skeleton/IAutoMovieBodyMeasure";
 import type { IAutoMovieBone } from "../skeleton/IAutoMovieBone";
-import type { IAutoMovieSkeleton } from "../skeleton/IAutoMovieSkeleton";
 import type { IAutoMoviePrepareChainConstants } from "./IAutoMoviePrepareChainConstants";
 import type { IAutoMovieMotionHumanStandUpright } from "./IAutoMovieMotionHumanStandUpright";
 import type { IAutoMovieMotionHumanAuditTangleModel } from "./IAutoMovieMotionHumanAuditTangleModel";
@@ -84,7 +83,7 @@ export interface IAutoMovieMotionHumanBody {
    * (`humanSettledJoints`), read once from the rig: a plain displayed pose
    * keeps their records through its final clamp.
    */
-  settled: ReadonlySet<AutoMovieHumanoidBone>;
+  settled: readonly AutoMovieHumanoidBone[];
 
   /**
    * What each limb's fit reads of a pose (`humanLimbReads`), read once from the
@@ -140,13 +139,13 @@ export interface IAutoMovieMotionHumanBody {
   >;
 
   /** Rest joint positions, canonical metres. */
-  rest: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieVector3>;
+  rest: readonly (IAutoMovieVector3 | undefined)[];
 
   /**
    * The rig's bone records by name, the first record of each name in the rig's
    * order, indexed once with the body.
    */
-  bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieBone>;
+  bones: readonly (IAutoMovieBone | undefined)[];
 
   /**
    * Each side's shoulder clinical angles, degrees, of its unloaded hanging arm

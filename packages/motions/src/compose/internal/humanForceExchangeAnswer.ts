@@ -13,14 +13,12 @@ import type {
   IAutoMovieMotionHumanSustainedForce,
   IAutoMovieResolvedBone,
   IAutoMovieVector3,
-  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanForce } from "../../perform/internal/HumanForce";
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../posture/internal/HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import { poseBones } from "../../posture/internal/poseBones";
-import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { humanTrunkPoseAbout } from "./humanTrunkPoseAbout";
 import { humanForceExchangeEdge } from "./humanForceExchangeEdge";
@@ -140,8 +138,6 @@ export function humanForceExchangeAnswer(
   let across: number | undefined;
   function acrossShare(): number {
     if (across !== undefined) return across;
-    const resolution: IAutoMoviePoseResolution.Getter =
-      prepareHumanPoseResolution();
     const projection: IAutoMovieMotionHumanPosture.Projection =
       body.projection;
     function shown(root: IAutoMovieVector3): IAutoMovieVector3 {
@@ -149,8 +145,7 @@ export function humanForceExchangeAnswer(
         stance.model,
         poseBones(
           body,
-          resolveHumanPosture(body, { ...entry, root }, undefined, {}, resolution).pose,
-          resolution(),
+          resolveHumanPosture(body, { ...entry, root }, undefined, {}).pose,
         ),
       );
     }

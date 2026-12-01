@@ -50,7 +50,7 @@ export namespace IAutoMovieSolvePhysicalArticulationTargets {
       poses: Readonly<Record<string, IAutoMovieRigidTransform>>,
     ) => (
       probe: Readonly<Record<string, IAutoMovieRigidTransform>>,
-      moved?: ReadonlySet<string>,
+      moved?: readonly string[],
     ) => number[];
 
     /** Positive update budget, at most 64. */

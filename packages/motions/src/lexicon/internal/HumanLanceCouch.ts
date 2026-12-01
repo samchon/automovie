@@ -138,7 +138,6 @@ function planHumanLanceCouch(
     poseBones(
       context.body,
       context.entry.pose,
-      undefined,
       new Set<AutoMovieHumanoidBone>(["rightHand"]),
     ).get("rightHand")!.worldRotation,
   );

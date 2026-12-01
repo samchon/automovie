@@ -271,7 +271,6 @@ function bind(
     poseBones(
       context.body,
       resolveHumanPosture(context.body, posture).pose,
-      undefined,
       new Set<AutoMovieHumanoidBone>([socket.bone]),
     );
   const point: IAutoMovieVector3 =

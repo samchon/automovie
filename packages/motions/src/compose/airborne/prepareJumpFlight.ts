@@ -4,11 +4,9 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieResolveCenterOfMass,
   IAutoMovieVector3,
-  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
 import { prepareHumanFreeCurve } from "../../posture/internal/prepareHumanFreeCurve";
-import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { prepareJumpAirborne } from "./jumpAirborne";
 import type { IJumpAirborneShape } from "./jumpAirborne";
 import type { IHumanPosturePreparationPrepared } from "../../posture/internal/IHumanPosturePreparationPrepared";
@@ -52,14 +50,10 @@ export function prepareJumpFlight(
   return (
     share: number,
     centre: IAutoMovieVector3,
-    resolution?: IAutoMoviePoseResolution.ISource,
     projection?: IAutoMovieMotionHumanPosture.Projection | undefined,
   ): IHumanPosturePreparationPlaced => {
-    const read: IAutoMoviePoseResolution.Getter =
-      prepareHumanPoseResolution(resolution);
     const prepared: IHumanPosturePreparationPrepared = curve(
       share,
-      read,
       projection,
     );
     return humanPosturePreparationPlaced(
@@ -67,7 +61,6 @@ export function prepareJumpFlight(
       model,
       requested,
       centre,
-      read,
     );
   };
 }
@@ -87,7 +80,6 @@ export interface IPrepareJumpFlightReader {
   (
     share: number,
     centre: IAutoMovieVector3,
-    resolution?: IAutoMoviePoseResolution.ISource,
     projection?: IAutoMovieMotionHumanPosture.Projection | undefined,
   ): IHumanPosturePreparationPlaced;
 }

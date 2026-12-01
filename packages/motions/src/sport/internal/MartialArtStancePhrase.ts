@@ -158,7 +158,6 @@ export function MartialArtStancePhrase(
       posture: IAutoMovieMotionHumanPosture,
       seconds: number,
       _before?: IAutoMovieMotionHumanPrimitive.Reader,
-      resolution?: Parameters<typeof lowerHumanPosture>[3],
     ): IAutoMovieMotionHumanPosture => {
       const shown: number = open(seconds);
       const advance: number = fore.progress(seconds);
@@ -238,7 +237,6 @@ export function MartialArtStancePhrase(
           limbs: { ...posture.limbs, ...goals },
         },
         minimumKnee,
-        resolution,
       );
     },
   };
@@ -273,9 +271,6 @@ export function MartialArtStancePhrase(
         place: (
           posture: IAutoMovieMotionHumanPosture,
           seconds: number,
-          resolution?: Parameters<
-            IAutoMovieMotionHumanActionPlan["posture"]
-          >[2],
         ): ReturnType<IAutoMovieMotionHumanPlaced.IArm["place"]> => {
           // Hand sites ride the lowering torso. The shared grid's standing
           // heights would lift the hands relative to the shoulders as the
@@ -285,7 +280,6 @@ export function MartialArtStancePhrase(
               body,
               posture,
               `${side}UpperArm`,
-              resolution,
             ),
             yaw: posture.yaw,
           };

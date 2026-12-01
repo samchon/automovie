@@ -14,14 +14,12 @@ import type {
   IAutoMovieMotionHumanWeaponPresent,
   IAutoMovieVector3,
   IAutoMovieResolvedBone,
-  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
 import { resolveHumanTrunk } from "../../compose/internal/resolveHumanTrunk";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { poseBones } from "../../posture/internal/poseBones";
-import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { StrikingBlade } from "../../striking/internal/StrikingBlade";
 import { StrikingRoll } from "../../striking/internal/StrikingRoll";
@@ -357,8 +355,6 @@ export function HumanWeaponPose(
           context.body.surfaces.regions[hipName].bone,
           context.body.surfaces.regions[shoulderName].bone,
         ]);
-        const resolution: IAutoMoviePoseResolution.Getter =
-          prepareHumanPoseResolution();
         const shown: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
           context.body,
           resolveHumanPosture(
@@ -366,10 +362,8 @@ export function HumanWeaponPose(
             bladed,
             undefined,
             undefined,
-            resolution,
             names,
           ).pose,
-          resolution(),
           names,
         );
         function surface(id: AutoMovieHumanoidRegion): IAutoMovieVector3 {

@@ -2,7 +2,6 @@ import type {
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanArmPlanned,
   IAutoMovieMotionHumanPosture,
-  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
 import { humanArmObservationAim } from "./humanArmObservationAim";
@@ -17,7 +16,6 @@ import { humanArmObservationAim } from "./humanArmObservationAim";
  * Parameter carries: The planned arms, in the problem's order.
  * Parameter posture: The posture so far at the instant.
  * Parameter seconds: The instant.
- * Parameter source: The plan's FK source.
  * Parameter projection: The body's ROM projector.
  * Returns: Each arm's goal, in the carries' order.
  */
@@ -25,11 +23,10 @@ export function aimHumanArms(
   carries: readonly IAutoMovieMotionHumanArmPlanned.IPlanned[],
   posture: IAutoMovieMotionHumanPosture,
   seconds: number,
-  source: IAutoMoviePoseResolution.ISource | undefined,
   projection: IAutoMovieMotionHumanPosture.Projection,
 ): IAutoMovieHumanLimbGoal[] {
   return carries.map(
     (carry: IAutoMovieMotionHumanArmPlanned.IPlanned): IAutoMovieHumanLimbGoal =>
-      humanArmObservationAim(carry, posture, seconds, source, projection),
+      humanArmObservationAim(carry, posture, seconds, projection),
   );
 }

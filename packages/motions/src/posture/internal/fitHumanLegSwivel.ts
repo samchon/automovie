@@ -8,7 +8,6 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanLegChain,
   IAutoMoviePose,
-  IAutoMoviePoseResolution,
   IAutoMovieQuaternion,
   IAutoMovieSeededChainFit,
   IAutoMovieVector3,
@@ -16,7 +15,6 @@ import type {
 
 import { applyHumanLimbFit } from "./applyHumanLimbFit";
 import { poseBones } from "./poseBones";
-import { prepareHumanPoseResolution } from "./prepareHumanPoseResolution";
 import { readHumanLegSwivel } from "./readHumanLegSwivel";
 
 /*
@@ -40,8 +38,6 @@ export function fitHumanLegSwivel(
   bend: IAutoMovieVector3,
   rotation: IAutoMovieQuaternion,
 ): IAutoMovieMotionHumanLegChain.ISwivel {
-  const resolution: IAutoMoviePoseResolution.Getter =
-    prepareHumanPoseResolution();
   const restHip: IAutoMovieVector3 = body.rest.get(`${side}UpperLeg`)!;
   const hips: IAutoMoviePose = {
     skeleton: body.skeleton.id,
@@ -70,11 +66,10 @@ export function fitHumanLegSwivel(
     [],
     undefined,
     undefined,
-    resolution,
   );
   return readHumanLegSwivel(
     body,
     side,
-    poseBones(body, fitted.pose, resolution(), requested),
+    poseBones(body, fitted.pose, requested),
   );
 }

@@ -1,7 +1,4 @@
-import type {
-  IAutoMovieMotionHumanPosture,
-  IAutoMoviePoseResolution,
-} from "@automovie/interface";
+import type { IAutoMovieMotionHumanPosture } from "@automovie/interface";
 import type { IHumanArmJointTrajectoryInput } from "./IHumanArmJointTrajectoryInput";
 
 /*
@@ -19,14 +16,12 @@ export interface IHumanArmJointTrajectoryCarrier {
    * joint-space carry of the second before.
    * Parameter seconds: The plan's second.
    * Parameter input: The carry's inputs there.
-   * Parameter resolution: Optional same-body FK source.
    * Parameter projection: Optional same-body ROM projector.
    * Returns: The posture.
    */
   carry(
     seconds: number,
     input: IHumanArmJointTrajectoryInput,
-    resolution?: IAutoMoviePoseResolution.ISource,
     projection?: IAutoMovieMotionHumanPosture.Projection,
   ): IAutoMovieMotionHumanPosture;
 

@@ -3,7 +3,6 @@ import type {
   IAutoMovieMotionHumanBalance,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
-  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
 import { humanBalanceReadingPlacement } from "./humanBalanceReadingPlacement";
@@ -14,8 +13,6 @@ import type { IHumanBalanceReadingPlaced } from "./IHumanBalanceReadingPlaced";
  * of its feet (the bearing outline of each, `readHumanFoot`), world metres.
  * Parameter body: The body.
  * Parameter posture: The posture.
- * Parameter resolution: Optional exact FK workspace or lazy supplier borrowed
- * only from this synchronous same-body operation.
  * Parameter projection: Optional genuine same-body ROM metadata; every current
  * joint and goal still receives ordinary complete admission.
  * Returns: The centre and the support points.
@@ -23,14 +20,12 @@ import type { IHumanBalanceReadingPlaced } from "./IHumanBalanceReadingPlaced";
 export function humanBalanceSupport(
   body: IAutoMovieMotionHumanBody,
   posture: IAutoMovieMotionHumanPosture,
-  resolution?: IAutoMoviePoseResolution.ISource,
   projection?: IAutoMovieMotionHumanPosture.Projection,
   sides?: readonly AutoMovieHumanSide[],
 ): IAutoMovieMotionHumanBalance.ISupport {
   const placed: IHumanBalanceReadingPlaced = humanBalanceReadingPlacement(
     body,
     posture,
-    resolution,
     projection,
     undefined,
     undefined,

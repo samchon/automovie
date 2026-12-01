@@ -21,11 +21,9 @@ import type {
   IAutoMovieResolvedBone,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
-  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { refitHumanPosture } from "../../posture/internal/refitHumanPosture";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { HumanMountRider } from "./HumanMountRider";
@@ -154,8 +152,6 @@ export namespace humanAidWalkGrip {
       body,
       new Set([hand]),
     );
-    const read: IAutoMoviePoseResolution.Getter =
-      prepareHumanPoseResolution();
     const stances: WeakMap<IAutoMovieMotionHumanPosture, IAutoMoviePose> =
       new WeakMap();
     return (
@@ -179,7 +175,6 @@ export namespace humanAidWalkGrip {
             posture,
             undefined,
             undefined,
-            read,
           ).pose;
           stances.set(posture, stance);
         }
@@ -188,7 +183,6 @@ export namespace humanAidWalkGrip {
           stance,
           { [`${side}Arm`]: arm },
           {},
-          read,
         ).pose;
       } else
         pose = resolveHumanPosture(
@@ -196,9 +190,8 @@ export namespace humanAidWalkGrip {
           { ...posture, limbs: { ...limbs, [`${side}Arm`]: arm } },
           undefined,
           undefined,
-          read,
         ).pose;
-      return place(pose, read()).get(hand)!;
+      return place(pose).get(hand)!;
     };
   }
 

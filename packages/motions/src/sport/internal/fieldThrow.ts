@@ -440,7 +440,6 @@ export namespace fieldThrow {
     const grip: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
       body,
       resolveHumanPosture(body, released).pose,
-      undefined,
       HumanHand.frameBones(body, side, "grip"),
     );
     const hand: IAutoMovieResolvedBone = grip.get(`${side}Hand`)!;

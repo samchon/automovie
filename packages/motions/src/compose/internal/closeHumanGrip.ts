@@ -84,7 +84,6 @@ export function closeHumanGrip(
         root: null,
         joints: [],
       },
-      undefined,
       new Set<AutoMovieHumanoidBone>([
         `${side}Hand`,
         ...WRAPPING.flatMap((digit) => humanGripBones(side, digit).slice(0, 2)),
@@ -531,7 +530,6 @@ function wrapped(
               },
             ],
           },
-          undefined,
           new Set<AutoMovieHumanoidBone>([proximal!, intermediate!]),
         );
       return onPalm(

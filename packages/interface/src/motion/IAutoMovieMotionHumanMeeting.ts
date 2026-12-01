@@ -1,7 +1,6 @@
 import type { IAutoMovieRigidTransform } from "../geometry/IAutoMovieRigidTransform";
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 import type { AutoMovieHumanSide } from "../human/AutoMovieHumanSide";
-import type { IAutoMovieResolvedBone } from "../pose/IAutoMovieResolvedBone";
 import type { AutoMovieHumanoidBone } from "../skeleton/AutoMovieHumanoidBone";
 import type { IAutoMovieMotionHumanBody } from "./IAutoMovieMotionHumanBody";
 import type { IAutoMovieMotionFrameTargetSite } from "./IAutoMovieMotionFrameTargetSite";
@@ -12,6 +11,7 @@ import type { IAutoMovieMotionHumanPhases } from "./IAutoMovieMotionHumanPhases"
 import type { IAutoMovieMotionHumanPosture } from "./IAutoMovieMotionHumanPosture";
 import type { IAutoMovieMotionHumanVariation } from "./IAutoMovieMotionHumanVariation";
 import type { IAutoMovieMotionMeeting } from "./IAutoMovieMotionMeeting";
+import type { IAutoMovieResolvedBones } from "../pose/IAutoMovieResolvedBones";
 
 /**
  * The props and records of `AutoMovieMotionHumanMeeting`: what performers of a
@@ -248,7 +248,7 @@ export namespace IAutoMovieMotionHumanMeeting {
      * the world origin heading +Z, so each `worldPosition` reads as the meeting
      * frame's left, up and forward metres.
      */
-    bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>;
+    bones: IAutoMovieResolvedBones;
   }
 
   /**
@@ -272,7 +272,7 @@ export namespace IAutoMovieMotionHumanMeeting {
   /** One role's adapted pose, in world metres where the meeting stands. */
   export interface IMeshRole {
     /** Its adapted joints, world metres. */
-    joints: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieVector3>;
+    joints: readonly (IAutoMovieVector3 | undefined)[];
 
     /** How far its hips moved from the key pose, world metres. */
     shift: IAutoMovieVector3;

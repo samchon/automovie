@@ -17,7 +17,6 @@ import type {
   IAutoMovieSwivelNear,
   IAutoMovieSwivelSeed,
   IAutoMovieVector3,
-  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
 import { HumanArmClearance } from "./HumanArmClearance";
@@ -34,7 +33,6 @@ import { HumanLimbVanishedRefusal } from "./HumanLimbVanishedRefusal";
 import { applyHumanLimbFit } from "./applyHumanLimbFit";
 import { compareHumanLimbPair } from "./compareHumanLimbPair";
 import { poseBones } from "./poseBones";
-import { prepareHumanPoseResolution } from "./prepareHumanPoseResolution";
 import { humanLimbGoalWorld } from "./humanLimbGoalWorld";
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "./HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import { mirrorHumanLimbGoal } from "./mirrorHumanLimbGoal";
@@ -98,8 +96,6 @@ export namespace HumanLimbPair {
    * Parameter pose: The pose before the arms, its legs fitted.
    * Parameter goals: Each arm's goal.
    * Parameter near: Each arm's nearby fit to continue, if any.
-   * Parameter resolution: Optional parent-owned exact reader or lazy supplier; a
-   * standalone pair creates a reader only on first actual FK demand.
    * Returns: The pose with both arms fitted, and the seed each arm's own fit
    * was chosen at.
    */
@@ -110,11 +106,8 @@ export namespace HumanLimbPair {
     near: Readonly<
       Partial<Record<AutoMovieHumanSide, IAutoMovieSwivelNear>>
     > = {},
-    resolution?: IAutoMoviePoseResolution.ISource,
     assess?: Assessment,
   ): IFitted {
-    const readResolution: IAutoMoviePoseResolution.Getter =
-      prepareHumanPoseResolution(resolution);
     const mirrored: IAutoMoviePose = HumanArmMirror.mirrored({
       pose,
       others: [],
@@ -125,7 +118,7 @@ export namespace HumanLimbPair {
     };
     // Whole keys preserve every original getter/toJSON observation and key.
     if (compareHumanLimbPair(pose, goals, mirrored, image) <= 0)
-      return solved(body, pose, goals, near, readResolution, assess);
+      return solved(body, pose, goals, near, assess);
     // The image's left arm is this pose's right arm, solved alike.
     let out: IFitted;
     try {
@@ -137,7 +130,6 @@ export namespace HumanLimbPair {
           ...(near.right === undefined ? {} : { left: near.right }),
           ...(near.left === undefined ? {} : { right: near.left }),
         },
-        readResolution,
         assess,
       );
     } catch (error) {
@@ -181,7 +173,6 @@ function solved(
   pose: IAutoMoviePose,
   goals: Readonly<Record<AutoMovieHumanSide, IAutoMovieHumanLimbGoal>>,
   near: Readonly<Partial<Record<AutoMovieHumanSide, IAutoMovieSwivelNear>>>,
-  resolution: IAutoMoviePoseResolution.Getter,
   assess?: HumanLimbPair.Assessment,
 ): HumanLimbPair.IFitted {
   let authoredBones:
@@ -195,7 +186,7 @@ function solved(
       const requested: Set<AutoMovieHumanoidBone> = new Set();
       if (goals.left.on !== undefined) requested.add(goals.left.on);
       if (goals.right.on !== undefined) requested.add(goals.right.on);
-      authoredBones = poseBones(body, pose, resolution(), requested);
+      authoredBones = poseBones(body, pose, requested);
     }
     return authoredBones;
   }
@@ -220,7 +211,6 @@ function solved(
       [],
       world.right.point,
       near.left,
-      resolution,
       true,
     ),
     right: applyHumanLimbFit(
@@ -231,7 +221,6 @@ function solved(
       [],
       world.left.point,
       near.right,
-      resolution,
       true,
     ),
   };
@@ -290,7 +279,6 @@ function solved(
   const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
     body,
     both,
-    resolution(),
     HUMAN_BONES_ARMS,
   );
   function meets(side: AutoMovieHumanSide): boolean {
@@ -411,7 +399,6 @@ function solved(
             ...own[side].seed,
             tolerance: AutoMovieEngineHingedArmSwivel.RESOLUTION,
           },
-      resolution,
     );
     const candidate: number[][][] = start.map(
       (frames: number[][], a: number): number[][] =>

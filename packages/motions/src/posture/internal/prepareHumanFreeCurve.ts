@@ -15,13 +15,11 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanResolveHumanPosture,
   IAutoMovieSwivelSeed,
-  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
 import { HumanFreeCurveFit } from "./HumanFreeCurveFit";
 import { HumanFreeCurveIntervals } from "./HumanFreeCurveIntervals";
 import { prepareHumanKnotTrajectory } from "./prepareHumanKnotTrajectory";
-import { prepareHumanPoseResolution } from "./prepareHumanPoseResolution";
 import type { IHumanFreeCurveFitFits } from "./IHumanFreeCurveFitFits";
 import type { IHumanFreeCurveFitAnchor } from "./IHumanFreeCurveFitAnchor";
 import type { IHumanFreeCurveFitCorrection } from "./IHumanFreeCurveFitCorrection";
@@ -112,7 +110,6 @@ export function prepareHumanFreeCurve(
 
   return (
     share: number,
-    resolution?: IAutoMoviePoseResolution.ISource,
   ): IHumanPosturePreparationPrepared => {
     if (
       prepared === undefined ||
@@ -122,15 +119,14 @@ export function prepareHumanFreeCurve(
       share < prepared.shares[0]! ||
       share > prepared.shares[prepared.shares.length - 1]!
     )
-      return cold(share, resolution);
+      return cold(share);
     const corrected: IHumanFreeCurveFitCorrection = correct(
       share,
       seedAt(prepared, share),
-      resolution,
     );
     return corrected.kind === "accepted"
       ? corrected.prepared
-      : cold(share, resolution);
+      : cold(share);
   };
 }
 
@@ -180,8 +176,6 @@ function prepareKnots(
   observe: IHumanFreeCurveFitFits["observe"],
   correct: IHumanFreeCurveFitFits["correct"],
 ): IPrepared | undefined {
-  const resolution: IAutoMoviePoseResolution.Getter =
-    prepareHumanPoseResolution();
   const initial: IAutoMovieMotionHumanPosture = at(0);
   if (
     initial.rotation !== undefined ||
@@ -191,13 +185,12 @@ function prepareKnots(
     return undefined;
   let pivot: number = 0;
   let origin: IHumanFreeCurveFitAnchor | undefined = observe(
-    cold(0, resolution, initial),
+    cold(0, initial),
     initial,
-    resolution,
   );
   if (origin === undefined) {
     const raw: IAutoMovieMotionHumanPosture = at(0.5);
-    origin = observe(cold(0.5, resolution, raw), raw, resolution);
+    origin = observe(cold(0.5, raw), raw);
     pivot = 0.5;
   }
   if (origin === undefined) return undefined;
@@ -208,7 +201,6 @@ function prepareKnots(
       from: pivot,
       to,
       origin: origin!,
-      resolution,
     });
   }
   const knots: IHumanFreeCurveIntervalsKnot[] = [

@@ -4,8 +4,9 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
-  AutoMovieHumanSide,
   AutoMovieHumanoidBone,
+  AutoMovieHumanSide,
+  AutoMovieMotionHumanChannel,
   IAutoMovieAffordance,
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanActionContext,
@@ -740,14 +741,13 @@ export namespace HumanMountOff {
       ...swung,
       posture: (
         seconds: number,
-        channels?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[1],
-        resolution?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[2],
-        projection?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[3],
+        channels?: readonly AutoMovieMotionHumanChannel[],
+        projection?: IAutoMovieMotionHumanPosture.Projection,
       ): IAutoMovieMotionHumanPosture => {
         const t: number = Math.min(duration, Math.max(0, seconds));
         const hanging: IAutoMovieMotionHumanPosture = hung(
           t,
-          swung.posture(t, channels, resolution, projection),
+          swung.posture(t, channels, projection),
         );
         if (t > handRelease) return hanging;
         if (t === handRelease) return humanHangingGoals(body, hanging);
@@ -755,7 +755,6 @@ export namespace HumanMountOff {
           body,
           hanging,
           1 - AutoMovieEngineMotionSampling.minimumJerkShare(t / handRelease),
-          resolution,
           projection,
           palms,
         );

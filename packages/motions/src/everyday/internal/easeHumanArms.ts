@@ -96,13 +96,11 @@ export namespace easeHumanArms {
     const trajectory: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
       body,
       resolveHumanPosture(body, laid).pose,
-      undefined,
       hands,
     );
     const entry: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
       body,
       shown,
-      undefined,
       hands,
     );
     const sides: Partial<Record<AutoMovieHumanSide, true>> = {};

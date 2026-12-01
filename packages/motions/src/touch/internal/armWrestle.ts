@@ -17,7 +17,6 @@ import type {
   IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanPerformerReader,
   IAutoMovieMotionHumanPosture,
-  IAutoMoviePoseResolution,
   IAutoMovieVector3,
   IAutoMoviePose,
 } from "@automovie/interface";
@@ -27,7 +26,6 @@ import { humanBaseUnder } from "../../compose/internal/humanBaseUnder";
 import { HumanForceTrunk } from "../../grappling/internal/HumanForceTrunk";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { poseBones } from "../../posture/internal/poseBones";
-import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
@@ -145,8 +143,6 @@ export namespace armWrestle {
       new Set<AutoMovieHumanoidBone>([`${side}UpperArm`]);
     const elbowBones: ReadonlySet<AutoMovieHumanoidBone> =
       new Set<AutoMovieHumanoidBone>([`${side}LowerArm`]);
-    const resolution: IAutoMoviePoseResolution.Getter =
-      prepareHumanPoseResolution();
 
     // The arm's two lengths are this body's own, between its rest joints: the
     // elbow falls on its place only on the circle those lengths allow.
@@ -250,7 +246,7 @@ export namespace armWrestle {
     function short(pitch: number): number {
       return (
         AutoMovieEngineVector3.distance(
-          resolveHumanTrunk(body, leaned(pitch, entry), undefined, resolution, shoulderBones).get(`${side}UpperArm`)!
+          resolveHumanTrunk(body, leaned(pitch, entry), undefined, shoulderBones).get(`${side}UpperArm`)!
             .worldPosition,
           elbow,
         ) - upperArm
@@ -308,8 +304,7 @@ export namespace armWrestle {
     function off(degrees: number): number {
       return AutoMovieEngineVector3.distance(
         elbows(
-          resolveHumanPosture(body, set(entry, degrees, 1), undefined, {}, resolution).pose,
-          resolution(),
+          resolveHumanPosture(body, set(entry, degrees, 1), undefined, {}).pose,
         ).get(`${side}LowerArm`)!.worldPosition,
         elbow,
       );
@@ -322,11 +317,10 @@ export namespace armWrestle {
       // clinical angles, upright and at the asked angle.
       function read(degrees: number): string {
         const pose: IAutoMoviePose =
-          resolveHumanPosture(body, set(entry, degrees, 1), undefined, {}, resolution).pose;
+          resolveHumanPosture(body, set(entry, degrees, 1), undefined, {}).pose;
         const shoulder: IAutoMovieVector3 = poseBones(
           body,
           pose,
-          resolution(),
           shoulderBones,
         ).get(`${side}UpperArm`)!.worldPosition;
         const joint = pose.joints.find(
@@ -356,7 +350,6 @@ export namespace armWrestle {
     const from: IAutoMovieVector3 = poseBones(
       body,
       context.entry.pose,
-      resolution(),
       requested,
     ).get(`${side}Hand`)!.worldPosition;
     // Both roles set together: the longer of the two hands' transports, the
@@ -414,7 +407,7 @@ export namespace armWrestle {
                 set(entry, asked, 1),
                 resisted * share,
                 side,
-              ), undefined, resolution, shoulderBones).get(`${side}UpperArm`)!.worldPosition,
+              ), undefined, shoulderBones).get(`${side}UpperArm`)!.worldPosition,
             elbow,
           ) - upperArm,
         ) > HELD
@@ -447,7 +440,6 @@ export namespace armWrestle {
       posture: (
         seconds: number,
         _channels?: readonly AutoMovieMotionHumanChannel[],
-        source?: IAutoMoviePoseResolution.ISource,
         projection?: IAutoMovieMotionHumanPosture.Projection,
       ): IAutoMovieMotionHumanPosture => {
         const t: number = Math.min(duration, Math.max(0, seconds));
@@ -481,7 +473,7 @@ export namespace armWrestle {
                 )
               : 1;
         const posed: IAutoMovieMotionHumanPosture = set(
-          base.posture(t, undefined, source, projection),
+          base.posture(t, undefined, projection),
           degrees,
           envelope,
         );

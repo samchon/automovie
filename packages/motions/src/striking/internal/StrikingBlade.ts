@@ -3,8 +3,9 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
-  AutoMovieHumanSide,
   AutoMovieHumanoidBone,
+  AutoMovieHumanSide,
+  AutoMovieMotionHumanChannel,
   IAutoMovieHumanLimbGoal,
   IAutoMovieHumanLimbReference,
   IAutoMovieMotionHumanActionContext,
@@ -16,9 +17,8 @@ import type {
   IAutoMovieMotionHumanStrikingBlade,
   IAutoMovieMotionHumanStrikingHeld,
   IAutoMoviePose,
-  IAutoMovieVector3,
   IAutoMovieResolvedBone,
-  IAutoMoviePoseResolution,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
@@ -27,7 +27,6 @@ import { prepareHumanTrunkResolve } from "../../compose/internal/prepareHumanTru
 import { resolveHumanTrunk } from "../../compose/internal/resolveHumanTrunk";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { poseBones } from "../../posture/internal/poseBones";
-import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { StrikingAdvance } from "./StrikingAdvance";
 import { StrikingBladeTraced } from "./StrikingBladeTraced";
@@ -142,9 +141,8 @@ export namespace StrikingBlade {
       new Set<AutoMovieHumanoidBone>(["chest", `${tool.side}UpperArm`]);
     const trunkAt: ReturnType<typeof prepareHumanTrunkResolve> = (
       posture: IAutoMovieMotionHumanPosture,
-      resolution?: Parameters<typeof resolveHumanTrunk>[3],
     ): ReturnType<typeof resolveHumanTrunk> =>
-      resolveHumanTrunk(body, posture, undefined, resolution, trunkBones);
+      resolveHumanTrunk(body, posture, undefined, trunkBones);
     const handBones: ReadonlySet<AutoMovieHumanoidBone> =
       new Set<AutoMovieHumanoidBone>([`${tool.side}Hand`]);
     const elbowBones: ReadonlySet<AutoMovieHumanoidBone> =
@@ -168,7 +166,6 @@ export namespace StrikingBlade {
     const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
       body,
       context.entry.pose,
-      undefined,
       handBones,
     );
     const held: IAutoMovieMotionHumanStrikingHeld.IHandFrame = {
@@ -360,11 +357,6 @@ export namespace StrikingBlade {
         stroke.support,
       );
       const goal: IAutoMovieHumanLimbGoal = goalFor(decisive);
-      // The arm at the decisive pose, its elbow left to the body
-      // (`StrikingHeld.goal`): the elbow it takes there is the hint carried
-      // on the chest, and its solution the stroke's reference.
-      const resolution: IAutoMoviePoseResolution.Getter =
-        prepareHumanPoseResolution();
       const posed: IAutoMoviePose = resolveHumanPosture(
         body,
         {
@@ -379,17 +371,14 @@ export namespace StrikingBlade {
         },
         undefined,
         {},
-        resolution,
       ).pose;
       const elbow: IAutoMovieVector3 = poseBones(
         body,
         posed,
-        resolution(),
         elbowBones,
       ).get(`${tool.side}LowerArm`)!.worldPosition;
       const bones: ReturnType<typeof resolveHumanTrunk> = trunkAt(
         stood,
-        resolution,
       );
       return {
         reference: humanLimbReference(posed, `${tool.side}Arm`),
@@ -425,19 +414,16 @@ export namespace StrikingBlade {
       },
       posture: (
         seconds: number,
-        _channels?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[1],
-        source?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[2],
-        projection?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[3],
+        _channels?: readonly AutoMovieMotionHumanChannel[],
+        projection?: IAutoMovieMotionHumanPosture.Projection,
       ): IAutoMovieMotionHumanPosture => {
         const t: number = Math.min(duration, Math.max(0, seconds));
-        const resolution: IAutoMoviePoseResolution.Getter =
-          prepareHumanPoseResolution(source);
         const posture: IAutoMovieMotionHumanPosture = turned(
-          base.posture(t, undefined, resolution, projection),
+          base.posture(t, undefined, projection),
           (stroke.turn ?? 0) * present(t),
         );
         function read(): ReturnType<typeof resolveHumanTrunk> {
-          return trunkAt(posture, resolution);
+          return trunkAt(posture);
         }
         const at: IAutoMovieMotionHumanStrikingHeld.IHandFrame = frame(
           posture,

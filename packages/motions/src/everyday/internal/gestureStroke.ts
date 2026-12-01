@@ -247,7 +247,6 @@ export namespace gestureStroke {
       body,
       posture,
       undefined,
-      undefined,
       HUMAN_BONES_CHEST,
     ).get("chest")!;
     const straight: IAutoMovieResolvedBone = resolveHumanTrunk(
@@ -259,7 +258,6 @@ export namespace gestureStroke {
         spine: reference.spine ?? STRAIGHT.spine,
         chest: reference.chest ?? STRAIGHT.chest,
       },
-      undefined,
       HUMAN_BONES_CHEST,
     ).get("chest")!;
     const turn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(

@@ -51,14 +51,12 @@ export function walkPosture(
     legs: readonly AutoMovieHumanSide[],
     phase: number,
     amount: number,
-    resolution?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[2],
   ) => IWalkPostureSettled,
   swings: readonly IWalkLocomoteSwingsSwing[],
 ): (
   seconds: number,
   legs?: readonly AutoMovieHumanSide[],
   channels?: readonly AutoMovieMotionHumanChannel[],
-  resolution?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[2],
 ) => IAutoMovieMotionHumanPosture {
   const upright: IAutoMovieMotionHumanStandUpright.IAlignment =
     readUpright(body);
@@ -79,7 +77,6 @@ export function walkPosture(
     seconds: number,
     legs: readonly AutoMovieHumanSide[] = WALK_REACH_SIDES,
     channels?: readonly AutoMovieMotionHumanChannel[],
-    resolution?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[2],
     adjust?: ReturnType<typeof prepareWalkSwingSeams>,
   ): IAutoMovieMotionHumanPosture {
     const t: number = Math.min(steps.duration, Math.max(0, seconds));
@@ -91,7 +88,6 @@ export function walkPosture(
       legs,
       phase,
       amount,
-      resolution,
     );
     const root: IAutoMovieVector3 = settled.root;
     const yaw: number = settled.yaw;
@@ -170,8 +166,8 @@ export function walkPosture(
     prepareWalkSwingSeams(body, swings, (side, seconds) =>
       read(seconds, [side], [`${side}Leg`]),
     );
-  return (seconds, legs, channels, resolution) =>
-    read(seconds, legs, channels, resolution, adjust);
+  return (seconds, legs, channels) =>
+    read(seconds, legs, channels, adjust);
 }
 
 /*

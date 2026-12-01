@@ -10,10 +10,7 @@ import type {
   IAutoMovieVector3,
   IAutoMovieResolvedBone,
   IAutoMoviePose,
-  IAutoMoviePoseResolution,
 } from "@automovie/interface";
-
-import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { HumanMountRider } from "./HumanMountRider";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
@@ -217,8 +214,6 @@ export namespace HumanMountReach {
     angles: readonly [number, number, number],
     sides: readonly AutoMovieHumanSide[],
   ): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone>[] {
-    const prepared: IAutoMoviePoseResolution.Getter =
-      prepareHumanPoseResolution();
     const projection: IAutoMovieMotionHumanPosture.Projection =
       body.projection;
     const shoulders: Set<AutoMovieHumanoidBone> = new Set(
@@ -238,8 +233,8 @@ export namespace HumanMountReach {
     return angles.map(
       (degrees: number, index: number): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> => {
         const pose: IAutoMoviePose =
-          resolveHumanPosture(body, { ...bow(degrees), limbs: {} }, undefined, undefined, prepared).pose;
-        return (index === 0 ? measuredRead : shoulderRead)(pose, prepared());
+          resolveHumanPosture(body, { ...bow(degrees), limbs: {} }, undefined, undefined).pose;
+        return (index === 0 ? measuredRead : shoulderRead)(pose);
       },
     );
   }

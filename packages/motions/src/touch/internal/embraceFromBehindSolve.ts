@@ -14,7 +14,6 @@ import type {
   IAutoMovieMotionHumanRise,
   IAutoMovieMotionHumanSequentialConvex,
   IAutoMovieVector3,
-  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
 import { humanHeadShare } from "../../compose/internal/humanHeadShare";
@@ -22,7 +21,6 @@ import { solveHumanTrunkRegion } from "../../compose/internal/solveHumanTrunkReg
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { createHumanSequentialConvexProblem } from "../../posture/internal/createHumanSequentialConvexProblem";
 import { poseBones } from "../../posture/internal/poseBones";
-import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { EmbraceFromBehindSolveData } from "./EmbraceFromBehindSolveData";
 import { kiss } from "./kiss";
@@ -248,8 +246,6 @@ export namespace embraceFromBehindSolve {
     partner: string,
     depth: (posture: IAutoMovieMotionHumanPosture, head: boolean) => number[],
   ): IPlaced {
-    const resolution: IAutoMoviePoseResolution.Getter =
-      prepareHumanPoseResolution();
     const leaned: ReturnType<typeof kissPose> = kissPose(
       body,
       entry,

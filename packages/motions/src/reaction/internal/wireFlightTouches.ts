@@ -5,8 +5,9 @@ import {
 } from "@automovie/engine";
 import type {
   AutoMovieHumanLimb,
-  AutoMovieHumanSide,
   AutoMovieHumanoidBone,
+  AutoMovieHumanSide,
+  AutoMovieMotionHumanChannel,
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
@@ -181,7 +182,6 @@ export namespace wireFlightTouches {
         poseBones(
           context.body,
           resolveHumanPosture(context.body, posture).pose,
-          undefined,
           new Set<AutoMovieHumanoidBone>([end, middle]),
         );
       return {
@@ -241,14 +241,12 @@ export namespace wireFlightTouches {
       physicalWindow: null,
       posture: (
         seconds_: number,
-        channels?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[1],
-        resolution?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[2],
-        projection?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[3],
+        channels?: readonly AutoMovieMotionHumanChannel[],
+        projection?: IAutoMovieMotionHumanPosture.Projection,
       ): IAutoMovieMotionHumanPosture => {
         let posture: IAutoMovieMotionHumanPosture = held.posture(
           seconds_,
           channels,
-          resolution,
           projection,
         );
         for (const p of placed) {

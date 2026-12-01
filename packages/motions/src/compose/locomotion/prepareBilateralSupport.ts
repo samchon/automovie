@@ -111,7 +111,7 @@ export function prepareBilateralSupport(
     ),
   );
   const prior: IAutoMoviePose = resolveHumanPosture(body, from).pose;
-  const frames: Frames = poseBones(body, prior, undefined, names);
+  const frames: Frames = poseBones(body, prior, names);
   const errors: Record<AutoMovieHumanSide, number> = { left: 0, right: 0 };
   for (const [i, t] of targets.entries()) {
     const delta: IAutoMovieVector3 = error(frames, t);
@@ -145,7 +145,6 @@ export function prepareBilateralSupport(
   const paired: Frames = poseBones(
     body,
     resolveHumanPosture(body, candidate).pose,
-    undefined,
     names,
   );
   const shift: IAutoMovieVector3 = targets.reduce(

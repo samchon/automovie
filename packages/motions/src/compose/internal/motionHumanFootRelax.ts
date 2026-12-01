@@ -13,7 +13,6 @@ import type {
 import { prepareWalkLegLean } from "../locomotion/prepareWalkLegLean";
 import { hipJoints } from "../../posture/internal/hipJoints";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
-import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { HUMAN_FOOT_RELAX_ROLL_LEAST } from "./HUMAN_FOOT_RELAX_ROLL_LEAST";
 import { HUMAN_FOOT_RELAX_ROLL_MOST } from "./HUMAN_FOOT_RELAX_ROLL_MOST";
 import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
@@ -61,7 +60,6 @@ export function motionHumanFootRelax(
     posture.root,
     humanPostureHeading(posture),
     posture.joints.hips,
-    prepareHumanPoseResolution()(),
   )[side];
   const direction: IHumanFootHeadingPitch =
     humanFootHeadingPitch(placement.rotation);

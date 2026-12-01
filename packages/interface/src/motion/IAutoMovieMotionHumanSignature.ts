@@ -1,6 +1,5 @@
-import type { IAutoMovieResolvedBone } from "../pose/IAutoMovieResolvedBone";
-import type { AutoMovieHumanoidBone } from "../skeleton/AutoMovieHumanoidBone";
 import type { IAutoMovieMotionHumanBody } from "./IAutoMovieMotionHumanBody";
+import type { IAutoMovieResolvedBones } from "../pose/IAutoMovieResolvedBones";
 
 /**
  * The kinematic readings of an act's signature: what human-movement studies
@@ -54,7 +53,7 @@ export namespace IAutoMovieMotionHumanSignature {
     bones(
       subject: string,
       seconds: number,
-    ): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone>;
+    ): IAutoMovieResolvedBones;
   }
 
   /** One performer of a motion, as the readings take them. */

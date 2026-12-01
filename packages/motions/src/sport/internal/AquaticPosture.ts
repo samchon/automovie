@@ -220,7 +220,6 @@ export namespace AquaticPosture {
               asked,
               undefined,
               {},
-              undefined,
               requested,
             ).pose,
       );

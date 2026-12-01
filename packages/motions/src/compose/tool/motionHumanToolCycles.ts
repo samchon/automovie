@@ -4,8 +4,9 @@ import {
 } from "@automovie/engine";
 import type {
   AutoMovieHumanLimb,
-  AutoMovieHumanSide,
   AutoMovieHumanoidBone,
+  AutoMovieHumanSide,
+  AutoMovieMotionHumanChannel,
   IAutoMovieAffordance,
   IAutoMovieMotionClock,
   IAutoMovieMotionHumanActionContext,
@@ -201,7 +202,6 @@ export function motionHumanToolCycles(
       poseBones(
         body,
         context.entry.pose,
-        undefined,
         new Set<AutoMovieHumanoidBone>([`${side}Hand`]),
       ),
       { origin: context.entry.posture.root, yaw },
@@ -383,14 +383,13 @@ export function motionHumanToolCycles(
     wields: { prop: subject, side, tip: "face" },
     posture: (
       seconds: number,
-      _channels?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[1],
-      resolution?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[2],
-      projection?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[3],
+      _channels?: readonly AutoMovieMotionHumanChannel[],
+      projection?: IAutoMovieMotionHumanPosture.Projection,
     ): IAutoMovieMotionHumanPosture => {
       // The task acts at the held face. Re-aim that existing rigid contact
       // when the wrist cannot attain the asked tool attitude.
       return finish(
-        composed.posture(seconds, undefined, resolution, projection),
+        composed.posture(seconds, undefined, projection),
       );
     },
     tool: { offset: face.point, on, kind },

@@ -267,7 +267,6 @@ function planHumanBikeGuide(
   const enteredBones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
     body,
     entry.pose,
-    undefined,
     new Set(["hips"]),
   );
   const hips: number = enteredBones.get("hips")!.worldPosition.y;
@@ -532,7 +531,6 @@ function planHumanBikeGuide(
     return poseBones(
       body,
       resolveHumanPosture(body, posture).pose,
-      undefined,
       HUMAN_BONES_HIPS,
     );
   }

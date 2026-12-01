@@ -21,7 +21,6 @@ import type {
   IAutoMovieMotionHumanWorkoutLoad,
   IAutoMovieMotionManner,
   IAutoMovieVector3,
-  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
@@ -29,7 +28,6 @@ import { humanBaseStill } from "../../compose/internal/humanBaseStill";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { motionManner } from "../../compose/internal/motionManner";
 import { HumanPreparedPlayback } from "../../perform/internal/HumanPreparedPlayback";
-import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { GymnasticsFlight } from "../../sport/internal/GymnasticsFlight";
 import { WorkoutBodyweight } from "../workout/WorkoutBodyweight";
 import { WorkoutDance } from "../workout/WorkoutDance";
@@ -239,7 +237,6 @@ export namespace workout {
     // sinks itself, by span, read once.
     function pin(
       key: IAutoMovieMotionHumanExerciseKey.IKey,
-      read: IAutoMoviePoseResolution.Getter,
       project: IAutoMovieMotionHumanPosture.Projection,
     ): IAutoMovieMotionHumanPosture {
       return ExerciseKey.pinned(
@@ -249,7 +246,6 @@ export namespace workout {
         kind.pin,
         at,
         pins,
-        read,
         project,
       );
     }
@@ -265,8 +261,6 @@ export namespace workout {
       IAutoMovieVector3
     > = new Map();
     {
-      const read: IAutoMoviePoseResolution.Getter =
-        prepareHumanPoseResolution();
       const project: IAutoMovieMotionHumanPosture.Projection =
         body.projection;
       spans.forEach((span: workoutSpans.ISpan, index: number): void => {
@@ -275,7 +269,7 @@ export namespace workout {
           const key: IAutoMovieMotionHumanExerciseKey.IKey = blends[index]!(1);
           heldRoots.set(
             span.a,
-            pin(emptyBar?.(key) ?? key, read, project).root,
+            pin(emptyBar?.(key) ?? key, project).root,
           );
         }
         if (floorClearance === null || (span.a !== stood && span.b !== stood))
@@ -285,17 +279,14 @@ export namespace workout {
         if (!far.has(endpoint))
           far.set(
             endpoint,
-            floorClearance(pin(endpoint, read, project), read, project),
+            floorClearance(pin(endpoint, project), project),
           );
       });
     }
     function posture(
       seconds: number,
-      resolution?: IAutoMoviePoseResolution.ISource,
       projection?: IAutoMovieMotionHumanPosture.Projection,
     ): IAutoMovieMotionHumanPosture {
-      const read: IAutoMoviePoseResolution.Getter =
-        prepareHumanPoseResolution(resolution);
       const project: IAutoMovieMotionHumanPosture.Projection =
         projection ?? body.projection;
       let lo: number = 0;
@@ -321,7 +312,7 @@ export namespace workout {
         s.a === s.b ? heldRoots.get(s.a) : undefined;
       const placed: IAutoMovieMotionHumanPosture =
         heldRoot === undefined
-          ? pin(key, read, project)
+          ? pin(key, project)
           : { ...ExerciseKey.posed(key, yaw), root: { ...heldRoot } };
       // A stance is where the body already stands.
       if (kind.anchor === "stance") return footed(placed);
@@ -353,7 +344,7 @@ export namespace workout {
       const supported: number = far.get(endpoint)!;
       const rise: number = Math.max(
         0,
-        floorClearance(carried, read, project) - down * supported,
+        floorClearance(carried, project) - down * supported,
       );
       return rise === 0
         ? carried
@@ -378,9 +369,8 @@ export namespace workout {
       _base,
       seconds,
       _before,
-      resolution,
       projection,
-    ) => posture(seconds, resolution, projection);
+    ) => posture(seconds, projection);
     const enterPosture: IAutoMovieMotionHumanPrimitive["write"] =
       entered === null
         ? workoutPosture
@@ -422,28 +412,22 @@ export namespace workout {
       base: IAutoMovieMotionHumanPosture,
       seconds: number,
       _before?: IAutoMovieMotionHumanPrimitive.Reader,
-      resolution?: IAutoMoviePoseResolution.ISource,
       projection?: IAutoMovieMotionHumanPosture.Projection,
     ): IAutoMovieMotionHumanPosture => {
-      const read: IAutoMoviePoseResolution.Getter =
-        prepareHumanPoseResolution(resolution);
       const project: IAutoMovieMotionHumanPosture.Projection =
         projection ?? body.projection;
       const placed: IAutoMovieMotionHumanPosture = enterPosture(
         base,
         seconds,
         undefined,
-        read,
         project,
       );
-      return load === null ? placed : load.apply(placed, read, project);
+      return load === null ? placed : load.apply(placed, project);
     };
     // The support hand must seat at every authored work key. Entry blends
     // may approach the bar before the declared second grip begins.
     const admit: IAutoMovieMotionHumanWorkoutLoad.ILoad["admit"] = load?.admit;
     if (admit !== undefined) {
-      const read: IAutoMoviePoseResolution.Getter =
-        prepareHumanPoseResolution();
       const project: IAutoMovieMotionHumanPosture.Projection =
         body.projection;
       const tested: IAutoMovieMotionHumanExerciseKey.IKey[] = [];
@@ -452,7 +436,7 @@ export namespace workout {
         const at: number = starts[index]!;
         if (at < firstWork || at > to * duration || tested.includes(span.a)) return;
         if (!tested.includes(span.a)) tested.push(span.a);
-        admit(write(standing, at, undefined, read, project));
+        admit(write(standing, at, undefined, project));
       });
     }
     const contacts: IAutoMovieMotionHumanContactWindow[] = workoutContacts({
@@ -534,7 +518,7 @@ export namespace workout {
           sample: (
             ...args: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>
           ): IAutoMovieMotionHumanPlayback.ISample => {
-            const [seconds, demand, resolution, projection] = args;
+            const [seconds, demand, projection] = args;
             return {
               posture:
                 result !== finished ||
@@ -547,8 +531,7 @@ export namespace workout {
                         standing,
                         seconds,
                         undefined,
-                        resolution,
-                        projection,
+                        undefined,
                       ),
                     ),
             };

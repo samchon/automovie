@@ -5,7 +5,6 @@ import type {
   IAutoMovieMotionHumanPrimitive,
   IAutoMovieMotionHumanRise,
   IAutoMovieMotionHumanTouchStance,
-  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
 import { lowerHumanPosture } from "../../posture/internal/lowerHumanPosture";
@@ -87,8 +86,7 @@ export function motionHumanTouchStancePrimitives(
           posture: IAutoMovieMotionHumanPosture,
           seconds: number,
           _before?: IAutoMovieMotionHumanPrimitive.Reader,
-          resolution?: IAutoMoviePoseResolution.ISource,
-          projection?: Parameters<IAutoMovieMotionHumanPrimitive["write"]>[4],
+          projection?: IAutoMovieMotionHumanPosture.Projection,
         ): IAutoMovieMotionHumanPosture => {
           const k: number = share(seconds);
           const degrees: number = raise * (props.heels?.(clock, seconds) ?? k);
@@ -110,17 +108,16 @@ export function motionHumanTouchStancePrimitives(
                     : lean.pitch(
                         twisted(moved(posture, girdle, raise, ankles), turn),
                         clock.progress("strokeStart", "strokeEnd", seconds),
-                        resolution,
                       )),
               )
             : up;
           const settled: IAutoMovieMotionHumanPosture =
             ankles !== undefined
-              ? planted(leaned, ankles, degrees, resolution)
+              ? planted(leaned, ankles, degrees)
               : leaning
                 ? {
                     ...leaned,
-                    root: lowerHumanPosture(body, leaned, undefined, resolution)
+                    root: lowerHumanPosture(body, leaned, undefined)
                       .root,
                   }
                 : leaned;
@@ -130,7 +127,6 @@ export function motionHumanTouchStancePrimitives(
                 settled,
                 seconds,
                 _before,
-                resolution,
                 projection,
               );
         },

@@ -323,15 +323,13 @@ else ended[at] = next;
     posture: (
       seconds: number,
       channels?: readonly AutoMovieMotionHumanChannel[],
-      resolution?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[2],
-      projection?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[3],
+      projection?: IAutoMovieMotionHumanPosture.Projection,
     ): IAutoMovieMotionHumanPosture => {
       for (const w of windows)
         if (seconds >= w.from && seconds < w.from + w.plan.duration) {
           const walked: IAutoMovieMotionHumanPosture = w.plan.posture(
             seconds - w.from,
             channels,
-            resolution,
             projection,
           );
           return { ...walked, joints: { ...walked.joints, ...gripping } };

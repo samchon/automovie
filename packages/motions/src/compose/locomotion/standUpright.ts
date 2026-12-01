@@ -9,13 +9,11 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanStandUpright,
   IAutoMoviePose,
-  IAutoMoviePoseResolution,
   IAutoMovieResolvedBone,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { HUMAN_BONES_HEAD } from "../../posture/internal/HUMAN_BONES_HEAD";
-import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
 import { WALK_ROOT_REFERENCE_HIP } from "./walkRoot";
@@ -118,8 +116,6 @@ interface IBisectClosed { low: number; high: number }
 export function standUprightAlign(
   body: IAutoMovieMotionHumanBody,
 ): IAutoMovieMotionHumanStandUpright.IAlignment {
-  const prepared: IAutoMoviePoseResolution.Getter =
-    prepareHumanPoseResolution();
   const readers: Map<
     ReadonlySet<AutoMovieHumanoidBone>,
     IHumanPoseBones
@@ -149,7 +145,7 @@ export function standUprightAlign(
       read = preparePoseBones(body, requested);
       readers.set(requested, read);
     }
-    return read(pose, prepared());
+    return read(pose);
   }
   function mid(
     map: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,

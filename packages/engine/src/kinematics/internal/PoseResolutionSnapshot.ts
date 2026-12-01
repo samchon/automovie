@@ -2,15 +2,13 @@ import type {
   AutoMovieHumanoidBone,
   IAutoMovieAxisFrame,
   IAutoMovieJointAxes,
-  IAutoMovieQuaternion,
   IAutoMovieRestFrame,
-  IAutoMovieVector3,
 } from "@automovie/interface";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 
 /*
- * Own-data copies and exact numerical comparisons used by prepared FK. These
- * copies do not certify valid axes or clinical maps.
+ * Own-data copies used by prepared FK. These copies do not certify valid axes or
+ * clinical maps.
  */
 export namespace PoseResolutionSnapshot {
   /*
@@ -18,43 +16,12 @@ export namespace PoseResolutionSnapshot {
    */
   export function entries<T>(
     table: Partial<Record<AutoMovieHumanoidBone, T>> | undefined,
-  ): [string, T][] {
-    const result: [string, T][] = [];
+  ): [AutoMovieHumanoidBone, T][] {
+    const result: [AutoMovieHumanoidBone, T][] = [];
     for (const [name, value] of Object.entries<T | undefined>(table ?? {}))
-      if (value !== undefined) result.push([name, value]);
+      if (value !== undefined)
+        result.push([name as AutoMovieHumanoidBone, value]);
     return result;
-  }
-
-  /*
-   * Compare actual quaternion components, including signed zero, without
-   * arithmetic.
-   */
-  export function sameQuaternion(
-    left: IAutoMovieQuaternion,
-    right: IAutoMovieQuaternion,
-  ): boolean {
-    if (left === right) return true;
-    return (
-      Object.is(left.x, right.x) &&
-      Object.is(left.y, right.y) &&
-      Object.is(left.z, right.z) &&
-      Object.is(left.w, right.w)
-    );
-  }
-
-  /*
-   * Compare actual vector components, retaining signed-zero distinctions.
-   */
-  export function sameVector(
-    left: IAutoMovieVector3,
-    right: IAutoMovieVector3,
-  ): boolean {
-    if (left === right) return true;
-    return (
-      Object.is(left.x, right.x) &&
-      Object.is(left.y, right.y) &&
-      Object.is(left.z, right.z)
-    );
   }
 
   /*

@@ -68,7 +68,6 @@ function hanging(
     [side],
     undefined,
     undefined,
-    undefined,
     handed,
   ).joints[`${side}UpperArm`];
   return upper === undefined || upper[1] === member.rest.upper[1]

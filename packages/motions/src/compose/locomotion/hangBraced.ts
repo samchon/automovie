@@ -4,7 +4,9 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
+  AutoMovieHumanoidBone,
   AutoMovieHumanSide,
+  AutoMovieMotionHumanChannel,
   IAutoMovieMotionClock,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
@@ -13,9 +15,8 @@ import type {
   IAutoMovieMotionHumanFoot,
   IAutoMovieMotionHumanPosture,
   IAutoMovieQuaternion,
-  IAutoMovieVector3,
-  AutoMovieHumanoidBone,
   IAutoMovieResolvedBone,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
@@ -341,7 +342,6 @@ export function planHangBraced(
   // height, lowered where a planted leg runs short, each limb on its goal.
   function posture(
     seconds: number,
-    resolution?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[2],
   ): IAutoMovieMotionHumanPosture {
     const s: number = settle(seconds);
     const placements: Record<AutoMovieHumanSide, IAutoMovieMotionHumanFoot.IPlacement> = {
@@ -379,7 +379,6 @@ export function planHangBraced(
       const where: IAt = at(`${side}Hand`, seconds);
       limbs[`${side}Arm`] = grips[side][where.index]!(side, lowered, grip(side, seconds));
     }
-    void resolution;
     return lowered;
   }
   // Every second's posture is whole: the entry's trunk and digits with the
@@ -388,9 +387,8 @@ export function planHangBraced(
     ...HeldBase.still(duration, entry, windows(stances, duration)),
     posture: (
       seconds: number,
-      _channels?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[1],
-      resolution?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[2],
-    ): IAutoMovieMotionHumanPosture => posture(seconds, resolution),
+      _channels?: readonly AutoMovieMotionHumanChannel[],
+    ): IAutoMovieMotionHumanPosture => posture(seconds),
     defaults: [clearance.use, back.use],
   };
 }

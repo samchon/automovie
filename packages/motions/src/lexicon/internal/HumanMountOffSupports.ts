@@ -107,7 +107,6 @@ export namespace HumanMountOffSupports {
     const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
       body,
       entry.pose,
-      undefined,
       requested,
     );
     for (const bearing of held) {

@@ -189,7 +189,6 @@ export function grappleArms(
         body,
         posture,
         undefined,
-        undefined,
         new Set<AutoMovieHumanoidBone>([`${side}UpperArm`]),
       ).get(`${side}UpperArm`)!.worldPosition;
       const offset: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(

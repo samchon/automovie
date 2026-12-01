@@ -40,7 +40,6 @@ export function throwObjectSwing(
       const chest: IAutoMovieVector3 = poseBones(
         body,
         resolveHumanPosture(body, { ...posture, limbs: {} }).pose,
-        undefined,
         new Set<AutoMovieHumanoidBone>(["chest"]),
       ).get("chest")!.worldPosition;
 

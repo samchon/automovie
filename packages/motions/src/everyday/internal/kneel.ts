@@ -392,9 +392,8 @@ export namespace kneel {
         posture: IAutoMovieMotionHumanPosture,
         seconds: number,
         _before?: IAutoMovieMotionHumanPrimitive.Reader,
-        resolution?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[2],
       ): IAutoMovieMotionHumanPosture =>
-        write(posture, seconds, undefined, resolution),
+        write(posture, seconds, undefined),
     };
 
     const { hand, open }: kneelHands.IHands = kneelHands({
@@ -439,7 +438,6 @@ export namespace kneel {
     const posture: IAutoMovieMotionHumanActionPlan["posture"] = (
       seconds,
       channels,
-      resolution,
       projection,
     ) =>
       settled <= seconds && seconds <= release
@@ -447,7 +445,6 @@ export namespace kneel {
         : trajectory.posture(
             movingSecond(seconds),
             channels,
-            resolution,
             projection,
           );
     return prepareDryKneeSupport(context, {

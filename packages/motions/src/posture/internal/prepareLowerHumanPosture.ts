@@ -2,7 +2,6 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
   IAutoMovieVector3,
-  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
 import { HUMAN_POSTURE_KNEE } from "./HUMAN_POSTURE_KNEE";
@@ -28,13 +27,11 @@ export function prepareLowerHumanPosture(
   step?: number,
 ): (
   posture: IAutoMovieMotionHumanPosture,
-  resolution?: IAutoMoviePoseResolution.ISource,
 ) => IAutoMovieMotionHumanPosture {
   const short: (hip: IAutoMovieVector3, ankle: IAutoMovieVector3) => number =
     prepareHumanPostureShort(body, knee, step);
   return (
     posture: IAutoMovieMotionHumanPosture,
-    resolution?: IAutoMoviePoseResolution.ISource,
   ): IAutoMovieMotionHumanPosture =>
-    lowerHumanPostureToPlants(body, posture, short, resolution);
+    lowerHumanPostureToPlants(body, posture, short);
 }

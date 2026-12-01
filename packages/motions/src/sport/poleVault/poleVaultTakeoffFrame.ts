@@ -1,4 +1,3 @@
-import { AutoMovieEngineKinematics } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -7,7 +6,6 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieResolvedBone,
   IAutoMovieVector3,
-  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
@@ -35,20 +33,16 @@ export function poleVaultTakeoffFrame(
           `${hand.side}UpperArm`,
       ),
     );
-  const resolution: IAutoMoviePoseResolution =
-    AutoMovieEngineKinematics.preparePoseResolution();
   const projection: IAutoMovieMotionHumanPosture.Projection =
     body.projection;
   const raw: IAutoMovieMotionHumanPosture = takeoff.plan.posture(
     takeoff.seconds,
     undefined,
-    resolution,
     projection,
   );
   const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
     body,
-    resolveHumanPosture(body, raw, undefined, undefined, resolution, shoulderBones).pose,
-    resolution,
+    resolveHumanPosture(body, raw, undefined, undefined, shoulderBones).pose,
     shoulderBones,
   );
   const shoulders: Partial<Record<AutoMovieHumanSide, IAutoMovieVector3>> = {};

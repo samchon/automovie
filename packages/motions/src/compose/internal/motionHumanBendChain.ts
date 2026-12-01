@@ -12,13 +12,11 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanColliders,
   IAutoMoviePose,
-  IAutoMoviePoseResolution,
   IAutoMoviePreparedChainPlant,
 } from "@automovie/interface";
 
 import { poseBones } from "../../posture/internal/poseBones";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
-import type { IHumanBendChainPrepared } from "./IHumanBendChainPrepared";
 import type { IHumanBendChain } from "./IHumanBendChain";
 import { HumanColliderPlacement } from "../../posture/internal/HumanColliderPlacement";
 import { humanBendChainTrunkPose } from "./humanBendChainTrunkPose";
@@ -37,16 +35,10 @@ export function motionHumanBendChain(
   body: IAutoMovieMotionHumanBody,
   posture: IAutoMovieMotionHumanBend.ISolve["posture"],
   side: AutoMovieHumanSide,
-  source?: IHumanBendChainPrepared,
 ): IHumanBendChain | null {
-  const shared: IHumanBendChainPrepared | undefined = source;
   const axes: Partial<Record<AutoMovieHumanoidBone, IAutoMovieJointAxes>> =
     body.poseResolution.jointAxes;
-  const pose: IAutoMoviePose = shared?.pose ?? humanBendChainTrunkPose(body, posture);
-  const resolution: IAutoMoviePoseResolution.Getter =
-    shared?.resolution ?? prepareHumanPoseResolution();
-  if (shared !== undefined) shared.resolution = resolution;
-  try {
+  const pose: IAutoMoviePose = humanBendChainTrunkPose(body, posture);
     const prepared: IAutoMoviePreparedChainPlant | null = AutoMovieEngineMotionPlanting.prepareChainPlant(
       {
         skeleton: body.skeleton,
@@ -60,12 +52,9 @@ export function motionHumanBendChain(
         jointAxes: axes,
         restFrames: AutoMovieEngineHumanoidRestFrame,
       },
-      resolution(),
       body.poseResolution,
     );
     if (prepared === null) return null;
-    let profile: readonly IAutoMovieMotionHumanColliders.IPlaced[] | undefined =
-      shared?.profile;
     return {
       prepared,
       shoulder: prepared.upper.worldPosition,
@@ -81,16 +70,6 @@ export function motionHumanBendChain(
         abduction: null,
         twist: null,
       },
-      profile: (): readonly IAutoMovieMotionHumanColliders.IPlaced[] => {
-        profile ??= HumanColliderPlacement(body, poseBones(body, pose));
-        if (shared !== undefined) shared.profile = profile;
-        return profile;
-      },
+      pose,
     };
-  } finally {
-    if (shared !== undefined) {
-      shared.sides.add(side);
-      if (shared.sides.size === 2) shared.resolution = undefined;
-    }
-  }
 }

@@ -5,9 +5,7 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMoviePose,
   IAutoMovieVector3,
-  IAutoMoviePoseResolution,
 } from "@automovie/interface";
-import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import type { HumanDrinkingArmSelectReference } from "./HumanDrinkingArmSelectReference";
 import type { IHumanDrinkingArmObservation } from "./IHumanDrinkingArmObservation";
@@ -26,8 +24,6 @@ export function prepareHumanDrinkingArmRead(
   axis?: IAutoMovieVector3,
   select?: HumanDrinkingArmSelectReference,
 ) => IHumanDrinkingArmObservation {
-  const resolution: IAutoMoviePoseResolution.Getter =
-    prepareHumanPoseResolution();
   const projection: IAutoMovieMotionHumanPosture.Projection =
     body.projection;
 
@@ -42,7 +38,7 @@ export function prepareHumanDrinkingArmRead(
       delete limbs[`${side}Arm`];
       based = {
         posture,
-        pose: resolveHumanPosture(body, { ...posture, limbs }, undefined, undefined, resolution).pose,
+        pose: resolveHumanPosture(body, { ...posture, limbs }, undefined, undefined).pose,
       };
     }
     return based.pose;
@@ -61,7 +57,6 @@ export function prepareHumanDrinkingArmRead(
       goal,
       referred,
       axis,
-      resolution,
       projection,
       base,
       select,

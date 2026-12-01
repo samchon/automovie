@@ -1,7 +1,6 @@
 import type {
   AutoMovieHumanoidBone,
   IAutoMoviePose,
-  IAutoMoviePoseResolution,
   IAutoMovieResolvedBone,
 } from "@automovie/interface";
 
@@ -12,6 +11,5 @@ import type {
 export interface IHumanPoseBones {
   (
     pose: IAutoMoviePose,
-    prepared?: IAutoMoviePoseResolution,
   ): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone>;
 }

@@ -3,14 +3,12 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanJoints,
   IAutoMovieMotionHumanPosture,
-  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
 import { humanRangeDegrees } from "../../compose/internal/humanRangeDegrees";
 import { humanRangeLean } from "../../compose/internal/humanRangeLean";
 import { humanRangeLimit } from "../../compose/internal/humanRangeLimit";
 import { prepareHumanFloorRest } from "../../posture/internal/prepareHumanFloorRest";
-import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { StrikingBody } from "../../striking/internal/StrikingBody";
 import { humanColliderBones } from "../../posture/internal/humanColliderBones";
 import { prepareHumanColliderMinima } from "../../posture/internal/prepareHumanColliderMinima";
@@ -112,7 +110,6 @@ export namespace KnockdownFloor {
     body: IAutoMovieMotionHumanBody,
   ): (
     folded: IFold,
-    resolution?: IAutoMoviePoseResolution.ISource,
     projection?: IAutoMovieMotionHumanPosture.Projection,
   ) => IMeasure {
     const requested: Set<AutoMovieHumanoidBone> = new Set(
@@ -125,12 +122,10 @@ export namespace KnockdownFloor {
       prepareHumanColliderMinima(body);
     return (
       folded: IFold,
-      resolution?: IAutoMoviePoseResolution.ISource,
       projection?: IAutoMovieMotionHumanPosture.Projection,
     ): IMeasure => {
       const bones: ReturnType<typeof StrikingBody.trunk> = read(
         foldPosture(folded),
-        resolution,
         projection,
       );
       return {
@@ -151,8 +146,6 @@ export namespace KnockdownFloor {
    * Returns: The fitted angles, degrees.
    */
   export function fit(body: IAutoMovieMotionHumanBody, landed: number): IFit {
-    const resolution: IAutoMoviePoseResolution.Getter =
-      prepareHumanPoseResolution();
     const projection: IAutoMovieMotionHumanPosture.Projection =
       body.projection;
     function prepare(
@@ -173,7 +166,7 @@ export namespace KnockdownFloor {
         prepareHumanColliderMinima(body, [parts, supports]);
       return (folded: IFold): number => {
         const bounds: number[] = minimum(
-          trunk(foldPosture(folded), resolution, projection),
+          trunk(foldPosture(folded), projection),
         );
         return bounds[0]! - bounds[1]!;
       };
@@ -222,8 +215,6 @@ export namespace KnockdownFloor {
    * The root height placing an actual posture's lowest collider on zero.
    * Parameter body: The body.
    * Parameter posture: The posture, with its root Y ignored.
-   * Parameter resolution: Optional exact FK reader or supplier borrowed from this
-   * synchronous body's planning operation.
    * Parameter projection: Optional genuine same-body direct ROM projector borrowed
    * only during this floor reading.
    * Returns: Root height, metres.
@@ -231,10 +222,9 @@ export namespace KnockdownFloor {
   export function rest(
     body: IAutoMovieMotionHumanBody,
     posture: IAutoMovieMotionHumanPosture,
-    resolution?: IAutoMoviePoseResolution.ISource,
     projection?: IAutoMovieMotionHumanPosture.Projection,
   ): number {
-    return prepareRest(body)(posture, resolution, projection);
+    return prepareRest(body)(posture, projection);
   }
 
   /*
@@ -249,7 +239,6 @@ export namespace KnockdownFloor {
     body: IAutoMovieMotionHumanBody,
   ): (
     posture: IAutoMovieMotionHumanPosture,
-    resolution?: IAutoMoviePoseResolution.ISource,
     projection?: IAutoMovieMotionHumanPosture.Projection,
   ) => number {
     // The trunk's rest: the posture without its limb goals, as every
@@ -258,9 +247,8 @@ export namespace KnockdownFloor {
       prepareHumanFloorRest(body);
     return (
       posture: IAutoMovieMotionHumanPosture,
-      resolution?: IAutoMoviePoseResolution.ISource,
       projection?: IAutoMovieMotionHumanPosture.Projection,
-    ): number => rest({ ...posture, limbs: {} }, resolution, projection).floor;
+    ): number => rest({ ...posture, limbs: {} }, projection).floor;
   }
 
   /*

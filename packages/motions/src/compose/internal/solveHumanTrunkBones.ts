@@ -5,7 +5,6 @@ import type {
 
 import { authoredHumanTrunkPose } from "../../posture/internal/authoredHumanTrunkPose";
 import { poseBones } from "../../posture/internal/poseBones";
-import { readHumanPoseResolution } from "../../posture/internal/readHumanPoseResolution";
 import type { IHumanTrunkBonesInput } from "./IHumanTrunkBonesInput";
 
 /*
@@ -31,7 +30,6 @@ export function solveHumanTrunkBones(
     poseBones(
       input.body,
       authoredHumanTrunkPose(input.body, input.posture, input.posture.joints),
-      readHumanPoseResolution(),
       new Set(input.bones),
     );
   return input.bones.map(

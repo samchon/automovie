@@ -39,12 +39,11 @@ export function bendFloorHand(
   const thumb: AutoMovieHumanoidBone = `${side}ThumbMetacarpal`;
   return {
     ...flat,
-    write: (posture, seconds, previous, resolution, projection) => {
+    write: (posture, seconds, previous, projection) => {
       const shown = flat.write(
         posture,
         seconds,
         previous,
-        resolution,
         projection,
       );
       const angle = shown.joints[thumb]!;

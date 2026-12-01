@@ -1,4 +1,4 @@
-import type { IAutoMovieMotionHumanPosture, IAutoMoviePoseResolution } from "@automovie/interface";
+import type { IAutoMovieMotionHumanPosture } from "@automovie/interface";
 import type { IHumanFreeCurveFitFits } from "./IHumanFreeCurveFitFits";
 import type { IHumanFreeCurveFitAnchor } from "./IHumanFreeCurveFitAnchor";
 
@@ -32,9 +32,4 @@ export interface IHumanFreeCurveIntervalsScope {
    * The anchor at `from`.
    */
   origin: IHumanFreeCurveFitAnchor;
-
-  /*
-   * The native forward-kinematics source the knots are solved with.
-   */
-  resolution: IAutoMoviePoseResolution.ISource | undefined;
 }

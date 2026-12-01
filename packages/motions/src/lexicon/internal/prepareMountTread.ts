@@ -89,7 +89,6 @@ export function prepareMountTread(
     poseBones(
       body,
       pose,
-      undefined,
       new Set<AutoMovieHumanoidBone>([socket.bone, `${side}Toes`]),
     );
   const foot: IAutoMovieResolvedBone = bones.get(socket.bone)!;

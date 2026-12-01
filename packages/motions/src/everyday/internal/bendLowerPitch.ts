@@ -7,12 +7,10 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanRefusalRange,
   IAutoMovieVector3,
-  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { prepareHumanTrunkResolve } from "../../compose/internal/prepareHumanTrunkResolve";
 import { HUMAN_TRUNK_POSE_HIP_FLEXION } from "../../compose/internal/HUMAN_TRUNK_POSE_HIP_FLEXION";
 import { BEND_LOWER_REACH } from "../../compose/internal/BEND_LOWER_REACH";
@@ -51,11 +49,6 @@ export function bendLowerPitch(
   wristAt?: BendLowerWristAt,
   lateral: number = 0,
 ): number {
-  // The lowest height the hand reaches above the target's floor point over
-  // the inclinations tried: below a shoulder within reach across the floor,
-  // the reach's depth under it.
-  const read: IAutoMoviePoseResolution.Getter =
-    prepareHumanPoseResolution();
   const name: AutoMovieHumanoidBone = `${side}UpperArm`;
   const shoulderAt: ReturnType<typeof prepareHumanTrunkResolve> =
     prepareHumanTrunkResolve(body, new Set([name]));
@@ -70,14 +63,13 @@ export function bendLowerPitch(
       deg,
       1,
       lean * Math.sin((deg * Math.PI) / 180),
-      read,
       lateral,
     );
-    const shoulder: IAutoMovieVector3 = shoulderAt(lowered, read).get(
+    const shoulder: IAutoMovieVector3 = shoulderAt(lowered).get(
       name,
     )!.worldPosition;
     const point: IAutoMovieVector3 =
-      wristAt === undefined ? target : wristAt(lowered, read);
+      wristAt === undefined ? target : wristAt(lowered);
     const across: number = Math.hypot(
       point.x - shoulder.x,
       point.z - shoulder.z,

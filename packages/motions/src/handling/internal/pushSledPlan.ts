@@ -5,8 +5,9 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
-  AutoMovieHumanSide,
   AutoMovieHumanoidBone,
+  AutoMovieHumanSide,
+  AutoMovieMotionHumanChannel,
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
@@ -18,10 +19,9 @@ import type {
   IAutoMovieMotionHumanPushSled,
   IAutoMovieMotionHumanStand,
   IAutoMovieMotionHumanWalkParams,
+  IAutoMoviePose,
   IAutoMovieResolvedBone,
   IAutoMovieVector3,
-  IAutoMoviePose,
-  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 import { walkDelayed } from "../../compose/locomotion/walkDelayed";
 import { HUMAN_ARM_TRAJECTORY_STEP } from "../../compose/internal/HUMAN_ARM_TRAJECTORY_STEP";
@@ -32,7 +32,6 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import { HUMAN_BONES_CHEST } from "../../posture/internal/HUMAN_BONES_CHEST";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { placeHumanHandSurface } from "../../posture/internal/placeHumanHandSurface";
-import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { prepareHumanSampledTrajectory } from "../../posture/internal/prepareHumanSampledTrajectory";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { StrikingRoll } from "../../striking/internal/StrikingRoll";
@@ -136,13 +135,11 @@ export function pushSledPlan(
   }
   function chest(
     posture: IAutoMovieMotionHumanPosture,
-    resolution?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[2],
   ): IAutoMovieResolvedBone {
     return resolveHumanTrunk(
       body,
       posture,
       undefined,
-      resolution,
       HUMAN_BONES_CHEST,
     ).get("chest")!;
   }
@@ -181,7 +178,6 @@ export function pushSledPlan(
     posture: IAutoMovieMotionHumanPosture,
     side: AutoMovieHumanSide,
     hold: pushSledCarry.IHold,
-    resolution: IAutoMoviePoseResolution.Getter,
   ): ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone> {
     const limbs: IAutoMovieMotionHumanPosture["limbs"] = { ...posture.limbs };
     limbs[`${side}Arm`] = goal(side, hold);
@@ -191,9 +187,7 @@ export function pushSledPlan(
         { ...posture, limbs },
         undefined,
         undefined,
-        resolution,
       ).pose,
-      resolution(),
     );
   }
 
@@ -220,8 +214,6 @@ export function pushSledPlan(
   };
   type Held = { hold: pushSledCarry.IHold; off: number };
   function take(side: AutoMovieHumanSide): Held {
-    const resolution: IAutoMoviePoseResolution.Getter =
-      prepareHumanPoseResolution();
     const align: ReturnType<typeof prepareHumanHandAlignment> =
       prepareHumanHandAlignment(hands[side]);
     const gripAt: ReturnType<typeof HumanHand.preparePoint> =
@@ -262,7 +254,7 @@ export function pushSledPlan(
         fallback: "hang",
       });
       const bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
-        fit(taking, side, { wrist, bend }, resolution);
+        fit(taking, side, { wrist, bend });
       const hand: IAutoMovieResolvedBone = bones.get(`${side}Hand`)!;
       const result: Grasp = {
         point,
@@ -317,7 +309,7 @@ export function pushSledPlan(
             const carried: pushSledCarry.IHold = frame.hold(taken.hold);
             yield AutoMovieEngineVector3.length(
               AutoMovieEngineVector3.subtract(
-                gripAt(fit(posture, side, carried, resolution)),
+                gripAt(fit(posture, side, carried)),
                 AutoMovieEngineVector3.add(
                   carried.wrist.point,
                   AutoMovieEngineQuaternion.rotateVector(
@@ -435,23 +427,22 @@ export function pushSledPlan(
     hands: sides,
     posture: (
       seconds: number,
-      _channels?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[1],
-      resolution?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[2],
-      projection?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[3],
+      _channels?: readonly AutoMovieMotionHumanChannel[],
+      projection?: IAutoMovieMotionHumanPosture.Projection,
     ): IAutoMovieMotionHumanPosture => {
       const t: number = Math.min(duration, Math.max(0, seconds));
       const share: number = AutoMovieEngineMotionSampling.minimumJerkShare(
         Math.min(1, t / pushSled.SETTLE),
       );
       const posture: IAutoMovieMotionHumanPosture = leaned(
-        base.posture(t, undefined, resolution, projection),
+        base.posture(t, undefined, projection),
         share,
       );
       const limbs: IAutoMovieMotionHumanPosture["limbs"] = {
         ...posture.limbs,
       };
       const current: pushSledCarry.IFrame | undefined =
-        t < pushSled.SETTLE ? undefined : carry(chest(posture, resolution));
+        t < pushSled.SETTLE ? undefined : carry(chest(posture));
       for (const side of sides)
         limbs[`${side}Arm`] = goal(
           side,
@@ -479,7 +470,6 @@ export function pushSledPlan(
           held: { left: angles(0), right: angles(9) },
           share,
         },
-        resolution,
         projection,
       );
     },

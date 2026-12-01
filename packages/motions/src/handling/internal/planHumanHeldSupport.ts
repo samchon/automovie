@@ -52,7 +52,6 @@ import { heldSupportGrip } from "./heldSupportGrip";
 import { humanLimbReference } from "../../posture/internal/humanLimbReference";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
-import { readHumanPoseResolution } from "../../posture/internal/readHumanPoseResolution";
 import { humanFramePoint } from "../../posture/internal/humanFramePoint";
 import { humanFrameLocal } from "../../posture/internal/humanFrameLocal";
 
@@ -444,16 +443,12 @@ export function planHumanHeldSupport(
     goal: (
       posture,
       _seconds,
-      resolution,
       projection,
     ): IAutoMovieHumanLimbGoal => {
-      const shown: IAutoMoviePose = resolveHumanPosture(body, posture, undefined, undefined, resolution).pose;
+      const shown: IAutoMoviePose = resolveHumanPosture(body, posture, undefined, undefined).pose;
       const frame: IAutoMovieRigidTransform = tool(
         readLead(
           shown,
-          resolution === undefined
-            ? undefined
-            : readHumanPoseResolution(resolution),
         ).get(leadBone)!,
       );
       return {

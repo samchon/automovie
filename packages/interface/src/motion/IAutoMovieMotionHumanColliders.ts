@@ -30,7 +30,7 @@ export namespace IAutoMovieMotionHumanColliders {
     segments: readonly ISegment[];
 
     /** The canonical bones the segments ride. */
-    bones: ReadonlySet<AutoMovieHumanoidBone>;
+    bones: readonly AutoMovieHumanoidBone[];
   }
 
   /** One segment's colliders at rest. */

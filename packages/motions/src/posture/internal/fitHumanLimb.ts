@@ -8,7 +8,6 @@ import type {
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanBody,
   IAutoMoviePose,
-  IAutoMoviePoseResolution,
   IAutoMovieQuaternion,
   IAutoMovieSeededChainFit,
   IAutoMovieSwivelNear,
@@ -59,9 +58,6 @@ import { humanContactFreedomAxis } from "./humanContactFreedomAxis";
  * fitted.
  * Parameter near: A nearby fit of the same limb to continue; omitted, the fit is
  * solved cold.
- * Parameter resolution: Optional exact reader or lazy supplier borrowed from this
- * synchronous person evaluation; otherwise the first FK demand creates
- * one.
  * Parameter policy: The ordinary fit, or an owned continuous curve's current
  * hinged correction (`HumanLimbFitPolicy`).
  * Returns: The pose with the limb fitted, and the seed that continues it.
@@ -79,7 +75,6 @@ export function fitHumanLimb(
   placed: readonly AutoMovieHumanSide[],
   rival?: IAutoMovieVector3,
   near?: IAutoMovieSwivelNear,
-  resolution?: IAutoMoviePoseResolution.ISource,
   policy: HumanLimbFitPolicy = "ordinary",
 ): IAutoMovieSeededChainFit {
   return rolled(
@@ -98,7 +93,6 @@ export function fitHumanLimb(
         placed,
         rival,
         near,
-        resolution,
         policy,
         frame: "world",
       }),

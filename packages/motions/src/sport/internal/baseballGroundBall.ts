@@ -68,11 +68,10 @@ export function baseballGroundBall(
     function glovePoint(
       posture: IAutoMovieMotionHumanPosture,
       up: number,
-      resolution?: baseballGroundBall.IFK,
     ): IAutoMovieVector3 {
       return AutoMovieEngineVector3.add(
         {
-          ...AutoMovieMotionHumanPlaced.shoulders(body, posture, resolution),
+          ...AutoMovieMotionHumanPlaced.shoulders(body, posture),
           y: up * arm,
         },
         ahead,
@@ -81,10 +80,9 @@ export function baseballGroundBall(
     function glove(
       posture: IAutoMovieMotionHumanPosture,
       up: number,
-      resolution?: baseballGroundBall.IFK,
     ): IAutoMovieMotionHumanPlaced.IWristPlace {
       return {
-        point: glovePoint(posture, up, resolution),
+        point: glovePoint(posture, up),
         facing,
         forward: fingers,
       };
@@ -165,8 +163,7 @@ export function baseballGroundBall(
         (
           posture: IAutoMovieMotionHumanPosture,
           _seconds: number,
-          resolution?: baseballGroundBall.IFK,
-        ): IAutoMovieMotionHumanPlaced.IWristPlace => glove(posture, low, resolution),
+        ): IAutoMovieMotionHumanPlaced.IWristPlace => glove(posture, low),
         "flat",
         "forward",
         together,
@@ -176,9 +173,8 @@ export function baseballGroundBall(
         (
           posture: IAutoMovieMotionHumanPosture,
           _seconds: number,
-          resolution?: baseballGroundBall.IFK,
         ): ReturnType<IAutoMovieMotionHumanPlaced.IArm["place"]> => ({
-          point: glovePoint(posture, low + 0.2, resolution),
+          point: glovePoint(posture, low + 0.2),
           facing: { x: 0, y: -1, z: 0 },
         }),
         "flat",
@@ -193,12 +189,6 @@ export function baseballGroundBall(
  * The `groundBall` of `baseball.plan`, built from what that plan prepared.
  */
 export namespace baseballGroundBall {
-  /*
-   * Optional same-person exact FK source used only during an actual current
-   * place observation.
-   */
-  export type IFK = Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[2];
-
   /*
    * What `baseball.plan` prepared for its `groundBall`.
    */

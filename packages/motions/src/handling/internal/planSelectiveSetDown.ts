@@ -161,7 +161,6 @@ export function planSelectiveSetDown(
   const wristBone: IAutoMovieResolvedBone = poseBones(
     body,
     entry.pose,
-    undefined,
     new Set([wristName]),
   ).get(wristName)!;
   const home: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.bone(wristBone);
@@ -605,7 +604,7 @@ export function planSelectiveSetDown(
         limbs: { ...posture.limbs, [limb]: asked },
       });
     const shown: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.bone(
-      poseBones(body, resolved.pose, undefined, new Set([wristName])).get(
+      poseBones(body, resolved.pose, new Set([wristName])).get(
         wristName,
       )!,
     );

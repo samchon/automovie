@@ -15,12 +15,6 @@ export function pickUpAdjustShoulder(
   side: AutoMovieHumanSide,
   posture: IAutoMovieMotionHumanPosture,
   read: ReturnType<typeof prepareHumanTrunkResolve>,
-  resolution?: IFK,
 ): IAutoMovieVector3 {
-  return read(posture, resolution).get(`${side}UpperArm`)!.worldPosition;
+  return read(posture).get(`${side}UpperArm`)!.worldPosition;
 }
-
-/*
- * Same-person exact FK loan borrowed by an actual adjusted stance invocation.
- */
-type IFK = Parameters<pickUpPosture.IStance["at"]>[1];

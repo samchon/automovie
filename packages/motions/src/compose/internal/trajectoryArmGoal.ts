@@ -11,7 +11,6 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrimitive,
   IAutoMoviePose,
-  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
@@ -203,11 +202,10 @@ function lay(props: ITrajectoryArmGoalProps): IAutoMovieMotionHumanActionPlan {
   > = new Map();
   function read(
     seconds: number,
-    resolution?: IAutoMoviePoseResolution.ISource,
     projection?: IAutoMovieMotionHumanPosture.Projection,
     channels?: readonly AutoMovieMotionHumanChannel[],
   ): IAutoMovieMotionHumanPosture {
-    return plan.posture(seconds, channels, resolution, projection);
+    return plan.posture(seconds, channels, projection);
   }
 
   for (const arm of arms) {
@@ -332,12 +330,10 @@ else rests[at] = next;
         goal: (
           _posture: IAutoMovieMotionHumanPosture,
           seconds: number,
-          resolution?: IAutoMoviePoseResolution.ISource,
           projection?: IAutoMovieMotionHumanPosture.Projection,
         ): IAutoMovieHumanLimbGoal => {
           const goal: IAutoMovieHumanLimbGoal | undefined = read(
             seconds,
-            resolution,
             projection,
           ).limbs[limb];
           if (goal === undefined)

@@ -3,7 +3,6 @@ import type {
   IAutoMovieMotionHumanArmClearance,
   IAutoMovieMotionHumanBody,
   IAutoMoviePose,
-  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 import { humanTimingAimed } from "./humanTimingAimed";
 import { humanArmObservationArcs } from "./humanArmObservationArcs";
@@ -19,8 +18,6 @@ import { humanArmObservationArcs } from "./humanArmObservationArcs";
  * Parameter side: The measured arm.
  * Parameter from: The original starting arm rotations.
  * Parameter to: The original ending arm rotations.
- * Parameter source: Optional exact FK source borrowed only until this measurement
- * returns or throws.
  * Parameter maximumSpeed: Optional elbow and wrist travel limit in metres per
  * second over minimum-jerk progress.
  * Returns: The transport time in seconds.
@@ -31,14 +28,13 @@ export function humanArmObservationReachingPose(
   side: AutoMovieHumanSide,
   from: IAutoMovieMotionHumanArmClearance.IArm,
   to: IAutoMovieMotionHumanArmClearance.IArm,
-  source?: IAutoMoviePoseResolution.ISource,
   maximumSpeed?: number,
 ): number {
   // The wrist's travel timed as a reach-to-grasp to a point (McIntosh,
   // Mon-Williams and Tresilian 2018, `humanTimingAimed`);
   // the longest arc is the planner's to pace by (`longest`).
   const rate = maximumSpeed === undefined ? undefined : { peak: 0 };
-  const wrist: number = humanArmObservationArcs(body, base, side, from, to, source, rate)[1]!;
+  const wrist: number = humanArmObservationArcs(body, base, side, from, to, rate)[1]!;
   const aimed: number = humanTimingAimed(wrist, 0);
   return maximumSpeed === undefined
     ? aimed

@@ -309,7 +309,6 @@ function held(
   const shown: IAutoMovieResolvedBone = poseBones(
     context.body,
     context.entry.pose,
-    undefined,
     new Set<AutoMovieHumanoidBone>([bone]),
   ).get(bone)!;
   const hand: IAutoMovieRigidTransform = {

@@ -11,7 +11,6 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
-  IAutoMoviePoseResolution,
   IAutoMovieMotionHumanTrunk,
 } from "@automovie/interface";
 
@@ -95,14 +94,12 @@ export namespace HumanWorn {
   ): (
     posture: IAutoMovieMotionHumanPosture,
     turn: number,
-    resolution?: IAutoMoviePoseResolution.ISource,
   ) => IAutoMovieRigidTransform {
     const wear: IAutoMovieAffordance = socketOf(prop);
     const align: ReturnType<typeof alignment> = alignment(wear);
     return (
       posture: IAutoMovieMotionHumanPosture,
       turn: number,
-      resolution?: IAutoMoviePoseResolution.ISource,
     ): IAutoMovieRigidTransform => {
       const at: IAutoMovieMotionHumanTrunk.IRegionResult = solveHumanTrunkRegion({
         body,

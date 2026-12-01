@@ -86,14 +86,14 @@ export namespace IAutoMovieEntity {
      * a rotation is checked only on a composed link.
      *
      * @param pose The root placement and joint values.
-     * @param only The links to read; keep one set for repeated reads.
+     * @param only The links to read.
      * @returns The requested links' and their ancestors' world frames.
      * @throws {RangeError} As `pose` does, and for a requested link the rig
      *   lacks.
      */
     links?(
       pose: IAutoMovieMotionPose<Link>,
-      only: ReadonlySet<Link>,
+      only: readonly Link[],
     ): Readonly<Partial<Record<Link, IAutoMovieRigidTransform>>>;
   }
 

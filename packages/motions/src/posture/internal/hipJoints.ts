@@ -6,7 +6,6 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
   IAutoMovieVector3,
-  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
 import { HUMAN_BONES_THIGHS } from "./HUMAN_BONES_THIGHS";
@@ -20,8 +19,6 @@ import { poseBones } from "./poseBones";
  * Parameter root: The root, world metres.
  * Parameter rotation: The root's world rotation.
  * Parameter pelvis: The pelvis joint's clinical angles, degrees; rest when absent.
- * Parameter prepared: Optional exact FK reader borrowed from this synchronous
- * person evaluation; never retained in the two returned points.
  * Returns: Each hip joint, world metres.
  */
 export function hipJoints(
@@ -29,7 +26,6 @@ export function hipJoints(
   root: IAutoMovieVector3,
   rotation: IAutoMovieQuaternion,
   pelvis?: readonly [number, number, number],
-  prepared?: IAutoMoviePoseResolution,
 ): Record<AutoMovieHumanSide, IAutoMovieVector3> {
   const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
     body,
@@ -48,7 +44,6 @@ export function hipJoints(
               },
             ],
     },
-    prepared,
     HUMAN_BONES_THIGHS,
   );
   return { left: hipOf(bones, "left"), right: hipOf(bones, "right") };

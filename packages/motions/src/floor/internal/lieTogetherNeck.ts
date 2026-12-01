@@ -5,13 +5,11 @@ import type {
   IAutoMovieMotionHumanJoints,
   IAutoMovieMotionHumanPosture,
   IAutoMovieVector3,
-  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
 import { humanHeadShare } from "../../compose/internal/humanHeadShare";
 import { solveHumanTrunkRegion } from "../../compose/internal/solveHumanTrunkRegion";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 
 /*
  * The neck's lift of a cheek onto a partner's chest, lying with the head on the
@@ -85,8 +83,6 @@ export namespace lieTogetherNeck {
     own: AutoMovieHumanoidRegion,
     target: IAutoMovieVector3,
   ): INeck {
-    const resolution: IAutoMoviePoseResolution.Getter =
-      prepareHumanPoseResolution();
     function miss(n: INeck): number {
       return AutoMovieEngineVector3.distance(
         solveHumanTrunkRegion({

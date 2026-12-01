@@ -16,7 +16,6 @@ import type {
   IAutoMovieResolvedBone,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
-  IAutoMoviePoseResolution,
   IAutoMovieMotionHumanResolveHumanPosture,
 } from "@automovie/interface";
 
@@ -25,7 +24,6 @@ import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanR
 import { motionHumanGripChoice } from "../../compose/internal/motionHumanGripChoice";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { poseBones } from "../../posture/internal/poseBones";
-import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { humanTrunkPoseTip } from "../../compose/internal/humanTrunkPoseTip";
 import type { IHumanGripChoiceChosen } from "../../compose/internal/IHumanGripChoiceChosen";
@@ -138,8 +136,6 @@ export namespace humanTravelLeafHolds {
     );
     const hand: AutoMovieHumanoidBone = `${props.side}Hand`;
     const requested: ReadonlySet<AutoMovieHumanoidBone> = new Set([hand]);
-    const resolution: IAutoMoviePoseResolution.Getter =
-      prepareHumanPoseResolution();
     const projection: IAutoMovieMotionHumanPosture.Projection =
       context.body.projection;
     const forearm: number = context.body.measure.forearm;
@@ -169,7 +165,6 @@ export namespace humanTravelLeafHolds {
       const standing: IAutoMovieMotionHumanPosture = props.standing.posture(
         seconds,
         undefined,
-        resolution,
         projection,
       );
       return lean > 0
@@ -200,11 +195,10 @@ export namespace humanTravelLeafHolds {
         resolveHumanPosture(context.body, {
             ...posture,
             limbs: { ...posture.limbs, [`${props.side}Arm`]: goal },
-          }, undefined, {}, resolution, requested).pose;
+          }, undefined, {}, requested).pose;
       const bone: IAutoMovieResolvedBone = poseBones(
         context.body,
         pose,
-        resolution(),
         requested,
       ).get(hand)!;
       return { goal, bone, turn: now.rotation };
@@ -252,7 +246,6 @@ export namespace humanTravelLeafHolds {
       context,
       props.side,
       base(props.take),
-      resolution,
     );
     let largest: { seconds: number; value: number } = {
       seconds: props.take,
@@ -321,7 +314,6 @@ function shoulderAt(
   context: IAutoMovieMotionHumanActionContext,
   side: AutoMovieHumanSide,
   posture: IAutoMovieMotionHumanPosture,
-  resolution: IAutoMoviePoseResolution.Getter,
 ): IAutoMovieVector3 {
   const bone: AutoMovieHumanoidBone = `${side}UpperArm`;
   const requested: ReadonlySet<AutoMovieHumanoidBone> = new Set([bone]);
@@ -332,10 +324,8 @@ function shoulderAt(
       posture,
       undefined,
       {},
-      resolution,
       requested,
     ).pose,
-    resolution(),
     requested,
   ).get(bone)!.worldPosition;
 }

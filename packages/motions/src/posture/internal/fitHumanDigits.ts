@@ -16,13 +16,11 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMoviePose,
   IAutoMovieVector3,
-  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
 import { carryHumanDigitGoal } from "./carryHumanDigitGoal";
 import { HUMAN_POSTURE_DIGITS } from "./HUMAN_POSTURE_DIGITS";
 import { poseBones } from "./poseBones";
-import { prepareHumanPoseResolution } from "./prepareHumanPoseResolution";
 import { selectHumanDigitGoals } from "./selectHumanDigitGoals";
 import type { HumanSideLabel } from "./HumanSideLabel";
 import { HUMAN_DIGIT_COUPLING } from "./HUMAN_DIGIT_COUPLING";
@@ -51,8 +49,6 @@ import { readHumanDigitBones } from "./readHumanDigitBones";
  * Parameter body: The performer's body.
  * Parameter pose: The pose with its limbs fitted.
  * Parameter digits: The posture's digit goals.
- * Parameter source: Optional FK workspace or lazy supplier borrowed only for
- * this synchronous fit.
  * Parameter requested: Optional observational bone demand; independent
  * unobserved world digits may be omitted after ordered authored admission,
  * while unsupported/attached goals keep the full request.
@@ -62,17 +58,14 @@ export function fitHumanDigits(
   body: IAutoMovieMotionHumanBody,
   pose: IAutoMoviePose,
   digits: IAutoMovieMotionHumanPosture["digits"],
-  source?: IAutoMoviePoseResolution.ISource,
   requested?: ReadonlySet<AutoMovieHumanoidBone>,
 ): IAutoMoviePose {
   if (digits === undefined) return pose;
-  const prepared: IAutoMoviePoseResolution.Getter =
-    prepareHumanPoseResolution(source);
   if (requested !== undefined) {
     const selected: NonNullable<IAutoMovieMotionHumanPosture["digits"]> =
       selectHumanDigitGoals(body, digits, requested);
     if (selected !== digits) {
-      poseBones(body, pose, prepared(), NO_BONES);
+      poseBones(body, pose, NO_BONES);
       digits = selected;
     }
   }
@@ -80,7 +73,6 @@ export function fitHumanDigits(
   for (const digit of HUMAN_POSTURE_DIGITS) {
     const goal: IAutoMovieHumanDigitGoal | undefined = digits[digit];
     if (goal === undefined) continue;
-    const workspace: IAutoMoviePoseResolution = prepared();
     const side: AutoMovieHumanSide = digit.startsWith("left")
       ? "left"
       : "right";
@@ -96,13 +88,12 @@ export function fitHumanDigits(
     const world: IFittedWorld =
       goal.on === undefined
         ? goal
-        : carryHumanDigitGoal(body, out, goal.on, goal, workspace);
+        : carryHumanDigitGoal(body, out, goal.on, goal);
     const result: IAutoMovieFitDigitToTarget.IResult =
       AutoMovieEngineKinematics.fitDigitToTarget({
         skeleton: body.skeleton,
         pose: out,
         topology: body.topology,
-        prepared: workspace,
         rig: body.poseResolution,
         bones: readHumanDigitBones(side, name),
         effector: {

@@ -4,6 +4,7 @@ import {
 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
+  AutoMovieMotionHumanChannel,
   IAutoMovieAffordance,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionLaw,
@@ -329,7 +330,7 @@ function thread(
   const pass = wardrobeHands.preparePath(first, last);
   function posture(
     t: number,
-    channels?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[1],
+    channels?: readonly AutoMovieMotionHumanChannel[],
   ): IAutoMovieMotionHumanPosture {
     return wardrobeHands.arm(
       body,

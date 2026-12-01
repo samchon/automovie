@@ -62,7 +62,6 @@ export function handReach(
             joints: { ...posture.joints, ...HumanHandShape(side, shape) },
           },
     ).pose,
-    undefined,
     new Set([...requested, ...HumanHand.frameBones(body, side, surface)]),
   );
   const placed: ReturnType<typeof HumanColliderPlacement> =

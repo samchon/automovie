@@ -4,7 +4,6 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanResolveHumanPosture,
   IAutoMoviePose,
-  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
 import { assembleHumanPosture } from "./assembleHumanPosture";
@@ -39,8 +38,6 @@ import { fitHumanPosture } from "./fitHumanPosture";
  * as a transition's displayed pose; its root is ignored.
  * Parameter near: Each limb's nearby fit to continue; a limb not named is solved
  * cold.
- * Parameter resolution: Optional exact reader or getter borrowed from this same
- * synchronous person evaluation; never retained by the result.
  * Parameter requested: Optional observational bone demand: only these frames
  * equal full resolution; unneeded world limb goals may remain at clamped
  * authored joints. Foot contacts retain re-aim/toe correction; continued,
@@ -52,7 +49,6 @@ export function resolveHumanPosture(
   posture: IAutoMovieMotionHumanPosture,
   base?: IAutoMoviePose,
   near: IAutoMovieMotionHumanResolveHumanPosture.INear = {},
-  resolution?: IAutoMoviePoseResolution.ISource,
   requested?: ReadonlySet<AutoMovieHumanoidBone>,
 ): IAutoMovieMotionHumanResolveHumanPosture.ISeeded {
   // A base's records are not the assembly's own, so only a base-free assembly
@@ -62,7 +58,6 @@ export function resolveHumanPosture(
       body,
       assembleHumanPosture(body, posture, base),
       near,
-      resolution,
       requested,
       { assembled: base === undefined },
     );

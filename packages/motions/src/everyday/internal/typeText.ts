@@ -255,7 +255,7 @@ export namespace typeText {
     // Fit: the home row near elbow height and within the arms' reach of the
     // shoulders, both read on the entry pose's own shoulder joints.
     const joints: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
-      poseBones(body, context.entry.pose, undefined, HUMAN_BONES_SHOULDERS);
+      poseBones(body, context.entry.pose, HUMAN_BONES_SHOULDERS);
     const shoulders: Record<AutoMovieHumanSide, IAutoMovieVector3> = {
       left: joints.get("leftUpperArm")!.worldPosition,
       right: joints.get("rightUpperArm")!.worldPosition,

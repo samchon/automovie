@@ -15,13 +15,11 @@ import type {
   IAutoMovieMotionHumanLieDown,
   IAutoMovieMotionHumanPosture,
   IAutoMovieVector3,
-  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { prepareHumanFloorRest } from "../../posture/internal/prepareHumanFloorRest";
-import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { prepareHumanPostureTrajectory } from "../../posture/internal/prepareHumanPostureTrajectory";
 import { GymnasticsFlight } from "../../sport/internal/GymnasticsFlight";
 import { StrikingBody } from "../../striking/internal/StrikingBody";
@@ -141,26 +139,22 @@ export function motionHumanLieDown<Instant extends string>(
   const hips: IAutoMovieVector3 = lieDownHips({ from, body });
   const lower: (
   posture: IAutoMovieMotionHumanPosture,
-  resolution?: IAutoMoviePoseResolution.ISource,
 ) => IAutoMovieMotionHumanPosture =
     prepareLowerHumanPosture(body);
   const rest: (
   posture: IAutoMovieMotionHumanPosture,
-  resolution?: IAutoMoviePoseResolution.ISource,
   projection?: IAutoMovieMotionHumanPosture.Projection,
 ) => IPrepareHumanFloorRestRest =
     prepareHumanFloorRest(body);
   function floor(
     posture: IAutoMovieMotionHumanPosture,
-    read: IAutoMoviePoseResolution.Getter,
     project: IAutoMovieMotionHumanPosture.Projection,
   ): number {
-    return rest({ ...posture, limbs: {} }, read, project).floor;
+    return rest({ ...posture, limbs: {} }, project).floor;
   }
   const folded: ((
   posture: IAutoMovieMotionHumanPosture,
   share: number,
-  resolution?: IAutoMoviePoseResolution.ISource,
   projection?: IAutoMovieMotionHumanPosture.Projection,
 ) => IAutoMovieMotionHumanPosture) | undefined =
     folds === undefined ? undefined : prepareFloorSeat(body, folds);
@@ -174,7 +168,6 @@ export function motionHumanLieDown<Instant extends string>(
   });
   const readFeet: (
     posture: IAutoMovieMotionHumanPosture,
-    resolution?: IAutoMoviePoseResolution.ISource,
     projection?: IAutoMovieMotionHumanPosture.Projection,
   ) => Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
     StrikingBody.prepareTrunk(body, feetBones);
@@ -183,11 +176,6 @@ export function motionHumanLieDown<Instant extends string>(
   });
   const posedAt: (index: number, u: number) => IAutoMovieMotionHumanPosture =
     lieDownPosedAt({ standing, keys, rollSide, route, blend });
-
-  // The route's time-independent places, prepared once through a fresh exact
-  // FK reader and the body's own projection.
-  const readAtPlan: IAutoMoviePoseResolution.Getter =
-    prepareHumanPoseResolution(undefined);
   const projectAtPlan: IAutoMovieMotionHumanPosture.Projection =
     body.projection;
 
@@ -200,29 +188,26 @@ export function motionHumanLieDown<Instant extends string>(
       ? lieDownBearing({
           readFeet,
           posedAt,
-          readAtPlan,
           projectAtPlan,
           body,
         })()
       : undefined;
   const pelvisOf: (
     posed: IAutoMovieMotionHumanPosture,
-    read: IAutoMoviePoseResolution.Getter,
     project: IAutoMovieMotionHumanPosture.Projection,
     current?: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
   ) => IAutoMovieVector3 = lieDownPelvis({ bearing, readFeet, body });
   const stood: IAutoMovieVector3 | undefined =
     entered === null
-      ? pelvisOf(posedAt(0, 0), readAtPlan, projectAtPlan)
+      ? pelvisOf(posedAt(0, 0), projectAtPlan)
       : undefined;
   const landed: IAutoMovieVector3 | undefined =
     entered === null
-      ? pelvisOf(posedAt(0, 1), readAtPlan, projectAtPlan)
+      ? pelvisOf(posedAt(0, 1), projectAtPlan)
       : undefined;
   const shift: (
     index: number,
     posed: IAutoMovieMotionHumanPosture,
-    read: IAutoMoviePoseResolution.Getter,
     project: IAutoMovieMotionHumanPosture.Projection,
     current?: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
   ) => IAutoMovieVector3 = lieDownShift({ entered, pelvisOf, landed, stood });
@@ -232,7 +217,6 @@ export function motionHumanLieDown<Instant extends string>(
   function placed(
     index: number,
     u: number,
-    read: IAutoMoviePoseResolution.Getter,
     project: IAutoMovieMotionHumanPosture.Projection,
   ): IAutoMovieMotionHumanPosture {
     if (entered === null && index === 0 && u <= 0) return stoodPose;
@@ -242,8 +226,8 @@ export function motionHumanLieDown<Instant extends string>(
       body.rest.get("hips")!,
     );
     const current: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> | undefined =
-      entered === null && index === 0 ? readFeet(posed, read, project) : undefined;
-    const moved: IAutoMovieVector3 = shift(index, posed, read, project, current);
+      entered === null && index === 0 ? readFeet(posed, project) : undefined;
+    const moved: IAutoMovieVector3 = shift(index, posed, project, current);
     // Entered standing, the entry's root height decays to the rest over the
     // first stage (an inertialized offset, Bollo 2018).
     const decay: number =
@@ -254,14 +238,14 @@ export function motionHumanLieDown<Instant extends string>(
       ...posed,
       root: {
         x: hips.x - offset.x + moved.x,
-        y: floor(posed, read, project) + decay,
+        y: floor(posed, project) + decay,
         z: hips.z - offset.z + moved.z,
       },
     };
     if (index === route.length - 1 && rollSide !== undefined) {
       // During the roll the lower heel bears along with the trunk; turning
       // about the pelvis alone would drag that heel across the ground.
-      const now: IAutoMovieVector3 = rollHeelOf(rooted, read, project);
+      const now: IAutoMovieVector3 = rollHeelOf(rooted, project);
       return {
         ...rooted,
         root: {
@@ -272,27 +256,25 @@ export function motionHumanLieDown<Instant extends string>(
       };
     }
     if (current === undefined) return rooted;
-    return lower(plants!(rooted, current), read);
+    return lower(plants!(rooted, current));
   }
   // The rolling side's heel of a posture (`rollSide`'s first sole socket).
   function rollHeelOf(
     posture: IAutoMovieMotionHumanPosture,
-    read: IAutoMoviePoseResolution.Getter,
     project: IAutoMovieMotionHumanPosture.Projection,
   ): IAutoMovieVector3 {
-    return humanFootSockets(body, readFeet(posture, read, project), rollSide!)[0]!
+    return humanFootSockets(body, readFeet(posture, project), rollSide!)[0]!
       .point;
   }
   const stoodOffset: number | undefined =
     entered === null
-      ? stoodPose.root.y - floor(posedAt(0, 0), readAtPlan, projectAtPlan)
+      ? stoodPose.root.y - floor(posedAt(0, 0), projectAtPlan)
       : undefined;
   const plants: LieDownPinsPins | undefined = lieDownPins({
     entered,
     body,
     readFeet,
     stoodPose,
-    readAtPlan,
     projectAtPlan,
     posedAt,
   });
@@ -300,42 +282,37 @@ export function motionHumanLieDown<Instant extends string>(
     rollSide === undefined
       ? undefined
       : rollHeelOf(
-          placed(route.length - 2, 1, readAtPlan, projectAtPlan),
-          readAtPlan,
+          placed(route.length - 2, 1, projectAtPlan),
           projectAtPlan,
         );
   const release: LieDownReleaseRelease | undefined = lieDownRelease({
     entered,
     body,
     placed,
-    readAtPlan,
     projectAtPlan,
   });
   // Each key-to-key blend at a weight, as the posture reads it.
   function keyed(
     index: number,
     w: number,
-    read: IAutoMoviePoseResolution.Getter,
     project: IAutoMovieMotionHumanPosture.Projection,
   ): IAutoMovieMotionHumanPosture {
     return entered === null && index === 1 && w < 1
       ? release!(w)
-      : placed(index, w, read, project);
+      : placed(index, w, project);
   }
   const arms: (
   index: number,
   weight: number,
   keyed: (weight: number) => IAutoMovieMotionHumanPosture,
-  read: IAutoMoviePoseResolution.Getter,
   project: IAutoMovieMotionHumanPosture.Projection,
 ) => IAutoMovieMotionHumanPosture = prepareFloorArmRoom(
     body,
     route.map(
       (_: readonly [string, string], index: number) =>
         (w: number): IAutoMovieMotionHumanPosture =>
-          keyed(index, w, readAtPlan, projectAtPlan),
+          keyed(index, w, projectAtPlan),
     ),
-    readAtPlan,
     projectAtPlan,
   );
   // A stage's exact posture at a second, every constraint solved: the floor
@@ -347,13 +324,12 @@ export function motionHumanLieDown<Instant extends string>(
       index,
       u,
       (w: number): IAutoMovieMotionHumanPosture =>
-        keyed(index, w, readAtPlan, projectAtPlan),
-      readAtPlan,
+        keyed(index, w, projectAtPlan),
       projectAtPlan,
     );
     return folded === undefined || index < route.length - 1 || u <= 0
       ? rested
-      : folded(rested, u, readAtPlan, projectAtPlan);
+      : folded(rested, u, projectAtPlan);
   }
 
   // Each stage is a posture trajectory through its exact postures at evenly
@@ -375,8 +351,8 @@ export function motionHumanLieDown<Instant extends string>(
           closes > opens
             ? floorArmRoomCount(
                 body,
-                keyed(i, 0, readAtPlan, projectAtPlan),
-                keyed(i, 1, readAtPlan, projectAtPlan),
+                keyed(i, 0, projectAtPlan),
+                keyed(i, 1, projectAtPlan),
               )
             : 0;
         const knots: IPrepareHumanPostureTrajectoryKnot[] = [];

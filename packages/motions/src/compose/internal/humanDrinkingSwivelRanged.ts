@@ -7,11 +7,9 @@ import type {
   IAutoMovieMotionHumanSwivelBound,
   IAutoMovieResolvedBone,
   IAutoMovieVector3,
-  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
 import { poseBones } from "../../posture/internal/poseBones";
-import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { HUMAN_DRINKING_ARM_ABDUCTION } from "./HUMAN_DRINKING_ARM_ABDUCTION";
 import { HUMAN_DRINKING_ARM_FLEXION } from "./HUMAN_DRINKING_ARM_FLEXION";
@@ -39,8 +37,6 @@ export function humanDrinkingSwivelRanged(
       `${side}Hand`,
       `${side}UpperLeg`,
     ]);
-  const resolution: IAutoMoviePoseResolution.Getter =
-    prepareHumanPoseResolution();
   const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
     body,
     resolveHumanPosture(
@@ -48,10 +44,8 @@ export function humanDrinkingSwivelRanged(
       { ...posture, limbs: {} },
       undefined,
       undefined,
-      resolution,
       requested,
     ).pose,
-    resolution(),
     requested,
   );
   function at(bone: AutoMovieHumanoidBone): IAutoMovieVector3 {

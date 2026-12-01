@@ -4,4 +4,6 @@ import type { ITrajectoryLimbSwivelKnotsRate } from "./ITrajectoryLimbSwivelKnot
 /*
  * Each limb's rate at one knot; absent where the limb has no run there.
  */
-export type TrajectoryLimbSwivelKnotsRates = ReadonlyMap<AutoMovieHumanLimb, ITrajectoryLimbSwivelKnotsRate>;
+export type TrajectoryLimbSwivelKnotsRates = Readonly<
+  Partial<Record<AutoMovieHumanLimb, ITrajectoryLimbSwivelKnotsRate>>
+>;

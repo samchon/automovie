@@ -1,6 +1,14 @@
-
 import { AutoMovieEngineKinematics } from "@automovie/engine";
-import type { AutoMovieHumanoidBone, IAutoMovieHumanoidSurfaces, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanArmCarry, IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanTarget, IAutoMovieMotionTarget, IAutoMovieResolvedBone } from "@automovie/interface";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieHumanoidSurfaces,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanArmCarry,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanTarget,
+  IAutoMovieMotionTarget,
+  IAutoMovieResolvedBone,
+} from "@automovie/interface";
 
 import { HUMAN_TARGET_DEFAULTS } from "./HUMAN_TARGET_DEFAULTS";
 import { HUMAN_TARGET_TRUNK } from "./HUMAN_TARGET_TRUNK";
@@ -25,7 +33,6 @@ export function touchRegionFrame(
   seconds: number,
   posture: IAutoMovieMotionHumanPosture,
   entry: TouchRegionFrameEntry,
-  resolution?: Parameters<IAutoMovieMotionHumanArmCarry.ICarry["goal"]>[2],
 ): Pick<IAutoMovieMotionHumanTarget.IPlace, "point" | "normal"> {
   if (target.kind === "self") {
     const frame: IAutoMovieHumanoidSurfaces.IFrame =
@@ -47,7 +54,6 @@ export function touchRegionFrame(
     seconds,
     posture,
     HUMAN_TARGET_DEFAULTS.ahead,
-    resolution,
   );
 }
 

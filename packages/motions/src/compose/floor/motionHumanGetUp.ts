@@ -234,7 +234,6 @@ function symmetricFeet(
     const read = poseBones(
       body,
       resolveHumanPosture(body, { ...entry, ...key, limbs: {} }).pose,
-      undefined,
       HUMAN_BONES_TOES,
     );
     return {

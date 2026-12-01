@@ -155,7 +155,6 @@ export namespace AutoMovieMotionHumanHandFrame {
       poseBones(
         body,
         pose,
-        undefined,
         HumanHand.frameBones(body, side, surface),
       ),
       side,

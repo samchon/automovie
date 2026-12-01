@@ -1,7 +1,4 @@
-import type {
-  IAutoMovieMotionHumanPosture,
-  IAutoMoviePoseResolution,
-} from "@automovie/interface";
+import type { IAutoMovieMotionHumanPosture } from "@automovie/interface";
 import type { IHumanTrunkPoseKneeShares } from "./IHumanTrunkPoseKneeShares";
 
 /*
@@ -13,5 +10,4 @@ export type HumanTrunkPoseKneeAtShare = (
   shares: IHumanTrunkPoseKneeShares,
 ) => (
   inclination: number,
-  resolution?: IAutoMoviePoseResolution.ISource,
 ) => IAutoMovieMotionHumanPosture;

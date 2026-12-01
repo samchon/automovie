@@ -7,14 +7,12 @@ import type {
   IAutoMovieMotionHumanFrame,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanTrunk,
-  IAutoMoviePoseResolution,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { hipJoints } from "../../posture/internal/hipJoints";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { lowerHumanPosture } from "../../posture/internal/lowerHumanPosture";
-import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { humanFootOffset } from "../../posture/internal/humanFootOffset";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
 import { humanTrunkPoseIncline } from "./humanTrunkPoseIncline";
@@ -40,9 +38,6 @@ import type { IBendLowerStrategyGeometry } from "./IBendLowerStrategyGeometry";
  * Parameter pitch: Trunk inclination, degrees, shared by the lumbopelvic rhythm.
  * Parameter share: How far down, 0 to 1.
  * Parameter back: How far the hips move back, metres.
- * Parameter resolution: Optional exact FK source borrowed only by this call's
- * actual raw-pelvis hip observation; this lowering operation performs no
- * ROM projection.
  * Parameter fixed: The strategy geometry a prepared caller solved once.
  * Parameter lowerPlanted: The planted-leg lowering a prepared caller bound once.
  * Returns: The lowered posture.
@@ -54,12 +49,10 @@ export function bendLowerLower(
   pitch: number,
   share: number,
   back: number,
-  resolution?: IAutoMoviePoseResolution.ISource,
   lateral: number = 0,
   fixed?: IBendLowerStrategyGeometry,
   lowerPlanted?: (
     posture: IAutoMovieMotionHumanPosture,
-    resolution?: IAutoMoviePoseResolution.ISource,
   ) => IAutoMovieMotionHumanPosture,
 ): IAutoMovieMotionHumanPosture {
   if (share <= 0 && pitch === 0 && back === 0) return posture;
@@ -163,24 +156,17 @@ export function bendLowerLower(
     ),
   };
   if (strategy === "stoop" && share > 0) {
-    // The horizontal retreat also changes hip-to-ankle length. Recover
-    // the key's knee height from the actual planted ankle. The length
-    // between these keys starts at the standing leg's displayed length.
-    const read: IAutoMoviePoseResolution.Getter =
-      prepareHumanPoseResolution(resolution);
     const standing: Record<AutoMovieHumanSide, IAutoMovieVector3> = hipJoints(
       body,
       posture.root,
       humanPostureHeading(posture),
       posture.joints.hips,
-      read(),
     );
     const lowered: Record<AutoMovieHumanSide, IAutoMovieVector3> = hipJoints(
       body,
       placed.root,
       humanPostureHeading(placed),
       placed.joints.hips,
-      read(),
     );
     const deepest: number = fixed?.deepest ?? bendLowerStoopReach(body);
     const drop: number = Math.min(
@@ -212,6 +198,6 @@ export function bendLowerLower(
       };
   }
   return lowerPlanted === undefined
-    ? lowerHumanPosture(body, placed, undefined, resolution)
-    : lowerPlanted(placed, resolution);
+    ? lowerHumanPosture(body, placed, undefined)
+    : lowerPlanted(placed);
 }

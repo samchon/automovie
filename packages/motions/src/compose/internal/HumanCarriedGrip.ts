@@ -60,7 +60,7 @@ export function humanCarriedGrip(
     : [];
   const shoulder: AutoMovieHumanoidBone = `${side}UpperArm`;
   const anchors: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
-    poseBones(body, source, undefined, new Set([anchor, shoulder]));
+    poseBones(body, source, new Set([anchor, shoulder]));
   const frame: IAutoMovieResolvedBone = anchors.get(anchor)!;
   const back: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
     frame.worldRotation,

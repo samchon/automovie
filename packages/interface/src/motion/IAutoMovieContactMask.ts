@@ -26,10 +26,7 @@ export namespace IAutoMovieContactMask {
      * accepted.
      */
     resolved: ReadonlyArray<
-      ReadonlyMap<
-        AutoMovieHumanoidBone,
-        IAutoMovieResolvedBone | IResolvedPosition
-      >
+      readonly (IAutoMovieResolvedBone | IResolvedPosition | undefined)[]
     >;
 
     /** Ground height at a plan position. */

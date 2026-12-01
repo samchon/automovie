@@ -11,7 +11,6 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanRise,
   IAutoMovieVector3,
-  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
 import { readHumanBone } from "../../body/internal/readHumanBone";
@@ -33,7 +32,6 @@ import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPo
  * Parameter heldHand: The presented skin normal, shared clock and held colliders.
  * Parameter postureAt: The same head, pelvis and legs written by the law.
  * Parameter mouth: Read the displayed mouth from a candidate posture.
- * Parameter resolution: The current call's FK workspace.
  * Parameter NEAR: The law's contact tolerance, metres.
  * Parameter RAISE: The permitted heel rise, degrees.
  * Parameter ROLL: The permitted coronal hip lean, degrees.
@@ -51,9 +49,7 @@ export function kissPresentedHand(
   postureAt: ReturnType<typeof kissPose>,
   mouth: ((
     posture: IAutoMovieMotionHumanPosture,
-    resolution?: IAutoMoviePoseResolution.ISource,
   ) => IAutoMovieVector3),
-  resolution: IAutoMoviePoseResolution.Getter,
   NEAR: number,
   RAISE: number,
   ROLL: number,
@@ -122,7 +118,7 @@ export function kissPresentedHand(
         ),
       );
     }
-    return { point: mouth(posture, resolution), depths };
+    return { point: mouth(posture), depths };
   }
   function supported(x: number, z: number): boolean {
     return AutoMovieEngineMath.pointInHull({ x, y: 0, z }, support);
@@ -204,7 +200,7 @@ export function kissPresentedHand(
       return c;
     }
     function offset(c: IAutoMovieMotionHumanKiss.ISolved): IAutoMovieVector3 {
-      const p: IAutoMovieVector3 = mouth(postureAt(c), resolution);
+      const p: IAutoMovieVector3 = mouth(postureAt(c));
       const dx: number = at.x - p.x,
         dz: number = at.z - p.z;
       return {
@@ -257,7 +253,7 @@ export function kissPresentedHand(
     const sink: number = Math.max(0, -d.y);
     if (
       sink > 0 &&
-      !kissCanLower(body, postureAt(turned), stance, sink, resolution)
+      !kissCanLower(body, postureAt(turned), stance, sink)
     )
       continue;
     turned.sink = sink;

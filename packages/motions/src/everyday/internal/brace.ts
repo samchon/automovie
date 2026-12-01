@@ -13,7 +13,6 @@ import type {
   IAutoMovieMotionHumanBrace,
   IAutoMovieMotionHumanPosture,
   IAutoMovieVector3,
-  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
 import { standFeet } from "../../compose/locomotion/standFeet";
@@ -21,7 +20,6 @@ import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut
 import { HumanPhysics } from "../../law/internal/HumanPhysics";
 import { HumanPreparedPlayback } from "../../perform/internal/HumanPreparedPlayback";
 import { lowerHumanPosture } from "../../posture/internal/lowerHumanPosture";
-import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { braceArms } from "./braceArms";
 import { braceBody } from "./braceBody";
 import { gestureHands } from "./gestureHands";
@@ -288,8 +286,6 @@ export namespace brace {
 
     // The geometric set root is lowered over the middle of the final stance.
     const goal: IAutoMovieVector3 = ((): IAutoMovieVector3 => {
-      const resolution: IAutoMoviePoseResolution.Getter =
-        prepareHumanPoseResolution();
       const tilt: ReturnType<typeof humanTrunkPoseIncline> = humanTrunkPoseIncline(
         relaxed,
         lean * bearing,
@@ -309,7 +305,6 @@ export namespace brace {
             }),
           },
           HUMAN_POSTURE_KNEE,
-          resolution,
         );
       }
       const at: IAutoMovieVector3 = {

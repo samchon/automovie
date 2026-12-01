@@ -13,7 +13,6 @@ import type {
   IAutoMovieMotionHumanStandUpright,
   IAutoMovieQuaternion,
   IAutoMovieVector3,
-  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 import { jumpPushArms } from "./jumpPushArms";
 import { jumpPushEnd } from "./jumpPushEnd";
@@ -209,7 +208,6 @@ export function jumpPush(props: IJumpPushProps): IJumpPushPush {
       phase: IJumpPushPhase,
       joints: IAutoMovieMotionHumanPosture["joints"],
       limbs: IAutoMovieMotionHumanPosture["limbs"],
-      resolution?: IAutoMoviePoseResolution.Getter,
     ): void => {
       const t: number = phase.seconds;
       const root: IAutoMovieVector3 = phase.root;
@@ -222,7 +220,7 @@ export function jumpPush(props: IJumpPushProps): IJumpPushPush {
       // Push-off: the take-off foot rolls over its ball; the reaching leg withdraws under the body.
       // From the entry's own pitch and pitch rate, so a foot rolling on
       // its heel or its ball keeps rolling.
-      const pitch: number = pitchAt(phase, resolution);
+      const pitch: number = pitchAt(phase);
       const about: "heel" | "mtp" = t < lowered ? "heel" : "mtp";
       const foot: IAutoMovieMotionHumanFoot.IPlacement =
         about === "heel" ? heelAt!(pitch) : ballAt(pitch);
@@ -408,7 +406,6 @@ export interface IJumpPushPush {
       Record<AutoMovieHumanoidBone, readonly [number, number, number]>
     >,
     limbs: IAutoMovieMotionHumanPosture["limbs"],
-    resolution?: IAutoMoviePoseResolution.Getter,
   ) => void;
 }
 

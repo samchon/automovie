@@ -285,7 +285,6 @@ export namespace AquaticPaddle {
     const at: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
       body,
       entry.pose,
-      undefined,
       new Set(["hips"]),
     );
     const nominal: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = AquaticPosture.markers(body, [

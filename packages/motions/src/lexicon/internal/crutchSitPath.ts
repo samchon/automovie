@@ -227,7 +227,6 @@ export namespace crutchSitPath {
       poseBones(
         body,
         pose,
-        undefined,
         HumanHand.frameBones(body, side, "grip"),
       ),
       side,
@@ -300,7 +299,6 @@ export namespace crutchSitPath {
     const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
       body,
       pose,
-      undefined,
       HumanHand.frameBones(body, side, "grip"),
     );
     const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(

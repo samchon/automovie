@@ -1,7 +1,4 @@
-import type {
-  IAutoMovieMotionHumanPosture,
-  IAutoMoviePoseResolution,
-} from "@automovie/interface";
+import type { IAutoMovieMotionHumanPosture } from "@automovie/interface";
 
 /*
  * One support interval's writer between its two keys.
@@ -14,7 +11,6 @@ export interface ISupportInterval {
   write(
     w: number,
     seconds: number,
-    resolution?: IAutoMoviePoseResolution.ISource,
     projection?: IAutoMovieMotionHumanPosture.Projection,
   ): IAutoMovieMotionHumanPosture;
 }

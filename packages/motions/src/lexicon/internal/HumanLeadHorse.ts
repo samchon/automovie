@@ -9,7 +9,6 @@ import type {
   IAutoMovieMotionHumanPropReader,
   IAutoMovieResolvedBone,
   IAutoMovieRigidTransform,
-  IAutoMoviePoseResolution,
   IAutoMovieMotionHumanResolveHumanPosture,
 } from "@automovie/interface";
 
@@ -17,7 +16,6 @@ import { humanBaseUnder } from "../../compose/internal/humanBaseUnder";
 import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { poseBones } from "../../posture/internal/poseBones";
-import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { HumanMountRider } from "./HumanMountRider";
 import { HumanRideHands } from "./HumanRideHands";
@@ -131,14 +129,12 @@ function planHumanLeadHorse(
     posture(
       at,
       _channels,
-      resolution,
       projection,
     ): IAutoMovieMotionHumanPosture {
       const time: number = Math.max(0, Math.min(seconds, at));
       const torso: IAutoMovieMotionHumanPosture = base.posture(
         time,
         undefined,
-        resolution,
         projection,
       );
       const share: number = timing.closure(time);
@@ -155,7 +151,6 @@ function planHumanLeadHorse(
           grip,
           1,
           closures[side] ?? {},
-          resolution,
           projection,
         );
       const fingers: IAutoMovieMotionHumanPosture["joints"] = {};
@@ -176,14 +171,11 @@ function planHumanLeadHorse(
         joints: { ...torso.joints, ...fingers },
       };
       if (share === 1) {
-        const read: IAutoMoviePoseResolution.Getter =
-          prepareHumanPoseResolution(resolution);
         const pose: IAutoMovieMotionHumanResolveHumanPosture.ISeeded =
-          resolveHumanPosture(context.body, shown, undefined, undefined, read, requested);
+          resolveHumanPosture(context.body, shown, undefined, undefined, requested);
         const actual: IAutoMovieResolvedBone = poseBones(
           context.body,
           pose.pose,
-          read(),
           requested,
         ).get(wrist)!;
         admitLeadReach(actual, hand.arm.contact, grip, {

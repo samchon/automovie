@@ -13,10 +13,10 @@ export namespace IAutoMovieMotionHumanLimbReads {
      * The bones whose records the limb's reduced pose keeps, closed under
      * parents.
      */
-    bones: ReadonlySet<AutoMovieHumanoidBone>;
+    bones: readonly AutoMovieHumanoidBone[];
 
     /** The bones the limb's source read demands. */
-    requested: ReadonlySet<AutoMovieHumanoidBone>;
+    requested: readonly AutoMovieHumanoidBone[];
 
     /** The rig's bound demand of `requested`. */
     demand: IAutoMovieSkeletonPoseResolution.IBoneDemand;

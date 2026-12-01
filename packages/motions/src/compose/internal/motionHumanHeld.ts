@@ -68,7 +68,6 @@ export function motionHumanHeld(
   const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
     context.body,
     context.entry.pose,
-    undefined,
     HumanHand.frameBones(context.body, side, "grip"),
   );
   const rotation: IAutoMovieQuaternion | undefined = bones.get(

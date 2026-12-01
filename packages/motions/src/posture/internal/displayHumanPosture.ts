@@ -3,10 +3,7 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
   IAutoMoviePose,
-  IAutoMoviePoseResolution,
 } from "@automovie/interface";
-
-import { prepareHumanPoseResolution } from "./prepareHumanPoseResolution";
 import { refitHumanPosture } from "./refitHumanPosture";
 import { resolveHumanPosture } from "./resolveHumanPosture";
 
@@ -23,24 +20,18 @@ import { resolveHumanPosture } from "./resolveHumanPosture";
  * Parameter posture: The posture.
  * Parameter base: A pose whose joints stand for the bones the posture neither
  * sets nor solves; clinical zero when absent.
- * Parameter resolution: Optional exact FK reader of the same synchronous
- * evaluation, shared by the resolve and the refit.
  * Returns: The displayed pose, a fresh pose.
  */
 export function displayHumanPosture(
   body: IAutoMovieMotionHumanBody,
   posture: IAutoMovieMotionHumanPosture,
   base?: IAutoMoviePose,
-  resolution?: IAutoMoviePoseResolution.ISource,
 ): IAutoMoviePose {
-  const read: IAutoMoviePoseResolution.Getter =
-    prepareHumanPoseResolution(resolution);
   const resolved: IAutoMoviePose = resolveHumanPosture(
     body,
     posture,
     base,
     undefined,
-    read,
   ).pose;
   const clamped: IAutoMoviePose = body.projection(resolved);
   const plants: IAutoMovieMotionHumanPosture["limbs"] = Object.fromEntries(
@@ -50,5 +41,5 @@ export function displayHumanPosture(
     ),
   );
   if (Object.keys(plants).length === 0) return clamped;
-  return refitHumanPosture(body, clamped, plants, {}, read).pose;
+  return refitHumanPosture(body, clamped, plants, {}).pose;
 }

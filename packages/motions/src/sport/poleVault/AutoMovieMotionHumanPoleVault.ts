@@ -4,8 +4,8 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
-  AutoMovieHumanSide,
   AutoMovieHumanoidBone,
+  AutoMovieHumanSide,
   AutoMovieMotionHumanActionKey,
   IAutoMovieAffordance,
   IAutoMovieMotionHumanActionContext,
@@ -326,13 +326,11 @@ export namespace AutoMovieMotionHumanPoleVault {
     let raise: number = 0;
     function pushing(
       t: number,
-      resolution?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[2],
-      projection?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[3],
+      projection?: IAutoMovieMotionHumanPosture.Projection,
     ): IAutoMovieMotionHumanPosture {
       const base: IAutoMovieMotionHumanPosture = takeoff.plan.posture(
         t,
         undefined,
-        resolution,
         projection,
       );
       const u: number = AutoMovieEngineMotionSampling.minimumJerkShare(t / off);
@@ -380,11 +378,10 @@ export namespace AutoMovieMotionHumanPoleVault {
         passes: PLANT,
         posture: (
           height: number,
-          resolution: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[2],
-          projection: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[3],
+          projection: IAutoMovieMotionHumanPosture.Projection | undefined,
         ): IAutoMovieMotionHumanPosture => {
           raise = height - wristPlant.y;
-          return pushing(off, resolution, projection);
+          return pushing(off, projection);
         },
       });
     const from: IAutoMovieMotionHumanPosture = plantFit.posture;

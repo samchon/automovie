@@ -1,4 +1,5 @@
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
+import type { IAutoMovieEntry } from "../core/IAutoMovieEntry";
 
 /**
  * Counter-gravity demands computed from actual mass centres and attachment
@@ -14,11 +15,11 @@ export namespace IAutoMoviePhysicalGravityTorques {
    */
   export interface IResult {
     /**
-     * New joint-id map of counter-gravity demands in N m, expressed in each
+     * New joint-id list of counter-gravity demands in N m, expressed in each
      * parent's joint frame. Downstream mass is included; motor caps apply
      * later.
      */
-    joints: Map<string, IAutoMovieVector3>;
+    joints: IAutoMovieEntry<string, IAutoMovieVector3>[];
     /**
      * Counter-gravity demand about the root body's actual COM, in world-axis N
      * m.

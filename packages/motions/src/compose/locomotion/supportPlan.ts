@@ -1,6 +1,7 @@
 import { AutoMovieEngineMotionSampling } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
+  AutoMovieMotionHumanChannel,
   AutoMovieMotionHumanChannelClaim,
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanActionContext,
@@ -10,7 +11,6 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanSupport,
   IAutoMoviePose,
-  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
 import { HumanArmSwing } from "../../posture/internal/HumanArmSwing";
@@ -97,7 +97,6 @@ export function supportPlan(
   );
   const floor: (
   posture: IAutoMovieMotionHumanPosture,
-  resolution?: IAutoMoviePoseResolution.ISource,
   projection?: IAutoMovieMotionHumanPosture.Projection,
 ) => number =
     humanFloorRestHeight(body);
@@ -212,15 +211,13 @@ export function supportPlan(
   function transfer(
     index: number,
     seconds: number,
-    channels?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[1],
-    resolution?: IAutoMoviePoseResolution.ISource,
+    channels?: readonly AutoMovieMotionHumanChannel[],
     projection?: IAutoMovieMotionHumanPosture.Projection,
   ): IAutoMovieMotionHumanPosture {
     const carried: IAutoMovieMotionHumanPosture = interval(
       index,
       seconds,
       channels,
-      resolution,
       projection,
     );
     const sides: AutoMovieHumanSide[] = free[index] ?? hanging;
@@ -234,7 +231,6 @@ export function supportPlan(
           body,
           carried,
           sides,
-          resolution,
           projection,
           undefined,
           undefined,
@@ -248,8 +244,7 @@ export function supportPlan(
   function interval(
     index: number,
     seconds: number,
-    channels?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[1],
-    resolution?: IAutoMoviePoseResolution.ISource,
+    channels?: readonly AutoMovieMotionHumanChannel[],
     projection?: IAutoMovieMotionHumanPosture.Projection,
   ): IAutoMovieMotionHumanPosture {
     const a: ISupportPlanKey = keys[index]!;
@@ -287,7 +282,6 @@ export function supportPlan(
     const posed: IAutoMovieMotionHumanPosture = intervals[index]!.write(
       w,
       seconds,
-      resolution,
       projection,
     );
     const supported: IAutoMovieMotionHumanPosture = supportTrajectoryApply(
@@ -335,8 +329,7 @@ export function supportPlan(
     yields,
     posture: (
       t: number,
-      _channels?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[1],
-      resolution?: IAutoMoviePoseResolution.ISource,
+      _channels?: readonly AutoMovieMotionHumanChannel[],
       projection?: IAutoMovieMotionHumanPosture.Projection,
     ): IAutoMovieMotionHumanPosture => {
       const s: number = Math.min(duration, Math.max(0, t));
@@ -347,7 +340,7 @@ export function supportPlan(
         if (keys[mid]!.seconds <= s) k = mid;
         else hi = mid - 1;
       }
-      return transfer(k, s, _channels, resolution, projection);
+      return transfer(k, s, _channels, projection);
     },
   };
   return supportBalance(context, unbalanced);

@@ -302,9 +302,8 @@ function posedOf(
     ? poseBones(body, resolveHumanPosture(body, posture).pose)
     : poseBones(
         body,
-        resolveHumanPosture(body, posture, undefined, {}, undefined, requested)
+        resolveHumanPosture(body, posture, undefined, {}, requested)
           .pose,
-        undefined,
         requested,
       );
 }

@@ -222,7 +222,6 @@ export namespace throwObject {
     const restBones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
       body,
       context.entry.pose,
-      undefined,
       new Set<AutoMovieHumanoidBone>([`${side}Hand`]),
     );
     const origin: IAutoMovieMotionHumanArmTarget.IOrigin =

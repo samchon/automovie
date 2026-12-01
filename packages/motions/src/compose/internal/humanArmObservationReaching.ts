@@ -4,9 +4,7 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
   IAutoMoviePose,
-  IAutoMoviePoseResolution,
 } from "@automovie/interface";
-import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { humanArmObservationReachingPose } from "./humanArmObservationReachingPose";
 
@@ -28,8 +26,6 @@ import { humanArmObservationReachingPose } from "./humanArmObservationReachingPo
  * Parameter side: The arm.
  * Parameter from: The arm at the start.
  * Parameter to: The arm at the end.
- * Parameter source: Optional exact FK source borrowed from this same synchronous
- * unchanged-body plan.
  * Parameter projection: Optional genuine same-body ROM metadata borrowed by the
  * actual raw-base solve.
  * Returns: Seconds.
@@ -40,16 +36,13 @@ export function humanArmObservationReaching(
   side: AutoMovieHumanSide,
   from: IAutoMovieMotionHumanArmClearance.IArm,
   to: IAutoMovieMotionHumanArmClearance.IArm,
-  source?: IAutoMoviePoseResolution.ISource,
   projection?: IAutoMovieMotionHumanPosture.Projection | undefined,
 ): number {
-  const resolution: IAutoMoviePoseResolution.Getter =
-    prepareHumanPoseResolution(source);
   const limbs: IAutoMovieMotionHumanPosture["limbs"] = { ...posture.limbs };
   delete limbs[`${side}Arm`];
   const base: IAutoMoviePose = resolveHumanPosture(body, {
       ...posture,
       limbs,
-    }, undefined, undefined, resolution).pose;
-  return humanArmObservationReachingPose(body, base, side, from, to, resolution);
+    }, undefined, undefined).pose;
+  return humanArmObservationReachingPose(body, base, side, from, to);
 }

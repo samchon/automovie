@@ -80,7 +80,7 @@ export function WorkoutPlace(
   );
   function shown(): IAutoMovieVector3 {
     const entered: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
-      poseBones(body, context.entry.pose, undefined, pins);
+      poseBones(body, context.entry.pose, pins);
     return AutoMovieEngineVector3.scale(
       kind.pin.reduce(
         (
@@ -104,7 +104,6 @@ export function WorkoutPlace(
     const keyed: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
       body,
       resolveHumanPosture(body, based).pose,
-      undefined,
       pins,
     );
     const soles: boolean = kind.pin.every(

@@ -14,11 +14,9 @@ import type {
   IAutoMovieResolvedBone,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
-  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
 import { poseBones } from "../../posture/internal/poseBones";
-import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { prepareHumanShapeBlend } from "../../posture/internal/prepareHumanShapeBlend";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
@@ -406,16 +404,13 @@ function prepareAtOrigin(
   return (
     posture: IAutoMovieMotionHumanPosture,
   ): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> => {
-    const resolution: IAutoMoviePoseResolution.Getter =
-      prepareHumanPoseResolution();
     const placed: IAutoMovieMotionHumanPosture = {
       ...posture,
       root: { x: 0, y: 0, z: 0 },
     };
     return frames(
-      resolveHumanPosture(body, placed, undefined, undefined, resolution)
+      resolveHumanPosture(body, placed, undefined, undefined)
         .pose,
-      resolution(),
     );
   };
 }

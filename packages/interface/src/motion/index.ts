@@ -380,6 +380,7 @@ export type * from "./IAutoMovieMotionHumanPreparedJoint";
 export type * from "./IAutoMovieMotionHumanPreparedLevel";
 export type * from "./IAutoMovieMotionHumanPreparedLimb";
 export type * from "./IAutoMovieMotionHumanPreparedPart";
+export type * from "./IAutoMovieMotionHumanPreparedPosture";
 export type * from "./IAutoMovieMotionHumanPreparedProp";
 export type * from "./IAutoMovieMotionHumanPreparedRoot";
 export type * from "./IAutoMovieMotionHumanPreparedTrack";

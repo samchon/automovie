@@ -111,7 +111,6 @@ export namespace touchCrossedSupport {
         poseBones(
           context.body,
           resolveHumanPosture(context.body, posture).pose,
-          undefined,
           bones,
         );
       return [

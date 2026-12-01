@@ -55,7 +55,6 @@ export function drawFromCarrierPulling(
   const hand: IAutoMovieResolvedBone = poseBones(
     context.body,
     context.entry.pose,
-    undefined,
     new Set<AutoMovieHumanoidBone>([bone]),
   ).get(bone)!;
   return {

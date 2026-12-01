@@ -17,7 +17,6 @@ import type {
   IAutoMovieMotionHumanRise,
   IAutoMovieResolvedBone,
   IAutoMovieVector3,
-  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
 import { humanBaseUnder } from "../../compose/internal/humanBaseUnder";
@@ -26,7 +25,6 @@ import { composeMotionHumanAction } from "../../compose/internal/composeMotionHu
 import { solveHumanTrunkRegion } from "../../compose/internal/solveHumanTrunkRegion";
 import { prepareHumanTrunkResolve } from "../../compose/internal/prepareHumanTrunkResolve";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { StrikingBody } from "../../striking/internal/StrikingBody";
 import { BackToBackData } from "./BackToBackData";
 import { backToBackLoad } from "./backToBackLoad";
@@ -116,8 +114,6 @@ function planBackToBack(
       rotation: context.entry.feet.right.rotation,
     },
   };
-  const resolution: IAutoMoviePoseResolution.Getter =
-    prepareHumanPoseResolution();
   function leaned(pitch: number): IAutoMovieMotionHumanPosture {
     return kissBody(body, entry, stance, { pitch, roll: 0, raise: 0 }, 1, true);
   }
@@ -324,7 +320,6 @@ function planBackToBack(
       ): IAutoMovieMotionHumanContactWindow.IMaterial | undefined {
         const a: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = ownBones(
           plan.posture(seconds),
-          resolution,
         );
         const b: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
           partner.bones(context.start + seconds, otherBones);

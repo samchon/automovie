@@ -4,8 +4,9 @@ import {
 } from "@automovie/engine";
 import type {
   AutoMovieHumanLimb,
-  AutoMovieHumanSide,
   AutoMovieHumanoidBone,
+  AutoMovieHumanSide,
+  AutoMovieMotionHumanChannel,
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
@@ -54,7 +55,6 @@ export namespace HumanCarriedHand {
         : poseBones(
             context.body,
             context.entry.pose,
-            undefined,
             new Set<AutoMovieHumanoidBone>([frame]),
           ).get(frame);
     const inverse: IAutoMovieQuaternion =
@@ -83,15 +83,13 @@ export namespace HumanCarriedHand {
       channels: [limb, `${side}Hand`],
       posture: (
         seconds: number,
-        channels?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[1],
-        resolution?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[2],
-        projection?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[3],
+        channels?: readonly AutoMovieMotionHumanChannel[],
+        projection?: IAutoMovieMotionHumanPosture.Projection,
       ): IAutoMovieMotionHumanPosture => {
         const standing: IAutoMovieMotionHumanPosture = plan.posture(seconds);
         const carried: IAutoMovieMotionHumanPosture = base.posture(
           seconds,
           channels,
-          resolution,
           projection,
         );
         const goal: IAutoMovieHumanLimbGoal | undefined = standing.limbs[limb];

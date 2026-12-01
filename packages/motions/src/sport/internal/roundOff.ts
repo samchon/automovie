@@ -180,7 +180,6 @@ export namespace roundOff {
       poseBones(
         body,
         context.entry.pose,
-        undefined,
         new Set<AutoMovieHumanoidBone>(["leftFoot", "rightFoot"]),
       );
     const ankle: number =

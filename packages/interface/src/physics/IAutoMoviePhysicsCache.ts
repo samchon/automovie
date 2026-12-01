@@ -5,6 +5,7 @@ import type { IAutoMoviePhysicalImpulseEvent } from "./IAutoMoviePhysicalImpulse
 import type { IAutoMoviePhysicalOwnershipEvent } from "./IAutoMoviePhysicalOwnershipEvent";
 import type { IAutoMoviePhysicalRecoveryState } from "./IAutoMoviePhysicalRecoveryState";
 import type { IAutoMoviePhysicalSupportWrench } from "./IAutoMoviePhysicalSupportWrench";
+import type { IAutoMovieEntry } from "../core/IAutoMovieEntry";
 
 /**
  * Fixed-step display/audit frames and complete state needed to restart the same
@@ -15,7 +16,7 @@ import type { IAutoMoviePhysicalSupportWrench } from "./IAutoMoviePhysicalSuppor
  * AutoMovieEnginePhysicalSimulation fills this cache and freezes published
  * ordinary records. Methods allocate samples, but public arrays, Maps and
  * snapshot buffers are borrowed producer state. readonly prevents property
- * reassignment, not Map or typed-buffer mutation. Consumers must preserve
+ * reassignment, not list or typed-buffer mutation. Consumers must preserve
  * snapshots and records; frames alone cannot restore native/controller state.
  */
 export interface IAutoMoviePhysicsCache {
@@ -30,21 +31,18 @@ export interface IAutoMoviePhysicsCache {
   readonly frames: IAutoMoviePhysicalFrame[];
 
   /**
-   * Borrowed Map from cached interval index to opaque full native-world
-   * snapshot bytes. Map entries and typed arrays are not made immutable by
+   * Borrowed list from cached interval index to opaque full native-world
+   * snapshot bytes. List entries and typed arrays are not made immutable by
    * object freezing; consumers must not edit them.
    */
-  readonly checkpoints: Map<number, Uint8Array>;
+  readonly checkpoints: IAutoMovieEntry<number, Uint8Array>[];
 
   /**
-   * Borrowed controller-state Map paired with native snapshots at the same
+   * Borrowed controller-state list paired with native snapshots at the same
    * cached indices; required to restore contacts, compliance, ownership and
    * target plans.
    */
-  readonly controllerCheckpoints: Map<
-    number,
-    IAutoMoviePhysicalControllerCheckpoint
-  >;
+  readonly controllerCheckpoints: IAutoMovieEntry<number, IAutoMoviePhysicalControllerCheckpoint>[];
 
   /**
    * Causal native ownership changes; return explicitly uses position-based
@@ -60,13 +58,10 @@ export interface IAutoMoviePhysicsCache {
   readonly supportWrenches: IAutoMoviePhysicalSupportWrench[];
 
   /**
-   * Borrowed recovery-state Map paired with native/controller checkpoints at
+   * Borrowed recovery-state list paired with native/controller checkpoints at
    * the same cached indices; preserve its contents for continuation.
    */
-  readonly balanceCheckpoints: Map<
-    number,
-    Record<string, IAutoMoviePhysicalRecoveryState>
-  >;
+  readonly balanceCheckpoints: IAutoMovieEntry<number, Record<string, IAutoMoviePhysicalRecoveryState>>[];
 
   /** Actual recovery requests, exposed to the authored support-plan consumer. */
   readonly recovery: Record<string, IAutoMoviePhysicalRecoveryState>;

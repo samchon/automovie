@@ -5,11 +5,9 @@ import type {
   IAutoMovieMotionHumanReach,
   IAutoMovieMotionHumanTouchStance,
   IAutoMovieVector3,
-  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
 import { lowerHumanPosture } from "../../posture/internal/lowerHumanPosture";
-import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { solveHumanLeanInto } from "./solveHumanLeanInto";
 import { humanRangeDegrees } from "./humanRangeDegrees";
 import { checkHumanReach } from "./checkHumanReach";
@@ -87,8 +85,6 @@ export function solveHumanTouchStance(
   // the wrist lies beyond the kept share, and how far above the shoulder.
   const probes: readonly number[] = props.fixed === true ? [0] : [0, 0.5, 1];
   function reach(posture: IAutoMovieMotionHumanPosture): IReach {
-    const resolution: IAutoMoviePoseResolution.Getter =
-      prepareHumanPoseResolution();
     let worst: IReach = { beyond: -Infinity, above: 0 };
     for (const progress of probes) {
       const wrist: IAutoMovieVector3 = props.wrist(posture, progress);
@@ -97,7 +93,6 @@ export function solveHumanTouchStance(
         posture,
         `${props.side}Arm`,
         wrist,
-        resolution,
       );
       const beyond: number = check.distance - props.share * check.length;
       if (beyond > worst.beyond)

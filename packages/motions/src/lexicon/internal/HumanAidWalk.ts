@@ -276,13 +276,11 @@ export const HumanAidWalk: IAutoMovieMotionHumanAidWalk.ILaw = {
     const stage: IAutoMovieMotionHumanActionPlan["posture"] = (
       seconds,
       channels,
-      resolution,
       projection,
     ): IAutoMovieMotionHumanPosture => {
       const base: IAutoMovieMotionHumanPosture = plan.posture(
         seconds,
         channels,
-        resolution,
         projection,
       );
       const frame: IAutoMovieRigidTransform = frameAt(moves, start, seconds);
@@ -306,7 +304,6 @@ export const HumanAidWalk: IAutoMovieMotionHumanAidWalk.ILaw = {
             ),
             share,
             hand.digits,
-            resolution,
             projection,
           );
         limbs[`${hand.side}Arm`] = held.arm;

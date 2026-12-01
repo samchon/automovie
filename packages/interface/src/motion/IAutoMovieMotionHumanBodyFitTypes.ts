@@ -122,7 +122,7 @@ export namespace IAutoMovieMotionHumanBodyFitTypes {
   /** Actual body and scene colliders kept apart during a static fit. */
   export interface IExterior {
     /** Body bones whose physical profile colliders must clear the obstacles. */
-    bones: ReadonlySet<AutoMovieHumanoidBone>;
+    bones: readonly AutoMovieHumanoidBone[];
 
     /** Fixed scene colliders in the same world frame as the fitted posture. */
     obstacles: readonly IAutoMovieMotionHumanColliders.IExternal[];
@@ -134,7 +134,7 @@ export namespace IAutoMovieMotionHumanBodyFitTypes {
      * Nonbearing bones whose ordinary pairs aim one solver precision inside
      * nonpenetration. Named contact groups keep their own contact bounds.
      */
-    clearanceBones?: ReadonlySet<AutoMovieHumanoidBone>;
+    clearanceBones?: readonly AutoMovieHumanoidBone[];
   }
 
   /** A required contact between body colliders and one named material part. */

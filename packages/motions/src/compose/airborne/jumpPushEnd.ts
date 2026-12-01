@@ -2,12 +2,10 @@ import type {
   IAutoMovieMotionHumanFoot,
   IAutoMovieMotionHumanPosture,
   IAutoMovieVector3,
-  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
 import { hipJoints } from "../../posture/internal/hipJoints";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
-import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { humanFootOffset } from "../../posture/internal/humanFootOffset";
 import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
 import { jumpPushStanding } from "./jumpPush";
@@ -27,8 +25,6 @@ import { humanFootPivot } from "../../posture/internal/humanFootPivot";
  * Parameter props: The push's body, geometry and knee rule, without its timed root
  * path.
  * Parameter root: The unlowered terminal root, world metres.
- * Parameter resolution: Optional exact FK source borrowed only for this synchronous
- * terminal hip read.
  * Returns: The terminal pelvis/toes and leg goals; the caller still owns
  * lowering and physical resolution.
  */
@@ -44,16 +40,12 @@ export function jumpPushEnd(
   | "tuck"
   | "knee">,
   root: IAutoMovieVector3,
-  resolution?: IAutoMoviePoseResolution.ISource,
 ): Pick<IAutoMovieMotionHumanPosture, "joints" | "limbs"> {
-  const read: IAutoMoviePoseResolution.Getter =
-    prepareHumanPoseResolution(resolution);
   const hip: IAutoMovieVector3 = hipJoints(
     props.body,
     root,
     humanPostureHeading({ yaw: props.heading, pitch: 0, roll: 0 }),
     props.upright.joints.hips,
-    read(),
   )[props.takeoff];
   // The push writer's own rule at its end, read at the hip the planted leg
   // stands from (`jumpPush.standing`), so the end meets the push it ends.

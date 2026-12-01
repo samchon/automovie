@@ -74,7 +74,7 @@ export function admitHumanLimbPose(
   body: IAutoMovieMotionHumanBody,
   pose: IAutoMoviePose,
 ): void {
-  poseBones(body, pose, undefined, NONE);
+  poseBones(body, pose, NONE);
 }
 
 /*

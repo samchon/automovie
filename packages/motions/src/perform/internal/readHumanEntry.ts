@@ -58,7 +58,7 @@ export function readHumanEntry(
     );
   const feet: readonly ReturnType<typeof poseBones>[] = poses.map(
     (pose: IAutoMoviePose): ReturnType<typeof poseBones> =>
-      poseBones(body, pose, undefined, HUMAN_BONES_FEET),
+      poseBones(body, pose, HUMAN_BONES_FEET),
   );
   const supports: IAutoMovieMotionHumanEntryState.ISupport[] =
     readHumanSupports(previous, seconds);

@@ -82,7 +82,6 @@ export namespace pickUpPosture {
      */
     at: (
       share: number,
-      resolution?: IFK,
       projection?: IROM,
     ) => IAutoMovieMotionHumanPosture;
 
@@ -92,7 +91,6 @@ export namespace pickUpPosture {
     lower: (
       posture: IAutoMovieMotionHumanPosture,
       share: number,
-      resolution?: IFK,
       projection?: IROM,
     ) => IAutoMovieMotionHumanPosture;
 
@@ -212,20 +210,17 @@ export namespace pickUpPosture {
     const lower: IStance["lower"] = (
       posture: IAutoMovieMotionHumanPosture,
       share: number,
-      resolution?: IFK,
     ): IAutoMovieMotionHumanPosture =>
       prepare(
         posture,
         solved.pitch * share,
         share,
         solved.lean * Math.sin((solved.pitch * share * Math.PI) / 180),
-        resolution,
         lateral,
       );
     const at: IStance["at"] = (
       share: number,
-      resolution?: IFK,
-    ): IAutoMovieMotionHumanPosture => lower(entry, share, resolution);
+    ): IAutoMovieMotionHumanPosture => lower(entry, share);
     return { posture: at(1), at, lower };
   }
 
@@ -319,13 +314,7 @@ export namespace pickUpPosture {
 type IStanceStep = { side: AutoMovieHumanSide; off: number; on: number };
 
 /*
- * Optional parent-owned exact FK source for this same current person
- * evaluation.
- */
-type IFK = Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[2];
-
-/*
  * Genuine current-person ROM projection borrowed only by actual solved
  * observations.
  */
-type IROM = Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[3];
+type IROM = IAutoMovieMotionHumanPosture.Projection | undefined;

@@ -1,7 +1,6 @@
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
-  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
 import { StrikingBody } from "../../striking/internal/StrikingBody";
@@ -26,15 +25,14 @@ export function lieDownPins(
     body,
     readFeet,
     stoodPose,
-    readAtPlan,
     projectAtPlan,
     posedAt,
   }: ILieDownPinsPrepared = prepared;
   return entered === null
     ? prepareLieDownFootPins(
         body,
-        readFeet(stoodPose, readAtPlan, projectAtPlan),
-        readFeet(posedAt(0, 1), readAtPlan, projectAtPlan),
+        readFeet(stoodPose, projectAtPlan),
+        readFeet(posedAt(0, 1), projectAtPlan),
       )
     : undefined;
 }
@@ -67,7 +65,6 @@ export interface ILieDownPinsPrepared {
    */
   readFeet: (
     posture: IAutoMovieMotionHumanPosture,
-    resolution?: IAutoMoviePoseResolution.ISource,
     projection?: IAutoMovieMotionHumanPosture.Projection,
   ) => Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone>;
 
@@ -75,11 +72,6 @@ export interface ILieDownPinsPrepared {
    * The `stoodPose` `lieDown.plan` prepared.
    */
   stoodPose: IAutoMovieMotionHumanPosture;
-
-  /*
-   * The `readAtPlan` `lieDown.plan` prepared.
-   */
-  readAtPlan: IAutoMoviePoseResolution.Getter;
 
   /*
    * The `projectAtPlan` `lieDown.plan` prepared.

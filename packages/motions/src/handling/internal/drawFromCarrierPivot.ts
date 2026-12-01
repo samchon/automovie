@@ -102,7 +102,6 @@ export function drawFromCarrierPivot(
       context.body,
       posture,
       undefined,
-      undefined,
       new Set<AutoMovieHumanoidBone>([
         `${side}UpperArm`,
         `${pulled.side}UpperArm`,

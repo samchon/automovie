@@ -1,8 +1,8 @@
-import type { IAutoMovieResolvedBone } from "../pose/IAutoMovieResolvedBone";
 import type { AutoMovieHumanoidBone } from "../skeleton/AutoMovieHumanoidBone";
 import type { IAutoMovieMotionHumanBody } from "./IAutoMovieMotionHumanBody";
 import type { IAutoMovieMotionHumanPosture } from "./IAutoMovieMotionHumanPosture";
 import type { IAutoMovieMotionHumanActionContext } from "./IAutoMovieMotionHumanActionContext";
+import type { IAutoMovieResolvedBones } from "../pose/IAutoMovieResolvedBones";
 
 /**
  * A capability for reading another performer's body, resolved bones, root and
@@ -24,8 +24,8 @@ export interface IAutoMovieMotionHumanPerformerReader {
    */
   bones(
     seconds: number,
-    requested?: ReadonlySet<AutoMovieHumanoidBone>,
-  ): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone>;
+    requested?: readonly AutoMovieHumanoidBone[],
+  ): IAutoMovieResolvedBones;
 
   /**
    * Where their placed actions put their root at a film second, readable while

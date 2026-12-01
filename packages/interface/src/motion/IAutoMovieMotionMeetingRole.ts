@@ -1,6 +1,5 @@
 import type { IAutoMoviePose } from "../pose/IAutoMoviePose";
 import type { IAutoMovieResolvedBone } from "../pose/IAutoMovieResolvedBone";
-import type { AutoMovieHumanoidBone } from "../skeleton/AutoMovieHumanoidBone";
 import type { IAutoMovieMotionHumanBody } from "./IAutoMovieMotionHumanBody";
 import type { IAutoMovieMotionHumanPosture } from "./IAutoMovieMotionHumanPosture";
 import type { IAutoMovieMotionHumanSkill } from "./IAutoMovieMotionHumanSkill";
@@ -24,10 +23,7 @@ export interface IAutoMovieMotionMeetingRole {
   posture: Pick<IAutoMovieMotionHumanPosture, "root" | "yaw">;
 
   /** The performer's world bones there. */
-  bones: ReadonlyMap<
-    AutoMovieHumanoidBone,
-    Pick<IAutoMovieResolvedBone, "worldPosition" | "worldRotation">
-  >;
+  bones: readonly (Pick<IAutoMovieResolvedBone, "worldPosition" | "worldRotation"> | undefined)[];
 
   /**
    * The film second the performer's own part of the meeting starts, seconds,

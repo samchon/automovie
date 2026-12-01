@@ -3,12 +3,10 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPosture,
   IAutoMovieVector3,
-  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
 import { prepareHumanBalanceCentre } from "../../compose/internal/prepareHumanBalanceCentre";
 import { lowerHumanPosture } from "../../posture/internal/lowerHumanPosture";
-import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { StrikingStance } from "../../striking/internal/StrikingStance";
 import { StrikingTarget } from "../../striking/internal/StrikingTarget";
 import { staggerBounds } from "./staggerBounds";
@@ -30,8 +28,6 @@ export namespace staggerKnots {
    * (`humanBalanceCentre`).
    * Parameter body: The body.
    * Parameter entry: The posture the push meets.
-   * Parameter source: Optional same-body FK source borrowed from the surrounding
-   * synchronous entry observation.
    * Parameter projector: Optional genuine same-body ROM metadata borrowed by that
    * same operation.
    * Returns: The horizontal shift per sine of the pitch and of the roll,
@@ -40,11 +36,8 @@ export namespace staggerKnots {
   export function bending(
     body: IAutoMovieMotionHumanActionContext["body"],
     entry: IAutoMovieMotionHumanActionContext["entry"],
-    source?: IAutoMoviePoseResolution.ISource,
     projector?: IAutoMovieMotionHumanPosture.Projection,
   ): Record<BendingEntryResult, IAutoMovieVector3> {
-    const resolution: IAutoMoviePoseResolution.Getter =
-      prepareHumanPoseResolution(source);
     const projection: IAutoMovieMotionHumanPosture.Projection =
       projector ?? body.projection;
     const centreOf: ReturnType<typeof prepareHumanBalanceCentre> =
@@ -58,7 +51,6 @@ export namespace staggerKnots {
     };
     const upright: IAutoMovieVector3 = centreOf(
       standing,
-      resolution,
       projection,
     );
     const sine: number = Math.sin((staggerBounds.REFERENCE * Math.PI) / 180);
@@ -72,10 +64,8 @@ export namespace staggerKnots {
             body,
             tilted,
             HUMAN_POSTURE_KNEE,
-            resolution,
           ).root,
         },
-        resolution,
         projection,
       );
       return {

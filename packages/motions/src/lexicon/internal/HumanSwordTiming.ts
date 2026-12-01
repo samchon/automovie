@@ -114,7 +114,6 @@ export namespace HumanSwordTiming {
           ...on,
           limbs: { ...on.limbs, [`${side}Arm`]: goalAt(frame, bend) },
         }).pose,
-        undefined,
         elbows,
       ).get(`${side}LowerArm`)!.worldPosition;
     }
@@ -134,7 +133,7 @@ export namespace HumanSwordTiming {
     return Math.max(
       travel(tool, entered, start),
       AutoMovieEngineVector3.distance(
-        poseBones(context.body, context.entry.pose, undefined, elbows).get(
+        poseBones(context.body, context.entry.pose, elbows).get(
           `${side}LowerArm`,
         )!.worldPosition,
         startElbow,

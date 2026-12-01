@@ -28,19 +28,17 @@ export function prepareGroundedBalance(
     posture,
     seconds,
     _before,
-    resolution,
     projection,
   ): IAutoMovieMotionHumanPosture => {
     const weight: number = HumanPhysics.weightAt(window, seconds);
     if (weight === 0 || window === null) return posture;
     const sides: readonly AutoMovieHumanSide[] | undefined = bearing?.(seconds);
     if (trunk !== undefined)
-      return trunk(posture, weight, resolution, projection, sides);
+      return trunk(posture, weight, projection, sides);
 
     const support: IAutoMovieMotionHumanBalance.ISupport = humanBalanceSupport(
       body,
       posture,
-      resolution,
       projection,
       sides,
     );

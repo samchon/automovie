@@ -1,4 +1,8 @@
-import type { IAutoMovieMotionHumanBody, IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanResolveHumanPosture, IAutoMoviePoseResolution } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanResolveHumanPosture,
+} from "@automovie/interface";
 import type { IHumanPostureRoute } from "./IHumanPostureRoute";
 import type { IHumanPosturePreparationPrepared } from "./IHumanPosturePreparationPrepared";
 import { fitHumanPosture } from "./fitHumanPosture";
@@ -15,7 +19,6 @@ import { humanPostureRawEligible } from "./humanPostureRawEligible";
  * Parameter policy: The limb fits' solver policy: a free curve's target is
  * solved by the continuous one; ordinary when absent.
  * Parameter near: Each limb's nearby fit to continue; none when absent.
- * Parameter resolution: Optional FK reader or getter of the same evaluation.
  * Returns: The preparation.
  */
 export function humanPosturePreparationPrepare(
@@ -23,14 +26,12 @@ export function humanPosturePreparationPrepare(
   posture: IAutoMovieMotionHumanPosture,
   policy: IHumanPostureRoute["policy"] = "ordinary",
   near: IAutoMovieMotionHumanResolveHumanPosture.INear = {},
-  resolution?: IAutoMoviePoseResolution.ISource,
 ): IHumanPosturePreparationPrepared {
   const solved: IAutoMovieMotionHumanResolveHumanPosture.ISeeded =
     fitHumanPosture(
       body,
       assembleHumanPosture(body, posture),
       near,
-      resolution,
       undefined,
       { assembled: true, policy },
     );

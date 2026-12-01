@@ -2,7 +2,6 @@ import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
   IAutoMoviePose,
-  IAutoMoviePoseResolution,
   IAutoMovieResolvedBone,
   IAutoMovieSkeletonPoseResolution,
 } from "@automovie/interface";
@@ -25,7 +24,6 @@ export function preparePoseBones(
     body.poseResolution.prepareBones(requested);
   return (
     pose: IAutoMoviePose,
-    prepared?: IAutoMoviePoseResolution,
   ): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =>
-    demand.map(pose, prepared);
+    demand.map(pose);
 }

@@ -7,11 +7,9 @@ import type {
   IAutoMovieMotionHumanTrajectory,
   IAutoMovieMotionHumanPosture,
   IAutoMovieVector3,
-  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
 import { prepareHumanBalanceCentre } from "./prepareHumanBalanceCentre";
-import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import type { IHumanTrajectoryKnots } from "./IHumanTrajectoryKnots";
 
 /*
@@ -65,13 +63,10 @@ export function solveHumanTrajectory(
   );
   const from: number = props.from;
   const { knots, count, dt }: IHumanTrajectoryKnots = ((): IHumanTrajectoryKnots => {
-    const resolution: IAutoMoviePoseResolution.Getter =
-      prepareHumanPoseResolution();
     const projection: IAutoMovieMotionHumanPosture.Projection =
       props.body.projection;
     const mass: ((
   posture: IAutoMovieMotionHumanPosture,
-  resolution?: IAutoMoviePoseResolution.ISource,
   projection?: IAutoMovieMotionHumanPosture.Projection,
 ) => IAutoMovieVector3) =
       prepareHumanBalanceCentre(props.body);
@@ -79,10 +74,9 @@ export function solveHumanTrajectory(
       const posture: IAutoMovieMotionHumanPosture = props.posture(
         seconds,
         along,
-        resolution,
       );
       return AutoMovieEngineVector3.dot(
-        mass(posture, resolution, projection),
+        mass(posture, projection),
         forward,
       );
     }

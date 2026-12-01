@@ -5,10 +5,8 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
   IAutoMoviePose,
-  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 import { isHumanArmAlone } from "../../posture/internal/isHumanArmAlone";
-import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { humanArmAnglesAngles } from "./AutoMovieMotionHumanArmAngles";
 import { fitHumanLimb } from "../../posture/internal/fitHumanLimb";
@@ -38,8 +36,6 @@ export function humanArmObservationReachingGoal(
   goal: IAutoMovieHumanLimbGoal,
   maximumSpeed?: number,
 ): number {
-  const resolution: IAutoMoviePoseResolution.Getter =
-    prepareHumanPoseResolution();
   const limb: "leftArm" | "rightArm" = `${side}Arm`;
   const limbs: IAutoMovieMotionHumanPosture["limbs"] = { ...posture.limbs };
   delete limbs[limb];
@@ -51,7 +47,6 @@ export function humanArmObservationReachingGoal(
     },
     undefined,
     undefined,
-    resolution,
   ).pose;
   const fitted: IAutoMoviePose = isHumanArmAlone(posture.limbs, side)
     ? fitHumanLimb(
@@ -62,7 +57,6 @@ export function humanArmObservationReachingGoal(
         ["left", "right"],
         undefined,
         undefined,
-        resolution,
       ).pose
     : resolveHumanPosture(
         body,
@@ -72,7 +66,6 @@ export function humanArmObservationReachingGoal(
         },
         undefined,
         undefined,
-        resolution,
       ).pose;
   return humanArmObservationReachingPose(
     body,
@@ -80,7 +73,6 @@ export function humanArmObservationReachingGoal(
     side,
     from,
     humanArmAnglesAngles(fitted, side),
-    resolution,
     maximumSpeed,
   );
 }

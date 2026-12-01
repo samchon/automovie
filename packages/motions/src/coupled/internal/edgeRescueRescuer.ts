@@ -6,6 +6,7 @@ import type {
   AutoMovieHumanoidBone,
   AutoMovieHumanoidRegion,
   AutoMovieHumanSide,
+  AutoMovieMotionHumanChannel,
   IAutoMovieEntry,
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanActionContext,
@@ -282,14 +283,12 @@ else staged[at] = next;
   );
   const posture: IAutoMovieMotionHumanActionPlan["posture"] = (
     seconds: number,
-    channels?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[1],
-    resolution?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[2],
-    projection?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[3],
+    channels?: readonly AutoMovieMotionHumanChannel[],
+    projection?: IAutoMovieMotionHumanPosture.Projection,
   ): IAutoMovieMotionHumanPosture => {
     const shown: IAutoMovieMotionHumanPosture = plan.posture(
       seconds,
       channels,
-      resolution,
       projection,
     );
     if (!scene.holds || seconds < scene.caught || seconds > scene.kneel)

@@ -76,7 +76,6 @@ export function motionHumanLongTool(
   const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
     body,
     entry.pose,
-    undefined,
     new Set<AutoMovieHumanoidBone>([
       "hips",
       "chest",

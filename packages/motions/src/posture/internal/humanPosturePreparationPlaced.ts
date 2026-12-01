@@ -1,5 +1,10 @@
 import type { IHumanPosturePreparationPrepared } from "./IHumanPosturePreparationPrepared";
-import type { IAutoMovieResolveCenterOfMass, AutoMovieHumanoidBone, IAutoMovieVector3, IAutoMoviePoseResolution, IAutoMovieMotionHumanPosture } from "@automovie/interface";
+import type {
+  IAutoMovieResolveCenterOfMass,
+  AutoMovieHumanoidBone,
+  IAutoMovieVector3,
+  IAutoMovieMotionHumanPosture,
+} from "@automovie/interface";
 import type { IHumanPosturePreparationPlaced } from "./IHumanPosturePreparationPlaced";
 import { AutoMovieEngineKinematics } from "@automovie/engine";
 import { humanPosturePreparationBones } from "./humanPosturePreparationBones";
@@ -13,11 +18,10 @@ export function humanPosturePreparationPlaced(
   model: IAutoMovieResolveCenterOfMass.IModel,
   requested: ReadonlySet<AutoMovieHumanoidBone>,
   centre: IAutoMovieVector3,
-  resolution?: IAutoMoviePoseResolution.ISource,
 ): IHumanPosturePreparationPlaced {
   const com: IAutoMovieVector3 = AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassPlace(
     model,
-    humanPosturePreparationBones(prepared, requested, resolution),
+    humanPosturePreparationBones(prepared, requested),
   );
   const raw: IAutoMovieMotionHumanPosture = prepared.source.raw;
   return humanPosturePreparationTranslated(prepared, {

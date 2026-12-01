@@ -99,7 +99,6 @@ export function humanTouchLaidSettled(
         ...posture,
         limbs: { ...posture.limbs, [`${side}Arm`]: { ...goal, bend: next } },
       }).pose,
-      undefined,
       new Set<AutoMovieHumanoidBone>([`${side}LowerArm`]),
     ).get(`${side}LowerArm`)!.worldPosition;
     moved = Math.max(

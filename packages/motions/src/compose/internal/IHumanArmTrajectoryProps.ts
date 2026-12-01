@@ -2,7 +2,6 @@ import type {
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanArmPlanned,
   IAutoMovieMotionHumanBody,
-  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 import { HumanArmTrajectory } from "../../posture/internal/HumanArmTrajectory";
 import type { IHumanArmTrajectoryArm } from "./IHumanArmTrajectoryArm";
@@ -75,9 +74,4 @@ export interface IHumanArmTrajectoryProps {
    * The trajectory problem on given waypoints, the optimiser's own.
    */
   problem: (times: readonly number[]) => HumanArmTrajectory.IProblem;
-
-  /*
-   * The plan's exact FK reader.
-   */
-  resolution: IAutoMoviePoseResolution.Getter;
 }

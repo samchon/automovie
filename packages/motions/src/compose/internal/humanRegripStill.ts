@@ -35,7 +35,6 @@ export function humanRegripStill(
   const placed: IAutoMovieResolvedBone = poseBones(
     context.body,
     context.entry.pose,
-    undefined,
     new Set<AutoMovieHumanoidBone>([`${side}Hand`]),
   ).get(`${side}Hand`)!;
   const hand: IAutoMovieRigidTransform = {

@@ -18,7 +18,6 @@ import type {
   IAutoMovieResolvedBone,
   IAutoMovieSwivelSeed,
   IAutoMovieVector3,
-  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
@@ -35,7 +34,6 @@ import type { ISupportContactForm } from "./supportContact";
  * Parameter b: The solved arrival posture.
  * Parameter limbs: The hands and feet present at both keys.
  * Parameter place: The resolved contact target lookup.
- * Parameter read: The synchronous pose-resolution workspace.
  * Parameter project: The body's posture projector.
  * Parameter socket: The sole socket each floor foot holds through its window; the
  * lower of its heel and ball at the key before when absent.
@@ -50,7 +48,6 @@ export function prepareSupportHeldFrames(
     contact: IAutoMovieMotionHumanSupport.IContact,
     index: number,
   ) => IAutoMovieVector3 | null,
-  read: IAutoMoviePoseResolution.Getter,
   project: IAutoMovieMotionHumanPosture.Projection,
   socket?: PrepareSupportHeldFramesSocket,
 ): IPrepareSupportHeldFramesHeldFrames[] {
@@ -96,7 +93,7 @@ export function prepareSupportHeldFrames(
     requested,
   );
   function resolved(posture: IAutoMovieMotionHumanPosture): IAutoMoviePose {
-    return resolveHumanPosture(body, posture, undefined, undefined, read, requested).pose;
+    return resolveHumanPosture(body, posture, undefined, undefined, requested).pose;
   }
   const poses: readonly [IAutoMoviePose, IAutoMoviePose] = [
     resolved(a),
@@ -104,11 +101,9 @@ export function prepareSupportHeldFrames(
   ];
   const before: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = frames(
     poses[0],
-    read(),
   );
   const after: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = frames(
     poses[1],
-    read(),
   );
   /*
    * Resolve the same anatomical datum the key's support fit constrained.

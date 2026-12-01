@@ -6,8 +6,9 @@ import {
 } from "@automovie/engine";
 import type {
   AutoMovieHumanLimb,
-  AutoMovieHumanSide,
   AutoMovieHumanoidBone,
+  AutoMovieHumanSide,
+  AutoMovieMotionHumanChannel,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionLaw,
   IAutoMovieMotionHumanActionPlan,
@@ -19,10 +20,9 @@ import type {
   IAutoMovieMotionHumanTravelCar,
   IAutoMoviePose,
   IAutoMovieQuaternion,
+  IAutoMovieResolvedBone,
   IAutoMovieSwivelSeed,
   IAutoMovieVector3,
-  IAutoMovieResolvedBone,
-  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 import { humanRangeLimit } from "../../compose/internal/humanRangeLimit";
 import { solveHumanTrunkRegion } from "../../compose/internal/solveHumanTrunkRegion";
@@ -32,7 +32,6 @@ import { standQuietKey } from "../../compose/locomotion/standQuietKey";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { poseBones } from "../../posture/internal/poseBones";
-import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { HumanMountRider } from "./HumanMountRider";
 import { supportContactOnFloors } from "../../compose/locomotion/supportContact";
@@ -555,7 +554,6 @@ export namespace HumanTravelCar {
           const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
             body,
             pose,
-            undefined,
             new Set([hand, elbow]),
           );
           const seed: IAutoMovieSwivelSeed | null = readHumanLimbSeed(
@@ -578,7 +576,6 @@ export namespace HumanTravelCar {
               : poseBones(
                   body,
                   resolveHumanPosture(body, bent).pose,
-                  undefined,
                   new Set([hand, elbow]),
                 );
           function toward(bone: AutoMovieHumanoidBone): IAutoMovieVector3 {
@@ -620,7 +617,6 @@ export namespace HumanTravelCar {
         }
         function over(
           posture: IAutoMovieMotionHumanPosture,
-          resolution: IAutoMoviePoseResolution.Getter,
         ): number {
           const crown: IAutoMovieVector3 = solveHumanTrunkRegion({
             body,
@@ -634,18 +630,15 @@ export namespace HumanTravelCar {
         const needs: IGetInDuckNeed[] = [];
         for (let k: number = 0; k <= SAMPLES; ++k) {
           const t: number = (k / SAMPLES) * duration;
-          const resolution: IAutoMoviePoseResolution.Getter =
-            prepareHumanPoseResolution();
           const posture: IAutoMovieMotionHumanPosture = undocked(
             t,
             undefined,
-            resolution,
           );
-          if (over(posture, resolution) <= 0) continue;
+          if (over(posture) <= 0) continue;
 
           // This sample's trials change only the bowing joints' flexion.
           function overAt(share: number): number {
-            return over(bowed(posture, share), resolution);
+            return over(bowed(posture, share));
           }
           const excess: number = overAt(1);
           if (excess > 0)
@@ -794,19 +787,12 @@ export namespace HumanTravelCar {
           base: { kind: "seated", seat },
           posture: (
             t: number,
-            channels?: Parameters<
-              IAutoMovieMotionHumanActionPlan["posture"]
-            >[1],
-            resolution?: Parameters<
-              IAutoMovieMotionHumanActionPlan["posture"]
-            >[2],
-            projection?: Parameters<
-              IAutoMovieMotionHumanActionPlan["posture"]
-            >[3],
+            channels?: readonly AutoMovieMotionHumanChannel[],
+            projection?: IAutoMovieMotionHumanPosture.Projection,
           ): IAutoMovieMotionHumanPosture => {
             const at: number = Math.min(duration, Math.max(0, t));
             return ducked(
-              undocked(at, channels, resolution, projection),
+              undocked(at, channels, projection),
               duck(at),
               at,
             );

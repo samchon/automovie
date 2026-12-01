@@ -216,7 +216,6 @@ function shoulder(
   const position: IAutoMovieVector3 = poseBones(
     role.body,
     resolveHumanPosture(role.body, at).pose,
-    undefined,
     new Set<AutoMovieHumanoidBone>([bone]),
   ).get(bone)!.worldPosition;
   const { upperArm, forearm }: IAutoMovieMotionMeetingRole["body"]["measure"] =

@@ -9,13 +9,11 @@ import type {
   IAutoMovieMotionHumanArmPlanned,
   IAutoMovieMotionHumanBody,
   IAutoMoviePose,
-  IAutoMoviePoseResolution,
   IAutoMovieResolvedBone,
 } from "@automovie/interface";
 import { HumanArmTrajectoryModel } from "../../posture/internal/HumanArmTrajectoryModel";
 import { poseBones } from "../../posture/internal/poseBones";
 import { humanLimbGoalWorld } from "../../posture/internal/humanLimbGoalWorld";
-import { readHumanPoseResolution } from "../../posture/internal/readHumanPoseResolution";
 
 /*
  * Convert an arm goal to its physical contact site on the actual pose.
@@ -28,20 +26,18 @@ export function humanArmObservationSite(
     "side" | "skinDistance" | "disc"
   >,
   goal: IAutoMovieHumanLimbGoal,
-  source?: IAutoMoviePoseResolution.ISource,
 ): HumanArmTrajectoryModel.ISite {
   const world: IAutoMovieHumanLimbGoal = humanLimbGoalWorld(
     body,
     pose,
     `${carry.side}Arm`,
     goal,
-    source === undefined || goal.on === undefined
+    goal.on === undefined
       ? undefined
       : (): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =>
           poseBones(
             body,
             pose,
-            readHumanPoseResolution(source),
             new Set<AutoMovieHumanoidBone>([goal.on!]),
           ),
   );

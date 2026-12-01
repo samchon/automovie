@@ -6,10 +6,8 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
   IAutoMoviePose,
-  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 import { prepareHumanAdaptiveKnots } from "../../posture/internal/prepareHumanAdaptiveKnots";
-import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { humanArmAnglesAngles } from "./AutoMovieMotionHumanArmAngles";
 import { HUMAN_ARM_TRAJECTORY_STEP } from "./HUMAN_ARM_TRAJECTORY_STEP";
@@ -48,8 +46,6 @@ export function motionHumanArmJointTrajectory(
   stretches: readonly (readonly [number, number])[],
   input: (seconds: number) => IHumanArmJointTrajectoryInput,
 ): HumanArmJointTrajectoryReader {
-  const resolution: IAutoMoviePoseResolution.Getter =
-    prepareHumanPoseResolution();
   const kept: readonly (readonly [number, number])[] = stretches.filter(
     ([a, b]: readonly [number, number]): boolean => b > a,
   );
@@ -63,7 +59,7 @@ export function motionHumanArmJointTrajectory(
         from,
         to,
         evaluate: (seconds: number): readonly number[] =>
-          angles(body, input(seconds), sides, resolution),
+          angles(body, input(seconds), sides),
         tolerance: { kind: "absolute", absolute: AutoMovieEngineRomTolerance },
         maxKnots:
           Math.ceil((to - from) / HUMAN_ARM_TRAJECTORY_STEP) + 1,
@@ -141,7 +137,6 @@ function angles(
   body: IAutoMovieMotionHumanBody,
   input: IHumanArmJointTrajectoryInput,
   sides: readonly AutoMovieHumanSide[],
-  resolution: IAutoMoviePoseResolution.Getter,
 ): number[] {
   const share: number = Math.min(1, Math.max(0, input.share));
   const pose: IAutoMoviePose | undefined =
@@ -151,7 +146,6 @@ function angles(
           input.posture,
           undefined,
           undefined,
-          resolution,
         ).pose
       : undefined;
   const carried: IAutoMovieMotionHumanPosture =
@@ -163,7 +157,6 @@ function angles(
           input.held,
           share,
           input.planned,
-          resolution,
         );
   return sides.flatMap((side: AutoMovieHumanSide): number[] => {
     if (pose !== undefined) {

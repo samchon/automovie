@@ -125,7 +125,7 @@ function kneel(
   const region =
     body.surfaces.regions[side === "left" ? "kneeLeft" : "kneeRight"];
   const front = side === "left" ? "right" : "left";
-  const read = poseBones(body, entry.pose, undefined, new Set([region.bone]));
+  const read = poseBones(body, entry.pose, new Set([region.bone]));
   const knee: IAutoMovieVector3 =
     AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
       region,

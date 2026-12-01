@@ -32,7 +32,6 @@ export function prepareHumanLimbFit(
   obstruction?: IAutoMovieFitChainToTargetProps["obstruction"],
   near?: IAutoMovieSwivelNear,
   readAuthored?: AutoMovieEngineMotionKinematics.ISeededChainReadAuthored,
-  resolution?: AutoMovieEngineMotionKinematics.ISeededChainFitPoseResolution,
   plant?: AutoMovieEngineMotionKinematics.ISeededChainPlantReader,
 ): AutoMovieEngineMotionKinematics.ISeededChainFitWorkspace {
   // A continued fit keeps its seed's basin. An uncontinued arm may instead
@@ -82,7 +81,6 @@ export function prepareHumanLimbFit(
   return AutoMovieEngineMotionKinematics.prepareSeededChainFit(
     source,
     readAuthored,
-    resolution,
     body.poseResolution,
     plant,
   );

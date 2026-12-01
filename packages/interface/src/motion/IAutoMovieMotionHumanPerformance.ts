@@ -4,8 +4,6 @@ import type { IAutoMovieRigidTransform } from "../geometry/IAutoMovieRigidTransf
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 import type { AutoMovieHumanSide } from "../human/AutoMovieHumanSide";
 import type { IAutoMoviePose } from "../pose/IAutoMoviePose";
-import type { IAutoMovieResolvedBone } from "../pose/IAutoMovieResolvedBone";
-import type { AutoMovieHumanoidBone } from "../skeleton/AutoMovieHumanoidBone";
 import type { AutoMovieMotionHumanScheduledInstant } from "./AutoMovieMotionHumanScheduledInstant";
 import type { IAutoMovieCheckLegality } from "./IAutoMovieCheckLegality";
 import type { IAutoMovieComposition } from "./IAutoMovieComposition";
@@ -28,6 +26,7 @@ import type { IAutoMovieMotionHumanSimulation } from "./IAutoMovieMotionHumanSim
 import type { IAutoMovieMotionTarget } from "./IAutoMovieMotionTarget";
 import type { IAutoMovieSchedule } from "./IAutoMovieSchedule";
 import type { IAutoMovieScheduleCue } from "./IAutoMovieScheduleCue";
+import type { IAutoMovieResolvedBones } from "../pose/IAutoMovieResolvedBones";
 
 /**
  * The construction input of a performance of people and props,
@@ -214,7 +213,7 @@ export namespace IAutoMovieMotionHumanPerformance {
     bones(
       subject: string,
       seconds: number,
-    ): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone>;
+    ): IAutoMovieResolvedBones;
 
     /**
      * A prop's world frame at a film second: its rest frame until a hand grips

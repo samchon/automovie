@@ -277,7 +277,6 @@ function solver(
         ["left", "right"],
         undefined,
         near[limb],
-        props.resolution,
       );
       pose = fitted.pose;
 

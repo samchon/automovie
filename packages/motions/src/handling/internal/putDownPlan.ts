@@ -5,8 +5,9 @@ import {
 } from "@automovie/engine";
 import type {
   AutoMovieHumanLimb,
-  AutoMovieHumanSide,
   AutoMovieHumanoidBone,
+  AutoMovieHumanSide,
+  AutoMovieMotionHumanChannel,
   IAutoMovieHumanEffectorPointLimit,
   IAutoMovieHumanLimbGoal,
   IAutoMovieHumanLimbReference,
@@ -85,10 +86,8 @@ export function putDownPlan(
       { ...held, limbs: hanging },
       undefined,
       {},
-      undefined,
       handBones,
     ).pose,
-    undefined,
     handBones,
   ).get(`${side}Hand`)!;
   // Carry down, open, return, from the entry's wrist to a laid wrist.
@@ -269,8 +268,7 @@ export function putDownPlan(
       : duration - travel.free.retreat;
   function stood(
     seconds: number,
-    resolution?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[2],
-    projection?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[3],
+    projection?: IAutoMovieMotionHumanPosture.Projection,
   ): IAutoMovieMotionHumanPosture {
     if (stance === null) return held;
     return stance.at(
@@ -282,7 +280,6 @@ export function putDownPlan(
             AutoMovieEngineMotionSampling.minimumJerkShare(
               (seconds - rising) / (duration - rising),
             ),
-      resolution,
       projection,
     );
   }
@@ -396,14 +393,12 @@ export function putDownPlan(
     contact: "placed",
     posture: (
       seconds: number,
-      _channels?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[1],
-      resolution?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[2],
-      projection?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[3],
+      _channels?: readonly AutoMovieMotionHumanChannel[],
+      projection?: IAutoMovieMotionHumanPosture.Projection,
     ): IAutoMovieMotionHumanPosture => {
       const t: number = Math.min(duration, Math.max(0, seconds));
       const standing: IAutoMovieMotionHumanPosture = stood(
         t,
-        resolution,
         projection,
       );
       let wrist: IAutoMovieVector3;

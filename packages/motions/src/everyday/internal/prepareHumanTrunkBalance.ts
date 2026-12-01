@@ -9,11 +9,9 @@ import type {
   IAutoMovieResolveCenterOfMass,
   IAutoMovieResolvedBone,
   IAutoMovieVector3,
-  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
 import { HumanPhysics } from "../../law/internal/HumanPhysics";
-import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { humanFootBones } from "../../posture/internal/humanFootBones";
 import { readHumanFoot } from "../../posture/internal/readHumanFoot";
@@ -57,17 +55,13 @@ export function prepareHumanTrunkBalance(
   return (
     posture: IAutoMovieMotionHumanPosture,
     weight: number,
-    resolution?: IAutoMoviePoseResolution.ISource,
     projection?: IAutoMovieMotionHumanPosture.Projection | undefined,
     sides?: readonly AutoMovieHumanSide[],
     share: number = 0,
   ): IAutoMovieMotionHumanPosture => {
     if (weight <= 0) return posture;
-    const read: IAutoMoviePoseResolution.Getter =
-      prepareHumanPoseResolution(resolution);
     const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = readPose(
-      resolveHumanPosture(body, posture, undefined, undefined, read, names).pose,
-      read(),
+      resolveHumanPosture(body, posture, undefined, undefined, names).pose,
     );
     const hull: IAutoMovieVector3[] = AutoMovieEngineMath.convexHull2D(
       support === undefined
@@ -213,7 +207,6 @@ function* crossings(
 type Balance = (
   posture: IAutoMovieMotionHumanPosture,
   weight: number,
-  resolution?: IAutoMoviePoseResolution.ISource,
   projection?: IAutoMovieMotionHumanPosture.Projection | undefined,
   sides?: readonly AutoMovieHumanSide[],
   share?: number,

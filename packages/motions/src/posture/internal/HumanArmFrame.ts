@@ -10,7 +10,6 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
   IAutoMovieVector3,
-  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuditTangleModel } from "../../audit/internal/AutoMovieMotionHumanAuditTangleModel";
@@ -38,21 +37,17 @@ import type { HumanArmSegment } from "./HumanArmSegment";
  * left out of what they hold.
  * Parameter alone: Whether the arm is solved alone, so the other arm is in its way;
  * two arms solved together read each other through their own colliders.
- * Parameter prepared: Optional exact FK reader, shared only across arms of this
- * same base's synchronous frame construction, then released. It is not stored
- * in the frame.
  * Returns: The frame of the base, arm and solve.
  */
 export function HumanArmFrame(
   setup: IAutoMovieMotionHumanArmGeometry.ISetup,
   base: IHumanArmBase,
   alone: boolean,
-  prepared?: IAutoMoviePoseResolution,
 ): IAutoMovieMotionHumanArmGeometry.IFrame {
   const body: IAutoMovieMotionHumanBody = setup.body;
   const bones: IAutoMovieMotionHumanArmGeometry.ISetup["bones"] = setup.bones;
   const resolved: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
-    poseBones(body, base.pose, prepared);
+    poseBones(body, base.pose);
   const side: AutoMovieHumanSide = bones.upper.startsWith("left")
     ? "left"
     : "right";
@@ -95,7 +90,7 @@ export function HumanArmFrame(
       : carried(base.tip);
   function carried(pose: IAutoMoviePose): IAutoMovieVector3 {
     const shaped: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
-      poseBones(body, pose, prepared);
+      poseBones(body, pose);
     const carrier: IAutoMovieResolvedBone = shaped.get(setup.bones.hand)!;
     const last: IAutoMovieResolvedBone | undefined = shaped.get(
       `${side}MiddleDistal`,

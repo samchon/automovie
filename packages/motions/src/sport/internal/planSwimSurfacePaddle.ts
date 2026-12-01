@@ -1,8 +1,10 @@
 import type {
   AutoMovieHumanoidBone,
+  AutoMovieMotionHumanChannel,
   IAutoMovieMotionEvent,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanEvaluation,
   IAutoMovieMotionHumanExerciseKey,
   IAutoMovieMotionHumanPosture,
   IAutoMovieVector3,
@@ -79,10 +81,9 @@ export function planSwimSurfacePaddle(
   const trajectory: number = props.falter ? 0 : props.cycles * TRAVEL_PER_CYCLE;
   function posture(
     seconds: number,
-    _channels?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[1],
-    resolution?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[2],
-    projection?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[3],
-    _evaluation?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[4],
+    _channels?: readonly AutoMovieMotionHumanChannel[],
+    projection?: IAutoMovieMotionHumanPosture.Projection,
+    _evaluation?: IAutoMovieMotionHumanEvaluation,
   ): IAutoMovieMotionHumanPosture {
     const t: number = Math.max(0, Math.min(duration, seconds));
     const elapsed: number = t / period;
@@ -116,7 +117,6 @@ export function planSwimSurfacePaddle(
       HIPS,
       hip,
       HIP_BONES,
-      resolution,
       projection,
     );
     const clearance: number =

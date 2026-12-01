@@ -8,7 +8,6 @@ import type {
   IAutoMovieMotionHumanFoot,
   IAutoMovieMotionHumanPosture,
   IAutoMovieVector3,
-  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
@@ -29,21 +28,19 @@ export function lieDownPelvis(
   prepared: ILieDownPelvisPrepared,
 ): (
   posed: IAutoMovieMotionHumanPosture,
-  read: IAutoMoviePoseResolution.Getter,
   project: IAutoMovieMotionHumanPosture.Projection,
   current?: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
 ) => IAutoMovieVector3 {
   const { bearing, readFeet, body }: ILieDownPelvisPrepared = prepared;
   return (
     posed: IAutoMovieMotionHumanPosture,
-    read: IAutoMoviePoseResolution.Getter,
     project: IAutoMovieMotionHumanPosture.Projection,
     current?: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
   ): IAutoMovieVector3 => {
     // Read only for a standing entry, which prepared `bearing`.
     const bearer: Record<AutoMovieHumanSide, IAutoMovieMotionHumanFoot.Socket> =
       bearing!;
-    const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = current ?? readFeet(posed, read, project);
+    const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = current ?? readFeet(posed, project);
     function socket(side: AutoMovieHumanSide): IAutoMovieVector3 {
       return humanFootSockets(body, bones, side).find(
         (s: IAutoMovieMotionHumanFoot.ISocket): boolean =>
@@ -85,7 +82,6 @@ export interface ILieDownPelvisPrepared {
    */
   readFeet: (
     posture: IAutoMovieMotionHumanPosture,
-    resolution?: IAutoMoviePoseResolution.ISource,
     projection?: IAutoMovieMotionHumanPosture.Projection,
   ) => Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone>;
 

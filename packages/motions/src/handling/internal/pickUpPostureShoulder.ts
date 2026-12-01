@@ -20,7 +20,6 @@ export function pickUpPostureShoulder(
     context.body,
     posture,
     undefined,
-    undefined,
     new Set<AutoMovieHumanoidBone>([`${side}UpperArm`]),
   ).get(`${side}UpperArm`)!.worldPosition;
 }

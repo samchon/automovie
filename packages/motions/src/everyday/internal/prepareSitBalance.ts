@@ -11,7 +11,6 @@ import type {
   IAutoMovieMotionHumanBalance,
   IAutoMovieMotionHumanSit,
   IAutoMovieVector3,
-  IAutoMoviePoseResolution,
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
 
@@ -19,7 +18,6 @@ import { HUMAN_ARM_TRAJECTORY_STEP } from "../../compose/internal/HUMAN_ARM_TRAJ
 import { motionClock } from "../../compose/internal/motionClock";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanPhysics } from "../../law/internal/HumanPhysics";
-import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { prepareHumanSampledTrajectory } from "../../posture/internal/prepareHumanSampledTrajectory";
 import { HUMAN_BALANCE_TOLERANCE } from "../../compose/internal/HUMAN_BALANCE_TOLERANCE";
 import { prepareHumanBalanceCentre } from "../../compose/internal/prepareHumanBalanceCentre";
@@ -112,15 +110,13 @@ export function prepareSitBalance(props: ISeatDescent): ISeatTrajectory {
       y: 0,
       z: Math.cos((yaw0 * Math.PI) / 180),
     };
-    const read: IAutoMoviePoseResolution.Getter =
-      prepareHumanPoseResolution();
     const project: IAutoMovieMotionHumanPosture.Projection =
       body.projection;
     const centre: ReturnType<typeof prepareHumanBalanceCentre> =
       prepareHumanBalanceCentre(body);
     function ahead(t: number, back: number): number {
       return AutoMovieEngineVector3.dot(
-        centre(lowered(t, back, read), read, project),
+        centre(lowered(t, back), project),
         heading,
       );
     }

@@ -1,7 +1,6 @@
 import type {
   IAutoMovieMotionHumanArmPlanned,
   IAutoMovieMotionHumanBody,
-  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 import type { motionHumanArmPlannedReads } from "./motionHumanArmPlannedReads";
 
@@ -48,11 +47,6 @@ export interface IHumanArmPlannedProblemScope {
    * A blend's longest arc (`motionHumanArmPlannedReads`).
    */
   travel: motionHumanArmPlannedReads.IReads["travel"];
-
-  /*
-   * The plan's exact forward-kinematics preparation.
-   */
-  resolution: IAutoMoviePoseResolution.Getter;
 
   /*
    * The least waypoints a second (`AutoMovieMotionHumanArmPlanned.LEAST`).

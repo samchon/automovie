@@ -370,7 +370,6 @@ export namespace AutoMovieMotionHumanGuard {
           const hand: IAutoMovieQuaternion = poseBones(
             context.body,
             fitHumanLimb(context.body, pose, limb, goal, []).pose,
-            undefined,
             new Set<AutoMovieHumanoidBone>([`${side}Hand`]),
           ).get(`${side}Hand`)!.worldRotation;
           return prepareHumanLimbTrack({

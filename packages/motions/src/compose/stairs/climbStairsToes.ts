@@ -5,10 +5,8 @@ import type {
   IAutoMovieMotionHumanFoot,
   IAutoMovieMotionHumanPosture,
   IAutoMovieVector3,
-  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 import { HUMAN_ARM_TRAJECTORY_STEP } from "../internal/HUMAN_ARM_TRAJECTORY_STEP";
-import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { prepareHumanSampledTrajectory } from "../../posture/internal/prepareHumanSampledTrajectory";
 import type { climbStairsRocker } from "./climbStairsRocker";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
@@ -43,11 +41,8 @@ export function climbStairsToes(
     rock,
     standing,
   }: IClimbStairsToesScope = scope;
-
-  const read: IAutoMoviePoseResolution.Getter =
-    prepareHumanPoseResolution();
   function flexion(side: AutoMovieHumanSide, s: number): number {
-    const at: IClimbStairsToesFrame = frameAt(standing, s, read);
+    const at: IClimbStairsToesFrame = frameAt(standing, s);
     const load: number = rightLoad(s);
     return rock(
       side,
@@ -128,7 +123,6 @@ export interface IClimbStairsToesScope {
   frameAt: (
     posture: IAutoMovieMotionHumanPosture,
     seconds: number,
-    read: IAutoMoviePoseResolution.Getter,
   ) => IClimbStairsToesFrame;
 
   /*

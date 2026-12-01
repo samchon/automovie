@@ -1,9 +1,10 @@
 import { AutoMovieEngineMotionSampling } from "@automovie/engine";
 import type {
   AutoMovieHumanLimb,
-  AutoMovieHumanSide,
   AutoMovieHumanoidBone,
+  AutoMovieHumanSide,
   AutoMovieMotionHumanActionName,
+  AutoMovieMotionHumanChannel,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionLaw,
   IAutoMovieMotionHumanActionPlan,
@@ -11,12 +12,9 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanStepOver,
   IAutoMovieVector3,
-  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 import { HumanSupportFrame } from "../../carrier/internal/HumanSupportFrame";
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
-
-import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { stepOverPath } from "./stepOverPath";
 import { stepOverSwing } from "./stepOverSwing";
 import { humanFootOffset } from "../../posture/internal/humanFootOffset";
@@ -351,9 +349,8 @@ export namespace stepOver {
       ),
       posture: (
         seconds: number,
-        channels?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[1],
-        source?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[2],
-        projection?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[3],
+        channels?: readonly AutoMovieMotionHumanChannel[],
+        projection?: IAutoMovieMotionHumanPosture.Projection,
       ): IAutoMovieMotionHumanPosture => {
         const t: number = Math.min(duration, Math.max(0, seconds));
         const root: IAutoMovieVector3 = rootAt(t);
@@ -405,10 +402,6 @@ export namespace stepOver {
               : {}),
           };
         }
-        // The trunk carries a walk's forward inclination over the step, the
-        // pelvis's share tipping the body about the hips.
-        const resolution: IAutoMoviePoseResolution.Getter =
-          prepareHumanPoseResolution(source);
         const posture: IAutoMovieMotionHumanPosture = lower(
           humanTrunkPosePivot(
             body,
@@ -427,7 +420,6 @@ export namespace stepOver {
             },
             { pitch: inclined.pitch, roll: 0 },
           ),
-          resolution,
         );
         return swing(
           posture,
@@ -435,7 +427,6 @@ export namespace stepOver {
           footings,
           toes,
           channels,
-          resolution,
           projection,
         );
       },

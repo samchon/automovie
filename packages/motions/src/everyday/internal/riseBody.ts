@@ -213,7 +213,7 @@ export function riseBody(scope: riseBody.IScope): riseBody.IBody {
       // Whether the wrist laid at a slide lies beyond the softened reach.
       const far = (slide: number): boolean =>
         AutoMovieEngineVector3.distance(
-          seatedHands.hands(body, lowered, side, undefined, undefined, palms, {
+          seatedHands.hands(body, lowered, side, undefined, palms, {
             [side]: slide,
           })[`${side}Arm`]!.point,
           shoulder,
@@ -270,7 +270,6 @@ export function riseBody(scope: riseBody.IScope): riseBody.IBody {
             AutoMovieEngineMotionSampling.minimumJerkShare(
               (t - prepared - away) / releasing,
             ),
-      undefined,
       undefined,
       kept(t),
       palms,

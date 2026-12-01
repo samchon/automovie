@@ -9,7 +9,6 @@ import type {
   IAutoMovieMotionHumanStrikingStance,
   IAutoMovieResolvedBone,
   IAutoMovieVector3,
-  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
 import { StrikingBody } from "./StrikingBody";
@@ -26,8 +25,6 @@ import { StrikingStance } from "./StrikingStance";
  * Parameter stance: The leading side.
  * Parameter drop: Each glove's downward displacement, metres.
  * Parameter posed: Optional trunk frames already read from this exact body/posture.
- * Parameter resolution: Optional exact FK reader borrowed only by this synchronous
- * evaluation.
  * Parameter style: The authored sporting guard. When absent, use the original open
  * guard.
  * Parameter leadBlend: From the named lead (zero) to the other lead (one).
@@ -39,13 +36,12 @@ export function StrikingGuard(
   stance: Pick<IAutoMovieMotionHumanStrikingStance.IStance, "lead">,
   drop: Partial<Record<AutoMovieHumanSide, number>>,
   posed?: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
-  resolution?: IAutoMoviePoseResolution.ISource,
   style?: IAutoMovieMotionHumanGuard.Style,
   leadBlend: number = 0,
 ): Pick<IAutoMovieMotionHumanPosture["limbs"], StrikingGuardResult> {
   const bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
     posed ??
-    StrikingBody.trunk(body, posture, resolution, StrikingGuardBones(body));
+    StrikingBody.trunk(body, posture, StrikingGuardBones(body));
   const m: IAutoMovieMotionHumanBody["measure"] = body.measure;
   const faceFrame: IAutoMovieHumanoidSurfaces.IFrame = StrikingBody.frame(
     body,

@@ -6,6 +6,7 @@ import type {
   IAutoMoviePhysicalShapeBounds,
   IAutoMoviePose,
   IAutoMovieResolvedBone,
+  IAutoMovieSkeletonPoseResolution,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -19,9 +20,6 @@ import { segmentBoxBound } from "../../physics/internal/segmentBoxBound";
 import { AutoMovieEngineRomTolerance } from "../../rom/AutoMovieEngineRomTolerance";
 import { AutoMovieEngineKinematics } from "../AutoMovieEngineKinematics";
 import { type Gap, curlColliderGap } from "./curlColliderGap";
-import type {
-  prepareSkeletonPoseResolutionSkeletonPose,
-} from "./prepareSkeletonPoseResolutionSkeletonPose";
 import { resolvePoseKinematics } from "./resolvePoseKinematics";
 
 /*
@@ -147,7 +145,7 @@ export namespace curlChainUntilContactKinematicsChains {
         chain.bones,
       );
       let fixed:
-        | ReturnType<prepareSkeletonPoseResolutionSkeletonPose.IRig["preparePose"]>
+        | IAutoMovieSkeletonPoseResolution.IOverlayReader
         | undefined;
       const edited: AutoMovieHumanoidBone[] = [];
 

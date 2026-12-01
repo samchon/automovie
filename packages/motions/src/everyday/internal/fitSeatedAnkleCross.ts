@@ -55,7 +55,6 @@ export function fitSeatedAnkleCross(
       jointAxes: body.poseResolution.jointAxes,
       restFrames: AutoMovieEngineHumanoidRestFrame,
     },
-    undefined,
     body.poseResolution,
   );
   const range = chain?.upperDomain.constraint;
@@ -138,7 +137,6 @@ export function fitSeatedAnkleCross(
               : joint,
         ),
       },
-      undefined,
       moving,
     );
     return {

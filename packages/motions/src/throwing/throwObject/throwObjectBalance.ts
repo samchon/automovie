@@ -53,7 +53,6 @@ export function throwObjectBalance(
         poseBones(
           body,
           context.entry.pose,
-          undefined,
           new Set<AutoMovieHumanoidBone>([handBone]),
         ),
         {
@@ -69,7 +68,6 @@ export function throwObjectBalance(
         const shoulder: IAutoMovieVector3 = poseBones(
           body,
           resolveHumanPosture(body, { ...posture, limbs: {} }).pose,
-          undefined,
           new Set<AutoMovieHumanoidBone>([shoulderBone]),
         ).get(shoulderBone)!.worldPosition;
         const point: IAutoMovieVector3 = humanFramePoint(

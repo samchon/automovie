@@ -72,11 +72,8 @@ export function prepareKneelBalance(props: IInputs): Solver {
         posture: (
           seconds: number,
           along: number,
-          resolution?: Parameters<
-            IAutoMovieMotionHumanActionPlan["posture"]
-          >[2],
         ): IAutoMovieMotionHumanPosture =>
-          write(standing, seconds, along, resolution),
+          write(standing, seconds, along),
         target: (seconds: number): number =>
           stood + (middle - stood) * share(seconds),
         from,
@@ -122,6 +119,5 @@ interface IInputs {
     posture: IAutoMovieMotionHumanPosture,
     seconds: number,
     along: number,
-    resolution?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[2],
   ) => IAutoMovieMotionHumanPosture;
 }

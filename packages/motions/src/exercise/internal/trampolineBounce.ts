@@ -394,7 +394,6 @@ export namespace trampolineBounce {
     const free: IAutoMovieResolvedBone = poseBones(
       body,
       resolveHumanPosture(body, shaped).pose,
-      undefined,
       new Set<AutoMovieHumanoidBone>([bone]),
     ).get(bone)!;
     return {

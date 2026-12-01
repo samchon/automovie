@@ -60,10 +60,8 @@ export function throwObjectAim(
         probe,
         undefined,
         {},
-        undefined,
         shoulderBones,
       ).pose,
-      undefined,
       shoulderBones,
     ).get(`${side}UpperArm`)!.worldPosition,
   );

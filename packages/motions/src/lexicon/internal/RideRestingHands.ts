@@ -36,7 +36,6 @@ export function RideRestingHands(
   const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
     body,
     entry,
-    undefined,
     new Set<AutoMovieHumanoidBone>(
       sides.flatMap((side: AutoMovieHumanSide): AutoMovieHumanoidBone[] => [
         `${side}LowerArm`,

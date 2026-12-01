@@ -10,12 +10,10 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanRise,
   IAutoMovieVector3,
-  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
 import { humanHeadShare } from "../../compose/internal/humanHeadShare";
 import { solveHumanTrunkRegion } from "../../compose/internal/solveHumanTrunkRegion";
-import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { kiss } from "./kiss";
 import { kissPose } from "./kissPose";
 
@@ -102,8 +100,6 @@ export namespace headRestAim {
     seated: boolean,
     own: AutoMovieHumanoidRegion,
   ): IAim {
-    const resolution: IAutoMoviePoseResolution.Getter =
-      prepareHumanPoseResolution();
     const leaned: ReturnType<typeof kissPose> = kissPose(
       body,
       entry,

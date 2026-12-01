@@ -186,7 +186,7 @@ export function prepareSitWorkingFeet(
       duration,
       events: [],
       contacts,
-      posture: (time, _channels, resolution): IAutoMovieMotionHumanPosture => {
+      posture: (time, _channels): IAutoMovieMotionHumanPosture => {
         if (time <= 0) return entry.posture;
         if (time >= duration) return next;
         const index: number = Math.floor(time / step);
@@ -218,7 +218,7 @@ export function prepareSitWorkingFeet(
           planted: false,
           contact: undefined,
         });
-        return lower({ ...next, root, limbs }, resolution);
+        return lower({ ...next, root, limbs });
       },
     },
   };

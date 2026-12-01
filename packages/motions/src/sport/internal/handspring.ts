@@ -5,6 +5,7 @@ import {
 import type {
   AutoMovieHumanoidBone,
   AutoMovieMotionHumanActionKey,
+  AutoMovieMotionHumanChannel,
   IAutoMovieMotionEvent,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionLaw,
@@ -19,14 +20,12 @@ import type {
   IAutoMovieResolveCenterOfMass,
   IAutoMovieResolvedBone,
   IAutoMovieVector3,
-  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { ExerciseKey } from "../../exercise/internal/ExerciseKey";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanPreparedPlayback } from "../../perform/internal/HumanPreparedPlayback";
 import { poseBones } from "../../posture/internal/poseBones";
-import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { StrikingBody } from "../../striking/internal/StrikingBody";
 import { GymnasticsFlight } from "./GymnasticsFlight";
 import { GymnasticsWheel } from "./GymnasticsWheel";
@@ -200,7 +199,7 @@ export namespace handspring {
       "rightFoot",
     ]);
     const entered: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
-      poseBones(body, context.entry.pose, undefined, footBones);
+      poseBones(body, context.entry.pose, footBones);
     const ankle: number =
       (entered.get("leftFoot")!.worldPosition.y +
         entered.get("rightFoot")!.worldPosition.y) /
@@ -265,7 +264,6 @@ export namespace handspring {
       StrikingBody.trunk(
         body,
         placedAt(down.angle),
-        undefined,
         new Set<AutoMovieHumanoidBone>(["leftHand", "rightHand"]),
       );
     surface.within(
@@ -278,15 +276,12 @@ export namespace handspring {
 
     // The release: the centre and its change with the angle, per degree.
     const launch: IOverLaunch = ((): IOverLaunchResult => {
-      const read: IAutoMoviePoseResolution.Getter =
-        prepareHumanPoseResolution();
       const projection: IAutoMovieMotionHumanPosture.Projection =
         body.projection;
       const centre: IAutoMovieVector3 = GymnasticsFlight.centre(
         body,
         model,
         placedAt(RELEASE),
-        read,
         projection,
       );
       return {
@@ -297,7 +292,6 @@ export namespace handspring {
             body,
             model,
             placedAt(RELEASE - 1),
-            read,
             projection,
           ),
         ),
@@ -438,13 +432,12 @@ export namespace handspring {
       contact: "touchdown",
       posture: (
         seconds: number,
-        _channels?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[1],
-        resolution?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[2],
+        _channels?: readonly AutoMovieMotionHumanChannel[],
       ): IAutoMovieMotionHumanPosture => {
         const t: number = Math.min(duration, Math.max(0, seconds));
         if (t < support) return placedAt(angleAt(t));
         if (t < touchdown) return flying(t - support);
-        return after(t - touchdown, resolution);
+        return after(t - touchdown);
       },
     };
 
@@ -457,14 +450,9 @@ export namespace handspring {
           to: duration,
           sample: (
             seconds: number,
-            _channels?: Parameters<
-              IAutoMovieMotionHumanActionPlan["posture"]
-            >[1],
-            resolution?: Parameters<
-              IAutoMovieMotionHumanActionPlan["posture"]
-            >[2],
+            _channels?: readonly AutoMovieMotionHumanChannel[],
           ): IAutoMovieMotionHumanPlayback.ISample => ({
-            posture: after(seconds - touchdown, resolution),
+            posture: after(seconds - touchdown),
           }),
         },
         {

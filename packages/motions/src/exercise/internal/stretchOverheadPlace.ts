@@ -52,7 +52,7 @@ export function stretchOverheadPlace(
       );
     }
     if (carry === undefined)
-      return (posture, _seconds, resolution) => {
+      return (posture, _seconds) => {
         const point: IAutoMovieVector3 = overhead();
         function ride(x: IAutoMovieVector3): IAutoMovieVector3 {
           return humanPlacedCarried(
@@ -60,7 +60,6 @@ export function stretchOverheadPlace(
             entry,
             posture,
             x,
-            resolution,
           );
         }
         return {
@@ -73,8 +72,8 @@ export function stretchOverheadPlace(
       };
     const point: IAutoMovieVector3 = overhead();
     const across: IAutoMovieVector3 = acrossFrom(point);
-    return (posture, _seconds, resolution) => {
-      const ride: ReturnType<typeof carry> = carry(posture, resolution);
+    return (posture, _seconds) => {
+      const ride: ReturnType<typeof carry> = carry(posture);
       const placed: IAutoMovieVector3 = ride(point);
       return {
         point: placed,

@@ -6,6 +6,7 @@ import type {
   IAutoMoviePreparedChainPlant,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
+  IAutoMovieSkeletonPoseResolution,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import {
@@ -58,7 +59,7 @@ export function prepareChainFit(
     AutoMovieHumanoidBone,
     IAutoMovieResolvedBone
   >,
-  poseResolution?: prepareSkeletonPoseResolutionSkeletonPose.IRig,
+  poseResolution?: IAutoMovieSkeletonPoseResolution.IRig,
   fixed?: prepareChainFit.IWorkspace,
   plant?: () => IAutoMoviePreparedChainPlant | null,
 ): prepareChainFit.IWorkspace {

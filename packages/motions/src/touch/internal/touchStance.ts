@@ -207,11 +207,9 @@ function stepped(
         posture: (
           seconds,
           _channels,
-          resolution,
         ): IAutoMovieMotionHumanPosture =>
           stride.at(
             clock.envelope(["start", "ready"], ["relax", "end"], seconds),
-            resolution,
           ),
       };
     },

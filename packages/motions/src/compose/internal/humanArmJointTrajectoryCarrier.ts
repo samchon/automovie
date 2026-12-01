@@ -2,7 +2,6 @@ import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
-  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 import { motionHumanArmJointCarry } from "./motionHumanArmJointCarry";
 import type { IHumanArmJointTrajectoryInput } from "./IHumanArmJointTrajectoryInput";
@@ -31,7 +30,6 @@ export function humanArmJointTrajectoryCarrier(body: IAutoMovieMotionHumanBody):
     carry: (
       seconds: number,
       input: IHumanArmJointTrajectoryInput,
-      resolution?: IAutoMoviePoseResolution.ISource,
       projection?: IAutoMovieMotionHumanPosture.Projection,
     ): IAutoMovieMotionHumanPosture => {
       if (recording) {
@@ -45,7 +43,6 @@ export function humanArmJointTrajectoryCarrier(body: IAutoMovieMotionHumanBody):
             input.held,
             input.share,
             input.planned,
-            resolution,
             projection,
           )
         : trajectory(seconds, input.posture, input.share);

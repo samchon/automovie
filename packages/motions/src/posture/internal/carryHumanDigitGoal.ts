@@ -8,7 +8,6 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMoviePose,
   IAutoMovieResolvedBone,
-  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
 import { poseBones } from "./poseBones";
@@ -22,12 +21,10 @@ export function carryHumanDigitGoal(
   pose: IAutoMoviePose,
   bone: AutoMovieHumanoidBone,
   goal: IAutoMovieHumanDigitGoal,
-  prepared: IAutoMoviePoseResolution,
 ): IHumanDigitCarried {
   const placed: IAutoMovieResolvedBone = poseBones(
     body,
     pose,
-    prepared,
     new Set([bone]),
   ).get(bone)!;
   return {

@@ -6,7 +6,6 @@ import type {
   IAutoMovieMotionHumanArmPlanned,
   IAutoMovieMotionHumanArmTrajectory,
   IAutoMovieMotionHumanBody,
-  IAutoMoviePoseResolution,
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
 
@@ -16,7 +15,6 @@ import { HumanArmSeed } from "../../posture/internal/HumanArmSeed";
 import type { HumanArmTrajectory } from "../../posture/internal/HumanArmTrajectory";
 import { HumanArmTrajectoryRetime } from "../../posture/internal/HumanArmTrajectoryRetime";
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../posture/internal/HUMAN_ARM_TRAJECTORY_TOLERANCE";
-import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { humanArmTrajectoryTrajectory } from "./humanArmTrajectoryTrajectory";
 import { HUMAN_ARM_PLANNED_PEAK } from "./HUMAN_ARM_PLANNED_PEAK";
 import { HUMAN_ARM_PLANNED_SPACING } from "./HUMAN_ARM_PLANNED_SPACING";
@@ -247,8 +245,6 @@ export function humanArmPlannedPlanned(
   inheritedPace?: (seconds: number) => number,
   still?: boolean,
 ): Map<AutoMovieHumanSide, IAutoMovieMotionHumanArmTrajectory.Played> {
-  const resolution: IAutoMoviePoseResolution.Getter =
-    prepareHumanPoseResolution();
   const projection: IAutoMovieMotionHumanPosture.Projection =
     body.projection;
   const written: IHumanArmPlannedReads =
@@ -257,7 +253,6 @@ export function humanArmPlannedPlanned(
       span,
       carries,
       before,
-      resolution,
       projection,
     });
   // The readings and the problem at a choice of the goals' families'
@@ -271,7 +266,6 @@ export function humanArmPlannedPlanned(
             span,
             carries,
             before,
-            resolution,
             projection,
             choice,
             known: written.read,
@@ -287,7 +281,6 @@ export function humanArmPlannedPlanned(
         base: reads.base,
         holding: reads.holding,
         travel: reads.travel,
-        resolution,
         least: HUMAN_ARM_PLANNED_LEAST,
         spacing: HUMAN_ARM_PLANNED_SPACING,
       }),
@@ -308,7 +301,6 @@ export function humanArmPlannedPlanned(
         at: chosen.reads.at,
         aimed: chosen.reads.aimed,
         problem: chosen.readers.problem,
-        resolution,
       },
       inheritedPace,
     );

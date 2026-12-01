@@ -4,7 +4,6 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanFoot,
   IAutoMovieMotionHumanPosture,
-  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
 import { HumanPhysics } from "../../law/internal/HumanPhysics";
@@ -20,7 +19,6 @@ import { humanBalanceReadingHeading } from "./humanBalanceReadingHeading";
  * A posture's balance, read on one solve of it.
  * Parameter body: The body.
  * Parameter posture: The posture.
- * Parameter resolution: The synchronous evaluation's FK reader.
  * Parameter projection: The body's ROM projection of the solve.
  * Parameter frames: The prepared bone frames, when the caller reads a fixed
  * demand; every bone otherwise.
@@ -33,7 +31,6 @@ import { humanBalanceReadingHeading } from "./humanBalanceReadingHeading";
 export function readHumanBalanceReading(
   body: IAutoMovieMotionHumanBody,
   posture: IAutoMovieMotionHumanPosture,
-  resolution: IAutoMoviePoseResolution.Getter,
   projection: IAutoMovieMotionHumanPosture.Projection,
   frames?: IHumanPoseBones,
   mass?: () => AutoMovieEngineKinematics.IPreparedMassModel,
@@ -42,7 +39,6 @@ export function readHumanBalanceReading(
   const placed: IHumanBalanceReadingPlaced = humanBalanceReadingPlacement(
     body,
     posture,
-    resolution,
     projection,
     frames,
     mass,

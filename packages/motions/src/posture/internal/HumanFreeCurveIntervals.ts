@@ -38,7 +38,6 @@ export function HumanFreeCurveIntervals(
   const {
     at,
     correct,
-    resolution,
     origin,
   }: IHumanFreeCurveIntervalsScope = scope;
   const span: number = Math.abs(scope.to - scope.from);
@@ -90,7 +89,6 @@ export function HumanFreeCurveIntervals(
       const corrected: IHumanFreeCurveFitCorrection = correct(
         share,
         prior,
-        resolution,
         raw,
       );
       return corrected.kind === "accepted"

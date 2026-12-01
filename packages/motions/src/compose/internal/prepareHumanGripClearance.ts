@@ -56,7 +56,6 @@ export function prepareHumanGripClearance(
   const rest: IAutoMovieResolvedBone = poseBones(
     body,
     { skeleton: body.skeleton.id, root: null, joints: [] },
-    undefined,
     new Set<AutoMovieHumanoidBone>([`${side}Hand`]),
   ).get(`${side}Hand`)!;
   return (joints, hand, colliders, stop = -Infinity, pressed?): number => {

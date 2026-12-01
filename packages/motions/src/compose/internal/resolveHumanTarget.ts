@@ -4,7 +4,6 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanTarget,
   IAutoMovieMotionTarget,
-  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
@@ -29,7 +28,6 @@ export function resolveHumanTarget(
   seconds: number,
   posture: IAutoMovieMotionHumanPosture,
   place: IAutoMovieMotionHumanTarget.IDefault,
-  resolution?: IAutoMoviePoseResolution.ISource,
 ): IAutoMovieMotionHumanTarget.IPlace {
   if (target === undefined) return humanTargetFallback(context.body, posture, place);
   switch (target.kind) {
@@ -53,7 +51,6 @@ export function resolveHumanTarget(
           context.body,
           posture,
           target.region,
-          resolution,
         ),
         solid: true,
       };

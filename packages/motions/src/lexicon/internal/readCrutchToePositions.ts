@@ -21,7 +21,6 @@ export function readCrutchToePositions(
   const placed: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
     body,
     resolveHumanPosture(body, posture).pose,
-    undefined,
     TOE_BONES,
   );
   return {

@@ -3,7 +3,6 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanFoot,
   IAutoMovieMotionHumanPosture,
-  IAutoMoviePoseResolution,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -25,7 +24,6 @@ export function diveCrouchedOn(
 ): (
   share: number,
   on?: dive.Feet,
-  resolution?: IAutoMoviePoseResolution.ISource,
   projection?: IAutoMovieMotionHumanPosture.Projection | undefined,
 ) => IAutoMovieMotionHumanPosture {
   const {
@@ -39,11 +37,10 @@ export function diveCrouchedOn(
   return (
     share: number,
     on?: dive.Feet,
-    resolution?: IAutoMoviePoseResolution.ISource,
     projection?: IAutoMovieMotionHumanPosture.Projection | undefined,
   ): IAutoMovieMotionHumanPosture => {
     const posture: IAutoMovieMotionHumanPosture = shape(share / 3, 0);
-    const local: IAutoMovieVector3 = ankleMid(posture, resolution, projection);
+    const local: IAutoMovieVector3 = ankleMid(posture, projection);
     const placed: IAutoMovieMotionHumanPosture = {
       ...posture,
       root: {
@@ -76,7 +73,6 @@ export namespace diveCrouchedOn {
      */
     ankleMid: (
       posture: IAutoMovieMotionHumanPosture,
-      resolution?: IAutoMoviePoseResolution.ISource,
       projection?: IAutoMovieMotionHumanPosture.Projection | undefined,
     ) => IAutoMovieVector3;
 

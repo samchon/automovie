@@ -4,12 +4,10 @@ import type {
   IAutoMovieMotionHumanExerciseKey,
   IAutoMovieMotionHumanPosture,
   IAutoMovieVector3,
-  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
 import { ExerciseKey } from "../../exercise/internal/ExerciseKey";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { GymnasticsFlight } from "./GymnasticsFlight";
 import type { IPreparedGymnasticsFrame } from "./IPreparedGymnasticsFrame";
 import type { prepareGymnasticsFrame } from "./prepareGymnasticsFrame";
@@ -75,28 +73,23 @@ export function highJumpFlight(input: IHighJumpFlight): IHighJumpAirborne {
   }
   function flying(
     t: number,
-    resolution?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[2],
-    projection?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[3],
+    projection?: IAutoMovieMotionHumanPosture.Projection,
   ): IAutoMovieMotionHumanPosture {
     return placeMass(
       raw(t),
       GymnasticsFlight.at(c0, v, t),
-      resolution,
       projection,
     );
   }
 
   // The touchdown: the lowest shape meets the surface on the way down.
   const down: number = ((): number => {
-    const floorResolution: IAutoMoviePoseResolution.Getter =
-      prepareHumanPoseResolution();
     const floorProjection: IAutoMovieMotionHumanPosture.Projection =
       body.projection;
     function lowest(t: number): number {
       const frame: IPreparedGymnasticsFrame = prepareFrame(
         raw(t),
         GymnasticsFlight.at(c0, v, t),
-        floorResolution,
         floorProjection,
       );
       return frame.posture.root.y - frame.floor();
@@ -187,8 +180,7 @@ interface IHighJumpAirborne {
    */
   flying: (
     seconds: number,
-    resolution?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[2],
-    projection?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[3],
+    projection?: IAutoMovieMotionHumanPosture.Projection,
   ) => IAutoMovieMotionHumanPosture;
 
   /*

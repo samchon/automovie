@@ -5,10 +5,7 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
   IAutoMovieResolvedBone,
-  IAutoMoviePoseResolution,
 } from "@automovie/interface";
-
-import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
@@ -27,8 +24,6 @@ export function crawlDownTiming(
   keys: readonly IAutoMovieMotionHumanPosture[],
   sit: number,
 ): number[] {
-  const resolution: IAutoMoviePoseResolution.Getter =
-    prepareHumanPoseResolution();
   const projection: IAutoMovieMotionHumanPosture.Projection =
     body.projection;
   const frames: IHumanPoseBones = preparePoseBones(
@@ -38,8 +33,7 @@ export function crawlDownTiming(
   const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone>[] = keys.map(
     (key: IAutoMovieMotionHumanPosture): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =>
       frames(
-        resolveHumanPosture(body, key, undefined, undefined, resolution).pose,
-        resolution(),
+        resolveHumanPosture(body, key, undefined, undefined).pose,
       ),
   );
   const travel: number[] = [0];

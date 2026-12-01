@@ -7,6 +7,7 @@ import {
 import type {
   AutoMovieHumanSide,
   AutoMovieMotionHumanActionKey,
+  AutoMovieMotionHumanChannel,
   IAutoMovieAffordance,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionLaw,
@@ -310,12 +311,11 @@ export namespace squatVault {
       },
       posture: (
         seconds: number,
-        channels?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[1],
-        resolution?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[2],
-        projection?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[3],
+        channels?: readonly AutoMovieMotionHumanChannel[],
+        projection?: IAutoMovieMotionHumanPosture.Projection,
       ): IAutoMovieMotionHumanPosture => {
         const t: number = Math.min(duration, Math.max(0, seconds));
-        if (t <= push) return held.posture(t, channels, resolution, projection);
+        if (t <= push) return held.posture(t, channels, projection);
         if (t >= touchdown) return landing;
         const u: number = t - push;
         const shaped: IAutoMovieMotionHumanPosture = flyingShape(

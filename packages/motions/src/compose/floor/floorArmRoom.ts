@@ -11,7 +11,6 @@ import type {
   IAutoMoviePose,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
-  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuditLimits } from "../../audit/internal/AutoMovieMotionHumanAuditLimits";
@@ -200,10 +199,9 @@ function cleared(
   body: IAutoMovieMotionHumanBody,
   posture: IAutoMovieMotionHumanPosture,
   allowed: Readonly<Rooms>,
-  read: IAutoMoviePoseResolution.Getter,
   project: IAutoMovieMotionHumanPosture.Projection,
 ): IAutoMovieMotionHumanPosture {
-  let pose: IAutoMoviePose = posed(body, posture, read, project);
+  let pose: IAutoMoviePose = posed(body, posture, project);
   const joints: IAutoMovieMotionHumanPosture["joints"] = { ...posture.joints };
   let turnedAny: boolean = false;
   for (const side of ["left", "right"] as const) {
@@ -236,10 +234,9 @@ function rooms(body: IAutoMovieMotionHumanBody, pose: IAutoMoviePose): Rooms {
 function posed(
   body: IAutoMovieMotionHumanBody,
   posture: IAutoMovieMotionHumanPosture,
-  read: IAutoMoviePoseResolution.Getter,
   project: IAutoMovieMotionHumanPosture.Projection,
 ): IAutoMoviePose {
-  return resolveHumanPosture(body, posture, undefined, undefined, read).pose;
+  return resolveHumanPosture(body, posture, undefined, undefined).pose;
 }
 
 /*
@@ -306,7 +303,6 @@ interface IJointReach {
  * that carries an arm through the body pays a posture resolve per query.
  * Parameter body: The body.
  * Parameter keys: Each blend's posture at a weight, in the law's key order.
- * Parameter read: An exact FK reader for this preparation.
  * Parameter project: The body's projection.
  * Returns: The blend at a weight with its arms kept within the keys' blended
  * room.
@@ -314,13 +310,11 @@ interface IJointReach {
 export function prepareFloorArmRoom(
   body: IAutoMovieMotionHumanBody,
   keys: readonly ((weight: number) => IAutoMovieMotionHumanPosture)[],
-  read: IAutoMoviePoseResolution.Getter,
   project: IAutoMovieMotionHumanPosture.Projection,
 ): (
   index: number,
   weight: number,
   keyed: (weight: number) => IAutoMovieMotionHumanPosture,
-  read: IAutoMoviePoseResolution.Getter,
   project: IAutoMovieMotionHumanPosture.Projection,
 ) => IAutoMovieMotionHumanPosture {
   const reached: readonly IJointReach[] = reaches(body);
@@ -335,26 +329,26 @@ export function prepareFloorArmRoom(
       keyed: (weight: number) => IAutoMovieMotionHumanPosture,
     ): IPrepareBlend => {
       const ends: IPrepareEnds = {
-        from: rooms(body, posed(body, keyed(0), read, project)),
-        to: rooms(body, posed(body, keyed(1), read, project)),
+        from: rooms(body, posed(body, keyed(0), project)),
+        to: rooms(body, posed(body, keyed(1), project)),
       };
       const count: number = samples(reached, keyed(0), keyed(1));
       let flagged: boolean = false;
       for (let i: number = 1; i < count && !flagged; i++) {
         const w: number = i / count;
-        const at: Rooms = rooms(body, posed(body, keyed(w), read, project));
+        const at: Rooms = rooms(body, posed(body, keyed(w), project));
         const limit: Rooms = allowed(ends, w);
         flagged = at.left > limit.left || at.right > limit.right;
       }
       return { ...ends, flagged };
     },
   );
-  return (index, weight, keyed, read, project) => {
+  return (index, weight, keyed, project) => {
     const posture: IAutoMovieMotionHumanPosture = keyed(weight);
     if (weight <= 0 || weight >= 1) return posture;
     const blend: IPrepareBlend = blends[index]!;
     return blend.flagged
-      ? cleared(body, posture, allowed(blend, weight), read, project)
+      ? cleared(body, posture, allowed(blend, weight), project)
       : posture;
   };
 }

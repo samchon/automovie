@@ -216,7 +216,6 @@ export namespace perturb {
     const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
       body,
       entry.pose,
-      undefined,
       requestedBones,
     );
     const centre: IAutoMovieVector3 =

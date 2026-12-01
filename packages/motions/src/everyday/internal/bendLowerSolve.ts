@@ -79,7 +79,6 @@ export function bendLowerSolve(
     deg,
     1,
     lean * sine,
-    undefined,
     lateral,
   );
   const support: IAutoMovieMotionHumanBalance.ISupport = humanBalanceSupport(

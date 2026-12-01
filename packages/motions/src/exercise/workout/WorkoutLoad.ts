@@ -16,7 +16,6 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
   IAutoMovieVector3,
-  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
 import { humanArmTargetFromWrist } from "../../compose/internal/humanArmTargetFromWrist";
@@ -25,7 +24,6 @@ import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { poseBones } from "../../posture/internal/poseBones";
-import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { StrikingBody } from "../../striking/internal/StrikingBody";
 import { StrikingHeld } from "../../striking/internal/StrikingHeld";
@@ -211,14 +209,10 @@ export function WorkoutLoad(
     hands: [side, other],
     apply: (
       posture: IAutoMovieMotionHumanPosture,
-      resolution?: IAutoMoviePoseResolution.ISource,
       projection?: IAutoMovieMotionHumanPosture.Projection,
     ): IAutoMovieMotionHumanPosture => {
-      const read: IAutoMoviePoseResolution.Getter =
-        prepareHumanPoseResolution(resolution);
       const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = trunk(
         posture,
-        read,
         projection,
       );
       // The bar runs level to the performer's other side from the hand,
@@ -286,7 +280,6 @@ export function WorkoutLoad(
         const partner: IAutoMovieVector3 = StrikingBody.trunk(
           body,
           posture,
-          read,
           new Set<AutoMovieHumanoidBone>([`${other}UpperArm`]),
           projection,
         ).get(`${other}UpperArm`)!.worldPosition;

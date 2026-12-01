@@ -2,7 +2,6 @@ import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
-  IAutoMoviePoseResolution,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -19,8 +18,6 @@ import { humanFramePoint } from "../../posture/internal/humanFramePoint";
  * (`x` left, `z` forward; `y` is not read); none when absent.
  * Parameter legs: The leg goals the root is lowered against; the posture's own
  * when absent.
- * Parameter resolution: Optional exact FK source borrowed only during this
- * synchronous write.
  * Returns: The posture with the travelled and lowered root; its legs as given.
  */
 export function humanTrunkPoseSettle(
@@ -28,7 +25,6 @@ export function humanTrunkPoseSettle(
   posture: IAutoMovieMotionHumanPosture,
   shift?: IAutoMovieVector3,
   legs?: Pick<IAutoMovieMotionHumanPosture["limbs"], "leftLeg" | "rightLeg">,
-  resolution?: IAutoMoviePoseResolution.ISource,
 ): IAutoMovieMotionHumanPosture {
   const travel: IAutoMovieVector3 = humanFramePoint(
     { origin: { x: 0, y: 0, z: 0 }, yaw: posture.yaw },
@@ -42,7 +38,6 @@ export function humanTrunkPoseSettle(
     body,
     { ...moved, limbs: { ...moved.limbs, ...legs } },
     undefined,
-    resolution,
   );
   return { ...moved, root: lowered.root };
 }

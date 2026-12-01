@@ -14,9 +14,7 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
   IAutoMovieVector3,
-  IAutoMoviePoseResolution,
 } from "@automovie/interface";
-import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { blendGazeJoint } from "./blendGazeJoint";
 import { readHumanGazeBones } from "./readHumanGazeBones";
 import { HUMAN_GAZE_SHARES } from "./HUMAN_GAZE_SHARES";
@@ -34,8 +32,6 @@ import { splitHumanGaze } from "./splitHumanGaze";
  * Parameter recruit: Which segments may join.
  * Parameter weights: How far each part has moved toward its share, each in [0,
  * 1].
- * Parameter resolution: Optional exact workspace borrowed only within this
- * synchronous gaze evaluation.
  * Parameter towards: Direction already computed from these exact body, posture
  * and point inputs; computed here when absent.
  * Parameter shares: The split's eye and head shares (`split`); `EYES` and
@@ -49,14 +45,11 @@ export function humanGazeAim(
   point: IAutoMovieVector3,
   recruit: IAutoMovieMotionHumanGaze.Recruit,
   weights: IAutoMovieMotionHumanGaze.IAimWeights,
-  resolution?: IAutoMoviePoseResolution.ISource,
   towards?: IAutoMovieMotionHumanGaze.IDirectionResult,
   shares: IHumanGazeShares = HUMAN_GAZE_SHARES,
 ): IAutoMovieMotionHumanPosture {
-  const read: IAutoMoviePoseResolution.Getter =
-    prepareHumanPoseResolution(resolution);
   const facingTarget: IAutoMovieMotionHumanGaze.IDirectionResult =
-    towards ?? humanGazeDirection(body, posture, point, read);
+    towards ?? humanGazeDirection(body, posture, point);
   const parts: IAutoMovieMotionHumanGaze.ISplit = splitHumanGaze(
     facingTarget.yaw,
     facingTarget.pitch,
@@ -92,7 +85,6 @@ export function humanGazeAim(
         neck: [0, 0, 0],
         head: [0, 0, 0],
       },
-      read,
     );
 
   // Read the cervical share in the frame the head has at zero angles.
@@ -141,7 +133,7 @@ export function humanGazeAim(
   // the range table (`AutoMovieEngineDefaultHumanoidRom`: its twist is the yaw, its
   // flexion the pitch).
   const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
-    readHumanGazeBones(body, posture, "eyes", joints, read);
+    readHumanGazeBones(body, posture, "eyes", joints);
   const headRotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
     bones.get("head")!.worldRotation,
   );

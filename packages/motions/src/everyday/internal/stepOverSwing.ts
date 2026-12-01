@@ -1,17 +1,17 @@
 import { AutoMovieEngineVector3, AutoMovieEngineMath } from "@automovie/engine";
 import type {
   AutoMovieHumanLimb,
-  AutoMovieHumanSide,
   AutoMovieHumanoidBone,
+  AutoMovieHumanSide,
+  AutoMovieMotionHumanChannel,
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
-  IAutoMovieQuaternion,
-  IAutoMovieVector3,
-  IAutoMovieResolvedBone,
-  IAutoMoviePoseResolution,
   IAutoMovieMotionHumanResolveHumanPosture,
+  IAutoMovieQuaternion,
+  IAutoMovieResolvedBone,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 import { hipJoints } from "../../posture/internal/hipJoints";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
@@ -62,9 +62,8 @@ export function stepOverSwing(
     t: number,
     footings: Record<AutoMovieHumanSide, ReturnType<typeof footAt>>,
     toes: Record<AutoMovieHumanSide, number>,
-    channels: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[1],
-    resolution: IAutoMoviePoseResolution.Getter,
-    projection: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[3],
+    channels: readonly AutoMovieMotionHumanChannel[] | undefined,
+    projection: IAutoMovieMotionHumanPosture.Projection | undefined,
   ): IAutoMovieMotionHumanPosture => {
     // A swinging foot's leg reaches for its landing over the second half
     // of its swing, so the pelvis has come down to where that leg stands
@@ -86,7 +85,6 @@ export function stepOverSwing(
       posture.root,
       humanPostureHeading(posture),
       posture.joints.hips,
-      resolution(),
     )[side];
     const landing: number =
       t <= middle
@@ -153,10 +151,9 @@ export function stepOverSwing(
     let point: IAutoMovieVector3 = start;
     for (let round: number = 0; round < 6; round++) {
       const posed: IAutoMovieMotionHumanResolveHumanPosture.ISeeded["pose"] =
-        resolveHumanPosture(body, posture, undefined, {}, resolution, requested[side]).pose;
+        resolveHumanPosture(body, posture, undefined, {}, requested[side]).pose;
       const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = observe[side](
         posed,
-        resolution(),
       );
       let deficit: number = -Infinity;
       let ahead: number = side === trail ? 0 : Infinity;
@@ -291,7 +288,6 @@ export namespace stepOverSwing {
    * Parameter footings: Each foot's placement and plant at the second.
    * Parameter toes: Each foot's toe extension, degrees.
    * Parameter channels: The channels demanded of the plan.
-   * Parameter resolution: The forward-kinematics reader.
    * Parameter projection: The borrowed range-of-motion projector, if any.
    * Returns: The corrected posture.
    */
@@ -303,8 +299,7 @@ export namespace stepOverSwing {
       ReturnType<stepOverPath.IPlan["footAt"]>
     >,
     toes: Record<AutoMovieHumanSide, number>,
-    channels: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[1],
-    resolution: IAutoMoviePoseResolution.Getter,
-    projection: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[3],
+    channels: readonly AutoMovieMotionHumanChannel[] | undefined,
+    projection: IAutoMovieMotionHumanPosture.Projection | undefined,
   ) => IAutoMovieMotionHumanPosture;
 }

@@ -4,8 +4,8 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
-  AutoMovieHumanSide,
   AutoMovieHumanoidBone,
+  AutoMovieHumanSide,
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPosture,
@@ -140,7 +140,6 @@ export function pickUpAdjustStepped(
       posture: IAutoMovieMotionHumanPosture,
       length: number,
       share: number,
-      resolution?: IFK,
     ): IAutoMovieMotionHumanPosture {
       if (length <= 0 || share <= 0) return posture;
       const goal: IAutoMovieHumanLimbGoal | undefined = posture.limbs[leg];
@@ -172,7 +171,7 @@ export function pickUpAdjustStepped(
           : Math.max(
               0,
               short(
-                readHips({ ...posture, root: shifted }, resolution).get(
+                readHips({ ...posture, root: shifted }).get(
                   `${fixed}UpperLeg`,
                 )!.worldPosition,
                 ankle.point,
@@ -277,21 +276,18 @@ export function pickUpAdjustStepped(
         posture: step(stance.posture, travel, 1),
         at: (
           s: number,
-          resolution?: IFK,
-          projection?: IROM,
+          projection?: IAutoMovieMotionHumanPosture.Projection,
         ): IAutoMovieMotionHumanPosture =>
-          step(stance.at(s, resolution, projection), travel, s, resolution),
+          step(stance.at(s, projection), travel, s),
         lower: (
           posture: IAutoMovieMotionHumanPosture,
           s: number,
-          resolution?: IFK,
-          projection?: IROM,
+          projection?: IAutoMovieMotionHumanPosture.Projection,
         ): IAutoMovieMotionHumanPosture =>
           step(
-            stance.lower(posture, s, resolution, projection),
+            stance.lower(posture, s, projection),
             travel,
             s,
-            resolution,
           ),
         step: {
           side: foot,
@@ -337,10 +333,3 @@ type Accept = (posture: IAutoMovieMotionHumanPosture) => boolean;
  * A leg goal addressed by the side of its support.
  */
 type Leg = `${AutoMovieHumanSide}Leg`;
-
-/*
- * Same-person exact FK loan borrowed by an actual adjusted stance invocation.
- */
-type IFK = Parameters<pickUpPosture.IStance["at"]>[1];
-
-type IROM = Parameters<pickUpPosture.IStance["at"]>[2];

@@ -2,7 +2,14 @@ import {
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
-import type { AutoMovieHumanSide, IAutoMovieMotionHumanArmTarget, IAutoMovieMotionHumanEvaluation, IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanPrimitive, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanArmTarget,
+  IAutoMovieMotionHumanEvaluation,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPrimitive,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { humanArmTargetGoal } from "./humanArmTargetGoal";
 import { humanArmTargetPoint } from "./humanArmTargetPoint";
@@ -28,14 +35,12 @@ export function humanArmMoveMove(props: Move): IAutoMovieMotionHumanPrimitive {
     posture: IAutoMovieMotionHumanPosture,
     seconds: number,
     _before?: IAutoMovieMotionHumanPrimitive.Reader,
-    resolution?: Parameters<IAutoMovieMotionHumanArmTarget.Frame>[2],
-    projection?: Parameters<IAutoMovieMotionHumanArmTarget.Frame>[3],
+    projection?: IAutoMovieMotionHumanPosture.Projection,
     evaluation?: IAutoMovieMotionHumanEvaluation,
   ): IAutoMovieMotionHumanPosture {
     const target: IAutoMovieMotionHumanArmTarget.ITarget = props.target(
       posture,
       seconds,
-      resolution,
       projection,
       evaluation,
     );

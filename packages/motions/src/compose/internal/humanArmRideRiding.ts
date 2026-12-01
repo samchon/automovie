@@ -46,7 +46,6 @@ export function humanArmRideRiding(
   const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
     body,
     pose,
-    undefined,
     new Set([carried]),
   );
   const by: IAutoMovieResolvedBone = bones.get(carried)!;

@@ -19,7 +19,6 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
-  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
 import { HumanSupportAim } from "./HumanSupportAim";
@@ -267,12 +266,11 @@ export namespace HumanSupportCarry {
       posture: (
         seconds: number,
         channels?: readonly AutoMovieMotionHumanChannel[],
-        resolution?: IAutoMoviePoseResolution.ISource,
-        projection?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[3],
+        projection?: IAutoMovieMotionHumanPosture.Projection,
       ): IAutoMovieMotionHumanPosture =>
         posture(
           HumanSupportCarry.of(frame, context.start, context.start + seconds),
-          plan.posture(seconds, channels, resolution, projection),
+          plan.posture(seconds, channels, projection),
         ),
     };
   }
@@ -322,13 +320,11 @@ export namespace HumanSupportCarry {
     function carried(
       seconds: number,
       requested?: readonly AutoMovieMotionHumanChannel[],
-      resolution?: IAutoMoviePoseResolution.ISource,
-      projection?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[3],
+      projection?: IAutoMovieMotionHumanPosture.Projection,
     ): IAutoMovieMotionHumanPosture {
       const own: IAutoMovieMotionHumanPosture = plan.posture(
         seconds,
         aim === undefined ? requested : undefined,
-        resolution,
         projection,
       );
       const carry: IAutoMovieMotionHumanSupportCarry.ICarry = carryAt(seconds);

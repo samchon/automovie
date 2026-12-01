@@ -16,12 +16,10 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
   IAutoMovieVector3,
-  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 import { readHumanBone } from "../../body/internal/readHumanBone";
 import { isHumanArmAlone } from "../../posture/internal/isHumanArmAlone";
 import { poseBones } from "../../posture/internal/poseBones";
-import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { humanLimbReference } from "../../posture/internal/humanLimbReference";
 import { fitHumanLimb } from "../../posture/internal/fitHumanLimb";
@@ -43,8 +41,6 @@ import type { IHumanDrinkingArmObservation } from "./IHumanDrinkingArmObservatio
  * the tilt measures against the asked one; without it the tilt is how far
  * the reached hand carries the direction the goal stands on the world's
  * up.
- * Parameter source: Optional same-body FK metadata borrowed through both actual
- * fits and final observation.
  * Parameter projection: Optional genuine same-body ROM projector borrowed by both
  * actual fits.
  * Parameter base: Optional pose of the posture with this arm's goal left out,
@@ -60,7 +56,6 @@ export function readHumanDrinkingArm(
   goal: IAutoMovieHumanLimbGoal,
   referred: boolean,
   axis?: IAutoMovieVector3,
-  source?: IAutoMoviePoseResolution.ISource,
   projection?: IAutoMovieMotionHumanPosture.Projection | undefined,
   base?: (posture: IAutoMovieMotionHumanPosture) => IAutoMoviePose,
   select?: HumanDrinkingArmSelectReference,
@@ -73,8 +68,6 @@ export function readHumanDrinkingArm(
       `${side}Hand`,
       `${side}UpperLeg`,
     ]);
-  const resolution: IAutoMoviePoseResolution.Getter =
-    prepareHumanPoseResolution(source);
   // The posture's limbs are fitted legs first and this arm last when the
   // other arm has no goal and no other limb's goal rides this arm; the
   // rest of the body is then the same for every goal tried on one
@@ -99,7 +92,6 @@ export function readHumanDrinkingArm(
             ["left", "right"],
             undefined,
             undefined,
-            resolution,
           ).pose;
   const attached: IAutoMovieHumanLimbGoal = referred
     ? {
@@ -109,7 +101,6 @@ export function readHumanDrinkingArm(
           posture,
           side,
           goal,
-          resolution,
           projection,
           only,
         ),
@@ -121,11 +112,10 @@ export function readHumanDrinkingArm(
       : resolveHumanPosture(body, {
             ...posture,
             limbs: { ...posture.limbs, [limb]: attached },
-          }, undefined, undefined, resolution, requested).pose;
+          }, undefined, undefined, requested).pose;
   const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
     body,
     pose,
-    resolution(),
     requested,
   );
   const shoulder: IAutoMovieMotionHumanDrinkingArm.IMeasuredResult = measured(

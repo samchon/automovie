@@ -14,7 +14,6 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieResolvedBone,
   IAutoMovieVector3,
-  IAutoMoviePoseResolution,
   IAutoMovieMotionHumanResolveHumanPosture,
 } from "@automovie/interface";
 
@@ -22,7 +21,6 @@ import { HumanHand } from "../../posture/internal/HumanHand";
 import { hipJoints } from "../../posture/internal/hipJoints";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { poseBones } from "../../posture/internal/poseBones";
-import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { BEND_LOWER_ANKLE } from "../../compose/internal/BEND_LOWER_ANKLE";
 import { BEND_LOWER_HEEL } from "../../compose/internal/BEND_LOWER_HEEL";
@@ -199,8 +197,6 @@ export function prepareBendSquat(
       },
     };
   }
-  const resolution: IAutoMoviePoseResolution.Getter =
-    prepareHumanPoseResolution();
   /*
    * Inspect one proposed posture: its legs, trunk and fit, solved afresh.
    */
@@ -208,11 +204,10 @@ export function prepareBendSquat(
     const legs: IAutoMovieMotionHumanPosture = lowerBody(q);
     const p: IAutoMovieMotionHumanPosture = trunk(legs, q);
     const seeded: IAutoMovieMotionHumanResolveHumanPosture.ISeeded =
-      fitHumanPosture(body, assembleHumanPosture(body, p), undefined, resolution);
+      fitHumanPosture(body, assembleHumanPosture(body, p), undefined);
     const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
       body,
       seeded.pose,
-      resolution(),
     );
     const placed = HumanColliderPlacement(body, bones);
     const site: braceOnThigh.IBrace = braced(p, 0);

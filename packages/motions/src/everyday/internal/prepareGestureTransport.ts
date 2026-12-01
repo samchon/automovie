@@ -52,7 +52,7 @@ export function prepareGestureTransport(
           requested.add(bone);
           changed = true;
         }
-    if (changed) reference = poseBones(body, entry, undefined, requested);
+    if (changed) reference = poseBones(body, entry, requested);
     let farthest: number = 0;
     for (const { side, hand } of goals) {
       const from: IAutoMovieVector3 = HumanHand.frame(

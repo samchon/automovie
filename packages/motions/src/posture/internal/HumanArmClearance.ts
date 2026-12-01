@@ -1,4 +1,13 @@
-import type { AutoMovieHumanSide, AutoMovieHumanoidBone, IAutoMovieJointPose, IAutoMovieMotionHumanArmClearance, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanColliders, IAutoMoviePose, IAutoMovieResolvedBone, IAutoMoviePoseResolution } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
+  IAutoMovieJointPose,
+  IAutoMovieMotionHumanArmClearance,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanColliders,
+  IAutoMoviePose,
+  IAutoMovieResolvedBone,
+} from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuditTangle } from "../../audit/internal/AutoMovieMotionHumanAuditTangle";
 import { solveHumanArmClearing } from "./solveHumanArmClearing";
@@ -6,7 +15,6 @@ import { readHumanArmObstacleBones } from "./readHumanArmObstacleBones";
 import { HumanArmOvershoot } from "./HumanArmOvershoot";
 import { poseBones } from "./poseBones";
 import { prepareHumanJointRom } from "./prepareHumanJointRom";
-import { prepareHumanPoseResolution } from "./prepareHumanPoseResolution";
 import { HumanColliderPlacement } from "./HumanColliderPlacement";
 import { HUMAN_ARM_OBSTACLE_BONES_TRUNK } from "./HUMAN_ARM_OBSTACLE_BONES_TRUNK";
 
@@ -171,9 +179,6 @@ export namespace HumanArmClearance {
    * absent.
    * Parameter baseline: What each of the two readings may keep, degrees
    * (`IBaseline`); none when absent.
-   * Parameter prepared: An actual FK reader borrowed only through this synchronous
-   * unchanged-rig search; every pose still receives full admission and fresh
-   * resolved bones.
    * Returns: Degrees; 0 when the forearm clears the trunk, the thighs, the
    * other arm and the others, and no segment of the arm lies deeper in the
    * body than at rest or in the quiet stance, each beyond its baseline.
@@ -185,7 +190,6 @@ export namespace HumanArmClearance {
     arm: IAutoMovieMotionHumanArmClearance.IArm,
     others: readonly IAutoMovieMotionHumanColliders.IPlaced[] = [],
     baseline: IAutoMovieMotionHumanArmClearance.IBaseline = NONE,
-    prepared?: IAutoMoviePoseResolution,
   ): number {
     const terms: IAutoMovieMotionHumanArmClearance.IBaseline = roomTerms(
       body,
@@ -194,7 +198,6 @@ export namespace HumanArmClearance {
       arm,
       others,
       baseline,
-      prepared,
     );
     return Math.max(0, terms.forearm, terms.segments);
   }
@@ -208,7 +211,6 @@ export namespace HumanArmClearance {
     side: AutoMovieHumanSide,
     arm: IAutoMovieMotionHumanArmClearance.IArm,
     others: readonly IAutoMovieMotionHumanColliders.IPlaced[] = [],
-    prepared?: IAutoMoviePoseResolution,
   ): IAutoMovieMotionHumanArmClearance.IBaseline {
     const terms: IAutoMovieMotionHumanArmClearance.IBaseline = roomTerms(
       body,
@@ -217,7 +219,6 @@ export namespace HumanArmClearance {
       arm,
       others,
       NONE,
-      prepared,
     );
     return {
       forearm: Math.max(0, terms.forearm, terms.segments - Infinity),
@@ -250,8 +251,6 @@ export namespace HumanArmClearance {
    * Parameter others: Another body's placed colliders in the arm's way; none when
    * absent.
    * Parameter baseline: What each of `room`'s readings may keep; none when absent.
-   * Parameter source: Optional exact FK reader or lazy supplier borrowed only by
-   * actual room observations in this synchronous search.
    * Returns: The arm's joint angles, the hand's unchanged.
    */
   export function cleared(
@@ -262,12 +261,9 @@ export namespace HumanArmClearance {
     allowed: number,
     others: readonly IAutoMovieMotionHumanColliders.IPlaced[] = [],
     baseline: IAutoMovieMotionHumanArmClearance.IBaseline = NONE,
-    source?: IAutoMoviePoseResolution.ISource,
   ): IAutoMovieMotionHumanArmClearance.IArm {
-    const reader: IAutoMoviePoseResolution =
-      prepareHumanPoseResolution(source)();
     function over(of: IAutoMovieMotionHumanArmClearance.IArm): number {
-      return room(body, pose, side, of, others, baseline, reader) - allowed;
+      return room(body, pose, side, of, others, baseline) - allowed;
     }
     const outside: ReturnType<typeof prepareHumanJointRom> =
       prepareHumanJointRom(body);
@@ -292,12 +288,10 @@ function roomTerms(
   arm: IAutoMovieMotionHumanArmClearance.IArm,
   others: readonly IAutoMovieMotionHumanColliders.IPlaced[],
   baseline: IAutoMovieMotionHumanArmClearance.IBaseline,
-  prepared?: IAutoMoviePoseResolution,
 ): IAutoMovieMotionHumanArmClearance.IBaseline {
   const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
     body,
     HumanArmClearance.posed(pose, side, arm),
-    prepared,
   );
   const placed: IAutoMovieMotionHumanColliders.IPlaced[] =
     HumanColliderPlacement(body, bones);
