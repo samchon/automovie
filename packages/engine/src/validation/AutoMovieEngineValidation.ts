@@ -156,7 +156,6 @@ import { AutoMovieEngineViolationCollector } from "./AutoMovieEngineViolationCol
 import { AutoMovieEngineRenderTexture } from "../render/AutoMovieEngineRenderTexture";
 import { pushViolation } from "./internal/pushViolation";
 import { indexSkeletonTopology } from "../kinematics/internal/indexSkeletonTopology";
-import { sampleTimes } from "../motion/internal/sampleTimes";
 import {
   closestPointsBetweenSegments,
   closestSegmentDistanceSquared,
@@ -184,7 +183,6 @@ import { heightAt } from "../space/internal/heightAt";
 import { modelColumns } from "./internal/modelColumns";
 import { interpolateAffordanceTravel } from "./internal/interpolateAffordanceTravel";
 import { admitMotionSampleRate } from "./internal/admitMotionSampleRate";
-import { windowSampleTimes } from "../motion/internal/windowSampleTimes";
 import { AutoMovieEngineKinematics } from "../kinematics";
 import { linearColorToSrgbHex } from "../math/internal/linearColorToSrgbHex";
 import { readContinuityTolerances } from "./internal/readContinuityTolerances";
@@ -725,7 +723,7 @@ export namespace AutoMovieEngineValidation {
       props.a.motion.duration,
       props.b.motion.duration,
     );
-    const times: number[] = sampleTimes(duration, sampleRate);
+    const times: number[] = AutoMovieEngineMotionSampling.sampleTimes(duration, sampleRate);
     const mapsA: Map<AutoMovieHumanoidBone, IAutoMovieVector3>[] = times.map(
       (time: number): Map<AutoMovieHumanoidBone, IAutoMovieVector3> =>
         resolveMap(props.a, time, topologyA),
@@ -3025,7 +3023,7 @@ export namespace AutoMovieEngineValidation {
       // The engine's shared sampling grid (endpoint-inclusive, end-clamped):
       // the same clock footskate/ground/self-intersection step, so the physics
       // validators can never drift onto different frame boundaries.
-      const times: number[] = windowSampleTimes(
+      const times: number[] = AutoMovieEngineMotionSampling.windowSampleTimes(
         support.start,
         support.end,
         sampleRate,
@@ -3507,7 +3505,7 @@ export namespace AutoMovieEngineValidation {
     const rateValid: boolean = admitMotionSampleRate(collector, path, sampleRate);
     if (!rateValid) return collector.toValidation();
 
-    sampleTimes(props.motion.duration, sampleRate).forEach(
+    AutoMovieEngineMotionSampling.sampleTimes(props.motion.duration, sampleRate).forEach(
       (time: number, index: number): void => {
         const resolved: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
           new Map(
@@ -4543,7 +4541,7 @@ export namespace AutoMovieEngineValidation {
           collector,
         );
         if (firstValid && secondValid) {
-          sampleTimes(props.motion.duration, sampleRate).forEach(
+          AutoMovieEngineMotionSampling.sampleTimes(props.motion.duration, sampleRate).forEach(
             (time: number, sampleIndex: number): void => {
               const resolved: Map<AutoMovieHumanoidBone, IAutoMovieVector3> =
                 new Map(
@@ -7920,7 +7918,7 @@ export namespace AutoMovieEngineValidation {
       | undefined,
     topology: IAutoMovieSkeletonTopology,
   ): Array<ISampleWindowResultItem> {
-    return windowSampleTimes(contact.start, contact.end, sampleRate).map(
+    return AutoMovieEngineMotionSampling.windowSampleTimes(contact.start, contact.end, sampleRate).map(
       (time: number): { time: number; position: IAutoMovieVector3 } => {
         const resolved: IAutoMovieResolvedBone | undefined =
           AutoMovieEngineKinematics.resolvePose(

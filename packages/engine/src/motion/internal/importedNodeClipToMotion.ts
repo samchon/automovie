@@ -30,7 +30,6 @@ import { getConstraint } from "../../rom/internal/getConstraint";
 import { AutoMovieEngineText } from "../../text/AutoMovieEngineText";
 import { AutoMovieEngineMotionSampling } from "../AutoMovieEngineMotionSampling";
 import { selectMotionKnots } from "./selectMotionKnots";
-import { windowSampleTimes } from "./windowSampleTimes";
 import { AutoMovieEngineResolve } from "../../resolve/AutoMovieEngineResolve";
 import { AutoMovieEngineSequence } from "../../resolve/AutoMovieEngineSequence";
 
@@ -280,7 +279,7 @@ export function importedNodeClipToMotion(
   const grid: number[] = [keyTimes[0]!];
   const branches: number[] = [0];
   for (let key: number = 1; key < keyTimes.length; ++key) {
-    const window: number[] = windowSampleTimes(
+    const window: number[] = AutoMovieEngineMotionSampling.windowSampleTimes(
       keyTimes[key - 1]!,
       keyTimes[key]!,
       rate,

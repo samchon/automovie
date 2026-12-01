@@ -4,9 +4,9 @@ import {
   IAutoMoviePose,
 } from "@automovie/interface";
 
-import { ease } from "../../motion/internal/ease";
 import { actorWeightedArmPose } from "./actorWeightedArmPose";
 import { createDynamicActorPoseClip } from "./createDynamicActorPoseClip";
+import { AutoMovieEngineMotionSampling } from "../../motion/AutoMovieEngineMotionSampling";
 
 /*
  * Bake a moving strike goal with an easeIn envelope to the 40% peak and easeOut
@@ -25,8 +25,8 @@ export function createDynamicActorJabClip(
       if (pose === null) return null;
       const weight: number =
         time <= peakAt
-          ? ease("easeIn", time / peakAt)
-          : 1 - ease("easeOut", (time - peakAt) / (props.duration - peakAt));
+          ? AutoMovieEngineMotionSampling.ease("easeIn", time / peakAt)
+          : 1 - AutoMovieEngineMotionSampling.ease("easeOut", (time - peakAt) / (props.duration - peakAt));
       return actorWeightedArmPose(props.skeleton, pose, weight);
     },
   });

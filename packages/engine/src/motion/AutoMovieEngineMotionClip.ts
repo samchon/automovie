@@ -5,8 +5,11 @@ import {
   type IAutoMovieCreateDynamicActorJabClip,
   type IAutoMovieCreateDynamicActorPoseClip,
   type IAutoMovieGait,
+  type IAutoMovieGaitCycle,
   type IAutoMovieGaitLimb,
   type IAutoMovieImportedNodeMotionProps,
+  IAutoMovieJointPose,
+  type IAutoMovieKeyframe,
   type IAutoMovieMotion,
   type IAutoMovieMotionClipBridge,
   type IAutoMovieMotionToClip,
@@ -14,8 +17,8 @@ import {
   type IAutoMoviePose,
   type IAutoMovieProfile,
   type IAutoMovieRecoilPush,
-  type IAutoMovieSkeleton,
   type IAutoMovieRigidTransform,
+  type IAutoMovieSkeleton,
 } from "@automovie/interface";
 
 import { pendingKernel } from "../internal/pendingKernel";
@@ -26,17 +29,15 @@ import { createActorJabClip as createActorJabClipImplementation } from "../perfo
 import { createDynamicActorExtendClip as createDynamicActorExtendClipImplementation } from "../perform/internal/createDynamicActorExtendClip";
 import { createDynamicActorJabClip as createDynamicActorJabClipImplementation } from "../perform/internal/createDynamicActorJabClip";
 import { createDynamicActorPoseClip as createDynamicActorPoseClipImplementation } from "../perform/internal/createDynamicActorPoseClip";
-import { arrangeMotion as arrangeMotionImplementation } from "./internal/arrangeMotion";
 import { bindProfileGaits as bindProfileGaitsImplementation } from "./internal/bindProfileGaits";
 import { entityPlanToClip as entityPlanToClipImplementation } from "./internal/entityPlanToClip";
 import { gaitLimbFlexion as gaitLimbFlexionImplementation } from "./internal/gaitLimbFlexion";
 import { gaitMotion as gaitMotionImplementation } from "./internal/gaitMotion";
 import { gestureMotion as gestureMotionImplementation } from "./internal/gestureMotion";
-import { holdMotion as holdMotionImplementation } from "./internal/holdMotion";
 import { importedNodeClipToMotion as importedNodeClipToMotionImplementation } from "./internal/importedNodeClipToMotion";
 import { motionToClip as motionToClipImplementation } from "./internal/motionToClip";
-import { reactMotion as reactMotionImplementation } from "./internal/reactMotion";
-import { sequenceMotion as sequenceMotionImplementation } from "./internal/sequenceMotion";
+import { addPositiveModulo } from "../math/internal/addPositiveModulo";
+import { AutoMovieEnginePhysics } from "../physics/AutoMovieEnginePhysics";
 
 /** Public operations for Auto Movie Engine Motion Clip. */
 export namespace AutoMovieEngineMotionClip {
@@ -119,7 +120,63 @@ export namespace AutoMovieEngineMotionClip {
     parts: IAutoMovieMotion[],
     loop?: boolean,
   ): IAutoMovieMotion {
-    return sequenceMotionImplementation(id, parts, loop);
+    if (parts.length === 0) throw new Error("sequence parts must not be empty");
+
+    const skeleton: string = parts[0]!.skeleton;
+    for (const part of parts) {
+      if (part.skeleton !== skeleton)
+        throw new Error("sequence part skeletons must match");
+      if (part.duration <= 0)
+        throw new Error("sequence part duration must be positive");
+    }
+
+    const keyframes: IAutoMovieKeyframe[] = [];
+    let offset: number = 0;
+    for (let p: number = 0; p < parts.length; ++p) {
+      const part: IAutoMovieMotion = parts[p]!;
+      for (const k of part.keyframes) {
+        if (p > 0 && k.time === 0) {
+          // the kept seam keyframe carries the incoming part's first-segment
+          // easing, sampleMotion eases each segment from its start (#1012)
+          const seam: IAutoMovieKeyframe = keyframes[keyframes.length - 1]!;
+          keyframes[keyframes.length - 1] = {
+            ...seam,
+            easing: k.easing,
+            bezier: k.bezier,
+          };
+          continue;
+        }
+        keyframes.push({ ...k, time: k.time + offset });
+      }
+      offset += part.duration;
+    }
+    // A concatenation keeps a stride clock only when every part carries the
+    // SAME cycle and each part spans whole cycles, then the phase runs
+    // continuously across the seams (`phase(t) = (phaseAt + t) % period` holds
+    // for the whole sequence). Any mismatch or partial cycle breaks the clock,
+    // so it is honestly dropped rather than approximated.
+    const first: IAutoMovieGaitCycle | null = parts[0]!.gaitCycle ?? null;
+    const continuous: boolean =
+      first !== null &&
+      parts.every(
+        (part: IAutoMovieMotion): boolean =>
+          (part.gaitCycle ?? null) !== null &&
+          part.gaitCycle!.period === first.period &&
+          part.gaitCycle!.phaseAt === first.phaseAt &&
+          Math.abs(
+            part.duration / first.period -
+              Math.round(part.duration / first.period),
+          ) < 1e-9,
+      );
+
+    return {
+      id,
+      skeleton,
+      duration: offset,
+      loop,
+      keyframes,
+      gaitCycle: continuous ? first : null,
+    };
   }
 
   /**
@@ -193,7 +250,80 @@ export namespace AutoMovieEngineMotionClip {
     id: string,
     placements: IAutoMoviePlacement[],
   ): IAutoMovieMotion {
-    return arrangeMotionImplementation(id, placements);
+    for (const placement of placements) {
+      if (placement.start < 0)
+        throw new Error("motion placement start must be non-negative");
+      if (placement.motion.keyframes.length === 0)
+        throw new Error(
+          `motion placement "${placement.motion.id}" must have keyframes`,
+        );
+      if (placement.motion.duration <= 0)
+        throw new Error(
+          `motion placement "${placement.motion.id}" duration must be positive`,
+        );
+    }
+
+    const sorted: IAutoMoviePlacement[] = [...placements].sort(
+      (a: IAutoMoviePlacement, b: IAutoMoviePlacement): number =>
+        a.start - b.start,
+    );
+    const keyframes: IAutoMovieKeyframe[] = [];
+    function push(k: IAutoMovieKeyframe): void {
+      const last: IAutoMovieKeyframe | undefined =
+        keyframes[keyframes.length - 1];
+      if (last !== undefined && k.time <= last.time) return; // keep strictly increasing
+      keyframes.push(k);
+    }
+
+    for (let i: number = 0; i < sorted.length; ++i) {
+      const p: IAutoMoviePlacement = sorted[i]!;
+      const shifted: IAutoMovieKeyframe[] = p.motion.keyframes.map(
+        (k: IAutoMovieKeyframe): IAutoMovieKeyframe => ({
+          ...k,
+          time: k.time + p.start,
+        }),
+      );
+      for (const k of shifted) push(k);
+
+      const end: number = p.start + p.motion.duration;
+      const next: IAutoMoviePlacement | undefined = sorted[i + 1];
+      if (next !== undefined && next.start > end) {
+        // hold this clip's final pose until the next clip begins
+        const tail: IAutoMovieKeyframe = shifted[shifted.length - 1]!;
+        push({ ...tail, time: next.start });
+      }
+    }
+
+    // The composite's stride clock: the timeline ends inside (or holding) its
+    // LAST placement, which is exactly where the beat-end handoff samples, so
+    // the composite carries that placement's gait cycle, phase-shifted by its
+    // start (`phaseAt' = (phaseAt - start) mod period`), and none when the last
+    // placement carries no cycle (the actor is not striding at the end). A
+    // mid-timeline cycle followed by a cycle-less action is deliberately NOT
+    // carried. The end state is what the handoff resumes.
+    const last: IAutoMoviePlacement | undefined = sorted[sorted.length - 1];
+    const lastCycle: NonNullable<IAutoMovieMotion["gaitCycle"]> | null =
+      last?.motion.gaitCycle ?? null;
+    const gaitCycle: NonNullable<IAutoMovieMotion["gaitCycle"]> | null =
+      lastCycle === null
+        ? null
+        : {
+            period: lastCycle.period,
+            phaseAt: addPositiveModulo(
+              lastCycle.phaseAt,
+              -last!.start,
+              lastCycle.period,
+            ),
+          };
+
+    return {
+      id,
+      skeleton: sorted[0]?.motion.skeleton ?? "",
+      duration: keyframes.length ? keyframes[keyframes.length - 1]!.time : 0,
+      loop: false,
+      keyframes,
+      gaitCycle,
+    };
   }
 
   /**
@@ -252,7 +382,24 @@ export namespace AutoMovieEngineMotionClip {
     pose: IAutoMoviePose,
     duration: number,
   ): IAutoMovieMotion {
-    return holdMotionImplementation(id, skeleton, pose, duration);
+    if (duration <= 0) throw new Error("hold duration must be positive");
+
+    function frame(time: number): IAutoMovieKeyframe {
+      return {
+        time,
+        pose: { ...pose, skeleton },
+        expression: null,
+        easing: "linear",
+        bezier: null,
+      };
+    }
+    return {
+      id,
+      skeleton,
+      duration,
+      loop: false,
+      keyframes: [frame(0), frame(duration)],
+    };
   }
 
   /**
@@ -269,7 +416,49 @@ export namespace AutoMovieEngineMotionClip {
     duration: number,
     peak?: number,
   ): IAutoMovieMotion {
-    return reactMotionImplementation(id, skeleton, push, chain, duration, peak);
+    if (duration <= 0) throw new Error("react duration must be positive");
+    if (peak <= 0) throw new Error("react peak must be positive");
+    if (peak >= duration)
+      throw new Error("react peak must be before react duration");
+
+    const neutral: IAutoMovieJointPose[] = chain.map(
+      (bone: AutoMovieHumanoidBone): IAutoMovieJointPose => ({
+        bone,
+        flexion: null,
+        abduction: null,
+        twist: null,
+      }),
+    );
+    const rest: IAutoMoviePose = {
+      skeleton: skeleton.id,
+      root: null,
+      joints: neutral,
+    };
+    const flinch: IAutoMoviePose = AutoMovieEnginePhysics.impactRecoil(push, chain, skeleton);
+    function key(
+      time: number,
+      pose: IAutoMoviePose,
+      easing: IAutoMovieKeyframe["easing"],
+    ): IAutoMovieKeyframe {
+      return {
+        time,
+        pose,
+        expression: null,
+        easing,
+        bezier: null,
+      };
+    }
+    return {
+      id,
+      skeleton: skeleton.id,
+      duration,
+      loop: false,
+      keyframes: [
+        key(0, rest, "easeOut"),
+        key(peak, flinch, "easeOut"),
+        key(duration, rest, "easeInOut"),
+      ],
+    };
   }
 
   /** A clip whose root travel is split off. */

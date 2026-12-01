@@ -11,8 +11,8 @@ import type {
 
 import { poseJointCodecImplementation } from "../../kinematics/internal/poseJointCodecImplementation";
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
-import { inertializeOffset } from "./inertializeOffset";
 import { samplePoseVelocity as samplePoseVelocityImplementation } from "./samplePoseVelocity";
+import { AutoMovieEngineMotionSampling } from "../AutoMovieEngineMotionSampling";
 
 /*
  * Inertialize a transition between two poses: the target motion plays from the
@@ -226,7 +226,7 @@ export function inertializePose(
       pose.root?.rotation ?? AutoMovieEngineQuaternion.identity();
     const translation: IAutoMovieVector3 = { ...t };
     for (const k of AXES)
-      translation[k] += inertializeOffset(
+      translation[k] += AutoMovieEngineMotionSampling.inertializeOffset(
         st[k] - tt[k],
         source.velocity.linear[k] - target.velocity.linear[k],
         duration,
@@ -267,7 +267,7 @@ function hingedAngle(
   elapsed: number,
   through: boolean,
 ): number {
-  return base + inertializeOffset(x, v, duration, elapsed, through).value;
+  return base + AutoMovieEngineMotionSampling.inertializeOffset(x, v, duration, elapsed, through).value;
 }
 
 /*
@@ -283,7 +283,7 @@ function decayed(
 ): IAutoMovieQuaternion | null {
   const turn: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
   for (const k of AXES)
-    turn[k] = inertializeOffset(x[k], v[k], duration, elapsed, through).value;
+    turn[k] = AutoMovieEngineMotionSampling.inertializeOffset(x[k], v[k], duration, elapsed, through).value;
   const angle: number = Math.hypot(turn.x, turn.y, turn.z);
   return angle < 1e-12
     ? null

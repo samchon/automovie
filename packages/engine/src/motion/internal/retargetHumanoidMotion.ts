@@ -26,8 +26,8 @@ import { AutoMovieEngineHumanoidRestFrame } from "../../rom/AutoMovieEngineHuman
 import { AutoMovieEngineText } from "../../text/AutoMovieEngineText";
 import { AutoMovieEngineViolationCollector } from "../../validation/AutoMovieEngineViolationCollector";
 import { preserveRetargetContacts } from "./preserveRetargetContacts";
-import { validateRetargetContacts } from "./validateRetargetContacts";
 import { AutoMovieEngineValidation } from "../../validation/AutoMovieEngineValidation";
+import { AutoMovieEngineMotionRetargeting } from "../AutoMovieEngineMotionRetargeting";
 
 /*
  * Retarget an admitted clinical clip from one normalized rig to another,
@@ -113,7 +113,7 @@ export function retargetHumanoidMotion(
     props.targetJointAxes ?? AutoMovieEngineHumanoidJointAxes,
     collector,
   );
-  validateRetargetContacts(props.contacts, props.motion.duration, collector);
+  AutoMovieEngineMotionRetargeting.validateRetargetContacts(props.contacts, props.motion.duration, collector);
 
   const sourceSpan: IRetargetHumanoidMotionSourceSpan | null = sourceAdmitted
     ? restVerticalSpan(props.source)

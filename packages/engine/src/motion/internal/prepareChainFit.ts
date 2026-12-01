@@ -17,9 +17,9 @@ import { skeletonJointAxes } from "../../kinematics/internal/skeletonJointAxes";
 import { twoBoneChainArticulation } from "../../kinematics/internal/twoBoneChainArticulation";
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { prepareChainFitRig } from "./prepareChainFitRig";
-import { prepareChainPlant } from "./prepareChainPlant";
 import { resolveBoneMap } from "./resolveBoneMap";
 import type { AutoMovieEngineMotionKinematics } from "../AutoMovieEngineMotionKinematics";
+import { AutoMovieEngineMotionPlanting } from "../AutoMovieEngineMotionPlanting";
 
 /*
  * Prepare the unchanged dependencies of several target fits for one chain. The
@@ -70,7 +70,7 @@ export function prepareChainFit(
   // otherwise the articulation-free pose is read by forward kinematics.
   const prepared: IAutoMoviePreparedChainPlant | null =
     fixed === undefined
-      ? (plant?.() ?? prepareChainPlant(props, resolution, poseResolution))
+      ? (plant?.() ?? AutoMovieEngineMotionPlanting.prepareChainPlant(props, resolution, poseResolution))
       : fixed.prepared;
   const rig: AutoMovieEngineMotionKinematics.IHingedChainFitRig =
     prepareChainFitRig(props, prepared, fixed?.rig);

@@ -41,7 +41,6 @@ import { AutoMovieEngineRomTolerance } from "../../rom/AutoMovieEngineRomToleran
 import { getConstraint } from "../../rom/internal/getConstraint";
 import { distalTwistRange } from "./distalTwistRange";
 import { fitHingedClosedRoots } from "./fitHingedClosedRoots";
-import { fitHingedRotationError } from "./fitHingedRotationError";
 import { hingedChainSide } from "./hingedChainSide";
 import { hingedReferenceInterval } from "./hingedReferenceInterval";
 import { hingedRotationStart } from "./hingedRotationStart";
@@ -161,7 +160,7 @@ export function fitHingedChainCandidate(
           lower: IAutoMovieQuaternion,
           preparedAbove?: IAutoMovieQuaternion,
         ): number =>
-          (erring ??= fitHingedRotationError(
+          (erring ??= AutoMovieEngineMotionKinematics.fitHingedRotationError(
             props,
             prepared,
             axes,

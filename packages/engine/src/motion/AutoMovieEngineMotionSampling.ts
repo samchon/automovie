@@ -20,24 +20,17 @@ import {
 
 import { blendPoses as blendPosesImplementation } from "../perform/internal/blendPoses";
 import { mergePoses as mergePosesImplementation } from "../perform/internal/mergePoses";
-import { carriedAcceleration as carriedAccelerationImplementation } from "./internal/carriedAcceleration";
 import { carriedAccelerationPeak as carriedAccelerationPeakValue } from "./internal/carriedAccelerationPeak";
-import { carriedRate as carriedRateImplementation } from "./internal/carriedRate";
 import { carriedRatePeak as carriedRatePeakValue } from "./internal/carriedRatePeak";
 import { cubicBezierEasing as cubicBezierEasingImplementation } from "./internal/cubicBezierEasing";
-import { ease as easeImplementation } from "./internal/ease";
-import { inertializeOffset as inertializeOffsetImplementation } from "./internal/inertializeOffset";
 import { inertializePose as inertializePoseImplementation } from "./internal/inertializePose";
 import { minimumJerk as minimumJerkImplementation } from "./internal/minimumJerk";
 import { prepareInertialTransform as prepareInertialTransformImplementation } from "./internal/prepareInertialTransform";
 import { sampleMotion as sampleMotionImplementation } from "./internal/sampleMotion";
 import { samplePoseVelocity as samplePoseVelocityImplementation } from "./internal/samplePoseVelocity";
-import { sampleTimes as sampleTimesImplementation } from "./internal/sampleTimes";
-import { seededSmoothNoise as seededSmoothNoiseImplementation } from "./internal/seededSmoothNoise";
-import { seededSmoothNoisePrepare as seededSmoothNoisePrepareImplementation } from "./internal/seededSmoothNoisePrepare";
-import { smoothMinimum as smoothMinimumImplementation } from "./internal/smoothMinimum";
 import { pendingKernel } from "../internal/pendingKernel";
-import { windowSampleTimes as windowSampleTimesImplementation } from "./internal/windowSampleTimes";
+import { carriedClockShare } from "./internal/carriedClockShare";
+import { SeededSmoothNoiseInternal } from "./internal/SeededSmoothNoiseInternal";
 
 /** Public operations for Auto Movie Engine Motion Sampling. */
 export namespace AutoMovieEngineMotionSampling {
@@ -47,7 +40,9 @@ export namespace AutoMovieEngineMotionSampling {
    * and at the end; the initial slope is one.
    */
   export function carriedRate(duration: number, elapsed: number): number {
-    return carriedRateImplementation(duration, elapsed);
+    const u: number = carriedClockShare(duration, elapsed, "rate");
+    const u3: number = u * u * u;
+    return duration * (u - 6 * u3 + 8 * u3 * u - 3 * u3 * u * u);
   }
 
   /** The peak of {@link carriedRate}, in durations. */
@@ -60,7 +55,9 @@ export namespace AutoMovieEngineMotionSampling {
     duration: number,
     elapsed: number,
   ): number {
-    return carriedAccelerationImplementation(duration, elapsed);
+    const u: number = carriedClockShare(duration, elapsed, "acceleration");
+    const rest: number = 1 - u;
+    return (duration * duration * u * u * rest * rest * rest) / 2;
   }
 
   /** The peak of {@link carriedAcceleration}, in squared durations. */
@@ -79,13 +76,20 @@ export namespace AutoMovieEngineMotionSampling {
     maxFrequency: number,
     terms: number = 4,
   ): number {
-    return seededSmoothNoiseImplementation(
-      random,
-      u,
-      duration,
-      maxFrequency,
-      terms,
-    );
+    SeededSmoothNoiseInternal.admit(duration, maxFrequency, terms);
+    if (u <= 0 || u >= 1) return 0;
+    let sum: number = 0;
+    for (let k: number = 0; k < terms; k++) {
+      const frequency: number = maxFrequency * (0.3 + 0.7 * random.float(2 * k));
+      const phase: number = 2 * Math.PI * random.float(2 * k + 1);
+      sum += SeededSmoothNoiseInternal.oscillation(
+        2 * Math.PI * frequency,
+        phase,
+        u,
+        duration,
+      );
+    }
+    return SeededSmoothNoiseInternal.windowed(sum, u, Math.sqrt(terms));
   }
 
   /** Prepare a repeated seeded smooth-noise read over fixed window parameters. */
@@ -95,12 +99,35 @@ export namespace AutoMovieEngineMotionSampling {
     maxFrequency: number,
     terms: number = 4,
   ): (u: number) => number {
-    return seededSmoothNoisePrepareImplementation(
-      random,
-      duration,
-      maxFrequency,
-      terms,
-    );
+    let admitted: boolean = false;
+    let spectrum: SeededSmoothNoiseInternal.ISpectrum | undefined;
+    return (u: number): number => {
+      if (!admitted) {
+        SeededSmoothNoiseInternal.admit(duration, maxFrequency, terms);
+        admitted = true;
+      }
+      if (u <= 0 || u >= 1) return 0;
+      if (spectrum === undefined) {
+        const rates: number[] = [];
+        const phases: number[] = [];
+        for (let k: number = 0; k < terms; ++k) {
+          const frequency: number =
+            maxFrequency * (0.3 + 0.7 * random.float(2 * k));
+          rates.push(2 * Math.PI * frequency);
+          phases.push(2 * Math.PI * random.float(2 * k + 1));
+        }
+        spectrum = { rates, phases, normalizer: Math.sqrt(terms) };
+      }
+      let sum: number = 0;
+      for (let k: number = 0; k < terms; ++k)
+        sum += SeededSmoothNoiseInternal.oscillation(
+          spectrum.rates[k]!,
+          spectrum.phases[k]!,
+          u,
+          duration,
+        );
+      return SeededSmoothNoiseInternal.windowed(sum, u, spectrum.normalizer);
+    };
   }
 
   /**
@@ -288,7 +315,22 @@ export namespace AutoMovieEngineMotionSampling {
    * control points; passing `"cubicBezier"` here falls back to linear.
    */
   export function ease(curve: AutoMovieEasing, t: number): number {
-    return easeImplementation(curve, t);
+    const x: number = Math.min(1, Math.max(0, t));
+    switch (curve) {
+      case "linear":
+        return x;
+      case "easeIn":
+        return x * x;
+      case "easeOut":
+        return 1 - (1 - x) * (1 - x);
+      case "easeInOut":
+        return x < 0.5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2;
+      case "step":
+        return x < 1 ? 0 : 1;
+      case "cubicBezier":
+        return x; // needs control points (see cubicBezierEasing)
+    }
+    throw new Error(`unknown easing curve "${String(curve)}"`);
   }
 
   /**
@@ -338,7 +380,23 @@ export namespace AutoMovieEngineMotionSampling {
     elapsed: number,
     through?: boolean,
   ): IAutoMovieInertializeOffset.IState {
-    return inertializeOffsetImplementation(x0, v0, duration, elapsed, through);
+    if (duration <= 0)
+      throw new Error("Inertialization needs a positive duration");
+    const t1: number =
+      !through && x0 * v0 < 0 ? Math.min(duration, (-5 * x0) / v0) : duration;
+    if (elapsed >= t1 || t1 <= 0)
+      return { value: 0, velocity: 0, duration: Math.max(t1, 0) };
+    const t: number = Math.max(0, elapsed);
+    const s: number = t1 - t;
+    const t14: number = t1 * t1 * t1 * t1;
+    const b: number = (5 * x0 + v0 * t1) / t14;
+    const c: number = -(4 * x0 + v0 * t1) / (t14 * t1);
+    const s3: number = s * s * s;
+    return {
+      value: s3 * s * (b + c * s),
+      velocity: -(4 * s3 * (b + c * s) + s3 * s * c),
+      duration: t1,
+    };
   }
 
   /**
@@ -487,7 +545,7 @@ export namespace AutoMovieEngineMotionSampling {
    * removal; zero duration returns one instant.
    */
   export function sampleTimes(duration: number, sampleRate: number): number[] {
-    return sampleTimesImplementation(duration, sampleRate);
+    return AutoMovieEngineMotionSampling.windowSampleTimes(0, duration, sampleRate);
   }
 
   /**
@@ -511,7 +569,9 @@ export namespace AutoMovieEngineMotionSampling {
    * @throws If the width is not positive.
    */
   export function smoothMinimum(a: number, b: number, width: number): number {
-    return smoothMinimumImplementation(a, b, width);
+    if (width <= 0) throw new Error("A smooth minimum needs a positive width");
+    const h: number = Math.max(width - Math.abs(a - b), 0) / width;
+    return Math.min(a, b) - (h * h * width) / 4;
   }
 
   /**
@@ -524,7 +584,38 @@ export namespace AutoMovieEngineMotionSampling {
     end: number,
     sampleRate: number,
   ): number[] {
-    return windowSampleTimesImplementation(start, end, sampleRate);
+    if (start === end) return [start];
+    // An ordered window and a positive rate define the grid's domain.
+    if (start > end || sampleRate <= 0)
+      throw new RangeError("The sample window must fit an ordered seconds grid.");
+    // Opposite finite ends can overflow their own difference; halving both
+    // keeps the frame count representable.
+    const span: number = end - start;
+    const frames: number = Math.ceil(
+      span < Infinity
+        ? span * sampleRate
+        : (end * 0.5 - start * 0.5) * sampleRate * 2,
+    );
+    // The 32-bit array length needs room for the start as well as every frame.
+    if (frames >= 2 ** 32 - 1)
+      throw new RangeError("The sample window must fit an ordered seconds grid.");
+
+    const times: number[] = [start];
+    let prior: number = start;
+    for (let index: number = 1; index < frames; ++index) {
+      const offset: number = index / sampleRate;
+      const time: number =
+        offset < Infinity
+          ? start + offset
+          : (start * 0.5 + (index * 0.5) / sampleRate) * 2;
+      if (time >= end) break;
+      if (time > prior) {
+        times.push(time);
+        prior = time;
+      }
+    }
+    times.push(end);
+    return times;
   }
 
   /**

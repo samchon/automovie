@@ -12,8 +12,8 @@ import type {
 import { AutoMovieEngineEntity } from "../../entity/AutoMovieEngineEntity";
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
-import { windowSampleTimes } from "./windowSampleTimes";
 import { AutoMovieEngineResolve } from "../../resolve/AutoMovieEngineResolve";
+import { AutoMovieEngineMotionSampling } from "../AutoMovieEngineMotionSampling";
 
 export function entityPlanToClip<Link extends string>(
   props:
@@ -38,7 +38,7 @@ export function entityPlanToClip<Link extends string>(
   const filmTimes: Set<number> = new Set(
     sampleRate === null
       ? [start, end]
-      : windowSampleTimes(start, end, sampleRate),
+      : AutoMovieEngineMotionSampling.windowSampleTimes(start, end, sampleRate),
   );
   for (const instant of plan.instants)
     if (instant.seconds >= start && instant.seconds <= end)

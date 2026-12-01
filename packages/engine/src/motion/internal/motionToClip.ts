@@ -23,7 +23,6 @@ import { AutoMovieEngineMotionRootNodeId } from "../../resolve/AutoMovieEngineMo
 import { lerpChannelValues } from "../../resolve/internal/lerpChannelValues";
 import { slerpChannelValues } from "../../resolve/internal/slerpChannelValues";
 import { AutoMovieEngineMotionSampling } from "../AutoMovieEngineMotionSampling";
-import { sampleTimes } from "./sampleTimes";
 import { selectMotionKnots } from "./selectMotionKnots";
 import { AutoMovieEngineResolve } from "../../resolve/AutoMovieEngineResolve";
 
@@ -83,7 +82,7 @@ export function motionToClip(
   const tolerance: IAutoMovieMotionKeyTolerance | undefined = props.tolerance;
   const grid: IGrid =
     tolerance === undefined
-      ? { times: sampleTimes(motion.duration, sampleRate), branches: [] }
+      ? { times: AutoMovieEngineMotionSampling.sampleTimes(motion.duration, sampleRate), branches: [] }
       : referenceGrid(motion, sampleRate);
   const times: number[] = grid.times;
   const samples: IAutoMoviePose[] = times.map(
@@ -190,7 +189,7 @@ function referenceGrid(motion: IAutoMovieMotion, sampleRate: number): IGrid {
     if (frame.time > 0 && frame.time < motion.duration)
       branchTimes.add(frame.time);
   const times: number[] = [
-    ...new Set([...sampleTimes(motion.duration, sampleRate), ...branchTimes]),
+    ...new Set([...AutoMovieEngineMotionSampling.sampleTimes(motion.duration, sampleRate), ...branchTimes]),
   ].sort((left: number, right: number): number => left - right);
   const branches: number[] = [];
   times.forEach((time: number, index: number): void => {

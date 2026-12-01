@@ -6,8 +6,8 @@ import type {
 
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
-import { timeScaleMotion } from "./timeScaleMotion";
 import { travelMotion } from "./travelMotion";
+import { AutoMovieEngineMotionTrajectory } from "../AutoMovieEngineMotionTrajectory";
 
 /*
  * Carry an admitted gait over a positive metre distance in a nonzero
@@ -40,7 +40,7 @@ export function locomoteMotion(
   // COMPRESSING the single cycle (a quick, short step): the whole cycle
   // still plays, so loop continuity and exact arrival are untouched.
   const base: IAutoMovieMotion =
-    quantized < 0.5 ? timeScaleMotion(gait, quantized / 0.5) : gait;
+    quantized < 0.5 ? AutoMovieEngineMotionTrajectory.timeScaleMotion(gait, quantized / 0.5) : gait;
   const heading: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
     direction,
     1 / directionLength,

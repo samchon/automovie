@@ -7,12 +7,12 @@ import type {
 
 import { jointToQuaternion } from "../../kinematics/internal/jointToQuaternion";
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
-import { resolvePreparedChainEffector } from "./resolvePreparedChainEffector";
 import {
   type IResolvePreparedChainLowerProps,
   resolvePreparedChainLower,
 } from "./resolvePreparedChainLower";
 import type { AutoMovieEngineMotionKinematics } from "../AutoMovieEngineMotionKinematics";
+import { AutoMovieEngineMotionPlanting } from "../AutoMovieEngineMotionPlanting";
 
 /*
  * Read a fitted chain's mid and effector frames without walking unrelated
@@ -41,7 +41,7 @@ export function resolvePreparedChainFrames(props: IProps): IFrames {
   return {
     lower: reading.lower,
     effector: {
-      worldPosition: resolvePreparedChainEffector(candidate, reading.lower),
+      worldPosition: AutoMovieEngineMotionPlanting.resolvePreparedChainEffector(candidate, reading.lower),
       worldRotation: effectorRotation(props, reading),
     },
   };

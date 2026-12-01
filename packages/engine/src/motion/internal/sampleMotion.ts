@@ -18,7 +18,7 @@ import { AutoMovieEngineTransform } from "../../math/AutoMovieEngineTransform";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import { normalizeClipTime } from "../../math/internal/normalizeClipTime";
 import { cubicBezierEasing } from "./cubicBezierEasing";
-import { ease } from "./ease";
+import { AutoMovieEngineMotionSampling } from "../AutoMovieEngineMotionSampling";
 
 /*
  * Pose and root projections for geometry and world placement.
@@ -105,7 +105,7 @@ function readAt<T>(
   const t: number =
     lo.easing === "cubicBezier" && lo.bezier !== null
       ? cubicBezierEasing(lo.bezier, linearT)
-      : ease(lo.easing, linearT);
+      : AutoMovieEngineMotionSampling.ease(lo.easing, linearT);
 
   return interior(motion, lo, hi, t);
 }

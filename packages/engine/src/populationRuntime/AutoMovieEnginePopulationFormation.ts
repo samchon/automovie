@@ -31,11 +31,11 @@ import {
 import { IAutoMovieEngineIdentityFormationSlotState } from "../constants/IAutoMovieEngineIdentityFormationSlotState";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
-import { ease } from "../motion/internal/ease";
 import { readGroundHeight } from "../space/world/internal/readGroundHeight";
 import { lerp } from "../math/internal/lerp";
 import { seededValue } from "../math/internal/seededValue";
 import { AutoMovieEngineText } from "../text/AutoMovieEngineText";
+import { AutoMovieEngineMotionSampling } from "../motion/AutoMovieEngineMotionSampling";
 
 /** Public operations for Auto Movie Engine Population Formation. */
 export namespace AutoMovieEnginePopulationFormation {
@@ -234,7 +234,7 @@ export namespace AutoMovieEnginePopulationFormation {
       function progress(at: number): number {
         return at >= cue.end
           ? 1
-          : ease(
+          : AutoMovieEngineMotionSampling.ease(
               cue.easing,
               Math.max(0, Math.min(1, (at - cue.start) / (cue.end - cue.start))),
             );
@@ -600,7 +600,7 @@ export namespace AutoMovieEnginePopulationFormation {
     for (const cue of cues) {
       if (time < cue.start) return retained;
       if (time < cue.end) {
-        const progress: number = ease(
+        const progress: number = AutoMovieEngineMotionSampling.ease(
           cue.easing,
           Math.max(0, Math.min(1, (time - cue.start) / (cue.end - cue.start))),
         );
@@ -702,7 +702,7 @@ export namespace AutoMovieEnginePopulationFormation {
     for (const cue of cues) {
       if (time < cue.start) return retained;
       if (time < cue.end) {
-        const progress: number = ease(
+        const progress: number = AutoMovieEngineMotionSampling.ease(
           cue.easing,
           Math.max(0, Math.min(1, (time - cue.start) / (cue.end - cue.start))),
         );

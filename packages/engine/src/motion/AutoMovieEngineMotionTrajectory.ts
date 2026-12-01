@@ -1,28 +1,30 @@
-import {
-  type IAutoMovieClassifyLocomoteGroundDisplacement,
-  type IAutoMovieFollowPathMotion,
-  type IAutoMovieIntegrateMotionTrajectory,
-  type IAutoMovieMotion,
-  type IAutoMovieMotionTrajectoryInterval,
-  type IAutoMoviePathLocomotion,
-  type IAutoMovieQuaternion,
-  type IAutoMovieSpeedProfile,
-  type IAutoMovieSuperposeMinimumJerk,
-  type IAutoMovieTransform,
-  type IAutoMovieVector3,
-  type IAutoMovieWarpRoot,
+import type {
+  AutoMovieEasing,
+  IAutoMovieClassifyLocomoteGroundDisplacement,
+  IAutoMovieExpression,
+  IAutoMovieFollowPathMotion,
+  IAutoMovieIntegrateMotionTrajectory,
+  IAutoMovieKeyframe,
+  IAutoMovieMotion,
+  IAutoMovieMotionTrajectoryInterval,
+  IAutoMoviePathLocomotion,
+  IAutoMoviePose,
+  IAutoMovieQuaternion,
+  IAutoMovieSpeedProfile,
+  IAutoMovieSuperposeMinimumJerk,
+  IAutoMovieTransform,
+  IAutoMovieVector3,
+  IAutoMovieWarpRoot,
 } from "@automovie/interface";
 
-import { classifyLocomoteGroundDisplacement as classifyLocomoteGroundDisplacementImplementation } from "./internal/classifyLocomoteGroundDisplacement";
 import { followPathMotion as followPathMotionImplementation } from "./internal/followPathMotion";
 import { integrateMotionTrajectory as integrateMotionTrajectoryImplementation } from "./internal/integrateMotionTrajectory";
 import { locomoteMotion as locomoteMotionImplementation } from "./internal/locomoteMotion";
 import { speedProfile as speedProfileImplementation } from "./internal/speedProfile";
-import { speedProfileReach as speedProfileReachImplementation } from "./internal/speedProfileReach";
 import { superposeMinimumJerk as superposeMinimumJerkImplementation } from "./internal/superposeMinimumJerk";
-import { timeScaleMotion as timeScaleMotionImplementation } from "./internal/timeScaleMotion";
 import { travelMotion as travelMotionImplementation } from "./internal/travelMotion";
-import { warpRoot as warpRootImplementation } from "./internal/warpRoot";
+import { AutoMovieEngineMotionWarp } from "./AutoMovieEngineMotionWarp";
+import { AutoMovieEngineLocomoteGroundEpsilon } from "./AutoMovieEngineLocomoteGroundEpsilon";
 
 /** Public operations for Auto Movie Engine Motion Trajectory. */
 export namespace AutoMovieEngineMotionTrajectory {
@@ -81,12 +83,10 @@ export namespace AutoMovieEngineMotionTrajectory {
     acceleration: number,
     deceleration: number,
   ): IAutoMovieSpeedProfile.IReachResult {
-    return speedProfileReachImplementation(
-      speed,
-      length,
-      acceleration,
-      deceleration,
-    );
+    return {
+      minimum: Math.sqrt(Math.max(0, speed * speed - 2 * deceleration * length)),
+      maximum: Math.sqrt(speed * speed + 2 * acceleration * length),
+    };
   }
 
   /**
@@ -225,7 +225,29 @@ export namespace AutoMovieEngineMotionTrajectory {
     clip: IAutoMovieMotion,
     k: number,
   ): IAutoMovieMotion {
-    return timeScaleMotionImplementation(clip, k);
+    return {
+      ...clip,
+      duration: clip.duration * k,
+      keyframes: clip.keyframes.map(
+        (
+          kf: IAutoMovieKeyframe,
+        ): {
+          time: number;
+          pose: IAutoMoviePose;
+          expression: IAutoMovieExpression | null;
+          easing: AutoMovieEasing;
+          bezier: [number, number, number, number] | null;
+        } => ({ ...kf, time: kf.time * k }),
+      ),
+      ...(clip.gaitCycle === null || clip.gaitCycle === undefined
+        ? {}
+        : {
+            gaitCycle: {
+              period: clip.gaitCycle.period * k,
+              phaseAt: clip.gaitCycle.phaseAt * k,
+            },
+          }),
+    };
   }
 
   /**
@@ -267,7 +289,18 @@ export namespace AutoMovieEngineMotionTrajectory {
     warp: IAutoMovieWarpRoot.IWarp,
     seconds: number,
   ): IAutoMovieTransform {
-    return warpRootImplementation(root, warp, seconds);
+    if (warp.end <= warp.start)
+      throw new Error("A root warp window moves forward");
+    const s: number = AutoMovieEngineMotionWarp.share(
+      warp.start,
+      warp.end,
+      seconds,
+    );
+    return {
+      translation: AutoMovieEngineMotionWarp.apply(root.translation, warp, s),
+      rotation: AutoMovieEngineMotionWarp.rotate(root.rotation, warp, s),
+      scale: root.scale,
+    };
   }
 
   /**
@@ -302,6 +335,21 @@ export namespace AutoMovieEngineMotionTrajectory {
   export function classifyLocomoteGroundDisplacement(
     displacement: IAutoMovieVector3,
   ): IAutoMovieClassifyLocomoteGroundDisplacement.IResult {
-    return classifyLocomoteGroundDisplacementImplementation(displacement);
+    const groundDistance: number = Math.hypot(displacement.x, displacement.z);
+    const travelDistance: number = Math.hypot(
+      displacement.x,
+      displacement.y,
+      displacement.z,
+    );
+    const alreadyThere: boolean =
+      travelDistance < AutoMovieEngineLocomoteGroundEpsilon;
+    return {
+      groundDistance,
+      travelDistance,
+      alreadyThere,
+      verticalOnly:
+        alreadyThere === false &&
+        groundDistance < AutoMovieEngineLocomoteGroundEpsilon,
+    };
   }
 }

@@ -1,16 +1,19 @@
 import type {
   AutoMovieHumanoidBone,
+  IAutoMovieBone,
   IAutoMovieChainBone,
   IAutoMovieContactMask,
   IAutoMovieFitChainToTargetProps,
   IAutoMovieFootPlant,
   IAutoMovieJointAxes,
+  IAutoMovieJointPose,
   IAutoMovieKeyframe,
   IAutoMovieMotion,
   IAutoMoviePinStanceTargets,
   IAutoMoviePlantChain,
   IAutoMoviePlantStanceFeet,
   IAutoMoviePlantedFeet,
+  IAutoMoviePose,
   IAutoMoviePoseResolution,
   IAutoMoviePrepareChainConstants,
   IAutoMoviePrepareChainRigConstants,
@@ -18,6 +21,7 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieRekeyPlantedFeet,
   IAutoMovieResolvePreparedChainEffectorResolvedPreparedEffectorProps,
+  IAutoMovieResolvedBone,
   IAutoMovieRestFrame,
   IAutoMovieSkeleton,
   IAutoMovieSkeletonPoseResolution,
@@ -27,19 +31,24 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieEngineKinematicsChains } from "../kinematics/AutoMovieEngineKinematicsChains";
-import { assemblePlantedFeet as assemblePlantedFeetImplementation } from "./internal/assemblePlantedFeet";
 import { contactMask as contactMaskImplementation } from "./internal/contactMask";
 import { pinStanceTargets as pinStanceTargetsImplementation } from "./internal/pinStanceTargets";
 import { placeChainPlant as placeChainPlantImplementation } from "./internal/placeChainPlant";
 import { plantStanceFeet as plantStanceFeetImplementation } from "./internal/plantStanceFeet";
 import { prepareChainConstants as prepareChainConstantsImplementation } from "./internal/prepareChainConstants";
-import { prepareChainPlant as prepareChainPlantImplementation } from "./internal/prepareChainPlant";
 import { prepareChainRigConstants as prepareChainRigConstantsImplementation } from "./internal/prepareChainRigConstants";
 import { rekeyPlantedFeet as rekeyPlantedFeetImplementation } from "./internal/rekeyPlantedFeet";
-import { resolvePreparedChainEffector as resolvePreparedChainEffectorImplementation } from "./internal/resolvePreparedChainEffector";
 import { solvePreparedChainPlant as solvePreparedChainPlantImplementation } from "./internal/solvePreparedChainPlant";
 import type { AutoMovieEngineMotionKinematics } from "./AutoMovieEngineMotionKinematics";
 import type { AutoMovieEngineKinematics } from "../kinematics/AutoMovieEngineKinematics";
+import { AutoMovieEngineDefaultJointAxes } from "../kinematics/AutoMovieEngineDefaultJointAxes";
+import { normalizeJointAxes } from "../kinematics/internal/normalizeJointAxes";
+import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
+import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
+import { getConstraint } from "../rom/internal/getConstraint";
+import { resolveBoneMap } from "./internal/resolveBoneMap";
+import { resolveChainEffectorBaseRotation } from "./internal/resolveChainEffectorBaseRotation";
+import { resolvePreparedChainLower } from "./internal/resolvePreparedChainLower";
 
 /** Public operations for detecting and correcting planted-foot contacts. */
 export namespace AutoMovieEngineMotionPlanting {
@@ -49,7 +58,13 @@ export namespace AutoMovieEngineMotionPlanting {
     keyframes: IAutoMovieKeyframe[],
     plants: IAutoMovieFootPlant[],
   ): IAutoMoviePlantedFeet {
-    return assemblePlantedFeetImplementation(motion, keyframes, plants);
+    return {
+      motion: {
+        ...motion,
+        keyframes,
+      },
+      plants,
+    };
   }
 
   /** Classify resolved effector samples as stance relative to sampled ground. */
@@ -120,7 +135,110 @@ export namespace AutoMovieEngineMotionPlanting {
     >,
     poseResolution?: IAutoMovieSkeletonPoseResolution.IRig,
   ): IAutoMoviePreparedChainPlant | null {
-    return prepareChainPlantImplementation(props, resolution, poseResolution);
+    const { chain }: Pick< IAutoMovieFitChainToTargetProps, "skeleton" | "pose" | "chain" | "topology" | "jointAxes" | "restFrames" > = props;
+    // The limb at rest under the current parent pose: zero its own articulation
+    // so the recovered world rotations carry the torso pose but not the limb's.
+    const zeroed: IAutoMoviePose = {
+      skeleton: props.pose.skeleton,
+      root: props.pose.root,
+      joints: props.pose.joints.filter(
+        (j: IAutoMovieJointPose): boolean =>
+          j.bone !== chain.upper && j.bone !== chain.lower,
+      ),
+    };
+    const map: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
+      poseResolution === undefined
+        ? resolveBoneMap(
+            props.skeleton,
+            zeroed,
+            props.topology,
+            props.jointAxes,
+            props.restFrames,
+            resolution,
+          )
+        : poseResolution.resolveMap(
+            zeroed,
+            resolution,
+            new Set([chain.upper, chain.lower, chain.effector]),
+          );
+    const upper: IAutoMovieResolvedBone | undefined = map.get(chain.upper);
+    const lower: IAutoMovieResolvedBone | undefined = map.get(chain.lower);
+    const effector: IAutoMovieResolvedBone | undefined = map.get(chain.effector);
+    if (upper === undefined || lower === undefined || effector === undefined)
+      return null;
+    if (
+      resolveChainEffectorBaseRotation.isDescendant(
+        props.topology,
+        chain.upper,
+        chain.lower,
+      ) === false ||
+      resolveChainEffectorBaseRotation.isDescendant(
+        props.topology,
+        chain.lower,
+        chain.effector,
+      ) === false
+    )
+      return null;
+
+    const upperInverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+      upper.worldRotation,
+    );
+    const lowerInverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+      lower.worldRotation,
+    );
+
+    // The same fixed-frame recovery serves readers that already resolved the
+    // authored pose, so standalone FK admission need not be reordered.
+    const effectorBaseRotation: IAutoMovieQuaternion =
+      resolveChainEffectorBaseRotation.fromPrepared(
+        props,
+        lower,
+        effector,
+        lowerInverse,
+        resolution,
+        poseResolution,
+      );
+    return {
+      chain,
+      upper,
+      lower,
+      upperDomain: {
+        bone: chain.upper,
+        constraint: getConstraint(
+          chain.upper,
+          props.skeleton.bones.find(
+            (bone: IAutoMovieBone): boolean => bone.bone === chain.upper,
+          )?.constraint ?? null,
+        ),
+      },
+      lowerDomain: {
+        bone: chain.lower,
+        constraint: getConstraint(
+          chain.lower,
+          props.skeleton.bones.find(
+            (bone: IAutoMovieBone): boolean => bone.bone === chain.lower,
+          )?.constraint ?? null,
+        ),
+      },
+      end: effector.worldPosition,
+      hinge: AutoMovieEngineQuaternion.rotateVector(
+        lower.worldRotation,
+        normalizeJointAxes(
+          props.jointAxes?.[chain.lower] ?? AutoMovieEngineDefaultJointAxes,
+          "prepareChainPlant axes",
+        ).flexion,
+      ),
+      lowerOffset: AutoMovieEngineQuaternion.rotateVector(
+        upperInverse,
+        AutoMovieEngineVector3.subtract(lower.worldPosition, upper.worldPosition),
+      ),
+      lowerRotation: AutoMovieEngineQuaternion.multiply(upperInverse, lower.worldRotation),
+      effectorOffset: AutoMovieEngineQuaternion.rotateVector(
+        lowerInverse,
+        AutoMovieEngineVector3.subtract(effector.worldPosition, lower.worldPosition),
+      ),
+      effectorBaseRotation,
+    };
   }
 
   /** Prepare rig-only constants for a directly parented two-bone chain. */
@@ -170,7 +288,11 @@ export namespace AutoMovieEngineMotionPlanting {
     props: IAutoMovieResolvePreparedChainEffectorResolvedPreparedEffectorProps,
     lower?: IAutoMovieChainBone,
   ): IAutoMovieVector3 {
-    return resolvePreparedChainEffectorImplementation(props, lower);
+    const frame: IAutoMovieChainBone = lower ?? resolvePreparedChainLower(props);
+    return AutoMovieEngineVector3.add(
+      frame.worldPosition,
+      AutoMovieEngineQuaternion.rotateVector(frame.worldRotation, props.prepared.effectorOffset),
+    );
   }
 
   /** The `props` argument of `prepareChainConstants`. */

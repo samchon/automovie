@@ -19,7 +19,6 @@ import { indexSkeletonTopology } from "../../kinematics/internal/indexSkeletonTo
 import type { prepareSkeletonPoseResolution } from "../../kinematics/internal/prepareSkeletonPoseResolution";
 import { AutoMovieEngineHumanoidLegChains } from "../AutoMovieEngineHumanoidLegChains";
 import { AutoMovieEngineMotionSampling } from "../AutoMovieEngineMotionSampling";
-import { assemblePlantedFeet } from "./assemblePlantedFeet";
 import { pinStanceTargets } from "./pinStanceTargets";
 import { rekeyPlantedFeet } from "./rekeyPlantedFeet";
 import { resolveBoneMap } from "./resolveBoneMap";
@@ -127,7 +126,7 @@ export function plantStanceFeet(
     poseResolution: props.poseResolution,
   });
 
-  return assemblePlantedFeet(props.motion, keyframes, plants);
+  return AutoMovieEngineMotionPlanting.assemblePlantedFeet(props.motion, keyframes, plants);
 }
 
 const DEFAULT_GROUND_Y: number = 0;

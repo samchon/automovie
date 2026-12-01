@@ -22,9 +22,9 @@ import {
   fitHingedChainBend,
 } from "./fitHingedChainBend";
 import type { prepareChainFit } from "./prepareChainFit";
-import { resolvePreparedChainEffector } from "./resolvePreparedChainEffector";
 import { resolvePreparedChainLower } from "./resolvePreparedChainLower";
 import { solvePreparedChainPlant } from "./solvePreparedChainPlant";
+import { AutoMovieEngineMotionPlanting } from "../AutoMovieEngineMotionPlanting";
 
 /*
  * The bend-plane fit of `fitSeededChainToTarget`, before its effector is
@@ -124,7 +124,7 @@ export function fitChainBend(
     composeLower ??= jointToQuaternionOnBasis.prepare(lowerBasis, lowerFrame);
     const lowerRotation: IAutoMovieQuaternion = composeLower(lower);
     const candidateResidual: number = AutoMovieEngineVector3.distance(
-      resolvePreparedChainEffector(
+      AutoMovieEngineMotionPlanting.resolvePreparedChainEffector(
         {
           prepared,
           upper,

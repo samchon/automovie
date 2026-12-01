@@ -221,10 +221,8 @@ import { adjacentFloat64 } from "../math/internal/adjacentFloat64";
 import { AutoMovieEngineSequence } from "../resolve/AutoMovieEngineSequence";
 import { AutoMovieEngineViolationCollector } from "../validation/AutoMovieEngineViolationCollector";
 import { overflowsBinary64 } from "../math/internal/overflowsBinary64";
-import { sampleTimes } from "../motion/internal/sampleTimes";
 import { AutoMovieEngineFramingHeightFraction } from "./AutoMovieEngineFramingHeightFraction";
 import { AutoMovieEngineFramingAimFraction } from "./AutoMovieEngineFramingAimFraction";
-import { ease } from "../motion/internal/ease";
 import { AutoMovieEngineGravity } from "../physics/AutoMovieEngineGravity";
 
 import { AutoMovieEngineKinematics } from "../kinematics/AutoMovieEngineKinematics";
@@ -246,7 +244,6 @@ import { pushViolation } from "../validation/internal/pushViolation";
 import { describeInvalidValue } from "../validation/internal/describeInvalidValue";
 import { AutoMovieEngineText } from "../text/AutoMovieEngineText";
 
-import { classifyLocomoteGroundDisplacement } from "../motion/internal/classifyLocomoteGroundDisplacement";
 import { AutoMovieEnginePositionalTargetShape } from "../perform/AutoMovieEnginePositionalTargetShape";
 
 import { roundToThousandths } from "../math/internal/roundToThousandths";
@@ -292,17 +289,13 @@ import { actorContextWorldFrame } from "../perform/internal/actorContextWorldFra
 import { gaitMotion } from "../motion/internal/gaitMotion";
 import { actorPointInModelSpace } from "../perform/internal/actorPointInModelSpace";
 import { locomoteMotion } from "../motion/internal/locomoteMotion";
-import { holdMotion } from "../motion/internal/holdMotion";
 import { actorAimPoints } from "../perform/internal/actorAimPoints";
 import { aimYawPitch } from "../kinematics/internal/aimYawPitch";
 import { gazeChainJointsImplementation } from "../kinematics/internal/gazeChainJointsImplementation";
 import { createDynamicActorPoseClip } from "../perform/internal/createDynamicActorPoseClip";
 import { synthesizeActorReach } from "../perform/internal/synthesizeActorReach";
 import { gestureMotion } from "../motion/internal/gestureMotion";
-import { reactMotion } from "../motion/internal/reactMotion";
 
-import { sequenceMotion } from "../motion/internal/sequenceMotion";
-import { arrangeMotion } from "../motion/internal/arrangeMotion";
 import { AutoMovieEngineBuiltEnvironmentWorkflow } from "../architecture/AutoMovieEngineBuiltEnvironmentWorkflow";
 import { AutoMovieEngineBuiltEnvironment } from "../architecture/AutoMovieEngineBuiltEnvironment";
 import { AutoMovieEngineAir } from "../physics/AutoMovieEngineAir";
@@ -485,6 +478,8 @@ import { validateShotPhysicsAdvice } from "./internal/validateShotPhysicsAdvice"
 import { validateShotProgramContract } from "./internal/validateShotProgramContract";
 import { validateTargetIds } from "./internal/validateTargetIds";
 import { worldRootAt } from "./internal/worldRootAt";
+import { AutoMovieEngineMotionClip } from "../motion/AutoMovieEngineMotionClip";
+import { AutoMovieEngineMotionTrajectory } from "../motion/AutoMovieEngineMotionTrajectory";
 
 /** Public operations for Auto Movie Engine Film. */
 export namespace AutoMovieEngineFilm {
@@ -1103,7 +1098,7 @@ export namespace AutoMovieEngineFilm {
        * Eased progress of a key time through the span; a zero span is complete.
        */
       function eased(t: number): number {
-        return ease("easeInOut", t1 > t0 ? (t - t0) / (t1 - t0) : 1);
+        return AutoMovieEngineMotionSampling.ease("easeInOut", t1 > t0 ? (t - t0) / (t1 - t0) : 1);
       }
 
       /*
@@ -2855,7 +2850,7 @@ export namespace AutoMovieEngineFilm {
           if (!context.nodeIds.has(actor)) continue;
           const origin: IAutoMovieVector3 = context.nodePositions.get(actor)!;
           const displacement: IAutoMovieClassifyLocomoteGroundDisplacement.IResult =
-            classifyLocomoteGroundDisplacement({
+            AutoMovieEngineMotionTrajectory.classifyLocomoteGroundDisplacement({
               x: destination.x - origin.x,
               y: destination.y - origin.y,
               z: destination.z - origin.z,
@@ -5916,7 +5911,7 @@ export namespace AutoMovieEngineFilm {
               return performer === null ? [] : [performer];
             },
           ),
-          times: sampleTimes(
+          times: AutoMovieEngineMotionSampling.sampleTimes(
             props.shot.duration,
             props.sampleRate ?? DEFAULT_SAMPLE_RATE,
           ),
@@ -6853,7 +6848,7 @@ export namespace AutoMovieEngineFilm {
         findings: [],
       };
 
-    const fixedTimes: number[] = sampleTimes(input.duration, input.sampleRate);
+    const fixedTimes: number[] = AutoMovieEngineMotionSampling.sampleTimes(input.duration, input.sampleRate);
     const suppliedTimes: number[] = input.samples.map(
       (sample: IAutoMovieCameraClearanceSample): number => sample.time,
     );
@@ -8211,7 +8206,7 @@ export namespace AutoMovieEngineFilm {
           staticFrame,
         );
         const displacement: IMakeActorSynthesizerDisplacement =
-          classifyLocomoteGroundDisplacement(local);
+          AutoMovieEngineMotionTrajectory.classifyLocomoteGroundDisplacement(local);
         if (displacement.alreadyThere)
           return fitDeclaredSpan(cycle, action.duration); // already there → step in place
 
@@ -8232,7 +8227,7 @@ export namespace AutoMovieEngineFilm {
         );
       }
       if (action.verb === "hold")
-        return holdMotion(
+        return AutoMovieEngineMotionClip.holdMotion(
           `${actor}:hold`,
           ctx.skeleton,
           ctx.restPose,
@@ -8435,7 +8430,7 @@ export namespace AutoMovieEngineFilm {
             abduction: AutoMovieEngineVector3.dot(dir, right) * magnitude,
           };
         }
-        return reactMotion(
+        return AutoMovieEngineMotionClip.reactMotion(
           `${actor}:react`,
           ctx.rig,
           push,
@@ -8473,7 +8468,7 @@ export namespace AutoMovieEngineFilm {
           action.repeat !== undefined && action.repeat > 1 ? action.repeat : 1;
         const motion: IAutoMovieMotion =
           cycles > 1
-            ? sequenceMotion(
+            ? AutoMovieEngineMotionClip.sequenceMotion(
                 `${base.id}:x${cycles}`,
                 Array.from({ length: cycles }, (): IAutoMovieMotion => base),
               )
@@ -8504,7 +8499,7 @@ export namespace AutoMovieEngineFilm {
           AutoMovieBodyRegion,
           IAutoMovieRegionPlacement[],
         ]): IAutoMovieMotion[] => {
-          const keepRoot: boolean = !layered || ROOT_REGIONS.has(region);
+          const keepRoot: boolean = !layered || ROOT_REGIONS.includes(region);
           const lanes: Array<ICompilePerformanceLane> = [];
           for (const placement of [...placements].sort(
             (
@@ -8549,7 +8544,7 @@ export namespace AutoMovieEngineFilm {
               lane: { end: number; placements: IAutoMoviePlacement[] },
               index: number,
             ): IAutoMovieMotion =>
-              arrangeMotion(
+              AutoMovieEngineMotionClip.arrangeMotion(
                 `perform:${actor}:${region}:${index}`,
                 lane.placements,
               ),

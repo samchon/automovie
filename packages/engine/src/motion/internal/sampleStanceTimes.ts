@@ -1,4 +1,5 @@
-import { sampleTimes } from "./sampleTimes";
+import { AutoMovieEngineMotionSampling } from "../AutoMovieEngineMotionSampling";
+
 
 /*
  * Sample a stance or its root path on the same endpoint-inclusive clock.
@@ -8,7 +9,7 @@ export function sampleStanceTimes(
   sampleRate: number = 24,
   boundaries?: readonly number[],
 ): number[] {
-  const times: number[] = sampleTimes(duration, sampleRate);
+  const times: number[] = AutoMovieEngineMotionSampling.sampleTimes(duration, sampleRate);
   if (boundaries === undefined || boundaries.length === 0) return times;
   for (const time of boundaries)
     if (time < 0 || time > duration)

@@ -3,9 +3,9 @@ import type {
   IAutoMovieConstraintViolation,
 } from "@automovie/interface";
 
-import { sampleTimes } from "../../motion/internal/sampleTimes";
 import { pushViolation } from "./pushViolation";
 import { AutoMovieEngineValidation } from "../AutoMovieEngineValidation";
+import { AutoMovieEngineMotionSampling } from "../../motion/AutoMovieEngineMotionSampling";
 
 /*
  * Inspect carried camera-clearance status, camera identity and sample-plan
@@ -104,7 +104,7 @@ export function appendCameraClearanceArtifact(
           const supplied: Set<number> = new Set(reportedSampleTimes);
           if (
             reportedSampleTimes.length - 1 < expectedIntervals ||
-            sampleTimes(duration, report.sampleRate).some(
+            AutoMovieEngineMotionSampling.sampleTimes(duration, report.sampleRate).some(
               (time: number): boolean => !supplied.has(time),
             )
           )

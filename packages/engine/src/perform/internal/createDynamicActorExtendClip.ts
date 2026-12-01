@@ -4,9 +4,9 @@ import {
   IAutoMoviePose,
 } from "@automovie/interface";
 
-import { ease } from "../../motion/internal/ease";
 import { actorWeightedArmPose } from "./actorWeightedArmPose";
 import { createDynamicActorPoseClip } from "./createDynamicActorPoseClip";
+import { AutoMovieEngineMotionSampling } from "../../motion/AutoMovieEngineMotionSampling";
 
 /*
  * Bake a moving arm goal with an easeInOut extension over the first half of a
@@ -24,7 +24,7 @@ export function createDynamicActorExtendClip(
       const pose: IAutoMoviePose | null = props.poseAt(time);
       if (pose === null) return null;
       const weight: number =
-        time >= extendedAt ? 1 : ease("easeInOut", time / extendedAt);
+        time >= extendedAt ? 1 : AutoMovieEngineMotionSampling.ease("easeInOut", time / extendedAt);
       return actorWeightedArmPose(props.skeleton, pose, weight);
     },
   });

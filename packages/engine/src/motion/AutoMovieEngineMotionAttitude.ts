@@ -1,13 +1,17 @@
 import type {
+  IAutoMovieMotionProfile,
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import type { IAutoMovieEnginePrepared } from "./IAutoMovieEnginePrepared";
 import type { IAutoMovieEngineRefusal } from "./IAutoMovieEngineRefusal";
-import { coordinatedAttitude } from "./internal/coordinatedAttitude";
-import { limitAngularSpeed } from "./internal/limitAngularSpeed";
-import { slewAttitude } from "./internal/slewAttitude";
+import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
+import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
+import { quaternionFromBasis } from "../math/internal/quaternionFromBasis";
+import { AutoMovieEngineGravity } from "../physics/AutoMovieEngineGravity";
+import { refuseKernel } from "./internal/refuseKernel";
+import { AutoMovieEngineMotionProfile } from "./AutoMovieEngineMotionProfile";
 
 /**
  * How a body is turned: banked by its acceleration, slewed from one attitude to
@@ -79,7 +83,72 @@ export namespace AutoMovieEngineMotionAttitude {
   ):
     | IAutoMovieEnginePrepared<ICoordinatedResult>
     | IAutoMovieEngineRefusal<CoordinatedRefusal> {
-    return coordinatedAttitude(props);
+    const gravity: IAutoMovieVector3 =
+      props.gravity ?? AutoMovieEngineGravity.DOWN;
+    const weight: number = AutoMovieEngineVector3.length(gravity);
+    const force: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      props.acceleration,
+      gravity,
+    );
+    const size: number = AutoMovieEngineVector3.length(force);
+    // A difference no larger than the rounding of its operands has no direction.
+    if (
+      !(
+        size >
+        Number.EPSILON *
+          Math.max(weight, AutoMovieEngineVector3.length(props.acceleration))
+      )
+    )
+      return refuseKernel(
+        "freefall",
+        "acceleration",
+        size,
+        "Keep the attitude before the fall: in free fall no force sets one.",
+      );
+    const up: IAutoMovieVector3 = AutoMovieEngineVector3.scale(force, 1 / size);
+    const across: IAutoMovieVector3 = AutoMovieEngineVector3.cross(
+      up,
+      AutoMovieEngineVector3.normalize(props.forward),
+    );
+    const sine: number = AutoMovieEngineVector3.length(across);
+    if (!(sine > Number.EPSILON))
+      return refuseKernel(
+        "forward",
+        "forward",
+        sine,
+        "Give a nose direction off the carrying force's line.",
+      );
+    const left: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+      across,
+      1 / sine,
+    );
+    const nose: IAutoMovieVector3 = AutoMovieEngineVector3.cross(left, up);
+    const against: IAutoMovieVector3 =
+      weight === 0 ? up : AutoMovieEngineVector3.scale(gravity, -1 / weight);
+    // The bank is read between the body's left and the level left, both square
+    // to the nose: turning left lowers the body's left side.
+    const level: IAutoMovieVector3 = AutoMovieEngineVector3.cross(against, nose);
+    return {
+      success: true,
+      value: {
+        rotation: quaternionFromBasis(left, up, nose),
+        tilt:
+          Math.atan2(
+            AutoMovieEngineVector3.length(
+              AutoMovieEngineVector3.cross(against, up),
+            ),
+            AutoMovieEngineVector3.dot(against, up),
+          ) / AutoMovieEngineQuaternion.DEG2RAD,
+        bank:
+          AutoMovieEngineVector3.length(level) > Number.EPSILON
+            ? Math.atan2(
+                AutoMovieEngineVector3.dot(up, level),
+                AutoMovieEngineVector3.dot(left, level),
+              ) / AutoMovieEngineQuaternion.DEG2RAD
+            : 0,
+        load: size / weight,
+      },
+    };
   }
 
   /** A rest-to-rest turn from one attitude to another. */
@@ -149,7 +218,53 @@ export namespace AutoMovieEngineMotionAttitude {
    * @returns The prepared turn.
    */
   export function slew(props: ISlew): ISlewPlan {
-    return slewAttitude(props);
+    const start: IAutoMovieQuaternion = AutoMovieEngineQuaternion.normalize(
+      props.from,
+    );
+    const turn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.normalize(
+      AutoMovieEngineQuaternion.multiply(
+        props.to,
+        AutoMovieEngineQuaternion.inverse(start),
+      ),
+    );
+    const sign: number = turn.w < 0 ? -1 : 1;
+    const sine: number = Math.hypot(turn.x, turn.y, turn.z);
+    const axis: IAutoMovieVector3 =
+      sine === 0
+        ? { x: 0, y: 1, z: 0 }
+        : AutoMovieEngineVector3.scale(turn, sign / sine);
+    const angle: number =
+      (2 * Math.atan2(sine, sign * turn.w)) / AutoMovieEngineQuaternion.DEG2RAD;
+    const profile: IAutoMovieMotionProfile.IPlan =
+      AutoMovieEngineMotionProfile.prepare({
+        type: "jerk-limited",
+        from: 0,
+        to: angle,
+        start: props.start,
+        rate: props.rate,
+        acceleration: props.acceleration,
+        jerk: props.jerk,
+      });
+    return {
+      from: profile.start,
+      to: profile.end,
+      angle,
+      at: (seconds: number): AutoMovieEngineMotionAttitude.IState => {
+        const state: IAutoMovieMotionProfile.IState = profile.at(seconds);
+        return {
+          rotation: AutoMovieEngineQuaternion.normalize(
+            AutoMovieEngineQuaternion.multiply(
+              AutoMovieEngineQuaternion.fromAxisAngle(axis, state.value),
+              start,
+            ),
+          ),
+          angularVelocity: AutoMovieEngineVector3.scale(
+            axis,
+            state.rate * AutoMovieEngineQuaternion.DEG2RAD,
+          ),
+        };
+      },
+    };
   }
 
   /** Rotations held to a greatest turning speed over a window. */
@@ -208,6 +323,77 @@ export namespace AutoMovieEngineMotionAttitude {
    * @returns The limited rotations and each joint's lag.
    */
   export function limit(props: ILimit): ILimited {
-    return limitAngularSpeed(props);
+    const step: number = props.step ?? 1 / 240;
+    const { from, to }: AutoMovieEngineMotionAttitude.ILimit = props;
+    // A last span shorter than rounding joins the one before it.
+    const spans: number = Math.max(
+      1,
+      Math.ceil(((to - from) / step) * (1 - Number.EPSILON)),
+    );
+    const times: number[] = Array.from(
+      { length: spans + 1 },
+      (_: unknown, k: number): number => (k === spans ? to : from + k * step),
+    );
+    const keys: IAutoMovieQuaternion[][] = [
+      props
+        .rotations(from)
+        .map(
+          (asked: IAutoMovieQuaternion): IAutoMovieQuaternion =>
+            AutoMovieEngineQuaternion.copy(asked),
+        ),
+    ];
+    const lag: number[] = props.speeds.map((): number => 0);
+    let remaining: number[] = lag;
+    for (let k: number = 1; k <= spans; ++k) {
+      const behind: number[] = [];
+      keys.push(
+        props
+          .rotations(times[k]!)
+          .map(
+            (
+              asked: IAutoMovieQuaternion,
+              joint: number,
+            ): IAutoMovieQuaternion => {
+              const last: IAutoMovieQuaternion = keys[k - 1]![joint]!;
+              const gap: number =
+                AutoMovieEngineQuaternion.angle(last, asked) /
+                AutoMovieEngineQuaternion.DEG2RAD;
+              const turn: number = Math.min(
+                gap,
+                props.speeds[joint]! * (times[k]! - times[k - 1]!),
+              );
+              behind.push(gap - turn);
+              lag[joint] = Math.max(lag[joint]!, gap - turn);
+              return turn < gap
+                ? AutoMovieEngineQuaternion.slerp(last, asked, turn / gap)
+                : AutoMovieEngineQuaternion.copy(asked);
+            },
+          ),
+      );
+      remaining = behind;
+    }
+    return {
+      at: (seconds: number): IAutoMovieQuaternion[] => {
+        if (seconds < from || seconds > to)
+          return props
+            .rotations(seconds)
+            .map(
+              (asked: IAutoMovieQuaternion): IAutoMovieQuaternion =>
+                AutoMovieEngineQuaternion.copy(asked),
+            );
+        const key: number = Math.min(
+          spans - 1,
+          Math.floor((seconds - from) / step),
+        );
+        const share: number =
+          (seconds - times[key]!) / (times[key + 1]! - times[key]!);
+        return keys[key]!.map(
+          (low: IAutoMovieQuaternion, joint: number): IAutoMovieQuaternion =>
+            AutoMovieEngineQuaternion.slerp(low, keys[key + 1]![joint]!, share),
+        );
+      },
+      lag,
+      remaining,
+    };
   }
 }

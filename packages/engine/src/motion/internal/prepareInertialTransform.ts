@@ -6,8 +6,8 @@ import type {
 
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
-import { inertializeOffset } from "./inertializeOffset";
 import { samplePoseVelocity } from "./samplePoseVelocity";
+import { AutoMovieEngineMotionSampling } from "../AutoMovieEngineMotionSampling";
 
 /*
  * Bind the world translation and rotation of a rigid cut. Bollo's GDC 2018
@@ -121,8 +121,8 @@ function decay(
   through: boolean,
 ): IAutoMovieVector3 {
   return {
-    x: inertializeOffset(x.x, v.x, duration, elapsed, through).value,
-    y: inertializeOffset(x.y, v.y, duration, elapsed, through).value,
-    z: inertializeOffset(x.z, v.z, duration, elapsed, through).value,
+    x: AutoMovieEngineMotionSampling.inertializeOffset(x.x, v.x, duration, elapsed, through).value,
+    y: AutoMovieEngineMotionSampling.inertializeOffset(x.y, v.y, duration, elapsed, through).value,
+    z: AutoMovieEngineMotionSampling.inertializeOffset(x.z, v.z, duration, elapsed, through).value,
   };
 }

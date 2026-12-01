@@ -1,10 +1,11 @@
-import {
-  type IAutoMovieHumanoidRetargetProps,
-  type IAutoMovieHumanoidRetargetResult,
-  type IAutoMovieMotion,
-  type IAutoMoviePreserveRetargetContacts,
-  type IAutoMovieRetargetContactProps,
-  type IAutoMovieViolationAppendRangeSink,
+import type {
+  IAutoMovieHumanoidRetargetProps,
+  IAutoMovieHumanoidRetargetResult,
+  IAutoMovieMotion,
+  IAutoMoviePreserveRetargetContacts,
+  IAutoMovieRetargetContactProps,
+  IAutoMovieRetargetHandContact,
+  IAutoMovieViolationAppendRangeSink,
 } from "@automovie/interface";
 
 import { pendingKernel } from "../internal/pendingKernel";
@@ -13,7 +14,6 @@ import type { IAutoMovieEnginePrepared } from "./IAutoMovieEnginePrepared";
 import type { IAutoMovieEngineRefusal } from "./IAutoMovieEngineRefusal";
 import { preserveRetargetContacts as preserveRetargetContactsImplementation } from "./internal/preserveRetargetContacts";
 import { retargetHumanoidMotion as retargetHumanoidMotionImplementation } from "./internal/retargetHumanoidMotion";
-import { validateRetargetContacts as validateRetargetContactsImplementation } from "./internal/validateRetargetContacts";
 
 /** Public operations for Auto Movie Engine Motion Retargeting. */
 export namespace AutoMovieEngineMotionRetargeting {
@@ -55,7 +55,35 @@ export namespace AutoMovieEngineMotionRetargeting {
     duration: number,
     collector: IAutoMovieViolationAppendRangeSink,
   ): void {
-    validateRetargetContactsImplementation(contacts, duration, collector);
+    if (contacts === undefined || contacts.enabled === false) return;
+    if (contacts.tolerance !== undefined)
+      collector.range(
+        "$input.contacts.tolerance",
+        contacts.tolerance,
+        0,
+        Infinity,
+        "contact tolerance",
+      );
+    (contacts.hands ?? []).forEach(
+      (hand: IAutoMovieRetargetHandContact, index: number): void => {
+        const base: string = `$input.contacts.hands[${index}]`;
+        collector.range(
+          `${base}.start`,
+          hand.start,
+          0,
+          duration,
+          "hand contact start",
+        );
+        collector.range(`${base}.end`, hand.end, 0, duration, "hand contact end");
+        if (hand.end < hand.start)
+          collector.push(
+            "temporal",
+            `${base}.end`,
+            "hand contact end must be at or after start",
+            hand.end,
+          );
+      },
+    );
   }
 
   /**

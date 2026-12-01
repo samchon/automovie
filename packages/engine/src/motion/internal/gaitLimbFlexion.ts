@@ -2,7 +2,7 @@ import { IAutoMovieGaitLimb } from "@automovie/interface";
 
 import { positiveModulo } from "../../math/internal/positiveModulo";
 import { cubicBezierEasing } from "./cubicBezierEasing";
-import { ease } from "./ease";
+import { AutoMovieEngineMotionSampling } from "../AutoMovieEngineMotionSampling";
 
 /*
  * Evaluate one gait row's clinical-axis angle in degrees at cycle time t in
@@ -52,5 +52,5 @@ function gaitPhaseEase(
 ): number {
   return curve === "cubicBezier" && bezier !== undefined && bezier !== null
     ? cubicBezierEasing([bezier.x1, bezier.y1, bezier.x2, bezier.y2], t)
-    : ease(curve ?? "linear", t);
+    : AutoMovieEngineMotionSampling.ease(curve ?? "linear", t);
 }

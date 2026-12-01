@@ -11,7 +11,7 @@ import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import { AutoMovieEnginePlantResidualEpsilon } from "../AutoMovieEnginePlantResidualEpsilon";
 import { fitHingedChainCandidate } from "./fitHingedChainCandidate";
 import type { prepareChainFit } from "./prepareChainFit";
-import { resolvePreparedChainEffector } from "./resolvePreparedChainEffector";
+import { AutoMovieEngineMotionPlanting } from "../AutoMovieEngineMotionPlanting";
 
 /*
  * Evaluate and admit the actual hinged candidate of a prepared two-bone fit.
@@ -52,7 +52,7 @@ export function fitHingedChainBend(
   const upper: IAutoMovieJointPose = workspace.clamp(candidate.upper);
   const lower: IAutoMovieJointPose = workspace.clamp(candidate.lower);
   const residual: number = AutoMovieEngineVector3.distance(
-    resolvePreparedChainEffector({
+    AutoMovieEngineMotionPlanting.resolvePreparedChainEffector({
       prepared,
       upper,
       lower,
