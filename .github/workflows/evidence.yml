@@ -22,10 +22,19 @@ jobs:
           node-version: 22.x
       - uses: pnpm/action-setup@0ebf47130e4866e96fce0953f49152a61190b271 # v6.0.9
       - run: pnpm install
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      - id: ttsc-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: |
-            node_modules/.cache/ttsc
+          path: node_modules/.cache/ttsc
           key: ttsc-build-${{ hashFiles('pnpm-lock.yaml') }}
       - run: pnpm run build
       - run: pnpm run evidence
+      # ttsc builds its plugins before it checks a type, so a run that fails
+      # still saves them; the next push then skips the minutes a plugin build
+      # costs.
+      - if: ${{ !cancelled() && steps.ttsc-cache.outputs.cache-hit != 'true' }}
+        continue-on-error: true
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: node_modules/.cache/ttsc
+          key: ${{ steps.ttsc-cache.outputs.cache-primary-key }}

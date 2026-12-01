@@ -54,16 +54,29 @@ jobs:
       # it imports. Their `exports` point at TypeScript source, which Next
       # compiles with the site, so no package is built first.
       - run: pnpm install
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      - id: ttsc-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: node_modules/.cache/ttsc
           key: ttsc-website-${{ hashFiles('pnpm-lock.yaml') }}
+          restore-keys: ttsc-build-${{ hashFiles('pnpm-lock.yaml') }}
 
       - name: Type check
         run: pnpm --filter @automovie/website typecheck
 
       - name: Prepare website export
         run: pnpm --filter @automovie/website build:preflight
+
+      # ttsc builds its plugins before it checks a type, so a run that fails
+      # still saves them; the next push then skips the minutes a plugin build
+      # costs.
+      - name: Save the ttsc cache
+        if: ${{ !cancelled() && steps.ttsc-cache.outputs.cache-hit != 'true' }}
+        continue-on-error: true
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: node_modules/.cache/ttsc
+          key: ${{ steps.ttsc-cache.outputs.cache-primary-key }}
 
       - name: Restore verified gallery results
         id: gallery-cache
