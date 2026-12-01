@@ -1,4 +1,5 @@
 import type {
+  AutoMovieHumanoidBone,
   IAutoMovieBodyMeasure,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanProp,
@@ -467,5 +468,10 @@ export namespace AutoMovieArchetypeArmour {
    * Chooses the covered bone by kind, using the left side for omitted limb
    * sides.
    */
-  export const bone: typeof armourBone = armourBone;
+  export function bone(
+    kind: Kind,
+    side?: "left" | "right",
+  ): AutoMovieHumanoidBone {
+    return armourBone(kind, side);
+  }
 }

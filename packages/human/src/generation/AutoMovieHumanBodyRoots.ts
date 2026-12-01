@@ -1,6 +1,7 @@
 import { AutoMovieEngineLoftChain, AutoMovieEngineSplineCurve } from "@automovie/engine";
 import type {
   IAutoMovieHumanBodyRoots,
+  IAutoMovieHumanBodyStrip,
   IAutoMovieHumanLoftApertureConstruction,
   IAutoMovieHumanLoftMesh,
   IAutoMovieHumanSurfaceAppendage,
@@ -328,16 +329,41 @@ export namespace AutoMovieHumanBodyRoots {
   }
 
   /** {@link seam}, for openings. */
-  export const zip = seam;
+  export function zip(
+    mesh: IAutoMovieHumanLoftMesh.IContext,
+    inner: readonly number[],
+    innerCharts: readonly [number, number][],
+    outer: readonly number[],
+    outerCharts: readonly [number, number][],
+    period?: number,
+  ): void {
+    return seam(mesh, inner, innerCharts, outer, outerCharts, period);
+  }
 
   /** {@link oriented}, for openings. */
-  export const orient = oriented;
+  export function orient(
+    mesh: IAutoMovieHumanLoftMesh.IContext,
+    reference: V,
+    emit: () => void,
+  ): void {
+    return oriented(mesh, reference, emit);
+  }
 
   /** Outward unit normal of a chain at a chart point. */
-  export const outward = normal;
+  export function outward(chain: IAutoMovieLoftChain, s: number, t: number): V {
+    return normal(chain, s, t);
+  }
 
   /** Outward first and second derivatives of a chain across a loop, by arc length. */
-  export const across = AutoMovieHumanBodyStrip.across;
+  export function across(
+    chain: IAutoMovieLoftChain,
+    s: number,
+    t: number,
+    dt: number,
+    ds: number,
+  ): IAutoMovieHumanBodyStrip.AcrossResult {
+    return AutoMovieHumanBodyStrip.across(chain, s, t, dt, ds);
+  }
 
   /*
    * Rings of the strip between its edges, plus one.

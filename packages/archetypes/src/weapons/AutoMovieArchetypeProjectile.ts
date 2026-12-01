@@ -283,7 +283,13 @@ export namespace AutoMovieArchetypeProjectile {
    * A launched kind's flight data for its body, from its read object and its
    * radius in metres: `projectileFlight`.
    */
-  export const flight: typeof projectileFlight = projectileFlight;
+  export function flight(
+    kind: Exclude<Kind, "cartridge">,
+    model: Model | undefined,
+    radius: number,
+  ): IProjectileFlightResult {
+    return projectileFlight(kind, model, radius);
+  }
 
   /**
    * The read model names each kind selects from in `MODELS`, `never` for a kind

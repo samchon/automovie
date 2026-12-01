@@ -9,6 +9,7 @@ import type { AutoMovieArchetypeFriction } from "../core/AutoMovieArchetypeFrict
 import type { AutoMovieArchetypeRide } from "../core/AutoMovieArchetypeRide";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { ArchetypeDraw } from "../core/internal/ArchetypeDraw";
+import type { ArchetypeTowing } from "../core/internal/ArchetypeTowing";
 import { AutoMovieArchetypeCarriage } from "./AutoMovieArchetypeCarriage";
 import { AutoMovieArchetypeChariot } from "./AutoMovieArchetypeChariot";
 import { AutoMovieArchetypeHorseCart } from "./AutoMovieArchetypeHorseCart";
@@ -550,7 +551,11 @@ export namespace AutoMovieArchetypeCart {
    *   required wheel/steering affordance, including a pushed carrier without
    *   towing roles.
    */
-  export const towing: typeof cartTowing = cartTowing;
+  export function towing(
+    cart: AutoMovieArchetype<Affordance, Dimension>,
+  ): ArchetypeTowing.Support<Affordance> {
+    return cartTowing(cart);
+  }
 
   /**
    * The cart's towed sheet, which `AutoMovieMotionVehicle.tow` trails behind

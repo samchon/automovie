@@ -16,6 +16,7 @@ import {
 } from "@automovie/engine";
 import type {
   AutoMovieVector3Tuple,
+  IAutoMovieConstructionPortLoop,
   IAutoMovieConstructionSplitBand,
   IAutoMovieHumanF1NativeRoot,
   IAutoMovieLoftViewFullSource,
@@ -28,13 +29,34 @@ import type {
 export namespace AutoMovieHumanF1NativeRootLaw {
 
   /** Same complete-control target owner used by actual source construction. */
-  export const targets: typeof Control.targets = Control.targets;
+  export function targets(
+    input: IAutoMovieHumanF1NativeRoot.ITargets,
+  ): IAutoMovieHumanF1NativeRoot.ICurves {
+    return Control.targets(input);
+  }
   /** Original-residual-preserving native coordinate increment. */
-  export const address: typeof Control.address = Control.address;
+  export function address(
+    original: readonly [number, number],
+    target: readonly [number, number],
+    baseline: readonly [number, number],
+  ): [number, number] {
+    return Control.address(original, target, baseline);
+  }
   /** Actual admitted periodic phase graph and original-clock inverse. */
-  export const phaseCurve: typeof Clock.phaseCurve = Clock.phaseCurve;
+  export function phaseCurve(
+    values: readonly (readonly [number, number])[],
+    sense: 1 | -1,
+    what: string,
+  ): Clock.IGraph {
+    return Clock.phaseCurve(values, sense, what);
+  }
   /** Existing-pole positive radial graph, retaining original target inverse addresses. */
-  export const reclock: typeof Clock.reclock = Clock.reclock;
+  export function reclock(
+    loop: IAutoMovieConstructionPortLoop,
+    addresses: readonly (readonly [number, number])[],
+  ): Clock.IReclock {
+    return Clock.reclock(loop, addresses);
+  }
   /** Original source controls and exact existing operator correspondence, prepared once without lofting. */
   export function calibrate(input: IAutoMovieHumanF1NativeRoot.IOriginal): IAutoMovieHumanF1NativeRoot.ICalibration {
     if (

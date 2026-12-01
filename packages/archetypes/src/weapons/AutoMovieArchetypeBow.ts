@@ -369,7 +369,13 @@ export namespace AutoMovieArchetypeBow {
    * `lowerLimb` follow: `bowLimbs`, rows of the travel in metres and the turn
    * in degrees.
    */
-  export const limbs: typeof bowLimbs = bowLimbs;
+  export function limbs(
+    half: number,
+    brace: number,
+    travel: number,
+  ): [number, number][] {
+    return bowLimbs(half, brace, travel);
+  }
 
   /**
    * The provisional launch speed at a string travel, metres per second:
@@ -377,7 +383,13 @@ export namespace AutoMovieArchetypeBow {
    * documented by KOOI. It refuses an unread draw weight and does not
    * reconstruct a measured force-draw curve.
    */
-  export const launchSpeed: typeof bowLaunchSpeed = bowLaunchSpeed;
+  export function launchSpeed(
+    bow: AutoMovieArchetype<Affordance, Dimension>,
+    mass: number,
+    travel: number,
+  ): number {
+    return bowLaunchSpeed(bow, mass, travel);
+  }
 
   /** The crossbow's stock places and spanning gear, the shape of `CROSSBOW`. */
   export interface ICrossbow {

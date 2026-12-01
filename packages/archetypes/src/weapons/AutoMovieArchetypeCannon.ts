@@ -1,4 +1,7 @@
-import type { IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieMotionProp,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
@@ -6,6 +9,7 @@ import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
+import type { ArchetypeTowing } from "../core/internal/ArchetypeTowing";
 import { FIELD_GUN } from "./constants/FIELD_GUN";
 import { AutoMovieArchetypeCannonData } from "./internal/AutoMovieArchetypeCannonData";
 import { CannonPieces } from "./internal/CannonPieces";
@@ -455,7 +459,12 @@ export namespace AutoMovieArchetypeCannon {
    * along the bore at its muzzle velocity: `cannonLaunch`, which refuses a kind
    * that publishes no muzzle velocity.
    */
-  export const launch: typeof cannonLaunch = cannonLaunch;
+  export function launch(
+    gun: AutoMovieArchetype<Affordance, Dimension>,
+    state?: Readonly<Partial<Record<Affordance, number>>>,
+  ): ILaunch {
+    return cannonLaunch(gun, state);
+  }
 
   /**
    * A field gun's recoil after a shot as the track a prop law plays
@@ -463,7 +472,12 @@ export namespace AutoMovieArchetypeCannon {
    * and braked evenly to rest: `cannonRecoil`, which refuses a gun without a
    * `recoil` slider.
    */
-  export const recoil: typeof cannonRecoil = cannonRecoil;
+  export function recoil(
+    gun: AutoMovieArchetype<Affordance, Dimension>,
+    start: number,
+  ): IAutoMovieMotionProp.ITrack<Affordance> {
+    return cannonRecoil(gun, start);
+  }
 
   /**
    * Field-gun axle support for generic towing; cannonTowing admits its kind.
@@ -478,5 +492,9 @@ export namespace AutoMovieArchetypeCannon {
    * @throws {AutoMovieArchetypeRefusal} If a required wheel-spin affordance is
    *   absent.
    */
-  export const towing: typeof cannonTowing = cannonTowing;
+  export function towing(
+    gun: AutoMovieArchetype<Affordance, Dimension>,
+  ): ArchetypeTowing.Support<Affordance> {
+    return cannonTowing(gun);
+  }
 }
