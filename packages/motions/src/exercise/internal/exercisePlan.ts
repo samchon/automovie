@@ -1,4 +1,7 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionClock,
@@ -49,7 +52,10 @@ export function exercisePlan(
   const p: IAutoMovieMotionHumanExercise.IParams = context.params;
   const body: IAutoMovieMotionHumanActionContext["body"] = context.body;
   const m: IAutoMovieMotionHumanActionContext["body"]["measure"] = body.measure;
-  const reps: number = AutoMovieMotionHumanRefusal.Bound.whole("count", p.count ?? 3);
+  const reps: number = AutoMovieMotionHumanRefusal.Bound.whole(
+    "count",
+    p.count ?? 3,
+  );
   const tempo: IAutoMovieMotionHumanExercise.ITempo = p.tempo ?? {
     eccentricSeconds: 2,
     bottomPauseSeconds: 0,
@@ -283,7 +289,7 @@ export function exercisePlan(
       ): IAutoMovieMotionHumanFoot.IPlacement {
         const hip: IAutoMovieVector3 = humanFramePoint(
           { origin: entry.root, yaw: entry.yaw },
-          body.rest.get(`${side}UpperLeg`)!,
+          body.rest[AutoMovieEngineBoneIndex[`${side}UpperLeg`]]!,
         );
         return {
           ankle: AutoMovieEngineVector3.add(
@@ -392,7 +398,8 @@ export function exercisePlan(
               _: IAutoMovieMotionHumanPosture,
               s: number,
             ): IAutoMovieMotionHumanFoot.IPlacement => {
-              const placed: IAutoMovieMotionHumanFoot.IPlacement = humanLegPhraseBetween(stance[side], out, any(s));
+              const placed: IAutoMovieMotionHumanFoot.IPlacement =
+                humanLegPhraseBetween(stance[side], out, any(s));
               return {
                 ...placed,
                 ankle: { ...placed.ankle, y: placed.ankle.y + hop(s) },

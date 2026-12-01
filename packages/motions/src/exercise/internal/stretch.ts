@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
@@ -244,8 +245,7 @@ export namespace stretch {
       return humanArmAnglesAngles(context.entry.pose, s);
     }
     const primitives: IAutoMovieMotionHumanPrimitive[] = [];
-    let contacts: IAutoMovieMotionHumanContactWindow[] =
-      humanBasePlants();
+    let contacts: IAutoMovieMotionHumanContactWindow[] = humanBasePlants();
     function facing(
       posture: IAutoMovieMotionHumanPosture,
       local: IAutoMovieVector3,
@@ -308,7 +308,8 @@ export namespace stretch {
         placement: (
           _: IAutoMovieMotionHumanPosture,
           seconds: number,
-        ): IAutoMovieMotionHumanFoot.IPlacement => humanLegPhraseBetween(stance[side], placement, raising(seconds)),
+        ): IAutoMovieMotionHumanFoot.IPlacement =>
+          humanLegPhraseBetween(stance[side], placement, raising(seconds)),
         planted: (seconds: number): boolean => raising(seconds) <= 0,
       });
     }
@@ -347,7 +348,7 @@ export namespace stretch {
         origin: AutoMovieEngineVector3.add(entry.root, over(other)),
         yaw: entry.yaw,
       },
-      body.rest.get(`${side}UpperLeg`)!,
+      body.rest[AutoMovieEngineBoneIndex[`${side}UpperLeg`]]!,
     );
 
     switch (p.kind) {
@@ -389,12 +390,10 @@ export namespace stretch {
           ];
         }
         primitives.push(
-          humanJointsPulse(
-            clock,
-            ["start", "ready"],
-            ["relax", "end"],
-            { spine: bend("spine"), chest: bend("chest") },
-          ),
+          humanJointsPulse(clock, ["start", "ready"], ["relax", "end"], {
+            spine: bend("spine"),
+            chest: bend("chest"),
+          }),
         );
         const place: ReturnType<typeof stretchOverheadPlace> =
           stretchOverheadPlace(body, entry, prepared);

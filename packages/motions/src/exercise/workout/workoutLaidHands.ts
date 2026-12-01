@@ -30,16 +30,12 @@ export function workoutLaidHands(
   const body: IAutoMovieMotionHumanActionContext["body"] = context.body;
   const duration: number = props.clock.duration;
   const primitives: IAutoMovieMotionHumanPrimitive[] = [];
-  const project: IAutoMovieMotionHumanPosture.Projection =
-    body.projection;
+  const project: IAutoMovieMotionHumanPosture.Projection = body.projection;
   const forward: IAutoMovieVector3 = humanFramePoint(
     { origin: { x: 0, y: 0, z: 0 }, yaw: props.yaw },
     { x: 0, y: 0, z: 1 },
   );
-  const handBones: ReadonlySet<AutoMovieHumanoidBone> = new Set([
-    "leftHand",
-    "rightHand",
-  ]);
+  const handBones: readonly AutoMovieHumanoidBone[] = ["leftHand", "rightHand"];
   const hands: ReturnType<typeof StrikingBody.trunk> = props.held
     ? poseBones(body, context.entry.pose, handBones)
     : StrikingBody.trunk(
@@ -59,15 +55,11 @@ export function workoutLaidHands(
   const restored: IAutoMoviePose | undefined = props.restored;
   for (const side of ["left", "right"] as const) {
     const wrist: IAutoMovieVector3 = ExerciseKey.at(body, hands, `${side}Hand`);
-    const laid: IAutoMovieVector3 = humanPlacedWrist(
-      body,
-      side,
-      {
-        point: { x: 0, y: 0, z: 0 },
-        facing: { x: 0, y: -1, z: 0 },
-        forward,
-      },
-    );
+    const laid: IAutoMovieVector3 = humanPlacedWrist(body, side, {
+      point: { x: 0, y: 0, z: 0 },
+      facing: { x: 0, y: -1, z: 0 },
+      forward,
+    });
     const point: IAutoMovieVector3 = {
       x: wrist.x - laid.x,
       y: 0,
@@ -136,7 +128,7 @@ export namespace workoutLaidHands {
     /*
      * The bones the pin holds.
      */
-    pins: ReadonlySet<AutoMovieHumanoidBone>;
+    pins: readonly AutoMovieHumanoidBone[];
 
     /*
      * Whether the hands are already laid by a held floor stance at the entry.

@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineMotionSampling,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
@@ -181,7 +182,7 @@ export namespace balletPositions {
       entry.root,
       AutoMovieEngineQuaternion.rotateVector(
         humanPostureHeading(entry),
-        body.rest.get("hips")!,
+        body.rest[AutoMovieEngineBoneIndex.hips]!,
       ),
     );
   }
@@ -313,7 +314,10 @@ export namespace balletPositions {
       joints: (): IAutoMovieMotionHumanPosture["joints"] => arms,
       instants: [{ name: "position", seconds: arrive }],
     };
-    trajectory[front] = [stood(front, 0.05 * arrive), key(front, 0.45 * arrive)];
+    trajectory[front] = [
+      stood(front, 0.05 * arrive),
+      key(front, 0.45 * arrive),
+    ];
     trajectory[back] = [stood(back, 0.55 * arrive), key(back, 0.95 * arrive)];
     return trajectory;
   }

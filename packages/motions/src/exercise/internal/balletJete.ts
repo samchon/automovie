@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineGravity,
   AutoMovieEngineMotionSampling,
   AutoMovieEngineVector3,
@@ -135,9 +136,12 @@ export namespace balletJete {
     );
     // The flight: up APEX from the take-off and down to the height at
     // which the leading leg, LAND degrees ahead, meets the floor.
-    const half: number = Math.abs(body.rest.get("leftUpperLeg")!.x);
+    const half: number = Math.abs(
+      body.rest[AutoMovieEngineBoneIndex.leftUpperLeg]!.x,
+    );
     const drop: number =
-      body.rest.get("hips")!.y - body.rest.get("leftUpperLeg")!.y;
+      body.rest[AutoMovieEngineBoneIndex.hips]!.y -
+      body.rest[AutoMovieEngineBoneIndex.leftUpperLeg]!.y;
     const floor: number = context.entry.feet[leading].ankle.y;
     const down: number = floor + leg * Math.cos((LAND * Math.PI) / 180) + drop;
     const lift: number = Math.sqrt(2 * g * APEX * l);

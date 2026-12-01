@@ -1,4 +1,7 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
@@ -83,12 +86,11 @@ export namespace exerciseLunge {
     const trail: AutoMovieHumanSide = lead === "right" ? "left" : "right";
     const hip: IAutoMovieVector3 = humanFramePoint(
       { origin: entry.root, yaw: entry.yaw },
-      body.rest.get(`${lead}UpperLeg`)!,
+      body.rest[AutoMovieEngineBoneIndex[`${lead}UpperLeg`]]!,
     );
     const low: number = stance[lead].ankle.y + m.shank;
     const sink: number = Math.max(0, hip.y - low) * extent;
-    const heel: number =
-      90 - (humanRangeLimit(`${trail}Foot`, "flexion") ?? 0);
+    const heel: number = 90 - (humanRangeLimit(`${trail}Foot`, "flexion") ?? 0);
     const pivot: ReturnType<typeof prepareHumanFootPivot> =
       prepareHumanFootPivot(
         body,
@@ -158,7 +160,12 @@ export namespace exerciseLunge {
           _: IAutoMovieMotionHumanPosture,
           s: number,
         ): IAutoMovieMotionHumanFoot.IPlacement =>
-          humanLegArc(stance[lead], stepped, 0.05 * m.stature, Math.min(1, 2 * any(s))),
+          humanLegArc(
+            stance[lead],
+            stepped,
+            0.05 * m.stature,
+            Math.min(1, 2 * any(s)),
+          ),
         planted: (s: number): boolean => any(s) <= 0 || any(s) >= 0.5,
       }),
       // The trailing foot turns about its toes' joint, the toes flat.

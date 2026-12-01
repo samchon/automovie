@@ -2,7 +2,7 @@ import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
-  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
 } from "@automovie/interface";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
@@ -22,22 +22,19 @@ import { prepareHumanColliderMinima } from "../../posture/internal/prepareHumanC
  */
 export function workoutFloorClearance(
   body: IAutoMovieMotionHumanBody,
-  requested: ReadonlySet<AutoMovieHumanoidBone>,
+  requested: readonly AutoMovieHumanoidBone[],
 ): (
   posture: IAutoMovieMotionHumanPosture,
   projection?: IAutoMovieMotionHumanPosture.Projection,
 ) => number {
-  const frames: IHumanPoseBones = preparePoseBones(
-    body,
-    requested,
-  );
+  const frames: IHumanPoseBones = preparePoseBones(body, requested);
   const minimum: ReturnType<typeof prepareHumanColliderMinima> =
     prepareHumanColliderMinima(body, [requested]);
   return (
     posture: IAutoMovieMotionHumanPosture,
     projection?: IAutoMovieMotionHumanPosture.Projection,
   ): number => {
-    const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = frames(
+    const bones: IAutoMovieResolvedBones = frames(
       resolveHumanPosture(body, posture, undefined, undefined).pose,
     );
     return -Math.min(0, minimum(bones)[0]!);

@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
@@ -10,7 +11,7 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanWorkoutKind,
   IAutoMovieMotionHumanWorkoutPlace,
-  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -59,7 +60,7 @@ export function WorkoutPlace(
   function pelvis(posture: IAutoMovieMotionHumanPosture): IAutoMovieVector3 {
     return AutoMovieEngineQuaternion.rotateVector(
       humanPostureHeading(posture),
-      body.rest.get("hips")!,
+      body.rest[AutoMovieEngineBoneIndex.hips]!,
     );
   }
   const stood: IAutoMovieVector3 = AutoMovieEngineVector3.add(
@@ -70,17 +71,26 @@ export function WorkoutPlace(
     borne === null ? stood : { x: borne.x, y: stood.y, z: borne.z };
   // Where the entry shows the bearing bones: a stance is kept there, not
   // where the keys' own joints would stand it.
-  const pins: ReadonlySet<AutoMovieHumanoidBone> = new Set(
-    kind.pin.map(
+  const pins: readonly AutoMovieHumanoidBone[] = kind.pin
+    .map(
       (pin: IAutoMovieMotionHumanExerciseKey.Pin): AutoMovieHumanoidBone =>
         pin === "gripLeft" || pin === "gripRight"
           ? body.surfaces.sockets[pin].bone
           : pin,
-    ),
-  );
+    )
+    .filter(
+      (
+        value: AutoMovieHumanoidBone,
+        at: number,
+        list: readonly AutoMovieHumanoidBone[],
+      ): boolean => list.indexOf(value) === at,
+    );
   function shown(): IAutoMovieVector3 {
-    const entered: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
-      poseBones(body, context.entry.pose, pins);
+    const entered: IAutoMovieResolvedBones = poseBones(
+      body,
+      context.entry.pose,
+      pins,
+    );
     return AutoMovieEngineVector3.scale(
       kind.pin.reduce(
         (
@@ -101,7 +111,7 @@ export function WorkoutPlace(
   function grounded(): number | null {
     if (kind.anchor !== "hips" || kind.raise !== undefined || borne !== null)
       return null;
-    const keyed: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
+    const keyed: IAutoMovieResolvedBones = poseBones(
       body,
       resolveHumanPosture(body, based).pose,
       pins,
@@ -111,11 +121,14 @@ export function WorkoutPlace(
         bone !== "gripLeft" &&
         bone !== "gripRight" &&
         /(Foot|Toes)$/.test(bone) &&
-        AutoMovieEngineQuaternion.rotateVector(keyed.get(bone)!.worldRotation, {
-          x: 0,
-          y: 1,
-          z: 0,
-        }).y > Math.SQRT1_2,
+        AutoMovieEngineQuaternion.rotateVector(
+          keyed[AutoMovieEngineBoneIndex[bone]]!.worldRotation,
+          {
+            x: 0,
+            y: 1,
+            z: 0,
+          },
+        ).y > Math.SQRT1_2,
     );
     return soles
       ? shown().y
@@ -138,8 +151,7 @@ export function WorkoutPlace(
       yaw,
     );
     return (
-      humanFloorRestHeight(body)(flat) +
-      ExerciseKey.mean(body, flat, HIPS).y
+      humanFloorRestHeight(body)(flat) + ExerciseKey.mean(body, flat, HIPS).y
     );
   }
 

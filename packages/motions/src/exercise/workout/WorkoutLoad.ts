@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineKinematics,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
@@ -14,7 +15,7 @@ import type {
   IAutoMovieMotionHumanStrikingHeld,
   IAutoMovieMotionHumanWorkoutLoad,
   IAutoMovieQuaternion,
-  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -64,7 +65,7 @@ export function WorkoutLoad(
   // writes every joint, the fingers among them.
   const closed: IAutoMovieMotionHumanPosture["joints"] = Object.fromEntries(
     Object.entries(context.entry.posture.joints).filter(
-      ([bone]: [string, unknown]): boolean => GRIP_BONES[side].has(bone),
+      ([bone]: [string, unknown]): boolean => GRIP_BONES[side].includes(bone),
     ),
   );
   if (load.other === undefined) {
@@ -125,12 +126,11 @@ export function WorkoutLoad(
     other,
     "fist",
   );
-  const requested: ReadonlySet<AutoMovieHumanoidBone> =
-    new Set<AutoMovieHumanoidBone>([
-      `${side}UpperArm`,
-      `${side}LowerArm`,
-      `${side}Hand`,
-    ]);
+  const requested: readonly AutoMovieHumanoidBone[] = [
+    `${side}UpperArm`,
+    `${side}LowerArm`,
+    `${side}Hand`,
+  ];
   const trunk: ReturnType<typeof StrikingBody.prepareTrunk> =
     StrikingBody.prepareTrunk(body, requested);
 
@@ -147,11 +147,19 @@ export function WorkoutLoad(
             AutoMovieEngineVector3.add(
               sum,
               AutoMovieEngineVector3.add(
-                prepareHumanFootPoint(body, foot, "heel")({
+                prepareHumanFootPoint(
+                  body,
+                  foot,
+                  "heel",
+                )({
                   ankle: context.entry.feet[foot].ankle,
                   rotation: context.entry.feet[foot].rotation,
                 }),
-                prepareHumanFootPoint(body, foot, "toe")({
+                prepareHumanFootPoint(
+                  body,
+                  foot,
+                  "toe",
+                )({
                   ankle: context.entry.feet[foot].ankle,
                   rotation: context.entry.feet[foot].rotation,
                 }),
@@ -174,11 +182,11 @@ export function WorkoutLoad(
     ],
     holds: StrikingHeld.holds(context, tool),
     admit: (posture: IAutoMovieMotionHumanPosture): void => {
-      const fitted: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
+      const fitted: IAutoMovieResolvedBones = poseBones(
         body,
         resolveHumanPosture(body, posture).pose,
       );
-      const actual = fitted.get(`${side}Hand`)!;
+      const actual = fitted[AutoMovieEngineBoneIndex[`${side}Hand`]]!;
       const support: IAutoMovieVector3 = HumanHand.frame(
         body,
         fitted,
@@ -211,10 +219,7 @@ export function WorkoutLoad(
       posture: IAutoMovieMotionHumanPosture,
       projection?: IAutoMovieMotionHumanPosture.Projection,
     ): IAutoMovieMotionHumanPosture => {
-      const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = trunk(
-        posture,
-        projection,
-      );
+      const bones: IAutoMovieResolvedBones = trunk(posture, projection);
       // The bar runs level to the performer's other side from the hand,
       // and the hand is turned about it so the knuckles continue the
       // forearm: a straight wrist, the turn an arm holds. A turn taken
@@ -224,8 +229,8 @@ export function WorkoutLoad(
         posture.yaw,
         side,
         AutoMovieEngineVector3.subtract(
-          bones.get(`${side}Hand`)!.worldPosition,
-          bones.get(`${side}LowerArm`)!.worldPosition,
+          bones[AutoMovieEngineBoneIndex[`${side}Hand`]]!.worldPosition,
+          bones[AutoMovieEngineBoneIndex[`${side}LowerArm`]]!.worldPosition,
         ),
       );
       const across: IAutoMovieVector3 = level.across;
@@ -254,9 +259,8 @@ export function WorkoutLoad(
         { origin: { x: 0, y: 0, z: 0 }, yaw: posture.yaw },
         { x: 0, y: 0, z: 1 },
       );
-      const shoulder: IAutoMovieVector3 = bones.get(
-        `${side}UpperArm`,
-      )!.worldPosition;
+      const shoulder: IAutoMovieVector3 =
+        bones[AutoMovieEngineBoneIndex[`${side}UpperArm`]]!.worldPosition;
       const reach: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
         keyed.point,
         shoulder,
@@ -280,23 +284,24 @@ export function WorkoutLoad(
         const partner: IAutoMovieVector3 = StrikingBody.trunk(
           body,
           posture,
-          new Set<AutoMovieHumanoidBone>([`${other}UpperArm`]),
+          [`${other}UpperArm`],
           projection,
-        ).get(`${other}UpperArm`)!.worldPosition;
+        )[AutoMovieEngineBoneIndex[`${other}UpperArm`]]!.worldPosition;
         let maximum: number = AutoMovieEngineVector3.distance(
           shoulder,
           partner,
         );
         for (const arm of [side, other]) {
-          const elbow: IAutoMovieVector3 = body.rest.get(`${arm}LowerArm`)!;
+          const elbow: IAutoMovieVector3 =
+            body.rest[AutoMovieEngineBoneIndex[`${arm}LowerArm`]]!;
           maximum +=
             AutoMovieEngineVector3.distance(
-              body.rest.get(`${arm}UpperArm`)!,
+              body.rest[AutoMovieEngineBoneIndex[`${arm}UpperArm`]]!,
               elbow,
             ) +
             AutoMovieEngineVector3.distance(
               elbow,
-              body.rest.get(`${arm}Hand`)!,
+              body.rest[AutoMovieEngineBoneIndex[`${arm}Hand`]]!,
             ) +
             AutoMovieEngineVector3.length(
               HumanHand.offset(
@@ -499,7 +504,7 @@ const DIGITS: readonly ["Thumb", "Index", "Middle", "Ring", "Little"] = [
  * Each side's digit joints from the Engine's handed digit mapping. Closing a
  * grip keeps only these authored angles, each under its own bone.
  */
-const GRIP_BONES: Record<AutoMovieHumanSide, ReadonlySet<string>> = {
+const GRIP_BONES: Record<AutoMovieHumanSide, readonly string[]> = {
   left: gripBones("left"),
   right: gripBones("right"),
 };
@@ -507,13 +512,17 @@ const GRIP_BONES: Record<AutoMovieHumanSide, ReadonlySet<string>> = {
 /*
  * The thumb and finger bones of one side.
  */
-function gripBones(side: AutoMovieHumanSide): ReadonlySet<string> {
-  return new Set(
-    DIGITS.flatMap(
-      (
-        digit: "Thumb" | "Index" | "Middle" | "Ring" | "Little",
-      ): AutoMovieHumanoidBone[] =>
-        AutoMovieEngineKinematics.humanoidDigitBones(`${side}${digit}`),
-    ),
+function gripBones(side: AutoMovieHumanSide): readonly string[] {
+  return DIGITS.flatMap(
+    (
+      digit: "Thumb" | "Index" | "Middle" | "Ring" | "Little",
+    ): AutoMovieHumanoidBone[] =>
+      AutoMovieEngineKinematics.humanoidDigitBones(`${side}${digit}`),
+  ).filter(
+    (
+      value: AutoMovieHumanoidBone,
+      at: number,
+      list: readonly AutoMovieHumanoidBone[],
+    ): boolean => list.indexOf(value) === at,
   );
 }

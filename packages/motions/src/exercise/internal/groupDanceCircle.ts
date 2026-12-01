@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
@@ -220,7 +221,7 @@ export namespace groupDanceCircle {
         x: centre.x + radius * Math.cos(gap / 2) * Math.sin(mid),
         y:
           floor -
-          body.rest.get("leftFoot")!.y +
+          body.rest[AutoMovieEngineBoneIndex.leftFoot]!.y +
           height(side === "left" ? p.left : p.right),
         z: centre.z + radius * Math.cos(gap / 2) * Math.cos(mid),
       };

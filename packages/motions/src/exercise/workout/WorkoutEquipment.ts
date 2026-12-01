@@ -348,7 +348,13 @@ export namespace WorkoutEquipment {
     const bones: ReturnType<typeof StrikingBody.trunk> = StrikingBody.trunk(
       body,
       lying,
-      new Set<AutoMovieHumanoidBone>([...WorkoutEquipmentData.BACK, ...HIPS]),
+      [...WorkoutEquipmentData.BACK, ...HIPS].filter(
+        (
+          value: AutoMovieHumanoidBone,
+          at: number,
+          list: readonly AutoMovieHumanoidBone[],
+        ): boolean => list.indexOf(value) === at,
+      ),
     );
     const pivot: IAutoMovieVector3 = ExerciseKey.mean(
       body,

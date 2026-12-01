@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
@@ -143,7 +144,7 @@ export namespace stiltWalk {
     const p: IAutoMovieMotionHumanStiltWalk.IParams = context.params;
     const body: IAutoMovieMotionHumanBody = context.body;
     const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
-    const ankle: number = body.rest.get("leftFoot")!.y;
+    const ankle: number = body.rest[AutoMovieEngineBoneIndex.leftFoot]!.y;
     const top: Record<AutoMovieHumanSide, number> = {
       left: platform(context, p.stilts.left, "left", ankle),
       right: platform(context, p.stilts.right, "right", ankle),
@@ -238,7 +239,10 @@ export namespace stiltWalk {
     const plan: IAutoMovieMotionHumanActionPlan = DanceFootwork.compose(
       body,
       entry,
-      { ...trajectory, hips: DanceFootwork.over(body, context.entry, trajectory, 0) },
+      {
+        ...trajectory,
+        hips: DanceFootwork.over(body, context.entry, trajectory, 0),
+      },
       { kind: "ground", height: (top.left + top.right) / 2 },
     );
     const wears: IAutoMovieMotionPropWear[] = (["left", "right"] as const).map(

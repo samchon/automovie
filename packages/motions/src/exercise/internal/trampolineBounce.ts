@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineGravity,
   AutoMovieEngineKeyframeSearch,
   AutoMovieEngineQuaternion,
@@ -158,7 +159,10 @@ export namespace trampolineBounce {
     const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
     const g: number = AutoMovieEngineGravity.STANDARD;
     const mass: number = body.profile.mass;
-    const bounces: number = AutoMovieMotionHumanRefusal.Bound.whole("bounces", p.bounces ?? 4);
+    const bounces: number = AutoMovieMotionHumanRefusal.Bound.whole(
+      "bounces",
+      p.bounces ?? 4,
+    );
     const apex: number = p.apex ?? 1;
     AutoMovieMotionHumanRefusal.Bound.above("apex", apex, 0, "m");
     const sustained: number = PUSH / (1 - KEEP);
@@ -276,7 +280,7 @@ export namespace trampolineBounce {
       }
       return -ph.depth * Math.cos((v * ph.outSpeed) / ph.depth);
     }
-    const rest: IAutoMovieVector3 = body.rest.get("hips")!;
+    const rest: IAutoMovieVector3 = body.rest[AutoMovieEngineBoneIndex.hips]!;
     const standingHips: IAutoMovieVector3 = AutoMovieEngineVector3.add(
       entry.root,
       AutoMovieEngineQuaternion.rotateVector(humanPostureHeading(entry), rest),
@@ -359,14 +363,13 @@ export namespace trampolineBounce {
             ankle: { ...stand.ankle, y: stand.ankle.y + lift },
             rotation: stand.rotation,
           };
-          limbs[side === "left" ? "leftLeg" : "rightLeg"] =
-            humanLegGoal(
-              body,
-              { ...turned, root },
-              side,
-              onBed ? bed : toward(body, bed, free, side, air),
-              onBed,
-            );
+          limbs[side === "left" ? "leftLeg" : "rightLeg"] = humanLegGoal(
+            body,
+            { ...turned, root },
+            side,
+            onBed ? bed : toward(body, bed, free, side, air),
+            onBed,
+          );
         }
         return { ...turned, root, limbs };
       },
@@ -394,8 +397,8 @@ export namespace trampolineBounce {
     const free: IAutoMovieResolvedBone = poseBones(
       body,
       resolveHumanPosture(body, shaped).pose,
-      new Set<AutoMovieHumanoidBone>([bone]),
-    ).get(bone)!;
+      [bone],
+    )[AutoMovieEngineBoneIndex[bone]]!;
     return {
       ankle: AutoMovieEngineVector3.lerp(bed.ankle, free.worldPosition, air),
       rotation: AutoMovieEngineQuaternion.slerp(
@@ -469,7 +472,8 @@ export namespace trampolineBounce {
         found.frame.translation,
       ),
     ).y;
-    const ankle: number = context.body.rest.get("leftFoot")!.y;
+    const ankle: number =
+      context.body.rest[AutoMovieEngineBoneIndex.leftFoot]!.y;
     const off: number = Math.abs(context.entry.feet.left.ankle.y - ankle - top);
     if (off > 0.06)
       throw new AutoMovieMotionHumanRefusal({

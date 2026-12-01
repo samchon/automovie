@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineKinematics,
   AutoMovieEngineMath,
   AutoMovieEngineMotionSampling,
@@ -13,8 +14,8 @@ import type {
   IAutoMovieMotionHumanPropReader,
   IAutoMovieMotionHumanWorkout,
   IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
-  AutoMovieHumanoidBone,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
@@ -92,17 +93,17 @@ export function workoutWallSit(
     };
   }
   const held: IAutoMovieMotionHumanPosture = fit(source, 1);
-  const original: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
+  const original: IAutoMovieResolvedBones = poseBones(
     context.body,
     resolveHumanPosture(context.body, source).pose,
   );
-  const shown: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
+  const shown: IAutoMovieResolvedBones = poseBones(
     context.body,
     resolveHumanPosture(context.body, held).pose,
   );
   for (const bone of ["leftFoot", "rightFoot"] as const) {
-    const a: IAutoMovieResolvedBone = original.get(bone)!;
-    const b: IAutoMovieResolvedBone = shown.get(bone)!;
+    const a: IAutoMovieResolvedBone = original[AutoMovieEngineBoneIndex[bone]]!;
+    const b: IAutoMovieResolvedBone = shown[AutoMovieEngineBoneIndex[bone]]!;
     if (
       AutoMovieEngineVector3.distance(a.worldPosition, b.worldPosition) >
       HUMAN_FOOT_BEARING

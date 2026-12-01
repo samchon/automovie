@@ -194,7 +194,10 @@ export namespace juggle {
         fix: `throw at least ${least.toFixed(2)} m high`,
       });
     }
-    const throws: number = AutoMovieMotionHumanRefusal.Bound.whole("throws", p.throws ?? 3 * n);
+    const throws: number = AutoMovieMotionHumanRefusal.Bound.whole(
+      "throws",
+      p.throws ?? 3 * n,
+    );
 
     // The schedule: throw j from hand j % 2 (right first) every half cycle.
     const radius: number = HumanBall(
@@ -219,7 +222,7 @@ export namespace juggle {
     const held: Record<AutoMovieHumanSide, IHeld[]> = { left: [], right: [] };
     const launches: IAutoMovieMotionPropLaunch[] = [];
     const instants: IAutoMovieMotionClockInstant[] = [];
-    const dropped: Set<string> = new Set();
+    const dropped: string[] = [];
     // Each ball's holder and from when it is held: at the start, one in each
     // hand and any third on the first.
     const since: Map<string, number> = new Map(
@@ -287,7 +290,7 @@ export namespace juggle {
       });
       instants.push({ name: `throw${j + 1}`, seconds: t });
       if ((p.drops ?? []).includes(j + 1)) {
-        dropped.add(which);
+        if (!dropped.includes(which)) dropped.push(which);
         last = Math.max(last, t);
         continue;
       }

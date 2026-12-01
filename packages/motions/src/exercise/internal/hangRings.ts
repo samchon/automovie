@@ -1,11 +1,12 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineMotionSampling,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
-  AutoMovieHumanoidBone,
   AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
   IAutoMovieAffordance,
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanActionContext,
@@ -15,6 +16,7 @@ import type {
   IAutoMovieMotionHumanPropReader,
   IAutoMovieMotionHumanWorkout,
   IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -125,7 +127,7 @@ export function hangRings(
   return (
     base: IAutoMovieMotionHumanPosture,
     seconds: number,
-    before?: ((seconds: number) => IAutoMovieMotionHumanPosture),
+    before?: (seconds: number) => IAutoMovieMotionHumanPosture,
     projection?: IAutoMovieMotionHumanPosture.Projection,
   ): IAutoMovieMotionHumanPosture => {
     const keyed: IAutoMovieMotionHumanPosture = write(
@@ -144,13 +146,13 @@ export function hangRings(
         ...keyed,
         limbs: { ...keyed.limbs, [fist.limb]: undefined },
       };
-      const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
-        poseBones(
-          context.body,
-          resolveHumanPosture(context.body, free).pose,
-          new Set<AutoMovieHumanoidBone>([fist.hand, fist.lower]),
-        );
-      const from: IAutoMovieResolvedBone = bones.get(fist.hand)!;
+      const bones: IAutoMovieResolvedBones = poseBones(
+        context.body,
+        resolveHumanPosture(context.body, free).pose,
+        [fist.hand, fist.lower],
+      );
+      const from: IAutoMovieResolvedBone =
+        bones[AutoMovieEngineBoneIndex[fist.hand]]!;
       const goal: IAutoMovieHumanLimbGoal = humanArmTargetGoal(
         context.body,
         fist.side,
@@ -165,7 +167,7 @@ export function hangRings(
             fist.lower,
             fist.hand,
             from.worldPosition,
-            bones.get(fist.lower)!.worldPosition,
+            bones[AutoMovieEngineBoneIndex[fist.lower]]!.worldPosition,
           ),
         },
       );

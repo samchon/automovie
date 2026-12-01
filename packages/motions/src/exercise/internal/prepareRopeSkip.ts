@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineGravity,
   AutoMovieEngineKinematics,
   AutoMovieEngineQuaternion,
@@ -6,12 +7,11 @@ import {
 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
-  AutoMovieHumanoidBone,
   IAutoMovieHumanoidSurfaces,
   IAutoMovieMotionHumanHand,
   IAutoMovieMotionHumanRopeSkipPresentation,
   IAutoMovieMotionHumanSegment,
-  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -413,13 +413,13 @@ const DEFAULT_HANDLE_DIAMETER: number = (7 / 8) * 0.0254;
  */
 function solePoints(
   outline: readonly IAutoMovieHumanoidSurfaces.IFrame[],
-  bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
+  bones: IAutoMovieResolvedBones,
 ): IAutoMovieVector3[] {
   return outline.map(
     (frame) =>
       AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
         frame,
-        bones.get(frame.bone)!,
+        bones[AutoMovieEngineBoneIndex[frame.bone]]!,
       ).point,
   );
 }

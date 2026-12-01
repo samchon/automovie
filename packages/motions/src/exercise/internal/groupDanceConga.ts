@@ -1,20 +1,20 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
-  AutoMovieHumanoidBone,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanArmTarget,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanDanceBeats,
-  IAutoMovieMotionHumanDanceTrajectory,
   IAutoMovieMotionHumanDanceFootKey,
+  IAutoMovieMotionHumanDanceTrajectory,
   IAutoMovieMotionHumanFoot,
   IAutoMovieMotionHumanGroupDance,
   IAutoMovieMotionHumanPosture,
-  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -183,12 +183,15 @@ export namespace groupDanceConga {
     const reach: number =
       body.measure.upperArm + body.measure.forearm + body.measure.hand;
     function shoulder(t: number, side: AutoMovieHumanSide): IAutoMovieVector3 {
-      const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = context
+      const bones: IAutoMovieResolvedBones = context
         .performer(ahead!)
         .bones(context.start + t, HUMAN_BONES_SHOULDERS);
       return AutoMovieEngineVector3.add(
-        bones.get(side === "left" ? "leftUpperArm" : "rightUpperArm")!
-          .worldPosition,
+        bones[
+          AutoMovieEngineBoneIndex[
+            side === "left" ? "leftUpperArm" : "rightUpperArm"
+          ]
+        ]!.worldPosition,
         { x: 0, y: ON, z: 0 },
       );
     }
@@ -197,7 +200,9 @@ export namespace groupDanceConga {
         context.entry.posture.root,
         {
           x: 0,
-          y: body.rest.get("leftUpperArm")!.y - body.rest.get("hips")!.y,
+          y:
+            body.rest[AutoMovieEngineBoneIndex.leftUpperArm]!.y -
+            body.rest[AutoMovieEngineBoneIndex.hips]!.y,
           z: 0,
         },
       );
@@ -250,7 +255,9 @@ export namespace groupDanceConga {
       ...(ahead === undefined
         ? {}
         : {
-            hands: (t: number): IAutoMovieMotionHumanDanceTrajectory.IHands => ({
+            hands: (
+              t: number,
+            ): IAutoMovieMotionHumanDanceTrajectory.IHands => ({
               left: target(t, "left"),
               right: target(t, "right"),
             }),

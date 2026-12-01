@@ -1,13 +1,13 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineFilmTolerance,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanExerciseKey,
   IAutoMovieMotionHumanWorkoutKind,
-  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
 } from "@automovie/interface";
 
 import { poseBones } from "../../../posture/internal/poseBones";
@@ -79,24 +79,23 @@ export namespace WorkoutHangingData {
     if (known !== undefined) return known;
     // Whether the grips stand wider than the free grip at an abduction.
     function wide(raise: number): boolean {
-      const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
-        poseBones(
+      const bones: IAutoMovieResolvedBones = poseBones(
+        body,
+        resolveHumanPosture(
           body,
-          resolveHumanPosture(
-            body,
-            ExerciseKey.posed(
-              ExerciseKey.from(body, {}, { shoulder, raise, elbow: ELBOW }),
-              0,
-            ),
-          ).pose,
-        );
+          ExerciseKey.posed(
+            ExerciseKey.from(body, {}, { shoulder, raise, elbow: ELBOW }),
+            0,
+          ),
+        ).pose,
+      );
       const hands: number = AutoMovieEngineVector3.distance(
         ExerciseKey.at(body, bones, "gripLeft"),
         ExerciseKey.at(body, bones, "gripRight"),
       );
       const shoulders: number = AutoMovieEngineVector3.distance(
-        bones.get("leftUpperArm")!.worldPosition,
-        bones.get("rightUpperArm")!.worldPosition,
+        bones[AutoMovieEngineBoneIndex.leftUpperArm]!.worldPosition,
+        bones[AutoMovieEngineBoneIndex.rightUpperArm]!.worldPosition,
       );
       return hands > FREE_GRIP * shoulders;
     }

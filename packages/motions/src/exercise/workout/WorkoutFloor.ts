@@ -110,16 +110,26 @@ export namespace WorkoutFloor {
     const colliders: AutoMovieHumanoidBone[] = [...humanColliderBones(body)];
     const minima: ReturnType<typeof prepareHumanColliderMinima> =
       prepareHumanColliderMinima(body, [
-        new Set(
-          colliders.filter((bone: AutoMovieHumanoidBone): boolean =>
-            on.test(bone),
+        colliders
+          .filter((bone: AutoMovieHumanoidBone): boolean => on.test(bone))
+          .filter(
+            (
+              value: AutoMovieHumanoidBone,
+              at: number,
+              list: readonly AutoMovieHumanoidBone[],
+            ): boolean => list.indexOf(value) === at,
           ),
-        ),
-        new Set(
-          colliders.filter((bone: AutoMovieHumanoidBone): boolean =>
+        colliders
+          .filter((bone: AutoMovieHumanoidBone): boolean =>
             /(Foot|Toes)$/.test(bone),
+          )
+          .filter(
+            (
+              value: AutoMovieHumanoidBone,
+              at: number,
+              list: readonly AutoMovieHumanoidBone[],
+            ): boolean => list.indexOf(value) === at,
           ),
-        ),
       ]);
     function above(roll: number): number {
       const [bearing, feet]: number[] = minima(read(key(roll)).bones);

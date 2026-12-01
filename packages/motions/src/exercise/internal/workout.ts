@@ -135,8 +135,12 @@ export namespace workout {
     const p: IAutoMovieMotionHumanWorkout.IParams = context.params;
     const body: IAutoMovieMotionHumanBody = context.body;
     const kind: IAutoMovieMotionHumanWorkoutKind = KINDS[p.kind];
-    const reps: number = AutoMovieMotionHumanRefusal.Bound.whole("count", p.count ?? kind.count);
-    if (p.hold !== undefined) AutoMovieMotionHumanRefusal.Bound.least("hold", p.hold, 0, "s");
+    const reps: number = AutoMovieMotionHumanRefusal.Bound.whole(
+      "count",
+      p.count ?? kind.count,
+    );
+    if (p.hold !== undefined)
+      AutoMovieMotionHumanRefusal.Bound.least("hold", p.hold, 0, "s");
     const stay: boolean = p.stay === true;
     const floor: workoutFloorStance.IEntry = workoutFloorStance(context, kind);
     const heldFloorStance: boolean = floor.held;
@@ -207,14 +211,20 @@ export namespace workout {
       { context, kind, standing, first: first.key, borne },
       heldFloorStance,
     );
-    const pins: ReadonlySet<AutoMovieHumanoidBone> = new Set(
-      kind.pin.map(
+    const pins: readonly AutoMovieHumanoidBone[] = kind.pin
+      .map(
         (pin: IAutoMovieMotionHumanExerciseKey.Pin): AutoMovieHumanoidBone =>
           pin === "gripLeft" || pin === "gripRight"
             ? body.surfaces.sockets[pin].bone
             : pin,
-      ),
-    );
+      )
+      .filter(
+        (
+          value: AutoMovieHumanoidBone,
+          at: number,
+          list: readonly AutoMovieHumanoidBone[],
+        ): boolean => list.indexOf(value) === at,
+      );
     const starts: number[] = spans.map((span: workoutSpans.ISpan): number =>
       clock.at(span.from),
     );
@@ -225,11 +235,9 @@ export namespace workout {
         ? null
         : workoutFloorClearance(
             body,
-            new Set(
-              [...humanColliderBones(body)].filter(
-                (bone: AutoMovieHumanoidBone): boolean =>
-                  !(kind.hands === true && ARM.test(bone)),
-              ),
+            [...humanColliderBones(body)].filter(
+              (bone: AutoMovieHumanoidBone): boolean =>
+                !(kind.hands === true && ARM.test(bone)),
             ),
           );
 
@@ -239,15 +247,7 @@ export namespace workout {
       key: IAutoMovieMotionHumanExerciseKey.IKey,
       project: IAutoMovieMotionHumanPosture.Projection,
     ): IAutoMovieMotionHumanPosture {
-      return ExerciseKey.pinned(
-        body,
-        key,
-        yaw,
-        kind.pin,
-        at,
-        pins,
-        project,
-      );
+      return ExerciseKey.pinned(body, key, yaw, kind.pin, at, pins, project);
     }
     const far: Map<IAutoMovieMotionHumanExerciseKey.IKey, number> = new Map();
     const emptyBar =
@@ -261,26 +261,19 @@ export namespace workout {
       IAutoMovieVector3
     > = new Map();
     {
-      const project: IAutoMovieMotionHumanPosture.Projection =
-        body.projection;
+      const project: IAutoMovieMotionHumanPosture.Projection = body.projection;
       spans.forEach((span: workoutSpans.ISpan, index: number): void => {
         const length: number = (starts[index + 1] ?? duration) - starts[index]!;
         if (span.a === span.b && length > 1e-9 && !heldRoots.has(span.a)) {
           const key: IAutoMovieMotionHumanExerciseKey.IKey = blends[index]!(1);
-          heldRoots.set(
-            span.a,
-            pin(emptyBar?.(key) ?? key, project).root,
-          );
+          heldRoots.set(span.a, pin(emptyBar?.(key) ?? key, project).root);
         }
         if (floorClearance === null || (span.a !== stood && span.b !== stood))
           return;
         const endpoint: IAutoMovieMotionHumanExerciseKey.IKey =
           span.a === stood ? span.b : span.a;
         if (!far.has(endpoint))
-          far.set(
-            endpoint,
-            floorClearance(pin(endpoint, project), project),
-          );
+          far.set(endpoint, floorClearance(pin(endpoint, project), project));
       });
     }
     function posture(
@@ -428,14 +421,14 @@ export namespace workout {
     // may approach the bar before the declared second grip begins.
     const admit: IAutoMovieMotionHumanWorkoutLoad.ILoad["admit"] = load?.admit;
     if (admit !== undefined) {
-      const project: IAutoMovieMotionHumanPosture.Projection =
-        body.projection;
-      const tested: Set<IAutoMovieMotionHumanExerciseKey.IKey> = new Set();
+      const project: IAutoMovieMotionHumanPosture.Projection = body.projection;
+      const tested: IAutoMovieMotionHumanExerciseKey.IKey[] = [];
       const firstWork: number = clock.at(work);
       spans.forEach((span: workoutSpans.ISpan, index: number): void => {
         const at: number = starts[index]!;
-        if (at < firstWork || at > to * duration || tested.has(span.a)) return;
-        tested.add(span.a);
+        if (at < firstWork || at > to * duration || tested.includes(span.a))
+          return;
+        tested.push(span.a);
         admit(write(standing, at, undefined, project));
       });
     }
@@ -527,12 +520,7 @@ export namespace workout {
                   ? result.posture(...args)
                   : merge(
                       standing,
-                      hung(
-                        standing,
-                        seconds,
-                        undefined,
-                        undefined,
-                      ),
+                      hung(standing, seconds, undefined, undefined),
                     ),
             };
           },

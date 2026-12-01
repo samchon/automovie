@@ -1,4 +1,8 @@
-import { AutoMovieEngineKinematics, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineKinematics,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
@@ -7,6 +11,7 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMoviePose,
   IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { StrikingBody } from "../../striking/internal/StrikingBody";
@@ -174,12 +179,13 @@ export namespace ExerciseKey {
     body: IAutoMovieMotionHumanBody,
     posture: IAutoMovieMotionHumanPosture,
     bones: readonly IAutoMovieMotionHumanExerciseKey.Pin[],
-    resolved?: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
+    resolved?: IAutoMovieResolvedBones,
   ): IAutoMovieVector3 {
-    const placed: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
+    const placed: IAutoMovieResolvedBones =
       resolved ?? StrikingBody.trunk(body, posture);
     let sum: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
-    for (const bone of bones) sum = AutoMovieEngineVector3.add(sum, at(body, placed, bone));
+    for (const bone of bones)
+      sum = AutoMovieEngineVector3.add(sum, at(body, placed, bone));
     return AutoMovieEngineVector3.scale(sum, 1 / bones.length);
   }
 
@@ -194,21 +200,23 @@ export namespace ExerciseKey {
    */
   export function at(
     body: IAutoMovieMotionHumanBody,
-    resolved: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
+    resolved: IAutoMovieResolvedBones,
     pin: IAutoMovieMotionHumanExerciseKey.Pin,
   ): IAutoMovieVector3 {
     if (pin === "gripLeft" || pin === "gripRight") {
       const socket: IAutoMovieMotionHumanBody["surfaces"]["sockets"]["gripLeft"] =
         body.surfaces.sockets[pin];
-      const bone: IAutoMovieResolvedBone | undefined = resolved.get(
-        socket.bone,
-      );
+      const bone: IAutoMovieResolvedBone | undefined =
+        resolved[AutoMovieEngineBoneIndex[socket.bone]];
       if (bone === undefined)
         throw new Error(`The rig has no bone ${socket.bone}`);
-      return AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePoint(socket, bone);
+      return AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePoint(
+        socket,
+        bone,
+      );
     }
     const found: IAutoMovieVector3 | undefined =
-      resolved.get(pin)?.worldPosition;
+      resolved[AutoMovieEngineBoneIndex[pin]]?.worldPosition;
     if (found === undefined) throw new Error(`The rig has no bone ${pin}`);
     return found;
   }
@@ -253,7 +261,7 @@ export namespace ExerciseKey {
     yaw: number,
     pin: readonly IAutoMovieMotionHumanExerciseKey.Pin[],
     place: IAutoMovieVector3,
-    requested?: ReadonlySet<AutoMovieHumanoidBone>,
+    requested?: readonly AutoMovieHumanoidBone[],
     projection?: IAutoMovieMotionHumanPosture.Projection,
   ): IAutoMovieMotionHumanPosture {
     const free: IAutoMovieMotionHumanPosture = posed(key, yaw);

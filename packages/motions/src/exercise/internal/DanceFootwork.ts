@@ -1,4 +1,9 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineMotionSampling } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionPlan,
@@ -116,7 +121,9 @@ export namespace DanceFootwork {
             dwelt(key, key.leave),
             dwelt(next, next.at),
             next.clearance,
-            AutoMovieEngineMotionSampling.minimumJerkShare(Math.min(1, Math.max(0, u))),
+            AutoMovieEngineMotionSampling.minimumJerkShare(
+              Math.min(1, Math.max(0, u)),
+            ),
           );
     }
     function gesture(t: number): boolean {
@@ -163,7 +170,11 @@ export namespace DanceFootwork {
         });
     }
     // The floor under the feet, read at the first key's ball.
-    const floor: number = prepareHumanFootPoint(body, side, "ball")(keys[0]!.place).y;
+    const floor: number = prepareHumanFootPoint(
+      body,
+      side,
+      "ball",
+    )(keys[0]!.place).y;
     const leg: IAutoMovieMotionHumanPrimitive = placeHumanLeg({
       body,
       side,
@@ -199,12 +210,7 @@ export namespace DanceFootwork {
     // A foot risen on its ball at the floor bends its toes back by the heel's
     // lift, so they lie on the floor (as `AutoMovieMotionHumanRise` does).
     return {
-      primitive: humanToesOnFloorRow(
-        body,
-        side,
-        leg,
-        (): number => floor,
-      ),
+      primitive: humanToesOnFloorRow(body, side, leg, (): number => floor),
       contacts,
       placed,
     };
@@ -231,7 +237,7 @@ export namespace DanceFootwork {
     joints: (seconds: number) => IAutoMovieMotionHumanPosture["joints"],
     hands?: (seconds: number) => IAutoMovieMotionHumanDanceTrajectory.IHands,
   ): IAutoMovieMotionHumanPrimitive {
-    const rest: IAutoMovieVector3 = body.rest.get("hips")!;
+    const rest: IAutoMovieVector3 = body.rest[AutoMovieEngineBoneIndex.hips]!;
     return {
       channels: ["root", "trunk", "head", "leftArm", "rightArm"],
       reads: ["root", "trunk"],
@@ -255,25 +261,20 @@ export namespace DanceFootwork {
             ...(placed.left === undefined
               ? {}
               : {
-                  leftArm: humanArmTargetGoal(
-                    body,
-                    "left",
-                    placed.left,
-                  ),
+                  leftArm: humanArmTargetGoal(body, "left", placed.left),
                 }),
             ...(placed.right === undefined
               ? {}
               : {
-                  rightArm: humanArmTargetGoal(
-                    body,
-                    "right",
-                    placed.right,
-                  ),
+                  rightArm: humanArmTargetGoal(body, "right", placed.right),
                 }),
           },
           root: AutoMovieEngineVector3.subtract(
             hips(t),
-            AutoMovieEngineQuaternion.rotateVector(humanPostureHeading(turned), rest),
+            AutoMovieEngineQuaternion.rotateVector(
+              humanPostureHeading(turned),
+              rest,
+            ),
           ),
         };
       },
@@ -379,7 +380,7 @@ export namespace DanceFootwork {
       entry.posture.root,
       AutoMovieEngineQuaternion.rotateVector(
         humanPostureHeading(entry.posture),
-        body.rest.get("hips")!,
+        body.rest[AutoMovieEngineBoneIndex.hips]!,
       ),
     );
     const height: number =
@@ -398,7 +399,10 @@ export namespace DanceFootwork {
       // Feet a stride apart lower the hips until both legs reach.
       return {
         ...asked,
-        y: pelvisReachHeight(body, asked, trajectory.yaw(t), { left: a, right: b }),
+        y: pelvisReachHeight(body, asked, trajectory.yaw(t), {
+          left: a,
+          right: b,
+        }),
       };
     };
   }

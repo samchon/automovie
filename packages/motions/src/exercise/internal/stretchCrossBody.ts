@@ -1,4 +1,7 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanArmAngles,
@@ -40,7 +43,8 @@ export namespace stretchCrossBody {
       y: m.shoulderHeight,
       z: 0.35 * (m.upperArm + m.forearm),
     };
-    const shoulderRest: IAutoMovieVector3 = body.rest.get(`${side}UpperArm`)!;
+    const shoulderRest: IAutoMovieVector3 =
+      body.rest[AutoMovieEngineBoneIndex[`${side}UpperArm`]]!;
     const pressure: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
       forward,
       m.forearmRadius + m.upperArmRadius,

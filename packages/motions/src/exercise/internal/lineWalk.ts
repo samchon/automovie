@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineMotionSampling,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
@@ -175,7 +176,7 @@ export namespace lineWalk {
     );
     const half: number =
       ((found.kind === "bar" ? found.length : found.depth) ?? Infinity) / 2;
-    const ankle: number = body.rest.get("leftFoot")!.y;
+    const ankle: number = body.rest[AutoMovieEngineBoneIndex.leftFoot]!.y;
     function onLine(p: IAutoMovieVector3): number {
       return AutoMovieEngineVector3.dot(
         AutoMovieEngineVector3.subtract(p, top),
@@ -195,7 +196,9 @@ export namespace lineWalk {
       );
       if (
         off > ON ||
-        across > ON + Math.abs(body.rest.get(`${side}UpperLeg`)!.x)
+        across >
+          ON +
+            Math.abs(body.rest[AutoMovieEngineBoneIndex[`${side}UpperLeg`]]!.x)
       )
         throw new AutoMovieMotionHumanRefusal({
           kind: "base",
@@ -360,28 +363,26 @@ export namespace lineWalk {
             t <= f.at - SWING * PERIOD || t >= f.at || f.at === 0,
         );
       }
-      const leg: IAutoMovieMotionHumanPrimitive = placeHumanLeg(
-        {
-          body,
-          side,
-          from: 0,
-          to: duration,
-          placement: (
-            posture: IAutoMovieMotionHumanPosture,
-            t: number,
-          ): IAutoMovieMotionHumanFoot.IPlacement =>
-            motionHumanFootRelax(
-              body,
-              posture,
-              side,
-              placementAt(t),
-              planted(t) ? humanFootRelaxLoad(t, lifts(t), lands(t)) : 0,
-              true,
-              true,
-            ),
-          planted,
-        },
-      );
+      const leg: IAutoMovieMotionHumanPrimitive = placeHumanLeg({
+        body,
+        side,
+        from: 0,
+        to: duration,
+        placement: (
+          posture: IAutoMovieMotionHumanPosture,
+          t: number,
+        ): IAutoMovieMotionHumanFoot.IPlacement =>
+          motionHumanFootRelax(
+            body,
+            posture,
+            side,
+            placementAt(t),
+            planted(t) ? humanFootRelaxLoad(t, lifts(t), lands(t)) : 0,
+            true,
+            true,
+          ),
+        planted,
+      });
       // A foot risen on its ball bends its toes back onto the line, so their
       // tips never pass under it and slide as the heel rises.
       primitives.push(
@@ -409,7 +410,8 @@ export namespace lineWalk {
     }
 
     // The hips between the feet, swaying across the line; the arms out.
-    const hipsRest: IAutoMovieVector3 = body.rest.get("hips")!;
+    const hipsRest: IAutoMovieVector3 =
+      body.rest[AutoMovieEngineBoneIndex.hips]!;
     const across: IAutoMovieVector3 = { x: along.z, y: 0, z: -along.x };
     const arms: IAutoMovieMotionHumanExerciseKey.IKey["joints"] =
       ExerciseKey.from(body, {}, { shoulder: 0, raise: 80, elbow: 10 }).joints;

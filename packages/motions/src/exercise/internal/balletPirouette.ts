@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineMotionSampling,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
@@ -162,7 +163,11 @@ export namespace balletPirouette {
       context.entry.feet.right.ankle,
       0.5,
     );
-    const ball: IAutoMovieVector3 = prepareHumanFootPoint(body, supporting, "ball")(fourth[supporting]);
+    const ball: IAutoMovieVector3 = prepareHumanFootPoint(
+      body,
+      supporting,
+      "ball",
+    )(fourth[supporting]);
     const rise: number = support(risen).ankle.y - fourth[supporting].ankle.y;
     const over: IAutoMovieVector3 = {
       x: ball.x,
@@ -196,10 +201,12 @@ export namespace balletPirouette {
           const offset: IAutoMovieVector3 = humanFramePoint(
             { origin: { x: 0, y: 0, z: 0 }, yaw: yaw(end) },
             AutoMovieEngineVector3.subtract(
-              body.rest.get(
-                side === "left" ? "leftUpperLeg" : "rightUpperLeg",
-              )!,
-              body.rest.get("hips")!,
+              body.rest[
+                AutoMovieEngineBoneIndex[
+                  side === "left" ? "leftUpperLeg" : "rightUpperLeg"
+                ]
+              ]!,
+              body.rest[AutoMovieEngineBoneIndex.hips]!,
             ),
           );
           const ankle: IAutoMovieVector3 = fourth[side].ankle;
@@ -237,7 +244,7 @@ export namespace balletPirouette {
     // fits the risen supporting leg). The foot that configuration places is
     // the gesture's, carried with the hips through the turn, so the leg can
     // always reach it.
-    const rest: IAutoMovieVector3 = body.rest.get("hips")!;
+    const rest: IAutoMovieVector3 = body.rest[AutoMovieEngineBoneIndex.hips]!;
     const leg: AutoMovieHumanoidBone =
       working === "left" ? "leftUpperLeg" : "rightUpperLeg";
     const foot: AutoMovieHumanoidBone =
@@ -253,10 +260,7 @@ export namespace balletPirouette {
         };
         const root: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
           frame.origin,
-          humanFramePoint(
-            { origin: { x: 0, y: 0, z: 0 }, yaw: heading },
-            rest,
-          ),
+          humanFramePoint({ origin: { x: 0, y: 0, z: 0 }, yaw: heading }, rest),
         );
         const pointed: IAutoMovieMotionHumanPosture = {
           ...entry,
@@ -287,8 +291,8 @@ export namespace balletPirouette {
               },
             },
           }).pose,
-          new Set<AutoMovieHumanoidBone>([shin]),
-        ).get(shin)!.worldPosition;
+          [shin],
+        )[AutoMovieEngineBoneIndex[shin]]!.worldPosition;
         const target: IAutoMovieVector3 = humanFramePoint(
           { origin: knee, yaw: heading },
           { x: 0, y: 0, z: TOUCH * body.measure.stature },
@@ -301,8 +305,8 @@ export namespace balletPirouette {
         const hip: IAutoMovieVector3 = poseBones(
           body,
           resolveHumanPosture(body, pointed).pose,
-          new Set<AutoMovieHumanoidBone>([leg]),
-        ).get(leg)!.worldPosition;
+          [leg],
+        )[AutoMovieEngineBoneIndex[leg]]!.worldPosition;
         const pole: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
           hip,
           humanFrameForward(
@@ -319,8 +323,8 @@ export namespace balletPirouette {
               ...pointed,
               limbs: { [`${working}Leg`]: goal },
             }).pose,
-            new Set<AutoMovieHumanoidBone>([foot]),
-          ).get(foot)!;
+            [foot],
+          )[AutoMovieEngineBoneIndex[foot]]!;
           return { ankle: posed.worldPosition, rotation: posed.worldRotation };
         }
         // The pointed foot as the fit turns it with the ankle on the point,

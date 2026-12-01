@@ -1,5 +1,6 @@
 import {
   AutoMovieEngineAnkleDorsiflexion,
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
@@ -117,7 +118,10 @@ export namespace tapDance {
     const p: IAutoMovieMotionHumanTapDance.IParams = context.params;
     const body: IAutoMovieMotionHumanBody = context.body;
     const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
-    const repeats: number = AutoMovieMotionHumanRefusal.Bound.whole("repeats", p.repeats ?? 1);
+    const repeats: number = AutoMovieMotionHumanRefusal.Bound.whole(
+      "repeats",
+      p.repeats ?? 1,
+    );
     const step: tapDanceSteps.IStep = tapDanceSteps.STEPS[p.step];
     const beats: IAutoMovieMotionHumanDanceBeats = prepareDanceBeats(
       context,
@@ -230,8 +234,8 @@ export namespace tapDance {
       keys,
       end,
     );
-    const rest: IAutoMovieVector3 = body.rest.get("hips")!;
-    const ankle: number = body.rest.get("leftFoot")!.y;
+    const rest: IAutoMovieVector3 = body.rest[AutoMovieEngineBoneIndex.hips]!;
+    const ankle: number = body.rest[AutoMovieEngineBoneIndex.leftFoot]!.y;
     // The hips ride `CROUCH` low, no lower than lets each flat step's foot
     // keep its shank within the unloaded ankle's range (`flat`), with the
     // hips over the feet's midpoint as far ahead of it as they are when it
@@ -327,7 +331,8 @@ export namespace tapDance {
     const least: number =
       s * Math.cos(lean) + Math.sqrt(Math.max(0, t * t - across * across));
     const straight: number =
-      body.rest.get("leftUpperLeg")!.y - body.rest.get("leftFoot")!.y;
+      body.rest[AutoMovieEngineBoneIndex.leftUpperLeg]!.y -
+      body.rest[AutoMovieEngineBoneIndex.leftFoot]!.y;
     return Math.max(0, straight - least);
   }
 
