@@ -2004,7 +2004,7 @@ export namespace AutoMovieEngineValidation {
     leader: number,
   ): number {
     if (follows.type === "ratio") return follows.ratio * leader;
-    const table: IAutoMovieAffordanceCoupling.IBoundedPoint[] = follows.table;
+    const table: IAutoMovieAffordanceCoupling.IPoint[] = follows.table;
     if (leader <= table[0]!.leader) return table[0]!.follower;
     if (leader >= table[table.length - 1]!.leader)
       return table[table.length - 1]!.follower;
@@ -2058,7 +2058,7 @@ export namespace AutoMovieEngineValidation {
       // requested travel.
       return Math.abs(image) !== Infinity ? leader : null;
     }
-    const table: IAutoMovieAffordanceCoupling.IBoundedPoint[] = follows.table;
+    const table: IAutoMovieAffordanceCoupling.IPoint[] = follows.table;
     if (table.length < 2) return null;
     const first = table[0]!;
     const last = table[table.length - 1]!;

@@ -88,11 +88,11 @@ export function admitFollows(
       else outputs.push(first, last);
     }
   } else {
-    const table: IAutoMovieAffordanceCoupling.IBoundedPoint[] = follows.table;
+    const table: IAutoMovieAffordanceCoupling.IPoint[] = follows.table;
     let ordered: boolean = table.length >= 2;
     table.forEach(
       (
-        { leader: input }: IAutoMovieAffordanceCoupling.IBoundedPoint,
+        { leader: input }: IAutoMovieAffordanceCoupling.IPoint,
         k: number,
       ): void => {
         if (k > 0 && input <= table[k - 1]!.leader) {
